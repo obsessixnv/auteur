@@ -1,0 +1,21 @@
+[workspace]
+resolver = "3"
+members = ["crates/kernel", "crates/cli"]
+
+[workspace.package]
+edition = "2024"
+version = "0.1.0"
+rust-version = "1.100"
+
+[workspace.dependencies]
+bevy = { version = "=0.20.1", default-features = false, features = ["std"] }
+avian3d = { version = "=0.8.0", default-features = false, features = ["3d", "parry-f32", "xpbd_joints", "enhanced-determinism"] }
+
+# Same optimisation level in every profile, so test runs and release runs
+# execute the same float code.
+[profile.dev]
+opt-level = 3
+debug-assertions = true
+
+[profile.release]
+opt-level = 3

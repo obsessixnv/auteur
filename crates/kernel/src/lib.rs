@@ -1,0 +1,17 @@
+//! Deterministic, windowless simulation kernel.
+//!
+//! A [`Kernel`] owns one world. Time advances only through [`Kernel::step`].
+
+mod hash;
+mod input;
+mod scene;
+mod sim;
+
+pub use hash::Fnv64;
+pub use input::{Input, InputLog};
+pub use scene::{BodyKind, Scene, SceneBody, SceneJoint, SceneJointKind, Shape};
+pub use sim::{BodyState, Kernel, StableId, TICKS_PER_SECOND};
+
+/// Error type for everything that parses text or touches files.
+pub type Error = Box<dyn std::error::Error + Send + Sync>;
+pub type Result<T> = std::result::Result<T, Error>;

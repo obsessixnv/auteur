@@ -1,0 +1,12 @@
+[package]
+name = "cli"
+edition.workspace = true
+version.workspace = true
+rust-version.workspace = true
+
+[[bin]]
+name = "eng"
+path = "src/main.rs"
+
+[dependencies]
+kernel = { path = "../kernel" }
