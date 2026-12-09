@@ -109,7 +109,7 @@ fn one_changed_line_is_one_change() {
 #[test]
 fn edits_add_and_remove_things_in_a_valid_order() {
     let old = chaos();
-    let mut new = old.clone();
+    let new = old.clone();
     // Remove a chain link with its joints, add a body and hang it on a new joint.
     let (old, mut new) = (old.scene, new.scene);
     let link = new.joints[0].body2;

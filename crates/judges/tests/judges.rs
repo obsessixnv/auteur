@@ -165,3 +165,18 @@ fn the_planted_fault_is_seen_by_the_judges_that_should_see_it() {
         .collect();
     assert_eq!(failed, [("contact_distance", 30), ("mesh_gaps", 31)]);
 }
+
+#[test]
+fn judging_does_not_change_the_world() {
+    let world = store::load("../../scenes/m4_handle.world".as_ref()).unwrap();
+    let mut plain = Kernel::new(&world.scene);
+    let mut judged = Kernel::new(&world.scene);
+    let mut watch = Watch::new();
+    for _ in 0..120 {
+        plain.step(Input::default());
+        judged.step(Input::default());
+        watch.observe(&mut judged, &world);
+        assert_eq!(plain.state_hash(), judged.state_hash());
+    }
+    assert_eq!(plain.snapshot().to_text(), judged.snapshot().to_text());
+}

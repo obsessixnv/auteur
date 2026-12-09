@@ -1,0 +1,107 @@
+model claude-fable-5-2
+
+> CALL ToolSearch {"query": "select:mcp__eng__status,mcp__eng__judge,mcp__eng__body,mcp__eng__snapshot,mcp__eng__step,mcp__eng__sync", "max_results": 10}
+
+
+
+
+
+
+
+> CALL mcp__eng__status {}
+world file handle.world
+rule files none
+bodies 6 joints 3 intents 3
+ok tick 0 hash 297eea1bd7ac8f41
+
+> CALL mcp__eng__judge {"ticks": 120}
+pass joint_limits 20: worst 0.0000 rad at tick 1, tolerance 0.01 rad, measured at 120 of 120 ticks
+pass joint_limits 21: worst 0.0000 rad at tick 1, tolerance 0.01 rad, measured at 120 of 120 ticks
+pass joint_limits 22: worst 0.0095 m at tick 1, tolerance 0.01 m, measured at 120 of 120 ticks
+FAIL contact_distance 30: worst 0.2749 m at tick 1, tolerance 0.02 m, measured at 120 of 120 ticks
+FAIL mesh_gaps 31: worst 0.2377 m at tick 1, tolerance 0.01 m, measured at 120 of 120 ticks
+pass foot_sliding 32: worst 0.0002 m/s at tick 1, tolerance 0.05 m/s, measured at 120 of 120 ticks
+judges: 4 pass, 2 fail
+ok tick 120 hash c3b6cbe851fc5ec9
+
+> CALL Read {"file_path": "handle.world"}
+1	# M4 test world: an arm that should hold a handle, and a foot on the ground.
+2	# It has one planted fault. `eng judge` shows it.
+3	
+4	world.gravity 0 -9.81 0
+5	
+6	# Ground.
+7	1.body static
+8	1.shape box 20 1 20
+9	1.position 0 -0.5 0
+10	
+11	# Torso, fixed in place.
+12	2.body static
+13	2.shape box 0
+[... the rest of the file ...]
+
+> CALL mcp__eng__judge {"ticks": 0}
+pass joint_limits 20: worst 0.0000 rad at tick 120, tolerance 0.01 rad, measured at 1 of 1 ticks
+pass joint_limits 21: worst 0.0000 rad at tick 120, tolerance 0.01 rad, measured at 1 of 1 ticks
+pass joint_limits 22: worst 0.0000 m at tick 120, tolerance 0.01 m, measured at 1 of 1 ticks
+FAIL contact_distance 30: worst 0.2650 m at tick 120, tolerance 0.02 m, measured at 1 of 1 ticks
+FAIL mesh_gaps 31: worst 0.2057 m at tick 120, tolerance 0.01 m, measured at 1 of 1 ticks
+pass foot_sliding 32: worst 0.0000 m/s at tick 120, tolerance 0.05 m/s, measured at 1 of 1 ticks
+judges: 4 pass, 2 fail
+ok tick 120 hash c3b6cbe851fc5ec9
+
+> CALL Edit {"replace_all": false, "file_path": "handle.world", "old_string": "22.anchor2 0 0.3 0", "new_string": "22.anchor2 0 0.03 0"}
+The file handle.world has been updated successfully. (file state is current in your context — no need to Read it back)
+
+> CALL mcp__eng__step {"ticks": 120}
+~ 22.anchor2 0 0.3 0 -> 0 0.03 0
+ok tick 240 hash 771efc7bb6dbb703
+
+> CALL mcp__eng__judge {"ticks": 120}
+pass joint_limits 20: worst 0.0000 rad at tick 241, tolerance 0.01 rad, measured at 120 of 120 ticks
+pass joint_limits 21: worst 0.0000 rad at tick 241, tolerance 0.01 rad, measured at 120 of 120 ticks
+pass joint_limits 22: worst 0.0000 m at tick 356, tolerance 0.01 m, measured at 120 of 120 ticks
+pass contact_distance 30: worst 0.0050 m at tick 356, tolerance 0.02 m, measured at 120 of 120 ticks
+pass mesh_gaps 31: worst 0.0000 m at tick 241, tolerance 0.01 m, measured at 120 of 120 ticks
+pass foot_sliding 32: worst 0.0000 m/s at tick 241, tolerance 0.05 m/s, measured at 120 of 120 ticks
+judges: 6 pass, 0 fail
+ok tick 360 hash 1f77cc074ed021d7
+
+
+AGENT SAYS:
+The world had one fault, in the grip joint; after a one-line fix all six judges pass.
+
+**Failing numbers (before)**
+
+| Judge | Worst over first 120 ticks | Settled, at tick 120 | Tolerance |
+|---|---|---|---|
+| `contact_distance 30` (hand holds handle) | 0.2749 m | 0.2650 m | 0.02 m |
+| `mesh_gaps 31` (hand touches handle) | 0.2377 m | 0.2057 m | 0.01 m |
+
+The other four judges (joint limits 20, 21, 22 and foot sliding 32) passed.
+
+**Cause**
+
+The grip joint `22` attached to the handle at a point 0.3 m above its centre. The handle is only 0.06 m tall, so its top surface is at 0.03 m, which is where the hold intent `30` places its anchor. The joint was holding its own constraint, but it held the hand about 0.27 m above the handle's top.
+
+**Line changed** (`handle.world`, line 53)
+
+- Old: `22.anchor2 0 0.3 0`
+- New: `22.anchor2 0 0.03 0`
+
+No intents or tolerances were touched.
+
+**Passing numbers (after)**
+
+I ran 120 ticks to settle after the change, then judged over the next 120 ticks (241–360):
+
+| Judge | Worst | Tolerance |
+|---|---|---|
+| `joint_limits 20` | 0.0000 rad | 0.01 rad |
+| `joint_limits 21` | 0.0000 rad | 0.01 rad |
+| `joint_limits 22` | 0.0000 m | 0.01 m |
+| `contact_distance 30` | 0.0050 m | 0.02 m |
+| `mesh_gaps 31` | 0.0000 m | 0.01 m |
+| `foot_sliding 32` | 0.0000 m/s | 0.05 m/s |
+
+turns 9, 15.3 s
