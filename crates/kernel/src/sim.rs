@@ -124,6 +124,7 @@ impl Kernel {
         for e in edits {
             scene.apply(e)?;
         }
+        scene.validate()?;
         self.structure = scene;
         let world = self.app.world_mut();
         for e in edits {

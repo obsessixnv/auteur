@@ -1,0 +1,69 @@
+# M4 test world: an arm that should hold a handle, and a foot on the ground.
+# It has one planted fault. `eng judge` shows it.
+
+world.gravity 0 -9.81 0
+
+# Ground.
+1.body static
+1.shape box 20 1 20
+1.position 0 -0.5 0
+
+# Torso, fixed in place.
+2.body static
+2.shape box 0.5 0.8 0.3
+2.position 0 1.5 0
+
+# Upper arm, from the shoulder forward along z.
+3.body dynamic
+3.shape box 0.1 0.1 0.6
+3.position 0.3 1.8 0.3
+
+# Hand.
+4.body dynamic
+4.shape box 0.1 0.1 0.15
+4.position 0.3 1.8 0.675
+
+# Handle: a bar in front of the torso, fixed in place.
+5.body static
+5.shape box 0.4 0.06 0.06
+5.position 0.3 1.5 0.6
+
+# Foot, standing on the ground.
+6.body dynamic
+6.shape box 0.12 0.08 0.28
+6.position -0.15 0.04 0.1
+
+# Shoulder.
+20.joint revolute 2 3
+20.anchor1 0.3 0.3 0
+20.anchor2 0 0 -0.3
+20.axis 1 0 0
+20.limits -2 2
+
+# Wrist.
+21.joint spherical 3 4
+21.anchor1 0 0 0.3
+21.anchor2 0 0 -0.075
+21.swing -1.2 1.2
+21.twist -0.5 0.5
+
+# Grip: ties the underside of the hand to the handle.
+22.joint distance 4 5
+22.anchor1 0 -0.05 0
+22.anchor2 0 0.3 0
+22.limits 0 0.005
+
+# The underside of the hand is on top of the handle.
+30.intent hold 4 5
+30.anchor1 0 -0.05 0
+30.anchor2 0 0.03 0
+30.tolerance 0.02
+
+# Hand and handle meet, with no gap.
+31.intent touch 4 5
+31.tolerance 0.01
+
+# The foot does not slide on the ground.
+32.intent plant 6 1
+32.anchor1 0 -0.04 0
+32.tolerance 0.05

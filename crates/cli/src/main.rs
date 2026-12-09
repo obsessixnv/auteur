@@ -182,7 +182,7 @@ impl Session {
 
 fn load_scene(path: &Path) -> Result<Scene> {
     if path.extension().is_some_and(|e| e == "world") {
-        store::load(path)
+        Ok(store::load(path)?.scene)
     } else {
         Scene::load(path)
     }
@@ -192,7 +192,7 @@ fn load_scene(path: &Path) -> Result<Scene> {
 /// standard output.
 fn live(args: &Args) -> Result<()> {
     let mut store = Store::open(&args.file()?)?;
-    let kernel = Kernel::with_epoch_ticks(store.scene(), args.epoch()?);
+    let kernel = Kernel::with_epoch_ticks(&store.world().scene, args.epoch()?);
     let mut session = Session::new(kernel, args)?;
     let stdout = std::io::stdout();
     for line in std::io::stdin().lines() {
@@ -328,7 +328,7 @@ fn main_inner() -> Result<()> {
         "convert" => {
             args.allow(&["out"])?;
             let scene = load_scene(&args.file()?)?;
-            write_file(args.req("out")?, &store::to_text(&scene))
+            write_file(args.req("out")?, &store::to_text(&store::World::of(scene)))
         }
         _ => Err(USAGE.into()),
     }

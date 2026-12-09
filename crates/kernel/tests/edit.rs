@@ -87,6 +87,8 @@ fn a_transaction_with_one_bad_edit_changes_nothing() {
         vec!["gravity 0 5 0", "remove 300"],
         vec!["gravity 0 5 0", "joint 9 distance 100 77777 limits 0 1"],
         vec!["gravity 0 5 0", "remove 77777"],
+        // Joint 500 is between bodies 300 and 301; both static is not a world.
+        vec!["set 300 static", "set 301 static"],
     ];
     let mut control = Kernel::new(&chaos());
     step(&mut control, 60);

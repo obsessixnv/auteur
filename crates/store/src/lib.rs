@@ -14,7 +14,71 @@ pub use format::{parse, to_text};
 use kernel::{Kernel, Result, Scene};
 use std::path::{Path, PathBuf};
 
-pub fn load(path: &Path) -> Result<Scene> {
+/// Tolerance of the joint limits judge when the file gives none: radians for
+/// angles, metres for distances.
+pub const DEFAULT_JOINT_TOLERANCE: f32 = 0.01;
+
+/// What an intent asks of two bodies. Judges measure it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum IntentKind {
+    /// A point on the first body stays at a point on the second.
+    Hold,
+    /// While the two bodies touch, a point on the first does not slide on the
+    /// second.
+    Plant,
+    /// The surfaces of the two bodies meet, with no gap.
+    Touch,
+}
+
+impl IntentKind {
+    pub const ALL: [IntentKind; 3] = [IntentKind::Hold, IntentKind::Plant, IntentKind::Touch];
+
+    pub fn name(self) -> &'static str {
+        match self {
+            IntentKind::Hold => "hold",
+            IntentKind::Plant => "plant",
+            IntentKind::Touch => "touch",
+        }
+    }
+}
+
+/// A stated constraint, stored as data. The simulation does not enforce it.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Intent {
+    pub id: u64,
+    pub kind: IntentKind,
+    pub body1: u64,
+    pub body2: u64,
+    /// A point on the first body, in its own frame.
+    pub anchor1: [f32; 3],
+    /// A point on the second body, in its own frame.
+    pub anchor2: [f32; 3],
+    /// Metres for `hold` and `touch`, metres per second for `plant`.
+    pub tolerance: f32,
+}
+
+/// Everything a world file holds.
+#[derive(Clone, Debug, PartialEq)]
+pub struct World {
+    /// What the kernel simulates.
+    pub scene: Scene,
+    /// Sorted by stable ID.
+    pub intents: Vec<Intent>,
+    pub joint_tolerance: f32,
+}
+
+impl World {
+    /// A world with this scene and nothing else.
+    pub fn of(scene: Scene) -> Self {
+        World {
+            scene,
+            intents: Vec::new(),
+            joint_tolerance: DEFAULT_JOINT_TOLERANCE,
+        }
+    }
+}
+
+pub fn load(path: &Path) -> Result<World> {
     let text = std::fs::read_to_string(path)
         .map_err(|e| format!("cannot read world file {}: {e}", path.display()))?;
     parse(&text).map_err(|e| format!("{}: {e}", path.display()).into())
@@ -24,7 +88,7 @@ pub fn load(path: &Path) -> Result<Scene> {
 pub struct Store {
     path: PathBuf,
     /// The file as it was when last applied. Only used to find what changed.
-    applied: Scene,
+    applied: World,
 }
 
 impl Store {
@@ -36,7 +100,7 @@ impl Store {
     }
 
     /// The file as it was when last applied.
-    pub fn scene(&self) -> &Scene {
+    pub fn world(&self) -> &World {
         &self.applied
     }
 
@@ -47,7 +111,7 @@ impl Store {
         let new = load(&self.path)?;
         let changes = changes(&self.applied, &new);
         if !changes.is_empty() {
-            kernel.apply(&edits(&self.applied, &new))?;
+            kernel.apply(&edits(&self.applied.scene, &new.scene))?;
             self.applied = new;
         }
         Ok(changes)

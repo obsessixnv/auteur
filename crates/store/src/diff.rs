@@ -1,5 +1,6 @@
 //! What changed between two versions of a world file.
 
+use crate::World;
 use crate::format::records;
 use kernel::{BodyPatch, Edit, Scene};
 use std::collections::BTreeMap;
@@ -29,7 +30,7 @@ impl fmt::Display for Change {
 }
 
 /// The lines that differ, in file order.
-pub fn changes(old: &Scene, new: &Scene) -> Vec<Change> {
+pub fn changes(old: &World, new: &World) -> Vec<Change> {
     let old_records = records(old);
     let new_records = records(new);
     let mut old_values: BTreeMap<&str, &str> = old_records

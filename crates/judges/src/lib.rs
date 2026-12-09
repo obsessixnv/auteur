@@ -1,0 +1,244 @@
+//! Judges: code that measures a world and returns numbers with pass or fail.
+//!
+//! A judge never changes the world and never decides what to do about a
+//! result. It reads the bodies of one tick and gives one number per thing it
+//! watches. A [`Watch`] keeps the worst number over a run of ticks and
+//! compares it with the tolerance that the world file states.
+//!
+//! The first four judges:
+//!
+//! | Judge | Watches | Number | Tolerance |
+//! | --- | --- | --- | --- |
+//! | `contact_distance` | each `hold` intent | distance between the two anchor points, m | the intent's |
+//! | `foot_sliding` | each `plant` intent | speed of the anchor point over the other body while the two touch, m/s | the intent's |
+//! | `mesh_gaps` | each `touch` intent | distance between the two surfaces, m | the intent's |
+//! | `joint_limits` | each joint | how far past its limits the joint is, rad or m | `world.joint_tolerance` |
+
+mod math;
+
+use kernel::{BodyState, Kernel, SceneJoint, SceneJointKind};
+use math::*;
+use std::collections::BTreeMap;
+use store::{Intent, IntentKind, World};
+
+/// Two bodies closer than this count as touching, for `foot_sliding`. Metres.
+pub const TOUCHING: f32 = 0.01;
+
+/// One number from one judge at one tick.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Measure {
+    pub judge: &'static str,
+    /// Stable ID of the intent or joint that was measured.
+    pub subject: u64,
+    /// `None` if there was nothing to measure at this tick: a `plant` whose
+    /// bodies do not touch.
+    pub value: Option<f32>,
+    pub unit: &'static str,
+    pub tolerance: f32,
+}
+
+fn body(bodies: &[BodyState], id: u64) -> &BodyState {
+    let at = bodies.binary_search_by_key(&id, |b| b.id);
+    &bodies[at.expect("the world file was checked: the body exists")]
+}
+
+/// A point given in a body's frame, in the world.
+fn point(b: &BodyState, anchor: V3) -> V3 {
+    add(b.position, rotate(b.rotation, anchor))
+}
+
+/// Velocity of a point in the world that moves with a body.
+fn point_velocity(b: &BodyState, p: V3) -> V3 {
+    add(
+        b.linear_velocity,
+        cross(b.angular_velocity, sub(p, b.position)),
+    )
+}
+
+fn past_limits(value: f32, limits: [f32; 2]) -> f32 {
+    (limits[0] - value).max(value - limits[1]).max(0.0)
+}
+
+/// How far a joint is past its limits: radians for angles, metres for
+/// distances. The angles are defined as the solver defines them.
+fn joint_excess(j: &SceneJoint, b1: &BodyState, b2: &BodyState) -> (f32, &'static str) {
+    match j.kind {
+        SceneJointKind::Distance { limits } => {
+            let d = length(sub(point(b2, j.anchor2), point(b1, j.anchor1)));
+            (past_limits(d, limits), "m")
+        }
+        SceneJointKind::Revolute { axis, limits } => {
+            let side = orthonormal(axis);
+            let angle = angle_about(
+                rotate(b1.rotation, axis),
+                rotate(b1.rotation, side),
+                rotate(b2.rotation, side),
+            );
+            (past_limits(angle, limits), "rad")
+        }
+        SceneJointKind::Spherical { swing, twist } => {
+            // The solver's spherical joint twists about the Y axis.
+            let twist_axis = [0.0, 1.0, 0.0];
+            let side = orthonormal(twist_axis);
+            let (a1, a2) = (rotate(b1.rotation, side), rotate(b2.rotation, side));
+            let swing_excess = match unit(cross(a1, a2)) {
+                Some(n) => past_limits(angle_about(n, a1, a2), swing),
+                None => 0.0,
+            };
+            let (t1, t2) = (
+                rotate(b1.rotation, twist_axis),
+                rotate(b2.rotation, twist_axis),
+            );
+            let flat = |n: V3, t: V3| unit(sub(t, scale(n, dot(n, t))));
+            let twist_excess = match unit(add(a1, a2)) {
+                Some(n) => match (flat(n, t1), flat(n, t2)) {
+                    (Some(n1), Some(n2)) => past_limits(angle_about(n, n1, n2), twist),
+                    _ => 0.0,
+                },
+                None => 0.0,
+            };
+            (swing_excess.max(twist_excess), "rad")
+        }
+    }
+}
+
+fn measure_intent(kernel: &mut Kernel, bodies: &[BodyState], i: &Intent) -> Measure {
+    let (b1, b2) = (body(bodies, i.body1), body(bodies, i.body2));
+    let (judge, value, unit) = match i.kind {
+        IntentKind::Hold => {
+            let d = length(sub(point(b1, i.anchor1), point(b2, i.anchor2)));
+            ("contact_distance", Some(d), "m")
+        }
+        IntentKind::Touch => ("mesh_gaps", kernel.gap(i.body1, i.body2), "m"),
+        IntentKind::Plant => {
+            let touching = kernel.gap(i.body1, i.body2).is_some_and(|g| g <= TOUCHING);
+            let speed = touching.then(|| {
+                let p = point(b1, i.anchor1);
+                length(sub(point_velocity(b1, p), point_velocity(b2, p)))
+            });
+            ("foot_sliding", speed, "m/s")
+        }
+    };
+    Measure {
+        judge,
+        subject: i.id,
+        value,
+        unit,
+        tolerance: i.tolerance,
+    }
+}
+
+/// Every judge's numbers for the world as it is at this tick, in the order
+/// of the stable IDs of what they measure.
+pub fn measure(kernel: &mut Kernel, world: &World) -> Vec<Measure> {
+    let bodies = kernel.bodies();
+    let mut out: Vec<Measure> = (world.intents.iter())
+        .map(|i| measure_intent(kernel, &bodies, i))
+        .collect();
+    for j in &kernel.structure().joints {
+        let (value, unit) = joint_excess(j, body(&bodies, j.body1), body(&bodies, j.body2));
+        out.push(Measure {
+            judge: "joint_limits",
+            subject: j.id,
+            value: Some(value),
+            unit,
+            tolerance: world.joint_tolerance,
+        });
+    }
+    out.sort_by_key(|m| m.subject);
+    out
+}
+
+/// The result of one judge for one thing over a run of ticks.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Verdict {
+    pub judge: &'static str,
+    pub subject: u64,
+    /// The largest number seen. `None` if there was never anything to measure.
+    pub worst: Option<f32>,
+    /// The tick of the largest number.
+    pub worst_tick: u64,
+    pub unit: &'static str,
+    pub tolerance: f32,
+    /// Ticks at which there was a number.
+    pub measured: u64,
+    /// Ticks looked at.
+    pub ticks: u64,
+    pub pass: bool,
+}
+
+impl std::fmt::Display for Verdict {
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        let Verdict {
+            judge,
+            subject,
+            unit,
+            tolerance,
+            measured,
+            ticks,
+            ..
+        } = self;
+        let result = if self.pass { "pass" } else { "FAIL" };
+        match self.worst {
+            Some(worst) => write!(
+                f,
+                "{result} {judge} {subject}: worst {worst:.4} {unit} at tick {}, tolerance {tolerance} {unit}, measured at {measured} of {ticks} ticks",
+                self.worst_tick
+            ),
+            None => write!(
+                f,
+                "{result} {judge} {subject}: nothing to measure in {ticks} ticks, tolerance {tolerance} {unit}"
+            ),
+        }
+    }
+}
+
+/// Collects measures over a run of ticks.
+#[derive(Default)]
+pub struct Watch {
+    verdicts: BTreeMap<(u64, &'static str), Verdict>,
+}
+
+impl Watch {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Measures the world as it is now. Call it once per tick.
+    pub fn observe(&mut self, kernel: &mut Kernel, world: &World) {
+        let tick = kernel.tick();
+        for m in measure(kernel, world) {
+            let v = self
+                .verdicts
+                .entry((m.subject, m.judge))
+                .or_insert(Verdict {
+                    judge: m.judge,
+                    subject: m.subject,
+                    worst: None,
+                    worst_tick: tick,
+                    unit: m.unit,
+                    tolerance: m.tolerance,
+                    measured: 0,
+                    ticks: 0,
+                    pass: true,
+                });
+            v.ticks += 1;
+            v.tolerance = m.tolerance;
+            let Some(value) = m.value else { continue };
+            v.measured += 1;
+            if v.worst.is_none_or(|w| value > w) {
+                v.worst = Some(value);
+                v.worst_tick = tick;
+            }
+            // A number that is not a number fails.
+            if value.is_nan() || value > m.tolerance {
+                v.pass = false;
+            }
+        }
+    }
+
+    /// One verdict per judge and thing, in the order of the stable IDs.
+    pub fn verdicts(&self) -> Vec<Verdict> {
+        self.verdicts.values().cloned().collect()
+    }
+}

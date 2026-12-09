@@ -1,0 +1,167 @@
+//! The four first judges, each on a world where the answer is known.
+
+use judges::{Verdict, Watch};
+use kernel::{Input, Kernel, Scene};
+use store::World;
+
+/// Steps `ticks` times, measuring after each, and returns the verdicts.
+fn watch(world: &World, ticks: u64) -> Vec<Verdict> {
+    let mut kernel = Kernel::new(&world.scene);
+    let mut watch = Watch::new();
+    for _ in 0..ticks {
+        kernel.step(Input::default());
+        watch.observe(&mut kernel, world);
+    }
+    watch.verdicts()
+}
+
+fn verdict(verdicts: &[Verdict], judge: &str, subject: u64) -> Verdict {
+    let found = verdicts
+        .iter()
+        .find(|v| v.judge == judge && v.subject == subject);
+    found
+        .unwrap_or_else(|| panic!("no verdict of {judge} for {subject}"))
+        .clone()
+}
+
+const GROUND: &str = "1.body static\n1.shape box 20 1 20\n1.position 0 -0.5 0\n";
+
+#[test]
+fn contact_distance_is_the_distance_between_the_anchor_points() {
+    // Two fixed boxes 1 m apart, turned a quarter about y. The anchor of the
+    // first, 0.25 along its own x, points along world -z after the turn.
+    let text = format!(
+        "{GROUND}2.body static\n2.shape box 0.1 0.1 0.1\n2.position 0 1 0\n2.rotation 0 0.70710677 0 0.70710677\n\
+         3.body static\n3.shape box 0.1 0.1 0.1\n3.position 1 1 0\n\
+         9.intent hold 2 3\n9.anchor1 0.25 0 0\n9.anchor2 0 0.5 0\n9.tolerance 0.02\n"
+    );
+    let v = verdict(
+        &watch(&store::parse(&text).unwrap(), 5),
+        "contact_distance",
+        9,
+    );
+    // From (0, 1, -0.25) to (1, 1.5, 0).
+    let want = (1.0f32 + 0.25 + 0.0625).sqrt();
+    assert!((v.worst.unwrap() - want).abs() < 1e-5, "{v}");
+    assert!(!v.pass);
+    assert_eq!(
+        (v.unit, v.tolerance, v.ticks, v.measured),
+        ("m", 0.02, 5, 5)
+    );
+}
+
+#[test]
+fn mesh_gaps_is_the_distance_between_the_surfaces() {
+    // A ball of radius 0.5 whose centre is 1.2 above the top of a box.
+    let text = format!(
+        "world.gravity 0 0 0\n{GROUND}2.body dynamic\n2.shape ball 0.5\n2.position 0 1.2 0\n\
+         9.intent touch 2 1\n9.tolerance 0.01\n"
+    );
+    let v = verdict(&watch(&store::parse(&text).unwrap(), 5), "mesh_gaps", 9);
+    assert!((v.worst.unwrap() - 0.7).abs() < 1e-5, "{v}");
+    assert!(!v.pass);
+
+    // Resting on the box under gravity, the gap closes.
+    let resting = text
+        .replace("world.gravity 0 0 0\n", "")
+        .replace("0 1.2 0", "0 0.5 0");
+    let v = verdict(
+        &watch(&store::parse(&resting).unwrap(), 120),
+        "mesh_gaps",
+        9,
+    );
+    assert!(v.pass, "{v}");
+}
+
+#[test]
+fn foot_sliding_is_the_speed_over_the_ground_while_touching() {
+    let world = |position: &str, velocity: &str| {
+        let text = format!(
+            "{GROUND}2.body dynamic\n2.shape box 0.12 0.08 0.28\n2.position {position}\n2.velocity {velocity}\n\
+             9.intent plant 2 1\n9.anchor1 0 -0.04 0\n9.tolerance 0.05\n"
+        );
+        store::parse(&text).unwrap()
+    };
+    // At rest on the ground: measured at every tick, and passes.
+    let v = verdict(&watch(&world("0 0.04 0", "0 0 0"), 60), "foot_sliding", 9);
+    assert!(v.pass && v.measured == 60 && v.worst.unwrap() < 0.01, "{v}");
+
+    // Thrown along the ground at 2 m/s: it slides, and the judge says how fast.
+    let v = verdict(&watch(&world("0 0.04 0", "2 0 0"), 10), "foot_sliding", 9);
+    assert!(!v.pass && (1.5..=2.0).contains(&v.worst.unwrap()), "{v}");
+
+    // In the air, moving: there is nothing to measure, which is not a fail.
+    let v = verdict(&watch(&world("0 3 0", "2 0 0"), 10), "foot_sliding", 9);
+    assert!(v.pass && v.measured == 0 && v.worst.is_none(), "{v}");
+}
+
+#[test]
+fn joint_limits_is_how_far_past_its_limits_a_joint_is() {
+    // The 18 joints of the M1 scene, while 100 boxes fall around them. The
+    // solver is soft: under impacts a joint goes a little past its limits
+    // (0.06 rad at worst here), which is what this judge is for. The revolute
+    // limits are not symmetric (-0.6 to 0.9), so a judge that measured the
+    // angle with the wrong sign would report far more.
+    let chaos = World::of(Scene::load("../../scenes/m1_chaos.scene".as_ref()).unwrap());
+    let verdicts = watch(&chaos, 600);
+    assert_eq!(verdicts.len(), 18);
+    for v in &verdicts {
+        println!("{v}");
+        assert!(v.judge == "joint_limits" && v.worst.unwrap() < 0.1, "{v}");
+    }
+
+    // A world as it is built, before any step: the numbers are exact.
+    let at_start = |text: &str| {
+        let world = store::parse(text).unwrap();
+        let mut kernel = Kernel::new(&world.scene);
+        let mut watch = Watch::new();
+        watch.observe(&mut kernel, &world);
+        verdict(&watch.verdicts(), "joint_limits", 9)
+    };
+
+    // A revolute joint to a body turned 0.5 rad about the hinge, with limits
+    // of -0.2 to 0.2: 0.3 rad past. Turned the other way with limits of -0.2
+    // to 0.9, it is 0.3 past the lower one.
+    let (s, c) = (0.25f32.sin(), 0.25f32.cos());
+    for (sign, limits) in [(1.0, "-0.2 0.2"), (-1.0, "-0.2 0.9")] {
+        let text = format!(
+            "2.body static\n2.shape box 1 1 1\n2.position 0 0 0\n\
+             3.body dynamic\n3.shape box 1 1 1\n3.position 0 0 2\n3.rotation {} 0 0 {c}\n\
+             9.joint revolute 2 3\n9.anchor1 0 0 1\n9.anchor2 0 0 -1\n9.axis 1 0 0\n9.limits {limits}\n",
+            sign * s
+        );
+        let v = at_start(&text);
+        assert!(
+            (v.worst.unwrap() - 0.3).abs() < 1e-4 && !v.pass && v.unit == "rad",
+            "{v}"
+        );
+    }
+
+    // A distance joint with limits of 0.5 to 1 between points 1.4 apart.
+    let text = "2.body static\n2.shape ball 0.1\n2.position 0 0 0\n\
+                3.body dynamic\n3.shape ball 0.1\n3.position 0 1.4 0\n\
+                9.joint distance 2 3\n9.limits 0.5 1\nworld.joint_tolerance 0.5\n";
+    let v = at_start(text);
+    assert!(
+        (v.worst.unwrap() - 0.4).abs() < 1e-5 && v.unit == "m",
+        "{v}"
+    );
+    // The tolerance comes from the file: 0.4 m past passes a tolerance of 0.5.
+    assert!(v.pass && v.tolerance == 0.5, "{v}");
+}
+
+/// The M4 test world has one planted fault: the hand is off the handle. Two
+/// judges see it, and no other judge fails.
+#[test]
+fn the_planted_fault_is_seen_by_the_judges_that_should_see_it() {
+    let world = store::load("../../scenes/m4_handle.world".as_ref()).unwrap();
+    let verdicts = watch(&world, 240);
+    for v in &verdicts {
+        println!("{v}");
+    }
+    let failed: Vec<(&str, u64)> = (verdicts.iter())
+        .filter(|v| !v.pass)
+        .map(|v| (v.judge, v.subject))
+        .collect();
+    assert_eq!(failed, [("contact_distance", 30), ("mesh_gaps", 31)]);
+}

@@ -16,6 +16,13 @@
 //! 4.anchor2 0 -0.5 0
 //! 4.axis 0 0 1
 //! 4.limits -0.5 0.5
+//!
+//! world.joint_tolerance 0.02
+//!
+//! 9.intent hold 2 3
+//! 9.anchor1 0 0.5 0
+//! 9.anchor2 0 -0.5 0
+//! 9.tolerance 0.02
 //! ```
 //!
 //! The owner is `world` or a stable ID. Every line stands alone, so a change
@@ -25,6 +32,7 @@
 //! This format is provisional: the choice is open in docs/decisions/0004.
 //! Nothing outside this file knows the format.
 
+use crate::{DEFAULT_JOINT_TOLERANCE, Intent, IntentKind, World};
 use kernel::{BodyKind, Edit, Result, Scene, SceneJointKind, Shape};
 use std::collections::BTreeMap;
 
@@ -45,8 +53,13 @@ fn nums(vs: &[f32]) -> String {
 
 /// The scene as `(key, value)` lines in the order they are written. A value
 /// that is the default is left out.
-pub(crate) fn records(scene: &Scene) -> Vec<(String, String)> {
+pub(crate) fn records(world: &World) -> Vec<(String, String)> {
+    let scene = &world.scene;
     let mut out = vec![("world.gravity".to_string(), nums(&scene.gravity))];
+    if world.joint_tolerance != DEFAULT_JOINT_TOLERANCE {
+        let value = world.joint_tolerance.to_string();
+        out.push(("world.joint_tolerance".to_string(), value));
+    }
     let mut put = |id: u64, field: &str, value: String| out.push((format!("{id}.{field}"), value));
     for b in &scene.bodies {
         let kind = match b.kind {
@@ -94,6 +107,20 @@ pub(crate) fn records(scene: &Scene) -> Vec<(String, String)> {
             SceneJointKind::Distance { limits } => put(j.id, "limits", nums(&limits)),
         }
     }
+    for i in &world.intents {
+        put(
+            i.id,
+            "intent",
+            format!("{} {} {}", i.kind.name(), i.body1, i.body2),
+        );
+        if i.anchor1 != [0.0; 3] {
+            put(i.id, "anchor1", nums(&i.anchor1));
+        }
+        if i.anchor2 != [0.0; 3] {
+            put(i.id, "anchor2", nums(&i.anchor2));
+        }
+        put(i.id, "tolerance", i.tolerance.to_string());
+    }
     out
 }
 
@@ -102,10 +129,10 @@ fn owner(key: &str) -> &str {
 }
 
 /// Writes the scene as a world file. [`parse`] reads it back to an equal value.
-pub fn to_text(scene: &Scene) -> String {
+pub fn to_text(world: &World) -> String {
     let mut o = String::new();
     let mut last = "";
-    let records = records(scene);
+    let records = records(world);
     for (key, value) in &records {
         if !last.is_empty() && owner(key) != last {
             o.push('\n');
@@ -119,8 +146,9 @@ pub fn to_text(scene: &Scene) -> String {
 /// One owner's lines: field name to value and line number.
 type Fields<'a> = BTreeMap<&'a str, (&'a str, usize)>;
 
-pub fn parse(text: &str) -> Result<Scene> {
+pub fn parse(text: &str) -> Result<World> {
     let mut gravity = None;
+    let mut joint_tolerance = None;
     let mut owners: BTreeMap<u64, Fields> = BTreeMap::new();
     for (n, line) in text.lines().enumerate() {
         let n = n + 1;
@@ -135,10 +163,12 @@ pub fn parse(text: &str) -> Result<Scene> {
         let value = value.trim();
         let twice = || format!("line {n}: `{key}` is given twice");
         if owner == "world" {
-            if field != "gravity" {
-                return Err(format!("line {n}: unknown world value `{field}`").into());
-            }
-            if gravity.replace((value, n)).is_some() {
+            let slot = match field {
+                "gravity" => &mut gravity,
+                "joint_tolerance" => &mut joint_tolerance,
+                _ => return Err(format!("line {n}: unknown world value `{field}`").into()),
+            };
+            if slot.replace((value, n)).is_some() {
                 return Err(twice().into());
             }
             continue;
@@ -164,7 +194,12 @@ pub fn parse(text: &str) -> Result<Scene> {
     if let Some((value, n)) = gravity {
         scene.apply(&Edit::parse(&format!("gravity {value}"), n)?)?;
     }
+    let mut intents = Vec::new();
     for (id, mut fields) in owners {
+        if fields.contains_key("intent") {
+            intents.push(parse_intent(id, fields)?);
+            continue;
+        }
         // The values are put into one kernel scene line, so the kernel's own
         // reader checks them and there is one set of rules.
         let first_line = fields.values().map(|(_, n)| *n).min().unwrap();
@@ -189,7 +224,7 @@ pub fn parse(text: &str) -> Result<Scene> {
             (line, "a joint")
         } else {
             return Err(format!(
-                "line {first_line}: {id} has neither `{id}.body` nor `{id}.joint`"
+                "line {first_line}: {id} has no `{id}.body`, `{id}.joint` or `{id}.intent`"
             )
             .into());
         };
@@ -203,5 +238,84 @@ pub fn parse(text: &str) -> Result<Scene> {
         }
     }
     scene.validate()?;
-    Ok(scene)
+
+    for i in &intents {
+        if scene.bodies.iter().any(|b| b.id == i.id) || scene.joints.iter().any(|j| j.id == i.id) {
+            return Err(format!("stable ID {} is used twice", i.id).into());
+        }
+        for b in [i.body1, i.body2] {
+            if !scene.bodies.iter().any(|x| x.id == b) {
+                return Err(format!("intent {} names missing body {b}", i.id).into());
+            }
+        }
+    }
+    let joint_tolerance = match joint_tolerance {
+        Some((value, n)) => positive(value, n, "world.joint_tolerance")?,
+        None => DEFAULT_JOINT_TOLERANCE,
+    };
+    Ok(World {
+        scene,
+        intents,
+        joint_tolerance,
+    })
+}
+
+fn number(word: &str, n: usize) -> Result<f32> {
+    match word.parse::<f32>() {
+        Ok(v) if v.is_finite() => Ok(v),
+        _ => Err(format!("line {n}: bad number `{word}`").into()),
+    }
+}
+
+fn positive(value: &str, n: usize, what: &str) -> Result<f32> {
+    let v = number(value, n)?;
+    if v <= 0.0 {
+        return Err(format!("line {n}: `{what}` must be greater than 0").into());
+    }
+    Ok(v)
+}
+
+fn vec3(value: &str, n: usize) -> Result<[f32; 3]> {
+    let words: Vec<&str> = value.split_whitespace().collect();
+    let [x, y, z] = words.as_slice() else {
+        return Err(format!("line {n}: expected three numbers, found `{value}`").into());
+    };
+    Ok([number(x, n)?, number(y, n)?, number(z, n)?])
+}
+
+fn parse_intent(id: u64, mut fields: Fields) -> Result<Intent> {
+    let (head, n) = fields.remove("intent").unwrap();
+    let words: Vec<&str> = head.split_whitespace().collect();
+    let [kind, body1, body2] = words.as_slice() else {
+        return Err(format!("line {n}: expected `{id}.intent kind body body`").into());
+    };
+    let kind = IntentKind::ALL
+        .into_iter()
+        .find(|k| k.name() == *kind)
+        .ok_or_else(|| format!("line {n}: unknown intent `{kind}`: use hold, plant or touch"))?;
+    let body = |w: &str| {
+        w.parse::<u64>()
+            .map_err(|_| format!("line {n}: bad ID `{w}`"))
+    };
+    let mut anchor = |name: &str| match fields.remove(name) {
+        Some((value, n)) => vec3(value, n),
+        None => Ok([0.0; 3]),
+    };
+    let (anchor1, anchor2) = (anchor("anchor1")?, anchor("anchor2")?);
+    // Invariant 7: a check without a threshold is not finished.
+    let (tolerance, tn) = fields
+        .remove("tolerance")
+        .ok_or_else(|| format!("line {n}: intent {id} has no `{id}.tolerance`"))?;
+    if let Some((field, (_, n))) = fields.first_key_value() {
+        return Err(format!("line {n}: `{id}.{field}` is not a value of an intent").into());
+    }
+    Ok(Intent {
+        id,
+        kind,
+        body1: body(body1)?,
+        body2: body(body2)?,
+        anchor1,
+        anchor2,
+        tolerance: positive(tolerance, tn, "tolerance")?,
+    })
 }

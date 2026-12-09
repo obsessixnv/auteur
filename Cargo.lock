@@ -2048,6 +2048,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "judges"
+version = "0.1.0"
+dependencies = [
+ "kernel",
+ "store",
+]
+
+[[package]]
 name = "kernel"
 version = "0.1.0"
 dependencies = [

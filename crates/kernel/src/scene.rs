@@ -151,7 +151,7 @@ impl Scene {
     }
 
     /// Sorts bodies and joints by stable ID and checks that every ID is used
-    /// once and every joint names two bodies that exist.
+    /// once and every joint names two bodies that exist, not both static.
     pub fn validate(&mut self) -> Result<()> {
         self.bodies.sort_by_key(|b| b.id);
         self.joints.sort_by_key(|j| j.id);
@@ -170,6 +170,14 @@ impl Scene {
                 if self.bodies.binary_search_by_key(&b, |x| x.id).is_err() {
                     return Err(format!("joint {} names missing body {b}", j.id).into());
                 }
+            }
+            // The solver cannot place a joint that no body can move for.
+            let fixed = |id: u64| {
+                let at = self.bodies.binary_search_by_key(&id, |x| x.id).unwrap();
+                self.bodies[at].kind == BodyKind::Static
+            };
+            if fixed(j.body1) && fixed(j.body2) {
+                return Err(format!("joint {} joins two static bodies", j.id).into());
             }
         }
         Ok(())
