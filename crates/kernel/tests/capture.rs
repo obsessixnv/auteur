@@ -39,7 +39,7 @@ fn restored_world_tracks_the_original() {
         run(&mut a, &inputs, at);
         let snap = a.snapshot();
         assert_eq!(snap.world_tick(), at);
-        let mut b = Kernel::restore(&Snapshot::parse(&snap.to_text()).unwrap());
+        let mut b = Kernel::restore(&Snapshot::parse(&snap.to_text()).unwrap()).unwrap();
         assert_eq!(b.tick(), at);
         assert_eq!(a.state_hash(), b.state_hash(), "epoch {epoch} at tick {at}");
         assert_eq!(

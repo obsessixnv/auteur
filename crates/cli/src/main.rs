@@ -134,7 +134,7 @@ fn main_inner() -> Result<()> {
         }
         "resume" => {
             args.allow(&["ticks", "inputs", "hashes"])?;
-            let mut kernel = Kernel::restore(&Snapshot::load(&args.file()?)?);
+            let mut kernel = Kernel::restore(&Snapshot::load(&args.file()?)?)?;
             let hashes = run_hashes(&mut kernel, &args.inputs()?, args.num("ticks")?);
             write_file(args.req("hashes")?, &hashes)
         }

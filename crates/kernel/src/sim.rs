@@ -1,6 +1,9 @@
 //! The windowless world and its tick loop.
 
-use crate::{BodyKind, Fnv64, Input, Scene, SceneJointKind, Shape, Snapshot};
+use crate::{
+    BodyKind, Edit, Fnv64, Input, Result, Scene, SceneBody, SceneJoint, SceneJointKind, Shape,
+    Snapshot,
+};
 use avian3d::prelude::*;
 use bevy::{
     app::App,
@@ -9,7 +12,6 @@ use bevy::{
     tasks::{ComputeTaskPool, TaskPoolBuilder},
 };
 use core::time::Duration;
-use std::collections::BTreeMap;
 
 pub const TICKS_PER_SECOND: u32 = 60;
 
@@ -50,11 +52,13 @@ pub struct Kernel {
     app: App,
     tick: u64,
     epoch_ticks: u64,
-    /// The world as it was at the start of the current epoch. Shapes, joints and
-    /// gravity never change during a run and are only ever read from here.
+    /// The world as it was at the start of the current epoch.
     epoch_start: Scene,
     /// Inputs applied since the start of the current epoch, in tick order.
     epoch_inputs: Vec<Input>,
+    /// Edits made since the start of the current epoch, in order, each with
+    /// the number of `epoch_inputs` applied before it.
+    epoch_edits: Vec<(usize, Edit)>,
 }
 
 impl Kernel {
@@ -75,6 +79,7 @@ impl Kernel {
             epoch_ticks,
             epoch_start: scene.clone(),
             epoch_inputs: Vec::new(),
+            epoch_edits: Vec::new(),
         }
     }
 
@@ -84,24 +89,60 @@ impl Kernel {
             epoch_ticks: self.epoch_ticks,
             tick: self.tick - self.epoch_inputs.len() as u64,
             replay: self.epoch_inputs.clone(),
+            edits: self.epoch_edits.clone(),
             scene: self.epoch_start.clone(),
         }
     }
 
     /// Builds the world a snapshot describes: the world at the start of its
-    /// epoch, stepped through the inputs recorded since.
-    pub fn restore(snapshot: &Snapshot) -> Self {
+    /// epoch, taken through the inputs and edits recorded since.
+    pub fn restore(snapshot: &Snapshot) -> Result<Self> {
         let mut k = Self::with_epoch_ticks(&snapshot.scene, snapshot.epoch_ticks);
         k.tick = snapshot.tick;
-        for &input in &snapshot.replay {
-            k.step(input);
+        let mut edits = snapshot.edits.iter().peekable();
+        for i in 0..=snapshot.replay.len() {
+            while let Some((_, e)) = edits.next_if(|(at, _)| *at == i) {
+                k.apply(std::slice::from_ref(e))?;
+            }
+            if let Some(&input) = snapshot.replay.get(i) {
+                k.step(input);
+            }
         }
-        k
+        Ok(k)
+    }
+
+    /// Applies edits to the running world as one transaction: all of them, or
+    /// none if any is not valid. They take effect in the next step.
+    pub fn apply(&mut self, edits: &[Edit]) -> Result<()> {
+        let mut scene = self.structure();
+        for e in edits {
+            scene.apply(e)?;
+        }
+        let world = self.app.world_mut();
+        for e in edits {
+            apply_edit(world, e);
+        }
+        world.flush();
+        let at = self.epoch_inputs.len();
+        self.epoch_edits
+            .extend(edits.iter().map(|e| (at, e.clone())));
+        Ok(())
+    }
+
+    /// What the world is made of now: the scene at the start of the epoch with
+    /// the edits since. Position, rotation and velocities in it are not those
+    /// of the running world.
+    fn structure(&self) -> Scene {
+        let mut scene = self.epoch_start.clone();
+        for (_, e) in &self.epoch_edits {
+            scene.apply(e).expect("a recorded edit was valid");
+        }
+        scene
     }
 
     /// The world as a scene: what [`build_app`] needs to build it again.
     fn capture(&mut self) -> Scene {
-        let mut scene = self.epoch_start.clone();
+        let mut scene = self.structure();
         let states = self.bodies();
         assert_eq!(states.len(), scene.bodies.len());
         for (b, s) in scene.bodies.iter_mut().zip(states) {
@@ -121,6 +162,7 @@ impl Kernel {
         self.app = build_app(&scene);
         self.epoch_start = scene;
         self.epoch_inputs.clear();
+        self.epoch_edits.clear();
     }
 }
 
@@ -153,60 +195,139 @@ fn build_app(scene: &Scene) -> App {
     app.cleanup();
 
     let world = app.world_mut();
-    let mut entities = BTreeMap::new();
     for b in &scene.bodies {
-        let collider = match b.shape {
-            Shape::Box([x, y, z]) => Collider::cuboid(x, y, z),
-            Shape::Ball(r) => Collider::sphere(r),
-        };
-        let body = match b.kind {
-            BodyKind::Static => RigidBody::Static,
-            BodyKind::Dynamic => RigidBody::Dynamic,
-        };
-        let mut e = world.spawn((
-            StableId(b.id),
-            body,
-            collider,
-            Position(Vec3::from_array(b.position)),
-            Rotation(Quat::from_array(b.rotation)),
-            LinearVelocity(Vec3::from_array(b.linear_velocity)),
-            AngularVelocity(Vec3::from_array(b.angular_velocity)),
-        ));
-        if let Some(scale) = b.driven {
-            // A driven body never sleeps, so an input always has an effect.
-            e.insert((InputDriven { scale }, SleepingDisabled));
-        }
-        entities.insert(b.id, e.id());
+        spawn_body(world, b);
     }
     for j in &scene.joints {
-        let (e1, e2) = (entities[&j.body1], entities[&j.body2]);
-        let (a1, a2) = (Vec3::from_array(j.anchor1), Vec3::from_array(j.anchor2));
-        let mut e = world.spawn((StableId(j.id), JointCollisionDisabled));
-        match j.kind {
-            SceneJointKind::Revolute { axis, limits } => e.insert(
-                RevoluteJoint::new(e1, e2)
-                    .with_local_anchor1(a1)
-                    .with_local_anchor2(a2)
-                    .with_hinge_axis(Vec3::from_array(axis))
-                    .with_angle_limits(limits[0], limits[1]),
-            ),
-            SceneJointKind::Spherical { swing, twist } => e.insert(
-                SphericalJoint::new(e1, e2)
-                    .with_local_anchor1(a1)
-                    .with_local_anchor2(a2)
-                    .with_swing_limits(swing[0], swing[1])
-                    .with_twist_limits(twist[0], twist[1]),
-            ),
-            SceneJointKind::Distance { limits } => e.insert(
-                DistanceJoint::new(e1, e2)
-                    .with_local_anchor1(a1)
-                    .with_local_anchor2(a2)
-                    .with_limits(limits[0], limits[1]),
-            ),
-        };
+        spawn_joint(world, j);
     }
     world.flush();
     app
+}
+
+fn collider(shape: Shape) -> Collider {
+    match shape {
+        Shape::Box([x, y, z]) => Collider::cuboid(x, y, z),
+        Shape::Ball(r) => Collider::sphere(r),
+    }
+}
+
+fn rigid_body(kind: BodyKind) -> RigidBody {
+    match kind {
+        BodyKind::Static => RigidBody::Static,
+        BodyKind::Dynamic => RigidBody::Dynamic,
+    }
+}
+
+fn spawn_body(world: &mut World, b: &SceneBody) {
+    let mut e = world.spawn((
+        StableId(b.id),
+        rigid_body(b.kind),
+        collider(b.shape),
+        Position(Vec3::from_array(b.position)),
+        Rotation(Quat::from_array(b.rotation)),
+        LinearVelocity(Vec3::from_array(b.linear_velocity)),
+        AngularVelocity(Vec3::from_array(b.angular_velocity)),
+    ));
+    if let Some(scale) = b.driven {
+        // A driven body never sleeps, so an input always has an effect.
+        e.insert((InputDriven { scale }, SleepingDisabled));
+    }
+}
+
+/// The entity that carries a stable ID. Found by search each time, so no
+/// `Entity` value is ever kept.
+fn entity_of(world: &mut World, id: u64) -> Option<Entity> {
+    let mut q = world.query::<(Entity, &StableId)>();
+    q.iter(world).find(|(_, s)| s.0 == id).map(|(e, _)| e)
+}
+
+fn spawn_joint(world: &mut World, j: &SceneJoint) {
+    let e1 = entity_of(world, j.body1).expect("joint body exists");
+    let e2 = entity_of(world, j.body2).expect("joint body exists");
+    let (a1, a2) = (Vec3::from_array(j.anchor1), Vec3::from_array(j.anchor2));
+    let mut e = world.spawn((StableId(j.id), JointCollisionDisabled));
+    match j.kind {
+        SceneJointKind::Revolute { axis, limits } => e.insert(
+            RevoluteJoint::new(e1, e2)
+                .with_local_anchor1(a1)
+                .with_local_anchor2(a2)
+                .with_hinge_axis(Vec3::from_array(axis))
+                .with_angle_limits(limits[0], limits[1]),
+        ),
+        SceneJointKind::Spherical { swing, twist } => e.insert(
+            SphericalJoint::new(e1, e2)
+                .with_local_anchor1(a1)
+                .with_local_anchor2(a2)
+                .with_swing_limits(swing[0], swing[1])
+                .with_twist_limits(twist[0], twist[1]),
+        ),
+        SceneJointKind::Distance { limits } => e.insert(
+            DistanceJoint::new(e1, e2)
+                .with_local_anchor1(a1)
+                .with_local_anchor2(a2)
+                .with_limits(limits[0], limits[1]),
+        ),
+    };
+}
+
+/// Changes the running world. The edit was checked against the scene first,
+/// so every ID it names is there.
+fn apply_edit(world: &mut World, edit: &Edit) {
+    match edit {
+        Edit::Gravity(g) => world.resource_mut::<Gravity>().0 = Vec3::from_array(*g),
+        Edit::Body(b) => spawn_body(world, b),
+        Edit::Set(id, p) => {
+            let e = entity_of(world, *id).expect("edited body exists");
+            let mut e = world.entity_mut(e);
+            if let Some(k) = p.kind {
+                e.insert(rigid_body(k));
+            }
+            if let Some(s) = p.shape {
+                // Avian reuses the contacts of two bodies that have not moved,
+                // whatever their shapes are now. Taking the collider off first
+                // drops those contacts, so the new shape is used at once.
+                e.remove::<Collider>();
+                e.insert(collider(s));
+            }
+            if let Some(v) = p.position {
+                e.insert(Position(Vec3::from_array(v)));
+            }
+            if let Some(v) = p.rotation {
+                e.insert(Rotation(Quat::from_array(v)));
+            }
+            if let Some(v) = p.linear_velocity {
+                e.insert(LinearVelocity(Vec3::from_array(v)));
+            }
+            if let Some(v) = p.angular_velocity {
+                e.insert(AngularVelocity(Vec3::from_array(v)));
+            }
+            match p.driven {
+                Some(Some(scale)) => {
+                    e.insert((InputDriven { scale }, SleepingDisabled));
+                }
+                Some(None) => {
+                    e.remove::<(InputDriven, SleepingDisabled)>();
+                }
+                None => {}
+            }
+            // Avian wakes a sleeping body when its position is marked changed.
+            // An edit of any value must wake it, so the change takes effect.
+            e.get_mut::<Position>()
+                .expect("a body has a position")
+                .set_changed();
+        }
+        Edit::Joint(j) => {
+            if let Some(old) = entity_of(world, j.id) {
+                world.despawn(old);
+            }
+            spawn_joint(world, j);
+        }
+        Edit::Remove(id) => {
+            let e = entity_of(world, *id).expect("removed entity exists");
+            world.despawn(e);
+        }
+    }
 }
 
 impl Kernel {

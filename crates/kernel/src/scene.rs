@@ -73,19 +73,33 @@ pub struct Scene {
     pub joints: Vec<SceneJoint>,
 }
 
-struct Tokens<'a> {
-    it: std::iter::Peekable<std::str::SplitWhitespace<'a>>,
+pub(crate) struct Tokens<'a> {
+    pub(crate) it: std::str::SplitWhitespace<'a>,
     line: usize,
 }
 
 impl<'a> Tokens<'a> {
-    fn err(&self, what: &str) -> crate::Error {
-        format!("scene line {}: {what}", self.line).into()
+    /// Tokens of one line. Text after `#` is a comment.
+    pub(crate) fn new(line: &'a str, number: usize) -> Self {
+        Tokens {
+            it: line.split('#').next().unwrap().split_whitespace(),
+            line: number,
+        }
     }
-    fn word(&mut self) -> Result<&'a str> {
+    pub(crate) fn err(&self, what: &str) -> crate::Error {
+        format!("line {}: {what}", self.line).into()
+    }
+    /// Fails if the line has tokens left.
+    pub(crate) fn end(&mut self) -> Result<()> {
+        match self.it.next() {
+            Some(extra) => Err(self.err(&format!("unexpected `{extra}`"))),
+            None => Ok(()),
+        }
+    }
+    pub(crate) fn word(&mut self) -> Result<&'a str> {
         self.it.next().ok_or_else(|| self.err("line ends early"))
     }
-    fn f32(&mut self) -> Result<f32> {
+    pub(crate) fn f32(&mut self) -> Result<f32> {
         let w = self.word()?;
         let v: f32 = w
             .parse()
@@ -95,11 +109,11 @@ impl<'a> Tokens<'a> {
         }
         Ok(v)
     }
-    fn u64(&mut self) -> Result<u64> {
+    pub(crate) fn u64(&mut self) -> Result<u64> {
         let w = self.word()?;
         w.parse().map_err(|_| self.err(&format!("bad ID `{w}`")))
     }
-    fn arr<const N: usize>(&mut self) -> Result<[f32; N]> {
+    pub(crate) fn arr<const N: usize>(&mut self) -> Result<[f32; N]> {
         let mut a = [0.0; N];
         for v in &mut a {
             *v = self.f32()?;
@@ -122,11 +136,7 @@ impl Scene {
             joints: Vec::new(),
         };
         for (n, line) in text.lines().enumerate() {
-            let line = line.split('#').next().unwrap();
-            let mut t = Tokens {
-                it: line.split_whitespace().peekable(),
-                line: n + 1,
-            };
+            let mut t = Tokens::new(line, n + 1);
             let Some(head) = t.it.next() else { continue };
             match head {
                 "gravity" => scene.gravity = t.arr()?,
@@ -134,35 +144,39 @@ impl Scene {
                 "joint" => scene.joints.push(parse_joint(&mut t)?),
                 other => return Err(t.err(&format!("unknown item `{other}`"))),
             }
-            if let Some(extra) = t.it.next() {
-                return Err(t.err(&format!("unexpected `{extra}`")));
-            }
+            t.end()?;
         }
-        scene.bodies.sort_by_key(|b| b.id);
-        scene.joints.sort_by_key(|j| j.id);
+        scene.validate()?;
+        Ok(scene)
+    }
 
-        let mut ids: Vec<u64> = scene
+    /// Sorts bodies and joints by stable ID and checks that every ID is used
+    /// once and every joint names two bodies that exist.
+    pub fn validate(&mut self) -> Result<()> {
+        self.bodies.sort_by_key(|b| b.id);
+        self.joints.sort_by_key(|j| j.id);
+        let mut ids: Vec<u64> = self
             .bodies
             .iter()
             .map(|b| b.id)
-            .chain(scene.joints.iter().map(|j| j.id))
+            .chain(self.joints.iter().map(|j| j.id))
             .collect();
         ids.sort_unstable();
         if let Some(w) = ids.windows(2).find(|w| w[0] == w[1]) {
-            return Err(format!("scene: stable ID {} is used twice", w[0]).into());
+            return Err(format!("stable ID {} is used twice", w[0]).into());
         }
-        for j in &scene.joints {
+        for j in &self.joints {
             for b in [j.body1, j.body2] {
-                if scene.bodies.binary_search_by_key(&b, |x| x.id).is_err() {
-                    return Err(format!("scene: joint {} names missing body {b}", j.id).into());
+                if self.bodies.binary_search_by_key(&b, |x| x.id).is_err() {
+                    return Err(format!("joint {} names missing body {b}", j.id).into());
                 }
             }
         }
-        Ok(scene)
+        Ok(())
     }
 }
 
-fn nums(vs: &[f32]) -> String {
+pub(crate) fn nums(vs: &[f32]) -> String {
     let mut s = String::new();
     for v in vs {
         write!(s, " {v}").unwrap();
@@ -176,70 +190,111 @@ impl Scene {
         let mut o = String::new();
         writeln!(o, "gravity{}", nums(&self.gravity)).unwrap();
         for b in &self.bodies {
-            let kind = match b.kind {
-                BodyKind::Static => "static",
-                BodyKind::Dynamic => "dynamic",
-            };
-            let shape = match b.shape {
-                Shape::Box(e) => format!("box{}", nums(&e)),
-                Shape::Ball(r) => format!("ball{}", nums(&[r])),
-            };
-            write!(
-                o,
-                "body {} {kind} {shape} at{} rot{} vel{} angvel{}",
-                b.id,
-                nums(&b.position),
-                nums(&b.rotation),
-                nums(&b.linear_velocity),
-                nums(&b.angular_velocity)
-            )
-            .unwrap();
-            if let Some(s) = b.driven {
-                write!(o, " driven{}", nums(&[s])).unwrap();
-            }
-            o.push('\n');
+            writeln!(o, "body {}", body_line(b)).unwrap();
         }
         for j in &self.joints {
-            let (name, tail) = match j.kind {
-                SceneJointKind::Revolute { axis, limits } => (
-                    "revolute",
-                    format!("axis{} limits{}", nums(&axis), nums(&limits)),
-                ),
-                SceneJointKind::Spherical { swing, twist } => (
-                    "spherical",
-                    format!("swing{} twist{}", nums(&swing), nums(&twist)),
-                ),
-                SceneJointKind::Distance { limits } => {
-                    ("distance", format!("limits{}", nums(&limits)))
-                }
-            };
-            writeln!(
-                o,
-                "joint {} {name} {} {} anchor1{} anchor2{} {tail}",
-                j.id,
-                j.body1,
-                j.body2,
-                nums(&j.anchor1),
-                nums(&j.anchor2)
-            )
-            .unwrap();
+            writeln!(o, "joint {}", joint_line(j)).unwrap();
         }
         o
     }
 }
 
-fn parse_body(t: &mut Tokens) -> Result<SceneBody> {
-    let id = t.u64()?;
-    let kind = match t.word()? {
-        "static" => BodyKind::Static,
-        "dynamic" => BodyKind::Dynamic,
-        w => return Err(t.err(&format!("unknown body kind `{w}`"))),
+pub(crate) fn kind_word(kind: BodyKind) -> &'static str {
+    match kind {
+        BodyKind::Static => "static",
+        BodyKind::Dynamic => "dynamic",
+    }
+}
+
+pub(crate) fn shape_words(shape: Shape) -> String {
+    match shape {
+        Shape::Box(e) => format!("box{}", nums(&e)),
+        Shape::Ball(r) => format!("ball{}", nums(&[r])),
+    }
+}
+
+/// A body as the text after the word `body`.
+pub(crate) fn body_line(b: &SceneBody) -> String {
+    let mut o = format!(
+        "{} {} {} at{} rot{} vel{} angvel{}",
+        b.id,
+        kind_word(b.kind),
+        shape_words(b.shape),
+        nums(&b.position),
+        nums(&b.rotation),
+        nums(&b.linear_velocity),
+        nums(&b.angular_velocity)
+    );
+    if let Some(s) = b.driven {
+        write!(o, " driven{}", nums(&[s])).unwrap();
+    }
+    o
+}
+
+/// A joint as the text after the word `joint`.
+pub(crate) fn joint_line(j: &SceneJoint) -> String {
+    let (name, tail) = match j.kind {
+        SceneJointKind::Revolute { axis, limits } => (
+            "revolute",
+            format!("axis{} limits{}", nums(&axis), nums(&limits)),
+        ),
+        SceneJointKind::Spherical { swing, twist } => (
+            "spherical",
+            format!("swing{} twist{}", nums(&swing), nums(&twist)),
+        ),
+        SceneJointKind::Distance { limits } => ("distance", format!("limits{}", nums(&limits))),
     };
-    let shape = match t.word()? {
+    format!(
+        "{} {name} {} {} anchor1{} anchor2{} {tail}",
+        j.id,
+        j.body1,
+        j.body2,
+        nums(&j.anchor1),
+        nums(&j.anchor2)
+    )
+}
+
+pub(crate) fn parse_kind(t: &Tokens, w: &str) -> Result<BodyKind> {
+    match w {
+        "static" => Ok(BodyKind::Static),
+        "dynamic" => Ok(BodyKind::Dynamic),
+        w => Err(t.err(&format!("unknown body kind `{w}`"))),
+    }
+}
+
+pub(crate) fn parse_shape(t: &mut Tokens, w: &str) -> Result<Shape> {
+    let shape = match w {
         "box" => Shape::Box(t.arr()?),
         "ball" => Shape::Ball(t.f32()?),
         w => return Err(t.err(&format!("unknown shape `{w}`"))),
     };
+    let positive = match shape {
+        Shape::Box(e) => e.iter().all(|v| *v > 0.0),
+        Shape::Ball(r) => r > 0.0,
+    };
+    if !positive {
+        return Err(t.err("shape sizes must be greater than 0"));
+    }
+    Ok(shape)
+}
+
+/// Reads a unit quaternion. The kernel uses the value as written, so it must
+/// already be unit length.
+pub(crate) fn parse_rotation(t: &mut Tokens) -> Result<[f32; 4]> {
+    let r: [f32; 4] = t.arr()?;
+    let len2: f32 = r.iter().map(|v| v * v).sum();
+    if (len2 - 1.0).abs() > 1e-4 {
+        return Err(t.err("rotation is not a unit quaternion"));
+    }
+    Ok(r)
+}
+
+pub(crate) fn parse_body(t: &mut Tokens) -> Result<SceneBody> {
+    let id = t.u64()?;
+    let w = t.word()?;
+    let kind = parse_kind(t, w)?;
+    let w = t.word()?;
+    let shape = parse_shape(t, w)?;
     let mut body = SceneBody {
         id,
         kind,
@@ -253,14 +308,7 @@ fn parse_body(t: &mut Tokens) -> Result<SceneBody> {
     while let Some(key) = t.it.next() {
         match key {
             "at" => body.position = t.arr()?,
-            "rot" => {
-                body.rotation = t.arr()?;
-                // The kernel uses the value as written, so it must already be unit length.
-                let len2: f32 = body.rotation.iter().map(|v| v * v).sum();
-                if (len2 - 1.0).abs() > 1e-4 {
-                    return Err(t.err("`rot` is not a unit quaternion"));
-                }
-            }
+            "rot" => body.rotation = parse_rotation(t)?,
             "vel" => body.linear_velocity = t.arr()?,
             "angvel" => body.angular_velocity = t.arr()?,
             "driven" => body.driven = Some(t.f32()?),
@@ -270,7 +318,7 @@ fn parse_body(t: &mut Tokens) -> Result<SceneBody> {
     Ok(body)
 }
 
-fn parse_joint(t: &mut Tokens) -> Result<SceneJoint> {
+pub(crate) fn parse_joint(t: &mut Tokens) -> Result<SceneJoint> {
     let id = t.u64()?;
     let kind_word = t.word()?;
     let body1 = t.u64()?;
