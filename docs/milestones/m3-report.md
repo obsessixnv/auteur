@@ -75,7 +75,7 @@ The design (rules are functions of the world with no state; what they ask for be
 
 ## Open problem: math functions across machines
 
-MATH_SUMMARY
+A test hashes the bits of 20 000 results of each of 23 `Math` functions and compares them with the development machine. On the CI systems V8 differs in 1 or 2 functions (`tanh`, `pow`) and QuickJS in 4 to 22: it uses the C library of the system for all of them. So a rule that calls `Math.pow` can give different worlds on Windows and Linux, on either runtime.
 
 The M3 worlds matched on all three systems anyway, because a push is rounded to 32 bits before it is applied. That is not a guarantee. The fix (host math from the `libm` crate, about 40 lines) needs a direct dependency that section 3 does not list. Details in decision 0006.
 

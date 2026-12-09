@@ -46,9 +46,13 @@ Both runtimes gave bit-identical worlds on Linux, Windows and macOS ARM for the 
 
 But that was partly luck. `crates/script/tests/math.rs` hashes the raw bits of 20 000 results of each `Math` function. Compared with the development machine (Linux x86-64, glibc 2.42):
 
-MATH_TABLE
+| Functions whose bits differ, of 23 | V8 | QuickJS |
+| --- | --- | --- |
+| CI Linux x86-64 (another glibc) | 1: `tanh` | 4: `sinh cosh tanh hypot` |
+| CI Windows x86-64 | 2: `tanh pow` | 22: all but `sqrt` |
+| CI macOS ARM64 | 2: `tanh pow` | 22: all but `sqrt` |
 
-QuickJS calls the C library of the system for these functions (`js_math_sin` is `return sin(d)` in `quickjs.c`), so its results change with the system and even with the glibc version. V8 has its own implementations for most of them, but not for all on every system.
+QuickJS calls the C library of the system for these functions (`js_math_sin` is `return sin(d)` in `quickjs.c`), so its results change with the system and even with the glibc version. V8 has its own implementations for most of them, but not for `tanh` and `pow`.
 
 The worlds still matched because a push is rounded to a 32-bit float before it is applied, which hides a difference in the last bit of a 64-bit result almost always. "Almost always" is not invariant 3.
 
