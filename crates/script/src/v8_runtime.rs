@@ -1,0 +1,147 @@
+//! V8 behind [`Runtime`].
+
+use crate::Runtime;
+use kernel::Result;
+use std::{cell::RefCell, sync::Once};
+
+static INIT: Once = Once::new();
+
+thread_local! {
+    /// One isolate per thread, made on first use. rusty_v8 wants isolates on a
+    /// thread dropped in the reverse order they were made, which sets of rules
+    /// that replace each other cannot promise. So every set of rules gets a
+    /// context of its own in this one isolate.
+    static ISOLATE: RefCell<v8::OwnedIsolate> = {
+        INIT.call_once(|| {
+            let platform = v8::new_default_platform(0, false).make_shared();
+            v8::V8::initialize_platform(platform);
+            v8::V8::initialize();
+        });
+        RefCell::new(v8::Isolate::new(v8::CreateParams::default()))
+    };
+}
+
+pub struct V8 {
+    context: v8::Global<v8::Context>,
+}
+
+impl V8 {
+    pub fn new() -> Self {
+        ISOLATE.with_borrow_mut(|isolate| {
+            v8::scope!(let scope, isolate);
+            let context = v8::Context::new(scope, Default::default());
+            Self {
+                context: v8::Global::new(scope, context),
+            }
+        })
+    }
+}
+
+/// The exception a try-catch scope caught, as `file:line: message`.
+fn exception(tc: &mut v8::PinnedRef<'_, v8::TryCatch<v8::HandleScope>>) -> kernel::Error {
+    let Some(exception) = tc.exception() else {
+        return "script failed without an exception".into();
+    };
+    let text = exception.to_rust_string_lossy(tc);
+    let Some(message) = tc.message() else {
+        return text.into();
+    };
+    let file = message
+        .get_script_resource_name(tc)
+        .map(|s| s.to_rust_string_lossy(tc))
+        .unwrap_or_default();
+    let line = message.get_line_number(tc).unwrap_or_default();
+    format!("{file}:{line}: {text}").into()
+}
+
+impl Runtime for V8 {
+    fn eval(&mut self, name: &str, js: &str) -> Result<String> {
+        ISOLATE.with_borrow_mut(|isolate| self.eval_in(isolate, name, js))
+    }
+
+    fn tick(&mut self, state: &[f64], tick: u64, input: [f64; 3]) -> Result<Vec<f64>> {
+        ISOLATE.with_borrow_mut(|isolate| self.tick_in(isolate, state, tick, input))
+    }
+}
+
+impl V8 {
+    fn eval_in(&self, isolate: &mut v8::OwnedIsolate, name: &str, js: &str) -> Result<String> {
+        v8::scope_with_context!(let scope, isolate, &self.context);
+        v8::tc_scope!(let tc, scope);
+        let code = v8::String::new(tc, js).ok_or("script is too long")?;
+        let file = v8::String::new(tc, name).ok_or("script name is too long")?;
+        let origin = v8::ScriptOrigin::new(
+            tc,
+            file.into(),
+            0,
+            0,
+            false,
+            0,
+            None,
+            false,
+            false,
+            false,
+            None,
+        );
+        match v8::Script::compile(tc, code, Some(&origin)).and_then(|s| s.run(tc)) {
+            Some(value) => Ok(value.to_rust_string_lossy(tc)),
+            None => Err(exception(tc)),
+        }
+    }
+
+    fn tick_in(
+        &self,
+        isolate: &mut v8::OwnedIsolate,
+        state: &[f64],
+        tick: u64,
+        input: [f64; 3],
+    ) -> Result<Vec<f64>> {
+        v8::scope_with_context!(let scope, isolate, &self.context);
+        v8::tc_scope!(let tc, scope);
+        let global = tc.get_current_context().global(tc);
+        let name = v8::String::new(tc, "__tick").unwrap();
+        let function = global
+            .get(tc, name.into())
+            .and_then(|f| v8::Local::<v8::Function>::try_from(f).ok())
+            .ok_or("the script context has no __tick")?;
+
+        let buffer = v8::ArrayBuffer::new(tc, size_of_val(state));
+        if let Some(data) = buffer.data() {
+            // SAFETY: the buffer was just made with room for `state`, and no
+            // script runs while it is written.
+            unsafe {
+                std::ptr::copy_nonoverlapping(
+                    state.as_ptr().cast::<u8>(),
+                    data.as_ptr().cast::<u8>(),
+                    size_of_val(state),
+                );
+            }
+        }
+        let array = v8::Float64Array::new(tc, buffer, 0, state.len()).ok_or("out of memory")?;
+        let args: [v8::Local<v8::Value>; 5] = [
+            array.into(),
+            v8::Number::new(tc, tick as f64).into(),
+            v8::Number::new(tc, input[0]).into(),
+            v8::Number::new(tc, input[1]).into(),
+            v8::Number::new(tc, input[2]).into(),
+        ];
+        let Some(result) = function.call(tc, global.into(), &args) else {
+            return Err(exception(tc));
+        };
+        let commands = v8::Local::<v8::Float64Array>::try_from(result)
+            .map_err(|_| "__tick did not return a Float64Array")?;
+        let mut out = vec![0.0f64; commands.length()];
+        if let Some(data) = commands.buffer(tc).and_then(|b| b.data()) {
+            // SAFETY: the view covers `length` numbers from `byte_offset` in
+            // its buffer, and no script runs while they are read.
+            unsafe {
+                std::ptr::copy_nonoverlapping(
+                    data.as_ptr().cast::<u8>().add(commands.byte_offset()),
+                    out.as_mut_ptr().cast::<u8>(),
+                    size_of_val(out.as_slice()),
+                );
+            }
+        }
+        Ok(out)
+    }
+}

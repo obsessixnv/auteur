@@ -1,0 +1,12 @@
+[package]
+name = "script"
+edition.workspace = true
+version.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]
+kernel = { path = "../kernel" }
+# Both candidate runtimes, until the director chooses one (decision 0006).
+v8 = "=158.1.0"
+rquickjs = "=0.15.0"

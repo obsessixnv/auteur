@@ -1,0 +1,7 @@
+{
+  "private": true,
+  "description": "Development tools for the engine. TypeScript 7 checks and compiles game rules.",
+  "devDependencies": {
+    "typescript": "7.0.2"
+  }
+}
