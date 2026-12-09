@@ -5,7 +5,7 @@ Status: decided for M1 only. The world file format is an open decision for M2 (A
 - **Scene** (`scenes/*.scene`): one body or joint per line, stable ID first. Described in `crates/kernel/src/scene.rs`.
 - **Input log** (`scenes/*.log`): `tick x y z`, integers, one record per tick. A missing tick is the zero input. Described in `crates/kernel/src/input.rs`.
 - **Hash file**: `tick hash` per line, the starting tick included, so `--ticks 600` gives 601 lines. The hash is 64-bit FNV-1a over, for each rigid body in stable-ID order: the ID, then the raw bits of position, rotation, linear velocity and angular velocity, little-endian.
-- **Snapshot**: a short header, the inputs to replay, then a scene. Described in `crates/kernel/src/snapshot.rs` and decision 0002.
+- **Snapshot**: a short header, the inputs to replay and the edits made (M2, decision 0005), then a scene. Described in `crates/kernel/src/snapshot.rs` and decision 0002.
 
 ## Floats in text
 

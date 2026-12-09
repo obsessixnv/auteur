@@ -1,0 +1,107 @@
+//! What changed between two versions of a world file.
+
+use crate::format::records;
+use kernel::{BodyPatch, Edit, Scene};
+use std::collections::BTreeMap;
+use std::fmt;
+
+/// One value that differs between two world files.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Change {
+    /// `owner.field`, as in the file.
+    pub key: String,
+    /// `None` if the old file did not have the line.
+    pub old: Option<String>,
+    /// `None` if the new file does not have the line.
+    pub new: Option<String>,
+}
+
+impl fmt::Display for Change {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        let key = &self.key;
+        match (&self.old, &self.new) {
+            (Some(old), Some(new)) => write!(f, "~ {key} {old} -> {new}"),
+            (None, Some(new)) => write!(f, "+ {key} {new}"),
+            (Some(old), None) => write!(f, "- {key} {old}"),
+            (None, None) => Ok(()),
+        }
+    }
+}
+
+/// The lines that differ, in file order.
+pub fn changes(old: &Scene, new: &Scene) -> Vec<Change> {
+    let old_records = records(old);
+    let new_records = records(new);
+    let mut old_values: BTreeMap<&str, &str> = old_records
+        .iter()
+        .map(|(k, v)| (k.as_str(), v.as_str()))
+        .collect();
+    let mut out = Vec::new();
+    // Lines of removed things first, then the rest in the order of the new file.
+    let new_keys: BTreeMap<&str, ()> = new_records.iter().map(|(k, _)| (k.as_str(), ())).collect();
+    for (key, value) in &old_records {
+        if !new_keys.contains_key(key.as_str()) {
+            out.push(Change {
+                key: key.clone(),
+                old: Some(value.clone()),
+                new: None,
+            });
+        }
+    }
+    for (key, value) in &new_records {
+        let old = old_values.remove(key.as_str());
+        if old != Some(value.as_str()) {
+            out.push(Change {
+                key: key.clone(),
+                old: old.map(str::to_string),
+                new: Some(value.clone()),
+            });
+        }
+    }
+    out
+}
+
+/// The edits that turn a world built from `old` into one built from `new`,
+/// changing only the values that differ.
+pub fn edits(old: &Scene, new: &Scene) -> Vec<Edit> {
+    let old_body = |id: u64| old.bodies.iter().find(|b| b.id == id);
+    let new_body = |id: u64| new.bodies.iter().find(|b| b.id == id);
+    let old_joint = |id: u64| old.joints.iter().find(|j| j.id == id);
+    let new_joint = |id: u64| new.joints.iter().find(|j| j.id == id);
+
+    let mut out = Vec::new();
+    // The order keeps every step valid: a joint goes before its bodies do, and
+    // comes after they are there.
+    for j in &old.joints {
+        if new_joint(j.id).is_none() {
+            out.push(Edit::Remove(j.id));
+        }
+    }
+    for b in &new.bodies {
+        if old_body(b.id).is_none() {
+            out.push(Edit::Body(b.clone()));
+        }
+    }
+    for j in &new.joints {
+        if old_joint(j.id) != Some(j) {
+            out.push(Edit::Joint(j.clone()));
+        }
+    }
+    for b in &old.bodies {
+        if new_body(b.id).is_none() {
+            out.push(Edit::Remove(b.id));
+        }
+    }
+    for b in &new.bodies {
+        if let Some(old) = old_body(b.id) {
+            let patch = BodyPatch::between(old, b);
+            if !patch.is_empty() {
+                out.push(Edit::Set(b.id, patch));
+            }
+        }
+    }
+    if old.gravity != new.gravity {
+        out.push(Edit::Gravity(new.gravity));
+    }
+    out
+}

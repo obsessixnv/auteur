@@ -1,7 +1,13 @@
 //! `eng`: command-line front end of the kernel.
 
 use kernel::{InputLog, Kernel, Result, Scene, Snapshot};
-use std::{fmt::Write as _, path::PathBuf, process::ExitCode};
+use std::{
+    fmt::Write as _,
+    io::Write as _,
+    path::{Path, PathBuf},
+    process::ExitCode,
+};
+use store::Store;
 
 const USAGE: &str = "\
 usage:
@@ -9,9 +15,22 @@ usage:
   eng snapshot <scene> --at-tick T [--inputs <log>] --out <file>
   eng resume <snapshot> --ticks N [--inputs <log>] --hashes <out>
   eng bench <scene> --ticks N
+  eng live <world> [--inputs <log>]
+  eng diff <old world> <new world>
+  eng convert <scene> --out <world>
 
-run, snapshot and bench also take --epoch E: rebuild the world every E ticks
-(default 0 = never). See docs/decisions/0002.
+A <scene> is a world file if its name ends in `.world`, else an M1 scene.
+
+run, snapshot, bench and live also take --epoch E: rebuild the world every E
+ticks (default 0 = never). See docs/decisions/0002.
+
+live keeps one world running and reads commands from standard input:
+  step N           apply what changed in the world file, then run N ticks
+  sync             apply what changed in the world file
+  body ID          print position, rotation and velocities of a body
+  snapshot FILE    write a snapshot
+  quit
+Every answer ends with a line that starts with `ok` or `error`.
 ";
 
 /// Positional arguments and `--name value` options of one command.
@@ -58,14 +77,17 @@ impl Args {
 
     /// A new world at tick 0 from the scene file argument.
     fn kernel(&self) -> Result<Kernel> {
-        let epoch = match self.opt("epoch") {
-            Some(_) => self.num("epoch")?,
-            None => 0,
-        };
         Ok(Kernel::with_epoch_ticks(
-            &Scene::load(&self.file()?)?,
-            epoch,
+            &load_scene(&self.file()?)?,
+            self.epoch()?,
         ))
+    }
+
+    fn epoch(&self) -> Result<u64> {
+        match self.opt("epoch") {
+            Some(_) => self.num("epoch"),
+            None => Ok(0),
+        }
     }
 
     fn file(&self) -> Result<PathBuf> {
@@ -92,6 +114,77 @@ impl Args {
             None => Ok(()),
         }
     }
+}
+
+fn load_scene(path: &Path) -> Result<Scene> {
+    if path.extension().is_some_and(|e| e == "world") {
+        store::load(path)
+    } else {
+        Scene::load(path)
+    }
+}
+
+/// One world kept running. Commands come from standard input, answers go to
+/// standard output.
+fn live(path: &Path, inputs: &InputLog, epoch: u64) -> Result<()> {
+    let mut store = Store::open(path)?;
+    let mut kernel = Kernel::with_epoch_ticks(store.scene(), epoch);
+    let stdout = std::io::stdout();
+    for line in std::io::stdin().lines() {
+        let line = line?;
+        let mut words = line.split_whitespace();
+        let Some(cmd) = words.next() else { continue };
+        let arg = words.next();
+        let mut out = String::new();
+        let answer = match (cmd, arg, words.next()) {
+            ("quit", None, None) => break,
+            ("step", Some(n), None) => n
+                .parse::<u64>()
+                .map_err(|_| format!("bad number `{n}`").into())
+                .and_then(|n| {
+                    sync(&mut store, &mut kernel, &mut out)?;
+                    for _ in 0..n {
+                        kernel.step(inputs.at(kernel.tick()));
+                    }
+                    Ok(())
+                }),
+            ("sync", None, None) => sync(&mut store, &mut kernel, &mut out),
+            ("body", Some(id), None) => {
+                match kernel.bodies().iter().find(|b| id.parse() == Ok(b.id)) {
+                    Some(b) => {
+                        writeln!(out, "position {:?}", b.position).unwrap();
+                        writeln!(out, "rotation {:?}", b.rotation).unwrap();
+                        writeln!(out, "velocity {:?}", b.linear_velocity).unwrap();
+                        writeln!(out, "angular_velocity {:?}", b.angular_velocity).unwrap();
+                        Ok(())
+                    }
+                    None => Err(format!("there is no body {id}").into()),
+                }
+            }
+            ("snapshot", Some(file), None) => write_file(file, &kernel.snapshot().to_text()),
+            _ => Err(format!("unknown command `{line}`").into()),
+        };
+        let end = match answer {
+            Ok(()) => format!(
+                "ok tick {} hash {:016x}",
+                kernel.tick(),
+                kernel.state_hash()
+            ),
+            Err(e) => format!("error {}", e.to_string().replace('\n', " ")),
+        };
+        let mut stdout = stdout.lock();
+        writeln!(stdout, "{out}{end}")?;
+        stdout.flush()?;
+    }
+    Ok(())
+}
+
+/// Applies the changes in the world file and lists them.
+fn sync(store: &mut Store, kernel: &mut Kernel, out: &mut String) -> Result<()> {
+    for change in store.sync(kernel)? {
+        writeln!(out, "{change}").unwrap();
+    }
+    Ok(())
 }
 
 /// Steps `ticks` times and returns one `tick hash` line per tick, the starting
@@ -153,6 +246,26 @@ fn main_inner() -> Result<()> {
                 ticks as f64 / secs
             );
             Ok(())
+        }
+        "live" => {
+            args.allow(&["inputs", "epoch"])?;
+            live(&args.file()?, &args.inputs()?, args.epoch()?)
+        }
+        "diff" => {
+            args.allow(&[])?;
+            let [old, new] = args.positional.as_slice() else {
+                return Err("expected two world files".into());
+            };
+            let (old, new) = (store::load(old.as_ref())?, store::load(new.as_ref())?);
+            for change in store::changes(&old, &new) {
+                println!("{change}");
+            }
+            Ok(())
+        }
+        "convert" => {
+            args.allow(&["out"])?;
+            let scene = load_scene(&args.file()?)?;
+            write_file(args.req("out")?, &store::to_text(&scene))
         }
         _ => Err(USAGE.into()),
     }
