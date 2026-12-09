@@ -35,7 +35,7 @@ The workspace has no dependencies besides `bevy` and `avian3d`. Argument parsing
 | Float functions | glam uses the platform's sine and cosine by default. | Avian feature `enhanced-determinism` is on. `cargo tree` confirms `libm` and `scalar-math` on glam 0.33 (the one Bevy and Avian compute with) and `enhanced-determinism` on parry3d. |
 | Hash map order | The kernel uses `BTreeMap` and sorted vectors only. | None needed. |
 
-One thing left open: `obvhs` (Avian's collider tree) brings its own glam 0.34 without `libm`. The tree only decides the order in which overlapping pairs are found. T4 on three platforms is the check.
+One thing left open: `obvhs` (Avian's collider tree) brings its own glam 0.34 without `libm`. The tree only decides the order in which overlapping pairs are found. T4 passed on three platforms and two CPU architectures, so it has not mattered so far.
 
 ## Build profiles
 
