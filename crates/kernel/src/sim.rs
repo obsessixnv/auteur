@@ -373,6 +373,24 @@ impl Kernel {
         out
     }
 
+    /// What the world is made of now: gravity, shapes, joints, and which
+    /// bodies there are. Position, rotation and velocities in it are not those
+    /// of the running world; [`Kernel::bodies`] has those.
+    pub fn structure(&self) -> &Scene {
+        &self.structure
+    }
+
+    /// The distance between the surfaces of two bodies, in metres. 0 if they
+    /// touch or overlap. `None` if either ID is not a body.
+    pub fn gap(&mut self, a: u64, b: u64) -> Option<f32> {
+        let world = self.app.world_mut();
+        let (a, b) = (entity_of(world, a)?, entity_of(world, b)?);
+        let mut q = world.query::<(&Collider, &Position, &Rotation)>();
+        let (c1, p1, r1) = q.get(world, a).ok()?;
+        let (c2, p2, r2) = q.get(world, b).ok()?;
+        avian3d::collision::collider::contact_query::distance(c1, p1.0, *r1, c2, p2.0, *r2).ok()
+    }
+
     /// Hash of the world at this tick: position, rotation, linear and angular
     /// velocity of every body, raw float bits, in stable-ID order.
     pub fn state_hash(&mut self) -> u64 {

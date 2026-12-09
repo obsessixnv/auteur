@@ -60,6 +60,19 @@ impl Engine {
     }
 }
 
+/// Runs a script in a new, bare context of a runtime and returns its value as
+/// a string. For tests that compare the runtimes themselves.
+pub fn probe(engine: Engine, js: &str) -> Result<String> {
+    runtime(engine)?.eval("probe.js", js)
+}
+
+fn runtime(engine: Engine) -> Result<Box<dyn Runtime>> {
+    Ok(match engine {
+        Engine::V8 => Box::new(v8_runtime::V8::new()),
+        Engine::QuickJs => Box::new(quickjs_runtime::QuickJs::new()?),
+    })
+}
+
 /// A set of rules, loaded and ready to run.
 pub struct Rules {
     runtime: Box<dyn Runtime>,
@@ -70,10 +83,7 @@ impl Rules {
     /// Loads rule files, given as `(file name, JavaScript)`, into a new script
     /// context. Nothing is carried over from any earlier set of rules.
     pub fn load(engine: Engine, files: &[(String, String)]) -> Result<Self> {
-        let mut runtime: Box<dyn Runtime> = match engine {
-            Engine::V8 => Box::new(v8_runtime::V8::new()),
-            Engine::QuickJs => Box::new(quickjs_runtime::QuickJs::new()?),
-        };
+        let mut runtime = runtime(engine)?;
         runtime.eval("prelude.js", PRELUDE)?;
         for (name, js) in files {
             runtime.eval(name, js)?;
