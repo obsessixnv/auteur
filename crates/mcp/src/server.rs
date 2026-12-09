@@ -1,0 +1,144 @@
+//! The command set as an MCP server over standard input and output.
+
+use crate::{Answer, COMMANDS, Options, Session};
+use kernel::Result;
+use rmcp::{
+    ErrorData, RoleServer, ServerHandler, ServiceExt,
+    model::{
+        CallToolRequestParams, CallToolResponse, CallToolResult, ContentBlock, Implementation,
+        JsonObject, ListToolsResult, PaginatedRequestParams, ServerCapabilities, ServerConfig,
+        Tool,
+    },
+    serde_json::{Value, json},
+    service::RequestContext,
+    transport::stdio,
+};
+use std::sync::mpsc;
+use tokio::sync::oneshot;
+
+const INSTRUCTIONS: &str = "\
+One game world, kept running. It is deterministic and has no window: time moves only when you call `step` or `judge`. \
+The world is made of text files. To change it, edit the files with your own tools; `status` says where they are. \
+Each line of the world file is one value: `owner.field value`, where the owner is `world` or the stable ID of a body, joint or intent. \
+A changed value reaches the running world at the next `step`, `judge` or `sync`, with no restart. \
+`judge` measures the world and gives numbers with pass or FAIL against the tolerances in the world file. \
+Use it to find a fault and again to prove a fix.";
+
+/// A command line and where to send its answer.
+type Request = (String, oneshot::Sender<Answer>);
+
+/// Hands each tool call to the thread that owns the session.
+struct Handler {
+    requests: mpsc::Sender<Request>,
+}
+
+fn object(value: Value) -> JsonObject {
+    match value {
+        Value::Object(map) => map,
+        _ => unreachable!("built from an object literal"),
+    }
+}
+
+impl ServerHandler for Handler {
+    fn get_info(&self) -> ServerConfig {
+        ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
+            .with_server_info(Implementation::new("eng", env!("CARGO_PKG_VERSION")))
+            .with_instructions(INSTRUCTIONS)
+    }
+
+    async fn list_tools(
+        &self,
+        _request: Option<PaginatedRequestParams>,
+        _context: RequestContext<RoleServer>,
+    ) -> std::result::Result<ListToolsResult, ErrorData> {
+        let tools = COMMANDS
+            .iter()
+            .map(|c| {
+                let schema = match c.argument {
+                    Some((name, whole)) => json!({
+                        "type": "object",
+                        "properties": { name: { "type": if whole { "integer" } else { "string" } } },
+                        "required": [name],
+                    }),
+                    None => json!({ "type": "object", "properties": {} }),
+                };
+                Tool::new(c.name, c.about, object(schema))
+            })
+            .collect();
+        Ok(ListToolsResult::with_all_items(tools))
+    }
+
+    async fn call_tool(
+        &self,
+        request: CallToolRequestParams,
+        _context: RequestContext<RoleServer>,
+    ) -> std::result::Result<CallToolResponse, ErrorData> {
+        let command = COMMANDS
+            .iter()
+            .find(|c| c.name == request.name)
+            .ok_or_else(|| {
+                ErrorData::invalid_params(format!("unknown tool `{}`", request.name), None)
+            })?;
+        // The same line of text that `eng live` reads.
+        let mut line = command.name.to_string();
+        if let Some((name, _)) = command.argument {
+            let value = request.arguments.as_ref().and_then(|a| a.get(name));
+            let word = match value {
+                Some(Value::String(s)) => s.clone(),
+                Some(Value::Number(n)) => n.to_string(),
+                _ => {
+                    return Err(ErrorData::invalid_params(
+                        format!("`{}` needs the argument `{name}`", command.name),
+                        None,
+                    ));
+                }
+            };
+            line.push(' ');
+            line.push_str(&word);
+        }
+        let (reply, answer) = oneshot::channel();
+        let gone = || ErrorData::internal_error("the world has stopped", None);
+        self.requests.send((line, reply)).map_err(|_| gone())?;
+        let answer = answer.await.map_err(|_| gone())?;
+        let content = vec![ContentBlock::text(answer.text())];
+        Ok(CallToolResponse::Complete(if answer.ok {
+            CallToolResult::success(content)
+        } else {
+            CallToolResult::error(content)
+        }))
+    }
+}
+
+/// Runs a session as an MCP server on standard input and output, until the
+/// client closes the connection.
+pub fn serve(options: Options) -> Result<()> {
+    // The session lives on a thread of its own: a script runtime belongs to
+    // the thread that made it.
+    let (requests, queue) = mpsc::channel::<Request>();
+    let (ready, started) = mpsc::channel::<Result<()>>();
+    std::thread::spawn(move || {
+        let mut session = match Session::new(options) {
+            Ok(session) => {
+                let _ = ready.send(Ok(()));
+                session
+            }
+            Err(e) => {
+                let _ = ready.send(Err(e));
+                return;
+            }
+        };
+        for (line, reply) in queue {
+            let _ = reply.send(session.execute(&line));
+        }
+    });
+    started.recv().map_err(|_| "the world thread stopped")??;
+
+    let runtime = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()?;
+    runtime.block_on(async {
+        let service = Handler { requests }.serve(stdio()).await?;
+        service.waiting().await?;
+        Ok(())
+    })
+}

@@ -1,0 +1,267 @@
+//! The agent interface: one set of commands on one running world, offered
+//! both as lines of text (`eng live`) and as MCP tools (`eng mcp`).
+//!
+//! The commands are defined once, in [`COMMANDS`]. The text interface and the
+//! MCP server both go through [`Session::execute`], so they cannot differ.
+//!
+//! An agent changes a world by editing its text files with its own tools, and
+//! uses these commands to run the world and to measure it.
+
+mod server;
+
+pub use server::serve;
+
+use judges::Watch;
+use kernel::{InputLog, Kernel, Result};
+use script::{Engine, RuleDir};
+use std::{fmt::Write as _, path::PathBuf};
+use store::Store;
+
+/// What a session runs.
+pub struct Options {
+    pub world: PathBuf,
+    pub inputs: InputLog,
+    /// A directory of rule files in TypeScript, and the runtime for them.
+    pub rules: Option<(PathBuf, Engine)>,
+    /// Rebuild the world every so many ticks; 0 for never (decision 0002).
+    pub epoch: u64,
+}
+
+/// One command of the agent interface.
+pub struct Command {
+    pub name: &'static str,
+    /// The one argument, if the command takes one: its name and whether it is
+    /// a whole number.
+    pub argument: Option<(&'static str, bool)>,
+    pub about: &'static str,
+}
+
+/// The command set. `eng live` reads these as `name argument`; the MCP server
+/// offers each as a tool of the same name.
+pub const COMMANDS: &[Command] = &[
+    Command {
+        name: "status",
+        argument: None,
+        about: "Show the files this world is made of, the tick it is at, and the names of the rules that run.",
+    },
+    Command {
+        name: "step",
+        argument: Some(("ticks", true)),
+        about: "Apply what changed in the world file and the rule files, then run this many ticks (60 ticks are one second). Lists each value that changed.",
+    },
+    Command {
+        name: "sync",
+        argument: None,
+        about: "Apply what changed in the world file and the rule files without running a tick. Lists each value that changed. A file with an error is rejected whole and the world stays as it was.",
+    },
+    Command {
+        name: "judge",
+        argument: Some(("ticks", true)),
+        about: "Apply what changed in the files, then run this many ticks while every judge measures the world after each tick. Gives one line per measured thing: pass or FAIL, the worst number, its unit, the tick it happened at, and the tolerance from the world file. With 0 ticks, measures the world as it is now. A changed value jolts the world: run some ticks with `step` after a change before judging, unless the jolt is what you want to measure.",
+    },
+    Command {
+        name: "body",
+        argument: Some(("id", true)),
+        about: "Show position, rotation (quaternion x y z w), velocity and angular velocity of the body with this stable ID, as they are now.",
+    },
+    Command {
+        name: "snapshot",
+        argument: Some(("file", false)),
+        about: "Write a snapshot of the world to this file. `eng resume` restores it in a new process.",
+    },
+];
+
+/// The answer to one command: lines of text, the last of which starts with
+/// `ok` or `error`.
+pub struct Answer {
+    pub lines: Vec<String>,
+    pub ok: bool,
+}
+
+impl Answer {
+    pub fn text(&self) -> String {
+        self.lines.join("\n")
+    }
+}
+
+/// One world kept running, the files it is made of, and the rules in it.
+pub struct Session {
+    options: Options,
+    store: Store,
+    kernel: Kernel,
+    rules: Option<RuleDir>,
+}
+
+impl Session {
+    pub fn new(options: Options) -> Result<Self> {
+        let store = Store::open(&options.world)?;
+        let kernel = Kernel::with_epoch_ticks(&store.world().scene, options.epoch);
+        let rules = match &options.rules {
+            Some((dir, engine)) => {
+                // The compiler's output goes to a directory of this process.
+                let work = std::env::temp_dir().join(format!("eng-rules-{}", std::process::id()));
+                Some(RuleDir::open(dir, &work, *engine)?)
+            }
+            None => None,
+        };
+        Ok(Self {
+            options,
+            store,
+            kernel,
+            rules,
+        })
+    }
+
+    /// Runs one command given as a line of text: the name, then the argument
+    /// if the command takes one.
+    pub fn execute(&mut self, line: &str) -> Answer {
+        let mut out = String::new();
+        let result = self.run(line, &mut out);
+        let mut lines: Vec<String> = out.lines().map(str::to_string).collect();
+        let ok = result.is_ok();
+        lines.push(match result {
+            Ok(()) => format!(
+                "ok tick {} hash {:016x}",
+                self.kernel.tick(),
+                self.kernel.state_hash()
+            ),
+            Err(e) => format!("error {}", e.to_string().replace('\n', " ")),
+        });
+        Answer { lines, ok }
+    }
+
+    fn run(&mut self, line: &str, out: &mut String) -> Result<()> {
+        let mut words = line.split_whitespace();
+        let name = words.next().unwrap_or("");
+        let command = COMMANDS
+            .iter()
+            .find(|c| c.name == name)
+            .ok_or_else(|| format!("unknown command `{name}`"))?;
+        let argument = words.next();
+        if words.next().is_some() || argument.is_some() != command.argument.is_some() {
+            return Err(match command.argument {
+                Some((arg, _)) => format!("`{name}` takes one argument: {arg}"),
+                None => format!("`{name}` takes no argument"),
+            }
+            .into());
+        }
+        let argument = argument.unwrap_or("");
+        let number = || {
+            argument
+                .parse::<u64>()
+                .map_err(|_| format!("bad number `{argument}`"))
+        };
+        match name {
+            "status" => {
+                writeln!(out, "world file {}", self.options.world.display())?;
+                match &self.options.rules {
+                    Some((dir, engine)) => {
+                        writeln!(out, "rule files {} ({})", dir.display(), engine.name())?
+                    }
+                    None => writeln!(out, "rule files none")?,
+                }
+                if let Some(rules) = &mut self.rules {
+                    writeln!(out, "rules {}", rules.rules().names().join(" "))?;
+                }
+                let world = self.store.world();
+                writeln!(
+                    out,
+                    "bodies {} joints {} intents {}",
+                    world.scene.bodies.len(),
+                    world.scene.joints.len(),
+                    world.intents.len()
+                )?;
+            }
+            "step" => {
+                let ticks = number()?;
+                self.sync(out)?;
+                for _ in 0..ticks {
+                    self.step()?;
+                }
+            }
+            "sync" => self.sync(out)?,
+            "judge" => {
+                let ticks = number()?;
+                self.sync(out)?;
+                let mut watch = Watch::new();
+                if ticks == 0 {
+                    watch.observe(&mut self.kernel, self.store.world());
+                }
+                for _ in 0..ticks {
+                    self.step()?;
+                    watch.observe(&mut self.kernel, self.store.world());
+                }
+                let verdicts = watch.verdicts();
+                for v in &verdicts {
+                    writeln!(out, "{v}")?;
+                }
+                let failed = verdicts.iter().filter(|v| !v.pass).count();
+                writeln!(
+                    out,
+                    "judges: {} pass, {failed} fail",
+                    verdicts.len() - failed
+                )?;
+            }
+            "body" => {
+                let id = number()?;
+                let bodies = self.kernel.bodies();
+                let b = (bodies.iter().find(|b| b.id == id))
+                    .ok_or_else(|| format!("there is no body {id}"))?;
+                writeln!(out, "position {:?}", b.position)?;
+                writeln!(out, "rotation {:?}", b.rotation)?;
+                writeln!(out, "velocity {:?}", b.linear_velocity)?;
+                writeln!(out, "angular_velocity {:?}", b.angular_velocity)?;
+            }
+            "snapshot" => {
+                std::fs::write(argument, self.kernel.snapshot().to_text())
+                    .map_err(|e| format!("cannot write {argument}: {e}"))?;
+            }
+            _ => unreachable!("every command in COMMANDS is handled"),
+        }
+        Ok(())
+    }
+
+    /// Runs the rules, then one tick.
+    fn step(&mut self) -> Result<()> {
+        let input = self.options.inputs.at(self.kernel.tick());
+        if let Some(rules) = &mut self.rules {
+            rules
+                .rules()
+                .run(&mut self.kernel, input)
+                .map_err(|e| format!("at tick {}: {e}", self.kernel.tick()))?;
+        }
+        self.kernel.step(input);
+        Ok(())
+    }
+
+    /// Applies the changes in the world file and in the rule files, and lists
+    /// them. If either has an error, neither is applied.
+    fn sync(&mut self, out: &mut String) -> Result<()> {
+        // The rules first: loading them does not touch the world, so if the
+        // world file is then rejected, nothing has happened to the world.
+        let mut listed = String::new();
+        if let Some(rules) = &mut self.rules {
+            for file in rules.sync()? {
+                writeln!(listed, "rules {file}")?;
+            }
+        }
+        for change in self.store.sync(&mut self.kernel)? {
+            writeln!(out, "{change}")?;
+        }
+        out.push_str(&listed);
+        Ok(())
+    }
+}
+
+/// The commands as help text for the text interface.
+pub fn help() -> String {
+    let mut out = String::new();
+    for c in COMMANDS {
+        let head = match c.argument {
+            Some((arg, _)) => format!("{} <{arg}>", c.name),
+            None => c.name.to_string(),
+        };
+        writeln!(out, "  {head}\n      {}", c.about).unwrap();
+    }
+    out
+}

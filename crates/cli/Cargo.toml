@@ -12,3 +12,4 @@ path = "src/main.rs"
 kernel = { path = "../kernel" }
 store = { path = "../store" }
 script = { path = "../script" }
+mcp = { path = "../mcp" }

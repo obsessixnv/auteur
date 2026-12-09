@@ -27,6 +27,11 @@ jobs:
         run: cargo run --locked --release -p cli -- bench scenes/m1_chaos.scene --ticks 6000
       - name: Script runtimes
         run: cargo test --locked -p script --test bench -- --ignored --nocapture
+      # Known to fail away from the development machine: decision 0006. Kept
+      # visible here and not allowed to pass silently.
+      - name: Math bits of the script runtimes
+        continue-on-error: true
+        run: cargo test --locked -p script --test math -- --ignored --nocapture
       - uses: actions/upload-artifact@v4
         with:
           name: hashes-${{ matrix.os }}

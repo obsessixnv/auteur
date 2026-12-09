@@ -8,7 +8,6 @@ use std::{
     path::{Path, PathBuf},
     process::ExitCode,
 };
-use store::Store;
 
 const USAGE: &str = "\
 usage:
@@ -17,25 +16,28 @@ usage:
   eng resume <snapshot> --ticks N [--inputs <log>] --hashes <out>
   eng bench <scene> --ticks N
   eng live <world> [--inputs <log>] [--rules <dir>]
+  eng mcp <world> [--inputs <log>] [--rules <dir>]
   eng diff <old world> <new world>
   eng convert <scene> --out <world>
 
 A <scene> is a world file if its name ends in `.world`, else an M1 scene.
 
-run, snapshot, bench and live also take --epoch E: rebuild the world every E
-ticks (default 0 = never). See docs/decisions/0002.
+run, snapshot, bench, live and mcp also take --epoch E: rebuild the world every
+E ticks (default 0 = never). See docs/decisions/0002.
 
-run, snapshot, resume, bench and live also take --rules <dir>: run the rules in
-the TypeScript files of that directory, and --runtime v8|quickjs (default v8).
+run, snapshot, resume, bench, live and mcp also take --rules <dir>: run the
+rules in the TypeScript files of that directory, and --runtime v8|quickjs
+(default v8).
 
-live keeps one world running and reads commands from standard input:
-  step N           apply what changed in the files, then run N ticks
-  sync             apply what changed in the world file and the rule files
-  body ID          print position, rotation and velocities of a body
-  snapshot FILE    write a snapshot
-  quit
-Every answer ends with a line that starts with `ok` or `error`.
+live and mcp keep one world running and take the same commands. live reads
+them from standard input, one per line, and every answer ends with a line that
+starts with `ok` or `error`; `quit` ends it. mcp is an MCP server on standard
+input and output, with one tool per command. The commands:
 ";
+
+fn usage() -> String {
+    format!("{USAGE}{}", mcp::help())
+}
 
 /// Positional arguments and `--name value` options of one command.
 struct Args {
@@ -188,81 +190,40 @@ fn load_scene(path: &Path) -> Result<Scene> {
     }
 }
 
+/// What `eng live` and `eng mcp` run: a world file, kept in step.
+fn session_options(args: &Args) -> Result<mcp::Options> {
+    let rules = match args.opt("rules") {
+        Some(dir) => Some((
+            PathBuf::from(dir),
+            Engine::parse(args.opt("runtime").unwrap_or("v8"))?,
+        )),
+        None => None,
+    };
+    Ok(mcp::Options {
+        world: args.file()?,
+        inputs: args.inputs()?,
+        rules,
+        epoch: args.epoch()?,
+    })
+}
+
 /// One world kept running. Commands come from standard input, answers go to
 /// standard output.
 fn live(args: &Args) -> Result<()> {
-    let mut store = Store::open(&args.file()?)?;
-    let kernel = Kernel::with_epoch_ticks(&store.world().scene, args.epoch()?);
-    let mut session = Session::new(kernel, args)?;
+    let mut session = mcp::Session::new(session_options(args)?)?;
     let stdout = std::io::stdout();
     for line in std::io::stdin().lines() {
         let line = line?;
-        let mut words = line.split_whitespace();
-        let Some(cmd) = words.next() else { continue };
-        let arg = words.next();
-        let mut out = String::new();
-        let answer = match (cmd, arg, words.next()) {
-            ("quit", None, None) => break,
-            ("step", Some(n), None) => n
-                .parse::<u64>()
-                .map_err(|_| format!("bad number `{n}`").into())
-                .and_then(|n| {
-                    sync(&mut store, &mut session, &mut out)?;
-                    session.steps(n)
-                }),
-            ("sync", None, None) => sync(&mut store, &mut session, &mut out),
-            ("body", Some(id), None) => {
-                match session
-                    .kernel
-                    .bodies()
-                    .iter()
-                    .find(|b| id.parse() == Ok(b.id))
-                {
-                    Some(b) => {
-                        writeln!(out, "position {:?}", b.position).unwrap();
-                        writeln!(out, "rotation {:?}", b.rotation).unwrap();
-                        writeln!(out, "velocity {:?}", b.linear_velocity).unwrap();
-                        writeln!(out, "angular_velocity {:?}", b.angular_velocity).unwrap();
-                        Ok(())
-                    }
-                    None => Err(format!("there is no body {id}").into()),
-                }
+        match line.trim() {
+            "" => continue,
+            "quit" => break,
+            command => {
+                let mut stdout = stdout.lock();
+                writeln!(stdout, "{}", session.execute(command).text())?;
+                stdout.flush()?;
             }
-            ("snapshot", Some(file), None) => {
-                write_file(file, &session.kernel.snapshot().to_text())
-            }
-            _ => Err(format!("unknown command `{line}`").into()),
-        };
-        let end = match answer {
-            Ok(()) => format!(
-                "ok tick {} hash {:016x}",
-                session.kernel.tick(),
-                session.kernel.state_hash()
-            ),
-            Err(e) => format!("error {}", e.to_string().replace('\n', " ")),
-        };
-        let mut stdout = stdout.lock();
-        writeln!(stdout, "{out}{end}")?;
-        stdout.flush()?;
-    }
-    Ok(())
-}
-
-/// Applies the changes in the world file and in the rule files, and lists
-/// them. If either has an error, neither is applied.
-fn sync(store: &mut Store, session: &mut Session, out: &mut String) -> Result<()> {
-    // The rules first: loading them does not touch the world, so if the world
-    // file is then rejected, nothing has happened to the world.
-    let mut listed = String::new();
-    if let Some(rules) = &mut session.rules {
-        for file in rules.sync()? {
-            writeln!(listed, "rules {file}").unwrap();
         }
     }
-    for change in store.sync(&mut session.kernel)? {
-        writeln!(out, "{change}").unwrap();
-    }
-    out.push_str(&listed);
     Ok(())
 }
 
@@ -273,7 +234,7 @@ fn write_file(path: &str, text: &str) -> Result<()> {
 fn main_inner() -> Result<()> {
     let raw: Vec<String> = std::env::args().skip(1).collect();
     let Some((cmd, rest)) = raw.split_first() else {
-        return Err(USAGE.into());
+        return Err(usage().into());
     };
     let args = Args::parse(rest)?;
     match cmd.as_str() {
@@ -330,7 +291,11 @@ fn main_inner() -> Result<()> {
             let scene = load_scene(&args.file()?)?;
             write_file(args.req("out")?, &store::to_text(&store::World::of(scene)))
         }
-        _ => Err(USAGE.into()),
+        "mcp" => {
+            args.allow(&["inputs", "epoch", "rules", "runtime"])?;
+            mcp::serve(session_options(&args)?)
+        }
+        _ => Err(usage().into()),
     }
 }
 

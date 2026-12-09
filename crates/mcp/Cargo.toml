@@ -1,0 +1,15 @@
+[package]
+name = "mcp"
+edition.workspace = true
+version.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]
+kernel = { path = "../kernel" }
+store = { path = "../store" }
+script = { path = "../script" }
+judges = { path = "../judges" }
+rmcp = { version = "=3.13.0", default-features = false, features = ["server", "transport-io", "macros"] }
+# rmcp runs on tokio and leaves starting the runtime to its user.
+tokio = { version = "1", default-features = false, features = ["rt", "sync"] }
