@@ -52,6 +52,7 @@ FAIL contact_distance 30: worst 0.2749 m at tick 1, tolerance 0.02 m, measured a
 
 - **Avian's joints are soft.** Under impact, joints in the M1 chaos scene go up to 0.058 rad past their limits. A `joint_limits` failure can be the solver and not the content. The tolerance is one value for the whole world; a per-joint one may be needed.
 - **A changed value jolts the world.** For a few ticks after an edit, judges show the jolt (0.16 rad at the wrist after the M4 fix). The `judge` description tells the agent to run some ticks first. There is no automatic settling.
+- **A body at rest can report a velocity that is not zero.** In `scenes/m4_reach.world` the arm reports 0.7 rad/s around its long axis and does not turn: a contact and a joint push against each other each tick. A judge that reads velocities (`foot_sliding`) can fail on a body that does not move. A judge that compares positions over ticks would not have this problem.
 - `mesh_gaps` measures two collider shapes, boxes and balls. There are no meshes in the engine yet, so the name is ahead of the thing.
 - **A foot that never lands passes `foot_sliding`**, with `measured at 0 of N ticks` in its line. The reader has to look at that count. A `plant` that is never measured should probably be its own result, neither pass nor fail.
 - `foot_sliding` has one fixed distance for "touching", 0.01 m.

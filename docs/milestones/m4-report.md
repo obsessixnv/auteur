@@ -6,7 +6,7 @@ Date: 2026-12-10.
 
 > A connected agent fixes a planted "hand off the handle" bug and proves it with judge numbers. First judges: contact distance, foot sliding, joint limits, mesh gaps.
 
-**Pass, twice, with limits that are listed below.**
+**Pass, three times on two different faults, with limits that are listed below.**
 
 The world is `scenes/m4_handle.world`: a fixed torso, an upper arm on a shoulder hinge, a hand on a wrist joint, a fixed handle bar, and a foot on the ground. A distance joint is the grip. The planted fault is one value: the grip's anchor on the handle is `0 0.3 0`, 0.27 m above the bar, where it should be `0 0.03 0`, on its top. Three intents state what is wanted: the hand holds the handle, the hand touches the handle, the foot is planted.
 
@@ -36,13 +36,33 @@ Both agents ran 120 ticks after the edit before judging again, as the tool descr
 
 Checked afterwards, by me and not by the agent: `eng diff` between the original and each agent's file shows one line, `~ 22.anchor2 0 0.3 0 -> 0 0.03 0`, and a new `eng` process on each fixed file gives `judges: 6 pass, 0 fail`.
 
-The full exchanges are in `m4-agent-run-1.txt` and `m4-agent-run-2.txt`.
+The full exchanges are in `m4-agent-run-1.txt`, `m4-agent-run-2.txt` and `m4-agent-run-3.txt`.
+
+### A harder fault: run 3
+
+Because the first fault is easy, a second world was made: `scenes/m4_reach.world`. The grip is right, but the shoulder may bend down only 0.1 rad (`20.limits -2 0.1`) and the handle needs about 0.31. The grip drags the arm past its limit. No value in the file names the fix, and there is more than one fix. Same prompt as run 2, no comments in the file.
+
+| | Run 3 |
+| --- | --- |
+| What the judges showed, settled | `joint_limits 20` **FAIL** 0.1284 rad, tolerance 0.01 |
+| The agent's cause | "The shoulder joint may tilt the arm down by at most 0.1 rad. Reaching the bar's top needs at least about 0.31 rad." |
+| The change | `5.position 0.3 1.5 0.6` to `0.3 1.68 0.6`: it raised the bar into reach |
+| After | 6 of 6 pass over 600 ticks, and again over 1800 |
+| Tool calls, time | 24 turns, 82 s |
+
+It chose to move the handle and not to widen the limit, and said why: "the judge measures against that limit, so loosening it seemed too close" to changing a tolerance. That is a fair reading of the rules it was given. I had planned the other fix; both make the world meet its intents.
+
+**This run found a bug in the engine.** After the agent raised the bar, nothing moved: the arm and hand were asleep, and moving a fixed body did not wake them. The agent worked it out from `body` numbers that did not change, woke the arm by moving it 1 cm and back, and reported it. Fixed in the kernel: an edit that moves or reshapes a body, changes a joint or changes gravity now wakes every body (test `moving_a_fixed_body_wakes_the_sleeping_bodies_tied_to_it`). With the fix, the agent's one-line change gives 6 of 6 with no nudge.
+
+It also reported something not fixed: the arm shows a steady angular velocity of about 0.7 rad/s around its own long axis while its rotation does not change. Reproduced. The arm's side lies exactly on the torso's side in this world, and the solver's contact and the shoulder joint push against each other every tick. Any judge that reads velocities can be misled by this; `foot_sliding` is one. Recorded in decision 0009.
+
+One flaw in this run: the agent also had a shell, which I had not meant to allow. It used it to read and edit the world file, and it saw the unchanged copy of the file I had left beside it. Neither held the answer.
 
 ### Limits of this result
 
-- **The fault is easy.** The `hold` intent names the right point (`30.anchor2 0 0.03 0`) a few lines below the wrong one. An agent that compares the two has the answer. This shows the loop works: measure, find, edit, measure. It does not show an agent can find a hard fault.
+- **The first fault is easy.** The `hold` intent names the right point (`30.anchor2 0 0.03 0`) a few lines below the wrong one. An agent that compares the two has the answer. This shows the loop works: measure, find, edit, measure. It does not show an agent can find a hard fault.
 - **The agent run is not in `cargo test`.** It needs a model and an account, and the engine never calls a model (invariant 5). What `cargo test` runs is the same exchange with a fixed script in place of the agent (`crates/cli/tests/m4.rs`), over the real MCP protocol.
-- **Two runs, one model.** No other agent was tried.
+- **Three runs, one model.** No other agent was tried.
 - **Nothing stops an agent from changing a tolerance instead of the world.** The prompt forbade it and both agents obeyed. See decision 0008.
 
 ## Tests in `cargo test`
@@ -76,10 +96,10 @@ All M1, M2 and M3 tests still pass. The MCP tests take 0.4 s.
 1. **A joint between two fixed bodies makes Avian panic.** Found by a judge test. The kernel now rejects such a scene with a message.
 2. **I assumed the solver keeps joints within 0.01 rad of their limits. It does not:** up to 0.058 rad in the chaos scene. The test now states what was measured. Recorded as a limit in decision 0009.
 3. **Judging in the same command as the fix failed** on the wrist joint (0.16 rad at the first tick after the edit): moving a grip by 0.27 m in one tick jolts the arm. This is the world's true behaviour, so the judge was left alone. The test and the tool description now run ticks between the change and the proof.
-4. **`rmcp` hides its JSON re-export behind its `macros` feature.** Turned on; the macros themselves are not used.
+4. **Moving a fixed body did not wake the sleeping bodies tied to it.** Found by the agent in run 3; fixed, see above.
+5. **`rmcp` hides its JSON re-export behind its `macros` feature.** Turned on; the macros themselves are not used.
 
 ## Needs the director
 
 - **`tokio` as a direct dependency** of `crates/mcp`. Decision 0008.
-- **A harder M4 fault**, if this one is too easy to count. I would plant one where no intent names the answer: for example a wrist limit that stops the hand 5 cm short, so the agent has to reason from `body` positions.
 - **Whether tolerances and intents should be protected from the agent** (a separate file, or a mark in the diff). Decision 0008.

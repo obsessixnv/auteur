@@ -130,6 +130,23 @@ impl Kernel {
         for e in edits {
             apply_edit(world, e);
         }
+        // An edit that moves or reshapes a body, changes a joint or changes
+        // gravity can disturb bodies it does not name: a sleeping arm must
+        // follow the fixed bar it is tied to. Such an edit wakes every body.
+        // An edit of velocities alone does not; what that body then hits,
+        // Avian wakes itself.
+        let velocities_only = |e: &Edit| {
+            matches!(e, Edit::Set(_, p) if p.kind.is_none()
+                && p.shape.is_none()
+                && p.position.is_none()
+                && p.rotation.is_none())
+        };
+        if !edits.iter().all(velocities_only) {
+            let mut positions = world.query::<&mut Position>();
+            for mut position in positions.iter_mut(world) {
+                position.set_changed();
+            }
+        }
         world.flush();
         let at = self.epoch_inputs.len();
         self.epoch_edits

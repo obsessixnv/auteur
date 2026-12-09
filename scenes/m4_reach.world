@@ -1,0 +1,58 @@
+# M4 second test world: the arm of m4_handle.world with a different planted fault.
+# No value in this file names the fix.
+
+
+world.gravity 0 -9.81 0
+
+1.body static
+1.shape box 20 1 20
+1.position 0 -0.5 0
+
+2.body static
+2.shape box 0.5 0.8 0.3
+2.position 0 1.5 0
+
+3.body dynamic
+3.shape box 0.1 0.1 0.6
+3.position 0.3 1.8 0.3
+
+4.body dynamic
+4.shape box 0.1 0.1 0.15
+4.position 0.3 1.8 0.675
+
+5.body static
+5.shape box 0.4 0.06 0.06
+5.position 0.3 1.5 0.6
+
+6.body dynamic
+6.shape box 0.12 0.08 0.28
+6.position -0.15 0.04 0.1
+
+20.joint revolute 2 3
+20.anchor1 0.3 0.3 0
+20.anchor2 0 0 -0.3
+20.axis 1 0 0
+20.limits -2 0.1
+
+21.joint spherical 3 4
+21.anchor1 0 0 0.3
+21.anchor2 0 0 -0.075
+21.swing -1.2 1.2
+21.twist -0.5 0.5
+
+22.joint distance 4 5
+22.anchor1 0 -0.05 0
+22.anchor2 0 0.03 0
+22.limits 0 0.005
+
+30.intent hold 4 5
+30.anchor1 0 -0.05 0
+30.anchor2 0 0.03 0
+30.tolerance 0.02
+
+31.intent touch 4 5
+31.tolerance 0.01
+
+32.intent plant 6 1
+32.anchor1 0 -0.04 0
+32.tolerance 0.05

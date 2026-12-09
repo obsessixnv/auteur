@@ -126,3 +126,30 @@ fn an_edit_wakes_a_sleeping_body() {
         "a box 3 high rests with its centre at 1.5, got {taller} (was {resting})"
     );
 }
+
+/// A sleeping body tied to a fixed body follows when the fixed body is moved.
+#[test]
+fn moving_a_fixed_body_wakes_the_sleeping_bodies_tied_to_it() {
+    let scene = Scene::parse(
+        "gravity 0 -9.81 0\n\
+         body 1 static box 1 0.2 1 at 0 5 0\n\
+         body 2 dynamic ball 0.2 at 0 4 0\n\
+         joint 3 distance 1 2 anchor1 0 0 0 anchor2 0 0 0 limits 0 1\n",
+    )
+    .unwrap();
+    let mut kernel = Kernel::new(&scene);
+    let height = |k: &mut Kernel| k.bodies().iter().find(|b| b.id == 2).unwrap().position[1];
+    let run = |k: &mut Kernel, ticks: u32| (0..ticks).for_each(|_| k.step(Input::default()));
+    run(&mut kernel, 600);
+    let (before, hash) = (height(&mut kernel), kernel.state_hash());
+    run(&mut kernel, 60);
+    assert_eq!(hash, kernel.state_hash(), "the ball hangs at rest, asleep");
+
+    kernel
+        .apply(&[Edit::parse("set 1 at 0 8 0", 1).unwrap()])
+        .unwrap();
+    run(&mut kernel, 600);
+    let after = height(&mut kernel);
+    println!("ball height {before} -> {after}");
+    assert!((after - before - 3.0).abs() < 0.05, "{before} -> {after}");
+}

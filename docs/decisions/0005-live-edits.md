@@ -39,3 +39,7 @@ M3 asks for a rule change to be "running within one second of saving", with the 
 - A stable ID that changes from a body to a joint (or back) in one change is rejected. Use a new ID.
 - A changed joint is removed and made again, so it loses its solver warm-start for one tick.
 - `eng live` holds the file as last applied in memory, to find what changed. It is a reading aid, not game state: deleting it would only mean every value is applied again.
+
+## Added 2026-12-10: which edits wake the world
+
+An edit used to wake only the body it named. A sleeping arm tied to a fixed bar stayed where it was when the bar was moved (found by the agent in M4 run 3). Now an edit that changes a body's kind, shape, position or rotation, any joint, gravity, or adds or removes something wakes every body. An edit of velocities alone wakes only its own body: rules make such edits every tick, and waking the world each time would mean nothing ever sleeps.
