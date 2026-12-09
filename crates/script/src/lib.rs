@@ -113,7 +113,7 @@ impl Rules {
         // Pushes add up in the order they were made, in the kernel's own
         // float width.
         let mut velocities: BTreeMap<u64, [f32; 3]> = BTreeMap::new();
-        for c in commands.chunks_exact(COMMAND_STRIDE) {
+        for c in commands.as_chunks::<COMMAND_STRIDE>().0 {
             if c[0] != PUSH {
                 return Err(format!("unknown command {} from the rules", c[0]).into());
             }

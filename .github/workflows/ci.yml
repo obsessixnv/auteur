@@ -15,11 +15,18 @@ jobs:
       # rustup reads the pinned version from rust-toolchain.toml.
       - run: rustup show
       - uses: Swatinem/rust-cache@v2
-      - run: cargo test --locked
+      # TypeScript 7, pinned in package-lock.json, checks and compiles rules.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: cargo test --locked -- --nocapture
       - name: T4 hash file
         run: cargo run --locked --release -p cli -- run scenes/m1_chaos.scene --ticks 600 --inputs scenes/m1_inputs_a.log --hashes hashes-${{ matrix.os }}.txt
       - name: T5 speed
         run: cargo run --locked --release -p cli -- bench scenes/m1_chaos.scene --ticks 6000
+      - name: Script runtimes
+        run: cargo test --locked -p script --test bench -- --ignored --nocapture
       - uses: actions/upload-artifact@v4
         with:
           name: hashes-${{ matrix.os }}

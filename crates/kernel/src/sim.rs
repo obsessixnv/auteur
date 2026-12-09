@@ -59,6 +59,11 @@ pub struct Kernel {
     /// Edits made since the start of the current epoch, in order, each with
     /// the number of `epoch_inputs` applied before it.
     epoch_edits: Vec<(usize, Edit)>,
+    /// What the world is made of now: `epoch_start` with `epoch_edits` applied.
+    /// Kept so that an edit can be checked without going through them all
+    /// again. Position, rotation and velocities in it are not those of the
+    /// running world.
+    structure: Scene,
 }
 
 impl Kernel {
@@ -80,6 +85,7 @@ impl Kernel {
             epoch_start: scene.clone(),
             epoch_inputs: Vec::new(),
             epoch_edits: Vec::new(),
+            structure: scene.clone(),
         }
     }
 
@@ -114,10 +120,11 @@ impl Kernel {
     /// Applies edits to the running world as one transaction: all of them, or
     /// none if any is not valid. They take effect in the next step.
     pub fn apply(&mut self, edits: &[Edit]) -> Result<()> {
-        let mut scene = self.structure();
+        let mut scene = self.structure.clone();
         for e in edits {
             scene.apply(e)?;
         }
+        self.structure = scene;
         let world = self.app.world_mut();
         for e in edits {
             apply_edit(world, e);
@@ -129,20 +136,9 @@ impl Kernel {
         Ok(())
     }
 
-    /// What the world is made of now: the scene at the start of the epoch with
-    /// the edits since. Position, rotation and velocities in it are not those
-    /// of the running world.
-    fn structure(&self) -> Scene {
-        let mut scene = self.epoch_start.clone();
-        for (_, e) in &self.epoch_edits {
-            scene.apply(e).expect("a recorded edit was valid");
-        }
-        scene
-    }
-
     /// The world as a scene: what [`build_app`] needs to build it again.
     fn capture(&mut self) -> Scene {
-        let mut scene = self.structure();
+        let mut scene = self.structure.clone();
         let states = self.bodies();
         assert_eq!(states.len(), scene.bodies.len());
         for (b, s) in scene.bodies.iter_mut().zip(states) {
@@ -160,6 +156,7 @@ impl Kernel {
     fn start_epoch(&mut self) {
         let scene = self.capture();
         self.app = build_app(&scene);
+        self.structure = scene.clone();
         self.epoch_start = scene;
         self.epoch_inputs.clear();
         self.epoch_edits.clear();
