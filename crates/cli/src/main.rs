@@ -1,12 +1,17 @@
 //! `eng`: command-line front end of the kernel.
 
-use kernel::{InputLog, Kernel, Result, Scene};
+use kernel::{InputLog, Kernel, Result, Scene, Snapshot};
 use std::{fmt::Write as _, path::PathBuf, process::ExitCode};
 
 const USAGE: &str = "\
 usage:
   eng run <scene> --ticks N [--inputs <log>] --hashes <out>
+  eng snapshot <scene> --at-tick T [--inputs <log>] --out <file>
+  eng resume <snapshot> --ticks N [--inputs <log>] --hashes <out>
   eng bench <scene> --ticks N
+
+run, snapshot and bench also take --epoch E: rebuild the world every E ticks
+(default 0 = never). See docs/decisions/0002.
 ";
 
 /// Positional arguments and `--name value` options of one command.
@@ -45,10 +50,22 @@ impl Args {
             .ok_or_else(|| format!("missing --{name}").into())
     }
 
-    fn ticks(&self) -> Result<u64> {
-        let v = self.req("ticks")?;
+    fn num(&self, name: &str) -> Result<u64> {
+        let v = self.req(name)?;
         v.parse()
-            .map_err(|_| format!("--ticks: bad number `{v}`").into())
+            .map_err(|_| format!("--{name}: bad number `{v}`").into())
+    }
+
+    /// A new world at tick 0 from the scene file argument.
+    fn kernel(&self) -> Result<Kernel> {
+        let epoch = match self.opt("epoch") {
+            Some(_) => self.num("epoch")?,
+            None => 0,
+        };
+        Ok(Kernel::with_epoch_ticks(
+            &Scene::load(&self.file()?)?,
+            epoch,
+        ))
     }
 
     fn file(&self) -> Result<PathBuf> {
@@ -66,7 +83,11 @@ impl Args {
     }
 
     fn allow(&self, names: &[&str]) -> Result<()> {
-        match self.options.iter().find(|(n, _)| !names.contains(&n.as_str())) {
+        match self
+            .options
+            .iter()
+            .find(|(n, _)| !names.contains(&n.as_str()))
+        {
             Some((n, _)) => Err(format!("unknown option --{n}").into()),
             None => Ok(()),
         }
@@ -98,15 +119,29 @@ fn main_inner() -> Result<()> {
     let args = Args::parse(rest)?;
     match cmd.as_str() {
         "run" => {
+            args.allow(&["ticks", "inputs", "hashes", "epoch"])?;
+            let mut kernel = args.kernel()?;
+            let hashes = run_hashes(&mut kernel, &args.inputs()?, args.num("ticks")?);
+            write_file(args.req("hashes")?, &hashes)
+        }
+        "snapshot" => {
+            args.allow(&["at-tick", "inputs", "out", "epoch"])?;
+            let (mut kernel, inputs) = (args.kernel()?, args.inputs()?);
+            for _ in 0..args.num("at-tick")? {
+                kernel.step(inputs.at(kernel.tick()));
+            }
+            write_file(args.req("out")?, &kernel.snapshot().to_text())
+        }
+        "resume" => {
             args.allow(&["ticks", "inputs", "hashes"])?;
-            let mut kernel = Kernel::new(&Scene::load(&args.file()?)?);
-            let hashes = run_hashes(&mut kernel, &args.inputs()?, args.ticks()?);
+            let mut kernel = Kernel::restore(&Snapshot::load(&args.file()?)?);
+            let hashes = run_hashes(&mut kernel, &args.inputs()?, args.num("ticks")?);
             write_file(args.req("hashes")?, &hashes)
         }
         "bench" => {
-            args.allow(&["ticks"])?;
-            let ticks = args.ticks()?;
-            let mut kernel = Kernel::new(&Scene::load(&args.file()?)?);
+            args.allow(&["ticks", "epoch"])?;
+            let ticks = args.num("ticks")?;
+            let mut kernel = args.kernel()?;
             // Wall-clock time is read here, outside the simulation, to measure it.
             let start = std::time::Instant::now();
             for _ in 0..ticks {
