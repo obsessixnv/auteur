@@ -15,15 +15,15 @@ jobs:
       # rustup reads the pinned version from rust-toolchain.toml.
       - run: rustup show
       - uses: Swatinem/rust-cache@v2
-      # The v8 crate downloads its library to target/<profile>/gn_out, which
+      # The v8 crate downloads its library to target/<profile>/build/gn_out, which
       # the cache above does not keep. If the library is gone, forget that the
       # crate's build script ran, so it downloads again.
       - name: V8 library
         shell: bash
         run: |
           for profile in debug release; do
-            if ! ls target/$profile/gn_out/obj/*rusty_v8* > /dev/null 2>&1; then
-              rm -rf target/$profile/build/v8-* target/$profile/.fingerprint/v8-*
+            if ! ls target/$profile/build/gn_out/obj/*rusty_v8* > /dev/null 2>&1; then
+              rm -rf target/$profile/build/v8 target/$profile/build/gn_out
             fi
           done
       # TypeScript 7, pinned in package-lock.json, checks and compiles rules.
