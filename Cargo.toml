@@ -16,6 +16,9 @@ avian3d = { version = "=0.8.0", default-features = false, features = ["3d", "par
 [profile.dev]
 opt-level = 3
 debug-assertions = true
+# Line numbers for panics and no more: full debug information made every test
+# binary 400 MB and every link slow.
+debug = "line-tables-only"
 
 [profile.release]
 opt-level = 3
