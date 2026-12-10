@@ -90,9 +90,14 @@ fn foot_sliding_is_the_speed_over_the_ground_while_touching() {
     let v = verdict(&watch(&world("0 0.04 0", "2 0 0"), 10), "foot_sliding", 9);
     assert!(!v.pass && (1.5..=2.0).contains(&v.worst.unwrap()), "{v}");
 
-    // In the air, moving: there is nothing to measure, which is not a fail.
+    // In the air, moving: there is nothing to measure. That is no evidence
+    // that the foot is planted, so it is a fail, and the line says why.
     let v = verdict(&watch(&world("0 3 0", "2 0 0"), 10), "foot_sliding", 9);
-    assert!(v.pass && v.measured == 0 && v.worst.is_none(), "{v}");
+    assert!(!v.pass && v.no_evidence() && v.worst.is_none(), "{v}");
+    assert_eq!(
+        v.to_string(),
+        "FAIL foot_sliding 9: no evidence, tolerance 0.05 m/s, measured at 0 of 10 ticks"
+    );
 }
 
 #[test]
@@ -179,4 +184,38 @@ fn judging_does_not_change_the_world() {
         assert_eq!(plain.state_hash(), judged.state_hash());
     }
     assert_eq!(plain.snapshot().to_text(), judged.snapshot().to_text());
+}
+
+/// Every judge fails when it has measured nothing, whatever it is.
+#[test]
+fn a_judge_with_no_samples_has_no_evidence_and_fails() {
+    let world = store::load("../../scenes/m4_handle.world".as_ref()).unwrap();
+    let mut kernel = Kernel::new(&world.scene);
+    kernel.step(Input::default());
+    let mut all = judges::measure(&mut kernel, &world);
+    let judges: std::collections::BTreeSet<_> = all.iter().map(|m| m.judge).collect();
+    assert_eq!(
+        judges.into_iter().collect::<Vec<_>>(),
+        [
+            "contact_distance",
+            "foot_sliding",
+            "joint_limits",
+            "mesh_gaps"
+        ]
+    );
+    // The same measures with their numbers taken away.
+    all.iter_mut().for_each(|m| m.value = None);
+    let mut watch = Watch::new();
+    for tick in 1..=5 {
+        watch.record(tick, &all);
+    }
+    let verdicts = watch.verdicts();
+    assert_eq!(verdicts.len(), 6);
+    for v in verdicts {
+        assert!(!v.pass && v.no_evidence(), "{v}");
+        assert!(
+            v.to_string().starts_with("FAIL ") && v.to_string().contains(": no evidence, "),
+            "{v}"
+        );
+    }
 }

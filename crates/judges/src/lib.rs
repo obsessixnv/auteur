@@ -164,7 +164,16 @@ pub struct Verdict {
     pub measured: u64,
     /// Ticks looked at.
     pub ticks: u64,
+    /// True if there was at least one number and none was over the tolerance.
+    /// A judge that measured nothing has no evidence, and that is not a pass.
     pub pass: bool,
+}
+
+impl Verdict {
+    /// True if the judge never had anything to measure.
+    pub fn no_evidence(&self) -> bool {
+        self.measured == 0
+    }
 }
 
 impl std::fmt::Display for Verdict {
@@ -187,7 +196,7 @@ impl std::fmt::Display for Verdict {
             ),
             None => write!(
                 f,
-                "{result} {judge} {subject}: nothing to measure in {ticks} ticks, tolerance {tolerance} {unit}"
+                "{result} {judge} {subject}: no evidence, tolerance {tolerance} {unit}, measured at {measured} of {ticks} ticks"
             ),
         }
     }
@@ -207,7 +216,13 @@ impl Watch {
     /// Measures the world as it is now. Call it once per tick.
     pub fn observe(&mut self, kernel: &mut Kernel, world: &World) {
         let tick = kernel.tick();
-        for m in measure(kernel, world) {
+        let measures = measure(kernel, world);
+        self.record(tick, &measures);
+    }
+
+    /// Takes in the measures of one tick.
+    pub fn record(&mut self, tick: u64, measures: &[Measure]) {
+        for m in measures {
             let v = self
                 .verdicts
                 .entry((m.subject, m.judge))
@@ -237,8 +252,13 @@ impl Watch {
         }
     }
 
-    /// One verdict per judge and thing, in the order of the stable IDs.
+    /// One verdict per judge and thing, in the order of the stable IDs. A
+    /// verdict with no number at any tick is a fail.
     pub fn verdicts(&self) -> Vec<Verdict> {
-        self.verdicts.values().cloned().collect()
+        let mut verdicts: Vec<Verdict> = self.verdicts.values().cloned().collect();
+        for v in &mut verdicts {
+            v.pass &= !v.no_evidence();
+        }
+        verdicts
     }
 }
