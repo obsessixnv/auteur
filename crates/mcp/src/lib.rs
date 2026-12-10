@@ -42,7 +42,7 @@ pub const COMMANDS: &[Command] = &[
     Command {
         name: "status",
         argument: None,
-        about: "Show the files this world is made of, the tick it is at, the names of the rules that run, and the values the director has marked as fixed.",
+        about: "Show the files this world is made of, the tick it is at, the names of the rules that run, where the director's file is, and the values it marks as fixed.",
     },
     Command {
         name: "step",
@@ -57,7 +57,7 @@ pub const COMMANDS: &[Command] = &[
     Command {
         name: "judge",
         argument: Some(("ticks", true)),
-        about: "Apply what changed in the files, then run this many ticks while every judge measures the world after each tick. Gives one line per measured thing: pass or FAIL, the worst number, its unit, the tick it happened at, and the tolerance from the world file. With 0 ticks, measures the world as it is now. A changed value jolts the world: run some ticks with `step` after a change before judging, unless the jolt is what you want to measure.",
+        about: "Apply what changed in the files, then run this many ticks while every judge measures the world after each tick. Gives one line per measured thing: pass or FAIL, the worst number, its unit, the tick it happened at, and the tolerance from the director's file. If the director's file no longer says what it said when this session started, each such line is listed as a FAIL and the run fails. With 0 ticks, measures the world as it is now. A changed value jolts the world: run some ticks with `step` after a change before judging, unless the jolt is what you want to measure.",
     },
     Command {
         name: "body",
@@ -169,12 +169,13 @@ impl Session {
                     world.scene.joints.len(),
                     world.intents.len()
                 )?;
-                // What the director keeps: the session refuses a file that
-                // changes any of it.
+                // What the director keeps. The session took these values
+                // when it started and takes no others.
+                let director = store::director_path(&self.options.world);
+                writeln!(out, "director's file {}", director.display())?;
                 for f in &world.fixed {
                     writeln!(out, "fixed by {}: {}", f.id, f.keys.join(" "))?;
                 }
-                writeln!(out, "tolerances and fixed values cannot be changed")?;
             }
             "step" => {
                 let ticks = number()?;
@@ -199,12 +200,16 @@ impl Session {
                 for v in &verdicts {
                     writeln!(out, "{v}")?;
                 }
-                let failed = verdicts.iter().filter(|v| !v.pass).count();
-                writeln!(
-                    out,
-                    "judges: {} pass, {failed} fail",
-                    verdicts.len() - failed
-                )?;
+                // A tolerance that is not the approved one is a fail of the
+                // run, whatever the numbers are. The judges above used the
+                // approved values.
+                let drift = self.store.drift();
+                for line in &drift {
+                    writeln!(out, "FAIL director {line}")?;
+                }
+                let passed = verdicts.iter().filter(|v| v.pass).count();
+                let failed = verdicts.len() - passed + drift.len();
+                writeln!(out, "judges: {passed} pass, {failed} fail")?;
             }
             "body" => {
                 let id = number()?;

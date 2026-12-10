@@ -17,24 +17,30 @@
 //! 4.axis 0 0 1
 //! 4.limits -0.5 0.5
 //!
-//! world.joint_tolerance 0.02
-//!
 //! 9.intent hold 2 3
 //! 9.anchor1 0 0.5 0
 //! 9.anchor2 0 -0.5 0
-//! 9.tolerance 0.02
-//!
-//! 10.fixed 3.position 4 9.anchor2
 //! ```
 //!
-//! The owner is `world` or a stable ID. A `fixed` line marks values that a
-//! running session will not let anyone change: `3.position` is one value, `4`
-//! is every value of 4. Every line stands alone, so a change
+//! The owner is `world` or a stable ID. Every line stands alone, so a change
 //! to one value is a change to one line, and a line of a diff says what it
 //! belongs to. `#` starts a comment. Lines may come in any order.
 //!
-//! This format is provisional: the choice is open in docs/decisions/0004.
-//! Nothing outside this file knows the format.
+//! The director's file has the same form and three kinds of line:
+//!
+//! ```text
+//! world.joint_tolerance 0.02
+//! 9.tolerance 0.02
+//! 10.fixed 3.position 4 9.anchor2
+//! ```
+//!
+//! Every intent must have a tolerance there. A `fixed` line marks values of
+//! the world file that a running session will not let anyone change:
+//! `3.position` is one value, `4` is every value of 4. None of these lines is
+//! taken from a world file.
+//!
+//! The format is provisional (docs/decisions/0004). Nothing outside this file
+//! knows it.
 
 use crate::{DEFAULT_JOINT_TOLERANCE, Fixed, Intent, IntentKind, World};
 use kernel::{BodyKind, Edit, Result, Scene, SceneJointKind, Shape};
@@ -74,10 +80,6 @@ fn nums(vs: &[f32]) -> String {
 pub(crate) fn records(world: &World) -> Vec<(String, String)> {
     let scene = &world.scene;
     let mut out = vec![("world.gravity".to_string(), nums(&scene.gravity))];
-    if world.joint_tolerance != DEFAULT_JOINT_TOLERANCE {
-        let value = world.joint_tolerance.to_string();
-        out.push(("world.joint_tolerance".to_string(), value));
-    }
     let mut put = |id: u64, field: &str, value: String| out.push((format!("{id}.{field}"), value));
     for b in &scene.bodies {
         let kind = match b.kind {
@@ -137,24 +139,40 @@ pub(crate) fn records(world: &World) -> Vec<(String, String)> {
         if i.anchor2 != [0.0; 3] {
             put(i.id, "anchor2", nums(&i.anchor2));
         }
-        put(i.id, "tolerance", i.tolerance.to_string());
-    }
-    for f in &world.fixed {
-        put(f.id, "fixed", f.keys.join(" "));
     }
     out
+}
+
+/// The director's values as `(key, value)` lines in the order they are
+/// written: tolerances and fixed marks.
+pub(crate) fn director_records(world: &World) -> Vec<(String, String)> {
+    let mut out = Vec::new();
+    if world.joint_tolerance != DEFAULT_JOINT_TOLERANCE {
+        let value = world.joint_tolerance.to_string();
+        out.push(("world.joint_tolerance".to_string(), value));
+    }
+    for i in &world.intents {
+        out.push((format!("{}.tolerance", i.id), i.tolerance.to_string()));
+    }
+    for f in &world.fixed {
+        out.push((format!("{}.fixed", f.id), f.keys.join(" ")));
+    }
+    out
+}
+
+/// Is this a line of the director's file?
+pub(crate) fn director_key(key: &str) -> bool {
+    key == "world.joint_tolerance" || key.ends_with(".tolerance") || key.ends_with(".fixed")
 }
 
 fn owner(key: &str) -> &str {
     key.split('.').next().unwrap()
 }
 
-/// Writes the scene as a world file. [`parse`] reads it back to an equal value.
-pub fn to_text(world: &World) -> String {
+fn text_of(records: &[(String, String)]) -> String {
     let mut o = String::new();
     let mut last = "";
-    let records = records(world);
-    for (key, value) in &records {
+    for (key, value) in records {
         if !last.is_empty() && owner(key) != last {
             o.push('\n');
         }
@@ -164,13 +182,37 @@ pub fn to_text(world: &World) -> String {
     o
 }
 
-/// One owner's lines: field name to value and line number.
-type Fields<'a> = BTreeMap<&'a str, (&'a str, usize)>;
+/// Writes the world file. With [`director_text`], [`parse_files`] reads it
+/// back to an equal value.
+pub fn to_text(world: &World) -> String {
+    text_of(&records(world))
+}
 
+/// Writes the director's file: tolerances and fixed marks.
+pub fn director_text(world: &World) -> String {
+    let records = director_records(world);
+    records.iter().map(|(k, v)| format!("{k} {v}\n")).collect()
+}
+
+/// Reads a world file that needs nothing from the director: no intents.
 pub fn parse(text: &str) -> Result<World> {
-    let mut gravity = None;
-    let mut joint_tolerance = None;
-    let mut owners: BTreeMap<u64, Fields> = BTreeMap::new();
+    parse_files(text, "")
+}
+
+/// Reads one text that holds the lines of both files. For tests and tools: a
+/// world on disk keeps the two apart.
+pub fn parse_combined(text: &str) -> Result<World> {
+    let key = |line: &str| director_key(line.split_whitespace().next().unwrap_or(""));
+    let pick = |want: bool| -> String {
+        let lines = text.lines().filter(|l| key(l) == want);
+        lines.map(|l| format!("{l}\n")).collect()
+    };
+    parse_files(&pick(false), &pick(true))
+}
+
+/// The lines of a file as `(key, value, line number)`, without comments.
+fn lines<'a>(text: &'a str, file: &str) -> Result<Vec<(&'a str, &'a str, usize)>> {
+    let mut out = Vec::new();
     for (n, line) in text.lines().enumerate() {
         let n = n + 1;
         let line = line.split('#').next().unwrap().trim();
@@ -178,18 +220,59 @@ pub fn parse(text: &str) -> Result<World> {
             continue;
         }
         let (key, value) = line.split_once(char::is_whitespace).unwrap_or((line, ""));
-        let (owner, field) = key
-            .split_once('.')
-            .ok_or_else(|| format!("line {n}: expected `owner.field value`, found `{key}`"))?;
-        let value = value.trim();
+        if !key.contains('.') {
+            return Err(
+                format!("{file}line {n}: expected `owner.field value`, found `{key}`").into(),
+            );
+        }
+        out.push((key, value.trim(), n));
+    }
+    Ok(out)
+}
+
+/// The director's file as key to value, checked for form only.
+pub(crate) fn director_values(text: &str) -> Result<BTreeMap<String, (String, usize)>> {
+    let mut out = BTreeMap::new();
+    for (key, value, n) in lines(text, "director's file, ")? {
+        if !director_key(key) {
+            return Err(format!(
+                "director's file, line {n}: `{key}` is not a tolerance or a `fixed` line"
+            )
+            .into());
+        }
+        if out
+            .insert(key.to_string(), (value.to_string(), n))
+            .is_some()
+        {
+            return Err(format!("director's file, line {n}: `{key}` is given twice").into());
+        }
+    }
+    Ok(out)
+}
+
+/// One owner's lines: field name to value and line number.
+type Fields<'a> = BTreeMap<&'a str, (&'a str, usize)>;
+
+/// Reads a world file and the director's file that goes with it.
+pub fn parse_files(text: &str, director: &str) -> Result<World> {
+    let mut director = director_values(director)?;
+    let mut gravity = None;
+    let mut owners: BTreeMap<u64, Fields> = BTreeMap::new();
+    for (key, value, n) in lines(text, "")? {
+        let (owner, field) = key.split_once('.').unwrap();
         let twice = || format!("line {n}: `{key}` is given twice");
+        if director_key(key) {
+            return Err(format!(
+                "line {n}: `{key}` is the director's and is not taken from the world file: \
+                 tolerances and `fixed` lines are in the director's file"
+            )
+            .into());
+        }
         if owner == "world" {
-            let slot = match field {
-                "gravity" => &mut gravity,
-                "joint_tolerance" => &mut joint_tolerance,
-                _ => return Err(format!("line {n}: unknown world value `{field}`").into()),
-            };
-            if slot.replace((value, n)).is_some() {
+            if field != "gravity" {
+                return Err(format!("line {n}: unknown world value `{field}`").into());
+            }
+            if gravity.replace((value, n)).is_some() {
                 return Err(twice().into());
             }
             continue;
@@ -206,6 +289,7 @@ pub fn parse(text: &str) -> Result<World> {
             return Err(twice().into());
         }
     }
+    let joint_tolerance = director.remove("world.joint_tolerance");
 
     let mut scene = Scene {
         gravity: [0.0, -9.81, 0.0],
@@ -220,19 +304,11 @@ pub fn parse(text: &str) -> Result<World> {
     let mut fixed_lines = Vec::new();
     for (id, mut fields) in owners {
         if fields.contains_key("intent") {
-            intents.push(parse_intent(id, fields)?);
-            continue;
-        }
-        if let Some((value, n)) = fields.remove("fixed") {
-            if let Some((field, (_, n))) = fields.first_key_value() {
-                return Err(format!("line {n}: `{id}.{field}` cannot be with `{id}.fixed`").into());
-            }
-            let keys: Vec<String> = value.split_whitespace().map(str::to_string).collect();
-            if keys.is_empty() {
-                return Err(format!("line {n}: `{id}.fixed` names no value").into());
-            }
-            fixed.push(Fixed { id, keys });
-            fixed_lines.push(n);
+            // Invariant 7: a check without a threshold is not finished.
+            let tolerance = director.remove(&format!("{id}.tolerance")).ok_or_else(|| {
+                format!("intent {id} has no `{id}.tolerance` in the director's file")
+            })?;
+            intents.push(parse_intent(id, fields, &tolerance)?);
             continue;
         }
         // The values are put into one kernel scene line, so the kernel's own
@@ -259,7 +335,7 @@ pub fn parse(text: &str) -> Result<World> {
             (line, "a joint")
         } else {
             return Err(format!(
-                "line {first_line}: {id} has no `{id}.body`, `{id}.joint`, `{id}.intent` or `{id}.fixed`"
+                "line {first_line}: {id} has no `{id}.body`, `{id}.joint` or `{id}.intent`"
             )
             .into());
         };
@@ -283,6 +359,24 @@ pub fn parse(text: &str) -> Result<World> {
                 return Err(format!("intent {} names missing body {b}", i.id).into());
             }
         }
+    }
+    for (key, (value, n)) in director {
+        let (owner, field) = key.split_once('.').unwrap();
+        if field != "fixed" {
+            return Err(format!(
+                "director's file, line {n}: `{key}` is for an intent that is not in the world file"
+            )
+            .into());
+        }
+        let id: u64 = owner
+            .parse()
+            .map_err(|_| format!("director's file, line {n}: `{owner}` is not a stable ID"))?;
+        let keys: Vec<String> = value.split_whitespace().map(str::to_string).collect();
+        if keys.is_empty() {
+            return Err(format!("director's file, line {n}: `{id}.fixed` names no value").into());
+        }
+        fixed.push(Fixed { id, keys });
+        fixed_lines.push(n);
     }
     // What a `fixed` line names must be there, so that a slip of the pen does
     // not leave a value unguarded.
@@ -311,7 +405,7 @@ pub fn parse(text: &str) -> Result<World> {
             };
             if !known {
                 return Err(format!(
-                    "line {n}: `{}.fixed` names `{key}`, which is not a value of this world",
+                    "director's file, line {n}: `{}.fixed` names `{key}`, which is not a value of the world file",
                     f.id
                 )
                 .into());
@@ -319,7 +413,7 @@ pub fn parse(text: &str) -> Result<World> {
         }
     }
     let joint_tolerance = match joint_tolerance {
-        Some((value, n)) => positive(value, n, "world.joint_tolerance")?,
+        Some((value, n)) => positive(&value, n, "world.joint_tolerance")?,
         None => DEFAULT_JOINT_TOLERANCE,
     };
     Ok(World {
@@ -353,7 +447,7 @@ fn vec3(value: &str, n: usize) -> Result<[f32; 3]> {
     Ok([number(x, n)?, number(y, n)?, number(z, n)?])
 }
 
-fn parse_intent(id: u64, mut fields: Fields) -> Result<Intent> {
+fn parse_intent(id: u64, mut fields: Fields, tolerance: &(String, usize)) -> Result<Intent> {
     let (head, n) = fields.remove("intent").unwrap();
     let words: Vec<&str> = head.split_whitespace().collect();
     let [kind, body1, body2] = words.as_slice() else {
@@ -372,10 +466,7 @@ fn parse_intent(id: u64, mut fields: Fields) -> Result<Intent> {
         None => Ok([0.0; 3]),
     };
     let (anchor1, anchor2) = (anchor("anchor1")?, anchor("anchor2")?);
-    // Invariant 7: a check without a threshold is not finished.
-    let (tolerance, tn) = fields
-        .remove("tolerance")
-        .ok_or_else(|| format!("line {n}: intent {id} has no `{id}.tolerance`"))?;
+    let (tolerance, tn) = tolerance;
     if let Some((field, (_, n))) = fields.first_key_value() {
         return Err(format!("line {n}: `{id}.{field}` is not a value of an intent").into());
     }
@@ -386,6 +477,6 @@ fn parse_intent(id: u64, mut fields: Fields) -> Result<Intent> {
         body2: body(body2)?,
         anchor1,
         anchor2,
-        tolerance: positive(tolerance, tn, "tolerance")?,
+        tolerance: positive(tolerance, *tn, "tolerance")?,
     })
 }

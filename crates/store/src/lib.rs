@@ -1,6 +1,11 @@
 //! World store: the world as a text file, and the file's changes as
 //! transactions on a running world.
 //!
+//! Beside a world file `x.world` there can be the director's file,
+//! `x.director`. It holds what only the director decides: the tolerance of
+//! every intent, the joint tolerance, and which values of the world file are
+//! fixed. Nothing in the world file can set these.
+//!
 //! The file is the authored state. [`Store::sync`] reads it again, works out
 //! which values changed since the last read, and applies exactly those to the
 //! running world, all or none.
@@ -9,7 +14,7 @@ mod diff;
 mod format;
 
 pub use diff::{Change, changes, edits};
-pub use format::{parse, to_text};
+pub use format::{director_text, parse, parse_combined, parse_files, to_text};
 
 use kernel::{Kernel, Result, Scene};
 use std::path::{Path, PathBuf};
@@ -91,24 +96,55 @@ impl World {
     }
 }
 
-pub fn load(path: &Path) -> Result<World> {
-    let text = std::fs::read_to_string(path)
-        .map_err(|e| format!("cannot read world file {}: {e}", path.display()))?;
-    parse(&text).map_err(|e| format!("{}: {e}", path.display()).into())
+/// Where the director's file of a world file is: the same name, ending in
+/// `.director`.
+pub fn director_path(world: &Path) -> PathBuf {
+    world.with_extension("director")
 }
 
-/// A world file and the values of it that the running world has been given.
+/// The text of the director's file of a world file. A world with no such
+/// file has no tolerances of its own and nothing fixed.
+fn read_director(world: &Path) -> Result<String> {
+    let path = director_path(world);
+    match std::fs::read_to_string(&path) {
+        Ok(text) => Ok(text),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(String::new()),
+        Err(e) => Err(format!("cannot read the director's file {}: {e}", path.display()).into()),
+    }
+}
+
+fn read_world(path: &Path) -> Result<String> {
+    std::fs::read_to_string(path)
+        .map_err(|e| format!("cannot read world file {}: {e}", path.display()).into())
+}
+
+/// Reads a world file and the director's file beside it.
+pub fn load(path: &Path) -> Result<World> {
+    parse_files(&read_world(path)?, &read_director(path)?)
+        .map_err(|e| format!("{}: {e}", path.display()).into())
+}
+
+/// A world file, the values of it that the running world has been given, and
+/// the director's values as they were approved: the ones the session started
+/// with.
 pub struct Store {
     path: PathBuf,
     /// The file as it was when last applied. Only used to find what changed.
     applied: World,
+    /// The director's file as it was when the session started. The session
+    /// never takes another.
+    approved: String,
 }
 
 impl Store {
     pub fn open(path: &Path) -> Result<Self> {
+        let approved = read_director(path)?;
+        let applied = parse_files(&read_world(path)?, &approved)
+            .map_err(|e| format!("{}: {e}", path.display()))?;
         Ok(Self {
             path: path.to_path_buf(),
-            applied: load(path)?,
+            applied,
+            approved,
         })
     }
 
@@ -117,27 +153,23 @@ impl Store {
         &self.applied
     }
 
-    /// Reads the file and applies what changed in it to the running world, as
-    /// one transaction. Returns the changes. If the file cannot be read, a
-    /// change is not valid, or a change is to a value that only the director
-    /// may change, the world is left as it was.
+    /// Reads the world file and applies what changed in it to the running
+    /// world, as one transaction. Returns the changes. If the file cannot be
+    /// read, a change is not valid, or a change is to a value the director
+    /// has marked as fixed, the world is left as it was. The director's file
+    /// is not read: the approved values stay.
     pub fn sync(&mut self, kernel: &mut Kernel) -> Result<Vec<Change>> {
-        let new = load(&self.path)?;
+        let new = parse_files(&read_world(&self.path)?, &self.approved)
+            .map_err(|e| format!("{}: {e}", self.path.display()))?;
         let changes = changes(&self.applied, &new);
         let refused: Vec<String> = changes
             .iter()
-            .filter_map(|c| {
-                Some(format!(
-                    "`{c}` ({})",
-                    self.applied.owned_by_director(&c.key)?
-                ))
-            })
+            .filter_map(|c| Some(format!("`{c}` ({})", self.applied.fixed_by(&c.key)?)))
             .collect();
         if !refused.is_empty() {
             return Err(format!(
-                "refused: {} in {}. Tolerances and fixed values are the director's, and a \
-                 running world does not take new ones. Put the old values back. Nothing was \
-                 changed",
+                "refused: {} in {}. The director has marked these values as fixed. Put the \
+                 old values back. Nothing was changed",
                 refused.join(", "),
                 self.path.display()
             )
@@ -149,21 +181,43 @@ impl Store {
         }
         Ok(changes)
     }
+
+    /// How the director's file on disk differs from the approved values, one
+    /// line per value. Empty if it is as it was approved. The values on disk
+    /// are never used; this is for showing that someone changed them.
+    pub fn drift(&self) -> Vec<String> {
+        let approved = format::director_values(&self.approved).expect("checked when opened");
+        let on_disk = read_director(&self.path).and_then(|t| format::director_values(&t));
+        let on_disk = match on_disk {
+            Ok(values) => values,
+            Err(e) => return vec![format!("the file cannot be read: {e}")],
+        };
+        let mut out = Vec::new();
+        for (key, (value, _)) in &approved {
+            match on_disk.get(key) {
+                Some((now, _)) if now == value => {}
+                Some((now, _)) => {
+                    out.push(format!("{key}: the file says {now}, approved is {value}"))
+                }
+                None => out.push(format!(
+                    "{key}: the file has no such line, approved is {value}"
+                )),
+            }
+        }
+        for (key, (now, _)) in &on_disk {
+            if !approved.contains_key(key) {
+                out.push(format!("{key}: the file says {now}, nothing is approved"));
+            }
+        }
+        out
+    }
 }
 
 impl World {
-    /// If only the director may change this value of the world file, says
-    /// why. Tolerances say what counts as a pass (invariant 7), and `fixed`
-    /// lines say what a fix may not touch. A session reads both once, when it
-    /// starts.
-    pub fn owned_by_director(&self, key: &str) -> Option<String> {
-        let (owner, field) = key.split_once('.')?;
-        if key == "world.joint_tolerance" || field == "tolerance" {
-            return Some("a tolerance".to_string());
-        }
-        if field == "fixed" {
-            return Some("a list of fixed values".to_string());
-        }
+    /// If the director has marked this value of the world file as fixed,
+    /// says by which line.
+    pub fn fixed_by(&self, key: &str) -> Option<String> {
+        let (owner, _) = key.split_once('.')?;
         let by = (self.fixed.iter()).find(|f| f.keys.iter().any(|k| k == key || k == owner))?;
         Some(format!("fixed by {}", by.id))
     }

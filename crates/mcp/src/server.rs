@@ -21,9 +21,9 @@ One game world, kept running. It is deterministic and has no window: time moves 
 The world is made of text files. To change it, edit the files with your own tools; `status` says where they are. \
 Each line of the world file is one value: `owner.field value`, where the owner is `world` or the stable ID of a body, joint or intent. \
 A changed value reaches the running world at the next `step`, `judge` or `sync`, with no restart. \
-`judge` measures the world and gives numbers with pass or FAIL against the tolerances in the world file. \
+`judge` measures the world and gives numbers with pass or FAIL against the tolerances in the director's file. \
 Use it to find a fault and again to prove a fix. \
-Tolerances belong to the director, and so do the values a `fixed` line names (`40.fixed 5.position 20` fixes one value of 5 and every value of 20): a file in which one of them is changed, added or removed is refused. `status` lists them.";
+Beside the world file is the director's file (same name, ending `.director`). It holds the tolerance of every intent and `fixed` lines (`40.fixed 5.position 20` fixes one value of 5 and every value of 20). Do not change it. A world file that changes a fixed value is refused, and `judge` fails the run if the director's file differs from the values this session started with. `status` lists them.";
 
 /// A command line and where to send its answer.
 type Request = (String, oneshot::Sender<Answer>);

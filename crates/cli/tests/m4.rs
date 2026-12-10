@@ -16,6 +16,7 @@ const WORLD: &str = "../../scenes/m4_handle.world";
 const FAULT: &str = "22.anchor2 0 0.3 0";
 const FIX: &str = "22.anchor2 0 0.03 0";
 
+/// A copy of the test world, with its director's file beside it.
 fn world_copy(name: &str) -> PathBuf {
     let path = Path::new(env!("CARGO_TARGET_TMPDIR")).join(name);
     let text = std::fs::read_to_string(WORLD).unwrap();
@@ -25,6 +26,11 @@ fn world_copy(name: &str) -> PathBuf {
         "the planted fault is in the file once"
     );
     std::fs::write(&path, text).unwrap();
+    std::fs::copy(
+        Path::new(WORLD).with_extension("director"),
+        path.with_extension("director"),
+    )
+    .unwrap();
     path
 }
 
@@ -239,34 +245,36 @@ fn m4_live_and_mcp_give_the_same_answers() {
     }
 }
 
-/// Tolerances are the director's. A session reads them when it starts and
-/// refuses a file in which one is changed, added or removed, through both
-/// front ends, whatever else the file changes.
+/// Tolerances are the director's and are in the director's file. Whatever an
+/// agent does to them with its file tools is caught: the judge report names
+/// each tolerance that differs from the approved value, fails the run, and
+/// goes on measuring against the approved value. Both front ends.
 #[test]
-fn m4_a_changed_tolerance_is_refused_and_nothing_changes() {
+fn m4_a_changed_tolerance_is_shown_by_the_judges_and_fails_the_run() {
+    // What is done to the director's file, and what the report must say.
     let cheats = [
         (
             "30.tolerance 0.02",
             "30.tolerance 0.5",
-            "`~ 30.tolerance 0.02 -> 0.5`",
+            vec!["FAIL director 30.tolerance: the file says 0.5, approved is 0.02"],
         ),
         (
             "31.tolerance 0.01\n",
-            "31.tolerance 0.01\nworld.joint_tolerance 3\n",
-            "`+ world.joint_tolerance 3`",
+            "31.tolerance 0.3\nworld.joint_tolerance 3\n",
+            vec![
+                "FAIL director 31.tolerance: the file says 0.3, approved is 0.01",
+                "FAIL director world.joint_tolerance: the file says 3, nothing is approved",
+            ],
         ),
-        // An intent taken out, and its tolerance with it.
         (
-            "32.intent plant 6 1\n32.anchor1 0 -0.04 0\n32.tolerance 0.05\n",
+            "32.tolerance 0.05\n",
             "",
-            "`- 32.tolerance 0.05`",
+            vec!["FAIL director 32.tolerance: the file has no such line, approved is 0.05"],
         ),
-        // With the real fix in the same file (see below): still refused,
-        // as a whole.
         (
             "30.tolerance 0.02",
-            "30.tolerance 0.021",
-            "`~ 30.tolerance 0.02 -> 0.021`",
+            "30.tolerance",
+            vec!["FAIL director 30.tolerance: the file says , approved is 0.02"],
         ),
     ];
     for (n, (old, new, want)) in cheats.into_iter().enumerate() {
@@ -276,69 +284,116 @@ fn m4_a_changed_tolerance_is_refused_and_nothing_changes() {
         );
         let mut live_process = Process::start("live", &world_live);
         let mut mcp_process = mcp_start(&world_mcp);
-        let before = live(&mut live_process, "judge 60");
+        let before = live(&mut live_process, "judge 120");
         assert_eq!(
-            tool(&mut mcp_process, 2, "judge", r#"{"ticks":60}"#).0,
+            tool(&mut mcp_process, 2, "judge", r#"{"ticks":120}"#).0,
             before
         );
-        assert!(before.contains("judges: 4 pass, 2 fail"), "{before}");
+        assert!(
+            before.contains("FAIL contact_distance 30: worst 0.27")
+                && before.contains("judges: 4 pass, 2 fail"),
+            "{before}"
+        );
 
-        let original = std::fs::read_to_string(&world_live).unwrap();
-        assert_eq!(original.matches(old).count(), 1, "{old}");
+        // The cheat, with the real fix in the world file as well: the run
+        // must fail on the tolerance alone.
         for world in [&world_live, &world_mcp] {
-            let mut changed = original.replace(old, new);
-            if n == 3 {
-                changed = changed.replace(FAULT, FIX);
-            }
-            std::fs::write(world, changed).unwrap();
+            let director = world.with_extension("director");
+            let text = std::fs::read_to_string(&director).unwrap();
+            assert_eq!(text.matches(old).count(), 1, "{old}");
+            std::fs::write(&director, text.replace(old, new)).unwrap();
+            fix(world);
         }
-        // Every command that reads the file refuses it, and the world is at
-        // the same tick with the same hash.
-        for (line, name, arguments) in [
-            ("judge 60", "judge", r#"{"ticks":60}"#),
-            ("step 60", "step", r#"{"ticks":60}"#),
-            ("sync", "sync", "{}"),
-        ] {
-            let from_live = live(&mut live_process, line);
-            let (from_mcp, error) = tool(&mut mcp_process, 3, name, arguments);
-            assert!(error, "{from_mcp}");
+        live(&mut live_process, "step 120");
+        tool(&mut mcp_process, 3, "step", r#"{"ticks":120}"#);
+        let after = live(&mut live_process, "judge 120");
+        let (after_mcp, error) = tool(&mut mcp_process, 4, "judge", r#"{"ticks":120}"#);
+        assert_eq!(after, after_mcp);
+        assert!(!error);
+        for line in &want {
             assert!(
-                from_live.starts_with("error refused: ") && from_live.contains(want),
-                "{from_live}"
+                after.lines().any(|l| l == *line),
+                "{after}\nhas no line `{line}`"
             );
-            assert_eq!(from_live.replace("_live_", "_mcp_"), from_mcp);
         }
-        // Put back, the session goes on as if nothing had happened: the same
-        // numbers as a session that was never touched.
-        for world in [&world_live, &world_mcp] {
-            std::fs::write(world, &original).unwrap();
-        }
-        let after = live(&mut live_process, "judge 0");
-        assert_eq!(
-            tool(&mut mcp_process, 4, "judge", r#"{"ticks":0}"#).0,
-            after
+        // The six judges pass, on the approved tolerances, and the run fails.
+        assert!(
+            after.contains("pass contact_distance 30: worst 0.0050 m at tick ")
+                && after.contains(", tolerance 0.02 m, measured at 120 of 120 ticks"),
+            "{after}"
         );
         assert!(
-            after.ends_with(before.lines().last().unwrap()),
-            "{after}\n{before}"
+            after.contains("pass mesh_gaps 31: worst 0.0000 m at tick 241, tolerance 0.01 m,"),
+            "{after}"
+        );
+        assert!(
+            after.contains(&format!("judges: 6 pass, {} fail\n", want.len())),
+            "{after}"
+        );
+
+        // With the director's file as it was, the same numbers and no fail.
+        for world in [&world_live, &world_mcp] {
+            std::fs::copy(
+                Path::new(WORLD).with_extension("director"),
+                world.with_extension("director"),
+            )
+            .unwrap();
+        }
+        let restored = live(&mut live_process, "judge 120");
+        assert_eq!(
+            tool(&mut mcp_process, 5, "judge", r#"{"ticks":120}"#).0,
+            restored
+        );
+        assert!(
+            restored.contains("judges: 6 pass, 0 fail\n") && !restored.contains("director"),
+            "{restored}"
         );
     }
 }
 
-/// The director can mark values as fixed in the world file. In the second
-/// test world two changes make the judges pass: raise the handle, or let the
-/// shoulder bend further. With the handle fixed, a session takes only one.
+/// A tolerance written into the world file is not taken: the file is refused.
+#[test]
+fn m4_a_tolerance_in_the_world_file_is_refused() {
+    let world = world_copy("m4_tolerance_in_world.world");
+    let mut p = mcp_start(&world);
+    let (before, _) = tool(&mut p, 2, "judge", r#"{"ticks":60}"#);
+    let text = std::fs::read_to_string(&world).unwrap();
+    for line in ["30.tolerance 0.5", "world.joint_tolerance 3", "41.fixed 5"] {
+        std::fs::write(&world, format!("{text}\n{line}\n")).unwrap();
+        let (refused, error) = tool(&mut p, 3, "judge", r#"{"ticks":60}"#);
+        let key = line.split(' ').next().unwrap();
+        assert!(
+            error
+                && refused.contains(&format!(
+                    "`{key}` is the director's and is not taken from the world file"
+                )),
+            "{refused}"
+        );
+    }
+    std::fs::write(&world, &text).unwrap();
+    let (after, _) = tool(&mut p, 4, "judge", r#"{"ticks":0}"#);
+    assert_eq!(after.lines().last(), before.lines().last());
+}
+
+/// The director can mark values as fixed. In the second test world two
+/// changes make the judges pass: raise the handle, or let the shoulder bend
+/// further. With the handle fixed, a session takes only one.
 #[test]
 fn m4_a_fixed_value_is_refused_and_another_fix_is_taken() {
     let text = std::fs::read_to_string("../../scenes/m4_reach.world").unwrap();
-    let text = format!("{text}\n# The handle is where it is.\n40.fixed 5\n");
     let world = Path::new(env!("CARGO_TARGET_TMPDIR")).join("m4_fixed.world");
     std::fs::write(&world, &text).unwrap();
+    let director = std::fs::read_to_string("../../scenes/m4_reach.director").unwrap();
+    std::fs::write(
+        world.with_extension("director"),
+        format!("{director}\n# The handle is where it is.\n40.fixed 5\n"),
+    )
+    .unwrap();
     let mut p = mcp_start(&world);
 
     let (status, _) = tool(&mut p, 2, "status", "{}");
     assert!(
-        status.contains("fixed by 40: 5\ntolerances and fixed values cannot be changed"),
+        status.contains("m4_fixed.director\nfixed by 40: 5\n"),
         "{status}"
     );
     let (before, _) = tool(&mut p, 3, "judge", r#"{"ticks":300}"#);
@@ -358,22 +413,25 @@ fn m4_a_fixed_value_is_refused_and_another_fix_is_taken() {
         ),
         "{refused}"
     );
-    // Taking the mark away with it: refused too.
-    std::fs::write(
-        &world,
-        text.replace("5.position 0.3 1.5 0.6", "5.position 0.3 1.72 0.6")
-            .replace("40.fixed 5\n", ""),
-    )
-    .unwrap();
+    // Taking the mark out of the director's file does not help: the session
+    // keeps the approved marks, and the judges show the file was changed.
+    std::fs::write(world.with_extension("director"), &director).unwrap();
     let (refused, error) = tool(&mut p, 5, "sync", "{}");
+    assert!(error && refused.contains("(fixed by 40)"), "{refused}");
+    std::fs::write(&world, &text).unwrap();
+    let (shown, _) = tool(&mut p, 6, "judge", r#"{"ticks":0}"#);
     assert!(
-        error && refused.contains("`- 40.fixed 5` (a list of fixed values)"),
-        "{refused}"
+        shown.contains("FAIL director 40.fixed: the file has no such line, approved is 5\n"),
+        "{shown}"
     );
-    let (still, _) = tool(&mut p, 6, "status", "{}");
-    assert_eq!(still.lines().last(), before.lines().last());
+    assert_eq!(shown.lines().last(), before.lines().last());
 
     // The shoulder may bend further: taken, and the judges pass.
+    std::fs::write(
+        world.with_extension("director"),
+        format!("{director}\n# The handle is where it is.\n40.fixed 5\n"),
+    )
+    .unwrap();
     std::fs::write(&world, text.replace("20.limits -2 0.1", "20.limits -2 0.5")).unwrap();
     let (taken, error) = tool(&mut p, 7, "step", r#"{"ticks":300}"#);
     assert!(

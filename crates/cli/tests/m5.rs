@@ -41,6 +41,11 @@ fn m5_a_review_page_holds_the_change_both_films_and_the_judges_numbers() {
         text.replace("22.anchor2 0 0.3 0", "22.anchor2 0 0.03 0"),
     )
     .unwrap();
+    std::fs::copy(
+        std::path::Path::new(WORLD).with_extension("director"),
+        fixed.with_extension("director"),
+    )
+    .unwrap();
     let review = |out: &str, form: &str| {
         let out = tmp(out);
         let said = eng(&[

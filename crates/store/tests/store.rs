@@ -1,7 +1,7 @@
 //! World file format and the diff between two world files.
 
 use kernel::{Edit, Scene};
-use store::{World, changes, edits, parse, to_text};
+use store::{World, changes, director_text, edits, parse, parse_files, to_text};
 
 fn chaos() -> World {
     World::of(Scene::load("../../scenes/m1_chaos.scene".as_ref()).unwrap())
@@ -32,7 +32,7 @@ fn bad_files_are_rejected_with_the_line() {
         ("1.body dynamic\n", "has no `1.shape`"),
         (
             "1.shape box 1 1 1\n",
-            "no `1.body`, `1.joint`, `1.intent` or `1.fixed`",
+            "no `1.body`, `1.joint` or `1.intent`",
         ),
         (
             "1.body dynamic\n1.shape box 1 1 1\n1.shape ball 2\n",
@@ -131,57 +131,124 @@ fn edits_add_and_remove_things_in_a_valid_order() {
     assert!(changes(&new, &new).is_empty());
 }
 
+const INTENTS: &str =
+    "\n900.intent hold 300 301\n900.anchor1 0 0 0.5\n\n901.intent touch 100 101\n";
+const DIRECTOR: &str = "world.joint_tolerance 0.05\n900.tolerance 0.02\n901.tolerance 0.005\n";
+
 #[test]
-fn intents_and_tolerances_round_trip_and_show_in_the_diff() {
-    let mut text = to_text(&chaos());
-    text.push_str("\n900.intent hold 300 301\n900.anchor1 0 0 0.5\n900.tolerance 0.02\n");
-    text.push_str("901.intent touch 100 101\n901.tolerance 0.005\nworld.joint_tolerance 0.05\n");
-    let world = parse(&text).unwrap();
+fn intents_are_in_the_world_file_and_their_tolerances_in_the_directors() {
+    let text = format!("{}{INTENTS}", to_text(&chaos()));
+    let world = parse_files(&text, DIRECTOR).unwrap();
     assert_eq!(world.intents.len(), 2);
     assert_eq!(world.intents[0].anchor1, [0.0, 0.0, 0.5]);
+    assert_eq!(
+        (world.intents[0].tolerance, world.intents[1].tolerance),
+        (0.02, 0.005)
+    );
     assert_eq!(world.joint_tolerance, 0.05);
-    assert_eq!(parse(&to_text(&world)).unwrap(), world);
+    // Each file is written back as it was, and nothing of one is in the other.
+    assert_eq!(to_text(&world), text);
+    assert_eq!(director_text(&world), DIRECTOR);
+    assert_eq!(
+        parse_files(&to_text(&world), &director_text(&world)).unwrap(),
+        world
+    );
 
     // An intent is not simulated: changing one is a change with no edit.
-    let new = parse(&text.replace("900.tolerance 0.02", "900.tolerance 0.1")).unwrap();
-    let listed: Vec<String> = changes(&world, &new)
-        .iter()
+    let new = parse_files(
+        &text.replace("900.anchor1 0 0 0.5", "900.anchor1 0 0 0.4"),
+        DIRECTOR,
+    )
+    .unwrap();
+    let listed: Vec<String> = (changes(&world, &new).iter())
         .map(|c| c.to_string())
         .collect();
-    assert_eq!(listed, ["~ 900.tolerance 0.02 -> 0.1"]);
+    assert_eq!(listed, ["~ 900.anchor1 0 0 0.5 -> 0 0 0.4"]);
     assert!(edits(&world.scene, &new.scene).is_empty());
+    // A tolerance is not a value of the world file: it is in no diff of it.
+    let looser = parse_files(&text, &DIRECTOR.replace("0.02", "0.5")).unwrap();
+    assert!(changes(&world, &looser).is_empty());
 
-    for (bad, want) in [
-        ("900.intent hold 300 301\n", "has no `900.tolerance`"),
+    // What the world file may not hold, and what the two files must agree on.
+    for (bad_world, director, want) in [
         (
-            "900.intent grab 300 301\n900.tolerance 1\n",
+            "900.tolerance 0.5\n",
+            DIRECTOR,
+            "`900.tolerance` is the director's and is not taken from the world file",
+        ),
+        (
+            "world.joint_tolerance 3\n",
+            DIRECTOR,
+            "`world.joint_tolerance` is the director's",
+        ),
+        ("950.fixed 300\n", DIRECTOR, "`950.fixed` is the director's"),
+        (
+            "902.intent hold 300 301\n",
+            DIRECTOR,
+            "intent 902 has no `902.tolerance` in the director's file",
+        ),
+        (
+            "",
+            "900.tolerance 0.02\n",
+            "intent 901 has no `901.tolerance`",
+        ),
+        (
+            "",
+            "900.tolerance 0.02\n901.tolerance 0.005\n902.tolerance 1\n",
+            "`902.tolerance` is for an intent that is not in the world file",
+        ),
+        (
+            "",
+            "900.tolerance 0\n901.tolerance 0.005\n",
+            "must be greater than 0",
+        ),
+        (
+            "",
+            "900.tolerance 0.02\n901.tolerance 0.005\n300.position 0 0 0\n",
+            "`300.position` is not a tolerance or a `fixed` line",
+        ),
+        (
+            "",
+            "900.tolerance 0.02\n900.tolerance 0.03\n901.tolerance 1\n",
+            "`900.tolerance` is given twice",
+        ),
+        (
+            "902.intent grab 300 301\n",
+            "900.tolerance 1\n901.tolerance 1\n902.tolerance 1\n",
             "unknown intent `grab`",
         ),
         (
-            "900.intent hold 300 77\n900.tolerance 1\n",
+            "902.intent hold 300 77\n",
+            "900.tolerance 1\n901.tolerance 1\n902.tolerance 1\n",
             "missing body 77",
         ),
         (
-            "900.intent hold 300 301\n900.tolerance 0\n",
-            "must be greater than 0",
+            "300.intent hold 300 301\n",
+            "900.tolerance 1\n901.tolerance 1\n300.tolerance 1\n",
+            "300",
         ),
-        ("300.intent hold 300 301\n300.tolerance 1\n", "300"),
     ] {
-        let err = parse(&format!("{}{bad}", to_text(&chaos())))
+        let err = parse_files(&format!("{text}{bad_world}"), director)
             .unwrap_err()
             .to_string();
         assert!(err.contains(want), "`{err}` should contain `{want}`");
     }
+    // A world file alone is enough only if it asks nothing of the director.
+    assert!(
+        parse(&text)
+            .unwrap_err()
+            .to_string()
+            .contains("in the director's file")
+    );
 }
 
 #[test]
-fn fixed_lines_round_trip_and_mark_values_as_the_directors() {
-    let mut text = to_text(&chaos());
-    text.push_str("900.intent hold 300 301\n900.tolerance 0.02\n");
-    text.push_str("950.fixed 300.position 301 900.anchor1 world.gravity\n");
-    let world = parse(&text).unwrap();
+fn fixed_lines_mark_values_of_the_world_file() {
+    let text = format!("{}{INTENTS}", to_text(&chaos()));
+    let director = format!("{DIRECTOR}950.fixed 300.position 301 900.anchor1 world.gravity\n");
+    let world = parse_files(&text, &director).unwrap();
     assert_eq!(world.fixed.len(), 1);
-    assert_eq!(parse(&to_text(&world)).unwrap(), world);
+    assert_eq!(director_text(&world), director);
 
     for (key, want) in [
         ("300.position", Some("fixed by 950")),
@@ -191,12 +258,9 @@ fn fixed_lines_round_trip_and_mark_values_as_the_directors() {
         ("900.anchor1", Some("fixed by 950")),
         ("900.anchor2", None),
         ("world.gravity", Some("fixed by 950")),
-        ("900.tolerance", Some("a tolerance")),
-        ("world.joint_tolerance", Some("a tolerance")),
-        ("950.fixed", Some("a list of fixed values")),
         ("302.position", None),
     ] {
-        assert_eq!(world.owned_by_director(key).as_deref(), want, "{key}");
+        assert_eq!(world.fixed_by(key).as_deref(), want, "{key}");
     }
 
     for (bad, want) in [
@@ -211,14 +275,12 @@ fn fixed_lines_round_trip_and_mark_values_as_the_directors() {
             "names `world.joint_tolerance`",
         ),
         ("951.fixed\n", "names no value"),
-        (
-            "951.fixed 300\n951.shape ball 1\n",
-            "cannot be with `951.fixed`",
-        ),
         ("300.fixed 301\n", "300"),
         ("900.fixed 301\n", "900"),
     ] {
-        let err = parse(&format!("{text}{bad}")).unwrap_err().to_string();
+        let err = parse_files(&text, &format!("{director}{bad}"))
+            .unwrap_err()
+            .to_string();
         assert!(
             err.contains(want),
             "`{bad}`: `{err}` should contain `{want}`"

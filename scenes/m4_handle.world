@@ -57,13 +57,10 @@ world.gravity 0 -9.81 0
 30.intent hold 4 5
 30.anchor1 0 -0.05 0
 30.anchor2 0 0.03 0
-30.tolerance 0.02
 
 # Hand and handle meet, with no gap.
 31.intent touch 4 5
-31.tolerance 0.01
 
 # The foot does not slide on the ground.
 32.intent plant 6 1
 32.anchor1 0 -0.04 0
-32.tolerance 0.05

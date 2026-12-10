@@ -127,3 +127,7 @@ Tests: `fixed_lines_round_trip_and_mark_values_as_the_directors` (store), `m4_a_
 Rejected: a mark on the value's own line (`5.position! 0.3 1.5 0.6`). It would change the meaning of a line by one character, and a diff of the value would then also be a diff of the mark.
 
 The same limit as for tolerances holds: this guards a running session, not the file.
+
+## Changed 2026-12-10: where tolerances and fixed lines are
+
+The `N.tolerance`, `world.joint_tolerance` and `N.fixed` lines shown above are now in the director's file, not in the world file (decision 0008, last section). Their form and meaning are unchanged.

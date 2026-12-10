@@ -36,7 +36,7 @@ fn contact_distance_is_the_distance_between_the_anchor_points() {
          9.intent hold 2 3\n9.anchor1 0.25 0 0\n9.anchor2 0 0.5 0\n9.tolerance 0.02\n"
     );
     let v = verdict(
-        &watch(&store::parse(&text).unwrap(), 5),
+        &watch(&store::parse_combined(&text).unwrap(), 5),
         "contact_distance",
         9,
     );
@@ -57,7 +57,11 @@ fn mesh_gaps_is_the_distance_between_the_surfaces() {
         "world.gravity 0 0 0\n{GROUND}2.body dynamic\n2.shape ball 0.5\n2.position 0 1.2 0\n\
          9.intent touch 2 1\n9.tolerance 0.01\n"
     );
-    let v = verdict(&watch(&store::parse(&text).unwrap(), 5), "mesh_gaps", 9);
+    let v = verdict(
+        &watch(&store::parse_combined(&text).unwrap(), 5),
+        "mesh_gaps",
+        9,
+    );
     assert!((v.worst.unwrap() - 0.7).abs() < 1e-5, "{v}");
     assert!(!v.pass);
 
@@ -66,7 +70,7 @@ fn mesh_gaps_is_the_distance_between_the_surfaces() {
         .replace("world.gravity 0 0 0\n", "")
         .replace("0 1.2 0", "0 0.5 0");
     let v = verdict(
-        &watch(&store::parse(&resting).unwrap(), 120),
+        &watch(&store::parse_combined(&resting).unwrap(), 120),
         "mesh_gaps",
         9,
     );
@@ -80,7 +84,7 @@ fn foot_sliding_is_the_speed_over_the_ground_while_touching() {
             "{GROUND}2.body dynamic\n2.shape box 0.12 0.08 0.28\n2.position {position}\n2.velocity {velocity}\n\
              9.intent plant 2 1\n9.anchor1 0 -0.04 0\n9.tolerance 0.05\n"
         );
-        store::parse(&text).unwrap()
+        store::parse_combined(&text).unwrap()
     };
     // At rest on the ground: measured at every tick, and passes.
     let v = verdict(&watch(&world("0 0.04 0", "0 0 0"), 60), "foot_sliding", 9);
@@ -118,7 +122,7 @@ fn joint_limits_is_how_far_past_its_limits_a_joint_is() {
 
     // A world as it is built, before any step: the numbers are exact.
     let at_start = |text: &str| {
-        let world = store::parse(text).unwrap();
+        let world = store::parse_combined(text).unwrap();
         let mut kernel = Kernel::new(&world.scene);
         let mut watch = Watch::new();
         watch.observe(&mut kernel, &world);
@@ -227,7 +231,7 @@ fn a_judge_with_no_samples_has_no_evidence_and_fails() {
 /// so it is not misled.
 #[test]
 fn foot_sliding_is_measured_from_positions_not_from_reported_velocity() {
-    let world = store::parse(
+    let world = store::parse_combined(
         "1.body static\n1.shape box 0.5 0.8 0.3\n1.position 0 1.5 0\n\
          2.body dynamic\n2.shape box 0.1 0.1 0.6\n2.position 0.5 1.8 0.3\n\
          3.body static\n3.shape box 0.4 0.06 0.06\n3.position 0.3 1.68 0.6\n\
