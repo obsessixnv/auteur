@@ -12,6 +12,8 @@
 //! A peer that joins late gets state from the host the same way.
 
 pub mod link;
+pub mod platform;
+pub mod room;
 
 use kernel::{BodyKind, Input, InputLog, Kernel, Result, Snapshot};
 use std::collections::{BTreeMap, BTreeSet, VecDeque};

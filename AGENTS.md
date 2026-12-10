@@ -48,7 +48,7 @@ crates/store/      text world files and transactions                            
 crates/script/     TypeScript host and game-author API                             (M3)
 crates/judges/     motion, visual, play and performance checks                     (M4)
 crates/mcp/        MCP server                                                      (M4)
-crates/net/        two peers: host, client, link (Lightyear)                        (M5)
+crates/net/        two peers: host, client, link (Lightyear); platform stand-in, room: lobby and voice  (M5, M6 groundwork)
 crates/render/     off-screen drawing of the world, films                          (F2)
 review/            local review page                                               (M5)
 scenes/            test scenes as text
