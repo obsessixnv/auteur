@@ -1,5 +1,5 @@
 //! M3 pass test: a one-line rule change in TypeScript is running within one
-//! second of saving. Run on both candidate script runtimes.
+//! second of saving.
 
 use std::{
     io::{BufRead, BufReader, Write},
@@ -13,7 +13,6 @@ const INPUTS: &str = "../../scenes/m1_inputs_a.log";
 const RULES: &str = "../../scenes/m3_rules";
 /// Hashes of `eng run` with the scene, inputs and rules above.
 const REFERENCE: &str = "../../scenes/m3_hashes.txt";
-const RUNTIMES: [&str; 2] = ["v8", "quickjs"];
 
 const OLD_LINE: &str = "  const scale = Math.fround(0.02);";
 const NEW_LINE: &str = "  const scale = Math.fround(0.2);";
@@ -57,13 +56,13 @@ struct Live {
 }
 
 impl Live {
-    fn start(rules: &Path, runtime: &str) -> Self {
+    fn start(rules: &Path) -> Self {
         // `eng live` keeps a world file in step; the rules are next to it.
         let world = rules.with_extension("world");
         eng(&["convert", SCENE, "--out", world.to_str().unwrap()]);
         let mut child = Command::new(env!("CARGO_BIN_EXE_eng"))
             .args(["live", world.to_str().unwrap()])
-            .args(["--inputs", INPUTS, "--runtime", runtime])
+            .args(["--inputs", INPUTS])
             .arg("--rules")
             .arg(rules)
             .stdin(Stdio::piped())
@@ -114,9 +113,9 @@ impl Live {
 
 /// Runs 100 ticks, changes one line of a rule if `change`, runs to tick 600.
 /// Returns the answers at ticks 101 and 600 and a snapshot taken at tick 101.
-fn session(name: &str, runtime: &str, change: bool) -> (String, String, PathBuf) {
+fn session(name: &str, change: bool) -> (String, String, PathBuf) {
     let dir = rules_dir(&format!("{name}_rules"));
-    let mut live = Live::start(&dir, runtime);
+    let mut live = Live::start(&dir);
     let pid = live.child.id();
     live.ok("step 100");
 
@@ -135,9 +134,9 @@ fn session(name: &str, runtime: &str, change: bool) -> (String, String, PathBuf)
         assert_eq!(live.child.id(), pid);
         assert!(
             took < RELOAD_BUDGET,
-            "{runtime}: reload took {took:?}, budget is {RELOAD_BUDGET:?}"
+            "reload took {took:?}, budget is {RELOAD_BUDGET:?}"
         );
-        println!("{runtime}: from save to the new rule running in {took:?}");
+        println!("from save to the new rule running in {took:?}");
         answer[1].clone()
     } else {
         live.ok("step 1")
@@ -154,100 +153,84 @@ fn session(name: &str, runtime: &str, change: bool) -> (String, String, PathBuf)
 
 #[test]
 fn m3_a_one_line_rule_change_is_running_within_a_second() {
-    let mut results = Vec::new();
-    for runtime in RUNTIMES {
-        let (same_101, same_600, _) = session(&format!("m3_same_{runtime}"), runtime, false);
-        let (new_101, new_600, snapshot) = session(&format!("m3_new_{runtime}"), runtime, true);
-        // The new rule ran in the very next tick.
-        assert_ne!(new_101, same_101, "{runtime}: the change had no effect");
-        assert_ne!(new_600, same_600);
+    let (same_101, same_600, _) = session("m3_same", false);
+    let (new_101, new_600, snapshot) = session("m3_new", true);
+    // The new rule ran in the very next tick.
+    assert_ne!(new_101, same_101, "the change had no effect");
+    assert_ne!(new_600, same_600);
 
-        // A world restored from a snapshot goes on with the changed rule to
-        // the same end.
-        let rules = tmp(&format!("m3_new_{runtime}_rules"));
-        let hashes = tmp(&format!("m3_resumed_{runtime}.txt"));
-        eng(&[
-            "resume",
-            snapshot.to_str().unwrap(),
-            "--ticks",
-            "499",
-            "--inputs",
-            INPUTS,
-            "--rules",
-            rules.to_str().unwrap(),
-            "--runtime",
-            runtime,
-            "--hashes",
-            hashes.to_str().unwrap(),
-        ]);
-        let resumed = std::fs::read_to_string(&hashes).unwrap();
-        let last = resumed.lines().last().unwrap();
-        assert_eq!(format!("ok tick {}", last.replace(' ', " hash ")), new_600);
-        results.push((same_101, same_600, new_101, new_600));
-    }
-    // Both runtimes give the same worlds.
-    assert_eq!(results[0], results[1]);
+    // A world restored from a snapshot goes on with the changed rule to
+    // the same end.
+    let rules = tmp("m3_new_rules");
+    let hashes = tmp(&format!("m3_resumed.txt"));
+    eng(&[
+        "resume",
+        snapshot.to_str().unwrap(),
+        "--ticks",
+        "499",
+        "--inputs",
+        INPUTS,
+        "--rules",
+        rules.to_str().unwrap(),
+        "--hashes",
+        hashes.to_str().unwrap(),
+    ]);
+    let resumed = std::fs::read_to_string(&hashes).unwrap();
+    let last = resumed.lines().last().unwrap();
+    assert_eq!(format!("ok tick {}", last.replace(' ', " hash ")), new_600);
 }
 
 #[test]
 fn m3_a_rule_file_with_an_error_is_rejected_and_the_old_rules_go_on() {
-    for runtime in RUNTIMES {
-        let (_, same_600, _) = session(&format!("m3_ref_{runtime}"), runtime, false);
-        let dir = rules_dir(&format!("m3_bad_{runtime}_rules"));
-        let mut live = Live::start(&dir, runtime);
-        live.ok("step 100");
+    let (_, same_600, _) = session("m3_ref", false);
+    let dir = rules_dir("m3_bad_rules");
+    let mut live = Live::start(&dir);
+    live.ok("step 100");
 
-        let file = dir.join("drive.ts");
-        let text = std::fs::read_to_string(&file).unwrap();
-        std::fs::write(&file, text.replace("ball.push(", "ball.shove(")).unwrap();
-        let answer = live.ask("step 500");
-        assert_eq!(answer.len(), 1, "{answer:?}");
-        assert!(
-            answer[0].starts_with("error")
-                && answer[0].contains("drive.ts(")
-                && answer[0].contains("'shove' does not exist on type 'Body'"),
-            "{answer:?}"
-        );
+    let file = dir.join("drive.ts");
+    let text = std::fs::read_to_string(&file).unwrap();
+    std::fs::write(&file, text.replace("ball.push(", "ball.shove(")).unwrap();
+    let answer = live.ask("step 500");
+    assert_eq!(answer.len(), 1, "{answer:?}");
+    assert!(
+        answer[0].starts_with("error")
+            && answer[0].contains("drive.ts(")
+            && answer[0].contains("'shove' does not exist on type 'Body'"),
+        "{answer:?}"
+    );
 
-        // The world did not step. With the file put right it goes on to the
-        // same end as a session where nothing happened.
-        std::fs::write(&file, &text).unwrap();
-        assert_eq!(live.ok("step 500"), same_600);
-        live.quit();
-    }
+    // The world did not step. With the file put right it goes on to the
+    // same end as a session where nothing happened.
+    std::fs::write(&file, &text).unwrap();
+    assert_eq!(live.ok("step 500"), same_600);
+    live.quit();
 }
 
 /// The M1 tests again with rules in the world: two runs are equal, and equal
-/// to the recorded file, on both runtimes. CI runs this on three systems, so
+/// to the recorded file. CI runs this on three systems, so
 /// it is also the cross-machine test for rules.
 #[test]
 fn m3_runs_with_rules_repeat_and_match_the_recorded_hashes() {
     let reference = std::fs::read_to_string(REFERENCE).unwrap();
-    for runtime in RUNTIMES {
-        for run in ["a", "b"] {
-            let out = tmp(&format!("m3_run_{runtime}_{run}.txt"));
-            eng(&[
-                "run",
-                SCENE,
-                "--ticks",
-                "600",
-                "--inputs",
-                INPUTS,
-                "--rules",
-                RULES,
-                "--runtime",
-                runtime,
-                "--hashes",
-                out.to_str().unwrap(),
-            ]);
-            let hashes = std::fs::read_to_string(&out).unwrap();
-            let differs = hashes.lines().zip(reference.lines()).find(|(a, b)| a != b);
-            if let Some((got, want)) = differs {
-                panic!(
-                    "{runtime}: hashes differ from the recorded ones first at `{got}` vs `{want}`"
-                );
-            }
-            assert_eq!(hashes.lines().count(), 601);
+    for run in ["a", "b"] {
+        let out = tmp(&format!("m3_run_{run}.txt"));
+        eng(&[
+            "run",
+            SCENE,
+            "--ticks",
+            "600",
+            "--inputs",
+            INPUTS,
+            "--rules",
+            RULES,
+            "--hashes",
+            out.to_str().unwrap(),
+        ]);
+        let hashes = std::fs::read_to_string(&out).unwrap();
+        let differs = hashes.lines().zip(reference.lines()).find(|(a, b)| a != b);
+        if let Some((got, want)) = differs {
+            panic!("hashes differ from the recorded ones first at `{got}` vs `{want}`");
         }
+        assert_eq!(hashes.lines().count(), 601);
     }
 }

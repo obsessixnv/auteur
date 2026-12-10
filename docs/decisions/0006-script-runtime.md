@@ -1,6 +1,6 @@
 # 0006: Script runtime, V8 or QuickJS
 
-Status: **open, the director decides** (section 8: "decided by benchmark in M3"). Both are built in behind one two-function trait, and every M3 test runs on both. Date: 2026-12-09.
+Status: **decided by the director on 2026-12-10: V8.** QuickJS, its dependency and the `--runtime` option are removed. `libm` is approved; the math fix is described in the section on determinism. What follows is the comparison as it was written before the decision. Written 2026-12-09.
 
 Versions checked on crates.io on 2026-12-09: `v8` 158.1.0, `rquickjs` 0.15.0 (QuickJS-NG). Section 3 names the crates without versions; these are the current ones, pinned exactly.
 

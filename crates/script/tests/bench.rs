@@ -1,8 +1,8 @@
-//! Measurements for the choice of script runtime (decision 0006).
+//! Measurements of the script runtime. Decision 0006 was made on them.
 //! Run with: cargo test -p script --test bench -- --ignored --nocapture
 
 use kernel::{Input, Kernel, Scene};
-use script::{Engine, Rules};
+use script::Rules;
 use std::time::Instant;
 
 fn chaos() -> Scene {
@@ -35,7 +35,7 @@ fn median(mut v: Vec<f64>) -> f64 {
 
 #[test]
 #[ignore]
-fn runtimes() {
+fn runtime() {
     // The cost of a tick of physics, to compare with.
     let mut kernel = Kernel::new(&chaos());
     let start = Instant::now();
@@ -47,50 +47,44 @@ fn runtimes() {
         start.elapsed().as_secs_f64() * 1e6 / 600.0
     );
 
-    for engine in Engine::ALL {
-        let start = Instant::now();
-        let first = Rules::load(engine, &[]).unwrap();
-        println!(
-            "{}: first context in this process {:.2} ms",
-            engine.name(),
-            start.elapsed().as_secs_f64() * 1e3
-        );
-        drop(first);
-    }
+    let start = Instant::now();
+    let first = Rules::load(&[]).unwrap();
+    println!(
+        "first context in this process {:.2} ms",
+        start.elapsed().as_secs_f64() * 1e3
+    );
+    drop(first);
     println!();
     println!(
-        "{:<32} {:>8} {:>12} {:>12} {:>12}",
-        "rules", "runtime", "load ms", "first us", "tick us"
+        "{:<32} {:>12} {:>12} {:>12}",
+        "rules", "load ms", "first us", "tick us"
     );
     for (name, js) in cases() {
         let files = vec![("bench.js".to_string(), js)];
-        for engine in Engine::ALL {
-            let loads: Vec<f64> = (0..20)
-                .map(|_| {
-                    let start = Instant::now();
-                    let rules = Rules::load(engine, &files).unwrap();
-                    let took = start.elapsed().as_secs_f64() * 1e3;
-                    drop(rules);
-                    took
-                })
-                .collect();
-            let mut rules = Rules::load(engine, &files).unwrap();
-            let mut kernel = Kernel::new(&chaos());
-            let mut times = Vec::new();
-            for _ in 0..2000 {
+        let loads: Vec<f64> = (0..20)
+            .map(|_| {
                 let start = Instant::now();
-                rules.run(&mut kernel, Input::default()).unwrap();
-                times.push(start.elapsed().as_secs_f64() * 1e6);
-            }
-            let first = times[0];
-            println!(
-                "{:<32} {:>8} {:>12.3} {:>12.1} {:>12.2}",
-                name,
-                engine.name(),
-                median(loads),
-                first,
-                median(times.split_off(1000))
-            );
+                let rules = Rules::load(&files).unwrap();
+                let took = start.elapsed().as_secs_f64() * 1e3;
+                drop(rules);
+                took
+            })
+            .collect();
+        let mut rules = Rules::load(&files).unwrap();
+        let mut kernel = Kernel::new(&chaos());
+        let mut times = Vec::new();
+        for _ in 0..2000 {
+            let start = Instant::now();
+            rules.run(&mut kernel, Input::default()).unwrap();
+            times.push(start.elapsed().as_secs_f64() * 1e6);
         }
+        let first = times[0];
+        println!(
+            "{:<32} {:>12.3} {:>12.1} {:>12.2}",
+            name,
+            median(loads),
+            first,
+            median(times.split_off(1000))
+        );
     }
 }

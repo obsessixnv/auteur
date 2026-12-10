@@ -7,7 +7,7 @@ Read this file fully before doing anything. It is the only context you need.
 A game engine whose main user is an AI coding agent and whose reviewer is a human ("the director").
 It is built in Rust on top of Bevy. You are building the engine itself, not a game.
 
-Current milestone: **M1, kernel spike** (section 7). Do not start work from later milestones.
+Current milestone: **M5, review surface and two peers** (section 7). M1 to M4 are done; their reports are in `docs/milestones/`.
 
 ## 2. Invariants
 
@@ -29,8 +29,8 @@ These hold for every change. If a task seems to require breaking one, stop and a
 | Engine base | Bevy 0.20.1 | Pinned. Never upgrade without asking |
 | Physics | Avian 3D 0.8 | The release that supports Bevy 0.20 |
 | Networking (M5) | Lightyear 0.31 | Supports Bevy 0.20. Not needed before M5 |
-| Game logic (M3) | TypeScript, checked with TypeScript 7 | Runtime is decided in M3: V8 through the `v8` crate, or QuickJS through `rquickjs` |
-| Agent interface (M4) | Our own MCP server and CLI | Same command set in both. Build the server on `rmcp`, the official Rust SDK for MCP |
+| Game logic (M3) | TypeScript, checked with TypeScript 7 | Runs in V8 through the `v8` crate (decision 0006). Node and npm are needed for development only. Script math goes through `libm` |
+| Agent interface (M4) | Our own MCP server and CLI | Same command set in both. Build the server on `rmcp`, the official Rust SDK for MCP, which needs `tokio` |
 
 These versions were checked on 2026-12-09. Confirm each one on crates.io before adding it, and report any mismatch instead of picking a different version yourself.
 
@@ -78,7 +78,7 @@ docs/milestones/   one report per milestone
 
 ## 7. Milestones
 
-### M1: kernel spike (current)
+### M1: kernel spike (done)
 
 **Question to answer:** can a windowless Bevy world with Avian physics be snapshotted, forked and replayed with bit-identical results?
 
@@ -121,7 +121,7 @@ Do not hide it and do not weaken the test. Write down exactly which test fails, 
 
 `docs/milestones/m1-report.md` with: result of T1 to T5 with command output, what broke and how it was fixed, the ticks-per-second number, and a recommendation to keep Bevy's storage or replace it.
 
-### Later milestones (do not start)
+### Later milestones
 
 | # | Name | Pass test |
 | --- | --- | --- |
@@ -133,9 +133,9 @@ Do not hide it and do not weaken the test. Write down exactly which test fails, 
 
 ## 8. Open decisions (the human decides)
 
-- Script runtime: V8 or QuickJS. Decided by benchmark in M3.
-- Network model: input-only deterministic, or one host owning the state. Decided in M5.
-- Text format for world files. Decided at the start of M2; propose options then.
+- Script runtime: **decided 2026-12-10: V8** (decision 0006).
+- Network model: **decided 2026-12-10: one host owns the state, with prediction for the local player.**
+- Text format for world files: **accepted as provisional 2026-12-10** (decision 0004).
 
 ## 9. Out of scope
 

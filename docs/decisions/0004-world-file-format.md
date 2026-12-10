@@ -1,6 +1,6 @@
 # 0004: Text format for world files
 
-Status: **open, the director decides.** Option A is implemented as a provisional default so that M2 could be built and measured while the director was away. Date: 2026-12-09.
+Status: **option A accepted as provisional by the director on 2026-12-10.** The other options stay recorded here in case the format is looked at again. Date: 2026-12-09.
 
 ## What the format must do
 

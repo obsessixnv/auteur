@@ -1,6 +1,5 @@
-//! V8 behind [`Runtime`].
+//! The script runtime: V8 (decision 0006).
 
-use crate::Runtime;
 use kernel::Result;
 use std::{cell::RefCell, sync::Once};
 
@@ -54,17 +53,17 @@ fn exception(tc: &mut v8::PinnedRef<'_, v8::TryCatch<v8::HandleScope>>) -> kerne
     format!("{file}:{line}: {text}").into()
 }
 
-impl Runtime for V8 {
-    fn eval(&mut self, name: &str, js: &str) -> Result<String> {
+impl V8 {
+    /// Runs a script in the global scope and returns its value as a string.
+    pub fn eval(&mut self, name: &str, js: &str) -> Result<String> {
         ISOLATE.with_borrow_mut(|isolate| self.eval_in(isolate, name, js))
     }
 
-    fn tick(&mut self, state: &[f64], tick: u64, input: [f64; 3]) -> Result<Vec<f64>> {
+    /// Calls `__tick` of the prelude and returns the commands of the rules.
+    pub fn tick(&mut self, state: &[f64], tick: u64, input: [f64; 3]) -> Result<Vec<f64>> {
         ISOLATE.with_borrow_mut(|isolate| self.tick_in(isolate, state, tick, input))
     }
-}
 
-impl V8 {
     fn eval_in(&self, isolate: &mut v8::OwnedIsolate, name: &str, js: &str) -> Result<String> {
         v8::scope_with_context!(let scope, isolate, &self.context);
         v8::tc_scope!(let tc, scope);

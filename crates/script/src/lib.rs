@@ -9,7 +9,6 @@
 //! Nothing of Bevy appears here or in the author API.
 
 mod compile;
-mod quickjs_runtime;
 mod v8_runtime;
 
 pub use compile::{RuleDir, compile};
@@ -26,64 +25,23 @@ const STATE_STRIDE: usize = 14;
 const COMMAND_STRIDE: usize = 5;
 const PUSH: f64 = 1.0;
 
-/// A JavaScript engine, as much of it as the host needs.
-trait Runtime {
-    /// Runs a script in the global scope and returns its value as a string.
-    fn eval(&mut self, name: &str, js: &str) -> Result<String>;
-    /// Calls `__tick` of the prelude and returns the commands of the rules.
-    fn tick(&mut self, state: &[f64], tick: u64, input: [f64; 3]) -> Result<Vec<f64>>;
-}
-
-/// Which JavaScript engine runs the rules. Both are kept until the director
-/// chooses one (decision 0006).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Engine {
-    V8,
-    QuickJs,
-}
-
-impl Engine {
-    pub const ALL: [Engine; 2] = [Engine::V8, Engine::QuickJs];
-
-    pub fn name(self) -> &'static str {
-        match self {
-            Engine::V8 => "v8",
-            Engine::QuickJs => "quickjs",
-        }
-    }
-
-    pub fn parse(name: &str) -> Result<Self> {
-        Self::ALL
-            .into_iter()
-            .find(|e| e.name() == name)
-            .ok_or_else(|| format!("unknown runtime `{name}`: use v8 or quickjs").into())
-    }
-}
-
-/// Runs a script in a new, bare context of a runtime and returns its value as
-/// a string. For tests that compare the runtimes themselves.
-pub fn probe(engine: Engine, js: &str) -> Result<String> {
-    runtime(engine)?.eval("probe.js", js)
-}
-
-fn runtime(engine: Engine) -> Result<Box<dyn Runtime>> {
-    Ok(match engine {
-        Engine::V8 => Box::new(v8_runtime::V8::new()),
-        Engine::QuickJs => Box::new(quickjs_runtime::QuickJs::new()?),
-    })
+/// Runs a script in a new, bare script context and returns its value as a
+/// string. For tests of the runtime itself.
+pub fn probe(js: &str) -> Result<String> {
+    v8_runtime::V8::new().eval("probe.js", js)
 }
 
 /// A set of rules, loaded and ready to run.
 pub struct Rules {
-    runtime: Box<dyn Runtime>,
+    runtime: v8_runtime::V8,
     names: Vec<String>,
 }
 
 impl Rules {
     /// Loads rule files, given as `(file name, JavaScript)`, into a new script
     /// context. Nothing is carried over from any earlier set of rules.
-    pub fn load(engine: Engine, files: &[(String, String)]) -> Result<Self> {
-        let mut runtime = runtime(engine)?;
+    pub fn load(files: &[(String, String)]) -> Result<Self> {
+        let mut runtime = v8_runtime::V8::new();
         runtime.eval("prelude.js", PRELUDE)?;
         for (name, js) in files {
             runtime.eval(name, js)?;

@@ -1,7 +1,7 @@
 //! `eng`: command-line front end of the kernel.
 
 use kernel::{InputLog, Kernel, Result, Scene, Snapshot};
-use script::{Engine, RuleDir};
+use script::RuleDir;
 use std::{
     fmt::Write as _,
     io::Write as _,
@@ -26,8 +26,7 @@ run, snapshot, bench, live and mcp also take --epoch E: rebuild the world every
 E ticks (default 0 = never). See docs/decisions/0002.
 
 run, snapshot, resume, bench, live and mcp also take --rules <dir>: run the
-rules in the TypeScript files of that directory, and --runtime v8|quickjs
-(default v8).
+rules in the TypeScript files of that directory.
 
 live and mcp keep one world running and take the same commands. live reads
 them from standard input, one per line, and every answer ends with a line that
@@ -133,10 +132,9 @@ impl Session {
     fn new(kernel: Kernel, args: &Args) -> Result<Self> {
         let rules = match args.opt("rules") {
             Some(dir) => {
-                let engine = Engine::parse(args.opt("runtime").unwrap_or("v8"))?;
                 // The compiler's output goes to a directory of this process.
                 let work = std::env::temp_dir().join(format!("eng-rules-{}", std::process::id()));
-                Some(RuleDir::open(dir.as_ref(), &work, engine)?)
+                Some(RuleDir::open(dir.as_ref(), &work)?)
             }
             None => None,
         };
@@ -192,17 +190,10 @@ fn load_scene(path: &Path) -> Result<Scene> {
 
 /// What `eng live` and `eng mcp` run: a world file, kept in step.
 fn session_options(args: &Args) -> Result<mcp::Options> {
-    let rules = match args.opt("rules") {
-        Some(dir) => Some((
-            PathBuf::from(dir),
-            Engine::parse(args.opt("runtime").unwrap_or("v8"))?,
-        )),
-        None => None,
-    };
     Ok(mcp::Options {
         world: args.file()?,
         inputs: args.inputs()?,
-        rules,
+        rules: args.opt("rules").map(PathBuf::from),
         epoch: args.epoch()?,
     })
 }
@@ -239,26 +230,26 @@ fn main_inner() -> Result<()> {
     let args = Args::parse(rest)?;
     match cmd.as_str() {
         "run" => {
-            args.allow(&["ticks", "inputs", "hashes", "epoch", "rules", "runtime"])?;
+            args.allow(&["ticks", "inputs", "hashes", "epoch", "rules"])?;
             let mut session = Session::new(args.kernel()?, &args)?;
             let hashes = session.hashes(args.num("ticks")?)?;
             write_file(args.req("hashes")?, &hashes)
         }
         "snapshot" => {
-            args.allow(&["at-tick", "inputs", "out", "epoch", "rules", "runtime"])?;
+            args.allow(&["at-tick", "inputs", "out", "epoch", "rules"])?;
             let mut session = Session::new(args.kernel()?, &args)?;
             session.steps(args.num("at-tick")?)?;
             write_file(args.req("out")?, &session.kernel.snapshot().to_text())
         }
         "resume" => {
-            args.allow(&["ticks", "inputs", "hashes", "rules", "runtime"])?;
+            args.allow(&["ticks", "inputs", "hashes", "rules"])?;
             let kernel = Kernel::restore(&Snapshot::load(&args.file()?)?)?;
             let mut session = Session::new(kernel, &args)?;
             let hashes = session.hashes(args.num("ticks")?)?;
             write_file(args.req("hashes")?, &hashes)
         }
         "bench" => {
-            args.allow(&["ticks", "epoch", "inputs", "rules", "runtime"])?;
+            args.allow(&["ticks", "epoch", "inputs", "rules"])?;
             let ticks = args.num("ticks")?;
             let mut session = Session::new(args.kernel()?, &args)?;
             // Wall-clock time is read here, outside the simulation, to measure it.
@@ -272,7 +263,7 @@ fn main_inner() -> Result<()> {
             Ok(())
         }
         "live" => {
-            args.allow(&["inputs", "epoch", "rules", "runtime"])?;
+            args.allow(&["inputs", "epoch", "rules"])?;
             live(&args)
         }
         "diff" => {
@@ -292,7 +283,7 @@ fn main_inner() -> Result<()> {
             write_file(args.req("out")?, &store::to_text(&store::World::of(scene)))
         }
         "mcp" => {
-            args.allow(&["inputs", "epoch", "rules", "runtime"])?;
+            args.allow(&["inputs", "epoch", "rules"])?;
             mcp::serve(session_options(&args)?)
         }
         _ => Err(usage().into()),

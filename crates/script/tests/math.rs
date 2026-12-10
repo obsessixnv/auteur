@@ -11,7 +11,7 @@
 //! list of functions that differ is in every CI log.
 //! Run with: cargo test -p script --test math -- --ignored --nocapture
 
-use script::{Engine, probe};
+use script::probe;
 
 const PROBE: &str = r#"
 (() => {
@@ -42,19 +42,16 @@ const PROBE: &str = r#"
 "#;
 
 /// Recorded on the development machine, one `function hash` per line.
-const RECORDED: [(Engine, &str); 2] = [
-    (Engine::V8, include_str!("math_v8.txt")),
-    (Engine::QuickJs, include_str!("math_quickjs.txt")),
-];
+const RECORDED: [(&str, &str); 1] = [("v8", include_str!("math_v8.txt"))];
 
 #[test]
 #[ignore]
 fn math_functions_give_the_recorded_bits() {
     let mut failed = false;
     for (engine, recorded) in RECORDED {
-        let got = probe(engine, PROBE).unwrap();
+        let got = probe(PROBE).unwrap();
         if std::env::var_os("ENG_RECORD_MATH").is_some() {
-            let file = format!("tests/math_{}.txt", engine.name());
+            let file = format!("tests/math_{engine}.txt");
             std::fs::write(file, format!("{got}\n")).unwrap();
             continue;
         }
@@ -64,7 +61,7 @@ fn math_functions_give_the_recorded_bits() {
             .collect();
         println!(
             "math bits {}: {} of {} functions differ from the recorded bits: {}",
-            engine.name(),
+            engine,
             differ.len(),
             got.lines().count(),
             differ.join(" ")

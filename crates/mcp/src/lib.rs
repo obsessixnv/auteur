@@ -13,7 +13,7 @@ pub use server::serve;
 
 use judges::Watch;
 use kernel::{InputLog, Kernel, Result};
-use script::{Engine, RuleDir};
+use script::RuleDir;
 use std::{fmt::Write as _, path::PathBuf};
 use store::Store;
 
@@ -21,8 +21,8 @@ use store::Store;
 pub struct Options {
     pub world: PathBuf,
     pub inputs: InputLog,
-    /// A directory of rule files in TypeScript, and the runtime for them.
-    pub rules: Option<(PathBuf, Engine)>,
+    /// A directory of rule files in TypeScript.
+    pub rules: Option<PathBuf>,
     /// Rebuild the world every so many ticks; 0 for never (decision 0002).
     pub epoch: u64,
 }
@@ -97,10 +97,10 @@ impl Session {
         let store = Store::open(&options.world)?;
         let kernel = Kernel::with_epoch_ticks(&store.world().scene, options.epoch);
         let rules = match &options.rules {
-            Some((dir, engine)) => {
+            Some(dir) => {
                 // The compiler's output goes to a directory of this process.
                 let work = std::env::temp_dir().join(format!("eng-rules-{}", std::process::id()));
-                Some(RuleDir::open(dir, &work, *engine)?)
+                Some(RuleDir::open(dir, &work)?)
             }
             None => None,
         };
@@ -155,9 +155,7 @@ impl Session {
             "status" => {
                 writeln!(out, "world file {}", self.options.world.display())?;
                 match &self.options.rules {
-                    Some((dir, engine)) => {
-                        writeln!(out, "rule files {} ({})", dir.display(), engine.name())?
-                    }
+                    Some(dir) => writeln!(out, "rule files {}", dir.display())?,
                     None => writeln!(out, "rule files none")?,
                 }
                 if let Some(rules) = &mut self.rules {

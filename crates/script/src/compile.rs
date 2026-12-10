@@ -1,6 +1,6 @@
 //! From rule files in TypeScript to rules that run.
 
-use crate::{API, Engine, Rules};
+use crate::{API, Rules};
 use kernel::Result;
 use std::{
     collections::BTreeMap,
@@ -117,20 +117,18 @@ fn compile_sources(
 pub struct RuleDir {
     dir: PathBuf,
     work: PathBuf,
-    engine: Engine,
     /// The files as they were when last loaded. Only used to see a change.
     loaded: BTreeMap<String, String>,
     rules: Rules,
 }
 
 impl RuleDir {
-    pub fn open(dir: &Path, work: &Path, engine: Engine) -> Result<Self> {
+    pub fn open(dir: &Path, work: &Path) -> Result<Self> {
         let loaded = sources(dir)?;
-        let rules = Rules::load(engine, &compile_sources(dir, work, &loaded)?)?;
+        let rules = Rules::load(&compile_sources(dir, work, &loaded)?)?;
         Ok(Self {
             dir: dir.to_path_buf(),
             work: work.to_path_buf(),
-            engine,
             loaded,
             rules,
         })
@@ -148,7 +146,7 @@ impl RuleDir {
         if now == self.loaded {
             return Ok(Vec::new());
         }
-        self.rules = Rules::load(self.engine, &compile_sources(&self.dir, &self.work, &now)?)?;
+        self.rules = Rules::load(&compile_sources(&self.dir, &self.work, &now)?)?;
         let mut changed: Vec<String> = (now.iter())
             .filter(|(name, text)| self.loaded.get(*name) != Some(text))
             .map(|(name, _)| name.clone())
