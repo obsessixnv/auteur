@@ -1,0 +1,6 @@
+# M5: a ball that the input pushes along x, and a box in its way.
+gravity 0 -9.81 0
+body 1 static box 40 1 40 at 0 -0.5 0
+body 10 dynamic ball 0.5 at -3 0.5 0 driven 0.05
+body 20 dynamic box 1 1 1 at 2 0.5 0
+body 21 dynamic box 1 1 1 at 2 1.5 0

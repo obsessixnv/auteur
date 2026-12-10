@@ -14,8 +14,23 @@ fn lines_go_both_ways_in_order() {
     }
     println!("{at_host:?}\n{at_client:?}");
     let lines = |got: &[(i32, String)]| got.iter().map(|(_, l)| l.clone()).collect::<Vec<_>>();
-    assert_eq!(lines(&at_host), (0..10).map(|f| format!("from the client {f}")).collect::<Vec<_>>());
-    assert_eq!(lines(&at_client), (0..10).map(|f| format!("from the host {f}")).collect::<Vec<_>>());
+    assert_eq!(
+        lines(&at_host),
+        (0..10)
+            .map(|f| format!("from the client {f}"))
+            .collect::<Vec<_>>()
+    );
+    assert_eq!(
+        lines(&at_client),
+        (0..10)
+            .map(|f| format!("from the host {f}"))
+            .collect::<Vec<_>>()
+    );
     // A line is at the other end at most one frame after it was sent.
-    assert!(at_host.iter().all(|(frame, l)| l.ends_with(&format!(" {}", frame - 1)) || l.ends_with(&format!(" {frame}"))));
+    assert!(
+        at_host
+            .iter()
+            .all(|(frame, l)| l.ends_with(&format!(" {}", frame - 1))
+                || l.ends_with(&format!(" {frame}")))
+    );
 }

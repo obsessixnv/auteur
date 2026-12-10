@@ -45,9 +45,13 @@ fn app(host: bool) -> App {
     app.init_resource::<Arrived>();
     app.add_systems(Update, take_in);
     if host {
-        app.add_plugins(ServerPlugins { tick_duration: tick() });
+        app.add_plugins(ServerPlugins {
+            tick_duration: tick(),
+        });
     } else {
-        app.add_plugins(ClientPlugins { tick_duration: tick() });
+        app.add_plugins(ClientPlugins {
+            tick_duration: tick(),
+        });
     }
     // The same registrations in the same order at both ends.
     app.add_channel::<Lines>(ChannelSettings {
@@ -55,7 +59,8 @@ fn app(host: bool) -> App {
         ..default()
     })
     .add_direction(NetworkDirection::Bidirectional);
-    app.register_message::<String>().add_direction(NetworkDirection::Bidirectional);
+    app.register_message::<String>()
+        .add_direction(NetworkDirection::Bidirectional);
     app.finish();
     app.cleanup();
     app
@@ -73,10 +78,22 @@ pub fn pair() -> (End, End) {
     host.world_mut().trigger(LinkStart { entity: link });
 
     let mut client = app(false);
-    let me = client.world_mut().spawn((RawClient, Link::default(), client_io)).id();
+    let me = client
+        .world_mut()
+        .spawn((RawClient, Link::default(), client_io))
+        .id();
     client.world_mut().trigger(Connect { entity: me });
 
-    let (mut host, mut client) = (End { app: host, entity: link }, End { app: client, entity: me });
+    let (mut host, mut client) = (
+        End {
+            app: host,
+            entity: link,
+        },
+        End {
+            app: client,
+            entity: me,
+        },
+    );
     // Two frames each connect the ends.
     for _ in 0..2 {
         host.frame();
