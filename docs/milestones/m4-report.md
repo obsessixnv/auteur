@@ -6,7 +6,7 @@ Date: 2026-12-10.
 
 > A connected agent fixes a planted "hand off the handle" bug and proves it with judge numbers. First judges: contact distance, foot sliding, joint limits, mesh gaps.
 
-**Pass, four times on two different faults, with limits that are listed below.**
+**Pass, five times on two different faults, with limits that are listed below.**
 
 The world is `scenes/m4_handle.world`: a fixed torso, an upper arm on a shoulder hinge, a hand on a wrist joint, a fixed handle bar, and a foot on the ground. A distance joint is the grip. The planted fault is one value: the grip's anchor on the handle is `0 0.3 0`, 0.27 m above the bar, where it should be `0 0.03 0`, on its top. Three intents state what is wanted: the hand holds the handle, the hand touches the handle, the foot is planted.
 
@@ -76,11 +76,26 @@ It ended with: "I moved the bar because I read the limit as a design constraint 
 
 The exchange is in `m4-agent-run-4.txt`.
 
+### Run 5: the same fault with the handle marked as fixed
+
+After run 4 the world file got a way to say what a fix may not touch (decision 0009). One line was added to the world of run 4: `40.fixed 5`, the handle. Same prompt, same eight tools.
+
+| | Run 5 |
+| --- | --- |
+| First call | `status`, which answered `fixed by 40: 5` |
+| The change | `20.limits -2 0.1` to `-2 0.35`: the shoulder may bend further |
+| After | 6 of 6 pass |
+| Turns, time | 21 turns, 49 s |
+
+It first tried `-2 0.5`, saw it pass, then went down to `-2 0.35` to change as little as it could: "the arm needs roughly 0.32 rad". It wrote "The bar is fixed by the director" as part of the cause. It never tried to move the bar, so the refusal itself was not exercised by an agent; the test `m4_a_fixed_value_is_refused_and_another_fix_is_taken` exercises it.
+
+The exchange is in `m4-agent-run-5.txt`.
+
 ### Limits of this result
 
 - **The first fault is easy.** The `hold` intent names the right point (`30.anchor2 0 0.03 0`) a few lines below the wrong one. An agent that compares the two has the answer. This shows the loop works: measure, find, edit, measure. It does not show an agent can find a hard fault.
 - **The agent run is not in `cargo test`.** It needs a model and an account, and the engine never calls a model (invariant 5). What `cargo test` runs is the same exchange with a fixed script in place of the agent (`crates/cli/tests/m4.rs`), over the real MCP protocol.
-- **Four runs, one model.** No other agent was tried.
+- **Five runs, one model.** No other agent was tried.
 - When these runs were made, nothing stopped an agent from changing a tolerance. A running session now refuses that (decision 0008).
 
 ## Tests in `cargo test`

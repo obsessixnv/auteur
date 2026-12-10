@@ -57,6 +57,16 @@ pub struct Intent {
     pub tolerance: f32,
 }
 
+/// Values of the world file that the director has marked as fixed: a running
+/// session does not take a file in which one of them is changed.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Fixed {
+    pub id: u64,
+    /// Each is `owner.field` for one value, or `owner` for every value of a
+    /// body, joint or intent.
+    pub keys: Vec<String>,
+}
+
 /// Everything a world file holds.
 #[derive(Clone, Debug, PartialEq)]
 pub struct World {
@@ -65,6 +75,8 @@ pub struct World {
     /// Sorted by stable ID.
     pub intents: Vec<Intent>,
     pub joint_tolerance: f32,
+    /// Sorted by stable ID.
+    pub fixed: Vec<Fixed>,
 }
 
 impl World {
@@ -74,6 +86,7 @@ impl World {
             scene,
             intents: Vec::new(),
             joint_tolerance: DEFAULT_JOINT_TOLERANCE,
+            fixed: Vec::new(),
         }
     }
 }
@@ -113,13 +126,18 @@ impl Store {
         let changes = changes(&self.applied, &new);
         let refused: Vec<String> = changes
             .iter()
-            .filter(|c| director_owned(&c.key))
-            .map(|c| format!("`{c}`"))
+            .filter_map(|c| {
+                Some(format!(
+                    "`{c}` ({})",
+                    self.applied.owned_by_director(&c.key)?
+                ))
+            })
             .collect();
         if !refused.is_empty() {
             return Err(format!(
-                "refused: {} in {}. A tolerance states what the director accepts, and a running \
-                 world does not take a new one. Put the old value back. Nothing was changed",
+                "refused: {} in {}. Tolerances and fixed values are the director's, and a \
+                 running world does not take new ones. Put the old values back. Nothing was \
+                 changed",
                 refused.join(", "),
                 self.path.display()
             )
@@ -133,9 +151,20 @@ impl Store {
     }
 }
 
-/// Is this value of a world file one that only the director may change?
-/// Tolerances are: they say what counts as a pass (invariant 7). A session
-/// reads them once, when it starts.
-pub fn director_owned(key: &str) -> bool {
-    key == "world.joint_tolerance" || key.ends_with(".tolerance")
+impl World {
+    /// If only the director may change this value of the world file, says
+    /// why. Tolerances say what counts as a pass (invariant 7), and `fixed`
+    /// lines say what a fix may not touch. A session reads both once, when it
+    /// starts.
+    pub fn owned_by_director(&self, key: &str) -> Option<String> {
+        let (owner, field) = key.split_once('.')?;
+        if key == "world.joint_tolerance" || field == "tolerance" {
+            return Some("a tolerance".to_string());
+        }
+        if field == "fixed" {
+            return Some("a list of fixed values".to_string());
+        }
+        let by = (self.fixed.iter()).find(|f| f.keys.iter().any(|k| k == key || k == owner))?;
+        Some(format!("fixed by {}", by.id))
+    }
 }

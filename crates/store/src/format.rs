@@ -23,16 +23,20 @@
 //! 9.anchor1 0 0.5 0
 //! 9.anchor2 0 -0.5 0
 //! 9.tolerance 0.02
+//!
+//! 10.fixed 3.position 4 9.anchor2
 //! ```
 //!
-//! The owner is `world` or a stable ID. Every line stands alone, so a change
+//! The owner is `world` or a stable ID. A `fixed` line marks values that a
+//! running session will not let anyone change: `3.position` is one value, `4`
+//! is every value of 4. Every line stands alone, so a change
 //! to one value is a change to one line, and a line of a diff says what it
 //! belongs to. `#` starts a comment. Lines may come in any order.
 //!
 //! This format is provisional: the choice is open in docs/decisions/0004.
 //! Nothing outside this file knows the format.
 
-use crate::{DEFAULT_JOINT_TOLERANCE, Intent, IntentKind, World};
+use crate::{DEFAULT_JOINT_TOLERANCE, Fixed, Intent, IntentKind, World};
 use kernel::{BodyKind, Edit, Result, Scene, SceneJointKind, Shape};
 use std::collections::BTreeMap;
 
@@ -45,6 +49,20 @@ const BODY_FIELDS: [(&str, &str); 5] = [
     ("driven", "driven"),
 ];
 const JOINT_FIELDS: [&str; 6] = ["anchor1", "anchor2", "axis", "limits", "swing", "twist"];
+/// Every field a `fixed` line may name, by what the owner is.
+const BODY_VALUES: [&str; 7] = [
+    "body",
+    "shape",
+    "position",
+    "rotation",
+    "velocity",
+    "angular_velocity",
+    "driven",
+];
+const JOINT_VALUES: [&str; 7] = [
+    "joint", "anchor1", "anchor2", "axis", "limits", "swing", "twist",
+];
+const INTENT_VALUES: [&str; 3] = ["intent", "anchor1", "anchor2"];
 
 fn nums(vs: &[f32]) -> String {
     let words: Vec<String> = vs.iter().map(|v| v.to_string()).collect();
@@ -121,6 +139,9 @@ pub(crate) fn records(world: &World) -> Vec<(String, String)> {
         }
         put(i.id, "tolerance", i.tolerance.to_string());
     }
+    for f in &world.fixed {
+        put(f.id, "fixed", f.keys.join(" "));
+    }
     out
 }
 
@@ -195,9 +216,23 @@ pub fn parse(text: &str) -> Result<World> {
         scene.apply(&Edit::parse(&format!("gravity {value}"), n)?)?;
     }
     let mut intents = Vec::new();
+    let mut fixed = Vec::new();
+    let mut fixed_lines = Vec::new();
     for (id, mut fields) in owners {
         if fields.contains_key("intent") {
             intents.push(parse_intent(id, fields)?);
+            continue;
+        }
+        if let Some((value, n)) = fields.remove("fixed") {
+            if let Some((field, (_, n))) = fields.first_key_value() {
+                return Err(format!("line {n}: `{id}.{field}` cannot be with `{id}.fixed`").into());
+            }
+            let keys: Vec<String> = value.split_whitespace().map(str::to_string).collect();
+            if keys.is_empty() {
+                return Err(format!("line {n}: `{id}.fixed` names no value").into());
+            }
+            fixed.push(Fixed { id, keys });
+            fixed_lines.push(n);
             continue;
         }
         // The values are put into one kernel scene line, so the kernel's own
@@ -224,7 +259,7 @@ pub fn parse(text: &str) -> Result<World> {
             (line, "a joint")
         } else {
             return Err(format!(
-                "line {first_line}: {id} has no `{id}.body`, `{id}.joint` or `{id}.intent`"
+                "line {first_line}: {id} has no `{id}.body`, `{id}.joint`, `{id}.intent` or `{id}.fixed`"
             )
             .into());
         };
@@ -249,6 +284,40 @@ pub fn parse(text: &str) -> Result<World> {
             }
         }
     }
+    // What a `fixed` line names must be there, so that a slip of the pen does
+    // not leave a value unguarded.
+    let used = |id: u64| {
+        scene.bodies.iter().any(|b| b.id == id)
+            || scene.joints.iter().any(|j| j.id == id)
+            || intents.iter().any(|i| i.id == id)
+    };
+    for (f, n) in fixed.iter().zip(fixed_lines) {
+        if used(f.id) || fixed.iter().filter(|g| g.id == f.id).count() > 1 {
+            return Err(format!("stable ID {} is used twice", f.id).into());
+        }
+        for key in &f.keys {
+            let (owner, field) = key.split_once('.').unwrap_or((key.as_str(), ""));
+            let known = if owner == "world" {
+                field == "gravity"
+            } else {
+                let fields: &[&str] = match owner.parse::<u64>() {
+                    Ok(id) if scene.bodies.iter().any(|b| b.id == id) => &BODY_VALUES,
+                    Ok(id) if scene.joints.iter().any(|j| j.id == id) => &JOINT_VALUES,
+                    Ok(id) if intents.iter().any(|i| i.id == id) => &INTENT_VALUES,
+                    _ => &[],
+                };
+                (field.is_empty() && !fields.is_empty() && !key.ends_with('.'))
+                    || fields.contains(&field)
+            };
+            if !known {
+                return Err(format!(
+                    "line {n}: `{}.fixed` names `{key}`, which is not a value of this world",
+                    f.id
+                )
+                .into());
+            }
+        }
+    }
     let joint_tolerance = match joint_tolerance {
         Some((value, n)) => positive(value, n, "world.joint_tolerance")?,
         None => DEFAULT_JOINT_TOLERANCE,
@@ -257,6 +326,7 @@ pub fn parse(text: &str) -> Result<World> {
         scene,
         intents,
         joint_tolerance,
+        fixed,
     })
 }
 

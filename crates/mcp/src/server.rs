@@ -23,7 +23,7 @@ Each line of the world file is one value: `owner.field value`, where the owner i
 A changed value reaches the running world at the next `step`, `judge` or `sync`, with no restart. \
 `judge` measures the world and gives numbers with pass or FAIL against the tolerances in the world file. \
 Use it to find a fault and again to prove a fix. \
-Tolerances belong to the director: a file in which a tolerance is changed, added or removed is refused.";
+Tolerances belong to the director, and so do the values a `fixed` line names (`40.fixed 5.position 20` fixes one value of 5 and every value of 20): a file in which one of them is changed, added or removed is refused. `status` lists them.";
 
 /// A command line and where to send its answer.
 type Request = (String, oneshot::Sender<Answer>);

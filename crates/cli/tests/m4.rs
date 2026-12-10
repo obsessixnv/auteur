@@ -324,3 +324,62 @@ fn m4_a_changed_tolerance_is_refused_and_nothing_changes() {
         );
     }
 }
+
+/// The director can mark values as fixed in the world file. In the second
+/// test world two changes make the judges pass: raise the handle, or let the
+/// shoulder bend further. With the handle fixed, a session takes only one.
+#[test]
+fn m4_a_fixed_value_is_refused_and_another_fix_is_taken() {
+    let text = std::fs::read_to_string("../../scenes/m4_reach.world").unwrap();
+    let text = format!("{text}\n# The handle is where it is.\n40.fixed 5\n");
+    let world = Path::new(env!("CARGO_TARGET_TMPDIR")).join("m4_fixed.world");
+    std::fs::write(&world, &text).unwrap();
+    let mut p = mcp_start(&world);
+
+    let (status, _) = tool(&mut p, 2, "status", "{}");
+    assert!(
+        status.contains("fixed by 40: 5\ntolerances and fixed values cannot be changed"),
+        "{status}"
+    );
+    let (before, _) = tool(&mut p, 3, "judge", r#"{"ticks":300}"#);
+    assert!(before.contains("FAIL joint_limits 20:"), "{before}");
+
+    // Raising the handle: refused, and the world does not move.
+    std::fs::write(
+        &world,
+        text.replace("5.position 0.3 1.5 0.6", "5.position 0.3 1.72 0.6"),
+    )
+    .unwrap();
+    let (refused, error) = tool(&mut p, 4, "step", r#"{"ticks":300}"#);
+    assert!(error, "{refused}");
+    assert!(
+        refused.starts_with(
+            "error refused: `~ 5.position 0.3 1.5 0.6 -> 0.3 1.72 0.6` (fixed by 40) in "
+        ),
+        "{refused}"
+    );
+    // Taking the mark away with it: refused too.
+    std::fs::write(
+        &world,
+        text.replace("5.position 0.3 1.5 0.6", "5.position 0.3 1.72 0.6")
+            .replace("40.fixed 5\n", ""),
+    )
+    .unwrap();
+    let (refused, error) = tool(&mut p, 5, "sync", "{}");
+    assert!(
+        error && refused.contains("`- 40.fixed 5` (a list of fixed values)"),
+        "{refused}"
+    );
+    let (still, _) = tool(&mut p, 6, "status", "{}");
+    assert_eq!(still.lines().last(), before.lines().last());
+
+    // The shoulder may bend further: taken, and the judges pass.
+    std::fs::write(&world, text.replace("20.limits -2 0.1", "20.limits -2 0.5")).unwrap();
+    let (taken, error) = tool(&mut p, 7, "step", r#"{"ticks":300}"#);
+    assert!(
+        !error && taken.starts_with("~ 20.limits -2 0.1 -> -2 0.5\n"),
+        "{taken}"
+    );
+    let (after, _) = tool(&mut p, 8, "judge", r#"{"ticks":300}"#);
+    assert!(after.contains("judges: 6 pass, 0 fail"), "{after}");
+}

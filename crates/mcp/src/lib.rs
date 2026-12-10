@@ -42,7 +42,7 @@ pub const COMMANDS: &[Command] = &[
     Command {
         name: "status",
         argument: None,
-        about: "Show the files this world is made of, the tick it is at, and the names of the rules that run.",
+        about: "Show the files this world is made of, the tick it is at, the names of the rules that run, and the values the director has marked as fixed.",
     },
     Command {
         name: "step",
@@ -169,6 +169,12 @@ impl Session {
                     world.scene.joints.len(),
                     world.intents.len()
                 )?;
+                // What the director keeps: the session refuses a file that
+                // changes any of it.
+                for f in &world.fixed {
+                    writeln!(out, "fixed by {}: {}", f.id, f.keys.join(" "))?;
+                }
+                writeln!(out, "tolerances and fixed values cannot be changed")?;
             }
             "step" => {
                 let ticks = number()?;

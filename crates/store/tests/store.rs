@@ -32,7 +32,7 @@ fn bad_files_are_rejected_with_the_line() {
         ("1.body dynamic\n", "has no `1.shape`"),
         (
             "1.shape box 1 1 1\n",
-            "no `1.body`, `1.joint` or `1.intent`",
+            "no `1.body`, `1.joint`, `1.intent` or `1.fixed`",
         ),
         (
             "1.body dynamic\n1.shape box 1 1 1\n1.shape ball 2\n",
@@ -171,5 +171,57 @@ fn intents_and_tolerances_round_trip_and_show_in_the_diff() {
             .unwrap_err()
             .to_string();
         assert!(err.contains(want), "`{err}` should contain `{want}`");
+    }
+}
+
+#[test]
+fn fixed_lines_round_trip_and_mark_values_as_the_directors() {
+    let mut text = to_text(&chaos());
+    text.push_str("900.intent hold 300 301\n900.tolerance 0.02\n");
+    text.push_str("950.fixed 300.position 301 900.anchor1 world.gravity\n");
+    let world = parse(&text).unwrap();
+    assert_eq!(world.fixed.len(), 1);
+    assert_eq!(parse(&to_text(&world)).unwrap(), world);
+
+    for (key, want) in [
+        ("300.position", Some("fixed by 950")),
+        ("300.rotation", None),
+        ("301.shape", Some("fixed by 950")),
+        ("301.body", Some("fixed by 950")),
+        ("900.anchor1", Some("fixed by 950")),
+        ("900.anchor2", None),
+        ("world.gravity", Some("fixed by 950")),
+        ("900.tolerance", Some("a tolerance")),
+        ("world.joint_tolerance", Some("a tolerance")),
+        ("950.fixed", Some("a list of fixed values")),
+        ("302.position", None),
+    ] {
+        assert_eq!(world.owned_by_director(key).as_deref(), want, "{key}");
+    }
+
+    for (bad, want) in [
+        (
+            "951.fixed 4242.position\n",
+            "names `4242.position`, which is not a value",
+        ),
+        ("951.fixed 300.colour\n", "names `300.colour`"),
+        ("951.fixed 300.\n", "names `300.`"),
+        (
+            "951.fixed world.joint_tolerance\n",
+            "names `world.joint_tolerance`",
+        ),
+        ("951.fixed\n", "names no value"),
+        (
+            "951.fixed 300\n951.shape ball 1\n",
+            "cannot be with `951.fixed`",
+        ),
+        ("300.fixed 301\n", "300"),
+        ("900.fixed 301\n", "900"),
+    ] {
+        let err = parse(&format!("{text}{bad}")).unwrap_err().to_string();
+        assert!(
+            err.contains(want),
+            "`{bad}`: `{err}` should contain `{want}`"
+        );
     }
 }

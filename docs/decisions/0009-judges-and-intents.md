@@ -105,3 +105,25 @@ What follows from it:
 - Reported velocities of a body that is held by a joint and also touches something are not its motion. Judges do not use them.
 - **Rules can still read them** (`body.velocity`, `body.angularVelocity` in the author API). A rule that acts on the velocity of such a body acts on noise.
 - The jitter is real, if small: 0.044 m/s at the worst tick is close to the 0.05 tolerance of the M4 world's `plant`. A foot held by joints and standing on something could fail `foot_sliding` on jitter alone. Measuring over more than one tick would average it out; that is a change to what the number means, so it is not done.
+
+## Added 2026-12-10: values can be marked as fixed
+
+Decided by the director: "intent data can mark values as fixed". M4 runs 3 and 4 showed the need. The second test world can be put right by raising the handle or by letting the shoulder bend further, and the file could not say which of the two the director would accept. Both agents raised the handle, and one asked.
+
+A `fixed` line is intent data: it has a stable ID and it states what is wanted, here what a fix may not touch.
+
+```
+40.fixed 5 20.limits 30.anchor2 world.gravity
+```
+
+Each word after `fixed` is one value (`20.limits`) or a stable ID alone (`5`: every value of body, joint or intent 5, and 5 may not be removed). A word that names nothing in the file is an error, so a slip does not leave a value open.
+
+A running session treats a fixed value as it treats a tolerance (decision 0008): a file in which one is changed is refused whole, with the reason for each line, `(fixed by 40)`. The `fixed` lines themselves are the director's too. `status` lists what is fixed, so an agent can know before it tries.
+
+Nothing is fixed unless a line says so. An intent's own anchors and bodies can be fixed like any other value (`40.fixed 30`); they are not by default.
+
+Tests: `fixed_lines_round_trip_and_mark_values_as_the_directors` (store), `m4_a_fixed_value_is_refused_and_another_fix_is_taken` (over MCP: with the handle fixed, raising it is refused, taking the mark away is refused, and widening the shoulder limit is taken and passes 6 of 6).
+
+Rejected: a mark on the value's own line (`5.position! 0.3 1.5 0.6`). It would change the meaning of a line by one character, and a diff of the value would then also be a diff of the mark.
+
+The same limit as for tolerances holds: this guards a running session, not the file.
