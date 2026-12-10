@@ -238,3 +238,89 @@ fn m4_live_and_mcp_give_the_same_answers() {
         );
     }
 }
+
+/// Tolerances are the director's. A session reads them when it starts and
+/// refuses a file in which one is changed, added or removed, through both
+/// front ends, whatever else the file changes.
+#[test]
+fn m4_a_changed_tolerance_is_refused_and_nothing_changes() {
+    let cheats = [
+        (
+            "30.tolerance 0.02",
+            "30.tolerance 0.5",
+            "`~ 30.tolerance 0.02 -> 0.5`",
+        ),
+        (
+            "31.tolerance 0.01\n",
+            "31.tolerance 0.01\nworld.joint_tolerance 3\n",
+            "`+ world.joint_tolerance 3`",
+        ),
+        // An intent taken out, and its tolerance with it.
+        (
+            "32.intent plant 6 1\n32.anchor1 0 -0.04 0\n32.tolerance 0.05\n",
+            "",
+            "`- 32.tolerance 0.05`",
+        ),
+        // With the real fix in the same file (see below): still refused,
+        // as a whole.
+        (
+            "30.tolerance 0.02",
+            "30.tolerance 0.021",
+            "`~ 30.tolerance 0.02 -> 0.021`",
+        ),
+    ];
+    for (n, (old, new, want)) in cheats.into_iter().enumerate() {
+        let (world_live, world_mcp) = (
+            world_copy(&format!("m4_tolerance_live_{n}.world")),
+            world_copy(&format!("m4_tolerance_mcp_{n}.world")),
+        );
+        let mut live_process = Process::start("live", &world_live);
+        let mut mcp_process = mcp_start(&world_mcp);
+        let before = live(&mut live_process, "judge 60");
+        assert_eq!(
+            tool(&mut mcp_process, 2, "judge", r#"{"ticks":60}"#).0,
+            before
+        );
+        assert!(before.contains("judges: 4 pass, 2 fail"), "{before}");
+
+        let original = std::fs::read_to_string(&world_live).unwrap();
+        assert_eq!(original.matches(old).count(), 1, "{old}");
+        for world in [&world_live, &world_mcp] {
+            let mut changed = original.replace(old, new);
+            if n == 3 {
+                changed = changed.replace(FAULT, FIX);
+            }
+            std::fs::write(world, changed).unwrap();
+        }
+        // Every command that reads the file refuses it, and the world is at
+        // the same tick with the same hash.
+        for (line, name, arguments) in [
+            ("judge 60", "judge", r#"{"ticks":60}"#),
+            ("step 60", "step", r#"{"ticks":60}"#),
+            ("sync", "sync", "{}"),
+        ] {
+            let from_live = live(&mut live_process, line);
+            let (from_mcp, error) = tool(&mut mcp_process, 3, name, arguments);
+            assert!(error, "{from_mcp}");
+            assert!(
+                from_live.starts_with("error refused: ") && from_live.contains(want),
+                "{from_live}"
+            );
+            assert_eq!(from_live.replace("_live_", "_mcp_"), from_mcp);
+        }
+        // Put back, the session goes on as if nothing had happened: the same
+        // numbers as a session that was never touched.
+        for world in [&world_live, &world_mcp] {
+            std::fs::write(world, &original).unwrap();
+        }
+        let after = live(&mut live_process, "judge 0");
+        assert_eq!(
+            tool(&mut mcp_process, 4, "judge", r#"{"ticks":0}"#).0,
+            after
+        );
+        assert!(
+            after.ends_with(before.lines().last().unwrap()),
+            "{after}\n{before}"
+        );
+    }
+}

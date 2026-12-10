@@ -105,15 +105,37 @@ impl Store {
     }
 
     /// Reads the file and applies what changed in it to the running world, as
-    /// one transaction. Returns the changes. If the file cannot be read or a
-    /// change is not valid, the world is left as it was.
+    /// one transaction. Returns the changes. If the file cannot be read, a
+    /// change is not valid, or a change is to a value that only the director
+    /// may change, the world is left as it was.
     pub fn sync(&mut self, kernel: &mut Kernel) -> Result<Vec<Change>> {
         let new = load(&self.path)?;
         let changes = changes(&self.applied, &new);
+        let refused: Vec<String> = changes
+            .iter()
+            .filter(|c| director_owned(&c.key))
+            .map(|c| format!("`{c}`"))
+            .collect();
+        if !refused.is_empty() {
+            return Err(format!(
+                "refused: {} in {}. A tolerance states what the director accepts, and a running \
+                 world does not take a new one. Put the old value back. Nothing was changed",
+                refused.join(", "),
+                self.path.display()
+            )
+            .into());
+        }
         if !changes.is_empty() {
             kernel.apply(&edits(&self.applied.scene, &new.scene))?;
             self.applied = new;
         }
         Ok(changes)
     }
+}
+
+/// Is this value of a world file one that only the director may change?
+/// Tolerances are: they say what counts as a pass (invariant 7). A session
+/// reads them once, when it starts.
+pub fn director_owned(key: &str) -> bool {
+    key == "world.joint_tolerance" || key.ends_with(".tolerance")
 }

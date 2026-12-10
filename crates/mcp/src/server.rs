@@ -22,7 +22,8 @@ The world is made of text files. To change it, edit the files with your own tool
 Each line of the world file is one value: `owner.field value`, where the owner is `world` or the stable ID of a body, joint or intent. \
 A changed value reaches the running world at the next `step`, `judge` or `sync`, with no restart. \
 `judge` measures the world and gives numbers with pass or FAIL against the tolerances in the world file. \
-Use it to find a fault and again to prove a fix.";
+Use it to find a fault and again to prove a fix. \
+Tolerances belong to the director: a file in which a tolerance is changed, added or removed is refused.";
 
 /// A command line and where to send its answer.
 type Request = (String, oneshot::Sender<Answer>);

@@ -36,9 +36,19 @@ Both call the same function, `Session::execute`, with the same line of text, and
 - Fork. An agent cannot yet branch a world to try two fixes. Snapshots exist (`snapshot`, `eng resume`), a `fork` command over them does not.
 - Reading rule files' errors before a `step`. They come as the error of the next command.
 - More than one world per server.
-- Any guard on which lines an agent may change. Nothing stops an agent from "fixing" a failing judge by raising the tolerance in the world file. The diff in every answer makes it visible; it does not prevent it.
+
+## Added 2026-12-10: tolerances are the director's
+
+Decided by the director. A session (`eng live` or `eng mcp`) reads the tolerances once, when it starts. After that, a world file in which any tolerance is changed, added or removed is refused as a whole: `world.joint_tolerance` and every `N.tolerance`. The answer is an error that names each such line, the world stays at the same tick with the same hash, and every later command that reads the file is refused until the old values are back. The check is in `Store::sync`, so both front ends have it and nothing else can apply a file without it. Test: `m4_a_changed_tolerance_is_refused_and_nothing_changes`.
+
+Removing an intent removes its tolerance, and adding one adds a tolerance, so a running session takes neither.
+
+What this does not do:
+
+- It guards a running session, not the file. A new session reads whatever the file says. An agent that can start `eng` itself can get around it; the director's review of the diff in git is the real guard. `eng diff` shows a tolerance change like any other.
+- It guards tolerances only. An agent can still change what an intent asks for (its anchors or its bodies). Marking such values as fixed is a separate item.
 
 ## Needs the director
 
-- **`tokio` is a new direct dependency** of `crates/mcp` (features `rt` and `sync` only). Section 3 lists `rmcp` but not `tokio`. `rmcp` is built on it and leaves starting the runtime to its user, so there is no `rmcp` server without it. It was already in the build through `rmcp`.
+- **`tokio` is a new direct dependency** (approved by the director on 2026-12-10) of `crates/mcp` (features `rt` and `sync` only). Section 3 lists `rmcp` but not `tokio`. `rmcp` is built on it and leaves starting the runtime to its user, so there is no `rmcp` server without it. It was already in the build through `rmcp`.
 - **`rmcp` 3.13.0** is pinned, the current version on crates.io on 2026-12-09. Section 3 gives no version.
