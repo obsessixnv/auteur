@@ -32,7 +32,7 @@ h2 { font-family: var(--display); font-size: 15px; font-weight: 600; margin: 0 0
 .film { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; min-width: 0; }
 .film .bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 12px; }
 .film .name { font-family: var(--display); font-weight: 600; }
-.film canvas { display: block; width: 100%; aspect-ratio: 4 / 3; background: var(--stage); touch-action: none; cursor: grab; }
+.film img { display: block; width: 100%; height: auto; background: var(--stage); }
 .pill { font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 999px; border: 1px solid currentColor; white-space: nowrap; }
 .pill.pass { color: var(--pass); } .pill.fail { color: var(--fail); }
 .transport { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
@@ -69,6 +69,8 @@ td.pass { color: var(--pass); } td.fail { color: var(--fail); font-weight: 600; 
 
   <div class="transport">
     <button id="play" class="primary">Pause</button>
+    <button id="back" aria-label="One picture back">◀</button>
+    <button id="forward" aria-label="One picture forward">▶</button>
     <input id="scrub" type="range" min="0" value="0" aria-label="Position in the film">
     <span class="tick" id="tick"></span>
     <select id="speed" aria-label="Speed">
@@ -76,10 +78,7 @@ td.pass { color: var(--pass); } td.fail { color: var(--fail); font-weight: 600; 
     </select>
   </div>
   <div class="hint legend">
-    <span><i style="background:var(--mark)"></i>bodies the change belongs to</span>
-    <span><i style="background:var(--fail)"></i>a hold that is out of tolerance at this tick</span>
-    <span><i style="background:var(--pass)"></i>a hold within tolerance</span>
-    <span>Drag to turn the view, scroll or pinch to zoom. Both films share one camera and one clock.</span>
+    <span>Both films are drawn by the engine from one view (<span class="mono" id="view"></span>) and share one clock. Each picture is the world at one tick; nothing is drawn in between.</span>
   </div>
 
   <div class="cols">
@@ -109,133 +108,49 @@ const DATA = /*__REVIEW_DATA__*/null;
 (() => {
   const $ = (id) => document.getElementById(id);
   if (!DATA) { $("films").textContent = "This page has no film in it. Make one with: eng review <old world> <new world> --ticks N --out review.html"; return; }
-  const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-  const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
-
-  // ---- vectors and matrices (column-major 4x4) ----
-  const mul = (a, b) => { const o = new Float32Array(16);
-    for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) { let s = 0; for (let k = 0; k < 4; k++) s += a[k * 4 + r] * b[c * 4 + k]; o[c * 4 + r] = s; } return o; };
-  const perspective = (fov, aspect, near, far) => { const f = 1 / Math.tan(fov / 2), o = new Float32Array(16);
-    o[0] = f / aspect; o[5] = f; o[10] = (far + near) / (near - far); o[11] = -1; o[14] = 2 * far * near / (near - far); return o; };
-  const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-  const norm = (a) => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
-  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-  const lookAt = (eye, at) => { const z = norm(sub(eye, at)), x = norm(cross([0, 1, 0], z)), y = cross(z, x);
-    return new Float32Array([x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, -dot(x, eye), -dot(y, eye), -dot(z, eye), 1]); };
-  const rotate = (q, v) => { const [x, y, z, w] = q, u = [x, y, z], t = cross(u, v).map((c) => c * 2), c2 = cross(u, t);
-    return [v[0] + w * t[0] + c2[0], v[1] + w * t[1] + c2[1], v[2] + w * t[2] + c2[2]]; };
-  // Model matrix: translate * rotate(q) * scale(s).
-  const model = (p, q, s) => { const [x, y, z, w] = q;
-    const r = [1 - 2 * (y * y + z * z), 2 * (x * y + z * w), 2 * (x * z - y * w), 2 * (x * y - z * w), 1 - 2 * (x * x + z * z), 2 * (y * z + x * w), 2 * (x * z + y * w), 2 * (y * z - x * w), 1 - 2 * (x * x + y * y)];
-    return new Float32Array([r[0] * s[0], r[1] * s[0], r[2] * s[0], 0, r[3] * s[1], r[4] * s[1], r[5] * s[1], 0, r[6] * s[2], r[7] * s[2], r[8] * s[2], 0, p[0], p[1], p[2], 1]); };
-
-  // ---- meshes: position and normal, interleaved ----
-  const cube = (() => { const v = []; const faces = [[0, 0, 1], [0, 0, -1], [1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0]];
-    for (const n of faces) { const a = n[0] ? [0, 1, 0] : [1, 0, 0], b = cross(n, a);
-      const corner = (i, j) => [0, 1, 2].map((k) => (n[k] + a[k] * i + b[k] * j) * 0.5);
-      for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]) v.push(...corner(i, j), ...n); }
-    return new Float32Array(v); })();
-  const ball = (() => { const v = [], W = 20, H = 12;
-    const p = (i, j) => { const t = Math.PI * j / H, f = 2 * Math.PI * i / W; return [Math.sin(t) * Math.cos(f), Math.cos(t), Math.sin(t) * Math.sin(f)]; };
-    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) for (const [a, b] of [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]) { const q = p(i + a, j + b); v.push(...q, ...q); }
-    return new Float32Array(v); })();
-
-  const VS = "attribute vec3 p; attribute vec3 n; uniform mat4 vp, m; varying vec3 vn; void main(){ vn = mat3(m) * n; gl_Position = vp * m * vec4(p, 1.0); }";
-  const FS = "precision mediump float; uniform vec3 c; uniform float unlit; varying vec3 vn; void main(){ float l = unlit > 0.5 ? 1.0 : 0.45 + 0.55 * max(dot(normalize(vn), normalize(vec3(0.4, 0.9, 0.5))), 0.0); gl_FragColor = vec4(c * l, 1.0); }";
-
-  const camera = { yaw: 0.9, pitch: 0.35, distance: 5, target: [0, 1, 0] };
-  // Frame the bodies that move, over the whole of both films.
-  (() => { let lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9], any = false;
-    for (const side of DATA.sides) side.bodies.forEach((b, i) => { if (b.fixed && side.bodies.some((x) => !x.fixed)) return;
-      for (const f of side.frames) for (let k = 0; k < 3; k++) { const v = f[i * 7 + k]; lo[k] = Math.min(lo[k], v); hi[k] = Math.max(hi[k], v); any = true; } });
-    if (!any) return;
-    camera.target = [0, 1, 2].map((k) => (lo[k] + hi[k]) / 2);
-    camera.distance = Math.max(2, Math.hypot(...sub(hi, lo)) * 1.3); })();
-
+  // ---- the two films: one drawn picture per kept tick, side by side ----
   const views = DATA.sides.map((side) => {
     const box = document.createElement("div"); box.className = "film";
     const fails = side.verdicts.filter((v) => !v.pass).length;
-    box.innerHTML = `<div class="bar"><span class="name"></span><span class="pill ${fails ? "fail" : "pass"}">${side.verdicts.length - fails} pass, ${fails} fail</span></div><canvas></canvas>`;
+    box.innerHTML = `<div class="bar"><span class="name"></span><span class="pill ${fails ? "fail" : "pass"}">${side.verdicts.length - fails} pass, ${fails} fail</span></div><img alt="">`;
     box.querySelector(".name").textContent = side.name;
     $("films").appendChild(box);
-    const canvas = box.querySelector("canvas");
-    const gl = canvas.getContext("webgl", { antialias: true });
-    if (!gl) { box.querySelector(".bar").insertAdjacentText("beforeend", " (this browser has no WebGL)"); return null; }
-    const shader = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
-    const program = gl.createProgram(); gl.attachShader(program, shader(gl.VERTEX_SHADER, VS)); gl.attachShader(program, shader(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(program); gl.useProgram(program);
-    const buffer = (data) => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW); return b; };
-    const meshes = { box: [buffer(cube), cube.length / 6], ball: [buffer(ball), ball.length / 6] };
-    const line = gl.createBuffer();
-    const u = (name) => gl.getUniformLocation(program, name), a = (name) => gl.getAttribLocation(program, name);
-    gl.enableVertexAttribArray(a("p")); gl.enable(gl.DEPTH_TEST);
-    const index = new Map(side.bodies.map((b, i) => [b.id, i]));
-    return { side, canvas, gl, meshes, line, u, a, index };
-  }).filter(Boolean);
+    const img = box.querySelector("img");
+    img.width = DATA.width; img.height = DATA.height;
+    // Decode every picture once, so that playing does not wait for one.
+    side.pictures.forEach((src) => { const i = new Image(); i.src = src; });
+    return { side, img, shown: -1 };
+  });
 
-  const frames = Math.max(...DATA.sides.map((s) => s.frames.length));
+  const frames = Math.max(...DATA.sides.map((s) => s.pictures.length));
   let at = 0, playing = !matchMedia("(prefers-reduced-motion: reduce)").matches, last = 0;
 
   function draw() {
-    const i0 = Math.min(Math.floor(at), frames - 1), i1 = Math.min(i0 + 1, frames - 1), t = at - i0;
-    const stage = rgb(css("--stage")), ink = rgb(css("--dim")), mark = rgb(css("--mark")), pass = rgb(css("--pass")), fail = rgb(css("--fail")), accent = rgb(css("--accent"));
-    for (const v of views) {
-      const { gl, canvas, side } = v, ratio = Math.min(devicePixelRatio || 1, 2);
-      const w = Math.round(canvas.clientWidth * ratio), h = Math.round(canvas.clientHeight * ratio);
-      if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
-      gl.viewport(0, 0, w, h); gl.clearColor(stage[0], stage[1], stage[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-      const c = camera, eye = [c.target[0] + c.distance * Math.cos(c.pitch) * Math.sin(c.yaw), c.target[1] + c.distance * Math.sin(c.pitch), c.target[2] + c.distance * Math.cos(c.pitch) * Math.cos(c.yaw)];
-      gl.uniformMatrix4fv(v.u("vp"), false, mul(perspective(0.8, w / h, 0.05, 400), lookAt(eye, c.target)));
-      const f0 = side.frames[Math.min(i0, side.frames.length - 1)], f1 = side.frames[Math.min(i1, side.frames.length - 1)];
-      const pose = (i) => { const p = [0, 1, 2].map((k) => f0[i * 7 + k] + (f1[i * 7 + k] - f0[i * 7 + k]) * t);
-        let q = [3, 4, 5, 6].map((k) => f0[i * 7 + k]), r = [3, 4, 5, 6].map((k) => f1[i * 7 + k]);
-        if (q[0] * r[0] + q[1] * r[1] + q[2] * r[2] + q[3] * r[3] < 0) r = r.map((x) => -x);
-        q = q.map((x, k) => x + (r[k] - x) * t); const l = Math.hypot(...q) || 1; return [p, q.map((x) => x / l)]; };
-      const put = (mesh, m, colour, flat) => { const [buf, count] = v.meshes[mesh]; gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-        gl.vertexAttribPointer(v.a("p"), 3, gl.FLOAT, false, 24, 0); if (v.a("n") >= 0) { gl.enableVertexAttribArray(v.a("n")); gl.vertexAttribPointer(v.a("n"), 3, gl.FLOAT, false, 24, 12); }
-        gl.uniformMatrix4fv(v.u("m"), false, m); gl.uniform3fv(v.u("c"), colour); gl.uniform1f(v.u("unlit"), flat ? 1 : 0); gl.drawArrays(gl.TRIANGLES, 0, count); };
-      side.bodies.forEach((b, i) => { const [p, q] = pose(i);
-        const colour = DATA.changed.includes(b.id) ? mark : b.fixed ? ink.map((x, k) => (x + stage[k]) / 2) : accent.map((x, k) => x * (0.75 + 0.25 * ((b.id * 7 + k * 3) % 5) / 4));
-        if (b.shape[0] === "box") put("box", model(p, q, b.shape.slice(1)), colour); else put("ball", model(p, q, [b.shape[1], b.shape[1], b.shape[1]]), colour); });
-      // Each hold: its two anchor points, and the gap between them.
-      gl.disable(gl.DEPTH_TEST);
-      for (const hold of side.holds) { const i1 = v.index.get(hold.body1), i2 = v.index.get(hold.body2); if (i1 === undefined || i2 === undefined) continue;
-        const [p1, q1] = pose(i1), [p2, q2] = pose(i2);
-        const a = rotate(q1, hold.anchor1).map((x, k) => x + p1[k]), b = rotate(q2, hold.anchor2).map((x, k) => x + p2[k]);
-        const colour = Math.hypot(...sub(a, b)) > hold.tolerance ? fail : pass, size = camera.distance * 0.012;
-        for (const point of [a, b]) put("ball", model(point, [0, 0, 0, 1], [size, size, size]), colour, true);
-        gl.bindBuffer(gl.ARRAY_BUFFER, v.line); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([...a, 0, 1, 0, ...b, 0, 1, 0]), gl.DYNAMIC_DRAW);
-        gl.vertexAttribPointer(v.a("p"), 3, gl.FLOAT, false, 24, 0); if (v.a("n") >= 0) gl.vertexAttribPointer(v.a("n"), 3, gl.FLOAT, false, 24, 12);
-        gl.uniformMatrix4fv(v.u("m"), false, model([0, 0, 0], [0, 0, 0, 1], [1, 1, 1])); gl.uniform3fv(v.u("c"), colour); gl.uniform1f(v.u("unlit"), 1); gl.drawArrays(gl.LINES, 0, 2); }
-      gl.enable(gl.DEPTH_TEST);
-    }
-    const tick = Math.round(at * DATA.every);
+    const i = Math.min(Math.floor(at + 1e-6), frames - 1);
+    for (const v of views) if (v.shown !== i) { v.shown = i; v.img.src = v.side.pictures[Math.min(i, v.side.pictures.length - 1)];
+      v.img.alt = `${v.side.name}: the world at tick ${i * DATA.every}`; }
+    const tick = i * DATA.every;
     $("tick").textContent = `tick ${tick} of ${DATA.ticks} · ${(tick / DATA.ticksPerSecond).toFixed(2)} s`;
-    $("scrub").value = at;
+    $("scrub").value = i;
   }
 
   function loop(now) {
-    if (playing) { at += Math.min(now - last, 100) / 1000 * DATA.ticksPerSecond / DATA.every * Number($("speed").value); if (at >= frames - 1) at = 0; }
+    if (playing) { at += Math.min(now - last, 100) / 1000 * DATA.ticksPerSecond / DATA.every * Number($("speed").value); if (at >= frames) at = 0; }
     last = now; draw(); requestAnimationFrame(loop);
   }
 
   // ---- controls ----
-  $("scrub").max = frames - 1; $("scrub").step = "any";
+  $("scrub").max = frames - 1; $("scrub").step = 1;
   $("scrub").addEventListener("input", (e) => { at = Number(e.target.value); playing = false; $("play").textContent = "Play"; });
   $("play").textContent = playing ? "Pause" : "Play";
   $("play").addEventListener("click", () => { playing = !playing; $("play").textContent = playing ? "Pause" : "Play"; });
-  for (const v of views) {
-    const pointers = new Map(); let pinch = 0;
-    v.canvas.addEventListener("pointerdown", (e) => { v.canvas.setPointerCapture(e.pointerId); pointers.set(e.pointerId, [e.clientX, e.clientY]); pinch = 0; });
-    v.canvas.addEventListener("pointermove", (e) => { const was = pointers.get(e.pointerId); if (!was) return; pointers.set(e.pointerId, [e.clientX, e.clientY]);
-      if (pointers.size === 1) { camera.yaw -= (e.clientX - was[0]) * 0.008; camera.pitch = Math.max(-1.4, Math.min(1.5, camera.pitch + (e.clientY - was[1]) * 0.008)); }
-      else { const [a, b] = [...pointers.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) camera.distance = Math.max(0.3, camera.distance * pinch / d); pinch = d; } });
-    for (const end of ["pointerup", "pointercancel"]) v.canvas.addEventListener(end, (e) => { pointers.delete(e.pointerId); pinch = 0; });
-    v.canvas.addEventListener("wheel", (e) => { e.preventDefault(); camera.distance = Math.max(0.3, camera.distance * Math.exp(e.deltaY * 0.001)); }, { passive: false });
-  }
+  const stepBy = (d) => { at = Math.max(0, Math.min(frames - 1, Math.floor(at) + d)); playing = false; $("play").textContent = "Play"; };
+  $("back").addEventListener("click", () => stepBy(-1));
+  $("forward").addEventListener("click", () => stepBy(1));
 
   // ---- text ----
   $("rid").textContent = DATA.id;
+  $("view").textContent = DATA.view;
   $("judged").textContent = DATA.judgeFrom ? `What the judges measured, ticks ${DATA.judgeFrom + 1} to ${DATA.ticks}` : "What the judges measured over the whole film";
   $("span").textContent = `${DATA.ticks} ticks, ${(DATA.ticks / DATA.ticksPerSecond).toFixed(1)} s of the world, both runs from tick 0`;
   if (DATA.changes.length === 0) $("changes").innerHTML = "<li>No value differs between the two files.</li>";

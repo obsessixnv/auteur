@@ -1,0 +1,379 @@
+//! Draws a world off-screen and gives the picture as bytes.
+//!
+//! Rendering only reads the world. It has an app of its own, apart from the
+//! kernel's: [`Renderer::frame`] is given where the bodies are and copies
+//! those numbers in. Nothing here can reach simulation state.
+//!
+//! Boxes and balls, one light, flat colours. No window is opened and no
+//! windowing library is built.
+
+use bevy::{
+    app::{PanicHandlerPlugin, PluginsState, TerminalCtrlCHandlerPlugin},
+    asset::RenderAssetUsages,
+    camera::RenderTarget,
+    log::LogPlugin,
+    prelude::*,
+    render::{
+        RenderApp, RenderPlugin,
+        render_asset::RenderAssets,
+        render_resource::{
+            BufferDescriptor, BufferUsages, CommandEncoderDescriptor, MapMode, PipelineCache,
+            PollType, TexelCopyBufferInfo, TexelCopyBufferLayout, TextureFormat, TextureUsages,
+        },
+        renderer::{RenderAdapterInfo, RenderDevice, RenderQueue, initialize_renderer},
+        settings::{RenderCreation, WgpuSettings},
+        texture::GpuImage,
+        view::{DebandDither, Msaa, Tonemapping},
+    },
+    time::TimeUpdateStrategy,
+    window::{ExitCondition, WindowPlugin},
+};
+use kernel::{BodyKind, BodyState, Scene, Shape};
+pub use store::View;
+
+mod film;
+pub use film::Film;
+use std::{collections::BTreeMap, panic::AssertUnwindSafe, path::Path, time::Duration};
+
+pub type Result<T> = std::result::Result<T, Box<dyn std::error::Error + Send + Sync>>;
+
+/// Width and height of a picture, in pixels.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Size {
+    pub width: u32,
+    pub height: u32,
+}
+
+impl Default for Size {
+    fn default() -> Self {
+        Self {
+            width: 640,
+            height: 360,
+        }
+    }
+}
+
+/// One picture: `width * height` pixels of red, green, blue, alpha, a byte
+/// each, sRGB, rows from the top.
+#[derive(Clone, PartialEq, Eq)]
+pub struct Picture {
+    pub size: Size,
+    pub rgba: Vec<u8>,
+}
+
+impl Picture {
+    /// The pixel at column `x`, row `y`.
+    pub fn pixel(&self, x: u32, y: u32) -> [u8; 4] {
+        let at = ((y * self.size.width + x) * 4) as usize;
+        self.rgba[at..at + 4].try_into().unwrap()
+    }
+
+    /// The picture as the bytes of a PNG file. The same picture gives the
+    /// same bytes.
+    pub fn png(&self) -> Result<Vec<u8>> {
+        let image = Image::new(
+            bevy::render::render_resource::Extent3d {
+                width: self.size.width,
+                height: self.size.height,
+                depth_or_array_layers: 1,
+            },
+            bevy::render::render_resource::TextureDimension::D2,
+            self.rgba.clone(),
+            TextureFormat::Rgba8UnormSrgb,
+            RenderAssetUsages::MAIN_WORLD,
+        );
+        let mut bytes = std::io::Cursor::new(Vec::new());
+        image
+            .try_into_dynamic()
+            .map_err(|e| format!("cannot make a PNG: {e}"))?
+            .write_to(
+                &mut bytes,
+                bevy::image::ImageFormat::Png
+                    .as_image_crate_format()
+                    .unwrap(),
+            )
+            .map_err(|e| format!("cannot make a PNG: {e}"))?;
+        Ok(bytes.into_inner())
+    }
+
+    pub fn save(&self, path: &Path) -> Result<()> {
+        std::fs::write(path, self.png()?)
+            .map_err(|e| format!("cannot write {}: {e}", path.display()).into())
+    }
+}
+
+/// The colour of a body, chosen by its stable ID: a grey if it is static,
+/// else one of a fixed list.
+pub fn colour(kind: BodyKind, id: u64) -> [f32; 3] {
+    const COLOURS: [[f32; 3]; 6] = [
+        [0.85, 0.45, 0.20],
+        [0.20, 0.55, 0.80],
+        [0.35, 0.70, 0.40],
+        [0.80, 0.70, 0.25],
+        [0.60, 0.40, 0.75],
+        [0.80, 0.35, 0.45],
+    ];
+    match kind {
+        // Four greys, so that fixed things side by side can be told apart.
+        BodyKind::Static => [
+            [0.42, 0.43, 0.46],
+            [0.62, 0.63, 0.65],
+            [0.30, 0.31, 0.34],
+            [0.52, 0.53, 0.55],
+        ][(id % 4) as usize],
+        _ => COLOURS[(id % COLOURS.len() as u64) as usize],
+    }
+}
+
+pub struct Renderer {
+    app: App,
+    target: Handle<Image>,
+    size: Size,
+    camera: Entity,
+    /// The drawn bodies by stable ID, each with the shape it was made for.
+    drawn: BTreeMap<u64, (Entity, Shape)>,
+    adapter: String,
+}
+
+impl Renderer {
+    /// Starts a renderer. `Ok(None)` if this machine has no graphics adapter
+    /// that can draw; the reason is printed to standard error.
+    pub fn new(size: Size) -> Result<Option<Self>> {
+        let settings = WgpuSettings::default();
+        let Some(backends) = settings.backends else {
+            eprintln!("rendering is off: no graphics backend is built in");
+            return Ok(None);
+        };
+        // Bevy panics when it finds no adapter. Looking for one is done here,
+        // where the panic can be caught, and the result is handed to Bevy.
+        let hook = std::panic::take_hook();
+        std::panic::set_hook(Box::new(|_| {}));
+        let found = std::panic::catch_unwind(AssertUnwindSafe(|| {
+            bevy::tasks::block_on(initialize_renderer(backends, None, &settings))
+        }));
+        std::panic::set_hook(hook);
+        let Ok(resources) = found else {
+            eprintln!("rendering is off: no graphics adapter was found on this machine");
+            return Ok(None);
+        };
+
+        let mut app = App::new();
+        app.add_plugins(
+            DefaultPlugins
+                .set(WindowPlugin {
+                    primary_window: None,
+                    exit_condition: ExitCondition::DontExit,
+                    close_when_requested: false,
+                    ..default()
+                })
+                .set(RenderPlugin {
+                    render_creation: RenderCreation::Manual(Box::new(resources)),
+                    synchronous_pipeline_compilation: true,
+                    ..default()
+                })
+                // These three change the whole process: the log, the panic
+                // message and Ctrl+C.
+                .disable::<LogPlugin>()
+                .disable::<TerminalCtrlCHandlerPlugin>()
+                .disable::<PanicHandlerPlugin>(),
+        );
+        // No clock of the machine: every frame is one tick long.
+        app.insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_nanos(
+            1_000_000_000 / kernel::TICKS_PER_SECOND as u64,
+        )));
+        app.insert_resource(ClearColor(Color::srgb(0.86, 0.88, 0.90)));
+        app.insert_resource(GlobalAmbientLight {
+            brightness: 900.0,
+            ..default()
+        });
+        while app.plugins_state() == PluginsState::Adding {
+            bevy::tasks::tick_global_task_pools_on_main_thread();
+        }
+        app.finish();
+        app.cleanup();
+
+        let world = app.world_mut();
+        let mut image =
+            Image::new_target_texture(size.width, size.height, TextureFormat::Rgba8UnormSrgb, None);
+        image.texture_descriptor.usage |= TextureUsages::COPY_SRC;
+        let target = world.resource_mut::<Assets<Image>>().add(image);
+        let camera = world
+            .spawn((
+                Camera3d::default(),
+                RenderTarget::from(target.clone()),
+                // Nothing that adds noise or needs a table of colours.
+                Msaa::Off,
+                Tonemapping::None,
+                DebandDither::Disabled,
+            ))
+            .id();
+        // The one light.
+        world.spawn((
+            DirectionalLight {
+                illuminance: 2500.0,
+                shadow_maps_enabled: false,
+                ..default()
+            },
+            Transform::default().looking_to(Vec3::new(-0.5, -1.0, -0.35), Vec3::Y),
+        ));
+        let adapter = {
+            let info = app
+                .sub_app(RenderApp)
+                .world()
+                .resource::<RenderAdapterInfo>();
+            format!("{} ({:?}, {})", info.name, info.backend, info.driver_info)
+        };
+        Ok(Some(Self {
+            app,
+            target,
+            size,
+            camera,
+            drawn: BTreeMap::new(),
+            adapter,
+        }))
+    }
+
+    /// The graphics adapter that draws, for reports.
+    pub fn adapter(&self) -> &str {
+        &self.adapter
+    }
+
+    /// Draws one picture of the bodies of `scene`, each where `bodies` says
+    /// it is, seen from `view`.
+    pub fn frame(&mut self, scene: &Scene, bodies: &[BodyState], view: &View) -> Result<Picture> {
+        self.place(scene, bodies, view);
+        // The first pictures of a renderer can lack shapes whose shaders are
+        // still being loaded. Draw until nothing is waiting and two pictures
+        // in a row are the same.
+        let mut picture = self.draw()?;
+        for _ in 0..200 {
+            let again = self.draw()?;
+            let settled = self.settled() && again == picture;
+            picture = again;
+            if settled {
+                return Ok(picture);
+            }
+        }
+        Err("the renderer did not settle on one picture in 200 frames".into())
+    }
+
+    fn settled(&self) -> bool {
+        let cache = self
+            .app
+            .sub_app(RenderApp)
+            .world()
+            .resource::<PipelineCache>();
+        cache.waiting_pipelines().next().is_none()
+    }
+
+    fn place(&mut self, scene: &Scene, bodies: &[BodyState], view: &View) {
+        let world = self.app.world_mut();
+        let mut camera = world.entity_mut(self.camera);
+        *camera.get_mut::<Transform>().unwrap() =
+            Transform::from_translation(Vec3::from_array(view.position))
+                .looking_at(Vec3::from_array(view.target), Vec3::Y);
+        *camera.get_mut::<Projection>().unwrap() = Projection::Perspective(PerspectiveProjection {
+            fov: view.fov.to_radians(),
+            ..default()
+        });
+
+        let mut seen = Vec::new();
+        for (body, state) in scene.bodies.iter().zip(bodies) {
+            assert_eq!(body.id, state.id, "bodies are in stable-ID order");
+            seen.push(body.id);
+            let transform = Transform {
+                translation: Vec3::from_array(state.position),
+                rotation: Quat::from_array(state.rotation),
+                scale: Vec3::ONE,
+            };
+            if let Some(&(entity, shape)) = self.drawn.get(&body.id) {
+                if shape == body.shape {
+                    *world.get_mut::<Transform>(entity).unwrap() = transform;
+                    continue;
+                }
+                world.despawn(entity);
+            }
+            let mesh: Mesh = match body.shape {
+                Shape::Box([x, y, z]) => Cuboid::new(x, y, z).into(),
+                Shape::Ball(r) => Sphere::new(r).mesh().uv(32, 18),
+            };
+            let mesh = world.resource_mut::<Assets<Mesh>>().add(mesh);
+            let [r, g, b] = colour(body.kind, body.id);
+            let material = world
+                .resource_mut::<Assets<StandardMaterial>>()
+                .add(StandardMaterial {
+                    base_color: Color::srgb(r, g, b),
+                    perceptual_roughness: 1.0,
+                    reflectance: 0.0,
+                    ..default()
+                });
+            let entity = world
+                .spawn((Mesh3d(mesh), MeshMaterial3d(material), transform))
+                .id();
+            self.drawn.insert(body.id, (entity, body.shape));
+        }
+        let gone: Vec<u64> = (self.drawn.keys().copied())
+            .filter(|id| !seen.contains(id))
+            .collect();
+        for id in gone {
+            let (entity, _) = self.drawn.remove(&id).unwrap();
+            world.despawn(entity);
+        }
+    }
+
+    /// One frame of the render app, and its pixels read back.
+    fn draw(&mut self) -> Result<Picture> {
+        self.app.update();
+        if self.app.should_exit().is_some() {
+            return Err("the renderer stopped with an error".into());
+        }
+        let world = self.app.sub_app(RenderApp).world();
+        let device = world.resource::<RenderDevice>();
+        let queue = world.resource::<RenderQueue>();
+        let image = (world.resource::<RenderAssets<GpuImage>>().get(&self.target))
+            .ok_or("the picture to draw into is not on the graphics adapter")?;
+        let (width, height) = (self.size.width as usize, self.size.height as usize);
+        let row = width * 4;
+        let padded = RenderDevice::align_copy_bytes_per_row(row);
+        let buffer = device.create_buffer(&BufferDescriptor {
+            label: Some("picture"),
+            size: (padded * height) as u64,
+            usage: BufferUsages::MAP_READ | BufferUsages::COPY_DST,
+            mapped_at_creation: false,
+        });
+        let mut encoder = device.create_command_encoder(&CommandEncoderDescriptor::default());
+        encoder.copy_texture_to_buffer(
+            image.texture.as_image_copy(),
+            TexelCopyBufferInfo {
+                buffer: &buffer,
+                layout: TexelCopyBufferLayout {
+                    offset: 0,
+                    bytes_per_row: Some(padded as u32),
+                    rows_per_image: None,
+                },
+            },
+            image.texture_descriptor.size,
+        );
+        queue.submit([encoder.finish()]);
+        let slice = buffer.slice(..);
+        slice.map_async(MapMode::Read, |result| {
+            result.expect("the picture can be read")
+        });
+        device
+            .poll(PollType::wait_indefinitely())
+            .map_err(|e| format!("waiting for the picture: {e:?}"))?;
+        let data = slice
+            .get_mapped_range()
+            .map_err(|e| format!("reading the picture: {e:?}"))?;
+        let mut rgba = Vec::with_capacity(row * height);
+        for y in 0..height {
+            rgba.extend_from_slice(&data[y * padded..y * padded + row]);
+        }
+        drop(data);
+        buffer.unmap();
+        Ok(Picture {
+            size: self.size,
+            rgba,
+        })
+    }
+}

@@ -65,6 +65,11 @@ pub const COMMANDS: &[Command] = &[
         about: "Replace the running world with a cold fork of itself: a new world built from the position, rotation and velocities of every body at this tick. This starts a new timeline: a snapshot taken after it starts here and holds no earlier history. It is not exact, since what the physics solver keeps between ticks is lost, so the judges take no numbers for the next 30 ticks.",
     },
     Command {
+        name: "film",
+        argument: Some(("ticks", true)),
+        about: "Apply what changed in the files, then run this many ticks and draw the world after each one, seen from the first view of the world file. Gives the path of one PNG picture per tick, 640 by 360, and of `film.mp4` if ffmpeg is on the machine. Read a picture to look at the world. Drawing only reads the world: the ticks and hashes are those `step` would give. At most 600 ticks in one call.",
+    },
+    Command {
         name: "body",
         argument: Some(("id", true)),
         about: "Show position, rotation (quaternion x y z w), velocity and angular velocity of the body with this stable ID, as they are now.",
@@ -95,6 +100,8 @@ pub struct Session {
     store: Store,
     kernel: Kernel,
     rules: Option<RuleDir>,
+    /// How many films this session has made: each has its own directory.
+    films: u32,
 }
 
 impl Session {
@@ -114,6 +121,7 @@ impl Session {
             store,
             kernel,
             rules,
+            films: 0,
         })
     }
 
@@ -215,6 +223,37 @@ impl Session {
                 let passed = verdicts.iter().filter(|v| v.pass).count();
                 let failed = verdicts.len() - passed + drift.len();
                 writeln!(out, "judges: {passed} pass, {failed} fail")?;
+            }
+            "film" => {
+                let ticks = number()?;
+                if ticks == 0 || ticks > 600 {
+                    return Err("a film is 1 to 600 ticks long".into());
+                }
+                self.sync(out)?;
+                let view = (self.store.world().views.first().cloned()).ok_or(
+                    "the world file has no view: add `N.view <degrees>`, `N.position x y z` and `N.target x y z`",
+                )?;
+                self.films += 1;
+                let dir = std::env::temp_dir().join(format!(
+                    "eng-film-{}-{}",
+                    std::process::id(),
+                    self.films
+                ));
+                let mut film = render::Film::new(&dir, render::Size::default())?
+                    .ok_or("this machine cannot draw: no film was made")?;
+                for _ in 0..ticks {
+                    self.step()?;
+                    let bodies = self.kernel.bodies();
+                    let tick = self.kernel.tick();
+                    film.shot(tick, self.kernel.structure(), &bodies, &view)?;
+                }
+                for picture in film.pictures() {
+                    writeln!(out, "{}", picture.display())?;
+                }
+                if let Some(video) = film.video()? {
+                    writeln!(out, "{}", video.display())?;
+                }
+                writeln!(out, "{}", film.cost())?;
             }
             "fork" => self.kernel = self.kernel.cold_fork(),
             "body" => {

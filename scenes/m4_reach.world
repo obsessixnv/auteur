@@ -53,3 +53,9 @@ world.gravity 0 -9.81 0
 
 32.intent plant 6 1
 32.anchor1 0 -0.04 0
+
+# Where the world is seen from: beside the figure, looking at the hand and
+# the handle.
+50.view 35
+50.position 1.9 1.8 1.5
+50.target 0.15 1.5 0.4

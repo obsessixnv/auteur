@@ -32,7 +32,7 @@ fn bad_files_are_rejected_with_the_line() {
         ("1.body dynamic\n", "has no `1.shape`"),
         (
             "1.shape box 1 1 1\n",
-            "no `1.body`, `1.joint` or `1.intent`",
+            "no `1.body`, `1.joint`, `1.intent` or `1.view`",
         ),
         (
             "1.body dynamic\n1.shape box 1 1 1\n1.shape ball 2\n",
@@ -285,5 +285,61 @@ fn fixed_lines_mark_values_of_the_world_file() {
             err.contains(want),
             "`{bad}`: `{err}` should contain `{want}`"
         );
+    }
+}
+
+#[test]
+fn a_view_is_data_in_the_world_file() {
+    let text = format!(
+        "{}\n960.view 45\n960.position 0 2 6\n960.target 0 0.5 0\n",
+        to_text(&chaos())
+    );
+    let world = parse(&text).unwrap();
+    assert_eq!(world.views.len(), 1);
+    assert_eq!(
+        (
+            world.views[0].fov,
+            world.views[0].position,
+            world.views[0].target
+        ),
+        (45.0, [0.0, 2.0, 6.0], [0.0, 0.5, 0.0])
+    );
+    assert_eq!(to_text(&world), text);
+    // Moving a view is a change with nothing for the simulation to do.
+    let moved = parse(&text.replace("960.position 0 2 6", "960.position 1 2 6")).unwrap();
+    let listed: Vec<String> = changes(&world, &moved)
+        .iter()
+        .map(|c| c.to_string())
+        .collect();
+    assert_eq!(listed, ["~ 960.position 0 2 6 -> 1 2 6"]);
+    assert!(edits(&world.scene, &moved.scene).is_empty());
+    // The director can fix it like any other value.
+    let fixed = parse_files(&text, "961.fixed 960.position\n").unwrap();
+    assert_eq!(
+        fixed.fixed_by("960.position").as_deref(),
+        Some("fixed by 961")
+    );
+
+    for (bad, want) in [
+        (
+            "961.view 45\n961.position 0 0 1\n",
+            "view 961 has no `961.target`",
+        ),
+        (
+            "961.view 0\n961.position 0 0 1\n961.target 0 0 0\n",
+            "more than 0 and less than 180",
+        ),
+        (
+            "961.view 45\n961.position 0 0 1\n961.target 0 0 1\n",
+            "looks from and at the same point",
+        ),
+        (
+            "961.view 45\n961.position 0 0 1\n961.target 0 0 0\n961.shape ball 1\n",
+            "`961.shape` is not a value of a view",
+        ),
+        ("300.view 45\n", "300"),
+    ] {
+        let err = parse(&format!("{text}{bad}")).unwrap_err().to_string();
+        assert!(err.contains(want), "`{err}` should contain `{want}`");
     }
 }

@@ -162,7 +162,7 @@ fn m4_the_judges_show_the_fault_and_prove_the_fix_over_mcp() {
     assert_eq!(
         names,
         [
-            "body", "fork", "judge", "snapshot", "status", "step", "sync"
+            "body", "film", "fork", "judge", "snapshot", "status", "step", "sync"
         ]
     );
 
@@ -461,4 +461,42 @@ fn m4_a_fixed_value_is_refused_and_another_fix_is_taken() {
     );
     let (after, _) = tool(&mut p, 8, "judge", r#"{"ticks":300}"#);
     assert!(after.contains("judges: 6 pass, 0 fail"), "{after}");
+}
+
+/// F2: `film` over MCP gives the paths of one picture per tick, so that an
+/// agent can look at the world, and the world goes on as with `step`.
+#[test]
+fn f2_film_over_mcp_gives_pictures_an_agent_can_read() {
+    let (filmed, stepped) = (
+        world_copy("f2_film_mcp.world"),
+        world_copy("f2_step_mcp.world"),
+    );
+    let (mut a, mut b) = (mcp_start(&filmed), mcp_start(&stepped));
+    let (answer, error) = tool(&mut a, 2, "film", r#"{"ticks":30}"#);
+    if error && answer.contains("this machine cannot draw") {
+        println!("SKIPPED: no graphics adapter on this machine, nothing was drawn or checked");
+        return;
+    }
+    assert!(!error, "{answer}");
+    let lines: Vec<&str> = answer.lines().collect();
+    let pictures: Vec<&&str> = lines.iter().filter(|l| l.ends_with(".png")).collect();
+    assert_eq!(pictures.len(), 30);
+    assert!(pictures[0].ends_with("tick_000001.png") && pictures[29].ends_with("tick_000030.png"));
+    for picture in &pictures {
+        let bytes = std::fs::read(picture).unwrap();
+        assert!(
+            bytes.starts_with(b"\x89PNG") && bytes.len() > 1000,
+            "{picture}"
+        );
+    }
+    assert!(
+        lines.iter().any(|l| l.starts_with("30 pictures, mean ")),
+        "{answer}"
+    );
+    // The same tick and hash as 30 ticks without drawing.
+    let (plain, _) = tool(&mut b, 2, "step", r#"{"ticks":30}"#);
+    assert_eq!(lines.last().unwrap(), &plain.lines().last().unwrap());
+    // A film has a length, and a world with no view cannot be filmed.
+    let (text, error) = tool(&mut a, 3, "film", r#"{"ticks":0}"#);
+    assert!(error && text.contains("1 to 600 ticks"), "{text}");
 }

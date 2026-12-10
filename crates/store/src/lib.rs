@@ -62,6 +62,17 @@ pub struct Intent {
     pub tolerance: f32,
 }
 
+/// A place the world is seen from, stored as data: a point, the point it
+/// looks at and a field of view. The simulation does not use it.
+#[derive(Clone, Debug, PartialEq)]
+pub struct View {
+    pub id: u64,
+    pub position: [f32; 3],
+    pub target: [f32; 3],
+    /// Vertical field of view, in degrees.
+    pub fov: f32,
+}
+
 /// Values of the world file that the director has marked as fixed: a running
 /// session does not take a file in which one of them is changed.
 #[derive(Clone, Debug, PartialEq)]
@@ -82,6 +93,8 @@ pub struct World {
     pub joint_tolerance: f32,
     /// Sorted by stable ID.
     pub fixed: Vec<Fixed>,
+    /// Sorted by stable ID.
+    pub views: Vec<View>,
 }
 
 impl World {
@@ -92,6 +105,7 @@ impl World {
             intents: Vec::new(),
             joint_tolerance: DEFAULT_JOINT_TOLERANCE,
             fixed: Vec::new(),
+            views: Vec::new(),
         }
     }
 }

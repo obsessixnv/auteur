@@ -14,3 +14,4 @@ store = { path = "../store" }
 script = { path = "../script" }
 mcp = { path = "../mcp" }
 judges = { path = "../judges" }
+render = { path = "../render" }

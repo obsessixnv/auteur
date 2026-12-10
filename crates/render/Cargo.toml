@@ -1,0 +1,11 @@
+[package]
+name = "render"
+edition.workspace = true
+version.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+# The rendering features of Bevy are enabled here and nowhere else.
+bevy = { workspace = true, features = ["bevy_pbr", "png"] }
+kernel = { path = "../kernel" }
+store = { path = "../store" }

@@ -30,6 +30,7 @@ These hold for every change. If a task seems to require breaking one, stop and a
 | Physics | Avian 3D 0.8 | The release that supports Bevy 0.20 |
 | Networking (M5) | Lightyear 0.31 | Supports Bevy 0.20. Not needed before M5 |
 | Game logic (M3) | TypeScript, checked with TypeScript 7 | Runs in V8 through the `v8` crate (decision 0006). Node and npm are needed for development only. Script math goes through `libm` |
+| Rendering (F2) | Bevy's own rendering features (`bevy_pbr`, `png`) | Approved 2026-12-10. Enabled only in `crates/render`. Off-screen, no window, no windowing library |
 | Agent interface (M4) | Our own MCP server and CLI | Same command set in both. Build the server on `rmcp`, the official Rust SDK for MCP, which needs `tokio` |
 
 These versions were checked on 2026-12-09. Confirm each one on crates.io before adding it, and report any mismatch instead of picking a different version yourself.
@@ -47,6 +48,7 @@ crates/store/      text world files and transactions                            
 crates/script/     TypeScript host and game-author API                             (M3)
 crates/judges/     motion, visual, play and performance checks                     (M4)
 crates/mcp/        MCP server                                                      (M4)
+crates/render/     off-screen drawing of the world, films                          (F2)
 review/            local review page                                               (M5)
 scenes/            test scenes as text
 docs/decisions/    one file per decision: NNNN-short-title.md
@@ -141,4 +143,4 @@ Do not hide it and do not weaken the test. Write down exactly which test fails, 
 
 ## 9. Out of scope
 
-Do not build any of these unless a milestone asks for it: an editor or any GUI, rendering, audio, asset generation, any call to an AI model, a game or gameplay code, console or mobile targets, an installer, a website.
+Do not build any of these unless a milestone asks for it: an editor or any GUI, rendering beyond what F2 asked for (boxes and balls, one light, flat colours, off-screen), audio, asset generation, any call to an AI model, a game or gameplay code, console or mobile targets, an installer, a website.

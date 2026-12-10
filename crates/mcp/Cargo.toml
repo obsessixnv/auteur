@@ -6,6 +6,7 @@ rust-version.workspace = true
 publish = false
 
 [dependencies]
+render = { path = "../render" }
 kernel = { path = "../kernel" }
 store = { path = "../store" }
 script = { path = "../script" }

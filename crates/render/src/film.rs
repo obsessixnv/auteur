@@ -1,0 +1,127 @@
+//! A film: one picture per tick in a directory, and one video file of them
+//! if `ffmpeg` is on this machine.
+
+use crate::{Renderer, Result, Size, View};
+use kernel::{BodyState, Scene};
+use std::{
+    path::{Path, PathBuf},
+    process::{Command, Stdio},
+    time::{Duration, Instant},
+};
+
+/// The mean time to draw and save one picture should stay under this. It is
+/// a budget for reports, measured outside the simulation; see
+/// docs/milestones/f2-report.md for the measured numbers.
+pub const PICTURE_BUDGET: Duration = Duration::from_millis(40);
+
+pub struct Film {
+    renderer: Renderer,
+    dir: PathBuf,
+    first_tick: Option<u64>,
+    pictures: Vec<PathBuf>,
+    spent: Duration,
+    worst: Duration,
+}
+
+impl Film {
+    /// Starts a film in `dir`, which is made if it is not there. `Ok(None)`
+    /// if this machine cannot draw.
+    pub fn new(dir: &Path, size: Size) -> Result<Option<Self>> {
+        let Some(renderer) = Renderer::new(size)? else {
+            return Ok(None);
+        };
+        std::fs::create_dir_all(dir).map_err(|e| format!("cannot make {}: {e}", dir.display()))?;
+        Ok(Some(Self {
+            renderer,
+            dir: dir.to_path_buf(),
+            first_tick: None,
+            pictures: Vec::new(),
+            spent: Duration::ZERO,
+            worst: Duration::ZERO,
+        }))
+    }
+
+    /// Draws the world at `tick` and saves it as `tick_NNNNNN.png`. Ticks
+    /// must come one after the other.
+    pub fn shot(
+        &mut self,
+        tick: u64,
+        scene: &Scene,
+        bodies: &[BodyState],
+        view: &View,
+    ) -> Result<&Path> {
+        let first = *self.first_tick.get_or_insert(tick);
+        if tick != first + self.pictures.len() as u64 {
+            return Err(
+                format!("a film has one picture per tick: tick {tick} does not follow").into(),
+            );
+        }
+        // The clock is read to report the cost of drawing, not to draw.
+        let start = Instant::now();
+        let path = self.dir.join(format!("tick_{tick:06}.png"));
+        self.renderer.frame(scene, bodies, view)?.save(&path)?;
+        let took = start.elapsed();
+        self.spent += took;
+        self.worst = self.worst.max(took);
+        self.pictures.push(path);
+        Ok(self.pictures.last().unwrap())
+    }
+
+    pub fn pictures(&self) -> &[PathBuf] {
+        &self.pictures
+    }
+
+    /// One line on the cost of the pictures so far.
+    pub fn cost(&self) -> String {
+        let n = self.pictures.len().max(1) as u32;
+        let mean = self.spent / n;
+        format!(
+            "{} pictures, mean {:.1} ms and worst {:.1} ms each, budget {} ms: {}; drawn by {}",
+            self.pictures.len(),
+            mean.as_secs_f64() * 1000.0,
+            self.worst.as_secs_f64() * 1000.0,
+            PICTURE_BUDGET.as_millis(),
+            if mean <= PICTURE_BUDGET {
+                "within budget"
+            } else {
+                "OVER BUDGET"
+            },
+            self.renderer.adapter()
+        )
+    }
+
+    /// Mean time per picture so far.
+    pub fn mean(&self) -> Duration {
+        self.spent / self.pictures.len().max(1) as u32
+    }
+
+    /// Writes `film.mp4` in the directory from the pictures, if `ffmpeg` is
+    /// on this machine. `Ok(None)` if it is not.
+    pub fn video(&self) -> Result<Option<PathBuf>> {
+        let Some(first) = self.first_tick else {
+            return Ok(None);
+        };
+        let out = self.dir.join("film.mp4");
+        let run = Command::new("ffmpeg")
+            .args(["-y", "-loglevel", "error", "-framerate"])
+            .arg(kernel::TICKS_PER_SECOND.to_string())
+            .arg("-start_number")
+            .arg(first.to_string())
+            .arg("-i")
+            .arg(self.dir.join("tick_%06d.png"))
+            .args(["-frames:v", &self.pictures.len().to_string()])
+            .args(["-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18"])
+            .arg(&out)
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .output();
+        match run {
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+            Err(e) => Err(format!("cannot run ffmpeg: {e}").into()),
+            Ok(done) if done.status.success() => Ok(Some(out)),
+            Ok(done) => {
+                Err(format!("ffmpeg: {}", String::from_utf8_lossy(&done.stderr).trim()).into())
+            }
+        }
+    }
+}

@@ -32,6 +32,18 @@ jobs:
           node-version: 24
       - run: npm ci
       - run: cargo test --locked -- --nocapture
+      # A CI machine may have no graphics adapter. The rendering tests then
+      # skip themselves; say so where it is seen.
+      - name: Rendering
+        shell: bash
+        run: |
+          set -o pipefail
+          cargo test --locked -p render -p cli --test render --test film -- --nocapture 2>&1 | tee rendering.txt
+          if grep -q SKIPPED rendering.txt; then
+            echo "::warning::Rendering tests were SKIPPED on ${{ matrix.os }}: no graphics adapter. Nothing was drawn or checked."
+          else
+            grep -E "adapter:|rows of sky" rendering.txt || true
+          fi
       - name: T4 hash file
         run: cargo run --locked --release -p cli -- run scenes/m1_chaos.scene --ticks 600 --inputs scenes/m1_inputs_a.log --hashes hashes-${{ matrix.os }}.txt
       - name: T5 speed

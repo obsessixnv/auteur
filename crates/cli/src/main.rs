@@ -15,6 +15,7 @@ usage:
   eng snapshot <scene> --at-tick T [--inputs <log>] --out <file>
   eng fork <scene> --at-tick T [--inputs <log>] --out <file>
   eng resume <snapshot> --ticks N [--inputs <log>] --hashes <out>
+  eng film <world> --ticks N [--inputs <log>] --out <dir> [--view ID] [--size WxH] [--hashes <out>]
   eng bench <scene> --ticks N
   eng live <world> [--inputs <log>] [--rules <dir>]
   eng mcp <world> [--inputs <log>] [--rules <dir>]
@@ -27,6 +28,12 @@ the two runs side by side, with the changed values and the judges' numbers. It
 keeps a frame of film every K ticks (default 2). With --judge-from T the judges
 measure only the ticks after T, for a world that needs time to settle. It also
 takes --inputs and --rules.
+
+film draws the world off-screen from a view of the world file (the first, or
+--view ID) and writes one picture per tick to <dir>: tick_000000.png is the
+world as the file gives it, tick_00000N.png the world after N ticks. If ffmpeg
+is on the machine it also writes film.mp4. Pictures are 640x360 unless --size
+says otherwise. It prints the paths, and the cost per picture to standard error.
 
 A <scene> is a world file if its name ends in `.world`, else an M1 scene.
 
@@ -257,6 +264,64 @@ fn main_inner() -> Result<()> {
             session.steps(args.num("at-tick")?)?;
             let fork = session.kernel.cold_fork();
             write_file(args.req("out")?, &fork.snapshot().to_text())
+        }
+        "film" => {
+            args.allow(&["ticks", "inputs", "out", "rules", "view", "size", "hashes"])?;
+            let world = store::load(&args.file()?)?;
+            let view = match args.opt("view") {
+                Some(_) => {
+                    let id = args.num("view")?;
+                    (world.views.iter().find(|v| v.id == id))
+                        .ok_or_else(|| format!("the world file has no view {id}"))?
+                }
+                None => world.views.first().ok_or(
+                    "the world file has no view: add `N.view <degrees>`, `N.position x y z` and `N.target x y z`",
+                )?,
+            };
+            let size = match args.opt("size") {
+                None => render::Size::default(),
+                Some(text) => {
+                    let parsed = text.split_once('x').and_then(|(w, h)| {
+                        Some(render::Size {
+                            width: w.parse().ok().filter(|w| *w > 0)?,
+                            height: h.parse().ok().filter(|h| *h > 0)?,
+                        })
+                    });
+                    parsed
+                        .ok_or_else(|| format!("--size: expected WIDTHxHEIGHT, found `{text}`"))?
+                }
+            };
+            let ticks = args.num("ticks")?;
+            let mut session = Session::new(Kernel::new(&world.scene), &args)?;
+            let mut film = render::Film::new(args.req("out")?.as_ref(), size)?
+                .ok_or("this machine cannot draw: no film was made")?;
+            // The world as the file gives it, then after each tick.
+            let mut hashes = String::new();
+            for tick in 0..=ticks {
+                if tick > 0 {
+                    session.step()?;
+                }
+                writeln!(hashes, "{tick} {:016x}", session.kernel.state_hash())?;
+                let bodies = session.kernel.bodies();
+                film.shot(tick, session.kernel.structure(), &bodies, view)?;
+            }
+            if let Some(out) = args.opt("hashes") {
+                write_file(out, &hashes)?;
+            }
+            for picture in film.pictures() {
+                println!("{}", picture.display());
+            }
+            match film.video()? {
+                Some(video) => println!("{}", video.display()),
+                None => eprintln!("ffmpeg is not on this machine: no film.mp4 was made"),
+            }
+            eprintln!("{}", film.cost());
+            println!(
+                "ok tick {} hash {:016x}",
+                session.kernel.tick(),
+                session.kernel.state_hash()
+            );
+            Ok(())
         }
         "resume" => {
             args.allow(&["ticks", "inputs", "hashes", "rules"])?;

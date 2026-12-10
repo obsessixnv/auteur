@@ -20,9 +20,14 @@
 //! 9.intent hold 2 3
 //! 9.anchor1 0 0.5 0
 //! 9.anchor2 0 -0.5 0
+//!
+//! 12.view 45
+//! 12.position 0 2 6
+//! 12.target 0 0.5 0
 //! ```
 //!
-//! The owner is `world` or a stable ID. Every line stands alone, so a change
+//! A view is a place the world is seen from: a point, the point it looks at,
+//! and a vertical field of view in degrees. The owner is `world` or a stable ID. Every line stands alone, so a change
 //! to one value is a change to one line, and a line of a diff says what it
 //! belongs to. `#` starts a comment. Lines may come in any order.
 //!
@@ -42,7 +47,7 @@
 //! The format is provisional (docs/decisions/0004). Nothing outside this file
 //! knows it.
 
-use crate::{DEFAULT_JOINT_TOLERANCE, Fixed, Intent, IntentKind, World};
+use crate::{DEFAULT_JOINT_TOLERANCE, Fixed, Intent, IntentKind, View, World};
 use kernel::{BodyKind, Edit, Result, Scene, SceneJointKind, Shape};
 use std::collections::BTreeMap;
 
@@ -69,6 +74,7 @@ const JOINT_VALUES: [&str; 7] = [
     "joint", "anchor1", "anchor2", "axis", "limits", "swing", "twist",
 ];
 const INTENT_VALUES: [&str; 3] = ["intent", "anchor1", "anchor2"];
+const VIEW_VALUES: [&str; 3] = ["view", "position", "target"];
 
 fn nums(vs: &[f32]) -> String {
     let words: Vec<String> = vs.iter().map(|v| v.to_string()).collect();
@@ -139,6 +145,11 @@ pub(crate) fn records(world: &World) -> Vec<(String, String)> {
         if i.anchor2 != [0.0; 3] {
             put(i.id, "anchor2", nums(&i.anchor2));
         }
+    }
+    for v in &world.views {
+        put(v.id, "view", v.fov.to_string());
+        put(v.id, "position", nums(&v.position));
+        put(v.id, "target", nums(&v.target));
     }
     out
 }
@@ -300,6 +311,7 @@ pub fn parse_files(text: &str, director: &str) -> Result<World> {
         scene.apply(&Edit::parse(&format!("gravity {value}"), n)?)?;
     }
     let mut intents = Vec::new();
+    let mut views = Vec::new();
     let mut fixed = Vec::new();
     let mut fixed_lines = Vec::new();
     for (id, mut fields) in owners {
@@ -309,6 +321,30 @@ pub fn parse_files(text: &str, director: &str) -> Result<World> {
                 format!("intent {id} has no `{id}.tolerance` in the director's file")
             })?;
             intents.push(parse_intent(id, fields, &tolerance)?);
+            continue;
+        }
+        if let Some((fov, n)) = fields.remove("view") {
+            let mut point = |name: &str| match fields.remove(name) {
+                Some((value, n)) => vec3(value, n),
+                None => Err(format!("line {n}: view {id} has no `{id}.{name}`").into()),
+            };
+            let (position, target) = (point("position")?, point("target")?);
+            if let Some((field, (_, n))) = fields.first_key_value() {
+                return Err(format!("line {n}: `{id}.{field}` is not a value of a view").into());
+            }
+            let fov = number(fov, n)?;
+            if !(fov > 0.0 && fov < 180.0) {
+                return Err(format!("line {n}: `{id}.view` is a field of view in degrees, more than 0 and less than 180").into());
+            }
+            if position == target {
+                return Err(format!("line {n}: view {id} looks from and at the same point").into());
+            }
+            views.push(View {
+                id,
+                position,
+                target,
+                fov,
+            });
             continue;
         }
         // The values are put into one kernel scene line, so the kernel's own
@@ -335,7 +371,7 @@ pub fn parse_files(text: &str, director: &str) -> Result<World> {
             (line, "a joint")
         } else {
             return Err(format!(
-                "line {first_line}: {id} has no `{id}.body`, `{id}.joint` or `{id}.intent`"
+                "line {first_line}: {id} has no `{id}.body`, `{id}.joint`, `{id}.intent` or `{id}.view`"
             )
             .into());
         };
@@ -384,6 +420,7 @@ pub fn parse_files(text: &str, director: &str) -> Result<World> {
         scene.bodies.iter().any(|b| b.id == id)
             || scene.joints.iter().any(|j| j.id == id)
             || intents.iter().any(|i| i.id == id)
+            || views.iter().any(|v| v.id == id)
     };
     for (f, n) in fixed.iter().zip(fixed_lines) {
         if used(f.id) || fixed.iter().filter(|g| g.id == f.id).count() > 1 {
@@ -398,6 +435,7 @@ pub fn parse_files(text: &str, director: &str) -> Result<World> {
                     Ok(id) if scene.bodies.iter().any(|b| b.id == id) => &BODY_VALUES,
                     Ok(id) if scene.joints.iter().any(|j| j.id == id) => &JOINT_VALUES,
                     Ok(id) if intents.iter().any(|i| i.id == id) => &INTENT_VALUES,
+                    Ok(id) if views.iter().any(|v| v.id == id) => &VIEW_VALUES,
                     _ => &[],
                 };
                 (field.is_empty() && !fields.is_empty() && !key.ends_with('.'))
@@ -421,6 +459,7 @@ pub fn parse_files(text: &str, director: &str) -> Result<World> {
         intents,
         joint_tolerance,
         fixed,
+        views,
     })
 }
 

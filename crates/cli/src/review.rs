@@ -1,16 +1,17 @@
 //! `eng review`: a change to a world file as a film, for the director.
 //!
 //! Runs the old and the new world file for the same ticks with the same
-//! inputs and rules, records where every body is, and writes one HTML file
-//! that plays the two runs side by side with the changed values and the
-//! judges' numbers. The page itself is `review/page.html`; this module only
-//! makes its data.
+//! inputs and rules, draws each with the renderer (F2) from one view, and
+//! writes one HTML file that plays the two films side by side with the
+//! changed values and the judges' numbers. The pictures are in the page
+//! itself. The page is `review/page.html`; this module only makes its data.
 
 use judges::Watch;
-use kernel::{BodyKind, Fnv64, InputLog, Kernel, Result, Shape};
+use kernel::{Fnv64, InputLog, Kernel, Result};
+use render::{Renderer, View};
 use script::RuleDir;
 use std::{fmt::Write as _, path::Path};
-use store::{IntentKind, World};
+use store::World;
 
 const PAGE: &str = include_str!("../../../review/page.html");
 /// Where the data goes in the page.
@@ -47,12 +48,37 @@ fn string(s: &str) -> String {
 }
 
 fn numbers(values: &[f32]) -> String {
-    let words: Vec<String> = values.iter().map(|v| format!("{v:.4}")).collect();
-    format!("[{}]", words.join(","))
+    let words: Vec<String> = values.iter().map(|v| v.to_string()).collect();
+    words.join(" ")
 }
 
-/// One run of one world file, as JSON, and the hash of the world at its end.
-fn side(name: &str, file: &Path, world: &World, o: &Options) -> Result<(String, u64)> {
+/// Bytes as base64, for a `data:` address.
+fn base64(bytes: &[u8]) -> String {
+    const LETTERS: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut out = String::with_capacity(bytes.len().div_ceil(3) * 4);
+    for chunk in bytes.chunks(3) {
+        let n = (0..3).fold(0u32, |n, i| n << 8 | *chunk.get(i).unwrap_or(&0) as u32);
+        for i in 0..4 {
+            if i <= chunk.len() {
+                out.push(LETTERS[(n >> (18 - 6 * i) & 63) as usize] as char);
+            } else {
+                out.push('=');
+            }
+        }
+    }
+    out
+}
+
+/// One run of one world file, as JSON, and the hash of the world at its end
+/// and of its pictures.
+fn side(
+    name: &str,
+    file: &Path,
+    world: &World,
+    view: &View,
+    renderer: &mut Renderer,
+    o: &Options,
+) -> Result<(String, u64, u64)> {
     let mut kernel = Kernel::new(&world.scene);
     let mut rules = match o.rules {
         Some(dir) => {
@@ -61,15 +87,14 @@ fn side(name: &str, file: &Path, world: &World, o: &Options) -> Result<(String, 
         }
         None => None,
     };
-    let frame = |kernel: &mut Kernel| {
-        let mut values = Vec::new();
-        for b in kernel.bodies() {
-            values.extend(b.position);
-            values.extend(b.rotation);
-        }
-        numbers(&values)
+    let mut seen = Fnv64::new();
+    let mut picture = |kernel: &mut Kernel| -> Result<String> {
+        let bodies = kernel.bodies();
+        let png = renderer.frame(kernel.structure(), &bodies, view)?.png()?;
+        seen.write(&png);
+        Ok(format!("\"data:image/png;base64,{}\"", base64(&png)))
     };
-    let mut frames = vec![frame(&mut kernel)];
+    let mut pictures = vec![picture(&mut kernel)?];
     let mut watch = Watch::new();
     for tick in 1..=o.ticks {
         let input = o.inputs.at(kernel.tick());
@@ -81,20 +106,9 @@ fn side(name: &str, file: &Path, world: &World, o: &Options) -> Result<(String, 
             watch.observe(&mut kernel, world);
         }
         if tick % o.every == 0 {
-            frames.push(frame(&mut kernel));
+            pictures.push(picture(&mut kernel)?);
         }
     }
-
-    let bodies: Vec<String> = (world.scene.bodies.iter())
-        .map(|b| {
-            let shape = match b.shape {
-                Shape::Box(e) => format!("[\"box\",{},{},{}]", e[0], e[1], e[2]),
-                Shape::Ball(r) => format!("[\"ball\",{r}]"),
-            };
-            let fixed = b.kind == BodyKind::Static;
-            format!("{{\"id\":{},\"fixed\":{fixed},\"shape\":{shape}}}", b.id)
-        })
-        .collect();
     let verdicts: Vec<String> = (watch.verdicts().iter())
         .map(|v| {
             format!(
@@ -106,32 +120,15 @@ fn side(name: &str, file: &Path, world: &World, o: &Options) -> Result<(String, 
             )
         })
         .collect();
-    // What a `hold` asks for, so the page can draw it.
-    let holds: Vec<String> = (world.intents.iter())
-        .filter(|i| i.kind == IntentKind::Hold)
-        .map(|i| {
-            format!(
-                "{{\"id\":{},\"body1\":{},\"body2\":{},\"anchor1\":{},\"anchor2\":{},\"tolerance\":{}}}",
-                i.id,
-                i.body1,
-                i.body2,
-                numbers(&i.anchor1),
-                numbers(&i.anchor2),
-                i.tolerance
-            )
-        })
-        .collect();
     let hash = kernel.state_hash();
     let json = format!(
-        "{{\"name\":{},\"file\":{},\"hash\":\"{hash:016x}\",\"bodies\":[{}],\"frames\":[{}],\"verdicts\":[{}],\"holds\":[{}]}}",
+        "{{\"name\":{},\"file\":{},\"hash\":\"{hash:016x}\",\"verdicts\":[{}],\"pictures\":[{}]}}",
         string(name),
         string(&file.display().to_string()),
-        bodies.join(","),
-        frames.join(","),
         verdicts.join(","),
-        holds.join(",")
+        pictures.join(",")
     );
-    Ok((json, hash))
+    Ok((json, hash, seen.finish()))
 }
 
 /// The page for a change from `old` to `new`, and its review ID.
@@ -144,32 +141,23 @@ pub fn page(o: &Options) -> Result<(String, String)> {
     }
     let (old, new) = (store::load(o.old)?, store::load(o.new)?);
     let changes = store::changes(&old, &new);
-    // The bodies a changed line belongs to: a body's own lines, and both
-    // bodies of a changed joint or intent.
-    let mut changed: Vec<u64> = Vec::new();
-    for c in &changes {
-        let Some(id) = c.key.split('.').next().and_then(|o| o.parse::<u64>().ok()) else {
-            continue;
-        };
-        for world in [&old, &new] {
-            if world.scene.bodies.iter().any(|b| b.id == id) {
-                changed.push(id);
-            }
-            let joints = world.scene.joints.iter().filter(|j| j.id == id);
-            changed.extend(joints.flat_map(|j| [j.body1, j.body2]));
-            let intents = world.intents.iter().filter(|i| i.id == id);
-            changed.extend(intents.flat_map(|i| [i.body1, i.body2]));
-        }
-    }
-    changed.sort_unstable();
-    changed.dedup();
+    // Both films are seen from one place: the first view of the new file.
+    let view = new.views.first().ok_or(
+        "the new world file has no view to film from: add `N.view <degrees>`, `N.position x y z` and `N.target x y z`",
+    )?;
+    let size = render::Size::default();
+    let mut renderer =
+        Renderer::new(size)?.ok_or("this machine cannot draw: no review page was made")?;
 
-    let (before, hash_before) = side("Before", o.old, &old, o)?;
-    let (after, hash_after) = side("After", o.new, &new, o)?;
-    // The review ID names exactly what was shown: both runs and the change.
+    let (before, hash_before, seen_before) = side("Before", o.old, &old, view, &mut renderer, o)?;
+    let (after, hash_after, seen_after) = side("After", o.new, &new, view, &mut renderer, o)?;
+    // The review ID names exactly what was shown: both runs, their pictures
+    // and the change.
     let mut id = Fnv64::new();
     id.write_u64(hash_before);
     id.write_u64(hash_after);
+    id.write_u64(seen_before);
+    id.write_u64(seen_after);
     id.write_u64(o.ticks);
     id.write_u64(o.judge_from);
     for c in &changes {
@@ -178,15 +166,23 @@ pub fn page(o: &Options) -> Result<(String, String)> {
     let id = format!("{:016x}", id.finish());
 
     let lines: Vec<String> = changes.iter().map(|c| string(&c.to_string())).collect();
-    let ids: Vec<String> = changed.iter().map(u64::to_string).collect();
+    let seen_from = format!(
+        "view {}, at {}, looking at {}, {} degrees",
+        view.id,
+        numbers(&view.position),
+        numbers(&view.target),
+        view.fov
+    );
     let data = format!(
-        "{{\"id\":\"{id}\",\"ticks\":{},\"judgeFrom\":{},\"every\":{},\"ticksPerSecond\":{},\"changes\":[{}],\"changed\":[{}],\"sides\":[{before},{after}]}}",
+        "{{\"id\":\"{id}\",\"ticks\":{},\"judgeFrom\":{},\"every\":{},\"ticksPerSecond\":{},\"width\":{},\"height\":{},\"view\":{},\"changes\":[{}],\"sides\":[{before},{after}]}}",
         o.ticks,
         o.judge_from,
         o.every,
         kernel::TICKS_PER_SECOND,
-        lines.join(","),
-        ids.join(",")
+        size.width,
+        size.height,
+        string(&seen_from),
+        lines.join(",")
     );
     assert_eq!(
         PAGE.matches(SLOT).count(),
