@@ -1,0 +1,12 @@
+[package]
+name = "net"
+edition.workspace = true
+version.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+bevy = { workspace = true }
+# Link, connection and messages only: no replication, prediction or
+# interpolation of Lightyear's own (docs/decisions/0010).
+lightyear = { version = "=0.31.0", default-features = false, features = ["std", "client", "server", "crossbeam", "raw_connection"] }
+kernel = { path = "../kernel" }

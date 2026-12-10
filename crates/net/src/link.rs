@@ -1,0 +1,103 @@
+//! Two ends of one connection, made with Lightyear, inside one process.
+//!
+//! Each end is a small Bevy app of its own with Lightyear's link, connection
+//! and message layers, joined by Lightyear's in-memory channel. A message is
+//! a line of text. Nothing of the simulation is in these apps.
+
+use bevy::{prelude::*, time::TimeUpdateStrategy};
+use core::time::Duration;
+use lightyear::crossbeam::CrossbeamIo;
+use lightyear::prelude::client::{ClientPlugins, RawClient};
+use lightyear::prelude::server::{RawServer, ServerPlugins};
+use lightyear::prelude::*;
+
+/// The channel every message goes through: each arrives once, in order.
+struct Lines;
+
+/// What arrived in this frame. Lightyear empties its own buffers at the end
+/// of every frame, so they are read inside it.
+#[derive(Resource, Default)]
+struct Arrived(Vec<String>);
+
+fn take_in(mut receivers: Query<&mut MessageReceiver<String>>, mut arrived: ResMut<Arrived>) {
+    for mut receiver in &mut receivers {
+        arrived.0.extend(receiver.receive());
+    }
+}
+
+/// One end of the connection.
+pub struct End {
+    app: App,
+    /// The entity that sends and receives at this end.
+    entity: Entity,
+}
+
+fn tick() -> Duration {
+    Duration::from_nanos(1_000_000_000 / kernel::TICKS_PER_SECOND as u64)
+}
+
+fn app(host: bool) -> App {
+    let mut app = App::new();
+    app.add_plugins(MinimalPlugins);
+    // The apps' clocks go one tick per frame; the machine's clock is not read
+    // by anything used here.
+    app.insert_resource(TimeUpdateStrategy::ManualDuration(tick()));
+    app.init_resource::<Arrived>();
+    app.add_systems(Update, take_in);
+    if host {
+        app.add_plugins(ServerPlugins { tick_duration: tick() });
+    } else {
+        app.add_plugins(ClientPlugins { tick_duration: tick() });
+    }
+    // The same registrations in the same order at both ends.
+    app.add_channel::<Lines>(ChannelSettings {
+        mode: ChannelMode::OrderedReliable(ReliableSettings::default()),
+        ..default()
+    })
+    .add_direction(NetworkDirection::Bidirectional);
+    app.register_message::<String>().add_direction(NetworkDirection::Bidirectional);
+    app.finish();
+    app.cleanup();
+    app
+}
+
+/// A connected pair: the host's end and the client's end.
+pub fn pair() -> (End, End) {
+    let (host_io, client_io) = CrossbeamIo::new_pair();
+
+    let mut host = app(true);
+    let server = host.world_mut().spawn(RawServer).id();
+    let link = (host.world_mut())
+        .spawn((LinkOf { endpoint: server }, Link::default(), host_io))
+        .id();
+    host.world_mut().trigger(LinkStart { entity: link });
+
+    let mut client = app(false);
+    let me = client.world_mut().spawn((RawClient, Link::default(), client_io)).id();
+    client.world_mut().trigger(Connect { entity: me });
+
+    let (mut host, mut client) = (End { app: host, entity: link }, End { app: client, entity: me });
+    // Two frames each connect the ends.
+    for _ in 0..2 {
+        host.frame();
+        client.frame();
+    }
+    (host, client)
+}
+
+impl End {
+    /// Queues a line for the other end. It leaves in the next [`End::frame`].
+    pub fn send(&mut self, line: String) {
+        let mut sender = (self.app.world_mut())
+            .get_mut::<MessageSender<String>>(self.entity)
+            .expect("the end can send");
+        sender.send::<Lines>(line);
+    }
+
+    /// Runs one frame of this end: sends what is queued and gives what
+    /// arrived, in the order it was sent.
+    pub fn frame(&mut self) -> Vec<String> {
+        self.app.update();
+        std::mem::take(&mut self.app.world_mut().resource_mut::<Arrived>().0)
+    }
+}
