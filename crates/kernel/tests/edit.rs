@@ -153,3 +153,39 @@ fn moving_a_fixed_body_wakes_the_sleeping_bodies_tied_to_it() {
     println!("ball height {before} -> {after}");
     assert!((after - before - 3.0).abs() < 0.05, "{before} -> {after}");
 }
+
+/// A body that has gone to sleep and is then pushed moves in that same tick.
+/// (It used to keep its place for one tick: Avian wakes an edited body late
+/// in a step, after the solver has run.)
+///
+/// Tolerance: with no gravity and nothing near, a body given 1.2 m/s is
+/// 1.2/60 m further after one tick, within 1e-6 m. A box that rests on the
+/// ground under gravity and is given 3 m/s has moved more than 4 cm of the
+/// 5 cm (friction takes some).
+#[test]
+fn a_sleeping_body_that_is_pushed_moves_in_that_tick() {
+    let alone = "gravity 0 0 0\nbody 2 dynamic ball 0.3 at 0 1 0\n";
+    let resting = "body 1 static box 20 1 20 at 0 -0.5 0\nbody 2 dynamic box 0.4 0.4 0.4 at 0 0.2 0\n";
+    for (scene, velocity, least, most) in [
+        (alone, 1.2f32, 0.02 - 1e-6, 0.02 + 1e-6),
+        (resting, 3.0, 0.04, 0.05 + 1e-6),
+    ] {
+        let mut k = Kernel::new(&Scene::parse(scene).unwrap());
+        // Three seconds at rest: long enough to fall asleep.
+        step_still(&mut k, 180);
+        let before = k.bodies()[k.bodies().len() - 1];
+        assert_eq!(before.id, 2);
+        k.apply(&[edit(&format!("set 2 vel {velocity} 0 0"))]).unwrap();
+        k.step(Input::default());
+        let after = k.bodies()[k.bodies().len() - 1];
+        let moved = after.position[0] - before.position[0];
+        println!("moved {moved} m in the tick of the push");
+        assert!((least..=most).contains(&moved), "moved {moved} m");
+    }
+}
+
+fn step_still(k: &mut Kernel, ticks: u64) {
+    for _ in 0..ticks {
+        k.step(Input::default());
+    }
+}

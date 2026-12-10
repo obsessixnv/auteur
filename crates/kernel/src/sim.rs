@@ -4,10 +4,13 @@ use crate::{
     BodyKind, Edit, Fnv64, Input, Result, Scene, SceneBody, SceneJoint, SceneJointKind, Shape,
     Snapshot,
 };
-use avian3d::prelude::*;
+use avian3d::{dynamics::solver::islands::WakeBody, prelude::*};
 use bevy::{
     app::App,
-    ecs::schedule::{ScheduleLabel, SingleThreadedExecutor},
+    ecs::{
+        schedule::{ScheduleLabel, SingleThreadedExecutor},
+        system::Command,
+    },
     prelude::*,
     tasks::{ComputeTaskPool, TaskPoolBuilder},
 };
@@ -167,9 +170,14 @@ impl Kernel {
                 && p.rotation.is_none())
         };
         if !edits.iter().all(velocities_only) {
-            let mut positions = world.query::<&mut Position>();
-            for mut position in positions.iter_mut(world) {
+            let mut positions = world.query::<(Entity, &mut Position)>();
+            let mut all = Vec::new();
+            for (e, mut position) in positions.iter_mut(world) {
                 position.set_changed();
+                all.push(e);
+            }
+            for e in all {
+                wake(world, e);
             }
             self.disturbed = Some(self.tick);
         }
@@ -313,6 +321,12 @@ fn spawn_joint(world: &mut World, j: &SceneJoint) {
     };
 }
 
+/// Wakes a body and the bodies that rest on it, if they sleep. A body that
+/// is in no island yet (it was added since the last step) is awake already.
+fn wake(world: &mut World, body: Entity) {
+    let _ = WakeBody(body).apply(world);
+}
+
 /// Changes the running world. The edit was checked against the scene first,
 /// so every ID it names is there.
 fn apply_edit(world: &mut World, edit: &Edit) {
@@ -353,11 +367,16 @@ fn apply_edit(world: &mut World, edit: &Edit) {
                 }
                 None => {}
             }
-            // Avian wakes a sleeping body when its position is marked changed.
-            // An edit of any value must wake it, so the change takes effect.
+            // An edit of any value must wake a sleeping body, so the change
+            // takes effect in the next step. Avian wakes a body whose position
+            // is marked changed, but only late in a step, after the solver has
+            // run: the body would keep its place for one tick. So it is woken
+            // here, now.
             e.get_mut::<Position>()
                 .expect("a body has a position")
                 .set_changed();
+            let e = e.id();
+            wake(world, e);
         }
         Edit::Joint(j) => {
             if let Some(old) = entity_of(world, j.id) {
