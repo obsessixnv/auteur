@@ -84,7 +84,8 @@ fn foot_sliding_is_the_speed_over_the_ground_while_touching() {
     };
     // At rest on the ground: measured at every tick, and passes.
     let v = verdict(&watch(&world("0 0.04 0", "0 0 0"), 60), "foot_sliding", 9);
-    assert!(v.pass && v.measured == 60 && v.worst.unwrap() < 0.01, "{v}");
+    // Measured from the second tick on: the first has no tick before it.
+    assert!(v.pass && v.measured == 59 && v.worst.unwrap() < 0.01, "{v}");
 
     // Thrown along the ground at 2 m/s: it slides, and the judge says how fast.
     let v = verdict(&watch(&world("0 0.04 0", "2 0 0"), 10), "foot_sliding", 9);
@@ -218,4 +219,50 @@ fn a_judge_with_no_samples_has_no_evidence_and_fails() {
             "{v}"
         );
     }
+}
+
+/// A body at rest can report a velocity far from its motion (decision 0009):
+/// an arm on a hinge that rests on a bar stays where it is, and the simulation
+/// says it turns at more than 2 rad/s. The judge measures motion from positions,
+/// so it is not misled.
+#[test]
+fn foot_sliding_is_measured_from_positions_not_from_reported_velocity() {
+    let world = store::parse(
+        "1.body static\n1.shape box 0.5 0.8 0.3\n1.position 0 1.5 0\n\
+         2.body dynamic\n2.shape box 0.1 0.1 0.6\n2.position 0.5 1.8 0.3\n\
+         3.body static\n3.shape box 0.4 0.06 0.06\n3.position 0.3 1.68 0.6\n\
+         4.joint revolute 1 2\n4.anchor1 0.5 0.3 0\n4.anchor2 0 0 -0.3\n4.axis 1 0 0\n4.limits -2 2\n\
+         9.intent plant 2 3\n9.anchor1 0.05 -0.05 0.3\n9.tolerance 0.05\n",
+    )
+    .unwrap();
+    let mut kernel = Kernel::new(&world.scene);
+    for _ in 0..300 {
+        kernel.step(Input::default());
+    }
+    let arm = |k: &mut Kernel| k.bodies().into_iter().find(|b| b.id == 2).unwrap();
+    let before = arm(&mut kernel);
+    let mut watch = Watch::new();
+    for _ in 0..300 {
+        kernel.step(Input::default());
+        watch.observe(&mut kernel, &world);
+    }
+    let after = arm(&mut kernel);
+
+    // It does not turn: 5 seconds apart, the same pose to 0.002.
+    for (a, b) in before.rotation.iter().zip(&after.rotation) {
+        assert!((a - b).abs() < 2e-3, "{before:?} {after:?}");
+    }
+    // What the simulation reports for it. At the anchor, 0.07 m from the
+    // arm's long axis, this would be a sliding speed over the tolerance.
+    let reported = after.angular_velocity[2].abs();
+    println!("reported angular velocity about the arm's long axis: {reported} rad/s");
+    assert!(reported > 1.0, "{after:?}");
+    assert!(reported * 0.07 > 0.05);
+
+    let v = verdict(&watch.verdicts(), "foot_sliding", 9);
+    println!("{v}");
+    // From positions the anchor moves under a millimetre a tick: a jitter,
+    // a quarter of what the reported velocity says.
+    assert!(v.pass && v.measured == 299, "{v}");
+    assert!(v.worst.unwrap() < reported * 0.07 / 3.0, "{v}");
 }

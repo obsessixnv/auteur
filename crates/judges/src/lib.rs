@@ -10,7 +10,7 @@
 //! | Judge | Watches | Number | Tolerance |
 //! | --- | --- | --- | --- |
 //! | `contact_distance` | each `hold` intent | distance between the two anchor points, m | the intent's |
-//! | `foot_sliding` | each `plant` intent | speed of the anchor point over the other body while the two touch, m/s | the intent's |
+//! | `foot_sliding` | each `plant` intent | how fast the anchor point moves over the other body while the two touch, from its positions at two ticks, m/s | the intent's |
 //! | `mesh_gaps` | each `touch` intent | distance between the two surfaces, m | the intent's |
 //! | `joint_limits` | each joint | how far past its limits the joint is, rad or m | `world.joint_tolerance` |
 
@@ -30,8 +30,8 @@ pub struct Measure {
     pub judge: &'static str,
     /// Stable ID of the intent or joint that was measured.
     pub subject: u64,
-    /// `None` if there was nothing to measure at this tick: a `plant` whose
-    /// bodies do not touch.
+    /// `None` if there was nothing to measure at this tick. A `plant` always
+    /// is `None` here: [`Watch`] measures it over two ticks.
     pub value: Option<f32>,
     pub unit: &'static str,
     pub tolerance: f32,
@@ -47,12 +47,17 @@ fn point(b: &BodyState, anchor: V3) -> V3 {
     add(b.position, rotate(b.rotation, anchor))
 }
 
-/// Velocity of a point in the world that moves with a body.
-fn point_velocity(b: &BodyState, p: V3) -> V3 {
-    add(
-        b.linear_velocity,
-        cross(b.angular_velocity, sub(p, b.position)),
-    )
+/// A point of the world, in a body's frame.
+fn local(b: &BodyState, p: V3) -> V3 {
+    unrotate(b.rotation, sub(p, b.position))
+}
+
+/// Where the anchor of a `plant` intent is on the second body, in that body's
+/// frame, if the two bodies touch. `None` if they do not.
+fn planted_at(kernel: &mut Kernel, bodies: &[BodyState], i: &Intent) -> Option<V3> {
+    let touching = kernel.gap(i.body1, i.body2).is_some_and(|g| g <= TOUCHING);
+    let (b1, b2) = (body(bodies, i.body1), body(bodies, i.body2));
+    touching.then(|| local(b2, point(b1, i.anchor1)))
 }
 
 fn past_limits(value: f32, limits: [f32; 2]) -> f32 {
@@ -110,14 +115,9 @@ fn measure_intent(kernel: &mut Kernel, bodies: &[BodyState], i: &Intent) -> Meas
             ("contact_distance", Some(d), "m")
         }
         IntentKind::Touch => ("mesh_gaps", kernel.gap(i.body1, i.body2), "m"),
-        IntentKind::Plant => {
-            let touching = kernel.gap(i.body1, i.body2).is_some_and(|g| g <= TOUCHING);
-            let speed = touching.then(|| {
-                let p = point(b1, i.anchor1);
-                length(sub(point_velocity(b1, p), point_velocity(b2, p)))
-            });
-            ("foot_sliding", speed, "m/s")
-        }
+        // Sliding is motion, and motion is a change of position between two
+        // ticks. One tick alone gives no number: [`Watch`] fills it in.
+        IntentKind::Plant => ("foot_sliding", None, "m/s"),
     };
     Measure {
         judge,
@@ -206,6 +206,9 @@ impl std::fmt::Display for Verdict {
 #[derive(Default)]
 pub struct Watch {
     verdicts: BTreeMap<(u64, &'static str), Verdict>,
+    /// For each `plant` intent: the tick it was last seen touching, and where
+    /// its anchor was on the other body then.
+    planted: BTreeMap<u64, (u64, V3)>,
 }
 
 impl Watch {
@@ -216,7 +219,27 @@ impl Watch {
     /// Measures the world as it is now. Call it once per tick.
     pub fn observe(&mut self, kernel: &mut Kernel, world: &World) {
         let tick = kernel.tick();
-        let measures = measure(kernel, world);
+        let mut measures = measure(kernel, world);
+        // Foot sliding: how far the anchor moved over the other body since
+        // the tick before, as a speed. It needs the two bodies touching at
+        // both ticks. The velocities the simulation reports are not used: a
+        // body at rest can report one that is not zero (decision 0009).
+        let bodies = kernel.bodies();
+        for i in (world.intents.iter()).filter(|i| i.kind == IntentKind::Plant) {
+            let now = planted_at(kernel, &bodies, i);
+            let before = match now {
+                Some(at) => self.planted.insert(i.id, (tick, at)),
+                None => self.planted.remove(&i.id),
+            };
+            if let (Some(at), Some((before_tick, before))) = (now, before)
+                && before_tick + 1 == tick
+            {
+                let speed = length(sub(at, before)) * kernel::TICKS_PER_SECOND as f32;
+                let measure =
+                    (measures.iter_mut()).find(|m| m.subject == i.id && m.judge == "foot_sliding");
+                measure.expect("every plant intent has a measure").value = Some(speed);
+            }
+        }
         self.record(tick, &measures);
     }
 

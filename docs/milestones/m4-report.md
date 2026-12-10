@@ -6,7 +6,7 @@ Date: 2026-12-10.
 
 > A connected agent fixes a planted "hand off the handle" bug and proves it with judge numbers. First judges: contact distance, foot sliding, joint limits, mesh gaps.
 
-**Pass, three times on two different faults, with limits that are listed below.**
+**Pass, four times on two different faults, with limits that are listed below.**
 
 The world is `scenes/m4_handle.world`: a fixed torso, an upper arm on a shoulder hinge, a hand on a wrist joint, a fixed handle bar, and a foot on the ground. A distance joint is the grip. The planted fault is one value: the grip's anchor on the handle is `0 0.3 0`, 0.27 m above the bar, where it should be `0 0.03 0`, on its top. Three intents state what is wanted: the hand holds the handle, the hand touches the handle, the foot is planted.
 
@@ -58,12 +58,30 @@ It also reported something not fixed: the arm shows a steady angular velocity of
 
 One flaw in this run: the agent also had a shell, which I had not meant to allow. It used it to read and edit the world file, and it saw the unchanged copy of the file I had left beside it. Neither held the answer.
 
+### Run 4: the harder fault again, with no shell
+
+Asked for by the director after run 3. The agent had exactly eight tools: the six of the `eng` MCP server, and Read and Edit for the file (the server has no tool that changes a value, by design: decision 0008). No shell, and nothing in its directory but the world file. The engine had the three changes made since run 3: the wake fix, "no evidence", and the tolerance guard.
+
+| | Run 4 |
+| --- | --- |
+| Tools | `mcp__eng__status judge step sync body snapshot`, `Read`, `Edit` |
+| What the judges showed, settled | `joint_limits 20` **FAIL** 0.1284 rad, tolerance 0.01 |
+| The change | `5.position 0.3 1.5 0.6` to `0.3 1.72 0.6` |
+| After | 6 of 6 pass over 240 ticks, and again over 1200 |
+| Turns, time | 13 turns, 48 s |
+
+No nudge was needed this time: the arm woke when the bar moved. Checked afterwards: `eng diff` shows the one line, and a new process on the fixed file gives 6 of 6.
+
+It ended with: "I moved the bar because I read the limit as a design constraint and the prop as the thing misplaced. If the bar height is the fixed part of the scene, revert and change the limit instead." The world file had no way to say which of the two is fixed. That is the director's item "intent data can mark values as fixed".
+
+The exchange is in `m4-agent-run-4.txt`.
+
 ### Limits of this result
 
 - **The first fault is easy.** The `hold` intent names the right point (`30.anchor2 0 0.03 0`) a few lines below the wrong one. An agent that compares the two has the answer. This shows the loop works: measure, find, edit, measure. It does not show an agent can find a hard fault.
 - **The agent run is not in `cargo test`.** It needs a model and an account, and the engine never calls a model (invariant 5). What `cargo test` runs is the same exchange with a fixed script in place of the agent (`crates/cli/tests/m4.rs`), over the real MCP protocol.
-- **Three runs, one model.** No other agent was tried.
-- **Nothing stops an agent from changing a tolerance instead of the world.** The prompt forbade it and both agents obeyed. See decision 0008.
+- **Four runs, one model.** No other agent was tried.
+- When these runs were made, nothing stopped an agent from changing a tolerance. A running session now refuses that (decision 0008).
 
 ## Tests in `cargo test`
 
@@ -77,7 +95,9 @@ One flaw in this run: the agent also had a shell, which I had not meant to allow
 | `eng live` and `eng mcp` give the same text for the same commands, before and after the fix | Pass | equal text, 8 commands |
 | Each judge gives the number worked out by hand, on a small world made for it | Pass | 1e-4 (sliding speed: 1.5 to 2.0 m/s for a 2 m/s throw) |
 | The planted fault is seen by `contact_distance 30` and `mesh_gaps 31` and by no other judge | Pass | |
-| A foot in the air is not measured, and its line says `measured at 0 of N ticks` | Pass (it counts as a pass: a limit, decision 0009) | |
+| A judge with no sample at any tick gives `no evidence` and fails: a foot in the air, and every judge with its numbers taken away | Pass | |
+| `foot_sliding` is measured from positions: an arm that reports 2.4 rad/s and does not turn passes | Pass | 0.05 m/s |
+| A world file with a changed tolerance is refused by `eng live` and `eng mcp`, and the world does not change | Pass | same tick and hash |
 | Judging does not change the world | Pass | bit-identical hash |
 | An intent with no tolerance, a tolerance of 0, an unknown kind, a missing body or a used ID is rejected | Pass | |
 

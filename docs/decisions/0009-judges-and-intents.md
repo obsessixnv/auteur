@@ -31,7 +31,7 @@ A judge reads one tick and gives one number per thing it watches. It never chang
 | --- | --- | --- | --- |
 | `contact_distance` | each `hold` | distance between the two anchor points, m | the intent |
 | `mesh_gaps` | each `touch` | distance between the two surfaces, m (Avian's own distance query) | the intent |
-| `foot_sliding` | each `plant` | speed of the anchor over the other body while they are within 0.01 m, m/s | the intent |
+| `foot_sliding` | each `plant` | how far the anchor moved over the other body since the tick before, as a speed, while they are within 0.01 m at both ticks, m/s | the intent |
 | `joint_limits` | every joint | how far past its limits, rad or m | `world.joint_tolerance`, default 0.01 |
 
 Over a run of ticks a `Watch` keeps the worst number of each. One line per thing:
@@ -40,7 +40,7 @@ Over a run of ticks a `Watch` keeps the worst number of each. One line per thing
 FAIL contact_distance 30: worst 0.2749 m at tick 1, tolerance 0.02 m, measured at 120 of 120 ticks
 ```
 
-"Measured at M of N ticks" is there because a `plant` whose bodies do not touch has nothing to measure. A foot in the air is not a sliding foot, so those ticks do not fail.
+"Measured at M of N ticks" is there because a `plant` whose bodies do not touch has nothing to measure.
 
 ## Choices
 
@@ -52,7 +52,56 @@ FAIL contact_distance 30: worst 0.2749 m at tick 1, tolerance 0.02 m, measured a
 
 - **Avian's joints are soft.** Under impact, joints in the M1 chaos scene go up to 0.058 rad past their limits. A `joint_limits` failure can be the solver and not the content. The tolerance is one value for the whole world; a per-joint one may be needed.
 - **A changed value jolts the world.** For a few ticks after an edit, judges show the jolt (0.16 rad at the wrist after the M4 fix). The `judge` description tells the agent to run some ticks first. There is no automatic settling.
-- **A body at rest can report a velocity that is not zero.** In `scenes/m4_reach.world` the arm reports 0.7 rad/s around its long axis and does not turn: a contact and a joint push against each other each tick. A judge that reads velocities (`foot_sliding`) can fail on a body that does not move. A judge that compares positions over ticks would not have this problem.
 - `mesh_gaps` measures two collider shapes, boxes and balls. There are no meshes in the engine yet, so the name is ahead of the thing.
-- **A foot that never lands passes `foot_sliding`**, with `measured at 0 of N ticks` in its line. The reader has to look at that count. A `plant` that is never measured should probably be its own result, neither pass nor fail.
 - `foot_sliding` has one fixed distance for "touching", 0.01 m.
+
+## Added 2026-12-10: no evidence is a fail
+
+Decided by the director. A judge that has no number for a thing at any tick of a run gives `no evidence`, and that counts as a fail:
+
+```
+FAIL foot_sliding 32: no evidence, tolerance 0.05 m/s, measured at 0 of 120 ticks
+```
+
+The rule is in one place (`Watch::verdicts`), so it holds for every judge, present and future. Tests: `a_judge_with_no_samples_has_no_evidence_and_fails`, and the foot in the air in `foot_sliding_is_the_speed_over_the_ground_while_touching`.
+
+A consequence: `judge 0` looks at one tick, and one tick has no motion in it, so `foot_sliding` has no evidence there and fails. To judge sliding, run ticks.
+
+## Added 2026-12-10: motion is measured from positions
+
+Decided by the director. `foot_sliding` used the velocities the simulation reports. It now uses positions at two ticks next to each other: where the anchor is on the other body, in that body's frame, now and one tick ago. The distance between the two, times 60, is the speed. Both ticks must have the bodies touching. The first tick of a run has no tick before it, so a run of N ticks measures at most N - 1.
+
+The other three judges already read positions only. No judge reads a reported velocity now.
+
+### Why a resting body reports 0.7 rad/s
+
+Found by the agent in M4 run 3 and reproduced in a world of three bodies (the test `foot_sliding_is_measured_from_positions_not_from_reported_velocity`): an arm on a hinge that rests on a bar.
+
+What was measured:
+
+| | |
+| --- | --- |
+| Reported angular velocity of the arm, about its own long axis | 2.4 rad/s, steady for 600 ticks |
+| The same with the bar under the middle of the arm | 0.5 rad/s |
+| The same with the bar under the other edge of the arm | 3.3 rad/s the other way |
+| The same with no contact (the hinge's limit holds the arm above the bar) | 0 |
+| Change of the arm's rotation over 300 ticks | under 0.002 |
+| Speed of a point on the arm from its positions, worst tick | 0.044 m/s (0.7 mm in a tick) |
+| Speed of the same point from the reported velocity | 0.17 m/s |
+
+So the arm is not turning. It jitters by less than a millimetre a tick around one pose, and the reported velocity is about four times what the positions show and has a steady sign that the motion does not have.
+
+The cause is that Avian 0.8 solves contacts and joints with two different methods that do not know about each other (read in its source, `dynamics/solver/schedule.rs` and `dynamics/solver/xpbd/plugin.rs`):
+
+1. In each substep the contact solver works on velocities. It sees a box pressed on a bar off its centre and gives it a spin about the axis that is cheapest to turn, the arm's long axis. It does not know a hinge forbids that spin.
+2. Positions are integrated with that velocity, so the arm turns a little.
+3. The joint solver runs after, on positions (XPBD). It turns the arm back, and takes the correction out of the velocity.
+4. The next substep the contact pushes again.
+
+The two never agree, and the velocity that is written back at the end of a tick is what is left over from their argument. It depends on where the contact is, which is why it changes with the bar's place and goes away with the contact. I did not trace which term leaves the remainder.
+
+What follows from it:
+
+- Reported velocities of a body that is held by a joint and also touches something are not its motion. Judges do not use them.
+- **Rules can still read them** (`body.velocity`, `body.angularVelocity` in the author API). A rule that acts on the velocity of such a body acts on noise.
+- The jitter is real, if small: 0.044 m/s at the worst tick is close to the 0.05 tolerance of the M4 world's `plant`. A foot held by joints and standing on something could fail `foot_sliding` on jitter alone. Measuring over more than one tick would average it out; that is a change to what the number means, so it is not done.

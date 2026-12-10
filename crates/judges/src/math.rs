@@ -68,3 +68,8 @@ pub fn angle_about(axis: V3, a: V3, b: V3) -> f32 {
     }
     phi
 }
+
+/// Rotates a vector by the inverse of a unit quaternion.
+pub fn unrotate(q: Quat, v: V3) -> V3 {
+    rotate([-q[0], -q[1], -q[2], q[3]], v)
+}
