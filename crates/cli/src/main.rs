@@ -18,7 +18,14 @@ usage:
   eng live <world> [--inputs <log>] [--rules <dir>]
   eng mcp <world> [--inputs <log>] [--rules <dir>]
   eng diff <old world> <new world>
+  eng review <old world> <new world> --ticks N --out <page.html> [--every K]
   eng convert <scene> --out <world>
+
+review runs both world files for N ticks and writes one HTML page that plays
+the two runs side by side, with the changed values and the judges' numbers. It
+keeps a frame of film every K ticks (default 2). With --judge-from T the judges
+measure only the ticks after T, for a world that needs time to settle. It also
+takes --inputs and --rules.
 
 A <scene> is a world file if its name ends in `.world`, else an M1 scene.
 
@@ -33,6 +40,8 @@ them from standard input, one per line, and every answer ends with a line that
 starts with `ok` or `error`; `quit` ends it. mcp is an MCP server on standard
 input and output, with one tool per command. The commands:
 ";
+
+mod review;
 
 fn usage() -> String {
     format!("{USAGE}{}", mcp::help())
@@ -281,6 +290,52 @@ fn main_inner() -> Result<()> {
             args.allow(&["out"])?;
             let scene = load_scene(&args.file()?)?;
             write_file(args.req("out")?, &store::to_text(&store::World::of(scene)))
+        }
+        "review" => {
+            args.allow(&[
+                "ticks",
+                "every",
+                "judge-from",
+                "inputs",
+                "rules",
+                "out",
+                "form",
+            ])?;
+            let [old, new] = args.positional.as_slice() else {
+                return Err("expected two world files: the old one and the new one".into());
+            };
+            let (page, id) = review::page(&review::Options {
+                old: old.as_ref(),
+                new: new.as_ref(),
+                ticks: args.num("ticks")?,
+                every: match args.opt("every") {
+                    Some(_) => args.num("every")?,
+                    None => 2,
+                },
+                judge_from: match args.opt("judge-from") {
+                    Some(_) => args.num("judge-from")?,
+                    None => 0,
+                },
+                inputs: args.inputs()?,
+                rules: args.opt("rules").map(Path::new),
+            })?;
+            // The page is written without the outer tags of an HTML file, so
+            // that it can also be put inside another page. A file to open in
+            // a browser gets them here.
+            let page = match args.opt("form").unwrap_or("file") {
+                "file" => format!(
+                    "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n\
+                     <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n\
+                     <style>body {{ margin: 0 }}</style>\n</head>\n<body>\n{page}</body>\n</html>\n"
+                ),
+                "fragment" => page,
+                other => {
+                    return Err(format!("--form: `{other}` is not `file` or `fragment`").into());
+                }
+            };
+            write_file(args.req("out")?, &page)?;
+            println!("review {id}");
+            Ok(())
         }
         "mcp" => {
             args.allow(&["inputs", "epoch", "rules"])?;
