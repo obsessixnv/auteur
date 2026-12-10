@@ -96,7 +96,7 @@ The exchange is in `m4-agent-run-5.txt`.
 - **The first fault is easy.** The `hold` intent names the right point (`30.anchor2 0 0.03 0`) a few lines below the wrong one. An agent that compares the two has the answer. This shows the loop works: measure, find, edit, measure. It does not show an agent can find a hard fault.
 - **The agent run is not in `cargo test`.** It needs a model and an account, and the engine never calls a model (invariant 5). What `cargo test` runs is the same exchange with a fixed script in place of the agent (`crates/cli/tests/m4.rs`), over the real MCP protocol.
 - **Five runs, one model.** No other agent was tried.
-- When these runs were made, nothing stopped an agent from changing a tolerance. A running session now refuses that (decision 0008).
+- When these runs were made, nothing stopped an agent from changing a tolerance. Tolerances are now in the director's file, and a judge report fails the run if that file differs from the approved values (decision 0008).
 
 ## Tests in `cargo test`
 
@@ -104,7 +104,7 @@ The exchange is in `m4-agent-run-5.txt`.
 | --- | --- | --- |
 | Over MCP: the judges fail the planted world with `contact_distance` 0.27 m and `mesh_gaps` 0.2 m, 2 of 6 | Pass | text match on the numbers |
 | Over MCP: one value changed in the file is taken in with no restart and listed as one change | Pass | exactly one change line |
-| Over MCP: after 120 ticks, 6 of 6 pass | Pass | each judge's tolerance in the world file |
+| Over MCP: after 120 ticks, 6 of 6 pass | Pass | each judge's tolerance in the director's file |
 | Over MCP: a bad call gives an error result and the world goes on | Pass | |
 | The MCP server offers exactly the six commands | Pass | |
 | `eng live` and `eng mcp` give the same text for the same commands, before and after the fix | Pass | equal text, 8 commands |
@@ -112,7 +112,9 @@ The exchange is in `m4-agent-run-5.txt`.
 | The planted fault is seen by `contact_distance 30` and `mesh_gaps 31` and by no other judge | Pass | |
 | A judge with no sample at any tick gives `no evidence` and fails: a foot in the air, and every judge with its numbers taken away | Pass | |
 | `foot_sliding` is measured from positions: an arm that reports 2.4 rad/s and does not turn passes | Pass | 0.05 m/s |
-| A world file with a changed tolerance is refused by `eng live` and `eng mcp`, and the world does not change | Pass | same tick and hash |
+| A tolerance changed, added or removed in the director's file shows in the judge report as `FAIL director ...` and fails the run, on `eng live` and `eng mcp`; the judges keep the approved values | Pass | 4 kinds of change |
+| A tolerance or `fixed` line in the world file is refused | Pass | |
+| After a cold fork the judges take no numbers for 30 ticks, then all 6 pass | Pass | settle window, decision 0002 |
 | Judging does not change the world | Pass | bit-identical hash |
 | An intent with no tolerance, a tolerance of 0, an unknown kind, a missing body or a used ID is rejected | Pass | |
 
@@ -137,4 +139,4 @@ All M1, M2 and M3 tests still pass. The MCP tests take 0.4 s.
 ## Needs the director
 
 - **`tokio` as a direct dependency** of `crates/mcp`. Decision 0008.
-- **Whether tolerances and intents should be protected from the agent** (a separate file, or a mark in the diff). Decision 0008.
+- ~~Whether tolerances and intents should be protected from the agent.~~ Decided 2026-12-10: a separate director's file (decision 0008). The agent runs 1 to 5 were made before this; their transcripts show tolerance lines in the world file.

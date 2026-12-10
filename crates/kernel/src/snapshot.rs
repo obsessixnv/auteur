@@ -102,9 +102,11 @@ impl Snapshot {
                 z: v(f[3])?,
             });
         }
+        // A timeline starts at tick 0 or at a cold fork, which can be at any
+        // tick. No end of an epoch can be among the replayed ticks.
         let fits = match epoch_ticks {
-            0 => tick == 0,
-            e => tick.is_multiple_of(e) && (replay.len() as u64) < e,
+            0 => true,
+            e => tick % e + (replay.len() as u64) < e,
         };
         if !fits {
             return Err("snapshot: tick and replay do not fit the epoch length".into());

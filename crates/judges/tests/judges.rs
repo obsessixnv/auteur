@@ -270,3 +270,54 @@ fn foot_sliding_is_measured_from_positions_not_from_reported_velocity() {
     assert!(v.pass && v.measured == 299, "{v}");
     assert!(v.worst.unwrap() < reported * 0.07 / 3.0, "{v}");
 }
+
+/// After a cold fork or an edit that can move bodies the judges take no
+/// numbers for `SETTLE_TICKS`: the ticks are counted and not measured.
+#[test]
+fn judges_take_no_numbers_in_the_settle_window() {
+    let text = format!(
+        "world.gravity 0 -9.81 0\n{GROUND}\
+         2.body dynamic\n2.shape box 0.2 0.2 0.2\n2.position 0 0.1 0\n\
+         9.intent touch 2 1\n9.tolerance 0.01\n\
+         8.intent plant 2 1\n8.anchor1 0 -0.1 0\n8.tolerance 0.05\n"
+    );
+    let world = store::parse_combined(&text).unwrap();
+    let settle = judges::SETTLE_TICKS;
+    let run = |kernel: &mut Kernel, ticks: u64| {
+        let mut watch = Watch::new();
+        for _ in 0..ticks {
+            kernel.step(Input::default());
+            watch.observe(kernel, &world);
+        }
+        let v = watch.verdicts();
+        [verdict(&v, "mesh_gaps", 9), verdict(&v, "foot_sliding", 8)]
+    };
+    let counts = |v: &[Verdict; 2]| [(v[0].measured, v[0].ticks), (v[1].measured, v[1].ticks)];
+
+    let mut kernel = Kernel::new(&world.scene);
+    assert_eq!(counts(&run(&mut kernel, 60)), [(60, 60), (59, 60)]);
+
+    // A cold fork: nothing in the window, everything after it.
+    let mut fork = kernel.cold_fork();
+    let inside = run(&mut fork, settle);
+    assert_eq!(counts(&inside), [(0, settle), (0, settle)]);
+    assert!(!inside[0].pass && inside[0].to_string().contains("no evidence"));
+    assert_eq!(counts(&run(&mut fork, 10)), [(10, 10), (9, 10)]);
+    // A window in the middle of a run takes its ticks out of the count.
+    let mut fork = fork.cold_fork();
+    let across = run(&mut fork, settle + 20);
+    assert_eq!(counts(&across), [(20, settle + 20), (19, settle + 20)]);
+    assert!(across[0].pass && across[1].pass);
+
+    // An edit that moves a body opens the window; an edit of velocity alone
+    // does not.
+    let lift = kernel::Edit::parse("set 2 at 0 0.5 0", 1).unwrap();
+    kernel.apply(&[lift]).unwrap();
+    assert_eq!(
+        counts(&run(&mut kernel, settle + 5)),
+        [(5, settle + 5), (4, settle + 5)]
+    );
+    let push = kernel::Edit::parse("set 2 vel 0 0 0", 1).unwrap();
+    kernel.apply(&[push]).unwrap();
+    assert_eq!(counts(&run(&mut kernel, 5)), [(5, 5), (4, 5)]);
+}

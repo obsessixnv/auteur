@@ -57,7 +57,12 @@ pub const COMMANDS: &[Command] = &[
     Command {
         name: "judge",
         argument: Some(("ticks", true)),
-        about: "Apply what changed in the files, then run this many ticks while every judge measures the world after each tick. Gives one line per measured thing: pass or FAIL, the worst number, its unit, the tick it happened at, and the tolerance from the director's file. If the director's file no longer says what it said when this session started, each such line is listed as a FAIL and the run fails. With 0 ticks, measures the world as it is now. A changed value jolts the world: run some ticks with `step` after a change before judging, unless the jolt is what you want to measure.",
+        about: "Apply what changed in the files, then run this many ticks while every judge measures the world after each tick. Gives one line per measured thing: pass or FAIL, the worst number, its unit, the tick it happened at, and the tolerance from the director's file. If the director's file no longer says what it said when this session started, each such line is listed as a FAIL and the run fails. With 0 ticks, measures the world as it is now. A changed value jolts the world, so for 30 ticks after a change to the world file or a `fork` the judges take no numbers: those ticks show as not measured, and a judge with no measured tick fails with `no evidence`.",
+    },
+    Command {
+        name: "fork",
+        argument: None,
+        about: "Replace the running world with a cold fork of itself: a new world built from the position, rotation and velocities of every body at this tick. This starts a new timeline: a snapshot taken after it starts here and holds no earlier history. It is not exact, since what the physics solver keeps between ticks is lost, so the judges take no numbers for the next 30 ticks.",
     },
     Command {
         name: "body",
@@ -211,6 +216,7 @@ impl Session {
                 let failed = verdicts.len() - passed + drift.len();
                 writeln!(out, "judges: {passed} pass, {failed} fail")?;
             }
+            "fork" => self.kernel = self.kernel.cold_fork(),
             "body" => {
                 let id = number()?;
                 let bodies = self.kernel.bodies();

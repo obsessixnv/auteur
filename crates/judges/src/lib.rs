@@ -202,6 +202,13 @@ impl std::fmt::Display for Verdict {
     }
 }
 
+/// For this many ticks after a cold fork or an edit that can move bodies, the
+/// judges take no numbers: the solver has lost what it keeps between ticks,
+/// or the world is jumping to its new shape. Half a second. Measured: the
+/// longest any test world took to be back at rest was 18 ticks
+/// (docs/decisions/0002, `tests/settle.rs`).
+pub const SETTLE_TICKS: u64 = 30;
+
 /// Collects measures over a run of ticks.
 #[derive(Default)]
 pub struct Watch {
@@ -220,6 +227,16 @@ impl Watch {
     pub fn observe(&mut self, kernel: &mut Kernel, world: &World) {
         let tick = kernel.tick();
         let mut measures = measure(kernel, world);
+        // In the settle window the tick is counted and nothing is measured.
+        if kernel
+            .disturbed_at()
+            .is_some_and(|at| tick <= at + SETTLE_TICKS)
+        {
+            measures.iter_mut().for_each(|m| m.value = None);
+            self.planted.clear();
+            self.record(tick, &measures);
+            return;
+        }
         // Foot sliding: how far the anchor moved over the other body since
         // the tick before, as a speed. It needs the two bodies touching at
         // both ticks. The velocities the simulation reports are not used: a

@@ -13,6 +13,7 @@ const USAGE: &str = "\
 usage:
   eng run <scene> --ticks N [--inputs <log>] --hashes <out>
   eng snapshot <scene> --at-tick T [--inputs <log>] --out <file>
+  eng fork <scene> --at-tick T [--inputs <log>] --out <file>
   eng resume <snapshot> --ticks N [--inputs <log>] --hashes <out>
   eng bench <scene> --ticks N
   eng live <world> [--inputs <log>] [--rules <dir>]
@@ -249,6 +250,13 @@ fn main_inner() -> Result<()> {
             let mut session = Session::new(args.kernel()?, &args)?;
             session.steps(args.num("at-tick")?)?;
             write_file(args.req("out")?, &session.kernel.snapshot().to_text())
+        }
+        "fork" => {
+            args.allow(&["at-tick", "inputs", "out", "epoch", "rules"])?;
+            let mut session = Session::new(args.kernel()?, &args)?;
+            session.steps(args.num("at-tick")?)?;
+            let fork = session.kernel.cold_fork();
+            write_file(args.req("out")?, &fork.snapshot().to_text())
         }
         "resume" => {
             args.allow(&["ticks", "inputs", "hashes", "rules"])?;

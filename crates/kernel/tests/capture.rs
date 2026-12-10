@@ -75,3 +75,36 @@ fn a_world_rebuilt_from_body_state_alone_diverges() {
     b.step(inputs.at(300));
     assert_ne!(a.state_hash(), b.state_hash());
 }
+
+/// A cold fork is a new world from body state at a tick: equal to the
+/// original at that tick, a timeline of its own after it, and a snapshot of
+/// it starts at the fork (decision 0002).
+#[test]
+fn a_cold_fork_starts_a_new_timeline_at_its_tick() {
+    let inputs = inputs();
+    let mut original = Kernel::new(&scene());
+    assert_eq!(original.disturbed_at(), None);
+    run(&mut original, &inputs, 300);
+    let mut fork = original.cold_fork();
+    assert_eq!((fork.tick(), fork.disturbed_at()), (300, Some(300)));
+    assert_eq!(fork.state_hash(), original.state_hash());
+    assert_eq!(
+        original.disturbed_at(),
+        None,
+        "forking does not touch the original"
+    );
+
+    // No history: the snapshot is the bodies at tick 300 and nothing to replay.
+    let snapshot = fork.snapshot();
+    assert_eq!(snapshot.world_tick(), 300);
+    let text = snapshot.to_text();
+    assert!(!text.contains("\ninput "), "a fork carries no inputs");
+    let mut restored = Kernel::restore(&kernel::Snapshot::parse(&text).unwrap()).unwrap();
+    assert_eq!(restored.disturbed_at(), Some(300));
+
+    // The fork and its restored snapshot are one timeline; the original is
+    // another.
+    let forked = run(&mut fork, &inputs, 400);
+    assert_eq!(run(&mut restored, &inputs, 400), forked);
+    assert_ne!(run(&mut original, &inputs, 400), forked);
+}

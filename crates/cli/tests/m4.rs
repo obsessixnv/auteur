@@ -161,7 +161,9 @@ fn m4_the_judges_show_the_fault_and_prove_the_fix_over_mcp() {
     names.sort();
     assert_eq!(
         names,
-        ["body", "judge", "snapshot", "status", "step", "sync"]
+        [
+            "body", "fork", "judge", "snapshot", "status", "step", "sync"
+        ]
     );
 
     // The fault, in numbers.
@@ -195,6 +197,25 @@ fn m4_the_judges_show_the_fault_and_prove_the_fix_over_mcp() {
     assert!(
         after.contains("judges: 6 pass, 0 fail\nok tick 360 hash "),
         "{after}"
+    );
+
+    // A cold fork: the same bodies at the same tick, and the judges take
+    // no numbers for the settle window after it.
+    let (forked, error) = tool(&mut p, 8, "fork", "{}");
+    assert!(!error, "{forked}");
+    assert_eq!(forked, after.lines().last().unwrap());
+    let (settling, _) = tool(&mut p, 9, "judge", r#"{"ticks":30}"#);
+    assert!(
+        settling.contains(
+            "FAIL contact_distance 30: no evidence, tolerance 0.02 m, measured at 0 of 30 ticks"
+        ) && settling.contains("judges: 0 pass, 6 fail"),
+        "{settling}"
+    );
+    let (settled, _) = tool(&mut p, 10, "judge", r#"{"ticks":60}"#);
+    assert!(
+        settled.contains("measured at 60 of 60 ticks")
+            && settled.contains("judges: 6 pass, 0 fail"),
+        "{settled}"
     );
 
     // A bad call is an error result, and the world goes on.

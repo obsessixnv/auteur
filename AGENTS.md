@@ -136,6 +136,8 @@ Do not hide it and do not weaken the test. Write down exactly which test fails, 
 - Script runtime: **decided 2026-12-10: V8** (decision 0006).
 - Network model: **decided 2026-12-10: one host owns the state, with prediction for the local player.**
 - Text format for world files: **accepted as provisional 2026-12-10** (decision 0004).
+- What a snapshot holds: **decided 2026-12-10: replay from tick 0 is the exact snapshot; a cold fork on request; no physics-engine spike** (decision 0002).
+- Where tolerances are: **decided 2026-12-10: in the director's file beside the world file** (decision 0008).
 
 ## 9. Out of scope
 

@@ -64,6 +64,9 @@ pub struct Kernel {
     /// again. Position, rotation and velocities in it are not those of the
     /// running world.
     structure: Scene,
+    /// The tick at which the world was last built cold or given an edit that
+    /// can move bodies. For some ticks after it the solver is not settled.
+    disturbed: Option<u64>,
 }
 
 impl Kernel {
@@ -86,7 +89,27 @@ impl Kernel {
             epoch_inputs: Vec::new(),
             epoch_edits: Vec::new(),
             structure: scene.clone(),
+            disturbed: None,
         }
+    }
+
+    /// A new world built from the position, rotation and velocities of every
+    /// body of this one, at the same tick: a new timeline. It is cheap and it
+    /// is not exact: what the solver keeps between ticks is lost, so the
+    /// fork differs from this world from the next tick on (decision 0002).
+    /// The fork has no history: a snapshot of it starts here.
+    pub fn cold_fork(&mut self) -> Kernel {
+        let mut k = Self::with_epoch_ticks(&self.capture(), self.epoch_ticks);
+        k.tick = self.tick;
+        k.disturbed = Some(self.tick);
+        k
+    }
+
+    /// The tick at which this world was last built from body state alone (a
+    /// cold fork, an epoch, a restore of either) or given an edit other than
+    /// of velocities. `None` if never since tick 0.
+    pub fn disturbed_at(&self) -> Option<u64> {
+        self.disturbed
     }
 
     /// A value from which [`Kernel::restore`] builds a world equal to this one.
@@ -105,6 +128,8 @@ impl Kernel {
     pub fn restore(snapshot: &Snapshot) -> Result<Self> {
         let mut k = Self::with_epoch_ticks(&snapshot.scene, snapshot.epoch_ticks);
         k.tick = snapshot.tick;
+        // A snapshot that does not start at tick 0 starts at a cold build.
+        k.disturbed = (snapshot.tick > 0).then_some(snapshot.tick);
         let mut edits = snapshot.edits.iter().peekable();
         for i in 0..=snapshot.replay.len() {
             while let Some((_, e)) = edits.next_if(|(at, _)| *at == i) {
@@ -146,6 +171,7 @@ impl Kernel {
             for mut position in positions.iter_mut(world) {
                 position.set_changed();
             }
+            self.disturbed = Some(self.tick);
         }
         world.flush();
         let at = self.epoch_inputs.len();
@@ -175,6 +201,7 @@ impl Kernel {
         let scene = self.capture();
         self.app = build_app(&scene);
         self.structure = scene.clone();
+        self.disturbed = Some(self.tick);
         self.epoch_start = scene;
         self.epoch_inputs.clear();
         self.epoch_edits.clear();

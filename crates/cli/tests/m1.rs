@@ -127,3 +127,29 @@ fn t4_cross_machine() {
     let recorded = lines("../../scenes/m1_hashes_a.txt");
     assert_same(&recorded, &here);
 }
+
+/// A cold fork (decision 0002): `eng fork` writes the world at a tick as the
+/// start of a new timeline. It is the original at that tick, repeats itself,
+/// and is not the original afterwards.
+#[test]
+fn a_cold_fork_is_a_new_timeline() {
+    let full = run(INPUTS_A, "0", "fork_full");
+    let fork = tmp("fork_snap");
+    eng(&[
+        "fork",
+        SCENE,
+        "--at-tick",
+        "300",
+        "--inputs",
+        INPUTS_A,
+        "--out",
+        &fork,
+    ]);
+    let text = std::fs::read_to_string(&fork).unwrap();
+    assert!(text.contains("\ntick 300\n") && !text.contains("\nreplay "));
+    let a1 = resume(&fork, "300", INPUTS_A, "fork_a1");
+    let a2 = resume(&fork, "300", INPUTS_A, "fork_a2");
+    assert_same(&a1, &a2);
+    assert_eq!(a1[0], full[300]);
+    assert_ne!(a1[300], full[600]);
+}
