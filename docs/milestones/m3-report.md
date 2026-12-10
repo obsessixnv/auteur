@@ -73,7 +73,9 @@ The design (rules are functions of the world with no state; what they ask for be
 3. **The first drive rule left the M1 world at tick 406.** Two causes: it pushed on ticks with zero input, which the kernel's own rule skips, and the test had turned the kernel's rule off in a way that also let the ball sleep. With both put right, the worlds are bit-identical for 600 ticks.
 4. **`Math` functions do not give the same bits on every system, on either runtime.** Not fixed; see below.
 
-## Open problem: math functions across machines
+## Math functions across machines (fixed on 2026-12-10, see decision 0006)
+
+As found in M3:
 
 A test hashes the bits of 20 000 results of each of 23 `Math` functions and compares them with the development machine. On the CI systems V8 differs in 1 or 2 functions (`tanh`, `pow`) and QuickJS in 4 to 22: it uses the C library of the system for all of them. So a rule that calls `Math.pow` can give different worlds on Windows and Linux, on either runtime.
 

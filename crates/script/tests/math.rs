@@ -1,17 +1,14 @@
-//! Do the math functions of a runtime give the same bits on every machine?
+//! The math functions of rules give the same bits on every machine.
 //!
-//! A rule may call `Math.sin` and the like. If a runtime hands those calls to
-//! the C library of the system, the last bit of a result can differ between
-//! systems, and with it the world. For each function this test hashes the raw
-//! bits of 20 000 results and compares the hash with the one recorded on the
-//! development machine (Linux x86-64, glibc 2.42).
+//! V8's own `Math.tanh` and `Math.pow` do not, and the C library's functions
+//! do not (decision 0006), so rules get the host's, from the `libm` crate.
+//! For each function this test hashes the raw, unrounded bits of 20 000
+//! results and compares the hash with the one recorded on the development
+//! machine (Linux x86-64). CI runs it on Linux, Windows and macOS ARM64.
 //!
-//! It fails on other systems, for both runtimes: see decision 0006. It is
-//! ignored in the normal test run and run by CI in a step of its own, so the
-//! list of functions that differ is in every CI log.
-//! Run with: cargo test -p script --test math -- --ignored --nocapture
+//! To record again: ENG_RECORD_MATH=1 cargo test -p script --test math
 
-use script::probe;
+use script::{compile, probe};
 
 const PROBE: &str = r#"
 (() => {
@@ -26,7 +23,7 @@ const PROBE: &str = r#"
     exp: (x, i) => Math.exp(x * 0.01), expm1: (x, i) => Math.expm1(x * 0.0001),
     log: (x, i) => Math.log(i * 0.731), log1p: (x, i) => Math.log1p(i * 0.0001), log2: (x, i) => Math.log2(i * 0.731), log10: (x, i) => Math.log10(i * 0.731),
     pow: (x, i) => Math.pow(1.0001 + i * 1e-4, x * 0.01), sqrt: (x, i) => Math.sqrt(i * 0.3),
-    cbrt: (x, i) => Math.cbrt(x), hypot: (x, i) => Math.hypot(x, i),
+    cbrt: (x, i) => Math.cbrt(x), hypot: (x, i) => Math.hypot(x, i), hypot3: (x, i) => Math.hypot(x, i, 0.5),
   };
   const lines = [];
   for (const [name, f] of Object.entries(functions)) {
@@ -42,31 +39,81 @@ const PROBE: &str = r#"
 "#;
 
 /// Recorded on the development machine, one `function hash` per line.
-const RECORDED: [(&str, &str); 1] = [("v8", include_str!("math_v8.txt"))];
+const RECORDED: &str = include_str!("math_bits.txt");
 
 #[test]
-#[ignore]
-fn math_functions_give_the_recorded_bits() {
-    let mut failed = false;
-    for (engine, recorded) in RECORDED {
-        let got = probe(PROBE).unwrap();
-        if std::env::var_os("ENG_RECORD_MATH").is_some() {
-            let file = format!("tests/math_{engine}.txt");
-            std::fs::write(file, format!("{got}\n")).unwrap();
-            continue;
-        }
-        let differ: Vec<&str> = (got.lines().zip(recorded.lines()))
-            .filter(|(g, r)| g != r)
-            .map(|(g, _)| g.split(' ').next().unwrap())
-            .collect();
-        println!(
-            "math bits {}: {} of {} functions differ from the recorded bits: {}",
-            engine,
-            differ.len(),
-            got.lines().count(),
-            differ.join(" ")
-        );
-        failed |= !differ.is_empty();
+fn math_functions_give_the_recorded_bits_on_every_machine() {
+    let got = probe(PROBE).unwrap();
+    if std::env::var_os("ENG_RECORD_MATH").is_some() {
+        std::fs::write("tests/math_bits.txt", format!("{got}\n")).unwrap();
+        return;
     }
-    assert!(!failed, "math functions differ from the recorded bits");
+    let names: Vec<&str> = got.lines().map(|l| l.split(' ').next().unwrap()).collect();
+    assert_eq!(names.len(), 24);
+    assert!(names.contains(&"tanh") && names.contains(&"pow"));
+    let differ: Vec<&str> = (got.lines().zip(RECORDED.lines()))
+        .filter(|(g, r)| g != r)
+        .map(|(g, _)| g.split(' ').next().unwrap())
+        .collect();
+    println!(
+        "math bits: {} of {} functions differ from the recorded bits: {}",
+        differ.len(),
+        names.len(),
+        differ.join(" ")
+    );
+    assert!(differ.is_empty() && got.lines().count() == RECORDED.lines().count());
+}
+
+/// Which functions of `Math` are still the engine's own: only those that are
+/// exact by definition. A function of the host has no name, one of V8 has. If
+/// a later V8 adds a function to `Math`, it shows up here.
+#[test]
+fn only_exact_math_functions_are_the_engines_own() {
+    let own = probe(
+        "Object.getOwnPropertyNames(Math).filter(n => typeof Math[n] === 'function' && Math[n].name !== '').sort().join(' ')",
+    )
+    .unwrap();
+    // All of these are exact: IEEE operations, rounding, integer work.
+    assert_eq!(
+        own,
+        "abs ceil clz32 f16round floor fround imul max min round sign sqrt sumPrecise trunc"
+    );
+}
+
+#[test]
+fn the_hosts_math_keeps_javascripts_edge_cases() {
+    let cases = [
+        ("String(Math.pow(1, NaN))", "NaN"),
+        ("String(Math.pow(-1, Infinity))", "NaN"),
+        ("String(Math.pow(2, 10))", "1024"),
+        ("String(Math.pow(-8, 1 / 3))", "NaN"),
+        ("String(Math.pow(0, 0))", "1"),
+        ("String(Math.hypot())", "0"),
+        ("String(Math.hypot(3, 4))", "5"),
+        ("String(Math.hypot(NaN, Infinity))", "Infinity"),
+        ("String(Math.hypot(1, NaN))", "NaN"),
+        ("String(Math.sin('0'))", "0"),
+        ("String(Object.is(Math.sin(-0), -0))", "true"),
+        ("typeof globalThis.__math", "undefined"),
+    ];
+    for (js, want) in cases {
+        assert_eq!(probe(js).unwrap(), want, "{js}");
+    }
+}
+
+/// `a ** b` cannot be replaced at run time, so the compile step must turn it
+/// into `Math.pow(a, b)`.
+#[test]
+fn the_power_operator_goes_through_the_hosts_pow() {
+    let dir = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join("math_power");
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(
+        dir.join("power.ts"),
+        "rule(\"power\", (world) => {\n  let x = world.tick ** 0.37;\n  x **= 1.5;\n  world.body(10)?.push(x, 0, 0);\n});\n",
+    )
+    .unwrap();
+    let files = compile(&dir, &dir.join("work")).unwrap();
+    let js = &files[0].1;
+    assert!(!js.contains("**"), "{js}");
+    assert_eq!(js.matches("Math.pow(").count(), 2, "{js}");
 }

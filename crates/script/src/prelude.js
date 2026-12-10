@@ -102,6 +102,34 @@
     return new Float64Array(out);
   };
 
+  // A rule must give the same bits on every machine. The engine's own math
+  // functions and the C library's do not, so the host gives its own (from the
+  // Rust `libm` crate) and they replace the ones on `Math`. The `**` operator
+  // cannot be replaced; the compile step turns it into `Math.pow`.
+  const host = globalThis.__math;
+  delete globalThis.__math;
+  for (const name of Object.keys(host)) {
+    if (name !== "pow" && name !== "hypot") Math[name] = host[name];
+  }
+  // C and JavaScript disagree on two cases of `pow`; these are JavaScript's.
+  Math.pow = (x, y) => {
+    x = +x;
+    y = +y;
+    if (y !== y || ((x === 1 || x === -1) && (y === Infinity || y === -Infinity))) return NaN;
+    return host.pow(x, y);
+  };
+  Math.hypot = (...values) => {
+    let all = 0;
+    let nan = false;
+    for (let v of values) {
+      v = +v;
+      if (v === Infinity || v === -Infinity) return Infinity;
+      if (v !== v) nan = true;
+      all = host.hypot(all, v);
+    }
+    return nan ? NaN : all;
+  };
+
   // A rule must give the same result on every machine and in every run, so it
   // gets no clock and no source of chance.
   delete globalThis.Date;

@@ -81,9 +81,13 @@ fn compile_sources(
     command.arg(&api);
     command.args(sources.keys().map(|name| dir.join(name)));
     command.args(["--outDir".as_ref(), out.as_os_str()]);
+    // The target is ES2015 for one reason: it has no `**` operator, so the
+    // compiler writes `a ** b` as `Math.pow(a, b)`, and `Math.pow` is the
+    // host's (decision 0006). Newer syntax is rewritten too, which costs a
+    // little speed in rules that use it.
     command.args([
         "--target",
-        "es2023",
+        "es2015",
         "--lib",
         "es2023",
         "--strict",

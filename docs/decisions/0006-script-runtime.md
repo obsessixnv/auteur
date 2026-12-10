@@ -78,3 +78,23 @@ QuickJS is the better choice only if the binary size or the build matter more th
 ## What changing the choice costs
 
 Each runtime is one file of about 100 lines (`crates/script/src/v8_runtime.rs`, `quickjs_runtime.rs`). The prelude, the author API and all tests are shared. After the decision: delete one file, one dependency and the `--runtime` option.
+
+## Added 2026-12-10: all script math goes through libm
+
+Decided by the director, with `libm` approved as a dependency (0.2.16, the version already in the build through `glam`).
+
+- The host gives the script context one function for each of `sin cos tan asin acos atan atan2 sinh cosh tanh asinh acosh atanh exp expm1 log log1p log2 log10 pow cbrt hypot`, each a call to the `libm` crate. The prelude puts them on `Math` in place of V8's.
+- `Math.pow` and `Math.hypot` are thin wrappers that keep JavaScript's rules where C's differ (`pow(1, NaN)` is `NaN`; `hypot` takes any number of values).
+- What stays V8's own is exact by definition: `abs ceil clz32 f16round floor fround imul max min round sign sqrt sumPrecise trunc`. A test lists them, so a new function in a later V8 is seen.
+- **The `**` operator** cannot be replaced at run time. The compile step now targets ES2015, which has no such operator, so the TypeScript compiler writes `a ** b` as `Math.pow(a, b)`. The cost: other newer syntax (private fields, `?.`, `??`) is rewritten to older forms too, which is a little slower where a rule uses it. Rejected: scanning rule source for `**` and refusing it (cannot be done exactly without a parser); leaving it (a hole in invariant 3).
+
+Tests, in `crates/script/tests/math.rs`, run by CI on Linux, Windows and macOS ARM64:
+
+- `math_functions_give_the_recorded_bits_on_every_machine`: for each of 24 functions, a hash over the raw 64-bit results of 20 000 calls, not rounded, equal to the file recorded on the development machine. `tanh` and `pow` are among them.
+- `only_exact_math_functions_are_the_engines_own`, `the_hosts_math_keeps_javascripts_edge_cases`, `the_power_operator_goes_through_the_hosts_pow`.
+
+The M3 worlds did not change: the recorded hashes still match.
+
+Cost, on the development machine: a call from script into the host is slower than V8's inlined math. The benchmark rule that does 20 000 steps of math per tick went from 1029 to 2082 µs per tick. The other four benchmark rules did not change. V8 has a faster way to call host functions ("fast API calls"); it is not used.
+
+Not covered: number formatting and parsing are V8's own. They are specified exactly by the language, so they should not differ; no test checks it.

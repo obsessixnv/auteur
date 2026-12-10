@@ -8,3 +8,5 @@ publish = false
 [dependencies]
 kernel = { path = "../kernel" }
 v8 = "=158.1.0"
+# The math functions of rules: the same bits on every machine (decision 0006).
+libm = "=0.2.16"

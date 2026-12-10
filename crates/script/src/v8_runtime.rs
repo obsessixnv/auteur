@@ -29,6 +29,10 @@ impl V8 {
         ISOLATE.with_borrow_mut(|isolate| {
             v8::scope!(let scope, isolate);
             let context = v8::Context::new(scope, Default::default());
+            {
+                let scope = &mut v8::ContextScope::new(scope, context);
+                install_math(scope, context);
+            }
             Self {
                 context: v8::Global::new(scope, context),
             }
@@ -143,4 +147,52 @@ impl V8 {
         }
         Ok(out)
     }
+}
+
+/// One host function per math function, from the `libm` crate.
+macro_rules! math_functions {
+    (one: $($one:ident)*; two: $($two:ident)*) => {
+        $(fn $one(
+            scope: &mut v8::PinScope<'_, '_>,
+            args: v8::FunctionCallbackArguments,
+            mut rv: v8::ReturnValue,
+        ) {
+            let x = args.get(0).number_value(scope).unwrap_or(f64::NAN);
+            rv.set_double(libm::$one(x));
+        })*
+        $(fn $two(
+            scope: &mut v8::PinScope<'_, '_>,
+            args: v8::FunctionCallbackArguments,
+            mut rv: v8::ReturnValue,
+        ) {
+            let x = args.get(0).number_value(scope).unwrap_or(f64::NAN);
+            let y = args.get(1).number_value(scope).unwrap_or(f64::NAN);
+            rv.set_double(libm::$two(x, y));
+        })*
+
+        /// Puts the functions on a global object `__math`. The prelude moves
+        /// them onto `Math` and removes the object.
+        fn install_math(scope: &mut v8::PinScope<'_, '_>, context: v8::Local<v8::Context>) {
+            let math = v8::Object::new(scope);
+            $(
+                let name = v8::String::new(scope, stringify!($one)).unwrap();
+                let function = v8::Function::new(scope, $one).unwrap();
+                math.set(scope, name.into(), function.into());
+            )*
+            $(
+                let name = v8::String::new(scope, stringify!($two)).unwrap();
+                let function = v8::Function::new(scope, $two).unwrap();
+                math.set(scope, name.into(), function.into());
+            )*
+            let name = v8::String::new(scope, "__math").unwrap();
+            context.global(scope).set(scope, name.into(), math.into());
+        }
+    };
+}
+
+// V8's own versions of these, and the C library's, do not give the same bits
+// on every system (decision 0006). `sqrt` is exact everywhere and stays V8's.
+math_functions! {
+    one: sin cos tan asin acos atan sinh cosh tanh asinh acosh atanh exp expm1 log log1p log2 log10 cbrt;
+    two: atan2 pow hypot
 }

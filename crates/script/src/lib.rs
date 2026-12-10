@@ -25,10 +25,12 @@ const STATE_STRIDE: usize = 14;
 const COMMAND_STRIDE: usize = 5;
 const PUSH: f64 = 1.0;
 
-/// Runs a script in a new, bare script context and returns its value as a
-/// string. For tests of the runtime itself.
+/// Runs a script in a new script context, set up as it is for rules, and
+/// returns its value as a string. For tests of the runtime itself.
 pub fn probe(js: &str) -> Result<String> {
-    v8_runtime::V8::new().eval("probe.js", js)
+    let mut runtime = v8_runtime::V8::new();
+    runtime.eval("prelude.js", PRELUDE)?;
+    runtime.eval("probe.js", js)
 }
 
 /// A set of rules, loaded and ready to run.
