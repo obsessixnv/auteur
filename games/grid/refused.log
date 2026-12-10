@@ -1,0 +1,7 @@
+# tick x y z
+5 1 0 0  # into a wall at (1,0): refused, no turn
+10 0 0 1
+15 0 0 1  # the token is moving: ignored
+40 -1 0 0  # off the board: refused
+45 1 0 1  # two axes at once: not a turn
+50 0 0 1

@@ -52,6 +52,7 @@ crates/net/        two peers: host, client, link (Lightyear)                    
 crates/render/     off-screen drawing of the world, films                          (F2)
 review/            local review page                                               (M5)
 scenes/            test scenes as text
+games/             four small games of the spread test: world, rules, inputs
 docs/decisions/    one file per decision: NNNN-short-title.md
 docs/milestones/   one report per milestone
 ```

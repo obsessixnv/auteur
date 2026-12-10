@@ -1,0 +1,46 @@
+# Menu: a settings screen with three switches, made of bodies.
+# The cursor (10) stands beside one row. Each row has a knob (11, 12, 13) that
+# is at x = 0 when the setting is off and at x = 1 when it is on.
+# The settings are the state of this world: where the knobs are.
+
+world.gravity 0 0 0
+
+# the panel
+1.body static
+1.shape box 4.4 3.6 0.1
+1.position 0 1 -0.3
+
+10.body dynamic
+10.shape ball 0.18
+10.position -1.2 2 0
+
+# row 0
+21.body static
+21.shape box 1.5 0.12 0.1
+21.position 0.5 2 -0.15
+
+11.body dynamic
+11.shape box 0.4 0.4 0.2
+11.position 0 2 0
+
+# row 1
+22.body static
+22.shape box 1.5 0.12 0.1
+22.position 0.5 1 -0.15
+
+12.body dynamic
+12.shape box 0.4 0.4 0.2
+12.position 0 1 0
+
+# row 2
+23.body static
+23.shape box 1.5 0.12 0.1
+23.position 0.5 0 -0.15
+
+13.body dynamic
+13.shape box 0.4 0.4 0.2
+13.position 0 0 0
+
+50.view 35
+50.position 0 1 8
+50.target 0 1 0

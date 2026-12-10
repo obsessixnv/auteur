@@ -1,0 +1,4 @@
+# tick x y z: turns far apart, so that the pieces go to sleep in between
+5 0 0 1
+300 0 0 1
+600 1 0 0

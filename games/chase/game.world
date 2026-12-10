@@ -1,0 +1,40 @@
+# Chase: a real-time game in 3D.
+# The player (10) is steered by the input and must reach the goal plate (30).
+# The chaser (20) rolls after the player. If it touches the player, both stop.
+
+world.gravity 0 -9.81 0
+
+1.body static
+1.shape box 30 1 20
+1.position 4 -0.5 0
+
+10.body dynamic
+10.shape ball 0.4
+10.position 0 0.4 0
+
+20.body dynamic
+20.shape ball 0.45
+20.position -5 0.45 0
+
+# the goal: a thin plate on the floor
+30.body static
+30.shape box 1.6 0.02 1.6
+30.position 10 0.01 0
+
+# a wall between the start and the goal
+40.body static
+40.shape box 0.5 1.2 5
+40.position 5 0.6 0
+
+# loose boxes in the way round the wall
+41.body dynamic
+41.shape box 0.5 0.5 0.5
+41.position 5 0.25 3.4
+
+42.body dynamic
+42.shape box 0.5 0.5 0.5
+42.position 5 0.25 4.2
+
+50.view 45
+50.position 3 11 12
+50.target 4 0 0

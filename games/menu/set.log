@@ -1,0 +1,11 @@
+# tick x y z
+5 1 0 0     # row 0 on
+40 0 1 0    # up from the top row: nowhere to go
+45 0 -1 0   # down to row 1
+50 1 0 0    # the cursor is moving: ignored
+80 0 -1 0   # down to row 2
+110 1 0 0   # row 2 on
+140 1 0 0   # already on: nothing
+150 0 1 0   # up to row 1
+180 0 1 0   # up to row 0
+210 -1 0 0  # row 0 off

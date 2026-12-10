@@ -1,0 +1,3 @@
+# tick x y z: 11 m/s forward, 4 m/s up
+30 110 40 0
+90 0 200 0  # the ball has left the tee: this does nothing

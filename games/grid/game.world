@@ -1,0 +1,61 @@
+# Grid: a turn-based game on a 5 by 5 board.
+# The token (10) moves one cell per turn. Walls are bodies 100 to 199.
+# The exit is the cell under body 30. Body 20 is a bead that counts the turns:
+# it moves one cell along its rail for every turn taken.
+# Nothing falls here: the rules move the pieces, one cell at a time.
+
+world.gravity 0 0 0
+
+1.body static
+1.shape box 5 0.2 5
+1.position 2 -0.1 2
+
+# the rail of the turn counter
+2.body static
+2.shape box 13 0.1 0.3
+2.position 6 -0.05 -2
+
+10.body dynamic
+10.shape ball 0.3
+10.position 0 0.35 0
+
+20.body dynamic
+20.shape box 0.3 0.3 0.3
+20.position 0 0.2 -2
+
+# the exit: a thin plate on the board
+30.body static
+30.shape box 0.8 0.02 0.8
+30.position 4 0.01 4
+
+100.body static
+100.shape box 0.9 0.6 0.9
+100.position 1 0.3 0
+
+101.body static
+101.shape box 0.9 0.6 0.9
+101.position 1 0.3 1
+
+102.body static
+102.shape box 0.9 0.6 0.9
+102.position 1 0.3 3
+
+103.body static
+103.shape box 0.9 0.6 0.9
+103.position 3 0.3 1
+
+104.body static
+104.shape box 0.9 0.6 0.9
+104.position 3 0.3 2
+
+105.body static
+105.shape box 0.9 0.6 0.9
+105.position 3 0.3 4
+
+106.body static
+106.shape box 0.9 0.6 0.9
+106.position 2 0.3 3
+
+50.view 40
+50.position 2 9 8.5
+50.target 2 0 1.6
