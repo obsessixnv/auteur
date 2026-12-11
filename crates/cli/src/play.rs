@@ -279,6 +279,25 @@ mod tests {
     }
 
     #[test]
+    fn the_default_controls_give_the_documented_actions() {
+        let keys = Keys::parse(KEYS).unwrap();
+        for (names, expected) in [
+            ("left a", "1:left 1:x=-1"),
+            ("right d", "1:right 1:x"),
+            ("up w", "1:forward 1:up 1:z=-1"),
+            ("down s", "1:back 1:down 1:z"),
+            ("space", "1:fire 1:jump"),
+            ("enter", "1:ok"),
+            ("e", "1:on"),
+            ("q", "1:off"),
+        ] {
+            for name in names.split_whitespace() {
+                assert_eq!(keys.input(&held(&[name])).to_text(), expected, "{name}");
+            }
+        }
+    }
+
+    #[test]
     fn what_is_written_down_reads_back_as_the_same_inputs() {
         // The input of eight ticks, with two players, values and a gap.
         let ticks = [
