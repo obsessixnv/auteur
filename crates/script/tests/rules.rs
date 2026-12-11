@@ -586,3 +586,88 @@ fn rule_files_share_code_through_reference_lines() {
         files.iter().map(|f| &f.0).collect::<Vec<_>>()
     );
 }
+
+#[test]
+fn the_type_checker_has_no_date_constructor_or_date_type() {
+    let dir = work("no_date");
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("clock.ts"), "rule('clock', w => {\n  const now: Date = new Date();\n  w.report('wrong', Date.now());\n});").unwrap();
+    let err = compile(&dir, &work("no_date_out")).unwrap_err().to_string();
+    println!("{err}");
+    for line in ["clock.ts(2,", "clock.ts(3,"] {
+        assert!(
+            err.lines().any(|e| e.contains(line) && e.contains("Date")),
+            "{err}"
+        );
+    }
+}
+
+#[test]
+fn an_endless_rule_is_interrupted_by_name_without_committing_the_tick() {
+    let mut kernel = yard();
+    let before = kernel.state_hash();
+    let mut rules = Rules::load(&js(
+        "loop.js",
+        "
+        rule('a', w => w.set('turns', 42));
+        rule('endless', w => { try { for (;;) {} } catch (e) {} });
+        rule('z', w => w.report('wrong'));
+    ",
+    ))
+    .unwrap();
+    let err = rules
+        .run(&mut kernel, &Input::default())
+        .unwrap_err()
+        .to_string();
+    println!("{err}");
+    assert!(
+        err.contains("rule \"endless\"") && err.contains("budget"),
+        "{err}"
+    );
+    assert_eq!(kernel.tick(), 0);
+    assert_eq!(kernel.state_hash(), before);
+    assert!(kernel.snapshot().edits.is_empty());
+    // Termination must be cleared on this same isolate.
+    play(&mut kernel, "rule('fixed', w => w.set('turns', 7));", 1).unwrap();
+    assert_eq!(kernel.structure().values["turns"], 7.0);
+}
+
+#[test]
+fn outside_state_is_refused_when_the_set_loads_including_shared_files() {
+    for source in [
+        "let count = 0; rule('a', w => w.set('turns', ++count));",
+        "var count; rule('a', w => { count = w.tick; });",
+        "const box = { n: 0 }; rule('a', w => { box.n++; });",
+        "const stack = []; rule('a', w => stack.push(w.tick));",
+        "const data = { scores: [] }; rule('a', w => { const alias = data.scores; alias.push(w.tick); });",
+        "const run = (() => { let n = 0; return w => n++; })(); rule('a', run);",
+        "rule('a', w => { globalThis.state = w.tick; });",
+        "rule('a', w => { Math.saved = w.tick; });",
+        "function escape() { let n = 0; return () => n++; } rule('a', escape());",
+    ] {
+        let Err(err) = Rules::load(&js("bad.js", source)) else {
+            panic!("loaded {source}")
+        };
+        assert!(err.to_string().contains("outside a rule"), "{err}");
+    }
+    let mut files = js("library.js", "const shared = {n: 0};");
+    files.extend(js("game.js", "rule('a', w => { shared.n = w.tick; });"));
+    let Err(err) = Rules::load(&files) else {
+        panic!("mutable shared data loaded")
+    };
+    assert!(
+        err.to_string().contains("game.js") && err.to_string().contains("outside state"),
+        "{err}"
+    );
+
+    // Local variables, literal constants, helpers and misleading comments are fine.
+    let mut kernel = yard();
+    play(
+        &mut kernel,
+        "/* let saved = 0 */ const rates = [1, 2]; function add(x) { let y = x; return ++y; }
+        rule('a', w => { let n = 0; for (const r of rates) n += r; w.set('turns', add(n)); });",
+        2,
+    )
+    .unwrap();
+    assert_eq!(kernel.structure().values["turns"], 4.0);
+}

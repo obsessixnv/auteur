@@ -8,7 +8,10 @@
 //!
 //! Nothing of Bevy appears here or in the author API.
 
+mod budget;
+mod check;
 mod compile;
+mod standard_library;
 mod v8_runtime;
 
 pub use compile::{RuleDir, compile};
@@ -41,12 +44,13 @@ impl Rules {
     /// Loads rule files, given as `(file name, JavaScript)`, into a new script
     /// context. Nothing is carried over from any earlier set of rules.
     pub fn load(files: &[(String, String)]) -> Result<Self> {
+        let bindings = check::bindings(files)?;
         let mut runtime = v8_runtime::V8::new();
         runtime.eval("prelude.js", PRELUDE)?;
         for (name, js) in files {
             runtime.eval(name, js)?;
         }
-        let names = runtime.eval("seal", "__seal()")?;
+        let names = runtime.eval("seal", &format!("__seal([{bindings}])"))?;
         Ok(Self {
             runtime,
             names: names.lines().map(str::to_string).collect(),

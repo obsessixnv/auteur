@@ -21,6 +21,8 @@
 //   set <name> <number> | look <id> <position> <target> | report <result> <score>
 "use strict";
 (() => {
+  const enter = globalThis.__enter;
+  delete globalThis.__enter;
   const STRIDE = 19;
   const rules = new Map();
   let order = null;
@@ -230,7 +232,15 @@
     rules.set(name, run);
   };
 
-  globalThis.__seal = () => {
+  globalThis.__seal = (bindings) => {
+    const seen = new Set();
+    function freeze(value) {
+      if (value === null || (typeof value !== "object" && typeof value !== "function") || seen.has(value)) return;
+      seen.add(value);
+      for (const child of Object.values(value)) freeze(child);
+      Object.freeze(value);
+    }
+    for (const value of [...bindings, ...rules.values(), Body.prototype, Math, Array.prototype, Object.prototype]) freeze(value);
     order = [...rules.keys()].sort();
     return order.join("\n");
   };
@@ -290,6 +300,7 @@
     read(extras);
     out = [];
     for (const name of order) {
+      enter(name);
       try {
         rules.get(name)(world);
       } catch (e) {

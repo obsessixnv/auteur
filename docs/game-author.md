@@ -6,8 +6,8 @@ A game is text files in one directory:
 
 | File | What it holds | Who changes it |
 | --- | --- | --- |
-| `game.world` | the bodies, joints, values, views, labels and intents of the world | you |
-| `game.director` | tolerances for the judges, and values marked as fixed | the director only |
+| `game.world` | the bodies, joints, values, views and labels of the world | you |
+| `game.director` | intents, anchors, tolerances and values marked as fixed | the director only |
 | `rules/*.ts` | the rules of the game, in TypeScript | you |
 | `*.log` | recorded input: what each player holds, and when | you |
 
@@ -15,7 +15,7 @@ You run the game with the `eng` program. The world is simulated at 60 ticks per 
 
 ## 1. The world file
 
-One value per line: `owner.field value`. The owner is `world`, `value` or a stable ID (a whole number you choose; it never changes). Lines may come in any order. `#` starts a comment. Lengths are in metres, angles in radians, +Y is up.
+One value per line: `owner.field value`. The owner is `world`, `value` or a stable ID (a whole number you choose; it never changes). End every world with a line containing only `world.complete`. The engine refuses a file missing that line, even when every earlier line is valid. Add new values above the marker in any order. `#` starts a comment. Lengths are in metres, angles in radians, +Y is up.
 
 ```text
 world.gravity 0 -9.81 0        # optional; this is the default
@@ -35,6 +35,7 @@ world.gravity 0 -9.81 0        # optional; this is the default
 50.view 45                     # a place the world is seen from: vertical field of view in degrees
 50.position 3 11 12            # where the eye is
 50.target 4 0 0                # the point it looks at
+world.complete
 ```
 
 A world needs a view only if you want pictures of it. A rule can move a view (section 2).
@@ -84,7 +85,7 @@ Joints tie two bodies together. Anchors are points in each body's own frame.
 
 A joint cannot join two static bodies. Every number must be finite, a size must be greater than 0, and a key may be given once. A file with any error is rejected whole and the running world stays as it was.
 
-Intents say what should be true of the world. Judges measure them (section 5). Each intent needs a tolerance in the director's file, so do not add an intent unless the director has given you one.
+Intents say what should be true of the world. Judges measure them (section 5). These lines belong exclusively to the director in `game.director`. The two bodies must be different. The anchors of joints stay in `game.world`.
 
 ```text
 30.intent hold 4 5             # a point of body 4 stays on a point of body 5
@@ -93,6 +94,9 @@ Intents say what should be true of the world. Judges measure them (section 5). E
 31.intent touch 4 5            # the surfaces of 4 and 5 meet with no gap
 32.intent plant 6 1            # a point of 6 does not slide on 1 while they touch
 32.anchor1 0 -0.04 0
+30.tolerance 0.02
+31.tolerance 0.01
+32.tolerance 0.05
 ```
 
 ## 2. Rules
@@ -192,7 +196,8 @@ rule("steer", (world) => {
 
 What you must know:
 
-- **A rule keeps no state.** Do not keep anything in variables outside the function: they are lost whenever a rule file is reloaded and when a world is restored from a snapshot. What the game must remember is a **value** of the world file: read it with `world.value`, change it with `world.set`.
+- **A rule keeps no state.** The loader accepts direct `rule("name", callback)` registrations, synchronous helpers and `const` literal data at file scope. Constants are frozen. Put `let` and scratch arrays inside a function. Use `world.value` and `world.set` for anything the game must remember between ticks.
+- Each rule has 250 ms to return. A timeout names the rule and discards all commands for that tick.
 - **Commands take effect together, after the last rule of the tick**, in this order whatever order you made them in: remove, add, place and turn, stop, push, set, look, report. A rule does not see what any rule asked for in the same tick: after `world.set("turns", 3)`, `world.value("turns")` is still the old number until the next tick. Rules run in the order of their names; if two rules set one value, the later one stands.
 - **Say how the game ends.** `world.report("won", score)` states the outcome. The world goes on; `world.outcome` is then set, and your rules decide what a finished game does (usually `if (world.outcome) return;`).
 - **Do not write a size twice.** A rule can read `body.shape`, so a radius or the size of a plate is in the world file only. A number your rules need that is not a size is a value in the world file (`value.cell 1`).
@@ -230,7 +235,7 @@ The older form `tick x y z` (four whole numbers) is still read: it gives player 
 
 ## 4. Running a game
 
-`eng` is at `target/debug/eng` in the repository (build it with `cargo build`). The rule files are compiled with the TypeScript that `npm install` put in the repository's `node_modules`, which `eng` looks for in the rules directory and the directories above it. So keep the game's directory inside the repository, or set `ENG_TSC` to the path of the `tsc` program.
+`eng` is at `target/debug/eng` in the repository (build it with `cargo build`). Loading rules needs Node on the path and the TypeScript that `npm install` put in the repository's `node_modules`, which `eng` looks for in the rules directory and the directories above it. So keep the game's directory inside the repository, or set `ENG_TSC` to the path of the `tsc` program.
 
 Keep one world running and talk to it, one command per line:
 
@@ -299,9 +304,9 @@ If your game names its actions differently or needs values, put a file `play.key
 | `foot_sliding` | each `plant` intent: how fast the anchor moves over the other body while they touch | m/s |
 | `joint_limits` | each joint: how far it is past its limits | rad or m |
 
-A judge with no measured tick says `no evidence`, and that is a fail. For 30 ticks after a change to the world file or a `fork`, the judges take no numbers, because a changed value jolts the world.
+Sliding needs two consecutive ticks of contact. A single observation with `judge 0` always lacks that evidence. A judge with no measured tick says `no evidence`, and that is a fail. For 30 ticks after a change to the world file or a `fork`, the judges take no numbers, because a changed value jolts the world.
 
-`game.director`, beside `game.world`, belongs to the director. It holds the tolerances (`30.tolerance 0.02`, `world.joint_tolerance 0.01`) and marks values that must not change (`90.fixed 30 5.position`). Do not edit it: a session uses the values it had when it started, reports any difference as a FAIL, and refuses a change to a fixed value. A world with no intents needs no director's file.
+`game.director`, beside `game.world`, belongs to the director. It holds the intents, their anchors, the tolerances (`30.tolerance 0.02`, `world.joint_tolerance 0.01`) and marks values that must not change (`90.fixed 30 5.position`). Do not edit it: a session uses the values it had when it started, reports any difference as a FAIL, and refuses a change to a fixed value. A world with no intents needs no director's file.
 
 ## 6. A whole small game
 
@@ -335,6 +340,7 @@ value.taken 0
 
 60.label SHOTS: {taken} OF {shots}
 60.position 5 3.5 0
+world.complete
 ```
 
 `rules/shot.ts`: each press of `fire` is a new ball from the tee, and the game is won when the box is lower than the table's top.

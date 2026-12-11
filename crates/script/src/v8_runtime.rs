@@ -10,7 +10,7 @@ thread_local! {
     /// thread dropped in the reverse order they were made, which sets of rules
     /// that replace each other cannot promise. So every set of rules gets a
     /// context of its own in this one isolate.
-    static ISOLATE: RefCell<v8::OwnedIsolate> = {
+    pub(super) static ISOLATE: RefCell<v8::OwnedIsolate> = {
         INIT.call_once(|| {
             let platform = v8::new_default_platform(0, false).make_shared();
             v8::V8::initialize_platform(platform);
@@ -32,6 +32,9 @@ impl V8 {
             {
                 let scope = &mut v8::ContextScope::new(scope, context);
                 install_math(scope, context);
+                let name = v8::String::new(scope, "__enter").unwrap();
+                let enter = v8::Function::new(scope, crate::budget::enter).unwrap();
+                context.global(scope).set(scope, name.into(), enter.into());
             }
             Self {
                 context: v8::Global::new(scope, context),
@@ -42,6 +45,10 @@ impl V8 {
 
 /// The exception a try-catch scope caught, as `file:line: message`.
 fn exception(tc: &mut v8::PinnedRef<'_, v8::TryCatch<v8::HandleScope>>) -> kernel::Error {
+    if tc.has_terminated() {
+        // The watchdog reports the interrupted rule after V8 has unwound.
+        return "script terminated".into();
+    }
     let Some(exception) = tc.exception() else {
         return "script failed without an exception".into();
     };
@@ -60,7 +67,9 @@ fn exception(tc: &mut v8::PinnedRef<'_, v8::TryCatch<v8::HandleScope>>) -> kerne
 impl V8 {
     /// Runs a script in the global scope and returns its value as a string.
     pub fn eval(&mut self, name: &str, js: &str) -> Result<String> {
-        ISOLATE.with_borrow_mut(|isolate| self.eval_in(isolate, name, js))
+        crate::budget::run(name, || {
+            ISOLATE.with_borrow_mut(|isolate| self.eval_in(isolate, name, js))
+        })
     }
 
     /// Calls `__tick` of the prelude and returns the commands of the rules,
@@ -72,7 +81,9 @@ impl V8 {
         input: [f64; 3],
         extras: &str,
     ) -> Result<String> {
-        ISOLATE.with_borrow_mut(|isolate| self.tick_in(isolate, state, tick, input, extras))
+        crate::budget::run("script host", || {
+            ISOLATE.with_borrow_mut(|isolate| self.tick_in(isolate, state, tick, input, extras))
+        })
     }
 
     fn eval_in(&self, isolate: &mut v8::OwnedIsolate, name: &str, js: &str) -> Result<String> {

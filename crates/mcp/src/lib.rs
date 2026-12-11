@@ -57,7 +57,7 @@ pub const COMMANDS: &[Command] = &[
     Command {
         name: "judge",
         argument: Some(("ticks", true)),
-        about: "Apply what changed in the files, then run this many ticks while every judge measures the world after each tick. Gives one line per measured thing: pass or FAIL, the worst number, its unit, the tick it happened at, and the tolerance from the director's file. If the director's file no longer says what it said when this session started, each such line is listed as a FAIL and the run fails. With 0 ticks, measures the world as it is now. A changed value jolts the world, so for 30 ticks after a change to the world file or a `fork` the judges take no numbers: those ticks show as not measured, and a judge with no measured tick fails with `no evidence`.",
+        about: "Apply what changed in the files, then run this many ticks while every judge measures the world after each tick. Gives one line per measured thing: pass or FAIL, the worst number, its unit, the tick it happened at, and the tolerance from the director's file. If the director's file no longer says what it said when this session started, each such line is listed as a FAIL and the run fails. With 0 ticks, measures the world now. Sliding needs two consecutive touching ticks, so every plant has no evidence at 0. A changed value jolts the world, so for 30 ticks after a change to the world file or a `fork` the judges take no numbers: those ticks show as not measured, and a judge with no measured tick fails with `no evidence`.",
     },
     Command {
         name: "fork",
@@ -310,18 +310,21 @@ impl Session {
     /// Applies the changes in the world file and in the rule files, and lists
     /// them. If either has an error, neither is applied.
     fn sync(&mut self, out: &mut String) -> Result<()> {
-        // The rules first: loading them does not touch the world, so if the
-        // world file is then rejected, nothing has happened to the world.
-        let mut listed = String::new();
-        if let Some(rules) = &mut self.rules {
-            for file in rules.sync()? {
-                writeln!(listed, "rules {file}")?;
-            }
-        }
+        let candidate = self
+            .rules
+            .as_ref()
+            .map(RuleDir::prepare)
+            .transpose()?
+            .flatten();
         for change in self.store.sync(&mut self.kernel)? {
             writeln!(out, "{change}")?;
         }
-        out.push_str(&listed);
+        if let Some((new, changed)) = candidate {
+            self.rules = Some(new);
+            for file in changed {
+                writeln!(out, "rules {file}")?;
+            }
+        }
         Ok(())
     }
 }

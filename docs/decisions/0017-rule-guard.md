@@ -1,0 +1,34 @@
+# 0017. Reject outside state and interrupt overdue rules
+
+12 December 2026. The director decided to refuse stateful rules at load,
+remove Date and stop a rule over budget. The implementation and limits
+are **provisional, chosen unattended**. This updates 0006 and 0007.
+
+* The pinned TypeScript 7 compiler receives a private copy of its ES2023
+  declarations without Date or its constructor. The installed files are
+  untouched. The test checks both use as a type and use as a value.
+* Before V8 runs any file, the TypeScript parser inspects the emitted
+  JavaScript of the whole rule set, including shared files. The parser
+  bridge uses the already installed Node and TypeScript packages in a
+  development checkout. It sends source over stdin to a virtual project.
+  A text search would misclassify comments and local variables. Running a
+  rule twice would miss a conditional write and could itself hang.
+* Direct registrations, synchronous helpers and literal constants can
+  live at file scope. Mutable variables belong inside a callback. Keep
+  cross-tick state in the world. The check rejects direct writes to
+  outside data and factory closures. V8 also freezes constant data at
+  load. This is a conservative authoring check. Computed or indirect
+  writes may fail at execution time. It is not a security sandbox.
+* A failed reload keeps both the previous rules and the previous world.
+  A single sleeping worker per V8 isolate can interrupt an execution.
+  Each rule has 250 ms, about fifteen 60 Hz ticks. Script loading and the
+  host entry point have a separate two-second guard. Neither deadline
+  advances the world. A timeout is an error, all commands from that tick
+  are discarded, and the isolate can run again. These elapsed-time
+  limits can fire under heavy scheduling delays. V8 exposes an interrupt
+  handle, with no portable instruction counter in this API.
+
+To undo the parser choice, replace `script::check` and its embedded
+`rule_check.mjs`, keeping the load-time tests. To replace the declaration
+filter, change `script::standard_library`. To retune the watchdog, change
+`RULE` or `LOAD` in `script::budget`.

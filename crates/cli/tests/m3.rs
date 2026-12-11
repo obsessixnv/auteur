@@ -250,3 +250,35 @@ fn m3_runs_with_rules_repeat_and_match_the_recorded_hashes() {
         assert_eq!(hashes.lines().count(), 601);
     }
 }
+
+#[test]
+fn m3_refused_files_preserve_both_rules_and_world_in_the_running_session() {
+    let dir = rules_dir("m3_atomic");
+    let mut live = Live::start(&dir);
+    let unchanged = live.ok("step 10");
+    let file = dir.join("drive.ts");
+    let world = dir.with_extension("world");
+    let good = std::fs::read_to_string(&world).unwrap();
+    let status = live.ask("status");
+    for source in [
+        "let i = 0; rule('count', w => w.body(10)?.push(++i, 0, 0));",
+        "rule('clock', w => w.body(10)?.push(Date.now(), 0, 0));",
+    ] {
+        std::fs::write(&file, source).unwrap();
+        let reply = live.ask("step 1");
+        assert!(
+            reply[0].starts_with("error") && reply[0].contains("drive.ts"),
+            "{reply:?}"
+        );
+        println!("{}", reply[0]);
+        assert_eq!(live.ask("status"), status);
+    }
+    std::fs::write(&file, "rule('new', w => w.body(10)?.push(1, 0, 0));").unwrap();
+    std::fs::write(&world, "").unwrap();
+    assert!(live.ask("sync")[0].contains("world.complete"));
+    assert_eq!(live.ask("status"), status);
+    std::fs::write(&world, good).unwrap();
+    assert_eq!(live.ask("sync"), ["rules drive.ts", &unchanged]);
+    assert!(live.ask("status").iter().any(|l| l == "rules new sway"));
+    live.quit();
+}
