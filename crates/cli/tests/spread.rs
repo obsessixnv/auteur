@@ -11,7 +11,7 @@ use std::{
     collections::BTreeMap,
     io::{Read, Write},
     process::{Command, Stdio},
-    sync::mpsc,
+    sync::{Arc, Mutex, mpsc},
     time::Duration,
 };
 
@@ -43,32 +43,50 @@ fn live(game: &str, log: &str, commands: &str) -> String {
         .args(["--inputs", &format!("{dir}/{log}")])
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
         .spawn()
         .unwrap();
-    // Both pipes are served from threads of their own, so neither side can
-    // wait for the other for ever.
+    // Each pipe is served from a thread of its own, so neither side can wait
+    // for the other for ever. What has been read so far is kept where the
+    // watchdog can print it: a run that hangs then says how far it came.
     let mut stdin = child.stdin.take().unwrap();
     let commands = commands.to_string();
     std::thread::spawn(move || {
         let _ = stdin.write_all(commands.as_bytes());
     });
-    let mut stdout = child.stdout.take().unwrap();
     let (done, wait) = mpsc::channel();
-    std::thread::spawn(move || {
-        let mut out = String::new();
-        let _ = stdout.read_to_string(&mut out);
-        let _ = done.send(out);
-    });
-    match wait.recv_timeout(PATIENCE) {
-        Ok(out) => {
-            child.wait().unwrap();
-            out
-        }
-        Err(_) => {
+    let mut so_far = Vec::new();
+    let pipes: [Box<dyn Read + Send>; 2] = [
+        Box::new(child.stdout.take().unwrap()),
+        Box::new(child.stderr.take().unwrap()),
+    ];
+    for (which, mut pipe) in pipes.into_iter().enumerate() {
+        let text = Arc::new(Mutex::new(String::new()));
+        so_far.push(text.clone());
+        let done = done.clone();
+        std::thread::spawn(move || {
+            let mut chunk = [0u8; 4096];
+            while let Ok(n @ 1..) = pipe.read(&mut chunk) {
+                *text.lock().unwrap() += &String::from_utf8_lossy(&chunk[..n]);
+            }
+            let _ = done.send(which);
+        });
+    }
+    let read = |which: usize| so_far[which].lock().unwrap().clone();
+    // Both pipes end when `eng` does.
+    for _ in 0..2 {
+        if wait.recv_timeout(PATIENCE).is_err() {
             let _ = child.kill();
-            panic!("{game} {log}: `eng live` did not end in {PATIENCE:?}");
+            panic!(
+                "{game} {log}: `eng live` did not end in {PATIENCE:?}\nit wrote:\n{}\nand to stderr:\n{}",
+                read(0),
+                read(1)
+            );
         }
     }
+    child.wait().unwrap();
+    eprint!("{}", read(1));
+    read(0)
 }
 
 /// Plays `games/<game>` with one input log for some ticks. Plays it twice:
