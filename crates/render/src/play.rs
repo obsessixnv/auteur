@@ -1,0 +1,127 @@
+//! Play mode: the world in a window, drawn as pictures are drawn.
+//!
+//! This is the one place where the engine opens a window and reads the
+//! keyboard. It does not simulate: once per frame of the window it hands the
+//! keys that are held to the game and draws what the game gives back. The
+//! game decides how many ticks have passed.
+
+use crate::{Colours, Label, Result, Size, Stage, View};
+use bevy::{
+    app::{PanicHandlerPlugin, TerminalCtrlCHandlerPlugin},
+    log::LogPlugin,
+    prelude::*,
+    window::{PrimaryWindow, WindowResolution},
+};
+use kernel::{BodyState, Scene};
+
+/// What the window shows in a frame.
+pub struct Shown {
+    /// What the world is made of, with its values.
+    pub scene: Scene,
+    /// Where every body is, in the order of their IDs.
+    pub bodies: Vec<BodyState>,
+    pub view: View,
+    pub labels: Vec<Label>,
+    pub colours: Colours,
+    /// The text in the bar of the window.
+    pub title: String,
+}
+
+/// Called once per frame of the window with the names of the keys that are
+/// held, in order (`a`, `left`, `space`, `1`, ...). Gives what to draw, or
+/// `None` to close the window.
+pub type Game = Box<dyn FnMut(&[String]) -> Result<Option<Shown>>>;
+
+/// What the game said last, kept so the caller of [`play`] can have it.
+struct Ended(Option<String>);
+
+/// The name of a key: `KeyA` is `a`, `ArrowLeft` is `left`, `Digit1` is `1`,
+/// and every other key is its name in lower-case letters with `_` between
+/// the words (`Space` is `space`, `ShiftLeft` is `shift_left`).
+pub fn key_name(key: KeyCode) -> String {
+    let name = format!("{key:?}");
+    let name = ["Key", "Arrow", "Digit"]
+        .iter()
+        .find_map(|prefix| name.strip_prefix(prefix))
+        .unwrap_or(&name);
+    let mut out = String::new();
+    for c in name.chars() {
+        if c.is_uppercase() && !out.is_empty() {
+            out.push('_');
+        }
+        out.extend(c.to_lowercase());
+    }
+    out
+}
+
+/// One frame: the keys to the game, and the game's world onto the stage.
+fn frame(world: &mut World) {
+    let mut keys: Vec<String> = (world.resource::<ButtonInput<KeyCode>>())
+        .get_pressed()
+        .map(|key| key_name(*key))
+        .collect();
+    keys.sort();
+    let mut game = world.remove_non_send::<Game>().expect("the game is there");
+    let shown = game(&keys);
+    world.insert_non_send(game);
+    let shown = match shown {
+        Ok(Some(shown)) => shown,
+        Ok(None) => {
+            world.write_message(AppExit::Success);
+            return;
+        }
+        Err(e) => {
+            world.non_send_mut::<Ended>().0 = Some(e.to_string());
+            world.write_message(AppExit::Success);
+            return;
+        }
+    };
+    world.resource_scope(|world, mut stage: Mut<Stage>| {
+        stage.place(
+            world,
+            &shown.scene,
+            &shown.bodies,
+            &shown.view,
+            &shown.colours,
+        );
+        stage.write(world, &shown.scene, &shown.view, &shown.labels);
+    });
+    let mut windows = world.query_filtered::<&mut Window, With<PrimaryWindow>>();
+    if let Ok(mut window) = windows.single_mut(world)
+        && window.title != shown.title
+    {
+        window.title = shown.title;
+    }
+}
+
+/// Opens a window and runs the game in it until the game gives `None`, the
+/// game fails, or the window is closed. Call it from the main thread.
+pub fn play(size: Size, title: &str, game: Game) -> Result<()> {
+    let mut app = App::new();
+    app.add_plugins(
+        DefaultPlugins
+            .set(WindowPlugin {
+                primary_window: Some(Window {
+                    title: title.to_string(),
+                    resolution: WindowResolution::new(size.width, size.height),
+                    ..default()
+                }),
+                ..default()
+            })
+            // These three change the whole process: the log, the panic
+            // message and Ctrl+C.
+            .disable::<LogPlugin>()
+            .disable::<TerminalCtrlCHandlerPlugin>()
+            .disable::<PanicHandlerPlugin>(),
+    );
+    let stage = Stage::new(app.world_mut(), None);
+    app.insert_resource(stage);
+    app.insert_non_send(game);
+    app.insert_non_send(Ended(None));
+    app.add_systems(Update, frame);
+    app.run();
+    match app.world_mut().remove_non_send::<Ended>() {
+        Some(Ended(Some(error))) => Err(error.into()),
+        _ => Ok(()),
+    }
+}

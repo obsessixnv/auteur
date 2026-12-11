@@ -1,0 +1,319 @@
+//! `eng play`: a game in a window, played with the keyboard
+//! (docs/decisions/0015).
+//!
+//! The window and the keys are the render crate's. This file turns keys into
+//! the named actions of player 1, runs the rules and the kernel at 60 ticks
+//! a second of the machine's clock, and writes down the input of every tick,
+//! so that a session that was played can be run again without a window and
+//! gives the same world.
+
+use crate::{Args, Session};
+use kernel::{Input, Kernel, Result};
+use std::{cell::RefCell, collections::BTreeMap, fmt::Write as _, rc::Rc, time::Instant};
+
+/// The keys of play mode when the game gives no table of its own. One key
+/// may give several actions, so that one table serves games that name their
+/// actions differently.
+const KEYS: &str = "\
+# key action
+left left
+left x=-1
+a left
+a x=-1
+right right
+right x=1
+d right
+d x=1
+up up
+up forward
+up z=-1
+w up
+w forward
+w z=-1
+down down
+down back
+down z=1
+s down
+s back
+s z=1
+space jump
+space fire
+enter ok
+e on
+q off
+";
+
+/// At most this many ticks are run in one frame of the window. A machine
+/// that cannot keep up plays slower; it does not skip ticks.
+const TICKS_PER_FRAME: u64 = 5;
+
+/// Which actions each key gives to player 1.
+#[derive(Debug, PartialEq)]
+pub struct Keys(BTreeMap<String, Vec<(String, i32)>>);
+
+impl Keys {
+    /// Reads a table: one `key action` or `key action=value` per line.
+    pub fn parse(text: &str) -> Result<Self> {
+        let mut keys: BTreeMap<String, Vec<(String, i32)>> = BTreeMap::new();
+        for (n, line) in text.lines().enumerate() {
+            let line = line.split('#').next().unwrap().trim();
+            if line.is_empty() {
+                continue;
+            }
+            let err = |what: &str| format!("keys line {}: {what}", n + 1);
+            let words: Vec<&str> = line.split_whitespace().collect();
+            let [key, action] = words[..] else {
+                return Err(err("expected `key action` or `key action=value`").into());
+            };
+            let (action, value) = match action.split_once('=') {
+                Some((action, value)) => match value.parse::<i32>() {
+                    Ok(value) if value != 0 => (action, value),
+                    _ => return Err(err("a value is a whole number that is not 0").into()),
+                },
+                None => (action, 1),
+            };
+            if !kernel::is_name(action) {
+                return Err(err(&format!("`{action}` is not an action name")).into());
+            }
+            if key == "escape" {
+                return Err(err("`escape` closes the window and cannot be given an action").into());
+            }
+            keys.entry(key.to_string())
+                .or_default()
+                .push((action.to_string(), value));
+        }
+        Ok(Self(keys))
+    }
+
+    /// What player 1 holds while these keys are held. If two keys give one
+    /// action, the key that comes later in the order of their names stands.
+    pub fn input(&self, held: &[String]) -> Input {
+        let mut input = Input::default();
+        for key in held {
+            for (action, value) in self.0.get(key).into_iter().flatten() {
+                input.hold(1, action, *value);
+            }
+        }
+        input
+    }
+}
+
+/// The lines of an input log that take a world from one tick's input to the
+/// next: for each player, what begins and what ends at `tick`.
+pub fn changes(tick: u64, before: &Input, now: &Input) -> String {
+    let mut by_player: BTreeMap<u32, Vec<String>> = BTreeMap::new();
+    for (player, action, _) in before.iter() {
+        if !now.held(player, action) {
+            by_player
+                .entry(player)
+                .or_default()
+                .push(format!("-{action}"));
+        }
+    }
+    for (player, action, value) in now.iter() {
+        if before.value(player, action) != value {
+            let change = match value {
+                1 => format!("+{action}"),
+                v => format!("+{action}={v}"),
+            };
+            by_player.entry(player).or_default().push(change);
+        }
+    }
+    let mut out = String::new();
+    for (player, changes) in by_player {
+        writeln!(out, "{tick} {player} {}", changes.join(" ")).unwrap();
+    }
+    out
+}
+
+/// What a session of play mode left behind.
+#[derive(Default)]
+struct Played {
+    /// The input of every tick, as an input log.
+    record: String,
+    tick: u64,
+    hash: u64,
+    outcome: Option<kernel::Outcome>,
+}
+
+pub fn play(args: &Args) -> Result<()> {
+    args.allow(&["rules", "inputs", "keys", "record", "for", "view", "size"])?;
+    let file = args.file()?;
+    let world = store::load(&file)?;
+    let view = crate::view_of(&world, args)?;
+    let size = crate::size_of(args)?;
+    let limit = match args.opt("for") {
+        Some(_) => Some(args.num("for")?),
+        None => None,
+    };
+    // The table the command names, or `play.keys` beside the world file, or
+    // the built-in one.
+    let beside = file.with_file_name("play.keys");
+    let keys = match args.opt("keys") {
+        Some(path) => std::fs::read_to_string(path)
+            .map_err(|e| format!("cannot read keys {path}: {e}"))
+            .map(Some)?,
+        None if beside.is_file() => Some(std::fs::read_to_string(&beside)?),
+        None => None,
+    };
+    let keys = Keys::parse(keys.as_deref().unwrap_or(KEYS))?;
+    if std::env::var_os("WAYLAND_DISPLAY").is_none()
+        && std::env::var_os("DISPLAY").is_none()
+        && cfg!(all(unix, not(target_os = "macos")))
+    {
+        return Err("play needs a display: neither WAYLAND_DISPLAY nor DISPLAY is set".into());
+    }
+
+    let mut session = Session::new(Kernel::new(&world.scene), args)?;
+    let name = file.display().to_string();
+    let played = Rc::new(RefCell::new(Played::default()));
+    let result = played.clone();
+    let mut before = Input::default();
+    // The machine's clock is read here and nowhere in the simulation: it
+    // says how many ticks are due, never what a tick does.
+    // It starts at the first frame of the window, so the time the window
+    // takes to open is not played.
+    let mut started: Option<Instant> = None;
+    // Ticks that were due and not run, because the machine was too slow.
+    let mut dropped = 0;
+
+    let window = name.clone();
+    let game = move |held: &[String]| -> Result<Option<render::Shown>> {
+        let name = &window;
+        let done = session.kernel.tick();
+        let ended = held.iter().any(|key| key == "escape") || limit.is_some_and(|l| done >= l);
+        if !ended {
+            let started = *started.get_or_insert_with(Instant::now);
+            let due = (started.elapsed().as_secs_f64() * kernel::TICKS_PER_SECOND as f64) as u64;
+            let behind = due.saturating_sub(done + dropped);
+            let run = behind
+                .min(TICKS_PER_FRAME)
+                .min(limit.map_or(u64::MAX, |l| l - done));
+            dropped += behind - run.min(behind);
+            let pressed = keys.input(held);
+            for _ in 0..run {
+                let tick = session.kernel.tick();
+                let mut input = session.inputs.at(tick);
+                input.merge(&pressed);
+                result.borrow_mut().record += &changes(tick, &before, &input);
+                session.step_with(input.clone())?;
+                before = input;
+            }
+        }
+        let kernel = &mut session.kernel;
+        let bodies = kernel.bodies();
+        let scene = kernel.structure().clone();
+        {
+            let mut played = result.borrow_mut();
+            played.tick = kernel.tick();
+            played.hash = kernel.state_hash();
+            played.outcome = scene.outcome.clone();
+        }
+        if ended {
+            return Ok(None);
+        }
+        // A rule may have moved the view.
+        let seen = (scene.views.iter().find(|v| v.id == view))
+            .ok_or_else(|| format!("view {view} is no longer in the world"))?
+            .clone();
+        let title = match &scene.outcome {
+            Some(o) => format!("{name}: {} {} (tick {})", o.result, o.score, kernel.tick()),
+            None => format!("{name}: tick {}", kernel.tick()),
+        };
+        Ok(Some(render::Shown {
+            scene,
+            bodies,
+            view: seen,
+            labels: world.labels.clone(),
+            colours: world.colours.clone(),
+            title,
+        }))
+    };
+    let run = render::play(size, &name, Box::new(game));
+
+    // What was played is written down even if the game failed at a tick.
+    let played = played.borrow();
+    if let Some(path) = args.opt("record") {
+        let head = format!("# played with `eng play {name}`: {} ticks\n", played.tick);
+        crate::write_file(path, &format!("{head}{}", played.record))?;
+    }
+    run?;
+    if let Some(o) = &played.outcome {
+        println!("outcome {} {}", o.result, o.score);
+    }
+    println!("ok tick {} hash {:016x}", played.tick, played.hash);
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use kernel::InputLog;
+
+    fn held(keys: &[&str]) -> Vec<String> {
+        keys.iter().map(|k| k.to_string()).collect()
+    }
+
+    #[test]
+    fn keys_give_named_actions_to_player_1() {
+        let keys = Keys::parse(KEYS).unwrap();
+        let input = keys.input(&held(&["a", "space", "f7"]));
+        assert_eq!(input.to_text(), "1:fire 1:jump 1:left 1:x=-1");
+        assert!(keys.input(&held(&[])).is_empty());
+        // Two keys for one action: the later key name stands.
+        assert_eq!(keys.input(&held(&["a", "d"])).value(1, "x"), 1);
+
+        let own =
+            Keys::parse("space fire\nspace power=110  # a hard shot\n\n1 power=20\n").unwrap();
+        assert_eq!(own.input(&held(&["space"])).to_text(), "1:fire 1:power=110");
+        for bad in [
+            "space",
+            "space fire now",
+            "space Fire",
+            "space power=0",
+            "space power=x",
+            "escape quit",
+        ] {
+            assert!(Keys::parse(bad).is_err(), "`{bad}` was read");
+        }
+    }
+
+    #[test]
+    fn what_is_written_down_reads_back_as_the_same_inputs() {
+        // The input of eight ticks, with two players, values and a gap.
+        let ticks = [
+            "",
+            "1:left",
+            "1:left 1:jump",
+            "1:left 2:aim=110",
+            "1:power=20 2:aim=-3",
+            "",
+            "",
+            "1:x=3 1:z=-2",
+        ];
+        let inputs: Vec<Input> = (ticks.iter())
+            .map(|t| {
+                if t.is_empty() {
+                    Input::default()
+                } else {
+                    Input::parse(t).unwrap()
+                }
+            })
+            .collect();
+        let mut record = String::new();
+        let mut before = Input::default();
+        for (tick, input) in inputs.iter().enumerate() {
+            record += &changes(tick as u64, &before, input);
+            before = input.clone();
+        }
+        assert!(
+            record.starts_with("1 1 +left\n2 1 +jump\n3 1 -jump\n3 2 +aim=110\n"),
+            "{record}"
+        );
+        let log = InputLog::parse(&record).unwrap();
+        for (tick, input) in inputs.iter().enumerate() {
+            assert_eq!(&log.at(tick as u64), input, "tick {tick}");
+        }
+        assert_eq!(changes(9, &before, &before), "");
+    }
+}

@@ -17,6 +17,7 @@ usage:
   eng resume <snapshot> --ticks N [--inputs <log>] --hashes <out>
   eng film <world> --ticks N [--inputs <log>] --out <dir> [--view ID] [--size WxH] [--hashes <out>]
   eng bench <scene> --ticks N
+  eng play <world> [--rules <dir>] [--keys <file>] [--record <log>] [--inputs <log>] [--for N]
   eng live <world> [--inputs <log>] [--rules <dir>]
   eng mcp <world> [--inputs <log>] [--rules <dir>]
   eng diff <old world> <new world>
@@ -35,6 +36,17 @@ world as the file gives it, tick_00000N.png the world after N ticks. If ffmpeg
 is on the machine it also writes film.mp4. Pictures are 640x360 unless --size
 says otherwise. It prints the paths, and the cost per picture to standard error.
 
+play opens a window and runs the world in it at 60 ticks a second, drawn from
+a view of the world file (the first, or --view ID; --size as for film). The
+keyboard gives named actions to player 1: arrows or WASD give left, right, up
+and forward, down and back (and the actions x and z, which a `driven` body
+reads); space gives jump and fire; enter gives ok; e gives on; q gives off.
+A file `play.keys` beside the world file, or --keys <file>, gives other keys:
+one `key action` or `key action=value` per line. Escape or closing the window
+ends it. --record <log> writes the input of every tick as an input log: run
+the world again with --inputs <log> and it is the same world, tick for tick.
+--inputs plays a log together with the keys. --for N ends after N ticks.
+
 A <scene> is a world file if its name ends in `.world`, else an M1 scene.
 
 run, snapshot, bench, live and mcp also take --epoch E: rebuild the world every
@@ -49,6 +61,7 @@ starts with `ok` or `error`; `quit` ends it. mcp is an MCP server on standard
 input and output, with one tool per command. The commands:
 ";
 
+mod play;
 mod review;
 
 fn usage() -> String {
@@ -162,9 +175,13 @@ impl Session {
         })
     }
 
-    /// Runs the rules, then one tick.
+    /// Runs the rules, then one tick, with the input of the log.
     fn step(&mut self) -> Result<()> {
-        let input = self.inputs.at(self.kernel.tick());
+        self.step_with(self.inputs.at(self.kernel.tick()))
+    }
+
+    /// Runs the rules, then one tick, with this input.
+    fn step_with(&mut self, input: kernel::Input) -> Result<()> {
         if let Some(rules) = &mut self.rules {
             rules
                 .rules()
@@ -195,6 +212,37 @@ impl Session {
         }
         Ok(out)
     }
+}
+
+/// The view a command draws from: `--view ID`, or the first of the world
+/// file.
+fn view_of(world: &store::World, args: &Args) -> Result<u64> {
+    let views = &world.scene.views;
+    let view = match args.opt("view") {
+        Some(_) => {
+            let id = args.num("view")?;
+            (views.iter().find(|v| v.id == id))
+                .ok_or_else(|| format!("the world file has no view {id}"))?
+        }
+        None => views.first().ok_or(
+            "the world file has no view: add `N.view <degrees>`, `N.position x y z` and `N.target x y z`",
+        )?,
+    };
+    Ok(view.id)
+}
+
+/// The size of pictures and of the window: `--size WxH`, or 640x360.
+fn size_of(args: &Args) -> Result<render::Size> {
+    let Some(text) = args.opt("size") else {
+        return Ok(render::Size::default());
+    };
+    let parsed = text.split_once('x').and_then(|(w, h)| {
+        Some(render::Size {
+            width: w.parse().ok().filter(|w| *w > 0)?,
+            height: h.parse().ok().filter(|h| *h > 0)?,
+        })
+    });
+    parsed.ok_or_else(|| format!("--size: expected WIDTHxHEIGHT, found `{text}`").into())
 }
 
 fn load_scene(path: &Path) -> Result<Scene> {
@@ -268,31 +316,8 @@ fn main_inner() -> Result<()> {
         "film" => {
             args.allow(&["ticks", "inputs", "out", "rules", "view", "size", "hashes"])?;
             let world = store::load(&args.file()?)?;
-            let views = &world.scene.views;
-            let view = match args.opt("view") {
-                Some(_) => {
-                    let id = args.num("view")?;
-                    (views.iter().find(|v| v.id == id))
-                        .ok_or_else(|| format!("the world file has no view {id}"))?
-                }
-                None => views.first().ok_or(
-                    "the world file has no view: add `N.view <degrees>`, `N.position x y z` and `N.target x y z`",
-                )?,
-            }
-            .id;
-            let size = match args.opt("size") {
-                None => render::Size::default(),
-                Some(text) => {
-                    let parsed = text.split_once('x').and_then(|(w, h)| {
-                        Some(render::Size {
-                            width: w.parse().ok().filter(|w| *w > 0)?,
-                            height: h.parse().ok().filter(|h| *h > 0)?,
-                        })
-                    });
-                    parsed
-                        .ok_or_else(|| format!("--size: expected WIDTHxHEIGHT, found `{text}`"))?
-                }
-            };
+            let view = view_of(&world, &args)?;
+            let size = size_of(&args)?;
             let ticks = args.num("ticks")?;
             let mut session = Session::new(Kernel::new(&world.scene), &args)?;
             let mut film = render::Film::new(args.req("out")?.as_ref(), size)?
@@ -329,6 +354,7 @@ fn main_inner() -> Result<()> {
             );
             Ok(())
         }
+        "play" => play::play(&args),
         "resume" => {
             args.allow(&["ticks", "inputs", "hashes", "rules"])?;
             let kernel = Kernel::restore(&Snapshot::load(&args.file()?)?)?;

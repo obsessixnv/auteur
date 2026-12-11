@@ -266,6 +266,28 @@ To check a game, play it with a recorded input log and read its outcome and valu
 printf 'step 400\nstatus\nquit\n' | eng live game.world --rules rules --inputs play.log
 ```
 
+### Playing it yourself
+
+```sh
+eng play game.world --rules rules
+```
+
+opens a window and runs the world at 60 ticks a second. The keyboard gives named actions to player 1:
+
+| Keys | Actions |
+| --- | --- |
+| left, A | `left`, `x=-1` |
+| right, D | `right`, `x=1` |
+| up, W | `up`, `forward`, `z=-1` |
+| down, S | `down`, `back`, `z=1` |
+| space | `jump`, `fire` |
+| enter | `ok` |
+| E, Q | `on`, `off` |
+
+If your game names its actions differently or needs values, put a file `play.keys` beside the world file, one `key action` or `key action=value` per line (`space power=110`). A key's name is `a` to `z`, `0` to `9`, `left`, `right`, `up`, `down`, `space`, `enter`, `shift_left` and so on. Escape ends the game.
+
+`--record played.log` writes what you pressed as an input log. `eng live game.world --rules rules --inputs played.log` is then the same game, tick for tick: a session you played is a test you can keep.
+
 ## 5. Judges and the director's file
 
 `judge N` measures every intent and every joint for N ticks and compares the worst number with a tolerance:

@@ -6,6 +6,8 @@ rust-version.workspace = true
 
 [dependencies]
 # The rendering features of Bevy are enabled here and nowhere else.
-bevy = { workspace = true, features = ["bevy_pbr", "png"] }
+# `bevy_winit`, `x11` and `wayland` are for the window of play mode
+# (docs/decisions/0015); pictures are drawn without them.
+bevy = { workspace = true, features = ["bevy_pbr", "png", "bevy_winit", "x11", "wayland"] }
 kernel = { path = "../kernel" }
 store = { path = "../store" }

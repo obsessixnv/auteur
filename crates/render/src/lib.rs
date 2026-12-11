@@ -34,7 +34,10 @@ pub use store::{Colours, Label, View};
 
 mod film;
 mod letters;
+mod play;
+
 pub use film::Film;
+pub use play::{Game, Shown, key_name, play};
 use std::{collections::BTreeMap, panic::AssertUnwindSafe, path::Path, time::Duration};
 
 pub type Result<T> = std::result::Result<T, Box<dyn std::error::Error + Send + Sync>>;
@@ -131,14 +134,23 @@ pub struct Renderer {
     app: App,
     target: Handle<Image>,
     size: Size,
+    stage: Stage,
+    adapter: String,
+}
+
+/// What is drawn of a world, in a Bevy world: the camera, the one light,
+/// and an entity for every body and label. The same for pictures and for
+/// the window of play mode.
+#[derive(Resource)]
+pub(crate) struct Stage {
     camera: Entity,
-    /// The drawn bodies by stable ID, each with the shape it was made for.
+    /// The drawn bodies by stable ID, each with the shape and colour it was
+    /// made for.
     drawn: BTreeMap<u64, (Entity, Shape, [f32; 3])>,
     /// The drawn labels by stable ID, each with the text and letter height
     /// it was made for.
     written: BTreeMap<u64, (Entity, String, f32)>,
     ink: Handle<StandardMaterial>,
-    adapter: String,
 }
 
 impl Renderer {
@@ -179,6 +191,9 @@ impl Renderer {
                 })
                 // These three change the whole process: the log, the panic
                 // message and Ctrl+C.
+                // Pictures need no window, and a machine that draws them may
+                // have no display to make one on.
+                .disable::<bevy::winit::WinitPlugin>()
                 .disable::<LogPlugin>()
                 .disable::<TerminalCtrlCHandlerPlugin>()
                 .disable::<PanicHandlerPlugin>(),
@@ -187,11 +202,6 @@ impl Renderer {
         app.insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_nanos(
             1_000_000_000 / kernel::TICKS_PER_SECOND as u64,
         )));
-        app.insert_resource(ClearColor(Color::srgb(0.86, 0.88, 0.90)));
-        app.insert_resource(GlobalAmbientLight {
-            brightness: 900.0,
-            ..default()
-        });
         while app.plugins_state() == PluginsState::Adding {
             bevy::tasks::tick_global_task_pools_on_main_thread();
         }
@@ -203,33 +213,7 @@ impl Renderer {
             Image::new_target_texture(size.width, size.height, TextureFormat::Rgba8UnormSrgb, None);
         image.texture_descriptor.usage |= TextureUsages::COPY_SRC;
         let target = world.resource_mut::<Assets<Image>>().add(image);
-        let camera = world
-            .spawn((
-                Camera3d::default(),
-                RenderTarget::from(target.clone()),
-                // Nothing that adds noise or needs a table of colours.
-                Msaa::Off,
-                Tonemapping::None,
-                DebandDither::Disabled,
-            ))
-            .id();
-        // The one light.
-        world.spawn((
-            DirectionalLight {
-                illuminance: 2500.0,
-                shadow_maps_enabled: false,
-                ..default()
-            },
-            Transform::default().looking_to(Vec3::new(-0.5, -1.0, -0.35), Vec3::Y),
-        ));
-        let ink = world
-            .resource_mut::<Assets<StandardMaterial>>()
-            .add(StandardMaterial {
-                base_color: Color::srgb(0.07, 0.09, 0.10),
-                unlit: true,
-                cull_mode: None,
-                ..default()
-            });
+        let stage = Stage::new(world, Some(target.clone()));
         let adapter = {
             let info = app
                 .sub_app(RenderApp)
@@ -241,10 +225,7 @@ impl Renderer {
             app,
             target,
             size,
-            camera,
-            drawn: BTreeMap::new(),
-            written: BTreeMap::new(),
-            ink,
+            stage,
             adapter,
         }))
     }
@@ -265,8 +246,9 @@ impl Renderer {
         labels: &[Label],
         colours: &Colours,
     ) -> Result<Picture> {
-        self.place(scene, bodies, view, colours);
-        self.write(scene, view, labels);
+        let world = self.app.world_mut();
+        self.stage.place(world, scene, bodies, view, colours);
+        self.stage.write(world, scene, view, labels);
         // The first pictures of a renderer can lack shapes whose shaders are
         // still being loaded. Draw until nothing is waiting and two pictures
         // in a row are the same.
@@ -289,99 +271,6 @@ impl Renderer {
             .world()
             .resource::<PipelineCache>();
         cache.waiting_pipelines().next().is_none()
-    }
-
-    fn place(&mut self, scene: &Scene, bodies: &[BodyState], view: &View, colours: &Colours) {
-        let world = self.app.world_mut();
-        let mut camera = world.entity_mut(self.camera);
-        *camera.get_mut::<Transform>().unwrap() =
-            Transform::from_translation(Vec3::from_array(view.position))
-                .looking_at(Vec3::from_array(view.target), Vec3::Y);
-        *camera.get_mut::<Projection>().unwrap() = Projection::Perspective(PerspectiveProjection {
-            fov: view.fov.to_radians(),
-            ..default()
-        });
-
-        let mut seen = Vec::new();
-        for (body, state) in scene.bodies.iter().zip(bodies) {
-            assert_eq!(body.id, state.id, "bodies are in stable-ID order");
-            seen.push(body.id);
-            let transform = Transform {
-                translation: Vec3::from_array(state.position),
-                rotation: Quat::from_array(state.rotation),
-                scale: Vec3::ONE,
-            };
-            let [r, g, b] =
-                (colours.get(&body.id).copied()).unwrap_or_else(|| colour(body.kind, body.id));
-            if let Some(&(entity, shape, drawn)) = self.drawn.get(&body.id) {
-                if shape == body.shape && drawn == [r, g, b] {
-                    *world.get_mut::<Transform>(entity).unwrap() = transform;
-                    continue;
-                }
-                world.despawn(entity);
-            }
-            let mesh: Mesh = match body.shape {
-                Shape::Box([x, y, z]) => Cuboid::new(x, y, z).into(),
-                Shape::Ball(r) => Sphere::new(r).mesh().uv(32, 18),
-            };
-            let mesh = world.resource_mut::<Assets<Mesh>>().add(mesh);
-            let material = world
-                .resource_mut::<Assets<StandardMaterial>>()
-                .add(StandardMaterial {
-                    base_color: Color::srgb(r, g, b),
-                    perceptual_roughness: 1.0,
-                    reflectance: 0.0,
-                    ..default()
-                });
-            let entity = world
-                .spawn((Mesh3d(mesh), MeshMaterial3d(material), transform))
-                .id();
-            self.drawn.insert(body.id, (entity, body.shape, [r, g, b]));
-        }
-        let gone: Vec<u64> = (self.drawn.keys().copied())
-            .filter(|id| !seen.contains(id))
-            .collect();
-        for id in gone {
-            let (entity, ..) = self.drawn.remove(&id).unwrap();
-            world.despawn(entity);
-        }
-    }
-
-    /// Puts every label in the world, turned to face the view.
-    fn write(&mut self, scene: &Scene, view: &View, labels: &[Label]) {
-        let world = self.app.world_mut();
-        let facing = Transform::from_translation(Vec3::from_array(view.position))
-            .looking_at(Vec3::from_array(view.target), Vec3::Y)
-            .rotation;
-        for label in labels {
-            let text = label.shown(&scene.values);
-            let transform = Transform {
-                translation: Vec3::from_array(label.position),
-                rotation: facing,
-                scale: Vec3::ONE,
-            };
-            if let Some((entity, old, size)) = self.written.get(&label.id) {
-                if *old == text && *size == label.size {
-                    *world.get_mut::<Transform>(*entity).unwrap() = transform;
-                    continue;
-                }
-                world.despawn(*entity);
-            }
-            let mesh = world
-                .resource_mut::<Assets<Mesh>>()
-                .add(text_mesh(&text, label.size));
-            let entity = world
-                .spawn((Mesh3d(mesh), MeshMaterial3d(self.ink.clone()), transform))
-                .id();
-            self.written.insert(label.id, (entity, text, label.size));
-        }
-        let gone: Vec<u64> = (self.written.keys().copied())
-            .filter(|id| !labels.iter().any(|l| l.id == *id))
-            .collect();
-        for id in gone {
-            let (entity, ..) = self.written.remove(&id).unwrap();
-            world.despawn(entity);
-        }
     }
 
     /// One frame of the render app, and its pixels read back.
@@ -438,6 +327,157 @@ impl Renderer {
             size: self.size,
             rgba,
         })
+    }
+}
+
+impl Stage {
+    /// Makes the camera, the light and the ink in a Bevy world. The camera
+    /// draws into `target`, or into the window if there is none.
+    pub(crate) fn new(world: &mut World, target: Option<Handle<Image>>) -> Self {
+        world.insert_resource(ClearColor(Color::srgb(0.86, 0.88, 0.90)));
+        world.insert_resource(GlobalAmbientLight {
+            brightness: 900.0,
+            ..default()
+        });
+        let mut camera = world.spawn((
+            Camera3d::default(),
+            // Nothing that adds noise or needs a table of colours.
+            Msaa::Off,
+            Tonemapping::None,
+            DebandDither::Disabled,
+        ));
+        if let Some(target) = target {
+            camera.insert(RenderTarget::from(target));
+        }
+        let camera = camera.id();
+        // The one light.
+        world.spawn((
+            DirectionalLight {
+                illuminance: 2500.0,
+                shadow_maps_enabled: false,
+                ..default()
+            },
+            Transform::default().looking_to(Vec3::new(-0.5, -1.0, -0.35), Vec3::Y),
+        ));
+        let ink = world
+            .resource_mut::<Assets<StandardMaterial>>()
+            .add(StandardMaterial {
+                base_color: Color::srgb(0.07, 0.09, 0.10),
+                unlit: true,
+                cull_mode: None,
+                ..default()
+            });
+        Self {
+            camera,
+            drawn: BTreeMap::new(),
+            written: BTreeMap::new(),
+            ink,
+        }
+    }
+
+    /// Puts the camera where the view is and every body where it is.
+    pub(crate) fn place(
+        &mut self,
+        world: &mut World,
+        scene: &Scene,
+        bodies: &[BodyState],
+        view: &View,
+        colours: &Colours,
+    ) {
+        let mut camera = world.entity_mut(self.camera);
+        *camera.get_mut::<Transform>().unwrap() =
+            Transform::from_translation(Vec3::from_array(view.position))
+                .looking_at(Vec3::from_array(view.target), Vec3::Y);
+        *camera.get_mut::<Projection>().unwrap() = Projection::Perspective(PerspectiveProjection {
+            fov: view.fov.to_radians(),
+            ..default()
+        });
+
+        let mut seen = Vec::new();
+        for (body, state) in scene.bodies.iter().zip(bodies) {
+            assert_eq!(body.id, state.id, "bodies are in stable-ID order");
+            seen.push(body.id);
+            let transform = Transform {
+                translation: Vec3::from_array(state.position),
+                rotation: Quat::from_array(state.rotation),
+                scale: Vec3::ONE,
+            };
+            let [r, g, b] =
+                (colours.get(&body.id).copied()).unwrap_or_else(|| colour(body.kind, body.id));
+            if let Some(&(entity, shape, drawn)) = self.drawn.get(&body.id) {
+                if shape == body.shape && drawn == [r, g, b] {
+                    *world.get_mut::<Transform>(entity).unwrap() = transform;
+                    continue;
+                }
+                world.despawn(entity);
+            }
+            let mesh: Mesh = match body.shape {
+                Shape::Box([x, y, z]) => Cuboid::new(x, y, z).into(),
+                Shape::Ball(r) => Sphere::new(r).mesh().uv(32, 18),
+            };
+            let mesh = world.resource_mut::<Assets<Mesh>>().add(mesh);
+            let material = world
+                .resource_mut::<Assets<StandardMaterial>>()
+                .add(StandardMaterial {
+                    base_color: Color::srgb(r, g, b),
+                    perceptual_roughness: 1.0,
+                    reflectance: 0.0,
+                    ..default()
+                });
+            let entity = world
+                .spawn((Mesh3d(mesh), MeshMaterial3d(material), transform))
+                .id();
+            self.drawn.insert(body.id, (entity, body.shape, [r, g, b]));
+        }
+        let gone: Vec<u64> = (self.drawn.keys().copied())
+            .filter(|id| !seen.contains(id))
+            .collect();
+        for id in gone {
+            let (entity, ..) = self.drawn.remove(&id).unwrap();
+            world.despawn(entity);
+        }
+    }
+
+    /// Puts every label in the world, turned to face the view.
+    pub(crate) fn write(
+        &mut self,
+        world: &mut World,
+        scene: &Scene,
+        view: &View,
+        labels: &[Label],
+    ) {
+        let facing = Transform::from_translation(Vec3::from_array(view.position))
+            .looking_at(Vec3::from_array(view.target), Vec3::Y)
+            .rotation;
+        for label in labels {
+            let text = label.shown(&scene.values);
+            let transform = Transform {
+                translation: Vec3::from_array(label.position),
+                rotation: facing,
+                scale: Vec3::ONE,
+            };
+            if let Some((entity, old, size)) = self.written.get(&label.id) {
+                if *old == text && *size == label.size {
+                    *world.get_mut::<Transform>(*entity).unwrap() = transform;
+                    continue;
+                }
+                world.despawn(*entity);
+            }
+            let mesh = world
+                .resource_mut::<Assets<Mesh>>()
+                .add(text_mesh(&text, label.size));
+            let entity = world
+                .spawn((Mesh3d(mesh), MeshMaterial3d(self.ink.clone()), transform))
+                .id();
+            self.written.insert(label.id, (entity, text, label.size));
+        }
+        let gone: Vec<u64> = (self.written.keys().copied())
+            .filter(|id| !labels.iter().any(|l| l.id == *id))
+            .collect();
+        for id in gone {
+            let (entity, ..) = self.written.remove(&id).unwrap();
+            world.despawn(entity);
+        }
     }
 }
 
