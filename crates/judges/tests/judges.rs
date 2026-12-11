@@ -24,6 +24,16 @@ fn verdict(verdicts: &[Verdict], judge: &str, subject: u64) -> Verdict {
         .clone()
 }
 
+// These test strings put the director's lines after the world.
+fn fixture(text: &str) -> kernel::Result<World> {
+    let split = text
+        .lines()
+        .find(|line| line.contains(".intent ") || line.starts_with("world.joint_tolerance "))
+        .map_or(text.len(), |line| text.find(line).unwrap());
+    let (body, director) = text.split_at(split);
+    store::parse_files(&format!("{body}world.complete\n"), director)
+}
+
 const GROUND: &str = "1.body static\n1.shape box 20 1 20\n1.position 0 -0.5 0\n";
 
 #[test]
@@ -35,11 +45,7 @@ fn contact_distance_is_the_distance_between_the_anchor_points() {
          3.body static\n3.shape box 0.1 0.1 0.1\n3.position 1 1 0\n\
          9.intent hold 2 3\n9.anchor1 0.25 0 0\n9.anchor2 0 0.5 0\n9.tolerance 0.02\n"
     );
-    let v = verdict(
-        &watch(&store::parse_combined(&text).unwrap(), 5),
-        "contact_distance",
-        9,
-    );
+    let v = verdict(&watch(&fixture(&text).unwrap(), 5), "contact_distance", 9);
     // From (0, 1, -0.25) to (1, 1.5, 0).
     let want = (1.0f32 + 0.25 + 0.0625).sqrt();
     assert!((v.worst.unwrap() - want).abs() < 1e-5, "{v}");
@@ -57,11 +63,7 @@ fn mesh_gaps_is_the_distance_between_the_surfaces() {
         "world.gravity 0 0 0\n{GROUND}2.body dynamic\n2.shape ball 0.5\n2.position 0 1.2 0\n\
          9.intent touch 2 1\n9.tolerance 0.01\n"
     );
-    let v = verdict(
-        &watch(&store::parse_combined(&text).unwrap(), 5),
-        "mesh_gaps",
-        9,
-    );
+    let v = verdict(&watch(&fixture(&text).unwrap(), 5), "mesh_gaps", 9);
     assert!((v.worst.unwrap() - 0.7).abs() < 1e-5, "{v}");
     assert!(!v.pass);
 
@@ -69,11 +71,7 @@ fn mesh_gaps_is_the_distance_between_the_surfaces() {
     // just over it and fails one just under it.
     for (tolerance, pass) in [("0.71", true), ("0.69", false)] {
         let near = text.replace("9.tolerance 0.01", &format!("9.tolerance {tolerance}"));
-        let v = verdict(
-            &watch(&store::parse_combined(&near).unwrap(), 5),
-            "mesh_gaps",
-            9,
-        );
+        let v = verdict(&watch(&fixture(&near).unwrap(), 5), "mesh_gaps", 9);
         assert_eq!(v.pass, pass, "{v}");
     }
 
@@ -81,11 +79,7 @@ fn mesh_gaps_is_the_distance_between_the_surfaces() {
     let resting = text
         .replace("world.gravity 0 0 0\n", "")
         .replace("0 1.2 0", "0 0.5 0");
-    let v = verdict(
-        &watch(&store::parse_combined(&resting).unwrap(), 120),
-        "mesh_gaps",
-        9,
-    );
+    let v = verdict(&watch(&fixture(&resting).unwrap(), 120), "mesh_gaps", 9);
     assert!(v.pass, "{v}");
 }
 
@@ -96,7 +90,7 @@ fn foot_sliding_is_the_speed_over_the_ground_while_touching() {
             "{GROUND}2.body dynamic\n2.shape box 0.12 0.08 0.28\n2.position {position}\n2.velocity {velocity}\n\
              9.intent plant 2 1\n9.anchor1 0 -0.04 0\n9.tolerance 0.05\n"
         );
-        store::parse_combined(&text).unwrap()
+        fixture(&text).unwrap()
     };
     // At rest on the ground: measured at every tick, and passes.
     let v = verdict(&watch(&world("0 0.04 0", "0 0 0"), 60), "foot_sliding", 9);
@@ -134,7 +128,7 @@ fn joint_limits_is_how_far_past_its_limits_a_joint_is() {
 
     // A world as it is built, before any step: the numbers are exact.
     let at_start = |text: &str| {
-        let world = store::parse_combined(text).unwrap();
+        let world = fixture(text).unwrap();
         let mut kernel = Kernel::new(&world.scene);
         let mut watch = Watch::new();
         watch.observe(&mut kernel, &world);
@@ -243,7 +237,7 @@ fn a_judge_with_no_samples_has_no_evidence_and_fails() {
 /// so it is not misled.
 #[test]
 fn foot_sliding_is_measured_from_positions_not_from_reported_velocity() {
-    let world = store::parse_combined(
+    let world = fixture(
         "1.body static\n1.shape box 0.5 0.8 0.3\n1.position 0 1.5 0\n\
          2.body dynamic\n2.shape box 0.1 0.1 0.6\n2.position 0.5 1.8 0.3\n\
          3.body static\n3.shape box 0.4 0.06 0.06\n3.position 0.3 1.68 0.6\n\
@@ -293,7 +287,7 @@ fn judges_take_no_numbers_in_the_settle_window() {
          9.intent touch 2 1\n9.tolerance 0.01\n\
          8.intent plant 2 1\n8.anchor1 0 -0.1 0\n8.tolerance 0.05\n"
     );
-    let world = store::parse_combined(&text).unwrap();
+    let world = fixture(&text).unwrap();
     let settle = judges::SETTLE_TICKS;
     let run = |kernel: &mut Kernel, ticks: u64| {
         let mut watch = Watch::new();

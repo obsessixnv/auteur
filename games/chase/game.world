@@ -47,3 +47,5 @@ world.gravity 0 -9.81 0
 60.label REACH THE PLATE
 60.position 10 1.2 0
 60.size 0.35
+
+world.complete

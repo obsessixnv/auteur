@@ -69,7 +69,7 @@ fn f2_drawing_does_not_change_one_hash() {
     let text = std::fs::read_to_string(&world).unwrap();
     std::fs::write(
         &world,
-        format!("{text}\n900.view 50\n900.position 14 9 16\n900.target 0 2 0\n"),
+        format!("900.view 50\n900.position 14 9 16\n900.target 0 2 0\n{text}"),
     )
     .unwrap();
     let (drawn, plain) = (tmp("film_hashes_drawn"), tmp("film_hashes_plain"));

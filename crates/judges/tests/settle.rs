@@ -122,14 +122,15 @@ fn settle_window() {
             0.5 + i as f32
         );
     }
+    text += "world.complete\n";
     for i in 0..9 {
         let (a, b) = (11 + i, 10 + i);
-        text += &format!(
+        director += &format!(
             "{0}.intent hold {a} {b}\n{0}.anchor1 0 -0.5 0\n{0}.anchor2 0 0.5 0\n",
             100 + i
         );
-        text += &format!("{0}.intent touch {a} {b}\n", 200 + i);
-        text += &format!("{0}.intent plant {a} {b}\n{0}.anchor1 0 -0.5 0\n", 300 + i);
+        director += &format!("{0}.intent touch {a} {b}\n", 200 + i);
+        director += &format!("{0}.intent plant {a} {b}\n{0}.anchor1 0 -0.5 0\n", 300 + i);
         director += &format!(
             "{}.tolerance 0.02\n{}.tolerance 0.01\n{}.tolerance 0.05\n",
             100 + i,

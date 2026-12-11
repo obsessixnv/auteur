@@ -66,3 +66,5 @@ value.settle 300
 61.label SHOTS: {taken} OF {shots}
 61.position 5 3.5 0
 61.size 0.3
+
+world.complete

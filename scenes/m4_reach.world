@@ -45,17 +45,10 @@ world.gravity 0 -9.81 0
 22.anchor2 0 0.03 0
 22.limits 0 0.005
 
-30.intent hold 4 5
-30.anchor1 0 -0.05 0
-30.anchor2 0 0.03 0
-
-31.intent touch 4 5
-
-32.intent plant 6 1
-32.anchor1 0 -0.04 0
-
 # Where the world is seen from: beside the figure, looking at the hand and
 # the handle.
 50.view 35
 50.position 1.9 1.8 1.5
 50.target 0.15 1.5 0.4
+
+world.complete

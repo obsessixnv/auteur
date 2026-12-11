@@ -72,3 +72,5 @@ value.hints 0
 63.label {sound} {music} {hints}
 63.position 0.2 -0.6 0
 63.size 0.2
+
+world.complete

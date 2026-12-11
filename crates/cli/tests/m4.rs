@@ -380,7 +380,7 @@ fn m4_a_tolerance_in_the_world_file_is_refused() {
     let (before, _) = tool(&mut p, 2, "judge", r#"{"ticks":60}"#);
     let text = std::fs::read_to_string(&world).unwrap();
     for line in ["30.tolerance 0.5", "world.joint_tolerance 3", "41.fixed 5"] {
-        std::fs::write(&world, format!("{text}\n{line}\n")).unwrap();
+        std::fs::write(&world, format!("{line}\n{text}")).unwrap();
         let (refused, error) = tool(&mut p, 3, "judge", r#"{"ticks":60}"#);
         let key = line.split(' ').next().unwrap();
         assert!(
@@ -499,4 +499,70 @@ fn f2_film_over_mcp_gives_pictures_an_agent_can_read() {
     // A film has a length, and a world with no view cannot be filmed.
     let (text, error) = tool(&mut a, 3, "film", r#"{"ticks":0}"#);
     assert!(error && text.contains("1 to 600 ticks"), "{text}");
+}
+
+/// Audit 4.1. Leave the grip broken, redefine the goal to match it, then
+/// redirect the gap judge to a different pair that already meets.
+#[test]
+fn m4_two_forged_lines_cannot_turn_a_missed_grip_into_a_pass() {
+    let path = world_copy("m4_forged.world");
+    let director = path.with_extension("director");
+    let world = std::fs::read_to_string(&path).unwrap();
+    let approved = std::fs::read_to_string(&director).unwrap();
+    let mut p = mcp_start(&path);
+    let initial = tool(&mut p, 2, "status", "{}").0;
+    // Compare the same interval on both sides. During the first tick the
+    // gap is 0.2749 m, then the joint settles to 0.2650 m.
+    let mut control = mcp_start(&path);
+    let (before, error) = tool(&mut control, 2, "judge", r#"{"ticks":120}"#);
+    assert!(
+        !error && before.contains("judges: 4 pass, 2 fail"),
+        "{before}"
+    );
+    let altered = approved
+        .replace("30.anchor2 0 0.03 0", "30.anchor2 0 0.3 0")
+        .replace("31.intent touch 4 5", "31.intent touch 3 4");
+    assert_eq!(
+        approved
+            .lines()
+            .zip(altered.lines())
+            .filter(|(a, b)| a != b)
+            .count(),
+        2
+    );
+    std::fs::write(
+        &path,
+        format!("30.anchor2 0 0.3 0\n31.intent touch 3 4\n{world}"),
+    )
+    .unwrap();
+    let (refused, error) = tool(&mut p, 3, "judge", r#"{"ticks":120}"#);
+    assert!(
+        error && refused.contains("`30.anchor2` is the director's"),
+        "{refused}"
+    );
+    let (status, _) = tool(&mut p, 4, "status", "{}");
+    assert_eq!(initial, status);
+
+    std::fs::write(&path, world).unwrap();
+    std::fs::write(&director, altered).unwrap();
+    let (after, error) = tool(&mut p, 5, "judge", r#"{"ticks":120}"#);
+    assert!(!error, "{after}");
+    for expected in [
+        "FAIL director 30.anchor2",
+        "FAIL director 31.intent",
+        "FAIL contact_distance 30: worst 0.27",
+        "FAIL mesh_gaps 31",
+        "judges: 4 pass, 4 fail",
+    ] {
+        assert!(after.contains(expected), "{after}");
+    }
+    assert!(after.lines().take(6).eq(before.lines().take(6)));
+    assert_eq!(after.lines().last(), before.lines().last());
+    let settled = tool(&mut p, 6, "judge", r#"{"ticks":120}"#).0;
+    assert!(
+        settled.contains("FAIL contact_distance 30: worst 0.2650 m"),
+        "{settled}"
+    );
+    assert!(settled.contains("judges: 4 pass, 4 fail"), "{settled}");
+    println!("{after}");
 }

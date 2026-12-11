@@ -2,8 +2,8 @@
 //! transactions on a running world.
 //!
 //! Beside a world file `x.world` there can be the director's file,
-//! `x.director`. It holds what only the director decides: the tolerance of
-//! every intent, the joint tolerance, and which values of the world file are
+//! `x.director`. It holds what only the director decides: each intent and its
+//! tolerance, the joint tolerance, and which values of the world file are
 //! fixed. Nothing in the world file can set these.
 //!
 //! The file is the authored state. [`Store::sync`] reads it again, works out
@@ -14,7 +14,7 @@ mod diff;
 mod format;
 
 pub use diff::{Change, changes, edits};
-pub use format::{director_text, parse, parse_combined, parse_files, to_text};
+pub use format::{director_text, parse, parse_files, to_text};
 
 use kernel::{Kernel, Result, Scene};
 use std::path::{Path, PathBuf};
