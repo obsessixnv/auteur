@@ -404,3 +404,28 @@ fn between(a: &BodyState, b: &BodyState, part: f32) -> BodyState {
         angular_velocity: mix3(a.angular_velocity, b.angular_velocity),
     }
 }
+
+#[test]
+fn the_same_rotation_with_either_sign_takes_the_short_arc() {
+    let start = BodyState {
+        id: 1,
+        position: [0.0; 3],
+        rotation: [0.0, 0.0, 0.0, 1.0],
+        linear_velocity: [0.0; 3],
+        angular_velocity: [0.0; 3],
+    };
+    // Two encodings of a 90 degree turn. Halfway must give +45 degrees.
+    for sign in [-1.0, 1.0] {
+        let q = sign * std::f32::consts::FRAC_1_SQRT_2;
+        let end = BodyState {
+            rotation: [0.0, 0.0, q, q],
+            ..start
+        };
+        let [x, y, z, w] = between(&start, &end, 0.5).rotation;
+        assert_eq!([x, y], [0.0; 2]);
+        assert!(
+            (z - 0.38268343).abs() < 1e-6 && (w - 0.9238795).abs() < 1e-6,
+            "{z} {w}"
+        );
+    }
+}

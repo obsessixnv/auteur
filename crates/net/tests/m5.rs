@@ -424,3 +424,51 @@ fn clients_are_told_what_changes_in_the_world() {
     let ball = shown.bodies.iter().find(|b| b.id == 30).unwrap();
     assert!((ball.position[1] - 0.3).abs() < 0.02, "{ball:?}");
 }
+
+/// Send enough distinct input numbers to get past the host's starting
+/// queue. Repeating a single number would leave the peer idle throughout.
+fn one_packet_then_silence(controls: &str) -> (Host, u32, u64) {
+    let mut host = Host::new(Kernel::new(&scene()));
+    host.keep_record();
+    let (a, b) = link::pair();
+    let player = host.link(Line::new(a, Conditions::none()));
+    let mut peer = Line::new(b, Conditions::none());
+    peer.send_sure(0, "join".into());
+    let mut sent = false;
+    for frame in 0..15 {
+        if !sent && host.players() == [player] {
+            let count = net::INPUT_QUEUE;
+            let inputs = vec![controls; count].join("|");
+            peer.send_fast(frame, format!("in {count} {count} {inputs}"));
+            sent = true;
+        }
+        peer.frame(frame);
+        host.frame(frame, &Input::default(), |_, _| Ok(())).unwrap();
+        if let Some(tick) = host.used_at(player, 1) {
+            assert_eq!(host.refused(player), 0);
+            return (host, player, tick);
+        }
+    }
+    panic!("the host did not use the first input in 15 frames");
+}
+
+#[test]
+fn the_host_assigns_received_actions_only_to_the_sending_player() {
+    let (host, player, tick) = one_packet_then_silence("1:x=7 77:z=-4");
+    let input = &host.record()[tick as usize].input;
+    assert_eq!(input.axes(player), [7, 0, -4]);
+    assert_eq!(input, &input.of(player));
+}
+
+#[test]
+fn silence_releases_a_peers_controls_at_the_quiet_limit() {
+    let (mut host, player, first) = one_packet_then_silence("2:x=1");
+    assert_eq!(net::QUIET_TICKS, 180);
+    let expires = first + net::QUIET_TICKS;
+    for frame in first + 1..=expires {
+        host.frame(frame, &Input::default(), |_, _| Ok(())).unwrap();
+        let held = !host.record()[frame as usize].input.of(player).is_empty();
+        assert_eq!(held, frame < expires, "tick {frame}, cutoff {expires}");
+        assert_eq!(host.players().contains(&player), frame < expires);
+    }
+}
