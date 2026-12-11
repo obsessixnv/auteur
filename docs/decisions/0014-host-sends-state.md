@@ -45,7 +45,7 @@ The host gives every input the player number of the peer it came from. A client 
 
 **Its own body** is shown where it will be. The client has a small world of its own for this: the host's world, with every other body fixed where the host last had it. On every state from the host, the client puts its body where the host says it was after input `S` and runs the inputs after `S` again. This is the prediction. Because other bodies are fixed in it, the client predicts its own body only.
 
-When the host's state shows the prediction was wrong, the shown body does not jump. The difference is kept as an offset and shrinks by a tenth per frame.
+When the host's state shows the prediction was wrong, the shown body does not jump. The difference is kept as an offset, and 0.85 of it is kept each frame (half is gone in about 4 frames). An offset of more than 3 m is not smoothed: the body is shown where the prediction is.
 
 A body is "its own" if the world gives it to that player (`driven` with `player n`, decision 0013). A body that only rules move is not predicted, because a client has no rules; it is shown like any other.
 
@@ -66,6 +66,21 @@ Lag, jitter and loss are made in front of Lightyear's in-memory channel by `net:
 - lag: every message is held 12 frames (200 ms) each way;
 - jitter: and 0 to 3 frames more (up to 50 ms), chosen per message;
 - loss: 5 of 100 fast messages are thrown away. A sure message cannot be lost; when the draw says "lost", it comes one resend later (twice the lag and 6 frames) and holds back the sure messages after it, as a channel that resends does.
+
+## Tolerances, and what was measured
+
+`crates/net/tests/m5.rs`: one host and three clients on the test link, 900 frames, one client joining at frame 240 and one leaving at 480. Distances are between what a client shows and what the host had at the tick shown.
+
+| What | Limit | Measured |
+| --- | --- | --- |
+| Another body, as shown 5 ticks behind the newest state | 0.05 m | 0.0095 m |
+| A client's own body, nothing moving within 2 m in the last 90 ticks | 0.05 m | 0.035 m |
+| Its own body near a moving body | 1.25 m | 1.05 m |
+| Its own body in the 90 ticks after the host's world shoves it | 1.5 m | 0.71 m |
+| The same on a link with no lag and no loss | | 0.0001 m |
+| Hashes of the host's world with and without a peer that sends what it must not | equal | equal |
+
+The third row is the price of the design: where two players' bodies meet, each client predicts against the other as it was a round trip ago.
 
 ## Rejected
 
