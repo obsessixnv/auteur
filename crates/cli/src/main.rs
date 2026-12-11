@@ -18,7 +18,7 @@ usage:
   eng film <world> --ticks N [--inputs <log>] --out <dir> [--view ID] [--size WxH] [--hashes <out>]
   eng bench <scene> --ticks N
   eng play <world> [--rules <dir>] [--keys <file>] [--record <log>] [--inputs <log>] [--for N]
-  eng live <world> [--inputs <log>] [--rules <dir>]
+  eng live <world> [--inputs <log>] [--rules <dir>] [--timings <file>]
   eng mcp <world> [--inputs <log>] [--rules <dir>]
   eng diff <old world> <new world>
   eng review <old world> <new world> --ticks N --out <page.html> [--every K]
@@ -54,6 +54,9 @@ E ticks (default 0 = never). See docs/decisions/0002.
 
 run, snapshot, resume, bench, live and mcp also take --rules <dir>: run the
 rules in the TypeScript files of that directory.
+
+live --timings <file> records the time inside each command in nanoseconds,
+including sync and ticks, excluding the input and output pipes.
 
 live and mcp keep one world running and take the same commands. live reads
 them from standard input, one per line, and every answer ends with a line that
@@ -267,6 +270,7 @@ fn session_options(args: &Args) -> Result<mcp::Options> {
 /// standard output.
 fn live(args: &Args) -> Result<()> {
     let mut session = mcp::Session::new(session_options(args)?)?;
+    let mut timings = args.opt("timings").map(std::fs::File::create).transpose()?;
     let stdout = std::io::stdout();
     for line in std::io::stdin().lines() {
         let line = line?;
@@ -274,8 +278,15 @@ fn live(args: &Args) -> Result<()> {
             "" => continue,
             "quit" => break,
             command => {
+                let started = std::time::Instant::now();
+                let answer = session.execute(command);
+                let elapsed = started.elapsed();
+                if let Some(file) = &mut timings {
+                    writeln!(file, "{} {command}", elapsed.as_nanos())?;
+                    file.flush()?;
+                }
                 let mut stdout = stdout.lock();
-                writeln!(stdout, "{}", session.execute(command).text())?;
+                writeln!(stdout, "{}", answer.text())?;
                 stdout.flush()?;
             }
         }
@@ -377,7 +388,7 @@ fn main_inner() -> Result<()> {
             Ok(())
         }
         "live" => {
-            args.allow(&["inputs", "epoch", "rules"])?;
+            args.allow(&["inputs", "epoch", "rules", "timings"])?;
             live(&args)
         }
         "diff" => {
