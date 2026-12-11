@@ -12,7 +12,9 @@ mod snapshot;
 pub use edit::{BodyPatch, Edit};
 pub use hash::Fnv64;
 pub use input::{Input, InputLog};
-pub use scene::{BodyKind, Scene, SceneBody, SceneJoint, SceneJointKind, Shape};
+pub use scene::{
+    BodyKind, Outcome, Scene, SceneBody, SceneJoint, SceneJointKind, Shape, View, is_name,
+};
 pub use sim::{BodyState, Kernel, StableId, TICKS_PER_SECOND};
 pub use snapshot::Snapshot;
 

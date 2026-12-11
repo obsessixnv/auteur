@@ -75,7 +75,7 @@ fn runtime() {
         let mut times = Vec::new();
         for _ in 0..2000 {
             let start = Instant::now();
-            rules.run(&mut kernel, Input::default()).unwrap();
+            rules.run(&mut kernel, &Input::default()).unwrap();
             times.push(start.elapsed().as_secs_f64() * 1e6);
         }
         let first = times[0];

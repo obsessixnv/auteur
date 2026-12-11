@@ -27,10 +27,12 @@ const TICK: Duration = Duration::from_nanos(1_000_000_000 / TICKS_PER_SECOND as 
 pub struct StableId(pub u64);
 
 /// Marks a body moved by the input log. Each tick its linear velocity changes by
-/// `input * scale` metres per second.
+/// `input * scale` metres per second, where the input is the actions `x`, `y`
+/// and `z` of one player.
 #[derive(Component, Clone, Copy, Debug)]
 struct InputDriven {
     scale: f32,
+    player: u32,
 }
 
 /// The input record for the step being run.
@@ -70,6 +72,13 @@ pub struct Kernel {
     /// The tick at which the world was last built cold or given an edit that
     /// can move bodies. For some ticks after it the solver is not settled.
     disturbed: Option<u64>,
+    /// The input of the last step, so that it can be seen which actions
+    /// began or ended in the next.
+    last_input: Input,
+    /// The input of the step before the current epoch began.
+    epoch_last: Input,
+    /// Every edit applied since it was last taken, if they are kept.
+    kept_edits: Option<Vec<Edit>>,
 }
 
 impl Kernel {
@@ -93,6 +102,9 @@ impl Kernel {
             epoch_edits: Vec::new(),
             structure: scene.clone(),
             disturbed: None,
+            last_input: Input::default(),
+            epoch_last: Input::default(),
+            kept_edits: None,
         }
     }
 
@@ -105,7 +117,35 @@ impl Kernel {
         let mut k = Self::with_epoch_ticks(&self.capture(), self.epoch_ticks);
         k.tick = self.tick;
         k.disturbed = Some(self.tick);
+        k.last_input = self.last_input.clone();
+        k.epoch_last = self.last_input.clone();
         k
+    }
+
+    /// From now on, keeps every edit that is applied until
+    /// [`Kernel::take_edits`] takes it. For a host that tells others what
+    /// changed in its world.
+    pub fn keep_edits(&mut self) {
+        self.kept_edits.get_or_insert_with(Vec::new);
+    }
+
+    /// The edits applied since the last call, in order.
+    pub fn take_edits(&mut self) -> Vec<Edit> {
+        self.kept_edits
+            .as_mut()
+            .map(std::mem::take)
+            .unwrap_or_default()
+    }
+
+    /// The world as it is now, as a scene: what it is made of, and where
+    /// every body is and how fast it goes.
+    pub fn world(&mut self) -> Scene {
+        self.capture()
+    }
+
+    /// The input of the last step. Empty before the first.
+    pub fn last_input(&self) -> &Input {
+        &self.last_input
     }
 
     /// The tick at which this world was last built from body state alone (a
@@ -120,6 +160,7 @@ impl Kernel {
         Snapshot {
             epoch_ticks: self.epoch_ticks,
             tick: self.tick - self.epoch_inputs.len() as u64,
+            last: self.epoch_last.clone(),
             replay: self.epoch_inputs.clone(),
             edits: self.epoch_edits.clone(),
             scene: self.epoch_start.clone(),
@@ -131,6 +172,8 @@ impl Kernel {
     pub fn restore(snapshot: &Snapshot) -> Result<Self> {
         let mut k = Self::with_epoch_ticks(&snapshot.scene, snapshot.epoch_ticks);
         k.tick = snapshot.tick;
+        k.last_input = snapshot.last.clone();
+        k.epoch_last = snapshot.last.clone();
         // A snapshot that does not start at tick 0 starts at a cold build.
         k.disturbed = (snapshot.tick > 0).then_some(snapshot.tick);
         let mut edits = snapshot.edits.iter().peekable();
@@ -138,8 +181,8 @@ impl Kernel {
             while let Some((_, e)) = edits.next_if(|(at, _)| *at == i) {
                 k.apply(std::slice::from_ref(e))?;
             }
-            if let Some(&input) = snapshot.replay.get(i) {
-                k.step(input);
+            if let Some(input) = snapshot.replay.get(i) {
+                k.step(input.clone());
             }
         }
         Ok(k)
@@ -153,23 +196,23 @@ impl Kernel {
             scene.apply(e)?;
         }
         scene.validate()?;
-        self.structure = scene;
+        // Each edit is given the scene as it is after that edit.
+        let mut after = self.structure.clone();
         let world = self.app.world_mut();
         for e in edits {
-            apply_edit(world, e);
+            after.apply(e).expect("checked above");
+            apply_edit(world, e, &after);
+        }
+        self.structure = scene;
+        if let Some(kept) = &mut self.kept_edits {
+            kept.extend(edits.iter().cloned());
         }
         // An edit that moves or reshapes a body, changes a joint or changes
         // gravity can disturb bodies it does not name: a sleeping arm must
         // follow the fixed bar it is tied to. Such an edit wakes every body.
         // An edit of velocities alone does not; what that body then hits,
         // Avian wakes itself.
-        let velocities_only = |e: &Edit| {
-            matches!(e, Edit::Set(_, p) if p.kind.is_none()
-                && p.shape.is_none()
-                && p.position.is_none()
-                && p.rotation.is_none())
-        };
-        if !edits.iter().all(velocities_only) {
+        if !edits.iter().all(Edit::leaves_bodies_in_place) {
             let mut positions = world.query::<(Entity, &mut Position)>();
             let mut all = Vec::new();
             for (e, mut position) in positions.iter_mut(world) {
@@ -211,6 +254,7 @@ impl Kernel {
         self.structure = scene.clone();
         self.disturbed = Some(self.tick);
         self.epoch_start = scene;
+        self.epoch_last = self.last_input.clone();
         self.epoch_inputs.clear();
         self.epoch_edits.clear();
     }
@@ -281,7 +325,8 @@ fn spawn_body(world: &mut World, b: &SceneBody) {
     ));
     if let Some(scale) = b.driven {
         // A driven body never sleeps, so an input always has an effect.
-        e.insert((InputDriven { scale }, SleepingDisabled));
+        let player = b.player;
+        e.insert((InputDriven { scale, player }, SleepingDisabled));
     }
 }
 
@@ -329,11 +374,13 @@ fn wake(world: &mut World, body: Entity) {
 
 /// Changes the running world. The edit was checked against the scene first,
 /// so every ID it names is there.
-fn apply_edit(world: &mut World, edit: &Edit) {
+fn apply_edit(world: &mut World, edit: &Edit, scene: &Scene) {
     match edit {
         Edit::Gravity(g) => world.resource_mut::<Gravity>().0 = Vec3::from_array(*g),
         Edit::Body(b) => spawn_body(world, b),
         Edit::Set(id, p) => {
+            // The body as the edit leaves it.
+            let made = (scene.bodies.iter().find(|b| b.id == *id)).expect("edited body exists");
             let e = entity_of(world, *id).expect("edited body exists");
             let mut e = world.entity_mut(e);
             if let Some(k) = p.kind {
@@ -346,11 +393,20 @@ fn apply_edit(world: &mut World, edit: &Edit) {
                 e.remove::<Collider>();
                 e.insert(collider(s));
             }
+            // The transform is given the same place and turn. Before the
+            // first step of a world, Avian takes a body's position from its
+            // transform: an edit of the position alone would be lost there.
             if let Some(v) = p.position {
                 e.insert(Position(Vec3::from_array(v)));
+                if let Some(mut transform) = e.get_mut::<Transform>() {
+                    transform.translation = Vec3::from_array(v);
+                }
             }
             if let Some(v) = p.rotation {
                 e.insert(Rotation(Quat::from_array(v)));
+                if let Some(mut transform) = e.get_mut::<Transform>() {
+                    transform.rotation = Quat::from_array(v);
+                }
             }
             if let Some(v) = p.linear_velocity {
                 e.insert(LinearVelocity(Vec3::from_array(v)));
@@ -360,12 +416,16 @@ fn apply_edit(world: &mut World, edit: &Edit) {
             }
             match p.driven {
                 Some(Some(scale)) => {
-                    e.insert((InputDriven { scale }, SleepingDisabled));
+                    let player = made.player;
+                    e.insert((InputDriven { scale, player }, SleepingDisabled));
                 }
                 Some(None) => {
                     e.remove::<(InputDriven, SleepingDisabled)>();
                 }
                 None => {}
+            }
+            if let (Some(player), Some(mut driven)) = (p.player, e.get_mut::<InputDriven>()) {
+                driven.player = player;
             }
             // An edit of any value must wake a sleeping body, so the change
             // takes effect in the next step. Avian wakes a body whose position
@@ -385,9 +445,13 @@ fn apply_edit(world: &mut World, edit: &Edit) {
             spawn_joint(world, j);
         }
         Edit::Remove(id) => {
-            let e = entity_of(world, *id).expect("removed entity exists");
-            world.despawn(e);
+            // A view is not in the simulated world.
+            if let Some(e) = entity_of(world, *id) {
+                world.despawn(e);
+            }
         }
+        // State that is not simulated: it is in the kernel's scene only.
+        Edit::Value(..) | Edit::Declare(..) | Edit::View(_) | Edit::Outcome(_) => {}
     }
 }
 
@@ -400,13 +464,14 @@ impl Kernel {
     /// Advances the world by one tick, applying `input` during it.
     pub fn step(&mut self, input: Input) {
         let world = self.app.world_mut();
-        world.resource_mut::<CurrentInput>().0 = input;
+        world.resource_mut::<CurrentInput>().0 = input.clone();
         world.resource_mut::<Time>().advance_by(TICK);
         world.run_schedule(SimTick);
         // Keeps Bevy's change ticks from overflowing on long runs.
         world.check_change_ticks();
         world.clear_trackers();
         self.tick += 1;
+        self.last_input = input.clone();
         self.epoch_inputs.push(input);
         if self.epoch_ticks != 0 && self.tick.is_multiple_of(self.epoch_ticks) {
             self.start_epoch();
@@ -455,8 +520,33 @@ impl Kernel {
         avian3d::collision::collider::contact_query::distance(c1, p1.0, *r1, c2, p2.0, *r2).ok()
     }
 
+    /// The pairs of bodies that touch: those the physics found a contact
+    /// between in the last step. Each pair has the smaller ID first, and the
+    /// pairs are in order. Empty before the first step of a world.
+    pub fn touching(&mut self) -> Vec<(u64, u64)> {
+        let world = self.app.world_mut();
+        let graph = world.resource::<ContactGraph>();
+        let pairs: Vec<(Entity, Entity)> = (graph.iter_active_touching())
+            .chain(graph.iter_sleeping_touching())
+            .filter_map(|p| Some((p.body1?, p.body2?)))
+            .collect();
+        let mut ids = world.query::<&StableId>();
+        let mut out: Vec<(u64, u64)> = pairs
+            .into_iter()
+            .filter_map(|(a, b)| {
+                let (a, b) = (ids.get(world, a).ok()?.0, ids.get(world, b).ok()?.0);
+                Some((a.min(b), a.max(b)))
+            })
+            .collect();
+        out.sort_unstable();
+        out.dedup();
+        out
+    }
+
     /// Hash of the world at this tick: position, rotation, linear and angular
-    /// velocity of every body, raw float bits, in stable-ID order.
+    /// velocity of every body, raw float bits, in stable-ID order; then the
+    /// named values and the outcome, if the world has any. Views are not in
+    /// it: they do not change what is simulated.
     pub fn state_hash(&mut self) -> u64 {
         let mut h = Fnv64::new();
         for b in self.bodies() {
@@ -466,17 +556,30 @@ impl Kernel {
             h.write_f32s(&b.linear_velocity);
             h.write_f32s(&b.angular_velocity);
         }
+        // A world with no values and no outcome hashes as it did before
+        // there were any (M1).
+        for (name, value) in &self.structure.values {
+            h.write(name.as_bytes());
+            h.write_u64(value.to_bits());
+        }
+        if let Some(outcome) = &self.structure.outcome {
+            h.write(outcome.result.as_bytes());
+            h.write_u64(outcome.score.to_bits());
+        }
         h.finish()
     }
 }
 
 fn apply_input(input: Res<CurrentInput>, mut driven: Query<(&InputDriven, &mut LinearVelocity)>) {
-    let i = input.0;
-    if i == Input::default() {
+    if input.0.is_empty() {
         return;
     }
-    let v = Vec3::new(i.x as f32, i.y as f32, i.z as f32);
     for (d, mut vel) in &mut driven {
-        vel.0 += v * d.scale;
+        let [x, y, z] = input.0.axes(d.player);
+        // A player who holds none of the three does not touch the body.
+        if (x, y, z) == (0, 0, 0) {
+            continue;
+        }
+        vel.0 += Vec3::new(x as f32, y as f32, z as f32) * d.scale;
     }
 }

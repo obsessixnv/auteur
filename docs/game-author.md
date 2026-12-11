@@ -6,16 +6,16 @@ A game is text files in one directory:
 
 | File | What it holds | Who changes it |
 | --- | --- | --- |
-| `game.world` | the bodies, joints, intents and views of the world | you |
+| `game.world` | the bodies, joints, values, views, labels and intents of the world | you |
 | `game.director` | tolerances for the judges, and values marked as fixed | the director only |
 | `rules/*.ts` | the rules of the game, in TypeScript | you |
-| `*.log` | recorded input, one record per tick | you |
+| `*.log` | recorded input: what each player holds, and when | you |
 
 You run the game with the `eng` program. The world is simulated at 60 ticks per second. The same files and the same input always give the same world, bit for bit.
 
 ## 1. The world file
 
-One value per line: `owner.field value`. The owner is `world` or a stable ID (a whole number you choose; it never changes). Lines may come in any order. `#` starts a comment. Lengths are in metres, angles in radians, +Y is up.
+One value per line: `owner.field value`. The owner is `world`, `value` or a stable ID (a whole number you choose; it never changes). Lines may come in any order. `#` starts a comment. Lengths are in metres, angles in radians, +Y is up.
 
 ```text
 world.gravity 0 -9.81 0        # optional; this is the default
@@ -30,13 +30,36 @@ world.gravity 0 -9.81 0        # optional; this is the default
 10.rotation 0 0 0 1            # optional: unit quaternion x y z w
 10.velocity 0 0 0              # optional, metres per second
 10.angular_velocity 0 0 0      # optional, radians per second
+10.colour 0.9 0.2 0.1          # optional: red green blue, each 0 to 1. Without it the ID picks a colour.
 
 50.view 45                     # a place the world is seen from: vertical field of view in degrees
 50.position 3 11 12            # where the eye is
 50.target 4 0 0                # the point it looks at
 ```
 
-A world needs a view only if you want pictures of it.
+A world needs a view only if you want pictures of it. A rule can move a view (section 2).
+
+**Values** are numbers with a name: the state of your game that is not a body. A score, whose turn it is, a setting, how many shots are left. Rules read and set them. A name is lower-case letters, digits and `_`.
+
+```text
+value.turns 0
+value.cell 1                   # a value that never changes is a constant your rules read
+```
+
+**Labels** are lines of text drawn in the world. `{name}` in the text shows the value of that name, so a label follows the game by itself. A label faces the view. Letters are drawn as capitals.
+
+```text
+60.label TURNS: {turns}
+60.position 2 0.3 -1.2         # the middle of the text
+60.size 0.4                    # optional: the height of a letter in metres (0.3)
+```
+
+**A body the input drives without a rule**: `driven s` adds `s` metres per second to the body's velocity each tick, times the actions `x`, `y` and `z` of a player (section 3). The player is 1 unless `player` says otherwise.
+
+```text
+10.driven 0.05
+10.player 2
+```
 
 Joints tie two bodies together. Anchors are points in each body's own frame.
 
@@ -74,11 +97,15 @@ Intents say what should be true of the world. Judges measure them (section 5). E
 
 ## 2. Rules
 
-A rule is a function of the world. Every rule runs once per tick, before the tick is simulated. Put `.ts` files in one directory. They are plain scripts that share one scope: no `import`, no `export`. This is the whole API:
+A rule is a function of the world. Every rule runs once per tick, before the tick is simulated. It reads the world as it is and asks for changes. Put `.ts` files in one directory. They are plain scripts that share one scope: no `import`, no `export`. This is the whole API:
 
 ```ts
 interface Vec3 { readonly x: number; readonly y: number; readonly z: number }
 interface Quat { readonly x: number; readonly y: number; readonly z: number; readonly w: number }
+
+type Shape =
+  | { readonly kind: "box"; readonly size: Vec3 }      // full size along x, y, z
+  | { readonly kind: "ball"; readonly radius: number };
 
 interface Body {
   readonly id: number;               // the stable ID
@@ -86,27 +113,78 @@ interface Body {
   readonly rotation: Quat;
   readonly velocity: Vec3;           // metres per second
   readonly angularVelocity: Vec3;    // radians per second
-  push(x: number, y: number, z: number): void;   // adds to the velocity, metres per second
+  readonly shape: Shape;
+  readonly moves: boolean;           // false for a static body
+  readonly touching: readonly number[];          // IDs of the bodies that touch this one
+  push(x: number, y: number, z: number): void;   // adds to the velocity
+  place(x: number, y: number, z: number): void;  // puts the body there; its velocity stays
+  turn(x: number, y: number, z: number, w: number): void;  // gives it this rotation
+  stop(): void;                      // both velocities to zero; pushes of this tick are added after
+}
+
+interface NewBody {
+  readonly id: number;               // must not be in use
+  readonly shape: Shape;
+  readonly moves: boolean;
+  readonly position: Vec3;
+  readonly rotation?: Quat;
+  readonly velocity?: Vec3;
+  readonly angularVelocity?: Vec3;
+}
+
+interface View {
+  readonly id: number;
+  readonly fov: number;              // degrees
+  readonly position: Vec3;
+  readonly target: Vec3;
+  look(from: Vec3, at: Vec3): void;  // moves the view
+}
+
+interface Outcome { readonly result: string; readonly score: number }
+
+interface Player {
+  readonly number: number;
+  held(action: string): boolean;     // true while the action is held
+  value(action: string): number;     // what it is held with: 1 unless the input says more; 0 if not held
+  pressed(action: string): boolean;  // true in the first tick it is held
+  released(action: string): boolean; // true in the first tick it is no longer held
+  readonly actions: readonly string[];
 }
 
 interface World {
   readonly tick: number;             // ticks simulated so far; 60 in a second
-  readonly input: Vec3;              // the input record of this tick; 0 0 0 if there is none
+  player(number: number): Player;    // players are numbered from 1
+  readonly input: Vec3;              // the actions `x`, `y`, `z` of player 1, as numbers
+  readonly players: readonly number[];
   body(id: number): Body | undefined;
   readonly bodies: readonly Body[];  // every body, static ones too, in ID order
+  touching(a: number, b: number): boolean;
+  value(name: string): number;       // a value of the world file; throws if there is none of that name
+  set(name: string, value: number): void;
+  add(body: NewBody): void;
+  remove(id: number): void;
+  view(id: number): View | undefined;
+  readonly outcome: Outcome | undefined;
+  report(result: string, score?: number): void;  // "won", "lost", any lower-case word
 }
 
 declare function rule(name: string, run: (world: World) => void): void;
 ```
 
-Example:
+Example: a ball that player 1 steers, and a game that is won when it touches body 30.
 
 ```ts
 // rules/steer.ts
+const BALL = 10;
+const GOAL = 30;
+
 rule("steer", (world) => {
-  const ball = world.body(10);
-  if (!ball) return;
-  const { x, z } = world.input;
+  const ball = world.body(BALL);
+  if (!ball || world.outcome) return;
+  if (world.touching(BALL, GOAL)) return world.report("won", world.tick);
+  const me = world.player(1);
+  const x = me.value("right") - me.value("left");
+  const z = me.value("back") - me.value("forward");
   // gain 0.25 m/s per tick while a direction is held, and lose 5% of the speed per tick
   ball.push(x * 0.25 - ball.velocity.x * 0.05, 0, z * 0.25 - ball.velocity.z * 0.05);
 });
@@ -114,26 +192,41 @@ rule("steer", (world) => {
 
 What you must know:
 
-- **A rule keeps no state.** Do not keep values in variables outside the function: they are lost whenever a rule file is reloaded and when a world is restored from a snapshot, and the world then goes a different way. Everything a rule needs must be read from the world: where bodies are and how they move. If the game needs to remember something (a score, whose turn it is, a switch), keep it as the position of a body made for that purpose.
-- **`push` is the only thing a rule can do.** It adds to a body's velocity. All pushes of a tick are applied together after the last rule; a rule does not see what another rule asked for in the same tick. Rules run in the order of their names. To stop a body, push by the negative of its velocity.
-- A rule cannot place a body, add or remove one, turn one, read its shape, or learn which bodies touch. Work these out from positions, and keep sizes you need as constants in the rule.
-- A rule cannot say "won" or "lost". The result of a game is read from the world: design the game so that its end can be seen in where bodies are (for example, hold everything still once it is over).
-- **A body that has been still for a short while goes to sleep, and a sleeping body does not move in the tick it is pushed**: for one tick it has the new velocity and the old position. Do not write a rule that takes "velocity is not zero and the position has not changed" to mean something.
+- **A rule keeps no state.** Do not keep anything in variables outside the function: they are lost whenever a rule file is reloaded and when a world is restored from a snapshot. What the game must remember is a **value** of the world file: read it with `world.value`, change it with `world.set`.
+- **Commands take effect together, after the last rule of the tick**, in this order whatever order you made them in: remove, add, place and turn, stop, push, set, look, report. A rule does not see what any rule asked for in the same tick: after `world.set("turns", 3)`, `world.value("turns")` is still the old number until the next tick. Rules run in the order of their names; if two rules set one value, the later one stands.
+- **Say how the game ends.** `world.report("won", score)` states the outcome. The world goes on; `world.outcome` is then set, and your rules decide what a finished game does (usually `if (world.outcome) return;`).
+- **Do not write a size twice.** A rule can read `body.shape`, so a radius or the size of a plate is in the world file only. A number your rules need that is not a size is a value in the world file (`value.cell 1`).
+- **`touching` is what the physics found in the tick before.** Before the first tick nothing touches, and a rule sees that two bodies touch one tick after they first do.
+- A body added with `world.add` is there from the next tick. Give it its velocity in `add`; a `push` on it in the same tick is an error.
+- `set` on a value the world file does not declare is an error, so a slip in a name does not make a new value.
 - No clock and no chance: `Date` is not there and `Math.random` throws. Use `world.tick`. `Math` functions give the same bits on every machine.
-- Numbers pushed must be finite. `world.body(id)` is `undefined` for an ID that is not there: check it.
-- If a rule throws, nothing is applied, the tick does not run and the command gives an error. Fix the file and run the command again.
+- Numbers must be finite. `world.body(id)` and `world.view(id)` are `undefined` for an ID that is not there: check them.
+- If a rule throws, or a command is not valid, nothing of that tick is applied, the tick does not run and the command gives an error. Fix the file and run the command again.
 - The files are checked with TypeScript in strict mode. A type error rejects all rule files and the rules that were running stay.
+
+**Sharing code between games.** Every file of the rules directory sees the top-level names of the others. To use a file from outside the directory, name it in the first lines of a rule file:
+
+```ts
+/// <reference path="../../shared/boxes.ts" />
+```
+
+The file is loaded once, before the files that name it. Two files may not have the same name.
 
 ## 3. Input
 
-An input log has one record per line: `tick x y z`, four whole numbers, ticks strictly increasing. A tick with no line has input `0 0 0`. What x, y and z mean is up to your rules. A key held for 30 ticks is 30 lines.
+Input is what each player holds: named actions. You choose the names; the engine gives them no meaning. A line of the log says what changes at a tick. What is held stays held until it is let go.
 
 ```text
-# tick x y z
-0 1 0 0
-1 1 0 0
-30 0 0 -1
+# tick player changes
+0 1 +right                     # player 1 begins to hold `right`
+30 1 -right +jump              # lets go of `right`, begins `jump`
+31 1 -jump
+31 2 +aim=110                  # player 2 holds `aim` with the value 110
 ```
+
+A value is a whole number, 1 if not given. Ticks must not go back. A press is two lines: `+fire` at one tick and `-fire` at the next; in the first of those ticks `player.pressed("fire")` is true.
+
+The older form `tick x y z` (four whole numbers) is still read: it gives player 1 the actions `x`, `y` and `z` with those values for that one tick.
 
 ## 4. Running a game
 
@@ -147,8 +240,8 @@ eng live game.world --rules rules --inputs play.log
 
 | Command | What it does |
 | --- | --- |
-| `status` | the files, the tick, the names of the rules, the values marked as fixed |
-| `step N` | applies what changed in the world file and rule files, then runs N ticks |
+| `status` | the files, the tick, the names of the rules, the values marked as fixed, every value of the world (`value name number`) and the outcome |
+| `step N` | applies what changed in the world file and rule files, then runs N ticks; prints `outcome word score` if the rules have reported one |
 | `sync` | applies what changed without running a tick; lists each changed value |
 | `body ID` | position, rotation, velocity and angular velocity of one body now |
 | `judge N` | runs N ticks while the judges measure; one line per measured thing, pass or FAIL |
@@ -167,10 +260,10 @@ eng run game.world --ticks 600 --rules rules --inputs play.log --hashes h.txt # 
 eng diff old.world new.world                                                  # the values that differ
 ```
 
-To check a game, play it with a recorded input log and read the bodies:
+To check a game, play it with a recorded input log and read its outcome and values:
 
 ```sh
-printf 'step 400\nbody 10\nquit\n' | eng live game.world --rules rules --inputs play.log
+printf 'step 400\nstatus\nquit\n' | eng live game.world --rules rules --inputs play.log
 ```
 
 ## 5. Judges and the director's file
@@ -197,46 +290,74 @@ A judge with no measured tick says `no evidence`, and that is a fail. For 30 tic
 1.shape box 30 1 12
 1.position 6 -0.5 0
 
+# the table
 2.body static
 2.shape box 1.6 0.6 1.6
 2.position 7 0.3 0
 
-10.body dynamic
-10.shape ball 0.3
-10.position 0 0.3 0
+# the tee: a ball starts on top of it
+3.body static
+3.shape box 0.5 0.05 0.5
+3.position 0 0.025 0
 
 100.body dynamic
 100.shape box 0.4 0.4 0.4
 100.position 7 0.8 0
 
+value.shots 2
+value.taken 0
+
 50.view 40
 50.position 3 3.5 9
 50.target 5 1.2 0
+
+60.label SHOTS: {taken} OF {shots}
+60.position 5 3.5 0
 ```
 
-`rules/shot.ts`: the first input that arrives while the ball rests at its start is the shot.
+`rules/shot.ts`: each press of `fire` is a new ball from the tee, and the game is won when the box is lower than the table's top.
 
 ```ts
+const TABLE = 2;
+const TEE = 3;
+const BOX = 100;
+const RADIUS = 0.3;
+
 rule("shot", (world) => {
-  const ball = world.body(10);
-  if (!ball) return;
-  const { x, y, z } = world.input;
-  if (x === 0 && y === 0 && z === 0) return;
-  const p = ball.position;
-  const v = ball.velocity;
-  const onTee = Math.hypot(p.x, p.y - 0.3, p.z) < 0.05 && Math.hypot(v.x, v.y, v.z) < 0.05;
-  if (onTee) ball.push(x / 10, y / 10, z / 10);
+  const tee = world.body(TEE);
+  const me = world.player(1);
+  const taken = world.value("taken");
+  if (!tee || world.outcome || !me.pressed("fire") || taken >= world.value("shots")) return;
+  const top = tee.shape.kind === "box" ? tee.position.y + tee.shape.size.y / 2 : tee.position.y;
+  world.add({
+    id: 200 + taken,
+    shape: { kind: "ball", radius: RADIUS },
+    moves: true,
+    position: { x: tee.position.x, y: top + RADIUS, z: tee.position.z },
+    velocity: { x: me.value("power") / 10, y: me.value("lift") / 10, z: 0 },
+  });
+  world.set("taken", taken + 1);
+});
+
+rule("won", (world) => {
+  const table = world.body(TABLE);
+  const box = world.body(BOX);
+  if (!table || !box || world.outcome || table.shape.kind !== "box") return;
+  if (box.position.y < table.position.y + table.shape.size.y / 2) world.report("won", world.value("taken"));
 });
 ```
 
 `shot.log`:
 
 ```text
-30 110 40 0
+30 1 +power=110 +lift=40 +fire
+31 1 -fire
 ```
 
-Play it and see whether the box left the table (its `y` is below 0.5):
+Play it and read how it ended:
 
 ```sh
-printf 'step 400\nbody 100\nquit\n' | eng live game.world --rules rules --inputs shot.log
+printf 'step 400\nstatus\nquit\n' | eng live game.world --rules rules --inputs shot.log
 ```
+
+The answer holds `value taken 1` and `outcome won 1`.

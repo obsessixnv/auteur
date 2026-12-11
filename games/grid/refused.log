@@ -1,7 +1,14 @@
-# tick x y z
-5 1 0 0  # into a wall at (1,0): refused, no turn
-10 0 0 1
-15 0 0 1  # the token is moving: ignored
-40 -1 0 0  # off the board: refused
-45 1 0 1  # two axes at once: not a turn
-50 0 0 1
+# six presses, of which three are turns: one is into a wall, one is off the board, one is diagonal
+# tick player changes: +action begins a hold, -action ends it
+5 1 +right
+6 1 -right
+10 1 +back
+11 1 -back
+15 1 +back
+16 1 -back
+40 1 +left
+41 1 -left
+45 1 +right +back
+46 1 -right -back
+50 1 +back
+51 1 -back

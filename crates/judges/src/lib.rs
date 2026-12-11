@@ -39,7 +39,13 @@ pub struct Measure {
 
 fn body(bodies: &[BodyState], id: u64) -> &BodyState {
     let at = bodies.binary_search_by_key(&id, |b| b.id);
-    &bodies[at.expect("the world file was checked: the body exists")]
+    &bodies[at.expect("the caller has checked that the body is there")]
+}
+
+/// Are both bodies of an intent in the world? A rule can remove a body.
+fn both(bodies: &[BodyState], i: &Intent) -> bool {
+    let there = |id: u64| bodies.binary_search_by_key(&id, |b| b.id).is_ok();
+    there(i.body1) && there(i.body2)
 }
 
 /// A point given in a body's frame, in the world.
@@ -55,6 +61,9 @@ fn local(b: &BodyState, p: V3) -> V3 {
 /// Where the anchor of a `plant` intent is on the second body, in that body's
 /// frame, if the two bodies touch. `None` if they do not.
 fn planted_at(kernel: &mut Kernel, bodies: &[BodyState], i: &Intent) -> Option<V3> {
+    if !both(bodies, i) {
+        return None;
+    }
     let touching = kernel.gap(i.body1, i.body2).is_some_and(|g| g <= TOUCHING);
     let (b1, b2) = (body(bodies, i.body1), body(bodies, i.body2));
     touching.then(|| local(b2, point(b1, i.anchor1)))
@@ -108,11 +117,15 @@ fn joint_excess(j: &SceneJoint, b1: &BodyState, b2: &BodyState) -> (f32, &'stati
 }
 
 fn measure_intent(kernel: &mut Kernel, bodies: &[BodyState], i: &Intent) -> Measure {
-    let (b1, b2) = (body(bodies, i.body1), body(bodies, i.body2));
+    // With a body gone there is nothing to measure: no evidence.
+    let there = both(bodies, i);
     let (judge, value, unit) = match i.kind {
         IntentKind::Hold => {
-            let d = length(sub(point(b1, i.anchor1), point(b2, i.anchor2)));
-            ("contact_distance", Some(d), "m")
+            let d = there.then(|| {
+                let (b1, b2) = (body(bodies, i.body1), body(bodies, i.body2));
+                length(sub(point(b1, i.anchor1), point(b2, i.anchor2)))
+            });
+            ("contact_distance", d, "m")
         }
         IntentKind::Touch => ("mesh_gaps", kernel.gap(i.body1, i.body2), "m"),
         // Sliding is motion, and motion is a change of position between two

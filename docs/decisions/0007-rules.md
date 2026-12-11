@@ -1,6 +1,6 @@
 # 0007: How rules in TypeScript run in the world
 
-Status: decided for M3 (the runtime itself is decision 0006, open). Date: 2026-12-09.
+Status: decided for M3 (the runtime itself is decision 0006, open). Date: 2026-12-09. **Revisited on 2026-12-11 by [0012](0012-author-api-v2.md)**: rules now return commands of nine kinds, not only pushes (point 3), and rule files can share code through reference lines. Rules still keep no state, and ES modules are still rejected.
 
 ## The design
 

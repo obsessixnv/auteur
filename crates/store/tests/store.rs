@@ -32,7 +32,7 @@ fn bad_files_are_rejected_with_the_line() {
         ("1.body dynamic\n", "has no `1.shape`"),
         (
             "1.shape box 1 1 1\n",
-            "no `1.body`, `1.joint`, `1.intent` or `1.view`",
+            "no `1.body`, `1.joint`, `1.intent`, `1.view` or `1.label`",
         ),
         (
             "1.body dynamic\n1.shape box 1 1 1\n1.shape ball 2\n",
@@ -40,8 +40,8 @@ fn bad_files_are_rejected_with_the_line() {
         ),
         ("1.body dynamic\n1.shape box 1 1 x\n", "bad number `x`"),
         (
-            "1.body dynamic\n1.shape box 1 1 1\n1.colour red\n",
-            "line 3: `colour` is not a value of a body",
+            "1.body dynamic\n1.shape box 1 1 1\n1.weight heavy\n",
+            "line 3: `weight` is not a value of a body",
         ),
         (
             "1.body dynamic\n1.shape box 1 1 1\n1.rotation 0 0 0 2\n",
@@ -268,7 +268,7 @@ fn fixed_lines_mark_values_of_the_world_file() {
             "951.fixed 4242.position\n",
             "names `4242.position`, which is not a value",
         ),
-        ("951.fixed 300.colour\n", "names `300.colour`"),
+        ("951.fixed 300.weight\n", "names `300.weight`"),
         ("951.fixed 300.\n", "names `300.`"),
         (
             "951.fixed world.joint_tolerance\n",
@@ -295,12 +295,12 @@ fn a_view_is_data_in_the_world_file() {
         to_text(&chaos())
     );
     let world = parse(&text).unwrap();
-    assert_eq!(world.views.len(), 1);
+    assert_eq!(world.scene.views.len(), 1);
     assert_eq!(
         (
-            world.views[0].fov,
-            world.views[0].position,
-            world.views[0].target
+            world.scene.views[0].fov,
+            world.scene.views[0].position,
+            world.scene.views[0].target
         ),
         (45.0, [0.0, 2.0, 6.0], [0.0, 0.5, 0.0])
     );
@@ -312,7 +312,15 @@ fn a_view_is_data_in_the_world_file() {
         .map(|c| c.to_string())
         .collect();
     assert_eq!(listed, ["~ 960.position 0 2 6 -> 1 2 6"]);
-    assert!(edits(&world.scene, &moved.scene).is_empty());
+    // The kernel is told, and no body is disturbed by it.
+    let told = edits(&world.scene, &moved.scene);
+    assert_eq!(told, [kernel::Edit::View(moved.scene.views[0].clone())]);
+    assert!(told[0].leaves_bodies_in_place());
+    let mut running = kernel::Kernel::new(&world.scene);
+    let hash = running.state_hash();
+    running.apply(&told).unwrap();
+    assert_eq!(running.state_hash(), hash);
+    assert_eq!(running.disturbed_at(), None);
     // The director can fix it like any other value.
     let fixed = parse_files(&text, "961.fixed 960.position\n").unwrap();
     assert_eq!(
@@ -342,4 +350,165 @@ fn a_view_is_data_in_the_world_file() {
         let err = parse(&format!("{text}{bad}")).unwrap_err().to_string();
         assert!(err.contains(want), "`{err}` should contain `{want}`");
     }
+}
+
+// ---- Values, labels, colours and players (docs/decisions/0012, 0013) ----
+
+const GAME: &str = "\
+world.gravity 0 -9.81 0
+
+1.body static
+1.shape box 10 1 10
+1.position 0 -0.5 0
+
+10.body dynamic
+10.shape ball 0.4
+10.position 0 0.4 0
+10.driven 0.05
+10.player 2
+10.colour 0.9 0.2 0.1
+
+value.turns 0
+value.speed 2.5
+
+50.view 45
+50.position 0 5 10
+50.target 0 0 0
+
+60.label TURNS: {turns}
+60.position 0 2 0
+60.size 0.5
+
+61.label SPEED {speed} OF {top}
+61.position 0 3 0
+";
+
+#[test]
+fn values_labels_colours_and_players_are_data_in_the_world_file() {
+    let world = parse(GAME).unwrap();
+    assert_eq!(world.scene.values["turns"], 0.0);
+    assert_eq!(world.scene.values["speed"], 2.5);
+    assert_eq!(world.scene.bodies[1].player, 2);
+    assert_eq!(world.colours[&10], [0.9, 0.2, 0.1]);
+    assert_eq!(world.labels.len(), 2);
+    assert_eq!((world.labels[0].id, world.labels[0].size), (60, 0.5));
+    assert_eq!(world.labels[1].size, store::DEFAULT_LABEL_SIZE);
+    // A label shows the values it names; a name the world does not have is
+    // left as it is written.
+    let mut values = world.scene.values.clone();
+    assert_eq!(world.labels[0].shown(&values), "TURNS: 0");
+    assert_eq!(world.labels[1].shown(&values), "SPEED 2.5 OF {top}");
+    values.insert("turns".to_string(), 12.0);
+    values.insert("speed".to_string(), -0.004);
+    assert_eq!(world.labels[0].shown(&values), "TURNS: 12");
+    assert_eq!(world.labels[1].shown(&values), "SPEED 0 OF {top}");
+    // The file reads back the same, and what is written is canonical.
+    let text = to_text(&world);
+    assert_eq!(parse(&text).unwrap(), world);
+    assert_eq!(to_text(&parse(&text).unwrap()), text);
+    for line in [
+        "value.turns 0",
+        "10.player 2",
+        "10.colour 0.9 0.2 0.1",
+        "60.label TURNS: {turns}",
+        "60.size 0.5",
+    ] {
+        assert!(
+            text.lines().any(|l| l == line),
+            "`{line}` is not in:\n{text}"
+        );
+    }
+    assert!(!text.contains("61.size"), "the default size is not written");
+}
+
+#[test]
+fn a_changed_value_label_or_colour_is_one_line_of_the_diff() {
+    let world = parse(GAME).unwrap();
+    let diff = |from: &str, to: &str| {
+        let new = parse(&GAME.replace(from, to)).unwrap();
+        let listed: Vec<String> = changes(&world, &new)
+            .iter()
+            .map(|c| c.to_string())
+            .collect();
+        (listed, edits(&world.scene, &new.scene))
+    };
+    // A value: the kernel is told, with the edit that declares it.
+    let (listed, told) = diff("value.speed 2.5", "value.speed 3");
+    assert_eq!(listed, ["~ value.speed 2.5 -> 3"]);
+    assert_eq!(told, [Edit::parse("declare speed 3", 1).unwrap()]);
+    let (listed, told) = diff("value.speed 2.5\n", "");
+    assert_eq!(listed, ["- value.speed 2.5"]);
+    assert_eq!(told, [Edit::parse("undeclare speed", 1).unwrap()]);
+    let (listed, told) = diff("value.speed 2.5", "value.speed 2.5\nvalue.lives 3");
+    assert_eq!(listed, ["+ value.lives 3"]);
+    assert_eq!(told, [Edit::parse("declare lives 3", 1).unwrap()]);
+    // The player of a body.
+    let (listed, told) = diff("10.player 2", "10.player 3");
+    assert_eq!(listed, ["~ 10.player 2 -> 3"]);
+    assert_eq!(told, [Edit::parse("set 10 player 3", 1).unwrap()]);
+    // A label and a colour are how the world is drawn: nothing for the kernel.
+    let (listed, told) = diff("60.label TURNS: {turns}", "60.label MOVES: {turns}");
+    assert_eq!(listed, ["~ 60.label TURNS: {turns} -> MOVES: {turns}"]);
+    assert!(told.is_empty());
+    let (listed, told) = diff("10.colour 0.9 0.2 0.1", "10.colour 0 0 1");
+    assert_eq!(listed, ["~ 10.colour 0.9 0.2 0.1 -> 0 0 1"]);
+    assert!(told.is_empty());
+}
+
+#[test]
+fn bad_values_labels_and_colours_are_refused_with_the_line() {
+    for (from, to, want) in [
+        ("value.turns 0", "value.turns many", "line 14"),
+        ("value.turns 0", "value.Turns 0", "line 14"),
+        ("value.turns 0", "value.turns 0\nvalue.turns 1", "twice"),
+        ("60.position 0 2 0\n", "", "label 60 has no `60.position`"),
+        ("60.size 0.5", "60.size 0", "size"),
+        (
+            "60.size 0.5",
+            "60.target 0 0 0",
+            "`60.target` is not a value of a label",
+        ),
+        (
+            "60.label TURNS: {turns}",
+            "60.label",
+            "label 60 has no text",
+        ),
+        ("61.label", "60.label", "twice"),
+        ("61.label SPEED {speed} OF {top}", "10.label HERE", "10"),
+        ("10.colour 0.9 0.2 0.1", "10.colour 0.9 0.2", "line 12"),
+        (
+            "10.colour 0.9 0.2 0.1",
+            "10.colour 0.9 0.2 1.5",
+            "each from 0 to 1",
+        ),
+        ("10.colour 0.9 0.2 0.1", "50.colour 1 0 0", "50"),
+        ("10.player 2", "10.player 0", "players are numbered from 1"),
+    ] {
+        assert!(GAME.contains(from), "{from}");
+        let err = parse(&GAME.replace(from, to)).unwrap_err().to_string();
+        assert!(
+            err.contains(want),
+            "`{to}`: `{err}` should contain `{want}`"
+        );
+    }
+    // The director can fix a value like any other line, and only a value
+    // that is there.
+    let fixed = parse_files(GAME, "70.fixed value.speed 60.label\n").unwrap();
+    assert_eq!(
+        fixed.fixed_by("value.speed").as_deref(),
+        Some("fixed by 70")
+    );
+    assert_eq!(fixed.fixed_by("60.label").as_deref(), Some("fixed by 70"));
+    assert!(parse_files(GAME, "70.fixed value.lives\n").is_err());
+}
+
+/// The audit's finding 4.2: an intent between a body and itself measures
+/// nothing, so the file is refused.
+#[test]
+fn an_intent_that_names_one_body_twice_is_refused() {
+    let world = format!("{GAME}\n80.intent touch 10 10\n");
+    let err = parse_files(&world, "80.tolerance 0.01\n")
+        .unwrap_err()
+        .to_string();
+    assert!(err.contains("80") && err.contains("twice"), "{err}");
 }

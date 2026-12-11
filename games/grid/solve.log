@@ -1,13 +1,26 @@
-# tick x y z: one turn every 30 ticks. 12 turns from the start to the exit.
-5 0 0 1
-35 0 0 1
-65 1 0 0
-95 1 0 0
-125 0 0 -1
-155 0 0 -1
-185 1 0 0
-215 1 0 0
-245 0 0 1
-275 0 0 1
-305 0 0 1
-335 0 0 1
+# twelve turns from (0, 0) to the exit at (4, 4)
+# tick player changes: +action begins a hold, -action ends it
+5 1 +back
+6 1 -back
+35 1 +back
+36 1 -back
+65 1 +right
+66 1 -right
+95 1 +right
+96 1 -right
+125 1 +forward
+126 1 -forward
+155 1 +forward
+156 1 -forward
+185 1 +right
+186 1 -right
+215 1 +right
+216 1 -right
+245 1 +back
+246 1 -back
+275 1 +back
+276 1 -back
+305 1 +back
+306 1 -back
+335 1 +back
+336 1 -back

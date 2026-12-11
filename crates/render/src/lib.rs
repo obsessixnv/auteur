@@ -4,8 +4,9 @@
 //! kernel's: [`Renderer::frame`] is given where the bodies are and copies
 //! those numbers in. Nothing here can reach simulation state.
 //!
-//! Boxes and balls, one light, flat colours. No window is opened and no
-//! windowing library is built.
+//! Boxes and balls, one light, flat colours, and labels: lines of text made
+//! of square dots that face the view. No window is opened and no windowing
+//! library is built.
 
 use bevy::{
     app::{PanicHandlerPlugin, PluginsState, TerminalCtrlCHandlerPlugin},
@@ -29,9 +30,10 @@ use bevy::{
     window::{ExitCondition, WindowPlugin},
 };
 use kernel::{BodyKind, BodyState, Scene, Shape};
-pub use store::View;
+pub use store::{Colours, Label, View};
 
 mod film;
+mod letters;
 pub use film::Film;
 use std::{collections::BTreeMap, panic::AssertUnwindSafe, path::Path, time::Duration};
 
@@ -102,8 +104,8 @@ impl Picture {
     }
 }
 
-/// The colour of a body, chosen by its stable ID: a grey if it is static,
-/// else one of a fixed list.
+/// The colour of a body that the world file gives none, chosen by its stable
+/// ID: a grey if it is static, else one of a fixed list.
 pub fn colour(kind: BodyKind, id: u64) -> [f32; 3] {
     const COLOURS: [[f32; 3]; 6] = [
         [0.85, 0.45, 0.20],
@@ -131,7 +133,11 @@ pub struct Renderer {
     size: Size,
     camera: Entity,
     /// The drawn bodies by stable ID, each with the shape it was made for.
-    drawn: BTreeMap<u64, (Entity, Shape)>,
+    drawn: BTreeMap<u64, (Entity, Shape, [f32; 3])>,
+    /// The drawn labels by stable ID, each with the text and letter height
+    /// it was made for.
+    written: BTreeMap<u64, (Entity, String, f32)>,
+    ink: Handle<StandardMaterial>,
     adapter: String,
 }
 
@@ -216,6 +222,14 @@ impl Renderer {
             },
             Transform::default().looking_to(Vec3::new(-0.5, -1.0, -0.35), Vec3::Y),
         ));
+        let ink = world
+            .resource_mut::<Assets<StandardMaterial>>()
+            .add(StandardMaterial {
+                base_color: Color::srgb(0.07, 0.09, 0.10),
+                unlit: true,
+                cull_mode: None,
+                ..default()
+            });
         let adapter = {
             let info = app
                 .sub_app(RenderApp)
@@ -229,6 +243,8 @@ impl Renderer {
             size,
             camera,
             drawn: BTreeMap::new(),
+            written: BTreeMap::new(),
+            ink,
             adapter,
         }))
     }
@@ -239,9 +255,18 @@ impl Renderer {
     }
 
     /// Draws one picture of the bodies of `scene`, each where `bodies` says
-    /// it is, seen from `view`.
-    pub fn frame(&mut self, scene: &Scene, bodies: &[BodyState], view: &View) -> Result<Picture> {
-        self.place(scene, bodies, view);
+    /// it is, and of the labels, seen from `view`. A label shows the values
+    /// of `scene` that its text names.
+    pub fn frame(
+        &mut self,
+        scene: &Scene,
+        bodies: &[BodyState],
+        view: &View,
+        labels: &[Label],
+        colours: &Colours,
+    ) -> Result<Picture> {
+        self.place(scene, bodies, view, colours);
+        self.write(scene, view, labels);
         // The first pictures of a renderer can lack shapes whose shaders are
         // still being loaded. Draw until nothing is waiting and two pictures
         // in a row are the same.
@@ -266,7 +291,7 @@ impl Renderer {
         cache.waiting_pipelines().next().is_none()
     }
 
-    fn place(&mut self, scene: &Scene, bodies: &[BodyState], view: &View) {
+    fn place(&mut self, scene: &Scene, bodies: &[BodyState], view: &View, colours: &Colours) {
         let world = self.app.world_mut();
         let mut camera = world.entity_mut(self.camera);
         *camera.get_mut::<Transform>().unwrap() =
@@ -286,8 +311,10 @@ impl Renderer {
                 rotation: Quat::from_array(state.rotation),
                 scale: Vec3::ONE,
             };
-            if let Some(&(entity, shape)) = self.drawn.get(&body.id) {
-                if shape == body.shape {
+            let [r, g, b] =
+                (colours.get(&body.id).copied()).unwrap_or_else(|| colour(body.kind, body.id));
+            if let Some(&(entity, shape, drawn)) = self.drawn.get(&body.id) {
+                if shape == body.shape && drawn == [r, g, b] {
                     *world.get_mut::<Transform>(entity).unwrap() = transform;
                     continue;
                 }
@@ -298,7 +325,6 @@ impl Renderer {
                 Shape::Ball(r) => Sphere::new(r).mesh().uv(32, 18),
             };
             let mesh = world.resource_mut::<Assets<Mesh>>().add(mesh);
-            let [r, g, b] = colour(body.kind, body.id);
             let material = world
                 .resource_mut::<Assets<StandardMaterial>>()
                 .add(StandardMaterial {
@@ -310,13 +336,50 @@ impl Renderer {
             let entity = world
                 .spawn((Mesh3d(mesh), MeshMaterial3d(material), transform))
                 .id();
-            self.drawn.insert(body.id, (entity, body.shape));
+            self.drawn.insert(body.id, (entity, body.shape, [r, g, b]));
         }
         let gone: Vec<u64> = (self.drawn.keys().copied())
             .filter(|id| !seen.contains(id))
             .collect();
         for id in gone {
-            let (entity, _) = self.drawn.remove(&id).unwrap();
+            let (entity, ..) = self.drawn.remove(&id).unwrap();
+            world.despawn(entity);
+        }
+    }
+
+    /// Puts every label in the world, turned to face the view.
+    fn write(&mut self, scene: &Scene, view: &View, labels: &[Label]) {
+        let world = self.app.world_mut();
+        let facing = Transform::from_translation(Vec3::from_array(view.position))
+            .looking_at(Vec3::from_array(view.target), Vec3::Y)
+            .rotation;
+        for label in labels {
+            let text = label.shown(&scene.values);
+            let transform = Transform {
+                translation: Vec3::from_array(label.position),
+                rotation: facing,
+                scale: Vec3::ONE,
+            };
+            if let Some((entity, old, size)) = self.written.get(&label.id) {
+                if *old == text && *size == label.size {
+                    *world.get_mut::<Transform>(*entity).unwrap() = transform;
+                    continue;
+                }
+                world.despawn(*entity);
+            }
+            let mesh = world
+                .resource_mut::<Assets<Mesh>>()
+                .add(text_mesh(&text, label.size));
+            let entity = world
+                .spawn((Mesh3d(mesh), MeshMaterial3d(self.ink.clone()), transform))
+                .id();
+            self.written.insert(label.id, (entity, text, label.size));
+        }
+        let gone: Vec<u64> = (self.written.keys().copied())
+            .filter(|id| !labels.iter().any(|l| l.id == *id))
+            .collect();
+        for id in gone {
+            let (entity, ..) = self.written.remove(&id).unwrap();
             world.despawn(entity);
         }
     }
@@ -376,4 +439,35 @@ impl Renderer {
             rgba,
         })
     }
+}
+
+/// A line of text as one flat mesh: a square for every dot of its letters,
+/// in the plane of x and y, with its middle at the origin. `size` is the
+/// height of a letter in metres.
+fn text_mesh(text: &str, size: f32) -> Mesh {
+    let dot = size / letters::HEIGHT as f32;
+    let left = -(letters::width(text) as f32) * dot / 2.0;
+    let top = size / 2.0;
+    let mut positions: Vec<[f32; 3]> = Vec::new();
+    let mut indices: Vec<u32> = Vec::new();
+    for (column, row) in letters::dots(text) {
+        let (x, y) = (left + column as f32 * dot, top - row as f32 * dot);
+        let first = positions.len() as u32;
+        positions.extend([
+            [x, y, 0.0],
+            [x + dot, y, 0.0],
+            [x + dot, y - dot, 0.0],
+            [x, y - dot, 0.0],
+        ]);
+        indices.extend([first, first + 2, first + 1, first, first + 3, first + 2]);
+    }
+    let count = positions.len();
+    Mesh::new(
+        bevy::mesh::PrimitiveTopology::TriangleList,
+        RenderAssetUsages::default(),
+    )
+    .with_inserted_attribute(Mesh::ATTRIBUTE_POSITION, positions)
+    .with_inserted_attribute(Mesh::ATTRIBUTE_NORMAL, vec![[0.0, 0.0, 1.0]; count])
+    .with_inserted_attribute(Mesh::ATTRIBUTE_UV_0, vec![[0.0, 0.0]; count])
+    .with_inserted_indices(bevy::mesh::Indices::U32(indices))
 }

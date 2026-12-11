@@ -3,7 +3,6 @@
 use crate::{API, Rules};
 use kernel::Result;
 use std::{
-    collections::BTreeMap,
     path::{Path, PathBuf},
     process::Command,
 };
@@ -39,21 +38,60 @@ fn tsc(start: &Path) -> Result<PathBuf> {
     Err("TypeScript 7 was not found: run `npm install` in the repository, or set ENG_TSC".into())
 }
 
-/// The `.ts` files of a directory, by name, with their text.
-fn sources(dir: &Path) -> Result<BTreeMap<String, String>> {
-    let mut out = BTreeMap::new();
+/// The rule files of a directory: its `.ts` files, and every file they take
+/// in with `/// <reference path="..." />`, each once. By file name, with the
+/// text; a file comes after the files it refers to.
+fn sources(dir: &Path) -> Result<Vec<(String, String)>> {
+    let mut names = Vec::new();
     let entries = std::fs::read_dir(dir)
         .map_err(|e| format!("cannot read rules in {}: {e}", dir.display()))?;
     for entry in entries {
         let path = entry?.path();
         let name = path.file_name().unwrap().to_string_lossy().to_string();
         if name.ends_with(".ts") && !name.ends_with(".d.ts") {
-            let text = std::fs::read_to_string(&path)
-                .map_err(|e| format!("cannot read {}: {e}", path.display()))?;
-            out.insert(name, text);
+            names.push(path);
         }
     }
+    names.sort();
+    let mut out: Vec<(String, String)> = Vec::new();
+    let mut seen: Vec<PathBuf> = Vec::new();
+    for path in names {
+        take_in(&path, &mut seen, &mut out)?;
+    }
     Ok(out)
+}
+
+/// Adds a rule file and, before it, the files it refers to.
+fn take_in(path: &Path, seen: &mut Vec<PathBuf>, out: &mut Vec<(String, String)>) -> Result<()> {
+    let real = path
+        .canonicalize()
+        .map_err(|e| format!("cannot read {}: {e}", path.display()))?;
+    if seen.contains(&real) {
+        return Ok(());
+    }
+    seen.push(real.clone());
+    let text = std::fs::read_to_string(&real)
+        .map_err(|e| format!("cannot read {}: {e}", path.display()))?;
+    for line in text.lines() {
+        let Some(rest) = line.trim().strip_prefix("/// <reference path=\"") else {
+            continue;
+        };
+        let Some((to, _)) = rest.split_once('"') else {
+            continue;
+        };
+        let to = real.parent().unwrap().join(to);
+        take_in(&to, seen, out).map_err(|e| format!("{}: reference: {e}", path.display()))?;
+    }
+    let name = real.file_name().unwrap().to_string_lossy().to_string();
+    if out.iter().any(|(n, _)| *n == name) {
+        return Err(format!(
+            "two rule files are named {name}: give {} another name",
+            path.display()
+        )
+        .into());
+    }
+    out.push((name, text));
+    Ok(())
 }
 
 /// Checks the rule files of `dir` with TypeScript 7 and returns them as
@@ -66,20 +104,35 @@ pub fn compile(dir: &Path, work: &Path) -> Result<Vec<(String, String)>> {
 fn compile_sources(
     dir: &Path,
     work: &Path,
-    sources: &BTreeMap<String, String>,
+    sources: &[(String, String)],
 ) -> Result<Vec<(String, String)>> {
     if sources.is_empty() {
         return Ok(Vec::new());
     }
     let _ = std::fs::remove_dir_all(work);
     std::fs::create_dir_all(work).map_err(|e| format!("{}: {e}", work.display()))?;
-    let api = work.join("engine.d.ts");
-    std::fs::write(&api, API).map_err(|e| format!("{}: {e}", api.display()))?;
 
+    // The compiler is given copies, side by side in one directory, so that
+    // files taken in from elsewhere are compiled like the others. A reference
+    // line is blanked in the copy: every file is named to the compiler here.
+    let copies = work.join("ts");
+    std::fs::create_dir_all(&copies).map_err(|e| format!("{}: {e}", copies.display()))?;
+    let api = copies.join("engine.d.ts");
+    std::fs::write(&api, API).map_err(|e| format!("{}: {e}", api.display()))?;
+    for (name, text) in sources {
+        let lines: Vec<&str> = (text.lines())
+            .map(|l| match l.trim().starts_with("/// <reference path=") {
+                true => "",
+                false => l,
+            })
+            .collect();
+        let copy = copies.join(name);
+        std::fs::write(&copy, lines.join("\n")).map_err(|e| format!("{}: {e}", copy.display()))?;
+    }
     let out = work.join("js");
     let mut command = Command::new(tsc(dir)?);
     command.arg(&api);
-    command.args(sources.keys().map(|name| dir.join(name)));
+    command.args(sources.iter().map(|(name, _)| copies.join(name)));
     command.args(["--outDir".as_ref(), out.as_os_str()]);
     // The target is ES2015 for one reason: it has no `**` operator, so the
     // compiler writes `a ** b` as `Math.pow(a, b)`, and `Math.pow` is the
@@ -100,14 +153,19 @@ fn compile_sources(
         .map_err(|e| format!("cannot run the TypeScript compiler: {e}"))?;
     if !done.status.success() {
         let errors = String::from_utf8_lossy(&done.stdout);
-        return Err(
-            format!("{}{}", errors, String::from_utf8_lossy(&done.stderr))
-                .trim()
-                .into(),
-        );
+        // The messages name the copies; say the directory the author knows.
+        let text = format!("{}{}", errors, String::from_utf8_lossy(&done.stderr));
+        let shown = format!("{}{}", dir.display(), std::path::MAIN_SEPARATOR);
+        let copy_unix = format!("{}/", copies.display()).replace('\\', "/");
+        let copy_native = format!("{}{}", copies.display(), std::path::MAIN_SEPARATOR);
+        return Err(text
+            .replace(&copy_native, &shown)
+            .replace(&copy_unix, &shown)
+            .trim()
+            .into());
     }
     let mut files = Vec::new();
-    for name in sources.keys() {
+    for (name, _) in sources {
         let js = name.strip_suffix(".ts").unwrap().to_string() + ".js";
         let path = out.join(&js);
         let text = std::fs::read_to_string(&path)
@@ -122,7 +180,7 @@ pub struct RuleDir {
     dir: PathBuf,
     work: PathBuf,
     /// The files as they were when last loaded. Only used to see a change.
-    loaded: BTreeMap<String, String>,
+    loaded: Vec<(String, String)>,
     rules: Rules,
 }
 
@@ -151,14 +209,14 @@ impl RuleDir {
             return Ok(Vec::new());
         }
         self.rules = Rules::load(&compile_sources(&self.dir, &self.work, &now)?)?;
+        let old = |name: &str| self.loaded.iter().find(|(n, _)| n == name);
         let mut changed: Vec<String> = (now.iter())
-            .filter(|(name, text)| self.loaded.get(*name) != Some(text))
+            .filter(|(name, text)| old(name).map(|(_, t)| t) != Some(text))
             .map(|(name, _)| name.clone())
             .chain(
-                self.loaded
-                    .keys()
-                    .filter(|n| !now.contains_key(*n))
-                    .cloned(),
+                (self.loaded.iter())
+                    .filter(|(n, _)| !now.iter().any(|(m, _)| m == n))
+                    .map(|(n, _)| n.clone()),
             )
             .collect();
         changed.sort();

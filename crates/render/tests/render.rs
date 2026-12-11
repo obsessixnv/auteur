@@ -4,7 +4,7 @@
 //! `SKIPPED` and pass; `eng film` reports the same.
 
 use kernel::{Input, Kernel, Scene};
-use render::{Picture, Renderer, Size, View, colour};
+use render::{Colours, Label, Picture, Renderer, Size, View, colour};
 
 const VIEW: View = View {
     id: 9,
@@ -69,7 +69,9 @@ fn a_picture_shows_the_bodies_where_they_are() {
     println!("adapter: {}", renderer.adapter());
     let scene = scene();
     let mut kernel = Kernel::new(&scene);
-    let picture = renderer.frame(&scene, &kernel.bodies(), &VIEW).unwrap();
+    let picture = renderer
+        .frame(&scene, &kernel.bodies(), &VIEW, &[], &Colours::new())
+        .unwrap();
     assert_eq!(picture.rgba.len(), 640 * 360 * 4);
     // The sky at the top, the ground at the bottom.
     assert!(
@@ -99,7 +101,9 @@ fn a_picture_shows_the_bodies_where_they_are() {
     kernel
         .apply(&[kernel::Edit::parse("set 3 at 1.5 2.5 0", 1).unwrap()])
         .unwrap();
-    let lifted = renderer.frame(&scene, &kernel.bodies(), &VIEW).unwrap();
+    let lifted = renderer
+        .frame(&scene, &kernel.bodies(), &VIEW, &[], &Colours::new())
+        .unwrap();
     let (lx, ly, _) = middle_of(&lifted, colour(scene.bodies[2].kind, 3)).unwrap();
     assert!(
         (lx - sx).abs() < 25.0 && ly < sy - 60.0,
@@ -121,7 +125,7 @@ fn the_same_world_gives_the_same_pictures_twice() {
             kernel.step(Input::default());
             frames.push(
                 renderer
-                    .frame(&scene, &kernel.bodies(), &VIEW)
+                    .frame(&scene, &kernel.bodies(), &VIEW, &[], &Colours::new())
                     .unwrap()
                     .png()
                     .unwrap(),
@@ -149,7 +153,9 @@ fn drawing_does_not_change_the_world() {
         for _ in 0..120 {
             kernel.step(Input::default());
             if let Some(renderer) = &mut renderer {
-                renderer.frame(&scene, &kernel.bodies(), &VIEW).unwrap();
+                renderer
+                    .frame(&scene, &kernel.bodies(), &VIEW, &[], &Colours::new())
+                    .unwrap();
             }
             hashes.push(kernel.state_hash());
         }
@@ -179,7 +185,13 @@ fn the_film_shows_the_hand_off_the_bar_and_then_on_it() {
             kernel.step(Input::default());
         }
         let picture = renderer
-            .frame(&world.scene, &kernel.bodies(), &world.views[0])
+            .frame(
+                &world.scene,
+                &kernel.bodies(),
+                &world.scene.views[0],
+                &[],
+                &Colours::new(),
+            )
             .unwrap();
         // The hand is body 4.
         let hand = colour(kernel::BodyKind::Dynamic, 4);
@@ -207,4 +219,98 @@ fn the_film_shows_the_hand_off_the_bar_and_then_on_it() {
         "before the fix: {before} rows of sky under the hand"
     );
     assert_eq!(after, 0, "after the fix the hand is on the bar");
+}
+
+/// The world file can give a body a colour, and a label is drawn as text
+/// that shows a value of the world.
+#[test]
+fn a_picture_shows_the_colours_and_labels_of_the_world_file() {
+    let Some(mut renderer) = renderer() else {
+        return;
+    };
+    let mut scene = scene();
+    scene.values.insert("turns".to_string(), 7.0);
+    let kernel_bodies = Kernel::new(&scene).bodies();
+    let plain = renderer
+        .frame(&scene, &kernel_bodies, &VIEW, &[], &Colours::new())
+        .unwrap();
+
+    // A colour no body gets from its ID.
+    let pink = [1.0, 0.0, 1.0];
+    assert!(middle_of(&plain, pink).is_none());
+    let id = scene
+        .bodies
+        .iter()
+        .find(|b| b.kind == kernel::BodyKind::Dynamic)
+        .unwrap()
+        .id;
+    let colours = Colours::from([(id, pink)]);
+    let painted = renderer
+        .frame(&scene, &kernel_bodies, &VIEW, &[], &colours)
+        .unwrap();
+    assert!(middle_of(&plain, colour(kernel::BodyKind::Dynamic, id)).is_some());
+    assert!(middle_of(&painted, colour(kernel::BodyKind::Dynamic, id)).is_none());
+    let (_, _, pixels) = middle_of(&painted, pink).expect("the body is drawn in its colour");
+    assert!(pixels > 50, "{pixels}");
+
+    // A label: dark dots where there were none, and more of them for a
+    // longer text. The ink is one flat colour.
+    let ink = [0.07, 0.09, 0.10];
+    let dots = |picture: &Picture| {
+        let size = picture.size;
+        (0..size.height)
+            .flat_map(|y| (0..size.width).map(move |x| (x, y)))
+            .filter(|(x, y)| off(picture.pixel(*x, *y), ink) < 10)
+            .count()
+    };
+    assert_eq!(dots(&plain), 0);
+    let label = |text: &str| Label {
+        id: 900,
+        text: text.to_string(),
+        // Above the bodies: a label behind a body is hidden by it.
+        position: [VIEW.target[0], VIEW.target[1] + 1.5, VIEW.target[2]],
+        size: 0.4,
+    };
+    let short = renderer
+        .frame(
+            &scene,
+            &kernel_bodies,
+            &VIEW,
+            &[label("T")],
+            &Colours::new(),
+        )
+        .unwrap();
+    let long = renderer
+        .frame(
+            &scene,
+            &kernel_bodies,
+            &VIEW,
+            &[label("TURNS: {turns}")],
+            &Colours::new(),
+        )
+        .unwrap();
+    assert!(dots(&short) > 20, "{}", dots(&short));
+    assert!(
+        dots(&long) > 4 * dots(&short),
+        "{} and {}",
+        dots(&long),
+        dots(&short)
+    );
+    // The label shows the value: another number is another picture.
+    scene.values.insert("turns".to_string(), 8.0);
+    let other = renderer
+        .frame(
+            &scene,
+            &kernel_bodies,
+            &VIEW,
+            &[label("TURNS: {turns}")],
+            &Colours::new(),
+        )
+        .unwrap();
+    assert!(other != long);
+    // Without the label the picture is the plain one again, bit for bit.
+    let again = renderer
+        .frame(&scene, &kernel_bodies, &VIEW, &[], &Colours::new())
+        .unwrap();
+    assert!(again == plain);
 }

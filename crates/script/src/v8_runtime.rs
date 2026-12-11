@@ -63,9 +63,16 @@ impl V8 {
         ISOLATE.with_borrow_mut(|isolate| self.eval_in(isolate, name, js))
     }
 
-    /// Calls `__tick` of the prelude and returns the commands of the rules.
-    pub fn tick(&mut self, state: &[f64], tick: u64, input: [f64; 3]) -> Result<Vec<f64>> {
-        ISOLATE.with_borrow_mut(|isolate| self.tick_in(isolate, state, tick, input))
+    /// Calls `__tick` of the prelude and returns the commands of the rules,
+    /// one per line.
+    pub fn tick(
+        &mut self,
+        state: &[f64],
+        tick: u64,
+        input: [f64; 3],
+        extras: &str,
+    ) -> Result<String> {
+        ISOLATE.with_borrow_mut(|isolate| self.tick_in(isolate, state, tick, input, extras))
     }
 
     fn eval_in(&self, isolate: &mut v8::OwnedIsolate, name: &str, js: &str) -> Result<String> {
@@ -98,7 +105,8 @@ impl V8 {
         state: &[f64],
         tick: u64,
         input: [f64; 3],
-    ) -> Result<Vec<f64>> {
+        extras: &str,
+    ) -> Result<String> {
         v8::scope_with_context!(let scope, isolate, &self.context);
         v8::tc_scope!(let tc, scope);
         let global = tc.get_current_context().global(tc);
@@ -121,31 +129,19 @@ impl V8 {
             }
         }
         let array = v8::Float64Array::new(tc, buffer, 0, state.len()).ok_or("out of memory")?;
-        let args: [v8::Local<v8::Value>; 5] = [
+        let extras = v8::String::new(tc, extras).ok_or("the world is too large for the rules")?;
+        let args: [v8::Local<v8::Value>; 6] = [
             array.into(),
             v8::Number::new(tc, tick as f64).into(),
             v8::Number::new(tc, input[0]).into(),
             v8::Number::new(tc, input[1]).into(),
             v8::Number::new(tc, input[2]).into(),
+            extras.into(),
         ];
         let Some(result) = function.call(tc, global.into(), &args) else {
             return Err(exception(tc));
         };
-        let commands = v8::Local::<v8::Float64Array>::try_from(result)
-            .map_err(|_| "__tick did not return a Float64Array")?;
-        let mut out = vec![0.0f64; commands.length()];
-        if let Some(data) = commands.buffer(tc).and_then(|b| b.data()) {
-            // SAFETY: the view covers `length` numbers from `byte_offset` in
-            // its buffer, and no script runs while they are read.
-            unsafe {
-                std::ptr::copy_nonoverlapping(
-                    data.as_ptr().cast::<u8>().add(commands.byte_offset()),
-                    out.as_mut_ptr().cast::<u8>(),
-                    size_of_val(out.as_slice()),
-                );
-            }
-        }
-        Ok(out)
+        Ok(result.to_rust_string_lossy(tc))
     }
 }
 

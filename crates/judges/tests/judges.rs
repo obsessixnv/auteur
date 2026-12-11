@@ -65,6 +65,18 @@ fn mesh_gaps_is_the_distance_between_the_surfaces() {
     assert!((v.worst.unwrap() - 0.7).abs() < 1e-5, "{v}");
     assert!(!v.pass);
 
+    // The tolerance is the line: the same gap of 0.7 m passes a tolerance
+    // just over it and fails one just under it.
+    for (tolerance, pass) in [("0.71", true), ("0.69", false)] {
+        let near = text.replace("9.tolerance 0.01", &format!("9.tolerance {tolerance}"));
+        let v = verdict(
+            &watch(&store::parse_combined(&near).unwrap(), 5),
+            "mesh_gaps",
+            9,
+        );
+        assert_eq!(v.pass, pass, "{v}");
+    }
+
     // Resting on the box under gravity, the gap closes.
     let resting = text
         .replace("world.gravity 0 0 0\n", "")

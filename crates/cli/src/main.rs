@@ -168,7 +168,7 @@ impl Session {
         if let Some(rules) = &mut self.rules {
             rules
                 .rules()
-                .run(&mut self.kernel, input)
+                .run(&mut self.kernel, &input)
                 .map_err(|e| format!("at tick {}: {e}", self.kernel.tick()))?;
         }
         self.kernel.step(input);
@@ -268,16 +268,18 @@ fn main_inner() -> Result<()> {
         "film" => {
             args.allow(&["ticks", "inputs", "out", "rules", "view", "size", "hashes"])?;
             let world = store::load(&args.file()?)?;
+            let views = &world.scene.views;
             let view = match args.opt("view") {
                 Some(_) => {
                     let id = args.num("view")?;
-                    (world.views.iter().find(|v| v.id == id))
+                    (views.iter().find(|v| v.id == id))
                         .ok_or_else(|| format!("the world file has no view {id}"))?
                 }
-                None => world.views.first().ok_or(
+                None => views.first().ok_or(
                     "the world file has no view: add `N.view <degrees>`, `N.position x y z` and `N.target x y z`",
                 )?,
-            };
+            }
+            .id;
             let size = match args.opt("size") {
                 None => render::Size::default(),
                 Some(text) => {
@@ -303,7 +305,11 @@ fn main_inner() -> Result<()> {
                 }
                 writeln!(hashes, "{tick} {:016x}", session.kernel.state_hash())?;
                 let bodies = session.kernel.bodies();
-                film.shot(tick, session.kernel.structure(), &bodies, view)?;
+                // A rule may have moved the view.
+                let scene = session.kernel.structure();
+                let seen = (scene.views.iter().find(|v| v.id == view))
+                    .ok_or_else(|| format!("view {view} is no longer in the world"))?;
+                film.shot(tick, scene, &bodies, seen, &world.labels, &world.colours)?;
             }
             if let Some(out) = args.opt("hashes") {
                 write_file(out, &hashes)?;

@@ -48,11 +48,11 @@ crates/store/      text world files and transactions                            
 crates/script/     TypeScript host and game-author API                             (M3)
 crates/judges/     motion, visual, play and performance checks                     (M4)
 crates/mcp/        MCP server                                                      (M4)
-crates/net/        two peers: host, client, link (Lightyear); platform stand-in, room: lobby and voice  (M5, M6 groundwork)
+crates/net/        host sends state: host, clients, test link (Lightyear); platform stand-in, room: lobby and voice  (M5, M6 groundwork)
 crates/render/     off-screen drawing of the world, films                          (F2)
 review/            local review page                                               (M5)
 scenes/            test scenes as text
-games/             four small games of the spread test: world, rules, inputs
+games/             four small games of the spread test: world, rules, inputs; shared/ holds rule code they share
 docs/decisions/    one file per decision: NNNN-short-title.md
 docs/milestones/   one report per milestone
 ```

@@ -28,7 +28,7 @@ fn run(kernel: &mut Kernel, rules: &mut Rules, ticks: u64) -> Vec<u64> {
     let mut hashes = Vec::new();
     for _ in 0..ticks {
         let input = log.at(kernel.tick());
-        rules.run(kernel, input).unwrap();
+        rules.run(kernel, &input).unwrap();
         kernel.step(input);
         hashes.push(kernel.state_hash());
     }
@@ -123,7 +123,7 @@ fn a_rule_that_fails_leaves_the_world_as_it_was() {
         let mut kernel = Kernel::new(&chaos());
         let before = kernel.state_hash();
         let err = rules
-            .run(&mut kernel, Input::default())
+            .run(&mut kernel, &Input::default())
             .unwrap_err()
             .to_string();
         assert!(err.contains(want), "`{err}` should contain `{want}`");
@@ -167,7 +167,7 @@ fn rules_see_the_world_and_run_in_name_order() {
     let mut rules = Rules::load(&js("a.js", text)).unwrap();
     assert_eq!(rules.names(), ["a", "b"]);
     let mut kernel = Kernel::new(&chaos());
-    rules.run(&mut kernel, Input { x: 3, y: 0, z: -2 }).unwrap();
+    rules.run(&mut kernel, &Input::xyz(3, 0, -2)).unwrap();
 }
 
 #[test]
@@ -185,5 +185,404 @@ fn type_errors_are_reported_with_file_and_line() {
     assert!(
         err.contains("'shove' does not exist on type 'Body'"),
         "{err}"
+    );
+}
+
+// ---- The author API, version 2 (docs/decisions/0012) ----
+
+const YARD: &str = "\
+gravity 0 -9.81 0
+body 1 static box 20 1 20 at 0 -0.5 0
+body 10 dynamic ball 0.5 at 0 0.5 0
+body 11 dynamic box 1 2 3 at 4 1 0
+body 12 dynamic ball 0.25 at 0 6 0
+value turns 0
+value speed 2.5
+view 50 45 at 0 5 10 target 0 0 0
+";
+
+fn yard() -> Kernel {
+    Kernel::new(&Scene::parse(YARD).unwrap())
+}
+
+/// Runs one rule file for some ticks with no input.
+fn play(kernel: &mut Kernel, text: &str, ticks: u64) -> kernel::Result<()> {
+    let mut rules = Rules::load(&js("a.js", text)).unwrap();
+    for _ in 0..ticks {
+        rules.run(kernel, &Input::default())?;
+        kernel.step(Input::default());
+    }
+    Ok(())
+}
+
+fn body(kernel: &mut Kernel, id: u64) -> kernel::BodyState {
+    kernel.bodies().into_iter().find(|b| b.id == id).unwrap()
+}
+
+#[test]
+fn rules_read_what_a_body_is_and_what_touches() {
+    let mut kernel = yard();
+    // Each check throws if it does not hold, which fails the run.
+    let text = "
+        const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+        rule('a', w => {
+            const [floor, ball, box] = [w.body(1), w.body(10), w.body(11)];
+            if (floor.moves || !ball.moves) throw new Error('moves');
+            if (!same(ball.shape, { kind: 'ball', radius: 0.5 })) throw new Error('ball shape');
+            if (!same(box.shape, { kind: 'box', size: { x: 1, y: 2, z: 3 } })) throw new Error('box shape');
+            if (!same(floor.shape.size, { x: 20, y: 1, z: 20 })) throw new Error('floor shape');
+            if (w.tick === 0) {
+                // Touching is what the physics found in the tick before.
+                if (ball.touching.length !== 0 || w.touching(1, 10)) throw new Error('touch at tick 0');
+            } else {
+                if (!same(ball.touching, [1])) throw new Error('ball touches ' + ball.touching);
+                if (!same(floor.touching, [10, 11])) throw new Error('floor touches ' + floor.touching);
+                if (!w.touching(1, 10) || !w.touching(10, 1) || w.touching(10, 11)) throw new Error('touching()');
+                if (w.body(12).touching.length !== 0) throw new Error('the falling ball touches');
+            }
+        });";
+    play(&mut kernel, text, 5).unwrap();
+}
+
+#[test]
+fn rules_read_and_set_named_values() {
+    let mut kernel = yard();
+    let text = "
+        rule('count', w => {
+            if (w.value('speed') !== 2.5) throw new Error('speed');
+            // What a rule sets is there in the next tick, not in this one.
+            if (w.value('turns') !== w.tick) throw new Error('turns ' + w.value('turns'));
+            w.set('turns', w.value('turns') + 1);
+        });";
+    play(&mut kernel, text, 7).unwrap();
+    assert_eq!(kernel.structure().values["turns"], 7.0);
+    assert_eq!(kernel.structure().values["speed"], 2.5);
+
+    // A value the world file does not declare cannot be read or set, and a
+    // tick in which a rule fails changes nothing.
+    for (text, want) in [
+        (
+            "rule('a', w => { w.set('turns', 99); w.value('lives'); });",
+            "no value \"lives\"",
+        ),
+        (
+            "rule('a', w => { w.set('turns', 99); w.set('lives', 1); });",
+            "no value \"lives\"",
+        ),
+        (
+            "rule('a', w => { w.set('turns', 99); w.set('speed', NaN); });",
+            "finite",
+        ),
+    ] {
+        let before = kernel.state_hash();
+        let err = play(&mut kernel, text, 1).unwrap_err().to_string();
+        assert!(err.contains(want), "`{err}` should contain `{want}`");
+        assert_eq!(kernel.state_hash(), before);
+        assert_eq!(kernel.structure().values["turns"], 7.0);
+    }
+}
+
+#[test]
+fn rules_place_turn_stop_add_and_remove_bodies() {
+    let mut kernel = yard();
+    let text = "
+        rule('a', w => {
+            if (w.tick !== 0) return;
+            w.body(10).place(3, 0.5, 3);
+            w.body(11).turn(0, 0, 2, 2);
+            w.body(12).stop();
+            w.remove(12);
+            w.add({ id: 30, shape: { kind: 'box', size: { x: 1, y: 1, z: 1 } }, moves: false, position: { x: -5, y: 0.5, z: 0 } });
+            w.add({ id: 31, shape: { kind: 'ball', radius: 0.2 }, moves: true,
+                    position: { x: 0, y: 3, z: 0 }, velocity: { x: 6, y: 0, z: 0 } });
+        });";
+    play(&mut kernel, text, 1).unwrap();
+    let placed = body(&mut kernel, 10);
+    assert!((placed.position[0] - 3.0).abs() < 1e-3 && (placed.position[2] - 3.0).abs() < 1e-3);
+    // The rotation was given with length 2.83 and is stored with length 1.
+    let turned = body(&mut kernel, 11).rotation;
+    assert!(
+        (turned[2] - 0.5f32.sqrt()).abs() < 1e-3 && (turned[3] - 0.5f32.sqrt()).abs() < 1e-3,
+        "{turned:?}"
+    );
+    let ids: Vec<u64> = kernel.structure().bodies.iter().map(|b| b.id).collect();
+    assert_eq!(ids, [1, 10, 11, 30, 31]);
+    // The new ball moves at once with the velocity it was given.
+    let ball = body(&mut kernel, 31);
+    assert!((ball.position[0] - 0.1).abs() < 1e-3, "{:?}", ball.position);
+
+    // What cannot be done is refused, and the tick changes nothing.
+    for (text, want) in [
+        (
+            "rule('a', w => { w.remove(77); });",
+            "body 77, which does not exist",
+        ),
+        (
+            "rule('a', w => { w.add({ id: 10, shape: { kind: 'ball', radius: 1 }, moves: true, position: { x: 0, y: 9, z: 0 } }); });",
+            "10",
+        ),
+        (
+            "rule('a', w => { w.add({ id: 40, shape: { kind: 'cone' }, moves: true, position: { x: 0, y: 9, z: 0 } }); });",
+            "a box or a ball",
+        ),
+        (
+            "rule('a', w => { w.add({ id: 40, shape: { kind: 'ball', radius: -1 }, moves: true, position: { x: 0, y: 9, z: 0 } }); });",
+            "not valid",
+        ),
+        (
+            "rule('a', w => { w.body(10).turn(0, 0, 0, 0); });",
+            "no length",
+        ),
+        (
+            "rule('a', w => { w.body(10).place(0, Infinity, 0); });",
+            "finite",
+        ),
+        ("rule('a', w => { w.report('Won'); });", "lower-case"),
+    ] {
+        let before = kernel.state_hash();
+        let bodies = kernel.structure().bodies.len();
+        let err = play(&mut kernel, text, 1).unwrap_err().to_string();
+        assert!(err.contains(want), "`{err}` should contain `{want}`");
+        assert_eq!(kernel.state_hash(), before, "{text}");
+        assert_eq!(kernel.structure().bodies.len(), bodies);
+    }
+}
+
+#[test]
+fn commands_are_applied_in_a_fixed_order_whatever_order_the_rules_run_in() {
+    // Rule `a` runs before rule `z`. The order the commands are made in is
+    // against the fixed order in every pair: push before stop, set before a
+    // second set, a body used again after it was removed and added.
+    let text = "
+        rule('z', w => {
+            if (w.tick !== 0) return;
+            w.remove(12);
+            w.body(10).stop();
+            w.body(10).place(1, 0.5, 0);
+            w.set('turns', 5);
+        });
+        rule('a', w => {
+            if (w.tick !== 0) return;
+            w.report('won', 3);
+            w.view(50).look({ x: 1, y: 2, z: 3 }, { x: 0, y: 0, z: 0 });
+            w.set('turns', 4);
+            w.body(10).push(6, 0, 0);
+            w.add({ id: 12, shape: { kind: 'ball', radius: 0.25 }, moves: true, position: { x: 9, y: 0.25, z: 9 } });
+        });";
+    let mut kernel = yard();
+    play(&mut kernel, text, 1).unwrap();
+    // Remove came before add, though it was asked for later: body 12 is the
+    // new one.
+    let new = body(&mut kernel, 12);
+    assert!((new.position[0] - 9.0).abs() < 1e-2, "{:?}", new.position);
+    // Place, then stop, then push: the ball is at 1 m and one tick of 6 m/s on.
+    let ball = body(&mut kernel, 10);
+    assert!((ball.position[0] - 1.1).abs() < 5e-3, "{:?}", ball.position);
+    // Two rules set one value: the one made later stands.
+    assert_eq!(kernel.structure().values["turns"], 5.0);
+    assert_eq!(kernel.structure().views[0].position, [1.0, 2.0, 3.0]);
+    let outcome = kernel.structure().outcome.clone().unwrap();
+    assert_eq!((outcome.result.as_str(), outcome.score), ("won", 3.0));
+
+    // The same commands from rules whose names put them in the other order
+    // give the same world, bit for bit.
+    let swapped = text.replace("rule('z'", "rule('0'");
+    let mut other = yard();
+    play(&mut other, &swapped, 1).unwrap();
+    assert_ne!(
+        Rules::load(&js("a.js", &swapped)).unwrap().names(),
+        ["a", "z"]
+    );
+    // Only the value differs: there the later rule is the other one.
+    assert_eq!(other.structure().values["turns"], 4.0);
+    other
+        .apply(&[Edit::parse("value turns 5", 1).unwrap()])
+        .unwrap();
+    assert_eq!(other.state_hash(), kernel.state_hash());
+}
+
+#[test]
+fn rules_see_the_view_the_outcome_and_what_each_player_holds() {
+    let text = "
+        rule('a', w => {
+            const view = w.view(50);
+            if (w.view(51) !== undefined || view.fov !== 45) throw new Error('view');
+            if (w.tick === 0 && (view.position.z !== 10 || w.outcome !== undefined)) throw new Error('start');
+            if (w.tick === 1 && (view.position.z !== 4 || w.outcome.result !== 'lost' || w.outcome.score !== 0)) throw new Error('tick 1');
+            view.look({ x: 0, y: 5, z: 4 }, view.target);
+            w.report('lost');
+
+            const [one, two] = [w.player(1), w.player(2)];
+            const held = [one.held('jump'), one.pressed('jump'), one.released('jump'), two.value('aim')];
+            const want = [
+                [true, true, false, 110],
+                [true, false, false, 110],
+                [false, false, true, -3],
+                [false, false, false, 0],
+            ][w.tick];
+            if (JSON.stringify(held) !== JSON.stringify(want)) throw new Error('tick ' + w.tick + ': ' + held);
+            if (w.tick === 0 && (w.players.join() !== '1,2' || one.actions.join() !== 'jump')) throw new Error('players');
+            if (w.tick === 2 && (!two.pressed('fire') || one.value('jump') !== 0)) throw new Error('fire');
+            if (w.tick === 3 && (!two.released('aim') || !two.released('fire') || w.player(9).held('x'))) throw new Error('released');
+        });";
+    let log =
+        InputLog::parse("0 1 +jump\n0 2 +aim=110\n2 1 -jump\n2 2 +aim=-3 +fire\n3 2 -aim -fire\n")
+            .unwrap();
+    let mut rules = Rules::load(&js("a.js", text)).unwrap();
+    let mut kernel = yard();
+    for _ in 0..4 {
+        let input = log.at(kernel.tick());
+        rules.run(&mut kernel, &input).unwrap();
+        kernel.step(input);
+    }
+}
+
+#[test]
+fn a_world_with_values_replays_forks_and_restores_the_same() {
+    // A rule that depends on a value it changes, and on touching.
+    let text = "
+        rule('bounce', w => {
+            const ball = w.body(12);
+            if (ball.touching.length > 0 && ball.velocity.y < 0.5) {
+                ball.push(0, w.value('speed'), 0);
+                w.set('turns', w.value('turns') + 1);
+                if (w.value('turns') === 3) w.report('done', w.tick);
+            }
+        });";
+    let run = |kernel: &mut Kernel, ticks: u64| {
+        let mut rules = Rules::load(&js("a.js", text)).unwrap();
+        let mut hashes = Vec::new();
+        for _ in 0..ticks {
+            rules.run(kernel, &Input::default()).unwrap();
+            kernel.step(Input::default());
+            hashes.push(kernel.state_hash());
+        }
+        hashes
+    };
+    let mut kernel = Kernel::with_epoch_ticks(&Scene::parse(YARD).unwrap(), 70);
+    let first = run(&mut kernel, 400);
+    assert!(
+        kernel.structure().values["turns"] >= 4.0,
+        "{:?}",
+        kernel.structure().values
+    );
+    assert_eq!(kernel.structure().outcome.as_ref().unwrap().result, "done");
+    // The same run again.
+    let mut again = Kernel::with_epoch_ticks(&Scene::parse(YARD).unwrap(), 70);
+    assert_eq!(run(&mut again, 400), first);
+    // Stopped at tick 150, saved as text, read back, and run on.
+    let mut half = Kernel::with_epoch_ticks(&Scene::parse(YARD).unwrap(), 70);
+    run(&mut half, 150);
+    let snapshot = Snapshot::parse(&half.snapshot().to_text()).unwrap();
+    let mut restored = Kernel::restore(&snapshot).unwrap();
+    assert_eq!(restored.state_hash(), half.state_hash());
+    let resumed = run(&mut restored, 250);
+    let differs = (0..250).find(|&i| resumed[i] != first[150 + i]);
+    assert_eq!(differs, None, "the first tick after 150 that differs");
+    // Two forks of that world have its values and go the same way as each
+    // other. (A cold fork is a new timeline: decision 0002.)
+    let (mut fork, mut other) = (half.cold_fork(), half.cold_fork());
+    assert_eq!(fork.structure().values, half.structure().values);
+    assert_eq!(fork.state_hash(), other.state_hash());
+    let forked = run(&mut fork, 250);
+    assert_eq!(forked, run(&mut other, 250));
+    assert_eq!(fork.structure().outcome.as_ref().unwrap().result, "done");
+}
+
+#[test]
+fn rule_files_share_code_through_reference_lines() {
+    let dir = work("shared_rules");
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(dir.join("game/rules")).unwrap();
+    std::fs::create_dir_all(dir.join("lib")).unwrap();
+    std::fs::write(
+        dir.join("lib/steps.ts"),
+        "/// <reference path=\"./size.ts\" />\nfunction step(world: World): number {\n  return world.value(\"turns\") + SIZE;\n}\n",
+    )
+    .unwrap();
+    std::fs::write(dir.join("lib/size.ts"), "const SIZE = 2;\n").unwrap();
+    // Two rule files take in the same file; it is loaded once.
+    for name in ["a", "b"] {
+        std::fs::write(
+            dir.join(format!("game/rules/{name}.ts")),
+            format!("/// <reference path=\"../../lib/steps.ts\" />\nrule(\"{name}\", (world) => {{\n  if (world.tick === {}) world.set(\"turns\", step(world));\n}});\n", if name == "a" { 0 } else { 1 }),
+        )
+        .unwrap();
+    }
+    let files = compile(&dir.join("game/rules"), &work("shared_out")).unwrap();
+    let names: Vec<&str> = files.iter().map(|(name, _)| name.as_str()).collect();
+    assert_eq!(
+        names,
+        ["size.ts", "steps.ts", "a.ts", "b.ts"],
+        "a file comes after the files it refers to"
+    );
+    let mut rules = Rules::load(&files).unwrap();
+    let mut kernel = yard();
+    for _ in 0..2 {
+        rules.run(&mut kernel, &Input::default()).unwrap();
+        kernel.step(Input::default());
+    }
+    assert_eq!(kernel.structure().values["turns"], 4.0);
+
+    // An error in a shared file is reported at that file and line.
+    std::fs::write(
+        dir.join("lib/size.ts"),
+        "const SIZE = 2;\nconst WRONG: number = \"two\";\n",
+    )
+    .unwrap();
+    let err = compile(&dir.join("game/rules"), &work("shared_out"))
+        .unwrap_err()
+        .to_string();
+    assert!(err.contains("size.ts(2,"), "{err}");
+    std::fs::write(dir.join("lib/size.ts"), "const SIZE = 2;\n").unwrap();
+
+    // What cannot be taken in is refused: a file that is not there, two
+    // files of one name, a file that refers to itself through another.
+    std::fs::write(
+        dir.join("game/rules/c.ts"),
+        "/// <reference path=\"./gone.ts\" />\n",
+    )
+    .unwrap();
+    let err = compile(&dir.join("game/rules"), &work("shared_out"))
+        .unwrap_err()
+        .to_string();
+    assert!(err.contains("gone.ts"), "{err}");
+    std::fs::create_dir_all(dir.join("other")).unwrap();
+    std::fs::write(dir.join("other/size.ts"), "const OTHER = 3;\n").unwrap();
+    std::fs::write(
+        dir.join("game/rules/c.ts"),
+        "/// <reference path=\"../../other/size.ts\" />\n",
+    )
+    .unwrap();
+    let err = compile(&dir.join("game/rules"), &work("shared_out"))
+        .unwrap_err()
+        .to_string();
+    assert!(
+        err.contains("size.ts") && err.contains("are named"),
+        "{err}"
+    );
+    std::fs::write(
+        dir.join("game/rules/c.ts"),
+        "/// <reference path=\"../../lib/loop.ts\" />\n",
+    )
+    .unwrap();
+    std::fs::write(
+        dir.join("lib/loop.ts"),
+        "/// <reference path=\"./loop2.ts\" />\n",
+    )
+    .unwrap();
+    std::fs::write(
+        dir.join("lib/loop2.ts"),
+        "/// <reference path=\"./loop.ts\" />\nconst LOOP = 1;\n",
+    )
+    .unwrap();
+    // Two files that refer to each other are each loaded once.
+    std::fs::remove_file(dir.join("other/size.ts")).unwrap();
+    let files = compile(&dir.join("game/rules"), &work("shared_out")).unwrap();
+    assert_eq!(
+        files.len(),
+        7,
+        "{:?}",
+        files.iter().map(|f| &f.0).collect::<Vec<_>>()
     );
 }

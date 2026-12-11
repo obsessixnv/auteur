@@ -1,12 +1,16 @@
-// The game-author API. Rule files are checked against this file.
+// The game-author API, version 2 (docs/decisions/0012). Rule files are checked
+// against this file.
 //
 // A rule is a function of the world. It runs once per tick, before the tick is
 // simulated. It reads the world as it is at the start of the tick and asks for
-// changes; the changes of all rules are applied together after the last rule
-// has run. Rules run in the order of their names.
+// changes. The changes of all rules are applied together after the last rule
+// has run, in a fixed order: remove, add, place and turn, stop, push, set,
+// look, report. Rules run in the order of their names, and no rule sees what
+// another asked for in the same tick.
 //
-// A rule must not keep state of its own. Everything it needs is in the world,
-// so a rule file can be replaced at any tick and nothing is lost.
+// A rule must not keep state of its own. Everything it needs is in the world:
+// its bodies and its named values. So a rule file can be replaced at any tick
+// and nothing is lost.
 
 interface Vec3 {
   readonly x: number;
@@ -21,6 +25,11 @@ interface Quat {
   readonly w: number;
 }
 
+/** A box has its full size along x, y and z. Lengths are in metres. */
+type Shape =
+  | { readonly kind: "box"; readonly size: Vec3 }
+  | { readonly kind: "ball"; readonly radius: number };
+
 interface Body {
   /** The stable ID of the body. */
   readonly id: number;
@@ -31,19 +40,101 @@ interface Body {
   readonly velocity: Vec3;
   /** Radians per second. */
   readonly angularVelocity: Vec3;
+  readonly shape: Shape;
+  /** False for a body that is fixed in the world. */
+  readonly moves: boolean;
+  /**
+   * The stable IDs of the bodies that touch this one, in order. "Touch" is
+   * what the physics found in the tick before; before the first tick nothing
+   * touches.
+   */
+  readonly touching: readonly number[];
   /** Adds to the velocity of the body, in metres per second. */
   push(x: number, y: number, z: number): void;
+  /** Puts the body at this point. Its velocity stays. */
+  place(x: number, y: number, z: number): void;
+  /** Gives the body this rotation. */
+  turn(x: number, y: number, z: number, w: number): void;
+  /** Sets the velocity and the angular velocity to zero. Pushes of the same tick are added after. */
+  stop(): void;
+}
+
+/** A body to add. The ID must not be in use. */
+interface NewBody {
+  readonly id: number;
+  readonly shape: Shape;
+  readonly moves: boolean;
+  readonly position: Vec3;
+  readonly rotation?: Quat;
+  readonly velocity?: Vec3;
+  readonly angularVelocity?: Vec3;
+}
+
+/** A place the world is seen from. */
+interface View {
+  readonly id: number;
+  /** Vertical field of view, in degrees. */
+  readonly fov: number;
+  readonly position: Vec3;
+  readonly target: Vec3;
+  /** Moves the view: where the eye is and the point it looks at. */
+  look(from: Vec3, at: Vec3): void;
+}
+
+/** What the game has said has happened. */
+interface Outcome {
+  readonly result: string;
+  readonly score: number;
+}
+
+/** What one player does in this tick: named actions that are held. */
+interface Player {
+  readonly number: number;
+  /** True while the action is held. */
+  held(action: string): boolean;
+  /** The value the action is held with: 1 unless the input gave another; 0 if it is not held. */
+  value(action: string): number;
+  /** True in the first tick the action is held. */
+  pressed(action: string): boolean;
+  /** True in the first tick the action is no longer held. */
+  released(action: string): boolean;
+  /** The actions held in this tick, in order. */
+  readonly actions: readonly string[];
 }
 
 interface World {
   /** The number of ticks simulated so far. There are 60 ticks in a second. */
   readonly tick: number;
-  /** The input record of this tick. */
+  /** The actions `x`, `y` and `z` of player 1, as numbers. */
   readonly input: Vec3;
+  /** What a player does in this tick. Players are numbered from 1. */
+  player(number: number): Player;
+  /** The numbers of the players with anything held or released in this tick. */
+  readonly players: readonly number[];
   /** The body with this stable ID, if there is one. */
   body(id: number): Body | undefined;
   /** Every body, in the order of their stable IDs. */
   readonly bodies: readonly Body[];
+  /** True if the two bodies touch. See `Body.touching`. */
+  touching(a: number, b: number): boolean;
+  /** A named value of the world file (`value.name 0`). Throws if the world has none of that name. */
+  value(name: string): number;
+  /** Sets a named value. The world file must declare it. */
+  set(name: string, value: number): void;
+  /** Adds a body. */
+  add(body: NewBody): void;
+  /** Removes a body. Refused if a joint names it. */
+  remove(id: number): void;
+  /** The view with this stable ID, if there is one. */
+  view(id: number): View | undefined;
+  /** The outcome, once a rule has reported one. */
+  readonly outcome: Outcome | undefined;
+  /**
+   * States the outcome of the game: a word such as "won" or "lost", in
+   * lower-case letters, and a score. The world goes on; rules decide what a
+   * finished game does.
+   */
+  report(result: string, score?: number): void;
 }
 
 /** Defines a rule. Each rule needs a name of its own. */

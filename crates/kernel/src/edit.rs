@@ -12,11 +12,14 @@
 //! body 7 dynamic box 1 1 1 at 0 5 0          a new body
 //! set 7 at 0 9 0 ball 0.5 undriven           some values of a body
 //! joint 8 distance 2 7 limits 0.5 1.5        a new joint, or a joint replaced
-//! remove 8                                   a body or a joint
+//! remove 8                                   a body, a joint or a view
+//! value turns 3                              a named value that the world has
+//! view 50 45 at 3 11 12 target 4 0 0         a new view, or a view replaced
+//! outcome won 12                             what the game says has happened
 //! ```
 
 use crate::{
-    BodyKind, Result, Scene, SceneBody, SceneJoint, Shape,
+    BodyKind, Outcome, Result, Scene, SceneBody, SceneJoint, Shape, View,
     scene::{self, Tokens},
 };
 use std::fmt::Write as _;
@@ -32,6 +35,8 @@ pub struct BodyPatch {
     pub angular_velocity: Option<[f32; 3]>,
     /// `Some(None)` stops the body from being driven by the input log.
     pub driven: Option<Option<f32>>,
+    /// The player whose input drives the body.
+    pub player: Option<u32>,
 }
 
 impl BodyPatch {
@@ -52,6 +57,7 @@ impl BodyPatch {
             linear_velocity: changed(old.linear_velocity, new.linear_velocity),
             angular_velocity: changed(old.angular_velocity, new.angular_velocity),
             driven: changed(old.driven, new.driven),
+            player: changed(old.player, new.player),
         }
     }
 
@@ -68,6 +74,7 @@ impl BodyPatch {
         set(&mut b.linear_velocity, self.linear_velocity);
         set(&mut b.angular_velocity, self.angular_velocity);
         set(&mut b.driven, self.driven);
+        set(&mut b.player, self.player);
     }
 }
 
@@ -80,8 +87,36 @@ pub enum Edit {
     Set(u64, BodyPatch),
     /// Adds a joint, or replaces the joint with the same ID.
     Joint(SceneJoint),
-    /// Removes a body or a joint. A body that a joint names cannot be removed.
+    /// Removes a body, a joint or a view. A body that a joint names cannot
+    /// be removed.
     Remove(u64),
+    /// Sets a named value. The world must have a value of that name.
+    Value(String, f64),
+    /// Gives the world a named value, or with `None` takes it away. This is
+    /// what a change to the world file does; a rule can only set.
+    Declare(String, Option<f64>),
+    /// Adds a view, or replaces the view with the same ID.
+    View(View),
+    /// States the outcome.
+    Outcome(Outcome),
+}
+
+impl Edit {
+    /// True for an edit that cannot move or disturb any body: velocities, a
+    /// value, a view, the outcome.
+    pub fn leaves_bodies_in_place(&self) -> bool {
+        match self {
+            Edit::Set(_, p) => {
+                p.kind.is_none()
+                    && p.player.is_none()
+                    && p.shape.is_none()
+                    && p.position.is_none()
+                    && p.rotation.is_none()
+            }
+            Edit::Value(..) | Edit::Declare(..) | Edit::View(_) | Edit::Outcome(_) => true,
+            _ => false,
+        }
+    }
 }
 
 impl Edit {
@@ -91,6 +126,11 @@ impl Edit {
             Edit::Body(b) => format!("body {}", scene::body_line(b)),
             Edit::Joint(j) => format!("joint {}", scene::joint_line(j)),
             Edit::Remove(id) => format!("remove {id}"),
+            Edit::Value(name, value) => format!("value {name} {value}"),
+            Edit::Declare(name, Some(value)) => format!("declare {name} {value}"),
+            Edit::Declare(name, None) => format!("undeclare {name}"),
+            Edit::View(v) => format!("view {}", scene::view_line(v)),
+            Edit::Outcome(o) => format!("outcome {}", scene::outcome_line(o)),
             Edit::Set(id, p) => {
                 let mut o = format!("set {id}");
                 if let Some(k) = p.kind {
@@ -115,6 +155,9 @@ impl Edit {
                     Some(None) => o.push_str(" undriven"),
                     None => {}
                 }
+                if let Some(player) = p.player {
+                    write!(o, " player {player}").unwrap();
+                }
                 o
             }
         }
@@ -128,6 +171,11 @@ impl Edit {
             "body" => Edit::Body(scene::parse_body(&mut t)?),
             "joint" => Edit::Joint(scene::parse_joint(&mut t)?),
             "remove" => Edit::Remove(t.u64()?),
+            "value" => Edit::Value(t.name()?.to_string(), t.f64()?),
+            "declare" => Edit::Declare(t.name()?.to_string(), Some(t.f64()?)),
+            "undeclare" => Edit::Declare(t.name()?.to_string(), None),
+            "view" => Edit::View(scene::parse_view(&mut t)?),
+            "outcome" => Edit::Outcome(scene::parse_outcome(&mut t)?),
             "set" => {
                 let id = t.u64()?;
                 let mut p = BodyPatch::default();
@@ -141,6 +189,7 @@ impl Edit {
                         "angvel" => p.angular_velocity = Some(t.arr()?),
                         "driven" => p.driven = Some(Some(t.f32()?)),
                         "undriven" => p.driven = Some(None),
+                        "player" => p.player = Some(scene::parse_player(&mut t)?),
                         w => return Err(t.err(&format!("unknown body field `{w}`"))),
                     }
                 }
@@ -158,19 +207,62 @@ impl Scene {
     pub fn apply(&mut self, edit: &Edit) -> Result<()> {
         let body_at = |s: &Scene, id: u64| s.bodies.binary_search_by_key(&id, |b| b.id);
         let joint_at = |s: &Scene, id: u64| s.joints.binary_search_by_key(&id, |j| j.id);
+        let view_at = |s: &Scene, id: u64| s.views.binary_search_by_key(&id, |v| v.id);
         match edit {
             Edit::Gravity(g) => self.gravity = *g,
             Edit::Body(b) => match (body_at(self, b.id), joint_at(self, b.id)) {
-                (Err(at), Err(_)) => self.bodies.insert(at, b.clone()),
+                (Err(at), Err(_)) if view_at(self, b.id).is_err() => {
+                    self.bodies.insert(at, b.clone())
+                }
                 _ => return Err(format!("stable ID {} is already used", b.id).into()),
             },
+            Edit::Value(name, value) => {
+                if !value.is_finite() {
+                    return Err(format!("value `{name}` must be a finite number").into());
+                }
+                match self.values.get_mut(name) {
+                    Some(v) => *v = *value,
+                    None => return Err(format!("the world has no value `{name}`").into()),
+                }
+            }
+            Edit::Declare(name, value) => {
+                if !scene::is_name(name) || value.is_some_and(|v| !v.is_finite()) {
+                    return Err(format!("`{name}` needs a name and a finite number").into());
+                }
+                match value {
+                    Some(v) => {
+                        self.values.insert(name.clone(), *v);
+                    }
+                    None if self.values.remove(name).is_some() => {}
+                    None => return Err(format!("the world has no value `{name}`").into()),
+                }
+            }
+            Edit::View(v) => {
+                if body_at(self, v.id).is_ok() || joint_at(self, v.id).is_ok() {
+                    return Err(format!("stable ID {} is already used", v.id).into());
+                }
+                let finite = v.position.iter().chain(&v.target).all(|n| n.is_finite());
+                if !finite || v.position == v.target || !(v.fov > 0.0 && v.fov < 180.0) {
+                    return Err(format!("view {} is not valid", v.id).into());
+                }
+                match view_at(self, v.id) {
+                    Ok(at) => self.views[at] = v.clone(),
+                    Err(at) => self.views.insert(at, v.clone()),
+                }
+            }
+            Edit::Outcome(o) => {
+                if !scene::is_name(&o.result) || !o.score.is_finite() {
+                    return Err("an outcome is a word and a finite score".into());
+                }
+                self.outcome = Some(o.clone());
+            }
             Edit::Set(id, patch) => match body_at(self, *id) {
                 Ok(at) => patch.apply_to(&mut self.bodies[at]),
                 Err(_) => return Err(format!("there is no body {id}").into()),
             },
             Edit::Joint(j) => {
-                if body_at(self, j.id).is_ok() {
-                    return Err(format!("stable ID {} is already used by a body", j.id).into());
+                if body_at(self, j.id).is_ok() || view_at(self, j.id).is_ok() {
+                    return Err(format!("stable ID {} is already used", j.id).into());
                 }
                 for b in [j.body1, j.body2] {
                     if body_at(self, b).is_err() {
@@ -185,6 +277,8 @@ impl Scene {
             Edit::Remove(id) => {
                 if let Ok(at) = joint_at(self, *id) {
                     self.joints.remove(at);
+                } else if let Ok(at) = view_at(self, *id) {
+                    self.views.remove(at);
                 } else if let Ok(at) = body_at(self, *id) {
                     if let Some(j) = self
                         .joints

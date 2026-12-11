@@ -10,6 +10,7 @@
 //! 2.velocity 0 0 0
 //! 2.angular_velocity 0 0 0
 //! 2.driven 0.05
+//! 2.player 2
 //!
 //! 4.joint revolute 2 3
 //! 4.anchor1 0 0.5 0
@@ -24,10 +25,19 @@
 //! 12.view 45
 //! 12.position 0 2 6
 //! 12.target 0 0.5 0
+//!
+//! value.turns 0
+//!
+//! 13.label Turns: {turns}
+//! 13.position 0 2 0
+//! 13.size 0.3
 //! ```
 //!
 //! A view is a place the world is seen from: a point, the point it looks at,
-//! and a vertical field of view in degrees. The owner is `world` or a stable ID. Every line stands alone, so a change
+//! and a vertical field of view in degrees. A `value` line is a named number:
+//! state of the world that is not a body. A label is a line of text drawn in
+//! the world, in which `{name}` shows a value. The owner is `world`, `value`
+//! or a stable ID. Every line stands alone, so a change
 //! to one value is a change to one line, and a line of a diff says what it
 //! belongs to. `#` starts a comment. Lines may come in any order.
 //!
@@ -47,12 +57,15 @@
 //! The format is provisional (docs/decisions/0004). Nothing outside this file
 //! knows it.
 
-use crate::{DEFAULT_JOINT_TOLERANCE, Fixed, Intent, IntentKind, View, World};
+use crate::{
+    DEFAULT_JOINT_TOLERANCE, DEFAULT_LABEL_SIZE, Fixed, Intent, IntentKind, Label, View, World,
+};
 use kernel::{BodyKind, Edit, Result, Scene, SceneJointKind, Shape};
 use std::collections::BTreeMap;
 
 /// Body fields and the word each has in a kernel scene line.
-const BODY_FIELDS: [(&str, &str); 5] = [
+const BODY_FIELDS: [(&str, &str); 6] = [
+    ("player", "player"),
     ("position", "at"),
     ("rotation", "rot"),
     ("velocity", "vel"),
@@ -61,7 +74,9 @@ const BODY_FIELDS: [(&str, &str); 5] = [
 ];
 const JOINT_FIELDS: [&str; 6] = ["anchor1", "anchor2", "axis", "limits", "swing", "twist"];
 /// Every field a `fixed` line may name, by what the owner is.
-const BODY_VALUES: [&str; 7] = [
+const BODY_VALUES: [&str; 9] = [
+    "colour",
+    "player",
     "body",
     "shape",
     "position",
@@ -75,6 +90,7 @@ const JOINT_VALUES: [&str; 7] = [
 ];
 const INTENT_VALUES: [&str; 3] = ["intent", "anchor1", "anchor2"];
 const VIEW_VALUES: [&str; 3] = ["view", "position", "target"];
+const LABEL_VALUES: [&str; 3] = ["label", "position", "size"];
 
 fn nums(vs: &[f32]) -> String {
     let words: Vec<String> = vs.iter().map(|v| v.to_string()).collect();
@@ -111,6 +127,12 @@ pub(crate) fn records(world: &World) -> Vec<(String, String)> {
         if let Some(s) = b.driven {
             put(b.id, "driven", s.to_string());
         }
+        if b.player != 1 {
+            put(b.id, "player", b.player.to_string());
+        }
+        if let Some(colour) = world.colours.get(&b.id) {
+            put(b.id, "colour", nums(colour));
+        }
     }
     for j in &scene.joints {
         let kind = match j.kind {
@@ -146,10 +168,20 @@ pub(crate) fn records(world: &World) -> Vec<(String, String)> {
             put(i.id, "anchor2", nums(&i.anchor2));
         }
     }
-    for v in &world.views {
+    for v in &scene.views {
         put(v.id, "view", v.fov.to_string());
         put(v.id, "position", nums(&v.position));
         put(v.id, "target", nums(&v.target));
+    }
+    for l in &world.labels {
+        put(l.id, "label", l.text.clone());
+        put(l.id, "position", nums(&l.position));
+        if l.size != DEFAULT_LABEL_SIZE {
+            put(l.id, "size", l.size.to_string());
+        }
+    }
+    for (name, value) in &scene.values {
+        out.push((format!("value.{name}"), value.to_string()));
     }
     out
 }
@@ -268,6 +300,7 @@ type Fields<'a> = BTreeMap<&'a str, (&'a str, usize)>;
 pub fn parse_files(text: &str, director: &str) -> Result<World> {
     let mut director = director_values(director)?;
     let mut gravity = None;
+    let mut values = BTreeMap::new();
     let mut owners: BTreeMap<u64, Fields> = BTreeMap::new();
     for (key, value, n) in lines(text, "")? {
         let (owner, field) = key.split_once('.').unwrap();
@@ -278,6 +311,22 @@ pub fn parse_files(text: &str, director: &str) -> Result<World> {
                  tolerances and `fixed` lines are in the director's file"
             )
             .into());
+        }
+        if owner == "value" {
+            if !kernel::is_name(field) {
+                return Err(format!(
+                    "line {n}: `{field}` is not a name: use lower-case letters, digits and `_`"
+                )
+                .into());
+            }
+            let number = match value.parse::<f64>() {
+                Ok(v) if v.is_finite() => v,
+                _ => return Err(format!("line {n}: bad number `{value}`").into()),
+            };
+            if values.insert(field.to_string(), number).is_some() {
+                return Err(twice().into());
+            }
+            continue;
         }
         if owner == "world" {
             if field != "gravity" {
@@ -290,7 +339,7 @@ pub fn parse_files(text: &str, director: &str) -> Result<World> {
         }
         let id: u64 = owner
             .parse()
-            .map_err(|_| format!("line {n}: `{owner}` is not `world` or a stable ID"))?;
+            .map_err(|_| format!("line {n}: `{owner}` is not `world`, `value` or a stable ID"))?;
         if owners
             .entry(id)
             .or_default()
@@ -303,15 +352,15 @@ pub fn parse_files(text: &str, director: &str) -> Result<World> {
     let joint_tolerance = director.remove("world.joint_tolerance");
 
     let mut scene = Scene {
-        gravity: [0.0, -9.81, 0.0],
-        bodies: Vec::new(),
-        joints: Vec::new(),
+        values,
+        ..Scene::default()
     };
     if let Some((value, n)) = gravity {
         scene.apply(&Edit::parse(&format!("gravity {value}"), n)?)?;
     }
     let mut intents = Vec::new();
-    let mut views = Vec::new();
+    let mut labels = Vec::new();
+    let mut colours = crate::Colours::new();
     let mut fixed = Vec::new();
     let mut fixed_lines = Vec::new();
     for (id, mut fields) in owners {
@@ -339,11 +388,34 @@ pub fn parse_files(text: &str, director: &str) -> Result<World> {
             if position == target {
                 return Err(format!("line {n}: view {id} looks from and at the same point").into());
             }
-            views.push(View {
+            scene.views.push(View {
                 id,
                 position,
                 target,
                 fov,
+            });
+            continue;
+        }
+        if let Some((text, n)) = fields.remove("label") {
+            if text.is_empty() {
+                return Err(format!("line {n}: label {id} has no text").into());
+            }
+            let position = match fields.remove("position") {
+                Some((value, n)) => vec3(value, n)?,
+                None => return Err(format!("line {n}: label {id} has no `{id}.position`").into()),
+            };
+            let size = match fields.remove("size") {
+                Some((value, n)) => positive(value, n, "size")?,
+                None => DEFAULT_LABEL_SIZE,
+            };
+            if let Some((field, (_, n))) = fields.first_key_value() {
+                return Err(format!("line {n}: `{id}.{field}` is not a value of a label").into());
+            }
+            labels.push(Label {
+                id,
+                text: text.to_string(),
+                position,
+                size,
             });
             continue;
         }
@@ -354,6 +426,17 @@ pub fn parse_files(text: &str, director: &str) -> Result<World> {
             let (shape, _) = fields
                 .remove("shape")
                 .ok_or_else(|| format!("line {first_line}: body {id} has no `{id}.shape`"))?;
+            // A colour is how the body is drawn; the kernel does not know it.
+            if let Some((value, n)) = fields.remove("colour") {
+                let colour = vec3(value, n)?;
+                if colour.iter().any(|part| !(0.0..=1.0).contains(part)) {
+                    return Err(format!(
+                        "line {n}: `{id}.colour` is red, green and blue, each from 0 to 1"
+                    )
+                    .into());
+                }
+                colours.insert(id, colour);
+            }
             let mut line = format!("body {id} {kind} {shape}");
             for (field, word) in BODY_FIELDS {
                 if let Some((value, _)) = fields.remove(field) {
@@ -371,7 +454,7 @@ pub fn parse_files(text: &str, director: &str) -> Result<World> {
             (line, "a joint")
         } else {
             return Err(format!(
-                "line {first_line}: {id} has no `{id}.body`, `{id}.joint`, `{id}.intent` or `{id}.view`"
+                "line {first_line}: {id} has no `{id}.body`, `{id}.joint`, `{id}.intent`, `{id}.view` or `{id}.label`"
             )
             .into());
         };
@@ -386,9 +469,29 @@ pub fn parse_files(text: &str, director: &str) -> Result<World> {
     }
     scene.validate()?;
 
+    // An ID belongs to one thing. The kernel has checked bodies, joints and
+    // views among themselves.
+    let mut others: Vec<u64> = (intents.iter().map(|i| i.id))
+        .chain(labels.iter().map(|l| l.id))
+        .collect();
+    others.sort_unstable();
+    let taken = |id: u64| {
+        scene.bodies.iter().any(|b| b.id == id)
+            || scene.joints.iter().any(|j| j.id == id)
+            || scene.views.iter().any(|v| v.id == id)
+    };
+    if let Some(id) = (others.windows(2).find(|w| w[0] == w[1]).map(|w| w[0]))
+        .or_else(|| others.iter().copied().find(|id| taken(*id)))
+    {
+        return Err(format!("stable ID {id} is used twice").into());
+    }
     for i in &intents {
-        if scene.bodies.iter().any(|b| b.id == i.id) || scene.joints.iter().any(|j| j.id == i.id) {
-            return Err(format!("stable ID {} is used twice", i.id).into());
+        if i.body1 == i.body2 {
+            return Err(format!(
+                "intent {} names body {} twice: an intent is between two bodies",
+                i.id, i.body1
+            )
+            .into());
         }
         for b in [i.body1, i.body2] {
             if !scene.bodies.iter().any(|x| x.id == b) {
@@ -420,7 +523,8 @@ pub fn parse_files(text: &str, director: &str) -> Result<World> {
         scene.bodies.iter().any(|b| b.id == id)
             || scene.joints.iter().any(|j| j.id == id)
             || intents.iter().any(|i| i.id == id)
-            || views.iter().any(|v| v.id == id)
+            || scene.views.iter().any(|v| v.id == id)
+            || labels.iter().any(|l| l.id == id)
     };
     for (f, n) in fixed.iter().zip(fixed_lines) {
         if used(f.id) || fixed.iter().filter(|g| g.id == f.id).count() > 1 {
@@ -430,12 +534,15 @@ pub fn parse_files(text: &str, director: &str) -> Result<World> {
             let (owner, field) = key.split_once('.').unwrap_or((key.as_str(), ""));
             let known = if owner == "world" {
                 field == "gravity"
+            } else if owner == "value" {
+                scene.values.contains_key(field)
             } else {
                 let fields: &[&str] = match owner.parse::<u64>() {
                     Ok(id) if scene.bodies.iter().any(|b| b.id == id) => &BODY_VALUES,
                     Ok(id) if scene.joints.iter().any(|j| j.id == id) => &JOINT_VALUES,
                     Ok(id) if intents.iter().any(|i| i.id == id) => &INTENT_VALUES,
-                    Ok(id) if views.iter().any(|v| v.id == id) => &VIEW_VALUES,
+                    Ok(id) if scene.views.iter().any(|v| v.id == id) => &VIEW_VALUES,
+                    Ok(id) if labels.iter().any(|l| l.id == id) => &LABEL_VALUES,
                     _ => &[],
                 };
                 (field.is_empty() && !fields.is_empty() && !key.ends_with('.'))
@@ -459,7 +566,8 @@ pub fn parse_files(text: &str, director: &str) -> Result<World> {
         intents,
         joint_tolerance,
         fixed,
-        views,
+        labels,
+        colours,
     })
 }
 

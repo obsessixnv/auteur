@@ -1,1 +1,2 @@
 # no input: the player does not move and is caught
+# tick player changes: +action begins a hold, -action ends it

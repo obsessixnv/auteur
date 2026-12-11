@@ -1,7 +1,7 @@
 //! A film: one picture per tick in a directory, and one video file of them
 //! if `ffmpeg` is on this machine.
 
-use crate::{Renderer, Result, Size, View};
+use crate::{Colours, Label, Renderer, Result, Size, View};
 use kernel::{BodyState, Scene};
 use std::{
     path::{Path, PathBuf},
@@ -49,6 +49,8 @@ impl Film {
         scene: &Scene,
         bodies: &[BodyState],
         view: &View,
+        labels: &[Label],
+        colours: &Colours,
     ) -> Result<&Path> {
         let first = *self.first_tick.get_or_insert(tick);
         if tick != first + self.pictures.len() as u64 {
@@ -59,7 +61,9 @@ impl Film {
         // The clock is read to report the cost of drawing, not to draw.
         let start = Instant::now();
         let path = self.dir.join(format!("tick_{tick:06}.png"));
-        self.renderer.frame(scene, bodies, view)?.save(&path)?;
+        self.renderer
+            .frame(scene, bodies, view, labels, colours)?
+            .save(&path)?;
         let took = start.elapsed();
         self.spent += took;
         self.worst = self.worst.max(took);

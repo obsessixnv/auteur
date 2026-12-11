@@ -1,4 +1,6 @@
-# Spread test: four unlike games on the author API
+# Spread test, first run: four unlike games on author API v1
+
+**Kept as the record of the first run (8 counts). The games were since rewritten on API v2 and the result is in [spread-report.md](spread-report.md).** The films this file names were replaced by those of the second run.
 
 Date: 2026-12-10. Item h of the director's list.
 

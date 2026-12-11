@@ -62,15 +62,53 @@ pub struct Intent {
     pub tolerance: f32,
 }
 
-/// A place the world is seen from, stored as data: a point, the point it
-/// looks at and a field of view. The simulation does not use it.
+/// A place the world is seen from: a point, the point it looks at and a
+/// field of view. It is part of the kernel's scene (decision 0012).
+pub use kernel::View;
+
+/// A line of text shown in the world. The simulation does not use it.
 #[derive(Clone, Debug, PartialEq)]
-pub struct View {
+pub struct Label {
     pub id: u64,
+    /// `{name}` in it stands for the named value of that name.
+    pub text: String,
+    /// The middle of the text, in the world.
     pub position: [f32; 3],
-    pub target: [f32; 3],
-    /// Vertical field of view, in degrees.
-    pub fov: f32,
+    /// The height of a letter, in metres.
+    pub size: f32,
+}
+
+/// Height of a label's letters when the file gives none, in metres.
+pub const DEFAULT_LABEL_SIZE: f32 = 0.3;
+
+impl Label {
+    /// The text with every `{name}` replaced by the value of that name. A
+    /// whole number is shown without a point; a name the world does not have
+    /// is left as it is written.
+    pub fn shown(&self, values: &std::collections::BTreeMap<String, f64>) -> String {
+        let mut out = String::new();
+        let mut rest = self.text.as_str();
+        while let Some(open) = rest.find('{') {
+            out.push_str(&rest[..open]);
+            let after = &rest[open + 1..];
+            match after.find('}').map(|close| (&after[..close], close)) {
+                Some((name, close)) if values.contains_key(name) => {
+                    let v = values[name];
+                    // Two decimals at most, and none for a whole number.
+                    let text = format!("{:.2}", v);
+                    let text = text.trim_end_matches('0').trim_end_matches('.');
+                    out.push_str(if text == "-0" { "0" } else { text });
+                    rest = &after[close + 1..];
+                }
+                _ => {
+                    out.push('{');
+                    rest = after;
+                }
+            }
+        }
+        out.push_str(rest);
+        out
+    }
 }
 
 /// Values of the world file that the director has marked as fixed: a running
@@ -84,6 +122,10 @@ pub struct Fixed {
 }
 
 /// Everything a world file holds.
+/// The colours the world file gives to bodies, by stable ID: red, green and
+/// blue, each from 0 to 1.
+pub type Colours = std::collections::BTreeMap<u64, [f32; 3]>;
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct World {
     /// What the kernel simulates.
@@ -94,7 +136,10 @@ pub struct World {
     /// Sorted by stable ID.
     pub fixed: Vec<Fixed>,
     /// Sorted by stable ID.
-    pub views: Vec<View>,
+    pub labels: Vec<Label>,
+    /// The colour of a body that the file gives one (`N.colour r g b`, each
+    /// part from 0 to 1). Other bodies get a colour from their ID.
+    pub colours: Colours,
 }
 
 impl World {
@@ -105,7 +150,8 @@ impl World {
             intents: Vec::new(),
             joint_tolerance: DEFAULT_JOINT_TOLERANCE,
             fixed: Vec::new(),
-            views: Vec::new(),
+            labels: Vec::new(),
+            colours: Colours::new(),
         }
     }
 }

@@ -42,12 +42,12 @@ pub const COMMANDS: &[Command] = &[
     Command {
         name: "status",
         argument: None,
-        about: "Show the files this world is made of, the tick it is at, the names of the rules that run, where the director's file is, and the values it marks as fixed.",
+        about: "Show the files this world is made of, the tick it is at, the names of the rules that run, where the director's file is, the values it marks as fixed, every named value as it is now (`value name number`), and the outcome if the rules have reported one (`outcome word score`).",
     },
     Command {
         name: "step",
         argument: Some(("ticks", true)),
-        about: "Apply what changed in the world file and the rule files, then run this many ticks (60 ticks are one second). Lists each value that changed.",
+        about: "Apply what changed in the world file and the rule files, then run this many ticks (60 ticks are one second). Lists each value that changed in the files, and the outcome if the rules have reported one.",
     },
     Command {
         name: "sync",
@@ -189,6 +189,11 @@ impl Session {
                 for f in &world.fixed {
                     writeln!(out, "fixed by {}: {}", f.id, f.keys.join(" "))?;
                 }
+                // State that is not a body, as it is now.
+                for (name, value) in &self.kernel.structure().values {
+                    writeln!(out, "value {name} {value}")?;
+                }
+                self.outcome(out)?;
             }
             "step" => {
                 let ticks = number()?;
@@ -196,6 +201,7 @@ impl Session {
                 for _ in 0..ticks {
                     self.step()?;
                 }
+                self.outcome(out)?;
             }
             "sync" => self.sync(out)?,
             "judge" => {
@@ -230,7 +236,7 @@ impl Session {
                     return Err("a film is 1 to 600 ticks long".into());
                 }
                 self.sync(out)?;
-                let view = (self.store.world().views.first().cloned()).ok_or(
+                let view = (self.kernel.structure().views.first()).map(|v| v.id).ok_or(
                     "the world file has no view: add `N.view <degrees>`, `N.position x y z` and `N.target x y z`",
                 )?;
                 self.films += 1;
@@ -245,7 +251,12 @@ impl Session {
                     self.step()?;
                     let bodies = self.kernel.bodies();
                     let tick = self.kernel.tick();
-                    film.shot(tick, self.kernel.structure(), &bodies, &view)?;
+                    // A rule may have moved the view.
+                    let scene = self.kernel.structure();
+                    let seen = (scene.views.iter().find(|v| v.id == view))
+                        .ok_or_else(|| format!("view {view} is no longer in the world"))?;
+                    let world = self.store.world();
+                    film.shot(tick, scene, &bodies, seen, &world.labels, &world.colours)?;
                 }
                 for picture in film.pictures() {
                     writeln!(out, "{}", picture.display())?;
@@ -275,13 +286,21 @@ impl Session {
         Ok(())
     }
 
+    /// Says the outcome, if the rules have reported one.
+    fn outcome(&self, out: &mut String) -> Result<()> {
+        if let Some(o) = &self.kernel.structure().outcome {
+            writeln!(out, "outcome {} {}", o.result, o.score)?;
+        }
+        Ok(())
+    }
+
     /// Runs the rules, then one tick.
     fn step(&mut self) -> Result<()> {
         let input = self.options.inputs.at(self.kernel.tick());
         if let Some(rules) = &mut self.rules {
             rules
                 .rules()
-                .run(&mut self.kernel, input)
+                .run(&mut self.kernel, &input)
                 .map_err(|e| format!("at tick {}: {e}", self.kernel.tick()))?;
         }
         self.kernel.step(input);

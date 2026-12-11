@@ -1,11 +1,24 @@
-# tick x y z
-5 1 0 0     # row 0 on
-40 0 1 0    # up from the top row: nowhere to go
-45 0 -1 0   # down to row 1
-50 1 0 0    # the cursor is moving: ignored
-80 0 -1 0   # down to row 2
-110 1 0 0   # row 2 on
-140 1 0 0   # already on: nothing
-150 0 1 0   # up to row 1
-180 0 1 0   # up to row 0
-210 -1 0 0  # row 0 off
+# sound on and off again, hints on, back to the top, close
+# tick player changes: +action begins a hold, -action ends it
+5 1 +on
+6 1 -on
+20 1 +up
+21 1 -up
+40 1 +off
+41 1 -off
+50 1 +down
+51 1 -down
+80 1 +down
+81 1 -down
+95 1 +down
+96 1 -down
+110 1 +on
+111 1 -on
+140 1 +up
+141 1 -up
+170 1 +up
+171 1 -up
+210 1 +ok
+211 1 -ok
+240 1 +on
+241 1 -on

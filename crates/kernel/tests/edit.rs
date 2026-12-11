@@ -10,11 +10,7 @@ fn chaos() -> Scene {
 fn step(k: &mut Kernel, ticks: u64) {
     for _ in 0..ticks {
         let t = k.tick() as i32;
-        k.step(Input {
-            x: t % 7 - 3,
-            y: 0,
-            z: t % 5 - 2,
-        });
+        k.step(Input::xyz(t % 7 - 3, 0, t % 5 - 2));
     }
 }
 
@@ -165,7 +161,8 @@ fn moving_a_fixed_body_wakes_the_sleeping_bodies_tied_to_it() {
 #[test]
 fn a_sleeping_body_that_is_pushed_moves_in_that_tick() {
     let alone = "gravity 0 0 0\nbody 2 dynamic ball 0.3 at 0 1 0\n";
-    let resting = "body 1 static box 20 1 20 at 0 -0.5 0\nbody 2 dynamic box 0.4 0.4 0.4 at 0 0.2 0\n";
+    let resting =
+        "body 1 static box 20 1 20 at 0 -0.5 0\nbody 2 dynamic box 0.4 0.4 0.4 at 0 0.2 0\n";
     for (scene, velocity, least, most) in [
         (alone, 1.2f32, 0.02 - 1e-6, 0.02 + 1e-6),
         (resting, 3.0, 0.04, 0.05 + 1e-6),
@@ -175,7 +172,8 @@ fn a_sleeping_body_that_is_pushed_moves_in_that_tick() {
         step_still(&mut k, 180);
         let before = k.bodies()[k.bodies().len() - 1];
         assert_eq!(before.id, 2);
-        k.apply(&[edit(&format!("set 2 vel {velocity} 0 0"))]).unwrap();
+        k.apply(&[edit(&format!("set 2 vel {velocity} 0 0"))])
+            .unwrap();
         k.step(Input::default());
         let after = k.bodies()[k.bodies().len() - 1];
         let moved = after.position[0] - before.position[0];
@@ -188,4 +186,50 @@ fn step_still(k: &mut Kernel, ticks: u64) {
     for _ in 0..ticks {
         k.step(Input::default());
     }
+}
+
+/// An edit of where a body is holds whenever it is made: at tick 0, in the
+/// middle of an epoch, and at the first tick of a world that was just built
+/// again (an epoch, a fork, a restore).
+#[test]
+fn a_body_that_is_placed_is_there_whenever_it_is_placed() {
+    let scene = Scene::parse(
+        "gravity 0 0 0
+         body 1 static box 1 1 1 at 0 -5 0
+         body 10 dynamic ball 0.5 at 0 0 0 vel 1.2 0 0",
+    )
+    .unwrap();
+    let place = [Edit::parse("set 10 at 5 6 7", 1).unwrap()];
+    let x_after = |kernel: &mut Kernel| {
+        kernel.apply(&place).unwrap();
+        kernel.step(Input::default());
+        let b = kernel.bodies().into_iter().find(|b| b.id == 10).unwrap();
+        // Put there, then one tick at 1.2 m/s.
+        assert!((b.position[0] - 5.02).abs() < 1e-4, "{:?}", b.position);
+        assert_eq!([b.position[1], b.position[2]], [6.0, 7.0]);
+    };
+    // At tick 0.
+    x_after(&mut Kernel::new(&scene));
+    // In the middle of an epoch.
+    let mut kernel = Kernel::with_epoch_ticks(&scene, 10);
+    for _ in 0..5 {
+        kernel.step(Input::default());
+    }
+    x_after(&mut kernel);
+    // At the first tick of an epoch.
+    for _ in 0..4 {
+        kernel.step(Input::default());
+    }
+    assert_eq!(kernel.tick(), 10);
+    x_after(&mut kernel);
+    // In a fork and a restored world.
+    x_after(&mut kernel.cold_fork());
+    let snapshot = kernel.snapshot();
+    x_after(&mut Kernel::restore(&snapshot).unwrap());
+    // An edit made with one step to go before the epoch ends.
+    for _ in 0..8 {
+        kernel.step(Input::default());
+    }
+    assert_eq!(kernel.tick(), 19);
+    x_after(&mut kernel);
 }

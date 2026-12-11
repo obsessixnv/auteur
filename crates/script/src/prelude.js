@@ -1,21 +1,50 @@
 // Runs once in every new script context, before any rule file. It defines the
 // game-author API of engine.d.ts on top of two calls from the host:
-//   __seal()                       after the last rule file; returns the rule names
-//   __tick(state, tick, x, y, z)   runs the rules; returns their commands
-// `state` holds 14 numbers per body, in ID order: id, position, rotation,
-// velocity, angular velocity. A command is 5 numbers: kind, body ID, x, y, z.
+//   __seal()                              after the last rule file; returns the rule names
+//   __tick(state, tick, x, y, z, extras)  runs the rules; returns their commands
+//
+// `state` holds 19 numbers per body, in ID order: id, position, rotation,
+// velocity, angular velocity, kind (0 static, 1 dynamic), shape (0 box, 1
+// ball) and three sizes (a box's full size; a ball's radius, then 0 0).
+//
+// `extras` is text, one item per line:
+//   value <name> <number>
+//   touch <id> <id>
+//   view <id> <fov> <position x y z> <target x y z>
+//   outcome <result> <score>
+//   held <player> <action> <value> <1 if it was not held the tick before>
+//   released <player> <action>
+//
+// The commands are text, one per line, in the order the rules made them:
+//   push <id> x y z | place <id> x y z | turn <id> x y z w | stop <id>
+//   add <a body in the words of a kernel scene> | remove <id>
+//   set <name> <number> | look <id> <position> <target> | report <result> <score>
 "use strict";
 (() => {
-  const STRIDE = 14;
-  const PUSH = 1;
+  const STRIDE = 19;
   const rules = new Map();
   let order = null;
   let state = new Float64Array(0);
   let tick = 0;
   let input = null;
   let out = [];
+  let values = new Map();
+  let touches = new Map();
+  let views = new Map();
+  let outcome = undefined;
+  let players = new Map();
 
   const vec3 = (i) => Object.freeze({ x: state[i], y: state[i + 1], z: state[i + 2] });
+  const finite = (what, ...numbers) => {
+    for (const n of numbers) {
+      if (typeof n !== "number" || !Number.isFinite(n)) {
+        throw new TypeError(`${what}: needs finite numbers, got ${numbers.join(", ")}`);
+      }
+    }
+  };
+  const isName = (word) => typeof word === "string" && /^[a-z_][a-z0-9_]*$/.test(word);
+  const isId = (id) => Number.isSafeInteger(id) && id >= 0;
+  const NONE = Object.freeze([]);
 
   class Body {
     #at;
@@ -38,13 +67,73 @@
     get angularVelocity() {
       return vec3(this.#at + 11);
     }
+    get moves() {
+      return state[this.#at + 14] === 1;
+    }
+    get shape() {
+      const i = this.#at + 16;
+      return state[this.#at + 15] === 1
+        ? Object.freeze({ kind: "ball", radius: state[i] })
+        : Object.freeze({ kind: "box", size: vec3(i) });
+    }
+    get touching() {
+      return touches.get(this.id) ?? NONE;
+    }
     push(x, y, z) {
-      if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) {
+      if (![x, y, z].every((n) => typeof n === "number" && Number.isFinite(n))) {
         throw new TypeError(`push(${x}, ${y}, ${z}) on body ${this.id}: needs three finite numbers`);
       }
-      out.push(PUSH, this.id, x, y, z);
+      out.push(`push ${this.id} ${x} ${y} ${z}`);
+    }
+    place(x, y, z) {
+      finite(`place on body ${this.id}`, x, y, z);
+      out.push(`place ${this.id} ${x} ${y} ${z}`);
+    }
+    turn(x, y, z, w) {
+      finite(`turn on body ${this.id}`, x, y, z, w);
+      const length = Math.sqrt(x * x + y * y + z * z + w * w);
+      if (!(length > 1e-6)) throw new TypeError(`turn on body ${this.id}: the rotation has no length`);
+      out.push(`turn ${this.id} ${x / length} ${y / length} ${z / length} ${w / length}`);
+    }
+    stop() {
+      out.push(`stop ${this.id}`);
     }
   }
+
+  const find = (id) => {
+    // The bodies are in ID order.
+    let low = 0;
+    let high = state.length / STRIDE - 1;
+    while (low <= high) {
+      const mid = (low + high) >> 1;
+      const found = state[mid * STRIDE];
+      if (found === id) return mid * STRIDE;
+      if (found < id) low = mid + 1;
+      else high = mid - 1;
+    }
+    return -1;
+  };
+
+  const words3 = (what, v) => {
+    if (v === null || typeof v !== "object") throw new TypeError(`${what}: needs { x, y, z }`);
+    finite(what, v.x, v.y, v.z);
+    return `${v.x} ${v.y} ${v.z}`;
+  };
+
+  const NO_PLAYER = Object.freeze({ held: new Map(), released: new Set() });
+  const player = (number) => {
+    const p = players.get(number) ?? NO_PLAYER;
+    return Object.freeze({
+      number,
+      held: (action) => p.held.has(action),
+      value: (action) => p.held.get(action)?.value ?? 0,
+      pressed: (action) => p.held.get(action)?.pressed ?? false,
+      released: (action) => p.released.has(action),
+      get actions() {
+        return Object.freeze([...p.held.keys()]);
+      },
+    });
+  };
 
   const world = Object.freeze({
     get tick() {
@@ -54,22 +143,81 @@
       return input;
     },
     body(id) {
-      // The bodies are in ID order.
-      let low = 0;
-      let high = state.length / STRIDE - 1;
-      while (low <= high) {
-        const mid = (low + high) >> 1;
-        const found = state[mid * STRIDE];
-        if (found === id) return new Body(mid * STRIDE);
-        if (found < id) low = mid + 1;
-        else high = mid - 1;
-      }
-      return undefined;
+      const at = find(id);
+      return at < 0 ? undefined : new Body(at);
     },
     get bodies() {
       const all = [];
       for (let at = 0; at < state.length; at += STRIDE) all.push(new Body(at));
       return all;
+    },
+    value(name) {
+      const v = values.get(name);
+      if (v === undefined) throw new Error(`the world has no value "${name}": add \`value.${name} 0\` to the world file`);
+      return v;
+    },
+    set(name, number) {
+      if (!values.has(name)) throw new Error(`the world has no value "${name}": add \`value.${name} 0\` to the world file`);
+      finite(`set("${name}")`, number);
+      out.push(`set ${name} ${number}`);
+    },
+    touching(a, b) {
+      return (touches.get(a) ?? NONE).includes(b);
+    },
+    add(body) {
+      if (body === null || typeof body !== "object") throw new TypeError("add: needs a body");
+      const { id, shape, moves } = body;
+      if (!isId(id)) throw new TypeError(`add: ${id} is not a stable ID`);
+      if (typeof moves !== "boolean") throw new TypeError(`add body ${id}: \`moves\` is true or false`);
+      let line = `add ${id} ${moves ? "dynamic" : "static"}`;
+      if (shape && shape.kind === "ball") {
+        finite(`add body ${id}: radius`, shape.radius);
+        line += ` ball ${shape.radius}`;
+      } else if (shape && shape.kind === "box") {
+        line += ` box ${words3(`add body ${id}: size`, shape.size)}`;
+      } else {
+        throw new TypeError(`add body ${id}: the shape is a box or a ball`);
+      }
+      line += ` at ${words3(`add body ${id}: position`, body.position)}`;
+      if (body.rotation !== undefined) {
+        const r = body.rotation;
+        finite(`add body ${id}: rotation`, r.x, r.y, r.z, r.w);
+        line += ` rot ${r.x} ${r.y} ${r.z} ${r.w}`;
+      }
+      if (body.velocity !== undefined) line += ` vel ${words3(`add body ${id}: velocity`, body.velocity)}`;
+      if (body.angularVelocity !== undefined) {
+        line += ` angvel ${words3(`add body ${id}: angular velocity`, body.angularVelocity)}`;
+      }
+      out.push(line);
+    },
+    remove(id) {
+      if (!isId(id)) throw new TypeError(`remove: ${id} is not a stable ID`);
+      out.push(`remove ${id}`);
+    },
+    view(id) {
+      const v = views.get(id);
+      if (!v) return undefined;
+      return Object.freeze({
+        id,
+        fov: v.fov,
+        position: v.position,
+        target: v.target,
+        look(from, at) {
+          out.push(`look ${id} ${words3(`look of view ${id}: from`, from)} ${words3(`look of view ${id}: at`, at)}`);
+        },
+      });
+    },
+    get outcome() {
+      return outcome;
+    },
+    report(result, score = 0) {
+      if (!isName(result)) throw new TypeError(`report: "${result}" is not a word of lower-case letters, digits and _`);
+      finite(`report("${result}")`, score);
+      out.push(`report ${result} ${score}`);
+    },
+    player,
+    get players() {
+      return Object.freeze([...players.keys()].sort((a, b) => a - b));
     },
   });
 
@@ -87,10 +235,59 @@
     return order.join("\n");
   };
 
-  globalThis.__tick = (newState, newTick, x, y, z) => {
+  const read = (extras) => {
+    values = new Map();
+    touches = new Map();
+    views = new Map();
+    outcome = undefined;
+    players = new Map();
+    const of = (number) => {
+      let p = players.get(number);
+      if (!p) players.set(number, (p = { held: new Map(), released: new Set() }));
+      return p;
+    };
+    for (const line of extras.split("\n")) {
+      const w = line.split(" ");
+      switch (w[0]) {
+        case "value":
+          values.set(w[1], Number(w[2]));
+          break;
+        case "touch": {
+          const [a, b] = [Number(w[1]), Number(w[2])];
+          for (const [from, to] of [[a, b], [b, a]]) {
+            if (!touches.has(from)) touches.set(from, []);
+            touches.get(from).push(to);
+          }
+          break;
+        }
+        case "view": {
+          const n = w.slice(1).map(Number);
+          views.set(n[0], {
+            fov: n[1],
+            position: Object.freeze({ x: n[2], y: n[3], z: n[4] }),
+            target: Object.freeze({ x: n[5], y: n[6], z: n[7] }),
+          });
+          break;
+        }
+        case "outcome":
+          outcome = Object.freeze({ result: w[1], score: Number(w[2]) });
+          break;
+        case "held":
+          of(Number(w[1])).held.set(w[2], { value: Number(w[3]), pressed: w[4] === "1" });
+          break;
+        case "released":
+          of(Number(w[1])).released.add(w[2]);
+          break;
+      }
+    }
+    for (const list of touches.values()) Object.freeze(list.sort((a, b) => a - b));
+  };
+
+  globalThis.__tick = (newState, newTick, x, y, z, extras) => {
     state = newState;
     tick = newTick;
     input = Object.freeze({ x, y, z });
+    read(extras);
     out = [];
     for (const name of order) {
       try {
@@ -99,7 +296,7 @@
         throw new Error(`rule "${name}": ${e instanceof Error ? e.message : e}`);
       }
     }
-    return new Float64Array(out);
+    return out.join("\n");
   };
 
   // A rule must give the same bits on every machine. The engine's own math

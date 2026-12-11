@@ -90,7 +90,10 @@ fn side(
     let mut seen = Fnv64::new();
     let mut picture = |kernel: &mut Kernel| -> Result<String> {
         let bodies = kernel.bodies();
-        let png = renderer.frame(kernel.structure(), &bodies, view)?.png()?;
+        let scene = kernel.structure();
+        // A rule may have moved the view.
+        let now = (scene.views.iter().find(|v| v.id == view.id)).unwrap_or(view);
+        let png = (renderer.frame(scene, &bodies, now, &world.labels, &world.colours)?).png()?;
         seen.write(&png);
         Ok(format!("\"data:image/png;base64,{}\"", base64(&png)))
     };
@@ -99,7 +102,7 @@ fn side(
     for tick in 1..=o.ticks {
         let input = o.inputs.at(kernel.tick());
         if let Some(rules) = &mut rules {
-            rules.rules().run(&mut kernel, input)?;
+            rules.rules().run(&mut kernel, &input)?;
         }
         kernel.step(input);
         if tick > o.judge_from {
@@ -142,7 +145,7 @@ pub fn page(o: &Options) -> Result<(String, String)> {
     let (old, new) = (store::load(o.old)?, store::load(o.new)?);
     let changes = store::changes(&old, &new);
     // Both films are seen from one place: the first view of the new file.
-    let view = new.views.first().ok_or(
+    let view = new.scene.views.first().ok_or(
         "the new world file has no view to film from: add `N.view <degrees>`, `N.position x y z` and `N.target x y z`",
     )?;
     let size = render::Size::default();

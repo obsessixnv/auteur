@@ -104,5 +104,25 @@ pub fn edits(old: &Scene, new: &Scene) -> Vec<Edit> {
     if old.gravity != new.gravity {
         out.push(Edit::Gravity(new.gravity));
     }
+    for v in &old.views {
+        if !new.views.iter().any(|n| n.id == v.id) {
+            out.push(Edit::Remove(v.id));
+        }
+    }
+    for v in &new.views {
+        if !old.views.contains(v) {
+            out.push(Edit::View(v.clone()));
+        }
+    }
+    for name in old.values.keys() {
+        if !new.values.contains_key(name) {
+            out.push(Edit::Declare(name.clone(), None));
+        }
+    }
+    for (name, value) in &new.values {
+        if old.values.get(name) != Some(value) {
+            out.push(Edit::Declare(name.clone(), Some(*value)));
+        }
+    }
     out
 }

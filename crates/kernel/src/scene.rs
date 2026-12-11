@@ -13,15 +13,28 @@
 //! The first number after `body` or `joint` is the stable ID. Box sizes are full
 //! extents. `rot` is a unit quaternion `x y z w`. `vel` and `angvel` are linear and
 //! angular velocity. `driven s` marks a body moved by the input log: each tick its
-//! velocity changes by `input * s` metres per second.
+//! velocity changes by `input * s` metres per second, where the input is the
+//! actions `x`, `y` and `z` of player 1, or of the player that `player n` names.
 //!
 //! Numbers are decimal. Writing uses the shortest decimal that reads back to the
 //! same bits, so parse and write round-trip exactly.
 //!
+//! A world can also hold state that is not a body (decision 0012):
+//!
+//! ```text
+//! value turns 3
+//! view 50 45 at 3 11 12 target 4 0 0
+//! outcome won 12
+//! ```
+//!
+//! A value is a number with a name. A view is a place the world is seen from:
+//! its ID, a vertical field of view in degrees, a point, and the point it
+//! looks at. The outcome is a word and a score.
+//!
 //! This is the M1 test format only. The world file format is decided in M2.
 
 use crate::Result;
-use std::fmt::Write as _;
+use std::{collections::BTreeMap, fmt::Write as _};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum BodyKind {
@@ -45,6 +58,8 @@ pub struct SceneBody {
     pub linear_velocity: [f32; 3],
     pub angular_velocity: [f32; 3],
     pub driven: Option<f32>,
+    /// The player whose input drives the body, if it is driven.
+    pub player: u32,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -64,6 +79,23 @@ pub struct SceneJoint {
     pub kind: SceneJointKind,
 }
 
+/// A place the world is seen from. The simulation does not use it.
+#[derive(Clone, Debug, PartialEq)]
+pub struct View {
+    pub id: u64,
+    pub position: [f32; 3],
+    pub target: [f32; 3],
+    /// Vertical field of view, in degrees.
+    pub fov: f32,
+}
+
+/// What a game says has happened: a word such as `won` and a score.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Outcome {
+    pub result: String,
+    pub score: f64,
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct Scene {
     pub gravity: [f32; 3],
@@ -71,6 +103,35 @@ pub struct Scene {
     pub bodies: Vec<SceneBody>,
     /// Sorted by stable ID.
     pub joints: Vec<SceneJoint>,
+    /// Named numbers: state of the world that is not a body.
+    pub values: BTreeMap<String, f64>,
+    /// Sorted by stable ID.
+    pub views: Vec<View>,
+    pub outcome: Option<Outcome>,
+}
+
+impl Default for Scene {
+    /// An empty world with the gravity of the earth.
+    fn default() -> Self {
+        Scene {
+            gravity: [0.0, -9.81, 0.0],
+            bodies: Vec::new(),
+            joints: Vec::new(),
+            values: BTreeMap::new(),
+            views: Vec::new(),
+            outcome: None,
+        }
+    }
+}
+
+/// A name of a value or the word of an outcome: lower-case letters, digits
+/// and `_`, not starting with a digit.
+pub fn is_name(word: &str) -> bool {
+    let mut chars = word.chars();
+    chars
+        .next()
+        .is_some_and(|c| c.is_ascii_lowercase() || c == '_')
+        && chars.all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_')
 }
 
 pub(crate) struct Tokens<'a> {
@@ -109,6 +170,25 @@ impl<'a> Tokens<'a> {
         }
         Ok(v)
     }
+    pub(crate) fn f64(&mut self) -> Result<f64> {
+        let w = self.word()?;
+        let v: f64 = w
+            .parse()
+            .map_err(|_| self.err(&format!("bad number `{w}`")))?;
+        if !v.is_finite() {
+            return Err(self.err("number is not finite"));
+        }
+        Ok(v)
+    }
+    pub(crate) fn name(&mut self) -> Result<&'a str> {
+        let w = self.word()?;
+        if !is_name(w) {
+            return Err(self.err(&format!(
+                "`{w}` is not a name: use lower-case letters, digits and `_`"
+            )));
+        }
+        Ok(w)
+    }
     pub(crate) fn u64(&mut self) -> Result<u64> {
         let w = self.word()?;
         w.parse().map_err(|_| self.err(&format!("bad ID `{w}`")))
@@ -130,11 +210,7 @@ impl Scene {
     }
 
     pub fn parse(text: &str) -> Result<Self> {
-        let mut scene = Scene {
-            gravity: [0.0, -9.81, 0.0],
-            bodies: Vec::new(),
-            joints: Vec::new(),
-        };
+        let mut scene = Scene::default();
         for (n, line) in text.lines().enumerate() {
             let mut t = Tokens::new(line, n + 1);
             let Some(head) = t.it.next() else { continue };
@@ -142,6 +218,14 @@ impl Scene {
                 "gravity" => scene.gravity = t.arr()?,
                 "body" => scene.bodies.push(parse_body(&mut t)?),
                 "joint" => scene.joints.push(parse_joint(&mut t)?),
+                "value" => {
+                    let name = t.name()?;
+                    if scene.values.insert(name.to_string(), t.f64()?).is_some() {
+                        return Err(t.err(&format!("value `{name}` is given twice")));
+                    }
+                }
+                "view" => scene.views.push(parse_view(&mut t)?),
+                "outcome" => scene.outcome = Some(parse_outcome(&mut t)?),
                 other => return Err(t.err(&format!("unknown item `{other}`"))),
             }
             t.end()?;
@@ -155,11 +239,13 @@ impl Scene {
     pub fn validate(&mut self) -> Result<()> {
         self.bodies.sort_by_key(|b| b.id);
         self.joints.sort_by_key(|j| j.id);
+        self.views.sort_by_key(|v| v.id);
         let mut ids: Vec<u64> = self
             .bodies
             .iter()
             .map(|b| b.id)
             .chain(self.joints.iter().map(|j| j.id))
+            .chain(self.views.iter().map(|v| v.id))
             .collect();
         ids.sort_unstable();
         if let Some(w) = ids.windows(2).find(|w| w[0] == w[1]) {
@@ -203,6 +289,15 @@ impl Scene {
         for j in &self.joints {
             writeln!(o, "joint {}", joint_line(j)).unwrap();
         }
+        for (name, value) in &self.values {
+            writeln!(o, "value {name} {value}").unwrap();
+        }
+        for v in &self.views {
+            writeln!(o, "view {}", view_line(v)).unwrap();
+        }
+        if let Some(outcome) = &self.outcome {
+            writeln!(o, "outcome {}", outcome_line(outcome)).unwrap();
+        }
         o
     }
 }
@@ -235,6 +330,9 @@ pub(crate) fn body_line(b: &SceneBody) -> String {
     );
     if let Some(s) = b.driven {
         write!(o, " driven{}", nums(&[s])).unwrap();
+    }
+    if b.player != 1 {
+        write!(o, " player {}", b.player).unwrap();
     }
     o
 }
@@ -312,6 +410,7 @@ pub(crate) fn parse_body(t: &mut Tokens) -> Result<SceneBody> {
         linear_velocity: [0.0; 3],
         angular_velocity: [0.0; 3],
         driven: None,
+        player: 1,
     };
     while let Some(key) = t.it.next() {
         match key {
@@ -320,10 +419,18 @@ pub(crate) fn parse_body(t: &mut Tokens) -> Result<SceneBody> {
             "vel" => body.linear_velocity = t.arr()?,
             "angvel" => body.angular_velocity = t.arr()?,
             "driven" => body.driven = Some(t.f32()?),
+            "player" => body.player = parse_player(t)?,
             w => return Err(t.err(&format!("unknown body field `{w}`"))),
         }
     }
     Ok(body)
+}
+
+pub(crate) fn parse_player(t: &mut Tokens) -> Result<u32> {
+    match t.word()?.parse::<u32>() {
+        Ok(p) if p > 0 => Ok(p),
+        _ => Err(t.err("players are numbered from 1")),
+    }
 }
 
 pub(crate) fn parse_joint(t: &mut Tokens) -> Result<SceneJoint> {
@@ -371,5 +478,57 @@ pub(crate) fn parse_joint(t: &mut Tokens) -> Result<SceneJoint> {
         anchor1,
         anchor2,
         kind,
+    })
+}
+
+/// A view as the text after the word `view`.
+pub(crate) fn view_line(v: &View) -> String {
+    format!(
+        "{} {} at{} target{}",
+        v.id,
+        v.fov,
+        nums(&v.position),
+        nums(&v.target)
+    )
+}
+
+pub(crate) fn outcome_line(o: &Outcome) -> String {
+    format!("{} {}", o.result, o.score)
+}
+
+pub(crate) fn parse_view(t: &mut Tokens) -> Result<View> {
+    let id = t.u64()?;
+    let fov = t.f32()?;
+    let (mut position, mut target) = (None, None);
+    while let Some(key) = t.it.next() {
+        match key {
+            "at" => position = Some(t.arr()?),
+            "target" => target = Some(t.arr()?),
+            w => return Err(t.err(&format!("unknown view field `{w}`"))),
+        }
+    }
+    let (Some(position), Some(target)) = (position, target) else {
+        return Err(t.err(&format!("view {id} needs `at x y z` and `target x y z`")));
+    };
+    if !(fov > 0.0 && fov < 180.0) {
+        return Err(t.err(&format!(
+            "view {id}: the field of view is in degrees, more than 0 and less than 180"
+        )));
+    }
+    if position == target {
+        return Err(t.err(&format!("view {id} looks from and at the same point")));
+    }
+    Ok(View {
+        id,
+        position,
+        target,
+        fov,
+    })
+}
+
+pub(crate) fn parse_outcome(t: &mut Tokens) -> Result<Outcome> {
+    Ok(Outcome {
+        result: t.name()?.to_string(),
+        score: t.f64()?,
     })
 }

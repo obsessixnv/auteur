@@ -1,2 +1,6 @@
-# tick x y z: 2 m/s along the floor
-30 20 0 0
+# two shots that do not reach the table
+# tick player changes: +action begins a hold, -action ends it
+30 1 +power=20 +fire
+31 1 -fire
+90 1 +fire
+91 1 -fire -power

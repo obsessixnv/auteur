@@ -4,15 +4,18 @@
 //! eng-snapshot 1
 //! epoch 60
 //! tick 300
+//! last 1:jump
 //! replay 300 4 0 -8
 //! edit 301 gravity 0 -1.62 0
-//! replay 301 -2 0 -8
+//! replay 301 1:jump 2:x=3
 //! gravity 0 -9.81 0
 //! body ...
 //! ```
 //!
 //! `tick` is the start of the epoch the snapshot was taken in, and the scene
-//! lines are the world at that tick. Each `replay` line is an input applied
+//! lines are the world at that tick. `last` is the input of the step before
+//! that tick, if anything was held in it: with it, the first step after a
+//! restore knows which actions have just begun. Each `replay` line is an input applied
 //! since then. Each `edit` line is an [`Edit`] made when the world was at that
 //! tick, before the step from it. The world the snapshot stands for is the one reached by building
 //! the scene and going through the replay and edit lines in order, so its tick is `tick` plus
@@ -29,6 +32,8 @@ pub struct Snapshot {
     pub epoch_ticks: u64,
     /// Tick of `scene`.
     pub tick: u64,
+    /// The input of the step before `tick`.
+    pub last: Input,
     /// Inputs to apply to `scene`, one per tick, starting at `tick`.
     pub replay: Vec<Input>,
     /// Edits made since `tick`, in order. The number says how many of the
@@ -45,6 +50,9 @@ impl Snapshot {
 
     pub fn to_text(&self) -> String {
         let mut o = format!("{MAGIC}\nepoch {}\ntick {}\n", self.epoch_ticks, self.tick);
+        if !self.last.is_empty() {
+            writeln!(o, "last {}", self.last.to_text()).unwrap();
+        }
         let mut edits = self.edits.iter().peekable();
         for i in 0..=self.replay.len() {
             let tick = self.tick + i as u64;
@@ -52,7 +60,7 @@ impl Snapshot {
                 writeln!(o, "edit {tick} {}", e.to_text()).unwrap();
             }
             if let Some(r) = self.replay.get(i) {
-                writeln!(o, "replay {tick} {} {} {}", r.x, r.y, r.z).unwrap();
+                writeln!(o, "replay {tick} {}", r.to_text()).unwrap();
             }
         }
         o.push_str(&self.scene.to_text());
@@ -75,8 +83,13 @@ impl Snapshot {
         let tick = header("tick ")?;
         let mut replay = Vec::new();
         let mut edits = Vec::new();
+        let mut last = Input::default();
         let mut scene_text = String::new();
         for (n, line) in lines.enumerate() {
+            if let Some(words) = line.strip_prefix("last ") {
+                last = Input::parse(words).map_err(|_| format!("snapshot: bad line `{line}`"))?;
+                continue;
+            }
             if let Some(e) = line.strip_prefix("edit ") {
                 let (at, edit) = e.split_once(' ').unwrap_or((e, ""));
                 if at.parse() != Ok(tick + replay.len() as u64) {
@@ -90,17 +103,12 @@ impl Snapshot {
                 scene_text.push('\n');
                 continue;
             };
-            let f: Vec<&str> = r.split_whitespace().collect();
             let bad = || format!("snapshot: bad line `{line}`");
-            if f.len() != 4 || f[0].parse() != Ok(tick + replay.len() as u64) {
+            let (at, words) = r.split_once(' ').unwrap_or((r, ""));
+            if at.parse() != Ok(tick + replay.len() as u64) {
                 return Err(bad().into());
             }
-            let v = |s: &str| s.parse::<i32>().map_err(|_| bad());
-            replay.push(Input {
-                x: v(f[1])?,
-                y: v(f[2])?,
-                z: v(f[3])?,
-            });
+            replay.push(Input::parse(words).map_err(|_| bad())?);
         }
         // A timeline starts at tick 0 or at a cold fork, which can be at any
         // tick. No end of an epoch can be among the replayed ticks.
@@ -114,6 +122,7 @@ impl Snapshot {
         Ok(Self {
             epoch_ticks,
             tick,
+            last,
             replay,
             edits,
             scene: Scene::parse(&scene_text)?,

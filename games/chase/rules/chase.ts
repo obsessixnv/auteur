@@ -1,54 +1,59 @@
 // Chase: steer the player to the goal before the chaser touches it.
 //
-// Input: x and z steer (-1, 0 or 1 each); y = 1 jumps when on the floor.
-// The game is over when the player is on the goal (won) or the chaser touches
-// the player (caught). From then on these rules hold both balls still, so the
-// end of the game can be read from the world: where the balls rest.
+// Player 1 holds `left`, `right`, `forward`, `back`; `jump` jumps when the
+// player stands on something. The game is won when the player touches the
+// goal plate and lost when the chaser touches the player. The score is the
+// number of ticks it took.
 
 const PLAYER = 10;
 const CHASER = 20;
 const GOAL = 30;
+const VIEW = 50;
 const DRAG = 0.05; // part of the speed lost per tick
 const STEER = 0.25; // metres per second gained per tick: top speed 5 m/s
 const HUNT = 0.13; // top speed 2.6 m/s
-const TOUCH = 0.4 + 0.45 + 0.03; // the two radii and a small margin
-
-function hold(b: Body): void {
-  b.push(-b.velocity.x, -b.velocity.y, -b.velocity.z);
-}
+const JUMP = 4.5; // metres per second
 
 rule("chase", (world) => {
   const player = world.body(PLAYER);
   const chaser = world.body(CHASER);
-  const goal = world.body(GOAL);
-  if (!player || !chaser || !goal) return;
+  if (!player || !chaser) return;
 
-  const dx = player.position.x - chaser.position.x;
-  const dy = player.position.y - chaser.position.y;
-  const dz = player.position.z - chaser.position.z;
-  const apart = Math.hypot(dx, dy, dz);
-  const caught = apart < TOUCH;
-  const won =
-    Math.abs(player.position.x - goal.position.x) < 0.6 &&
-    Math.abs(player.position.z - goal.position.z) < 0.6 &&
-    player.position.y < 0.45;
-  if (caught || won) {
-    hold(player);
-    hold(chaser);
+  // A finished game holds both balls still.
+  if (world.outcome) {
+    player.stop();
+    chaser.stop();
     return;
   }
+  if (world.touching(PLAYER, CHASER)) return world.report("lost", world.tick);
+  if (world.touching(PLAYER, GOAL)) return world.report("won", world.tick);
 
-  const { x, y, z } = world.input;
-  const onFloor = player.position.y < 0.42 && Math.abs(player.velocity.y) < 0.5;
+  const me = world.player(1);
+  const x = me.value("right") - me.value("left");
+  const z = me.value("back") - me.value("forward");
+  // Standing on something: touching a body that does not move, or a box.
+  const standing = player.touching.some((id) => id !== CHASER);
   player.push(
     x * STEER - player.velocity.x * DRAG,
-    y > 0 && onFloor ? 4.5 : 0,
+    me.pressed("jump") && standing ? JUMP : 0,
     z * STEER - player.velocity.z * DRAG,
   );
+
+  const dx = player.position.x - chaser.position.x;
+  const dz = player.position.z - chaser.position.z;
   const flat = Math.hypot(dx, dz) || 1;
   chaser.push(
     (dx / flat) * HUNT - chaser.velocity.x * DRAG,
     0,
     (dz / flat) * HUNT - chaser.velocity.z * DRAG,
   );
+});
+
+// The view stays behind and above the player.
+rule("follow", (world) => {
+  const player = world.body(PLAYER);
+  const view = world.view(VIEW);
+  if (!player || !view) return;
+  const p = player.position;
+  view.look({ x: p.x, y: p.y + 9, z: p.z + 10 }, p);
 });

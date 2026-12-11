@@ -1,6 +1,7 @@
 # Chase: a real-time game in 3D.
 # The player (10) is steered by the input and must reach the goal plate (30).
-# The chaser (20) rolls after the player. If it touches the player, both stop.
+# The chaser (20) rolls after the player. The game is won when the player
+# touches the plate and lost when the chaser touches the player.
 
 world.gravity 0 -9.81 0
 
@@ -11,15 +12,18 @@ world.gravity 0 -9.81 0
 10.body dynamic
 10.shape ball 0.4
 10.position 0 0.4 0
+10.colour 0.2 0.5 0.9
 
 20.body dynamic
 20.shape ball 0.45
 20.position -5 0.45 0
+20.colour 0.85 0.2 0.2
 
 # the goal: a thin plate on the floor
 30.body static
 30.shape box 1.6 0.02 1.6
 30.position 10 0.01 0
+30.colour 0.3 0.75 0.35
 
 # a wall between the start and the goal
 40.body static
@@ -35,6 +39,11 @@ world.gravity 0 -9.81 0
 42.shape box 0.5 0.5 0.5
 42.position 5 0.25 4.2
 
+# the view follows the player (rules/chase.ts)
 50.view 45
-50.position 3 11 12
-50.target 4 0 0
+50.position 0 9 10
+50.target 0 0 0
+
+60.label REACH THE PLATE
+60.position 10 1.2 0
+60.size 0.35
