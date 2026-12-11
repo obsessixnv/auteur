@@ -1,0 +1,406 @@
+//! A client: shows the host's world, and its own body ahead of it.
+
+use crate::{Event, INPUTS_PER_PACKET, Line, SHOWN_BEHIND, states_of};
+use kernel::{BodyKind, BodyPatch, BodyState, Edit, Input, Kernel, Result, Scene};
+use std::collections::{BTreeMap, VecDeque};
+
+/// The part of the difference between the shown and the predicted place of
+/// the client's own body that is left after each frame.
+const OFFSET_KEPT: f32 = 0.85;
+
+/// A difference larger than this, in metres, is not smoothed: the body was
+/// put somewhere else, and is shown there at once.
+const OFFSET_LIMIT: f32 = 3.0;
+
+/// How many states are kept behind the shown tick.
+const STATES_KEPT: u64 = 30;
+
+/// What a client shows in a frame.
+#[derive(Clone, Debug)]
+pub struct Shown {
+    /// The tick of the host's world that the bodies the client does not
+    /// drive are shown at. Between two ticks if it has a fraction.
+    pub tick: f64,
+    /// Every body, in the order of their IDs.
+    pub bodies: Vec<BodyState>,
+    /// The client's own body and the number of the last of its inputs that
+    /// the shown place of that body includes.
+    pub own: Option<(u64, u64)>,
+}
+
+pub struct Client {
+    line: Line,
+    /// The player number the host gave.
+    player: Option<u32>,
+    /// The body the host's world gives that player.
+    body: Option<u64>,
+    /// What the host's world is made of.
+    world: Option<Scene>,
+    /// The states the host sent, by tick.
+    states: BTreeMap<u64, Vec<BodyState>>,
+    /// The newest state heard: its tick and the last input it includes.
+    newest: Option<(u64, u64)>,
+    /// True if a newer state came in this frame.
+    fresh: bool,
+    /// The tick shown.
+    shown_at: Option<f64>,
+    /// The number of the last input made.
+    number: u64,
+    /// Inputs the host has not yet said it used.
+    ahead: VecDeque<(u64, Input)>,
+    /// The last inputs, sent again with every packet.
+    recent: VecDeque<Input>,
+    /// The world the client's own body is predicted in.
+    prediction: Option<Kernel>,
+    /// Where the prediction has the client's own body.
+    own: Option<BodyState>,
+    /// Shown place minus predicted place: what is left of corrections.
+    offset: [f32; 3],
+    events: Vec<Event>,
+    asked: bool,
+    left: bool,
+}
+
+impl Client {
+    pub fn new(line: Line) -> Self {
+        Self {
+            line,
+            player: None,
+            body: None,
+            world: None,
+            states: BTreeMap::new(),
+            newest: None,
+            fresh: false,
+            shown_at: None,
+            number: 0,
+            ahead: VecDeque::new(),
+            recent: VecDeque::new(),
+            prediction: None,
+            own: None,
+            offset: [0.0; 3],
+            events: Vec::new(),
+            asked: false,
+            left: false,
+        }
+    }
+
+    /// The player number the host gave, once it has.
+    pub fn player(&self) -> Option<u32> {
+        self.player
+    }
+
+    /// The body this client drives, if the host's world gives it one.
+    pub fn body(&self) -> Option<u64> {
+        self.body
+    }
+
+    /// What the host's world is made of, with its values and outcome.
+    pub fn world(&self) -> Option<&Scene> {
+        self.world.as_ref()
+    }
+
+    /// The events the host has told of, in order.
+    pub fn events(&self) -> &[Event] {
+        &self.events
+    }
+
+    pub fn line(&self) -> &Line {
+        &self.line
+    }
+
+    /// Tells the host this client is going. It sends no input after this.
+    pub fn leave(&mut self, now: u64) {
+        if !self.left {
+            self.line.send_sure(now, "leave".to_string());
+            self.left = true;
+        }
+    }
+
+    /// Runs one frame. `holds` is what this client's player holds, written
+    /// as player 1's.
+    pub fn frame(&mut self, now: u64, holds: &Input) -> Result<()> {
+        if !self.asked {
+            self.line.send_sure(now, "join".to_string());
+            self.asked = true;
+        }
+        self.fresh = false;
+        for line in self.line.frame(now) {
+            self.take_in(&line)?;
+        }
+        if self.left {
+            return Ok(());
+        }
+        let Some(player) = self.player else {
+            return Ok(());
+        };
+
+        // This frame's input goes to the host with the ones before it.
+        let mut input = Input::default();
+        for (_, action, value) in holds.of(1).iter() {
+            input.hold(player, action, value);
+        }
+        self.number += 1;
+        self.recent.push_back(input.clone());
+        if self.recent.len() > INPUTS_PER_PACKET {
+            self.recent.pop_front();
+        }
+        let texts: Vec<String> = self.recent.iter().map(Input::to_text).collect();
+        self.line.send_fast(
+            now,
+            format!("in {} {} {}", self.number, texts.len(), texts.join("|")),
+        );
+        self.ahead.push_back((self.number, input.clone()));
+
+        self.predict(input)?;
+        self.move_shown_tick();
+        Ok(())
+    }
+
+    fn take_in(&mut self, line: &str) -> Result<()> {
+        let (word, rest) = line.split_once(' ').unwrap_or((line, ""));
+        let bad = || format!("the client does not know the line `{line}`");
+        match word {
+            "you" => {
+                let (player, body) = rest.split_once(' ').ok_or_else(bad)?;
+                self.player = Some(player.parse().map_err(|_| bad())?);
+                let body: u64 = body.parse().map_err(|_| bad())?;
+                self.body = (body != 0).then_some(body);
+            }
+            "world" => {
+                let (_tick, scene) = rest.split_once('\n').ok_or_else(bad)?;
+                self.world = Some(Scene::parse(scene)?);
+                self.build_prediction();
+            }
+            "edit" => {
+                let edit = Edit::parse(rest, 1)?;
+                if let Some(world) = &mut self.world {
+                    world.apply(&edit)?;
+                    // What the world is made of has changed, so the world
+                    // of the prediction is made again. This is rare.
+                    self.build_prediction();
+                }
+            }
+            "event" => {
+                let n: Vec<u64> = (rest.split(' '))
+                    .map(|w| w.parse().map_err(|_| bad()))
+                    .collect::<std::result::Result<_, _>>()?;
+                let [tick, body1, body2] = n[..] else {
+                    return Err(bad().into());
+                };
+                self.events.push(Event { tick, body1, body2 });
+            }
+            "st" => {
+                let words: Vec<&str> = rest.split(' ').collect();
+                if words.len() < 3 {
+                    return Err(bad().into());
+                }
+                let tick: u64 = words[0].parse().map_err(|_| bad())?;
+                let used: u64 = words[1].parse().map_err(|_| bad())?;
+                let bodies = states_of(&words[3..])?;
+                if words[2].parse() != Ok(bodies.len()) {
+                    return Err(bad().into());
+                }
+                if self.newest.is_none_or(|(newest, _)| tick > newest) {
+                    self.newest = Some((tick, used));
+                    self.fresh = true;
+                }
+                self.states.insert(tick, bodies);
+            }
+            _ => return Err(bad().into()),
+        }
+        Ok(())
+    }
+
+    /// Makes the world the client's own body is predicted in: the host's
+    /// world with every other body fixed.
+    fn build_prediction(&mut self) {
+        self.prediction = None;
+        let (Some(world), Some(own)) = (&self.world, self.body) else {
+            return;
+        };
+        if !world.bodies.iter().any(|b| b.id == own) {
+            return;
+        }
+        let mut scene = world.clone();
+        for b in &mut scene.bodies {
+            if b.id != own {
+                b.kind = BodyKind::Static;
+                b.linear_velocity = [0.0; 3];
+                b.angular_velocity = [0.0; 3];
+                b.driven = None;
+            }
+        }
+        // A joint needs the bodies it ties to be as the host has them; the
+        // prediction is of one body among fixed ones.
+        scene.joints.clear();
+        if scene.validate().is_err() {
+            return;
+        }
+        // The world is built again every so often, so that what the kernel
+        // keeps for snapshots does not grow.
+        self.prediction = Some(Kernel::with_epoch_ticks(&scene, 600));
+        // The next state puts every body where the host has it.
+        self.fresh = self.newest.is_some();
+    }
+
+    /// Moves the prediction one input on, and puts it right if a new state
+    /// has come from the host.
+    fn predict(&mut self, input: Input) -> Result<()> {
+        let (Some(kernel), Some(own)) = (&mut self.prediction, self.body) else {
+            self.own = None;
+            return Ok(());
+        };
+        let find = |kernel: &mut Kernel| kernel.bodies().into_iter().find(|b| b.id == own);
+        // Where the body would be shown if no state had come.
+        kernel.step(input);
+        let expected = find(kernel);
+
+        if self.fresh
+            && let Some((tick, used)) = self.newest
+            && let Some(state) = self.states.get(&tick)
+        {
+            while self.ahead.front().is_some_and(|(n, _)| *n <= used) {
+                self.ahead.pop_front();
+            }
+            // Every body where the host had it; then this client's inputs
+            // since, again.
+            let known: Vec<u64> = kernel.structure().bodies.iter().map(|b| b.id).collect();
+            let edits: Vec<Edit> = (state.iter())
+                .filter(|s| known.binary_search(&s.id).is_ok())
+                .map(|s| {
+                    let mut patch = BodyPatch {
+                        position: Some(s.position),
+                        rotation: Some(s.rotation),
+                        ..BodyPatch::default()
+                    };
+                    if s.id == own {
+                        patch.linear_velocity = Some(s.linear_velocity);
+                        patch.angular_velocity = Some(s.angular_velocity);
+                    }
+                    Edit::Set(s.id, patch)
+                })
+                .collect();
+            kernel.apply(&edits)?;
+            for (_, input) in &self.ahead {
+                kernel.step(input.clone());
+            }
+            let corrected = find(kernel);
+            if let (Some(expected), Some(corrected)) = (&expected, &corrected) {
+                for i in 0..3 {
+                    self.offset[i] += expected.position[i] - corrected.position[i];
+                }
+            }
+            self.own = corrected;
+        } else {
+            self.own = expected;
+        }
+
+        let far = self.offset.iter().map(|d| d * d).sum::<f32>().sqrt();
+        if far > OFFSET_LIMIT {
+            self.offset = [0.0; 3];
+        }
+        self.offset = self.offset.map(|d| d * OFFSET_KEPT);
+        Ok(())
+    }
+
+    /// Moves the shown tick one on, and a little more or less to stay
+    /// [`SHOWN_BEHIND`] the newest state heard.
+    fn move_shown_tick(&mut self) {
+        let Some((newest, _)) = self.newest else {
+            return;
+        };
+        let wanted = newest.saturating_sub(SHOWN_BEHIND) as f64;
+        let next = match self.shown_at {
+            Some(at) if (at + 1.0 - wanted).abs() <= 6.0 => {
+                at + 1.0 + ((wanted - (at + 1.0)) * 0.1).clamp(-0.25, 0.25)
+            }
+            // The first state, or too far off to drift back: go there.
+            _ => wanted,
+        };
+        self.shown_at = Some(next);
+        let oldest = (next as u64).saturating_sub(STATES_KEPT);
+        self.states = self.states.split_off(&oldest);
+    }
+
+    /// What to draw in this frame. `None` until the world and a state as old
+    /// as the shown tick have come from the host.
+    pub fn shown(&self) -> Option<Shown> {
+        let world = self.world.as_ref()?;
+        let at = self.shown_at?;
+        // The states on both sides of the shown tick. With none after it,
+        // the bodies stand where the last one has them.
+        let before = self.states.range(..=at.floor() as u64).next_back();
+        let after = self.states.range(at.ceil() as u64..).next();
+        let (a, b) = match (before, after) {
+            (Some(a), Some(b)) => (a, b),
+            (Some(a), None) => (a, a),
+            // Nothing as old as the shown tick has come yet: a newer state
+            // would show the bodies ahead of their time.
+            (None, _) => return None,
+        };
+        let part = if b.0 > a.0 {
+            ((at - *a.0 as f64) / (*b.0 - *a.0) as f64) as f32
+        } else {
+            0.0
+        };
+        let mut bodies: Vec<BodyState> = (world.bodies.iter())
+            .map(|body| {
+                let find = |s: &Vec<BodyState>| s.iter().find(|s| s.id == body.id).cloned();
+                match (find(a.1), find(b.1)) {
+                    (Some(a), Some(b)) => between(&a, &b, part),
+                    (Some(s), None) | (None, Some(s)) => s,
+                    // A fixed body, or one no state has yet.
+                    (None, None) => BodyState {
+                        id: body.id,
+                        position: body.position,
+                        rotation: body.rotation,
+                        linear_velocity: body.linear_velocity,
+                        angular_velocity: body.angular_velocity,
+                    },
+                }
+            })
+            .collect();
+        let mut own = None;
+        if let (Some(id), Some(predicted)) = (self.body, &self.own)
+            && let Some(body) = bodies.iter_mut().find(|b| b.id == id)
+        {
+            *body = *predicted;
+            for i in 0..3 {
+                body.position[i] += self.offset[i];
+            }
+            own = Some((id, self.number));
+        }
+        Some(Shown {
+            tick: at,
+            bodies,
+            own,
+        })
+    }
+}
+
+/// The state a part of the way from one state to another: a straight line,
+/// and for the rotation the shorter arc.
+fn between(a: &BodyState, b: &BodyState, part: f32) -> BodyState {
+    let mix = |a: f32, b: f32| a + (b - a) * part;
+    let mix3 = |a: [f32; 3], b: [f32; 3]| [mix(a[0], b[0]), mix(a[1], b[1]), mix(a[2], b[2])];
+    // A rotation and its negative are the same turn: take the nearer.
+    let dot: f32 = (0..4).map(|i| a.rotation[i] * b.rotation[i]).sum();
+    let sign = if dot < 0.0 { -1.0 } else { 1.0 };
+    let mut rotation = [0.0; 4];
+    for i in 0..4 {
+        rotation[i] = mix(a.rotation[i], sign * b.rotation[i]);
+    }
+    let length = rotation.iter().map(|r| r * r).sum::<f32>().sqrt();
+    if length > 0.0 {
+        rotation = rotation.map(|r| r / length);
+    } else {
+        rotation = a.rotation;
+    }
+    BodyState {
+        id: a.id,
+        position: mix3(a.position, b.position),
+        rotation,
+        linear_velocity: mix3(a.linear_velocity, b.linear_velocity),
+        angular_velocity: mix3(a.angular_velocity, b.angular_velocity),
+    }
+}

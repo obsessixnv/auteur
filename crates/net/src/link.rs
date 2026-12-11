@@ -11,8 +11,11 @@ use lightyear::prelude::client::{ClientPlugins, RawClient};
 use lightyear::prelude::server::{RawServer, ServerPlugins};
 use lightyear::prelude::*;
 
-/// The channel every message goes through: each arrives once, in order.
+/// The channel of sure messages: each arrives once, in order.
 struct Lines;
+
+/// The channel of fast messages: one may be lost or pass another.
+struct Fast;
 
 /// What arrived in this frame. Lightyear empties its own buffers at the end
 /// of every frame, so they are read inside it.
@@ -56,6 +59,11 @@ fn app(host: bool) -> App {
     // The same registrations in the same order at both ends.
     app.add_channel::<Lines>(ChannelSettings {
         mode: ChannelMode::OrderedReliable(ReliableSettings::default()),
+        ..default()
+    })
+    .add_direction(NetworkDirection::Bidirectional);
+    app.add_channel::<Fast>(ChannelSettings {
+        mode: ChannelMode::UnorderedUnreliable,
         ..default()
     })
     .add_direction(NetworkDirection::Bidirectional);
@@ -109,6 +117,14 @@ impl End {
             .get_mut::<MessageSender<String>>(self.entity)
             .expect("the end can send");
         sender.send::<Lines>(line);
+    }
+
+    /// Queues a line that need not arrive, and need not arrive in order.
+    pub fn send_fast(&mut self, line: String) {
+        let mut sender = (self.app.world_mut())
+            .get_mut::<MessageSender<String>>(self.entity)
+            .expect("the end can send");
+        sender.send::<Fast>(line);
     }
 
     /// Runs one frame of this end: sends what is queued and gives what

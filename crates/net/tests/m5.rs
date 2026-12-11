@@ -1,198 +1,426 @@
-//! M5: two simulated peers agree on one event under 200 ms of simulated lag.
+//! M5, rebuilt: the host sends state (docs/decisions/0014).
 //!
-//! The host owns the state. The client joins late, gets the state from the
-//! host, runs ahead of it and applies its own inputs at once. The input
-//! pushes a ball into a box: that the two touch is the event.
+//! One host and three clients, each driving a ball of its own, over links
+//! with 200 ms of lag each way, up to 50 ms of jitter and 5 fast messages of
+//! 100 lost. One client joins late and one leaves in the middle.
+//!
+//! The numbers a run gives are printed; the limits they are held to are the
+//! constants below.
 
-use kernel::{InputLog, Kernel, Scene};
-use net::{Client, Event, Host, Lagged, link};
+use kernel::{BodyState, Edit, Input, Kernel, Scene};
+use net::{Client, Conditions, Event, Host, Line, link};
+use std::collections::BTreeMap;
 
-/// 200 ms, one way, at 60 frames per second.
-const LAG: u64 = 12;
-/// The client appears when the host has run for a second.
-const JOIN: u64 = 60;
-const BALL: u64 = 10;
-const BOX: u64 = 20;
+/// How far a body a client does not drive may be shown from where the host
+/// had it at the tick shown, in metres.
+const OTHERS_NEAR: f32 = 0.05;
+
+/// How far a client may show its own body from where the host has it once
+/// the host has used the same inputs, in metres, while no other moving body
+/// is near it. It is not zero: when an input comes too late, the host holds
+/// the last one for a tick more, and until the client hears of it, it is one
+/// tick of motion off (0.05 m at 3 m/s).
+const OWN_NEAR: f32 = 0.05;
+
+/// The same when another moving body has been within [`CLOSE`] metres of it
+/// in the last [`AFTER_TOUCH`] ticks. The client knows where the other body
+/// was one round of the link ago, so here it can be wrong about what its own
+/// body hits, and is put right. The largest in this session is 1.05 m, when
+/// the shoved ball meets the host's at 5 m/s: in one round of this link
+/// (0.45 s) such a ball goes 2.3 m.
+const OWN_TOUCHED: f32 = 1.25;
+const CLOSE: f32 = 2.0;
+const AFTER_TOUCH: u64 = 90;
+
+/// The same in the [`AFTER_SHOVE`] ticks after the host's world shoved the
+/// body with 5 m/s, which no client can foresee.
+const OWN_SHOVED: f32 = 1.5;
+const AFTER_SHOVE: u64 = 90;
+
+const FRAMES: u64 = 900;
+const JOINS_AT: u64 = 240;
+const LEAVES_AT: u64 = 480;
+const SHOVED_AT: u64 = 660;
 
 fn scene() -> Scene {
     Scene::load("../../scenes/m5_peers.scene".as_ref()).unwrap()
 }
 
-/// The client's inputs: a push along x for half a second.
-fn inputs() -> InputLog {
-    let lines: Vec<String> = (150..180).map(|tick| format!("{tick} 4 0 0\n")).collect();
-    InputLog::parse(&lines.concat()).unwrap()
+/// What a player holds in a frame: a direction that changes every 45
+/// frames, from a fixed series. Written as player 1's, as a client gives it.
+fn holds(player: u32, frame: u64) -> Input {
+    let mut n = (frame / 45 + 1) * 2654435761 + player as u64 * 40503;
+    n ^= n >> 13;
+    n = n.wrapping_mul(0x9E37_79B9_7F4A_7C15);
+    n ^= n >> 29;
+    let x = (n % 3) as i32 - 1;
+    let z = ((n / 3) % 3) as i32 - 1;
+    Input::xyz(2 * x, 0, 2 * z)
 }
 
-fn ball_x(kernel: &mut Kernel) -> f32 {
-    kernel
-        .bodies()
-        .iter()
-        .find(|b| b.id == BALL)
-        .unwrap()
-        .position[0]
+fn far(a: [f32; 3], b: [f32; 3]) -> f32 {
+    (0..3).map(|i| (a[i] - b[i]).powi(2)).sum::<f32>().sqrt()
 }
 
-struct Run {
-    host: Host,
-    client: Client,
-    /// For each frame: the host's tick and hash after it.
-    host_hashes: Vec<(u64, u64)>,
-    /// The frame in which the client's own ball first moved along x.
-    moved_for_client: Option<u64>,
-    /// For every tick the client ran ahead: its hash, kept to compare.
-    predicted: std::collections::BTreeMap<u64, u64>,
+/// What one run found.
+#[derive(Debug, PartialEq)]
+struct Found {
+    /// The hash of the host's world after every tick.
+    hashes: Vec<u64>,
+    /// For each client: the farthest a body it does not drive was shown from
+    /// where the host had it.
+    others: Vec<f32>,
+    /// For each client: the farthest its own body was shown from the host's
+    /// while no moving body was near it, and when one was.
+    own: Vec<f32>,
+    own_touched: Vec<f32>,
+    /// The same for the client whose body was shoved, just after the shove.
+    own_shoved: f32,
+    /// Samples compared: of other bodies, of own bodies with nothing near,
+    /// of own bodies with something near, and after the shove.
+    compared: (u64, u64, u64, u64),
+    events: Vec<Event>,
+    /// Lines the host could not read from the fourth peer.
+    refused: u64,
 }
 
-fn run(frames: u64, client: impl FnOnce(Lagged) -> Client) -> Run {
-    let (host_end, client_end) = link::pair();
-    let host = Host::new(Kernel::new(&scene()), Lagged::new(host_end, LAG));
-    let client = client(Lagged::new(client_end, LAG));
-    let inputs = inputs();
-    let mut run = Run {
-        host,
-        client,
-        host_hashes: Vec::new(),
-        moved_for_client: None,
-        predicted: Default::default(),
+/// Runs the whole session. With `hostile`, a fourth peer sends lines that
+/// are wrong or are not its to send.
+fn session(hostile: bool) -> Found {
+    let scene = scene();
+    let mut host = Host::new(Kernel::new(&scene));
+    host.keep_record();
+    let peer = |host: &mut Host, seed: u64| {
+        let (at_host, at_client) = link::pair();
+        let player = host.link(Line::new(at_host, Conditions::poor(seed)));
+        (player, Line::new(at_client, Conditions::poor(seed + 100)))
     };
-    for now in 0..frames {
-        run.host.frame(now).unwrap();
-        run.host_hashes.push((run.host.tick(), run.host.hash()));
-        if now >= JOIN {
-            run.client.frame(now, &inputs).unwrap();
-            if let Some(tick) = run.client.tick() {
-                for t in tick.saturating_sub(40)..tick {
-                    if let Some(hash) = run.client.predicted_hash(t) {
-                        run.predicted.insert(t + 1, hash);
-                    }
-                }
-            }
-            if run.moved_for_client.is_none()
-                && run.client.world().is_some_and(|k| ball_x(k) > -2.99)
+    // Clients 0 and 1 are there from the start; client 2 joins late.
+    let mut clients: Vec<Option<Client>> = Vec::new();
+    for seed in [1, 2] {
+        let (_, line) = peer(&mut host, seed);
+        clients.push(Some(Client::new(line)));
+    }
+    let (_, late) = peer(&mut host, 3);
+    let mut late = Some(late);
+    clients.push(None);
+    let (bad_player, mut bad) = peer(&mut host, 4);
+
+    // The host's bodies after every tick, by tick.
+    let mut history: BTreeMap<u64, Vec<BodyState>> = BTreeMap::new();
+    history.insert(0, host.world().bodies());
+    // What each client showed of its own body, by player and input number.
+    let mut own_shown: Vec<(usize, u32, u64, [f32; 3])> = Vec::new();
+    let mut others = vec![0f32; 3];
+    let mut compared = (0, 0, 0, 0);
+    // The ticks after which each body had another moving body near it.
+    let mut touched: BTreeMap<u64, Vec<u64>> = BTreeMap::new();
+    let mut hashes = Vec::new();
+
+    for frame in 0..FRAMES {
+        if frame == SHOVED_AT {
+            // Something in the host's world that no client can foresee.
+            let shove = Edit::parse("set 12 vel 0 0 5", 1).unwrap();
+            host.world().apply(&[shove]).unwrap();
+        }
+        host.frame(frame, &holds(1, frame), |_, _| Ok(())).unwrap();
+        history.insert(host.tick(), host.world().bodies());
+        hashes.push(host.world().state_hash());
+        // IDs from 10 on are the moving bodies of this scene.
+        let moving: Vec<&BodyState> = history[&host.tick()]
+            .iter()
+            .filter(|b| b.id >= 10)
+            .collect();
+        for a in &moving {
+            if moving
+                .iter()
+                .any(|b| b.id != a.id && far(a.position, b.position) < CLOSE)
             {
-                run.moved_for_client = Some(now);
+                touched.entry(a.id).or_default().push(host.tick());
+            }
+        }
+
+        if frame == JOINS_AT {
+            clients[2] = Some(Client::new(late.take().unwrap()));
+        }
+        if frame == LEAVES_AT {
+            clients[1].as_mut().unwrap().leave(frame);
+        }
+        if hostile {
+            // The first line makes it a peer; the rest are wrong, or are
+            // another player's to send, or are the host's to send.
+            let lines = [
+                "join",
+                "in 7 1 2:x=100 3:z=-100",
+                "in x y z",
+                "in 3 9 0 0 0",
+                "st 1 1 0",
+                "world 0\nbody 12 dynamic ball 9 at 0 0 0",
+                "edit remove 12",
+                "leave now",
+            ];
+            let line = match frame {
+                0 => lines[0],
+                _ => lines[1 + frame as usize % (lines.len() - 1)],
+            };
+            bad.send_sure(frame, line.to_string());
+        }
+        bad.frame(frame);
+
+        for (i, slot) in clients.iter_mut().enumerate() {
+            let Some(client) = slot else { continue };
+            let player = i as u32 + 2;
+            client.frame(frame, &holds(player, frame)).unwrap();
+            if i == 1 && frame >= LEAVES_AT {
+                continue;
+            }
+            let Some(shown) = client.shown() else {
+                continue;
+            };
+            let own = shown.own.map(|(id, _)| id);
+            // Other bodies: against the host at the tick shown.
+            let (a, b) = (shown.tick.floor() as u64, shown.tick.ceil() as u64);
+            let part = (shown.tick - a as f64) as f32;
+            for body in &shown.bodies {
+                if Some(body.id) == own {
+                    continue;
+                }
+                let at = |tick: u64| {
+                    (history[&tick].iter().find(|h| h.id == body.id)).map(|h| h.position)
+                };
+                let (Some(pa), Some(pb)) = (at(a), at(b)) else {
+                    continue;
+                };
+                let host_had = [0, 1, 2].map(|k| pa[k] + (pb[k] - pa[k]) * part);
+                others[i] = others[i].max(far(body.position, host_had));
+                compared.0 += 1;
+            }
+            // Its own body: against the host once it has used that input.
+            if let Some((id, number)) = shown.own {
+                let place = shown.bodies.iter().find(|b| b.id == id).unwrap().position;
+                own_shown.push((i, player, number, place));
             }
         }
     }
-    run
+
+    let mut own = vec![0f32; 3];
+    let mut own_touched = vec![0f32; 3];
+    let mut own_shoved = 0f32;
+    for (i, player, number, place) in own_shown {
+        // The host passes over an input now and then; those have no tick.
+        let Some(used) = host.used_at(player, number) else {
+            continue;
+        };
+        let Some(after) = history.get(&(used + 1)) else {
+            continue;
+        };
+        let id = 10 + player as u64;
+        let host_has = after.iter().find(|b| b.id == id).unwrap().position;
+        let off = far(place, host_has);
+        let after_touch = (touched.get(&id).into_iter().flatten())
+            .any(|tick| (*tick..=*tick + AFTER_TOUCH).contains(&(used + 1)));
+        if i == 0 && (SHOVED_AT..SHOVED_AT + AFTER_SHOVE).contains(&used) {
+            own_shoved = own_shoved.max(off);
+            compared.3 += 1;
+        } else if after_touch {
+            own_touched[i] = own_touched[i].max(off);
+            compared.2 += 1;
+        } else {
+            own[i] = own[i].max(off);
+            compared.1 += 1;
+        }
+    }
+
+    // What the session must have done besides staying near.
+    let late = clients[2].as_ref().unwrap();
+    assert_eq!(late.player(), Some(4));
+    assert_eq!(late.body(), Some(14));
+    assert_eq!(
+        host.players(),
+        if hostile { vec![2, 4, 5] } else { vec![2, 4] }
+    );
+    // After it left, nothing of player 3 is in the host's inputs.
+    let after_leave = &host.record()[(LEAVES_AT + 60) as usize..];
+    assert!(after_leave.iter().all(|t| t.input.of(3).is_empty()));
+    assert!(
+        host.record()[..LEAVES_AT as usize]
+            .iter()
+            .any(|t| !t.input.of(3).is_empty())
+    );
+    // Events come from the host: each client has the host's, in order, from
+    // the tick it joined to as far as its link has brought them.
+    let all = host.events().to_vec();
+    assert!(
+        all.len() >= 4,
+        "the session should have collisions: {all:?}"
+    );
+    for (i, client) in clients.iter().enumerate() {
+        let got = client.as_ref().unwrap().events();
+        assert!(!got.is_empty(), "client {i} heard of no event");
+        let from = all.iter().position(|e| e == &got[0]).unwrap();
+        assert_eq!(got, &all[from..from + got.len()], "client {i}");
+        let heard_to = got.last().unwrap().tick;
+        let end = if i == 1 { LEAVES_AT } else { FRAMES };
+        let missed = all
+            .iter()
+            .filter(|e| e.tick > heard_to && e.tick + 60 < end)
+            .count();
+        assert_eq!(missed, 0, "client {i} misses events");
+        if i < 2 {
+            // Only what happened before its `join` reached the host (one
+            // way of the link) is not an event for it.
+            assert!(
+                all[..from].iter().all(|e| e.tick < 30),
+                "client {i} was there from the start"
+            );
+        }
+    }
+    // The debug check: the host's world came from its inputs and edits alone.
+    net::check(&scene, host.record()).unwrap();
+
+    Found {
+        hashes,
+        others,
+        own,
+        own_touched,
+        own_shoved,
+        compared,
+        events: all,
+        refused: host.refused(bad_player),
+    }
 }
 
 #[test]
-fn m5_two_peers_agree_on_one_event_under_200_ms_of_lag() {
-    let run = run(420, |link| Client::new(link, LAG));
-    let (host, client) = (&run.host, &run.client);
-
-    // The lag is what it says: every line, both ways, was handed over 12
-    // frames after it was sent, which is 200 ms.
-    for (end, arrivals) in [
-        ("host", &host.link().arrivals),
-        ("client", &client.link().arrivals),
-    ] {
-        assert!(arrivals.len() > 30, "{end} got {} lines", arrivals.len());
+fn clients_show_the_hosts_world_and_cannot_change_it() {
+    let found = session(false);
+    println!(
+        "others {:?} m, own {:?} m, own with a moving body near {:?} m, own after the shove {} m, compared {:?}, {} events",
+        found.others,
+        found.own,
+        found.own_touched,
+        found.own_shoved,
+        found.compared,
+        found.events.len()
+    );
+    let (c0, c1, c2, c3) = found.compared;
+    assert!(
+        c0 > 10_000 && c1 > 1_000 && c2 > 100 && c3 > 30,
+        "{:?}",
+        found.compared
+    );
+    for (i, off) in found.others.iter().enumerate() {
         assert!(
-            arrivals.iter().all(|(sent, got)| got - sent == LAG),
-            "{end}: {arrivals:?}"
+            *off <= OTHERS_NEAR,
+            "client {i} showed another body {off} m off"
         );
     }
-
-    // The event: on the host, once.
-    let on_host: Vec<Event> = host.events.iter().map(|(e, _)| *e).collect();
-    let hits: Vec<&(Event, u64)> = (host.events.iter())
-        .filter(|(e, _)| (e.body1, e.body2) == (BALL, BOX))
-        .collect();
-    assert_eq!(hits.len(), 1, "the ball hits the box once: {on_host:?}");
-    let (event, host_frame) = *hits[0];
-    // The client has the same events, each at the same tick, in the same order.
-    let on_client: Vec<Event> = client.events.iter().map(|s| s.event).collect();
-    assert_eq!(on_client, on_host);
-    let seen = client.events.iter().find(|s| s.event == event).unwrap();
-    println!(
-        "event: bodies {} and {} touch at tick {}. Host's world had it in frame {host_frame}; \
-         the client's own world had it in frame {:?}; the host's word reached the client in frame {}",
-        event.body1, event.body2, event.tick, seen.predicted, seen.confirmed
-    );
-    // The client's own world had the event before the host's world did, and
-    // the host's word for it came 200 ms after the host had it.
-    let predicted = seen.predicted.expect("the client predicted the event");
-    assert!(
-        predicted < host_frame,
-        "predicted in frame {predicted}, on the host in frame {host_frame}"
-    );
-    assert_eq!(seen.confirmed, host_frame + LAG);
-    // The client's world runs ahead of the host's by more than the lag, so
-    // what the client does reaches the host before the host needs it.
-    assert!(host_frame - predicted > LAG, "{predicted} {host_frame}");
-
-    // Prediction for the local player: the ball moves in the client's world
-    // in the frame the first input is made, not a round trip later.
-    let first_input_tick = 150;
-    let moved = run.moved_for_client.expect("the ball moved");
-    println!("the client's ball first moved in frame {moved}");
-    // In that frame the host was still more than the lag before the tick of
-    // the input: the client did not wait for the host to see its own ball move.
-    let host_tick_then = run.host_hashes[moved as usize].0;
-    assert!(
-        host_tick_then + LAG < first_input_tick,
-        "host at tick {host_tick_then} in frame {moved}"
-    );
-
-    // Every tick the client ran ahead was confirmed by the host: same input,
-    // same hash. Nothing was wrong, and the state was taken once, to join.
-    assert_eq!(
-        (
-            client.wrong_ticks,
-            client.states_taken,
-            host.states_sent,
-            host.late_inputs
-        ),
-        (0, 1, 1, 0)
-    );
-    assert!(
-        client.confirmed_ticks >= 420 - JOIN - 2 * LAG - 4,
-        "{} ticks confirmed",
-        client.confirmed_ticks
-    );
-    // And compared here once more, outside both peers: the hash the client
-    // had for a tick, before the host ran it, is the hash the host then had.
-    let host_hash: std::collections::BTreeMap<u64, u64> = run.host_hashes.iter().copied().collect();
-    let both: Vec<u64> = run
-        .predicted
-        .keys()
-        .copied()
-        .filter(|t| host_hash.contains_key(t))
-        .collect();
-    assert!(both.len() > 250, "{} ticks to compare", both.len());
-    assert!(both.contains(&event.tick));
-    for tick in both {
-        assert_eq!(run.predicted[&tick], host_hash[&tick], "tick {tick}");
+    for (i, off) in found.own.iter().enumerate() {
+        assert!(
+            *off <= OWN_NEAR,
+            "client {i} showed its own body {off} m off"
+        );
     }
-    // The client joined late: the host was at tick 60 or later when it sent the state.
-    assert!(client.tick().unwrap() > host.tick());
+    for (i, off) in found.own_touched.iter().enumerate() {
+        assert!(
+            *off <= OWN_TOUCHED,
+            "client {i} showed its own body {off} m off near another"
+        );
+    }
+    // The shove is seen as an error by the client. It is put right: after
+    // `AFTER_SHOVE` ticks the body is held to the limits above again.
+    assert!(
+        found.own_shoved > OWN_NEAR,
+        "the shove was not an error: {}",
+        found.own_shoved
+    );
+    assert!(found.own_shoved <= OWN_SHOVED, "{}", found.own_shoved);
+
+    // Every run is the same run.
+    let again = session(false);
+    assert_eq!(found, again);
+
+    // A peer that sends what it must not changes nothing in the host's
+    // world: every hash is the same as without it.
+    let with_hostile = session(true);
+    assert!(with_hostile.refused > 100, "{}", with_hostile.refused);
+    assert_eq!(found.hashes, with_hostile.hashes);
 }
 
-/// The host owns the state. A client that does not run far enough ahead
-/// sends inputs that reach the host late. The host applies them when they
-/// come; the client finds that its own world was wrong, takes the host's
-/// state and goes on from it. In the end both have the same events.
+/// A client on a perfect link shows its own body exactly where the host has
+/// it: the prediction is the same physics.
 #[test]
-fn m5_when_the_client_is_wrong_the_hosts_state_stands() {
-    let run = run(600, |link| Client::with_lead(link, 4));
-    let (host, client) = (&run.host, &run.client);
-    println!(
-        "late inputs {}, wrong ticks {}, states taken {}, events on host {:?}",
-        host.late_inputs, client.wrong_ticks, client.states_taken, host.events
-    );
-    assert!(host.late_inputs > 0 && client.wrong_ticks > 0);
-    assert_eq!(client.states_taken, client.wrong_ticks + 1);
-    assert_eq!(host.states_sent, client.states_taken);
-    // The events the client holds as confirmed are the host's, tick for tick,
-    // up to the last tick it has heard of.
-    let heard = client.events.iter().map(|s| s.event).collect::<Vec<_>>();
-    let on_host: Vec<Event> = host.events.iter().map(|(e, _)| *e).collect();
-    assert!(
-        !on_host.is_empty(),
-        "the ball hits the box in the host's world"
-    );
-    assert_eq!(heard, on_host);
+fn on_a_perfect_link_the_prediction_is_exact() {
+    let scene = scene();
+    let mut host = Host::new(Kernel::new(&scene));
+    host.keep_record();
+    let (at_host, at_client) = link::pair();
+    let player = host.link(Line::new(at_host, Conditions::none()));
+    let mut client = Client::new(Line::new(at_client, Conditions::none()));
+    let mut history = BTreeMap::new();
+    let mut shown = Vec::new();
+    for frame in 0..240 {
+        // Along x only, away from the boxes: nothing else pushes the ball.
+        let holds = Input::xyz(if frame < 120 { 1 } else { -1 }, 0, 0);
+        host.frame(frame, &Input::default(), |_, _| Ok(())).unwrap();
+        history.insert(host.tick(), host.world().bodies());
+        client.frame(frame, &holds).unwrap();
+        if let Some(s) = client.shown()
+            && let Some((id, number)) = s.own
+        {
+            let place = s.bodies.iter().find(|b| b.id == id).unwrap().position;
+            shown.push((number, place));
+        }
+    }
+    assert_eq!(client.body(), Some(12));
+    let mut worst = 0f32;
+    let mut compared = 0;
+    for (number, place) in shown {
+        let Some(used) = host.used_at(player, number) else {
+            continue;
+        };
+        let Some(after) = history.get(&(used + 1)) else {
+            continue;
+        };
+        let host_has = after.iter().find(|b| b.id == 12).unwrap().position;
+        worst = worst.max(far(place, host_has));
+        compared += 1;
+    }
+    println!("perfect link: {compared} compared, worst {worst} m");
+    assert!(compared > 200);
+    assert!(worst <= 0.002, "{worst}");
+}
+
+/// A change of what the world is made of reaches a client: a body added by
+/// the host is shown, and a value and the outcome are known.
+#[test]
+fn clients_are_told_what_changes_in_the_world() {
+    let mut scene = scene();
+    scene.values.insert("round".to_string(), 1.0);
+    let mut host = Host::new(Kernel::new(&scene));
+    let (at_host, at_client) = link::pair();
+    host.link(Line::new(at_host, Conditions::poor(7)));
+    let mut client = Client::new(Line::new(at_client, Conditions::poor(8)));
+    for frame in 0..200 {
+        if frame == 60 {
+            let edits = [
+                "body 30 dynamic ball 0.3 at 0 4 3",
+                "value round 2",
+                "outcome won 7",
+                "remove 23",
+            ];
+            let edits: Vec<Edit> = edits.iter().map(|e| Edit::parse(e, 1).unwrap()).collect();
+            host.world().apply(&edits).unwrap();
+        }
+        host.frame(frame, &Input::default(), |_, _| Ok(())).unwrap();
+        client.frame(frame, &Input::default()).unwrap();
+    }
+    let world = client.world().unwrap();
+    assert_eq!(world.values["round"], 2.0);
+    let outcome = world.outcome.as_ref().unwrap();
+    assert_eq!((outcome.result.as_str(), outcome.score), ("won", 7.0));
+    let shown = client.shown().unwrap();
+    assert!(shown.bodies.iter().all(|b| b.id != 23));
+    // The new ball has fallen to the floor at the client too.
+    let ball = shown.bodies.iter().find(|b| b.id == 30).unwrap();
+    assert!((ball.position[1] - 0.3).abs() < 0.02, "{ball:?}");
 }

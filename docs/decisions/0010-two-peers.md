@@ -1,6 +1,6 @@
 # 0010: Two peers: the host owns the state, the client predicts
 
-Status: **the model was decided by the director on 2026-12-10** ("one host owns the state, with prediction for the local player"). How it is built is recorded here; three choices in it are mine and are marked **for the director**. Date: 2026-12-10.
+Status: **replaced by [0014](0014-host-sends-state.md) on 2026-12-11** by the director's decision ("the host sends state"). Kept as the record of what was built first and why it was left. Before that: **the model was decided by the director on 2026-12-10** ("one host owns the state, with prediction for the local player"). How it is built is recorded here; three choices in it are mine and are marked **for the director**. Date: 2026-12-10.
 
 ## What is built (`crates/net`)
 

@@ -1,6 +1,16 @@
-# M5: a ball that the input pushes along x, and a box in its way.
+# M5: four players in a walled yard, each driving a ball of their own, and
+# loose boxes between them. Player 1 is the host's.
 gravity 0 -9.81 0
-body 1 static box 40 1 40 at 0 -0.5 0
-body 10 dynamic ball 0.5 at -3 0.5 0 driven 0.05
-body 20 dynamic box 1 1 1 at 2 0.5 0
-body 21 dynamic box 1 1 1 at 2 1.5 0
+body 1 static box 16 1 16 at 0 -0.5 0
+body 2 static box 16 2 0.5 at 0 1 -8
+body 3 static box 16 2 0.5 at 0 1 8
+body 4 static box 0.5 2 16 at -8 1 0
+body 5 static box 0.5 2 16 at 8 1 0
+body 11 dynamic ball 0.5 at -4 0.5 -4 driven 0.02
+body 12 dynamic ball 0.5 at 4 0.5 -4 driven 0.02 player 2
+body 13 dynamic ball 0.5 at -4 0.5 4 driven 0.02 player 3
+body 14 dynamic ball 0.5 at 4 0.5 4 driven 0.02 player 4
+body 20 dynamic box 1 1 1 at 0 0.5 0
+body 21 dynamic box 1 1 1 at 0 1.5 0
+body 22 dynamic box 0.6 0.6 0.6 at 2 0.3 0
+body 23 dynamic box 0.6 0.6 0.6 at -2 0.3 1

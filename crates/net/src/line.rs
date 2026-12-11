@@ -1,0 +1,142 @@
+//! One end of a link, as a network would have it: late, uneven and lossy.
+//!
+//! Lag, jitter and loss are made here, in front of Lightyear's in-memory
+//! channel, from a seed. So every run of a test is the same, and no clock of
+//! the machine is read. Time is the frame number the caller gives.
+
+use crate::link;
+
+/// What the link does to messages on their way out of this end.
+#[derive(Clone, Copy, Debug)]
+pub struct Conditions {
+    /// Frames every message is held back.
+    pub lag: u64,
+    /// Up to this many frames more, chosen for each message.
+    pub jitter: u64,
+    /// How many of 100 fast messages are thrown away.
+    pub loss: u64,
+    pub seed: u64,
+}
+
+impl Conditions {
+    /// A link that changes nothing.
+    pub fn none() -> Self {
+        Self {
+            lag: 0,
+            jitter: 0,
+            loss: 0,
+            seed: 1,
+        }
+    }
+
+    /// The link of the M5 pass test: 200 ms each way (12 frames), up to 50 ms
+    /// of jitter (3 frames) and 5 fast messages of 100 lost.
+    pub fn poor(seed: u64) -> Self {
+        Self {
+            lag: 12,
+            jitter: 3,
+            loss: 5,
+            seed,
+        }
+    }
+
+    /// How much later a sure message comes for each time it is "lost": the
+    /// way there and back, and a wait.
+    fn resend(&self) -> u64 {
+        2 * self.lag + 6
+    }
+}
+
+/// What a line has done, for reports.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Count {
+    pub fast_sent: u64,
+    pub fast_lost: u64,
+    pub sure_sent: u64,
+    pub sure_resent: u64,
+}
+
+pub struct Line {
+    end: link::End,
+    conditions: Conditions,
+    random: u64,
+    /// What waits to go: the frame it goes in, whether it is sure, the line.
+    waiting: Vec<(u64, bool, String)>,
+    /// The frame the last sure message goes in: none may go before it.
+    last_sure: u64,
+    count: Count,
+}
+
+impl Line {
+    pub fn new(end: link::End, conditions: Conditions) -> Self {
+        Self {
+            end,
+            conditions,
+            // Never 0: the generator would stay there.
+            random: conditions.seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1,
+            waiting: Vec::new(),
+            last_sure: 0,
+            count: Count::default(),
+        }
+    }
+
+    /// A number below `n`, the next of a fixed series (xorshift).
+    fn draw(&mut self, n: u64) -> u64 {
+        let mut x = self.random;
+        x ^= x << 13;
+        x ^= x >> 7;
+        x ^= x << 17;
+        self.random = x;
+        (x >> 11) % n
+    }
+
+    fn lost(&mut self) -> bool {
+        self.draw(100) < self.conditions.loss
+    }
+
+    fn late(&mut self) -> u64 {
+        self.conditions.lag + self.draw(self.conditions.jitter + 1)
+    }
+
+    /// Sends a line that may be lost, and may pass or be passed by others.
+    pub fn send_fast(&mut self, now: u64, line: String) {
+        self.count.fast_sent += 1;
+        if self.lost() {
+            self.count.fast_lost += 1;
+            return;
+        }
+        let at = now + self.late();
+        self.waiting.push((at, false, line));
+    }
+
+    /// Sends a line that comes once, after every sure line sent before it.
+    pub fn send_sure(&mut self, now: u64, line: String) {
+        self.count.sure_sent += 1;
+        let mut at = now + self.late();
+        while self.lost() {
+            self.count.sure_resent += 1;
+            at += self.conditions.resend();
+        }
+        self.last_sure = at.max(self.last_sure);
+        self.waiting.push((self.last_sure, true, line));
+    }
+
+    /// Runs one frame: sends what is due and gives what has arrived.
+    pub fn frame(&mut self, now: u64) -> Vec<String> {
+        let (due, waiting): (Vec<_>, Vec<_>) =
+            (self.waiting.drain(..)).partition(|(at, ..)| *at <= now);
+        self.waiting = waiting;
+        for (_, sure, line) in due {
+            if sure {
+                self.end.send(line);
+            } else {
+                self.end.send_fast(line);
+            }
+        }
+        self.end.frame()
+    }
+
+    pub fn count(&self) -> Count {
+        self.count
+    }
+}
