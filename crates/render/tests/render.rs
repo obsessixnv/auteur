@@ -314,3 +314,32 @@ fn a_picture_shows_the_colours_and_labels_of_the_world_file() {
         .unwrap();
     assert!(again == plain);
 }
+
+/// A quarter turn must turn the long axis in the image as well as in physics.
+#[test]
+fn the_drawn_box_turns_with_its_body() {
+    let Some(mut renderer) = renderer() else {
+        return;
+    };
+    let scene = Scene::parse("body 2 dynamic box 3 0.5 0.5 at 0 0 0\n").unwrap();
+    let mut kernel = Kernel::new(&scene);
+    let view = View {
+        position: [0.0, 0.0, 6.0],
+        target: [0.0; 3],
+        ..VIEW
+    };
+    let colours = Colours::from([(2, [1.0, 0.0, 1.0])]);
+    let mut pixels = |kernel: &mut Kernel| {
+        let picture = renderer
+            .frame(&scene, &kernel.bodies(), &view, &[], &colours)
+            .unwrap();
+        // 70 pixels from the centre is about a metre at this depth.
+        let pink = |[r, g, b, _]: [u8; 4]| r.saturating_sub(g) > 40 && b.saturating_sub(g) > 40;
+        (pink(picture.pixel(390, 180)), pink(picture.pixel(320, 110)))
+    };
+    assert_eq!(pixels(&mut kernel), (true, false));
+    kernel
+        .apply(&[kernel::Edit::parse("set 2 rot 0 0 0.70710677 0.70710677", 1).unwrap()])
+        .unwrap();
+    assert_eq!(pixels(&mut kernel), (false, true));
+}
