@@ -671,3 +671,23 @@ fn outside_state_is_refused_when_the_set_loads_including_shared_files() {
     .unwrap();
     assert_eq!(kernel.structure().values["turns"], 4.0);
 }
+
+#[test]
+fn a_rule_reads_linear_and_angular_velocity_separately() {
+    let mut kernel = yard();
+    kernel
+        .apply(&[kernel::Edit::parse("set 12 vel 1 -2 3 angvel -4 5 -6", 1).unwrap()])
+        .unwrap();
+    play(
+        &mut kernel,
+        "
+        rule('spin', w => {
+            const {velocity: v, angularVelocity: a} = w.body(12);
+            if (v.x !== 1 || v.y !== -2 || v.z !== 3) throw new Error('velocity');
+            if (a.x !== -4 || a.y !== 5 || a.z !== -6) throw new Error('angular velocity');
+        });
+    ",
+        1,
+    )
+    .unwrap();
+}
