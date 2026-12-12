@@ -1,0 +1,34 @@
+# Two separate lanes. Both players must cross the centre line.
+world.gravity 0 0 0
+
+1.body static
+1.shape box 9 0.1 4
+1.position 0 -0.05 0
+1.colour 0.24 0.30 0.34
+
+2.body static
+2.shape box 0.12 0.02 4
+2.position 0 0.01 0
+2.colour 0.95 0.97 1
+
+11.body dynamic
+11.shape ball 0.36
+11.position -2 0.4 -0.75
+11.driven 0.06
+11.colour 0.16 0.67 1
+
+12.body dynamic
+12.shape ball 0.36
+12.position 2 0.4 0.75
+12.driven 0.06
+12.player 2
+12.colour 1 0.45 0.12
+
+50.view 45
+50.position 0 5.2 5
+50.target 0 0.25 0
+
+60.label CROSS THE LINE
+60.position 0 0.6 -2.35
+60.size 0.35
+world.complete

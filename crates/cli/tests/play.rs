@@ -121,3 +121,120 @@ fn without_a_display_play_says_so_and_opens_nothing() {
     let err = String::from_utf8_lossy(&out.stderr);
     assert!(err.contains("play needs a display"), "{err}");
 }
+
+#[test]
+fn two_windows_drive_their_own_bodies_and_end_on_the_hosts_outcome() {
+    use std::{
+        io::{BufRead, BufReader, Read},
+        process::Child,
+    };
+    if !has_display() {
+        println!("SKIPPED: this machine has no display for the two windows");
+        return;
+    }
+    struct Host(Child);
+    impl Drop for Host {
+        fn drop(&mut self) {
+            let _ = self.0.kill();
+            let _ = self.0.wait();
+        }
+    }
+
+    let record = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join("two-player.log");
+    let file = record.to_str().unwrap();
+    let game = [
+        "../../scenes/local.world",
+        "--rules",
+        "../../scenes/local_rules",
+    ];
+    let mut host = Host(
+        Command::new(env!("CARGO_BIN_EXE_eng"))
+            .arg("host")
+            .args(game)
+            .args([
+                "--port",
+                "0",
+                "--inputs",
+                "../../scenes/local_host.log",
+                "--for",
+                "180",
+                "--record",
+                file,
+                "--size",
+                "400x225",
+                "--pad",
+                "off",
+            ])
+            .stdout(Stdio::piped())
+            .spawn()
+            .unwrap(),
+    );
+    let mut reader = BufReader::new(host.0.stdout.take().unwrap());
+    let (begin, listening) = mpsc::channel();
+    let (finish, output) = mpsc::channel();
+    std::thread::spawn(move || {
+        let mut line = String::new();
+        reader.read_line(&mut line).unwrap();
+        if begin.send(line).is_err() {
+            return;
+        }
+        let mut rest = String::new();
+        reader.read_to_string(&mut rest).unwrap();
+        let _ = finish.send(rest);
+    });
+    let line = listening.recv_timeout(BUDGET).expect("host did not start");
+    let port = line
+        .trim()
+        .strip_prefix("listening 127.0.0.1:")
+        .expect("loopback only");
+    assert_ne!(port.parse::<u16>().unwrap(), 0);
+    // The guest is given no world or rules. Its own log uses player 1
+    // locally. The host must assign every one of those controls to player 2.
+    let (ok, joined) = eng(
+        &[
+            "join",
+            "--port",
+            port,
+            "--inputs",
+            "../../scenes/local_join.log",
+            "--size",
+            "400x225",
+            "--pad",
+            "off",
+        ],
+        "",
+    )
+    .expect("join timed out");
+    assert!(ok, "{joined}");
+    let hosted = output
+        .recv_timeout(BUDGET)
+        .expect("host did not receive confirmation");
+    assert!(host.0.wait().unwrap().success(), "{hosted}");
+    println!("host\n{hosted}join\n{joined}");
+    for text in [&hosted, &joined] {
+        assert!(text.contains("outcome won 2\nok tick 180"), "{text}");
+        assert!(text.contains("player 1 body 11 position [0."), "{text}");
+        assert!(text.contains("player 2 body 12 position [-0."), "{text}");
+    }
+    assert_eq!(
+        hosted.split_once("ok tick").unwrap().0,
+        joined.split_once("ok tick").unwrap().0
+    );
+    let logged = std::fs::read_to_string(file).unwrap();
+    let log = kernel::InputLog::parse(&logged).unwrap();
+    assert_eq!(log.at(0).value(1, "x"), 1);
+    assert!((0..180).any(|t| log.at(t).value(2, "x") == -1));
+    for t in 0..180 {
+        assert!(log.at(t).value(1, "x") >= 0);
+        assert!(log.at(t).value(2, "x") <= 0);
+    }
+    let mut args = vec!["live"];
+    args.extend(game);
+    args.extend(["--inputs", file]);
+    let (ok, replayed) = eng(&args, "step 180\nquit\n").unwrap();
+    let expected = hosted.lines().last().unwrap();
+    assert!(
+        ok && expected.starts_with("ok tick 180 hash ") && replayed.contains(expected),
+        "{replayed}"
+    );
+}

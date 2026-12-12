@@ -9,7 +9,7 @@ The director's own M5 film decision remains pending.
 | 1 | Audit fixes | Passed |
 | 2 | Remaining and new mutation checks | Passed |
 | 3 | Review in live and MCP | Passed |
-| 4 | Local play and controllers | Pending |
+| 4 | Local play and controllers | Passed |
 | 5 | Three clients at 40 and 100 ms | Pending |
 | 6 | Fifth game from the author guide | Pending |
 | 7 | glTF looks and capsules | Pending |
@@ -185,3 +185,49 @@ right-hand side. The saved record now includes both complete lines.
 
 **For the director** — The decision records what you saw. It does not
 apply or revert edits. Local users with file access are trusted.
+
+## 4. Local play and controllers
+
+**Passed on this Linux machine.** Run `eng host scenes/local.world
+--rules scenes/local_rules` and `eng join` in separate terminals. The
+first command waits for the second. The host uses the keyboard and the
+guest defaults to controller zero. Both accept `--pad 0` through
+`--pad 3`, or `--pad off`. See [0020](../decisions/0020-loopback-play.md)
+for mappings and the exact two-log replay.
+
+`cargo test --workspace --locked --no-fail-fast --bin eng --test play --test m5 -- --nocapture`
+gave 13 passes, no failures or skips. This test launched two actual windows
+on one loopback socket. The guest had no world or rules on its command line.
+The test checked that the host used each player's own signed input, that
+both moved across the line and that the host's input recording replayed to
+its exact hash.
+
+```text
+test play::controller::gamepad_events_use_the_games_key_table_and_release_cleanly ... ok
+host
+player 1 body 11 position [0.031999025, 0.4, -0.75]
+player 2 body 12 position [-0.01399938, 0.4, 0.75]
+outcome won 2
+ok tick 180 hash bd9c254349c16831
+join
+player 1 body 11 position [0.031999025, 0.4, -0.75]
+player 2 body 12 position [-0.01399938, 0.4, 0.75]
+outcome won 2
+ok tick 180 from host
+test two_windows_drive_their_own_bodies_and_end_on_the_hosts_outcome ... ok
+```
+
+A separate 120-tick run used processes 608257 and 608308 on
+`127.0.0.1:42167`. Its windowless replay gave `outcome won 2` and
+`ok tick 120 hash eacaa3baea4d22c1`. Independent window clocks mean the
+arrival ticks vary between sessions.
+
+| Provisional choice | How to undo |
+| --- | --- |
+| One TCP guest on IPv4 loopback | Replace `net::local` behind `Line`. |
+| Default port 43179 and explicit final-frame acknowledgment | Change `play::together`. |
+| Linux joystick and Windows XInput with digital directions | Replace `play::controller`. |
+
+**For the director** — No pad was attached. Decoding and action mapping
+were tested with generated events. Hardware mapping and the Windows
+backend are unverified.

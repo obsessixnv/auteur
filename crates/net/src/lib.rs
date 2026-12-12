@@ -12,6 +12,7 @@
 //! leave at any tick.
 
 pub mod link;
+pub mod local;
 pub mod platform;
 pub mod room;
 

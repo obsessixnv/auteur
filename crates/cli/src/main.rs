@@ -18,6 +18,8 @@ usage:
   eng film <world> --ticks N [--inputs <log>] --out <dir> [--view ID] [--size WxH] [--hashes <out>]
   eng bench <scene> --ticks N
   eng play <world> [--rules <dir>] [--keys <file>] [--record <log>] [--inputs <log>] [--for N]
+  eng host <world> [--port N] [--rules <dir>] [--inputs <log>] [--record <log>] [--for N]
+  eng join [--port N] [--inputs <log>] [--keys <file>]
   eng live <world> [--inputs <log>] [--rules <dir>] [--timings <file>]
   eng mcp <world> [--inputs <log>] [--rules <dir>]
   eng diff <old world> <new world>
@@ -37,6 +39,9 @@ world as the file gives it, tick_00000N.png the world after N ticks. If ffmpeg
 is on the machine it also writes film.mp4. Pictures are 640x360 unless --size
 says otherwise. It prints the paths, and the cost per picture to standard error.
 
+host waits for one join on 127.0.0.1 (default port 43179). Each window takes
+its own player-1 inputs. The host gives the joining window player 2. Use
+--pad 0..3 or --pad off with play, host or join (default 0, off for host).
 play opens a window and runs the world in it at 60 ticks a second, drawn from
 a view of the world file (the first, or --view ID; --size as for film). The
 keyboard gives named actions to player 1: arrows or WASD give left, right, up
@@ -367,6 +372,8 @@ fn main_inner() -> Result<()> {
             Ok(())
         }
         "play" => play::play(&args),
+        "host" => play::host(&args),
+        "join" => play::join(&args),
         "resume" => {
             args.allow(&["ticks", "inputs", "hashes", "rules"])?;
             let kernel = Kernel::restore(&Snapshot::load(&args.file()?)?)?;

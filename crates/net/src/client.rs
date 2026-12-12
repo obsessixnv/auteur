@@ -156,6 +156,20 @@ impl Client {
         Ok(())
     }
 
+    /// The last frame on a reliable local link must show the exact
+    /// authoritative state, including edits that arrived with the end.
+    pub fn finish(&mut self, tick: u64) -> Result<Shown> {
+        for line in self.line.frame(tick) {
+            self.take_in(&line)?;
+        }
+        if !self.states.contains_key(&tick) {
+            return Err(format!("missing final host state at tick {tick}").into());
+        }
+        self.own = None;
+        self.shown_at = Some(tick as f64);
+        self.shown().ok_or("missing final host world".into())
+    }
+
     fn take_in(&mut self, line: &str) -> Result<()> {
         let (word, rest) = line.split_once(' ').unwrap_or((line, ""));
         let bad = || format!("the client does not know the line `{line}`");

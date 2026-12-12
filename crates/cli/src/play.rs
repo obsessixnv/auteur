@@ -1,4 +1,4 @@
-//! `eng play`: a game in a window, played with the keyboard
+//! `eng play`: a game in a window, played with the keyboard or a controller
 //! (docs/decisions/0015).
 //!
 //! The window and the keys are the render crate's. This file turns keys into
@@ -8,6 +8,9 @@
 //! gives the same world.
 
 mod controller;
+mod together;
+
+pub use together::{host, join};
 
 use crate::{Args, Session};
 use controller::Pad;
@@ -139,6 +142,77 @@ struct Played {
     outcome: Option<kernel::Outcome>,
 }
 
+fn key_table(args: &Args, file: &std::path::Path) -> Result<String> {
+    // The table the command names, or `play.keys` beside the world file, or
+    // the built-in one.
+    let beside = file.with_file_name("play.keys");
+    let keys = match args.opt("keys") {
+        Some(path) => std::fs::read_to_string(path)
+            .map_err(|e| format!("cannot read keys {path}: {e}"))
+            .map(Some)?,
+        None if beside.is_file() => Some(std::fs::read_to_string(&beside)?),
+        None => None,
+    };
+    Ok(keys.unwrap_or_else(|| KEYS.into()))
+}
+
+fn check_display() -> Result<()> {
+    if std::env::var_os("WAYLAND_DISPLAY").is_none()
+        && std::env::var_os("DISPLAY").is_none()
+        && cfg!(all(unix, not(target_os = "macos")))
+    {
+        return Err("play needs a display: neither WAYLAND_DISPLAY nor DISPLAY is set".into());
+    }
+
+    Ok(())
+}
+
+/// Only the window reads the clock. Drop excess wall time, never a tick.
+#[derive(Default)]
+struct Pace {
+    start: Option<Instant>,
+    dropped: u64,
+}
+
+impl Pace {
+    fn due(&mut self, done: u64, limit: Option<u64>) -> u64 {
+        let start = *self.start.get_or_insert_with(Instant::now);
+        let due = (start.elapsed().as_secs_f64() * kernel::TICKS_PER_SECOND as f64) as u64;
+        let behind = due.saturating_sub(done + self.dropped);
+        let run = behind
+            .min(TICKS_PER_FRAME)
+            .min(limit.map_or(u64::MAX, |l| l.saturating_sub(done)));
+        self.dropped += behind - run;
+        run
+    }
+}
+
+fn shown(
+    world: &store::World,
+    scene: kernel::Scene,
+    bodies: Vec<kernel::BodyState>,
+    view: u64,
+    name: &str,
+    tick: u64,
+) -> Result<render::Shown> {
+    // A rule may have moved the view.
+    let seen = (scene.views.iter().find(|v| v.id == view))
+        .ok_or_else(|| format!("view {view} is no longer in the world"))?
+        .clone();
+    let title = match &scene.outcome {
+        Some(o) => format!("{name}: {} {} (tick {})", o.result, o.score, tick),
+        None => format!("{name}: tick {}", tick),
+    };
+    Ok(render::Shown {
+        scene,
+        bodies,
+        view: seen,
+        labels: world.labels.clone(),
+        colours: world.colours.clone(),
+        title,
+    })
+}
+
 pub fn play(args: &Args) -> Result<()> {
     args.allow(&[
         "rules", "inputs", "keys", "record", "for", "view", "size", "pad",
@@ -151,37 +225,16 @@ pub fn play(args: &Args) -> Result<()> {
         Some(_) => Some(args.num("for")?),
         None => None,
     };
-    // The table the command names, or `play.keys` beside the world file, or
-    // the built-in one.
-    let beside = file.with_file_name("play.keys");
-    let keys = match args.opt("keys") {
-        Some(path) => std::fs::read_to_string(path)
-            .map_err(|e| format!("cannot read keys {path}: {e}"))
-            .map(Some)?,
-        None if beside.is_file() => Some(std::fs::read_to_string(&beside)?),
-        None => None,
-    };
-    let keys = Keys::parse(keys.as_deref().unwrap_or(KEYS))?;
+    let keys = Keys::parse(&key_table(args, &file)?)?;
     let mut pad = Pad::new(args.opt("pad"), Some(0))?;
-    if std::env::var_os("WAYLAND_DISPLAY").is_none()
-        && std::env::var_os("DISPLAY").is_none()
-        && cfg!(all(unix, not(target_os = "macos")))
-    {
-        return Err("play needs a display: neither WAYLAND_DISPLAY nor DISPLAY is set".into());
-    }
+    check_display()?;
 
     let mut session = Session::new(Kernel::new(&world.scene), args)?;
     let name = file.display().to_string();
     let played = Rc::new(RefCell::new(Played::default()));
     let result = played.clone();
     let mut before = Input::default();
-    // The machine's clock is read here and nowhere in the simulation: it
-    // says how many ticks are due, never what a tick does.
-    // It starts at the first frame of the window, so the time the window
-    // takes to open is not played.
-    let mut started: Option<Instant> = None;
-    // Ticks that were due and not run, because the machine was too slow.
-    let mut dropped = 0;
+    let mut pace = Pace::default();
 
     let window = name.clone();
     let game = move |held: &[String]| -> Result<Option<render::Shown>> {
@@ -189,13 +242,7 @@ pub fn play(args: &Args) -> Result<()> {
         let done = session.kernel.tick();
         let ended = held.iter().any(|key| key == "escape") || limit.is_some_and(|l| done >= l);
         if !ended {
-            let started = *started.get_or_insert_with(Instant::now);
-            let due = (started.elapsed().as_secs_f64() * kernel::TICKS_PER_SECOND as f64) as u64;
-            let behind = due.saturating_sub(done + dropped);
-            let run = behind
-                .min(TICKS_PER_FRAME)
-                .min(limit.map_or(u64::MAX, |l| l - done));
-            dropped += behind - run.min(behind);
+            let run = pace.due(done, limit);
             let pressed = pad.input(&keys, held);
             for _ in 0..run {
                 let tick = session.kernel.tick();
@@ -218,22 +265,14 @@ pub fn play(args: &Args) -> Result<()> {
         if ended {
             return Ok(None);
         }
-        // A rule may have moved the view.
-        let seen = (scene.views.iter().find(|v| v.id == view))
-            .ok_or_else(|| format!("view {view} is no longer in the world"))?
-            .clone();
-        let title = match &scene.outcome {
-            Some(o) => format!("{name}: {} {} (tick {})", o.result, o.score, kernel.tick()),
-            None => format!("{name}: tick {}", kernel.tick()),
-        };
-        Ok(Some(render::Shown {
+        Ok(Some(shown(
+            &world,
             scene,
             bodies,
-            view: seen,
-            labels: world.labels.clone(),
-            colours: world.colours.clone(),
-            title,
-        }))
+            view,
+            name,
+            kernel.tick(),
+        )?))
     };
     let run = render::play(size, &name, Box::new(game));
 

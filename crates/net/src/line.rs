@@ -56,8 +56,13 @@ pub struct Count {
     pub sure_resent: u64,
 }
 
+enum Transport {
+    Simulated(Box<link::End>),
+    Local(crate::local::End),
+}
+
 pub struct Line {
-    end: link::End,
+    end: Transport,
     conditions: Conditions,
     random: u64,
     /// What waits to go: the frame it goes in, whether it is sure, the line.
@@ -69,6 +74,14 @@ pub struct Line {
 
 impl Line {
     pub fn new(end: link::End, conditions: Conditions) -> Self {
+        Self::with(Transport::Simulated(Box::new(end)), conditions)
+    }
+
+    pub(crate) fn local(end: crate::local::End) -> Self {
+        Self::with(Transport::Local(end), Conditions::none())
+    }
+
+    fn with(end: Transport, conditions: Conditions) -> Self {
         Self {
             end,
             conditions,
@@ -101,6 +114,10 @@ impl Line {
     /// Sends a line that may be lost, and may pass or be passed by others.
     pub fn send_fast(&mut self, now: u64, line: String) {
         self.count.fast_sent += 1;
+        if let Transport::Local(end) = &self.end {
+            end.send(&line);
+            return;
+        }
         if self.lost() {
             self.count.fast_lost += 1;
             return;
@@ -112,6 +129,10 @@ impl Line {
     /// Sends a line that comes once, after every sure line sent before it.
     pub fn send_sure(&mut self, now: u64, line: String) {
         self.count.sure_sent += 1;
+        if let Transport::Local(end) = &self.end {
+            end.send(&line);
+            return;
+        }
         let mut at = now + self.late();
         while self.lost() {
             self.count.sure_resent += 1;
@@ -123,17 +144,21 @@ impl Line {
 
     /// Runs one frame: sends what is due and gives what has arrived.
     pub fn frame(&mut self, now: u64) -> Vec<String> {
+        let end = match &mut self.end {
+            Transport::Local(end) => return end.receive(),
+            Transport::Simulated(end) => end,
+        };
         let (due, waiting): (Vec<_>, Vec<_>) =
             (self.waiting.drain(..)).partition(|(at, ..)| *at <= now);
         self.waiting = waiting;
         for (_, sure, line) in due {
             if sure {
-                self.end.send(line);
+                end.send(line);
             } else {
-                self.end.send_fast(line);
+                end.send_fast(line);
             }
         }
-        self.end.frame()
+        end.frame()
     }
 
     pub fn count(&self) -> Count {

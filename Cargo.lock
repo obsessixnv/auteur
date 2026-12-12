@@ -2489,6 +2489,7 @@ dependencies = [
  "judges",
  "kernel",
  "mcp",
+ "net",
  "render",
  "script",
  "store",

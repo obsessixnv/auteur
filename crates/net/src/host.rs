@@ -267,10 +267,10 @@ impl Peer {
         let newest: u64 = newest.parse().ok()?;
         let count: u64 = count.parse().ok()?;
         let inputs: Vec<&str> = inputs.split('|').collect();
-        if inputs.len() as u64 != count || count > newest + 1 || count > 64 {
+        let first = newest.checked_add(1)?.checked_sub(count)?;
+        if inputs.len() as u64 != count || count > 64 {
             return None;
         }
-        let first = newest + 1 - count;
         let mut read = Vec::new();
         for text in &inputs {
             // Whatever player the peer names, the actions are its own
