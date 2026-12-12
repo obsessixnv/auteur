@@ -1,0 +1,8 @@
+# A guest's local player 1 is player 2 at the host.
+0 1 +grip
+60 1 +up
+140 1 -up
+242 1 +down
+302 1 -down
+460 1 +up
+520 1 -up

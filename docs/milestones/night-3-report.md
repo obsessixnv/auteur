@@ -19,8 +19,8 @@ The director's own M5 film decision remains pending.
 | 11 | Decision queue | Passed |
 | 12 | Scale test | Local pass, hosted comparison unverified |
 | 13 | Binary state changes and send rate | Traffic and error passed, item 5 still red |
-| 14 | Pointer, buttons, text field and menu | Pending |
-| 15 | Second spread test | Pending |
+| 14 | Pointer, buttons, text field and menu | Passed |
+| 15 | Second spread test | Passed, zero core changes |
 | 16 | Highlight film | Pending |
 | 17 | Five steps if the figure stands | Pending |
 | 18 | Local asset recipes | Pending |
@@ -719,5 +719,63 @@ update 2.388 us/tick
 the controls and menu together. The same screen coordinates apply to
 all sizes, the field is one line, and the existing display alphabet
 maps unsupported glyphs to a question mark.
+
+**For the director** — None.
+
+## 15. Second spread test
+
+**Passed with zero required core changes.** [How to play](../../games/SPREAD.md) · [all outcomes](night-3-spread.txt) · [timings](night-3-games-performance.txt).
+The test runner lives outside the crates. It starts two processes per
+scenario and compares their full output. The three generators reproduced
+21 files byte for byte.
+
+| Film | Test | Performance in ticks/s and mean frame ms | Slowest three systems in µs/tick |
+| --- | --- | ---: | --- |
+| [Hoist](night-3-films/hoist.mp4) | Both players grip one crate. Each contributes one axis. Either alone leaves it still. A collision loses. | 4,917 / 6.84 | rules 93.11, broad phase 4.39, tree update 3.56 |
+| [Crossfade](night-3-films/crossfade.mp4) | Read all 64 positions after each move. Each press flipped one complete row and column, exactly 15 tiles. All 64 changed during the solve. | 4,343 / 7.07 | rules 78.61, velocity integration 18.29, tree update 10.32 |
+| [Echo](night-3-films/echo.mp4) | Answer eight generated pitches. Both timing edges win. One tick early, one late or the wrong note loses. The demo mixes 16 sound events into the film outside the engine. | 5,267 / 6.90 | rules 61.97, broad phase 4.10, tree update 2.55 |
+| [Sift](night-3-films/sift.mp4) | All 512 pieces moved a metre in the first second, crossed the rim and left the scene. The player sorted 64 gold and no blue. Staying still scored −80. | 1,535 / 7.24 | rules 218.33, velocity integration 94.17, tree update 43.90 |
+
+The frame means include a long first draw of the controls. The 95th
+percentiles range from 2.48 to 3.17 ms. Sift starts at 514 bodies and
+finishes at two. The profiler reports the end count. Live status counts
+the bodies in the file, so the test queries all 512 removed IDs directly.
+
+```text
+$ git diff --exit-code 4a382e5 -- crates
+$ git ls-files --others --exclude-standard crates
+$ cargo build --locked --workspace --bin eng
+$ python3 games/spread2.py
+hoist/duet tick 300 won 634 82e10191212dfc3e twice
+crossfade/solve tick 260 won 10 1f24839d93c3bc6a twice
+echo/perfect tick 420 won 8 7ef0d59db15419fc twice
+sift/harvest tick 480 won 64 14f55939cf3453de twice
+4 games, 17 scenarios, 34 processes. All outcomes and replays agree.
+$ python3 games/echo/demo.py
+target/echo-demo/echo.mp4 16 events
+$ python3 docs/milestones/night-3-perf.py hoist crossfade echo sift
+Slowest over 1460 ticks
+rules 122.736 us/tick
+integrate_velocities 35.161 us/tick
+update 17.735 us/tick
+```
+
+The first two-window Hoist demo missed a gate when the guest's turn
+arrived 20 ticks later than in the offline solution. The next demo
+paused between gates. Both windows reported `won 369` at tick 600.
+Both combined logs, including the loss, replayed to the host's hashes.
+
+```text
+$ eng host games/hoist/game.world --rules games/hoist/rules --inputs games/hoist/host.log --port 0 --for 600
+listening 127.0.0.1:44327
+outcome won 369
+ok tick 600 hash 7c0dd213b25bd358
+$ eng join --port 44327 --inputs games/hoist/guest.log
+outcome won 369
+ok tick 600 from host
+```
+
+[0031](../decisions/0031-second-spread.md) is provisional.
+Move the runner and update the one CI step to undo its placement.
 
 **For the director** — None.

@@ -45,6 +45,10 @@ jobs:
           name: scale-${{ matrix.os }}
           path: target/scale/*.txt
           if-no-files-found: error
+      - name: Play the second spread through the author interface
+        run: |
+          cargo build --locked --workspace --bin eng
+          python3 games/spread2.py
       - run: cargo test --locked -- --nocapture
       # A CI machine may have no graphics adapter. The rendering tests then
       # skip themselves; say so where it is seen.

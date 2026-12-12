@@ -1,0 +1,6 @@
+# Two-window demo. Pause in the middle while the guest lowers the load.
+0 1 +grip
+120 1 +right
+240 1 -right
+365 1 +right
+485 1 -right

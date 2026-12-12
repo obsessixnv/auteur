@@ -1,0 +1,75 @@
+# Hoist. Only the single crate can hit the two pairs of coral gates.
+world.gravity 0 0 0
+value.speed 3
+value.limit 900
+value.seconds 15
+value.p1 0
+value.p2 0
+value.docked 0
+
+10.body dynamic
+10.shape box 0.78 0.78 0.42
+10.position -6 -2 0
+10.colour 1 0.75 0.08
+
+# A lit landing square behind the crate.
+11.body static
+11.shape box 1.8 1.8 0.08
+11.position 6 2 -0.75
+11.colour 0.15 1 0.62
+12.body static
+12.shape box 1.38 1.38 0.08
+12.position 6 2 -0.56
+12.colour 0.02 0.30 0.34
+
+# Gaps between y = 1 and 3, then between -2 and 0.
+20.body static
+20.shape box 0.42 4.65 0.6
+20.position -2.35 -1.325 0
+20.colour 0.94 0.29 0.27
+21.body static
+21.shape box 0.42 0.65 0.6
+21.position -2.35 3.325 0
+21.colour 0.94 0.29 0.27
+22.body static
+22.shape box 0.42 1.65 0.6
+22.position 2.35 -2.825 0
+22.colour 0.94 0.29 0.27
+23.body static
+23.shape box 0.42 3.65 0.6
+23.position 2.35 1.825 0
+23.colour 0.94 0.29 0.27
+
+# The gantry tracks and the back of the bay.
+30.body dynamic
+30.shape box 0.05 7.3 0.04
+30.position -6 0 -1
+30.colour 0.3 0.89 0.97
+31.body dynamic
+31.shape box 16 0.05 0.04
+31.position 0 -2 -1.15
+31.colour 0.94 0.57 0.1
+32.body static
+32.shape box 16.8 7.65 0.15
+32.position 0 0 -1.4
+32.colour 0.08 0.16 0.22
+
+50.view 28.072487
+50.position 0 0 20
+50.target 0 0 0
+60.label HOIST
+60.position -6.25 4.28 0
+60.size 0.56
+61.label {seconds} S
+61.position 6.55 4.28 0
+61.size 0.5
+62.label DOCKED {docked}
+62.position 0 4.28 0
+62.size 0.36
+63.label P1  LEFT / RIGHT  GRIP {p1}
+63.position -4.18 -4.23 0
+63.size 0.32
+64.label P2  UP / DOWN  GRIP {p2}
+64.position 4.18 -4.23 0
+64.size 0.32
+world.complete

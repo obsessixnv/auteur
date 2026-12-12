@@ -1,0 +1,10 @@
+# Load moves up and across, down through gate two, up into the dock.
+0 1 +grip
+0 2 +grip +up
+30 1 +right
+80 2 -up
+120 2 +down
+180 2 -down
+216 2 +up
+270 1 -right
+276 2 -up

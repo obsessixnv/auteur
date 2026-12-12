@@ -1,0 +1,681 @@
+# Crossfade. One gold tile and one fixed blue recess per square.
+world.gravity 0 0 0
+value.moves 0
+value.limit 12
+50.view 90
+50.position 0 0 180
+50.target 0 0 0
+1.body static
+1.shape box 270 270 0.4
+1.position 0 0 -2
+1.colour 0.07 0.14 0.21
+60.label CROSSFADE
+60.position 0 157 0
+60.size 21
+61.label CLICK A TILE
+61.position -230 35 0
+61.size 12
+62.label FLIP ITS ROW
+62.position -230 5 0
+62.size 12
+63.label AND COLUMN
+63.position -230 -16 0
+63.size 12
+64.label LIT
+64.position 230 66 0
+64.size 14
+65.label {lit} / 64
+65.position 230 35 0
+65.size 19
+66.label MOVES
+66.position 230 -28 0
+66.size 14
+67.label {moves} / {limit}
+67.position 230 -59 0
+67.size 19
+68.label LIGHT EVERY SQUARE
+68.position 0 -157 0
+68.size 13
+
+100.body static
+100.shape box 28 28 0.4
+100.position -112 112 0
+100.colour 0.12 0.32 0.43
+
+200.body dynamic
+200.shape box 28 28 0.4
+200.position -112 112 -1
+200.colour 1 0.75 0.16
+
+101.body static
+101.shape box 28 28 0.4
+101.position -80 112 0
+101.colour 0.12 0.32 0.43
+
+201.body dynamic
+201.shape box 28 28 0.4
+201.position -80 112 -1
+201.colour 1 0.75 0.16
+
+102.body static
+102.shape box 28 28 0.4
+102.position -48 112 0
+102.colour 0.12 0.32 0.43
+
+202.body dynamic
+202.shape box 28 28 0.4
+202.position -48 112 -1
+202.colour 1 0.75 0.16
+
+103.body static
+103.shape box 28 28 0.4
+103.position -16 112 0
+103.colour 0.12 0.32 0.43
+
+203.body dynamic
+203.shape box 28 28 0.4
+203.position -16 112 1
+203.colour 1 0.75 0.16
+
+104.body static
+104.shape box 28 28 0.4
+104.position 16 112 0
+104.colour 0.12 0.32 0.43
+
+204.body dynamic
+204.shape box 28 28 0.4
+204.position 16 112 1
+204.colour 1 0.75 0.16
+
+105.body static
+105.shape box 28 28 0.4
+105.position 48 112 0
+105.colour 0.12 0.32 0.43
+
+205.body dynamic
+205.shape box 28 28 0.4
+205.position 48 112 1
+205.colour 1 0.75 0.16
+
+106.body static
+106.shape box 28 28 0.4
+106.position 80 112 0
+106.colour 0.12 0.32 0.43
+
+206.body dynamic
+206.shape box 28 28 0.4
+206.position 80 112 1
+206.colour 1 0.75 0.16
+
+107.body static
+107.shape box 28 28 0.4
+107.position 112 112 0
+107.colour 0.12 0.32 0.43
+
+207.body dynamic
+207.shape box 28 28 0.4
+207.position 112 112 1
+207.colour 1 0.75 0.16
+
+108.body static
+108.shape box 28 28 0.4
+108.position -112 80 0
+108.colour 0.12 0.32 0.43
+
+208.body dynamic
+208.shape box 28 28 0.4
+208.position -112 80 -1
+208.colour 1 0.75 0.16
+
+109.body static
+109.shape box 28 28 0.4
+109.position -80 80 0
+109.colour 0.12 0.32 0.43
+
+209.body dynamic
+209.shape box 28 28 0.4
+209.position -80 80 1
+209.colour 1 0.75 0.16
+
+110.body static
+110.shape box 28 28 0.4
+110.position -48 80 0
+110.colour 0.12 0.32 0.43
+
+210.body dynamic
+210.shape box 28 28 0.4
+210.position -48 80 -1
+210.colour 1 0.75 0.16
+
+111.body static
+111.shape box 28 28 0.4
+111.position -16 80 0
+111.colour 0.12 0.32 0.43
+
+211.body dynamic
+211.shape box 28 28 0.4
+211.position -16 80 1
+211.colour 1 0.75 0.16
+
+112.body static
+112.shape box 28 28 0.4
+112.position 16 80 0
+112.colour 0.12 0.32 0.43
+
+212.body dynamic
+212.shape box 28 28 0.4
+212.position 16 80 -1
+212.colour 1 0.75 0.16
+
+113.body static
+113.shape box 28 28 0.4
+113.position 48 80 0
+113.colour 0.12 0.32 0.43
+
+213.body dynamic
+213.shape box 28 28 0.4
+213.position 48 80 1
+213.colour 1 0.75 0.16
+
+114.body static
+114.shape box 28 28 0.4
+114.position 80 80 0
+114.colour 0.12 0.32 0.43
+
+214.body dynamic
+214.shape box 28 28 0.4
+214.position 80 80 1
+214.colour 1 0.75 0.16
+
+115.body static
+115.shape box 28 28 0.4
+115.position 112 80 0
+115.colour 0.12 0.32 0.43
+
+215.body dynamic
+215.shape box 28 28 0.4
+215.position 112 80 1
+215.colour 1 0.75 0.16
+
+116.body static
+116.shape box 28 28 0.4
+116.position -112 48 0
+116.colour 0.12 0.32 0.43
+
+216.body dynamic
+216.shape box 28 28 0.4
+216.position -112 48 1
+216.colour 1 0.75 0.16
+
+117.body static
+117.shape box 28 28 0.4
+117.position -80 48 0
+117.colour 0.12 0.32 0.43
+
+217.body dynamic
+217.shape box 28 28 0.4
+217.position -80 48 -1
+217.colour 1 0.75 0.16
+
+118.body static
+118.shape box 28 28 0.4
+118.position -48 48 0
+118.colour 0.12 0.32 0.43
+
+218.body dynamic
+218.shape box 28 28 0.4
+218.position -48 48 1
+218.colour 1 0.75 0.16
+
+119.body static
+119.shape box 28 28 0.4
+119.position -16 48 0
+119.colour 0.12 0.32 0.43
+
+219.body dynamic
+219.shape box 28 28 0.4
+219.position -16 48 -1
+219.colour 1 0.75 0.16
+
+120.body static
+120.shape box 28 28 0.4
+120.position 16 48 0
+120.colour 0.12 0.32 0.43
+
+220.body dynamic
+220.shape box 28 28 0.4
+220.position 16 48 -1
+220.colour 1 0.75 0.16
+
+121.body static
+121.shape box 28 28 0.4
+121.position 48 48 0
+121.colour 0.12 0.32 0.43
+
+221.body dynamic
+221.shape box 28 28 0.4
+221.position 48 48 -1
+221.colour 1 0.75 0.16
+
+122.body static
+122.shape box 28 28 0.4
+122.position 80 48 0
+122.colour 0.12 0.32 0.43
+
+222.body dynamic
+222.shape box 28 28 0.4
+222.position 80 48 -1
+222.colour 1 0.75 0.16
+
+123.body static
+123.shape box 28 28 0.4
+123.position 112 48 0
+123.colour 0.12 0.32 0.43
+
+223.body dynamic
+223.shape box 28 28 0.4
+223.position 112 48 -1
+223.colour 1 0.75 0.16
+
+124.body static
+124.shape box 28 28 0.4
+124.position -112 16 0
+124.colour 0.12 0.32 0.43
+
+224.body dynamic
+224.shape box 28 28 0.4
+224.position -112 16 1
+224.colour 1 0.75 0.16
+
+125.body static
+125.shape box 28 28 0.4
+125.position -80 16 0
+125.colour 0.12 0.32 0.43
+
+225.body dynamic
+225.shape box 28 28 0.4
+225.position -80 16 -1
+225.colour 1 0.75 0.16
+
+126.body static
+126.shape box 28 28 0.4
+126.position -48 16 0
+126.colour 0.12 0.32 0.43
+
+226.body dynamic
+226.shape box 28 28 0.4
+226.position -48 16 1
+226.colour 1 0.75 0.16
+
+127.body static
+127.shape box 28 28 0.4
+127.position -16 16 0
+127.colour 0.12 0.32 0.43
+
+227.body dynamic
+227.shape box 28 28 0.4
+227.position -16 16 -1
+227.colour 1 0.75 0.16
+
+128.body static
+128.shape box 28 28 0.4
+128.position 16 16 0
+128.colour 0.12 0.32 0.43
+
+228.body dynamic
+228.shape box 28 28 0.4
+228.position 16 16 -1
+228.colour 1 0.75 0.16
+
+129.body static
+129.shape box 28 28 0.4
+129.position 48 16 0
+129.colour 0.12 0.32 0.43
+
+229.body dynamic
+229.shape box 28 28 0.4
+229.position 48 16 -1
+229.colour 1 0.75 0.16
+
+130.body static
+130.shape box 28 28 0.4
+130.position 80 16 0
+130.colour 0.12 0.32 0.43
+
+230.body dynamic
+230.shape box 28 28 0.4
+230.position 80 16 -1
+230.colour 1 0.75 0.16
+
+131.body static
+131.shape box 28 28 0.4
+131.position 112 16 0
+131.colour 0.12 0.32 0.43
+
+231.body dynamic
+231.shape box 28 28 0.4
+231.position 112 16 -1
+231.colour 1 0.75 0.16
+
+132.body static
+132.shape box 28 28 0.4
+132.position -112 -16 0
+132.colour 0.12 0.32 0.43
+
+232.body dynamic
+232.shape box 28 28 0.4
+232.position -112 -16 -1
+232.colour 1 0.75 0.16
+
+133.body static
+133.shape box 28 28 0.4
+133.position -80 -16 0
+133.colour 0.12 0.32 0.43
+
+233.body dynamic
+233.shape box 28 28 0.4
+233.position -80 -16 -1
+233.colour 1 0.75 0.16
+
+134.body static
+134.shape box 28 28 0.4
+134.position -48 -16 0
+134.colour 0.12 0.32 0.43
+
+234.body dynamic
+234.shape box 28 28 0.4
+234.position -48 -16 -1
+234.colour 1 0.75 0.16
+
+135.body static
+135.shape box 28 28 0.4
+135.position -16 -16 0
+135.colour 0.12 0.32 0.43
+
+235.body dynamic
+235.shape box 28 28 0.4
+235.position -16 -16 -1
+235.colour 1 0.75 0.16
+
+136.body static
+136.shape box 28 28 0.4
+136.position 16 -16 0
+136.colour 0.12 0.32 0.43
+
+236.body dynamic
+236.shape box 28 28 0.4
+236.position 16 -16 -1
+236.colour 1 0.75 0.16
+
+137.body static
+137.shape box 28 28 0.4
+137.position 48 -16 0
+137.colour 0.12 0.32 0.43
+
+237.body dynamic
+237.shape box 28 28 0.4
+237.position 48 -16 -1
+237.colour 1 0.75 0.16
+
+138.body static
+138.shape box 28 28 0.4
+138.position 80 -16 0
+138.colour 0.12 0.32 0.43
+
+238.body dynamic
+238.shape box 28 28 0.4
+238.position 80 -16 -1
+238.colour 1 0.75 0.16
+
+139.body static
+139.shape box 28 28 0.4
+139.position 112 -16 0
+139.colour 0.12 0.32 0.43
+
+239.body dynamic
+239.shape box 28 28 0.4
+239.position 112 -16 -1
+239.colour 1 0.75 0.16
+
+140.body static
+140.shape box 28 28 0.4
+140.position -112 -48 0
+140.colour 0.12 0.32 0.43
+
+240.body dynamic
+240.shape box 28 28 0.4
+240.position -112 -48 1
+240.colour 1 0.75 0.16
+
+141.body static
+141.shape box 28 28 0.4
+141.position -80 -48 0
+141.colour 0.12 0.32 0.43
+
+241.body dynamic
+241.shape box 28 28 0.4
+241.position -80 -48 -1
+241.colour 1 0.75 0.16
+
+142.body static
+142.shape box 28 28 0.4
+142.position -48 -48 0
+142.colour 0.12 0.32 0.43
+
+242.body dynamic
+242.shape box 28 28 0.4
+242.position -48 -48 1
+242.colour 1 0.75 0.16
+
+143.body static
+143.shape box 28 28 0.4
+143.position -16 -48 0
+143.colour 0.12 0.32 0.43
+
+243.body dynamic
+243.shape box 28 28 0.4
+243.position -16 -48 1
+243.colour 1 0.75 0.16
+
+144.body static
+144.shape box 28 28 0.4
+144.position 16 -48 0
+144.colour 0.12 0.32 0.43
+
+244.body dynamic
+244.shape box 28 28 0.4
+244.position 16 -48 -1
+244.colour 1 0.75 0.16
+
+145.body static
+145.shape box 28 28 0.4
+145.position 48 -48 0
+145.colour 0.12 0.32 0.43
+
+245.body dynamic
+245.shape box 28 28 0.4
+245.position 48 -48 -1
+245.colour 1 0.75 0.16
+
+146.body static
+146.shape box 28 28 0.4
+146.position 80 -48 0
+146.colour 0.12 0.32 0.43
+
+246.body dynamic
+246.shape box 28 28 0.4
+246.position 80 -48 -1
+246.colour 1 0.75 0.16
+
+147.body static
+147.shape box 28 28 0.4
+147.position 112 -48 0
+147.colour 0.12 0.32 0.43
+
+247.body dynamic
+247.shape box 28 28 0.4
+247.position 112 -48 1
+247.colour 1 0.75 0.16
+
+148.body static
+148.shape box 28 28 0.4
+148.position -112 -80 0
+148.colour 0.12 0.32 0.43
+
+248.body dynamic
+248.shape box 28 28 0.4
+248.position -112 -80 1
+248.colour 1 0.75 0.16
+
+149.body static
+149.shape box 28 28 0.4
+149.position -80 -80 0
+149.colour 0.12 0.32 0.43
+
+249.body dynamic
+249.shape box 28 28 0.4
+249.position -80 -80 -1
+249.colour 1 0.75 0.16
+
+150.body static
+150.shape box 28 28 0.4
+150.position -48 -80 0
+150.colour 0.12 0.32 0.43
+
+250.body dynamic
+250.shape box 28 28 0.4
+250.position -48 -80 1
+250.colour 1 0.75 0.16
+
+151.body static
+151.shape box 28 28 0.4
+151.position -16 -80 0
+151.colour 0.12 0.32 0.43
+
+251.body dynamic
+251.shape box 28 28 0.4
+251.position -16 -80 -1
+251.colour 1 0.75 0.16
+
+152.body static
+152.shape box 28 28 0.4
+152.position 16 -80 0
+152.colour 0.12 0.32 0.43
+
+252.body dynamic
+252.shape box 28 28 0.4
+252.position 16 -80 -1
+252.colour 1 0.75 0.16
+
+153.body static
+153.shape box 28 28 0.4
+153.position 48 -80 0
+153.colour 0.12 0.32 0.43
+
+253.body dynamic
+253.shape box 28 28 0.4
+253.position 48 -80 1
+253.colour 1 0.75 0.16
+
+154.body static
+154.shape box 28 28 0.4
+154.position 80 -80 0
+154.colour 0.12 0.32 0.43
+
+254.body dynamic
+254.shape box 28 28 0.4
+254.position 80 -80 1
+254.colour 1 0.75 0.16
+
+155.body static
+155.shape box 28 28 0.4
+155.position 112 -80 0
+155.colour 0.12 0.32 0.43
+
+255.body dynamic
+255.shape box 28 28 0.4
+255.position 112 -80 -1
+255.colour 1 0.75 0.16
+
+156.body static
+156.shape box 28 28 0.4
+156.position -112 -112 0
+156.colour 0.12 0.32 0.43
+
+256.body dynamic
+256.shape box 28 28 0.4
+256.position -112 -112 -1
+256.colour 1 0.75 0.16
+
+157.body static
+157.shape box 28 28 0.4
+157.position -80 -112 0
+157.colour 0.12 0.32 0.43
+
+257.body dynamic
+257.shape box 28 28 0.4
+257.position -80 -112 -1
+257.colour 1 0.75 0.16
+
+158.body static
+158.shape box 28 28 0.4
+158.position -48 -112 0
+158.colour 0.12 0.32 0.43
+
+258.body dynamic
+258.shape box 28 28 0.4
+258.position -48 -112 -1
+258.colour 1 0.75 0.16
+
+159.body static
+159.shape box 28 28 0.4
+159.position -16 -112 0
+159.colour 0.12 0.32 0.43
+
+259.body dynamic
+259.shape box 28 28 0.4
+259.position -16 -112 -1
+259.colour 1 0.75 0.16
+
+160.body static
+160.shape box 28 28 0.4
+160.position 16 -112 0
+160.colour 0.12 0.32 0.43
+
+260.body dynamic
+260.shape box 28 28 0.4
+260.position 16 -112 -1
+260.colour 1 0.75 0.16
+
+161.body static
+161.shape box 28 28 0.4
+161.position 48 -112 0
+161.colour 0.12 0.32 0.43
+
+261.body dynamic
+261.shape box 28 28 0.4
+261.position 48 -112 -1
+261.colour 1 0.75 0.16
+
+162.body static
+162.shape box 28 28 0.4
+162.position 80 -112 0
+162.colour 0.12 0.32 0.43
+
+262.body dynamic
+262.shape box 28 28 0.4
+262.position 80 -112 -1
+262.colour 1 0.75 0.16
+
+163.body static
+163.shape box 28 28 0.4
+163.position 112 -112 0
+163.colour 0.12 0.32 0.43
+
+263.body dynamic
+263.shape box 28 28 0.4
+263.position 112 -112 -1
+263.colour 1 0.75 0.16
+
+value.lit 22
+world.complete
