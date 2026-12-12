@@ -10,7 +10,7 @@ The director's own M5 film decision remains pending.
 | 2 | Remaining and new mutation checks | Passed |
 | 3 | Review in live and MCP | Passed |
 | 4 | Local play and controllers | Passed |
-| 5 | Three clients at 40 and 100 ms | Pending |
+| 5 | Three clients at 40 and 100 ms | 40 passed, 100 failed |
 | 6 | Fifth game from the author guide | Pending |
 | 7 | glTF looks and capsules | Pending |
 | 8 | Named sounds | Pending |
@@ -231,3 +231,45 @@ arrival ticks vary between sessions.
 **For the director** — No pad was attached. Decoding and action mapping
 were tested with generated events. Hardware mapping and the Windows
 backend are unverified.
+
+## 5. Realistic link delays
+
+**40 ms passed. 100 ms failed the four-event minimum.** The 200 ms
+control passed. [0021](../decisions/0021-lag.md) has the 0014 table,
+sample counts and scheduling details. All distance limits held.
+
+| What | Limit | 40 ms each way | 100 ms each way |
+| --- | ---: | ---: | ---: |
+| Other bodies | 0.05 m | 0.014145 m | 0.001402 m |
+| Own body alone | 0.05 m | 0.045240 m | 0.039693 m |
+| Own body near another moving body | 1.25 m | 0.119954 m | 0.387474 m |
+| Own body after shove | 1.5 m | 0.305825 m | 0.389520 m |
+| Perfect link control | 0.002 m | 0.000089 m | 0.000089 m |
+| Host hashes with and without hostile peer | Equal | 900 equal | 900 equal |
+
+`cargo test --locked --workspace --no-fail-fast --lib --test m5 -- --nocapture`
+gave the following output. The first run stopped at the contact check.
+The second measured the repeats and hostile peer before checking the
+same minimum of four contacts for all three runs.
+
+```text
+test line::the_base_delay_is_exact_on_average_with_no_jitter ... ok
+perfect link: 231 compared, worst 0.00008889818 m
+40 ms: repeat identical, 900 hashes equal with hostile peer, 762 messages refused
+100 ms: repeat identical, 900 hashes equal with hostile peer, 762 messages refused
+the session should have collisions: [Event { tick: 1, body1: 20, body2: 21 }, Event { tick: 262, body1: 11, body2: 13 }, Event { tick: 711, body1: 11, body2: 12 }]
+test three_clients_at_100_ms_each_way ... FAILED
+200 ms: repeat identical, 900 hashes equal with hostile peer, 732 messages refused
+test result: FAILED. 6 passed; 1 failed; 0 ignored
+```
+
+The host itself saw three contacts and all delivery checks passed.
+The test stays red. At 40 ms the worst nearby error was below 0.25 m,
+so the conditional prediction change did not apply.
+
+**Provisional choice** — Average 40 ms over five frames with a 2, 3,
+2, 3, 2 tick schedule. Undo by replacing the phase calculation in
+`net::line`.
+
+**For the director** — Should all lag profiles eventually use a scene
+that guarantees at least four contacts independently of input timing?

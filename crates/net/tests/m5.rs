@@ -86,14 +86,17 @@ struct Found {
 
 /// Runs the whole session. With `hostile`, a fourth peer sends lines that
 /// are wrong or are not its to send.
-fn session(hostile: bool) -> Found {
+fn session(hostile: bool, ms: u32) -> Found {
     let scene = scene();
     let mut host = Host::new(Kernel::new(&scene));
     host.keep_record();
     let peer = |host: &mut Host, seed: u64| {
         let (at_host, at_client) = link::pair();
-        let player = host.link(Line::new(at_host, Conditions::poor(seed)));
-        (player, Line::new(at_client, Conditions::poor(seed + 100)))
+        let player = host.link(Line::new(at_host, Conditions::poor(seed)).with_lag_ms(ms));
+        (
+            player,
+            Line::new(at_client, Conditions::poor(seed + 100)).with_lag_ms(ms),
+        )
     };
     // Clients 0 and 1 are there from the start; client 2 joins late.
     let mut clients: Vec<Option<Client>> = Vec::new();
@@ -250,10 +253,6 @@ fn session(hostile: bool) -> Found {
     // Events come from the host: each client has the host's, in order, from
     // the tick it joined to as far as its link has brought them.
     let all = host.events().to_vec();
-    assert!(
-        all.len() >= 4,
-        "the session should have collisions: {all:?}"
-    );
     for (i, client) in clients.iter().enumerate() {
         let got = client.as_ref().unwrap().events();
         assert!(!got.is_empty(), "client {i} heard of no event");
@@ -292,9 +291,23 @@ fn session(hostile: bool) -> Found {
 
 #[test]
 fn clients_show_the_hosts_world_and_cannot_change_it() {
-    let found = session(false);
+    check_session(200);
+}
+
+#[test]
+fn three_clients_at_40_ms_each_way() {
+    check_session(40);
+}
+
+#[test]
+fn three_clients_at_100_ms_each_way() {
+    check_session(100);
+}
+
+fn check_session(ms: u32) {
+    let found = session(false, ms);
     println!(
-        "others {:?} m, own {:?} m, own with a moving body near {:?} m, own after the shove {} m, compared {:?}, {} events",
+        "{ms} ms: others {:?} m, own {:?} m, own with a moving body near {:?} m, own after the shove {} m, compared {:?}, {} events",
         found.others,
         found.own,
         found.own_touched,
@@ -302,6 +315,21 @@ fn clients_show_the_hosts_world_and_cannot_change_it() {
         found.compared,
         found.events.len()
     );
+    // Every run is the same run.
+    let again = session(false, ms);
+    assert_eq!(found, again);
+
+    // A peer that sends what it must not changes nothing in the host's
+    // world: every hash is the same as without it.
+    let with_hostile = session(true, ms);
+    assert!(with_hostile.refused > 100, "{}", with_hostile.refused);
+    assert_eq!(found.hashes, with_hostile.hashes);
+    println!(
+        "{ms} ms: repeat identical, {} hashes equal with hostile peer, {} messages refused",
+        found.hashes.len(),
+        with_hostile.refused
+    );
+
     let (c0, c1, c2, c3) = found.compared;
     assert!(
         c0 > 10_000 && c1 > 1_000 && c2 > 100 && c3 > 30,
@@ -335,15 +363,15 @@ fn clients_show_the_hosts_world_and_cannot_change_it() {
     );
     assert!(found.own_shoved <= OWN_SHOVED, "{}", found.own_shoved);
 
-    // Every run is the same run.
-    let again = session(false);
-    assert_eq!(found, again);
-
-    // A peer that sends what it must not changes nothing in the host's
-    // world: every hash is the same as without it.
-    let with_hostile = session(true);
-    assert!(with_hostile.refused > 100, "{}", with_hostile.refused);
-    assert_eq!(found.hashes, with_hostile.hashes);
+    // Keep the full scenario check. Report the distance and replay
+    // measurements first so a different collision count is diagnosable.
+    for run in [&found, &again, &with_hostile] {
+        let all = &run.events;
+        assert!(
+            all.len() >= 4,
+            "the session should have collisions: {all:?}"
+        );
+    }
 }
 
 /// A client on a perfect link shows its own body exactly where the host has

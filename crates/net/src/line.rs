@@ -64,6 +64,8 @@ enum Transport {
 pub struct Line {
     end: Transport,
     conditions: Conditions,
+    /// Sub-frame part of the one-way delay, in thousandths of a tick.
+    lag_fraction: u64,
     random: u64,
     /// What waits to go: the frame it goes in, whether it is sure, the line.
     waiting: Vec<(u64, bool, String)>,
@@ -85,6 +87,7 @@ impl Line {
         Self {
             end,
             conditions,
+            lag_fraction: 0,
             // Never 0: the generator would stay there.
             random: conditions.seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1,
             waiting: Vec::new(),
@@ -107,8 +110,20 @@ impl Line {
         self.draw(100) < self.conditions.loss
     }
 
-    fn late(&mut self) -> u64 {
-        self.conditions.lag + self.draw(self.conditions.jitter + 1)
+    /// Quantize cumulative time, so that a fractional delay such as
+    /// 40 ms (2.4 ticks) averages exactly that many ticks over a cycle.
+    /// No extra random draw changes the seeded jitter or loss sequence.
+    pub fn with_lag_ms(mut self, millis: u32) -> Self {
+        let milli_ticks = u64::from(millis) * u64::from(kernel::TICKS_PER_SECOND);
+        self.conditions.lag = milli_ticks / 1000;
+        self.lag_fraction = milli_ticks % 1000;
+        self
+    }
+
+    fn late(&mut self, now: u64) -> u64 {
+        let phase = (now % 1000 * self.lag_fraction + 500) % 1000;
+        let carry = (phase + self.lag_fraction) / 1000;
+        self.conditions.lag + carry + self.draw(self.conditions.jitter + 1)
     }
 
     /// Sends a line that may be lost, and may pass or be passed by others.
@@ -122,7 +137,7 @@ impl Line {
             self.count.fast_lost += 1;
             return;
         }
-        let at = now + self.late();
+        let at = now + self.late(now);
         self.waiting.push((at, false, line));
     }
 
@@ -133,10 +148,10 @@ impl Line {
             end.send(&line);
             return;
         }
-        let mut at = now + self.late();
+        let mut at = now + self.late(now);
         while self.lost() {
             self.count.sure_resent += 1;
-            at += self.conditions.resend();
+            at += self.conditions.resend() + (2 * self.lag_fraction + 500) / 1000;
         }
         self.last_sure = at.max(self.last_sure);
         self.waiting.push((self.last_sure, true, line));
@@ -163,5 +178,16 @@ impl Line {
 
     pub fn count(&self) -> Count {
         self.count
+    }
+}
+
+#[test]
+fn the_base_delay_is_exact_on_average_with_no_jitter() {
+    for (millis, expected) in [(40, [2, 3, 2, 3, 2]), (100, [6; 5]), (200, [12; 5])] {
+        let (end, _) = link::pair();
+        let mut line = Line::new(end, Conditions::none()).with_lag_ms(millis);
+        for tick in 0..900 {
+            assert_eq!(line.late(tick), expected[tick as usize % 5]);
+        }
     }
 }
