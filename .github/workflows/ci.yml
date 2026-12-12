@@ -37,6 +37,14 @@ jobs:
       - name: Window and audio libraries
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y libwayland-dev libxkbcommon-dev libasound2-dev
+      # Retain determinism evidence even if a different integration test fails.
+      - name: Run moving worlds at three scales
+        run: cargo test --workspace --locked --test scale -- --nocapture
+      - uses: actions/upload-artifact@v4
+        with:
+          name: scale-${{ matrix.os }}
+          path: target/scale/*.txt
+          if-no-files-found: error
       - run: cargo test --locked -- --nocapture
       # A CI machine may have no graphics adapter. The rendering tests then
       # skip themselves; say so where it is seen.
@@ -60,3 +68,17 @@ jobs:
         with:
           name: hashes-${{ matrix.os }}
           path: hashes-${{ matrix.os }}.txt
+
+  scale-match:
+    needs: test
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: scale-*
+          path: target/scale-ci
+      - name: Compare all ticks on Linux, Windows and macOS
+        run: python3 scenes/compare_scale.py target/scale-ci

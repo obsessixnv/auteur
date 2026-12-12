@@ -17,7 +17,7 @@ The director's own M5 film decision remains pending.
 | 9 | Performance | Passed |
 | 10 | Standing figure | Passed on attempt 2 |
 | 11 | Decision queue | Passed |
-| 12 | Scale test | Pending |
+| 12 | Scale test | Local pass, hosted comparison unverified |
 | 13 | Binary state changes and send rate | Pending |
 | 14 | Pointer, buttons, text field and menu | Pending |
 | 15 | Second spread test | Pending |
@@ -561,3 +561,52 @@ the queue command and page section to undo without changing film IDs.
 **For the director** — Which reach fix should be used? Open the local
 URL printed by `review 60` in `eng live scenes/m4_reach.world` and use
 the decision queue. A choice records the preference without applying it.
+
+## 12. Scale test
+
+**Local pass. Hosted comparison unverified.** 5,000 is the largest
+tested world sustaining 60 simulation ticks/s. It averaged 106.1
+ticks/s even in the slowest run. Each size uses 600 ticks and 60
+uniformly sampled 640×360 frames. [Full output](night-3-scale.txt)
+includes individual timers. Hardware and method are the same as item 9.
+
+| Moving | Low ticks/s | Median ticks/s | Mean frame ms | p95 frame ms | Final hash |
+| ---: | ---: | ---: | ---: | ---: | --- |
+| 500 | 1,019.7 | 1,057.0 | 2.828 | 2.911 | `014bb599b4dc686d` |
+| 2,000 | 270.7 | 272.9 | 4.811 | 5.019 | `4bb30f500f130696` |
+| 5,000 | 106.1 | 106.4 | 13.119 | 16.338 | `86cbbf101f110413` |
+
+At 5,000, one median simulation tick plus one mean synchronous
+readback costs about 22.5 ms. Only 2,000 of these sizes fits both
+operations in 16.67 ms if run serially. The three costliest measured
+systems were velocity relaxation, integration and constraint solving.
+
+```text
+$ cargo test --workspace --locked --test scale -- --nocapture
+# First fixture, drift too slow to keep all bodies awake
+500 bodies, tick 32, body 11 stopped moving or became invalid
+# Drift increased from 0.12 to 0.30 m/s, same checks
+500 bodies moving for all 600 ticks, 250 pairs touched, 601 hashes equal, last 014bb599b4dc686d
+2000 bodies moving for all 600 ticks, 1000 pairs touched, 601 hashes equal, last 4bb30f500f130696
+5000 bodies moving for all 600 ticks, 2500 pairs touched, 601 hashes equal, last 86cbbf101f110413
+$ python3 docs/milestones/night-3-perf.py 500 2000 5000
+simulation 600 ticks low 106.1 median 106.4 high 106.6 ticks/s hash 86cbbf101f110413
+$ for size in 500 2000 5000; do target/debug/eng run target/scale/$size.scene --ticks 600 --hashes target/night3/scale-cli/$size.txt; done
+$ python3 scenes/compare_scale.py target/scale target/night3/scale-cli
+500 bodies, all 601 hashes match across 2 traces
+2000 bodies, all 601 hashes match across 2 traces
+5000 bodies, all 601 hashes match across 2 traces
+```
+
+The two local simulations agreed with a third process running the CLI.
+CI uploads all nine traces and calls the comparator even after an
+unrelated failure. I checked the workflow YAML and injected a mismatch
+into a disposable copy. It identified tick 417, rejected a truncated
+trace and failed on a missing trace. No branch was pushed or hosted job
+started. Windows and macOS results are unknown.
+
+[0028](../decisions/0028-scale.md) is provisional. Disconnect the scale
+fixture and the matrix comparison to undo.
+
+**For the director** — No decision needed. The hosted check awaits an
+authorized CI run.

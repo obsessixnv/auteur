@@ -52,9 +52,12 @@ def measure(name):
 
 
 if __name__ == "__main__":
+    default = list(CASES)
+    for size in (500, 2000, 5000):
+        CASES[str(size)] = (f"target/scale/{size}.scene", 600, None, None)
     table = []
     total, spent = 0, {}
-    for case in sys.argv[1:] or CASES:
+    for case in sys.argv[1:] or default:
         row, timers = measure(case)
         table.append(row)
         total += row[2]
