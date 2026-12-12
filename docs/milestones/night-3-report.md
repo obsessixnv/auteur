@@ -13,7 +13,9 @@ collisions and every client received the expected events. The minimum
 remains four. The 40 ms run passed both before and after the network
 changes. Item 5 gives the original measurements and item 13 gives the
 final ones. Large-world hashes matched across Linux, Windows and macOS.
-See item 20 for the Windows shutdown failure and its regression test.
+Both native builds passed after the timer fix. The wider Windows suite
+reported two process timeouts. Item 20 links to the verified builds
+and records the remaining failures.
 
 | Item | Work | Status |
 | --- | --- | --- |
@@ -36,7 +38,7 @@ See item 20 for the Windows shutdown failure and its regression test.
 | 17 | Five steps if the figure stands | Passed on attempt 1 |
 | 18 | Local asset recipes | Passed |
 | 19 | Agent guide, README and decisions index | Passed |
-| 20 | Linux and Windows CI artifacts | Linux passed, first Windows run failed at exit, see hosted follow-up below |
+| 20 | Linux and Windows CI artifacts | Passed on both native runners after the Windows shutdown fix |
 
 ## 1. Audit fixes
 
@@ -950,7 +952,8 @@ walkthrough. A fresh install was outside the offline run.
 
 ## 20. Linux and Windows CI artifacts
 
-**Linux passed locally and in CI. The first Windows build failed during shutdown.**
+**Passed on both native runners at `0d4bb01`.** [Linux download](https://github.com/obsessixnv/auteur/actions/runs/48967345607/artifacts/16613479996) · [Windows download](https://github.com/obsessixnv/auteur/actions/runs/48967345607/artifacts/16614182098) · [run details](https://github.com/obsessixnv/auteur/actions/runs/48967345607).
+
 The [workflow](../../.github/workflows/ci.yml) defines independent
 release builds for x86-64 Linux and Windows. The artifacts are
 `eng-linux-x86_64` with a tarball preserving execute permission and
@@ -1035,9 +1038,51 @@ ok tick 400 hash 108ea1b9793880f0
 601 hashes matched, final tick and hash 600 bde7fe51b1c2f508
 ```
 
-The [branch's CI runs](https://github.com/obsessixnv/auteur/actions/workflows/ci.yml?query=branch%3Anight%2F3)
-show the native results for each revision. Look at the two `build-eng`
-jobs and their artifacts separately from the known 100 ms failure.
+On the [next run](https://github.com/obsessixnv/auteur/actions/runs/48967345607),
+the [Linux](https://github.com/obsessixnv/auteur/actions/runs/48967345607/job/150610040604)
+and [Windows](https://github.com/obsessixnv/auteur/actions/runs/48967345607/job/150610040894)
+jobs matched all 601 physics hashes, won Topple and exited cleanly.
+Windows also passed the full four-game check. The original 100 ms
+contact threshold remains in place and the overall workflow is red.
+
+```text
+outcome won 3
+ok tick 400 hash 108ea1b9793880f0
+Artifact eng-linux-x86_64 has been successfully uploaded! Final size is 49631038 bytes. Artifact ID is 16613479996
+Artifact eng-windows-x86_64 has been successfully uploaded! Final size is 39797901 bytes. Artifact ID is 16614182098
+```
+
+All three runners reported `4 games, 17 scenarios, 34 processes. All outcomes and replays agree.`
+The [scale comparison](https://github.com/obsessixnv/auteur/actions/runs/48967345607/job/150615683367)
+also passed again. Linux and macOS both stopped at the unchanged
+100 ms failure. The [Windows test run](https://github.com/obsessixnv/auteur/actions/runs/48967345607/job/150610040878)
+stopped earlier, in the original spread and the pointer menu check.
+
+```text
+grid solve.log: `eng live` did not end in 120s
+outcome won 12
+ok tick 400 hash e0a439fd765f2370
+menu pointer.log: `eng live` did not end in 120s
+field profile "ROMAN" focused false
+ok tick 102 hash 38d0d36a1fc9adbc
+test result: FAILED. 5 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 120.02s
+```
+
+Both programs printed the expected replies. Neither closed both pipes
+within the limit. The earlier [main commit](https://github.com/obsessixnv/auteur/commit/14e016b64a64ea93095e255904c1fe533a04bb63)
+records intermittent Windows exit hangs. These logs do not establish
+the cause. The tests and 120-second limit remain in place. The Windows
+test job did not reach the 100 ms network case on this run.
+
+I downloaded both CI archives, verified each digest against GitHub and
+checked the enclosed files. These are run artifacts with normal expiry.
+No release was published.
+
+| Archive | Contents | ZIP SHA-256 |
+| --- | --- | --- |
+| Linux | `eng-linux-x86_64.tar.gz` containing a 207,550,504-byte x86-64 ELF `eng`, mode 0755 | `34cec3762353d439c8d6dab3a607d9f78aa7773ff97499cf5a00e72c2b686c96` |
+| Windows | 116,193,792-byte x86-64 PE `eng.exe` | `d37b43ecd8be0d449c2f6a036a6c6e781291258a68aa69972bce7d89f1ca248d` |
+
 The [watchdog lifetime](../decisions/0017-rule-guard.md#windows-shutdown)
 is provisional. Replace its owner in `script::budget` and `V8` to undo.
 
