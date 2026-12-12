@@ -4,7 +4,7 @@
 // A rule is a function of the world. It runs once per tick, before the tick is
 // simulated. It reads the world as it is at the start of the tick and asks for
 // changes. The changes of all rules are applied together after the last rule
-// has run, in a fixed order: remove, add, place and turn, stop, push, set,
+// has run, in a fixed order: remove, add, place and turn, stop, push and spin, set,
 // look, report. Rules run in the order of their names, and no rule sees what
 // another asked for in the same tick.
 //
@@ -53,11 +53,13 @@ interface Body {
   readonly touching: readonly number[];
   /** Adds to the velocity of the body, in metres per second. */
   push(x: number, y: number, z: number): void;
+  /** Adds to the angular velocity about world axes, in radians per second. */
+  spin(x: number, y: number, z: number): void;
   /** Puts the body at this point. Its velocity stays. */
   place(x: number, y: number, z: number): void;
   /** Gives the body this rotation. */
   turn(x: number, y: number, z: number, w: number): void;
-  /** Sets the velocity and the angular velocity to zero. Pushes of the same tick are added after. */
+  /** Sets the velocity and the angular velocity to zero. Pushes and spins of the same tick are added after. */
   stop(): void;
 }
 

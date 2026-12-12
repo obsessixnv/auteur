@@ -92,6 +92,10 @@
       }
       out.push(`push ${this.id} ${x} ${y} ${z}`);
     }
+    spin(x, y, z) {
+      finite(`spin on body ${this.id}`, x, y, z);
+      out.push(`spin ${this.id} ${x} ${y} ${z}`);
+    }
     place(x, y, z) {
       finite(`place on body ${this.id}`, x, y, z);
       out.push(`place ${this.id} ${x} ${y} ${z}`);

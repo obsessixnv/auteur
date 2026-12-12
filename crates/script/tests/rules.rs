@@ -814,3 +814,44 @@ fn broken_controls_cannot_leave_partial_ui_or_overlapping_focus() {
         assert!(k.structure().controls.is_empty());
     }
 }
+
+#[test]
+fn spins_accumulate_after_stop_without_changing_a_pose_or_resetting_the_judges() {
+    let code = "rule('motor', w => {
+        const b = w.body(11);
+        b.spin(0.5, 0, 0.25);
+        if (!w.tick) { b.stop(); b.push(0, 0.2, 0); }
+        b.spin(0.5, 0, -0.25);
+    });";
+    let mut rules = Rules::load(&js("motor.js", code)).unwrap();
+    let mut k = yard();
+    let state = |k: &mut Kernel| k.bodies().into_iter().find(|b| b.id == 11).unwrap();
+    let start = state(&mut k);
+    rules.run(&mut k, &Input::default()).unwrap();
+    let b = state(&mut k);
+    assert_eq!(b.position, start.position);
+    assert_eq!(b.rotation, start.rotation);
+    assert_eq!(b.angular_velocity, [1., 0., 0.]);
+    assert_eq!(b.linear_velocity, [0., 0.2, 0.]);
+    k.step(Input::default());
+    let before = state(&mut k).angular_velocity;
+    rules.run(&mut k, &Input::default()).unwrap();
+    assert_eq!(
+        state(&mut k).angular_velocity,
+        [before[0] + 1., before[1], before[2]]
+    );
+    assert!(k.disturbed_at().is_none());
+    let hash = k.state_hash();
+    let mut bad = Rules::load(&js(
+        "bad.js",
+        "rule('bad', w => w.body(11).spin(1, NaN, 0));",
+    ))
+    .unwrap();
+    assert!(
+        bad.run(&mut k, &Input::default())
+            .unwrap_err()
+            .to_string()
+            .contains("finite")
+    );
+    assert_eq!(k.state_hash(), hash);
+}

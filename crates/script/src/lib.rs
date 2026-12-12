@@ -82,7 +82,7 @@ impl Rules {
     /// world is left as it was.
     ///
     /// The commands of all rules are applied in a fixed order (decision
-    /// 0012): remove, add, place and turn, stop, push, set, look, report.
+    /// 0012): remove, add, place and turn, stop, push and spin, set, look, report.
     pub fn run(&mut self, kernel: &mut Kernel, input: &Input) -> Result<()> {
         self.run_with_sounds(kernel, input, |_| false).map(drop)
     }
@@ -203,6 +203,7 @@ fn edits_of(
         patch: BodyPatch,
         stopped: bool,
         push: Option<[f32; 3]>,
+        spin: Option<[f32; 3]>,
     }
     let mut changes: BTreeMap<u64, Change> = BTreeMap::new();
 
@@ -250,13 +251,15 @@ fn edits_of(
             "stop" => {
                 changes.entry(id()?).or_default().stopped = true;
             }
-            "push" => {
+            "push" | "spin" => {
                 let v = numbers(1, 3)?;
-                let sum = changes
-                    .entry(id()?)
-                    .or_default()
-                    .push
-                    .get_or_insert([0.0; 3]);
+                let change = changes.entry(id()?).or_default();
+                let delta = if kind == "spin" {
+                    &mut change.spin
+                } else {
+                    &mut change.push
+                };
+                let sum = delta.get_or_insert([0.0; 3]);
                 for (sum, push) in sum.iter_mut().zip(v) {
                     *sum += push;
                 }
@@ -318,21 +321,32 @@ fn edits_of(
             patch.linear_velocity = Some([0.0; 3]);
             patch.angular_velocity = Some([0.0; 3]);
         }
-        if let Some(push) = change.push {
-            let mut v = match (change.stopped, now) {
-                (false, Some((linear, _))) => linear,
-                (false, None) => {
-                    return Err(format!(
-                        "a rule pushed body {id} in the tick it was added: give it a velocity in `add`"
-                    )
-                    .into());
-                }
-                (true, _) => [0.0; 3],
+        for (delta, existing, target, verb) in [
+            (
+                change.push,
+                now.map(|v| v.0),
+                &mut patch.linear_velocity,
+                "pushed",
+            ),
+            (
+                change.spin,
+                now.map(|v| v.1),
+                &mut patch.angular_velocity,
+                "spun",
+            ),
+        ] {
+            let Some(delta) = delta else { continue };
+            let mut v = if change.stopped {
+                [0.; 3]
+            } else {
+                existing.ok_or_else(|| format!(
+                    "a rule {verb} body {id} in the tick it was added: give it a velocity in `add`"
+                ))?
             };
-            for (v, push) in v.iter_mut().zip(push) {
-                *v += push;
+            for (v, d) in v.iter_mut().zip(delta) {
+                *v += d;
             }
-            patch.linear_velocity = Some(v);
+            *target = Some(v);
         }
         edits.push(Edit::Set(id, patch));
     }

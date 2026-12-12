@@ -137,7 +137,8 @@ interface Body {
   readonly shape: Shape;
   readonly moves: boolean;           // false for a static body
   readonly touching: readonly number[];          // IDs of the bodies that touch this one
-  push(x: number, y: number, z: number): void;   // adds to the velocity
+  push(x: number, y: number, z: number): void;   // adds to linear velocity
+  spin(x: number, y: number, z: number): void;   // adds radians/s around world axes
   place(x: number, y: number, z: number): void;  // puts the body there; its velocity stays
   turn(x: number, y: number, z: number, w: number): void;  // gives it this rotation
   stop(): void;                      // both velocities to zero; pushes of this tick are added after
@@ -221,7 +222,7 @@ What you must know:
 
 - **A rule keeps no state.** The loader accepts direct `rule("name", callback)` registrations, synchronous helpers and `const` literal data at file scope. Give every rule a distinct nonempty name. Constants are frozen. Put `let` and scratch arrays inside a function. Use `world.value` and `world.set` for anything the game must remember between ticks.
 - Each rule has 250 ms to return. A timeout names the rule and discards all commands for that tick.
-- **Commands take effect together, after the last rule of the tick**, in this order whatever order you made them in: remove, add, place and turn, stop, push, set, look, report. A rule does not see what any rule asked for in the same tick: after `world.set("turns", 3)`, `world.value("turns")` is still the old number until the next tick. Rules run in the order of their names; if two rules set one value, the later one stands.
+- **Commands take effect together, after the last rule of the tick**, in this order whatever order you made them in: remove, add, place and turn, stop, push and spin, set, look, report. A rule does not see what any rule asked for in the same tick: after `world.set("turns", 3)`, `world.value("turns")` is still the old number until the next tick. Rules run in the order of their names; if two rules set one value, the later one stands.
 - **Say how the game ends.** `world.report("won", score)` states the outcome. Omit the score for 0. The world goes on; `world.outcome` is then set, and your rules decide what a finished game does (usually `if (world.outcome) return;`).
 - **Do not write a size twice.** A rule can read `body.shape`, so a radius or the size of a plate is in the world file only. A number your rules need that is not a size is a value in the world file (`value.cell 1`).
 - **`touching` is what the physics found in the tick before.** Before the first tick nothing touches, and a rule sees that two bodies touch one tick after they first do.
