@@ -274,6 +274,28 @@ fn session(hostile: bool, ms: u32) -> Found {
             );
         }
     }
+    if !hostile {
+        for (index, frames) in [FRAMES, LEAVES_AT, FRAMES - JOINS_AT]
+            .into_iter()
+            .enumerate()
+        {
+            let player = 2 + index as u32;
+            let tx = host.line(player).unwrap().count();
+            let rx = clients[index].as_ref().unwrap().line().count();
+            assert!(tx.payload_bytes > 0 && tx.link_bytes > 0 && tx.packets > 0);
+            let per_second = |n: u64| n as f64 * kernel::TICKS_PER_SECOND as f64 / frames as f64;
+            println!(
+                "traffic {ms} ms P{player} frames {frames} states {} payload {} link {} packets {} down {:.1} B/s up {:.1} B/s offered {:.1} B/s",
+                tx.fast_sent,
+                tx.payload_bytes,
+                tx.link_bytes,
+                tx.packets,
+                per_second(tx.link_bytes),
+                per_second(rx.link_bytes),
+                per_second(tx.payload_bytes)
+            );
+        }
+    }
     // The debug check: the host's world came from its inputs and edits alone.
     net::check(&scene, host.record()).unwrap();
 

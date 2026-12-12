@@ -54,6 +54,11 @@ pub struct Count {
     pub fast_lost: u64,
     pub sure_sent: u64,
     pub sure_resent: u64,
+    /// Outgoing application payload, including lost attempts and simulated retries.
+    pub payload_bytes: u64,
+    /// Framed Lightyear bytes actually flushed to the in-memory link.
+    pub link_bytes: u64,
+    pub packets: u64,
 }
 
 enum Transport {
@@ -129,6 +134,7 @@ impl Line {
     /// Sends a line that may be lost, and may pass or be passed by others.
     pub fn send_fast(&mut self, now: u64, line: String) {
         self.count.fast_sent += 1;
+        self.count.payload_bytes += line.len() as u64;
         if let Transport::Local(end) = &self.end {
             end.send(&line);
             return;
@@ -144,6 +150,7 @@ impl Line {
     /// Sends a line that comes once, after every sure line sent before it.
     pub fn send_sure(&mut self, now: u64, line: String) {
         self.count.sure_sent += 1;
+        self.count.payload_bytes += line.len() as u64;
         if let Transport::Local(end) = &self.end {
             end.send(&line);
             return;
@@ -151,6 +158,7 @@ impl Line {
         let mut at = now + self.late(now);
         while self.lost() {
             self.count.sure_resent += 1;
+            self.count.payload_bytes += line.len() as u64;
             at += self.conditions.resend() + (2 * self.lag_fraction + 500) / 1000;
         }
         self.last_sure = at.max(self.last_sure);
@@ -177,7 +185,11 @@ impl Line {
     }
 
     pub fn count(&self) -> Count {
-        self.count
+        let mut count = self.count;
+        if let Transport::Simulated(end) = &self.end {
+            (count.link_bytes, count.packets) = end.written();
+        }
+        count
     }
 }
 
@@ -190,4 +202,35 @@ fn the_base_delay_is_exact_on_average_with_no_jitter() {
             assert_eq!(line.late(tick), expected[tick as usize % 5]);
         }
     }
+}
+
+#[test]
+fn the_line_separates_attempted_payload_from_framed_packets() {
+    let (a, b) = link::pair();
+    let mut line = Line::new(a, Conditions::none());
+    let mut other = Line::new(b, Conditions::none());
+    let text = "a".repeat(4500);
+    line.send_sure(0, text.clone());
+    assert_eq!(line.count().payload_bytes, 4500);
+    assert_eq!(line.count().link_bytes, 0);
+    let mut seen = Vec::new();
+    for frame in 0..15 {
+        line.frame(frame);
+        seen.extend(other.frame(frame));
+    }
+    assert_eq!(seen, [text]);
+    let c = line.count();
+    println!("4500 byte message: {c:?}");
+    assert!(c.link_bytes > c.payload_bytes && c.packets > 1, "{c:?}");
+    let (a, _) = link::pair();
+    let mut lost = Line::new(
+        a,
+        Conditions {
+            loss: 100,
+            ..Conditions::none()
+        },
+    );
+    lost.send_fast(0, "lost".into());
+    assert_eq!(lost.count().payload_bytes, 4);
+    assert_eq!(lost.count().link_bytes, 0);
 }

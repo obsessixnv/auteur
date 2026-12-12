@@ -10,6 +10,28 @@ use lightyear::crossbeam::CrossbeamIo;
 use lightyear::prelude::client::{ClientPlugins, RawClient};
 use lightyear::prelude::server::{RawServer, ServerPlugins};
 use lightyear::prelude::*;
+use lightyear::transport::plugin::TransportSystems;
+
+/// Actual bytes and packet count, after Lightyear protocol framing and
+/// fragmentation, immediately before the crossbeam transport drains them.
+#[derive(Resource, Default)]
+struct Written {
+    bytes: u64,
+    packets: u64,
+}
+
+fn measure(mut links: Query<&mut Link>, mut total: ResMut<Written>) {
+    for mut link in &mut links {
+        // LinkSender::iter is test_utils-only. A full rotation preserves
+        // FIFO order and moves byte handles without copying payloads.
+        for _ in 0..link.send.len() {
+            let payload = link.send.pop().expect("length sampled before rotation");
+            total.bytes += payload.len() as u64;
+            total.packets += 1;
+            link.send.push(payload);
+        }
+    }
+}
 
 /// The channel of sure messages: each arrives once, in order.
 struct Lines;
@@ -46,6 +68,13 @@ fn app(host: bool) -> App {
     // by anything used here.
     app.insert_resource(TimeUpdateStrategy::ManualDuration(tick()));
     app.init_resource::<Arrived>();
+    app.init_resource::<Written>();
+    app.add_systems(
+        PostUpdate,
+        measure
+            .after(TransportSystems::Send)
+            .before(LinkSystems::Send),
+    );
     app.add_systems(Update, take_in);
     if host {
         app.add_plugins(ServerPlugins {
@@ -107,10 +136,17 @@ pub fn pair() -> (End, End) {
         host.frame();
         client.frame();
     }
+    for end in [&mut host, &mut client] {
+        *end.app.world_mut().resource_mut::<Written>() = Written::default();
+    }
     (host, client)
 }
 
 impl End {
+    pub(crate) fn written(&self) -> (u64, u64) {
+        let total = self.app.world().resource::<Written>();
+        (total.bytes, total.packets)
+    }
     /// Queues a line for the other end. It leaves in the next [`End::frame`].
     pub fn send(&mut self, line: String) {
         let mut sender = (self.app.world_mut())
