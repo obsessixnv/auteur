@@ -86,3 +86,57 @@ jobs:
           path: target/scale-ci
       - name: Compare all ticks on Linux, Windows and macOS
         run: python3 scenes/compare_scale.py target/scale-ci
+
+  # Keep the native programs available independently of the test matrix.
+  build-eng:
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            artifact: eng-linux-x86_64
+            file: target/eng-linux-x86_64.tar.gz
+          - os: windows-latest
+            artifact: eng-windows-x86_64
+            file: target/release/eng.exe
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: rustup show
+      - name: Window and audio libraries
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libwayland-dev libxkbcommon-dev libasound2-dev
+      - run: cargo build --locked --release -p cli --bin eng
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - name: Check the packaged program against a trace and a game
+        shell: bash
+        env:
+          PACKAGE: ${{ matrix.file }}
+        run: |
+          set -euo pipefail
+          binary="$PACKAGE"
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            # The artifact ZIP loses Unix execute bits. Keep them inside a tar.
+            tar -czf "$PACKAGE" -C target/release eng
+            mkdir -p target/eng-check
+            tar -xzf "$PACKAGE" -C target/eng-check
+            binary=target/eng-check/eng
+          fi
+          "$binary" run scenes/m1_chaos.scene --ticks 600 --epoch 0 --inputs scenes/m1_inputs_a.log --hashes target/eng-hashes.txt
+          diff -u scenes/m1_hashes_a.txt target/eng-hashes.txt
+          printf 'step 400\nstatus\nquit\n' | "$binary" live games/topple/game.world --rules games/topple/rules --inputs games/topple/strong.log | tee target/eng-topple.txt
+          grep -Fx 'outcome won 3' target/eng-topple.txt
+          grep -Fx 'ok tick 400 hash 108ea1b9793880f0' target/eng-topple.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: ${{ matrix.file }}
+          if-no-files-found: error

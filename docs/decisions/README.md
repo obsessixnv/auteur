@@ -39,3 +39,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0033](0033-angular-velocity.md) | Control angular velocity from rules while keeping judge coverage. |
 | [0034](0034-walking.md) | Measure a five-step gait, including foot height, slide, stance and balance. |
 | [0035](0035-shapes.md) | Rebuild local glTF geometry deterministically from shape prompts and seeds. |
+| [0036](0036-ci-artifacts.md) | Build and replay the Linux and Windows programs before saving them as CI artifacts. |

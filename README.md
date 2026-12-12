@@ -35,6 +35,19 @@ The program is `target/debug/eng` on Linux and macOS, or
 path. Run them from the repository root so the rule compiler can find
 `node_modules`.
 
+### Use a CI build
+
+Open the matching CI run and download `eng-linux-x86_64` or
+`eng-windows-x86_64` from its artifacts. Unzip the download. On
+Linux, also run `tar -xzf eng-linux-x86_64.tar.gz` to extract `eng`
+with execute permission. The Windows ZIP contains `eng.exe`.
+
+The artifact contains the program alone. For the examples below, use
+the same checkout as the build, run `npm ci` in its root and replace
+`target/debug/eng` with the path to the downloaded program. The
+[artifact checks](docs/decisions/0036-ci-artifacts.md) run on each
+platform before upload.
+
 ## Replay a game without a display
 
 ```sh

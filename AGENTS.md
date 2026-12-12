@@ -68,7 +68,7 @@ Create a directory only when the current milestone needs it.
 | [scenes](scenes/) | M1–M5 fixtures, local play, generated models and sounds, scale and walking fixtures |
 | [games](games/) | Chase, Grid, Topple, Menu, Skywire, Hoist, Crossfade, Echo and Sift, plus shared rules and the [second spread](games/SPREAD.md) |
 | [docs](docs/) | Author guide, numbered decisions, reports, audit evidence, films and reproduction scripts |
-| [.github/workflows/ci.yml](.github/workflows/ci.yml) | Linux, Windows and macOS checks and trace comparison |
+| [.github/workflows/ci.yml](.github/workflows/ci.yml) | Linux, Windows and macOS checks, scale trace comparison and Linux and Windows [program artifacts](docs/decisions/0036-ci-artifacts.md) |
 | `target/` | Ignored build output, temporary rule projects, generated scale and walk worlds, pending review evidence |
 
 ## 5. Vocabulary and contracts
@@ -105,7 +105,7 @@ Create a directory only when the current milestone needs it.
 | F2, drawing | Hashes agree with and without drawing. Repeated PNGs match on one machine. | [F2](docs/milestones/f2-report.md) |
 | M5, review and peers | The two-peer event test passed at 200 ms. The director's approval from a film alone is still required. | [M5](docs/milestones/m5-report.md) and [current host protocol](docs/decisions/0014-host-sends-state.md) |
 | Original spread and play | Four games exercise API v2, named inputs and recordings. | [Original spread](docs/milestones/spread-report.md) |
-| Night 3 | Audit, review, play, network measurements, a fifth game, models, audio, profiling, walking, queued decisions, scale, controls, four more games, highlights and local recipes. | [Item-by-item results](docs/milestones/night-3-report.md) |
+| Night 3 | Audit, review, play, network measurements, a fifth game, models, audio, profiling, walking, queued decisions, scale, controls, four more games, highlights, local recipes and CI builds. | [Item-by-item results](docs/milestones/night-3-report.md) |
 | M6, first game slice | Future goal of four people playing a 20-minute Steam session without a crash or desynchronisation. Local stand-ins do not establish this. | [Platform boundary](docs/decisions/0011-platform-stand-in.md) |
 
 Keep the M1 checks when changing storage or physics. Repeat 600 ticks,

@@ -4,6 +4,15 @@ Started 12 December 2026, Prague. Local branch `night/3` from `14e016b`.
 All commands run from the repository root unless noted. No remote pushes.
 The director's own M5 film decision remains pending.
 
+[Five-second Topple clip](night-3-films/topple-highlight.mp4) · [five steps](night-3-films/walk.mp4) · [new games](../../games/SPREAD.md) · [author transcript](night-3-author/) · [two pending reach options](../../review/queue/faabd8594fbb4923.json)
+
+The 100 ms run is the one failing test. The host started three
+collisions and every client received the expected events. The minimum
+remains four. The 40 ms run passed both before and after the network
+changes. Item 5 gives the original measurements and item 13 gives the
+final ones. Large-world hashes matched locally. Cross-system results
+require the hosted jobs.
+
 | Item | Work | Status |
 | --- | --- | --- |
 | 1 | Audit fixes | Passed |
@@ -25,7 +34,7 @@ The director's own M5 film decision remains pending.
 | 17 | Five steps if the figure stands | Passed on attempt 1 |
 | 18 | Local asset recipes | Passed |
 | 19 | Agent guide, README and decisions index | Passed |
-| 20 | Linux and Windows CI artifacts | Pending |
+| 20 | Linux and Windows CI artifacts | Linux passed locally, hosted builds and uploads unverified |
 
 ## 1. Audit fixes
 
@@ -921,5 +930,60 @@ $ python3 target/night3/check-docs.py
 No new design decision. The link and version checks ran locally.
 I used the existing local toolchain and installed packages for the
 walkthrough. A fresh install was outside the offline run.
+
+**For the director** — None.
+
+## 20. Linux and Windows CI artifacts
+
+**Linux passed locally. Windows and hosted uploads are unverified.**
+The [workflow](../../.github/workflows/ci.yml) defines independent
+release builds for x86-64 Linux and Windows. The artifacts are
+`eng-linux-x86_64` with a tarball preserving execute permission and
+`eng-windows-x86_64` with `eng.exe`. Each runner checks the actual
+program before upload. A missing file fails the job. The existing
+test jobs still run, including the failing 100 ms check.
+
+The local Linux build used the repository's cached V8 library after
+checking its SHA-256. I ran the workflow's shell block with the Linux
+matrix values. The extracted executable matched the build byte for
+byte. The [README](../../README.md#use-a-ci-build) covers extraction
+and the matching checkout for TypeScript rules.
+
+```text
+$ cargo build --locked --release -p cli --bin eng
+Finished `release` profile [optimized] target(s) in 5m 21s
+$ python3 -u target/night3/check-eng-ci.py linux
+ci.yml: 2 existing jobs unchanged, 2 independent native builds, read-only repository access, upload paths verified
+bash -n: packaged-program checks parsed
+outcome won 3
+ok tick 400 hash 108ea1b9793880f0
+archive: eng 0o755 207599824 bytes
+601 hashes matched, final tick and hash 600 bde7fe51b1c2f508
+original and unpacked executable sha256 0ea7827f741290cb2996f00495ab58feb9f2be404db10c6cf66c2fba27f6f33a
+target/eng-linux-x86_64.tar.gz sha256 425fa6f15f8cb1f886d42cadfd3a0b0e32669f1f690bd1b7e2327ef02bf37ed2
+$ cargo tree --locked --offline -p cli --target x86_64-pc-windows-msvc
+error: failed to download `clipboard-win v5.5.0`
+Caused by:
+  attempting to make an HTTP request, but --offline was specified
+$ cargo test --locked --workspace --bin eng --test m1 -- --nocapture
+test result: ok. 6 passed; 0 failed; 0 ignored
+test result: ok. 5 passed; 0 failed; 0 ignored
+$ cargo test --locked --workspace --all-targets --no-run
+Finished `test` profile [optimized + debuginfo] target(s) in 57.48s
+36 test executables
+$ cargo clippy --locked --workspace --all-targets
+Finished `dev` profile [optimized + debuginfo] target(s) in 8.98s
+```
+
+Formatting passed. Clippy reported the same three warnings as item 1.
+The local workflow check used an installed YAML parser and Bash.
+The machine has only the Linux Rust target, and the offline cache
+lacks the locked Windows clipboard crate. I checked the XInput DLL
+import against the pinned Windows bindings. No Windows program ran.
+There was no push, hosted CI run, artifact upload or publication.
+
+[0036](../decisions/0036-ci-artifacts.md) is provisional.
+Remove the `build-eng` job to undo the packaging choice. The direct
+DLL import can be replaced inside `play::controller`.
 
 **For the director** — None.

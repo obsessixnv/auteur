@@ -151,7 +151,9 @@ impl Pad {
             left: [i16; 2],
             right: [i16; 2],
         }
-        #[link(name = "xinput1_4")]
+        // Import directly from the system DLL. This does not depend on
+        // the Windows SDK having a matching xinput1_4.lib import library.
+        #[link(name = "xinput1_4.dll", kind = "raw-dylib", modifiers = "+verbatim")]
         unsafe extern "system" {
             fn XInputGetState(index: u32, state: *mut XInputState) -> u32;
         }
