@@ -1,17 +1,19 @@
 # Night 3
 
 Started 12 December 2026, Prague. Local branch `night/3` from `14e016b`.
-All commands run from the repository root unless noted. No remote pushes.
+All commands run from the repository root unless noted. Work stayed local
+overnight. At the director's request, I then pushed `night/3` to `origin`
+and checked [the hosted jobs](https://github.com/obsessixnv/auteur/actions/workflows/ci.yml?query=branch%3Anight%2F3). `main` stayed at `14e016b`.
 The director's own M5 film decision remains pending.
 
 [Five-second Topple clip](night-3-films/topple-highlight.mp4) · [five steps](night-3-films/walk.mp4) · [new games](../../games/SPREAD.md) · [author transcript](night-3-author/) · [two pending reach options](../../review/queue/faabd8594fbb4923.json)
 
-The 100 ms run is the one failing test. The host started three
+The 100 ms run is the known failing network test. The host started three
 collisions and every client received the expected events. The minimum
 remains four. The 40 ms run passed both before and after the network
 changes. Item 5 gives the original measurements and item 13 gives the
-final ones. Large-world hashes matched locally. Cross-system results
-require the hosted jobs.
+final ones. Large-world hashes matched across Linux, Windows and macOS.
+See item 20 for the Windows shutdown failure and its regression test.
 
 | Item | Work | Status |
 | --- | --- | --- |
@@ -26,7 +28,7 @@ require the hosted jobs.
 | 9 | Performance | Passed |
 | 10 | Standing figure | Passed on attempt 2 |
 | 11 | Decision queue | Passed |
-| 12 | Scale test | Local pass, hosted comparison unverified |
+| 12 | Scale test | Passed locally and across all three CI systems |
 | 13 | Binary state changes and send rate | Traffic and error passed, item 5 still red |
 | 14 | Pointer, buttons, text field and menu | Passed |
 | 15 | Second spread test | Passed, zero core changes |
@@ -34,7 +36,7 @@ require the hosted jobs.
 | 17 | Five steps if the figure stands | Passed on attempt 1 |
 | 18 | Local asset recipes | Passed |
 | 19 | Agent guide, README and decisions index | Passed |
-| 20 | Linux and Windows CI artifacts | Linux passed locally, hosted builds and uploads unverified |
+| 20 | Linux and Windows CI artifacts | Linux passed, first Windows run failed at exit, see hosted follow-up below |
 
 ## 1. Audit fixes
 
@@ -573,7 +575,7 @@ the decision queue. A choice records the preference without applying it.
 
 ## 12. Scale test
 
-**Local pass. Hosted comparison unverified.** 5,000 is the largest
+**Passed locally and in hosted CI.** 5,000 is the largest
 tested world sustaining 60 simulation ticks/s. It averaged 106.1
 ticks/s even in the slowest run. Each size uses 600 ticks and 60
 uniformly sampled 640×360 frames. [Full output](night-3-scale.txt)
@@ -611,14 +613,27 @@ The two local simulations agreed with a third process running the CLI.
 CI uploads all nine traces and calls the comparator even after an
 unrelated failure. I checked the workflow YAML and injected a mismatch
 into a disposable copy. It identified tick 417, rejected a truncated
-trace and failed on a missing trace. No branch was pushed or hosted job
-started. Windows and macOS results are unknown.
+trace and failed on a missing trace.
+
+After the push, the [hosted comparison](https://github.com/obsessixnv/auteur/actions/runs/48965784158/job/150609442914)
+passed on all nine traces. I also downloaded the three artifacts and
+compared them with the original local files.
+
+```text
+$ python3 scenes/compare_scale.py target/scale-ci
+500 bodies, all 601 hashes match across 3 traces
+2000 bodies, all 601 hashes match across 3 traces
+5000 bodies, all 601 hashes match across 3 traces
+$ python3 scenes/compare_scale.py target/scale target/night3/hosted/scale/scale-*
+500 bodies, all 601 hashes match across 4 traces
+2000 bodies, all 601 hashes match across 4 traces
+5000 bodies, all 601 hashes match across 4 traces
+```
 
 [0028](../decisions/0028-scale.md) is provisional. Disconnect the scale
 fixture and the matrix comparison to undo.
 
-**For the director** — No decision needed. The hosted check awaits an
-authorized CI run.
+**For the director** — No decision needed.
 
 ## 13. Smaller network messages
 
@@ -935,7 +950,7 @@ walkthrough. A fresh install was outside the offline run.
 
 ## 20. Linux and Windows CI artifacts
 
-**Linux passed locally. Windows and hosted uploads are unverified.**
+**Linux passed locally and in CI. The first Windows build failed during shutdown.**
 The [workflow](../../.github/workflows/ci.yml) defines independent
 release builds for x86-64 Linux and Windows. The artifacts are
 `eng-linux-x86_64` with a tarball preserving execute permission and
@@ -980,7 +995,51 @@ The local workflow check used an installed YAML parser and Bash.
 The machine has only the Linux Rust target, and the offline cache
 lacks the locked Windows clipboard crate. I checked the XInput DLL
 import against the pinned Windows bindings. No Windows program ran.
-There was no push, hosted CI run, artifact upload or publication.
+This was the offline check before the branch push.
+
+### Hosted follow-up
+
+The director requested the branch on the remote. The [first run](https://github.com/obsessixnv/auteur/actions/runs/48965784158)
+at `2a90592` saved the Linux executable. Linux and macOS both reproduced
+the 100 ms contact count from item 5. The Linux runner had no graphics
+adapter. Neither runner opened play windows. The local window and film
+evidence still applies.
+
+The Windows release passed the trace comparison and produced the correct
+Topple outcome, then aborted on exit. The upload was correctly blocked.
+The debug check also exited during the first Hoist scenario. Topple is
+from the original spread. The same problem occurs without any second
+spread feature. The fix is to clean up the script timer as the last V8
+context drops, before the OS tears down the other threads. The deadline
+and reload behavior are unchanged. No game code or assertion changed.
+
+```text
+# Windows release, first attempt
+thread 'main' (9128) panicked at .../library/std\src\thread\lifecycle.rs:230:14:
+threads should not terminate unexpectedly
+outcome won 3
+ok tick 400 hash 108ea1b9793880f0
+# Local regression before the change
+test budget::the_last_context_joins_the_worker_before_thread_exit ... FAILED
+worker survived the last context
+# After the change
+$ cargo test --workspace --locked --lib --test rules --test m3 --test m4 --test spread --test math --no-fail-fast -- --nocapture
+test budget::the_last_context_joins_the_worker_before_thread_exit ... ok
+rule "endless" exceeded its 250 ms budget
+64 passed, 0 failed, 0 ignored
+$ python3 games/spread2.py
+4 games, 17 scenarios, 34 processes. All outcomes and replays agree.
+$ python3 -u target/night3/check-eng-ci.py linux
+outcome won 3
+ok tick 400 hash 108ea1b9793880f0
+601 hashes matched, final tick and hash 600 bde7fe51b1c2f508
+```
+
+The [branch's CI runs](https://github.com/obsessixnv/auteur/actions/workflows/ci.yml?query=branch%3Anight%2F3)
+show the native results for each revision. Look at the two `build-eng`
+jobs and their artifacts separately from the known 100 ms failure.
+The [watchdog lifetime](../decisions/0017-rule-guard.md#windows-shutdown)
+is provisional. Replace its owner in `script::budget` and `V8` to undo.
 
 [0036](../decisions/0036-ci-artifacts.md) is provisional.
 Remove the `build-eng` job to undo the packaging choice. The direct

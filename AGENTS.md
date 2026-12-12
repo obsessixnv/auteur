@@ -15,8 +15,8 @@ game logic outside the core.
 
 **Status after night 3.** M1–M4 and F2 passed. M5 has a working review
 surface and local multiplayer. The director's film approval is still
-open. One new lag test fails. The three-system scale comparison awaits
-hosted CI. M6 remains a future milestone. See section 7.
+open. One new lag test fails. The three-system scale comparison
+passed in hosted CI. M6 remains a future milestone. See section 7.
 
 ## 2. Invariants
 

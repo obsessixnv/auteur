@@ -32,3 +32,20 @@ To undo the parser choice, replace `script::check` and its embedded
 `rule_check.mjs`, keeping the load-time tests. To replace the declaration
 filter, change `script::standard_library`. To retune the watchdog, change
 `RULE` or `LOAD` in `script::budget`.
+
+## Windows shutdown
+
+**provisional, chosen unattended** after the first native Windows build.
+The Topple replay returned the expected hash and then aborted while
+joining the timer worker. A worker owned by a thread-local variable
+can survive until Windows has stopped the process's other threads.
+
+The V8 contexts on a thread now share ownership of the worker. The
+thread-local callback lookup holds a weak reference. Dropping the
+last context stops and joins the worker while the caller still owns
+the session. Overlapping reloads use the same worker. A later load
+can start a fresh one. Both time limits and the interrupt path stay
+the same. The lifetime test checks reload, shutdown and restart.
+
+To replace this choice, change watchdog ownership in `script::budget`
+and `V8`, retaining cleanup before thread teardown.

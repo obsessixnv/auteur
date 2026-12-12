@@ -138,8 +138,8 @@ python3 games/spread2.py
 produces three new collisions. Its test requires at least four. The
 distance budgets pass. See [the lag measurements](docs/decisions/0021-lag.md)
 and [night 3 results](docs/milestones/night-3-report.md). The director's
-M5 film approval is still open. The hosted comparison of large worlds
-requires a CI run.
+M5 film approval is still open. The [large-world traces](https://github.com/obsessixnv/auteur/actions/runs/48965784158/job/150609442914)
+matched across Linux, Windows and macOS.
 
 | To explore | Start here |
 | --- | --- |

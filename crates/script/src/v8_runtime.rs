@@ -1,7 +1,8 @@
 //! The script runtime: V8 (decision 0006).
 
+use crate::budget::Watchdog;
 use kernel::Result;
-use std::{cell::RefCell, sync::Once};
+use std::{cell::RefCell, rc::Rc, sync::Once};
 
 static INIT: Once = Once::new();
 
@@ -22,10 +23,12 @@ thread_local! {
 
 pub struct V8 {
     context: v8::Global<v8::Context>,
+    watchdog: Rc<Watchdog>,
 }
 
 impl V8 {
     pub fn new() -> Self {
+        let watchdog = Watchdog::acquire();
         ISOLATE.with_borrow_mut(|isolate| {
             v8::scope!(let scope, isolate);
             let context = v8::Context::new(scope, Default::default());
@@ -38,6 +41,7 @@ impl V8 {
             }
             Self {
                 context: v8::Global::new(scope, context),
+                watchdog,
             }
         })
     }
@@ -67,7 +71,7 @@ fn exception(tc: &mut v8::PinnedRef<'_, v8::TryCatch<v8::HandleScope>>) -> kerne
 impl V8 {
     /// Runs a script in the global scope and returns its value as a string.
     pub fn eval(&mut self, name: &str, js: &str) -> Result<String> {
-        crate::budget::run(name, || {
+        self.watchdog.run(name, || {
             ISOLATE.with_borrow_mut(|isolate| self.eval_in(isolate, name, js))
         })
     }
@@ -81,7 +85,7 @@ impl V8 {
         input: [f64; 3],
         extras: &str,
     ) -> Result<String> {
-        crate::budget::run("script host", || {
+        self.watchdog.run("script host", || {
             ISOLATE.with_borrow_mut(|isolate| self.tick_in(isolate, state, tick, input, extras))
         })
     }
