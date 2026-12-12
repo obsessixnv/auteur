@@ -210,6 +210,7 @@ fn shown(
         labels: world.labels.clone(),
         colours: world.colours.clone(),
         models: world.models.clone(),
+        sounds: Vec::new(),
         title,
     })
 }
@@ -230,7 +231,8 @@ pub fn play(args: &Args) -> Result<()> {
     let mut pad = Pad::new(args.opt("pad"), Some(0))?;
     check_display()?;
 
-    let mut session = Session::new(Kernel::new(&world.scene), args)?;
+    let audio = !world.sounds.is_empty();
+    let mut session = Session::new(Kernel::new(&world.scene), args, Some(world.sounds.clone()))?;
     let name = file.display().to_string();
     let played = Rc::new(RefCell::new(Played::default()));
     let result = played.clone();
@@ -242,6 +244,7 @@ pub fn play(args: &Args) -> Result<()> {
         let name = &window;
         let done = session.kernel.tick();
         let ended = held.iter().any(|key| key == "escape") || limit.is_some_and(|l| done >= l);
+        let mut clips = Vec::new();
         if !ended {
             let run = pace.due(done, limit);
             let pressed = pad.input(&keys, held);
@@ -250,7 +253,9 @@ pub fn play(args: &Args) -> Result<()> {
                 let mut input = session.inputs.at(tick);
                 input.merge(&pressed);
                 result.borrow_mut().record += &changes(tick, &before, &input);
-                session.step_with(input.clone())?;
+                for event in session.step_with(input.clone())? {
+                    clips.push(world.sounds[&event.name].clone());
+                }
                 before = input;
             }
         }
@@ -266,16 +271,11 @@ pub fn play(args: &Args) -> Result<()> {
         if ended {
             return Ok(None);
         }
-        Ok(Some(shown(
-            &world,
-            scene,
-            bodies,
-            view,
-            name,
-            kernel.tick(),
-        )?))
+        let mut frame = shown(&world, scene, bodies, view, name, kernel.tick())?;
+        frame.sounds = clips;
+        Ok(Some(frame))
     };
-    let run = render::play(size, &name, Box::new(game));
+    let run = render::play(size, &name, Box::new(game), audio);
 
     // What was played is written down even if the game failed at a tick.
     let played = played.borrow();

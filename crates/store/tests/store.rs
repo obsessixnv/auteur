@@ -567,3 +567,28 @@ fn a_capsule_uses_the_same_length_for_the_world_and_the_contact_surface() {
         );
     }
 }
+
+#[test]
+fn sounds_must_exist_and_use_valid_unique_names() {
+    let base = std::path::Path::new("../../scenes/sound");
+    let text = std::fs::read_to_string(base.join("game.world")).unwrap();
+    let good = store::parse_in(base, &text, "12.fixed sound.high").unwrap();
+    assert_eq!(good.sounds.len(), 2);
+    assert_eq!(good.sounds["high"].rate.get(), 24_000);
+    assert_eq!(
+        good,
+        store::parse_in(base, &to_text(&good), &director_text(&good)).unwrap()
+    );
+    for (from, to, want) in [
+        ("high.wav", "absent.wav", "cannot open"),
+        ("sound.high", "sound.low", "given twice"),
+        ("sound.high", "sound.7", "invalid sound name"),
+        ("low.wav", "../low.wav", "local relative"),
+        ("high.wav", "game.world", "local .wav"),
+    ] {
+        let err = store::parse_in(base, &text.replace(from, to), "")
+            .unwrap_err()
+            .to_string();
+        assert!(err.contains(want), "{err}");
+    }
+}

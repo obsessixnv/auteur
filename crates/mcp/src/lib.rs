@@ -210,7 +210,7 @@ impl Session {
                 let ticks = number()?;
                 self.sync(out)?;
                 for _ in 0..ticks {
-                    self.step()?;
+                    self.step(out)?;
                 }
                 self.outcome(out)?;
             }
@@ -223,7 +223,7 @@ impl Session {
                     watch.observe(&mut self.kernel, self.store.world());
                 }
                 for _ in 0..ticks {
-                    self.step()?;
+                    self.step(out)?;
                     watch.observe(&mut self.kernel, self.store.world());
                 }
                 let verdicts = watch.verdicts();
@@ -262,6 +262,9 @@ impl Session {
                 };
                 let page = review::page(&options, &self.opening, &candidate)?;
                 let (file, listener) = page.serve()?;
+                for cue in page.sound_lines() {
+                    writeln!(out, "{cue}")?;
+                }
                 writeln!(out, "review {}", page.id)?;
                 writeln!(out, "page {}", file.display())?;
                 writeln!(out, "director {}", listener.url)?;
@@ -285,7 +288,7 @@ impl Session {
                 let mut film = render::Film::new(&dir, render::Size::default())?
                     .ok_or("this machine cannot draw: no film was made")?;
                 for _ in 0..ticks {
-                    self.step()?;
+                    self.step(out)?;
                     let bodies = self.kernel.bodies();
                     let tick = self.kernel.tick();
                     // A rule may have moved the view.
@@ -332,13 +335,17 @@ impl Session {
     }
 
     /// Runs the rules, then one tick.
-    fn step(&mut self) -> Result<()> {
+    fn step(&mut self, out: &mut String) -> Result<()> {
         let input = self.options.inputs.at(self.kernel.tick());
         if let Some(rules) = &mut self.rules {
-            rules
+            let bank = &self.store.world().sounds;
+            for cue in rules
                 .rules()
-                .run(&mut self.kernel, &input)
-                .map_err(|e| format!("at tick {}: {e}", self.kernel.tick()))?;
+                .run_with_sounds(&mut self.kernel, &input, |name| bank.contains_key(name))
+                .map_err(|e| format!("at tick {}: {e}", self.kernel.tick()))?
+            {
+                writeln!(out, "{cue}")?;
+            }
         }
         self.kernel.step(input);
         Ok(())

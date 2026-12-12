@@ -708,3 +708,38 @@ fn rules_can_create_and_measure_a_capsule() {
         });
     "#,12).unwrap();
 }
+
+#[test]
+fn a_sound_is_published_only_after_the_entire_tick_is_valid() {
+    for (bad, expected) in [
+        ("w.sound('missing')", "unknown sound `missing`"),
+        ("w.sound('not a name')", "expected a lower-case name"),
+        ("w.remove(999)", "999"),
+        ("throw Error('abort')", "abort"),
+    ] {
+        let text = format!("rule('bells',w=>{{w.set('turns',7);w.sound('high'); {bad};}});");
+        let mut rules = Rules::load(&js("sound.js", &text)).unwrap();
+        let mut kernel = yard();
+        let start = kernel.state_hash();
+        let err = rules
+            .run_with_sounds(&mut kernel, &Input::default(), |name| name == "high")
+            .unwrap_err()
+            .to_string();
+        assert!(err.contains(expected), "{bad}: {err}");
+        assert_eq!(kernel.tick(), 0);
+        assert_eq!(kernel.state_hash(), start);
+    }
+    let mut kernel = yard();
+    let mut rules = Rules::load(&js(
+        "notes.js",
+        "rule('z',w=>w.sound('low'));rule('a',w=>{w.sound('high');w.sound('high');});",
+    ))
+    .unwrap();
+    let cues = rules
+        .run_with_sounds(&mut kernel, &Input::default(), |_| true)
+        .unwrap();
+    assert_eq!(
+        cues.iter().map(|c| c.to_string()).collect::<Vec<_>>(),
+        ["sound 0 high", "sound 0 high", "sound 0 low"]
+    );
+}

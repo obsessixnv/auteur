@@ -1325,6 +1325,7 @@ dependencies = [
  "bevy_android",
  "bevy_app",
  "bevy_asset",
+ "bevy_audio",
  "bevy_camera",
  "bevy_clipboard",
  "bevy_color",

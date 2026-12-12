@@ -19,7 +19,7 @@ use tokio::sync::oneshot;
 const INSTRUCTIONS: &str = "\
 One game world, kept running. It is deterministic and has no window. The commands `step`, `judge` and `film` advance time. Close stdin to end the session. \
 The world is made of text files. To change it, edit the files with your own tools; `status` says where they are. \
-The world file ends with `world.complete`. Before that use `owner.field value`, where the owner is `world`, `value` or the stable ID of a body, joint, view or label. \
+The world file ends with `world.complete`. Before that use `owner.field value`, where the owner is `world`, `value`, `sound` or the stable ID of a body, joint, view or label. \
 A changed value reaches the running world at the next `step`, `judge`, `film` or `sync`, with no restart. \
 `judge` measures the world and gives numbers with pass or FAIL against the tolerances in the director's file. \
 Use it to find a fault and again to prove a fix. \

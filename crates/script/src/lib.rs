@@ -34,6 +34,20 @@ pub fn probe(js: &str) -> Result<String> {
     runtime.eval("probe.js", js)
 }
 
+/// A one-shot output of a successful tick, in rule order. The tick is
+/// the input tick seen by the rule, before stepping the physics.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Sound {
+    pub tick: u64,
+    pub name: String,
+}
+
+impl std::fmt::Display for Sound {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "sound {} {}", self.tick, self.name)
+    }
+}
+
 /// A set of rules, loaded and ready to run.
 pub struct Rules {
     runtime: v8_runtime::V8,
@@ -70,8 +84,19 @@ impl Rules {
     /// The commands of all rules are applied in a fixed order (decision
     /// 0012): remove, add, place and turn, stop, push, set, look, report.
     pub fn run(&mut self, kernel: &mut Kernel, input: &Input) -> Result<()> {
+        self.run_with_sounds(kernel, input, |_| false).map(drop)
+    }
+
+    /// Validate every sound name against the current world before committing
+    /// any edits. If anything fails, no clip from this tick is emitted.
+    pub fn run_with_sounds(
+        &mut self,
+        kernel: &mut Kernel,
+        input: &Input,
+        known: impl Fn(&str) -> bool,
+    ) -> Result<Vec<Sound>> {
         if self.names.is_empty() {
-            return Ok(());
+            return Ok(Vec::new());
         }
         let bodies = kernel.bodies();
         let touching = kernel.touching();
@@ -130,17 +155,32 @@ impl Rules {
         }
         let legacy = input.axes(1).map(|v| v as f64);
         let commands = self.runtime.tick(&state, kernel.tick(), legacy, &extras)?;
-        let edits = edits_of(&commands, kernel, &bodies)?;
-        if edits.is_empty() {
-            return Ok(());
+        let mut sounds = Vec::new();
+        let edits = edits_of(&commands, kernel, &bodies, &mut sounds)?;
+        for cue in &sounds {
+            if !known(&cue.name) {
+                return Err(format!(
+                    "unknown sound `{}`: declare `sound.{} file.wav` in the world",
+                    cue.name, cue.name
+                )
+                .into());
+            }
         }
-        kernel.apply(&edits)
+        if !edits.is_empty() {
+            kernel.apply(&edits)?;
+        }
+        Ok(sounds)
     }
 }
 
 /// The edits that the command lines of one tick stand for, in the fixed
 /// order of kinds.
-fn edits_of(commands: &str, kernel: &Kernel, bodies: &[kernel::BodyState]) -> Result<Vec<Edit>> {
+fn edits_of(
+    commands: &str,
+    kernel: &Kernel,
+    bodies: &[kernel::BodyState],
+    sounds: &mut Vec<Sound>,
+) -> Result<Vec<Edit>> {
     let scene = kernel.structure();
     let (mut removes, mut adds) = (Vec::new(), Vec::new());
     let (mut values, mut views, mut outcome) = (Vec::new(), Vec::new(), None);
@@ -217,6 +257,10 @@ fn edits_of(commands: &str, kernel: &Kernel, bodies: &[kernel::BodyState]) -> Re
                     target: [v[3], v[4], v[5]],
                 }));
             }
+            "sound" if kernel::is_name(rest) => sounds.push(Sound {
+                tick: kernel.tick(),
+                name: rest.into(),
+            }),
             "report" => {
                 let score = words.get(1).and_then(|w| w.parse::<f64>().ok());
                 outcome = Some(Edit::Outcome(Outcome {

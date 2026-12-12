@@ -103,10 +103,14 @@ fn side(
     };
     let mut pictures = vec![picture(&mut kernel)?];
     let mut watch = Watch::new();
+    let mut sounds = Vec::new();
     for tick in 1..=o.ticks {
         let input = o.inputs.at(kernel.tick());
         if let Some(rules) = rules {
-            rules.rules().run(&mut kernel, &input)?;
+            let cues = rules
+                .rules()
+                .run_with_sounds(&mut kernel, &input, |name| world.sounds.contains_key(name))?;
+            sounds.extend(cues.into_iter().map(|cue| cue.to_string()));
         }
         kernel.step(input);
         if tick > o.judge_from {
@@ -129,6 +133,7 @@ fn side(
     let details = json!({
         "name": name, "file": file.display().to_string(), "hash": format!("{hash:016x}"),
         "verdicts": verdicts,
+        "sounds": sounds,
         "filmHash": format!("{:016x}", seen.finish()),
     });
     let side = format!(
@@ -149,6 +154,17 @@ pub struct Page {
 }
 
 impl Page {
+    pub fn sound_lines(&self) -> Vec<String> {
+        let mut out = Vec::new();
+        for side in self.facts["sides"].as_array().into_iter().flatten() {
+            for cue in side["sounds"].as_array().into_iter().flatten() {
+                if let Some(line) = cue.as_str() {
+                    out.push(format!("{} {line}", side["name"].as_str().unwrap_or("")));
+                }
+            }
+        }
+        out
+    }
     pub fn file(&self) -> String {
         format!(
             "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n\

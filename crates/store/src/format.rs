@@ -172,6 +172,9 @@ pub(crate) fn records(world: &World) -> Vec<(String, String)> {
             put(l.id, "size", l.size.to_string());
         }
     }
+    for (name, clip) in &world.sounds {
+        out.push((format!("sound.{name}"), clip.file.clone()));
+    }
     for (name, value) in &scene.values {
         out.push((format!("value.{name}"), value.to_string()));
     }
@@ -221,7 +224,7 @@ pub(crate) fn director_records(world: &World) -> Vec<(String, String)> {
 pub(crate) fn director_key(key: &str) -> bool {
     key == "world.joint_tolerance"
         || key.split_once('.').is_some_and(|(owner, field)| {
-            owner != "value" && matches!(field, "intent" | "tolerance" | "fixed")
+            !matches!(owner, "value" | "sound") && matches!(field, "intent" | "tolerance" | "fixed")
         })
 }
 
@@ -353,6 +356,7 @@ pub fn parse_in(dir: &std::path::Path, text: &str, director: &str) -> Result<Wor
     }
     let mut gravity = None;
     let mut values = BTreeMap::new();
+    let mut sounds = crate::sound::Sounds::new();
     let mut owners: BTreeMap<u64, Fields> = BTreeMap::new();
     for (key, value, n) in lines(body, "")? {
         let (owner, field) = key.split_once('.').unwrap();
@@ -363,6 +367,18 @@ pub fn parse_in(dir: &std::path::Path, text: &str, director: &str) -> Result<Wor
                  intents, tolerances and `fixed` lines are in the director's file"
             )
             .into());
+        }
+        if owner == "sound" {
+            if !kernel::is_name(field) {
+                return Err(format!("line {n}: invalid sound name `{field}`").into());
+            }
+            if sounds.contains_key(field) {
+                return Err(twice().into());
+            }
+            let clip = crate::sound::load(dir, value)
+                .map_err(|e| format!("line {n}: {key} {value}: {e}"))?;
+            sounds.insert(field.to_owned(), clip.into());
+            continue;
         }
         if owner == "value" {
             if !kernel::is_name(field) {
@@ -573,6 +589,8 @@ pub fn parse_in(dir: &std::path::Path, text: &str, director: &str) -> Result<Wor
             let (owner, field) = key.split_once('.').unwrap_or((key.as_str(), ""));
             let known = if owner == "world" {
                 field == "gravity"
+            } else if owner == "sound" {
+                sounds.contains_key(field)
             } else if owner == "value" {
                 scene.values.contains_key(field)
             } else {
@@ -608,6 +626,7 @@ pub fn parse_in(dir: &std::path::Path, text: &str, director: &str) -> Result<Wor
         labels,
         colours,
         models,
+        sounds,
     })
 }
 

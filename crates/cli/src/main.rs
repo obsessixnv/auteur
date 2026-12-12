@@ -120,11 +120,19 @@ impl Args {
     }
 
     /// A new world at tick 0 from the scene file argument.
-    fn kernel(&self) -> Result<Kernel> {
-        Ok(Kernel::with_epoch_ticks(
-            &load_scene(&self.file()?)?,
-            self.epoch()?,
-        ))
+    fn session(&self) -> Result<Session> {
+        let path = self.file()?;
+        let (scene, sounds) = if path.extension().is_some_and(|e| e == "world") {
+            let world = store::load(&path)?;
+            (world.scene, Some(world.sounds))
+        } else {
+            (Scene::load(&path)?, None)
+        };
+        Session::new(
+            Kernel::with_epoch_ticks(&scene, self.epoch()?),
+            self,
+            sounds,
+        )
     }
 
     fn epoch(&self) -> Result<u64> {
@@ -165,10 +173,11 @@ struct Session {
     kernel: Kernel,
     inputs: InputLog,
     rules: Option<RuleDir>,
+    sounds: Option<store::sound::Sounds>,
 }
 
 impl Session {
-    fn new(kernel: Kernel, args: &Args) -> Result<Self> {
+    fn new(kernel: Kernel, args: &Args, sounds: Option<store::sound::Sounds>) -> Result<Self> {
         let rules = match args.opt("rules") {
             Some(dir) => {
                 // The compiler's output goes to a directory of this process.
@@ -181,24 +190,34 @@ impl Session {
             kernel,
             inputs: args.inputs()?,
             rules,
+            sounds,
         })
     }
 
     /// Runs the rules, then one tick, with the input of the log.
     fn step(&mut self) -> Result<()> {
-        self.step_with(self.inputs.at(self.kernel.tick()))
+        for event in self.step_with(self.inputs.at(self.kernel.tick()))? {
+            println!("{event}");
+        }
+        Ok(())
     }
 
     /// Runs the rules, then one tick, with this input.
-    fn step_with(&mut self, input: kernel::Input) -> Result<()> {
-        if let Some(rules) = &mut self.rules {
+    fn step_with(&mut self, input: kernel::Input) -> Result<Vec<script::Sound>> {
+        let cues = if let Some(rules) = &mut self.rules {
             rules
                 .rules()
-                .run(&mut self.kernel, &input)
-                .map_err(|e| format!("at tick {}: {e}", self.kernel.tick()))?;
-        }
+                .run_with_sounds(&mut self.kernel, &input, |name| {
+                    self.sounds
+                        .as_ref()
+                        .is_none_or(|bank| bank.contains_key(name))
+                })
+                .map_err(|e| format!("at tick {}: {e}", self.kernel.tick()))?
+        } else {
+            Vec::new()
+        };
         self.kernel.step(input);
-        Ok(())
+        Ok(cues)
     }
 
     fn steps(&mut self, ticks: u64) -> Result<()> {
@@ -313,19 +332,19 @@ fn main_inner() -> Result<()> {
     match cmd.as_str() {
         "run" => {
             args.allow(&["ticks", "inputs", "hashes", "epoch", "rules"])?;
-            let mut session = Session::new(args.kernel()?, &args)?;
+            let mut session = args.session()?;
             let hashes = session.hashes(args.num("ticks")?)?;
             write_file(args.req("hashes")?, &hashes)
         }
         "snapshot" => {
             args.allow(&["at-tick", "inputs", "out", "epoch", "rules"])?;
-            let mut session = Session::new(args.kernel()?, &args)?;
+            let mut session = args.session()?;
             session.steps(args.num("at-tick")?)?;
             write_file(args.req("out")?, &session.kernel.snapshot().to_text())
         }
         "fork" => {
             args.allow(&["at-tick", "inputs", "out", "epoch", "rules"])?;
-            let mut session = Session::new(args.kernel()?, &args)?;
+            let mut session = args.session()?;
             session.steps(args.num("at-tick")?)?;
             let fork = session.kernel.cold_fork();
             write_file(args.req("out")?, &fork.snapshot().to_text())
@@ -336,7 +355,8 @@ fn main_inner() -> Result<()> {
             let view = view_of(&world, &args)?;
             let size = size_of(&args)?;
             let ticks = args.num("ticks")?;
-            let mut session = Session::new(Kernel::new(&world.scene), &args)?;
+            let mut session =
+                Session::new(Kernel::new(&world.scene), &args, Some(world.sounds.clone()))?;
             let mut film = render::Film::new(args.req("out")?.as_ref(), size)?
                 .ok_or("this machine cannot draw: no film was made")?;
             // The world as the file gives it, then after each tick.
@@ -377,14 +397,14 @@ fn main_inner() -> Result<()> {
         "resume" => {
             args.allow(&["ticks", "inputs", "hashes", "rules"])?;
             let kernel = Kernel::restore(&Snapshot::load(&args.file()?)?)?;
-            let mut session = Session::new(kernel, &args)?;
+            let mut session = Session::new(kernel, &args, None)?;
             let hashes = session.hashes(args.num("ticks")?)?;
             write_file(args.req("hashes")?, &hashes)
         }
         "bench" => {
             args.allow(&["ticks", "epoch", "inputs", "rules"])?;
             let ticks = args.num("ticks")?;
-            let mut session = Session::new(args.kernel()?, &args)?;
+            let mut session = args.session()?;
             // Wall-clock time is read here, outside the simulation, to measure it.
             let start = std::time::Instant::now();
             session.steps(ticks)?;
@@ -457,6 +477,9 @@ fn main_inner() -> Result<()> {
             };
             write_file(args.req("out")?, &html)?;
             page.remember()?;
+            for sound in page.sound_lines() {
+                println!("{sound}");
+            }
             println!("review {}", page.id);
             Ok(())
         }

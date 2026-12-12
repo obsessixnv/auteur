@@ -13,7 +13,7 @@ The director's own M5 film decision remains pending.
 | 5 | Three clients at 40 and 100 ms | 40 passed, 100 failed |
 | 6 | Fifth game from the author guide | Passed |
 | 7 | glTF looks and capsules | Passed |
-| 8 | Named sounds | Pending |
+| 8 | Named sounds | Passed |
 | 9 | Performance | Pending |
 | 10 | Standing figure | Pending |
 | 11 | Decision queue | Pending |
@@ -362,3 +362,45 @@ and checks its mesh against the other world as well.
 
 **For the director** — Are binary GLB, materials or multiple meshes needed
 for the first production assets? The tested path uses the body's colour.
+
+## 8. Sound
+
+**Passed.** `sound.bell bell.wav` declares a local sample and
+`world.sound("bell")` requests it. Generated two 180 ms WAVs in code.
+The [playback test](../../scenes/sound/check_play.py) opened a real
+window with an isolated ALSA output pipe. Frequency analysis found low,
+high and both together, with no output to physical speakers. The first
+capture process was killed by my process-wide file-size cap. The pipe
+already limits the capture, so I removed that cap and repeated it.
+An offline Cargo refresh added the approved Bevy audio edge to the lock.
+
+```text
+$ python3 scenes/sound/make.py
+low 440 Hz 4320 samples
+high 880 Hz 4320 samples
+$ python3 scenes/sound/check_play.py
+ok tick 120 hash 8a24d43852a547b9
+amplitude (440 Hz, 880 Hz) [(0.0594, 0.0116), (0.0004, 0.0613), (0.0607, 0.0633)]
+low, high, both verified
+$ eng run scenes/sound/game.world --rules scenes/sound/rules --ticks 110 --hashes target/night3/logs/sound.hash
+sound 15 low
+sound 45 high
+sound 75 low
+sound 75 high
+$ cargo test --workspace --locked --no-fail-fast --lib --test m4 --test rules --test film --test store --test play -- --nocapture
+test sounds_are_listed_by_input_tick_over_cli_live_and_mcp ... ok
+test a_sound_is_published_only_after_the_entire_tick_is_valid ... ok
+test sound::two_plays_have_independent_pcm_cursors_of_exact_duration ... ok
+```
+
+56 passed, 0 failed, 0 ignored. An additional film listed the same cues
+and matched all 91 corresponding hashes of the run. The two individual
+tones must each dominate the other frequency by more than 2× and the
+mixed event must have both amplitudes above 0.03.
+
+[0024](../decisions/0024-sound.md) is provisional. Replace
+`store::sound` to change the WAV subset, `render::sound` to change the
+player, or the host window call in `play::together` to change routing.
+
+**For the director** — No decision needed. Playback was measured on
+Linux. The saved MP4s remain silent, with events listed separately.

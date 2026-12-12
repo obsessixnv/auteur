@@ -51,10 +51,15 @@ impl Process {
     }
 
     fn at(mode: &str, world: &Path, dir: &Path) -> Self {
+        Self::with_options(mode, world, dir, &[])
+    }
+
+    fn with_options(mode: &str, world: &Path, dir: &Path, options: &[&str]) -> Self {
         let mut child = Command::new(env!("CARGO_BIN_EXE_eng"))
             .current_dir(dir)
             .arg(mode)
             .arg(world)
+            .args(options)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .spawn()
@@ -757,4 +762,94 @@ fn the_director_can_decide_after_the_film_process_exits() {
             .contains("\"decision\": \"rejected\"")
     );
     assert!(!eng(&["decide", id, "approve"]).status.success());
+}
+
+#[test]
+fn sounds_are_listed_by_input_tick_over_cli_live_and_mcp() {
+    let dir = Path::new("../../scenes/sound");
+    let world = Path::new("game.world");
+    let args = ["--rules", "rules"];
+    let mut shell = Process::with_options("live", world, dir, &args);
+    let mut server = initialize(Process::with_options("mcp", world, dir, &args));
+    let mut listed = Vec::new();
+    for (i, (command, ticks)) in [
+        ("step", 15),
+        ("step", 1),
+        ("judge", 30),
+        ("step", 44),
+        ("step", 30),
+    ]
+    .iter()
+    .enumerate()
+    {
+        let text = live(&mut shell, &format!("{command} {ticks}"));
+        let (response, err) = tool(
+            &mut server,
+            i as u32 + 2,
+            command,
+            &format!(r#"{{"ticks":{ticks}}}"#),
+        );
+        assert!(!err, "{response}");
+        assert_eq!(text, response);
+        listed.extend(
+            text.lines()
+                .filter(|l| l.starts_with("sound "))
+                .map(str::to_string),
+        );
+    }
+    assert_eq!(
+        listed,
+        [
+            "sound 15 low",
+            "sound 45 high",
+            "sound 75 low",
+            "sound 75 high"
+        ]
+    );
+    let status = live(&mut shell, "status");
+    assert!(status.contains("value plays 4"), "{status}");
+    let out = Path::new(env!("CARGO_TARGET_TMPDIR")).join("sound.hash");
+    let result = Command::new(env!("CARGO_BIN_EXE_eng"))
+        .current_dir(dir)
+        .args([
+            "run",
+            "game.world",
+            "--rules",
+            "rules",
+            "--ticks",
+            "120",
+            "--hashes",
+        ])
+        .arg(&out)
+        .output()
+        .unwrap();
+    assert!(
+        result.status.success(),
+        "{}",
+        String::from_utf8_lossy(&result.stderr)
+    );
+    assert_eq!(
+        String::from_utf8(result.stdout)
+            .unwrap()
+            .lines()
+            .collect::<Vec<_>>(),
+        listed
+    );
+    let hashes = std::fs::read_to_string(out).unwrap();
+    assert!(
+        status.ends_with(
+            hashes
+                .lines()
+                .last()
+                .unwrap()
+                .split(' ')
+                .next_back()
+                .unwrap()
+        )
+    );
+    println!("CLI, live, MCP: {listed:?}, {status}");
+    drop(shell.stdin);
+    drop(server.stdin);
+    assert!(shell.child.wait().unwrap().success());
+    assert!(server.child.wait().unwrap().success());
 }

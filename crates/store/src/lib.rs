@@ -14,6 +14,7 @@ mod asset;
 mod diff;
 mod format;
 pub mod model;
+pub mod sound;
 
 pub use diff::{Change, changes, edits};
 pub use format::{director_text, parse, parse_files, parse_in, to_text};
@@ -144,6 +145,7 @@ pub struct World {
     pub colours: Colours,
     /// Optional visual meshes, separate from collision shapes.
     pub models: model::Models,
+    pub sounds: sound::Sounds,
 }
 
 impl World {
@@ -157,6 +159,7 @@ impl World {
             labels: Vec::new(),
             colours: Colours::new(),
             models: model::Models::new(),
+            sounds: sound::Sounds::new(),
         }
     }
 }

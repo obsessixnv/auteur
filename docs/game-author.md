@@ -6,7 +6,7 @@ A game is text files in one directory:
 
 | File | What it holds | Who changes it |
 | --- | --- | --- |
-| `game.world` | the bodies, joints, values, views and labels of the world | you |
+| `game.world` | the bodies, joints, values, views, sounds and labels of the world | you |
 | `game.director` | intents, anchors, tolerances and values marked as fixed | the director only |
 | `rules/*.ts` | the rules of the game, in TypeScript | you |
 | `*.log` | recorded input: what each player holds, and when | you |
@@ -15,7 +15,7 @@ You run the game with the `eng` program. The world is simulated at 60 ticks per 
 
 ## 1. The world file
 
-One value per line: `owner.field value`. The owner is `world`, `value` or a stable ID (a whole number you choose; it never changes). End every world with a line containing only `world.complete`. The engine refuses a file missing that line, even when every earlier line is valid. Add new values above the marker in any order. `#` starts a comment. Lengths are in metres, angles in radians, +Y is up.
+One value per line: `owner.field value`. The owner is `world`, `value`, `sound` or a stable ID (a whole number you choose; it never changes). End every world with a line containing only `world.complete`. The engine refuses a file missing that line, even when every earlier line is valid. Add new values above the marker in any order. `#` starts a comment. Lengths are in metres, angles in radians, +Y is up.
 
 ```text
 world.gravity 0 -9.81 0        # optional; this is the default
@@ -184,6 +184,7 @@ interface World {
   remove(id: number): void;
   view(id: number): View | undefined;
   readonly outcome: Outcome | undefined;
+  sound(name: string): void;         // play once if this tick succeeds
   report(result: string, score?: number): void;  // "won", "lost", any lower-case word
 }
 
@@ -223,6 +224,18 @@ What you must know:
 - Numbers must be finite. `world.body(id)` and `world.view(id)` are `undefined` for an ID that is not there: check them.
 - If a rule throws, or a command is not valid, nothing of that tick is applied, the tick does not run and the command gives an error. Fix the file and run the command again.
 - The files are checked with TypeScript in strict mode. A type error rejects all rule files and the rules that were running stay.
+
+### Sound
+
+Put `sound.bell bell.wav` in the world and put the WAV beside the file. Use a local 16-bit PCM WAV, mono or stereo, 8,000 to 96,000 Hz, up to 16 MiB. Names use the same alphabet as actions. To play a bell on a press, use a rule like this.
+
+```ts
+rule("bell", w => {
+  if (w.player(1).pressed("ok")) w.sound("bell");
+});
+```
+
+Every call plays once. The host plays for both windows during local multiplayer. Calls in a failed tick produce no sound. Requesting an undeclared name fails the tick in a world file. Windowless commands list each request in order, for example `sound 15 bell` means the rule saw `world.tick === 15`. Films are silent. See [the two-note example](../scenes/sound/) and [its generator](../scenes/sound/make.py).
 
 **Sharing code between games.** Every file of the rules directory sees the top-level names of the others. To use a file from outside the directory, name it in the first lines of a rule file:
 

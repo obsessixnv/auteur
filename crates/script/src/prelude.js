@@ -218,6 +218,10 @@
     get outcome() {
       return outcome;
     },
+    sound(name) {
+      if (!isName(name)) throw new TypeError("sound: expected a lower-case name");
+      out.push(`sound ${name}`);
+    },
     report(result, score = 0) {
       if (!isName(result)) throw new TypeError(`report: "${result}" is not a word of lower-case letters, digits and _`);
       finite(`report("${result}")`, score);

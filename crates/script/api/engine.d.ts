@@ -137,6 +137,8 @@ interface World {
    * finished game does.
    */
   report(result: string, score?: number): void;
+  /** Play a named sound once, when this tick succeeds. */
+  sound(name: string): void;
 }
 
 /** Defines a rule. Each rule needs a name of its own. */

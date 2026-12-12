@@ -67,7 +67,9 @@ pub fn host(args: &Args) -> Result<()> {
         kernel,
         inputs,
         mut rules,
-    } = Session::new(Kernel::new(&world.scene), args)?;
+        ..
+    } = Session::new(Kernel::new(&world.scene), args, None)?;
+    let audio = !world.sounds.is_empty();
     let mut host = Host::new(kernel);
     let listener = Listener::bind(port(args)?)?;
     println!("listening 127.0.0.1:{}", listener.port()?);
@@ -82,6 +84,7 @@ pub fn host(args: &Args) -> Result<()> {
     let log = record.clone();
     let recording = args.opt("record").is_some();
     let game = move |held: &[String]| -> Result<Option<render::Shown>> {
+        let mut clips = Vec::new();
         quit |= held.iter().any(|k| k == "escape");
         if let Some(waiting) = &listener
             && let Some((stream, line)) = waiting.accept(&setup)?
@@ -118,11 +121,17 @@ pub fn host(args: &Args) -> Result<()> {
                     let tick = host.tick();
                     let mut own = inputs.at(tick).of(1);
                     own.merge(&pressed);
-                    host.frame(tick, &own, |world, input| {
+                    host.frame(tick, &own, |kernel, input| {
                         if let Some(dir) = &mut rules {
-                            dir.rules()
-                                .run(world, input)
-                                .map_err(|e| format!("at tick {tick}: {e}"))?;
+                            for event in dir
+                                .rules()
+                                .run_with_sounds(kernel, input, |name| {
+                                    world.sounds.contains_key(name)
+                                })
+                                .map_err(|e| format!("at tick {tick}: {e}"))?
+                            {
+                                clips.push(world.sounds[&event.name].clone());
+                            }
                         }
                         Ok(())
                     })?;
@@ -151,9 +160,11 @@ pub fn host(args: &Args) -> Result<()> {
         };
         let scene = host.world().structure().clone();
         let bodies = host.world().bodies();
-        Ok(Some(shown(&world, scene, bodies, view, name, host.tick())?))
+        let mut frame = shown(&world, scene, bodies, view, name, host.tick())?;
+        frame.sounds = clips;
+        Ok(Some(frame))
     };
-    let run = render::play(size, "Host · player 1", Box::new(game));
+    let run = render::play(size, "Host · player 1", Box::new(game), audio);
     if let Some(path) = args.opt("record") {
         crate::write_file(path, &record.borrow())?;
     }
@@ -265,5 +276,6 @@ pub fn join(args: &Args) -> Result<()> {
             tick,
         )?))
     };
-    render::play(size, "Joined · player 2", Box::new(game))
+    // Same machine, one sound device. Only the host plays each cue.
+    render::play(size, "Joined · player 2", Box::new(game), false)
 }

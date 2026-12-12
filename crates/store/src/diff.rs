@@ -62,6 +62,18 @@ pub fn changes(old: &World, new: &World) -> Vec<Change> {
         }
     }
     // A changed file at the same path still changes this specific look.
+    for (name, now) in &new.sounds {
+        if let Some(was) = old.sounds.get(name)
+            && was.file == now.file
+            && was.revision != now.revision
+        {
+            out.push(Change {
+                key: format!("sound.{name}"),
+                old: Some(format!("{} @{:016x}", was.file, was.revision)),
+                new: Some(format!("{} @{:016x}", now.file, now.revision)),
+            });
+        }
+    }
     for (&id, now) in &new.models {
         if let Some(was) = old.models.get(&id)
             && was.file == now.file

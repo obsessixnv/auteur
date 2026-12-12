@@ -33,10 +33,10 @@ jobs:
         with:
           node-version: 24
       - run: npm ci
-      # The window of play mode is built for Wayland and X11 (decision 0015).
-      - name: Window libraries
+      # The Linux window supports Wayland and X11. Bevy audio links to ALSA.
+      - name: Window and audio libraries
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y libwayland-dev libxkbcommon-dev
+        run: sudo apt-get update && sudo apt-get install -y libwayland-dev libxkbcommon-dev libasound2-dev
       - run: cargo test --locked -- --nocapture
       # A CI machine may have no graphics adapter. The rendering tests then
       # skip themselves; say so where it is seen.

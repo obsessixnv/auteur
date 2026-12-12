@@ -24,6 +24,7 @@ pub struct Shown {
     pub labels: Vec<Label>,
     pub colours: Colours,
     pub models: store::model::Models,
+    pub sounds: Vec<std::sync::Arc<store::sound::Clip>>,
     /// The text in the bar of the window.
     pub title: String,
 }
@@ -90,6 +91,7 @@ fn frame(world: &mut World) {
         );
         stage.write(world, &shown.scene, &shown.view, &shown.labels);
     });
+    crate::sound::play(world, shown.sounds);
     let mut windows = world.query_filtered::<&mut Window, With<PrimaryWindow>>();
     if let Ok(mut window) = windows.single_mut(world)
         && window.title != shown.title
@@ -100,24 +102,28 @@ fn frame(world: &mut World) {
 
 /// Opens a window and runs the game in it until the game gives `None`, the
 /// game fails, or the window is closed. Call it from the main thread.
-pub fn play(size: Size, title: &str, game: Game) -> Result<()> {
+pub fn play(size: Size, title: &str, game: Game, audio: bool) -> Result<()> {
     let mut app = App::new();
-    app.add_plugins(
-        DefaultPlugins
-            .set(WindowPlugin {
-                primary_window: Some(Window {
-                    title: title.to_string(),
-                    resolution: WindowResolution::new(size.width, size.height),
-                    ..default()
-                }),
+    let plugins = DefaultPlugins
+        .set(WindowPlugin {
+            primary_window: Some(Window {
+                title: title.to_string(),
+                resolution: WindowResolution::new(size.width, size.height),
                 ..default()
-            })
-            // These three change the whole process: the log, the panic
-            // message and Ctrl+C.
-            .disable::<LogPlugin>()
-            .disable::<TerminalCtrlCHandlerPlugin>()
-            .disable::<PanicHandlerPlugin>(),
-    );
+            }),
+            ..default()
+        })
+        // These three change the whole process: the log, the panic
+        // message and Ctrl+C.
+        .disable::<LogPlugin>()
+        .disable::<TerminalCtrlCHandlerPlugin>()
+        .disable::<PanicHandlerPlugin>();
+    if audio {
+        app.add_plugins(plugins);
+        crate::sound::register(&mut app);
+    } else {
+        app.add_plugins(plugins.disable::<bevy::audio::AudioPlugin>());
+    }
     let stage = Stage::new(app.world_mut(), None);
     app.insert_resource(stage);
     app.insert_non_send(game);

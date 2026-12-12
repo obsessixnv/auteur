@@ -75,6 +75,7 @@ struct Drawn {
 mod film;
 mod letters;
 mod play;
+mod sound;
 
 pub use film::Film;
 pub use play::{Game, Shown, key_name, play};
@@ -234,6 +235,7 @@ impl Renderer {
                 // Pictures need no window, and a machine that draws them may
                 // have no display to make one on.
                 .disable::<bevy::winit::WinitPlugin>()
+                .disable::<bevy::audio::AudioPlugin>()
                 .disable::<LogPlugin>()
                 .disable::<TerminalCtrlCHandlerPlugin>()
                 .disable::<PanicHandlerPlugin>(),
