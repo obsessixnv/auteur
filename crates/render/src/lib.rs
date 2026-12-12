@@ -288,13 +288,10 @@ impl Renderer {
         labels: &[Label],
         looks: impl Into<Looks<'a>>,
     ) -> Result<Picture> {
-        let world = self.app.world_mut();
-        self.stage.place(world, scene, bodies, view, looks.into());
-        self.stage.write(world, scene, view, labels);
+        let mut picture = self.single_frame(scene, bodies, view, labels, looks)?;
         // The first pictures of a renderer can lack shapes whose shaders are
         // still being loaded. Draw until nothing is waiting and two pictures
         // in a row are the same.
-        let mut picture = self.draw()?;
         for _ in 0..200 {
             let again = self.draw()?;
             let settled = self.settled() && again == picture;
@@ -304,6 +301,22 @@ impl Renderer {
             }
         }
         Err("the renderer did not settle on one picture in 200 frames".into())
+    }
+
+    /// A single stage update, draw and readback after the renderer has
+    /// warmed up. Films still use `frame` to check that the image is stable.
+    pub fn single_frame<'a>(
+        &mut self,
+        scene: &Scene,
+        bodies: &[BodyState],
+        view: &View,
+        labels: &[Label],
+        looks: impl Into<Looks<'a>>,
+    ) -> Result<Picture> {
+        let world = self.app.world_mut();
+        self.stage.place(world, scene, bodies, view, looks.into());
+        self.stage.write(world, scene, view, labels);
+        self.draw()
     }
 
     fn settled(&self) -> bool {

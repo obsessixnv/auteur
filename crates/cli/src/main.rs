@@ -1,5 +1,7 @@
 //! `eng`: command-line front end of the kernel.
 
+mod profile;
+
 use kernel::{InputLog, Kernel, Result, Scene, Snapshot};
 use script::RuleDir;
 use std::{
@@ -17,6 +19,7 @@ usage:
   eng resume <snapshot> --ticks N [--inputs <log>] --hashes <out>
   eng film <world> --ticks N [--inputs <log>] --out <dir> [--view ID] [--size WxH] [--hashes <out>]
   eng bench <scene> --ticks N
+  eng profile <scene> --ticks N [--frames N] [--inputs <log>] [--rules <dir>]
   eng play <world> [--rules <dir>] [--keys <file>] [--record <log>] [--inputs <log>] [--for N]
   eng host <world> [--port N] [--rules <dir>] [--inputs <log>] [--record <log>] [--for N]
   eng join [--port N] [--inputs <log>] [--keys <file>]
@@ -204,10 +207,16 @@ impl Session {
 
     /// Runs the rules, then one tick, with this input.
     fn step_with(&mut self, input: kernel::Input) -> Result<Vec<script::Sound>> {
+        let cues = self.run_rules(&input)?;
+        self.kernel.step(input);
+        Ok(cues)
+    }
+
+    fn run_rules(&mut self, input: &kernel::Input) -> Result<Vec<script::Sound>> {
         let cues = if let Some(rules) = &mut self.rules {
             rules
                 .rules()
-                .run_with_sounds(&mut self.kernel, &input, |name| {
+                .run_with_sounds(&mut self.kernel, input, |name| {
                     self.sounds
                         .as_ref()
                         .is_none_or(|bank| bank.contains_key(name))
@@ -216,7 +225,6 @@ impl Session {
         } else {
             Vec::new()
         };
-        self.kernel.step(input);
         Ok(cues)
     }
 
@@ -401,6 +409,7 @@ fn main_inner() -> Result<()> {
             let hashes = session.hashes(args.num("ticks")?)?;
             write_file(args.req("hashes")?, &hashes)
         }
+        "profile" => profile::run(&args),
         "bench" => {
             args.allow(&["ticks", "epoch", "inputs", "rules"])?;
             let ticks = args.num("ticks")?;

@@ -14,7 +14,7 @@ The director's own M5 film decision remains pending.
 | 6 | Fifth game from the author guide | Passed |
 | 7 | glTF looks and capsules | Passed |
 | 8 | Named sounds | Passed |
-| 9 | Performance | Pending |
+| 9 | Performance | Passed |
 | 10 | Standing figure | Pending |
 | 11 | Decision queue | Pending |
 | 12 | Scale test | Pending |
@@ -404,3 +404,70 @@ player, or the host window call in `play::together` to change routing.
 
 **For the director** — No decision needed. Playback was measured on
 Linux. The saved MP4s remain silent, with events listed separately.
+
+## 9. Performance
+
+**Passed.** All 13 cases on this branch at item 9 agreed across all
+five runs. Ryzen 7 PRO 2700, RTX 3060 Vulkan, Linux, Rust 1.100.1,
+optimized dev build. [Commands and full output](night-3-performance.txt)
+include all 17 Avian timers, the rule timer when present, and hashes.
+[Reproduce](night-3-perf.py) with `cargo build --locked --workspace`
+and `python3 docs/milestones/night-3-perf.py`. I corrected the table
+formatter's median column using the saved output.
+
+Median of three simulation runs. Each frame is one 640×360 stage
+update, draw and readback after warmup, with 60 samples per case.
+No PNG or video encoding. Last columns rank individual systems in
+microseconds per simulation tick. `update` is the collider tree.
+`sway` is M1 with M3 rules. `peers` uses M5's four input sequences
+directly without transport or the shove. `local` uses the pair's
+recording. Handle and reach retain the planted defects.
+
+| Case | Bodies | Ticks | Ticks/s | Mean ms | p95 ms | 1st µs | 2nd µs | 3rd µs |
+| --- | ---: | ---: | ---: | ---: | ---: | --- | --- | --- |
+| chaos | 123 | 600 | 2250.8 | 2.400 | 2.594 | relax_velocities 112.31 | solve_constraints 53.26 | update_contacts 44.49 |
+| sway | 123 | 600 | 1582.9 | 2.449 | 2.639 | rules 152.24 | relax_velocities 113.20 | solve_constraints 53.84 |
+| handle | 6 | 600 | 16215.0 | 2.195 | 2.286 | broad_phase 1.57 | update 1.22 | integrate_velocities 0.89 |
+| reach | 6 | 600 | 18195.0 | 2.189 | 2.310 | broad_phase 1.49 | update 1.17 | integrate_velocities 0.76 |
+| peers | 13 | 900 | 12674.2 | 2.271 | 2.402 | update_contacts 4.26 | relax_velocities 3.75 | broad_phase 3.69 |
+| local | 4 | 600 | 6364.5 | 2.334 | 2.464 | rules 55.69 | broad_phase 3.67 | update 3.00 |
+| models | 3 | 600 | 19406.8 | 2.159 | 2.268 | broad_phase 1.51 | integrate_velocities 1.43 | update 1.39 |
+| chimes | 1 | 600 | 7231.6 | 2.244 | 2.357 | rules 26.02 | broad_phase 2.08 | solve_constraints 1.83 |
+| chase | 7 | 420 | 5554.7 | 2.311 | 2.411 | rules 71.56 | broad_phase 2.96 | update 2.41 |
+| grid | 10 | 400 | 6272.1 | 2.399 | 2.668 | rules 41.30 | broad_phase 2.52 | update 1.94 |
+| topple | 11 | 400 | 5133.8 | 2.293 | 2.384 | rules 91.21 | relax_velocities 7.22 | broad_phase 5.72 |
+| menu | 8 | 300 | 4445.9 | 2.290 | 2.471 | rules 68.59 | broad_phase 3.05 | relax_velocities 2.77 |
+| skywire | 59 | 1080 | 3308.4 | 2.514 | 2.751 | rules 198.24 | update 7.84 | integrate_velocities 7.60 |
+
+Across 7,700 ticks the three slowest were rules (59.495 µs/tick),
+velocity relaxation (18.830) and constraint solving (9.272). These
+are observed timers, not an accounting of the whole CPU or GPU.
+All rates exceeded 60 ticks/s and all p95 frames were below 16.67 ms.
+
+`cargo test --workspace --locked --no-fail-fast --lib --test m5 -- the_line_separates clients_show_the_hosts_world three_clients_at_40 --nocapture`
+gave identical counts in the repeat. Framed bytes per connected second
+are shown alongside submitted host payload including artificial losses.
+P2 played for 15 seconds, P3 for 8 and P4 for 11. The original 200 ms
+run and the 40 ms run use the same test and seeds.
+
+| Lag | Peer | Host → client B/s | Client → host B/s | Offered B/s |
+| ---: | --- | ---: | ---: | ---: |
+| 40 ms | P2 | 80,186.7 | 4,833.5 | 80,523.1 |
+| 40 ms | P3 | 78,592.4 | 5,176.0 | 78,503.8 |
+| 40 ms | P4 | 80,863.7 | 4,644.5 | 82,848.9 |
+| 200 ms | P2 | 78,204.1 | 4,678.1 | 79,575.7 |
+| 200 ms | P3 | 77,992.5 | 4,959.4 | 77,931.1 |
+| 200 ms | P4 | 78,277.2 | 4,405.0 | 81,760.0 |
+
+```text
+4500 byte message: Count { fast_sent: 0, fast_lost: 0, sure_sent: 1, sure_resent: 0, payload_bytes: 4500, link_bytes: 4674, packets: 8 }
+$ cargo test --workspace --locked --test profile --test film --test render -- --nocapture
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out
+```
+
+[0025](../decisions/0025-profiling.md) is provisional. Remove
+`cli::profile` and the read-only Lightyear packet counter to undo.
+
+**For the director** — No decision needed. These are local results.

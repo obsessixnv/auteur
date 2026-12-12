@@ -479,6 +479,33 @@ impl Kernel {
         }
     }
 
+    /// Read the diagnostics Avian has already recorded for the last tick.
+    /// No clock or profiling work is added to the simulation schedule.
+    pub fn system_times(&self) -> Vec<(&'static str, Duration)> {
+        use avian3d::{
+            collider_tree::ColliderTreeDiagnostics, collision::CollisionDiagnostics,
+            diagnostics::PhysicsDiagnostics, dynamics::solver::SolverDiagnostics,
+            spatial_query::SpatialQueryDiagnostics,
+        };
+        let world = self.app.world();
+        fn add<T: PhysicsDiagnostics>(world: &World, out: &mut Vec<(&'static str, Duration)>) {
+            if let Some(stats) = world.get_resource::<T>() {
+                out.extend(
+                    stats
+                        .timer_paths()
+                        .into_iter()
+                        .map(|(path, d)| (path.as_str(), d)),
+                );
+            }
+        }
+        let mut out = Vec::new();
+        add::<ColliderTreeDiagnostics>(world, &mut out);
+        add::<CollisionDiagnostics>(world, &mut out);
+        add::<SolverDiagnostics>(world, &mut out);
+        add::<SpatialQueryDiagnostics>(world, &mut out);
+        out
+    }
+
     /// State of every rigid body, sorted by stable ID.
     pub fn bodies(&mut self) -> Vec<BodyState> {
         let world = self.app.world_mut();
