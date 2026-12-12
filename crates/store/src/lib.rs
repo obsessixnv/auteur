@@ -12,6 +12,7 @@
 
 mod asset;
 mod diff;
+mod drive;
 mod format;
 pub mod model;
 pub mod sound;
@@ -50,11 +51,13 @@ impl IntentKind {
     }
 }
 
-/// A stated constraint, stored as data. The simulation does not enforce it.
+/// A stated constraint. It is measured only unless the director opts into a drive.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Intent {
     pub id: u64,
     pub kind: IntentKind,
+    /// A hold may drive this distance joint between its anchors.
+    pub drive: Option<u64>,
     pub body1: u64,
     pub body2: u64,
     /// A point on the first body, in its own frame.

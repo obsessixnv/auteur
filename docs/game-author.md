@@ -38,6 +38,8 @@ world.gravity 0 -9.81 0        # optional; this is the default
 world.complete
 ```
 
+When a chain of joints jitters on the ground, `world.substeps 24` gives the physics solver more steps inside each 60 Hz tick. The default is 6. The accepted range is 1–48. Measure the extra work with `eng profile game.world --ticks 600 --frames 60 --rules rules`.
+
 A capsule runs along local Y. Use `10.shape capsule 0.25 1` for a radius of 0.25 m and a straight section 1 m long. The two hemispheres bring its full height to 1.5 m. Both numbers must be positive.
 
 To draw a model, keep the body's shape for contacts and add `10.model models/star.gltf`. Put `models/star.recipe` next to it. Paths start beside the world file. The engine reads local files only. A bad model or recipe refuses the entire change.
@@ -99,7 +101,7 @@ Joints tie two bodies together. Anchors are points in each body's own frame.
 
 A joint cannot join two static bodies. Every number must be finite, a size must be greater than 0, and a key may be given once. A file with any error is rejected whole and the running world stays as it was.
 
-Intents say what should be true of the world. Judges measure them (section 5). These lines belong exclusively to the director in `game.director`. The two bodies must be different. The anchors of joints stay in `game.world`.
+Intents say what should be true of the world. Judges measure them (section 5). These lines belong exclusively to the director in `game.director`. The two bodies must be different. The anchors of ordinary joints stay in `game.world`. A director may add `30.drive 26` to hold 30 to make joint 26 keep the two approved anchors together. That joint and its anchors must stay out of the world file. See [the standing figure](../scenes/stand.director).
 
 ```text
 30.intent hold 4 5             # a point of body 4 stays on a point of body 5

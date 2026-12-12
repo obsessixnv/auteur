@@ -15,7 +15,7 @@ The director's own M5 film decision remains pending.
 | 7 | glTF looks and capsules | Passed |
 | 8 | Named sounds | Passed |
 | 9 | Performance | Passed |
-| 10 | Standing figure | Pending |
+| 10 | Standing figure | Passed on attempt 2 |
 | 11 | Decision queue | Pending |
 | 12 | Scale test | Pending |
 | 13 | Binary state changes and send rate | Pending |
@@ -471,3 +471,51 @@ test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out
 `cli::profile` and the read-only Lightyear packet counter to undo.
 
 **For the director** — No decision needed. These are local results.
+
+## 10. Standing figure
+
+**Passed on attempt 2.** [Film](night-3-films/stand.mp4) · [tick 600](night-3-films/stand.png) · [world](../../scenes/stand.world) · [director](../../scenes/stand.director).
+The floor is the only fixed body. The torso, two arms, two legs, head,
+hand and loose handle are dynamic. An approved hold drives joint 26.
+The handle can swivel. The legs have flat soles. Balance is passive.
+Every tick counts from the first step, with 599 adjacent tick pairs
+per foot. No joint touches the floor. No rule sets a pose.
+
+```text
+$ printf 'judge 600\nquit\n' | target/debug/eng live scenes/stand.world
+# First attempt with the solver's default six substeps
+FAIL joint_limits 25: worst 0.0149 rad at tick 8, tolerance 0.01 rad, measured at 600 of 600 ticks
+FAIL foot_sliding 32: worst 0.1151 m/s at tick 20, tolerance 0.05 m/s, measured at 599 of 600 ticks
+FAIL foot_sliding 33: worst 0.1137 m/s at tick 13, tolerance 0.05 m/s, measured at 599 of 600 ticks
+judges: 10 pass, 3 fail
+# Second attempt with 24 substeps
+pass joint_limits 25: worst 0.0014 rad at tick 408, tolerance 0.01 rad, measured at 600 of 600 ticks
+pass contact_distance 30: worst 0.0003 m at tick 84, tolerance 0.02 m, measured at 600 of 600 ticks
+pass mesh_gaps 31: worst 0.0000 m at tick 1, tolerance 0.01 m, measured at 600 of 600 ticks
+pass foot_sliding 32: worst 0.0252 m/s at tick 13, tolerance 0.05 m/s, measured at 599 of 600 ticks
+pass foot_sliding 33: worst 0.0278 m/s at tick 13, tolerance 0.05 m/s, measured at 599 of 600 ticks
+judges: 13 pass, 0 fail
+ok tick 600 hash 563c927f1f21bc6a
+$ cargo test --locked --workspace --test store --test judges --test m4 --test m1 --no-fail-fast -- --nocapture
+minimum torso y 1.15962, maximum horizontal drift of a leg 0.04127 m
+control FAIL contact_distance 30: worst 1.2053 m at tick 78, tolerance 0.02 m, measured at 120 of 120 ticks
+$ target/debug/eng film scenes/stand.world --ticks 600 --out target/night3/stands/full --hashes target/night3/logs/stand-view-hash.txt
+601 pictures, mean 9.7 ms and worst 626.6 ms each, budget 40 ms: within budget; drawn by NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04)
+ok tick 600 hash 563c927f1f21bc6a
+$ python3 docs/milestones/night-3-perf.py stand
+| stand | 9 | 600 | 4598.0 | 2.218 | 2.278 | relax_velocities 23.83 | integrate_velocities 14.62 | solve_constraints 11.33 |
+```
+
+44 tests passed, including a negative control without the drive. The
+camera moved to show the second arm in the film. The six-frame camera
+preview exceeded the average film budget during shader warmup. The
+full run passed. I also fixed replay of a capsule shape edit found
+while testing the arm, with a round-trip test.
+
+[0026](../decisions/0026-physical-hold.md) is provisional. Remove
+`30.drive` to release the hold and `world.substeps` to restore the
+default solver cost. Both leave the same judges in place.
+
+**For the director** — Is 4.1 cm of cumulative drift over ten seconds
+acceptable for standing? The current instantaneous speed judge passes.
+The standing result qualifies for item 17.

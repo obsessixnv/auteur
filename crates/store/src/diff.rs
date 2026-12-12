@@ -128,6 +128,9 @@ pub fn edits(old: &Scene, new: &Scene) -> Vec<Edit> {
             }
         }
     }
+    if old.substeps != new.substeps {
+        out.push(Edit::Substeps(new.substeps));
+    }
     if old.gravity != new.gravity {
         out.push(Edit::Gravity(new.gravity));
     }

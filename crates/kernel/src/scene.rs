@@ -104,6 +104,7 @@ pub struct Outcome {
 #[derive(Clone, Debug, PartialEq)]
 pub struct Scene {
     pub gravity: [f32; 3],
+    pub substeps: crate::Substeps,
     /// Sorted by stable ID.
     pub bodies: Vec<SceneBody>,
     /// Sorted by stable ID.
@@ -120,6 +121,7 @@ impl Default for Scene {
     fn default() -> Self {
         Scene {
             gravity: [0.0, -9.81, 0.0],
+            substeps: crate::Substeps::default(),
             bodies: Vec::new(),
             joints: Vec::new(),
             values: BTreeMap::new(),
@@ -221,6 +223,7 @@ impl Scene {
             let Some(head) = t.it.next() else { continue };
             match head {
                 "gravity" => scene.gravity = t.arr()?,
+                "substeps" => scene.substeps = crate::Substeps::parse(&mut t)?,
                 "body" => scene.bodies.push(parse_body(&mut t)?),
                 "joint" => scene.joints.push(parse_joint(&mut t)?),
                 "value" => {
@@ -288,6 +291,9 @@ impl Scene {
     pub fn to_text(&self) -> String {
         let mut o = String::new();
         writeln!(o, "gravity{}", nums(&self.gravity)).unwrap();
+        if self.substeps != crate::Substeps::default() {
+            writeln!(o, "substeps {}", self.substeps.count()).unwrap();
+        }
         for b in &self.bodies {
             writeln!(o, "body {}", body_line(b)).unwrap();
         }

@@ -81,6 +81,7 @@ impl BodyPatch {
 #[derive(Clone, Debug, PartialEq)]
 pub enum Edit {
     Gravity([f32; 3]),
+    Substeps(crate::Substeps),
     /// Adds a body. Its ID must be unused.
     Body(SceneBody),
     /// Changes values of the body with this ID.
@@ -123,6 +124,7 @@ impl Edit {
     pub fn to_text(&self) -> String {
         match self {
             Edit::Gravity(g) => format!("gravity{}", scene::nums(g)),
+            Edit::Substeps(n) => format!("substeps {}", n.count()),
             Edit::Body(b) => format!("body {}", scene::body_line(b)),
             Edit::Joint(j) => format!("joint {}", scene::joint_line(j)),
             Edit::Remove(id) => format!("remove {id}"),
@@ -168,6 +170,7 @@ impl Edit {
         let mut t = Tokens::new(line, line_number);
         let edit = match t.word()? {
             "gravity" => Edit::Gravity(t.arr()?),
+            "substeps" => Edit::Substeps(crate::Substeps::parse(&mut t)?),
             "body" => Edit::Body(scene::parse_body(&mut t)?),
             "joint" => Edit::Joint(scene::parse_joint(&mut t)?),
             "remove" => Edit::Remove(t.u64()?),
@@ -182,7 +185,9 @@ impl Edit {
                 while let Some(key) = t.it.next() {
                     match key {
                         "static" | "dynamic" => p.kind = Some(scene::parse_kind(&t, key)?),
-                        "box" | "ball" => p.shape = Some(scene::parse_shape(&mut t, key)?),
+                        "box" | "ball" | "capsule" => {
+                            p.shape = Some(scene::parse_shape(&mut t, key)?)
+                        }
                         "at" => p.position = Some(t.arr()?),
                         "rot" => p.rotation = Some(scene::parse_rotation(&mut t)?),
                         "vel" => p.linear_velocity = Some(t.arr()?),
@@ -210,6 +215,7 @@ impl Scene {
         let view_at = |s: &Scene, id: u64| s.views.binary_search_by_key(&id, |v| v.id);
         match edit {
             Edit::Gravity(g) => self.gravity = *g,
+            Edit::Substeps(n) => self.substeps = *n,
             Edit::Body(b) => match (body_at(self, b.id), joint_at(self, b.id)) {
                 (Err(at), Err(_)) if view_at(self, b.id).is_err() => {
                     self.bodies.insert(at, b.clone())

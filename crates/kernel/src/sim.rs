@@ -280,6 +280,7 @@ fn build_app(scene: &Scene) -> App {
             .disable::<PhysicsInterpolationPlugin>(),
     );
     app.insert_resource(Gravity(Vec3::from_array(scene.gravity)));
+    app.insert_resource(SubstepCount(scene.substeps.count()));
     // Optimise the collider tree on the simulation thread, not in a task.
     app.world_mut()
         .resource_mut::<ColliderTreeOptimization>()
@@ -378,6 +379,7 @@ fn wake(world: &mut World, body: Entity) {
 fn apply_edit(world: &mut World, edit: &Edit, scene: &Scene) {
     match edit {
         Edit::Gravity(g) => world.resource_mut::<Gravity>().0 = Vec3::from_array(*g),
+        Edit::Substeps(n) => world.resource_mut::<SubstepCount>().0 = n.count(),
         Edit::Body(b) => spawn_body(world, b),
         Edit::Set(id, p) => {
             // The body as the edit leaves it.

@@ -592,3 +592,73 @@ fn sounds_must_exist_and_use_valid_unique_names() {
         assert!(err.contains(want), "{err}");
     }
 }
+
+#[test]
+fn the_director_can_drive_a_hold_without_publishing_a_second_copy() {
+    let path = "../../scenes/stand.world".as_ref();
+    let w = store::load(path).unwrap();
+    let text = to_text(&w);
+    let director = director_text(&w);
+    assert!(!text.contains("drive ") && !text.contains("26.joint"));
+    assert!(director.contains("30.drive 26\n"));
+    assert_eq!(parse_files(&text, &director).unwrap(), w);
+    let driven = w.scene.joints.iter().find(|j| j.id == 26).unwrap();
+    assert_eq!((driven.body1, driven.body2), (14, 17));
+    let grip = w.intents.iter().find(|i| i.id == 30).unwrap();
+    assert_eq!(
+        (driven.anchor1, driven.anchor2),
+        (grip.anchor1, grip.anchor2)
+    );
+    assert!(parse_files(&format!("30.drive 26\n{text}"), &director).is_err());
+    for bad in [
+        "30.drive 20",
+        "30.drive 10",
+        "30.drive 30",
+        "32.drive 26",
+        "30.drive rotten",
+    ] {
+        let wrong = director.replace("30.drive 26", bad);
+        assert!(parse_files(&text, &wrong).is_err(), "{bad}");
+    }
+}
+
+#[test]
+fn solver_resolution_is_bounded_editable_and_replayed() {
+    use kernel::{Input, Kernel, Snapshot};
+    let text =
+        "world.substeps 24\n10.body dynamic\n10.shape ball 1\n10.position 0 3 0\nworld.complete\n";
+    for bad in ["0", "49", "-1", "1.5", "3 4", "2\nworld.substeps 4"] {
+        assert!(parse(&text.replace("24", bad)).is_err(), "{bad}");
+    }
+    let fine = parse(text).unwrap();
+    let normal = parse(&text.replace("world.substeps 24\n", "")).unwrap();
+    assert_eq!(changes(&normal, &fine)[0].key, "world.substeps");
+    let mut game = Kernel::new(&normal.scene);
+    game.step(Input::default());
+    let edit = edits(&normal.scene, &fine.scene);
+    assert_eq!(edit.len(), 1);
+    game.apply(&edit).unwrap();
+    assert_eq!(game.structure().substeps.count(), 24);
+    game.step(Input::default());
+    let snap = game.snapshot().to_text();
+    assert!(snap.contains("edit 1 substeps 24"));
+    let mut copy = Kernel::restore(&Snapshot::parse(&snap).unwrap()).unwrap();
+    assert_eq!(copy.structure().substeps.count(), 24);
+    assert_eq!(copy.state_hash(), game.state_hash());
+    game.apply(&edits(&fine.scene, &normal.scene)).unwrap();
+    assert_eq!(game.structure().substeps, normal.scene.substeps);
+}
+
+#[test]
+fn an_edit_to_the_capsule_arm_survives_the_replay_format() {
+    let w = store::load("../../scenes/stand.world".as_ref()).unwrap();
+    let mut game = kernel::Kernel::new(&w.scene);
+    game.apply(&[Edit::parse("set 12 capsule 0.071 0.54", 1).unwrap()])
+        .unwrap();
+    game.step(kernel::Input::default());
+    let mut copy =
+        kernel::Kernel::restore(&kernel::Snapshot::parse(&game.snapshot().to_text()).unwrap())
+            .unwrap();
+    assert_eq!(copy.structure(), game.structure());
+    assert_eq!(copy.state_hash(), game.state_hash());
+}

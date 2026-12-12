@@ -327,3 +327,72 @@ fn judges_take_no_numbers_in_the_settle_window() {
     kernel.apply(&[push]).unwrap();
     assert_eq!(counts(&run(&mut kernel, 5)), [(5, 5), (4, 5)]);
 }
+
+#[test]
+fn the_figure_stands_on_both_feet_and_carries_a_free_handle_for_ten_seconds() {
+    let path = "../../scenes/stand.world".as_ref();
+    let w = store::load(path).unwrap();
+    assert_eq!(w.scene.gravity, [0., -9.81, 0.]);
+    for body in &w.scene.bodies {
+        assert_eq!(body.kind == kernel::BodyKind::Static, body.id == 1);
+    }
+    assert!(w.scene.joints.iter().all(|j| j.body1 != 1 && j.body2 != 1));
+    let mut game = Kernel::new(&w.scene);
+    let mut watch = Watch::new();
+    let mut low = f32::INFINITY;
+    let mut farthest = 0_f32;
+    for t in 1..=600 {
+        game.step(Input::default());
+        watch.observe(&mut game, &w);
+        let bodies = game.bodies();
+        let body = |id| bodies.iter().find(|b| b.id == id).unwrap();
+        let torso = body(10);
+        low = low.min(torso.position[1]);
+        let [x, _, z, _] = torso.rotation;
+        // Y component of the rotated local up vector. No falling or
+        // hanging from a fixed handle, and no walking across the floor.
+        assert!(
+            1. - 2. * (x * x + z * z) > 0.98 && low > 1.10,
+            "torso at {t}: {torso:?}"
+        );
+        assert!(body(17).position[1] > 1., "handle dropped at {t}");
+        for (id, x0) in [(15, -0.119), (16, 0.119)] {
+            let [x, _, z] = body(id).position;
+            farthest = farthest.max((x - x0).hypot(z));
+        }
+    }
+    println!("minimum torso y {low:.5}, maximum horizontal drift of a leg {farthest:.5} m");
+    assert!(farthest < 0.05);
+    let vs = watch.verdicts();
+    assert_eq!(vs.len(), 13);
+    for v in &vs {
+        println!("{v}");
+        assert!(v.pass, "{v}");
+        assert_eq!(
+            v.measured,
+            if v.judge == "foot_sliding" { 599 } else { 600 }
+        );
+    }
+    for (judge, id) in [
+        ("contact_distance", 30),
+        ("mesh_gaps", 31),
+        ("foot_sliding", 32),
+        ("foot_sliding", 33),
+        ("mesh_gaps", 34),
+        ("mesh_gaps", 35),
+    ] {
+        assert!(verdict(&vs, judge, id).pass);
+    }
+}
+
+#[test]
+fn without_the_drive_the_same_director_checks_detect_a_dropped_handle() {
+    let w = store::load("../../scenes/stand.world".as_ref()).unwrap();
+    let passive = store::director_text(&w).replace("30.drive 26\n", "");
+    let w = store::parse_files(&store::to_text(&w), &passive).unwrap();
+    let vs = watch(&w, 120);
+    let contact = verdict(&vs, "contact_distance", 30);
+    println!("control {contact}");
+    assert!(!contact.pass && contact.worst.unwrap() > 0.5);
+    assert!(!verdict(&vs, "mesh_gaps", 31).pass);
+}

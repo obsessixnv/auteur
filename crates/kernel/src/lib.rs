@@ -8,6 +8,7 @@ mod input;
 mod scene;
 mod sim;
 mod snapshot;
+mod substeps;
 
 pub use edit::{BodyPatch, Edit};
 pub use hash::Fnv64;
@@ -17,6 +18,7 @@ pub use scene::{
 };
 pub use sim::{BodyState, Kernel, StableId, TICKS_PER_SECOND};
 pub use snapshot::Snapshot;
+pub use substeps::Substeps;
 
 /// Error type for everything that parses text or touches files.
 pub type Error = Box<dyn std::error::Error + Send + Sync>;
