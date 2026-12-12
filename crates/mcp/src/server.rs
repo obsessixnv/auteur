@@ -22,7 +22,7 @@ The world is made of text files. To change it, edit the files with your own tool
 The world file ends with `world.complete`. Before that use `owner.field value`, where the owner is `world`, `value`, `sound` or the stable ID of a body, joint, view or label. \
 A changed value reaches the running world at the next `step`, `judge`, `film` or `sync`, with no restart. \
 `judge` measures the world and gives numbers with pass or FAIL against the tolerances in the director's file. \
-Use it to find a fault and again to prove a fix. \
+Use it to find a fault and again to prove a fix. When multiple fixes pass, use `queue` with the alternative patches and leave the choice to the director. \
 Beside the world file is the director's file (same name, ending `.director`). It holds every intent, its anchors and tolerance, and `fixed` lines (`40.fixed 5.position 20` fixes one value of 5 and every value of 20). Do not change it. A world file that changes a fixed value is refused, and `judge` fails the run if the director's file differs from the values this session started with. `status` lists them.";
 
 /// A command line and where to send its answer.
@@ -56,6 +56,7 @@ impl ServerHandler for Handler {
             .iter()
             .map(|c| {
                 let schema = match c.argument {
+                    _ if c.name == "queue" => crate::queue::schema(),
                     Some((name, whole)) => json!({
                         "type": "object",
                         "properties": { name: { "type": if whole { "integer" } else { "string" } } },
@@ -85,6 +86,7 @@ impl ServerHandler for Handler {
         if let Some((name, _)) = command.argument {
             let value = request.arguments.as_ref().and_then(|a| a.get(name));
             let word = match value {
+                Some(v @ Value::Object(_)) if command.name == "queue" => v.to_string(),
                 Some(Value::String(s)) => s.clone(),
                 Some(Value::Number(n)) => n.to_string(),
                 _ => {

@@ -52,6 +52,17 @@ td.pass { color: var(--pass); } td.fail { color: var(--fail); font-weight: 600; 
 .decide { border-top: 1px solid var(--line); padding-top: 16px; display: flex; flex-direction: column; gap: 10px; }
 .decide .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 #verdict { font-family: var(--mono); font-size: 12.5px; padding: 8px 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; user-select: all; overflow-wrap: anywhere; }
+.proposal { border-top: 1px solid var(--line); padding-block: 14px; }
+.proposal h3 { font: 600 16px var(--display); margin: 0 0 5px; overflow-wrap: anywhere; }
+.proposal h4 { font-size: 15px; margin: 0; overflow-wrap: anywhere; }
+.options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(345px, 100%), 1fr)); gap: 12px; margin: 12px 0; }
+.option { border: 1px solid var(--line); border-radius: 6px; padding: 14px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.option.chosen { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.option button { margin-top: auto; align-self: flex-start; }
+.option button:disabled { opacity: .65; cursor: default; }
+.proposal summary { font-size: 13px; cursor: pointer; }
+.proposal p { margin: 4px 0; overflow-wrap: anywhere; }
+.proposal .receipt { font-size: 13px; color: var(--accent); }
 .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; }
 .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; }
 @media (max-width: 720px) { .films, .cols { grid-template-columns: minmax(0, 1fr); } }
@@ -61,6 +72,7 @@ td.pass { color: var(--pass); } td.fail { color: var(--fail); font-weight: 600; 
   <header>
     <h1>Change Review</h1>
     <span class="meta">review <span class="mono" id="rid"></span> · <span id="span"></span></span>
+    <button class="meta" type="button" id="queueLink" hidden>Decision queue</button>
     <a class="meta" href="#decision">Go to decision</a>
   </header>
 
@@ -91,8 +103,14 @@ td.pass { color: var(--pass); } td.fail { color: var(--fail); font-weight: 600; 
     </section>
   </div>
 
+  <section id="queue" hidden>
+    <h2>Decision queue</h2>
+    <p class="hint">Each option ran independently from the recorded tick. Choosing one saves your preference. The world and the film decision remain unchanged.</p>
+    <div id="proposals"></div>
+  </section>
+
   <section class="decide" id="decision">
-    <h2>Decision</h2>
+    <h2>Film decision</h2>
     <div class="row">
       <button id="approve" class="primary">Approve</button>
       <button id="reject">Reject</button>
@@ -161,6 +179,80 @@ const DATA = /*__REVIEW_DATA__*/null;
     const found = DATA.sides.map((s) => s.verdicts.find((v) => key(v) === k)), any = found.find(Boolean), tol = any.text.match(/tolerance ([^,]*)/);
     return `<tr><td class="mono">${k}</td>${found.map(cell).join("")}<td>${tol ? tol[1] : ""}</td></tr>`; }).join("");
   const local = location.hostname === "127.0.0.1" && location.pathname.startsWith(`/${DATA.id}/`);
+  // Proposal titles and changes come from the agent. Treat them as text.
+  function add(parent, tag, text = "", style = "") {
+    const el = document.createElement(tag);
+    el.textContent = text;
+    el.className = style;
+    parent.appendChild(el);
+    return el;
+  }
+  function readings(parent, result, summary) {
+    const more = add(parent, "details");
+    add(more, "summary", summary);
+    for (const v of result.judges) add(more, "p", v.text, "mono");
+    for (const sound of result.sounds) add(more, "p", sound, "mono");
+  }
+  const queue = /*__QUEUE__*/[];
+  if (queue.length) {
+    $("queue").hidden = $("queueLink").hidden = false;
+    $("queueLink").addEventListener("click", () => $("queue").scrollIntoView());
+    $("queueLink").textContent = "Decision queue · " + queue.filter(row => !row.choice).length + " pending";
+  }
+  for (const { id, proposal, choice } of queue) {
+    const group = add($("proposals"), "article", "", "proposal");
+    add(group, "h3", proposal.world);
+    add(group, "p", `From tick ${proposal.tick} · ${proposal.ticks} ticks per trial · ${id}`, "meta");
+    readings(group, proposal.before, "Original judge readings");
+    const options = add(group, "div", "", "options");
+    const receipt = add(group, "p", "", "receipt");
+    receipt.setAttribute("role", "status");
+    const buttons = [], cards = [];
+    function mark(n) {
+      buttons.forEach((b, i) => {
+        b.disabled = true;
+        if (i + 1 === n) { cards[i].className = "option chosen"; b.textContent = "Chosen"; }
+      });
+      receipt.textContent = "Saved choice · " + proposal.options[n - 1].name;
+    }
+    for (const [i, option] of proposal.options.entries()) {
+      const n = i + 1;
+      const card = add(options, "section", "", "option");
+      cards.push(card);
+      add(card, "h4", n + ". " + option.name);
+      const list = add(card, "ul", "", "changes");
+      for (const change of option.changes) add(list, "li", change);
+      const table = add(add(card, "div", "", "scroll"), "table");
+      const header = add(table, "tr");
+      for (const label of ["Judge", "Worst", "Tolerance"]) add(header, "th", label);
+      for (const v of option.result.judges) {
+        const row = add(table, "tr");
+        add(row, "td", v.judge + " " + v.subject, "mono");
+        add(row, "td", v.worst.toFixed(4) + " " + v.unit, "pass");
+        add(row, "td", v.tolerance + " " + v.unit);
+      }
+      readings(card, option.result, "Ticks and measurement counts");
+      const button = add(card, "button", "Choose option " + n);
+      buttons.push(button);
+      button.addEventListener("click", async () => {
+        const command = `eng choose ${id} ${n}`;
+        if (!local) { receipt.textContent = "Save in the project with " + command; return; }
+        buttons.forEach(b => b.disabled = true);
+        try {
+          const response = await fetch(`choose/${id}/${n}`, { method: "POST", headers: { "X-Eng-Review": DATA.id } });
+          if (!response.ok) throw Error(await response.text());
+          mark(n);
+          const pending = queue.filter(row => !row.choice && row.id !== id).length;
+          queue.find(row => row.id === id).choice = n;
+          $("queueLink").textContent = "Decision queue · " + pending + " pending";
+        } catch (error) {
+          receipt.textContent = "Could not save. " + error.message;
+          buttons.forEach(b => b.disabled = false);
+        }
+      });
+    }
+    if (choice) mark(choice);
+  }
   if (!local) document.querySelector(".decide .hint").textContent = "Choose to see the command that saves your decision in the repository.";
   async function decide(action) {
     const box = $("verdict");

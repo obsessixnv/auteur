@@ -16,7 +16,7 @@ The director's own M5 film decision remains pending.
 | 8 | Named sounds | Passed |
 | 9 | Performance | Passed |
 | 10 | Standing figure | Passed on attempt 2 |
-| 11 | Decision queue | Pending |
+| 11 | Decision queue | Passed |
 | 12 | Scale test | Pending |
 | 13 | Binary state changes and send rate | Pending |
 | 14 | Pointer, buttons, text field and menu | Pending |
@@ -519,3 +519,45 @@ default solver cost. Both leave the same judges in place.
 **For the director** — Is 4.1 cm of cumulative drift over ten seconds
 acceptable for standing? The current instantaneous speed judge passes.
 The standing result qualifies for item 17.
+
+## 11. Decision queue
+
+**Passed.** The [scripted MCP agent](night-3-reach.py) filed [both known
+fixes](../../review/queue/faabd8594fbb4923.json). No world or director
+file changed. No preference or approval was made in this repository.
+The control still exceeded the shoulder limit by 0.1284 rad over
+ticks 301–600. Each trial used the existing edit settle window,
+measuring 270 ticks and 269 pairs for sliding.
+
+```text
+$ python3 docs/milestones/night-3-reach.py
+option 1 Raise the handle 22 cm
+~ 5.position 0.3 1.5 0.6 -> 0.3 1.72 0.6
+pass contact_distance 30: worst 0.0050 m at tick 523, tolerance 0.02 m, measured at 270 of 300 ticks
+option 2 Let the shoulder bend to 0.5 rad
+~ 20.limits -2 0.1 -> -2 0.5
+pass contact_distance 30: worst 0.0052 m at tick 333, tolerance 0.02 m, measured at 270 of 300 ticks
+queue faabd8594fbb4923
+2 passing options, no edits applied
+ok tick 300 hash 2a248c84bdf64cdc
+Both fixes filed. Same tick, hash and files. No decision requested.
+$ cargo test --workspace --locked --test m4 --test m5 --test store --no-fail-fast -- m4_ m5_a_review reach_fixes invalid_set live_and_mcp_review the_director_can_decide --nocapture
+MCP and live filed the same 93334004ee5c224a, 6/6 twice, original world unchanged, test choice recorded once
+test the_agent_files_both_reach_fixes_and_does_neither ... ok
+test an_invalid_set_of_options_cannot_leave_a_partial_queue ... ok
+test m5_a_review_page_holds_the_change_both_drawn_films_and_the_judges_numbers ... ok
+```
+
+11 selected tests passed. The two processes in a disposable project use
+`test.world`, so their ID differs from the real one. A Node check of the
+page script with a test DOM and a real loopback server printed
+`2 options rendered, escaped closing script, option 2 saved, no change to file or film decision`.
+A second click, invalid number, wrong page ID and tampered evidence
+were refused. Reopening review showed the saved test preference.
+
+[0027](../decisions/0027-decision-queue.md) is provisional. Disconnect
+the queue command and page section to undo without changing film IDs.
+
+**For the director** — Which reach fix should be used? Open the local
+URL printed by `review 60` in `eng live scenes/m4_reach.world` and use
+the decision queue. A choice records the preference without applying it.

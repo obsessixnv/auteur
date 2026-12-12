@@ -248,9 +248,15 @@ impl Store {
 
     /// The same checks as a sync, without changing the running world.
     pub fn candidate(&self) -> Result<(World, Vec<Change>)> {
+        self.proposal(&read_world(&self.path)?)
+    }
+
+    /// Check an in-memory alternative against the session's approved director
+    /// and fixed values. Neither the files nor the applied world are modified.
+    pub fn proposal(&self, text: &str) -> Result<(World, Vec<Change>)> {
         let new = parse_in(
             self.path.parent().unwrap_or(Path::new(".")),
-            &read_world(&self.path)?,
+            text,
             &self.approved,
         )
         .map_err(|e| format!("{}: {e}", self.path.display()))?;

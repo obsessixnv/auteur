@@ -284,6 +284,7 @@ eng live game.world --rules rules --inputs play.log
 | `sync` | applies what changed without running a tick; lists each changed value |
 | `body ID` | position, rotation, velocity and angular velocity of one body now |
 | `judge N` | runs N ticks while the judges measure; one line per measured thing, pass or FAIL |
+| `queue JSON` | files two to eight passing alternatives for the director without changing the world or tick |
 | `review N` | compares the session's opening world with the edited file for 1 to 600 ticks and returns the director's local page, without advancing or syncing the running game |
 | `film N` | advances 1 to 600 ticks and returns local paths to 640 × 360 PNGs from the first view and an MP4 if ffmpeg is available |
 | `fork` | rebuilds the world from the bodies as they are now, as a new timeline |
@@ -306,6 +307,14 @@ Use `eng mcp game.world --rules rules --inputs play.log` over standard input and
 Look at `result.content[0].text` and `result.isError`. A tool error can say `error at tick 0: ...`. A successful judge call can still show failing judges. Read the counts. Use `{}` for status, sync and fork, `{"id":10}` for body, `{"file":"save.txt"}` for snapshot and `{"ticks":60}` for step, judge, review or film. Close stdin to leave MCP. Only live accepts `quit`.
 
 Open the returned picture paths locally. The film report compares the mean time to draw and save a PNG with a 40 ms budget. The first frame includes warmup work, so even a successful one-frame preview can show `OVER BUDGET`. Use a longer film to measure speed. Review compares both versions from tick 0 without advancing this session. Leave the director's decision to the director.
+
+When more than one fix passes, keep the world synced and file them together. Use a short name and a map of world keys to one-line replacement values. Use `null` to remove a key. The server runs the baseline and each option from the same current snapshot for 1 to 600 ticks. Give physical edits enough ticks for the normal settling rule and measurements. An option that fails or loses a judge refuses the whole filing.
+
+```text
+queue {"ticks":300,"options":[{"name":"Raise the handle 22 cm","set":{"5.position":"0.3 1.72 0.6"}},{"name":"Let the shoulder bend to 0.5 rad","set":{"20.limits":"-2 0.5"}}]}
+```
+
+MCP accepts the same JSON object as the `proposal` argument to `queue`. Each option must change different values or give them different settings. The review page lists the queue and saves the director's choice separately from film approval. A choice records the preference only. The [reach script](milestones/night-3-reach.py) files the example on `scenes/m4_reach.world`.
 
 Other commands:
 

@@ -27,7 +27,7 @@ impl Drop for Listener {
 }
 
 impl Listener {
-    pub fn new(page: String, id: String) -> Result<Self> {
+    pub fn new(page: String, id: String, choices: Vec<String>) -> Result<Self> {
         let socket = TcpListener::bind((Ipv4Addr::LOCALHOST, 0))?;
         let addr = socket.local_addr()?;
         let path = format!("/{id}/{:016x}/", RandomState::new().hash_one(&id));
@@ -42,7 +42,7 @@ impl Listener {
                         break;
                     }
                     let Ok(mut stream) = incoming else { break };
-                    let _ = respond(&mut stream, &path, &page, &id);
+                    let _ = respond(&mut stream, &path, &page, &id, &choices);
                 }
             })?;
         Ok(Self { url, addr, running })
@@ -51,7 +51,13 @@ impl Listener {
 
 /// A browser may read the page and post an empty, same-origin decision.
 /// A separate site cannot submit a form to this endpoint.
-fn respond(stream: &mut TcpStream, path: &str, page: &str, id: &str) -> Result<()> {
+fn respond(
+    stream: &mut TcpStream,
+    path: &str,
+    page: &str,
+    id: &str,
+    choices: &[String],
+) -> Result<()> {
     let host = stream.local_addr()?.to_string();
     stream.set_read_timeout(Some(Duration::from_secs(2)))?;
     stream.set_write_timeout(Some(Duration::from_secs(5)))?;
@@ -78,10 +84,23 @@ fn respond(stream: &mut TcpStream, path: &str, page: &str, id: &str) -> Result<(
     let mut message = String::new();
     let (status, kind, body) = match (method, target.strip_prefix(path)) {
         (Some("GET"), Some("")) if local => ("200 OK", "text/html", page),
-        (Some("POST"), Some(action @ ("approve" | "reject")))
-            if local && same_origin && matching =>
+        (Some("POST"), Some(action))
+            if local
+                && same_origin
+                && matching
+                && (matches!(action, "approve" | "reject") || action.starts_with("choose/")) =>
         {
-            let status = match super::decide(id, action) {
+            let result = if let Some(option) = action.strip_prefix("choose/") {
+                let (key, number) = option.split_once('/').unwrap_or_default();
+                if choices.iter().any(|k| k == key) {
+                    super::choose(key, number.parse().unwrap_or(0))
+                } else {
+                    Err("no matching pending entry on this page".into())
+                }
+            } else {
+                super::decide(id, action)
+            };
+            let status = match result {
                 Ok(file) => {
                     message.push_str(&format!("Saved in {}", file.display()));
                     "201 Created"

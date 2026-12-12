@@ -176,7 +176,8 @@ fn m4_the_judges_show_the_fault_and_prove_the_fix_over_mcp() {
     assert_eq!(
         names,
         [
-            "body", "film", "fork", "judge", "review", "snapshot", "status", "step", "sync"
+            "body", "film", "fork", "judge", "queue", "review", "snapshot", "status", "step",
+            "sync"
         ]
     );
 
@@ -852,4 +853,169 @@ fn sounds_are_listed_by_input_tick_over_cli_live_and_mcp() {
     drop(server.stdin);
     assert!(shell.child.wait().unwrap().success());
     assert!(server.child.wait().unwrap().success());
+}
+
+const REACH_OPTIONS: &str = include_str!("../../../review/reach-options.json");
+
+fn reach_project(name: &str) -> PathBuf {
+    let dir = project(name);
+    for ext in ["world", "director"] {
+        std::fs::copy(
+            format!("../../scenes/m4_reach.{ext}"),
+            dir.join(format!("test.{ext}")),
+        )
+        .unwrap();
+    }
+    dir
+}
+
+#[test]
+fn the_agent_files_both_reach_fixes_and_does_neither() {
+    use std::fs;
+    let project = reach_project("queue");
+    let world = project.join("test.world");
+    let files = || {
+        (
+            fs::read(&world).unwrap(),
+            fs::read(world.with_extension("director")).unwrap(),
+        )
+    };
+    let saved = files();
+    let mut mcp = initialize(Process::at("mcp", Path::new("test.world"), &project));
+    let before = tool(&mut mcp, 2, "judge", r#"{"ticks":300}"#).0;
+    assert!(before.contains("FAIL joint_limits 20:"));
+    let proposal = REACH_OPTIONS.replace('\n', " ");
+    let args = format!(r#"{{"proposal":{proposal}}}"#);
+    let (result, error) = tool(&mut mcp, 3, "queue", &args);
+    assert!(!error, "{result}");
+    assert!(result.contains("2 passing options, no edits applied"));
+    let field = |key| result.lines().find_map(|s| s.strip_prefix(key)).unwrap();
+    let id = field("queue ");
+    let file = project.join(format!("review/queue/{id}.json"));
+    assert_eq!(
+        fs::canonicalize(field("file ")).unwrap(),
+        fs::canonicalize(&file).unwrap()
+    );
+    let json = fs::read_to_string(&file).unwrap();
+    assert!(json.contains("~ 5.position 0.3 1.5 0.6 -> 0.3 1.72 0.6"));
+    assert!(json.contains("~ 20.limits -2 0.1 -> -2 0.5"));
+    assert_eq!(json.matches(r#""worstTick":"#).count(), 18);
+    for option in result.split("\noption ").skip(1) {
+        assert_eq!(option.lines().filter(|l| l.starts_with("pass ")).count(), 6);
+        assert!(!option.contains("FAIL"));
+    }
+    assert_eq!(before.lines().last(), result.lines().last());
+    let status = tool(&mut mcp, 4, "status", "{}").0;
+    assert_eq!(status.lines().last(), before.lines().last());
+    assert_eq!(files(), saved);
+    // Compare the undo-free path across separate processes.
+    drop(mcp.stdin);
+    assert!(mcp.child.wait().unwrap().success());
+    let mut p = Process::at("live", Path::new("test.world"), &project);
+    assert_eq!(live(&mut p, "judge 300"), before);
+    assert_eq!(live(&mut p, &format!("queue {proposal}")), result);
+    assert_eq!(
+        fs::read_dir(project.join("review/queue")).unwrap().count(),
+        1
+    );
+    let choice = project.join(format!("review/choices/{id}.json"));
+    assert!(!choice.exists());
+    let reply = live(&mut p, "review 4");
+    if reply.contains("this machine cannot draw") {
+        // The queue and the offline director path work without a GPU.
+        let output = Command::new(env!("CARGO_BIN_EXE_eng"))
+            .current_dir(&project)
+            .args(["choose", id, "2"])
+            .output()
+            .unwrap();
+        assert!(output.status.success());
+        println!("No adapter for review. Verified the offline queue record.");
+    } else {
+        let field = |key| reply.lines().find_map(|s| s.strip_prefix(key)).unwrap();
+        let review = field("review ");
+        let url = field("director ");
+        let page = browser(url, "", review);
+        assert!(page.contains(id) && page.contains("Raise the handle 22 cm"));
+        assert!(page.contains("Let the shoulder bend to 0.5 rad") && page.contains("0.0052 m"));
+        let decide = |n| browser(url, &format!("choose/{id}/{n}"), review);
+        assert!(decide(0).starts_with("HTTP/1.1 409"));
+        assert!(decide(3).starts_with("HTTP/1.1 409"));
+        assert!(browser(url, "choose/../../../1", review).starts_with("HTTP/1.1 409"));
+        assert!(browser(url, &format!("choose/{id}/1"), "wrong").starts_with("HTTP/1.1 404"));
+        assert!(!choice.exists());
+        fs::write(&file, json.replace("22 cm", "99 cm")).unwrap();
+        assert!(decide(2).starts_with("HTTP/1.1 409"));
+        assert!(!choice.exists());
+        fs::write(&file, &json).unwrap();
+        assert!(decide(2).starts_with("HTTP/1.1 201"));
+        assert!(decide(1).starts_with("HTTP/1.1 409"));
+        let another = live(&mut p, "review 4");
+        let page = another
+            .lines()
+            .find_map(|s| s.strip_prefix("page "))
+            .unwrap();
+        assert!(fs::read_to_string(page).unwrap().contains(r#""choice":2"#));
+    }
+    let record = fs::read_to_string(&choice).unwrap();
+    assert!(record.contains(r#""option": 2"#) && record.contains("~ 20.limits"));
+    assert!(record.contains(id) && !record.contains("~ 5.position"));
+    assert!(!project.join("review/records").exists());
+    assert_eq!(fs::read_to_string(&file).unwrap(), json);
+    assert_eq!(files(), saved);
+    assert!(live(&mut p, "judge 300").contains("FAIL joint_limits 20:"));
+    println!(
+        "MCP and live filed the same {id}, 6/6 twice, original world unchanged, test choice recorded once"
+    );
+}
+
+#[test]
+fn an_invalid_set_of_options_cannot_leave_a_partial_queue() {
+    use std::fs;
+    let dir = reach_project("bad-queue");
+    let mut p = Process::at("live", Path::new("test.world"), &dir);
+    let before = live(&mut p, "judge 300");
+    let proposal = REACH_OPTIONS.replace('\n', " ");
+    let unfiled = || assert!(!dir.join("review/queue").exists());
+    for (bad, reason) in [
+        (proposal.replace("300", "10"), "failed or removed"),
+        (proposal.replace("-2 0.5", "-2 0.11"), "failed or removed"),
+        (proposal.replace("20.limits", "30.tolerance"), "director"),
+        (proposal.replace("20.limits", "30.drive"), "director"),
+        (
+            proposal.replace("-2 0.5", "-2 0.5\\n30.tolerance 1"),
+            "one line",
+        ),
+        (
+            proposal
+                .replace("20.limits", "5.position")
+                .replace("-2 0.5", "0.3 1.72 0.6"),
+            "different change",
+        ),
+        (proposal.replace("20.limits", "invalid.key"), "stable ID"),
+        (
+            proposal.replace("20.limits", "world.complete"),
+            "invalid world key",
+        ),
+        (proposal.replace("300", "0"), "1 to 600"),
+        (proposal.replace("300", "601"), "1 to 600"),
+    ] {
+        let result = live(&mut p, &format!("queue {bad}"));
+        let last = result.lines().last().unwrap();
+        assert!(
+            last.starts_with("error") && last.contains(reason),
+            "{reason} {last}"
+        );
+        assert_eq!(live(&mut p, "status").lines().last(), before.lines().last());
+        unfiled();
+    }
+    let director = dir.join("test.director");
+    fs::write(
+        &director,
+        format!("{}\n40.fixed 5\n", fs::read_to_string(&director).unwrap()),
+    )
+    .unwrap();
+    assert!(live(&mut p, &format!("queue {proposal}")).contains("refused queue: director"));
+    let mut fresh = Process::at("live", Path::new("test.world"), &dir);
+    assert!(live(&mut fresh, &format!("queue {proposal}")).contains("fixed by 40"));
+    unfiled();
 }

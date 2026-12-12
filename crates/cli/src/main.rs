@@ -28,6 +28,7 @@ usage:
   eng diff <old world> <new world>
   eng review <old world> <new world> --ticks N --out <page.html> [--every K]
   eng decide <review-id> approve|reject
+  eng choose <queue-id> <option-number>
   eng convert <scene> --out <world>
 
 review runs both world files for N ticks and writes one HTML page that plays
@@ -490,6 +491,14 @@ fn main_inner() -> Result<()> {
                 println!("{sound}");
             }
             println!("review {}", page.id);
+            Ok(())
+        }
+        "choose" => {
+            args.allow(&[])?;
+            let [id, number] = args.positional.as_slice() else {
+                return Err("expected eng choose <queue-id> <option-number>".into());
+            };
+            println!("{}", review::choose(id, number.parse()?)?.display());
             Ok(())
         }
         "decide" => {

@@ -7,6 +7,7 @@
 //! An agent changes a world by editing its text files with its own tools, and
 //! uses these commands to run the world and to measure it.
 
+mod queue;
 pub mod review;
 mod server;
 
@@ -69,6 +70,11 @@ pub const COMMANDS: &[Command] = &[
         name: "film",
         argument: Some(("ticks", true)),
         about: "Apply what changed in the files, then run this many ticks and draw the world after each one, seen from the first view of the world file. Gives the path of one PNG picture per tick, 640 by 360, and of `film.mp4` if ffmpeg is on the machine. Read a picture to look at the world. Drawing only reads the world: the ticks and hashes are those `step` would give. At most 600 ticks in one call.",
+    },
+    Command {
+        name: "queue",
+        argument: Some(("proposal", false)),
+        about: "File two to eight distinct passing fixes in the director's queue without applying any. Supply ticks (1 to 600) and options, each with a name and a set of world keys and their proposed text values (null removes a key). Use a synced session. Each fix runs on a separate copy with the normal judge and settle rules. The review page shows the queue.",
     },
     Command {
         name: "review",
@@ -161,6 +167,9 @@ impl Session {
             .iter()
             .find(|c| c.name == name)
             .ok_or_else(|| format!("unknown command `{name}`"))?;
+        if name == "queue" {
+            return queue::file(self, line.trim_start()[name.len()..].trim(), out);
+        }
         let argument = words.next();
         if words.next().is_some() || argument.is_some() != command.argument.is_some() {
             return Err(match command.argument {

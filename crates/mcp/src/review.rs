@@ -6,7 +6,10 @@
 //! changed values and the judges' numbers. The pictures are in the page
 //! itself. The page is `review/page.html`; this module only makes its data.
 
+mod choices;
 mod local;
+pub use choices::choose;
+pub(crate) use choices::{file_options, relative};
 mod record;
 
 pub(crate) use local::Listener;
@@ -151,6 +154,7 @@ pub struct Page {
     pub fragment: String,
     pub id: String,
     facts: Value,
+    pending_choices: Vec<String>,
 }
 
 impl Page {
@@ -183,7 +187,7 @@ impl Page {
         let path = self.remember()?.with_extension("html");
         let file = self.file();
         std::fs::write(&path, &file)?;
-        let listener = Listener::new(file, self.id.clone())?;
+        let listener = Listener::new(file, self.id.clone(), self.pending_choices.clone())?;
         Ok((path, listener))
     }
 }
@@ -237,6 +241,14 @@ pub fn page(o: &Options, old: &World, new: &World) -> Result<Page> {
         "view": seen_from, "changes": changes, "sides": [left, right]
     });
     let id = record::id(&facts);
+    // Queue choices are independent of approval of this particular film.
+    let queue = choices::entries()?;
+    let pending_choices = queue
+        .iter()
+        .filter(|v| v["choice"].is_null())
+        .filter_map(|v| v["id"].as_str().map(str::to_owned))
+        .collect();
+    let queue = rmcp::serde_json::to_string(&queue)?.replace('<', "\\u003c");
     let data = format!(
         "{{\"id\":\"{id}\",\"ticks\":{},\"judgeFrom\":{},\"every\":{},\"ticksPerSecond\":{},\"width\":{},\"height\":{},\"view\":{},\"changes\":[{}],\"sides\":[{before},{after}]}}",
         o.ticks,
@@ -254,7 +266,8 @@ pub fn page(o: &Options, old: &World, new: &World) -> Result<Page> {
         "review/page.html has one data slot"
     );
     Ok(Page {
-        fragment: PAGE.replace(SLOT, &data),
+        fragment: PAGE.replace(SLOT, &data).replace("/*__QUEUE__*/[]", &queue),
+        pending_choices,
         id,
         facts,
     })
