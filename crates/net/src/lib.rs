@@ -1,8 +1,8 @@
 //! One world on several machines: the host sends state
 //! (docs/decisions/0014).
 //!
-//! The host runs the rules and the kernel and sends the state of every moving
-//! body each tick. A client sends what its player holds. It shows the other
+//! The host runs the rules and the kernel and sends binary changes since each peer’s last
+//! confirmed state. A client sends what its player holds. It shows the other
 //! bodies as the host had them a little in the past, smoothed, and its own
 //! body where it will be: it runs its own inputs again on top of every state
 //! the host sends, in a small world of its own in which every other body is
@@ -19,12 +19,13 @@ pub mod room;
 mod client;
 mod host;
 mod line;
+mod state;
 
 pub use client::{Client, Shown};
 pub use host::{Host, Tick, check};
 pub use line::{Conditions, Line};
 
-use kernel::{BodyKind, BodyState, Kernel, Result};
+use kernel::{BodyKind, Kernel};
 use std::collections::BTreeSet;
 
 /// How many of its last inputs a client sends with every packet. A packet
@@ -91,45 +92,4 @@ impl Contacts {
         self.touching = now;
         events
     }
-}
-
-/// The states of bodies as words: for each, the ID and thirteen numbers.
-fn states_text(out: &mut String, bodies: &[BodyState]) {
-    use std::fmt::Write;
-    for b in bodies {
-        write!(out, " {}", b.id).unwrap();
-        let numbers = (b.position.iter())
-            .chain(&b.rotation)
-            .chain(&b.linear_velocity)
-            .chain(&b.angular_velocity);
-        for n in numbers {
-            write!(out, " {n}").unwrap();
-        }
-    }
-}
-
-/// Reads what [`states_text`] writes.
-fn states_of(words: &[&str]) -> Result<Vec<BodyState>> {
-    if !words.len().is_multiple_of(14) {
-        return Err("a state has 14 words per body".into());
-    }
-    let mut out = Vec::with_capacity(words.len() / 14);
-    for w in words.chunks(14) {
-        let id: u64 = w[0].parse().map_err(|_| "bad body ID in a state")?;
-        let mut n = [0f32; 13];
-        for (n, word) in n.iter_mut().zip(&w[1..]) {
-            *n = word.parse().map_err(|_| "bad number in a state")?;
-            if !n.is_finite() {
-                return Err("a number in a state is not finite".into());
-            }
-        }
-        out.push(BodyState {
-            id,
-            position: [n[0], n[1], n[2]],
-            rotation: [n[3], n[4], n[5], n[6]],
-            linear_velocity: [n[7], n[8], n[9]],
-            angular_velocity: [n[10], n[11], n[12]],
-        });
-    }
-    Ok(out)
 }

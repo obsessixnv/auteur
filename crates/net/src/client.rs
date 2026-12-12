@@ -1,6 +1,6 @@
 //! A client: shows the host's world, and its own body ahead of it.
 
-use crate::{Event, INPUTS_PER_PACKET, Line, SHOWN_BEHIND, states_of};
+use crate::{Event, INPUTS_PER_PACKET, Line, SHOWN_BEHIND, state};
 use kernel::{BodyKind, BodyPatch, BodyState, Edit, Input, Kernel, Result, Scene};
 use std::collections::{BTreeMap, VecDeque};
 
@@ -11,9 +11,6 @@ const OFFSET_KEPT: f32 = 0.85;
 /// A difference larger than this, in metres, is not smoothed: the body was
 /// put somewhere else, and is shown there at once.
 const OFFSET_LIMIT: f32 = 3.0;
-
-/// How many states are kept behind the shown tick.
-const STATES_KEPT: u64 = 30;
 
 /// What a client shows in a frame.
 #[derive(Clone, Debug)]
@@ -124,9 +121,7 @@ impl Client {
             self.asked = true;
         }
         self.fresh = false;
-        for line in self.line.frame(now) {
-            self.take_in(&line)?;
-        }
+        self.receive(now)?;
         if self.left {
             return Ok(());
         }
@@ -147,7 +142,13 @@ impl Client {
         let texts: Vec<String> = self.recent.iter().map(Input::to_text).collect();
         self.line.send_fast(
             now,
-            format!("in {} {} {}", self.number, texts.len(), texts.join("|")),
+            format!(
+                "in {}@{} {} {}",
+                self.number,
+                self.newest.map_or(0, |(t, _)| t),
+                texts.len(),
+                texts.join("|")
+            ),
         );
         self.ahead.push_back((self.number, input.clone()));
 
@@ -159,15 +160,32 @@ impl Client {
     /// The last frame on a reliable local link must show the exact
     /// authoritative state, including edits that arrived with the end.
     pub fn finish(&mut self, tick: u64) -> Result<Shown> {
-        for line in self.line.frame(tick) {
-            self.take_in(&line)?;
-        }
+        self.receive(tick)?;
         if !self.states.contains_key(&tick) {
             return Err(format!("missing final host state at tick {tick}").into());
         }
         self.own = None;
         self.shown_at = Some(tick as f64);
         self.shown().ok_or("missing final host world".into())
+    }
+
+    fn receive(&mut self, now: u64) -> Result<()> {
+        for packet in self.line.packets(now) {
+            if packet.first() != Some(&state::MARKER) {
+                self.take_in(std::str::from_utf8(&packet)?)?;
+                continue;
+            }
+            if let Some(state::Sample { tick, used, bodies }) =
+                state::decode(&packet, &self.states)?
+            {
+                if self.newest.is_none_or(|(newest, _)| tick > newest) {
+                    self.newest = Some((tick, used));
+                    self.fresh = true;
+                }
+                self.states.insert(tick, bodies);
+            }
+        }
+        Ok(())
     }
 
     fn take_in(&mut self, line: &str) -> Result<()> {
@@ -202,23 +220,6 @@ impl Client {
                     return Err(bad().into());
                 };
                 self.events.push(Event { tick, body1, body2 });
-            }
-            "st" => {
-                let words: Vec<&str> = rest.split(' ').collect();
-                if words.len() < 3 {
-                    return Err(bad().into());
-                }
-                let tick: u64 = words[0].parse().map_err(|_| bad())?;
-                let used: u64 = words[1].parse().map_err(|_| bad())?;
-                let bodies = states_of(&words[3..])?;
-                if words[2].parse() != Ok(bodies.len()) {
-                    return Err(bad().into());
-                }
-                if self.newest.is_none_or(|(newest, _)| tick > newest) {
-                    self.newest = Some((tick, used));
-                    self.fresh = true;
-                }
-                self.states.insert(tick, bodies);
             }
             _ => return Err(bad().into()),
         }
@@ -332,7 +333,7 @@ impl Client {
             _ => wanted,
         };
         self.shown_at = Some(next);
-        let oldest = (next as u64).saturating_sub(STATES_KEPT);
+        let oldest = (next as u64).saturating_sub(state::RETAIN);
         self.states = self.states.split_off(&oldest);
     }
 
@@ -359,7 +360,11 @@ impl Client {
         };
         let mut bodies: Vec<BodyState> = (world.bodies.iter())
             .map(|body| {
-                let find = |s: &Vec<BodyState>| s.iter().find(|s| s.id == body.id).cloned();
+                let find = |s: &Vec<BodyState>| {
+                    s.binary_search_by_key(&body.id, |b| b.id)
+                        .ok()
+                        .map(|i| s[i])
+                };
                 match (find(a.1), find(b.1)) {
                     (Some(a), Some(b)) => between(&a, &b, part),
                     (Some(s), None) | (None, Some(s)) => s,

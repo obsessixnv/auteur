@@ -145,6 +145,7 @@ pub fn host(args: &Args) -> Result<()> {
                     // Ordered after every edit (including the outcome) and
                     // the last set of positions. Keep the connection open
                     // until the peer has displayed that exact state.
+                    host.finish_local();
                     peer.control(&format!("end {}", host.tick()));
                     ending = Some(Instant::now());
                 }

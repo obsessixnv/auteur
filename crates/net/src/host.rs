@@ -1,8 +1,8 @@
 //! The host: the one world, and what each peer is sent of it.
 
-use crate::{Contacts, Event, INPUT_QUEUE, Line, QUIET_TICKS, states_text};
+use crate::{Contacts, Event, INPUT_QUEUE, Line, QUIET_TICKS, state};
 use kernel::{BodyKind, Edit, Input, Kernel, Result, Scene};
-use std::collections::BTreeMap;
+use std::{collections::BTreeMap, sync::Arc};
 
 /// Where a peer is on its way in and out.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -17,6 +17,7 @@ enum Stage {
 
 struct Peer {
     line: Line,
+    states: state::Sender,
     player: u32,
     stage: Stage,
     /// Inputs that have arrived and are not yet used, by their number.
@@ -94,6 +95,7 @@ impl Host {
         let player = self.peers.len() as u32 + 2;
         self.peers.push(Peer {
             line,
+            states: state::Sender::default(),
             player,
             stage: Stage::Linked,
             inputs: BTreeMap::new(),
@@ -188,19 +190,16 @@ impl Host {
             .map(|e| format!("edit {}", e.to_text()))
             .chain((events.iter()).map(|e| format!("event {} {} {}", e.tick, e.body1, e.body2)))
             .collect();
-        let moving: Vec<u64> = (structure.bodies.iter())
-            .filter(|b| b.kind == BodyKind::Dynamic)
-            .map(|b| b.id)
-            .collect();
-        let mut bodies = self.kernel.bodies();
-        bodies.retain(|b| moving.binary_search(&b.id).is_ok());
-        let mut state = String::new();
-        states_text(&mut state, &bodies);
         let tick = self.kernel.tick();
+        let sample = tick.is_multiple_of(state::INTERVAL) || edits.iter().any(|e| {
+            matches!(e, Edit::Set(_, p) if p.linear_velocity.is_some() || p.position.is_some())
+        });
+        let mut bodies = None;
         self.events.extend(events);
 
         let mut world: Option<Scene> = None;
         for peer in &mut self.peers {
+            let joining = peer.stage == Stage::Asked;
             match peer.stage {
                 Stage::Linked | Stage::Gone => continue,
                 Stage::Asked => {
@@ -221,18 +220,44 @@ impl Host {
                     }
                 }
             }
-            peer.line.send_fast(
-                now,
-                format!("st {tick} {} {}{state}", peer.used, bodies.len()),
-            );
+            if joining || sample {
+                let current = bodies.get_or_insert_with(|| moving(&mut self.kernel));
+                let packet = peer.states.encode(tick, peer.used, current.clone());
+                peer.line.send_packet(now, packet);
+            }
         }
         Ok(())
     }
+
+    /// The ordered loopback stream must include the exact final tick,
+    /// even when the last input fell between scheduled samples.
+    pub fn finish_local(&mut self) {
+        let tick = self.tick();
+        let mut bodies = None;
+        for peer in &mut self.peers {
+            if peer.stage == Stage::Joined && peer.line.is_local() && !peer.states.sent(tick) {
+                let current = bodies.get_or_insert_with(|| moving(&mut self.kernel));
+                let packet = peer.states.encode(tick, peer.used, current.clone());
+                peer.line.send_packet(tick, packet);
+            }
+        }
+    }
+}
+
+fn moving(kernel: &mut Kernel) -> Arc<[kernel::BodyState]> {
+    let mut bodies = kernel.bodies();
+    let mut definition = kernel.structure().bodies.iter();
+    bodies.retain(|b| {
+        let info = definition.next().expect("one definition per body");
+        debug_assert_eq!(b.id, info.id);
+        info.kind == BodyKind::Dynamic
+    });
+    bodies.into()
 }
 
 /// True for an edit a client must be told of: one that changes what the
-/// world is made of. Where a moving body is and how fast it goes is in every
-/// state, so an edit of only that is not sent.
+/// world is made of. A sampled change to a moving pose or velocity already travels in
+/// the binary patch. Sending the same edit reliably would duplicate it.
 fn changes_the_world(edit: &Edit, fixed: &impl Fn(u64) -> bool) -> bool {
     match edit {
         Edit::Set(id, p) => {
@@ -264,6 +289,10 @@ impl Peer {
     }
 
     fn inputs_in(&mut self, newest: &str, count: &str, inputs: &str) -> Option<()> {
+        let (newest, confirmed) = match newest.split_once('@') {
+            Some((number, tick)) => (number, tick.parse::<u64>().ok()?),
+            None => (newest, 0),
+        };
         let newest: u64 = newest.parse().ok()?;
         let count: u64 = count.parse().ok()?;
         let inputs: Vec<&str> = inputs.split('|').collect();
@@ -287,6 +316,7 @@ impl Peer {
                 self.inputs.entry(number).or_insert(input);
             }
         }
+        self.states.confirm(confirmed);
         self.quiet = 0;
         Some(())
     }

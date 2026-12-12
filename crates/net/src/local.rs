@@ -53,7 +53,7 @@ impl Listener {
 #[derive(Default)]
 struct Queues {
     outgoing: VecDeque<u8>,
-    incoming: Vec<String>,
+    incoming: Vec<Vec<u8>>,
 }
 
 #[derive(Default, Clone)]
@@ -68,11 +68,11 @@ impl End {
         bytes.extend(data);
     }
 
-    pub(crate) fn send(&self, text: &str) {
-        self.queue(GAME, text.as_bytes());
+    pub(crate) fn send(&self, packet: &[u8]) {
+        self.queue(GAME, packet);
     }
 
-    pub(crate) fn receive(&self) -> Vec<String> {
+    pub(crate) fn receive(&self) -> Vec<Vec<u8>> {
         std::mem::take(&mut self.0.borrow_mut().incoming)
     }
 }
@@ -172,10 +172,10 @@ impl Socket {
             if end > self.bytes.len() {
                 break;
             }
-            let text = std::str::from_utf8(&self.bytes[used + 5..end])?.to_owned();
+            let payload = &self.bytes[used + 5..end];
             match self.bytes[used + 4] {
-                GAME => queues.incoming.push(text),
-                WINDOW => controls.push(text),
+                GAME => queues.incoming.push(payload.to_vec()),
+                WINDOW => controls.push(std::str::from_utf8(payload)?.to_owned()),
                 _ => return Err("unknown local channel".into()),
             }
             used = end;

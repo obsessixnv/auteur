@@ -73,7 +73,7 @@ pub struct Line {
     lag_fraction: u64,
     random: u64,
     /// What waits to go: the frame it goes in, whether it is sure, the line.
-    waiting: Vec<(u64, bool, String)>,
+    waiting: Vec<(u64, bool, Vec<u8>)>,
     /// The frame the last sure message goes in: none may go before it.
     last_sure: u64,
     count: Count,
@@ -82,6 +82,10 @@ pub struct Line {
 impl Line {
     pub fn new(end: link::End, conditions: Conditions) -> Self {
         Self::with(Transport::Simulated(Box::new(end)), conditions)
+    }
+
+    pub(crate) fn is_local(&self) -> bool {
+        matches!(self.end, Transport::Local(_))
     }
 
     pub(crate) fn local(end: crate::local::End) -> Self {
@@ -133,6 +137,10 @@ impl Line {
 
     /// Sends a line that may be lost, and may pass or be passed by others.
     pub fn send_fast(&mut self, now: u64, line: String) {
+        self.send_packet(now, line.into_bytes());
+    }
+
+    pub(crate) fn send_packet(&mut self, now: u64, line: Vec<u8>) {
         self.count.fast_sent += 1;
         self.count.payload_bytes += line.len() as u64;
         if let Transport::Local(end) = &self.end {
@@ -149,6 +157,7 @@ impl Line {
 
     /// Sends a line that comes once, after every sure line sent before it.
     pub fn send_sure(&mut self, now: u64, line: String) {
+        let line = line.into_bytes();
         self.count.sure_sent += 1;
         self.count.payload_bytes += line.len() as u64;
         if let Transport::Local(end) = &self.end {
@@ -167,6 +176,14 @@ impl Line {
 
     /// Runs one frame: sends what is due and gives what has arrived.
     pub fn frame(&mut self, now: u64) -> Vec<String> {
+        // The host accepts text only. Bad input is one refused line.
+        self.packets(now)
+            .into_iter()
+            .map(|p| String::from_utf8(p).unwrap_or_default())
+            .collect()
+    }
+
+    pub(crate) fn packets(&mut self, now: u64) -> Vec<Vec<u8>> {
         let end = match &mut self.end {
             Transport::Local(end) => return end.receive(),
             Transport::Simulated(end) => end,
@@ -175,13 +192,9 @@ impl Line {
             (self.waiting.drain(..)).partition(|(at, ..)| *at <= now);
         self.waiting = waiting;
         for (_, sure, line) in due {
-            if sure {
-                end.send(line);
-            } else {
-                end.send_fast(line);
-            }
+            end.packet(line, sure);
         }
-        end.frame()
+        end.packets()
     }
 
     pub fn count(&self) -> Count {
