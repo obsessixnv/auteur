@@ -1,0 +1,16 @@
+0 1 +up
+0 2 +down
+68 1 -up
+68 2 -down
+70 1 +up
+70 2 +down
+72 1 -up
+72 2 -down
+73 1 +up
+73 2 +down
+74 1 -up
+74 2 -down
+75 1 +up +down
+75 2 +down +up
+76 1 -up -down
+76 2 -up -down

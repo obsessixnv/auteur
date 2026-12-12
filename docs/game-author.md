@@ -40,14 +40,14 @@ world.complete
 
 A world needs a view only if you want pictures of it. A rule can move a view (section 2).
 
-**Values** are numbers with a name: the state of your game that is not a body. A score, whose turn it is, a setting, how many shots are left. Rules read and set them. A name is lower-case letters, digits and `_`.
+**Values** are numbers with a name: the state of your game that is not a body. A score, whose turn it is, a setting, how many shots are left. Rules read and set them. Value names, action names and result words match `[a-z_][a-z0-9_]*`.
 
 ```text
 value.turns 0
 value.cell 1                   # a value that never changes is a constant your rules read
 ```
 
-**Labels** are lines of text drawn in the world. `{name}` in the text shows the value of that name, so a label follows the game by itself. A label faces the view. Letters are drawn as capitals.
+**Labels** are lines of text drawn in the world. `{name}` in the text shows the value of that name, so a label follows the game by itself. A label faces the view. Letters are drawn as dark capitals, with no background of their own. The empty scene has a pale grey background. Leave a light surface behind the words and keep other bodies out of the way. The alphabet covers A–Z, digits, spaces and ` :.,-+=/!%()<>`. Other characters appear as question marks.
 
 ```text
 60.label TURNS: {turns}
@@ -196,13 +196,13 @@ rule("steer", (world) => {
 
 What you must know:
 
-- **A rule keeps no state.** The loader accepts direct `rule("name", callback)` registrations, synchronous helpers and `const` literal data at file scope. Constants are frozen. Put `let` and scratch arrays inside a function. Use `world.value` and `world.set` for anything the game must remember between ticks.
+- **A rule keeps no state.** The loader accepts direct `rule("name", callback)` registrations, synchronous helpers and `const` literal data at file scope. Give every rule a distinct nonempty name. Constants are frozen. Put `let` and scratch arrays inside a function. Use `world.value` and `world.set` for anything the game must remember between ticks.
 - Each rule has 250 ms to return. A timeout names the rule and discards all commands for that tick.
 - **Commands take effect together, after the last rule of the tick**, in this order whatever order you made them in: remove, add, place and turn, stop, push, set, look, report. A rule does not see what any rule asked for in the same tick: after `world.set("turns", 3)`, `world.value("turns")` is still the old number until the next tick. Rules run in the order of their names; if two rules set one value, the later one stands.
-- **Say how the game ends.** `world.report("won", score)` states the outcome. The world goes on; `world.outcome` is then set, and your rules decide what a finished game does (usually `if (world.outcome) return;`).
+- **Say how the game ends.** `world.report("won", score)` states the outcome. Omit the score for 0. The world goes on; `world.outcome` is then set, and your rules decide what a finished game does (usually `if (world.outcome) return;`).
 - **Do not write a size twice.** A rule can read `body.shape`, so a radius or the size of a plate is in the world file only. A number your rules need that is not a size is a value in the world file (`value.cell 1`).
 - **`touching` is what the physics found in the tick before.** Before the first tick nothing touches, and a rule sees that two bodies touch one tick after they first do.
-- A body added with `world.add` is there from the next tick. Give it its velocity in `add`; a `push` on it in the same tick is an error.
+- A body added with `world.add` is there from the next tick. Give it its velocity in `add`; a `push` on it in the same tick is an error. You cannot remove a body while a joint refers to it.
 - `set` on a value the world file does not declare is an error, so a slip in a name does not make a new value.
 - No clock and no chance: `Date` is not there and `Math.random` throws. Use `world.tick`. `Math` functions give the same bits on every machine.
 - Numbers must be finite. `world.body(id)` and `world.view(id)` are `undefined` for an ID that is not there: check them.
@@ -229,15 +229,19 @@ Input is what each player holds: named actions. You choose the names; the engine
 31 2 +aim=110                  # player 2 holds `aim` with the value 110
 ```
 
-A value is a whole number, 1 if not given. Ticks must not go back. A press is two lines: `+fire` at one tick and `-fire` at the next; in the first of those ticks `player.pressed("fire")` is true.
+A held value is a signed 32-bit whole number other than 0. It defaults to 1. Change its strength with another `+aim=90` without triggering a new press. Release with `-aim`. Ticks start at 0 and must never go backwards. Several lines may share a tick. The rules see the final state for that tick. A press is two lines: `+fire` at one tick and `-fire` at the next; in the first of those ticks `player.pressed("fire")` is true.
 
-The older form `tick x y z` (four whole numbers) is still read: it gives player 1 the actions `x`, `y` and `z` with those values for that one tick.
+`world.players` lists player numbers in ascending order for players with held or newly released actions. It can be empty. You can always ask for `world.player(2)`. Its `actions` lists held names, and a missing action has value 0.
+
+The older form `tick x y z` (four whole numbers, strictly increasing ticks) is still read. It gives player 1 the actions `x`, `y` and `z` with those values for that one tick.
 
 ## 4. Running a game
 
-`eng` is at `target/debug/eng` in the repository (build it with `cargo build`). Loading rules needs Node on the path and the TypeScript that `npm install` put in the repository's `node_modules`, which `eng` looks for in the rules directory and the directories above it. So keep the game's directory inside the repository, or set `ENG_TSC` to the path of the `tsc` program.
+`eng` is at `target/debug/eng` in the repository (build it with `cargo build`). Loading rules needs Node on the path and the TypeScript that `npm ci` put in the repository's `node_modules`, which `eng` looks for in the rules directory and the directories above it. So keep the game's directory inside the repository, or set `ENG_TSC` to the path of the `tsc` program.
 
-Keep one world running and talk to it, one command per line:
+Create a valid world and the rules directory before starting the process. The directory can be empty. Leave out `--inputs play.log` until the recording exists. The engine reads the input log once at startup. Restart to change the log or to replay from tick 0. A fork keeps the current tick.
+
+Keep one world running and talk to it, one command per line.
 
 ```sh
 eng live game.world --rules rules --inputs play.log
@@ -251,12 +255,27 @@ eng live game.world --rules rules --inputs play.log
 | `body ID` | position, rotation, velocity and angular velocity of one body now |
 | `judge N` | runs N ticks while the judges measure; one line per measured thing, pass or FAIL |
 | `review N` | compares the session's opening world with the edited file for 1 to 600 ticks and returns the director's local page, without advancing or syncing the running game |
-| `film N` | runs N ticks and draws each from the first view; gives the paths of the pictures |
+| `film N` | advances 1 to 600 ticks and returns local paths to 640 × 360 PNGs from the first view and an MP4 if ffmpeg is available |
 | `fork` | rebuilds the world from the bodies as they are now, as a new timeline |
 | `snapshot FILE` | writes the world to a file; `eng resume FILE` goes on from it |
 | `quit` | ends |
 
-Every answer ends with a line that starts with `ok tick T hash H` or `error ...`. You change the game by editing its files with your own tools while `eng live` runs; the next `step`, `sync`, `judge` or `film` takes the changes in. `eng mcp` with the same arguments offers the same commands as MCP tools.
+Every answer ends with a line that starts with `ok tick T hash H` or `error ...`. The hash covers body motion, values and outcome. The tick itself is separate, so a motionless game can keep the same hash as time passes. You change the game by editing its files with your own tools while `eng live` runs; the next `step`, `sync`, `judge` or `film` takes the changes in.
+
+### Connecting an agent
+
+Use `eng mcp game.world --rules rules --inputs play.log` over standard input and output. A client sends one JSON-RPC message per line. Wait for the initialize reply before sending the notification. Send a request, read the matching reply, then continue.
+
+```jsonl
+{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"author","version":"1"}}}
+{"jsonrpc":"2.0","method":"notifications/initialized"}
+{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}
+{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"step","arguments":{"ticks":60}}}
+```
+
+Look at `result.content[0].text` and `result.isError`. A tool error can say `error at tick 0: ...`. A successful judge call can still show failing judges. Read the counts. Use `{}` for status, sync and fork, `{"id":10}` for body, `{"file":"save.txt"}` for snapshot and `{"ticks":60}` for step, judge, review or film. Close stdin to leave MCP. Only live accepts `quit`.
+
+Open the returned picture paths locally. The film report compares the mean time to draw and save a PNG with a 40 ms budget. The first frame includes warmup work, so even a successful one-frame preview can show `OVER BUDGET`. Use a longer film to measure speed. Review compares both versions from tick 0 without advancing this session. Leave the director's decision to the director.
 
 Other commands:
 
@@ -290,7 +309,18 @@ opens a window and runs the world at 60 ticks a second. The keyboard gives named
 | enter | `ok` |
 | E, Q | `on`, `off` |
 
-If your game names its actions differently or needs values, put a file `play.keys` beside the world file, one `key action` or `key action=value` per line (`space power=110`). A key's name is `a` to `z`, `0` to `9`, `left`, `right`, `up`, `down`, `space`, `enter`, `shift_left` and so on. Escape ends the game.
+If your game names its actions differently or needs values, put a file `play.keys` beside the world file, one `key action` or `key action=value` per line (`space power=110`). A key's name is `a` to `z`, `0` to `9`, `left`, `right`, `up`, `down`, `space`, `enter`, `shift_left` and so on. Escape ends the game. Your table replaces the whole built-in table. Repeat a key on several lines to give it more than one action. `--keys other.keys` selects a different table.
+
+For two players on one keyboard, give the second set of keys different action names and read both sets from player 1. For separate players, use two terminals on the same machine.
+
+```sh
+eng host game.world --rules rules --record together.log
+eng join
+```
+
+The host waits for a guest on loopback. Each gets a window and uses the same key table. The host is player 1 and the guest is player 2. Use `--port N` on both commands to change the port from 43179. The host records both players. For a fixed length, add `--for 600` to play or host. The `--inputs` option replays a log in the window.
+
+On Linux and Windows, `--pad 0` to `--pad 3` choose a controller. Play and join use pad 0 by default. Host defaults to `--pad off`. The stick and D-pad map to the arrows. South, east, west, north and start use Space, Q, E, 1 and Enter. Override individual mappings with `pad_left`, `pad_right`, `pad_up`, `pad_down`, `pad_south`, `pad_east`, `pad_west`, `pad_north` or `pad_start` in the key table.
 
 `--record played.log` writes what you pressed as an input log. `eng live game.world --rules rules --inputs played.log` is then the same game, tick for tick: a session you played is a test you can keep.
 
@@ -334,6 +364,7 @@ Sliding needs two consecutive ticks of contact. A single observation with `judge
 
 value.shots 2
 value.taken 0
+value.radius 0.3
 
 50.view 40
 50.position 3 3.5 9
@@ -350,19 +381,19 @@ world.complete
 const TABLE = 2;
 const TEE = 3;
 const BOX = 100;
-const RADIUS = 0.3;
 
 rule("shot", (world) => {
   const tee = world.body(TEE);
   const me = world.player(1);
   const taken = world.value("taken");
+  const radius = world.value("radius");
   if (!tee || world.outcome || !me.pressed("fire") || taken >= world.value("shots")) return;
   const top = tee.shape.kind === "box" ? tee.position.y + tee.shape.size.y / 2 : tee.position.y;
   world.add({
     id: 200 + taken,
-    shape: { kind: "ball", radius: RADIUS },
+    shape: { kind: "ball", radius },
     moves: true,
-    position: { x: tee.position.x, y: top + RADIUS, z: tee.position.z },
+    position: { x: tee.position.x, y: top + radius, z: tee.position.z },
     velocity: { x: me.value("power") / 10, y: me.value("lift") / 10, z: 0 },
   });
   world.set("taken", taken + 1);

@@ -141,6 +141,7 @@ fn initialize(mut p: Process) -> Process {
         r#"{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"m4-test","version":"0"}}"#,
     );
     assert!(hello.contains(r#""name":"eng""#), "{hello}");
+    assert!(hello.contains("`film` advance time"), "{hello}");
     assert!(
         hello.contains("judge"),
         "the instructions name the judges: {hello}"

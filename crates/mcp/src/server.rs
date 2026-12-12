@@ -17,10 +17,10 @@ use std::sync::mpsc;
 use tokio::sync::oneshot;
 
 const INSTRUCTIONS: &str = "\
-One game world, kept running. It is deterministic and has no window: time moves only when you call `step` or `judge`. \
+One game world, kept running. It is deterministic and has no window. The commands `step`, `judge` and `film` advance time. Close stdin to end the session. \
 The world is made of text files. To change it, edit the files with your own tools; `status` says where they are. \
 The world file ends with `world.complete`. Before that use `owner.field value`, where the owner is `world`, `value` or the stable ID of a body, joint, view or label. \
-A changed value reaches the running world at the next `step`, `judge` or `sync`, with no restart. \
+A changed value reaches the running world at the next `step`, `judge`, `film` or `sync`, with no restart. \
 `judge` measures the world and gives numbers with pass or FAIL against the tolerances in the director's file. \
 Use it to find a fault and again to prove a fix. \
 Beside the world file is the director's file (same name, ending `.director`). It holds every intent, its anchors and tolerance, and `fixed` lines (`40.fixed 5.position 20` fixes one value of 5 and every value of 20). Do not change it. A world file that changes a fixed value is refused, and `judge` fails the run if the director's file differs from the values this session started with. `status` lists them.";

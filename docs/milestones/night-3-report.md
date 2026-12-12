@@ -11,7 +11,7 @@ The director's own M5 film decision remains pending.
 | 3 | Review in live and MCP | Passed |
 | 4 | Local play and controllers | Passed |
 | 5 | Three clients at 40 and 100 ms | 40 passed, 100 failed |
-| 6 | Fifth game from the author guide | Pending |
+| 6 | Fifth game from the author guide | Passed |
 | 7 | glTF looks and capsules | Pending |
 | 8 | Named sounds | Pending |
 | 9 | Performance | Pending |
@@ -273,3 +273,45 @@ so the conditional prediction change did not apply.
 
 **For the director** — Should all lag profiles eventually use a scene
 that guarantees at least four contacts independently of input timing?
+
+## 6. Fresh author test
+
+**Passed.** A separate agent used the original guide, its own files
+and the actual MCP server to build [Skywire](../../games/skywire/).
+The [transcript and findings](night-3-author/README.md) include all
+32 sessions, 256 client messages, 224 responses, the original game
+versions, four inspected pictures and every guide gap the author found.
+This was an instruction boundary on a shared filesystem. The greeting
+was corrected before the last three film captures. The game and rules
+remained identical during those captures.
+
+The first version could win the last round without either pilot moving.
+The author changed the final target and kept the timing, margin and
+incomplete input. Now either pilot standing still on the last round
+costs the game. The archived verifier against the committed game files
+gave byte-identical output to the original. The updated guide's sample
+and its MCP example also ran successfully.
+
+```text
+$ cd games/skywire && python3 -B ../../docs/milestones/night-3-author/verify.py
+duet          won 6   hash d6cbbff39755427d
+keyboard      won 6   hash d6cbbff39755427d
+amber        lost 0   hash 5f669a99a34abb69
+blue         lost 0   hash 224b9a12ad31ac52
+partial      lost 5   hash 81ebf45534f8e3b8
+amber-finish lost 5   hash f2c24d733600ca90
+blue-finish  lost 5   hash 4e7b846603b1b810
+All checks passed.
+$ cargo test --locked --workspace --no-fail-fast --test spread --test m4 -- --nocapture
+test result: ok. 9 passed; 0 failed; 0 ignored
+test skywire_needs_both_pilots_on_time ... ok
+test result: ok. 6 passed; 0 failed; 0 ignored
+```
+
+[0022](../decisions/0022-author-test.md) is provisional. Replace the
+recording pass-through to change isolation. Change the key table and
+`movePilot` for another local control layout. Targets and timing live
+in the game file and can change with the recordings.
+
+**For the director** — No decision needed. The actions were replayed.
+A human pair on a physical keyboard has yet to play the game.
