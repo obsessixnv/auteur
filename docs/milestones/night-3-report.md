@@ -22,7 +22,7 @@ The director's own M5 film decision remains pending.
 | 14 | Pointer, buttons, text field and menu | Passed |
 | 15 | Second spread test | Passed, zero core changes |
 | 16 | Highlight film | Passed |
-| 17 | Five steps if the figure stands | Pending |
+| 17 | Five steps if the figure stands | Passed on attempt 1 |
 | 18 | Local asset recipes | Pending |
 | 19 | Agent guide, README and decisions index | Pending |
 | 20 | Linux and Windows CI artifacts | Pending |
@@ -811,5 +811,50 @@ test the_highlight_of_a_recording_contains_the_fall_at_the_original_ticks ... ok
 [0032](../decisions/0032-highlights.md) is provisional.
 Replace `best` in the highlight module to change equal weighting
 of contact starts and motion. The earliest window wins a tie.
+
+**For the director** — None.
+
+## 17. Five steps
+
+**Passed on attempt 1.** [Two-view film](night-3-films/walk.mp4) · [left up](night-3-films/left.png) · [right up](night-3-films/right.png) · [test and replay](../../scenes/walk/) · [all measurements](night-3-walk.txt).
+
+The same rig as item 10 took five short rocking steps in 21 seconds.
+The torso advanced 20.411 cm. No body was teleported. The controller
+uses velocity commands on the seven body parts. It leaves the handle
+free on the director's grip. No ground joint, pose edit or settling
+interval. The two support checks counted an active ground contact
+on every tick and at most 1.466 mm of horizontal stance drift.
+
+| Foot | Lift tick | Land tick | Peak clearance in cm | Foot advance in cm |
+| --- | ---: | ---: | ---: | ---: |
+| 15 | 51 | 200 | 3.719 | 4.513 |
+| 16 | 305 | 452 | 3.732 | 9.014 |
+| 15 | 557 | 704 | 3.729 | 8.997 |
+| 16 | 809 | 956 | 3.734 | 9.022 |
+| 15 | 1061 | 1208 | 3.729 | 8.987 |
+
+The original standing test still requires both feet down. The new
+walking test checks actual sliding on all consecutive contact ticks
+and both sole heights every tick. It uses the standing 1 cm ground
+tolerance against zero during stance and the intended arc during
+swing. Worst height errors were 1.1 and 1.4 mm. The motors have no
+force limit. This shows a prescribed gait on a flat floor only.
+
+```text
+$ cargo test --workspace --locked --test walk --test judges --test rules -- --nocapture
+34 passed, 0 failed
+minimum torso y 1.15983, up 0.98721, handle y 1.25259, support gap 0.000000 m, stance drift 0.001466 m, support contacts 1260/1260
+$ printf 'judge 1260\nstatus\nquit\n' | target/debug/eng live target/walk/walk.world --rules scenes/walk/rules
+pass foot_sliding 32: worst 0.0340 m/s at tick 44, tolerance 0.05 m/s, measured at 813 of 1260 ticks
+pass foot_sliding 33: worst 0.0459 m/s at tick 798, tolerance 0.05 m/s, measured at 963 of 1260 ticks
+judges: 11 pass, 0 fail
+ok tick 1260 hash 3cd9f7a8a6f7cda9
+$ python3 docs/milestones/night-3-perf.py walk
+| walk | 9 | 1260 | 2931.2 | 2.335 | 2.455 | rules 112.13 | relax_velocities 21.68 | integrate_velocities 15.63 |
+```
+
+[0033](../decisions/0033-angular-velocity.md) and [0034](../decisions/0034-walking.md) are provisional.
+Undo the gait by omitting the walking rules and returning to the
+standing fixture. Undo the angular command by reverting its script binding.
 
 **For the director** — None.

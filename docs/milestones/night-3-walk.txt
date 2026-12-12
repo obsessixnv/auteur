@@ -1,0 +1,60 @@
+step 1 foot 15: clearance 0.03719 m, airborne 149 ticks, sole forward 0.04513 m, torso z 0.02265 m
+step 2 foot 16: clearance 0.03732 m, airborne 147 ticks, sole forward 0.09014 m, torso z 0.06799 m
+step 3 foot 15: clearance 0.03729 m, airborne 147 ticks, sole forward 0.08997 m, torso z 0.11337 m
+step 4 foot 16: clearance 0.03734 m, airborne 147 ticks, sole forward 0.09022 m, torso z 0.15872 m
+step 5 foot 15: clearance 0.03729 m, airborne 147 ticks, sole forward 0.08987 m, torso z 0.20411 m
+lifted [(15, 51), (16, 305), (15, 557), (16, 809), (15, 1061)]
+landed [(15, 200), (16, 452), (15, 704), (16, 956), (15, 1208)]
+minimum torso y 1.15983, up 0.98721, handle y 1.25259, support gap 0.000000 m, stance drift 0.001466 m, support contacts 1260/1260
+pass joint_limits 20: worst 0.0000 rad at tick 1, tolerance 0.01 rad, measured at 1260 of 1260 ticks
+pass joint_limits 21: worst 0.0000 rad at tick 1, tolerance 0.01 rad, measured at 1260 of 1260 ticks
+pass joint_limits 22: worst 0.0000 rad at tick 1, tolerance 0.01 rad, measured at 1260 of 1260 ticks
+pass joint_limits 23: worst 0.0000 rad at tick 1, tolerance 0.01 rad, measured at 1260 of 1260 ticks
+pass joint_limits 24: worst 0.0000 rad at tick 1, tolerance 0.01 rad, measured at 1260 of 1260 ticks
+pass joint_limits 25: worst 0.0000 rad at tick 1, tolerance 0.01 rad, measured at 1260 of 1260 ticks
+pass joint_limits 26: worst 0.0003 m at tick 293, tolerance 0.01 m, measured at 1260 of 1260 ticks
+pass contact_distance 30: worst 0.0003 m at tick 293, tolerance 0.02 m, measured at 1260 of 1260 ticks
+pass mesh_gaps 31: worst 0.0000 m at tick 1, tolerance 0.01 m, measured at 1260 of 1260 ticks
+pass foot_sliding 32: worst 0.0340 m/s at tick 44, tolerance 0.05 m/s, measured at 813 of 1260 ticks
+pass foot_sliding 33: worst 0.0459 m/s at tick 798, tolerance 0.05 m/s, measured at 963 of 1260 ticks
+pass sole_height_error 34: worst 0.0011 m at tick 659, tolerance 0.01 m, measured at 1260 of 1260 ticks
+pass sole_height_error 35: worst 0.0014 m at tick 792, tolerance 0.01 m, measured at 1260 of 1260 ticks
+ok tick 1260 hash 3cd9f7a8a6f7cda9
+test five_alternating_steps_stand_on_flat_ground_without_sliding_or_losing_the_handle ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.69s
+
+
+walk
+$ target/debug/eng profile target/walk/walk.world --ticks 1260 --frames 60 --rules scenes/walk/rules
+simulation 1260 ticks low 2786.0 median 2931.2 high 2938.1 ticks/s hash 3cd9f7a8a6f7cda9
+bodies 9 measured systems 18
+system script/rules 112.1323 us/tick
+system avian/solver/relax_velocities 21.6788 us/tick
+system avian/solver/integrate_velocities 15.6331 us/tick
+system avian/solver/solve_constraints 10.4291 us/tick
+system avian/solver/warm_start 4.9867 us/tick
+system avian/collider_tree/update 3.3229 us/tick
+system avian/solver/integrate_positions 3.2556 us/tick
+system avian/collision/broad_phase 3.1993 us/tick
+system avian/collision/update_contacts 2.7263 us/tick
+system avian/solver/prepare_constraints 1.4437 us/tick
+system avian/solver/swept_ccd 1.1384 us/tick
+system avian/solver/finalize 0.5802 us/tick
+system avian/collider_tree/optimize 0.5217 us/tick
+system avian/solver/update_velocity_increments 0.4920 us/tick
+system avian/solver/store_impulses 0.2697 us/tick
+system avian/solver/apply_restitution 0.1574 us/tick
+system avian/spatial_query/update_ray_casters 0.0542 us/tick
+system avian/spatial_query/update_shape_casters 0.0472 us/tick
+render 60 frames mean 2.335 p95 2.455 ms 640x360 NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04)
+profile replays agree at tick 1260
+
+| Case | Bodies | Ticks | Ticks/s | Mean ms | p95 ms | 1st µs | 2nd µs | 3rd µs |
+| --- | ---: | ---: | ---: | ---: | ---: | --- | --- | --- |
+| walk | 9 | 1260 | 2931.2 | 2.335 | 2.455 | rules 112.13 | relax_velocities 21.68 | integrate_velocities 15.63 |
+
+Slowest over 1260 ticks
+rules 112.132 us/tick
+relax_velocities 21.679 us/tick
+integrate_velocities 15.633 us/tick

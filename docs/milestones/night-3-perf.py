@@ -57,6 +57,7 @@ if __name__ == "__main__":
     default = list(CASES)
     for size in (500, 2000, 5000):
         CASES[str(size)] = (f"target/scale/{size}.scene", 600, None, None)
+    CASES["walk"] = ("target/walk/walk.world", 1260, None, "scenes/walk/rules")
     table = []
     total, spent = 0, {}
     for case in sys.argv[1:] or default:
