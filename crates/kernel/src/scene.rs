@@ -111,6 +111,8 @@ pub struct Scene {
     pub joints: Vec<SceneJoint>,
     /// Named numbers: state of the world that is not a body.
     pub values: BTreeMap<String, f64>,
+    /// A rule recreates the visible controls each tick.
+    pub controls: BTreeMap<String, crate::Control>,
     /// Sorted by stable ID.
     pub views: Vec<View>,
     pub outcome: Option<Outcome>,
@@ -125,6 +127,7 @@ impl Default for Scene {
             bodies: Vec::new(),
             joints: Vec::new(),
             values: BTreeMap::new(),
+            controls: BTreeMap::new(),
             views: Vec::new(),
             outcome: None,
         }
@@ -210,6 +213,12 @@ impl<'a> Tokens<'a> {
 }
 
 impl Scene {
+    pub fn typing(&self, player: u32) -> bool {
+        self.controls
+            .values()
+            .any(|c| c.player == player && c.text.is_some() && c.active)
+    }
+
     pub fn load(path: &std::path::Path) -> Result<Self> {
         let text = std::fs::read_to_string(path)
             .map_err(|e| format!("cannot read scene {}: {e}", path.display()))?;
@@ -230,6 +239,16 @@ impl Scene {
                     let name = t.name()?;
                     if scene.values.insert(name.to_string(), t.f64()?).is_some() {
                         return Err(t.err(&format!("value `{name}` is given twice")));
+                    }
+                }
+                "control" => {
+                    let name = t.name()?.to_string();
+                    if scene
+                        .controls
+                        .insert(name, crate::Control::parse(&mut t)?)
+                        .is_some()
+                    {
+                        return Err(t.err("duplicate control name"));
                     }
                 }
                 "view" => scene.views.push(parse_view(&mut t)?),
@@ -302,6 +321,9 @@ impl Scene {
         }
         for (name, value) in &self.values {
             writeln!(o, "value {name} {value}").unwrap();
+        }
+        for (name, control) in &self.controls {
+            writeln!(o, "{}", control.line(name)).unwrap();
         }
         for v in &self.views {
             writeln!(o, "view {}", view_line(v)).unwrap();

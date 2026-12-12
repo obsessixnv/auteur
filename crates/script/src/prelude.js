@@ -35,6 +35,8 @@
   let views = new Map();
   let outcome = undefined;
   let players = new Map();
+  let fields = new Map();
+  let controls = new Set();
 
   const vec3 = (i) => Object.freeze({ x: state[i], y: state[i + 1], z: state[i + 2] });
   const finite = (what, ...numbers) => {
@@ -140,9 +142,62 @@
     });
   };
 
+  const encode = (text) => [...text].map(c => c.codePointAt(0).toString(16)).join(",") || "-";
+  const decode = (word) => word === "-" ? "" :
+    word.split(",").map(n => String.fromCodePoint(parseInt(n, 16))).join("");
+
+  // A rule draws a control and gets its response in a single call. Inputs
+  // are replayable named actions. No window handle or mutable widget escapes.
+  const control = (name, label, bounds, number) => {
+    if (!isName(name) || controls.has(name)) throw new Error("give each control a unique name: " + name);
+    if (!Number.isInteger(number) || number < 1 || number > 0xffffffff) throw new Error(name + ": invalid player");
+    if (typeof label !== "string" || [...label].length > 64 || /[\x00-\x1f\x7f-\x9f]/.test(label))
+      throw new Error(name + ": use a single line of at most 64 characters");
+    const { x, y, width, height } = bounds;
+    if (![x, y, width, height].every(Number.isInteger) || x < 0 || y < 0
+        || width < 1 || height < 1 || x + width > 640 || y + height > 360)
+      throw new Error(name + ": control bounds must be inside 640x360");
+    controls.add(name);
+    const me = player(number);
+    const px = me.value("pointer_x"), py = me.value("pointer_y");
+    const click = me.held("pointer_click") || me.pressed("pointer_down");
+    const hover = (me.held("pointer_inside") || click || me.held("pointer_down"))
+      && px >= x && px < x + width && py >= y && py < y + height;
+    const emit = (active, kind) => {
+      out.push(`control ${name} ${number} ${x} ${y} ${width} ${height} ${+hover} ${+active} ${encode(label)} ${kind}`);
+    };
+    return { me, hover, click, emit };
+  };
+
   const world = Object.freeze({
     get tick() {
       return tick;
+    },
+    button(name, label, bounds, number = 1) {
+      const { me, hover, click, emit } = control(name, label, bounds, number);
+      emit(hover && (click || me.held("pointer_down")), "button");
+      return hover && click;
+    },
+    textField(name, prompt, bounds, number = 1) {
+      const { me, hover, click, emit } = control(name, prompt, bounds, number);
+      const old = fields.get(name);
+      const same = old?.player === number;
+      const before = same ? old.text : "";
+      const chars = [...before];
+      let focused = click ? hover : same && old.focused;
+      let submitted = false;
+      for (let i = 0; focused && i < 16; ++i) {
+        const code = me.value("text_" + i);
+        if (!code) break;
+        if (code === -2) { submitted = true; focused = false; }
+        else if (code === -1) chars.pop();
+        else if (chars.length < 64 && code >= 32 && code <= 0x10ffff
+          && !(code >= 127 && code <= 159) && !(code >= 0xd800 && code <= 0xdfff))
+          chars.push(String.fromCodePoint(code));
+      }
+      const text = chars.join("");
+      emit(focused, "field " + encode(text));
+      return Object.freeze({ text, focused, submitted, changed: text !== before });
     },
     get input() {
       return input;
@@ -261,6 +316,8 @@
     views = new Map();
     outcome = undefined;
     players = new Map();
+    fields = new Map();
+    controls = new Set();
     const of = (number) => {
       let p = players.get(number);
       if (!p) players.set(number, (p = { held: new Map(), released: new Set() }));
@@ -269,6 +326,9 @@
     for (const line of extras.split("\n")) {
       const w = line.split(" ");
       switch (w[0]) {
+        case "field":
+          fields.set(w[1], { player: Number(w[2]), focused: w[3] === "1", text: decode(w[4]) });
+          break;
         case "value":
           values.set(w[1], Number(w[2]));
           break;

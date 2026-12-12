@@ -681,3 +681,43 @@ is provisional. Set the interval to 1 to restore 60 Hz. Revert the
 wire format on both ends together to return to the text baseline.
 
 **For the director** — The event-count question from item 5 still stands.
+
+## 14. Pointer and interface parts
+
+**Passed.** [Menu film](night-3-films/menu.mp4) · [editing a name](night-3-films/menu.png) · [input log](../../games/menu/pointer.log) · [author guide](../game-author.md#pointer-buttons-and-text).
+Click a caption or its switch, type a profile name and click Done.
+The original keyboard test still closes with one switch on.
+A window running the pointer log, its recorded replay and the film
+all end at the same hash. Ordered synthetic window events test clicks
+across a frame with no simulation tick. No human mouse trial.
+
+```text
+$ cargo test --workspace --locked --lib --test rules --test render --test spread --test play --bin eng --no-fail-fast -- --nocapture
+test menu_clicks_buttons_and_switches_and_edits_a_name ... ok
+test controls_use_one_players_edges_and_survive_a_snapshot_between_characters ... ok
+test host::missing_input_carries_the_stick_and_pointer_but_never_a_click_or_text ... ok
+57 passed, 0 failed
+$ target/debug/eng play games/menu/game.world --rules games/menu/rules --inputs games/menu/pointer.log --for 150 --record target/night3/menu-play.log
+outcome done 2
+ok tick 150 hash 9d4b4939f74fe262
+$ printf 'step 150\nstatus\nquit\n' | target/debug/eng live games/menu/game.world --rules games/menu/rules --inputs target/night3/menu-play.log
+value hints 1
+value letters 5
+value music 0
+value sound 1
+outcome done 2
+ok tick 150 hash 9d4b4939f74fe262
+$ python3 docs/milestones/night-3-perf.py menu
+simulation 300 ticks low 3721.3 median 5276.3 high 5305.5 ticks/s hash 9d4b4939f74fe262
+render 60 frames mean 7.075 p95 2.741 ms 640x360 NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04)
+rules 125.302 us/tick
+broad_phase 2.759 us/tick
+update 2.388 us/tick
+```
+
+[0030](../decisions/0030-pointer.md) is provisional. To undo, revert
+the controls and menu together. The same screen coordinates apply to
+all sizes, the field is one line, and the existing display alphabet
+maps unsupported glyphs to a question mark.
+
+**For the director** — None.

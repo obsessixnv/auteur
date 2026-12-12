@@ -1,10 +1,5 @@
-// Menu: three switches and a cursor.
-//
-// Player 1 presses `up` or `down` to move the cursor, `on` or `off` to set
-// the switch of the cursor's row, and `ok` to close the menu. Closing reports
-// the outcome `done` with the number of switches that are on.
-//
-// The settings are values. The bodies show them.
+// Click a switch, type a profile name, then click Done. Or use the arrows,
+// on / off and ok. The knobs and the outcome read the same settings.
 
 const CURSOR = 10;
 // From the top: the setting of each row, its rail and its knob.
@@ -15,18 +10,40 @@ const ROWS = [
 ];
 
 rule("menu", (world) => {
-  if (world.outcome) return;
   const me = world.player(1);
+  const closed = world.outcome !== undefined;
   const row = world.value("row");
+  const field = closed ? undefined : world.textField("profile", "Name", { x: 148, y: 306, width: 218, height: 32 });
+  if (field?.changed) world.set("letters", [...field.text].length);
+  const keys = !closed && !field?.focused && !field?.submitted;
   const to = row + Number(me.pressed("down")) - Number(me.pressed("up"));
-  if (to !== row && to >= 0 && to < ROWS.length) world.set("row", to);
+  if (keys && to !== row && to >= 0 && to < ROWS.length) world.set("row", to);
 
-  const setting = ROWS[row]!.setting;
-  if (me.pressed("on")) world.set(setting, 1);
-  if (me.pressed("off")) world.set(setting, 0);
-  if (me.pressed("ok")) {
-    world.report("done", ROWS.filter((r) => world.value(r.setting) === 1).length);
-  }
+  let count = 0;
+  ROWS.forEach((r, n) => {
+    const y = 93 + 67 * n;
+    const was = world.value(r.setting);
+    const caption = r.setting + (was ? "  ON" : " OFF");
+    const button = world.button(r.setting, caption, { x: 192, y, width: 134, height: 40 });
+    // The switches beside the buttons accept the same primary press.
+    const px = me.value("pointer_x"), py = me.value("pointer_y");
+    const switchHit = (me.held("pointer_click") || me.pressed("pointer_down"))
+      && px >= 335 && px < 476 && py >= y && py < y + 40;
+    let now = was;
+    if (!closed && (button || switchHit)) {
+      world.set("row", n);
+      now = 1 - was;
+    } else if (keys && n === row) {
+      if (me.pressed("on")) now = 1;
+      if (me.pressed("off")) now = 0;
+    }
+    if (now !== was) world.set(r.setting, now);
+    count += now;
+  });
+  const done = world.button("done", closed ? "Saved " + count : "Done", {
+    x: closed ? 244 : 376, y: 306, width: closed ? 152 : 116, height: 32
+  });
+  if (!closed && (done || (keys && me.pressed("ok")))) world.report("done", count);
 });
 
 // Each piece is put where its value says: the knob at the left end of its

@@ -332,3 +332,34 @@ fn skywire_needs_both_pilots_on_time() {
     assert_eq!(keyboard.values, duet.values);
     assert_eq!(keyboard.bodies, duet.bodies);
 }
+
+#[test]
+fn menu_clicks_buttons_and_switches_and_edits_a_name() {
+    let editing = live(
+        "menu",
+        "pointer.log",
+        "step 96\nstatus\nstep 6\nstatus\nquit\n",
+    );
+    assert!(
+        editing.contains("field profile \"ROMAN\" focused true"),
+        "{editing}"
+    );
+    assert!(
+        editing.contains("field profile \"ROMAN\" focused false"),
+        "{editing}"
+    );
+    assert!(
+        !editing.contains("outcome"),
+        "submitting text must not exit the menu"
+    );
+    let end = play("menu", "pointer.log", 150, &[11, 12, 13]);
+    assert_eq!(outcome(&end), ("done", 2.));
+    assert_eq!(end.values["letters"], 5.);
+    for (pos, want) in end
+        .bodies
+        .iter()
+        .zip([[2.25, 2., 0.], [0.75, 1., 0.], [2.25, 0., 0.]])
+    {
+        assert!(near(*pos, want), "{end:?}");
+    }
+}

@@ -209,7 +209,9 @@ impl Client {
                     world.apply(&edit)?;
                     // What the world is made of has changed, so the world
                     // of the prediction is made again. This is rare.
-                    self.build_prediction();
+                    if !matches!(edit, Edit::Control(..)) {
+                        self.build_prediction();
+                    }
                 }
             }
             "event" => {

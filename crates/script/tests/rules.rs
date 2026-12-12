@@ -743,3 +743,74 @@ fn a_sound_is_published_only_after_the_entire_tick_is_valid() {
         ["sound 0 high", "sound 0 high", "sound 0 low"]
     );
 }
+
+#[test]
+fn controls_use_one_players_edges_and_survive_a_snapshot_between_characters() {
+    let code = r#"
+        rule("ui", w => {
+            if (w.tick > 3) return;
+            const entered = w.textField("user","A # B", { x:0, y:0, width:100, height:20 }, 2);
+            if (entered.submitted && entered.text === "A 🚲#") w.report("signed", 7);
+            if (w.button("ok", "Go", { x:100, y:0, width:80, height:20 }, 2)) {
+                w.set("hits", w.value("hits")+1);
+            }
+        });
+    "#;
+    let mut rules = Rules::load(&js("ui.js", code)).unwrap();
+    let mut k = Kernel::new(&Scene::parse("value hits 0").unwrap());
+    let mut step = |k: &mut Kernel, line: &str| {
+        let input = Input::parse(line).unwrap();
+        rules.run(k, &input).unwrap();
+        k.step(input);
+    };
+    step(
+        &mut k,
+        "1:pointer_click 1:text_0=97 2:pointer_down 2:pointer_x=100",
+    );
+    assert_eq!(k.structure().values["hits"], 1.);
+    assert!(!k.structure().typing(2));
+    step(&mut k, "2:pointer_down 2:pointer_x=101");
+    assert_eq!(k.structure().values["hits"], 1.);
+    step(
+        &mut k,
+        "2:pointer_click 2:text_0=65 2:text_1=32 2:text_2=120",
+    );
+    assert!(k.structure().typing(2));
+    assert_eq!(k.structure().controls["user"].text.as_deref(), Some("A x"));
+    let snapshot = Snapshot::parse(&k.snapshot().to_text()).unwrap();
+    let mut copy = Kernel::restore(&snapshot).unwrap();
+    assert_eq!(copy.state_hash(), k.state_hash());
+    let mut changed = k.structure().clone();
+    changed.controls.get_mut("user").unwrap().text = Some("B".into());
+    assert_ne!(Kernel::new(&changed).state_hash(), k.state_hash());
+    for k in [&mut k, &mut copy] {
+        step(k, "2:text_0=-1 2:text_1=128690 2:text_2=35 2:text_3=-2");
+        assert_eq!(k.structure().outcome.as_ref().unwrap().score, 7.);
+        assert!(!k.structure().typing(2));
+        step(k, "1:x");
+        assert!(k.structure().controls.is_empty());
+    }
+    assert_eq!(copy.state_hash(), k.state_hash());
+}
+
+#[test]
+fn broken_controls_cannot_leave_partial_ui_or_overlapping_focus() {
+    for (second, want) in [
+        ("w.button('first','x',r)", "unique name"),
+        ("w.button('other','x',{...r,x:640})", "bounds"),
+        ("w.textField('second','b',r)", "overlapping fields"),
+    ] {
+        let text = format!(
+            "rule('ui',w=>{{const r={{x:0,y:0,width:20,height:30}}; w.textField('first','a',r); {second};}});"
+        );
+        let mut rules = Rules::load(&js("test.js", &text)).unwrap();
+        let mut k = Kernel::new(&Scene::default());
+        let hash = k.state_hash();
+        let err = rules
+            .run(&mut k, &Input::parse("1:pointer_click").unwrap())
+            .unwrap_err();
+        assert!(err.to_string().contains(want), "{err}");
+        assert_eq!(k.state_hash(), hash);
+        assert!(k.structure().controls.is_empty());
+    }
+}

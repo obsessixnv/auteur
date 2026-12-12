@@ -104,6 +104,22 @@ interface Player {
   readonly actions: readonly string[];
 }
 
+/** Logical pixels on a 640 by 360 surface, from the top left. */
+interface Bounds {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+interface TextField {
+  readonly text: string;
+  readonly focused: boolean;
+  readonly changed: boolean;
+  /** Enter confirmed the text in this tick. */
+  readonly submitted: boolean;
+}
+
 interface World {
   /** The number of ticks simulated so far. There are 60 ticks in a second. */
   readonly tick: number;
@@ -137,6 +153,10 @@ interface World {
    * finished game does.
    */
   report(result: string, score?: number): void;
+  /** Draw this tick. True when the player (default 1) clicks inside. */
+  button(name: string, label: string, bounds: Bounds, player?: number): boolean;
+  /** Draw and edit a single line of up to 64 characters. Keep calling to retain focus and text. */
+  textField(name: string, placeholder: string, bounds: Bounds, player?: number): TextField;
   /** Play a named sound once, when this tick succeeds. */
   sound(name: string): void;
 }

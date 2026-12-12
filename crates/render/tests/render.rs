@@ -385,3 +385,51 @@ fn a_model_replaces_only_the_visible_collider_and_a_capsule_has_round_ends() {
     assert!(blue(actual.pixel(392, 180)));
     assert!(blue(actual.pixel(426, 269)));
 }
+
+#[test]
+fn controls_stay_at_their_input_coordinates_and_vanish_when_dismissed() {
+    let Some(mut renderer) = renderer() else {
+        return;
+    };
+    let mut scene = scene();
+    let bodies = Kernel::new(&scene).bodies();
+    let before = renderer
+        .frame(&scene, &bodies, &VIEW, &[], &Colours::new())
+        .unwrap();
+    let mut button = kernel::Control {
+        player: 1,
+        rect: [32, 30, 120, 40],
+        hovered: false,
+        active: false,
+        label: "GO".into(),
+        text: None,
+    };
+    scene.controls.insert("go".into(), button.clone());
+    let draw = |r: &mut Renderer, s: &Scene, v: &View| {
+        r.frame(s, &bodies, v, &[], &Colours::new()).unwrap()
+    };
+    let a = draw(&mut renderer, &scene, &VIEW);
+    let b = draw(
+        &mut renderer,
+        &scene,
+        &View {
+            position: [4., 3., 5.],
+            fov: 68.,
+            ..VIEW
+        },
+    );
+    assert_eq!(a.pixel(20, 40), before.pixel(20, 40));
+    let bg = a.pixel(41, 40);
+    assert_ne!(bg, before.pixel(41, 40));
+    assert_eq!(bg, b.pixel(41, 40));
+    let ink = (68..116)
+        .flat_map(|x| (38..61).map(move |y| (x, y)))
+        .filter(|&(x, y)| a.pixel(x, y)[0] > 200)
+        .count();
+    assert!(ink > 70, "missing caption, {ink} light pixels");
+    button.hovered = true;
+    scene.controls.insert("go".into(), button);
+    assert_ne!(draw(&mut renderer, &scene, &VIEW).pixel(41, 40), bg);
+    scene.controls.clear();
+    assert_eq!(draw(&mut renderer, &scene, &VIEW).rgba, before.rgba);
+}

@@ -354,6 +354,10 @@ impl Peer {
                 self.held = input;
                 self.used = number;
                 self.next = number + 1;
+            } else {
+                // On an underrun the stick stays held, but the same press
+                // or typed character must never be delivered twice.
+                kernel::interface::clear_edges(&mut self.held, self.player);
             }
         }
         Some(&self.held)
@@ -383,4 +387,25 @@ pub fn check(scene: &Scene, record: &[Tick]) -> Result<()> {
         }
     }
     Ok(())
+}
+
+#[test]
+fn missing_input_carries_the_stick_and_pointer_but_never_a_click_or_text() {
+    let (a, _b) = crate::link::pair();
+    let mut host = Host::new(Kernel::new(&Scene::default()));
+    host.link(Line::new(a, crate::Conditions::none()));
+    let p = &mut host.peers[0];
+    p.stage = Stage::Joined;
+    p.started = true;
+    p.inputs_in(
+        "1",
+        "1",
+        "1:pointer_click 1:pointer_down 1:pointer_x=10 1:text_0=97 1:x=-1",
+    )
+    .unwrap();
+    let first = p.input_of_tick().unwrap();
+    assert_eq!(first.value(2, "text_0"), 97);
+    assert!(first.held(2, "pointer_click"));
+    let next = p.input_of_tick().unwrap();
+    assert_eq!(next.to_text(), "2:pointer_down 2:pointer_x=10 2:x=-1");
 }

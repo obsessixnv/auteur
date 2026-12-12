@@ -8,16 +8,18 @@ world.gravity 0 0 0
 1.body static
 1.shape box 5.4 3.6 0.1
 1.position 0.2 1 -0.3
+1.colour 0.12 0.19 0.24
 
 10.body dynamic
 10.shape ball 0.18
 10.position -2.2 2 0
+10.colour 0.14 0.9 0.7
 
 # row 0: its rail and its knob
 21.body static
 21.shape box 1.5 0.12 0.1
 21.position 1.5 2 -0.15
-21.colour 0.25 0.26 0.3
+21.colour 0.45 0.68 0.70
 
 11.body dynamic
 11.shape box 0.4 0.4 0.2
@@ -28,7 +30,7 @@ world.gravity 0 0 0
 22.body static
 22.shape box 1.5 0.12 0.1
 22.position 1.5 1 -0.15
-22.colour 0.25 0.26 0.3
+22.colour 0.45 0.68 0.70
 
 12.body dynamic
 12.shape box 0.4 0.4 0.2
@@ -39,7 +41,7 @@ world.gravity 0 0 0
 23.body static
 23.shape box 1.5 0.12 0.1
 23.position 1.5 0 -0.15
-23.colour 0.25 0.26 0.3
+23.colour 0.45 0.68 0.70
 
 13.body dynamic
 13.shape box 0.4 0.4 0.2
@@ -52,25 +54,15 @@ value.row 0
 value.sound 0
 value.music 0
 value.hints 0
+# length of the edited profile name
+value.letters 0
 
 50.view 35
 50.position 0.2 1 8.5
 50.target 0.2 1 0
 
-60.label SOUND
-60.position -1 2 0
-60.size 0.28
-
-61.label MUSIC
-61.position -1 1 0
-61.size 0.28
-
-62.label HINTS
-62.position -1 0 0
-62.size 0.28
-
-63.label {sound} {music} {hints}
-63.position 0.2 -0.6 0
-63.size 0.2
+60.label SETTINGS
+60.position 0.2 3.17 0
+60.size 0.31
 
 world.complete

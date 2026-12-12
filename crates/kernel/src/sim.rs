@@ -454,7 +454,11 @@ fn apply_edit(world: &mut World, edit: &Edit, scene: &Scene) {
             }
         }
         // State that is not simulated: it is in the kernel's scene only.
-        Edit::Value(..) | Edit::Declare(..) | Edit::View(_) | Edit::Outcome(_) => {}
+        Edit::Value(..)
+        | Edit::Declare(..)
+        | Edit::View(_)
+        | Edit::Control(..)
+        | Edit::Outcome(_) => {}
     }
 }
 
@@ -591,6 +595,10 @@ impl Kernel {
         for (name, value) in &self.structure.values {
             h.write(name.as_bytes());
             h.write_u64(value.to_bits());
+        }
+        for (name, control) in &self.structure.controls {
+            h.write(control.line(name).as_bytes());
+            h.write(b"\n");
         }
         if let Some(outcome) = &self.structure.outcome {
             h.write(outcome.result.as_bytes());

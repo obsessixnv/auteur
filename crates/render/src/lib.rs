@@ -72,9 +72,12 @@ struct Drawn {
     model: Option<u64>,
 }
 
+mod controls;
 mod film;
 mod letters;
 mod play;
+mod window_input;
+pub use window_input::WindowInput;
 mod sound;
 
 pub use film::Film;
@@ -192,6 +195,7 @@ pub(crate) struct Stage {
     /// it was made for.
     written: BTreeMap<u64, (Entity, String, f32)>,
     ink: Handle<StandardMaterial>,
+    controls: controls::Layer,
 }
 
 impl Renderer {
@@ -315,7 +319,13 @@ impl Renderer {
     ) -> Result<Picture> {
         let world = self.app.world_mut();
         self.stage.place(world, scene, bodies, view, looks.into());
-        self.stage.write(world, scene, view, labels);
+        self.stage.write(
+            world,
+            scene,
+            view,
+            labels,
+            self.size.width as f32 / self.size.height as f32,
+        );
         self.draw()
     }
 
@@ -427,6 +437,7 @@ impl Stage {
             drawn: BTreeMap::new(),
             written: BTreeMap::new(),
             ink,
+            controls: controls::Layer::new(world),
         }
     }
 
@@ -511,10 +522,13 @@ impl Stage {
         scene: &Scene,
         view: &View,
         labels: &[Label],
+        aspect: f32,
     ) {
         let facing = Transform::from_translation(Vec3::from_array(view.position))
             .looking_at(Vec3::from_array(view.target), Vec3::Y)
             .rotation;
+        self.controls
+            .draw(world, &scene.controls, view, facing, aspect);
         for label in labels {
             let text = label.shown(&scene.values);
             let transform = Transform {

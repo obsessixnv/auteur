@@ -1,11 +1,11 @@
 //! Play mode: the world in a window, drawn as pictures are drawn.
 //!
 //! This is the one place where the engine opens a window and reads the
-//! keyboard. It does not simulate: once per frame of the window it hands the
-//! keys that are held to the game and draws what the game gives back. The
+//! keyboard and pointer. Once per frame it hands the input to the game
+//! and draws what the game gives back. The
 //! game decides how many ticks have passed.
 
-use crate::{Colours, Label, Result, Size, Stage, View};
+use crate::{Colours, Label, Result, Size, Stage, View, WindowInput};
 use bevy::{
     app::{PanicHandlerPlugin, TerminalCtrlCHandlerPlugin},
     log::LogPlugin,
@@ -29,10 +29,9 @@ pub struct Shown {
     pub title: String,
 }
 
-/// Called once per frame of the window with the names of the keys that are
-/// held, in order (`a`, `left`, `space`, `1`, ...). Gives what to draw, or
-/// `None` to close the window.
-pub type Game = Box<dyn FnMut(&[String]) -> Result<Option<Shown>>>;
+/// Called once per frame. The game drains input edges once per tick and
+/// gives back what to draw, or `None` to close the window.
+pub type Game = Box<dyn FnMut(&mut WindowInput) -> Result<Option<Shown>>>;
 
 /// What the game said last, kept so the caller of [`play`] can have it.
 struct Ended(Option<String>);
@@ -58,13 +57,11 @@ pub fn key_name(key: KeyCode) -> String {
 
 /// One frame: the keys to the game, and the game's world onto the stage.
 fn frame(world: &mut World) {
-    let mut keys: Vec<String> = (world.resource::<ButtonInput<KeyCode>>())
-        .get_pressed()
-        .map(|key| key_name(*key))
-        .collect();
-    keys.sort();
+    let mut input = world.remove_non_send::<WindowInput>().unwrap();
+    let aspect = input.read(world);
     let mut game = world.remove_non_send::<Game>().expect("the game is there");
-    let shown = game(&keys);
+    let shown = game(&mut input);
+    world.insert_non_send(input);
     world.insert_non_send(game);
     let shown = match shown {
         Ok(Some(shown)) => shown,
@@ -89,7 +86,7 @@ fn frame(world: &mut World) {
                 models: Some(&shown.models),
             },
         );
-        stage.write(world, &shown.scene, &shown.view, &shown.labels);
+        stage.write(world, &shown.scene, &shown.view, &shown.labels, aspect);
     });
     crate::sound::play(world, shown.sounds);
     let mut windows = world.query_filtered::<&mut Window, With<PrimaryWindow>>();
@@ -127,6 +124,7 @@ pub fn play(size: Size, title: &str, game: Game, audio: bool) -> Result<()> {
     let stage = Stage::new(app.world_mut(), None);
     app.insert_resource(stage);
     app.insert_non_send(game);
+    app.insert_non_send(WindowInput::default());
     app.insert_non_send(Ended(None));
     app.add_systems(Update, frame);
     app.run();

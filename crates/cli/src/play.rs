@@ -1,4 +1,4 @@
-//! `eng play`: a game in a window, played with the keyboard or a controller
+//! `eng play`: a game in a window, played with keyboard, pointer or controller
 //! (docs/decisions/0015).
 //!
 //! The window and the keys are the render crate's. This file turns keys into
@@ -240,18 +240,19 @@ pub fn play(args: &Args) -> Result<()> {
     let mut pace = Pace::default();
 
     let window = name.clone();
-    let game = move |held: &[String]| -> Result<Option<render::Shown>> {
+    let game = move |window_input: &mut render::WindowInput| -> Result<Option<render::Shown>> {
         let name = &window;
         let done = session.kernel.tick();
-        let ended = held.iter().any(|key| key == "escape") || limit.is_some_and(|l| done >= l);
+        let ended = window_input.escape() || limit.is_some_and(|l| done >= l);
         let mut clips = Vec::new();
         if !ended {
             let run = pace.due(done, limit);
-            let pressed = pad.input(&keys, held);
             for _ in 0..run {
                 let tick = session.kernel.tick();
                 let mut input = session.inputs.at(tick);
-                input.merge(&pressed);
+                let typing = session.kernel.structure().typing(1);
+                input.merge(&pad.input(&keys, window_input.shortcuts(typing)));
+                window_input.tick(&mut input, typing);
                 result.borrow_mut().record += &changes(tick, &before, &input);
                 for event in session.step_with(input.clone())? {
                     clips.push(world.sounds[&event.name].clone());

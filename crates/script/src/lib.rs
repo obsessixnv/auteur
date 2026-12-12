@@ -142,6 +142,17 @@ impl Rules {
         if let Some(o) = &scene.outcome {
             writeln!(extras, "outcome {} {}", o.result, o.score)?;
         }
+        for (name, control) in &scene.controls {
+            if let Some(text) = &control.text {
+                writeln!(
+                    extras,
+                    "field {name} {} {} {}",
+                    control.player,
+                    control.active as u8,
+                    kernel::interface::encode(text)
+                )?;
+            }
+        }
         // What each player holds, and what has just begun or ended.
         let before = kernel.last_input();
         for (player, action, value) in input.iter() {
@@ -183,6 +194,7 @@ fn edits_of(
 ) -> Result<Vec<Edit>> {
     let scene = kernel.structure();
     let (mut removes, mut adds) = (Vec::new(), Vec::new());
+    let mut controls = BTreeMap::new();
     let (mut values, mut views, mut outcome) = (Vec::new(), Vec::new(), None);
     // What changes on each body: where it is put, whether it is stopped, and
     // the sum of its pushes in the kernel's own float width.
@@ -208,6 +220,14 @@ fn edits_of(
                 .map_err(|_| bad())?)
         };
         match kind {
+            "control" => {
+                let Edit::Control(name, Some(c)) = Edit::parse(line, 0)? else {
+                    return Err(bad().into());
+                };
+                if controls.insert(name, c).is_some() {
+                    return Err("duplicate control name".into());
+                }
+            }
             "remove" => {
                 let id = id()?;
                 if !scene.bodies.iter().any(|b| b.id == id) {
@@ -318,6 +338,20 @@ fn edits_of(
     }
     edits.append(&mut values);
     edits.append(&mut views);
+    for old in scene.controls.keys() {
+        if !controls.contains_key(old) {
+            edits.push(Edit::Control(old.clone(), None));
+        }
+    }
+    let mut focused = std::collections::BTreeSet::new();
+    for (name, control) in controls {
+        if control.text.is_some() && control.active && !focused.insert(control.player) {
+            return Err("a player cannot focus two overlapping fields".into());
+        }
+        if scene.controls.get(&name) != Some(&control) {
+            edits.push(Edit::Control(name, Some(control)));
+        }
+    }
     edits.extend(outcome);
     Ok(edits)
 }

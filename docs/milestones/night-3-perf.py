@@ -23,7 +23,7 @@ CASES = {
 }
 for game, ticks, log in [
     ("chase", 420, "win"), ("grid", 400, "solve"), ("topple", 400, "strong"),
-    ("menu", 300, "set"), ("skywire", 1080, "duet"),
+    ("menu", 300, "pointer"), ("skywire", 1080, "duet"),
 ]:
     base = f"games/{game}"
     CASES[game] = (f"{base}/game.world", ticks, f"{base}/{log}.log", f"{base}/rules")

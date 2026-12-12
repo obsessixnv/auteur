@@ -1,0 +1,220 @@
+//! Ordered edges bridge two clocks. A frame may produce no tick or many.
+//! Keep each primary press at the position it happened, and deliver it once.
+use bevy::{
+    ecs::message::MessageCursor,
+    prelude::*,
+    window::{PrimaryWindow, WindowEvent},
+};
+use kernel::{
+    Input,
+    interface::{HEIGHT, WIDTH},
+};
+use std::collections::{BTreeSet, VecDeque};
+
+#[derive(Debug)]
+enum Edge {
+    Click([i32; 2]),
+    Text(i32),
+}
+
+#[derive(Default)]
+pub struct WindowInput {
+    reader: MessageCursor<WindowEvent>,
+    keys: Vec<String>,
+    muted: BTreeSet<String>,
+    edges: VecDeque<Edge>,
+    cursor: Option<[i32; 2]>,
+    down: bool,
+}
+
+fn point(pos: Vec2, w: f32, h: f32) -> Option<[i32; 2]> {
+    (pos.x >= 0. && pos.y >= 0. && pos.x < w && pos.y < h).then(|| {
+        [
+            ((pos.x / w * WIDTH as f32) as i32).min(i32::from(WIDTH) - 1),
+            ((pos.y / h * HEIGHT as f32) as i32).min(i32::from(HEIGHT) - 1),
+        ]
+    })
+}
+
+impl WindowInput {
+    pub(crate) fn read(&mut self, world: &mut World) -> f32 {
+        self.keys = world
+            .resource::<ButtonInput<KeyCode>>()
+            .get_pressed()
+            .map(|key| crate::key_name(*key))
+            .collect();
+        self.keys.sort();
+        self.muted.retain(|key| self.keys.contains(key));
+        let mut windows = world.query_filtered::<&Window, With<PrimaryWindow>>();
+        let Ok(win) = windows.single(world) else {
+            return 16. / 9.;
+        };
+        let (w, h) = (win.width().max(1.), win.height().max(1.));
+        let mut reader = std::mem::take(&mut self.reader);
+        for event in reader.read(world.resource::<Messages<WindowEvent>>()) {
+            self.event(event, w, h);
+        }
+        self.reader = reader;
+        self.cursor = win.cursor_position().and_then(|pos| point(pos, w, h));
+        self.down = world
+            .resource::<ButtonInput<MouseButton>>()
+            .pressed(MouseButton::Left);
+        w / h
+    }
+
+    fn event(&mut self, event: &WindowEvent, w: f32, h: f32) {
+        match event {
+            WindowEvent::CursorMoved(e) => self.cursor = point(e.position, w, h),
+            WindowEvent::CursorLeft(_) => self.cursor = None,
+            WindowEvent::MouseButtonInput(e)
+                if e.button == MouseButton::Left && e.state.is_pressed() =>
+            {
+                if let Some(pos) = self.cursor {
+                    self.edges.push_back(Edge::Click(pos));
+                }
+            }
+            WindowEvent::KeyboardInput(e) if e.state.is_pressed() => match e.key_code {
+                KeyCode::Backspace | KeyCode::NumpadBackspace => {
+                    self.edges.push_back(Edge::Text(-1))
+                }
+                KeyCode::Enter | KeyCode::NumpadEnter => self.edges.push_back(Edge::Text(-2)),
+                _ => {
+                    if let Some(text) = &e.text {
+                        self.edges.extend(
+                            text.chars()
+                                .filter(|c| !c.is_control())
+                                .map(|c| Edge::Text(c as i32)),
+                        );
+                    }
+                }
+            },
+            _ => {}
+        }
+        self.edges.truncate(256);
+    }
+
+    pub fn escape(&self) -> bool {
+        self.keys.iter().any(|k| k == "escape")
+    }
+
+    /// Keep a typed Enter from also activating a shortcut until released.
+    pub fn shortcuts(&mut self, typing: bool) -> &[String] {
+        if typing {
+            self.muted.extend(self.keys.iter().cloned());
+        }
+        self.keys.retain(|key| !self.muted.contains(key));
+        &self.keys
+    }
+
+    /// Player one locally. The same mapping to a remote player applies to
+    /// these actions as to the keyboard. Leave recorded coordinates together.
+    pub fn tick(&mut self, input: &mut Input, typing: bool) {
+        let mut click = None;
+        let mut n = 0;
+        while let Some(edge) = self.edges.front() {
+            match *edge {
+                Edge::Click(pos) if n == 0 => {
+                    click = Some(pos);
+                    self.edges.pop_front();
+                    break;
+                }
+                Edge::Click(_) => break,
+                Edge::Text(code) if typing => {
+                    input.hold(1, &format!("text_{n}"), code);
+                    n += 1;
+                    self.edges.pop_front();
+                    if n == 16 || code == -2 {
+                        break;
+                    }
+                }
+                Edge::Text(_) => {
+                    self.edges.pop_front();
+                }
+            }
+        }
+        if input
+            .iter()
+            .any(|(p, name, _)| p == 1 && name.starts_with("pointer_"))
+        {
+            return;
+        }
+        if let Some([x, y]) = click.or(self.cursor) {
+            input.hold(1, "pointer_x", x);
+            input.hold(1, "pointer_y", y);
+            input.hold(1, "pointer_inside", 1);
+            input.hold(1, "pointer_click", i32::from(click.is_some()));
+            input.hold(1, "pointer_down", i32::from(self.down));
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use bevy::{
+        input::{ButtonState, mouse::MouseButtonInput},
+        window::CursorMoved,
+    };
+
+    #[test]
+    fn short_clicks_survive_zero_tick_frames_in_original_order_at_any_size() {
+        let mut events = WindowInput::default();
+        let window = Entity::PLACEHOLDER;
+        for (x, y) in [(200., 90.), (500., 240.)] {
+            events.event(
+                &WindowEvent::CursorMoved(CursorMoved {
+                    window,
+                    position: Vec2::new(x, y),
+                    delta: None,
+                }),
+                1280.,
+                540.,
+            );
+            for state in [ButtonState::Pressed, ButtonState::Released] {
+                events.event(
+                    &WindowEvent::MouseButtonInput(MouseButtonInput {
+                        window,
+                        state,
+                        button: MouseButton::Left,
+                    }),
+                    1280.,
+                    540.,
+                );
+            }
+        }
+        for (x, y, clicked) in [(100, 60, 1), (250, 160, 1), (250, 160, 0)] {
+            let mut input = Input::default();
+            events.tick(&mut input, false);
+            assert_eq!(input.value(1, "pointer_x"), x);
+            assert_eq!(input.value(1, "pointer_y"), y);
+            assert_eq!(input.value(1, "pointer_click"), clicked);
+            assert!(!input.held(1, "pointer_down"));
+        }
+        assert_eq!(point(Vec2::new(0., -1.), 640., 360.), None);
+        assert_eq!(point(Vec2::new(640., 0.), 640., 360.), None);
+    }
+
+    #[test]
+    fn text_only_reaches_a_focused_field_and_each_character_is_used_once() {
+        let mut events = WindowInput::default();
+        events.edges.extend([
+            Edge::Text(120),
+            Edge::Click([0, 0]),
+            Edge::Text(97),
+            Edge::Text(-2),
+        ]);
+        let mut input = Input::default();
+        events.tick(&mut input, false);
+        assert_eq!(input.to_text(), "1:pointer_click 1:pointer_inside");
+        let mut input = Input::default();
+        events.tick(&mut input, true);
+        assert_eq!(input.to_text(), "1:text_0=97 1:text_1=-2");
+        let mut input = Input::default();
+        events.tick(&mut input, true);
+        assert!(input.is_empty());
+        events.keys.push("enter".into());
+        assert!(events.shortcuts(true).is_empty());
+        events.keys.push("enter".into());
+        assert!(events.shortcuts(false).is_empty());
+    }
+}

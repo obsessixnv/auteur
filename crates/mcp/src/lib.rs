@@ -213,6 +213,13 @@ impl Session {
                 for (name, value) in &self.kernel.structure().values {
                     writeln!(out, "value {name} {value}")?;
                 }
+                for (name, c) in &self.kernel.structure().controls {
+                    if let Some(text) = &c.text {
+                        writeln!(out, "field {name} {:?} focused {}", text, c.active)?;
+                    } else {
+                        writeln!(out, "button {name} {:?} hovered {}", c.label, c.hovered)?;
+                    }
+                }
                 self.outcome(out)?;
             }
             "step" => {

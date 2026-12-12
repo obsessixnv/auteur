@@ -83,9 +83,9 @@ pub fn host(args: &Args) -> Result<()> {
     let record = Rc::new(RefCell::new(String::new()));
     let log = record.clone();
     let recording = args.opt("record").is_some();
-    let game = move |held: &[String]| -> Result<Option<render::Shown>> {
+    let game = move |window_input: &mut render::WindowInput| -> Result<Option<render::Shown>> {
         let mut clips = Vec::new();
-        quit |= held.iter().any(|k| k == "escape");
+        quit |= window_input.escape();
         if let Some(waiting) = &listener
             && let Some((stream, line)) = waiting.accept(&setup)?
         {
@@ -116,11 +116,12 @@ pub fn host(args: &Args) -> Result<()> {
                     return Err("player 2 did not confirm the final tick".into());
                 }
             } else if ready {
-                let pressed = pad.input(&keys, held);
                 for _ in 0..pace.due(host.tick(), limit) {
                     let tick = host.tick();
                     let mut own = inputs.at(tick).of(1);
-                    own.merge(&pressed);
+                    let typing = host.world().structure().typing(1);
+                    own.merge(&pad.input(&keys, window_input.shortcuts(typing)));
+                    window_input.tick(&mut own, typing);
                     host.frame(tick, &own, |kernel, input| {
                         if let Some(dir) = &mut rules {
                             for event in dir
@@ -203,7 +204,7 @@ pub fn join(args: &Args) -> Result<()> {
     let mut pace = Pace::default();
     let (mut frame, mut input_number) = (0, 0);
     let (mut ready, mut quitting, mut received) = (false, false, false);
-    let game = move |held: &[String]| -> Result<Option<render::Shown>> {
+    let game = move |window_input: &mut render::WindowInput| -> Result<Option<render::Shown>> {
         if received {
             socket.control("received");
             if !socket.flush()? {
@@ -216,7 +217,7 @@ pub fn join(args: &Args) -> Result<()> {
             socket.control("ready");
             ready = true;
         }
-        if !quitting && held.iter().any(|k| k == "escape") {
+        if !quitting && window_input.escape() {
             socket.control("quit");
             quitting = true;
         }
@@ -239,10 +240,12 @@ pub fn join(args: &Args) -> Result<()> {
                 tick,
             )?));
         }
-        let pressed = pad.input(&keys, held);
+
         for _ in 0..pace.due(frame, None) {
             let mut input = inputs.at(input_number).of(1);
-            input.merge(&pressed);
+            let typing = client.world().is_some_and(|s| s.typing(2));
+            input.merge(&pad.input(&keys, window_input.shortcuts(typing)));
+            window_input.tick(&mut input, typing);
             frame += 1;
             client.frame(frame, &input)?;
             if client.player().is_some() {

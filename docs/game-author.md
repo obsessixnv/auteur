@@ -172,6 +172,9 @@ interface Player {
   readonly actions: readonly string[];
 }
 
+interface Bounds { x: number; y: number; width: number; height: number }
+interface TextField { text: string; changed: boolean; focused: boolean; submitted: boolean }
+
 interface World {
   readonly tick: number;             // ticks simulated so far; 60 in a second
   player(number: number): Player;    // players are numbered from 1
@@ -186,6 +189,8 @@ interface World {
   remove(id: number): void;
   view(id: number): View | undefined;
   readonly outcome: Outcome | undefined;
+  button(name: string, label: string, bounds: Bounds, player?: number): boolean;
+  textField(name: string, prompt: string, bounds: Bounds, player?: number): TextField;
   sound(name: string): void;         // play once if this tick succeeds
   report(result: string, score?: number): void;  // "won", "lost", any lower-case word
 }
@@ -226,6 +231,32 @@ What you must know:
 - Numbers must be finite. `world.body(id)` and `world.view(id)` are `undefined` for an ID that is not there: check them.
 - If a rule throws, or a command is not valid, nothing of that tick is applied, the tick does not run and the command gives an error. Fix the file and run the command again.
 - The files are checked with TypeScript in strict mode. A type error rejects all rule files and the rules that were running stay.
+
+### Pointer, buttons and text
+
+Use the same 640 × 360 coordinate system in every window size. The top left is (0, 0), x increases rightward and y increases downward. Read `pointer_x` and `pointer_y` with `player.value`. Check `held("pointer_inside")` to distinguish the origin from a pointer outside the window. `pointer_down` is held with the primary button. `held("pointer_click")` lasts one tick per press, even for consecutive clicks.
+
+```ts
+rule("setup", w => {
+  const pilot = w.textField("pilot", "Name", { x: 20, y: 30, width: 220, height: 36 });
+  const ready = w.button("ready", "Ready", { x: 250, y: 30, width: 90, height: 36 });
+  if ((pilot.submitted || ready) && pilot.text.length > 0) w.report("ready");
+});
+```
+
+Call each control once per tick with a unique action-style name. The last argument identifies the player, defaulting to 1. Use integer bounds inside the screen, including the left and top edges and excluding the right and bottom. Buttons return true on a press inside. Omitting a control removes it and its state. Click to focus a field, type or Backspace to change it, press Enter to submit or click elsewhere to blur. The rule reads the resulting text immediately. `changed` reports a change this tick. Player shortcuts stay muted while typing. The field stores up to 64 Unicode characters on one line. The small display font shows capitals, digits and some punctuation, with a question mark for unsupported characters.
+
+The same actions work in the input log. Use consecutive `text_0` through `text_15` for Unicode scalar values, −1 for Backspace and −2 for Enter. Release pulses on the following tick. Only type game data you intend to keep in input logs and snapshots.
+
+```text
+1 1 +pointer_inside +pointer_x=60 +pointer_y=46 +pointer_click
+2 1 -pointer_click +text_0=65 +text_1=100 +text_2=97
+3 1 -text_0 -text_1 -text_2
+4 1 +text_0=-2
+5 1 -text_0
+```
+
+See the [menu game](../games/menu/rules/menu.ts) and its [pointer recording](../games/menu/pointer.log).
 
 ### Sound
 
