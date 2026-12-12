@@ -38,6 +38,8 @@ world.gravity 0 -9.81 0        # optional; this is the default
 world.complete
 ```
 
+A capsule runs along local Y. Use `10.shape capsule 0.25 1` for a radius of 0.25 m and a straight section 1 m long. The two hemispheres bring its full height to 1.5 m. Both numbers must be positive.
+
 A world needs a view only if you want pictures of it. A rule can move a view (section 2).
 
 **Values** are numbers with a name: the state of your game that is not a body. A score, whose turn it is, a setting, how many shots are left. Rules read and set them. Value names, action names and result words match `[a-z_][a-z0-9_]*`.
@@ -109,7 +111,8 @@ interface Quat { readonly x: number; readonly y: number; readonly z: number; rea
 
 type Shape =
   | { readonly kind: "box"; readonly size: Vec3 }      // full size along x, y, z
-  | { readonly kind: "ball"; readonly radius: number };
+  | { readonly kind: "ball"; readonly radius: number }
+  | { readonly kind: "capsule"; readonly radius: number; readonly length: number };
 
 interface Body {
   readonly id: number;               // the stable ID

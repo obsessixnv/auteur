@@ -46,6 +46,11 @@ pub enum BodyKind {
 pub enum Shape {
     Box([f32; 3]),
     Ball(f32),
+    /// Along local Y. The length excludes the two hemispheres.
+    Capsule {
+        radius: f32,
+        length: f32,
+    },
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -313,6 +318,7 @@ pub(crate) fn shape_words(shape: Shape) -> String {
     match shape {
         Shape::Box(e) => format!("box{}", nums(&e)),
         Shape::Ball(r) => format!("ball{}", nums(&[r])),
+        Shape::Capsule { radius, length } => format!("capsule{}", nums(&[radius, length])),
     }
 }
 
@@ -372,11 +378,16 @@ pub(crate) fn parse_shape(t: &mut Tokens, w: &str) -> Result<Shape> {
     let shape = match w {
         "box" => Shape::Box(t.arr()?),
         "ball" => Shape::Ball(t.f32()?),
+        "capsule" => Shape::Capsule {
+            radius: t.f32()?,
+            length: t.f32()?,
+        },
         w => return Err(t.err(&format!("unknown shape `{w}`"))),
     };
     let positive = match shape {
         Shape::Box(e) => e.iter().all(|v| *v > 0.0),
         Shape::Ball(r) => r > 0.0,
+        Shape::Capsule { radius, length } => radius > 0.0 && length > 0.0,
     };
     if !positive {
         return Err(t.err("shape sizes must be greater than 0"));

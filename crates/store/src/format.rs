@@ -112,6 +112,7 @@ pub(crate) fn records(world: &World) -> Vec<(String, String)> {
         let shape = match b.shape {
             Shape::Box(e) => format!("box {}", nums(&e)),
             Shape::Ball(r) => format!("ball {r}"),
+            Shape::Capsule { radius, length } => format!("capsule {radius} {length}"),
         };
         put(b.id, "shape", shape);
         put(b.id, "position", nums(&b.position));

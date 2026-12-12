@@ -544,3 +544,26 @@ fn the_end_marker_must_be_a_line_on_its_own_at_the_end() {
         World::of(Scene::default())
     );
 }
+
+#[test]
+fn a_capsule_uses_the_same_length_for_the_world_and_the_contact_surface() {
+    let source = "1.body static\n1.shape box 4 1 4\n1.position 0 -0.5 0\n\
+                  2.body dynamic\n2.shape capsule 0.25 1\n2.position 0 1 0\nworld.complete\n";
+    let w = parse(source).unwrap();
+    assert_eq!(parse(&to_text(&w)).unwrap(), w);
+    assert_eq!(Scene::parse(&w.scene.to_text()).unwrap(), w.scene);
+    let mut k = kernel::Kernel::new(&w.scene);
+    let gap = k.gap(1, 2).unwrap();
+    assert!((gap - 0.25).abs() < 0.00001, "{gap}");
+    for bad in [
+        "capsule 0 1",
+        "capsule 1 -0.02",
+        "capsule inf 4",
+        "capsule 1",
+    ] {
+        assert!(
+            parse(&source.replace("capsule 0.25 1", bad)).is_err(),
+            "{bad}"
+        );
+    }
+}

@@ -414,6 +414,7 @@ impl Stage {
             let mesh: Mesh = match body.shape {
                 Shape::Box([x, y, z]) => Cuboid::new(x, y, z).into(),
                 Shape::Ball(r) => Sphere::new(r).mesh().uv(32, 18),
+                Shape::Capsule { radius, length } => Capsule3d::new(radius, length).into(),
             };
             let mesh = world.resource_mut::<Assets<Mesh>>().add(mesh);
             let material = world

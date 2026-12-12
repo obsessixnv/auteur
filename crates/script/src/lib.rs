@@ -95,6 +95,9 @@ impl Rules {
                     state.extend(size.iter().map(|v| *v as f64));
                 }
                 Shape::Ball(radius) => state.extend([1.0, radius as f64, 0.0, 0.0]),
+                Shape::Capsule { radius, length } => {
+                    state.extend([2.0, radius as f64, length as f64, 0.0])
+                }
             }
         }
         // Everything else the rules can read, as lines of text. Numbers are

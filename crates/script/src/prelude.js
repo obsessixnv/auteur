@@ -74,6 +74,9 @@
     }
     get shape() {
       const i = this.#at + 16;
+      if (state[this.#at + 15] === 2) {
+        return Object.freeze({ kind: "capsule", radius: state[i], length: state[i + 1] });
+      }
       return state[this.#at + 15] === 1
         ? Object.freeze({ kind: "ball", radius: state[i] })
         : Object.freeze({ kind: "box", size: vec3(i) });
@@ -175,10 +178,13 @@
       if (shape && shape.kind === "ball") {
         finite(`add body ${id}: radius`, shape.radius);
         line += ` ball ${shape.radius}`;
+      } else if (shape && shape.kind === "capsule") {
+        finite(`add body ${id}: capsule`, shape.radius, shape.length);
+        line += ` capsule ${shape.radius} ${shape.length}`;
       } else if (shape && shape.kind === "box") {
         line += ` box ${words3(`add body ${id}: size`, shape.size)}`;
       } else {
-        throw new TypeError(`add body ${id}: the shape is a box or a ball`);
+        throw new TypeError(`add body ${id}: the shape is a capsule, a box or a ball`);
       }
       line += ` at ${words3(`add body ${id}: position`, body.position)}`;
       if (body.rotation !== undefined) {

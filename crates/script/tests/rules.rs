@@ -691,3 +691,20 @@ fn a_rule_reads_linear_and_angular_velocity_separately() {
     )
     .unwrap();
 }
+
+#[test]
+fn rules_can_create_and_measure_a_capsule() {
+    let mut k = yard();
+    play(&mut k,r#"
+        rule("pill", w => {
+          if (w.tick === 0) {
+            w.add({id: 55, moves: true, position: {x:-4, y:0.75, z:0},
+                   shape: { kind:"capsule", radius:0.25, length:1 }});
+            return;
+          }
+          const s = w.body(55).shape;
+          if (s.kind !== "capsule" || s.length !== 1 || s.radius !== 0.25) throw Error("capsule shape");
+          if (w.tick > 2 && !w.touching(55, 1)) throw Error("no floor contact");
+        });
+    "#,12).unwrap();
+}

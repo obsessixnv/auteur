@@ -28,7 +28,9 @@ interface Quat {
 /** A box has its full size along x, y and z. Lengths are in metres. */
 type Shape =
   | { readonly kind: "box"; readonly size: Vec3 }
-  | { readonly kind: "ball"; readonly radius: number };
+  | { readonly kind: "ball"; readonly radius: number }
+  /** Local Y axis. Length excludes the two hemispheres. */
+  | { readonly kind: "capsule"; readonly radius: number; readonly length: number };
 
 interface Body {
   /** The stable ID of the body. */

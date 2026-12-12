@@ -303,6 +303,7 @@ fn collider(shape: Shape) -> Collider {
     match shape {
         Shape::Box([x, y, z]) => Collider::cuboid(x, y, z),
         Shape::Ball(r) => Collider::sphere(r),
+        Shape::Capsule { radius, length } => Collider::capsule(radius, length),
     }
 }
 
