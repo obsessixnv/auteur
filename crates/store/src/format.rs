@@ -74,7 +74,8 @@ const BODY_FIELDS: [(&str, &str); 6] = [
 ];
 const JOINT_FIELDS: [&str; 6] = ["anchor1", "anchor2", "axis", "limits", "swing", "twist"];
 /// Every field a `fixed` line may name, by what the owner is.
-const BODY_VALUES: [&str; 9] = [
+const BODY_VALUES: [&str; 10] = [
+    "model",
     "colour",
     "player",
     "body",
@@ -130,6 +131,9 @@ pub(crate) fn records(world: &World) -> Vec<(String, String)> {
         }
         if b.player != 1 {
             put(b.id, "player", b.player.to_string());
+        }
+        if let Some(model) = world.models.get(&b.id) {
+            put(b.id, "model", model.file.clone());
         }
         if let Some(colour) = world.colours.get(&b.id) {
             put(b.id, "colour", nums(colour));
@@ -302,6 +306,12 @@ type Fields<'a> = BTreeMap<&'a str, (&'a str, usize)>;
 
 /// Reads a world file and the director's file that goes with it.
 pub fn parse_files(text: &str, director: &str) -> Result<World> {
+    parse_in(std::path::Path::new("."), text, director)
+}
+
+/// Parse world text in its asset directory. All the referenced files
+/// must import successfully before a new World is available to a session.
+pub fn parse_in(dir: &std::path::Path, text: &str, director: &str) -> Result<World> {
     let text = text.trim_end();
     let (body, end) = text.rsplit_once('\n').unwrap_or(("", text));
     if end.trim() != "world.complete" {
@@ -408,6 +418,8 @@ pub fn parse_files(text: &str, director: &str) -> Result<World> {
     }
     let mut labels = Vec::new();
     let mut colours = crate::Colours::new();
+    let mut models = crate::model::Models::new();
+    let mut loaded = BTreeMap::<&str, std::sync::Arc<crate::model::Model>>::new();
     for (id, mut fields) in owners {
         if let Some((fov, n)) = fields.remove("view") {
             let mut point = |name: &str| match fields.remove(name) {
@@ -463,6 +475,14 @@ pub fn parse_files(text: &str, director: &str) -> Result<World> {
             let (shape, _) = fields
                 .remove("shape")
                 .ok_or_else(|| format!("line {first_line}: body {id} has no `{id}.shape`"))?;
+            if let Some((file, n)) = fields.remove("model") {
+                if !loaded.contains_key(file) {
+                    let model = crate::model::load(dir, file)
+                        .map_err(|e| format!("line {n}: {id}.model {file}: {e}"))?;
+                    loaded.insert(file, model.into());
+                }
+                models.insert(id, loaded[file].clone());
+            }
             // A colour is how the body is drawn; the kernel does not know it.
             if let Some((value, n)) = fields.remove("colour") {
                 let colour = vec3(value, n)?;
@@ -587,6 +607,7 @@ pub fn parse_files(text: &str, director: &str) -> Result<World> {
         fixed,
         labels,
         colours,
+        models,
     })
 }
 

@@ -133,3 +133,34 @@ fn f2_the_same_film_twice_is_the_same_files() {
 // Pass test 3, the hand off the bar and then on it, is checked in the pixels
 // by `the_film_shows_the_hand_off_the_bar_and_then_on_it` in
 // crates/render/tests/render.rs. The two films are in docs/milestones/.
+
+#[test]
+fn the_gltf_star_is_in_the_film_but_not_in_the_physics_hash() {
+    let gltf = "../../scenes/models.world";
+    let plain = tmp("plain.world");
+    let source = std::fs::read_to_string(gltf).unwrap();
+    std::fs::write(&plain, source.replace("10.model models/star.gltf\n", "")).unwrap();
+    let dir = tmp("gltf-film");
+    let control = tmp("collider-film");
+    let a = tmp("gltf-hashes");
+    let b = tmp("collider-hashes");
+    let Some(_) = film(gltf, "6", &dir, &["--hashes", a.to_str().unwrap()]) else {
+        return;
+    };
+    film(
+        plain.to_str().unwrap(),
+        "6",
+        &control,
+        &["--hashes", b.to_str().unwrap()],
+    )
+    .unwrap();
+    let drawn = pictures(&dir);
+    assert_eq!(drawn.len(), 7);
+    let plain = pictures(&control);
+    assert_eq!(plain.len(), 7);
+    for ((name, model), (_, collider)) in drawn.iter().zip(&plain) {
+        assert!(model != collider, "missing model in {name}");
+    }
+    assert_eq!(std::fs::read(&a).unwrap(), std::fs::read(&b).unwrap());
+    println!("7/7 film frames differ from the collider and 7/7 hashes match");
+}

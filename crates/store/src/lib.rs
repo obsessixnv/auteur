@@ -10,11 +10,13 @@
 //! which values changed since the last read, and applies exactly those to the
 //! running world, all or none.
 
+mod asset;
 mod diff;
 mod format;
+pub mod model;
 
 pub use diff::{Change, changes, edits};
-pub use format::{director_text, parse, parse_files, to_text};
+pub use format::{director_text, parse, parse_files, parse_in, to_text};
 
 use kernel::{Kernel, Result, Scene};
 use std::path::{Path, PathBuf};
@@ -140,6 +142,8 @@ pub struct World {
     /// The colour of a body that the file gives one (`N.colour r g b`, each
     /// part from 0 to 1). Other bodies get a colour from their ID.
     pub colours: Colours,
+    /// Optional visual meshes, separate from collision shapes.
+    pub models: model::Models,
 }
 
 impl World {
@@ -152,6 +156,7 @@ impl World {
             fixed: Vec::new(),
             labels: Vec::new(),
             colours: Colours::new(),
+            models: model::Models::new(),
         }
     }
 }
@@ -180,8 +185,12 @@ fn read_world(path: &Path) -> Result<String> {
 
 /// Reads a world file and the director's file beside it.
 pub fn load(path: &Path) -> Result<World> {
-    parse_files(&read_world(path)?, &read_director(path)?)
-        .map_err(|e| format!("{}: {e}", path.display()).into())
+    parse_in(
+        path.parent().unwrap_or(Path::new(".")),
+        &read_world(path)?,
+        &read_director(path)?,
+    )
+    .map_err(|e| format!("{}: {e}", path.display()).into())
 }
 
 /// A world file, the values of it that the running world has been given, and
@@ -199,8 +208,12 @@ pub struct Store {
 impl Store {
     pub fn open(path: &Path) -> Result<Self> {
         let approved = read_director(path)?;
-        let applied = parse_files(&read_world(path)?, &approved)
-            .map_err(|e| format!("{}: {e}", path.display()))?;
+        let applied = parse_in(
+            path.parent().unwrap_or(Path::new(".")),
+            &read_world(path)?,
+            &approved,
+        )
+        .map_err(|e| format!("{}: {e}", path.display()))?;
         Ok(Self {
             path: path.to_path_buf(),
             applied,
@@ -229,8 +242,12 @@ impl Store {
 
     /// The same checks as a sync, without changing the running world.
     pub fn candidate(&self) -> Result<(World, Vec<Change>)> {
-        let new = parse_files(&read_world(&self.path)?, &self.approved)
-            .map_err(|e| format!("{}: {e}", self.path.display()))?;
+        let new = parse_in(
+            self.path.parent().unwrap_or(Path::new(".")),
+            &read_world(&self.path)?,
+            &self.approved,
+        )
+        .map_err(|e| format!("{}: {e}", self.path.display()))?;
         let changes = changes(&self.applied, &new);
         let refused: Vec<String> = changes
             .iter()

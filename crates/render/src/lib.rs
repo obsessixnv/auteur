@@ -4,9 +4,8 @@
 //! kernel's: [`Renderer::frame`] is given where the bodies are and copies
 //! those numbers in. Nothing here can reach simulation state.
 //!
-//! Boxes and balls, one light, flat colours, and labels: lines of text made
-//! of square dots that face the view. No window is opened and no windowing
-//! library is built.
+//! Collider shapes or checked glTF meshes, one light, flat colours and labels.
+//! The same stage is used by off-screen drawings and play windows.
 
 use bevy::{
     app::{PanicHandlerPlugin, PluginsState, TerminalCtrlCHandlerPlugin},
@@ -30,7 +29,48 @@ use bevy::{
     window::{ExitCondition, WindowPlugin},
 };
 use kernel::{BodyKind, BodyState, Scene, Shape};
+use store::model::{Model, Models};
 pub use store::{Colours, Label, View};
+
+/// The body visuals for a single frame, without any change to the physics.
+pub struct Looks<'a> {
+    colours: &'a Colours,
+    models: Option<&'a Models>,
+}
+
+impl<'a> From<&'a Colours> for Looks<'a> {
+    fn from(colours: &'a Colours) -> Self {
+        Self {
+            colours,
+            models: None,
+        }
+    }
+}
+impl<'a> From<&'a store::World> for Looks<'a> {
+    fn from(w: &'a store::World) -> Self {
+        Self {
+            colours: &w.colours,
+            models: Some(&w.models),
+        }
+    }
+}
+
+fn model_mesh(model: &Model) -> Mesh {
+    Mesh::new(
+        bevy::mesh::PrimitiveTopology::TriangleList,
+        RenderAssetUsages::default(),
+    )
+    .with_inserted_attribute(Mesh::ATTRIBUTE_POSITION, model.positions.clone())
+    .with_inserted_attribute(Mesh::ATTRIBUTE_NORMAL, model.normals.clone())
+    .with_inserted_indices(bevy::mesh::Indices::U32(model.indices.clone()))
+}
+
+#[derive(Clone, Copy, PartialEq)]
+struct Drawn {
+    shape: Shape,
+    colour: [f32; 3],
+    model: Option<u64>,
+}
 
 mod film;
 mod letters;
@@ -146,7 +186,7 @@ pub(crate) struct Stage {
     camera: Entity,
     /// The drawn bodies by stable ID, each with the shape and colour it was
     /// made for.
-    drawn: BTreeMap<u64, (Entity, Shape, [f32; 3])>,
+    drawn: BTreeMap<u64, (Entity, Drawn)>,
     /// The drawn labels by stable ID, each with the text and letter height
     /// it was made for.
     written: BTreeMap<u64, (Entity, String, f32)>,
@@ -238,16 +278,16 @@ impl Renderer {
     /// Draws one picture of the bodies of `scene`, each where `bodies` says
     /// it is, and of the labels, seen from `view`. A label shows the values
     /// of `scene` that its text names.
-    pub fn frame(
+    pub fn frame<'a>(
         &mut self,
         scene: &Scene,
         bodies: &[BodyState],
         view: &View,
         labels: &[Label],
-        colours: &Colours,
+        looks: impl Into<Looks<'a>>,
     ) -> Result<Picture> {
         let world = self.app.world_mut();
-        self.stage.place(world, scene, bodies, view, colours);
+        self.stage.place(world, scene, bodies, view, looks.into());
         self.stage.write(world, scene, view, labels);
         // The first pictures of a renderer can lack shapes whose shaders are
         // still being loaded. Draw until nothing is waiting and two pictures
@@ -382,7 +422,7 @@ impl Stage {
         scene: &Scene,
         bodies: &[BodyState],
         view: &View,
-        colours: &Colours,
+        looks: Looks<'_>,
     ) {
         let mut camera = world.entity_mut(self.camera);
         *camera.get_mut::<Transform>().unwrap() =
@@ -402,19 +442,29 @@ impl Stage {
                 rotation: Quat::from_array(state.rotation),
                 scale: Vec3::ONE,
             };
-            let [r, g, b] =
-                (colours.get(&body.id).copied()).unwrap_or_else(|| colour(body.kind, body.id));
-            if let Some(&(entity, shape, drawn)) = self.drawn.get(&body.id) {
-                if shape == body.shape && drawn == [r, g, b] {
+            let [r, g, b] = (looks.colours.get(&body.id).copied())
+                .unwrap_or_else(|| colour(body.kind, body.id));
+            let model = looks.models.and_then(|m| m.get(&body.id));
+            let desired = Drawn {
+                shape: body.shape,
+                colour: [r, g, b],
+                model: model.map(|m| m.revision),
+            };
+            if let Some(&(entity, drawn)) = self.drawn.get(&body.id) {
+                if drawn == desired {
                     *world.get_mut::<Transform>(entity).unwrap() = transform;
                     continue;
                 }
                 world.despawn(entity);
             }
-            let mesh: Mesh = match body.shape {
-                Shape::Box([x, y, z]) => Cuboid::new(x, y, z).into(),
-                Shape::Ball(r) => Sphere::new(r).mesh().uv(32, 18),
-                Shape::Capsule { radius, length } => Capsule3d::new(radius, length).into(),
+            let mesh: Mesh = if let Some(model) = model {
+                model_mesh(model)
+            } else {
+                match body.shape {
+                    Shape::Box([x, y, z]) => Cuboid::new(x, y, z).into(),
+                    Shape::Ball(r) => Sphere::new(r).mesh().uv(32, 18),
+                    Shape::Capsule { radius, length } => Capsule3d::new(radius, length).into(),
+                }
             };
             let mesh = world.resource_mut::<Assets<Mesh>>().add(mesh);
             let material = world
@@ -428,7 +478,7 @@ impl Stage {
             let entity = world
                 .spawn((Mesh3d(mesh), MeshMaterial3d(material), transform))
                 .id();
-            self.drawn.insert(body.id, (entity, body.shape, [r, g, b]));
+            self.drawn.insert(body.id, (entity, desired));
         }
         let gone: Vec<u64> = (self.drawn.keys().copied())
             .filter(|id| !seen.contains(id))

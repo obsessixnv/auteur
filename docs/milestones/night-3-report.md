@@ -12,7 +12,7 @@ The director's own M5 film decision remains pending.
 | 4 | Local play and controllers | Passed |
 | 5 | Three clients at 40 and 100 ms | 40 passed, 100 failed |
 | 6 | Fifth game from the author guide | Passed |
-| 7 | glTF looks and capsules | Pending |
+| 7 | glTF looks and capsules | Passed |
 | 8 | Named sounds | Pending |
 | 9 | Performance | Pending |
 | 10 | Standing figure | Pending |
@@ -315,3 +315,50 @@ in the game file and can change with the recordings.
 
 **For the director** — No decision needed. The actions were replayed.
 A human pair on a physical keyboard has yet to play the game.
+
+## 7. Models and capsule
+
+**Passed.** [The film](night-3-films/models.mp4) shows a rotating glTF
+star and a capsule. The importer is the [static subset described in
+0023](../decisions/0023-models.md). No downloads. The pinned Bevy glTF
+loader was unavailable offline. The store uses the existing rmcp JSON
+reader. The lock file gained one edge and no package.
+
+![The star and the capsule at tick 0](night-3-films/models.png)
+
+```text
+$ python3 scenes/models/make.py
+star.gltf: 20 faces, 60 vertices, 1560 bytes in buffer
+$ eng film scenes/models.world --ticks 60 --out target/night3/models --hashes target/night3/logs/models.hash
+61 pictures, mean 22.4 ms and worst 860.4 ms each, budget 40 ms: within budget
+ok tick 60 hash 2aa0808de386211f
+$ cargo test --locked --workspace --no-fail-fast --lib --test models --test render --test film --test play --test store -- --nocapture
+7/7 film frames differ from the collider and 7/7 hashes match
+test a_model_replaces_only_the_visible_collider_and_a_capsule_has_round_ends ... ok
+1.model part.gltf: model scale 0.0001 outside bounds 0.01..100
+1.model part.gltf: model scale outside bounds: vertex [150.0, 0.0, 0.0] beyond 100 m
+1.model part.gltf: expected one connected mesh, reached 3 of 6 welded vertices, 0 unused vertices
+1.model part.gltf: triangle budget exceeded: 2 triangles, limit 1
+1.model part.gltf: missing normals: glTF needs a NORMAL accessor
+test broken_models_are_refused_with_the_specific_import_check ... ok
+test a_replaced_model_is_validated_before_sync_and_respects_fixed_values ... ok
+```
+
+The latter run had 33 passes, no failures or ignores. An independent
+live edit rejected a lower triangle budget at tick 15, kept hash
+`cc5a011c1ff9536b`, then accepted a changed scale with the same hash.
+The capsule run with `--test rules --test store --test render` passed
+38 tests. A pre-existing rule error assertion caught my changed wording.
+The message now lists all three shapes and preserves the original phrase.
+My initial fixed-model test compared two worlds with different director
+records. It now compares the entire fixed world with its own baseline
+and checks its mesh against the other world as well.
+
+| Provisional choice | How to undo |
+| --- | --- |
+| Local .gltf with a sibling .recipe and hard import bounds | Replace the reader or bounds in `store::model`. |
+| The host shares its asset directory on loopback | Replace the setup header in `play::together`. |
+| Radius and straight length along local Y | Migrate the capsule reader, writer and script fields together. |
+
+**For the director** — Are binary GLB, materials or multiple meshes needed
+for the first production assets? The tested path uses the body's colour.

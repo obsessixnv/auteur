@@ -40,6 +40,18 @@ world.complete
 
 A capsule runs along local Y. Use `10.shape capsule 0.25 1` for a radius of 0.25 m and a straight section 1 m long. The two hemispheres bring its full height to 1.5 m. Both numbers must be positive.
 
+To draw a model, keep the body's shape for contacts and add `10.model models/star.gltf`. Put `models/star.recipe` next to it. Paths start beside the world file. The engine reads local files only. A bad model or recipe refuses the entire change.
+
+```text
+provider fixture
+prompt Five point star with two raised centres
+seed 0
+scale 1
+triangles 20
+```
+
+Use one connected static glTF 2.0 triangle mesh with normals. Bake rotation and translation into the vertices. Use a single embedded data buffer or a sibling `.bin` file. The body supplies the colour. Scale and the longest side in metres must each be between 0.01 and 100. A recipe may lower the 20,000 triangle limit. See [the full import checks](decisions/0023-models.md) and [the sample world](../scenes/models.world).
+
 A world needs a view only if you want pictures of it. A rule can move a view (section 2).
 
 **Values** are numbers with a name: the state of your game that is not a body. A score, whose turn it is, a setting, how many shots are left. Rules read and set them. Value names, action names and result words match `[a-z_][a-z0-9_]*`.

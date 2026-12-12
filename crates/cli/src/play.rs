@@ -209,6 +209,7 @@ fn shown(
         view: seen,
         labels: world.labels.clone(),
         colours: world.colours.clone(),
+        models: world.models.clone(),
         title,
     })
 }

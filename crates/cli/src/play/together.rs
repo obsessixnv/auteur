@@ -50,7 +50,19 @@ pub fn host(args: &Args) -> Result<()> {
     let table = key_table(args, &file)?;
     let keys = Keys::parse(&table)?;
     let mut pad = Pad::new(args.opt("pad"), None)?;
-    let setup = format!("{view} {}\n{table}{}", table.len(), store::to_text(&world));
+    // Both windows are on the same machine. Resolve files beside the
+    // host's world even if the guest started in another directory.
+    let path = std::path::absolute(&file)?;
+    let dir = path
+        .parent()
+        .and_then(|d| d.to_str())
+        .ok_or("world directory needs a UTF-8 name")?;
+    let setup = format!(
+        "{view} {} {}\n{table}{dir}{}",
+        table.len(),
+        dir.len(),
+        store::to_text(&world)
+    );
     let Session {
         kernel,
         inputs,
@@ -159,7 +171,10 @@ pub fn join(args: &Args) -> Result<()> {
     let inputs = args.inputs()?;
     let (mut socket, line, setup) = Socket::join(port(args)?)?;
     let (header, data) = setup.split_once('\n').ok_or("missing host setup")?;
-    let (view, key_bytes) = header.split_once(' ').ok_or("missing host view")?;
+    let (view, sizes) = header.split_once(' ').ok_or("missing host view")?;
+    let (key_bytes, dir_bytes) = sizes
+        .split_once(' ')
+        .ok_or("missing asset directory size")?;
     let view = view.parse()?;
     let (keys, text) = data
         .split_at_checked(key_bytes.parse()?)
@@ -168,7 +183,10 @@ pub fn join(args: &Args) -> Result<()> {
         Some(path) => Keys::parse(&std::fs::read_to_string(path)?)?,
         None => Keys::parse(keys)?,
     };
-    let world = store::parse(text)?;
+    let (dir, text) = text
+        .split_at_checked(dir_bytes.parse()?)
+        .ok_or("incomplete host asset directory")?;
+    let world = store::parse_in(std::path::Path::new(dir), text, "")?;
     let mut client = Client::new(line);
     let mut pace = Pace::default();
     let (mut frame, mut input_number) = (0, 0);

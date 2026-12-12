@@ -1,0 +1,261 @@
+//! Deliberately small glTF 2.0 data reader. No plugins, URLs, animation,
+//! materials or skinning. Validate each range before indexing a byte slice.
+use super::{ASSET_BYTES, MAX_TRIANGLES, Model, asset, check_scale};
+use kernel::Result;
+use rmcp::serde_json::Value;
+use std::path::Path;
+
+fn one<'a>(v: &'a Value, what: &str) -> Result<&'a Value> {
+    match v.as_array().map(Vec::as_slice) {
+        Some([value]) => Ok(value),
+        _ => Err(format!("expected exactly one {what}").into()),
+    }
+}
+fn number(v: &Value, what: &str) -> Result<usize> {
+    v.as_u64()
+        .and_then(|n| usize::try_from(n).ok())
+        .ok_or_else(|| format!("invalid glTF {what}").into())
+}
+fn optional(v: &Value, key: &str, default: usize) -> Result<usize> {
+    v.get(key).map_or(Ok(default), |n| number(n, key))
+}
+
+fn embedded(uri: &str) -> Result<Vec<u8>> {
+    let bad = "invalid base64 in glTF buffer";
+    let bytes = uri.as_bytes();
+    if !bytes.len().is_multiple_of(4) {
+        return Err(bad.into());
+    }
+    let mut out = Vec::with_capacity(bytes.len() / 4 * 3);
+    for (i, c) in bytes.as_chunks::<4>().0.iter().enumerate() {
+        let mut bits = 0_u32;
+        let mut pad = 0;
+        for (j, &b) in c.iter().enumerate() {
+            if pad != 0 && b != b'=' {
+                return Err(bad.into());
+            }
+            let digit = match b {
+                b'A'..=b'Z' => b - b'A',
+                b'a'..=b'z' => b - b'a' + 26,
+                b'0'..=b'9' => b - b'0' + 52,
+                b'+' => 62,
+                b'/' => 63,
+                b'=' if i + 1 == bytes.len() / 4 && j >= 2 => {
+                    pad += 1;
+                    0
+                }
+                _ => return Err(bad.into()),
+            };
+            bits = (bits << 6) | digit as u32;
+        }
+        if bits & ((1 << (8 * pad)) - 1) != 0 {
+            return Err(bad.into());
+        }
+        out.extend_from_slice(&bits.to_be_bytes()[1..4 - pad]);
+    }
+    Ok(out)
+}
+
+pub(super) fn buffer(root: &Value, dir: &Path, path: &Path) -> Result<Vec<u8>> {
+    if root["asset"]["version"] != "2.0" {
+        return Err("expected glTF 2.0".into());
+    }
+    if root.get("extensionsRequired").is_some()
+        || root.get("skins").is_some()
+        || root.get("animations").is_some()
+    {
+        return Err("only static glTF without required extensions is supported".into());
+    }
+    let b = one(&root["buffers"], "glTF buffer")?;
+    let uri = b["uri"]
+        .as_str()
+        .ok_or("glTF buffer needs a local .bin or data URI")?;
+    let bytes = if let Some(base64) = uri
+        .strip_prefix("data:application/octet-stream;base64,")
+        .or_else(|| uri.strip_prefix("data:application/gltf-buffer;base64,"))
+    {
+        embedded(base64)?
+    } else {
+        if !uri.ends_with(".bin") || uri.contains(['/', '\\', ':', '%']) {
+            return Err("glTF buffer must be a sibling .bin file or an embedded data URI".into());
+        }
+        asset::bytes(dir, &path.with_file_name(uri), ASSET_BYTES)?
+    };
+    if number(&b["byteLength"], "buffer length")? != bytes.len() {
+        return Err("glTF buffer size differs from byteLength".into());
+    }
+    Ok(bytes)
+}
+
+struct Accessor<'a> {
+    bytes: &'a [u8],
+    component: usize,
+    count: usize,
+    stride: usize,
+}
+
+fn access<'a>(root: &Value, bin: &'a [u8], id: &Value, kind: &str) -> Result<Accessor<'a>> {
+    let a = &root["accessors"][number(id, "accessor index")?];
+    if a["type"] != kind || a.get("sparse").is_some() || a["normalized"] == true {
+        return Err(format!("expected a dense glTF {kind} accessor").into());
+    }
+    let count = number(&a["count"], "accessor count")?;
+    if count == 0 || count > MAX_TRIANGLES * 3 {
+        return Err(format!("glTF accessor count {count} outside triangle budget").into());
+    }
+    let component = number(&a["componentType"], "component type")?;
+    let (width, alignment) = match (kind, component) {
+        ("VEC3", 5126) => (12, 4),
+        ("SCALAR", 5121) => (1, 1),
+        ("SCALAR", 5123) => (2, 2),
+        ("SCALAR", 5125) => (4, 4),
+        _ => return Err(format!("unsupported glTF {kind} component type {component}").into()),
+    };
+    let view = &root["bufferViews"][number(&a["bufferView"], "bufferView index")?];
+    if view["buffer"] != 0 {
+        return Err("missing glTF buffer view or invalid buffer index".into());
+    }
+    let stride = optional(view, "byteStride", width)?;
+    if stride < width || stride > 252 || !stride.is_multiple_of(alignment) {
+        return Err("invalid glTF byteStride".into());
+    }
+    let from = optional(view, "byteOffset", 0)?;
+    let offset = optional(a, "byteOffset", 0)?;
+    if !from.is_multiple_of(alignment) || !offset.is_multiple_of(alignment) {
+        return Err("misaligned glTF accessor".into());
+    }
+    let len = number(&view["byteLength"], "bufferView length")?;
+    let bytes = bin
+        .get(from..)
+        .and_then(|s| s.get(..len))
+        .and_then(|s| s.get(offset..))
+        .ok_or("glTF buffer view or offset out of bounds")?;
+    // count and stride have small hard bounds above.
+    if bytes.len() < (count - 1) * stride + width {
+        return Err("glTF accessor reaches beyond its buffer view".into());
+    }
+    Ok(Accessor {
+        bytes,
+        component,
+        count,
+        stride,
+    })
+}
+
+fn vectors(root: &Value, bin: &[u8], id: &Value) -> Result<Vec<[f32; 3]>> {
+    let a = access(root, bin, id, "VEC3")?;
+    Ok(a.bytes
+        .chunks(a.stride)
+        .take(a.count)
+        .map(|p| {
+            std::array::from_fn(|i| f32::from_le_bytes(p[4 * i..4 * i + 4].try_into().unwrap()))
+        })
+        .collect())
+}
+
+pub(super) fn mesh(root: &Value, bin: &[u8], scale: f32, budget: usize) -> Result<Model> {
+    let mesh = one(&root["meshes"], "connected mesh")?;
+    let triangle = one(&mesh["primitives"], "triangle primitive")?;
+    if optional(triangle, "mode", 4)? != 4 || triangle.get("targets").is_some() {
+        return Err("model needs a static TRIANGLES primitive".into());
+    }
+    let mut size = [scale; 3];
+    if let Some(nodes) = root.get("nodes") {
+        let node = one(nodes, "mesh node")?;
+        if node["mesh"] != 0
+            || ["matrix", "rotation", "translation", "children", "skin"]
+                .iter()
+                .any(|k| node.get(*k).is_some())
+        {
+            return Err(
+                "bake node rotation and translation into the single mesh before import".into(),
+            );
+        }
+        if let Some(s) = node.get("scale") {
+            if s.as_array().map(Vec::len) != Some(3) {
+                return Err("invalid glTF node scale".into());
+            }
+            for (i, d) in size.iter_mut().enumerate() {
+                *d = check_scale(*d * s[i].as_f64().ok_or("invalid glTF scale")? as f32)?;
+            }
+        }
+        if let Some(scenes) = root.get("scenes") {
+            let scene = &scenes[optional(root, "scene", 0)?];
+            if one(&scene["nodes"], "root node")? != 0 {
+                return Err("glTF scene must show the mesh node".into());
+            }
+        }
+    }
+    let attrs = &triangle["attributes"];
+    let mut positions = vectors(
+        root,
+        bin,
+        attrs
+            .get("POSITION")
+            .ok_or("model needs POSITION vertices")?,
+    )?;
+    let mut normals = vectors(
+        root,
+        bin,
+        attrs
+            .get("NORMAL")
+            .ok_or("missing normals: glTF needs a NORMAL accessor")?,
+    )
+    .map_err(|e| format!("invalid normals: {e}"))?;
+    for p in &mut positions {
+        for i in 0..3 {
+            p[i] *= size[i];
+        }
+    }
+    for n in &mut normals {
+        let len2 = n.iter().map(|x| x * x).sum::<f32>();
+        if (len2 - 1.0).abs() > 0.01 || !len2.is_finite() {
+            return Err("model normals must be finite unit vectors".into());
+        }
+        // Inverse transpose of the diagonal scale, then normalize again.
+        for i in 0..3 {
+            n[i] /= size[i];
+        }
+        let length = n.iter().map(|x| x * x).sum::<f32>().sqrt();
+        for v in n {
+            *v /= length;
+        }
+    }
+    let indices = if let Some(id) = triangle.get("indices") {
+        let a = access(root, bin, id, "SCALAR")?;
+        a.bytes
+            .chunks(a.stride)
+            .take(a.count)
+            .map(|v| match a.component {
+                5121 => v[0] as u32,
+                5123 => u16::from_le_bytes(v[..2].try_into().unwrap()) as u32,
+                _ => u32::from_le_bytes(v[..4].try_into().unwrap()),
+            })
+            .collect()
+    } else {
+        (0..positions.len() as u32).collect()
+    };
+    let model = Model {
+        file: String::new(),
+        revision: 0,
+        positions,
+        normals,
+        indices,
+    };
+    model.validate(budget)?;
+    Ok(model)
+}
+
+#[test]
+fn data_uri_payloads_must_decode_exactly() {
+    for (text, bytes) in [
+        ("AA==", &[0][..]),
+        ("AQA=", &[1, 0]),
+        ("AQID/w==", &[1, 2, 3, 255]),
+    ] {
+        assert_eq!(embedded(text).unwrap(), bytes);
+    }
+    for bad in ["A", "=Q==", "A===", "AAB=", "AQ==AQ==", "AQ=_"] {
+        assert!(embedded(bad).is_err(), "{bad}");
+    }
+}

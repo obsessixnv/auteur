@@ -7,3 +7,6 @@ publish = false
 
 [dependencies]
 kernel = { path = "../kernel" }
+
+# Only the JSON reader already used by the agent interface, for glTF.
+rmcp.workspace = true

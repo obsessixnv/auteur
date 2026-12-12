@@ -293,7 +293,7 @@ impl Session {
                     let seen = (scene.views.iter().find(|v| v.id == view))
                         .ok_or_else(|| format!("view {view} is no longer in the world"))?;
                     let world = self.store.world();
-                    film.shot(tick, scene, &bodies, seen, &world.labels, &world.colours)?;
+                    film.shot(tick, scene, &bodies, seen, &world.labels, world)?;
                 }
                 for picture in film.pictures() {
                     writeln!(out, "{}", picture.display())?;

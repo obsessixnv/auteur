@@ -23,6 +23,7 @@ pub struct Shown {
     pub view: View,
     pub labels: Vec<Label>,
     pub colours: Colours,
+    pub models: store::model::Models,
     /// The text in the bar of the window.
     pub title: String,
 }
@@ -82,7 +83,10 @@ fn frame(world: &mut World) {
             &shown.scene,
             &shown.bodies,
             &shown.view,
-            &shown.colours,
+            crate::Looks {
+                colours: &shown.colours,
+                models: Some(&shown.models),
+            },
         );
         stage.write(world, &shown.scene, &shown.view, &shown.labels);
     });

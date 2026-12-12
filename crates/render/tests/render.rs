@@ -343,3 +343,45 @@ fn the_drawn_box_turns_with_its_body() {
         .unwrap();
     assert_eq!(pixels(&mut kernel), (false, true));
 }
+
+#[test]
+fn a_model_replaces_only_the_visible_collider_and_a_capsule_has_round_ends() {
+    let Some(mut renderer) = renderer() else {
+        return;
+    };
+    let world = store::load("../../scenes/models.world".as_ref()).unwrap();
+    let scene = &world.scene;
+    let mut kernel = Kernel::new(scene);
+    let hash = kernel.state_hash();
+    let bodies = kernel.bodies();
+    let view = &scene.views[0];
+    let actual = renderer.frame(scene, &bodies, view, &[], &world).unwrap();
+    let control = renderer
+        .frame(scene, &bodies, view, &[], &world.colours)
+        .unwrap();
+    let returned = renderer.frame(scene, &bodies, view, &[], &world).unwrap();
+    assert!(
+        returned == actual,
+        "putting back the look should restore the picture"
+    );
+    assert_eq!(hash, kernel.state_hash());
+    let gold = |p: [u8; 4]| p[0] > 100 && p[0] > p[1] && p[2] < 55;
+    let blue = |p: [u8; 4]| p[2] > 100 && p[1] > 90 && p[0] < 65;
+    for (x, y) in [(217, 100), (154, 152), (282, 152), (178, 230), (255, 230)] {
+        assert!(
+            gold(actual.pixel(x, y)),
+            "missing star ray at {x},{y}: {:?}",
+            actual.pixel(x, y)
+        );
+        assert!(
+            !gold(control.pixel(x, y)),
+            "the collider is a much smaller ball"
+        );
+    }
+    assert!(gold(control.pixel(217, 180)));
+    // A round cap tapers at the top and the straight section does not.
+    assert!(blue(actual.pixel(426, 88)));
+    assert!(!blue(actual.pixel(392, 88)));
+    assert!(blue(actual.pixel(392, 180)));
+    assert!(blue(actual.pixel(426, 269)));
+}

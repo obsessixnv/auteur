@@ -351,7 +351,7 @@ fn main_inner() -> Result<()> {
                 let scene = session.kernel.structure();
                 let seen = (scene.views.iter().find(|v| v.id == view))
                     .ok_or_else(|| format!("view {view} is no longer in the world"))?;
-                film.shot(tick, scene, &bodies, seen, &world.labels, &world.colours)?;
+                film.shot(tick, scene, &bodies, seen, &world.labels, &world)?;
             }
             if let Some(out) = args.opt("hashes") {
                 write_file(out, &hashes)?;
