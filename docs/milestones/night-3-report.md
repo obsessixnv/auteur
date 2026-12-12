@@ -7,7 +7,7 @@ The director's own M5 film decision remains pending.
 | Item | Work | Status |
 | --- | --- | --- |
 | 1 | Audit fixes | Passed |
-| 2 | Remaining and new mutation checks | Pending |
+| 2 | Remaining and new mutation checks | Passed |
 | 3 | Review in live and MCP | Pending |
 | 4 | Local play and controllers | Pending |
 | 5 | Three clients at 40 and 100 ms | Pending |
@@ -16,6 +16,16 @@ The director's own M5 film decision remains pending.
 | 8 | Named sounds | Pending |
 | 9 | Performance | Pending |
 | 10 | Standing figure | Pending |
+| 11 | Decision queue | Pending |
+| 12 | Scale test | Pending |
+| 13 | Binary state changes and send rate | Pending |
+| 14 | Pointer, buttons, text field and menu | Pending |
+| 15 | Second spread test | Pending |
+| 16 | Highlight film | Pending |
+| 17 | Five steps if the figure stands | Pending |
+| 18 | Local asset recipes | Pending |
+| 19 | Agent guide, README and decisions index | Pending |
+| 20 | Linux and Windows CI artifacts | Pending |
 
 ## 1. Audit fixes
 
@@ -79,3 +89,63 @@ initially and 0.2650 m after settling. Both one-second budgets still apply.
 **For the director** — No decision needed. The parser guards author mistakes.
 It is conservative about top-level declarations. Indirect writes to frozen
 objects can still be caught at execution time.
+
+## 2. Mutation audit
+
+**Passed.** Seven faults were caught by existing tests. The other six
+survived the original suite and each failed a new test.
+
+One fault at a time in disposable copies of `c294030`. Each focused
+suite ran first. For any fault that got through, I ran the whole
+original workspace with `--include-ignored`. A separate copy had the new tests.
+The deliberate failures below are evidence that a test noticed the fault.
+
+| ID | Deliberate change | Original result | Regression check |
+| --- | --- | --- | --- |
+| i | Mesh gap always zero | 2 failures | Existing gap and handle tests |
+| j | Planted foot always touching | 1 failure | Existing sliding test |
+| k | Ignore a thrown rule error | 4 failures | Existing error and rollback tests |
+| l | Accept the player number written in a peer's message | 115 passed | Fill the queue with distinct inputs and check which player receives them |
+| m | Interpolate along the long rotation arc | 115 passed | Check the 45° midpoint of a 90° turn for both quaternion signs |
+| n | Hold a silent peer's controls ten times too long | 115 passed | Release controls and drop the peer at the 180-tick limit |
+| o | Draw every body in its initial upright orientation | 115 passed | Check two pixels before and after a quarter turn |
+| p | Reuse a cached material when the colour changed | 1 failure | Existing colour and label test |
+| q | Give Q the action `on` | 115 passed | Check every key in the default table |
+| r | Omit changes in strength while an action stays held | 1 failure | Existing input recording round trip |
+| s | Return linear velocity for angular velocity | 115 passed | Give all six components distinct values |
+| t | Give only one body the contact | 2 failures | Existing contact and replay tests |
+| u | Treat every inactive action as just released | 1 failure | Existing multi-player input test |
+
+The existing hostile peer sends the same input number repeatedly. Its
+queue never starts, so its actions cannot affect a hash even with the
+ownership check removed. A new test sends three distinct numbers and
+checks the controls the host actually used. For the other two network
+faults, checking positions alone could miss a wrong turn and an explicit
+departure never exercises the silence timeout.
+
+```text
+l regression focus: 5 passed 1 failed the_host_assigns_received_actions_only_to_the_sending_player
+  left: [0, 0, 0]
+ right: [7, 0, -4]
+m regression focus: 7 passed 1 failed client::the_same_rotation_with_either_sign_takes_the_short_arc
+-0.9238795 0.38268337
+n regression focus: 6 passed 1 failed silence_releases_a_peers_controls_at_the_quiet_limit
+assertion `left == right` failed: tick 181, cutoff 181
+```
+
+[The full mutation record](night-3-mutations.txt) includes the exact
+edits, commands, test counts and names of the failures. The clean control
+used the same workspace command as item 1.
+
+```text
+test the_host_assigns_received_actions_only_to_the_sending_player ... ok
+test client::the_same_rotation_with_either_sign_takes_the_short_arc ... ok
+test silence_releases_a_peers_controls_at_the_quiet_limit ... ok
+test the_drawn_box_turns_with_its_body ... ok
+test play::tests::the_default_controls_give_the_documented_actions ... ok
+test a_rule_reads_linear_and_angular_velocity_separately ... ok
+121 passed 0 failed 0 ignored
+```
+
+**Provisional decisions** — None. Only tests changed.
+**For the director** — No decision needed.
