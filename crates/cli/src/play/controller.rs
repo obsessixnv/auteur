@@ -1,0 +1,203 @@
+//! Platform input ends here. A pad supplies named controls or the keys of
+//! an existing game's table. Only the resulting Input reaches the kernel.
+use super::Keys;
+use kernel::{Input, Result};
+
+#[derive(Default)]
+struct State {
+    stick: [i16; 2],
+    hat: [i16; 2],
+    buttons: [bool; 5],
+}
+
+impl State {
+    fn input(&self, keys: &Keys, keyboard: &[String]) -> Input {
+        let mut held = keyboard.to_vec();
+        let mut give = |pressed: bool, pad: &str, fallback: &str| {
+            if pressed {
+                held.push(
+                    if keys.0.contains_key(pad) {
+                        pad
+                    } else {
+                        fallback
+                    }
+                    .into(),
+                );
+            }
+        };
+        let [x, y] = self.stick;
+        // A little over a third of the stick's range. D-pad events can
+        // supply either +/-1 or full-scale deflections.
+        give(self.hat[0] < 0 || x < -12000, "pad_left", "left");
+        give(self.hat[0] > 0 || x > 12000, "pad_right", "right");
+        give(self.hat[1] < 0 || y < -12000, "pad_up", "up");
+        give(self.hat[1] > 0 || y > 12000, "pad_down", "down");
+        for (down, (name, fallback)) in self.buttons.into_iter().zip([
+            ("pad_south", "space"),
+            ("pad_east", "q"),
+            ("pad_west", "e"),
+            ("pad_north", "1"),
+            ("pad_start", "enter"),
+        ]) {
+            give(down, name, fallback);
+        }
+        held.sort_unstable();
+        keys.input(&held)
+    }
+
+    #[cfg(any(target_os = "linux", test))]
+    fn event(&mut self, event: [u8; 8]) {
+        // Linux js_event: timestamp, native signed value, kind, number.
+        let v = i16::from_ne_bytes([event[4], event[5]]);
+        let n = event[7] as usize;
+        match (event[6] & !0x80, n) {
+            (1, 0..=3) => self.buttons[n] = v != 0,
+            (1, 7) => self.buttons[4] = v != 0,
+            (2, 0..=1) => self.stick[n] = v,
+            (2, 6..=7) => self.hat[n - 6] = v,
+            _ => {}
+        }
+    }
+}
+
+pub(super) struct Pad {
+    index: Option<u8>,
+    state: State,
+    #[cfg(target_os = "linux")]
+    device: Option<std::fs::File>,
+    #[cfg(target_os = "linux")]
+    retry: u8,
+}
+
+impl Pad {
+    pub fn new(option: Option<&str>, default: Option<u8>) -> Result<Self> {
+        let index = match option {
+            None => default,
+            Some("off") => None,
+            Some(s) => Some(
+                s.parse::<u8>()
+                    .ok()
+                    .filter(|n| *n < 4)
+                    .ok_or("--pad expects a device number 0 to 3, or off")?,
+            ),
+        };
+        #[cfg(not(any(target_os = "linux", windows)))]
+        if option.is_some() && index.is_some() {
+            return Err("controllers currently support Linux and Windows".into());
+        }
+        Ok(Self {
+            index,
+            state: State::default(),
+            #[cfg(target_os = "linux")]
+            device: None,
+            #[cfg(target_os = "linux")]
+            retry: 0,
+        })
+    }
+
+    pub fn input(&mut self, keys: &Keys, held: &[String]) -> Input {
+        if let Some(index) = self.index {
+            self.poll(index);
+            self.state.input(keys, held)
+        } else {
+            keys.input(held)
+        }
+    }
+
+    #[cfg(target_os = "linux")]
+    fn poll(&mut self, index: u8) {
+        use std::{
+            fs::OpenOptions,
+            io::{ErrorKind, Read},
+            os::unix::fs::OpenOptionsExt,
+        };
+        if self.device.is_none() {
+            if self.retry > 0 {
+                self.retry -= 1;
+                return;
+            }
+            const O_NONBLOCK: i32 = 0o4000;
+            self.device = OpenOptions::new()
+                .read(true)
+                .custom_flags(O_NONBLOCK)
+                .open(format!("/dev/input/js{index}"))
+                .ok();
+            self.retry = 60;
+        }
+        let Some(file) = &mut self.device else { return };
+        for _ in 0..256 {
+            let mut event = [0; 8];
+            match file.read(&mut event) {
+                Ok(8) => self.state.event(event),
+                Err(e) if e.kind() == ErrorKind::WouldBlock => return,
+                Err(e) if e.kind() == ErrorKind::Interrupted => continue,
+                _ => {
+                    self.device = None;
+                    self.state = State::default();
+                    return;
+                }
+            }
+        }
+    }
+
+    #[cfg(windows)]
+    fn poll(&mut self, index: u8) {
+        #[repr(C)]
+        #[derive(Default)]
+        struct XInputState {
+            packet: u32,
+            buttons: u16,
+            triggers: [u8; 2],
+            left: [i16; 2],
+            right: [i16; 2],
+        }
+        #[link(name = "xinput1_4")]
+        unsafe extern "system" {
+            fn XInputGetState(index: u32, state: *mut XInputState) -> u32;
+        }
+        let mut pad = XInputState::default();
+        // SAFETY: XINPUT_STATE is a packet number followed by the 12-byte
+        // XINPUT_GAMEPAD. The system writes to our live buffer for this call.
+        if unsafe { XInputGetState(index.into(), &mut pad) } != 0 {
+            self.state = State::default();
+            return;
+        }
+        let button = |mask: u16| (pad.buttons & mask != 0) as i16;
+        self.state = State {
+            stick: [pad.left[0], pad.left[1].saturating_neg()],
+            hat: [button(8) - button(4), button(2) - button(1)],
+            buttons: [4096, 8192, 16384, 32768, 16].map(|b| button(b) != 0),
+        };
+    }
+
+    #[cfg(not(any(target_os = "linux", windows)))]
+    fn poll(&mut self, _index: u8) {}
+}
+
+#[test]
+fn gamepad_events_use_the_games_key_table_and_release_cleanly() {
+    fn event(kind: u8, index: u8, value: i16) -> [u8; 8] {
+        let [lo, hi] = value.to_ne_bytes();
+        [0, 0, 0, 0, lo, hi, kind, index]
+    }
+    let mut pad = State::default();
+    let keys = Keys::parse(super::KEYS).unwrap();
+    pad.event(event(0x82, 0, 1000));
+    assert!(pad.input(&keys, &[]).is_empty());
+    for e in [event(2, 0, -25000), event(2, 7, -1), event(1, 0, 1)] {
+        pad.event(e);
+    }
+    let held = pad.input(&keys, &["e".into()]);
+    assert_eq!(held.axes(1), [-1, 0, -1]);
+    for action in ["left", "forward", "jump", "fire", "on"] {
+        assert!(held.held(1, action));
+    }
+    let custom = Keys::parse("pad_south power=80\nspace fire\n").unwrap();
+    assert_eq!(pad.input(&custom, &[]).to_text(), "1:power=80");
+    for e in [event(2, 0, 0), event(2, 7, 0), event(1, 0, 0)] {
+        pad.event(e);
+    }
+    assert!(pad.input(&keys, &[]).is_empty());
+    assert!(Pad::new(Some("4"), None).is_err());
+    assert!(Pad::new(Some("off"), Some(0)).unwrap().index.is_none());
+}

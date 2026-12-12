@@ -7,7 +7,10 @@
 //! so that a session that was played can be run again without a window and
 //! gives the same world.
 
+mod controller;
+
 use crate::{Args, Session};
+use controller::Pad;
 use kernel::{Input, Kernel, Result};
 use std::{cell::RefCell, collections::BTreeMap, fmt::Write as _, rc::Rc, time::Instant};
 
@@ -137,7 +140,9 @@ struct Played {
 }
 
 pub fn play(args: &Args) -> Result<()> {
-    args.allow(&["rules", "inputs", "keys", "record", "for", "view", "size"])?;
+    args.allow(&[
+        "rules", "inputs", "keys", "record", "for", "view", "size", "pad",
+    ])?;
     let file = args.file()?;
     let world = store::load(&file)?;
     let view = crate::view_of(&world, args)?;
@@ -157,6 +162,7 @@ pub fn play(args: &Args) -> Result<()> {
         None => None,
     };
     let keys = Keys::parse(keys.as_deref().unwrap_or(KEYS))?;
+    let mut pad = Pad::new(args.opt("pad"), Some(0))?;
     if std::env::var_os("WAYLAND_DISPLAY").is_none()
         && std::env::var_os("DISPLAY").is_none()
         && cfg!(all(unix, not(target_os = "macos")))
@@ -190,7 +196,7 @@ pub fn play(args: &Args) -> Result<()> {
                 .min(TICKS_PER_FRAME)
                 .min(limit.map_or(u64::MAX, |l| l - done));
             dropped += behind - run.min(behind);
-            let pressed = keys.input(held);
+            let pressed = pad.input(&keys, held);
             for _ in 0..run {
                 let tick = session.kernel.tick();
                 let mut input = session.inputs.at(tick);
