@@ -8,5 +8,7 @@ publish = false
 [dependencies]
 kernel = { path = "../kernel" }
 
-# Only the JSON reader already used by the agent interface, for glTF.
+# Use the same JSON implementation as the agent interface and the same
+# deterministic trig functions as rules for local geometry.
 rmcp.workspace = true
+libm = "=0.2.16"

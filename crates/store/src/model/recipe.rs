@@ -2,6 +2,8 @@ use super::{MAX_TRIANGLES, check_scale};
 use kernel::Result;
 use std::collections::BTreeMap;
 
+pub(super) const MAX_BYTES: u64 = 16 * 1024;
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct Recipe {
     pub provider: String,

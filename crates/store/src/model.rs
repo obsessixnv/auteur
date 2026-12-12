@@ -1,7 +1,9 @@
 //! Checked, static triangle meshes. The kernel only receives the collider.
 //! This is an offline subset of glTF 2.0. See decision 0023.
 mod gltf;
+mod provider;
 mod recipe;
+pub use provider::{Built, rebuild};
 
 use crate::asset;
 use kernel::{Fnv64, Result};
@@ -30,7 +32,7 @@ pub fn load(dir: &Path, file: &str) -> Result<Model> {
     if path.extension().and_then(|s| s.to_str()) != Some("gltf") {
         return Err("a body model needs a local .gltf file".into());
     }
-    let recipe = asset::bytes(dir, &path.with_extension("recipe"), 16 * 1024)?;
+    let recipe = asset::bytes(dir, &path.with_extension("recipe"), recipe::MAX_BYTES)?;
     let spec = Recipe::parse(std::str::from_utf8(&recipe)?)?;
     let json = asset::bytes(dir, path, ASSET_BYTES)?;
     let mut revision = Fnv64::new();

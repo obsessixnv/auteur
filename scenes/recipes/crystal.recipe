@@ -1,0 +1,5 @@
+provider shapes
+prompt crystal 9
+seed 314
+scale 1.08
+triangles 18

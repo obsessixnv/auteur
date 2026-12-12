@@ -18,6 +18,7 @@ CASES = {
     "peers": ("scenes/m5_peers.scene", 900, "scenes/m5_holds.log", None),
     "local": ("scenes/local.world", 600, "scenes/local_pair.log", "scenes/local_rules"),
     "models": ("scenes/models.world", 600, None, None),
+    "recipes": ("scenes/recipes.world", 600, None, None),
     "stand": ("scenes/stand.world", 600, None, None),
     "chimes": ("scenes/sound/game.world", 600, None, "scenes/sound/rules"),
 }

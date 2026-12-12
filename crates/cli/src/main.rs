@@ -20,6 +20,7 @@ usage:
   eng resume <snapshot> --ticks N [--inputs <log>] --hashes <out>
   eng film <world> --ticks N [--inputs <log>] --out <dir> [--view ID] [--size WxH] [--hashes <out>]
   eng highlight <world> --inputs <log> --out <dir> [--ticks N] [--rules <dir>] [--view ID]
+  eng rebuild <file.recipe>
   eng bench <scene> --ticks N
   eng profile <scene> --ticks N [--frames N] [--inputs <log>] [--rules <dir>]
   eng play <world> [--rules <dir>] [--keys <file>] [--record <log>] [--inputs <log>] [--for N]
@@ -44,6 +45,9 @@ film draws the world off-screen from a view of the world file (the first, or
 world as the file gives it, tick_00000N.png the world after N ticks. If ffmpeg
 is on the machine it also writes film.mp4. Pictures are 640x360 unless --size
 says otherwise. It prints the paths, and the cost per picture to standard error.
+
+rebuild runs the local shapes provider and validates a sibling .gltf
+before replacing it. The prompts are star N, crystal N and prism N.
 
 highlight selects the five seconds with the most new contacts and fastest
 motion. It uses the length in a play recording or --ticks N for other logs.
@@ -431,6 +435,17 @@ fn main_inner() -> Result<()> {
                 "ok tick {} hash {:016x}",
                 session.kernel.tick(),
                 session.kernel.state_hash()
+            );
+            Ok(())
+        }
+        "rebuild" => {
+            args.allow(&[])?;
+            let built = store::model::rebuild(&args.file()?)?;
+            println!(
+                "rebuilt {} triangles {} hash {:016x}",
+                built.file.display(),
+                built.triangles,
+                built.hash
             );
             Ok(())
         }

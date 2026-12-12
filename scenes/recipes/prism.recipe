@@ -1,0 +1,5 @@
+provider shapes
+prompt prism 6
+seed 23
+scale 1
+triangles 24

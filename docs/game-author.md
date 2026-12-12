@@ -54,6 +54,26 @@ triangles 20
 
 Use one connected static glTF 2.0 triangle mesh with normals. Bake rotation and translation into the vertices. Use a single embedded data buffer or a sibling `.bin` file. The body supplies the colour. Scale and the longest side in metres must each be between 0.01 and 100. A recipe may lower the 20,000 triangle limit. See [the full import checks](decisions/0023-models.md) and [the sample world](../scenes/models.world).
 
+To **generate** a model from scratch, put this in `models/medal.recipe` and run `eng rebuild models/medal.recipe` from the directory of the world.
+
+```text
+provider shapes
+prompt star 7
+seed 41
+scale 1.17
+triangles 28
+```
+
+The program builds and checks `models/medal.gltf` beside the recipe. Use `10.model models/medal.gltf` to show it on body 10. Run `rebuild` after changing the recipe. An ordinary load or reload never executes a generator. An import can describe other origins, such as the `fixture` above. Only `shapes` can be executed. It runs locally and reads no account details.
+
+| Prompt | Geometry | Faces |
+| --- | --- | ---: |
+| `star N` | star with N rays and two raised centres | 4 × N |
+| `crystal N` | two peaks on a belt of N vertices | 2 × N |
+| `prism N` | solid prism with N sides | 4 × N |
+
+N is a whole number from 3 to 64. Use an unsigned 64-bit seed. The seed varies proportions. Repeating the same prompt and seed gives identical geometry. Optional `scale` is applied once at import. Optional `triangles` lowers the import budget. If the build fails, the previous glTF stays as it was. A live session still needs a valid recipe to accept a change. Try [the three example recipes](../scenes/recipes/) and their [world](../scenes/recipes.world).
+
 A world needs a view only if you want pictures of it. A rule can move a view (section 2).
 
 **Values** are numbers with a name: the state of your game that is not a body. A score, whose turn it is, a setting, how many shots are left. Rules read and set them. Value names, action names and result words match `[a-z_][a-z0-9_]*`.

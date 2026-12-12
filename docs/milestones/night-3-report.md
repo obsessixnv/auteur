@@ -23,7 +23,7 @@ The director's own M5 film decision remains pending.
 | 15 | Second spread test | Passed, zero core changes |
 | 16 | Highlight film | Passed |
 | 17 | Five steps if the figure stands | Passed on attempt 1 |
-| 18 | Local asset recipes | Pending |
+| 18 | Local asset recipes | Passed |
 | 19 | Agent guide, README and decisions index | Pending |
 | 20 | Linux and Windows CI artifacts | Pending |
 
@@ -856,5 +856,40 @@ $ python3 docs/milestones/night-3-perf.py walk
 [0033](../decisions/0033-angular-velocity.md) and [0034](../decisions/0034-walking.md) are provisional.
 Undo the gait by omitting the walking rules and returning to the
 standing fixture. Undo the angular command by reverting its script binding.
+
+**For the director** — None.
+
+## 18. Asset recipes
+
+**Passed.** [Recipes and rebuilt files](../../scenes/recipes/) · [film](night-3-films/recipes.mp4) · [frame](night-3-films/recipes.png).
+The built-in `shapes` provider turns `star N`, `crystal N` or `prism N`
+into a single glTF. No outside calls, account or new package.
+The already approved libm pin is shared with the script runtime.
+The earlier `fixture` metadata still denotes an import, with its own
+Python generator. Only `shapes` can run through the engine.
+
+Tests rebuilt all three from bare recipes, replaced truncated outputs
+and checked exact file bytes. A different seed or prompt changed the
+vertices. Bad input, an unknown provider, a low triangle budget, excess
+scale and a symlink destination all left the previous files intact.
+
+```text
+$ for file in scenes/recipes/*.recipe; do target/debug/eng rebuild "$file"; done
+rebuilt scenes/recipes/crystal.gltf triangles 18 hash 250ee3b36414bb53
+rebuilt scenes/recipes/prism.gltf triangles 24 hash 1d04230bdce5abc6
+rebuilt scenes/recipes/star.gltf triangles 28 hash 0307688d6d33d885
+$ cargo check --locked -p store
+Finished `dev` profile [optimized + debuginfo] target(s) in 29.67s
+$ cargo test --workspace --locked --test recipes --test models --test film --test render --no-fail-fast -- --nocapture
+test the_three_local_shapes_rebuild_byte_for_byte_from_recipes_alone ... ok
+test bad_recipes_refuse_the_build_and_leave_the_last_file_intact ... ok
+19 passed, 0 failed
+$ python3 docs/milestones/night-3-perf.py recipes
+| recipes | 4 | 600 | 18130.2 | 2.299 | 2.415 | integrate_velocities 2.10 | broad_phase 1.80 | update 1.72 |
+```
+
+[0035](../decisions/0035-shapes.md) is provisional.
+Remove the rebuild command and provider to undo. Saved glTF files
+stay readable.
 
 **For the director** — None.
