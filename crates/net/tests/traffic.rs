@@ -87,6 +87,8 @@ fn three_views_of_five_hundred_moving_bodies() {
         assert!(samples[i] > 499 * 500 && compared[i] > 500);
         assert!(others[i] <= 0.05 && own[i] <= 0.25);
         assert!(tx.link_bytes > 0 && rx.link_bytes > 0);
+        assert!((tx.link_bytes as f64 / seconds) < 650_000.0, "{tx:?}");
+        assert!((tx.fast_sent as f64 / seconds) < 40.0, "{tx:?}");
         assert!(client.events().len() >= 245);
         assert_eq!(client.events(), &host.events()[..client.events().len()]);
     }

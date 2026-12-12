@@ -195,7 +195,14 @@ fn session(hostile: bool, ms: u32) -> Found {
                     continue;
                 };
                 let host_had = [0, 1, 2].map(|k| pa[k] + (pb[k] - pa[k]) * part);
-                others[i] = others[i].max(far(body.position, host_had));
+                let off = far(body.position, host_had);
+                if off > 0.04 && off > others[i] && !hostile {
+                    println!(
+                        "remote error {off} at shown tick {:.3}, frame {frame}, player {player} viewing body {}",
+                        shown.tick, body.id
+                    );
+                }
+                others[i] = others[i].max(off);
                 compared.0 += 1;
             }
             // Its own body: against the host once it has used that input.
@@ -284,6 +291,9 @@ fn session(hostile: bool, ms: u32) -> Found {
             let rx = clients[index].as_ref().unwrap().line().count();
             assert!(tx.payload_bytes > 0 && tx.link_bytes > 0 && tx.packets > 0);
             let per_second = |n: u64| n as f64 * kernel::TICKS_PER_SECOND as f64 / frames as f64;
+            // Under half the old wire cost even counting control traffic.
+            assert!(per_second(tx.link_bytes) < 20_000.0, "{tx:?}");
+            assert!(per_second(tx.fast_sent) < 40.0, "{tx:?}");
             println!(
                 "traffic {ms} ms P{player} frames {frames} states {} payload {} link {} packets {} down {:.1} B/s up {:.1} B/s offered {:.1} B/s",
                 tx.fast_sent,

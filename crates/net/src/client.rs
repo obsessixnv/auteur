@@ -342,8 +342,8 @@ impl Client {
     pub fn shown(&self) -> Option<Shown> {
         let world = self.world.as_ref()?;
         let at = self.shown_at?;
-        // The states on both sides of the shown tick. With none after it,
-        // the bodies stand where the last one has them.
+        // Interpolate when bracketed. With jitter and back-to-back losses
+        // the five-tick buffer can run dry for part of a send interval.
         let before = self.states.range(..=at.floor() as u64).next_back();
         let after = self.states.range(at.ceil() as u64..).next();
         let (a, b) = match (before, after) {
@@ -358,6 +358,7 @@ impl Client {
         } else {
             0.0
         };
+        let past = (at - *b.0 as f64).max(0.0) as f32;
         let mut bodies: Vec<BodyState> = (world.bodies.iter())
             .map(|body| {
                 let find = |s: &Vec<BodyState>| {
@@ -366,6 +367,7 @@ impl Client {
                         .map(|i| s[i])
                 };
                 match (find(a.1), find(b.1)) {
+                    (_, Some(b)) if past > 0. => coast(b, past),
                     (Some(a), Some(b)) => between(&a, &b, part),
                     (Some(s), None) | (None, Some(s)) => s,
                     // A fixed body, or one no state has yet.
@@ -395,6 +397,32 @@ impl Client {
             own,
         })
     }
+}
+
+/// Coast for at most one send interval. This affects presentation only.
+/// Never carry this estimate into an acknowledged state or prediction.
+fn coast(mut body: BodyState, ticks: f32) -> BodyState {
+    let seconds = ticks.min(state::INTERVAL as f32) / kernel::TICKS_PER_SECOND as f32;
+    for (p, v) in body.position.iter_mut().zip(body.linear_velocity) {
+        *p += v * seconds;
+    }
+    body
+}
+
+#[test]
+fn a_buffer_underrun_uses_one_send_interval_at_most() {
+    let body = BodyState {
+        id: 5,
+        position: [0.; 3],
+        rotation: [0., 0., 0., 1.],
+        linear_velocity: [-3., 0., 6.],
+        angular_velocity: [0.; 3],
+    };
+    let half = coast(body, 0.5);
+    assert!((half.position[0] + 0.025).abs() < 0.000001);
+    let far = coast(body, 100.);
+    assert_eq!(far, coast(body, state::INTERVAL as f32));
+    assert!((far.position[2] - 0.2).abs() < 0.000001);
 }
 
 /// The state a part of the way from one state to another: a straight line,

@@ -18,7 +18,7 @@ The director's own M5 film decision remains pending.
 | 10 | Standing figure | Passed on attempt 2 |
 | 11 | Decision queue | Passed |
 | 12 | Scale test | Local pass, hosted comparison unverified |
-| 13 | Binary state changes and send rate | Pending |
+| 13 | Binary state changes and send rate | Traffic and error passed, item 5 still red |
 | 14 | Pointer, buttons, text field and menu | Pending |
 | 15 | Second spread test | Pending |
 | 16 | Highlight film | Pending |
@@ -610,3 +610,74 @@ fixture and the matrix comparison to undo.
 
 **For the director** — No decision needed. The hosted check awaits an
 authorized CI run.
+
+## 13. Smaller network messages
+
+**Bandwidth and distance checks passed. The existing 100 ms event
+requirement failed a third time.** I left it failing and moved on.
+[Raw readings](night-3-network.txt) include packet counts, samples,
+error and each client's upstream traffic. Same counter as item 9.
+The 500-body test has three clients on 40 ms links for 10 seconds.
+The other rows use M5's join and leave schedule. Units are bytes per
+client per connected second. Downstream savings are relative to text.
+
+| Test | Peer | Text 60 Hz ↓ | Binary 60 Hz ↓ | Binary 30 Hz + events ↓ | Saved ↓ | Before → after ↑ |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 40 ms | P2 | 80,186.7 | 14,431.2 | 7,738.0 | 90.4% | 4,833.5 → 5,016.3 |
+| 40 ms | P3 | 78,592.4 | 14,236.4 | 7,841.6 | 90.0% | 5,176.0 → 5,341.2 |
+| 40 ms | P4 | 80,863.7 | 15,094.7 | 8,175.9 | 89.9% | 4,644.5 → 4,825.2 |
+| 200 ms | P2 | 78,204.1 | 14,377.7 | 7,713.9 | 90.1% | 4,678.1 → 4,835.5 |
+| 200 ms | P3 | 77,992.5 | 14,795.8 | 8,093.5 | 89.6% | 4,959.4 → 5,120.9 |
+| 200 ms | P4 | 78,277.2 | 15,022.1 | 8,173.6 | 89.6% | 4,405.0 → 4,569.8 |
+| 500 bodies | P2 | 3,195,409.3 | 803,792.3 | 458,717.4 | 85.6% | 3,518.1 → 3,703.4 |
+| 500 bodies | P3 | 3,166,908.9 | 795,253.2 | 460,075.1 | 85.5% | 3,539.4 → 3,707.1 |
+| 500 bodies | P4 | 3,178,797.4 | 795,582.7 | 455,650.4 | 85.7% | 3,551.8 → 3,724.7 |
+
+No quantization. One changed f32 at a small ID costs 7 bytes above
+the 30-byte header. The host can share a confirmed state among peers.
+A unit test caught a 65th retained sample and the host now counts
+the current sample toward the 64-tick bound. Loss, reordering,
+truncation, signed zero, additions, removals and refresh all passed.
+
+At 60 Hz the errors matched text. The first 30 Hz trial reached
+0.087615 m for another body at 40 ms. I kept the original 0.05 m
+limit and five-tick buffer. An immediate sample at contact and at most
+two ticks of velocity extrapolation on underrun brought that to 0.043021 m.
+Inputs, physics and events still run at 60 Hz. The final state is also
+sent on odd local ticks. The 500-body run averaged 34.8–34.9 samples/s
+and M5 about 30/s. Frequent game edits can cost more.
+
+| Lag | Other m | Own alone m | Own near m | Own shoved m | Contact events |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Limit | 0.05 | 0.05 | 1.25 | 1.50 | ≥4 |
+| 40 ms | 0.043021 | 0.045908 | 0.156618 | 0.305825 | 4 |
+| 100 ms | 0.039089 | 0.042194 | 0.450874 | 0.418503 | **3** |
+| 200 ms | 0.021410 | 0.035908 | 0.974466 | 0.707744 | 4 |
+
+The 100 ms trial sent 7,682–8,145 B/s downstream. The text run
+at that lag predates the counters. The two item 5 attempts and
+this binary run agree about the three collision ticks. Each lag
+repeated identically with all 900 host hashes unchanged by the
+extra peer. The 500-body test peaked at 0.001514 m for others and
+0.061115 m for own vs its 0.25 m budget.
+
+```text
+$ cargo test --workspace --locked --lib --test m5 --test traffic --test link --test play --no-fail-fast -- --nocapture
+test state::tests::lost_and_reordered_samples_do_not_poison_a_later_delta ... ok
+perfect link: 231 compared, worst 0.00028324794 m
+100 ms: repeat identical, 900 hashes equal with hostile peer, 762 messages refused
+the session should have collisions: [Event { tick: 1, body1: 20, body2: 21 }, Event { tick: 262, body1: 11, body2: 13 }, Event { tick: 711, body1: 11, body2: 12 }]
+test three_clients_at_100_ms_each_way ... FAILED
+test three_views_of_five_hundred_moving_bodies ... ok
+$ python3 target/night3/play-odd.py
+outcome won 2
+ok tick 121 hash 272469b92e61fba9
+outcome won 2
+ok tick 121 from host
+```
+
+23 passed, one failed. [0029](../decisions/0029-binary-state.md)
+is provisional. Set the interval to 1 to restore 60 Hz. Revert the
+wire format on both ends together to return to the text baseline.
+
+**For the director** — The event-count question from item 5 still stands.

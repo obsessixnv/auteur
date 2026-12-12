@@ -5,7 +5,7 @@ use std::{collections::BTreeMap, sync::Arc};
 
 /// Physics, input and events continue at 60 Hz. A joining client always
 /// gets a sample immediately.
-pub const INTERVAL: u64 = 1;
+pub const INTERVAL: u64 = 2;
 /// Bound per-link history. A peer that stops acknowledging gets a fresh
 /// full sample. Leave room at the receiver for late and reordered samples.
 const BASE_AGE: u64 = 64;

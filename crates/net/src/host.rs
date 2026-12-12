@@ -191,7 +191,8 @@ impl Host {
             .chain((events.iter()).map(|e| format!("event {} {} {}", e.tick, e.body1, e.body2)))
             .collect();
         let tick = self.kernel.tick();
-        let sample = tick.is_multiple_of(state::INTERVAL) || edits.iter().any(|e| {
+        // A collision or sudden displacement can change a trajectory between samples.
+        let sample = tick.is_multiple_of(state::INTERVAL) || !events.is_empty() || edits.iter().any(|e| {
             matches!(e, Edit::Set(_, p) if p.linear_velocity.is_some() || p.position.is_some())
         });
         let mut bodies = None;
