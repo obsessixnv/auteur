@@ -80,7 +80,7 @@ pub fn host(args: &Args) -> Result<()> {
     let mut ending: Option<Instant> = None;
     let mut pace = Pace::default();
     let mut before = Input::default();
-    let record = Rc::new(RefCell::new(String::new()));
+    let record = Rc::new(RefCell::new((0_u64, String::new())));
     let log = record.clone();
     let recording = args.opt("record").is_some();
     let game = move |window_input: &mut render::WindowInput| -> Result<Option<render::Shown>> {
@@ -138,7 +138,9 @@ pub fn host(args: &Args) -> Result<()> {
                     })?;
                     if recording {
                         let input = host.world().last_input();
-                        *log.borrow_mut() += &changes(tick, &before, input);
+                        let mut row = log.borrow_mut();
+                        row.0 = tick + 1;
+                        row.1 += &changes(tick, &before, input);
                         before = input.clone();
                     }
                 }
@@ -168,7 +170,12 @@ pub fn host(args: &Args) -> Result<()> {
     };
     let run = render::play(size, "Host · player 1", Box::new(game), audio);
     if let Some(path) = args.opt("record") {
-        crate::write_file(path, &record.borrow())?;
+        let (ticks, actions) = &*record.borrow();
+        let log = format!(
+            "# played with `eng host {}`: {ticks} ticks\n{actions}",
+            file.display()
+        );
+        crate::write_file(path, &log)?;
     }
     run
 }

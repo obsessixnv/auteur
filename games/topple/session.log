@@ -1,0 +1,7 @@
+# played with `eng play games/topple/game.world`: 840 ticks
+330 1 +fire +lift=40 +power=110
+331 1 -fire -lift -power
+390 1 +fire +lift=200
+391 1 -fire -lift
+450 1 +fire
+451 1 -fire

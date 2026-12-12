@@ -1,5 +1,6 @@
 //! `eng`: command-line front end of the kernel.
 
+mod highlight;
 mod profile;
 
 use kernel::{InputLog, Kernel, Result, Scene, Snapshot};
@@ -18,6 +19,7 @@ usage:
   eng fork <scene> --at-tick T [--inputs <log>] --out <file>
   eng resume <snapshot> --ticks N [--inputs <log>] --hashes <out>
   eng film <world> --ticks N [--inputs <log>] --out <dir> [--view ID] [--size WxH] [--hashes <out>]
+  eng highlight <world> --inputs <log> --out <dir> [--ticks N] [--rules <dir>] [--view ID]
   eng bench <scene> --ticks N
   eng profile <scene> --ticks N [--frames N] [--inputs <log>] [--rules <dir>]
   eng play <world> [--rules <dir>] [--keys <file>] [--record <log>] [--inputs <log>] [--for N]
@@ -42,6 +44,11 @@ film draws the world off-screen from a view of the world file (the first, or
 world as the file gives it, tick_00000N.png the world after N ticks. If ffmpeg
 is on the machine it also writes film.mp4. Pictures are 640x360 unless --size
 says otherwise. It prints the paths, and the cost per picture to standard error.
+
+highlight selects the five seconds with the most new contacts and fastest
+motion. It uses the length in a play recording or --ticks N for other logs.
+The 300 frames keep the original tick numbers, view and labels. It accepts
+--size and --hashes as for film. The selection is saved in highlight.txt.
 
 host waits for one join on 127.0.0.1 (default port 43179). Each window takes
 its own player-1 inputs. The host gives the joining window player 2. Use
@@ -358,23 +365,46 @@ fn main_inner() -> Result<()> {
             let fork = session.kernel.cold_fork();
             write_file(args.req("out")?, &fork.snapshot().to_text())
         }
-        "film" => {
+        "film" | "highlight" => {
             args.allow(&["ticks", "inputs", "out", "rules", "view", "size", "hashes"])?;
             let world = store::load(&args.file()?)?;
             let view = view_of(&world, &args)?;
             let size = size_of(&args)?;
-            let ticks = args.num("ticks")?;
+            let out_dir = Path::new(args.req("out")?);
             let mut session =
                 Session::new(Kernel::new(&world.scene), &args, Some(world.sounds.clone()))?;
-            let mut film = render::Film::new(args.req("out")?.as_ref(), size)?
+            let cut = if cmd == "highlight" {
+                let found = highlight::find(&args, &mut session, view)?;
+                session.kernel = Kernel::new(&world.scene);
+                Some(found)
+            } else {
+                None
+            };
+            let (start, ticks) = match &cut {
+                Some(c) => (c.first, c.last),
+                None => (0, args.num("ticks")?),
+            };
+            let mut film = render::Film::new(out_dir, size)?
                 .ok_or("this machine cannot draw: no film was made")?;
-            // The world as the file gives it, then after each tick.
             let mut hashes = String::new();
             for tick in 0..=ticks {
                 if tick > 0 {
-                    session.step()?;
+                    if tick < start {
+                        session.step_with(session.inputs.at(tick - 1))?;
+                    } else {
+                        session.step()?;
+                    }
                 }
-                writeln!(hashes, "{tick} {:016x}", session.kernel.state_hash())?;
+                let hash = session.kernel.state_hash();
+                if let Some(c) = &cut
+                    && c.hashes[tick as usize] != hash
+                {
+                    return Err(format!("highlight replay diverged at tick {tick}").into());
+                }
+                if tick < start {
+                    continue;
+                }
+                writeln!(hashes, "{tick} {hash:016x}")?;
                 let bodies = session.kernel.bodies();
                 // A rule may have moved the view.
                 let scene = session.kernel.structure();
@@ -384,6 +414,10 @@ fn main_inner() -> Result<()> {
             }
             if let Some(out) = args.opt("hashes") {
                 write_file(out, &hashes)?;
+            }
+            if let Some(c) = &cut {
+                std::fs::write(out_dir.join("highlight.txt"), &c.description)?;
+                print!("{}", c.description);
             }
             for picture in film.pictures() {
                 println!("{}", picture.display());

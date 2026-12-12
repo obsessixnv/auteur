@@ -322,7 +322,7 @@ eng live game.world --rules rules --inputs play.log
 | `snapshot FILE` | writes the world to a file; `eng resume FILE` goes on from it |
 | `quit` | ends |
 
-Every answer ends with a line that starts with `ok tick T hash H` or `error ...`. The hash covers body motion, values and outcome. The tick itself is separate, so a motionless game can keep the same hash as time passes. You change the game by editing its files with your own tools while `eng live` runs; the next `step`, `sync`, `judge` or `film` takes the changes in.
+Every answer ends with a line that starts with `ok tick T hash H` or `error ...`. The hash covers body motion, values, controls and outcome. The tick itself is separate, so a motionless game can keep the same hash as time passes. You change the game by editing its files with your own tools while `eng live` runs; the next `step`, `sync`, `judge` or `film` takes the changes in.
 
 ### Connecting an agent
 
@@ -393,6 +393,14 @@ The host waits for a guest on loopback. Each gets a window and uses the same key
 On Linux and Windows, `--pad 0` to `--pad 3` choose a controller. Play and join use pad 0 by default. Host defaults to `--pad off`. The stick and D-pad map to the arrows. South, east, west, north and start use Space, Q, E, 1 and Enter. Override individual mappings with `pad_left`, `pad_right`, `pad_up`, `pad_down`, `pad_south`, `pad_east`, `pad_west`, `pad_north` or `pad_start` in the key table.
 
 `--record played.log` writes what you pressed as an input log. `eng live game.world --rules rules --inputs played.log` is then the same game, tick for tick: a session you played is a test you can keep.
+
+To cut five seconds from a recorded session, run the following command with the original world and rules.
+
+```sh
+eng highlight game.world --rules rules --inputs played.log --out highlight
+```
+
+Play and host recordings include their duration. For older logs or a hand-written one, add `--ticks N` with the total number of ticks, at least 300. The engine considers every five-second window, giving equal weight to new contacts and the fastest motion. It replays the winning window using the world's first view or `--view ID`. The output contains `highlight.txt`, 300 PNGs with original tick numbers, and `film.mp4` if ffmpeg is available. Use `--hashes cut.txt` for the excerpt hashes. The [Topple recording](../games/topple/session.log) gives [this clip](milestones/night-3-films/topple-highlight.mp4).
 
 ## 5. Judges and the director's file
 

@@ -164,3 +164,113 @@ fn the_gltf_star_is_in_the_film_but_not_in_the_physics_hash() {
     assert_eq!(std::fs::read(&a).unwrap(), std::fs::read(&b).unwrap());
     println!("7/7 film frames differ from the collider and 7/7 hashes match");
 }
+
+#[test]
+fn the_highlight_of_a_recording_contains_the_fall_at_the_original_ticks() {
+    let dir = tmp("topple-highlight");
+    let _ = std::fs::remove_dir_all(&dir);
+    let source = tmp("topple-full-hashes");
+    let excerpt = tmp("topple-cut-hashes");
+    let world = "../../games/topple/game.world";
+    let rules = "../../games/topple/rules";
+    let log = "../../games/topple/session.log";
+    eng(&[
+        "run",
+        world,
+        "--rules",
+        rules,
+        "--ticks",
+        "840",
+        "--inputs",
+        log,
+        "--hashes",
+        source.to_str().unwrap(),
+    ])
+    .unwrap();
+    let Some(said) = eng(&[
+        "highlight",
+        world,
+        "--rules",
+        rules,
+        "--inputs",
+        log,
+        "--out",
+        dir.to_str().unwrap(),
+        "--hashes",
+        excerpt.to_str().unwrap(),
+    ]) else {
+        return;
+    };
+    let description = std::fs::read_to_string(dir.join("highlight.txt")).unwrap();
+    println!("{description}");
+    assert!(said.contains(&description));
+    assert!(description.contains("300 frames, view 50"));
+    let all = std::fs::read_to_string(source).unwrap();
+    let selected = std::fs::read_to_string(excerpt).unwrap();
+    let rows = selected.lines().collect::<Vec<_>>();
+    assert_eq!(rows.len(), 300);
+    let start: usize = rows[0].split_once(' ').unwrap().0.parse().unwrap();
+    assert_eq!(rows, &all.lines().collect::<Vec<_>>()[start..start + 300]);
+    // The top box is still stacked at 350 and has fallen by 425.
+    // 300 preceding quiet ticks guard against always exporting the start.
+    assert!(
+        start > 300 && start <= 350 && start + 299 >= 425,
+        "{description}"
+    );
+    let images = pictures(&dir);
+    assert_eq!(images.len(), 300);
+    for (i, (name, _)) in images.iter().enumerate() {
+        assert_eq!(name, &format!("tick_{:06}.png", start + i));
+    }
+    assert!(images[350 - start].1 != images[425 - start].1);
+    // Compare the damaged and intact tower in the source simulation too.
+    let mut child = Command::new(env!("CARGO_BIN_EXE_eng"))
+        .args(["live", world, "--rules", rules, "--inputs", log])
+        .stdin(std::process::Stdio::piped())
+        .stdout(std::process::Stdio::piped())
+        .spawn()
+        .unwrap();
+    use std::io::Write;
+    child
+        .stdin
+        .take()
+        .unwrap()
+        .write_all(b"step 350\nbody 105\nstep 75\nbody 105\nquit\n")
+        .unwrap();
+    let result = child.wait_with_output().unwrap();
+    assert!(result.status.success());
+    let out = String::from_utf8(result.stdout).unwrap();
+    let heights: Vec<f32> = out
+        .lines()
+        .filter_map(|s| s.strip_prefix("position ["))
+        .map(|s| s.split(", ").nth(1).unwrap().parse().unwrap())
+        .collect();
+    assert!(
+        heights.len() == 2 && heights[0] > 2.7 && heights[1] < 1.0,
+        "{out}"
+    );
+}
+
+#[test]
+fn a_highlight_needs_five_seconds_and_a_known_recording_length() {
+    for (extra, expected) in [
+        (vec![], "supply --ticks"),
+        (vec!["--ticks", "299"], "at least 300 ticks"),
+    ] {
+        let out = Command::new(env!("CARGO_BIN_EXE_eng"))
+            .args([
+                "highlight",
+                "../../games/topple/game.world",
+                "--inputs",
+                "../../games/topple/strong.log",
+                "--out",
+            ])
+            .arg(tmp("short-highlight"))
+            .args(extra)
+            .output()
+            .unwrap();
+        assert!(!out.status.success());
+        let err = String::from_utf8(out.stderr).unwrap();
+        assert!(err.contains(expected), "{err}");
+    }
+}

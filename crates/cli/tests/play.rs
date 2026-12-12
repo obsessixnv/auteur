@@ -221,6 +221,7 @@ fn two_windows_drive_their_own_bodies_and_end_on_the_hosts_outcome() {
         joined.split_once("ok tick").unwrap().0
     );
     let logged = std::fs::read_to_string(file).unwrap();
+    assert!(logged.lines().next().unwrap().ends_with(": 180 ticks"));
     let log = kernel::InputLog::parse(&logged).unwrap();
     assert_eq!(log.at(0).value(1, "x"), 1);
     assert!((0..180).any(|t| log.at(t).value(2, "x") == -1));

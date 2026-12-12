@@ -21,7 +21,7 @@ The director's own M5 film decision remains pending.
 | 13 | Binary state changes and send rate | Traffic and error passed, item 5 still red |
 | 14 | Pointer, buttons, text field and menu | Passed |
 | 15 | Second spread test | Passed, zero core changes |
-| 16 | Highlight film | Pending |
+| 16 | Highlight film | Passed |
 | 17 | Five steps if the figure stands | Pending |
 | 18 | Local asset recipes | Pending |
 | 19 | Agent guide, README and decisions index | Pending |
@@ -777,5 +777,39 @@ ok tick 600 from host
 
 [0031](../decisions/0031-second-spread.md) is provisional.
 Move the runner and update the one CI step to undo its placement.
+
+**For the director** — None.
+
+## 16. Highlight film
+
+**Passed.** [Five-second film](night-3-films/topple-highlight.mp4) · [recorded inputs](../../games/topple/session.log) · [before](night-3-films/topple-350.png) · [fall](night-3-films/topple-395.png) · [after](night-3-films/topple-425.png).
+
+A real play window recorded 840 ticks, including five seconds of quiet
+before the original Topple inputs. Body 105 starts at 2.8 m. It was still
+at 2.796 m at tick 350 and down to 0.881 m at tick 425. The selected
+view includes both. All 300 frame hashes match the corresponding full
+run. The first 300 ticks would have missed the entire fall.
+
+```text
+$ target/debug/eng highlight games/topple/game.world --inputs games/topple/session.log --rules games/topple/rules --out target/night3/highlight --hashes target/night3/highlight.hashes
+recording 840 ticks hash b88c1607204771f7
+highlight ticks 337 to 636 inclusive, 300 frames, view 50
+28 new contacts, fastest body mean 9.523 m/s, peak 19.836 m/s
+300 pictures, mean 9.7 ms and worst 711.2 ms each, budget 40 ms: within budget
+ok tick 636 hash 63091abd8e2307d4
+$ ffprobe -v error -show_entries stream=codec_name,avg_frame_rate,nb_frames,duration -of default=nw=1 target/night3/highlight/film.mp4
+codec_name=h264
+avg_frame_rate=60/1
+duration=5.000000
+nb_frames=300
+$ cargo test --workspace --locked --bin eng --test film --test play --no-fail-fast -- --nocapture
+test a_highlight_needs_five_seconds_and_a_known_recording_length ... ok
+test the_highlight_of_a_recording_contains_the_fall_at_the_original_ticks ... ok
+14 passed, 0 failed
+```
+
+[0032](../decisions/0032-highlights.md) is provisional.
+Replace `best` in the highlight module to change equal weighting
+of contact starts and motion. The earliest window wins a tie.
 
 **For the director** — None.
