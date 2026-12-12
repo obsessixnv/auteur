@@ -8,7 +8,7 @@ The director's own M5 film decision remains pending.
 | --- | --- | --- |
 | 1 | Audit fixes | Passed |
 | 2 | Remaining and new mutation checks | Passed |
-| 3 | Review in live and MCP | Pending |
+| 3 | Review in live and MCP | Passed |
 | 4 | Local play and controllers | Pending |
 | 5 | Three clients at 40 and 100 ms | Pending |
 | 6 | Fifth game from the author guide | Pending |
@@ -149,3 +149,39 @@ test a_rule_reads_linear_and_angular_velocity_separately ... ok
 
 **Provisional decisions** — None. Only tests changed.
 **For the director** — No decision needed.
+
+## 3. Review in live and MCP
+
+**Passed.** Use `review 120` or the MCP tool `review` with
+`{"ticks":120}`. Open the returned director URL while the session is
+running. The file works after exit and gives the `eng decide` command.
+A decision creates `review/records/ID.json`. Both decisions below were
+in isolated test projects. The real M5 review remains open.
+
+`cargo test --workspace --locked --no-fail-fast --test m4 --test m5 --test store -- --nocapture`
+gave 28 passes, zero failures and no skips. Key output follows.
+
+```text
+live approve fc90539c80da16fe — 26 frames, unchanged tick and hash, decision saved once
+mcp reject fc90539c80da16fe — 26 frames, unchanged tick and hash, decision saved once
+test the_director_can_decide_after_the_film_process_exits ... ok
+test live_and_mcp_review_the_opening_world_and_save_only_explicit_choices ... ok
+```
+
+A Node check also executed the page's actual Reject handler with a small
+DOM stand-in and real loopback transport. It wrote the complete before
+and after lines for `22.anchor2`. No interactive browser review is claimed.
+A stale build of the store after the mutation runs needed a rebuild.
+The first new test found that a compact diff omitted the key on the
+right-hand side. The saved record now includes both complete lines.
+
+[0019](../decisions/0019-review-records.md) is provisional.
+
+| Choice | How to undo |
+| --- | --- |
+| The baseline is the world at session start | Change `Session::opening` in MCP. |
+| One active page on loopback | Replace `review::local` and the page click handler. |
+| Keep the first decision for an ID | Replace `review::record` and migrate any records. |
+
+**For the director** — The decision records what you saw. It does not
+apply or revert edits. Local users with file access are trusted.

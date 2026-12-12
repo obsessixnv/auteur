@@ -6,11 +6,21 @@
 //! changed values and the judges' numbers. The pictures are in the page
 //! itself. The page is `review/page.html`; this module only makes its data.
 
+mod local;
+mod record;
+
+pub(crate) use local::Listener;
+pub use record::decide;
+
 use judges::Watch;
 use kernel::{Fnv64, InputLog, Kernel, Result};
 use render::{Renderer, View};
+use rmcp::serde_json::{Value, json};
 use script::RuleDir;
-use std::{fmt::Write as _, path::Path};
+use std::{
+    fmt::Write as _,
+    path::{Path, PathBuf},
+};
 use store::World;
 
 const PAGE: &str = include_str!("../../../review/page.html");
@@ -78,15 +88,9 @@ fn side(
     view: &View,
     renderer: &mut Renderer,
     o: &Options,
-) -> Result<(String, u64, u64)> {
+    rules: &mut Option<RuleDir>,
+) -> Result<(String, Value)> {
     let mut kernel = Kernel::new(&world.scene);
-    let mut rules = match o.rules {
-        Some(dir) => {
-            let work = std::env::temp_dir().join(format!("eng-review-{}", std::process::id()));
-            Some(RuleDir::open(dir, &work)?)
-        }
-        None => None,
-    };
     let mut seen = Fnv64::new();
     let mut picture = |kernel: &mut Kernel| -> Result<String> {
         let bodies = kernel.bodies();
@@ -101,7 +105,7 @@ fn side(
     let mut watch = Watch::new();
     for tick in 1..=o.ticks {
         let input = o.inputs.at(kernel.tick());
-        if let Some(rules) = &mut rules {
+        if let Some(rules) = rules {
             rules.rules().run(&mut kernel, &input)?;
         }
         kernel.step(input);
@@ -112,38 +116,71 @@ fn side(
             pictures.push(picture(&mut kernel)?);
         }
     }
-    let verdicts: Vec<String> = (watch.verdicts().iter())
+    let verdicts: Vec<Value> = watch
+        .verdicts()
+        .iter()
         .map(|v| {
-            format!(
-                "{{\"judge\":{},\"subject\":{},\"pass\":{},\"text\":{}}}",
-                string(v.judge),
-                v.subject,
-                v.pass,
-                string(&v.to_string())
-            )
+            json!({
+                "judge": v.judge, "subject": v.subject, "pass": v.pass, "text": v.to_string()
+            })
         })
         .collect();
     let hash = kernel.state_hash();
-    let json = format!(
-        "{{\"name\":{},\"file\":{},\"hash\":\"{hash:016x}\",\"verdicts\":[{}],\"pictures\":[{}]}}",
+    let details = json!({
+        "name": name, "file": file.display().to_string(), "hash": format!("{hash:016x}"),
+        "verdicts": verdicts,
+        "filmHash": format!("{:016x}", seen.finish()),
+    });
+    let side = format!(
+        "{{\"name\":{},\"file\":{},\"hash\":{},\"verdicts\":{},\"pictures\":[{}]}}",
         string(name),
         string(&file.display().to_string()),
-        verdicts.join(","),
+        details["hash"],
+        details["verdicts"],
         pictures.join(",")
     );
-    Ok((json, hash, seen.finish()))
+    Ok((side, details))
 }
 
-/// The page for a change from `old` to `new`, and its review ID.
-pub fn page(o: &Options) -> Result<(String, String)> {
+pub struct Page {
+    pub fragment: String,
+    pub id: String,
+    facts: Value,
+}
+
+impl Page {
+    pub fn file(&self) -> String {
+        format!(
+            "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n\
+             <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n\
+             <style>body {{ margin: 0 }}</style>\n</head>\n<body>\n{}</body>\n</html>\n",
+            self.fragment
+        )
+    }
+
+    /// Keep a small, verifiable description so a director can decide later.
+    pub fn remember(&self) -> Result<PathBuf> {
+        record::remember(&self.id, &self.facts)
+    }
+
+    pub(crate) fn serve(&self) -> Result<(PathBuf, Listener)> {
+        let path = self.remember()?.with_extension("html");
+        let file = self.file();
+        std::fs::write(&path, &file)?;
+        let listener = Listener::new(file, self.id.clone())?;
+        Ok((path, listener))
+    }
+}
+
+/// The page for a change from the old world to the new one.
+pub fn page(o: &Options, old: &World, new: &World) -> Result<Page> {
     if o.every == 0 {
         return Err("--every must be at least 1".into());
     }
     if o.judge_from >= o.ticks {
         return Err("--judge-from must be less than --ticks".into());
     }
-    let (old, new) = (store::load(o.old)?, store::load(o.new)?);
-    let changes = store::changes(&old, &new);
+    let changes = store::changes(old, new);
     // Both films are seen from one place: the first view of the new file.
     let view = new.scene.views.first().ok_or(
         "the new world file has no view to film from: add `N.view <degrees>`, `N.position x y z` and `N.target x y z`",
@@ -152,23 +189,25 @@ pub fn page(o: &Options) -> Result<(String, String)> {
     let mut renderer =
         Renderer::new(size)?.ok_or("this machine cannot draw: no review page was made")?;
 
-    let (before, hash_before, seen_before) = side("Before", o.old, &old, view, &mut renderer, o)?;
-    let (after, hash_after, seen_after) = side("After", o.new, &new, view, &mut renderer, o)?;
-    // The review ID names exactly what was shown: both runs, their pictures
-    // and the change.
-    let mut id = Fnv64::new();
-    id.write_u64(hash_before);
-    id.write_u64(hash_after);
-    id.write_u64(seen_before);
-    id.write_u64(seen_after);
-    id.write_u64(o.ticks);
-    id.write_u64(o.judge_from);
-    for c in &changes {
-        c.to_string().bytes().for_each(|b| id.write_u64(b as u64));
-    }
-    let id = format!("{:016x}", id.finish());
-
+    let mut rules = match o.rules {
+        Some(dir) => {
+            let work = std::env::temp_dir().join(format!("eng-review-{}", std::process::id()));
+            Some(RuleDir::open(dir, &work)?)
+        }
+        None => None,
+    };
+    let (before, left) = side("Before", o.old, old, view, &mut renderer, o, &mut rules)?;
+    let (after, right) = side("After", o.new, new, view, &mut renderer, o, &mut rules)?;
     let lines: Vec<String> = changes.iter().map(|c| string(&c.to_string())).collect();
+    // In the permanent record, preserve both complete lines so each
+    // side is meaningful without parsing the compact arrow notation.
+    let changes: Vec<Value> = changes
+        .iter()
+        .map(|c| {
+            let line = |value: &String| format!("{} {value}", c.key);
+            json!({"before": c.old.as_ref().map(line), "after": c.new.as_ref().map(line)})
+        })
+        .collect();
     let seen_from = format!(
         "view {}, at {}, looking at {}, {} degrees",
         view.id,
@@ -176,6 +215,12 @@ pub fn page(o: &Options) -> Result<(String, String)> {
         numbers(&view.target),
         view.fov
     );
+    let facts = json!({
+        "ticks": o.ticks, "judgeFrom": o.judge_from, "every": o.every,
+        "ticksPerSecond": kernel::TICKS_PER_SECOND, "width": size.width, "height": size.height,
+        "view": seen_from, "changes": changes, "sides": [left, right]
+    });
+    let id = record::id(&facts);
     let data = format!(
         "{{\"id\":\"{id}\",\"ticks\":{},\"judgeFrom\":{},\"every\":{},\"ticksPerSecond\":{},\"width\":{},\"height\":{},\"view\":{},\"changes\":[{}],\"sides\":[{before},{after}]}}",
         o.ticks,
@@ -192,5 +237,9 @@ pub fn page(o: &Options) -> Result<(String, String)> {
         1,
         "review/page.html has one data slot"
     );
-    Ok((PAGE.replace(SLOT, &data), id))
+    Ok(Page {
+        fragment: PAGE.replace(SLOT, &data),
+        id,
+        facts,
+    })
 }

@@ -22,6 +22,7 @@ usage:
   eng mcp <world> [--inputs <log>] [--rules <dir>]
   eng diff <old world> <new world>
   eng review <old world> <new world> --ticks N --out <page.html> [--every K]
+  eng decide <review-id> approve|reject
   eng convert <scene> --out <world>
 
 review runs both world files for N ticks and writes one HTML page that plays
@@ -65,7 +66,7 @@ input and output, with one tool per command. The commands:
 ";
 
 mod play;
-mod review;
+use mcp::review;
 
 fn usage() -> String {
     format!("{USAGE}{}", mcp::help())
@@ -420,7 +421,7 @@ fn main_inner() -> Result<()> {
             let [old, new] = args.positional.as_slice() else {
                 return Err("expected two world files: the old one and the new one".into());
             };
-            let (page, id) = review::page(&review::Options {
+            let options = review::Options {
                 old: old.as_ref(),
                 new: new.as_ref(),
                 ticks: args.num("ticks")?,
@@ -434,23 +435,30 @@ fn main_inner() -> Result<()> {
                 },
                 inputs: args.inputs()?,
                 rules: args.opt("rules").map(Path::new),
-            })?;
-            // The page is written without the outer tags of an HTML file, so
-            // that it can also be put inside another page. A file to open in
-            // a browser gets them here.
-            let page = match args.opt("form").unwrap_or("file") {
-                "file" => format!(
-                    "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n\
-                     <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n\
-                     <style>body {{ margin: 0 }}</style>\n</head>\n<body>\n{page}</body>\n</html>\n"
-                ),
-                "fragment" => page,
+            };
+            let page = review::page(
+                &options,
+                &store::load(options.old)?,
+                &store::load(options.new)?,
+            )?;
+            let html = match args.opt("form").unwrap_or("file") {
+                "file" => page.file(),
+                "fragment" => page.fragment.clone(),
                 other => {
                     return Err(format!("--form: `{other}` is not `file` or `fragment`").into());
                 }
             };
-            write_file(args.req("out")?, &page)?;
-            println!("review {id}");
+            write_file(args.req("out")?, &html)?;
+            page.remember()?;
+            println!("review {}", page.id);
+            Ok(())
+        }
+        "decide" => {
+            args.allow(&[])?;
+            let [id, decision] = args.positional.as_slice() else {
+                return Err("expected eng decide <review-id> approve|reject".into());
+            };
+            println!("{}", review::decide(id, decision)?.display());
             Ok(())
         }
         "mcp" => {

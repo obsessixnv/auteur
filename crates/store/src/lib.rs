@@ -219,6 +219,16 @@ impl Store {
     /// has marked as fixed, the world is left as it was. The director's file
     /// is not read: the approved values stay.
     pub fn sync(&mut self, kernel: &mut Kernel) -> Result<Vec<Change>> {
+        let (new, changes) = self.candidate()?;
+        if !changes.is_empty() {
+            kernel.apply(&edits(&self.applied.scene, &new.scene))?;
+            self.applied = new;
+        }
+        Ok(changes)
+    }
+
+    /// The same checks as a sync, without changing the running world.
+    pub fn candidate(&self) -> Result<(World, Vec<Change>)> {
         let new = parse_files(&read_world(&self.path)?, &self.approved)
             .map_err(|e| format!("{}: {e}", self.path.display()))?;
         let changes = changes(&self.applied, &new);
@@ -235,11 +245,7 @@ impl Store {
             )
             .into());
         }
-        if !changes.is_empty() {
-            kernel.apply(&edits(&self.applied.scene, &new.scene))?;
-            self.applied = new;
-        }
-        Ok(changes)
+        Ok((new, changes))
     }
 
     /// How the director's file on disk differs from the approved values, one

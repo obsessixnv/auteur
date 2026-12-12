@@ -250,6 +250,7 @@ eng live game.world --rules rules --inputs play.log
 | `sync` | applies what changed without running a tick; lists each changed value |
 | `body ID` | position, rotation, velocity and angular velocity of one body now |
 | `judge N` | runs N ticks while the judges measure; one line per measured thing, pass or FAIL |
+| `review N` | compares the session's opening world with the edited file for 1 to 600 ticks and returns the director's local page, without advancing or syncing the running game |
 | `film N` | runs N ticks and draws each from the first view; gives the paths of the pictures |
 | `fork` | rebuilds the world from the bodies as they are now, as a new timeline |
 | `snapshot FILE` | writes the world to a file; `eng resume FILE` goes on from it |

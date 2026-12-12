@@ -1,6 +1,4 @@
 <title>Change Review</title>
-<meta name="claude:viewport-fit-sides" content="cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&family=JetBrains+Mono:wght@400;500&display=swap">
 <style>
 /* Layout: the two films side by side fill the first screen; one transport bar
    drives both; the changed values and the judges' numbers sit under them. */
@@ -63,6 +61,7 @@ td.pass { color: var(--pass); } td.fail { color: var(--fail); font-weight: 600; 
   <header>
     <h1>Change Review</h1>
     <span class="meta">review <span class="mono" id="rid"></span> · <span id="span"></span></span>
+    <a class="meta" href="#decision">Go to decision</a>
   </header>
 
   <div class="films" id="films"></div>
@@ -92,14 +91,14 @@ td.pass { color: var(--pass); } td.fail { color: var(--fail); font-weight: 600; 
     </section>
   </div>
 
-  <section class="decide">
+  <section class="decide" id="decision">
     <h2>Decision</h2>
     <div class="row">
       <button id="approve" class="primary">Approve</button>
       <button id="reject">Reject</button>
-      <span class="hint">This makes one line of text for the record. Nothing is sent anywhere.</span>
+      <span class="hint">The first decision is final for this review.</span>
     </div>
-    <div id="verdict" hidden></div>
+    <div id="verdict" role="status" hidden></div>
   </section>
 </div>
 
@@ -161,11 +160,26 @@ const DATA = /*__REVIEW_DATA__*/null;
   table.innerHTML = `<tr><th>Judge</th>${DATA.sides.map((s) => `<th>${s.name}</th>`).join("")}<th>Tolerance</th></tr>` + keys.map((k) => {
     const found = DATA.sides.map((s) => s.verdicts.find((v) => key(v) === k)), any = found.find(Boolean), tol = any.text.match(/tolerance ([^,]*)/);
     return `<tr><td class="mono">${k}</td>${found.map(cell).join("")}<td>${tol ? tol[1] : ""}</td></tr>`; }).join("");
-  const decide = (word) => { const box = $("verdict"); box.hidden = false;
-    box.textContent = `${word} review ${DATA.id}: ${DATA.changes.length} changed value${DATA.changes.length === 1 ? "" : "s"}, world hashes ${DATA.sides.map((s) => s.hash).join(" -> ")}`;
-    if (navigator.clipboard) navigator.clipboard.writeText(box.textContent).catch(() => {}); };
-  $("approve").addEventListener("click", () => decide("approved"));
-  $("reject").addEventListener("click", () => decide("rejected"));
+  const local = location.hostname === "127.0.0.1" && location.pathname.startsWith(`/${DATA.id}/`);
+  if (!local) document.querySelector(".decide .hint").textContent = "Choose to see the command that saves your decision in the repository.";
+  async function decide(action) {
+    const box = $("verdict");
+    box.hidden = false;
+    const command = `eng decide ${DATA.id} ${action}`;
+    if (!local) { box.textContent = `Run in the project to save this decision — ${command}`; return; }
+    $("approve").disabled = $("reject").disabled = true;
+    try {
+      const response = await fetch(action, { method: "POST", headers: { "X-Eng-Review": DATA.id } });
+      const result = await response.text();
+      if (!response.ok) throw Error(result);
+      box.textContent = `${action === "approve" ? "Approved" : "Rejected"} · ${result}`;
+    } catch (error) {
+      box.textContent = `Could not save. ${error.message}. To record this choice locally run ${command}`;
+      $("approve").disabled = $("reject").disabled = false;
+    }
+  }
+  $("approve").addEventListener("click", () => decide("approve"));
+  $("reject").addEventListener("click", () => decide("reject"));
   requestAnimationFrame((now) => { last = now; loop(now); });
 })();
 </script>

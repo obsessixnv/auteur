@@ -47,7 +47,12 @@ struct Process {
 
 impl Process {
     fn start(mode: &str, world: &Path) -> Self {
+        Self::at(mode, world, &std::env::current_dir().unwrap())
+    }
+
+    fn at(mode: &str, world: &Path, dir: &Path) -> Self {
         let mut child = Command::new(env!("CARGO_BIN_EXE_eng"))
+            .current_dir(dir)
             .arg(mode)
             .arg(world)
             .stdin(Stdio::piped())
@@ -125,7 +130,10 @@ fn tool(p: &mut Process, id: u32, name: &str, arguments: &str) -> (String, bool)
 }
 
 fn mcp_start(world: &Path) -> Process {
-    let mut p = Process::start("mcp", world);
+    initialize(Process::start("mcp", world))
+}
+
+fn initialize(mut p: Process) -> Process {
     let hello = rpc(
         &mut p,
         1,
@@ -162,7 +170,7 @@ fn m4_the_judges_show_the_fault_and_prove_the_fix_over_mcp() {
     assert_eq!(
         names,
         [
-            "body", "film", "fork", "judge", "snapshot", "status", "step", "sync"
+            "body", "film", "fork", "judge", "review", "snapshot", "status", "step", "sync"
         ]
     );
 
@@ -565,4 +573,187 @@ fn m4_two_forged_lines_cannot_turn_a_missed_grip_into_a_pass() {
     );
     assert!(settled.contains("judges: 4 pass, 4 fail"), "{settled}");
     println!("{after}");
+}
+
+/// A test project inside Cargo's scratch directory. Test decisions must
+/// never be confused with a director's real records.
+fn project(name: &str) -> PathBuf {
+    let path = Path::new(env!("CARGO_TARGET_TMPDIR"))
+        .join(format!("review-{name}-{}", std::process::id()));
+    std::fs::create_dir_all(path.join(".git")).unwrap();
+    let world = path.join("test.world");
+    std::fs::copy(WORLD, &world).unwrap();
+    std::fs::copy(
+        Path::new(WORLD).with_extension("director"),
+        world.with_extension("director"),
+    )
+    .unwrap();
+    path
+}
+
+fn browser(url: &str, action: &str, review: &str) -> String {
+    use std::{io::Read, net::TcpStream, time::Duration};
+    let (host, path) = url
+        .strip_prefix("http://")
+        .unwrap()
+        .split_once('/')
+        .unwrap();
+    assert!(host.starts_with("127.0.0.1:"), "{url}");
+    let mut stream = TcpStream::connect(host).unwrap();
+    stream
+        .set_read_timeout(Some(Duration::from_secs(8)))
+        .unwrap();
+    let method = if action.is_empty() { "GET" } else { "POST" };
+    write!(stream, "{method} /{path}{action} HTTP/1.1\r\nHost: {host}\r\nOrigin: http://{host}\r\nX-Eng-Review: {review}\r\nContent-Length: 0\r\n\r\n").unwrap();
+    let mut response = String::new();
+    stream.read_to_string(&mut response).unwrap();
+    response
+}
+
+#[test]
+fn live_and_mcp_review_the_opening_world_and_save_only_explicit_choices() {
+    use std::fs;
+    let mut ids = Vec::new();
+    for (mode, choice, other, expected) in [
+        ("live", "approve", "reject", "approved"),
+        ("mcp", "reject", "approve", "rejected"),
+    ] {
+        let project = project(mode);
+        let world = project.join("test.world");
+        let mut p = Process::at(mode, Path::new("test.world"), &project);
+        if mode == "mcp" {
+            p = initialize(p);
+        }
+        let mut call = |id, name: &str, ticks: Option<u64>| {
+            if mode == "mcp" {
+                let arguments =
+                    ticks.map_or_else(|| "{}".to_owned(), |t| format!(r#"{{"ticks":{t}}}"#));
+                let (answer, is_error) = tool(&mut p, id, name, &arguments);
+                assert_eq!(is_error, answer.starts_with("error"), "{answer}");
+                answer
+            } else {
+                live(
+                    &mut p,
+                    &ticks.map_or_else(|| name.into(), |t| format!("{name} {t}")),
+                )
+            }
+        };
+        let mut before = call(2, "step", Some(3));
+        assert!(before.starts_with("ok tick 3 hash"));
+        fix(&world);
+        // The baseline survives a sync. A pending edit can also be reviewed
+        // while it has yet to reach the running world.
+        if mode == "live" {
+            before = call(3, "sync", None);
+        }
+        for (id, ticks) in [(4, 0), (5, 601)] {
+            assert!(call(id, "review", Some(ticks)).starts_with("error"));
+        }
+        let reply = call(6, "review", Some(12));
+        if reply.contains("this machine cannot draw") {
+            println!("SKIPPED: this machine has no graphics adapter for review");
+            return;
+        }
+        assert_eq!(before.lines().last(), reply.lines().last(), "{reply}");
+        let field = |key| reply.lines().find_map(|s| s.strip_prefix(key)).unwrap();
+        let id = field("review ");
+        ids.push(id.to_owned());
+        let url = field("director ");
+        let page = fs::read_to_string(field("page ")).unwrap();
+        assert_eq!(page.matches("data:image/png;base64,").count(), 26);
+        assert!(page.contains("~ 22.anchor2 0 0.3 0 -> 0 0.03 0"));
+        assert!(page.contains("FAIL contact_distance 30:"));
+        assert!(!page.contains("https://"));
+        assert!(browser(url, "", id).ends_with(&page));
+        let record = project.join(format!("review/records/{id}.json"));
+        assert!(!record.exists());
+        assert!(browser(url, choice, "wrong-id").starts_with("HTTP/1.1 404"));
+        assert!(!record.exists());
+
+        // The page still refers to the same evidence after a later edit.
+        fs::copy(WORLD, &world).unwrap();
+        let saved = browser(url, choice, id);
+        assert!(saved.starts_with("HTTP/1.1 201"), "{saved}");
+        let original = fs::read_to_string(&record).unwrap();
+        assert!(original.contains(&format!(r#""decision": "{expected}""#)));
+        assert!(original.contains(id) && original.contains(FIX));
+        assert!(original.contains(FAULT));
+        assert!(original.contains("filmHash") && original.contains("FAIL contact_distance 30"));
+        assert!(!original.contains("base64"));
+        assert!(browser(url, other, id).starts_with("HTTP/1.1 409"));
+        assert_eq!(original, fs::read_to_string(&record).unwrap());
+        println!("{mode} {choice} {id} — 26 frames, unchanged tick and hash, decision saved once");
+
+        let director = world.with_extension("director");
+        fs::write(
+            &director,
+            fs::read_to_string(&director)
+                .unwrap()
+                .replace("0.02", "0.5"),
+        )
+        .unwrap();
+        assert!(call(7, "review", Some(12)).contains("refused review: director"));
+        drop(p.stdin);
+        assert!(p.child.wait().unwrap().success());
+        assert!(record.is_file());
+    }
+    assert_eq!(
+        ids[0], ids[1],
+        "the same films and evidence give the same ID"
+    );
+}
+
+#[test]
+fn the_director_can_decide_after_the_film_process_exits() {
+    use std::fs;
+    let project = project("offline");
+    let fixed = project.join("fixed.world");
+    fs::copy(project.join("test.world"), &fixed).unwrap();
+    fs::copy(
+        project.join("test.director"),
+        fixed.with_extension("director"),
+    )
+    .unwrap();
+    fix(&fixed);
+    let eng = |args: &[&str]| {
+        Command::new(env!("CARGO_BIN_EXE_eng"))
+            .current_dir(&project)
+            .args(args)
+            .output()
+            .unwrap()
+    };
+    let film = eng(&[
+        "review",
+        "test.world",
+        "fixed.world",
+        "--ticks",
+        "6",
+        "--out",
+        "film.html",
+    ]);
+    let err = String::from_utf8_lossy(&film.stderr);
+    if err.contains("this machine cannot draw") {
+        println!("SKIPPED: this machine has no graphics adapter for review");
+        return;
+    }
+    assert!(film.status.success(), "{err}");
+    let out = String::from_utf8(film.stdout).unwrap();
+    let id = out.trim().strip_prefix("review ").unwrap();
+    let metadata = project.join(format!("target/reviews/{id}.json"));
+    let record = project.join(format!("review/records/{id}.json"));
+    let original = fs::read_to_string(&metadata).unwrap();
+    fs::write(&metadata, original.replace(FIX, FAULT)).unwrap();
+    let refused = eng(&["decide", id, "approve"]);
+    assert!(!refused.status.success());
+    assert!(String::from_utf8_lossy(&refused.stderr).contains("has changed"));
+    fs::write(&metadata, original).unwrap();
+    assert!(!eng(&["decide", "../test", "approve"]).status.success());
+    assert!(!record.exists());
+    assert!(eng(&["decide", id, "reject"]).status.success());
+    assert!(
+        fs::read_to_string(&record)
+            .unwrap()
+            .contains("\"decision\": \"rejected\"")
+    );
+    assert!(!eng(&["decide", id, "approve"]).status.success());
 }

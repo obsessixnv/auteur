@@ -7,6 +7,7 @@
 //! An agent changes a world by editing its text files with its own tools, and
 //! uses these commands to run the world and to measure it.
 
+pub mod review;
 mod server;
 
 pub use server::serve;
@@ -70,6 +71,11 @@ pub const COMMANDS: &[Command] = &[
         about: "Apply what changed in the files, then run this many ticks and draw the world after each one, seen from the first view of the world file. Gives the path of one PNG picture per tick, 640 by 360, and of `film.mp4` if ffmpeg is on the machine. Read a picture to look at the world. Drawing only reads the world: the ticks and hashes are those `step` would give. At most 600 ticks in one call.",
     },
     Command {
+        name: "review",
+        argument: Some(("ticks", true)),
+        about: "Draw a side-by-side review of the world file at session start and on disk now. Both films start at tick 0 with the same current rules and inputs, for 1 to 600 ticks. Returns a page, a local URL for the director and a review ID. The director alone decides. The running world stays as it was.",
+    },
+    Command {
         name: "body",
         argument: Some(("id", true)),
         about: "Show position, rotation (quaternion x y z w), velocity and angular velocity of the body with this stable ID, as they are now.",
@@ -102,6 +108,9 @@ pub struct Session {
     rules: Option<RuleDir>,
     /// How many films this session has made: each has its own directory.
     films: u32,
+    /// Historical baseline for reviews, even after sync.
+    opening: store::World,
+    page: Option<review::Listener>,
 }
 
 impl Session {
@@ -118,6 +127,8 @@ impl Session {
         };
         Ok(Self {
             options,
+            opening: store.world().clone(),
+            page: None,
             store,
             kernel,
             rules,
@@ -229,6 +240,32 @@ impl Session {
                 let passed = verdicts.iter().filter(|v| v.pass).count();
                 let failed = verdicts.len() - passed + drift.len();
                 writeln!(out, "judges: {passed} pass, {failed} fail")?;
+            }
+            "review" => {
+                let ticks = number()?;
+                if !(1..=600).contains(&ticks) {
+                    return Err("a review is 1 to 600 ticks long".into());
+                }
+                let drift = self.store.drift();
+                if !drift.is_empty() {
+                    return Err(format!("refused review: director {}", drift.join(", ")).into());
+                }
+                let (candidate, _) = self.store.candidate()?;
+                let options = review::Options {
+                    old: &self.options.world,
+                    new: &self.options.world,
+                    ticks,
+                    every: 1,
+                    judge_from: 0,
+                    inputs: self.options.inputs.clone(),
+                    rules: self.options.rules.as_deref(),
+                };
+                let page = review::page(&options, &self.opening, &candidate)?;
+                let (file, listener) = page.serve()?;
+                writeln!(out, "review {}", page.id)?;
+                writeln!(out, "page {}", file.display())?;
+                writeln!(out, "director {}", listener.url)?;
+                self.page = Some(listener);
             }
             "film" => {
                 let ticks = number()?;
