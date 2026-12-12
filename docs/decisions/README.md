@@ -1,0 +1,41 @@
+# Decisions
+
+Read later entries for changes to earlier ones. In particular, [0014](0014-host-sends-state.md) supersedes 0010 and [0016](0016-director-intents.md) moves every intent to the director's file. The night 3 notes distinguish the director's decisions from provisional choices.
+
+| Decision | What it covers |
+| --- | --- |
+| [0001](0001-kernel-setup.md) | Run deterministic 60 Hz physics in a windowless Bevy world. |
+| [0002](0002-snapshots.md) | Restore exact history by replay and use a cold fork for a fresh solver. |
+| [0003](0003-m1-text-formats.md) | Read the original scenes, input logs, snapshots and tick hashes. |
+| [0004](0004-world-file-format.md) | Give each authored value a stable key on one line. The format is provisional. |
+| [0005](0005-live-edits.md) | Validate a complete diff before applying a live transaction. |
+| [0006](0006-script-runtime.md) | Embed V8 and use libm for deterministic rule math. |
+| [0007](0007-rules.md) | Compile and replace TypeScript rules together at a tick boundary. |
+| [0008](0008-agent-interface.md) | Share a running session across the live and MCP command interfaces. |
+| [0009](0009-judges-and-intents.md) | Measure distances, sliding, gaps and joint limits. Require evidence. |
+| [0010](0010-two-peers.md) | Record the original input replay experiment, superseded by 0014. |
+| [0011](0011-platform-stand-in.md) | Test rooms, lobbies and voice against a local platform stand-in. |
+| [0012](0012-author-api-v2.md) | Expose body geometry, contacts, values, commands, views and outcomes to rules. |
+| [0013](0013-named-inputs.md) | Log named actions per player with values and press and release edges. |
+| [0014](0014-host-sends-state.md) | Let the host send state while clients predict their own bodies. |
+| [0015](0015-play-mode.md) | Run the game in a window, map keys and record inputs for replay. |
+| [0016](0016-director-intents.md) | Keep intents, anchors and tolerances together and require the world completion line. |
+| [0017](0017-rule-guard.md) | Reject state outside rules at load and stop overdue callbacks by name. |
+| [0018](0018-engine-timings.md) | Measure the one-second reload budgets inside the engine. |
+| [0019](0019-review-records.md) | Compare two films and save an approval or rejection locally. |
+| [0020](0020-loopback-play.md) | Run two windows over loopback and map Linux and Windows controllers. |
+| [0021](0021-lag.md) | Measure 40 and 100 ms one-way delay with a fixed 60 Hz simulation. |
+| [0022](0022-author-test.md) | Record a fresh author's MCP session and the guide gaps it exposed. |
+| [0023](0023-models.md) | Validate static glTF looks and define capsule dimensions. |
+| [0024](0024-sound.md) | Deliver named, tick-stamped sound events and play local PCM clips. |
+| [0025](0025-profiling.md) | Time simulation, drawing and individual systems, and count transport bytes. |
+| [0026](0026-physical-hold.md) | Drive a physical grip from the director's hold and choose solver substeps. |
+| [0027](0027-decision-queue.md) | Measure alternative fixes independently and record a director's choice. |
+| [0028](0028-scale.md) | Generate three sizes of moving worlds and compare complete tick traces. |
+| [0029](0029-binary-state.md) | Send changed body fields relative to a confirmed snapshot at a reduced rate. |
+| [0030](0030-pointer.md) | Record clicks and text, and show rule-created controls in films and play. |
+| [0031](0031-second-spread.md) | Test four more games in separate processes through the author interface. |
+| [0032](0032-highlights.md) | Select five seconds of contact starts and fast motion from a replay. |
+| [0033](0033-angular-velocity.md) | Control angular velocity from rules while keeping judge coverage. |
+| [0034](0034-walking.md) | Measure a five-step gait, including foot height, slide, stance and balance. |
+| [0035](0035-shapes.md) | Rebuild local glTF geometry deterministically from shape prompts and seeds. |

@@ -24,7 +24,7 @@ The director's own M5 film decision remains pending.
 | 16 | Highlight film | Passed |
 | 17 | Five steps if the figure stands | Passed on attempt 1 |
 | 18 | Local asset recipes | Passed |
-| 19 | Agent guide, README and decisions index | Pending |
+| 19 | Agent guide, README and decisions index | Passed |
 | 20 | Linux and Windows CI artifacts | Pending |
 
 ## 1. Audit fixes
@@ -891,5 +891,35 @@ $ python3 docs/milestones/night-3-perf.py recipes
 [0035](../decisions/0035-shapes.md) is provisional.
 Remove the rebuild command and provider to undo. Saved glTF files
 stay readable.
+
+**For the director** — None.
+
+## 19. Housekeeping
+
+**Passed.** [New reader walkthrough](../../README.md) · [agent guide](../../AGENTS.md) · [decision index](../decisions/README.md).
+The walkthrough starts with a windowless recording. It covers play,
+two windows, the director's review and the known red check. The guide
+tracks the actual stack, responsibilities of the eight crates, nine
+games, current milestone checks and the human decision still pending.
+The index covers each numbered file present at this step. One link
+from the current network design to the original experiment was broken
+and is now repaired.
+
+```text
+$ printf 'step 400\nstatus\nquit\n' | target/debug/eng live games/topple/game.world --rules games/topple/rules --inputs games/topple/strong.log
+outcome won 3
+ok tick 400 hash 108ea1b9793880f0
+$ target/debug/eng highlight games/topple/game.world --rules games/topple/rules --inputs games/topple/session.log --out target/highlight
+highlight ticks 337 to 636 inclusive, 300 frames, view 50
+ok tick 636 hash 63091abd8e2307d4
+$ python3 target/night3/check-docs.py
+35 numbered decisions, 35 one-line entries in order
+186 local links verified across 42 documents
+8 workspace crates, 9 games, versions agree
+```
+
+No new design decision. The link and version checks ran locally.
+I used the existing local toolchain and installed packages for the
+walkthrough. A fresh install was outside the offline run.
 
 **For the director** — None.
