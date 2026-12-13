@@ -1,0 +1,67 @@
+/// <reference path="../../../footwork.ts" />
+
+// Both legs take the load. Only the springs can push back against it.
+rule("spring", w=>{
+  const g=(key:string)=>w.value(key);
+  const p=w.player(1);
+  let start=g("p1_start");
+  const pelvis=w.body(12)!;
+  if(p.pressed("jump")&&(start<0||w.tick-start>130)){
+    start=w.tick;
+    w.set("p1_start",start);
+  }
+  const time=start<0?-1:w.tick-start;
+  // A stationary counter-movement, then unload and gather the legs.
+  const k=g("knee"), lean=g("lean");
+  const prep=ease(time/g("pre"));
+  const launch=cap((time-g("pre"))/g("drive"),0,1);
+  const t=time-g("pre")-g("drive");
+  const extend=ease(launch);
+  const collect=ease(t/g("air"));
+  const reach=ease((t-g("air"))/g("relax"));
+  const rest=ease((t-31)/40);
+  const cushion=g("cushion")*ease((t-26)/7)*ease((50-t)/15);
+  const knee=cushion+mix(mix(mix(k*prep,g("extend"),extend),g("tuck"),collect),g("plant"),reach)*(1-rest);
+  const tilt=mix(mix(mix(lean*prep,g("lunge"),extend),g("brace"),collect),g("flick"),reach)*(1-rest);
+  const ahead=mix(mix(g("shift")*prep,g("shear"),extend),g("catch"),collect)*(1-reach);
+  const toe=mix(g("toe")*ease((launch-.25)/.75),0,collect);
+  const s=knee/2+ahead;
+  const arm=mix(g("back")*prep,g("pull"),ease((time-g("pre")+g("early"))/(g("drive")+g("early"))))*(1-reach);
+  const up=rotate(pelvis.rotation,v(0,1,0));
+  const balance=(g("pitch")*(up.z-tilt)+g("rate")*pelvis.angularVelocity.x)*(1-collect+reach);
+  // Absorb the residual swing over the newly planted pair. These
+  // are opposing ankle moments, bounded by the original 95 N m.
+  const brake=ease((t-g("recover"))/10);
+  const rate=pelvis.angularVelocity;
+  const steady=small(v(brake*cap(g("hold")*up.z+g("damp")*rate.x,-.036,.036),0,
+                       brake*cap(-g("hold")*up.x+g("damp")*rate.z,-.036,.036)));
+  // In flight the joint targets cannot turn the whole character.
+  // Bring the feet towards the landing point relative to the moving
+  // centre of mass, allowing the knees to bend as load comes back.
+  const adapt=g("gather")*ease((t-13)/(g("late")-13))*ease((g("late")+g("window")-t)/9);
+  let hip=s-knee-tilt+balance;
+  let ankle=toe-s;
+  if(adapt>0) {
+    let mass=0, momentum=0;
+    for(const [id,m] of [[10,22],[11,5],[12,10],[20,7.4],[21,3.4],[22,1.2],[23,2.45],[24,2.05],
+                        [30,7.4],[31,3.4],[32,1.2],[33,2.45],[34,2.05]]){
+      const b=w.body(id)!;
+      mass+=(b.position.z-pelvis.position.z)*m;
+      momentum+=b.velocity.z*m;
+    }
+    const offset=.085*up.z + mass/70 + g("land")*momentum/70;
+    const length=Math.sqrt(.41**2+.40**2+.328*Math.cos(knee));
+    const leg=-Math.asin(cap(offset/length,-.8,.8))-Math.atan2(.40*Math.sin(knee),.41+.40*Math.cos(knee));
+    hip=mix(hip,leg-Math.atan2(up.z,up.y)-g("rewind")*rate.x,adapt);
+    ankle=mix(ankle,g("angle")-leg-knee,adapt);
+  }
+  for (const id of [50,60]) {
+    w.ballMotor(id,qx(hip));
+    w.motor(id+1,knee);
+    w.ballMotor(id+2,mul(steady,qx(cap(ankle,-.88,.88))));
+    w.motor(id+3,cap(arm,-2.8,1.28));
+    w.motor(id+4,-.17*prep*(1-rest));
+  }
+  w.motor(40,0);
+  w.motor(41,-.5*tilt);
+});
