@@ -1,0 +1,11 @@
+511 pictures, mean 37.0 ms and worst 949.8 ms each, budget 40 ms: within budget; drawn by NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04)
+ok tick 510 hash 30f12b5c00edd4d4
+511 pictures, mean 35.5 ms and worst 924.3 ms each, budget 40 ms: within budget; drawn by NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04)
+ok tick 510 hash 30f12b5c00edd4d4
+511 PNGs identical. SHA256 89c38105aa83e73cc10bbcc37a70aa109b4e1f918dbbb8b4291587e226d9bc1b
+0b28e3f0309f17b079eef44e75b6e44d1b48c66e2ee994360da6391f040905d2  docs/milestones/night-5/films/enamel.mp4
+[STREAM]
+codec_name=h264
+duration=8.516667
+nb_frames=511
+[/STREAM]

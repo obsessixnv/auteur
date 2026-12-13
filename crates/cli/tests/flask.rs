@@ -34,6 +34,70 @@ fn solid(model: &store::model::Model) -> (f64, f64) {
     (area, volume)
 }
 
+// The flask has a non-overlapping atlas. Reconstruct the original
+// surface at every texture coordinate, including details lost between
+// retained vertices. A missing sample is a hole, even if volume agrees.
+fn reconstruct(original: &store::model::Model, reduced: &store::model::Model) {
+    fn signed_area(a: [f32; 2], b: [f32; 2], c: [f32; 2]) -> f64 {
+        let [x, y] = a.map(f64::from);
+        let [u, v] = b.map(f64::from);
+        let [s, t] = c.map(f64::from);
+        (u - x) * (t - y) - (s - x) * (v - y)
+    }
+    let (mut offset, mut angle) = (0_f64, 0_f64);
+    for (i, &uv) in original.uvs.iter().enumerate() {
+        let mut found = false;
+        for &idx in reduced.indices.as_chunks::<3>().0 {
+            let ids = idx.map(|j| j as usize);
+            let [a, b, c] = ids.map(|j| reduced.uvs[j]);
+            let weights = [
+                signed_area(uv, b, c),
+                signed_area(a, uv, c),
+                signed_area(a, b, uv),
+            ]
+            .map(|w| w / signed_area(a, b, c));
+            if weights.iter().any(|w| *w < -1e-8) {
+                continue;
+            }
+            let interpolate = |v: &[[f32; 3]]| -> [f64; 3] {
+                std::array::from_fn(|k| {
+                    ids.iter()
+                        .zip(weights)
+                        .map(|(&j, w)| f64::from(v[j][k]) * w)
+                        .sum()
+                })
+            };
+            let pos = interpolate(&reduced.positions);
+            let n = interpolate(&reduced.normals);
+            let d = pos
+                .iter()
+                .zip(original.positions[i])
+                .map(|(x, y)| (x - f64::from(y)).powi(2))
+                .sum::<f64>()
+                .sqrt()
+                * 1000.;
+            let dot = n
+                .iter()
+                .zip(original.normals[i])
+                .map(|(x, y)| x * f64::from(y))
+                .sum::<f64>();
+            let length = n.iter().map(|x| x * x).sum::<f64>().sqrt();
+            let degrees = (dot / length).clamp(-1., 1.).acos().to_degrees();
+            assert!(d.is_finite() && degrees.is_finite());
+            angle = angle.max(degrees);
+            offset = offset.max(d);
+            found = true;
+            break;
+        }
+        assert!(found, "vertex {i} UV {uv:?}");
+    }
+    println!(
+        "reconstructed {} vertices max_mm {offset:.5} max_angle {angle:.5}",
+        original.uvs.len()
+    );
+    assert!(angle < 1. && offset < 1.5, "surface feature lost");
+}
+
 fn trial(c: Case) {
     let Case {
         seed,
@@ -71,6 +135,7 @@ fn trial(c: Case) {
             );
         }
     }
+    reconstruct(full, m);
     let (a0, v0) = solid(full);
     let (a1, v1) = solid(m);
     let (area, volume) = ((a1 / a0 - 1.).abs(), (v1 / v0 - 1.).abs());

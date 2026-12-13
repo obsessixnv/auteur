@@ -1,0 +1,29 @@
+   Compiling store v0.1.0 (/home/roman/work/personal/auteur/crates/store)
+   Compiling render v0.1.0 (/home/roman/work/personal/auteur/crates/render)
+   Compiling judges v0.1.0 (/home/roman/work/personal/auteur/crates/judges)
+   Compiling mcp v0.1.0 (/home/roman/work/personal/auteur/crates/mcp)
+   Compiling cli v0.1.0 (/home/roman/work/personal/auteur/crates/cli)
+    Finished `dev` profile [optimized + debuginfo] target(s) in 4.83s
+     Running `target/debug/examples/compare_materials`
+adapter NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04)
+seed 50501 hash 64031f19b1f6f6ef budget 1784 pixels 40951 overlap 0.99748 rgb_mae 1.31667 colour 36728 normal 9232 roughness 33611 pass true
+seed 50502 hash b51a402ae0eab1d7 budget 1758 pixels 40819 overlap 0.99299 rgb_mae 1.99018 colour 36472 normal 8686 roughness 32188 pass true
+seed 50503 hash 899b9516a58f7c9c budget 1980 pixels 40396 overlap 0.99908 rgb_mae 0.61392 colour 36095 normal 8858 roughness 31596 pass true
+seed 50504 hash 6849f27b85515f0c budget 2202 pixels 39714 overlap 0.99962 rgb_mae 0.29544 colour 35504 normal 9128 roughness 32040 pass true
+seed 50505 hash d8e12592fc05634b budget 1922 pixels 40632 overlap 0.99857 rgb_mae 0.74468 colour 36435 normal 8703 roughness 32894 pass true
+seed 50506 hash b3663af5cc33d75b budget 2144 pixels 40967 overlap 0.99922 rgb_mae 0.41788 colour 36590 normal 8700 roughness 32195 pass true
+seed 50507 hash 54408a96db2c56e0 budget 1864 pixels 41073 overlap 0.99864 rgb_mae 1.23380 colour 36534 normal 8831 roughness 32992 pass true
+seed 50508 hash 54a97ae64256a6ff budget 2086 pixels 41041 overlap 0.99924 rgb_mae 0.42364 colour 36356 normal 8896 roughness 31314 pass true
+seed 50509 hash 0d515054616a0845 budget 1806 pixels 40578 overlap 0.99761 rgb_mae 1.13352 colour 35964 normal 8735 roughness 31844 pass true
+seed 50510 hash cf152bd97ed881e9 budget 2028 pixels 40502 overlap 0.99904 rgb_mae 0.48125 colour 36741 normal 8784 roughness 31778 pass true
+seed 50511 hash af490a1a1a2fa372 budget 1748 pixels 40030 overlap 0.99730 rgb_mae 1.70122 colour 36211 normal 9166 roughness 31607 pass true
+seed 50512 hash 0df8d34360e8df83 budget 1970 pixels 40914 overlap 0.99941 rgb_mae 0.73302 colour 36073 normal 8937 roughness 33296 pass true
+seed 50513 hash 4b4045b40acc628e budget 2192 pixels 40774 overlap 0.99961 rgb_mae 0.32487 colour 36133 normal 8454 roughness 33045 pass true
+seed 50514 hash 8088bacc07bc61d9 budget 1912 pixels 40715 overlap 0.99831 rgb_mae 0.77836 colour 35951 normal 8672 roughness 31918 pass true
+seed 50515 hash 252c96d78a270386 budget 2134 pixels 40879 overlap 0.99895 rgb_mae 0.40368 colour 36962 normal 9293 roughness 34176 pass true
+seed 50516 hash a754a04e2070f888 budget 1854 pixels 40825 overlap 0.99723 rgb_mae 1.25976 colour 36702 normal 8904 roughness 32419 pass true
+seed 50517 hash 14e0abf64db0e116 budget 2076 pixels 40310 overlap 0.99943 rgb_mae 0.42128 colour 36345 normal 8977 roughness 30726 pass true
+seed 50518 hash cb421bab5ee92f79 budget 1796 pixels 39840 overlap 0.99779 rgb_mae 1.34562 colour 35763 normal 9344 roughness 32413 pass true
+seed 50519 hash d40ca4b608bd9121 budget 2018 pixels 40572 overlap 0.99869 rgb_mae 0.52032 colour 35573 normal 8516 roughness 32124 pass true
+seed 50520 hash e5511997767ec9c4 budget 2240 pixels 40935 overlap 0.99895 rgb_mae 0.33403 colour 36768 normal 8852 roughness 33256 pass true
+accepted 20 of 20, failed seeds []

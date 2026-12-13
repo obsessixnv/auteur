@@ -1,0 +1,5 @@
+accepted 20 of 20, failed seeds []
+5fd839f25605471d06233b9d933a1c76668c3b852c671e8243c6d3d6d4abc433  target/night5-codex/gate/direct.hashes
+simplified 3456 to 1800 triangles, bounds 0.108 0.32 0.108 m
+rebuilt scenes/enamel/flask.gltf triangles 1800 hash b2d47dc9b5c52997
+29c10c57e81050d7aa867c85b50acfa1a7d6a209d53a32af028fadd54563825d  scenes/enamel/flask.gltf

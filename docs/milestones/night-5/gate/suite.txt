@@ -1,0 +1,305 @@
+   Compiling store v0.1.0 (/home/roman/work/personal/auteur/crates/store)
+   Compiling render v0.1.0 (/home/roman/work/personal/auteur/crates/render)
+   Compiling judges v0.1.0 (/home/roman/work/personal/auteur/crates/judges)
+   Compiling mcp v0.1.0 (/home/roman/work/personal/auteur/crates/mcp)
+   Compiling cli v0.1.0 (/home/roman/work/personal/auteur/crates/cli)
+    Finished `test` profile [optimized + debuginfo] target(s) in 23.62s
+     Running tests/flask.rs (target/debug/build/cli/eb2183af8f3da955/out/flask-eb2183af8f3da955)
+
+running 1 test
+test the_accepted_look_and_the_contact_box_agree_at_twenty_sizes_and_poses ... seed 50501 hash 64031f19b1f6f6ef m 0.331 triangles 3456 reduced 1784 budget 1784 area_err 0.0027721 volume_err 0.0064509 ground 172 base_err_m 0.0000123 states 181
+seed 50502 hash b51a402ae0eab1d7 m 0.348 triangles 3456 reduced 1758 budget 1758 area_err 0.0037863 volume_err 0.0092795 ground 172 base_err_m 0.0000140 states 181
+seed 50503 hash 899b9516a58f7c9c m 0.361 triangles 3456 reduced 1980 budget 1980 area_err 0.0009209 volume_err 0.0025718 ground 174 base_err_m 0.0000123 states 181
+seed 50504 hash 6849f27b85515f0c m 0.378 triangles 3456 reduced 2202 budget 2202 area_err 0.0005000 volume_err 0.0016361 ground 176 base_err_m 0.0000124 states 181
+seed 50505 hash d8e12592fc05634b m 0.391 triangles 3456 reduced 1922 budget 1922 area_err 0.0010614 volume_err 0.0031180 ground 174 base_err_m 0.0000124 states 181
+seed 50506 hash b3663af5cc33d75b m 0.404 triangles 3456 reduced 2144 budget 2144 area_err 0.0001751 volume_err 0.0017558 ground 174 base_err_m 0.0000124 states 181
+seed 50507 hash 54408a96db2c56e0 m 0.216 triangles 3456 reduced 1864 budget 1864 area_err 0.0014944 volume_err 0.0048248 ground 176 base_err_m 0.0000124 states 181
+seed 50508 hash 54a97ae64256a6ff m 0.229 triangles 3456 reduced 2086 budget 2086 area_err 0.0011185 volume_err 0.0018556 ground 172 base_err_m 0.0000113 states 181
+seed 50509 hash 0d515054616a0845 m 0.246 triangles 3456 reduced 1806 budget 1806 area_err 0.0024569 volume_err 0.0048913 ground 174 base_err_m 0.0000126 states 181
+seed 50510 hash cf152bd97ed881e9 m 0.259 triangles 3456 reduced 2028 budget 2028 area_err 0.0006106 volume_err 0.0020982 ground 174 base_err_m 0.0000123 states 181
+seed 50511 hash af490a1a1a2fa372 m 0.272 triangles 3456 reduced 1748 budget 1748 area_err 0.0021793 volume_err 0.0073718 ground 176 base_err_m 0.0000124 states 181
+seed 50512 hash 0df8d34360e8df83 m 0.289 triangles 3456 reduced 1970 budget 1970 area_err 0.0011353 volume_err 0.0028942 ground 174 base_err_m 0.0000125 states 181
+seed 50513 hash 4b4045b40acc628e m 0.302 triangles 3456 reduced 2192 budget 2192 area_err 0.0004355 volume_err 0.0015585 ground 174 base_err_m 0.0000124 states 181
+seed 50514 hash 8088bacc07bc61d9 m 0.319 triangles 3456 reduced 1912 budget 1912 area_err 0.0012938 volume_err 0.0031717 ground 176 base_err_m 0.0000124 states 181
+seed 50515 hash 252c96d78a270386 m 0.332 triangles 3456 reduced 2134 budget 2134 area_err 0.0001694 volume_err 0.0018753 ground 176 base_err_m 0.0000124 states 181
+seed 50516 hash a754a04e2070f888 m 0.345 triangles 3456 reduced 1854 budget 1854 area_err 0.0021547 volume_err 0.0055035 ground 174 base_err_m 0.0000126 states 181
+seed 50517 hash 14e0abf64db0e116 m 0.362 triangles 3456 reduced 2076 budget 2076 area_err 0.0001129 volume_err 0.0018506 ground 174 base_err_m 0.0000124 states 181
+seed 50518 hash cb421bab5ee92f79 m 0.375 triangles 3456 reduced 1796 budget 1796 area_err 0.0026496 volume_err 0.0062738 ground 172 base_err_m 0.0000122 states 181
+seed 50519 hash d40ca4b608bd9121 m 0.392 triangles 3456 reduced 2018 budget 2018 area_err 0.0015048 volume_err 0.0022360 ground 172 base_err_m 0.0000123 states 181
+seed 50520 hash e5511997767ec9c4 m 0.405 triangles 3456 reduced 2240 budget 2240 area_err 0.0001603 volume_err 0.0014027 ground 174 base_err_m 0.0000123 states 181
+fitted 20 of 20, failed seeds []
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.78s
+
+     Running tests/recipes.rs (target/debug/build/cli/e125bbc514603ded/out/recipes-e125bbc514603ded)
+
+running 4 tests
+test a_recipe_cannot_change_a_symlink_target ... eng: refusing to replace non-regular file /home/roman/work/personal/auteur/target/tmp/recipes-link/item.gltf
+ok
+test bad_recipes_refuse_the_build_and_leave_the_last_file_intact ... rebuilt /home/roman/work/personal/auteur/target/tmp/recipes-failure/good.gltf triangles 20 hash e5446d02907a7471
+eng: unknown local provider `unregistered`, expected `shapes` or `enamel`
+eng: shapes prompt must be `star N`, `crystal N` or `prism N` with 3..64 points or sides
+eng: shapes prompt must be `star N`, `crystal N` or `prism N` with 3..64 points or sides
+eng: shapes prompt must be `star N`, `crystal N` or `prism N` with 3..64 points or sides
+eng: recipe seed must be an unsigned integer
+eng: recipe needs `seed`
+eng: triangle budget exceeded: 20 triangles, limit 19
+eng: model scale 152.16905 outside bounds 0.01..100 m for longest side
+eng: recipe line 4: unknown or duplicate key `seed`
+eng: rebuild needs a .recipe file
+ok
+test the_seed_and_prompt_change_geometry_but_import_does_not_run_a_provider ... rebuilt /home/roman/work/personal/auteur/target/tmp/recipes-changes/item.gltf triangles 20 hash f73b2d25930514b5
+rebuilt /home/roman/work/personal/auteur/target/tmp/recipes-changes/item.gltf triangles 20 hash 29847ccc481777d5
+rebuilt /home/roman/work/personal/auteur/target/tmp/recipes-changes/item.gltf triangles 20 hash c0bddf0d83eb7f51
+rebuilt /home/roman/work/personal/auteur/target/tmp/recipes-changes/item.gltf triangles 20 hash f73b2d25930514b5
+ok
+test the_three_local_shapes_rebuild_byte_for_byte_from_recipes_alone ... rebuilt /home/roman/work/personal/auteur/target/tmp/recipes-independent/star.gltf triangles 28 hash 0307688d6d33d885
+rebuilt /home/roman/work/personal/auteur/target/tmp/recipes-independent/star.gltf triangles 28 hash 0307688d6d33d885
+rebuilt /home/roman/work/personal/auteur/target/tmp/recipes-independent/star.gltf triangles 28 hash 0307688d6d33d885
+rebuilt /home/roman/work/personal/auteur/target/tmp/recipes-independent/crystal.gltf triangles 18 hash 250ee3b36414bb53
+rebuilt /home/roman/work/personal/auteur/target/tmp/recipes-independent/crystal.gltf triangles 18 hash 250ee3b36414bb53
+rebuilt /home/roman/work/personal/auteur/target/tmp/recipes-independent/crystal.gltf triangles 18 hash 250ee3b36414bb53
+rebuilt /home/roman/work/personal/auteur/target/tmp/recipes-independent/prism.gltf triangles 24 hash 1d04230bdce5abc6
+rebuilt /home/roman/work/personal/auteur/target/tmp/recipes-independent/prism.gltf triangles 24 hash 1d04230bdce5abc6
+rebuilt /home/roman/work/personal/auteur/target/tmp/recipes-independent/prism.gltf triangles 24 hash 1d04230bdce5abc6
+ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.47s
+
+     Running unittests src/lib.rs (target/debug/build/judges/32d4a9aed2ee071c/out/judges-32d4a9aed2ee071c)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/build/kernel/57612eea8857fc99/out/kernel-57612eea8857fc99)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/build/mcp/d4626b99557f15f3/out/mcp-d4626b99557f15f3)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/build/net/7913ba9babe72ea1/out/net-7913ba9babe72ea1)
+
+running 12 tests
+test client::a_buffer_underrun_uses_one_send_interval_at_most ... ok
+test client::the_same_rotation_with_either_sign_takes_the_short_arc ... ok
+test host::missing_input_carries_the_stick_and_pointer_but_never_a_click_or_text ... ok
+test host::seats::tests::late_input_numbers_do_not_wrap_the_record ... ok
+test host::seats::tests::only_a_vacant_local_seat_can_change_occupants ... ok
+test line::the_base_delay_is_exact_on_average_with_no_jitter ... ok
+test line::the_line_separates_attempted_payload_from_framed_packets ... 4500 byte message: Count { fast_sent: 0, fast_lost: 0, sure_sent: 1, sure_resent: 0, payload_bytes: 4500, link_bytes: 4674, packets: 8 }
+ok
+test local::tests::a_cut_packet_is_a_lost_seat_but_a_bad_packet_is_an_error ... ok
+test platform::tests::every_sample_survives_the_voice_format ... worst error relative to the sample (plus 64): 0.0588
+ok
+test state::tests::lost_and_reordered_samples_do_not_poison_a_later_delta ... ok
+test state::tests::only_changed_bodies_and_fields_travel_including_signed_zero ... ok
+test state::tests::short_oversized_and_invalid_states_are_refused_whole ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running unittests src/lib.rs (target/debug/build/render/ef28231a6a6d3156/out/render-ef28231a6a6d3156)
+
+running 9 tests
+test controls::the_guide_predicts_the_exact_character_budget ... ok
+test effects::tests::both_emitters_follow_a_side_wall_and_leave_the_surface ... ok
+test skin::every_bone_follows_the_correct_body_and_reloading_drops_the_old_mesh ... ok
+test skin::suit::tests::one_closed_surface_with_identical_weights_across_every_seam ... brace 614 corners, 1224 triangles, 1836 edges, 12 blended joints, 0.1503 m³
+walk 614 corners, 1224 triangles, 1836 edges, 12 blended joints, 0.1473 m³
+trail 614 corners, 1224 triangles, 1836 edges, 12 blended joints, 0.1480 m³
+ok
+test sound::two_plays_have_independent_pcm_cursors_of_exact_duration ... ok
+test surfaces::tests::share_only_the_dimensions_and_finishes_that_match ... ok
+test surfaces::tests::twenty_models_share_each_mesh_and_three_maps_across_four_copies ... ok
+test window_input::tests::short_clicks_survive_zero_tick_frames_in_original_order_at_any_size ... ok
+test window_input::tests::text_only_reaches_a_focused_field_and_each_character_is_used_once ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.48s
+
+     Running tests/render.rs (target/debug/build/render/7ea19c78ea3ebf8d/out/render-7ea19c78ea3ebf8d)
+
+running 9 tests
+test a_model_replaces_only_the_visible_collider_and_a_capsule_has_round_ends ... ok
+test a_moving_shadow_crosses_the_ground_and_roughness_changes_the_glint ... red pixels 3555, changed 1998, green channel peak difference 126
+ground pixels lightened 1408 darkened 1406
+ok
+test a_picture_shows_the_bodies_where_they_are ... adapter: NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04)
+ok
+test a_picture_shows_the_colours_and_labels_of_the_world_file ... ok
+test controls_stay_at_their_input_coordinates_and_vanish_when_dismissed ... ok
+test drawing_does_not_change_the_world ... ok
+test the_drawn_box_turns_with_its_body ... ok
+test the_film_shows_the_hand_off_the_bar_and_then_on_it ... rows of sky under the hand at tick 180: 56 before the fix, 0 after
+ok
+test the_same_world_gives_the_same_pictures_twice ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 15.08s
+
+     Running tests/sky.rs (target/debug/build/render/3e9ca1e6345df39c/out/sky-3e9ca1e6345df39c)
+
+running 1 test
+test the_sky_has_direction_and_no_parallax_and_the_unlit_face_gets_cool_fill ... sky cream 5678, blue 136916, changed 44919, sun 3016
+shadow side 105 110 115
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.96s
+
+     Running unittests src/lib.rs (target/debug/build/script/620d31cc58a638cf/out/script-620d31cc58a638cf)
+
+running 2 tests
+test budget::dispose_the_native_isolate_while_the_process_can_still_run_workers ... ok
+test budget::the_last_context_joins_the_worker_before_thread_exit ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running unittests src/lib.rs (target/debug/build/store/4729d1aee08f2a42/out/store-4729d1aee08f2a42)
+
+running 9 tests
+test model::enamel::tests::prompt_selects_the_enamel_and_rejects_extra_words ... ok
+test model::enamel::tests::twenty_seeds_rebuild_and_survive_import ... ok
+test model::gltf::data_uri_payloads_must_decode_exactly ... ok
+test model::reduce::tests::full_source_budget_reduces_in_bounded_time ... 80000 to 20000 triangles in 326.88117ms
+ok
+test model::reduce::tests::no_collapse_to_duplicate_faces_or_from_an_invalid_plane ... ok
+test model::reduce::tests::no_partial_result_when_the_budget_would_destroy_a_feature ... ok
+test model::reduce::tests::seeded_curved_sheets_keep_their_boundary_winding_and_charts ... 24/24 sheets, worst centroid error 0.0028807 m on a 1 m sheet
+ok
+test model::reduce::tests::split_normals_and_split_uvs_survive_at_signed_zero ... ok
+test sound::rejects_partial_invalid_and_empty_wave_files ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.03s
+
+     Running tests/models.rs (target/debug/build/store/e5813c569a1a9392/out/models-e5813c569a1a9392)
+
+running 3 tests
+test a_replaced_model_is_validated_before_sync_and_respects_fixed_values ... ok
+test a_stretched_mesh_still_has_unit_normals_perpendicular_to_its_faces ... ok
+test broken_models_are_refused_with_the_specific_import_check ... /home/roman/work/personal/auteur/target/tmp/gltf-invalid/test.world: line 3: 1.model part.gltf: model scale 0.0001 outside bounds 0.01..100
+/home/roman/work/personal/auteur/target/tmp/gltf-invalid/test.world: line 3: 1.model part.gltf: model scale 1000 outside bounds 0.01..100
+/home/roman/work/personal/auteur/target/tmp/gltf-invalid/test.world: line 3: 1.model part.gltf: model scale outside bounds: vertex [150.0, 0.0, 0.0] beyond 100 m
+/home/roman/work/personal/auteur/target/tmp/gltf-invalid/test.world: line 3: 1.model part.gltf: expected one connected mesh, reached 3 of 6 welded vertices, 0 unused vertices
+/home/roman/work/personal/auteur/target/tmp/gltf-invalid/test.world: line 3: 1.model part.gltf: expected exactly one connected mesh
+/home/roman/work/personal/auteur/target/tmp/gltf-invalid/test.world: line 3: 1.model part.gltf: triangle budget exceeded: 2 triangles, limit 1
+/home/roman/work/personal/auteur/target/tmp/gltf-invalid/test.world: line 3: 1.model part.gltf: missing normals: glTF needs a NORMAL accessor
+/home/roman/work/personal/auteur/target/tmp/gltf-invalid/test.world: line 3: 1.model part.gltf: model normals must be finite unit vectors
+/home/roman/work/personal/auteur/target/tmp/gltf-invalid/test.world: line 3: 1.model part.gltf: glTF buffer view or offset out of bounds
+/home/roman/work/personal/auteur/target/tmp/gltf-invalid/test.world: line 3: 1.model part.gltf: glTF buffer must be a sibling .bin file or an embedded data URI
+ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/skins.rs (target/debug/build/store/ce7d09fd9fb59a4a/out/skins-ce7d09fd9fb59a4a)
+
+running 3 tests
+test a_joint_shifted_in_depth_cannot_bind_the_hiker ... ok
+test bad_bindings_fail_when_read ... ok
+test skin_is_a_round_tripping_visual_change_only ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/store.rs (target/debug/build/store/51e1f9a966a7a7dc/out/store-51e1f9a966a7a7dc)
+
+running 21 tests
+test a_capsule_uses_the_same_length_for_the_world_and_the_contact_surface ... ok
+test a_changed_value_label_or_colour_is_one_line_of_the_diff ... ok
+test a_view_is_data_in_the_world_file ... ok
+test an_edit_to_the_capsule_arm_survives_the_replay_format ... ok
+test an_intent_that_names_one_body_twice_is_refused ... ok
+test bad_files_are_rejected_with_the_line ... ok
+test bad_values_labels_and_colours_are_refused_with_the_line ... ok
+test contact_refresh_is_optional_protected_and_replayed ... ok
+test edits_add_and_remove_things_in_a_valid_order ... ok
+test fixed_lines_mark_values_of_the_world_file ... ok
+test intents_anchors_and_tolerances_are_only_in_the_directors_file ... ok
+test lines_may_come_in_any_order_with_comments ... ok
+test one_changed_line_is_one_change ... ok
+test roughness_is_a_visual_value_with_range_diff_and_director_protection ... ok
+test solver_resolution_is_bounded_editable_and_replayed ... ok
+test sounds_must_exist_and_use_valid_unique_names ... ok
+test switching_contacts_replays_the_moving_body_in_both_directions ... Cached reproduced 90 ticks, 28 distinct states
+Fresh reproduced 90 ticks, 28 distinct states
+ok
+test the_director_can_drive_a_hold_without_publishing_a_second_copy ... ok
+test the_end_marker_must_be_a_line_on_its_own_at_the_end ... ok
+test values_labels_colours_and_players_are_data_in_the_world_file ... ok
+test world_file_round_trips ... ok
+
+test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.28s
+
+     Running tests/textures.rs (target/debug/build/store/48984260891c47fb/out/textures-48984260891c47fb)
+
+running 9 tests
+test an_impossible_budget_preserves_the_world_and_cannot_mask_bad_sources ... sync rejected ["triangle budget exceeded", "limit 1"] at tick 1, unchanged hash 9afba6d4e94b9b25
+sync rejected ["cannot safely simplify", "stopped at 2"] at tick 1, unchanged hash 9afba6d4e94b9b25
+sync rejected ["triangle 0", "degenerate TEXCOORD_0"] at tick 1, unchanged hash 9afba6d4e94b9b25
+sync rejected ["roughness map", "cannot open"] at tick 1, unchanged hash 9afba6d4e94b9b25
+ok
+test corrupt_missing_and_over_budget_images_are_not_silently_substituted ... missing file rejected: colour map: cannot open
+IDAT checksum rejected: colour map: invalid PNG
+animated rejected: requires a still PNG
+missing IEND rejected: colour map: invalid PNG
+width limit rejected: 4097x1 exceeds
+pixel limit rejected: 2049x2048 exceeds
+zero rejected: invalid tangent-space normal
+inverted rejected: invalid tangent-space normal
+too long rejected: invalid tangent-space normal
+ok
+test fixed_looks_protect_external_pixels_and_a_bad_map_vetoes_a_pose_edit ... sync rejected ["colour map", "invalid PNG"] at tick 15, unchanged hash 8d6e0ae886f62a8b
+sync rejected ["1.model", "fixed by 71"] at tick 15, unchanged hash 8d6e0ae886f62a8b
+ok
+test fixed_shape_allows_repainting_but_protects_the_box_behind_fit ... sync rejected ["1.shape", "fixed by 72"] at tick 1, unchanged hash 9afba6d4e94b9b25
+ok
+test invalid_geometry_or_uvs_cannot_reach_tangent_generation ... duplicate rejected: repeated vertices
+collinear rejected: collinear vertices
+nonfinite rejected: one finite TEXCOORD_0
+overflow rejected: one finite TEXCOORD_0
+zero area rejected: degenerate TEXCOORD_0
+tiny area rejected: degenerate TEXCOORD_0
+zero thickness rejected: shape fit needs a solid model
+ok
+test longest_side_updates_the_live_collider_and_keeps_the_moving_pose ... sync rejected ["longest", "scale"] at tick 1, unchanged hash 9afba6d4e94b9b25
+ok
+test malformed_materials_accessors_and_paths_name_the_offending_model ... remove /meshes/0/primitives/0/material rejected: needs its material index
+remove /meshes/0/primitives/0/attributes/NORMAL rejected: missing normals
+remove /meshes/0/primitives/0/attributes/TEXCOORD_0 rejected: needs TEXCOORD_0
+remove /materials/0/normalTexture rejected: normal map: missing texture
+remove /materials/0/pbrMetallicRoughness/baseColorTexture rejected: colour map: missing texture
+remove /materials/0/pbrMetallicRoughness/metallicRoughnessTexture rejected: roughness map: missing texture
+/materials/0/alphaMode = "BLEND" rejected: opaque single-sided
+/materials/0/doubleSided = true rejected: opaque single-sided
+/materials/0/pbrMetallicRoughness/baseColorFactor = [1,1,1,0] rejected: opaque alpha
+/materials/0/pbrMetallicRoughness/roughnessFactor = -0.1 rejected: factor outside
+/materials/0/pbrMetallicRoughness/metallicFactor = 1.1 rejected: factor outside
+/materials/0/normalTexture/scale = 2 rejected: normal map scale 1
+/materials/0/normalTexture/texCoord = 1 rejected: untransformed TEXCOORD_0
+/materials/0/normalTexture/index = 4 rejected: normal map: invalid glTF texture source
+/materials/0/normalTexture/extensions = {"KHR_texture_transform":{}} rejected: untransformed TEXCOORD_0
+/accessors/2/count = 3 rejected: one finite TEXCOORD_0
+/accessors/2/byteOffset = 25 rejected: misaligned glTF accessor
+/accessors/2/byteOffset = 32 rejected: beyond its buffer view
+/accessors/2/componentType = 5123 rejected: unsupported glTF VEC2
+/bufferViews/2/byteOffset = 18446744073709551615 rejected: outside glTF buffer
+/bufferViews/2/byteLength = 18446744073709551615 rejected: outside glTF buffer
+/bufferViews/2/byteStride = 4 rejected: invalid PNG buffer view
+/images/0/bufferView = 2 rejected: one local PNG source
+/images/0/mimeType = "image/jpeg" rejected: image/png texture
+/images/0/uri = "data:image/png;base64,AB==" rejected: invalid base64
+/images/0/uri = "https://example.invalid/map.png" rejected: sibling .png
+/images/0/uri = "../flag.png" rejected: sibling .png
+/images/0/uri = "..\\flag.png" rejected: sibling .png
+/images/0/uri = "..%2fflag.png" rejected: sibling .png
+/samplers/0/wrapT = 33071 rejected: repeat sampler
+/samplers/0/magFilter = 9728 rejected: linear texture filters
+/samplers/0/minFilter = 9987 rejected: linear texture filters
+ok
+test mirrored_seams_and_maps_survive_fitting_and_a_text_round_trip ... ok
+test omitted_factors_leave_the_maps_at_full_strength ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s

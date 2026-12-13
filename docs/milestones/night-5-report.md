@@ -6,8 +6,8 @@ real game on. The five missions build toward one ten-minute slice.
 | Mission | 1 | 2 | 3 | 4 | 5 |
 | --- | --- | --- | --- | --- | --- |
 | A · A character the player steers | Passed | Not started | Not started | Not started | Not started |
-| B · Real assets through the gate | In progress | Not started | Not started | Not started | Not started |
-| C · Looks, judged against a reference | Not started | Not started | Not started | Not started | Not started |
+| B · Real assets through the gate | Passed | Not started | Not started | Not started | Not started |
+| C · Looks, judged against a reference | In progress | Not started | Not started | Not started | Not started |
 | D · Story tools | Not started | Not started | Not started | Not started | Not started |
 | E · The slice and what surrounds it | Not started | Not started | Not started | Not started | Not started |
 
@@ -30,10 +30,11 @@ Started on 13 December 2026 at 22:18 Europe/Prague on `night/5`, from
 
 ## Generation jobs
 
-Limit: 40 jobs across all services. Used: 0.
+Limit of 40 jobs across connected services. Used 0. Local code builds and their deterministic reruns appear separately.
 
 | # | Rung | Provider | What | Recipe |
 | --- | --- | --- | --- | --- |
+| Local | B1 | `enamel` | Flask, 20 seeded probes and deterministic rebuild tests, zero cost | [Flask](../../scenes/enamel/flask.recipe) and [seeded recipes](../../crates/cli/tests/support/flask.rs) |
 
 ## Waiting for the director
 
@@ -71,4 +72,25 @@ budget while tests ran. The controller checks used simulated devices.
 [0092](../decisions/0092-steering.md) can be undone by selecting
 `trail.world` with `trek` rules. No director action needed.
 
-**B1 in progress.** [The test](../decisions/0093-textured-models.md) uses 20 seeds. The local provider must get a textured model through the gate at real scale with automatic collision geometry and a reduced triangle count.
+**B1 passed.** [Tests and recipes](night-5/gate/README.md) ·
+[Film](night-5/films/enamel.mp4). `eng rebuild scenes/enamel/flask.recipe`
+reported `simplified 3456 to 1800 triangles, bounds 0.108 0.32 0.108 m`.
+The [83-test run](night-5/gate/suite.txt) included
+`fitted 20 of 20, failed seeds []`. The [GPU comparison](night-5/gate/gpu.txt)
+returned `accepted 20 of 20, failed seeds []`. A separate reconstruction
+check passed all 20. Both films and the unrendered run matched, including
+511 identical PNG pairs at 1280×720. The [author guide](../game-author.md#textured-props-and-fitted-boxes)
+gives the recipe and import limits.
+
+*Could the engine discard detail, ignore maps or fake the fit?* Compare
+the source surface at every original texture coordinate, flatten each
+map in isolation and drop the fitted body beside an equivalent simulation
+using a plain box. The maximum volume error was 0.928%. All 3,620 states
+matched. A box can still contact a hand early near a curved edge.
+[0093](../decisions/0093-textured-models.md) is provisional, chosen
+unattended. Use an explicit box and untextured mesh to undo. Direct
+edges to already locked `png 0.18.1` (MIT OR Apache-2.0) and
+`bevy_mikktspace 1.0.0` (Zlib AND (MIT OR Apache-2.0)) support
+windowless image checks and tangent generation. No director action needed.
+
+**C1 in progress.** No director references were present in `docs/look`. Prepare three proposals and judge each against its own description.

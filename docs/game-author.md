@@ -163,7 +163,7 @@ scale 1
 triangles 20
 ```
 
-Use one connected static glTF 2.0 triangle mesh with normals. Bake rotation and translation into the vertices. Use a single embedded data buffer or a sibling `.bin` file. The body supplies the colour. Scale and the longest side in metres must each be between 0.01 and 100. A recipe may lower the 20,000 triangle limit. See [the full import checks](decisions/0023-models.md) and [the sample world](../scenes/models.world).
+Use one connected static glTF 2.0 triangle mesh with normals. Bake rotation and translation into the vertices. Use a single embedded data buffer or a sibling `.bin` file. Untextured meshes use the body colour. Scale and the longest side in metres must each be between 0.01 and 100. A recipe may lower the 20,000 triangle limit. See [the full import checks](decisions/0023-models.md) and [the sample world](../scenes/models.world).
 
 #### Model scale
 
@@ -171,7 +171,7 @@ Recipe `scale` multiplies each vertex coordinate. Use **`scale 1`**
 when you already wrote the vertices in metres. A wheel spanning
 0.09 m with `scale 0.09` becomes just 0.0081 m across and fails to
 load. A unit wheel spanning 1 m with the same scale becomes 0.09 m.
-The collision shape keeps the dimensions in the world file.
+An explicit collision shape keeps the dimensions in the world file.
 
 If the glTF node also has a scale, multiply it by the recipe scale on
 each axis. The recipe scale, each combined factor and the longest side
@@ -198,7 +198,7 @@ scale 1.17
 triangles 28
 ```
 
-The program builds and checks `models/medal.gltf` beside the recipe. Use `10.model models/medal.gltf` to show it on body 10. Run `rebuild` after changing the recipe. An ordinary load or reload never executes a generator. An import can describe other origins, such as the `fixture` above. Only `shapes` can be executed. It runs locally and reads no account details.
+The program builds and checks `models/medal.gltf` beside the recipe. Use `10.model models/medal.gltf` to show it on body 10. Run `rebuild` after changing the recipe. An ordinary load or reload never executes a generator. An import can describe other origins, such as the `fixture` above. The two local providers are `shapes` and `enamel`. They use no account. The table covers `shapes`.
 
 | Prompt | Geometry | Faces |
 | --- | --- | ---: |
@@ -207,6 +207,62 @@ The program builds and checks `models/medal.gltf` beside the recipe. Use `10.mod
 | `prism N` | solid prism with N sides | 4 × N |
 
 N is a whole number from 3 to 64. Use an unsigned 64-bit seed. The seed varies proportions. Repeating the same prompt and seed gives identical geometry. Optional `scale` is applied once at import. Optional `triangles` lowers the import budget. If the build fails, the previous glTF stays as it was. A live session still needs a valid recipe to accept a change. Try [the three example recipes](../scenes/recipes/) and their [world](../scenes/recipes.world).
+
+#### Textured props and fitted boxes
+
+For a working example, run `eng rebuild scenes/enamel/flask.recipe`
+from the repository root. Inspect [the whole world](../scenes/enamel/show.world)
+or try the two lines below on an existing body in that same directory.
+
+```text
+10.shape fit
+10.model flask.gltf
+```
+
+This centres the mesh on its local bounding box. Contacts use the
+full box dimensions. The box rotates with the body. A bottle can
+stand on the bench, though contact near a curved edge will be early.
+Use an explicit shape to keep a custom collider and the mesh's
+original origin. A fit needs at least 0.1 mm of thickness on all
+three axes. Lock `10.shape` to prevent a resize or `10.model` to
+protect the source files, including pixels in separate PNGs.
+
+```text
+provider enamel
+prompt flask juniper
+seed 50501
+longest 0.32
+triangles 1800
+simplify yes
+cost 0
+```
+
+`longest` sets the longest side in metres while preserving proportions.
+Choose either `longest` or `scale`. The unscaled source after node
+scaling must already be in the allowed range. Keep a mesh at or below
+its budget or request `simplify yes`. This checks the source, removes
+edges where the surface and UV layout permit it, then checks the
+reduced mesh. The source can reach 80,000 triangles with this option.
+The result must meet both the requested budget and the 20,000
+triangle ceiling. The original source glTF retains its fine detail.
+An impossible budget fails the import.
+
+Use one opaque single-sided glTF material with float `TEXCOORD_0`.
+Supply the three PNGs as sibling filenames, embedded PNG data URIs or
+buffer views. Each must fit in 4096 pixels per side and 4,194,304 pixels
+total. Use the default sampler or linear filtering and repeat wrapping.
+
+| glTF property | Meaning |
+| --- | --- |
+| `pbrMetallicRoughness.baseColorTexture` | Colour in sRGB. Optional body colour tints it. |
+| `normalTexture` | Linear tangent-space normals, positive Z, scale 1. The engine rebuilds tangents on the reduced surface. |
+| `pbrMetallicRoughness.metallicRoughnessTexture` | Linear green roughness, blue metalness. Optional body roughness multiplies green. |
+
+The default tint is white and the default roughness multiplier is one.
+The [gate decision](decisions/0093-textured-models.md) covers the bounds
+and the [film](milestones/night-5/films/enamel.mp4) shows the imported
+flask. Use `flask ember` or `flask lagoon` for two other finishes. A
+recipe's `cost` field is a record only.
 
 A world needs a view only if you want pictures of it. A rule can move a view (section 2).
 
