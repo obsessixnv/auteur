@@ -226,3 +226,42 @@ after the slide. The [two-window trial](duo.py) gives each player a
 separate process and checks both scores, every held input and the replay.
 All window tests here use scripted players. None measures how easily
 a new human player understands a game.
+
+## First two launches including previews
+
+[Ten further sentences](strict-briefs.txt) · [Test fixed in advance](../../decisions/0086-first-launches.md)
+
+This additional diagnostic includes a process started without an
+input file. A preview is useful but cannot prove both endings. No
+launcher error or later success can take the place of an earlier
+invocation. [The counter](openings.py) reads the launch records and
+checks the identities of the earliest two independent proofs. It
+rejects a timeout, an edited session, a fork, a failed reply or an
+unclean exit in the first two processes.
+
+The older three trials recorded only starts that reached the relay.
+They produced both results in the first two such launches for 0/10,
+1/10 and 0/10 games respectively. The [new recorder](studio.py) also
+marks each launcher entry before it checks the directory, arguments
+or files. This adds a second timeline in `attempts.jsonl`. A launch
+without a matching entry invalidates the count. The check against
+the original room files is only available on the trial machine. The
+archive cannot independently prove who wrote a file.
+
+Use the commands above with `strict` for the fourth group. Also run
+the following checks from the repository root.
+
+```sh
+d=docs/milestones/night-4-authors
+python3 -B "$d/test_openings.py" -v
+for group in first repeat new strict
+do
+    python3 -B "$d/openings.py" "$group"
+done
+python3 -B "$d/duo.py" --strict 4 8
+```
+
+The counter exits unsuccessfully if the strict group falls short of
+nine pairs. Even a high count only establishes what the recordings
+proved. Check the game, its pictures and what a player can actually
+do before giving it credit.

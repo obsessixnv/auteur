@@ -70,7 +70,12 @@ def play(folder,room,answer):
 if __name__=="__main__":
     if not __debug__ or Path.cwd()!=ROOT:
         raise RuntimeError("Run from project root, assertions enabled")
-    for number in sys.argv[1:] or ("04","08"):
+    args = sys.argv[1:]
+    batch = "new"
+    if args and args[0] == "--strict":
+        batch = "strict"
+        args = args[1:]
+    for number in args or ("04","08"):
         with tempfile.TemporaryDirectory(dir=ROOT/"target") as path:
             folder=Path(path)
             if sys.platform=="linux":
@@ -78,4 +83,4 @@ if __name__=="__main__":
                 config.write_text("pcm.!default { type null }\n")
                 os.environ["ALSA_CONFIG_PATH"]=str(config)
             for outcome in ("won","lost"):
-                play(folder,HERE/"new"/f"{int(number):02}",outcome)
+                play(folder,HERE/batch/f"{int(number):02}",outcome)

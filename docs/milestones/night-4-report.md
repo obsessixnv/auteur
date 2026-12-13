@@ -2446,3 +2446,48 @@ hosted.check 8   Ubuntu 28 matched, macOS 28 matched
 
 [Full checks](night-4-contacts/systems.txt). These test the contents
 of supplied logs. A copied file cannot establish who produced it.
+
+## Round 9
+
+### D5 · Count every launch
+
+A critic of round 5 ranked the sentence trial weakest. An author
+can show a win and a loss in a single session after making several
+revisions. Can a new author do it on their first two launches,
+including every preview and failed startup? In the [earlier group](night-4-authors/new/README.md)
+eight opened a process without a recording before their proof runs.
+One had no world file and another repeated `50.body`. The updated
+[guide](../game-author.md#first-playable-version) puts route planning,
+valid files and a first picture inside a full playthrough first.
+
+[0086](../decisions/0086-first-launches.md) fixes the new test before
+dispatch. Use [ten more briefs](night-4-authors/strict-briefs.txt)
+and the same invitation. Keep the 9/10 threshold, the session result
+and the earlier games. Undo by selecting the previous guide and
+[0070](../decisions/0070-unseen.md) for future trials.
+
+**Can a test launch disappear?** The earlier relay began recording
+after argument validation. Add an [invocation record](night-4-authors/studio.py)
+before file and argument checks. [Challenge the order](night-4-authors/test_openings.py)
+with an earlier unnamed preview, a different recording, a repeated
+one and an attempt with no engine child at all. The first client
+fixture failed to initialise MCP. Added the handshake and exercised
+three real failed starts followed by a working win and loss.
+Only positions 4 and 5 in that series are proofs.
+
+```text
+python3 -B docs/milestones/night-4-authors/openings.py first
+first two starts proved both endings for 0/10 games
+python3 -B docs/milestones/night-4-authors/openings.py repeat
+first two starts proved both endings for 1/10 games
+python3 -B docs/milestones/night-4-authors/openings.py new
+first two starts proved both endings for 0/10 games
+python3 -B docs/milestones/night-4-authors/test_openings.py -v
+test_real_launcher_records_startup_errors ... ok
+test_require_the_first_two ... ok
+Ran 2 tests in 3.039s
+OK
+```
+
+The old counts are lower bounds on the number of launcher entries.
+The old archives have no record of an error before reaching the relay.

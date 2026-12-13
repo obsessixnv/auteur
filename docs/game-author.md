@@ -14,6 +14,52 @@ A game is text files in one directory:
 
 You run the game with the `eng` program. The world is simulated at 60 ticks per second. The same files and the same input always give the same world, bit for bit.
 
+## First playable version
+
+Start with the two ways a person can finish. Put the objective,
+controls and progress in the game view. Give the player time to
+read them. A missed catch should look different from a good catch
+before either changes the score. For two seats use `w.player(1)`
+and `w.player(2)` with separate input lines and the same key table.
+Try the winning sequence without each player's contribution.
+
+**Write both routes with the first version of the game.** Before
+starting the server, save the world, rules, key table and two input
+files. For each file work out what a player can see, decide and
+do at each turning point. Trace the positions, resources, deadlines
+and final tick on paper or with a small calculation. Allow room for
+a late press. A log records ordinary keys or pointer actions. The
+rules should respond to the choices and measured state. They cannot
+read which log you used. Give a mistake its natural consequence.
+Never make a shortcut that sets the result.
+
+**Use your first two launches to play both routes through.** See
+[the input format](#3-input) and [the MCP exchange](#connecting-an-agent).
+For a room with a `../server` launcher, work inside `game/`.
+
+1. Open `../server win.log` with the intended winning input. Request
+   `tools/list` and `status` in this same process. Use `film` for one
+   tick to inspect the opening picture, then continue. For a route
+   lasting 600 ticks, step 598 more and film one to see tick 600.
+   Read the result, score, tick and hash. Close standard input and
+   check that the server exits successfully.
+2. Start a fresh `../server lose.log` on the same files with an input
+   that makes a plausible mistake. Run through the consequence and
+   check the result again. You can play the losing route first.
+3. If either route missed, examine the last good state, fix the
+   problem and keep a record of what failed. If you edit the game,
+   verify **both** routes again from tick zero. Inspect the opening,
+   action and endings. Try a different route and give every control
+   a visible effect.
+
+A `film` call advances time. The rule sees tick 0 on the first step.
+A press at 25 is visible to the rule when you go from 25 to 26.
+A preview with no input is a separate playthrough. There is no need
+to open one just to list the tools. The launcher loads `game.world`
+on startup. Check your working directory and keep separate number
+ranges for scenery, pieces, views, labels and controls when generating
+files. Two declarations of `50.body` will reject the whole world.
+
 ## 1. The world file
 
 One value per line: `owner.field value`. The owner is `world`, `value`, `sound` or a stable ID (a whole number you choose; it never changes). End every world with a line containing only `world.complete`. The engine refuses a file missing that line, even when every earlier line is valid. Add new values above the marker in any order. `#` starts a comment. Lengths are in metres, angles in radians, +Y is up.

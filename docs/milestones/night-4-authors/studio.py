@@ -26,20 +26,37 @@ def sha(data):
     return hashlib.sha256(data).hexdigest()
 
 
+def brief_file(batch):
+    if batch not in ("first", "repeat", "new", "strict"):
+        raise ValueError(f"unknown group {batch}")
+    return ("first" if batch == "repeat" else batch) + "-briefs.txt"
+
+
+def engine_hash():
+    with ENG.open("rb") as program:
+        return hashlib.file_digest(program, "sha256").hexdigest()
+
+
 def start(batch, index):
     name = f"{batch}/{int(index):02}"
     home = ROOMS / name
-    brief = (HERE / ("new-briefs.txt" if batch == "new" else "first-briefs.txt")).read_text().splitlines()[int(index)-1]
+    assert 1 <= int(index) <= 10
+    brief = (HERE / brief_file(batch)).read_text().splitlines()[int(index)-1]
     (home / "game").mkdir(parents=True, exist_ok=False)
     (home / "docs").mkdir()
     guide = ROOT / "docs/game-author.md"
     shutil.copyfile(guide, home / "docs/game-author.md")
+    mode = "relay"
+    build = {}
+    if batch == "strict":
+        mode = "record " + shlex.quote(name)
+        build["engine_sha256"] = engine_hash()
     (home / "server").write_text(
-        '#!/bin/sh\nexec python3 -B "' + str(Path(__file__).resolve()) + '" relay "$@"\n')
+        '#!/bin/sh\nexec python3 -B "' + str(Path(__file__).resolve()) + '" ' + mode + ' "$@"\n')
     (home / "server").chmod(0o755)
     meta = dict(room=name,brief=brief,guide_sha256=sha(guide.read_bytes()),
                 revision=sp.check_output(["git","rev-parse","HEAD"],cwd=ROOT,text=True).strip(),
-                started_ns=time.monotonic_ns(),utc=time.strftime("%Y-%m-%dT%H:%M:%SZ",time.gmtime()))
+                started_ns=time.monotonic_ns(),utc=time.strftime("%Y-%m-%dT%H:%M:%SZ",time.gmtime()), **build)
     (home / ".run").write_text(json.dumps(meta))
     print(home, brief)
 
@@ -72,6 +89,22 @@ def open_copy(batch,index):
                         + f'exec {command} mcp game.world --rules rules "$@"\n')
     launcher.chmod(0o755)
     print(home)
+
+
+def record(name, args):
+    """Count even a bad invocation that never reaches the MCP relay."""
+    home = ROOMS / name
+    meta = json.loads((home / ".run").read_text())
+    assert meta["room"] == name
+    game = Path.cwd() == home / "game"
+    entry = dict(channel=os.getpid(), ns=time.monotonic_ns() - meta["started_ns"],
+                 args=args, in_game=game)
+    # Open in append mode before checking cwd, argv or game files.
+    with (home / ".attempts").open("a") as out:
+        out.write(json.dumps(entry) + "\n")
+    if not game:
+        raise SystemExit("launch from the game directory")
+    relay(args)
 
 
 def relay(args):
@@ -143,7 +176,9 @@ if __name__=="__main__":
         start(*sys.argv[2:])
     elif sys.argv[1]=="open":
         open_copy(*sys.argv[2:])
+    elif sys.argv[1]=="record":
+        record(sys.argv[2],sys.argv[3:])
     elif sys.argv[1]=="relay":
         relay(sys.argv[2:])
     else:
-        raise SystemExit("usage: studio.py start|open first|repeat|new 1..10")
+        raise SystemExit("usage: studio.py start|open first|repeat|new|strict 1..10")

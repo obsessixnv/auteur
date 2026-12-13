@@ -93,6 +93,8 @@ def collect(directory, room):
     directory.mkdir(exist_ok=True,parents=True)
     (directory/"start.json").write_text(json.dumps(meta,indent=2,ensure_ascii=False)+"\n")
     shutil.copyfile(room/".wire",directory/"wire.jsonl")
+    if meta["room"].startswith("strict/"):
+        shutil.copyfile(room/".attempts",directory/"attempts.jsonl")
     shutil.copyfile(room/"NOTES.md",directory/"NOTES.md")
     # Keep the author's client and any generators referenced in NOTES.md.
     for script in room.glob("*.py"):

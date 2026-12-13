@@ -5,7 +5,7 @@ import re
 from statistics import median
 import subprocess as sp
 import sys
-from studio import HERE, ROOMS, ROOT, sha, revision
+from studio import HERE, ROOMS, ROOT, sha, revision, brief_file, engine_hash
 
 
 def earliest(rows):
@@ -72,26 +72,29 @@ def earliest(rows):
     return min(result)
 
 
-def frozen_new_briefs(commit, names):
+def frozen_new_briefs(commit, names, batch="new"):
     # The ten sentences must already be in the history seen by every
     # author. Compare the entire ordered list, including later rooms.
     def original(name):
         path=(HERE/name).relative_to(ROOT).as_posix()
         return sp.check_output(["git","show",f"{commit}:{path}"],cwd=ROOT,text=True).splitlines()
-    assert original("new-briefs.txt")==names
+    assert original(brief_file(batch))==names
     normalize=lambda s:" ".join(re.findall(r"\w+",s.casefold()))
     prompts={normalize(s) for s in names}
     assert len(prompts)==10 and not prompts.intersection(map(normalize,original("first-briefs.txt")))
+    if batch=="strict":
+        assert not prompts.intersection(map(normalize,original("new-briefs.txt")))
 
 
 def audit(batch,originals):
-    source="new-briefs.txt" if batch=="new" else "first-briefs.txt"
+    source=brief_file(batch)
     briefs=(HERE/source).read_text().splitlines()
     assert len(set(briefs))==len(briefs)==10
     offsets=[]
     times=[]
     guides=set()
     commits=set()
+    binaries=set()
     print("Room  winning reply  losing reply  first pair  revision      same as submitted")
     for i,brief in enumerate(briefs,1):
         home=HERE/batch/f"{i:02}"
@@ -99,8 +102,11 @@ def audit(batch,originals):
         assert meta["room"]==f"{batch}/{i:02}" and meta["brief"]==brief
         rev=meta["revision"]
         assert re.fullmatch("[0-9a-f]{40}",rev)
-        if batch=="new" and rev not in commits:
-            frozen_new_briefs(rev,briefs)
+        if batch in ("new", "strict") and rev not in commits:
+            frozen_new_briefs(rev,briefs,batch)
+        if batch=="strict":
+            assert re.fullmatch("[0-9a-f]{64}",meta["engine_sha256"])
+            binaries.add(meta["engine_sha256"])
         commits.add(rev)
         guide=sp.check_output(["git","show",rev+":docs/game-author.md"],cwd=ROOT)
         assert sha(guide)==meta["guide_sha256"]
@@ -110,6 +116,8 @@ def audit(batch,originals):
             room=ROOMS/meta["room"]
             assert meta==json.loads((room/".run").read_text())
             assert tape==(room/".wire").read_bytes()
+            if batch=="strict":
+                assert (home/"attempts.jsonl").read_bytes()==(room/".attempts").read_bytes()
             assert guide==(room/"docs/game-author.md").read_bytes()
         offset=datetime.fromisoformat(meta["utc"]).timestamp()-meta["started_ns"]/1e9
         offsets.append(offset)
@@ -119,7 +127,12 @@ def audit(batch,originals):
         same=code==published["delivered_revision"]
         print(f"{i:02}    {won/1e9:11.5f}    {lost/1e9:10.5f}  {when/1e9:10.5f}  {code[:12]}  {same}")
         times.append(when)
-    if batch=="new":
+    if batch=="strict":
+        assert len(binaries)==1
+        if originals:
+            assert binaries=={engine_hash()}
+        print("Engine SHA256",next(iter(binaries)))
+    if batch in ("new", "strict"):
         assert len(commits)==1
         print("All ten unseen briefs frozen before dispatch at",next(iter(commits)))
     assert len(guides)==1
