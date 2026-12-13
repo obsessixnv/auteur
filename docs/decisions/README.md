@@ -78,3 +78,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0072](0072-breaks.md) | Match every deliberate break to the specific failing tests and restore the original files between runs. |
 | [0073](0073-highlight-boundary.md) | Bound a highlight by the recording, hold the score for 60 more frames and retire an obsolete soundtrack. |
 | [0074](0074-moving-centres.md) | Compare all 500 centres against the same stage without movers and reject a bright cover. |
+| [0075](0075-contact-impulse.md) | Measure contact impulse once per substep and clear the gravity increment left over after sleep. |

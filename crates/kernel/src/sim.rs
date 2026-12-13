@@ -56,6 +56,9 @@ pub struct BodyState {
     pub angular_velocity: [f32; 3],
 }
 
+#[path = "contact_meter.rs"]
+mod contact_meter;
+
 pub struct Kernel {
     app: App,
     tick: u64,
@@ -259,7 +262,9 @@ impl Kernel {
     /// values a snapshot holds. See docs/decisions/0002.
     fn start_epoch(&mut self) {
         let scene = self.capture();
-        self.app = build_app(&scene);
+        let mut next = build_app(&scene);
+        contact_meter::transfer(&mut self.app, &mut next);
+        self.app = next;
         self.structure = scene.clone();
         self.disturbed = Some(self.tick);
         self.epoch_start = scene;
@@ -290,6 +295,7 @@ fn build_app(scene: &Scene) -> App {
     );
     crate::motor::add_systems(&mut app);
     crate::ball_motor::install(&mut app);
+    crate::sleep::install(&mut app);
     app.add_systems(
         SimTick,
         crate::ball_motor::reset.before(PhysicsSystems::First),

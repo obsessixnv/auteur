@@ -12,6 +12,7 @@ pub mod interface;
 mod motor;
 mod scene;
 mod sim;
+mod sleep;
 mod snapshot;
 mod substeps;
 
