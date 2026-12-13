@@ -4,7 +4,7 @@
 | --- | --- | --- | --- | --- | --- |
 | A · A character that moves like a body | Passed | Not reached | Not reached | Not reached | Not reached |
 | B · Three playable game prototypes | Passed | Not reached | Not reached | Not reached | Not reached |
-| C · Make it look like a game | Not reached | Not reached | Not reached | Not reached | Not reached |
+| C · Make it look like a game | Passed | Not reached | Not reached | Not reached | Not reached |
 | D · From one sentence to a playable game | Not reached | Not reached | Not reached | Not reached | Not reached |
 | E · No red left | Not reached | Not reached | Not reached | Not reached | Not reached |
 
@@ -145,3 +145,33 @@ test these. A2 is pending.
 [0038](../decisions/0038-party.md) is provisional, chosen unattended.
 Undo by removing the three games and their shared helper. Only test code
 in the CLI references the prototypes.
+
+### C1 · Passed
+
+[Film](night-4-films/materials.mp4) · [world](../../scenes/materials.world) · [test](../../crates/render/tests/render.rs)
+
+**Sceptic.** A painted dark patch could pass as a shadow. A field in a
+file could have no effect. Move the ball and test two separate areas of
+grey ground below it. Change only roughness, measure the specular
+highlight, and restore the material. Require every pixel back. The
+first reflectance setting washed out the pink and model tests and left
+951 of 1,500 required red pixels. Reduced reflectance, kept the checks.
+A film inspection also caught partially obscured numbers. The labels now
+sit clear of the fronts of the plinths.
+
+```text
+cargo test --workspace --locked --test render --test film --test store --no-fail-fast -- --test-threads=1 --nocapture
+red pixels 3583, changed 2091, green channel peak difference 128
+ground pixels lightened 1398 darkened 1398
+5 film, 9 render and 19 store tests passed
+
+eng film scenes/materials.world --ticks 160 --out target/night4/mat-a --size 960x540 --hashes target/night4/mat-a.hashes
+161 pictures, mean 19.6 ms and worst 669.0 ms each
+ok tick 160 hash bd8699a94d2f5281
+repeat in mat-b, cmp on the state traces and all PNG files
+161 PNGs identical. SHA256 5a2b360c1d6c73fc401dcc907e2e1aeee1977fb80ed33fd03a0f9f3ef8589d33
+```
+
+[0039](../decisions/0039-lit-materials.md) is provisional, chosen
+unattended. Undo by turning off shadow maps and returning matte materials
+from the shared style module.
