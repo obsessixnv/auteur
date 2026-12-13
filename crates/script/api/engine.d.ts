@@ -159,6 +159,8 @@ interface World {
   button(name: string, label: string, bounds: Bounds, player?: number): boolean;
   /** Draw and edit a single line of up to 64 characters. Keep calling to retain focus and text. */
   textField(name: string, placeholder: string, bounds: Bounds, player?: number): TextField;
+  /** Aim an existing torque-limited hinge in radians, optionally at radians per second. */
+  motor(joint: number, angle: number, speed?: number): void;
   /** Play a named sound once, when this tick succeeds. */
   sound(name: string): void;
 }

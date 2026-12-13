@@ -265,6 +265,8 @@ fn changes_the_world(edit: &Edit, fixed: &impl Fn(u64) -> bool) -> bool {
             fixed(*id)
                 || p.kind.is_some()
                 || p.shape.is_some()
+                || p.mass.is_some()
+                || p.load.is_some()
                 || p.driven.is_some()
                 || p.player.is_some()
         }

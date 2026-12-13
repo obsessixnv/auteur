@@ -37,6 +37,8 @@ pub struct BodyPatch {
     pub driven: Option<Option<f32>>,
     /// The player whose input drives the body.
     pub player: Option<u32>,
+    pub mass: Option<Option<f32>>,
+    pub load: Option<Option<u32>>,
 }
 
 impl BodyPatch {
@@ -58,6 +60,8 @@ impl BodyPatch {
             angular_velocity: changed(old.angular_velocity, new.angular_velocity),
             driven: changed(old.driven, new.driven),
             player: changed(old.player, new.player),
+            mass: changed(old.mass, new.mass),
+            load: changed(old.load, new.load),
         }
     }
 
@@ -75,6 +79,8 @@ impl BodyPatch {
         set(&mut b.angular_velocity, self.angular_velocity);
         set(&mut b.driven, self.driven);
         set(&mut b.player, self.player);
+        set(&mut b.mass, self.mass);
+        set(&mut b.load, self.load);
     }
 }
 
@@ -88,6 +94,8 @@ pub enum Edit {
     Set(u64, BodyPatch),
     /// Adds a joint, or replaces the joint with the same ID.
     Joint(SceneJoint),
+    /// Change a servo goal without touching its gains or moving either body.
+    Motor(u64, f32, f32),
     /// Removes a body, a joint or a view. A body that a joint names cannot
     /// be removed.
     Remove(u64),
@@ -111,12 +119,15 @@ impl Edit {
         match self {
             Edit::Set(_, p) => {
                 p.kind.is_none()
+                    && p.mass.is_none()
+                    && p.load.is_none()
                     && p.player.is_none()
                     && p.shape.is_none()
                     && p.position.is_none()
                     && p.rotation.is_none()
             }
-            Edit::Value(..)
+            Edit::Motor(..)
+            | Edit::Value(..)
             | Edit::Declare(..)
             | Edit::View(_)
             | Edit::Control(..)
@@ -132,6 +143,7 @@ impl Edit {
             Edit::Gravity(g) => format!("gravity{}", scene::nums(g)),
             Edit::Substeps(n) => format!("substeps {}", n.count()),
             Edit::Body(b) => format!("body {}", scene::body_line(b)),
+            Edit::Motor(id, angle, speed) => format!("motor {id} {angle} {speed}"),
             Edit::Joint(j) => format!("joint {}", scene::joint_line(j)),
             Edit::Remove(id) => format!("remove {id}"),
             Edit::Value(name, value) => format!("value {name} {value}"),
@@ -160,6 +172,16 @@ impl Edit {
                         write!(o, " {name}{}", scene::nums(v)).unwrap();
                     }
                 }
+                match p.mass {
+                    Some(Some(m)) => write!(o, " mass {m}").unwrap(),
+                    Some(None) => o.push_str(" automass"),
+                    None => {}
+                }
+                match p.load {
+                    Some(Some(n)) => write!(o, " load {n}").unwrap(),
+                    Some(None) => o.push_str(" unload"),
+                    None => {}
+                }
                 match p.driven {
                     Some(Some(s)) => write!(o, " driven{}", scene::nums(&[s])).unwrap(),
                     Some(None) => o.push_str(" undriven"),
@@ -180,6 +202,7 @@ impl Edit {
             "gravity" => Edit::Gravity(t.arr()?),
             "substeps" => Edit::Substeps(crate::Substeps::parse(&mut t)?),
             "body" => Edit::Body(scene::parse_body(&mut t)?),
+            "motor" => Edit::Motor(t.u64()?, t.f32()?, t.f32()?),
             "joint" => Edit::Joint(scene::parse_joint(&mut t)?),
             "remove" => Edit::Remove(t.u64()?),
             "value" => Edit::Value(t.name()?.to_string(), t.f64()?),
@@ -204,6 +227,10 @@ impl Edit {
                         "angvel" => p.angular_velocity = Some(t.arr()?),
                         "driven" => p.driven = Some(Some(t.f32()?)),
                         "undriven" => p.driven = Some(None),
+                        "mass" => p.mass = Some(Some(t.f32()?)),
+                        "automass" => p.mass = Some(None),
+                        "load" => p.load = Some(Some(scene::parse_player(&mut t)?)),
+                        "unload" => p.load = Some(None),
                         "player" => p.player = Some(scene::parse_player(&mut t)?),
                         w => return Err(t.err(&format!("unknown body field `{w}`"))),
                     }
@@ -287,6 +314,17 @@ impl Scene {
                 Ok(at) => patch.apply_to(&mut self.bodies[at]),
                 Err(_) => return Err(format!("there is no body {id}").into()),
             },
+            Edit::Motor(id, angle, speed) => {
+                let at = joint_at(self, *id).map_err(|_| format!("no joint {id}"))?;
+                let joint = &mut self.joints[at];
+                let mut m = joint
+                    .motor
+                    .ok_or_else(|| format!("joint {id} has no motor"))?;
+                m.angle = *angle;
+                m.speed = *speed;
+                m.check(*id, joint.kind)?;
+                joint.motor = Some(m);
+            }
             Edit::Joint(j) => {
                 if body_at(self, j.id).is_ok() || view_at(self, j.id).is_ok() {
                     return Err(format!("stable ID {} is already used", j.id).into());

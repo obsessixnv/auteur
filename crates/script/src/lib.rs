@@ -221,6 +221,10 @@ fn edits_of(
                 .map_err(|_| bad())?)
         };
         match kind {
+            "motor" => {
+                let edit = Edit::parse(line, 0)?;
+                values.push(edit);
+            }
             "control" => {
                 let Edit::Control(name, Some(c)) = Edit::parse(line, 0)? else {
                     return Err(bad().into());

@@ -40,3 +40,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0034](0034-walking.md) | Measure a five-step gait, including foot height, slide, stance and balance. |
 | [0035](0035-shapes.md) | Rebuild local glTF geometry deterministically from shape prompts and seeds. |
 | [0036](0036-ci-artifacts.md) | Build and replay the Linux and Windows programs before saving them as CI artifacts. |
+| [0037](0037-motor.md) | Request torque-limited hinge goals and apply external loads in newtons. |

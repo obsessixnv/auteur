@@ -35,6 +35,9 @@ struct InputDriven {
     player: u32,
 }
 
+#[derive(Component)]
+struct LoadStream(u32);
+
 /// The input record for the step being run.
 #[derive(Resource, Default)]
 struct CurrentInput(Input);
@@ -203,6 +206,9 @@ impl Kernel {
             after.apply(e).expect("checked above");
             apply_edit(world, e, &after);
         }
+        if !edits.iter().all(Edit::leaves_bodies_in_place) {
+            crate::motor::configure(world, &scene);
+        }
         self.structure = scene;
         if let Some(kept) = &mut self.kept_edits {
             kept.extend(edits.iter().cloned());
@@ -279,6 +285,8 @@ fn build_app(scene: &Scene) -> App {
             // Interpolation is for rendering and reads real-time clocks.
             .disable::<PhysicsInterpolationPlugin>(),
     );
+    crate::motor::add_contacts(&mut app);
+    crate::motor::configure(app.world_mut(), scene);
     app.insert_resource(Gravity(Vec3::from_array(scene.gravity)));
     app.insert_resource(SubstepCount(scene.substeps.count()));
     // Optimise the collider tree on the simulation thread, not in a task.
@@ -286,6 +294,13 @@ fn build_app(scene: &Scene) -> App {
         .resource_mut::<ColliderTreeOptimization>()
         .use_compute_task = false;
     app.add_systems(SimTick, apply_input.before(PhysicsSystems::First));
+    // Forces reads the computed inverse mass immediately, including tick 0.
+    app.add_systems(
+        SimTick,
+        apply_loads
+            .after(PhysicsSystems::Prepare)
+            .before(PhysicsSystems::StepSimulation),
+    );
     app.finish();
     app.cleanup();
 
@@ -325,6 +340,12 @@ fn spawn_body(world: &mut World, b: &SceneBody) {
         LinearVelocity(Vec3::from_array(b.linear_velocity)),
         AngularVelocity(Vec3::from_array(b.angular_velocity)),
     ));
+    if let Some(mass) = b.mass {
+        e.insert(Mass(mass));
+    }
+    if let Some(stream) = b.load {
+        e.insert(LoadStream(stream));
+    }
     if let Some(scale) = b.driven {
         // A driven body never sleeps, so an input always has an effect.
         let player = b.player;
@@ -343,15 +364,21 @@ fn spawn_joint(world: &mut World, j: &SceneJoint) {
     let e1 = entity_of(world, j.body1).expect("joint body exists");
     let e2 = entity_of(world, j.body2).expect("joint body exists");
     let (a1, a2) = (Vec3::from_array(j.anchor1), Vec3::from_array(j.anchor2));
+    let dt = TICK.as_secs_f32() / world.resource::<SubstepCount>().0 as f32;
     let mut e = world.spawn((StableId(j.id), JointCollisionDisabled));
     match j.kind {
-        SceneJointKind::Revolute { axis, limits } => e.insert(
-            RevoluteJoint::new(e1, e2)
+        SceneJointKind::Revolute { axis, limits } => {
+            let mut hinge = RevoluteJoint::new(e1, e2)
                 .with_local_anchor1(a1)
                 .with_local_anchor2(a2)
                 .with_hinge_axis(Vec3::from_array(axis))
-                .with_angle_limits(limits[0], limits[1]),
-        ),
+                .with_angle_limits(limits[0], limits[1]);
+            if let Some(m) = j.motor {
+                hinge.motor = m.servo(dt);
+                e.insert(JointForces::new());
+            }
+            e.insert(hinge)
+        }
         SceneJointKind::Spherical { swing, twist } => e.insert(
             SphericalJoint::new(e1, e2)
                 .with_local_anchor1(a1)
@@ -379,7 +406,26 @@ fn wake(world: &mut World, body: Entity) {
 fn apply_edit(world: &mut World, edit: &Edit, scene: &Scene) {
     match edit {
         Edit::Gravity(g) => world.resource_mut::<Gravity>().0 = Vec3::from_array(*g),
-        Edit::Substeps(n) => world.resource_mut::<SubstepCount>().0 = n.count(),
+        Edit::Substeps(n) => {
+            world.resource_mut::<SubstepCount>().0 = n.count();
+            for joint in &scene.joints {
+                if let Some(m) = joint.motor {
+                    let e = entity_of(world, joint.id).unwrap();
+                    world.get_mut::<RevoluteJoint>(e).unwrap().motor =
+                        m.servo(TICK.as_secs_f32() / n.count() as f32);
+                }
+            }
+        }
+        Edit::Motor(id, angle, speed) => {
+            let e = entity_of(world, *id).unwrap();
+            let body = {
+                let mut j = world.get_mut::<RevoluteJoint>(e).unwrap();
+                j.motor.target_position = *angle;
+                j.motor.target_velocity = *speed;
+                j.body2
+            };
+            wake(world, body);
+        }
         Edit::Body(b) => spawn_body(world, b),
         Edit::Set(id, p) => {
             // The body as the edit leaves it.
@@ -416,6 +462,20 @@ fn apply_edit(world: &mut World, edit: &Edit, scene: &Scene) {
             }
             if let Some(v) = p.angular_velocity {
                 e.insert(AngularVelocity(Vec3::from_array(v)));
+            }
+            if let Some(mass) = p.mass {
+                if let Some(m) = mass {
+                    e.insert(Mass(m));
+                } else {
+                    e.remove::<Mass>();
+                }
+            }
+            if let Some(load) = p.load {
+                if let Some(n) = load {
+                    e.insert(LoadStream(n));
+                } else {
+                    e.remove::<LoadStream>();
+                }
             }
             match p.driven {
                 Some(Some(scale)) => {
@@ -463,6 +523,15 @@ fn apply_edit(world: &mut World, edit: &Edit, scene: &Scene) {
 }
 
 impl Kernel {
+    /// Measured mean motor torque magnitudes for the last step, by joint ID.
+    pub fn motor_torques(&mut self) -> Vec<(u64, f32)> {
+        let w = self.app.world_mut();
+        let mut q = w.query::<(&StableId, &JointForces)>();
+        let mut readings: Vec<_> = q.iter(w).map(|(id, f)| (id.0, f.motor_force())).collect();
+        readings.sort_by_key(|r| r.0);
+        readings
+    }
+
     /// The number of steps run since tick 0.
     pub fn tick(&self) -> u64 {
         self.tick
@@ -619,5 +688,19 @@ fn apply_input(input: Res<CurrentInput>, mut driven: Query<(&InputDriven, &mut L
             continue;
         }
         vel.0 += Vec3::new(x as f32, y as f32, z as f32) * d.scale;
+    }
+}
+
+// An external load is applied at the centre of mass throughout the tick.
+// A zero or missing sample makes no contribution, including after release.
+fn apply_loads(input: Res<CurrentInput>, mut loads: Query<(&LoadStream, Forces)>) {
+    if input.0.is_empty() {
+        return;
+    }
+    for (stream, mut forces) in &mut loads {
+        let load = ["force_x", "force_y", "force_z"].map(|a| input.0.value(stream.0, a) as f32);
+        if load != [0.; 3] {
+            forces.apply_force(Vec3::from_array(load));
+        }
     }
 }

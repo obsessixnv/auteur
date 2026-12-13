@@ -277,6 +277,11 @@
     get outcome() {
       return outcome;
     },
+    motor(joint, angle, speed = 0) {
+      if (!isId(joint)) throw new TypeError("motor needs a joint ID");
+      finite("motor", angle, speed);
+      out.push(`motor ${joint} ${angle} ${speed}`);
+    },
     sound(name) {
       if (!isName(name)) throw new TypeError("sound: expected a lower-case name");
       out.push(`sound ${name}`);

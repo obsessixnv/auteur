@@ -63,6 +63,10 @@ pub struct SceneBody {
     pub linear_velocity: [f32; 3],
     pub angular_velocity: [f32; 3],
     pub driven: Option<f32>,
+    /// Kilograms. None keeps the collider's density-based default.
+    pub mass: Option<f32>,
+    /// Input stream for external test loads in newtons.
+    pub load: Option<u32>,
     /// The player whose input drives the body, if it is driven.
     pub player: u32,
 }
@@ -82,6 +86,7 @@ pub struct SceneJoint {
     pub anchor1: [f32; 3],
     pub anchor2: [f32; 3],
     pub kind: SceneJointKind,
+    pub motor: Option<crate::Motor>,
 }
 
 /// A place the world is seen from. The simulation does not use it.
@@ -278,7 +283,15 @@ impl Scene {
         if let Some(w) = ids.windows(2).find(|w| w[0] == w[1]) {
             return Err(format!("stable ID {} is used twice", w[0]).into());
         }
+        for b in &self.bodies {
+            if b.mass.is_some_and(|m| !m.is_finite() || m <= 0.) || b.load == Some(0) {
+                return Err(format!("body {}: mass and load stream must be positive", b.id).into());
+            }
+        }
         for j in &self.joints {
+            if let Some(m) = j.motor {
+                m.check(j.id, j.kind)?;
+            }
             for b in [j.body1, j.body2] {
                 if self.bodies.binary_search_by_key(&b, |x| x.id).is_err() {
                     return Err(format!("joint {} names missing body {b}", j.id).into());
@@ -362,6 +375,12 @@ pub(crate) fn body_line(b: &SceneBody) -> String {
         nums(&b.linear_velocity),
         nums(&b.angular_velocity)
     );
+    if let Some(m) = b.mass {
+        write!(o, " mass {m}").unwrap();
+    }
+    if let Some(id) = b.load {
+        write!(o, " load {id}").unwrap();
+    }
     if let Some(s) = b.driven {
         write!(o, " driven{}", nums(&[s])).unwrap();
     }
@@ -384,8 +403,12 @@ pub(crate) fn joint_line(j: &SceneJoint) -> String {
         ),
         SceneJointKind::Distance { limits } => ("distance", format!("limits{}", nums(&limits))),
     };
+    let motor = j
+        .motor
+        .map(|m| format!(" motor{}", nums(&m.fields())))
+        .unwrap_or_default();
     format!(
-        "{} {name} {} {} anchor1{} anchor2{} {tail}",
+        "{} {name} {} {} anchor1{} anchor2{} {tail}{motor}",
         j.id,
         j.body1,
         j.body2,
@@ -449,6 +472,8 @@ pub(crate) fn parse_body(t: &mut Tokens) -> Result<SceneBody> {
         linear_velocity: [0.0; 3],
         angular_velocity: [0.0; 3],
         driven: None,
+        load: None,
+        mass: None,
         player: 1,
     };
     while let Some(key) = t.it.next() {
@@ -457,6 +482,8 @@ pub(crate) fn parse_body(t: &mut Tokens) -> Result<SceneBody> {
             "rot" => body.rotation = parse_rotation(t)?,
             "vel" => body.linear_velocity = t.arr()?,
             "angvel" => body.angular_velocity = t.arr()?,
+            "mass" => body.mass = Some(t.f32()?),
+            "load" => body.load = Some(parse_player(t)?),
             "driven" => body.driven = Some(t.f32()?),
             "player" => body.player = parse_player(t)?,
             w => return Err(t.err(&format!("unknown body field `{w}`"))),
@@ -482,6 +509,7 @@ pub(crate) fn parse_joint(t: &mut Tokens) -> Result<SceneJoint> {
     let mut limits = None;
     let mut swing = None;
     let mut twist = None;
+    let mut motor = None;
     while let Some(key) = t.it.next() {
         match key {
             "anchor1" => anchor1 = t.arr()?,
@@ -490,6 +518,7 @@ pub(crate) fn parse_joint(t: &mut Tokens) -> Result<SceneJoint> {
             "limits" => limits = Some(t.arr()?),
             "swing" => swing = Some(t.arr()?),
             "twist" => twist = Some(t.arr()?),
+            "motor" => motor = Some(crate::Motor::from(t.arr::<5>()?)),
             w => return Err(t.err(&format!("unknown joint field `{w}`"))),
         }
     }
@@ -517,6 +546,7 @@ pub(crate) fn parse_joint(t: &mut Tokens) -> Result<SceneJoint> {
         anchor1,
         anchor2,
         kind,
+        motor,
     })
 }
 

@@ -6,6 +6,7 @@ mod edit;
 mod hash;
 mod input;
 pub mod interface;
+mod motor;
 mod scene;
 mod sim;
 mod snapshot;
@@ -15,6 +16,7 @@ pub use edit::{BodyPatch, Edit};
 pub use hash::Fnv64;
 pub use input::{Input, InputLog};
 pub use interface::Control;
+pub use motor::Motor;
 pub use scene::{
     BodyKind, Outcome, Scene, SceneBody, SceneJoint, SceneJointKind, Shape, View, is_name,
 };
