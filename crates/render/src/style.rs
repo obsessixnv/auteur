@@ -3,6 +3,7 @@ mod sky;
 use bevy::{
     light::{CascadeShadowConfigBuilder, Skybox},
     prelude::*,
+    render::settings::{WgpuFeatures, WgpuSettings},
 };
 
 // Powder-blue ambient fill and a warmer key, with the sun painted in
@@ -11,6 +12,16 @@ const SUN: Vec3 = Vec3::new(0.5, 1.0, 0.35);
 const HAZE: [u8; 3] = [219, 224, 230];
 
 pub(super) const DEFAULT_ROUGHNESS: f32 = 0.8;
+
+/// Keep Bevy's preassigned indirect draw slots. With compacted indirect
+/// lists each GPU workgroup reserves its slot with an atomic increment.
+/// Two coplanar faces can then trade places between identical frames.
+pub(super) fn device_settings() -> WgpuSettings {
+    WgpuSettings {
+        disabled_features: Some(WgpuFeatures::MULTI_DRAW_INDIRECT_COUNT),
+        ..default()
+    }
+}
 
 pub(super) fn light(world: &mut World) -> Skybox {
     let [r, g, b] = HAZE;

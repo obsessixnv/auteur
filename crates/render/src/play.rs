@@ -108,6 +108,10 @@ fn frame(world: &mut World) {
 pub fn play(size: Size, title: &str, game: Game, audio: bool) -> Result<()> {
     let mut app = App::new();
     let plugins = DefaultPlugins
+        .set(bevy::render::RenderPlugin {
+            render_creation: crate::style::device_settings().into(),
+            ..default()
+        })
         .set(WindowPlugin {
             primary_window: Some(Window {
                 title: title.to_string(),

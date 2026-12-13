@@ -66,3 +66,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0060](0060-scripted-teams.md) | Compare teams acting on the same captions with matched reaction times and keep every replay. |
 | [0061](0061-effects.md) | Draw dust and sparks from one launch per event, including after a restore or a late join. |
 | [0062](0062-live-captions.md) | Count live bodies and joints and report clipped captions through both agent interfaces. |
+| [0063](0063-draw-order.md) | Preserve the order of opaque draws so overlapping faces stay the same colour. |

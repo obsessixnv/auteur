@@ -131,6 +131,7 @@ fn the_same_world_gives_the_same_pictures_twice() {
                     .unwrap(),
             );
         }
+        frames.push(overlapping_tiles(&mut renderer));
         Some(frames)
     };
     let (Some(first), Some(second)) = (film(), film()) else {
@@ -514,4 +515,59 @@ world.complete",
     }
     println!("ground pixels lightened {left} darkened {right}");
     assert!(left > 450 && right > 450);
+}
+
+/// A pole and a chimney in an authored game overlapped on exactly the
+/// same plane. Repeated reads of one still image alternated colours.
+fn overlapping_tiles(renderer: &mut Renderer) -> Vec<u8> {
+    let mut text = String::from("gravity 0 0 0\n");
+    let mut paint = Colours::new();
+    for i in 0..192 {
+        let x = (i % 16) as f32 - 7.5;
+        let y = (i / 16) as f32 - 5.5;
+        for layer in 0..2 {
+            // Separate the two layers in submission order so a pair
+            // can fall in different GPU workgroups.
+            let id = (i + 192 * layer + 1) as u64;
+            // Each pair shares a strip. Only the middle rows are coplanar.
+            let z = match (i / 16, layer) {
+                (0, 0) | (11, 1) => 0.02,
+                _ => 0.,
+            };
+            let x = x + (layer as f32 - 0.5) * 0.2;
+            text.push_str(&format!(
+                "body {id} static box 0.7 0.8 0.1 at {x} {y} {z}\n"
+            ));
+            paint.insert(
+                id,
+                if layer == 0 {
+                    [1., 0., 0.]
+                } else {
+                    [0., 0., 1.]
+                },
+            );
+        }
+    }
+    let scene = Scene::parse(&text).unwrap();
+    let bodies = Kernel::new(&scene).bodies();
+    let view = View {
+        position: [0., 0., 16.],
+        target: [0.; 3],
+        ..VIEW
+    };
+    let still = renderer.frame(&scene, &bodies, &view, &[], &paint).unwrap();
+    // A genuinely closer face always wins, regardless of creation order.
+    let top = still.pixel(334, 30);
+    let bottom = still.pixel(334, 330);
+    assert!(
+        top[2] > top[0] && bottom[0] > bottom[2],
+        "{top:?}, {bottom:?}"
+    );
+    for _ in 0..12 {
+        let next = renderer
+            .single_frame(&scene, &bodies, &view, &[], &paint)
+            .unwrap();
+        assert!(still == next, "static tiles have changed");
+    }
+    still.png().unwrap()
 }

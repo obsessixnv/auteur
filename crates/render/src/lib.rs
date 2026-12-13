@@ -21,7 +21,7 @@ use bevy::{
             PollType, TexelCopyBufferInfo, TexelCopyBufferLayout, TextureFormat, TextureUsages,
         },
         renderer::{RenderAdapterInfo, RenderDevice, RenderQueue, initialize_renderer},
-        settings::{RenderCreation, WgpuSettings},
+        settings::RenderCreation,
         texture::GpuImage,
         view::{DebandDither, Msaa, Tonemapping},
     },
@@ -227,7 +227,7 @@ impl Renderer {
     /// Starts a renderer. `Ok(None)` if this machine has no graphics adapter
     /// that can draw; the reason is printed to standard error.
     pub fn new(size: Size) -> Result<Option<Self>> {
-        let settings = WgpuSettings::default();
+        let settings = style::device_settings();
         let Some(backends) = settings.backends else {
             eprintln!("rendering is off: no graphics backend is built in");
             return Ok(None);
