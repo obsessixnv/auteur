@@ -2447,6 +2447,35 @@ hosted.check 8   Ubuntu 28 matched, macOS 28 matched
 [Full checks](night-4-contacts/systems.txt). These test the contents
 of supplied logs. A copied file cannot establish who produced it.
 
+**Final retest.** The first full run had 266 passing tests but three
+documentation builds could no longer locate dependent crates (E0463)
+after another build had updated the kernel. Repeat the complete
+workspace with the new parser and active-contact tests and keep other
+compiles away from this run. All seven documentation targets passed.
+The single-command replay also finished. Its world files, director
+files and complete per-tick hashes matched all the earlier groups.
+
+```text
+cargo test --workspace --locked --no-fail-fast -- --include-ignored --nocapture
+269 passed 0 failed 0 ignored
+28 logged final hashes and motion digests matched
+python3 -B scenes/body/rack.py --grid docs/milestones/night-4-contacts/trial.txt --jobs 8
+536 text worlds, 1560296 states including tick zero, all trace digests matched.
+1608 previous world, director and trace files matched byte for byte
+8m59.547s
+python3 -B docs/milestones/night-4-contacts/hosted.py 8 151041971026.txt 151041971070.txt 151041970799.txt
+Source 528832908b8c70c4b3e68fe163ae55682da54ebf
+SHA-256 of sorted final hashes and motion digests f446535637eced3206340fcf90f6d0b303cd4f3ee54746f35c0cd47a9523f21a
+Ubuntu 151041971026 28 matched
+Microsoft Windows 151041971070 28 matched
+macOS 151041970799 28 matched
+```
+
+[Both packaged programs](night-4-contacts/systems.txt) at `5288329`
+also passed archive and executable format checks. CI exercised the
+Windows package. Locally the Linux release reproduced all 601 M1
+hashes, Topple's win, 24 clean exits and the six full trajectories.
+
 ## Round 9
 
 ### D5 · Count every launch
