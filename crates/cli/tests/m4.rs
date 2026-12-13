@@ -900,6 +900,30 @@ fn the_agent_files_both_reach_fixes_and_does_neither() {
     assert!(json.contains("~ 5.position 0.3 1.5 0.6 -> 0.3 1.72 0.6"));
     assert!(json.contains("~ 20.limits -2 0.1 -> -2 0.5"));
     assert_eq!(json.matches(r#""worstTick":"#).count(), 18);
+    // The JSON powers the review page. A well-formed file with a
+    // sample count in place of the worst tick silently sends a director
+    // to the wrong picture. Compare every entry with the corresponding
+    // Watch verdict printed over MCP, in baseline and option order.
+    let reported: Vec<u64> = result
+        .lines()
+        .filter(|line| line.starts_with("pass ") || line.starts_with("FAIL "))
+        .map(|line| {
+            let (_, rest) = line.split_once(" at tick ").expect("measured verdict");
+            rest.split_once(',').unwrap().0.parse().unwrap()
+        })
+        .collect();
+    let recorded: Vec<u64> = json
+        .lines()
+        .filter_map(|line| line.trim().strip_prefix(r#""worstTick":"#))
+        .map(|value| value.trim().trim_end_matches(',').parse().unwrap())
+        .collect();
+    assert_eq!(reported.len(), 18);
+    assert!(reported.iter().all(|n| (301..=600).contains(n)));
+    assert!(reported.iter().any(|n| *n > 301));
+    assert_eq!(
+        recorded, reported,
+        "the queue and the printed verdicts disagree"
+    );
     for option in result.split("\noption ").skip(1) {
         assert_eq!(option.lines().filter(|l| l.starts_with("pass ")).count(), 6);
         assert!(!option.contains("FAIL"));
