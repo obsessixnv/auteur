@@ -3099,3 +3099,43 @@ the extremes of the grid. It makes no claim about every intermediate
 time or every combination of early and late releases. The original
 failing check stays executable. Use the original recording alone
 to undo the alternative.
+
+## Round 12
+
+### A2 · Why does moving a flat floor by a millimetre topple the walker?
+
+The round 2 critic ranked A2 next after the lobby falls that were
+fixed that round. The [four flat-floor failures](night-4-flat-floors.md)
+still have no remedy. [Decision 0091](../decisions/0091-flat-balance.md)
+keeps the original runner and full test alongside the new cases.
+Undo by using the original flat walk. Do not select different gains
+for different floors.
+
+**Contact refresh alone does not work.** On only the first 420
+ticks with the old controller, reusing contact geometry loses
+three of five starts by the seventh second. Recomputing it every
+tick also loses the original. These are [short runs](night-4-balance/approach.py).
+None tests a full ten metres and a stop.
+
+```text
+python3 -B docs/milestones/night-4-balance/approach.py
+contact case pelvis_heights_each_second x420 y420 z420 hash420
+cached normal 0.936 0.954 0.945 0.917 0.947 0.953 0.941 -0.0020 0.9407 7.8812 d0b18dfb9fc4952d
+cached centre 0.936 0.953 0.944 0.829 0.350 0.530 0.479 -1.4621 0.4786 3.8841 25b443e51704b01f
+cached depth 0.936 0.953 0.946 0.920 0.956 0.960 0.862 0.3099 0.8616 7.4950 888e6de910b92944
+cached left 0.936 0.953 0.944 0.931 0.541 0.467 0.508 1.6005 0.5081 5.3514 f769ae1a87a0fe2f
+cached right 0.936 0.952 0.946 0.922 0.932 0.941 0.203 1.2913 0.2029 6.7014 8ad62d029afb766f
+fresh normal 0.936 0.953 0.948 0.921 0.881 0.357 0.115 -1.5627 0.1150 4.5631 f6adcfb33f81c834
+fresh centre 0.936 0.953 0.947 0.914 0.947 0.964 0.798 0.1436 0.7981 7.2436 ac02ce38124e0d19
+fresh depth 0.936 0.952 0.948 0.923 0.691 0.529 0.277 -1.4201 0.2774 5.0679 d0ab0a0d1f954c2d
+fresh left 0.936 0.953 0.949 0.903 0.946 0.968 0.187 1.5063 0.1868 7.5154 d1ff00ca52fdcc79
+fresh right 0.936 0.953 0.949 0.924 0.888 0.518 0.515 -1.5716 0.5155 5.0623 f27f8e3b26e421d2
+```
+
+The calibration probe now reads the height of the lowest corner
+directly from both shoe rotations. In the failed centre shift, the
+pelvis had already rolled nearly 0.1 radians by tick 192. Two feet
+can be in contact and the torso can still be falling. Moving the
+old lateral correction earlier alone gave no stable setting across
+three short approaches at 25, 27 or 28 steps. Check balance and
+forward progress together.

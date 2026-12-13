@@ -1,8 +1,11 @@
 //! Short, independent gait calibration runs. Input is a stream of lines
 //! of the form "ticks name=value ...". Set TRACE to print every third tick.
-use kernel::{BodyState, Input, Kernel};
+//! WALK_SCENE and WALK_RULES can point at an alternate calibration course.
+//! Shift the floor centre with ground_z, change its length with ground_depth,
+//! or shift the entire actor by origin metres across the lane, before tick zero.
+use kernel::{BodyKind, BodyState, Input, Kernel, Shape};
 use std::io::Write;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 fn preview(mut k: Kernel, rules: &mut script::Rules, steps: usize, trace: bool) -> String {
@@ -16,9 +19,12 @@ fn preview(mut k: Kernel, rules: &mut script::Rules, steps: usize, trace: bool) 
     let (mut cost, mut slip, mut flight, mut ground) = (0., 0., 0, 0);
     let mut last = [None; 2];
     let mut end = String::new();
+    let mut deepest = 0.0_f32;
+    let mut peak_roll = 0.0_f64;
+    let mut peak_yaw = 0.0_f64;
     if trace {
         println!(
-            "tick      x     y     z   goal    vz   pitch  rate  roll    yaw    left       right    feet   slide"
+            "tick      x     y     z   goal    vz   pitch  rate  roll    yaw    left       right    feet   slide   vx     roll_rate    waist   lx     rx   sink_mm"
         );
     }
     for t in 1..=steps {
@@ -31,6 +37,8 @@ fn preview(mut k: Kernel, rules: &mut script::Rules, steps: usize, trace: bool) 
         let turn = pelvis.rotation[1] as f64 * 2.;
         let roll = 2. * pelvis.rotation[2] as f64;
         let tilt = pitch(pelvis);
+        peak_roll = peak_roll.max(roll.abs());
+        peak_yaw = peak_yaw.max(turn.abs());
         let u = ((t as f64 - start) / period).max(0.);
         let r = u.min(n - u).max(0.);
         let first = goal / (n - ramp)
@@ -50,6 +58,11 @@ fn preview(mut k: Kernel, rules: &mut script::Rules, steps: usize, trace: bool) 
             ground += 1;
         }
         for (i, f) in feet.iter().enumerate() {
+            let [x, y, z, w] = f.rotation;
+            let radius = 0.145 * (x * y + w * z).abs()
+                + 0.045 * (1. - 2. * (x * x + z * z)).abs()
+                + 0.286 * (y * z - w * x).abs();
+            deepest = deepest.max(radius - f.position[1]);
             if touching[i] {
                 let [a, _, b] = f.position;
                 if let Some((x, z)) = last[i] {
@@ -91,7 +104,12 @@ fn preview(mut k: Kernel, rules: &mut script::Rules, steps: usize, trace: bool) 
             y < 0.61 || tilt.abs() > 0.68 || turn.abs() > 0.9 || roll.abs() > 0.58 || err > 0.67;
         if trace && (t % 3 == 0 || done || t == steps) {
             println!(
-                "{t:3} {x:6.3} {y:5.3} {z:6.3} {aim:5.2} {vz:5.2} {tilt:6.3} {rate:5.2} {roll:6.3} {turn:6.3} {ly:5.3} {lz:5.2} {ry:5.3} {rz:5.2} {cl} {cr} {slip:.3}",
+                "{t:3} {x:6.3} {y:5.3} {z:6.3} {aim:5.2} {vz:5.2} {tilt:6.3} {rate:5.2} {roll:6.3} {turn:6.3} {ly:5.3} {lz:5.2} {ry:5.3} {rz:5.2} {cl} {cr} {slip:.3} {vx:.3} {wr:.3} {chest:.3} {lx:.3} {rx:.3} {depth:.3}",
+                wr = pelvis.angular_velocity[2],
+                chest = 2. * body(10).rotation[2],
+                lx = l[0],
+                rx = right[0],
+                depth = 1000. * deepest,
                 ly = l[1],
                 lz = l[2],
                 ry = right[1],
@@ -108,7 +126,7 @@ fn preview(mut k: Kernel, rules: &mut script::Rules, steps: usize, trace: bool) 
                 + 4. * (steps - t) as f64)
                 / steps as f64;
             end = format!(
-                "{score:.6} {t} {x:.4} {y:.4} {z:.4} {aim:.4} {vz:.3} {tilt:.4} {roll:.4} {turn:.4} {slip:.4} {flight} {ground}"
+                "{score:.6} {t} {x:.4} {y:.4} {z:.4} {aim:.4} {vz:.3} {tilt:.4} {roll:.4} {turn:.4} {slip:.4} {flight} {ground} {peak_roll:.5} {peak_yaw:.5} {deepest:.6}"
             );
             break;
         }
@@ -118,8 +136,14 @@ fn preview(mut k: Kernel, rules: &mut script::Rules, steps: usize, trace: bool) 
 
 fn main() {
     let dir = Path::new("scenes/body");
-    let world = store::load(&dir.join("walk.world")).unwrap();
-    let code = script::compile(&dir.join("stride"), Path::new("target/night4/stride")).unwrap();
+    let location =
+        |name, default| std::env::var_os(name).map_or_else(|| dir.join(default), PathBuf::from);
+    let world = store::load(&location("WALK_SCENE", "walk.world")).unwrap();
+    let code = script::compile(
+        &location("WALK_RULES", "stride"),
+        Path::new("target/night4/stride"),
+    )
+    .unwrap();
     let threads = std::env::var("WORKERS").map_or(1, |s| s.parse::<usize>().unwrap());
     let trace = std::env::var_os("TRACE").is_some();
     let source = Arc::new(Mutex::new(
@@ -145,8 +169,32 @@ fn main() {
                     let mut scene = scene.clone();
                     for entry in words {
                         let (key, value) = entry.split_once('=').unwrap();
-                        let x = value.parse().unwrap();
-                        *scene.values.get_mut(key).unwrap() = x;
+                        let x = value.parse::<f64>().unwrap();
+                        match key {
+                            "ground_z" => {
+                                let floor = scene.bodies.iter_mut().find(|b| b.id == 1).unwrap();
+                                floor.position[2] = (5. + x) as f32;
+                            }
+                            "ground_depth" => {
+                                let floor = scene.bodies.iter_mut().find(|b| b.id == 1).unwrap();
+                                let Shape::Box(dims) = &mut floor.shape else {
+                                    panic!("no floor")
+                                };
+                                dims[2] = x as f32;
+                            }
+                            "origin" => {
+                                for b in scene
+                                    .bodies
+                                    .iter_mut()
+                                    .filter(|b| b.kind == BodyKind::Dynamic)
+                                {
+                                    // Use the canonical decimal coordinates of the rig.
+                                    let start = b.position[0].to_string().parse::<f64>().unwrap();
+                                    b.position[0] = (start + x) as f32;
+                                }
+                            }
+                            _ => *scene.values.get_mut(key).unwrap() = x,
+                        }
                     }
                     // Longer settling observations are only for short tracks.
                     assert!(
