@@ -52,3 +52,19 @@ trigger actions on demand. Report any limit on mixing or steering
 them. Each short process gets 90 seconds to run. The controller and
 tests need no new dependency. Undo by loading the original helm
 world and controls. The measurements can still be used separately.
+
+## Test the recorder before relying on its output
+
+A review of the early motion probe found its edit collector was
+disabled. Discard its edit claims. Turn collection on before the
+first step and require positive motor evidence in measured runs.
+The original helm and timeline tests already collect edits.
+[Twenty seeded actions](../milestones/night-5/summit/edits.txt)
+now show the tick where a direct placement, rotation, push, spin
+or stop was rejected. Check
+[the measured character](../milestones/night-5/summit/sensor.txt)
+with `MEASURE=1 TRACE=1` for the extra columns, including both
+ends of the rotated shoes and the number of motor requests so far.
+
+Run `cargo build --locked -p cli --example summit`, then
+`python3 -B docs/milestones/night-5/summit/edits.py` from the root.

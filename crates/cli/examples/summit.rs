@@ -34,6 +34,9 @@ fn run(id: usize, code: &[(String, String)], args: &str, trace: u64) -> String {
     let log = InputLog::load(&path).unwrap();
     let mut rules = script::Rules::load(code).unwrap();
     let mut k = Kernel::new(&world.scene);
+    k.keep_edits();
+    let mut goals = 0usize;
+    let details = std::env::var_os("MEASURE").is_some();
     let mut watch = judges::Watch::new();
     let mut text = String::new();
     let mut digest = Fnv64::new();
@@ -47,7 +50,12 @@ fn run(id: usize, code: &[(String, String)], args: &str, trace: u64) -> String {
     let mut landings = [0; 2];
     let mut last = [None::<(f32, u64)>; 2];
     if trace > 0 {
-        writeln!(text,"# id t px py pz vx vy vz pitch roll yaw chest_y up left right lx ly lz rx ry rz lsole rsole anchor torque cx cy cz cvx cvy cvz").unwrap();
+        let extra = if details {
+            " chest_x chest_z chest_vx chest_vz lback lfront rback rfront goals"
+        } else {
+            ""
+        };
+        writeln!(text,"# id t px py pz vx vy vz pitch roll yaw chest_y up left right lx ly lz rx ry rz lsole rsole anchor torque cx cy cz cvx cvy cvz{extra}").unwrap();
     }
     for t in 1..=ticks {
         let input = log.at(t - 1);
@@ -56,6 +64,9 @@ fn run(id: usize, code: &[(String, String)], args: &str, trace: u64) -> String {
             .unwrap_or_else(|e| panic!("case {id} tick {t} {e}"));
         k.step(input);
         for edit in k.take_edits() {
+            if matches!(edit, Edit::Motor(..) | Edit::BallMotor(..)) {
+                goals += 1;
+            }
             assert!(
                 matches!(
                     edit,
@@ -69,6 +80,17 @@ fn run(id: usize, code: &[(String, String)], args: &str, trace: u64) -> String {
         digest.write_u64(k.state_hash());
         let bodies = k.bodies();
         let body = |id| *bodies.iter().find(|b| b.id == id).unwrap();
+        for b in &bodies {
+            assert!(
+                b.position
+                    .iter()
+                    .chain(&b.rotation)
+                    .chain(&b.linear_velocity)
+                    .chain(&b.angular_velocity)
+                    .all(|v| v.is_finite()),
+                "tick {t} nonfinite {b:?}"
+            );
+        }
         let all = k.touching();
         let feet = [body(22), body(32)];
         let boards = feet.map(|f| {
@@ -192,11 +214,29 @@ fn run(id: usize, code: &[(String, String)], args: &str, trace: u64) -> String {
             {
                 write!(text, " {v}").unwrap();
             }
+            if details {
+                let [cx, _, cz] = chest.position;
+                let [cvx, _, cvz] = chest.linear_velocity;
+                write!(text, " {cx} {cz} {cvx} {cvz}").unwrap();
+                // Extrema of the entire oriented shoe along the course.
+                for foot in feet {
+                    let [a, b, c, d] = foot.rotation;
+                    let span = 0.145 * (a * c - b * d).abs()
+                        + 0.09 * (b * c + a * d).abs()
+                        + 0.143 * (1. - 2. * (a * a + b * b)).abs();
+                    let z = foot.position[2];
+                    write!(text, " {} {}", z - span, z + span).unwrap();
+                }
+                write!(text, " {goals}").unwrap();
+            }
             text.push('\n');
         }
         if bad != 0 && std::env::var_os("EARLY").is_some() {
             break;
         }
+    }
+    if details {
+        assert!(goals > 0, "missing motor edit log");
     }
     let failed = watch.verdicts().iter().filter(|v| !v.pass).count();
     let [x, y, z] = travel;
