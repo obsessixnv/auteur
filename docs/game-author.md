@@ -756,6 +756,87 @@ To check a game, play it with a recorded input log and read its outcome and valu
 printf 'step 400\nstatus\nquit\n' | eng live game.world --rules rules --inputs play.log
 ```
 
+### Directing a scene from a text file
+
+Put your shots, acting instructions, sounds and subtitle keys in
+`intro.timeline`. The [First Lift scene](../scenes/body/post/) is playable.
+The same timeline runs in a window, in a film and without drawing.
+
+```sh
+p=scenes/body/post
+eng play "$p/game.world" --rules "$p/rules" --timeline "$p/intro.timeline" --for 660
+eng film "$p/game.world" --rules "$p/rules" --timeline "$p/intro.timeline" --from 400 --ticks 180 --size 1280x720 --out target/post-cut
+eng run "$p/game.world" --rules "$p/rules" --timeline "$p/intro.timeline" --from 400 --ticks 180 --trace target/post.tsv --hashes target/post.hashes
+```
+
+Time is in absolute ticks, 60 per second. These last two commands start at
+picture 400 and end at 580 inclusive. A seek quietly replays the earlier
+input and rules from the start. Give it the same `--inputs` as the original.
+The cost grows with the length of the prefix. A window recording includes
+that prefix and the applied actor actions. For the same shots and sound,
+supply the timeline again at replay. In a timeline run the cue tick is
+the first picture with the sound. A sound emitted by a rule on step 12
+is first heard on picture 13. The film folder has the exact 48 kHz stereo
+`timeline.wav` alongside the pictures and the MP4.
+
+Here is a short take for the same world. Save it as `short.timeline`.
+
+```text
+timeline 1
+move 0 147 91 92
+sound 0 air
+walk_to 0 330 1 0.24 1.25
+cut 147 93
+subtitle 156 275 question
+look_at 282 562 1 1.08 3.38 5.65
+cut 310 96
+gesture 348 510 1 wave
+sound 515 bell
+release 600
+timeline.complete
+```
+
+Beside it, `short.strings` holds one entry per line. This version supports
+printable ASCII, up to 88 characters per subtitle. Lines starting with
+`#` in either file are comments.
+
+```text
+question Then who do you wave to?
+```
+
+| Instruction | What happens |
+| --- | --- |
+| `cut T VIEW` | Select a numbered world view immediately. |
+| `move START END A B` | Begin on view A and ease the eye, aim and field of view to B. Stay on B. Both views can be moved by rules. |
+| `release T` | Return to the game's normal view or the one named by `--view`. |
+| `sound T NAME` | Start a sound declared in the world. Earlier notes still playing at a seek continue from their offset. |
+| `subtitle START END KEY` | Display the string on the screen. The end tick is the first frame without it. |
+| `walk_to START END PLAYER X Z` | Supply a destination in metres. The game decides how to walk. |
+| `look_at START END PLAYER X Y Z` | Supply a point in metres to look at. |
+| `gesture START END PLAYER NAME` | Ask the game to perform a named gesture. |
+
+A span begins at START and excludes END. A move already selects its
+opening view. Do not cut at the same tick. A player can walk, look and
+gesture together, with one active instruction of each kind. The timeline
+owns the `stage_` actions for these players, including the gaps. Other
+actions, including controls for the same player, remain available.
+
+Read `w.player(1).held("stage_walk")` and `.value("stage_walk_x")`,
+`.value("stage_walk_z")` for the destination in **millimetres**. Gaze
+uses `stage_look` and `stage_look_x`, `stage_look_y`, `stage_look_z`.
+A wave sets `stage_gesture_wave` and `stage_gesture_age`, starting at
+zero. A missing coordinate reads as zero. Check the active flag first.
+The [actor rule](../scenes/body/post/rules/) shows how to follow a mark
+and blend a greeting into the walk. The timeline cannot move a limb.
+An unhandled gesture has no physical effect.
+
+The optional `--trace` file records each visible tick, hash, camera,
+subtitle, onsets, input that produced that frame and dynamic bodies.
+A view is its ID, eye XYZ, aim XYZ and vertical field of view in degrees.
+Each body is an ID, position XYZ and rotation quaternion XYZW. Use these
+readings to check that the actor really moved. For a mid-scene window
+the trace starts at the seek point, while `--record` starts at zero.
+
 ### Comparing a film with a look
 
 With FFmpeg on the path, run `eng look film/ --out comparison`. Give it a

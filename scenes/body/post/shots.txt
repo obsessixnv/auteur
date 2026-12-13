@@ -1,0 +1,38 @@
+# Gameplay
+90.view 45
+90.position 1.8 1.94 -3.08
+90.target .14 1.02 .49
+
+# Morning on the platform
+91.view 50
+91.position 3.52 1.53 -4.74
+91.target .28 1.76 2.58
+92.view 51
+92.position 2.73 1.19 -3.92
+92.target .17 1.58 2.89
+
+# Crossing to the gold ring
+93.view 46
+93.position 3.38 1.47 1.64
+93.target .16 .66 .80
+
+# Raise the eyes
+94.view 32
+94.position 1.74 1.6 2.67
+94.target .2 1.31 1.26
+95.view 30
+95.position .55 1.74 3.0
+95.target .20 1.43 1.22
+
+# Wave
+96.view 33
+96.position -.64 1.15 3.52
+96.target .41 1.38 1.40
+
+# Two rings in answer
+97.view 48
+97.position 2.17 1.31 -1.31
+97.target .26 2.42 3.25
+98.view 47
+98.position 3.47 1.47 -4.48
+98.target .36 2.21 3.13
