@@ -56,6 +56,8 @@ jobs:
         run: python3 -B crates/cli/tests/shutdown.py
       - name: Play the second spread through the author interface
         run: python3 games/spread2.py
+      - name: Check paired reaction times and reject relabelled trials
+        run: python3 -B games/test_party_replay.py
       - run: cargo test --locked -- --nocapture
       # A CI machine may have no graphics adapter. The rendering tests then
       # skip themselves; say so where it is seen.

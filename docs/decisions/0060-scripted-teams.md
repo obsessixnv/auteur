@@ -36,3 +36,17 @@ tally and hash. A late reply or a missing result fails the check.
 
 Undo by replacing the players in `games/party_players.rs`. There are
 no changes to the games, the author interface or the engine.
+
+The round 4 critic showed a row swap that preserved all individual
+replays. Before sampling any replays, verify both first presses in
+every pair against the trial number. A scoop's second TOSS cue follows
+the first press by 59 ticks. The other games assign both controls on
+the same tick. The [row tests](../../games/test_party_replay.py) rotate
+the trial numbers for one team, then for both. Both attacks must fail.
+
+At a fixed level and head count, the hundred plays vary the timing.
+They repeat the same sequence of directions per seat. Test adaptation
+separately. In [three extra courses](../../crates/cli/tests/players.rs)
+rotate who owns the pans, reverse the wind, or swap the hose controls.
+Require the same players at the same reaction delay to change buttons
+and still win. Keep those six runs separate from the published rates.

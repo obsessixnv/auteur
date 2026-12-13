@@ -103,3 +103,100 @@ fn new_labels_after_a_refill_change_both_valves() {
         }
     }
 }
+
+#[test]
+fn same_level_same_team_different_course_requires_different_buttons() {
+    use kernel::{Input, Kernel};
+    use std::{fs, path::Path};
+    let games = Path::new("../../games");
+    let staged = Path::new(env!("CARGO_TARGET_TMPDIR")).join("new-cues");
+    let shared = staged.join("shared");
+    fs::create_dir_all(&shared).unwrap();
+    for file in ["party.ts", "crew.ts"] {
+        fs::copy(games.join("shared").join(file), shared.join(file)).unwrap();
+    }
+    for (name, file, old, new, expected) in [
+        (
+            "sundae",
+            "serve.ts",
+            "owner(w, (back",
+            "owner(w, 1 + (back",
+            [0, -1],
+        ),
+        (
+            "piggy",
+            "fly.ts",
+            "[-beat,beat,-beat,beat]",
+            "[beat,-beat,beat,-beat]",
+            [1, 1],
+        ),
+        (
+            "tub",
+            "rinse.ts",
+            "if (level === 1) return false",
+            "if (level === 1) return true",
+            [1, 1],
+        ),
+    ] {
+        let dir = games.join(name);
+        let world = store::load(&dir.join("game.world")).unwrap();
+        let original = dir.join("rules");
+        let course = staged.join(name).join("rules");
+        fs::create_dir_all(&course).unwrap();
+        let src = fs::read_to_string(original.join(file)).unwrap();
+        assert_eq!(src.matches(old).count(), 1);
+        fs::write(course.join(file), src.replace(old, new)).unwrap();
+        // Copy the same unmodified team into two worlds. The only change
+        // is the assignment of pans, the wind sequence or the wiring.
+        let mut moves = Vec::new();
+        for folder in [&original, &course] {
+            let code = script::compile(folder, &staged.join("js")).unwrap();
+            let mut k = Kernel::new(&world.scene);
+            let mut rules = script::Rules::load(&code).unwrap();
+            let mut team = Crew::new(2, 0, true);
+            let mut previous = [0; 2];
+            let mut presses = Vec::new();
+            for t in 0..1200 {
+                let mut input = Input::default();
+                if (30..33).contains(&t) {
+                    input.hold(1, "crew", 2);
+                    input.hold(1, "go", 1);
+                }
+                let s = k.structure();
+                let [a, b, c, d] = team.respond(|id| s.controls.get(id).map(|p| p.label.as_str()));
+                assert_eq!([c, d], [0; 2]);
+                let now = [a, b];
+                if now != previous {
+                    presses.push(now);
+                    previous = now;
+                }
+                for (p, key) in now.into_iter().enumerate() {
+                    if key != 0 {
+                        input.hold(1 + p as u32, if key < 0 { "left" } else { "right" }, 1);
+                    }
+                }
+                rules
+                    .run_with_sounds(&mut k, &input, |s| world.sounds.contains_key(s))
+                    .unwrap();
+                k.step(input);
+                if k.structure().outcome.is_some() {
+                    break;
+                }
+            }
+            assert_eq!(
+                k.structure().outcome.as_ref().unwrap().result,
+                "won",
+                "{name}"
+            );
+            assert_eq!(k.structure().values["level"], 1.);
+            assert_eq!(k.structure().values["crew"], 2.);
+            moves.push(presses);
+        }
+        assert_eq!(moves[1][0], expected);
+        assert_ne!(moves[0][0], moves[1][0]);
+        println!(
+            "{name} first buttons {:?} to {:?}, both won",
+            moves[0][0], moves[1][0]
+        );
+    }
+}

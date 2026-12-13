@@ -36,7 +36,40 @@ def read_evidence(folder):
     return rows
 
 
+def check_pairs(rows):
+    # The first cue is drawn at the end of tick 31. In Sundae the second
+    # TOSS follows the first press by 59 ticks including flight and landing.
+    pairs = defaultdict(dict)
+    for row in rows:
+        game, level, player = row_key(row)
+        trial = int(row["trial"])
+        presses = {}
+        for line in row["actions"].split("|"):
+            tick, seat, button = line.split()
+            if 33 < int(tick) < int(row["finish"]) and button in ("+left=1", "+right=1"):
+                presses.setdefault(int(seat), int(tick))
+        assert {1,2} <= presses.keys(), (game,level,trial,player,presses)
+        times = presses[1], presses[2]
+        pairs[game,level,trial][player] = times
+    grids = defaultdict(set)
+    for (game,level,trial), sides in pairs.items():
+        key = game,level,trial
+        assert set(sides) == {"follow","mistake"} and sides["follow"] == sides["mistake"], (
+            "unpaired reactions", key, sides)
+        a,b = sides["follow"]
+        first = {"sundae":16,"piggy":6,"tub":17}[game]
+        second_cue = a + 59 if game == "sundae" else 31
+        delay = a-31-first, b-second_cue-first
+        assert delay == (trial%10, trial//10), ("wrong reaction grid",key,delay)
+        grids[game,level].add(delay)
+    assert len(grids) == 9
+    for name, grid in grids.items():
+        assert grid == set(product(range(10),repeat=2)), name
+    print(f"{len(pairs)} matched pairs across {len(grids)} complete 10 by 10 reaction grids.")
+
+
 def check_table(rows):
+    check_pairs(rows)
     groups = defaultdict(list)
     for r in rows:
         groups[row_key(r)].append(r)
