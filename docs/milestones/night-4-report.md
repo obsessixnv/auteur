@@ -2333,3 +2333,45 @@ python3 -B scenes/body/rack.py docs/milestones/night-4-rack/trial.txt --jobs 4
 diff -u docs/milestones/night-4-rack/replay.txt target/night4/r8/old-replay.txt
 (no differences)
 ```
+
+### A5 · Passed the expanded delivery and replay checks
+
+[Watch the 30-second comparison](night-4-films/contacts.mp4) ·
+[Recorded cases and close-ups](night-4-contacts/README.md#what-the-camera-shows) ·
+[Hashes](night-4-contacts/replay.txt)
+
+**Sceptic.** The in-memory changes could produce different physics
+from decimal files. A pair of endpoints could agree despite a fall
+in between. Recreate each start as text with the original director
+settings. Require the exact final state and a digest over the 2,911
+state hashes. An interrupted command left 298 results. Run the entire
+comparison again in six groups. Recompute the digest from the saved
+trace in every case and compare the earlier rows directly.
+
+```text
+python3 -B scenes/body/rack.py --grid docs/milestones/night-4-contacts/trial.txt --jobs 10
+interrupted after 298 records, exit 143
+rack.read_trials, rack.replay, rack.stage, rack.digest in groups of at most 90
+298 previously completed cases repeated byte for byte
+536 text worlds, 1560296 states including tick zero, all trace digests matched.
+python3 -B docs/milestones/night-4-contacts/observe.py --film
+half-old   2911 matched, 42.974 mm below floor at 1309, drop at 1406
+half-fresh 2911 matched,  3.999 mm below floor at 628, no drop
+both-old   2911 matched, 47.352 mm below floor at 1310, drop at 1406
+both-fresh 2911 matched,  4.032 mm below floor at 1904, no drop
+python3 -B docs/milestones/night-4-contacts/comparison.py
+1 1600,900,60/1,30.000000,1800 b534c6559cbbd6e5c1549beea45b9d969eb9c4f16ccf350431f4c38238f92a91
+2 1600,900,60/1,30.000000,1800 b534c6559cbbd6e5c1549beea45b9d969eb9c4f16ccf350431f4c38238f92a91
+Both complete cuts match.
+```
+
+An early encode stopped during MP4 assembly. The four complete
+source films then matched across all 11,644 picture pairs in fresh
+processes. The [live observer](night-4-contacts/observe.py) takes
+all eight corners of each rotated shoe. Full-tick traces also match
+the Linux binary built by [CI on 5288329](https://github.com/obsessixnv/auteur/actions/runs/49101981546).
+That comparison includes the two old falls, two corrections and both
+centred deliveries. The [contact mode](../decisions/0085-contact-refresh.md)
+and its rollback above remain the only change to how the task runs.
+The test covers a grid of starts on a level surface. It leaves slip
+and overhang visible. No claim is made for every continuous position.

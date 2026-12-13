@@ -42,6 +42,43 @@ Both changing the setting to `cached` and deleting it were refused
 over MCP in the [regression test](../../../crates/cli/tests/m4.rs).
 This setting changes motion. Keep the original mode when replaying.
 
+## What the camera shows
+
+[Watch both comparisons](../night-4-films/contacts.mp4) ·
+[Measurements and picture hashes](films.txt) ·
+[All command-line traces](replay.txt)
+
+![At tick 1433 the old team drops the yellow box while the new team keeps walking. The graphs below show the earlier shoe penetration.](comparison.png)
+
+Each half of the 30-second film compares the same starting file with
+one setting changed. The first starts 6.5 mm back. The second starts
+22 mm back and moves the floor centre by −1 mm. The left column
+reuses contacts. The right refreshes them. The playback rate appears
+beside the tick. Both views run at normal speed through the incident.
+The close-ups hold the same tick in both columns, when the old right
+carrier sank furthest. The chart peaks cover ticks 1200 through 1440.
+The table also includes the deepest corner across the entire journey.
+
+| Start and mode | At the close-up | Deepest in chart | Deepest overall | Box height at tick 1406 | Final state |
+| --- | ---: | ---: | ---: | ---: | --- |
+| −6.5 mm, cached | 42.974 mm | 42.974 mm | 42.974 mm | 1.1861 m | `9ddd26a8e11c9c6f` |
+| −6.5 mm, fresh | 2.448 mm | 3.844 mm | 3.999 mm | 1.2881 m | `e3d16e462778a6eb` |
+| −22 mm with −1 mm floor, cached | 47.352 mm | 47.352 mm | 47.352 mm | 1.1847 m | `1109e2a67fdcbabd` |
+| −22 mm with −1 mm floor, fresh | 2.264 mm | 3.900 mm | 4.032 mm | 1.2879 m | `b1e41e737c05f842` |
+
+The [observer](observe.py) reads the box and all four shoes over
+`eng live` at every tick including zero. It transforms all eight
+corners of each shoe independently of the Rust judge. Both original
+boxes dropped below their starting height at tick 1406 and finished
+on the floor. The new deliveries advanced 10.5228 m and 10.5409 m.
+The carriers set down the load and stepped away.
+
+There are four continuous source films. Each was made twice, in a
+fresh process, with identical state hashes, pictures and MP4 bytes.
+The [cut](comparison.py) only selects recorded pictures, displays
+the corresponding measurements and labels the speed. Both cuts
+match. The first partial encode was interrupted and was never used.
+
 ## Full walk
 
 The [test](../../../crates/cli/tests/haul.rs) measures the force from
@@ -100,6 +137,7 @@ proof=docs/milestones/night-4-contacts
 AUTEUR_SWEEP_RACK=1 AUTEUR_RACK_JOBS=10 cargo test --workspace --locked --test haul -- \
     --test-threads=1 --nocapture > target/carry.txt 2>&1
 python3 -B scenes/body/rack.py --grid target/carry.txt --jobs 10 > target/grid.txt
+diff -u "$proof/replay.txt" target/grid.txt
 python3 -B "$proof/test_grid.py" -v
 python3 -B "$proof/summary.py" > target/summary.txt
 diff -u "$proof/summary.txt" target/summary.txt
@@ -134,3 +172,30 @@ do
     cmp target/filed.txt target/current.txt
 done
 ```
+
+## Reproduce the comparison
+
+Use a local checkout with commit `d160205` available, the same display
+hardware, FFmpeg with libass, DejaVu Sans and DejaVu Sans Mono. Use
+the same encoder settings and CPU availability for both takes.
+The source pictures stay in `target/rack-camera`. The output from
+the second step should compare byte for byte with the first cut on
+the same machine. Graphics hardware and encoder versions can change
+output on other machines.
+
+```sh
+proof=docs/milestones/night-4-contacts
+python3 -B "$proof/observe.py" --film
+python3 -B "$proof/comparison.py"
+cmp target/rack-camera/cut-1/comparison.mp4 target/rack-camera/cut-2/comparison.mp4
+cmp target/rack-camera/cut-1/comparison.mp4 docs/milestones/night-4-films/contacts.mp4
+```
+
+The [grid checks](test_grid.py) reject missing, repeated and altered
+starts, damaged measurements, a different contact mode and a complete
+trajectory for the adjacent position. When all 536 comparisons were run
+as one shell command, the process stopped after 298. Six smaller groups
+of the same checks started again from the first case. Every resulting
+world, director file, tick number, trajectory digest, final hash and
+whole-file SHA-256 was rechecked in case order. The first 298 matched
+the interrupted attempt byte for byte.

@@ -1,0 +1,48 @@
+half-old verified 2911 6e0344c87ecb75f8 deepest corner -42.974 mm at tick 1309 shoe 122 drop 1406 last state 9ddd26a8e11c9c6f
+300 box -0.0099 1.3040 0.3030 m, lowest corner -1.164 mm
+1263 box 0.0279 1.2987 5.2850 m, lowest corner -30.792 mm
+1310 box -0.0359 1.2929 5.5642 m, lowest corner -13.014 mm
+1355 box 0.0771 1.2992 5.7927 m, lowest corner -2.697 mm
+1406 box 0.0205 1.1861 6.2049 m, lowest corner -2.649 mm
+1462 box -0.6284 0.1691 7.5760 m, lowest corner -0.946 mm
+2340 box -0.7460 0.1280 7.8070 m, lowest corner -0.708 mm
+2910 box -0.7460 0.1280 7.8070 m, lowest corner -1.758 mm
+half-old 2911 matching pictures c2ee9db00702d7009dd5f5f00563178a67b74bb340c3bea145a7c6a19230b9fa matching MP4 510ea765ea17e8ac88c0e4c7b7fcf2e3307a67dc02706a942054422b388ca2e5
+half-fresh verified 2911 2b7245e88cea9274 deepest corner -3.999 mm at tick 628 shoe 122 drop None last state e3d16e462778a6eb
+300 box -0.0100 1.3038 0.3029 m, lowest corner -1.179 mm
+1263 box 0.0253 1.3031 5.2631 m, lowest corner -2.632 mm
+1310 box -0.0255 1.3061 5.5174 m, lowest corner -2.294 mm
+1355 box 0.0306 1.3057 5.7621 m, lowest corner -2.412 mm
+1406 box -0.0305 1.2881 6.0310 m, lowest corner -2.823 mm
+1462 box 0.0298 1.3174 6.3246 m, lowest corner -2.163 mm
+2340 box -0.0122 1.3038 10.8257 m, lowest corner -1.429 mm
+2910 box -0.0008 1.1900 10.8122 m, lowest corner -1.028 mm
+half-fresh 2911 matching pictures 3ccc495f10814da3380d8ea697098699c7f9e4f0d42c60d39472251be31f4756 matching MP4 e6fd69668929c661146bb78593d482c2b6ebcd90c574672393dfaae8d5092ea4
+both-old verified 2911 131f24ac141e628a deepest corner -47.352 mm at tick 1310 shoe 122 drop 1406 last state 1109e2a67fdcbabd
+300 box -0.0098 1.3051 0.2836 m, lowest corner -1.189 mm
+1263 box 0.0285 1.3019 5.2751 m, lowest corner -9.577 mm
+1310 box -0.0242 1.2951 5.5501 m, lowest corner -47.352 mm
+1355 box 0.0437 1.3006 5.8153 m, lowest corner -2.382 mm
+1406 box 0.0803 1.1847 6.2118 m, lowest corner -2.708 mm
+1462 box -0.0249 0.2047 7.0749 m, lowest corner -1.134 mm
+2340 box -0.1270 0.1280 7.2568 m, lowest corner 0.084 mm
+2910 box -0.1270 0.1280 7.2568 m, lowest corner -0.750 mm
+both-old 2911 matching pictures 5d15ad1c3a5dd74a01ec120e249249644b9e267ae9ede941f869acd39338931a matching MP4 0f779c50ca1a00fd15c11fe28455451f6098f0159f69ec7f3eecc5280669df43
+both-fresh verified 2911 bfd72ace51d8381f deepest corner -4.032 mm at tick 1904 shoe 132 drop None last state b1e41e737c05f842
+300 box -0.0098 1.3051 0.2833 m, lowest corner -1.201 mm
+1263 box 0.0260 1.3050 5.2611 m, lowest corner -2.553 mm
+1310 box -0.0263 1.3055 5.5178 m, lowest corner -2.264 mm
+1355 box 0.0284 1.3058 5.7625 m, lowest corner -2.384 mm
+1406 box -0.0320 1.2879 6.0313 m, lowest corner -2.884 mm
+1462 box 0.0312 1.3175 6.3250 m, lowest corner -2.171 mm
+2340 box -0.0116 1.3044 10.8242 m, lowest corner -1.329 mm
+2910 box -0.0001 1.1900 10.8112 m, lowest corner -1.019 mm
+both-fresh 2911 matching pictures 6a85e9abd062bba4a5fa3b9224f7998d3c6edd5b01df8581e436ad59d8341560 matching MP4 b2d5b34feac2db520b386cd7e394b3ee91e87a607ca9da3c5f416592f06435b4
+1 1600,900,60/1,30.000000,1800 b534c6559cbbd6e5c1549beea45b9d969eb9c4f16ccf350431f4c38238f92a91
+2 1600,900,60/1,30.000000,1800 b534c6559cbbd6e5c1549beea45b9d969eb9c4f16ccf350431f4c38238f92a91
+Both complete cuts match.
+75275b8e813f05004fe183651ba4f2d8cfa0d1465f1dc4c52a4ed631f975ed8b  target/rack-camera/half-old.csv
+61898130c37fd21da9bdb5f25cc179ab7d4308623973dfdeadc6702575934c6b  target/rack-camera/half-fresh.csv
+4faead6d6b60c5dc7acc0af806910267b26fbfabbc749cace28da3d402fe5f0f  target/rack-camera/both-old.csv
+cb36633127284edc3e82edc142cd65ccdc4b2d6fe530851552c1b2e601231c17  target/rack-camera/both-fresh.csv
+b534c6559cbbd6e5c1549beea45b9d969eb9c4f16ccf350431f4c38238f92a91  docs/milestones/night-4-films/contacts.mp4

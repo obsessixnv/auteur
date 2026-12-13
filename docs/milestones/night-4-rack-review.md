@@ -46,3 +46,7 @@ counterexamples, with the original 96 trials retained. Test combined
 floor changes and half-millimetre positions on both loads. Do not
 tune to a particular starting depth or floor. Check each start through
 a decimal world file as well.
+
+[The round 8 retest](night-4-contacts/README.md) delivered both
+boxes, measured all four shoes independently and compared the
+old and new walks in a [synchronised film](night-4-films/contacts.mp4).
