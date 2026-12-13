@@ -224,27 +224,39 @@ mod tests {
     use super::*;
     use std::time::Instant;
 
-    fn last_packet(packet: &[u8]) -> Socket {
+    fn last_packet(packet: &[u8]) -> (Socket, Instant) {
+        let until = Instant::now() + Duration::from_secs(2);
         let listener = Listener::bind(0).unwrap();
-        let mut guest =
-            TcpStream::connect((Ipv4Addr::LOCALHOST, listener.port().unwrap())).unwrap();
-        let (socket, _) = listener.accept("").unwrap().unwrap();
+        assert!(listener.accept("").unwrap().is_none());
+        let addr = SocketAddrV4::new(Ipv4Addr::LOCALHOST, listener.port().unwrap());
+        let mut guest = TcpStream::connect_timeout(&addr.into(), until - Instant::now()).unwrap();
+        // Nonblocking accept can still report WouldBlock after connect
+        // returns on macOS. Share the packet's deadline with setup.
+        let (socket, _) = loop {
+            assert!(Instant::now() < until, "missing loopback guest");
+            if let Some(pair) = listener.accept("").unwrap() {
+                break pair;
+            }
+            std::thread::yield_now();
+        };
+        guest
+            .set_read_timeout(Some(until - Instant::now()))
+            .unwrap();
         let mut greeting = [0; 4];
         guest.read_exact(&mut greeting).unwrap();
         assert_eq!(greeting, [0; 4]);
         guest.write_all(packet).unwrap();
         guest.shutdown(std::net::Shutdown::Write).unwrap();
-        socket
+        (socket, until)
     }
 
-    fn next(socket: &mut Socket) -> Result<Option<Vec<String>>> {
-        let until = Instant::now() + Duration::from_secs(2);
+    fn next((socket, until): &mut (Socket, Instant)) -> Result<Option<Vec<String>>> {
         loop {
+            assert!(Instant::now() < *until, "incomplete loopback read");
             let frame = socket.poll_seat()?;
             if !matches!(&frame, Some(v) if v.is_empty()) {
                 return Ok(frame);
             }
-            assert!(Instant::now() < until);
             std::thread::yield_now();
         }
     }

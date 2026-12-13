@@ -26,3 +26,10 @@ the measured soak still applies.
 
 Undo by removing `poll_local_seat` and its transport helpers. A caller
 can still use `disconnect_local` after detecting a broken link itself.
+
+The original test opened the connection and immediately unwrapped the
+nonblocking listener. [macOS CI](https://github.com/obsessixnv/auteur/actions/runs/49095564068/job/151021663878)
+saw no pending guest yet. Check the empty listener explicitly before
+connecting, then poll for readiness. Connection setup and all reads of
+one packet now share the original two-second deadline. Keep every cut,
+the complete receipt, EOF and all malformed packets in the check.

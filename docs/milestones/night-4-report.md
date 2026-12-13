@@ -2142,3 +2142,20 @@ unattended. Undo by restoring the nominal reach and old loaded gait.
 Keep testing the displaced box. [Compare the first 15 seconds](night-4-films/rack-comparison.mp4)
 of the old and adjusted pickup at +20 mm, or watch the
 [entire two-person delivery](night-4-films/rack-forward.mp4).
+
+**CI follow-up on E5.** The new partial-packet test initially assumed
+a nonblocking accept was ready as soon as the guest connected.
+[macOS](https://github.com/obsessixnv/auteur/actions/runs/49095564068/job/151021663878)
+returned `None` on the first attempt. Test the empty listener and
+wait for a pending connection. Setup now comes out of the same
+two-second packet budget. All cut points, malformed inputs and EOF
+checks remain. No production transport changed.
+
+```text
+crates/net/src/local.rs:231:56
+called Option::unwrap() on a None value
+test result: FAILED. 11 passed; 1 failed
+cargo test --locked -p net --lib --test rejoin -- --nocapture
+12 passed and 2 passed, 0 failed, 0 ignored
+100 packet tests with 1000 independent connections passed
+```
