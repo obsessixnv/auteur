@@ -12,7 +12,7 @@
 The extra [first two launches test](../decisions/0086-first-launches.md)
 **failed**. Eight of ten new rooms showed both outcomes immediately.
 One of those eight also had a shortcut through a bridge in that build.
-See [the stricter count](#round-9--ten-fresh-authors).
+See [the stricter count](night-4-authors/strict/README.md).
 
 Started on 13 December 2026 on `night/4`, from `night/3` at `f06d633`.
 The original cutoff of 09:00 Europe/Prague, 08:00 UTC, is a checkpoint after the director asked to keep going. Game traffic stays on this machine. Only the working branch goes to the existing Git remote.
@@ -2603,3 +2603,74 @@ inspection. [0087](../decisions/0087-review-sound.md) adds the sounds
 the games requested to the review films. Undo by running `films.py strict`
 alone. Sample films include [Clockwork Quartet](night-4-authors/strict/06/win.mp4)
 and [Soup Stop](night-4-authors/strict/08/win.mp4).
+
+### D5 · Challenge each mechanic and the review films
+
+[Play all ten games](night-4-authors/strict/README.md) ·
+[Read the objections](night-4-authors/strict/challenges.md) ·
+[Check the commands, failures and hashes](night-4-authors/strict/d5.txt)
+
+**Could the two recordings be the only working paths?** Run a separate
+[probe for each game](night-4-authors/mechanics.py) on both the first
+proven build and the submitted files. The bridge counterexample keeps
+this check red. In the submitted games, backing away left the lens
+where it was, 119 consecutive ticks of focus lost, and reversing the
+same stamps spoiled a sheet. The island budget balanced over six
+nights. Holding a chord lost. All 19 puzzle cells had a distinct piece
+covering them. A short chop failed. Both cooks had to act. Reading
+the actual lamps narrowed the vault from 1,296 combinations to a
+single answer before the winning guess. The pinball hit all three
+bells, two after a flipper stroke. Removing either stroke blocked
+the win.
+
+The first pinball probe assumed that a flipper always hits a falling
+ball. The left flipper actually caught a ball rising at 2.43 m/s
+after a passive bounce. Check relative approach, contact distance
+and gain in speed. At a drain the ball leaves the view immediately.
+Check the last visible state under gravity against the drain line
+and the three physical ball indicators. An extra
+[timing sweep](night-4-authors/bell_timing.py) found 44 wins with the
+same two strokes at 169 pairs of offsets. One extra tick delayed a
+win. Three and six ticks lost a ball. Only the right stroke required
+one of four offsets in the sweep.
+
+```text
+python3 -B docs/milestones/night-4-authors/mechanics.py
+20 revisions checked, 1 failed [(4, 'first', ['The bridge let the line through on the detour.'])]
+exit 1
+python3 -B docs/milestones/night-4-authors/captions.py strict --earliest
+strict earliest 20 runs matched, 18297 ticks, 26144 control appearances, 0 clip warnings
+python3 -B docs/milestones/night-4-authors/captions.py strict
+strict submitted 20 runs matched, 18330 ticks, 26169 control appearances, 0 clip warnings
+python3 -B docs/milestones/night-4-authors/duo.py --strict 4 8
+04 won 1160 8dd67ae2d8078282 both windows, every held action and replay match
+04 lost 599 85f4b739f2cc61a2 both windows, every held action and replay match
+08 won 1091 e021e2f0c97435e5 both windows, every held action and replay match
+08 lost 1800 faaf1364295f575b both windows, every held action and replay match
+python3 -B docs/milestones/night-4-authors/bell_timing.py
+Wins by tick 1009 44 / 169
+Winning right offsets [-3, -2, 0, 1]
+Winning left offsets [-6, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6]
+python3 -B docs/milestones/night-4-authors/check_guide.py
+Guide example accepted 10 deliveries and rejected 6 incomplete or duplicate examples
+02 ValueError: 210.body on lines 497 and 509 | eng: game.world: line 509: `210.body` is given twice
+03 eng: game.world: line 134: 44.model models/disc18.gltf: model scale 0.0081 outside bounds 0.01..100 m for longest side
+03 scratch copy, changed only disc18.recipe to scale 1. ok tick 0 hash 9c3b4b5396621ecf
+```
+
+All forty scripted window runs reached their recorded states. Two
+separate cold renders of every game and route matched on all 36,667
+frames including tick zero. The [nine soundtracks](../decisions/0087-review-sound.md)
+combine 223 actual cues with unchanged video. Galewatch requested
+silence. Scripted inputs and an isolated sound device leave human
+play and speakers untested. The linked output notes interrupted
+capture jobs and the completed rechecks.
+
+The [revised guide](../game-author.md) shows how to check for repeated
+IDs, use the right scale, draw a changing letter history, keep buttons
+distinct and avoid writing a new test recording during a proof. Two
+authors reported confusing scale. The smallest dimension of a model
+can be tiny. The longest side must still reach a centimetre after all
+scale factors. Running those examples against the original failures
+changed no author evidence. Undo by restoring the guide from
+`3e2824b`. Neither the game engine nor the director's scores changed.

@@ -1,0 +1,525 @@
+Strict cohort, 13 December 2026. Recorded command output.
+From the repository root with d=docs/milestones/night-4-authors
+and target/debug/eng from the dispatch build. Captures over subsets
+are joined below. Commands are shown for the whole affected group.
+The first, repeat and new counters can only see relay launches.
+The ten strict rooms also have a preflight receipt per invocation.
+No entry here replaces a failed trial. The earliest proof can come
+after a failed launch. --originals and --collect use the local rooms.
+For a checkout use timing.py strict and delivery.py without flags.
+
+$ python3 -B "$d"/test_openings.py -v
+test_real_launcher_records_startup_errors (__main__.Openings.test_real_launcher_records_startup_errors) ... ok
+test_require_the_first_two (__main__.Openings.test_require_the_first_two) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 3.039s
+
+OK
+
+$ python3 -B "$d"/check_score.py
+backdated reply rejected
+repeated launch rejected
+response after exit rejected
+missing play keys rejected
+one outcome rejected
+failed exits rejected
+different versions rejected
+swapped recording rejected
+window and replay agreeing on the wrong hash rejected
+outer_error and a caption with error in it accepted as data
+error line before rejected
+error line during rejected
+error line after rejected
+unsuccessful exit rejected
+no status rejected
+extra status rejected
+wrong tick rejected
+different tick rejected
+short hash rejected
+different hash rejected
+different result rejected
+different score rejected
+reversed lines rejected
+
+$ python3 -B "$d"/openings.py first
+Room  starts    first                     second                    win,loss  pair
+01       13    (none)/unfinished         (none)/unfinished         4,5       False
+02       10    (none)/unfinished         win.log/won               2,3       False
+03       11    (none)/unfinished         win.log/won               2,3       False
+04        9    (none)/unfinished         (none)/unfinished         3,4       False
+05        6    (none)/unfinished         (none)/unfinished         4,5       False
+06       15    (none)/unfinished         (none)/unfinished         3,4       False
+07       10    (none)/unfinished         win.log/won               7,4       False
+08        9    (none)/unfinished         (none)/unfinished         5,6       False
+09       11    (none)/unfinished         (none)/unfinished         5,4       False
+10        9    (none)/unfinished         (none)/unfinished         4,5       False
+first first two starts proved both endings for 0/10 games
+
+$ python3 -B "$d"/openings.py repeat
+Room  starts    first                     second                    win,loss  pair
+01       10    (none)/unfinished         (none)/unfinished         3,4       False
+02        8    (none)/unfinished         win.log/won               2,3       False
+03        9    (none)/unfinished         win.log/won               2,3       False
+04        7    (none)/unfinished         win.log/won               3,4       False
+05        7    (none)/unfinished         win.log/unfinished        3,4       False
+06       11    (none)/unfinished         win.log/won               2,4       False
+07       10    (none)/unfinished         (none)/unfinished         3,4       False
+08        9    (none)/unfinished         (none)/unfinished         3,4       False
+09        6    win.log/unfinished        win.log/won               4,3       False
+10       10    win.log/won               lose.log/lost             1,2       True
+repeat first two starts proved both endings for 1/10 games
+
+$ python3 -B "$d"/openings.py new
+Room  starts    first                     second                    win,loss  pair
+01       14    (none)/exit               (none)/unfinished         6,3       False
+02        7    (none)/unfinished         win.log/won               2,3       False
+03        8    win.log/unfinished        win.log/won               2,3       False
+04       13    (none)/unfinished         win.log/unfinished        3,5       False
+05       11    (none)/unfinished         win.log/won               2,3       False
+06       17    (none)/unfinished         (none)/unfinished         6,5       False
+07       10    (none)/unfinished         (none)/unfinished         3,4       False
+08        8    (none)/unfinished         win.log/won               2,3       False
+09       12    (none)/unfinished         (none)/unfinished         7,8       False
+10       10    win.log/exit              win.log/won               2,4       False
+new first two starts proved both endings for 0/10 games
+
+$ python3 -B "$d"/openings.py strict
+Room  starts    first                     second                    win,loss  pair
+01        5    win.log/won               lose.log/lost             1,2       True
+02       10    win.log/exit              win.log/won               2,3       False
+03        7    win.log/exit              lose.log/lost             3,2       False
+04        9    win.log/won               lose.log/lost             1,2       True
+05        7    win.log/won               lose.log/lost             1,2       True
+06        5    win.log/won               lose.log/lost             1,2       True
+07        4    win.log/won               lose.log/lost             1,2       True
+08        8    win.log/won               lose.log/lost             1,2       True
+09        6    win.log/won               lose.log/lost             1,2       True
+10        5    win.log/won               lose.log/lost             1,2       True
+strict first two starts proved both endings for 8/10 games
+exit 1
+
+$ python3 -B "$d"/starts.py strict
+Room launches nonzero requests errors revisions first two named inputs (line:log/result) chronological by-filename
+01        5       0       76      0         2        1:win.log/won     36:lose.log/lost          True        True
+02       10       1      130      0         5       1:win.log/none        5:win.log/won         False       False
+03        7       1       83      0         3       1:win.log/none      5:lose.log/lost         False       False
+04        9       0       85      0         2        1:win.log/won     36:lose.log/lost          True        True
+05        7       0      102      0         2        1:win.log/won     34:lose.log/lost          True        True
+06        5       0       73      0         2        1:win.log/won     36:lose.log/lost          True        True
+07        4       0       71      0         1        1:win.log/won     40:lose.log/lost          True        True
+08        8       0       95      0         2        1:win.log/won     42:lose.log/lost          True        True
+09        6       0      101      0         2        1:win.log/won     46:lose.log/lost          True        True
+10        5       0       93      0         2        1:win.log/won     42:lose.log/lost          True        True
+First two named launches proved the pair for 8/10 games
+First launch per proof filename proved the pair for 8/10 games
+
+$ python3 -B "$d"/timing.py strict --originals
+Room  winning reply  losing reply  first pair  revision      same as submitted
+01      279.10711     292.25095   292.25095  44a8eb14527d  False
+02      284.24034     295.06765   295.06765  cad8c4b7bff1  False
+03      309.40507     288.75575   309.40507  9e5dc4c3e319  False
+04      287.19973     295.04759   295.04759  a7d15660f9f2  False
+05      255.73061     272.21464   272.21464  f402e7905978  False
+06      338.14045     354.70731   354.70731  7b55b9c39554  False
+07      245.82329     264.35516   264.35516  cafb54fb98c6  True
+08      301.17683     317.93120   317.93120  087aa68b8cc5  False
+09      375.58345     391.97324   391.97324  2164d40d2fe2  False
+10      336.72434     352.66741   352.66741  5e7791cb9216  False
+Engine SHA256 77b01fc5c2d8d56586b6439a5a12792bfd6b168c4092f1f4a9cc1789b618c936
+All ten unseen briefs frozen before dispatch at 3e2824ba31430acd332da13c0eb95d39f444b274
+Guide SHA256 3cfe1b20ff7e08114deb5fab0293bfbc89eb5f8f92a3c1a53595810d1cde7892
+Spread of UTC start minus monotonic start (UTC rounded to seconds) 0.731 s
+All 10 original room manifests, guide copies and transcripts matched
+Median of 10 first playable pairs 302.236358192 s
+
+$ git show 3e2824b:$d/score.py >target/night4/r9/original-score.py
+$ PYTHONPATH=$d python3 -B target/night4/r9/original-score.py strict
+01   292.25s  won  897 e5baa53197b2097a  lost 2800 f118f28b2afb5b7b
+02 failed [PosixPath('/home/roman/work/personal/auteur/target/debug/eng'), 'live', 'game.world', '--rules', 'rules', '--inputs', 'win.log']:  need 120
+value nudge 10
+value outer -32.333333333333634
+value outer_error -2.958333333333634
+value outer_hold 0
+value outer_lit 1
+value outer_rate -4
+value outer_start 30
+value sky 16
+value streak 120
+button shutter "WON / SPACE RETRY" hovered false
+outcome won 120
+ok tick 575 hash a20062dcd068291b
+
+03   309.41s  won  502 04fe62a2745e718a  lost  502 13cda6f01c43ec3c
+04   295.05s  won 1160 8dd67ae2d8078282  lost  599 85f4b739f2cc61a2
+05   272.21s  won  474 849e0ec3c0d84efa  lost  390 40ef4571d8b078c5
+06   354.71s  won 1202 f2bc0ddffd58c937  lost  922 abe7715e743e9e72
+07   264.36s  won  667 19432d2ad337a848  lost  763 4ab645077dcf5d7e
+08   317.93s  won 1091 e021e2f0c97435e5  lost 1800 faaf1364295f575b
+09 failed 09 final files unproven
+10 failed 10 final files unproven
+strict 7/10 cold replay pairs
+Median time to both outcomes 295.05 s
+exit 1
+
+$ python3 -B "$d"/score.py strict
+01   292.25s  won  897 e5baa53197b2097a  lost 2800 f118f28b2afb5b7b
+02   295.07s  won  575 a20062dcd068291b  lost 1530 2be6c6011a1586cc
+03   309.41s  won  502 04fe62a2745e718a  lost  502 13cda6f01c43ec3c
+04   295.05s  won 1160 8dd67ae2d8078282  lost  599 85f4b739f2cc61a2
+05   272.21s  won  474 849e0ec3c0d84efa  lost  390 40ef4571d8b078c5
+06   354.71s  won 1202 f2bc0ddffd58c937  lost  922 abe7715e743e9e72
+07   264.36s  won  667 19432d2ad337a848  lost  763 4ab645077dcf5d7e
+08   317.93s  won 1091 e021e2f0c97435e5  lost 1800 faaf1364295f575b
+09 failed 09 final files unproven
+10 failed 10 final files unproven
+strict 8/10 cold replay pairs
+Median time to both outcomes 295.06 s
+exit 1
+
+$ python3 -B "$d"/delivery.py --collect
+09 won 2 441 6619cac180f27133 independent MCP + live. Author channel 1974284 added ['test.log']
+09 lost 0 531 50b279fabad10af2 independent MCP + live. Author channel 1974960 added []
+10 won 3 349 17dc7ee14a509de9 independent MCP + live. Author channel 1977754 added ['replay_check.log']
+10 lost 2 1135 e853f579bb860d44 independent MCP + live. Author channel 1978066 added []
+Both final tapes remain uncertified. All four submitted outcomes independently replayed.
+
+$ python3 -B "$d"/check_guide.py
+Guide example accepted 10 deliveries and rejected 6 incomplete or duplicate examples
+02 ValueError: 210.body on lines 497 and 509 | eng: game.world: line 509: `210.body` is given twice
+03 eng: game.world: line 134: 44.model models/disc18.gltf: model scale 0.0081 outside bounds 0.01..100 m for longest side
+03 scratch copy, changed only disc18.recipe to scale 1. ok tick 0 hash 9c3b4b5396621ecf
+
+$ python3 -B "$d"/bindings.py strict --earliest
+strict-earliest 01 down+left+right+up without each player in order unfinished
+strict-earliest 03 pointer_click+pointer_down+pointer_inside+pointer_x+pointer_y without each player in order unfinished
+strict-earliest 02 inner_right+middle_left+open+outer_left+outer_right without each player in order unfinished
+strict-earliest 04 haul+heat+lower+vent without each player in order lost,lost
+strict-earliest 05 cove_cell+cove_mill+reef_cell+reef_mill+run+spit_mill without each player in order unfinished
+strict-earliest 06 bell+conduct+drum+pipe+wood without each player in order unfinished
+strict-earliest 07 ccw+cw+down+fit+five+four+left+right+three+two+up without each player in order unfinished
+strict-earliest 08 blush+garden+leek+onion+send+sunset+tomato without each player in order unfinished,unfinished
+strict-earliest 09 a+b+c+d+e+erase+f+test without each player in order unfinished
+strict-earliest 10 launch+left+right without each player in order unfinished
+
+$ python3 -B "$d"/bindings.py strict
+strict 01 down+left+right+up without each player in order unfinished
+strict 03 pointer_click+pointer_down+pointer_inside+pointer_x+pointer_y without each player in order unfinished
+strict 02 inner_right+middle_left+open+outer_left+outer_right without each player in order unfinished
+strict 04 haul+heat+lower+vent without each player in order lost,lost
+strict 05 cove_cell+cove_mill+reef_cell+reef_mill+run+spit_mill without each player in order unfinished
+strict 06 bell+conduct+drum+pipe+wood without each player in order unfinished
+strict 07 ccw+cw+down+fit+five+four+left+right+three+two+up without each player in order unfinished
+strict 08 blush+garden+leek+onion+send+sunset+tomato without each player in order unfinished,unfinished
+strict 09 a+b+c+d+e+erase+f+test without each player in order unfinished
+strict 10 launch+left+right without each player in order unfinished
+
+$ python3 -B "$d"/keyboard.py strict
+chord with a later override reproduced, three impossible subsets or values rejected
+strict 01 won earliest 1 32 left+right+s+w delivered 1 32 left+right+s+w
+strict 01 lost earliest 1 34 left+right+s+w delivered 1 34 left+right+s+w
+strict 03 won earliest 0 0 pointer/text delivered 0 0 pointer/text
+strict 03 lost earliest 0 0 pointer/text delivered 0 0 pointer/text
+chord with a later override reproduced, three impossible subsets or values rejected
+strict 02 won earliest 1 5 a+c+e+q+space delivered 1 5 a+c+e+q+space
+strict 02 lost earliest 1 8 a+c+e+q+space delivered 1 8 a+c+e+q+space
+chord with a later override reproduced, three impossible subsets or values rejected
+strict 04 won earliest 1 20 down+s+up+w delivered 1 20 down+s+up+w
+strict 04 lost earliest 1 10 down+s+up+w delivered 1 10 down+s+up+w
+strict 05 won earliest 1 12 a+d+s+space+x+z delivered 1 12 a+d+s+space+x+z
+strict 05 lost earliest 1 10 a+c+d+s+space+z delivered 1 10 a+c+d+s+space+z
+chord with a later override reproduced, three impossible subsets or values rejected
+strict 06 won earliest 1 33 d+f+j+k+space delivered 1 33 d+f+j+k+space
+strict 06 lost earliest 1 20 d+f+j+k+space delivered 1 20 d+f+j+k+space
+chord with a later override reproduced, three impossible subsets or values rejected
+strict 07 won earliest 1 25 2+3+4+5+left+q+r+right+s+space+w delivered 1 25 2+3+4+5+left+q+r+right+s+space+w
+strict 07 lost earliest 1 29 2+3+4+5+left+q+r+right+s+space+w+z delivered 1 29 2+3+4+5+left+q+r+right+s+space+w+z
+chord with a later override reproduced, three impossible subsets or values rejected
+strict 08 won earliest 1 18 a+d+j+k+l+s+space delivered 1 18 a+d+j+k+l+s+space
+strict 08 lost earliest 1 21 a+d+j+k+l+s+space delivered 1 21 a+d+j+k+l+s+space
+chord with a later override reproduced, three impossible subsets or values rejected
+strict 09 won earliest 1 28 a+b+c+d+e+enter+f+left delivered 1 28 a+b+c+d+e+enter+f+left
+strict 09 lost earliest 1 30 a+b+c+d+e+enter+f delivered 1 30 a+b+c+d+e+enter+f
+strict 10 won earliest 1 3 left+right+space delivered 1 3 left+right+space
+strict 10 lost earliest 1 8 left+right+space delivered 1 8 left+right+space
+
+$ python3 -B "$d"/windows.py strict --earliest
+strict-earliest 01 won 897 3 f4814e593cae4555 capture matched same as authored
+strict-earliest 01 lost 2800 2 868d63b4c9b8ffd6 capture matched same as authored
+strict-earliest 03 won 502 3 04fe62a2745e718a capture matched same as authored
+strict-earliest 03 lost 502 1 13cda6f01c43ec3c capture matched same as authored
+strict-earliest 02 won 575 120 a20062dcd068291b capture matched same as authored
+strict-earliest 02 lost 1530 104 35cd42ac6074e705 capture matched same as authored
+strict-earliest 04 won 1160 600 65c486173b857554 capture matched same as authored
+strict-earliest 04 lost 600 250 ad5412b6bb998684 capture matched same as authored
+strict-earliest 05 won 474 18 97eb1f4d14a6802f capture matched same as authored
+strict-earliest 05 lost 391 14 96e8151adedaf370 capture matched same as authored
+strict-earliest 06 won 1202 32 fc8bb26494032d37 capture matched same as authored
+strict-earliest 06 lost 887 17 162a5d281d8af008 capture matched same as authored
+strict-earliest 07 won 667 19 19432d2ad337a848 capture matched same as authored
+strict-earliest 07 lost 763 16 4ab645077dcf5d7e capture matched same as authored
+strict-earliest 08 won 1091 3 71e773be76174c6d capture matched same as authored
+strict-earliest 08 lost 1800 2 d12ffb3ef7072405 capture matched same as authored
+strict-earliest 09 won 441 2 b3460d34b26c7506 capture matched same as authored
+strict-earliest 09 lost 531 0 be0f6b17109f19b0 capture matched same as authored
+strict-earliest 10 won 349 3 9e945812fdcb6354 capture matched same as authored
+strict-earliest 10 lost 1135 2 ec4f3f121477840a capture matched same as authored
+
+$ python3 -B "$d"/windows.py strict
+strict 01 won 897 3 e5baa53197b2097a capture matched same as authored
+strict 01 lost 2800 2 f118f28b2afb5b7b capture matched same as authored
+strict 03 won 502 3 04fe62a2745e718a capture matched same as authored
+strict 03 lost 502 1 13cda6f01c43ec3c capture matched same as authored
+strict 02 won 575 120 a20062dcd068291b capture matched same as authored
+strict 02 lost 1530 104 2be6c6011a1586cc capture matched same as authored
+strict 04 won 1160 600 8dd67ae2d8078282 capture matched same as authored
+strict 04 lost 599 250 85f4b739f2cc61a2 capture matched same as authored
+strict 05 won 474 18 849e0ec3c0d84efa capture matched same as authored
+strict 05 lost 390 14 40ef4571d8b078c5 capture matched same as authored
+strict 06 won 1202 32 f2bc0ddffd58c937 capture matched same as authored
+strict 06 lost 922 17 abe7715e743e9e72 capture matched same as authored
+strict 07 won 667 19 19432d2ad337a848 capture matched same as authored
+strict 07 lost 763 16 4ab645077dcf5d7e capture matched same as authored
+strict 08 won 1091 3 e021e2f0c97435e5 capture matched same as authored
+strict 08 lost 1800 2 faaf1364295f575b capture matched same as authored
+strict 09 won 441 2 6619cac180f27133 capture matched same as authored
+strict 09 lost 531 0 50b279fabad10af2 capture matched same as authored
+strict 10 won 349 3 17dc7ee14a509de9 capture matched same as authored
+strict 10 lost 1135 2 e853f579bb860d44 capture matched same as authored
+
+$ python3 -B "$d"/films.py strict
+strict 01 928 frames, 419 distinct, state matched at 897
+strict 03 533 frames, 176 distinct, state matched at 502
+strict 02 606 frames, 487 distinct, state matched at 575
+strict 04 1191 frames, 1126 distinct, state matched at 1160
+strict 05 505 frames, 505 distinct, state matched at 474
+strict 06 1233 frames, 1146 distinct, state matched at 1202
+strict 07 698 frames, 27 distinct, state matched at 667
+strict 08 1122 frames, 1092 distinct, state matched at 1091
+strict 09 472 frames, 149 distinct, state matched at 441
+strict 10 380 frames, 314 distinct, state matched at 349
+
+$ python3 -B "$d"/duo.py --strict 4 8
+04 won 1160 8dd67ae2d8078282 both windows, every held action and replay match
+04 lost 599 85f4b739f2cc61a2 both windows, every held action and replay match
+08 won 1091 e021e2f0c97435e5 both windows, every held action and replay match
+08 lost 1800 faaf1364295f575b both windows, every held action and replay match
+
+$ python3 -B "$d"/captions.py strict --earliest
+strict earliest 20 runs matched, 18297 ticks, 26144 control appearances, 0 clip warnings
+
+$ python3 -B "$d"/captions.py strict
+strict submitted 20 runs matched, 18330 ticks, 26169 control appearances, 0 clip warnings
+
+$ python3 -B "$d"/hesitate.py strict
+01  897 P1 at  502 +1 won        3b0b9de90d38ebde +3 won        e6a383c474d5bac6 +6 won        caa9e2b1c5c4ff92
+02  575 P1 at  231 +1 won        5fe7983e5dcf18e9 +3 won        0f3c749757358212 +6 won        b9b182fdef893a48
+03  502 P1 at  281 +1 won        04fe62a2745e718a +3 won        04fe62a2745e718a +6 won        04fe62a2745e718a
+04 1160 P2 at  522 +1 won        8dd67ae2d8078282 +3 won        8dd67ae2d8078282 +6 won        8dd67ae2d8078282
+05  474 P1 at  247 +1 won        d9490ecd06585340 +3 won        f9c7d40328795967 +6 won        134dddee8552e51f
+06 1202 P1 at  733 +1 won        6440340cfcb0d180 +3 won        0a2264b2e0cef673 +6 won        ac86db5d819657a9
+07  667 P1 at  378 +1 won        19432d2ad337a848 +3 won        19432d2ad337a848 +6 won        19432d2ad337a848
+08 1091 P1 at  590 +1 won        8429e73b70909f0d +3 won        dc82fe7bc41f493d +6 won        c98baffcd114d835
+09  441 P1 at  228 +1 won        c195bc49e3133550 +3 won        ef69ecc2fe5ad5e6 +6 won        f1374190e953627d
+10  349 P1 at  245 +1 unfinished 26da7f85393da5e7 +3 unfinished 51a675e3b104a8d7 +6 unfinished 6927172914602b33
+extra wait 1 ticks, wins 9/10
+extra wait 3 ticks, wins 9/10
+extra wait 6 ticks, wins 9/10
+
+$ python3 -B "$d"/bell_timing.py
++1 tick 350 26da7f85393da5e7 playing -> tick 1010 54e42d6e5cf3cd2f won bells 3 balls left 3
++3 tick 352 51a675e3b104a8d7 playing -> tick 1012 f04bbbbd7ff418b7 playing bells 2 balls left 2
++6 tick 355 6927172914602b33 playing -> tick 1015 f04bbbbd7ff418b7 playing bells 2 balls left 2
+Rows shift the right flipper, columns the left. Ticks at 60 Hz. W = won, digits = bells.
+     -6 -5 -4 -3 -2 -1  0  1  2  3  4  5  6
+ -6   2  2  2  2  2  2  2  2  2  2  2  2  2
+ -5   1  1  1  1  1  1  1  1  1  1  1  1  1
+ -4   1  1  1  1  1  1  1  1  1  1  1  1  1
+ -3   2  2  2  2  2  2  2  W  W  W  W  W  W
+ -2   W  W  W  W  W  W  W  W  W  W  W  W  W
+ -1   2  2  2  2  2  2  2  2  2  2  2  2  2
+  0   W  W  W  W  W  W  W  W  W  W  W  W  W
+  1   2  W  W  W  W  W  W  W  W  W  W  W  W
+  2   2  2  2  2  2  2  2  2  2  2  2  2  2
+  3   2  2  2  2  2  2  2  2  2  2  2  2  2
+  4   2  2  2  2  2  2  2  2  2  2  2  2  2
+  5   2  2  2  2  2  2  2  2  2  2  2  2  2
+  6   2  2  2  2  2  2  2  2  2  2  2  2  2
+Wins by tick 1009 44 / 169
+Winning right offsets [-3, -2, 0, 1]
+Winning left offsets [-6, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6]
+
+$ python3 -B "$d"/mechanics.py
+01 first
+won keeper and lenses match after every tap, [4, 3, 4] pushes to [(4, 0), (7, 1), (1, 6)]
+lost keeper and lenses match after every tap, [4, 3, 3] pushes to [(4, 0), (7, 1), (0, 4)]
+keeper backed away one tile, lens stayed put
+01 submitted
+won keeper and lenses match after every tap, [4, 3, 4] pushes to [(4, 0), (7, 1), (1, 6)]
+lost keeper and lenses match after every tap, [4, 3, 3] pushes to [(4, 0), (7, 1), (0, 4)]
+keeper backed away one tile, lens stayed put
+02 first
+485 measured poses, 120 consecutive in focus, max offset 9.85 degrees. Last-tick correction in the wrong direction lost with 119.
+02 submitted
+485 measured poses, 120 consecutive in focus, max offset 9.85 degrees. Last-tick correction in the wrong direction lost with 119.
+03 first
+three orders match their reference layer depths. Reversed the same stamps, 11755 print pixels changed, one sheet spoiled.
+03 submitted
+three orders match their reference layer depths. Reversed the same stamps, 11755 print pixels changed, one sheet spoiled.
+04 first
+1160 poses clear all five obstacles, smallest gap per obstacle in m [0.535, 0.56, 0.365, 0.29, 0.265]
+truss detour won 500 3dee82098106943b
+FAIL first The bridge let the line through on the detour.
+04 submitted
+1160 poses clear all five obstacles, smallest gap per obstacle in m [0.535, 0.56, 0.365, 0.29, 0.265]
+truss detour lost 100 54c173bbc447e76d
+05 first
+6 nights balanced, stored power consumed [5, 2, 0] coins remaining 0 misplaced cell failed on night 2. Overspending and double refunds denied.
+05 submitted
+6 nights balanced, stored power consumed [5, 2, 0] coins remaining 0 misplaced cell failed on night 2. Overspending and double refunds denied.
+06 first
+32 approaching notes within 11.1 px. Sound matches every strike. 100 and 150 BPM. Held chord and 300 ms delay lost.
+06 submitted
+32 approaching notes within 11.1 px. Sound matches every strike. 100 and 150 BPM. Held chord and 300 ms delay lost.
+07 first
+19 distinct projected cells, every rotation matches, arch complete, 2 moves left. Overlap and off-frame placements rejected.
+07 submitted
+19 distinct projected cells, every rotation matches, arch complete, 2 moves left. Overlap and off-frame placements rejected.
+08 first
+six 48-tick preps, six moving tray catches, three exact recipes. A 47-tick portion stayed put. Wrong pot lost. Interrupting either cook served zero.
+08 submitted
+six 48-tick preps, six moving tray catches, three exact recipes. A 47-tick portion stayed put. Wrong pot lost. Interrupting either cook served zero.
+09 first
+Vault. 1296 possibilities reduced by visible lamps to [132, 10, 2, 1, 1] three wrong-place clues tested, AAAA scored 2+0, turn six won or lost by one letter, turn seven refused, previous answer fails on reset.
+09 submitted
+Vault. 1296 possibilities reduced by visible lamps to [132, 10, 2, 1, 1] three wrong-place clues tested, AAAA scored 2+0, turn six won or lost by one letter, turn seven refused, previous answer fails on reset.
+10 first
+Bells. Three close approaches (tick, bell, gap in m) [(169, 'lit_high', 0.063), (274, 'lit_right', 0.077), (349, 'lit_left', 0.042)] rising flippers [(253, 'right'), (325, 'left')] drains [395, 715, 1135] removing either stroke blocks the win, three passive launches lose 1.
+10 submitted
+Bells. Three close approaches (tick, bell, gap in m) [(169, 'lit_high', 0.063), (274, 'lit_right', 0.077), (349, 'lit_left', 0.042)] rising flippers [(253, 'right'), (325, 'left')] drains [395, 715, 1135] removing either stroke blocks the win, three passive launches lose 1.
+20 revisions checked, 1 failed [(4, 'first', ['The bridge let the line through on the detour.'])]
+exit 1
+
+The combined picture run for 04 and 05 was interrupted after 04.
+Room 05 was run again in full. An 08 run printed a complete sheet
+but the wrapper exited 143. A retry stopped after the opening film.
+The subsequent complete run exited 0 and matched the original log
+and the committed sheet byte for byte. The two caption scans, the
+frozen score and the corrected score are from completed individual
+commands after interrupted combined runs.
+
+$ python3 -B "$d"/pictures.py strict
+strict 01 first
+won 898 pictures twice, 394 distinct, f4814e593cae4555 9514f58f633df950be79c66ca94b3a730e9ea0c23110bd9bd908e7ce69cdac6b
+lost 2801 pictures twice, 459 distinct, 868d63b4c9b8ffd6 681b016a2370c893509c7a5b5aea465de0531e1b78b67f1940f5067133274608
+strict 01 submitted
+won 898 pictures twice, 394 distinct, e5baa53197b2097a d3ba0dfac073ee4cd6d152a0a3809f014123f034718db6542bbb511cfed8f1b6
+lost 2801 pictures twice, 459 distinct, f118f28b2afb5b7b 1a3dd8728d70963520b59c10bdfbf1a561bf955f72ee59b6386fc5aafe70686f
+sheet 01 c8806e6a183b4a81f53225b1364aee4249f1b96c926b411ad9a065187c886b8d
+strict 03 first
+won 503 pictures twice, 164 distinct, 04fe62a2745e718a 6e0d19b96fac32b18b4742ebe33fb3399f5d363f0fa4c490a44d78ac7deedf20
+lost 503 pictures twice, 164 distinct, 13cda6f01c43ec3c 568e194f677f215475bd702f0c6fc8bdf90a3e077e5e653c04165920f7e2b873
+strict 03 submitted
+won 503 pictures twice, 164 distinct, 04fe62a2745e718a 6e0d19b96fac32b18b4742ebe33fb3399f5d363f0fa4c490a44d78ac7deedf20
+lost 503 pictures twice, 164 distinct, 13cda6f01c43ec3c 568e194f677f215475bd702f0c6fc8bdf90a3e077e5e653c04165920f7e2b873
+sheet 03 328b86b3c2bdb83131e87d3a8f4c93b411b113eb4f0b4592061397ca2a696bec
+strict 02 first
+won 576 pictures twice, 487 distinct, a20062dcd068291b ea63bc91aa9f55dffecd1ffbc9e02053f8865de19cd4b5a8c30353eeab5093ad
+lost 1531 pictures twice, 1442 distinct, 35cd42ac6074e705 a1ca23e43cfc99f51bc746b79b55bc524e3a56c97aee700c94b47cdb094b51e4
+strict 02 submitted
+won 576 pictures twice, 487 distinct, a20062dcd068291b 3cece36be8f8d8e49e64d4a3c882e41082662f30f1a4f30f600c884bb2b0c215
+lost 1531 pictures twice, 1442 distinct, 2be6c6011a1586cc 71a48a18625e186b5e784ae1331091207beb367ef2483152522e7f168d41a82a
+sheet 02 0e4251eb50e9834b43cc7055575de13356503c8fc079d3937a67dfb64c0aa965
+strict 04 first
+won 1161 pictures twice, 1102 distinct, 65c486173b857554 2fa431b6e14cf33e4c7e015ca342fcb95fb82839c6db2baedccf27a073a0ef96
+lost 601 pictures twice, 542 distinct, ad5412b6bb998684 f7e64f30be2abf4ba11ad1f3aaf326d0ed9e5a97ac67e1f1de58d20855d29b14
+strict 04 submitted
+won 1161 pictures twice, 1102 distinct, 8dd67ae2d8078282 0cf965cec35162a85cec31da08ea18b3ae0fa548b6957c8db42f44ab9be56639
+lost 600 pictures twice, 541 distinct, 85f4b739f2cc61a2 74fea67b5a86eb791ffc04d2f43540657daa54cdef490e842b6d7ef93d190f91
+sheet 04 3b2db2b334b962b0c675a4af39480d365bbe0a77039b099de17a6f131778e7f8
+strict 05 first
+strict 05 first
+won 475 pictures twice, 475 distinct, 97eb1f4d14a6802f 7042c24247f893e7194a35f80a38d2e19d3e2894b53b580b4bf01be0736ae25d
+lost 392 pictures twice, 392 distinct, 96e8151adedaf370 d6458f7933725910502a3d81d6162b3903b21364d25cf3fa79d8501d793f2927
+strict 05 submitted
+won 475 pictures twice, 475 distinct, 849e0ec3c0d84efa 09f901fc6ccdce8f76b67061ed86e1d4f181a850e05970ac4666da557f62971a
+lost 391 pictures twice, 391 distinct, 40ef4571d8b078c5 40070c3252063d8744aed6cfbeb296178105686e1e999034e2cc0c57207899e0
+sheet 05 36dfecfa580d93c78109191457632d6a0aa0f441397511ffe5b74bb88d41b5d6
+strict 06 first
+won 1203 pictures twice, 1121 distinct, fc8bb26494032d37 6f32a6d236a5ce2bbbf768e944c209236c90600d9e40f8fed6233989fe2b70a6
+lost 888 pictures twice, 806 distinct, 162a5d281d8af008 875a891b011e4d1bf07d1edcabedc3b0e785d9997121bb717c37bc66d57c0d33
+strict 06 submitted
+won 1203 pictures twice, 1123 distinct, f2bc0ddffd58c937 1c3fabde63fc5c7e0cb03a9ff8a0627e122b886d7c317206770e1b4adc288b27
+lost 923 pictures twice, 843 distinct, abe7715e743e9e72 0c256d8b9ba051421cfd0399f1277de42ad0d9cabb4a95409d07e71956ce063d
+sheet 06 7536effbb33717151626c98a553b715153467aea99e5679d7c63289dab5ebc5e
+strict 07 first
+won 668 pictures twice, 27 distinct, 19432d2ad337a848 63a20ce63776078f05978fa8b9e3e0fabd6041afab3d2d10e312db8a25008f38
+lost 764 pictures twice, 31 distinct, 4ab645077dcf5d7e 35a44ea5ae5d76104e685595cc20deb6d310e436ce9b13a1bb132b852834197d
+strict 07 submitted
+won 668 pictures twice, 27 distinct, 19432d2ad337a848 63a20ce63776078f05978fa8b9e3e0fabd6041afab3d2d10e312db8a25008f38
+lost 764 pictures twice, 31 distinct, 4ab645077dcf5d7e 35a44ea5ae5d76104e685595cc20deb6d310e436ce9b13a1bb132b852834197d
+sheet 07 2eb1f451916987ec6424084ec3fca522c565f87e0a04f897831398294d8a1998
+strict 08 first
+won 1092 pictures twice, 1092 distinct, 71e773be76174c6d 6849ef464edee958d30068ee820e8e57ed57ea19be9e432726d685214aa516c9
+lost 1801 pictures twice, 1801 distinct, d12ffb3ef7072405 6d57664ff37a592189111581e1b263971e30227a21b9236472ab305c1f91e43b
+strict 08 submitted
+won 1092 pictures twice, 1092 distinct, e021e2f0c97435e5 82c257c9b19ea84be93e094f4b3a40a7bb76ec2243fd9a0d909618fea38dd76f
+lost 1801 pictures twice, 1801 distinct, faaf1364295f575b ca8bf8b7451f1cbb35184713cb03e59d6ff8fe644ef4cfae132e76d650ef7d3c
+sheet 08 e84e82e4964170e3e8c9f19d1ad0a44b2058052d10593d8e6d294a368fc9336c
+strict 09 first
+won 442 pictures twice, 127 distinct, b3460d34b26c7506 93f889cb9e653781e2faf159a5036a58876ecc922a7102027c870ca9bd2fc7cd
+lost 532 pictures twice, 155 distinct, be0f6b17109f19b0 1cdf3d5db5020fbf73c34b8d4b807d0efa1bb64f45a555da13823eab4a583890
+strict 09 submitted
+won 442 pictures twice, 127 distinct, 6619cac180f27133 48f05867a87ded8ebbc5dda4e26fbda07ca352de4405ff26b0e479c1d2b22460
+lost 532 pictures twice, 155 distinct, 50b279fabad10af2 ae0060f62d93532593656b637285d21c6dc10874401556031beff979a6fe0d83
+sheet 09 f209b0b3a211d8228d251786ad33da4794b6d4d30b888d47217701bea6e6fb50
+strict 10 first
+won 350 pictures twice, 291 distinct, 9e945812fdcb6354 ca3f7d3e3fb8a56e981703e86dc96b97159a6a3bccd50c8e0009797d2d7a8c02
+lost 1136 pictures twice, 1024 distinct, ec4f3f121477840a 011a220a043e1ec550019fc1408b50a1df40556162ea67e66274a7c418a6c381
+strict 10 submitted
+won 350 pictures twice, 291 distinct, 17dc7ee14a509de9 ef3d22176b5683f4de8bf9e2e91c3197cf7be203cd4d966985ec902a9f3e763e
+lost 1136 pictures twice, 1024 distinct, e853f579bb860d44 5053e6abed98950fc3b610a2e432361b76ddeca9edc685f28af3e19165ef28e5
+sheet 10 cbc31138018265d8108fefbe46c8b4c7d4fa86a8fe420ea89473b3aa8bbce79f
+
+$ python3 -B "$d"/test_review_audio.py -v
+test_changed_cue_or_terminal_hash_rejected_before_encoding (__main__.Sound.test_changed_cue_or_terminal_hash_rejected_before_encoding) ... ok
+test_timing_interpolation_overlap_and_bounds (__main__.Sound.test_timing_interpolation_overlap_and_bounds) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 2.600s
+
+OK
+
+$ python3 -B "$d"/review_audio.py
+06 1233 frames unchanged, 69 cues, correlations 0.999928 0.999998 dbf57fbf9e5732fcee9fd9494bbdfb86ef4016a33e306afea8b25b40afa6a73e
+01 928 frames unchanged, 36 cues, correlations 0.999993 0.999992 2078969e3485af8bd636a158ab1d0bbdc2b73e07e34b28cf2836204cc9221ab3
+02 606 frames unchanged, 23 cues, correlations 0.999978 0.999982 9ef2d298c05cce4790f3e389cdce96f1f7af66caaf80c285860e695598228f3e
+03 533 frames unchanged, 17 cues, correlations 0.999920 0.999927 dda468929b68bac8677e16230edf7e7c2ba9d87f9221e854f9a32e56638d4f54
+04 1191 frames unchanged, 3 cues, correlations 0.999997 0.999998 ed7bb682ce4e74f0c693bf4db464bf311ad7ac0e1c4471f22290b2d36bade18c
+05 no sound requested
+07 698 frames unchanged, 10 cues, correlations 0.999985 0.999993 da3833f5125631b74968d97d4c638002017357579010f868a595909613c8884e
+08 1122 frames unchanged, 30 cues, correlations 0.999970 0.999955 65c2ab0962b88f39740691b8a939cc9cb7bbd5a7374bbdb5f1138cc03bc96e91
+09 472 frames unchanged, 28 cues, correlations 0.999969 0.999999 f6934ad394318d06c46c464a9e7e98e046fa9aee7b23494bddb44f760051d6aa
+10 380 frames unchanged, 7 cues, correlations 0.999960 0.999983 569feb7a2266adbd8665aa054c707dbe35d6d3a28e1935f8124223e3e09b9976
+
+SHA256 of 20 submitted review files, including the silent film
+c8806e6a183b4a81f53225b1364aee4249f1b96c926b411ad9a065187c886b8d  01/endings.png
+2078969e3485af8bd636a158ab1d0bbdc2b73e07e34b28cf2836204cc9221ab3  01/win.mp4
+0e4251eb50e9834b43cc7055575de13356503c8fc079d3937a67dfb64c0aa965  02/endings.png
+9ef2d298c05cce4790f3e389cdce96f1f7af66caaf80c285860e695598228f3e  02/win.mp4
+328b86b3c2bdb83131e87d3a8f4c93b411b113eb4f0b4592061397ca2a696bec  03/endings.png
+dda468929b68bac8677e16230edf7e7c2ba9d87f9221e854f9a32e56638d4f54  03/win.mp4
+3b2db2b334b962b0c675a4af39480d365bbe0a77039b099de17a6f131778e7f8  04/endings.png
+ed7bb682ce4e74f0c693bf4db464bf311ad7ac0e1c4471f22290b2d36bade18c  04/win.mp4
+36dfecfa580d93c78109191457632d6a0aa0f441397511ffe5b74bb88d41b5d6  05/endings.png
+fb3ce225bbc7aa605d9da288af33c96a04648bb5aae7994c4bed96fdc5c94e5c  05/win.mp4
+7536effbb33717151626c98a553b715153467aea99e5679d7c63289dab5ebc5e  06/endings.png
+dbf57fbf9e5732fcee9fd9494bbdfb86ef4016a33e306afea8b25b40afa6a73e  06/win.mp4
+2eb1f451916987ec6424084ec3fca522c565f87e0a04f897831398294d8a1998  07/endings.png
+da3833f5125631b74968d97d4c638002017357579010f868a595909613c8884e  07/win.mp4
+e84e82e4964170e3e8c9f19d1ad0a44b2058052d10593d8e6d294a368fc9336c  08/endings.png
+65c2ab0962b88f39740691b8a939cc9cb7bbd5a7374bbdb5f1138cc03bc96e91  08/win.mp4
+f209b0b3a211d8228d251786ad33da4794b6d4d30b888d47217701bea6e6fb50  09/endings.png
+f6934ad394318d06c46c464a9e7e98e046fa9aee7b23494bddb44f760051d6aa  09/win.mp4
+cbc31138018265d8108fefbe46c8b4c7d4fa86a8fe420ea89473b3aa8bbce79f  10/endings.png
+569feb7a2266adbd8665aa054c707dbe35d6d3a28e1935f8124223e3e09b9976  10/win.mp4

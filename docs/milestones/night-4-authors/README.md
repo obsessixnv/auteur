@@ -5,7 +5,9 @@
 [See the new games from the same ten briefs](repeat/README.md) ·
 [Check the second run](repeat/d4.txt) ·
 [Open the ten unseen briefs and playable results](new/README.md) ·
-[Check the third run](new/d5.txt).
+[Check the third run](new/d5.txt) ·
+[See ten more games with all launches counted](strict/README.md) ·
+[Inspect the stricter test](strict/d5.txt).
 
 Each line of [the first list](first-briefs.txt) is one brief. An author
 receives only their own sentence and the same administrative instructions.
@@ -230,6 +232,11 @@ a new human player understands a game.
 ## First two launches including previews
 
 [Ten further sentences](strict-briefs.txt) · [Test fixed in advance](../../decisions/0086-first-launches.md)
+
+The [fourth trial](strict/README.md) fell short. Eight games proved
+both results immediately. One had a bridge collision shortcut. The
+[output](strict/d5.txt) preserves the counterexample, the two startup
+errors and the two later deliveries rejected for edits during play.
 
 This additional diagnostic includes a process started without an
 input file. A preview is useful but cannot prove both endings. No
