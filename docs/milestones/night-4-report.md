@@ -2103,3 +2103,42 @@ SMOKE PASS digest=26bd32947af01bdf replay from tick 0 through 7320 hash=e0bc5982
 unattended. Undo 0081 by removing the activity mode and supplemental
 comparisons. Undo 0082 by giving connection-loss handling back to the
 socket owner. The original hour and all failure records are retained.
+
+## Round 7
+
+All 25 original tests had passed on the stated fixtures. The round 6
+critic ranked A5 weakest. This round challenges the actual pickup with
+one rule for both loads. The [original failure](night-4-load-offset.md)
+keeps the original world and moves only the box. One millimetre of
+difference between two starts changed a delivery to a fall.
+
+**Sceptic.** Centred props and floor shifts leave the relative grip
+unchanged. A pair could pass a memorised route and fail to transport
+the same loose object when placed at a different depth. Keep every
+original test and run each millimetre that leaves the full depth on
+the posts. Require pickup, force from both people for every half
+second, full distance, set down and separation with the same limits.
+
+**First extended run failed.** [Output through interruption](night-4-rack/first.txt).
+The original six deliveries passed. The pair reached the table
+from both +11 and +20 mm. The solo 5 kg box tipped from −22 mm at
+tick 1492. After 36 completed deliveries, one failed case and one
+unfinished case, the shell received SIGTERM. This run cannot qualify.
+The −22 mm start now runs in the default suite for both loads.
+
+```text
+AUTEUR_SWEEP_RACK=1 cargo test --workspace --locked --test haul -- --test-threads=1 --nocapture
+tandem, 20 kg, box shift +11 mm
+tick 2910 hash bd7e2d681c1d97b6
+tandem, 20 kg, box shift +20 mm
+tick 2910 hash ee4ef34af51d4bcb
+parcel, 5 kg, box shift -22 mm
+crate tipped at tick 1492
+exit 143
+```
+
+[0083](../decisions/0083-rack-depth.md) is provisional, chosen
+unattended. Undo by restoring the nominal reach and old loaded gait.
+Keep testing the displaced box. [Compare the first 15 seconds](night-4-films/rack-comparison.mp4)
+of the old and adjusted pickup at +20 mm, or watch the
+[entire two-person delivery](night-4-films/rack-forward.mp4).
