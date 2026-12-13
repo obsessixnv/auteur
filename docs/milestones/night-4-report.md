@@ -6,7 +6,7 @@
 | B · Three playable game prototypes | Passed | Passed | Passed | Passed | Not reached |
 | C · Make it look like a game | Passed | Passed | Passed | Passed | Not reached |
 | D · From one sentence to a playable game | Passed | Passed | Passed | Passed | Not reached |
-| E · No red left | Passed | Passed | Not reached | Not reached | Not reached |
+| E · No red left | Passed | Passed | Passed | Not reached | Not reached |
 
 Started on 13 December 2026 on `night/4`, from `night/3` at `f06d633`.
 The original cutoff of 09:00 Europe/Prague, 08:00 UTC, is a checkpoint after the director asked to keep going. Game traffic stays on this machine. Only the working branch goes to the existing Git remote.
@@ -1255,3 +1255,106 @@ and [0063](../decisions/0063-draw-order.md) are provisional, chosen
 unattended. Undo the recorder by running MCP directly. Drop the
 caption warning by removing the status call. Restore compacted GPU
 draws by removing the feature exclusion in `style::device_settings`.
+
+### E3 · Passed the independent rerun
+
+**Sceptic's objection.** Testing today's games could hide an old failure.
+A committed MP4 can be replayed without running the engine. A correct
+answer on stdout can also come from a process that hangs on shutdown.
+
+I asked a fresh critic to work in separate archives at the revisions
+behind each Night 3 result, including the ones before fixes. The
+[twenty-item record](night-4-rerun/critic.md),
+[commands](night-4-rerun/commands.md) and
+[timings](night-4-rerun/timings.md) show which claims reproduced.
+The critic regenerated the films, replayed Skywire's 32 MCP sessions,
+checked actual windows and verified native job evidence. The original
+report is unchanged.
+The Skywire replay exercises the archived messages. It cannot recreate
+the author's private working process. Controller evidence comes from
+recorded or generated events. Nobody tried a physical controller in this run.
+
+**Discrepancies and controls**
+
+* Item 4 failed once at `bdc63a1`. Player two stayed at x = 2.
+  All 13 tests passed on a repeat. The original 180-tick input file
+  was overwritten by later tests, so its specific hash cannot be
+  checked. The preserved 120 and 121-tick logs replayed exactly.
+  I then [held back the first game
+  response](night-4-rerun/arrival.txt) for 4.5 seconds on loopback.
+  Both early and final Night 3 builds lost every guest action, matching
+  the failed hash `7081aaea3e09cc7d`. Both won without the pause.
+  Night 4 recorded both players on ticks 0 and 32 either way. Both
+  windows and a cold replay won 2, hash `47f530fa2b699855`.
+* Items 6, 7 and 12 varied under load. Skywire's last three film
+  requests took 53.0, 65.7 and 46.1 ms against 40. They took 28.0,
+  32.8 and 26.2 ms on repeat. All 224 replies and four images matched
+  after allowing for paths and timings. Two single-frame previews
+  already exceeded budget on Night 3 and still do. The model film
+  fell from 41.2 to 33.3 ms. At 5,000 bodies the minimum was 51.5 ticks/s with
+  competing builds and 103.3 on a quiet machine. The quiet median
+  was 103.5. Adding mean readback to a median tick cost 23.433 ms.
+* Item 15 overstated the output count. [Two fresh builds of each
+  generator](night-4-rerun/generated.txt) gave 16 files, all exact.
+  The other five were three rules, Echo's world and its demo script.
+  Item 19's 186 links were accurate before three links entered its
+  report. The committed item had 189.
+* Item 20's [two Linux SHA-256 values](night-4-rerun/build.md)
+  differed in a fresh directory. Restoring the original script crate's
+  build path reproduced the executable exactly. The timestamp from
+  the build log reproduced the archive too. The binaries
+  passed the same 601 states and Topple with either set of metadata.
+* The known 100 ms contact miss recurred in Night 3. The critic
+  recovered all 64 published measurement lines, including the failed
+  intermediate 30 Hz trial. The current [E1 fix](../decisions/0047-join-history.md)
+  keeps the original four-contact requirement.
+
+**What changed on this branch.** The new live body counts broke the
+original Sift script. I kept every assertion, showed both loaded and
+current populations when they differ and required exact counts on
+both samples. The original and extended tests gave identical output.
+I serialised tests in the hosted test jobs and
+stopped an unrelated package index blocking the Linux build. The
+[Windows](https://github.com/obsessixnv/auteur/actions/runs/49070337527/job/150942188037)
+and [Linux](https://github.com/obsessixnv/auteur/actions/runs/49070337527/job/150942187896)
+packages both passed and [exited in every case](night-4-rerun/jobs.txt).
+All [three hosted test jobs](night-4-rerun/ci.txt) stopped at the
+same A4 failure at tick 4,151. The CI runners had no displays. Linux
+also lacked a graphics adapter. All 185 tests on the original target
+list ran locally with no skips.
+
+```text
+$ cargo test --locked --workspace --no-fail-fast -- --include-ignored --nocapture
+f06d633 workspace results (174, 1, 0) skips 0
+test three_clients_at_100_ms_each_way ... FAILED
+
+$ python3 -B games/spread2.py
+4 games, 17 scenarios, 34 processes. All outcomes and replays agree.
+$ python3 -B docs/milestones/night-4-rerun/states.py "$NIGHT3_ENG" "$NIGHT4_ENG"
+24 cases 13744 pairs of states 0 disagreements
+$ python3 -B docs/milestones/night-4-rerun/artifacts.py
+24 cases 13744 pairs of states 0 disagreements
+$ python3 -B docs/milestones/night-4-rerun/attacks.py
+13 independent faults caught by the original named tests
+```
+
+The critic verified six faults that originally survived 115 tests and
+were caught after the regressions landed. For the current ports of
+the thirteen original attacks, I adapted two edits to the new return
+type and appearance key. I excluded a compile error from the count. The
+first comparison also exposed additional detectors. All 27 named
+failures are now required. Both clean controls passed 87 of 87.
+
+[185 passes across 36 targets](night-4-rerun/suites.txt) ·
+[old faults on the new engine](night-4-rerun/attacks.txt) ·
+[all eight scale traces](night-4-rerun/scale.txt) ·
+[reproduction guide](night-4-rerun/README.md)
+
+[Topple, Night 3 left and Night 4 right](night-4-films/topple-rerun.mp4).
+The critic regenerated ten old movies and fourteen stills byte for byte.
+Both engines chose ticks 337–636. Their 300 hashes agree through the fall.
+
+**Provisional decisions.** [0062](../decisions/0062-live-captions.md)
+can be undone by removing the conditional loaded counts. For
+[0064](../decisions/0064-hosted-tests.md), remove the CI test thread
+setting or restore the original two package commands independently.
