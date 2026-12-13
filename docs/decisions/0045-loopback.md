@@ -19,6 +19,7 @@ The host records a named `session_players` control for player one on
 tick zero so a replay can reproduce the linked menu. The prototypes
 lock the crew size and disable shared keyboard aliases in that mode.
 Each guest sends local player-one inputs and the host assigns the seat.
+Guest controllers default to distinct devices 0 through 2 by seat.
 
 After the final state arrives each guest hashes its own displayed poses,
 velocities, named values, controls and outcome. It sends its tick and

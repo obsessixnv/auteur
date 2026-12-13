@@ -32,12 +32,12 @@ command once and run the second in each of the other three terminals.
 
 ```sh
 eng host games/sundae/game.world --rules games/sundae/rules --players 4 --pad off
-eng join --pad 0
+eng join
 ```
 
-Choose a separate controller number on each joining window, for example
-0, 1 and 2. Use `--pad off` for keyboard alone. Only the focused window
-gets the keyboard. For the other games replace both instances of
+Guest controllers default to 0, 1 and 2 in connection order. Override
+with `--pad 0` through `--pad 3` or `--pad off` for keyboard alone.
+Only the focused window gets the keyboard. For the other games replace both instances of
 `sundae` with `piggy` or `tub`. Guests get their seats in connection
 order, shown in their titles. The host starts the game after the last
 window opens. Each window uses its own A and D or controller. The

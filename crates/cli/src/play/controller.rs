@@ -70,6 +70,14 @@ pub(super) struct Pad {
 }
 
 impl Pad {
+    /// Guest seats 2, 3 and 4 get distinct devices on the shared machine.
+    pub fn for_guest(option: Option<&str>, seat: u32) -> Result<Self> {
+        if !(2..=4).contains(&seat) {
+            return Err("guest seat must be between 2 and 4".into());
+        }
+        Self::new(option, Some((seat - 2) as u8))
+    }
+
     pub fn new(option: Option<&str>, default: Option<u8>) -> Result<Self> {
         let index = match option {
             None => default,
@@ -207,3 +215,18 @@ fn gamepad_events_use_the_games_key_table_and_release_cleanly() {
 #[cfg(test)]
 #[path = "../../tests/support/party_controls.rs"]
 mod party_controls;
+
+#[test]
+fn separate_local_windows_do_not_share_the_first_controller_by_default() {
+    for seat in 2..=4 {
+        assert_eq!(
+            Pad::for_guest(None, seat).unwrap().index,
+            Some((seat - 2) as u8)
+        );
+        assert_eq!(Pad::for_guest(Some("off"), seat).unwrap().index, None);
+    }
+    assert!(Pad::for_guest(None, 1).is_err());
+    assert!(Pad::for_guest(None, 5).is_err());
+    #[cfg(any(target_os = "linux", windows))]
+    assert_eq!(Pad::for_guest(Some("3"), 2).unwrap().index, Some(3));
+}

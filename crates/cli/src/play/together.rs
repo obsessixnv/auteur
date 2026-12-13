@@ -243,7 +243,6 @@ pub fn join(args: &Args) -> Result<()> {
     }
     check_display()?;
     let size = crate::size_of(args)?;
-    let mut pad = Pad::new(args.opt("pad"), Some(0))?;
     let inputs = args.inputs()?;
     let (mut socket, line, setup) = Socket::join(port(args)?)?;
     let (assignment, setup) = setup.split_once('\n').ok_or("missing seat")?;
@@ -253,6 +252,7 @@ pub fn join(args: &Args) -> Result<()> {
     if !(2..=4).contains(&players) || !(2..=players).contains(&seat) {
         return Err("invalid local seat".into());
     }
+    let mut pad = Pad::for_guest(args.opt("pad"), seat)?;
     let name = format!("Joined · player {seat} of {players}");
     eprintln!("local player {seat} of {players}");
     let (header, data) = setup.split_once('\n').ok_or("missing host setup")?;

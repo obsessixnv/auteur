@@ -57,7 +57,8 @@ The 300 frames keep the original tick numbers, view and labels. It accepts
 host waits for 2 to 4 players including the host (default 2) on 127.0.0.1
 (default port 43179). Each window takes its own player-1 inputs. Guests take
 seats in connection order. Only the host needs the world and rules. Use
---pad 0..3 or --pad off with play, host or join (default 0, off for host).
+--pad 0..3 or --pad off. Defaults are 0 in play, off for host, 0 to 2 by
+guest seat in join.
 play opens a window and runs the world in it at 60 ticks a second, drawn from
 a view of the world file (the first, or --view ID; --size as for film). The
 keyboard gives named actions to player 1: arrows or WASD give left, right, up

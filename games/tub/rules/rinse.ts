@@ -38,7 +38,7 @@ rule("tub", w => {
   for (let i = 0; i < 4; i++) {
     const p = owner(w,i);
     panel(w,"pump" + i,"P" + p + (used[p-1] ? " ON" : ""),
-      i === 0 || i === 3 ? 32 : 534, i < 2 ? 77 : 239, 74);
+      i === 0 || i === 3 ? 32 : 534, i < 2 ? 77 : 184, 74);
   }
   w.set("washed",4-left);
   panel(w,"foam","FOAM LEFT " + left,226,8,208);
