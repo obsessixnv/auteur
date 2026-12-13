@@ -1,0 +1,57 @@
+# 0092. Live steering through the walking rig
+
+**provisional, chosen unattended**
+
+Keep the [trail rig](../../scenes/body/trail.py) and the [twelve drive
+limits](0037-motor.md). Use one flat, static floor and fresh contact
+geometry. No moving platform, hidden wheel, fixed link, input force,
+pose reset or velocity command. The only rule outputs permitted on
+the trial are motor goals, footstep memory stored as named values
+and a camera. Store all pending steps inside the world so the
+controller can start from replay. Leave the old walking routes
+available.
+
+Use forward and reverse to set travel, left and right to turn in
+place or while moving and a slow key for a second speed. Map the
+same controls to the stick and a pad button. This allows backing up
+to a load while facing a partner. Finish a committed swing before
+stopping. Keep both feet planted once stopped. The controller does
+not get to see future inputs.
+
+## Tests set before the first full run
+
+Use 20 independent streams derived from seed 50101. Check five
+minutes of changing input per stream at 60 ticks per second. Vary
+durations independently of footfall time. Include quick changes,
+combinations, both turn directions, forward, reverse, both speeds
+and rest. Vary the starting point and the floor centre. Count
+every stream, including the first to fail. Log all failed full
+trials. Use separate short runs to calibrate a step and the
+transition between steps.
+
+- On every tick keep the chest higher than 1 m and its up vector
+  within the original walking threshold (vertical component above
+  0.80). Only shoes may touch the ground. Require all 12 drive
+  readings inside the original limits and a passing joint verdict
+  with a reading on every tick. Reject an unsupported flight of
+  more than two consecutive ticks.
+- An idle puppet could stay upright. In addition to random steering,
+  use each seed for a sequence with forward and slower walking,
+  a turn, a second heading, reverse and release. Measure displacements
+  and heading on the actual pelvis. Require at least 1 m forward in
+  five seconds of normal walking, at least 0.35 m at low speed,
+  with the fast distance at least 1.35 times the slow one. Require
+  at least 45 degrees of turn in the requested direction and at least
+  0.65 m of forward and backward travel along the new heading.
+- For each release allow two seconds to settle. Check the following
+  second for both feet continuously down, chest and pelvis under
+  0.15 m/s horizontally and less than 5 cm drift. Count actual
+  swings on each side with at least 2.5 cm clearance and 14 cm
+  of forward travel. Reject a walk without alternating footfalls.
+  Count how far the soles slide during contact.
+- Check keyboard and controller mapping, exact input replay and
+  show the walk and the stop on film.
+
+Undo by selecting the existing authored trail and its `trek` rules.
+The additional step planner is an author module. No dependency or
+generator job is needed.

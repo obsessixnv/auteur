@@ -95,3 +95,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0089](0089-fanfare.md) | Test a separate Fanfare course that requires the basket to visit each low bell between rooftops. |
 | [0090](0090-duet.md) | Keep the balloon low while the basket rises and count every visible part of each bell. |
 | [0091](0091-flat-balance.md) | Repeat the original flat walk, torque and stance tests after small changes to the floor and starting position. |
+| [0092](0092-steering.md) | Steer a free walking rig with live steps and measure motion and balance on twenty seeds. |

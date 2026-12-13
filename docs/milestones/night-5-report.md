@@ -5,7 +5,7 @@ real game on. The five missions build toward one ten-minute slice.
 
 | Mission | 1 | 2 | 3 | 4 | 5 |
 | --- | --- | --- | --- | --- | --- |
-| A · A character the player steers | Not started | Not started | Not started | Not started | Not started |
+| A · A character the player steers | In progress | Not started | Not started | Not started | Not started |
 | B · Real assets through the gate | Not started | Not started | Not started | Not started | Not started |
 | C · Looks, judged against a reference | Not started | Not started | Not started | Not started | Not started |
 | D · Story tools | Not started | Not started | Not started | Not started | Not started |
@@ -43,5 +43,12 @@ Nothing yet.
 
 | Decision | What | Undo |
 | --- | --- | --- |
+| [0092](../decisions/0092-steering.md) | Live walking and two paces | Select the original trail with `trek` rules. |
 
 ## Rounds
+
+### Round 1
+
+**A1 in progress.** [The test](../decisions/0092-steering.md) requires
+20 five-minute random runs and 20 separate steering and stop checks.
+Standing still cannot earn a pass.
