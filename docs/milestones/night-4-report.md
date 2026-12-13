@@ -1710,3 +1710,15 @@ Provisional, chosen unattended. To undo [0071](../decisions/0071-windows-renderi
 put the repeat back after the main Windows test step. To undo
 [0072](../decisions/0072-breaks.md) run the listed replacements and
 test commands individually. No test or tolerance needs to change.
+
+**Whole workspace after round 5.** The [full local transcript](night-4-breaks/workspace.txt)
+includes the opt-in tests and all 60 Cargo test summaries at
+`2c609fa`. The renderer used the RTX 3060 via Vulkan. Messages such
+as `FAIL contact_distance` come from intentionally broken scenes in
+the judge tests. No Cargo test failed, skipped a renderer or was
+filtered out.
+
+```text
+cargo test --workspace --locked --no-fail-fast -- --include-ignored --nocapture
+exit 0, real 5m11.284s, 248 passed, 0 failed, 0 ignored
+```
