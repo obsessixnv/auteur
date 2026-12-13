@@ -17,6 +17,7 @@ mod format;
 pub mod model;
 pub mod skin;
 pub mod sound;
+pub mod timeline;
 
 pub use diff::{Change, changes, edits};
 pub use format::{director_text, parse, parse_files, parse_in, to_text};
