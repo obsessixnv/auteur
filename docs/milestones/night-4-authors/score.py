@@ -80,6 +80,9 @@ def collect(directory, room):
     (directory/"start.json").write_text(json.dumps(meta,indent=2,ensure_ascii=False)+"\n")
     shutil.copyfile(room/".wire",directory/"wire.jsonl")
     shutil.copyfile(room/"NOTES.md",directory/"NOTES.md")
+    # Keep the author's client and any generators referenced in NOTES.md.
+    for script in room.glob("*.py"):
+        shutil.copyfile(script,directory/script.name)
     files = version(room/"game")
     for rel in files:
         dest = directory/"game"/rel

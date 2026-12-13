@@ -1,0 +1,6 @@
+# Late turn and hard braking leave too little room to clear the pier.
+0 2 +ahead
+114 1 +port
+142 1 -port
+149 2 -ahead +brake
+178 2 -brake

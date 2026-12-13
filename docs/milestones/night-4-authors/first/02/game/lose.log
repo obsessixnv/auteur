@@ -1,0 +1,3 @@
+# Dispatch both trains on the short approaches.
+30 1 +dispatch
+31 1 -dispatch

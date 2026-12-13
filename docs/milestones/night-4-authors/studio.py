@@ -10,6 +10,8 @@ import json
 import os
 from pathlib import Path
 import shutil
+import shlex
+import tempfile
 import subprocess as sp
 import sys
 import time
@@ -55,6 +57,21 @@ def version(game):
 def revision(files):
     return sha(json.dumps({k:v for k,v in files.items() if not k.endswith(".log")},
                           sort_keys=True).encode())
+
+
+def open_copy(batch,index):
+    source = HERE/batch/f"{int(index):02}"
+    home = Path(tempfile.mkdtemp(prefix="play-",dir=ROOT/"target"))
+    shutil.copytree(source/"game",home/"game")
+    for p in source.glob("*.py"):
+        shutil.copyfile(p,home/p.name)
+    shutil.copyfile(source/"NOTES.md",home/"NOTES.md")
+    launcher = home/"server"
+    command = shlex.quote(str(Path(os.environ.get("ENG", ENG)).resolve()))
+    launcher.write_text('#!/bin/sh\nif [ "$#" -gt 0 ]; then set -- --inputs "$1"; fi\n'
+                        + f'exec {command} mcp game.world --rules rules "$@"\n')
+    launcher.chmod(0o755)
+    print(home)
 
 
 def relay(args):
@@ -124,7 +141,9 @@ def relay(args):
 if __name__=="__main__":
     if sys.argv[1]=="start":
         start(*sys.argv[2:])
+    elif sys.argv[1]=="open":
+        open_copy(*sys.argv[2:])
     elif sys.argv[1]=="relay":
         relay(sys.argv[2:])
     else:
-        raise SystemExit("usage: studio.py start first|repeat|new 1..10")
+        raise SystemExit("usage: studio.py start|open first|repeat|new 1..10")

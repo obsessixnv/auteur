@@ -73,6 +73,13 @@ first invitation in a clean workspace, run
 python3 -B docs/milestones/night-4-authors/studio.py start first 1
 ```
 
+To use an author's recorded client commands, `studio.py open first 1`
+creates a disposable copy under `target/` with the original relative
+launcher name. On Linux, change into the directory it prints and follow
+that room's `NOTES.md`. This opens the ordinary MCP service without
+writing to the benchmark tape. `films.py first 1` draws a winning run and
+checks its state against the recorded MCP answer.
+
 After the author has finished, `score.py first 1 --collect` archives the
 completed room. Collection is for the original experiment. Replay needs
 only the committed files.
