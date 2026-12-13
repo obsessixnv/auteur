@@ -160,3 +160,13 @@ reconstructs both launches where a film failed in the original author
 session. It feeds the recorded requests to a new MCP server twice.
 All successful tick hashes must stay the same. Both failed frames must
 now render, and every PNG from the two runs must match.
+
+The repeat author of Whistle Bay measured docking at zero heading.
+[Check the repair](docking.py) with
+`python3 -B docs/milestones/night-4-authors/docking.py`. The test adds
+14 ticks of starboard after the throttle closes. It measures all four
+hull corners from the actual body transform. The submitted game wins
+with 29.27 centimetres outside the berth. A separate copy projects the
+hull onto both dock axes before counting time at rest. It rejects this
+route and keeps the original win and loss. This preserves the trial,
+the author's submission and the full record of the defect.

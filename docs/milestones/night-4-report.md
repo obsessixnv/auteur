@@ -1358,3 +1358,62 @@ Both engines chose ticks 337–636. Their 300 hashes agree through the fall.
 can be undone by removing the conditional loaded counts. For
 [0064](../decisions/0064-hosted-tests.md), remove the CI test thread
 setting or restore the original two package commands independently.
+
+### Independent review of round 4
+
+A fresh critic examined only the changes from `c58372c` to `fa11f4c`.
+**B4 was the weakest pass.** The 900 pairs really matched but the
+checker accepted 873 incorrect pairings made by rotating trial numbers
+among teams of the same size. Checking every replay in isolation
+would still miss the swap. Now the [checker](../../games/party_replay.py)
+checks actual presses against both the other team and the delay grid.
+Changing the trial numbers on both sides also fails. The hundred
+plays measure timing over a fixed course. In extra courses the same
+players had to change their first move and still win. The [tests](../../crates/cli/tests/players.rs)
+rotate the pan owners, reverse the wind and swap the hoses.
+
+**C4.** A standalone scene could put 500 future bursts in the first
+hash and in a cold fork. Reject future and expired launches on load,
+match edit ticks, and use the visible set for the displayed hash.
+The [two-window check](../../scenes/effects/linked.py) ended on the
+last visible and first absent frames for both effects.
+
+**D4.** The critic calculated that a tug might dock with a corner
+outside. I ran the actual submitted rule with the extra turn. It won
+with 0.2927 m protruding at 15.4 degrees. The [repair and reproduction](night-4-authors/docking.py)
+use a temporary copy to preserve the blind submission. Projecting
+the hull onto both axes rejects that route. Original wins and losses
+are unchanged. The blind score measures first playability. The
+submitted version still contains this bug.
+
+**A4.** In 201 passive falls the critic measured a worst anchor gap
+of 1.154 mm at 616 N. The repeated active fall is still open. The
+critic reported no further issue with E3.
+
+```text
+python3 -B games/test_party_replay.py
+Ran 3 tests, OK
+python3 -B games/party_replay.py --workers 6
+900 matched pairs across 9 complete 10 by 10 reaction grids.
+54 complete replays matched the outcome tick, cue, score, progress, on-screen tally and hash.
+cargo test --locked --workspace --test players -- --nocapture
+sundae first buttons [-1, 0] to [0, -1], both won
+piggy first buttons [-1, -1] to [1, 1], both won
+tub first buttons [-1, -1] to [1, 1], both won
+test result: ok. 4 passed
+eng run future.scene --ticks 5 --hashes retry.hashes
+eng: line 2: effect launch is in the future
+cargo test --workspace --locked --test effects --test local --test m5 --no-fail-fast -- --nocapture
+13 passed, 0 failed
+python3 -B scenes/effects/linked.py
+tick 109 host, guest and cold run de9f9ab1bab4afe0
+tick 110 host, guest and cold run bafa2f820aa0240f
+tick 168 host, guest and cold run bb25afd8bd74f249
+tick 169 host, guest and cold run f3c5adf590cf29f8
+python3 -B docs/milestones/night-4-authors/docking.py
+tick 447, metres beyond the dock ('outcome won 23', 36, 0.29270210681996844) -> ('playing', 0, 0.29270210681996844) then tide lost
+```
+
+[0060](../decisions/0060-scripted-teams.md) and
+[0061](../decisions/0061-effects.md) have the checks and reversal
+instructions. There is no change to the author submissions.
