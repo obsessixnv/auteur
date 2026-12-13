@@ -13,7 +13,7 @@ SKIN = "0.98 0.65 0.39"
 SLEEVE = "0.99 0.55 0.12"
 SHOE = "0.24 0.12 0.19"
 
-def figure(base=0, origin=(0, 0, 0), load=0):
+def figure(base=0, origin=(0, 0, 0), load=0, stance=0.38):
     lines = []
     def body(i, shape, x, y, z, kg, colour):
         i += base
@@ -36,7 +36,7 @@ def figure(base=0, origin=(0, 0, 0), load=0):
     for n,sign in enumerate((-1,1)):
         i = 20 + 10*n
         h = 50 + 10*n
-        x = sign*0.19
+        x = sign*(stance/2)
         arm = sign*0.327
         body(i, "box 0.127 0.404 0.146",x,0.695,0,7.4,TROUSERS)
         body(i+1, "box 0.106 0.392 0.117",x,0.29,0,3.4,INK)

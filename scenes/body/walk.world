@@ -1,0 +1,233 @@
+# Walk +Z from the light stripe to the orange one.
+world.gravity 0 -9.81 0
+world.substeps 48
+1.body static
+1.shape box 6 0.12 16
+1.position 0 -0.06 5
+1.colour 0.21 0.47 0.51
+10.body dynamic
+10.shape box 0.505 0.42 0.237
+10.position 0 1.28 0
+10.mass 22
+10.colour 0.96 0.32 0.11
+11.body dynamic
+11.shape ball 0.153
+11.position 0 1.65 0
+11.mass 5
+11.colour 0.98 0.65 0.39
+12.body dynamic
+12.shape box 0.405 0.155 0.217
+12.position 0 0.985 0
+12.mass 10
+12.colour 0.12 0.19 0.29
+40.joint revolute 12 10
+40.anchor1 0 0.08 0
+40.anchor2 0 -0.215 0
+40.axis 0 0 1
+40.limits -0.42 0.42
+40.motor 78 320 97 0 0
+41.joint revolute 10 11
+41.anchor1 0 0.215 0
+41.anchor2 0 -0.155 0
+41.axis 1 0 0
+41.limits -0.45 0.55
+41.motor 15 230 3 0 0
+20.body dynamic
+20.shape box 0.127 0.404 0.146
+20.position -0.0835 0.695 0
+20.mass 7.4
+20.colour 0.11 0.34 0.47
+21.body dynamic
+21.shape box 0.106 0.392 0.117
+21.position -0.0835 0.29 0
+21.mass 3.4
+21.colour 0.12 0.19 0.29
+22.body dynamic
+22.shape box 0.145 0.09 0.286
+22.position -0.0835 0.045 0
+22.mass 1.2
+22.colour 0.24 0.12 0.19
+23.body dynamic
+23.shape capsule 0.062 0.19
+23.position -0.327 1.264 0
+23.mass 2.45
+23.colour 0.99 0.55 0.12
+24.body dynamic
+24.shape capsule 0.055 0.225
+24.position -0.327 0.934 0
+24.mass 2.05
+24.colour 0.98 0.65 0.39
+50.joint revolute 12 20
+50.anchor1 -0.0835 -0.085 0
+50.anchor2 0 0.205 0
+50.axis 1 0 0
+50.limits -2.28 0.69
+50.motor 140 4400 23 0 0
+51.joint revolute 20 21
+51.anchor1 0 -0.205 0
+51.anchor2 0 0.2 0
+51.axis 1 0 0
+51.limits -0.06 2.45
+51.motor 125 4600 19 0 0
+52.joint revolute 21 22
+52.anchor1 0 -0.2 0
+52.anchor2 0 0.045 0
+52.axis 1 0 0
+52.limits -0.89 0.87
+52.motor 95 3000 7 0 0
+53.joint revolute 10 23
+53.anchor1 -0.327 0.144 0
+53.anchor2 0 0.16 0
+53.axis 1 0 0
+53.limits -2.85 1.3
+53.motor 45 380 5 0 0
+54.joint revolute 23 24
+54.anchor1 0 -0.16 0
+54.anchor2 0 0.17 0
+54.axis 1 0 0
+54.limits -2.4 0.08
+54.motor 32 340 5 0 0
+30.body dynamic
+30.shape box 0.127 0.404 0.146
+30.position 0.0835 0.695 0
+30.mass 7.4
+30.colour 0.11 0.34 0.47
+31.body dynamic
+31.shape box 0.106 0.392 0.117
+31.position 0.0835 0.29 0
+31.mass 3.4
+31.colour 0.12 0.19 0.29
+32.body dynamic
+32.shape box 0.145 0.09 0.286
+32.position 0.0835 0.045 0
+32.mass 1.2
+32.colour 0.24 0.12 0.19
+33.body dynamic
+33.shape capsule 0.062 0.19
+33.position 0.327 1.264 0
+33.mass 2.45
+33.colour 0.99 0.55 0.12
+34.body dynamic
+34.shape capsule 0.055 0.225
+34.position 0.327 0.934 0
+34.mass 2.05
+34.colour 0.98 0.65 0.39
+60.joint revolute 12 30
+60.anchor1 0.0835 -0.085 0
+60.anchor2 0 0.205 0
+60.axis 1 0 0
+60.limits -2.28 0.69
+60.motor 140 4400 23 0 0
+61.joint revolute 30 31
+61.anchor1 0 -0.205 0
+61.anchor2 0 0.2 0
+61.axis 1 0 0
+61.limits -0.06 2.45
+61.motor 125 4600 19 0 0
+62.joint revolute 31 32
+62.anchor1 0 -0.2 0
+62.anchor2 0 0.045 0
+62.axis 1 0 0
+62.limits -0.89 0.87
+62.motor 95 3000 7 0 0
+63.joint revolute 10 33
+63.anchor1 0.327 0.144 0
+63.anchor2 0 0.16 0
+63.axis 1 0 0
+63.limits -2.85 1.3
+63.motor 45 380 5 0 0
+64.joint revolute 33 34
+64.anchor1 0 -0.16 0
+64.anchor2 0 0.17 0
+64.axis 1 0 0
+64.limits -2.4 0.08
+64.motor 32 340 5 0 0
+100.body static
+100.shape box 0.52 0.011 0.09
+100.position -1.26 0 0
+100.colour 0.95 0.86 0.63
+101.body static
+101.shape box 0.52 0.011 0.09
+101.position -1.26 0 1
+101.colour 0.95 0.86 0.63
+102.body static
+102.shape box 0.52 0.011 0.09
+102.position -1.26 0 2
+102.colour 0.95 0.86 0.63
+103.body static
+103.shape box 0.52 0.011 0.09
+103.position -1.26 0 3
+103.colour 0.95 0.86 0.63
+104.body static
+104.shape box 0.52 0.011 0.09
+104.position -1.26 0 4
+104.colour 0.95 0.86 0.63
+105.body static
+105.shape box 0.52 0.011 0.09
+105.position -1.26 0 5
+105.colour 0.95 0.86 0.63
+106.body static
+106.shape box 0.52 0.011 0.09
+106.position -1.26 0 6
+106.colour 0.95 0.86 0.63
+107.body static
+107.shape box 0.52 0.011 0.09
+107.position -1.26 0 7
+107.colour 0.95 0.86 0.63
+108.body static
+108.shape box 0.52 0.011 0.09
+108.position -1.26 0 8
+108.colour 0.95 0.86 0.63
+109.body static
+109.shape box 0.52 0.011 0.09
+109.position -1.26 0 9
+109.colour 0.95 0.86 0.63
+110.body static
+110.shape box 0.52 0.011 0.09
+110.position -1.26 0 10
+110.colour 0.99 0.38 0.14
+value.goal 10.16
+value.steps 25
+value.cruise 11
+value.rock 0.11
+value.ticks 22
+value.prepare 20.7142351
+value.ramp 3.7449777
+value.hips 0.7530073
+value.bounce 0.0246883
+value.lift 0.1149893
+value.lead 1.3821478
+value.pitch 0.1362109
+value.roll 0.0297978
+value.phase 0.0742034
+value.arms 0.4093277
+value.early 0.7850153
+value.brake 0.0533041
+value.back 0.11626
+value.plant 0.0690355
+value.ease 1.3863645
+value.finish 0.0077451
+value.drive 0.0032706
+value.push 0.3599476
+value.brace 0.0284618
+value.tracking 0.8957421
+value.level 0.0602342
+value.damp 0.0026627
+value.balance 0.1671934
+value.sway 0.0434827
+value.lean_stop 0.1066537
+value.trunk 0.1979749
+value.trunk_rate 0.0088362
+value.fore 0.0695776
+value.velocity 0.0304075
+value.stride -0.05
+value.bend 0.0385146
+value.ankle -0.0047472
+value.shift -1.5800856
+value.lateral 0.4399418
+value.tilt 0.0
+value.speed 0.7610638
+90.view 35
+90.position 3.35 1.3 1.8
+90.target 0 0.87 0
+world.complete

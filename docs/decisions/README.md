@@ -46,3 +46,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0040](0040-author-trial.md) | Time fresh authors through verified cold wins and losses on a single revision. |
 | [0041](0041-input-admission.md) | Hold a jitter reserve and preserve short controls while the player joins. |
 | [0042](0042-motor-math.md) | Evaluate hinge errors with portable math and compare every loaded tick across systems. |
+| [0043](0043-gait.md) | Check force-driven strides and a full stop on a measured ten-metre course. |
