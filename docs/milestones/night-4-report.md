@@ -278,3 +278,45 @@ deliberate edit to tick 50 in a disposable copy. The hosted check is
 pending. [0042](../decisions/0042-motor-math.md) is provisional, chosen
 unattended. Undo by restoring the motor adapter and joint setup from
 `474196b` and keeping the cross-system check.
+
+### Round 1 independent review
+
+A fresh critic examined only `174b98f..474196b` and tested the round's
+binary on disposable worlds. It ranked A1 the weakest claimed pass and
+confirmed the failure in E1's logs. Four findings, all addressed before
+starting round 2.
+
+1. A free 22 kg body loaded at tick 600 got 23.33384 N·s. The first
+   tick after sleep had no effect. Wake the island before the solve.
+   The same probe now gives 24.99997 N·s at both tick 0 and tick 600.
+2. The first two impulses of a nominal 6 N·m hinge gave 5.93997 and
+   6.03897 N·m at one substep. Keep the motor out of the uncapped warm
+   start. [Momentum checks](../../crates/cli/tests/motor.rs) now cover
+   every resolution, reversals, sleeping bodies and resolution changes.
+3. **The neutral servos also stand.** The active waist adjustment changes
+   the peak by less than 0.2 mm. The motors and stance do most of the
+   work. Added this comparison alongside the unpowered fall. Refreshed
+   [the standing film](night-4-films/brace.mp4) and [the powered wing](night-4-films/b1-piggy.mp4).
+4. The window verifier could accept a replay of a different window
+   state. It now also requires the recorded MCP hash. Added a negative
+   control with a fabricated matching pair.
+
+```text
+cargo test --workspace --locked --test motor --test brace -- --nocapture --test-threads=1
+before: 1 substeps tick 1 body 1 torque 6.038971
+before: 5 kg, 1 substeps after 1 ticks of the delayed load gave 0 N s
+after: peak 5.94081/6 Nm measured from momentum at 1..48 substeps, both signs
+22 kg, 48 substeps, after 600 idle ticks 24.99997 N s
+peak right/left, neutral 0.02566/0.02319 m, with feedback 0.02559/0.02301 m
+right 1800 e0a063cf658ffa1a, left 1800 46f76fab2b3931b1
+2 standing and 6 motor tests passed
+eng play games/piggy/game.world --rules games/piggy/rules --inputs games/piggy/shared.log --for 780
+outcome won 100
+ok tick 780 hash 4f566da2858b1c54 (also in the capture replay and the film)
+python3 -B docs/milestones/night-4-authors/check_score.py
+window and replay agreeing on the wrong hash rejected
+```
+
+[0042](../decisions/0042-motor-math.md) and [0040](../decisions/0040-author-trial.md)
+record the corrections. Undoing the early wake, motor warm-start guard
+or window hash comparison reproduces the respective regression.
