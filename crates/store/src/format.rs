@@ -129,6 +129,9 @@ pub(crate) fn records(world: &World) -> Vec<(String, String)> {
     if scene.substeps != kernel::Substeps::default() {
         out.push(("world.substeps".into(), scene.substeps.count().to_string()));
     }
+    if scene.contacts != kernel::ContactMode::default() {
+        out.push(("world.contacts".into(), scene.contacts.word().into()));
+    }
     let mut put = |id: u64, field: &str, value: String| out.push((format!("{id}.{field}"), value));
     for b in &scene.bodies {
         let kind = match b.kind {
@@ -408,6 +411,7 @@ pub fn parse_in(dir: &std::path::Path, text: &str, director: &str) -> Result<Wor
     }
     let mut gravity = None;
     let mut substeps = None;
+    let mut contacts = None;
     let mut values = BTreeMap::new();
     let mut sounds = crate::sound::Sounds::new();
     let mut owners: BTreeMap<u64, Fields> = BTreeMap::new();
@@ -453,6 +457,7 @@ pub fn parse_in(dir: &std::path::Path, text: &str, director: &str) -> Result<Wor
             let setting = match field {
                 "gravity" => &mut gravity,
                 "substeps" => &mut substeps,
+                "contacts" => &mut contacts,
                 _ => return Err(format!("line {n}: unknown world value `{field}`").into()),
             };
             if setting.replace((value, n)).is_some() {
@@ -489,6 +494,9 @@ pub fn parse_in(dir: &std::path::Path, text: &str, director: &str) -> Result<Wor
     }
     if let Some((value, n)) = substeps {
         scene.apply(&Edit::parse(&format!("substeps {value}"), n)?)?;
+    }
+    if let Some((value, n)) = contacts {
+        scene.apply(&Edit::parse(&format!("contacts {value}"), n)?)?;
     }
     let mut labels = Vec::new();
     let mut colours = crate::Colours::new();
@@ -661,7 +669,7 @@ pub fn parse_in(dir: &std::path::Path, text: &str, director: &str) -> Result<Wor
         for key in &f.keys {
             let (owner, field) = key.split_once('.').unwrap_or((key.as_str(), ""));
             let known = if owner == "world" {
-                matches!(field, "gravity" | "substeps")
+                matches!(field, "gravity" | "substeps" | "contacts")
             } else if owner == "sound" {
                 sounds.contains_key(field)
             } else if owner == "value" {

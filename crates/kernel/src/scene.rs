@@ -111,6 +111,7 @@ pub struct Outcome {
 pub struct Scene {
     pub gravity: [f32; 3],
     pub substeps: crate::Substeps,
+    pub contacts: crate::ContactMode,
     /// Sorted by stable ID.
     pub bodies: Vec<SceneBody>,
     /// Sorted by stable ID.
@@ -132,6 +133,7 @@ impl Default for Scene {
         Scene {
             gravity: [0.0, -9.81, 0.0],
             substeps: crate::Substeps::default(),
+            contacts: crate::ContactMode::default(),
             bodies: Vec::new(),
             joints: Vec::new(),
             values: BTreeMap::new(),
@@ -253,6 +255,7 @@ impl Scene {
             match head {
                 "gravity" => scene.gravity = t.arr()?,
                 "substeps" => scene.substeps = crate::Substeps::parse(&mut t)?,
+                "contacts" => scene.contacts = crate::ContactMode::parse(&mut t)?,
                 "body" => scene.bodies.push(parse_body(&mut t)?),
                 "joint" => scene.joints.push(parse_joint(&mut t)?),
                 "value" => {
@@ -353,6 +356,9 @@ impl Scene {
         writeln!(o, "gravity{}", nums(&self.gravity)).unwrap();
         if self.substeps != crate::Substeps::default() {
             writeln!(o, "substeps {}", self.substeps.count()).unwrap();
+        }
+        if self.contacts != crate::ContactMode::default() {
+            writeln!(o, "contacts {}", self.contacts.word()).unwrap();
         }
         for b in &self.bodies {
             writeln!(o, "body {}", body_line(b)).unwrap();

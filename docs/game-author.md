@@ -67,6 +67,8 @@ highlight remains legible at small sizes where a thin border vanishes.
 
 When a chain of joints jitters on the ground, `world.substeps 24` gives the physics solver more steps inside each 60 Hz tick. The default is 6. The accepted range is 1–48. Measure the extra work with `eng profile game.world --ticks 600 --frames 60 --rules rules`.
 
+If a heavily loaded part sinks through a support as it turns, try `world.contacts fresh`. The solver then recomputes contact points on each tick. The default `cached` lets it reuse nearby points. This changes motion and can cost more time. Keep the same setting when replaying a session. The [two-person carry](../scenes/body/tandem.world) uses fresh contacts. The director can lock the choice with `80.fixed world.contacts`.
+
 A capsule runs along local Y. Use `10.shape capsule 0.25 1` for a radius of 0.25 m and a straight section 1 m long. The two hemispheres bring its full height to 1.5 m. Both numbers must be positive.
 
 To draw a model, keep the body's shape for contacts and add `10.model models/star.gltf`. Put `models/star.recipe` next to it. Paths start beside the world file. The engine reads local files only. A bad model or recipe refuses the entire change.

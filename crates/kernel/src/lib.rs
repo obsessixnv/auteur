@@ -3,6 +3,7 @@
 //! A [`Kernel`] owns one world. Time advances only through [`Kernel::step`].
 
 mod ball_motor;
+mod contact_mode;
 mod edit;
 mod effect;
 mod hash;
@@ -17,6 +18,7 @@ mod snapshot;
 mod substeps;
 
 pub use ball_motor::BallMotor;
+pub use contact_mode::ContactMode;
 pub use edit::{BodyPatch, Edit};
 pub use effect::{Effect, EffectKind};
 pub use hash::Fnv64;

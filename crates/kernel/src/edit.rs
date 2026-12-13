@@ -88,6 +88,7 @@ impl BodyPatch {
 pub enum Edit {
     Gravity([f32; 3]),
     Substeps(crate::Substeps),
+    Contacts(crate::ContactMode),
     /// Adds a body. Its ID must be unused.
     Body(SceneBody),
     /// Changes values of the body with this ID.
@@ -148,6 +149,7 @@ impl Edit {
         match self {
             Edit::Gravity(g) => format!("gravity{}", scene::nums(g)),
             Edit::Substeps(n) => format!("substeps {}", n.count()),
+            Edit::Contacts(mode) => format!("contacts {}", mode.word()),
             Edit::Body(b) => format!("body {}", scene::body_line(b)),
             Edit::BallMotor(id, q, v) => {
                 format!("ball_motor {id}{}{}", scene::nums(q), scene::nums(v))
@@ -211,6 +213,7 @@ impl Edit {
         let edit = match t.word()? {
             "gravity" => Edit::Gravity(t.arr()?),
             "substeps" => Edit::Substeps(crate::Substeps::parse(&mut t)?),
+            "contacts" => Edit::Contacts(crate::ContactMode::parse(&mut t)?),
             "body" => Edit::Body(scene::parse_body(&mut t)?),
             "ball_motor" => Edit::BallMotor(t.u64()?, scene::parse_rotation(&mut t)?, t.arr()?),
             "motor" => Edit::Motor(t.u64()?, t.f32()?, t.f32()?),
@@ -265,6 +268,7 @@ impl Scene {
         match edit {
             Edit::Gravity(g) => self.gravity = *g,
             Edit::Substeps(n) => self.substeps = *n,
+            Edit::Contacts(mode) => self.contacts = *mode,
             Edit::Body(b) => match (body_at(self, b.id), joint_at(self, b.id)) {
                 (Err(at), Err(_)) if view_at(self, b.id).is_err() => {
                     self.bodies.insert(at, b.clone())

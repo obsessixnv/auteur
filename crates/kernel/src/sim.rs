@@ -293,6 +293,7 @@ fn build_app(scene: &Scene) -> App {
             // Interpolation is for rendering and reads real-time clocks.
             .disable::<PhysicsInterpolationPlugin>(),
     );
+    scene.contacts.configure(app.world_mut());
     crate::motor::add_systems(&mut app);
     crate::ball_motor::install(&mut app);
     crate::sleep::install(&mut app);
@@ -433,6 +434,7 @@ fn wake(world: &mut World, body: Entity) {
 fn apply_edit(world: &mut World, edit: &Edit, scene: &Scene) {
     match edit {
         Edit::Gravity(g) => world.resource_mut::<Gravity>().0 = Vec3::from_array(*g),
+        Edit::Contacts(mode) => mode.configure(world),
         Edit::Substeps(n) => {
             world.resource_mut::<SubstepCount>().0 = n.count();
             for joint in &scene.joints {

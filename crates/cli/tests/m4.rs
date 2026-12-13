@@ -1138,3 +1138,28 @@ rule("swap", w => {
     assert!(pipe.child.wait().unwrap().success());
     assert!(mcp.child.wait().unwrap().success());
 }
+
+#[test]
+fn the_contact_mode_stays_fixed_even_when_its_line_is_removed() {
+    let path = Path::new(env!("CARGO_TARGET_TMPDIR")).join("m4_contacts.world");
+    let text = "world.contacts fresh\n1.body dynamic\n1.shape box 1 1 1\nworld.complete\n";
+    std::fs::write(&path, text).unwrap();
+    std::fs::write(path.with_extension("director"), "7.fixed world.contacts\n").unwrap();
+    let mut p = mcp_start(&path);
+    let (before, error) = tool(&mut p, 2, "step", r#"{"ticks":2}"#);
+    assert!(!error, "{before}");
+    for (n, replacement) in [(3, ""), (4, "world.contacts cached\n")] {
+        std::fs::write(&path, text.replace("world.contacts fresh\n", replacement)).unwrap();
+        let (response, error) = tool(&mut p, n, "step", r#"{"ticks":60}"#);
+        assert!(
+            error && response.contains("world.contacts") && response.contains("(fixed by 7)"),
+            "{response}"
+        );
+    }
+    std::fs::write(&path, text).unwrap();
+    let (after, error) = tool(&mut p, 5, "step", r#"{"ticks":0}"#);
+    assert!(
+        !error && after.lines().last() == before.lines().last(),
+        "{before} -> {after}"
+    );
+}

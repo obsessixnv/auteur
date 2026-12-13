@@ -690,3 +690,79 @@ fn roughness_is_a_visual_value_with_range_diff_and_director_protection() {
     }
     assert!(parse(&source.replace("2.roughness", "1.roughness")).is_err());
 }
+
+#[test]
+fn contact_refresh_is_optional_protected_and_replayed() {
+    use kernel::{ContactMode, Input, Kernel, Snapshot};
+    let text = "world.contacts fresh
+1.body static
+1.shape box 6 0.12 16
+1.position 0 -0.06 5
+2.body dynamic
+2.shape box 0.145 0.09 0.286
+2.mass 1.2
+2.position 0 0.11 5
+2.velocity 0.2 0 0.7
+2.angular_velocity 1 0.25 1
+world.complete
+";
+    for bad in [
+        "",
+        "smart",
+        "0",
+        "fresh cached",
+        "fresh\nworld.contacts cached",
+    ] {
+        assert!(parse(&text.replace("fresh", bad)).is_err(), "{bad}");
+    }
+    let fresh = parse(text).unwrap();
+    let normal = parse(&text.replace("world.contacts fresh\n", "")).unwrap();
+    assert_eq!(parse(&text.replace("fresh", "cached")).unwrap(), normal);
+    assert!(!to_text(&normal).contains("world.contacts"));
+    assert_eq!(parse(&to_text(&fresh)).unwrap(), fresh);
+    let locked = parse_files(text, "9.fixed world.contacts\n").unwrap();
+    assert_eq!(
+        locked.fixed_by("world.contacts").as_deref(),
+        Some("fixed by 9")
+    );
+    let delta = changes(&normal, &fresh);
+    assert_eq!(delta.len(), 1);
+    assert_eq!(delta[0].key, "world.contacts");
+    let mut old = Kernel::new(&normal.scene);
+    let mut game = Kernel::new(&fresh.scene);
+    let mut live = Kernel::new(&normal.scene);
+    let mut back = Kernel::new(&fresh.scene);
+    let on = edits(&normal.scene, &fresh.scene);
+    let off = edits(&fresh.scene, &normal.scene);
+    assert_eq!(on.len(), 1);
+    assert_eq!(off.len(), 1);
+    let mut different = 0;
+    for tick in 1..=90 {
+        if tick == 2 {
+            live.apply(&on).unwrap();
+            back.apply(&off).unwrap();
+        }
+        for k in [&mut old, &mut game, &mut live, &mut back] {
+            k.step(Input::default());
+        }
+        assert_eq!(game.state_hash(), live.state_hash(), "on at {tick}");
+        assert_eq!(old.state_hash(), back.state_hash(), "off at {tick}");
+        different += usize::from(game.state_hash() != old.state_hash());
+    }
+    assert!(different > 0, "editing contacts changed no motion");
+    for (world, kind, line) in [
+        (&mut game, ContactMode::Fresh, "contacts fresh"),
+        (&mut live, ContactMode::Fresh, "edit 1 contacts fresh"),
+        (&mut back, ContactMode::Cached, "edit 1 contacts cached"),
+    ] {
+        let snap = world.snapshot().to_text();
+        assert!(snap.contains(line));
+        let mut copy = Kernel::restore(&Snapshot::parse(&snap).unwrap()).unwrap();
+        assert_eq!(copy.structure().contacts, kind);
+        for _ in 0..30 {
+            assert_eq!(copy.state_hash(), world.state_hash());
+            copy.step(Input::default());
+            world.step(Input::default());
+        }
+    }
+}
