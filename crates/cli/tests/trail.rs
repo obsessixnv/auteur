@@ -81,6 +81,10 @@ impl Walk {
 }
 
 fn along(shift: f32, origin: f32, code: &[(String, String)]) {
+    course(shift, origin, false, code);
+}
+
+fn course(shift: f32, origin: f32, in_decimal: bool, code: &[(String, String)]) {
     let dir = Path::new("../../scenes/body");
     let mut world = store::load(&dir.join("trail.world")).unwrap();
     let original = store::load(&dir.join("walk.world")).unwrap().scene;
@@ -95,7 +99,15 @@ fn along(shift: f32, origin: f32, code: &[(String, String)]) {
         .iter_mut()
         .filter(|b| b.kind == BodyKind::Dynamic)
     {
-        b.position[0] += origin;
+        if in_decimal {
+            // Match a shift in the authored file, where the original
+            // positions have integer millimetres. Shifting after f32
+            // conversion misses the second fall found by the critic.
+            let mm = (f64::from(b.position[0]) * 1000.).round();
+            b.position[0] = ((mm * 1000. + (f64::from(origin) * 1e6).round()) / 1e6) as f32;
+        } else {
+            b.position[0] += origin;
+        }
     }
     let scene = &world.scene;
     assert_eq!(scene.gravity, [0., -9.81, 0.]);
@@ -176,7 +188,9 @@ fn along(shift: f32, origin: f32, code: &[(String, String)]) {
     let duration =
         (scene.values["ready"] + scene.values["period"] * scene.values["end5"]) as u64 + 150;
     assert!(duration <= 3600);
-    println!("floor {shift:+.3} m, start X {origin:+.3} m, trial {duration} ticks");
+    println!(
+        "floor {shift:+.3} m, start X {origin:+.6} m, decimal {in_decimal}, trial {duration} ticks"
+    );
     for tick in 1..=duration {
         rules.run(&mut k, &Input::default()).unwrap();
         for edit in k.take_edits() {
@@ -308,4 +322,17 @@ fn turn_and_walk_over_the_ramp_and_step_to_five_flags() {
     for origin in [0.001, -0.001] {
         along(0., origin, &code);
     }
+}
+
+#[test]
+fn stay_upright_after_small_changes_in_starting_position() {
+    let code = script::compile(
+        Path::new("../../scenes/body/trek"),
+        &Path::new(env!("CARGO_TARGET_TMPDIR")).join("trail-shifted"),
+    )
+    .unwrap();
+    // Two critic cases, then the turn before the step in a wider sweep.
+    along(0., -0.00001, &code);
+    course(0., -0.0005, true, &code);
+    along(0., 0.0002, &code);
 }

@@ -163,6 +163,8 @@ value.period 44
 value.ready 68
 value.leg 0.7650231
 value.width 0.108
+value.plant 0.111
+value.clear 0.38
 value.lift 0.0893304
 value.lean 0.0206018
 value.omega 3.1210078
@@ -176,7 +178,7 @@ value.ankle_bias 1.097405
 value.balance 0.7763485
 value.rate 0.457326
 value.track 0.6623078
-value.follow 0.5948356
+value.follow 0.65
 value.bank 0.2287227
 value.rollrate 0.0254083
 value.pitch 0.5070439
@@ -186,8 +188,8 @@ value.orient 1.0
 value.place -0.0647224
 value.velocity 0.0099765
 value.slope -0.2262428
-value.rise 0.95
-value.duration 0.78
+value.rise 0.79
+value.duration 0.93
 value.climb 0.0
 value.rolloff 0.0
 value.x1 0.6

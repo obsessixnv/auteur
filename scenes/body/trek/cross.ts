@@ -35,7 +35,7 @@ function course(w:World){
   const i=cap(Math.floor(u),0,N-1), f=cap(u-i,0,1);
   function print(k:number){
     const [x,y,z,face,ramp]=STONES[k+2];
-    const off=k%2===0 ? width : -width;
+    const off=(k%2===0 ? 1 : -1)*val("plant");
     return {sole:v(x+off*Math.cos(face),y,z-off*Math.sin(face)),face,ramp};
   }
   // The reference COM is the two-sided exponential average of successive
@@ -61,9 +61,12 @@ function course(w:World){
   const phase=cap((f-share)/(1-2*share),0,1);
   const blend=ease(phase), lift=Math.sin(phase*Math.PI)**2;
   const edge=c.sole.y-a.sole.y>.12;
-  const height=edge ? ease(phase/.55) : blend;
+  // The toe of the trailing shoe starts almost against the vertical
+  // face. Lift it before driving the knee over the landing.
+  const behind = edge && b.sole.y-a.sole.y>.12;
+  const height=edge ? ease(phase/(behind ? val("clear") : .55)) : blend;
   const rise=mix(a.sole.y,c.sole.y,height)+(edge ? val("step_lift"):val("lift"))*lift;
-  const swing=along(a.sole,c.sole,blend);
+  const swing=along(a.sole,c.sole,behind ? ease((phase-.08)/.92) : blend);
   swing.y=rise;
   const sole={sole:swing,face:mix(a.face,c.face,blend),ramp:mix(a.ramp,c.ramp,blend)};
   const turn=.5*(b.face+mix(a.face,c.face,ease(f)));

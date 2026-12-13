@@ -24,6 +24,8 @@ fn preview(mut k: Kernel, rules: &mut script::Rules, steps: usize, trace: usize)
     let mut last = [None::<(u64, kernel::BodyState)>; 2];
     let mut worst = [0_f64; 2];
     let mut first_bad = None;
+    let mut last_board = [None; 2];
+    let mut ascent = [0_f32; 2];
     let mut peak = [0_f64; 2];
     let mut max_error = 0_f64;
     let mut extreme = 0_f64;
@@ -75,6 +77,12 @@ fn preview(mut k: Kernel, rules: &mut script::Rules, steps: usize, trace: usize)
         both += (touching[0] && touching[1]) as usize;
         for i in 0..2 {
             if let Some(b) = board[i] {
+                if let Some((3, y)) = last_board[i]
+                    && b == 4
+                {
+                    ascent[i] = feet[i].position[1] - y;
+                }
+                last_board[i] = Some((b, feet[i].position[1]));
                 if let Some((old, first)) = last[i] {
                     let delta = sole::skid(&first, feet[i], old) as f64;
                     slip += delta;
@@ -128,7 +136,8 @@ fn preview(mut k: Kernel, rules: &mut script::Rules, steps: usize, trace: usize)
                 + 0.12 * max_error
                 + 0.16 * extreme;
             return format!(
-                "{score:.6} {t} {x:.4} {y:.4} {z:.4} {pitch:.4} {roll:.4} {yaw:.4} {slip:.4} {flight} {both} {max_error:.4} {extreme:.4}"
+                "{score:.6} {t} {x:.4} {y:.4} {z:.4} {pitch:.4} {roll:.4} {yaw:.4} {slip:.4} {flight} {both} {max_error:.4} {extreme:.4} {:.4} {:.4}",
+                ascent[0], ascent[1]
             );
         }
     }
@@ -169,11 +178,19 @@ fn main() {
                         let x = value.parse().unwrap();
                         match key {
                             "shift" => scene.bodies[0].position[2] += x as f32,
-                            "origin" => {
+                            "origin" | "decimal" => {
                                 for b in
                                     scene.bodies.iter_mut().filter(|b| (10..40).contains(&b.id))
                                 {
-                                    b.position[0] += x as f32;
+                                    if key == "decimal" {
+                                        // Shift the authored millimetre positions before rounding to f32.
+                                        b.position[0] = ((f64::from(b.position[0]) * 1000.).round()
+                                            / 1000.
+                                            + x)
+                                            as f32;
+                                    } else {
+                                        b.position[0] += x as f32;
+                                    }
                                 }
                             }
                             "hip_k" | "hip_d" | "foot_k" | "foot_d" => {

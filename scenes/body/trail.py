@@ -54,14 +54,14 @@ def walker():
         result.append(row)
     return result
 
-GAINS = dict(period=44,ready=68, leg=0.7650231, width=HALF, lift=0.0893304,
+GAINS = dict(period=44,ready=68, leg=0.7650231, width=HALF, plant=.111, clear=.38, lift=0.0893304,
              lean=0.0206018, omega=3.1210078, support=0.1462031, lead=1.1771481, arm=0.086029,
              weight=1., knee_bias=1.0129682,hip_bias=0.8938849,ankle_bias=1.097405,
-             balance=0.7763485,rate=0.457326, track=0.6623078, follow=0.5948356,
+             balance=0.7763485,rate=0.457326, track=0.6623078, follow=.65,
              bank=0.2287227, rollrate=0.0254083,
              pitch=0.5070439, pitchrate=0.0184086, step_lift=.085,
              orient=1., place=-0.0647224, velocity=0.0099765,
-             slope=-0.2262428, rise=.95, duration=.78, climb=.0, rolloff=.0)
+             slope=-0.2262428, rise=.79, duration=.93, climb=.0, rolloff=.0)
 
 def build():
     x=z=angle=0.
