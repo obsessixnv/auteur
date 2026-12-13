@@ -2,7 +2,7 @@
 
 | Mission | 1 | 2 | 3 | 4 | 5 |
 | --- | --- | --- | --- | --- | --- |
-| A · A character that moves like a body | Passed | Passed | Not reached | Not reached | Not reached |
+| A · A character that moves like a body | Passed | Passed | Passed | Not reached | Not reached |
 | B · Three playable game prototypes | Passed | Passed | Not reached | Not reached | Not reached |
 | C · Make it look like a game | Passed | Passed | Not reached | Not reached | Not reached |
 | D · From one sentence to a playable game | Passed | Passed | Not reached | Not reached | Not reached |
@@ -600,3 +600,62 @@ sundae lost 1 tick 520 hash 8a5ca275d86513f3 4/4 agree 13 input changes matched,
 piggy lost 0 tick 200 hash 79d33c80f1bfe4ad 4/4 agree 9 input changes matched, cold replay matched 11.4s
 tub lost 1 tick 650 hash fe92002b7d707169 4/4 agree 21 input changes matched, cold replay matched 27.5s
 ```
+
+## Round 3
+
+### A3 · Passed
+
+[Watch all five flags](night-4-films/trail.mp4) · [Measurements and hashes](night-4-trail.txt).
+From rest, turn to 30°, 0°, −40°, 0° and 35° along a 6.98 m route.
+The orange board rises 10°. The step up to the green landing at
+28 seconds is 15 cm high. The walk is slow. The final target is first
+reached at 36.88 seconds. Footholds and heights are known in advance.
+
+**Sceptic's objection.** A character could slide past five marks on one
+carefully chosen floor. The [test](../../crates/cli/tests/trail.rs)
+independently measures the geometry, body headings, displacement during
+contact and in the air, and the change of support at the step. The first
+full trial passed on all three entry floors. I then added two more starts
+and required a close approach facing each mark. The worst closest approach
+over all 25 visits was 3.96 cm. No airborne ticks or ground contacts by
+other body parts. All twelve joints were judged every tick. Each leg
+made 16 lifted swings on each course. Residual slip was 0.64–0.81 m
+per foot over the complete route.
+
+| Change to the starting world | Nearest approach at the worst flag | Farthest from finish in last second | Final hash |
+| --- | ---: | ---: | --- |
+| None | 3.04 cm | 0.9 cm | `fa43eee140262003` |
+| Floor Z +1 mm | 3.82 cm | 1.1 cm | `23c8fb2a0b936057` |
+| Floor Z −1 mm | 3.28 cm | 0.6 cm | `fb88bc606ef13f57` |
+| Body X +1 mm | 2.58 cm | 1.0 cm | `bb7690f675cef0e0` |
+| Body X −1 mm | 3.96 cm | 1.0 cm | `8451afb4a56ec2ae` |
+
+The [approach search](../../scenes/body/balance_fit.py) stopped at or
+before the fourth destination. Early controllers fell during the first
+turn, drifted off the ramp or straightened the lower knee before the
+leading foot had a purchase on the step. Delaying the lift helped the
+upper foot take the load. A longer calibration process exited with
+status 143. Resumed in a shorter batch and checked the same gains on
+seven approaches before the full trial. The A2 flat-floor finding
+remains open on its separate fast, hinge-only controller.
+
+```text
+cargo test --locked --workspace --test ball_motor --test motor --test brace --test stride --no-fail-fast -- --nocapture
+peak resultant from angular momentum 5.94005/6 Nm at 1..48 substeps
+12 passed, 0 failed
+cargo test --locked --workspace --test trail -- --nocapture
+low 1.092 m, up 0.994, changes 30, airborne 0 longest 0, other contacts None, last 0.009 m
+16 swings, lifted 7.131 m, skid 0.676 m, board ticks [511, 125, 650, 556], stepped true
+16 swings, lifted 7.057 m, skid 0.692 m, board ticks [528, 122, 585, 595], stepped true
+test result: ok. 1 passed; 0 failed
+eng film scenes/body/trail.world --rules scenes/body/trek --out target/night4/a3-trail --size 960x540 --ticks 2418 --hashes target/night4/a3-trail.hashes
+2419 pictures, mean 21.0 ms and worst 1276.3 ms each
+ok tick 2418 hash fa43eee140262003
+2419 PNGs identical. SHA256 c01b9f07a68e7b882364f868141ca420c8894946069a7592252f968464e2004c
+```
+
+[0048](../decisions/0048-ball-motors.md) is provisional, chosen
+unattended. Undo by removing the optional ball motor module and its
+field and command. [0049](../decisions/0049-trail.md) is also provisional,
+chosen unattended. Undo by selecting the separate flat course and
+`stride` rules.
