@@ -134,3 +134,39 @@ displayed state hashes, checks every input transition against its
 source file, then verifies a cold replay. It repeats the checks with
 a host trying all the shared keyboard shortcuts while its guests idle.
 Those runs must lose.
+
+## Measuring the controls
+
+The [scripted teams](party_players.rs) read the visible captions after
+each tick. Compare a team following them with one making a consistent
+mistake. The [experiment design](../docs/decisions/0060-scripted-teams.md)
+gives the reaction times. These results measure the scripts. A human
+playtest is still needed.
+
+From the repository root, build the CLI and the experiment. The second
+number in the trial command is the number of workers. It changes how
+many independent worlds run at once.
+
+```sh
+cargo build --locked --workspace --bin eng --example party_trials
+cargo test --locked --workspace --test players
+target/debug/examples/party_trials 100 4 target/party-trials
+python3 -B games/party_replay.py --collect target/party-trials
+```
+
+This plays each level 100 times for each strategy, saves a log per
+session and checks three replays per group in separate processes.
+The last command writes `target/party-trials/night-4-players.csv` with
+a row per trial. The finish column is the first tick with an outcome.
+The hash is from the following tick, when the tally appears. Replace
+the vertical bars in the last column with line breaks to get a normal
+input log.
+
+To check the [saved night 4 runs](../docs/milestones/night-4-players.csv)
+without running the teams again, use `python3 -B games/party_replay.py`.
+Add `--all` for every replay. [Watch trial 98](../docs/milestones/night-4-films/choices.mp4)
+with four seats on the first level of each game.
+
+For a short diagnostic run, append a game name and optionally a level
+number to the trial command. Use a separate output directory. The CSV
+check always requires all games, levels, strategies and 100 trials each.

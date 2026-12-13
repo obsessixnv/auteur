@@ -3,7 +3,7 @@
 | Mission | 1 | 2 | 3 | 4 | 5 |
 | --- | --- | --- | --- | --- | --- |
 | A · A character that moves like a body | Passed | Passed | Passed | Failed | Not reached |
-| B · Three playable game prototypes | Passed | Passed | Passed | Not reached | Not reached |
+| B · Three playable game prototypes | Passed | Passed | Passed | Passed | Not reached |
 | C · Make it look like a game | Passed | Passed | Passed | Not reached | Not reached |
 | D · From one sentence to a playable game | Passed | Passed | Passed | Not reached | Not reached |
 | E · No red left | Passed | Passed | Not reached | Not reached | Not reached |
@@ -1051,3 +1051,92 @@ The earlier Windows change has now cleared all six jobs on both
 [`3f52f19`](https://github.com/obsessixnv/auteur/actions/runs/49058740379)
 and [`6aeb34d`](https://github.com/obsessixnv/auteur/actions/runs/49060379320).
 These runs predate A4.
+
+### B4 · Passed
+
+[Side-by-side film](night-4-films/choices.mp4) · [all 1,800 results and inputs](night-4-players.csv) · [scripted teams](../../games/party_players.rs) · [replay check](../../games/party_replay.py)
+
+**Sceptic's objection.** One winning log, one idle team and 100 replays
+would prove very little about playing the games. The teams see only
+captions from the previous tick. Both use the same menu, seats and
+reaction schedule. The first two calls cover all 100 combinations of
+two delays, each with a ten-tick range. The rest vary with the trial.
+Each group has 34 two-seat, 33 three-seat and 33 four-seat sessions.
+Every group has 100 distinct plays with the menu removed and 100
+distinct final hashes.
+
+All nine levels gave **100/100 wins** to the team following the cues
+and **0/100** to the team making a consistent mistake. The bad cooks
+hit the candy on throw two. The pilots leaning against the arrow
+crashed before the second gust. The team pumping only across the tub
+kept going until the bell. It sometimes cleared two bubbles. It never
+finished a bath. Winning progress, sound tick, outcome and the next
+frame's score had to agree. The experiment covered 1,413,061 ticks,
+including the menu and scoreboards. These rates say how the scripts
+played. Human play is still unmeasured.
+
+```text
+cargo test --workspace --locked --test players -- --nocapture
+test result: ok. 3 passed; 0 failed
+cargo build --locked --workspace --bin eng --example party_trials
+target/debug/examples/party_trials 100 14 target/night4/b4-all piggy
+target/debug/examples/party_trials 100 14 target/night4/b4-all tub
+target/debug/examples/party_trials 100 12 target/night4/b4-all tub 3
+target/debug/examples/party_trials 100 12 target/night4/b4-all sundae
+# After combining the six complete groups for each game
+python3 -B games/party_replay.py --collect target/night4/b4-all --workers 10
+piggy 1 follow 100/100 won, 100 plays, median 12.02 s
+piggy 1 mistake 0/100 won, 100 plays, median 1.43 s
+piggy 2 follow 100/100 won, 100 plays, median 19.33 s
+piggy 2 mistake 0/100 won, 100 plays, median 1.43 s
+piggy 3 follow 100/100 won, 100 plays, median 33.50 s
+piggy 3 mistake 0/100 won, 100 plays, median 1.43 s
+sundae 1 follow 100/100 won, 100 plays, median 6.65 s
+sundae 1 mistake 0/100 won, 100 plays, median 2.02 s
+sundae 2 follow 100/100 won, 100 plays, median 13.30 s
+sundae 2 mistake 0/100 won, 100 plays, median 2.02 s
+sundae 3 follow 100/100 won, 100 plays, median 26.60 s
+sundae 3 mistake 0/100 won, 100 plays, median 2.02 s
+tub 1 follow 100/100 won, 100 plays, median 2.42 s
+tub 1 mistake 0/100 won, 100 plays, median 10.02 s
+tub 2 follow 100/100 won, 100 plays, median 9.87 s
+tub 2 mistake 0/100 won, 100 plays, median 18.35 s
+tub 3 follow 100/100 won, 100 plays, median 28.52 s
+tub 3 mistake 0/100 won, 100 plays, median 35.02 s
+54 complete replays matched the outcome tick, cue, score, progress, on-screen tally and hash.
+```
+
+Use the [single-command trial run](../../games/PARTY.md#measuring-the-controls)
+to regenerate all groups together. On this host two long runs
+received SIGTERM, first after 1,000 completed trials and
+again after 500 complete Tub Club trials. The source of the signal is unknown.
+The recorded groups came from separate runs with 12 or 14 workers.
+Replayed all of Sundae and Piggy, then ran the full last Tub level in
+its own process. All 1,000 earlier results and 1,098 earlier input
+streams matched. The repeated group of 100 Tub wins matched too.
+No partial group counts. An early pump test assumed the second bath
+had the first bath's delays. It now checks every tick of both seat
+schedules, including the staggered second reaction and a pair of
+repeating delays.
+
+The [independent check](../../games/party_replay.py) opens a fresh
+`eng live` for trials 97, 98 and 99 of every group. It looks on both
+sides of the recorded terminal tick. It separately rejected changed
+inputs, outcome, score, finish time and a false hash. The film pairs
+the six runs of trial 98 on level one. Each column holds the last
+frame when its team finishes. All 2,288 original PNGs matched a
+second render byte for byte. FFmpeg decoded 2,007 frames of the
+comparison in 33.45 s of film. Concurrent renders averaged 29.6–62.2
+ms per picture. Eleven of twelve exceeded the 40 ms film budget
+under the 14-worker load.
+
+[0060](../decisions/0060-scripted-teams.md) is provisional, chosen
+unattended. Undo by replacing the players in `games/party_players.rs`.
+No game, engine, dependency, timeout or tolerance changed.
+
+**Separate CI findings.** [The Ubuntu lobby run](https://github.com/obsessixnv/auteur/actions/runs/49062605825/job/150917493924)
+stopped both Sundae and Piggy rules at 250 ms on `0a18c04`.
+Both passed in the [next Ubuntu job](https://github.com/obsessixnv/auteur/actions/runs/49064884187/job/150924745164).
+The intermittent rule deadline failure stays open. That next job and
+[macOS](https://github.com/obsessixnv/auteur/actions/runs/49064884187/job/150924745419)
+both reproduced the outstanding A4 failure on blow six.
