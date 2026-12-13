@@ -78,7 +78,10 @@ def edition():
 
 
 def build():
-    files = edition()
+    return stage(edition())
+
+
+def stage(files):
     # Content-address the scratch copy so a second build never changes
     # a running host. Refuse to overwrite any local modifications.
     bundle = hashlib.sha256()

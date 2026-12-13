@@ -21,7 +21,7 @@ def log(events):
 
 
 class Flight(Game):
-    def __init__(self, path):
+    def __init__(self, path, finish=WIN):
         # The course has no author score. Check the original two proofs'
         # tick and score targets independently of the new state hashes.
         self.game = path
@@ -38,7 +38,7 @@ class Flight(Game):
         assert len(self.pairs)==10
         for (start,p,key),(end,q,release) in self.pairs:
             assert p==q and start<end and release=="-"+key[1:]
-        self.winner = {"ticks": WIN, "state": self.run(self.win,WIN)["hash"]}
+        self.winner = {"ticks": finish, "state": self.run(self.win,finish)["hash"]}
         self.loser = {"ticks": LOSS, "state": self.run(self.loss,LOSS)["hash"]}
 
     def crew(self, *holds):

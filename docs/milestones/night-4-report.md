@@ -2895,3 +2895,41 @@ visible hit going uncounted. [Decision 0090](../decisions/0090-duet.md)
 sets the tests in advance. Keep both earlier versions and try a
 separate course. Omit the new module to undo it. No change to a
 recorded author score.
+
+**The basket has to rise while the pilot stays low.** The first cut
+put the high bell inside the burner's outline. A smaller blue bell
+now fits between the burner and the raised basket. The 650-point route
+touches it at tick 982 instead of 986. At this height the [bridge
+calculation](night-4-fanfare/duet/proof.py) also excludes short
+repeated taps on copied controls. The low and high ring can only
+happen with the balloon under the bridge, even after shifting either
+stream 50 ticks. The controller never compares input histories.
+
+```text
+python3 -B docs/milestones/night-4-fanfare/duet/proof.py
+Bridge [31.000, 40.600] m, including both shifts and history [31.366, 40.144] m.
+Height band 0.06000 m. |v| <= 0.0329565 m/tick.
+Line length must go from >= 2.0290 to <= 1.7290 m.
+Required haul >= 0.30000 m. Copied controls at most 0.22850 m. Margin 0.07150 m.
+python3 -B docs/milestones/night-4-fanfare/duet/controls.py
+category total won lost
+win 1 1 0
+lose 1 0 1
+copy 101 0 101
+old-copy 3 0 3
+old-both 3 0 3
+omit 10 0 10
+start 20 20 0
+duration 20 20 0
+independent 25 25 0
+graze 4 3 1
+shortcut 7 0 7
+late 1 0 1
+unexpected 0 []
+```
+
+The [196 runs](night-4-fanfare/duet/controls.py) cover both old
+copied rhythms, the new pilot copied up to 50 ticks in either
+direction and a late winch. They include the original visible miss
+at ticks 319–367. It now rings. Vent until 365 and the pilot has
+to descend farther.
