@@ -1,0 +1,138 @@
+"""Score observed movement without relying on the planner's footholds."""
+from itertools import groupby
+import math
+from courses import demand
+
+
+def runs(rows,predicate):
+    return [list(group) for match,group in groupby(rows, predicate) if match]
+
+
+def airborne(r):
+    return r['left']==r['right']==0
+
+
+def steps(rows):
+    results = []
+    for side in ['left','right']:
+        toe = side[0]
+        for group in runs(rows,lambda r:r[side]==0):
+            start,end = int(group[0]['t'])-2,int(group[-1]['t'])
+            if start<0 or end>=len(rows) or len(group)<3:
+                continue
+            advance = rows[end][toe+"z"]-rows[start][toe+"z"]
+            if advance>.14 and max(r[toe+'sole'] for r in group)>.025:
+                results.append((end+1,side))
+    return sorted(results)
+
+
+def alternations(plant):
+    return sum(a[1]!=b[1] for a,b in zip(plant,plant[1:]))
+
+
+def sprint(trial,rows,boards,control):
+    del boards,control
+    # More than 4 m of displacement at a run, while steering. Measure
+    # the whole interval including the slow portions of each step.
+    first,last = rows[143],rows[311]
+    distance = math.hypot(last['px']-first['px'],last['pz']-first['pz'])
+    average = 60*distance/(last['t']-first['t'])
+    flights = [g for g in runs(rows[143:312],airborne) if len(g)>=2 and
+               any(min(r["lsole"],r["rsole"])>.001 for r in g)]
+    legs = [(t,side) for t,side in steps(rows) if 144<t<=312]
+    changes = alternations(legs)
+    delta = last['px']-trial.origin[0]
+    info = f"stride_m {distance:.5f} m/s {average:.5f} flights {len(flights)} changes {changes} turn_m {delta:.4f}"
+    demand(average>=1.5 and distance>=4. and len(flights)>=4 and changes>=4,info)
+    return info
+
+
+def gap(trial,rows,boards,control):
+    del control
+    near,far = boards[0].end,boards[1].start
+    before = rows[trial.start-1]
+    demand(before['left']==before['right']==1 and max(before['lfront'],before['rfront'])<=near,"not on approach")
+    spans = [g for g in runs(rows,airborne) if len(g)>=5]
+    demand(len(spans)==1,f"long flight count {len(spans)}")
+    air = spans[0]
+    take,land = int(air[0]['t'])-2,int(air[-1]['t'])
+    demand(take>=trial.start and land<len(rows),"incomplete jump")
+    clearance = max(min(r['lsole'],r['rsole']) for r in air)
+    margin = min(min(r["lback"],r["rback"])-far for r in rows[-60:])
+    vz = rows[take]['cvy']
+    # Also check that vertical velocity changes under normal gravity in
+    # the middle of the flight. A temporary support cannot earn a jump.
+    gravity = (air[-2]['cvy']-air[1]['cvy'])*60/(len(air)-3)
+    info = (f"unsupported {len(air)} clearance {clearance:.4f} margin {margin:.5f} "
+            f"launch {vz:.4f} gravity {gravity:.4f} crossing {rows[take]['cz']:.4f} {rows[land]['cz']:.4f}")
+    demand(rows[take]["cz"]<=near and rows[land]["cz"]>=far and
+           max(rows[take]["left"],rows[take]["right"])==1 and
+           max(rows[land]["left"],rows[land]["right"])==2 and
+           clearance>.03 and margin>0. and vz>.25 and abs(gravity+9.81)<.1,info)
+    return info
+
+
+def ascent(trial,rows,boards,control):
+    del trial,control
+    demand(not any(map(airborne,rows)), "jumped over a board")
+    contacts=[]
+    for side in ["left","right"]:
+        history=[int(b) for b,_ in groupby(int(r[side]) for r in rows if r[side])]
+        demand(history==[1,2,3,4], f"{side} boards {history}")
+        for i,b in enumerate(boards,1):
+            # Reject a mere brush against the end of a board. Each shoe
+            # has to support the hiker well inside each level.
+            stance = [r for r in rows if r[side]==i and b.start+.07<r[side[0]+"z"]<b.end-.07]
+            demand(len(stance)>=8,f"board {i} {side} {len(stance)} contact ticks")
+            contacts.append(len(stance))
+    top = boards[-1].low
+    demand(all(abs(r[key]-top)<.02 for key in ["lsole","rsole"] for r in rows[-60:]),"top shoe height")
+    return "stance "+" ".join(map(str,contacts))+f" top_m {top:.6f}"
+
+
+def shove(trial,rows,boards,control):
+    del boards
+    plant = steps(rows)
+    response=[]
+    for start,direction in trial.pushes:
+        perturbation=max(direction*(r["px"]-q["px"]) for r,q in
+                         zip(rows[start:start+45],control[start:start+45],strict=True))
+        moved = rows[start+179]['pz']-rows[start+14]['pz']
+        prior = rows[start-1]['pz']-rows[start-61]['pz']
+        after = [(t,side) for t,side in plant if start+15<t<=start+180]
+        changes = alternations(after)
+        info = f"push {direction*100}@{start} x {perturbation:.5f} before {prior:.4f} after {moved:.4f} changes {changes}"
+        demand(perturbation>.02 and moved>.5 and prior>.14 and changes>=2,info)
+        response.append(info)
+    demand(max((len(g) for g in runs(rows,airborne)),default=0)<=2,"lost support")
+    return " ".join(response)
+
+
+def score(trial,boards,observed,idle,control):
+    rows,stats=observed
+    stationary,s=idle
+    demand(not int(s['bad']) and not int(s['judges']), "counterfactual fell")
+    displacement=max(math.hypot(r["px"]-trial.origin[0],r["pz"]-trial.origin[1]) for r in stationary)
+    demand(displacement<.15 and max(r['left']+r['right'] for r in stationary)<=2,
+           f"moved without request {displacement:.4f}")
+    demand(stats["trace"]!=s["trace"],"same outcome without input")
+    demand(not int(stats["bad"]) and not int(stats["judges"]),f"fall at {stats['bad']} judges {stats['judges']}")
+    demand(float(stats["height"])>1.0 and float(stats["up"])>.8, "upright torso")
+    demand(float(stats["torque"])<=1. and float(stats["anchor"])<.01,
+           f"torque {stats['torque']} joint separation {stats['anchor']}")
+    if control:
+        empty,reference=control
+        demand(not int(reference['bad']) and not int(reference['judges']),"failed no-load run")
+        demand(empty[:trial.pushes[0][0]]==rows[:trial.pushes[0][0]],"moved before impact")
+    checks={"sprint":sprint,"gap":gap,"ascent":ascent,"shove":shove}
+    info=checks[trial.name](trial,rows,boards,control[0] if control else None)
+    stop = (trial.start+80 if trial.name=="gap" else trial.release)+120
+    rest = rows[stop-1:]
+    demand(len(rest)>=61,"short stop")
+    demand(all(r["left"]==r["right"]==len(boards) for r in rest),"unsupported stop")
+    peak=drift=0.
+    for x,z,vx,vz in [('px','pz','vx','vz'),('chest_x','chest_z','chest_vx','chest_vz')]:
+        peak=max(peak,max(math.hypot(r[vx],r[vz]) for r in rest[1:]))
+        drift=max(drift,max(math.hypot(r[x]-rest[0][x],r[z]-rest[0][z]) for r in rest[1:]))
+    demand(peak<.15 and drift<.05,f"stop speed {peak:.5f} drift {drift:.5f}")
+    return f"{info} stopped {peak:.5f} drift {drift:.5f} idle {displacement:.4f}"

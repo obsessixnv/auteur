@@ -166,9 +166,10 @@ stream paths to undo. No director action needed.
 ### Round 1 review
 
 A fresh critic worked against `3f0f77b`. Two independent checks
-investigated the walking inputs and asset files. The first full
-workspace run reported `330 passed 0 failed 0 ignored`. Those tests
-missed the following problems. D1 was the critic's weakest result.
+investigated the walking inputs and asset files. The first workspace
+run overlapped a rebuild. A separate [repeat after the repairs](night-5/round-1/workspace.txt)
+reported `330 passed 0 failed 0 ignored`, including the long trials.
+The original suite missed the following problems. D1 was the critic's weakest result.
 
 | Rung | Sceptic's objection | What now holds | Provisional change and undo |
 | --- | --- | --- | --- |
@@ -188,3 +189,21 @@ remain untested.
 **A2 in progress.** [Tests and limits](../decisions/0097-summit.md)
 were set before attempting the complete obstacle trials. The four
 movements use the same free character.
+
+*One successful take could hide a fall on the next press.* In the
+[first gap test](night-5/summit/first-gap.txt), 18/20 held. Seed
+64112 bounced for five ticks. Joint separation reached 12.168 mm
+on 64115 against a 10 mm limit. Both crossed the opening. The
+[first paired pushes](night-5/summit/first-push.txt) held 18/20.
+Starts 64106 and 64118 fell at ticks 525 and 455. The second
+strike arrived close to left-foot touchdown in both.
+
+The climb scored 1/20, then 0/20, then 20/20 in development.
+Its [third trial on fresh inputs](night-5/summit/third-ascent.txt)
+held 19/20. On 64116 a heel touched the lower board again.
+Pausing at the seam also exposed a fall on resuming. Matching
+all 22,353 replay states did not prevent that contact regression.
+The ascent keeps its original order, distance and speed checks.
+[0097](../decisions/0097-summit.md) is provisional, chosen
+unattended. Use the original helm course to undo. No director
+action needed.

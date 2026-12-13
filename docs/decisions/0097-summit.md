@@ -68,3 +68,28 @@ ends of the rotated shoes and the number of motor requests so far.
 
 Run `cargo build --locked -p cli --example summit`, then
 `python3 -B docs/milestones/night-5/summit/edits.py` from the root.
+
+## Test the combined result
+
+The [independent run](../milestones/night-5/summit/check.py) reads
+[contacts and speeds](../milestones/night-5/summit/measure.py) on
+every tick. [The inputs](../milestones/night-5/summit/courses.py)
+move the character and the lane separately, delay the start, vary
+hold length and change either the turn or the load where applicable.
+The first twenty trials of each action use the same seed numbers
+64101–64120. Keep all of them after a failure. A full rung trial
+includes all four actions, even when the four tests run concurrently.
+Stop after five failed versions in a round. A short training prefix
+cannot count as a pass.
+
+Compare both the terminal hash and an independent digest of every
+state. Check the number of motor requests and reject a maximum
+joint separation of 1 cm or more. Check chest height above 1 m and
+upward projection over 0.8. Both feet must visit each board in order.
+A rebound of five ticks fails a jump. Detect a real shove by measuring
+the signed difference from an unloaded walk with the same commands.
+Only the test harness may issue the 100 N stream.
+
+To reproduce, build the measuring tool and `eng`. From the root, run
+`python3 -B docs/milestones/night-5/summit/check.py all --jobs 4`,
+or use one of `sprint`, `gap`, `ascent`, `shove` in place of `all`.
