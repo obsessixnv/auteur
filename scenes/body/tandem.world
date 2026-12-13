@@ -4,7 +4,7 @@ world.substeps 48
 1.body static
 1.shape box 6 0.12 16
 1.position 0 -0.06 5
-1.colour 0.15 0.45 0.47
+1.colour 0.32 0.66 0.66
 2.body static
 2.shape box 0.105 1.075 0.3
 2.position -1.055 0.5375 0.322
@@ -355,7 +355,40 @@ value.level 0.6
 value.trim 0.0
 value.lane 0.495
 value.share 10.0
+200.label 0 M
+200.size 0.115
+200.position 0.985 .08 0
+201.label 1 M
+201.size 0.115
+201.position 0.985 .08 1
+202.label 2 M
+202.size 0.115
+202.position 0.985 .08 2
+203.label 3 M
+203.size 0.115
+203.position 0.985 .08 3
+204.label 4 M
+204.size 0.115
+204.position 0.985 .08 4
+205.label 5 M
+205.size 0.115
+205.position 0.985 .08 5
+206.label 6 M
+206.size 0.115
+206.position 0.985 .08 6
+207.label 7 M
+207.size 0.115
+207.position 0.985 .08 7
+208.label 8 M
+208.size 0.115
+208.position 0.985 .08 8
+209.label 9 M
+209.size 0.115
+209.position 0.985 .08 9
+210.label 10 M
+210.size 0.115
+210.position 0.985 .08 10
 90.view 38
-90.position 3.6 1.7 2.5
-90.target 0 .92 .14
+90.position 2.01495891 1.53 3.44061588
+90.target 0 .91 .16
 world.complete

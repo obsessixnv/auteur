@@ -1,4 +1,5 @@
 """Pick up a crate from two end supports. Deliver it to a narrow work table."""
+from math import cos, sin
 from trail import ROOT, GAINS, walker
 
 # Same 70 kg, 13-part bodies and motor limits used on the hill.
@@ -26,7 +27,7 @@ def stage(team):
         if kg is not None:
             lines.append(f"{i}.mass {kg}")
 
-    box(1,(6,.12,16),(0,-.06,5),"0.15 0.45 0.47")
+    box(1,(6,.12,16),(0,-.06,5),"0.32 0.66 0.66")
     offset = HALF if team else 0
     kg = 20 if team else 5
     # End supports leave the entire lane clear once the load is lifted.
@@ -41,7 +42,13 @@ def stage(team):
         lines.extend(walker(100*i,(x,0,0)))
     for k,v in dict(CARRY, lane=offset, share=kg/(1+team)).items():
         lines.append(f"value.{k} {v}")
-    lines.extend(["90.view 38","90.position 3.6 1.7 2.5","90.target 0 .92 .14","world.complete"])
+    # Fixed metre marks give the viewer a reference for the footfalls.
+    for i in range(11):
+        j=200+i
+        lines.extend([f"{j}.label {i} M",f"{j}.size 0.115",f"{j}.position {offset+.49} .08 {i}"])
+    radius=3.85 if team else 3.45
+    lines.extend(["90.view 38",f"90.position {radius*cos(1.02):.8f} 1.53 {.16+radius*sin(1.02):.8f}",
+                  "90.target 0 .91 .16","world.complete"])
     name = "tandem" if team else "parcel"
     (ROOT/f"{name}.world").write_text("\n".join(lines)+"\n")
     fixed=" ".join(line.split(".")[0] for line in lines if ".body " in line or ".joint " in line)

@@ -62,10 +62,15 @@ rule("deliver",w=>{
   if(lane)carry(100,lane);
   const cam=w.view(90);
   if(cam) {
-    const moving=ease((route.u+2)/6)*ease((route.N+2-route.u)/6);
-    const orbit=mix(.28,lane?1.18:.82,moving);
-    const radius=lane?4.7:3.72;
+    const lift=ease((w.tick-80)/172), side=ease((w.tick-330)/320);
+    const across=ease((w.tick-890)/800), table=ease((w.tick-finish+420)/340);
+    const retire=ease((w.tick-finish-100)/360);
+    const profile=lane ? .70:.24;
+    const orbit=1.02+.35*lift+(profile-1.37)*side+(1.33-profile)*across
+                +((lane ? .79:.30)-1.33)*table+.48*retire;
+    const height=1.53-.52*lift+.94*side+.43*across-1.14*table+.9*retire;
+    const radius=lane?3.85:3.45;
     const z=route.ref.z+.16;
-    cam.look(v(radius*Math.cos(orbit),1.69+.55*moving,z+radius*Math.sin(orbit)),v(0,.91,z));
+    cam.look(v(radius*Math.cos(orbit),height,z+radius*Math.sin(orbit)),v(0,.91,z));
   }
 });
