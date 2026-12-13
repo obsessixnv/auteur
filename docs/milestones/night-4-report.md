@@ -5,7 +5,7 @@
 | A · A character that moves like a body | Passed | Passed | Passed | Failed | Not reached |
 | B · Three playable game prototypes | Passed | Passed | Passed | Passed | Not reached |
 | C · Make it look like a game | Passed | Passed | Passed | Passed | Not reached |
-| D · From one sentence to a playable game | Passed | Passed | Passed | Not reached | Not reached |
+| D · From one sentence to a playable game | Passed | Passed | Passed | Passed | Not reached |
 | E · No red left | Passed | Passed | Not reached | Not reached | Not reached |
 
 Started on 13 December 2026 on `night/4`, from `night/3` at `f06d633`.
@@ -1186,3 +1186,72 @@ sideways emission and backwards seek check. The two independent
 [0061](../decisions/0061-effects.md) is provisional, chosen unattended.
 Omit `w.effect` calls to undo the presentation change. Burst data
 affects the frame hash while present and never participates in physics.
+
+### D4 · Passed
+
+[Original problems and fixes](night-4-authors/repairs.md) · [new games and films](night-4-authors/repeat/README.md) · [commands and scores](night-4-authors/repeat/d4.txt)
+
+All ten original briefs went to new authors in empty rooms with the
+same revised guide and server at `08fd8a9`. **10/10** could be won
+and lost. The median for a first verified pair was **222.33 s**,
+against 230.66 s originally. The games differed enough that this
+comparison alone cannot tell us whether the changes saved time.
+
+**Sceptic's objection.** Ten passes could conceal the same bad
+authoring experience. The original guide did not explain clipping
+limits. The loaded body count survived removals. The new status
+command follows runtime additions and removals and gives the actual
+renderer limit when a caption clips. Before the fix a two-body
+world that lost a body still said `bodies 2 joints 0 intents 0`.
+After it both protocols reported 2, 1, 3. The original game with
+208 bodies now reports 178 after the third pickup, with unchanged
+hash `c35fae7f4c5618fa`. A scan reproduced 79 clipped frames on
+the original early marble game. Every tick of the second batch
+was clear of that warning. The post office still has a parcel
+briefly crossing the instruction. A length check cannot see that.
+
+Eight authors revised their work after the timed pair. Played both
+versions through windows and checked every capture against its own
+MCP answer. Removing each player ruled out a win. Both harbour games
+also reproduced both outcomes with independent players over loopback.
+Delaying one control by up to six ticks left 28/30 wins. Two late
+burns crashed the lander. Recordings exercised the controls. No
+human or physical controller was present.
+
+Two of the 87 launches hit a film error in the rooftop game.
+Two pairs of faces shared the same depth.
+In a still frame nine pixels alternated colours. Restored both
+failed MCP sessions from their launch files and replayed every
+request after fixing draw order. Both now render and the entire
+391-frame game film matches twice. A third launch failed TypeScript
+on a read-only vector and the author corrected it. Added examples
+for this, projection, shadows, last-frame controls and recorded clicks
+after the ten authors finished. The original tapes are intact.
+
+```text
+python3 -B docs/milestones/night-4-authors/score.py repeat
+repeat 10/10 cold replay pairs
+Median time to both outcomes 222.33 s
+python3 -B docs/milestones/night-4-authors/timing.py repeat --originals
+All 10 original room manifests, guide copies and transcripts matched
+Median of 10 first playable pairs 222.333786699 s
+python3 -B docs/milestones/night-4-authors/captions.py repeat --earliest
+repeat earliest 20 runs matched, 10711 ticks, 17788 control appearances, 0 clip warnings
+python3 -B docs/milestones/night-4-authors/captions.py repeat
+repeat submitted 20 runs matched, 10642 ticks, 17186 control appearances, 0 clip warnings
+python3 -B docs/milestones/night-4-authors/previews.py
+Recovered eff21301f9e6 tick 1 9f0f40a17214b0dd
+Recovered 51b4d5397707 tick 361 aef91df99ebb009f
+391 PNGs identical. SHA256 a3ef520cdf97d081ec9e03b038eaddeca120d523bb34c92ea657f93bfa5a087c
+cargo test --workspace --locked --test render -- the_same_world_gives_the_same_pictures_twice --nocapture
+before: the renderer did not settle on one picture in 200 frames
+after: 1 passed 0 failed
+cargo test --workspace --locked --test render --test sky --test film --test effects --test m4 --test rules --test play --test levels --lib --no-fail-fast -- --nocapture
+78 passed 0 failed 0 ignored 0 skipped
+```
+
+[0040](../decisions/0040-author-trial.md), [0062](../decisions/0062-live-captions.md)
+and [0063](../decisions/0063-draw-order.md) are provisional, chosen
+unattended. Undo the recorder by running MCP directly. Drop the
+caption warning by removing the status call. Restore compacted GPU
+draws by removing the feature exclusion in `style::device_settings`.
