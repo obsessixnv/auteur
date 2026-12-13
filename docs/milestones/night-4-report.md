@@ -6,7 +6,7 @@
 | B · Three playable game prototypes | Passed | Not reached | Not reached | Not reached | Not reached |
 | C · Make it look like a game | Passed | Not reached | Not reached | Not reached | Not reached |
 | D · From one sentence to a playable game | Passed | Not reached | Not reached | Not reached | Not reached |
-| E · No red left | Not reached | Not reached | Not reached | Not reached | Not reached |
+| E · No red left | Failed | Not reached | Not reached | Not reached | Not reached |
 
 Started on 13 December 2026 on `night/4`, from `night/3` at `f06d633`.
 The original cutoff of 09:00 Europe/Prague, 08:00 UTC, is a checkpoint after the director asked to keep going. Game traffic stays on this machine. Only the working branch goes to the existing Git remote.
@@ -217,3 +217,38 @@ first 09 lost 289 1 8a8ed4ea6cf319e4 capture matched same as authored
 
 [0040](../decisions/0040-author-trial.md) is provisional, chosen
 unattended. Undo by removing the timing relay and launching MCP directly.
+
+### E1 · Failed after five attempts
+
+**Sceptic.** A repeat packet could look like another collision. Count
+only contacts between moving bodies beginning in the host physics.
+Kept the original test, peer motion, scene, clocks, loss, seeds, collision
+finder and thresholds. Added independent tests for stretched taps during
+jitter and lost taps during joining. The network still needs work.
+
+[Output for all five attempts](night-4-join.txt). A four-sample startup
+fixed a doubled tap but yielded three collisions. Sending on every frame
+from launch lost coverage before the middle client left. A six-sample
+backlog produced five events at 100 ms but missed the shove limit by
+0.304 m. Retaining one held sample plus changes preserved taps and both
+control runs. A four-sample backlog broke the 200 ms shove limit and
+still missed the 100 ms contact minimum. Kept attempt four, with the
+100 ms failure visible. No further attempt this round.
+
+```text
+cargo test --locked --workspace --test jitter --test m5 --test traffic --test link --no-fail-fast -- --nocapture
+extra 3, used [7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18], tap lasted 1 tick(s)
+lag 6, first press consumed at 10
+100 ms: repeat identical, 900 hashes equal with hostile peer, 762 messages refused
+the session should have collisions: [Event { tick: 1, body1: 20, body2: 21 }, Event { tick: 262, body1: 11, body2: 13 }, Event { tick: 718, body1: 11, body2: 12 }]
+test result: FAILED. 6 passed; 1 failed
+```
+
+| Lag | Other m | Own m | Near m | Shoved m | Contacts |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 40 ms | 0.02516 | 0.00656 | 0.21808 | 0.32312 | 5 |
+| 100 ms | 0.01832 | 0.04157 | 0.49549 | 0.58642 | 3 |
+| 200 ms | 0.02104 | 0.03524 | 0.93759 | 0.76142 | 4 |
+
+[0041](../decisions/0041-input-admission.md) is provisional, chosen
+unattended. Undo by restoring the client, host and queue from `cbea235`.
