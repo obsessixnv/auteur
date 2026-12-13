@@ -2983,3 +2983,26 @@ are scripted trials. They do not measure human play or establish
 that one person could never play both seats. The original D5 rates
 and the failed first-launch objections are unchanged. Undo via
 [0090](../decisions/0090-duet.md) by playing the two-bell course.
+
+### Round 11 critique · Identical press times can still win
+
+The critic checked `6bcd8bd..680a4eb`. The bound on a fixed
+shift of both press and release still holds. A broader claim that
+the players cannot share a rhythm fails. I reproduced both of the
+critic's input logs byte for byte and [published the constructions](night-4-fanfare/duet/rhythm.py).
+The matched controls use exactly the same taps but release together.
+The difference in time held accounts for the entire net haul.
+
+```text
+python3 -B docs/milestones/night-4-fanfare/duet/rhythm.py
+22 pairs. Release 0 ticks later. Net haul 0.000 m. lost 400 4327e06b8e3c48f1
+22 pairs. Release 1 ticks later. Net haul 0.792 m. won 650 c79f94e38bf876fe
+4 pairs. Release 0 ticks later. Net haul 0.000 m. lost 400 2aa88187d5b8b4bb
+4 pairs. Release 6 ticks later. Net haul 0.864 m. won 650 3d4edec642a9f416
+```
+
+All six films also matched the committed bytes on another pair
+of cold runs. The guide example accepted all ten submissions and
+rejected all six malformed worlds. The two real launch errors still
+reproduced. The six first-launch and exchange regression tests
+passed. No change to the author counts.

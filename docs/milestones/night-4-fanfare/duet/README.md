@@ -43,8 +43,8 @@ until the balloon is clear of the bridge to climb. Each gate earns
 The [earlier course](../README.md) lets both players follow a
 single rhythm. In this one [the bridge](proof.py) leaves only 6 cm
 of travel for the balloon. The basket has to move at least 30 cm
-up the line. No choice of when to start and stop heating lets a
-copied sequence lift the basket that far.
+up the line. Copying both press and release times with a fixed delay of up to
+50 ticks in either direction cannot lift the basket that far.
 
 Here is the bound for a winch operator who copies every pilot
 direction, with a fixed delay of up to 50 ticks in either direction.
@@ -78,6 +78,17 @@ person using two sets of controls or enjoyment. All window runs
 used ordinary recorded input. Human play and physical controller
 feel remain untested.
 
+### The same rhythm can still win
+
+The round 11 critic found another way to play. Use the same press
+times for both seats. Have the winch operator release a little
+later on each haul. With 22 pairs of taps, one extra tick per
+haul lifts the basket 79.2 cm. With four pairs, six extra ticks
+per haul lift it 86.4 cm. Both score 650. Removing that delay
+on release loses at 400 in both cases. [Recreate the inputs](rhythm.py).
+The game requires different held actions under the bridge.
+There is no requirement that they begin at different times.
+
 ## Check the evidence
 
 Read [the measurements](checks.txt) and [the test chosen before
@@ -98,6 +109,7 @@ one ring at contact.
 ```sh
 d=docs/milestones/night-4-fanfare/duet
 python3 -B "$d"/controls.py
+python3 -B "$d"/rhythm.py
 python3 -B "$d"/measure.py
 python3 -B "$d"/parts.py
 python3 -B "$d"/show.py windows
