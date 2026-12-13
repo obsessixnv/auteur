@@ -2,6 +2,9 @@
 //! Input rows: parcel|tandem ticks [name=value ...]. TRACE=N for live samples.
 //! SHOES=1 adds shoe clearance and collision impulses. An optional first
 //! argument selects a separate calibration directory with the same layout.
+#[path = "../tests/support/shoe.rs"]
+mod shoe;
+use shoe::sole_height;
 #[path = "../tests/support/sole.rs"]
 mod sole;
 use kernel::{BodyState, Input, Kernel};
@@ -20,16 +23,6 @@ fn roll(b: &BodyState) -> f32 {
 fn yaw(b: &BodyState) -> f32 {
     let [x, y, z, w] = b.rotation;
     (2. * (w * y + x * z)).atan2(1. - 2. * (x * x + y * y))
-}
-
-// Distance of the lowest corner of this shoe above the plane at Y=0.
-// Use the actual orientation instead of inferring support from the centre.
-fn sole_height(foot: &BodyState) -> f32 {
-    let [x, y, z, w] = foot.rotation;
-    foot.position[1]
-        - 0.145 * (x * y + z * w).abs()
-        - 0.045 * (1. - 2. * (x * x + z * z)).abs()
-        - 0.286 * (y * z - x * w).abs()
 }
 
 fn preview(

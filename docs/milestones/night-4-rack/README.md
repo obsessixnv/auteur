@@ -3,7 +3,8 @@
 These measurements describe commit `d160205`. Two further starts
 [failed independent review](../night-4-rack-review.md). The result
 covers whole millimetres and separate floor changes. It does not cover
-the intervals between them or changes to both at once.
+the intervals between them or changes to both at once. The
+[next test](../night-4-contacts/README.md) includes those changes.
 
 [Watch both deliveries together](../night-4-films/rack-pair.mp4) ·
 [Judged runs](trial.txt) · [Command-line replays](replay.txt) ·
@@ -65,7 +66,21 @@ shift of the load, lifting off the floor or an unexpected push.
 ## Reproduce the checks
 
 Use the repository root with the [normal toolchain](../../../README.md).
-The serial test prints each case under its label. The environment
+On the current branch the delivery worlds opt into fresh contacts.
+To replay this historical series the checker reads the two worlds,
+director files and rules from the local Git object for `d160205`.
+It leaves the checkout alone. Use a clone containing that commit.
+
+```sh
+cargo build --workspace --locked --bin eng
+python3 -B scenes/body/rack.py docs/milestones/night-4-rack/trial.txt --jobs 8 > target/cli-replays.txt
+diff -u docs/milestones/night-4-rack/replay.txt target/cli-replays.txt
+python3 -B docs/milestones/night-4-rack/test_replay.py -v
+```
+
+For fresh measurements of the original forces, use the round 7
+revision `a3fb32f` for the following commands. The serial test prints
+each case under its label. The environment
 variable adds the remaining millimetre positions to the default
 regressions. Both the test and the replay start with no player inputs.
 
@@ -100,7 +115,8 @@ the digest. The last two cases run the engine again.
 ## Reproduce the side-by-side film
 
 Run the replay first to create the shifted world in `target/rack-replay`.
-The centred comparison also includes the two-carrier run. Require
+The current replay also stages the original sources in
+`target/rack-replay/round-7` for the film commands below. Require
 each complete trace to match the run without drawing. Repeat from
 a new process and compare the PNGs and MP4 files before assembling.
 
@@ -111,7 +127,7 @@ out=target/rack-films
 mkdir -p "$out"
 for name in parcel tandem edge
 do
-    src=scenes/body/$name.world
+    src=target/rack-replay/round-7/$name.world
     check=$name-box-+0
     if test "$name" = edge
     then
@@ -121,7 +137,7 @@ do
     for take in 1 2
     do
         dest=$out/$name$take
-        target/debug/eng film "$src" --rules scenes/body/haul \
+        target/debug/eng film "$src" --rules target/rack-replay/round-7/haul \
             --out "$dest" --size 960x540 --ticks 2910 --hashes "$dest.hashes"
         cmp "$dest.hashes" "target/rack-replay/$check.hashes"
     done

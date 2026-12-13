@@ -2269,3 +2269,67 @@ cargo test --workspace --locked --no-fail-fast -- --include-ignored --nocapture
 263 passed 0 failed 0 ignored
 real 8m46.883s
 ```
+
+## Round 8
+
+### A5 · Loaded feet on a flat floor
+
+**Sceptic.** Why should a change in contact geometry cure the two
+drops instead of replacing them with failures one position away?
+Can a box be delivered while the carrier walks through the floor?
+
+The [review](night-4-rack-review.md) identified two falls at tick
+1406. Before either fall the right carrier hit one shoe against
+the other. Before those hits the planted shoe sank into the floor.
+An outward swing still lost a box in short testing. On the same
+twenty approaches, refreshing contact geometry took the number
+of lost loads from three to zero and the deepest penetration from
+52.33 to 4.37 mm. The controller, fixtures and motor limits stayed
+the same. [Measurements and interpretation](night-4-contacts/README.md).
+
+[0085](../decisions/0085-contact-refresh.md) is **provisional, chosen unattended**.
+Undo by restoring the default contact mode in the two delivery worlds
+and removing the new fixed field from their director files. Keep
+the counterexamples and their physical checks. Other worlds retain
+the old mode. Check editing, snapshots, exact continuation and
+refusal to change or delete a locked mode.
+
+```text
+cargo test --locked -p store --test store -- --nocapture
+20 passed; 0 failed; 0 ignored
+cargo test --workspace --locked --test m4 -- --nocapture
+14 passed; 0 failed; 0 ignored
+SHOES=1 WORKERS=9 target/debug/examples/haul <directory> < approaches.txt
+old cached 40 lines identical
+new fresh 40 lines identical
+AUTEUR_RACK_JOBS=10 AUTEUR_SWEEP_RACK=1 cargo test --workspace --locked --test haul -- --test-threads=1 --nocapture
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 651.69s
+536 trials, 536 reached 2910
+python3 -B docs/milestones/night-4-contacts/test_grid.py -v
+Ran 2 tests in 74.635s
+OK
+```
+
+The [first full run](night-4-contacts/trial.txt) completed all
+536 deliveries. Both controls with one carrier's arms disabled gave
+0.0000 m of level lift clear of the rack. The two previous failures
+advanced 10.5228 m and 10.5409 m. The [observed ranges](night-4-contacts/summary.txt)
+include 534 distinct trajectories. The largest penetration over all
+1,608 foot histories was 4.621 mm, the largest measured impulse
+between shoes was zero and the largest accumulated slip per foot
+was 1.111 m. Both carriers supplied at least 68.71 N in every half
+second of the heavy carry, above the 58.86 N limit.
+
+The previous series still uses its original inputs from local commit
+`d160205`. One process was interrupted after 89 CLI replays. The
+repeat from zero matched every earlier line including those 89.
+
+```text
+python3 -B docs/milestones/night-4-rack/test_replay.py -v
+Ran 2 tests in 28.117s
+OK
+python3 -B scenes/body/rack.py docs/milestones/night-4-rack/trial.txt --jobs 4
+96 text worlds, 279456 states including tick zero, all trace digests matched.
+diff -u docs/milestones/night-4-rack/replay.txt target/night4/r8/old-replay.txt
+(no differences)
+```

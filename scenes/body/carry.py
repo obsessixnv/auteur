@@ -19,7 +19,7 @@ CARRY.update(ready=328, steps=COUNT, stride=LENGTH, leg=.760, lift=.079,
 
 def stage(team):
     lines = ["# Loaded walk. One freely moving box. No links between it and the carriers.",
-             "world.gravity 0 -9.81 0", "world.substeps 48"]
+             "world.gravity 0 -9.81 0", "world.substeps 48", "world.contacts fresh"]
     def box(i, shape, point, colour, kg=None):
         def text(ns):
             return " ".join(f"{n:.8g}" for n in ns)
@@ -57,7 +57,7 @@ def stage(team):
     name = "tandem" if team else "parcel"
     (ROOT/f"{name}.world").write_text("\n".join(lines)+"\n")
     fixed=" ".join(line.split(".")[0] for line in lines if ".body " in line or ".joint " in line)
-    (ROOT/f"{name}.director").write_text("# The hands have to support the load.\n80.fixed world.gravity world.substeps "+fixed+"\n")
+    (ROOT/f"{name}.director").write_text("# The hands have to support the load.\n80.fixed world.gravity world.substeps world.contacts "+fixed+"\n")
 
 if __name__ == "__main__":
     stage(False)

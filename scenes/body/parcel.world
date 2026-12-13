@@ -1,6 +1,7 @@
 # Loaded walk. One freely moving box. No links between it and the carriers.
 world.gravity 0 -9.81 0
 world.substeps 48
+world.contacts fresh
 1.body static
 1.shape box 6 0.12 16
 1.position 0 -0.06 5

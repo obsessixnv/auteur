@@ -2,10 +2,14 @@
 //! The trial never uses named values, controller state or a self-reported win.
 #[path = "support/anchors.rs"]
 mod anchors;
+#[path = "support/shoe.rs"]
+mod shoe;
+use shoe::sole_height;
 #[path = "support/sole.rs"]
 mod sole;
 use kernel::{BodyKind, BodyState, Edit, Input, Kernel, Shape};
 use std::collections::{BTreeMap, VecDeque};
+use std::fmt::Write;
 use std::path::Path;
 
 const START: u64 = 300;
@@ -139,29 +143,33 @@ impl Carrier {
         }
     }
 
-    fn check(&self, share: f32) {
+    fn check(&self, share: f32, record: &mut String) {
         let ticks = (END - START + 1) as f64;
         let hands = self.forearms.map(|p| (p / ticks) as f32);
         let mean = (self.total / ticks) as f32;
         let low = self.least.unwrap();
         let d = self.walk_end - self.walk_start;
         let steps = self.landings.windows(2).filter(|s| s[0] != s[1]).count();
-        println!(
+        writeln!(
+            record,
             "pelvis {d:.3} m, {} alternations, {} ticks airborne, longest {}, stepped back {:.3} m",
             steps,
             self.air,
             self.longest,
             self.walk_end - self.final_position
-        );
-        println!(
+        )
+        .unwrap();
+        writeln!(record,
             "load {mean:.2} N of {share:.2} N, forearms {hands:.2?} N, rolling 30 ticks {low:.2}..{:.2} N",
             self.highest
-        );
+        ).unwrap();
         for f in &self.feet {
-            println!(
+            writeln!(
+                record,
                 "{} steps, carried through air {:.3} m, contact skid {:.3} m",
                 f.steps, f.lifted, f.slip
-            );
+            )
+            .unwrap();
         }
         assert!(d >= 10. && self.walk_end - self.final_position >= 0.05);
         assert!(self.air <= 12 && self.longest <= 2 && steps >= 28);
@@ -176,6 +184,11 @@ impl Carrier {
 
 fn fixture(world: &store::World, bases: &[u64], kg: f32) -> BTreeMap<u64, f32> {
     let s = &world.scene;
+    assert_eq!(s.contacts, kernel::ContactMode::Fresh);
+    assert_eq!(
+        world.fixed_by("world.contacts").as_deref(),
+        Some("fixed by 80")
+    );
     let adult = store::load(Path::new("../../scenes/body/trail.world"))
         .unwrap()
         .scene;
@@ -249,7 +262,7 @@ fn fixture(world: &store::World, bases: &[u64], kg: f32) -> BTreeMap<u64, f32> {
 }
 
 fn run(world: &store::World, bases: &[u64], kg: f32, code: &[(String, String)]) {
-    run_at(world, bases, kg, code, 0);
+    print!("{}", run_at(world, bases, kg, code, 0));
 }
 
 fn run_at(
@@ -257,21 +270,22 @@ fn run_at(
     bases: &[u64],
     kg: f32,
     code: &[(String, String)],
-    offset_mm: i32,
-) {
+    half_mm: i32,
+) -> String {
+    let mut record = String::new();
     // Check the authored scene before moving only the crate. Round the
     // complete decimal coordinate once, just as a world reader would.
     let limits = fixture(original, bases, kg);
     let mut shifted = original.clone();
-    assert!(offset_mm.abs() + 128 <= 150, "overhang on the rack");
-    let rest_z = (322 + offset_mm) as f32 / 1000.;
+    assert!(half_mm.abs() + 256 <= 300, "overhang on the rack");
+    let rest_z = (644 + half_mm) as f32 / 2000.;
     let cargo = shifted
         .scene
         .bodies
         .iter_mut()
         .find(|b| b.id == BOX)
         .unwrap();
-    if offset_mm == 0 {
+    if half_mm == 0 {
         assert_eq!(cargo.position[2], rest_z);
     } else {
         cargo.position[2] = rest_z;
@@ -298,6 +312,8 @@ fn run_at(
     let mut peak_torque = BTreeMap::new();
     let tables: &[u64] = if kg == 5. { &[5] } else { &[5, 8] };
     let mut elevated = 0;
+    let mut sole = 1_f32;
+    let mut bump = 0_f32;
     for tick in 1..=LAST {
         let walking = (START..=END).contains(&tick);
         rules.run(&mut k, &Input::default()).unwrap();
@@ -429,35 +445,56 @@ fn run_at(
         }
         for (&base, carrier) in bases.iter().zip(&mut carriers) {
             carrier.walk(&mut k, &all, base, &contacts);
+            let left = body(base + 22);
+            let right = body(base + 32);
+            let corner = sole_height(left).min(sole_height(right));
+            let hit = norm(k.impulse_on(left.id, right.id).unwrap());
+            assert!(
+                corner >= -0.01,
+                "tick {tick}: carrier {base} shoe below floor {corner} m"
+            );
+            assert!(
+                hit <= 0.0001,
+                "tick {tick}: carrier {base} shoes collided {hit} N s"
+            );
+            sole = sole.min(corner);
+            bump = bump.max(hit);
         }
         if [1, START, 900, 1500, END, LAST].contains(&tick) {
-            println!("{tick:4} box {x:.4} {y:.4} {z:.4}");
+            writeln!(record, "{tick:4} box {x:.4} {y:.4} {z:.4}").unwrap();
         }
     }
     let (release, speed, x, y, z) = first_set.expect("no measured table support");
     let distance = end - start;
-    println!(
+    writeln!(
+        record,
         "{elevated} ticks, rise {lift:.4} m, min rise in transit {:.4} m, advance {distance:.4} m",
         lowest - REST
-    );
-    println!(
+    )
+    .unwrap();
+    writeln!(record,
         "first table impulse {release} at {speed:.4} m/s, {x:.4} {y:.4} {z:.4}, final clearance {final_gap:.4} m"
-    );
-    println!(
+    ).unwrap();
+    writeln!(record,
         "other contacts {first_other:?}, max momentum residual {momentum_error:.6} N s, anchor gap {worst_gap:.5} m"
-    );
-    println!("peak motor readings in N m {peak_torque:.2?}");
-    println!("tick {LAST} hash {:016x}", k.state_hash());
-    println!("ticks 0..={LAST} digest {:016x}", trace.finish());
+    ).unwrap();
+    writeln!(record, "peak motor readings in N m {peak_torque:.2?}").unwrap();
+    writeln!(record, "tick {LAST} hash {:016x}", k.state_hash()).unwrap();
+    writeln!(record, "ticks 0..={LAST} digest {:016x}", trace.finish()).unwrap();
+    writeln!(
+        record,
+        "lowest shoe corner {sole:.6} m, peak shoe collision {bump:.7} N s"
+    )
+    .unwrap();
     let verdicts = judges.verdicts();
     for v in &verdicts {
         if !v.pass {
-            println!("{v}");
+            writeln!(record, "{v}").unwrap();
         }
     }
     let mut supported = 0_f64;
     for carrier in &carriers {
-        carrier.check(kg * 9.81 / bases.len() as f32);
+        carrier.check(kg * 9.81 / bases.len() as f32, &mut record);
         supported += carrier.total;
     }
     assert_eq!(elevated, END - START + 1);
@@ -467,6 +504,7 @@ fn run_at(
     assert!(momentum_error < 0.003 && worst_gap <= 0.01 && first_other.is_none());
     assert_eq!(verdicts.len(), limits.len());
     assert!(verdicts.iter().all(|v| v.pass && v.measured == LAST));
+    record
 }
 
 fn load(name: &str) -> store::World {
@@ -531,15 +569,80 @@ fn the_box_can_start_off_centre_on_its_rack() {
             }
         }
     }
-    let mut failures = vec![];
-    for mm in offsets {
-        for (name, kg, bases) in [("tandem", 20., &[0, 100][..]), ("parcel", 5., &[0][..])] {
-            let world = load(name);
-            println!("\n{name}, {kg} kg, box shift {mm:+} mm");
-            if std::panic::catch_unwind(|| run_at(&world, bases, kg, &code, mm)).is_err() {
-                failures.push((name, mm));
+    let cases: Vec<_> = offsets.into_iter().map(|mm| (2 * mm, 0)).collect();
+    deliveries(&code, &cases, false);
+}
+
+// Emit each block in case order, even while independent simulations run
+// concurrently. A failed worker still counts as a failure. Never retry it
+// under another label or stop before the remaining starts have been checked.
+fn deliveries(code: &[(String, String)], shifts: &[(i32, i32)], combined: bool) {
+    let count = std::env::var("AUTEUR_RACK_JOBS").map_or(1, |s| s.parse::<usize>().unwrap());
+    assert!((1..=16).contains(&count));
+    let cases: Vec<_> = shifts
+        .iter()
+        .flat_map(|&(half_mm, floor)| {
+            [("tandem", 20., &[0, 100][..]), ("parcel", 5., &[0][..])]
+                .map(|(name, kg, bases)| (half_mm, floor, name, kg, bases))
+        })
+        .collect();
+    let mut failures = Vec::new();
+    for batch in cases.chunks(count) {
+        std::thread::scope(|s| {
+            let jobs: Vec<_> = batch
+                .iter()
+                .map(|&(half_mm, floor, name, kg, bases)| {
+                    s.spawn(move || {
+                        let mut world = load(name);
+                        let ground = &mut world.scene.bodies[0];
+                        assert_eq!((ground.id, ground.position), (1, [0., -0.06, 5.]));
+                        ground.position[2] = (5000 + floor) as f32 / 1000.;
+                        run_at(&world, bases, kg, code, half_mm)
+                    })
+                })
+                .collect();
+            for (&(half_mm, floor, name, kg, _), job) in batch.iter().zip(jobs) {
+                if combined {
+                    println!(
+                        "\n{name}, {kg} kg, box shift {:+.1} mm, floor shift {floor:+} mm",
+                        half_mm as f32 / 2.
+                    );
+                } else {
+                    assert_eq!((half_mm % 2, floor), (0, 0));
+                    println!("\n{name}, {kg} kg, box shift {:+} mm", half_mm / 2);
+                }
+                match job.join() {
+                    Ok(record) => print!("{record}"),
+                    Err(_) => failures.push((name, half_mm, floor)),
+                }
+            }
+        });
+    }
+    assert!(
+        failures.is_empty(),
+        "failed pickups (name, box half-mm, floor mm) {failures:?}"
+    );
+}
+
+#[test]
+fn the_team_recovers_fractional_and_combined_starts() {
+    // The critic found the first two. The shifted floor in the other
+    // direction also lost the first load on the short calibration lane.
+    let mut cases = vec![(-13, 0), (-44, -1), (-13, 1)];
+    if std::env::var_os("AUTEUR_SWEEP_RACK").is_some() {
+        for half_mm in -44..=44 {
+            for floor in -1..=1 {
+                // The two existing series already run the centred box
+                // on all floors and every integer mm on the original floor.
+                if half_mm != 0
+                    && (half_mm % 2 != 0 || floor != 0)
+                    && !cases.contains(&(half_mm, floor))
+                {
+                    cases.push((half_mm, floor));
+                }
             }
         }
+        assert_eq!(cases.len(), 220);
     }
-    assert!(failures.is_empty(), "failed pickups {failures:?}");
+    deliveries(&compile("combined"), &cases, true);
 }
