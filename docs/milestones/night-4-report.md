@@ -3,7 +3,7 @@
 | Mission | 1 | 2 | 3 | 4 | 5 |
 | --- | --- | --- | --- | --- | --- |
 | A · A character that moves like a body | Passed | Not reached | Not reached | Not reached | Not reached |
-| B · Three playable game prototypes | Not reached | Not reached | Not reached | Not reached | Not reached |
+| B · Three playable game prototypes | Passed | Not reached | Not reached | Not reached | Not reached |
 | C · Make it look like a game | Not reached | Not reached | Not reached | Not reached | Not reached |
 | D · From one sentence to a playable game | Not reached | Not reached | Not reached | Not reached | Not reached |
 | E · No red left | Not reached | Not reached | Not reached | Not reached | Not reached |
@@ -106,3 +106,42 @@ The 0.0004 m/s sliding margin is small. This is a fixed standing stance.
 [0037](../decisions/0037-motor.md) is provisional, chosen unattended.
 Undo by using the earlier standing scene without the new mass, load or
 motor fields. The torque caps are adult-scale design assumptions.
+
+### B1 · Passed
+
+[Controls and commands](../../games/PARTY.md) · [Sundae Relay](night-4-films/b1-sundae.mp4) · [Piggy Airlines](night-4-films/b1-piggy.mp4) · [Tub Club](night-4-films/b1-tub.mp4)
+
+**Sceptic.** A second player might be decorative. Remove one seat in turn
+from every team of two, three and four. All 27 incomplete teams lost.
+Reversing the controls also lost all three games. The [checks](../../crates/cli/tests/party.rs)
+require actual pan and cup contacts with two different flight heights,
+wing roll in both directions and stacked cargo contacts, or four bubbles
+physically reaching the drain. The first scoop rolled into the next
+obstacle. Syrup now damps its roll only while touching a pan.
+
+```text
+cargo test --locked --workspace --bin eng --test party --no-fail-fast -- --nocapture
+test result: ok. 7 passed (includes the gamepad and keyboard traces)
+sundae Team(4) won 458 after 474 ticks
+piggy Team(4) won 100 after 752 ticks
+tub Team(4) won 454 after 178 ticks
+test result: ok. 3 passed (45 game runs, 12 wins and 33 losses)
+
+python3 games/play_party.py
+sundae shared outcome won 458   ok tick 520 hash 88bda17930c59dd9
+sundae idle   outcome lost 0    ok tick 180 hash 09dbb6b921311cbd
+piggy shared  outcome won 100   ok tick 780 hash 68c9c9e92ea22888
+piggy idle    outcome lost 0    ok tick 200 hash c7c9f1cc1522b9da
+tub shared    outcome won 454   ok tick 650 hash 3632273881c2c07d
+tub idle      outcome lost 0    ok tick 650 hash d42fc7f5a343c2aa
+replay matched (6/6)
+```
+
+All six real windows played recorded inputs. The [controller check](../../crates/cli/tests/support/party_controls.rs)
+reconstructs every input frame with key names and synthetic joystick events
+through the production decoder. A person holding a physical pad has yet to
+test these. A2 is pending.
+
+[0038](../decisions/0038-party.md) is provisional, chosen unattended.
+Undo by removing the three games and their shared helper. Only test code
+in the CLI references the prototypes.
