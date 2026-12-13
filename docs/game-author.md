@@ -756,6 +756,47 @@ To check a game, play it with a recorded input log and read its outcome and valu
 printf 'step 400\nstatus\nquit\n' | eng live game.world --rules rules --inputs play.log
 ```
 
+### Comparing a film with a look
+
+With FFmpeg on the path, run `eng look film/ --out comparison`. Give it a
+directory of consecutive `tick_000000.png` pictures, a local MP4, or one
+PNG or JPEG. The default reference folder is [docs/look](look/look.md).
+Use `--against` to name another folder with `look.md` and reference pictures.
+Keep textures out of that folder. Each frame is compared with each reference.
+One whole reference wins for that frame. Without pictures a folder needs a
+[written proposal with numeric bands](../scenes/look/stylised/brief/look.md).
+
+```sh
+eng look film/film.mp4 --against scenes/look/stylised/brief --out comparison
+```
+
+Open `comparison/report.md` for the weakest frame and the reasons for the
+score. The palette, exposure, contrast, detail and best reference of every
+frame are in `frames.tsv`. MP4 indices start at zero. PNGs keep the tick on
+the filename. Compression can change the measurements.
+
+Look at the film and compare it with the brief. Check composition, motion
+and readability at game size, especially in the weakest frames. A blank
+wall in the right colours can earn points. Write an assessment in a separate
+file such as `review.md`. Copy the fingerprint printed after `look` into
+the first line. Rate the resemblance from 0 to 10 on the second line.
+Give reasons that refer to visible details.
+
+```text
+for 0123456789abcdef
+rating 6.5
+
+The dark firs separate the gondola from the snow. The blurred cable at
+the end of the move makes it hard to see how the car hangs.
+```
+
+Repeat the command with `--review review.md`. The report now combines
+70% measured resemblance with 30% written assessment. A changed brief,
+picture, film or decode requires a fresh inspection. The fingerprint
+helps catch stale reviews. It cannot authenticate the writer. See
+[decision 0094](decisions/0094-reference-judge.md) for the calculation.
+The director approves work separately.
+
 ### Playing it yourself
 
 ```sh

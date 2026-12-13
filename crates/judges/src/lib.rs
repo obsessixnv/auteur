@@ -14,6 +14,7 @@
 //! | `mesh_gaps` | each `touch` intent | distance between the two surfaces, m | the intent's |
 //! | `joint_limits` | each joint | how far past its limits the joint is, rad or m | `world.joint_tolerance` |
 
+pub mod look;
 mod math;
 
 use kernel::{BodyState, Kernel, SceneJoint, SceneJointKind};

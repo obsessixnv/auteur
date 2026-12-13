@@ -1,6 +1,7 @@
 //! `eng`: command-line front end of the kernel.
 
 mod highlight;
+mod look;
 mod profile;
 
 use kernel::{InputLog, Kernel, Result, Scene, Snapshot};
@@ -20,6 +21,7 @@ usage:
   eng resume <snapshot> --ticks N [--inputs <log>] --hashes <out>
   eng film <world> --ticks N [--inputs <log>] --out <dir> [--view ID] [--size WxH] [--hashes <out>]
   eng highlight <world> --inputs <log> --out <dir> [--ticks N] [--rules <dir>] [--view ID] [--seconds N] [--include result]
+  eng look <film> --out <dir> [--against <folder>] [--review <assessment>]
   eng rebuild <file.recipe>
   eng bench <scene> --ticks N
   eng profile <scene> --ticks N [--frames N] [--inputs <log>] [--rules <dir>]
@@ -45,6 +47,10 @@ film draws the world off-screen from a view of the world file (the first, or
 world as the file gives it, tick_00000N.png the world after N ticks. If ffmpeg
 is on the machine it also writes film.mp4. Pictures are 640x360 unless --size
 says otherwise. It prints the paths, and the cost per picture to standard error.
+
+look compares all numbered PNGs of a film, an MP4 or a still with the images
+and look.md in docs/look (or --against). It uses the local ffmpeg program.
+Review the pictures before supplying a scored written comparison with --review.
 
 rebuild runs the local shapes or enamel provider and validates a sibling .gltf
 before replacing it. Use star N, crystal N or prism N with shapes. For
@@ -384,6 +390,7 @@ fn main_inner() -> Result<()> {
             let fork = session.kernel.cold_fork();
             write_file(args.req("out")?, &fork.snapshot().to_text())
         }
+        "look" => look::judge(&args),
         "film" | "highlight" => {
             let mut options = vec!["ticks", "inputs", "out", "rules", "view", "size", "hashes"];
             if cmd == "highlight" {
