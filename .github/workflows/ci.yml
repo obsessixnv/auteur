@@ -12,6 +12,10 @@ jobs:
     runs-on: ${{ matrix.os }}
     # A hung test must not hold a machine for hours.
     timeout-minutes: 60
+    # Keep a software renderer from starving another test's rule thread.
+    # The 250 ms budget and all explicit concurrency tests stay in force.
+    env:
+      RUST_TEST_THREADS: "1"
     steps:
       - uses: actions/checkout@v4
       # rustup reads the pinned version from rust-toolchain.toml.
@@ -36,7 +40,7 @@ jobs:
       # The Linux window supports Wayland and X11. Bevy audio links to ALSA.
       - name: Window and audio libraries
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y libwayland-dev libxkbcommon-dev libasound2-dev
+        run: bash .github/linux-libraries.sh
       # Retain determinism evidence even if a different integration test fails.
       - name: Run moving worlds at three scales
         run: cargo test --workspace --locked --test scale -- --nocapture
@@ -121,7 +125,7 @@ jobs:
       - run: rustup show
       - name: Window and audio libraries
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y libwayland-dev libxkbcommon-dev libasound2-dev
+        run: bash .github/linux-libraries.sh
       - run: cargo build --locked --release -p cli --bin eng
       - uses: actions/setup-node@v4
         with:
