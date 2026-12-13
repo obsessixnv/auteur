@@ -1,32 +1,11 @@
 //! Mix the actual rule cues into the same span as the selected frames.
 //! One frame of video per simulation tick. No audio device or wall clock.
-use crate::mix::{BLOCK, Cameras, Mixer};
+use crate::mix::{BLOCK, Cameras, Mixer, wav};
 use kernel::Result;
 use script::Sound;
-use std::io::{BufWriter, Write};
+use std::io::Write;
 use std::path::{Path, PathBuf};
-use store::sound::{RATE, Sounds};
-
-fn header(frames: u64) -> Result<Vec<u8>> {
-    let n = frames
-        .checked_mul(4)
-        .and_then(|b| u32::try_from(b).ok())
-        .filter(|b| *b <= u32::MAX - 36)
-        .ok_or("highlight soundtrack exceeds the WAV size limit")?;
-    let mut bytes = Vec::from(&b"RIFF"[..]);
-    bytes.extend((n + 36).to_le_bytes());
-    bytes.extend(b"WAVEfmt ");
-    bytes.extend(16_u32.to_le_bytes());
-    bytes.extend(1_u16.to_le_bytes());
-    bytes.extend(2_u16.to_le_bytes());
-    bytes.extend(RATE.to_le_bytes());
-    bytes.extend((4 * RATE).to_le_bytes());
-    bytes.extend(4_u16.to_le_bytes());
-    bytes.extend(16_u16.to_le_bytes());
-    bytes.extend(b"data");
-    bytes.extend(n.to_le_bytes());
-    Ok(bytes)
-}
+use store::sound::Sounds;
 
 /// A reused output directory may contain the previous cut's audio.
 /// Only unlink a regular WAV matching both the prior manifest and our
@@ -54,7 +33,7 @@ fn silent(dir: &Path) -> Result<Option<PathBuf>> {
     {
         let mut bytes = [0; 44];
         std::fs::File::open(&path)?.read_exact(&mut bytes)?;
-        if header(n)? == bytes {
+        if wav::header(n)? == bytes {
             std::fs::remove_file(path)?;
             return Ok(None);
         }
@@ -170,18 +149,13 @@ fn write_range(
                 .checked_add(1)
                 .and_then(|n| n.checked_mul(BLOCK as u64))
                 .ok_or("soundtrack duration overflow")?;
-            let bytes = header(length)?;
-            let mut out = BufWriter::new(std::fs::File::create(path)?);
-            out.write_all(&bytes)?;
+            let mut out = wav::create(path, length)?;
             for _ in 0..before {
                 out.write_all(&[0; BLOCK * 4])?;
             }
             writer = Some(out);
         }
-        let out = writer.as_mut().unwrap();
-        for sample in &block {
-            out.write_all(&sample.to_le_bytes())?;
-        }
+        wav::samples(writer.as_mut().unwrap(), &block)?;
     }
     if let Some(mut out) = writer {
         out.flush()?;
@@ -194,7 +168,10 @@ fn write_range(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use {std::sync::Arc, store::sound::Clip};
+    use {
+        std::sync::Arc,
+        store::sound::{Clip, RATE},
+    };
 
     fn mix(clip: &Clip, age: u64, block: &mut [[i64; 2]; BLOCK]) -> bool {
         crate::mix::mix(clip, age, script::Output::Once, Default::default(), block)

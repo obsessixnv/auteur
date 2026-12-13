@@ -124,3 +124,29 @@ Decision [0096](../../../decisions/0096-shared-audio.md) is provisional,
 chosen unattended. To undo, restore clip playback and remove the
 extended rule outputs, mixer and local audio stream together. No
 director decision needed.
+
+## After independent review
+
+The original check let a second, nine-tick strike through at the
+music stop. The [stricter listener](../round-1/archive.txt)
+accepted all 120 archived recordings. It rejected 40/40 extra
+strikes and the deliberately damaged film track.
+
+A second issue was that live and MCP film requests silently lost
+the soundtrack. [Live and MCP results](../round-1/live.txt) now
+show 20/20 sessions **per interface**, including earlier notes
+and loops. Each produced 40 active clips and three silent resets.
+All 275,200 stereo sample frames per interface agreed with an
+independent mix. Minimum correlation after AAC encoding was
+0.989175. Neither test sends audio to speakers.
+
+```sh
+p=docs/milestones/night-5/sound
+python3 -B "$p/speakers.py" archive target/night5-codex/audio
+python3 -B "$p/live.py" target/live-sound live
+python3 -B "$p/live.py" target/mcp-sound mcp
+```
+
+For the archive command supply a directory containing the `seeds`
+and `four` recordings made by the two window tests above. Use
+fresh directories for the other two commands.

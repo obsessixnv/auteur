@@ -4,6 +4,7 @@ Linux, ALSA, Python 3 and a display. Run from the repository root.
 Each player has a file device and a separate paced reader. No speakers.
 """
 from array import array
+from functools import lru_cache
 import math
 import os
 from pathlib import Path
@@ -12,6 +13,7 @@ import re
 import select
 import subprocess as sp
 import sys
+import tempfile
 import threading
 import time
 import wave
@@ -198,6 +200,7 @@ def listen(samples, spec):
     # All four basis tones have a whole number of periods per interval.
     width = 3*tick
     tones = [bins(width, hz) for hz in (360, 540, 960, 1320)]
+    @lru_cache(maxsize=128)
     def at(t):
         j = start + t*tick
         assert j + width <= len(pair[0]), ('truncated', t, len(pair[0])-start)
@@ -233,7 +236,10 @@ def listen(samples, spec):
     assert peaks[0] > peaks[2]*2, ('distance', peaks)
     # Find *all* ringing intervals, including any unexpected repetitions.
     for band, expected in [(2, [a, c]), (3, [b])]:
-        active = [t for t in range(end-3) if max(at(t)[band]) > .012]
+        # Scan through the ambience-only interval and the first complete
+        # window of final silence. The raw tail check covers every later sample.
+        active = [t for t in range(end+13) if max(at(t)[band]) > .012]
+        assert all(t < end-3 for t in active), ('late strike', band, end, active[-1])
         ranges = []
         for t in active:
             if not ranges or t > ranges[-1][1]+1:
@@ -260,11 +266,69 @@ def probe(root, seeds, seats=2):
           'least side ratio %.3f, least near/far %.3f' % tuple(map(min, zip(*results))))
 
 
+def late_strike(samples, spec, seed):
+    """Add a nine-tick bell to a real device capture without changing either loop."""
+    (_, _, _, end), (near, other, _), (_, _, level) = spec
+    x, hz = (-near, 960) if seed % 2 == 0 else (other, 1320)
+    radius = math.hypot(x, .8)
+    gains = [level * math.sqrt((1 + side*x/radius)/2) / math.hypot(1, radius/6)
+             for side in (-1, 1)]
+    onset = next(i for i, x in enumerate(samples[::2]) if abs(x) > .005)
+    tick = RATE//60
+    # Cover the former blind spot without touching the final silence check.
+    start = onset + (end + seed % 4)*tick
+    changed = samples[:]
+    for i in range(9*tick):
+        value = 7200/32768 * math.sin(math.tau*hz*i/RATE)
+        for channel, gain in enumerate(gains):
+            changed[2*(start+i)+channel] += value*gain
+    try:
+        listen(changed, spec)
+    except AssertionError as error:
+        if error.args and error.args[0][0] == 'late strike':
+            return
+        raise
+    raise AssertionError(('accepted an extra strike', seed, hz, end))
+
+
+def archive(root):
+    """Recheck the original samples in place, without a display or audio device."""
+    with tempfile.TemporaryDirectory() as tmp:
+        for folder, first, seats in [('seeds', 44121, 2), ('four', 44161, 4)]:
+            results = []
+            for seed in range(first, first+20):
+                case = root / folder / str(seed)
+                reference = Path(tmp) / str(seed)
+                spec = make(reference, seed)
+                for src in reference.rglob('*'):
+                    if src.is_file():
+                        old = case / src.relative_to(reference)
+                        assert src.read_bytes() == old.read_bytes(), ('changed fixture', old)
+                states = (case/'state.txt').read_text().splitlines()
+                assert len(states) == 121 and states[-1].startswith('120 '), case
+                digest = states[-1].split()[1]
+                for seat in range(1, seats+1):
+                    path = case / f'p{seat}'
+                    out = (path/'out').read_text()
+                    assert 'outcome won 3' in out and out.strip().endswith('hash '+digest), path
+                    samples = array('f', (path/'device.f32').read_bytes())
+                    results.append(listen(samples, spec))
+                    if seat == seed % seats + 1:
+                        late_strike(samples, spec, seed)
+                print(seed, digest, seats, 'outputs passed, late strike rejected', flush=True)
+            assert len(results) == 20*seats
+            print(folder, '20 sessions held, devices', len(results), 'late strikes rejected 20',
+                  'least side ratio %.3f, least near/far %.3f' % tuple(map(min, zip(*results))))
+
+
 if __name__ == '__main__':
     if not __debug__:
         raise RuntimeError('Assertions required')
     mode, dest = sys.argv[1:]
     root = Path(dest).resolve()
+    if mode == 'archive':
+        archive(root)
+        sys.exit(0)
     root.mkdir(parents=True, exist_ok=True)
     if mode == 'pilot':
         probe(root, [44118])

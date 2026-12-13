@@ -2,7 +2,6 @@
 
 mod highlight;
 mod look;
-mod mix;
 mod profile;
 mod story;
 
@@ -108,7 +107,7 @@ input and output, with one tool per command. The commands:
 ";
 
 mod play;
-use mcp::review;
+use mcp::{mix, review};
 
 fn usage() -> String {
     format!("{USAGE}{}", mcp::help())

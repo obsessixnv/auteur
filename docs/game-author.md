@@ -681,6 +681,12 @@ includes `soundtrack.wav`. Both embed the track in the MP4 when
 FFmpeg is available. See [the two-note example](../scenes/sound/)
 and [its generator](../scenes/sound/make.py).
 
+In `eng live` or MCP, `film` also returns a stereo WAV for a world
+with sound files. A film starts on the next picture. Sounds begun
+during `step` or `judge` continue at the correct time. A cold fork
+or a successful rule or sound change clears playing sounds. A rejected
+edit leaves the old mix in place.
+
 ### Dust and sparks
 
 Use `w.effect("dust", point)` or `w.effect("sparks", point, normal)`

@@ -7,6 +7,7 @@
 //! An agent changes a world by editing its text files with its own tools, and
 //! uses these commands to run the world and to measure it.
 
+pub mod mix;
 mod queue;
 pub mod review;
 mod server;
@@ -16,7 +17,7 @@ pub use server::serve;
 use judges::Watch;
 use kernel::{InputLog, Kernel, Result};
 use script::RuleDir;
-use std::{fmt::Write as _, path::PathBuf};
+use std::{fmt::Write as _, io::Write as _, path::PathBuf};
 use store::Store;
 
 /// What a session runs.
@@ -69,7 +70,7 @@ pub const COMMANDS: &[Command] = &[
     Command {
         name: "film",
         argument: Some(("ticks", true)),
-        about: "Apply what changed in the files, then run this many ticks and draw the world after each one, seen from the first view of the world file. Gives the path of one PNG picture per tick, 640 by 360, and of `film.mp4` if ffmpeg is on the machine. Read a picture to look at the world. Drawing only reads the world: the ticks and hashes are those `step` would give. At most 600 ticks in one call.",
+        about: "Apply what changed in the files, then run this many ticks and draw the world after each one, seen from the first view of the world file. Gives the path of one PNG picture per tick, 640 by 360, and of `film.mp4` if ffmpeg is on the machine. Worlds with sounds also give a stereo `timeline.wav`. Earlier notes and loops continue at their current phase until a fork or a successful rule or sound change. Read a picture to look at the world. Drawing only reads the world: the ticks and hashes are those `step` would give. At most 600 ticks in one call.",
     },
     Command {
         name: "queue",
@@ -112,6 +113,8 @@ pub struct Session {
     store: Store,
     kernel: Kernel,
     rules: Option<RuleDir>,
+    /// Presentation only. Advance on each committed tick, even without drawing.
+    mixer: mix::Mixer,
     /// How many films this session has made: each has its own directory.
     films: u32,
     /// Historical baseline for reviews, even after sync.
@@ -139,6 +142,7 @@ impl Session {
             kernel,
             rules,
             films: 0,
+            mixer: mix::Mixer::default(),
         })
     }
 
@@ -324,6 +328,7 @@ impl Session {
                 ));
                 let mut film = render::Film::new(&dir, render::Size::default())?
                     .ok_or("this machine cannot draw: no film was made")?;
+                let mut pcm = Vec::new();
                 for _ in 0..ticks {
                     self.step(out)?;
                     let bodies = self.kernel.bodies();
@@ -334,16 +339,33 @@ impl Session {
                         .ok_or_else(|| format!("view {view} is no longer in the world"))?;
                     let world = self.store.world();
                     film.shot(tick, scene, &bodies, seen, &world.labels, world)?;
+                    if !world.sounds.is_empty() {
+                        // This picture shows the result of the previous input tick.
+                        self.mixer.render(tick - 1, seen.into(), &mut pcm);
+                    }
                 }
                 for picture in film.pictures() {
                     writeln!(out, "{}", picture.display())?;
                 }
-                if let Some(video) = film.video()? {
+                let track = if pcm.is_empty() {
+                    None
+                } else {
+                    let path = dir.join("timeline.wav");
+                    let mut wav = mix::wav::create(&path, ticks * mix::BLOCK as u64)?;
+                    mix::wav::samples(&mut wav, &pcm)?;
+                    wav.flush()?;
+                    writeln!(out, "{}", path.display())?;
+                    Some(path)
+                };
+                if let Some(video) = film.video_with_soundtrack(track.as_deref())? {
                     writeln!(out, "{}", video.display())?;
                 }
                 writeln!(out, "{}", film.cost())?;
             }
-            "fork" => self.kernel = self.kernel.cold_fork(),
+            "fork" => {
+                self.kernel = self.kernel.cold_fork();
+                self.mixer = mix::Mixer::default();
+            }
             "body" => {
                 let id = number()?;
                 let bodies = self.kernel.bodies();
@@ -376,11 +398,12 @@ impl Session {
         let input = self.options.inputs.at(self.kernel.tick());
         if let Some(rules) = &mut self.rules {
             let bank = &self.store.world().sounds;
-            for cue in rules
+            let cues = rules
                 .rules()
                 .run_with_sounds(&mut self.kernel, &input, |name| bank.contains_key(name))
-                .map_err(|e| format!("at tick {}: {e}", self.kernel.tick()))?
-            {
+                .map_err(|e| format!("at tick {}: {e}", self.kernel.tick()))?;
+            self.mixer.observe(self.kernel.tick(), &cues, bank)?;
+            for cue in cues {
                 writeln!(out, "{cue}")?;
             }
         }
@@ -397,7 +420,17 @@ impl Session {
             .map(RuleDir::prepare)
             .transpose()?
             .flatten();
-        for change in self.store.sync(&mut self.kernel)? {
+        let changes = self.store.sync(&mut self.kernel)?;
+        // A failed reload keeps every active voice. A new soundtrack or
+        // rule revision must not inherit loops the new game never started.
+        if candidate.is_some()
+            || changes
+                .iter()
+                .any(|change| change.key.starts_with("sound."))
+        {
+            self.mixer = mix::Mixer::default();
+        }
+        for change in changes {
             writeln!(out, "{change}")?;
         }
         if let Some((new, changed)) = candidate {

@@ -60,3 +60,17 @@ mixer renders the selected interval for a film without a device.
 Undo by restoring clip playback and removing the mixer, rule
 extensions and local cue stream together. Worlds using only
 `sound(name)` need no edits. No new dependency.
+
+## Live session sound
+
+The independent critic caught silent agent previews and a check
+that missed an extra strike as the score stopped. Run the existing
+mixer on each committed live or MCP tick, with rendering only on
+a film command. Preserve the phase across commands. A fork or a
+successful rule or sound change clears active voices. Rejected edits
+leave playback alone. A clip in a world with a sound bank includes
+a stereo track, even when the expected output is silence. Check
+all notes near the stop against the recorded output.
+
+This is provisional, chosen unattended. To undo, move `mcp::mix`
+back into the CLI and remove audio generation from session films.

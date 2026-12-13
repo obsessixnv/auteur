@@ -1,16 +1,18 @@
 //! Both the film and each window consume the same committed cue sequence.
 //! Speakers never advance the simulation. See decision 0096.
+pub mod wav;
+
 use kernel::{Result, TICKS_PER_SECOND, View};
 use script::{Output, Sound};
 use std::sync::Arc;
 use store::sound::{Clip, RATE, Sounds};
 
-pub(crate) const BLOCK: usize = (RATE / TICKS_PER_SECOND) as usize;
+pub const BLOCK: usize = (RATE / TICKS_PER_SECOND) as usize;
 const _: () = assert!(RATE.is_multiple_of(TICKS_PER_SECOND));
 type Frame = [i64; 2];
 
 #[derive(Default, Debug, Clone, Copy, PartialEq)]
-pub(crate) struct Listener {
+pub struct Listener {
     pub eye: [f32; 3],
     pub target: [f32; 3],
 }
@@ -47,7 +49,7 @@ impl Listener {
 
 /// Camera changes, indexed by the same clock as the cues.
 #[derive(Default)]
-pub(crate) struct Cameras(Vec<(u64, Listener)>);
+pub struct Cameras(Vec<(u64, Listener)>);
 impl Cameras {
     pub fn see(&mut self, t: u64, view: &View) {
         let ears = Listener::from(view);
@@ -65,8 +67,8 @@ impl Cameras {
 }
 
 #[derive(Default)]
-pub(crate) struct Mixer {
-    beds: [Option<Voice>; 2],
+pub struct Mixer {
+    beds: [Option<(String, Voice)>; 2],
     notes: Vec<Voice>,
 }
 
@@ -98,12 +100,15 @@ impl Mixer {
             output: cue.output,
         };
         if let Some(i) = slot {
-            if let Some(bed) = &mut self.beds[i]
-                && Arc::ptr_eq(clip, &bed.clip)
+            // Reloading an unrelated world field can allocate a new Arc.
+            // A new name always restarts, even if it aliases the same WAV.
+            if let Some((name, bed)) = &mut self.beds[i]
+                && *name == cue.name
+                && bed.clip.revision == clip.revision
             {
                 bed.output = cue.output;
             } else {
-                self.beds[i] = Some(voice);
+                self.beds[i] = Some((cue.name.clone(), voice));
             }
         } else {
             self.notes.push(voice);
@@ -121,18 +126,34 @@ impl Mixer {
         ears: Listener,
         pcm: &mut Vec<i16>,
     ) -> Result<()> {
+        self.observe(tick, cues, bank)?;
+        self.render(tick, ears, pcm);
+        Ok(())
+    }
+
+    /// Keep only voices still active at the start of this tick. A live
+    /// step or judge advances their absolute phase without mixing samples.
+    pub(super) fn observe(&mut self, tick: u64, cues: &[Sound], bank: &Sounds) -> Result<()> {
         for cue in cues {
             if cue.tick > tick {
                 return Err("sound arrived before its tick".into());
             }
             self.request(cue, bank)?;
         }
+        self.notes.retain(|voice| {
+            let frames = voice.clip.samples.len() / usize::from(voice.clip.channels.get());
+            let age = u128::from(tick - voice.start) * BLOCK as u128;
+            age * u128::from(voice.clip.rate.get()) < frames as u128 * u128::from(RATE)
+        });
+        Ok(())
+    }
+
+    pub(super) fn render(&mut self, tick: u64, ears: Listener, pcm: &mut Vec<i16>) {
         let mut block = [[0_i64; 2]; BLOCK];
-        for v in self.beds.iter().flatten() {
+        let beds = self.beds.iter().flatten().map(|(_, v)| v);
+        for v in beds.chain(&self.notes) {
             mix(&v.clip, tick - v.start, v.output, ears, &mut block);
         }
-        self.notes
-            .retain(|v| mix(&v.clip, tick - v.start, v.output, ears, &mut block));
         // Sum wide and limit once, after cancellation.
         pcm.reserve(2 * BLOCK);
         pcm.extend(
@@ -141,13 +162,12 @@ impl Mixer {
                 .flatten()
                 .map(|v| v.clamp(i16::MIN.into(), i16::MAX.into()) as i16),
         );
-        Ok(())
     }
 }
 
 /// Resample with the exact source phase at the start of every block.
 /// The end neighbour of a loop is its first sample, that of a note is zero.
-pub(crate) fn mix(
+pub fn mix(
     clip: &Clip,
     age: u64,
     output: Output,
