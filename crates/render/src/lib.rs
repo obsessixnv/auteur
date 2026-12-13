@@ -404,9 +404,10 @@ impl Stage {
     /// Makes the camera, the light and the ink in a Bevy world. The camera
     /// draws into `target`, or into the window if there is none.
     pub(crate) fn new(world: &mut World, target: Option<Handle<Image>>) -> Self {
-        style::light(world);
+        let sky = style::light(world);
         let mut camera = world.spawn((
             Camera3d::default(),
+            sky,
             bevy::light::ShadowFilteringMethod::Gaussian,
             // Nothing that adds noise or needs a table of colours.
             Msaa::Off,

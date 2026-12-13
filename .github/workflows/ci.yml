@@ -58,7 +58,7 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          cargo test --locked -p render -p cli --test render --test film -- --nocapture 2>&1 | tee rendering.txt
+          cargo test --locked -p render -p cli --test render --test film --test sky -- --nocapture 2>&1 | tee rendering.txt
           if grep -q SKIPPED rendering.txt; then
             echo "::warning::Rendering tests were SKIPPED on ${{ matrix.os }}: no graphics adapter. Nothing was drawn or checked."
           else
