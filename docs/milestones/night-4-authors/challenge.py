@@ -40,7 +40,7 @@ class Trial:
             proc=sp.run(cmd,cwd=self.game,text=True,timeout=90,check=True,
                         capture_output=True,input=f"step {ticks}\nstatus\n{get}quit\n")
         text=proc.stdout
-        assert "error " not in text, text[-400:]
+        assert not re.search(r"^error(?:\s|$)", text, re.M), text[-400:]
         hashes=HASH.findall(text)
         assert len(hashes)==2+len(bodies) and len(set(hashes))==1 and int(hashes[0][0])==ticks
         found=END.search(text)

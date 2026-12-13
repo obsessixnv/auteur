@@ -5,7 +5,7 @@ import tempfile
 from pathlib import Path
 from unittest.mock import patch
 import windows
-from score import candidates, check, revision
+from score import candidates, check, revision, replay
 from studio import HERE, ENG, ROOT
 
 
@@ -90,6 +90,46 @@ def wrong_window():
             raise RuntimeError("an unauthored window hash passed")
 
 
+def replay_lines():
+    # eng live step and status emit separate replies. A world value ending
+    # in "_error" or a caption can contain the word without being an error.
+    state = "a20062dcd068291b"
+    report = "outcome won 120\n"
+    end = f"ok tick 575 hash {state}\n"
+    step = report + end
+    status = 'value outer_error -2.95\nbutton retry "error count" hovered false\n' + step
+
+    def observe(text, code=0):
+        response = windows.sp.CompletedProcess(["eng"], code, stdout=text, stderr="")
+        with patch.object(windows.sp, "run", return_value=response):
+            return replay(".", dict(input="win.log", ticks=575), ENG)
+
+    assert observe(step + status) == ("won", "120", 575, state)
+    print("outer_error and a caption with error in it accepted as data")
+    for problem, text, code in [
+        ("error line before", "error failed\n" + step + status, 0),
+        ("error line during", step + "error failed\n" + status, 0),
+        ("error line after", step + status + "error failed\n", 0),
+        ("unsuccessful exit", step + status, 1),
+        ("no status", step, 0),
+        ("extra status", step + status * 2, 0),
+        ("wrong tick", (step + status).replace("575", "574"), 0),
+        ("different tick", step + status.replace("575", "576"), 0),
+        ("short hash", (step + status).replace(state, "feed0000"), 0),
+        ("different hash", step + status.replace(state, "0"*16), 0),
+        ("different result", step + status.replace("won", "lost"), 0),
+        ("different score", step + status.replace("120", "122"), 0),
+        ("reversed lines", end + report + status, 0),
+    ]:
+        try:
+            observe(text, code)
+        except ValueError:
+            print(problem, "rejected")
+        else:
+            raise AssertionError(problem)
+
+
 if __name__ == "__main__":
     attack()
     wrong_window()
+    replay_lines()

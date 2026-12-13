@@ -2520,3 +2520,29 @@ OK
 
 The old counts are lower bounds on the number of launcher entries.
 The old archives have no record of an error before reaching the relay.
+
+**Can a valid value look like a server error?** The frozen scorer
+rejected Vesper Glass after `eng live` had returned a win twice.
+Its search for the substring `error ` had matched a value printed
+as `value outer_error -2.958…`. The [actual protocol](../../crates/mcp/src/lib.rs)
+ends a failed command with an error line. [The replay check](night-4-authors/score.py)
+now recognises that line and also requires **two** full, matching
+result and status pairs at the requested tick. Keep every author
+entry and the original starting files. No changes to the rules,
+engine, guide, invitation, launch count or timed replies. The
+observatory's original startup failure still counts against D5.
+
+```text
+python3 -B docs/milestones/night-4-authors/score.py strict 2
+original replay check   strict 0/1 cold replay pairs
+corrected              02   295.07s  won  575 a20062dcd068291b  lost 1530 2be6c6011a1586cc
+python3 -B docs/milestones/night-4-authors/check_score.py
+outer_error and a caption with error in it accepted as data
+13 invalid live responses rejected in addition to the 9 previous checks
+python3 -B docs/milestones/night-4-authors/score.py first
+first 10/10 cold replay pairs, median 230.66 s
+python3 -B docs/milestones/night-4-authors/score.py repeat
+repeat 10/10 cold replay pairs, median 222.33 s
+python3 -B docs/milestones/night-4-authors/score.py new
+new 10/10 cold replay pairs, median 289.35 s
+```

@@ -111,11 +111,19 @@ def replay(game,record,program):
     command = [program,"live","game.world","--rules","rules","--inputs",record["input"]]
     result = sp.run(command, cwd=game, text=True, capture_output=True, timeout=90,
                    input=f"step {record['ticks']}\nstatus\nquit\n")
-    if result.returncode or "error " in result.stdout:
-        raise ValueError(f"{command}: {result.stderr[-600:]} {result.stdout[-300:]}")
-    outcome, end = END.search(result.stdout), HASH.search(result.stdout)
-    assert outcome and end, result.stdout[-300:]
-    return (outcome[1],outcome[2],int(end[1]),end[2])
+    # Each live command ends with its own status line. Names such as
+    # "outer_error" and player-facing captions are data. Check both the
+    # step and the status response, including their order and full hash.
+    text = result.stdout
+    replies = re.findall(r"^outcome (won|lost) ([^\r\n]+)\nok tick ([1-9]\d*) hash ([0-9a-f]{16})$",
+                         text, re.M)
+    if (result.returncode or re.search(r"^error(?:\s|$)", text, re.M)
+            or len(re.findall(r"^(?:ok tick|outcome) ", text, re.M)) != 4
+            or len(replies) != 2 or replies[0] != replies[1]
+            or int(replies[0][2]) != record["ticks"]):
+        raise ValueError(f"{command}: {result.stderr[-600:]} {text[-300:]}")
+    answer, score, tick, state = replies[0]
+    return answer, score, int(tick), state
 
 
 @contextmanager

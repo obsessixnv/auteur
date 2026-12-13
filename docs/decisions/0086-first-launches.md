@@ -41,3 +41,16 @@ earlier counts and all earlier recordings.
 Undo by selecting the earlier guide and [0070](0070-unseen.md)
 for further trials. The extra recording and checks live in the author
 experiment. No changes to the game engine are needed.
+
+## Replay parser correction after dispatch
+
+The launch counter, guide, engine, briefs, author instructions and
+recording stayed fixed at `3e2824b`. When the scorer read the first
+winning reply in room 02 it found the string `error ` in
+`value outer_error -2.958…`. This was a false rejection during the
+independent command-line replay. Read actual error lines, and require
+the complete result, tick and 16-digit hash for **both** commands.
+See [the negative controls](../milestones/night-4-authors/check_score.py).
+Keep the original score script at the dispatch commit for comparison.
+Run both scripts over all ten. The old scorer is reproducible with a
+copy in `target` and the author checks directory in `PYTHONPATH`.
