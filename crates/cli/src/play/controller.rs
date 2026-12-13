@@ -3,6 +3,19 @@
 use super::Keys;
 use kernel::{Input, Result};
 
+/// Signed thousandths after the left stick's dead zone. Widen before
+/// taking the magnitude so the negative endpoint (-32768) is safe too.
+fn stick_value(raw: i16) -> i32 {
+    const DEAD: i32 = 7849;
+    const RANGE: i32 = i16::MAX as i32 - DEAD;
+    let raw = i32::from(raw);
+    if raw.abs() <= DEAD {
+        return 0;
+    }
+    let value = ((raw.abs() - DEAD) * 1000 + RANGE / 2) / RANGE;
+    raw.signum() * value.clamp(1, 1000)
+}
+
 #[derive(Default)]
 struct State {
     stick: [i16; 2],
@@ -25,7 +38,10 @@ impl State {
                 );
             }
         };
-        let [x, y] = self.stick;
+        // Each axis can opt into a continuous value instead of arrows.
+        // The hat still gives digital directions on both axes.
+        let axes = ["pad_axis_x", "pad_axis_y"].map(|key| keys.0.get(key));
+        let [x, y] = std::array::from_fn(|i| if axes[i].is_some() { 0 } else { self.stick[i] });
         // A little over a third of the stick's range. D-pad events can
         // supply either +/-1 or full-scale deflections.
         give(self.hat[0] < 0 || x < -12000, "pad_left", "left");
@@ -42,7 +58,28 @@ impl State {
             give(down, name, fallback);
         }
         held.sort_unstable();
-        keys.input(&held)
+        let mut input = keys.input(&held);
+        for (raw, bindings) in self.stick.into_iter().zip(axes) {
+            let Some(bindings) = bindings else { continue };
+            let value = stick_value(raw);
+            if value != 0 {
+                for (action, polarity) in bindings {
+                    // The stick supplies the magnitude, a negative binding inverts it.
+                    input.hold(1, action, value * polarity.signum());
+                }
+            }
+        }
+        input
+    }
+
+    #[cfg(any(windows, test))]
+    fn xinput(left: [i16; 2], buttons: u16) -> Self {
+        let button = |mask: u16| (buttons & mask != 0) as i16;
+        Self {
+            stick: [left[0], left[1].saturating_neg()],
+            hat: [button(8) - button(4), button(2) - button(1)],
+            buttons: [4096, 8192, 16384, 32768, 16].map(|b| button(b) != 0),
+        }
     }
 
     #[cfg(any(target_os = "linux", test))]
@@ -172,12 +209,7 @@ impl Pad {
             self.state = State::default();
             return;
         }
-        let button = |mask: u16| (pad.buttons & mask != 0) as i16;
-        self.state = State {
-            stick: [pad.left[0], pad.left[1].saturating_neg()],
-            hat: [button(8) - button(4), button(2) - button(1)],
-            buttons: [4096, 8192, 16384, 32768, 16].map(|b| button(b) != 0),
-        };
+        self.state = State::xinput(pad.left, pad.buttons);
     }
 
     #[cfg(not(any(target_os = "linux", windows)))]
@@ -215,6 +247,10 @@ fn gamepad_events_use_the_games_key_table_and_release_cleanly() {
 #[cfg(test)]
 #[path = "../../tests/support/party_controls.rs"]
 mod party_controls;
+
+#[cfg(test)]
+#[path = "../../tests/support/helm_controls.rs"]
+mod helm_controls;
 
 #[test]
 fn separate_local_windows_do_not_share_the_first_controller_by_default() {

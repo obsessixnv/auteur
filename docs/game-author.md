@@ -744,6 +744,22 @@ to change the port from 43179. The host records every player. For a fixed length
 
 On Linux and Windows, `--pad 0` to `--pad 3` choose a controller. Play uses pad 0 by default. Guests default to pads 0, 1 and 2 in order. Host defaults to `--pad off`. The stick and D-pad map to the arrows. South, east, west, north and start use Space, Q, E, 1 and Enter. Override individual mappings with `pad_left`, `pad_right`, `pad_up`, `pad_down`, `pad_south`, `pad_east`, `pad_west`, `pad_north` or `pad_start` in the key table.
 
+For a continuous left stick, add either or both bindings to `play.keys`.
+
+```text
+pad_axis_x steer
+pad_axis_y throttle
+```
+
+Read `w.player(1).value("steer") / 1000` for left (−1) to right (+1).
+Forward is negative on the vertical axis. Use `pad_axis_y throttle=-1`
+to reverse it. The sign of a binding sets polarity. The deflection sets
+its magnitude after a dead zone. That stick axis stops emitting arrows.
+The D-pad and keyboard still give their own actions. Give axes separate
+names if a rule needs to combine these sources. The
+[walking example](../scenes/body/helm/play.keys) uses Shift or the west
+button for smaller steps.
+
 `--record played.log` writes what you pressed as an input log. `eng live game.world --rules rules --inputs played.log` is then the same game, tick for tick: a session you played is a test you can keep.
 
 To cut five seconds from a recorded session, run the following command with the original world and rules.

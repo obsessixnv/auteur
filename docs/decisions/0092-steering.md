@@ -55,3 +55,19 @@ transition between steps.
 Undo by selecting the existing authored trail and its `trek` rules.
 The additional step planner is an author module. No dependency or
 generator job is needed.
+
+## Input boundary
+
+Use `pad_axis_x` and `pad_axis_y` as optional bindings of the
+existing left stick. Each axis is independent. A signed 16-bit
+input within 7,849 units of the centre counts as rest. Map the
+remaining deflection linearly into signed thousandths so logs
+and network input keep their existing integer format. A negative
+binding flips the axis. Physical right and down give positive
+values by default. Check all 65,536 positions plus twenty
+five-minute combinations of buttons, D-pad, keys and stick
+changes through both platform decoders and input replay.
+
+Undo by removing the two `pad_axis_*` entries from
+[play.keys](../../scenes/body/helm/play.keys). Existing games
+keep their original digital thresholds.
