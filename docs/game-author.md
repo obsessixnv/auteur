@@ -119,6 +119,18 @@ Joints tie two bodies together. Anchors are points in each body's own frame.
 22.limits 0 0.005
 ```
 
+For a force-limited hinge, give the moving bodies real masses and the hinge a motor.
+
+```text
+2.mass 7.4                   # kilograms, scales the inertia with the shape
+3.mass 3.4
+20.motor 80 350 10 0 0       # torque cap, stiffness, damping, target angle, target speed
+```
+
+A rule can call `w.motor(20, -0.5)` to ask the hinge to bend. The target persists. The optional third argument is the target relative speed in radians per second, default 0. The angle must be inside the hinge limits. The cap in N·m must be positive. Stiffness in N·m/rad and damping in N·m·s/rad must be nonnegative. The motor applies equal and opposite torques. It can stall under load.
+
+To test a push, give a dynamic body `2.load 3`. Input stream 3 can then supply `force_x`, `force_y` and `force_z` in whole newtons at the centre of mass. Hold the input for the required ticks and release it. A 100 N load for 15 ticks supplies 25 N·s. See [the standing trial](../scenes/body/brace.world) and [input](../scenes/body/push.log). For chains with explicit masses the engine also resolves contact after the joints load the surface. Increasing substeps stiffens those contacts.
+
 A joint cannot join two static bodies. Every number must be finite, a size must be greater than 0, and a key may be given once. A file with any error is rejected whole and the running world stays as it was.
 
 Intents say what should be true of the world. Judges measure them (section 5). These lines belong exclusively to the director in `game.director`. The two bodies must be different. The anchors of ordinary joints stay in `game.world`. A director may add `30.drive 26` to hold 30 to make joint 26 keep the two approved anchors together. That joint and its anchors must stay out of the world file. See [the standing figure](../scenes/stand.director).

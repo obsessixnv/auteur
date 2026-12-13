@@ -1,0 +1,12 @@
+# Both soles must stay planted for the whole trial.
+70.intent plant 22 1
+70.anchor1 0 -0.045 0
+70.tolerance 0.05
+71.intent plant 32 1
+71.anchor1 0 -0.045 0
+71.tolerance 0.05
+72.intent touch 22 1
+72.tolerance 0.01
+73.intent touch 32 1
+73.tolerance 0.01
+80.fixed world.gravity world.substeps 1 10 11 12 20 21 22 23 24 30 31 32 33 34 40 41 50 51 52 53 54 60 61 62 63 64

@@ -2,14 +2,14 @@
 
 | Mission | 1 | 2 | 3 | 4 | 5 |
 | --- | --- | --- | --- | --- | --- |
-| A · A character that moves like a body | Not reached | Not reached | Not reached | Not reached | Not reached |
+| A · A character that moves like a body | Passed | Not reached | Not reached | Not reached | Not reached |
 | B · Three playable game prototypes | Not reached | Not reached | Not reached | Not reached | Not reached |
 | C · Make it look like a game | Not reached | Not reached | Not reached | Not reached | Not reached |
 | D · From one sentence to a playable game | Not reached | Not reached | Not reached | Not reached | Not reached |
 | E · No red left | Not reached | Not reached | Not reached | Not reached | Not reached |
 
 Started on 13 December 2026 on `night/4`, from `night/3` at `f06d633`.
-The cutoff is 09:00 Europe/Prague, 08:00 UTC. Work is local only.
+The original cutoff of 09:00 Europe/Prague, 08:00 UTC, is a checkpoint after the director asked to keep going. Game traffic stays on this machine. Only the working branch goes to the existing Git remote.
 Each round takes the lowest unfinished rung of A through E in that order.
 A fresh critic then tests that round's changes. A pass requires evidence
 and an answer to the sceptic's objection.
@@ -66,3 +66,43 @@ Write ten one-sentence game briefs of different kinds. For each, start a fresh a
 
 ## Round 1
 
+### A1 · Passed on attempt 5
+
+[30 s film](night-4-films/brace.mp4) · [world](../../scenes/body/brace.world) · [rule](../../scenes/body/balance/brace.ts) · [test](../../crates/cli/tests/brace.rs)
+
+**Sceptic.** A bolted figure, a pose reset, an absent shove or a final
+upright frame could all fake recovery. The test checks a free 70 kg
+articulation under gravity. It allows only motor goals, checks all twelve
+caps and all sixteen judge traces, and measures both signs of the load
+from separate starts. Both soles must stay in contact for all 1,800 ticks.
+Removing the motors makes it collapse. The push begins at 10 s.
+
+```text
+cargo test --locked --workspace --test motor --test m1 --no-fail-fast -- --nocapture
+5 passed (M1), 3 passed (motor)
+5, 25, 70 kg, 15 ticks at 100 N, momentum 24.99999, 25.00003, 25.00003 N s
+equal and opposite, peak 5.9400/6 Nm, target 1.1 got 1.1002 rad
+
+cargo test --locked --workspace --test brace -- --nocapture
+signed load 1, 70 kg, 1800 ticks, lowest 1.2786 m up 0.99861, peak 0.02572 m at 618, residual 0.00580 speed 0.00751, sole drift 0.00710 m floor ticks [1800, 1800]
+signed load -1, 70 kg, 1800 ticks, lowest 1.2786 m up 0.99859, peak 0.02278 m at 618, residual 0.00411 speed 0.00773, sole drift 0.00468 m floor ticks [1800, 1800]
+pass foot_sliding 71: worst 0.0496 m/s at tick 622, tolerance 0.05 m/s, measured at 1799 of 1800 ticks
+unpowered control, lowest chest 0.6952 by tick 43
+test result: ok. 1 passed
+
+eng film scenes/body/brace.world --rules scenes/body/balance --inputs scenes/body/push.log --ticks 1800 --out target/night4/brace-film --size 720x480
+1801 pictures, mean 13.5 ms and worst 634.8 ms each
+ok tick 1800 hash 427338661e3ee030
+```
+
+The force calibration initially gave 31.67 N·s on 5 kg. The first
+tick now reads the calculated mass. Trial 1 fell before the push.
+After contact relaxation and centring the ankle, trial 2 stayed up but
+slid at 0.0702 m/s. A broader stance reduced that to 0.0563 in trial 3.
+Trial 4 passed sliding but heavier shoes drifted 42 mm. Trial 5 used
+the original 1.2 kg shoes, 38 cm stance and a softer, more damped waist.
+The 0.0004 m/s sliding margin is small. This is a fixed standing stance.
+
+[0037](../decisions/0037-motor.md) is provisional, chosen unattended.
+Undo by using the earlier standing scene without the new mass, load or
+motor fields. The torque caps are adult-scale design assumptions.
