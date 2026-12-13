@@ -1794,3 +1794,22 @@ Provisional, chosen unattended. To undo [0073](../decisions/0073-highlight-bound
 restore the old duration, outcome and audio handling. To undo
 [0074](../decisions/0074-moving-centres.md), remove the empty-stage
 comparison from the benchmark. Keep the regressions.
+
+## 09:00 Prague checkpoint
+
+At the original cutoff, 23 of 25 rungs had passed. A5 and E5 remained.
+The [working branch](https://github.com/obsessixnv/auteur/commits/night/4)
+had reached `eadf6f8`. The round 5 critic ranked D5 weakest. Its ten
+sessions each produced both outcomes. Four of the ten did so in their
+first two launches with named inputs.
+
+The suite already running at the cutoff finished at 09:03 Prague.
+The four additional tests include the critic's replay attacks.
+
+```text
+cargo test --workspace --locked --no-fail-fast -- --include-ignored --nocapture
+252 passed 0 failed 0 ignored
+real 4m46.090s
+```
+
+No skipped graphics cases were reported.
