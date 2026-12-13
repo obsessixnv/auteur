@@ -6,7 +6,7 @@
 | B · Three playable game prototypes | Passed | Passed | Passed | Not reached | Not reached |
 | C · Make it look like a game | Passed | Passed | Passed | Not reached | Not reached |
 | D · From one sentence to a playable game | Passed | Passed | Passed | Not reached | Not reached |
-| E · No red left | Passed | Not reached | Not reached | Not reached | Not reached |
+| E · No red left | Passed | Passed | Not reached | Not reached | Not reached |
 
 Started on 13 December 2026 on `night/4`, from `night/3` at `f06d633`.
 The original cutoff of 09:00 Europe/Prague, 08:00 UTC, is a checkpoint after the director asked to keep going. Game traffic stays on this machine. Only the working branch goes to the existing Git remote.
@@ -793,3 +793,67 @@ python3 -B windows.py first --earliest
 
 [0040](../decisions/0040-author-trial.md) remains provisional, chosen
 unattended. Use the plain server without the recorder to undo it.
+
+### E2 · Passed the two Windows shutdown cases
+
+[Shutdown check](../../crates/cli/tests/shutdown.py) ·
+[CI run for `5b51135`](https://github.com/obsessixnv/auteur/actions/runs/49058030999) ·
+[Recorded exits](night-4-exits.txt).
+
+**Sceptic's objection.** Having the right game score says nothing
+about whether the program ended. In the [original Windows job](https://github.com/obsessixnv/auteur/actions/runs/48967345607/job/150610040878)
+Grid printed the expected body and tick 400. Menu printed the unfocused
+name and tick 102. Both then hit the 120 second limit. The earlier fix
+stopped the watchdog. A new test showed that the native V8 isolate
+outlived the final context. V8 still calls into its worker platform on
+disposal. The last rules now release the context, join the watchdog
+and dispose the isolate while still inside the caller. This is a tested
+lifetime fault. The original jobs have no shutdown stack trace to
+establish the exact blocking call.
+
+Keep the existing timeouts, require a successful exit in the spread
+test, then run six waves of Grid, Menu, CLI sound and MCP sound.
+The [new test](../../crates/script/src/budget.rs) uses a native handle to
+observe disposal and restart independently of the watchdog's lifetime.
+
+```text
+cargo test --locked --workspace --lib budget:: -- --nocapture
+before   native V8 isolate survived the final context
+after    2 passed, 0 failed
+cargo test --workspace --locked --lib --test m4 --test m3 --test spread --test rules --test math --no-fail-fast -- --nocapture
+67 passed, 0 failed
+rule "endless" exceeded its 250 ms budget
+python3 -B crates/cli/tests/shutdown.py
+Grid, pointer menu, sound run and sound MCP. All 24 final responses and exits verified.
+python3 -B crates/cli/tests/shutdown.py target/release/eng
+Grid, pointer menu, sound run and sound MCP. All 24 final responses and exits verified.
+ENG=target/release/eng python3 -B games/spread2.py
+4 games, 17 scenarios, 34 processes. All outcomes and replays agree.
+```
+
+[0052](../decisions/0052-isolate.md) is provisional, chosen unattended.
+Undo by restoring the strong thread-local isolate and matching watchdog
+lookup from `a6b6256`. The lifetime regression would fail again.
+
+The [Windows debug runner](https://github.com/obsessixnv/auteur/actions/runs/49058030999/job/150902740366)
+passed all 24 final responses and clean exits at 02:58:14 UTC, including
+six runs of each original timeout. The wider job and native release
+checks were still in progress at the end of the round.
+
+The full workspace on `5b51135` passed all 214 local tests with
+`--include-ignored`. All 19 release-mode M4 and spread tests also
+passed. Six linked matches in actual windows, including three attempted
+wins by a host with idle guests, matched all four hashes and a cold
+replay each time. Hosted Linux and macOS passed both the new shutdown
+check and the original tests. Hosted Linux lacked a graphics adapter.
+Its rendering checks ran on the local NVIDIA card instead.
+
+A separate [older Windows run](https://github.com/obsessixnv/auteur/actions/runs/49053410563/job/150887555152)
+on `82514b4` finished all original process tests and rendering, then
+reached the 60 minute job limit while rebuilding release dependencies.
+That also shows why one successful process run alone would be weak
+evidence. [0053](../decisions/0053-windows-measurements.md) is provisional,
+chosen unattended. [Reuse the native build](https://github.com/obsessixnv/auteur/actions/runs/49058740379)
+for all four Windows measurement and upload steps. The commands and
+limits are preserved. Undo by restoring their job assignment from
+`5b51135`.
