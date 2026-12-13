@@ -81,6 +81,13 @@ triangles 20
 
 Use one connected static glTF 2.0 triangle mesh with normals. Bake rotation and translation into the vertices. Use a single embedded data buffer or a sibling `.bin` file. The body supplies the colour. Scale and the longest side in metres must each be between 0.01 and 100. A recipe may lower the 20,000 triangle limit. See [the full import checks](decisions/0023-models.md) and [the sample world](../scenes/models.world).
 
+For a custom profile, see `mesh` in the [Glasshouse generator](milestones/night-4-authors/new/07/make.py).
+It joins neighbouring rings with triangles, packs positions, normals
+and indices in three buffer views and embeds the bytes with
+`"data:application/octet-stream;base64," + base64.b64encode(data).decode()`.
+Run generators only in your own model directory. This one also writes
+the example world and sound files.
+
 To **generate** a model from scratch, put this in `models/medal.recipe` and run `eng rebuild models/medal.recipe` from the directory of the world.
 
 ```text
@@ -146,7 +153,14 @@ at `-4.525 -1.289625 2.28` appears at pixel `(120, 237)`. Put the
 button at `x: 26` with `width: 188` for the same horizontal centre.
 For another field of view on this axis, use
 `s = 2 * (24 - z) * Math.tan(fov * Math.PI / 360) / 360`.
-Recalculate when the camera or its field of view changes.
+Recalculate when the camera or its field of view changes. Use each
+part's final depth for both size and position. A label 12 pixels high
+needs a height of `12 * s` at its own depth, even if its backing is
+farther away. For a layered game, check the nearest silhouette first.
+For instance, [Reedlight](milestones/night-4-authors/new/09/game/rules/album.ts)
+uses the same points for drawing the bank and testing the pointer
+against each segment. It checks reeds and birds in the pose that was
+on screen when the player clicked, before advancing the flight.
 
 A shadow can cross a sign even with a clear line of sight. The ink
 stays dark, but the backing can lose contrast. The current light
@@ -389,6 +403,27 @@ rule("setup", w => {
 
 Call each control once per tick with a unique action-style name. The last argument identifies the player, defaulting to 1. Use integer bounds inside the screen, including the left and top edges and excluding the right and bottom. Buttons return true on a press inside. Omitting a control removes it and its state. Click to focus a field, type or Backspace to change it, press Enter to submit or click elsewhere to blur. The rule reads the resulting text immediately. `changed` reports a change this tick. Player shortcuts stay muted while typing. The field stores up to 64 Unicode characters on one line. The small display font shows capitals, digits and some punctuation, with a question mark for unsupported characters.
 
+For a fresh answer after submission, increment an integer world value
+`attempt` and name the field `"answer" + w.value("attempt")`. On the
+next tick the old field disappears. Prompt the player to click the new
+empty field to focus it, as in [Reef Roll Call](milestones/night-4-authors/new/03/game/rules/reef.ts).
+
+If a click ends the game, decide which controls to draw before calling
+`w.button`. For example, inside a rule with a button rectangle `box`, use the same bounds as the button.
+
+```ts
+const p = w.player(1);
+const x = p.value("pointer_x"), y = p.value("pointer_y");
+const clicked = p.held("pointer_inside") && p.held("pointer_click") &&
+  x >= box.x && x < box.x + box.width &&
+  y >= box.y && y < box.y + box.height;
+```
+
+Use the same rectangle for drawing and testing. If the move wins,
+draw just the result controls on that tick. A button you already
+called stays visible for that frame. [Last Chime](milestones/night-4-authors/new/10/game/rules/chime.ts)
+handles keyboard and pointer moves before drawing either set.
+
 The same actions work in the input log. Use consecutive `text_0` through `text_15` for Unicode scalar values, −1 for Backspace and −2 for Enter. Release pulses on the following tick. Only type game data you intend to keep in input logs and snapshots.
 
 ```text
@@ -569,6 +604,13 @@ opens a window and runs the world at 60 ticks a second. The keyboard gives named
 | E, Q | `on`, `off` |
 
 If your game names its actions differently or needs values, put a file `play.keys` beside the world file, one `key action` or `key action=value` per line (`space power=110`). A key's name is `a` to `z`, `0` to `9`, `left`, `right`, `up`, `down`, `space`, `enter`, `shift_left` and so on. Escape ends the game. Your table replaces the whole built-in table. Repeat a key on several lines to give it more than one action. `--keys other.keys` selects a different table.
+
+A recording feeds named actions directly. A successful MCP replay
+cannot tell you whether `play.keys` can produce every combination.
+Try the controls in a window and check the recorded actions. Keep
+private choices such as bids off the shared screen until both players
+are ready. Stored values, operator status and recordings can still
+reveal them.
 
 For two players on one keyboard, give the second set of keys different action names and read both sets from player 1. For separate players, use two terminals on the same machine.
 

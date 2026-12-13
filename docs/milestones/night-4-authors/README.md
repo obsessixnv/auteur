@@ -175,6 +175,11 @@ the author's submission and the full record of the defect.
 
 ## Ten unseen briefs
 
+[See the ten games, films and author notes](new/README.md) or inspect
+[the verification output](new/d5.txt). All ten first authors delivered
+both endings. Five had already demonstrated both in their first two
+named recording launches.
+
 [All ten sentences](new-briefs.txt) were committed at `a9bbf94`
 before the first invitation. [The timing check](timing.py) compares
 their order and spelling with that commit for every author. It also
