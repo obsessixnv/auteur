@@ -1,8 +1,12 @@
 """Rebuild the three stages from local primitives. Run with Python 3."""
 from math import cos, sin, pi
 from pathlib import Path
+import sys
 
 HERE = Path(__file__).parent
+sys.path.insert(0,str(HERE.parent/"scenes/body"))
+from rig import figure, JACKET
+
 INK = "182443"
 WHITE = "fff4dd"
 LEMON = "ffd254"
@@ -52,6 +56,16 @@ class Stage:
         self.lines.extend([f"{i}.label {words}", f"{i}.size {size}", f"{i}.position {values(x,y,z)}"])
         self.cursor += 1
 
+    def operators(self, stations):
+        self.lines.append("world.substeps 24")
+        for p,(x,y,z) in enumerate(stations,1):
+            colour = SEATS[p-1]
+            self.box(x,y-.08,z,1.34,.16,1.85,INK)
+            self.box(x,y-.17,z,1.21,.13,1.81,colour)
+            suit = figure(1000*p,(x,y,z),stance=.38)
+            self.lines.append(suit.replace(".colour "+JACKET, ".colour "+rgb(colour)))
+            self.lines.append(f"value.hands{p} 0")
+
     def save(self, game):
         d = HERE / game
         self.lines.extend(["90.view 24", "90.position 0 0 28", "90.target 0 0 0","world.complete"])
@@ -59,7 +73,7 @@ class Stage:
 
 
 def sundae():
-    s = Stage("Sundae Relay",-9.81,g=9.81,syrup=.31,short=54,tall=94,burn=114,heat=0,tosses=0,deadline=900)
+    s = Stage("Sundae Relay",-9.81,g=9.81,syrup=.31,short=54,tall=94,burn=114,heat=0,order=0,tosses=0,deadline=900)
     s.box(0,0,-4,30,17,.4,"f9c99e")
     for j in range(-10,11):
         x=j*1.35
@@ -94,12 +108,12 @@ def sundae():
         for j in range(int(h/.48)):
             s.box(x+1.9,y-h/2+.24+j*.48,.693,.42,.19,.05,WHITE,.26)
         s.orb(x+1.9, y+(-1 if top else 1)*(h/2-.23),.79,.215,LEMON)
+    s.operators([((i-2)*3.8-1.10,-3.35,2.0) for i in range(4)])
     s.save("sundae")
 
 
 def piggy():
     s = Stage("Piggy Airlines",-9.81,roll=0,damage=0,wave=0,period=180,waves=4,wind=1.22)
-    s.lines.append("world.substeps 12")
     s.box(0,0,-6,32,18,1,"74c9fc")
     for x,y,r in [(-8,2.3,1.3),(6,3.1,.92),(9,-.9,1.2),(-4,-2.3,1.5),(1,4.6,.6)]:
         for i,k in enumerate([.7,1,.57]):
@@ -132,11 +146,12 @@ def piggy():
         s.box(d*7.7,.06,-1.75,2.5,1.24,.15,"fff4cc")
         s.box(d*7.7,.65,-1.60,2.5,.1,.11,ROSE)
         s.label(d*7.7,.03,-1.59,"< LEFT" if d<0 else "RIGHT >",.32)
+    s.operators([(x,-3.4,2.55) for x in (-5.6,-2.62,2.62,5.6)])
     s.save("piggy")
 
 
 def tub():
-    s = Stage("Tub Club",0,jet=.36,drag=.08,time=600,washed=0)
+    s = Stage("Tub Club",-9.81,buoyancy=0.1635,jet=.36,drag=.08,time=600,washed=0)
     s.box(0,0,-4.8,32,18,1,"13547c")
     for j in range(-7,8):
         for k in range(-3,4):
@@ -162,6 +177,7 @@ def tub():
         s.box(3.43*dx,3.59*dy,.12,4.1,.15,.68,SEATS[i])
         for j in range(3):
             s.orb((8+(.44*j))*dx,(3.27-.47*(j%2))*dy,-1.76,.18+.06*j,SKY)
+    s.operators([(x,y,1.4) for x,y in [(-7.64,.26),(7.64,.26),(7.64,-2.93),(-7.64,-2.93)]])
     s.save("tub")
 
 

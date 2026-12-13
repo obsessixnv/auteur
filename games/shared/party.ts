@@ -1,3 +1,4 @@
+/// <reference path="crew.ts" />
 // Four stations. Hand them out clockwise. Each owner gets two buttons.
 // A remote player uses P1 controls on their own keyboard or controller.
 // Additional pairs on the first keyboard also work in a shared window.
@@ -20,6 +21,7 @@ function party(w: World, title: string, hint: string, win: string, loss: string)
   const home = w.player(1);
   panel(w, "title", title, 8, 8, 210);
   if (w.outcome) {
+    for (let p = 1; p <= crew; p++) operate(w,p,false,false);
     panel(w, "ending", w.outcome.result === "won" ? win : loss, 226, 8, 406);
     panel(w, "tally", w.outcome.result.toUpperCase() + "   SCORE " + w.outcome.score, 174, 326, 292);
     return -1;

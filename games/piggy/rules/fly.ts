@@ -15,7 +15,10 @@ rule("piggy", w => {
   const n = w.value("crew");
   let lean = 0;
   for (let p = 1; p <= n; p++) {
-    lean += Number(action(w,p,"right")) - Number(action(w,p,"left"));
+    const left = action(w,p,"left"), right = action(w,p,"right");
+    operate(w,p,left,right);
+    const weight = leans(w,p);
+    if ((left && weight<0) || (right && weight>0)) lean += weight;
   }
   const tilt = 2 * Math.atan2(wing.rotation.z, wing.rotation.w);
   const damage = Math.min(100, Math.max(0, w.value("damage")

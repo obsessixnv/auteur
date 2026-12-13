@@ -4,7 +4,14 @@
 rule("tub", w => {
   const t = party(w, "TUB CLUB", "LEFT WASHES ACROSS / RIGHT WASHES DOWN OR UP",
     "SQUEAKY CLEAN!", "THE BATH IS TAKING OVER");
+  // Buoyancy offsets gravity. The four operators carry their own weight.
+  for (let i = 0; i < 4; i++) {
+    const bubble = w.body(10+i);
+    if (bubble) bubble.push(0,w.value("buoyancy"),0);
+  }
   if (t < 0) return;
+  for (let p=1;p<=w.value("crew");p++)
+    operate(w,p,action(w,p,"left"),action(w,p,"right"));
   const rest = w.value("time") - t;
   const drain = w.body(20);
   if (!drain || drain.shape.kind !== "ball") throw new Error("Missing plughole");
@@ -21,8 +28,8 @@ rule("tub", w => {
     left++;
     const zone = y >= 0 ? (x < 0 ? 0 : 1) : (x < 0 ? 3 : 2);
     const p = owner(w,zone);
-    const across = action(w,p,"left");
-    const along = action(w,p,"right");
+    const across = action(w,p,"left") && reaches(w,p,false);
+    const along = action(w,p,"right") && reaches(w,p,true);
     if (across || along) used[p-1]++;
     const drag = w.value("drag"), power = w.value("jet");
     blob.push((across ? -Math.sign(x) * power : 0) - blob.velocity.x * drag,

@@ -22,7 +22,13 @@ rule("sundae", w => {
   const heat = w.value("heat") + 1;
   if (heat >= w.value("burn")) return w.report("lost", i);
   const left = action(w,p,"left",true), right = action(w,p,"right",true);
-  if (left === right) {
+  let order = w.value("order");
+  if (left !== right && !order) {
+    order = left ? -1 : 1;
+    w.set("order",order);
+    operate(w,p,left,right);
+  }
+  if (!order || !reaches(w,p,order>0)) {
     // Syrup resists rolling once there is real contact. Keep the impact
     // and the small skid, but give the next cook time to react.
     const drag = w.value("syrup");
@@ -33,7 +39,9 @@ rule("sundae", w => {
   }
   const next = w.body(pan.id + 1);
   if (!next) throw new Error("Missing next pan");
-  const flight = (left ? w.value("short") : w.value("tall")) / 60;
+  w.set("order",0);
+  operate(w,p,false,false);
+  const flight = (order<0 ? w.value("short") : w.value("tall")) / 60;
   const vx = (next.position.x - scoop.position.x) / flight;
   const vy = w.value("g") * flight / 2;
   scoop.push(vx - scoop.velocity.x, vy - scoop.velocity.y, -scoop.velocity.z);
