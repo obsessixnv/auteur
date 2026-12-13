@@ -1,0 +1,8 @@
+{
+  "room": "new/02",
+  "brief": "Make a curling game where the player aims and sets the power for three sliding stones to leave one closer to the centre than a rival stone after they all settle.",
+  "guide_sha256": "f7c2a98a043aafb2e5e5ac96551f51cb16efef287222c6027361482ed8f32720",
+  "revision": "a9bbf9467ce500b4153aa2489241ea468a6d2919",
+  "started_ns": 248843885456734,
+  "utc": "2026-12-13T06:57:49Z"
+}

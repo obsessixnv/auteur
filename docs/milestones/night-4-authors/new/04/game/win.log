@@ -1,0 +1,13 @@
+# Release on three successive outward swings. Follow the chevron.
+66 1 +release
+67 1 -release
+78 2 +left
+96 2 -left
+224 2 +left
+252 1 +release
+253 1 -release
+297 2 -left
+410 2 +right
+437 1 +release
+438 1 -release
+489 2 -right
