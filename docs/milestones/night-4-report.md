@@ -4,7 +4,7 @@
 | --- | --- | --- | --- | --- | --- |
 | A · A character that moves like a body | Passed | Passed | Passed | Failed | Not reached |
 | B · Three playable game prototypes | Passed | Passed | Passed | Passed | Not reached |
-| C · Make it look like a game | Passed | Passed | Passed | Not reached | Not reached |
+| C · Make it look like a game | Passed | Passed | Passed | Passed | Not reached |
 | D · From one sentence to a playable game | Passed | Passed | Passed | Not reached | Not reached |
 | E · No red left | Passed | Passed | Not reached | Not reached | Not reached |
 
@@ -1140,3 +1140,49 @@ Both passed in the [next Ubuntu job](https://github.com/obsessixnv/auteur/action
 The intermittent rule deadline failure stays open. That next job and
 [macOS](https://github.com/obsessixnv/auteur/actions/runs/49064884187/job/150924745419)
 both reproduced the outstanding A4 failure on blow six.
+
+### C4 · Passed
+
+[Drop film](night-4-films/bursts.mp4) · [rule](../../scenes/effects/rules/drop.ts) · [contact and replay tests](../../crates/cli/tests/effects.rs) · [pixel test](../../scenes/effects/check.py)
+
+**Sceptic's objection.** A scheduled decal could appear even when
+nothing lands. First leave the supports in place. Zero launches.
+Release them with A and D. The first solver contacts with each
+platform trigger one burst each, even though both bodies remain on
+the platforms. Replaying only the other edits gave identical body
+motion, contacts and wake history at every tick. Removing the two
+effect calls changed moving groups of pixels only at the relevant
+station. An early film showed part of each caption inside its
+platform. Moving the lettering clear of both faces fixed it.
+
+```text
+cargo test --workspace --locked --test effects -- --nocapture
+release false epoch 0 launches [] active [0, 0]
+release true epoch 0 launches [(67, Dust), (141, Sparks)] active [42, 27]
+release true epoch 75 launches [(67, Dust), (141, Sparks)] active [42, 27]
+test result: ok. 3 passed; 0 failed
+python3 -B scenes/effects/check.py
+81 3775 changed pixels on the left
+87 3635 changed pixels on the left
+151 510 changed pixels on the right
+154 317 changed pixels on the right
+206 pictures identical, two mid-burst starts matched, no debris outside either lifetime.
+eng film scenes/effects/drop.world --rules scenes/effects/rules --inputs scenes/effects/both.log --ticks 205 --out target/night4/c4-drops --size 1280x720 --hashes target/night4/c4-drops.hashes
+206 pictures, mean 32.0 ms and worst 710.9 ms each, budget 40 ms: within budget
+ok tick 205 hash a5c80f6d083f18b1
+206 PNGs identical. SHA256 172b381b1a4eeabb48a0d6de6a3d310b227c85c6f3f3c5a3c267e11b350e2f38
+eng play scenes/effects/drop.world --inputs scenes/effects/both.log --rules scenes/effects/rules --pad off --for 205 --record target/night4/c4-window.log
+ok tick 205 hash a5c80f6d083f18b1
+cargo test --workspace --locked --lib --test effects --test rules --test m5 --test render --test sky --test film --no-fail-fast -- --nocapture
+67 passed 0 failed 0 ignored
+```
+
+All window input replay hashes matched the film. Two guests saw the
+bursts on their displayed ticks, including one who joined mid-burst.
+Invalid calls rolled back the tick. Both styles also passed a
+sideways emission and backwards seek check. The two independent
+1280 × 720 renders averaged 32.0 and 31.4 ms including PNG output.
+
+[0061](../decisions/0061-effects.md) is provisional, chosen unattended.
+Omit `w.effect` calls to undo the presentation change. Burst data
+affects the frame hash while present and never participates in physics.
