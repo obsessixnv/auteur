@@ -60,6 +60,44 @@ fn mix(clip: &Clip, age: u64, block: &mut [Frame; BLOCK]) -> bool {
     true
 }
 
+/// A reused output directory may contain the previous cut's audio.
+/// Only unlink a regular WAV matching both the prior manifest and our
+/// exact PCM header. A foreign file at the reserved path is an error.
+fn silent(dir: &Path) -> Result<Option<PathBuf>> {
+    use std::io::{ErrorKind, Read};
+    let path = dir.join("soundtrack.wav");
+    let metadata = match path.symlink_metadata() {
+        Ok(meta) => meta,
+        Err(e) if e.kind() == ErrorKind::NotFound => return Ok(None),
+        Err(e) => return Err(e.into()),
+    };
+    let manifest = std::fs::read_to_string(dir.join("highlight.txt")).unwrap_or_default();
+    let frames = manifest
+        .lines()
+        .nth(1)
+        .and_then(|line| line.strip_prefix("highlight ticks "))
+        .and_then(|s| s.split(", ").nth(1))
+        .and_then(|n| n.strip_suffix(" frames"))
+        .and_then(|s| s.parse::<u32>().ok())
+        .map(|n| u64::from(n) * BLOCK as u64);
+    if metadata.is_file()
+        && let Some(n) = frames
+        && metadata.len() == 44 + 4 * n
+    {
+        let mut bytes = [0; 44];
+        std::fs::File::open(&path)?.read_exact(&mut bytes)?;
+        if header(n)? == bytes {
+            std::fs::remove_file(path)?;
+            return Ok(None);
+        }
+    }
+    Err(format!(
+        "cannot identify {} as the previous highlight's audio",
+        path.display()
+    )
+    .into())
+}
+
 pub(super) fn write(
     dir: &Path,
     cues: &[Sound],
@@ -70,7 +108,7 @@ pub(super) fn write(
     // The effect of sound t first appears alongside the picture at t+1.
     // Carry tails from before the cut and trim the final note to the frame.
     if cues.is_empty() {
-        return Ok(None);
+        return silent(dir);
     }
     let mut source = cues.iter().peekable();
     let mut playing = vec![];
@@ -109,7 +147,7 @@ pub(super) fn write(
         out.flush()?;
         Ok(Some(path))
     } else {
-        Ok(None)
+        silent(dir)
     }
 }
 
@@ -126,6 +164,37 @@ mod tests {
             file: "x.wav".into(),
             revision: 0,
         }
+    }
+
+    #[test]
+    fn reusing_a_directory_for_silence_retires_only_the_previous_track() {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../target")
+            .join(format!("silent-highlight-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let mut bank = Sounds::new();
+        bank.insert("chime".into(), Arc::new(clip(1, RATE, vec![4, 2])));
+        let cues = [Sound {
+            tick: 0,
+            name: "chime".into(),
+        }];
+        std::fs::write(
+            dir.join("highlight.txt"),
+            "recording 4 ticks hash 0000\nhighlight ticks 1 to 3 inclusive, 3 frames, view 1\n",
+        )
+        .unwrap();
+        for empty in [true, false] {
+            let path = write(&dir, &cues, &bank, 1, 3).unwrap().unwrap();
+            assert!(path.exists());
+            let next = if empty { &[][..] } else { &cues[..] };
+            assert!(write(&dir, next, &bank, 2, 4).unwrap().is_none());
+            assert!(!path.exists(), "silent cut still has the first track");
+        }
+        let other = dir.join("soundtrack.wav");
+        std::fs::write(&other, "mine").unwrap();
+        assert!(write(&dir, &[], &bank, 2, 4).is_err());
+        assert_eq!(std::fs::read(&other).unwrap(), b"mine");
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]

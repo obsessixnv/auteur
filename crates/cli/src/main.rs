@@ -53,8 +53,8 @@ highlight selects the five seconds with the most new contacts and fastest
 motion. --ticks N can trim a play recording and is required for other logs.
 Change the duration with --seconds N. Add --include result to require the
 first won or lost outcome and a full second with the same result and score.
-The cut keeps source
-ticks, view, labels and sound. It accepts --size and --hashes as for film.
+The cut keeps source ticks, view, labels and sound. It accepts --size and
+--hashes as for film.
 The selection is saved in highlight.txt and audible cues in soundtrack.wav.
 
 host waits for 2 to 4 players including the host (default 2) on 127.0.0.1
@@ -453,19 +453,17 @@ fn main_inner() -> Result<()> {
             if let Some(out) = args.opt("hashes") {
                 write_file(out, &hashes)?;
             }
+            let mut track = None;
             if let Some(c) = &cut {
+                track = c.soundtrack(out_dir, &world.sounds)?;
                 std::fs::write(out_dir.join("highlight.txt"), &c.description)?;
                 print!("{}", c.description);
             }
             for picture in film.pictures() {
                 println!("{}", picture.display());
             }
-            let mut track = None;
-            if let Some(c) = &cut {
-                track = c.soundtrack(out_dir, &world.sounds)?;
-                if let Some(path) = &track {
-                    println!("{}", path.display());
-                }
+            if let Some(path) = &track {
+                println!("{}", path.display());
             }
             match film.video_with_soundtrack(track.as_deref())? {
                 Some(video) => println!("{}", video.display()),

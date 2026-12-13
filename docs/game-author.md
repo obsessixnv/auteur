@@ -637,12 +637,15 @@ To cut five seconds from a recorded session, run the following command with the 
 eng highlight game.world --rules rules --inputs played.log --out highlight
 ```
 
-Play and host recordings include their duration. For older logs or a hand-written one, add `--ticks N` with the total number of ticks, at least 300. The engine considers every five-second window, giving equal weight to new contacts and the fastest motion. It replays the winning window using the world's first view or `--view ID`. The output contains `highlight.txt`, 300 PNGs with original tick numbers, and `film.mp4` if ffmpeg is available. Use `--hashes cut.txt` for the excerpt hashes. The [Topple recording](../games/topple/session.log) gives [this clip](milestones/night-3-films/topple-highlight.mp4).
+Play and host recordings include their duration. You can shorten a recording with `--ticks N`. Extending it fails. For older logs or a hand-written one, add `--ticks N` with the total number of ticks, at least 300. The engine considers every five-second window, giving equal weight to new contacts and the fastest motion. It replays the winning window using the world's first view or `--view ID`. The output contains `highlight.txt`, 300 PNGs with original tick numbers, and `film.mp4` if ffmpeg is available. Use `--hashes cut.txt` for the excerpt hashes. The [Topple recording](../games/topple/session.log) gives [this clip](milestones/night-3-films/topple-highlight.mp4).
 
 To show how a match ends, add `--seconds 30 --include result` to
 the highlight command. This requires at least 1,800 source ticks, a
-`won` or `lost` frame and one full second of play after that frame.
+`won` or `lost` frame and 60 further ticks with the same result and
+score. A restart during that second invalidates the cut.
 The engine searches eligible windows using the same scoring rule.
+Use a fresh output folder for each clip to keep its pictures separate.
+A silent cut removes a recognised WAV left by the previous highlight.
 Audible cues are mixed into `soundtrack.wav` and the MP4. A note
 played at input tick 120 sounds with picture 121. A note already
 ringing at the start of the cut continues from that point. See the
