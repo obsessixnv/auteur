@@ -335,7 +335,10 @@ first 10 lost 150 0 6c7f2fe432011975 capture matched same as authored
 ### A2 · Passed on the fifth full walk
 
 [Watch the walk and stop](night-4-films/walk.mp4) or compare
-[the first fall](night-4-films/a2-stumble.mp4). From rest, including
+[the first fall](night-4-films/a2-stumble.mp4). The fall and the
+original PNG check below used the C1 view at `8082222`. The linked
+successful walk was filmed again with the C2 sky at `82514b4`.
+From rest, including
 the preparatory crouch, the pelvis covered ten metres in 8.73 s. Over
 the last two seconds neither the chest nor the pelvis strayed more than
 27 cm from the destination.
@@ -358,6 +361,8 @@ at the ankles fixed that. Calibration used approaches and shorter courses
 of up to 8 m. The controller is sensitive to stride changes. A different
 short-course length rounded by a few micrometres produced a fall, so this
 result only establishes the specified flat course.
+[The critic's equivalent floors](night-4-flat-floors.md) reproduce
+the instability without changing a single control parameter.
 
 ```text
 cargo test --workspace --locked --test stride -- --nocapture
