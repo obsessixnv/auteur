@@ -2,7 +2,7 @@
 
 // Each record describes the centre of one proposed footprint and its yaw.
 // It is a request to the legs, never an edit to a rigid body.
-function steer(w:World, player:number, base:number, manual=false) {
+function steer(w:World, player:number, base:number, manual=false, response?:StepResponse) {
   const who=w.player(player);
   const pace=who.held("slow")?w.value("slow"):w.value("travel");
   const prefix="p"+player+"_";
@@ -88,6 +88,6 @@ function steer(w:World, player:number, base:number, manual=false) {
   for(let j=0;j<at+10;j++)
     route.push(history[cap(newest-s+at+2-j,0,10)]);
   const u=at+live-s;
-  const result=follow(w,route,base,route[0][0],undefined,undefined,u);
+  const result=follow(w,route,base,route[0][0],undefined,undefined,u,response);
   return {route,...result};
 }

@@ -207,3 +207,11 @@ The ascent keeps its original order, distance and speed checks.
 [0097](../decisions/0097-summit.md) is provisional, chosen
 unattended. Use the original helm course to undo. No director
 action needed.
+
+**A2, fourth version.** The longer ascent inputs held 20/20.
+The [new turn check](night-5/summit/fourth-ascent.txt)
+kept 14/20. Six short turns moved in the expected direction by
+only 1.43–2.99 cm. A short hold could affect only one shoe.
+The [eight regression tests](night-5/summit/regression.txt)
+on the shared footwork passed, including all 40 earlier steering
+trials with unchanged traces over 407,708 states.

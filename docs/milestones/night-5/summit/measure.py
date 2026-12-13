@@ -30,6 +30,15 @@ def alternations(plant):
     return sum(a[1]!=b[1] for a,b in zip(plant,plant[1:]))
 
 
+def turn(trial,frame):
+    requests = [s.split()[-1] for s in (trial.path/"play.log").read_text().splitlines()]
+    side = next(i for i in requests if i in ("+left","+right") or i.startswith("+steer="))
+    sign = 1 if side == "+left" or side.startswith("+steer=-") else -1
+    dx = frame["px"] - trial.origin[0]
+    demand(dx*sign>.03,f"no directed turn for {side}, lateral movement {dx:.4f}")
+    return dx
+
+
 def sprint(trial,rows,boards,control):
     del boards,control
     # More than 4 m of displacement at a run, while steering. Measure
@@ -41,7 +50,7 @@ def sprint(trial,rows,boards,control):
                any(min(r["lsole"],r["rsole"])>.001 for r in g)]
     legs = [(t,side) for t,side in steps(rows) if 144<t<=312]
     changes = alternations(legs)
-    delta = last['px']-trial.origin[0]
+    delta = turn(trial,last)
     info = f"stride_m {distance:.5f} m/s {average:.5f} flights {len(flights)} changes {changes} turn_m {delta:.4f}"
     demand(average>=1.5 and distance>=4. and len(flights)>=4 and changes>=4,info)
     return info
@@ -73,7 +82,8 @@ def gap(trial,rows,boards,control):
 
 
 def ascent(trial,rows,boards,control):
-    del trial,control
+    del control
+    delta = turn(trial,rows[-1])
     demand(not any(map(airborne,rows)), "jumped over a board")
     contacts=[]
     for side in ["left","right"]:
@@ -87,7 +97,7 @@ def ascent(trial,rows,boards,control):
             contacts.append(len(stance))
     top = boards[-1].low
     demand(all(abs(r[key]-top)<.02 for key in ["lsole","rsole"] for r in rows[-60:]),"top shoe height")
-    return "stance "+" ".join(map(str,contacts))+f" top_m {top:.6f}"
+    return "stance "+" ".join(map(str,contacts))+f" top_m {top:.6f} lateral_m {delta:.5f}"
 
 
 def shove(trial,rows,boards,control):

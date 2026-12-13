@@ -37,9 +37,16 @@ interface Burden {
   elbow:number;
 }
 
+// A controller catching a disturbance can revise the next swing and
+// the waist target. The step planner still owns stance and support.
+interface StepResponse {
+  shift: Vec3;
+  catch: (err:Vec3,dv:Vec3,face:Quat,phase:number)=>{step:Vec3,waist:number};
+}
+
 // Each footprint gives centre X, elevation, Z, heading and slope.
 // The carrier and unladen walker share one balance controller.
-function follow(w:World, stones:number[][], base=0, origin=0, burden?:Burden,startTick?:number, live?:number){
+function follow(w:World, stones:number[][], base=0, origin=0, burden?:Burden,startTick?:number, live?:number, response?:StepResponse){
   const val=(name:string)=>w.value(name);
   const ready=startTick??val("ready"), period=val("period"), N=stones.length-2;
   const width=val("width"), time=w.tick+val("lead");
@@ -48,7 +55,8 @@ function follow(w:World, stones:number[][], base=0, origin=0, burden?:Burden,sta
   function print(k:number){
     const [x,y,z,face,ramp]=stones[k+2];
     const off=(k%2===0 ? 1 : -1)*val("plant");
-    return {sole:v(x+off*Math.cos(face),y,z-off*Math.sin(face)),face,ramp};
+    const sole=v(x+off*Math.cos(face),y,z-off*Math.sin(face));
+    return {sole:response?sum(sole,response.shift):sole,face,ramp};
   }
   // A live route ends in a pair of parked shoes until a new
   // command is booked. Leave weight on both through that interval.
@@ -110,6 +118,7 @@ function follow(w:World, stones:number[][], base=0, origin=0, burden?:Burden,sta
     speed=sum(speed,times(burden.velocity,burden.kg/kg));
   }
   const err=minus(com,ref), dv=minus(speed,vel);
+  const recovery=response?.catch(err,dv,face,phase);
   const correction=sum(times(err,val("balance")),times(dv,val("rate")));
   const lean=burden ? burden.lean : val("lean")*crouch+val("slope")*ramp;
   const q=mul(face,qx(lean));
@@ -142,8 +151,12 @@ function follow(w:World, stones:number[][], base=0, origin=0, burden?:Burden,sta
     const grip=stanceGrip*(planted?1:1-lift);
     const catchPoint=sum(times(err,val("place")),times(dv,val("velocity")));
     const carry=planted||parked(i)?0:(1-grip)*ease(phase/.65);
-    const dx=grip*offset.x+carry*cap(catchPoint.x,-.075,.075);
-    const dz=grip*offset.z+carry*cap(catchPoint.z,-.12,.12);
+    let dx=grip*offset.x+carry*cap(catchPoint.x,-.075,.075);
+    let dz=grip*offset.z+carry*cap(catchPoint.z,-.12,.12);
+    if(recovery && !planted && !parked(i)){
+      dx+=(1-grip)*recovery.step.x;
+      dz+=(1-grip)*recovery.step.z;
+    }
     const ground=v(target.sole.x+dx,target.sole.y-dz*Math.tan(target.ramp),target.sole.z+dz);
     const ankle=sum(ground,rotate(surface,v(0,.09,0)));
     const hip=sum(centre,rotate(q,v(sign*width,-.085,0)));
@@ -197,6 +210,6 @@ function follow(w:World, stones:number[][], base=0, origin=0, burden?:Burden,sta
     w.motor(joint+3,burden ? burden.shoulder : -l.sign*val("arm")*Math.cos(Math.PI*u)*walk*crouch);
     w.motor(joint+4,burden ? burden.elbow : -.23*crouch);
   }
-  w.motor(base+40,0);
+  w.motor(base+40,recovery?.waist??0);
   return {i,f,u,N,ref};
 }

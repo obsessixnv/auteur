@@ -93,3 +93,19 @@ Only the test harness may issue the 100 N stream.
 To reproduce, build the measuring tool and `eng`. From the root, run
 `python3 -B docs/milestones/night-5/summit/check.py all --jobs 4`,
 or use one of `sprint`, `gap`, `ascent`, `shove` in place of `all`.
+
+## Respond to contact and brief controls
+
+The optional `StepResponse` in
+[footwork.ts](../../scenes/body/footwork.ts) can adjust the swinging
+foot, the planned lane and the waist. It receives measured errors.
+Neither the force input nor any future sample is an argument.
+Without a response the traces for the earlier steering controls
+[remain identical](../milestones/night-5/summit/regression.txt).
+Remove the optional parameter from `follow` and `steer` to undo.
+
+A forward-only run could ignore the turn while still meeting a speed
+or height target. Starting with the fourth ascent trial, require
+more than 3 cm of displacement in the requested direction after the
+turn on the slope and during the run. Keep both keyboard and stick
+cases and the separate long-turn tests.

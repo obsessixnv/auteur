@@ -1,0 +1,59 @@
+AUTEUR_HELM_JOBS=4 AUTEUR_RACK_JOBS=4 cargo test --locked -p cli --test helm --test trail --test haul -- --nocapture --test-threads=1
+Running tests/haul.rs (target/debug/build/cli/ceb05238916a967c/out/haul-ceb05238916a967c)
+test pick_up_walk_ten_metres_share_the_load_and_set_it_down
+test the_box_can_start_off_centre_on_its_rack
+test the_team_lift_needs_both_people
+test the_team_recovers_fractional_and_combined_starts
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 120.85s
+Running tests/helm.rs (target/debug/build/cli/95208dd836d4f855/out/helm-95208dd836d4f855)
+test five_minutes_of_random_steering
+random passed 20 of 20
+test two_speeds_turn_reverse_and_stop_on_both_feet
+directed passed 20 of 20
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 235.52s
+Running tests/trail.rs (target/debug/build/cli/61532ea591b2b329/out/trail-61532ea591b2b329)
+test stay_upright_after_small_changes_in_starting_position
+test turn_and_walk_over_the_ramp_and_step_to_five_flags
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 28.04s
+directed seed 50101 ticks 2398 hash 9a2e2a5319243e70 trace 35a14fa105efef1a
+directed seed 50102 ticks 2356 hash ac03554dd0857656 trace 8dade66a5e3a0973
+directed seed 50103 ticks 2395 hash 155c8f4e9240ed70 trace e7233ccf6978fe6d
+directed seed 50104 ticks 2388 hash 850e7acee2b9ae2e trace a00566acccd57f1a
+directed seed 50105 ticks 2450 hash 4a51f397c1f303f3 trace 7f1bc78252827ba6
+directed seed 50106 ticks 2362 hash 6ad5b10248868c40 trace 14a0fcb4c2773563
+directed seed 50107 ticks 2358 hash 0d141c957da4900a trace 69c7c2da26b2ec0d
+directed seed 50108 ticks 2360 hash b9c366b697632984 trace 8f7555fd8f7c69bb
+directed seed 50109 ticks 2386 hash d2cb115103a392f0 trace 54280db93cdd38cc
+directed seed 50110 ticks 2324 hash b06d64e8f7d947ca trace f7817a809b22104c
+directed seed 50111 ticks 2288 hash 60494cc1bf0e877c trace caddf7f086184cfb
+directed seed 50112 ticks 2408 hash 3ba8f4ae8b08ce6a trace 35b1e804ba71a742
+directed seed 50113 ticks 2445 hash 8cc584dfc149166b trace cea7624080514a7f
+directed seed 50114 ticks 2418 hash 0a5cc8b1c1e5ae2a trace 9c7f8f8b05ac074a
+directed seed 50115 ticks 2392 hash 5c9dda681fa94141 trace 96caf197c497ab16
+directed seed 50116 ticks 2452 hash cafb6ee129c322f0 trace 90a2082367aa0d65
+directed seed 50117 ticks 2381 hash 2bccc9f9a978609e trace 5dd9e7d57d5f4608
+directed seed 50118 ticks 2398 hash abb53964675041f6 trace 408eb2450c69e063
+directed seed 50119 ticks 2327 hash 8fdf0c0faf98fe61 trace 79a87a0d81d55883
+directed seed 50120 ticks 2382 hash c687e13e7fb04810 trace ad4c616a8b7edb1c
+random seed 50101 ticks 18000 hash f2bcc9d24568d5ac trace c8882ce2e895cb4f
+random seed 50102 ticks 18000 hash 5bcddb224584e138 trace d65bfd39d6c5f0f5
+random seed 50103 ticks 18000 hash 69dc02fcab05932f trace 9f3777c497c9c427
+random seed 50104 ticks 18000 hash 91f002f7ffc3d5c5 trace d214856cabf7a579
+random seed 50105 ticks 18000 hash 69d1c3b65e2b3573 trace 9b351de1a9cf794a
+random seed 50106 ticks 18000 hash 1d974d6771226404 trace 11acce6e883cda2b
+random seed 50107 ticks 18000 hash d5e306bd8419ff40 trace 10d5c98f649dddfd
+random seed 50108 ticks 18000 hash 0cd6f6d3addb67f6 trace 330429ea6f73f123
+random seed 50109 ticks 18000 hash d304f2cb0bace157 trace 048c6525e97e8331
+random seed 50110 ticks 18000 hash 88c0cca22973b7a9 trace e2cb69f0612dc52c
+random seed 50111 ticks 18000 hash ea49fd55986f6081 trace d91ba0e8377e2e74
+random seed 50112 ticks 18000 hash 6b945ecf43d74422 trace 57e74f2fe3460ec3
+random seed 50113 ticks 18000 hash 60b9b6e2551b5a60 trace 7055bd03fe9a5aa3
+random seed 50114 ticks 18000 hash fc786e21837bc9aa trace b9984161f0f3f45d
+random seed 50115 ticks 18000 hash 68fe6bc4d622446b trace 87bce1135fed64ec
+random seed 50116 ticks 18000 hash 2b685965a3f16e1b trace 446b2e207ccadc00
+random seed 50117 ticks 18000 hash 896ed3a5781cc54c trace 6fcc44a72142255a
+random seed 50118 ticks 18000 hash c80e9baeb5c68f66 trace 3894d421ad5d40e0
+random seed 50119 ticks 18000 hash 68278646168c1875 trace e882ebb32a41ddb7
+random seed 50120 ticks 18000 hash edb198c70114bd49 trace 9110f1e8c2e5fcb4
+Identical terminal and trace hashes to helm/critic/judges.txt for 40/40 runs, 407708 states
+Original 1800 tick helm film input, 1801 hashes identical to the round 1 replay
