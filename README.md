@@ -12,6 +12,9 @@ chooses which changes to accept.
 or [look through the nine games](games/). Everything in the examples
 runs locally. The engine makes no calls to an AI service.
 
+[Read the project plan](docs/plan.md) for the director's assessment,
+the five current missions and the gaps that remain.
+
 ## Build the command-line program
 
 Start in the root of this checkout. Install Rust with rustup, a system C/C++

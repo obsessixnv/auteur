@@ -96,6 +96,10 @@ Create a directory only when the current milestone needs it.
 
 ## 7. Milestones and checks
 
+Read [the director's plan](docs/plan.md) for scores, priorities and
+pass tests. Track the five current missions in the
+[night 4 report](docs/milestones/night-4-report.md).
+
 | Milestone | Result | Evidence |
 | --- | --- | --- |
 | M1, deterministic kernel | Passed repeat, restore, fork and cross-machine comparisons. Measured speed. | [M1](docs/milestones/m1-report.md) |
