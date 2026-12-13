@@ -2375,3 +2375,50 @@ centred deliveries. The [contact mode](../decisions/0085-contact-refresh.md)
 and its rollback above remain the only change to how the task runs.
 The test covers a grid of starts on a level surface. It leaves slip
 and overhang visible. No claim is made for every continuous position.
+
+### Independent review of round 8
+
+A new critic read the changes from `a3fb32f` to `8bbb9bc`. It
+checked 536 filed pairs and 534 unique trajectories, re-ran both
+original falls and corrected starts and confirmed the deepest corner
+at 4.621 mm on shoe 132 at tick 584. It also replayed the parcel
+with the most slide. All three of its extra off-grid starts delivered.
+The comparison film matched its checksum. This was a spot check
+of motion. The critic did not repeat all 536 runs or measure forces
+independently.
+
+**Could conflicting settings change a replay?** Yes. The director
+world reader refused two settings, but the raw scene reader accepted
+the last one. Adding `contacts cached` to a saved fresh base changed
+the first hash on restore at tick 46. The [parser](../../crates/kernel/src/scene.rs)
+now rejects the second declaration, including an identical repeat.
+It keeps [legitimate edits](../../crates/kernel/tests/contact_mode.rs)
+in their original order. Both single-mode traces still match the
+critic's originals.
+
+**Was the snapshot test actually moving?** The body already rested by
+tick 38. Keep the existing check at 90 and [add both directions](../../crates/store/tests/store.rs)
+of a live change at tick 9. Save at 11. Compare every tick up to 101
+to the uninterrupted run and require the motion to differ from the
+unedited control.
+
+```text
+cargo test --workspace --locked --test contact_mode -- --nocapture
+before   1 passed, 1 failed
+after    2 passed, 0 failed
+eng run double.scene --ticks 5
+eng: line 2: contacts given twice
+eng resume dup.snap --ticks 90
+eng: line 3: contacts given twice
+single cached     46 b8a26e7ae0387c07
+single fresh      46 f0809ecc96510397
+cargo test --workspace --locked --test contact_mode --test store -- --nocapture
+2 passed, 0 failed
+Cached reproduced 90 ticks, 28 distinct states
+Fresh reproduced 90 ticks, 28 distinct states
+21 passed, 0 failed
+```
+
+This enforces the existing [single setting](../decisions/0085-contact-refresh.md)
+and changes no solver parameters. The rollback for the contact
+experiment is still to use the default and remove its two director locks.

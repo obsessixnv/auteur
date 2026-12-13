@@ -249,13 +249,22 @@ impl Scene {
     /// A cold fork can include an edit applied just before the next step.
     pub fn parse_at(text: &str, tick: u64) -> Result<Self> {
         let mut scene = Scene::default();
+        let mut contacts_declared = false;
         for (n, line) in text.lines().enumerate() {
             let mut t = Tokens::new(line, n + 1);
             let Some(head) = t.it.next() else { continue };
             match head {
                 "gravity" => scene.gravity = t.arr()?,
                 "substeps" => scene.substeps = crate::Substeps::parse(&mut t)?,
-                "contacts" => scene.contacts = crate::ContactMode::parse(&mut t)?,
+                "contacts" => {
+                    // A scene has one initial mode. Ordered edits to it in a
+                    // snapshot's replay timeline are parsed independently.
+                    if contacts_declared {
+                        return Err(t.err("contacts given twice"));
+                    }
+                    scene.contacts = crate::ContactMode::parse(&mut t)?;
+                    contacts_declared = true;
+                }
                 "body" => scene.bodies.push(parse_body(&mut t)?),
                 "joint" => scene.joints.push(parse_joint(&mut t)?),
                 "value" => {

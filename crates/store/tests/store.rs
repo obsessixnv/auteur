@@ -691,10 +691,7 @@ fn roughness_is_a_visual_value_with_range_diff_and_director_protection() {
     assert!(parse(&source.replace("2.roughness", "1.roughness")).is_err());
 }
 
-#[test]
-fn contact_refresh_is_optional_protected_and_replayed() {
-    use kernel::{ContactMode, Input, Kernel, Snapshot};
-    let text = "world.contacts fresh
+const CONTACT_FIXTURE: &str = "world.contacts fresh
 1.body static
 1.shape box 6 0.12 16
 1.position 0 -0.06 5
@@ -706,6 +703,11 @@ fn contact_refresh_is_optional_protected_and_replayed() {
 2.angular_velocity 1 0.25 1
 world.complete
 ";
+
+#[test]
+fn contact_refresh_is_optional_protected_and_replayed() {
+    use kernel::{ContactMode, Input, Kernel, Snapshot};
+    let text = CONTACT_FIXTURE;
     for bad in [
         "",
         "smart",
@@ -764,5 +766,55 @@ world.complete
             copy.step(Input::default());
             world.step(Input::default());
         }
+    }
+}
+
+#[test]
+fn switching_contacts_replays_the_moving_body_in_both_directions() {
+    use kernel::{Input, Kernel, Snapshot};
+    use std::collections::BTreeSet;
+
+    let fresh = parse(CONTACT_FIXTURE).unwrap();
+    let cached = parse(&CONTACT_FIXTURE.replace("fresh", "cached")).unwrap();
+    for (before, after) in [(&fresh, &cached), (&cached, &fresh)] {
+        let mut original = Kernel::new(&before.scene);
+        let mut unchanged = Kernel::new(&before.scene);
+        for _ in 0..9 {
+            original.step(Input::default());
+            unchanged.step(Input::default());
+        }
+        original.apply(&edits(&before.scene, &after.scene)).unwrap();
+        for _ in 0..2 {
+            original.step(Input::default());
+            unchanged.step(Input::default());
+        }
+        let text = original.snapshot().to_text();
+        let kind = after.scene.contacts;
+        assert!(text.contains(&format!("edit 9 contacts {}", kind.word())));
+        let mut copy = Kernel::restore(&Snapshot::parse(&text).unwrap()).unwrap();
+        assert_eq!(copy.tick(), 11);
+        assert_eq!(copy.structure().contacts, kind);
+        let mut states = BTreeSet::new();
+        let mut diverged = false;
+        for tick in 11..=101 {
+            assert_eq!(
+                copy.state_hash(),
+                original.state_hash(),
+                "{kind:?} at {tick}"
+            );
+            states.insert(copy.state_hash());
+            diverged |= unchanged.state_hash() != copy.state_hash();
+            if tick < 101 {
+                for k in [&mut original, &mut copy, &mut unchanged] {
+                    k.step(Input::default());
+                }
+            }
+        }
+        println!(
+            "{kind:?} reproduced 90 ticks, {} distinct states",
+            states.len()
+        );
+        assert!(states.len() > 20, "replayed a stationary body");
+        assert!(diverged, "editing contacts at tick 9 changed no motion");
     }
 }
