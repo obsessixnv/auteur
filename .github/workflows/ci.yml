@@ -58,6 +58,8 @@ jobs:
         run: python3 games/spread2.py
       - name: Check paired reaction times and reject relabelled trials
         run: python3 -B games/test_party_replay.py
+      - name: Verify author archive paths and replay the recorded bell course
+        run: python3 -B docs/milestones/night-4-fanfare/test_build.py -v
       - run: cargo test --locked -- --nocapture
       # The Windows build job runs the same second rendering check.
       - name: Rendering

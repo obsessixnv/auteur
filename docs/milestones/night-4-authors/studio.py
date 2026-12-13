@@ -19,7 +19,7 @@ import time
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 ROOMS = ROOT / "target/night4/authors"
-ENG = ROOT / "target/debug/eng"
+ENG = ROOT / "target/debug" / ("eng.exe" if sys.platform == "win32" else "eng")
 
 
 def sha(data):
@@ -66,8 +66,12 @@ def version(game):
     for p in sorted(game.rglob("*")):
         if p.is_file() and p.suffix in {".world",".ts",".keys",".log",".wav",".gltf",".recipe",".bin"}:
             data = p.read_bytes()
-            files[str(p.relative_to(game))] = ({"base64":base64.b64encode(data).decode("ascii")}
-                                             if p.suffix in (".wav",".bin") else data.decode("utf8"))
+            # A revision belongs to the game, independent of the platform
+            # that packed it. The launch archive uses forward slashes.
+            files[p.relative_to(game).as_posix()] = (
+                {"base64":base64.b64encode(data).decode("ascii")}
+                if p.suffix in (".wav",".bin") else data.decode("utf8")
+            )
     return files
 
 
