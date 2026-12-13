@@ -170,13 +170,13 @@ world.substeps 48
 10.skin hiker 11 12 20 21 22 23 24 30 31 32 33 34
 value.period 44
 value.ready 328
-value.leg 0.756
+value.leg 0.76
 value.width 0.108
-value.plant 0.111
-value.lift 0.067
+value.plant 0.1
+value.lift 0.079
 value.lean 0.065
 value.omega 3.1210078
-value.support 0.1462031
+value.support 0.112
 value.lead 1.1771481
 value.weight 1.0
 value.knee_bias 1.0129682
@@ -185,8 +185,8 @@ value.ankle_bias 1.097405
 value.balance 0.7763485
 value.rate 0.53
 value.track 0.6623078
-value.follow 0.65
-value.bank 0.2287227
+value.follow 0.7
+value.bank 0.3
 value.rollrate 0.0254083
 value.pitch 0.5070439
 value.pitchrate 0.0184086

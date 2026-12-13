@@ -4,13 +4,28 @@
 // the legs, then walk. At the far table reverse the lifting motion.
 function arms(w:World,base:number,offset:number,finish:number):Burden {
   const box=w.body(4)!, chest=w.body(base+10)!;
+  const offsetOnBox=rotate(box.rotation,v(offset,0,0));
+  const centre=sum(box.position,offsetOnBox);
+  const velocity=sum(box.velocity,cross(box.angularVelocity,offsetOnBox));
   const val=(name:string)=>w.value(name);
   const t=Math.min(w.tick+val("lead"),finish+324-w.tick-val("lead"));
   const bend=ease((t-20)/78), slide=ease((t-84)/79), lift=ease((t-171)/105);
   const retreat=ease((w.tick-finish-166)/52)*ease((finish+522-w.tick)/74);
   const lean=val("lean")*bend-.045*retreat;
-  const length=mix(.81-.053*retreat,mix(val("squat"),val("leg"),lift),bend);
-  const alpha=mix(lean,-mix(val("reach"),val("hold"),lift),slide);
+  const heightTarget=mix(.81-.053*retreat,mix(val("squat"),val("leg"),lift),bend);
+  // Reach past the rack centre when this end of the box sits farther
+  // away. The shoulder turns through the extra horizontal distance
+  // while the elbow keeps the forearm level. Relax the reach on lift.
+  const reach=val("reach"), rack=w.body(2)!.position.z;
+  // Leave the first millimetre of settling alone. The extra quarter
+  // compensates for the hips moving back as the arms go forward.
+  const depth=centre.z-rack;
+  const extra=w.tick<val("ready") ? 1.25*cap(depth-.001,0,.022) : 0;
+  const extended=extra>0 ? Math.asin(cap(Math.sin(reach)+extra/.32,-1,1)) : reach;
+  const alpha=mix(lean,-mix(extended,val("hold"),lift),slide);
+  // Crouch by the amount that the reaching shoulder raises the elbow.
+  const neutral=mix(lean,-mix(reach,val("hold"),lift),slide);
+  const length=heightTarget+.32*(Math.cos(alpha)-Math.cos(neutral));
   const pitch=rotate(chest.rotation,v(0,1,0)).z;
   const level=val("level")*cap(pitch-lean,-.17,.17);
   const beta=mix(lean,-Math.PI/2+val("trim")-level,slide);
@@ -24,9 +39,6 @@ function arms(w:World,base:number,offset:number,finish:number):Burden {
   const seat=sum(sum(pivot,upper),contact);
   const height=.175+length+seat.y+.055;
   const kg=val("share")*slide*ease((height-val("seat")+.018)/.036);
-  const offsetOnBox=rotate(box.rotation,v(offset,0,0));
-  const centre=sum(box.position,offsetOnBox);
-  const velocity=sum(box.velocity,cross(box.angularVelocity,offsetOnBox));
 
   // Upper body moments in kg m. Shoulder and elbow offsets supply the
   // torque to resist gravity within the same bounds as the unloaded walk.

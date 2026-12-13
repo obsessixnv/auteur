@@ -205,6 +205,7 @@ fn fixture(world: &store::World, bases: &[u64], kg: f32) -> BTreeMap<u64, f32> {
     for id in [2, 3] {
         assert_eq!(at(id).shape, Shape::Box([0.105, TABLE, 0.3]));
         assert_eq!(at(id).position[1], TABLE / 2.);
+        assert_eq!(at(id).position[2], 0.322);
         assert!(at(id).position[0].abs() >= 0.55);
     }
     assert_eq!(at(1).shape, Shape::Box([6., 0.12, 16.]));
@@ -248,10 +249,39 @@ fn fixture(world: &store::World, bases: &[u64], kg: f32) -> BTreeMap<u64, f32> {
 }
 
 fn run(world: &store::World, bases: &[u64], kg: f32, code: &[(String, String)]) {
-    let limits = fixture(world, bases, kg);
+    run_at(world, bases, kg, code, 0);
+}
+
+fn run_at(
+    original: &store::World,
+    bases: &[u64],
+    kg: f32,
+    code: &[(String, String)],
+    offset_mm: i32,
+) {
+    // Check the authored scene before moving only the crate. Round the
+    // complete decimal coordinate once, just as a world reader would.
+    let limits = fixture(original, bases, kg);
+    let mut shifted = original.clone();
+    assert!(offset_mm.abs() + 128 <= 150, "overhang on the rack");
+    let rest_z = (322 + offset_mm) as f32 / 1000.;
+    let cargo = shifted
+        .scene
+        .bodies
+        .iter_mut()
+        .find(|b| b.id == BOX)
+        .unwrap();
+    if offset_mm == 0 {
+        assert_eq!(cargo.position[2], rest_z);
+    } else {
+        cargo.position[2] = rest_z;
+    }
+    let world = &shifted;
     let mut k = Kernel::new(&world.scene);
     k.watch_contacts();
     k.keep_edits();
+    let mut trace = kernel::Fnv64::new();
+    trace.write_u64(k.state_hash());
     let mut rules = script::Rules::load(code).unwrap();
     let mut carriers: Vec<_> = bases.iter().map(|_| Carrier::default()).collect();
     let mut judges = judges::Watch::new();
@@ -278,6 +308,7 @@ fn run(world: &store::World, bases: &[u64], kg: f32, code: &[(String, String)]) 
             );
         }
         k.step(Input::default());
+        trace.write_u64(k.state_hash());
         assert_eq!(k.disturbed_at(), None);
         let torques = k.motor_torques();
         assert_eq!(torques.len(), limits.len());
@@ -334,7 +365,7 @@ fn run(world: &store::World, bases: &[u64], kg: f32, code: &[(String, String)]) 
             }
         }
         if tick <= 60 {
-            assert!((y - REST).abs() < 0.001 && (z - 0.322).abs() < 0.001);
+            assert!((y - REST).abs() < 0.001 && (z - rest_z).abs() < 0.001);
             for rack in [2, 3] {
                 assert!(contacts.contains(&(rack, BOX)) && k.gap(rack, BOX).unwrap() <= 0.001);
             }
@@ -417,6 +448,7 @@ fn run(world: &store::World, bases: &[u64], kg: f32, code: &[(String, String)]) 
     );
     println!("peak motor readings in N m {peak_torque:.2?}");
     println!("tick {LAST} hash {:016x}", k.state_hash());
+    println!("ticks 0..={LAST} digest {:016x}", trace.finish());
     let verdicts = judges.verdicts();
     for v in &verdicts {
         if !v.pass {
@@ -483,4 +515,31 @@ fn pick_up_walk_ten_metres_share_the_load_and_set_it_down() {
             run(&world, bases, kg, &code);
         }
     }
+}
+
+#[test]
+fn the_box_can_start_off_centre_on_its_rack() {
+    let code = compile("rack");
+    // Keep the critic's two starts, both edges, the near-side case and
+    // the three mid-rack drops seen while testing the shorter lane.
+    let mut offsets = vec![11, 20, -20, 22, -22, -6, 6, 17];
+    if std::env::var_os("AUTEUR_SWEEP_RACK").is_some() {
+        // Add every remaining integer millimetre including the centre.
+        for mm in -22..=22 {
+            if !offsets.contains(&mm) {
+                offsets.push(mm);
+            }
+        }
+    }
+    let mut failures = vec![];
+    for mm in offsets {
+        for (name, kg, bases) in [("tandem", 20., &[0, 100][..]), ("parcel", 5., &[0][..])] {
+            let world = load(name);
+            println!("\n{name}, {kg} kg, box shift {mm:+} mm");
+            if std::panic::catch_unwind(|| run_at(&world, bases, kg, &code, mm)).is_err() {
+                failures.push((name, mm));
+            }
+        }
+    }
+    assert!(failures.is_empty(), "failed pickups {failures:?}");
 }

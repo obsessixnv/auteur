@@ -45,3 +45,22 @@ AUTEUR_SWEEP_RACK=1 cargo test --workspace --locked --test haul -- --test-thread
 
 Undo by restoring the loaded gait settings and the nominal reach in
 the pickup rule. Keep the offset tests to expose any regression.
+
+## Revision after the first sweep
+
+The first long attempt tipped the solo box when started at −22 mm.
+Reducing stance tracking alone corrected that example, but still let
+the solo carrier fall sideways on other starts. At the original 12.6%
+transfer the two carriers lost balance from −6, +6 and +17 mm on
+the 7.68 m lane. Keep these three positions and −22 mm in the
+default regression in addition to the four initial shifts.
+
+Shorten the transfer on each side of a landing to 11.2% of a step,
+giving the swing leg longer to get into position. Increase the roll
+correction at the loaded hip to 0.30. The solo walker uses 0.70
+stance tracking, the pair 0.78. That leaves more correction towards
+the intended footprint under the lighter load. Using 0.70 for both
+still lost the heavier box. Require all the original checks again.
+These adjustments affect only the generated loaded worlds. No change
+to strength, table or rack geometry, walking distance, rules of the
+judges or budgets. Undo by restoring the loaded settings above.

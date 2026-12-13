@@ -11,8 +11,10 @@ CENTRE = .322
 HALF = .495
 CARRY = {k:v for k,v in GAINS.items() if k not in (
     "clear","arm","step_lift","orient","slope","rise","duration","climb","rolloff")}
-CARRY.update(ready=328, steps=COUNT, stride=LENGTH, leg=.756, lift=.067, velocity=.045, place=.06, rate=.53, squat=.615, reach=.70,
-             lean=.065, hold=.735, seat=TOP, support_z=.166,
+CARRY.update(ready=328, steps=COUNT, stride=LENGTH, leg=.760, lift=.079,
+             plant=.100, support=.112, bank=.30, velocity=.045, place=.06,
+             rate=.53, squat=.615, reach=.70, lean=.065, hold=.735,
+             seat=TOP, support_z=.166,
              shoulder_gain=1., elbow_gain=1., level=.6, trim=.0)
 
 def stage(team):
@@ -40,7 +42,10 @@ def stage(team):
         box(6+3*i,(.16,TOP-.145,.16),(x,(TOP-.065+.08)/2,END+.46),"0.31 0.21 0.36")
         box(7+64*i,(.42,.08,.42),(x,.04,END+.46),"0.31 0.21 0.36")
         lines.extend(walker(100*i,(x,0,0)))
-    for k,v in dict(CARRY, lane=offset, share=kg/(1+team)).items():
+    # The solo carrier has no partner to keep lateral sway in check.
+    # Return more of a misplaced stance foot towards the intended track.
+    options = dict(CARRY, follow=.78 if team else .70, lane=offset, share=kg/(1+team))
+    for k,v in options.items():
         lines.append(f"value.{k} {v}")
     # Fixed metre marks give the viewer a reference for the footfalls.
     for i in range(11):
