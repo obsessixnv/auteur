@@ -5,7 +5,7 @@
 | A · A character that moves like a body | Passed | Passed | Passed | Not reached | Not reached |
 | B · Three playable game prototypes | Passed | Passed | Passed | Not reached | Not reached |
 | C · Make it look like a game | Passed | Passed | Passed | Not reached | Not reached |
-| D · From one sentence to a playable game | Passed | Passed | Not reached | Not reached | Not reached |
+| D · From one sentence to a playable game | Passed | Passed | Passed | Not reached | Not reached |
 | E · No red left | Passed | Not reached | Not reached | Not reached | Not reached |
 
 Started on 13 December 2026 on `night/4`, from `night/3` at `f06d633`.
@@ -751,3 +751,45 @@ exit 0
 [0051](../decisions/0051-hiker.md) is provisional, chosen unattended.
 Undo by removing the optional `.skin` line from the generator and
 regenerating the figure worlds.
+
+### D3 · Passed
+
+The [same first ten briefs](night-4-authors/first/README.md) cleared
+nine of ten. **10/10** produced a win and a loss. Median time from
+dispatch to a verified playable pair was **230.66 seconds** (3 min 51 s).
+The range was 179.29 to 314.01 seconds. This is the time to confirm
+both outcomes. A build may have been playable earlier. No changes were
+made to the games or guide. [Transcripts and timing checks](night-4-authors/first/d3.txt).
+
+**Sceptic's objection.** Timing one revision and testing the final one
+could reward a game without controls. Seven authors changed their files
+after the timed pair. Reconstructed each earliest revision from the raw
+launch snapshots, checked its controls, silenced every participant in
+turn and played both recordings through actual windows. The twenty
+captures matched the original MCP answers and independent replays.
+A second calculation from the raw timestamps reproduced the median.
+The guide matched its launch commit and every archived transcript
+matched its original. The shared machine is still a trust boundary.
+These times have no independent timestamp authority.
+
+```text
+cd docs/milestones/night-4-authors
+python3 -B score.py first
+first 10/10 cold replay pairs
+Median time to both outcomes 230.66 s
+python3 -B timing.py first --originals
+All 10 original room manifests, guide copies and transcripts matched
+Median of 10 first playable pairs 230.659712447 s
+python3 -B check_score.py
+backdated reply rejected
+repeated launch rejected
+response after exit rejected
+missing play keys rejected
+python3 -B bindings.py first --earliest
+first-earliest 03 ahead+brake+port+starboard without each player in order lost,unfinished
+python3 -B windows.py first --earliest
+20/20 captures matched
+```
+
+[0040](../decisions/0040-author-trial.md) remains provisional, chosen
+unattended. Use the plain server without the recorder to undo it.

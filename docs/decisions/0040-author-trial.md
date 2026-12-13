@@ -31,3 +31,10 @@ before accepting the independently replayed capture. The negative
 control in [check_score.py](../milestones/night-4-authors/check_score.py)
 supplies two answers that agree with each other and differ from the
 author's original.
+
+For the D3 timing check, reconstruct both recordings of the **first**
+playable build and try them in a window. Require key bindings in the
+measured version. Reject non-monotonic timestamps, duplicated launches
+and messages after a server exits. Cross-check the guide against each
+launch commit and measure the median again directly from reply times.
+[Timing and replay evidence](../milestones/night-4-authors/first/d3.txt).

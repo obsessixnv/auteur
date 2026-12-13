@@ -1,6 +1,7 @@
 # Sentence to playable
 
-[Open the first games, results and films](first/README.md).
+[Open the first games, results and films](first/README.md) ·
+[Check the original timing and early builds](first/d3.txt).
 
 Each line of [the first list](first-briefs.txt) is one brief. An author
 receives only their own sentence and the same administrative instructions.
@@ -79,6 +80,22 @@ On a machine with a display, `windows.py first` opens real play windows
 for the winning and losing logs and replays the resulting recordings.
 It directs sound to the local ALSA null device on Linux. Each command
 also accepts any subset of room numbers after the batch name.
+To test the actual build that stopped the timer, give either
+`windows.py` or `bindings.py` the extra argument `--earliest`.
+These runs reconstruct each input's exact files from the launch
+record, even when the author submitted a newer build.
+
+Run `python3 -B docs/milestones/night-4-authors/timing.py first`
+in a checkout with the authoring history to recalculate the median.
+This independent calculation reads the raw nanoseconds, checks the
+brief and hashes the version of the guide at each launch commit.
+With the original working directories still in `target/`,
+`--originals` also compares all ten manifests, guides and transcripts
+byte for byte or, for JSON manifests, field by field. This can catch
+a broken archive or a time that contradicts a server's event order.
+A person with write access to every copy could still rewrite a
+self-consistent history. The recorder provides no outside timestamp.
+
 For a new experiment use a new batch of rooms. For example, before the
 first invitation in a clean workspace, run
 
