@@ -4,7 +4,7 @@
 | --- | --- | --- | --- | --- | --- |
 | A · A character that moves like a body | Passed | Passed | Passed | Passed | Not reached |
 | B · Three playable game prototypes | Passed | Passed | Passed | Passed | Passed |
-| C · Make it look like a game | Passed | Passed | Passed | Passed | Not reached |
+| C · Make it look like a game | Passed | Passed | Passed | Passed | Passed |
 | D · From one sentence to a playable game | Passed | Passed | Passed | Passed | Not reached |
 | E · No red left | Passed | Passed | Passed | Not reached | Not reached |
 
@@ -1545,3 +1545,56 @@ to include the score all failed. The five-second Topple result held.
 [0066](../decisions/0066-finales.md) is provisional, chosen unattended.
 Omit both switches for the previous five-second selection and call
 `Film::video()` without a track for silent exports.
+
+### C5 · Passed
+
+[Jubilee at 1920 × 1080](night-4-films/jubilee.mp4) · [all nine runs, frame times and reproduction](night-4-frames/README.md)
+
+**Sceptic.** Five hundred sleeping bodies behind the camera, four
+statues and a timer ending at GPU submission would be cheap. A fast
+path could even show the previous tick. Count all 500 separately
+from 52 character parts and seven static pieces. Run the four seats,
+the rule and all 36 physics substeps. Require motion, projection and
+a visible pixel on every object at every tick. Read all 8,294,400
+bytes after GPU completion. Compare the timed states and pictures
+to a cold film. Compare each character to its empty background.
+
+```text
+cargo test --locked --workspace --lib --test render --test sky --test film --test effects --no-fail-fast -- --nocapture
+40 passed, 0 failed
+cargo build --locked --release --workspace --example jubilee --bin eng
+target/release/examples/jubilee
+500 moving every tick, minimum 5.783 mm, dimmest peak channel 132, 75 pairs, 4 upright hikers, 8 hands reached above chest
+600 frames 6.490 s 92.454 fps, mean 10.816 p50 11.440 p95 12.845 p99 13.871 max 17.136 ms, 1 over 16.667 ms
+600 frames 6.335 s 94.718 fps, mean 10.558 p50 10.007 p95 12.686 p99 13.668 max 17.019 ms, 1 over 16.667 ms
+600 frames 6.258 s 95.875 fps, mean 10.430 p50 9.582 p95 12.635 p99 13.076 max 24.648 ms, 2 over 16.667 ms
+python3 -B scenes/body/jubilee_check.py target/release target/night4/logs/c5-timing7.txt target/night4/c5-final target/night4/c5-second
+601 identical PNGs, SHA256 497a9d449c0e3b018abc70dbe0f343fefc17253b870bd8df48d5968b1499f28c
+all 600 timed states and RGBA frames match the independent film
+minimum changed samples vs empty panels out of 540 per seat [255, 246, 240, 246]
+ten-tick intervals with visible motion out of 60 per seat [60, 59, 58, 57]
+```
+
+The mean and p95 stayed below 1/60 s. Four of 1,800 frames went over.
+Three were the last frame including the final verifier join. The
+other was a simulation spike at tick 535. This is GPU-completed
+offscreen throughput on the local RTX 3060. It excludes setup and
+file encoding. The two full exports separately averaged 30.7 and 31.3 ms.
+The two-picture blank reference alone cost 175.0 ms per picture
+including startup, over the film budget of 40 ms.
+
+The first version with shared meshes missed p95 at 16.698 ms and
+failed the static tile test. The regression reproduced in isolation.
+Fixed instance order restored identical draws, including all 391
+pictures of the old Chimney Dash film. A later silhouette check found
+147 distinct samples of 540 on the orange player at tick 196. It
+requires more than 150 per figure every frame. Changed only the four
+[panel colours](night-4-frames/panels.png), then repeated all three
+measurements and both films. All nine runs had the same state hashes,
+ending at `a68601e7757675a1`.
+
+Provisional, chosen unattended. Remove the [0067](../decisions/0067-jubilee.md)
+workload to undo the benchmark. Allocate new buffers on each read to
+undo [0068](../decisions/0068-readback.md). Restore separate primitive
+assets and indirect drawing together to undo
+[0069](../decisions/0069-instances.md).

@@ -5,6 +5,8 @@ PALETTE = ("0.10 0.69 0.72", "0.37 0.94 0.76", "1.0 0.85 0.36",
            "1.0 0.49 0.20", "0.99 0.29 0.41", "0.86 0.29 0.68",
            "0.53 0.37 0.82", "0.25 0.49 0.84")
 CREW = (3, 1, 4, 2)
+# A jacket needs contrast against its own backboard throughout the wave.
+PANELS = (7, 4, 1, 6)
 
 def phase(t, col):
     # The net acceleration alternates between +/-0.981 m/s^2 for a second
@@ -40,7 +42,7 @@ world.substeps 36
         yield f"""{10+p}.body static
 {10+p}.shape box 2.08 1.58 0.12
 {10+p}.position {backdrop:.2f} 0.79 -2.2
-{10+p}.colour {PALETTE[colour]}"""
+{10+p}.colour {PALETTE[PANELS[p-1]]}"""
     for row in range(10):
         for slot in range(50):
             col, side = divmod(slot, 2)
