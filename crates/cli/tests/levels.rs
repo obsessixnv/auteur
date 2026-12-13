@@ -74,12 +74,16 @@ fn games(game: &str, work: &Path) {
             let mut k = Kernel::new(&world.scene);
             let mut rules = script::Rules::load(&code).unwrap();
             let mut audio = Vec::new();
+            let mut final_cue = false;
             for t in 0..3000 {
                 let input = if t < 30 {
                     chosen.at(t)
                 } else {
                     courses[strategy].at(t)
                 };
+                let last_throw = game == "sundae"
+                    && win
+                    && k.structure().values["tosses"] == [4., 8., 16.][level];
                 let sounds = rules
                     .run_with_sounds(&mut k, &input, |s| world.sounds.contains_key(s))
                     .unwrap();
@@ -101,6 +105,15 @@ fn games(game: &str, work: &Path) {
                 if t >= 30 {
                     assert_eq!(scene.values["level"], (level + 1) as f64);
                 }
+                if last_throw && scene.outcome.is_none() {
+                    let goal = if level == 0 {
+                        "AIM FOR THE CUP"
+                    } else {
+                        "HOME!"
+                    };
+                    assert_eq!(scene.controls["cue"].label, goal);
+                    final_cue = true;
+                }
                 if scene.controls.contains_key("ending") {
                     let end = scene.outcome.as_ref().unwrap();
                     assert!(
@@ -113,6 +126,9 @@ fn games(game: &str, work: &Path) {
             }
             let scene = k.structure();
             assert!(scene.controls.contains_key("ending"));
+            if game == "sundae" && win {
+                assert!(final_cue);
+            }
             let out = scene.outcome.as_ref().unwrap();
             println!(
                 "{game} course {} with route {} {} {} at {} ticks, {} cues",
@@ -147,5 +163,71 @@ fn three_courses_per_game() {
     // Limit simultaneous physics solves on the small hosted runners.
     for game in ["sundae", "piggy", "tub"] {
         games(game, &Path::new(env!("CARGO_TARGET_TMPDIR")).join("levels"));
+    }
+}
+
+#[test]
+fn a_pilot_can_follow_the_cue_without_anticipating_the_next_gust() {
+    let dir = Path::new("../../games/piggy");
+    let world = store::load(&dir.join("game.world")).unwrap();
+    let code = script::compile(
+        &dir.join("rules"),
+        &Path::new(env!("CARGO_TARGET_TMPDIR")).join("pilots"),
+    )
+    .unwrap();
+    let replay = InputLog::load(&dir.join("level3.log")).unwrap();
+    for delay in [1, 15, 0] {
+        let mut k = Kernel::new(&world.scene);
+        let mut rules = script::Rules::load(&code).unwrap();
+        let mut seen: Vec<kernel::Input> = Vec::new();
+        for t in 0..2100 {
+            let mut input = if delay == 0 || t <= 33 {
+                replay.at(t)
+            } else {
+                kernel::Input::default()
+            };
+            if delay == 0 && t > 33 {
+                // The critic also moved just the releases one tick later.
+                for (player, key, value) in replay.at(t - 1).iter() {
+                    input.hold(player, key, value);
+                }
+            } else if delay != 0 && t >= 32 {
+                // Keep the start button as recorded. Only the displayed
+                // cue, read with a delay, can drive the four pilots.
+                for (player, key, value) in seen[seen.len() - delay].iter() {
+                    input.hold(player, key, value);
+                }
+            }
+            rules
+                .run_with_sounds(&mut k, &input, |s| world.sounds.contains_key(s))
+                .unwrap();
+            k.step(input);
+            if k.structure().outcome.is_some() {
+                break;
+            }
+            let mut response = kernel::Input::default();
+            if t >= 31 {
+                let cue = &k.structure().controls["trim"].label;
+                let key = if cue.starts_with("< LEFT") {
+                    "left"
+                } else {
+                    assert!(cue.starts_with("RIGHT >"));
+                    "right"
+                };
+                for p in 1..=4 {
+                    response.hold(p, key, 1);
+                }
+            }
+            seen.push(response);
+        }
+        let result = k.structure().outcome.as_ref().unwrap();
+        println!(
+            "storm reaction {delay} (0 is delayed release), {} {} at {}",
+            result.result,
+            result.score,
+            k.tick()
+        );
+        assert_eq!(result.result, "won");
+        assert_eq!(k.structure().values["wave"], 16.);
     }
 }

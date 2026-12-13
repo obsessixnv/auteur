@@ -22,7 +22,8 @@ rule("sundae", w => {
   const ready = !!pan && scoop.touching.includes(pan.id);
   const low = (back ? station-1 : station) % 2 === 0;
   const travel = (leg+1) + "/" + legs + (back ? " < " : " > ");
-  panel(w, "cue", done ? (back ? "HOME!" : "AIM FOR THE CUP") :
+  // At the last throw, leg already points to the *next* route.
+  panel(w, "cue", done ? (legs % 2 === 0 ? "HOME!" : "AIM FOR THE CUP") :
     travel + "P" + p + (ready ? " TOSS " : " READY ") + (low ? "LOW" : "HIGH"), 226, 8, 290);
   panel(w, "heat", "HEAT " + Math.floor(100*w.value("heat") / burn) + "%", 524, 8, 108);
   if (scoop.position.y < -3.1 || t >= deadline

@@ -77,7 +77,9 @@ The plane is a pig. The cabin is in the luggage. Everyone **holds** the
 side called out above the wing, then changes together when the crosswind
 reverses. The timer shows the time to the next gust. Look at NEXT to
 see which way to lean, then listen for a low note for left and a high
-note for right. A late correction can tip the crates. Too much
+note for right. The note gives you 26 ticks (just over 0.4 seconds)
+before the wind starts to build. Keep holding through two calls to the
+same side. A late correction can tip the crates. Too much
 accumulated tilt, a lost crate or broken stack on landing ends the flight.
 
 The first course has four even gusts. The second has eight gusts of

@@ -23,7 +23,10 @@ rule("piggy", w => {
   const gust = route[phase] || -1;
   const side = Math.sign(gust);
   const change = Math.abs(gust) - elapsed;
-  const wind = Math.min(1, elapsed/42, change/42);
+  // Signal before the gust arrives. Give the crew time to reverse
+  // their stance, then build pressure faster. Each blast still has
+  // the same peak and integrated load (duration minus 42 ticks).
+  const wind = Math.max(0, Math.min(1, (elapsed-26)/16, change/16));
   if (!elapsed && phase < route.length) w.sound(side < 0 ? "left" : "right");
   const n = w.value("crew");
   let lean = 0;
