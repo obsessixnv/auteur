@@ -1729,3 +1729,68 @@ filtered out.
 cargo test --workspace --locked --no-fail-fast -- --include-ignored --nocapture
 exit 0, real 5m11.284s, 248 passed, 0 failed, 0 ignored
 ```
+
+### Independent review of round 5
+
+The fresh critic used only the changes from `cd3ac77` to `2c609fa`
+and a copy of that round's executable. They ranked **D5 weakest**.
+All ten single author sessions succeeded, but the stricter initial
+launch count was overstated. The critic confirmed 1,800 video frames
+and 30 seconds of audio and video in each of the three B5 exports.
+
+1. **D5.** [The corrected diagnostic](night-4-authors/new/d5.txt)
+   uses chronological launches. The early preview in room 09 makes
+   this 4/10. The count by eventual proof filename remains 5/10.
+   Replayed all five unfinished delay cases from matching hashes.
+   After another 660 ticks without new input only the three Pearl
+   Run cases had won. The other two games still needed player action.
+2. **B5.** The critic rendered 1,800 pictures from a recording with
+   1,799 ticks and made a result linger past a 291-tick recording.
+   Both extensions now fail before rendering. An early restart, a
+   different result or a changed score during the 60 ticks also
+   fails. Reusing the directory for silence retires the previous
+   highlight's audio. [The replay](night-4-highlights.py) exercised
+   both failures and a valid cut. [Full output](night-4-recut.txt)
+   includes two new renders of every game. All three MP4s, WAVs and
+   descriptions matched their B5 files byte for byte. All 5,400 PNG
+   pairs matched within the new build. Compared with the build before
+   C5, 12 Piggy pictures changed by one channel level at one to three
+   pixels each. The two other games had no changes.
+3. **C5.** An opaque white panel covering the movers passed the old
+   brightness check. The new [negative control](../../scenes/body/jubilee_cover.py)
+   fails on the first frame. Three [fresh timing runs](night-4-frames/README.md)
+   include the additional 300,000 comparisons each. All 600 states
+   and RGBA frames per run matched the independent film. Each final
+   frame including the verifier join exceeded 16.667 ms. The two-frame
+   reference used to check the four figures averaged 166.5 ms at startup.
+4. **E4.** A missing-file panic in the correct test could stand in for
+   the queue failure. The [verifier](night-4-breaks/compare.py) now
+   checks the diagnostic within each panic including both lists of
+   18 numbers. The [substitution test](night-4-breaks/test_compare.py)
+   rejects the critic's example. These are consistency checks on local
+   evidence. The deliberate edits remain reproducible independently.
+
+```text
+cargo test --workspace --locked --no-fail-fast --bin eng --test film -- --nocapture
+15 passed in eng, 7 passed in film
+python3 -B docs/milestones/night-4-highlights.py
+eng: --ticks 1800 exceeds the recorded duration of 1799 ticks
+eng: --ticks 351 exceeds the recorded duration of 291 ticks
+eng: --include result needs the same result and score for a full second after the outcome
+351 ticks including 60 after win accepted, 960044 audio bytes
+silent replacement in same folder, 60 pictures in MP4, no audio stream or WAV
+python3 -B scenes/body/jubilee_cover.py
+rejected opaque panel, body 10000 hidden at tick 1 (87,614), foreground [211, 202, 202, 255], without movers [211, 202, 202, 255]
+target/release/examples/jubilee
+300000 centres compared to the same stage without movers, minimum channel gain 92
+91.988 fps, mean 10.871 ms, p95 12.770 ms
+96.236 fps, mean 10.391 ms, p95 12.818 ms
+92.284 fps, mean 10.836 ms, p95 12.752 ms
+python3 -B docs/milestones/night-4-breaks/compare.py
+Panic diagnostics matched for all 38 original and repeated failures
+```
+
+Provisional, chosen unattended. To undo [0073](../decisions/0073-highlight-boundary.md),
+restore the old duration, outcome and audio handling. To undo
+[0074](../decisions/0074-moving-centres.md), remove the empty-stage
+comparison from the benchmark. Keep the regressions.
