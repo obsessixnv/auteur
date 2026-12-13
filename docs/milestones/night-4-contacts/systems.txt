@@ -4,6 +4,7 @@ Ubuntu 151031973777 22 matched
 Microsoft Windows 151031973849 22 matched
 macOS 151031973852 22 matched
 
+test_hosted.py 7 151031973777.txt
 missing case rejected
 extra case rejected
 same count with duplicate pair rejected
@@ -12,6 +13,19 @@ filtered tests rejected
 wrong revision rejected
 missing OS rejected
 missing test result rejected
+moving the result to the next suite rejected
+next suite with same count rejected
+failure hidden by summary rejected
+panic hidden by summary rejected
+skipped test rejected
+invalid trailer rejected
+wrong test count rejected
+repeated header rejected
+wrong test rejected
+missing ok rejected
+17-digit digest rejected
+hash line with prefix rejected
+second revision rejected
 Source d160205e0335a7cd334e314d620d379a0d4fe581
 SHA-256 of sorted final hashes and motion digests d73e71921f37094de8a845a8ab6368577cc91ef274bc37749b828ac670e81efc
 Ubuntu 151031973777 22 matched
@@ -37,3 +51,32 @@ half-old 2911 matched, final 2910 9ddd26a8e11c9c6f
 half-fresh 2911 matched, final 2910 e3d16e462778a6eb
 both-old 2911 matched, final 2910 1109e2a67fdcbabd
 both-fresh 2911 matched, final 2910 b1e41e737c05f842
+
+test_hosted.py 8 151041971026.txt
+missing case rejected
+extra case rejected
+same count with duplicate pair rejected
+right endpoint, wrong motion rejected
+filtered tests rejected
+wrong revision rejected
+missing OS rejected
+missing test result rejected
+moving the result to the next suite rejected
+next suite with same count rejected
+failure hidden by summary rejected
+panic hidden by summary rejected
+skipped test rejected
+invalid trailer rejected
+wrong test count rejected
+repeated header rejected
+wrong test rejected
+missing ok rejected
+17-digit digest rejected
+hash line with prefix rejected
+second revision rejected
+Source 528832908b8c70c4b3e68fe163ae55682da54ebf
+SHA-256 of sorted final hashes and motion digests f446535637eced3206340fcf90f6d0b303cd4f3ee54746f35c0cd47a9523f21a
+Ubuntu 151041971026 28 matched
+Ubuntu 151041971026 28 matched
+Ubuntu 151041971026 28 matched
+three copies of the same OS rejected

@@ -213,10 +213,18 @@ particular starts by proximity in a parallel log.
 
 The [previous run](https://github.com/obsessixnv/auteur/actions/runs/49098814784)
 at `d160205` matched all 22 pairs from the older series on Ubuntu,
-Windows and macOS. The [checks on altered logs](test_hosted.py)
-rejected eight altered or incomplete records and three copies of
-the same job. Re-run with local text copies of the test job logs.
-The comparison cannot verify the provenance of a copied log.
+Windows and macOS. In one Ubuntu log the last film result printed
+after Cargo announced the delivery test. Bound each test to its
+executable, then read from its own test count. Require all named
+tests and their completions, full hash lines, one successful
+summary and no skipped or failed tests in that section.
+
+The [checks on altered logs](test_hosted.py) rejected 21 altered or
+incomplete records on each revision and three copies of the same
+job. These include the critic's extra digit and an attempt to borrow
+the result of a following suite. Re-run with local text copies of
+the test job logs. The comparison cannot verify the provenance of a
+copied log.
 
 ```sh
 python3 -B "$proof/hosted.py" 7 ubuntu.txt windows.txt macos.txt

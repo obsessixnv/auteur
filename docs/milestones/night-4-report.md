@@ -2422,3 +2422,27 @@ Fresh reproduced 90 ticks, 28 distinct states
 This enforces the existing [single setting](../decisions/0085-contact-refresh.md)
 and changes no solver parameters. The rollback for the contact
 experiment is still to use the default and remove its two director locks.
+
+**Can the next test give a failed delivery a pass?** The critic
+made this happen by leaving out the summary and starting another
+four-test suite. A digest with 17 digits also passed. A real Ubuntu
+log exposed the opposite error. The last result of the film suite
+arrived after Cargo printed the delivery executable's name. The
+[checker](night-4-contacts/hosted.py) now bounds the section at the
+next executable and requires its own test count, all named cases,
+completion lines, one full summary, no failure or skip markers and
+two complete lines per hash pair. The same requirements apply to
+the older three-test log.
+
+```text
+python3 -B docs/milestones/night-4-contacts/test_hosted.py 7 151031973777.txt
+before   ValueError: moving the result to the next suite was accepted
+after    21 altered logs rejected, three copies of the same OS rejected
+python3 -B docs/milestones/night-4-contacts/test_hosted.py 8 151041971026.txt
+after    21 altered logs rejected, three copies of the same OS rejected
+hosted.py 7   Ubuntu 22 matched, Microsoft Windows 22 matched, macOS 22 matched
+hosted.check 8   Ubuntu 28 matched, macOS 28 matched
+```
+
+[Full checks](night-4-contacts/systems.txt). These test the contents
+of supplied logs. A copied file cannot establish who produced it.
