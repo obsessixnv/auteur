@@ -117,3 +117,25 @@ fn a_malformed_goal_does_not_replace_a_drive() {
         assert_eq!(k.snapshot(), saved);
     }
 }
+
+#[test]
+fn opposite_encodings_of_a_half_turn_choose_the_same_direction() {
+    let scene = Scene::parse(TWO).unwrap();
+    for axis in [
+        [1., 0., 0., 0.],
+        [0., 1., 0., 0.],
+        [0., 0., 1., 0.],
+        [-0.6, 0.8, 0., 0.],
+    ] {
+        let mut a = Kernel::new(&scene);
+        let mut b = Kernel::new(&scene);
+        a.apply(&[Edit::BallMotor(3, axis, [0.; 3])]).unwrap();
+        b.apply(&[Edit::BallMotor(3, axis.map(|v| -v), [0.; 3])])
+            .unwrap();
+        for tick in 1..=41 {
+            a.step(Input::default());
+            b.step(Input::default());
+            assert_eq!(a.state_hash(), b.state_hash(), "axis {axis:?} tick {tick}");
+        }
+    }
+}

@@ -35,6 +35,9 @@ fn bad_bindings_fail_when_read() {
         ("hiker 11", "hiker 1", "dynamic body 1"),
         ("hiker 11 12", "hiker 12 11", "needs the joint"),
         ("0 -0.215 0", "0 -2 0", "wrong spacing"),
+        ("50.anchor1 -0.19", "50.anchor1 0", "wrong spacing"),
+        ("60.anchor1 0.19", "60.anchor1 0.0001", "wrong spacing"),
+        ("60.anchor1 0.19", "60.anchor1 -0.19", "wrong spacing"),
     ] {
         let err = parse(&RIG.replace(from, to)).unwrap_err().to_string();
         assert!(err.contains("10.skin") && err.contains(why), "{err}");

@@ -66,7 +66,7 @@ pub(crate) fn bindings(
         rest[2] = [0., 0.985, 0.];
         // The procedural garment fits this skeleton. In particular, do
         // not silently bind a hand as a foot or stretch across a rope.
-        for (parent, child, mut offset) in [
+        for (parent, child, offset) in [
             (2, 0, [0., 0.295, 0.]),
             (0, 1, [0., 0.37, 0.]),
             (2, 3, [0., -0.29, 0.]),
@@ -91,12 +91,15 @@ pub(crate) fn bindings(
                 })
                 .ok_or_else(|| format!("{field} needs the joint from body {a} to {b}"))?;
             let delta: [f32; 3] = std::array::from_fn(|i| j.anchor1[i] - j.anchor2[i]);
-            if (child == 3 && (-0.20..=-0.08).contains(&delta[0]))
-                || (child == 8 && (0.08..=0.20).contains(&delta[0]))
+            let hip = match child {
+                3 => Some(-0.20..=-0.08),
+                8 => Some(0.08..=0.20),
+                _ => None,
+            };
+            let first = usize::from(hip.is_some());
+            if hip.is_some_and(|range| !range.contains(&delta[0]))
+                || (first..3).any(|i| (delta[i] - offset[i]).abs() > 0.001)
             {
-                offset[0] = delta[0];
-            }
-            if (0..3).any(|i| (delta[i] - offset[i]).abs() > 0.001) {
                 return Err(
                     format!("{field} joint {} has the wrong spacing for the hiker", j.id).into(),
                 );

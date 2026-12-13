@@ -57,3 +57,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0051](0051-hiker.md) | Bind a continuous low-polygon suit to the thirteen physical parts using rest centres from joint anchors. |
 | [0052](0052-isolate.md) | Dispose V8 at the last context and verify process exit after the final answer in both builds. |
 | [0053](0053-windows-measurements.md) | Reuse the Windows native build for T4 and T5 and move the script benchmark and trace upload with them. |
+| [0054](0054-half-turn.md) | Choose the same direction for either quaternion sign at a half turn. |

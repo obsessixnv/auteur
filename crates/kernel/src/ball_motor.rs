@@ -73,7 +73,13 @@ impl BallMotor {
         // Shortest rotation to the target in world axes. The quaternion's
         // vector part is axis * sin(angle/2), also well defined around zero.
         let mut d = a * Quat::from_array(self.target) * b.conjugate();
-        if d.w < 0. {
+        // q and -q encode the same rotation. Exactly at a half turn,
+        // choose the first nonzero world axis, ignoring signed zeros.
+        if [d.w, d.x, d.y, d.z]
+            .into_iter()
+            .find(|&v| v != 0.)
+            .is_some_and(|v| v < 0.)
+        {
             d = -d;
         }
         let axis = d.xyz();
