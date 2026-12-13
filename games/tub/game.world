@@ -3,6 +3,7 @@ world.gravity 0 -9.81 0
 value.start -1
 value.crew 2
 value.buoyancy 0.1635
+value.resting 0.08402083333333334
 value.jet 0.36
 value.drag 0.08
 value.time 600
@@ -559,7 +560,7 @@ value.washed 0
 227.shape ball 0.3
 227.position -8.88 -3.27 -1.76
 227.colour 0.4705882 0.8588235 1
-world.substeps 24
+world.substeps 36
 228.body static
 228.shape box 1.34 0.16 1.85
 228.position -7.64 0.18 1.4

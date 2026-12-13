@@ -18,6 +18,7 @@ BLUE = "337aea"
 VIOLET = "8060e1"
 PEACH = "ff9455"
 SEATS = [ROSE,TEAL,VIOLET,LEMON]
+SUBSTEPS = 36
 
 
 def values(*numbers):
@@ -57,7 +58,7 @@ class Stage:
         self.cursor += 1
 
     def operators(self, stations):
-        self.lines.append("world.substeps 24")
+        self.lines.append(f"world.substeps {SUBSTEPS}")
         for p,(x,y,z) in enumerate(stations,1):
             colour = SEATS[p-1]
             self.box(x,y-.08,z,1.34,.16,1.85,INK)
@@ -125,7 +126,7 @@ def piggy():
     s.body(1,"box 0.3 0.3 0.3",(0,-1.45,-1.8),INK)
     s.body(10,"box 11.6 0.38 2.3",(0,-1.45,0),ROSE,mass=2.3)
     s.lines.extend(["15.joint revolute 1 10","15.anchor1 0 0 1.8","15.anchor2 0 0 0",
-                    "15.axis 0 0 1","15.limits -1.35 1.35","15.motor 75 110 58 0 0"])
+                    "15.axis 0 0 1","15.limits -1.35 1.35","15.motor 75 220 110 0 0"])
     for i,(w,h,y,col,m) in enumerate([(2.95,1.18,-.67,INK,.65),
                                      (2.5,1.05,.445,LEMON,.53),
                                      (2.12,1.2,1.57,PINK,.48)]):
@@ -151,7 +152,10 @@ def piggy():
 
 
 def tub():
-    s = Stage("Tub Club",-9.81,buoyancy=0.1635,jet=.36,drag=.08,time=600,washed=0)
+    # Cancel the mean fall over one tick while the pumps are idle.
+    g = 9.81/60
+    s = Stage("Tub Club",-9.81,buoyancy=g,resting=g*(SUBSTEPS+1)/(2*SUBSTEPS),
+              jet=.36,drag=.08,time=600,washed=0)
     s.box(0,0,-4.8,32,18,1,"13547c")
     for j in range(-7,8):
         for k in range(-3,4):

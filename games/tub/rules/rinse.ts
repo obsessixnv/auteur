@@ -7,7 +7,12 @@ rule("tub", w => {
   // Buoyancy offsets gravity. The four operators carry their own weight.
   for (let i = 0; i < 4; i++) {
     const bubble = w.body(10+i);
-    if (bubble) bubble.push(0,w.value("buoyancy"),0);
+    if (!bubble) continue;
+    // Gravity accumulates over substeps. A whole tick of buoyancy
+    // at its start would carry the foam up the screen in the menu.
+    const holding = w.value("start") < 0;
+    const rise = w.value(holding ? "resting" : "buoyancy");
+    bubble.push(0,rise - (holding || t === 0 ? bubble.velocity.y : 0),0);
   }
   if (t < 0) return;
   for (let p=1;p<=w.value("crew");p++)
