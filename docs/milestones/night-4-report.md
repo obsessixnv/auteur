@@ -3040,3 +3040,33 @@ lower-earlier 1360 won 650 06079472bf083fbb WON!  FIVE GATES AND THREE BELLS
 high-late 1012 lost 400 752a2ce5c703315d LOST! P2 REEL UP EARLIER FOR THE HIGH BELL
 high-earlier 1360 won 650 40972cfc359979c5 WON!  FIVE GATES AND THREE BELLS
 ```
+
+**Independent timing errors, open.** The critic ranked the timing
+claim weakest. The first 25 checks shifted each seat as a whole,
+and 20 other checks moved one hold at a time. A late launch combined
+with an early descent or climb loses. I confirmed each loss in
+`eng live`. [The additional recording](night-4-fanfare/duet/spaced.log)
+keeps the same hold durations. Lower six ticks later both times
+and heat twelve ticks later for the last roof. The failure cases
+then win. Leave the first recording and all its checks intact.
+[The new test](night-4-fanfare/duet/jitter.py) tries every sign
+combination on ten holds, each early or late by 12 ticks, including
+launch. A loss makes that test fail. The two recordings have
+independent results. Undo by using just the original as in
+[0090](../decisions/0090-duet.md).
+
+```text
+Each row shows the other early holds, tick, results just before and at that tick, then the state at tick 1372.
+original (2, 3) 308 playing lost 55e930a16294a5ab lost 0 fa4079d4e47ae781
+original (6, 7) 706 playing lost 0cc74e560ae54974 lost 250 3a85eccc4018d705
+original (9,) 1096 playing lost b63e78f97caebfc0 lost 450 385778671799d996
+spaced (2, 3) 308 playing playing f2968dfd9373c940 won 650 979f018bc63e4aec
+spaced (6, 7) 706 playing playing a588ebbf756abf18 won 650 979f018bc63e4aec
+spaced (9,) 1096 playing playing 588c649a2bd29b59 won 650 979f018bc63e4aec
+```
+
+All six two-process games, held controls, soundtracks, films,
+contact sheet and frame checks matched again after the hint fix.
+The [hash notes](night-4-fanfare/README.md#counterexamples-and-reproduction)
+now explain that the active spark effect changes the state. The
+tick itself is reported separately.
