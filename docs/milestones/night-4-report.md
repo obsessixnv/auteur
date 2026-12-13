@@ -1969,3 +1969,15 @@ checker. One comparison shell received SIGTERM after encoding. Repeated
 the run and compared all three directories with `diff -qr`. All files
 matched. The separate workspace rerun also received SIGTERM after 139
 passes. Started it again from the beginning.
+
+**Complete workspace rerun.** The [first run](night-4-soak/before/workspace.txt)
+ended with 251 passed and eight failed. In the [corrected run](night-4-soak/workspace.txt)
+every one of those tests passed with its original expectations. The
+additional test checks free fall after waking. Both logs replace the
+absolute checkout path with `<checkout>` and strip trailing whitespace.
+
+```text
+cargo test --workspace --locked --no-fail-fast -- --include-ignored --nocapture
+real 5m59.564s
+260 passed 0 failed 0 ignored 0 filtered out
+```
