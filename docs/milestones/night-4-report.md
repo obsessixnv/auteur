@@ -2765,3 +2765,13 @@ endpoints.py              38 distinct channels. 509 observations including repea
 test_review_audio.py      Ran 3 tests in 25.355s, OK
 review_audio.py --verify  10 380 frames unchanged, 7 cues, correlations 0.999960 0.999983 569feb7a2266adbd8665aa054c707dbe35d6d3a28e1935f8124223e3e09b9976
 ```
+
+## Round 10
+
+### D5 · Can the second player leave as soon as the game starts?
+
+The round 9 critic ranked cooperation in Fanfare weakest. Preserve
+the [submitted game](night-4-authors/strict/04/NOTES.md) and its
+score. The new [test and choice](../decisions/0089-fanfare.md)
+apply only to a separate playable edition. The director can undo
+this by using the archived game directly.
