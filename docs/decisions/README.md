@@ -63,3 +63,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0057](0057-impact.md) | Predict first contact when both ends of a joint are falling to prevent torn joints and false rebounds. |
 | [0058](0058-rolling.md) | Cover delayed impacts and base capsule contact reuse on local travel across a fixed surface. |
 | [0059](0059-recovery.md) | Start the recovery clock at impact, test against a passive fall and repeat without resetting the body. |
+| [0060](0060-scripted-teams.md) | Compare teams acting on the same captions with matched reaction times and keep every replay. |
