@@ -63,7 +63,9 @@ printf 'step 897\nstatus\nquit\n' | eng live game.world --rules rules --inputs w
    presses can even earn every point. The submitted version did fix
    the bridge. [The before and after pictures](04/truss.png) show the same
    input at tick 445. On the left the line cuts the bridge. On the
-   right the first collision ends the trip.
+   right the first collision ends the trip. The later
+   [Bell Run course](../../night-4-fanfare/README.md) closes the
+   shortcut in a separate game. The trial still fails.
 3. **Did the authors certify their final files?** Seven passed.
    [The parser at dispatch](../../../decisions/0086-first-launches.md#replay-parser-correction-after-dispatch)
    misread `outer_error` as a command failure. Correcting it brought

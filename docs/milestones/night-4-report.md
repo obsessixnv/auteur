@@ -2805,3 +2805,34 @@ with the line long enough to reach either bell. Each of the next
 two roofs needs an even shorter line. There is no timer checking
 whether someone pressed a key. Each bell disappears on the first
 actual overlap with the basket.
+
+### D5 · The separate two-bell course passed
+
+**Sceptic.** A sequence that only works on the exact recording or
+hides the basket behind the controls teaches little about cooperation.
+All 25 combinations of early and late inputs won. The first launch
+hint covered 3.4 pixels of the basket. Moving it left 12.6 pixels of
+clearance. The clapper clears the controls by 3.029 pixels. The first
+film runner also failed to import its window helper. Giving the seat
+and timing tests distinct module names fixed the collision.
+
+[Play Bell Run](night-4-fanfare/README.md) · [Win](night-4-fanfare/win.mp4) · [Late winch](night-4-fanfare/lose.mp4) · [Early departure](night-4-fanfare/short.mp4) · [All measurements](night-4-fanfare/checks.txt)
+
+```text
+python3 -B docs/milestones/night-4-fanfare/seats.py
+win won 1160 178024f373837ccc both windows, every held action and replay match
+lose lost 599 05f0c619876fb536 both windows, every held action and replay match
+short lost 464 fbbe7ede932b695d both windows, every held action and replay match
+python3 -B docs/milestones/night-4-fanfare/movies.py --write
+win 1221 states and pictures matched, PNG digest 132bf6599955913a5cce04106c91ce090895cb9db4c324fdf4f8453fdb0cbcf2
+lose 660 states and pictures matched, PNG digest 4e2719f00de47d08bf6ee21a1ce2447f71291ceb0b4a320d1c87bf1f8eb1542b
+short 525 states and pictures matched, PNG digest cf19f644a4f1a7e02ab00ab6a891c58230569b24070d7fa566b8faaa53bfb82e
+```
+
+All six sound cues matched the recorded game. The lowest correlation
+after encoding was 0.999995. Both local windows used scripted inputs.
+A person with a physical controller has yet to play it. The
+[author guide](../game-author.md#first-playable-version) now tests
+what happens after one player leaves. The original D5 shortcut and
+the stricter first-launch result stay failed. Use the submitted
+course directly to undo [0089](../decisions/0089-fanfare.md).

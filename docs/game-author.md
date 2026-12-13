@@ -21,7 +21,12 @@ controls and progress in the game view. Give the player time to
 read them. A missed catch should look different from a good catch
 before either changes the score. For two seats use `w.player(1)`
 and `w.player(2)` with separate input lines and the same key table.
-Try the winning sequence without each player's contribution.
+Try the winning sequence without each player's contribution. Then
+give one seat a short early turn and leave it idle for the rest
+of the game. If the team can still win, look for a later obstacle
+that needs a fresh choice from that player. Pair each press with
+a release from the same seat. Try moving each player's actions
+a few ticks early or late, independently of the other player.
 
 **Write both routes with the first version of the game.** Before
 starting the server, save the world, rules, key table and two input
