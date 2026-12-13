@@ -5,6 +5,9 @@ use kernel::Result;
 use rmcp::serde_json::Value;
 use std::path::Path;
 
+#[cfg(test)]
+mod tests;
+
 fn one<'a>(v: &'a Value, what: &str) -> Result<&'a Value> {
     match v.as_array().map(Vec::as_slice) {
         Some([value]) => Ok(value),
@@ -18,6 +21,19 @@ pub(super) fn number(v: &Value, what: &str) -> Result<usize> {
 }
 pub(super) fn optional(v: &Value, key: &str, default: usize) -> Result<usize> {
     v.get(key).map_or(Ok(default), |n| number(n, key))
+}
+
+/// Keep descriptive metadata, but never silently discard a feature of
+/// the imported mesh or material. Required values are checked by the reader.
+pub(super) fn fields(value: &Value, kind: &str, supported: &[&str]) -> Result<()> {
+    if let Some(object) = value.as_object()
+        && let Some(key) = object
+            .keys()
+            .find(|k| !matches!(k.as_str(), "name" | "extras") && !supported.contains(&k.as_str()))
+    {
+        return Err(format!("unsupported glTF {kind} property `{key}`").into());
+    }
+    Ok(())
 }
 
 /// Plain padded bytes for data URIs in local glTF providers.
@@ -76,7 +92,9 @@ pub(super) fn embedded(uri: &str) -> Result<Vec<u8>> {
 }
 
 pub(super) fn buffer(root: &Value, dir: &Path, path: &Path) -> Result<Vec<u8>> {
-    if root["asset"]["version"] != "2.0" {
+    if root["asset"]["version"] != "2.0"
+        || root["asset"].get("minVersion").is_some_and(|v| v != "2.0")
+    {
         return Err("expected glTF 2.0".into());
     }
     if root.get("extensionsRequired").is_some()
@@ -85,7 +103,31 @@ pub(super) fn buffer(root: &Value, dir: &Path, path: &Path) -> Result<Vec<u8>> {
     {
         return Err("only static glTF without required extensions is supported".into());
     }
+    fields(
+        root,
+        "document",
+        &[
+            "asset",
+            "scene",
+            "scenes",
+            "nodes",
+            "meshes",
+            "buffers",
+            "bufferViews",
+            "accessors",
+            "materials",
+            "textures",
+            "images",
+            "samplers",
+        ],
+    )?;
+    fields(
+        &root["asset"],
+        "asset",
+        &["version", "minVersion", "generator", "copyright"],
+    )?;
     let b = one(&root["buffers"], "glTF buffer")?;
+    fields(b, "buffer", &["uri", "byteLength"])?;
     let uri = b["uri"]
         .as_str()
         .ok_or("glTF buffer needs a local .bin or data URI")?;
@@ -115,9 +157,26 @@ struct Accessor<'a> {
 
 fn access<'a>(root: &Value, bin: &'a [u8], id: &Value, kind: &str) -> Result<Accessor<'a>> {
     let a = &root["accessors"][number(id, "accessor index")?];
-    if a["type"] != kind || a.get("sparse").is_some() || a["normalized"] == true {
+    if a["type"] != kind
+        || a.get("sparse").is_some()
+        || a.get("normalized").is_some_and(|v| v != false)
+    {
         return Err(format!("expected a dense glTF {kind} accessor").into());
     }
+    fields(
+        a,
+        "accessor",
+        &[
+            "type",
+            "componentType",
+            "normalized",
+            "count",
+            "bufferView",
+            "byteOffset",
+            "min",
+            "max",
+        ],
+    )?;
     let count = number(&a["count"], "accessor count")?;
     if count == 0 || count > MAX_SOURCE_TRIANGLES * 3 {
         return Err(format!("glTF accessor count {count} outside triangle budget").into());
@@ -134,6 +193,15 @@ fn access<'a>(root: &Value, bin: &'a [u8], id: &Value, kind: &str) -> Result<Acc
     let view = &root["bufferViews"][number(&a["bufferView"], "bufferView index")?];
     if view["buffer"] != 0 {
         return Err("missing glTF buffer view or invalid buffer index".into());
+    }
+    fields(
+        view,
+        "buffer view",
+        &["buffer", "byteOffset", "byteLength", "byteStride", "target"],
+    )?;
+    let target = if kind == "SCALAR" { 34963 } else { 34962 };
+    if optional(view, "target", target)? != target {
+        return Err(format!("invalid glTF buffer view target for {kind}").into());
     }
     let stride = optional(view, "byteStride", width)?;
     if stride < width || stride > 252 || !stride.is_multiple_of(alignment) {
@@ -175,10 +243,16 @@ fn vectors(root: &Value, bin: &[u8], id: &Value) -> Result<Vec<[f32; 3]>> {
 
 pub(super) fn mesh(root: &Value, bin: &[u8], spec: &Recipe, budget: usize) -> Result<Model> {
     let mesh = one(&root["meshes"], "connected mesh")?;
+    fields(mesh, "mesh", &["primitives"])?;
     let triangle = one(&mesh["primitives"], "triangle primitive")?;
     if optional(triangle, "mode", 4)? != 4 || triangle.get("targets").is_some() {
         return Err("model needs a static TRIANGLES primitive".into());
     }
+    fields(
+        triangle,
+        "primitive",
+        &["mode", "indices", "material", "attributes"],
+    )?;
     let mut size = [spec.scale; 3];
     if let Some(nodes) = root.get("nodes") {
         let node = one(nodes, "mesh node")?;
@@ -191,6 +265,7 @@ pub(super) fn mesh(root: &Value, bin: &[u8], spec: &Recipe, budget: usize) -> Re
                 "bake node rotation and translation into the single mesh before import".into(),
             );
         }
+        fields(node, "node", &["mesh", "scale"])?;
         if let Some(s) = node.get("scale") {
             if s.as_array().map(Vec::len) != Some(3) {
                 return Err("invalid glTF node scale".into());
@@ -201,12 +276,24 @@ pub(super) fn mesh(root: &Value, bin: &[u8], spec: &Recipe, budget: usize) -> Re
         }
         if let Some(scenes) = root.get("scenes") {
             let scene = &scenes[optional(root, "scene", 0)?];
+            fields(scene, "scene", &["nodes"])?;
             if one(&scene["nodes"], "root node")? != 0 {
                 return Err("glTF scene must show the mesh node".into());
             }
+        } else if root.get("scene").is_some() {
+            return Err("glTF scene index needs a scene list".into());
         }
+    } else if root.get("scenes").is_some() || root.get("scene").is_some() {
+        return Err("glTF scene needs a mesh node".into());
     }
     let attrs = &triangle["attributes"];
+    if let Some(attributes) = attrs.as_object()
+        && let Some(key) = attributes
+            .keys()
+            .find(|key| !matches!(key.as_str(), "POSITION" | "NORMAL" | "TEXCOORD_0"))
+    {
+        return Err(format!("unsupported glTF vertex attribute `{key}`").into());
+    }
     let mut positions = vectors(
         root,
         bin,

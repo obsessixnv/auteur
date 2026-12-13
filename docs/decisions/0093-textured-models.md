@@ -57,3 +57,17 @@ package. Neither API appears in the world or rule interface.
 Undo by setting explicit box dimensions, removing the textured model
 line and using an original static mesh and its unmodified recipe.
 The importer and surface modules isolate the new paths.
+
+## Reject the inside of a prop
+
+Provisional, chosen unattended. Before and after simplification, check
+the direction of each triangle against its average normal. Require
+opposite directions along shared edges of faces with matching vertex
+positions and normals, including UV splits. Treat a sharp normal seam
+as a potential split. Refuse a normal opposed to every incident face.
+This does not prove that a shell encloses a solid. Open sheets are
+valid assets. Preserve the supported material subset by failing on
+unhandled drawing properties instead of silently ignoring them.
+
+Undo by removing the orientation check and supported field lists.
+Leave the independent failure examples in the test suite.

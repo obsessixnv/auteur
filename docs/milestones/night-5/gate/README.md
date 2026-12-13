@@ -104,3 +104,22 @@ do
 done
 diff -qr "$d/first" "$d/second"
 ```
+
+## After independent review
+
+The critic reversed groups of faces. The first importer accepted
+17/20 damaged examples, including visible holes. Reversing all
+3,456 faces let us see the back of the label through the front.
+
+| Original | Turned inside out |
+| --- | --- |
+| ![Flask with a painted label](../round-1/flask.png) | ![The label appears backwards and the base is hollow](../round-1/reversed.png) |
+
+Run `python3 -B docs/milestones/night-5/round-1/winding.py` from
+the repository root. The [same 20 groups](../round-1/winding.txt)
+and the fully flipped flask are now rejected at the first incorrect
+face. All 301 existing models loaded with an unchanged combined
+snapshot. [Independent Rust tests](../round-1/imports.txt) turn 20
+more patches, reverse 20 vertex normals and try unsupported features
+such as an emissive factor. [GPU tests](../round-1/gpu.txt) still
+accept all 20 textured poses and measure all three maps separately.

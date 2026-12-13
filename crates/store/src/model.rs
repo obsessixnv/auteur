@@ -4,6 +4,7 @@ mod basis;
 mod enamel;
 mod fit;
 mod gltf;
+mod orientation;
 mod provider;
 mod recipe;
 mod reduce;
@@ -164,7 +165,8 @@ impl Model {
         let mut points = BTreeMap::new();
         let mut used = vec![false; self.positions.len()];
         let mut adjacent = vec![Vec::<u32>::new(); self.positions.len()];
-        for triangle in self.indices.as_chunks::<3>().0 {
+        let mut orientation = orientation::Check::default();
+        for (face, triangle) in self.indices.as_chunks::<3>().0.iter().enumerate() {
             let mut ids = [0; 3];
             for (dest, &idx) in ids.iter_mut().zip(triangle) {
                 let v = idx as usize;
@@ -183,9 +185,14 @@ impl Model {
             let [p, q, r] = triangle.map(|i| self.positions[i as usize].map(f64::from));
             let u: [f64; 3] = std::array::from_fn(|i| q[i] - p[i]);
             let v: [f64; 3] = std::array::from_fn(|i| r[i] - p[i]);
-            if (0..3).all(|i| u[i] * v[(i + 1) % 3] == u[(i + 1) % 3] * v[i]) {
+            let normal = std::array::from_fn(|i| {
+                let (j, k) = ((i + 1) % 3, (i + 2) % 3);
+                u[j] * v[k] - u[k] * v[j]
+            });
+            if normal == [0.; 3] {
                 return Err("degenerate triangle with collinear vertices".into());
             }
+            orientation.triangle(face, *triangle, ids, &self.normals, normal)?;
             // Each triangle is a cycle. Reachability along these directed
             // edges is equivalent to reachability in the undirected mesh.
             adjacent[a as usize].push(b);
@@ -204,6 +211,6 @@ impl Model {
         if reached != points.len() || !used.iter().all(|u| *u) {
             return Err(format!("expected one connected mesh, reached {reached} of {} welded vertices, {} unused vertices",points.len(),used.iter().filter(|x|!**x).count()).into());
         }
-        Ok(())
+        orientation.finish()
     }
 }

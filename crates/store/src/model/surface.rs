@@ -2,7 +2,7 @@
 //! before changing a world. Neither the kernel nor the renderer reads paths.
 use super::{
     ASSET_BYTES, Surface, Texture, asset,
-    gltf::{embedded, number, optional},
+    gltf::{embedded, fields, number, optional},
 };
 use kernel::{Fnv64, Result};
 use rmcp::serde_json::Value;
@@ -83,6 +83,7 @@ fn factor(v: &Value) -> Result<f32> {
 
 impl Sources<'_> {
     fn bytes(&self, image: &Value) -> Result<Vec<u8>> {
+        fields(image, "image", &["mimeType", "uri", "bufferView"])?;
         if image.get("mimeType").is_some_and(|v| v != "image/png") {
             return Err("expected an image/png texture".into());
         }
@@ -102,6 +103,11 @@ impl Sources<'_> {
                 if view["buffer"] != 0 || view.get("byteStride").is_some() {
                     return Err("invalid PNG buffer view".into());
                 }
+                fields(
+                    view,
+                    "PNG buffer view",
+                    &["buffer", "byteOffset", "byteLength"],
+                )?;
                 let offset = optional(view, "byteOffset", 0)?;
                 let len = number(&view["byteLength"], "PNG byteLength")?;
                 self.bin
@@ -122,9 +128,26 @@ impl Sources<'_> {
             if optional(reference, "texCoord", 0)? != 0 || reference.get("extensions").is_some() {
                 return Err("only untransformed TEXCOORD_0 is supported".into());
             }
+            if name == "normal" {
+                fields(reference, "normal texture", &["index", "texCoord", "scale"])?;
+                if reference
+                    .get("scale")
+                    .is_some_and(|v| v.as_f64() != Some(1.0))
+                {
+                    return Err("expected normal map scale 1".into());
+                }
+            } else {
+                fields(reference, "texture reference", &["index", "texCoord"])?;
+            }
             let tex = &self.root["textures"][number(&reference["index"], "texture index")?];
+            fields(tex, "texture", &["source", "sampler"])?;
             if let Some(i) = tex.get("sampler") {
                 let sampler = &self.root["samplers"][number(i, "sampler index")?];
+                fields(
+                    sampler,
+                    "sampler",
+                    &["wrapS", "wrapT", "minFilter", "magFilter"],
+                )?;
                 if !sampler.is_object()
                     || optional(sampler, "wrapS", 10497)? != 10497
                     || optional(sampler, "wrapT", 10497)? != 10497
@@ -149,7 +172,7 @@ impl Sources<'_> {
 
     pub fn material(&mut self, primitive: &Value) -> Result<Option<Surface>> {
         let Some(id) = primitive.get("material") else {
-            if ["textures", "images", "materials"]
+            if ["textures", "images", "materials", "samplers"]
                 .iter()
                 .any(|k| self.root.get(*k).is_some())
             {
@@ -160,20 +183,41 @@ impl Sources<'_> {
         let mat = &self.root["materials"][number(id, "material index")?];
         if !mat.is_object()
             || mat.get("alphaMode").is_some_and(|v| v != "OPAQUE")
-            || mat["doubleSided"] == true
-            || mat.get("extensions").is_some()
-            || mat.get("emissiveTexture").is_some()
-            || mat.get("occlusionTexture").is_some()
+            || mat.get("doubleSided").is_some_and(|v| v != false)
         {
             return Err("expected an opaque single-sided glTF material without extra maps".into());
         }
-        if mat["normalTexture"]
-            .get("scale")
-            .is_some_and(|v| v.as_f64() != Some(1.0))
+        fields(
+            mat,
+            "material",
+            &[
+                "alphaMode",
+                "doubleSided",
+                "pbrMetallicRoughness",
+                "normalTexture",
+                "emissiveFactor",
+            ],
+        )?;
+        // Exporters sometimes serialize the non-emitting glTF default.
+        if let Some(emission) = mat.get("emissiveFactor")
+            && !emission
+                .as_array()
+                .is_some_and(|rgb| rgb.len() == 3 && rgb.iter().all(|v| v.as_f64() == Some(0.)))
         {
-            return Err("expected normal map scale 1".into());
+            return Err("unsupported glTF emissiveFactor, expected [0, 0, 0]".into());
         }
         let pbr = &mat["pbrMetallicRoughness"];
+        fields(
+            pbr,
+            "pbrMetallicRoughness",
+            &[
+                "baseColorTexture",
+                "baseColorFactor",
+                "metallicRoughnessTexture",
+                "roughnessFactor",
+                "metallicFactor",
+            ],
+        )?;
         let tint = if let Some(v) = pbr.get("baseColorFactor") {
             if v.as_array().map(Vec::len) != Some(4) || factor(&v[3])? != 1. {
                 return Err("expected four baseColorFactor channels and opaque alpha".into());
@@ -193,7 +237,7 @@ impl Sources<'_> {
                     v * v
                 })
                 .sum::<f32>();
-            if !(0.5..=1.5).contains(&squared) || p[2] < 127 {
+            if !(0.5..=1.5).contains(&squared) || p[2] < 128 {
                 return Err(
                     "normal map has a zero, inverted or invalid tangent-space normal".into(),
                 );

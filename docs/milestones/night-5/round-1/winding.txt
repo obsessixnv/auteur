@@ -1,0 +1,23 @@
+301 of 301 existing models loaded, snapshot b74482a1917db5b91a89b61e78b74974cbe04d29dd68481fbdb16639153585a9
+original accepted 1 d7440f13c92eed9a
+56101 reversed 38 faces from 62 triangle 62 winding opposes its average vertex normal
+56102 reversed 126 faces from 2680 triangle 2680 winding opposes its average vertex normal
+56103 reversed 37 faces from 651 triangle 651 winding opposes its average vertex normal
+56104 reversed 125 faces from 2974 triangle 2974 winding opposes its average vertex normal
+56105 reversed 102 faces from 253 triangle 253 winding opposes its average vertex normal
+56106 reversed 107 faces from 2173 triangle 2173 winding opposes its average vertex normal
+56107 reversed 34 faces from 1910 triangle 1910 winding opposes its average vertex normal
+56108 reversed 29 faces from 1320 triangle 1320 winding opposes its average vertex normal
+56109 reversed 150 faces from 1399 triangle 1399 winding opposes its average vertex normal
+56110 reversed 150 faces from 3211 triangle 3211 winding opposes its average vertex normal
+56111 reversed 116 faces from 2469 triangle 2469 winding opposes its average vertex normal
+56112 reversed 125 faces from 1126 triangle 1126 winding opposes its average vertex normal
+56113 reversed 106 faces from 3013 triangle 3013 winding opposes its average vertex normal
+56114 reversed 80 faces from 449 triangle 449 winding opposes its average vertex normal
+56115 reversed 77 faces from 1334 triangle 1334 winding opposes its average vertex normal
+56116 reversed 58 faces from 1826 triangle 1826 winding opposes its average vertex normal
+56117 reversed 64 faces from 2031 triangle 2031 winding opposes its average vertex normal
+56118 reversed 77 faces from 1970 triangle 1970 winding opposes its average vertex normal
+56119 reversed 57 faces from 2925 triangle 2925 winding opposes its average vertex normal
+56120 reversed 136 faces from 2246 triangle 2246 winding opposes its average vertex normal
+all reversed 3456 faces from 0 triangle 0 winding opposes its average vertex normal
