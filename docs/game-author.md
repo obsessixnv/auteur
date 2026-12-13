@@ -9,7 +9,8 @@ A game is text files in one directory:
 | `game.world` | the bodies, joints, values, views, sounds and labels of the world | you |
 | `game.director` | intents, anchors, tolerances and values marked as fixed | the director only |
 | `rules/*.ts` | the rules of the game, in TypeScript | you |
-| `*.log` | recorded input: what each player holds, and when | you |
+| `play.keys` | optional keyboard and controller map, replacing the default | you |
+| `*.log` | recorded input, including what each player holds and when | you |
 
 You run the game with the `eng` program. The world is simulated at 60 ticks per second. The same files and the same input always give the same world, bit for bit.
 
@@ -40,6 +41,29 @@ world.complete
 ```
 
 Light from above and to the side casts shadows on other bodies. Colour and roughness apply to primitives and imported models. They affect the picture only. A shiny surface does not slide any further. See [the same colour in three finishes](../scenes/materials.world).
+
+A **static** body stays where it is until a rule or file edit moves
+it. Both `place(x,y,z)` and `turn(x,y,z,w)` work on static bodies.
+They change the collider too. These are absolute transforms, with no
+swept path or inferred velocity. To turn around Z by angle `a`, use
+`body.turn(0,0,Math.sin(a/2),Math.cos(a/2))`. Keep your own angle or
+route progress in a world value. A dynamic body also responds to
+gravity, contacts, `push` and `spin`.
+
+For a board with rule-positioned static pieces, test the intended
+positions in the rule. Static pieces can pass through each other.
+For two rotated rectangles in the board plane, project their four
+corners onto each rectangle's two edge directions. If the intervals
+separate on any axis the rectangles are apart. When crossing a thin
+line matters, check the swept segment between old and new centres.
+Allow for the piece's radius or half-width. A body can cross a line
+entirely between consecutive samples.
+
+There is no emissive material or rule command to change colour.
+For a flash, prepare a bright static piece and a contrasting surround.
+Move them into view for the lit interval, then park them outside the
+view and away from moving bodies. Avoid coplanar faces. A solid
+highlight remains legible at small sizes where a thin border vanishes.
 
 When a chain of joints jitters on the ground, `world.substeps 24` gives the physics solver more steps inside each 60 Hz tick. The default is 6. The accepted range is 1–48. Measure the extra work with `eng profile game.world --ticks 600 --frames 60 --rules rules`.
 
@@ -86,13 +110,31 @@ value.turns 0
 value.cell 1                   # a value that never changes is a constant your rules read
 ```
 
-**Labels** are lines of text drawn in the world. `{name}` in the text shows the value of that name, so a label follows the game by itself. A label faces the view. Letters are drawn as dark capitals, with no background of their own. The empty scene has a pale grey background. Leave a light surface behind the words and keep other bodies out of the way. The alphabet covers A–Z, digits, spaces and ` :.,-+=/!%()<>`. Other characters appear as question marks.
+**Labels** are lines of text drawn in the world. `{name}` in the text shows the value of that name, so a label follows the game by itself. A label faces the view. Letters are drawn as dark capitals, with no background of their own. The sky and shaded faces can change the contrast. Give the letters a light backing and leave a clear line of sight. The alphabet covers A–Z, digits, spaces and ` :.,-+=/!%()<>`. Other characters appear as question marks.
 
 ```text
 60.label TURNS: {turns}
 60.position 2 0.3 -1.2         # the middle of the text
 60.size 0.4                    # optional: the height of a letter in metres (0.3)
 ```
+
+The centre of the text is the label's position. For `n` displayed
+characters of height `h`, allow a rectangle of height `h` and width
+`max(0, 6*n - 1) * h / 7` metres. The font has five dots per letter
+plus one between letters. Count spaces. Values display up to two
+decimals with trailing zeros removed. Size the backing for the
+longest substituted value.
+
+Labels face the camera plane and obey depth. The bottom of a tilted
+label can sink through the top of a box. Start with the label centre
+more than half a letter height above a horizontal surface. For a
+vertical sign move the centre out from the face towards the camera.
+For an oblique angle check all four corners. A guaranteed clearance
+from a plane is half the label width times the absolute projection of
+camera right onto the plane normal, plus half the height times the
+absolute projection of camera up, plus a small gap. Use unit vectors.
+Check a PNG at 640 × 360 for visibility, contrast and obstructions.
+For fixed screen text, use a control in section 2.
 
 **A body the input drives without a rule**: `driven s` adds `s` metres per second to the body's velocity each tick, times the actions `x`, `y` and `z` of a player (section 3). The player is 1 unless `player` says otherwise.
 
@@ -131,6 +173,22 @@ For a force-limited hinge, give the moving bodies real masses and the hinge a mo
 ```
 
 A rule can call `w.motor(20, -0.5)` to ask the hinge to bend. The target persists. The optional third argument is the target relative speed in radians per second, default 0. The angle must be inside the hinge limits. The cap in N·m must be positive. Stiffness in N·m/rad and damping in N·m·s/rad must be nonnegative. The motor applies equal and opposite torques. It can stall under load.
+
+For a spherical joint use `21.ball_motor 140 4400 23 0 0 0 1 0 0 0`.
+After the three motor parameters come a unit quaternion (x y z w)
+and three angular rates in radians per second. These describe the
+second body in the frame of the first. The three axes share one
+torque cap. Call `w.ballMotor(21, {x:0,y:0,z:0,w:1})` for the neutral
+rotation at zero target rate.
+
+A built-in mesh fits the articulated hiker. For example,
+`10.skin hiker 11 12 20 21 22 23 24 30 31 32 33 34` puts it on
+chest 10. List the head and pelvis, then thigh, shin, foot, upper
+arm and forearm on the negative X side, then those five on positive X.
+All thirteen must be distinct dynamic bodies without separate models.
+Use the [hiker's joint directions and anchor spacing](../scenes/body/trail.world).
+This binding only fits that skeleton. The loader names the first
+missing or incorrectly spaced joint.
 
 To test a push, give a dynamic body `2.load 3`. Input stream 3 can then supply `force_x`, `force_y` and `force_z` in whole newtons at the centre of mass. Hold the input for the required ticks and release it. A 100 N load for 15 ticks supplies 25 N·s. See [the standing trial](../scenes/body/brace.world) and [input](../scenes/body/push.log). For chains with explicit masses the engine also resolves contact after the joints load the surface. Increasing substeps stiffens those contacts.
 
@@ -228,6 +286,8 @@ interface World {
   button(name: string, label: string, bounds: Bounds, player?: number): boolean;
   textField(name: string, prompt: string, bounds: Bounds, player?: number): TextField;
   motor(joint: number, angle: number, speed?: number): void; // hinge target
+  ballMotor(joint: number, target: Quat, rate?: Vec3): void;
+  effect(kind: "dust" | "sparks", position: Vec3, normal?: Vec3): void;
   sound(name: string): void;         // play once if this tick succeeds
   report(result: string, score?: number): void;  // "won", "lost", any lower-case word
 }
@@ -259,15 +319,27 @@ What you must know:
 - **A rule keeps no state.** The loader accepts direct `rule("name", callback)` registrations, synchronous helpers and `const` literal data at file scope. Give every rule a distinct nonempty name. Constants are frozen. Put `let` and scratch arrays inside a function. Use `world.value` and `world.set` for anything the game must remember between ticks.
 - Each rule has 250 ms to return. A timeout names the rule and discards all commands for that tick.
 - **Commands take effect together, after the last rule of the tick**, in this order whatever order you made them in: remove, add, place and turn, stop, push and spin, set, look, report. A rule does not see what any rule asked for in the same tick: after `world.set("turns", 3)`, `world.value("turns")` is still the old number until the next tick. Rules run in the order of their names; if two rules set one value, the later one stands.
-- **Say how the game ends.** `world.report("won", score)` states the outcome. Omit the score for 0. The world goes on; `world.outcome` is then set, and your rules decide what a finished game does (usually `if (world.outcome) return;`).
+- **Say how the game ends.** `world.report("won", score)` sets the outcome. Omit the score for zero. Physics continues. The most recent report persists until another replaces it. With several reports in a tick the last call in rule order wins. For a single round, draw the end screen and return if `world.outcome` exists. For a replay button, reset the pieces and values and call `world.report("playing")`. That gives an outcome with result `playing`. Test for `won` or `lost` explicitly when deciding to stop. A fresh process starts with no outcome.
 - **Do not write a size twice.** A rule can read `body.shape`, so a radius or the size of a plate is in the world file only. A number your rules need that is not a size is a value in the world file (`value.cell 1`).
 - **`touching` is what the physics found in the tick before.** Before the first tick nothing touches, and a rule sees that two bodies touch one tick after they first do.
+- **Measure approach speed before contact.** The collision may have slowed a body by the time you see `touching`. Save the previous downward speed each free tick with `w.set("approach", Math.max(0, -body.velocity.y))` using a declared `value.approach 0`. On the first tick of contact read `w.value("approach")`. This is the last sample before impact. Account for thrust, gravity or a moving platform if your scoring requires it.
 - A body added with `world.add` is there from the next tick. Give it its velocity in `add`; a `push` on it in the same tick is an error. You cannot remove a body while a joint refers to it.
 - `set` on a value the world file does not declare is an error, so a slip in a name does not make a new value.
 - No clock and no chance: `Date` is not there and `Math.random` throws. Use `world.tick`. `Math` functions give the same bits on every machine.
 - Numbers must be finite. `world.body(id)` and `world.view(id)` are `undefined` for an ID that is not there: check them.
 - If a rule throws, or a command is not valid, nothing of that tick is applied, the tick does not run and the command gives an error. Fix the file and run the command again.
 - The files are checked with TypeScript in strict mode. A type error rejects all rule files and the rules that were running stay.
+
+### When a route almost works
+
+Run the same input up to just before the missed target. Check the
+body, its velocity and the next required action. Step one tick at a
+time through the crossing. Compare an earlier press, a longer hold
+and a later release in separate cold sessions. A gust can change how
+far a piece travels after release. To inspect tick 120 in a new
+session, step 119 ticks and film one. A film advances the world.
+Use another process with the original files and a different log to
+check the other ending.
 
 ### Pointer, buttons and text
 
@@ -292,6 +364,23 @@ The same actions work in the input log. Use consecutive `text_0` through `text_1
 4 1 +text_0=-2
 5 1 -text_0
 ```
+
+**Caption width.** Use a height of at least 20 logical pixels for
+double-size letters. The following limits include spaces.
+
+| Control height | Character advance | Minimum width for n characters |
+| --- | ---: | ---: |
+| 10–19 | 6 | 8 + 6 × n |
+| 20 or more | 12 | 8 + 12 × n |
+
+Both dimensions must reach 10 to show text. The maximum stored
+caption is 64 characters. A button shows the beginning that fits.
+A field shows the end, reserving one slot for the caret while focused.
+An empty, unfocused field shows its prompt. For example, 12 letters
+at height 26 require width 152. Width 140 fits 11. After the tick,
+`status` includes `clipped hint length 12 fits 11` if a control named
+`hint` is that narrow. It still shows the full stored text. Check the
+longest score and both endings as well as the opening screen.
 
 See the [menu game](../games/menu/rules/menu.ts) and its [pointer recording](../games/menu/pointer.log).
 
@@ -376,7 +465,7 @@ eng live game.world --rules rules --inputs play.log
 
 | Command | What it does |
 | --- | --- |
-| `status` | the files, the tick, the names of the rules, the values marked as fixed, every value of the world (`value name number`) and the outcome |
+| `status` | current body and joint counts after rule additions and removals, files, tick, rules, director values, named values, controls, clipped captions, active effects and the latest outcome |
 | `step N` | applies what changed in the world file and rule files, then runs N ticks; prints `outcome word score` if the rules have reported one |
 | `sync` | applies what changed without running a tick; lists each changed value |
 | `body ID` | position, rotation, velocity and angular velocity of one body now |
@@ -388,7 +477,7 @@ eng live game.world --rules rules --inputs play.log
 | `snapshot FILE` | writes the world to a file; `eng resume FILE` goes on from it |
 | `quit` | ends |
 
-Every answer ends with a line that starts with `ok tick T hash H` or `error ...`. The hash covers body motion, values, controls and outcome. The tick itself is separate, so a motionless game can keep the same hash as time passes. You change the game by editing its files with your own tools while `eng live` runs; the next `step`, `sync`, `judge` or `film` takes the changes in.
+Every answer ends with a line that starts with `ok tick T hash H` or `error ...`. The hash covers body motion, values, controls, active effect launches and outcome. The tick itself is separate, so a motionless game can keep the same hash as time passes. You change the game by editing its files with your own tools while `eng live` runs; the next `step`, `sync`, `judge` or `film` takes the changes in.
 
 ### Connecting an agent
 
@@ -454,9 +543,15 @@ eng host game.world --rules rules --record together.log
 eng join
 ```
 
-The host waits for a guest on loopback. Each gets a window and uses the same key table. The host is player 1 and the guest is player 2. Use `--port N` on both commands to change the port from 43179. The host records both players. For a fixed length, add `--for 600` to play or host. The `--inputs` option replays a log in the window.
+The host waits for one guest by default. For three or four seats,
+add `--players 3` or `--players 4` to the host command and launch one
+join command per guest. Connections stay on loopback. Each player gets
+a window and the same key table. The host is player 1. Guests take
+seats from 2 in connection order. Read the size with
+`w.player(1).value("session_players")`. Use `--port N` on all commands
+to change the port from 43179. The host records every player. For a fixed length, add `--for 600` to play or host. The `--inputs` option replays a log in the window.
 
-On Linux and Windows, `--pad 0` to `--pad 3` choose a controller. Play and join use pad 0 by default. Host defaults to `--pad off`. The stick and D-pad map to the arrows. South, east, west, north and start use Space, Q, E, 1 and Enter. Override individual mappings with `pad_left`, `pad_right`, `pad_up`, `pad_down`, `pad_south`, `pad_east`, `pad_west`, `pad_north` or `pad_start` in the key table.
+On Linux and Windows, `--pad 0` to `--pad 3` choose a controller. Play uses pad 0 by default. Guests default to pads 0, 1 and 2 in order. Host defaults to `--pad off`. The stick and D-pad map to the arrows. South, east, west, north and start use Space, Q, E, 1 and Enter. Override individual mappings with `pad_left`, `pad_right`, `pad_up`, `pad_down`, `pad_south`, `pad_east`, `pad_west`, `pad_north` or `pad_start` in the key table.
 
 `--record played.log` writes what you pressed as an input log. `eng live game.world --rules rules --inputs played.log` is then the same game, tick for tick: a session you played is a test you can keep.
 
