@@ -1,0 +1,52 @@
+"""One real source mutation at a time, in a disposable copy of the tested commit."""
+import os, re, subprocess as sp, sys, pathlib, time, hashlib
+BASE = pathlib.Path(__file__).resolve().parent
+REPO = BASE / 'repo'
+env = dict(os.environ, CARGO_TARGET_DIR=str(BASE.parents[1]))
+MUTATIONS = {}
+def case(key, file, old, new, *suites):
+    MUTATIONS[key] = (file, old, new, suites)
+J = 'crates/judges/src/lib.rs'
+R = 'crates/script/src/lib.rs'
+case('i', J, '("mesh_gaps", kernel.gap(i.body1, i.body2), "m")', '("mesh_gaps", kernel.gap(i.body1, i.body2).map(|_| 0.0), "m")', 'judges')
+case('j', J, 'is_some_and(|g| g <= TOUCHING)', 'is_some_and(|_| true)', 'judges')
+case('k', R, 'let commands = self.runtime.tick(&state, kernel.tick(), legacy, &extras)?;', 'let Ok(commands) = self.runtime.tick(&state, kernel.tick(), legacy, &extras) else { return Ok(()) };', 'rules')
+if (BASE / 'more.py').exists():
+    exec((BASE / 'more.py').read_text())
+def run_one(key):
+    file, old, new, suites = MUTATIONS[key]
+    path = REPO / file
+    source = path.read_text()
+    if source.count(old) != 1:
+        raise ValueError(f'{key}: {source.count(old)} matches in {path} for {old!r}')
+    label = os.environ.get('LABEL', 'original')
+    try:
+        path.write_text(source.replace(old, new))
+        print(f'{time.strftime("%H:%M:%S")} {key} {label} {file} {old!r} -> {new!r}', flush=True)
+        for group in [suites, ()]:
+            cmd = ['cargo','test','--workspace','--locked','--no-fail-fast']
+            for suite in group:
+                if suite.startswith('-'):
+                    cmd += [suite]
+                else:
+                    cmd += ['--test',suite]
+            cmd += ['--','--nocapture']
+            if not group: cmd += ['--include-ignored']
+            log = BASE / 'logs' / f'{label}-{key}-{"focus" if group else "full"}.log'
+            print(' '.join(cmd),flush=True)
+            with log.open('w') as stream:
+                p = sp.run(cmd, cwd=REPO, env=env, stdout=stream, stderr=sp.STDOUT, timeout=1000)
+            out = log.read_text()
+            failed = re.findall(r'^test (\S+) \.\.\. FAILED$',out,re.M)
+            passed = sum(map(int,re.findall(r'test result: \w+\. (\d+) passed',out)))
+            if 'could not compile' in out or 'SKIPPED:' in out or not (failed or passed) or (p.returncode and not failed):
+                print(f'{key} INCONCLUSIVE: {out[-1400:]}',flush=True)
+                break
+            print(f'{key} {label} {"focus" if group else "full"}: {passed} passed {len(failed)} failed',*failed,flush=True)
+            if failed or not group: break
+    finally:
+        path.write_text(source)
+        assert path.read_text()==source
+if __name__ == '__main__':
+    for key in sys.argv[1:]:
+        run_one(key)

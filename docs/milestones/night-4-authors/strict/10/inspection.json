@@ -1,0 +1,55 @@
+{
+  "certification": "Independent post-submission check only. Author's final tape rejected.",
+  "delivered_revision": "5498540e8bf68dcb6524ffc8702ce23c3a0bf969130706b90d9717a8a949a01c",
+  "initial_state": "fe1524cc864354b4",
+  "observations": {
+    "won": {
+      "additions": [
+        "replay_check.log"
+      ],
+      "statuses": [
+        {
+          "ticks": 349,
+          "state": "17dc7ee14a509de9",
+          "score": "3",
+          "input": "win.log",
+          "log_hash": "ddf1c8cd6224ede0ae1db200031dc08cc4a68a1eaee55d4eda9c2cbf16332486",
+          "claim_pid": 1977754,
+          "claim_reply": 14
+        },
+        {
+          "ticks": 350,
+          "state": "17dc7ee14a509de9",
+          "score": "3",
+          "input": "win.log",
+          "log_hash": "ddf1c8cd6224ede0ae1db200031dc08cc4a68a1eaee55d4eda9c2cbf16332486",
+          "claim_pid": 1977754,
+          "claim_reply": 16
+        }
+      ]
+    },
+    "lost": {
+      "additions": [],
+      "statuses": [
+        {
+          "ticks": 1135,
+          "state": "e853f579bb860d44",
+          "score": "2",
+          "input": "lose.log",
+          "log_hash": "b787ce65cb19f9c1795b85e2bbc6eed243a62277de610392bb0c8408027cee1c",
+          "claim_pid": 1978066,
+          "claim_reply": 14
+        },
+        {
+          "ticks": 1136,
+          "state": "e853f579bb860d44",
+          "score": "2",
+          "input": "lose.log",
+          "log_hash": "b787ce65cb19f9c1795b85e2bbc6eed243a62277de610392bb0c8408027cee1c",
+          "claim_pid": 1978066,
+          "claim_reply": 16
+        }
+      ]
+    }
+  }
+}

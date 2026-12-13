@@ -86,14 +86,17 @@ struct Found {
 
 /// Runs the whole session. With `hostile`, a fourth peer sends lines that
 /// are wrong or are not its to send.
-fn session(hostile: bool) -> Found {
+fn session(hostile: bool, ms: u32) -> Found {
     let scene = scene();
     let mut host = Host::new(Kernel::new(&scene));
     host.keep_record();
     let peer = |host: &mut Host, seed: u64| {
         let (at_host, at_client) = link::pair();
-        let player = host.link(Line::new(at_host, Conditions::poor(seed)));
-        (player, Line::new(at_client, Conditions::poor(seed + 100)))
+        let player = host.link(Line::new(at_host, Conditions::poor(seed)).with_lag_ms(ms));
+        (
+            player,
+            Line::new(at_client, Conditions::poor(seed + 100)).with_lag_ms(ms),
+        )
     };
     // Clients 0 and 1 are there from the start; client 2 joins late.
     let mut clients: Vec<Option<Client>> = Vec::new();
@@ -116,6 +119,9 @@ fn session(hostile: bool) -> Found {
     // The ticks after which each body had another moving body near it.
     let mut touched: BTreeMap<u64, Vec<u64>> = BTreeMap::new();
     let mut hashes = Vec::new();
+    let mut previous_contacts = Vec::new();
+    let mut beginnings = Vec::new();
+    let mut gaps = Vec::new();
 
     for frame in 0..FRAMES {
         if frame == SHOVED_AT {
@@ -126,6 +132,18 @@ fn session(hostile: bool) -> Found {
         host.frame(frame, &holds(1, frame), |_, _| Ok(())).unwrap();
         history.insert(host.tick(), host.world().bodies());
         hashes.push(host.world().state_hash());
+        // Independently collect new solver contacts. Repeating an event
+        // or reporting a near miss cannot fill the collision quota.
+        let contacts = host.world().touching();
+        for &(body1, body2) in &contacts {
+            if body1 >= 10 && !previous_contacts.contains(&(body1, body2)) {
+                let tick = host.tick();
+                beginnings.push(Event { tick, body1, body2 });
+                gaps.push((tick, body1, body2, host.world().gap(body1, body2).unwrap()));
+            }
+        }
+        previous_contacts = contacts;
+
         // IDs from 10 on are the moving bodies of this scene.
         let moving: Vec<&BodyState> = history[&host.tick()]
             .iter()
@@ -192,7 +210,14 @@ fn session(hostile: bool) -> Found {
                     continue;
                 };
                 let host_had = [0, 1, 2].map(|k| pa[k] + (pb[k] - pa[k]) * part);
-                others[i] = others[i].max(far(body.position, host_had));
+                let off = far(body.position, host_had);
+                if off > 0.04 && off > others[i] && !hostile {
+                    println!(
+                        "remote error {off} at shown tick {:.3}, frame {frame}, player {player} viewing body {}",
+                        shown.tick, body.id
+                    );
+                }
+                others[i] = others[i].max(off);
                 compared.0 += 1;
             }
             // Its own body: against the host once it has used that input.
@@ -250,10 +275,10 @@ fn session(hostile: bool) -> Found {
     // Events come from the host: each client has the host's, in order, from
     // the tick it joined to as far as its link has brought them.
     let all = host.events().to_vec();
-    assert!(
-        all.len() >= 4,
-        "the session should have collisions: {all:?}"
-    );
+    assert_eq!(all, beginnings);
+    if !hostile {
+        println!("{ms} ms: contacts (tick, pair, end-of-tick gap in m) {gaps:?}");
+    }
     for (i, client) in clients.iter().enumerate() {
         let got = client.as_ref().unwrap().events();
         assert!(!got.is_empty(), "client {i} heard of no event");
@@ -275,6 +300,31 @@ fn session(hostile: bool) -> Found {
             );
         }
     }
+    if !hostile {
+        for (index, frames) in [FRAMES, LEAVES_AT, FRAMES - JOINS_AT]
+            .into_iter()
+            .enumerate()
+        {
+            let player = 2 + index as u32;
+            let tx = host.line(player).unwrap().count();
+            let rx = clients[index].as_ref().unwrap().line().count();
+            assert!(tx.payload_bytes > 0 && tx.link_bytes > 0 && tx.packets > 0);
+            let per_second = |n: u64| n as f64 * kernel::TICKS_PER_SECOND as f64 / frames as f64;
+            // Under half the old wire cost even counting control traffic.
+            assert!(per_second(tx.link_bytes) < 20_000.0, "{tx:?}");
+            assert!(per_second(tx.fast_sent) < 40.0, "{tx:?}");
+            println!(
+                "traffic {ms} ms P{player} frames {frames} states {} payload {} link {} packets {} down {:.1} B/s up {:.1} B/s offered {:.1} B/s",
+                tx.fast_sent,
+                tx.payload_bytes,
+                tx.link_bytes,
+                tx.packets,
+                per_second(tx.link_bytes),
+                per_second(rx.link_bytes),
+                per_second(tx.payload_bytes)
+            );
+        }
+    }
     // The debug check: the host's world came from its inputs and edits alone.
     net::check(&scene, host.record()).unwrap();
 
@@ -292,9 +342,23 @@ fn session(hostile: bool) -> Found {
 
 #[test]
 fn clients_show_the_hosts_world_and_cannot_change_it() {
-    let found = session(false);
+    check_session(200);
+}
+
+#[test]
+fn three_clients_at_40_ms_each_way() {
+    check_session(40);
+}
+
+#[test]
+fn three_clients_at_100_ms_each_way() {
+    check_session(100);
+}
+
+fn check_session(ms: u32) {
+    let found = session(false, ms);
     println!(
-        "others {:?} m, own {:?} m, own with a moving body near {:?} m, own after the shove {} m, compared {:?}, {} events",
+        "{ms} ms: others {:?} m, own {:?} m, own with a moving body near {:?} m, own after the shove {} m, compared {:?}, {} events",
         found.others,
         found.own,
         found.own_touched,
@@ -302,6 +366,21 @@ fn clients_show_the_hosts_world_and_cannot_change_it() {
         found.compared,
         found.events.len()
     );
+    // Every run is the same run.
+    let again = session(false, ms);
+    assert_eq!(found, again);
+
+    // A peer that sends what it must not changes nothing in the host's
+    // world: every hash is the same as without it.
+    let with_hostile = session(true, ms);
+    assert!(with_hostile.refused > 100, "{}", with_hostile.refused);
+    assert_eq!(found.hashes, with_hostile.hashes);
+    println!(
+        "{ms} ms: repeat identical, {} hashes equal with hostile peer, {} messages refused",
+        found.hashes.len(),
+        with_hostile.refused
+    );
+
     let (c0, c1, c2, c3) = found.compared;
     assert!(
         c0 > 10_000 && c1 > 1_000 && c2 > 100 && c3 > 30,
@@ -335,15 +414,15 @@ fn clients_show_the_hosts_world_and_cannot_change_it() {
     );
     assert!(found.own_shoved <= OWN_SHOVED, "{}", found.own_shoved);
 
-    // Every run is the same run.
-    let again = session(false);
-    assert_eq!(found, again);
-
-    // A peer that sends what it must not changes nothing in the host's
-    // world: every hash is the same as without it.
-    let with_hostile = session(true);
-    assert!(with_hostile.refused > 100, "{}", with_hostile.refused);
-    assert_eq!(found.hashes, with_hostile.hashes);
+    // Keep the full scenario check. Report the distance and replay
+    // measurements first so a different collision count is diagnosable.
+    for run in [&found, &again, &with_hostile] {
+        let all = &run.events;
+        assert!(
+            all.len() >= 4,
+            "the session should have collisions: {all:?}"
+        );
+    }
 }
 
 /// A client on a perfect link shows its own body exactly where the host has
@@ -423,4 +502,52 @@ fn clients_are_told_what_changes_in_the_world() {
     // The new ball has fallen to the floor at the client too.
     let ball = shown.bodies.iter().find(|b| b.id == 30).unwrap();
     assert!((ball.position[1] - 0.3).abs() < 0.02, "{ball:?}");
+}
+
+/// Send enough distinct input numbers to get past the host's starting
+/// queue. Repeating a single number would leave the peer idle throughout.
+fn one_packet_then_silence(controls: &str) -> (Host, u32, u64) {
+    let mut host = Host::new(Kernel::new(&scene()));
+    host.keep_record();
+    let (a, b) = link::pair();
+    let player = host.link(Line::new(a, Conditions::none()));
+    let mut peer = Line::new(b, Conditions::none());
+    peer.send_sure(0, "join".into());
+    let mut sent = false;
+    for frame in 0..15 {
+        if !sent && host.players() == [player] {
+            let count = net::INPUT_QUEUE;
+            let inputs = vec![controls; count].join("|");
+            peer.send_fast(frame, format!("in {count} {count} {inputs}"));
+            sent = true;
+        }
+        peer.frame(frame);
+        host.frame(frame, &Input::default(), |_, _| Ok(())).unwrap();
+        if let Some(tick) = host.used_at(player, 1) {
+            assert_eq!(host.refused(player), 0);
+            return (host, player, tick);
+        }
+    }
+    panic!("the host did not use the first input in 15 frames");
+}
+
+#[test]
+fn the_host_assigns_received_actions_only_to_the_sending_player() {
+    let (host, player, tick) = one_packet_then_silence("1:x=7 77:z=-4");
+    let input = &host.record()[tick as usize].input;
+    assert_eq!(input.axes(player), [7, 0, -4]);
+    assert_eq!(input, &input.of(player));
+}
+
+#[test]
+fn silence_releases_a_peers_controls_at_the_quiet_limit() {
+    let (mut host, player, first) = one_packet_then_silence("2:x=1");
+    assert_eq!(net::QUIET_TICKS, 180);
+    let expires = first + net::QUIET_TICKS;
+    for frame in first + 1..=expires {
+        host.frame(frame, &Input::default(), |_, _| Ok(())).unwrap();
+        let held = !host.record()[frame as usize].input.of(player).is_empty();
+        assert_eq!(held, frame < expires, "tick {frame}, cutoff {expires}");
+        assert_eq!(host.players().contains(&player), frame < expires);
+    }
 }

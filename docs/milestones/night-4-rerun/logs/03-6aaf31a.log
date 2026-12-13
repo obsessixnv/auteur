@@ -1,0 +1,103 @@
+Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+   Compiling avian3d v0.8.0
+   Compiling lightyear_transport v0.31.0
+   Compiling ref-cast v1.0.27
+   Compiling tokio v1.54.1
+   Compiling darling v0.24.1
+   Compiling v8 v158.1.0
+   Compiling paste v1.0.15
+   Compiling futures-executor v0.3.34
+   Compiling tinyvec v1.13.3
+   Compiling dyn-clone v1.0.20
+   Compiling rmcp v3.13.0
+   Compiling jiff-core v1.1.1
+   Compiling jiff v1.1.1
+   Compiling kernel v0.1.0 (<repo>/target/night4/e3/history/crates/kernel)
+   Compiling store v0.1.0 (<repo>/target/night4/e3/history/crates/store)
+   Compiling schemars v1.2.3
+   Compiling unicode-normalization v0.1.26
+   Compiling futures v0.3.34
+   Compiling rmcp-macros v3.13.0
+   Compiling tokio-util v0.7.20
+   Compiling unicode-general-category v1.1.0
+   Compiling sha2 v0.11.3
+   Compiling aeronet_io v0.22.0
+   Compiling script v0.1.0 (<repo>/target/night4/e3/history/crates/script)
+   Compiling render v0.1.0 (<repo>/target/night4/e3/history/crates/render)
+   Compiling judges v0.1.0 (<repo>/target/night4/e3/history/crates/judges)
+   Compiling lightyear_messages v0.31.0
+   Compiling lightyear_sync v0.31.0
+   Compiling mcp v0.1.0 (<repo>/target/night4/e3/history/crates/mcp)
+   Compiling lightyear_crossbeam v0.31.0
+   Compiling lightyear_raw_connection v0.31.0
+   Compiling lightyear v0.31.0
+   Compiling net v0.1.0 (<repo>/target/night4/e3/history/crates/net)
+   Compiling cli v0.1.0 (<repo>/target/night4/e3/history/crates/cli)
+    Finished `test` profile [optimized + debuginfo] target(s) in 3m 04s
+     Running tests/m4.rs (target/debug/build/cli/c90602e5d187faea/out/m4-c90602e5d187faea)
+
+running 9 tests
+test m4_a_tolerance_in_the_world_file_is_refused ... ok
+pass joint_limits 20: worst 0.0000 rad at tick 1, tolerance 0.01 rad, measured at 120 of 120 ticks
+pass joint_limits 21: worst 0.0000 rad at tick 1, tolerance 0.01 rad, measured at 120 of 120 ticks
+pass joint_limits 22: worst 0.0095 m at tick 1, tolerance 0.01 m, measured at 120 of 120 ticks
+FAIL contact_distance 30: worst 0.2749 m at tick 1, tolerance 0.02 m, measured at 120 of 120 ticks
+FAIL mesh_gaps 31: worst 0.2377 m at tick 1, tolerance 0.01 m, measured at 120 of 120 ticks
+pass foot_sliding 32: worst 0.0003 m/s at tick 2, tolerance 0.05 m/s, measured at 119 of 120 ticks
+FAIL director 30.anchor2: the file says 0 0.3 0, approved is 0 0.03 0
+FAIL director 31.intent: the file says touch 3 4, approved is touch 4 5
+judges: 4 pass, 4 fail
+ok tick 120 hash c3b6cbe851fc5ec9
+test m4_the_judges_show_the_fault_and_prove_the_fix_over_mcp ... ok
+test m4_two_forged_lines_cannot_turn_a_missed_grip_into_a_pass ... ok
+test m4_live_and_mcp_give_the_same_answers ... ok
+test m4_a_fixed_value_is_refused_and_another_fix_is_taken ... ok
+test m4_a_changed_tolerance_is_shown_by_the_judges_and_fails_the_run ... ok
+test the_director_can_decide_after_the_film_process_exits ... ok
+live approve fc90539c80da16fe — 26 frames, unchanged tick and hash, decision saved once
+test f2_film_over_mcp_gives_pictures_an_agent_can_read ... ok
+mcp reject fc90539c80da16fe — 26 frames, unchanged tick and hash, decision saved once
+test live_and_mcp_review_the_opening_world_and_save_only_explicit_choices ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.17s
+
+     Running tests/m5.rs (target/debug/build/cli/65bfd378dd96ce91/out/m5-65bfd378dd96ce91)
+
+running 1 test
+test m5_a_review_page_holds_the_change_both_drawn_films_and_the_judges_numbers ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 19.09s
+
+     Running tests/m5.rs (target/debug/build/net/e3817cac6a9481d7/out/m5-e3817cac6a9481d7)
+
+running 5 tests
+test the_host_assigns_received_actions_only_to_the_sending_player ... ok
+test silence_releases_a_peers_controls_at_the_quiet_limit ... ok
+perfect link: 231 compared, worst 0.00008889818 m
+test clients_are_told_what_changes_in_the_world ... ok
+test on_a_perfect_link_the_prediction_is_exact ... ok
+others [0.009535275, 0.001310642, 0.0074640587] m, own [0.032266535, 0.035322707, 0.0015497463] m, own with a moving body near [1.0456393, 0.68415153, 1.4007092e-6] m, own after the shove 0.70773566 m, compared (23244, 1367, 442, 90), 4 events
+test clients_show_the_hosts_world_and_cannot_change_it ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.96s
+
+     Running tests/store.rs (target/debug/build/store/ea264fa2389e3bcc/out/store-ea264fa2389e3bcc)
+
+running 13 tests
+test an_intent_that_names_one_body_twice_is_refused ... ok
+test bad_files_are_rejected_with_the_line ... ok
+test a_changed_value_label_or_colour_is_one_line_of_the_diff ... ok
+test values_labels_colours_and_players_are_data_in_the_world_file ... ok
+test the_end_marker_must_be_a_line_on_its_own_at_the_end ... ok
+test bad_values_labels_and_colours_are_refused_with_the_line ... ok
+test edits_add_and_remove_things_in_a_valid_order ... ok
+test lines_may_come_in_any_order_with_comments ... ok
+test world_file_round_trips ... ok
+test fixed_lines_mark_values_of_the_world_file ... ok
+test intents_anchors_and_tolerances_are_only_in_the_directors_file ... ok
+test one_changed_line_is_one_change ... ok
+test a_view_is_data_in_the_world_file ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s

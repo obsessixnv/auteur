@@ -1,0 +1,10 @@
+30 1 +crew=4 +go
+33 1 -crew -go
+60 1 +left
+68 1 -left
+152 1 +p2_right
+160 1 -p2_right
+286 1 +p3_left
+294 1 -p3_left
+378 1 +p4_right
+386 1 -p4_right

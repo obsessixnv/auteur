@@ -1,0 +1,18 @@
+# Pear. One full width mark takes 24 ticks of blowing.
+0 1 +heat
+180 1 -heat +neck
+228 1 -neck +belly
+252 1 -belly +heat
+402 1 -heat +belly
+522 1 -belly +cool
+582 1 -cool
+630 1 +next
+631 1 -next
+# Tulip. Blow the neck first, then finish the belly.
+660 1 +heat
+885 1 -heat +neck
+1005 1 -neck +heat
+1155 1 -heat +neck
+1179 1 -neck +belly
+1251 1 -belly +cool
+1321 1 -cool

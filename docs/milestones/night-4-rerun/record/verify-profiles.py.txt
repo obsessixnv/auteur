@@ -1,0 +1,52 @@
+from pathlib import Path
+import re,sys,os
+root=Path(os.environ['SCRATCH'])
+d=root/'night3/docs/milestones'
+logs=root/'logs'
+avian=set(re.findall(r'^system (avian/\S+) ',(d/'night-3-performance.txt').read_text(),re.M))
+assert len(avian)==17
+body_counts=dict(chaos=123,sway=123,handle=6,reach=6,peers=13,local=4,models=3,recipes=4,stand=9,chimes=1,chase=7,grid=10,topple=11,menu=8,skywire=59,hoist=10,crossfade=129,echo=7,sift=2,walk=9)
+body_counts.update({str(n):n for n in (500,2000,5000)})
+scripts={'sway','local','chimes','chase','grid','topple','menu','skywire','hoist','crossfade','echo','sift','walk'}
+def parse(s):
+    out={}
+    for m in re.finditer(r'^([a-z0-9]+)\n\$ .*? profile .*?\n(simulation .*?\n.*?profile replays agree at tick (\d+))\s*$',s,re.M|re.S):
+        case,record,ticks=m.groups()
+        data=re.search(r'simulation (\d+) ticks low ([.\d]+) median ([.\d]+) high ([.\d]+) ticks/s hash (\w+)',record)
+        frames=re.search(r'render (\d+) frames mean ([.\d]+) p95 ([.\d]+) ms 640x360',record)
+        if not (data and frames):raise RuntimeError(case)
+        assert frames[1]=='60' and data[1]==ticks
+        timers=[(name,float(ms)) for name,ms in re.findall(r'^system (\S+) ([.\d]+) us/tick',record,re.M)]
+        assert 0<float(data[2])<=float(data[3])<=float(data[4])
+        assert len(timers)==17+(case in scripts)
+        assert set(k for k,_ in timers)==avian|({'script/rules'} if case in scripts else set())
+        assert f'bodies {body_counts[case]} measured systems {len(timers)}' in record
+        assert 'NVIDIA GeForce RTX 3060 (Vulkan' in record
+        assert case not in out
+        assert all(value>=0 for _,value in timers)
+        assert all(timers[i][1]>=timers[i+1][1] for i in range(len(timers)-1))
+        out[case]=(data[5],float(data[2]),float(data[3]),float(frames[2]),float(frames[3]),int(ticks),len(timers))
+    return out
+orig=parse((d/'night-3-performance.txt').read_text())
+assert len(orig)==13
+games=parse((d/'night-3-games-performance.txt').read_text())
+assert len(games)==4
+scale=parse((d/'night-3-scale.txt').read_text())
+assert len(scale)==3
+extra={'menu':('9d4b4939f74fe262',),'stand':('563c927f1f21bc6a',),'walk':('3cd9f7a8a6f7cda9',)}
+for name in sys.argv[1:]:
+    actual=parse((logs/('profile-'+name+'.log')).read_text())
+    expected=orig if name in ['original-fixtures','4657f2a'] else {**orig,**extra,**games,**scale}
+    if name in ['original-fixtures','4657f2a']:assert set(actual)==set(orig)
+    if name=='default':assert len(actual)==19
+    if name.startswith('scale'):assert len(actual)==3
+    if name=='games':assert len(actual)==4
+    if name=='walk':assert len(actual)==1
+    print(name,len(actual),'cases,',sum(x[5] for x in actual.values()),'ticks')
+    for key,v in actual.items():
+        state,low,median,mean,p95,ticks,ntimers=v
+        if key in expected:
+            assert state==expected[key][0],(name,key,state,expected[key][0])
+        else: assert key=='recipes'
+        print(key,state,'low',low,'median',median,'mean',mean,'p95',p95,'serial ms',round(1000/median+mean,3),'timers',ntimers)
+    print('lowest three-run minimum',min(v[1] for v in actual.values()),'maximum frame p95',max(v[4] for v in actual.values()))

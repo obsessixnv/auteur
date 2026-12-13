@@ -1,0 +1,8 @@
+{
+  "room": "repeat/07",
+  "brief": "Make a turn-based rooftop race against a rival where the player chooses when to sprint and when to recover on the way to the last chimney.",
+  "guide_sha256": "1f12b6d342ae1619331253b545e3a6610d91306aa3ab882496e670139c4cccb8",
+  "revision": "08fd8a94cabfb2e5abae453736a7dc0ec2d08cc4",
+  "started_ns": 241275553121677,
+  "utc": "2026-12-13T04:51:41Z"
+}

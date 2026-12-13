@@ -1,0 +1,90 @@
+From the repository root with d=docs/milestones/night-4-fanfare
+Before moving the hint, the clearance check failed.
+Basket to hint, hint to controls, clapper to controls (px) [-3.4, 29, 3.029]
+AssertionError: the instructions or controls cover the basket or the bell
+
+$ python3 -B "$d"/routes.py
+game 9ae7344de9fc9062/game
+win won 600 5 2 0 178024f373837ccc
+lose lost 250 2 1 2 cd05c1a56ad2078a
+short lost 100 1 0 4 848ab7d83575cad1
+two lost 100 1 0 4 6c98b4273d514d6f
+long lost 100 1 0 4 3a61c5983cf9d918
+idle lost 0 0 0 2 127b0276efe94f37
+fixed lost 100 1 0 4 3a61c5983cf9d918
+bridge lost 100 1 0 1 308cd2130935c392
+truss lost 100 1 0 1 308cd2130935c392
+Missed bell 464 fbbe7ede932b695d
+
+$ python3 -B "$d"/geometry.py
+Basket to hint, hint to controls, clapper to controls (px) [12.6, 13, 3.029]
+Line length ceilings at roofs (m) [1.965, 1.795, 1.695]
+Line length floors at bells (m) [2.105, 2.105]
+Smallest separation (m) 0.14
+Basket hit 200 at tick 434 overlap 0.03329 m. Line 2.44 m.
+Basket hit 210 at tick 831 overlap 0.04552 m. Line 2.44 m.
+1160 poses. Minimum clearance per obstacle (m) [0.535, 0.56, 0.365, 0.29, 0.265]
+
+$ python3 -B "$d"/offsets.py
+win                          won 600 5 2 0 178024f373837ccc -
+lose                         lost 250 2 1 2 05f0c619876fb536 -
+short                        lost 100 1 0 4 848ab7d83575cad1 -
+two                          lost 100 1 0 4 6c98b4273d514d6f -
+long                         lost 100 1 0 4 3a61c5983cf9d918 -
+idle                         lost 0 0 0 2 127b0276efe94f37 -
+fixed                        lost 100 1 0 4 3a61c5983cf9d918 -
+bridge                       lost 100 1 0 1 308cd2130935c392 -
+truss                        lost 100 1 0 1 308cd2130935c392 -
+omit 00 P1 +heat at 60       lost 0 0 0 3 40540f6355ead1fd -
+omit 01 P2 +haul at 104      lost 0 0 0 2 127b0276efe94f37 -
+omit 02 P1 +vent at 309      lost 100 1 0 1 308cd2130935c392 -
+omit 03 P2 +lower at 315     lost 100 1 0 4 3a61c5983cf9d918 -
+omit 04 P1 +heat at 517      lost 250 2 1 3 b4accb87192b7318 -
+omit 05 P2 +haul at 522      lost 250 2 1 2 c3416dc2aa8a7ccb -
+omit 06 P1 +vent at 709      lost 350 3 1 1 464ddcdb0cdefe75 -
+omit 07 P2 +lower at 715     lost 350 3 1 4 941bf6f4ecaa9f1f -
+omit 08 P1 +heat at 917      lost 500 4 2 3 ca1ff55098e73795 -
+omit 09 P2 +haul at 922      lost 500 4 2 2 230b5be9621af442 -
+timing -12 -12               won 600 5 2 0 178024f373837ccc 9c6f40b6b8409ae0
+timing -12  -6               won 600 5 2 0 178024f373837ccc 32edd1878e236858
+timing -12  +0               won 600 5 2 0 178024f373837ccc bae8a7071c0a7f06
+timing -12  +6               won 600 5 2 0 178024f373837ccc 66e9a3612d6784c6
+timing -12 +12               won 600 5 2 0 178024f373837ccc 7936a299941624b8
+timing  -6 -12               won 600 5 2 0 178024f373837ccc 677ad0b16649ec43
+timing  -6  -6               won 600 5 2 0 178024f373837ccc 300558ae4469cf7f
+timing  -6  +0               won 600 5 2 0 178024f373837ccc e46a89d1627fcac5
+timing  -6  +6               won 600 5 2 0 178024f373837ccc 9de769f149f5c35a
+timing  -6 +12               won 600 5 2 0 178024f373837ccc f73305107fca4f9c
+timing  +0 -12               won 600 5 2 0 178024f373837ccc 6948ca17d0e52010
+timing  +0  -6               won 600 5 2 0 178024f373837ccc d6e046f382e0a38d
+timing  +0  +0               won 600 5 2 0 178024f373837ccc 6fee50015e73246f
+timing  +0  +6               won 600 5 2 0 178024f373837ccc cf86b2e4456fcf02
+timing  +0 +12               won 600 5 2 0 178024f373837ccc 66275f6e4bdead89
+timing  +6 -12               won 600 5 2 0 178024f373837ccc 24c6f5cc200d5c9a
+timing  +6  -6               won 600 5 2 0 178024f373837ccc 8c515bbbdbdf0b65
+timing  +6  +0               won 600 5 2 0 178024f373837ccc b71de97ab436b7e5
+timing  +6  +6               won 600 5 2 0 178024f373837ccc 1f5da5af3bcd8142
+timing  +6 +12               won 600 5 2 0 178024f373837ccc 564ca993976157e2
+timing +12 -12               won 600 5 2 0 178024f373837ccc ce17681cfcaf65ec
+timing +12  -6               won 600 5 2 0 178024f373837ccc 04151a75b3e4f642
+timing +12  +0               won 600 5 2 0 178024f373837ccc e9c1942855590e0d
+timing +12  +6               won 600 5 2 0 178024f373837ccc 435a51f5e781e314
+timing +12 +12               won 600 5 2 0 178024f373837ccc e5c2878571cdec79
+Successful timing variants 25 / 25. Removing one action cost the game 10 / 10.
+At tick 333, 25 distinct states. Heights [0.6114, 0.9942, 1.3749, 1.7494, 2.1065] m, line lengths [1.646, 1.862, 2.078, 2.294, 2.44] m.
+Original short won 500 5 0 0 67e1ea92231c3472
+Original two won 600 5 2 0 8dd67ae2d8078282
+
+$ python3 -B "$d"/seats.py
+win won 1160 178024f373837ccc both windows, every held action and replay match
+lose lost 599 05f0c619876fb536 both windows, every held action and replay match
+short lost 464 fbbe7ede932b695d both windows, every held action and replay match
+
+$ python3 -B "$d"/movies.py --write
+win 1221 states and pictures matched, PNG digest 132bf6599955913a5cce04106c91ce090895cb9db4c324fdf4f8453fdb0cbcf2
+win cues [('433', 'bell'), ('830', 'bell'), ('1159', 'finish')] lowest correlation 0.999995 MP4 1d69c6998905d11caac9476cff55df975a9a7402ced48bb69b7a5a94c653a903
+lose 660 states and pictures matched, PNG digest 4e2719f00de47d08bf6ee21a1ce2447f71291ceb0b4a320d1c87bf1f8eb1542b
+lose cues [('433', 'bell'), ('598', 'snag')] lowest correlation 0.999998 MP4 7f8a349a6a5bd34671919d9a01980766946cf857ad00ae41e10db535b4a8841c
+short 525 states and pictures matched, PNG digest cf19f644a4f1a7e02ab00ab6a891c58230569b24070d7fa566b8faaa53bfb82e
+short cues [('463', 'snag')] lowest correlation 0.999998 MP4 ae69a682116c7d2fe6882d471b07da776ad7d3194d004961fa97f2b0155bc7b2
+sheet 0ab8c9251ce3ef7d81ed9daf1c423ccdb5ac8f0e23380d378e1bc10e137c3824

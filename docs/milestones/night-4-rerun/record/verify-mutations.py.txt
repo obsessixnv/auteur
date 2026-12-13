@@ -1,0 +1,39 @@
+from pathlib import Path
+import ast,os,re,runpy,sys
+scratch=Path(os.environ['SCRATCH'])
+base=scratch/'target/night3/mutations'
+orig=(scratch/'night3/docs/milestones/night-3-mutations.txt').read_text()
+cases=runpy.run_path(base/'run.py')['MUTATIONS']
+def parse(text):
+    rows=re.findall(r'^test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored;',text,re.M)
+    return tuple(sum(map(int,x)) for x in zip(*rows)),sorted(re.findall(r'^test (\S+) \.\.\. FAILED$',text,re.M))
+def verify(log,expected):
+    text=log.read_text() if log.exists() else ''
+    actual=parse(text)
+    print(log.name,actual,'skips',text.count('SKIPPED:'),'MATCH' if actual==expected else ('DIFFERENCE '+str(expected)))
+    return actual==expected and 'SKIPPED:' not in text and 'could not compile' not in text
+checks=[]
+for control,count in [('c294030',115),('53f0768',121)]:
+    if 'parse' not in sys.argv:
+        checks.append(verify(scratch/('logs/'+control+'-control.log'),((count,0,0),[])))
+edit_count=run_count=0
+for block in orig.split('\n\n')[1:]:
+    key,path=block.splitlines()[0].split()
+    filename,old,new,suites=cases[key]
+    assert (path,ast.literal_eval(block.splitlines()[1][2:]),ast.literal_eval(block.splitlines()[2][2:]))==(filename,old,new)
+    print('Exact edit',key,path)
+    edit_count+=1
+    for m in re.finditer(r'^(original|regression) \$ (.+)\n    total (\d+) passed, (\d+) failed, (\d+) ignored\n?((?:    test [^\n]+ \.\.\. FAILED\n?)*)',block,re.M):
+        stage,command,passed,failed,ignored,names=m.groups()
+        expected=(tuple(map(int,[passed,failed,ignored])),sorted(re.findall('test (\\S+) ',names)))
+        assert len(expected[1])==int(failed)
+        mode='full' if '--include-ignored' in command else 'focus'
+        basecmd='cargo test --workspace --locked --no-fail-fast '
+        args=' '.join(s if s.startswith('-') else '--test '+s for s in suites)
+        assert basecmd+('' if mode=='full' else args+' ')+'-- --nocapture'+(' --include-ignored' if mode=='full' else '')==command
+        run_count+=1
+        if 'parse' in sys.argv:continue
+        checks.append(verify(base/'logs'/f'{stage}-{key}-{mode}.log',expected))
+assert edit_count==13 and run_count==25,(edit_count,run_count)
+print(edit_count,'edits,',run_count,'commands verified,',sum(checks),'of',len(checks),'results match, including two controls when run')
+assert all(checks)

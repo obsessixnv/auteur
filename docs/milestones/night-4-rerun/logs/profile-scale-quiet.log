@@ -1,0 +1,82 @@
+500
+$ target/debug/eng profile target/scale/500.scene --ticks 600 --frames 60
+simulation 600 ticks low 959.5 median 980.3 high 996.6 ticks/s hash 014bb599b4dc686d
+bodies 500 measured systems 17
+system avian/solver/relax_velocities 219.7174 us/tick
+system avian/solver/integrate_velocities 155.4155 us/tick
+system avian/solver/solve_constraints 139.1302 us/tick
+system avian/collider_tree/update 59.0917 us/tick
+system avian/solver/prepare_constraints 51.4749 us/tick
+system avian/collision/update_contacts 49.9260 us/tick
+system avian/solver/warm_start 49.5553 us/tick
+system avian/solver/integrate_positions 26.0723 us/tick
+system avian/solver/finalize 19.6449 us/tick
+system avian/solver/swept_ccd 14.1907 us/tick
+system avian/collision/broad_phase 12.5319 us/tick
+system avian/collider_tree/optimize 7.1392 us/tick
+system avian/solver/update_velocity_increments 6.9147 us/tick
+system avian/solver/store_impulses 4.6027 us/tick
+system avian/solver/apply_restitution 0.6512 us/tick
+system avian/spatial_query/update_ray_casters 0.0490 us/tick
+system avian/spatial_query/update_shape_casters 0.0405 us/tick
+render 60 frames mean 2.835 p95 2.941 ms 640x360 NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04)
+profile replays agree at tick 600
+
+2000
+$ target/debug/eng profile target/scale/2000.scene --ticks 600 --frames 60
+simulation 600 ticks low 261.0 median 262.0 high 265.6 ticks/s hash 4bb30f500f130696
+bodies 2000 measured systems 17
+system avian/solver/relax_velocities 874.4556 us/tick
+system avian/solver/integrate_velocities 613.7593 us/tick
+system avian/solver/solve_constraints 557.4482 us/tick
+system avian/collider_tree/update 234.9198 us/tick
+system avian/solver/prepare_constraints 203.7435 us/tick
+system avian/collision/update_contacts 196.1210 us/tick
+system avian/solver/warm_start 193.8667 us/tick
+system avian/solver/integrate_positions 102.3079 us/tick
+system avian/solver/finalize 77.3972 us/tick
+system avian/solver/swept_ccd 55.4490 us/tick
+system avian/collision/broad_phase 50.3555 us/tick
+system avian/collider_tree/optimize 31.7515 us/tick
+system avian/solver/update_velocity_increments 26.4975 us/tick
+system avian/solver/store_impulses 17.3194 us/tick
+system avian/solver/apply_restitution 2.2190 us/tick
+system avian/spatial_query/update_shape_casters 0.0408 us/tick
+system avian/spatial_query/update_ray_casters 0.0395 us/tick
+render 60 frames mean 4.836 p95 5.207 ms 640x360 NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04)
+profile replays agree at tick 600
+
+5000
+$ target/debug/eng profile target/scale/5000.scene --ticks 600 --frames 60
+simulation 600 ticks low 103.3 median 103.5 high 104.6 ticks/s hash 86cbbf101f110413
+bodies 5000 measured systems 17
+system avian/solver/relax_velocities 2176.9404 us/tick
+system avian/solver/integrate_velocities 1543.3791 us/tick
+system avian/solver/solve_constraints 1357.8019 us/tick
+system avian/collider_tree/update 655.8104 us/tick
+system avian/collision/update_contacts 594.2633 us/tick
+system avian/solver/prepare_constraints 538.7140 us/tick
+system avian/solver/warm_start 478.5982 us/tick
+system avian/solver/integrate_positions 258.1847 us/tick
+system avian/solver/finalize 194.6429 us/tick
+system avian/collision/broad_phase 169.2509 us/tick
+system avian/solver/swept_ccd 140.0288 us/tick
+system avian/collider_tree/optimize 86.1244 us/tick
+system avian/solver/store_impulses 69.0827 us/tick
+system avian/solver/update_velocity_increments 66.3212 us/tick
+system avian/solver/apply_restitution 5.3195 us/tick
+system avian/spatial_query/update_ray_casters 0.1071 us/tick
+system avian/spatial_query/update_shape_casters 0.1029 us/tick
+render 60 frames mean 13.771 p95 16.645 ms 640x360 NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04)
+profile replays agree at tick 600
+
+| Case | Bodies | Ticks | Ticks/s | Mean ms | p95 ms | 1st µs | 2nd µs | 3rd µs |
+| --- | ---: | ---: | ---: | ---: | ---: | --- | --- | --- |
+| 500 | 500 | 600 | 980.3 | 2.835 | 2.941 | relax_velocities 219.72 | integrate_velocities 155.42 | solve_constraints 139.13 |
+| 2000 | 2000 | 600 | 262.0 | 4.836 | 5.207 | relax_velocities 874.46 | integrate_velocities 613.76 | solve_constraints 557.45 |
+| 5000 | 5000 | 600 | 103.5 | 13.771 | 16.645 | relax_velocities 2176.94 | integrate_velocities 1543.38 | solve_constraints 1357.80 |
+
+Slowest over 1800 ticks
+relax_velocities 1090.371 us/tick
+integrate_velocities 770.851 us/tick
+solve_constraints 684.793 us/tick

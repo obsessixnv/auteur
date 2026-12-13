@@ -130,7 +130,10 @@ fn compile_sources(
         std::fs::write(&copy, lines.join("\n")).map_err(|e| format!("{}: {e}", copy.display()))?;
     }
     let out = work.join("js");
-    let mut command = Command::new(tsc(dir)?);
+    let compiler = tsc(dir)?;
+    crate::standard_library::write(&compiler, work)?;
+    let mut command = Command::new(compiler);
+    command.arg(work.join("standard.d.ts"));
     command.arg(&api);
     command.args(sources.iter().map(|(name, _)| copies.join(name)));
     command.args(["--outDir".as_ref(), out.as_os_str()]);
@@ -141,8 +144,7 @@ fn compile_sources(
     command.args([
         "--target",
         "es2015",
-        "--lib",
-        "es2023",
+        "--noLib",
         "--strict",
         "--noEmitOnError",
         "--pretty",
@@ -204,11 +206,21 @@ impl RuleDir {
     /// set and returns the names of the files that changed. If the new set
     /// has an error, the rules that were running stay.
     pub fn sync(&mut self) -> Result<Vec<String>> {
+        if let Some((new, changed)) = self.prepare()? {
+            *self = new;
+            return Ok(changed);
+        }
+        Ok(Vec::new())
+    }
+
+    /// Check a candidate set without replacing the active rules. A session
+    /// installs it only when the world file was accepted in the same sync.
+    pub fn prepare(&self) -> Result<Option<(Self, Vec<String>)>> {
         let now = sources(&self.dir)?;
         if now == self.loaded {
-            return Ok(Vec::new());
+            return Ok(None);
         }
-        self.rules = Rules::load(&compile_sources(&self.dir, &self.work, &now)?)?;
+        let rules = Rules::load(&compile_sources(&self.dir, &self.work, &now)?)?;
         let old = |name: &str| self.loaded.iter().find(|(n, _)| n == name);
         let mut changed: Vec<String> = (now.iter())
             .filter(|(name, text)| old(name).map(|(_, t)| t) != Some(text))
@@ -220,7 +232,14 @@ impl RuleDir {
             )
             .collect();
         changed.sort();
-        self.loaded = now;
-        Ok(changed)
+        Ok(Some((
+            Self {
+                dir: self.dir.clone(),
+                work: self.work.clone(),
+                loaded: now,
+                rules,
+            },
+            changed,
+        )))
     }
 }

@@ -1,0 +1,12 @@
+film 1 ['1 pictures, mean 1132.8 ms and worst 1132.8 ms each, budget 40 ms: OVER BUDGET; drawn by NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04)', 'ok tick 1 hash 5d06803c058d1fd9']
+film 1 ['1 pictures, mean 1217.6 ms and worst 1217.6 ms each, budget 40 ms: OVER BUDGET; drawn by NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04)', 'ok tick 1 hash a4c711e709df9cda']
+film 72 ['72 pictures, mean 23.7 ms and worst 1124.8 ms each, budget 40 ms: within budget; drawn by NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04)', 'ok tick 192 hash 8be26934cd82bf53']
+film 60 ['60 pictures, mean 28.0 ms and worst 1190.9 ms each, budget 40 ms: within budget; drawn by NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04)', 'ok tick 180 hash 8be1e934cd81e5d3']
+image aligned identical True
+image next identical True
+film 60 ['60 pictures, mean 32.8 ms and worst 1469.1 ms each, budget 40 ms: within budget; drawn by NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04)', 'ok tick 1080 hash d6cbbff39755427d']
+image won identical True
+film 60 ['60 pictures, mean 26.2 ms and worst 995.5 ms each, budget 40 ms: within budget; drawn by NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04)', 'ok tick 1080 hash 81ebf45534f8e3b8']
+image lost identical True
+matching replies including film counts/budget/hash, ignoring only ephemeral paths and wall times 224 of 224
+differences Counter()

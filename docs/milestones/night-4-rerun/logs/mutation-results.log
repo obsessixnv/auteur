@@ -1,0 +1,41 @@
+c294030-control.log ((115, 0, 0), []) skips 0 MATCH
+53f0768-control.log ((121, 0, 0), []) skips 0 MATCH
+Exact edit i crates/judges/src/lib.rs
+original-i-focus.log ((7, 2, 0), ['mesh_gaps_is_the_distance_between_the_surfaces', 'the_planted_fault_is_seen_by_the_judges_that_should_see_it']) skips 0 MATCH
+Exact edit j crates/judges/src/lib.rs
+original-j-focus.log ((8, 1, 0), ['foot_sliding_is_the_speed_over_the_ground_while_touching']) skips 0 MATCH
+Exact edit k crates/script/src/lib.rs
+original-k-focus.log ((12, 4, 0), ['a_rule_that_fails_leaves_the_world_as_it_was', 'an_endless_rule_is_interrupted_by_name_without_committing_the_tick', 'rules_place_turn_stop_add_and_remove_bodies', 'rules_read_and_set_named_values']) skips 0 MATCH
+Exact edit l crates/net/src/host.rs
+original-l-focus.log ((4, 0, 0), []) skips 0 MATCH
+original-l-full.log ((115, 0, 0), []) skips 0 MATCH
+regression-l-focus.log ((5, 1, 0), ['the_host_assigns_received_actions_only_to_the_sending_player']) skips 0 MATCH
+Exact edit m crates/net/src/client.rs
+original-m-focus.log ((5, 0, 0), []) skips 0 MATCH
+original-m-full.log ((115, 0, 0), []) skips 0 MATCH
+regression-m-focus.log ((7, 1, 0), ['client::the_same_rotation_with_either_sign_takes_the_short_arc']) skips 0 MATCH
+Exact edit n crates/net/src/host.rs
+original-n-focus.log ((5, 0, 0), []) skips 0 MATCH
+original-n-full.log ((115, 0, 0), []) skips 0 MATCH
+regression-n-focus.log ((6, 1, 0), ['silence_releases_a_peers_controls_at_the_quiet_limit']) skips 0 MATCH
+Exact edit o crates/render/src/lib.rs
+original-o-focus.log ((7, 0, 0), []) skips 0 MATCH
+original-o-full.log ((115, 0, 0), []) skips 0 MATCH
+regression-o-focus.log ((7, 1, 0), ['the_drawn_box_turns_with_its_body']) skips 0 MATCH
+Exact edit p crates/render/src/lib.rs
+original-p-focus.log ((6, 1, 0), ['a_picture_shows_the_colours_and_labels_of_the_world_file']) skips 0 MATCH
+Exact edit q crates/cli/src/play.rs
+original-q-focus.log ((4, 0, 0), []) skips 0 MATCH
+original-q-full.log ((115, 0, 0), []) skips 0 MATCH
+regression-q-focus.log ((4, 1, 0), ['play::tests::the_default_controls_give_the_documented_actions']) skips 0 MATCH
+Exact edit r crates/cli/src/play.rs
+original-r-focus.log ((3, 1, 0), ['play::tests::what_is_written_down_reads_back_as_the_same_inputs']) skips 0 MATCH
+Exact edit s crates/script/src/prelude.js
+original-s-focus.log ((16, 0, 0), []) skips 0 MATCH
+original-s-full.log ((115, 0, 0), []) skips 0 MATCH
+regression-s-focus.log ((16, 1, 0), ['a_rule_reads_linear_and_angular_velocity_separately']) skips 0 MATCH
+Exact edit t crates/script/src/prelude.js
+original-t-focus.log ((14, 2, 0), ['a_world_with_values_replays_forks_and_restores_the_same', 'rules_read_what_a_body_is_and_what_touches']) skips 0 MATCH
+Exact edit u crates/script/src/prelude.js
+original-u-focus.log ((15, 1, 0), ['rules_see_the_view_the_outcome_and_what_each_player_holds']) skips 0 MATCH
+13 edits, 25 commands verified, 27 of 27 results match, including two controls when run

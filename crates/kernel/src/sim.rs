@@ -35,6 +35,9 @@ struct InputDriven {
     player: u32,
 }
 
+#[derive(Component)]
+pub(super) struct LoadStream(u32);
+
 /// The input record for the step being run.
 #[derive(Resource, Default)]
 struct CurrentInput(Input);
@@ -52,6 +55,9 @@ pub struct BodyState {
     pub linear_velocity: [f32; 3],
     pub angular_velocity: [f32; 3],
 }
+
+#[path = "contact_meter.rs"]
+mod contact_meter;
 
 pub struct Kernel {
     app: App,
@@ -193,6 +199,9 @@ impl Kernel {
     pub fn apply(&mut self, edits: &[Edit]) -> Result<()> {
         let mut scene = self.structure.clone();
         for e in edits {
+            if let Edit::Effect(launch) = e {
+                launch.check_tick(self.tick)?;
+            }
             scene.apply(e)?;
         }
         scene.validate()?;
@@ -202,6 +211,9 @@ impl Kernel {
         for e in edits {
             after.apply(e).expect("checked above");
             apply_edit(world, e, &after);
+        }
+        if !edits.iter().all(Edit::leaves_bodies_in_place) {
+            crate::motor::configure(world, &scene);
         }
         self.structure = scene;
         if let Some(kept) = &mut self.kept_edits {
@@ -250,7 +262,9 @@ impl Kernel {
     /// values a snapshot holds. See docs/decisions/0002.
     fn start_epoch(&mut self) {
         let scene = self.capture();
-        self.app = build_app(&scene);
+        let mut next = build_app(&scene);
+        contact_meter::transfer(&mut self.app, &mut next);
+        self.app = next;
         self.structure = scene.clone();
         self.disturbed = Some(self.tick);
         self.epoch_start = scene;
@@ -279,12 +293,39 @@ fn build_app(scene: &Scene) -> App {
             // Interpolation is for rendering and reads real-time clocks.
             .disable::<PhysicsInterpolationPlugin>(),
     );
+    scene.contacts.configure(app.world_mut());
+    crate::motor::add_systems(&mut app);
+    crate::ball_motor::install(&mut app);
+    crate::sleep::install(&mut app);
+    app.add_systems(
+        SimTick,
+        crate::ball_motor::reset.before(PhysicsSystems::First),
+    );
+    crate::motor::configure(app.world_mut(), scene);
     app.insert_resource(Gravity(Vec3::from_array(scene.gravity)));
+    app.insert_resource(SubstepCount(scene.substeps.count()));
     // Optimise the collider tree on the simulation thread, not in a task.
     app.world_mut()
         .resource_mut::<ColliderTreeOptimization>()
         .use_compute_task = false;
     app.add_systems(SimTick, apply_input.before(PhysicsSystems::First));
+    app.add_systems(
+        SimTick,
+        crate::impact::predict
+            .after(apply_input)
+            .before(PhysicsSystems::First),
+    );
+    app.add_systems(
+        SimTick,
+        crate::impact::rolling.before(PhysicsSystems::First),
+    );
+    // Forces reads the computed inverse mass immediately, including tick 0.
+    app.add_systems(
+        SimTick,
+        apply_loads
+            .after(PhysicsSystems::Prepare)
+            .before(PhysicsSystems::StepSimulation),
+    );
     app.finish();
     app.cleanup();
 
@@ -303,6 +344,7 @@ fn collider(shape: Shape) -> Collider {
     match shape {
         Shape::Box([x, y, z]) => Collider::cuboid(x, y, z),
         Shape::Ball(r) => Collider::sphere(r),
+        Shape::Capsule { radius, length } => Collider::capsule(radius, length),
     }
 }
 
@@ -323,6 +365,12 @@ fn spawn_body(world: &mut World, b: &SceneBody) {
         LinearVelocity(Vec3::from_array(b.linear_velocity)),
         AngularVelocity(Vec3::from_array(b.angular_velocity)),
     ));
+    if let Some(mass) = b.mass {
+        e.insert(Mass(mass));
+    }
+    if let Some(stream) = b.load {
+        e.insert(LoadStream(stream));
+    }
     if let Some(scale) = b.driven {
         // A driven body never sleeps, so an input always has an effect.
         let player = b.player;
@@ -341,15 +389,24 @@ fn spawn_joint(world: &mut World, j: &SceneJoint) {
     let e1 = entity_of(world, j.body1).expect("joint body exists");
     let e2 = entity_of(world, j.body2).expect("joint body exists");
     let (a1, a2) = (Vec3::from_array(j.anchor1), Vec3::from_array(j.anchor2));
+    let dt = TICK.as_secs_f32() / world.resource::<SubstepCount>().0 as f32;
     let mut e = world.spawn((StableId(j.id), JointCollisionDisabled));
+    if let Some(m) = j.ball_motor {
+        e.insert((crate::ball_motor::Peak::default(), m));
+    }
     match j.kind {
-        SceneJointKind::Revolute { axis, limits } => e.insert(
-            RevoluteJoint::new(e1, e2)
+        SceneJointKind::Revolute { axis, limits } => {
+            let mut hinge = RevoluteJoint::new(e1, e2)
                 .with_local_anchor1(a1)
                 .with_local_anchor2(a2)
                 .with_hinge_axis(Vec3::from_array(axis))
-                .with_angle_limits(limits[0], limits[1]),
-        ),
+                .with_angle_limits(limits[0], limits[1]);
+            if let Some(m) = j.motor {
+                hinge.motor = m.servo(dt);
+                e.insert((JointForces::new(), m));
+            }
+            e.insert(hinge)
+        }
         SceneJointKind::Spherical { swing, twist } => e.insert(
             SphericalJoint::new(e1, e2)
                 .with_local_anchor1(a1)
@@ -377,6 +434,43 @@ fn wake(world: &mut World, body: Entity) {
 fn apply_edit(world: &mut World, edit: &Edit, scene: &Scene) {
     match edit {
         Edit::Gravity(g) => world.resource_mut::<Gravity>().0 = Vec3::from_array(*g),
+        Edit::Contacts(mode) => mode.configure(world),
+        Edit::Substeps(n) => {
+            world.resource_mut::<SubstepCount>().0 = n.count();
+            for joint in &scene.joints {
+                if let Some(m) = joint.motor {
+                    let e = entity_of(world, joint.id).unwrap();
+                    world.get_mut::<RevoluteJoint>(e).unwrap().motor =
+                        m.servo(TICK.as_secs_f32() / n.count() as f32);
+                }
+            }
+        }
+        Edit::BallMotor(id, target, rate) => {
+            let e = entity_of(world, *id).unwrap();
+            let joint = world.get::<SphericalJoint>(e).unwrap();
+            let bodies = [joint.body1, joint.body2];
+            let mut m = world.get_mut::<crate::BallMotor>(e).unwrap();
+            m.target = *target;
+            m.rate = *rate;
+            for body in bodies {
+                if world.get::<Sleeping>(body).is_some() {
+                    wake(world, body);
+                }
+            }
+        }
+        Edit::Motor(id, angle, speed) => {
+            let e = entity_of(world, *id).unwrap();
+            let hinge = world.get::<RevoluteJoint>(e).unwrap();
+            let bodies = [hinge.body1, hinge.body2];
+            let mut m = world.get_mut::<crate::Motor>(e).unwrap();
+            m.angle = *angle;
+            m.speed = *speed;
+            for body in bodies {
+                if world.get::<Sleeping>(body).is_some() {
+                    wake(world, body);
+                }
+            }
+        }
         Edit::Body(b) => spawn_body(world, b),
         Edit::Set(id, p) => {
             // The body as the edit leaves it.
@@ -413,6 +507,23 @@ fn apply_edit(world: &mut World, edit: &Edit, scene: &Scene) {
             }
             if let Some(v) = p.angular_velocity {
                 e.insert(AngularVelocity(Vec3::from_array(v)));
+            }
+            if p.mass.flatten().is_some() || p.load.flatten().is_some() {
+                crate::sleep::start_measuring(&mut e);
+            }
+            if let Some(mass) = p.mass {
+                if let Some(m) = mass {
+                    e.insert(Mass(m));
+                } else {
+                    e.remove::<(Mass, SpeculativeCcd)>();
+                }
+            }
+            if let Some(load) = p.load {
+                if let Some(n) = load {
+                    e.insert(LoadStream(n));
+                } else {
+                    e.remove::<LoadStream>();
+                }
             }
             match p.driven {
                 Some(Some(scale)) => {
@@ -451,11 +562,28 @@ fn apply_edit(world: &mut World, edit: &Edit, scene: &Scene) {
             }
         }
         // State that is not simulated: it is in the kernel's scene only.
-        Edit::Value(..) | Edit::Declare(..) | Edit::View(_) | Edit::Outcome(_) => {}
+        Edit::Value(..)
+        | Edit::Declare(..)
+        | Edit::View(_)
+        | Edit::Effect(_)
+        | Edit::Control(..)
+        | Edit::Outcome(_) => {}
     }
 }
 
 impl Kernel {
+    /// Torque in N m on the last tick, by joint ID. Hinge drives report
+    /// the tick mean. Ball drives report the peak over all substeps.
+    pub fn motor_torques(&mut self) -> Vec<(u64, f32)> {
+        let w = self.app.world_mut();
+        let mut q = w.query::<(&StableId, &JointForces)>();
+        let mut readings: Vec<_> = q.iter(w).map(|(id, f)| (id.0, f.motor_force())).collect();
+        let mut peaks = w.query::<(&StableId, &crate::ball_motor::Peak)>();
+        readings.extend(peaks.iter(w).map(|(id, peak)| (id.0, peak.0)));
+        readings.sort_by_key(|r| r.0);
+        readings
+    }
+
     /// The number of steps run since tick 0.
     pub fn tick(&self) -> u64 {
         self.tick
@@ -464,6 +592,26 @@ impl Kernel {
     /// Advances the world by one tick, applying `input` during it.
     pub fn step(&mut self, input: Input) {
         let world = self.app.world_mut();
+        // A sleeping island otherwise enters the solver only on the next
+        // tick. Even a single non-zero load sample must act immediately.
+        if input
+            .iter()
+            .any(|(_, key, _)| matches!(key, "force_x" | "force_y" | "force_z"))
+        {
+            let sleepers: Vec<_> = world
+                .query_filtered::<(Entity, &LoadStream), With<Sleeping>>()
+                .iter(world)
+                .filter(|(_, s)| {
+                    ["force_x", "force_y", "force_z"]
+                        .iter()
+                        .any(|key| input.held(s.0, key))
+                })
+                .map(|(e, _)| e)
+                .collect();
+            for entity in sleepers {
+                wake(world, entity);
+            }
+        }
         world.resource_mut::<CurrentInput>().0 = input.clone();
         world.resource_mut::<Time>().advance_by(TICK);
         world.run_schedule(SimTick);
@@ -471,11 +619,39 @@ impl Kernel {
         world.check_change_ticks();
         world.clear_trackers();
         self.tick += 1;
+        self.structure.expire_effects(self.tick);
         self.last_input = input.clone();
         self.epoch_inputs.push(input);
         if self.epoch_ticks != 0 && self.tick.is_multiple_of(self.epoch_ticks) {
             self.start_epoch();
         }
+    }
+
+    /// Read the diagnostics Avian has already recorded for the last tick.
+    /// No clock or profiling work is added to the simulation schedule.
+    pub fn system_times(&self) -> Vec<(&'static str, Duration)> {
+        use avian3d::{
+            collider_tree::ColliderTreeDiagnostics, collision::CollisionDiagnostics,
+            diagnostics::PhysicsDiagnostics, dynamics::solver::SolverDiagnostics,
+            spatial_query::SpatialQueryDiagnostics,
+        };
+        let world = self.app.world();
+        fn add<T: PhysicsDiagnostics>(world: &World, out: &mut Vec<(&'static str, Duration)>) {
+            if let Some(stats) = world.get_resource::<T>() {
+                out.extend(
+                    stats
+                        .timer_paths()
+                        .into_iter()
+                        .map(|(path, d)| (path.as_str(), d)),
+                );
+            }
+        }
+        let mut out = Vec::new();
+        add::<ColliderTreeDiagnostics>(world, &mut out);
+        add::<CollisionDiagnostics>(world, &mut out);
+        add::<SolverDiagnostics>(world, &mut out);
+        add::<SpatialQueryDiagnostics>(world, &mut out);
+        out
     }
 
     /// State of every rigid body, sorted by stable ID.
@@ -548,8 +724,34 @@ impl Kernel {
     /// named values and the outcome, if the world has any. Views are not in
     /// it: they do not change what is simulated.
     pub fn state_hash(&mut self) -> u64 {
+        let bodies = self.bodies();
+        self.structure.frame_hash_at(&bodies, self.tick)
+    }
+}
+
+impl Scene {
+    /// Hash the bodies actually shown, in stable ID order, with this
+    /// scene's values, effects, controls and outcome. No step or prediction.
+    pub fn frame_hash(&self, bodies: &[BodyState]) -> u64 {
+        self.hash_with_effects(bodies, self.effects.iter())
+    }
+
+    /// Select visible launches when a guest has read ahead or an edit
+    /// has arrived before the current simulation step.
+    pub fn frame_hash_at(&self, bodies: &[BodyState], tick: u64) -> u64 {
+        self.hash_with_effects(
+            bodies,
+            self.effects.iter().filter(|e| e.age(tick).is_some()),
+        )
+    }
+
+    fn hash_with_effects<'a>(
+        &self,
+        bodies: &[BodyState],
+        effects: impl Iterator<Item = &'a crate::Effect>,
+    ) -> u64 {
         let mut h = Fnv64::new();
-        for b in self.bodies() {
+        for b in bodies {
             h.write_u64(b.id);
             h.write_f32s(&b.position);
             h.write_f32s(&b.rotation);
@@ -558,11 +760,19 @@ impl Kernel {
         }
         // A world with no values and no outcome hashes as it did before
         // there were any (M1).
-        for (name, value) in &self.structure.values {
+        for (name, value) in &self.values {
             h.write(name.as_bytes());
             h.write_u64(value.to_bits());
         }
-        if let Some(outcome) = &self.structure.outcome {
+        for effect in effects {
+            h.write(effect.line().as_bytes());
+            h.write(b"\n");
+        }
+        for (name, control) in &self.controls {
+            h.write(control.line(name).as_bytes());
+            h.write(b"\n");
+        }
+        if let Some(outcome) = &self.outcome {
             h.write(outcome.result.as_bytes());
             h.write_u64(outcome.score.to_bits());
         }
@@ -581,5 +791,19 @@ fn apply_input(input: Res<CurrentInput>, mut driven: Query<(&InputDriven, &mut L
             continue;
         }
         vel.0 += Vec3::new(x as f32, y as f32, z as f32) * d.scale;
+    }
+}
+
+// An external load is applied at the centre of mass throughout the tick.
+// A zero or missing sample makes no contribution, including after release.
+fn apply_loads(input: Res<CurrentInput>, mut loads: Query<(&LoadStream, Forces)>) {
+    if input.0.is_empty() {
+        return;
+    }
+    for (stream, mut forces) in &mut loads {
+        let load = ["force_x", "force_y", "force_z"].map(|a| input.0.value(stream.0, a) as f32);
+        if load != [0.; 3] {
+            forces.apply_force(Vec3::from_array(load));
+        }
     }
 }

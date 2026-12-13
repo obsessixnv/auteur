@@ -1,0 +1,15 @@
+# Walking uses the same grip and both sliding tests. The gait test checks
+# both foot heights against the standing ground tolerances at every tick.
+30.intent hold 14 17
+30.anchor1 0 -0.065 0
+30.anchor2 0 0.035 0
+30.drive 26
+30.tolerance 0.02
+31.intent touch 14 17
+31.tolerance 0.01
+32.intent plant 15 1
+32.anchor1 0 -0.42 0
+32.tolerance 0.05
+33.intent plant 16 1
+33.anchor1 0 -0.42 0
+33.tolerance 0.05

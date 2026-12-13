@@ -1,0 +1,8 @@
+0 1 +grip +second +lift
+30 1 +right
+80 1 -lift
+120 1 +lower
+180 1 -lower
+216 1 +lift
+270 1 -right
+276 1 -lift

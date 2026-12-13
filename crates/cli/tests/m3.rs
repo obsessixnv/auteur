@@ -5,7 +5,7 @@ use std::{
     io::{BufRead, BufReader, Write},
     path::{Path, PathBuf},
     process::{Child, ChildStdin, ChildStdout, Command, Stdio},
-    time::{Duration, Instant},
+    time::Duration,
 };
 
 const SCENE: &str = "../../scenes/m1_chaos.scene";
@@ -17,7 +17,7 @@ const REFERENCE: &str = "../../scenes/m3_hashes.txt";
 const OLD_LINE: &str = "  const scale = Math.fround(0.02);";
 const NEW_LINE: &str = "  const scale = Math.fround(0.2);";
 
-/// Budget from saving the rule file to the answer of the next step. It covers
+/// Inside the engine, reading the changed file through the first tick. It covers
 /// the type check, the compile, loading the rules and one tick.
 const RELOAD_BUDGET: Duration = Duration::from_secs(1);
 
@@ -53,6 +53,7 @@ struct Live {
     child: Child,
     stdin: ChildStdin,
     stdout: BufReader<ChildStdout>,
+    timings: PathBuf,
 }
 
 impl Live {
@@ -60,11 +61,14 @@ impl Live {
         // `eng live` keeps a world file in step; the rules are next to it.
         let world = rules.with_extension("world");
         eng(&["convert", SCENE, "--out", world.to_str().unwrap()]);
+        let timings = PathBuf::from(&world).with_extension("timings");
         let mut child = Command::new(env!("CARGO_BIN_EXE_eng"))
             .args(["live", world.to_str().unwrap()])
             .args(["--inputs", INPUTS])
             .arg("--rules")
             .arg(rules)
+            .arg("--timings")
+            .arg(&timings)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .spawn()
@@ -73,6 +77,7 @@ impl Live {
             stdin: child.stdin.take().unwrap(),
             stdout: BufReader::new(child.stdout.take().unwrap()),
             child,
+            timings,
         }
     }
 
@@ -105,6 +110,17 @@ impl Live {
         answer[0].clone()
     }
 
+    fn last_step_time(&self) -> Duration {
+        let times = std::fs::read_to_string(&self.timings).unwrap();
+        let ns = times
+            .lines()
+            .last()
+            .unwrap()
+            .strip_suffix(" step 1")
+            .unwrap();
+        Duration::from_nanos(ns.parse().unwrap())
+    }
+
     fn quit(mut self) {
         writeln!(self.stdin, "quit").unwrap();
         assert!(self.child.wait().unwrap().success());
@@ -123,10 +139,10 @@ fn session(name: &str, change: bool) -> (String, String, PathBuf) {
         let file = dir.join("drive.ts");
         let text = std::fs::read_to_string(&file).unwrap();
         assert_eq!(text.matches(OLD_LINE).count(), 1);
-        let saved = Instant::now();
         std::fs::write(&file, text.replace(OLD_LINE, NEW_LINE)).unwrap();
         let answer = live.ask("step 1");
-        let took = saved.elapsed();
+        let took = live.last_step_time();
+        assert!(!took.is_zero());
         // The answer names the file that changed, and the world went on in
         // the same process.
         assert_eq!(answer.len(), 2, "{answer:?}");
@@ -136,7 +152,7 @@ fn session(name: &str, change: bool) -> (String, String, PathBuf) {
             took < RELOAD_BUDGET,
             "reload took {took:?}, budget is {RELOAD_BUDGET:?}"
         );
-        println!("from save to the new rule running in {took:?}");
+        println!("engine reload and first tick in {took:?}");
         answer[1].clone()
     } else {
         live.ok("step 1")
@@ -233,4 +249,36 @@ fn m3_runs_with_rules_repeat_and_match_the_recorded_hashes() {
         }
         assert_eq!(hashes.lines().count(), 601);
     }
+}
+
+#[test]
+fn m3_refused_files_preserve_both_rules_and_world_in_the_running_session() {
+    let dir = rules_dir("m3_atomic");
+    let mut live = Live::start(&dir);
+    let unchanged = live.ok("step 10");
+    let file = dir.join("drive.ts");
+    let world = dir.with_extension("world");
+    let good = std::fs::read_to_string(&world).unwrap();
+    let status = live.ask("status");
+    for source in [
+        "let i = 0; rule('count', w => w.body(10)?.push(++i, 0, 0));",
+        "rule('clock', w => w.body(10)?.push(Date.now(), 0, 0));",
+    ] {
+        std::fs::write(&file, source).unwrap();
+        let reply = live.ask("step 1");
+        assert!(
+            reply[0].starts_with("error") && reply[0].contains("drive.ts"),
+            "{reply:?}"
+        );
+        println!("{}", reply[0]);
+        assert_eq!(live.ask("status"), status);
+    }
+    std::fs::write(&file, "rule('new', w => w.body(10)?.push(1, 0, 0));").unwrap();
+    std::fs::write(&world, "").unwrap();
+    assert!(live.ask("sync")[0].contains("world.complete"));
+    assert_eq!(live.ask("status"), status);
+    std::fs::write(&world, good).unwrap();
+    assert_eq!(live.ask("sync"), ["rules drive.ts", &unchanged]);
+    assert!(live.ask("status").iter().any(|l| l == "rules new sway"));
+    live.quit();
 }

@@ -1,0 +1,23 @@
+Compiling script v0.1.0 (<repo>/target/night4/e3/target/night3/mutations/repo/crates/script)
+   Compiling judges v0.1.0 (<repo>/target/night4/e3/target/night3/mutations/repo/crates/judges)
+   Compiling net v0.1.0 (<repo>/target/night4/e3/target/night3/mutations/repo/crates/net)
+   Compiling mcp v0.1.0 (<repo>/target/night4/e3/target/night3/mutations/repo/crates/mcp)
+   Compiling cli v0.1.0 (<repo>/target/night4/e3/target/night3/mutations/repo/crates/cli)
+    Finished `test` profile [optimized + debuginfo] target(s) in 21.80s
+     Running tests/m5.rs (<repo>/target/night4/e3/target/debug/build/cli/65bfd378dd96ce91/out/m5-65bfd378dd96ce91)
+
+running 1 test
+test m5_a_review_page_holds_the_change_both_drawn_films_and_the_judges_numbers ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 18.22s
+
+     Running tests/m5.rs (<repo>/target/night4/e3/target/debug/build/net/e3817cac6a9481d7/out/m5-e3817cac6a9481d7)
+
+running 3 tests
+perfect link: 231 compared, worst 0.00008889818 m
+test on_a_perfect_link_the_prediction_is_exact ... ok
+test clients_are_told_what_changes_in_the_world ... ok
+others [0.009535275, 0.001310642, 0.0074640587] m, own [0.032266535, 0.035322707, 0.0015497463] m, own with a moving body near [1.0456393, 0.68415153, 1.4007092e-6] m, own after the shove 0.70773566 m, compared (23244, 1367, 442, 90), 4 events
+test clients_show_the_hosts_world_and_cannot_change_it ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 14.40s

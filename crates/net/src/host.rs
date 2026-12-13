@@ -1,8 +1,10 @@
 //! The host: the one world, and what each peer is sent of it.
 
-use crate::{Contacts, Event, INPUT_QUEUE, Line, QUIET_TICKS, states_text};
+use crate::{Contacts, Event, INPUT_QUEUE, Line, QUIET_TICKS, state};
 use kernel::{BodyKind, Edit, Input, Kernel, Result, Scene};
-use std::collections::BTreeMap;
+use std::{collections::BTreeMap, sync::Arc};
+
+mod seats;
 
 /// Where a peer is on its way in and out.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -17,6 +19,7 @@ enum Stage {
 
 struct Peer {
     line: Line,
+    states: state::Sender,
     player: u32,
     stage: Stage,
     /// Inputs that have arrived and are not yet used, by their number.
@@ -25,6 +28,8 @@ struct Peer {
     next: u64,
     /// The number of the last input used.
     used: u64,
+    /// Input numbers used by previous occupants. Only for the debug index.
+    prior: u64,
     /// True once the queue was long enough to start.
     started: bool,
     /// What the player holds: the last input used.
@@ -84,6 +89,7 @@ impl Host {
     }
 
     /// The tick in which an input of a player was used, if a record is kept.
+    /// Numbering continues across local replacements in the debug record.
     pub fn used_at(&self, player: u32, input: u64) -> Option<u64> {
         self.used.get(&(player, input)).copied()
     }
@@ -92,18 +98,7 @@ impl Host {
     /// own player is 1; peers are numbered from 2 in the order they link.
     pub fn link(&mut self, line: Line) -> u32 {
         let player = self.peers.len() as u32 + 2;
-        self.peers.push(Peer {
-            line,
-            player,
-            stage: Stage::Linked,
-            inputs: BTreeMap::new(),
-            next: 0,
-            used: 0,
-            started: false,
-            held: Input::default(),
-            quiet: 0,
-            refused: 0,
-        });
+        self.peers.push(Peer::new(line, player));
         player
     }
 
@@ -142,6 +137,13 @@ impl Host {
             .map(|p| &p.line)
     }
 
+    /// On loopback, the host requests a small window of numbered inputs.
+    /// Drain the links without stepping. This prevents a faster window
+    /// from spending another player's ticks while they are still loading.
+    pub fn local_ready(&mut self) -> Result<bool> {
+        self.ready(false)
+    }
+
     /// Runs one frame: takes in what the peers sent, runs one tick with what
     /// every player holds, and sends the new state. `own` is what the host's
     /// own player holds. `before` runs before the step with the input of the
@@ -169,7 +171,9 @@ impl Host {
         let events = self.contacts.after_tick(&mut self.kernel);
         if let Some(record) = &mut self.record {
             for peer in self.peers.iter().filter(|p| p.started) {
-                self.used.entry((peer.player, peer.used)).or_insert(tick);
+                self.used
+                    .entry((peer.player, peer.prior + peer.used))
+                    .or_insert(tick);
             }
             record.push(Tick {
                 tick,
@@ -188,19 +192,17 @@ impl Host {
             .map(|e| format!("edit {}", e.to_text()))
             .chain((events.iter()).map(|e| format!("event {} {} {}", e.tick, e.body1, e.body2)))
             .collect();
-        let moving: Vec<u64> = (structure.bodies.iter())
-            .filter(|b| b.kind == BodyKind::Dynamic)
-            .map(|b| b.id)
-            .collect();
-        let mut bodies = self.kernel.bodies();
-        bodies.retain(|b| moving.binary_search(&b.id).is_ok());
-        let mut state = String::new();
-        states_text(&mut state, &bodies);
         let tick = self.kernel.tick();
+        // A collision or sudden displacement can change a trajectory between samples.
+        let sample = tick.is_multiple_of(state::INTERVAL) || !events.is_empty() || edits.iter().any(|e| {
+            matches!(e, Edit::Set(_, p) if p.linear_velocity.is_some() || p.position.is_some())
+        });
+        let mut bodies = None;
         self.events.extend(events);
 
         let mut world: Option<Scene> = None;
         for peer in &mut self.peers {
+            let joining = peer.stage == Stage::Asked;
             match peer.stage {
                 Stage::Linked | Stage::Gone => continue,
                 Stage::Asked => {
@@ -221,24 +223,52 @@ impl Host {
                     }
                 }
             }
-            peer.line.send_fast(
-                now,
-                format!("st {tick} {} {}{state}", peer.used, bodies.len()),
-            );
+            if joining || sample {
+                let current = bodies.get_or_insert_with(|| moving(&mut self.kernel));
+                let packet = peer.states.encode(tick, peer.used, current.clone());
+                peer.line.send_packet(now, packet);
+            }
         }
         Ok(())
     }
+
+    /// The ordered loopback stream must include the exact final tick,
+    /// even when the last input fell between scheduled samples.
+    pub fn finish_local(&mut self) {
+        let tick = self.tick();
+        let mut bodies = None;
+        for peer in &mut self.peers {
+            if peer.stage == Stage::Joined && peer.line.is_local() && !peer.states.sent(tick) {
+                let current = bodies.get_or_insert_with(|| moving(&mut self.kernel));
+                let packet = peer.states.encode(tick, peer.used, current.clone());
+                peer.line.send_packet(tick, packet);
+            }
+        }
+    }
+}
+
+fn moving(kernel: &mut Kernel) -> Arc<[kernel::BodyState]> {
+    let mut bodies = kernel.bodies();
+    let mut definition = kernel.structure().bodies.iter();
+    bodies.retain(|b| {
+        let info = definition.next().expect("one definition per body");
+        debug_assert_eq!(b.id, info.id);
+        info.kind == BodyKind::Dynamic
+    });
+    bodies.into()
 }
 
 /// True for an edit a client must be told of: one that changes what the
-/// world is made of. Where a moving body is and how fast it goes is in every
-/// state, so an edit of only that is not sent.
+/// world is made of. A sampled change to a moving pose or velocity already travels in
+/// the binary patch. Sending the same edit reliably would duplicate it.
 fn changes_the_world(edit: &Edit, fixed: &impl Fn(u64) -> bool) -> bool {
     match edit {
         Edit::Set(id, p) => {
             fixed(*id)
                 || p.kind.is_some()
                 || p.shape.is_some()
+                || p.mass.is_some()
+                || p.load.is_some()
                 || p.driven.is_some()
                 || p.player.is_some()
         }
@@ -247,6 +277,23 @@ fn changes_the_world(edit: &Edit, fixed: &impl Fn(u64) -> bool) -> bool {
 }
 
 impl Peer {
+    fn new(line: Line, player: u32) -> Self {
+        Self {
+            line,
+            states: state::Sender::default(),
+            player,
+            stage: Stage::Linked,
+            inputs: BTreeMap::new(),
+            next: 0,
+            used: 0,
+            prior: 0,
+            started: false,
+            held: Input::default(),
+            quiet: 0,
+            refused: 0,
+        }
+    }
+
     /// Takes in one line from the peer. A line that cannot be read is
     /// counted and changes nothing: a peer cannot stop the host.
     fn take_in(&mut self, line: &str) {
@@ -254,7 +301,7 @@ impl Peer {
         match words.as_slice() {
             ["join"] if self.stage == Stage::Linked => self.stage = Stage::Asked,
             ["leave"] => self.leave(),
-            ["in", newest, count, inputs] if self.stage == Stage::Joined => {
+            ["in", newest, count, inputs] if matches!(self.stage, Stage::Asked | Stage::Joined) => {
                 if self.inputs_in(newest, count, inputs).is_none() {
                     self.refused += 1;
                 }
@@ -264,13 +311,18 @@ impl Peer {
     }
 
     fn inputs_in(&mut self, newest: &str, count: &str, inputs: &str) -> Option<()> {
+        let (newest, confirmed) = match newest.split_once('@') {
+            Some((number, tick)) => (number, tick.parse::<u64>().ok()?),
+            None => (newest, 0),
+        };
         let newest: u64 = newest.parse().ok()?;
+        self.prior.checked_add(newest)?;
         let count: u64 = count.parse().ok()?;
         let inputs: Vec<&str> = inputs.split('|').collect();
-        if inputs.len() as u64 != count || count > newest + 1 || count > 64 {
+        let first = newest.checked_add(1)?.checked_sub(count)?;
+        if inputs.len() as u64 != count || count > 64 {
             return None;
         }
-        let first = newest + 1 - count;
         let mut read = Vec::new();
         for text in &inputs {
             // Whatever player the peer names, the actions are its own
@@ -287,6 +339,7 @@ impl Peer {
                 self.inputs.entry(number).or_insert(input);
             }
         }
+        self.states.confirm(confirmed);
         self.quiet = 0;
         Some(())
     }
@@ -300,7 +353,8 @@ impl Peer {
     /// What the peer's player holds in this tick. `None` if the peer is not
     /// in the game.
     fn input_of_tick(&mut self) -> Option<&Input> {
-        if self.stage != Stage::Joined {
+        let local = self.line.is_local();
+        if self.stage != Stage::Joined && !(local && self.stage == Stage::Asked) {
             return None;
         }
         self.quiet += 1;
@@ -308,7 +362,7 @@ impl Peer {
             self.leave();
             return None;
         }
-        if !self.started && self.inputs.len() >= INPUT_QUEUE {
+        if !self.started && (local || self.inputs.len() >= INPUT_QUEUE) {
             self.started = true;
         }
         if self.started {
@@ -323,6 +377,10 @@ impl Peer {
                 self.held = input;
                 self.used = number;
                 self.next = number + 1;
+            } else {
+                // On an underrun the stick stays held, but the same press
+                // or typed character must never be delivered twice.
+                kernel::interface::clear_edges(&mut self.held, self.player);
             }
         }
         Some(&self.held)
@@ -352,4 +410,25 @@ pub fn check(scene: &Scene, record: &[Tick]) -> Result<()> {
         }
     }
     Ok(())
+}
+
+#[test]
+fn missing_input_carries_the_stick_and_pointer_but_never_a_click_or_text() {
+    let (a, _b) = crate::link::pair();
+    let mut host = Host::new(Kernel::new(&Scene::default()));
+    host.link(Line::new(a, crate::Conditions::none()));
+    let p = &mut host.peers[0];
+    p.stage = Stage::Joined;
+    p.started = true;
+    p.inputs_in(
+        "1",
+        "1",
+        "1:pointer_click 1:pointer_down 1:pointer_x=10 1:text_0=97 1:x=-1",
+    )
+    .unwrap();
+    let first = p.input_of_tick().unwrap();
+    assert_eq!(first.value(2, "text_0"), 97);
+    assert!(first.held(2, "pointer_click"));
+    let next = p.input_of_tick().unwrap();
+    assert_eq!(next.to_text(), "2:pointer_down 2:pointer_x=10 2:x=-1");
 }

@@ -1,0 +1,26 @@
+from pathlib import Path
+import tarfile,subprocess as sp,os,sys
+root=Path(os.environ['PROJECT'])
+def compare(rev,folder,*selected):
+    p=sp.Popen(['git','-C',root,'archive',rev,*selected],stdout=sp.PIPE)
+    count=0; mismatches=[]
+    with tarfile.open(fileobj=p.stdout,mode='r|') as t:
+        for member in t:
+            if member.isdir():continue
+            assert member.isfile() and '..' not in Path(member.name).parts and not Path(member.name).is_absolute()
+            file=folder/member.name
+            count+=1
+            if not file.exists() or file.read_bytes()!=t.extractfile(member).read():mismatches.append(member.name)
+    assert p.wait()==0
+    print(rev,folder,count,'tracked files',len(mismatches),'differences',mismatches)
+    assert not mismatches
+compare('f06d633',Path('.'))
+compare('2a90592',Path('../linux-original'))
+
+compare('bdc63a1',Path('../item4'))
+compare('605f684',Path('../retention'))
+compare('4657f2a',Path('../item9'),'docs','scenes','games')
+compare('4657f2a',Path('../item9-final'),'docs','scenes','games')
+if 'finished' in sys.argv:
+    compare('0d4bb01', Path('../history'))
+    compare('53f0768', Path('../target/night3/mutations/repo'),'crates')

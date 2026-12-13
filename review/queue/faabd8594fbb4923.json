@@ -1,0 +1,254 @@
+{
+  "before": {
+    "hash": "2a248c84bdf64cdc",
+    "judges": [
+      {
+        "judge": "joint_limits",
+        "measured": 300,
+        "pass": false,
+        "subject": 20,
+        "text": "FAIL joint_limits 20: worst 0.1284 rad at tick 301, tolerance 0.01 rad, measured at 300 of 300 ticks",
+        "ticks": 300,
+        "tolerance": 0.01,
+        "unit": "rad",
+        "worst": 0.12838572,
+        "worstTick": 301
+      },
+      {
+        "judge": "joint_limits",
+        "measured": 300,
+        "pass": true,
+        "subject": 21,
+        "text": "pass joint_limits 21: worst 0.0000 rad at tick 301, tolerance 0.01 rad, measured at 300 of 300 ticks",
+        "ticks": 300,
+        "tolerance": 0.01,
+        "unit": "rad",
+        "worst": 0,
+        "worstTick": 301
+      },
+      {
+        "judge": "joint_limits",
+        "measured": 300,
+        "pass": true,
+        "subject": 22,
+        "text": "pass joint_limits 22: worst 0.0078 m at tick 301, tolerance 0.01 m, measured at 300 of 300 ticks",
+        "ticks": 300,
+        "tolerance": 0.01,
+        "unit": "m",
+        "worst": 0.007765296,
+        "worstTick": 301
+      },
+      {
+        "judge": "contact_distance",
+        "measured": 300,
+        "pass": true,
+        "subject": 30,
+        "text": "pass contact_distance 30: worst 0.0128 m at tick 301, tolerance 0.02 m, measured at 300 of 300 ticks",
+        "ticks": 300,
+        "tolerance": 0.02,
+        "unit": "m",
+        "worst": 0.012765296,
+        "worstTick": 301
+      },
+      {
+        "judge": "mesh_gaps",
+        "measured": 300,
+        "pass": true,
+        "subject": 31,
+        "text": "pass mesh_gaps 31: worst 0.0000 m at tick 301, tolerance 0.01 m, measured at 300 of 300 ticks",
+        "ticks": 300,
+        "tolerance": 0.01,
+        "unit": "m",
+        "worst": 0,
+        "worstTick": 301
+      },
+      {
+        "judge": "foot_sliding",
+        "measured": 299,
+        "pass": true,
+        "subject": 32,
+        "text": "pass foot_sliding 32: worst 0.0000 m/s at tick 302, tolerance 0.05 m/s, measured at 299 of 300 ticks",
+        "ticks": 300,
+        "tolerance": 0.05,
+        "unit": "m/s",
+        "worst": 0,
+        "worstTick": 302
+      }
+    ],
+    "sounds": []
+  },
+  "hash": "2a248c84bdf64cdc",
+  "options": [
+    {
+      "changes": [
+        "~ 5.position 0.3 1.5 0.6 -> 0.3 1.72 0.6"
+      ],
+      "name": "Raise the handle 22 cm",
+      "result": {
+        "hash": "74bd63684cbc1f3b",
+        "judges": [
+          {
+            "judge": "joint_limits",
+            "measured": 270,
+            "pass": true,
+            "subject": 20,
+            "text": "pass joint_limits 20: worst 0.0000 rad at tick 331, tolerance 0.01 rad, measured at 270 of 300 ticks",
+            "ticks": 300,
+            "tolerance": 0.01,
+            "unit": "rad",
+            "worst": 0,
+            "worstTick": 331
+          },
+          {
+            "judge": "joint_limits",
+            "measured": 270,
+            "pass": true,
+            "subject": 21,
+            "text": "pass joint_limits 21: worst 0.0000 rad at tick 331, tolerance 0.01 rad, measured at 270 of 300 ticks",
+            "ticks": 300,
+            "tolerance": 0.01,
+            "unit": "rad",
+            "worst": 0,
+            "worstTick": 331
+          },
+          {
+            "judge": "joint_limits",
+            "measured": 270,
+            "pass": true,
+            "subject": 22,
+            "text": "pass joint_limits 22: worst 0.0000 m at tick 523, tolerance 0.01 m, measured at 270 of 300 ticks",
+            "ticks": 300,
+            "tolerance": 0.01,
+            "unit": "m",
+            "worst": 1.0626391e-6,
+            "worstTick": 523
+          },
+          {
+            "judge": "contact_distance",
+            "measured": 270,
+            "pass": true,
+            "subject": 30,
+            "text": "pass contact_distance 30: worst 0.0050 m at tick 523, tolerance 0.02 m, measured at 270 of 300 ticks",
+            "ticks": 300,
+            "tolerance": 0.02,
+            "unit": "m",
+            "worst": 0.0050010625,
+            "worstTick": 523
+          },
+          {
+            "judge": "mesh_gaps",
+            "measured": 270,
+            "pass": true,
+            "subject": 31,
+            "text": "pass mesh_gaps 31: worst 0.0000 m at tick 331, tolerance 0.01 m, measured at 270 of 300 ticks",
+            "ticks": 300,
+            "tolerance": 0.01,
+            "unit": "m",
+            "worst": 0,
+            "worstTick": 331
+          },
+          {
+            "judge": "foot_sliding",
+            "measured": 269,
+            "pass": true,
+            "subject": 32,
+            "text": "pass foot_sliding 32: worst 0.0000 m/s at tick 332, tolerance 0.05 m/s, measured at 269 of 300 ticks",
+            "ticks": 300,
+            "tolerance": 0.05,
+            "unit": "m/s",
+            "worst": 0,
+            "worstTick": 332
+          }
+        ],
+        "sounds": []
+      }
+    },
+    {
+      "changes": [
+        "~ 20.limits -2 0.1 -> -2 0.5"
+      ],
+      "name": "Let the shoulder bend to 0.5 rad",
+      "result": {
+        "hash": "d66066596d2afafa",
+        "judges": [
+          {
+            "judge": "joint_limits",
+            "measured": 270,
+            "pass": true,
+            "subject": 20,
+            "text": "pass joint_limits 20: worst 0.0000 rad at tick 331, tolerance 0.01 rad, measured at 270 of 300 ticks",
+            "ticks": 300,
+            "tolerance": 0.01,
+            "unit": "rad",
+            "worst": 0,
+            "worstTick": 331
+          },
+          {
+            "judge": "joint_limits",
+            "measured": 270,
+            "pass": true,
+            "subject": 21,
+            "text": "pass joint_limits 21: worst 0.0000 rad at tick 331, tolerance 0.01 rad, measured at 270 of 300 ticks",
+            "ticks": 300,
+            "tolerance": 0.01,
+            "unit": "rad",
+            "worst": 0,
+            "worstTick": 331
+          },
+          {
+            "judge": "joint_limits",
+            "measured": 270,
+            "pass": true,
+            "subject": 22,
+            "text": "pass joint_limits 22: worst 0.0002 m at tick 333, tolerance 0.01 m, measured at 270 of 300 ticks",
+            "ticks": 300,
+            "tolerance": 0.01,
+            "unit": "m",
+            "worst": 0.00023968145,
+            "worstTick": 333
+          },
+          {
+            "judge": "contact_distance",
+            "measured": 270,
+            "pass": true,
+            "subject": 30,
+            "text": "pass contact_distance 30: worst 0.0052 m at tick 333, tolerance 0.02 m, measured at 270 of 300 ticks",
+            "ticks": 300,
+            "tolerance": 0.02,
+            "unit": "m",
+            "worst": 0.0052396813,
+            "worstTick": 333
+          },
+          {
+            "judge": "mesh_gaps",
+            "measured": 270,
+            "pass": true,
+            "subject": 31,
+            "text": "pass mesh_gaps 31: worst 0.0000 m at tick 331, tolerance 0.01 m, measured at 270 of 300 ticks",
+            "ticks": 300,
+            "tolerance": 0.01,
+            "unit": "m",
+            "worst": 0,
+            "worstTick": 331
+          },
+          {
+            "judge": "foot_sliding",
+            "measured": 269,
+            "pass": true,
+            "subject": 32,
+            "text": "pass foot_sliding 32: worst 0.0000 m/s at tick 332, tolerance 0.05 m/s, measured at 269 of 300 ticks",
+            "ticks": 300,
+            "tolerance": 0.05,
+            "unit": "m/s",
+            "worst": 0,
+            "worstTick": 332
+          }
+        ],
+        "sounds": []
+      }
+    }
+  ],
+  "tick": 300,
+  "ticks": 300,
+  "world": "scenes/m4_reach.world"
+}

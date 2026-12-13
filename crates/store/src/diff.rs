@@ -1,7 +1,7 @@
 //! What changed between two versions of a world file.
 
 use crate::World;
-use crate::format::records;
+use crate::format::{intent_records, records};
 use kernel::{BodyPatch, Edit, Scene};
 use std::collections::BTreeMap;
 use std::fmt;
@@ -31,8 +31,10 @@ impl fmt::Display for Change {
 
 /// The lines that differ, in file order.
 pub fn changes(old: &World, new: &World) -> Vec<Change> {
-    let old_records = records(old);
-    let new_records = records(new);
+    let mut old_records = records(old);
+    let mut new_records = records(new);
+    old_records.extend(intent_records(old));
+    new_records.extend(intent_records(new));
     let mut old_values: BTreeMap<&str, &str> = old_records
         .iter()
         .map(|(k, v)| (k.as_str(), v.as_str()))
@@ -56,6 +58,31 @@ pub fn changes(old: &World, new: &World) -> Vec<Change> {
                 key: key.clone(),
                 old: old.map(str::to_string),
                 new: Some(value.clone()),
+            });
+        }
+    }
+    // A changed file at the same path still changes this specific look.
+    for (name, now) in &new.sounds {
+        if let Some(was) = old.sounds.get(name)
+            && was.file == now.file
+            && was.revision != now.revision
+        {
+            out.push(Change {
+                key: format!("sound.{name}"),
+                old: Some(format!("{} @{:016x}", was.file, was.revision)),
+                new: Some(format!("{} @{:016x}", now.file, now.revision)),
+            });
+        }
+    }
+    for (&id, now) in &new.models {
+        if let Some(was) = old.models.get(&id)
+            && was.file == now.file
+            && was.revision != now.revision
+        {
+            out.push(Change {
+                key: format!("{id}.model"),
+                old: Some(format!("{} @{:016x}", was.file, was.revision)),
+                new: Some(format!("{} @{:016x}", now.file, now.revision)),
             });
         }
     }
@@ -100,6 +127,12 @@ pub fn edits(old: &Scene, new: &Scene) -> Vec<Edit> {
                 out.push(Edit::Set(b.id, patch));
             }
         }
+    }
+    if old.substeps != new.substeps {
+        out.push(Edit::Substeps(new.substeps));
+    }
+    if old.contacts != new.contacts {
+        out.push(Edit::Contacts(new.contacts));
     }
     if old.gravity != new.gravity {
         out.push(Edit::Gravity(new.gravity));

@@ -1,0 +1,9 @@
+# Three neck marks on a two-mark request.
+0 1 +heat
+180 1 -heat +neck
+252 1 -neck
+315 1 +next
+316 1 -next
+# Overheat the replacement piece.
+345 1 +heat
+595 1 -heat

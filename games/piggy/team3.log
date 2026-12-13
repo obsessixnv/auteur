@@ -1,0 +1,26 @@
+30 1 +crew=3 +go
+33 1 -crew -go
+41 1 +left
+43 2 +left
+45 3 +left
+206 1 -left
+206 2 -left
+206 3 -left
+221 1 +right
+223 2 +right
+225 3 +right
+386 1 -right
+386 2 -right
+386 3 -right
+401 1 +left
+403 2 +left
+405 3 +left
+566 1 -left
+566 2 -left
+566 3 -left
+581 1 +right
+583 2 +right
+585 3 +right
+746 1 -right
+746 2 -right
+746 3 -right

@@ -1,0 +1,14 @@
+# A short draw, an overcorrection and a last try too far outside.
+15 1 +throw
+18 1 -throw
+140 1 +more +up
+203 1 -more
+204 1 -up
+215 1 +throw
+218 1 -throw
+385 1 +down +less +curl
+389 1 -curl
+431 1 -less
+510 1 -down
+520 1 +throw
+523 1 -throw

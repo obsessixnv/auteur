@@ -1,0 +1,160 @@
+python3 -B timing.py repeat --originals
+Room  winning reply  losing reply  first pair  revision      same as submitted
+01      215.10168     222.29821   222.29821  0fb24ebdfdc2  False
+02      263.38295     267.17014   267.17014  425564e2be73  False
+03      193.92965     208.64405   208.64405  082a13263e11  False
+04      205.27847     208.13596   208.13596  931896049f03  False
+05      259.38371     265.32201   265.32201  bb956845788c  True
+06      182.44992     191.96271   191.96271  65d37c487cb3  False
+07      213.75113     222.36936   222.36936  bf275b4c30cf  False
+08      300.44769     310.12397   310.12397  f6447a088f84  False
+09      271.83500     261.56808   271.83500  b8ef9ba8c06b  True
+10      172.12192     186.23656   186.23656  a47b73076d49  False
+Guide SHA256 1f12b6d342ae1619331253b545e3a6610d91306aa3ab882496e670139c4cccb8
+Spread of UTC start minus monotonic start (UTC rounded to seconds) 0.670 s
+All 10 original room manifests, guide copies and transcripts matched
+Median of 10 first playable pairs 222.333786699 s
+
+python3 -B check_score.py
+backdated reply rejected
+repeated launch rejected
+response after exit rejected
+missing play keys rejected
+one outcome rejected
+failed exits rejected
+different versions rejected
+swapped recording rejected
+window and replay agreeing on the wrong hash rejected
+
+python3 -B score.py repeat
+01   222.30s  won  253 31cdbf31a04da1cb  lost   29 5111892116b67a60
+02   267.17s  won  548 1ac45387ef3504bc  lost  163 80206c2c069e3654
+03   208.64s  won  447 ca248ef7ddf306aa  lost  144 99f8c38677838fe4
+04   208.14s  won  550 206c595d94e0f08e  lost  550 bb2d30ea6012bb49
+05   265.32s  won 1970 e6248ec7bce38936  lost  892 b3213114c0e20b26
+06   191.96s  won  240 0fa4ec109ea76470  lost  270 fa8f20b2bcb42fa0
+07   222.37s  won  360 aef91df99ebb009f  lost  360 4f937cb13e9f6f6f
+08   310.12s  won  306 2e95d1475864884e  lost 1830 b1e7a455509adfc4
+09   271.84s  won  960 58c7bfdb2e1a61db  lost  205 ee95e63983a2b45d
+10   186.24s  won  465 e2dcd0b463ad82f5  lost  100 a9d120a6b121ea0c
+repeat 10/10 cold replay pairs
+Median time to both outcomes 222.33 s
+
+python3 -B bindings.py repeat
+repeat 01 down+right+up without each player in order unfinished
+repeat 02 gold+points+run without each player in order unfinished
+repeat 03 ahead+port+starboard without each player in order lost,unfinished
+repeat 04 apple+pear+pick+plum without each player in order unfinished
+repeat 05 amber+iris+jade+ruby+start without each player in order unfinished
+repeat 06 burn+launch+right without each player in order unfinished
+repeat 07 recover+sprint without each player in order unfinished
+repeat 08 back+down+right+turn+up without each player in order unfinished
+repeat 09 pointer_click+pointer_down+pointer_inside+pointer_x+pointer_y without each player in order unfinished
+repeat 10 brake+right+up without each player in order unfinished
+
+python3 -B bindings.py repeat --earliest
+repeat-earliest 01 down+right+up without each player in order unfinished
+repeat-earliest 02 gold+points+run without each player in order unfinished
+repeat-earliest 03 ahead+port+starboard without each player in order lost,unfinished
+repeat-earliest 04 apple+pear+pick+plum without each player in order unfinished
+repeat-earliest 05 amber+iris+jade+ruby+start without each player in order unfinished
+repeat-earliest 06 burn+launch+right without each player in order unfinished
+repeat-earliest 07 recover+sprint without each player in order unfinished
+repeat-earliest 08 back+down+right+turn+up without each player in order unfinished
+repeat-earliest 09 pointer_click+pointer_down+pointer_inside+pointer_x+pointer_y without each player in order unfinished
+repeat-earliest 10 brake+right+up without each player in order unfinished
+
+python3 -B films.py repeat
+repeat 01 284 frames, 254 distinct, state matched at 253
+repeat 02 579 frames, 515 distinct, state matched at 548
+repeat 03 478 frames, 448 distinct, state matched at 447
+repeat 04 581 frames, 453 distinct, state matched at 550
+repeat 05 2001 frames, 91 distinct, state matched at 1970
+repeat 06 271 frames, 271 distinct, state matched at 240
+repeat 07 391 frames, 297 distinct, state matched at 360
+repeat 08 337 frames, 300 distinct, state matched at 306
+repeat 09 991 frames, 897 distinct, state matched at 960
+repeat 10 496 frames, 482 distinct, state matched at 465
+
+python3 -B windows.py repeat
+repeat 01 lost 29 0 5111892116b67a60 capture matched same as authored
+repeat 01 won 253 3 31cdbf31a04da1cb capture matched same as authored
+repeat 02 lost 163 0 80206c2c069e3654 capture matched same as authored
+repeat 02 won 548 2 1ac45387ef3504bc capture matched same as authored
+repeat 03 lost 144 0 99f8c38677838fe4 capture matched same as authored
+repeat 03 won 447 23 ca248ef7ddf306aa capture matched same as authored
+repeat 04 lost 550 17 bb2d30ea6012bb49 capture matched same as authored
+repeat 04 won 550 20 206c595d94e0f08e capture matched same as authored
+repeat 05 lost 892 1 b3213114c0e20b26 capture matched same as authored
+repeat 05 won 1970 5 e6248ec7bce38936 capture matched same as authored
+repeat 06 lost 270 0 fa8f20b2bcb42fa0 capture matched same as authored
+repeat 06 won 240 230 0fa4ec109ea76470 capture matched same as authored
+repeat 07 lost 360 17 4f937cb13e9f6f6f capture matched same as authored
+repeat 07 won 360 18 aef91df99ebb009f capture matched same as authored
+repeat 08 lost 1830 0 b1e7a455509adfc4 capture matched same as authored
+repeat 08 won 306 1524 2e95d1475864884e capture matched same as authored
+repeat 09 lost 205 0 ee95e63983a2b45d capture matched same as authored
+repeat 09 won 960 9 58c7bfdb2e1a61db capture matched same as authored
+repeat 10 lost 100 0 a9d120a6b121ea0c capture matched same as authored
+repeat 10 won 465 457 e2dcd0b463ad82f5 capture matched same as authored
+
+python3 -B windows.py repeat --earliest
+repeat-earliest 01 lost 64 0 971a02f8139fe2a5 capture matched same as authored
+repeat-earliest 01 won 252 3 35aaa024b08bdde1 capture matched same as authored
+repeat-earliest 02 lost 170 0 1c4c86a13f435c8f capture matched same as authored
+repeat-earliest 02 won 600 2 e51798d9fe312e8e capture matched same as authored
+repeat-earliest 03 lost 160 0 b693b861c6fe5677 capture matched same as authored
+repeat-earliest 03 won 471 23 612f50b2b87ebdac capture matched same as authored
+repeat-earliest 04 lost 550 17 440689b85716a469 capture matched same as authored
+repeat-earliest 04 won 550 20 dee84c152fb5741a capture matched same as authored
+repeat-earliest 05 lost 892 1 b3213114c0e20b26 capture matched same as authored
+repeat-earliest 05 won 1970 5 e6248ec7bce38936 capture matched same as authored
+repeat-earliest 06 lost 200 0 4371975bccc166ac capture matched same as authored
+repeat-earliest 06 won 260 230 1955d05a582fbd9f capture matched same as authored
+repeat-earliest 07 lost 360 17 2acd78c90bb1374d capture matched same as authored
+repeat-earliest 07 won 303 18 3ff993cc2c6c7538 capture matched same as authored
+repeat-earliest 08 lost 1830 0 f89270fe9f4c3a23 capture matched same as authored
+repeat-earliest 08 won 306 1524 2dee8f24572ccd6d capture matched same as authored
+repeat-earliest 09 lost 205 0 ee95e63983a2b45d capture matched same as authored
+repeat-earliest 09 won 960 9 58c7bfdb2e1a61db capture matched same as authored
+repeat-earliest 10 lost 126 0 c68851bcba0b7eb1 capture matched same as authored
+repeat-earliest 10 won 482 457 de5a67adf085087e capture matched same as authored
+
+python3 -B captions.py repeat --earliest
+repeat earliest 20 runs matched, 10711 ticks, 17788 control appearances, 0 clip warnings
+
+python3 -B captions.py repeat
+repeat submitted 20 runs matched, 10642 ticks, 17186 control appearances, 0 clip warnings
+
+python3 -B hesitate.py repeat
+01  253 P1 at   65 +1 won        4e07d45e4b3468af +3 won        3e3c1b588a91a32f +6 won        0e1fdb51623ec075
+02  548 P1 at  272 +1 won        758ffbbf2c4f4f5b +3 won        7077263e3f058fb0 +6 won        b94dfc9a49808463
+03  447 P2 at   41 +1 won        36b9beeca1a362b8 +3 won        4a35bdc052385aae +6 won        e680faf9ca1774b8
+04  550 P1 at  290 +1 won        ba4d6153f0a78b4f +3 won        b67525141c63187e +6 won        ccac37dbac7332db
+05 1970 P1 at 1288 +1 won        e6248ec7bce38936 +3 won        e6248ec7bce38936 +6 won        e6248ec7bce38936
+06  240 P1 at  147 +1 won        7759b4845d02d4ea +3 lost       73e588fbcba98f3e +6 lost       7bf683a1c0f39943
+07  360 P1 at  170 +1 won        aef91df99ebb009f +3 won        aef91df99ebb009f +6 won        aef91df99ebb009f
+08  306 P1 at  165 +1 won        2e95d1475864884e +3 won        2e95d1475864884e +6 won        c5312187ac5bbed5
+09  960 P1 at  498 +1 won        ace20e1887328d8a +3 won        1609cd947a07e884 +6 won        db1c14ed2dafd34f
+10  465 P1 at  290 +1 won        e3d3a2f2d18494b9 +3 won        aa7985566cbff9d5 +6 won        42dfce06967e5aa5
+extra wait 1 ticks, wins 10/10
+extra wait 3 ticks, wins 9/10
+extra wait 6 ticks, wins 9/10
+
+python3 -B captions.py first --earliest
+first 10 won 56 ticks clipped again length 36 fits 29 button again "YOU WIN!   4.7 SEC    ENTER TO RETRY"
+first 10 lost 23 ticks clipped again length 32 fits 29 button again "OVER THE EDGE!    ENTER TO RETRY"
+first earliest 20 runs matched, 10410 ticks, 10603 control appearances, 79 clip warnings
+
+python3 -B captions.py first
+first submitted 20 runs matched, 10300 ticks, 10728 control appearances, 0 clip warnings
+
+python3 -B previews.py
+Recovered eff21301f9e6 tick 1 9f0f40a17214b0dd identical cold PNGs 332e90e83edb4fad3e455d9012c3c037f31acbd6790bd4770386e7e6de3ce1fe
+Recovered 51b4d5397707 tick 361 aef91df99ebb009f identical cold PNGs 3fe418a88aeaa4042c8f43805c3231e51148d195f81ae957eeb6bf841f600159 b990d322a5f6dec1dd5e227d03854b942ee50a038a932757d7ca510bfa9d99ff
+
+python3 -B docs/milestones/night-4-authors/harbour.py
+first won 570 66ffedabafe30e0b 9 changes, two windows and replay match the author
+first lost 300 b115cc1b234ac4fd 7 changes, two windows and replay match the author
+repeat won 447 ca248ef7ddf306aa 7 changes, two windows and replay match the author
+repeat lost 144 99f8c38677838fe4 4 changes, two windows and replay match the author

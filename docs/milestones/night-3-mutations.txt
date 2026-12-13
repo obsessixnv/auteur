@@ -1,0 +1,124 @@
+Mutations of c294030. Each block starts from an unchanged copy.
+For regression runs the source differs from c294030 only by new tests.
+A command without a test target runs the full workspace, including opt-in measurements.
+Each edit is a single string replacement. \n denotes a line break.
+
+i  crates/judges/src/lib.rs
+- '("mesh_gaps", kernel.gap(i.body1, i.body2), "m")'
++ '("mesh_gaps", kernel.gap(i.body1, i.body2).map(|_| 0.0), "m")'
+original $ cargo test --workspace --locked --no-fail-fast --test judges -- --nocapture
+    total 7 passed, 2 failed, 0 ignored
+    test mesh_gaps_is_the_distance_between_the_surfaces ... FAILED
+    test the_planted_fault_is_seen_by_the_judges_that_should_see_it ... FAILED
+
+j  crates/judges/src/lib.rs
+- 'is_some_and(|g| g <= TOUCHING)'
++ 'is_some_and(|_| true)'
+original $ cargo test --workspace --locked --no-fail-fast --test judges -- --nocapture
+    total 8 passed, 1 failed, 0 ignored
+    test foot_sliding_is_the_speed_over_the_ground_while_touching ... FAILED
+
+k  crates/script/src/lib.rs
+- 'let commands = self.runtime.tick(&state, kernel.tick(), legacy, &extras)?;'
++ 'let Ok(commands) = self.runtime.tick(&state, kernel.tick(), legacy, &extras) else { return Ok(()) };'
+original $ cargo test --workspace --locked --no-fail-fast --test rules -- --nocapture
+    total 12 passed, 4 failed, 0 ignored
+    test a_rule_that_fails_leaves_the_world_as_it_was ... FAILED
+    test rules_read_and_set_named_values ... FAILED
+    test an_endless_rule_is_interrupted_by_name_without_committing_the_tick ... FAILED
+    test rules_place_turn_stop_add_and_remove_bodies ... FAILED
+
+l  crates/net/src/host.rs
+- 'for (_, action, value) in input.iter() {\n                own.hold(self.player, action, value);'
++ 'for (sender, action, value) in input.iter() {\n                own.hold(sender, action, value);'
+original $ cargo test --workspace --locked --no-fail-fast --test m5 -- --nocapture
+    total 4 passed, 0 failed, 0 ignored
+original $ cargo test --workspace --locked --no-fail-fast -- --nocapture --include-ignored
+    total 115 passed, 0 failed, 0 ignored
+regression $ cargo test --workspace --locked --no-fail-fast --test m5 -- --nocapture
+    total 5 passed, 1 failed, 0 ignored
+    test the_host_assigns_received_actions_only_to_the_sending_player ... FAILED
+
+m  crates/net/src/client.rs
+- 'if dot < 0.0 { -1.0 } else { 1.0 }'
++ 'if dot < 0.0 { 1.0 } else { 1.0 }'
+original $ cargo test --workspace --locked --no-fail-fast --lib --test m5 -- --nocapture
+    total 5 passed, 0 failed, 0 ignored
+original $ cargo test --workspace --locked --no-fail-fast -- --nocapture --include-ignored
+    total 115 passed, 0 failed, 0 ignored
+regression $ cargo test --workspace --locked --no-fail-fast --lib --test m5 -- --nocapture
+    total 7 passed, 1 failed, 0 ignored
+    test client::the_same_rotation_with_either_sign_takes_the_short_arc ... FAILED
+
+n  crates/net/src/host.rs
+- 'self.quiet > QUIET_TICKS'
++ 'self.quiet > 10 * QUIET_TICKS'
+original $ cargo test --workspace --locked --no-fail-fast --test m5 --test link -- --nocapture
+    total 5 passed, 0 failed, 0 ignored
+original $ cargo test --workspace --locked --no-fail-fast -- --nocapture --include-ignored
+    total 115 passed, 0 failed, 0 ignored
+regression $ cargo test --workspace --locked --no-fail-fast --test m5 --test link -- --nocapture
+    total 6 passed, 1 failed, 0 ignored
+    test silence_releases_a_peers_controls_at_the_quiet_limit ... FAILED
+
+o  crates/render/src/lib.rs
+- 'rotation: Quat::from_array(state.rotation)'
++ 'rotation: Quat::IDENTITY'
+original $ cargo test --workspace --locked --no-fail-fast --test render --test film -- --nocapture
+    total 7 passed, 0 failed, 0 ignored
+original $ cargo test --workspace --locked --no-fail-fast -- --nocapture --include-ignored
+    total 115 passed, 0 failed, 0 ignored
+regression $ cargo test --workspace --locked --no-fail-fast --test render --test film -- --nocapture
+    total 7 passed, 1 failed, 0 ignored
+    test the_drawn_box_turns_with_its_body ... FAILED
+
+p  crates/render/src/lib.rs
+- 'if shape == body.shape && drawn == [r, g, b]'
++ 'if shape == body.shape'
+original $ cargo test --workspace --locked --no-fail-fast --test render --test film -- --nocapture
+    total 6 passed, 1 failed, 0 ignored
+    test a_picture_shows_the_colours_and_labels_of_the_world_file ... FAILED
+
+q  crates/cli/src/play.rs
+- 'q off\n'
++ 'q on\n'
+original $ cargo test --workspace --locked --no-fail-fast --bin=eng --test play -- --nocapture
+    total 4 passed, 0 failed, 0 ignored
+original $ cargo test --workspace --locked --no-fail-fast -- --nocapture --include-ignored
+    total 115 passed, 0 failed, 0 ignored
+regression $ cargo test --workspace --locked --no-fail-fast --bin=eng --test play -- --nocapture
+    total 4 passed, 1 failed, 0 ignored
+    test play::tests::the_default_controls_give_the_documented_actions ... FAILED
+
+r  crates/cli/src/play.rs
+- 'if before.value(player, action) != value'
++ 'if !before.held(player, action)'
+original $ cargo test --workspace --locked --no-fail-fast --bin=eng --test play -- --nocapture
+    total 3 passed, 1 failed, 0 ignored
+    test play::tests::what_is_written_down_reads_back_as_the_same_inputs ... FAILED
+
+s  crates/script/src/prelude.js
+- 'return vec3(this.#at + 11);'
++ 'return vec3(this.#at + 8);'
+original $ cargo test --workspace --locked --no-fail-fast --test rules -- --nocapture
+    total 16 passed, 0 failed, 0 ignored
+original $ cargo test --workspace --locked --no-fail-fast -- --nocapture --include-ignored
+    total 115 passed, 0 failed, 0 ignored
+regression $ cargo test --workspace --locked --no-fail-fast --test rules -- --nocapture
+    total 16 passed, 1 failed, 0 ignored
+    test a_rule_reads_linear_and_angular_velocity_separately ... FAILED
+
+t  crates/script/src/prelude.js
+- 'of [[a, b], [b, a]])'
++ 'of [[a, b]])'
+original $ cargo test --workspace --locked --no-fail-fast --test rules -- --nocapture
+    total 14 passed, 2 failed, 0 ignored
+    test rules_read_what_a_body_is_and_what_touches ... FAILED
+    test a_world_with_values_replays_forks_and_restores_the_same ... FAILED
+
+u  crates/script/src/prelude.js
+- 'released: (action) => p.released.has(action)'
++ 'released: (action) => !p.held.has(action)'
+original $ cargo test --workspace --locked --no-fail-fast --test rules -- --nocapture
+    total 15 passed, 1 failed, 0 ignored
+    test rules_see_the_view_the_outcome_and_what_each_player_holds ... FAILED

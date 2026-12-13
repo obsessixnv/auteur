@@ -1,0 +1,23 @@
+from pathlib import Path
+from hashlib import sha256
+from collections import defaultdict
+import json
+base=Path('target/night3/render')
+original=Path('docs/milestones/night-3-films')
+archive=sorted(original.glob('*.mp4'))
+assert len(archive)==10
+for f in archive:
+    name=f.stem
+    p=Path('target/echo-demo/echo.mp4') if name=='echo' else base/'walk-from-png.mp4' if name=='walk' else base/('topple' if name=='topple-highlight' else name)/'film.mp4'
+    assert f.read_bytes()==p.read_bytes(),name
+    print(name,len(f.read_bytes()),sha256(p.read_bytes()).hexdigest(),'identical')
+record={}
+folders=['models','stand','menu','topple','recipes','hoist','crossfade','sift','echo','walk','feet']
+for dir in folders:
+    here=(base/dir if dir!='echo' else Path('target/echo-demo'))
+    for i,png in enumerate(sorted(here.glob('tick*.png'))):
+        data=png.read_bytes()
+        record[(len(data),sha256(data).hexdigest())]=str(png)
+for f in sorted(original.glob('*.png')):
+    data=f.read_bytes()
+    print(f.name,'matches',record.get((len(data),sha256(data).hexdigest()),'no directly generated single view'))

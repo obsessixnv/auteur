@@ -1,0 +1,15 @@
+outcome won 1
+ok tick 400 hash 3784fcbf61036794
+world file game.world
+rule files rules
+rules shot won
+bodies 4 joints 0 intents 0
+director's file game.director
+value radius 0.3
+value shots 2
+value taken 1
+outcome won 1
+ok tick 400 hash 3784fcbf61036794
+
+id":{"type":"integer"}},"required":["id"],"type":"object"}},{"name":"snapshot","description":"Write a snapshot of the world to this file. `eng resume` restores it in a new process.","inputSchema":{"properties":{"file":{"type":"string"}},"required":["file"],"type":"object"}}]}}
+{"jsonrpc":"2.0","id":3,"result":{"content":[{"type":"text","text":"ok tick 60 hash f7b7410a449697fc"}],"isError":false}}

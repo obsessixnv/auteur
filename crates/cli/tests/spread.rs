@@ -1,4 +1,4 @@
-//! The spread test: four small games that are deliberately unlike each other,
+//! The original spread and the fresh-author game are deliberately unlike each other,
 //! each made of a world file, rule files in TypeScript and input logs, and
 //! nothing else (`games/`). Nothing in the core crates knows any of them;
 //! what they need is the author API of docs/decisions/0012 and the named
@@ -84,7 +84,12 @@ fn live(game: &str, log: &str, commands: &str) -> String {
             );
         }
     }
-    child.wait().unwrap();
+    let status = child.wait().unwrap();
+    assert!(
+        status.success(),
+        "{game} {log}: eng live failed on exit {status}\n{}",
+        read(1)
+    );
     eprint!("{}", read(1));
     read(0)
 }
@@ -303,5 +308,63 @@ fn the_games_use_the_api_and_not_workarounds() {
                 assert!(!text.contains(gone), "{}: uses `{gone}`", path.display());
             }
         }
+    }
+}
+
+/// A fresh author made Skywire using just the guide and MCP. In particular,
+/// winning the first five beats and leaving either end still must lose the sixth.
+#[test]
+fn skywire_needs_both_pilots_on_time() {
+    let aligned = play("skywire", "duet.log", 179, &[111]);
+    assert!(near(aligned.bodies[0], [0.0, 2.25, 0.0]));
+    assert_eq!(aligned.values["caught"], 0.0);
+    let last = play("skywire", "last.log", 180, &[]);
+    assert_eq!(last.values["caught"], 1.0);
+    assert!(last.outcome.is_none());
+    for log in ["amber.log", "blue.log", "late.log"] {
+        let lost = play("skywire", log, 180, &[]);
+        assert_eq!(outcome(&lost), ("lost", 0.0), "{log}");
+    }
+
+    for log in ["partial.log", "amber-finish.log", "blue-finish.log"] {
+        let lost = play("skywire", log, 1080, &[]);
+        assert_eq!(outcome(&lost), ("lost", 5.0), "{log}");
+    }
+    let duet = play("skywire", "duet.log", 1080, &[10, 11]);
+    let keyboard = play("skywire", "keyboard.log", 1080, &[10, 11]);
+    assert_eq!(outcome(&duet), ("won", 6.0));
+    assert_eq!(outcome(&keyboard), outcome(&duet));
+    assert_eq!(keyboard.values, duet.values);
+    assert_eq!(keyboard.bodies, duet.bodies);
+}
+
+#[test]
+fn menu_clicks_buttons_and_switches_and_edits_a_name() {
+    let editing = live(
+        "menu",
+        "pointer.log",
+        "step 96\nstatus\nstep 6\nstatus\nquit\n",
+    );
+    assert!(
+        editing.contains("field profile \"ROMAN\" focused true"),
+        "{editing}"
+    );
+    assert!(
+        editing.contains("field profile \"ROMAN\" focused false"),
+        "{editing}"
+    );
+    assert!(
+        !editing.contains("outcome"),
+        "submitting text must not exit the menu"
+    );
+    let end = play("menu", "pointer.log", 150, &[11, 12, 13]);
+    assert_eq!(outcome(&end), ("done", 2.));
+    assert_eq!(end.values["letters"], 5.);
+    for (pos, want) in end
+        .bodies
+        .iter()
+        .zip([[2.25, 2., 0.], [0.75, 1., 0.], [2.25, 0., 0.]])
+    {
+        assert!(near(*pos, want), "{end:?}");
     }
 }

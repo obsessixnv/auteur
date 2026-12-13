@@ -1,0 +1,27 @@
+{
+  "first_seconds": 426.595941334,
+  "first_revision": "2f59ee22e09e86b15a92c99768fdf88679e2f2d2d84df76a11d680fa1633fcea",
+  "delivered_revision": "c52a6ae495d27a064807fb1dfb7125abab5ae54704512e84639669126deb0e54",
+  "observed": {
+    "won": {
+      "seconds": 448.542311925,
+      "pid": 1549543,
+      "reply_id": 3,
+      "ticks": 360,
+      "score": "3",
+      "state": "544a9f8074a7339e",
+      "input": "win.log",
+      "log_hash": "9ed0e852b3d9ac72514ebe97a9f2b943a824a1211869fac54e0561cfda6b9b04"
+    },
+    "lost": {
+      "seconds": 463.039806302,
+      "pid": 1549982,
+      "reply_id": 4,
+      "ticks": 291,
+      "score": "2",
+      "state": "2a201de4122d9140",
+      "input": "lose.log",
+      "log_hash": "c19397af598e5e71a48a3ceeca8a2dab8d54961e1098ba6ea55302ef61fa8db7"
+    }
+  }
+}

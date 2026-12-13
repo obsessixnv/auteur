@@ -1,0 +1,6 @@
+# Slip across to the wrong side of the nearest sheep, then chase it east.
+0 1 +creep +left
+77 1 -left +up
+168 1 -creep -up +right +bark
+177 1 -bark
+230 1 -right

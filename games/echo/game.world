@@ -1,0 +1,61 @@
+# Echo. Listen for a high or low note and answer inside the green band.
+world.gravity 0 0 0
+value.intro 60
+value.period 45
+value.hits 0
+value.flash 0
+value.notes 8
+sound.low low.wav
+sound.high high.wav
+sound.chime chime.wav
+sound.miss miss.wav
+
+# Two coloured resonators and the return pulse.
+1.body static
+1.shape box 15 5 0.1
+1.position 0 0.4 -1.6
+1.colour 0.085 0.14 0.24
+2.body static
+2.shape ball 1.65
+2.position -3.8 0.4 0.3
+2.colour 0.97 0.4 0.18
+3.body static
+3.shape ball 1.65
+3.position 3.8 0.4 0.3
+3.colour 0.12 0.69 1
+4.body dynamic
+4.shape ball 0.48
+4.position 0 0.4 2.4
+4.colour 1 0.84 0.34
+
+# The bar travels the length of the rail in one period. The player
+# must respond while its centre is within the highlighted section.
+10.body static
+10.shape box 13.5 0.12 0.12
+10.position 0 -2.94 -0.5
+10.colour 0.16 0.23 0.37
+11.body static
+11.shape box 4.8 0.45 0.12
+11.position -1.65 -2.94 -0.25
+11.colour 0.12 0.86 0.47
+12.body dynamic
+12.shape box 0.14 0.95 0.12
+12.position -6.75 -2.94 0
+12.colour 0.06 0.12 0.27
+
+50.view 28.072487
+50.position 0 0 20
+50.target 0 0 0
+60.label ECHO
+60.position 0 4.1 0
+60.size 0.75
+61.label LOW  < LEFT
+61.position -4.65 -4.1 0
+61.size 0.42
+62.label RIGHT >  HIGH
+62.position 4.65 -4.1 0
+62.size 0.42
+63.label {hits} / {notes}
+63.position 0 -4.1 0
+63.size 0.45
+world.complete

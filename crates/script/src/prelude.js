@@ -21,6 +21,8 @@
 //   set <name> <number> | look <id> <position> <target> | report <result> <score>
 "use strict";
 (() => {
+  const enter = globalThis.__enter;
+  delete globalThis.__enter;
   const STRIDE = 19;
   const rules = new Map();
   let order = null;
@@ -33,6 +35,8 @@
   let views = new Map();
   let outcome = undefined;
   let players = new Map();
+  let fields = new Map();
+  let controls = new Set();
 
   const vec3 = (i) => Object.freeze({ x: state[i], y: state[i + 1], z: state[i + 2] });
   const finite = (what, ...numbers) => {
@@ -72,6 +76,9 @@
     }
     get shape() {
       const i = this.#at + 16;
+      if (state[this.#at + 15] === 2) {
+        return Object.freeze({ kind: "capsule", radius: state[i], length: state[i + 1] });
+      }
       return state[this.#at + 15] === 1
         ? Object.freeze({ kind: "ball", radius: state[i] })
         : Object.freeze({ kind: "box", size: vec3(i) });
@@ -84,6 +91,10 @@
         throw new TypeError(`push(${x}, ${y}, ${z}) on body ${this.id}: needs three finite numbers`);
       }
       out.push(`push ${this.id} ${x} ${y} ${z}`);
+    }
+    spin(x, y, z) {
+      finite(`spin on body ${this.id}`, x, y, z);
+      out.push(`spin ${this.id} ${x} ${y} ${z}`);
     }
     place(x, y, z) {
       finite(`place on body ${this.id}`, x, y, z);
@@ -135,9 +146,62 @@
     });
   };
 
+  const encode = (text) => [...text].map(c => c.codePointAt(0).toString(16)).join(",") || "-";
+  const decode = (word) => word === "-" ? "" :
+    word.split(",").map(n => String.fromCodePoint(parseInt(n, 16))).join("");
+
+  // A rule draws a control and gets its response in a single call. Inputs
+  // are replayable named actions. No window handle or mutable widget escapes.
+  const control = (name, label, bounds, number) => {
+    if (!isName(name) || controls.has(name)) throw new Error("give each control a unique name: " + name);
+    if (!Number.isInteger(number) || number < 1 || number > 0xffffffff) throw new Error(name + ": invalid player");
+    if (typeof label !== "string" || [...label].length > 64 || /[\x00-\x1f\x7f-\x9f]/.test(label))
+      throw new Error(name + ": use a single line of at most 64 characters");
+    const { x, y, width, height } = bounds;
+    if (![x, y, width, height].every(Number.isInteger) || x < 0 || y < 0
+        || width < 1 || height < 1 || x + width > 640 || y + height > 360)
+      throw new Error(name + ": control bounds must be inside 640x360");
+    controls.add(name);
+    const me = player(number);
+    const px = me.value("pointer_x"), py = me.value("pointer_y");
+    const click = me.held("pointer_click") || me.pressed("pointer_down");
+    const hover = (me.held("pointer_inside") || click || me.held("pointer_down"))
+      && px >= x && px < x + width && py >= y && py < y + height;
+    const emit = (active, kind) => {
+      out.push(`control ${name} ${number} ${x} ${y} ${width} ${height} ${+hover} ${+active} ${encode(label)} ${kind}`);
+    };
+    return { me, hover, click, emit };
+  };
+
   const world = Object.freeze({
     get tick() {
       return tick;
+    },
+    button(name, label, bounds, number = 1) {
+      const { me, hover, click, emit } = control(name, label, bounds, number);
+      emit(hover && (click || me.held("pointer_down")), "button");
+      return hover && click;
+    },
+    textField(name, prompt, bounds, number = 1) {
+      const { me, hover, click, emit } = control(name, prompt, bounds, number);
+      const old = fields.get(name);
+      const same = old?.player === number;
+      const before = same ? old.text : "";
+      const chars = [...before];
+      let focused = click ? hover : same && old.focused;
+      let submitted = false;
+      for (let i = 0; focused && i < 16; ++i) {
+        const code = me.value("text_" + i);
+        if (!code) break;
+        if (code === -2) { submitted = true; focused = false; }
+        else if (code === -1) chars.pop();
+        else if (chars.length < 64 && code >= 32 && code <= 0x10ffff
+          && !(code >= 127 && code <= 159) && !(code >= 0xd800 && code <= 0xdfff))
+          chars.push(String.fromCodePoint(code));
+      }
+      const text = chars.join("");
+      emit(focused, "field " + encode(text));
+      return Object.freeze({ text, focused, submitted, changed: text !== before });
     },
     get input() {
       return input;
@@ -173,10 +237,13 @@
       if (shape && shape.kind === "ball") {
         finite(`add body ${id}: radius`, shape.radius);
         line += ` ball ${shape.radius}`;
+      } else if (shape && shape.kind === "capsule") {
+        finite(`add body ${id}: capsule`, shape.radius, shape.length);
+        line += ` capsule ${shape.radius} ${shape.length}`;
       } else if (shape && shape.kind === "box") {
         line += ` box ${words3(`add body ${id}: size`, shape.size)}`;
       } else {
-        throw new TypeError(`add body ${id}: the shape is a box or a ball`);
+        throw new TypeError(`add body ${id}: the shape is a capsule, a box or a ball`);
       }
       line += ` at ${words3(`add body ${id}: position`, body.position)}`;
       if (body.rotation !== undefined) {
@@ -210,6 +277,24 @@
     get outcome() {
       return outcome;
     },
+    ballMotor(joint, q, rate = {x: 0, y: 0, z: 0}) {
+      if (!isId(joint)) throw new TypeError("ballMotor needs a joint ID");
+      finite("ballMotor", q.x, q.y, q.z, q.w);
+      out.push(`ball_motor ${joint} ${q.x} ${q.y} ${q.z} ${q.w} ${words3("ballMotor rate", rate)}`);
+    },
+    motor(joint, angle, speed = 0) {
+      if (!isId(joint)) throw new TypeError("motor needs a joint ID");
+      finite("motor", angle, speed);
+      out.push(`motor ${joint} ${angle} ${speed}`);
+    },
+    effect(kind, position, normal = {x: 0, y: 1, z: 0}) {
+      if (kind !== "dust" && kind !== "sparks") throw new TypeError("effect: expected dust or sparks");
+      out.push(`effect ${kind} ${words3("effect position", position)} ${words3("effect normal", normal)}`);
+    },
+    sound(name) {
+      if (!isName(name)) throw new TypeError("sound: expected a lower-case name");
+      out.push(`sound ${name}`);
+    },
     report(result, score = 0) {
       if (!isName(result)) throw new TypeError(`report: "${result}" is not a word of lower-case letters, digits and _`);
       finite(`report("${result}")`, score);
@@ -230,7 +315,15 @@
     rules.set(name, run);
   };
 
-  globalThis.__seal = () => {
+  globalThis.__seal = (bindings) => {
+    const seen = new Set();
+    function freeze(value) {
+      if (value === null || (typeof value !== "object" && typeof value !== "function") || seen.has(value)) return;
+      seen.add(value);
+      for (const child of Object.values(value)) freeze(child);
+      Object.freeze(value);
+    }
+    for (const value of [...bindings, ...rules.values(), Body.prototype, Math, Array.prototype, Object.prototype]) freeze(value);
     order = [...rules.keys()].sort();
     return order.join("\n");
   };
@@ -241,6 +334,8 @@
     views = new Map();
     outcome = undefined;
     players = new Map();
+    fields = new Map();
+    controls = new Set();
     const of = (number) => {
       let p = players.get(number);
       if (!p) players.set(number, (p = { held: new Map(), released: new Set() }));
@@ -249,6 +344,9 @@
     for (const line of extras.split("\n")) {
       const w = line.split(" ");
       switch (w[0]) {
+        case "field":
+          fields.set(w[1], { player: Number(w[2]), focused: w[3] === "1", text: decode(w[4]) });
+          break;
         case "value":
           values.set(w[1], Number(w[2]));
           break;
@@ -290,6 +388,7 @@
     read(extras);
     out = [];
     for (const name of order) {
+      enter(name);
       try {
         rules.get(name)(world);
       } catch (e) {

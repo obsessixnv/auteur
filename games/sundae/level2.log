@@ -1,0 +1,20 @@
+10 1 +right
+15 1 -right
+30 1 +crew=4 +go
+33 1 -crew -go
+60 1 +left
+68 1 -left
+154 2 +right
+162 2 -right
+288 3 +left
+296 3 -left
+382 4 +right
+390 4 -right
+516 4 +right
+524 4 -right
+650 3 +left
+658 3 -left
+744 2 +right
+752 2 -right
+878 1 +left
+886 1 -left

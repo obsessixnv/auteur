@@ -2,19 +2,24 @@
 //! transactions on a running world.
 //!
 //! Beside a world file `x.world` there can be the director's file,
-//! `x.director`. It holds what only the director decides: the tolerance of
-//! every intent, the joint tolerance, and which values of the world file are
+//! `x.director`. It holds what only the director decides: each intent and its
+//! tolerance, the joint tolerance, and which values of the world file are
 //! fixed. Nothing in the world file can set these.
 //!
 //! The file is the authored state. [`Store::sync`] reads it again, works out
 //! which values changed since the last read, and applies exactly those to the
 //! running world, all or none.
 
+mod asset;
 mod diff;
+mod drive;
 mod format;
+pub mod model;
+pub mod skin;
+pub mod sound;
 
 pub use diff::{Change, changes, edits};
-pub use format::{director_text, parse, parse_combined, parse_files, to_text};
+pub use format::{director_text, parse, parse_files, parse_in, to_text};
 
 use kernel::{Kernel, Result, Scene};
 use std::path::{Path, PathBuf};
@@ -47,11 +52,13 @@ impl IntentKind {
     }
 }
 
-/// A stated constraint, stored as data. The simulation does not enforce it.
+/// A stated constraint. It is measured only unless the director opts into a drive.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Intent {
     pub id: u64,
     pub kind: IntentKind,
+    /// A hold may drive this distance joint between its anchors.
+    pub drive: Option<u64>,
     pub body1: u64,
     pub body2: u64,
     /// A point on the first body, in its own frame.
@@ -121,10 +128,11 @@ pub struct Fixed {
     pub keys: Vec<String>,
 }
 
-/// Everything a world file holds.
 /// The colours the world file gives to bodies, by stable ID: red, green and
 /// blue, each from 0 to 1.
 pub type Colours = std::collections::BTreeMap<u64, [f32; 3]>;
+/// Perceptual roughness from glossy (0) to matte (1), by stable ID.
+pub type Roughness = std::collections::BTreeMap<u64, f32>;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct World {
@@ -140,6 +148,11 @@ pub struct World {
     /// The colour of a body that the file gives one (`N.colour r g b`, each
     /// part from 0 to 1). Other bodies get a colour from their ID.
     pub colours: Colours,
+    pub roughness: Roughness,
+    /// Optional visual meshes, separate from collision shapes.
+    pub models: model::Models,
+    pub skins: skin::Skins,
+    pub sounds: sound::Sounds,
 }
 
 impl World {
@@ -152,6 +165,10 @@ impl World {
             fixed: Vec::new(),
             labels: Vec::new(),
             colours: Colours::new(),
+            roughness: Roughness::new(),
+            models: model::Models::new(),
+            skins: skin::Skins::new(),
+            sounds: sound::Sounds::new(),
         }
     }
 }
@@ -180,8 +197,12 @@ fn read_world(path: &Path) -> Result<String> {
 
 /// Reads a world file and the director's file beside it.
 pub fn load(path: &Path) -> Result<World> {
-    parse_files(&read_world(path)?, &read_director(path)?)
-        .map_err(|e| format!("{}: {e}", path.display()).into())
+    parse_in(
+        path.parent().unwrap_or(Path::new(".")),
+        &read_world(path)?,
+        &read_director(path)?,
+    )
+    .map_err(|e| format!("{}: {e}", path.display()).into())
 }
 
 /// A world file, the values of it that the running world has been given, and
@@ -199,8 +220,12 @@ pub struct Store {
 impl Store {
     pub fn open(path: &Path) -> Result<Self> {
         let approved = read_director(path)?;
-        let applied = parse_files(&read_world(path)?, &approved)
-            .map_err(|e| format!("{}: {e}", path.display()))?;
+        let applied = parse_in(
+            path.parent().unwrap_or(Path::new(".")),
+            &read_world(path)?,
+            &approved,
+        )
+        .map_err(|e| format!("{}: {e}", path.display()))?;
         Ok(Self {
             path: path.to_path_buf(),
             applied,
@@ -219,8 +244,28 @@ impl Store {
     /// has marked as fixed, the world is left as it was. The director's file
     /// is not read: the approved values stay.
     pub fn sync(&mut self, kernel: &mut Kernel) -> Result<Vec<Change>> {
-        let new = parse_files(&read_world(&self.path)?, &self.approved)
-            .map_err(|e| format!("{}: {e}", self.path.display()))?;
+        let (new, changes) = self.candidate()?;
+        if !changes.is_empty() {
+            kernel.apply(&edits(&self.applied.scene, &new.scene))?;
+            self.applied = new;
+        }
+        Ok(changes)
+    }
+
+    /// The same checks as a sync, without changing the running world.
+    pub fn candidate(&self) -> Result<(World, Vec<Change>)> {
+        self.proposal(&read_world(&self.path)?)
+    }
+
+    /// Check an in-memory alternative against the session's approved director
+    /// and fixed values. Neither the files nor the applied world are modified.
+    pub fn proposal(&self, text: &str) -> Result<(World, Vec<Change>)> {
+        let new = parse_in(
+            self.path.parent().unwrap_or(Path::new(".")),
+            text,
+            &self.approved,
+        )
+        .map_err(|e| format!("{}: {e}", self.path.display()))?;
         let changes = changes(&self.applied, &new);
         let refused: Vec<String> = changes
             .iter()
@@ -235,11 +280,7 @@ impl Store {
             )
             .into());
         }
-        if !changes.is_empty() {
-            kernel.apply(&edits(&self.applied.scene, &new.scene))?;
-            self.applied = new;
-        }
-        Ok(changes)
+        Ok((new, changes))
     }
 
     /// How the director's file on disk differs from the approved values, one

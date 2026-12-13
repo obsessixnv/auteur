@@ -1,0 +1,25 @@
+17-ab29641 23 of 23 lines exact. Missing []
+final-workspace 23 of 23 lines exact. Missing []
+step 1 foot 15: clearance 0.03719 m, airborne 149 ticks, sole forward 0.04513 m, torso z 0.02265 m
+step 2 foot 16: clearance 0.03732 m, airborne 147 ticks, sole forward 0.09014 m, torso z 0.06799 m
+step 3 foot 15: clearance 0.03729 m, airborne 147 ticks, sole forward 0.08997 m, torso z 0.11337 m
+step 4 foot 16: clearance 0.03734 m, airborne 147 ticks, sole forward 0.09022 m, torso z 0.15872 m
+step 5 foot 15: clearance 0.03729 m, airborne 147 ticks, sole forward 0.08987 m, torso z 0.20411 m
+lifted [(15, 51), (16, 305), (15, 557), (16, 809), (15, 1061)]
+landed [(15, 200), (16, 452), (15, 704), (16, 956), (15, 1208)]
+minimum torso y 1.15983, up 0.98721, handle y 1.25259, support gap 0.000000 m, stance drift 0.001466 m, support contacts 1260/1260
+pass joint_limits 20: worst 0.0000 rad at tick 1, tolerance 0.01 rad, measured at 1260 of 1260 ticks
+pass joint_limits 21: worst 0.0000 rad at tick 1, tolerance 0.01 rad, measured at 1260 of 1260 ticks
+pass joint_limits 22: worst 0.0000 rad at tick 1, tolerance 0.01 rad, measured at 1260 of 1260 ticks
+pass joint_limits 23: worst 0.0000 rad at tick 1, tolerance 0.01 rad, measured at 1260 of 1260 ticks
+pass joint_limits 24: worst 0.0000 rad at tick 1, tolerance 0.01 rad, measured at 1260 of 1260 ticks
+pass joint_limits 25: worst 0.0000 rad at tick 1, tolerance 0.01 rad, measured at 1260 of 1260 ticks
+pass joint_limits 26: worst 0.0003 m at tick 293, tolerance 0.01 m, measured at 1260 of 1260 ticks
+pass contact_distance 30: worst 0.0003 m at tick 293, tolerance 0.02 m, measured at 1260 of 1260 ticks
+pass mesh_gaps 31: worst 0.0000 m at tick 1, tolerance 0.01 m, measured at 1260 of 1260 ticks
+pass foot_sliding 32: worst 0.0340 m/s at tick 44, tolerance 0.05 m/s, measured at 813 of 1260 ticks
+pass foot_sliding 33: worst 0.0459 m/s at tick 798, tolerance 0.05 m/s, measured at 963 of 1260 ticks
+pass sole_height_error 34: worst 0.0011 m at tick 659, tolerance 0.01 m, measured at 1260 of 1260 ticks
+pass sole_height_error 35: worst 0.0014 m at tick 792, tolerance 0.01 m, measured at 1260 of 1260 ticks
+ok tick 1260 hash 3cd9f7a8a6f7cda9
+test five_alternating_steps_stand_on_flat_ground_without_sliding_or_losing_the_handle ... ok

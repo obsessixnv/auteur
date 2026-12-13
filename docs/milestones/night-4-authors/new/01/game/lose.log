@@ -1,0 +1,3 @@
+# Leave as the first lamp swings into the lane.
+0 1 +right
+60 1 -right

@@ -1,4 +1,4 @@
-//! `eng play`: a game in a window, played with the keyboard
+//! `eng play`: a game in a window, played with keyboard, pointer or controller
 //! (docs/decisions/0015).
 //!
 //! The window and the keys are the render crate's. This file turns keys into
@@ -7,7 +7,13 @@
 //! so that a session that was played can be run again without a window and
 //! gives the same world.
 
+mod controller;
+mod together;
+
+pub use together::{host, join};
+
 use crate::{Args, Session};
+use controller::Pad;
 use kernel::{Input, Kernel, Result};
 use std::{cell::RefCell, collections::BTreeMap, fmt::Write as _, rc::Rc, time::Instant};
 
@@ -136,16 +142,7 @@ struct Played {
     outcome: Option<kernel::Outcome>,
 }
 
-pub fn play(args: &Args) -> Result<()> {
-    args.allow(&["rules", "inputs", "keys", "record", "for", "view", "size"])?;
-    let file = args.file()?;
-    let world = store::load(&file)?;
-    let view = crate::view_of(&world, args)?;
-    let size = crate::size_of(args)?;
-    let limit = match args.opt("for") {
-        Some(_) => Some(args.num("for")?),
-        None => None,
-    };
+fn key_table(args: &Args, file: &std::path::Path) -> Result<String> {
     // The table the command names, or `play.keys` beside the world file, or
     // the built-in one.
     let beside = file.with_file_name("play.keys");
@@ -156,7 +153,10 @@ pub fn play(args: &Args) -> Result<()> {
         None if beside.is_file() => Some(std::fs::read_to_string(&beside)?),
         None => None,
     };
-    let keys = Keys::parse(keys.as_deref().unwrap_or(KEYS))?;
+    Ok(keys.unwrap_or_else(|| KEYS.into()))
+}
+
+fn check_display() -> Result<()> {
     if std::env::var_os("WAYLAND_DISPLAY").is_none()
         && std::env::var_os("DISPLAY").is_none()
         && cfg!(all(unix, not(target_os = "macos")))
@@ -164,39 +164,102 @@ pub fn play(args: &Args) -> Result<()> {
         return Err("play needs a display: neither WAYLAND_DISPLAY nor DISPLAY is set".into());
     }
 
-    let mut session = Session::new(Kernel::new(&world.scene), args)?;
+    Ok(())
+}
+
+/// Only the window reads the clock. Drop excess wall time, never a tick.
+#[derive(Default)]
+struct Pace {
+    start: Option<Instant>,
+    dropped: u64,
+}
+
+impl Pace {
+    fn due(&mut self, done: u64, limit: Option<u64>) -> u64 {
+        let start = *self.start.get_or_insert_with(Instant::now);
+        let due = (start.elapsed().as_secs_f64() * kernel::TICKS_PER_SECOND as f64) as u64;
+        let behind = due.saturating_sub(done + self.dropped);
+        let run = behind
+            .min(TICKS_PER_FRAME)
+            .min(limit.map_or(u64::MAX, |l| l.saturating_sub(done)));
+        self.dropped += behind - run;
+        run
+    }
+}
+
+fn shown(
+    world: &store::World,
+    scene: kernel::Scene,
+    bodies: Vec<kernel::BodyState>,
+    view: u64,
+    name: &str,
+    tick: u64,
+) -> Result<render::Shown> {
+    // A rule may have moved the view.
+    let seen = (scene.views.iter().find(|v| v.id == view))
+        .ok_or_else(|| format!("view {view} is no longer in the world"))?
+        .clone();
+    let title = match &scene.outcome {
+        Some(o) => format!("{name}: {} {} (tick {})", o.result, o.score, tick),
+        None => format!("{name}: tick {}", tick),
+    };
+    Ok(render::Shown {
+        tick,
+        scene,
+        bodies,
+        view: seen,
+        labels: world.labels.clone(),
+        colours: world.colours.clone(),
+        roughness: world.roughness.clone(),
+        models: world.models.clone(),
+        skins: world.skins.clone(),
+        sounds: Vec::new(),
+        title,
+    })
+}
+
+pub fn play(args: &Args) -> Result<()> {
+    args.allow(&[
+        "rules", "inputs", "keys", "record", "for", "view", "size", "pad",
+    ])?;
+    let file = args.file()?;
+    let world = store::load(&file)?;
+    let view = crate::view_of(&world, args)?;
+    let size = crate::size_of(args)?;
+    let limit = match args.opt("for") {
+        Some(_) => Some(args.num("for")?),
+        None => None,
+    };
+    let keys = Keys::parse(&key_table(args, &file)?)?;
+    let mut pad = Pad::new(args.opt("pad"), Some(0))?;
+    check_display()?;
+
+    let audio = !world.sounds.is_empty();
+    let mut session = Session::new(Kernel::new(&world.scene), args, Some(world.sounds.clone()))?;
     let name = file.display().to_string();
     let played = Rc::new(RefCell::new(Played::default()));
     let result = played.clone();
     let mut before = Input::default();
-    // The machine's clock is read here and nowhere in the simulation: it
-    // says how many ticks are due, never what a tick does.
-    // It starts at the first frame of the window, so the time the window
-    // takes to open is not played.
-    let mut started: Option<Instant> = None;
-    // Ticks that were due and not run, because the machine was too slow.
-    let mut dropped = 0;
+    let mut pace = Pace::default();
 
     let window = name.clone();
-    let game = move |held: &[String]| -> Result<Option<render::Shown>> {
+    let game = move |window_input: &mut render::WindowInput| -> Result<Option<render::Shown>> {
         let name = &window;
         let done = session.kernel.tick();
-        let ended = held.iter().any(|key| key == "escape") || limit.is_some_and(|l| done >= l);
+        let ended = window_input.escape() || limit.is_some_and(|l| done >= l);
+        let mut clips = Vec::new();
         if !ended {
-            let started = *started.get_or_insert_with(Instant::now);
-            let due = (started.elapsed().as_secs_f64() * kernel::TICKS_PER_SECOND as f64) as u64;
-            let behind = due.saturating_sub(done + dropped);
-            let run = behind
-                .min(TICKS_PER_FRAME)
-                .min(limit.map_or(u64::MAX, |l| l - done));
-            dropped += behind - run.min(behind);
-            let pressed = keys.input(held);
+            let run = pace.due(done, limit);
             for _ in 0..run {
                 let tick = session.kernel.tick();
                 let mut input = session.inputs.at(tick);
-                input.merge(&pressed);
+                let typing = session.kernel.structure().typing(1);
+                input.merge(&pad.input(&keys, window_input.shortcuts(typing)));
+                window_input.tick(&mut input, typing);
                 result.borrow_mut().record += &changes(tick, &before, &input);
-                session.step_with(input.clone())?;
+                for event in session.step_with(input.clone())? {
+                    clips.push(world.sounds[&event.name].clone());
+                }
                 before = input;
             }
         }
@@ -212,24 +275,11 @@ pub fn play(args: &Args) -> Result<()> {
         if ended {
             return Ok(None);
         }
-        // A rule may have moved the view.
-        let seen = (scene.views.iter().find(|v| v.id == view))
-            .ok_or_else(|| format!("view {view} is no longer in the world"))?
-            .clone();
-        let title = match &scene.outcome {
-            Some(o) => format!("{name}: {} {} (tick {})", o.result, o.score, kernel.tick()),
-            None => format!("{name}: tick {}", kernel.tick()),
-        };
-        Ok(Some(render::Shown {
-            scene,
-            bodies,
-            view: seen,
-            labels: world.labels.clone(),
-            colours: world.colours.clone(),
-            title,
-        }))
+        let mut frame = shown(&world, scene, bodies, view, name, kernel.tick())?;
+        frame.sounds = clips;
+        Ok(Some(frame))
     };
-    let run = render::play(size, &name, Box::new(game));
+    let run = render::play(size, &name, Box::new(game), audio);
 
     // What was played is written down even if the game failed at a tick.
     let played = played.borrow();
@@ -275,6 +325,25 @@ mod tests {
             "escape quit",
         ] {
             assert!(Keys::parse(bad).is_err(), "`{bad}` was read");
+        }
+    }
+
+    #[test]
+    fn the_default_controls_give_the_documented_actions() {
+        let keys = Keys::parse(KEYS).unwrap();
+        for (names, expected) in [
+            ("left a", "1:left 1:x=-1"),
+            ("right d", "1:right 1:x"),
+            ("up w", "1:forward 1:up 1:z=-1"),
+            ("down s", "1:back 1:down 1:z"),
+            ("space", "1:fire 1:jump"),
+            ("enter", "1:ok"),
+            ("e", "1:on"),
+            ("q", "1:off"),
+        ] {
+            for name in names.split_whitespace() {
+                assert_eq!(keys.input(&held(&[name])).to_text(), expected, "{name}");
+            }
         }
     }
 

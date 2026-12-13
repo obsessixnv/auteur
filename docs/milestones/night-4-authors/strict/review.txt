@@ -1,0 +1,596 @@
+Independent review of round 9, 13 December 2026.
+The original review sample was 3e4acbb..44830e3.
+From the repository root, d=docs/milestones/night-4-authors.
+The mutating tests use temporary inputs. The authored games and
+wire transcripts remain unchanged. The original measurements in
+d5.txt predate the checks below. Only --originals needs local rooms.
+
+Two new tests on the previous scorer, before checking request order and tick increments.
+
+$ python3 -B "$d"/test_exchange.py Transcript.test_stripped Transcript.test_steps_and_replies
+FFFFFFFF
+======================================================================
+FAIL: test_stripped (__main__.Transcript.test_stripped)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/roman/work/personal/auteur/docs/milestones/night-4-authors/test_exchange.py", line 41, in test_stripped
+    self.deny([r for r in self.rows if r["channel"] != self.pid or
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+               "reply" not in r or json.loads(r["reply"])["id"] == 15])
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/roman/work/personal/auteur/docs/milestones/night-4-authors/test_exchange.py", line 35, in deny
+    self.assertFalse(audit(self.room, True)[0])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: True is not false
+
+======================================================================
+FAIL: test_steps_and_replies (__main__.Transcript.test_steps_and_replies) (ticks=1)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/roman/work/personal/auteur/docs/milestones/night-4-authors/test_exchange.py", line 61, in test_steps_and_replies
+    changed("request", 13, lambda q: q["params"]["arguments"].update(ticks=t))
+    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/roman/work/personal/auteur/docs/milestones/night-4-authors/test_exchange.py", line 58, in changed
+    self.deny(rows)
+    ~~~~~~~~~^^^^^^
+  File "/home/roman/work/personal/auteur/docs/milestones/night-4-authors/test_exchange.py", line 35, in deny
+    self.assertFalse(audit(self.room, True)[0])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: True is not false
+
+======================================================================
+FAIL: test_steps_and_replies (__main__.Transcript.test_steps_and_replies) (ticks=396)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/roman/work/personal/auteur/docs/milestones/night-4-authors/test_exchange.py", line 61, in test_steps_and_replies
+    changed("request", 13, lambda q: q["params"]["arguments"].update(ticks=t))
+    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/roman/work/personal/auteur/docs/milestones/night-4-authors/test_exchange.py", line 58, in changed
+    self.deny(rows)
+    ~~~~~~~~~^^^^^^
+  File "/home/roman/work/personal/auteur/docs/milestones/night-4-authors/test_exchange.py", line 35, in deny
+    self.assertFalse(audit(self.room, True)[0])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: True is not false
+
+======================================================================
+FAIL: test_steps_and_replies (__main__.Transcript.test_steps_and_replies) (ticks=0)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/roman/work/personal/auteur/docs/milestones/night-4-authors/test_exchange.py", line 61, in test_steps_and_replies
+    changed("request", 13, lambda q: q["params"]["arguments"].update(ticks=t))
+    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/roman/work/personal/auteur/docs/milestones/night-4-authors/test_exchange.py", line 58, in changed
+    self.deny(rows)
+    ~~~~~~~~~^^^^^^
+  File "/home/roman/work/personal/auteur/docs/milestones/night-4-authors/test_exchange.py", line 35, in deny
+    self.assertFalse(audit(self.room, True)[0])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: True is not false
+
+======================================================================
+FAIL: test_steps_and_replies (__main__.Transcript.test_steps_and_replies) (ticks=-1)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/roman/work/personal/auteur/docs/milestones/night-4-authors/test_exchange.py", line 61, in test_steps_and_replies
+    changed("request", 13, lambda q: q["params"]["arguments"].update(ticks=t))
+    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/roman/work/personal/auteur/docs/milestones/night-4-authors/test_exchange.py", line 58, in changed
+    self.deny(rows)
+    ~~~~~~~~~^^^^^^
+  File "/home/roman/work/personal/auteur/docs/milestones/night-4-authors/test_exchange.py", line 35, in deny
+    self.assertFalse(audit(self.room, True)[0])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: True is not false
+
+======================================================================
+FAIL: test_steps_and_replies (__main__.Transcript.test_steps_and_replies) (ticks=395.0)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/roman/work/personal/auteur/docs/milestones/night-4-authors/test_exchange.py", line 61, in test_steps_and_replies
+    changed("request", 13, lambda q: q["params"]["arguments"].update(ticks=t))
+    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/roman/work/personal/auteur/docs/milestones/night-4-authors/test_exchange.py", line 58, in changed
+    self.deny(rows)
+    ~~~~~~~~~^^^^^^
+  File "/home/roman/work/personal/auteur/docs/milestones/night-4-authors/test_exchange.py", line 35, in deny
+    self.assertFalse(audit(self.room, True)[0])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: True is not false
+
+======================================================================
+FAIL: test_steps_and_replies (__main__.Transcript.test_steps_and_replies) (ticks=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/roman/work/personal/auteur/docs/milestones/night-4-authors/test_exchange.py", line 61, in test_steps_and_replies
+    changed("request", 13, lambda q: q["params"]["arguments"].update(ticks=t))
+    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/roman/work/personal/auteur/docs/milestones/night-4-authors/test_exchange.py", line 58, in changed
+    self.deny(rows)
+    ~~~~~~~~~^^^^^^
+  File "/home/roman/work/personal/auteur/docs/milestones/night-4-authors/test_exchange.py", line 35, in deny
+    self.assertFalse(audit(self.room, True)[0])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: True is not false
+
+======================================================================
+FAIL: test_steps_and_replies (__main__.Transcript.test_steps_and_replies)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/roman/work/personal/auteur/docs/milestones/night-4-authors/test_exchange.py", line 62, in test_steps_and_replies
+    changed("request", 16, lambda q: q["params"]["arguments"].update(ticks=2))
+    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/roman/work/personal/auteur/docs/milestones/night-4-authors/test_exchange.py", line 58, in changed
+    self.deny(rows)
+    ~~~~~~~~~^^^^^^
+  File "/home/roman/work/personal/auteur/docs/milestones/night-4-authors/test_exchange.py", line 35, in deny
+    self.assertFalse(audit(self.room, True)[0])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: True is not false
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.173s
+
+FAILED (failures=8)
+exit 1
+
+The same controls and the other tests after the change.
+
+$ python3 -B "$d"/test_exchange.py -v
+test_missing_one_reply (__main__.Transcript.test_missing_one_reply) ... ok
+test_post_outcome_edit (__main__.Transcript.test_post_outcome_edit) ... ok
+test_steps_and_replies (__main__.Transcript.test_steps_and_replies) ... ok
+test_stripped (__main__.Transcript.test_stripped) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.834s
+
+OK
+exit 0
+
+$ python3 -B "$d"/test_openings.py -v
+test_real_launcher_records_startup_errors (__main__.Openings.test_real_launcher_records_startup_errors) ... ok
+test_require_the_first_two (__main__.Openings.test_require_the_first_two) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 2.341s
+
+OK
+exit 0
+
+$ python3 -B "$d"/check_score.py
+backdated reply rejected
+repeated launch rejected
+response after exit rejected
+missing play keys rejected
+one outcome rejected
+failed exits rejected
+different versions rejected
+swapped recording rejected
+window and replay agreeing on the wrong hash rejected
+outer_error and a caption with error in it accepted as data
+error line before rejected
+error line during rejected
+error line after rejected
+unsuccessful exit rejected
+no status rejected
+extra status rejected
+wrong tick rejected
+different tick rejected
+short hash rejected
+different hash rejected
+different result rejected
+different score rejected
+reversed lines rejected
+exit 0
+
+$ python3 -B "$d"/timing.py first --originals
+Room  winning reply  losing reply  first pair  revision      same as submitted
+01      196.11764     198.20922   198.20922  f807166bc14d  False
+02      221.70837     229.45720   229.45720  ad321cd2e56f  False
+03      174.32171     179.28591   179.28591  6e3881fd8f59  False
+04      183.65456     199.51682   199.51682  a61661049c54  False
+05      226.01555     238.26531   238.26531  43767140d046  True
+06      260.56367     266.12124   266.12124  af48a415e23b  False
+07      201.84567     185.80358   201.84567  909048fd98f7  True
+08      250.75076     253.59854   253.59854  9e124d5b997e  True
+09      314.01220     302.00033   314.01220  bb069efb02c2  False
+10      229.54065     231.86223   231.86223  f2f146ab446a  False
+Guide SHA256 912127f0b57992ae1b303d5a06462671195d6d7cd2da2c8c9c13cb5c5ebb37d8
+Spread of UTC start minus monotonic start (UTC rounded to seconds) 0.836 s
+All 10 original room manifests, guide copies and transcripts matched
+Median of 10 first playable pairs 230.659712447 s
+exit 0
+
+$ python3 -B "$d"/openings.py first
+Room  starts    first                     second                    win,loss  pair
+01       13    (none)/unfinished         (none)/unfinished         4,5       False
+02       10    (none)/unfinished         win.log/won               2,3       False
+03       11    (none)/unfinished         win.log/won               2,3       False
+04        9    (none)/unfinished         (none)/unfinished         3,4       False
+05        6    (none)/unfinished         (none)/unfinished         4,5       False
+06       15    (none)/unfinished         (none)/unfinished         3,4       False
+07       10    (none)/unfinished         win.log/won               7,4       False
+08        9    (none)/unfinished         (none)/unfinished         5,6       False
+09       11    (none)/unfinished         (none)/unfinished         5,4       False
+10        9    (none)/unfinished         (none)/unfinished         4,5       False
+first first two starts proved both endings for 0/10 games
+exit 0
+
+$ python3 -B "$d"/score.py first
+01   198.21s  won  182 c35fae7f4c5618fa  lost   35 5321181275148a7f
+02   229.46s  won  700 c71ee9e3aee53fd0  lost  300 f9f7874cb16a26a4
+03   179.29s  won  570 66ffedabafe30e0b  lost  300 b115cc1b234ac4fd
+04   199.52s  won  360 7b868717d8ed360f  lost  360 4ad4e280141ec542
+05   238.27s  won 1920 5f2613aee09b07be  lost  420 defb302639bd1b5d
+06   266.12s  won  300 2f356b871f054dfd  lost  300 ef741e173120fb71
+07   201.85s  won  195 b2005607d0121c18  lost  225 3d023c29ec290dea
+08   253.60s  won  423 f7c04e7d91b353f4  lost 1830 671ab7b544fd3122
+09   314.01s  won 1111 5791cfdae5e3cae5  lost  289 8a8ed4ea6cf319e4
+10   231.86s  won  330 b8715aacd94aa5dd  lost  150 6c7f2fe432011975
+first 10/10 cold replay pairs
+Median time to both outcomes 230.66 s
+exit 0
+
+$ python3 -B "$d"/timing.py repeat --originals
+Room  winning reply  losing reply  first pair  revision      same as submitted
+01      215.10168     222.29821   222.29821  0fb24ebdfdc2  False
+02      263.38295     267.17014   267.17014  425564e2be73  False
+03      193.92965     208.64405   208.64405  082a13263e11  False
+04      205.27847     208.13596   208.13596  931896049f03  False
+05      259.38371     265.32201   265.32201  bb956845788c  True
+06      182.44992     191.96271   191.96271  65d37c487cb3  False
+07      213.75113     222.36936   222.36936  bf275b4c30cf  False
+08      300.44769     310.12397   310.12397  f6447a088f84  False
+09      271.83500     261.56808   271.83500  b8ef9ba8c06b  True
+10      172.12192     186.23656   186.23656  a47b73076d49  False
+Guide SHA256 1f12b6d342ae1619331253b545e3a6610d91306aa3ab882496e670139c4cccb8
+Spread of UTC start minus monotonic start (UTC rounded to seconds) 0.670 s
+All 10 original room manifests, guide copies and transcripts matched
+Median of 10 first playable pairs 222.333786699 s
+exit 0
+
+$ python3 -B "$d"/openings.py repeat
+Room  starts    first                     second                    win,loss  pair
+01       10    (none)/unfinished         (none)/unfinished         3,4       False
+02        8    (none)/unfinished         win.log/won               2,3       False
+03        9    (none)/unfinished         win.log/won               2,3       False
+04        7    (none)/unfinished         win.log/won               3,4       False
+05        7    (none)/unfinished         win.log/unfinished        3,4       False
+06       11    (none)/unfinished         win.log/won               2,4       False
+07       10    (none)/unfinished         (none)/unfinished         3,4       False
+08        9    (none)/unfinished         (none)/unfinished         3,4       False
+09        6    win.log/unfinished        win.log/won               4,3       False
+10       10    win.log/won               lose.log/lost             1,2       True
+repeat first two starts proved both endings for 1/10 games
+exit 0
+
+$ python3 -B "$d"/score.py repeat
+01   222.30s  won  253 31cdbf31a04da1cb  lost   29 5111892116b67a60
+02   267.17s  won  548 1ac45387ef3504bc  lost  163 80206c2c069e3654
+03   208.64s  won  447 ca248ef7ddf306aa  lost  144 99f8c38677838fe4
+04   208.14s  won  550 206c595d94e0f08e  lost  550 bb2d30ea6012bb49
+05   265.32s  won 1970 e6248ec7bce38936  lost  892 b3213114c0e20b26
+06   191.96s  won  240 0fa4ec109ea76470  lost  270 fa8f20b2bcb42fa0
+07 failed
+08   310.12s  won  306 2e95d1475864884e  lost 1830 b1e7a455509adfc4
+09   271.84s  won  960 58c7bfdb2e1a61db  lost  205 ee95e63983a2b45d
+10   186.24s  won  465 e2dcd0b463ad82f5  lost  100 a9d120a6b121ea0c
+repeat 9/10 cold replay pairs
+Median time to both outcomes 222.30 s
+exit 1
+
+$ python3 -B "$d"/timing.py new --originals
+Room  winning reply  losing reply  first pair  revision      same as submitted
+01      291.31677     256.54506   291.31677  e7d88a105eba  False
+02      280.61983     287.38116   287.38116  9579245989ea  False
+03      165.66942     168.42914   168.42914  6192ffa971e5  False
+04      368.04153     377.85971   377.85971  81234d74cb47  False
+05      222.80449     230.61693   230.61693  cd242ed844a4  False
+06      340.90306     313.87297   340.90306  1d4c0f3477d6  False
+07      346.87282     356.26770   356.26770  35b3ca69e1a8  False
+08      232.34383     245.84096   245.84096  6ce001e6fda2  False
+09      423.59358     426.59594   426.59594  2f59ee22e09e  False
+10      222.36637     257.35395   257.35395  5ad422b92a6c  False
+All ten unseen briefs frozen before dispatch at a9bbf9467ce500b4153aa2489241ea468a6d2919
+Guide SHA256 f7c2a98a043aafb2e5e5ac96551f51cb16efef287222c6027361482ed8f32720
+Spread of UTC start minus monotonic start (UTC rounded to seconds) 0.743 s
+All 10 original room manifests, guide copies and transcripts matched
+Median of 10 first playable pairs 289.348963395 s
+exit 0
+
+$ python3 -B "$d"/openings.py new
+Room  starts    first                     second                    win,loss  pair
+01       14    (none)/exit               (none)/unfinished         6,3       False
+02        7    (none)/unfinished         win.log/won               2,3       False
+03        8    win.log/unfinished        win.log/won               2,3       False
+04       13    (none)/unfinished         win.log/unfinished        3,5       False
+05       11    (none)/unfinished         win.log/won               2,3       False
+06       17    (none)/unfinished         (none)/unfinished         6,5       False
+07       10    (none)/unfinished         (none)/unfinished         3,4       False
+08        8    (none)/unfinished         win.log/won               2,3       False
+09       12    (none)/unfinished         (none)/unfinished         7,8       False
+10       10    win.log/exit              win.log/won               2,4       False
+new first two starts proved both endings for 0/10 games
+exit 0
+
+$ python3 -B "$d"/score.py new
+01   291.32s  won  930 ffc09d2d475c1e99  lost   28 8a9810e45d0d98aa
+02   287.38s  won  514 9fb5f3a083c4f646  lost  634 315f01e1745525ea
+03   168.43s  won  351 30b90886c2d6d373  lost  441 3ba751f5acb73dff
+04   377.86s  won  515 af133399b9f3b697  lost  287 e85cf8d2585e6f63
+05   230.62s  won  932 7facbf63be91cd38  lost 1080 6bdd9233575b2c0b
+06   340.90s  won  624 c981d54d3e592468  lost  552 61990e392d2da76d
+07   356.27s  won 1361 90b4595709a3d512  lost  595 e94179a7e12c0ba6
+08   245.84s  won  438 2bad03698802f70e  lost  421 8b86c8137b03a3db
+09   426.60s  won  360 544a9f8074a7339e  lost  291 2a201de4122d9140
+10   257.35s  won  326 38cb4ae56c2f526d  lost 1235 d7d518ecdb1dbcf8
+new 10/10 cold replay pairs
+Median time to both outcomes 289.35 s
+exit 0
+
+$ python3 -B "$d"/timing.py strict --originals
+Room  winning reply  losing reply  first pair  revision      same as submitted
+01      279.10711     292.25095   292.25095  44a8eb14527d  False
+02      284.24034     295.06765   295.06765  cad8c4b7bff1  False
+03      309.40507     288.75575   309.40507  9e5dc4c3e319  False
+04      287.19973     295.04759   295.04759  a7d15660f9f2  False
+05      255.73061     272.21464   272.21464  f402e7905978  False
+06      338.14045     354.70731   354.70731  7b55b9c39554  False
+07      245.82329     264.35516   264.35516  cafb54fb98c6  True
+08      301.17683     317.93120   317.93120  087aa68b8cc5  False
+09      375.58345     391.97324   391.97324  2164d40d2fe2  False
+10      336.72434     352.66741   352.66741  5e7791cb9216  False
+Engine SHA256 77b01fc5c2d8d56586b6439a5a12792bfd6b168c4092f1f4a9cc1789b618c936
+All ten unseen briefs frozen before dispatch at 3e2824ba31430acd332da13c0eb95d39f444b274
+Guide SHA256 3cfe1b20ff7e08114deb5fab0293bfbc89eb5f8f92a3c1a53595810d1cde7892
+Spread of UTC start minus monotonic start (UTC rounded to seconds) 0.731 s
+All 10 original room manifests, guide copies and transcripts matched
+Median of 10 first playable pairs 302.236358192 s
+exit 0
+
+$ python3 -B "$d"/openings.py strict
+Room  starts    first                     second                    win,loss  pair
+01        5    win.log/won               lose.log/lost             1,2       True
+02       10    win.log/exit              win.log/won               2,3       False
+03        7    win.log/exit              lose.log/lost             3,2       False
+04        9    win.log/won               lose.log/lost             1,2       True
+05        7    win.log/won               lose.log/lost             1,2       True
+06        5    win.log/won               lose.log/lost             1,2       True
+07        4    win.log/won               lose.log/lost             1,2       True
+08        8    win.log/won               lose.log/lost             1,2       True
+09        6    win.log/won               lose.log/lost             1,2       True
+10        5    win.log/won               lose.log/lost             1,2       True
+strict first two starts proved both endings for 8/10 games
+exit 1
+
+$ python3 -B "$d"/score.py strict
+01 failed 01 final files unproven
+02   295.07s  won  575 a20062dcd068291b  lost 1530 2be6c6011a1586cc
+03   309.41s  won  502 04fe62a2745e718a  lost  502 13cda6f01c43ec3c
+04   295.05s  won 1160 8dd67ae2d8078282  lost  599 85f4b739f2cc61a2
+05   272.21s  won  474 849e0ec3c0d84efa  lost  390 40ef4571d8b078c5
+06   354.71s  won 1202 f2bc0ddffd58c937  lost  922 abe7715e743e9e72
+07   264.36s  won  667 19432d2ad337a848  lost  763 4ab645077dcf5d7e
+08   317.93s  won 1091 e021e2f0c97435e5  lost 1800 faaf1364295f575b
+09 failed 09 final files unproven
+10 failed 10 final files unproven
+strict 7/10 cold replay pairs
+Median time to both outcomes 295.07 s
+exit 1
+
+The repeat group initially failed on the recorded final winning
+reply for 07. The same author's later cold proof, already in the
+original tape, passed. Preserve score-before-review.json and use
+the first clean channel for this final version. No change to its
+earliest proven revision or time.
+
+$ python3 -B "$d"/score.py repeat 7 --collect
+07   222.37s  won  360 aef91df99ebb009f  lost  360 4f937cb13e9f6f6f
+repeat 1/1 cold replay pairs
+Median time to both outcomes 222.37 s
+exit 0
+
+$ python3 -B "$d"/score.py repeat
+01   222.30s  won  253 31cdbf31a04da1cb  lost   29 5111892116b67a60
+02   267.17s  won  548 1ac45387ef3504bc  lost  163 80206c2c069e3654
+03   208.64s  won  447 ca248ef7ddf306aa  lost  144 99f8c38677838fe4
+04   208.14s  won  550 206c595d94e0f08e  lost  550 bb2d30ea6012bb49
+05   265.32s  won 1970 e6248ec7bce38936  lost  892 b3213114c0e20b26
+06   191.96s  won  240 0fa4ec109ea76470  lost  270 fa8f20b2bcb42fa0
+07   222.37s  won  360 aef91df99ebb009f  lost  360 4f937cb13e9f6f6f
+08   310.12s  won  306 2e95d1475864884e  lost 1830 b1e7a455509adfc4
+09   271.84s  won  960 58c7bfdb2e1a61db  lost  205 ee95e63983a2b45d
+10   186.24s  won  465 e2dcd0b463ad82f5  lost  100 a9d120a6b121ea0c
+repeat 10/10 cold replay pairs
+Median time to both outcomes 222.33 s
+exit 0
+
+$ python3 -B "$d"/delivery.py
+01 won 3 897 e5baa53197b2097a independent MCP + live. Author channel 1928347 status 15 added []
+01 won 3 898 e5baa53197b2097a independent MCP + live. Author channel 1928347 status 17 added []
+01 lost 2 2800 f118f28b2afb5b7b independent MCP + live. Author channel 1928031 status 12 added ['check.log']
+01 lost 2 2801 f118f28b2afb5b7b independent MCP + live. Author channel 1928031 status 14 added ['check.log']
+09 won 2 441 6619cac180f27133 independent MCP + live. Author channel 1974284 status 18 added ['test.log']
+09 won 2 442 6619cac180f27133 independent MCP + live. Author channel 1974284 status 20 added ['test.log']
+09 won 2 510 a459faa8dfe67f17 independent MCP + live. Author channel 1974284 status 22 added ['test.log']
+09 lost 0 531 50b279fabad10af2 independent MCP + live. Author channel 1974960 status 12 added []
+09 lost 0 532 50b279fabad10af2 independent MCP + live. Author channel 1974960 status 14 added []
+09 lost 0 600 50b279fabad10af2 independent MCP + live. Author channel 1974960 status 16 added []
+10 won 3 349 17dc7ee14a509de9 independent MCP + live. Author channel 1977754 status 14 added ['replay_check.log']
+10 won 3 350 17dc7ee14a509de9 independent MCP + live. Author channel 1977754 status 16 added ['replay_check.log']
+10 lost 2 1135 e853f579bb860d44 independent MCP + live. Author channel 1978066 status 14 added []
+10 lost 2 1136 e853f579bb860d44 independent MCP + live. Author channel 1978066 status 16 added []
+Three deliveries remain uncertified. All six submitted routes matched through the last status.
+exit 0
+
+$ python3 -B "$d"/endpoints.py
+01 first won channel 1924425 14 endpoints matched clean
+01 first lost channel 1924990 9 endpoints matched clean
+01 submitted won channel 1928347 14 endpoints matched clean
+01 submitted lost channel 1928031 11 endpoints matched added a log, rejected
+02 first won channel 1924910 14 endpoints matched clean
+02 first lost channel 1925874 11 endpoints matched clean
+02 submitted won channel 1931191 9 endpoints matched clean
+02 submitted lost channel 1931448 11 endpoints matched clean
+03 first lost channel 1925585 20 endpoints matched clean
+03 first won channel 1926847 18 endpoints matched clean
+03 submitted won channel 1928869 5 endpoints matched clean
+03 submitted lost channel 1929055 5 endpoints matched clean
+04 first won channel 1943842 14 endpoints matched clean
+04 first lost channel 1945137 7 endpoints matched clean
+04 submitted won channel 1946432 14 endpoints matched clean
+04 submitted lost channel 1948375 6 endpoints matched clean
+05 first won channel 1942924 13 endpoints matched clean
+05 first lost channel 1943766 11 endpoints matched clean
+05 submitted won channel 1945575 13 endpoints matched clean
+05 submitted lost channel 1949400 2 endpoints matched clean
+06 first won channel 1949281 14 endpoints matched clean
+06 first lost channel 1950855 8 endpoints matched clean
+06 submitted won channel 1953233 12 endpoints matched clean
+06 submitted lost channel 1953307 10 endpoints matched clean
+07 first won channel 1959804 16 endpoints matched clean
+07 first lost channel 1960812 19 endpoints matched clean
+07 submitted won channel 1959804 16 endpoints matched clean
+07 submitted lost channel 1960812 19 endpoints matched clean
+08 first won channel 1962715 17 endpoints matched clean
+08 first lost channel 1964696 12 endpoints matched clean
+08 submitted won channel 1965655 13 endpoints matched clean
+08 submitted lost channel 1965932 12 endpoints matched clean
+09 first won channel 1971469 19 endpoints matched clean
+09 first lost channel 1972729 10 endpoints matched clean
+09 submitted won channel 1974284 19 endpoints matched added a log, rejected
+09 submitted lost channel 1974960 13 endpoints matched clean
+10 first won channel 1976510 17 endpoints matched clean
+10 first lost channel 1977108 14 endpoints matched clean
+10 submitted won channel 1977754 14 endpoints matched added a log, rejected
+10 submitted lost channel 1978066 14 endpoints matched clean
+38 distinct channels. 509 observations including repeated roles {'status': 187, 'film': 184, 'step': 138}
+exit 0
+
+$ python3 -B "$d"/mechanics.py
+01 first
+won keeper and lenses match after every tap, [4, 3, 4] pushes to [(4, 0), (7, 1), (1, 6)]
+lost keeper and lenses match after every tap, [4, 3, 3] pushes to [(4, 0), (7, 1), (0, 4)]
+keeper backed away one tile, lens stayed put
+01 submitted
+won keeper and lenses match after every tap, [4, 3, 4] pushes to [(4, 0), (7, 1), (1, 6)]
+lost keeper and lenses match after every tap, [4, 3, 3] pushes to [(4, 0), (7, 1), (0, 4)]
+keeper backed away one tile, lens stayed put
+02 first
+485 measured poses, 120 consecutive in focus, max offset 9.85 degrees. Last-tick correction in the wrong direction lost with 119.
+02 submitted
+485 measured poses, 120 consecutive in focus, max offset 9.85 degrees. Last-tick correction in the wrong direction lost with 119.
+03 first
+three orders match their reference layer depths. Reversed the same stamps, 11755 print pixels changed, one sheet spoiled.
+03 submitted
+three orders match their reference layer depths. Reversed the same stamps, 11755 print pixels changed, one sheet spoiled.
+04 first
+1160 poses clear all five obstacles, smallest gap per obstacle in m [0.535, 0.56, 0.365, 0.29, 0.265]
+P2 hauls once for 20 ticks then leaves. lost 400 5bf3b69341a43517
+P2 hauls once for 21 ticks then leaves. won 500 c20826c30f35a0d0
+P2 hauls once for 39 ticks then leaves. won 500 3dee82098106943b
+FAIL first P2 can leave before the first obstacle after one press of [21, 39] ticks.
+Two hauls, no lowering. won 600 65c486173b857554 same state as the recorded win True
+FAIL first Two upward presses earn both bells without lowering.
+truss detour won 500 3dee82098106943b
+FAIL first The bridge let the line through on the detour.
+04 submitted
+1160 poses clear all five obstacles, smallest gap per obstacle in m [0.535, 0.56, 0.365, 0.29, 0.265]
+P2 hauls once for 20 ticks then leaves. lost 400 e6137bcc47db2832
+P2 hauls once for 21 ticks then leaves. won 500 67e1ea92231c3472
+P2 hauls once for 39 ticks then leaves. won 500 bef3df901a796ea9
+FAIL submitted P2 can leave before the first obstacle after one press of [21, 39] ticks.
+Two hauls, no lowering. won 600 8dd67ae2d8078282 same state as the recorded win True
+FAIL submitted Two upward presses earn both bells without lowering.
+truss detour lost 100 54c173bbc447e76d
+05 first
+6 nights balanced, stored power consumed [5, 2, 0] coins remaining 0 misplaced cell failed on night 2. Overspending and double refunds denied.
+05 submitted
+6 nights balanced, stored power consumed [5, 2, 0] coins remaining 0 misplaced cell failed on night 2. Overspending and double refunds denied.
+06 first
+32 approaching notes within 11.1 px. Sound matches every strike. 100 and 150 BPM. Held chord and 300 ms delay lost.
+Two notes each 11 ticks late. Misses [2, 4] ending lost 0 48d0797e7b98298b
+FAIL first Two late notes must cost exactly two misses.
+06 submitted
+32 approaching notes within 11.1 px. Sound matches every strike. 100 and 150 BPM. Held chord and 300 ms delay lost.
+Two notes each 11 ticks late. Misses [1, 2] ending won 30 7e319707ed57bd37
+07 first
+19 distinct projected cells, every rotation matches, arch complete, 2 moves left. Overlap and off-frame placements rejected.
+07 submitted
+19 distinct projected cells, every rotation matches, arch complete, 2 moves left. Overlap and off-frame placements rejected.
+08 first
+six 48-tick preps, six moving tray catches, three exact recipes. A 47-tick portion stayed put. Wrong pot lost. Interrupting either cook served zero.
+Cook 1 stops after the first recipe. 1 served at tick 678, lost 1 984b9ec621ab247c
+Cook 2 stops after the first recipe. 1 served at tick 678, lost 1 e16ab5999a7366ca
+08 submitted
+six 48-tick preps, six moving tray catches, three exact recipes. A 47-tick portion stayed put. Wrong pot lost. Interrupting either cook served zero.
+Cook 1 stops after the first recipe. 1 served at tick 678, lost 1 02c606311ad90143
+Cook 2 stops after the first recipe. 1 served at tick 678, lost 1 39d75c9cef9a319d
+09 first
+Vault. 1296 possibilities reduced by visible lamps to [132, 10, 2, 1, 1] three wrong-place clues tested, AAAA scored 2+0, turn six won or lost by one letter, turn seven refused, previous answer fails on reset.
+09 submitted
+Vault. 1296 possibilities reduced by visible lamps to [132, 10, 2, 1, 1] three wrong-place clues tested, AAAA scored 2+0, turn six won or lost by one letter, turn seven refused, previous answer fails on reset.
+10 first
+Bells. Three close approaches (tick, bell, gap in m) [(169, 'lit_high', 0.063), (274, 'lit_right', 0.077), (349, 'lit_left', 0.042)] rising flippers [(253, 'right'), (325, 'left')] drains [395, 715, 1135] removing either stroke blocks the win, three passive launches lose 1.
+10 submitted
+Bells. Three close approaches (tick, bell, gap in m) [(169, 'lit_high', 0.063), (274, 'lit_right', 0.077), (349, 'lit_left', 0.042)] rising flippers [(253, 'right'), (325, 'left')] drains [395, 715, 1135] removing either stroke blocks the win, three passive launches lose 1.
+20 revisions checked, 3 failed [(4, 'first', ['P2 can leave before the first obstacle after one press of [21, 39] ticks.', 'Two upward presses earn both bells without lowering.', 'The bridge let the line through on the detour.']), (4, 'submitted', ['P2 can leave before the first obstacle after one press of [21, 39] ticks.', 'Two upward presses earn both bells without lowering.']), (6, 'first', ['Two late notes must cost exactly two misses.'])]
+exit 1
+
+$ python3 -B "$d"/test_review_audio.py -v
+test_changed_cue_or_terminal_hash_rejected_before_encoding (__main__.Sound.test_changed_cue_or_terminal_hash_rejected_before_encoding) ... ok
+test_equal_length_foreign_video_fails_even_with_real_cues (__main__.Sound.test_equal_length_foreign_video_fails_even_with_real_cues) ... ok
+test_timing_interpolation_overlap_and_bounds (__main__.Sound.test_timing_interpolation_overlap_and_bounds) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 25.355s
+
+OK
+exit 0
+
+$ python3 -B "$d"/review_audio.py --verify 1
+01 928 frames unchanged, 36 cues, correlations 0.999993 0.999992 2078969e3485af8bd636a158ab1d0bbdc2b73e07e34b28cf2836204cc9221ab3
+exit 0
+
+$ python3 -B "$d"/review_audio.py --verify 2
+02 606 frames unchanged, 23 cues, correlations 0.999978 0.999982 9ef2d298c05cce4790f3e389cdce96f1f7af66caaf80c285860e695598228f3e
+exit 0
+
+$ python3 -B "$d"/review_audio.py --verify 3
+03 533 frames unchanged, 17 cues, correlations 0.999920 0.999927 dda468929b68bac8677e16230edf7e7c2ba9d87f9221e854f9a32e56638d4f54
+exit 0
+
+$ python3 -B "$d"/review_audio.py --verify 4
+04 1191 frames unchanged, 3 cues, correlations 0.999997 0.999998 ed7bb682ce4e74f0c693bf4db464bf311ad7ac0e1c4471f22290b2d36bade18c
+exit 0
+
+$ python3 -B "$d"/review_audio.py --verify 5
+05 505 frames matched, no sound requested fb3ce225bbc7aa605d9da288af33c96a04648bb5aae7994c4bed96fdc5c94e5c
+exit 0
+
+$ python3 -B "$d"/review_audio.py --verify 6
+06 1233 frames unchanged, 69 cues, correlations 0.999928 0.999998 dbf57fbf9e5732fcee9fd9494bbdfb86ef4016a33e306afea8b25b40afa6a73e
+exit 0
+
+$ python3 -B "$d"/review_audio.py --verify 7
+07 698 frames unchanged, 10 cues, correlations 0.999985 0.999993 da3833f5125631b74968d97d4c638002017357579010f868a595909613c8884e
+exit 0
+
+$ python3 -B "$d"/review_audio.py --verify 8
+08 1122 frames unchanged, 30 cues, correlations 0.999970 0.999955 65c2ab0962b88f39740691b8a939cc9cb7bbd5a7374bbdb5f1138cc03bc96e91
+exit 0
+
+$ python3 -B "$d"/review_audio.py --verify 9
+09 472 frames unchanged, 28 cues, correlations 0.999969 0.999999 f6934ad394318d06c46c464a9e7e98e046fa9aee7b23494bddb44f760051d6aa
+exit 0
+
+$ python3 -B "$d"/review_audio.py --verify 10
+10 380 frames unchanged, 7 cues, correlations 0.999960 0.999983 569feb7a2266adbd8665aa054c707dbe35d6d3a28e1935f8124223e3e09b9976
+exit 0
+
+Re-encoding in temporary folders with review_audio.render, with and without game sounds.
+10 380 frames unchanged, 7 cues, correlations 0.999960 0.999983 569feb7a2266adbd8665aa054c707dbe35d6d3a28e1935f8124223e3e09b9976
+10 new review copy matches published bytes
+05 505 frames matched, no sound requested fb3ce225bbc7aa605d9da288af33c96a04648bb5aae7994c4bed96fdc5c94e5c
+05 new review copy matches published bytes

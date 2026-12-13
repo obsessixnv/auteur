@@ -1,0 +1,349 @@
+# Skywire | both masts share the same five pitches.
+world.gravity 0 0 0
+value.beats 6
+value.period 180
+value.margin 0.16
+value.caught 0
+value.seconds 3
+value.amber 0
+value.blue 0
+value.miss 0
+value.orbit 0.46
+value.stops 5
+
+# Rings in metres. The initial formation requires cooperation.
+value.x1 0
+value.y1 2.25
+value.x2 -3
+value.y2 -2.625
+value.x3 3
+value.y3 0.375
+value.x4 0
+value.y4 -2.25
+value.x5 3
+value.y5 -0.375
+value.x6 -3
+value.y6 -1.875
+
+1.body static
+1.shape box 26 15 0.25
+1.position 0 0 -1.25
+1.colour 0.018 0.035 0.082
+
+# The mast heights define the distance between the outside stops.
+2.body static
+2.shape box 0.1 6 0.14
+2.position -6 0 -0.62
+2.colour 0.97 0.29 0.12
+3.body static
+3.shape box 0.1 6 0.14
+3.position 6 0 -0.62
+3.colour 0.03 0.67 0.96
+
+10.body dynamic
+10.shape ball 0.345
+10.position -6 0 0
+10.colour 1 0.37 0.13
+11.body dynamic
+11.shape ball 0.345
+11.position 6 0 0
+11.colour 0.1 0.87 1
+
+50.view 28
+50.position 0 0 24
+50.target 0 0 0
+60.label SKYWIRE
+60.position 0 4.93 0
+60.size 0.55
+61.label RINGS  {caught} OF {beats}
+61.position -4.1 4.12 0
+61.size 0.32
+62.label BEAT IN  {seconds}
+62.position 4.1 4.12 0
+62.size 0.32
+63.label P1   W S
+63.position -6 -4.15 0
+63.size 0.32
+64.label P2   UP DOWN
+64.position 6 -4.15 0
+64.size 0.32
+65.label THREAD THE GOLD RING ON THE BEAT
+65.position 0 -5.08 0
+65.size 0.3
+
+# Mast stops and fine staff lines.
+
+70.body static
+70.shape box 11.8 0.028 0.038
+70.position 0 -3.00000000 -0.83
+70.colour 0.095 0.17 0.28
+
+80.body static
+80.shape box 0.72 0.12 0.1
+80.position -6 -3.00000000 -0.43
+80.colour 1 0.39 0.12
+
+90.body static
+90.shape box 0.72 0.12 0.1
+90.position 6 -3.00000000 -0.43
+90.colour 0.05 0.76 1
+
+71.body static
+71.shape box 11.8 0.028 0.038
+71.position 0 -1.50000000 -0.83
+71.colour 0.095 0.17 0.28
+
+81.body static
+81.shape box 0.72 0.12 0.1
+81.position -6 -1.50000000 -0.43
+81.colour 1 0.39 0.12
+
+91.body static
+91.shape box 0.72 0.12 0.1
+91.position 6 -1.50000000 -0.43
+91.colour 0.05 0.76 1
+
+72.body static
+72.shape box 11.8 0.028 0.038
+72.position 0 0.00000000 -0.83
+72.colour 0.095 0.17 0.28
+
+82.body static
+82.shape box 0.72 0.12 0.1
+82.position -6 0.00000000 -0.43
+82.colour 1 0.39 0.12
+
+92.body static
+92.shape box 0.72 0.12 0.1
+92.position 6 0.00000000 -0.43
+92.colour 0.05 0.76 1
+
+73.body static
+73.shape box 11.8 0.028 0.038
+73.position 0 1.50000000 -0.83
+73.colour 0.095 0.17 0.28
+
+83.body static
+83.shape box 0.72 0.12 0.1
+83.position -6 1.50000000 -0.43
+83.colour 1 0.39 0.12
+
+93.body static
+93.shape box 0.72 0.12 0.1
+93.position 6 1.50000000 -0.43
+93.colour 0.05 0.76 1
+
+74.body static
+74.shape box 11.8 0.028 0.038
+74.position 0 3.00000000 -0.83
+74.colour 0.095 0.17 0.28
+
+84.body static
+84.shape box 0.72 0.12 0.1
+84.position -6 3.00000000 -0.43
+84.colour 1 0.39 0.12
+
+94.body static
+94.shape box 0.72 0.12 0.1
+94.position 6 3.00000000 -0.43
+94.colour 0.05 0.76 1
+
+# Each bead keeps its x position as the cable tilts.
+
+100.body dynamic
+100.shape ball 0.115
+100.position -5.5 0.00000000 0
+100.colour 0.81 0.99 1
+
+101.body dynamic
+101.shape ball 0.115
+101.position -5 0.00000000 0
+101.colour 0.81 0.99 1
+
+102.body dynamic
+102.shape ball 0.115
+102.position -4.5 0.00000000 0
+102.colour 0.81 0.99 1
+
+103.body dynamic
+103.shape ball 0.115
+103.position -4 0.00000000 0
+103.colour 0.81 0.99 1
+
+104.body dynamic
+104.shape ball 0.115
+104.position -3.5 0.00000000 0
+104.colour 0.81 0.99 1
+
+105.body dynamic
+105.shape ball 0.115
+105.position -3 0.00000000 0
+105.colour 0.81 0.99 1
+
+106.body dynamic
+106.shape ball 0.115
+106.position -2.5 0.00000000 0
+106.colour 0.81 0.99 1
+
+107.body dynamic
+107.shape ball 0.115
+107.position -2 0.00000000 0
+107.colour 0.81 0.99 1
+
+108.body dynamic
+108.shape ball 0.115
+108.position -1.5 0.00000000 0
+108.colour 0.81 0.99 1
+
+109.body dynamic
+109.shape ball 0.115
+109.position -1 0.00000000 0
+109.colour 0.81 0.99 1
+
+110.body dynamic
+110.shape ball 0.115
+110.position -0.5 0.00000000 0
+110.colour 0.81 0.99 1
+
+111.body dynamic
+111.shape ball 0.115
+111.position 0 0.00000000 0
+111.colour 0.81 0.99 1
+
+112.body dynamic
+112.shape ball 0.115
+112.position 0.5 0.00000000 0
+112.colour 0.81 0.99 1
+
+113.body dynamic
+113.shape ball 0.115
+113.position 1 0.00000000 0
+113.colour 0.81 0.99 1
+
+114.body dynamic
+114.shape ball 0.115
+114.position 1.5 0.00000000 0
+114.colour 0.81 0.99 1
+
+115.body dynamic
+115.shape ball 0.115
+115.position 2 0.00000000 0
+115.colour 0.81 0.99 1
+
+116.body dynamic
+116.shape ball 0.115
+116.position 2.5 0.00000000 0
+116.colour 0.81 0.99 1
+
+117.body dynamic
+117.shape ball 0.115
+117.position 3 0.00000000 0
+117.colour 0.81 0.99 1
+
+118.body dynamic
+118.shape ball 0.115
+118.position 3.5 0.00000000 0
+118.colour 0.81 0.99 1
+
+119.body dynamic
+119.shape ball 0.115
+119.position 4 0.00000000 0
+119.colour 0.81 0.99 1
+
+120.body dynamic
+120.shape ball 0.115
+120.position 4.5 0.00000000 0
+120.colour 0.81 0.99 1
+
+121.body dynamic
+121.shape ball 0.115
+121.position 5 0.00000000 0
+121.colour 0.81 0.99 1
+
+122.body dynamic
+122.shape ball 0.115
+122.position 5.5 0.00000000 0
+122.colour 0.81 0.99 1
+
+# Ring centre given by the current target.
+
+200.body dynamic
+200.shape ball 0.14
+200.position 0.46 2.25000000 0.3
+200.colour 1 0.76 0.04
+
+201.body dynamic
+201.shape ball 0.14
+201.position 0.325269 2.57526912 0.3
+201.colour 1 0.76 0.04
+
+202.body dynamic
+202.shape ball 0.14
+202.position 2.81669e-17 2.71000000 0.3
+202.colour 1 0.76 0.04
+
+203.body dynamic
+203.shape ball 0.14
+203.position -0.325269 2.57526912 0.3
+203.colour 1 0.76 0.04
+
+204.body dynamic
+204.shape ball 0.14
+204.position -0.46 2.25000000 0.3
+204.colour 1 0.76 0.04
+
+205.body dynamic
+205.shape ball 0.14
+205.position -0.325269 1.92473088 0.3
+205.colour 1 0.76 0.04
+
+206.body dynamic
+206.shape ball 0.14
+206.position -8.45006e-17 1.79000000 0.3
+206.colour 1 0.76 0.04
+
+207.body dynamic
+207.shape ball 0.14
+207.position 0.325269 1.92473088 0.3
+207.colour 1 0.76 0.04
+
+# Label bands, tinted by player.
+300.body static
+300.shape box 15.8 1.6 0.12
+300.position 0 4.65 -0.5
+300.colour 0.83 0.95 0.99
+301.body static
+301.shape box 15.8 0.74 0.12
+301.position 0 -5.15 -0.5
+301.colour 0.83 0.95 0.99
+302.body static
+302.shape box 4.15 0.74 0.12
+302.position -6.03 -4.18 -0.5
+302.colour 1 0.68 0.37
+303.body static
+303.shape box 4.15 0.74 0.12
+303.position 6.03 -4.18 -0.5
+303.colour 0.36 0.88 1
+
+# Green confirms a lock. A miss shows a red cross.
+304.body dynamic
+304.shape box 0.46 0.14 0.1
+304.position -0.2 -4.15 -2.1
+304.rotation 0 0 -0.38268343 0.92387953
+304.colour 0.1 1 0.4
+305.body dynamic
+305.shape box 0.77 0.14 0.1
+305.position 0.18 -4.04 -2.45
+305.rotation 0 0 0.38268343 0.92387953
+305.colour 0.1 1 0.4
+306.body dynamic
+306.shape box 0.86 0.15 0.11
+306.position 0 -4.14 -2.8
+306.rotation 0 0 -0.38268343 0.92387953
+306.colour 1 0.1 0.03
+307.body dynamic
+307.shape box 0.86 0.15 0.11
+307.position 0 -4.14 -3.15
+307.rotation 0 0 0.38268343 0.92387953
+307.colour 1 0.1 0.03
+world.complete

@@ -1,0 +1,129 @@
+from pathlib import Path
+import os,sys,subprocess as sp,tarfile,shlex,re,time,json,shutil
+root=Path(os.environ['SCRATCH'])
+base=root/'night3'
+hist=root/'history'
+src=Path(os.environ['PROJECT'])
+logs=root/'logs'
+hist.mkdir(exist_ok=True)
+(hist/'.git').mkdir(exist_ok=True)
+index=hist/'scratch-tracked.txt'
+
+def extract(rev):
+    print(time.asctime(), 'git archive',rev,flush=True)
+    old=set(index.read_text().splitlines()) if index.exists() else set()
+    seen=set()
+    dirty=0
+    p=sp.Popen(['git','-C',str(src),'archive',rev],stdout=sp.PIPE)
+    with tarfile.open(fileobj=p.stdout,mode='r|') as t:
+        for member in t:
+            if member.isdir(): continue
+            assert member.isfile() and '..' not in Path(member.name).parts and not Path(member.name).is_absolute()
+            seen.add(member.name)
+            path=hist/member.name
+            data=t.extractfile(member).read()
+            if path.exists() and path.read_bytes()==data: continue
+            path.parent.mkdir(parents=True,exist_ok=True)
+            path.write_bytes(data)
+            dirty+=1
+    assert p.wait()==0
+    for name in old-seen:
+        (hist/name).unlink(missing_ok=True)
+    index.write_text('\n'.join(sorted(seen)))
+    (hist/'scratch-revision.txt').write_text(rev)
+    print(len(seen),'files verified,',dirty,'changed,',len(old-seen),'removed',flush=True)
+def run(key,args,env=None):
+    cmd=shlex.split(args)
+    out=logs/(key+'.log')
+    print(time.asctime(),key,shlex.join(cmd),flush=True)
+    with out.open('w') as stream:
+        r=sp.run(cmd,cwd=hist,env=env,stdout=stream,stderr=sp.STDOUT,timeout=2400)
+    data=out.read_text()
+    summary=[sum(map(int,col)) for col in zip(*re.findall(r'test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored',data))]
+    print(time.asctime(),key,'exit',r.returncode,summary,'skips',data.count('SKIPPED:'),re.findall(r'^test (\S+) \.\.\. FAILED$',data,re.M),flush=True)
+    if r.returncode and not summary: print(data[-2000:],flush=True)
+    return r.returncode
+def suite(key,targets,tests=''):
+    return run(key,'cargo test --locked --workspace --no-fail-fast '+' '.join(arg if arg.startswith('--') else '--test '+arg for arg in targets.split())+' -- '+tests+' --nocapture')
+def save_engine(rev):
+    target=root/'binaries'
+    target.mkdir(exist_ok=True)
+    if run('build-'+rev,'cargo build --locked --workspace --bin eng')==0:
+        sp.run(['cp','-a','--reflink=always',hist/'target/debug/eng',target/rev],check=True)
+if __name__=='__main__':
+    stages=['6aaf31a','bdc63a1','14c895e','92780ce','85209e9','5f29c35','7a32e58','4657f2a','a5eb382','34885da','5a74a05','713b060','605f684','85c2ed9','4a382e5','91ddb01','ab29641','a84a080','2a90592','0d4bb01']
+    for rev in sys.argv[1:] or stages:
+        extract(rev)
+        if rev=='6aaf31a':
+            suite('03-'+rev,'m4 m5 store')
+        if rev=='bdc63a1':
+            suite('04-'+rev,'--bin=eng play m5')
+        if rev=='14c895e':
+            suite('05-'+rev,'--lib m5')
+            save_engine(rev)
+        if rev=='92780ce':
+            suite('06-'+rev,'spread m4')
+            save_engine(rev)
+        if rev=='85209e9':
+            suite('07-'+rev,'rules store render')
+        if rev=='5f29c35':
+            suite('07-'+rev,'--lib models render film play store')
+        if rev=='7a32e58':
+            suite('08-'+rev,'--lib m4 rules film store play')
+        if rev=='4657f2a':
+            suite('09-traffic-'+rev,'--lib m5','the_line_separates clients_show_the_hosts_world three_clients_at_40')
+            suite('09-'+rev,'profile film render')
+            save_engine(rev)
+            tmp=root/'item9';tmp.mkdir(exist_ok=True)
+            for name in ['games','scenes','docs']:
+                shutil.copytree(hist/name,tmp/name,dirs_exist_ok=True)
+            sp.run(['cp','-a','--reflink=always',base/'node_modules',tmp],check=True)
+        if rev=='a5eb382':
+            suite('10-'+rev,'store judges m4 m1')
+        if rev=='34885da':
+            suite('11-'+rev,'m4 m5 store','m4_ m5_a_review reach_fixes invalid_set live_and_mcp_review the_director_can_decide')
+        if rev=='5a74a05':
+            path=hist/'scenes/scale.rs'
+            clean=path.read_text()
+            assert clean.count('vel {vx} 0.3 0')==1
+            print('Reconstructing 0.12 m/s fixture at 5a74a05, only vertical drift differs')
+            try:
+                path.write_text(clean.replace('vel {vx} 0.3 0','vel {vx} 0.12 0'))
+                suite('12-slow-drift','scale')
+            finally:
+                path.write_text(clean)
+            suite('12-'+rev,'scale')
+        if rev in ['713b060','605f684']:
+            focus='the_line_separates clients_show_the_hosts_world three_clients_at_40 three_views_of_five_hundred'
+            if rev=='605f684': focus+=' on_a_perfect_link'
+            suite('13-'+rev,'--lib m5 traffic',focus)
+            if rev=='605f684':
+                path=hist/'crates/net/src/state.rs'
+                clean=path.read_text()
+                assert clean.count('pub const INTERVAL: u64 = 1;')==1
+                print('Reconstructing 30 Hz intermediate trial, 605f684 with only INTERVAL 1 -> 2')
+                try:
+                    path.write_text(clean.replace('pub const INTERVAL: u64 = 1;','pub const INTERVAL: u64 = 2;'))
+                    suite('13-30Hz-trial','--lib m5 traffic',focus)
+                finally:
+                    path.write_text(clean)
+        if rev=='85c2ed9':
+            suite('13-'+rev,'--lib m5 traffic link play')
+        if rev=='4a382e5':
+            suite('14-'+rev,'--lib rules render spread play --bin=eng')
+        if rev=='91ddb01':
+            suite('16-'+rev,'--bin=eng film play')
+        if rev=='ab29641':
+            suite('17-'+rev,'walk judges rules')
+        if rev=='a84a080':
+            suite('18-'+rev,'recipes models film render')
+        if rev=='2a90592':
+            suite('20-'+rev,'--bin=eng m1')
+            budget=hist/'crates/script/src/budget.rs'
+            case=(base/'crates/script/src/budget.rs').read_text().split('#[test]\nfn the_last_context_joins')[1]
+            case='#[test]\nfn the_last_context_joins'+case
+            case=case.replace('WATCH.with_borrow(|watch| Arc::downgrade(&watch.upgrade().unwrap().signal))','WATCH.with(|watch| Arc::downgrade(&watch.signal))')
+            budget.write_text(budget.read_text()+'\n'+case)
+            suite('20-watchdog-before','--lib','the_last_context_joins')
+        if rev=='0d4bb01':
+            suite('20-'+rev,'--lib rules m3 m4 spread math')

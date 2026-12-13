@@ -1,0 +1,47 @@
+137 engine, test and build files matched 4d07ca9
+before cargo test --workspace --locked --no-fail-fast --bin=eng --lib --test ball_motor --test capture --test effects --test jitter --test judges --test local --test m4 --test models --test rules --test skins --test values -- --nocapture --test-threads=1
+before exit 0 passed 118 failed 0
+01 cargo test --workspace --locked --no-fail-fast --test ball_motor -- --nocapture --test-threads=1
+01 exit 101 passed 2 failed 2 a_relative_target_survives_a_restore_and_a_sign_flip the_diagonal_limit_applies_to_the_whole_couple_even_after_sleep
+02 cargo test --workspace --locked --no-fail-fast --test capture --test rules --test values -- --nocapture --test-threads=1
+02 exit 101 passed 38 failed 1 a_single_held_action_keeps_its_edges_over_an_empty_epoch
+03 cargo test --workspace --locked --no-fail-fast --test effects -- --nocapture --test-threads=1
+03 exit 101 passed 1 failed 3 guests_see_the_launch_at_the_shown_tick_even_if_they_join_in_the_middle no_future_launch_in_files_snapshots_or_transactions the_impact_triggers_once_and_particles_never_touch_the_solver
+04 cargo test --workspace --locked --no-fail-fast --test judges -- --nocapture --test-threads=1
+04 exit 101 passed 12 failed 1 an_early_miss_survives_later_good_and_missing_measurements
+05 cargo test --workspace --locked --no-fail-fast --test judges -- --nocapture --test-threads=1
+05 exit 101 passed 12 failed 1 observations_several_ticks_apart_cannot_establish_a_planted_foot
+06 cargo test --workspace --locked --no-fail-fast --test models -- --nocapture --test-threads=1
+06 exit 101 passed 2 failed 1 a_stretched_mesh_still_has_unit_normals_perpendicular_to_its_faces
+07 cargo test --workspace --locked --no-fail-fast --test skins -- --nocapture --test-threads=1
+07 exit 101 passed 2 failed 1 a_joint_shifted_in_depth_cannot_bind_the_hiker
+08 cargo test --workspace --locked --no-fail-fast --test rules -- --nocapture --test-threads=1
+08 exit 101 passed 24 failed 1 the_declaration_alone_makes_a_mutable_outer_binding_invalid
+09 cargo test --workspace --locked --no-fail-fast --test rules -- --nocapture --test-threads=1
+09 exit 101 passed 24 failed 1 one_backspace_deletes_a_non_bmp_character_across_a_saved_frame
+10 cargo test --workspace --locked --no-fail-fast --test m4 -- --nocapture --test-threads=1
+10 exit 101 passed 12 failed 1 the_director_can_decide_after_the_film_process_exits
+11 cargo test --workspace --locked --no-fail-fast --test m4 -- --nocapture --test-threads=1
+11 exit 101 passed 12 failed 1 the_agent_files_both_reach_fixes_and_does_neither
+12 cargo test --workspace --locked --no-fail-fast --lib -- --nocapture --test-threads=1
+12 exit 101 passed 20 failed 1 state::tests::only_changed_bodies_and_fields_travel_including_signed_zero
+13 cargo test --workspace --locked --no-fail-fast --test local -- --nocapture --test-threads=1
+13 exit 101 passed 0 failed 1 three_guests_first_tap_delayed_seat_and_an_odd_final_tick
+14 cargo test --workspace --locked --no-fail-fast --test jitter -- --nocapture --test-threads=1
+14 exit 101 passed 3 failed 1 a_seat_alone_cannot_start_a_continuous_stick_on_the_loading_screen
+15 cargo test --workspace --locked --no-fail-fast --lib -- --nocapture --test-threads=1
+15 exit 101 passed 20 failed 1 skin::every_bone_follows_the_correct_body_and_reloading_drops_the_old_mesh
+16 cargo test --workspace --locked --no-fail-fast --lib -- --nocapture --test-threads=1
+16 exit 101 passed 20 failed 1 effects::tests::both_emitters_follow_a_side_wall_and_leave_the_surface
+17 cargo test --workspace --locked --no-fail-fast --lib -- --nocapture --test-threads=1
+17 exit 101 passed 20 failed 1 controls::the_guide_predicts_the_exact_character_budget
+18 cargo test --workspace --locked --no-fail-fast --bin=eng -- --nocapture --test-threads=1
+18 exit 101 passed 12 failed 1 highlight::soundtrack::tests::carry_in_a_tail_clip_at_the_end_and_sum_before_limiting
+19 cargo test --workspace --locked --no-fail-fast --bin=eng -- --nocapture --test-threads=1
+19 exit 101 passed 12 failed 1 play::controller::gamepad_events_use_the_games_key_table_and_release_cleanly
+20 cargo test --workspace --locked --no-fail-fast --bin=eng -- --nocapture --test-threads=1
+20 exit 101 passed 12 failed 1 highlight::tests::result_window_needs_a_full_readable_second_and_obeys_the_score
+137 engine, test and build files matched 4d07ca9
+after cargo test --workspace --locked --no-fail-fast --bin=eng --lib --test ball_motor --test capture --test effects --test jitter --test judges --test local --test m4 --test models --test rules --test skins --test values -- --nocapture --test-threads=1
+after exit 0 passed 118 failed 0
+Detected 20 of 20 missed []

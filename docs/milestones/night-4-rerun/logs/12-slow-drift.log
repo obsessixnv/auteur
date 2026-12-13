@@ -1,0 +1,21 @@
+Compiling kernel v0.1.0 (<repo>/target/night4/e3/history/crates/kernel)
+    Finished `test` profile [optimized + debuginfo] target(s) in 2.97s
+     Running tests/scale.rs (target/debug/build/kernel/cf150dc83d4b3e7a/out/scale-cf150dc83d4b3e7a)
+
+running 1 test
+
+thread 'moving_worlds_repeat_every_tick' (1393629) panicked at crates/kernel/tests/scale.rs:33:21:
+500 bodies, tick 32, body 11 stopped moving or became invalid
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test moving_worlds_repeat_every_tick ... FAILED
+
+failures:
+
+failures:
+    moving_worlds_repeat_every_tick
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+error: test failed, to rerun pass `-p kernel --test scale`
+error: 1 target failed:
+    `-p kernel --test scale`

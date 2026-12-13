@@ -1,0 +1,78 @@
+bdc63a1 0 seconds 0 0
+host
+player 1 body 11 position [0.031999025, 0.4, -0.75]
+player 2 body 12 position [-0.012999643, 0.4, 0.75]
+outcome won 2
+ok tick 180 hash 8c34a636f9f50097
+join
+player 1 body 11 position [0.031999025, 0.4, -0.75]
+player 2 body 12 position [-0.012999643, 0.4, 0.75]
+outcome won 2
+ok tick 180 from host
+recorded ['0 1 +x', '22 2 +x=-1', '32 1 -x', '55 2 -x']
+replay 8c34a636f9f50097
+bdc63a1 4.5 seconds 0 0
+host
+player 1 body 11 position [0.031999025, 0.4, -0.75]
+player 2 body 12 position [2.0, 0.4, 0.75]
+ok tick 180 hash 7081aaea3e09cc7d
+join
+player 1 body 11 position [0.031999025, 0.4, -0.75]
+player 2 body 12 position [2.0, 0.4, 0.75]
+ok tick 180 from host
+recorded ['0 1 +x', '32 1 -x']
+replay 7081aaea3e09cc7d
+f06d633 0 seconds 0 0
+host
+player 1 body 11 position [0.031999025, 0.4, -0.75]
+player 2 body 12 position [-0.024999328, 0.4, 0.75]
+outcome won 2
+ok tick 180 hash 40a320b8cb146bc0
+join
+player 1 body 11 position [0.031999025, 0.4, -0.75]
+player 2 body 12 position [-0.024999328, 0.4, 0.75]
+outcome won 2
+ok tick 180 from host
+recorded ['0 1 +x', '14 2 +x=-1', '32 1 -x', '64 2 -x']
+replay 40a320b8cb146bc0
+f06d633 4.5 seconds 0 0
+host
+player 1 body 11 position [0.031999025, 0.4, -0.75]
+player 2 body 12 position [2.0, 0.4, 0.75]
+ok tick 180 hash 7081aaea3e09cc7d
+join
+player 1 body 11 position [0.031999025, 0.4, -0.75]
+player 2 body 12 position [2.0, 0.4, 0.75]
+ok tick 180 from host
+recorded ['0 1 +x', '32 1 -x']
+replay 7081aaea3e09cc7d
+8d3b7ed 0 seconds 0 0
+host
+player 1 body 11 position [0.031999025, 0.4, -0.75]
+player 2 body 12 position [-0.031999025, 0.4, 0.75]
+outcome won 2
+ok tick 180 hash 47f530fa2b699855
+join
+player 1 body 11 position [0.031999025, 0.4, -0.75]
+player 2 body 12 position [-0.031999025, 0.4, 0.75]
+outcome won 2
+ok tick 180 from host hash 47f530fa2b699855
+stderr b'' b'local player 2 of 2\n'
+recorded ['0 1 +session_players=2 +x', '0 2 +x=-1', '32 1 -x', '32 2 -x']
+replay 47f530fa2b699855
+8d3b7ed 4.5 seconds 0 0
+host
+player 1 body 11 position [0.031999025, 0.4, -0.75]
+player 2 body 12 position [-0.031999025, 0.4, 0.75]
+outcome won 2
+ok tick 180 hash 47f530fa2b699855
+join
+player 1 body 11 position [0.031999025, 0.4, -0.75]
+player 2 body 12 position [-0.031999025, 0.4, 0.75]
+outcome won 2
+ok tick 180 from host hash 47f530fa2b699855
+stderr b'' b'local player 2 of 2\n'
+recorded ['0 1 +session_players=2 +x', '0 2 +x=-1', '32 1 -x', '32 2 -x']
+replay 47f530fa2b699855
+missing guest controls [('bdc63a1', 4.5), ('f06d633', 4.5)]
+current guest actions, win and host hash preserved through the pause

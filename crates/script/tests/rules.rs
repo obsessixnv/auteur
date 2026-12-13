@@ -586,3 +586,365 @@ fn rule_files_share_code_through_reference_lines() {
         files.iter().map(|f| &f.0).collect::<Vec<_>>()
     );
 }
+
+#[test]
+fn the_type_checker_has_no_date_constructor_or_date_type() {
+    let dir = work("no_date");
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("clock.ts"), "rule('clock', w => {\n  const now: Date = new Date();\n  w.report('wrong', Date.now());\n});").unwrap();
+    let err = compile(&dir, &work("no_date_out")).unwrap_err().to_string();
+    println!("{err}");
+    for line in ["clock.ts(2,", "clock.ts(3,"] {
+        assert!(
+            err.lines().any(|e| e.contains(line) && e.contains("Date")),
+            "{err}"
+        );
+    }
+}
+
+#[test]
+fn an_endless_rule_is_interrupted_by_name_without_committing_the_tick() {
+    let mut kernel = yard();
+    let before = kernel.state_hash();
+    let mut rules = Rules::load(&js(
+        "loop.js",
+        "
+        rule('a', w => w.set('turns', 42));
+        rule('endless', w => { try { for (;;) {} } catch (e) {} });
+        rule('z', w => w.report('wrong'));
+    ",
+    ))
+    .unwrap();
+    let err = rules
+        .run(&mut kernel, &Input::default())
+        .unwrap_err()
+        .to_string();
+    println!("{err}");
+    assert!(
+        err.contains("rule \"endless\"") && err.contains("budget"),
+        "{err}"
+    );
+    assert_eq!(kernel.tick(), 0);
+    assert_eq!(kernel.state_hash(), before);
+    assert!(kernel.snapshot().edits.is_empty());
+    // Termination must be cleared on this same isolate.
+    play(&mut kernel, "rule('fixed', w => w.set('turns', 7));", 1).unwrap();
+    assert_eq!(kernel.structure().values["turns"], 7.0);
+}
+
+#[test]
+fn outside_state_is_refused_when_the_set_loads_including_shared_files() {
+    for source in [
+        "let count = 0; rule('a', w => w.set('turns', ++count));",
+        "var count; rule('a', w => { count = w.tick; });",
+        "const box = { n: 0 }; rule('a', w => { box.n++; });",
+        "const stack = []; rule('a', w => stack.push(w.tick));",
+        "const data = { scores: [] }; rule('a', w => { const alias = data.scores; alias.push(w.tick); });",
+        "const run = (() => { let n = 0; return w => n++; })(); rule('a', run);",
+        "rule('a', w => { globalThis.state = w.tick; });",
+        "rule('a', w => { Math.saved = w.tick; });",
+        "function escape() { let n = 0; return () => n++; } rule('a', escape());",
+    ] {
+        let Err(err) = Rules::load(&js("bad.js", source)) else {
+            panic!("loaded {source}")
+        };
+        assert!(err.to_string().contains("outside a rule"), "{err}");
+    }
+    let mut files = js("library.js", "const shared = {n: 0};");
+    files.extend(js("game.js", "rule('a', w => { shared.n = w.tick; });"));
+    let Err(err) = Rules::load(&files) else {
+        panic!("mutable shared data loaded")
+    };
+    assert!(
+        err.to_string().contains("game.js") && err.to_string().contains("outside state"),
+        "{err}"
+    );
+
+    // Local variables, literal constants, helpers and misleading comments are fine.
+    let mut kernel = yard();
+    play(
+        &mut kernel,
+        "/* let saved = 0 */ const rates = [1, 2]; function add(x) { let y = x; return ++y; }
+        rule('a', w => { let n = 0; for (const r of rates) n += r; w.set('turns', add(n)); });",
+        2,
+    )
+    .unwrap();
+    assert_eq!(kernel.structure().values["turns"], 4.0);
+}
+
+#[test]
+fn a_rule_reads_linear_and_angular_velocity_separately() {
+    let mut kernel = yard();
+    kernel
+        .apply(&[kernel::Edit::parse("set 12 vel 1 -2 3 angvel -4 5 -6", 1).unwrap()])
+        .unwrap();
+    play(
+        &mut kernel,
+        "
+        rule('spin', w => {
+            const {velocity: v, angularVelocity: a} = w.body(12);
+            if (v.x !== 1 || v.y !== -2 || v.z !== 3) throw new Error('velocity');
+            if (a.x !== -4 || a.y !== 5 || a.z !== -6) throw new Error('angular velocity');
+        });
+    ",
+        1,
+    )
+    .unwrap();
+}
+
+#[test]
+fn rules_can_create_and_measure_a_capsule() {
+    let mut k = yard();
+    play(&mut k,r#"
+        rule("pill", w => {
+          if (w.tick === 0) {
+            w.add({id: 55, moves: true, position: {x:-4, y:0.75, z:0},
+                   shape: { kind:"capsule", radius:0.25, length:1 }});
+            return;
+          }
+          const s = w.body(55).shape;
+          if (s.kind !== "capsule" || s.length !== 1 || s.radius !== 0.25) throw Error("capsule shape");
+          if (w.tick > 2 && !w.touching(55, 1)) throw Error("no floor contact");
+        });
+    "#,12).unwrap();
+}
+
+#[test]
+fn a_sound_is_published_only_after_the_entire_tick_is_valid() {
+    for (bad, expected) in [
+        ("w.sound('missing')", "unknown sound `missing`"),
+        ("w.sound('not a name')", "expected a lower-case name"),
+        ("w.remove(999)", "999"),
+        ("throw Error('abort')", "abort"),
+    ] {
+        let text = format!("rule('bells',w=>{{w.set('turns',7);w.sound('high'); {bad};}});");
+        let mut rules = Rules::load(&js("sound.js", &text)).unwrap();
+        let mut kernel = yard();
+        let start = kernel.state_hash();
+        let err = rules
+            .run_with_sounds(&mut kernel, &Input::default(), |name| name == "high")
+            .unwrap_err()
+            .to_string();
+        assert!(err.contains(expected), "{bad}: {err}");
+        assert_eq!(kernel.tick(), 0);
+        assert_eq!(kernel.state_hash(), start);
+    }
+    let mut kernel = yard();
+    let mut rules = Rules::load(&js(
+        "notes.js",
+        "rule('z',w=>w.sound('low'));rule('a',w=>{w.sound('high');w.sound('high');});",
+    ))
+    .unwrap();
+    let cues = rules
+        .run_with_sounds(&mut kernel, &Input::default(), |_| true)
+        .unwrap();
+    assert_eq!(
+        cues.iter().map(|c| c.to_string()).collect::<Vec<_>>(),
+        ["sound 0 high", "sound 0 high", "sound 0 low"]
+    );
+}
+
+#[test]
+fn controls_use_one_players_edges_and_survive_a_snapshot_between_characters() {
+    let code = r#"
+        rule("ui", w => {
+            if (w.tick > 3) return;
+            const entered = w.textField("user","A # B", { x:0, y:0, width:100, height:20 }, 2);
+            if (entered.submitted && entered.text === "A 🚲#") w.report("signed", 7);
+            if (w.button("ok", "Go", { x:100, y:0, width:80, height:20 }, 2)) {
+                w.set("hits", w.value("hits")+1);
+            }
+        });
+    "#;
+    let mut rules = Rules::load(&js("ui.js", code)).unwrap();
+    let mut k = Kernel::new(&Scene::parse("value hits 0").unwrap());
+    let mut step = |k: &mut Kernel, line: &str| {
+        let input = Input::parse(line).unwrap();
+        rules.run(k, &input).unwrap();
+        k.step(input);
+    };
+    step(
+        &mut k,
+        "1:pointer_click 1:text_0=97 2:pointer_down 2:pointer_x=100",
+    );
+    assert_eq!(k.structure().values["hits"], 1.);
+    assert!(!k.structure().typing(2));
+    step(&mut k, "2:pointer_down 2:pointer_x=101");
+    assert_eq!(k.structure().values["hits"], 1.);
+    step(
+        &mut k,
+        "2:pointer_click 2:text_0=65 2:text_1=32 2:text_2=120",
+    );
+    assert!(k.structure().typing(2));
+    assert_eq!(k.structure().controls["user"].text.as_deref(), Some("A x"));
+    let snapshot = Snapshot::parse(&k.snapshot().to_text()).unwrap();
+    let mut copy = Kernel::restore(&snapshot).unwrap();
+    assert_eq!(copy.state_hash(), k.state_hash());
+    let mut changed = k.structure().clone();
+    changed.controls.get_mut("user").unwrap().text = Some("B".into());
+    assert_ne!(Kernel::new(&changed).state_hash(), k.state_hash());
+    for k in [&mut k, &mut copy] {
+        step(k, "2:text_0=-1 2:text_1=128690 2:text_2=35 2:text_3=-2");
+        assert_eq!(k.structure().outcome.as_ref().unwrap().score, 7.);
+        assert!(!k.structure().typing(2));
+        step(k, "1:x");
+        assert!(k.structure().controls.is_empty());
+    }
+    assert_eq!(copy.state_hash(), k.state_hash());
+}
+
+#[test]
+fn broken_controls_cannot_leave_partial_ui_or_overlapping_focus() {
+    for (second, want) in [
+        ("w.button('first','x',r)", "unique name"),
+        ("w.button('other','x',{...r,x:640})", "bounds"),
+        ("w.textField('second','b',r)", "overlapping fields"),
+    ] {
+        let text = format!(
+            "rule('ui',w=>{{const r={{x:0,y:0,width:20,height:30}}; w.textField('first','a',r); {second};}});"
+        );
+        let mut rules = Rules::load(&js("test.js", &text)).unwrap();
+        let mut k = Kernel::new(&Scene::default());
+        let hash = k.state_hash();
+        let err = rules
+            .run(&mut k, &Input::parse("1:pointer_click").unwrap())
+            .unwrap_err();
+        assert!(err.to_string().contains(want), "{err}");
+        assert_eq!(k.state_hash(), hash);
+        assert!(k.structure().controls.is_empty());
+    }
+}
+
+#[test]
+fn spins_accumulate_after_stop_without_changing_a_pose_or_resetting_the_judges() {
+    let code = "rule('motor', w => {
+        const b = w.body(11);
+        b.spin(0.5, 0, 0.25);
+        if (!w.tick) { b.stop(); b.push(0, 0.2, 0); }
+        b.spin(0.5, 0, -0.25);
+    });";
+    let mut rules = Rules::load(&js("motor.js", code)).unwrap();
+    let mut k = yard();
+    let state = |k: &mut Kernel| k.bodies().into_iter().find(|b| b.id == 11).unwrap();
+    let start = state(&mut k);
+    rules.run(&mut k, &Input::default()).unwrap();
+    let b = state(&mut k);
+    assert_eq!(b.position, start.position);
+    assert_eq!(b.rotation, start.rotation);
+    assert_eq!(b.angular_velocity, [1., 0., 0.]);
+    assert_eq!(b.linear_velocity, [0., 0.2, 0.]);
+    k.step(Input::default());
+    let before = state(&mut k).angular_velocity;
+    rules.run(&mut k, &Input::default()).unwrap();
+    assert_eq!(
+        state(&mut k).angular_velocity,
+        [before[0] + 1., before[1], before[2]]
+    );
+    assert!(k.disturbed_at().is_none());
+    let hash = k.state_hash();
+    let mut bad = Rules::load(&js(
+        "bad.js",
+        "rule('bad', w => w.body(11).spin(1, NaN, 0));",
+    ))
+    .unwrap();
+    assert!(
+        bad.run(&mut k, &Input::default())
+            .unwrap_err()
+            .to_string()
+            .contains("finite")
+    );
+    assert_eq!(k.state_hash(), hash);
+}
+
+/// A snapshot right at the epoch boundary has no replay inputs.
+/// The previous tick is still needed for edges, even for one held key.
+#[test]
+fn a_single_held_action_keeps_its_edges_over_an_empty_epoch() {
+    let code = r#"
+        rule("edges", w => {
+            const p = w.player(2);
+            if (p.pressed("pick")) w.set("picks",w.value("picks")+1);
+            if (p.released("pick")) w.set("drops",w.value("drops")+1);
+        });
+    "#;
+    let scene = Scene::parse("value picks 0\nvalue drops 0").unwrap();
+    let mut k = Kernel::with_epoch_ticks(&scene, 2);
+    let mut rules = Rules::load(&js("edges.js", code)).unwrap();
+    let mut step = |k: &mut Kernel, line: &str| {
+        let input = Input::parse(line).unwrap();
+        rules.run(k, &input).unwrap();
+        k.step(input);
+    };
+    step(&mut k, "1:look");
+    step(&mut k, "2:pick");
+    let text = k.snapshot().to_text();
+    for (next, picks, drops) in [("2:pick", 1., 0.), ("1:look", 1., 1.)] {
+        let mut copy = Kernel::restore(&Snapshot::parse(&text).unwrap()).unwrap();
+        step(&mut copy, next);
+        let counts = &copy.structure().values;
+        assert_eq!(
+            (counts["picks"], counts["drops"]),
+            (picks, drops),
+            "{next} after {text}"
+        );
+    }
+}
+
+/// Refuse storage at declaration time, even without an obvious write
+/// in the rule. A separate assignment check already catches ++count.
+#[test]
+fn the_declaration_alone_makes_a_mutable_outer_binding_invalid() {
+    for keyword in ["let", "var"] {
+        let source = format!("{keyword} amount = 3; rule('score', w => w.set('turns', amount));");
+        let Err(err) = Rules::load(&js("outside.js", &source)) else {
+            panic!("accepted a mutable {keyword} binding outside the rule")
+        };
+        let text = err.to_string();
+        assert!(
+            text.contains("outside.js") && text.contains("mutable outside state"),
+            "{text}"
+        );
+    }
+    let mut kernel = yard();
+    play(
+        &mut kernel,
+        "const amount = 3; rule('score', w => w.set('turns', amount));",
+        1,
+    )
+    .unwrap();
+    assert_eq!(kernel.structure().values["turns"], 3.);
+}
+
+/// V8 strings are UTF-16. The UI limit and Backspace count Unicode scalars.
+#[test]
+fn one_backspace_deletes_a_non_bmp_character_across_a_saved_frame() {
+    let mut rules = Rules::load(&js(
+        "whole.js",
+        r#"
+        rule("whole", w => {
+            const field = w.textField("line","Type",{x:0,y:0,width:140,height:24});
+            if (field.submitted && field.text === "AZ") w.report("won");
+        });
+    "#,
+    ))
+    .unwrap();
+    let mut k = Kernel::new(&Scene::parse("value answers 0").unwrap());
+    let mut step = |k: &mut Kernel, line: &str| {
+        let input = Input::parse(line).unwrap();
+        rules.run(k, &input).unwrap();
+        k.step(input);
+    };
+    step(&mut k, "1:pointer_click 1:text_0=65 1:text_1=128690");
+    assert_eq!(k.structure().controls["line"].text.as_deref(), Some("A🚲"));
+    let mut restored = Kernel::restore(&Snapshot::parse(&k.snapshot().to_text()).unwrap()).unwrap();
+    for world in [&mut k, &mut restored] {
+        step(world, "1:text_0=-1");
+        assert_eq!(
+            world.structure().controls["line"].text.as_deref(),
+            Some("A")
+        );
+        step(world, "1:text_0=90 1:text_1=-2");
+        assert_eq!(world.structure().outcome.as_ref().unwrap().result, "won");
+    }
+    assert_eq!(k.state_hash(), restored.state_hash());
+}

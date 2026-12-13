@@ -1,0 +1,14 @@
+0 1 +down
+8 1 -down
+20 1 +up
+25 1 -up
+36 1 +left
+99 1 -left
+112 1 +pointer_inside +pointer_click +pointer_x=360 +pointer_y=335
+113 1 -pointer_inside -pointer_click -pointer_x -pointer_y
+140 1 +right
+163 1 -right
+168 1 +up
+173 1 -up
+188 1 +retry
+192 1 -retry

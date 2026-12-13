@@ -1,0 +1,66 @@
+# Same red clay, three finishes. A moving yellow marble casts a fourth shadow.
+world.gravity 0 -9.81 0
+1.body static
+1.shape box 16 0.3 13
+1.position 0 -0.15 0
+1.colour 0.68 0.85 0.82
+1.roughness 0.97
+
+2.body static
+2.shape box 2.45 0.7 2.4
+2.position -2.72 0.35 -0.65
+2.colour 0.99 0.91 0.74
+3.body static
+3.shape box 2.45 1.15 2.4
+3.position 0 0.575 -0.65
+3.colour 0.99 0.91 0.74
+4.body static
+4.shape box 2.45 1.6 2.4
+4.position 2.72 0.8 -0.65
+4.colour 0.99 0.91 0.74
+
+10.body static
+10.shape ball 0.91
+10.position -2.72 1.61 -0.65
+10.colour 0.96 0.26 0.17
+10.roughness 0.18
+11.body static
+11.shape ball 0.91
+11.position 0 2.06 -0.65
+11.colour 0.96 0.26 0.17
+11.roughness 0.47
+12.body static
+12.shape ball 0.91
+12.position 2.72 2.51 -0.65
+12.colour 0.96 0.26 0.17
+12.roughness 1
+
+20.body dynamic
+20.shape ball 0.34
+20.position -4.35 0.5 2
+20.velocity 3.5 4.7 0
+20.angular_velocity 0 0 -5
+20.colour 1 0.66 0.08
+20.roughness 0.25
+21.body static
+21.shape box 24 3.2 0.35
+21.position 0 1.6 -3.1
+21.colour 0.09 0.4 0.45
+22.body static
+22.shape box 24 0.13 0.44
+22.position 0 3.26 -3.09
+22.colour 0.98 0.78 0.3
+
+30.label 0.18
+30.position -2.72 0.44 0.85
+30.size 0.24
+31.label 0.47
+31.position 0 0.68 0.85
+31.size 0.24
+32.label 1.00
+32.position 2.72 0.9 0.85
+32.size 0.24
+90.view 28
+90.position -3.5 5.85 12.5
+90.target 0 1.3 0.1
+world.complete

@@ -46,6 +46,11 @@ pub enum BodyKind {
 pub enum Shape {
     Box([f32; 3]),
     Ball(f32),
+    /// Along local Y. The length excludes the two hemispheres.
+    Capsule {
+        radius: f32,
+        length: f32,
+    },
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -58,6 +63,10 @@ pub struct SceneBody {
     pub linear_velocity: [f32; 3],
     pub angular_velocity: [f32; 3],
     pub driven: Option<f32>,
+    /// Kilograms. None keeps the collider's density-based default.
+    pub mass: Option<f32>,
+    /// Input stream for external test loads in newtons.
+    pub load: Option<u32>,
     /// The player whose input drives the body, if it is driven.
     pub player: u32,
 }
@@ -77,6 +86,8 @@ pub struct SceneJoint {
     pub anchor1: [f32; 3],
     pub anchor2: [f32; 3],
     pub kind: SceneJointKind,
+    pub motor: Option<crate::Motor>,
+    pub ball_motor: Option<crate::BallMotor>,
 }
 
 /// A place the world is seen from. The simulation does not use it.
@@ -99,12 +110,18 @@ pub struct Outcome {
 #[derive(Clone, Debug, PartialEq)]
 pub struct Scene {
     pub gravity: [f32; 3],
+    pub substeps: crate::Substeps,
+    pub contacts: crate::ContactMode,
     /// Sorted by stable ID.
     pub bodies: Vec<SceneBody>,
     /// Sorted by stable ID.
     pub joints: Vec<SceneJoint>,
     /// Named numbers: state of the world that is not a body.
     pub values: BTreeMap<String, f64>,
+    /// A rule recreates the visible controls each tick.
+    pub controls: BTreeMap<String, crate::Control>,
+    /// Visible bursts and their launch ticks, oldest first.
+    pub effects: Vec<crate::Effect>,
     /// Sorted by stable ID.
     pub views: Vec<View>,
     pub outcome: Option<Outcome>,
@@ -115,9 +132,13 @@ impl Default for Scene {
     fn default() -> Self {
         Scene {
             gravity: [0.0, -9.81, 0.0],
+            substeps: crate::Substeps::default(),
+            contacts: crate::ContactMode::default(),
             bodies: Vec::new(),
             joints: Vec::new(),
             values: BTreeMap::new(),
+            controls: BTreeMap::new(),
+            effects: Vec::new(),
             views: Vec::new(),
             outcome: None,
         }
@@ -203,25 +224,73 @@ impl<'a> Tokens<'a> {
 }
 
 impl Scene {
+    pub fn typing(&self, player: u32) -> bool {
+        self.controls
+            .values()
+            .any(|c| c.player == player && c.text.is_some() && c.active)
+    }
+
     pub fn load(path: &std::path::Path) -> Result<Self> {
         let text = std::fs::read_to_string(path)
             .map_err(|e| format!("cannot read scene {}: {e}", path.display()))?;
         Self::parse(&text)
     }
 
+    /// A standalone scene starts at tick zero, before any rules have run.
     pub fn parse(text: &str) -> Result<Self> {
+        let scene = Self::parse_at(text, 0)?;
+        if !scene.effects.is_empty() {
+            return Err("a standalone scene cannot contain an effect launch".into());
+        }
+        Ok(scene)
+    }
+
+    /// The clock travels beside the scene in snapshots and host messages.
+    /// A cold fork can include an edit applied just before the next step.
+    pub fn parse_at(text: &str, tick: u64) -> Result<Self> {
         let mut scene = Scene::default();
+        let mut contacts_declared = false;
         for (n, line) in text.lines().enumerate() {
             let mut t = Tokens::new(line, n + 1);
             let Some(head) = t.it.next() else { continue };
             match head {
                 "gravity" => scene.gravity = t.arr()?,
+                "substeps" => scene.substeps = crate::Substeps::parse(&mut t)?,
+                "contacts" => {
+                    // A scene has one initial mode. Ordered edits to it in a
+                    // snapshot's replay timeline are parsed independently.
+                    if contacts_declared {
+                        return Err(t.err("contacts given twice"));
+                    }
+                    scene.contacts = crate::ContactMode::parse(&mut t)?;
+                    contacts_declared = true;
+                }
                 "body" => scene.bodies.push(parse_body(&mut t)?),
                 "joint" => scene.joints.push(parse_joint(&mut t)?),
                 "value" => {
                     let name = t.name()?;
                     if scene.values.insert(name.to_string(), t.f64()?).is_some() {
                         return Err(t.err(&format!("value `{name}` is given twice")));
+                    }
+                }
+                "effect" => {
+                    let event = crate::Effect::parse(&mut t)?;
+                    if event.tick > tick {
+                        return Err(t.err("effect launch is in the future"));
+                    }
+                    if tick - event.tick > event.kind.ticks() {
+                        return Err(t.err("effect has already expired"));
+                    }
+                    scene.emit(event)?;
+                }
+                "control" => {
+                    let name = t.name()?.to_string();
+                    if scene
+                        .controls
+                        .insert(name, crate::Control::parse(&mut t)?)
+                        .is_some()
+                    {
+                        return Err(t.err("duplicate control name"));
                     }
                 }
                 "view" => scene.views.push(parse_view(&mut t)?),
@@ -251,7 +320,18 @@ impl Scene {
         if let Some(w) = ids.windows(2).find(|w| w[0] == w[1]) {
             return Err(format!("stable ID {} is used twice", w[0]).into());
         }
+        for b in &self.bodies {
+            if b.mass.is_some_and(|m| !m.is_finite() || m <= 0.) || b.load == Some(0) {
+                return Err(format!("body {}: mass and load stream must be positive", b.id).into());
+            }
+        }
         for j in &self.joints {
+            if let Some(m) = j.ball_motor {
+                m.check(j.id, j.kind)?;
+            }
+            if let Some(m) = j.motor {
+                m.check(j.id, j.kind)?;
+            }
             for b in [j.body1, j.body2] {
                 if self.bodies.binary_search_by_key(&b, |x| x.id).is_err() {
                     return Err(format!("joint {} names missing body {b}", j.id).into());
@@ -279,10 +359,16 @@ pub(crate) fn nums(vs: &[f32]) -> String {
 }
 
 impl Scene {
-    /// Writes the scene as text that [`Scene::parse`] reads back to an equal value.
+    /// Round trip a live scene with [`Scene::parse_at`] and its tick.
     pub fn to_text(&self) -> String {
         let mut o = String::new();
         writeln!(o, "gravity{}", nums(&self.gravity)).unwrap();
+        if self.substeps != crate::Substeps::default() {
+            writeln!(o, "substeps {}", self.substeps.count()).unwrap();
+        }
+        if self.contacts != crate::ContactMode::default() {
+            writeln!(o, "contacts {}", self.contacts.word()).unwrap();
+        }
         for b in &self.bodies {
             writeln!(o, "body {}", body_line(b)).unwrap();
         }
@@ -291,6 +377,12 @@ impl Scene {
         }
         for (name, value) in &self.values {
             writeln!(o, "value {name} {value}").unwrap();
+        }
+        for (name, control) in &self.controls {
+            writeln!(o, "{}", control.line(name)).unwrap();
+        }
+        for effect in &self.effects {
+            writeln!(o, "{}", effect.line()).unwrap();
         }
         for v in &self.views {
             writeln!(o, "view {}", view_line(v)).unwrap();
@@ -313,6 +405,7 @@ pub(crate) fn shape_words(shape: Shape) -> String {
     match shape {
         Shape::Box(e) => format!("box{}", nums(&e)),
         Shape::Ball(r) => format!("ball{}", nums(&[r])),
+        Shape::Capsule { radius, length } => format!("capsule{}", nums(&[radius, length])),
     }
 }
 
@@ -328,6 +421,12 @@ pub(crate) fn body_line(b: &SceneBody) -> String {
         nums(&b.linear_velocity),
         nums(&b.angular_velocity)
     );
+    if let Some(m) = b.mass {
+        write!(o, " mass {m}").unwrap();
+    }
+    if let Some(id) = b.load {
+        write!(o, " load {id}").unwrap();
+    }
     if let Some(s) = b.driven {
         write!(o, " driven{}", nums(&[s])).unwrap();
     }
@@ -350,8 +449,16 @@ pub(crate) fn joint_line(j: &SceneJoint) -> String {
         ),
         SceneJointKind::Distance { limits } => ("distance", format!("limits{}", nums(&limits))),
     };
+    let motor = j
+        .motor
+        .map(|m| format!(" motor{}", nums(&m.fields())))
+        .or_else(|| {
+            j.ball_motor
+                .map(|m| format!(" ball_motor{}", nums(&m.fields())))
+        })
+        .unwrap_or_default();
     format!(
-        "{} {name} {} {} anchor1{} anchor2{} {tail}",
+        "{} {name} {} {} anchor1{} anchor2{} {tail}{motor}",
         j.id,
         j.body1,
         j.body2,
@@ -372,11 +479,16 @@ pub(crate) fn parse_shape(t: &mut Tokens, w: &str) -> Result<Shape> {
     let shape = match w {
         "box" => Shape::Box(t.arr()?),
         "ball" => Shape::Ball(t.f32()?),
+        "capsule" => Shape::Capsule {
+            radius: t.f32()?,
+            length: t.f32()?,
+        },
         w => return Err(t.err(&format!("unknown shape `{w}`"))),
     };
     let positive = match shape {
         Shape::Box(e) => e.iter().all(|v| *v > 0.0),
         Shape::Ball(r) => r > 0.0,
+        Shape::Capsule { radius, length } => radius > 0.0 && length > 0.0,
     };
     if !positive {
         return Err(t.err("shape sizes must be greater than 0"));
@@ -410,6 +522,8 @@ pub(crate) fn parse_body(t: &mut Tokens) -> Result<SceneBody> {
         linear_velocity: [0.0; 3],
         angular_velocity: [0.0; 3],
         driven: None,
+        load: None,
+        mass: None,
         player: 1,
     };
     while let Some(key) = t.it.next() {
@@ -418,6 +532,8 @@ pub(crate) fn parse_body(t: &mut Tokens) -> Result<SceneBody> {
             "rot" => body.rotation = parse_rotation(t)?,
             "vel" => body.linear_velocity = t.arr()?,
             "angvel" => body.angular_velocity = t.arr()?,
+            "mass" => body.mass = Some(t.f32()?),
+            "load" => body.load = Some(parse_player(t)?),
             "driven" => body.driven = Some(t.f32()?),
             "player" => body.player = parse_player(t)?,
             w => return Err(t.err(&format!("unknown body field `{w}`"))),
@@ -443,6 +559,8 @@ pub(crate) fn parse_joint(t: &mut Tokens) -> Result<SceneJoint> {
     let mut limits = None;
     let mut swing = None;
     let mut twist = None;
+    let mut motor = None;
+    let mut ball_motor = None;
     while let Some(key) = t.it.next() {
         match key {
             "anchor1" => anchor1 = t.arr()?,
@@ -451,6 +569,8 @@ pub(crate) fn parse_joint(t: &mut Tokens) -> Result<SceneJoint> {
             "limits" => limits = Some(t.arr()?),
             "swing" => swing = Some(t.arr()?),
             "twist" => twist = Some(t.arr()?),
+            "ball_motor" => ball_motor = Some(crate::BallMotor::from(t.arr::<10>()?)),
+            "motor" => motor = Some(crate::Motor::from(t.arr::<5>()?)),
             w => return Err(t.err(&format!("unknown joint field `{w}`"))),
         }
     }
@@ -478,6 +598,8 @@ pub(crate) fn parse_joint(t: &mut Tokens) -> Result<SceneJoint> {
         anchor1,
         anchor2,
         kind,
+        motor,
+        ball_motor,
     })
 }
 

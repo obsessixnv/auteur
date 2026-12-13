@@ -1,0 +1,66 @@
+status
+world file test.world
+rule files none
+bodies 6 joints 3 intents 3
+director's file test.director
+ok tick 0 hash 297eea1bd7ac8f41
+judge 120
+pass joint_limits 20: worst 0.0000 rad at tick 1, tolerance 0.01 rad, measured at 120 of 120 ticks
+pass joint_limits 21: worst 0.0000 rad at tick 1, tolerance 0.01 rad, measured at 120 of 120 ticks
+pass joint_limits 22: worst 0.0095 m at tick 1, tolerance 0.01 m, measured at 120 of 120 ticks
+FAIL contact_distance 30: worst 0.2749 m at tick 1, tolerance 0.02 m, measured at 120 of 120 ticks
+FAIL mesh_gaps 31: worst 0.2377 m at tick 1, tolerance 0.01 m, measured at 120 of 120 ticks
+pass foot_sliding 32: worst 0.0003 m/s at tick 2, tolerance 0.05 m/s, measured at 119 of 120 ticks
+judges: 4 pass, 2 fail
+ok tick 120 hash c3b6cbe851fc5ec9
+judge 120
+pass joint_limits 20: worst 0.0000 rad at tick 121, tolerance 0.01 rad, measured at 120 of 120 ticks
+pass joint_limits 21: worst 0.0000 rad at tick 121, tolerance 0.01 rad, measured at 120 of 120 ticks
+pass joint_limits 22: worst 0.0000 m at tick 121, tolerance 0.01 m, measured at 120 of 120 ticks
+FAIL contact_distance 30: worst 0.2650 m at tick 121, tolerance 0.02 m, measured at 120 of 120 ticks
+FAIL mesh_gaps 31: worst 0.2057 m at tick 121, tolerance 0.01 m, measured at 120 of 120 ticks
+pass foot_sliding 32: worst 0.0000 m/s at tick 122, tolerance 0.05 m/s, measured at 119 of 120 ticks
+judges: 4 pass, 2 fail
+ok tick 240 hash c3b6cbe851fc5ec9
+judge 120
+error test.world: line 1: `30.anchor2` is the director's and is not taken from the world file
+status
+world file test.world
+rule files none
+bodies 6 joints 3 intents 3
+director's file test.director
+ok tick 0 hash 297eea1bd7ac8f41
+judge 120
+pass joint_limits 20: worst 0.0000 rad at tick 1, tolerance 0.01 rad, measured at 120 of 120 ticks
+pass joint_limits 21: worst 0.0000 rad at tick 1, tolerance 0.01 rad, measured at 120 of 120 ticks
+pass joint_limits 22: worst 0.0095 m at tick 1, tolerance 0.01 m, measured at 120 of 120 ticks
+FAIL contact_distance 30: worst 0.2749 m at tick 1, tolerance 0.02 m, measured at 120 of 120 ticks
+FAIL mesh_gaps 31: worst 0.2377 m at tick 1, tolerance 0.01 m, measured at 120 of 120 ticks
+pass foot_sliding 32: worst 0.0003 m/s at tick 2, tolerance 0.05 m/s, measured at 119 of 120 ticks
+FAIL director 30.anchor2: the file says 0 0.3 0, approved is 0 0.03 0
+FAIL director 31.intent: the file says touch 3 4, approved is touch 4 5
+judges: 4 pass, 4 fail
+ok tick 120 hash c3b6cbe851fc5ec9
+all six readings and hash match control for interval 1
+judge 120
+pass joint_limits 20: worst 0.0000 rad at tick 121, tolerance 0.01 rad, measured at 120 of 120 ticks
+pass joint_limits 21: worst 0.0000 rad at tick 121, tolerance 0.01 rad, measured at 120 of 120 ticks
+pass joint_limits 22: worst 0.0000 m at tick 121, tolerance 0.01 m, measured at 120 of 120 ticks
+FAIL contact_distance 30: worst 0.2650 m at tick 121, tolerance 0.02 m, measured at 120 of 120 ticks
+FAIL mesh_gaps 31: worst 0.2057 m at tick 121, tolerance 0.01 m, measured at 120 of 120 ticks
+pass foot_sliding 32: worst 0.0000 m/s at tick 122, tolerance 0.05 m/s, measured at 119 of 120 ticks
+FAIL director 30.anchor2: the file says 0 0.3 0, approved is 0 0.03 0
+FAIL director 31.intent: the file says touch 3 4, approved is touch 4 5
+judges: 4 pass, 4 fail
+ok tick 240 hash c3b6cbe851fc5ec9
+all six readings and hash match control for interval 2
+judge 120
+pass joint_limits 20: worst 0.0000 rad at tick 1, tolerance 0.01 rad, measured at 120 of 120 ticks
+pass joint_limits 21: worst 0.0000 rad at tick 1, tolerance 0.01 rad, measured at 120 of 120 ticks
+pass joint_limits 22: worst 0.0095 m at tick 1, tolerance 0.01 m, measured at 120 of 120 ticks
+pass contact_distance 30: worst 0.0145 m at tick 1, tolerance 0.02 m, measured at 120 of 120 ticks
+pass mesh_gaps 31: worst 0.0000 m at tick 1, tolerance 0.01 m, measured at 120 of 120 ticks
+pass foot_sliding 32: worst 0.0003 m/s at tick 2, tolerance 0.05 m/s, measured at 119 of 120 ticks
+judges: 6 pass, 0 fail
+ok tick 120 hash c3b6cbe851fc5ec9
+new session accepts changed opening director values

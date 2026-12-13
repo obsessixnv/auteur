@@ -1,6 +1,6 @@
 //! A client: shows the host's world, and its own body ahead of it.
 
-use crate::{Event, INPUTS_PER_PACKET, Line, SHOWN_BEHIND, states_of};
+use crate::{Event, INPUTS_PER_PACKET, Line, SHOWN_BEHIND, state};
 use kernel::{BodyKind, BodyPatch, BodyState, Edit, Input, Kernel, Result, Scene};
 use std::collections::{BTreeMap, VecDeque};
 
@@ -11,9 +11,6 @@ const OFFSET_KEPT: f32 = 0.85;
 /// A difference larger than this, in metres, is not smoothed: the body was
 /// put somewhere else, and is shown there at once.
 const OFFSET_LIMIT: f32 = 3.0;
-
-/// How many states are kept behind the shown tick.
-const STATES_KEPT: u64 = 30;
 
 /// What a client shows in a frame.
 #[derive(Clone, Debug)]
@@ -124,35 +121,98 @@ impl Client {
             self.asked = true;
         }
         self.fresh = false;
-        for line in self.line.frame(now) {
-            self.take_in(&line)?;
-        }
         if self.left {
-            return Ok(());
+            return self.receive(now);
         }
-        let Some(player) = self.player else {
-            return Ok(());
-        };
-
-        // This frame's input goes to the host with the ones before it.
-        let mut input = Input::default();
-        for (_, action, value) in holds.of(1).iter() {
-            input.hold(player, action, value);
+        // A held control starts when a seat is available. If there was
+        // a transition during the handshake, flush both sides of that
+        // edge right away so even a short tap reaches the game. Never
+        // replay a whole loading screen of identical stick samples.
+        let local = holds.of(1);
+        let edge = self.recent.back().is_some_and(|last| *last != local);
+        // A whole short gesture fits in a packet, up to and including
+        // its release. If its start already fell outside the window,
+        // preserve only the two sides of the edge. Replaying a truncated
+        // gesture invents extra movement from the loading screen.
+        if self.number == 0 && edge && self.recent.len() == INPUTS_PER_PACKET {
+            self.recent.drain(..self.recent.len() - 1);
         }
-        self.number += 1;
-        self.recent.push_back(input.clone());
+        self.recent.push_back(local);
         if self.recent.len() > INPUTS_PER_PACKET {
             self.recent.pop_front();
+        }
+        // A local peer already knows its seat from setup. Sample the
+        // first tick, including a press during the other windows' startup.
+        if self.number == 0 && !edge && !self.line.is_local() {
+            // No movement on a loading screen. Admit continuous
+            // input in the frame that brings a complete world AND a
+            // usable sample, even when the channels arrive out of order.
+            self.receive(now)?;
+            if self.world.is_none() || self.newest.is_none() {
+                return Ok(());
+            }
+            self.recent.drain(..self.recent.len() - 1);
+        }
+        let first = if self.number == 0 {
+            0
+        } else {
+            self.recent.len() - 1
+        };
+        for sample in self.recent.iter().skip(first) {
+            self.number += 1;
+            self.ahead
+                .push_back((self.number, for_seat(sample, self.player.unwrap_or(1))));
         }
         let texts: Vec<String> = self.recent.iter().map(Input::to_text).collect();
         self.line.send_fast(
             now,
-            format!("in {} {} {}", self.number, texts.len(), texts.join("|")),
+            format!(
+                "in {}@{} {} {}",
+                self.number,
+                self.newest.map_or(0, |(t, _)| t),
+                texts.len(),
+                texts.join("|")
+            ),
         );
-        self.ahead.push_back((self.number, input.clone()));
-
+        // Flush the current frame now instead of waiting for the next.
+        self.receive(now)?;
+        let input = self.ahead.back().unwrap().1.clone();
         self.predict(input)?;
         self.move_shown_tick();
+        Ok(())
+    }
+
+    /// The last frame on a reliable local link must show the exact
+    /// authoritative state, including edits that arrived with the end.
+    pub fn finish(&mut self, tick: u64) -> Result<Shown> {
+        self.receive(tick)?;
+        if !self.states.contains_key(&tick) {
+            return Err(format!("missing final host state at tick {tick}").into());
+        }
+        self.own = None;
+        self.shown_at = Some(tick as f64);
+        if let Some(world) = &mut self.world {
+            world.expire_effects(tick);
+        }
+        self.shown().ok_or("missing final host world".into())
+    }
+
+    fn receive(&mut self, now: u64) -> Result<()> {
+        for packet in self.line.packets(now) {
+            if packet.first() != Some(&state::MARKER) {
+                self.take_in(std::str::from_utf8(&packet)?)?;
+                continue;
+            }
+            if let Some(state::Sample { tick, used, bodies }) =
+                state::decode(&packet, &self.states)?
+            {
+                if self.newest.is_none_or(|(newest, _)| tick > newest) {
+                    self.newest = Some((tick, used));
+                    self.fresh = true;
+                }
+                self.states.insert(tick, bodies);
+            }
+        }
         Ok(())
     }
 
@@ -162,13 +222,19 @@ impl Client {
         match word {
             "you" => {
                 let (player, body) = rest.split_once(' ').ok_or_else(bad)?;
-                self.player = Some(player.parse().map_err(|_| bad())?);
+                let player = player.parse().map_err(|_| bad())?;
+                // Only prediction uses the assigned number. On the wire
+                // every sample is always for the sender's local player.
+                for (_, sample) in &mut self.ahead {
+                    *sample = for_seat(sample, player);
+                }
+                self.player = Some(player);
                 let body: u64 = body.parse().map_err(|_| bad())?;
                 self.body = (body != 0).then_some(body);
             }
             "world" => {
-                let (_tick, scene) = rest.split_once('\n').ok_or_else(bad)?;
-                self.world = Some(Scene::parse(scene)?);
+                let (tick, scene) = rest.split_once('\n').ok_or_else(bad)?;
+                self.world = Some(Scene::parse_at(scene, tick.parse().map_err(|_| bad())?)?);
                 self.build_prediction();
             }
             "edit" => {
@@ -177,7 +243,9 @@ impl Client {
                     world.apply(&edit)?;
                     // What the world is made of has changed, so the world
                     // of the prediction is made again. This is rare.
-                    self.build_prediction();
+                    if !matches!(edit, Edit::Control(..) | Edit::Effect(_)) {
+                        self.build_prediction();
+                    }
                 }
             }
             "event" => {
@@ -188,23 +256,6 @@ impl Client {
                     return Err(bad().into());
                 };
                 self.events.push(Event { tick, body1, body2 });
-            }
-            "st" => {
-                let words: Vec<&str> = rest.split(' ').collect();
-                if words.len() < 3 {
-                    return Err(bad().into());
-                }
-                let tick: u64 = words[0].parse().map_err(|_| bad())?;
-                let used: u64 = words[1].parse().map_err(|_| bad())?;
-                let bodies = states_of(&words[3..])?;
-                if words[2].parse() != Ok(bodies.len()) {
-                    return Err(bad().into());
-                }
-                if self.newest.is_none_or(|(newest, _)| tick > newest) {
-                    self.newest = Some((tick, used));
-                    self.fresh = true;
-                }
-                self.states.insert(tick, bodies);
             }
             _ => return Err(bad().into()),
         }
@@ -299,7 +350,11 @@ impl Client {
         if far > OFFSET_LIMIT {
             self.offset = [0.0; 3];
         }
-        self.offset = self.offset.map(|d| d * OFFSET_KEPT);
+        // Never keep a second character's worth of correction on
+        // screen. Limit the visual lag of a large reconciliation to
+        // five frames at a normal movement speed of 3 m/s.
+        let keep = OFFSET_KEPT.min(0.25 / far.max(f32::EPSILON));
+        self.offset = self.offset.map(|d| d * keep);
         Ok(())
     }
 
@@ -317,8 +372,14 @@ impl Client {
             // The first state, or too far off to drift back: go there.
             _ => wanted,
         };
+        // Extrapolation itself stops after one interval. The shown
+        // timestamp must stop with it, even through consecutive losses.
+        let next = next.min((newest + state::INTERVAL) as f64);
         self.shown_at = Some(next);
-        let oldest = (next as u64).saturating_sub(STATES_KEPT);
+        if let Some(world) = &mut self.world {
+            world.expire_effects(next as u64);
+        }
+        let oldest = (next as u64).saturating_sub(state::RETAIN);
         self.states = self.states.split_off(&oldest);
     }
 
@@ -327,8 +388,8 @@ impl Client {
     pub fn shown(&self) -> Option<Shown> {
         let world = self.world.as_ref()?;
         let at = self.shown_at?;
-        // The states on both sides of the shown tick. With none after it,
-        // the bodies stand where the last one has them.
+        // Interpolate when bracketed. With jitter and back-to-back losses
+        // the five-tick buffer can run dry for part of a send interval.
         let before = self.states.range(..=at.floor() as u64).next_back();
         let after = self.states.range(at.ceil() as u64..).next();
         let (a, b) = match (before, after) {
@@ -343,10 +404,18 @@ impl Client {
         } else {
             0.0
         };
+        let past = (at - *b.0 as f64).max(0.0) as f32;
         let mut bodies: Vec<BodyState> = (world.bodies.iter())
             .map(|body| {
-                let find = |s: &Vec<BodyState>| s.iter().find(|s| s.id == body.id).cloned();
+                let find = |s: &Vec<BodyState>| {
+                    s.binary_search_by_key(&body.id, |b| b.id)
+                        .ok()
+                        .map(|i| s[i])
+                };
                 match (find(a.1), find(b.1)) {
+                    (_, Some(b)) if past > 0. => coast(b, past),
+                    // Re-normalizing an exact quaternion changes its bits.
+                    (Some(s), Some(_)) if a.0 == b.0 => s,
                     (Some(a), Some(b)) => between(&a, &b, part),
                     (Some(s), None) | (None, Some(s)) => s,
                     // A fixed body, or one no state has yet.
@@ -378,6 +447,32 @@ impl Client {
     }
 }
 
+/// Coast for at most one send interval. This affects presentation only.
+/// Never carry this estimate into an acknowledged state or prediction.
+fn coast(mut body: BodyState, ticks: f32) -> BodyState {
+    let seconds = ticks.min(state::INTERVAL as f32) / kernel::TICKS_PER_SECOND as f32;
+    for (p, v) in body.position.iter_mut().zip(body.linear_velocity) {
+        *p += v * seconds;
+    }
+    body
+}
+
+#[test]
+fn a_buffer_underrun_uses_one_send_interval_at_most() {
+    let body = BodyState {
+        id: 5,
+        position: [0.; 3],
+        rotation: [0., 0., 0., 1.],
+        linear_velocity: [-3., 0., 6.],
+        angular_velocity: [0.; 3],
+    };
+    let half = coast(body, 0.5);
+    assert!((half.position[0] + 0.025).abs() < 0.000001);
+    let far = coast(body, 100.);
+    assert_eq!(far, coast(body, state::INTERVAL as f32));
+    assert!((far.position[2] - 0.2).abs() < 0.000001);
+}
+
 /// The state a part of the way from one state to another: a straight line,
 /// and for the rotation the shorter arc.
 fn between(a: &BodyState, b: &BodyState, part: f32) -> BodyState {
@@ -403,4 +498,37 @@ fn between(a: &BodyState, b: &BodyState, part: f32) -> BodyState {
         linear_velocity: mix3(a.linear_velocity, b.linear_velocity),
         angular_velocity: mix3(a.angular_velocity, b.angular_velocity),
     }
+}
+
+#[test]
+fn the_same_rotation_with_either_sign_takes_the_short_arc() {
+    let start = BodyState {
+        id: 1,
+        position: [0.0; 3],
+        rotation: [0.0, 0.0, 0.0, 1.0],
+        linear_velocity: [0.0; 3],
+        angular_velocity: [0.0; 3],
+    };
+    // Two encodings of a 90 degree turn. Halfway must give +45 degrees.
+    for sign in [-1.0, 1.0] {
+        let q = sign * std::f32::consts::FRAC_1_SQRT_2;
+        let end = BodyState {
+            rotation: [0.0, 0.0, q, q],
+            ..start
+        };
+        let [x, y, z, w] = between(&start, &end, 0.5).rotation;
+        assert_eq!([x, y], [0.0; 2]);
+        assert!(
+            (z - 0.38268343).abs() < 1e-6 && (w - 0.9238795).abs() < 1e-6,
+            "{z} {w}"
+        );
+    }
+}
+
+fn for_seat(input: &Input, player: u32) -> Input {
+    let mut assigned = Input::default();
+    for (_, action, value) in input.iter() {
+        assigned.hold(player, action, value);
+    }
+    assigned
 }

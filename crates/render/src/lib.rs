@@ -4,9 +4,8 @@
 //! kernel's: [`Renderer::frame`] is given where the bodies are and copies
 //! those numbers in. Nothing here can reach simulation state.
 //!
-//! Boxes and balls, one light, flat colours, and labels: lines of text made
-//! of square dots that face the view. No window is opened and no windowing
-//! library is built.
+//! Collider shapes or checked glTF meshes, shadows, materials and labels.
+//! The same stage is used by off-screen drawings and play windows.
 
 use bevy::{
     app::{PanicHandlerPlugin, PluginsState, TerminalCtrlCHandlerPlugin},
@@ -18,11 +17,12 @@ use bevy::{
         RenderApp, RenderPlugin,
         render_asset::RenderAssets,
         render_resource::{
-            BufferDescriptor, BufferUsages, CommandEncoderDescriptor, MapMode, PipelineCache,
-            PollType, TexelCopyBufferInfo, TexelCopyBufferLayout, TextureFormat, TextureUsages,
+            Buffer, BufferDescriptor, BufferUsages, CommandEncoderDescriptor, MapMode,
+            PipelineCache, PollType, TexelCopyBufferInfo, TexelCopyBufferLayout, TextureFormat,
+            TextureUsages,
         },
         renderer::{RenderAdapterInfo, RenderDevice, RenderQueue, initialize_renderer},
-        settings::{RenderCreation, WgpuSettings},
+        settings::RenderCreation,
         texture::GpuImage,
         view::{DebandDither, Msaa, Tonemapping},
     },
@@ -30,12 +30,81 @@ use bevy::{
     window::{ExitCondition, WindowPlugin},
 };
 use kernel::{BodyKind, BodyState, Scene, Shape};
+use store::model::{Model, Models};
 pub use store::{Colours, Label, View};
 
+/// The body visuals for a single frame, without any change to the physics.
+pub struct Looks<'a> {
+    tick: Option<u64>,
+    colours: &'a Colours,
+    roughness: Option<&'a store::Roughness>,
+    models: Option<&'a Models>,
+    skins: Option<&'a store::skin::Skins>,
+}
+
+impl Looks<'_> {
+    /// Simulation tick for a direct draw of a scene with active effects.
+    /// Films and play windows supply this automatically.
+    pub fn at_tick(mut self, tick: u64) -> Self {
+        self.tick = Some(tick);
+        self
+    }
+}
+
+impl<'a> From<&'a Colours> for Looks<'a> {
+    fn from(colours: &'a Colours) -> Self {
+        Self {
+            tick: None,
+            colours,
+            roughness: None,
+            models: None,
+            skins: None,
+        }
+    }
+}
+impl<'a> From<&'a store::World> for Looks<'a> {
+    fn from(w: &'a store::World) -> Self {
+        Self {
+            tick: None,
+            colours: &w.colours,
+            roughness: Some(&w.roughness),
+            models: Some(&w.models),
+            skins: Some(&w.skins),
+        }
+    }
+}
+
+fn model_mesh(model: &Model) -> Mesh {
+    Mesh::new(
+        bevy::mesh::PrimitiveTopology::TriangleList,
+        RenderAssetUsages::default(),
+    )
+    .with_inserted_attribute(Mesh::ATTRIBUTE_POSITION, model.positions.clone())
+    .with_inserted_attribute(Mesh::ATTRIBUTE_NORMAL, model.normals.clone())
+    .with_inserted_indices(bevy::mesh::Indices::U32(model.indices.clone()))
+}
+
+#[derive(Clone, Copy, PartialEq)]
+struct Drawn {
+    shape: Shape,
+    colour: [f32; 3],
+    roughness: f32,
+    model: Option<u64>,
+}
+
+mod controls;
+mod effects;
 mod film;
 mod letters;
 mod play;
+mod skin;
+mod style;
+mod surfaces;
+mod window_input;
+pub use window_input::WindowInput;
+mod sound;
 
+pub use controls::clipped_caption;
 pub use film::Film;
 pub use play::{Game, Shown, key_name, play};
 use std::{collections::BTreeMap, panic::AssertUnwindSafe, path::Path, time::Duration};
@@ -136,6 +205,9 @@ pub struct Renderer {
     size: Size,
     stage: Stage,
     adapter: String,
+    // The target size is constant for the lifetime of this renderer.
+    readback: Option<Buffer>,
+    spare: Vec<Vec<u8>>,
 }
 
 /// What is drawn of a world, in a Bevy world: the camera, the one light,
@@ -146,18 +218,21 @@ pub(crate) struct Stage {
     camera: Entity,
     /// The drawn bodies by stable ID, each with the shape and colour it was
     /// made for.
-    drawn: BTreeMap<u64, (Entity, Shape, [f32; 3])>,
+    drawn: BTreeMap<u64, (Entity, Drawn)>,
     /// The drawn labels by stable ID, each with the text and letter height
     /// it was made for.
     written: BTreeMap<u64, (Entity, String, f32)>,
     ink: Handle<StandardMaterial>,
+    controls: controls::Layer,
+    skins: skin::Layer,
+    effects: effects::Layer,
 }
 
 impl Renderer {
     /// Starts a renderer. `Ok(None)` if this machine has no graphics adapter
     /// that can draw; the reason is printed to standard error.
     pub fn new(size: Size) -> Result<Option<Self>> {
-        let settings = WgpuSettings::default();
+        let settings = style::device_settings();
         let Some(backends) = settings.backends else {
             eprintln!("rendering is off: no graphics backend is built in");
             return Ok(None);
@@ -194,6 +269,7 @@ impl Renderer {
                 // Pictures need no window, and a machine that draws them may
                 // have no display to make one on.
                 .disable::<bevy::winit::WinitPlugin>()
+                .disable::<bevy::audio::AudioPlugin>()
                 .disable::<LogPlugin>()
                 .disable::<TerminalCtrlCHandlerPlugin>()
                 .disable::<PanicHandlerPlugin>(),
@@ -227,6 +303,8 @@ impl Renderer {
             size,
             stage,
             adapter,
+            readback: None,
+            spare: Vec::new(),
         }))
     }
 
@@ -235,33 +313,67 @@ impl Renderer {
         &self.adapter
     }
 
+    /// Return a completed picture for reuse. Keep at most the two buffers
+    /// needed for a settling comparison. Every byte is overwritten on draw.
+    pub fn recycle(&mut self, mut picture: Picture) {
+        let size = self.size.width as usize * self.size.height as usize * 4;
+        if self.spare.len() < 2 && picture.rgba.capacity() == size {
+            picture.rgba.clear();
+            self.spare.push(picture.rgba);
+        }
+    }
+
     /// Draws one picture of the bodies of `scene`, each where `bodies` says
     /// it is, and of the labels, seen from `view`. A label shows the values
     /// of `scene` that its text names.
-    pub fn frame(
+    pub fn frame<'a>(
         &mut self,
         scene: &Scene,
         bodies: &[BodyState],
         view: &View,
         labels: &[Label],
-        colours: &Colours,
+        looks: impl Into<Looks<'a>>,
     ) -> Result<Picture> {
-        let world = self.app.world_mut();
-        self.stage.place(world, scene, bodies, view, colours);
-        self.stage.write(world, scene, view, labels);
+        let mut picture = self.single_frame(scene, bodies, view, labels, looks)?;
         // The first pictures of a renderer can lack shapes whose shaders are
         // still being loaded. Draw until nothing is waiting and two pictures
         // in a row are the same.
-        let mut picture = self.draw()?;
         for _ in 0..200 {
             let again = self.draw()?;
             let settled = self.settled() && again == picture;
+            self.recycle(picture);
             picture = again;
             if settled {
                 return Ok(picture);
             }
         }
         Err("the renderer did not settle on one picture in 200 frames".into())
+    }
+
+    /// A single stage update, draw and readback after the renderer has
+    /// warmed up. Films still use `frame` to check that the image is stable.
+    pub fn single_frame<'a>(
+        &mut self,
+        scene: &Scene,
+        bodies: &[BodyState],
+        view: &View,
+        labels: &[Label],
+        looks: impl Into<Looks<'a>>,
+    ) -> Result<Picture> {
+        let world = self.app.world_mut();
+        let looks = looks.into();
+        if !scene.effects.is_empty() && looks.tick.is_none() {
+            return Err("give Looks::at_tick for a scene with active effects".into());
+        }
+        self.stage.place(world, scene, bodies, view, looks);
+        self.stage.write(
+            world,
+            scene,
+            view,
+            labels,
+            self.size.width as f32 / self.size.height as f32,
+        );
+        self.draw()
     }
 
     fn settled(&self) -> bool {
@@ -287,17 +399,19 @@ impl Renderer {
         let (width, height) = (self.size.width as usize, self.size.height as usize);
         let row = width * 4;
         let padded = RenderDevice::align_copy_bytes_per_row(row);
-        let buffer = device.create_buffer(&BufferDescriptor {
-            label: Some("picture"),
-            size: (padded * height) as u64,
-            usage: BufferUsages::MAP_READ | BufferUsages::COPY_DST,
-            mapped_at_creation: false,
+        let buffer = self.readback.get_or_insert_with(|| {
+            device.create_buffer(&BufferDescriptor {
+                label: Some("picture"),
+                size: (padded * height) as u64,
+                usage: BufferUsages::MAP_READ | BufferUsages::COPY_DST,
+                mapped_at_creation: false,
+            })
         });
         let mut encoder = device.create_command_encoder(&CommandEncoderDescriptor::default());
         encoder.copy_texture_to_buffer(
             image.texture.as_image_copy(),
             TexelCopyBufferInfo {
-                buffer: &buffer,
+                buffer,
                 layout: TexelCopyBufferLayout {
                     offset: 0,
                     bytes_per_row: Some(padded as u32),
@@ -317,9 +431,16 @@ impl Renderer {
         let data = slice
             .get_mapped_range()
             .map_err(|e| format!("reading the picture: {e:?}"))?;
-        let mut rgba = Vec::with_capacity(row * height);
-        for y in 0..height {
-            rgba.extend_from_slice(&data[y * padded..y * padded + row]);
+        let mut rgba = self
+            .spare
+            .pop()
+            .unwrap_or_else(|| Vec::with_capacity(row * height));
+        if row == padded {
+            rgba.extend_from_slice(&data);
+        } else {
+            for y in 0..height {
+                rgba.extend_from_slice(&data[y * padded..y * padded + row]);
+            }
         }
         drop(data);
         buffer.unmap();
@@ -334,13 +455,14 @@ impl Stage {
     /// Makes the camera, the light and the ink in a Bevy world. The camera
     /// draws into `target`, or into the window if there is none.
     pub(crate) fn new(world: &mut World, target: Option<Handle<Image>>) -> Self {
-        world.insert_resource(ClearColor(Color::srgb(0.86, 0.88, 0.90)));
-        world.insert_resource(GlobalAmbientLight {
-            brightness: 900.0,
-            ..default()
-        });
+        let sky = style::light(world);
         let mut camera = world.spawn((
             Camera3d::default(),
+            // Indirect instance compaction uses an atomic counter. Draw
+            // identical meshes in their preassigned slots even on ties.
+            bevy::render::view::NoIndirectDrawing,
+            sky,
+            bevy::light::ShadowFilteringMethod::Gaussian,
             // Nothing that adds noise or needs a table of colours.
             Msaa::Off,
             Tonemapping::None,
@@ -350,15 +472,6 @@ impl Stage {
             camera.insert(RenderTarget::from(target));
         }
         let camera = camera.id();
-        // The one light.
-        world.spawn((
-            DirectionalLight {
-                illuminance: 2500.0,
-                shadow_maps_enabled: false,
-                ..default()
-            },
-            Transform::default().looking_to(Vec3::new(-0.5, -1.0, -0.35), Vec3::Y),
-        ));
         let ink = world
             .resource_mut::<Assets<StandardMaterial>>()
             .add(StandardMaterial {
@@ -372,6 +485,9 @@ impl Stage {
             drawn: BTreeMap::new(),
             written: BTreeMap::new(),
             ink,
+            controls: controls::Layer::new(world),
+            skins: skin::Layer::default(),
+            effects: effects::Layer::default(),
         }
     }
 
@@ -382,7 +498,7 @@ impl Stage {
         scene: &Scene,
         bodies: &[BodyState],
         view: &View,
-        colours: &Colours,
+        looks: Looks<'_>,
     ) {
         let mut camera = world.entity_mut(self.camera);
         *camera.get_mut::<Transform>().unwrap() =
@@ -393,44 +509,47 @@ impl Stage {
             ..default()
         });
 
-        let mut seen = Vec::new();
+        self.effects
+            .draw(world, &scene.effects, looks.tick.unwrap_or_default());
+        let covered = self.skins.draw(world, bodies, &looks);
+        let mut seen = Vec::with_capacity(scene.bodies.len());
+        let mut batch = surfaces::Batch::default();
         for (body, state) in scene.bodies.iter().zip(bodies) {
             assert_eq!(body.id, state.id, "bodies are in stable-ID order");
+            if covered.contains(&body.id) {
+                continue;
+            }
             seen.push(body.id);
             let transform = Transform {
                 translation: Vec3::from_array(state.position),
                 rotation: Quat::from_array(state.rotation),
                 scale: Vec3::ONE,
             };
-            let [r, g, b] =
-                (colours.get(&body.id).copied()).unwrap_or_else(|| colour(body.kind, body.id));
-            if let Some(&(entity, shape, drawn)) = self.drawn.get(&body.id) {
-                if shape == body.shape && drawn == [r, g, b] {
+            let [r, g, b] = (looks.colours.get(&body.id).copied())
+                .unwrap_or_else(|| colour(body.kind, body.id));
+            let model = looks.models.and_then(|m| m.get(&body.id));
+            let desired = Drawn {
+                shape: body.shape,
+                colour: [r, g, b],
+                roughness: looks
+                    .roughness
+                    .and_then(|m| m.get(&body.id))
+                    .copied()
+                    .unwrap_or(style::DEFAULT_ROUGHNESS),
+                model: model.map(|m| m.revision),
+            };
+            if let Some(&(entity, drawn)) = self.drawn.get(&body.id) {
+                if drawn == desired {
                     *world.get_mut::<Transform>(entity).unwrap() = transform;
                     continue;
                 }
                 world.despawn(entity);
             }
-            let mesh: Mesh = match body.shape {
-                Shape::Box([x, y, z]) => Cuboid::new(x, y, z).into(),
-                Shape::Ball(r) => Sphere::new(r).mesh().uv(32, 18),
-            };
-            let mesh = world.resource_mut::<Assets<Mesh>>().add(mesh);
-            let material = world
-                .resource_mut::<Assets<StandardMaterial>>()
-                .add(StandardMaterial {
-                    base_color: Color::srgb(r, g, b),
-                    perceptual_roughness: 1.0,
-                    reflectance: 0.0,
-                    ..default()
-                });
-            let entity = world
-                .spawn((Mesh3d(mesh), MeshMaterial3d(material), transform))
-                .id();
-            self.drawn.insert(body.id, (entity, body.shape, [r, g, b]));
+            let entity = batch.spawn(world, desired, model.map(AsRef::as_ref), transform);
+            self.drawn.insert(body.id, (entity, desired));
         }
         let gone: Vec<u64> = (self.drawn.keys().copied())
-            .filter(|id| !seen.contains(id))
+            .filter(|id| seen.binary_search(id).is_err())
             .collect();
         for id in gone {
             let (entity, ..) = self.drawn.remove(&id).unwrap();
@@ -445,10 +564,13 @@ impl Stage {
         scene: &Scene,
         view: &View,
         labels: &[Label],
+        aspect: f32,
     ) {
         let facing = Transform::from_translation(Vec3::from_array(view.position))
             .looking_at(Vec3::from_array(view.target), Vec3::Y)
             .rotation;
+        self.controls
+            .draw(world, &scene.controls, view, facing, aspect);
         for label in labels {
             let text = label.shown(&scene.values);
             let transform = Transform {
@@ -467,7 +589,12 @@ impl Stage {
                 .resource_mut::<Assets<Mesh>>()
                 .add(text_mesh(&text, label.size));
             let entity = world
-                .spawn((Mesh3d(mesh), MeshMaterial3d(self.ink.clone()), transform))
+                .spawn((
+                    Mesh3d(mesh),
+                    MeshMaterial3d(self.ink.clone()),
+                    transform,
+                    bevy::light::NotShadowCaster,
+                ))
                 .id();
             self.written.insert(label.id, (entity, text, label.size));
         }

@@ -1,0 +1,102 @@
+from pathlib import Path
+import collections,json,subprocess as sp,sys,os,re,hashlib
+base=Path(os.environ['BASE'])
+root=Path(os.environ['SCRATCH'])
+source=base/'docs/milestones/night-3-author'
+dest=base/'target/night3/tape'
+mode=sys.argv[1]
+def normalize(record):
+    as_text=json.dumps(record,sort_keys=True)
+    as_text=re.sub(r'<repo>/target/(?:night3|night4/e3)/tmp/eng-film-\d+-(\d+)/',r'<temporary>/eng-film-<pid>-\1/',as_text)
+    return re.sub(r'mean \d+\.\d+ ms and worst \d+\.\d+ ms each','mean <time> ms and worst <time> ms each',as_text)
+count=collections.Counter()
+calls=collections.Counter()
+sessions=0
+difference=[]
+seen=0
+frozen=0
+expected_files={str(p.relative_to(base/'games/skywire')):p.read_text() for p in (base/'games/skywire').rglob('*') if p.is_file() and p.suffix in ('.world','.keys','.ts','.log')}
+current=None
+waiting=None
+inputs=None
+for line in (source/'wire.jsonl').read_text().splitlines():
+    (what,data),=json.loads(line).items()
+    count[what]+=1
+    if what=='files':
+        assert not current
+        inputs=data
+        for path in data:
+            assert path in expected_files and not Path(path).is_absolute() and '..' not in Path(path).parts
+        frozen+=data==expected_files
+    elif what=='launch':
+        assert not current and not waiting and data[:5]==['eng','mcp','game.world','--rules','rules']
+        assert len(data)==5 or (len(data)==7 and data[5]=='--inputs' and data[6] in inputs and data[6].endswith('.log'))
+        sessions+=1
+        version='14c895e' if sessions<30 else '92780ce'
+        assert (sessions<30 or inputs==expected_files)
+        if mode=='audit':
+            current=True
+            continue
+        here=dest/mode/str(sessions)
+        (here/'rules').mkdir(parents=True,exist_ok=True)
+        for k,v in inputs.items():
+            (here/k).write_text(v)
+        engine=root/'binaries'/version if mode=='historical' else base/'target/debug/eng'
+        current=sp.Popen([engine,*data[1:]],text=True,cwd=here,stdin=sp.PIPE,stdout=sp.PIPE)
+        print('session',sessions,version if mode=='historical' else 'f06d633',data[1:],flush=True)
+    elif what=='request':
+        assert current and waiting is None
+        message=json.loads(data)
+        method=message['method']
+        call=message.get('params',{}).get('name',method)
+        assert call in ['initialize','notifications/initialized','tools/list','status','body','step','film']
+        calls[call]+=1
+        waiting=message.get('id')
+        if mode!='audit':
+            print(data,file=current.stdin,flush=True)
+    elif what=='response':
+        reference=json.loads(data)
+        assert current and waiting is not None and waiting==reference['id'] and not reference['result'].get('isError')
+        waiting=None
+        if mode=='audit':continue
+        line=current.stdout.readline()
+        assert line
+        value=json.loads(line)
+        assert value.get('id')==reference.get('id')
+        if mode=='historical' and sessions in [11,15,25,32] and call in ['step','status']:
+            content=value['result']['content'][0]['text']
+            if 'outcome' in content:
+                outcome=re.findall(r'^outcome (.*)$',content,re.M)[0]
+                marker=re.findall(r'^ok tick (1080 hash \w+)$',content,re.M)[0]
+                assert (outcome,marker)==(('won 6','1080 hash a54f74bddf84df19') if sessions==11 else ('lost 5','1080 hash 81ebf45534f8e3b8'))
+                print('partial.log',sessions,outcome,marker,flush=True)
+        if normalize(reference)!=normalize(value):
+            difference.append((sessions,call))
+            print('DIFFERENCE',sessions,call,normalize(reference)[:300],normalize(value)[:300])
+        else:seen+=1
+        if call=='film':
+            text=value['result']['content'][0]['text']
+            pngs=[Path(s) for s in text.splitlines() if s.endswith('.png')]
+            for p in pngs:
+                assert p.is_relative_to(root/'tmp') and p.is_file()
+            print('film',len(pngs),text.splitlines()[-2:],flush=True)
+            selected={30:[(-2,'aligned'),(-1,'next')],31:[(-1,'won')],32:[(-1,'lost')]}.get(sessions,[])
+            for i,ref in selected:
+                same=pngs[i].read_bytes()==(source/'evidence'/(ref+'.png')).read_bytes()
+                print('image',ref,'identical',same,flush=True)
+                if not same:difference.append((sessions,ref))
+    elif what=='exit':
+        assert current and waiting is None and data==0
+        if mode!='audit':
+            current.stdin.close()
+            assert current.wait(timeout=15)==0
+        current=None
+    else: raise ValueError(what)
+assert not current and waiting is None and sessions==32 and inputs==expected_files
+assert count=={'request':256,'response':224,'files':32,'launch':32,'exit':32}
+print(count,calls)
+print('final snapshots identical in',frozen,'sessions')
+if mode!='audit':
+    print('matching replies including film counts/budget/hash, ignoring only ephemeral paths and wall times',seen,'of',count['response'])
+    print('differences',collections.Counter(k for _,k in difference))
+    if mode=='historical':assert seen==count['response'] and not difference,difference

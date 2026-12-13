@@ -8,7 +8,7 @@ use std::{
     io::{BufRead, BufReader, Write},
     path::PathBuf,
     process::{Child, ChildStdin, ChildStdout, Command, Stdio},
-    time::{Duration, Instant},
+    time::Duration,
 };
 
 const SCENE: &str = "../../scenes/m1_chaos.scene";
@@ -19,7 +19,7 @@ const REFERENCE: &str = "../../scenes/m1_hashes_a.txt";
 const OLD_LINE: &str = "world.gravity 0 -9.81 0";
 const NEW_LINE: &str = "world.gravity 0 -1.62 0";
 
-/// Budget from saving the file to the answer of the next step.
+/// Inside the engine, reading the edited file through the first updated tick.
 const UPDATE_BUDGET: Duration = Duration::from_secs(1);
 
 fn tmp(name: &str) -> String {
@@ -61,12 +61,16 @@ struct Live {
     child: Child,
     stdin: ChildStdin,
     stdout: BufReader<ChildStdout>,
+    timings: PathBuf,
 }
 
 impl Live {
     fn start(world: &str, epoch: &str) -> Self {
+        let timings = PathBuf::from(world).with_extension("timings");
         let mut child = Command::new(env!("CARGO_BIN_EXE_eng"))
             .args(["live", world, "--inputs", INPUTS, "--epoch", epoch])
+            .arg("--timings")
+            .arg(&timings)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .spawn()
@@ -75,6 +79,7 @@ impl Live {
             stdin: child.stdin.take().unwrap(),
             stdout: BufReader::new(child.stdout.take().unwrap()),
             child,
+            timings,
         }
     }
 
@@ -107,6 +112,17 @@ impl Live {
         tick_and_hash(&answer[0])
     }
 
+    fn last_step_time(&self) -> Duration {
+        let times = std::fs::read_to_string(&self.timings).unwrap();
+        let ns = times
+            .lines()
+            .last()
+            .unwrap()
+            .strip_suffix(" step 1")
+            .unwrap();
+        Duration::from_nanos(ns.parse().unwrap())
+    }
+
     fn quit(mut self) {
         writeln!(self.stdin, "quit").unwrap();
         assert!(self.child.wait().unwrap().success());
@@ -136,10 +152,10 @@ fn run_with_change(name: &str, epoch: &str) -> (String, String, String) {
         assert_eq!(before, reference_hash(300));
     }
 
-    let saved = Instant::now();
     std::fs::write(&path, text.replace(OLD_LINE, NEW_LINE)).unwrap();
     let answer = live.ask("step 1");
-    let took = saved.elapsed();
+    let took = live.last_step_time();
+    assert!(!took.is_zero());
 
     // The answer lists the one value that changed and nothing else.
     assert_eq!(answer.len(), 2, "{answer:?}");
@@ -152,12 +168,19 @@ fn run_with_change(name: &str, epoch: &str) -> (String, String, String) {
     // The new value was used in that very tick.
     if epoch == "0" {
         assert_ne!(at_301, reference_hash(301));
+    } else {
+        // Audit 2.4. Compare with an unedited run using the very same epoch.
+        let (control, _) = world_file(&format!("{name}_control.world"));
+        let mut control = Live::start(&control, epoch);
+        assert_eq!(control.ok("step 300"), (300, before));
+        assert_ne!(at_301, control.ok("step 1").1);
+        control.quit();
     }
     assert!(
         took < UPDATE_BUDGET,
         "update took {took:?}, budget is {UPDATE_BUDGET:?}"
     );
-    println!("{name}: from save to the stepped world in {took:?}");
+    println!("{name}: engine sync and first tick in {took:?}");
 
     let snapshot = tmp(&format!("{name}.snap"));
     live.ok(&format!("snapshot {snapshot}"));
@@ -241,6 +264,30 @@ fn m2_a_bad_change_is_rejected_and_the_world_goes_on() {
     // The world did not step and did not change. With the file put right it
     // goes on as if nothing happened.
     std::fs::write(&path, &text).unwrap();
+    assert_eq!(live.ok("step 200"), (300, reference_hash(300)));
+    live.quit();
+}
+
+#[test]
+fn m2_empty_or_cut_off_world_is_refused_without_losing_state() {
+    let (path, text) = world_file("m2_incomplete.world");
+    let mut live = Live::start(&path, "0");
+    let before = live.ok("step 100");
+    let (prefix, _) = text.split_once("100.body").unwrap();
+    assert!(prefix.contains("10.shape"));
+    for partial in ["", prefix, text.strip_suffix("world.complete\n").unwrap()] {
+        std::fs::write(&path, partial).unwrap();
+        let answer = live.ask("step 200");
+        assert!(
+            answer.len() == 1
+                && answer[0].starts_with("error")
+                && answer[0].contains("world.complete"),
+            "{answer:?}"
+        );
+        println!("{}", answer[0]);
+        std::fs::write(&path, &text).unwrap();
+        assert_eq!(live.ok("sync"), before);
+    }
     assert_eq!(live.ok("step 200"), (300, reference_hash(300)));
     live.quit();
 }

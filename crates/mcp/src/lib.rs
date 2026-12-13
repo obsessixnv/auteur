@@ -7,6 +7,8 @@
 //! An agent changes a world by editing its text files with its own tools, and
 //! uses these commands to run the world and to measure it.
 
+mod queue;
+pub mod review;
 mod server;
 
 pub use server::serve;
@@ -42,7 +44,7 @@ pub const COMMANDS: &[Command] = &[
     Command {
         name: "status",
         argument: None,
-        about: "Show the files this world is made of, the tick it is at, the names of the rules that run, where the director's file is, the values it marks as fixed, every named value as it is now (`value name number`), and the outcome if the rules have reported one (`outcome word score`).",
+        about: "Show live body and joint counts and, if different, their counts in the loaded world, controls, clipped captions, active effects, files, tick, the names of the rules that run, where the director's file is, the values it marks as fixed, every named value as it is now (`value name number`), and the outcome if the rules have reported one (`outcome word score`).",
     },
     Command {
         name: "step",
@@ -57,7 +59,7 @@ pub const COMMANDS: &[Command] = &[
     Command {
         name: "judge",
         argument: Some(("ticks", true)),
-        about: "Apply what changed in the files, then run this many ticks while every judge measures the world after each tick. Gives one line per measured thing: pass or FAIL, the worst number, its unit, the tick it happened at, and the tolerance from the director's file. If the director's file no longer says what it said when this session started, each such line is listed as a FAIL and the run fails. With 0 ticks, measures the world as it is now. A changed value jolts the world, so for 30 ticks after a change to the world file or a `fork` the judges take no numbers: those ticks show as not measured, and a judge with no measured tick fails with `no evidence`.",
+        about: "Apply what changed in the files, then run this many ticks while every judge measures the world after each tick. Gives one line per measured thing: pass or FAIL, the worst number, its unit, the tick it happened at, and the tolerance from the director's file. If the director's file no longer says what it said when this session started, each such line is listed as a FAIL and the run fails. With 0 ticks, measures the world now. Sliding needs two consecutive touching ticks, so every plant has no evidence at 0. A changed value jolts the world, so for 30 ticks after a change to the world file or a `fork` the judges take no numbers: those ticks show as not measured, and a judge with no measured tick fails with `no evidence`.",
     },
     Command {
         name: "fork",
@@ -68,6 +70,16 @@ pub const COMMANDS: &[Command] = &[
         name: "film",
         argument: Some(("ticks", true)),
         about: "Apply what changed in the files, then run this many ticks and draw the world after each one, seen from the first view of the world file. Gives the path of one PNG picture per tick, 640 by 360, and of `film.mp4` if ffmpeg is on the machine. Read a picture to look at the world. Drawing only reads the world: the ticks and hashes are those `step` would give. At most 600 ticks in one call.",
+    },
+    Command {
+        name: "queue",
+        argument: Some(("proposal", false)),
+        about: "File two to eight distinct passing fixes in the director's queue without applying any. Supply ticks (1 to 600) and options, each with a name and a set of world keys and their proposed text values (null removes a key). Use a synced session. Each fix runs on a separate copy with the normal judge and settle rules. The review page shows the queue.",
+    },
+    Command {
+        name: "review",
+        argument: Some(("ticks", true)),
+        about: "Draw a side-by-side review of the world file at session start and on disk now. Both films start at tick 0 with the same current rules and inputs, for 1 to 600 ticks. Returns a page, a local URL for the director and a review ID. The director alone decides. The running world stays as it was.",
     },
     Command {
         name: "body",
@@ -102,6 +114,9 @@ pub struct Session {
     rules: Option<RuleDir>,
     /// How many films this session has made: each has its own directory.
     films: u32,
+    /// Historical baseline for reviews, even after sync.
+    opening: store::World,
+    page: Option<review::Listener>,
 }
 
 impl Session {
@@ -118,6 +133,8 @@ impl Session {
         };
         Ok(Self {
             options,
+            opening: store.world().clone(),
+            page: None,
             store,
             kernel,
             rules,
@@ -150,6 +167,9 @@ impl Session {
             .iter()
             .find(|c| c.name == name)
             .ok_or_else(|| format!("unknown command `{name}`"))?;
+        if name == "queue" {
+            return queue::file(self, line.trim_start()[name.len()..].trim(), out);
+        }
         let argument = words.next();
         if words.next().is_some() || argument.is_some() != command.argument.is_some() {
             return Err(match command.argument {
@@ -178,10 +198,23 @@ impl Session {
                 writeln!(
                     out,
                     "bodies {} joints {} intents {}",
-                    world.scene.bodies.len(),
-                    world.scene.joints.len(),
+                    self.kernel.structure().bodies.len(),
+                    self.kernel.structure().joints.len(),
                     world.intents.len()
                 )?;
+                // The live population can change without changing the source file.
+                let loaded = &world.scene;
+                let live = self.kernel.structure();
+                if live.bodies.len() != loaded.bodies.len()
+                    || live.joints.len() != loaded.joints.len()
+                {
+                    writeln!(
+                        out,
+                        "loaded bodies {} joints {}",
+                        loaded.bodies.len(),
+                        loaded.joints.len()
+                    )?;
+                }
                 // What the director keeps. The session took these values
                 // when it started and takes no others.
                 let director = store::director_path(&self.options.world);
@@ -193,13 +226,28 @@ impl Session {
                 for (name, value) in &self.kernel.structure().values {
                     writeln!(out, "value {name} {value}")?;
                 }
+                for event in &self.kernel.structure().effects {
+                    if event.age(self.kernel.tick()).is_some() {
+                        writeln!(out, "{}", event.line())?;
+                    }
+                }
+                for (name, c) in &self.kernel.structure().controls {
+                    if let Some(text) = &c.text {
+                        writeln!(out, "field {name} {:?} focused {}", text, c.active)?;
+                    } else {
+                        writeln!(out, "button {name} {:?} hovered {}", c.label, c.hovered)?;
+                    }
+                    if let Some((length, fits)) = render::clipped_caption(c) {
+                        writeln!(out, "clipped {name} length {length} fits {fits}")?;
+                    }
+                }
                 self.outcome(out)?;
             }
             "step" => {
                 let ticks = number()?;
                 self.sync(out)?;
                 for _ in 0..ticks {
-                    self.step()?;
+                    self.step(out)?;
                 }
                 self.outcome(out)?;
             }
@@ -212,7 +260,7 @@ impl Session {
                     watch.observe(&mut self.kernel, self.store.world());
                 }
                 for _ in 0..ticks {
-                    self.step()?;
+                    self.step(out)?;
                     watch.observe(&mut self.kernel, self.store.world());
                 }
                 let verdicts = watch.verdicts();
@@ -229,6 +277,35 @@ impl Session {
                 let passed = verdicts.iter().filter(|v| v.pass).count();
                 let failed = verdicts.len() - passed + drift.len();
                 writeln!(out, "judges: {passed} pass, {failed} fail")?;
+            }
+            "review" => {
+                let ticks = number()?;
+                if !(1..=600).contains(&ticks) {
+                    return Err("a review is 1 to 600 ticks long".into());
+                }
+                let drift = self.store.drift();
+                if !drift.is_empty() {
+                    return Err(format!("refused review: director {}", drift.join(", ")).into());
+                }
+                let (candidate, _) = self.store.candidate()?;
+                let options = review::Options {
+                    old: &self.options.world,
+                    new: &self.options.world,
+                    ticks,
+                    every: 1,
+                    judge_from: 0,
+                    inputs: self.options.inputs.clone(),
+                    rules: self.options.rules.as_deref(),
+                };
+                let page = review::page(&options, &self.opening, &candidate)?;
+                let (file, listener) = page.serve()?;
+                for cue in page.sound_lines() {
+                    writeln!(out, "{cue}")?;
+                }
+                writeln!(out, "review {}", page.id)?;
+                writeln!(out, "page {}", file.display())?;
+                writeln!(out, "director {}", listener.url)?;
+                self.page = Some(listener);
             }
             "film" => {
                 let ticks = number()?;
@@ -248,7 +325,7 @@ impl Session {
                 let mut film = render::Film::new(&dir, render::Size::default())?
                     .ok_or("this machine cannot draw: no film was made")?;
                 for _ in 0..ticks {
-                    self.step()?;
+                    self.step(out)?;
                     let bodies = self.kernel.bodies();
                     let tick = self.kernel.tick();
                     // A rule may have moved the view.
@@ -256,7 +333,7 @@ impl Session {
                     let seen = (scene.views.iter().find(|v| v.id == view))
                         .ok_or_else(|| format!("view {view} is no longer in the world"))?;
                     let world = self.store.world();
-                    film.shot(tick, scene, &bodies, seen, &world.labels, &world.colours)?;
+                    film.shot(tick, scene, &bodies, seen, &world.labels, world)?;
                 }
                 for picture in film.pictures() {
                     writeln!(out, "{}", picture.display())?;
@@ -295,13 +372,17 @@ impl Session {
     }
 
     /// Runs the rules, then one tick.
-    fn step(&mut self) -> Result<()> {
+    fn step(&mut self, out: &mut String) -> Result<()> {
         let input = self.options.inputs.at(self.kernel.tick());
         if let Some(rules) = &mut self.rules {
-            rules
+            let bank = &self.store.world().sounds;
+            for cue in rules
                 .rules()
-                .run(&mut self.kernel, &input)
-                .map_err(|e| format!("at tick {}: {e}", self.kernel.tick()))?;
+                .run_with_sounds(&mut self.kernel, &input, |name| bank.contains_key(name))
+                .map_err(|e| format!("at tick {}: {e}", self.kernel.tick()))?
+            {
+                writeln!(out, "{cue}")?;
+            }
         }
         self.kernel.step(input);
         Ok(())
@@ -310,18 +391,21 @@ impl Session {
     /// Applies the changes in the world file and in the rule files, and lists
     /// them. If either has an error, neither is applied.
     fn sync(&mut self, out: &mut String) -> Result<()> {
-        // The rules first: loading them does not touch the world, so if the
-        // world file is then rejected, nothing has happened to the world.
-        let mut listed = String::new();
-        if let Some(rules) = &mut self.rules {
-            for file in rules.sync()? {
-                writeln!(listed, "rules {file}")?;
-            }
-        }
+        let candidate = self
+            .rules
+            .as_ref()
+            .map(RuleDir::prepare)
+            .transpose()?
+            .flatten();
         for change in self.store.sync(&mut self.kernel)? {
             writeln!(out, "{change}")?;
         }
-        out.push_str(&listed);
+        if let Some((new, changed)) = candidate {
+            self.rules = Some(new);
+            for file in changed {
+                writeln!(out, "rules {file}")?;
+            }
+        }
         Ok(())
     }
 }

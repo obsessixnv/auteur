@@ -1,0 +1,90 @@
+Source d160205e0335a7cd334e314d620d379a0d4fe581
+SHA-256 of sorted final hashes and motion digests d73e71921f37094de8a845a8ab6368577cc91ef274bc37749b828ac670e81efc
+Ubuntu 151031973777 22 matched
+Microsoft Windows 151031973849 22 matched
+macOS 151031973852 22 matched
+
+test_hosted.py 7 151031973777.txt
+missing case rejected
+extra case rejected
+same count with duplicate pair rejected
+right endpoint, wrong motion rejected
+filtered tests rejected
+wrong revision rejected
+missing OS rejected
+missing test result rejected
+moving the result to the next suite rejected
+next suite with same count rejected
+failure hidden by summary rejected
+panic hidden by summary rejected
+skipped test rejected
+invalid trailer rejected
+wrong test count rejected
+repeated header rejected
+wrong test rejected
+missing ok rejected
+17-digit digest rejected
+hash line with prefix rejected
+second revision rejected
+Source d160205e0335a7cd334e314d620d379a0d4fe581
+SHA-256 of sorted final hashes and motion digests d73e71921f37094de8a845a8ab6368577cc91ef274bc37749b828ac670e81efc
+Ubuntu 151031973777 22 matched
+Ubuntu 151031973777 22 matched
+Ubuntu 151031973777 22 matched
+three copies of the same OS rejected
+
+Source 528832908b8c70c4b3e68fe163ae55682da54ebf
+Run 49101981546
+16670858649	eng-windows-x86_64	40018054	sha256:bf2297741a8f7c2511f2cae2fcfff243431329ff1dec9ee2bc79978792a7a405
+16671725143	scale-macos-latest	62442	sha256:741da67f1d2e48612252df12d54835c6243eaf72e05ad1f431c55f931586bdcf
+16671720774	eng-linux-x86_64	49877374	sha256:053aacf3514de215c60c3d822969a0fb64ada13f4f9718ef7040e553b8ebfa40
+16671576476	scale-windows-latest	62442	sha256:575fa3fb89a7e306fc88e1eaf4c6eeb422a3f76c4f4daae2f88ec67c2e42923c
+16671571412	scale-ubuntu-latest	62442	sha256:0984e1d824f06632ea9690e9edb096c5ca400338ab22797856c97190733e711a
+500 bodies, all 601 hashes match across 3 traces
+2000 bodies, all 601 hashes match across 3 traces
+5000 bodies, all 601 hashes match across 3 traces
+brace-left, all 1801 hashes match across 3 traces
+brace-right, all 1801 hashes match across 3 traces
+eng-linux-x86_64 208435744 300aec01692301dd82be963d0d22676bfd502c51223ae5e6639840faaf656b4a
+eng-windows-x86_64 116826624 fbfc0f07f9b4491f381bc980fcdddbfa73e501cddeb933d1a441c29d1ab206d5
+parcel 2911 matched, final 2910 6dd61443516c906b
+tandem 2911 matched, final 2910 8c34a2398d5d4bf5
+half-old 2911 matched, final 2910 9ddd26a8e11c9c6f
+half-fresh 2911 matched, final 2910 e3d16e462778a6eb
+both-old 2911 matched, final 2910 1109e2a67fdcbabd
+both-fresh 2911 matched, final 2910 b1e41e737c05f842
+
+Source 528832908b8c70c4b3e68fe163ae55682da54ebf
+SHA-256 of sorted final hashes and motion digests f446535637eced3206340fcf90f6d0b303cd4f3ee54746f35c0cd47a9523f21a
+Ubuntu 151041971026 28 matched
+Microsoft Windows 151041971070 28 matched
+macOS 151041970799 28 matched
+
+test_hosted.py 8 151041971026.txt
+missing case rejected
+extra case rejected
+same count with duplicate pair rejected
+right endpoint, wrong motion rejected
+filtered tests rejected
+wrong revision rejected
+missing OS rejected
+missing test result rejected
+moving the result to the next suite rejected
+next suite with same count rejected
+failure hidden by summary rejected
+panic hidden by summary rejected
+skipped test rejected
+invalid trailer rejected
+wrong test count rejected
+repeated header rejected
+wrong test rejected
+missing ok rejected
+17-digit digest rejected
+hash line with prefix rejected
+second revision rejected
+Source 528832908b8c70c4b3e68fe163ae55682da54ebf
+SHA-256 of sorted final hashes and motion digests f446535637eced3206340fcf90f6d0b303cd4f3ee54746f35c0cd47a9523f21a
+Ubuntu 151041971026 28 matched
+Ubuntu 151041971026 28 matched
+Ubuntu 151041971026 28 matched
+three copies of the same OS rejected

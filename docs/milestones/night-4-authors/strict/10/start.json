@@ -1,0 +1,9 @@
+{
+  "room": "strict/10",
+  "brief": "Build a miniature pinball table where the player launches a ball and works two flippers to ring all three bells before losing a third ball down the drain.",
+  "guide_sha256": "3cfe1b20ff7e08114deb5fab0293bfbc89eb5f8f92a3c1a53595810d1cde7892",
+  "revision": "3e2824ba31430acd332da13c0eb95d39f444b274",
+  "started_ns": 266968264082558,
+  "utc": "2026-12-13T11:59:54Z",
+  "engine_sha256": "77b01fc5c2d8d56586b6439a5a12792bfd6b168c4092f1f4a9cc1789b618c936"
+}

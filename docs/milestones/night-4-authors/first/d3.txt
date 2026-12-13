@@ -1,0 +1,87 @@
+python3 -B timing.py first --originals
+Room  winning reply  losing reply  first pair  revision      same as submitted
+01      196.11764     198.20922   198.20922  f807166bc14d  False
+02      221.70837     229.45720   229.45720  ad321cd2e56f  False
+03      174.32171     179.28591   179.28591  6e3881fd8f59  False
+04      183.65456     199.51682   199.51682  a61661049c54  False
+05      226.01555     238.26531   238.26531  43767140d046  True
+06      260.56367     266.12124   266.12124  af48a415e23b  False
+07      201.84567     185.80358   201.84567  909048fd98f7  True
+08      250.75076     253.59854   253.59854  9e124d5b997e  True
+09      314.01220     302.00033   314.01220  bb069efb02c2  False
+10      229.54065     231.86223   231.86223  f2f146ab446a  False
+Guide SHA256 912127f0b57992ae1b303d5a06462671195d6d7cd2da2c8c9c13cb5c5ebb37d8
+Spread of UTC start minus monotonic start (UTC rounded to seconds) 0.836 s
+All 10 original room manifests, guide copies and transcripts matched
+Median of 10 first playable pairs 230.659712447 s
+
+python3 -B check_score.py
+backdated reply rejected
+repeated launch rejected
+response after exit rejected
+missing play keys rejected
+one outcome rejected
+failed exits rejected
+different versions rejected
+swapped recording rejected
+window and replay agreeing on the wrong hash rejected
+
+python3 -B score.py first
+01   198.21s  won  182 c35fae7f4c5618fa  lost   35 5321181275148a7f
+02   229.46s  won  700 c71ee9e3aee53fd0  lost  300 f9f7874cb16a26a4
+03   179.29s  won  570 66ffedabafe30e0b  lost  300 b115cc1b234ac4fd
+04   199.52s  won  360 7b868717d8ed360f  lost  360 4ad4e280141ec542
+05   238.27s  won 1920 5f2613aee09b07be  lost  420 defb302639bd1b5d
+06   266.12s  won  300 2f356b871f054dfd  lost  300 ef741e173120fb71
+07   201.85s  won  195 b2005607d0121c18  lost  225 3d023c29ec290dea
+08   253.60s  won  423 f7c04e7d91b353f4  lost 1830 671ab7b544fd3122
+09   314.01s  won 1111 5791cfdae5e3cae5  lost  289 8a8ed4ea6cf319e4
+10   231.86s  won  330 b8715aacd94aa5dd  lost  150 6c7f2fe432011975
+first 10/10 cold replay pairs
+Median time to both outcomes 230.66 s
+
+python3 -B bindings.py first
+first 01 down+right+up without each player in order unfinished
+first 02 dispatch+platform+route without each player in order unfinished
+first 03 ahead+brake+port+starboard without each player in order lost,unfinished
+first 04 apple+close+peach+plum without each player in order unfinished
+first 05 dusk+ember+start+sun+tide without each player in order unfinished
+first 06 burn+launch+left without each player in order unfinished
+first 07 recover+sprint without each player in order unfinished
+first 08 back+down+right+turn+up without each player in order unfinished
+first 09 pointer_click+pointer_down+pointer_inside+pointer_x+pointer_y without each player in order unfinished
+first 10 right+up without each player in order unfinished
+
+python3 -B bindings.py first --earliest
+first-earliest 01 down+right+up without each player in order unfinished
+first-earliest 02 dispatch+platform+route without each player in order unfinished
+first-earliest 03 ahead+brake+port+starboard without each player in order lost,unfinished
+first-earliest 04 apple+close+peach+plum without each player in order unfinished
+first-earliest 05 dusk+ember+start+sun+tide without each player in order unfinished
+first-earliest 06 burn+launch+left without each player in order unfinished
+first-earliest 07 recover+sprint without each player in order unfinished
+first-earliest 08 back+down+right+turn+up without each player in order unfinished
+first-earliest 09 pointer_click+pointer_down+pointer_inside+pointer_x+pointer_y without each player in order unfinished
+first-earliest 10 brake+right+up without each player in order unfinished
+
+python3 -B windows.py first --earliest
+first-earliest 01 won 220 3 a613e5edad398b1f capture matched same as authored
+first-earliest 01 lost 80 0 c1772ef1d4af5e10 capture matched same as authored
+first-earliest 02 won 708 2 c71ee9e3aee53fd0 capture matched same as authored
+first-earliest 02 lost 300 0 2f91ddbc9cc6aab4 capture matched same as authored
+first-earliest 03 won 600 15 6fc5fd08186fc1a9 capture matched same as authored
+first-earliest 03 lost 300 0 0c798dd96f21ab8f capture matched same as authored
+first-earliest 04 won 360 18 0bb52fa1909e2c2c capture matched same as authored
+first-earliest 04 lost 360 13 29aeadc54bab6b31 capture matched same as authored
+first-earliest 05 won 1920 5 5f2613aee09b07be capture matched same as authored
+first-earliest 05 lost 420 0 defb302639bd1b5d capture matched same as authored
+first-earliest 06 won 300 40 0e4854b4f756d992 capture matched same as authored
+first-earliest 06 lost 300 0 ecd3c595e35a85f8 capture matched same as authored
+first-earliest 07 won 195 24 b2005607d0121c18 capture matched same as authored
+first-earliest 07 lost 225 23 3d023c29ec290dea capture matched same as authored
+first-earliest 08 won 423 79 f7c04e7d91b353f4 capture matched same as authored
+first-earliest 08 lost 1830 0 671ab7b544fd3122 capture matched same as authored
+first-earliest 09 won 1111 12 e659aaab5a8d1d94 capture matched same as authored
+first-earliest 09 lost 302 1 c7677281aae198ed capture matched same as authored
+first-earliest 10 won 336 280 134577cf0fc3ee78 capture matched same as authored
+first-earliest 10 lost 120 0 6719492ab471cdce capture matched same as authored

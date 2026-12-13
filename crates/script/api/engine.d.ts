@@ -4,7 +4,7 @@
 // A rule is a function of the world. It runs once per tick, before the tick is
 // simulated. It reads the world as it is at the start of the tick and asks for
 // changes. The changes of all rules are applied together after the last rule
-// has run, in a fixed order: remove, add, place and turn, stop, push, set,
+// has run, in a fixed order: remove, add, place and turn, stop, push and spin, set,
 // look, report. Rules run in the order of their names, and no rule sees what
 // another asked for in the same tick.
 //
@@ -28,7 +28,9 @@ interface Quat {
 /** A box has its full size along x, y and z. Lengths are in metres. */
 type Shape =
   | { readonly kind: "box"; readonly size: Vec3 }
-  | { readonly kind: "ball"; readonly radius: number };
+  | { readonly kind: "ball"; readonly radius: number }
+  /** Local Y axis. Length excludes the two hemispheres. */
+  | { readonly kind: "capsule"; readonly radius: number; readonly length: number };
 
 interface Body {
   /** The stable ID of the body. */
@@ -51,11 +53,13 @@ interface Body {
   readonly touching: readonly number[];
   /** Adds to the velocity of the body, in metres per second. */
   push(x: number, y: number, z: number): void;
+  /** Adds to the angular velocity about world axes, in radians per second. */
+  spin(x: number, y: number, z: number): void;
   /** Puts the body at this point. Its velocity stays. */
   place(x: number, y: number, z: number): void;
   /** Gives the body this rotation. */
   turn(x: number, y: number, z: number, w: number): void;
-  /** Sets the velocity and the angular velocity to zero. Pushes of the same tick are added after. */
+  /** Sets the velocity and the angular velocity to zero. Pushes and spins of the same tick are added after. */
   stop(): void;
 }
 
@@ -102,6 +106,22 @@ interface Player {
   readonly actions: readonly string[];
 }
 
+/** Logical pixels on a 640 by 360 surface, from the top left. */
+interface Bounds {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+interface TextField {
+  readonly text: string;
+  readonly focused: boolean;
+  readonly changed: boolean;
+  /** Enter confirmed the text in this tick. */
+  readonly submitted: boolean;
+}
+
 interface World {
   /** The number of ticks simulated so far. There are 60 ticks in a second. */
   readonly tick: number;
@@ -135,6 +155,18 @@ interface World {
    * finished game does.
    */
   report(result: string, score?: number): void;
+  /** Draw this tick. True when the player (default 1) clicks inside. */
+  button(name: string, label: string, bounds: Bounds, player?: number): boolean;
+  /** Draw and edit a single line of up to 64 characters. Keep calling to retain focus and text. */
+  textField(name: string, placeholder: string, bounds: Bounds, player?: number): TextField;
+  /** Aim an existing torque-limited hinge in radians, optionally at radians per second. */
+  motor(joint: number, angle: number, speed?: number): void;
+  // Both the target rotation and rate (rad/s) are relative to the first body.
+  ballMotor(joint: number, target: Quat, rate?: Vec3): void;
+  /** Launch a short burst at a world position. The surface normal defaults to up. At most eight per tick. */
+  effect(kind: "dust" | "sparks", position: Vec3, normal?: Vec3): void;
+  /** Play a named sound once, when this tick succeeds. */
+  sound(name: string): void;
 }
 
 /** Defines a rule. Each rule needs a name of its own. */

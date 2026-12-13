@@ -1,0 +1,8 @@
+{
+  "room": "first/04",
+  "brief": "Make a small orchard where the player allocates scarce water between three trees across six days to meet a fruit order before the market closes.",
+  "guide_sha256": "912127f0b57992ae1b303d5a06462671195d6d7cd2da2c8c9c13cb5c5ebb37d8",
+  "revision": "7071f38e641a63e99408d1b483be3002761c3ab2",
+  "started_ns": 225818427982709,
+  "utc": "2026-12-13T00:34:04Z"
+}

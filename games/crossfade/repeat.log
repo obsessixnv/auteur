@@ -1,0 +1,25 @@
+0 1 +pointer_inside
+20 1 +pointer_x=304 +pointer_y=132 +pointer_click
+21 1 -pointer_click
+40 1 +pointer_x=304 +pointer_y=132 +pointer_click
+41 1 -pointer_click
+60 1 +pointer_x=304 +pointer_y=132 +pointer_click
+61 1 -pointer_click
+80 1 +pointer_x=304 +pointer_y=132 +pointer_click
+81 1 -pointer_click
+100 1 +pointer_x=304 +pointer_y=132 +pointer_click
+101 1 -pointer_click
+120 1 +pointer_x=304 +pointer_y=132 +pointer_click
+121 1 -pointer_click
+140 1 +pointer_x=304 +pointer_y=132 +pointer_click
+141 1 -pointer_click
+160 1 +pointer_x=304 +pointer_y=132 +pointer_click
+161 1 -pointer_click
+180 1 +pointer_x=304 +pointer_y=132 +pointer_click
+181 1 -pointer_click
+200 1 +pointer_x=304 +pointer_y=132 +pointer_click
+201 1 -pointer_click
+220 1 +pointer_x=304 +pointer_y=132 +pointer_click
+221 1 -pointer_click
+240 1 +pointer_x=304 +pointer_y=132 +pointer_click
+241 1 -pointer_click

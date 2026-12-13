@@ -1,0 +1,53 @@
+All 72 standing fields compared as names and numeric values. Same rig and grip, one static floor, six world joints clear of floor.
+Walk velocity controls on seven parts, no pose calls or direct handle command
+six substeps
+pass joint_limits 20: worst 0.0006 rad at tick 505, tolerance 0.01 rad, measured at 600 of 600 ticks
+pass joint_limits 21: worst 0.0004 rad at tick 554, tolerance 0.01 rad, measured at 600 of 600 ticks
+pass joint_limits 22: worst 0.0000 rad at tick 1, tolerance 0.01 rad, measured at 600 of 600 ticks
+pass joint_limits 23: worst 0.0000 rad at tick 1, tolerance 0.01 rad, measured at 600 of 600 ticks
+pass joint_limits 24: worst 0.0063 rad at tick 9, tolerance 0.01 rad, measured at 600 of 600 ticks
+FAIL joint_limits 25: worst 0.0149 rad at tick 8, tolerance 0.01 rad, measured at 600 of 600 ticks
+pass joint_limits 26: worst 0.0004 m at tick 251, tolerance 0.01 m, measured at 600 of 600 ticks
+pass contact_distance 30: worst 0.0004 m at tick 251, tolerance 0.02 m, measured at 600 of 600 ticks
+pass mesh_gaps 31: worst 0.0000 m at tick 1, tolerance 0.01 m, measured at 600 of 600 ticks
+FAIL foot_sliding 32: worst 0.1151 m/s at tick 20, tolerance 0.05 m/s, measured at 599 of 600 ticks
+FAIL foot_sliding 33: worst 0.1137 m/s at tick 13, tolerance 0.05 m/s, measured at 599 of 600 ticks
+pass mesh_gaps 34: worst 0.0000 m at tick 1, tolerance 0.01 m, measured at 600 of 600 ticks
+pass mesh_gaps 35: worst 0.0000 m at tick 1, tolerance 0.01 m, measured at 600 of 600 ticks
+judges: 10 pass, 3 fail
+ok tick 600 hash 65d50a625c6472a2
+
+twenty-four substeps
+pass joint_limits 20: worst 0.0001 rad at tick 473, tolerance 0.01 rad, measured at 600 of 600 ticks
+pass joint_limits 21: worst 0.0001 rad at tick 12, tolerance 0.01 rad, measured at 600 of 600 ticks
+pass joint_limits 22: worst 0.0000 rad at tick 1, tolerance 0.01 rad, measured at 600 of 600 ticks
+pass joint_limits 23: worst 0.0000 rad at tick 1, tolerance 0.01 rad, measured at 600 of 600 ticks
+pass joint_limits 24: worst 0.0014 rad at tick 8, tolerance 0.01 rad, measured at 600 of 600 ticks
+pass joint_limits 25: worst 0.0014 rad at tick 408, tolerance 0.01 rad, measured at 600 of 600 ticks
+pass joint_limits 26: worst 0.0003 m at tick 84, tolerance 0.01 m, measured at 600 of 600 ticks
+pass contact_distance 30: worst 0.0003 m at tick 84, tolerance 0.02 m, measured at 600 of 600 ticks
+pass mesh_gaps 31: worst 0.0000 m at tick 1, tolerance 0.01 m, measured at 600 of 600 ticks
+pass foot_sliding 32: worst 0.0252 m/s at tick 13, tolerance 0.05 m/s, measured at 599 of 600 ticks
+pass foot_sliding 33: worst 0.0278 m/s at tick 13, tolerance 0.05 m/s, measured at 599 of 600 ticks
+pass mesh_gaps 34: worst 0.0000 m at tick 1, tolerance 0.01 m, measured at 600 of 600 ticks
+pass mesh_gaps 35: worst 0.0000 m at tick 1, tolerance 0.01 m, measured at 600 of 600 ticks
+judges: 13 pass, 0 fail
+ok tick 600 hash 563c927f1f21bc6a
+
+no drive
+pass joint_limits 20: worst 0.0000 rad at tick 38, tolerance 0.01 rad, measured at 120 of 120 ticks
+pass joint_limits 21: worst 0.0000 rad at tick 13, tolerance 0.01 rad, measured at 120 of 120 ticks
+pass joint_limits 22: worst 0.0000 rad at tick 1, tolerance 0.01 rad, measured at 120 of 120 ticks
+pass joint_limits 23: worst 0.0000 rad at tick 1, tolerance 0.01 rad, measured at 120 of 120 ticks
+pass joint_limits 24: worst 0.0002 rad at tick 82, tolerance 0.01 rad, measured at 120 of 120 ticks
+pass joint_limits 25: worst 0.0006 rad at tick 8, tolerance 0.01 rad, measured at 120 of 120 ticks
+FAIL contact_distance 30: worst 1.2053 m at tick 78, tolerance 0.02 m, measured at 120 of 120 ticks
+FAIL mesh_gaps 31: worst 1.1499 m at tick 78, tolerance 0.01 m, measured at 120 of 120 ticks
+pass foot_sliding 32: worst 0.0187 m/s at tick 16, tolerance 0.05 m/s, measured at 119 of 120 ticks
+pass foot_sliding 33: worst 0.0214 m/s at tick 14, tolerance 0.05 m/s, measured at 119 of 120 ticks
+pass mesh_gaps 34: worst 0.0000 m at tick 1, tolerance 0.01 m, measured at 120 of 120 ticks
+pass mesh_gaps 35: worst 0.0000 m at tick 1, tolerance 0.01 m, measured at 120 of 120 ticks
+judges: 10 pass, 2 fail
+ok tick 120 hash 023e496595488369
+
+All six strong-shot changes advanced by exactly 300 ticks, full 840-tick recording is byte-identical

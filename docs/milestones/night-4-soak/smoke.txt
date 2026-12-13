@@ -1,0 +1,26 @@
+mode=smoke host_pid=1686662 127.0.0.1:35287 four clients, warmup=120 ticks, seed=5e447a394beecf81, RSS order host,2,3,4,5
+start seat=2 pid=1686663
+start seat=3 pid=1686664
+start seat=4 pid=1686665
+start seat=5 pid=1686666
+minute=00 seconds=0.000 tick=120 rss_KiB=[36528, 35436, 35696, 35924, 35908] sum=179492 views=[117, 117, 117, 117] travel_m=[0.0, 0.0, 0.0, 0.0, 0.0] contacts=1 hash=f5c935e19cb07054 max_gap_ms=0.00
+leave tick=686 seat=3 pid=1686664 remaining=[2, 4, 5]
+return tick=760 seat=3 pid=1686667 absent=73
+cut tick=1814 seat=4 pid=1686665 remaining=[2, 3, 5]
+return tick=1918 seat=4 pid=1686696 absent=103
+leave tick=2915 seat=5 pid=1686666 remaining=[2, 3, 4]
+return tick=3024 seat=5 pid=1686697 absent=108
+minute=01 seconds=2.766 tick=3720 rss_KiB=[43196, 37872, 38352, 37660, 37224] sum=194304 views=[3717, 2954, 1796, 690] travel_m=[118.7, 115.8, 131.7, 95.7, 113.3] contacts=28 hash=760a4740e1243b32 max_gap_ms=15.97
+cut tick=4326 seat=4 pid=1686696 remaining=[2, 3, 5]
+return tick=4400 seat=4 pid=1686698 absent=73
+leave tick=5355 seat=5 pid=1686697 remaining=[2, 3, 4]
+return tick=5475 seat=5 pid=1686699 absent=119
+cut tick=6456 seat=3 pid=1686667 remaining=[2, 4, 5]
+return tick=6524 seat=3 pid=1686722 absent=67
+minute=02 seconds=5.630 tick=7320 rss_KiB=[49556, 37900, 36660, 37772, 38348] sum=200236 views=[7317, 790, 2914, 1839] travel_m=[136.5, 109.0, 126.2, 96.8, 113.1] contacts=73 hash=e0bc59828e948234 max_gap_ms=15.97
+measured seconds=5.631108 ticks=7200 all_four=6657 guest_inputs=28257 leave=3 cut=3 returns=6 max_gap_ms=15.975 start_KiB=179492 end_KiB=200236 peak_sample_KiB=200236
+seat=2 confirmed final tick=7320 hash=e0bc59828e948234 outcome=complete and event sequence
+seat=3 confirmed final tick=7320 hash=e0bc59828e948234 outcome=complete and event sequence
+seat=4 confirmed final tick=7320 hash=e0bc59828e948234 outcome=complete and event sequence
+seat=5 confirmed final tick=7320 hash=e0bc59828e948234 outcome=complete and event sequence
+SMOKE PASS digest=26bd32947af01bdf replay from tick 0 through 7320 hash=e0bc59828e948234

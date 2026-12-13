@@ -1,0 +1,97 @@
+# Decisions
+
+Read later entries for changes to earlier ones. In particular, [0014](0014-host-sends-state.md) supersedes 0010 and [0016](0016-director-intents.md) moves every intent to the director's file. The night 3 notes distinguish the director's decisions from provisional choices.
+
+| Decision | What it covers |
+| --- | --- |
+| [0001](0001-kernel-setup.md) | Run deterministic 60 Hz physics in a windowless Bevy world. |
+| [0002](0002-snapshots.md) | Restore exact history by replay and use a cold fork for a fresh solver. |
+| [0003](0003-m1-text-formats.md) | Read the original scenes, input logs, snapshots and tick hashes. |
+| [0004](0004-world-file-format.md) | Give each authored value a stable key on one line. The format is provisional. |
+| [0005](0005-live-edits.md) | Validate a complete diff before applying a live transaction. |
+| [0006](0006-script-runtime.md) | Embed V8 and use libm for deterministic rule math. |
+| [0007](0007-rules.md) | Compile and replace TypeScript rules together at a tick boundary. |
+| [0008](0008-agent-interface.md) | Share a running session across the live and MCP command interfaces. |
+| [0009](0009-judges-and-intents.md) | Measure distances, sliding, gaps and joint limits. Require evidence. |
+| [0010](0010-two-peers.md) | Record the original input replay experiment, superseded by 0014. |
+| [0011](0011-platform-stand-in.md) | Test rooms, lobbies and voice against a local platform stand-in. |
+| [0012](0012-author-api-v2.md) | Expose body geometry, contacts, values, commands, views and outcomes to rules. |
+| [0013](0013-named-inputs.md) | Log named actions per player with values and press and release edges. |
+| [0014](0014-host-sends-state.md) | Let the host send state while clients predict their own bodies. |
+| [0015](0015-play-mode.md) | Run the game in a window, map keys and record inputs for replay. |
+| [0016](0016-director-intents.md) | Keep intents, anchors and tolerances together and require the world completion line. |
+| [0017](0017-rule-guard.md) | Reject state outside rules at load and stop overdue callbacks by name. |
+| [0018](0018-engine-timings.md) | Measure the one-second reload budgets inside the engine. |
+| [0019](0019-review-records.md) | Compare two films and save an approval or rejection locally. |
+| [0020](0020-loopback-play.md) | Run two windows over loopback and map Linux and Windows controllers. |
+| [0021](0021-lag.md) | Measure 40 and 100 ms one-way delay with a fixed 60 Hz simulation. |
+| [0022](0022-author-test.md) | Record a fresh author's MCP session and the guide gaps it exposed. |
+| [0023](0023-models.md) | Validate static glTF looks and define capsule dimensions. |
+| [0024](0024-sound.md) | Deliver named, tick-stamped sound events and play local PCM clips. |
+| [0025](0025-profiling.md) | Time simulation, drawing and individual systems, and count transport bytes. |
+| [0026](0026-physical-hold.md) | Drive a physical grip from the director's hold and choose solver substeps. |
+| [0027](0027-decision-queue.md) | Measure alternative fixes independently and record a director's choice. |
+| [0028](0028-scale.md) | Generate three sizes of moving worlds and compare complete tick traces. |
+| [0029](0029-binary-state.md) | Send changed body fields relative to a confirmed snapshot at a reduced rate. |
+| [0030](0030-pointer.md) | Record clicks and text, and show rule-created controls in films and play. |
+| [0031](0031-second-spread.md) | Test four more games in separate processes through the author interface. |
+| [0032](0032-highlights.md) | Select five seconds of contact starts and fast motion from a replay. |
+| [0033](0033-angular-velocity.md) | Control angular velocity from rules while keeping judge coverage. |
+| [0034](0034-walking.md) | Measure a five-step gait, including foot height, slide, stance and balance. |
+| [0035](0035-shapes.md) | Rebuild local glTF geometry deterministically from shape prompts and seeds. |
+| [0036](0036-ci-artifacts.md) | Build and replay the Linux and Windows programs before saving them as CI artifacts. |
+| [0037](0037-motor.md) | Request torque-limited hinge goals and apply external loads in newtons. |
+| [0038](0038-party.md) | Share a two-button control scheme across three co-op physics games. |
+| [0039](0039-lit-materials.md) | Draw stable directional shadows and store per-body roughness alongside colour. |
+| [0040](0040-author-trial.md) | Time fresh authors through verified cold wins and losses on a single revision. |
+| [0041](0041-input-admission.md) | Hold a jitter reserve and preserve short controls while the player joins. |
+| [0042](0042-motor-math.md) | Evaluate hinge errors with portable math and compare every loaded tick across systems. |
+| [0043](0043-gait.md) | Check force-driven strides and a full stop on a measured ten-metre course. |
+| [0044](0044-operators.md) | Gate game actions on a physical reach or lean from the player's figure. |
+| [0045](0045-loopback.md) | Give each local guest a seat and verify every guest's final frame against the host. |
+| [0046](0046-sky.md) | Give every view the same world-fixed sky and a warm key with cool fill. |
+| [0047](0047-join-history.md) | Preserve short gestures during a join and start a held stick on the first usable state. |
+| [0048](0048-ball-motors.md) | Apply a single torque cap to a spherical joint and measure the impulse on both ends. |
+| [0049](0049-trail.md) | Require five successive turns, supported steps on four boards and the same result on shifted floors. |
+| [0050](0050-courses.md) | Choose among three courses in each game, with new coordination challenges and locally synthesised cues. |
+| [0051](0051-hiker.md) | Bind a continuous low-polygon suit to the thirteen physical parts using rest centres from joint anchors. |
+| [0052](0052-isolate.md) | Dispose V8 at the last context and verify process exit after the final answer in both builds. |
+| [0053](0053-windows-measurements.md) | Reuse the Windows native build for T4 and T5 and move the script benchmark and trace upload with them. |
+| [0054](0054-half-turn.md) | Choose the same direction for either quaternion sign at a half turn. |
+| [0055](0055-cues.md) | Signal gusts before they build and follow the final throw to its actual destination. |
+| [0056](0056-riser.md) | Lift the rear toe before the knee travels over the step and measure both footfalls. |
+| [0057](0057-impact.md) | Predict first contact when both ends of a joint are falling to prevent torn joints and false rebounds. |
+| [0058](0058-rolling.md) | Cover delayed impacts and base capsule contact reuse on local travel across a fixed surface. |
+| [0059](0059-recovery.md) | Start the recovery clock at impact, test against a passive fall and repeat without resetting the body. |
+| [0060](0060-scripted-teams.md) | Compare teams acting on the same captions with matched reaction times and keep every replay. |
+| [0061](0061-effects.md) | Draw dust and sparks from one launch per event, including after a restore or a late join. |
+| [0062](0062-live-captions.md) | Count live bodies and joints and report clipped captions through both agent interfaces. |
+| [0063](0063-draw-order.md) | Preserve the order of opaque draws so overlapping faces stay the same colour. |
+| [0064](0064-hosted-tests.md) | Run one test per hosted worker at a time and isolate the Ubuntu library install from unrelated indexes. |
+| [0065](0065-press.md) | Straighten the elbow during recovery and check every landing in an uninterrupted series of ten. |
+| [0066](0066-finales.md) | Choose a longer highlight that includes the result, with timed sound and repeatable pictures. |
+| [0067](0067-jubilee.md) | Measure a full tick, four animated hikers and 500 moving bodies through synchronous 1080p readback. |
+| [0068](0068-readback.md) | Reuse the GPU staging buffer and two returned CPU allocations across frames. |
+| [0069](0069-instances.md) | Share identical geometry and materials and preserve the order of overlapping instances. |
+| [0070](0070-unseen.md) | Freeze the unseen briefs and distinguish one author per game from immediate success on the first input files. |
+| [0071](0071-windows-rendering.md) | Keep both Windows rendering runs within the existing CI job budgets. |
+| [0072](0072-breaks.md) | Match every deliberate break to the specific failing tests and restore the original files between runs. |
+| [0073](0073-highlight-boundary.md) | Bound a highlight by the recording, hold the score for 60 more frames and retire an obsolete soundtrack. |
+| [0074](0074-moving-centres.md) | Compare all 500 centres against the same stage without movers and reject a bright cover. |
+| [0075](0075-contact-impulse.md) | Measure contact impulse once per substep and clear the gravity increment left over after sleep. |
+| [0076](0076-carry.md) | Lift a loose box from a rack, measure both carriers and leave it free on a table. |
+| [0077](0077-vacant-seats.md) | Reuse a vacant local seat with fresh queues and number inputs per connection. |
+| [0078](0078-soak.md) | Run a real hour with four guest processes over loopback and compare a separate simulation from the seed. |
+| [0079](0079-wake-replays.md) | Clear sleeping increments for bodies with mass or force inputs and preserve density-only replays. |
+| [0080](0080-turnover-evidence.md) | Match the hour to an independent trace and show the first three changes of driver in a cutaway film. |
+| [0081](0081-motion-replay.md) | Recompute movement and contact counts outside networking and require a view on every tick after startup. |
+| [0082](0082-interrupted-input.md) | Release a guest's pending inputs on an interrupted socket read and reject a stale socket after rejoining. |
+| [0083](0083-rack-depth.md) | Match the shoulder reach and squat to the box on its rack and test both loads across the supported depth. |
+| [0084](0084-rack-replay.md) | Recreate each shifted start in text and compare all tick hashes with the in-memory delivery test. |
+| [0085](0085-contact-refresh.md) | Recompute contact geometry each tick when a world requests fresh contacts and check the lowest corner of each loaded shoe. |
+| [0086](0086-first-launches.md) | Count every launcher invocation in a fresh ten-brief trial, including unnamed previews and unsuccessful starts. |
+| [0087](0087-review-sound.md) | Add the authors’ own cues to the review films and verify unchanged video and the decoded sound. |
+| [0088](0088-complete-evidence.md) | Check MCP request order, elapsed ticks, replies and file stability through process exit, then replay each observed state. |
+| [0089](0089-fanfare.md) | Test a separate Fanfare course that requires the basket to visit each low bell between rooftops. |
+| [0090](0090-duet.md) | Keep the balloon low while the basket rises and count every visible part of each bell. |
+| [0091](0091-flat-balance.md) | Repeat the original flat walk, torque and stance tests after small changes to the floor and starting position. |

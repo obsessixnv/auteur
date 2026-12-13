@@ -1,0 +1,29 @@
+from pathlib import Path
+import subprocess as sp
+work=Path('target/night3/control/rules-53f0768')
+work.mkdir(exist_ok=True)
+file=work/'test.ts'
+push='w.body(10)?.push(0,1,0);'
+file.write_text('rule("never", w => { '+push+' while (true) {} });\n')
+p=sp.Popen(['../binaries/53f0768','live','games/chase/game.world','--rules',work],text=True,stdin=sp.PIPE,stdout=sp.PIPE)
+def ask(query):
+    print(query,file=p.stdin,flush=True)
+    for line in p.stdout:
+        print(line,end='')
+        if line.startswith(('error','ok tick')):
+            return line
+    raise RuntimeError('missing reply')
+try:
+    before=ask('status')
+    error=ask('step 1')
+    after=ask('status')
+    assert before==after=='ok tick 0 hash 8cd658083390f878\n'
+    assert 'rule "never" exceeded its 250 ms budget' in error
+    file.write_bytes(Path("../timeout/test.ts").read_bytes())
+    fixed=ask('step 1')
+    assert fixed.startswith('ok tick 1 hash ')
+    expected=sp.check_output(['../binaries/53f0768','live','games/chase/game.world','--rules',work],input='step 1\nquit\n',text=True)
+    print('fresh one push',expected)
+    assert fixed in expected and fixed=='ok tick 1 hash 530083c946de229f\n'
+finally:
+    p.stdin.close(); assert p.wait(timeout=15)==0

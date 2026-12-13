@@ -1,6 +1,15 @@
 # The director's file for m4_reach.world: what counts as a pass.
 # Only the director changes this file.
 
+30.intent hold 4 5
+30.anchor1 0 -0.05 0
+30.anchor2 0 0.03 0
+
+31.intent touch 4 5
+
+32.intent plant 6 1
+32.anchor1 0 -0.04 0
+
 30.tolerance 0.02
 31.tolerance 0.01
 32.tolerance 0.05

@@ -1,0 +1,8 @@
+# Centre pair, lower right trio, four at the bottom, then straight back.
+0 1 +dive
+168 1 +right
+234 1 -right
+246 1 +left
+312 1 -left
+350 1 -dive +rise
+962 1 -rise

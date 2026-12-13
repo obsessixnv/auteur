@@ -1,0 +1,5 @@
+scale-quiet 3 cases, 1800 ticks
+500 014bb599b4dc686d low 959.5 median 980.3 mean 2.835 p95 2.941 serial ms 3.855 timers 17
+2000 4bb30f500f130696 low 261.0 median 262.0 mean 4.836 p95 5.207 serial ms 8.653 timers 17
+5000 86cbbf101f110413 low 103.3 median 103.5 mean 13.771 p95 16.645 serial ms 23.433 timers 17
+lowest three-run minimum 103.3 maximum frame p95 16.645

@@ -1,0 +1,23 @@
+# Heat over the roofs. Vent under each bridge.
+60 1 +heat
+104 2 +haul
+129 1 -heat
+140 2 -haul
+309 1 +vent
+315 2 +lower
+351 2 -lower
+377 1 -vent
+517 1 +heat
+522 2 +haul
+558 2 -haul
+585 1 -heat
+709 1 +vent
+715 2 +lower
+751 2 -lower
+777 1 -vent
+# The pilot stays low. Reel in for the high bell.
+959 2 +haul
+995 2 -haul
+# Wait for the end of the low bridge before climbing.
+1102 1 +heat
+1170 1 -heat

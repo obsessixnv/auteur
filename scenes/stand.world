@@ -1,0 +1,84 @@
+# Facing +Z. One free handle. The floor is the only static body.
+world.gravity 0 -9.81 0
+world.substeps 24
+1.body static
+1.shape box 6 0.1 6
+1.position 0 -0.05 0
+1.colour 0.26 0.34 0.42
+
+# Torso and head
+10.body dynamic
+10.shape box 0.44 0.64 0.27
+10.position 0 1.16 0
+10.colour 0.05 0.64 0.63
+11.body dynamic
+11.shape ball 0.16
+11.position 0 1.64 0
+11.colour 0.99 0.77 0.5
+
+# Left arm at rest and right arm reaching forward
+12.body dynamic
+12.shape capsule 0.072 0.54
+12.position -0.299 1.14 0
+12.colour 0.08 0.51 0.56
+13.body dynamic
+13.shape box 0.138 0.14 0.53
+13.position 0.299 1.386 0.265
+13.colour 0.08 0.51 0.56
+14.body dynamic
+14.shape box 0.134 0.13 0.146
+14.position 0.299 1.386 0.603
+14.colour 0.99 0.77 0.5
+
+# Each leg includes its flat sole
+15.body dynamic
+15.shape box 0.192 0.84 0.32
+15.position -0.119 0.42 0
+15.colour 0.10 0.18 0.41
+16.body dynamic
+16.shape box 0.192 0.84 0.32
+16.position 0.119 0.42 0
+16.colour 0.11 0.25 0.51
+
+# The handle is carried, with no external support
+17.body dynamic
+17.shape box 0.41 0.07 0.065
+17.position 0.299 1.286 0.603
+17.colour 1 0.46 0.04
+
+20.joint revolute 10 15
+20.anchor1 -0.119 -0.32 0
+20.anchor2 0 0.42 0
+20.axis 1 0 0
+20.limits -0.03 0.03
+21.joint revolute 10 16
+21.anchor1 0.119 -0.32 0
+21.anchor2 0 0.42 0
+21.axis 1 0 0
+21.limits -0.03 0.03
+
+22.joint revolute 10 11
+22.anchor1 0 0.32 0
+22.anchor2 0 -0.16 0
+22.axis 0 1 0
+22.limits -0.45 0.45
+23.joint revolute 10 12
+23.anchor1 -0.299 0.24 0
+23.anchor2 0 0.26 0
+23.axis 1 0 0
+23.limits -0.65 0.65
+24.joint revolute 10 13
+24.anchor1 0.299 0.226 0
+24.anchor2 0 0 -0.265
+24.axis 1 0 0
+24.limits -0.75 0.09
+25.joint revolute 13 14
+25.anchor1 0 0 0.265
+25.anchor2 0 0 -0.073
+25.axis 1 0 0
+25.limits -0.3 0.2
+
+50.view 34
+50.position -1.63 1.8 3.2
+50.target 0.08 0.91 0.08
+world.complete

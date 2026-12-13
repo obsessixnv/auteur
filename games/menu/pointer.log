@@ -1,0 +1,24 @@
+# Toggle sound on the button and hints on the right-hand switch.
+0 1 +pointer_inside +pointer_x=270 +pointer_y=113
+16 1 +pointer_click +pointer_down
+17 1 -pointer_click
+24 1 -pointer_down
+36 1 +pointer_x=416 +pointer_y=246
+44 1 +pointer_click
+45 1 -pointer_click
+# Focus the field and type ROX, backspace, MAN, then submit.
+56 1 +pointer_x=196 +pointer_y=322
+62 1 +pointer_click
+63 1 -pointer_click
+70 1 +text_0=82 +text_1=79 +text_2=88
+71 1 -text_0 -text_1 -text_2
+78 1 +text_0=-1
+79 1 -text_0
+85 1 +text_0=77 +text_1=65 +text_2=78
+86 1 -text_0 -text_1 -text_2
+100 1 +text_0=-2
+101 1 -text_0
+115 1 +pointer_x=432
+130 1 +pointer_click
+131 1 -pointer_click
+140 1 -pointer_inside -pointer_x -pointer_y

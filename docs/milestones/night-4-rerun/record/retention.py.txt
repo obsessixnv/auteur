@@ -1,0 +1,43 @@
+from pathlib import Path
+import os,subprocess as sp,re
+root=Path(os.environ['SCRATCH'])
+base=root/'retention'
+state=base/'crates/net/src/state.rs'
+src=state.read_text()
+assert src==sp.check_output(['git','-C',os.environ['PROJECT'],'show','605f684:crates/net/src/state.rs'],text=True)
+assert src.count('tick.saturating_sub(BASE_AGE - 1)')==1
+control="""
+#[test]
+fn critic_checks_after_sixty_five_unacknowledged_ticks() {
+    let mut tx = Sender::default();
+    for tick in 1..=65 {
+        tx.encode(tick, 0, Vec::<BodyState>::new().into());
+    }
+    println!("retained {} samples after 65 ticks", tx.sent.len());
+    assert_eq!(tx.sent.len(), 64);
+}
+"""
+cmd=['cargo','test','--workspace','--locked','--no-fail-fast','--lib','--','state::','--nocapture']
+expected=['state::critic_checks_after_sixty_five_unacknowledged_ticks','state::tests::lost_and_reordered_samples_do_not_poison_a_later_delta']
+success=[]
+try:
+    for label,content,n,fails,count in [
+        ('65th',src.replace('tick.saturating_sub(BASE_AGE - 1)','tick.saturating_sub(BASE_AGE)')+control,2,expected,65),
+        ('64th',src+control,4,[],64),
+        ('clean',src,3,[],None),
+    ]:
+        state.write_text(content)
+        path=root/('logs/13-retention-'+label+'.log')
+        print(label,' '.join(cmd))
+        with path.open('w') as stream:
+            p=sp.run(cmd,cwd=base,stdout=stream,stderr=sp.STDOUT,timeout=1000)
+        data=path.read_text()
+        names=sorted(re.findall(r'^test (\S+) \.\.\. FAILED$',data,re.M))
+        counts=[sum(map(int,col)) for col in zip(*re.findall(r'test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored',data))]
+        print('exit',p.returncode,'totals',counts,names)
+        measured=re.findall(r'retained (\d+) samples after 65 ticks',data)
+        print('retained',measured)
+        success.append(counts==[n,len(fails),0] and names==fails and ('SKIPPED:' not in data) and (count is None or measured==[str(count)]) and p.returncode==(101 if fails else 0))
+finally:
+    state.write_text(src)
+assert state.read_text()==src and all(success)

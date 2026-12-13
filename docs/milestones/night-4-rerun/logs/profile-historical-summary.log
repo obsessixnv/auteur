@@ -1,0 +1,15 @@
+4657f2a 13 cases, 7700 ticks
+chaos bde7fe51b1c2f508 low 2119.5 median 2155.6 mean 2.412 p95 2.625 serial ms 2.876 timers 17
+sway 04748f2a358604e1 low 1495.3 median 1592.2 mean 2.453 p95 2.606 serial ms 3.081 timers 18
+handle c3b6cbe851fc5ec9 low 17741.1 median 17814.3 mean 2.215 p95 2.331 serial ms 2.271 timers 17
+reach 2a248c84bdf64cdc low 16303.8 median 18311.4 mean 2.316 p95 2.863 serial ms 2.371 timers 17
+peers a4c71165544ff884 low 10477.5 median 11872.7 mean 2.217 p95 2.362 serial ms 2.301 timers 17
+local eacaa3baea4d22c1 low 5950.3 median 8161.8 mean 2.369 p95 2.512 serial ms 2.492 timers 18
+models 788ed4584b361072 low 18120.6 median 18641.2 mean 2.25 p95 2.331 serial ms 2.304 timers 17
+chimes 8a24d43852a547b9 low 8183.6 median 9871.6 mean 2.293 p95 2.4 serial ms 2.394 timers 18
+chase b5bc6f291a08ced5 low 4365.7 median 4632.3 mean 2.368 p95 2.564 serial ms 2.584 timers 18
+grid e0a439fd765f2370 low 5187.5 median 6309.5 mean 2.331 p95 2.569 serial ms 2.489 timers 18
+topple 108ea1b9793880f0 low 4193.2 median 4281.8 mean 2.32 p95 2.483 serial ms 2.554 timers 18
+menu 9f9999b5891bf942 low 4368.2 median 4864.8 mean 2.289 p95 2.421 serial ms 2.495 timers 18
+skywire d6cbbff39755427d low 2857.9 median 3180.3 mean 2.51 p95 2.739 serial ms 2.824 timers 18
+lowest three-run minimum 1495.3 maximum frame p95 2.863

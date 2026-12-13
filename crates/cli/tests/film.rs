@@ -69,7 +69,7 @@ fn f2_drawing_does_not_change_one_hash() {
     let text = std::fs::read_to_string(&world).unwrap();
     std::fs::write(
         &world,
-        format!("{text}\n900.view 50\n900.position 14 9 16\n900.target 0 2 0\n"),
+        format!("900.view 50\n900.position 14 9 16\n900.target 0 2 0\n{text}"),
     )
     .unwrap();
     let (drawn, plain) = (tmp("film_hashes_drawn"), tmp("film_hashes_plain"));
@@ -133,3 +133,223 @@ fn f2_the_same_film_twice_is_the_same_files() {
 // Pass test 3, the hand off the bar and then on it, is checked in the pixels
 // by `the_film_shows_the_hand_off_the_bar_and_then_on_it` in
 // crates/render/tests/render.rs. The two films are in docs/milestones/.
+
+#[test]
+fn the_gltf_star_is_in_the_film_but_not_in_the_physics_hash() {
+    let gltf = "../../scenes/models.world";
+    let plain = tmp("plain.world");
+    let source = std::fs::read_to_string(gltf).unwrap();
+    std::fs::write(&plain, source.replace("10.model models/star.gltf\n", "")).unwrap();
+    let dir = tmp("gltf-film");
+    let control = tmp("collider-film");
+    let a = tmp("gltf-hashes");
+    let b = tmp("collider-hashes");
+    let Some(_) = film(gltf, "6", &dir, &["--hashes", a.to_str().unwrap()]) else {
+        return;
+    };
+    film(
+        plain.to_str().unwrap(),
+        "6",
+        &control,
+        &["--hashes", b.to_str().unwrap()],
+    )
+    .unwrap();
+    let drawn = pictures(&dir);
+    assert_eq!(drawn.len(), 7);
+    let plain = pictures(&control);
+    assert_eq!(plain.len(), 7);
+    for ((name, model), (_, collider)) in drawn.iter().zip(&plain) {
+        assert!(model != collider, "missing model in {name}");
+    }
+    assert_eq!(std::fs::read(&a).unwrap(), std::fs::read(&b).unwrap());
+    println!("7/7 film frames differ from the collider and 7/7 hashes match");
+}
+
+#[test]
+fn the_highlight_of_a_recording_contains_the_fall_at_the_original_ticks() {
+    let dir = tmp("topple-highlight");
+    let _ = std::fs::remove_dir_all(&dir);
+    let source = tmp("topple-full-hashes");
+    let excerpt = tmp("topple-cut-hashes");
+    let world = "../../games/topple/game.world";
+    let rules = "../../games/topple/rules";
+    let log = "../../games/topple/session.log";
+    eng(&[
+        "run",
+        world,
+        "--rules",
+        rules,
+        "--ticks",
+        "840",
+        "--inputs",
+        log,
+        "--hashes",
+        source.to_str().unwrap(),
+    ])
+    .unwrap();
+    let Some(said) = eng(&[
+        "highlight",
+        world,
+        "--rules",
+        rules,
+        "--inputs",
+        log,
+        "--out",
+        dir.to_str().unwrap(),
+        "--hashes",
+        excerpt.to_str().unwrap(),
+    ]) else {
+        return;
+    };
+    let description = std::fs::read_to_string(dir.join("highlight.txt")).unwrap();
+    println!("{description}");
+    assert!(said.contains(&description));
+    assert!(description.contains("300 frames, view 50"));
+    let all = std::fs::read_to_string(source).unwrap();
+    let selected = std::fs::read_to_string(excerpt).unwrap();
+    let rows = selected.lines().collect::<Vec<_>>();
+    assert_eq!(rows.len(), 300);
+    let start: usize = rows[0].split_once(' ').unwrap().0.parse().unwrap();
+    assert_eq!(rows, &all.lines().collect::<Vec<_>>()[start..start + 300]);
+    // The top box is still stacked at 350 and has fallen by 425.
+    // 300 preceding quiet ticks guard against always exporting the start.
+    assert!(
+        start > 300 && start <= 350 && start + 299 >= 425,
+        "{description}"
+    );
+    let images = pictures(&dir);
+    assert_eq!(images.len(), 300);
+    for (i, (name, _)) in images.iter().enumerate() {
+        assert_eq!(name, &format!("tick_{:06}.png", start + i));
+    }
+    assert!(images[350 - start].1 != images[425 - start].1);
+    // Compare the damaged and intact tower in the source simulation too.
+    let mut child = Command::new(env!("CARGO_BIN_EXE_eng"))
+        .args(["live", world, "--rules", rules, "--inputs", log])
+        .stdin(std::process::Stdio::piped())
+        .stdout(std::process::Stdio::piped())
+        .spawn()
+        .unwrap();
+    use std::io::Write;
+    child
+        .stdin
+        .take()
+        .unwrap()
+        .write_all(b"step 350\nbody 105\nstep 75\nbody 105\nquit\n")
+        .unwrap();
+    let result = child.wait_with_output().unwrap();
+    assert!(result.status.success());
+    let out = String::from_utf8(result.stdout).unwrap();
+    let heights: Vec<f32> = out
+        .lines()
+        .filter_map(|s| s.strip_prefix("position ["))
+        .map(|s| s.split(", ").nth(1).unwrap().parse().unwrap())
+        .collect();
+    assert!(
+        heights.len() == 2 && heights[0] > 2.7 && heights[1] < 1.0,
+        "{out}"
+    );
+}
+
+#[test]
+fn a_highlight_needs_five_seconds_and_a_known_recording_length() {
+    for (extra, expected) in [
+        (vec![], "supply --ticks"),
+        (vec!["--ticks", "299"], "at least 300 ticks"),
+    ] {
+        let out = Command::new(env!("CARGO_BIN_EXE_eng"))
+            .args([
+                "highlight",
+                "../../games/topple/game.world",
+                "--inputs",
+                "../../games/topple/strong.log",
+                "--out",
+            ])
+            .arg(tmp("short-highlight"))
+            .args(extra)
+            .output()
+            .unwrap();
+        assert!(!out.status.success());
+        let err = String::from_utf8(out.stderr).unwrap();
+        assert!(err.contains(expected), "{err}");
+    }
+}
+
+/// Check the two ways a source can run out before the requested cut.
+/// These errors are detected before an adapter or a film is needed.
+#[test]
+fn explicit_ticks_can_never_add_frames_to_a_recorded_highlight() {
+    let root = tmp("highlight-duration");
+    std::fs::create_dir_all(&root).unwrap();
+    let source = root.join("game.log");
+    let out = root.join("pictures");
+    for (recorded, requested, seconds) in [(1799, 1800, 30), (291, 351, 5)] {
+        for command in ["host", "play"] {
+            std::fs::write(
+                &source,
+                format!("# note\n# played with `eng {command} game.world`: {recorded} ticks\n"),
+            )
+            .unwrap();
+            let response = Command::new(env!("CARGO_BIN_EXE_eng"))
+                .args(["highlight", WORLD, "--inputs"])
+                .arg(&source)
+                .arg("--out")
+                .arg(&out)
+                .args([
+                    "--include",
+                    "result",
+                    "--seconds",
+                    &seconds.to_string(),
+                    "--ticks",
+                    &requested.to_string(),
+                ])
+                .output()
+                .unwrap();
+            let err = String::from_utf8_lossy(&response.stderr);
+            assert!(!response.status.success());
+            assert!(
+                err.contains(&format!(
+                    "exceeds the recorded duration of {recorded} ticks"
+                )),
+                "{err}"
+            );
+            assert!(!out.exists());
+        }
+    }
+}
+
+#[test]
+fn a_replay_during_the_reading_time_invalidates_the_result_cut() {
+    let root = tmp("erased-highlight");
+    let rules = root.join("rules");
+    std::fs::create_dir_all(&rules).unwrap();
+    let log = root.join("session.log");
+    std::fs::write(&log, "# played with `eng play game.world`: 120 ticks\n").unwrap();
+    let out = root.join("pictures");
+    for (at, change) in [
+        (60, "w.report('playing')"),
+        (90, "w.report('lost', 1)"),
+        (119, "w.report('won', 2)"),
+    ] {
+        std::fs::write(rules.join("end.ts"),format!(
+            "rule('end', w => {{ if (w.tick === 59) w.report('won',1); if (w.tick === {at}) {change}; }});\n"
+        )).unwrap();
+        let response = Command::new(env!("CARGO_BIN_EXE_eng"))
+            .args(["highlight", WORLD, "--inputs"])
+            .arg(&log)
+            .arg("--rules")
+            .arg(&rules)
+            .arg("--out")
+            .arg(&out)
+            .args(["--seconds", "2", "--include", "result"])
+            .output()
+            .unwrap();
+        let err = String::from_utf8_lossy(&response.stderr);
+        assert!(!response.status.success());
+        assert!(
+            err.contains("same result and score for a full second"),
+            "{err}"
+        );
+        assert!(!out.exists());
+    }
+}

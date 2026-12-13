@@ -1,0 +1,1566 @@
+# Clockwork Quartet
+world.gravity 0 0 0
+1.view 21.239311
+1.position 0 0 24
+1.target 0 0 0
+value.started 0
+value.playhead 0
+value.curtain 0
+value.phrase 1
+value.bpm 100
+value.hits 0
+value.misses 0
+value.streak 0
+value.best 0
+value.perfect 0
+value.resolved_a 0
+value.resolved_b 0
+value.verdict 0
+value.hold 0
+value.limit 4
+value.rail 208
+value.switch_at 648
+value.lead 2
+value.slow_beat 36
+value.fast_beat 24
+value.slow_speed 1.4
+value.fast_speed 1.85
+value.radius 14
+value.hammer0 0
+value.light0 0
+value.hammer1 0
+value.light1 0
+value.hammer2 0
+value.light2 0
+value.hammer3 0
+value.light3 0
+sound.drum audio/drum.wav
+sound.wood audio/wood.wav
+sound.bell audio/bell.wav
+sound.pipe audio/pipe.wav
+sound.tick audio/tick.wav
+sound.clash audio/clash.wav
+sound.bow audio/bow.wav
+sound.halt audio/halt.wav
+10.body static
+10.shape box 17.708333 10.416667 0.041666667
+10.position 0 0 -1
+10.colour 0.015 0.024 0.038
+10.roughness 0.43
+11.body static
+11.shape box 16.391542 9.152375 0.041366667
+11.position 0 0 -0.82
+11.colour 0.66 0.32 0.072
+11.roughness 0.43
+11.model models/die1.gltf
+12.body static
+12.shape box 16.19675 8.98675 0.0412
+12.position 0 0 -0.72
+12.colour 0.09 0.225 0.23
+12.roughness 0.43
+12.model models/die2.gltf
+13.body static
+13.shape box 4.6305833 8.6471667 0.040933333
+13.position -5.6283333 0 -0.56
+13.colour 0.68 0.325 0.083
+13.roughness 0.43
+13.model models/die3.gltf
+14.body static
+14.shape box 4.4825 8.4810937 0.04075
+14.position -5.603125 0 -0.45
+14.colour 0.015 0.024 0.038
+14.roughness 0.43
+14.model models/die4.gltf
+15.body static
+15.shape box 3.9015 1.22825 0.038533333
+15.position -5.2983333 3.2994167 0.88
+15.colour 1 0.925 0.68
+15.roughness 0.43
+15.model models/die5.gltf
+5000.label CLOCKWORK
+5000.position -5.1791667 3.4370833 1.4
+5000.size 0.40020833
+5001.label QUARTET
+5001.position -5.1791667 2.9427083 1.4
+5001.size 0.30604167
+16.body static
+16.shape box 0.1196875 0.1196875 0.0383
+16.position -6.79825 2.9921875 1.02
+16.colour 0.66 0.32 0.072
+16.roughness 0.43
+16.model models/die6.gltf
+17.body static
+17.shape box 0.1196875 0.1196875 0.0383
+17.position -3.73425 2.9921875 1.02
+17.colour 0.66 0.32 0.072
+17.roughness 0.43
+17.model models/die6.gltf
+18.body static
+18.shape box 0.12578125 0.12578125 0.04025
+18.position -7.6726562 4.125625 -0.15
+18.colour 1 0.61 0.15
+18.roughness 0.43
+18.model models/die7.gltf
+19.body static
+19.shape box 0.12578125 0.12578125 0.04025
+19.position -7.6726562 -4.125625 -0.15
+19.colour 1 0.61 0.15
+19.roughness 0.43
+19.model models/die7.gltf
+20.body static
+20.shape box 0.12578125 0.12578125 0.04025
+20.position -3.3960937 4.125625 -0.15
+20.colour 1 0.61 0.15
+20.roughness 0.43
+20.model models/die7.gltf
+21.body static
+21.shape box 0.12578125 0.12578125 0.04025
+21.position -3.3960937 -4.125625 -0.15
+21.colour 1 0.61 0.15
+21.roughness 0.43
+21.model models/die7.gltf
+22.body static
+22.shape box 0.12578125 0.12578125 0.04025
+22.position -2.9432812 4.125625 -0.15
+22.colour 1 0.61 0.15
+22.roughness 0.43
+22.model models/die7.gltf
+23.body static
+23.shape box 0.12578125 0.12578125 0.04025
+23.position -2.9432812 -4.125625 -0.15
+23.colour 1 0.61 0.15
+23.roughness 0.43
+23.model models/die7.gltf
+24.body static
+24.shape box 0.12578125 0.12578125 0.04025
+24.position 7.6726562 4.125625 -0.15
+24.colour 1 0.61 0.15
+24.roughness 0.43
+24.model models/die7.gltf
+25.body static
+25.shape box 0.12578125 0.12578125 0.04025
+25.position 7.6726562 -4.125625 -0.15
+25.colour 1 0.61 0.15
+25.roughness 0.43
+25.model models/die7.gltf
+800.body static
+800.shape box 1.6903542 1.6903542 0.040366667
+800.position -6.6857292 1.1353125 -0.22
+800.colour 0.68 0.325 0.083
+800.roughness 0.43
+800.model models/die8.gltf
+26.body static
+26.shape box 1.1451696 1.1451696 0.040216667
+26.position -6.6608854 1.1310938 -0.13
+26.colour 0.015 0.024 0.038
+26.roughness 0.43
+26.model models/die9.gltf
+27.body static
+27.shape box 0.7888901 0.7888901 0.040083333
+27.position -6.6388021 1.1273437 -0.05
+27.colour 0.66 0.32 0.072
+27.roughness 0.43
+27.model models/die10.gltf
+801.body static
+801.shape box 1.7408125 1.7408125 0.040366667
+801.position -4.6169375 1.5389792 -0.22
+801.colour 0.68 0.325 0.083
+801.roughness 0.43
+801.model models/die11.gltf
+28.body static
+28.shape box 1.1793537 1.1793537 0.040216667
+28.position -4.5997813 1.5332604 -0.13
+28.colour 0.015 0.024 0.038
+28.roughness 0.43
+28.model models/die12.gltf
+29.body static
+29.shape box 0.81243906 0.81243906 0.040083333
+29.position -4.5845312 1.5281771 -0.05
+29.colour 0.66 0.32 0.072
+29.roughness 0.43
+29.model models/die13.gltf
+30.body static
+30.shape box 2.2222187 1.098625 0.03995
+30.position -5.5430625 0.22471875 0.03
+30.colour 0.13 0.42 0.42
+30.roughness 0.43
+30.model models/die14.gltf
+31.body static
+31.shape box 1.6900833 0.77047917 0.039766667
+31.position -5.517625 0.17397917 0.14
+31.colour 0.09 0.225 0.23
+31.roughness 0.43
+31.model models/die15.gltf
+32.body static
+32.shape box 0.1484375 0.59375 0.039583333
+32.position -5.4921875 0.024739583 0.25
+32.colour 1 0.61 0.15
+32.roughness 0.43
+33.body static
+33.shape box 0.49166667 0.31958333 0.039333333
+33.position -5.7033333 0.31958333 0.4
+33.colour 1 0.28 0.2
+33.roughness 0.43
+33.model models/die16.gltf
+33.rotation 0 0 0.12186934 0.99254615
+34.body static
+34.shape box 0.49166667 0.31958333 0.039333333
+34.position -5.2116667 0.31958333 0.4
+34.colour 1 0.28 0.2
+34.roughness 0.43
+34.model models/die16.gltf
+34.rotation 0 0 -0.12186934 0.99254615
+35.body static
+35.shape box 0.24458333 0.24458333 0.039133333
+35.position -5.42975 0.31795833 0.52
+35.colour 1 0.065 0.06
+35.roughness 0.43
+35.model models/die17.gltf
+36.body static
+36.shape box 2.694375 0.77338542 0.039916667
+36.position -5.5384375 1.2972917 0.05
+36.colour 0.66 0.32 0.072
+36.roughness 0.43
+36.model models/die18.gltf
+37.body static
+37.shape box 2.2560417 1.413125 0.099166667
+37.position -5.50375 1.2891667 0.2
+37.colour 1 0.61 0.15
+37.roughness 0.43
+37.model models/die19.gltf
+38.body static
+38.shape box 1.998 1.0853333 0.039466667
+38.position -5.476 1.258 0.32
+38.colour 0.126 0.176 0.263
+38.roughness 0.43
+38.model models/die20.gltf
+39.body static
+39.shape box 1.840625 0.93258333 0.039266667
+39.position -5.44825 1.251625 0.44
+39.colour 0.015 0.024 0.038
+39.roughness 0.43
+39.model models/die21.gltf
+810.body static
+810.shape box 0.293125 0.39083333 0.039083333
+810.position -5.8869271 1.3190625 0.55
+810.colour 0.10 0.96 0.76
+810.roughness 0.43
+810.model models/die22.gltf
+812.body static
+812.shape box 0.31660417 0.097416667 0.038966667
+812.position 9.9852083 1.315125 0.62
+812.colour 1 0.065 0.06
+812.roughness 0.43
+812.model models/die23.gltf
+811.body static
+811.shape box 0.293125 0.39083333 0.039083333
+811.position -4.9586979 1.3190625 0.55
+811.colour 0.10 0.96 0.76
+811.roughness 0.43
+811.model models/die22.gltf
+813.body static
+813.shape box 0.31660417 0.097416667 0.038966667
+813.position 9.9852083 1.315125 0.62
+813.colour 1 0.065 0.06
+813.roughness 0.43
+813.model models/die23.gltf
+40.body static
+40.shape box 0.414375 0.073125 0.039
+40.position -5.41125 0.92625 0.6
+40.colour 1 0.925 0.68
+40.roughness 0.43
+40.model models/die24.gltf
+41.body static
+41.shape box 1.312875 0.7536875 0.0389
+41.position -5.397375 2.1151875 0.66
+41.colour 0.126 0.176 0.263
+41.roughness 0.43
+41.model models/die25.gltf
+42.body static
+42.shape box 1.3078125 0.19375 0.03875
+42.position -5.3765625 2.0585938 0.75
+42.colour 1 0.28 0.2
+42.roughness 0.43
+43.body static
+43.shape box 2.1006875 0.16902083 0.038633333
+43.position -5.360375 1.8592292 0.82
+43.colour 1 0.61 0.15
+43.roughness 0.43
+43.model models/die26.gltf
+44.body static
+44.shape box 0.2409375 0.2409375 0.03855
+44.position -5.3488125 2.0720625 0.87
+44.colour 1 0.61 0.15
+44.roughness 0.43
+44.model models/die27.gltf
+45.body static
+45.shape box 0.12005208 0.12005208 0.038416667
+45.position -5.3303125 2.0648958 0.95
+45.colour 0.68 0.325 0.083
+45.roughness 0.43
+45.model models/die28.gltf
+820.body static
+820.shape box 0.12135417 1.310625 0.038833333
+820.position -4.1017708 0.5096875 0.7
+820.colour 1 0.925 0.68
+820.roughness 0.43
+820.model models/die29.gltf
+821.body static
+821.shape box 0.16923958 0.16923958 0.038683333
+821.position -4.0859271 1.1605 0.79
+821.colour 1 0.61 0.15
+821.roughness 0.43
+821.model models/die30.gltf
+46.body static
+46.shape box 0.43425 0.43425 0.0386
+46.position -4.077125 0 0.84
+46.colour 0.66 0.32 0.072
+46.roughness 0.43
+46.model models/die31.gltf
+47.body static
+47.shape box 0.26411458 0.26411458 0.038416667
+47.position -4.0577604 0 0.95
+47.colour 1 0.61 0.15
+47.roughness 0.43
+47.model models/die32.gltf
+48.body static
+48.shape box 0.43425 0.43425 0.0386
+48.position -6.634375 0 0.84
+48.colour 0.66 0.32 0.072
+48.roughness 0.43
+48.model models/die31.gltf
+49.body static
+49.shape box 0.26411458 0.26411458 0.038416667
+49.position -6.6028646 0 0.95
+49.colour 1 0.61 0.15
+49.roughness 0.43
+49.model models/die32.gltf
+50.body static
+50.shape box 3.9136979 3.4334896 0.038416667
+50.position -5.2822917 -2.1129167 0.95
+50.colour 1 0.925 0.68
+50.roughness 0.43
+50.model models/die33.gltf
+5002.label PHRASE {phrase}/2
+5002.position -5.1791667 -0.75333333 1.4
+5002.size 0.32958333
+5003.label {bpm} BPM
+5003.position -5.1791667 -1.2241667 1.4
+5003.size 0.2825
+51.body static
+51.shape box 3.39025 0.04775 0.0382
+51.position -5.2525 -1.528 1.08
+51.colour 0.66 0.32 0.072
+51.roughness 0.43
+5004.label HITS {hits}/32
+5004.position -5.1791667 -1.8597917 1.4
+5004.size 0.30604167
+5005.label MISSES {misses}/4
+5005.position -5.1791667 -2.330625 1.4
+5005.size 0.30604167
+52.body static
+52.shape box 0.453625 0.453625 0.0382
+52.position -6.326875 -2.888875 1.08
+52.colour 0.66 0.32 0.072
+52.roughness 0.43
+52.model models/die34.gltf
+53.body static
+53.shape box 0.33322917 0.33322917 0.038083333
+53.position -6.3075521 -2.8800521 1.15
+53.colour 0.015 0.024 0.038
+53.roughness 0.43
+53.model models/die35.gltf
+830.body static
+830.shape box 0.3320625 0.3320625 0.03795
+830.position 9.7246875 -2.8699687 1.23
+830.colour 1 0.065 0.06
+830.roughness 0.43
+830.model models/die36.gltf
+54.body static
+54.shape box 0.453625 0.453625 0.0382
+54.position -5.610625 -2.888875 1.08
+54.colour 0.66 0.32 0.072
+54.roughness 0.43
+54.model models/die34.gltf
+55.body static
+55.shape box 0.33322917 0.33322917 0.038083333
+55.position -5.5934896 -2.8800521 1.15
+55.colour 0.015 0.024 0.038
+55.roughness 0.43
+55.model models/die35.gltf
+831.body static
+831.shape box 0.3320625 0.3320625 0.03795
+831.position 9.7246875 -2.8699687 1.23
+831.colour 1 0.065 0.06
+831.roughness 0.43
+831.model models/die36.gltf
+56.body static
+56.shape box 0.453625 0.453625 0.0382
+56.position -4.894375 -2.888875 1.08
+56.colour 0.66 0.32 0.072
+56.roughness 0.43
+56.model models/die34.gltf
+57.body static
+57.shape box 0.33322917 0.33322917 0.038083333
+57.position -4.8794271 -2.8800521 1.15
+57.colour 0.015 0.024 0.038
+57.roughness 0.43
+57.model models/die35.gltf
+832.body static
+832.shape box 0.3320625 0.3320625 0.03795
+832.position 9.7246875 -2.8699687 1.23
+832.colour 1 0.065 0.06
+832.roughness 0.43
+832.model models/die36.gltf
+58.body static
+58.shape box 0.453625 0.453625 0.0382
+58.position -4.178125 -2.888875 1.08
+58.colour 0.66 0.32 0.072
+58.roughness 0.43
+58.model models/die34.gltf
+59.body static
+59.shape box 0.33322917 0.33322917 0.038083333
+59.position -4.1653646 -2.8800521 1.15
+59.colour 0.015 0.024 0.038
+59.roughness 0.43
+59.model models/die35.gltf
+833.body static
+833.shape box 0.3320625 0.3320625 0.03795
+833.position 9.7246875 -2.8699687 1.23
+833.colour 1 0.065 0.06
+833.roughness 0.43
+833.model models/die36.gltf
+5006.label 4 MISSES = OUT
+5006.position -5.1791667 -3.4135417 1.4
+5006.size 0.23541667
+60.body static
+60.shape box 10.991875 8.640125 0.0409
+60.position 2.3773125 0 -0.54
+60.colour 0.66 0.32 0.072
+60.roughness 0.43
+60.model models/die37.gltf
+61.body static
+61.shape box 10.819792 8.477625 0.040733333
+61.position 2.367625 0 -0.44
+61.colour 0.015 0.024 0.038
+61.roughness 0.43
+61.model models/die38.gltf
+62.body static
+62.shape box 2.4796042 5.2628333 0.040483333
+62.position -1.518125 0.96147917 -0.29
+62.colour 0.26 0.078 0.082
+62.roughness 0.43
+63.body static
+63.shape box 2.0141667 5.2620104 0.040283333
+63.position -1.510625 0.93155208 -0.17
+63.colour 0.126 0.176 0.263
+63.roughness 0.43
+64.body static
+64.shape box 0.050104167 4.2588542 0.040083333
+64.position -2.6054167 1.0521875 -0.05
+64.colour 0.68 0.325 0.083
+64.roughness 0.43
+65.body static
+65.shape box 0.050104167 4.2588542 0.040083333
+65.position -0.40083333 1.0521875 -0.05
+65.colour 0.68 0.325 0.083
+65.roughness 0.43
+66.body static
+66.shape box 0.10004167 0.20008333 0.040016667
+66.position -2.3759896 2.7261354 -0.01
+66.colour 0.015 0.024 0.038
+66.roughness 0.43
+66.model models/die39.gltf
+67.body static
+67.shape box 0.10004167 0.20008333 0.040016667
+67.position -0.62526042 2.7261354 -0.01
+67.colour 0.015 0.024 0.038
+67.roughness 0.43
+67.model models/die39.gltf
+68.body static
+68.shape box 0.10004167 0.20008333 0.040016667
+68.position -2.3759896 2.0508542 -0.01
+68.colour 0.015 0.024 0.038
+68.roughness 0.43
+68.model models/die39.gltf
+69.body static
+69.shape box 0.10004167 0.20008333 0.040016667
+69.position -0.62526042 2.0508542 -0.01
+69.colour 0.015 0.024 0.038
+69.roughness 0.43
+69.model models/die39.gltf
+70.body static
+70.shape box 0.10004167 0.20008333 0.040016667
+70.position -2.3759896 1.3755729 -0.01
+70.colour 0.015 0.024 0.038
+70.roughness 0.43
+70.model models/die39.gltf
+71.body static
+71.shape box 0.10004167 0.20008333 0.040016667
+71.position -0.62526042 1.3755729 -0.01
+71.colour 0.015 0.024 0.038
+71.roughness 0.43
+71.model models/die39.gltf
+72.body static
+72.shape box 0.10004167 0.20008333 0.040016667
+72.position -2.3759896 0.70029167 -0.01
+72.colour 0.015 0.024 0.038
+72.roughness 0.43
+72.model models/die39.gltf
+73.body static
+73.shape box 0.10004167 0.20008333 0.040016667
+73.position -0.62526042 0.70029167 -0.01
+73.colour 0.015 0.024 0.038
+73.roughness 0.43
+73.model models/die39.gltf
+74.body static
+74.shape box 0.10004167 0.20008333 0.040016667
+74.position -2.3759896 0.025010417 -0.01
+74.colour 0.015 0.024 0.038
+74.roughness 0.43
+74.model models/die39.gltf
+75.body static
+75.shape box 0.10004167 0.20008333 0.040016667
+75.position -0.62526042 0.025010417 -0.01
+75.colour 0.015 0.024 0.038
+75.roughness 0.43
+75.model models/die39.gltf
+76.body static
+76.shape box 2.1731875 0.749375 0.039966667
+76.position -1.49875 -0.69941667 0.02
+76.colour 1 0.61 0.15
+76.roughness 0.43
+76.model models/die40.gltf
+77.body static
+77.shape box 2.0165625 0.5975 0.039833333
+77.position -1.49375 -0.69708333 0.1
+77.colour 0.015 0.024 0.038
+77.roughness 0.43
+77.model models/die41.gltf
+78.body static
+78.shape box 2.4564375 0.0744375 0.0397
+78.position -1.48875 -0.69475 0.18
+78.colour 1 0.8 0.25
+78.roughness 0.43
+840.body static
+840.shape box 2.0039062 0.59375 0.039583333
+840.position 10.143229 -0.69270833 0.25
+840.colour 0.10 0.96 0.76
+840.roughness 0.43
+840.model models/die42.gltf
+850.body static
+850.shape box 2.0039062 0.59375 0.039583333
+850.position 10.143229 -0.69270833 0.25
+850.colour 1 0.065 0.06
+850.roughness 0.43
+850.model models/die42.gltf
+1000.body static
+1000.shape box 1.5733333 0.46708333 0.07375
+1000.position 10.202083 2.4583333 0.4
+1000.colour 1 0.28 0.2
+1000.roughness 0.43
+1000.model models/die43.gltf
+1001.body static
+1001.shape box 0.8319375 0.12234375 0.03915
+1001.position 10.154531 2.446875 0.51
+1001.colour 0.015 0.024 0.038
+1001.roughness 0.43
+1001.model models/die44.gltf
+1002.body static
+1002.shape box 0.146375 0.146375 0.039033333
+1002.position 10.124271 2.4395833 0.58
+1002.colour 1 0.925 0.68
+1002.roughness 0.43
+1002.model models/die45.gltf
+1003.body static
+1003.shape box 0.146375 0.146375 0.039033333
+1003.position 10.124271 2.4395833 0.58
+1003.colour 1 0.925 0.68
+1003.roughness 0.43
+1003.model models/die45.gltf
+1005.body static
+1005.shape box 1.5733333 0.46708333 0.07375
+1005.position 10.202083 2.4583333 0.4
+1005.colour 1 0.28 0.2
+1005.roughness 0.43
+1005.model models/die43.gltf
+1006.body static
+1006.shape box 0.8319375 0.12234375 0.03915
+1006.position 10.154531 2.446875 0.51
+1006.colour 0.015 0.024 0.038
+1006.roughness 0.43
+1006.model models/die44.gltf
+1007.body static
+1007.shape box 0.146375 0.146375 0.039033333
+1007.position 10.124271 2.4395833 0.58
+1007.colour 1 0.925 0.68
+1007.roughness 0.43
+1007.model models/die45.gltf
+1008.body static
+1008.shape box 0.146375 0.146375 0.039033333
+1008.position 10.124271 2.4395833 0.58
+1008.colour 1 0.925 0.68
+1008.roughness 0.43
+1008.model models/die45.gltf
+1010.body static
+1010.shape box 1.5733333 0.46708333 0.07375
+1010.position 10.202083 2.4583333 0.4
+1010.colour 1 0.28 0.2
+1010.roughness 0.43
+1010.model models/die43.gltf
+1011.body static
+1011.shape box 0.8319375 0.12234375 0.03915
+1011.position 10.154531 2.446875 0.51
+1011.colour 0.015 0.024 0.038
+1011.roughness 0.43
+1011.model models/die44.gltf
+1012.body static
+1012.shape box 0.146375 0.146375 0.039033333
+1012.position 10.124271 2.4395833 0.58
+1012.colour 1 0.925 0.68
+1012.roughness 0.43
+1012.model models/die45.gltf
+1013.body static
+1013.shape box 0.146375 0.146375 0.039033333
+1013.position 10.124271 2.4395833 0.58
+1013.colour 1 0.925 0.68
+1013.roughness 0.43
+1013.model models/die45.gltf
+79.body static
+79.shape box 2.0702708 0.7221875 0.038516667
+79.position -1.444375 -1.5406667 0.89
+79.colour 0.66 0.32 0.072
+79.roughness 0.43
+79.model models/die46.gltf
+80.body static
+80.shape box 1.962875 0.622375 0.0383
+80.position -1.43625 -1.532 1.02
+80.colour 1 0.28 0.2
+80.roughness 0.43
+80.model models/die47.gltf
+5007.label D
+5007.position -1.4125 -1.5066667 1.4
+5007.size 0.40020833
+81.body static
+81.shape box 2.36175 1.381875 0.0402
+81.position -1.5075 -2.788875 -0.12
+81.colour 0.26 0.078 0.082
+81.roughness 0.43
+81.model models/die48.gltf
+900.body static
+900.shape box 0.098166667 0.85895833 0.039266667
+900.position -1.0798333 -2.5523333 0.44
+900.colour 1 0.61 0.15
+900.roughness 0.43
+900.model models/die49.gltf
+901.body static
+901.shape box 0.26858333 0.26858333 0.039066667
+901.position -1.39175 -2.2463333 0.56
+901.colour 1 0.925 0.68
+901.roughness 0.43
+901.model models/die50.gltf
+82.body static
+82.shape box 0.34095833 0.34095833 0.038966667
+82.position -0.70627083 -2.9955625 0.62
+82.colour 0.66 0.32 0.072
+82.roughness 0.43
+82.model models/die51.gltf
+83.body static
+83.shape box 0.19408333 0.19408333 0.038816667
+83.position -0.70355208 -2.9840313 0.71
+83.colour 1 0.61 0.15
+83.roughness 0.43
+83.model models/die52.gltf
+84.body static
+84.shape box 2.4796042 5.2628333 0.040483333
+84.position 1.0626875 0.96147917 -0.29
+84.colour 0.25 0.16 0.05
+84.roughness 0.43
+85.body static
+85.shape box 2.0141667 5.2620104 0.040283333
+85.position 1.0574375 0.93155208 -0.17
+85.colour 0.126 0.176 0.263
+85.roughness 0.43
+86.body static
+86.shape box 0.050104167 4.2588542 0.040083333
+86.position -0.050104167 1.0521875 -0.05
+86.colour 0.68 0.325 0.083
+86.roughness 0.43
+87.body static
+87.shape box 0.050104167 4.2588542 0.040083333
+87.position 2.1544792 1.0521875 -0.05
+87.colour 0.68 0.325 0.083
+87.roughness 0.43
+88.body static
+88.shape box 0.10004167 0.20008333 0.040016667
+88.position 0.17507292 2.7261354 -0.01
+88.colour 0.015 0.024 0.038
+88.roughness 0.43
+88.model models/die39.gltf
+89.body static
+89.shape box 0.10004167 0.20008333 0.040016667
+89.position 1.9258021 2.7261354 -0.01
+89.colour 0.015 0.024 0.038
+89.roughness 0.43
+89.model models/die39.gltf
+90.body static
+90.shape box 0.10004167 0.20008333 0.040016667
+90.position 0.17507292 2.0508542 -0.01
+90.colour 0.015 0.024 0.038
+90.roughness 0.43
+90.model models/die39.gltf
+91.body static
+91.shape box 0.10004167 0.20008333 0.040016667
+91.position 1.9258021 2.0508542 -0.01
+91.colour 0.015 0.024 0.038
+91.roughness 0.43
+91.model models/die39.gltf
+92.body static
+92.shape box 0.10004167 0.20008333 0.040016667
+92.position 0.17507292 1.3755729 -0.01
+92.colour 0.015 0.024 0.038
+92.roughness 0.43
+92.model models/die39.gltf
+93.body static
+93.shape box 0.10004167 0.20008333 0.040016667
+93.position 1.9258021 1.3755729 -0.01
+93.colour 0.015 0.024 0.038
+93.roughness 0.43
+93.model models/die39.gltf
+94.body static
+94.shape box 0.10004167 0.20008333 0.040016667
+94.position 0.17507292 0.70029167 -0.01
+94.colour 0.015 0.024 0.038
+94.roughness 0.43
+94.model models/die39.gltf
+95.body static
+95.shape box 0.10004167 0.20008333 0.040016667
+95.position 1.9258021 0.70029167 -0.01
+95.colour 0.015 0.024 0.038
+95.roughness 0.43
+95.model models/die39.gltf
+96.body static
+96.shape box 0.10004167 0.20008333 0.040016667
+96.position 0.17507292 0.025010417 -0.01
+96.colour 0.015 0.024 0.038
+96.roughness 0.43
+96.model models/die39.gltf
+97.body static
+97.shape box 0.10004167 0.20008333 0.040016667
+97.position 1.9258021 0.025010417 -0.01
+97.colour 0.015 0.024 0.038
+97.roughness 0.43
+97.model models/die39.gltf
+98.body static
+98.shape box 2.1731875 0.749375 0.039966667
+98.position 1.049125 -0.69941667 0.02
+98.colour 1 0.61 0.15
+98.roughness 0.43
+98.model models/die40.gltf
+99.body static
+99.shape box 2.0165625 0.5975 0.039833333
+99.position 1.045625 -0.69708333 0.1
+99.colour 0.015 0.024 0.038
+99.roughness 0.43
+99.model models/die41.gltf
+100.body static
+100.shape box 2.4564375 0.0744375 0.0397
+100.position 1.042125 -0.69475 0.18
+100.colour 1 0.8 0.25
+100.roughness 0.43
+841.body static
+841.shape box 2.0039062 0.59375 0.039583333
+841.position 10.143229 -0.69270833 0.25
+841.colour 0.10 0.96 0.76
+841.roughness 0.43
+841.model models/die42.gltf
+851.body static
+851.shape box 2.0039062 0.59375 0.039583333
+851.position 10.143229 -0.69270833 0.25
+851.colour 1 0.065 0.06
+851.roughness 0.43
+851.model models/die42.gltf
+1030.body static
+1030.shape box 1.5733333 0.46708333 0.07375
+1030.position 10.202083 2.4583333 0.4
+1030.colour 1 0.74 0.13
+1030.roughness 0.43
+1030.model models/die43.gltf
+1031.body static
+1031.shape box 0.8319375 0.12234375 0.03915
+1031.position 10.154531 2.446875 0.51
+1031.colour 0.015 0.024 0.038
+1031.roughness 0.43
+1031.model models/die44.gltf
+1032.body static
+1032.shape box 0.146375 0.146375 0.039033333
+1032.position 10.124271 2.4395833 0.58
+1032.colour 1 0.925 0.68
+1032.roughness 0.43
+1032.model models/die45.gltf
+1033.body static
+1033.shape box 0.146375 0.146375 0.039033333
+1033.position 10.124271 2.4395833 0.58
+1033.colour 1 0.925 0.68
+1033.roughness 0.43
+1033.model models/die45.gltf
+1035.body static
+1035.shape box 1.5733333 0.46708333 0.07375
+1035.position 10.202083 2.4583333 0.4
+1035.colour 1 0.74 0.13
+1035.roughness 0.43
+1035.model models/die43.gltf
+1036.body static
+1036.shape box 0.8319375 0.12234375 0.03915
+1036.position 10.154531 2.446875 0.51
+1036.colour 0.015 0.024 0.038
+1036.roughness 0.43
+1036.model models/die44.gltf
+1037.body static
+1037.shape box 0.146375 0.146375 0.039033333
+1037.position 10.124271 2.4395833 0.58
+1037.colour 1 0.925 0.68
+1037.roughness 0.43
+1037.model models/die45.gltf
+1038.body static
+1038.shape box 0.146375 0.146375 0.039033333
+1038.position 10.124271 2.4395833 0.58
+1038.colour 1 0.925 0.68
+1038.roughness 0.43
+1038.model models/die45.gltf
+1040.body static
+1040.shape box 1.5733333 0.46708333 0.07375
+1040.position 10.202083 2.4583333 0.4
+1040.colour 1 0.74 0.13
+1040.roughness 0.43
+1040.model models/die43.gltf
+1041.body static
+1041.shape box 0.8319375 0.12234375 0.03915
+1041.position 10.154531 2.446875 0.51
+1041.colour 0.015 0.024 0.038
+1041.roughness 0.43
+1041.model models/die44.gltf
+1042.body static
+1042.shape box 0.146375 0.146375 0.039033333
+1042.position 10.124271 2.4395833 0.58
+1042.colour 1 0.925 0.68
+1042.roughness 0.43
+1042.model models/die45.gltf
+1043.body static
+1043.shape box 0.146375 0.146375 0.039033333
+1043.position 10.124271 2.4395833 0.58
+1043.colour 1 0.925 0.68
+1043.roughness 0.43
+1043.model models/die45.gltf
+101.body static
+101.shape box 2.0702708 0.7221875 0.038516667
+101.position 1.0110625 -1.5406667 0.89
+101.colour 0.66 0.32 0.072
+101.roughness 0.43
+101.model models/die46.gltf
+102.body static
+102.shape box 1.962875 0.622375 0.0383
+102.position 1.005375 -1.532 1.02
+102.colour 1 0.74 0.13
+102.roughness 0.43
+102.model models/die47.gltf
+5008.label F
+5008.position 0.98875 -1.5066667 1.4
+5008.size 0.40020833
+103.body static
+103.shape box 2.36175 1.381875 0.0402
+103.position 1.05525 -2.788875 -0.12
+103.colour 0.25 0.16 0.05
+103.roughness 0.43
+103.model models/die48.gltf
+903.body static
+903.shape box 0.098166667 0.85895833 0.039266667
+903.position 1.4234167 -2.5523333 0.44
+903.colour 1 0.61 0.15
+903.roughness 0.43
+903.model models/die49.gltf
+904.body static
+904.shape box 0.26858333 0.26858333 0.039066667
+904.position 1.09875 -2.2463333 0.56
+904.colour 1 0.925 0.68
+904.roughness 0.43
+904.model models/die50.gltf
+104.body static
+104.shape box 0.34095833 0.34095833 0.038966667
+104.position 1.7778542 -2.9955625 0.62
+104.colour 0.66 0.32 0.072
+104.roughness 0.43
+104.model models/die51.gltf
+105.body static
+105.shape box 0.19408333 0.19408333 0.038816667
+105.position 1.7710104 -2.9840313 0.71
+105.colour 1 0.61 0.15
+105.roughness 0.43
+105.model models/die52.gltf
+106.body static
+106.shape box 2.4796042 5.2628333 0.040483333
+106.position 3.6435 0.96147917 -0.29
+106.colour 0.026 0.21 0.185
+106.roughness 0.43
+107.body static
+107.shape box 2.0141667 5.2620104 0.040283333
+107.position 3.6255 0.93155208 -0.17
+107.colour 0.126 0.176 0.263
+107.roughness 0.43
+108.body static
+108.shape box 0.050104167 4.2588542 0.040083333
+108.position 2.5052083 1.0521875 -0.05
+108.colour 0.68 0.325 0.083
+108.roughness 0.43
+109.body static
+109.shape box 0.050104167 4.2588542 0.040083333
+109.position 4.7097917 1.0521875 -0.05
+109.colour 0.68 0.325 0.083
+109.roughness 0.43
+110.body static
+110.shape box 0.10004167 0.20008333 0.040016667
+110.position 2.7261354 2.7261354 -0.01
+110.colour 0.015 0.024 0.038
+110.roughness 0.43
+110.model models/die39.gltf
+111.body static
+111.shape box 0.10004167 0.20008333 0.040016667
+111.position 4.4768646 2.7261354 -0.01
+111.colour 0.015 0.024 0.038
+111.roughness 0.43
+111.model models/die39.gltf
+112.body static
+112.shape box 0.10004167 0.20008333 0.040016667
+112.position 2.7261354 2.0508542 -0.01
+112.colour 0.015 0.024 0.038
+112.roughness 0.43
+112.model models/die39.gltf
+113.body static
+113.shape box 0.10004167 0.20008333 0.040016667
+113.position 4.4768646 2.0508542 -0.01
+113.colour 0.015 0.024 0.038
+113.roughness 0.43
+113.model models/die39.gltf
+114.body static
+114.shape box 0.10004167 0.20008333 0.040016667
+114.position 2.7261354 1.3755729 -0.01
+114.colour 0.015 0.024 0.038
+114.roughness 0.43
+114.model models/die39.gltf
+115.body static
+115.shape box 0.10004167 0.20008333 0.040016667
+115.position 4.4768646 1.3755729 -0.01
+115.colour 0.015 0.024 0.038
+115.roughness 0.43
+115.model models/die39.gltf
+116.body static
+116.shape box 0.10004167 0.20008333 0.040016667
+116.position 2.7261354 0.70029167 -0.01
+116.colour 0.015 0.024 0.038
+116.roughness 0.43
+116.model models/die39.gltf
+117.body static
+117.shape box 0.10004167 0.20008333 0.040016667
+117.position 4.4768646 0.70029167 -0.01
+117.colour 0.015 0.024 0.038
+117.roughness 0.43
+117.model models/die39.gltf
+118.body static
+118.shape box 0.10004167 0.20008333 0.040016667
+118.position 2.7261354 0.025010417 -0.01
+118.colour 0.015 0.024 0.038
+118.roughness 0.43
+118.model models/die39.gltf
+119.body static
+119.shape box 0.10004167 0.20008333 0.040016667
+119.position 4.4768646 0.025010417 -0.01
+119.colour 0.015 0.024 0.038
+119.roughness 0.43
+119.model models/die39.gltf
+120.body static
+120.shape box 2.1731875 0.749375 0.039966667
+120.position 3.597 -0.69941667 0.02
+120.colour 1 0.61 0.15
+120.roughness 0.43
+120.model models/die40.gltf
+121.body static
+121.shape box 2.0165625 0.5975 0.039833333
+121.position 3.585 -0.69708333 0.1
+121.colour 0.015 0.024 0.038
+121.roughness 0.43
+121.model models/die41.gltf
+122.body static
+122.shape box 2.4564375 0.0744375 0.0397
+122.position 3.573 -0.69475 0.18
+122.colour 1 0.8 0.25
+122.roughness 0.43
+842.body static
+842.shape box 2.0039062 0.59375 0.039583333
+842.position 10.143229 -0.69270833 0.25
+842.colour 0.10 0.96 0.76
+842.roughness 0.43
+842.model models/die42.gltf
+852.body static
+852.shape box 2.0039062 0.59375 0.039583333
+852.position 10.143229 -0.69270833 0.25
+852.colour 1 0.065 0.06
+852.roughness 0.43
+852.model models/die42.gltf
+1060.body static
+1060.shape box 1.5733333 0.46708333 0.07375
+1060.position 10.202083 2.4583333 0.4
+1060.colour 0.1 0.94 0.79
+1060.roughness 0.43
+1060.model models/die43.gltf
+1061.body static
+1061.shape box 0.8319375 0.12234375 0.03915
+1061.position 10.154531 2.446875 0.51
+1061.colour 0.015 0.024 0.038
+1061.roughness 0.43
+1061.model models/die44.gltf
+1062.body static
+1062.shape box 0.146375 0.146375 0.039033333
+1062.position 10.124271 2.4395833 0.58
+1062.colour 1 0.925 0.68
+1062.roughness 0.43
+1062.model models/die45.gltf
+1063.body static
+1063.shape box 0.146375 0.146375 0.039033333
+1063.position 10.124271 2.4395833 0.58
+1063.colour 1 0.925 0.68
+1063.roughness 0.43
+1063.model models/die45.gltf
+1065.body static
+1065.shape box 1.5733333 0.46708333 0.07375
+1065.position 10.202083 2.4583333 0.4
+1065.colour 0.1 0.94 0.79
+1065.roughness 0.43
+1065.model models/die43.gltf
+1066.body static
+1066.shape box 0.8319375 0.12234375 0.03915
+1066.position 10.154531 2.446875 0.51
+1066.colour 0.015 0.024 0.038
+1066.roughness 0.43
+1066.model models/die44.gltf
+1067.body static
+1067.shape box 0.146375 0.146375 0.039033333
+1067.position 10.124271 2.4395833 0.58
+1067.colour 1 0.925 0.68
+1067.roughness 0.43
+1067.model models/die45.gltf
+1068.body static
+1068.shape box 0.146375 0.146375 0.039033333
+1068.position 10.124271 2.4395833 0.58
+1068.colour 1 0.925 0.68
+1068.roughness 0.43
+1068.model models/die45.gltf
+1070.body static
+1070.shape box 1.5733333 0.46708333 0.07375
+1070.position 10.202083 2.4583333 0.4
+1070.colour 0.1 0.94 0.79
+1070.roughness 0.43
+1070.model models/die43.gltf
+1071.body static
+1071.shape box 0.8319375 0.12234375 0.03915
+1071.position 10.154531 2.446875 0.51
+1071.colour 0.015 0.024 0.038
+1071.roughness 0.43
+1071.model models/die44.gltf
+1072.body static
+1072.shape box 0.146375 0.146375 0.039033333
+1072.position 10.124271 2.4395833 0.58
+1072.colour 1 0.925 0.68
+1072.roughness 0.43
+1072.model models/die45.gltf
+1073.body static
+1073.shape box 0.146375 0.146375 0.039033333
+1073.position 10.124271 2.4395833 0.58
+1073.colour 1 0.925 0.68
+1073.roughness 0.43
+1073.model models/die45.gltf
+123.body static
+123.shape box 2.0702708 0.7221875 0.038516667
+123.position 3.4665 -1.5406667 0.89
+123.colour 0.66 0.32 0.072
+123.roughness 0.43
+123.model models/die46.gltf
+124.body static
+124.shape box 1.962875 0.622375 0.0383
+124.position 3.447 -1.532 1.02
+124.colour 0.1 0.94 0.79
+124.roughness 0.43
+124.model models/die47.gltf
+5009.label J
+5009.position 3.39 -1.5066667 1.4
+5009.size 0.40020833
+125.body static
+125.shape box 2.36175 1.381875 0.0402
+125.position 3.618 -2.788875 -0.12
+125.colour 0.026 0.21 0.185
+125.roughness 0.43
+125.model models/die48.gltf
+906.body static
+906.shape box 0.098166667 0.85895833 0.039266667
+906.position 3.9266667 -2.5523333 0.44
+906.colour 1 0.61 0.15
+906.roughness 0.43
+906.model models/die49.gltf
+907.body static
+907.shape box 0.26858333 0.26858333 0.039066667
+907.position 3.58925 -2.2463333 0.56
+907.colour 1 0.925 0.68
+907.roughness 0.43
+907.model models/die50.gltf
+126.body static
+126.shape box 0.34095833 0.34095833 0.038966667
+126.position 4.2619792 -2.9955625 0.62
+126.colour 0.66 0.32 0.072
+126.roughness 0.43
+126.model models/die51.gltf
+127.body static
+127.shape box 0.19408333 0.19408333 0.038816667
+127.position 4.2455729 -2.9840313 0.71
+127.colour 1 0.61 0.15
+127.roughness 0.43
+127.model models/die52.gltf
+128.body static
+128.shape box 2.4796042 5.2628333 0.040483333
+128.position 6.2243125 0.96147917 -0.29
+128.colour 0.142 0.105 0.267
+128.roughness 0.43
+129.body static
+129.shape box 2.0141667 5.2620104 0.040283333
+129.position 6.1935625 0.93155208 -0.17
+129.colour 0.126 0.176 0.263
+129.roughness 0.43
+130.body static
+130.shape box 0.050104167 4.2588542 0.040083333
+130.position 5.0605208 1.0521875 -0.05
+130.colour 0.68 0.325 0.083
+130.roughness 0.43
+131.body static
+131.shape box 0.050104167 4.2588542 0.040083333
+131.position 7.2651042 1.0521875 -0.05
+131.colour 0.68 0.325 0.083
+131.roughness 0.43
+132.body static
+132.shape box 0.10004167 0.20008333 0.040016667
+132.position 5.2771979 2.7261354 -0.01
+132.colour 0.015 0.024 0.038
+132.roughness 0.43
+132.model models/die39.gltf
+133.body static
+133.shape box 0.10004167 0.20008333 0.040016667
+133.position 7.0279271 2.7261354 -0.01
+133.colour 0.015 0.024 0.038
+133.roughness 0.43
+133.model models/die39.gltf
+134.body static
+134.shape box 0.10004167 0.20008333 0.040016667
+134.position 5.2771979 2.0508542 -0.01
+134.colour 0.015 0.024 0.038
+134.roughness 0.43
+134.model models/die39.gltf
+135.body static
+135.shape box 0.10004167 0.20008333 0.040016667
+135.position 7.0279271 2.0508542 -0.01
+135.colour 0.015 0.024 0.038
+135.roughness 0.43
+135.model models/die39.gltf
+136.body static
+136.shape box 0.10004167 0.20008333 0.040016667
+136.position 5.2771979 1.3755729 -0.01
+136.colour 0.015 0.024 0.038
+136.roughness 0.43
+136.model models/die39.gltf
+137.body static
+137.shape box 0.10004167 0.20008333 0.040016667
+137.position 7.0279271 1.3755729 -0.01
+137.colour 0.015 0.024 0.038
+137.roughness 0.43
+137.model models/die39.gltf
+138.body static
+138.shape box 0.10004167 0.20008333 0.040016667
+138.position 5.2771979 0.70029167 -0.01
+138.colour 0.015 0.024 0.038
+138.roughness 0.43
+138.model models/die39.gltf
+139.body static
+139.shape box 0.10004167 0.20008333 0.040016667
+139.position 7.0279271 0.70029167 -0.01
+139.colour 0.015 0.024 0.038
+139.roughness 0.43
+139.model models/die39.gltf
+140.body static
+140.shape box 0.10004167 0.20008333 0.040016667
+140.position 5.2771979 0.025010417 -0.01
+140.colour 0.015 0.024 0.038
+140.roughness 0.43
+140.model models/die39.gltf
+141.body static
+141.shape box 0.10004167 0.20008333 0.040016667
+141.position 7.0279271 0.025010417 -0.01
+141.colour 0.015 0.024 0.038
+141.roughness 0.43
+141.model models/die39.gltf
+142.body static
+142.shape box 2.1731875 0.749375 0.039966667
+142.position 6.144875 -0.69941667 0.02
+142.colour 1 0.61 0.15
+142.roughness 0.43
+142.model models/die40.gltf
+143.body static
+143.shape box 2.0165625 0.5975 0.039833333
+143.position 6.124375 -0.69708333 0.1
+143.colour 0.015 0.024 0.038
+143.roughness 0.43
+143.model models/die41.gltf
+144.body static
+144.shape box 2.4564375 0.0744375 0.0397
+144.position 6.103875 -0.69475 0.18
+144.colour 1 0.8 0.25
+144.roughness 0.43
+843.body static
+843.shape box 2.0039062 0.59375 0.039583333
+843.position 10.143229 -0.69270833 0.25
+843.colour 0.10 0.96 0.76
+843.roughness 0.43
+843.model models/die42.gltf
+853.body static
+853.shape box 2.0039062 0.59375 0.039583333
+853.position 10.143229 -0.69270833 0.25
+853.colour 1 0.065 0.06
+853.roughness 0.43
+853.model models/die42.gltf
+1090.body static
+1090.shape box 1.5733333 0.46708333 0.07375
+1090.position 10.202083 2.4583333 0.4
+1090.colour 0.63 0.49 1
+1090.roughness 0.43
+1090.model models/die43.gltf
+1091.body static
+1091.shape box 0.8319375 0.12234375 0.03915
+1091.position 10.154531 2.446875 0.51
+1091.colour 0.015 0.024 0.038
+1091.roughness 0.43
+1091.model models/die44.gltf
+1092.body static
+1092.shape box 0.146375 0.146375 0.039033333
+1092.position 10.124271 2.4395833 0.58
+1092.colour 1 0.925 0.68
+1092.roughness 0.43
+1092.model models/die45.gltf
+1093.body static
+1093.shape box 0.146375 0.146375 0.039033333
+1093.position 10.124271 2.4395833 0.58
+1093.colour 1 0.925 0.68
+1093.roughness 0.43
+1093.model models/die45.gltf
+1095.body static
+1095.shape box 1.5733333 0.46708333 0.07375
+1095.position 10.202083 2.4583333 0.4
+1095.colour 0.63 0.49 1
+1095.roughness 0.43
+1095.model models/die43.gltf
+1096.body static
+1096.shape box 0.8319375 0.12234375 0.03915
+1096.position 10.154531 2.446875 0.51
+1096.colour 0.015 0.024 0.038
+1096.roughness 0.43
+1096.model models/die44.gltf
+1097.body static
+1097.shape box 0.146375 0.146375 0.039033333
+1097.position 10.124271 2.4395833 0.58
+1097.colour 1 0.925 0.68
+1097.roughness 0.43
+1097.model models/die45.gltf
+1098.body static
+1098.shape box 0.146375 0.146375 0.039033333
+1098.position 10.124271 2.4395833 0.58
+1098.colour 1 0.925 0.68
+1098.roughness 0.43
+1098.model models/die45.gltf
+1100.body static
+1100.shape box 1.5733333 0.46708333 0.07375
+1100.position 10.202083 2.4583333 0.4
+1100.colour 0.63 0.49 1
+1100.roughness 0.43
+1100.model models/die43.gltf
+1101.body static
+1101.shape box 0.8319375 0.12234375 0.03915
+1101.position 10.154531 2.446875 0.51
+1101.colour 0.015 0.024 0.038
+1101.roughness 0.43
+1101.model models/die44.gltf
+1102.body static
+1102.shape box 0.146375 0.146375 0.039033333
+1102.position 10.124271 2.4395833 0.58
+1102.colour 1 0.925 0.68
+1102.roughness 0.43
+1102.model models/die45.gltf
+1103.body static
+1103.shape box 0.146375 0.146375 0.039033333
+1103.position 10.124271 2.4395833 0.58
+1103.colour 1 0.925 0.68
+1103.roughness 0.43
+1103.model models/die45.gltf
+145.body static
+145.shape box 2.0702708 0.7221875 0.038516667
+145.position 5.9219375 -1.5406667 0.89
+145.colour 0.66 0.32 0.072
+145.roughness 0.43
+145.model models/die46.gltf
+146.body static
+146.shape box 1.962875 0.622375 0.0383
+146.position 5.888625 -1.532 1.02
+146.colour 0.63 0.49 1
+146.roughness 0.43
+146.model models/die47.gltf
+5010.label K
+5010.position 5.79125 -1.5066667 1.4
+5010.size 0.40020833
+147.body static
+147.shape box 2.36175 1.381875 0.0402
+147.position 6.18075 -2.788875 -0.12
+147.colour 0.142 0.105 0.267
+147.roughness 0.43
+147.model models/die48.gltf
+909.body static
+909.shape box 0.098166667 0.85895833 0.039266667
+909.position 6.4299167 -2.5523333 0.44
+909.colour 1 0.61 0.15
+909.roughness 0.43
+909.model models/die49.gltf
+910.body static
+910.shape box 0.26858333 0.26858333 0.039066667
+910.position 6.07975 -2.2463333 0.56
+910.colour 1 0.925 0.68
+910.roughness 0.43
+910.model models/die50.gltf
+148.body static
+148.shape box 0.34095833 0.34095833 0.038966667
+148.position 6.7461042 -2.9955625 0.62
+148.colour 0.66 0.32 0.072
+148.roughness 0.43
+148.model models/die51.gltf
+149.body static
+149.shape box 0.19408333 0.19408333 0.038816667
+149.position 6.7201354 -2.9840313 0.71
+149.colour 1 0.61 0.15
+149.roughness 0.43
+149.model models/die52.gltf
+150.body static
+150.shape box 1.1995 1.1995 0.039983333
+150.position -1.7492708 -2.7238646 0.01
+150.colour 1 0.28 0.2
+150.roughness 0.43
+150.model models/die53.gltf
+151.body static
+151.shape box 1.0207292 1.0207292 0.039833333
+151.position -1.7427083 -2.7136458 0.1
+151.colour 0.66 0.32 0.072
+151.roughness 0.43
+151.model models/die54.gltf
+152.body static
+152.shape box 0.89325 0.89325 0.0397
+152.position -1.736875 -2.7045625 0.18
+152.colour 1 0.925 0.68
+152.roughness 0.43
+152.model models/die55.gltf
+153.body static
+153.shape box 0.29675 0.29675 0.039566667
+153.position -1.7310417 -2.6954792 0.26
+153.colour 0.68 0.325 0.083
+153.roughness 0.43
+153.model models/die56.gltf
+154.body static
+154.shape box 1.4475833 0.27454167 0.039933333
+154.position 0.77370833 -2.3710417 0.04
+154.colour 1 0.74 0.13
+154.roughness 0.43
+154.model models/die57.gltf
+154.rotation 0 0 -0.043619387 0.99904822
+155.body static
+155.shape box 0.099416667 0.099416667 0.039766667
+155.position 0.24854167 -2.3213792 0.14
+155.colour 0.68 0.325 0.083
+155.roughness 0.43
+155.model models/die58.gltf
+156.body static
+156.shape box 0.099416667 0.099416667 0.039766667
+156.position 1.2924167 -2.4009125 0.14
+156.colour 0.68 0.325 0.083
+156.roughness 0.43
+156.model models/die58.gltf
+157.body static
+157.shape box 1.2479167 0.27454167 0.039933333
+157.position 0.77370833 -2.7204583 0.04
+157.colour 1 0.74 0.13
+157.roughness 0.43
+157.model models/die59.gltf
+157.rotation 0 0 -0.043619387 0.99904822
+158.body static
+158.shape box 0.099416667 0.099416667 0.039766667
+158.position 0.34795833 -2.6693375 0.14
+158.colour 0.68 0.325 0.083
+158.roughness 0.43
+158.model models/die58.gltf
+159.body static
+159.shape box 0.099416667 0.099416667 0.039766667
+159.position 1.193 -2.7488708 0.14
+159.colour 0.68 0.325 0.083
+159.roughness 0.43
+159.model models/die58.gltf
+160.body static
+160.shape box 1.04825 0.27454167 0.039933333
+160.position 0.77370833 -3.069875 0.04
+160.colour 1 0.74 0.13
+160.roughness 0.43
+160.model models/die60.gltf
+160.rotation 0 0 -0.043619387 0.99904822
+161.body static
+161.shape box 0.099416667 0.099416667 0.039766667
+161.position 0.447375 -3.0172958 0.14
+161.colour 0.68 0.325 0.083
+161.roughness 0.43
+161.model models/die58.gltf
+162.body static
+162.shape box 0.099416667 0.099416667 0.039766667
+162.position 1.0935833 -3.0968292 0.14
+162.colour 0.68 0.325 0.083
+162.roughness 0.43
+162.model models/die58.gltf
+163.body static
+163.shape box 0.32472917 0.32472917 0.039966667
+163.position 3.3222292 -3.1223958 0.02
+163.colour 1 0.61 0.15
+163.roughness 0.43
+163.model models/die61.gltf
+164.body static
+164.shape box 0.27465625 0.27465625 0.03995
+164.position 3.3208437 -2.2721562 0.03
+164.colour 0.66 0.32 0.072
+164.roughness 0.43
+164.model models/die62.gltf
+165.body static
+165.shape box 1.3178229 0.87026042 0.07459375
+165.position 3.3069896 -2.6605104 0.13
+165.colour 0.1 0.94 0.79
+165.roughness 0.43
+165.model models/die63.gltf
+166.body static
+166.shape box 1.335375 0.148375 0.039566667
+166.position 3.2889792 -3.0169583 0.26
+166.colour 1 0.61 0.15
+166.roughness 0.43
+166.model models/die64.gltf
+167.body static
+167.shape box 0.27488542 1.0745521 0.039983333
+167.position 5.2977917 -2.6863802 0.01
+167.colour 0.63 0.49 1
+167.roughness 0.43
+167.model models/die65.gltf
+168.body static
+168.shape box 0.323375 0.14925 0.0398
+168.position 5.2735 -2.213875 0.12
+168.colour 0.65 0.77 0.81
+168.roughness 0.43
+169.body static
+169.shape box 0.17390625 0.07453125 0.03975
+169.position 5.266875 -2.4098438 0.15
+169.colour 0.015 0.024 0.038
+169.roughness 0.43
+170.body static
+170.shape box 0.27488542 0.94960417 0.039983333
+170.position 5.6726354 -2.7488542 0.01
+170.colour 0.63 0.49 1
+170.roughness 0.43
+170.model models/die66.gltf
+171.body static
+171.shape box 0.323375 0.14925 0.0398
+171.position 5.646625 -2.33825 0.12
+171.colour 0.65 0.77 0.81
+171.roughness 0.43
+172.body static
+172.shape box 0.17390625 0.07453125 0.03975
+172.position 5.6395313 -2.5340625 0.15
+172.colour 0.015 0.024 0.038
+172.roughness 0.43
+173.body static
+173.shape box 0.27488542 0.82465625 0.039983333
+173.position 6.0474792 -2.8113281 0.01
+173.colour 0.63 0.49 1
+173.roughness 0.43
+173.model models/die67.gltf
+174.body static
+174.shape box 0.323375 0.14925 0.0398
+174.position 6.01975 -2.462625 0.12
+174.colour 0.65 0.77 0.81
+174.roughness 0.43
+175.body static
+175.shape box 0.17390625 0.07453125 0.03975
+175.position 6.0121875 -2.6582812 0.15
+175.colour 0.015 0.024 0.038
+175.roughness 0.43
+176.body static
+176.shape box 0.27488542 0.69970833 0.039983333
+176.position 6.4223229 -2.8738021 0.01
+176.colour 0.63 0.49 1
+176.roughness 0.43
+176.model models/die68.gltf
+177.body static
+177.shape box 0.323375 0.14925 0.0398
+177.position 6.392875 -2.587 0.12
+177.colour 0.65 0.77 0.81
+177.roughness 0.43
+178.body static
+178.shape box 0.17390625 0.07453125 0.03975
+178.position 6.3848437 -2.7825 0.15
+178.colour 0.015 0.024 0.038
+178.roughness 0.43
+179.body static
+179.shape box 1.5351458 0.1485625 0.039616667
+179.position 5.8186979 -3.1940937 0.23
+179.colour 0.66 0.32 0.072
+179.roughness 0.43
+179.model models/die69.gltf
+180.body static
+180.shape box 9.9297396 0.74173958 0.038283333
+180.position 2.2252187 3.6608437 1.03
+180.colour 1 0.925 0.68
+180.roughness 0.43
+180.model models/die70.gltf
+5011.label TAP ON THE GOLD LINE
+5011.position 2.189375 3.601875 1.4
+5011.size 0.32958333
+181.body static
+181.shape box 0.286 0.286 0.038133333
+181.position -2.2403333 3.6465 1.12
+181.colour 0.66 0.32 0.072
+181.roughness 0.43
+181.model models/die71.gltf
+182.body static
+182.shape box 0.14225 0.14225 0.037933333
+182.position -2.2285833 3.627375 1.24
+182.colour 1 0.61 0.15
+182.roughness 0.43
+182.model models/die72.gltf
+183.body static
+183.shape box 0.286 0.286 0.038133333
+183.position 6.6733333 3.6465 1.12
+183.colour 0.66 0.32 0.072
+183.roughness 0.43
+183.model models/die71.gltf
+184.body static
+184.shape box 0.14225 0.14225 0.037933333
+184.position 6.6383333 3.627375 1.24
+184.colour 1 0.61 0.15
+184.roughness 0.43
+184.model models/die72.gltf
+185.body static
+185.shape box 9.9834375 0.74755208 0.038583333
+185.position 2.2426563 -3.7377604 0.85
+185.colour 0.66 0.32 0.072
+185.roughness 0.43
+185.model models/die73.gltf
+world.complete

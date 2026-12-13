@@ -18,10 +18,6 @@
 //! 4.axis 0 0 1
 //! 4.limits -0.5 0.5
 //!
-//! 9.intent hold 2 3
-//! 9.anchor1 0 0.5 0
-//! 9.anchor2 0 -0.5 0
-//!
 //! 12.view 45
 //! 12.position 0 2 6
 //! 12.target 0 0.5 0
@@ -31,6 +27,7 @@
 //! 13.label Turns: {turns}
 //! 13.position 0 2 0
 //! 13.size 0.3
+//! world.complete
 //! ```
 //!
 //! A view is a place the world is seen from: a point, the point it looks at,
@@ -39,12 +36,15 @@
 //! the world, in which `{name}` shows a value. The owner is `world`, `value`
 //! or a stable ID. Every line stands alone, so a change
 //! to one value is a change to one line, and a line of a diff says what it
-//! belongs to. `#` starts a comment. Lines may come in any order.
+//! belongs to. `#` starts a comment. The last line must be `world.complete`. Other lines may come in any order.
 //!
-//! The director's file has the same form and three kinds of line:
+//! The director's file holds the constraints, their anchors and the limits:
 //!
 //! ```text
 //! world.joint_tolerance 0.02
+//! 9.intent hold 2 3
+//! 9.anchor1 0 0.5 0
+//! 9.anchor2 0 -0.5 0
 //! 9.tolerance 0.02
 //! 10.fixed 3.position 4 9.anchor2
 //! ```
@@ -64,7 +64,9 @@ use kernel::{BodyKind, Edit, Result, Scene, SceneJointKind, Shape};
 use std::collections::BTreeMap;
 
 /// Body fields and the word each has in a kernel scene line.
-const BODY_FIELDS: [(&str, &str); 6] = [
+const BODY_FIELDS: [(&str, &str); 8] = [
+    ("mass", "mass"),
+    ("load", "load"),
     ("player", "player"),
     ("position", "at"),
     ("rotation", "rot"),
@@ -72,9 +74,23 @@ const BODY_FIELDS: [(&str, &str); 6] = [
     ("angular_velocity", "angvel"),
     ("driven", "driven"),
 ];
-const JOINT_FIELDS: [&str; 6] = ["anchor1", "anchor2", "axis", "limits", "swing", "twist"];
+const JOINT_FIELDS: [&str; 8] = [
+    "ball_motor",
+    "motor",
+    "anchor1",
+    "anchor2",
+    "axis",
+    "limits",
+    "swing",
+    "twist",
+];
 /// Every field a `fixed` line may name, by what the owner is.
-const BODY_VALUES: [&str; 9] = [
+const BODY_VALUES: [&str; 14] = [
+    "skin",
+    "roughness",
+    "mass",
+    "load",
+    "model",
     "colour",
     "player",
     "body",
@@ -85,10 +101,18 @@ const BODY_VALUES: [&str; 9] = [
     "angular_velocity",
     "driven",
 ];
-const JOINT_VALUES: [&str; 7] = [
-    "joint", "anchor1", "anchor2", "axis", "limits", "swing", "twist",
+const JOINT_VALUES: [&str; 9] = [
+    "ball_motor",
+    "motor",
+    "joint",
+    "anchor1",
+    "anchor2",
+    "axis",
+    "limits",
+    "swing",
+    "twist",
 ];
-const INTENT_VALUES: [&str; 3] = ["intent", "anchor1", "anchor2"];
+const INTENT_VALUES: [&str; 4] = ["intent", "anchor1", "anchor2", "drive"];
 const VIEW_VALUES: [&str; 3] = ["view", "position", "target"];
 const LABEL_VALUES: [&str; 3] = ["label", "position", "size"];
 
@@ -102,6 +126,12 @@ fn nums(vs: &[f32]) -> String {
 pub(crate) fn records(world: &World) -> Vec<(String, String)> {
     let scene = &world.scene;
     let mut out = vec![("world.gravity".to_string(), nums(&scene.gravity))];
+    if scene.substeps != kernel::Substeps::default() {
+        out.push(("world.substeps".into(), scene.substeps.count().to_string()));
+    }
+    if scene.contacts != kernel::ContactMode::default() {
+        out.push(("world.contacts".into(), scene.contacts.word().into()));
+    }
     let mut put = |id: u64, field: &str, value: String| out.push((format!("{id}.{field}"), value));
     for b in &scene.bodies {
         let kind = match b.kind {
@@ -112,6 +142,7 @@ pub(crate) fn records(world: &World) -> Vec<(String, String)> {
         let shape = match b.shape {
             Shape::Box(e) => format!("box {}", nums(&e)),
             Shape::Ball(r) => format!("ball {r}"),
+            Shape::Capsule { radius, length } => format!("capsule {radius} {length}"),
         };
         put(b.id, "shape", shape);
         put(b.id, "position", nums(&b.position));
@@ -124,17 +155,36 @@ pub(crate) fn records(world: &World) -> Vec<(String, String)> {
         if b.angular_velocity != [0.0; 3] {
             put(b.id, "angular_velocity", nums(&b.angular_velocity));
         }
+        if let Some(m) = b.mass {
+            put(b.id, "mass", m.to_string());
+        }
+        if let Some(n) = b.load {
+            put(b.id, "load", n.to_string());
+        }
         if let Some(s) = b.driven {
             put(b.id, "driven", s.to_string());
         }
         if b.player != 1 {
             put(b.id, "player", b.player.to_string());
         }
+        if let Some(skin) = world.skins.get(&b.id) {
+            put(b.id, "skin", skin.text());
+        }
+        if let Some(model) = world.models.get(&b.id) {
+            put(b.id, "model", model.file.clone());
+        }
         if let Some(colour) = world.colours.get(&b.id) {
             put(b.id, "colour", nums(colour));
         }
+        if let Some(value) = world.roughness.get(&b.id) {
+            put(b.id, "roughness", value.to_string());
+        }
     }
     for j in &scene.joints {
+        // The approved intent is the only authored copy of this joint.
+        if world.intents.iter().any(|i| i.drive == Some(j.id)) {
+            continue;
+        }
         let kind = match j.kind {
             SceneJointKind::Revolute { .. } => "revolute",
             SceneJointKind::Spherical { .. } => "spherical",
@@ -143,6 +193,12 @@ pub(crate) fn records(world: &World) -> Vec<(String, String)> {
         put(j.id, "joint", format!("{kind} {} {}", j.body1, j.body2));
         put(j.id, "anchor1", nums(&j.anchor1));
         put(j.id, "anchor2", nums(&j.anchor2));
+        if let Some(m) = j.ball_motor {
+            put(j.id, "ball_motor", nums(&m.fields()));
+        }
+        if let Some(m) = j.motor {
+            put(j.id, "motor", nums(&m.fields()));
+        }
         match j.kind {
             SceneJointKind::Revolute { axis, limits } => {
                 put(j.id, "axis", nums(&axis));
@@ -153,19 +209,6 @@ pub(crate) fn records(world: &World) -> Vec<(String, String)> {
                 put(j.id, "twist", nums(&twist));
             }
             SceneJointKind::Distance { limits } => put(j.id, "limits", nums(&limits)),
-        }
-    }
-    for i in &world.intents {
-        put(
-            i.id,
-            "intent",
-            format!("{} {} {}", i.kind.name(), i.body1, i.body2),
-        );
-        if i.anchor1 != [0.0; 3] {
-            put(i.id, "anchor1", nums(&i.anchor1));
-        }
-        if i.anchor2 != [0.0; 3] {
-            put(i.id, "anchor2", nums(&i.anchor2));
         }
     }
     for v in &scene.views {
@@ -180,20 +223,48 @@ pub(crate) fn records(world: &World) -> Vec<(String, String)> {
             put(l.id, "size", l.size.to_string());
         }
     }
+    for (name, clip) in &world.sounds {
+        out.push((format!("sound.{name}"), clip.file.clone()));
+    }
     for (name, value) in &scene.values {
         out.push((format!("value.{name}"), value.to_string()));
     }
     out
 }
 
+/// Keep intent changes visible in diffs, even though only the director can
+/// specify them. A session always uses the same approved set on both sides.
+pub(crate) fn intent_records(world: &World) -> Vec<(String, String)> {
+    let mut out = Vec::new();
+    let mut put = |id: u64, field: &str, value: String| out.push((format!("{id}.{field}"), value));
+    for i in &world.intents {
+        put(
+            i.id,
+            "intent",
+            format!("{} {} {}", i.kind.name(), i.body1, i.body2),
+        );
+        if let Some(id) = i.drive {
+            put(i.id, "drive", id.to_string());
+        }
+        if i.anchor1 != [0.0; 3] {
+            put(i.id, "anchor1", nums(&i.anchor1));
+        }
+        if i.anchor2 != [0.0; 3] {
+            put(i.id, "anchor2", nums(&i.anchor2));
+        }
+    }
+    out
+}
+
 /// The director's values as `(key, value)` lines in the order they are
-/// written: tolerances and fixed marks.
+/// written: intents, tolerances and fixed marks.
 pub(crate) fn director_records(world: &World) -> Vec<(String, String)> {
     let mut out = Vec::new();
     if world.joint_tolerance != DEFAULT_JOINT_TOLERANCE {
         let value = world.joint_tolerance.to_string();
         out.push(("world.joint_tolerance".to_string(), value));
     }
+    out.extend(intent_records(world));
     for i in &world.intents {
         out.push((format!("{}.tolerance", i.id), i.tolerance.to_string()));
     }
@@ -205,7 +276,11 @@ pub(crate) fn director_records(world: &World) -> Vec<(String, String)> {
 
 /// Is this a line of the director's file?
 pub(crate) fn director_key(key: &str) -> bool {
-    key == "world.joint_tolerance" || key.ends_with(".tolerance") || key.ends_with(".fixed")
+    key == "world.joint_tolerance"
+        || key.split_once('.').is_some_and(|(owner, field)| {
+            !matches!(owner, "value" | "sound")
+                && matches!(field, "intent" | "tolerance" | "fixed" | "drive")
+        })
 }
 
 fn owner(key: &str) -> &str {
@@ -228,10 +303,12 @@ fn text_of(records: &[(String, String)]) -> String {
 /// Writes the world file. With [`director_text`], [`parse_files`] reads it
 /// back to an equal value.
 pub fn to_text(world: &World) -> String {
-    text_of(&records(world))
+    let mut text = text_of(&records(world));
+    text.push_str("world.complete\n");
+    text
 }
 
-/// Writes the director's file: tolerances and fixed marks.
+/// Writes the director's file: intents, tolerances and fixed marks.
 pub fn director_text(world: &World) -> String {
     let records = director_records(world);
     records.iter().map(|(k, v)| format!("{k} {v}\n")).collect()
@@ -240,17 +317,6 @@ pub fn director_text(world: &World) -> String {
 /// Reads a world file that needs nothing from the director: no intents.
 pub fn parse(text: &str) -> Result<World> {
     parse_files(text, "")
-}
-
-/// Reads one text that holds the lines of both files. For tests and tools: a
-/// world on disk keeps the two apart.
-pub fn parse_combined(text: &str) -> Result<World> {
-    let key = |line: &str| director_key(line.split_whitespace().next().unwrap_or(""));
-    let pick = |want: bool| -> String {
-        let lines = text.lines().filter(|l| key(l) == want);
-        lines.map(|l| format!("{l}\n")).collect()
-    };
-    parse_files(&pick(false), &pick(true))
 }
 
 /// The lines of a file as `(key, value, line number)`, without comments.
@@ -277,9 +343,9 @@ fn lines<'a>(text: &'a str, file: &str) -> Result<Vec<(&'a str, &'a str, usize)>
 pub(crate) fn director_values(text: &str) -> Result<BTreeMap<String, (String, usize)>> {
     let mut out = BTreeMap::new();
     for (key, value, n) in lines(text, "director's file, ")? {
-        if !director_key(key) {
+        if !director_key(key) && !key.ends_with(".anchor1") && !key.ends_with(".anchor2") {
             return Err(format!(
-                "director's file, line {n}: `{key}` is not a tolerance or a `fixed` line"
+                "director's file, line {n}: `{key}` is not a tolerance, intent, anchor or `fixed` line, or a hold drive"
             )
             .into());
         }
@@ -298,19 +364,78 @@ type Fields<'a> = BTreeMap<&'a str, (&'a str, usize)>;
 
 /// Reads a world file and the director's file that goes with it.
 pub fn parse_files(text: &str, director: &str) -> Result<World> {
-    let mut director = director_values(director)?;
+    parse_in(std::path::Path::new("."), text, director)
+}
+
+/// Parse world text in its asset directory. All the referenced files
+/// must import successfully before a new World is available to a session.
+pub fn parse_in(dir: &std::path::Path, text: &str, director: &str) -> Result<World> {
+    let text = text.trim_end();
+    let (body, end) = text.rsplit_once('\n').unwrap_or(("", text));
+    if end.trim() != "world.complete" {
+        return Err("incomplete world file: the last line must be `world.complete`".into());
+    }
+    let director = director_values(director)?;
+    let mut intent_fields: BTreeMap<u64, Fields> = BTreeMap::new();
+    let mut fixed = Vec::new();
+    let mut fixed_lines = Vec::new();
+    for (key, (value, n)) in &director {
+        if key == "world.joint_tolerance" {
+            continue;
+        }
+        let (owner, field) = key.split_once('.').unwrap();
+        let id: u64 = owner
+            .parse()
+            .map_err(|_| format!("director's file, line {n}: `{owner}` is not a stable ID"))?;
+        if field == "fixed" {
+            let keys: Vec<String> = value.split_whitespace().map(str::to_string).collect();
+            if keys.is_empty() {
+                return Err(
+                    format!("director's file, line {n}: `{id}.fixed` names no value").into(),
+                );
+            }
+            fixed.push(Fixed { id, keys });
+            fixed_lines.push(*n);
+        } else if intent_fields
+            .entry(id)
+            .or_default()
+            .insert(field, (value, *n))
+            .is_some()
+        {
+            return Err(format!("director's file, line {n}: `{id}.{field}` is given twice").into());
+        }
+    }
+    let mut intents = Vec::new();
+    for (id, fields) in intent_fields {
+        intents.push(parse_intent(id, fields).map_err(|e| format!("director's file, {e}"))?);
+    }
     let mut gravity = None;
+    let mut substeps = None;
+    let mut contacts = None;
     let mut values = BTreeMap::new();
+    let mut sounds = crate::sound::Sounds::new();
     let mut owners: BTreeMap<u64, Fields> = BTreeMap::new();
-    for (key, value, n) in lines(text, "")? {
+    for (key, value, n) in lines(body, "")? {
         let (owner, field) = key.split_once('.').unwrap();
         let twice = || format!("line {n}: `{key}` is given twice");
         if director_key(key) {
             return Err(format!(
                 "line {n}: `{key}` is the director's and is not taken from the world file: \
-                 tolerances and `fixed` lines are in the director's file"
+                 intents, tolerances and `fixed` lines are in the director's file"
             )
             .into());
+        }
+        if owner == "sound" {
+            if !kernel::is_name(field) {
+                return Err(format!("line {n}: invalid sound name `{field}`").into());
+            }
+            if sounds.contains_key(field) {
+                return Err(twice().into());
+            }
+            let clip = crate::sound::load(dir, value)
+                .map_err(|e| format!("line {n}: {key} {value}: {e}"))?;
+            sounds.insert(field.to_owned(), clip.into());
+            continue;
         }
         if owner == "value" {
             if !kernel::is_name(field) {
@@ -329,10 +454,13 @@ pub fn parse_files(text: &str, director: &str) -> Result<World> {
             continue;
         }
         if owner == "world" {
-            if field != "gravity" {
-                return Err(format!("line {n}: unknown world value `{field}`").into());
-            }
-            if gravity.replace((value, n)).is_some() {
+            let setting = match field {
+                "gravity" => &mut gravity,
+                "substeps" => &mut substeps,
+                "contacts" => &mut contacts,
+                _ => return Err(format!("line {n}: unknown world value `{field}`").into()),
+            };
+            if setting.replace((value, n)).is_some() {
                 return Err(twice().into());
             }
             continue;
@@ -340,6 +468,12 @@ pub fn parse_files(text: &str, director: &str) -> Result<World> {
         let id: u64 = owner
             .parse()
             .map_err(|_| format!("line {n}: `{owner}` is not `world`, `value` or a stable ID"))?;
+        if matches!(field, "anchor1" | "anchor2") && intents.iter().any(|i| i.id == id) {
+            return Err(format!(
+                "line {n}: `{key}` is the director's and is not taken from the world file"
+            )
+            .into());
+        }
         if owners
             .entry(id)
             .or_default()
@@ -349,7 +483,7 @@ pub fn parse_files(text: &str, director: &str) -> Result<World> {
             return Err(twice().into());
         }
     }
-    let joint_tolerance = director.remove("world.joint_tolerance");
+    let joint_tolerance = director.get("world.joint_tolerance");
 
     let mut scene = Scene {
         values,
@@ -358,20 +492,19 @@ pub fn parse_files(text: &str, director: &str) -> Result<World> {
     if let Some((value, n)) = gravity {
         scene.apply(&Edit::parse(&format!("gravity {value}"), n)?)?;
     }
-    let mut intents = Vec::new();
+    if let Some((value, n)) = substeps {
+        scene.apply(&Edit::parse(&format!("substeps {value}"), n)?)?;
+    }
+    if let Some((value, n)) = contacts {
+        scene.apply(&Edit::parse(&format!("contacts {value}"), n)?)?;
+    }
     let mut labels = Vec::new();
     let mut colours = crate::Colours::new();
-    let mut fixed = Vec::new();
-    let mut fixed_lines = Vec::new();
+    let mut roughness = crate::Roughness::new();
+    let mut skins = Vec::new();
+    let mut models = crate::model::Models::new();
+    let mut loaded = BTreeMap::<&str, std::sync::Arc<crate::model::Model>>::new();
     for (id, mut fields) in owners {
-        if fields.contains_key("intent") {
-            // Invariant 7: a check without a threshold is not finished.
-            let tolerance = director.remove(&format!("{id}.tolerance")).ok_or_else(|| {
-                format!("intent {id} has no `{id}.tolerance` in the director's file")
-            })?;
-            intents.push(parse_intent(id, fields, &tolerance)?);
-            continue;
-        }
         if let Some((fov, n)) = fields.remove("view") {
             let mut point = |name: &str| match fields.remove(name) {
                 Some((value, n)) => vec3(value, n),
@@ -426,6 +559,17 @@ pub fn parse_files(text: &str, director: &str) -> Result<World> {
             let (shape, _) = fields
                 .remove("shape")
                 .ok_or_else(|| format!("line {first_line}: body {id} has no `{id}.shape`"))?;
+            if let Some((value, n)) = fields.remove("skin") {
+                skins.push((id, value, n));
+            }
+            if let Some((file, n)) = fields.remove("model") {
+                if !loaded.contains_key(file) {
+                    let model = crate::model::load(dir, file)
+                        .map_err(|e| format!("line {n}: {id}.model {file}: {e}"))?;
+                    loaded.insert(file, model.into());
+                }
+                models.insert(id, loaded[file].clone());
+            }
             // A colour is how the body is drawn; the kernel does not know it.
             if let Some((value, n)) = fields.remove("colour") {
                 let colour = vec3(value, n)?;
@@ -436,6 +580,15 @@ pub fn parse_files(text: &str, director: &str) -> Result<World> {
                     .into());
                 }
                 colours.insert(id, colour);
+            }
+            if let Some((value, n)) = fields.remove("roughness") {
+                let v = number(value, n)
+                    .ok()
+                    .filter(|v| (0.0..=1.0).contains(v))
+                    .ok_or_else(|| {
+                        format!("line {n}: `{id}.roughness` must be a number from 0 to 1")
+                    })?;
+                roughness.insert(id, v);
             }
             let mut line = format!("body {id} {kind} {shape}");
             for (field, word) in BODY_FIELDS {
@@ -454,7 +607,7 @@ pub fn parse_files(text: &str, director: &str) -> Result<World> {
             (line, "a joint")
         } else {
             return Err(format!(
-                "line {first_line}: {id} has no `{id}.body`, `{id}.joint`, `{id}.intent`, `{id}.view` or `{id}.label`"
+                "line {first_line}: {id} has no `{id}.body`, `{id}.joint`, `{id}.view` or `{id}.label`"
             )
             .into());
         };
@@ -467,6 +620,7 @@ pub fn parse_files(text: &str, director: &str) -> Result<World> {
             _ => unreachable!("the line starts with `body` or `joint`"),
         }
     }
+    crate::drive::install(&mut scene, &intents)?;
     scene.validate()?;
 
     // An ID belongs to one thing. The kernel has checked bodies, joints and
@@ -499,24 +653,6 @@ pub fn parse_files(text: &str, director: &str) -> Result<World> {
             }
         }
     }
-    for (key, (value, n)) in director {
-        let (owner, field) = key.split_once('.').unwrap();
-        if field != "fixed" {
-            return Err(format!(
-                "director's file, line {n}: `{key}` is for an intent that is not in the world file"
-            )
-            .into());
-        }
-        let id: u64 = owner
-            .parse()
-            .map_err(|_| format!("director's file, line {n}: `{owner}` is not a stable ID"))?;
-        let keys: Vec<String> = value.split_whitespace().map(str::to_string).collect();
-        if keys.is_empty() {
-            return Err(format!("director's file, line {n}: `{id}.fixed` names no value").into());
-        }
-        fixed.push(Fixed { id, keys });
-        fixed_lines.push(n);
-    }
     // What a `fixed` line names must be there, so that a slip of the pen does
     // not leave a value unguarded.
     let used = |id: u64| {
@@ -533,7 +669,9 @@ pub fn parse_files(text: &str, director: &str) -> Result<World> {
         for key in &f.keys {
             let (owner, field) = key.split_once('.').unwrap_or((key.as_str(), ""));
             let known = if owner == "world" {
-                field == "gravity"
+                matches!(field, "gravity" | "substeps" | "contacts")
+            } else if owner == "sound" {
+                sounds.contains_key(field)
             } else if owner == "value" {
                 scene.values.contains_key(field)
             } else {
@@ -558,16 +696,21 @@ pub fn parse_files(text: &str, director: &str) -> Result<World> {
         }
     }
     let joint_tolerance = match joint_tolerance {
-        Some((value, n)) => positive(&value, n, "world.joint_tolerance")?,
+        Some((value, n)) => positive(value, *n, "world.joint_tolerance")?,
         None => DEFAULT_JOINT_TOLERANCE,
     };
+    let skins = crate::skin::bindings(&scene, &models, skins)?;
     Ok(World {
+        skins,
         scene,
         intents,
         joint_tolerance,
         fixed,
         labels,
         colours,
+        roughness,
+        models,
+        sounds,
     })
 }
 
@@ -594,8 +737,14 @@ fn vec3(value: &str, n: usize) -> Result<[f32; 3]> {
     Ok([number(x, n)?, number(y, n)?, number(z, n)?])
 }
 
-fn parse_intent(id: u64, mut fields: Fields, tolerance: &(String, usize)) -> Result<Intent> {
-    let (head, n) = fields.remove("intent").unwrap();
+fn parse_intent(id: u64, mut fields: Fields) -> Result<Intent> {
+    let Some((head, n)) = fields.remove("intent") else {
+        let (field, (_, n)) = fields.first_key_value().unwrap();
+        return Err(format!("line {n}: `{id}.{field}` has no matching `{id}.intent`").into());
+    };
+    let (tolerance, tn) = fields.remove("tolerance").ok_or_else(|| {
+        format!("line {n}: intent {id} has no `{id}.tolerance` in the director's file")
+    })?;
     let words: Vec<&str> = head.split_whitespace().collect();
     let [kind, body1, body2] = words.as_slice() else {
         return Err(format!("line {n}: expected `{id}.intent kind body body`").into());
@@ -613,17 +762,25 @@ fn parse_intent(id: u64, mut fields: Fields, tolerance: &(String, usize)) -> Res
         None => Ok([0.0; 3]),
     };
     let (anchor1, anchor2) = (anchor("anchor1")?, anchor("anchor2")?);
-    let (tolerance, tn) = tolerance;
+    let drive = fields
+        .remove("drive")
+        .map(|(value, line)| {
+            value
+                .parse::<u64>()
+                .map_err(|_| format!("line {line}: bad drive joint ID `{value}`"))
+        })
+        .transpose()?;
     if let Some((field, (_, n))) = fields.first_key_value() {
         return Err(format!("line {n}: `{id}.{field}` is not a value of an intent").into());
     }
     Ok(Intent {
         id,
         kind,
+        drive,
         body1: body(body1)?,
         body2: body(body2)?,
         anchor1,
         anchor2,
-        tolerance: positive(tolerance, *tn, "tolerance")?,
+        tolerance: positive(tolerance, tn, "tolerance")?,
     })
 }

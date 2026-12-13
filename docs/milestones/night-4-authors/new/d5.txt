@@ -1,0 +1,213 @@
+python3 -B timing.py new --originals
+Room  winning reply  losing reply  first pair  revision      same as submitted
+01      291.31677     256.54506   291.31677  e7d88a105eba  False
+02      280.61983     287.38116   287.38116  9579245989ea  False
+03      165.66942     168.42914   168.42914  6192ffa971e5  False
+04      368.04153     377.85971   377.85971  81234d74cb47  False
+05      222.80449     230.61693   230.61693  cd242ed844a4  False
+06      340.90306     313.87297   340.90306  1d4c0f3477d6  False
+07      346.87282     356.26770   356.26770  35b3ca69e1a8  False
+08      232.34383     245.84096   245.84096  6ce001e6fda2  False
+09      423.59358     426.59594   426.59594  2f59ee22e09e  False
+10      222.36637     257.35395   257.35395  5ad422b92a6c  False
+All ten unseen briefs frozen before dispatch at a9bbf9467ce500b4153aa2489241ea468a6d2919
+Guide SHA256 f7c2a98a043aafb2e5e5ac96551f51cb16efef287222c6027361482ed8f32720
+Spread of UTC start minus monotonic start (UTC rounded to seconds) 0.743 s
+All 10 original room manifests, guide copies and transcripts matched
+Median of 10 first playable pairs 289.348963395 s
+
+python3 -B check_score.py
+backdated reply rejected
+repeated launch rejected
+response after exit rejected
+missing play keys rejected
+one outcome rejected
+failed exits rejected
+different versions rejected
+swapped recording rejected
+window and replay agreeing on the wrong hash rejected
+
+python3 -B score.py new
+01   291.32s  won  930 ffc09d2d475c1e99  lost   28 8a9810e45d0d98aa
+02   287.38s  won  514 9fb5f3a083c4f646  lost  634 315f01e1745525ea
+03   168.43s  won  351 30b90886c2d6d373  lost  441 3ba751f5acb73dff
+04   377.86s  won  515 af133399b9f3b697  lost  287 e85cf8d2585e6f63
+05   230.62s  won  932 7facbf63be91cd38  lost 1080 6bdd9233575b2c0b
+06   340.90s  won  624 c981d54d3e592468  lost  552 61990e392d2da76d
+07   356.27s  won 1361 90b4595709a3d512  lost  595 e94179a7e12c0ba6
+08   245.84s  won  438 2bad03698802f70e  lost  421 8b86c8137b03a3db
+09   426.60s  won  360 544a9f8074a7339e  lost  291 2a201de4122d9140
+10   257.35s  won  326 38cb4ae56c2f526d  lost 1235 d7d518ecdb1dbcf8
+new 10/10 cold replay pairs
+Median time to both outcomes 289.35 s
+
+python3 -B bindings.py new
+new 01 down+left+right+up without each player in order unfinished
+new 02 down+more+throw+up without each player in order unfinished
+new 03 pointer_click+pointer_inside+pointer_x+pointer_y+text_0 without each player in order unfinished
+new 04 left+release+right without each player in order unfinished,lost
+new 05 dive+left+right+rise without each player in order unfinished
+new 06 bark+creep+down+left+right+up without each player in order unfinished
+new 07 belly+cool+heat+neck+next without each player in order unfinished
+new 08 iris_one+iris_two+iris_zero+poppy_one+poppy_two+poppy_zero without each player in order unfinished,unfinished
+new 09 pointer_click+pointer_inside+pointer_x+pointer_y without each player in order unfinished
+new 10 right+three without each player in order unfinished
+
+python3 -B bindings.py new --earliest
+new-earliest 01 down+left+right+up without each player in order unfinished
+new-earliest 02 down+more+throw+up without each player in order unfinished
+new-earliest 03 pointer_click+pointer_inside+pointer_x+pointer_y+text_0 without each player in order unfinished
+new-earliest 04 left+release+right without each player in order unfinished,lost
+new-earliest 05 dive+left+right+rise without each player in order unfinished
+new-earliest 06 bark+creep+down+left+right+up without each player in order unfinished
+new-earliest 07 belly+cool+heat+neck+next without each player in order unfinished
+new-earliest 08 iris_one+iris_two+iris_zero+poppy_one+poppy_two+poppy_zero without each player in order unfinished,unfinished
+new-earliest 09 pointer_click+pointer_inside+pointer_x+pointer_y without each player in order unfinished
+new-earliest 10 right+three without each player in order unfinished
+
+python3 -B films.py new
+new 01 961 frames, 952 distinct, state matched at 930
+new 02 545 frames, 355 distinct, state matched at 514
+new 03 382 frames, 98 distinct, state matched at 351
+new 04 546 frames, 540 distinct, state matched at 515
+new 05 963 frames, 933 distinct, state matched at 932
+new 06 655 frames, 655 distinct, state matched at 624
+new 07 1392 frames, 1315 distinct, state matched at 1361
+new 08 469 frames, 19 distinct, state matched at 438
+new 09 391 frames, 290 distinct, state matched at 360
+new 10 357 frames, 325 distinct, state matched at 326
+
+python3 -B windows.py new
+new 01 lost 28 0 8a9810e45d0d98aa capture matched same as authored
+new 01 won 930 1 ffc09d2d475c1e99 capture matched same as authored
+new 02 lost 634 -139 315f01e1745525ea capture matched same as authored
+new 02 won 514 59 9fb5f3a083c4f646 capture matched same as authored
+new 03 lost 441 1 3ba751f5acb73dff capture matched same as authored
+new 03 won 351 3 30b90886c2d6d373 capture matched same as authored
+new 04 lost 287 0 e85cf8d2585e6f63 capture matched same as authored
+new 04 won 515 3 af133399b9f3b697 capture matched same as authored
+new 05 lost 1080 0 6bdd9233575b2c0b capture matched same as authored
+new 05 won 932 9 7facbf63be91cd38 capture matched same as authored
+new 06 lost 552 0 61990e392d2da76d capture matched same as authored
+new 06 won 624 335 c981d54d3e592468 capture matched same as authored
+new 07 lost 595 0 e94179a7e12c0ba6 capture matched same as authored
+new 07 won 1361 2 90b4595709a3d512 capture matched same as authored
+new 08 lost 421 1 8b86c8137b03a3db capture matched same as authored
+new 08 won 438 3 2bad03698802f70e capture matched same as authored
+new 09 lost 291 2 2a201de4122d9140 capture matched same as authored
+new 09 won 360 3 544a9f8074a7339e capture matched same as authored
+new 10 lost 1235 0 d7d518ecdb1dbcf8 capture matched same as authored
+new 10 won 326 16 38cb4ae56c2f526d capture matched same as authored
+
+python3 -B windows.py new --earliest
+new-earliest 01 lost 66 0 a70a390504a8fd2a capture matched same as authored
+new-earliest 01 won 953 1 6d4b39de3d857ca2 capture matched same as authored
+new-earliest 02 lost 680 -139 315f01e1745525ea capture matched same as authored
+new-earliest 02 won 559 59 9fb5f3a083c4f646 capture matched same as authored
+new-earliest 03 lost 441 1 2eac9554cfc0535e capture matched same as authored
+new-earliest 03 won 351 3 a0029a12ebedcdfc capture matched same as authored
+new-earliest 04 lost 300 0 e85cf8d2585e6f63 capture matched same as authored
+new-earliest 04 won 515 3 af133399b9f3b697 capture matched same as authored
+new-earliest 05 lost 1080 0 9c8c199f3e7f4ccb capture matched same as authored
+new-earliest 05 won 1000 9 d57630592c70a878 capture matched same as authored
+new-earliest 06 lost 900 0 52cb1bfbf41da46b capture matched same as authored
+new-earliest 06 won 624 335 ae6deaabcb48d4f0 capture matched same as authored
+new-earliest 07 lost 595 0 d43e7f9bf4b50c9a capture matched same as authored
+new-earliest 07 won 1321 2 032cc45747638bad capture matched same as authored
+new-earliest 08 lost 437 1 d2fe0a7838ccc7ce capture matched same as authored
+new-earliest 08 won 438 3 07e2964fa980c7a1 capture matched same as authored
+new-earliest 09 lost 291 2 2a201de4122d9140 capture matched same as authored
+new-earliest 09 won 291 3 cc9640f0d775deb8 capture matched same as authored
+new-earliest 10 lost 1235 0 ac526d675d9fa156 capture matched same as authored
+new-earliest 10 won 375 16 8208cf5d03a46f9d capture matched same as authored
+
+python3 -B captions.py new --earliest
+new earliest 20 runs matched, 12452 ticks, 20169 control appearances, 0 clip warnings
+
+python3 -B captions.py new
+new submitted 20 runs matched, 11915 ticks, 19527 control appearances, 0 clip warnings
+
+python3 -B hesitate.py new
+01  930 P1 at  545 +1 won        65e460082ecc16f2 +3 won        3530a34704f777ea +6 won        be4d8775534550ec
+02  514 P1 at  223 +1 won        9fb5f3a083c4f646 +3 won        9fb5f3a083c4f646 +6 won        9fb5f3a083c4f646
+03  351 P1 at  218 +1 won        be32b40e8274c232 +3 won        4717bd8245a53850 +6 won        c048fd042d7429c5
+04  515 P1 at  252 +1 won        5dd4b9fd16c7847d +3 won        6220f4b5ee847820 +6 unfinished 9ba291c72d95003c
+05  932 P1 at  246 +1 unfinished c6fecb704dae2312 +3 unfinished 3033dcc00cdd7597 +6 unfinished 33d9737a3d52beb3
+06  624 P1 at  292 +1 won        529da62106e52686 +3 won        01b45463b2f7d07e +6 won        db8ec31934f682b6
+07 1361 P1 at  630 +1 won        90b4595709a3d512 +3 won        90b4595709a3d512 +6 won        90b4595709a3d512
+08  438 P2 at  237 +1 won        2bad03698802f70e +3 won        2bad03698802f70e +6 won        2bad03698802f70e
+09  360 P1 at  100 +1 won        2e956678ed578cd1 +3 won        5df7043a5e088771 +6 unfinished f267dcecd266299f
+10  326 P1 at  132 +1 won        73b84b2677e6a45b +3 won        ba7228aae7b346d7 +6 won        f0c7b263f7d18847
+extra wait 1 ticks, wins 9/10
+extra wait 3 ticks, wins 9/10
+extra wait 6 ticks, wins 7/10
+
+python3 -B check_text.py
+menu typed controls, scalar endpoints and 14 impossible packets checked
+
+python3 -B keyboard.py new
+chord with a later override reproduced, three impossible subsets or values rejected
+new 01 won earliest 1 6 left+right+s+w delivered 1 6 left+right+s+w
+new 01 lost earliest 1 1 right delivered 1 1 right
+new 02 won earliest 2 8 right+s+space+w delivered 2 8 right+s+space+w
+new 02 lost earliest 3 8 c+left+right+s+space+w delivered 3 8 c+left+right+s+space+w
+new 03 won earliest 0 0 pointer/text delivered 0 0 pointer/text
+new 03 lost earliest 0 0 pointer/text delivered 0 0 pointer/text
+new 04 won earliest 1 10 left+right+space delivered 1 10 left+right+space
+new 04 lost earliest 1 5 left+right+space delivered 1 5 left+right+space
+new 05 won earliest 2 6 left+right+s+w delivered 2 6 left+right+s+w
+new 05 lost earliest 2 11 left+right+s+w delivered 2 11 left+right+s+w
+new 06 won earliest 2 14 left+right+s+shift_right+space+w delivered 2 14 left+right+s+shift_right+space+w
+new 06 lost earliest 2 4 left+right+shift_right+space+w delivered 2 4 left+right+shift_right+space+w
+new 07 won earliest 1 13 a+d+enter+s+space delivered 1 13 a+d+enter+s+space
+new 07 lost earliest 1 4 a+enter+s delivered 1 4 a+enter+s
+new 08 won earliest 1 18 a+d+h+j+k+s delivered 1 18 a+d+h+j+k+s
+new 08 lost earliest 1 15 a+d+f+h+j+k+s delivered 1 15 a+d+f+h+j+k+s
+new 09 won earliest 0 0 pointer/text delivered 0 0 pointer/text
+new 09 lost earliest 0 0 pointer/text delivered 0 0 pointer/text
+new 10 won earliest 1 6 3+right delivered 1 6 3+right
+new 10 lost earliest 1 5 3+right delivered 1 5 3+right
+
+python3 -B starts.py new
+Room launches nonzero requests errors revisions first two named inputs (line:log/result) chronological by-filename
+01       14       1       99      0         3     14:lose.log/lost      25:win.log/lost         False       False
+02        7       0       47      0         2       10:win.log/won     35:lose.log/lost          True        True
+03        8       0       60      0         2       1:win.log/none       20:win.log/won         False       False
+04       13       0      143      0         4      10:win.log/none       33:win.log/won         False       False
+05       11       0       69      0         2        8:win.log/won     21:lose.log/lost          True        True
+06       17       0      155      0         4     27:lose.log/none      74:win.log/none         False       False
+07       10       0       87      0         3       17:win.log/won     36:lose.log/lost          True        True
+08        8       0       58      0         2        8:win.log/won     25:lose.log/lost          True        True
+09       12       0       75      0         5    44:check.log/none       59:win.log/won         False        True
+10       10       1       73      0         4       1:win.log/none        5:win.log/won         False       False
+First two named launches proved the pair for 4/10 games
+First launch per proof filename proved the pair for 5/10 games
+
+python3 -B challenge.py
+01 minimum visible mouse-to-beam gaps in metres 0.4443 0.4513 lost to each lamp on separate runs, no victory on theft alone
+02 measured cm after all four stones stopped [(53.68, 113.14), (204.82, 66.19)] two throws or three still sliding gave no result
+03 three different anagrams, five copies score 1 and lose, corrected last answer on guess five wins
+04 catches and falls 3 0 then 0 2 both roles required, shared keyboard works, host alone cannot take guest controls
+05 docked with 9 pearls and 148 ticks of air no ascent lost with 9 pearls, early return below quota gave no win
+06 three distinct stalls before sunset, escape past broken rail, idle lost, guarding alone timed out unprompted motion in 89 ticks, metres 0.619 0.198 0.357
+07 visible cooled neck/belly meshes 2/6 then 6/3, second crack lost, removing any stage denied both orders
+08 connected pair beats diagonal triple either way, tie denies P1, sealed 1 and 3 cannot change, all 25 pictures identical before reveal
+09 goldfinch blocked at 419 and visible at 424, five cardinal photos lost, third species on last exposure won
+10 balanced moments in each of 120 rendered poses, max tilt 0.003799 rad and change 0.000451 rad/tick, interruption at 119 reset progress, 16 vs 13 lost
+
+python3 -B duo.py 4 8
+04 won 515 af133399b9f3b697 both windows, every held action and replay match
+04 lost 287 e85cf8d2585e6f63 both windows, every held action and replay match
+08 won 438 2bad03698802f70e both windows, every held action and replay match
+08 lost 421 8b86c8137b03a3db both windows, every held action and replay match
+
+python3 -B after_wait.py
+First two named launches include Reedlight's four-tick preview at wire line 44
+04 +6 tick 521 9ba291c72d95003c -> tick 1181 5cbf3d7c18e02162 playing, two catches and one fall
+05 +1 with scheduled release 693b34d11a3f6c4a won
+05 +1 tick 933 c6fecb704dae2312 -> tick 1593 693b34d11a3f6c4a won, nine pearls at home
+05 +3 with scheduled release 39656dc6f1a92d28 won
+05 +3 tick 935 3033dcc00cdd7597 -> tick 1595 39656dc6f1a92d28 won, nine pearls at home
+05 +6 with scheduled release 760b28c5f2685f7a won
+05 +6 tick 938 33d9737a3d52beb3 -> tick 1598 760b28c5f2685f7a won, nine pearls at home
+09 +6 tick 366 f267dcecd266299f -> tick 1026 cc2a445c1ee803a0 playing, two species, missing goldfinch

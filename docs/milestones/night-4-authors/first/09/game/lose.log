@@ -1,0 +1,14 @@
+# Pier Post. Player 1 clicks the three port buttons.
+0 1 +pointer_inside +pointer_y=311
+66 1 +pointer_x=520
+80 1 +pointer_down +pointer_click
+81 1 -pointer_click
+86 1 -pointer_down
+162 1 +pointer_x=120
+176 1 +pointer_down +pointer_click
+177 1 -pointer_click
+182 1 -pointer_down
+248 1 +pointer_x=320
+262 1 +pointer_down +pointer_click
+263 1 -pointer_click
+268 1 -pointer_down

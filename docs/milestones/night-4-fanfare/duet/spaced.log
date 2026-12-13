@@ -1,0 +1,22 @@
+# Two more tenths of a second before heating past the last bridge.
+# Delay each lower by one tenth after its original start.
+60 1 +heat
+104 2 +haul
+129 1 -heat
+140 2 -haul
+309 1 +vent
+321 2 +lower
+357 2 -lower
+377 1 -vent
+517 1 +heat
+522 2 +haul
+558 2 -haul
+585 1 -heat
+709 1 +vent
+721 2 +lower
+757 2 -lower
+777 1 -vent
+959 2 +haul
+995 2 -haul
+1114 1 +heat
+1182 1 -heat

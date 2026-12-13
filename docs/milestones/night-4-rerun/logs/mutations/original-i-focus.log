@@ -1,0 +1,61 @@
+Compiling judges v0.1.0 (<repo>/target/night4/e3/target/night3/mutations/repo/crates/judges)
+    Finished `test` profile [optimized + debuginfo] target(s) in 21.11s
+     Running tests/judges.rs (<repo>/target/night4/e3/target/debug/build/judges/1f8695b8bf4d1af1/out/judges-1f8695b8bf4d1af1)
+
+running 9 tests
+
+thread 'mesh_gaps_is_the_distance_between_the_surfaces' (1328927) panicked at crates/judges/tests/judges.rs:67:5:
+pass mesh_gaps 9: worst 0.0000 m at tick 1, tolerance 0.01 m, measured at 5 of 5 ticks
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test mesh_gaps_is_the_distance_between_the_surfaces ... FAILED
+test contact_distance_is_the_distance_between_the_anchor_points ... ok
+test a_judge_with_no_samples_has_no_evidence_and_fails ... ok
+test foot_sliding_is_the_speed_over_the_ground_while_touching ... ok
+pass joint_limits 20: worst 0.0000 rad at tick 1, tolerance 0.01 rad, measured at 240 of 240 ticks
+pass joint_limits 21: worst 0.0000 rad at tick 1, tolerance 0.01 rad, measured at 240 of 240 ticks
+pass joint_limits 22: worst 0.0095 m at tick 1, tolerance 0.01 m, measured at 240 of 240 ticks
+FAIL contact_distance 30: worst 0.2749 m at tick 1, tolerance 0.02 m, measured at 240 of 240 ticks
+pass mesh_gaps 31: worst 0.0000 m at tick 1, tolerance 0.01 m, measured at 240 of 240 ticks
+pass foot_sliding 32: worst 0.0003 m/s at tick 2, tolerance 0.05 m/s, measured at 239 of 240 ticks
+
+thread 'the_planted_fault_is_seen_by_the_judges_that_should_see_it' (1328928) panicked at crates/judges/tests/judges.rs:182:5:
+assertion `left == right` failed
+  left: [("contact_distance", 30)]
+ right: [("contact_distance", 30), ("mesh_gaps", 31)]
+test the_planted_fault_is_seen_by_the_judges_that_should_see_it ... FAILED
+test judges_take_no_numbers_in_the_settle_window ... ok
+test judging_does_not_change_the_world ... ok
+reported angular velocity about the arm's long axis: 2.416335 rad/s
+pass foot_sliding 9: worst 0.0438 m/s at tick 323, tolerance 0.05 m/s, measured at 299 of 300 ticks
+test foot_sliding_is_measured_from_positions_not_from_reported_velocity ... ok
+FAIL joint_limits 500: worst 0.0573 rad at tick 92, tolerance 0.01 rad, measured at 600 of 600 ticks
+FAIL joint_limits 501: worst 0.0403 rad at tick 89, tolerance 0.01 rad, measured at 600 of 600 ticks
+FAIL joint_limits 502: worst 0.0205 rad at tick 98, tolerance 0.01 rad, measured at 600 of 600 ticks
+FAIL joint_limits 503: worst 0.0396 rad at tick 115, tolerance 0.01 rad, measured at 600 of 600 ticks
+FAIL joint_limits 504: worst 0.0338 rad at tick 115, tolerance 0.01 rad, measured at 600 of 600 ticks
+pass joint_limits 505: worst 0.0046 rad at tick 96, tolerance 0.01 rad, measured at 600 of 600 ticks
+FAIL joint_limits 506: worst 0.0584 rad at tick 88, tolerance 0.01 rad, measured at 600 of 600 ticks
+FAIL joint_limits 507: worst 0.0505 rad at tick 85, tolerance 0.01 rad, measured at 600 of 600 ticks
+FAIL joint_limits 508: worst 0.0416 rad at tick 96, tolerance 0.01 rad, measured at 600 of 600 ticks
+FAIL joint_limits 509: worst 0.0320 rad at tick 96, tolerance 0.01 rad, measured at 600 of 600 ticks
+FAIL joint_limits 510: worst 0.0459 rad at tick 95, tolerance 0.01 rad, measured at 600 of 600 ticks
+pass joint_limits 511: worst 0.0000 rad at tick 95, tolerance 0.01 rad, measured at 600 of 600 ticks
+pass joint_limits 512: worst 0.0036 m at tick 74, tolerance 0.01 m, measured at 600 of 600 ticks
+pass joint_limits 513: worst 0.0036 m at tick 73, tolerance 0.01 m, measured at 600 of 600 ticks
+pass joint_limits 514: worst 0.0035 m at tick 73, tolerance 0.01 m, measured at 600 of 600 ticks
+pass joint_limits 515: worst 0.0033 m at tick 73, tolerance 0.01 m, measured at 600 of 600 ticks
+pass joint_limits 516: worst 0.0027 m at tick 73, tolerance 0.01 m, measured at 600 of 600 ticks
+pass joint_limits 517: worst 0.0001 m at tick 236, tolerance 0.01 m, measured at 600 of 600 ticks
+test joint_limits_is_how_far_past_its_limits_a_joint_is ... ok
+
+failures:
+
+failures:
+    mesh_gaps_is_the_distance_between_the_surfaces
+    the_planted_fault_is_seen_by_the_judges_that_should_see_it
+
+test result: FAILED. 7 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.39s
+
+error: test failed, to rerun pass `-p judges --test judges`
+error: 1 target failed:
+    `-p judges --test judges`

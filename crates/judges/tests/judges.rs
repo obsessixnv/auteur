@@ -24,6 +24,16 @@ fn verdict(verdicts: &[Verdict], judge: &str, subject: u64) -> Verdict {
         .clone()
 }
 
+// These test strings put the director's lines after the world.
+fn fixture(text: &str) -> kernel::Result<World> {
+    let split = text
+        .lines()
+        .find(|line| line.contains(".intent ") || line.starts_with("world.joint_tolerance "))
+        .map_or(text.len(), |line| text.find(line).unwrap());
+    let (body, director) = text.split_at(split);
+    store::parse_files(&format!("{body}world.complete\n"), director)
+}
+
 const GROUND: &str = "1.body static\n1.shape box 20 1 20\n1.position 0 -0.5 0\n";
 
 #[test]
@@ -35,11 +45,7 @@ fn contact_distance_is_the_distance_between_the_anchor_points() {
          3.body static\n3.shape box 0.1 0.1 0.1\n3.position 1 1 0\n\
          9.intent hold 2 3\n9.anchor1 0.25 0 0\n9.anchor2 0 0.5 0\n9.tolerance 0.02\n"
     );
-    let v = verdict(
-        &watch(&store::parse_combined(&text).unwrap(), 5),
-        "contact_distance",
-        9,
-    );
+    let v = verdict(&watch(&fixture(&text).unwrap(), 5), "contact_distance", 9);
     // From (0, 1, -0.25) to (1, 1.5, 0).
     let want = (1.0f32 + 0.25 + 0.0625).sqrt();
     assert!((v.worst.unwrap() - want).abs() < 1e-5, "{v}");
@@ -57,11 +63,7 @@ fn mesh_gaps_is_the_distance_between_the_surfaces() {
         "world.gravity 0 0 0\n{GROUND}2.body dynamic\n2.shape ball 0.5\n2.position 0 1.2 0\n\
          9.intent touch 2 1\n9.tolerance 0.01\n"
     );
-    let v = verdict(
-        &watch(&store::parse_combined(&text).unwrap(), 5),
-        "mesh_gaps",
-        9,
-    );
+    let v = verdict(&watch(&fixture(&text).unwrap(), 5), "mesh_gaps", 9);
     assert!((v.worst.unwrap() - 0.7).abs() < 1e-5, "{v}");
     assert!(!v.pass);
 
@@ -69,11 +71,7 @@ fn mesh_gaps_is_the_distance_between_the_surfaces() {
     // just over it and fails one just under it.
     for (tolerance, pass) in [("0.71", true), ("0.69", false)] {
         let near = text.replace("9.tolerance 0.01", &format!("9.tolerance {tolerance}"));
-        let v = verdict(
-            &watch(&store::parse_combined(&near).unwrap(), 5),
-            "mesh_gaps",
-            9,
-        );
+        let v = verdict(&watch(&fixture(&near).unwrap(), 5), "mesh_gaps", 9);
         assert_eq!(v.pass, pass, "{v}");
     }
 
@@ -81,11 +79,7 @@ fn mesh_gaps_is_the_distance_between_the_surfaces() {
     let resting = text
         .replace("world.gravity 0 0 0\n", "")
         .replace("0 1.2 0", "0 0.5 0");
-    let v = verdict(
-        &watch(&store::parse_combined(&resting).unwrap(), 120),
-        "mesh_gaps",
-        9,
-    );
+    let v = verdict(&watch(&fixture(&resting).unwrap(), 120), "mesh_gaps", 9);
     assert!(v.pass, "{v}");
 }
 
@@ -96,7 +90,7 @@ fn foot_sliding_is_the_speed_over_the_ground_while_touching() {
             "{GROUND}2.body dynamic\n2.shape box 0.12 0.08 0.28\n2.position {position}\n2.velocity {velocity}\n\
              9.intent plant 2 1\n9.anchor1 0 -0.04 0\n9.tolerance 0.05\n"
         );
-        store::parse_combined(&text).unwrap()
+        fixture(&text).unwrap()
     };
     // At rest on the ground: measured at every tick, and passes.
     let v = verdict(&watch(&world("0 0.04 0", "0 0 0"), 60), "foot_sliding", 9);
@@ -134,7 +128,7 @@ fn joint_limits_is_how_far_past_its_limits_a_joint_is() {
 
     // A world as it is built, before any step: the numbers are exact.
     let at_start = |text: &str| {
-        let world = store::parse_combined(text).unwrap();
+        let world = fixture(text).unwrap();
         let mut kernel = Kernel::new(&world.scene);
         let mut watch = Watch::new();
         watch.observe(&mut kernel, &world);
@@ -243,7 +237,7 @@ fn a_judge_with_no_samples_has_no_evidence_and_fails() {
 /// so it is not misled.
 #[test]
 fn foot_sliding_is_measured_from_positions_not_from_reported_velocity() {
-    let world = store::parse_combined(
+    let world = fixture(
         "1.body static\n1.shape box 0.5 0.8 0.3\n1.position 0 1.5 0\n\
          2.body dynamic\n2.shape box 0.1 0.1 0.6\n2.position 0.5 1.8 0.3\n\
          3.body static\n3.shape box 0.4 0.06 0.06\n3.position 0.3 1.68 0.6\n\
@@ -293,7 +287,7 @@ fn judges_take_no_numbers_in_the_settle_window() {
          9.intent touch 2 1\n9.tolerance 0.01\n\
          8.intent plant 2 1\n8.anchor1 0 -0.1 0\n8.tolerance 0.05\n"
     );
-    let world = store::parse_combined(&text).unwrap();
+    let world = fixture(&text).unwrap();
     let settle = judges::SETTLE_TICKS;
     let run = |kernel: &mut Kernel, ticks: u64| {
         let mut watch = Watch::new();
@@ -332,4 +326,128 @@ fn judges_take_no_numbers_in_the_settle_window() {
     let push = kernel::Edit::parse("set 2 vel 0 0 0", 1).unwrap();
     kernel.apply(&[push]).unwrap();
     assert_eq!(counts(&run(&mut kernel, 5)), [(5, 5), (4, 5)]);
+}
+
+#[test]
+fn the_figure_stands_on_both_feet_and_carries_a_free_handle_for_ten_seconds() {
+    let path = "../../scenes/stand.world".as_ref();
+    let w = store::load(path).unwrap();
+    assert_eq!(w.scene.gravity, [0., -9.81, 0.]);
+    for body in &w.scene.bodies {
+        assert_eq!(body.kind == kernel::BodyKind::Static, body.id == 1);
+    }
+    assert!(w.scene.joints.iter().all(|j| j.body1 != 1 && j.body2 != 1));
+    let mut game = Kernel::new(&w.scene);
+    let mut watch = Watch::new();
+    let mut low = f32::INFINITY;
+    let mut farthest = 0_f32;
+    for t in 1..=600 {
+        game.step(Input::default());
+        watch.observe(&mut game, &w);
+        let bodies = game.bodies();
+        let body = |id| bodies.iter().find(|b| b.id == id).unwrap();
+        let torso = body(10);
+        low = low.min(torso.position[1]);
+        let [x, _, z, _] = torso.rotation;
+        // Y component of the rotated local up vector. No falling or
+        // hanging from a fixed handle, and no walking across the floor.
+        assert!(
+            1. - 2. * (x * x + z * z) > 0.98 && low > 1.10,
+            "torso at {t}: {torso:?}"
+        );
+        assert!(body(17).position[1] > 1., "handle dropped at {t}");
+        for (id, x0) in [(15, -0.119), (16, 0.119)] {
+            let [x, _, z] = body(id).position;
+            farthest = farthest.max((x - x0).hypot(z));
+        }
+    }
+    println!("minimum torso y {low:.5}, maximum horizontal drift of a leg {farthest:.5} m");
+    assert!(farthest < 0.05);
+    let vs = watch.verdicts();
+    assert_eq!(vs.len(), 13);
+    for v in &vs {
+        println!("{v}");
+        assert!(v.pass, "{v}");
+        assert_eq!(
+            v.measured,
+            if v.judge == "foot_sliding" { 599 } else { 600 }
+        );
+    }
+    for (judge, id) in [
+        ("contact_distance", 30),
+        ("mesh_gaps", 31),
+        ("foot_sliding", 32),
+        ("foot_sliding", 33),
+        ("mesh_gaps", 34),
+        ("mesh_gaps", 35),
+    ] {
+        assert!(verdict(&vs, judge, id).pass);
+    }
+}
+
+#[test]
+fn without_the_drive_the_same_director_checks_detect_a_dropped_handle() {
+    let w = store::load("../../scenes/stand.world".as_ref()).unwrap();
+    let passive = store::director_text(&w).replace("30.drive 26\n", "");
+    let w = store::parse_files(&store::to_text(&w), &passive).unwrap();
+    let vs = watch(&w, 120);
+    let contact = verdict(&vs, "contact_distance", 30);
+    println!("control {contact}");
+    assert!(!contact.pass && contact.worst.unwrap() > 0.5);
+    assert!(!verdict(&vs, "mesh_gaps", 31).pass);
+}
+
+/// A director sees a verdict for the whole interval. A good ending
+/// must not erase a short violation anywhere inside the recording.
+#[test]
+fn an_early_miss_survives_later_good_and_missing_measurements() {
+    let mut watch = Watch::new();
+    for (tick, value) in [
+        (380, Some(0.01)),
+        (381, Some(0.12)),
+        (382, None),
+        (383, Some(0.04)),
+        (384, Some(0.05)),
+    ] {
+        watch.record(
+            tick,
+            &[judges::Measure {
+                judge: "contact_distance",
+                subject: 9,
+                value,
+                unit: "m",
+                tolerance: 0.05,
+            }],
+        );
+    }
+    let v = verdict(&watch.verdicts(), "contact_distance", 9);
+    assert!(!v.pass, "the hand missed at 381: {v}");
+    assert_eq!((v.worst, v.worst_tick), (Some(0.12), 381));
+    assert_eq!((v.measured, v.ticks), (4, 5));
+}
+
+/// The plant needs two observations on successive ticks. A watch
+/// resumed after a gap must first establish a new contact position.
+#[test]
+fn observations_several_ticks_apart_cannot_establish_a_planted_foot() {
+    let world = fixture(&format!(
+        "{GROUND}2.body dynamic\n2.shape box 0.12 0.08 0.28\n\
+        2.position 0 0.04 0\n9.intent plant 2 1\n9.anchor1 0 -0.04 0\n9.tolerance 0.05\n"
+    ))
+    .unwrap();
+    let mut kernel = Kernel::new(&world.scene);
+    let mut watch = Watch::new();
+    for tick in 1..=12 {
+        kernel.step(Input::default());
+        if tick == 1 || tick == 12 {
+            watch.observe(&mut kernel, &world);
+        }
+    }
+    let gap = verdict(&watch.verdicts(), "foot_sliding", 9);
+    assert!(gap.no_evidence() && !gap.pass, "{gap}");
+    assert_eq!((gap.measured, gap.ticks), (0, 2));
+    kernel.step(Input::default());
+    watch.observe(&mut kernel, &world);
+    let pair = verdict(&watch.verdicts(), "foot_sliding", 9);
+    assert!(pair.pass && pair.measured == 1 && pair.ticks == 3, "{pair}");
 }

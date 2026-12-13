@@ -1,0 +1,8 @@
+{
+  "room": "first/05",
+  "brief": "Create a visible memory game in which the player repeats progressively longer sequences shown by a row of four luminous stones before making two mistakes.",
+  "guide_sha256": "912127f0b57992ae1b303d5a06462671195d6d7cd2da2c8c9c13cb5c5ebb37d8",
+  "revision": "7071f38e641a63e99408d1b483be3002761c3ab2",
+  "started_ns": 225830594753570,
+  "utc": "2026-12-13T00:34:16Z"
+}

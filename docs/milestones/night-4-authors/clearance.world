@@ -1,0 +1,26 @@
+1.view 21.239311
+1.position 0 0 24
+1.target 0 0 0
+2.body static
+2.shape box 6 1.6 0.1
+2.position -3.4 -1 -0.05
+2.colour 1 1 0.8
+3.body static
+3.shape box 1.3 1 0.1
+3.position -2.4 1 0.7
+3.colour 0.4 0.75 0.48
+4.label NIGHT
+4.size 0.6
+4.position -3.4 -1 0.04
+5.body static
+5.shape box 6 1.6 0.1
+5.position 3.4 -1 0.8
+5.colour 1 1 0.8
+6.body static
+6.shape box 1.3 1 0.1
+6.position 4.4 1 0.7
+6.colour 0.4 0.75 0.48
+7.label NIGHT
+7.size 0.6
+7.position 3.4 -1 0.89
+world.complete

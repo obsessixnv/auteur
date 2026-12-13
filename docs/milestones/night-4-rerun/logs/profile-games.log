@@ -1,0 +1,127 @@
+hoist
+$ target/debug/eng profile games/hoist/game.world --ticks 300 --frames 60 --inputs games/hoist/duet.log --rules games/hoist/rules
+simulation 300 ticks low 2539.7 median 2982.4 high 3197.7 ticks/s hash 82e10191212dfc3e
+bodies 10 measured systems 18
+system script/rules 181.9942 us/tick
+system avian/collision/broad_phase 8.2805 us/tick
+system avian/collider_tree/update 6.3833 us/tick
+system avian/solver/integrate_velocities 4.3584 us/tick
+system avian/collision/update_contacts 4.2928 us/tick
+system avian/collider_tree/optimize 1.6930 us/tick
+system avian/solver/swept_ccd 1.1867 us/tick
+system avian/solver/update_velocity_increments 1.0513 us/tick
+system avian/solver/finalize 0.8474 us/tick
+system avian/solver/relax_velocities 0.6743 us/tick
+system avian/solver/warm_start 0.6573 us/tick
+system avian/solver/solve_constraints 0.6356 us/tick
+system avian/solver/integrate_positions 0.5030 us/tick
+system avian/solver/prepare_constraints 0.4918 us/tick
+system avian/solver/store_impulses 0.1917 us/tick
+system avian/solver/apply_restitution 0.1783 us/tick
+system avian/spatial_query/update_ray_casters 0.0984 us/tick
+system avian/spatial_query/update_shape_casters 0.0787 us/tick
+render 60 frames mean 14.751 p95 4.643 ms 640x360 NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04)
+profile replays agree at tick 300
+
+crossfade
+$ target/debug/eng profile games/crossfade/game.world --ticks 260 --frames 60 --inputs games/crossfade/solve.log --rules games/crossfade/rules
+simulation 260 ticks low 2259.7 median 2435.9 high 2761.3 ticks/s hash 1f24839d93c3bc6a
+bodies 129 measured systems 18
+system script/rules 111.7703 us/tick
+system avian/solver/integrate_velocities 22.0538 us/tick
+system avian/collider_tree/update 13.8823 us/tick
+system avian/collision/broad_phase 3.7514 us/tick
+system avian/solver/finalize 2.9982 us/tick
+system avian/solver/integrate_positions 2.4232 us/tick
+system avian/solver/swept_ccd 2.2074 us/tick
+system avian/solver/update_velocity_increments 1.8776 us/tick
+system avian/collider_tree/optimize 0.7793 us/tick
+system avian/solver/warm_start 0.4966 us/tick
+system avian/solver/solve_constraints 0.4792 us/tick
+system avian/solver/relax_velocities 0.4722 us/tick
+system avian/collision/update_contacts 0.3370 us/tick
+system avian/solver/prepare_constraints 0.3059 us/tick
+system avian/solver/apply_restitution 0.2019 us/tick
+system avian/solver/store_impulses 0.1558 us/tick
+system avian/spatial_query/update_shape_casters 0.0614 us/tick
+system avian/spatial_query/update_ray_casters 0.0590 us/tick
+render 60 frames mean 15.268 p95 4.905 ms 640x360 NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04)
+profile replays agree at tick 260
+
+echo
+$ target/debug/eng profile games/echo/game.world --ticks 420 --frames 60 --inputs games/echo/perfect.log --rules games/echo/rules
+simulation 420 ticks low 3243.9 median 3946.0 high 4632.4 ticks/s hash 7ef0d59db15419fc
+sound 60 low
+sound 75 chime
+sound 105 high
+sound 121 chime
+sound 150 high
+sound 170 chime
+sound 195 low
+sound 210 chime
+sound 240 high
+sound 254 chime
+sound 285 low
+sound 302 chime
+sound 330 low
+sound 345 chime
+sound 375 high
+sound 391 chime
+bodies 7 measured systems 18
+system script/rules 122.5028 us/tick
+system avian/collision/broad_phase 7.8502 us/tick
+system avian/collider_tree/update 5.4348 us/tick
+system avian/solver/integrate_velocities 3.5882 us/tick
+system avian/collision/update_contacts 2.1492 us/tick
+system avian/collider_tree/optimize 1.1405 us/tick
+system avian/solver/solve_constraints 1.0773 us/tick
+system avian/solver/relax_velocities 0.9993 us/tick
+system avian/solver/swept_ccd 0.9971 us/tick
+system avian/solver/update_velocity_increments 0.9118 us/tick
+system avian/solver/warm_start 0.8718 us/tick
+system avian/solver/finalize 0.6930 us/tick
+system avian/solver/prepare_constraints 0.6130 us/tick
+system avian/solver/integrate_positions 0.5605 us/tick
+system avian/solver/store_impulses 0.2528 us/tick
+system avian/solver/apply_restitution 0.2184 us/tick
+system avian/spatial_query/update_shape_casters 0.1115 us/tick
+system avian/spatial_query/update_ray_casters 0.1062 us/tick
+render 60 frames mean 12.392 p95 4.691 ms 640x360 NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04)
+profile replays agree at tick 420
+
+sift
+$ target/debug/eng profile games/sift/game.world --ticks 480 --frames 60 --inputs games/sift/harvest.log --rules games/sift/rules
+simulation 480 ticks low 586.2 median 776.0 high 829.1 ticks/s hash 14f55939cf3453de
+bodies 2 measured systems 18
+system script/rules 572.6932 us/tick
+system avian/solver/integrate_velocities 169.3487 us/tick
+system avian/collider_tree/update 117.5312 us/tick
+system avian/solver/swept_ccd 86.1941 us/tick
+system avian/collision/broad_phase 73.2982 us/tick
+system avian/collider_tree/optimize 40.0833 us/tick
+system avian/solver/integrate_positions 35.3780 us/tick
+system avian/solver/finalize 20.6972 us/tick
+system avian/collision/update_contacts 12.4184 us/tick
+system avian/solver/update_velocity_increments 9.6540 us/tick
+system avian/solver/prepare_constraints 0.9615 us/tick
+system avian/solver/warm_start 0.8911 us/tick
+system avian/solver/solve_constraints 0.8354 us/tick
+system avian/solver/relax_velocities 0.8340 us/tick
+system avian/solver/apply_restitution 0.2335 us/tick
+system avian/solver/store_impulses 0.2253 us/tick
+system avian/spatial_query/update_ray_casters 0.2019 us/tick
+system avian/spatial_query/update_shape_casters 0.1709 us/tick
+render 60 frames mean 12.224 p95 6.282 ms 640x360 NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04)
+profile replays agree at tick 480
+
+| Case | Bodies | Ticks | Ticks/s | Mean ms | p95 ms | 1st µs | 2nd µs | 3rd µs |
+| --- | ---: | ---: | ---: | ---: | ---: | --- | --- | --- |
+| hoist | 10 | 300 | 2982.4 | 14.751 | 4.643 | rules 181.99 | broad_phase 8.28 | update 6.38 |
+| crossfade | 129 | 260 | 2435.9 | 15.268 | 4.905 | rules 111.77 | integrate_velocities 22.05 | update 13.88 |
+| echo | 7 | 420 | 3946.0 | 12.392 | 4.691 | rules 122.50 | broad_phase 7.85 | update 5.43 |
+| sift | 2 | 480 | 776.0 | 12.224 | 6.282 | rules 572.69 | integrate_velocities 169.35 | update 117.53 |
+
+Slowest over 1460 ticks
+rules 280.824 us/tick
+integrate_velocities 61.531 us/tick
+update 43.988 us/tick

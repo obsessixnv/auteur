@@ -1,0 +1,14 @@
+# Move the four-dot weight inward three times. It skips the occupied notch.
+35 1 +right
+40 1 -right
+61 1 +right
+65 1 -right
+84 1 +right
+88 1 -right
+# Bring the three-dot weight outward two notches.
+132 1 +three
+137 1 -three
+161 1 +right
+166 1 -right
+184 1 +right
+189 1 -right

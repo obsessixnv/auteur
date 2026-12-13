@@ -1,0 +1,36 @@
+Compiling render v0.1.0 (<repo>/target/night4/e3/target/night3/mutations/repo/crates/render)
+   Compiling mcp v0.1.0 (<repo>/target/night4/e3/target/night3/mutations/repo/crates/mcp)
+   Compiling cli v0.1.0 (<repo>/target/night4/e3/target/night3/mutations/repo/crates/cli)
+    Finished `test` profile [optimized + debuginfo] target(s) in 5.13s
+     Running unittests src/main.rs (<repo>/target/night4/e3/target/debug/build/cli/0e8a6fc667f57ac3/out/eng-0e8a6fc667f57ac3)
+
+running 3 tests
+
+thread 'play::tests::the_default_controls_give_the_documented_actions' (1475168) panicked at crates/cli/src/play.rs:295:17:
+assertion `left == right` failed: q
+  left: "1:on"
+ right: "1:off"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test play::tests::keys_give_named_actions_to_player_1 ... ok
+test play::tests::what_is_written_down_reads_back_as_the_same_inputs ... ok
+test play::tests::the_default_controls_give_the_documented_actions ... FAILED
+
+failures:
+
+failures:
+    play::tests::the_default_controls_give_the_documented_actions
+
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p cli --bin eng`
+     Running tests/play.rs (<repo>/target/night4/e3/target/debug/build/cli/4c081ed562278230/out/play-4c081ed562278230)
+
+running 2 tests
+test without_a_display_play_says_so_and_opens_nothing ... ok
+play: 4.80041554s
+test a_played_session_is_recorded_and_runs_again_to_the_same_world ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.09s
+
+error: 1 target failed:
+    `-p cli --bin eng`

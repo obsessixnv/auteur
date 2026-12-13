@@ -95,7 +95,11 @@ impl Snapshot {
                 if at.parse() != Ok(tick + replay.len() as u64) {
                     return Err(format!("snapshot: bad line `{line}`").into());
                 }
-                edits.push((replay.len(), Edit::parse(edit, n + 4)?));
+                let edit = Edit::parse(edit, n + 4)?;
+                if let Edit::Effect(e) = &edit {
+                    e.check_tick(tick + replay.len() as u64)?;
+                }
+                edits.push((replay.len(), edit));
                 continue;
             }
             let Some(r) = line.strip_prefix("replay ") else {
@@ -125,7 +129,7 @@ impl Snapshot {
             last,
             replay,
             edits,
-            scene: Scene::parse(&scene_text)?,
+            scene: Scene::parse_at(&scene_text, tick)?,
         })
     }
 

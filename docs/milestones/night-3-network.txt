@@ -1,0 +1,71 @@
+Before, full text at 60 Hz, 713b060
+200 ms: others [0.009535275, 0.001310642, 0.0074640587] m, own [0.032266535, 0.035322707, 0.0015497463] m, own with a moving body near [1.0456393, 0.68415153, 1.4007092e-6] m, own after the shove 0.70773566 m, compared (23244, 1367, 442, 90), 4 events
+200 ms: repeat identical, 900 hashes equal with hostile peer, 732 messages refused
+40 ms: others [0.014145376, 0.0011230401, 0.0016509326] m, own [0.045240127, 0.018193813, 0.0022943078] m, own with a moving body near [1.1622906e-6, 0.07502496, 0.11995353] m, own after the shove 0.30582485 m, compared (23952, 1377, 510, 90), 4 events
+40 ms: repeat identical, 900 hashes equal with hostile peer, 762 messages refused
+500 bodies P2 states 597 payload 33031134 link 31954093 packets 27547 down 3195409.3 B/s up 3518.1 B/s others 0.001133 m own 0.036708 m samples 293911 581 events 249
+500 bodies P3 states 594 payload 32947080 link 31669089 packets 27296 down 3166908.9 B/s up 3539.4 B/s others 0.001497 m own 0.044045 m samples 291416 577 events 249
+500 bodies P4 states 594 payload 32947195 link 31787974 packets 27400 down 3178797.4 B/s up 3551.8 B/s others 0.001651 m own 0.055069 m samples 290917 574 events 249
+traffic 200 ms P2 frames 900 states 887 payload 1193636 link 1173062 packets 1875 down 78204.1 B/s up 4678.1 B/s offered 79575.7 B/s
+traffic 200 ms P3 frames 480 states 478 payload 623449 link 623940 packets 1125 down 77992.5 B/s up 4959.4 B/s offered 77931.1 B/s
+traffic 200 ms P4 frames 660 states 644 payload 899360 link 861049 packets 1407 down 78277.2 B/s up 4405.0 B/s offered 81760.0 B/s
+traffic 40 ms P2 frames 900 states 897 payload 1207847 link 1202801 packets 1943 down 80186.7 B/s up 4833.5 B/s offered 80523.1 B/s
+traffic 40 ms P3 frames 480 states 479 payload 628030 link 628739 packets 1140 down 78592.4 B/s up 5176.0 B/s offered 78503.8 B/s
+traffic 40 ms P4 frames 660 states 654 payload 911338 link 889501 packets 1458 down 80863.7 B/s up 4644.5 B/s offered 82848.9 B/s
+
+Binary at 60 Hz, 605f684
+200 ms: others [0.009535275, 0.001310642, 0.0074640587] m, own [0.032266535, 0.035322707, 0.0015497463] m, own with a moving body near [1.0456393, 0.68415153, 1.4007092e-6] m, own after the shove 0.70773566 m, compared (23244, 1367, 442, 90), 4 events
+200 ms: repeat identical, 900 hashes equal with hostile peer, 732 messages refused
+40 ms: others [0.014145376, 0.0011230401, 0.0016509326] m, own [0.045240127, 0.018193813, 0.0022943078] m, own with a moving body near [1.1622906e-6, 0.07502496, 0.11995353] m, own after the shove 0.30582485 m, compared (23952, 1377, 510, 90), 4 events
+40 ms: repeat identical, 900 hashes equal with hostile peer, 762 messages refused
+500 bodies P2 states 597 payload 8248532 link 8037923 packets 7350 down 803792.3 B/s up 3727.0 B/s others 0.001133 m own 0.036708 m samples 293911 581 events 249
+500 bodies P3 states 594 payload 8252768 link 7952532 packets 7286 down 795253.2 B/s up 3753.8 B/s others 0.001497 m own 0.044045 m samples 291416 577 events 249
+500 bodies P4 states 594 payload 8271378 link 7955827 packets 7295 down 795582.7 B/s up 3766.4 B/s others 0.001651 m own 0.055069 m samples 290917 574 events 249
+perfect link: 231 compared, worst 0.00008889818 m
+traffic 200 ms P2 frames 900 states 887 payload 207289 link 215665 packets 817 down 14377.7 B/s up 4889.3 B/s offered 13819.3 B/s
+traffic 200 ms P3 frames 480 states 478 payload 109602 link 118366 packets 569 down 14795.8 B/s up 5166.6 B/s offered 13700.2 B/s
+traffic 200 ms P4 frames 660 states 644 payload 163482 link 165243 packets 644 down 15022.1 B/s up 4619.5 B/s offered 14862.0 B/s
+traffic 40 ms P2 frames 900 states 897 payload 204921 link 216468 packets 817 down 14431.2 B/s up 5050.9 B/s offered 13661.4 B/s
+traffic 40 ms P3 frames 480 states 479 payload 105072 link 113891 packets 559 down 14236.4 B/s up 5391.5 B/s offered 13134.0 B/s
+traffic 40 ms P4 frames 660 states 654 payload 161246 link 166042 packets 647 down 15094.7 B/s up 4870.1 B/s offered 14658.7 B/s
+
+Trial at 30 Hz before the contact and underrun changes
+200 ms: others [0.021647913, 0.02140956, 0.020351095] m, own [0.031650085, 0.035907988, 0.0013173785] m, own with a moving body near [0.97446567, 0.72985816, 1.5199184e-6] m, own after the shove 0.70774424 m, compared (23220, 1365, 442, 90), 4 events
+200 ms: repeat identical, 900 hashes equal with hostile peer, 732 messages refused
+40 ms: others [0.03553241, 0.06326908, 0.08761484] m, own [0.04590803, 0.017518664, 0.0022943078] m, own with a moving body near [1.1009004e-5, 0.08982875, 0.15584588] m, own after the shove 0.2832905 m, compared (23928, 1375, 510, 90), 4 events
+40 ms: repeat identical, 900 hashes equal with hostile peer, 762 messages refused
+500 bodies P2 states 299 payload 4162691 link 4058271 packets 3896 down 405827.1 B/s up 3691.8 B/s others 0.001894 m own 0.035725 m samples 292913 579 events 249
+500 bodies P3 states 298 payload 4178318 link 4032623 packets 3871 down 403262.3 B/s up 3699.5 B/s others 0.001981 m own 0.050024 m samples 291416 577 events 249
+500 bodies P4 states 298 payload 4199319 link 4024416 packets 3879 down 402441.6 B/s up 3714.2 B/s others 0.002872 m own 0.061115 m samples 290917 574 events 249
+client 1 showed another body 0.06326908 m off
+perfect link: 231 compared, worst 0.00028324794 m
+test three_clients_at_40_ms_each_way ... FAILED
+traffic 200 ms P2 frames 900 states 445 payload 105189 link 115387 packets 748 down 7692.5 B/s up 4834.6 B/s offered 7012.6 B/s
+traffic 200 ms P3 frames 480 states 240 payload 56215 link 64748 packets 526 down 8093.5 B/s up 5120.9 B/s offered 7026.9 B/s
+traffic 200 ms P4 frames 660 states 324 payload 83483 link 89814 packets 607 down 8164.9 B/s up 4576.9 B/s offered 7589.4 B/s
+traffic 40 ms P2 frames 900 states 450 payload 103861 link 115753 packets 775 down 7716.9 B/s up 5017.1 B/s offered 6924.1 B/s
+traffic 40 ms P3 frames 480 states 240 payload 53816 link 62514 packets 524 down 7814.2 B/s up 5334.8 B/s offered 6727.0 B/s
+traffic 40 ms P4 frames 660 states 329 payload 82462 link 89892 packets 613 down 8172.0 B/s up 4828.7 B/s offered 7496.5 B/s
+
+Binary at 30 Hz plus contacts, edits and joins
+100 ms: others [0.028760182, 0.010390614, 0.0390893] m, own [0.024840062, 0.042193804, 0.001950052] m, own with a moving body near [0.0138323875, 0.45087406, 0.0] m, own after the shove 0.41850314 m, compared (23652, 1545, 309, 90), 3 events
+100 ms: repeat identical, 900 hashes equal with hostile peer, 762 messages refused
+200 ms: others [0.02131897, 0.02140956, 0.020351095] m, own [0.031650085, 0.035907988, 0.0013173785] m, own with a moving body near [0.97446567, 0.72985816, 1.013279e-6] m, own after the shove 0.70774424 m, compared (23220, 1365, 442, 90), 4 events
+200 ms: repeat identical, 900 hashes equal with hostile peer, 732 messages refused
+40 ms: others [0.043020897, 0.023986273, 0.037816603] m, own [0.04590803, 0.017518664, 0.0022943078] m, own with a moving body near [8.095322e-6, 0.08982875, 0.15661788] m, own after the shove 0.30582485 m, compared (23928, 1375, 510, 90), 4 events
+40 ms: repeat identical, 900 hashes equal with hostile peer, 762 messages refused
+500 bodies P2 states 349 payload 4734263 link 4587174 packets 4343 down 458717.4 B/s up 3703.4 B/s others 0.000852 m own 0.035725 m samples 292913 579 events 249
+500 bodies P3 states 348 payload 4753542 link 4600751 packets 4364 down 460075.1 B/s up 3707.1 B/s others 0.001414 m own 0.050024 m samples 291416 577 events 249
+500 bodies P4 states 348 payload 4772325 link 4556504 packets 4321 down 455650.4 B/s up 3724.7 B/s others 0.001514 m own 0.061115 m samples 290917 574 events 249
+perfect link: 231 compared, worst 0.00028324794 m
+test three_clients_at_100_ms_each_way ... FAILED
+the session should have collisions: [Event { tick: 1, body1: 20, body2: 21 }, Event { tick: 262, body1: 11, body2: 13 }, Event { tick: 711, body1: 11, body2: 12 }]
+traffic 100 ms P2 frames 900 states 449 payload 103951 link 115233 packets 778 down 7682.2 B/s up 4959.7 B/s offered 6930.1 B/s
+traffic 100 ms P3 frames 480 states 239 payload 54608 link 63417 packets 533 down 7927.1 B/s up 5293.0 B/s offered 6826.0 B/s
+traffic 100 ms P4 frames 660 states 328 payload 82408 link 89598 packets 630 down 8145.3 B/s up 4748.5 B/s offered 7491.6 B/s
+traffic 200 ms P2 frames 900 states 446 payload 105479 link 115709 packets 750 down 7713.9 B/s up 4835.5 B/s offered 7031.9 B/s
+traffic 200 ms P3 frames 480 states 240 payload 56215 link 64748 packets 526 down 8093.5 B/s up 5120.9 B/s offered 7026.9 B/s
+traffic 200 ms P4 frames 660 states 325 payload 83769 link 89910 packets 611 down 8173.6 B/s up 4569.8 B/s offered 7615.4 B/s
+traffic 40 ms P2 frames 900 states 452 payload 104397 link 116070 packets 758 down 7738.0 B/s up 5016.3 B/s offered 6959.8 B/s
+traffic 40 ms P3 frames 480 states 241 payload 54011 link 62733 packets 526 down 7841.6 B/s up 5341.2 B/s offered 6751.4 B/s
+traffic 40 ms P4 frames 660 states 331 payload 83165 link 89935 packets 607 down 8175.9 B/s up 4825.2 B/s offered 7560.5 B/s

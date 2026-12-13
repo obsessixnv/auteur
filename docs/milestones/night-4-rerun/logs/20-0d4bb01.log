@@ -1,0 +1,169 @@
+Compiling script v0.1.0 (<repo>/target/night4/e3/history/crates/script)
+   Compiling mcp v0.1.0 (<repo>/target/night4/e3/history/crates/mcp)
+   Compiling cli v0.1.0 (<repo>/target/night4/e3/history/crates/cli)
+    Finished `test` profile [optimized + debuginfo] target(s) in 24.51s
+     Running tests/m3.rs (target/debug/build/cli/cbeec9ce85329057/out/m3-cbeec9ce85329057)
+
+running 4 tests
+error drive.ts:2: mutable outside state near 'let i = 0;'. State outside a rule is forbidden. Store it in world values.
+error ../../../tmp/eng-rules-1439742/ts/drive.ts(1,37): error TS2304: Cannot find name 'Date'.
+test m3_refused_files_preserve_both_rules_and_world_in_the_running_session ... ok
+engine reload and first tick in 203.541026ms
+test m3_runs_with_rules_repeat_and_match_the_recorded_hashes ... ok
+test m3_a_rule_file_with_an_error_is_rejected_and_the_old_rules_go_on ... ok
+test m3_a_one_line_rule_change_is_running_within_a_second ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.42s
+
+     Running tests/m4.rs (target/debug/build/cli/14bf28991856d43c/out/m4-14bf28991856d43c)
+
+running 12 tests
+test m4_a_tolerance_in_the_world_file_is_refused ... ok
+pass joint_limits 20: worst 0.0000 rad at tick 1, tolerance 0.01 rad, measured at 120 of 120 ticks
+pass joint_limits 21: worst 0.0000 rad at tick 1, tolerance 0.01 rad, measured at 120 of 120 ticks
+pass joint_limits 22: worst 0.0095 m at tick 1, tolerance 0.01 m, measured at 120 of 120 ticks
+FAIL contact_distance 30: worst 0.2749 m at tick 1, tolerance 0.02 m, measured at 120 of 120 ticks
+FAIL mesh_gaps 31: worst 0.2377 m at tick 1, tolerance 0.01 m, measured at 120 of 120 ticks
+pass foot_sliding 32: worst 0.0003 m/s at tick 2, tolerance 0.05 m/s, measured at 119 of 120 ticks
+FAIL director 30.anchor2: the file says 0 0.3 0, approved is 0 0.03 0
+FAIL director 31.intent: the file says touch 3 4, approved is touch 4 5
+judges: 4 pass, 4 fail
+ok tick 120 hash c3b6cbe851fc5ec9
+test m4_two_forged_lines_cannot_turn_a_missed_grip_into_a_pass ... ok
+test m4_the_judges_show_the_fault_and_prove_the_fix_over_mcp ... ok
+test m4_live_and_mcp_give_the_same_answers ... ok
+test m4_a_fixed_value_is_refused_and_another_fix_is_taken ... ok
+CLI, live, MCP: ["sound 15 low", "sound 45 high", "sound 75 low", "sound 75 high"], world file game.world
+rule files rules
+rules chimes
+bodies 1 joints 0 intents 0
+director's file game.director
+value plays 4
+ok tick 120 hash 8a24d43852a547b9
+test sounds_are_listed_by_input_tick_over_cli_live_and_mcp ... ok
+test m4_a_changed_tolerance_is_shown_by_the_judges_and_fails_the_run ... ok
+test an_invalid_set_of_options_cannot_leave_a_partial_queue ... ok
+test the_director_can_decide_after_the_film_process_exits ... ok
+live approve 3a87a7e877aadf6e — 26 frames, unchanged tick and hash, decision saved once
+test f2_film_over_mcp_gives_pictures_an_agent_can_read ... ok
+MCP and live filed the same 93334004ee5c224a, 6/6 twice, original world unchanged, test choice recorded once
+test the_agent_files_both_reach_fixes_and_does_neither ... ok
+mcp reject 3a87a7e877aadf6e — 26 frames, unchanged tick and hash, decision saved once
+test live_and_mcp_review_the_opening_world_and_save_only_explicit_choices ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.85s
+
+     Running tests/spread.rs (target/debug/build/cli/fb2b750627ca7fac/out/spread-fb2b750627ca7fac)
+
+running 7 tests
+test the_games_use_the_api_and_not_workarounds ... ok
+test menu_clicks_buttons_and_switches_and_edits_a_name ... ok
+test menu_moves_a_cursor_and_sets_switches ... ok
+test grid_takes_one_cell_per_turn_and_counts_the_turns ... ok
+test chase_is_won_by_steering_and_lost_by_standing_still ... ok
+test topple_scores_a_strong_shot_and_not_a_weak_one ... ok
+test skywire_needs_both_pilots_on_time ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.17s
+
+     Running unittests src/lib.rs (target/debug/build/judges/a5ec7fff79445524/out/judges-a5ec7fff79445524)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/build/kernel/57612eea8857fc99/out/kernel-57612eea8857fc99)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/build/mcp/2e7acef2a1a72275/out/mcp-2e7acef2a1a72275)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/build/net/7913ba9babe72ea1/out/net-7913ba9babe72ea1)
+
+running 9 tests
+test client::a_buffer_underrun_uses_one_send_interval_at_most ... ok
+test client::the_same_rotation_with_either_sign_takes_the_short_arc ... ok
+test state::tests::only_changed_bodies_and_fields_travel_including_signed_zero ... ok
+test state::tests::lost_and_reordered_samples_do_not_poison_a_later_delta ... ok
+test state::tests::short_oversized_and_invalid_states_are_refused_whole ... ok
+worst error relative to the sample (plus 64): 0.0588
+test platform::tests::every_sample_survives_the_voice_format ... ok
+4500 byte message: Count { fast_sent: 0, fast_lost: 0, sure_sent: 1, sure_resent: 0, payload_bytes: 4500, link_bytes: 4674, packets: 8 }
+test line::the_line_separates_attempted_payload_from_framed_packets ... ok
+test host::missing_input_carries_the_stick_and_pointer_but_never_a_click_or_text ... ok
+test line::the_base_delay_is_exact_on_average_with_no_jitter ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running unittests src/lib.rs (target/debug/build/render/4f0c87cbe0b05d60/out/render-4f0c87cbe0b05d60)
+
+running 3 tests
+test window_input::tests::text_only_reaches_a_focused_field_and_each_character_is_used_once ... ok
+test window_input::tests::short_clicks_survive_zero_tick_frames_in_original_order_at_any_size ... ok
+test sound::two_plays_have_independent_pcm_cursors_of_exact_duration ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/build/script/620d31cc58a638cf/out/script-620d31cc58a638cf)
+
+running 1 test
+test budget::the_last_context_joins_the_worker_before_thread_exit ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/math.rs (target/debug/build/script/f1c367a94962fdfe/out/math-f1c367a94962fdfe)
+
+running 4 tests
+test only_exact_math_functions_are_the_engines_own ... ok
+test the_hosts_math_keeps_javascripts_edge_cases ... ok
+test the_power_operator_goes_through_the_hosts_pow ... ok
+math bits: 0 of 24 functions differ from the recorded bits:
+test math_functions_give_the_recorded_bits_on_every_machine ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+
+     Running tests/rules.rs (target/debug/build/script/6fb7a230b1be23a2/out/rules-6fb7a230b1be23a2)
+
+running 22 tests
+test rules_can_create_and_measure_a_capsule ... ok
+test controls_use_one_players_edges_and_survive_a_snapshot_between_characters ... ok
+test a_rule_reads_linear_and_angular_velocity_separately ... ok
+rule "endless" exceeded its 250 ms budget
+test rules_read_what_a_body_is_and_what_touches ... ok
+test rules_see_the_world_and_run_in_name_order ... ok
+test rules_see_the_view_the_outcome_and_what_each_player_holds ... ok
+../../target/tmp/no_date_out/ts/clock.ts(2,14): error TS2304: Cannot find name 'Date'.
+../../target/tmp/no_date_out/ts/clock.ts(2,25): error TS2304: Cannot find name 'Date'.
+../../target/tmp/no_date_out/ts/clock.ts(3,21): error TS2304: Cannot find name 'Date'.
+test the_type_checker_has_no_date_constructor_or_date_type ... ok
+test an_endless_rule_is_interrupted_by_name_without_committing_the_tick ... ok
+test type_errors_are_reported_with_file_and_line ... ok
+test broken_controls_cannot_leave_partial_ui_or_overlapping_focus ... ok
+test rule_files_share_code_through_reference_lines ... ok
+test commands_are_applied_in_a_fixed_order_whatever_order_the_rules_run_in ... ok
+test bad_rule_files_do_not_load ... ok
+test spins_accumulate_after_stop_without_changing_a_pose_or_resetting_the_judges ... ok
+test rules_read_and_set_named_values ... ok
+test a_sound_is_published_only_after_the_entire_tick_is_valid ... ok
+test a_rule_that_fails_leaves_the_world_as_it_was ... ok
+test a_typescript_rule_matches_the_kernels_own_bit_for_bit ... ok
+test rules_place_turn_stop_add_and_remove_bodies ... ok
+test a_world_with_values_replays_forks_and_restores_the_same ... ok
+test outside_state_is_refused_when_the_set_loads_including_shared_files ... ok
+test rules_give_the_recorded_world_and_snapshots_carry_their_work ... ok
+
+test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.33s
+
+     Running unittests src/lib.rs (target/debug/build/store/3a426a081493765a/out/store-3a426a081493765a)
+
+running 2 tests
+test model::gltf::data_uri_payloads_must_decode_exactly ... ok
+test sound::rejects_partial_invalid_and_empty_wave_files ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s

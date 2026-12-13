@@ -131,6 +131,7 @@ fn the_same_world_gives_the_same_pictures_twice() {
                     .unwrap(),
             );
         }
+        frames.push(overlapping_tiles(&mut renderer));
         Some(frames)
     };
     let (Some(first), Some(second)) = (film(), film()) else {
@@ -141,6 +142,41 @@ fn the_same_world_gives_the_same_pictures_twice() {
         assert!(a == b, "the pictures of tick {} differ", tick + 1);
         assert!(a.starts_with(b"\x89PNG"));
     }
+    // A non-aligned width forces extra GPU bytes at the end of every
+    // row. Poison both returned buffers to catch a partial overwrite.
+    let mut renderer = Renderer::new(Size {
+        width: 353,
+        height: 201,
+    })
+    .unwrap()
+    .unwrap();
+    let mut kernel = Kernel::new(&scene);
+    let still = kernel.bodies();
+    let mut shifted = still.clone();
+    shifted[2].position[1] += 1.0;
+    let draw = |r: &mut Renderer, b: &[kernel::BodyState]| {
+        r.single_frame(&scene, b, &VIEW, &[], &Colours::new())
+            .unwrap()
+    };
+    let mut original = renderer
+        .frame(&scene, &still, &VIEW, &[], &Colours::new())
+        .unwrap();
+    assert_eq!(original.rgba.len(), 353 * 201 * 4);
+    let expected = original.png().unwrap();
+    let ptr = original.rgba.as_ptr();
+    original.rgba.fill(0xa5);
+    renderer.recycle(original);
+    let other = draw(&mut renderer, &shifted);
+    assert_eq!(other.rgba.as_ptr(), ptr);
+    assert_ne!(other.png().unwrap(), expected);
+    let mut returned = draw(&mut renderer, &still);
+    assert_eq!(returned.png().unwrap(), expected);
+    let shifted_png = other.png().unwrap();
+    returned.rgba.fill(0x5a);
+    renderer.recycle(returned);
+    renderer.recycle(other);
+    assert_eq!(draw(&mut renderer, &shifted).png().unwrap(), shifted_png);
+    assert_eq!(draw(&mut renderer, &still).png().unwrap(), expected);
 }
 
 #[test]
@@ -313,4 +349,260 @@ fn a_picture_shows_the_colours_and_labels_of_the_world_file() {
         .frame(&scene, &kernel_bodies, &VIEW, &[], &Colours::new())
         .unwrap();
     assert!(again == plain);
+}
+
+/// A quarter turn must turn the long axis in the image as well as in physics.
+#[test]
+fn the_drawn_box_turns_with_its_body() {
+    let Some(mut renderer) = renderer() else {
+        return;
+    };
+    let scene = Scene::parse("body 2 dynamic box 3 0.5 0.5 at 0 0 0\n").unwrap();
+    let mut kernel = Kernel::new(&scene);
+    let view = View {
+        position: [0.0, 0.0, 6.0],
+        target: [0.0; 3],
+        ..VIEW
+    };
+    let colours = Colours::from([(2, [1.0, 0.0, 1.0])]);
+    let mut pixels = |kernel: &mut Kernel| {
+        let picture = renderer
+            .frame(&scene, &kernel.bodies(), &view, &[], &colours)
+            .unwrap();
+        // 70 pixels from the centre is about a metre at this depth.
+        let pink = |[r, g, b, _]: [u8; 4]| r.saturating_sub(g) > 40 && b.saturating_sub(g) > 40;
+        (pink(picture.pixel(390, 180)), pink(picture.pixel(320, 110)))
+    };
+    assert_eq!(pixels(&mut kernel), (true, false));
+    kernel
+        .apply(&[kernel::Edit::parse("set 2 rot 0 0 0.70710677 0.70710677", 1).unwrap()])
+        .unwrap();
+    assert_eq!(pixels(&mut kernel), (false, true));
+}
+
+#[test]
+fn a_model_replaces_only_the_visible_collider_and_a_capsule_has_round_ends() {
+    let Some(mut renderer) = renderer() else {
+        return;
+    };
+    let world = store::load("../../scenes/models.world".as_ref()).unwrap();
+    let scene = &world.scene;
+    let mut kernel = Kernel::new(scene);
+    let hash = kernel.state_hash();
+    let bodies = kernel.bodies();
+    let view = &scene.views[0];
+    let actual = renderer.frame(scene, &bodies, view, &[], &world).unwrap();
+    let control = renderer
+        .frame(scene, &bodies, view, &[], &world.colours)
+        .unwrap();
+    let returned = renderer.frame(scene, &bodies, view, &[], &world).unwrap();
+    assert!(
+        returned == actual,
+        "putting back the look should restore the picture"
+    );
+    assert_eq!(hash, kernel.state_hash());
+    let gold = |p: [u8; 4]| p[0] > 100 && p[0] > p[1] && p[2] < 55;
+    let blue = |p: [u8; 4]| p[2] > 100 && p[1] > 90 && p[0] < 65;
+    for (x, y) in [(217, 100), (154, 152), (282, 152), (178, 230), (255, 230)] {
+        assert!(
+            gold(actual.pixel(x, y)),
+            "missing star ray at {x},{y}: {:?}",
+            actual.pixel(x, y)
+        );
+        assert!(
+            !gold(control.pixel(x, y)),
+            "the collider is a much smaller ball"
+        );
+    }
+    assert!(gold(control.pixel(217, 180)));
+    // A round cap tapers at the top and the straight section does not.
+    assert!(blue(actual.pixel(426, 88)));
+    assert!(!blue(actual.pixel(392, 88)));
+    assert!(blue(actual.pixel(392, 180)));
+    assert!(blue(actual.pixel(426, 269)));
+}
+
+#[test]
+fn controls_stay_at_their_input_coordinates_and_vanish_when_dismissed() {
+    let Some(mut renderer) = renderer() else {
+        return;
+    };
+    let mut scene = scene();
+    let bodies = Kernel::new(&scene).bodies();
+    let before = renderer
+        .frame(&scene, &bodies, &VIEW, &[], &Colours::new())
+        .unwrap();
+    let mut button = kernel::Control {
+        player: 1,
+        rect: [32, 30, 120, 40],
+        hovered: false,
+        active: false,
+        label: "GO".into(),
+        text: None,
+    };
+    scene.controls.insert("go".into(), button.clone());
+    let draw = |r: &mut Renderer, s: &Scene, v: &View| {
+        r.frame(s, &bodies, v, &[], &Colours::new()).unwrap()
+    };
+    let a = draw(&mut renderer, &scene, &VIEW);
+    let b = draw(
+        &mut renderer,
+        &scene,
+        &View {
+            position: [4., 3., 5.],
+            fov: 68.,
+            ..VIEW
+        },
+    );
+    assert_eq!(a.pixel(20, 40), before.pixel(20, 40));
+    let bg = a.pixel(41, 40);
+    assert_ne!(bg, before.pixel(41, 40));
+    assert_eq!(bg, b.pixel(41, 40));
+    let ink = (68..116)
+        .flat_map(|x| (38..61).map(move |y| (x, y)))
+        .filter(|&(x, y)| a.pixel(x, y)[0] > 200)
+        .count();
+    assert!(ink > 70, "missing caption, {ink} light pixels");
+    button.hovered = true;
+    scene.controls.insert("go".into(), button);
+    assert_ne!(draw(&mut renderer, &scene, &VIEW).pixel(41, 40), bg);
+    scene.controls.clear();
+    assert_eq!(draw(&mut renderer, &scene, &VIEW).rgba, before.rgba);
+}
+
+#[test]
+fn a_moving_shadow_crosses_the_ground_and_roughness_changes_the_glint() {
+    let Some(mut r) = renderer() else { return };
+    let mut world = store::parse(
+        "world.gravity 0 0 0
+1.body static
+1.shape box 25 0.1 25
+1.position 0 -0.05 0
+1.colour 0.8 0.8 0.8
+2.body dynamic
+2.shape ball 0.65
+2.position 0 2 0
+2.colour 0.7 0.11 0.07
+2.roughness 0.24
+2.velocity 2.8 0 0
+world.complete",
+    )
+    .unwrap();
+    let view = View {
+        position: [0., 3.8, 8.4],
+        target: [0., 0.7, 0.],
+        fov: 42.,
+        id: 3,
+    };
+    let mut k = Kernel::new(&world.scene);
+    let mut shot = |world: &store::World, k: &mut Kernel| {
+        let hash = k.state_hash();
+        let picture = r
+            .frame(&world.scene, &k.bodies(), &view, &[], world)
+            .unwrap();
+        assert_eq!(hash, k.state_hash());
+        picture
+    };
+    let glossy = shot(&world, &mut k);
+    world.roughness.insert(2, 1.);
+    let matte = shot(&world, &mut k);
+    let (mut changed, mut glint, mut base) = (0, 0, 0);
+    for y in 70..160 {
+        for x in 270..370 {
+            let g = glossy.pixel(x, y);
+            let m = matte.pixel(x, y);
+            if g[1].abs_diff(m[1]) >= 5 {
+                changed += 1;
+            }
+            glint = glint.max(g[1].saturating_sub(m[1]));
+            if i32::from(g[0]) > i32::from(g[1]) * 3 {
+                base += 1;
+            }
+        }
+    }
+    println!("red pixels {base}, changed {changed}, green channel peak difference {glint}");
+    assert!(base > 1500 && changed > 100 && glint > 60);
+    world.roughness.insert(2, 0.24);
+    let again = shot(&world, &mut k);
+    assert!(
+        glossy == again,
+        "restoring the material must restore every pixel"
+    );
+    for _ in 0..60 {
+        k.step(Input::default());
+    }
+    let moved = shot(&world, &mut k);
+    // The projected shadows are on the grey floor, well below the red
+    // sphere. Both test areas must reverse their brightness after motion.
+    let mut left = 0;
+    let mut right = 0;
+    for y in 184..226 {
+        for x in 218..450 {
+            let before = glossy.pixel(x, y);
+            let after = moved.pixel(x, y);
+            if x < 307 && after[0].saturating_sub(before[0]) > 25 {
+                left += 1;
+            }
+            if x > 365 && before[0].saturating_sub(after[0]) > 25 {
+                right += 1;
+            }
+        }
+    }
+    println!("ground pixels lightened {left} darkened {right}");
+    assert!(left > 450 && right > 450);
+}
+
+/// A pole and a chimney in an authored game overlapped on exactly the
+/// same plane. Repeated reads of one still image alternated colours.
+fn overlapping_tiles(renderer: &mut Renderer) -> Vec<u8> {
+    let mut text = String::from("gravity 0 0 0\n");
+    let mut paint = Colours::new();
+    for i in 0..192 {
+        let x = (i % 16) as f32 - 7.5;
+        let y = (i / 16) as f32 - 5.5;
+        for layer in 0..2 {
+            // Separate the two layers in submission order so a pair
+            // can fall in different GPU workgroups.
+            let id = (i + 192 * layer + 1) as u64;
+            // Each pair shares a strip. Only the middle rows are coplanar.
+            let z = match (i / 16, layer) {
+                (0, 0) | (11, 1) => 0.02,
+                _ => 0.,
+            };
+            let x = x + (layer as f32 - 0.5) * 0.2;
+            text.push_str(&format!(
+                "body {id} static box 0.7 0.8 0.1 at {x} {y} {z}\n"
+            ));
+            paint.insert(
+                id,
+                if layer == 0 {
+                    [1., 0., 0.]
+                } else {
+                    [0., 0., 1.]
+                },
+            );
+        }
+    }
+    let scene = Scene::parse(&text).unwrap();
+    let bodies = Kernel::new(&scene).bodies();
+    let view = View {
+        position: [0., 0., 16.],
+        target: [0.; 3],
+        ..VIEW
+    };
+    let still = renderer.frame(&scene, &bodies, &view, &[], &paint).unwrap();
+    // A genuinely closer face always wins, regardless of creation order.
+    let top = still.pixel(334, 30);
+    let bottom = still.pixel(334, 330);
+    assert!(
+        top[2] > top[0] && bottom[0] > bottom[2],
+        "{top:?}, {bottom:?}"
+    );
+    for _ in 0..12 {
+        let next = renderer
+            .single_frame(&scene, &bodies, &view, &[], &paint)
+            .unwrap();
+        assert!(still == next, "static tiles have changed");
+    }
+    still.png().unwrap()
 }

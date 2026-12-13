@@ -1,0 +1,13 @@
+0 1 +up
+4 1 -up
+542 1 +restart
+543 1 -restart
+550 1 +right +up
+590 1 -up
+615 1 +down
+664 1 -down
+697 1 +up
+752 1 -up
+802 1 -right
+812 1 +pointer_inside +pointer_x=320 +pointer_y=177 +pointer_click +pointer_down
+813 1 -pointer_click -pointer_down

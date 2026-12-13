@@ -1,0 +1,111 @@
+cargo test --workspace --locked --test levels --no-fail-fast -- --nocapture
+running 1 test
+sundae course 1 with route 1 won 454 at 479 ticks, 6 cues
+sundae course 2 with route 1 lost 4 at 561 ticks, 8 cues
+sundae course 2 with route 2 won 714 at 939 ticks, 11 cues
+sundae course 3 with route 2 lost 4 at 544 ticks, 8 cues
+sundae course 3 with route 3 won 1062 at 1851 ticks, 19 cues
+piggy course 1 with route 1 won 72 at 753 ticks, 6 cues
+piggy course 2 with route 1 lost 0 at 99 ticks, 4 cues
+piggy course 2 with route 2 won 40 at 1192 ticks, 11 cues
+piggy course 3 with route 2 lost 0 at 99 ticks, 4 cues
+piggy course 3 with route 3 won 19 at 2042 ticks, 19 cues
+tub course 1 with route 1 won 453 at 180 ticks, 6 cues
+tub course 2 with route 1 lost 0 at 1133 ticks, 3 cues
+tub course 2 with route 2 won 449 at 684 ticks, 17 cues
+tub course 3 with route 2 lost 8 at 2133 ticks, 13 cues
+tub course 3 with route 3 won 187 at 1946 ticks, 42 cues
+test three_courses_per_game ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 42.95s
+
+cargo test --workspace --locked --test lobby --test party --test operators --no-fail-fast -- --nocapture
+reversals-4 menu drift 0.0000 m, peak drop 0.0102 m, excursion 0.1942 m, lost 0
+reversals-1 menu drift 0.0000 m, peak drop 0.0102 m, excursion 0.1157 m, won 453
+tub menu drift 0.0128 m, peak drop 0.0137 m, excursion 0.0764 m, won 453
+piggy menu drift 0.0094 m, peak drop 0.0157 m, excursion 0.1135 m, won 75
+sundae menu drift 0.0148 m, peak drop 0.0021 m, excursion 0.0227 m, won 454
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 15.59s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.99s
+tub Team(2) won 457 after 175 ticks
+sundae Team(2) won 454 after 478 ticks
+piggy Team(2) won 79 after 752 ticks
+sundae Team(3) won 454 after 478 ticks
+tub Team(3) won 457 after 175 ticks
+piggy Team(3) won 79 after 752 ticks
+sundae Team(4) won 454 after 478 ticks
+piggy Team(4) won 72 after 752 ticks
+tub Team(4) won 453 after 179 ticks
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 27.39s
+
+python3 -B games/check_crews.py
+piggy 2 seats level 2 outcome won 59 ok tick 1220 hash 6b114c791dad6640
+piggy 2 seats level 3 outcome won 38 ok tick 2150 hash 43d1a058a910198b
+piggy 3 seats level 2 outcome won 49 ok tick 1220 hash 4a9014854d93eedc
+piggy 3 seats level 3 outcome won 21 ok tick 2150 hash 722ef4205ed600fa
+sundae 2 seats level 2 outcome won 714 ok tick 1220 hash 0fe67a2f0aec79cc
+sundae 2 seats level 3 outcome won 1062 ok tick 2150 hash e87a4e937214da93
+sundae 3 seats level 2 outcome won 714 ok tick 1220 hash 39e4eee9804a2305
+sundae 3 seats level 3 outcome won 1062 ok tick 2150 hash 2f6e649938729a61
+tub 2 seats level 2 outcome won 453 ok tick 1220 hash 91f95fdc6a4288e9
+tub 2 seats level 3 outcome won 192 ok tick 2150 hash c8e50d975985cf19
+tub 3 seats level 2 outcome won 453 ok tick 1220 hash a41d8d640cffa69e
+tub 3 seats level 3 outcome won 192 ok tick 2150 hash 07fb923e7cd77a80
+
+python3 -B games/check_party_sound.py
+ok tick 120 hash 2f49f6a2aed4cf46
+sundae left 564 Hz right 815 Hz
+ok tick 120 hash c4fc7f95e4f93d78
+piggy left 300 Hz right 462 Hz
+ok tick 120 hash 7a71c10dbf2443a3
+tub left 562 Hz right 862 Hz
+
+python3 -B games/play_party.py target/debug/eng --levels
+sundae shared outcome won 454
+ok tick 520 hash 8c6242cf563e856f
+replay matched, 6 audio cues
+sundae idle outcome lost 0
+ok tick 180 hash 05e5fb13992e08e0
+replay matched, 3 audio cues
+sundae level2 outcome won 714
+ok tick 1000 hash 5eeb40fe055d5d42
+replay matched, 11 audio cues
+sundae level3 outcome won 1062
+ok tick 1920 hash 6aac510fc0120906
+replay matched, 19 audio cues
+piggy shared outcome won 72
+ok tick 780 hash da76e14f0bf4760d
+replay matched, 6 audio cues
+piggy idle outcome lost 0
+ok tick 200 hash 26f2847fb894626f
+replay matched, 3 audio cues
+piggy level2 outcome won 40
+ok tick 1260 hash be22b85e0a3e87d4
+replay matched, 11 audio cues
+piggy level3 outcome won 19
+ok tick 2110 hash 10b568af1457a634
+replay matched, 19 audio cues
+tub shared outcome won 453
+ok tick 650 hash 3ebfa9d17901e1fd
+replay matched, 6 audio cues
+tub idle outcome lost 0
+ok tick 650 hash 487d2c8d8fe6e4bd
+replay matched, 2 audio cues
+tub level2 outcome won 449
+ok tick 750 hash 8529de6658e01078
+replay matched, 17 audio cues
+tub level3 outcome won 187
+ok tick 2010 hash b71479ac39ae68da
+replay matched, 42 audio cues
+
+Two cold film runs per game at 960x540, four seats, level3.log
+Order: sundae (564 ticks), piggy (336 ticks), tub (392 ticks)
+565 pictures, mean 24.1 ms and worst 878.6 ms each, budget 40 ms: within budget; drawn by NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04)
+ok tick 564 hash 68cc679620e3408b
+565 PNGs identical. SHA256 e153aad333e9e516676a6b8a2e1fc392bd5ef051687397cd501bdde58d806b89
+337 pictures, mean 24.2 ms and worst 1003.6 ms each, budget 40 ms: within budget; drawn by NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04)
+ok tick 336 hash d16dd7b3ddaaedcf
+337 PNGs identical. SHA256 9bd4334fc4809c817089677cc6ad36e77a43b1bee21d45eaa5555cd0281b7734
+393 pictures, mean 25.7 ms and worst 880.5 ms each, budget 40 ms: within budget; drawn by NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04)
+ok tick 392 hash 0b8f19b333f776f0
+393 PNGs identical. SHA256 f74d102f72d9a270ec9e7d6296fd4f8248bb956ddd2360a8c0fee162feb410a6

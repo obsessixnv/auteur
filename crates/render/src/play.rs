@@ -1,11 +1,11 @@
 //! Play mode: the world in a window, drawn as pictures are drawn.
 //!
 //! This is the one place where the engine opens a window and reads the
-//! keyboard. It does not simulate: once per frame of the window it hands the
-//! keys that are held to the game and draws what the game gives back. The
+//! keyboard and pointer. Once per frame it hands the input to the game
+//! and draws what the game gives back. The
 //! game decides how many ticks have passed.
 
-use crate::{Colours, Label, Result, Size, Stage, View};
+use crate::{Colours, Label, Result, Size, Stage, View, WindowInput};
 use bevy::{
     app::{PanicHandlerPlugin, TerminalCtrlCHandlerPlugin},
     log::LogPlugin,
@@ -16,6 +16,7 @@ use kernel::{BodyState, Scene};
 
 /// What the window shows in a frame.
 pub struct Shown {
+    pub tick: u64,
     /// What the world is made of, with its values.
     pub scene: Scene,
     /// Where every body is, in the order of their IDs.
@@ -23,14 +24,17 @@ pub struct Shown {
     pub view: View,
     pub labels: Vec<Label>,
     pub colours: Colours,
+    pub roughness: store::Roughness,
+    pub models: store::model::Models,
+    pub skins: store::skin::Skins,
+    pub sounds: Vec<std::sync::Arc<store::sound::Clip>>,
     /// The text in the bar of the window.
     pub title: String,
 }
 
-/// Called once per frame of the window with the names of the keys that are
-/// held, in order (`a`, `left`, `space`, `1`, ...). Gives what to draw, or
-/// `None` to close the window.
-pub type Game = Box<dyn FnMut(&[String]) -> Result<Option<Shown>>>;
+/// Called once per frame. The game drains input edges once per tick and
+/// gives back what to draw, or `None` to close the window.
+pub type Game = Box<dyn FnMut(&mut WindowInput) -> Result<Option<Shown>>>;
 
 /// What the game said last, kept so the caller of [`play`] can have it.
 struct Ended(Option<String>);
@@ -56,13 +60,11 @@ pub fn key_name(key: KeyCode) -> String {
 
 /// One frame: the keys to the game, and the game's world onto the stage.
 fn frame(world: &mut World) {
-    let mut keys: Vec<String> = (world.resource::<ButtonInput<KeyCode>>())
-        .get_pressed()
-        .map(|key| key_name(*key))
-        .collect();
-    keys.sort();
+    let mut input = world.remove_non_send::<WindowInput>().unwrap();
+    let aspect = input.read(world);
     let mut game = world.remove_non_send::<Game>().expect("the game is there");
-    let shown = game(&keys);
+    let shown = game(&mut input);
+    world.insert_non_send(input);
     world.insert_non_send(game);
     let shown = match shown {
         Ok(Some(shown)) => shown,
@@ -82,10 +84,17 @@ fn frame(world: &mut World) {
             &shown.scene,
             &shown.bodies,
             &shown.view,
-            &shown.colours,
+            crate::Looks {
+                tick: Some(shown.tick),
+                colours: &shown.colours,
+                roughness: Some(&shown.roughness),
+                models: Some(&shown.models),
+                skins: Some(&shown.skins),
+            },
         );
-        stage.write(world, &shown.scene, &shown.view, &shown.labels);
+        stage.write(world, &shown.scene, &shown.view, &shown.labels, aspect);
     });
+    crate::sound::play(world, shown.sounds);
     let mut windows = world.query_filtered::<&mut Window, With<PrimaryWindow>>();
     if let Ok(mut window) = windows.single_mut(world)
         && window.title != shown.title
@@ -96,27 +105,36 @@ fn frame(world: &mut World) {
 
 /// Opens a window and runs the game in it until the game gives `None`, the
 /// game fails, or the window is closed. Call it from the main thread.
-pub fn play(size: Size, title: &str, game: Game) -> Result<()> {
+pub fn play(size: Size, title: &str, game: Game, audio: bool) -> Result<()> {
     let mut app = App::new();
-    app.add_plugins(
-        DefaultPlugins
-            .set(WindowPlugin {
-                primary_window: Some(Window {
-                    title: title.to_string(),
-                    resolution: WindowResolution::new(size.width, size.height),
-                    ..default()
-                }),
+    let plugins = DefaultPlugins
+        .set(bevy::render::RenderPlugin {
+            render_creation: crate::style::device_settings().into(),
+            ..default()
+        })
+        .set(WindowPlugin {
+            primary_window: Some(Window {
+                title: title.to_string(),
+                resolution: WindowResolution::new(size.width, size.height),
                 ..default()
-            })
-            // These three change the whole process: the log, the panic
-            // message and Ctrl+C.
-            .disable::<LogPlugin>()
-            .disable::<TerminalCtrlCHandlerPlugin>()
-            .disable::<PanicHandlerPlugin>(),
-    );
+            }),
+            ..default()
+        })
+        // These three change the whole process: the log, the panic
+        // message and Ctrl+C.
+        .disable::<LogPlugin>()
+        .disable::<TerminalCtrlCHandlerPlugin>()
+        .disable::<PanicHandlerPlugin>();
+    if audio {
+        app.add_plugins(plugins);
+        crate::sound::register(&mut app);
+    } else {
+        app.add_plugins(plugins.disable::<bevy::audio::AudioPlugin>());
+    }
     let stage = Stage::new(app.world_mut(), None);
     app.insert_resource(stage);
     app.insert_non_send(game);
+    app.insert_non_send(WindowInput::default());
     app.insert_non_send(Ended(None));
     app.add_systems(Update, frame);
     app.run();

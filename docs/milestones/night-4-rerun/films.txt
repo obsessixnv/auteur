@@ -1,0 +1,97 @@
+8d3b7ed. Eleven film scenarios with Night 3 input, timing and outcome checks.
+The style changed. Rebuilt pictures intentionally differ from f06d633.
+The cold f06d633 versus f06d633 test is kept separately in logs/compare-films.log.
+
+$ target/debug/eng film scenes/models.world --ticks 60 --out target/night3/render/models --hashes target/night3/render/models.hash
+ok tick 60 hash 2aa0808de386211f
+61 pictures, mean 34.7 ms and worst 1360.2 ms each, budget 40 ms: within budget; drawn by NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04)
+success models
+$ target/debug/eng run scenes/sound/game.world --ticks 110 --hashes target/night3/render/sound-110.hash --rules scenes/sound/rules
+sound 15 low
+sound 45 high
+sound 75 low
+sound 75 high
+$ target/debug/eng film scenes/sound/game.world --ticks 90 --out target/night3/render/sound --hashes target/night3/render/sound.hash --rules scenes/sound/rules
+sound 15 low
+sound 45 high
+sound 75 low
+sound 75 high
+ok tick 90 hash 8a24d43852a547b9
+91 pictures, mean 23.2 ms and worst 916.7 ms each, budget 40 ms: within budget; drawn by NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04)
+all 91 sound hashes match
+success sound
+$ target/debug/eng film scenes/stand.world --ticks 600 --out target/night3/render/stand --hashes target/night3/render/stand.hash
+ok tick 600 hash 563c927f1f21bc6a
+601 pictures, mean 20.9 ms and worst 894.5 ms each, budget 40 ms: within budget; drawn by NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04)
+success stand
+$ target/debug/eng film games/menu/game.world --ticks 150 --out target/night3/render/menu --hashes target/night3/render/menu.hash --rules games/menu/rules --inputs games/menu/pointer.log
+ok tick 150 hash 9d4b4939f74fe262
+151 pictures, mean 24.5 ms and worst 1112.0 ms each, budget 40 ms: within budget; drawn by NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04)
+success menu
+$ target/debug/eng live games/topple/game.world --rules games/topple/rules --inputs games/topple/strong.log
+outcome won 3
+ok tick 400 hash 108ea1b9793880f0
+outcome won 3
+ok tick 400 hash 108ea1b9793880f0
+$ target/debug/eng live games/topple/game.world --rules games/topple/rules --inputs games/topple/session.log
+ok tick 0 hash 18b7d1aaa80d7718
+ok tick 350 hash f21c3360e106d14c
+ok tick 350 hash f21c3360e106d14c
+ok tick 425 hash 8a0a589bf2d5d0d7
+ok tick 425 hash 8a0a589bf2d5d0d7
+$ target/debug/eng run games/topple/game.world --ticks 840 --hashes target/night3/render/topple-full.hash --rules games/topple/rules --inputs games/topple/session.log
+$ target/debug/eng highlight games/topple/game.world --rules games/topple/rules --inputs games/topple/session.log --out target/night3/render/topple --hashes target/night3/render/topple-cut.hash
+recording 840 ticks hash b88c1607204771f7
+highlight ticks 337 to 636 inclusive, 300 frames, view 50
+28 new contacts, fastest body mean 9.523 m/s, peak 19.836 m/s
+ok tick 636 hash 63091abd8e2307d4
+300 pictures, mean 15.9 ms and worst 911.7 ms each, budget 40 ms: within budget; drawn by NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04)
+all 300 cut hashes agree with full run
+success topple
+$ target/debug/eng film scenes/recipes.world --ticks 180 --out target/night3/render/recipes --hashes target/night3/render/recipes.hash
+ok tick 180 hash 392c8d53f360f6ea
+181 pictures, mean 20.3 ms and worst 1346.8 ms each, budget 40 ms: within budget; drawn by NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04)
+success recipes
+$ target/debug/eng film games/hoist/game.world --ticks 300 --out target/night3/render/hoist --hashes target/night3/render/hoist.hash --rules games/hoist/rules --inputs games/hoist/duet.log
+ok tick 300 hash 82e10191212dfc3e
+301 pictures, mean 18.3 ms and worst 829.2 ms each, budget 40 ms: within budget; drawn by NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04)
+success hoist
+$ target/debug/eng film games/crossfade/game.world --ticks 232 --out target/night3/render/crossfade --hashes target/night3/render/crossfade.hash --rules games/crossfade/rules --inputs games/crossfade/solve.log
+ok tick 232 hash 1f24839d93c3bc6a
+233 pictures, mean 19.9 ms and worst 845.3 ms each, budget 40 ms: within budget; drawn by NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04)
+success crossfade
+$ python3 games/echo/demo.py
+success echo
+$ target/debug/eng film games/sift/game.world --ticks 480 --out target/night3/render/sift --hashes target/night3/render/sift.hash --rules games/sift/rules --inputs games/sift/harvest.log
+ok tick 480 hash 14f55939cf3453de
+481 pictures, mean 19.5 ms and worst 875.5 ms each, budget 40 ms: within budget; drawn by NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04)
+success sift
+$ target/debug/eng live target/walk/walk.world --rules scenes/walk/rules
+judges: 11 pass, 0 fail
+ok tick 1260 hash 3cd9f7a8a6f7cda9
+ok tick 1260 hash 3cd9f7a8a6f7cda9
+$ target/debug/eng film target/walk/walk.world --ticks 1260 --out target/night3/render/walk --hashes target/night3/render/walk.hash --rules scenes/walk/rules
+ok tick 1260 hash 3cd9f7a8a6f7cda9
+1261 pictures, mean 16.5 ms and worst 749.1 ms each, budget 40 ms: within budget; drawn by NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04)
+$ target/debug/eng film target/walk/walk.world --ticks 1260 --out target/night3/render/feet --hashes target/night3/render/feet.hash --rules scenes/walk/rules --view 51
+ok tick 1260 hash 3cd9f7a8a6f7cda9
+1261 pictures, mean 15.8 ms and worst 709.1 ms each, budget 40 ms: within budget; drawn by NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04)
+both views equal on all 1261 hashes
+$ ffmpeg -loglevel error -y -i target/night3/render/walk/film.mp4 -i target/night3/render/feet/film.mp4 -filter_complex hstack=inputs=2 -an target/night3/render/walk.mp4
+success walk
+
+crossfade.hash        233 identical rows. Last 232 1f24839d93c3bc6a
+feet.hash            1261 identical rows. Last 1260 3cd9f7a8a6f7cda9
+hoist.hash            301 identical rows. Last 300 82e10191212dfc3e
+menu.hash             151 identical rows. Last 150 9d4b4939f74fe262
+models.hash            61 identical rows. Last 60 2aa0808de386211f
+recipes.hash          181 identical rows. Last 180 392c8d53f360f6ea
+sift.hash             481 identical rows. Last 480 14f55939cf3453de
+sound-110.hash        111 identical rows. Last 110 8a24d43852a547b9
+sound.hash             91 identical rows. Last 90 8a24d43852a547b9
+stand.hash            601 identical rows. Last 600 563c927f1f21bc6a
+topple-cut.hash       300 identical rows. Last 636 63091abd8e2307d4
+topple-full.hash      841 identical rows. Last 840 b88c1607204771f7
+walk.hash            1261 identical rows. Last 1260 3cd9f7a8a6f7cda9
+5874 hash rows including the two walk views, overlapping sound runs and the Topple cut
+Tick range of the Topple clip was selected from all 840 recorded ticks by each engine.

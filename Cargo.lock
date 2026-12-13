@@ -1325,6 +1325,7 @@ dependencies = [
  "bevy_android",
  "bevy_app",
  "bevy_asset",
+ "bevy_audio",
  "bevy_camera",
  "bevy_clipboard",
  "bevy_color",
@@ -2489,6 +2490,7 @@ dependencies = [
  "judges",
  "kernel",
  "mcp",
+ "net",
  "render",
  "script",
  "store",
@@ -7711,6 +7713,8 @@ name = "store"
 version = "0.1.0"
 dependencies = [
  "kernel",
+ "libm",
+ "rmcp",
 ]
 
 [[package]]

@@ -1,0 +1,34 @@
+Compiling render v0.1.0 (<repo>/target/night4/e3/target/night3/mutations/repo/crates/render)
+   Compiling mcp v0.1.0 (<repo>/target/night4/e3/target/night3/mutations/repo/crates/mcp)
+   Compiling cli v0.1.0 (<repo>/target/night4/e3/target/night3/mutations/repo/crates/cli)
+    Finished `test` profile [optimized + debuginfo] target(s) in 4.73s
+     Running tests/film.rs (<repo>/target/night4/e3/target/debug/build/cli/f49f5232d800adc2/out/film-f49f5232d800adc2)
+
+running 2 tests
+test f2_drawing_does_not_change_one_hash ... ok
+test f2_the_same_film_twice_is_the_same_files ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.61s
+
+     Running tests/render.rs (<repo>/target/night4/e3/target/debug/build/render/d1dac9439f7acf00/out/render-d1dac9439f7acf00)
+
+running 6 tests
+adapter: NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04)
+test the_drawn_box_turns_with_its_body ... FAILED
+rows of sky under the hand at tick 180: 69 before the fix, 0 after
+test the_film_shows_the_hand_off_the_bar_and_then_on_it ... ok
+test a_picture_shows_the_colours_and_labels_of_the_world_file ... ok
+test a_picture_shows_the_bodies_where_they_are ... ok
+test drawing_does_not_change_the_world ... ok
+test the_same_world_gives_the_same_pictures_twice ... ok
+
+failures:
+
+failures:
+    the_drawn_box_turns_with_its_body
+
+test result: FAILED. 5 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.11s
+
+error: test failed, to rerun pass `-p render --test render`
+error: 1 target failed:
+    `-p render --test render`

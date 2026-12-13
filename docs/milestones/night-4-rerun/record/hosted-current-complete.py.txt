@@ -1,0 +1,52 @@
+from pathlib import Path
+import os,hashlib,re
+scratch=Path(os.environ['SCRATCH'])
+ci=scratch.parent/'ci'
+rev='8d3b7ed9daea85cf7c3b24e76ec698b2df34a083'
+ids=[150942188133,150942188145,150942188036,150942187896,150942188037,150953560629]
+def verify(job):
+    path=ci/f"{job}.txt"
+    data=path.read_text()
+    assert rev in data
+    print(job,re.findall('Complete job name: (.+)',data)[0],rev,hashlib.sha256(path.read_bytes()).hexdigest())
+    def match(s):
+        lines=[l for l in data.splitlines() if s in l]
+        assert len(lines)==1,lines
+        print(lines[0])
+    if job!=ids[-1]:
+        match('Grid, pointer menu, sound run and sound MCP. All 24 final responses and exits verified.')
+    if job in ids[:3]:
+        match('4 games, 17 scenarios, 34 processes. All outcomes and replays agree.')
+        match('lost balance on blow 6')
+        match('610 N, tick 4151, contact Some(41), low 0.118, down 487/518, chest vz 3.05, stand None, final 0 ticks, peak speed last second 0.0003, peak fraction 0.9900, airborne 0, worst overlap 0.0050, gap 0.019886, joints true, hash 10f0817878334a42')
+        match('test result: FAILED. 3 passed; 1 failed; 0 ignored')
+        match('error: test failed, to rerun pass `-p cli --test rise`')
+    elif job in ids[3:5]:
+        match('Artifact eng-'+('linux' if job==ids[3] else 'windows')+'-x86_64 has been successfully uploaded!')
+    else:
+        for size in ['500','2000','5000']:
+            match('Z '+size+' bodies, all 601 hashes match across 3 traces')
+        for side in ['left','right']:
+            match('brace-'+side+', all 1801 hashes match across 3 traces')
+for job in ids:verify(job)
+import zipfile
+base=scratch/'hosted/49070337527'
+matched=set()
+for line in (base/'jobs').read_text().splitlines():
+    ident,name,status,result,revision,*extra=line.split('\t')
+    ident=int(ident)
+    assert ident in ids and ident not in matched
+    assert status=='completed' and result==('failure' if ident in ids[:3] else 'success') and revision==rev
+    print('Final result',name,result)
+    matched.add(ident)
+assert matched==set(ids)
+ident,name,size,digest=(base/'t4').read_text().strip().split('\t')
+assert ident=='16658329417' and name=='hashes-windows-latest'
+archive=base/(name+'.zip')
+assert archive.stat().st_size==int(size)==6913
+assert 'sha256:'+hashlib.sha256(archive.read_bytes()).hexdigest()==digest
+with zipfile.ZipFile(archive) as z:
+    assert z.testzip() is None and z.namelist()==[name+'.txt']
+    raw=z.read(name+'.txt')
+    assert raw==Path('scenes/m1_hashes_a.txt').read_bytes() and len(raw.splitlines())==601
+    print(archive.name,digest,len(raw),'bytes, all 601 rows identical to Night 3, ending',raw.splitlines()[-1].decode())

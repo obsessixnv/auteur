@@ -1,0 +1,738 @@
+world.gravity 0 0 0
+900.view 22.5
+900.position 0 24 8
+900.target 0 0 0
+
+# Shift and conveyor
+value.sent 0
+value.good 0
+value.bad 0
+value.limit 2
+value.total 9
+value.running 0
+value.age 0
+value.depart 0
+value.choice 0
+value.first_x -2.95
+value.pitch 3.45
+value.flight 30
+value.slow 180
+value.ramp 11
+value.origin -2.95
+value.bay 0
+value.dune 0
+value.rose 0
+value.route0 2
+value.route1 1
+value.route2 3
+value.route3 1
+value.route4 2
+value.route5 3
+value.route6 3
+value.route7 2
+value.route8 1
+sound.send send.wav
+sound.stamp stamp.wav
+sound.buzzer buzzer.wav
+sound.fanfare fanfare.wav
+
+# Stamped metal counter and top panel
+1.body static
+1.shape box 29 1 14
+1.position 0 -0.7 0
+1.colour 0.027 0.058 0.103
+2.body static
+2.shape box 17.1 0.24 10.8
+2.position 0 -0.16 0
+2.colour 0.11 0.2 0.27
+3.body static
+3.shape box 17.6 0.44 1.41
+3.position 0 0.06 -4.58
+3.colour 0.027 0.058 0.103
+4.body static
+4.shape box 7.56 0.18 1.25
+4.position -4.92 0.34 -4.52
+4.colour 1 0.66 0.05
+5.body static
+5.shape box 5.25 0.18 1.25
+5.position 1.61 0.34 -4.52
+5.colour 1 0.92 0.72
+6.body static
+6.shape box 4.36 0.18 1.25
+6.position 6.53 0.34 -4.52
+6.colour 1 0.92 0.72
+10.label NIGHT POST
+10.position -4.05 0.59 -4.47
+10.size 0.6
+11.label GOOD {good}/{total}
+11.position 1.61 0.59 -4.47
+11.size 0.47
+12.label BAD {bad}/{limit}
+12.position 5.86 0.59 -4.47
+12.size 0.45
+20.body static
+20.shape box 0.23 0.05 0.79
+20.position -8.04 0.48 -4.52
+20.colour 0.027 0.058 0.103
+20.rotation 0 0.1839465 0 0.9829363
+21.body static
+21.shape box 0.23 0.05 0.79
+21.position -7.65 0.48 -4.52
+21.colour 0.027 0.058 0.103
+21.rotation 0 0.1839465 0 0.9829363
+22.body static
+22.shape box 0.23 0.05 0.79
+22.position -7.26 0.48 -4.52
+22.colour 0.027 0.058 0.103
+22.rotation 0 0.1839465 0 0.9829363
+25.body static
+25.shape box 0.36 0.078 0.7
+25.position 7.61 0.47 -4.52
+25.colour 0.027 0.058 0.103
+27.body static
+27.shape box 0.32 0.098 0.62
+27.position 7.61 -2 -4.52
+27.colour 1 0.055 0.022
+26.body static
+26.shape box 0.36 0.078 0.7
+26.position 8.09 0.47 -4.52
+26.colour 0.027 0.058 0.103
+28.body static
+28.shape box 0.32 0.098 0.62
+28.position 8.09 -2 -4.52
+28.colour 1 0.055 0.022
+
+# Intake belt. Move treads and both locator tabs with the mail.
+30.body static
+30.shape box 26 0.36 3.55
+30.position 0 0.02 -1.73
+30.colour 0.027 0.058 0.103
+31.body static
+31.shape box 26 0.36 0.225
+31.position 0 0.29 -3.3
+31.colour 0.38 0.54 0.59
+31.roughness 0.37
+33.body static
+33.shape box 2.4 0.09 0.257
+33.position -2.95 0.51 -3.3
+33.colour 1 0.66 0.05
+35.body static
+35.shape box 0.42 0.045 0.244
+35.position -2.95 0.565 -3.3
+35.colour 1 0.92 0.72
+32.body static
+32.shape box 26 0.36 0.225
+32.position 0 0.29 -0.16
+32.colour 0.38 0.54 0.59
+32.roughness 0.37
+34.body static
+34.shape box 2.4 0.09 0.257
+34.position -2.95 0.51 -0.16
+34.colour 1 0.66 0.05
+36.body static
+36.shape box 0.42 0.045 0.244
+36.position -2.95 0.565 -0.16
+36.colour 1 0.92 0.72
+40.body static
+40.shape box 0.8105 0.135 2.85
+40.position -10.35 0.24 -1.73
+40.colour 0.088 0.15 0.199
+41.body static
+41.shape box 0.8105 0.135 2.85
+41.position -9.4875 0.24 -1.73
+41.colour 0.088 0.15 0.199
+42.body static
+42.shape box 0.8105 0.135 2.85
+42.position -8.625 0.24 -1.73
+42.colour 0.088 0.15 0.199
+43.body static
+43.shape box 0.8105 0.135 2.85
+43.position -7.7625 0.24 -1.73
+43.colour 0.088 0.15 0.199
+44.body static
+44.shape box 0.8105 0.135 2.85
+44.position -6.9 0.24 -1.73
+44.colour 0.088 0.15 0.199
+45.body static
+45.shape box 0.8105 0.135 2.85
+45.position -6.0375 0.24 -1.73
+45.colour 0.088 0.15 0.199
+46.body static
+46.shape box 0.8105 0.135 2.85
+46.position -5.175 0.24 -1.73
+46.colour 0.088 0.15 0.199
+47.body static
+47.shape box 0.8105 0.135 2.85
+47.position -4.3125 0.24 -1.73
+47.colour 0.088 0.15 0.199
+48.body static
+48.shape box 0.8105 0.135 2.85
+48.position -3.45 0.24 -1.73
+48.colour 0.088 0.15 0.199
+49.body static
+49.shape box 0.8105 0.135 2.85
+49.position -2.5875 0.24 -1.73
+49.colour 0.088 0.15 0.199
+50.body static
+50.shape box 0.8105 0.135 2.85
+50.position -1.725 0.24 -1.73
+50.colour 0.088 0.15 0.199
+51.body static
+51.shape box 0.8105 0.135 2.85
+51.position -0.8625 0.24 -1.73
+51.colour 0.088 0.15 0.199
+52.body static
+52.shape box 0.8105 0.135 2.85
+52.position 0 0.24 -1.73
+52.colour 0.088 0.15 0.199
+53.body static
+53.shape box 0.8105 0.135 2.85
+53.position 0.8625 0.24 -1.73
+53.colour 0.088 0.15 0.199
+54.body static
+54.shape box 0.8105 0.135 2.85
+54.position 1.725 0.24 -1.73
+54.colour 0.088 0.15 0.199
+55.body static
+55.shape box 0.8105 0.135 2.85
+55.position 2.5875 0.24 -1.73
+55.colour 0.088 0.15 0.199
+56.body static
+56.shape box 0.8105 0.135 2.85
+56.position 3.45 0.24 -1.73
+56.colour 0.088 0.15 0.199
+57.body static
+57.shape box 0.8105 0.135 2.85
+57.position 4.3125 0.24 -1.73
+57.colour 0.088 0.15 0.199
+58.body static
+58.shape box 0.8105 0.135 2.85
+58.position 5.175 0.24 -1.73
+58.colour 0.088 0.15 0.199
+59.body static
+59.shape box 0.8105 0.135 2.85
+59.position 6.0375 0.24 -1.73
+59.colour 0.088 0.15 0.199
+60.body static
+60.shape box 0.8105 0.135 2.85
+60.position 6.9 0.24 -1.73
+60.colour 0.088 0.15 0.199
+61.body static
+61.shape box 0.8105 0.135 2.85
+61.position 7.7625 0.24 -1.73
+61.colour 0.088 0.15 0.199
+62.body static
+62.shape box 0.8105 0.135 2.85
+62.position 8.625 0.24 -1.73
+62.colour 0.088 0.15 0.199
+63.body static
+63.shape box 0.8105 0.135 2.85
+63.position 9.4875 0.24 -1.73
+63.colour 0.088 0.15 0.199
+66.body static
+66.shape box 1.76 0.55 2.88
+66.position -8.67 0.46 -1.73
+66.colour 0.045 0.076 0.099
+67.body static
+67.shape box 0.23 0.56 3.57
+67.position -7.635 0.54 -1.73
+67.colour 1 0.055 0.022
+68.body static
+68.shape box 0.75 0.05 0.229
+68.position -8.36 0.76 -2.846
+68.colour 1 0.66 0.05
+68.rotation 0 0.1986693 0 0.9800666
+69.body static
+69.shape box 0.75 0.05 0.229
+69.position -8.36 0.76 -2.288
+69.colour 1 0.66 0.05
+69.rotation 0 0.1986693 0 0.9800666
+70.body static
+70.shape box 0.75 0.05 0.229
+70.position -8.36 0.76 -1.73
+70.colour 1 0.66 0.05
+70.rotation 0 0.1986693 0 0.9800666
+71.body static
+71.shape box 0.75 0.05 0.229
+71.position -8.36 0.76 -1.172
+71.colour 1 0.66 0.05
+71.rotation 0 0.1986693 0 0.9800666
+72.body static
+72.shape box 0.75 0.05 0.229
+72.position -8.36 0.76 -0.614
+72.colour 1 0.66 0.05
+72.rotation 0 0.1986693 0 0.9800666
+
+# Guidance strip and chute wells
+73.body static
+73.shape box 16.61 0.49 0.935
+73.position 0 0.14 0.475
+73.colour 1 0.92 0.72
+74.label CLICK A BIN FOR THE LEFT BOX - BEAT THE RED LINE
+74.position 0 0.54 0.54
+74.size 0.383
+100.body static
+100.shape box 5.02 0.44 3.66
+100.position -5.35 0.069 2.97
+100.colour 0.024 0.2 0.37
+101.body static
+101.shape box 4.34 0.08 1.69
+101.position -5.35 0.287 2.24
+101.colour 0.027 0.058 0.103
+102.body static
+102.shape box 5.012 0.394 0.39
+102.position -5.35 0.465 1.39
+102.colour 0.04 0.67 0.95
+103.body static
+103.shape box 5.02 0.455 1.75
+103.position -5.35 0.499 3.92
+103.colour 0.04 0.67 0.95
+104.body static
+104.shape box 0.33 0.417 1.77
+104.position -7.695 0.506 2.3
+104.colour 0.04 0.67 0.95
+105.body static
+105.shape box 0.33 0.417 1.77
+105.position -3.005 0.506 2.3
+105.colour 0.04 0.67 0.95
+106.body static
+106.shape box 0.29 0.035 0.844
+106.position -5.35 0.351 2.31
+106.colour 0.04 0.67 0.95
+106.rotation 0 0.1048072 0 0.9944926
+109.body static
+109.shape box 4.85 0.074 0.117
+109.position -5.35 0.76 4.65
+109.colour 0.024 0.2 0.37
+140.label BAY {bay}/3
+140.position -5.35 0.89 4.06
+140.size 0.412
+110.body static
+110.shape box 5.02 0.44 3.66
+110.position 0 0.069 2.97
+110.colour 0.53 0.19 0.018
+111.body static
+111.shape box 4.34 0.08 1.69
+111.position 0 0.287 2.24
+111.colour 0.027 0.058 0.103
+112.body static
+112.shape box 5.012 0.394 0.39
+112.position 0 0.465 1.39
+112.colour 1 0.57 0.018
+113.body static
+113.shape box 5.02 0.455 1.75
+113.position 0 0.499 3.92
+113.colour 1 0.57 0.018
+114.body static
+114.shape box 0.33 0.417 1.77
+114.position -2.345 0.506 2.3
+114.colour 1 0.57 0.018
+115.body static
+115.shape box 0.33 0.417 1.77
+115.position 2.345 0.506 2.3
+115.colour 1 0.57 0.018
+116.body static
+116.shape box 0.29 0.035 0.844
+116.position -0.255 0.351 2.31
+116.colour 1 0.57 0.018
+116.rotation 0 0.1048072 0 0.9944926
+117.body static
+117.shape box 0.29 0.035 0.844
+117.position 0.255 0.351 2.31
+117.colour 1 0.57 0.018
+117.rotation 0 0.1048072 0 0.9944926
+119.body static
+119.shape box 4.85 0.074 0.117
+119.position 0 0.76 4.65
+119.colour 0.53 0.19 0.018
+141.label DUNE {dune}/3
+141.position 0 0.89 4.06
+141.size 0.412
+120.body static
+120.shape box 5.02 0.44 3.66
+120.position 5.35 0.069 2.97
+120.colour 0.48 0.04 0.145
+121.body static
+121.shape box 4.34 0.08 1.69
+121.position 5.35 0.287 2.24
+121.colour 0.027 0.058 0.103
+122.body static
+122.shape box 5.012 0.394 0.39
+122.position 5.35 0.465 1.39
+122.colour 0.96 0.155 0.38
+123.body static
+123.shape box 5.02 0.455 1.75
+123.position 5.35 0.499 3.92
+123.colour 0.96 0.155 0.38
+124.body static
+124.shape box 0.33 0.417 1.77
+124.position 3.005 0.506 2.3
+124.colour 0.96 0.155 0.38
+125.body static
+125.shape box 0.33 0.417 1.77
+125.position 7.695 0.506 2.3
+125.colour 0.96 0.155 0.38
+126.body static
+126.shape box 0.29 0.035 0.844
+126.position 4.84 0.351 2.31
+126.colour 0.96 0.155 0.38
+126.rotation 0 0.1048072 0 0.9944926
+127.body static
+127.shape box 0.29 0.035 0.844
+127.position 5.35 0.351 2.31
+127.colour 0.96 0.155 0.38
+127.rotation 0 0.1048072 0 0.9944926
+128.body static
+128.shape box 0.29 0.035 0.844
+128.position 5.86 0.351 2.31
+128.colour 0.96 0.155 0.38
+128.rotation 0 0.1048072 0 0.9944926
+129.body static
+129.shape box 4.85 0.074 0.117
+129.position 5.35 0.76 4.65
+129.colour 0.48 0.04 0.145
+142.label ROSE {rose}/3
+142.position 5.35 0.89 4.06
+142.size 0.412
+
+# Cargo case, tape, colour tag and raised ink numerals. IDs grouped in tens.
+200.body static
+200.shape box 2.47 0.78 2.01
+200.position -2.95 0.7 -1.73
+200.colour 0.75 0.41 0.178
+201.body static
+201.shape box 2.46 0.065 1.97
+201.position -2.95 1.105 -1.73
+201.colour 1 0.68 0.33
+202.body static
+202.shape box 2.47 0.04 0.445
+202.position -2.95 1.145 -1.73
+202.colour 1 0.92 0.72
+203.body static
+203.shape box 1.565 0.063 1.72
+203.position -2.95 1.178 -1.73
+203.colour 0.53 0.19 0.018
+204.body static
+204.shape box 1.437 0.067 1.59
+204.position -2.95 1.23 -1.73
+204.colour 1 0.57 0.018
+205.body static
+205.shape box 0.809 0.032 0.176
+205.position -2.95 1.278 -2.205
+205.colour 0.027 0.058 0.103
+206.body static
+206.shape box 0.809 0.032 0.176
+206.position -2.95 1.278 -1.73
+206.colour 0.027 0.058 0.103
+207.body static
+207.shape box 0.809 0.032 0.176
+207.position -2.95 1.278 -1.255
+207.colour 0.027 0.058 0.103
+208.body static
+208.shape box 0.19 0.032 0.4
+208.position -2.64 1.278 -1.96
+208.colour 0.027 0.058 0.103
+209.body static
+209.shape box 0.19 0.032 0.4
+209.position -3.26 1.278 -1.5
+209.colour 0.027 0.058 0.103
+210.body static
+210.shape box 2.47 0.78 2.01
+210.position 0.5 0.7 -1.73
+210.colour 0.75 0.41 0.178
+211.body static
+211.shape box 2.46 0.065 1.97
+211.position 0.5 1.105 -1.73
+211.colour 1 0.68 0.33
+212.body static
+212.shape box 2.47 0.04 0.445
+212.position 0.5 1.145 -1.73
+212.colour 1 0.92 0.72
+213.body static
+213.shape box 1.565 0.063 1.72
+213.position 0.5 1.178 -1.73
+213.colour 0.024 0.2 0.37
+214.body static
+214.shape box 1.437 0.067 1.59
+214.position 0.5 1.23 -1.73
+214.colour 0.04 0.67 0.95
+215.body static
+215.shape box 0.187 0.032 1.14
+215.position 0.557 1.278 -1.73
+215.colour 0.027 0.058 0.103
+216.body static
+216.shape box 0.189 0.032 0.389
+216.position 0.412 1.278 -2.165
+216.colour 0.027 0.058 0.103
+216.rotation 0 0.4528863 0 0.8915683
+217.body static
+217.shape box 0.686 0.032 0.181
+217.position 0.5 1.278 -1.255
+217.colour 0.027 0.058 0.103
+220.body static
+220.shape box 2.47 0.78 2.01
+220.position 3.95 0.7 -1.73
+220.colour 0.75 0.41 0.178
+221.body static
+221.shape box 2.46 0.065 1.97
+221.position 3.95 1.105 -1.73
+221.colour 1 0.68 0.33
+222.body static
+222.shape box 2.47 0.04 0.445
+222.position 3.95 1.145 -1.73
+222.colour 1 0.92 0.72
+223.body static
+223.shape box 1.565 0.063 1.72
+223.position 3.95 1.178 -1.73
+223.colour 0.48 0.04 0.145
+224.body static
+224.shape box 1.437 0.067 1.59
+224.position 3.95 1.23 -1.73
+224.colour 0.96 0.155 0.38
+225.body static
+225.shape box 0.809 0.032 0.176
+225.position 3.95 1.278 -2.205
+225.colour 0.027 0.058 0.103
+226.body static
+226.shape box 0.809 0.032 0.176
+226.position 3.95 1.278 -1.73
+226.colour 0.027 0.058 0.103
+227.body static
+227.shape box 0.809 0.032 0.176
+227.position 3.95 1.278 -1.255
+227.colour 0.027 0.058 0.103
+228.body static
+228.shape box 0.19 0.032 0.4
+228.position 4.26 1.278 -1.96
+228.colour 0.027 0.058 0.103
+229.body static
+229.shape box 0.19 0.032 0.4
+229.position 4.26 1.278 -1.5
+229.colour 0.027 0.058 0.103
+230.body static
+230.shape box 2.47 0.78 2.01
+230.position 7.4 0.7 -1.73
+230.colour 0.75 0.41 0.178
+231.body static
+231.shape box 2.46 0.065 1.97
+231.position 7.4 1.105 -1.73
+231.colour 1 0.68 0.33
+232.body static
+232.shape box 2.47 0.04 0.445
+232.position 7.4 1.145 -1.73
+232.colour 1 0.92 0.72
+233.body static
+233.shape box 1.565 0.063 1.72
+233.position 7.4 1.178 -1.73
+233.colour 0.024 0.2 0.37
+234.body static
+234.shape box 1.437 0.067 1.59
+234.position 7.4 1.23 -1.73
+234.colour 0.04 0.67 0.95
+235.body static
+235.shape box 0.187 0.032 1.14
+235.position 7.457 1.278 -1.73
+235.colour 0.027 0.058 0.103
+236.body static
+236.shape box 0.189 0.032 0.389
+236.position 7.312 1.278 -2.165
+236.colour 0.027 0.058 0.103
+236.rotation 0 0.4528863 0 0.8915683
+237.body static
+237.shape box 0.686 0.032 0.181
+237.position 7.4 1.278 -1.255
+237.colour 0.027 0.058 0.103
+240.body static
+240.shape box 2.47 0.78 2.01
+240.position 10.85 0.7 -1.73
+240.colour 0.75 0.41 0.178
+241.body static
+241.shape box 2.46 0.065 1.97
+241.position 10.85 1.105 -1.73
+241.colour 1 0.68 0.33
+242.body static
+242.shape box 2.47 0.04 0.445
+242.position 10.85 1.145 -1.73
+242.colour 1 0.92 0.72
+243.body static
+243.shape box 1.565 0.063 1.72
+243.position 10.85 1.178 -1.73
+243.colour 0.53 0.19 0.018
+244.body static
+244.shape box 1.437 0.067 1.59
+244.position 10.85 1.23 -1.73
+244.colour 1 0.57 0.018
+245.body static
+245.shape box 0.809 0.032 0.176
+245.position 10.85 1.278 -2.205
+245.colour 0.027 0.058 0.103
+246.body static
+246.shape box 0.809 0.032 0.176
+246.position 10.85 1.278 -1.73
+246.colour 0.027 0.058 0.103
+247.body static
+247.shape box 0.809 0.032 0.176
+247.position 10.85 1.278 -1.255
+247.colour 0.027 0.058 0.103
+248.body static
+248.shape box 0.19 0.032 0.4
+248.position 11.16 1.278 -1.96
+248.colour 0.027 0.058 0.103
+249.body static
+249.shape box 0.19 0.032 0.4
+249.position 10.54 1.278 -1.5
+249.colour 0.027 0.058 0.103
+250.body static
+250.shape box 2.47 0.78 2.01
+250.position 14.3 0.7 -1.73
+250.colour 0.75 0.41 0.178
+251.body static
+251.shape box 2.46 0.065 1.97
+251.position 14.3 1.105 -1.73
+251.colour 1 0.68 0.33
+252.body static
+252.shape box 2.47 0.04 0.445
+252.position 14.3 1.145 -1.73
+252.colour 1 0.92 0.72
+253.body static
+253.shape box 1.565 0.063 1.72
+253.position 14.3 1.178 -1.73
+253.colour 0.48 0.04 0.145
+254.body static
+254.shape box 1.437 0.067 1.59
+254.position 14.3 1.23 -1.73
+254.colour 0.96 0.155 0.38
+255.body static
+255.shape box 0.809 0.032 0.176
+255.position 14.3 1.278 -2.205
+255.colour 0.027 0.058 0.103
+256.body static
+256.shape box 0.809 0.032 0.176
+256.position 14.3 1.278 -1.73
+256.colour 0.027 0.058 0.103
+257.body static
+257.shape box 0.809 0.032 0.176
+257.position 14.3 1.278 -1.255
+257.colour 0.027 0.058 0.103
+258.body static
+258.shape box 0.19 0.032 0.4
+258.position 14.61 1.278 -1.96
+258.colour 0.027 0.058 0.103
+259.body static
+259.shape box 0.19 0.032 0.4
+259.position 14.61 1.278 -1.5
+259.colour 0.027 0.058 0.103
+260.body static
+260.shape box 2.47 0.78 2.01
+260.position 17.75 0.7 -1.73
+260.colour 0.75 0.41 0.178
+261.body static
+261.shape box 2.46 0.065 1.97
+261.position 17.75 1.105 -1.73
+261.colour 1 0.68 0.33
+262.body static
+262.shape box 2.47 0.04 0.445
+262.position 17.75 1.145 -1.73
+262.colour 1 0.92 0.72
+263.body static
+263.shape box 1.565 0.063 1.72
+263.position 17.75 1.178 -1.73
+263.colour 0.48 0.04 0.145
+264.body static
+264.shape box 1.437 0.067 1.59
+264.position 17.75 1.23 -1.73
+264.colour 0.96 0.155 0.38
+265.body static
+265.shape box 0.809 0.032 0.176
+265.position 17.75 1.278 -2.205
+265.colour 0.027 0.058 0.103
+266.body static
+266.shape box 0.809 0.032 0.176
+266.position 17.75 1.278 -1.73
+266.colour 0.027 0.058 0.103
+267.body static
+267.shape box 0.809 0.032 0.176
+267.position 17.75 1.278 -1.255
+267.colour 0.027 0.058 0.103
+268.body static
+268.shape box 0.19 0.032 0.4
+268.position 18.06 1.278 -1.96
+268.colour 0.027 0.058 0.103
+269.body static
+269.shape box 0.19 0.032 0.4
+269.position 18.06 1.278 -1.5
+269.colour 0.027 0.058 0.103
+270.body static
+270.shape box 2.47 0.78 2.01
+270.position 21.2 0.7 -1.73
+270.colour 0.75 0.41 0.178
+271.body static
+271.shape box 2.46 0.065 1.97
+271.position 21.2 1.105 -1.73
+271.colour 1 0.68 0.33
+272.body static
+272.shape box 2.47 0.04 0.445
+272.position 21.2 1.145 -1.73
+272.colour 1 0.92 0.72
+273.body static
+273.shape box 1.565 0.063 1.72
+273.position 21.2 1.178 -1.73
+273.colour 0.53 0.19 0.018
+274.body static
+274.shape box 1.437 0.067 1.59
+274.position 21.2 1.23 -1.73
+274.colour 1 0.57 0.018
+275.body static
+275.shape box 0.809 0.032 0.176
+275.position 21.2 1.278 -2.205
+275.colour 0.027 0.058 0.103
+276.body static
+276.shape box 0.809 0.032 0.176
+276.position 21.2 1.278 -1.73
+276.colour 0.027 0.058 0.103
+277.body static
+277.shape box 0.809 0.032 0.176
+277.position 21.2 1.278 -1.255
+277.colour 0.027 0.058 0.103
+278.body static
+278.shape box 0.19 0.032 0.4
+278.position 21.51 1.278 -1.96
+278.colour 0.027 0.058 0.103
+279.body static
+279.shape box 0.19 0.032 0.4
+279.position 20.89 1.278 -1.5
+279.colour 0.027 0.058 0.103
+280.body static
+280.shape box 2.47 0.78 2.01
+280.position 24.65 0.7 -1.73
+280.colour 0.75 0.41 0.178
+281.body static
+281.shape box 2.46 0.065 1.97
+281.position 24.65 1.105 -1.73
+281.colour 1 0.68 0.33
+282.body static
+282.shape box 2.47 0.04 0.445
+282.position 24.65 1.145 -1.73
+282.colour 1 0.92 0.72
+283.body static
+283.shape box 1.565 0.063 1.72
+283.position 24.65 1.178 -1.73
+283.colour 0.024 0.2 0.37
+284.body static
+284.shape box 1.437 0.067 1.59
+284.position 24.65 1.23 -1.73
+284.colour 0.04 0.67 0.95
+285.body static
+285.shape box 0.187 0.032 1.14
+285.position 24.707 1.278 -1.73
+285.colour 0.027 0.058 0.103
+286.body static
+286.shape box 0.189 0.032 0.389
+286.position 24.562 1.278 -2.165
+286.colour 0.027 0.058 0.103
+286.rotation 0 0.4528863 0 0.8915683
+287.body static
+287.shape box 0.686 0.032 0.181
+287.position 24.65 1.278 -1.255
+287.colour 0.027 0.058 0.103
+world.complete

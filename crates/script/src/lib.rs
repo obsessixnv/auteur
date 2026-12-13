@@ -8,7 +8,10 @@
 //!
 //! Nothing of Bevy appears here or in the author API.
 
+mod budget;
+mod check;
 mod compile;
+mod standard_library;
 mod v8_runtime;
 
 pub use compile::{RuleDir, compile};
@@ -31,6 +34,20 @@ pub fn probe(js: &str) -> Result<String> {
     runtime.eval("probe.js", js)
 }
 
+/// A one-shot output of a successful tick, in rule order. The tick is
+/// the input tick seen by the rule, before stepping the physics.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Sound {
+    pub tick: u64,
+    pub name: String,
+}
+
+impl std::fmt::Display for Sound {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "sound {} {}", self.tick, self.name)
+    }
+}
+
 /// A set of rules, loaded and ready to run.
 pub struct Rules {
     runtime: v8_runtime::V8,
@@ -41,12 +58,13 @@ impl Rules {
     /// Loads rule files, given as `(file name, JavaScript)`, into a new script
     /// context. Nothing is carried over from any earlier set of rules.
     pub fn load(files: &[(String, String)]) -> Result<Self> {
+        let bindings = check::bindings(files)?;
         let mut runtime = v8_runtime::V8::new();
         runtime.eval("prelude.js", PRELUDE)?;
         for (name, js) in files {
             runtime.eval(name, js)?;
         }
-        let names = runtime.eval("seal", "__seal()")?;
+        let names = runtime.eval("seal", &format!("__seal([{bindings}])"))?;
         Ok(Self {
             runtime,
             names: names.lines().map(str::to_string).collect(),
@@ -64,10 +82,21 @@ impl Rules {
     /// world is left as it was.
     ///
     /// The commands of all rules are applied in a fixed order (decision
-    /// 0012): remove, add, place and turn, stop, push, set, look, report.
+    /// 0012): remove, add, place and turn, stop, push and spin, set, look, report.
     pub fn run(&mut self, kernel: &mut Kernel, input: &Input) -> Result<()> {
+        self.run_with_sounds(kernel, input, |_| false).map(drop)
+    }
+
+    /// Validate every sound name against the current world before committing
+    /// any edits. If anything fails, no clip from this tick is emitted.
+    pub fn run_with_sounds(
+        &mut self,
+        kernel: &mut Kernel,
+        input: &Input,
+        known: impl Fn(&str) -> bool,
+    ) -> Result<Vec<Sound>> {
         if self.names.is_empty() {
-            return Ok(());
+            return Ok(Vec::new());
         }
         let bodies = kernel.bodies();
         let touching = kernel.touching();
@@ -91,6 +120,9 @@ impl Rules {
                     state.extend(size.iter().map(|v| *v as f64));
                 }
                 Shape::Ball(radius) => state.extend([1.0, radius as f64, 0.0, 0.0]),
+                Shape::Capsule { radius, length } => {
+                    state.extend([2.0, radius as f64, length as f64, 0.0])
+                }
             }
         }
         // Everything else the rules can read, as lines of text. Numbers are
@@ -110,6 +142,17 @@ impl Rules {
         if let Some(o) = &scene.outcome {
             writeln!(extras, "outcome {} {}", o.result, o.score)?;
         }
+        for (name, control) in &scene.controls {
+            if let Some(text) = &control.text {
+                writeln!(
+                    extras,
+                    "field {name} {} {} {}",
+                    control.player,
+                    control.active as u8,
+                    kernel::interface::encode(text)
+                )?;
+            }
+        }
         // What each player holds, and what has just begun or ended.
         let before = kernel.last_input();
         for (player, action, value) in input.iter() {
@@ -123,19 +166,35 @@ impl Rules {
         }
         let legacy = input.axes(1).map(|v| v as f64);
         let commands = self.runtime.tick(&state, kernel.tick(), legacy, &extras)?;
-        let edits = edits_of(&commands, kernel, &bodies)?;
-        if edits.is_empty() {
-            return Ok(());
+        let mut sounds = Vec::new();
+        let edits = edits_of(&commands, kernel, &bodies, &mut sounds)?;
+        for cue in &sounds {
+            if !known(&cue.name) {
+                return Err(format!(
+                    "unknown sound `{}`: declare `sound.{} file.wav` in the world",
+                    cue.name, cue.name
+                )
+                .into());
+            }
         }
-        kernel.apply(&edits)
+        if !edits.is_empty() {
+            kernel.apply(&edits)?;
+        }
+        Ok(sounds)
     }
 }
 
 /// The edits that the command lines of one tick stand for, in the fixed
 /// order of kinds.
-fn edits_of(commands: &str, kernel: &Kernel, bodies: &[kernel::BodyState]) -> Result<Vec<Edit>> {
+fn edits_of(
+    commands: &str,
+    kernel: &Kernel,
+    bodies: &[kernel::BodyState],
+    sounds: &mut Vec<Sound>,
+) -> Result<Vec<Edit>> {
     let scene = kernel.structure();
     let (mut removes, mut adds) = (Vec::new(), Vec::new());
+    let mut controls = BTreeMap::new();
     let (mut values, mut views, mut outcome) = (Vec::new(), Vec::new(), None);
     // What changes on each body: where it is put, whether it is stopped, and
     // the sum of its pushes in the kernel's own float width.
@@ -144,6 +203,7 @@ fn edits_of(commands: &str, kernel: &Kernel, bodies: &[kernel::BodyState]) -> Re
         patch: BodyPatch,
         stopped: bool,
         push: Option<[f32; 3]>,
+        spin: Option<[f32; 3]>,
     }
     let mut changes: BTreeMap<u64, Change> = BTreeMap::new();
 
@@ -161,6 +221,19 @@ fn edits_of(commands: &str, kernel: &Kernel, bodies: &[kernel::BodyState]) -> Re
                 .map_err(|_| bad())?)
         };
         match kind {
+            "motor" | "ball_motor" => {
+                let edit = Edit::parse(line, 0)?;
+                values.push(edit);
+            }
+            "effect" => values.push(Edit::parse(&format!("effect {} {rest}", kernel.tick()), 0)?),
+            "control" => {
+                let Edit::Control(name, Some(c)) = Edit::parse(line, 0)? else {
+                    return Err(bad().into());
+                };
+                if controls.insert(name, c).is_some() {
+                    return Err("duplicate control name".into());
+                }
+            }
             "remove" => {
                 let id = id()?;
                 if !scene.bodies.iter().any(|b| b.id == id) {
@@ -183,13 +256,15 @@ fn edits_of(commands: &str, kernel: &Kernel, bodies: &[kernel::BodyState]) -> Re
             "stop" => {
                 changes.entry(id()?).or_default().stopped = true;
             }
-            "push" => {
+            "push" | "spin" => {
                 let v = numbers(1, 3)?;
-                let sum = changes
-                    .entry(id()?)
-                    .or_default()
-                    .push
-                    .get_or_insert([0.0; 3]);
+                let change = changes.entry(id()?).or_default();
+                let delta = if kind == "spin" {
+                    &mut change.spin
+                } else {
+                    &mut change.push
+                };
+                let sum = delta.get_or_insert([0.0; 3]);
                 for (sum, push) in sum.iter_mut().zip(v) {
                     *sum += push;
                 }
@@ -210,6 +285,10 @@ fn edits_of(commands: &str, kernel: &Kernel, bodies: &[kernel::BodyState]) -> Re
                     target: [v[3], v[4], v[5]],
                 }));
             }
+            "sound" if kernel::is_name(rest) => sounds.push(Sound {
+                tick: kernel.tick(),
+                name: rest.into(),
+            }),
             "report" => {
                 let score = words.get(1).and_then(|w| w.parse::<f64>().ok());
                 outcome = Some(Edit::Outcome(Outcome {
@@ -247,26 +326,51 @@ fn edits_of(commands: &str, kernel: &Kernel, bodies: &[kernel::BodyState]) -> Re
             patch.linear_velocity = Some([0.0; 3]);
             patch.angular_velocity = Some([0.0; 3]);
         }
-        if let Some(push) = change.push {
-            let mut v = match (change.stopped, now) {
-                (false, Some((linear, _))) => linear,
-                (false, None) => {
-                    return Err(format!(
-                        "a rule pushed body {id} in the tick it was added: give it a velocity in `add`"
-                    )
-                    .into());
-                }
-                (true, _) => [0.0; 3],
+        for (delta, existing, target, verb) in [
+            (
+                change.push,
+                now.map(|v| v.0),
+                &mut patch.linear_velocity,
+                "pushed",
+            ),
+            (
+                change.spin,
+                now.map(|v| v.1),
+                &mut patch.angular_velocity,
+                "spun",
+            ),
+        ] {
+            let Some(delta) = delta else { continue };
+            let mut v = if change.stopped {
+                [0.; 3]
+            } else {
+                existing.ok_or_else(|| format!(
+                    "a rule {verb} body {id} in the tick it was added: give it a velocity in `add`"
+                ))?
             };
-            for (v, push) in v.iter_mut().zip(push) {
-                *v += push;
+            for (v, d) in v.iter_mut().zip(delta) {
+                *v += d;
             }
-            patch.linear_velocity = Some(v);
+            *target = Some(v);
         }
         edits.push(Edit::Set(id, patch));
     }
     edits.append(&mut values);
     edits.append(&mut views);
+    for old in scene.controls.keys() {
+        if !controls.contains_key(old) {
+            edits.push(Edit::Control(old.clone(), None));
+        }
+    }
+    let mut focused = std::collections::BTreeSet::new();
+    for (name, control) in controls {
+        if control.text.is_some() && control.active && !focused.insert(control.player) {
+            return Err("a player cannot focus two overlapping fields".into());
+        }
+        if scene.controls.get(&name) != Some(&control) {
+            edits.push(Edit::Control(name, Some(control)));
+        }
+    }
     edits.extend(outcome);
     Ok(edits)
 }

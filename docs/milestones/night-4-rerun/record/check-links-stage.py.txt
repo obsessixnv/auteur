@@ -1,0 +1,17 @@
+from pathlib import Path
+import tempfile,subprocess as sp,shutil,os
+root=Path(os.environ['SCRATCH'])
+base=Path(os.environ['BASE'])
+project=Path(os.environ['PROJECT'])
+stage=root/'history/4356891'
+with tempfile.TemporaryDirectory(dir=root/'tmp') as tmp:
+    clone=Path(tmp)/'4356891'
+    shutil.copytree(stage,clone)
+    report=Path('docs/milestones/night-3-report.md')
+    for revision in ['a84a080','4356891']:
+        src=sp.check_output(['git','-C',project,'show',revision+':'+str(report)])
+        (clone/report).write_bytes(src)
+        print('4356891 docs, report',revision)
+        sp.run(['python3',base/'target/night3/check-docs.py'],cwd=clone,check=True)
+    print('f06d633 docs and report')
+    sp.run(['python3',base/'target/night3/check-docs.py'],cwd=base,check=True)

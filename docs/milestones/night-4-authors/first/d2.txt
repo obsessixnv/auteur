@@ -1,0 +1,40 @@
+python3 -B score.py first
+01   198.21s  won  182 c35fae7f4c5618fa  lost   35 5321181275148a7f
+02   229.46s  won  700 c71ee9e3aee53fd0  lost  300 f9f7874cb16a26a4
+03   179.29s  won  570 66ffedabafe30e0b  lost  300 b115cc1b234ac4fd
+04   199.52s  won  360 7b868717d8ed360f  lost  360 4ad4e280141ec542
+05   238.27s  won 1920 5f2613aee09b07be  lost  420 defb302639bd1b5d
+06   266.12s  won  300 2f356b871f054dfd  lost  300 ef741e173120fb71
+07   201.85s  won  195 b2005607d0121c18  lost  225 3d023c29ec290dea
+08   253.60s  won  423 f7c04e7d91b353f4  lost 1830 671ab7b544fd3122
+09   314.01s  won 1111 5791cfdae5e3cae5  lost  289 8a8ed4ea6cf319e4
+10   231.86s  won  330 b8715aacd94aa5dd  lost  150 6c7f2fe432011975
+first 10/10 cold replay pairs
+Median time to both outcomes 230.66 s
+
+python3 -B bindings.py first
+first 01 down+right+up without each player in order unfinished
+first 02 dispatch+platform+route without each player in order unfinished
+first 03 ahead+brake+port+starboard without each player in order lost,unfinished
+first 04 apple+close+peach+plum without each player in order unfinished
+first 05 dusk+ember+start+sun+tide without each player in order unfinished
+first 06 burn+launch+left without each player in order unfinished
+first 07 recover+sprint without each player in order unfinished
+first 08 back+down+right+turn+up without each player in order unfinished
+first 09 pointer_click+pointer_down+pointer_inside+pointer_x+pointer_y without each player in order unfinished
+first 10 right+up without each player in order unfinished
+
+python3 -B hesitate.py first
+01  182 P1 at   36 +1 won        111248da42964402 +3 won        8d68efa3426d5868 +6 won        5b82053377c4205e
+02  700 P1 at   30 +1 won        c71ee9e3aee53fd0 +3 won        c71ee9e3aee53fd0 +6 won        c71ee9e3aee53fd0
+03  570 P1 at  266 +1 won        a7ea591d66acc345 +3 won        6979e08f7fe4cc62 +6 won        710fd625a5590290
+04  360 P1 at  190 +1 won        7b868717d8ed360f +3 won        7b868717d8ed360f +6 won        7b868717d8ed360f
+05 1920 P1 at 1257 +1 won        5f2613aee09b07be +3 won        5f2613aee09b07be +6 won        5f2613aee09b07be
+06  300 P1 at  118 +1 won        915e2ac562926f51 +3 won        5a6c387652fbfbf7 +6 lost       3aa63ec544c79c0e
+07  195 P1 at   90 +1 won        b2005607d0121c18 +3 won        b2005607d0121c18 +6 won        b2005607d0121c18
+08  423 P1 at  199 +1 won        9c8a23092baefd56 +3 won        b7f00709c6693a43 +6 won        c9d7f2f47fcb18fd
+09 1111 P1 at  595 +1 won        5791cfdae5e3cae5 +3 won        5791cfdae5e3cae5 +6 won        5791cfdae5e3cae5
+10  330 P1 at   84 +1 won        81fb3824c2a27afc +3 won        2fb32703f3d10271 +6 won        4a2c44993c97937f
+extra wait 1 ticks, wins 10/10
+extra wait 3 ticks, wins 10/10
+extra wait 6 ticks, wins 9/10

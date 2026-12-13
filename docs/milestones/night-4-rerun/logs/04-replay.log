@@ -1,0 +1,24 @@
+Failed original window log replay
+0 1 +x
+32 1 -x
+ok tick 180 hash 7081aaea3e09cc7d
+world file scenes/local.world
+rule files scenes/local_rules
+rules cross
+bodies 4 joints 0 intents 0
+director's file scenes/local.director
+ok tick 180 hash 7081aaea3e09cc7d
+Recorded successful fixture replay
+0 1 +x
+11 2 +x=-1
+32 1 -x
+54 2 -x
+outcome won 2
+ok tick 120 hash eacaa3baea4d22c1
+world file scenes/local.world
+rule files scenes/local_rules
+rules cross
+bodies 4 joints 0 intents 0
+director's file scenes/local.director
+outcome won 2
+ok tick 120 hash eacaa3baea4d22c1

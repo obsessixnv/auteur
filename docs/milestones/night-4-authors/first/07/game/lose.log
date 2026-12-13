@@ -1,0 +1,16 @@
+0 1 +sprint
+1 1 -sprint
+30 1 +sprint
+31 1 -sprint
+60 1 +recover
+61 1 -recover
+90 1 +sprint
+91 1 -sprint
+120 1 +recover
+121 1 -recover
+150 1 +recover
+151 1 -recover
+180 1 +sprint
+181 1 -sprint
+210 1 +sprint
+211 1 -sprint

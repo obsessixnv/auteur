@@ -20,9 +20,16 @@ fn world_file_round_trips() {
 fn lines_may_come_in_any_order_with_comments() {
     let scene = chaos();
     let text = to_text(&scene);
-    let mut lines: Vec<&str> = text.lines().collect();
+    let mut lines: Vec<&str> = text
+        .strip_suffix("world.complete\n")
+        .unwrap()
+        .lines()
+        .collect();
     lines.reverse();
-    let shuffled = format!("# a comment\n{}\n", lines.join("  # note\n"));
+    let shuffled = format!(
+        "# a comment\n{}\nworld.complete\n",
+        lines.join("  # note\n")
+    );
     assert_eq!(parse(&shuffled).unwrap(), scene);
 }
 
@@ -32,7 +39,7 @@ fn bad_files_are_rejected_with_the_line() {
         ("1.body dynamic\n", "has no `1.shape`"),
         (
             "1.shape box 1 1 1\n",
-            "no `1.body`, `1.joint`, `1.intent`, `1.view` or `1.label`",
+            "no `1.body`, `1.joint`, `1.view` or `1.label`",
         ),
         (
             "1.body dynamic\n1.shape box 1 1 1\n1.shape ball 2\n",
@@ -54,7 +61,9 @@ fn bad_files_are_rejected_with_the_line() {
         ("world.wind 1 0 0\n", "unknown world value `wind`"),
         ("gravity 0 1 0\n", "line 1: expected `owner.field value`"),
     ] {
-        let err = parse(text).unwrap_err().to_string();
+        let err = parse(&format!("{text}world.complete\n"))
+            .unwrap_err()
+            .to_string();
         assert!(err.contains(want), "`{err}` should contain `{want}`");
     }
 }
@@ -131,13 +140,12 @@ fn edits_add_and_remove_things_in_a_valid_order() {
     assert!(changes(&new, &new).is_empty());
 }
 
-const INTENTS: &str =
-    "\n900.intent hold 300 301\n900.anchor1 0 0 0.5\n\n901.intent touch 100 101\n";
-const DIRECTOR: &str = "world.joint_tolerance 0.05\n900.tolerance 0.02\n901.tolerance 0.005\n";
+const INTENTS: &str = "900.intent hold 300 301\n900.anchor1 0 0 0.5\n901.intent touch 100 101\n";
+const DIRECTOR: &str = "world.joint_tolerance 0.05\n900.intent hold 300 301\n900.anchor1 0 0 0.5\n901.intent touch 100 101\n900.tolerance 0.02\n901.tolerance 0.005\n";
 
 #[test]
-fn intents_are_in_the_world_file_and_their_tolerances_in_the_directors() {
-    let text = format!("{}{INTENTS}", to_text(&chaos()));
+fn intents_anchors_and_tolerances_are_only_in_the_directors_file() {
+    let text = to_text(&chaos());
     let world = parse_files(&text, DIRECTOR).unwrap();
     assert_eq!(world.intents.len(), 2);
     assert_eq!(world.intents[0].anchor1, [0.0, 0.0, 0.5]);
@@ -156,8 +164,8 @@ fn intents_are_in_the_world_file_and_their_tolerances_in_the_directors() {
 
     // An intent is not simulated: changing one is a change with no edit.
     let new = parse_files(
-        &text.replace("900.anchor1 0 0 0.5", "900.anchor1 0 0 0.4"),
-        DIRECTOR,
+        &text,
+        &DIRECTOR.replace("900.anchor1 0 0 0.5", "900.anchor1 0 0 0.4"),
     )
     .unwrap();
     let listed: Vec<String> = (changes(&world, &new).iter())
@@ -169,82 +177,82 @@ fn intents_are_in_the_world_file_and_their_tolerances_in_the_directors() {
     let looser = parse_files(&text, &DIRECTOR.replace("0.02", "0.5")).unwrap();
     assert!(changes(&world, &looser).is_empty());
 
-    // What the world file may not hold, and what the two files must agree on.
-    for (bad_world, director, want) in [
+    // Intent lines, including a single anchor, cannot enter from the world.
+    for bad_world in [
+        "900.tolerance 0.5",
+        "world.joint_tolerance 3",
+        "950.fixed 300",
+        "902.intent hold 300 301",
+        "900.anchor1 0 0 0.4",
+        "901.anchor2 0 0 1",
+    ] {
+        let err = parse_files(&format!("{bad_world}\n{text}"), DIRECTOR)
+            .unwrap_err()
+            .to_string();
+        let key = bad_world.split_once(' ').unwrap().0;
+        assert!(
+            err.contains(&format!(
+                "`{key}` is the director's and is not taken from the world file"
+            )),
+            "{err}"
+        );
+    }
+    for (director, want) in [
         (
-            "900.tolerance 0.5\n",
-            DIRECTOR,
-            "`900.tolerance` is the director's and is not taken from the world file",
-        ),
-        (
-            "world.joint_tolerance 3\n",
-            DIRECTOR,
-            "`world.joint_tolerance` is the director's",
-        ),
-        ("950.fixed 300\n", DIRECTOR, "`950.fixed` is the director's"),
-        (
-            "902.intent hold 300 301\n",
-            DIRECTOR,
+            "900.tolerance 1\n901.tolerance 1\n902.intent hold 300 301\n",
             "intent 902 has no `902.tolerance` in the director's file",
         ),
+        ("900.tolerance 0.02\n", "intent 901 has no `901.tolerance`"),
         (
-            "",
-            "900.tolerance 0.02\n",
-            "intent 901 has no `901.tolerance`",
-        ),
-        (
-            "",
             "900.tolerance 0.02\n901.tolerance 0.005\n902.tolerance 1\n",
-            "`902.tolerance` is for an intent that is not in the world file",
+            "`902.tolerance` has no matching `902.intent`",
         ),
         (
-            "",
             "900.tolerance 0\n901.tolerance 0.005\n",
             "must be greater than 0",
         ),
         (
-            "",
             "900.tolerance 0.02\n901.tolerance 0.005\n300.position 0 0 0\n",
-            "`300.position` is not a tolerance or a `fixed` line",
+            "`300.position` is not a tolerance, intent, anchor or `fixed` line",
         ),
         (
-            "",
             "900.tolerance 0.02\n900.tolerance 0.03\n901.tolerance 1\n",
             "`900.tolerance` is given twice",
         ),
         (
-            "902.intent grab 300 301\n",
-            "900.tolerance 1\n901.tolerance 1\n902.tolerance 1\n",
+            "902.intent grab 300 301\n900.tolerance 1\n901.tolerance 1\n902.tolerance 1\n",
             "unknown intent `grab`",
         ),
         (
-            "902.intent hold 300 77\n",
-            "900.tolerance 1\n901.tolerance 1\n902.tolerance 1\n",
+            "902.intent hold 300 77\n900.tolerance 1\n901.tolerance 1\n902.tolerance 1\n",
             "missing body 77",
         ),
         (
-            "300.intent hold 300 301\n",
-            "900.tolerance 1\n901.tolerance 1\n300.tolerance 1\n",
-            "300",
+            "300.intent hold 300 301\n900.tolerance 1\n901.tolerance 1\n300.tolerance 1\n",
+            "stable ID 300 is used twice",
+        ),
+        (
+            "900.tolerance 1\n901.tolerance 1\n302.anchor1 1 1 1\n",
+            "`302.anchor1` has no matching `302.intent`",
         ),
     ] {
-        let err = parse_files(&format!("{text}{bad_world}"), director)
+        let err = parse_files(&text, &format!("{INTENTS}{director}"))
             .unwrap_err()
             .to_string();
         assert!(err.contains(want), "`{err}` should contain `{want}`");
     }
-    // A world file alone is enough only if it asks nothing of the director.
     assert!(
-        parse(&text)
+        parse(&format!("{INTENTS}{text}"))
             .unwrap_err()
             .to_string()
             .contains("in the director's file")
     );
+    assert!(parse(&text).unwrap().intents.is_empty());
 }
 
 #[test]
 fn fixed_lines_mark_values_of_the_world_file() {
-    let text = format!("{}{INTENTS}", to_text(&chaos()));
+    let text = to_text(&chaos());
     let director = format!("{DIRECTOR}950.fixed 300.position 301 900.anchor1 world.gravity\n");
     let world = parse_files(&text, &director).unwrap();
     assert_eq!(world.fixed.len(), 1);
@@ -291,8 +299,8 @@ fn fixed_lines_mark_values_of_the_world_file() {
 #[test]
 fn a_view_is_data_in_the_world_file() {
     let text = format!(
-        "{}\n960.view 45\n960.position 0 2 6\n960.target 0 0.5 0\n",
-        to_text(&chaos())
+        "{}\n960.view 45\n960.position 0 2 6\n960.target 0 0.5 0\nworld.complete\n",
+        to_text(&chaos()).strip_suffix("world.complete\n").unwrap()
     );
     let world = parse(&text).unwrap();
     assert_eq!(world.scene.views.len(), 1);
@@ -347,7 +355,7 @@ fn a_view_is_data_in_the_world_file() {
         ),
         ("300.view 45\n", "300"),
     ] {
-        let err = parse(&format!("{text}{bad}")).unwrap_err().to_string();
+        let err = parse(&format!("{bad}{text}")).unwrap_err().to_string();
         assert!(err.contains(want), "`{err}` should contain `{want}`");
     }
 }
@@ -381,6 +389,7 @@ value.speed 2.5
 
 61.label SPEED {speed} OF {top}
 61.position 0 3 0
+world.complete
 ";
 
 #[test]
@@ -506,9 +515,306 @@ fn bad_values_labels_and_colours_are_refused_with_the_line() {
 /// nothing, so the file is refused.
 #[test]
 fn an_intent_that_names_one_body_twice_is_refused() {
-    let world = format!("{GAME}\n80.intent touch 10 10\n");
-    let err = parse_files(&world, "80.tolerance 0.01\n")
-        .unwrap_err()
-        .to_string();
-    assert!(err.contains("80") && err.contains("twice"), "{err}");
+    for kind in ["hold", "touch", "plant"] {
+        let director = format!("80.intent {kind} 10 10\n80.tolerance 0.01\n");
+        let err = parse_files(GAME, &director).unwrap_err().to_string();
+        assert!(err.contains("intent 80 names body 10 twice"), "{err}");
+    }
+}
+
+#[test]
+fn the_end_marker_must_be_a_line_on_its_own_at_the_end() {
+    for text in [
+        "",
+        "  ",
+        "# world.complete",
+        "1.body static\n1.shape ball 1\n",
+        "world.complete yes",
+        "world.complete\nvalue.a 0",
+        "world.complete\nworld.complete",
+    ] {
+        assert!(parse(text).is_err(), "{text:?}");
+    }
+    assert_eq!(
+        parse(GAME).unwrap(),
+        parse(&GAME.replace('\n', "\r\n")).unwrap()
+    );
+    assert_eq!(
+        parse("world.complete").unwrap(),
+        World::of(Scene::default())
+    );
+}
+
+#[test]
+fn a_capsule_uses_the_same_length_for_the_world_and_the_contact_surface() {
+    let source = "1.body static\n1.shape box 4 1 4\n1.position 0 -0.5 0\n\
+                  2.body dynamic\n2.shape capsule 0.25 1\n2.position 0 1 0\nworld.complete\n";
+    let w = parse(source).unwrap();
+    assert_eq!(parse(&to_text(&w)).unwrap(), w);
+    assert_eq!(Scene::parse(&w.scene.to_text()).unwrap(), w.scene);
+    let mut k = kernel::Kernel::new(&w.scene);
+    let gap = k.gap(1, 2).unwrap();
+    assert!((gap - 0.25).abs() < 0.00001, "{gap}");
+    for bad in [
+        "capsule 0 1",
+        "capsule 1 -0.02",
+        "capsule inf 4",
+        "capsule 1",
+    ] {
+        assert!(
+            parse(&source.replace("capsule 0.25 1", bad)).is_err(),
+            "{bad}"
+        );
+    }
+}
+
+#[test]
+fn sounds_must_exist_and_use_valid_unique_names() {
+    let base = std::path::Path::new("../../scenes/sound");
+    let text = std::fs::read_to_string(base.join("game.world")).unwrap();
+    let good = store::parse_in(base, &text, "12.fixed sound.high").unwrap();
+    assert_eq!(good.sounds.len(), 2);
+    assert_eq!(good.sounds["high"].rate.get(), 24_000);
+    assert_eq!(
+        good,
+        store::parse_in(base, &to_text(&good), &director_text(&good)).unwrap()
+    );
+    for (from, to, want) in [
+        ("high.wav", "absent.wav", "cannot open"),
+        ("sound.high", "sound.low", "given twice"),
+        ("sound.high", "sound.7", "invalid sound name"),
+        ("low.wav", "../low.wav", "local relative"),
+        ("high.wav", "game.world", "local .wav"),
+    ] {
+        let err = store::parse_in(base, &text.replace(from, to), "")
+            .unwrap_err()
+            .to_string();
+        assert!(err.contains(want), "{err}");
+    }
+}
+
+#[test]
+fn the_director_can_drive_a_hold_without_publishing_a_second_copy() {
+    let path = "../../scenes/stand.world".as_ref();
+    let w = store::load(path).unwrap();
+    let text = to_text(&w);
+    let director = director_text(&w);
+    assert!(!text.contains("drive ") && !text.contains("26.joint"));
+    assert!(director.contains("30.drive 26\n"));
+    assert_eq!(parse_files(&text, &director).unwrap(), w);
+    let driven = w.scene.joints.iter().find(|j| j.id == 26).unwrap();
+    assert_eq!((driven.body1, driven.body2), (14, 17));
+    let grip = w.intents.iter().find(|i| i.id == 30).unwrap();
+    assert_eq!(
+        (driven.anchor1, driven.anchor2),
+        (grip.anchor1, grip.anchor2)
+    );
+    assert!(parse_files(&format!("30.drive 26\n{text}"), &director).is_err());
+    for bad in [
+        "30.drive 20",
+        "30.drive 10",
+        "30.drive 30",
+        "32.drive 26",
+        "30.drive rotten",
+    ] {
+        let wrong = director.replace("30.drive 26", bad);
+        assert!(parse_files(&text, &wrong).is_err(), "{bad}");
+    }
+}
+
+#[test]
+fn solver_resolution_is_bounded_editable_and_replayed() {
+    use kernel::{Input, Kernel, Snapshot};
+    let text =
+        "world.substeps 24\n10.body dynamic\n10.shape ball 1\n10.position 0 3 0\nworld.complete\n";
+    for bad in ["0", "49", "-1", "1.5", "3 4", "2\nworld.substeps 4"] {
+        assert!(parse(&text.replace("24", bad)).is_err(), "{bad}");
+    }
+    let fine = parse(text).unwrap();
+    let normal = parse(&text.replace("world.substeps 24\n", "")).unwrap();
+    assert_eq!(changes(&normal, &fine)[0].key, "world.substeps");
+    let mut game = Kernel::new(&normal.scene);
+    game.step(Input::default());
+    let edit = edits(&normal.scene, &fine.scene);
+    assert_eq!(edit.len(), 1);
+    game.apply(&edit).unwrap();
+    assert_eq!(game.structure().substeps.count(), 24);
+    game.step(Input::default());
+    let snap = game.snapshot().to_text();
+    assert!(snap.contains("edit 1 substeps 24"));
+    let mut copy = Kernel::restore(&Snapshot::parse(&snap).unwrap()).unwrap();
+    assert_eq!(copy.structure().substeps.count(), 24);
+    assert_eq!(copy.state_hash(), game.state_hash());
+    game.apply(&edits(&fine.scene, &normal.scene)).unwrap();
+    assert_eq!(game.structure().substeps, normal.scene.substeps);
+}
+
+#[test]
+fn an_edit_to_the_capsule_arm_survives_the_replay_format() {
+    let w = store::load("../../scenes/stand.world".as_ref()).unwrap();
+    let mut game = kernel::Kernel::new(&w.scene);
+    game.apply(&[Edit::parse("set 12 capsule 0.071 0.54", 1).unwrap()])
+        .unwrap();
+    game.step(kernel::Input::default());
+    let mut copy =
+        kernel::Kernel::restore(&kernel::Snapshot::parse(&game.snapshot().to_text()).unwrap())
+            .unwrap();
+    assert_eq!(copy.structure(), game.structure());
+    assert_eq!(copy.state_hash(), game.state_hash());
+}
+
+#[test]
+fn roughness_is_a_visual_value_with_range_diff_and_director_protection() {
+    let source = "2.body dynamic\n2.shape ball 1\n2.roughness 0.1875\nworld.complete\n";
+    let w = parse_files(source, "3.fixed 2.roughness").unwrap();
+    assert!(w.fixed_by("2.roughness").is_some());
+    assert_eq!(parse_files(&to_text(&w), &director_text(&w)).unwrap(), w);
+    for value in ["-0.01", "1.01", "inf", "NaN", "half", "0 1"] {
+        let err = parse(&source.replace("0.1875", value))
+            .unwrap_err()
+            .to_string();
+        assert!(
+            err.contains("line 3") && err.contains("2.roughness"),
+            "{err}"
+        );
+    }
+    for value in ["0", "1"] {
+        let next = parse_files(&source.replace("0.1875", value), "3.fixed 2.roughness").unwrap();
+        let delta = changes(&w, &next);
+        assert_eq!(delta.len(), 1);
+        assert_eq!(
+            delta[0].to_string(),
+            format!("~ 2.roughness 0.1875 -> {value}")
+        );
+        assert!(edits(&w.scene, &next.scene).is_empty());
+    }
+    assert!(parse(&source.replace("2.roughness", "1.roughness")).is_err());
+}
+
+const CONTACT_FIXTURE: &str = "world.contacts fresh
+1.body static
+1.shape box 6 0.12 16
+1.position 0 -0.06 5
+2.body dynamic
+2.shape box 0.145 0.09 0.286
+2.mass 1.2
+2.position 0 0.11 5
+2.velocity 0.2 0 0.7
+2.angular_velocity 1 0.25 1
+world.complete
+";
+
+#[test]
+fn contact_refresh_is_optional_protected_and_replayed() {
+    use kernel::{ContactMode, Input, Kernel, Snapshot};
+    let text = CONTACT_FIXTURE;
+    for bad in [
+        "",
+        "smart",
+        "0",
+        "fresh cached",
+        "fresh\nworld.contacts cached",
+    ] {
+        assert!(parse(&text.replace("fresh", bad)).is_err(), "{bad}");
+    }
+    let fresh = parse(text).unwrap();
+    let normal = parse(&text.replace("world.contacts fresh\n", "")).unwrap();
+    assert_eq!(parse(&text.replace("fresh", "cached")).unwrap(), normal);
+    assert!(!to_text(&normal).contains("world.contacts"));
+    assert_eq!(parse(&to_text(&fresh)).unwrap(), fresh);
+    let locked = parse_files(text, "9.fixed world.contacts\n").unwrap();
+    assert_eq!(
+        locked.fixed_by("world.contacts").as_deref(),
+        Some("fixed by 9")
+    );
+    let delta = changes(&normal, &fresh);
+    assert_eq!(delta.len(), 1);
+    assert_eq!(delta[0].key, "world.contacts");
+    let mut old = Kernel::new(&normal.scene);
+    let mut game = Kernel::new(&fresh.scene);
+    let mut live = Kernel::new(&normal.scene);
+    let mut back = Kernel::new(&fresh.scene);
+    let on = edits(&normal.scene, &fresh.scene);
+    let off = edits(&fresh.scene, &normal.scene);
+    assert_eq!(on.len(), 1);
+    assert_eq!(off.len(), 1);
+    let mut different = 0;
+    for tick in 1..=90 {
+        if tick == 2 {
+            live.apply(&on).unwrap();
+            back.apply(&off).unwrap();
+        }
+        for k in [&mut old, &mut game, &mut live, &mut back] {
+            k.step(Input::default());
+        }
+        assert_eq!(game.state_hash(), live.state_hash(), "on at {tick}");
+        assert_eq!(old.state_hash(), back.state_hash(), "off at {tick}");
+        different += usize::from(game.state_hash() != old.state_hash());
+    }
+    assert!(different > 0, "editing contacts changed no motion");
+    for (world, kind, line) in [
+        (&mut game, ContactMode::Fresh, "contacts fresh"),
+        (&mut live, ContactMode::Fresh, "edit 1 contacts fresh"),
+        (&mut back, ContactMode::Cached, "edit 1 contacts cached"),
+    ] {
+        let snap = world.snapshot().to_text();
+        assert!(snap.contains(line));
+        let mut copy = Kernel::restore(&Snapshot::parse(&snap).unwrap()).unwrap();
+        assert_eq!(copy.structure().contacts, kind);
+        for _ in 0..30 {
+            assert_eq!(copy.state_hash(), world.state_hash());
+            copy.step(Input::default());
+            world.step(Input::default());
+        }
+    }
+}
+
+#[test]
+fn switching_contacts_replays_the_moving_body_in_both_directions() {
+    use kernel::{Input, Kernel, Snapshot};
+    use std::collections::BTreeSet;
+
+    let fresh = parse(CONTACT_FIXTURE).unwrap();
+    let cached = parse(&CONTACT_FIXTURE.replace("fresh", "cached")).unwrap();
+    for (before, after) in [(&fresh, &cached), (&cached, &fresh)] {
+        let mut original = Kernel::new(&before.scene);
+        let mut unchanged = Kernel::new(&before.scene);
+        for _ in 0..9 {
+            original.step(Input::default());
+            unchanged.step(Input::default());
+        }
+        original.apply(&edits(&before.scene, &after.scene)).unwrap();
+        for _ in 0..2 {
+            original.step(Input::default());
+            unchanged.step(Input::default());
+        }
+        let text = original.snapshot().to_text();
+        let kind = after.scene.contacts;
+        assert!(text.contains(&format!("edit 9 contacts {}", kind.word())));
+        let mut copy = Kernel::restore(&Snapshot::parse(&text).unwrap()).unwrap();
+        assert_eq!(copy.tick(), 11);
+        assert_eq!(copy.structure().contacts, kind);
+        let mut states = BTreeSet::new();
+        let mut diverged = false;
+        for tick in 11..=101 {
+            assert_eq!(
+                copy.state_hash(),
+                original.state_hash(),
+                "{kind:?} at {tick}"
+            );
+            states.insert(copy.state_hash());
+            diverged |= unchanged.state_hash() != copy.state_hash();
+            if tick < 101 {
+                for k in [&mut original, &mut copy, &mut unchanged] {
+                    k.step(Input::default());
+                }
+            }
+        }
+        println!(
+            "{kind:?} reproduced 90 ticks, {} distinct states",
+            states.len()
+        );
+        assert!(states.len() > 20, "replayed a stationary body");
+        assert!(diverged, "editing contacts at tick 9 changed no motion");
+    }
 }

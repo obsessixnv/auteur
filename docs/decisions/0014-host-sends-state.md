@@ -1,6 +1,6 @@
 # 0014: Networking: the host sends state
 
-Status: **built** (item 4 of the director's second list). Replaces [0010](0010-m5-network-design.md). Date: 2026-12-11.
+Status: **built** (item 4 of the director's second list). Replaces [0010](0010-two-peers.md). Date: 2026-12-11.
 
 The director decided: *the host simulates, clients show the host's world smoothed, and each client predicts only its own body. The run-ahead design in decision 0010 is replaced. Keep whole-world hash comparison as a debug check only.* How it is done is recorded here.
 

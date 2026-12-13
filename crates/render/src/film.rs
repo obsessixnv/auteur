@@ -1,7 +1,7 @@
 //! A film: one picture per tick in a directory, and one video file of them
 //! if `ffmpeg` is on this machine.
 
-use crate::{Colours, Label, Renderer, Result, Size, View};
+use crate::{Label, Looks, Renderer, Result, Size, View};
 use kernel::{BodyState, Scene};
 use std::{
     path::{Path, PathBuf},
@@ -43,14 +43,14 @@ impl Film {
 
     /// Draws the world at `tick` and saves it as `tick_NNNNNN.png`. Ticks
     /// must come one after the other.
-    pub fn shot(
+    pub fn shot<'a>(
         &mut self,
         tick: u64,
         scene: &Scene,
         bodies: &[BodyState],
         view: &View,
         labels: &[Label],
-        colours: &Colours,
+        looks: impl Into<Looks<'a>>,
     ) -> Result<&Path> {
         let first = *self.first_tick.get_or_insert(tick);
         if tick != first + self.pictures.len() as u64 {
@@ -61,9 +61,11 @@ impl Film {
         // The clock is read to report the cost of drawing, not to draw.
         let start = Instant::now();
         let path = self.dir.join(format!("tick_{tick:06}.png"));
-        self.renderer
-            .frame(scene, bodies, view, labels, colours)?
-            .save(&path)?;
+        let picture =
+            self.renderer
+                .frame(scene, bodies, view, labels, looks.into().at_tick(tick))?;
+        picture.save(&path)?;
+        self.renderer.recycle(picture);
         let took = start.elapsed();
         self.spent += took;
         self.worst = self.worst.max(took);
@@ -102,18 +104,38 @@ impl Film {
     /// Writes `film.mp4` in the directory from the pictures, if `ffmpeg` is
     /// on this machine. `Ok(None)` if it is not.
     pub fn video(&self) -> Result<Option<PathBuf>> {
+        self.video_with_soundtrack(None)
+    }
+
+    /// The caller aligns the beginning of the audio to the first picture.
+    pub fn video_with_soundtrack(&self, track: Option<&Path>) -> Result<Option<PathBuf>> {
         let Some(first) = self.first_tick else {
             return Ok(None);
         };
         let out = self.dir.join("film.mp4");
-        let run = Command::new("ffmpeg")
+        let mut command = Command::new("ffmpeg");
+        command
             .args(["-y", "-loglevel", "error", "-framerate"])
             .arg(kernel::TICKS_PER_SECOND.to_string())
             .arg("-start_number")
             .arg(first.to_string())
             .arg("-i")
-            .arg(self.dir.join("tick_%06d.png"))
-            .args(["-frames:v", &self.pictures.len().to_string()])
+            .arg(self.dir.join("tick_%06d.png"));
+        if let Some(path) = track {
+            // -frames:v can stop muxing before the last audio packet.
+            // Limit both streams to the same time interval instead.
+            let seconds = self.pictures.len() as f64 / f64::from(kernel::TICKS_PER_SECOND);
+            command
+                .arg("-i")
+                .arg(path)
+                .args([
+                    "-map", "0:v:0", "-map", "1:a:0", "-c:a", "aac", "-b:a", "192k", "-t",
+                ])
+                .arg(seconds.to_string());
+        } else {
+            command.args(["-frames:v", &self.pictures.len().to_string()]);
+        }
+        let run = command
             .args(["-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18"])
             .arg(&out)
             .stdin(Stdio::null())

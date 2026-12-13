@@ -1,0 +1,12 @@
+# Open the dome and lead the middle and inner rings.
+90 1 +open
+96 1 -open
+120 1 +middle_left
+206 1 -middle_left
+231 1 +inner_right
+298 1 -inner_right
+342 1 +outer_left
+383 1 -outer_left
+# Nudge the slipping outer gem right while the plate is exposing.
+529 1 +outer_right
+535 1 -outer_right

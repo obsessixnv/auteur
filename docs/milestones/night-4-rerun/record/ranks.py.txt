@@ -1,0 +1,42 @@
+import os,re,sys
+from pathlib import Path
+from collections import defaultdict
+logs=Path(os.environ['LOGDIR'])
+docs=Path('docs/milestones')
+report=(docs/'night-3-report.md').read_text()
+def timing(path):
+    s=path.read_text()
+    table={}
+    total=0
+    sums=defaultdict(float)
+    for match in re.finditer(r'^([a-z0-9]+)\n\$ .*? profile .*?\n(simulation .*?\n.*?profile replays agree at tick (\d+))\s*$',s,re.M|re.S):
+        case,record,ticks=match.groups()
+        order=[(k.split('/')[-1],float(t)) for k,t in re.findall(r'^system (\S+) ([.\d]+) us/tick',record,re.M)]
+        assert len(order) in [17,18]
+        bodies=re.search('bodies (\\d+) measured',record)[1]
+        rate=re.search('median ([.\\d]+) high',record)[1]
+        mean,p95=re.search('render 60 frames mean ([.\\d]+) p95 ([.\\d]+)',record).groups()
+        for key,time in order:sums[key]+=int(ticks)*time
+        total+=int(ticks)
+        line='| '+' | '.join([case,bodies,ticks,rate,mean,p95,*[f'{k} {v:.2f}' for k,v in order[:3]]])+' |'
+        assert line in s,line
+        if path.name=='night-3-performance.txt':assert line in report
+        table[case]=[k for k,_ in order[:3]]
+    aggregate=sorted(sums,key=sums.get,reverse=True)[:3]
+    recorded='Slowest over '+str(total)+' ticks\n'+'\n'.join(f'{k} {sums[k]/total:.3f} us/tick' for k in aggregate)
+    assert recorded in s,recorded
+    print(path.name,len(table),'rows and aggregate reconstructed from raw timers')
+    return table,aggregate
+def compare(base,repeat):
+    ref,expected=timing(docs/('night-3-'+base+'.txt'))
+    cur,observed=timing(logs/('profile-'+repeat+'.log'))
+    assert ref.keys()==cur.keys()
+    print('Aggregate',expected,'vs',observed,'same',expected==observed)
+    diff=[k for k in ref if ref[k]!=cur[k]]
+    print('Changed top-three ordering',len(diff),'of',len(ref))
+    for k in diff:print(k,ref[k],'vs',cur[k])
+compare('performance','original-fixtures')
+compare('games-performance','games')
+compare('scale','scale')
+compare('scale','scale-quiet')
+if 'early' not in sys.argv:compare('performance','4657f2a')

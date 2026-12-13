@@ -1,5 +1,8 @@
 //! `eng`: command-line front end of the kernel.
 
+mod highlight;
+mod profile;
+
 use kernel::{InputLog, Kernel, Result, Scene, Snapshot};
 use script::RuleDir;
 use std::{
@@ -16,12 +19,19 @@ usage:
   eng fork <scene> --at-tick T [--inputs <log>] --out <file>
   eng resume <snapshot> --ticks N [--inputs <log>] --hashes <out>
   eng film <world> --ticks N [--inputs <log>] --out <dir> [--view ID] [--size WxH] [--hashes <out>]
+  eng highlight <world> --inputs <log> --out <dir> [--ticks N] [--rules <dir>] [--view ID] [--seconds N] [--include result]
+  eng rebuild <file.recipe>
   eng bench <scene> --ticks N
+  eng profile <scene> --ticks N [--frames N] [--inputs <log>] [--rules <dir>]
   eng play <world> [--rules <dir>] [--keys <file>] [--record <log>] [--inputs <log>] [--for N]
-  eng live <world> [--inputs <log>] [--rules <dir>]
+  eng host <world> [--players N] [--port N] [--rules <dir>] [--inputs <log>] [--record <log>] [--for N]
+  eng join [--port N] [--inputs <log>] [--keys <file>]
+  eng live <world> [--inputs <log>] [--rules <dir>] [--timings <file>]
   eng mcp <world> [--inputs <log>] [--rules <dir>]
   eng diff <old world> <new world>
   eng review <old world> <new world> --ticks N --out <page.html> [--every K]
+  eng decide <review-id> approve|reject
+  eng choose <queue-id> <option-number>
   eng convert <scene> --out <world>
 
 review runs both world files for N ticks and writes one HTML page that plays
@@ -36,6 +46,22 @@ world as the file gives it, tick_00000N.png the world after N ticks. If ffmpeg
 is on the machine it also writes film.mp4. Pictures are 640x360 unless --size
 says otherwise. It prints the paths, and the cost per picture to standard error.
 
+rebuild runs the local shapes provider and validates a sibling .gltf
+before replacing it. The prompts are star N, crystal N and prism N.
+
+highlight selects the five seconds with the most new contacts and fastest
+motion. --ticks N can trim a play recording and is required for other logs.
+Change the duration with --seconds N. Add --include result to require the
+first won or lost outcome and a full second with the same result and score.
+The cut keeps source ticks, view, labels and sound. It accepts --size and
+--hashes as for film.
+The selection is saved in highlight.txt and audible cues in soundtrack.wav.
+
+host waits for 2 to 4 players including the host (default 2) on 127.0.0.1
+(default port 43179). Each window takes its own player-1 inputs. Guests take
+seats in connection order. Only the host needs the world and rules. Use
+--pad 0..3 or --pad off. Defaults are 0 in play, off for host, 0 to 2 by
+guest seat in join.
 play opens a window and runs the world in it at 60 ticks a second, drawn from
 a view of the world file (the first, or --view ID; --size as for film). The
 keyboard gives named actions to player 1: arrows or WASD give left, right, up
@@ -55,6 +81,9 @@ E ticks (default 0 = never). See docs/decisions/0002.
 run, snapshot, resume, bench, live and mcp also take --rules <dir>: run the
 rules in the TypeScript files of that directory.
 
+live --timings <file> records the time inside each command in nanoseconds,
+including sync and ticks, excluding the input and output pipes.
+
 live and mcp keep one world running and take the same commands. live reads
 them from standard input, one per line, and every answer ends with a line that
 starts with `ok` or `error`; `quit` ends it. mcp is an MCP server on standard
@@ -62,7 +91,7 @@ input and output, with one tool per command. The commands:
 ";
 
 mod play;
-mod review;
+use mcp::review;
 
 fn usage() -> String {
     format!("{USAGE}{}", mcp::help())
@@ -111,11 +140,19 @@ impl Args {
     }
 
     /// A new world at tick 0 from the scene file argument.
-    fn kernel(&self) -> Result<Kernel> {
-        Ok(Kernel::with_epoch_ticks(
-            &load_scene(&self.file()?)?,
-            self.epoch()?,
-        ))
+    fn session(&self) -> Result<Session> {
+        let path = self.file()?;
+        let (scene, sounds) = if path.extension().is_some_and(|e| e == "world") {
+            let world = store::load(&path)?;
+            (world.scene, Some(world.sounds))
+        } else {
+            (Scene::load(&path)?, None)
+        };
+        Session::new(
+            Kernel::with_epoch_ticks(&scene, self.epoch()?),
+            self,
+            sounds,
+        )
     }
 
     fn epoch(&self) -> Result<u64> {
@@ -156,10 +193,20 @@ struct Session {
     kernel: Kernel,
     inputs: InputLog,
     rules: Option<RuleDir>,
+    sounds: Option<store::sound::Sounds>,
 }
 
 impl Session {
-    fn new(kernel: Kernel, args: &Args) -> Result<Self> {
+    fn new(kernel: Kernel, args: &Args, sounds: Option<store::sound::Sounds>) -> Result<Self> {
+        Self::with_inputs(kernel, args, sounds, args.inputs()?)
+    }
+
+    fn with_inputs(
+        kernel: Kernel,
+        args: &Args,
+        sounds: Option<store::sound::Sounds>,
+        inputs: InputLog,
+    ) -> Result<Self> {
         let rules = match args.opt("rules") {
             Some(dir) => {
                 // The compiler's output goes to a directory of this process.
@@ -170,26 +217,41 @@ impl Session {
         };
         Ok(Session {
             kernel,
-            inputs: args.inputs()?,
+            inputs,
             rules,
+            sounds,
         })
     }
 
     /// Runs the rules, then one tick, with the input of the log.
     fn step(&mut self) -> Result<()> {
-        self.step_with(self.inputs.at(self.kernel.tick()))
+        for event in self.step_with(self.inputs.at(self.kernel.tick()))? {
+            println!("{event}");
+        }
+        Ok(())
     }
 
     /// Runs the rules, then one tick, with this input.
-    fn step_with(&mut self, input: kernel::Input) -> Result<()> {
-        if let Some(rules) = &mut self.rules {
+    fn step_with(&mut self, input: kernel::Input) -> Result<Vec<script::Sound>> {
+        let cues = self.run_rules(&input)?;
+        self.kernel.step(input);
+        Ok(cues)
+    }
+
+    fn run_rules(&mut self, input: &kernel::Input) -> Result<Vec<script::Sound>> {
+        let cues = if let Some(rules) = &mut self.rules {
             rules
                 .rules()
-                .run(&mut self.kernel, &input)
-                .map_err(|e| format!("at tick {}: {e}", self.kernel.tick()))?;
-        }
-        self.kernel.step(input);
-        Ok(())
+                .run_with_sounds(&mut self.kernel, input, |name| {
+                    self.sounds
+                        .as_ref()
+                        .is_none_or(|bank| bank.contains_key(name))
+                })
+                .map_err(|e| format!("at tick {}: {e}", self.kernel.tick()))?
+        } else {
+            Vec::new()
+        };
+        Ok(cues)
     }
 
     fn steps(&mut self, ticks: u64) -> Result<()> {
@@ -267,6 +329,7 @@ fn session_options(args: &Args) -> Result<mcp::Options> {
 /// standard output.
 fn live(args: &Args) -> Result<()> {
     let mut session = mcp::Session::new(session_options(args)?)?;
+    let mut timings = args.opt("timings").map(std::fs::File::create).transpose()?;
     let stdout = std::io::stdout();
     for line in std::io::stdin().lines() {
         let line = line?;
@@ -274,8 +337,15 @@ fn live(args: &Args) -> Result<()> {
             "" => continue,
             "quit" => break,
             command => {
+                let started = std::time::Instant::now();
+                let answer = session.execute(command);
+                let elapsed = started.elapsed();
+                if let Some(file) = &mut timings {
+                    writeln!(file, "{} {command}", elapsed.as_nanos())?;
+                    file.flush()?;
+                }
                 let mut stdout = stdout.lock();
-                writeln!(stdout, "{}", session.execute(command).text())?;
+                writeln!(stdout, "{}", answer.text())?;
                 stdout.flush()?;
             }
         }
@@ -296,53 +366,106 @@ fn main_inner() -> Result<()> {
     match cmd.as_str() {
         "run" => {
             args.allow(&["ticks", "inputs", "hashes", "epoch", "rules"])?;
-            let mut session = Session::new(args.kernel()?, &args)?;
+            let mut session = args.session()?;
             let hashes = session.hashes(args.num("ticks")?)?;
             write_file(args.req("hashes")?, &hashes)
         }
         "snapshot" => {
             args.allow(&["at-tick", "inputs", "out", "epoch", "rules"])?;
-            let mut session = Session::new(args.kernel()?, &args)?;
+            let mut session = args.session()?;
             session.steps(args.num("at-tick")?)?;
             write_file(args.req("out")?, &session.kernel.snapshot().to_text())
         }
         "fork" => {
             args.allow(&["at-tick", "inputs", "out", "epoch", "rules"])?;
-            let mut session = Session::new(args.kernel()?, &args)?;
+            let mut session = args.session()?;
             session.steps(args.num("at-tick")?)?;
             let fork = session.kernel.cold_fork();
             write_file(args.req("out")?, &fork.snapshot().to_text())
         }
-        "film" => {
-            args.allow(&["ticks", "inputs", "out", "rules", "view", "size", "hashes"])?;
+        "film" | "highlight" => {
+            let mut options = vec!["ticks", "inputs", "out", "rules", "view", "size", "hashes"];
+            if cmd == "highlight" {
+                options.extend(["seconds", "include"]);
+            }
+            args.allow(&options)?;
             let world = store::load(&args.file()?)?;
             let view = view_of(&world, &args)?;
             let size = size_of(&args)?;
-            let ticks = args.num("ticks")?;
-            let mut session = Session::new(Kernel::new(&world.scene), &args)?;
-            let mut film = render::Film::new(args.req("out")?.as_ref(), size)?
+            let out_dir = Path::new(args.req("out")?);
+            let (inputs, span) = if cmd == "highlight" {
+                let (inputs, span) = highlight::recording(&args)?;
+                (inputs, Some(span))
+            } else {
+                (args.inputs()?, None)
+            };
+            let mut session = Session::with_inputs(
+                Kernel::new(&world.scene),
+                &args,
+                Some(world.sounds.clone()),
+                inputs,
+            )?;
+            let cut = if let Some(span) = span {
+                let found = highlight::find(&args, &mut session, view, span)?;
+                session.kernel = Kernel::new(&world.scene);
+                Some(found)
+            } else {
+                None
+            };
+            let (start, ticks) = match &cut {
+                Some(c) => (c.first, c.last),
+                None => (0, args.num("ticks")?),
+            };
+            let mut film = render::Film::new(out_dir, size)?
                 .ok_or("this machine cannot draw: no film was made")?;
-            // The world as the file gives it, then after each tick.
             let mut hashes = String::new();
             for tick in 0..=ticks {
                 if tick > 0 {
-                    session.step()?;
+                    if let Some(c) = &cut {
+                        let cues = session.step_with(session.inputs.at(tick - 1))?;
+                        c.check_cues(tick - 1, &cues)?;
+                        if tick >= start {
+                            for cue in cues {
+                                println!("{cue}");
+                            }
+                        }
+                    } else {
+                        session.step()?;
+                    }
                 }
-                writeln!(hashes, "{tick} {:016x}", session.kernel.state_hash())?;
+                let hash = session.kernel.state_hash();
+                if let Some(c) = &cut
+                    && c.hashes[tick as usize] != hash
+                {
+                    return Err(format!("highlight replay diverged at tick {tick}").into());
+                }
+                if tick < start {
+                    continue;
+                }
+                writeln!(hashes, "{tick} {hash:016x}")?;
                 let bodies = session.kernel.bodies();
                 // A rule may have moved the view.
                 let scene = session.kernel.structure();
                 let seen = (scene.views.iter().find(|v| v.id == view))
                     .ok_or_else(|| format!("view {view} is no longer in the world"))?;
-                film.shot(tick, scene, &bodies, seen, &world.labels, &world.colours)?;
+                film.shot(tick, scene, &bodies, seen, &world.labels, &world)?;
             }
             if let Some(out) = args.opt("hashes") {
                 write_file(out, &hashes)?;
             }
+            let mut track = None;
+            if let Some(c) = &cut {
+                track = c.soundtrack(out_dir, &world.sounds)?;
+                std::fs::write(out_dir.join("highlight.txt"), &c.description)?;
+                print!("{}", c.description);
+            }
             for picture in film.pictures() {
                 println!("{}", picture.display());
             }
-            match film.video()? {
+            if let Some(path) = &track {
+                println!("{}", path.display());
+            }
+            match film.video_with_soundtrack(track.as_deref())? {
                 Some(video) => println!("{}", video.display()),
                 None => eprintln!("ffmpeg is not on this machine: no film.mp4 was made"),
             }
@@ -354,18 +477,32 @@ fn main_inner() -> Result<()> {
             );
             Ok(())
         }
+        "rebuild" => {
+            args.allow(&[])?;
+            let built = store::model::rebuild(&args.file()?)?;
+            println!(
+                "rebuilt {} triangles {} hash {:016x}",
+                built.file.display(),
+                built.triangles,
+                built.hash
+            );
+            Ok(())
+        }
         "play" => play::play(&args),
+        "host" => play::host(&args),
+        "join" => play::join(&args),
         "resume" => {
             args.allow(&["ticks", "inputs", "hashes", "rules"])?;
             let kernel = Kernel::restore(&Snapshot::load(&args.file()?)?)?;
-            let mut session = Session::new(kernel, &args)?;
+            let mut session = Session::new(kernel, &args, None)?;
             let hashes = session.hashes(args.num("ticks")?)?;
             write_file(args.req("hashes")?, &hashes)
         }
+        "profile" => profile::run(&args),
         "bench" => {
             args.allow(&["ticks", "epoch", "inputs", "rules"])?;
             let ticks = args.num("ticks")?;
-            let mut session = Session::new(args.kernel()?, &args)?;
+            let mut session = args.session()?;
             // Wall-clock time is read here, outside the simulation, to measure it.
             let start = std::time::Instant::now();
             session.steps(ticks)?;
@@ -377,7 +514,7 @@ fn main_inner() -> Result<()> {
             Ok(())
         }
         "live" => {
-            args.allow(&["inputs", "epoch", "rules"])?;
+            args.allow(&["inputs", "epoch", "rules", "timings"])?;
             live(&args)
         }
         "diff" => {
@@ -409,7 +546,7 @@ fn main_inner() -> Result<()> {
             let [old, new] = args.positional.as_slice() else {
                 return Err("expected two world files: the old one and the new one".into());
             };
-            let (page, id) = review::page(&review::Options {
+            let options = review::Options {
                 old: old.as_ref(),
                 new: new.as_ref(),
                 ticks: args.num("ticks")?,
@@ -423,23 +560,41 @@ fn main_inner() -> Result<()> {
                 },
                 inputs: args.inputs()?,
                 rules: args.opt("rules").map(Path::new),
-            })?;
-            // The page is written without the outer tags of an HTML file, so
-            // that it can also be put inside another page. A file to open in
-            // a browser gets them here.
-            let page = match args.opt("form").unwrap_or("file") {
-                "file" => format!(
-                    "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n\
-                     <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n\
-                     <style>body {{ margin: 0 }}</style>\n</head>\n<body>\n{page}</body>\n</html>\n"
-                ),
-                "fragment" => page,
+            };
+            let page = review::page(
+                &options,
+                &store::load(options.old)?,
+                &store::load(options.new)?,
+            )?;
+            let html = match args.opt("form").unwrap_or("file") {
+                "file" => page.file(),
+                "fragment" => page.fragment.clone(),
                 other => {
                     return Err(format!("--form: `{other}` is not `file` or `fragment`").into());
                 }
             };
-            write_file(args.req("out")?, &page)?;
-            println!("review {id}");
+            write_file(args.req("out")?, &html)?;
+            page.remember()?;
+            for sound in page.sound_lines() {
+                println!("{sound}");
+            }
+            println!("review {}", page.id);
+            Ok(())
+        }
+        "choose" => {
+            args.allow(&[])?;
+            let [id, number] = args.positional.as_slice() else {
+                return Err("expected eng choose <queue-id> <option-number>".into());
+            };
+            println!("{}", review::choose(id, number.parse()?)?.display());
+            Ok(())
+        }
+        "decide" => {
+            args.allow(&[])?;
+            let [id, decision] = args.positional.as_slice() else {
+                return Err("expected eng decide <review-id> approve|reject".into());
+            };
+            println!("{}", review::decide(id, decision)?.display());
             Ok(())
         }
         "mcp" => {

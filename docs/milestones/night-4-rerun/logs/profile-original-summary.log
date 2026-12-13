@@ -1,0 +1,15 @@
+original-fixtures 13 cases, 7700 ticks
+chaos bde7fe51b1c2f508 low 877.9 median 956.6 mean 4.038 p95 4.563 serial ms 5.083 timers 17
+sway 04748f2a358604e1 low 586.1 median 607.3 mean 4.263 p95 4.779 serial ms 5.91 timers 18
+handle c3b6cbe851fc5ec9 low 8198.1 median 8580.4 mean 5.317 p95 10.133 serial ms 5.434 timers 17
+reach 2a248c84bdf64cdc low 5174.7 median 7295.4 mean 5.221 p95 8.09 serial ms 5.358 timers 17
+peers a4c71165544ff884 low 6458.7 median 6555.4 mean 6.607 p95 14.624 serial ms 6.76 timers 17
+local eacaa3baea4d22c1 low 3373.8 median 4593.5 mean 4.313 p95 5.077 serial ms 4.531 timers 18
+models 788ed4584b361072 low 7133.1 median 7348.5 mean 5.312 p95 6.438 serial ms 5.448 timers 17
+chimes 8a24d43852a547b9 low 2252.3 median 4212.3 mean 4.247 p95 4.883 serial ms 4.484 timers 18
+chase b5bc6f291a08ced5 low 2105.0 median 2684.9 mean 4.486 p95 4.911 serial ms 4.858 timers 18
+grid e0a439fd765f2370 low 2863.4 median 4284.4 mean 4.184 p95 5.045 serial ms 4.417 timers 18
+topple 108ea1b9793880f0 low 1259.3 median 1826.3 mean 3.668 p95 4.115 serial ms 4.216 timers 18
+menu 9f9999b5891bf942 low 2763.8 median 3895.9 mean 4.265 p95 4.813 serial ms 4.522 timers 18
+skywire d6cbbff39755427d low 1328.7 median 1460.8 mean 3.552 p95 4.16 serial ms 4.237 timers 18
+lowest three-run minimum 586.1 maximum frame p95 14.624

@@ -37,6 +37,8 @@ pub struct BodyPatch {
     pub driven: Option<Option<f32>>,
     /// The player whose input drives the body.
     pub player: Option<u32>,
+    pub mass: Option<Option<f32>>,
+    pub load: Option<Option<u32>>,
 }
 
 impl BodyPatch {
@@ -58,6 +60,8 @@ impl BodyPatch {
             angular_velocity: changed(old.angular_velocity, new.angular_velocity),
             driven: changed(old.driven, new.driven),
             player: changed(old.player, new.player),
+            mass: changed(old.mass, new.mass),
+            load: changed(old.load, new.load),
         }
     }
 
@@ -75,18 +79,26 @@ impl BodyPatch {
         set(&mut b.angular_velocity, self.angular_velocity);
         set(&mut b.driven, self.driven);
         set(&mut b.player, self.player);
+        set(&mut b.mass, self.mass);
+        set(&mut b.load, self.load);
     }
 }
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Edit {
     Gravity([f32; 3]),
+    Substeps(crate::Substeps),
+    Contacts(crate::ContactMode),
     /// Adds a body. Its ID must be unused.
     Body(SceneBody),
     /// Changes values of the body with this ID.
     Set(u64, BodyPatch),
     /// Adds a joint, or replaces the joint with the same ID.
     Joint(SceneJoint),
+    /// Change a servo goal without touching its gains or moving either body.
+    Motor(u64, f32, f32),
+    /// Change the relative orientation and rate requested from a ball motor.
+    BallMotor(u64, [f32; 4], [f32; 3]),
     /// Removes a body, a joint or a view. A body that a joint names cannot
     /// be removed.
     Remove(u64),
@@ -97,6 +109,10 @@ pub enum Edit {
     Declare(String, Option<f64>),
     /// Adds a view, or replaces the view with the same ID.
     View(View),
+    /// Replace or dismiss a rule-declared control.
+    Control(String, Option<crate::Control>),
+    /// A finite visual event, with no physics counterpart.
+    Effect(crate::Effect),
     /// States the outcome.
     Outcome(Outcome),
 }
@@ -108,12 +124,21 @@ impl Edit {
         match self {
             Edit::Set(_, p) => {
                 p.kind.is_none()
+                    && p.mass.is_none()
+                    && p.load.is_none()
                     && p.player.is_none()
                     && p.shape.is_none()
                     && p.position.is_none()
                     && p.rotation.is_none()
             }
-            Edit::Value(..) | Edit::Declare(..) | Edit::View(_) | Edit::Outcome(_) => true,
+            Edit::Motor(..)
+            | Edit::BallMotor(..)
+            | Edit::Value(..)
+            | Edit::Declare(..)
+            | Edit::View(_)
+            | Edit::Effect(_)
+            | Edit::Control(..)
+            | Edit::Outcome(_) => true,
             _ => false,
         }
     }
@@ -123,12 +148,21 @@ impl Edit {
     pub fn to_text(&self) -> String {
         match self {
             Edit::Gravity(g) => format!("gravity{}", scene::nums(g)),
+            Edit::Substeps(n) => format!("substeps {}", n.count()),
+            Edit::Contacts(mode) => format!("contacts {}", mode.word()),
             Edit::Body(b) => format!("body {}", scene::body_line(b)),
+            Edit::BallMotor(id, q, v) => {
+                format!("ball_motor {id}{}{}", scene::nums(q), scene::nums(v))
+            }
+            Edit::Motor(id, angle, speed) => format!("motor {id} {angle} {speed}"),
             Edit::Joint(j) => format!("joint {}", scene::joint_line(j)),
             Edit::Remove(id) => format!("remove {id}"),
             Edit::Value(name, value) => format!("value {name} {value}"),
             Edit::Declare(name, Some(value)) => format!("declare {name} {value}"),
             Edit::Declare(name, None) => format!("undeclare {name}"),
+            Edit::Effect(e) => e.line(),
+            Edit::Control(name, Some(c)) => c.line(name),
+            Edit::Control(name, None) => format!("dismiss {name}"),
             Edit::View(v) => format!("view {}", scene::view_line(v)),
             Edit::Outcome(o) => format!("outcome {}", scene::outcome_line(o)),
             Edit::Set(id, p) => {
@@ -150,6 +184,16 @@ impl Edit {
                         write!(o, " {name}{}", scene::nums(v)).unwrap();
                     }
                 }
+                match p.mass {
+                    Some(Some(m)) => write!(o, " mass {m}").unwrap(),
+                    Some(None) => o.push_str(" automass"),
+                    None => {}
+                }
+                match p.load {
+                    Some(Some(n)) => write!(o, " load {n}").unwrap(),
+                    Some(None) => o.push_str(" unload"),
+                    None => {}
+                }
                 match p.driven {
                     Some(Some(s)) => write!(o, " driven{}", scene::nums(&[s])).unwrap(),
                     Some(None) => o.push_str(" undriven"),
@@ -168,12 +212,19 @@ impl Edit {
         let mut t = Tokens::new(line, line_number);
         let edit = match t.word()? {
             "gravity" => Edit::Gravity(t.arr()?),
+            "substeps" => Edit::Substeps(crate::Substeps::parse(&mut t)?),
+            "contacts" => Edit::Contacts(crate::ContactMode::parse(&mut t)?),
             "body" => Edit::Body(scene::parse_body(&mut t)?),
+            "ball_motor" => Edit::BallMotor(t.u64()?, scene::parse_rotation(&mut t)?, t.arr()?),
+            "motor" => Edit::Motor(t.u64()?, t.f32()?, t.f32()?),
             "joint" => Edit::Joint(scene::parse_joint(&mut t)?),
             "remove" => Edit::Remove(t.u64()?),
             "value" => Edit::Value(t.name()?.to_string(), t.f64()?),
             "declare" => Edit::Declare(t.name()?.to_string(), Some(t.f64()?)),
             "undeclare" => Edit::Declare(t.name()?.to_string(), None),
+            "control" => Edit::Control(t.name()?.to_owned(), Some(crate::Control::parse(&mut t)?)),
+            "dismiss" => Edit::Control(t.name()?.to_owned(), None),
+            "effect" => Edit::Effect(crate::Effect::parse(&mut t)?),
             "view" => Edit::View(scene::parse_view(&mut t)?),
             "outcome" => Edit::Outcome(scene::parse_outcome(&mut t)?),
             "set" => {
@@ -182,13 +233,19 @@ impl Edit {
                 while let Some(key) = t.it.next() {
                     match key {
                         "static" | "dynamic" => p.kind = Some(scene::parse_kind(&t, key)?),
-                        "box" | "ball" => p.shape = Some(scene::parse_shape(&mut t, key)?),
+                        "box" | "ball" | "capsule" => {
+                            p.shape = Some(scene::parse_shape(&mut t, key)?)
+                        }
                         "at" => p.position = Some(t.arr()?),
                         "rot" => p.rotation = Some(scene::parse_rotation(&mut t)?),
                         "vel" => p.linear_velocity = Some(t.arr()?),
                         "angvel" => p.angular_velocity = Some(t.arr()?),
                         "driven" => p.driven = Some(Some(t.f32()?)),
                         "undriven" => p.driven = Some(None),
+                        "mass" => p.mass = Some(Some(t.f32()?)),
+                        "automass" => p.mass = Some(None),
+                        "load" => p.load = Some(Some(scene::parse_player(&mut t)?)),
+                        "unload" => p.load = Some(None),
                         "player" => p.player = Some(scene::parse_player(&mut t)?),
                         w => return Err(t.err(&format!("unknown body field `{w}`"))),
                     }
@@ -210,6 +267,8 @@ impl Scene {
         let view_at = |s: &Scene, id: u64| s.views.binary_search_by_key(&id, |v| v.id);
         match edit {
             Edit::Gravity(g) => self.gravity = *g,
+            Edit::Substeps(n) => self.substeps = *n,
+            Edit::Contacts(mode) => self.contacts = *mode,
             Edit::Body(b) => match (body_at(self, b.id), joint_at(self, b.id)) {
                 (Err(at), Err(_)) if view_at(self, b.id).is_err() => {
                     self.bodies.insert(at, b.clone())
@@ -237,6 +296,18 @@ impl Scene {
                     None => return Err(format!("the world has no value `{name}`").into()),
                 }
             }
+            Edit::Effect(e) => self.emit(*e)?,
+            Edit::Control(name, control) => {
+                if !scene::is_name(name) {
+                    return Err("invalid control name".into());
+                }
+                if let Some(value) = control {
+                    value.validate()?;
+                    self.controls.insert(name.clone(), value.clone());
+                } else {
+                    self.controls.remove(name);
+                }
+            }
             Edit::View(v) => {
                 if body_at(self, v.id).is_ok() || joint_at(self, v.id).is_ok() {
                     return Err(format!("stable ID {} is already used", v.id).into());
@@ -260,6 +331,28 @@ impl Scene {
                 Ok(at) => patch.apply_to(&mut self.bodies[at]),
                 Err(_) => return Err(format!("there is no body {id}").into()),
             },
+            Edit::BallMotor(id, q, v) => {
+                let at = joint_at(self, *id).map_err(|_| format!("no joint {id}"))?;
+                let joint = &mut self.joints[at];
+                let mut m = joint
+                    .ball_motor
+                    .ok_or_else(|| format!("joint {id} has no ball motor"))?;
+                m.target = *q;
+                m.rate = *v;
+                m.check(*id, joint.kind)?;
+                joint.ball_motor = Some(m);
+            }
+            Edit::Motor(id, angle, speed) => {
+                let at = joint_at(self, *id).map_err(|_| format!("no joint {id}"))?;
+                let joint = &mut self.joints[at];
+                let mut m = joint
+                    .motor
+                    .ok_or_else(|| format!("joint {id} has no motor"))?;
+                m.angle = *angle;
+                m.speed = *speed;
+                m.check(*id, joint.kind)?;
+                joint.motor = Some(m);
+            }
             Edit::Joint(j) => {
                 if body_at(self, j.id).is_ok() || view_at(self, j.id).is_ok() {
                     return Err(format!("stable ID {} is already used", j.id).into());
