@@ -3,7 +3,7 @@
 | Mission | 1 | 2 | 3 | 4 | 5 |
 | --- | --- | --- | --- | --- | --- |
 | A · A character that moves like a body | Passed | Passed | Passed | Not reached | Not reached |
-| B · Three playable game prototypes | Passed | Passed | Not reached | Not reached | Not reached |
+| B · Three playable game prototypes | Passed | Passed | Passed | Not reached | Not reached |
 | C · Make it look like a game | Passed | Passed | Not reached | Not reached | Not reached |
 | D · From one sentence to a playable game | Passed | Passed | Not reached | Not reached | Not reached |
 | E · No red left | Passed | Not reached | Not reached | Not reached | Not reached |
@@ -659,3 +659,52 @@ unattended. Undo by removing the optional ball motor module and its
 field and command. [0049](../decisions/0049-trail.md) is also provisional,
 chosen unattended. Undo by selecting the separate flat course and
 `stride` rules.
+
+### B3 · Passed
+
+[Courses, controls and play commands](../../games/PARTY.md) ·
+[Sundae Relay](night-4-films/b3-sundae.mp4) ·
+[Piggy Airlines](night-4-films/b3-piggy.mp4) ·
+[Tub Club](night-4-films/b3-tub.mp4) ·
+[Command output](night-4-courses.txt).
+
+**Sceptic's objection.** Three labels could hide one level. A string of
+sound names might produce no sound, and a menu might cut off half the
+instructions. Changed only the course selection in each easier winning
+recording. All six lost on the next course. Tested pointer clicks,
+including wrapping around the ends of the list. Checked every caption
+for unsupported letters, clipping and overlap with other controls on
+all fifteen plays. Inspected both menu and play pictures for each game.
+The Linux test listened to both selection notes from Bevy through a
+private ALSA output. These are scripted tests. A person still has to
+judge readability and difficulty in play. The preview films are silent.
+
+| Game | What gets harder | Scores at levels 1, 2 and 3 | Easier recording on 2 and 3 |
+| --- | --- | --- | --- |
+| Sundae Relay | 4, 8 and 16 throws. Pass it back, then rotate cooks. Less time before melting. | 454, 714, 1062 | Lost after 4 and 4 throws |
+| Piggy Airlines | 4, 8 and 16 gusts. Vary their duration, then sometimes hit twice from one direction. | 72, 40, 19 | Lost in the first gust both times |
+| Tub Club | 1, 3 and 8 baths. Swap the hoses together, then give players different connections. | 453, 449, 187 | Lost with 0 and 8 bubbles drained |
+
+A loader check first caught mixed-case names in Tub Club. Renamed both
+settings with lower-case letters and underscores. Rebuilding the three
+worlds, the generated sounds and the recordings left no differences.
+
+```text
+cargo test --locked --workspace --test levels -- --nocapture
+test three_courses_per_game ... ok
+cargo test --locked --workspace --test lobby --test party --test operators --no-fail-fast -- --nocapture
+10 passed, 0 failed
+python3 -B games/check_crews.py
+12/12 higher courses won by crews of two and three
+python3 -B games/check_party_sound.py
+sundae left 564 Hz right 815 Hz
+piggy left 300 Hz right 462 Hz
+tub left 562 Hz right 862 Hz
+python3 -B games/play_party.py target/debug/eng --levels
+12 windows, 9 wins, 3 losses, 12 cold replays matched
+eng film on level 3 in each game twice, 1295 identical PNGs
+```
+
+[0050](../decisions/0050-courses.md) is provisional, chosen unattended.
+Undo by restoring the party games from `da2c3d7` and removing the
+additional courses and generators.
