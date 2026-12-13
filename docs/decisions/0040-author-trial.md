@@ -24,3 +24,10 @@ scores or a nominal second player cannot earn a pass.
 
 Undo by omitting the recorder and using the direct MCP command. There
 is no change to the server or the engine.
+
+The first critic showed that a window and its replay could agree on
+the wrong state. Check the window hash against the saved MCP state
+before accepting the independently replayed capture. The negative
+control in [check_score.py](../milestones/night-4-authors/check_score.py)
+supplies two answers that agree with each other and differ from the
+author's original.

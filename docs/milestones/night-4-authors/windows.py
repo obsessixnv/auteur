@@ -31,10 +31,11 @@ def display(batch, index):
         result,end=END.search(proc.stdout),HASH.search(proc.stdout)
         assert result and end,proc.stdout
         assert (result[1],result[2],int(end[1]))==(answer,item["score"],item["ticks"])
+        assert end[2]==item["state"], (home.name,answer,end[2],item["state"])
         echoed=replay(game,dict(input=str(record),ticks=item["ticks"]),program)
         assert echoed==(answer,item["score"],item["ticks"],end[2]),echoed
         print(batch,home.name,answer,item["ticks"],item["score"],end[2],"capture matched",
-              "same as authored" if end[2]==item["state"] else "additional window input",flush=True)
+              "same as authored",flush=True)
 
 
 if __name__=="__main__":

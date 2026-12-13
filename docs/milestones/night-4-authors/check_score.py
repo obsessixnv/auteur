@@ -3,6 +3,8 @@ import json
 import shutil
 import tempfile
 from pathlib import Path
+from unittest.mock import patch
+import windows
 from score import candidates, check, revision
 from studio import HERE, ENG, ROOT
 
@@ -44,5 +46,33 @@ def attack():
             raise RuntimeError("swapped recording accepted")
 
 
+def wrong_window():
+    # A self-consistent window capture and replay can still be the
+    # wrong run. Simulate both answering with a different state.
+    data = json.loads((HERE / "first/01/score.json").read_text())
+    for name in ("won","lost"):
+        proof = data["observed"][name]
+        assert proof["state"] != "feed0000"
+    def forged_run(command, **_):
+        name = "won" if Path(command[command.index("--inputs")+1]).name == "win.log" else "lost"
+        observation = data["observed"][name]
+        answer = f'outcome {name} {observation["score"]}\nok tick {observation["ticks"]} hash feed0000\n'
+        return windows.sp.CompletedProcess(command, 0, stdout=answer)
+
+    def forged_replay(_, item, program):
+        name = next(a for a, record in data["observed"].items() if item["ticks"] == record["ticks"])
+        return name, item["score"], item["ticks"], "feed0000"
+
+    with patch.object(windows.sp,"run",forged_run), patch.object(windows,"replay",forged_replay):
+        try:
+            windows.display("first",1)
+        except AssertionError as error:
+            assert error.args[0][2] == "feed0000"
+            print("window and replay agreeing on the wrong hash rejected")
+        else:
+            raise RuntimeError("an unauthored window hash passed")
+
+
 if __name__ == "__main__":
     attack()
+    wrong_window()
