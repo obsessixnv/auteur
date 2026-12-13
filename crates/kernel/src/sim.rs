@@ -418,11 +418,16 @@ fn apply_edit(world: &mut World, edit: &Edit, scene: &Scene) {
         }
         Edit::Motor(id, angle, speed) => {
             let e = entity_of(world, *id).unwrap();
-            let body = world.get::<RevoluteJoint>(e).unwrap().body2;
+            let hinge = world.get::<RevoluteJoint>(e).unwrap();
+            let bodies = [hinge.body1, hinge.body2];
             let mut m = world.get_mut::<crate::Motor>(e).unwrap();
             m.angle = *angle;
             m.speed = *speed;
-            wake(world, body);
+            for body in bodies {
+                if world.get::<Sleeping>(body).is_some() {
+                    wake(world, body);
+                }
+            }
         }
         Edit::Body(b) => spawn_body(world, b),
         Edit::Set(id, p) => {
@@ -538,6 +543,26 @@ impl Kernel {
     /// Advances the world by one tick, applying `input` during it.
     pub fn step(&mut self, input: Input) {
         let world = self.app.world_mut();
+        // A sleeping island otherwise enters the solver only on the next
+        // tick. Even a single non-zero load sample must act immediately.
+        if input
+            .iter()
+            .any(|(_, key, _)| matches!(key, "force_x" | "force_y" | "force_z"))
+        {
+            let sleepers: Vec<_> = world
+                .query_filtered::<(Entity, &LoadStream), With<Sleeping>>()
+                .iter(world)
+                .filter(|(_, s)| {
+                    ["force_x", "force_y", "force_z"]
+                        .iter()
+                        .any(|key| input.held(s.0, key))
+                })
+                .map(|(e, _)| e)
+                .collect();
+            for entity in sleepers {
+                wake(world, entity);
+            }
+        }
         world.resource_mut::<CurrentInput>().0 = input.clone();
         world.resource_mut::<Time>().advance_by(TICK);
         world.run_schedule(SimTick);

@@ -105,6 +105,10 @@ pub(crate) fn configure(world: &mut World, scene: &crate::Scene) {
 pub(crate) fn add_systems(app: &mut App) {
     app.add_systems(
         SubstepSchedule,
+        clear_drive.before(SubstepSolverSystems::WarmStart),
+    );
+    app.add_systems(
+        SubstepSchedule,
         drive
             .after(SubstepSolverSystems::Relax)
             .before(XpbdSolverSystems::SolveConstraints),
@@ -116,6 +120,15 @@ pub(crate) fn add_systems(app: &mut App) {
             .before(SubstepSolverSystems::Damping)
             .run_if(resource_equals(Articulated(true))),
     );
+}
+
+/// The native motor warm start adds the previous tick's multiplier
+/// directly to velocity *outside* its torque clamp. Charge only the
+/// current, capped impulse. Contact warm starting remains enabled.
+fn clear_drive(mut hinges: Query<&mut RevoluteJoint, With<Motor>>) {
+    for mut j in &mut hinges {
+        j.motor.enabled = false;
+    }
 }
 
 /// Update the servo from this substep's integrated hinge frames. Avian
@@ -147,6 +160,7 @@ fn drive(
         let error = (m.angle - angle + PI).rem_euclid(TAU) - PI;
         let rate = (wb - wa).dot(axis);
         let torque = m.stiffness * error + m.damping * (m.speed - rate);
+        j.motor.enabled = true;
         j.motor.target_velocity = rate + torque.clamp(-m.max_torque, m.max_torque);
     }
 }

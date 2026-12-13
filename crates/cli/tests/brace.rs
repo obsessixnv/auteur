@@ -6,7 +6,8 @@ use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::path::Path;
 
-fn trial(sign: i32, powered: bool) -> f32 {
+fn trial(sign: i32, powered: bool, feedback: bool) -> f32 {
+    println!("powered {powered}, roll feedback {feedback}, sign {sign}");
     let dir = Path::new("../../scenes/body");
     let mut world = store::load(&dir.join("brace.world")).unwrap();
     let input = InputLog::load(&dir.join("push.log")).unwrap();
@@ -49,7 +50,11 @@ fn trial(sign: i32, powered: bool) -> f32 {
     }
     let rules = script::compile(
         &dir.join("balance"),
-        &Path::new(env!("CARGO_TARGET_TMPDIR")).join("balance"),
+        &Path::new(env!("CARGO_TARGET_TMPDIR")).join(if feedback {
+            "balance"
+        } else {
+            "balance-neutral"
+        }),
     )
     .unwrap();
     let mut rules = script::Rules::load(&rules).unwrap();
@@ -69,7 +74,7 @@ fn trial(sign: i32, powered: bool) -> f32 {
         assert_eq!(force, if (600..615).contains(&tick) { 100 } else { 0 });
         newton_ticks += force;
         sample.hold(2, "force_x", sign * force);
-        if powered {
+        if feedback {
             rules.run(&mut k, &sample).unwrap();
         }
         assert!(k.take_edits().iter().all(|e| matches!(e, Edit::Motor(..))));
@@ -175,13 +180,21 @@ fn trial(sign: i32, powered: bool) -> f32 {
     let traces = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/scale");
     std::fs::create_dir_all(&traces).unwrap();
     let side = if sign > 0 { "right" } else { "left" };
-    std::fs::write(traces.join(format!("brace-{side}.txt")), trace).unwrap();
+    if feedback {
+        std::fs::write(traces.join(format!("brace-{side}.txt")), trace).unwrap();
+    }
     low
 }
 
 #[test]
 fn thirty_seconds_standing_with_a_quarter_second_side_load() {
-    trial(1, true);
-    trial(-1, true);
-    assert!(trial(1, false) < 0.7);
+    trial(1, true, true);
+    trial(-1, true, true);
+    assert!(trial(1, false, false) < 0.7);
+}
+
+#[test]
+fn the_neutral_servos_also_recover_without_a_balance_rule() {
+    trial(1, true, false);
+    trial(-1, true, false);
 }

@@ -25,3 +25,21 @@ a state field or ignore a tick. The scale comparisons are still required.
 
 Undo by restoring the previous motor adapter and the matching joint
 setup from `474196b`. Keep the cross-system trace check to see any drift.
+
+## Round 1 correction
+
+The critic measured 6.03897 N·m against a 6 N·m cap at one substep.
+The motor warm start adds part of the previous multiplier before the
+clamped motor solve. The 1% reserve in 0037 did not cover it at
+one substep. Keep the reserve and apply the motor only in the capped
+solve. Clear its enabled flag during the warm start, then enable it
+with the computed target before solving. Contacts retain their own
+warm start. The test now obtains torque independently from the angular
+momentum of a cube at every supported resolution and switches resolutions
+under load. Restoring the native motor warm start would reintroduce
+the overshoot.
+
+A force applied to an already sleeping body also needs to wake the
+island before simulation begins. Wake sleeping bodies explicitly on
+nonzero loads or a drive command to either end of a joint. Reverting
+this wake change would lose the initial impulse after a long idle.
