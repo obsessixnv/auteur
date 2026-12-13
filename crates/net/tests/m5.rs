@@ -119,6 +119,9 @@ fn session(hostile: bool, ms: u32) -> Found {
     // The ticks after which each body had another moving body near it.
     let mut touched: BTreeMap<u64, Vec<u64>> = BTreeMap::new();
     let mut hashes = Vec::new();
+    let mut previous_contacts = Vec::new();
+    let mut beginnings = Vec::new();
+    let mut gaps = Vec::new();
 
     for frame in 0..FRAMES {
         if frame == SHOVED_AT {
@@ -129,6 +132,18 @@ fn session(hostile: bool, ms: u32) -> Found {
         host.frame(frame, &holds(1, frame), |_, _| Ok(())).unwrap();
         history.insert(host.tick(), host.world().bodies());
         hashes.push(host.world().state_hash());
+        // Independently collect new solver contacts. Repeating an event
+        // or reporting a near miss cannot fill the collision quota.
+        let contacts = host.world().touching();
+        for &(body1, body2) in &contacts {
+            if body1 >= 10 && !previous_contacts.contains(&(body1, body2)) {
+                let tick = host.tick();
+                beginnings.push(Event { tick, body1, body2 });
+                gaps.push((tick, body1, body2, host.world().gap(body1, body2).unwrap()));
+            }
+        }
+        previous_contacts = contacts;
+
         // IDs from 10 on are the moving bodies of this scene.
         let moving: Vec<&BodyState> = history[&host.tick()]
             .iter()
@@ -260,6 +275,10 @@ fn session(hostile: bool, ms: u32) -> Found {
     // Events come from the host: each client has the host's, in order, from
     // the tick it joined to as far as its link has brought them.
     let all = host.events().to_vec();
+    assert_eq!(all, beginnings);
+    if !hostile {
+        println!("{ms} ms: contacts (tick, pair, end-of-tick gap in m) {gaps:?}");
+    }
     for (i, client) in clients.iter().enumerate() {
         let got = client.as_ref().unwrap().events();
         assert!(!got.is_empty(), "client {i} heard of no event");

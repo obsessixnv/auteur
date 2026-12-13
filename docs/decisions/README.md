@@ -50,3 +50,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0044](0044-operators.md) | Gate game actions on a physical reach or lean from the player's figure. |
 | [0045](0045-loopback.md) | Give each local guest a seat and verify every guest's final frame against the host. |
 | [0046](0046-sky.md) | Give every view the same world-fixed sky and a warm key with cool fill. |
+| [0047](0047-join-history.md) | Preserve short gestures during a join and start a held stick on the first usable state. |

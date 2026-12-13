@@ -6,7 +6,7 @@
 | B · Three playable game prototypes | Passed | Passed | Not reached | Not reached | Not reached |
 | C · Make it look like a game | Passed | Passed | Not reached | Not reached | Not reached |
 | D · From one sentence to a playable game | Passed | Passed | Not reached | Not reached | Not reached |
-| E · No red left | Failed | Not reached | Not reached | Not reached | Not reached |
+| E · No red left | Passed | Not reached | Not reached | Not reached | Not reached |
 
 Started on 13 December 2026 on `night/4`, from `night/3` at `f06d633`.
 The original cutoff of 09:00 Europe/Prague, 08:00 UTC, is a checkpoint after the director asked to keep going. Game traffic stays on this machine. Only the working branch goes to the existing Git remote.
@@ -493,3 +493,47 @@ extra wait 6 ticks, wins 9/10
 
 [0040](../decisions/0040-author-trial.md) still governs the score.
 Omit the independent timing probe to undo the additional measurement.
+
+### E1 · Passed on the third change to admission in round 2
+
+A press of one through five ticks during a join always lasted one tick.
+The [new tests](../../crates/net/tests/jitter.rs) caught this before
+changing the [client](../../crates/net/src/client.rs). Keeping part of
+the round trip as input still missed a contact at 100 ms and missed
+two limits at 200 ms. Starting a continuous hold on the first usable
+world fixed 100 ms but left 200 ms at three events. Keeping both sides
+of a change of direction without replaying a truncated hold fixed all
+three delays. The seed, simulation, limits and host event code stayed
+fixed. [Command output](night-4-join-r2.txt) starts with the jitter
+test alone on the old build, then runs the full command below.
+
+**Sceptic's objection.** Four reported events could include duplicates
+or a near miss. [The test](../../crates/net/tests/m5.rs) now independently
+collects the start of every new dynamic contact from the solver on all
+900 ticks. Exact equality with the log is required. At 100 ms the four
+distinct pairs were 20/21, 11/13, 12/20 and 11/20 at ticks 1, 262,
+643 and 854. Their largest end-of-tick separation was 2.17 mm.
+
+```text
+cargo test --locked --workspace --test jitter --test m5 --test traffic --test link --no-fail-fast --test local -- --nocapture
+join hold lengths [1, 2, 3, 4, 5]
+40 ms: repeat identical, 900 hashes equal with hostile peer, 762 messages refused
+100 ms: repeat identical, 900 hashes equal with hostile peer, 762 messages refused
+200 ms: repeat identical, 900 hashes equal with hostile peer, 732 messages refused
+15 passed, 0 failed
+```
+
+| Each way | Others, m | Own alone, m | Own near, m | Shoved, m | Events |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 40 ms | 0.0430 | 0.0175 | 0.3674 | 0.5605 | 4 |
+| 100 ms | 0.0391 | 0.0422 | 0.4509 | 0.3449 | 4 |
+| 200 ms | 0.0319 | 0.0359 | 0.9526 | 0.7651 | 4 |
+
+The extra night 3 goal of 0.25 m near another moving body at 40 ms
+remains unmet. Limiting the remaining visual correction to 0.05 m
+instead of 0.25 m left 0.3674 m unchanged. Reverted that experiment
+and ran the tests again with the contact check.
+
+[0047](../decisions/0047-join-history.md) is provisional, chosen
+unattended. Undo by restoring the client's first-packet logic from
+`6bcde8f`.
