@@ -1,0 +1,10 @@
+a cove_mill
+z cove_cell
+s reef_mill
+x reef_cell
+d spit_mill
+c spit_cell
+u undo
+h hint
+space run
+r retry

@@ -54,3 +54,22 @@ See [the negative controls](../milestones/night-4-authors/check_score.py).
 Keep the original score script at the dispatch commit for comparison.
 Run both scripts over all ten. The old scorer is reproducible with a
 copy in `target` and the author checks directory in `PYTHONPATH`.
+
+## Inspecting a delivery after a failed author tape
+
+Keep the original score and the corrected replay parser's score. In
+rooms 09 and 10 the author added a scratch log beside a running
+verification. This caused an edit record before the final winning
+status. Both winning runs remain disqualified under the rule for
+unchanged files. Their initial two launches were clean.
+
+[Inspect these games separately](../milestones/night-4-authors/delivery.py).
+Reject changes to the rules, assets or either route. Require the exact
+reported outcomes, ticks, scores and hashes on both a fresh MCP
+server and a fresh live process. Give each only the game and its own
+input. Record these observations in a clearly marked score file so the
+same control, picture and window checks can run on a rejected delivery.
+An inspection earns no credit on the author test.
+
+Undo by omitting the independent delivery check and retaining the two
+failed results. The author files and their transcripts stay unchanged.

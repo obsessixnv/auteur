@@ -8,6 +8,12 @@
 | D · From one sentence to a playable game | Passed | Passed | Passed | Passed | Passed |
 | E · No red left | Passed | Passed | Passed | Passed | Passed |
 
+**D5 has two readings.** The original [one-author trial](../decisions/0070-unseen.md) passed.
+The extra [first two launches test](../decisions/0086-first-launches.md)
+**failed**. Eight of ten new rooms showed both outcomes immediately.
+One of those eight also had a shortcut through a bridge in that build.
+See [the stricter count](#round-9--ten-fresh-authors).
+
 Started on 13 December 2026 on `night/4`, from `night/3` at `f06d633`.
 The original cutoff of 09:00 Europe/Prague, 08:00 UTC, is a checkpoint after the director asked to keep going. Game traffic stays on this machine. Only the working branch goes to the existing Git remote.
 Each round takes the lowest unfinished rung of A through E in that order.
@@ -2546,3 +2552,54 @@ repeat 10/10 cold replay pairs, median 222.33 s
 python3 -B docs/milestones/night-4-authors/score.py new
 new 10/10 cold replay pairs, median 289.35 s
 ```
+
+### Round 9 · Ten fresh authors
+
+**D5, stricter follow-up. Failed.** All ten invitations used the same
+engine, guide and commit. Each author was alone with a different
+[unseen sentence](night-4-authors/strict-briefs.txt), the guide and MCP.
+No coaching, replacement author or second invitation. The
+[launch counter](night-4-authors/openings.py) counted the two startup
+errors. Room 02 reused body 210. In 03 the screw model's scale was below
+the allowed minimum. Each author fixed their own game during the session.
+
+A sceptic could point out that a win and a loss can both be true even if
+the player can cheat. In [Fanfare](night-4-authors/strict/04/NOTES.md)
+an extra recording passed the parade through both bridges on the first
+revision. The author independently repaired it. The same inputs now
+stop at the first one. [Compare the two frames](night-4-authors/strict/04/truss.png).
+This already limits the credible first-launch count to seven.
+
+```text
+python3 -B docs/milestones/night-4-authors/openings.py strict
+strict first two starts proved both endings for 8/10 games
+exit 1
+python3 -B docs/milestones/night-4-authors/timing.py strict --originals
+All 10 original room manifests, guide copies and transcripts matched
+Median of 10 first playable pairs 302.236358192 s
+frozen score.py from 3e2824b, strict
+strict 7/10 cold replay pairs
+exit 1
+python3 -B docs/milestones/night-4-authors/score.py strict
+09 failed 09 final files unproven
+10 failed 10 final files unproven
+strict 8/10 cold replay pairs
+exit 1
+python3 -B docs/milestones/night-4-authors/delivery.py --collect
+09 won 2 441 6619cac180f27133 independent MCP + live. Author channel 1974284 added ['test.log']
+09 lost 0 531 50b279fabad10af2 independent MCP + live. Author channel 1974960 added []
+10 won 3 349 17dc7ee14a509de9 independent MCP + live. Author channel 1977754 added ['replay_check.log']
+10 lost 2 1135 e853f579bb860d44 independent MCP + live. Author channel 1978066 added []
+Both final tapes remain uncertified. All four submitted outcomes independently replayed.
+```
+
+Rooms 09 and 10 both had clean first pairs. Both authors wrote an
+additional test log before reading their later winning status. Their
+delivery tapes therefore failed the unchanged-files test. The separate
+inspection checked the claimed results against the submitted files and
+did not change the score. [0086](../decisions/0086-first-launches.md)
+keeps the two measurements separate. Undo by leaving out the additional
+inspection. [0087](../decisions/0087-review-sound.md) adds the sounds
+the games requested to the review films. Undo by running `films.py strict`
+alone. Sample films include [Clockwork Quartet](night-4-authors/strict/06/win.mp4)
+and [Soup Stop](night-4-authors/strict/08/win.mp4).

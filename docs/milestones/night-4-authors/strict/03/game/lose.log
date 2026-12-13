@@ -1,0 +1,43 @@
+# The four keys are operated with the pointer. The space in a route feeds new paper.
+32 1 +pointer_inside +pointer_x=523 +pointer_y=112
+37 1 +pointer_click +pointer_down
+38 1 -pointer_click -pointer_down
+66 1 +pointer_inside +pointer_x=523 +pointer_y=163
+71 1 +pointer_click +pointer_down
+72 1 -pointer_click -pointer_down
+100 1 +pointer_inside +pointer_x=523 +pointer_y=214
+105 1 +pointer_click +pointer_down
+106 1 -pointer_click -pointer_down
+134 1 +pointer_inside +pointer_x=523 +pointer_y=265
+139 1 +pointer_click +pointer_down
+140 1 -pointer_click -pointer_down
+168 1 +pointer_inside +pointer_x=320 +pointer_y=330
+173 1 +pointer_click +pointer_down
+174 1 -pointer_click -pointer_down
+213 1 +pointer_inside +pointer_x=523 +pointer_y=214
+218 1 +pointer_click +pointer_down
+219 1 -pointer_click -pointer_down
+247 1 +pointer_inside +pointer_x=523 +pointer_y=265
+252 1 +pointer_click +pointer_down
+253 1 -pointer_click -pointer_down
+281 1 +pointer_inside +pointer_x=523 +pointer_y=163
+286 1 +pointer_click +pointer_down
+287 1 -pointer_click -pointer_down
+315 1 +pointer_inside +pointer_x=523 +pointer_y=112
+320 1 +pointer_click +pointer_down
+321 1 -pointer_click -pointer_down
+349 1 +pointer_inside +pointer_x=320 +pointer_y=330
+354 1 +pointer_click +pointer_down
+355 1 -pointer_click -pointer_down
+394 1 +pointer_inside +pointer_x=523 +pointer_y=265
+399 1 +pointer_click +pointer_down
+400 1 -pointer_click -pointer_down
+428 1 +pointer_inside +pointer_x=523 +pointer_y=214
+433 1 +pointer_click +pointer_down
+434 1 -pointer_click -pointer_down
+462 1 +pointer_inside +pointer_x=523 +pointer_y=112
+467 1 +pointer_click +pointer_down
+468 1 -pointer_click -pointer_down
+496 1 +pointer_inside +pointer_x=523 +pointer_y=163
+501 1 +pointer_click +pointer_down
+502 1 -pointer_click -pointer_down

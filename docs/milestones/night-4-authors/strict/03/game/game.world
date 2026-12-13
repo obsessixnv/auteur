@@ -1,0 +1,827 @@
+# Petal Press
+world.gravity 0 0 0
+9000.view 21.239311
+9000.position 0 0 24
+9000.target 0 0 0
+value.prints 0
+value.spoils 0
+value.order 1
+value.layer 0
+value.chain 0
+value.ready 0
+value.stroke 0
+value.hover 0
+value.repeat 0
+sound.sun sun.wav
+sound.fan fan.wav
+sound.leaf leaf.wav
+sound.bloom bloom.wav
+sound.good good.wav
+sound.bad bad.wav
+sound.won won.wav
+sound.lost lost.wav
+sound.feed feed.wav
+1.body static
+1.shape box 17.13104167 10.07708333 0.002
+1.position 0 0 -0.185
+1.colour 0.024 0.043 0.073
+2.body static
+2.shape box 15.85828125 8.81015625 0.002
+2.position 0 0 -0.165
+2.colour 0.055 0.185 0.21
+3.body static
+3.shape box 15.52403125 1.00479167 0.002
+3.position 0 3.74284896 -0.115
+3.colour 0.024 0.043 0.073
+4.body static
+4.shape box 15.41715625 0.9039375 0.002
+4.position 0 3.816625 -0.105
+4.colour 1 0.928 0.74
+10.body static
+10.shape box 0.02509375 0.02509375 0.002
+10.position -7.227 3.9648125 -0.09
+10.colour 1 0.52 0.008
+10.model models/disc50.gltf
+11.body static
+11.shape box 0.02509375 0.02509375 0.002
+11.position -6.925875 3.9648125 -0.09
+11.colour 0.95 0.065 0.044
+11.model models/disc50.gltf
+12.body static
+12.shape box 0.02509375 0.02509375 0.002
+12.position -7.227 3.6636875 -0.09
+12.colour 0.11 0.23 0.82
+12.model models/disc50.gltf
+13.body static
+13.shape box 0.02509375 0.02509375 0.002
+13.position -6.925875 3.6636875 -0.09
+13.colour 0.012 0.43 0.286
+13.model models/disc50.gltf
+8001.label PETAL PRESS
+8001.position -4.06311458 3.78891667 0.07
+8001.size 0.47361458
+8002.label PRINTS {prints}/3
+8002.position 1.29620833 3.78891667 0.07
+8002.size 0.34897917
+8003.label SPOILS {spoils}/2
+8003.position 5.48395833 3.78891667 0.07
+8003.size 0.34897917
+15.body static
+15.shape box 0.0501875 0.5520625 0.002
+15.position -1.12921875 3.81425 -0.09
+15.colour 0.36 0.26 0.18
+16.body static
+16.shape box 0.0501875 0.5520625 0.002
+16.position 3.38765625 3.81425 -0.09
+16.colour 0.36 0.26 0.18
+30.body static
+30.shape box 5.127625 6.1833125 0.002
+30.position -5.127625 -0.07540625 -0.13
+30.colour 0.024 0.043 0.073
+31.body static
+31.shape box 5.025 6.08025 0.002
+31.position -5.1255 0 -0.12
+31.colour 0.92 0.73 0.45
+32.body static
+32.shape box 4.71919167 4.76939583 0.002
+32.position -5.120825 0 -0.098
+32.colour 0.36 0.26 0.18
+33.body static
+33.shape box 4.61533333 4.6655 0.002
+33.position -5.117 0 -0.08
+33.colour 1 0.969 0.852
+34.body static
+34.shape box 0.20058333 0.03760938 0.002
+34.position -7.24607292 2.13119792 -0.07
+34.colour 0.36 0.26 0.18
+35.body static
+35.shape box 0.03760312 0.20055 0.002
+35.position -7.320075 2.0556375 -0.066
+35.colour 0.36 0.26 0.18
+36.body static
+36.shape box 0.20058333 0.03760938 0.002
+36.position -2.98367708 2.13119792 -0.07
+36.colour 0.36 0.26 0.18
+37.body static
+37.shape box 0.03760312 0.20055 0.002
+37.position -2.907975 2.0556375 -0.066
+37.colour 0.36 0.26 0.18
+38.body static
+38.shape box 0.20058333 0.03760938 0.002
+38.position -7.24607292 -2.13119792 -0.07
+38.colour 0.36 0.26 0.18
+39.body static
+39.shape box 0.03760312 0.20055 0.002
+39.position -7.320075 -2.0556375 -0.066
+39.colour 0.36 0.26 0.18
+40.body static
+40.shape box 0.20058333 0.03760938 0.002
+40.position -2.98367708 -2.13119792 -0.07
+40.colour 0.36 0.26 0.18
+41.body static
+41.shape box 0.03760312 0.20055 0.002
+41.position -2.907975 -2.0556375 -0.066
+41.colour 0.36 0.26 0.18
+42.body static
+42.shape box 0.02509375 0.02509375 0.002
+42.position -7.30228125 2.710125 -0.09
+42.colour 0.024 0.043 0.073
+42.model models/disc40.gltf
+44.body static
+44.shape box 0.02508437 0.02508437 0.002
+44.position -7.29955313 2.7091125 -0.081
+44.colour 0.44 0.62 0.62
+44.model models/disc18.gltf
+43.body static
+43.shape box 0.02509375 0.02509375 0.002
+43.position -2.93596875 2.710125 -0.09
+43.colour 0.024 0.043 0.073
+43.model models/disc40.gltf
+45.body static
+45.shape box 0.02508437 0.02508437 0.002
+45.position -2.93487187 2.7091125 -0.081
+45.colour 0.44 0.62 0.62
+45.model models/disc18.gltf
+70.body static
+70.shape box 5.127625 6.1833125 0.002
+70.position 0.35189583 -0.07540625 -0.13
+70.colour 0.024 0.043 0.073
+71.body static
+71.shape box 5.025 6.08025 0.002
+71.position 0.35175 0 -0.12
+71.colour 0.44 0.62 0.62
+72.body static
+72.shape box 4.71919167 4.76939583 0.002
+72.position 0.35142917 0 -0.098
+72.colour 0.024 0.043 0.073
+73.body static
+73.shape box 4.61533333 4.6655 0.002
+73.position 0.35116667 0 -0.08
+73.colour 1 0.969 0.852
+74.body static
+74.shape box 0.20058333 0.03760938 0.002
+74.position -1.78017708 2.13119792 -0.07
+74.colour 0.36 0.26 0.18
+75.body static
+75.shape box 0.03760312 0.20055 0.002
+75.position -1.8550875 2.0556375 -0.066
+75.colour 0.36 0.26 0.18
+76.body static
+76.shape box 0.20058333 0.03760938 0.002
+76.position 2.48221875 2.13119792 -0.07
+76.colour 0.36 0.26 0.18
+77.body static
+77.shape box 0.03760312 0.20055 0.002
+77.position 2.5570125 2.0556375 -0.066
+77.colour 0.36 0.26 0.18
+78.body static
+78.shape box 0.20058333 0.03760938 0.002
+78.position -1.78017708 -2.13119792 -0.07
+78.colour 0.36 0.26 0.18
+79.body static
+79.shape box 0.03760312 0.20055 0.002
+79.position -1.8550875 -2.0556375 -0.066
+79.colour 0.36 0.26 0.18
+80.body static
+80.shape box 0.20058333 0.03760938 0.002
+80.position 2.48221875 -2.13119792 -0.07
+80.colour 0.36 0.26 0.18
+81.body static
+81.shape box 0.03760312 0.20055 0.002
+81.position 2.5570125 -2.0556375 -0.066
+81.colour 0.36 0.26 0.18
+82.body static
+82.shape box 0.02509375 0.02509375 0.002
+82.position -1.83184375 2.710125 -0.09
+82.colour 0.024 0.043 0.073
+82.model models/disc40.gltf
+84.body static
+84.shape box 0.02508437 0.02508437 0.002
+84.position -1.83115937 2.7091125 -0.081
+84.colour 0.44 0.62 0.62
+84.model models/disc18.gltf
+83.body static
+83.shape box 0.02509375 0.02509375 0.002
+83.position 2.53446875 2.710125 -0.09
+83.colour 0.024 0.043 0.073
+83.model models/disc40.gltf
+85.body static
+85.shape box 0.02508437 0.02508437 0.002
+85.position 2.53352187 2.7091125 -0.081
+85.colour 0.44 0.62 0.62
+85.model models/disc18.gltf
+8004.label ORDER 0{order}
+8004.position -5.085125 2.692125 0.07
+8004.size 0.34897917
+8005.label SHEET {layer}/4
+8005.position 0.34897917 2.692125 0.07
+8005.size 0.34897917
+8006.label BACK TO FRONT
+8006.position -5.085125 -2.692125 0.07
+8006.size 0.27419792
+115.body static
+115.shape box 0.7525625 0.35119583 0.002
+115.position -1.07867292 -2.709225 -0.082
+115.colour 0.024 0.043 0.073
+119.body static
+119.shape box 0.65184167 0.25070833 0.002
+119.position -1.07804583 -2.70765 -0.068
+119.colour 0.055 0.185 0.21
+200.body static
+200.shape box 0.65135417 0.25052083 0.002
+200.position -11.02291667 -2.705625 -0.05
+200.colour 1 0.52 0.008
+201.body static
+201.shape box 0.65135417 0.25052083 0.002
+201.position -11.02291667 -2.705625 -0.05
+201.colour 0.11 0.23 0.82
+202.body static
+202.shape box 0.65135417 0.25052083 0.002
+202.position -11.02291667 -2.705625 -0.05
+202.colour 0.012 0.43 0.286
+203.body static
+203.shape box 0.65135417 0.25052083 0.002
+203.position -11.02291667 -2.705625 -0.05
+203.colour 0.95 0.065 0.044
+116.body static
+116.shape box 0.7525625 0.35119583 0.002
+116.position -0.12542708 -2.709225 -0.082
+116.colour 0.024 0.043 0.073
+120.body static
+120.shape box 0.65184167 0.25070833 0.002
+120.position -0.12535417 -2.70765 -0.068
+120.colour 0.055 0.185 0.21
+204.body static
+204.shape box 0.65135417 0.25052083 0.002
+204.position -11.02291667 -2.705625 -0.05
+204.colour 1 0.52 0.008
+205.body static
+205.shape box 0.65135417 0.25052083 0.002
+205.position -11.02291667 -2.705625 -0.05
+205.colour 0.11 0.23 0.82
+206.body static
+206.shape box 0.65135417 0.25052083 0.002
+206.position -11.02291667 -2.705625 -0.05
+206.colour 0.012 0.43 0.286
+207.body static
+207.shape box 0.65135417 0.25052083 0.002
+207.position -11.02291667 -2.705625 -0.05
+207.colour 0.95 0.065 0.044
+117.body static
+117.shape box 0.7525625 0.35119583 0.002
+117.position 0.82781875 -2.709225 -0.082
+117.colour 0.024 0.043 0.073
+121.body static
+121.shape box 0.65184167 0.25070833 0.002
+121.position 0.8273375 -2.70765 -0.068
+121.colour 0.055 0.185 0.21
+208.body static
+208.shape box 0.65135417 0.25052083 0.002
+208.position -11.02291667 -2.705625 -0.05
+208.colour 1 0.52 0.008
+209.body static
+209.shape box 0.65135417 0.25052083 0.002
+209.position -11.02291667 -2.705625 -0.05
+209.colour 0.11 0.23 0.82
+210.body static
+210.shape box 0.65135417 0.25052083 0.002
+210.position -11.02291667 -2.705625 -0.05
+210.colour 0.012 0.43 0.286
+211.body static
+211.shape box 0.65135417 0.25052083 0.002
+211.position -11.02291667 -2.705625 -0.05
+211.colour 0.95 0.065 0.044
+118.body static
+118.shape box 0.7525625 0.35119583 0.002
+118.position 1.78106458 -2.709225 -0.082
+118.colour 0.024 0.043 0.073
+122.body static
+122.shape box 0.65184167 0.25070833 0.002
+122.position 1.78002917 -2.70765 -0.068
+122.colour 0.055 0.185 0.21
+212.body static
+212.shape box 0.65135417 0.25052083 0.002
+212.position -11.02291667 -2.705625 -0.05
+212.colour 1 0.52 0.008
+213.body static
+213.shape box 0.65135417 0.25052083 0.002
+213.position -11.02291667 -2.705625 -0.05
+213.colour 0.11 0.23 0.82
+214.body static
+214.shape box 0.65135417 0.25052083 0.002
+214.position -11.02291667 -2.705625 -0.05
+214.colour 0.012 0.43 0.286
+215.body static
+215.shape box 0.65135417 0.25052083 0.002
+215.position -11.02291667 -2.705625 -0.05
+215.colour 0.95 0.065 0.044
+130.body static
+130.shape box 0.10028333 4.71331667 0.002
+130.position -2.08087917 0 -0.068
+130.colour 0.024 0.043 0.073
+132.body static
+132.shape box 0.05013125 4.66220625 0.002
+132.position -2.08044687 0 -0.063
+132.colour 0.18 0.36 0.37
+131.body static
+131.shape box 0.10028333 4.71331667 0.002
+131.position 2.7828625 0 -0.068
+131.colour 0.024 0.043 0.073
+133.body static
+133.shape box 0.05013125 4.66220625 0.002
+133.position 2.78228438 0 -0.063
+133.colour 0.18 0.36 0.37
+140.body static
+140.shape box 4.98375 0.299025 0.002
+140.position 0.3488625 6.97725 0.078
+140.colour 0.024 0.043 0.073
+141.body static
+141.shape box 4.633725 0.1993 0.002
+141.position 0.348775 6.9755 0.084
+141.colour 0.44 0.62 0.62
+142.body static
+142.shape box 4.33350625 0.07471562 0.002
+142.position 0.34867292 6.97345833 0.091
+142.colour 1 0.969 0.852
+143.body static
+143.shape box 0.24901042 0.44821875 0.002
+143.position -2.06678646 6.97229167 0.095
+143.colour 1 0.72 0.16
+144.body static
+144.shape box 0.24901042 0.44821875 0.002
+144.position 2.76401562 6.97229167 0.095
+144.colour 1 0.72 0.16
+150.body static
+150.shape box 4.524375 6.1833125 0.002
+150.position 5.47952083 -0.07540625 -0.13
+150.colour 0.024 0.043 0.073
+151.body static
+151.shape box 4.422 6.08025 0.002
+151.position 5.47725 0 -0.12
+151.colour 0.18 0.36 0.37
+152.body static
+152.shape box 4.06603125 0.52707812 0.002
+152.position 5.47157292 2.7106875 -0.095
+152.colour 1 0.72 0.16
+8007.label STAMPS
+8007.position 5.43410417 2.692125 0.07
+8007.size 0.32405208
+300.body static
+300.shape box 4.11759583 1.15493542 0.002
+300.position 5.47338958 1.65708125 -0.103
+300.colour 0.024 0.043 0.073
+301.body static
+301.shape box 3.96514167 1.00383333 0.002
+301.position 5.47089167 1.656325 -0.092
+301.colour 0.36 0.26 0.18
+302.body static
+302.shape box 3.96300208 0.95312708 0.002
+302.position 5.46793958 1.70559583 -0.079
+302.colour 1 0.928 0.74
+303.body static
+303.shape box 0.02505833 0.02505833 0.002
+303.position 4.00933333 1.70396667 -0.056
+303.colour 1 0.52 0.008
+303.model models/sunkey.gltf
+304.body static
+304.shape box 0.5263125 0.6015 0.002
+304.position 7.0425625 1.70425 -0.06
+304.colour 0.92 0.73 0.45
+8050.label SUN
+8050.position 5.60859375 1.69504167 0.07
+8050.size 0.34897917
+8060.label 1
+8060.position 7.00451042 1.69504167 0.07
+8060.size 0.299125
+305.body static
+305.shape box 4.16487083 1.10394167 0.002
+305.position -11.03941667 1.70609167 -0.086
+305.colour 0.85 1 0.46
+306.body static
+306.shape box 4.0314375 1.0451875 0.002
+306.position -10.94958333 1.69220833 0.11
+306.colour 0.055 0.185 0.21
+307.body static
+307.shape box 0.02487708 0.02487708 0.002
+307.position -10.94591667 1.69164167 0.118
+307.colour 1 0.52 0.008
+307.model models/sunkey.gltf
+308.body static
+308.shape box 0.17410312 0.07461562 0.002
+308.position -10.943625 1.6912875 0.123
+308.colour 1 0.928 0.74
+308.rotation 0 0 -0.36650123 0.93041757
+309.body static
+309.shape box 0.37303125 0.07460625 0.002
+309.position -10.94225 1.691075 0.126
+309.colour 1 0.928 0.74
+309.rotation 0 0 0.40673664 0.91354546
+320.body static
+320.shape box 4.11759583 1.15493542 0.002
+320.position 5.47338958 0.37660938 -0.103
+320.colour 0.024 0.043 0.073
+321.body static
+321.shape box 3.96514167 1.00383333 0.002
+321.position 5.47089167 0.3764375 -0.092
+321.colour 0.36 0.26 0.18
+322.body static
+322.shape box 3.96300208 0.95312708 0.002
+322.position 5.46793958 0.42639896 -0.079
+322.colour 1 0.928 0.74
+323.body static
+323.shape box 0.02505833 0.02505833 0.002
+323.position 4.00933333 0.42599167 -0.056
+323.colour 0.11 0.23 0.82
+323.model models/fankey.gltf
+324.body static
+324.shape box 0.5263125 0.6015 0.002
+324.position 7.0425625 0.4260625 -0.06
+324.colour 0.92 0.73 0.45
+8051.label FAN
+8051.position 5.60859375 0.42376042 0.07
+8051.size 0.34897917
+8061.label 2
+8061.position 7.00451042 0.42376042 0.07
+8061.size 0.299125
+325.body static
+325.shape box 4.16487083 1.10394167 0.002
+325.position -11.03941667 0.42652292 -0.086
+325.colour 0.85 1 0.46
+326.body static
+326.shape box 4.0314375 1.0451875 0.002
+326.position -10.94958333 0.42305208 0.11
+326.colour 0.055 0.185 0.21
+327.body static
+327.shape box 0.02487708 0.02487708 0.002
+327.position -10.94591667 0.42291042 0.118
+327.colour 0.11 0.23 0.82
+327.model models/fankey.gltf
+328.body static
+328.shape box 0.17410312 0.07461562 0.002
+328.position -10.943625 0.42282188 0.123
+328.colour 1 0.928 0.74
+328.rotation 0 0 -0.36650123 0.93041757
+329.body static
+329.shape box 0.37303125 0.07460625 0.002
+329.position -10.94225 0.42276875 0.126
+329.colour 1 0.928 0.74
+329.rotation 0 0 0.40673664 0.91354546
+340.body static
+340.shape box 4.11759583 1.15493542 0.002
+340.position 5.47338958 -0.9038625 -0.103
+340.colour 0.024 0.043 0.073
+341.body static
+341.shape box 3.96514167 1.00383333 0.002
+341.position 5.47089167 -0.90345 -0.092
+341.colour 0.36 0.26 0.18
+342.body static
+342.shape box 3.96300208 0.95312708 0.002
+342.position 5.46793958 -0.85279792 -0.079
+342.colour 1 0.928 0.74
+343.body static
+343.shape box 0.02505833 0.02505833 0.002
+343.position 4.00933333 -0.85198333 -0.056
+343.colour 0.012 0.43 0.286
+343.model models/leafkey.gltf
+344.body static
+344.shape box 0.5263125 0.6015 0.002
+344.position 7.0425625 -0.852125 -0.06
+344.colour 0.92 0.73 0.45
+8052.label LEAF
+8052.position 5.60859375 -0.84752083 0.07
+8052.size 0.34897917
+8062.label 3
+8062.position 7.00451042 -0.84752083 0.07
+8062.size 0.299125
+345.body static
+345.shape box 4.16487083 1.10394167 0.002
+345.position -11.03941667 -0.85304583 -0.086
+345.colour 0.85 1 0.46
+346.body static
+346.shape box 4.0314375 1.0451875 0.002
+346.position -10.94958333 -0.84610417 0.11
+346.colour 0.055 0.185 0.21
+347.body static
+347.shape box 0.02487708 0.02487708 0.002
+347.position -10.94591667 -0.84582083 0.118
+347.colour 0.012 0.43 0.286
+347.model models/leafkey.gltf
+348.body static
+348.shape box 0.17410312 0.07461562 0.002
+348.position -10.943625 -0.84564375 0.123
+348.colour 1 0.928 0.74
+348.rotation 0 0 -0.36650123 0.93041757
+349.body static
+349.shape box 0.37303125 0.07460625 0.002
+349.position -10.94225 -0.8455375 0.126
+349.colour 1 0.928 0.74
+349.rotation 0 0 0.40673664 0.91354546
+360.body static
+360.shape box 4.11759583 1.15493542 0.002
+360.position 5.47338958 -2.18433438 -0.103
+360.colour 0.024 0.043 0.073
+361.body static
+361.shape box 3.96514167 1.00383333 0.002
+361.position 5.47089167 -2.1833375 -0.092
+361.colour 0.36 0.26 0.18
+362.body static
+362.shape box 3.96300208 0.95312708 0.002
+362.position 5.46793958 -2.13199479 -0.079
+362.colour 1 0.928 0.74
+363.body static
+363.shape box 0.02505833 0.02505833 0.002
+363.position 4.00933333 -2.12995833 -0.056
+363.colour 0.95 0.065 0.044
+363.model models/bloomkey.gltf
+364.body static
+364.shape box 0.5263125 0.6015 0.002
+364.position 7.0425625 -2.1303125 -0.06
+364.colour 0.92 0.73 0.45
+8053.label BLOOM
+8053.position 5.60859375 -2.11880208 0.07
+8053.size 0.34897917
+8063.label 4
+8063.position 7.00451042 -2.11880208 0.07
+8063.size 0.299125
+365.body static
+365.shape box 4.16487083 1.10394167 0.002
+365.position -11.03941667 -2.13261458 -0.086
+365.colour 0.85 1 0.46
+366.body static
+366.shape box 4.0314375 1.0451875 0.002
+366.position -10.94958333 -2.11526042 0.11
+366.colour 0.055 0.185 0.21
+367.body static
+367.shape box 0.02487708 0.02487708 0.002
+367.position -10.94591667 -2.11455208 0.118
+367.colour 0.95 0.065 0.044
+367.model models/bloomkey.gltf
+368.body static
+368.shape box 0.17410312 0.07461562 0.002
+368.position -10.943625 -2.11410937 0.123
+368.colour 1 0.928 0.74
+368.rotation 0 0 -0.36650123 0.93041757
+369.body static
+369.shape box 0.37303125 0.07460625 0.002
+369.position -10.94225 -2.11384375 0.126
+369.colour 1 0.928 0.74
+369.rotation 0 0 0.40673664 0.91354546
+165.body static
+165.shape box 15.57620833 1.0551625 0.002
+165.position 0 -3.86892917 -0.118
+165.colour 0.024 0.043 0.073
+166.body static
+166.shape box 15.4693 0.954275 0.002
+166.position 0 -3.7919875 -0.108
+166.colour 0.024 0.043 0.073
+1000.body static
+1000.shape box 0.025 0.025 0.002
+1000.position -12.5 0 0
+1000.colour 1 0.52 0.008
+1000.model models/sun.gltf
+1001.body static
+1001.shape box 0.02499479 0.02499479 0.002
+1001.position -12.49739583 0 0.005
+1001.colour 1 0.969 0.852
+1001.model models/disc440.gltf
+1002.body static
+1002.shape box 0.02498958 0.02498958 0.002
+1002.position -12.49479167 0 0.01
+1002.colour 1 0.52 0.008
+1002.model models/disc400.gltf
+1003.body static
+1003.shape box 0.02498437 0.02498437 0.002
+1003.position -12.4921875 0 0.015
+1003.colour 1 0.969 0.852
+1003.model models/spark.gltf
+1004.body static
+1004.shape box 0.02498437 0.02498437 0.002
+1004.position -12.4921875 0 0.015
+1004.colour 1 0.969 0.852
+1004.model models/disc28.gltf
+1005.body static
+1005.shape box 0.02498437 0.02498437 0.002
+1005.position -12.4921875 0 0.015
+1005.colour 1 0.969 0.852
+1005.model models/disc18.gltf
+1100.body static
+1100.shape box 0.025 0.025 0.002
+1100.position -12.5 0 0
+1100.colour 1 0.52 0.008
+1100.model models/sun.gltf
+1101.body static
+1101.shape box 0.02499479 0.02499479 0.002
+1101.position -12.49739583 0 0.005
+1101.colour 1 0.969 0.852
+1101.model models/disc440.gltf
+1102.body static
+1102.shape box 0.02498958 0.02498958 0.002
+1102.position -12.49479167 0 0.01
+1102.colour 1 0.52 0.008
+1102.model models/disc400.gltf
+1103.body static
+1103.shape box 0.02498437 0.02498437 0.002
+1103.position -12.4921875 0 0.015
+1103.colour 1 0.969 0.852
+1103.model models/spark.gltf
+1104.body static
+1104.shape box 0.02498437 0.02498437 0.002
+1104.position -12.4921875 0 0.015
+1104.colour 1 0.969 0.852
+1104.model models/disc28.gltf
+1105.body static
+1105.shape box 0.02498437 0.02498437 0.002
+1105.position -12.4921875 0 0.015
+1105.colour 1 0.969 0.852
+1105.model models/disc18.gltf
+1020.body static
+1020.shape box 0.025 0.025 0.002
+1020.position -12.5 0 0
+1020.colour 0.11 0.23 0.82
+1020.model models/fan.gltf
+1021.body static
+1021.shape box 0.02499479 0.02499479 0.002
+1021.position -12.49739583 0 0.005
+1021.colour 1 0.969 0.852
+1021.model models/vein.gltf
+1022.body static
+1022.shape box 0.02499479 0.02499479 0.002
+1022.position -12.49739583 0 0.005
+1022.colour 1 0.969 0.852
+1022.model models/vein.gltf
+1023.body static
+1023.shape box 0.02499479 0.02499479 0.002
+1023.position -12.49739583 0 0.005
+1023.colour 1 0.969 0.852
+1023.model models/vein.gltf
+1024.body static
+1024.shape box 0.02499479 0.02499479 0.002
+1024.position -12.49739583 0 0.005
+1024.colour 1 0.969 0.852
+1024.model models/vein.gltf
+1025.body static
+1025.shape box 0.02499479 0.02499479 0.002
+1025.position -12.49739583 0 0.005
+1025.colour 1 0.969 0.852
+1025.model models/vein.gltf
+1120.body static
+1120.shape box 0.025 0.025 0.002
+1120.position -12.5 0 0
+1120.colour 0.11 0.23 0.82
+1120.model models/fan.gltf
+1121.body static
+1121.shape box 0.02499479 0.02499479 0.002
+1121.position -12.49739583 0 0.005
+1121.colour 1 0.969 0.852
+1121.model models/vein.gltf
+1122.body static
+1122.shape box 0.02499479 0.02499479 0.002
+1122.position -12.49739583 0 0.005
+1122.colour 1 0.969 0.852
+1122.model models/vein.gltf
+1123.body static
+1123.shape box 0.02499479 0.02499479 0.002
+1123.position -12.49739583 0 0.005
+1123.colour 1 0.969 0.852
+1123.model models/vein.gltf
+1124.body static
+1124.shape box 0.02499479 0.02499479 0.002
+1124.position -12.49739583 0 0.005
+1124.colour 1 0.969 0.852
+1124.model models/vein.gltf
+1125.body static
+1125.shape box 0.02499479 0.02499479 0.002
+1125.position -12.49739583 0 0.005
+1125.colour 1 0.969 0.852
+1125.model models/vein.gltf
+1040.body static
+1040.shape box 0.025 0.025 0.002
+1040.position -12.5 0 0
+1040.colour 0.012 0.43 0.286
+1040.model models/leaf.gltf
+1041.body static
+1041.shape box 0.02499479 0.02499479 0.002
+1041.position -12.49739583 0 0.005
+1041.colour 1 0.969 0.852
+1041.model models/vein.gltf
+1042.body static
+1042.shape box 0.02498958 0.02498958 0.002
+1042.position -12.49479167 0 0.01
+1042.colour 1 0.969 0.852
+1042.model models/vein.gltf
+1043.body static
+1043.shape box 0.02499479 0.02499479 0.002
+1043.position -12.49739583 0 0.005
+1043.colour 1 0.969 0.852
+1043.model models/rib.gltf
+1044.body static
+1044.shape box 0.02499479 0.02499479 0.002
+1044.position -12.49739583 0 0.005
+1044.colour 1 0.969 0.852
+1044.model models/rib.gltf
+1045.body static
+1045.shape box 0.02499479 0.02499479 0.002
+1045.position -12.49739583 0 0.005
+1045.colour 1 0.969 0.852
+1045.model models/rib.gltf
+1046.body static
+1046.shape box 0.02499479 0.02499479 0.002
+1046.position -12.49739583 0 0.005
+1046.colour 1 0.969 0.852
+1046.model models/rib.gltf
+1047.body static
+1047.shape box 0.02499479 0.02499479 0.002
+1047.position -12.49739583 0 0.005
+1047.colour 1 0.969 0.852
+1047.model models/rib.gltf
+1048.body static
+1048.shape box 0.02499479 0.02499479 0.002
+1048.position -12.49739583 0 0.005
+1048.colour 1 0.969 0.852
+1048.model models/rib.gltf
+1140.body static
+1140.shape box 0.025 0.025 0.002
+1140.position -12.5 0 0
+1140.colour 0.012 0.43 0.286
+1140.model models/leaf.gltf
+1141.body static
+1141.shape box 0.02499479 0.02499479 0.002
+1141.position -12.49739583 0 0.005
+1141.colour 1 0.969 0.852
+1141.model models/vein.gltf
+1142.body static
+1142.shape box 0.02498958 0.02498958 0.002
+1142.position -12.49479167 0 0.01
+1142.colour 1 0.969 0.852
+1142.model models/vein.gltf
+1143.body static
+1143.shape box 0.02499479 0.02499479 0.002
+1143.position -12.49739583 0 0.005
+1143.colour 1 0.969 0.852
+1143.model models/rib.gltf
+1144.body static
+1144.shape box 0.02499479 0.02499479 0.002
+1144.position -12.49739583 0 0.005
+1144.colour 1 0.969 0.852
+1144.model models/rib.gltf
+1145.body static
+1145.shape box 0.02499479 0.02499479 0.002
+1145.position -12.49739583 0 0.005
+1145.colour 1 0.969 0.852
+1145.model models/rib.gltf
+1146.body static
+1146.shape box 0.02499479 0.02499479 0.002
+1146.position -12.49739583 0 0.005
+1146.colour 1 0.969 0.852
+1146.model models/rib.gltf
+1147.body static
+1147.shape box 0.02499479 0.02499479 0.002
+1147.position -12.49739583 0 0.005
+1147.colour 1 0.969 0.852
+1147.model models/rib.gltf
+1148.body static
+1148.shape box 0.02499479 0.02499479 0.002
+1148.position -12.49739583 0 0.005
+1148.colour 1 0.969 0.852
+1148.model models/rib.gltf
+1060.body static
+1060.shape box 0.025 0.025 0.002
+1060.position -12.5 0 0
+1060.colour 0.95 0.065 0.044
+1060.model models/bloom.gltf
+1061.body static
+1061.shape box 0.02499479 0.02499479 0.002
+1061.position -12.49739583 0 0.005
+1061.colour 1 0.969 0.852
+1061.model models/disc190.gltf
+1062.body static
+1062.shape box 0.02498958 0.02498958 0.002
+1062.position -12.49479167 0 0.01
+1062.colour 0.95 0.065 0.044
+1062.model models/disc100.gltf
+1063.body static
+1063.shape box 0.02498437 0.02498437 0.002
+1063.position -12.4921875 0 0.015
+1063.colour 1 0.969 0.852
+1063.model models/disc40.gltf
+1160.body static
+1160.shape box 0.025 0.025 0.002
+1160.position -12.5 0 0
+1160.colour 0.95 0.065 0.044
+1160.model models/bloom.gltf
+1161.body static
+1161.shape box 0.02499479 0.02499479 0.002
+1161.position -12.49739583 0 0.005
+1161.colour 1 0.969 0.852
+1161.model models/disc190.gltf
+1162.body static
+1162.shape box 0.02498958 0.02498958 0.002
+1162.position -12.49479167 0 0.01
+1162.colour 0.95 0.065 0.044
+1162.model models/disc100.gltf
+1163.body static
+1163.shape box 0.02498437 0.02498437 0.002
+1163.position -12.4921875 0 0.015
+1163.colour 1 0.969 0.852
+1163.model models/disc40.gltf
+world.complete

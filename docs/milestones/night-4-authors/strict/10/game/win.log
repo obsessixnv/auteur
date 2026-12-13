@@ -1,0 +1,7 @@
+# Let the launch feed the right flipper. Cross to the left on the rebound.
+60 1 +launch
+68 1 -launch
+245 1 +right
+267 1 -right
+321 1 +left
+340 1 -left
