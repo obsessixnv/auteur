@@ -2,7 +2,7 @@
 
 Read this file fully before doing anything. Start with the [README](README.md)
 for build instructions. Read the [decisions](docs/decisions/README.md)
-and [current report](docs/milestones/night-3-report.md) before making changes.
+and [current report](docs/milestones/night-4-report.md) before making changes.
 For work inside a game, use the [author guide](docs/game-author.md).
 
 ## 1. What this repository is
@@ -13,10 +13,10 @@ constraints, reviews films and decides which changes to accept. The
 examples exercise the engine through its author interface. Keep their
 game logic outside the core.
 
-**Status after night 3.** M1–M4 and F2 passed. M5 has a working review
-surface and local multiplayer. The director's film approval is still
-open. One new lag test fails. The three-system scale comparison
-passed in hosted CI. M6 remains a future milestone. See section 7.
+**Night 4 is in progress.** M1–M4 and F2 passed. M5 has a working
+review page and local multiplayer for up to four people. The director's
+film approval is still open. The three-system scale comparison passed
+in hosted CI. M6 remains a future milestone. See section 7.
 
 ## 2. Invariants
 
@@ -43,8 +43,8 @@ Report a mismatch instead of selecting another version silently.
 | Authored worlds | The local text readers in `store` and `kernel` | `.world` and `.director` have different owners. The original `.scene` remains supported. |
 | Game rules | TypeScript 7.0.2, Node.js, embedded V8 via `v8` 158.1.0, libm 0.2.16 | CI uses Node 24. Run `npm ci`. Node and the installed compiler are used when loading rules. |
 | Agent interface | rmcp 3.13.0 over stdio, Tokio 1.54.1 in the lockfile | Live and MCP use the same session and checks. The local review page belongs to the director. |
-| Networking | Lightyear 0.31.0 for the in-memory link, standard-library TCP for two local windows | The host owns the world, events and outcome. Local sockets bind only 127.0.0.1. Lobby and voice use a stand-in. |
-| Pictures and play | Bevy PBR, PNG, winit, X11, Wayland and audio in `render` | Off-screen and windowed drawing share a stage. Optional FFmpeg assembles MP4 files. Input adapters use Linux joystick events and Windows XInput. |
+| Networking | Lightyear 0.31.0 for the in-memory link, standard-library TCP for two to four local windows | The host owns the world, events and outcome. Local sockets bind only 127.0.0.1. Lobby and voice use a stand-in. |
+| Pictures and play | Bevy PBR, PNG, winit, X11, Wayland and audio in `render` | Films and windows share lighting, materials, skinned characters and timed effects. Optional FFmpeg assembles MP4 files. Input adapters use Linux joystick events and Windows XInput. |
 | Assets | Local static glTF 2.0 subset, WAV PCM and one shape provider | Bevy audio and glTF were approved. The offline glTF reader uses rmcp's JSON re-export. Audio uses Bevy with locally decoded PCM. |
 | Test tools | Python 3 standard library, Node, Rust integration tests, GitHub Actions | Python builds fixtures, runs the second spread, aggregates measurements and compares traces. |
 
@@ -56,7 +56,7 @@ Create a directory only when the current milestone needs it.
 
 | Path | Responsibility |
 | --- | --- |
-| [crates/kernel](crates/kernel/) | Fixed ticks, physics, stable IDs, controls as data, input logs, hashes, snapshots, forks and edits |
+| [crates/kernel](crates/kernel/) | Fixed ticks, physics, torque-limited motors, stable IDs, controls, effects, input logs, hashes, snapshots, forks and edits |
 | [crates/store](crates/store/) | World and director files, atomic changes, intent drives, glTF and WAV imports, shape recipes |
 | [crates/script](crates/script/) | Strict TypeScript compilation, rule checks, deadlines, V8 bindings and the [public API](crates/script/api/engine.d.ts) |
 | [crates/judges](crates/judges/) | Contact distance, joint limits, foot sliding, mesh gaps and evidence counts |
@@ -65,8 +65,8 @@ Create a directory only when the current milestone needs it.
 | [crates/render](crates/render/) | Off-screen pictures, films, window stage, controls, input events and sound playback |
 | [crates/cli](crates/cli/) | The `eng` program, profiling, highlights, controller mapping, play loops and process-level tests |
 | [review](review/) | HTML template, sample proposals, pending options in `queue/`, decisions in `records/` and `choices/` when made |
-| [scenes](scenes/) | M1–M5 fixtures, local play, generated models and sounds, scale and walking fixtures |
-| [games](games/) | Chase, Grid, Topple, Menu, Skywire, Hoist, Crossfade, Echo and Sift, plus shared rules and the [second spread](games/SPREAD.md) |
+| [scenes](scenes/) | M1–M5 fixtures, local play, generated models and sounds, scale, walking and [jointed characters](scenes/body/) |
+| [games](games/) | Chase, Grid, Topple, Menu, Skywire, [Hoist, Crossfade, Echo and Sift](games/SPREAD.md), [Sundae, Piggy and Tub](games/PARTY.md), plus shared rules |
 | [docs](docs/) | Author guide, numbered decisions, reports, audit evidence, films and reproduction scripts |
 | [.github/workflows/ci.yml](.github/workflows/ci.yml) | Linux, Windows and macOS checks, scale trace comparison and Linux and Windows [program artifacts](docs/decisions/0036-ci-artifacts.md) |
 | `target/` | Ignored build output, temporary rule projects, generated scale and walk worlds, pending review evidence |
@@ -78,7 +78,7 @@ Create a directory only when the current milestone needs it.
 - A **tick** is one simulation step. Wall time can pace a window, time a command or stop a stuck rule. It cannot change a simulation result.
 - A **stable ID** identifies an authored object across runs. Keep Bevy entity handles internal. Order simulation results by stable ID.
 - An **input log** describes named actions by tick and player. With the same starting world and rules it determines the replay. Treat text entries as recorded game data.
-- The **state hash** covers body poses and velocities, values, controls and outcome. Compare hashes at matching ticks. A hash alone does not identify a rule file or all of a world's structure.
+- The **state hash** covers body poses and velocities, values, controls, active effects and outcome. Compare hashes at matching ticks. A hash alone does not identify a rule file or all of a world's structure.
 - An exact **snapshot** restores by replay. A **cold fork** starts with a fresh solver. Keep the distinction in [0002](docs/decisions/0002-snapshots.md).
 - A **rule** runs before physics. Changes commit together. Reject mutable state outside the function. An interrupt names the offending rule. A failed reload keeps the running world and rules.
 - A **judge** reads the world without changing it. Keep the tolerance, budget and sample count visible. No evidence is a failure. Never use a pose edit to conceal sliding during the settling window.
@@ -110,6 +110,7 @@ pass tests. Track the five current missions in the
 | M5, review and peers | The two-peer event test passed at 200 ms. The director's approval from a film alone is still required. | [M5](docs/milestones/m5-report.md) and [current host protocol](docs/decisions/0014-host-sends-state.md) |
 | Original spread and play | Four games exercise API v2, named inputs and recordings. | [Original spread](docs/milestones/spread-report.md) |
 | Night 3 | Audit, review, play, network measurements, a fifth game, models, audio, profiling, walking, queued decisions, scale, controls, four more games, highlights, local recipes and CI builds. | [Item-by-item results](docs/milestones/night-3-report.md) |
+| Night 4 | Bounded character drives, three co-op games, lighting and skins, single-brief author trials and regression checks. | [Rung table](docs/milestones/night-4-report.md) and [author evidence](docs/milestones/night-4-authors/README.md) |
 | M6, first game slice | Future goal of four people playing a 20-minute Steam session without a crash or desynchronisation. Local stand-ins do not establish this. | [Platform boundary](docs/decisions/0011-platform-stand-in.md) |
 
 Keep the M1 checks when changing storage or physics. Repeat 600 ticks,
@@ -134,12 +135,14 @@ The ignored cases include benchmarks. A run without graphics hardware
 or a display can report missing coverage. Check the output for
 `SKIPPED` before claiming the rendering or window tests passed.
 
-**Known failure on night 3.** In `crates/net/tests/m5.rs`,
-`three_clients_at_100_ms_each_way` has three contact starts where the
-test requires at least four. The lag, replay and distance measurements
-are in the night report. Preserve the threshold. If a check fails,
-report the test, tick, evidence and possible causes. Keep the failing
-case visible until it is resolved.
+**Regression checks.** The night 3 shortfall in
+`three_clients_at_100_ms_each_way` was fixed by
+[preserving short inputs at admission](docs/decisions/0047-join-history.md).
+Keep the minimum of four contact starts and the replay and error
+checks. For character controllers, test repeated loads in one world
+as well as independent trials. Consult the current rung table for
+unresolved failures. Report the test, tick, evidence and possible
+causes. Keep the failing case visible until it is resolved.
 
 ## 8. Decisions for the director
 

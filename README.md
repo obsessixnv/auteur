@@ -9,7 +9,7 @@ chooses which changes to accept.
 [![Six blocks tumbling off the table in Topple](docs/milestones/night-3-films/topple-395.png)](docs/milestones/night-3-films/topple-highlight.mp4)
 
 [Watch the five-second Topple replay](docs/milestones/night-3-films/topple-highlight.mp4)
-or [look through the nine games](games/). Everything in the examples
+or [look through the twelve games](games/). Everything in the examples
 runs locally. The engine makes no calls to an AI service.
 
 [Read the project plan](docs/plan.md) for the director's assessment,
@@ -140,17 +140,18 @@ cargo test --locked --workspace --no-fail-fast
 python3 games/spread2.py
 ```
 
-**One known failure remains.** The 100 ms one-way three-client run
-produces three new collisions. Its test requires at least four. The
-distance budgets pass. See [the lag measurements](docs/decisions/0021-lag.md)
-and [night 3 results](docs/milestones/night-3-report.md). The director's
-M5 film approval is still open. The [large-world traces](https://github.com/obsessixnv/auteur/actions/runs/48965784158/job/150609442914)
+The [current test report](docs/milestones/night-4-report.md) lists
+passes, failures and work still to reach. The three-client test that
+failed [on night 3](docs/milestones/night-3-report.md) now records all
+four contacts after [a change to input handling](docs/decisions/0047-join-history.md).
+The director's M5 film approval is still open. The [large-world traces](https://github.com/obsessixnv/auteur/actions/runs/48965784158/job/150609442914)
 matched across Linux, Windows and macOS.
 
 | To explore | Start here |
 | --- | --- |
 | Write or change a game | [Author guide](docs/game-author.md) and [TypeScript API](crates/script/api/engine.d.ts) |
 | Try more recordings | [Four games and controls](games/SPREAD.md) and [Skywire](games/skywire/) |
+| See what an agent built from one sentence | [First ten games](docs/milestones/night-4-authors/first/README.md) and [the same briefs with a revised guide](docs/milestones/night-4-authors/repeat/README.md) |
 | Check a physical constraint | [Standing](scenes/stand.director) and [five steps](scenes/walk/) |
 | Rebuild a model offline | [Local recipes](scenes/recipes/) and [shape provider](docs/decisions/0035-shapes.md) |
 | Understand the engine | [Repository guide](AGENTS.md) and [decision index](docs/decisions/README.md) |
