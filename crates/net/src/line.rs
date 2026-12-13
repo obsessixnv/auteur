@@ -88,6 +88,10 @@ impl Line {
         matches!(self.end, Transport::Local(_))
     }
 
+    pub(crate) fn belongs_to(&self, socket: &crate::local::Socket) -> bool {
+        matches!(&self.end, Transport::Local(end) if socket.owns(end))
+    }
+
     pub(crate) fn local(end: crate::local::End) -> Self {
         Self::with(Transport::Local(end), Conditions::none())
     }

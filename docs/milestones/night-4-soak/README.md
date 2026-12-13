@@ -156,3 +156,21 @@ do
 done
 diff -qr "$out/one" "$out/two"
 ```
+
+## Losing a process in the middle of input collection
+
+The 90 closures in the hour were scheduled between ticks. Killing a
+guest at any other time fails the timed test. An unplanned crash is a
+failed soak even if the remaining players could continue.
+
+A separate [test](../../../crates/net/tests/rejoin.rs) runs four TCP
+guests. The process for player 4 exits with status 86 after sending
+two more inputs but before sending the receipt for the current tick.
+The host must discard both inputs, let three guests play and then
+give the same body to a new driver. See [0082](../../decisions/0082-interrupted-input.md).
+
+```text
+cargo test --locked -p net --lib --test rejoin -- --nocapture
+test local::tests::a_cut_packet_is_a_lost_seat_but_a_bad_packet_is_an_error ... ok
+P4 exited 86 before receipt, P2/3/5 continued, P4 [7,8,0,0,-6,-7,-8], all four and replay d14bc86d2d878a41
+```

@@ -12,6 +12,25 @@ impl Host {
             .ok_or_else(|| format!("no local seat for player {player}").into())
     }
 
+    /// Nonblocking read for a lobby that accepts replacements. Some
+    /// contains the available control messages (possibly none yet).
+    /// None means this exact stream ended, so the seat is now vacant.
+    /// Wait for the step receipt before spending any of its inputs.
+    pub fn poll_local_seat(
+        &mut self,
+        player: u32,
+        socket: &mut crate::local::Socket,
+    ) -> Result<Option<Vec<String>>> {
+        if !self.local_seat(player)?.line.belongs_to(socket) {
+            return Err(format!("socket does not own player {player}").into());
+        }
+        let messages = socket.poll_seat()?;
+        if messages.is_none() {
+            self.disconnect_local(player)?;
+        }
+        Ok(messages)
+    }
+
     /// The owner of a loopback socket reports a transport disconnect.
     /// Drop any pending data from that stream, including unspent inputs.
     pub fn disconnect_local(&mut self, player: u32) -> Result<()> {

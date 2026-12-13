@@ -124,3 +124,119 @@ body 13 dynamic ball 0.3 at 0 0 2 driven 0.1 player 3",
     net::check(&scene, host.record()).unwrap();
     println!("two TCP seats, three occupants of seat 3, 8 exact inputs and replay, {hash:016x}");
 }
+
+const INTERRUPTED_PORT: &str = "AUTEUR_TEST_INTERRUPTED_PORT";
+
+/// A real guest can disappear between sending a game packet and its
+/// control receipt. Exit inside the step with no leave and no cleanup.
+fn interrupted_guest(port: u16) -> ! {
+    let (mut socket, line, _) = Socket::join(port).unwrap();
+    let mut client = Client::new(line);
+    for (i, x) in [7, 8, 77].into_iter().enumerate() {
+        assert_eq!(until(|| socket.poll().unwrap().pop()), format!("step {i}"));
+        client.frame(i as u64, &Input::xyz(x, 0, 0)).unwrap();
+        if i == 2 {
+            assert_eq!(client.player(), Some(4));
+            assert_eq!(client.body(), Some(14));
+            client.frame(3, &Input::xyz(88, 0, 0)).unwrap();
+            until(|| socket.flush().unwrap().then_some(()));
+            std::process::exit(86);
+        }
+        socket.control(&i.to_string());
+        until(|| socket.flush().unwrap().then_some(()));
+    }
+    unreachable!()
+}
+
+#[test]
+fn process_lost_while_waiting_for_input_does_not_stop_the_match() {
+    if let Some(port) = std::env::var_os(INTERRUPTED_PORT) {
+        interrupted_guest(port.to_str().unwrap().parse().unwrap());
+    }
+    let scene = Scene::parse(
+        "gravity 0 0 0
+body 12 dynamic ball 0.3 at 0 0 0 driven 0.1 player 2
+body 13 dynamic ball 0.3 at 0 0 2 driven 0.1 player 3
+body 14 dynamic ball 0.3 at 0 0 4 driven 0.1 player 4
+body 15 dynamic ball 0.3 at 0 0 6 driven 0.1 player 5",
+    )
+    .unwrap();
+    let mut host = Host::new(Kernel::new(&scene));
+    host.keep_record();
+    let lobby = Listener::bind(0).unwrap();
+    let mut survivors = vec![];
+    for p in [2, 3] {
+        let (s, line, worker) = connect(&lobby, &[p; 7]);
+        assert_eq!(host.link(line), p as u32);
+        survivors.push((p as u32, s, worker));
+    }
+    let mut child = std::process::Command::new(std::env::current_exe().unwrap())
+        .args([
+            "--exact",
+            "process_lost_while_waiting_for_input_does_not_stop_the_match",
+        ])
+        .env(INTERRUPTED_PORT, lobby.port().unwrap().to_string())
+        .spawn()
+        .unwrap();
+    let (mut interrupted, line) = until(|| lobby.accept("test").unwrap());
+    assert_eq!(host.link(line), 4);
+    let (socket, line, worker) = connect(&lobby, &[5; 7]);
+    assert_eq!(host.link(line), 5);
+    survivors.push((5, socket, worker));
+
+    for (t, expected) in [7, 8, 0, 0, -6, -7, -8].into_iter().enumerate() {
+        if t < 3 {
+            assert!(!host.ready_with_vacancies().unwrap());
+            interrupted.control(&format!("step {t}"));
+            until(|| interrupted.flush().unwrap().then_some(()));
+            let receipt = until(
+                || match host.poll_local_seat(4, &mut interrupted).unwrap() {
+                    None => Some(None),
+                    Some(lines) if lines.is_empty() => {
+                        // There may already be a complete game packet.
+                        // Queue it, but never spend it without the receipt.
+                        host.ready_with_vacancies().unwrap();
+                        None
+                    }
+                    Some(lines) => Some(Some(lines)),
+                },
+            );
+            if t < 2 {
+                assert_eq!(receipt, Some(vec![t.to_string()]));
+            } else {
+                assert_eq!(receipt, None);
+                assert_eq!(host.players(), [2, 3, 5]);
+                assert_eq!(until(|| child.try_wait().unwrap()).code(), Some(86));
+            }
+        }
+        if t == 4 {
+            let (mut socket, line, worker) = connect(&lobby, &[-6, -7, -8]);
+            host.rejoin_local(4, line).unwrap();
+            // A late event on the dead socket cannot evict this occupant,
+            // and a different seat cannot poll the new stream.
+            assert!(host.poll_local_seat(4, &mut interrupted).is_err());
+            assert!(host.poll_local_seat(3, &mut socket).is_err());
+            survivors.push((4, socket, worker));
+        }
+        assert!(host.ready_with_vacancies().unwrap());
+        host.frame(t as u64, &Input::default(), |_, all| {
+            assert_eq!([2, 3, 4, 5].map(|p| all.value(p, "x")), [2, 3, expected, 5]);
+            Ok(())
+        })
+        .unwrap();
+    }
+    let hash = host.world().state_hash();
+    assert_eq!(host.players(), [2, 3, 4, 5]);
+    for (p, mut socket, worker) in survivors {
+        end(&mut socket, &mut host);
+        assert_eq!(worker.join().unwrap(), Some((p, u64::from(p + 10), hash)));
+    }
+    for (i, tick) in [0, 1, 4, 5, 6].into_iter().enumerate() {
+        assert_eq!(host.used_at(4, i as u64 + 1), Some(tick));
+    }
+    assert_eq!(host.used_at(4, 6), None);
+    net::check(&scene, host.record()).unwrap();
+    println!(
+        "P4 exited 86 before receipt, P2/3/5 continued, P4 [7,8,0,0,-6,-7,-8], all four and replay {hash:016x}"
+    );
+}

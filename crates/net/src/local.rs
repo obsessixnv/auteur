@@ -117,6 +117,35 @@ impl Socket {
         ))
     }
 
+    pub(crate) fn owns(&self, end: &End) -> bool {
+        Rc::ptr_eq(&self.end.0, &end.0)
+    }
+
+    /// The optional lobby distinguishes a transport loss from a bad
+    /// control packet. Deliver a last complete receipt before clean EOF.
+    pub(crate) fn poll_seat(&mut self) -> Result<Option<Vec<String>>> {
+        if self.closed && self.bytes.is_empty() {
+            return Ok(None);
+        }
+        match self.poll() {
+            Ok(messages) if self.closed && messages.is_empty() => Ok(None),
+            Ok(messages) => Ok(Some(messages)),
+            Err(e)
+                if e.downcast_ref::<std::io::Error>().is_some_and(|io| {
+                    matches!(
+                        io.kind(),
+                        ErrorKind::ConnectionReset
+                            | ErrorKind::ConnectionAborted
+                            | ErrorKind::UnexpectedEof
+                    )
+                }) =>
+            {
+                Ok(None)
+            }
+            Err(e) => Err(e),
+        }
+    }
+
     pub fn control(&self, text: &str) {
         self.end.queue(WINDOW, text.as_bytes());
     }
@@ -182,8 +211,55 @@ impl Socket {
         }
         self.bytes.drain(..used);
         if self.closed && !self.bytes.is_empty() {
-            return Err("incomplete local message".into());
+            return Err(
+                std::io::Error::new(ErrorKind::UnexpectedEof, "incomplete local message").into(),
+            );
         }
         Ok(controls)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::time::Instant;
+
+    fn last_packet(packet: &[u8]) -> Socket {
+        let listener = Listener::bind(0).unwrap();
+        let mut guest =
+            TcpStream::connect((Ipv4Addr::LOCALHOST, listener.port().unwrap())).unwrap();
+        let (socket, _) = listener.accept("").unwrap().unwrap();
+        let mut greeting = [0; 4];
+        guest.read_exact(&mut greeting).unwrap();
+        assert_eq!(greeting, [0; 4]);
+        guest.write_all(packet).unwrap();
+        guest.shutdown(std::net::Shutdown::Write).unwrap();
+        socket
+    }
+
+    fn next(socket: &mut Socket) -> Result<Option<Vec<String>>> {
+        let until = Instant::now() + Duration::from_secs(2);
+        loop {
+            let frame = socket.poll_seat()?;
+            if !matches!(&frame, Some(v) if v.is_empty()) {
+                return Ok(frame);
+            }
+            assert!(Instant::now() < until);
+            std::thread::yield_now();
+        }
+    }
+
+    #[test]
+    fn a_cut_packet_is_a_lost_seat_but_a_bad_packet_is_an_error() {
+        let packet = [0, 0, 0, 2, WINDOW, b'9'];
+        for cut in 0..packet.len() {
+            assert_eq!(next(&mut last_packet(&packet[..cut])).unwrap(), None);
+        }
+        let mut complete = last_packet(&packet);
+        assert_eq!(next(&mut complete).unwrap(), Some(vec!["9".to_owned()]));
+        assert_eq!(next(&mut complete).unwrap(), None);
+        assert!(next(&mut last_packet(&[0; 4])).is_err());
+        assert!(next(&mut last_packet(&[0, 0, 0, 1, 42])).is_err());
+        assert!(next(&mut last_packet(&[0, 0, 0, 2, WINDOW, 0xff])).is_err());
     }
 }
