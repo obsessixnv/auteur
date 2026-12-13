@@ -37,3 +37,21 @@ with tempfile.TemporaryDirectory(dir=target_root) as room:
         finally:
             path.write_text(source)
     check(target, HERE / "original.txt", 111, original)
+
+# The same test name and Cargo totals with a different cause also fail.
+expected = {parts[0]: parts[2:] for parts in map(str.split, lines)}
+with tempfile.TemporaryDirectory(dir=target_root) as room:
+    target = Path(room) / "regression"
+    shutil.copytree(HERE / "regression", target)
+    path = target / "11.txt"
+    source = path.read_text()
+    first = source.index("assertion `left == right` failed: the queue")
+    last = source.index("note: run", first)
+    path.write_text(source[:first] + "missing world file\n" + source[last:])
+    try:
+        check(target, HERE / "regression.txt", 118, expected)
+    except AssertionError as issue:
+        assert "the queue and the printed verdicts disagree" in str(issue), issue
+        print("rejected same test panic for a missing world")
+    else:
+        raise RuntimeError("counted the wrong panic as a catch")

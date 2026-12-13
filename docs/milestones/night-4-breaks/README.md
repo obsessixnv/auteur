@@ -94,7 +94,12 @@ python3 -B docs/milestones/night-4-breaks/compare.py --scratch
 
 Try `python3 -B docs/milestones/night-4-breaks/test_compare.py` to
 check the verifier itself. It rejects six substitutions in a temporary
-copy of the original evidence, including an unrelated failing test.
+copy of the original evidence and one in the rerun. In the seventh check
+the queue test still panics, but for a missing file. The verifier checks
+for the actual disagreement and both lists of 18 tick numbers within
+that test’s panic. All 38 panics across the two runs have checks for
+their individual causes. This verifies consistency of captured logs.
+Rerun the experiment to see the failures directly.
 
 The first driver invocation deliberately exits 1 on the eight misses. The
 second must exit 0. [The driver](breaks.py) refuses linked sources
