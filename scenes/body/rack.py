@@ -18,6 +18,9 @@ OUT = Path("target/rack-replay")
 LABEL = re.compile(r"^(parcel|tandem), (5|20) kg, (floor|box) shift ([+-][\d.]+) (m|mm)$", re.M)
 NAMES = {"parcel": 5, "tandem": 20}
 OFFSETS = {"floor": range(-1, 2), "box": range(-22, 23)}
+# The CLI hashes describe motion, but leave out solver impulses and
+# measured grip. Pin the complete independent judge record as well.
+JUDGED = "086aad7781de23b1d01ae419819b1de826fe00e7842cbb01b803b7dd995e327c"
 
 
 def read_trials(report):
@@ -53,6 +56,15 @@ def read_trials(report):
     for n in NAMES:
         if data[n, "box", 0] != data[n, "floor", 0]:
             raise ValueError(f"{n} centre runs disagree")
+    # Cargo paths and elapsed time vary. Every labelled observation,
+    # including both unpowered lifts, belongs to this exact series.
+    _, start, rest = text.partition("running 3 tests\n")
+    body, result, summary = rest.partition("\ntest result: ")
+    canonical = "\n".join(line.rstrip() for line in body.splitlines()).strip()
+    if (not start or not result or
+            not re.fullmatch(r"ok\. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in [0-9.]+s", summary.strip()) or
+            sha256(canonical.encode()).hexdigest() != JUDGED):
+        raise ValueError("the judge readings differ from the recorded series")
     return data
 
 

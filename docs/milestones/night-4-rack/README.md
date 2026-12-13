@@ -1,4 +1,9 @@
-# Carrying a box from anywhere along the rack depth
+# Carrying a box from 45 tested depths
+
+These measurements describe commit `d160205`. Two further starts
+[failed independent review](../night-4-rack-review.md). The result
+covers whole millimetres and separate floor changes. It does not cover
+the intervals between them or changes to both at once.
 
 [Watch both deliveries together](../night-4-films/rack-pair.mp4) ·
 [Judged runs](trial.txt) · [Command-line replays](replay.txt) ·
@@ -83,11 +88,14 @@ reader compare two command-line runs. These are reproducibility checks.
 An edited output log cannot establish which process created it. The
 test is the source of the joint, impulse and contact measurements.
 
-[Eight changes to the record](test_replay.py) must fail. Remove a case,
-duplicate a label, change the starting position, mark a failed suite,
-truncate the file or remove one of the neutral-arm controls. Then try
-using the +11 mm trajectory for +20 mm or keeping the final hash and
-changing the digest. The last two cases run the engine again.
+[Fifteen changes to the record](test_replay.py) must fail. In addition
+to the identities and positions of the cases, check the exact SHA-256
+of the serial judge readings. Exclude compiler paths, trailing spaces
+and elapsed time. The critic removed all 960 lines of final positions,
+contacts, motor readings, gait and support. This now fails, as do
+single changes to forces, distances, steps or slip. Try using the
++11 mm trajectory for +20 mm or keeping the final hash and changing
+the digest. The last two cases run the engine again.
 
 ## Reproduce the side-by-side film
 

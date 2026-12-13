@@ -2228,3 +2228,36 @@ after 61 of 94 cases. Used complete reruns for both masses.
 are provisional, chosen unattended. Undo 0083 by restoring the prior
 pickup rule and loaded gait settings. Undo 0084 by removing the
 optional file replay and digest. Keep testing every displacement.
+
+### Independent review of round 7
+
+The critic checked `9a4831d..d160205` and ranked A5 weakest. Four
+controls reproduced the published traces. Two new starts fell. A
+−6.5 mm offset sits between two passing positions. The second case
+combined a −22 mm box shift and −1 mm floor shift, which each work
+alone. Both pairs lifted the box but lost it around six metres into
+the route. I reproduced both final hashes. Filed the [commands,
+measurements and new acceptance checks](night-4-rack-review.md).
+Corrected the heading that overstated the scope of the 96 runs.
+
+```text
+half  tick 1406 box [0.020467542, 1.1860782, 6.204878]
+ok tick 2910 hash 9ddd26a8e11c9c6f
+both  tick 1406 box [0.080256306, 1.1846977, 6.211817]
+ok tick 2910 hash 1109e2a67fdcbabd
+```
+
+**Evidence fix.** The critic removed 960 lines of measurements and
+the replay still accepted the motion record. I also reproduced the
+gap with invented force, distance, slip and timing values. The
+[checker](../../scenes/body/rack.py) now verifies the complete judge
+output separately from the trajectory. The exact 960-line deletion
+and 14 other alterations fail. Both the unmodified Cargo log and
+the filed record pass. See [0084](../decisions/0084-rack-replay.md).
+Undo the supplemental check with the optional file comparison.
+
+```text
+python3 -B docs/milestones/night-4-rack/test_replay.py -v
+Ran 2 tests in 22.163s
+OK
+```

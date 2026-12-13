@@ -21,3 +21,14 @@ of the person or machine that ran it.
 
 Undo by omitting the optional command-line comparison and removing
 the rolling digest printout. Keep all physical cases in the test.
+
+The round 7 critic removed 960 measurement lines without disturbing
+the motion digest. An independent experiment also replaced a measured
+49.05 N load with zero. Pin the SHA-256 of the entire serial judge
+output between the Cargo test count and the summary. Strip trailing
+spaces on each line. Check the original two versions, the Cargo log
+and the filed text, against the same fingerprint. A new measurement
+series needs its own record. This guards against changing or dropping
+observations in an otherwise valid run. Anyone able to change the
+checker can also replace its reference. The independent physical test
+is still needed. Undo with the command-line comparison above.
