@@ -97,8 +97,10 @@ have hidden those differences.
 The measurements include state hashes at several ticks. The route
 survey samples every game at 1160. The offset test samples the
 original loss at 599 and the rest at 1160. The two windows stop at
-the first result. Each tick contributes to the state hash, including
-the time spent on a finished screen.
+the first result. [The tick is separate from the state hash](../../game-author.md).
+In the loss, ticks 599 and 600 both hash to `05f0c619876fb536`
+while the spark effect is active. After it expires, ticks 650
+and 1160 both hash to `cd05c1a56ad2078a`.
 
 ```sh
 d=docs/milestones/night-4-fanfare
