@@ -38,12 +38,12 @@ def terrain():
            +board(3,TOP,STEP,RISE,RISE,"0.16 0.51 0.55")
            +board(4,STEP,9,RISE+.15,RISE+.15,"0.45 0.69 0.32"))
 
-def walker():
+def walker(base=0, origin=(0, 0, 0)):
     result=[]
-    for row in figure(stance=2*HALF).splitlines():
+    for row in figure(base=base,origin=origin,stance=2*HALF).splitlines():
         key,*data=row.split()
         i,what=key.split(".")
-        if int(i) in (50,52,60,62):
+        if int(i)-base in (50,52,60,62):
             if what=="joint":row=row.replace("revolute","spherical")
             if what=="axis":continue
             if what=="limits":
