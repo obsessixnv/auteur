@@ -1,0 +1,31 @@
+All pairs, diagonal report and rows checked byte for byte
+stylised vs stylised look d40656e928013e28 frames 241 references 1 measured 69.34 worst frame 238 score 68.63
+stylised vs semi-realistic look 1b105f5c3ef197bd frames 241 references 1 measured 70.23 worst frame 83 score 69.30
+stylised vs realistic look c58be8a1d865d877 frames 241 references 1 measured 81.28 worst frame 33 score 80.52
+semi-realistic vs stylised look a9a154205b2d1058 frames 241 references 1 measured 64.45 worst frame 53 score 62.86
+semi-realistic vs semi-realistic look 17f141c19e01ab43 frames 241 references 1 measured 79.80 worst frame 53 score 78.70
+semi-realistic vs realistic look 2d28d8b4b45413d1 frames 241 references 1 measured 87.74 worst frame 53 score 86.92
+realistic vs stylised look 7d7a0cde12d50914 frames 241 references 1 measured 53.61 worst frame 184 score 52.40
+realistic vs semi-realistic look 8d853a8842c9e315 frames 241 references 1 measured 78.36 worst frame 184 score 76.79
+realistic vs realistic look 2bd55a39f840b56f frames 241 references 1 measured 88.01 worst frame 0 score 86.19
+51201 reference frames [230, 26, 89] 12 of 12
+51202 reference frames [132, 150, 145] 12 of 12
+51203 reference frames [92, 121, 176] 12 of 12
+51204 reference frames [75, 98, 101] 12 of 12
+51205 reference frames [8, 144, 228] 12 of 12
+51206 reference frames [70, 162, 206] 12 of 12
+51207 reference frames [46, 27, 86] 12 of 12
+51208 reference frames [114, 131, 36] 12 of 12
+51209 reference frames [145, 158, 178] 12 of 12
+51210 reference frames [79, 55, 205] 12 of 12
+51211 reference frames [104, 157, 116] 12 of 12
+51212 reference frames [238, 225, 26] 12 of 12
+51213 reference frames [53, 152, 160] 12 of 12
+51214 reference frames [202, 71, 200] 12 of 12
+51215 reference frames [127, 141, 202] 12 of 12
+51216 reference frames [75, 135, 134] 12 of 12
+51217 reference frames [6, 137, 223] 12 of 12
+51218 reference frames [93, 198, 118] 12 of 12
+51219 reference frames [197, 171, 231] 12 of 12
+51220 reference frames [182, 122, 53] 12 of 12
+all cuts matched in 20 of 20 sequences, 240 of 240 frames

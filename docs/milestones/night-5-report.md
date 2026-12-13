@@ -7,8 +7,8 @@ real game on. The five missions build toward one ten-minute slice.
 | --- | --- | --- | --- | --- | --- |
 | A · A character the player steers | Passed | Not started | Not started | Not started | Not started |
 | B · Real assets through the gate | Passed | Not started | Not started | Not started | Not started |
-| C · Looks, judged against a reference | In progress | Not started | Not started | Not started | Not started |
-| D · Story tools | Not started | Not started | Not started | Not started | Not started |
+| C · Looks, judged against a reference | Passed | Not started | Not started | Not started | Not started |
+| D · Story tools | In progress | Not started | Not started | Not started | Not started |
 | E · The slice and what surrounds it | Not started | Not started | Not started | Not started | Not started |
 
 Started on 13 December 2026 at 22:18 Europe/Prague on `night/5`, from
@@ -35,6 +35,7 @@ Limit of 40 jobs across connected services. Used 0. Local code builds and their 
 | # | Rung | Provider | What | Recipe |
 | --- | --- | --- | --- | --- |
 | Local | B1 | `enamel` | Flask, 20 seeded probes and deterministic rebuild tests, zero cost | [Flask](../../scenes/enamel/flask.recipe) and [seeded recipes](../../crates/cli/tests/support/flask.rs) |
+| Local | C1 | `fixture` | 99 meshes with 61 generated maps, zero cost | [Three Alpine scenes](../../scenes/look/) |
 
 ## Waiting for the director
 
@@ -94,4 +95,26 @@ edges to already locked `png 0.18.1` (MIT OR Apache-2.0) and
 `bevy_mikktspace 1.0.0` (Zlib AND (MIT OR Apache-2.0)) support
 windowless image checks and tangent generation. No director action needed.
 
-**C1 in progress.** No director references were present in `docs/look`. Prepare three proposals and judge each against its own description.
+**C1 passed.** With [no director references](../look/look.md), I compared
+three studies with their own written briefs. The [films and assessments](night-5/looks/README.md)
+score the [gondola](night-5/films/stylised.mp4) 74.04, [refuge](night-5/films/semi-realistic.mp4)
+76.86 and [compass](night-5/films/realistic.mp4) 85.61 out of 100.
+Each brief was fixed before rendering. All 723 PNG pairs and windowless
+state hashes matched. Six cold means at 720p were 41.3–50.5 ms,
+all over the 40 ms frame budget. No director scores changed.
+
+*Can a busy scene get a high realism mark regardless of its subject?*
+Yes. The [nine comparisons](night-5/looks/matrix.txt) put all three
+highest against the realistic numeric bands. The gondola has crisp
+edges on each fir. A measurement alone leaves the report in draft.
+`python3 -B docs/milestones/night-5/looks/compare.py` with pictures
+gave `all cuts matched in 20 of 20 sequences, 240 of 240 frames`.
+[20/20 wrong-frame probes](night-5/looks/proof.txt) found every flash
+in both PNG and MP4, 40 stale reviews failed and [80/80 alterations](night-5/looks/metrics.txt)
+lowered the intended component. [0094](../decisions/0094-reference-judge.md)
+is provisional, chosen unattended. Omit `eng look` to undo. Use the
+director's references once supplied. No director action needed to proceed.
+
+**D1 in progress.** Sequence cuts, camera moves, character intentions,
+sounds and subtitles in a text timeline. Compare fresh seeks with the
+same moments in continuous play.

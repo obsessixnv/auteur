@@ -1,0 +1,8 @@
+241 target/night5-codex/look/semi-realistic.hashes
+Matched headless and filmed hashes
+look f3244aa581c56c40 frames 241 references 1 measured 79.95 worst tick 233 score 79.47
+measurements only, compare the pictures and add --review
+target/night5-codex/look/source-semi-realistic/report.md
+look 17f141c19e01ab43 frames 241 references 1 measured 79.80 worst frame 53 score 78.70
+measurements only, compare the pictures and add --review
+docs/milestones/night-5/looks/semi-realistic/report.md

@@ -1,0 +1,11 @@
+241 pictures, mean 44.4 ms and worst 1288.1 ms each, budget 40 ms: OVER BUDGET; drawn by NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04)
+ok tick 240 hash 5c86b71be79a5d18
+241 pictures, mean 50.5 ms and worst 1301.9 ms each, budget 40 ms: OVER BUDGET; drawn by NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04)
+ok tick 240 hash 5c86b71be79a5d18
+241 PNGs identical. SHA256 ecfd3980037c20abed228b74af8fd9f0c3cef5e6a9f81ed001ff9ada24599cd8
+3927b5f3ed0b7e60026ac920e8d1020afe31f66f9eba918a359e1c86ac09ae09  docs/milestones/night-5/films/semi-realistic.mp4
+[STREAM]
+codec_name=h264
+duration=4.016667
+nb_frames=241
+[/STREAM]
