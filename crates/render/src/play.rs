@@ -25,6 +25,7 @@ pub struct Shown {
     pub colours: Colours,
     pub roughness: store::Roughness,
     pub models: store::model::Models,
+    pub skins: store::skin::Skins,
     pub sounds: Vec<std::sync::Arc<store::sound::Clip>>,
     /// The text in the bar of the window.
     pub title: String,
@@ -86,6 +87,7 @@ fn frame(world: &mut World) {
                 colours: &shown.colours,
                 roughness: Some(&shown.roughness),
                 models: Some(&shown.models),
+                skins: Some(&shown.skins),
             },
         );
         stage.write(world, &shown.scene, &shown.view, &shown.labels, aspect);

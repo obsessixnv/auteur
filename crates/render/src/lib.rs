@@ -37,6 +37,7 @@ pub struct Looks<'a> {
     colours: &'a Colours,
     roughness: Option<&'a store::Roughness>,
     models: Option<&'a Models>,
+    skins: Option<&'a store::skin::Skins>,
 }
 
 impl<'a> From<&'a Colours> for Looks<'a> {
@@ -45,6 +46,7 @@ impl<'a> From<&'a Colours> for Looks<'a> {
             colours,
             roughness: None,
             models: None,
+            skins: None,
         }
     }
 }
@@ -54,6 +56,7 @@ impl<'a> From<&'a store::World> for Looks<'a> {
             colours: &w.colours,
             roughness: Some(&w.roughness),
             models: Some(&w.models),
+            skins: Some(&w.skins),
         }
     }
 }
@@ -80,6 +83,7 @@ mod controls;
 mod film;
 mod letters;
 mod play;
+mod skin;
 mod style;
 mod window_input;
 pub use window_input::WindowInput;
@@ -201,6 +205,7 @@ pub(crate) struct Stage {
     written: BTreeMap<u64, (Entity, String, f32)>,
     ink: Handle<StandardMaterial>,
     controls: controls::Layer,
+    skins: skin::Layer,
 }
 
 impl Renderer {
@@ -432,6 +437,7 @@ impl Stage {
             written: BTreeMap::new(),
             ink,
             controls: controls::Layer::new(world),
+            skins: skin::Layer::default(),
         }
     }
 
@@ -453,9 +459,13 @@ impl Stage {
             ..default()
         });
 
+        let covered = self.skins.draw(world, bodies, &looks);
         let mut seen = Vec::new();
         for (body, state) in scene.bodies.iter().zip(bodies) {
             assert_eq!(body.id, state.id, "bodies are in stable-ID order");
+            if covered.contains(&body.id) {
+                continue;
+            }
             seen.push(body.id);
             let transform = Transform {
                 translation: Vec3::from_array(state.position),

@@ -211,6 +211,7 @@ fn shown(
         colours: world.colours.clone(),
         roughness: world.roughness.clone(),
         models: world.models.clone(),
+        skins: world.skins.clone(),
         sounds: Vec::new(),
         title,
     })
