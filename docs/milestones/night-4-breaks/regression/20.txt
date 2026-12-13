@@ -1,0 +1,35 @@
+Compiling cli v0.1.0 (<checkout>/target/night4/e4/repo/crates/cli)
+    Finished `test` profile [optimized + debuginfo] target(s) in 3.22s
+     Running unittests src/main.rs (target/debug/build/cli/43e88069f610a8a9/out/eng-43e88069f610a8a9)
+
+running 13 tests
+test highlight::soundtrack::tests::carry_in_a_tail_clip_at_the_end_and_sum_before_limiting ... ok
+test highlight::soundtrack::tests::downsample_stereo_and_interpolate_mono ... ok
+test highlight::tests::a_matching_hash_does_not_authorise_a_changed_note ... ok
+test highlight::tests::a_spawn_is_not_a_teleport_and_placing_a_body_is_visible_motion ... ok
+test highlight::tests::exact_windows_balance_events_and_motion_and_keep_the_earliest_tie ... ok
+test highlight::tests::result_window_needs_a_full_readable_second_and_obeys_the_score ...
+thread 'highlight::tests::result_window_needs_a_full_readable_second_and_obeys_the_score' (1616264) panicked at crates/cli/src/highlight.rs:256:9:
+assertion `left == right` failed
+  left: 310
+ right: 311
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+test highlight::tests::thirty_seconds_cannot_be_filled_with_padding_or_an_overflow ... ok
+test play::controller::gamepad_events_use_the_games_key_table_and_release_cleanly ... ok
+test play::controller::party_controls::shared_keyboard_and_gamepad_generate_every_tick_of_each_winning_recording ... ok
+test play::controller::separate_local_windows_do_not_share_the_first_controller_by_default ... ok
+test play::tests::keys_give_named_actions_to_player_1 ... ok
+test play::tests::the_default_controls_give_the_documented_actions ... ok
+test play::tests::what_is_written_down_reads_back_as_the_same_inputs ... ok
+
+failures:
+
+failures:
+    highlight::tests::result_window_needs_a_full_readable_second_and_obeys_the_score
+
+test result: FAILED. 12 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+error: test failed, to rerun pass `-p cli --bin eng`
+error: 1 target failed:
+    `-p cli --bin eng`

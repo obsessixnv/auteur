@@ -1,0 +1,23 @@
+Compiling store v0.1.0 (<checkout>/target/night4/e4/repo/crates/store)
+    Finished `test` profile [optimized + debuginfo] target(s) in 2.95s
+     Running tests/skins.rs (target/debug/build/store/00618c0da86d3d18/out/skins-00618c0da86d3d18)
+
+running 3 tests
+test a_joint_shifted_in_depth_cannot_bind_the_hiker ...
+thread 'a_joint_shifted_in_depth_cannot_bind_the_hiker' (1603214) panicked at crates/store/tests/skins.rs:55:13:
+accepted -0.015 m depth error at joint 40
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+test bad_bindings_fail_when_read ... ok
+test skin_is_a_round_tripping_visual_change_only ... ok
+
+failures:
+
+failures:
+    a_joint_shifted_in_depth_cannot_bind_the_hiker
+
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+error: test failed, to rerun pass `-p store --test skins`
+error: 1 target failed:
+    `-p store --test skins`
