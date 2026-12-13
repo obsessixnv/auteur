@@ -3,7 +3,7 @@
 | Mission | 1 | 2 | 3 | 4 | 5 |
 | --- | --- | --- | --- | --- | --- |
 | A · A character that moves like a body | Passed | Passed | Passed | Passed | Not reached |
-| B · Three playable game prototypes | Passed | Passed | Passed | Passed | Not reached |
+| B · Three playable game prototypes | Passed | Passed | Passed | Passed | Passed |
 | C · Make it look like a game | Passed | Passed | Passed | Passed | Not reached |
 | D · From one sentence to a playable game | Passed | Passed | Passed | Passed | Not reached |
 | E · No red left | Passed | Passed | Passed | Not reached | Not reached |
@@ -1493,3 +1493,55 @@ the blow does not certify a ten-second recovery. [0065](../decisions/0065-press.
 has both inputs. It is provisional, chosen unattended. Undo by
 restoring the two phase targets from `cd3ac77` and running
 `python3 -B scenes/body/rise.py`.
+
+### B5 · Passed
+
+| One-page pitch | 30 seconds with sound | Source ticks | First result | Chimes |
+| --- | --- | --- | --- | --- |
+| [Sundae Relay](../../games/sundae/PITCH.md) | [Return to the first pan](night-4-films/sundae.mp4) | 211–2010 | won 1062 at 1850 | 15 |
+| [Piggy Airlines](../../games/piggy/PITCH.md) | [Watch the yellow pilot](night-4-films/piggy.mp4) | 361–2160 | lost 15 at 2021 | 14 |
+| [Tub Club](../../games/tub/PITCH.md) | [Eight baths](night-4-films/tub.mp4) | 206–2005 | won 187 at 1945 | 36 |
+
+**Sceptic's objection.** A montage of isolated moves or a padded
+recording could run for 30 seconds and hide whether the players had
+anything to do with the result. Motion alone can cut the punchline
+short. [Record](../../games/record_finals.py) each third course in
+four local processes with separate scripted inputs, verify the host
+log against every player's changes, and require the first result and
+at least another second of recorded frames. In Piggy, reversing only
+the last lean of seat 4 turns the filmed loss into a perfect landing.
+Nobody played by hand.
+
+[Full commands and measurements](night-4-finals.txt) ·
+[Independent checks](../../games/check_finals.py) ·
+[How to play](../../games/PARTY.md).
+
+```text
+python3 -B games/record_finals.py
+sundae won 1062 tick 2010 hash 71dc57cedf859141 39 changes, four windows and replay agree
+piggy lost 15 tick 2160 hash 96c5a93bb9f7825d 135 changes, four windows and replay agree
+tub won 187 tick 2100 hash 4d28e91bc12dc6ae 135 changes, four windows and replay agree
+cargo test --locked --workspace --bin eng --test film --test spread --no-fail-fast -- --nocapture
+25 passed, 0 failed
+highlight ticks 337 to 636 inclusive, 300 frames, view 50
+eng highlight games/piggy/game.world --rules games/piggy/rules --inputs games/piggy/final.log \
+  --seconds 30 --include result --size 960x540 --out target/piggy-cut --hashes target/piggy.hashes
+highlight ticks 361 to 2160 inclusive, 1800 frames, view 90
+145 new contacts, fastest body mean 2.224 m/s, peak 17.810 m/s
+result lost 15 at tick 2021
+python3 -B games/check_finals.py --read target/party-highlights
+piggy changing only P4's last lean restores won 100
+```
+
+All 5,400 PNGs and three MP4s matched between two independent
+renders. The state hashes matched the corresponding interval in
+each full run. Each film had 1,800 distinct pictures and exactly
+30 seconds of video and stereo sound. Every WAV sample matched a
+separate mix of the source chimes. After AAC decoding the lowest
+correlation for a closing chord was 0.999975. A zero duration, a
+1,799-tick source for 30 seconds, a missing result and a cut too short
+to include the score all failed. The five-second Topple result held.
+
+[0066](../decisions/0066-finales.md) is provisional, chosen unattended.
+Omit both switches for the previous five-second selection and call
+`Film::video()` without a track for silent exports.
