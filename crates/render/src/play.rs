@@ -23,6 +23,7 @@ pub struct Shown {
     pub view: View,
     pub labels: Vec<Label>,
     pub colours: Colours,
+    pub roughness: store::Roughness,
     pub models: store::model::Models,
     pub sounds: Vec<std::sync::Arc<store::sound::Clip>>,
     /// The text in the bar of the window.
@@ -83,6 +84,7 @@ fn frame(world: &mut World) {
             &shown.view,
             crate::Looks {
                 colours: &shown.colours,
+                roughness: Some(&shown.roughness),
                 models: Some(&shown.models),
             },
         );

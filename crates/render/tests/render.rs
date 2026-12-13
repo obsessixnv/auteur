@@ -433,3 +433,85 @@ fn controls_stay_at_their_input_coordinates_and_vanish_when_dismissed() {
     scene.controls.clear();
     assert_eq!(draw(&mut renderer, &scene, &VIEW).rgba, before.rgba);
 }
+
+#[test]
+fn a_moving_shadow_crosses_the_ground_and_roughness_changes_the_glint() {
+    let Some(mut r) = renderer() else { return };
+    let mut world = store::parse(
+        "world.gravity 0 0 0
+1.body static
+1.shape box 25 0.1 25
+1.position 0 -0.05 0
+1.colour 0.8 0.8 0.8
+2.body dynamic
+2.shape ball 0.65
+2.position 0 2 0
+2.colour 0.7 0.11 0.07
+2.roughness 0.24
+2.velocity 2.8 0 0
+world.complete",
+    )
+    .unwrap();
+    let view = View {
+        position: [0., 3.8, 8.4],
+        target: [0., 0.7, 0.],
+        fov: 42.,
+        id: 3,
+    };
+    let mut k = Kernel::new(&world.scene);
+    let mut shot = |world: &store::World, k: &mut Kernel| {
+        let hash = k.state_hash();
+        let picture = r
+            .frame(&world.scene, &k.bodies(), &view, &[], world)
+            .unwrap();
+        assert_eq!(hash, k.state_hash());
+        picture
+    };
+    let glossy = shot(&world, &mut k);
+    world.roughness.insert(2, 1.);
+    let matte = shot(&world, &mut k);
+    let (mut changed, mut glint, mut base) = (0, 0, 0);
+    for y in 70..160 {
+        for x in 270..370 {
+            let g = glossy.pixel(x, y);
+            let m = matte.pixel(x, y);
+            if g[1].abs_diff(m[1]) >= 5 {
+                changed += 1;
+            }
+            glint = glint.max(g[1].saturating_sub(m[1]));
+            if i32::from(g[0]) > i32::from(g[1]) * 3 {
+                base += 1;
+            }
+        }
+    }
+    println!("red pixels {base}, changed {changed}, green channel peak difference {glint}");
+    assert!(base > 1500 && changed > 100 && glint > 60);
+    world.roughness.insert(2, 0.24);
+    let again = shot(&world, &mut k);
+    assert!(
+        glossy == again,
+        "restoring the material must restore every pixel"
+    );
+    for _ in 0..60 {
+        k.step(Input::default());
+    }
+    let moved = shot(&world, &mut k);
+    // The projected shadows are on the grey floor, well below the red
+    // sphere. Both test areas must reverse their brightness after motion.
+    let mut left = 0;
+    let mut right = 0;
+    for y in 184..226 {
+        for x in 218..450 {
+            let before = glossy.pixel(x, y);
+            let after = moved.pixel(x, y);
+            if x < 307 && after[0].saturating_sub(before[0]) > 25 {
+                left += 1;
+            }
+            if x > 365 && before[0].saturating_sub(after[0]) > 25 {
+                right += 1;
+            }
+        }
+    }
+    println!("ground pixels lightened {left} darkened {right}");
+    assert!(left > 450 && right > 450);
+}

@@ -42,3 +42,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0036](0036-ci-artifacts.md) | Build and replay the Linux and Windows programs before saving them as CI artifacts. |
 | [0037](0037-motor.md) | Request torque-limited hinge goals and apply external loads in newtons. |
 | [0038](0038-party.md) | Share a two-button control scheme across three co-op physics games. |
+| [0039](0039-lit-materials.md) | Draw stable directional shadows and store per-body roughness alongside colour. |

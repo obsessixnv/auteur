@@ -662,3 +662,31 @@ fn an_edit_to_the_capsule_arm_survives_the_replay_format() {
     assert_eq!(copy.structure(), game.structure());
     assert_eq!(copy.state_hash(), game.state_hash());
 }
+
+#[test]
+fn roughness_is_a_visual_value_with_range_diff_and_director_protection() {
+    let source = "2.body dynamic\n2.shape ball 1\n2.roughness 0.1875\nworld.complete\n";
+    let w = parse_files(source, "3.fixed 2.roughness").unwrap();
+    assert!(w.fixed_by("2.roughness").is_some());
+    assert_eq!(parse_files(&to_text(&w), &director_text(&w)).unwrap(), w);
+    for value in ["-0.01", "1.01", "inf", "NaN", "half", "0 1"] {
+        let err = parse(&source.replace("0.1875", value))
+            .unwrap_err()
+            .to_string();
+        assert!(
+            err.contains("line 3") && err.contains("2.roughness"),
+            "{err}"
+        );
+    }
+    for value in ["0", "1"] {
+        let next = parse_files(&source.replace("0.1875", value), "3.fixed 2.roughness").unwrap();
+        let delta = changes(&w, &next);
+        assert_eq!(delta.len(), 1);
+        assert_eq!(
+            delta[0].to_string(),
+            format!("~ 2.roughness 0.1875 -> {value}")
+        );
+        assert!(edits(&w.scene, &next.scene).is_empty());
+    }
+    assert!(parse(&source.replace("2.roughness", "1.roughness")).is_err());
+}

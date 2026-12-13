@@ -31,12 +31,15 @@ world.gravity 0 -9.81 0        # optional; this is the default
 10.velocity 0 0 0              # optional, metres per second
 10.angular_velocity 0 0 0      # optional, radians per second
 10.colour 0.9 0.2 0.1          # optional: red green blue, each 0 to 1. Without it the ID picks a colour.
+10.roughness 0.25              # optional, 0 glossy to 1 matte, default 0.8
 
 50.view 45                     # a place the world is seen from: vertical field of view in degrees
 50.position 3 11 12            # where the eye is
 50.target 4 0 0                # the point it looks at
 world.complete
 ```
+
+Light from above and to the side casts shadows on other bodies. Colour and roughness apply to primitives and imported models. They affect the picture only. A shiny surface does not slide any further. See [the same colour in three finishes](../scenes/materials.world).
 
 When a chain of joints jitters on the ground, `world.substeps 24` gives the physics solver more steps inside each 60 Hz tick. The default is 6. The accepted range is 1–48. Measure the extra work with `eng profile game.world --ticks 600 --frames 60 --rules rules`.
 

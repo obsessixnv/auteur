@@ -4,7 +4,7 @@
 //! kernel's: [`Renderer::frame`] is given where the bodies are and copies
 //! those numbers in. Nothing here can reach simulation state.
 //!
-//! Collider shapes or checked glTF meshes, one light, flat colours and labels.
+//! Collider shapes or checked glTF meshes, shadows, materials and labels.
 //! The same stage is used by off-screen drawings and play windows.
 
 use bevy::{
@@ -35,6 +35,7 @@ pub use store::{Colours, Label, View};
 /// The body visuals for a single frame, without any change to the physics.
 pub struct Looks<'a> {
     colours: &'a Colours,
+    roughness: Option<&'a store::Roughness>,
     models: Option<&'a Models>,
 }
 
@@ -42,6 +43,7 @@ impl<'a> From<&'a Colours> for Looks<'a> {
     fn from(colours: &'a Colours) -> Self {
         Self {
             colours,
+            roughness: None,
             models: None,
         }
     }
@@ -50,6 +52,7 @@ impl<'a> From<&'a store::World> for Looks<'a> {
     fn from(w: &'a store::World) -> Self {
         Self {
             colours: &w.colours,
+            roughness: Some(&w.roughness),
             models: Some(&w.models),
         }
     }
@@ -69,6 +72,7 @@ fn model_mesh(model: &Model) -> Mesh {
 struct Drawn {
     shape: Shape,
     colour: [f32; 3],
+    roughness: f32,
     model: Option<u64>,
 }
 
@@ -76,6 +80,7 @@ mod controls;
 mod film;
 mod letters;
 mod play;
+mod style;
 mod window_input;
 pub use window_input::WindowInput;
 mod sound;
@@ -399,13 +404,10 @@ impl Stage {
     /// Makes the camera, the light and the ink in a Bevy world. The camera
     /// draws into `target`, or into the window if there is none.
     pub(crate) fn new(world: &mut World, target: Option<Handle<Image>>) -> Self {
-        world.insert_resource(ClearColor(Color::srgb(0.86, 0.88, 0.90)));
-        world.insert_resource(GlobalAmbientLight {
-            brightness: 900.0,
-            ..default()
-        });
+        style::light(world);
         let mut camera = world.spawn((
             Camera3d::default(),
+            bevy::light::ShadowFilteringMethod::Gaussian,
             // Nothing that adds noise or needs a table of colours.
             Msaa::Off,
             Tonemapping::None,
@@ -415,15 +417,6 @@ impl Stage {
             camera.insert(RenderTarget::from(target));
         }
         let camera = camera.id();
-        // The one light.
-        world.spawn((
-            DirectionalLight {
-                illuminance: 2500.0,
-                shadow_maps_enabled: false,
-                ..default()
-            },
-            Transform::default().looking_to(Vec3::new(-0.5, -1.0, -0.35), Vec3::Y),
-        ));
         let ink = world
             .resource_mut::<Assets<StandardMaterial>>()
             .add(StandardMaterial {
@@ -474,6 +467,11 @@ impl Stage {
             let desired = Drawn {
                 shape: body.shape,
                 colour: [r, g, b],
+                roughness: looks
+                    .roughness
+                    .and_then(|m| m.get(&body.id))
+                    .copied()
+                    .unwrap_or(style::DEFAULT_ROUGHNESS),
                 model: model.map(|m| m.revision),
             };
             if let Some(&(entity, drawn)) = self.drawn.get(&body.id) {
@@ -495,12 +493,7 @@ impl Stage {
             let mesh = world.resource_mut::<Assets<Mesh>>().add(mesh);
             let material = world
                 .resource_mut::<Assets<StandardMaterial>>()
-                .add(StandardMaterial {
-                    base_color: Color::srgb(r, g, b),
-                    perceptual_roughness: 1.0,
-                    reflectance: 0.0,
-                    ..default()
-                });
+                .add(style::material(desired.colour, desired.roughness));
             let entity = world
                 .spawn((Mesh3d(mesh), MeshMaterial3d(material), transform))
                 .id();
@@ -547,7 +540,12 @@ impl Stage {
                 .resource_mut::<Assets<Mesh>>()
                 .add(text_mesh(&text, label.size));
             let entity = world
-                .spawn((Mesh3d(mesh), MeshMaterial3d(self.ink.clone()), transform))
+                .spawn((
+                    Mesh3d(mesh),
+                    MeshMaterial3d(self.ink.clone()),
+                    transform,
+                    bevy::light::NotShadowCaster,
+                ))
                 .id();
             self.written.insert(label.id, (entity, text, label.size));
         }

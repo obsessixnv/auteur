@@ -78,7 +78,8 @@ const JOINT_FIELDS: [&str; 7] = [
     "motor", "anchor1", "anchor2", "axis", "limits", "swing", "twist",
 ];
 /// Every field a `fixed` line may name, by what the owner is.
-const BODY_VALUES: [&str; 12] = [
+const BODY_VALUES: [&str; 13] = [
+    "roughness",
     "mass",
     "load",
     "model",
@@ -152,6 +153,9 @@ pub(crate) fn records(world: &World) -> Vec<(String, String)> {
         }
         if let Some(colour) = world.colours.get(&b.id) {
             put(b.id, "colour", nums(colour));
+        }
+        if let Some(value) = world.roughness.get(&b.id) {
+            put(b.id, "roughness", value.to_string());
         }
     }
     for j in &scene.joints {
@@ -466,6 +470,7 @@ pub fn parse_in(dir: &std::path::Path, text: &str, director: &str) -> Result<Wor
     }
     let mut labels = Vec::new();
     let mut colours = crate::Colours::new();
+    let mut roughness = crate::Roughness::new();
     let mut models = crate::model::Models::new();
     let mut loaded = BTreeMap::<&str, std::sync::Arc<crate::model::Model>>::new();
     for (id, mut fields) in owners {
@@ -541,6 +546,15 @@ pub fn parse_in(dir: &std::path::Path, text: &str, director: &str) -> Result<Wor
                     .into());
                 }
                 colours.insert(id, colour);
+            }
+            if let Some((value, n)) = fields.remove("roughness") {
+                let v = number(value, n)
+                    .ok()
+                    .filter(|v| (0.0..=1.0).contains(v))
+                    .ok_or_else(|| {
+                        format!("line {n}: `{id}.roughness` must be a number from 0 to 1")
+                    })?;
+                roughness.insert(id, v);
             }
             let mut line = format!("body {id} {kind} {shape}");
             for (field, word) in BODY_FIELDS {
@@ -658,6 +672,7 @@ pub fn parse_in(dir: &std::path::Path, text: &str, director: &str) -> Result<Wor
         fixed,
         labels,
         colours,
+        roughness,
         models,
         sounds,
     })

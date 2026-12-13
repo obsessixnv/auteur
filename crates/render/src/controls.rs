@@ -80,6 +80,7 @@ impl Layer {
             .spawn((
                 Mesh3d(mesh),
                 MeshMaterial3d(self.material.clone()),
+                bevy::light::NotShadowCaster,
                 transform,
             ))
             .id();

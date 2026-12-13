@@ -127,10 +127,11 @@ pub struct Fixed {
     pub keys: Vec<String>,
 }
 
-/// Everything a world file holds.
 /// The colours the world file gives to bodies, by stable ID: red, green and
 /// blue, each from 0 to 1.
 pub type Colours = std::collections::BTreeMap<u64, [f32; 3]>;
+/// Perceptual roughness from glossy (0) to matte (1), by stable ID.
+pub type Roughness = std::collections::BTreeMap<u64, f32>;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct World {
@@ -146,6 +147,7 @@ pub struct World {
     /// The colour of a body that the file gives one (`N.colour r g b`, each
     /// part from 0 to 1). Other bodies get a colour from their ID.
     pub colours: Colours,
+    pub roughness: Roughness,
     /// Optional visual meshes, separate from collision shapes.
     pub models: model::Models,
     pub sounds: sound::Sounds,
@@ -161,6 +163,7 @@ impl World {
             fixed: Vec::new(),
             labels: Vec::new(),
             colours: Colours::new(),
+            roughness: Roughness::new(),
             models: model::Models::new(),
             sounds: sound::Sounds::new(),
         }
