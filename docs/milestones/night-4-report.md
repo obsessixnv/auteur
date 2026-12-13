@@ -6,7 +6,7 @@
 | B · Three playable game prototypes | Passed | Passed | Passed | Passed | Passed |
 | C · Make it look like a game | Passed | Passed | Passed | Passed | Passed |
 | D · From one sentence to a playable game | Passed | Passed | Passed | Passed | Passed |
-| E · No red left | Passed | Passed | Passed | Not reached | Not reached |
+| E · No red left | Passed | Passed | Passed | Passed | Not reached |
 
 Started on 13 December 2026 on `night/4`, from `night/3` at `f06d633`.
 The original cutoff of 09:00 Europe/Prague, 08:00 UTC, is a checkpoint after the director asked to keep going. Game traffic stays on this machine. Only the working branch goes to the existing Git remote.
@@ -1656,3 +1656,57 @@ after the trial. The submitted games stayed unchanged.
 Provisional, chosen unattended. To undo [0070](../decisions/0070-unseen.md),
 run the [0040](../decisions/0040-author-trial.md) protocol without the
 extra launch and mechanic checks.
+
+### E4 · Passed
+
+The sceptic would ask whether a broken build or an unrelated timeout
+could count as a catch. [All 20 edits](night-4-breaks/README.md)
+compiled. Each was applied alone in a disposable archive, restored
+byte for byte and checked against Git. They span all eight crates.
+The first pass exposed eight misses. I added seven tests and strengthened
+the existing review check. The two sets of production files are
+identical. Before repeating the batch I committed [the expected failing
+test names](night-4-breaks/expected.txt) at `337545b`.
+
+```text
+python3 -B docs/milestones/night-4-breaks/breaks.py b01d547
+before exit 0 passed 111 failed 0
+after exit 0 passed 111 failed 0
+Detected 12 of 20 missed [2, 4, 5, 6, 7, 8, 9, 11]
+python3 -B docs/milestones/night-4-breaks/breaks.py 4d07ca9
+before exit 0 passed 118 failed 0
+after exit 0 passed 118 failed 0
+Detected 20 of 20 missed []
+python3 -B docs/milestones/night-4-breaks/compare.py
+original 111 green before and after, 12/20 detected, missed [2, 4, 5, 6, 7, 8, 9, 11]
+regression 118 green before and after, 20/20 detected, missed []
+All 23 expected failures reproduced, including all 15 from the original suite
+```
+
+All [44 test logs](night-4-breaks/README.md#reproduce) are saved.
+A miss is a surviving edit in the targeted suites. The new checks
+cover previous input on a snapshot boundary, an early failure lost
+behind a good final reading, a gap in plant observations, normal
+directions, joint depth, mutable declarations, Unicode Backspace
+and all 18 worst ticks in a queue. In the [altered queue](night-4-breaks/regression/11.txt)
+a count of 270 replaced the actual worst tick 523. The
+[verifier test](night-4-breaks/test_compare.py) rejected six changes to
+the saved output, including an unrelated panic and an omitted renderer.
+
+**Windows follow-up.** The [8e5fee8 job](https://github.com/obsessixnv/auteur/actions/runs/49076107980/job/150960406894)
+passed the main suite but reached 60 minutes during the repeat rendering
+step. The [next commit](https://github.com/obsessixnv/auteur/actions/runs/49076523580)
+passed all six jobs. I downloaded and verified both executables and
+the scale and brace traces. All 601 hashes at each of three scales and
+1,801 on each push agreed on all three platforms. The separate
+[bc0a100 job](https://github.com/obsessixnv/auteur/actions/runs/49077463818/job/150964651996)
+also hit the 60-minute limit. Its last visible step was the scale run
+and the job log returned HTTP 404. The cause remains open. Moved the
+second Windows rendering invocation into the parallel build job.
+The identical command on this machine passed 5 film, 9 rendering
+and 1 sky test on Vulkan. The main Windows suite retains all its tests.
+
+Provisional, chosen unattended. To undo [0071](../decisions/0071-windows-rendering.md)
+put the repeat back after the main Windows test step. To undo
+[0072](../decisions/0072-breaks.md) run the listed replacements and
+test commands individually. No test or tolerance needs to change.
