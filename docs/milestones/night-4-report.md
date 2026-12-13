@@ -6,7 +6,7 @@
 | B · Three playable game prototypes | Passed | Passed | Passed | Passed | Passed |
 | C · Make it look like a game | Passed | Passed | Passed | Passed | Passed |
 | D · From one sentence to a playable game | Passed | Passed | Passed | Passed | Passed |
-| E · No red left | Passed | Passed | Passed | Passed | Not reached |
+| E · No red left | Passed | Passed | Passed | Passed | Passed |
 
 Started on 13 December 2026 on `night/4`, from `night/3` at `f06d633`.
 The original cutoff of 09:00 Europe/Prague, 08:00 UTC, is a checkpoint after the director asked to keep going. Game traffic stays on this machine. Only the working branch goes to the existing Git remote.
@@ -1991,3 +1991,61 @@ trace against both local A5 film runs. All 5,822 states matched.
 [Digests and command output](night-4-carry-release.txt) identify the
 exact programs tested. The Linux package also matched the M1 trace,
 Topple and all 24 shutdown cases.
+
+### E5 · Passed
+
+[Raw hour](night-4-soak/hour.txt) · [Results and reproduction](night-4-soak/README.md)
+· [Three handovers on film](night-4-films/handover.mp4)
+
+The same host ran for one real hour over TCP on 127.0.0.1. Four guest
+processes each drove a separate ball. Player 2 stayed connected. Each
+other seat changed hands 60 times. Seeded random stick inputs changed
+every 12 ticks. A fresh sequence number on every sample exposed stale
+holds. The host received the exact expected control set on each tick.
+All four guests were present for 91.53% of measured ticks, with three
+active for the rest. No crash, session restart or stuck client.
+The longest gap between steps was 81.422 ms against a two-second limit.
+
+**Sceptic.** A fast simulation, idle sockets or reconnects that silently
+lose input could all look healthy in a final screenshot. Required a full
+3,600 seconds, progress of the actual guest views, fresh processes,
+motion and new contacts every minute, agreement on departure and a
+cold replay. Verified every checkpoint and the digest of every state
+against a separate simulation. The [negative tests](night-4-soak/test_check.py)
+reject abbreviated time, an earlier build's complete hour, a relabelled
+smoke run, missing acknowledgements and two records changed to agree
+on a false hash. This is a windowless network test. The play lobby
+still has its original four-person limit.
+
+| Resident memory | Start | End |
+| --- | ---: | ---: |
+| Host | 34.81 MiB | 405.43 MiB |
+| Guest that stayed connected | 34.95 MiB | 33.58 MiB |
+| Host and all four guests | 173.04 MiB | 548.19 MiB |
+| Separate kernel with no networking | 34.96 MiB | 395.28 MiB |
+
+**Memory grew.** Both hosts of the simulation retain exact replay from
+tick zero. The separate kernel reproduced 360.32 MiB of growth without
+networking. The live host grew 370.62 MiB. The total counts shared
+pages in each process. Sampled before the extra copy for restoration.
+There was no memory ceiling in the mission.
+
+```text
+cargo test --locked -p net --test rejoin -- --nocapture
+two TCP seats, three occupants of seat 3, 8 exact inputs and replay, 608dd4739e1fce25
+target/night4/soak2/soak --hour
+measured seconds=3600.002192 ticks=216000 all_four=197711 guest_inputs=845711 leave=90 cut=90 returns=180 max_gap_ms=81.422 start_KiB=177196 end_KiB=561348 peak_sample_KiB=561348
+HOUR PASS digest=38203e52e97e055b replay from tick 0 through 216120 hash=823d47c4fb00be6b
+python3 -B docs/milestones/night-4-soak/check.py
+61 checkpoints and all-state digest 38203e52e97e055b match the reference, 1940 contacts, final hash 823d47c4fb00be6b
+python3 -B docs/milestones/night-4-soak/test_check.py
+Ran 6 tests in 0.184s
+OK
+```
+
+[0077](../decisions/0077-vacant-seats.md), [0078](../decisions/0078-soak.md)
+and [0080](../decisions/0080-turnover-evidence.md) are provisional,
+chosen unattended. Undo 0077 by using the fixed lobby and removing the
+optional local seat module. Undo 0078 by removing the soak example
+and wire driver. Undo 0080 by removing the offline verifier, reference
+snapshot option and cutaway film example.
