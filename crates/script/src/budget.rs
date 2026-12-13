@@ -36,12 +36,11 @@ pub(super) struct Watchdog {
 }
 
 impl Watchdog {
-    pub(super) fn acquire() -> Rc<Self> {
+    pub(super) fn acquire(handle: v8::IsolateHandle) -> Rc<Self> {
         WATCH.with_borrow_mut(|slot| {
             if let Some(watch) = slot.upgrade() {
                 return watch;
             }
-            let handle = super::v8_runtime::ISOLATE.with_borrow(|i| i.thread_safe_handle());
             let watch = Rc::new(Self::new(handle));
             *slot = Rc::downgrade(&watch);
             watch
@@ -165,4 +164,36 @@ fn the_last_context_joins_the_worker_before_thread_exit() {
 
     let mut fresh = V8::new();
     assert_eq!(fresh.eval("restart", "2 + 4").unwrap(), "6");
+}
+
+#[test]
+fn dispose_the_native_isolate_while_the_process_can_still_run_workers() {
+    use crate::v8_runtime::V8;
+
+    // The pinned V8 handle reports false from cancel_terminate_execution
+    // only after the actual native isolate has been disposed.
+    fn current() -> v8::IsolateHandle {
+        WATCH.with_borrow(|watch| watch.upgrade().unwrap().handle.clone())
+    }
+    let old = V8::new();
+    let handle = current();
+    let mut second = V8::new();
+    drop(old);
+    assert!(handle.cancel_terminate_execution(), "premature disposal");
+    assert_eq!(second.eval("second", "3 + 4").unwrap(), "7");
+    drop(second);
+    assert!(
+        !handle.cancel_terminate_execution(),
+        "native V8 isolate survived the final context"
+    );
+
+    let mut next = V8::new();
+    let replacement = current();
+    assert_eq!(next.eval("third", "3 + 6").unwrap(), "9");
+    assert!(
+        !handle.cancel_terminate_execution(),
+        "reused expired handle"
+    );
+    drop(next);
+    assert!(!replacement.cancel_terminate_execution());
 }

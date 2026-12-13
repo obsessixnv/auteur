@@ -2,34 +2,55 @@
 
 use crate::budget::Watchdog;
 use kernel::Result;
-use std::{cell::RefCell, rc::Rc, sync::Once};
+use std::{
+    cell::RefCell,
+    rc::{Rc, Weak},
+    sync::Once,
+};
 
 static INIT: Once = Once::new();
 
+type Instance = RefCell<v8::OwnedIsolate>;
+
 thread_local! {
-    /// One isolate per thread, made on first use. rusty_v8 wants isolates on a
-    /// thread dropped in the reverse order they were made, which sets of rules
-    /// that replace each other cannot promise. So every set of rules gets a
-    /// context of its own in this one isolate.
-    pub(super) static ISOLATE: RefCell<v8::OwnedIsolate> = {
+    // All simultaneous contexts on a thread must use the same isolate.
+    // V8 requires stacked isolates to be destroyed in reverse order, but
+    // rule reloads can discard the older context first. Keep only a lookup
+    // here. Windows may have stopped V8 workers by thread-local teardown.
+    static CURRENT: RefCell<Weak<Instance>> = const { RefCell::new(Weak::new()) };
+}
+
+fn acquire() -> Rc<Instance> {
+    CURRENT.with_borrow_mut(|current| {
+        if let Some(isolate) = current.upgrade() {
+            return isolate;
+        }
         INIT.call_once(|| {
             let platform = v8::new_default_platform(0, false).make_shared();
             v8::V8::initialize_platform(platform);
             v8::V8::initialize();
         });
-        RefCell::new(v8::Isolate::new(v8::CreateParams::default()))
-    };
+        let isolate = Rc::new(RefCell::new(v8::Isolate::new(v8::CreateParams::default())));
+        *current = Rc::downgrade(&isolate);
+        isolate
+    })
 }
 
 pub struct V8 {
+    // Field drop order matters. Release global handles, stop the worker,
+    // then dispose the native isolate while the caller is still alive.
     context: v8::Global<v8::Context>,
     watchdog: Rc<Watchdog>,
+    isolate: Rc<Instance>,
 }
 
 impl V8 {
     pub fn new() -> Self {
-        let watchdog = Watchdog::acquire();
-        ISOLATE.with_borrow_mut(|isolate| {
+        let instance = acquire();
+        let watchdog = Watchdog::acquire(instance.borrow().thread_safe_handle());
+        let context = {
+            let mut active = instance.borrow_mut();
+            let isolate = &mut *active;
             v8::scope!(let scope, isolate);
             let context = v8::Context::new(scope, Default::default());
             {
@@ -39,11 +60,13 @@ impl V8 {
                 let enter = v8::Function::new(scope, crate::budget::enter).unwrap();
                 context.global(scope).set(scope, name.into(), enter.into());
             }
-            Self {
-                context: v8::Global::new(scope, context),
-                watchdog,
-            }
-        })
+            v8::Global::new(scope, context)
+        };
+        Self {
+            context,
+            watchdog,
+            isolate: instance,
+        }
     }
 }
 
@@ -72,7 +95,7 @@ impl V8 {
     /// Runs a script in the global scope and returns its value as a string.
     pub fn eval(&mut self, name: &str, js: &str) -> Result<String> {
         self.watchdog.run(name, || {
-            ISOLATE.with_borrow_mut(|isolate| self.eval_in(isolate, name, js))
+            self.eval_in(&mut self.isolate.borrow_mut(), name, js)
         })
     }
 
@@ -86,7 +109,7 @@ impl V8 {
         extras: &str,
     ) -> Result<String> {
         self.watchdog.run("script host", || {
-            ISOLATE.with_borrow_mut(|isolate| self.tick_in(isolate, state, tick, input, extras))
+            self.tick_in(&mut self.isolate.borrow_mut(), state, tick, input, extras)
         })
     }
 

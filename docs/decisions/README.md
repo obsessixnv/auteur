@@ -55,3 +55,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0049](0049-trail.md) | Require five successive turns, supported steps on four boards and the same result on shifted floors. |
 | [0050](0050-courses.md) | Choose among three courses in each game, with new coordination challenges and locally synthesised cues. |
 | [0051](0051-hiker.md) | Bind a continuous low-polygon suit to the thirteen physical parts using rest centres from joint anchors. |
+| [0052](0052-isolate.md) | Dispose V8 at the last context and verify process exit after the final answer in both builds. |

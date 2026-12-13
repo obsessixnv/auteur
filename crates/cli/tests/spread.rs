@@ -84,7 +84,12 @@ fn live(game: &str, log: &str, commands: &str) -> String {
             );
         }
     }
-    child.wait().unwrap();
+    let status = child.wait().unwrap();
+    assert!(
+        status.success(),
+        "{game} {log}: eng live failed on exit {status}\n{}",
+        read(1)
+    );
     eprint!("{}", read(1));
     read(0)
 }
