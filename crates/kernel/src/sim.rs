@@ -551,6 +551,7 @@ fn apply_edit(world: &mut World, edit: &Edit, scene: &Scene) {
         Edit::Value(..)
         | Edit::Declare(..)
         | Edit::View(_)
+        | Edit::Effect(_)
         | Edit::Control(..)
         | Edit::Outcome(_) => {}
     }
@@ -604,6 +605,7 @@ impl Kernel {
         world.check_change_ticks();
         world.clear_trackers();
         self.tick += 1;
+        self.structure.expire_effects(self.tick);
         self.last_input = input.clone();
         self.epoch_inputs.push(input);
         if self.epoch_ticks != 0 && self.tick.is_multiple_of(self.epoch_ticks) {
@@ -715,7 +717,7 @@ impl Kernel {
 
 impl Scene {
     /// Hash the bodies actually shown, in stable ID order, with this
-    /// scene's values, controls and outcome. No step or prediction.
+    /// scene's values, effects, controls and outcome. No step or prediction.
     pub fn frame_hash(&self, bodies: &[BodyState]) -> u64 {
         let mut h = Fnv64::new();
         for b in bodies {
@@ -730,6 +732,10 @@ impl Scene {
         for (name, value) in &self.values {
             h.write(name.as_bytes());
             h.write_u64(value.to_bits());
+        }
+        for effect in &self.effects {
+            h.write(effect.line().as_bytes());
+            h.write(b"\n");
         }
         for (name, control) in &self.controls {
             h.write(control.line(name).as_bytes());

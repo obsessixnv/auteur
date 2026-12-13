@@ -110,6 +110,8 @@ pub enum Edit {
     View(View),
     /// Replace or dismiss a rule-declared control.
     Control(String, Option<crate::Control>),
+    /// A finite visual event, with no physics counterpart.
+    Effect(crate::Effect),
     /// States the outcome.
     Outcome(Outcome),
 }
@@ -133,6 +135,7 @@ impl Edit {
             | Edit::Value(..)
             | Edit::Declare(..)
             | Edit::View(_)
+            | Edit::Effect(_)
             | Edit::Control(..)
             | Edit::Outcome(_) => true,
             _ => false,
@@ -155,6 +158,7 @@ impl Edit {
             Edit::Value(name, value) => format!("value {name} {value}"),
             Edit::Declare(name, Some(value)) => format!("declare {name} {value}"),
             Edit::Declare(name, None) => format!("undeclare {name}"),
+            Edit::Effect(e) => e.line(),
             Edit::Control(name, Some(c)) => c.line(name),
             Edit::Control(name, None) => format!("dismiss {name}"),
             Edit::View(v) => format!("view {}", scene::view_line(v)),
@@ -217,6 +221,7 @@ impl Edit {
             "undeclare" => Edit::Declare(t.name()?.to_string(), None),
             "control" => Edit::Control(t.name()?.to_owned(), Some(crate::Control::parse(&mut t)?)),
             "dismiss" => Edit::Control(t.name()?.to_owned(), None),
+            "effect" => Edit::Effect(crate::Effect::parse(&mut t)?),
             "view" => Edit::View(scene::parse_view(&mut t)?),
             "outcome" => Edit::Outcome(scene::parse_outcome(&mut t)?),
             "set" => {
@@ -287,6 +292,7 @@ impl Scene {
                     None => return Err(format!("the world has no value `{name}`").into()),
                 }
             }
+            Edit::Effect(e) => self.emit(*e)?,
             Edit::Control(name, control) => {
                 if !scene::is_name(name) {
                     return Err("invalid control name".into());

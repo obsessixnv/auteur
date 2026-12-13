@@ -119,6 +119,8 @@ pub struct Scene {
     pub values: BTreeMap<String, f64>,
     /// A rule recreates the visible controls each tick.
     pub controls: BTreeMap<String, crate::Control>,
+    /// Visible bursts and their launch ticks, oldest first.
+    pub effects: Vec<crate::Effect>,
     /// Sorted by stable ID.
     pub views: Vec<View>,
     pub outcome: Option<Outcome>,
@@ -134,6 +136,7 @@ impl Default for Scene {
             joints: Vec::new(),
             values: BTreeMap::new(),
             controls: BTreeMap::new(),
+            effects: Vec::new(),
             views: Vec::new(),
             outcome: None,
         }
@@ -247,6 +250,7 @@ impl Scene {
                         return Err(t.err(&format!("value `{name}` is given twice")));
                     }
                 }
+                "effect" => scene.emit(crate::Effect::parse(&mut t)?)?,
                 "control" => {
                     let name = t.name()?.to_string();
                     if scene
@@ -341,6 +345,9 @@ impl Scene {
         }
         for (name, control) in &self.controls {
             writeln!(o, "{}", control.line(name)).unwrap();
+        }
+        for effect in &self.effects {
+            writeln!(o, "{}", effect.line()).unwrap();
         }
         for v in &self.views {
             writeln!(o, "view {}", view_line(v)).unwrap();

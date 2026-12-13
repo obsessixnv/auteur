@@ -4,6 +4,7 @@
 
 mod ball_motor;
 mod edit;
+mod effect;
 mod hash;
 mod impact;
 mod input;
@@ -16,6 +17,7 @@ mod substeps;
 
 pub use ball_motor::BallMotor;
 pub use edit::{BodyPatch, Edit};
+pub use effect::{Effect, EffectKind};
 pub use hash::Fnv64;
 pub use input::{Input, InputLog};
 pub use interface::Control;

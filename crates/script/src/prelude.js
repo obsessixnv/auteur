@@ -287,6 +287,10 @@
       finite("motor", angle, speed);
       out.push(`motor ${joint} ${angle} ${speed}`);
     },
+    effect(kind, position, normal = {x: 0, y: 1, z: 0}) {
+      if (kind !== "dust" && kind !== "sparks") throw new TypeError("effect: expected dust or sparks");
+      out.push(`effect ${kind} ${words3("effect position", position)} ${words3("effect normal", normal)}`);
+    },
     sound(name) {
       if (!isName(name)) throw new TypeError("sound: expected a lower-case name");
       out.push(`sound ${name}`);

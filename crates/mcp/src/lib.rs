@@ -213,6 +213,11 @@ impl Session {
                 for (name, value) in &self.kernel.structure().values {
                     writeln!(out, "value {name} {value}")?;
                 }
+                for event in &self.kernel.structure().effects {
+                    if event.age(self.kernel.tick()).is_some() {
+                        writeln!(out, "{}", event.line())?;
+                    }
+                }
                 for (name, c) in &self.kernel.structure().controls {
                     if let Some(text) = &c.text {
                         writeln!(out, "field {name} {:?} focused {}", text, c.active)?;

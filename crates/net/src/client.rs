@@ -191,6 +191,9 @@ impl Client {
         }
         self.own = None;
         self.shown_at = Some(tick as f64);
+        if let Some(world) = &mut self.world {
+            world.expire_effects(tick);
+        }
         self.shown().ok_or("missing final host world".into())
     }
 
@@ -240,7 +243,7 @@ impl Client {
                     world.apply(&edit)?;
                     // What the world is made of has changed, so the world
                     // of the prediction is made again. This is rare.
-                    if !matches!(edit, Edit::Control(..)) {
+                    if !matches!(edit, Edit::Control(..) | Edit::Effect(_)) {
                         self.build_prediction();
                     }
                 }
@@ -373,6 +376,9 @@ impl Client {
         // timestamp must stop with it, even through consecutive losses.
         let next = next.min((newest + state::INTERVAL) as f64);
         self.shown_at = Some(next);
+        if let Some(world) = &mut self.world {
+            world.expire_effects(next as u64);
+        }
         let oldest = (next as u64).saturating_sub(state::RETAIN);
         self.states = self.states.split_off(&oldest);
     }

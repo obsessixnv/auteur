@@ -225,6 +225,7 @@ fn edits_of(
                 let edit = Edit::parse(line, 0)?;
                 values.push(edit);
             }
+            "effect" => values.push(Edit::parse(&format!("effect {} {rest}", kernel.tick()), 0)?),
             "control" => {
                 let Edit::Control(name, Some(c)) = Edit::parse(line, 0)? else {
                     return Err(bad().into());
