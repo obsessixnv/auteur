@@ -857,3 +857,86 @@ chosen unattended. [Reuse the native build](https://github.com/obsessixnv/auteur
 for all four Windows measurement and upload steps. The commands and
 limits are preserved. Undo by restoring their job assignment from
 `5b51135`.
+
+### Round 3 independent review
+
+The fresh critic ranked A3 weakest. Matching both 1 mm displacements
+missed a fall at −10 micrometres. A second fall required shifting the
+decimal positions before parsing. I repeated both from cold, with the
+same hashes and chest positions as the critic.
+
+```text
+eng live <shifted.world> --rules scenes/body/trek
+step 1850 / body 10 / step 568 / body 12
+−10 µm after load   chest Y 0.50494105   tick 2418 hash ac8613175215a747
+−0.5 mm in text     chest Y 0.54930925   tick 2418 hash 1911ce0a1b676b6d
+top of landing 0.35453930 m
+```
+
+**Physics and skinning.** A half turn around X encoded with opposite
+quaternion signs gave opposite angular velocities at tick one.
+Collapsed hips could pass the spacing check. Added both failures as
+tests first. The drive now uses a fixed direction at a tie. The loader
+requires each hip to be on the correct side, 8 to 20 cm from the
+centre. [0054](../decisions/0054-half-turn.md) is provisional, chosen
+unattended. Undo by removing the tie break in `BallMotor::couple`.
+
+```text
+cargo test --workspace --locked --test skins --test ball_motor --no-fail-fast -- --nocapture
+before   opposite_encodings_of_a_half_turn_choose_the_same_direction FAILED
+         bad_bindings_fail_when_read FAILED
+after    ball_motor 4 passed, skins 2 passed
+peak resultant from angular momentum 5.94005/6 Nm at 1..48 substeps
+```
+
+**Game cues.** The critic lost at wave nine by holding the indicated
+side until the cue changed. Delaying only the recorded releases one
+tick lost at wave fourteen. Tested a leading cue with the same peak
+and total wind load. A 23-tick lead still lost with 15 ticks of
+reaction time. A 26-tick lead worked. Two gusts from the same direction
+no longer require a release. The last scoop on a return trip now
+calls out home instead of the cup. Checked every airborne frame after
+the last throw. The B3 preview, scores and logs above show the
+earlier build. [0055](../decisions/0055-cues.md) is provisional,
+chosen unattended. Undo by restoring the 42-tick wind ramps in `fly.ts`.
+
+```text
+cargo test --workspace --locked --test levels --no-fail-fast -- --nocapture
+storm reaction 1 (0 is delayed release), won 100 at 2041
+storm reaction 15 (0 is delayed release), won 40 at 2041
+storm reaction 0 (0 is delayed release), won 100 at 2041
+Piggy scores 100, 100, 100. All six lower-level recordings still lost.
+2 passed, 0 failed
+cargo test --workspace --locked --test lobby --test party --test operators --no-fail-fast -- --nocapture
+4 passed, 3 passed, 3 passed. Every missing seat still lost.
+python3 -B games/check_crews.py
+12/12 harder courses won with crews of two and three
+python3 -B games/play_party.py target/debug/eng --levels
+12 windows, 12 cold replays matched, 9 wins, 3 losses
+piggy level3 outcome won 100
+ok tick 2110 hash 4c2fdf62745e118e
+replay matched, 19 audio cues
+```
+
+**CI follow-up.** The [Windows release check](https://github.com/obsessixnv/auteur/actions/runs/49058030999/job/150902740370)
+passed the program and exit tests. The critic also got all 24 clean
+exits locally. The wider Windows debug job on `5b51135` passed the
+shutdown cases and the dedicated brace run, then failed on the
+repeat of `brace` in the workspace at 03:01:26 UTC. The message was
+`rule "brace" exceeded its 250 ms budget`. That is a separate open
+failure. The deadline and all tests remain in force.
+
+I downloaded the three sets of raw traces from
+[the shutdown build](https://github.com/obsessixnv/auteur/actions/runs/49058030999)
+into the repository and compared them directly. The Linux, Windows and
+macOS builds agreed after the rendering and isolate changes.
+
+```text
+python3 -B scenes/compare_scale.py target/night4/ci/49058030999
+500 bodies, all 601 hashes match across 3 traces
+2000 bodies, all 601 hashes match across 3 traces
+5000 bodies, all 601 hashes match across 3 traces
+python3 -B scenes/compare_scale.py --brace target/night4/ci/49058030999
+brace-left, all 1801 hashes match across 3 traces
+brace-right, all 1801 hashes match across 3 traces
+```
