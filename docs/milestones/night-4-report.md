@@ -1892,9 +1892,12 @@ and 5,000 bodies matched, as did both 1,801-hash push traces. This
 was commit `2baeaea`, before the loaded walk.
 
 **Replay correction before E5.** The workspace run at `f65ec57` found
-six failures. The sleep change affected older bodies too. M1 diverged
-at tick 277, M3 at 272, three M2 checks at 300 and Topple won with
-4 points instead of 3. All three CI platforms and both packaged
+eight failures, six in the CLI and two in the rule suite. The sleep
+change affected older bodies too. M1 diverged at tick 277, M3 at
+272, three M2 checks at 300 and Topple won with
+4 points instead of 3. The script parity test also failed at tick 277
+and the 600-tick rule trace changed from `fa3d04896c43f397` to
+`66a27df69f9082ad`. All three CI platforms and both packaged
 programs [showed the same M1 difference](https://github.com/obsessixnv/auteur/actions/runs/49086392684).
 Kept every trace, test and tolerance. Restricted the correction to
 bodies with explicit mass or load, including an edit at wake. A body
@@ -1913,3 +1916,23 @@ exit 0, 601 lines
 [0079](../decisions/0079-wake-replays.md) is provisional, chosen
 unattended. Undo by clearing all inactive increments and dropping the
 transition hook. That would invalidate older recordings.
+
+**After the fix.** Built and unpacked the Linux release program at
+`85ec6be`. Repeated the comparison with the saved trace, then the
+strong shot and the shutdown checks on the unpacked program.
+The [hosted traces](https://github.com/obsessixnv/auteur/actions/runs/49088589195)
+matched on all three systems at 500, 2,000 and 5,000 bodies for all
+601 ticks. Both standing push traces matched for all 1,801 ticks.
+Checked the three downloaded archive digests before comparison.
+
+```text
+cargo build --jobs 2 --locked --release -p cli --bin eng
+cmp scenes/m1_hashes_a.txt target/night4/wake-release/m1-release.txt
+exit 0, 601 lines
+outcome won 3
+ok tick 400 hash 108ea1b9793880f0
+python3 -B crates/cli/tests/shutdown.py target/night4/wake-release/eng
+Grid, pointer menu, sound run and sound MCP. All 24 final responses and exits verified.
+target/night4/wake-release/eng bench scenes/m1_chaos.scene --ticks 6000
+6000 ticks in 1.172 s = 5121 ticks per second
+```
