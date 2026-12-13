@@ -44,7 +44,7 @@ pub const COMMANDS: &[Command] = &[
     Command {
         name: "status",
         argument: None,
-        about: "Show the files this world is made of, the tick it is at, the names of the rules that run, where the director's file is, the values it marks as fixed, every named value as it is now (`value name number`), and the outcome if the rules have reported one (`outcome word score`).",
+        about: "Show live body and joint counts, controls, clipped captions, active effects, files, tick, the names of the rules that run, where the director's file is, the values it marks as fixed, every named value as it is now (`value name number`), and the outcome if the rules have reported one (`outcome word score`).",
     },
     Command {
         name: "step",
@@ -198,8 +198,8 @@ impl Session {
                 writeln!(
                     out,
                     "bodies {} joints {} intents {}",
-                    world.scene.bodies.len(),
-                    world.scene.joints.len(),
+                    self.kernel.structure().bodies.len(),
+                    self.kernel.structure().joints.len(),
                     world.intents.len()
                 )?;
                 // What the director keeps. The session took these values
@@ -223,6 +223,9 @@ impl Session {
                         writeln!(out, "field {name} {:?} focused {}", text, c.active)?;
                     } else {
                         writeln!(out, "button {name} {:?} hovered {}", c.label, c.hovered)?;
+                    }
+                    if let Some((length, fits)) = render::clipped_caption(c) {
+                        writeln!(out, "clipped {name} length {length} fits {fits}")?;
                     }
                 }
                 self.outcome(out)?;

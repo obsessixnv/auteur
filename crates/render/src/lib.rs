@@ -102,6 +102,7 @@ mod window_input;
 pub use window_input::WindowInput;
 mod sound;
 
+pub use controls::clipped_caption;
 pub use film::Film;
 pub use play::{Game, Shown, key_name, play};
 use std::{collections::BTreeMap, panic::AssertUnwindSafe, path::Path, time::Duration};

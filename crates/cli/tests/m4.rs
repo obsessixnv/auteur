@@ -1019,3 +1019,77 @@ fn an_invalid_set_of_options_cannot_leave_a_partial_queue() {
     assert!(live(&mut fresh, &format!("queue {proposal}")).contains("fixed by 40"));
     unfiled();
 }
+
+#[test]
+fn status_follows_runtime_adds_and_removals_in_live_and_mcp() {
+    let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join("live-counts");
+    std::fs::create_dir_all(dir.join("rules")).unwrap();
+    std::fs::write(dir.join("game.world"),
+        "1.body static\n1.shape box 1 1 1\n1.position 0 0 0\n2.body static\n2.shape ball 0.1\n2.position 0 4 0\nworld.complete\n").unwrap();
+    std::fs::write(
+        dir.join("rules").join("swap.ts"),
+        r#"
+rule("swap", w => {
+  if (w.tick === 0) {
+    w.remove(2);
+    w.body(1)!.place(1,2,3);
+    w.body(1)!.turn(0,0,1,0);
+    w.report("lost",2);
+  } else if (w.tick === 1) {
+    for (const id of [3,4]) {
+      w.add({id, moves:false,shape:{kind:"ball",radius:0.1},position:{x:id,y:0,z:0}});
+    }
+    w.report("playing");
+  } else {
+    w.report("lost",0);
+    w.report("won",4);
+  }
+  w.button("hint","ONE TOO LONG",{x:8,y:4,width:140,height:26});
+  w.button("fits","ONE TOO LONG",{x:8,y:40,width:152,height:26});
+});"#,
+    )
+    .unwrap();
+    let start =
+        |mode| Process::with_options(mode, Path::new("game.world"), &dir, &["--rules", "rules"]);
+    let mut pipe = start("live");
+    let mut mcp = initialize(start("mcp"));
+    for (i, (cmd, args, expected)) in [
+        ("status", "{}", "bodies 2 joints 0 intents 0"),
+        ("step 1", r#"{"ticks":1}"#, "outcome lost 2"),
+        (
+            "body 1",
+            r#"{"id":1}"#,
+            "position [1.0, 2.0, 3.0]\nrotation [0.0, 0.0, 1.0, 0.0]",
+        ),
+        ("status", "{}", "bodies 1 joints 0 intents 0"),
+        ("step 1", r#"{"ticks":1}"#, "outcome playing 0"),
+        ("status", "{}", "bodies 3 joints 0 intents 0"),
+        ("step 1", r#"{"ticks":1}"#, "outcome won 4"),
+        ("status", "{}", "outcome won 4"),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let reply = live(&mut pipe, cmd);
+        let (tool_reply, error) = tool(
+            &mut mcp,
+            i as u32 + 2,
+            cmd.split_whitespace().next().unwrap(),
+            args,
+        );
+        assert!(!error, "{tool_reply}");
+        assert_eq!(reply, tool_reply);
+        assert!(
+            reply.contains(expected),
+            "{cmd} needs {expected}, got {reply}"
+        );
+        if cmd == "status" && i > 0 {
+            assert!(reply.contains("clipped hint length 12 fits 11"), "{reply}");
+            assert_eq!(reply.matches("clipped ").count(), 1, "{reply}");
+        }
+    }
+    drop(pipe.stdin);
+    drop(mcp.stdin);
+    assert!(pipe.child.wait().unwrap().success());
+    assert!(mcp.child.wait().unwrap().success());
+}

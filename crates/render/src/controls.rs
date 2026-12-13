@@ -18,6 +18,33 @@ const SEA: Ink = [0.018, 0.14, 0.18, 1.];
 const MINT: Ink = [0.19, 0.87, 0.68, 1.];
 const GOLD: Ink = [1., 0.63, 0.09, 1.];
 
+/// Use the actual drawn string and dot spacing for status warnings too.
+fn caption(c: &Control) -> (&str, f32, usize) {
+    let text = match c.text.as_deref() {
+        Some(s) if c.active || !s.is_empty() => s,
+        _ => &c.label,
+    };
+    let [_, _, width, height] = c.rect;
+    let dot = ((f32::from(height) - 6.) / letters::HEIGHT as f32)
+        .floor()
+        .clamp(1., 2.);
+    let capacity = if width < 10 || height < 10 {
+        0
+    } else {
+        ((f32::from(width) - 8.) / (dot * letters::ADVANCE as f32)) as usize
+    };
+    (text, dot, capacity)
+}
+
+/// Return the character count and number of visible characters when a
+/// caption would be cut off. A focused field needs one slot for its caret.
+pub fn clipped_caption(c: &Control) -> Option<(usize, usize)> {
+    let (text, _, slots) = caption(c);
+    let capacity = slots.saturating_sub(usize::from(c.text.is_some() && c.active));
+    let length = text.chars().count();
+    (length > capacity).then_some((length, capacity))
+}
+
 pub(super) struct Layer {
     material: Handle<StandardMaterial>,
     drawn: Option<(Entity, Controls)>,
@@ -138,24 +165,19 @@ impl Canvas {
             SEA
         };
         self.rect([x, y + h - 2., w, 2.], 1., line);
-        let mut text = match c.text.as_deref() {
-            Some(s) if c.active || !s.is_empty() => s.to_owned(),
-            _ => c.label.clone(),
-        };
-        let dot = ((h - 6.) / letters::HEIGHT as f32).floor().clamp(1., 2.);
-        let capacity = ((w - 8.) / (dot * letters::ADVANCE as f32)) as usize;
+        let (caption, dot, capacity) = caption(c);
         if capacity == 0 {
             return;
         }
-        if field {
+        let text: String = if field {
             let count = capacity - usize::from(c.active);
-            text = text
+            caption
                 .chars()
-                .skip(text.chars().count().saturating_sub(count))
-                .collect();
+                .skip(caption.chars().count().saturating_sub(count))
+                .collect()
         } else {
-            text = text.chars().take(capacity).collect();
-        }
+            caption.chars().take(capacity).collect()
+        };
         let width = letters::width(&text) as f32 * dot;
         let left = x + if field {
             5.
@@ -191,4 +213,29 @@ impl Canvas {
         .with_inserted_attribute(Mesh::ATTRIBUTE_COLOR, self.colors)
         .with_inserted_indices(bevy::mesh::Indices::U32(self.indices))
     }
+}
+
+#[test]
+fn the_guide_predicts_the_exact_character_budget() {
+    let mut c = Control {
+        player: 1,
+        rect: [0, 0, 152, 20],
+        hovered: false,
+        active: true,
+        label: "ONE TOO LONG".into(),
+        text: None,
+    };
+    assert_eq!(clipped_caption(&c), None);
+    c.rect[2] = 151;
+    assert_eq!(clipped_caption(&c), Some((12, 11)));
+    c.rect = [0, 0, 80, 19];
+    assert_eq!(clipped_caption(&c), None);
+    c.text = Some("ONE TOO LONG".into());
+    assert_eq!(clipped_caption(&c), Some((12, 11)));
+    c.active = false;
+    assert_eq!(clipped_caption(&c), None);
+    c.text = Some(String::new());
+    c.rect[3] = 9;
+    assert_eq!(clipped_caption(&c), Some((12, 0)));
+    assert_eq!(letters::width("ONE TOO LONG"), 71);
 }
