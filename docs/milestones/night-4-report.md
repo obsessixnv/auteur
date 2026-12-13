@@ -2775,3 +2775,33 @@ the [submitted game](night-4-authors/strict/04/NOTES.md) and its
 score. The new [test and choice](../decisions/0089-fanfare.md)
 apply only to a separate playable edition. The director can undo
 this by using the archived game directly.
+
+**The basket has to move throughout the flight.** [The builder](night-4-fanfare/build.py)
+lowers both bells by 34 cm, makes ringing them part of the objective
+and moves the controls down to leave the clappers visible. It reads
+the original game, checks its revision and the two recording digests
+and makes a separate copy under `target`. The two players' overlapping
+inputs exposed a mistake in the first test driver. Pair each press
+with the release from the same seat. Keep the two original input
+recordings byte for byte.
+
+```text
+python3 -B docs/milestones/night-4-fanfare/geometry.py
+Line length ceilings at roofs (m) [1.965, 1.795, 1.695]
+Line length floors at bells (m) [2.105, 2.105]
+Smallest separation (m) 0.14
+Basket hit 200 at tick 434 overlap 0.03329 m. Line 2.44 m.
+Basket hit 210 at tick 831 overlap 0.04552 m. Line 2.44 m.
+1160 poses. Minimum clearance per obstacle (m) [0.535, 0.56, 0.365, 0.29, 0.265]
+python3 -B docs/milestones/night-4-fanfare/offsets.py
+Successful timing variants 25 / 25. Removing one action cost the game 10 / 10.
+At tick 333, 25 distinct states. Heights [0.6114, 0.9942, 1.3749, 1.7494, 2.1065] m, line lengths [1.646, 1.862, 2.078, 2.294, 2.44] m.
+Original short won 500 5 0 0 67e1ea92231c3472
+Original two won 600 5 2 0 8dd67ae2d8078282
+```
+
+Even a pilot at the height limit cannot get over the first roof
+with the line long enough to reach either bell. Each of the next
+two roofs needs an even shorter line. There is no timer checking
+whether someone pressed a key. Each bell disappears on the first
+actual overlap with the basket.

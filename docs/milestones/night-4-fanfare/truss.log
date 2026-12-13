@@ -1,0 +1,16 @@
+60 1 +heat
+104 2 +haul
+129 1 -heat
+140 2 -haul
+315 2 +lower
+351 2 -lower
+522 2 +haul
+558 2 -haul
+680 1 +vent
+684 1 -vent
+715 2 +lower
+751 2 -lower
+917 1 +heat
+922 2 +haul
+958 2 -haul
+985 1 -heat
