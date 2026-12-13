@@ -1936,3 +1936,36 @@ Grid, pointer menu, sound run and sound MCP. All 24 final responses and exits ve
 target/night4/wake-release/eng bench scenes/m1_chaos.scene --ticks 6000
 6000 ticks in 1.172 s = 5121 ticks per second
 ```
+
+**E5 recording in progress.** The original timed build and the build
+after [0079](../decisions/0079-wake-replays.md) give different yard
+hashes at minute one. Started a full new hour with `85ec6be` at
+08:43 UTC. The [first three handovers](night-4-films/handover.mp4)
+show players 3, 4 and 5 leaving for 73, 103 and 108 ticks. Player 4's
+transport closed without a leave message. The other three guests
+continued to send inputs during every absence.
+
+This is a replay from a separate kernel using the same inputs.
+The [frame map](night-4-soak/frames.txt) lists the original ticks and
+hashes. Only the drawing omits the roof. The replays with and without
+the optional snapshot agreed on [all 61 checkpoints](night-4-soak/reference.txt)
+and the full digest. The live log matched through minute 11. The
+short run or a film alone cannot pass E5.
+
+```text
+target/debug/examples/soak --reference target/night4/turnover/first.snap
+no network, reference guest_inputs=845711 digest=38203e52e97e055b
+cargo run --locked -p cli --example handover -- target/night4/turnover/first.snap target/night4/logs/soak-hour2 target/night4/turnover/take4
+live checkpoint 120 f5c935e19cb07054
+live checkpoint 3720 760a4740e1243b32
+1080 pictures, mean 33.1 ms and worst 1131.5 ms each
+1080 pairs of PNGs identical 24090212963d4798aef7e438eb7cf97b4c6d9b341c5e14100ffbb431007ac0a2
+MP4 43031106662f65b16588f3cbd62c68a4ca9930b85e288123b6e5afc69466f679
+```
+
+[0080](../decisions/0080-turnover-evidence.md) is provisional, chosen
+unattended. Undo by removing the optional snapshot, cutaway and offline
+checker. One comparison shell received SIGTERM after encoding. Repeated
+the run and compared all three directories with `diff -qr`. All files
+matched. The separate workspace rerun also received SIGTERM after 139
+passes. Started it again from the beginning.

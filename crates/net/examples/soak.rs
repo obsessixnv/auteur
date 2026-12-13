@@ -232,7 +232,7 @@ fn score(k: &mut Kernel, tick: u64, terminal: u64) -> Result<()> {
 // A separate process, no sockets, reconstructs the schedule without
 // reading any of the host's received inputs or hashes. This can check
 // the whole trajectory. It cannot count as the real-time soak.
-fn reference() -> Result<()> {
+fn reference(first_minute: Option<&std::path::Path>) -> Result<()> {
     let mut k = Kernel::new(&yard()?);
     let transitions: Vec<_> = (0..180).map(churn).collect();
     let terminal = WARM + 60 * MINUTE;
@@ -257,6 +257,13 @@ fn reference() -> Result<()> {
         k.step(input);
         let hash = k.state_hash();
         digest.write_u64(hash);
+        if tick == WARM + MINUTE
+            && let Some(path) = first_minute
+        {
+            // An optional replay for a cutaway film. The measured
+            // host and its guests never allocate this copy.
+            std::fs::write(path, k.snapshot().to_text())?;
+        }
         if tick >= WARM && (tick - WARM).is_multiple_of(MINUTE) {
             println!("reference tick={tick} hash={hash:016x} rss_KiB={}", rss()?);
         }
@@ -397,8 +404,9 @@ fn main() -> Result<()> {
     match args.as_slice() {
         [mode] if mode == "--smoke" => session(false),
         [mode] if mode == "--hour" => session(true),
-        [mode] if mode == "--reference" => reference(),
+        [mode] if mode == "--reference" => reference(None),
+        [mode, path] if mode == "--reference" => reference(Some(path.as_ref())),
         [g, p, s, t] if g == "--guest" => wire::guest(p.parse()?, s.parse()?, t.parse()?),
-        _ => Err("expected --hour, --reference or --smoke".into()),
+        _ => Err("expected --hour, --reference [snapshot] or --smoke".into()),
     }
 }
