@@ -2159,3 +2159,72 @@ cargo test --locked -p net --lib --test rejoin -- --nocapture
 12 passed and 2 passed, 0 failed, 0 ignored
 100 packet tests with 1000 independent connections passed
 ```
+
+**macOS verified.** [The next hosted job](https://github.com/obsessixnv/auteur/actions/runs/49097177896/job/151026762674)
+passed both packet and process tests. Its four final states and replay
+also agreed on `d14bc86d2d878a41`.
+
+### A5 · Passed the extended pickup test on the second attempt
+
+[Watch both loads](night-4-films/rack-pair.mp4) · [Measurements and reproduction](night-4-rack/README.md)
+· [All judge readings](night-4-rack/trial.txt) · [96 fresh processes](night-4-rack/replay.txt)
+
+Shorter walks exposed sideways falls from −6, +6 and +17 mm for the
+pair. The solo walker could lose its balance with a shorter reach
+even after fixing −22 mm. Added all four starts to the standard
+regression. Both versions spend less time changing feet and correct
+roll at the hips. The lighter load leaves more freedom to recover
+the intended footprint. Kept strength, rack, table, leg geometry,
+route and every judge limit unchanged.
+
+**Sceptic.** The Rust test moves the load before creating the world.
+An author actually writes a decimal position. Verified the full
+sequence by writing 96 separate worlds and using the CLI for every
+one. Both paths start at the same position, have the same digest
+over all ticks and end on the same hash. The default tests retain
+the original six deliveries and add 16 displaced starts. The larger
+run covers both loads at all 45 whole millimetres, plus the original
+six. There are 94 distinct starts. Both centred cases run twice.
+
+| Worst case | 5 kg | 20 kg |
+| --- | ---: | ---: |
+| Shortest carry | 10.5232 m | 10.5057 m |
+| Lowest support per person over 30 ticks | 45.48 N | 63.43 N |
+| Most support slip per foot | 1.030 m | 1.199 m |
+| Fastest table contact | 0.1806 m/s | 0.1993 m/s |
+| Smallest final separation from a carrier | 224.6 mm | 199.2 mm |
+
+All 96 deliveries passed. Every carrier made 44 alternations with
+zero airborne ticks. In the film the light box starts centred and
+the heavier one 20 mm forward. Both come to rest level near the
+front of their tables. In the heavier example the centre is 52.81 mm
+inside the front edge. The nearest corner overhangs by 80.97 mm.
+The boxes remain unsupported by people during the final second.
+The [earlier comparison](night-4-films/rack-comparison.mp4) shows
+the first adjustment before the change of foot timing.
+
+```text
+AUTEUR_SWEEP_RACK=1 cargo test --workspace --locked --test haul -- --test-threads=1 --nocapture
+carrier 0 arms neutral, best level lift clear of both supports 0.0000 m
+carrier 100 arms neutral, best level lift clear of both supports 0.0000 m
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 549.18s
+python3 -B scenes/body/rack.py target/night4/logs/haul-r7-full2 --jobs 8
+96 text worlds, 279456 states including tick zero, all trace digests matched.
+python3 -B docs/milestones/night-4-rack/test_replay.py -v
+Ran 2 tests in 28.485s
+OK
+```
+
+All 2,911 state hashes matched the CLI in each of two renders of
+each of three starts. All corresponding PNGs and MP4s matched.
+The [digests](night-4-rack/films.txt) cover the panel sources, the
+centred tandem and the 48.516667 s side-by-side film. Eight altered
+records failed the replay checks, including exchanging the +20 mm
+trace for the +11 mm trace and keeping a true final hash with a false
+history. An earlier short calibration also lost its shell to SIGTERM
+after 61 of 94 cases. Used complete reruns for both masses.
+
+[0083](../decisions/0083-rack-depth.md) and [0084](../decisions/0084-rack-replay.md)
+are provisional, chosen unattended. Undo 0083 by restoring the prior
+pickup rule and loaded gait settings. Undo 0084 by removing the
+optional file replay and digest. Keep testing every displacement.

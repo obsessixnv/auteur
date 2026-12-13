@@ -87,3 +87,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0081](0081-motion-replay.md) | Recompute movement and contact counts outside networking and require a view on every tick after startup. |
 | [0082](0082-interrupted-input.md) | Release a guest's pending inputs on an interrupted socket read and reject a stale socket after rejoining. |
 | [0083](0083-rack-depth.md) | Match the shoulder reach and squat to the box on its rack and test both loads across the supported depth. |
+| [0084](0084-rack-replay.md) | Recreate each shifted start in text and compare all tick hashes with the in-memory delivery test. |
