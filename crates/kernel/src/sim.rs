@@ -305,6 +305,10 @@ fn build_app(scene: &Scene) -> App {
             .after(apply_input)
             .before(PhysicsSystems::First),
     );
+    app.add_systems(
+        SimTick,
+        crate::impact::rolling.before(PhysicsSystems::First),
+    );
     // Forces reads the computed inverse mass immediately, including tick 0.
     app.add_systems(
         SimTick,

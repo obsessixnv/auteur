@@ -64,3 +64,38 @@ fn a_head_impact_does_not_tear_the_neck_or_launch_the_whole_assembly() {
     }
     assert_eq!(failures, 0);
 }
+
+#[test]
+fn the_forearms_may_arrive_a_tick_after_the_chest() {
+    let world = store::load(Path::new("../../scenes/body/rise.world")).unwrap();
+    let mut failures = 0;
+    for force in (420..=620).step_by(5) {
+        let mut k = Kernel::new(&world.scene);
+        let mut watch = judges::Watch::new();
+        let mut peak = 0_f32;
+        for t in 0..185 {
+            let mut input = Input::default();
+            if (90..105).contains(&t) {
+                input.hold(2, "force_z", force);
+            }
+            k.step(input);
+            watch.observe(&mut k, &world);
+            let bodies = k.bodies();
+            let at = |id| bodies.iter().find(|b| b.id == id).unwrap();
+            for j in &world.scene.joints {
+                peak = peak.max(anchors::separation(j, at(j.body1), at(j.body2)));
+            }
+        }
+        let verdicts = watch.verdicts();
+        assert_eq!(verdicts.len(), 12);
+        if peak >= 0.01 || verdicts.iter().any(|j| !j.pass || j.measured != 185) {
+            failures += 1;
+            println!("{force} N, peak gap {peak:.6} m");
+            for j in verdicts.iter().filter(|j| !j.pass) {
+                println!("{j}");
+            }
+        }
+    }
+    println!("{failures} failures in 41 unassisted impacts");
+    assert_eq!(failures, 0);
+}

@@ -61,3 +61,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0055](0055-cues.md) | Signal gusts before they build and follow the final throw to its actual destination. |
 | [0056](0056-riser.md) | Lift the rear toe before the knee travels over the step and measure both footfalls. |
 | [0057](0057-impact.md) | Predict first contact when both ends of a joint are falling to prevent torn joints and false rebounds. |
+| [0058](0058-rolling.md) | Cover delayed impacts and base capsule contact reuse on local travel across a fixed surface. |
