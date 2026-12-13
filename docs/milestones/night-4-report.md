@@ -411,6 +411,9 @@ substeps kept all four upright. A winning input stream loses in each
 game if the operators' arms and waist cannot respond. The Tub film
 revealed two badges covering hands. Moved them clear and reran both
 outcomes. The three films use the linked recordings under each game.
+The table, films and output above and below are the original B2
+measurements at `ce7bd2b`, before the C2 sky and the critic's longer
+wait. See the [round 2 corrections](#round-2-independent-review).
 
 ```text
 cargo test --workspace --locked --test operators --test party -- --nocapture
@@ -542,3 +545,58 @@ and ran the tests again with the contact check.
 [0047](../decisions/0047-join-history.md) is provisional, chosen
 unattended. Undo by restoring the client's first-packet logic from
 `6bcde8f`.
+
+### Round 2 independent review
+
+A fresh critic read only `8ee116d..82514b4`, tested the binary from
+the end of the round and ranked B2 weakest, then A2. The full workspace
+on that commit passed 200 tests locally with no skips, including ignored
+tests. The critic's variants exposed gaps in the coverage.
+
+1. **B2, fixed.** All twelve operators left their platforms in the critic's
+   isolated idle tests. On the full Tub set three fell during a one-minute
+   wait. Reversing P4 every 44 ticks alone also dropped the chest to
+   −67.69 m by tick 630. At 36 and 48 substeps the operators stayed up
+   but the original Piggy wing missed its landing and the Tub bubbles
+   drifted during a long wait. More wing damping alone still lost at
+   seven degrees. At 36 substeps, a stiffer wing with the original torque
+   cap and a correction to pre-game buoyancy let all three original input
+   logs win immediately and after a minute. Kept all loss thresholds and
+   the original tests. Added [four tests](../../crates/cli/tests/lobby.rs).
+   [0044](../decisions/0044-operators.md) remains provisional, chosen
+   unattended. Undo by restoring the sets, generator and buoyancy rule
+   from `82514b4`.
+2. **A2, filed.** The same control sequence falls after moving the centre
+   of a level floor by 1 mm. Reproduced on the original binary. The
+   [four counterexamples and closure check](night-4-flat-floors.md) stay
+   open. The measured walk uses the exact course specified above.
+3. **C2, fixed.** The film linked under A2 had been captured before the
+   sky was added. Labelled the historical evidence and regenerated the
+   successful walk twice with the C2 sky. The state hashes still agree.
+
+```text
+cargo test --workspace --locked --no-fail-fast -- --include-ignored --nocapture
+200 passed 0 failed 0 ignored
+eng film scenes/body/walk.world --rules scenes/body/stride --out target/night4/r2-clear --size 960x540 --ticks 780 --hashes target/night4/r2-clear.hashes
+ok tick 780 hash cef9e44865c5ccda
+781 PNGs identical. SHA256 4ab9004d7ddf797fb83fa499ef8fec1bddef0b93159d42cf620876a36ddbc582
+cargo test --workspace --locked --test lobby --test party --test operators --no-fail-fast -- --nocapture
+reversals-4 menu drift 0.0000 m, peak drop 0.0102 m, excursion 0.1942 m, lost 0
+reversals-1 menu drift 0.0000 m, peak drop 0.0102 m, excursion 0.1157 m, won 453
+piggy menu drift 0.0094 m, peak drop 0.0157 m, excursion 0.1135 m, won 75
+tub menu drift 0.0128 m, peak drop 0.0137 m, excursion 0.0764 m, won 453
+sundae menu drift 0.0148 m, peak drop 0.0021 m, excursion 0.0227 m, won 454
+lobby 4 passed, operators 3 passed, party 3 passed
+```
+
+The same four local streams replayed on the revised games at `04dfb09`.
+
+```text
+python3 -Bu games/local_party.py
+sundae won 454 tick 520 hash ea0645f0a4b95f90 4/4 agree 13 input changes matched, cold replay matched 23.0s
+piggy won 72 tick 780 hash 28020213035f7936 4/4 agree 37 input changes matched, cold replay matched 32.3s
+tub won 453 tick 650 hash 07236089bde35102 4/4 agree 21 input changes matched, cold replay matched 27.1s
+sundae lost 1 tick 520 hash 8a5ca275d86513f3 4/4 agree 13 input changes matched, cold replay matched 22.8s
+piggy lost 0 tick 200 hash 79d33c80f1bfe4ad 4/4 agree 9 input changes matched, cold replay matched 11.4s
+tub lost 1 tick 650 hash fe92002b7d707169 4/4 agree 21 input changes matched, cold replay matched 27.5s
+```
