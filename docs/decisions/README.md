@@ -60,3 +60,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0054](0054-half-turn.md) | Choose the same direction for either quaternion sign at a half turn. |
 | [0055](0055-cues.md) | Signal gusts before they build and follow the final throw to its actual destination. |
 | [0056](0056-riser.md) | Lift the rear toe before the knee travels over the step and measure both footfalls. |
+| [0057](0057-impact.md) | Predict first contact when both ends of a joint are falling to prevent torn joints and false rebounds. |

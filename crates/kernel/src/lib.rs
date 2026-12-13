@@ -5,6 +5,7 @@
 mod ball_motor;
 mod edit;
 mod hash;
+mod impact;
 mod input;
 pub mod interface;
 mod motor;

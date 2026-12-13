@@ -299,6 +299,12 @@ fn build_app(scene: &Scene) -> App {
         .resource_mut::<ColliderTreeOptimization>()
         .use_compute_task = false;
     app.add_systems(SimTick, apply_input.before(PhysicsSystems::First));
+    app.add_systems(
+        SimTick,
+        crate::impact::predict
+            .after(apply_input)
+            .before(PhysicsSystems::First),
+    );
     // Forces reads the computed inverse mass immediately, including tick 0.
     app.add_systems(
         SimTick,
@@ -491,7 +497,7 @@ fn apply_edit(world: &mut World, edit: &Edit, scene: &Scene) {
                 if let Some(m) = mass {
                     e.insert(Mass(m));
                 } else {
-                    e.remove::<Mass>();
+                    e.remove::<(Mass, SpeculativeCcd)>();
                 }
             }
             if let Some(load) = p.load {
