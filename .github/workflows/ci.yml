@@ -65,13 +65,19 @@ jobs:
           else
             grep -E "adapter:|rows of sky" rendering.txt || true
           fi
+      # Windows runs these exact checks in build-eng, which already
+      # has the release binary. Keep all test and job budgets unchanged.
       - name: T4 hash file
+        if: runner.os != 'Windows'
         run: cargo run --locked --release -p cli -- run scenes/m1_chaos.scene --ticks 600 --inputs scenes/m1_inputs_a.log --hashes hashes-${{ matrix.os }}.txt
       - name: T5 speed
+        if: runner.os != 'Windows'
         run: cargo run --locked --release -p cli -- bench scenes/m1_chaos.scene --ticks 6000
       - name: Script runtimes
+        if: runner.os != 'Windows'
         run: cargo test --locked -p script --test bench -- --ignored --nocapture
       - uses: actions/upload-artifact@v4
+        if: runner.os != 'Windows'
         with:
           name: hashes-${{ matrix.os }}
           path: hashes-${{ matrix.os }}.txt
@@ -146,3 +152,20 @@ jobs:
           name: ${{ matrix.artifact }}
           path: ${{ matrix.file }}
           if-no-files-found: error
+
+      # Windows release and script measurements, after saving eng.exe
+      # so a failure in a benchmark does not discard the tested package.
+      - name: T4 hash file
+        if: runner.os == 'Windows'
+        run: cargo run --locked --release -p cli -- run scenes/m1_chaos.scene --ticks 600 --inputs scenes/m1_inputs_a.log --hashes hashes-${{ matrix.os }}.txt
+      - name: T5 speed
+        if: runner.os == 'Windows'
+        run: cargo run --locked --release -p cli -- bench scenes/m1_chaos.scene --ticks 6000
+      - name: Script runtimes
+        if: runner.os == 'Windows'
+        run: cargo test --locked -p script --test bench -- --ignored --nocapture
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'Windows'
+        with:
+          name: hashes-${{ matrix.os }}
+          path: hashes-${{ matrix.os }}.txt
