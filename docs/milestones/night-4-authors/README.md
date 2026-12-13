@@ -288,7 +288,13 @@ python3 -B "$d/review_audio.py"
 python3 -B "$d/pictures.py" strict
 ```
 
-The first two commands write the reviewed films. The last puts the
+To check the archived films without writing them, run
+`python3 -B "$d/review_audio.py" --verify`. This renders the same route
+in a fresh folder and checks the encoded video, sheet samples,
+input and state hashes, timing and audio. It needs the original
+graphics and encoder setup for an exact match.
+
+The first two commands in the block write the reviewed films. The last puts the
 comparison sheets under `target/night4/author-evidence/strict`. Each
 picture corresponds to a recorded state. The first row shows tick one
 and the midpoint of the winning recording. The bottom row shows the

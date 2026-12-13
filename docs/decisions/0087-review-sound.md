@@ -29,3 +29,27 @@ engine behaviour changes.
 
 Undo by running `films.py strict` again and omitting the soundtrack
 step. The original silent films are reproducible from the recordings.
+
+## Connect the video to the recording
+
+The round 9 critic fed the sound check 380 frames of Last Light and
+the real Bell Tower sound log. Comparing the video before and after
+adding sound proved only that the supplied video survived. Another
+game's clip could pass.
+
+The [review script](../milestones/night-4-authors/review_audio.py)
+now renders a new film in a temporary directory, from the archived
+rules, game and winning input. Check the game revision, recording
+digest, recorded state at the proof tick, state at the end of the
+reading pause and the requested sounds. Match **every encoded video
+packet** in the supplied clip against the fresh H.264 stream before
+adding sound. Repeat the check on the result. It applies to silent
+games too. When checking a published film, also compare its opening,
+middle and ending PNGs from the fresh film with their unscaled
+positions on the sheet.
+
+Use `review_audio.py --verify` to check the published films in place.
+This is a reproduction on the same machine with the same encoder.
+It makes no claim that other graphics cards or versions of FFmpeg
+give the same byte stream. [The substitution test](../milestones/night-4-authors/test_review_audio.py)
+uses different games cut to the right lengths with genuine cue logs.

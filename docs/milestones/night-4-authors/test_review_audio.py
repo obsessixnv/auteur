@@ -40,6 +40,29 @@ class Sound(unittest.TestCase):
             with self.assertRaises(ValueError):
                 audio.similarity(one, one[:-1])
 
+    def test_equal_length_foreign_video_fails_even_with_real_cues(self):
+        # A hash of the input and muxed output alone would accept both
+        # of these substitutions. Cover the branch without sound too.
+        program = Path(audio.os.environ.get("ENG", audio.ENG)).resolve()
+        source = audio.HERE / "strict/01/win.mp4"
+        for name in ("10", "05"):
+            room = audio.HERE / "strict" / name
+            n = json.loads((room / "score.json").read_text())["observed"]["won"]["ticks"] + 30
+            correct = audio.sp.check_output([program, "live", "game.world", "--rules", "rules", "--inputs", "win.log"],
+                                            cwd=room / "game", text=True, input=f"step {n}\nquit\n", timeout=90)
+            self.assertEqual(bool(audio.SOUND.findall(correct)), name == "10")
+            with tempfile.TemporaryDirectory(dir=audio.ROOT / "target") as tmp, patch.object(audio, "ROOT", Path(tmp)):
+                take = Path(tmp) / "target/night4/author-films/strict" / name
+                take.mkdir(parents=True)
+                (take / "output.txt").write_text(correct)
+                audio.sp.run(["ffmpeg", "-v", "error", "-i", source, "-map", "0:v:0",
+                              "-frames:v", str(n+1), "-c:v", "libx264", "-pix_fmt", "yuv420p",
+                              "-crf", "18", take / "film.mp4"], timeout=45, check=True)
+                # Prove the impostor has the correct format, duration and frame count.
+                audio.same_video(take / "film.mp4", take / "film.mp4", n+1, False)
+                with self.assertRaisesRegex(AssertionError, "video differs from cold game replay"):
+                    audio.render(room, Path(tmp))
+
     def test_changed_cue_or_terminal_hash_rejected_before_encoding(self):
         room = audio.HERE / "strict/06"
         n = json.loads((room / "score.json").read_text())["observed"]["won"]["ticks"] + 30
