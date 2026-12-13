@@ -2,7 +2,7 @@
 
 | Mission | 1 | 2 | 3 | 4 | 5 |
 | --- | --- | --- | --- | --- | --- |
-| A · A character that moves like a body | Passed | Not reached | Not reached | Not reached | Not reached |
+| A · A character that moves like a body | Passed | Passed | Not reached | Not reached | Not reached |
 | B · Three playable game prototypes | Passed | Not reached | Not reached | Not reached | Not reached |
 | C · Make it look like a game | Passed | Not reached | Not reached | Not reached | Not reached |
 | D · From one sentence to a playable game | Passed | Not reached | Not reached | Not reached | Not reached |
@@ -274,8 +274,11 @@ ok tick 1800 hash 22a4d20da334f4d5
 
 All 1,801 tick hashes for each direction now match locally under the
 system, widened and libm angle routines. The CI comparison detected a
-deliberate edit to tick 50 in a disposable copy. The hosted check is
-pending. [0042](../decisions/0042-motor-math.md) is provisional, chosen
+deliberate edit to tick 50 in a disposable copy. [The hosted check](https://github.com/obsessixnv/auteur/actions/runs/49049116560)
+now agrees on Linux, macOS and Windows after the critic's fixes below.
+`python3 -B scenes/compare_scale.py --brace target/night4/ci/49049116560`
+reported all 1,801 hashes matching on both pushes. Both traces also
+matched the local run byte for byte. [0042](../decisions/0042-motor-math.md) is provisional, chosen
 unattended. Undo by restoring the motor adapter and joint setup from
 `474196b` and keeping the cross-system check.
 
@@ -320,3 +323,53 @@ window and replay agreeing on the wrong hash rejected
 [0042](../decisions/0042-motor-math.md) and [0040](../decisions/0040-author-trial.md)
 record the corrections. Undoing the early wake, motor warm-start guard
 or window hash comparison reproduces the respective regression.
+
+```text
+python3 -B docs/milestones/night-4-authors/windows.py first
+20/20 window outcomes reproduced with the stricter test
+first 10 lost 150 0 6c7f2fe432011975 capture matched same as authored
+```
+
+## Round 2
+
+### A2 · Passed on the fifth full walk
+
+[Watch the walk and stop](night-4-films/walk.mp4) or compare
+[the first fall](night-4-films/a2-stumble.mp4). From rest, including
+the preparatory crouch, the pelvis covered ten metres in 8.73 s. Over
+the last two seconds neither the chest nor the pelvis strayed more than
+27 cm from the destination.
+
+**Sceptic's objection.** A torso might reach the mark on skates, fly
+past it or fall over. The [test](../../crates/cli/tests/stride.rs) counts
+alternating landings, tracks the same material point on each supported
+sole, checks that the feet carry the distance in the air, and requires
+two seconds of quiet double support. There was always a foot down. The
+figure still skids a cumulative 64 and 68 cm including take-off and
+heel strikes. The standing judge and the earlier rig are unchanged.
+All 12 joints were measured for 780 ticks. Only motor and view commands
+were allowed.
+
+[All five trials](night-4-walk.txt) include gains and output. The first
+three crossed at ticks 527, 520 and 520 but fell sideways. Starting
+lateral balance earlier kept the fourth upright, with too much rocking
+at the finish (0.360 m/s). Opposing the residual centre-of-mass velocity
+at the ankles fixed that. Calibration used approaches and shorter courses
+of up to 8 m. The controller is sensitive to stride changes. A different
+short-course length rounded by a few micrometres produced a fall, so this
+result only establishes the specified flat course.
+
+```text
+cargo test --workspace --locked --test stride -- --nocapture
+10 m at tick 524, low 1.198, up 0.933, path +/-0.048, end 0.2676 m speed 0.0877 m/s, airborne 0 longest 0, other contacts []
+foot 0: 12 strides, airborne travel 10.624 m, contact skid 0.637 m, supported 554 ticks, terminal stance 235 ticks
+foot 1: 11 strides, airborne travel 10.412 m, contact skid 0.677 m, supported 537 ticks, terminal stance 213 ticks
+mean to target 1.145 m/s, 12 joints measured at every tick, hash cef9e44865c5ccda
+test result: ok. 1 passed; 0 failed
+eng film scenes/body/walk.world --rules scenes/body/stride --out target/night4/walk2 --size 960x540 --ticks 780 --hashes target/night4/walk2.hashes
+ok tick 780 hash cef9e44865c5ccda
+781 PNGs identical. SHA256 ab3e6d56de11a17551f818eaad723176b716dfe83ded47a1d1a8c1ebd79fdaa2
+```
+
+[0043](../decisions/0043-gait.md) is provisional, chosen unattended.
+Undo by selecting the standing scene and rules.
