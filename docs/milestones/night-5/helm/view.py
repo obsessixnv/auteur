@@ -44,7 +44,7 @@ def prepare():
     (WORK / "fixed").mkdir(exist_ok=True)
     (WORK / "fixed/head.ts").write_text(
         '/// <reference path="../steer.ts" />\n'
-        'rule("walk",w=>{steer(w,1,0);});\n'
+        'rule("walk",w=>{steer(w,1,0,true);});\n'
     )
 
 

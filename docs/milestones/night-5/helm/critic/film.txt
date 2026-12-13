@@ -1,0 +1,12 @@
+ok tick 1800 hash 7f06f18d9c9e6ec5
+target/night5-codex/critic-1/helm/a/film.mp4
+1801 pictures, mean 29.4 ms and worst 2175.6 ms each, budget 40 ms: within budget; drawn by NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04)
+ok tick 1800 hash 7f06f18d9c9e6ec5
+target/night5-codex/critic-1/helm/b/film.mp4
+1801 pictures, mean 20.7 ms and worst 1154.4 ms each, budget 40 ms: within budget; drawn by NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04)
+ok tick 1800 hash 7f06f18d9c9e6ec5
+9f598ed7dc4d9ff86dd77a548eeb59a7ba4fc5f47dd363a44ed22f4fadbca590  target/night5-codex/critic-1/helm/a.hashes
+9f598ed7dc4d9ff86dd77a548eeb59a7ba4fc5f47dd363a44ed22f4fadbca590  target/night5-codex/critic-1/helm/b.hashes
+9f598ed7dc4d9ff86dd77a548eeb59a7ba4fc5f47dd363a44ed22f4fadbca590  target/night5-codex/critic-1/helm/replay.hashes
+71206b934cd6d32c647115c0b90875710bb445ba4155c8792cf66f1a59cbe524  target/night5-codex/critic-1/helm/a/film.mp4
+71206b934cd6d32c647115c0b90875710bb445ba4155c8792cf66f1a59cbe524  target/night5-codex/critic-1/helm/b/film.mp4

@@ -31,7 +31,43 @@ alternating forward steps. The test measures stops from chest, hips
 and both soles. Rests shorter than two seconds still matter for
 balance but do not earn a completed stop.
 
-## Results
+## Current results after independent review
+
+A one-tick change once turned 6.72 cm of forward travel into
+22.65 cm. An almost centred throttle cut a turn from 130° to 89°.
+A longer check caught [three missed stops](critic/before.txt).
+The first attempted fix shortened the preview and moved the problem
+to a different input phase. A faster 29-tick cadence and narrower
+stance fell at tick 1280 of seed 60200. The current controller
+keeps the original rig and cadence and measures how long the key
+or stick is held. During calibration I corrected a measurement
+that counted part of a new hold as the preceding rest.
+
+- [20/20 five-minute and 20/20 directed runs](critic/judges.txt)
+  passed. The [independent summary](critic/summary.txt) matches
+  [random](critic/random.txt) and [directed](critic/directed.txt)
+  traces for all 407,708 states. Minimum 287 alternating steps in
+  five minutes. Maximum settled drift 4.335 cm. One sole accumulated
+  5.714 m of small shifts over five minutes. [Source digests](critic/judges.sha).
+- [Additional inputs](critic/check.txt) passed 402/402 stopped holds.
+  Forty tap pairs differed by no more than 2.51 mm or 0.341°.
+  Twenty small throttle changes kept 99.22–100.57% of the turn.
+  On [twenty longer holds](critic/release.txt) the walker travelled
+  35.70–38.24 cm at normal pace after release, or 15.51–17.05 cm
+  when moving slowly. Releasing a turn took 21.63–22.19° to stop.
+  This delay remains noticeable.
+- [Inputs and framing](critic/inputs.txt) passed all 68 release
+  probes and 20 each for cameras, reversals, mixed controls and
+  half deflection. Half deflection yielded 49.14–56.13% travel
+  and 49.69–50.59% turn. The fixed camera again matched all 1,801
+  states. [The new window recording and films](critic/film.txt)
+  also matched. Mean PNG times were 29.4 and 20.7 ms at 960×540.
+  The two 30-second films are byte-identical.
+- Reproduce the original checks below and add
+  `python3 -B docs/milestones/night-5/helm/critic/check.py` and
+  `python3 -B docs/milestones/night-5/helm/critic/release.py`.
+
+## Original results at 3f0f77b
 
 [Judge output](judges.txt) · [Sources](judges.sha) · [Replay comparison](summary.txt) · [Random traces](random.txt) · [Directed traces](directed.txt)
 

@@ -1,7 +1,7 @@
 /// <reference path="../steer.ts" />
 
 rule("walk",w=>{
-  const {route,i,f}=steer(w,1,0);
+  const {route,i,f}=steer(w,1,0,true);
   const camera=w.view(90);
   if(!camera)return;
 

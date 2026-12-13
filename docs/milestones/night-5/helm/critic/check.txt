@@ -1,0 +1,107 @@
+quick-9 stops 2/2 speed 0.080042 tick 235 body 10 drift 0.014310 release 114 tick 385 body 10 hash 71e4c720cf337971 pass
+quick-9 passed 1 of 1
+short-60160-0 stops 10/10 speed 0.080930 tick 237 body 10 drift 0.012873 release 1544 tick 1807 body 10 hash 316c5a0f9b30182b pass
+short-60161-0 stops 10/10 speed 0.074086 tick 2446 body 10 drift 0.011156 release 2325 tick 2563 body 10 hash e3fa962489890a06 pass
+short-60162-0 stops 10/10 speed 0.067443 tick 2379 body 10 drift 0.010531 release 2258 tick 2468 body 10 hash 2ef93dd81a7daf46 pass
+short-60163-0 stops 10/10 speed 0.086639 tick 3466 body 10 drift 0.014096 release 3345 tick 3584 body 10 hash b323deafce358ad3 pass
+short-60164-0 stops 10/10 speed 0.072621 tick 3024 body 10 drift 0.012303 release 2903 tick 3185 body 10 hash b9397c47ab0ea39a pass
+short-60165-0 stops 10/10 speed 0.087735 tick 2378 body 10 drift 0.016630 release 2257 tick 2570 body 10 hash e201dfd3888fdf3f pass
+short-60166-0 stops 10/10 speed 0.074807 tick 2788 body 10 drift 0.012505 release 1951 tick 2187 body 10 hash ba85485836a9e689 pass
+short-60167-0 stops 10/10 speed 0.080490 tick 3230 body 10 drift 0.014214 release 3109 tick 3364 body 10 hash e8218d310baf0ed1 pass
+short-60168-0 stops 10/10 speed 0.072960 tick 1053 body 10 drift 0.011743 release 932 tick 1186 body 10 hash 51a8c918fb6c8747 pass
+short-60169-0 stops 10/10 speed 0.065118 tick 1087 body 10 drift 0.011198 release 966 tick 1246 body 10 hash e5dd57b6287bae21 pass
+short-60170-0 stops 10/10 speed 0.074323 tick 611 body 10 drift 0.012563 release 490 tick 770 body 10 hash 16ee1dcf6ee4f775 pass
+short-60171-0 stops 10/10 speed 0.074810 tick 2752 body 10 drift 0.011965 release 2631 tick 2904 body 10 hash 5fff1f4698f08764 pass
+short-60172-0 stops 10/10 speed 0.077187 tick 577 body 10 drift 0.013377 release 456 tick 660 body 10 hash b1ff51f9cd9e6428 pass
+short-60173-0 stops 10/10 speed 0.073227 tick 3297 body 10 drift 0.012113 release 3176 tick 3388 body 10 hash 40fcaa67c057d3a4 pass
+short-60174-0 stops 10/10 speed 0.078026 tick 3160 body 10 drift 0.013792 release 2327 tick 2616 body 10 hash fe5b73ba5b2f6d25 pass
+short-60175-0 stops 10/10 speed 0.064059 tick 2481 body 10 drift 0.010178 release 2360 tick 2649 body 10 hash 5899c9cf3754762c pass
+short-60176-0 stops 10/10 speed 0.078636 tick 2072 body 10 drift 0.013547 release 1951 tick 2173 body 10 hash de9434bd3c40ce6b pass
+short-60177-0 stops 10/10 speed 0.078675 tick 2820 body 10 drift 0.013282 release 2326 tick 2656 body 10 hash 921602b7e38f28ad pass
+short-60178-0 stops 10/10 speed 0.073081 tick 1358 body 10 drift 0.012470 release 1237 tick 1528 body 10 hash 38a8cdf945539ddd pass
+short-60179-0 stops 10/10 speed 0.068148 tick 2209 body 10 drift 0.011001 release 2088 tick 2460 body 10 hash 69d906e8556cfb43 pass
+stops+0 passed 20 of 20
+tap-60120-45 forward 9 ticks m 0.067249 0.067048 pass
+tap-60121-45 back 10 ticks m 0.070832 0.069676 pass
+tap-60122-45 left 5 ticks degrees 4.623065 4.635136 pass
+tap-60123-45 right 6 ticks degrees 4.703415 4.445932 pass
+tap-60124-45 forward 5 ticks m 0.067329 0.066278 pass
+tap-60125-45 back 4 ticks m 0.069489 0.071866 pass
+tap-60126-45 left 3 ticks degrees 4.501053 4.344741 pass
+tap-60127-45 right 5 ticks degrees 4.813146 4.812316 pass
+tap-60128-45 forward 8 ticks m 0.067247 0.066843 pass
+tap-60129-45 back 4 ticks m 0.067350 0.069626 pass
+tap-60130-45 left 9 ticks degrees 4.626537 4.286420 pass
+tap-60131-45 right 7 ticks degrees 4.678006 4.866486 pass
+tap-60132-45 forward 9 ticks m 0.067557 0.067894 pass
+tap-60133-45 back 9 ticks m 0.068313 0.069420 pass
+tap-60134-45 left 10 ticks degrees 4.315935 4.447255 pass
+tap-60135-45 right 5 ticks degrees 4.701898 4.638892 pass
+tap-60136-45 forward 6 ticks m 0.067949 0.067030 pass
+tap-60137-45 back 10 ticks m 0.068354 0.070862 pass
+tap-60138-45 left 8 ticks degrees 4.516740 4.509499 pass
+tap-60139-45 right 5 ticks degrees 4.813146 4.812316 pass
+taps+0 passed 20 of 20
+short-60160-14 stops 10/10 speed 0.114028 tick 1314 body 12 drift 0.040972 release 2681 tick 2894 body 10 hash 32d27a52852828cc pass
+short-60161-14 stops 10/10 speed 0.120567 tick 2469 body 10 drift 0.045907 release 2339 tick 2630 body 10 hash 7d5fb0a348cc942e pass
+short-60162-14 stops 10/10 speed 0.119408 tick 259 body 10 drift 0.042236 release 131 tick 421 body 10 hash 5452b00b6dce1b83 pass
+short-60163-14 stops 10/10 speed 0.121823 tick 939 body 10 drift 0.043927 release 810 tick 1075 body 10 hash b8d2d562ae947a8d pass
+short-60164-14 stops 10/10 speed 0.120253 tick 2707 body 10 drift 0.043051 release 2579 tick 2790 body 10 hash 8ab6409b09647728 pass
+short-60165-14 stops 10/10 speed 0.119364 tick 666 body 10 drift 0.040971 release 1593 tick 1868 body 10 hash d15c0ccc8057b318 pass
+short-60166-14 stops 10/10 speed 0.120138 tick 1721 body 10 drift 0.043545 release 3395 tick 3651 body 10 hash 8a642377ffc9cdda pass
+short-60167-14 stops 10/10 speed 0.120223 tick 3592 body 10 drift 0.042197 release 607 tick 834 body 10 hash a1c70dbef9cd8c1f pass
+short-60168-14 stops 10/10 speed 0.120861 tick 2128 body 10 drift 0.044630 release 1999 tick 2230 body 10 hash 0856f0aacdce9220 pass
+short-60169-14 stops 10/10 speed 0.120178 tick 2571 body 10 drift 0.039994 release 1356 tick 1622 body 10 hash 49161975da5ffa40 pass
+short-60170-14 stops 10/10 speed 0.123449 tick 1006 body 10 drift 0.045855 release 877 tick 1149 body 10 hash 7d4044936879569c pass
+short-60171-14 stops 10/10 speed 0.117563 tick 293 body 10 drift 0.041811 release 165 tick 375 body 10 hash dca73fcc7e693074 pass
+short-60172-14 stops 10/10 speed 0.125852 tick 3456 body 10 drift 0.044448 release 3328 tick 3579 body 10 hash 7de0c19e56d2d52f pass
+short-60173-14 stops 10/10 speed 0.121291 tick 2979 body 10 drift 0.045935 release 2849 tick 3123 body 10 hash eb0c36b5d105e1a8 pass
+short-60174-14 stops 10/10 speed 0.113967 tick 2096 body 10 drift 0.042663 release 1965 tick 2243 body 10 hash d6322d17a62e8ffb pass
+short-60175-14 stops 10/10 speed 0.119956 tick 2876 body 10 drift 0.042612 release 2374 tick 2620 body 10 hash 90bb70e5364bec5e pass
+short-60176-14 stops 10/10 speed 0.119145 tick 1720 body 10 drift 0.044506 release 1591 tick 1861 body 10 hash acf1f44be9eb8e8f pass
+short-60177-14 stops 10/10 speed 0.125406 tick 1723 body 10 drift 0.045389 release 1593 tick 1854 body 10 hash 8d9776c5bd41e6cc pass
+short-60178-14 stops 10/10 speed 0.128889 tick 3184 body 10 drift 0.043083 release 3057 tick 3300 body 10 hash 5f1195749929fea1 pass
+short-60179-14 stops 10/10 speed 0.119851 tick 2604 body 10 drift 0.042982 release 2477 tick 2847 body 10 hash f104f9abb6853454 pass
+stops+14 passed 20 of 20
+tap-60120-59 forward 9 ticks m 0.067574 0.067014 pass
+tap-60121-59 back 10 ticks m 0.069957 0.068386 pass
+tap-60122-59 left 5 ticks degrees 4.531965 4.326403 pass
+tap-60123-59 right 6 ticks degrees 4.722804 4.857753 pass
+tap-60124-59 forward 5 ticks m 0.067671 0.069079 pass
+tap-60125-59 back 4 ticks m 0.070135 0.068808 pass
+tap-60126-59 left 3 ticks degrees 4.319817 4.405432 pass
+tap-60127-59 right 5 ticks degrees 4.484809 4.505286 pass
+tap-60128-59 forward 8 ticks m 0.066963 0.067600 pass
+tap-60129-59 back 4 ticks m 0.069118 0.069450 pass
+tap-60130-59 left 9 ticks degrees 4.614442 4.560040 pass
+tap-60131-59 right 7 ticks degrees 4.843159 4.799216 pass
+tap-60132-59 forward 9 ticks m 0.066462 0.067465 pass
+tap-60133-59 back 9 ticks m 0.070132 0.071020 pass
+tap-60134-59 left 10 ticks degrees 4.516404 4.434553 pass
+tap-60135-59 right 5 ticks degrees 4.854179 4.807339 pass
+tap-60136-59 forward 6 ticks m 0.067900 0.068903 pass
+tap-60137-59 back 10 ticks m 0.071010 0.070063 pass
+tap-60138-59 left 8 ticks degrees 4.630846 4.702239 pass
+tap-60139-59 right 5 ticks degrees 4.484809 4.505286 pass
+taps+14 passed 20 of 20
+stick-60180 steer -635 throttle 0/-1 degrees 91.903168 91.771664 pass
+stick-60181 steer 613 throttle 0/1 degrees 74.313831 74.272269 pass
+stick-60182 steer -503 throttle 0/-1 degrees 75.474531 75.571895 pass
+stick-60183 steer -761 throttle 0/-1 degrees 83.858576 84.180445 pass
+stick-60184 steer 790 throttle 0/1 degrees 90.737544 91.251883 pass
+stick-60185 steer -773 throttle 0/1 degrees 123.374888 123.473275 pass
+stick-60186 steer 743 throttle 0/-1 degrees 88.184419 88.257658 pass
+stick-60187 steer 525 throttle 0/1 degrees 58.411765 58.626711 pass
+stick-60188 steer 848 throttle 0/1 degrees 106.881077 106.839834 pass
+stick-60189 steer -625 throttle 0/-1 degrees 92.306606 92.107467 pass
+stick-60190 steer 548 throttle 0/1 degrees 71.479961 71.158963 pass
+stick-60191 steer 541 throttle 0/1 degrees 60.605237 60.135916 pass
+stick-60192 steer -807 throttle 0/-1 degrees 113.287189 113.557438 pass
+stick-60193 steer 810 throttle 0/1 degrees 106.119604 106.207347 pass
+stick-60194 steer -742 throttle 0/1 degrees 114.706120 114.794396 pass
+stick-60195 steer 608 throttle 0/1 degrees 87.169846 87.438760 pass
+stick-60196 steer -624 throttle 0/-1 degrees 72.969790 72.805325 pass
+stick-60197 steer 721 throttle 0/-1 degrees 95.883673 96.251290 pass
+stick-60198 steer -484 throttle 0/-1 degrees 65.969961 66.055126 pass
+stick-60199 steer -410 throttle 0/1 degrees 50.974658 50.841339 pass
+stick passed 20 of 20

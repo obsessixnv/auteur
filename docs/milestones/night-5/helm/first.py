@@ -3,7 +3,6 @@ from pathlib import Path
 import hashlib
 import json
 import re
-import shutil
 import subprocess as sp
 import streams
 
@@ -11,8 +10,14 @@ HERE = Path(__file__).parent
 ROOT = Path("target/helm-first")
 SEED = 50103
 ROOT.mkdir(exist_ok=True, parents=True)
-shutil.copytree(streams.BODY, ROOT/"helm", dirs_exist_ok=True)
-shutil.copyfile(streams.BODY.parent/"footwork.ts", ROOT/"footwork.ts")
+# The current free walker has a different input integrator. Replay the
+# recorded failure from the reviewed source plus the original patch.
+for name in ["footwork.ts", "helm"]:
+    path = Path("scenes/body")/name
+    for original in sp.check_output(["git","ls-tree","-r","--name-only","3f0f77b",path],text=True).splitlines():
+        target = ROOT/Path(original).relative_to("scenes/body")
+        target.parent.mkdir(parents=True,exist_ok=True)
+        target.write_bytes(sp.check_output(["git","show","3f0f77b:"+original]))
 sp.run(["git","apply","--no-index","--unidiff-zero",f"--directory={ROOT}", HERE/"attempt-1.diff"],check=True)
 for line in (HERE/"attempt-1.sha").read_text().splitlines():
     sha,name = line.split()

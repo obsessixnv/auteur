@@ -89,3 +89,26 @@ facing rate blends the current and next turn. Keep a fixed height
 so each lifted foot does not bob the picture. Undo by loading the
 same field with a fixed view and omitting the camera code after
 `steer`. Set `value.tap` to 1 to restore the full-size tap.
+
+## Integrate the live stick throughout a step
+
+The first tap policy above let a one-tick timing change triple
+the movement. Keep its 30% minimum on the first input tick.
+Count additional ticks only after the amount held earns more than
+that minimum. Blend the turn limit by stride demand and refine
+the forecast until the shoe starts its swing. Change only the
+future landing, using the existing 34-tick steps and force limits.
+A direction change can cancel an unspent minimum tap. Scripted
+direction still specifies goals once per step.
+
+Keep the two-second settling window and the 5 cm drift cap. Also
+check the displacement from release itself. Over the next three
+seconds the walker may travel no further than a second's nominal
+walk at the selected pace, or turn more than a second's normal
+turn. Require the previous movement to show at least half a
+second's progress. Compare each pair of taps one tick apart
+within 1 cm or one degree. Tiny throttle changes during a turn
+must preserve its angle to within 5%.
+
+This is provisional, chosen unattended. To undo, omit the fourth
+argument to `steer` in the helm rule and fixed-camera probe.
