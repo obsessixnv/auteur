@@ -39,22 +39,30 @@ interface Burden {
 
 // Each footprint gives centre X, elevation, Z, heading and slope.
 // The carrier and unladen walker share one balance controller.
-function follow(w:World, stones:number[][], base=0, origin=0, burden?:Burden,startTick?:number){
+function follow(w:World, stones:number[][], base=0, origin=0, burden?:Burden,startTick?:number, live?:number){
   const val=(name:string)=>w.value(name);
   const ready=startTick??val("ready"), period=val("period"), N=stones.length-2;
   const width=val("width"), time=w.tick+val("lead");
-  const u=(time-ready)/period;
+  const u=live??(time-ready)/period;
   const i=cap(Math.floor(u),0,N-1), f=cap(u-i,0,1);
   function print(k:number){
     const [x,y,z,face,ramp]=stones[k+2];
     const off=(k%2===0 ? 1 : -1)*val("plant");
     return {sole:v(x+off*Math.cos(face),y,z-off*Math.sin(face)),face,ramp};
   }
+  // A live route ends in a pair of parked shoes until a new
+  // command is booked. Leave weight on both through that interval.
+  function parked(k:number) {
+    if(live===undefined)return false;
+    const a=stones[k],c=stones[k+2];
+    return a[0]===c[0] && a[1]===c[1] && a[2]===c[2] && a[3]===c[3];
+  }
   // The reference COM is the two-sided exponential average of successive
   // centres of pressure in a constant-height inverted pendulum.
   function support(k:number){
     if(k<0)return v(origin,0,stones[0][2]);
     if(k>=N)return along(print(N-2).sole,print(N-1).sole,.5);
+    if(parked(k))return along(print(k-2).sole,print(k-1).sole,.5);
     return print(k-1).sole;
   }
   const omega=val("omega")*period/60;
@@ -71,7 +79,7 @@ function follow(w:World, stones:number[][], base=0, origin=0, burden?:Burden,sta
   const a=print(i-2), b=print(i-1), c=print(i);
   const share=val("support");
   const phase=cap((f-share)/(1-2*share),0,1);
-  const blend=ease(phase), lift=Math.sin(phase*Math.PI)**2;
+  const blend=ease(phase), lift=parked(i)?0:Math.sin(phase*Math.PI)**2;
   const edge=c.sole.y-a.sole.y>.12;
   // The toe of the trailing shoe starts almost against the vertical
   // face. Lift it before driving the knee over the landing.
@@ -85,7 +93,7 @@ function follow(w:World, stones:number[][], base=0, origin=0, burden?:Burden,sta
   const ramp=-b.ramp;
   const face=qy(turn);
   const crouch=ease(time/(ready*.78))*ease((N+1.6-u)/1.5);
-  const stance= u<=0 || u>=N ? .5 : .5+.5*ease(Math.min(f,1-f)/share);
+  const stance= u<=0 || u>=N || parked(i) ? .5 : .5+.5*ease(Math.min(f,1-f)/share);
   const ref=reference(u);
   const vel=times(minus(reference(u+.005),reference(u-.005)),6000/period);
   const pelvis=w.body(base+12)!;
@@ -133,7 +141,7 @@ function follow(w:World, stones:number[][], base=0, origin=0, burden?:Burden,sta
     const stanceGrip=val("follow");
     const grip=stanceGrip*(planted?1:1-lift);
     const catchPoint=sum(times(err,val("place")),times(dv,val("velocity")));
-    const carry=planted?0:(1-grip)*ease(phase/.65);
+    const carry=planted||parked(i)?0:(1-grip)*ease(phase/.65);
     const dx=grip*offset.x+carry*cap(catchPoint.x,-.075,.075);
     const dz=grip*offset.z+carry*cap(catchPoint.z,-.12,.12);
     const ground=v(target.sole.x+dx,target.sole.y-dz*Math.tan(target.ramp),target.sole.z+dz);

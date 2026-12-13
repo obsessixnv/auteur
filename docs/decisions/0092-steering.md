@@ -71,3 +71,21 @@ changes through both platform decoders and input replay.
 Undo by removing the two `pad_axis_*` entries from
 [play.keys](../../scenes/body/helm/play.keys). Existing games
 keep their original digital thresholds.
+
+## What a short change of mind does
+
+A turn or a step commits every 34 ticks. Give the controller 14 ticks
+of advance notice about its own next footprint. A request released
+before that decision moves 30% of one step. The first longer step
+missed the original stop-speed cap on a brief reversal. Keep the
+latest sign of a stick on each axis in the world. Crossing centre
+between polls must replace a pending tap even when the value never
+read zero. Opposing keys cancel and a steady hold earns no extra
+step on release. This is separate from the final move of the rear
+shoe to close the stance.
+
+The camera follows the measured hip position horizontally. The
+facing rate blends the current and next turn. Keep a fixed height
+so each lifted foot does not bob the picture. Undo by loading the
+same field with a fixed view and omitting the camera code after
+`steer`. Set `value.tap` to 1 to restore the full-size tap.
