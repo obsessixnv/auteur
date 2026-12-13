@@ -1,0 +1,104 @@
+extra-baseline
+extra 3, used [6, 7, 8, 9, 11, 12, 13, 14, 15, 16, 17, 18], tap lasted 2 tick(s)
+test three_ticks_of_jitter_do_not_stretch_a_press ... FAILED
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+e1-a
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.32s
+extra 3, used [7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18], tap lasted 1 tick(s)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+perfect link: 230 compared, worst 0.00011418123 m
+40 ms: others [0.043020897, 0.0072508976, 0.037816603] m, own [3.6380567e-5, 0.017518664, 0.0022943078] m, own with a moving body near [0.22522648, 0.2427582, 0.0] m, own after the shove 0.09240192 m, compared (23928, 1543, 341, 90), 4 events
+100 ms: others [0.028760182, 0.010390614, 0.0390893] m, own [4.6019263e-6, 0.042193804, 0.001950052] m, own with a moving body near [0.19373675, 0.45087406, 0.0] m, own after the shove 0.46025681 m, compared (23652, 1519, 333, 90), 3 events
+200 ms: others [0.02131897, 0.02140956, 0.020351095] m, own [1.937151e-6, 0.035907988, 0.0013173785] m, own with a moving body near [1.046321, 0.72985816, 1.013279e-6] m, own after the shove 0.99525213 m, compared (23220, 1259, 546, 90), 4 events
+40 ms: repeat identical, 900 hashes equal with hostile peer, 762 messages refused
+100 ms: repeat identical, 900 hashes equal with hostile peer, 762 messages refused
+the session should have collisions: [Event { tick: 1, body1: 20, body2: 21 }, Event { tick: 262, body1: 11, body2: 13 }, Event { tick: 711, body1: 11, body2: 12 }]
+test three_clients_at_100_ms_each_way ... FAILED
+200 ms: repeat identical, 900 hashes equal with hostile peer, 732 messages refused
+test result: FAILED. 6 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.60s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.94s
+
+e1-b
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.30s
+lag 0, first press consumed at 5
+test the_first_press_survives_the_join_round_trip ... FAILED
+extra 3, used [7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18], tap lasted 1 tick(s)
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+perfect link: 230 compared, worst 0.00062132796 m
+client 1 heard of no event
+test three_clients_at_40_ms_each_way ... FAILED
+client 1 heard of no event
+test three_clients_at_100_ms_each_way ... FAILED
+client 1 heard of no event
+test clients_show_the_hosts_world_and_cannot_change_it ... FAILED
+test result: FAILED. 4 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.47s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.90s
+
+e1-c
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.28s
+lag 0, first press consumed at 4
+lag 3, first press consumed at 7
+lag 6, first press consumed at 10
+extra 3, used [7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18], tap lasted 1 tick(s)
+lag 12, first press consumed at 16
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+perfect link: 230 compared, worst 0.0017547668 m
+client 1 heard of no event
+test three_clients_at_40_ms_each_way ... FAILED
+100 ms: others [0.021205597, 0.0035029547, 0.020250058] m, own [0.0063631632, 0.017104343, 0.0075806403] m, own with a moving body near [0.49581105, 0.5684827, 0.0] m, own after the shove 1.8041747 m, compared (23640, 1391, 455, 90), 5 events
+200 ms: others [0.014760453, 0.056703303, 0.018055297] m, own [0.0063631632, 0.01710434, 0.0069242166] m, own with a moving body near [0.9659431, 0.59672916, 4.523699e-5] m, own after the shove 1.524886 m, compared (23208, 1249, 549, 90), 4 events
+100 ms: repeat identical, 900 hashes equal with hostile peer, 762 messages refused
+test three_clients_at_100_ms_each_way ... FAILED
+200 ms: repeat identical, 900 hashes equal with hostile peer, 732 messages refused
+client 1 showed another body 0.056703303 m off
+test clients_show_the_hosts_world_and_cannot_change_it ... FAILED
+test result: FAILED. 4 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.05s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.00s
+
+e1-d
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.27s
+lag 0, first press consumed at 4
+lag 3, first press consumed at 7
+extra 3, used [7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18], tap lasted 1 tick(s)
+lag 6, first press consumed at 10
+lag 12, first press consumed at 16
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+perfect link: 230 compared, worst 0.00038814545 m
+40 ms: others [0.02516145, 0.020353505, 0.024225391] m, own [8.34465e-7, 0.000375866, 0.0065638493] m, own with a moving body near [0.1407391, 0.2180766, 0.0] m, own after the shove 0.32311645 m, compared (23916, 1444, 439, 90), 5 events
+100 ms: others [0.016537182, 0.011499013, 0.018323343] m, own [3.054424e-5, 0.041566223, 0.0010841858] m, own with a moving body near [0.030226445, 0.49549273, 0.0] m, own after the shove 0.5864151 m, compared (23640, 1442, 410, 90), 3 events
+200 ms: others [0.019118737, 0.021036007, 0.015958862] m, own [2.5340616e-5, 0.035239343, 0.00048493943] m, own with a moving body near [0.93758607, 0.7270791, 0.17226498] m, own after the shove 0.7614182 m, compared (23208, 1385, 419, 90), 4 events
+40 ms: repeat identical, 900 hashes equal with hostile peer, 762 messages refused
+100 ms: repeat identical, 900 hashes equal with hostile peer, 762 messages refused
+the session should have collisions: [Event { tick: 1, body1: 20, body2: 21 }, Event { tick: 262, body1: 11, body2: 13 }, Event { tick: 718, body1: 11, body2: 12 }]
+test three_clients_at_100_ms_each_way ... FAILED
+200 ms: repeat identical, 900 hashes equal with hostile peer, 732 messages refused
+test result: FAILED. 6 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.33s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.90s
+
+e1-e
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.20s
+lag 0, first press consumed at 4
+lag 3, first press consumed at 7
+extra 3, used [7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18], tap lasted 1 tick(s)
+lag 6, first press consumed at 10
+lag 12, first press consumed at 16
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+perfect link: 230 compared, worst 0.0017547668 m
+40 ms: others [0.015852323, 0.02168085, 0.04895022] m, own [0.0035949592, 0.008773347, 0.0035953072] m, own with a moving body near [0.00012461095, 0.095134825, 0.17898178] m, own after the shove 0.30983114 m, compared (23904, 1355, 526, 90), 4 events
+100 ms: others [0.015141712, 0.014128479, 0.028861506] m, own [0.0030554787, 0.008773512, 0.0044914726] m, own with a moving body near [1.06674415e-5, 0.5095455, 0.0] m, own after the shove 0.3161907 m, compared (23628, 1437, 414, 90), 3 events
+200 ms: others [0.029325742, 0.020671124, 0.04214185] m, own [0.0030554787, 0.008773512, 0.016303336] m, own with a moving body near [1.0463519, 0.7435155, 0.8208729] m, own after the shove 1.5735433 m, compared (23208, 1198, 606, 90), 6 events
+40 ms: repeat identical, 900 hashes equal with hostile peer, 762 messages refused
+100 ms: repeat identical, 900 hashes equal with hostile peer, 762 messages refused
+the session should have collisions: [Event { tick: 1, body1: 20, body2: 21 }, Event { tick: 260, body1: 11, body2: 13 }, Event { tick: 871, body1: 11, body2: 22 }]
+test three_clients_at_100_ms_each_way ... FAILED
+200 ms: repeat identical, 900 hashes equal with hostile peer, 732 messages refused
+1.5735433
+test clients_show_the_hosts_world_and_cannot_change_it ... FAILED
+test result: FAILED. 5 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.64s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.90s

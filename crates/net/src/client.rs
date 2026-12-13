@@ -121,23 +121,34 @@ impl Client {
             self.asked = true;
         }
         self.fresh = false;
-        self.receive(now)?;
         if self.left {
-            return Ok(());
+            return self.receive(now);
         }
-        let Some(player) = self.player else {
-            return Ok(());
-        };
-
-        // This frame's input goes to the host with the ones before it.
-        let mut input = Input::default();
-        for (_, action, value) in holds.of(1).iter() {
-            input.hold(player, action, value);
+        // A held control starts when a seat is available. If there was
+        // a transition during the handshake, flush both sides of that
+        // edge right away so even a short tap reaches the game. Never
+        // replay a whole loading screen of identical stick samples.
+        let local = holds.of(1);
+        let edge = self.recent.back().is_some_and(|last| *last != local);
+        if self.number == 0 && !edge {
+            self.recent.clear();
         }
-        self.number += 1;
-        self.recent.push_back(input.clone());
+        self.recent.push_back(local);
         if self.recent.len() > INPUTS_PER_PACKET {
             self.recent.pop_front();
+        }
+        if self.number == 0 && self.player.is_none() && !edge {
+            return self.receive(now);
+        }
+        let first = if self.number == 0 {
+            0
+        } else {
+            self.recent.len() - 1
+        };
+        for sample in self.recent.iter().skip(first) {
+            self.number += 1;
+            self.ahead
+                .push_back((self.number, for_seat(sample, self.player.unwrap_or(1))));
         }
         let texts: Vec<String> = self.recent.iter().map(Input::to_text).collect();
         self.line.send_fast(
@@ -150,8 +161,9 @@ impl Client {
                 texts.join("|")
             ),
         );
-        self.ahead.push_back((self.number, input.clone()));
-
+        // Flush the current frame now instead of waiting for the next.
+        self.receive(now)?;
+        let input = self.ahead.back().unwrap().1.clone();
         self.predict(input)?;
         self.move_shown_tick();
         Ok(())
@@ -194,7 +206,13 @@ impl Client {
         match word {
             "you" => {
                 let (player, body) = rest.split_once(' ').ok_or_else(bad)?;
-                self.player = Some(player.parse().map_err(|_| bad())?);
+                let player = player.parse().map_err(|_| bad())?;
+                // Only prediction uses the assigned number. On the wire
+                // every sample is always for the sender's local player.
+                for (_, sample) in &mut self.ahead {
+                    *sample = for_seat(sample, player);
+                }
+                self.player = Some(player);
                 let body: u64 = body.parse().map_err(|_| bad())?;
                 self.body = (body != 0).then_some(body);
             }
@@ -316,7 +334,11 @@ impl Client {
         if far > OFFSET_LIMIT {
             self.offset = [0.0; 3];
         }
-        self.offset = self.offset.map(|d| d * OFFSET_KEPT);
+        // Never keep a second character's worth of correction on
+        // screen. Limit the visual lag of a large reconciliation to
+        // five frames at a normal movement speed of 3 m/s.
+        let keep = OFFSET_KEPT.min(0.25 / far.max(f32::EPSILON));
+        self.offset = self.offset.map(|d| d * keep);
         Ok(())
     }
 
@@ -334,6 +356,9 @@ impl Client {
             // The first state, or too far off to drift back: go there.
             _ => wanted,
         };
+        // Extrapolation itself stops after one interval. The shown
+        // timestamp must stop with it, even through consecutive losses.
+        let next = next.min((newest + state::INTERVAL) as f64);
         self.shown_at = Some(next);
         let oldest = (next as u64).saturating_sub(state::RETAIN);
         self.states = self.states.split_off(&oldest);
@@ -477,4 +502,12 @@ fn the_same_rotation_with_either_sign_takes_the_short_arc() {
             "{z} {w}"
         );
     }
+}
+
+fn for_seat(input: &Input, player: u32) -> Input {
+    let mut assigned = Input::default();
+    for (_, action, value) in input.iter() {
+        assigned.hold(player, action, value);
+    }
+    assigned
 }

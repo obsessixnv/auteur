@@ -32,9 +32,9 @@ use std::collections::BTreeSet;
 /// that is lost costs nothing unless this many in a row are lost.
 pub const INPUTS_PER_PACKET: usize = 6;
 
-/// How many inputs of a player the host has before it uses the first, so
-/// that jitter does not leave it without one.
-pub const INPUT_QUEUE: usize = 3;
+/// A tick is spent immediately on startup. Keep three more queued to
+/// absorb a change of up to 50 ms in packet delay at 60 Hz.
+pub const INPUT_QUEUE: usize = 1 + 3;
 
 /// A peer that has sent nothing for this many ticks is taken as gone.
 pub const QUIET_TICKS: u64 = 180;

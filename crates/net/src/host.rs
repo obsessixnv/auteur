@@ -282,7 +282,7 @@ impl Peer {
         match words.as_slice() {
             ["join"] if self.stage == Stage::Linked => self.stage = Stage::Asked,
             ["leave"] => self.leave(),
-            ["in", newest, count, inputs] if self.stage == Stage::Joined => {
+            ["in", newest, count, inputs] if matches!(self.stage, Stage::Asked | Stage::Joined) => {
                 if self.inputs_in(newest, count, inputs).is_none() {
                     self.refused += 1;
                 }
