@@ -4,7 +4,7 @@
 | --- | --- | --- | --- | --- | --- |
 | A · A character that moves like a body | Passed | Passed | Not reached | Not reached | Not reached |
 | B · Three playable game prototypes | Passed | Passed | Not reached | Not reached | Not reached |
-| C · Make it look like a game | Passed | Not reached | Not reached | Not reached | Not reached |
+| C · Make it look like a game | Passed | Passed | Not reached | Not reached | Not reached |
 | D · From one sentence to a playable game | Passed | Not reached | Not reached | Not reached | Not reached |
 | E · No red left | Failed | Not reached | Not reached | Not reached | Not reached |
 
@@ -431,3 +431,36 @@ Provisional, chosen unattended. Undo [0044](../decisions/0044-operators.md)
 by restoring the sets and rules from `8082222`. Undo
 [0045](../decisions/0045-loopback.md) by restoring the two-window adapter
 and guest admission from `8053156` and removing the linked menu branch.
+
+### C2 · Passed
+
+[Orbit the standing figure, look up at the sun and see the push](night-4-films/sky.mp4).
+The same [style](../../crates/render/src/style.rs) now sets a warm key,
+cool ambient light and the direction of the painted sun for every stage.
+The cloud bank, haze and distant ridges are generated locally.
+Opaque sets can hide the sky.
+
+**Sceptic's objection.** A flat background attached to the screen could
+pass a repeatability check. Translate the view, rotate it, look up, then
+turn back. The first and last views and the translated view must match
+exactly. Compare the cream clouds and azure sky in pixels, check that a
+turn changes the picture and look at the unlit face of a grey box to
+measure the ambient contribution. Added four fixed samples per sky
+texel after seeing jagged cloud edges. The old hand gap still measures
+56 rows before the fix and zero after. All 721 hashes matched the
+original A1 trace without the camera rule.
+
+```text
+cargo test --workspace --locked --no-fail-fast --test render --test sky --test film -- --nocapture --test-threads=1
+film 5 passed, render 9 passed, sky 1 passed
+sky cream 5678, blue 136916, changed 44919, sun 3016
+shadow side 105 110 115
+eng film scenes/body/brace.world --rules scenes/body/survey --inputs scenes/body/push.log --out target/night4/sun-arm --size 960x540 --ticks 720 --hashes target/night4/sun-arm.hashes
+721 pictures, mean 17.0 ms and worst 644.2 ms each, budget 40 ms: within budget
+ok tick 720 hash 423f9fcfb8a143a7
+721 PNGs identical. SHA256 ebd8c1e8a0d935e5814dacb9a8b43d21c942be211268cfa01c749b3066219115
+```
+
+[0046](../decisions/0046-sky.md) is provisional, chosen unattended.
+Undo by removing the skybox from the shared stage and restoring the
+neutral key and ambient colours.
