@@ -93,3 +93,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0087](0087-review-sound.md) | Add the authors’ own cues to the review films and verify unchanged video and the decoded sound. |
 | [0088](0088-complete-evidence.md) | Check MCP request order, elapsed ticks, replies and file stability through process exit, then replay each observed state. |
 | [0089](0089-fanfare.md) | Test a separate Fanfare course that requires the basket to visit each low bell between rooftops. |
+| [0090](0090-duet.md) | Keep the balloon low while the basket rises and count every visible part of each bell. |

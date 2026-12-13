@@ -2885,3 +2885,13 @@ win won 600 1160 178024f373837ccc
 lose lost 250 599 05f0c619876fb536
 short lost 100 464 fbbe7ede932b695d
 ```
+
+## Round 11
+
+### D5 · Can the pilot and winch operator win by copying each other?
+
+The round 10 critic ranked the shared rhythm weakest and found a
+visible hit going uncounted. [Decision 0090](../decisions/0090-duet.md)
+sets the tests in advance. Keep both earlier versions and try a
+separate course. Omit the new module to undo it. No change to a
+recorded author score.
