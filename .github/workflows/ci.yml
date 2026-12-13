@@ -47,10 +47,11 @@ jobs:
           name: scale-${{ matrix.os }}
           path: target/scale/*.txt
           if-no-files-found: error
+      - run: cargo build --locked --workspace --bin eng
+      - name: Check all 24 answers and clean process exits
+        run: python3 -B crates/cli/tests/shutdown.py
       - name: Play the second spread through the author interface
-        run: |
-          cargo build --locked --workspace --bin eng
-          python3 games/spread2.py
+        run: python3 games/spread2.py
       - run: cargo test --locked -- --nocapture
       # A CI machine may have no graphics adapter. The rendering tests then
       # skip themselves; say so where it is seen.
@@ -139,6 +140,7 @@ jobs:
           printf 'step 400\nstatus\nquit\n' | "$binary" live games/topple/game.world --rules games/topple/rules --inputs games/topple/strong.log | tee target/eng-topple.txt
           grep -Fx 'outcome won 3' target/eng-topple.txt
           grep -Fx 'ok tick 400 hash 108ea1b9793880f0' target/eng-topple.txt
+          python3 -B crates/cli/tests/shutdown.py "$binary"
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.artifact }}
