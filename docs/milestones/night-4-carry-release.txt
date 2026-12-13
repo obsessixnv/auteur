@@ -1,0 +1,42 @@
+85ec6be08664291214102ad26ab3277fac45d206
+https://github.com/obsessixnv/auteur/actions/runs/49088589195
+
+Artifact IDs, archive lengths in bytes and checked SHA-256 digests
+16666395715	eng-windows-x86_64	40024895	sha256:0f7e196e1c7bf86089705ba9f269d0732cd04f48d620be9061ce7cc7211748bc
+16666211188	eng-linux-x86_64	49877067	sha256:8510edbb1ad1c0ef1b5d4ead45d92d1e86439fe434a3867a532217c2668a8d54
+16665432757	scale-windows-latest	62442	sha256:67eaba1fd775f4fb452f294643f239f59b43f85e02b3e0195d9db84503c4f8f7
+16665357990	scale-macos-latest	62442	sha256:83d3875b9b3cc6986dee1fb34ee5e1d31cfd4bf8d9f6f8e16a602910bd71fa9e
+16665298263	scale-ubuntu-latest	62442	sha256:f1d87c9a6bad8d231c8cc3054b19837e0e82360cbddf9b6517a16fe482b22130
+
+Unpacked program byte counts and SHA-256 digests
+The commands below used the downloaded Linux binary.
+eng run scenes/m1_chaos.scene --ticks 600 --epoch 0 --inputs scenes/m1_inputs_a.log --hashes m1-release.txt
+cmp scenes/m1_hashes_a.txt m1-release.txt
+eng live games/topple/game.world --rules games/topple/rules --inputs games/topple/strong.log
+python3 -B crates/cli/tests/shutdown.py eng
+eng run scenes/body/{parcel,tandem}.world --ticks 2910 --rules scenes/body/haul --hashes <name>.hashes
+eng-windows-x86_64 116839936 e4b579584430a5afcb7425ccb898281ac8b685d5b7b4a5930db9557b51cb427e
+eng-linux-x86_64 208425976 1e6fa0968e94d92d3a1783a95e6554b9e433a5e1483c7eac71c657c34b4a0157
+601 target/night4/e3/hosted/49088589195/m1-release.txt
+outcome won 3
+outcome won 3
+ok tick 400 hash 108ea1b9793880f0
+ok tick 400 hash 108ea1b9793880f0
+Exit wave 1 grid 0.28s menu 0.25s run 0.23s mcp 0.24s
+Exit wave 2 grid 0.29s menu 0.26s run 0.24s mcp 0.24s
+Exit wave 3 grid 0.29s menu 0.25s run 0.25s mcp 0.24s
+Exit wave 4 grid 0.29s menu 0.26s run 0.24s mcp 0.24s
+Exit wave 5 grid 0.28s menu 0.26s run 0.23s mcp 0.23s
+Exit wave 6 grid 0.28s menu 0.26s run 0.23s mcp 0.23s
+Grid, pointer menu, sound run and sound MCP. All 24 final responses and exits verified.
+2910 04f0af10214dd9dc
+2911 target/night4/e3/hosted/49088589195/parcel.hashes
+2910 064dd41fdb31c25f
+2911 target/night4/e3/hosted/49088589195/tandem.hashes
+
+parcel vs film parcel, all 2911 lines equal
+parcel vs film parcel-repeat, all 2911 lines equal
+cc8a6745ff80cc119c4f45b9bf47c2183a1e41710996d88c41c2a36f4f94130a  target/night4/e3/hosted/49088589195/parcel.hashes
+tandem vs film tandem, all 2911 lines equal
+tandem vs film tandem-repeat, all 2911 lines equal
+1a94d8700bfa3f8d2cba6a047935c243797025f66e601b001cef15681c3754dd  target/night4/e3/hosted/49088589195/tandem.hashes

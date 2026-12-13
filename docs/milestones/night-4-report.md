@@ -1981,3 +1981,13 @@ cargo test --workspace --locked --no-fail-fast -- --include-ignored --nocapture
 real 5m59.564s
 260 passed 0 failed 0 ignored 0 filtered out
 ```
+
+**CI program check.** Verified SHA-256 for all five artifacts from
+[run 49088589195](https://github.com/obsessixnv/auteur/actions/runs/49088589195).
+The Windows archive contained one x86-64 PE executable. Its trace and
+game checks ran on Windows. The Linux archive preserved the executable
+bit. Ran the downloaded Linux program here and compared each full
+trace against both local A5 film runs. All 5,822 states matched.
+[Digests and command output](night-4-carry-release.txt) identify the
+exact programs tested. The Linux package also matched the M1 trace,
+Topple and all 24 shutdown cases.
