@@ -69,3 +69,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0063](0063-draw-order.md) | Preserve the order of opaque draws so overlapping faces stay the same colour. |
 | [0064](0064-hosted-tests.md) | Run one test per hosted worker at a time and isolate the Ubuntu library install from unrelated indexes. |
 | [0065](0065-press.md) | Straighten the elbow during recovery and check every landing in an uninterrupted series of ten. |
+| [0066](0066-finales.md) | Choose a longer highlight that includes the result, with timed sound and repeatable pictures. |

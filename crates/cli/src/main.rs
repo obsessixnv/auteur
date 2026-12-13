@@ -19,7 +19,7 @@ usage:
   eng fork <scene> --at-tick T [--inputs <log>] --out <file>
   eng resume <snapshot> --ticks N [--inputs <log>] --hashes <out>
   eng film <world> --ticks N [--inputs <log>] --out <dir> [--view ID] [--size WxH] [--hashes <out>]
-  eng highlight <world> --inputs <log> --out <dir> [--ticks N] [--rules <dir>] [--view ID]
+  eng highlight <world> --inputs <log> --out <dir> [--ticks N] [--rules <dir>] [--view ID] [--seconds N] [--include result]
   eng rebuild <file.recipe>
   eng bench <scene> --ticks N
   eng profile <scene> --ticks N [--frames N] [--inputs <log>] [--rules <dir>]
@@ -51,8 +51,10 @@ before replacing it. The prompts are star N, crystal N and prism N.
 
 highlight selects the five seconds with the most new contacts and fastest
 motion. It uses the length in a play recording or --ticks N for other logs.
-The 300 frames keep the original tick numbers, view and labels. It accepts
---size and --hashes as for film. The selection is saved in highlight.txt.
+Change the duration with --seconds N. Add --include result to require the
+first won or lost outcome and a full second after it. The cut keeps source
+ticks, view, labels and sound. It accepts --size and --hashes as for film.
+The selection is saved in highlight.txt and audible cues in soundtrack.wav.
 
 host waits for 2 to 4 players including the host (default 2) on 127.0.0.1
 (default port 43179). Each window takes its own player-1 inputs. Guests take
@@ -372,7 +374,11 @@ fn main_inner() -> Result<()> {
             write_file(args.req("out")?, &fork.snapshot().to_text())
         }
         "film" | "highlight" => {
-            args.allow(&["ticks", "inputs", "out", "rules", "view", "size", "hashes"])?;
+            let mut options = vec!["ticks", "inputs", "out", "rules", "view", "size", "hashes"];
+            if cmd == "highlight" {
+                options.extend(["seconds", "include"]);
+            }
+            args.allow(&options)?;
             let world = store::load(&args.file()?)?;
             let view = view_of(&world, &args)?;
             let size = size_of(&args)?;
@@ -395,8 +401,14 @@ fn main_inner() -> Result<()> {
             let mut hashes = String::new();
             for tick in 0..=ticks {
                 if tick > 0 {
-                    if tick < start {
-                        session.step_with(session.inputs.at(tick - 1))?;
+                    if let Some(c) = &cut {
+                        let cues = session.step_with(session.inputs.at(tick - 1))?;
+                        c.check_cues(tick - 1, &cues)?;
+                        if tick >= start {
+                            for cue in cues {
+                                println!("{cue}");
+                            }
+                        }
                     } else {
                         session.step()?;
                     }
@@ -428,7 +440,14 @@ fn main_inner() -> Result<()> {
             for picture in film.pictures() {
                 println!("{}", picture.display());
             }
-            match film.video()? {
+            let mut track = None;
+            if let Some(c) = &cut {
+                track = c.soundtrack(out_dir, &world.sounds)?;
+                if let Some(path) = &track {
+                    println!("{}", path.display());
+                }
+            }
+            match film.video_with_soundtrack(track.as_deref())? {
                 Some(video) => println!("{}", video.display()),
                 None => eprintln!("ffmpeg is not on this machine: no film.mp4 was made"),
             }
