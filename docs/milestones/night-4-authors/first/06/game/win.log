@@ -1,0 +1,7 @@
+# Drop, coast, lean against the drift, fire, then allow the cabin to level.
+0 1 +launch
+2 1 -launch
+118 1 +left
+148 1 +burn
+193 1 -left
+265 1 -burn

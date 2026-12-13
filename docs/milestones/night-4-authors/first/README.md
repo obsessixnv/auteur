@@ -9,6 +9,7 @@ Each title opens the author's controls and notes. Times include both cold MCP ou
 | [03 · Slack Tide](03/NOTES.md) | 179.29 | 570, 15 | 300, 0 | [film](03/win.mp4) · [files](03/game/) · [tape](03/wire.jsonl) · [hashes](03/score.json) |
 | [04 · Six Suns](04/NOTES.md) | 199.52 | 360, 18 | 360, 17 | [film](04/win.mp4) · [files](04/game/) · [tape](04/wire.jsonl) · [hashes](04/score.json) |
 | [05 · Star Echo](05/NOTES.md) | 238.27 | 1920, 5 | 420, 0 | [film](05/win.mp4) · [files](05/game/) · [tape](05/wire.jsonl) · [hashes](05/score.json) |
+| [06 · Tern / 06](06/NOTES.md) | 266.12 | 300, 40 | 300, 0 | [film](06/win.mp4) · [files](06/game/) · [tape](06/wire.jsonl) · [hashes](06/score.json) |
 
 ## 01. Wicklight
 
@@ -69,3 +70,15 @@ Start time selects one of eight melodies. The player repeats two through six not
 There was no documented way to change a surface colour or make a stone glow on demand. The author exchanged the cut gem and added a bright halo and glints, after testing static-body movement.
 
 [![Star Echo in play](05/view.png)](05/win.mp4)
+
+## 06. Tern / 06
+
+> Build a lunar lander that must touch a narrow pad upright and gently on a limited fuel supply, with a crash or a missed landing ending the flight.
+
+A single burn costs fuel every tick. The lander passed on the pad with 40% reserve and 9 dm/s descent. The hard landing arrived at 29 dm/s. Replaying additional logs recovered from the tape separately exercised a missed pad, 30-degree lean, excess drift and zero fuel.
+
+**Authoring notes**
+
+A collision can already have slowed a body by the time the rule reads its contacts. The author saved the pre-impact velocities to judge the incoming landing.
+
+[![Tern / 06 in play](06/view.png)](06/win.mp4)
