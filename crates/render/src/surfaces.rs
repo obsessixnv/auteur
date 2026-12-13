@@ -1,14 +1,21 @@
-//! Build identical primitives and paint just once per batch of new bodies.
+//! Build identical meshes, images and paint just once per batch of new bodies.
 //! The stage retains no pointers to removed assets across frames.
 use super::{Drawn, Model, Shape, model_mesh, style};
-use bevy::prelude::*;
+use bevy::{
+    asset::RenderAssetUsages,
+    image::{ImageAddressMode, ImageSampler, ImageSamplerDescriptor},
+    prelude::*,
+    render::render_resource::{Extent3d, TextureDimension, TextureFormat},
+};
 use std::collections::BTreeMap;
+use store::model::{Surface, Texture};
 
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 enum Geometry {
     Box([u32; 3]),
     Ball(u32),
     Capsule(u32, u32),
+    Model(u64),
 }
 
 impl From<Shape> for Geometry {
@@ -21,10 +28,61 @@ impl From<Shape> for Geometry {
     }
 }
 
+struct Maps {
+    colour: Handle<Image>,
+    normal: Handle<Image>,
+    roughness: Handle<Image>,
+}
+
+impl Maps {
+    fn new(world: &mut World, surface: &Surface) -> Self {
+        let mut images = world.resource_mut::<Assets<Image>>();
+        let mut upload = |map: &Texture, format| {
+            let mut image = Image::new(
+                Extent3d {
+                    width: map.width,
+                    height: map.height,
+                    depth_or_array_layers: 1,
+                },
+                TextureDimension::D2,
+                map.rgba.clone(),
+                format,
+                RenderAssetUsages::RENDER_WORLD,
+            );
+            // glTF defaults to repeat on both axes, including across UV seams.
+            image.sampler = ImageSampler::Descriptor(ImageSamplerDescriptor {
+                address_mode_u: ImageAddressMode::Repeat,
+                address_mode_v: ImageAddressMode::Repeat,
+                ..ImageSamplerDescriptor::linear()
+            });
+            images.add(image)
+        };
+        Self {
+            colour: upload(&surface.colour, TextureFormat::Rgba8UnormSrgb),
+            normal: upload(&surface.normal, TextureFormat::Rgba8Unorm),
+            roughness: upload(&surface.roughness, TextureFormat::Rgba8Unorm),
+        }
+    }
+
+    fn apply(&self, paint: &mut StandardMaterial, surface: &Surface) {
+        // World colours are sRGB, glTF baseColorFactor is already linear.
+        let c = paint.base_color.to_linear();
+        let [r, g, b] = surface.tint;
+        paint.base_color = Color::linear_rgb(c.red * r, c.green * g, c.blue * b);
+        paint.perceptual_roughness *= surface.roughness_factor;
+        paint.metallic = surface.metallic_factor;
+        paint.base_color_texture = Some(self.colour.clone());
+        paint.normal_map_texture = Some(self.normal.clone());
+        // Bevy reads G for roughness and B for metallic on RGBA textures.
+        paint.metallic_roughness_texture = Some(self.roughness.clone());
+    }
+}
+
 #[derive(Default)]
 pub(super) struct Batch {
     meshes: BTreeMap<Geometry, Handle<Mesh>>,
-    finishes: BTreeMap<[u32; 4], Handle<StandardMaterial>>,
+    maps: BTreeMap<u64, Maps>,
+    finishes: BTreeMap<(Option<u64>, [u32; 4]), Handle<StandardMaterial>>,
 }
 
 impl Batch {
@@ -35,30 +93,38 @@ impl Batch {
         model: Option<&Model>,
         transform: Transform,
     ) -> Entity {
-        let mesh = if let Some(model) = model {
-            world.resource_mut::<Assets<Mesh>>().add(model_mesh(model))
-        } else {
-            self.meshes
-                .entry(drawn.shape.into())
-                .or_insert_with(|| {
-                    let mesh: Mesh = match drawn.shape {
+        let geometry = model.map_or_else(|| drawn.shape.into(), |m| Geometry::Model(m.revision));
+        let mesh = self
+            .meshes
+            .entry(geometry)
+            .or_insert_with(|| {
+                let mesh: Mesh = if let Some(model) = model {
+                    model_mesh(model)
+                } else {
+                    match drawn.shape {
                         Shape::Box([x, y, z]) => Cuboid::new(x, y, z).into(),
                         Shape::Ball(r) => Sphere::new(r).mesh().uv(32, 18),
                         Shape::Capsule { radius, length } => Capsule3d::new(radius, length).into(),
-                    };
-                    world.resource_mut::<Assets<Mesh>>().add(mesh)
-                })
-                .clone()
-        };
+                    }
+                };
+                world.resource_mut::<Assets<Mesh>>().add(mesh)
+            })
+            .clone();
+        let surface = model.and_then(|m| m.material.as_ref().map(|s| (m.revision, s)));
         let [r, g, b] = drawn.colour;
         let key = [r, g, b, drawn.roughness].map(f32::to_bits);
         let material = self
             .finishes
-            .entry(key)
+            .entry((surface.map(|(revision, _)| revision), key))
             .or_insert_with(|| {
-                world
-                    .resource_mut::<Assets<StandardMaterial>>()
-                    .add(style::material(drawn.colour, drawn.roughness))
+                let mut paint = style::material(drawn.colour, drawn.roughness);
+                if let Some((revision, surface)) = surface {
+                    self.maps
+                        .entry(revision)
+                        .or_insert_with(|| Maps::new(world, surface))
+                        .apply(&mut paint, surface);
+                }
+                world.resource_mut::<Assets<StandardMaterial>>().add(paint)
             })
             .clone();
         world
@@ -70,6 +136,203 @@ impl Batch {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use bevy::mesh::VertexAttributeValues;
+
+    fn swatch(seed: u8) -> Model {
+        let tile = |rgb: [u8; 3]| {
+            let width = 1 + u32::from(seed % 5);
+            let height = 1 + u32::from(seed / 5);
+            Texture {
+                width,
+                height,
+                rgba: (0..width * height)
+                    .flat_map(|i| [rgb[0] + i as u8, rgb[1], rgb[2], 255])
+                    .collect(),
+            }
+        };
+        let t = f32::from(seed) / 20.;
+        let u = if seed.is_multiple_of(2) { 1. } else { -1. };
+        Model {
+            file: format!("swatch{seed}.gltf"),
+            revision: u64::from(seed),
+            positions: vec![[0.; 3], [1. + t, 0., 0.], [0., 1., 0.]],
+            normals: vec![[0., 0., 1.]; 3],
+            indices: vec![0, 1, 2],
+            uvs: vec![[0., 0.], [u, 0.], [0., 1.]],
+            tangents: vec![[u, 0., 0., -u]; 3],
+            material: Some(Surface {
+                colour: tile([seed * 10, 78, 162]),
+                normal: tile([113, 120 + seed, 254]),
+                roughness: tile([13, seed * 12, 255 - seed * 9]),
+                tint: [0.8, 1. - t, 0.5],
+                roughness_factor: 1. - t,
+                metallic_factor: t,
+            }),
+            ..default()
+        }
+    }
+
+    fn check_maps(images: &Assets<Image>, paint: &StandardMaterial, surface: &Surface) {
+        assert!(!paint.flip_normal_map_y);
+        assert_eq!(paint.metallic, surface.metallic_factor);
+        let linear = TextureFormat::Rgba8Unorm;
+        let srgb = TextureFormat::Rgba8UnormSrgb;
+        for (handle, map, format) in [
+            (&paint.base_color_texture, &surface.colour, srgb),
+            (&paint.normal_map_texture, &surface.normal, linear),
+            (
+                &paint.metallic_roughness_texture,
+                &surface.roughness,
+                linear,
+            ),
+        ] {
+            let image = images.get(handle.as_ref().unwrap()).unwrap();
+            let size = image.texture_descriptor.size;
+            assert_eq!((size.width, size.height), (map.width, map.height));
+            assert_eq!(image.texture_descriptor.format, format);
+            assert_eq!(image.data.as_ref().unwrap(), &map.rgba);
+            let ImageSampler::Descriptor(sampler) = &image.sampler else {
+                panic!("default sampler clamps instead of repeating");
+            };
+            assert_eq!(sampler.address_mode_u, ImageAddressMode::Repeat);
+            assert_eq!(sampler.address_mode_v, ImageAddressMode::Repeat);
+        }
+    }
+
+    #[test]
+    fn twenty_models_share_each_mesh_and_three_maps_across_four_copies() {
+        let mut world = World::new();
+        world.init_resource::<Assets<Mesh>>();
+        world.init_resource::<Assets<StandardMaterial>>();
+        world.init_resource::<Assets<Image>>();
+        let mut stage = crate::Stage::new(&mut world, None);
+        let initial_images = world.resource::<Assets<Image>>().len();
+        let initial_paints = world.resource::<Assets<StandardMaterial>>().len();
+        let rows: String = (1..=80)
+            .map(|id| format!("body {id} static ball 0.1 at {id} 0 0\n"))
+            .collect();
+        let mut scene = store::World::of(kernel::Scene::parse(&rows).unwrap());
+        for seed in 0..20 {
+            let first = 1 + u64::from(seed) * 4;
+            let model = std::sync::Arc::new(swatch(seed));
+            for id in first..first + 4 {
+                scene.models.insert(id, model.clone());
+            }
+            scene.colours.insert(first + 2, [0.5, 0.25, 0.75]);
+            scene.roughness.insert(first + 3, 0.375);
+        }
+        let bodies = kernel::Kernel::new(&scene.scene).bodies();
+        let place = |stage: &mut crate::Stage, w: &mut World, scene: &store::World| {
+            let view = crate::View {
+                id: 81,
+                position: [0., 0., 6.],
+                target: [0.; 3],
+                fov: 45.,
+            };
+            stage.place(w, &scene.scene, &bodies, &view, scene.into());
+        };
+        place(&mut stage, &mut world, &scene);
+        let old = stage.drawn.clone();
+        place(&mut stage, &mut world, &scene);
+        assert!(stage.drawn == old);
+        let meshes = world.resource::<Assets<Mesh>>();
+        let paints = world.resource::<Assets<StandardMaterial>>();
+        let images = world.resource::<Assets<Image>>();
+        assert_eq!(meshes.len(), 20);
+        assert_eq!(images.len() - initial_images, 60);
+        assert_eq!(paints.len() - initial_paints, 60);
+        for first in (1..=80).step_by(4) {
+            let model = &scene.models[&first];
+            let surface = model.material.as_ref().unwrap();
+            let mesh = |id| world.get::<Mesh3d>(stage.drawn[&id].0).unwrap();
+            let paint = |id| {
+                world
+                    .get::<MeshMaterial3d<StandardMaterial>>(stage.drawn[&id].0)
+                    .unwrap()
+            };
+            let data = meshes.get(mesh(first)).unwrap();
+            assert_eq!(
+                data.attribute(Mesh::ATTRIBUTE_UV_0),
+                Some(&VertexAttributeValues::Float32x2(model.uvs.clone()))
+            );
+            assert_eq!(
+                data.attribute(Mesh::ATTRIBUTE_TANGENT),
+                Some(&VertexAttributeValues::Float32x4(model.tangents.clone()))
+            );
+            let base = paints.get(paint(first)).unwrap();
+            assert_eq!(paint(first), paint(first + 1));
+            let [r, g, b] = surface.tint;
+            assert_eq!(base.base_color, Color::linear_rgb(r, g, b));
+            assert_eq!(base.perceptual_roughness, surface.roughness_factor);
+            let tint = paints.get(paint(first + 2)).unwrap();
+            let c = Color::srgb(0.5, 0.25, 0.75).to_linear();
+            assert_eq!(
+                tint.base_color,
+                Color::linear_rgb(r * c.red, g * c.green, b * c.blue)
+            );
+            assert_eq!(tint.perceptual_roughness, base.perceptual_roughness);
+            let finish = paints.get(paint(first + 3)).unwrap();
+            assert_eq!(finish.base_color, base.base_color);
+            assert_eq!(
+                finish.perceptual_roughness,
+                0.375 * surface.roughness_factor
+            );
+            for id in first..first + 4 {
+                assert_eq!(mesh(id), mesh(first));
+                let p = paints.get(paint(id)).unwrap();
+                check_maps(images, p, surface);
+                assert_eq!(p.base_color_texture, base.base_color_texture);
+                assert_eq!(p.normal_map_texture, base.normal_map_texture);
+                assert_eq!(
+                    p.metallic_roughness_texture,
+                    base.metallic_roughness_texture
+                );
+            }
+        }
+
+        // Change just the colour map. The path and all world fields stay put.
+        let replacement = std::sync::Arc::make_mut(scene.models.get_mut(&1).unwrap());
+        replacement.revision = 100;
+        replacement.material.as_mut().unwrap().colour.rgba[0] ^= 255;
+        place(&mut stage, &mut world, &scene);
+        assert!(world.get::<Mesh3d>(old[&1].0).is_none());
+        assert_eq!(stage.drawn[&2].0, old[&2].0);
+        let paints = world.resource::<Assets<StandardMaterial>>();
+        let images = world.resource::<Assets<Image>>();
+        for id in [1, 2] {
+            let handle = world
+                .get::<MeshMaterial3d<StandardMaterial>>(stage.drawn[&id].0)
+                .unwrap();
+            check_maps(
+                images,
+                paints.get(handle).unwrap(),
+                scene.models[&id].material.as_ref().unwrap(),
+            );
+        }
+
+        // An untextured replacement recovers the original palette and finish.
+        let replacement = std::sync::Arc::make_mut(scene.models.get_mut(&1).unwrap());
+        replacement.revision = 101;
+        replacement.material = None;
+        replacement.uvs.clear();
+        replacement.tangents.clear();
+        place(&mut stage, &mut world, &scene);
+        assert_eq!(stage.drawn[&2].0, old[&2].0);
+        let (entity, drawn) = stage.drawn[&1];
+        assert_eq!(drawn.colour, crate::colour(kernel::BodyKind::Static, 1));
+        assert_eq!(drawn.roughness, style::DEFAULT_ROUGHNESS);
+        let handle = world
+            .get::<MeshMaterial3d<StandardMaterial>>(entity)
+            .unwrap();
+        let paint = world
+            .resource::<Assets<StandardMaterial>>()
+            .get(handle)
+            .unwrap();
+        assert!(paint.base_color_texture.is_none());
+        assert!(paint.normal_map_texture.is_none());
+        assert!(paint.metallic_roughness_texture.is_none());
+    }
+
     #[test]
     fn share_only_the_dimensions_and_finishes_that_match() {
         let mut world = World::new();

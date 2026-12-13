@@ -1,0 +1,561 @@
+//! A hand-built glTF independent of the model providers and renderer.
+use kernel::{Input, Kernel, Shape};
+use png::ColorType;
+use rmcp::serde_json::{Value, json};
+use std::{fs, path::PathBuf, sync::Arc};
+
+const WORLD: &str = "1.body dynamic
+1.shape fit
+1.model art/flag.gltf
+1.position 3 6 1
+1.velocity 0.125 0 0
+world.complete
+";
+const RECIPE: &str = "provider fixture\nprompt folded flag\nseed 78\ntriangles 2\n";
+const COLOUR: [u8; 12] = [231, 15, 60, 12, 97, 33, 72, 131, 215, 83, 91, 67];
+const PREFIX: usize = 4;
+const STRIDE: usize = 36;
+
+fn png(width: u32, height: u32, kind: ColorType, data: &[u8]) -> Vec<u8> {
+    let mut bytes = vec![];
+    let mut encoder = png::Encoder::new(&mut bytes, width, height);
+    encoder.set_color(kind);
+    let mut writer = encoder.write_header().unwrap();
+    writer.write_image_data(data).unwrap();
+    writer.finish().unwrap();
+    bytes
+}
+
+struct Flag {
+    dir: PathBuf,
+    data: Value,
+    bin: Vec<u8>,
+}
+
+impl Flag {
+    fn new(name: &str) -> Self {
+        let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("textures-{name}"));
+        let art = dir.join("art");
+        fs::create_dir_all(&art).unwrap();
+        fs::write(dir.join("flag.world"), WORLD).unwrap();
+        fs::write(dir.join("flag.director"), "").unwrap();
+        fs::write(art.join("flag.recipe"), RECIPE).unwrap();
+        fs::write(art.join("flag.png"), png(2, 2, ColorType::Rgb, &COLOUR)).unwrap();
+        fs::write(
+            art.join("finish.png"),
+            png(1, 1, ColorType::Rgb, &[9, 134, 212]),
+        )
+        .unwrap();
+        // Two triangles on a slope. UVs fold back on the second triangle,
+        // so the two vertices on the diagonal each need both tangent signs.
+        let mut bin = vec![255; PREFIX];
+        let q = 1. / 5_f32.sqrt();
+        for [x, y, z, u, v] in [
+            [2., 3., 4., 0., 0.],
+            [4., 3., 5., 1., 0.],
+            [2., 4., 4., 0., 1.],
+            [4., 4., 5., 0., 0.],
+        ] {
+            for f in [x, y, z, -q, 0., 2. * q, u, v, f32::NAN] {
+                bin.extend(f.to_le_bytes());
+            }
+        }
+        let indices = bin.len();
+        for i in [0_u16, 1, 2, 2, 1, 3] {
+            bin.extend(i.to_le_bytes());
+        }
+        let normal = bin.len();
+        bin.extend(png(2, 1, ColorType::Rgb, &[128, 128, 255, 200, 128, 232]));
+        let data = json!({
+            "asset":{"version":"2.0"},"scene":0,"scenes":[{"nodes":[0]}],
+            "nodes":[{"mesh":0,"scale":[2,3,1]}],
+            "meshes":[{"primitives":[{"indices":3,"material":0,
+                "attributes":{"POSITION":0,"NORMAL":1,"TEXCOORD_0":2}}]}],
+            "buffers":[{"uri":"flag.bin","byteLength":bin.len()}],
+            "bufferViews":[
+                {"buffer":0,"byteOffset":PREFIX,"byteLength":4*STRIDE,"byteStride":STRIDE},
+                {"buffer":0,"byteOffset":indices,"byteLength":normal-indices},
+                {"buffer":0,"byteOffset":normal,"byteLength":bin.len()-normal}
+            ],
+            "accessors":[
+                {"bufferView":0,"count":4,"type":"VEC3","componentType":5126,"min":[2,3,4],"max":[4,4,5]},
+                {"bufferView":0,"count":4,"type":"VEC3","componentType":5126,"byteOffset":12},
+                {"bufferView":0,"count":4,"type":"VEC2","componentType":5126,"byteOffset":24},
+                {"bufferView":1,"count":6,"type":"SCALAR","componentType":5123}
+            ],
+            "images":[{"uri":"flag.png"},{"bufferView":2,"mimeType":"image/png"},{"uri":"finish.png"}],
+            "textures":[{"source":0,"sampler":0},{"source":1},{"source":2}],
+            "samplers":[{"wrapS":10497,"wrapT":10497}],
+            "materials":[{"normalTexture":{"index":1},
+                "pbrMetallicRoughness":{"baseColorTexture":{"index":0},
+                    "metallicRoughnessTexture":{"index":2},
+                    "baseColorFactor":[1,0.5,0.25,1],"roughnessFactor":0.75,"metallicFactor":0.5}}]
+        });
+        let flag = Self { dir, data, bin };
+        flag.write();
+        flag
+    }
+
+    fn write(&self) {
+        fs::write(self.dir.join("art/flag.gltf"), self.data.to_string()).unwrap();
+        fs::write(self.dir.join("art/flag.bin"), &self.bin).unwrap();
+    }
+
+    fn file(&self) -> PathBuf {
+        self.dir.join("flag.world")
+    }
+
+    fn reject(&self, case: &str, reason: &str) {
+        let err = store::load(&self.file()).expect_err(case).to_string();
+        assert!(
+            err.contains("1.model art/flag.gltf") && err.contains(reason),
+            "{case}: expected {reason:?} with the model path, got {err}"
+        );
+        println!("{case} rejected: {reason}");
+    }
+}
+
+#[test]
+fn mirrored_seams_and_maps_survive_fitting_and_a_text_round_trip() {
+    let flag = Flag::new("roundtrip");
+    let source = WORLD.replace(
+        "world.complete",
+        "2.body static
+2.shape ball 0.6
+2.model art/flag.gltf
+3.body static
+3.shape fit
+3.model art/flag.gltf
+world.complete",
+    );
+    fs::write(flag.file(), source).unwrap();
+    let world = store::load(&flag.file()).unwrap();
+    let model = &world.models[&1];
+    let original = &world.models[&2];
+    assert!(Arc::ptr_eq(model, &world.models[&3]));
+    assert_ne!(original.revision, model.revision);
+    assert_eq!(original.bounds(), ([4., 9., 4.], [8., 12., 5.]));
+    assert_eq!(original.fitted, None);
+    assert_eq!(model.bounds(), ([-2., -1.5, -0.5], [2., 1.5, 0.5]));
+    assert_eq!(model.fitted, Some([4., 3., 1.]));
+    assert_eq!(world.scene.bodies[0].shape, Shape::Box([4., 3., 1.]));
+    assert_eq!(world.scene.bodies[1].shape, Shape::Ball(0.6));
+    assert_eq!(model.positions.len(), 6);
+    assert_eq!(model.indices.len(), 6);
+    let s = 1. / 17_f32.sqrt();
+    let uv = [[0., 0.], [1., 0.], [0., 1.], [0., 1.], [1., 0.], [0., 0.]];
+    for (corner, &index) in model.indices.iter().enumerate() {
+        let i = index as usize;
+        assert_eq!(model.uvs[i], uv[corner]);
+        let expected = if corner < 3 {
+            [4. * s, 0., s, -1.]
+        } else {
+            [0., -1., 0., 1.]
+        };
+        let tangent = model.tangents[i];
+        for j in 0..4 {
+            assert!(
+                (tangent[j] - expected[j]).abs() < 1e-6,
+                "corner {corner}: {tangent:?}"
+            );
+        }
+    }
+    for (left, right) in [(1, 4), (2, 3)] {
+        let [a, b] = [left, right].map(|i| model.indices[i] as usize);
+        assert_ne!(a, b);
+        assert_eq!(model.positions[a], model.positions[b]);
+        assert_eq!(model.normals[a], model.normals[b]);
+    }
+    let material = model.material.as_ref().unwrap();
+    assert_eq!(
+        material.colour.rgba,
+        [
+            231, 15, 60, 255, 12, 97, 33, 255, 72, 131, 215, 255, 83, 91, 67, 255
+        ]
+    );
+    assert_eq!(
+        material.normal.rgba,
+        [128, 128, 255, 255, 200, 128, 232, 255]
+    );
+    assert_eq!(material.roughness.rgba, [9, 134, 212, 255]);
+    assert_eq!(material.tint, [1., 0.5, 0.25]);
+    assert_eq!(
+        (material.roughness_factor, material.metallic_factor),
+        (0.75, 0.5)
+    );
+    assert_eq!(original.material, model.material);
+    let text = store::to_text(&world);
+    assert!(text.contains("1.shape fit\n") && text.contains("3.shape fit\n"));
+    assert_eq!(store::parse_in(&flag.dir, &text, "").unwrap(), world);
+}
+
+fn refused_sync(store: &mut store::Store, kernel: &mut Kernel, reasons: &[&str]) {
+    let world = store.world().clone();
+    let scene = kernel.structure().clone();
+    let bodies = kernel.bodies();
+    let tick = kernel.tick();
+    let hash = kernel.state_hash();
+    let err = store.sync(kernel).unwrap_err().to_string();
+    assert!(
+        reasons.iter().all(|s| err.contains(s)),
+        "expected {reasons:?}, got {err}"
+    );
+    assert_eq!(*store.world(), world);
+    assert_eq!(kernel.structure(), &scene);
+    assert_eq!(kernel.bodies(), bodies);
+    assert_eq!(kernel.tick(), tick);
+    assert_eq!(kernel.state_hash(), hash);
+    println!("sync rejected {reasons:?} at tick {tick}, unchanged hash {hash:016x}");
+}
+
+#[test]
+fn fixed_looks_protect_external_pixels_and_a_bad_map_vetoes_a_pose_edit() {
+    let flag = Flag::new("live");
+    let director = flag.dir.join("flag.director");
+    fs::write(&director, "71.fixed 1.model\n").unwrap();
+    let mut store = store::Store::open(&flag.file()).unwrap();
+    let mut kernel = Kernel::new(&store.world().scene);
+    for _ in 0..15 {
+        kernel.step(Input::default());
+    }
+    assert_ne!(kernel.bodies()[0].position, [3., 6., 1.]);
+    fs::write(director, "").unwrap();
+    fs::write(flag.file(), WORLD.replace("3 6 1", "3 12 1")).unwrap();
+    let paint = flag.dir.join("art/flag.png");
+    fs::write(&paint, b"broken").unwrap();
+    refused_sync(&mut store, &mut kernel, &["colour map", "invalid PNG"]);
+    fs::write(flag.file(), WORLD).unwrap();
+    let mut changed = COLOUR;
+    changed[11] += 1;
+    fs::write(&paint, png(2, 2, ColorType::Rgb, &changed)).unwrap();
+    refused_sync(&mut store, &mut kernel, &["1.model", "fixed by 71"]);
+    fs::write(&paint, png(2, 2, ColorType::Rgb, &COLOUR)).unwrap();
+    assert!(store.sync(&mut kernel).unwrap().is_empty());
+}
+
+#[test]
+fn fixed_shape_allows_repainting_but_protects_the_box_behind_fit() {
+    let mut flag = Flag::new("shape");
+    fs::write(flag.dir.join("flag.director"), "72.fixed 1.shape\n").unwrap();
+    let mut store = store::Store::open(&flag.file()).unwrap();
+    let mut kernel = Kernel::new(&store.world().scene);
+    kernel.step(Input::default());
+    let hash = kernel.state_hash();
+    let revision = store.world().models[&1].revision;
+    fs::write(
+        flag.dir.join("art/finish.png"),
+        png(1, 1, ColorType::Rgb, &[9, 133, 212]),
+    )
+    .unwrap();
+    let changes = store.sync(&mut kernel).unwrap();
+    assert_eq!(changes.len(), 1);
+    assert_eq!(changes[0].key, "1.model");
+    let repainted = &store.world().models[&1];
+    assert_ne!(repainted.revision, revision);
+    assert_eq!(repainted.material.as_ref().unwrap().roughness.rgba[1], 133);
+    assert_eq!(kernel.state_hash(), hash);
+    let before = store.world().clone();
+    flag.data["nodes"][0]["scale"][0] = json!(3);
+    flag.write();
+    let after = store::load(&flag.file()).unwrap();
+    assert_eq!(store::to_text(&after), store::to_text(&before));
+    assert_eq!(after.scene.bodies[0].shape, Shape::Box([6., 3., 1.]));
+    let changes = store::changes(&before, &after);
+    assert_eq!(changes.len(), 2);
+    let size = changes.iter().find(|c| c.key == "1.shape").unwrap();
+    assert_eq!(size.old.as_deref(), Some("fit (box 4 3 1)"));
+    assert_eq!(size.new.as_deref(), Some("fit (box 6 3 1)"));
+    assert!(changes.iter().any(|c| c.key == "1.model"));
+    refused_sync(&mut store, &mut kernel, &["1.shape", "fixed by 72"]);
+}
+
+#[test]
+fn longest_side_updates_the_live_collider_and_keeps_the_moving_pose() {
+    let flag = Flag::new("metres");
+    let mut store = store::Store::open(&flag.file()).unwrap();
+    let mut kernel = Kernel::new(&store.world().scene);
+    kernel.step(Input::default());
+    let bodies = kernel.bodies();
+    let recipe = flag.dir.join("art/flag.recipe");
+    fs::write(&recipe, format!("{RECIPE}longest 2\n")).unwrap();
+    assert_eq!(store.sync(&mut kernel).unwrap().len(), 2);
+    assert_eq!(kernel.bodies(), bodies);
+    assert_eq!(
+        kernel.structure().bodies[0].shape,
+        Shape::Box([2., 1.5, 0.5])
+    );
+    assert_eq!(
+        store.world().models[&1].bounds(),
+        ([-1., -0.75, -0.25], [1., 0.75, 0.25])
+    );
+    fs::write(recipe, format!("{RECIPE}longest 2\nscale 2\n")).unwrap();
+    refused_sync(&mut store, &mut kernel, &["longest", "scale"]);
+}
+
+#[test]
+fn an_impossible_budget_preserves_the_world_and_cannot_mask_bad_sources() {
+    let flag = Flag::new("budget");
+    let mut store = store::Store::open(&flag.file()).unwrap();
+    let mut kernel = Kernel::new(&store.world().scene);
+    kernel.step(Input::default());
+    let recipe = flag.dir.join("art/flag.recipe");
+    let one = RECIPE.replace("triangles 2", "triangles 1");
+    fs::write(&recipe, &one).unwrap();
+    refused_sync(
+        &mut store,
+        &mut kernel,
+        &["triangle budget exceeded", "limit 1"],
+    );
+    fs::write(&recipe, format!("{one}simplify yes\n")).unwrap();
+    refused_sync(
+        &mut store,
+        &mut kernel,
+        &["cannot safely simplify", "stopped at 2"],
+    );
+    let mut bad = flag.bin.clone();
+    let uv = PREFIX + 2 * STRIDE + 24;
+    bad[uv..uv + 8].fill(0);
+    fs::write(flag.dir.join("art/flag.bin"), bad).unwrap();
+    refused_sync(
+        &mut store,
+        &mut kernel,
+        &["triangle 0", "degenerate TEXCOORD_0"],
+    );
+    flag.write();
+    let finish = flag.dir.join("art/finish.png");
+    let saved = fs::read(&finish).unwrap();
+    fs::remove_file(&finish).unwrap();
+    refused_sync(&mut store, &mut kernel, &["roughness map", "cannot open"]);
+    fs::write(finish, saved).unwrap();
+    fs::write(recipe, RECIPE).unwrap();
+    assert!(store.sync(&mut kernel).unwrap().is_empty());
+}
+
+#[test]
+fn malformed_materials_accessors_and_paths_name_the_offending_model() {
+    let flag = Flag::new("fields");
+    let primitive = "/meshes/0/primitives/0";
+    let attrs = "/meshes/0/primitives/0/attributes";
+    let mat = "/materials/0";
+    let pbr = "/materials/0/pbrMetallicRoughness";
+    let normal = "/materials/0/normalTexture";
+    let uv = "/accessors/2";
+    let view = "/bufferViews/2";
+    let image = "/images/0";
+    let sampler = "/samplers/0";
+    let missing = Value::Null;
+    for (object, key, value, reason) in [
+        (
+            primitive,
+            "material",
+            missing.clone(),
+            "needs its material index",
+        ),
+        (attrs, "NORMAL", missing.clone(), "missing normals"),
+        (attrs, "TEXCOORD_0", missing.clone(), "needs TEXCOORD_0"),
+        (
+            mat,
+            "normalTexture",
+            missing.clone(),
+            "normal map: missing texture",
+        ),
+        (
+            pbr,
+            "baseColorTexture",
+            missing.clone(),
+            "colour map: missing texture",
+        ),
+        (
+            pbr,
+            "metallicRoughnessTexture",
+            missing,
+            "roughness map: missing texture",
+        ),
+        (mat, "alphaMode", json!("BLEND"), "opaque single-sided"),
+        (mat, "doubleSided", json!(true), "opaque single-sided"),
+        (pbr, "baseColorFactor", json!([1, 1, 1, 0]), "opaque alpha"),
+        (pbr, "roughnessFactor", json!(-0.1), "factor outside"),
+        (pbr, "metallicFactor", json!(1.1), "factor outside"),
+        (normal, "scale", json!(2), "normal map scale 1"),
+        (normal, "texCoord", json!(1), "untransformed TEXCOORD_0"),
+        (
+            normal,
+            "index",
+            json!(4),
+            "normal map: invalid glTF texture source",
+        ),
+        (
+            normal,
+            "extensions",
+            json!({"KHR_texture_transform":{}}),
+            "untransformed TEXCOORD_0",
+        ),
+        (uv, "count", json!(3), "one finite TEXCOORD_0"),
+        (uv, "byteOffset", json!(25), "misaligned glTF accessor"),
+        (uv, "byteOffset", json!(32), "beyond its buffer view"),
+        (uv, "componentType", json!(5123), "unsupported glTF VEC2"),
+        (view, "byteOffset", json!(usize::MAX), "outside glTF buffer"),
+        (view, "byteLength", json!(usize::MAX), "outside glTF buffer"),
+        (view, "byteStride", json!(4), "invalid PNG buffer view"),
+        (image, "bufferView", json!(2), "one local PNG source"),
+        (image, "mimeType", json!("image/jpeg"), "image/png texture"),
+        (
+            image,
+            "uri",
+            json!("data:image/png;base64,AB=="),
+            "invalid base64",
+        ),
+        (
+            image,
+            "uri",
+            json!("https://example.invalid/map.png"),
+            "sibling .png",
+        ),
+        (image, "uri", json!("../flag.png"), "sibling .png"),
+        (image, "uri", json!(r"..\flag.png"), "sibling .png"),
+        (image, "uri", json!("..%2fflag.png"), "sibling .png"),
+        (sampler, "wrapT", json!(33071), "repeat sampler"),
+        (sampler, "magFilter", json!(9728), "linear texture filters"),
+        (sampler, "minFilter", json!(9987), "linear texture filters"),
+    ] {
+        let mut data = flag.data.clone();
+        let fields = data.pointer_mut(object).unwrap().as_object_mut().unwrap();
+        let case = if value.is_null() {
+            format!("remove {object}/{key}")
+        } else {
+            format!("{object}/{key} = {value}")
+        };
+        if value.is_null() {
+            assert!(fields.remove(key).is_some());
+        } else {
+            fields.insert(key.into(), value);
+        }
+        fs::write(flag.dir.join("art/flag.gltf"), data.to_string()).unwrap();
+        flag.reject(&case, reason);
+    }
+}
+
+#[test]
+fn invalid_geometry_or_uvs_cannot_reach_tangent_generation() {
+    let flag = Flag::new("vertices");
+    let cases: [(&str, usize, &[f32], &str); 6] = [
+        ("duplicate", 0, &[2., 3., 4.], "repeated vertices"),
+        ("collinear", 0, &[3., 3., 4.5], "collinear vertices"),
+        ("nonfinite", 24, &[f32::NAN], "one finite TEXCOORD_0"),
+        ("overflow", 24, &[-65537.], "one finite TEXCOORD_0"),
+        ("zero area", 24, &[0.5, 0.], "degenerate TEXCOORD_0"),
+        ("tiny area", 24, &[0., 1e-16], "degenerate TEXCOORD_0"),
+    ];
+    for (case, field, values, reason) in cases {
+        let mut bytes = flag.bin.clone();
+        let offset = PREFIX + 2 * STRIDE + field;
+        for (out, value) in bytes[offset..]
+            .as_chunks_mut::<4>()
+            .0
+            .iter_mut()
+            .zip(values)
+        {
+            out.copy_from_slice(&value.to_le_bytes());
+        }
+        fs::write(flag.dir.join("art/flag.bin"), bytes).unwrap();
+        flag.reject(case, reason);
+    }
+    let mut flat = flag.bin.clone();
+    for i in 0..4 {
+        let start = PREFIX + i * STRIDE + 8;
+        for (out, f) in flat[start..]
+            .as_chunks_mut::<4>()
+            .0
+            .iter_mut()
+            .zip([4_f32, 0., 0., 1.])
+        {
+            out.copy_from_slice(&f.to_le_bytes());
+        }
+    }
+    fs::write(flag.dir.join("art/flag.bin"), flat).unwrap();
+    flag.reject("zero thickness", "shape fit needs a solid model");
+    let missing = WORLD.replace("1.model art/flag.gltf\n", "");
+    let err = store::parse_in(&flag.dir, &missing, "")
+        .unwrap_err()
+        .to_string();
+    assert!(err.contains("1.shape fit requires 1.model"), "{err}");
+}
+
+#[test]
+fn corrupt_missing_and_over_budget_images_are_not_silently_substituted() {
+    let mut flag = Flag::new("images");
+    let path = flag.dir.join("art/flag.png");
+    let valid = fs::read(&path).unwrap();
+    fs::remove_file(&path).unwrap();
+    flag.reject("missing file", "colour map: cannot open");
+    let mut crc = valid.clone();
+    // The last four bytes before IEND are the checksum of IDAT.
+    crc[valid.len() - 13] ^= 1;
+    let mut animated = vec![];
+    let mut encoder = png::Encoder::new(&mut animated, 1, 1);
+    encoder.set_animated(2, 0).unwrap();
+    let mut writer = encoder.write_header().unwrap();
+    writer.write_image_data(&[0]).unwrap();
+    writer.write_image_data(&[255]).unwrap();
+    writer.finish().unwrap();
+    for (case, bytes, reason) in [
+        ("IDAT checksum", crc, "colour map: invalid PNG"),
+        ("animated", animated, "requires a still PNG"),
+        (
+            "missing IEND",
+            valid[..valid.len() - 12].to_vec(),
+            "colour map: invalid PNG",
+        ),
+        (
+            "width limit",
+            png(4097, 1, ColorType::Grayscale, &[0; 4097]),
+            "4097x1 exceeds",
+        ),
+        (
+            "pixel limit",
+            png(2049, 2048, ColorType::Grayscale, &vec![0; 2049 * 2048]),
+            "2049x2048 exceeds",
+        ),
+    ] {
+        fs::write(&path, bytes).unwrap();
+        flag.reject(case, reason);
+    }
+    fs::write(&path, valid).unwrap();
+    flag.data["images"][1] = json!({"uri":"bump.png"});
+    flag.write();
+    let bump = flag.dir.join("art/bump.png");
+    for (case, pixel) in [
+        ("zero", [128, 128, 128]),
+        ("inverted", [128, 128, 0]),
+        ("too long", [255, 255, 255]),
+    ] {
+        fs::write(&bump, png(1, 1, ColorType::Rgb, &pixel)).unwrap();
+        flag.reject(case, "invalid tangent-space normal");
+    }
+    fs::write(&bump, png(1, 1, ColorType::Rgb, &[128, 128, 255])).unwrap();
+    store::load(&flag.file()).unwrap();
+}
+
+#[test]
+fn omitted_factors_leave_the_maps_at_full_strength() {
+    let mut flag = Flag::new("defaults");
+    let pbr = flag.data["materials"][0]["pbrMetallicRoughness"]
+        .as_object_mut()
+        .unwrap();
+    for field in ["baseColorFactor", "roughnessFactor", "metallicFactor"] {
+        assert!(pbr.remove(field).is_some());
+    }
+    flag.data["samplers"][0] = json!({"minFilter":9729,"magFilter":9729});
+    flag.write();
+    fs::write(
+        flag.dir.join("art/flag.png"),
+        png(4096, 1, ColorType::Grayscale, &[89; 4096]),
+    )
+    .unwrap();
+    let world = store::load(&flag.file()).unwrap();
+    let paint = world.models[&1].material.as_ref().unwrap();
+    assert_eq!(paint.tint, [1.; 3]);
+    assert_eq!((paint.roughness_factor, paint.metallic_factor), (1., 1.));
+    assert_eq!((paint.colour.width, paint.colour.height), (4096, 1));
+    assert_eq!(paint.colour.rgba, [89, 89, 89, 255].repeat(4096));
+}

@@ -140,6 +140,9 @@ pub(crate) fn records(world: &World) -> Vec<(String, String)> {
         };
         put(b.id, "body", kind.to_string());
         let shape = match b.shape {
+            Shape::Box(e) if world.models.get(&b.id).is_some_and(|m| m.fitted == Some(e)) => {
+                "fit".into()
+            }
             Shape::Box(e) => format!("box {}", nums(&e)),
             Shape::Ball(r) => format!("ball {r}"),
             Shape::Capsule { radius, length } => format!("capsule {radius} {length}"),
@@ -503,7 +506,7 @@ pub fn parse_in(dir: &std::path::Path, text: &str, director: &str) -> Result<Wor
     let mut roughness = crate::Roughness::new();
     let mut skins = Vec::new();
     let mut models = crate::model::Models::new();
-    let mut loaded = BTreeMap::<&str, std::sync::Arc<crate::model::Model>>::new();
+    let mut loaded = BTreeMap::<(&str, bool), std::sync::Arc<crate::model::Model>>::new();
     for (id, mut fields) in owners {
         if let Some((fov, n)) = fields.remove("view") {
             let mut point = |name: &str| match fields.remove(name) {
@@ -562,14 +565,31 @@ pub fn parse_in(dir: &std::path::Path, text: &str, director: &str) -> Result<Wor
             if let Some((value, n)) = fields.remove("skin") {
                 skins.push((id, value, n));
             }
+            let fit = shape == "fit";
             if let Some((file, n)) = fields.remove("model") {
-                if !loaded.contains_key(file) {
-                    let model = crate::model::load(dir, file)
+                let key = (file, fit);
+                if let std::collections::btree_map::Entry::Vacant(slot) = loaded.entry(key) {
+                    let mut model = crate::model::load(dir, file)
                         .map_err(|e| format!("line {n}: {id}.model {file}: {e}"))?;
-                    loaded.insert(file, model.into());
+                    if fit {
+                        model
+                            .fit_box()
+                            .map_err(|e| format!("line {n}: {id}.model {file}: {e}"))?;
+                    }
+                    slot.insert(model.into());
                 }
-                models.insert(id, loaded[file].clone());
+                models.insert(id, loaded[&key].clone());
             }
+            let fitted;
+            let shape = if fit {
+                let size = models.get(&id).and_then(|m| m.fitted).ok_or_else(|| {
+                    format!("line {first_line}: {id}.shape fit requires {id}.model")
+                })?;
+                fitted = format!("box {}", nums(&size));
+                &fitted
+            } else {
+                shape
+            };
             // A colour is how the body is drawn; the kernel does not know it.
             if let Some((value, n)) = fields.remove("colour") {
                 let colour = vec3(value, n)?;

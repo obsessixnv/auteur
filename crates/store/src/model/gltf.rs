@@ -1,6 +1,6 @@
 //! Deliberately small glTF 2.0 data reader. No plugins, URLs, animation,
-//! materials or skinning. Validate each range before indexing a byte slice.
-use super::{ASSET_BYTES, MAX_TRIANGLES, Model, asset, check_scale};
+//! or skinning. Textured materials are checked in surface. Validate each range before indexing a byte slice.
+use super::{ASSET_BYTES, MAX_SOURCE_TRIANGLES, Model, Recipe, asset, check_scale};
 use kernel::Result;
 use rmcp::serde_json::Value;
 use std::path::Path;
@@ -11,16 +11,35 @@ fn one<'a>(v: &'a Value, what: &str) -> Result<&'a Value> {
         _ => Err(format!("expected exactly one {what}").into()),
     }
 }
-fn number(v: &Value, what: &str) -> Result<usize> {
+pub(super) fn number(v: &Value, what: &str) -> Result<usize> {
     v.as_u64()
         .and_then(|n| usize::try_from(n).ok())
         .ok_or_else(|| format!("invalid glTF {what}").into())
 }
-fn optional(v: &Value, key: &str, default: usize) -> Result<usize> {
+pub(super) fn optional(v: &Value, key: &str, default: usize) -> Result<usize> {
     v.get(key).map_or(Ok(default), |n| number(n, key))
 }
 
-fn embedded(uri: &str) -> Result<Vec<u8>> {
+/// Plain padded bytes for data URIs in local glTF providers.
+pub(super) fn base64(bytes: &[u8]) -> String {
+    const ALPHABET: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut out = String::with_capacity(bytes.len().div_ceil(3) * 4);
+    for chunk in bytes.chunks(3) {
+        let mut block = [0; 4];
+        block[1..1 + chunk.len()].copy_from_slice(chunk);
+        let bits = u32::from_be_bytes(block);
+        for i in 0..4 {
+            out.push(if i > chunk.len() {
+                '='
+            } else {
+                ALPHABET[((bits >> (18 - 6 * i)) & 63) as usize] as char
+            });
+        }
+    }
+    out
+}
+
+pub(super) fn embedded(uri: &str) -> Result<Vec<u8>> {
     let bad = "invalid base64 in glTF buffer";
     let bytes = uri.as_bytes();
     if !bytes.len().is_multiple_of(4) {
@@ -100,12 +119,13 @@ fn access<'a>(root: &Value, bin: &'a [u8], id: &Value, kind: &str) -> Result<Acc
         return Err(format!("expected a dense glTF {kind} accessor").into());
     }
     let count = number(&a["count"], "accessor count")?;
-    if count == 0 || count > MAX_TRIANGLES * 3 {
+    if count == 0 || count > MAX_SOURCE_TRIANGLES * 3 {
         return Err(format!("glTF accessor count {count} outside triangle budget").into());
     }
     let component = number(&a["componentType"], "component type")?;
     let (width, alignment) = match (kind, component) {
         ("VEC3", 5126) => (12, 4),
+        ("VEC2", 5126) => (8, 4),
         ("SCALAR", 5121) => (1, 1),
         ("SCALAR", 5123) => (2, 2),
         ("SCALAR", 5125) => (4, 4),
@@ -153,13 +173,13 @@ fn vectors(root: &Value, bin: &[u8], id: &Value) -> Result<Vec<[f32; 3]>> {
         .collect())
 }
 
-pub(super) fn mesh(root: &Value, bin: &[u8], scale: f32, budget: usize) -> Result<Model> {
+pub(super) fn mesh(root: &Value, bin: &[u8], spec: &Recipe, budget: usize) -> Result<Model> {
     let mesh = one(&root["meshes"], "connected mesh")?;
     let triangle = one(&mesh["primitives"], "triangle primitive")?;
     if optional(triangle, "mode", 4)? != 4 || triangle.get("targets").is_some() {
         return Err("model needs a static TRIANGLES primitive".into());
     }
-    let mut size = [scale; 3];
+    let mut size = [spec.scale; 3];
     if let Some(nodes) = root.get("nodes") {
         let node = one(nodes, "mesh node")?;
         if node["mesh"] != 0
@@ -221,7 +241,7 @@ pub(super) fn mesh(root: &Value, bin: &[u8], scale: f32, budget: usize) -> Resul
             *v /= length;
         }
     }
-    let indices = if let Some(id) = triangle.get("indices") {
+    let indices: Vec<u32> = if let Some(id) = triangle.get("indices") {
         let a = access(root, bin, id, "SCALAR")?;
         a.bytes
             .chunks(a.stride)
@@ -235,14 +255,39 @@ pub(super) fn mesh(root: &Value, bin: &[u8], scale: f32, budget: usize) -> Resul
     } else {
         (0..positions.len() as u32).collect()
     };
-    let model = Model {
+    let uvs = if let Some(id) = attrs.get("TEXCOORD_0") {
+        let a = access(root, bin, id, "VEC2").map_err(|e| format!("bad TEXCOORD_0: {e}"))?;
+        a.bytes
+            .chunks(a.stride)
+            .take(a.count)
+            .map(|p| {
+                std::array::from_fn(|i| f32::from_le_bytes(p[4 * i..4 * i + 4].try_into().unwrap()))
+            })
+            .collect()
+    } else {
+        if triangle.get("material").is_some() {
+            return Err("material needs TEXCOORD_0".into());
+        }
+        Vec::new()
+    };
+    let mut model = Model {
         file: String::new(),
         revision: 0,
         positions,
         normals,
+        source_triangles: indices.len() / 3,
         indices,
+        uvs,
+        ..Model::default()
     };
     model.validate(budget)?;
+    if !model.uvs.is_empty() {
+        super::basis::check(&model)?;
+    }
+    if let Some(metres) = spec.longest {
+        model.set_longest(metres, size)?;
+        model.validate(budget)?;
+    }
     Ok(model)
 }
 
@@ -254,6 +299,7 @@ fn data_uri_payloads_must_decode_exactly() {
         ("AQID/w==", &[1, 2, 3, 255]),
     ] {
         assert_eq!(embedded(text).unwrap(), bytes);
+        assert_eq!(base64(bytes), text);
     }
     for bad in ["A", "=Q==", "A===", "AAB=", "AQ==AQ==", "AQ=_"] {
         assert!(embedded(bad).is_err(), "{bad}");

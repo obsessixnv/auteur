@@ -1,0 +1,211 @@
+//! Opaque textured glTF. Resolve, decode and validate all three data sources
+//! before changing a world. Neither the kernel nor the renderer reads paths.
+use super::{
+    ASSET_BYTES, Surface, Texture, asset,
+    gltf::{embedded, number, optional},
+};
+use kernel::{Fnv64, Result};
+use rmcp::serde_json::Value;
+use std::{io::Cursor, path::Path};
+
+const MAX_SIDE: u32 = 4096;
+const MAX_PIXELS: u64 = 4 * 1024 * 1024;
+const MAX_RGBA: usize = 4 * MAX_PIXELS as usize;
+
+fn decode(source: &[u8]) -> Result<Texture> {
+    let mut decoder = png::Decoder::new_with_limits(
+        Cursor::new(source),
+        png::Limits {
+            bytes: 2 * MAX_RGBA,
+        },
+    );
+    decoder.set_ignore_text_chunk(true);
+    decoder.set_ignore_iccp_chunk(true);
+    decoder.ignore_checksums(false);
+    decoder.set_transformations(png::Transformations::normalize_to_color8());
+    let info = decoder.read_header_info()?;
+    let (width, height) = (info.width, info.height);
+    if width > MAX_SIDE || height > MAX_SIDE || u64::from(width) * u64::from(height) > MAX_PIXELS {
+        return Err(format!(
+            "PNG {width}x{height} exceeds {MAX_SIDE} per side or {MAX_PIXELS} pixels"
+        )
+        .into());
+    }
+    let mut reader = decoder.read_info()?;
+    if reader.info().animation_control.is_some() {
+        return Err("material requires a still PNG".into());
+    }
+    let size = reader
+        .output_buffer_size()
+        .filter(|n| *n <= MAX_RGBA)
+        .ok_or("PNG allocation limit exceeded")?;
+    let mut src = vec![0; size];
+    let frame = reader.next_frame(&mut src)?;
+    reader.finish()?;
+    if (frame.width, frame.height) != (width, height) || frame.bit_depth != png::BitDepth::Eight {
+        return Err("unsupported PNG layout".into());
+    }
+    let mut rgba = Vec::with_capacity((4 * width * height) as usize);
+    let channels = frame.color_type.samples();
+    for p in src[..frame.buffer_size()].chunks_exact(channels) {
+        // The glTF material is opaque. The data maps do not use alpha.
+        let [r, g, b] = if channels < 3 {
+            [p[0]; 3]
+        } else {
+            [p[0], p[1], p[2]]
+        };
+        rgba.extend_from_slice(&[r, g, b, 255]);
+    }
+    if rgba.len() != (4 * width * height) as usize {
+        return Err("incomplete PNG rows".into());
+    }
+    Ok(Texture {
+        width,
+        height,
+        rgba,
+    })
+}
+
+pub(super) struct Sources<'a> {
+    pub root: &'a Value,
+    pub bin: &'a [u8],
+    pub dir: &'a Path,
+    pub path: &'a Path,
+    pub revision: &'a mut Fnv64,
+}
+
+fn factor(v: &Value) -> Result<f32> {
+    v.as_f64()
+        .filter(|f| (0.0..=1.0).contains(f))
+        .map(|f| f as f32)
+        .ok_or_else(|| "material factor outside 0..1".into())
+}
+
+impl Sources<'_> {
+    fn bytes(&self, image: &Value) -> Result<Vec<u8>> {
+        if image.get("mimeType").is_some_and(|v| v != "image/png") {
+            return Err("expected an image/png texture".into());
+        }
+        match (image.get("uri"), image.get("bufferView")) {
+            (Some(uri), None) => {
+                let uri = uri.as_str().ok_or("invalid PNG uri")?;
+                if let Some(data) = uri.strip_prefix("data:image/png;base64,") {
+                    return embedded(data);
+                }
+                if !uri.ends_with(".png") || uri.contains(['/', '\\', ':', '%', '?', '#']) {
+                    return Err("texture needs a sibling .png file or embedded PNG".into());
+                }
+                asset::bytes(self.dir, &self.path.with_file_name(uri), ASSET_BYTES)
+            }
+            (None, Some(idx)) if image["mimeType"] == "image/png" => {
+                let view = &self.root["bufferViews"][number(idx, "image bufferView")?];
+                if view["buffer"] != 0 || view.get("byteStride").is_some() {
+                    return Err("invalid PNG buffer view".into());
+                }
+                let offset = optional(view, "byteOffset", 0)?;
+                let len = number(&view["byteLength"], "PNG byteLength")?;
+                self.bin
+                    .get(offset..)
+                    .and_then(|b| b.get(..len))
+                    .map(|s| s.to_vec())
+                    .ok_or_else(|| "PNG buffer view outside glTF buffer".into())
+            }
+            _ => Err("texture needs one local PNG source".into()),
+        }
+    }
+
+    fn map(&mut self, reference: &Value, name: &str) -> Result<Texture> {
+        let get = || -> Result<Vec<u8>> {
+            if reference.is_null() {
+                return Err("missing texture".into());
+            }
+            if optional(reference, "texCoord", 0)? != 0 || reference.get("extensions").is_some() {
+                return Err("only untransformed TEXCOORD_0 is supported".into());
+            }
+            let tex = &self.root["textures"][number(&reference["index"], "texture index")?];
+            if let Some(i) = tex.get("sampler") {
+                let sampler = &self.root["samplers"][number(i, "sampler index")?];
+                if !sampler.is_object()
+                    || optional(sampler, "wrapS", 10497)? != 10497
+                    || optional(sampler, "wrapT", 10497)? != 10497
+                {
+                    return Err("expected a repeat sampler".into());
+                }
+                if optional(sampler, "magFilter", 9729)? != 9729
+                    || optional(sampler, "minFilter", 9729)? != 9729
+                {
+                    return Err("expected linear texture filters without mipmaps".into());
+                }
+            }
+            let image = &self.root["images"][number(&tex["source"], "texture source")?];
+            self.bytes(image)
+        };
+        let bytes = get().map_err(|e| format!("{name} map: {e}"))?;
+        let image = decode(&bytes).map_err(|e| format!("{name} map: invalid PNG: {e}"))?;
+        self.revision.write_u64(bytes.len() as u64);
+        self.revision.write(&bytes);
+        Ok(image)
+    }
+
+    pub fn material(&mut self, primitive: &Value) -> Result<Option<Surface>> {
+        let Some(id) = primitive.get("material") else {
+            if ["textures", "images", "materials"]
+                .iter()
+                .any(|k| self.root.get(*k).is_some())
+            {
+                return Err("glTF triangle primitive needs its material index".into());
+            }
+            return Ok(None);
+        };
+        let mat = &self.root["materials"][number(id, "material index")?];
+        if !mat.is_object()
+            || mat.get("alphaMode").is_some_and(|v| v != "OPAQUE")
+            || mat["doubleSided"] == true
+            || mat.get("extensions").is_some()
+            || mat.get("emissiveTexture").is_some()
+            || mat.get("occlusionTexture").is_some()
+        {
+            return Err("expected an opaque single-sided glTF material without extra maps".into());
+        }
+        if mat["normalTexture"]
+            .get("scale")
+            .is_some_and(|v| v.as_f64() != Some(1.0))
+        {
+            return Err("expected normal map scale 1".into());
+        }
+        let pbr = &mat["pbrMetallicRoughness"];
+        let tint = if let Some(v) = pbr.get("baseColorFactor") {
+            if v.as_array().map(Vec::len) != Some(4) || factor(&v[3])? != 1. {
+                return Err("expected four baseColorFactor channels and opaque alpha".into());
+            }
+            [factor(&v[0])?, factor(&v[1])?, factor(&v[2])?]
+        } else {
+            [1.; 3]
+        };
+        let colour = self.map(&pbr["baseColorTexture"], "colour")?;
+        let normal = self.map(&mat["normalTexture"], "normal")?;
+        let roughness = self.map(&pbr["metallicRoughnessTexture"], "roughness")?;
+        for p in normal.rgba.as_chunks::<4>().0 {
+            let squared = p[..3]
+                .iter()
+                .map(|&x| {
+                    let v = f32::from(x) / 127.5 - 1.;
+                    v * v
+                })
+                .sum::<f32>();
+            if !(0.5..=1.5).contains(&squared) || p[2] < 127 {
+                return Err(
+                    "normal map has a zero, inverted or invalid tangent-space normal".into(),
+                );
+            }
+        }
+        Ok(Some(Surface {
+            colour,
+            normal,
+            roughness,
+            tint,
+            roughness_factor: pbr.get("roughnessFactor").map_or(Ok(1.), factor)?,
+            metallic_factor: pbr.get("metallicFactor").map_or(Ok(1.), factor)?,
+        }))
+    }
+}

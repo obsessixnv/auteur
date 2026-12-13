@@ -12,3 +12,8 @@ kernel = { path = "../kernel" }
 # deterministic trig functions as rules for local geometry.
 rmcp.workspace = true
 libm = "=0.2.16"
+
+# The import gate checks PNGs and builds the normal-map basis without
+# starting a renderer. Both packages are already pinned below Bevy.
+png = "=0.18.1"
+bevy_mikktspace = "=1.0.0"

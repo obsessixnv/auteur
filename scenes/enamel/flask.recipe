@@ -1,0 +1,7 @@
+provider enamel
+prompt flask juniper
+seed 50501
+longest 0.32
+triangles 1800
+simplify yes
+cost 0

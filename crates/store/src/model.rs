@@ -1,8 +1,13 @@
 //! Checked, static triangle meshes. The kernel only receives the collider.
 //! This is an offline subset of glTF 2.0. See decision 0023.
+mod basis;
+mod enamel;
+mod fit;
 mod gltf;
 mod provider;
 mod recipe;
+mod reduce;
+mod surface;
 pub use provider::{Built, rebuild};
 
 use crate::asset;
@@ -11,12 +16,32 @@ pub use recipe::Recipe;
 use std::{collections::BTreeMap, path::Path, sync::Arc};
 
 pub const MAX_TRIANGLES: usize = 20_000;
+pub(super) const MAX_SOURCE_TRIANGLES: usize = 80_000;
 pub(super) const ASSET_BYTES: u64 = 16 * 1024 * 1024;
 const MIN_SCALE: f32 = 0.01;
 const MAX_SCALE: f32 = 100.0;
 pub type Models = BTreeMap<u64, Arc<Model>>;
 
-#[derive(Clone, Debug, PartialEq)]
+/// Pixels are unpremultiplied RGBA8. Colour is sRGB. Data maps are linear.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Texture {
+    pub width: u32,
+    pub height: u32,
+    pub rgba: Vec<u8>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Surface {
+    pub colour: Texture,
+    pub normal: Texture,
+    /// Green carries roughness, blue carries metalness, as in glTF.
+    pub roughness: Texture,
+    pub tint: [f32; 3],
+    pub roughness_factor: f32,
+    pub metallic_factor: f32,
+}
+
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct Model {
     pub file: String,
     /// Fingerprint of the inputs, so replacing a mesh at the same path
@@ -25,6 +50,13 @@ pub struct Model {
     pub positions: Vec<[f32; 3]>,
     pub normals: Vec<[f32; 3]>,
     pub indices: Vec<u32>,
+    pub uvs: Vec<[f32; 2]>,
+    /// MikkTSpace, with the sign convention of Bevy's generated tangents.
+    pub tangents: Vec<[f32; 4]>,
+    pub material: Option<Surface>,
+    pub source_triangles: usize,
+    /// Full box dimensions when the world asks for automatic fitting.
+    pub fitted: Option<[f32; 3]>,
 }
 
 pub fn load(dir: &Path, file: &str) -> Result<Model> {
@@ -38,13 +70,56 @@ pub fn load(dir: &Path, file: &str) -> Result<Model> {
     let mut revision = Fnv64::new();
     revision.write(&recipe);
     revision.write(&json);
-    let data: rmcp::serde_json::Value =
-        rmcp::serde_json::from_slice(&json).map_err(|e| format!("invalid glTF JSON: {e}"))?;
-    let bin = gltf::buffer(&data, dir, path)?;
-    revision.write(&bin);
-    let mut model = gltf::mesh(&data, &bin, spec.scale, spec.triangles)?;
+    let mut model = checked(dir, path, &spec, &json, &mut revision)?;
     model.file = file.into();
     model.revision = revision.finish();
+    Ok(model)
+}
+
+/// Shared by import and preflight of an explicitly rebuilt file. A bad
+/// source has to fail before the reducer can make a defect disappear.
+fn checked(
+    dir: &Path,
+    path: &Path,
+    recipe: &Recipe,
+    json: &[u8],
+    revision: &mut Fnv64,
+) -> Result<Model> {
+    if json.len() as u64 > ASSET_BYTES {
+        return Err(format!("glTF JSON exceeds {ASSET_BYTES} bytes").into());
+    }
+    let data: rmcp::serde_json::Value =
+        rmcp::serde_json::from_slice(json).map_err(|e| format!("invalid glTF JSON: {e}"))?;
+    let bin = gltf::buffer(&data, dir, path)?;
+    revision.write(&bin);
+    let limit = if recipe.simplify {
+        MAX_SOURCE_TRIANGLES
+    } else {
+        recipe.triangles
+    };
+    let mut model = gltf::mesh(&data, &bin, recipe, limit)?;
+    let primitive = &data["meshes"][0]["primitives"][0];
+    let mut sources = surface::Sources {
+        root: &data,
+        bin: &bin,
+        dir,
+        path,
+        revision,
+    };
+    model.material = sources.material(primitive)?;
+    if model.source_triangles > recipe.triangles {
+        let before = model.bounds();
+        reduce::reduce(&mut model, recipe.triangles)?;
+        if model.bounds() != before {
+            return Err("mesh simplification changed its physical size".into());
+        }
+        model.validate(recipe.triangles)?;
+    }
+    if model.material.is_some() {
+        basis::check(&model)?;
+        basis::build(&mut model)?;
+        model.validate(recipe.triangles)?;
+    }
     Ok(model)
 }
 
@@ -104,6 +179,12 @@ impl Model {
             let [a, b, c] = ids;
             if a == b || b == c || c == a {
                 return Err("degenerate triangle with repeated vertices".into());
+            }
+            let [p, q, r] = triangle.map(|i| self.positions[i as usize].map(f64::from));
+            let u: [f64; 3] = std::array::from_fn(|i| q[i] - p[i]);
+            let v: [f64; 3] = std::array::from_fn(|i| r[i] - p[i]);
+            if (0..3).all(|i| u[i] * v[(i + 1) % 3] == u[(i + 1) % 3] * v[i]) {
+                return Err("degenerate triangle with collinear vertices".into());
             }
             // Each triangle is a cycle. Reachability along these directed
             // edges is equivalent to reachability in the undirected mesh.

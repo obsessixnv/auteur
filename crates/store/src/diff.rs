@@ -75,6 +75,18 @@ pub fn changes(old: &World, new: &World) -> Vec<Change> {
         }
     }
     for (&id, now) in &new.models {
+        // Both records can still say "shape fit" while the box in the
+        // kernel changes. Fixed shapes must veto this before sync.
+        if let (Some(a), Some(b)) = (old.models.get(&id).and_then(|m| m.fitted), now.fitted)
+            && a != b
+        {
+            let dimension = |[x, y, z]: [f32; 3]| format!("fit (box {x} {y} {z})");
+            out.push(Change {
+                key: format!("{id}.shape"),
+                old: Some(dimension(a)),
+                new: Some(dimension(b)),
+            });
+        }
         if let Some(was) = old.models.get(&id)
             && was.file == now.file
             && was.revision != now.revision

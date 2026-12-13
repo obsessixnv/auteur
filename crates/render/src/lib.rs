@@ -75,13 +75,18 @@ impl<'a> From<&'a store::World> for Looks<'a> {
 }
 
 fn model_mesh(model: &Model) -> Mesh {
-    Mesh::new(
+    let mut mesh = Mesh::new(
         bevy::mesh::PrimitiveTopology::TriangleList,
         RenderAssetUsages::default(),
     )
     .with_inserted_attribute(Mesh::ATTRIBUTE_POSITION, model.positions.clone())
     .with_inserted_attribute(Mesh::ATTRIBUTE_NORMAL, model.normals.clone())
-    .with_inserted_indices(bevy::mesh::Indices::U32(model.indices.clone()))
+    .with_inserted_indices(bevy::mesh::Indices::U32(model.indices.clone()));
+    if model.material.is_some() {
+        mesh.insert_attribute(Mesh::ATTRIBUTE_UV_0, model.uvs.clone());
+        mesh.insert_attribute(Mesh::ATTRIBUTE_TANGENT, model.tangents.clone());
+    }
+    mesh
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -525,17 +530,30 @@ impl Stage {
                 rotation: Quat::from_array(state.rotation),
                 scale: Vec3::ONE,
             };
-            let [r, g, b] = (looks.colours.get(&body.id).copied())
-                .unwrap_or_else(|| colour(body.kind, body.id));
-            let model = looks.models.and_then(|m| m.get(&body.id));
+            let model = looks
+                .models
+                .and_then(|m| m.get(&body.id))
+                .map(AsRef::as_ref);
+            // Textured looks have their own colour and finish. Only explicit
+            // world fields should tint them or scale their roughness.
+            let (default_colour, default_roughness) = if model.is_some_and(|m| m.material.is_some())
+            {
+                ([1.; 3], 1.)
+            } else {
+                (colour(body.kind, body.id), style::DEFAULT_ROUGHNESS)
+            };
             let desired = Drawn {
                 shape: body.shape,
-                colour: [r, g, b],
+                colour: looks
+                    .colours
+                    .get(&body.id)
+                    .copied()
+                    .unwrap_or(default_colour),
                 roughness: looks
                     .roughness
                     .and_then(|m| m.get(&body.id))
                     .copied()
-                    .unwrap_or(style::DEFAULT_ROUGHNESS),
+                    .unwrap_or(default_roughness),
                 model: model.map(|m| m.revision),
             };
             if let Some(&(entity, drawn)) = self.drawn.get(&body.id) {
@@ -545,7 +563,7 @@ impl Stage {
                 }
                 world.despawn(entity);
             }
-            let entity = batch.spawn(world, desired, model.map(AsRef::as_ref), transform);
+            let entity = batch.spawn(world, desired, model, transform);
             self.drawn.insert(body.id, (entity, desired));
         }
         let gone: Vec<u64> = (self.drawn.keys().copied())

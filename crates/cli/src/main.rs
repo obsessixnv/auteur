@@ -46,8 +46,9 @@ world as the file gives it, tick_00000N.png the world after N ticks. If ffmpeg
 is on the machine it also writes film.mp4. Pictures are 640x360 unless --size
 says otherwise. It prints the paths, and the cost per picture to standard error.
 
-rebuild runs the local shapes provider and validates a sibling .gltf
-before replacing it. The prompts are star N, crystal N and prism N.
+rebuild runs the local shapes or enamel provider and validates a sibling .gltf
+before replacing it. Use star N, crystal N or prism N with shapes. For
+enamel use flask juniper, flask ember or flask lagoon.
 
 highlight selects the five seconds with the most new contacts and fastest
 motion. --ticks N can trim a play recording and is required for other logs.
@@ -480,6 +481,13 @@ fn main_inner() -> Result<()> {
         "rebuild" => {
             args.allow(&[])?;
             let built = store::model::rebuild(&args.file()?)?;
+            if built.source_triangles != built.triangles {
+                let [x, y, z] = built.size;
+                println!(
+                    "simplified {} to {} triangles, bounds {x} {y} {z} m",
+                    built.source_triangles, built.triangles
+                );
+            }
             println!(
                 "rebuilt {} triangles {} hash {:016x}",
                 built.file.display(),

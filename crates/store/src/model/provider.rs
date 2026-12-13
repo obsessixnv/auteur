@@ -13,6 +13,8 @@ use std::{
 pub struct Built {
     pub file: PathBuf,
     pub triangles: usize,
+    pub source_triangles: usize,
+    pub size: [f32; 3],
     /// FNV-1a of the complete file, independent of its path.
     pub hash: u64,
 }
@@ -25,20 +27,30 @@ pub fn rebuild(path: &Path) -> Result<Built> {
     let name = Path::new(path.file_name().ok_or("missing recipe name")?);
     let source = asset::bytes(dir, name, recipe::MAX_BYTES)?;
     let spec = Recipe::parse(std::str::from_utf8(&source)?)?;
-    let mesh = match spec.provider.as_str() {
-        "shapes" => shapes(&spec)?,
-        other => return Err(format!("unknown local provider `{other}`, expected `shapes`").into()),
+    let bytes = match spec.provider.as_str() {
+        "shapes" => encode(&shapes(&spec)?)?,
+        "enamel" => super::enamel::build(&spec)?,
+        other => {
+            return Err(
+                format!("unknown local provider `{other}`, expected `shapes` or `enamel`").into(),
+            );
+        }
     };
-    let bytes = encode(&mesh)?;
     let file = path.with_extension("gltf");
-    let data = serde_json::from_slice(&bytes)?;
-    let bin = gltf::buffer(&data, dir, &name.with_extension("gltf"))?;
-    let model = gltf::mesh(&data, &bin, spec.scale, spec.triangles)?;
+    let model = super::checked(
+        dir,
+        &name.with_extension("gltf"),
+        &spec,
+        &bytes,
+        &mut Fnv64::new(),
+    )?;
     let mut hash = Fnv64::new();
     hash.write(&bytes);
     let result = Built {
         file,
         triangles: model.indices.len() / 3,
+        source_triangles: model.source_triangles,
+        size: model.size(),
         hash: hash.finish(),
     };
     match fs::symlink_metadata(&result.file) {
@@ -163,15 +175,10 @@ fn encode(faces: &[Face]) -> Result<Vec<u8>> {
             }
         }
     }
-    // Six floats per vertex. 24-byte records never need base64 padding.
-    const ALPHABET: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-    let mut uri = String::from("data:application/octet-stream;base64,");
-    for &[a, b, c] in bin.as_chunks::<3>().0 {
-        let word = u32::from_be_bytes([0, a, b, c]);
-        for shift in [18, 12, 6, 0] {
-            uri.push(ALPHABET[((word >> shift) & 63) as usize] as char);
-        }
-    }
+    let uri = format!(
+        "data:application/octet-stream;base64,{}",
+        gltf::base64(&bin)
+    );
     let gltf = json!({
         "asset":{"version":"2.0","generator":"eng shapes 1"},
         "scene":0, "scenes":[{"nodes":[0]}], "nodes":[{"mesh":0}],
