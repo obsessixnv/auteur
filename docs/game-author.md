@@ -597,6 +597,15 @@ eng highlight game.world --rules rules --inputs played.log --out highlight
 
 Play and host recordings include their duration. For older logs or a hand-written one, add `--ticks N` with the total number of ticks, at least 300. The engine considers every five-second window, giving equal weight to new contacts and the fastest motion. It replays the winning window using the world's first view or `--view ID`. The output contains `highlight.txt`, 300 PNGs with original tick numbers, and `film.mp4` if ffmpeg is available. Use `--hashes cut.txt` for the excerpt hashes. The [Topple recording](../games/topple/session.log) gives [this clip](milestones/night-3-films/topple-highlight.mp4).
 
+To show how a match ends, add `--seconds 30 --include result` to
+the highlight command. This requires at least 1,800 source ticks, a
+`won` or `lost` frame and one full second of play after that frame.
+The engine searches eligible windows using the same scoring rule.
+Audible cues are mixed into `soundtrack.wav` and the MP4. A note
+played at input tick 120 sounds with picture 121. A note already
+ringing at the start of the cut continues from that point. See the
+[three linked recordings](../games/PARTY.md#record-and-cut-the-finals).
+
 ## 5. Judges and the director's file
 
 `judge N` measures every intent and every joint for N ticks and compares the worst number with a tolerance:

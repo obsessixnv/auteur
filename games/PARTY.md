@@ -1,5 +1,18 @@
 # Four seats, three games
 
+## Pick a game
+
+Each pitch fits on one page. The films show scripted four-player
+sessions on the last course. All players ran on this machine.
+
+| When you want to… | Pitch | 30 seconds with sound |
+| --- | --- | --- |
+| Take turns under pressure | [Sundae Relay](sundae/PITCH.md) | [Bring the scoop home](../docs/milestones/night-4-films/sundae.mp4) |
+| Try to move as one | [Piggy Airlines](piggy/PITCH.md) | [Watch the yellow pilot](../docs/milestones/night-4-films/piggy.mp4) |
+| Pass a problem to a friend | [Tub Club](tub/PITCH.md) | [Clear the eighth bath](../docs/milestones/night-4-films/tub.mp4) |
+
+## Start a game
+
 Run these commands from the repository root with a built `eng`. Use
 `target/debug/eng` if the program is outside your search path.
 
@@ -170,3 +183,23 @@ with four seats on the first level of each game.
 For a short diagnostic run, append a game name and optionally a level
 number to the trial command. Use a separate output directory. The CSV
 check always requires all games, levels, strategies and 100 trials each.
+
+## Record and cut the finals
+
+`python3 -B games/record_finals.py` opens four local windows per game
+and writes new recordings in `target/party-finals`. It uses separate
+player streams and checks every change, every participant's final state
+and a cold replay. The checked-in copies are the three `final.log` files.
+
+```sh
+eng highlight games/piggy/game.world --rules games/piggy/rules \
+  --inputs games/piggy/final.log --seconds 30 --include result \
+  --out target/piggy-cut --size 960x540 --hashes target/piggy.hashes
+python3 -B games/check_finals.py
+```
+
+The check needs FFmpeg, ffprobe and a working graphics adapter. It
+runs each recording from the beginning and cuts each film twice.
+It verifies every picture, the source ticks, both audio streams in
+the two copies, all uncompressed samples and the outcome. It also
+checks the result of changing only the last pilot's final lean.
