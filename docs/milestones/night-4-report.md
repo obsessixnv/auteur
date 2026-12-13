@@ -5,7 +5,7 @@
 | A · A character that moves like a body | Passed | Passed | Not reached | Not reached | Not reached |
 | B · Three playable game prototypes | Passed | Passed | Not reached | Not reached | Not reached |
 | C · Make it look like a game | Passed | Passed | Not reached | Not reached | Not reached |
-| D · From one sentence to a playable game | Passed | Not reached | Not reached | Not reached | Not reached |
+| D · From one sentence to a playable game | Passed | Passed | Not reached | Not reached | Not reached |
 | E · No red left | Failed | Not reached | Not reached | Not reached | Not reached |
 
 Started on 13 December 2026 on `night/4`, from `night/3` at `f06d633`.
@@ -464,3 +464,32 @@ ok tick 720 hash 423f9fcfb8a143a7
 [0046](../decisions/0046-sky.md) is provisional, chosen unattended.
 Undo by removing the skybox from the shared stage and restoring the
 neutral key and ambient colours.
+
+### D2 · Passed
+
+The [original ten](night-4-authors/first/README.md) meet the threshold
+of six. The same submissions were replayed on the current build, with
+no extra authors or edited games. [Full output](night-4-authors/first/d2.txt).
+
+**Sceptic's objection.** One precisely timed input file might be the only
+way to win. Recheck both outcomes and remove each participant in turn.
+Then delay the middle press and the rest of that player's controls
+without delaying the other player. All ten retained a win after one or
+three extra ticks. At six ticks (100 ms) the lunar lander reported
+`HARD HIT`. The timing probe uses recordings and says little about
+whether a new human player could learn the game.
+
+```text
+cd docs/milestones/night-4-authors
+python3 -B score.py first
+first 10/10 cold replay pairs
+python3 -B bindings.py first
+first 03 ahead+brake+port+starboard without each player in order lost,unfinished
+python3 -B hesitate.py first
+extra wait 1 ticks, wins 10/10
+extra wait 3 ticks, wins 10/10
+extra wait 6 ticks, wins 9/10
+```
+
+[0040](../decisions/0040-author-trial.md) still governs the score.
+Omit the independent timing probe to undo the additional measurement.

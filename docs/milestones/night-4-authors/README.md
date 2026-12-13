@@ -96,3 +96,15 @@ checks its state against the recorded MCP answer.
 After the author has finished, `score.py first 1 --collect` archives the
 completed room. Collection is for the original experiment. Replay needs
 only the committed files.
+
+## Hesitating during a run
+
+For D2, [hesitate.py](hesitate.py) takes the first ten submitted
+recordings. It delays the middle press and the rest of that player's
+controls by one, three or six ticks, preserving the prefix and other
+players' timing. Run it with `python3 -B hesitate.py first`.
+[Complete output](first/d2.txt) includes the one crash landing.
+A game can arrive at the same state after different input timing.
+These trials supplement the original same-revision proof. They do
+not increase its numerator or measure the time until a person learns
+the controls.
