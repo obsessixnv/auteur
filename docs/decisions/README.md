@@ -75,3 +75,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0069](0069-instances.md) | Share identical geometry and materials and preserve the order of overlapping instances. |
 | [0070](0070-unseen.md) | Freeze the unseen briefs and distinguish one author per game from immediate success on the first input files. |
 | [0071](0071-windows-rendering.md) | Keep both Windows rendering runs within the existing CI job budgets. |
+| [0072](0072-breaks.md) | Match every deliberate break to the specific failing tests and restore the original files between runs. |

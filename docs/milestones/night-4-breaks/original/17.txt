@@ -1,0 +1,85 @@
+Compiling render v0.1.0 (<checkout>/target/night4/e4/repo/crates/render)
+   Compiling mcp v0.1.0 (<checkout>/target/night4/e4/repo/crates/mcp)
+    Finished `test` profile [optimized + debuginfo] target(s) in 7.23s
+     Running unittests src/lib.rs (target/debug/build/judges/a5ec7fff79445524/out/judges-a5ec7fff79445524)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/build/kernel/57612eea8857fc99/out/kernel-57612eea8857fc99)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/build/mcp/2e7acef2a1a72275/out/mcp-2e7acef2a1a72275)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/build/net/7913ba9babe72ea1/out/net-7913ba9babe72ea1)
+
+running 9 tests
+test client::a_buffer_underrun_uses_one_send_interval_at_most ... ok
+test client::the_same_rotation_with_either_sign_takes_the_short_arc ... ok
+test host::missing_input_carries_the_stick_and_pointer_but_never_a_click_or_text ... ok
+test line::the_base_delay_is_exact_on_average_with_no_jitter ... ok
+test line::the_line_separates_attempted_payload_from_framed_packets ... 4500 byte message: Count { fast_sent: 0, fast_lost: 0, sure_sent: 1, sure_resent: 0, payload_bytes: 4500, link_bytes: 4674, packets: 8 }
+ok
+test platform::tests::every_sample_survives_the_voice_format ... worst error relative to the sample (plus 64): 0.0588
+ok
+test state::tests::lost_and_reordered_samples_do_not_poison_a_later_delta ... ok
+test state::tests::only_changed_bodies_and_fields_travel_including_signed_zero ... ok
+test state::tests::short_oversized_and_invalid_states_are_refused_whole ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running unittests src/lib.rs (target/debug/build/render/4f0c87cbe0b05d60/out/render-4f0c87cbe0b05d60)
+
+running 8 tests
+test controls::the_guide_predicts_the_exact_character_budget ...
+thread 'controls::the_guide_predicts_the_exact_character_budget' (1591006) panicked at crates/render/src/controls.rs:230:5:
+assertion `left == right` failed
+  left: None
+ right: Some((12, 11))
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+test effects::tests::both_emitters_follow_a_side_wall_and_leave_the_surface ... ok
+test skin::every_bone_follows_the_correct_body_and_reloading_drops_the_old_mesh ... ok
+test skin::suit::tests::one_closed_surface_with_identical_weights_across_every_seam ... brace 614 corners, 1224 triangles, 1836 edges, 12 blended joints, 0.1503 m³
+walk 614 corners, 1224 triangles, 1836 edges, 12 blended joints, 0.1473 m³
+trail 614 corners, 1224 triangles, 1836 edges, 12 blended joints, 0.1480 m³
+ok
+test sound::two_plays_have_independent_pcm_cursors_of_exact_duration ... ok
+test surfaces::tests::share_only_the_dimensions_and_finishes_that_match ... ok
+test window_input::tests::short_clicks_survive_zero_tick_frames_in_original_order_at_any_size ... ok
+test window_input::tests::text_only_reaches_a_focused_field_and_each_character_is_used_once ... ok
+
+failures:
+
+failures:
+    controls::the_guide_predicts_the_exact_character_budget
+
+test result: FAILED. 7 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+error: test failed, to rerun pass `-p render --lib`
+     Running unittests src/lib.rs (target/debug/build/script/620d31cc58a638cf/out/script-620d31cc58a638cf)
+
+running 2 tests
+test budget::dispose_the_native_isolate_while_the_process_can_still_run_workers ... ok
+test budget::the_last_context_joins_the_worker_before_thread_exit ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running unittests src/lib.rs (target/debug/build/store/3a426a081493765a/out/store-3a426a081493765a)
+
+running 2 tests
+test model::gltf::data_uri_payloads_must_decode_exactly ... ok
+test sound::rejects_partial_invalid_and_empty_wave_files ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: 1 target failed:
+    `-p render --lib`

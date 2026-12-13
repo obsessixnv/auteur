@@ -1,0 +1,19 @@
+Compiling store v0.1.0 (<checkout>/target/night4/e4/repo/crates/store)
+    Finished `test` profile [optimized + debuginfo] target(s) in 2.87s
+     Running tests/models.rs (target/debug/build/store/70460c223bcab902/out/models-70460c223bcab902)
+
+running 2 tests
+test a_replaced_model_is_validated_before_sync_and_respects_fixed_values ... ok
+test broken_models_are_refused_with_the_specific_import_check ... <checkout>/target/night4/e4/repo/target/tmp/gltf-invalid/test.world: line 3: 1.model part.gltf: model scale 0.0001 outside bounds 0.01..100
+<checkout>/target/night4/e4/repo/target/tmp/gltf-invalid/test.world: line 3: 1.model part.gltf: model scale 1000 outside bounds 0.01..100
+<checkout>/target/night4/e4/repo/target/tmp/gltf-invalid/test.world: line 3: 1.model part.gltf: model scale outside bounds: vertex [150.0, 0.0, 0.0] beyond 100 m
+<checkout>/target/night4/e4/repo/target/tmp/gltf-invalid/test.world: line 3: 1.model part.gltf: expected one connected mesh, reached 3 of 6 welded vertices, 0 unused vertices
+<checkout>/target/night4/e4/repo/target/tmp/gltf-invalid/test.world: line 3: 1.model part.gltf: expected exactly one connected mesh
+<checkout>/target/night4/e4/repo/target/tmp/gltf-invalid/test.world: line 3: 1.model part.gltf: triangle budget exceeded: 2 triangles, limit 1
+<checkout>/target/night4/e4/repo/target/tmp/gltf-invalid/test.world: line 3: 1.model part.gltf: missing normals: glTF needs a NORMAL accessor
+<checkout>/target/night4/e4/repo/target/tmp/gltf-invalid/test.world: line 3: 1.model part.gltf: model normals must be finite unit vectors
+<checkout>/target/night4/e4/repo/target/tmp/gltf-invalid/test.world: line 3: 1.model part.gltf: glTF buffer view or offset out of bounds
+<checkout>/target/night4/e4/repo/target/tmp/gltf-invalid/test.world: line 3: 1.model part.gltf: glTF buffer must be a sibling .bin file or an embedded data URI
+ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s

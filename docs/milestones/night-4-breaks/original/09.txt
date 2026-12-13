@@ -1,0 +1,33 @@
+Compiling script v0.1.0 (<checkout>/target/night4/e4/repo/crates/script)
+    Finished `test` profile [optimized + debuginfo] target(s) in 3.63s
+     Running tests/rules.rs (target/debug/build/script/6fb7a230b1be23a2/out/rules-6fb7a230b1be23a2)
+
+running 22 tests
+test a_rule_reads_linear_and_angular_velocity_separately ... ok
+test a_rule_that_fails_leaves_the_world_as_it_was ... ok
+test a_sound_is_published_only_after_the_entire_tick_is_valid ... ok
+test a_typescript_rule_matches_the_kernels_own_bit_for_bit ... ok
+test a_world_with_values_replays_forks_and_restores_the_same ... ok
+test an_endless_rule_is_interrupted_by_name_without_committing_the_tick ... rule "endless" exceeded its 250 ms budget
+ok
+test bad_rule_files_do_not_load ... ok
+test broken_controls_cannot_leave_partial_ui_or_overlapping_focus ... ok
+test commands_are_applied_in_a_fixed_order_whatever_order_the_rules_run_in ... ok
+test controls_use_one_players_edges_and_survive_a_snapshot_between_characters ... ok
+test outside_state_is_refused_when_the_set_loads_including_shared_files ... ok
+test rule_files_share_code_through_reference_lines ... ok
+test rules_can_create_and_measure_a_capsule ... ok
+test rules_give_the_recorded_world_and_snapshots_carry_their_work ... ok
+test rules_place_turn_stop_add_and_remove_bodies ... ok
+test rules_read_and_set_named_values ... ok
+test rules_read_what_a_body_is_and_what_touches ... ok
+test rules_see_the_view_the_outcome_and_what_each_player_holds ... ok
+test rules_see_the_world_and_run_in_name_order ... ok
+test spins_accumulate_after_stop_without_changing_a_pose_or_resetting_the_judges ... ok
+test the_type_checker_has_no_date_constructor_or_date_type ... ../../target/tmp/no_date_out/ts/clock.ts(2,14): error TS2304: Cannot find name 'Date'.
+../../target/tmp/no_date_out/ts/clock.ts(2,25): error TS2304: Cannot find name 'Date'.
+../../target/tmp/no_date_out/ts/clock.ts(3,21): error TS2304: Cannot find name 'Date'.
+ok
+test type_errors_are_reported_with_file_and_line ... ok
+
+test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.88s

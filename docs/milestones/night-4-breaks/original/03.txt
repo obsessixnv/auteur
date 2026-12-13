@@ -1,0 +1,51 @@
+Compiling kernel v0.1.0 (<checkout>/target/night4/e4/repo/crates/kernel)
+   Compiling store v0.1.0 (<checkout>/target/night4/e4/repo/crates/store)
+   Compiling script v0.1.0 (<checkout>/target/night4/e4/repo/crates/script)
+   Compiling net v0.1.0 (<checkout>/target/night4/e4/repo/crates/net)
+   Compiling render v0.1.0 (<checkout>/target/night4/e4/repo/crates/render)
+   Compiling judges v0.1.0 (<checkout>/target/night4/e4/repo/crates/judges)
+   Compiling mcp v0.1.0 (<checkout>/target/night4/e4/repo/crates/mcp)
+   Compiling cli v0.1.0 (<checkout>/target/night4/e4/repo/crates/cli)
+    Finished `test` profile [optimized + debuginfo] target(s) in 11.89s
+     Running tests/effects.rs (target/debug/build/cli/35946245a49b2ef9/out/effects-35946245a49b2ef9)
+
+running 4 tests
+test an_invalid_effect_aborts_every_command_in_the_tick ... prelude.js:395: Error: rule "bad": effect: expected dust or sparks
+effect needs a finite, non-zero surface normal
+line 0: number is not finite
+at most 8 effects in one tick
+prelude.js:395: Error: rule "bad": the world has no value "missing": add `value.missing 0` to the world file
+ok
+test guests_see_the_launch_at_the_shown_tick_even_if_they_join_in_the_middle ...
+thread 'guests_see_the_launch_at_the_shown_tick_even_if_they_join_in_the_middle' (1579931) panicked at crates/cli/tests/effects.rs:176:17:
+assertion `left == right` failed: guest 0 at 64
+  left: [(43, 21)]
+ right: [(22, 42), (43, 21)]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+test no_future_launch_in_files_snapshots_or_transactions ...
+thread 'no_future_launch_in_files_snapshots_or_transactions' (1579932) panicked at crates/cli/tests/effects.rs:227:9:
+assertion `left == right` failed
+  left: 15797403609985061227
+ right: 5662156828789606669
+FAILED
+test the_impact_triggers_once_and_particles_never_touch_the_solver ... release false epoch 0 launches [] active [0, 0]
+
+thread 'the_impact_triggers_once_and_particles_never_touch_the_solver' (1579933) panicked at crates/cli/tests/effects.rs:73:13:
+assertion `left == right` failed
+  left: true
+ right: false
+FAILED
+
+failures:
+
+failures:
+    guests_see_the_launch_at_the_shown_tick_even_if_they_join_in_the_middle
+    no_future_launch_in_files_snapshots_or_transactions
+    the_impact_triggers_once_and_particles_never_touch_the_solver
+
+test result: FAILED. 1 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.18s
+
+error: test failed, to rerun pass `-p cli --test effects`
+error: 1 target failed:
+    `-p cli --test effects`

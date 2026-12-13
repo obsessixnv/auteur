@@ -1,0 +1,9 @@
+Compiling store v0.1.0 (<checkout>/target/night4/e4/repo/crates/store)
+    Finished `test` profile [optimized + debuginfo] target(s) in 4.91s
+     Running tests/skins.rs (target/debug/build/store/00618c0da86d3d18/out/skins-00618c0da86d3d18)
+
+running 2 tests
+test bad_bindings_fail_when_read ... ok
+test skin_is_a_round_tripping_visual_change_only ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
