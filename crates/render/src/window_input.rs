@@ -93,6 +93,17 @@ impl WindowInput {
         self.edges.truncate(256);
     }
 
+    /// Transfer the latest held state and move all unread edges to the
+    /// session thread. The OS message cursor stays with its own window.
+    pub fn hand_over(&mut self, to: &mut Self) {
+        to.keys.clone_from(&self.keys);
+        to.muted.retain(|key| to.keys.contains(key));
+        to.cursor = self.cursor;
+        to.down = self.down;
+        to.edges.append(&mut self.edges);
+        to.edges.truncate(256);
+    }
+
     pub fn escape(&self) -> bool {
         self.keys.iter().any(|k| k == "escape")
     }
@@ -192,6 +203,46 @@ mod tests {
         }
         assert_eq!(point(Vec2::new(0., -1.), 640., 360.), None);
         assert_eq!(point(Vec2::new(640., 0.), 640., 360.), None);
+    }
+
+    #[test]
+    fn local_session_handoff_preserves_held_keys_and_every_edge_once() {
+        for seed in 61271..=61290 {
+            let mut reader = WindowInput::default();
+            let mut pending = WindowInput::default();
+            let mut game = WindowInput::default();
+            for frame in 1..=12 {
+                let x = (frame * seed) % 512;
+                reader.cursor = Some([x, seed % 250]);
+                reader
+                    .edges
+                    .extend([Edge::Click(reader.cursor.unwrap()), Edge::Text(frame + 32)]);
+                reader.keys = vec!["right".to_owned()];
+                reader.hand_over(&mut pending);
+                if (frame + seed) % 3 == 0 {
+                    pending.hand_over(&mut game);
+                }
+            }
+            pending.hand_over(&mut game);
+            assert_eq!(game.shortcuts(false), ["right"]);
+            for frame in 1..=12 {
+                let mut input = Input::default();
+                game.tick(&mut input, true);
+                assert!(input.held(1, "pointer_click"));
+                assert_eq!(input.value(1, "pointer_x"), (frame * seed) % 512);
+                let mut text = Input::default();
+                game.tick(&mut text, true);
+                assert_eq!(text.value(1, "text_0"), frame + 32);
+            }
+            reader.keys.clear();
+            reader.hand_over(&mut pending);
+            pending.hand_over(&mut game);
+            assert!(game.shortcuts(false).is_empty());
+            let mut held = Input::default();
+            game.tick(&mut held, true);
+            assert!(!held.held(1, "pointer_click"));
+            assert!(!held.held(1, "text_0"));
+        }
     }
 
     #[test]

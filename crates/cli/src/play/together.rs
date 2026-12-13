@@ -1,6 +1,8 @@
 //! Two to four independent windows. The host alone runs rules and records the
 //! combined inputs. The guest draws network state and predicts its own body.
-use super::{Args, Keys, Pace, Pad, Session, changes, check_display, key_table, shown};
+use super::{
+    Args, Keys, Pace, Pad, Session, audio, changes, check_display, clock, key_table, shown,
+};
 use kernel::{BodyState, Input, Kernel, Result, Scene};
 use net::{
     Client, Host,
@@ -44,9 +46,39 @@ struct Guest {
     confirmed: bool,
 }
 
+fn starting_bodies(scene: &Scene) -> Vec<BodyState> {
+    scene
+        .bodies
+        .iter()
+        .map(|b| BodyState {
+            id: b.id,
+            position: b.position,
+            rotation: b.rotation,
+            linear_velocity: b.linear_velocity,
+            angular_velocity: b.angular_velocity,
+        })
+        .collect()
+}
+
+fn preview(world: &store::World, view: u64, title: &str) -> Result<render::Shown> {
+    shown(
+        world,
+        world.scene.clone(),
+        starting_bodies(&world.scene),
+        view,
+        title,
+        0,
+    )
+}
+
 pub fn host(args: &Args) -> Result<()> {
+    clock::run(args, host_session)
+}
+
+fn host_session(args: &Args, screen: clock::Screen) -> Result<()> {
     args.allow(&[
         "players", "port", "inputs", "rules", "for", "record", "keys", "pad", "view", "size",
+        "audio",
     ])?;
     let players = args
         .opt("players")
@@ -75,7 +107,8 @@ pub fn host(args: &Args) -> Result<()> {
         .and_then(|d| d.to_str())
         .ok_or("world directory needs a UTF-8 name")?;
     let setup = format!(
-        "{view} {} {}\n{table}{dir}{}",
+        "{view} {} {} {}\n{table}{dir}{}",
+        audio::revision(&world.sounds),
         table.len(),
         dir.len(),
         store::to_text(&world)
@@ -86,7 +119,9 @@ pub fn host(args: &Args) -> Result<()> {
         mut rules,
         ..
     } = Session::new(Kernel::new(&world.scene), args, None)?;
-    let audio = !world.sounds.is_empty();
+    let audio = audio::enabled(args, &world.sounds)?;
+    let mut mixer = crate::mix::Mixer::default();
+    let mut sender = audio::Sender::default();
     let mut host = Host::new(kernel);
     let listener = Listener::bind(port(args)?)?;
     println!("listening 127.0.0.1:{}", listener.port()?);
@@ -101,8 +136,11 @@ pub fn host(args: &Args) -> Result<()> {
     let record = Rc::new(RefCell::new((0_u64, String::new())));
     let log = record.clone();
     let recording = args.opt("record").is_some();
-    let game = move |window_input: &mut render::WindowInput| -> Result<Option<render::Shown>> {
-        let mut clips = Vec::new();
+    let initial = preview(&world, view, "Host · player 1")?;
+    let game = move |window_input: &mut render::WindowInput,
+                     last: &mut bool|
+          -> Result<Option<render::Shown>> {
+        let mut pcm = Vec::new();
         quit |= window_input.escape();
         if let Some(waiting) = &listener {
             let seat = guests.len() + 2;
@@ -167,18 +205,33 @@ pub fn host(args: &Args) -> Result<()> {
                 own.merge(&pad.input(&keys, window_input.shortcuts(typing)));
                 window_input.tick(&mut own, typing);
                 own.hold(1, "session_players", players as i32);
+                let mut cues = Vec::new();
                 host.frame(tick, &own, |kernel, input| {
                     if let Some(dir) = &mut rules {
-                        for event in dir
+                        cues = dir
                             .rules()
                             .run_with_sounds(kernel, input, |name| world.sounds.contains_key(name))
-                            .map_err(|e| format!("at tick {tick}: {e}"))?
-                        {
-                            clips.push(world.sounds[&event.name].clone());
-                        }
+                            .map_err(|e| format!("at tick {tick}: {e}"))?;
                     }
                     Ok(())
                 })?;
+                if !world.sounds.is_empty() {
+                    let seen = host
+                        .world()
+                        .structure()
+                        .views
+                        .iter()
+                        .find(|v| v.id == view)
+                        .ok_or_else(|| format!("view {view} is no longer in the world"))?;
+                    let ears = crate::mix::Listener::from(seen);
+                    let packet = sender.packet(tick, ears, &cues);
+                    for guest in &guests {
+                        guest.socket.control(&packet);
+                    }
+                    if audio {
+                        mixer.block(tick, &cues, &world.sounds, ears, &mut pcm)?;
+                    }
+                }
                 if recording {
                     let input = host.world().last_input();
                     let mut row = log.borrow_mut();
@@ -191,6 +244,7 @@ pub fn host(args: &Args) -> Result<()> {
                 // All game packets and the last exact sample precede the
                 // end marker. Each guest computes its own frame hash.
                 host.finish_local();
+                *last = true;
                 for guest in &guests {
                     guest.socket.control(&format!("end {}", host.tick()));
                 }
@@ -221,10 +275,10 @@ pub fn host(args: &Args) -> Result<()> {
         let scene = host.world().structure().clone();
         let bodies = host.world().bodies();
         let mut frame = shown(&world, scene, bodies, view, &name, host.tick())?;
-        frame.sounds = clips;
+        frame.pcm = pcm;
         Ok(Some(frame))
     };
-    let run = render::play(size, "Host · player 1", Box::new(game), audio);
+    let run = screen.play(size, initial, audio, game);
     if let Some(path) = args.opt("record") {
         let (ticks, actions) = &*record.borrow();
         let log = format!(
@@ -237,7 +291,11 @@ pub fn host(args: &Args) -> Result<()> {
 }
 
 pub fn join(args: &Args) -> Result<()> {
-    args.allow(&["port", "inputs", "keys", "pad", "size"])?;
+    clock::run(args, join_session)
+}
+
+fn join_session(args: &Args, screen: clock::Screen) -> Result<()> {
+    args.allow(&["port", "inputs", "keys", "pad", "size", "audio"])?;
     if !args.positional.is_empty() {
         return Err("join takes no address or world, only local options".into());
     }
@@ -257,6 +315,7 @@ pub fn join(args: &Args) -> Result<()> {
     eprintln!("local player {seat} of {players}");
     let (header, data) = setup.split_once('\n').ok_or("missing host setup")?;
     let (view, sizes) = header.split_once(' ').ok_or("missing host view")?;
+    let (revision, sizes) = sizes.split_once(' ').ok_or("missing host audio revision")?;
     let (key_bytes, dir_bytes) = sizes
         .split_once(' ')
         .ok_or("missing asset directory size")?;
@@ -272,13 +331,20 @@ pub fn join(args: &Args) -> Result<()> {
         .split_at_checked(dir_bytes.parse()?)
         .ok_or("incomplete host asset directory")?;
     let world = store::parse_in(std::path::Path::new(dir), text, "")?;
+    if audio::revision(&world.sounds) != revision {
+        return Err("sound files have changed since the host opened the world".into());
+    }
+    let audio = audio::enabled(args, &world.sounds)?;
+    let mut receiver = audio::Receiver::default();
     let mut client = Client::new(line);
     let mut next = 0;
     let mut until = LEAD;
     let mut quitting = false;
     let mut received = None::<(u64, u64)>;
-    let title = name.clone();
-    let game = move |window_input: &mut render::WindowInput| -> Result<Option<render::Shown>> {
+    let initial = preview(&world, view, &name)?;
+    let game = move |window_input: &mut render::WindowInput,
+                     last: &mut bool|
+          -> Result<Option<render::Shown>> {
         if let Some((tick, hash)) = received {
             // The final frame has already been drawn by this window.
             socket.control(&format!("received {tick} {hash:016x}"));
@@ -291,7 +357,12 @@ pub fn join(args: &Args) -> Result<()> {
             socket.control("quit");
             quitting = true;
         }
+        let mut pcm = Vec::new();
         for message in socket.poll()? {
+            if message.starts_with("audio ") {
+                receiver.accept(&message, &world.sounds, audio.then_some(&mut pcm))?;
+                continue;
+            }
             if message == "cancel" {
                 return Ok(None);
             }
@@ -300,6 +371,7 @@ pub fn join(args: &Args) -> Result<()> {
                 if end < until || end > next + LEAD {
                     return Err("invalid local input window".into());
                 }
+                receiver.through(end - LEAD, &world.sounds)?;
                 until = end;
                 continue;
             }
@@ -307,6 +379,7 @@ pub fn join(args: &Args) -> Result<()> {
                 .strip_prefix("end ")
                 .ok_or("unexpected local host message")?
                 .parse()?;
+            receiver.through(tick, &world.sounds)?;
             let result = client.finish(tick)?;
             if client.player() != Some(seat) {
                 return Err("seat changed".into());
@@ -316,14 +389,10 @@ pub fn join(args: &Args) -> Result<()> {
             finish(&scene, &result.bodies);
             println!("ok tick {tick} from host hash {hash:016x}");
             received = Some((tick, hash));
-            return Ok(Some(shown(
-                &world,
-                scene,
-                result.bodies,
-                view,
-                &name,
-                tick,
-            )?));
+            *last = true;
+            let mut frame = shown(&world, scene, result.bodies, view, &name, tick)?;
+            frame.pcm = pcm;
+            return Ok(Some(frame));
         }
         while next < until {
             let mut input = inputs.at(next).of(1);
@@ -337,23 +406,11 @@ pub fn join(args: &Args) -> Result<()> {
         let scene = client.world().unwrap_or(&world.scene).clone();
         let (tick, bodies) = match client.shown() {
             Some(s) => (s.tick as u64, s.bodies),
-            None => (
-                0,
-                scene
-                    .bodies
-                    .iter()
-                    .map(|b| BodyState {
-                        id: b.id,
-                        position: b.position,
-                        rotation: b.rotation,
-                        linear_velocity: b.linear_velocity,
-                        angular_velocity: b.angular_velocity,
-                    })
-                    .collect(),
-            ),
+            None => (0, starting_bodies(&scene)),
         };
-        Ok(Some(shown(&world, scene, bodies, view, &name, tick)?))
+        let mut frame = shown(&world, scene, bodies, view, &name, tick)?;
+        frame.pcm = pcm;
+        Ok(Some(frame))
     };
-    // Same machine, one sound device. Only the host plays each cue.
-    render::play(size, &title, Box::new(game), false)
+    screen.play(size, initial, audio, game)
 }

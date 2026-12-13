@@ -2,6 +2,7 @@
 
 mod highlight;
 mod look;
+mod mix;
 mod profile;
 mod story;
 
@@ -76,7 +77,8 @@ host waits for 2 to 4 players including the host (default 2) on 127.0.0.1
 (default port 43179). Each window takes its own player-1 inputs. Guests take
 seats in connection order. Only the host needs the world and rules. Use
 --pad 0..3 or --pad off. Defaults are 0 in play, off for host, 0 to 2 by
-guest seat in join.
+guest seat in join. Play, host and join each mix the sound by default.
+Use --audio off to mute a window on shared speakers.
 play opens a window and runs the world in it at 60 ticks a second, drawn from
 a view of the world file (the first, or --view ID; --size as for film). The
 keyboard gives named actions to player 1: arrows or WASD give left, right, up
@@ -456,18 +458,24 @@ fn main_inner() -> Result<()> {
             let mut film = render::Film::new(out_dir, size)?
                 .ok_or("this machine cannot draw: no film was made")?;
             let mut hashes = String::new();
+            let mut track_cues = Vec::new();
+            let mut cameras = mix::Cameras::default();
             for tick in 0..=ticks {
                 if tick > 0 {
+                    let cues = session.step_with(session.inputs.at(tick - 1))?;
                     if let Some(c) = &cut {
-                        let cues = session.step_with(session.inputs.at(tick - 1))?;
                         c.check_cues(tick - 1, &cues)?;
-                        if tick >= start {
-                            for cue in cues {
-                                println!("{cue}");
-                            }
+                    }
+                    if tick >= start {
+                        for cue in &cues {
+                            println!("{cue}");
                         }
-                    } else {
-                        session.step()?;
+                    }
+                    if cut.is_none() {
+                        track_cues.extend(cues.into_iter().map(|mut cue| {
+                            cue.tick = tick;
+                            cue
+                        }));
                     }
                 }
                 let hash = session.kernel.state_hash();
@@ -485,6 +493,9 @@ fn main_inner() -> Result<()> {
                 let scene = session.kernel.structure();
                 let seen = (scene.views.iter().find(|v| v.id == view))
                     .ok_or_else(|| format!("view {view} is no longer in the world"))?;
+                // A highlight checks original input times. Ordinary films
+                // include picture zero and use presentation times directly.
+                cameras.see(if cut.is_some() { tick - 1 } else { tick }, seen);
                 film.shot(tick, scene, &bodies, seen, &world.labels, &world)?;
             }
             if let Some(out) = args.opt("hashes") {
@@ -492,9 +503,18 @@ fn main_inner() -> Result<()> {
             }
             let mut track = None;
             if let Some(c) = &cut {
-                track = c.soundtrack(out_dir, &world.sounds)?;
+                track = c.soundtrack(out_dir, &world.sounds, &cameras)?;
                 std::fs::write(out_dir.join("highlight.txt"), &c.description)?;
                 print!("{}", c.description);
+            } else if !track_cues.is_empty() {
+                track = highlight::soundtrack::timeline(
+                    out_dir,
+                    &track_cues,
+                    &world.sounds,
+                    start,
+                    ticks,
+                    &cameras,
+                )?;
             }
             finish_film(&film, track.as_deref(), &mut session.kernel)
         }

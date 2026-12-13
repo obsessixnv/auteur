@@ -167,6 +167,12 @@ interface World {
   effect(kind: "dust" | "sparks", position: Vec3, normal?: Vec3): void;
   /** Play a named sound once, when this tick succeeds. */
   sound(name: string): void;
+  /** Play once at a world position in metres, rounded to millimetres. Gain is 0 to 1, default 1. */
+  soundAt(name: string, position: Vec3, gain?: number): void;
+  /** Loop music or pass null to stop it. Gain is 0 to 1, default 1. */
+  music(name: string | null, gain?: number): void;
+  /** Loop ambience or pass null to stop it. Gain is 0 to 1, default 1. */
+  ambience(name: string | null, gain?: number): void;
 }
 
 /** Defines a rule. Each rule needs a name of its own. */

@@ -948,3 +948,159 @@ fn one_backspace_deletes_a_non_bmp_character_across_a_saved_frame() {
     }
     assert_eq!(k.state_hash(), restored.state_hash());
 }
+
+#[test]
+fn seeded_sound_rules_keep_order_and_leave_physics_unchanged() {
+    let dir = work("sound_rules");
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(
+        dir.join("score.ts"),
+        r#"
+        rule("z_stop", w => {
+            w.music(null);
+            w.ambience(null, 0);
+        });
+        rule("a_play", w => {
+            const { x, y, z } = w.input;
+            const gain = Math.abs(y) % 1001 / 1000;
+            const position: Vec3 = { x: x / 1000, y: y / 1000, z: z / 1000 };
+            w.sound("bell");
+            w.soundAt("hit", position, gain);
+            w.music("theme", gain);
+            w.ambience("rain", 1 - gain);
+            if (!w.tick) {
+                w.soundAt("hit", { x: -0.0005, y: 0.0005, z: 0.00049 });
+                w.soundAt("hit", { x: -2147483.648, y: 2147483.647, z: 1.2346 }, 0.1235);
+                w.music("theme");
+                w.ambience("rain");
+            }
+        });
+    "#,
+    )
+    .unwrap();
+    let files = compile(&dir, &work("sound_rules_out")).unwrap();
+    let mut rules = Rules::load(&files).unwrap();
+    for seed in 1..=20_u32 {
+        let mut state = seed;
+        let mut next = || {
+            state = state.wrapping_mul(1664525).wrapping_add(1013904223);
+            state as i32
+        };
+        let (mut world, mut silent) = (yard(), yard());
+        for tick in 0..10 {
+            let (x, y, z) = (next(), next(), next());
+            let input = Input::xyz(x, y, z);
+            let cues = rules
+                .run_with_sounds(&mut world, &input, |name| {
+                    matches!(name, "bell" | "hit" | "theme" | "rain")
+                })
+                .unwrap();
+            let gain = y.unsigned_abs() % 1001;
+            let mut expected = vec![
+                format!("sound {tick} bell"),
+                format!("sound {tick} hit at {x} {y} {z} {gain}"),
+                format!("sound {tick} theme music {gain}"),
+                format!("sound {tick} rain ambience {}", 1000 - gain),
+            ];
+            if tick == 0 {
+                expected.extend(
+                    [
+                        "sound 0 hit at -1 1 0 1000",
+                        "sound 0 hit at -2147483648 2147483647 1235 124",
+                        "sound 0 theme music 1000",
+                        "sound 0 rain ambience 1000",
+                    ]
+                    .map(str::to_owned),
+                );
+            }
+            expected.push(format!("sound {tick} - music 0"));
+            expected.push(format!("sound {tick} - ambience 0"));
+            assert_eq!(cues.len(), expected.len(), "seed {seed}, tick {tick}");
+            for (cue, line) in cues.into_iter().zip(expected) {
+                assert_eq!(cue.to_string(), line, "seed {seed}, tick {tick}");
+                assert_eq!(script::Sound::parse(&line).unwrap(), cue);
+            }
+            silent.step(input.clone());
+            world.step(input);
+            assert_eq!(
+                world.state_hash(),
+                silent.state_hash(),
+                "seed {seed}, tick {tick}"
+            );
+        }
+    }
+}
+
+#[test]
+fn invalid_cues_discard_every_rule_and_do_not_leak_into_a_retry() {
+    let cases = [
+        ("w.soundAt('missing', p)", "unknown sound"),
+        ("w.music('missing', 0)", "unknown sound"),
+        ("w.ambience('missing')", "unknown sound"),
+        ("w.music('')", "lower-case name"),
+        ("w.ambience('-')", "lower-case name"),
+        ("w.music('bell\\nsound hit')", "lower-case name"),
+        ("w.soundAt(null, p)", "lower-case name"),
+        ("w.ambience(undefined)", "lower-case name"),
+        ("w.soundAt('hit', null)", "needs"),
+        ("w.soundAt('hit', {x: 1, y: 2})", "finite"),
+        ("w.soundAt('hit', {x: '1', y: 2, z: 3})", "finite"),
+        ("w.soundAt('hit', {x: NaN, y: 2, z: 3})", "finite"),
+        ("w.soundAt('hit', {x: 0, y: -Infinity, z: 3})", "finite"),
+        (
+            "w.soundAt('hit', {x: 0, y: 0, z: -2147483.649})",
+            "millimetres",
+        ),
+        (
+            "w.soundAt('hit', {x: 2147483.648, y: 0, z: 3})",
+            "millimetres",
+        ),
+        ("w.soundAt('hit', p, -0.00001)", "gain"),
+        ("w.soundAt('hit', p, null)", "finite"),
+        ("w.music('bell', 1.00001)", "gain"),
+        ("w.ambience('bell', '0')", "finite"),
+        ("w.ambience(null, Infinity)", "finite"),
+        ("w.music(null, NaN)", "finite"),
+        ("w.music('bell', 1, 0)", "too many"),
+        (
+            "try { w.music('bell', 2); } catch (e) {}",
+            "command that cannot be read",
+        ),
+    ];
+    let mut code = String::from(
+        r#"
+        rule("a", w => { w.set("turns", 9); w.sound("bell"); w.music(null); });
+        rule("b", w => {
+            const p = { x: 1, y: 0, z: 2 };
+            switch (w.input.x) {
+    "#,
+    );
+    for (i, (bad, _)) in cases.iter().enumerate() {
+        code.push_str(&format!("case {i}: {bad}; break;\n"));
+    }
+    code.push_str("} w.ambience('bell', 0); });");
+    let mut rules = Rules::load(&js("bad_cues.js", &code)).unwrap();
+    let mut kernel = yard();
+    let before = kernel.snapshot().to_text();
+    let known = |name: &str| matches!(name, "hit" | "bell");
+    for (i, (bad, expected)) in cases.iter().enumerate() {
+        let input = Input::xyz(i as i32, 0, 0);
+        let err = rules
+            .run_with_sounds(&mut kernel, &input, known)
+            .unwrap_err();
+        assert!(err.to_string().contains(expected), "{bad}: {err}");
+        assert_eq!(kernel.snapshot().to_text(), before, "{bad}");
+    }
+    let cues = rules
+        .run_with_sounds(&mut kernel, &Input::xyz(-1, 0, 0), known)
+        .unwrap();
+    assert_eq!(kernel.structure().values["turns"], 9.);
+    assert_eq!(
+        cues.iter().map(ToString::to_string).collect::<Vec<_>>(),
+        [
+            "sound 0 bell",
+            "sound 0 - music 0",
+            "sound 0 bell ambience 0"
+        ]
+    );
+}

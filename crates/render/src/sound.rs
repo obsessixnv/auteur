@@ -1,11 +1,12 @@
-//! Convert an already checked PCM clip to Bevy's audio source interface.
-//! A separate cursor belongs to each play, including overlapping plays.
+//! One stream for a continuous mix, or independent cursors for one-shot clips.
+pub(crate) mod stream;
 use bevy::{
     audio::{AddAudioSource, ChannelCount, SampleRate, Source},
     prelude::*,
 };
 use std::{sync::Arc, time::Duration};
 use store::sound::Clip;
+pub(crate) use stream::{Draining, drained};
 
 #[derive(Asset, TypePath, Clone)]
 struct Sample(Arc<Clip>);
@@ -51,10 +52,17 @@ impl Decodable for Sample {
 }
 
 pub fn register(app: &mut App) {
-    app.add_audio_source::<Sample>();
+    app.add_audio_source::<Sample>()
+        .add_audio_source::<stream::Mix>();
 }
 
-pub fn play(world: &mut World, clips: Vec<Arc<Clip>>) {
+pub fn play(world: &mut World, clips: Vec<Arc<Clip>>, pcm: Vec<i16>) {
+    if !world.contains_resource::<Assets<Sample>>() {
+        return;
+    }
+    if !pcm.is_empty() {
+        return stream::play(world, &pcm);
+    }
     for clip in clips {
         let sound = world.resource_mut::<Assets<Sample>>().add(Sample(clip));
         world.spawn((AudioPlayer(sound), PlaybackSettings::DESPAWN));

@@ -19,6 +19,7 @@
 //   push <id> x y z | place <id> x y z | turn <id> x y z w | stop <id>
 //   add <a body in the words of a kernel scene> | remove <id>
 //   set <name> <number> | look <id> <position> <target> | report <result> <score>
+//   sound <name> [at x y z gain | music gain | ambience gain]
 "use strict";
 (() => {
   const enter = globalThis.__enter;
@@ -129,6 +130,43 @@
     if (v === null || typeof v !== "object") throw new TypeError(`${what}: needs { x, y, z }`);
     finite(what, v.x, v.y, v.z);
     return `${v.x} ${v.y} ${v.z}`;
+  };
+
+  const millimetres = (metres) => {
+    finite("soundAt position", metres);
+    // Round halfway cases away from zero on both sides of the listener.
+    const mm = Math.sign(metres) * Math.round(Math.abs(metres) * 1000);
+    if (mm < -2147483648 || mm > 2147483647) {
+      throw new RangeError("soundAt position must fit in signed 32-bit millimetres");
+    }
+    return mm;
+  };
+  const cue = (method, args) => {
+    // Keep an invalid command in this transaction if a rule catches a cue error.
+    const index = out.push("sound") - 1;
+    const at = method === "soundAt";
+    const loop = method === "music" || method === "ambience";
+    if (args.length > (at ? 3 : loop ? 2 : 1)) throw new TypeError(`${method}: too many arguments`);
+    const name = args[0];
+    const stop = loop && name === null;
+    if (!stop && !isName(name)) throw new TypeError(`${method}: expected a lower-case name`);
+    if (method === "sound") {
+      out[index] = `sound ${name}`;
+      return;
+    }
+    const level = args[at ? 2 : 1];
+    const gain = level === undefined ? 1 : level;
+    finite(`${method} gain`, gain);
+    if (gain < 0 || gain > 1) throw new RangeError(`${method} gain must be between 0 and 1`);
+    const volume = Math.round(gain * 1000);
+    if (at) {
+      const position = args[1];
+      if (position === null || typeof position !== "object") throw new TypeError("soundAt: needs { x, y, z }");
+      const { x, y, z } = position;
+      out[index] = `sound ${name} at ${millimetres(x)} ${millimetres(y)} ${millimetres(z)} ${volume}`;
+    } else {
+      out[index] = stop ? `sound - ${method} 0` : `sound ${name} ${method} ${volume}`;
+    }
   };
 
   const NO_PLAYER = Object.freeze({ held: new Map(), released: new Set() });
@@ -292,8 +330,16 @@
       out.push(`effect ${kind} ${words3("effect position", position)} ${words3("effect normal", normal)}`);
     },
     sound(name) {
-      if (!isName(name)) throw new TypeError("sound: expected a lower-case name");
-      out.push(`sound ${name}`);
+      cue("sound", arguments);
+    },
+    soundAt(name, position, gain) {
+      cue("soundAt", arguments);
+    },
+    music(name, gain) {
+      cue("music", arguments);
+    },
+    ambience(name, gain) {
+      cue("ambience", arguments);
     },
     report(result, score = 0) {
       if (!isName(result)) throw new TypeError(`report: "${result}" is not a word of lower-case letters, digits and _`);

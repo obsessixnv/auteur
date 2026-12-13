@@ -7,12 +7,14 @@
 //! so that a session that was played can be run again without a window and
 //! gives the same world.
 
+mod audio;
+mod clock;
 mod controller;
 mod together;
 
 pub use together::{host, join};
 
-use crate::{Args, Session, highlight::soundtrack, story::Playback};
+use crate::{Args, Session, mix::Mixer, story::Playback};
 use controller::Pad;
 use kernel::{Input, Result};
 use std::{cell::RefCell, collections::BTreeMap, fmt::Write as _, rc::Rc, time::Instant};
@@ -215,6 +217,7 @@ fn shown(
         models: world.models.clone(),
         skins: world.skins.clone(),
         sounds: Vec::new(),
+        pcm: Vec::new(),
         title,
     })
 }
@@ -222,7 +225,7 @@ fn shown(
 pub fn play(args: &Args) -> Result<()> {
     args.allow(&[
         "rules", "inputs", "keys", "record", "for", "view", "size", "pad", "timeline", "from",
-        "trace",
+        "trace", "audio",
     ])?;
     let file = args.file()?;
     let world = store::load(&file)?;
@@ -236,7 +239,7 @@ pub fn play(args: &Args) -> Result<()> {
     let mut pad = Pad::new(args.opt("pad"), Some(0))?;
     check_display()?;
 
-    let audio = !world.sounds.is_empty();
+    let audio = audio::enabled(args, &world.sounds)?;
     let mut show = Playback::new(&world, args, view)?;
     if let Some(duration) = limit {
         show.end(duration)?;
@@ -246,10 +249,17 @@ pub fn play(args: &Args) -> Result<()> {
     let result = played.clone();
     let recording = args.opt("record").is_some();
     let history = show.seek(recording.then_some(&mut result.borrow_mut().record))?;
-    let mut tails = history
-        .iter()
-        .filter_map(|s| soundtrack::tail(&world.sounds[&s.name], show.first - s.tick))
-        .collect::<Vec<_>>();
+    let mut mixer = Mixer::default();
+    let mut first = Vec::new();
+    if audio {
+        mixer.block(
+            show.first,
+            &history,
+            &world.sounds,
+            (&show.view()?).into(),
+            &mut first,
+        )?;
+    }
     let mut pace = Pace::default();
 
     let window = name.clone();
@@ -257,7 +267,7 @@ pub fn play(args: &Args) -> Result<()> {
         let name = &window;
         let done = show.session.kernel.tick() - show.first;
         let ended = window_input.escape() || limit.is_some_and(|l| done >= l);
-        let mut clips = std::mem::take(&mut tails);
+        let mut pcm = std::mem::take(&mut first);
         if !ended {
             let run = pace.due(done, limit);
             for _ in 0..run {
@@ -267,8 +277,15 @@ pub fn play(args: &Args) -> Result<()> {
                 input.merge(&pad.input(&keys, window_input.shortcuts(typing)));
                 window_input.tick(&mut input, typing);
                 let mut played = result.borrow_mut();
-                for event in show.advance(input, recording.then_some(&mut played.record))? {
-                    clips.push(world.sounds[&event.name].clone());
+                let cues = show.advance(input, recording.then_some(&mut played.record))?;
+                if audio {
+                    mixer.block(
+                        tick + 1,
+                        &cues,
+                        &world.sounds,
+                        (&show.view()?).into(),
+                        &mut pcm,
+                    )?;
                 }
             }
         }
@@ -287,7 +304,7 @@ pub fn play(args: &Args) -> Result<()> {
         let mut frame = shown(&world, scene, bodies, view, name, kernel.tick())?;
         frame.view = show.view()?;
         frame.subtitle = show.subtitle().map(String::from);
-        frame.sounds = clips;
+        frame.pcm = pcm;
         Ok(Some(frame))
     };
     let run = render::play(size, &name, Box::new(game), audio);

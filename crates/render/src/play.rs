@@ -29,7 +29,11 @@ pub struct Shown {
     pub roughness: store::Roughness,
     pub models: store::model::Models,
     pub skins: store::skin::Skins,
+    /// One-shot clips for players without a continuous mix.
     pub sounds: Vec<std::sync::Arc<store::sound::Clip>>,
+    /// New mixed ticks since the last frame, in order. Each tick contains
+    /// 800 interleaved stereo frames at 48 kHz, including any silence.
+    pub pcm: Vec<i16>,
     /// The text in the bar of the window.
     pub title: String,
 }
@@ -60,8 +64,19 @@ pub fn key_name(key: KeyCode) -> String {
     out
 }
 
+fn finish(world: &mut World) {
+    if crate::sound::drained(world) {
+        world.write_message(AppExit::Success);
+    }
+}
+
 /// One frame: the keys to the game, and the game's world onto the stage.
 fn frame(world: &mut World) {
+    // Keep the last picture and the event loop alive during playback of
+    // the final ticks. Never advance the game or repeat its final reply.
+    if world.contains_resource::<crate::sound::Draining>() {
+        return finish(world);
+    }
     let mut input = world.remove_non_send::<WindowInput>().unwrap();
     let aspect = input.read(world);
     let mut game = world.remove_non_send::<Game>().expect("the game is there");
@@ -70,10 +85,7 @@ fn frame(world: &mut World) {
     world.insert_non_send(game);
     let shown = match shown {
         Ok(Some(shown)) => shown,
-        Ok(None) => {
-            world.write_message(AppExit::Success);
-            return;
-        }
+        Ok(None) => return finish(world),
         Err(e) => {
             world.non_send_mut::<Ended>().0 = Some(e.to_string());
             world.write_message(AppExit::Success);
@@ -105,7 +117,7 @@ fn frame(world: &mut World) {
             subtitle,
         );
     });
-    crate::sound::play(world, shown.sounds);
+    crate::sound::play(world, shown.sounds, shown.pcm);
     let mut windows = world.query_filtered::<&mut Window, With<PrimaryWindow>>();
     if let Ok(mut window) = windows.single_mut(world)
         && window.title != shown.title
@@ -117,6 +129,27 @@ fn frame(world: &mut World) {
 /// Opens a window and runs the game in it until the game gives `None`, the
 /// game fails, or the window is closed. Call it from the main thread.
 pub fn play(size: Size, title: &str, game: Game, audio: bool) -> Result<()> {
+    open(size, title, game, audio, None)
+}
+
+/// A multiplayer session can keep filling its speaker while the window
+/// redraws slowly. A muted player opens no output device.
+pub fn local_window(
+    size: Size,
+    title: &str,
+    game: Game,
+    speaker: Option<crate::Speaker>,
+) -> Result<()> {
+    open(size, title, game, speaker.is_some(), speaker)
+}
+
+fn open(
+    size: Size,
+    title: &str,
+    game: Game,
+    audio: bool,
+    speaker: Option<crate::Speaker>,
+) -> Result<()> {
     let mut app = App::new();
     let plugins = DefaultPlugins
         .set(bevy::render::RenderPlugin {
@@ -139,6 +172,9 @@ pub fn play(size: Size, title: &str, game: Game, audio: bool) -> Result<()> {
     if audio {
         app.add_plugins(plugins);
         crate::sound::register(&mut app);
+        if let Some(speaker) = speaker {
+            speaker.attach(app.world_mut(), None);
+        }
     } else {
         app.add_plugins(plugins.disable::<bevy::audio::AudioPlugin>());
     }

@@ -23,6 +23,23 @@ changes in order on the existing local socket and mix their own
 samples. A silent guest can use `--audio off` if two windows
 share speakers. Neither audio hardware nor its clock feeds physics.
 
+## Timing in a local session
+
+The first pair played the music in fragments. An unfocused window
+could stall both the input exchange and the sound supply. Give each
+window one session thread. Keep input order and the three-tick lead.
+Transfer all click and text edges since the last update, and hand the
+most recent pose to the renderer. The exact final pose waits for a
+display acknowledgement. Do not send the host a receipt before that
+frame has been presented to the window.
+
+Separating only the clocks left a guest twelve ticks short during
+shader startup. Feed the player directly from the session. Reserve
+eight ticks for jitter and queue up to 24. A stopped output device
+cannot block the simulation. A full device queue drops new audio.
+Allow up to one second for the final samples to drain. The same
+mixer renders the selected interval for a film without a device.
+
 ## Pass tests set before the first full run
 
 - Twenty seeded pairs of real processes, with separate captures of

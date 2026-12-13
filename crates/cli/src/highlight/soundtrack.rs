@@ -1,16 +1,11 @@
 //! Mix the actual rule cues into the same span as the selected frames.
 //! One frame of video per simulation tick. No audio device or wall clock.
-use kernel::{Result, TICKS_PER_SECOND};
+use crate::mix::{BLOCK, Cameras, Mixer};
+use kernel::Result;
 use script::Sound;
 use std::io::{BufWriter, Write};
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
-use store::sound::{Clip, Sounds};
-
-const RATE: u32 = 48_000;
-const BLOCK: usize = (RATE / TICKS_PER_SECOND) as usize;
-const _: () = assert!(RATE.is_multiple_of(TICKS_PER_SECOND));
-type Frame = [i64; 2];
+use store::sound::{RATE, Sounds};
 
 fn header(frames: u64) -> Result<Vec<u8>> {
     let n = frames
@@ -31,34 +26,6 @@ fn header(frames: u64) -> Result<Vec<u8>> {
     bytes.extend(b"data");
     bytes.extend(n.to_le_bytes());
     Ok(bytes)
-}
-
-/// Interpolate at integer sample times. A mono cue feeds both speakers.
-/// Mix before limiting so that cancellation is independent of cue order.
-fn mix(clip: &Clip, age: u64, block: &mut [Frame; BLOCK]) -> bool {
-    let channels = usize::from(clip.channels.get());
-    let rate = u64::from(clip.rate.get());
-    let frames = clip.samples.len() / channels;
-    // Once past the end, avoid multiplying arbitrary source tick numbers.
-    if u128::from(age) * BLOCK as u128 * u128::from(rate) >= frames as u128 * u128::from(RATE) {
-        return false;
-    }
-    let mut at = age * BLOCK as u64 * rate;
-    for dst in block {
-        let i = (at / u64::from(RATE)) as usize;
-        if i >= frames {
-            return false;
-        }
-        let frac = (at % u64::from(RATE)) as i64;
-        for (c, out) in dst.iter_mut().enumerate() {
-            let at = i * channels + c % channels;
-            let a = i64::from(clip.samples[at]);
-            let b = i64::from(clip.samples.get(at + channels).copied().unwrap_or(0));
-            *out += a + (b - a) * frac / i64::from(RATE);
-        }
-        at += rate;
-    }
-    true
 }
 
 /// A reused output directory may contain the previous cut's audio.
@@ -105,6 +72,7 @@ pub(super) fn write(
     bank: &Sounds,
     first: u64,
     last: u64,
+    cameras: &Cameras,
 ) -> Result<Option<PathBuf>> {
     // The effect of sound t first appears alongside the picture at t+1.
     // Carry tails from before the cut and trim the final note to the frame.
@@ -112,7 +80,7 @@ pub(super) fn write(
         return silent(dir);
     }
     let path = dir.join("soundtrack.wav");
-    if write_range(&path, cues, bank, first - 1, last - 1, false)? {
+    if write_range(&path, cues, bank, first - 1, last - 1, cameras, false)? {
         Ok(Some(path))
     } else {
         silent(dir)
@@ -127,6 +95,7 @@ pub(crate) fn timeline(
     bank: &Sounds,
     first: u64,
     last: u64,
+    cameras: &Cameras,
 ) -> Result<Option<PathBuf>> {
     let path = dir.join("timeline.wav");
     if path.symlink_metadata().is_ok_and(|f| !f.is_file()) {
@@ -134,13 +103,18 @@ pub(crate) fn timeline(
     }
     // Always write the full interval, including intentional silence. A
     // previous render in this directory cannot lend audio to a silent cut.
-    write_range(&path, cues, bank, first, last, true)?;
+    write_range(&path, cues, bank, first, last, cameras, true)?;
     Ok(Some(path))
 }
 
-/// The window plays at the source rate. At a fractional sample start,
-/// linearly interpolate from the exact phase just as the film mixer does.
-pub(crate) fn tail(source: &Arc<Clip>, age: u64) -> Option<Arc<Clip>> {
+/// Independent oracle for the old source-rate window path. Check its
+/// seek phase against the unified 48 kHz resampler.
+#[cfg(test)]
+fn tail(
+    source: &std::sync::Arc<store::sound::Clip>,
+    age: u64,
+) -> Option<std::sync::Arc<store::sound::Clip>> {
+    use {kernel::TICKS_PER_SECOND, std::sync::Arc, store::sound::Clip};
     if age == 0 {
         return Some(source.clone());
     }
@@ -174,23 +148,21 @@ fn write_range(
     bank: &Sounds,
     first: u64,
     last: u64,
+    cameras: &Cameras,
     keep_silence: bool,
 ) -> Result<bool> {
-    let mut source = cues.iter().peekable();
-    let mut playing = vec![];
+    let mut mixer = Mixer::default();
+    let mut cursor = 0;
     let mut writer = None;
     let mut before = 0_u64;
+    let mut block = Vec::new();
     for t in first..=last {
-        while let Some(cue) = source.next_if(|s| s.tick <= t) {
-            let clip = bank
-                .get(&cue.name)
-                .ok_or_else(|| format!("unknown sound {}", cue.name))?;
-            playing.push((cue.tick, clip));
-        }
-        let mut block = [[0_i64; 2]; BLOCK];
-        playing.retain(|(start, clip)| mix(clip, t - start, &mut block));
+        let end = cursor + cues[cursor..].partition_point(|c| c.tick <= t);
+        block.clear();
+        mixer.block(t, &cues[cursor..end], bank, cameras.at(t), &mut block)?;
+        cursor = end;
         if writer.is_none() {
-            if !keep_silence && block.iter().flatten().all(|v| *v == 0) {
+            if !keep_silence && block.iter().all(|v| *v == 0) {
                 before += 1;
                 continue;
             }
@@ -207,8 +179,7 @@ fn write_range(
             writer = Some(out);
         }
         let out = writer.as_mut().unwrap();
-        for v in block.into_iter().flatten() {
-            let sample = v.clamp(i16::MIN.into(), i16::MAX.into()) as i16;
+        for sample in &block {
             out.write_all(&sample.to_le_bytes())?;
         }
     }
@@ -223,7 +194,11 @@ fn write_range(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::sync::Arc;
+    use {std::sync::Arc, store::sound::Clip};
+
+    fn mix(clip: &Clip, age: u64, block: &mut [[i64; 2]; BLOCK]) -> bool {
+        crate::mix::mix(clip, age, script::Output::Once, Default::default(), block)
+    }
 
     fn clip(channels: u16, rate: u32, samples: Vec<i16>) -> Clip {
         Clip {
@@ -244,6 +219,7 @@ mod tests {
         let mut bank = Sounds::new();
         bank.insert("chime".into(), Arc::new(clip(1, RATE, vec![4, 2])));
         let cues = [Sound {
+            output: Default::default(),
             tick: 0,
             name: "chime".into(),
         }];
@@ -253,15 +229,21 @@ mod tests {
         )
         .unwrap();
         for empty in [true, false] {
-            let path = write(&dir, &cues, &bank, 1, 3).unwrap().unwrap();
+            let path = write(&dir, &cues, &bank, 1, 3, &Cameras::default())
+                .unwrap()
+                .unwrap();
             assert!(path.exists());
             let next = if empty { &[][..] } else { &cues[..] };
-            assert!(write(&dir, next, &bank, 2, 4).unwrap().is_none());
+            assert!(
+                write(&dir, next, &bank, 2, 4, &Cameras::default())
+                    .unwrap()
+                    .is_none()
+            );
             assert!(!path.exists(), "silent cut still has the first track");
         }
         let other = dir.join("soundtrack.wav");
         std::fs::write(&other, "mine").unwrap();
-        assert!(write(&dir, &[], &bank, 2, 4).is_err());
+        assert!(write(&dir, &[], &bank, 2, 4, &Cameras::default()).is_err());
         assert_eq!(std::fs::read(&other).unwrap(), b"mine");
         std::fs::remove_dir_all(&dir).unwrap();
     }
@@ -282,14 +264,17 @@ mod tests {
             let source = Arc::new(clip(channels, rate, data));
             let bank = Sounds::from([("word".to_string(), source.clone())]);
             let event = |tick| Sound {
+                output: Default::default(),
                 tick,
                 name: "word".to_string(),
             };
             let start = 1 + u64::from((draw >> 16) % 9);
             let cues = [event(0), event(start + 1), event(start + 3)];
-            let track = timeline(&root, &cues, &bank, 0, 20).unwrap().unwrap();
+            let track = timeline(&root, &cues, &bank, 0, 20, &Cameras::default())
+                .unwrap()
+                .unwrap();
             let full = std::fs::read(&track).unwrap();
-            timeline(&root, &cues, &bank, start, start + 6).unwrap();
+            timeline(&root, &cues, &bank, start, start + 6, &Cameras::default()).unwrap();
             let selected = std::fs::read(&track).unwrap();
             let at = 44 + start as usize * 4 * BLOCK;
             assert_eq!(selected.len(), 44 + 7 * 4 * BLOCK);
@@ -305,7 +290,7 @@ mod tests {
                 );
             }
             assert!(tail(&source, u64::MAX).is_none());
-            timeline(&root, &[], &bank, start, start + 1).unwrap();
+            timeline(&root, &[], &bank, start, start + 1, &Cameras::default()).unwrap();
             let silence = std::fs::read(&track).unwrap();
             assert!(silence[44..].iter().all(|n| *n == 0));
         }
@@ -340,6 +325,7 @@ mod tests {
             bank.insert(name.into(), Arc::new(clip(1, 48000, data)));
         }
         let cue = |tick, name: &str| Sound {
+            output: Default::default(),
             tick,
             name: name.into(),
         };
@@ -351,8 +337,14 @@ mod tests {
             cue(9, "end"),
             cue(10, "loud"),
         ];
-        assert!(write(&dir, &cues, &bank, 14, 18).unwrap().is_none());
-        let file = write(&dir, &cues, &bank, 8, 10).unwrap().unwrap();
+        assert!(
+            write(&dir, &cues, &bank, 14, 18, &Cameras::default())
+                .unwrap()
+                .is_none()
+        );
+        let file = write(&dir, &cues, &bank, 8, 10, &Cameras::default())
+            .unwrap()
+            .unwrap();
         let out = store::sound::load(&dir, "soundtrack.wav").unwrap();
         assert_eq!(
             (out.channels.get(), out.rate.get(), out.samples.len()),
@@ -365,9 +357,9 @@ mod tests {
             [30_000, 32767, 32767]
         );
         assert_eq!(at(3 * BLOCK - 1), -123);
-        assert!(out.samples.chunks_exact(2).all(|s| s[0] == s[1]));
+        assert!(out.samples.as_chunks::<2>().0.iter().all(|s| s[0] == s[1]));
         std::fs::remove_file(file).unwrap();
-        write(&dir, &[cue(9, "end")], &bank, 8, 10).unwrap();
+        write(&dir, &[cue(9, "end")], &bank, 8, 10, &Cameras::default()).unwrap();
         let out = store::sound::load(&dir, "soundtrack.wav").unwrap();
         assert!(out.samples[..4 * BLOCK].iter().all(|n| *n == 0));
         assert_eq!(out.samples[4 * BLOCK], -123);

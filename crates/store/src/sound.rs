@@ -9,6 +9,9 @@ use std::{
     sync::Arc,
 };
 
+/// Output sample rate of the stereo mixer shared by films and local devices.
+pub const RATE: u32 = 48_000;
+
 pub type Sounds = BTreeMap<String, Arc<Clip>>;
 #[derive(Debug, PartialEq)]
 pub struct Clip {

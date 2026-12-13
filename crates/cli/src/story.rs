@@ -84,6 +84,7 @@ impl Playback {
         if let Some(track) = &self.track {
             let tick = self.session.kernel.tick();
             cues.extend(track.sounds(tick).map(|name| Sound {
+                output: Default::default(),
                 tick,
                 name: name.into(),
             }));
@@ -169,6 +170,7 @@ pub(super) fn present(args: &Args, draw: bool) -> Result<()> {
         None
     };
     let mut hashes = String::new();
+    let mut cameras = crate::mix::Cameras::default();
     for tick in show.first..=last {
         let before = if tick == show.first {
             cues.partition_point(|c| c.tick < tick)
@@ -187,7 +189,9 @@ pub(super) fn present(args: &Args, draw: bool) -> Result<()> {
         writeln!(hashes, "{tick} {hash:016x}")?;
         if let Some(film) = film.as_mut() {
             let looks = render::Looks::from(&world).with_subtitle(show.subtitle());
-            film.shot(tick, scene, &bodies, &show.view()?, &world.labels, looks)?;
+            let view = show.view()?;
+            cameras.see(tick, &view);
+            film.shot(tick, scene, &bodies, &view, &world.labels, looks)?;
         }
     }
     if let Some(path) = args.opt("hashes") {
@@ -195,7 +199,7 @@ pub(super) fn present(args: &Args, draw: bool) -> Result<()> {
     }
     if let Some(film) = film {
         let dir = Path::new(args.req("out")?);
-        let audio = soundtrack::timeline(dir, &cues, &world.sounds, show.first, last)?;
+        let audio = soundtrack::timeline(dir, &cues, &world.sounds, show.first, last, &cameras)?;
         crate::finish_film(&film, audio.as_deref(), &mut show.session.kernel)?;
     }
     Ok(())

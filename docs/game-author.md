@@ -500,6 +500,9 @@ interface World {
   ballMotor(joint: number, target: Quat, rate?: Vec3): void;
   effect(kind: "dust" | "sparks", position: Vec3, normal?: Vec3): void;
   sound(name: string): void;         // play once if this tick succeeds
+  soundAt(name: string, position: Vec3, gain?: number): void;
+  music(name: string | null, gain?: number): void;
+  ambience(name: string | null, gain?: number): void;
   report(result: string, score?: number): void;  // "won", "lost", any lower-case word
 }
 
@@ -634,7 +637,49 @@ rule("bell", w => {
 });
 ```
 
-Every call plays once. The host plays for both windows during local multiplayer. Calls in a failed tick produce no sound. Requesting an undeclared name fails the tick in a world file. Windowless commands list each request in order, for example `sound 15 bell` means the rule saw `world.tick === 15`. Ordinary `film` videos are silent. A cue from tick 15 belongs with picture 16, after that step. The `highlight` command can include game audio. See [the two-note example](../scenes/sound/) and [its generator](../scenes/sound/make.py).
+For stereo music and ambience, declare two more recordings, such
+as `sound.waltz waltz.wav` and `sound.valley valley.wav`. A sound
+placed at an object's location stays at the position of the strike.
+
+```ts
+rule("tower", w => {
+  if (w.tick === 0) {
+    w.music("waltz", 0.8);
+    w.ambience("valley", 0.5);
+  }
+  const bell = w.body(10);
+  if (bell && w.player(1).pressed("fire")) w.soundAt("bell", bell.position);
+  if (w.outcome) w.music(null);
+});
+```
+
+| Request | What the listener hears |
+| --- | --- |
+| `sound(name)` | A single play, preserving the original stereo channels. Calls can overlap. |
+| `soundAt(name, position, gain?)` | A single play from a point in metres. The selected camera hears a mono source split between the speakers by direction. Amplitude falls to about 71% at 6 m and 45% at 12 m. Moving the view changes a note still sounding. |
+| `music(name, gain?)` and `ambience(name, gain?)` | One stereo loop on each independent channel. The same name changes its level without restarting. Another starts at the beginning. Pass `null` to stop. |
+
+Gain defaults to 1. Use 0 through 1. Zero gain leaves a loop running
+silently. Positions round to signed 32-bit millimetres and levels to
+thousandths. An unknown name, bad gain or invalid point fails the
+tick. Only a successful tick can emit cues. Sound never changes the
+simulation hash.
+
+Local host and guests play the shared view's mix independently. If
+you use one set of speakers, keep one window audible and start the
+others with `--audio off`. A guest reads the same local files and
+checks the recording revisions at join. Only the host runs rules.
+For a playable example see [Sonnenpass](../scenes/echo/README.md).
+
+`eng run` lists requests in rule order. For example, `sound 15 bell`
+plays a plain bell and `sound 15 bell at -3000 0 -500 750` places it
+at (−3, 0, −0.5) metres with gain 0.75. Both run on input tick 15
+and start with picture 16. A stop prints `sound 15 - music 0`.
+A timeline lists cues by picture tick instead. A film with cues
+includes a stereo `timeline.wav`. A highlight with audible samples
+includes `soundtrack.wav`. Both embed the track in the MP4 when
+FFmpeg is available. See [the two-note example](../scenes/sound/)
+and [its generator](../scenes/sound/make.py).
 
 ### Dust and sparks
 

@@ -28,7 +28,10 @@ impl Trace {
         let [a, b, c] = view.target;
         let names = cues
             .iter()
-            .map(|n| n.name.as_str())
+            .map(|n| match n.output {
+                script::Output::Once => n.name.clone(),
+                _ => format!("[{n}]"),
+            })
             .collect::<Vec<_>>()
             .join(" ");
         let mut line = format!(

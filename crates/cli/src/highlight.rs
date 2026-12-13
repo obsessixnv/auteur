@@ -30,8 +30,13 @@ impl Cut {
         Ok(())
     }
 
-    pub fn soundtrack(&self, out: &Path, bank: &store::sound::Sounds) -> Result<Option<PathBuf>> {
-        soundtrack::write(out, &self.cues, bank, self.first, self.last)
+    pub fn soundtrack(
+        &self,
+        out: &Path,
+        bank: &store::sound::Sounds,
+        cameras: &crate::mix::Cameras,
+    ) -> Result<Option<PathBuf>> {
+        soundtrack::write(out, &self.cues, bank, self.first, self.last, cameras)
     }
 }
 
@@ -337,6 +342,7 @@ mod tests {
     #[test]
     fn a_matching_hash_does_not_authorise_a_changed_note() {
         let cue = script::Sound {
+            output: Default::default(),
             tick: 85,
             name: "low".into(),
         };
@@ -354,6 +360,7 @@ mod tests {
             cut.check_cues(
                 85,
                 &[script::Sound {
+                    output: Default::default(),
                     tick: 85,
                     name: "high".into()
                 }]

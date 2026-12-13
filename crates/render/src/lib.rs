@@ -122,7 +122,8 @@ mod sound;
 
 pub use controls::clipped_caption;
 pub use film::Film;
-pub use play::{Game, Shown, key_name, play};
+pub use play::{Game, Shown, key_name, local_window, play};
+pub use sound::stream::{Feed, Speaker, sound_pipe};
 use std::{collections::BTreeMap, panic::AssertUnwindSafe, path::Path, time::Duration};
 
 pub type Result<T> = std::result::Result<T, Box<dyn std::error::Error + Send + Sync>>;

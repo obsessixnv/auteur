@@ -11,10 +11,12 @@
 mod budget;
 mod check;
 mod compile;
+mod sound;
 mod standard_library;
 mod v8_runtime;
 
 pub use compile::{RuleDir, compile};
+pub use sound::{Output, Sound};
 
 use kernel::{BodyKind, BodyPatch, Edit, Input, Kernel, Outcome, Result, Shape, View};
 use std::{collections::BTreeMap, fmt::Write as _};
@@ -32,20 +34,6 @@ pub fn probe(js: &str) -> Result<String> {
     let mut runtime = v8_runtime::V8::new();
     runtime.eval("prelude.js", PRELUDE)?;
     runtime.eval("probe.js", js)
-}
-
-/// A one-shot output of a successful tick, in rule order. The tick is
-/// the input tick seen by the rule, before stepping the physics.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Sound {
-    pub tick: u64,
-    pub name: String,
-}
-
-impl std::fmt::Display for Sound {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "sound {} {}", self.tick, self.name)
-    }
 }
 
 /// A set of rules, loaded and ready to run.
@@ -169,7 +157,7 @@ impl Rules {
         let mut sounds = Vec::new();
         let edits = edits_of(&commands, kernel, &bodies, &mut sounds)?;
         for cue in &sounds {
-            if !known(&cue.name) {
+            if !cue.name.is_empty() && !known(&cue.name) {
                 return Err(format!(
                     "unknown sound `{}`: declare `sound.{} file.wav` in the world",
                     cue.name, cue.name
@@ -285,10 +273,7 @@ fn edits_of(
                     target: [v[3], v[4], v[5]],
                 }));
             }
-            "sound" if kernel::is_name(rest) => sounds.push(Sound {
-                tick: kernel.tick(),
-                name: rest.into(),
-            }),
+            "sound" => sounds.push(Sound::from_words(kernel.tick(), &words)?),
             "report" => {
                 let score = words.get(1).and_then(|w| w.parse::<f64>().ok());
                 outcome = Some(Edit::Outcome(Outcome {
