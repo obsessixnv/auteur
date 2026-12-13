@@ -1,0 +1,28 @@
+    Finished `test` profile [optimized + debuginfo] target(s) in 0.39s
+     Running tests/direction.rs (target/debug/build/cli/a19a0a80fac14706/out/direction-a19a0a80fac14706)
+
+running 1 test
+seed 52101 goal 0.252 1.219 height 0.584 start 374 stop 0.0404 pitch 0.219 error 0.029 lift 1.183 return 0.006 flick [0.64, -0.67, 0.64] chest 1.224 up 0.9986 max_cap 0.9900 joints true held true
+seed 52102 goal -0.322 1.134 height 2.830 start 356 stop 0.0492 pitch 0.225 error 0.031 lift 1.183 return 0.006 flick [0.62, -0.64, 0.62] chest 1.224 up 0.9988 max_cap 0.9900 joints true held true
+seed 52103 goal 0.191 1.420 height 2.794 start 339 stop 0.0669 pitch 0.297 error 0.034 lift 1.184 return 0.007 flick [0.65, -0.67, 0.65] chest 1.224 up 0.9986 max_cap 0.9900 joints true held true
+seed 52104 goal -0.261 1.334 height 0.483 start 367 stop 0.0450 pitch 0.234 error 0.029 lift 1.183 return 0.006 flick [0.64, -0.66, 0.64] chest 1.225 up 0.9988 max_cap 0.9900 joints true held true
+seed 52105 goal 0.331 1.249 height 0.520 start 349 stop 0.0438 pitch 0.191 error 0.027 lift 1.184 return 0.007 flick [0.62, -0.65, 0.63] chest 1.223 up 0.9986 max_cap 0.9900 joints true held true
+seed 52106 goal -0.200 1.164 height 2.744 start 377 stop 0.0491 pitch 0.272 error 0.034 lift 1.183 return 0.006 flick [0.65, -0.67, 0.65] chest 1.225 up 0.9988 max_cap 0.9900 joints true held true
+seed 52107 goal 0.270 1.078 height 2.766 start 360 stop 0.0524 pitch 0.232 error 0.032 lift 1.183 return 0.006 flick [0.61, -0.64, 0.62] chest 1.224 up 0.9986 max_cap 0.9900 joints true held true
+seed 52108 goal -0.340 1.364 height 0.570 start 342 stop 0.0557 pitch 0.178 error 0.028 lift 1.184 return 0.007 flick [0.63, -0.65, 0.64] chest 1.224 up 0.9988 max_cap 0.9900 joints true held true
+seed 52109 goal 0.209 1.279 height 0.456 start 370 stop 0.0438 pitch 0.264 error 0.033 lift 1.182 return 0.006 flick [0.64, -0.67, 0.65] chest 1.224 up 0.9986 max_cap 0.9900 joints true held true
+seed 52110 goal -0.279 1.193 height 2.716 start 353 stop 0.0493 pitch 0.214 error 0.030 lift 1.183 return 0.006 flick [0.63, -0.66, 0.64] chest 1.224 up 0.9988 max_cap 0.9900 joints true held true
+seed 52111 goal 0.349 1.108 height 2.831 start 380 stop 0.0484 pitch 0.205 error 0.031 lift 1.184 return 0.006 flick [0.59, -0.62, 0.60] chest 1.224 up 0.9986 max_cap 0.9900 joints true held true
+seed 52112 goal -0.218 1.169 height 0.506 start 363 stop 0.0390 pitch 0.242 error 0.031 lift 1.183 return 0.006 flick [0.64, -0.67, 0.65] chest 1.225 up 0.9988 max_cap 0.9900 joints true held true
+seed 52113 goal 0.288 1.083 height 0.542 start 346 stop 0.0430 pitch 0.194 error 0.030 lift 1.184 return 0.007 flick [0.60, -0.64, 0.61] chest 1.224 up 0.9986 max_cap 0.9900 joints true held true
+seed 52114 goal -0.358 1.369 height 2.780 start 374 stop 0.0609 pitch 0.298 error 0.033 lift 1.184 return 0.006 flick [0.63, -0.65, 0.64] chest 1.224 up 0.9989 max_cap 0.9900 joints true held true
+seed 52115 goal 0.227 1.284 height 2.744 start 356 stop 0.0540 pitch 0.241 error 0.032 lift 1.183 return 0.006 flick [0.64, -0.67, 0.65] chest 1.225 up 0.9986 max_cap 0.9900 joints true held true
+seed 52116 goal -0.297 1.198 height 0.592 start 339 stop 0.0414 pitch 0.180 error 0.028 lift 1.183 return 0.006 flick [0.63, -0.65, 0.63] chest 1.225 up 0.9989 max_cap 0.9900 joints true held true
+seed 52117 goal 0.367 1.113 height 0.570 start 367 stop 0.0388 pitch 0.250 error 0.032 lift 1.184 return 0.007 flick [0.58, -0.62, 0.59] chest 1.224 up 0.9986 max_cap 0.9900 joints true held true
+seed 52118 goal -0.236 1.399 height 2.845 start 349 stop 0.0602 pitch 0.256 error 0.033 lift 1.184 return 0.007 flick [0.65, -0.67, 0.65] chest 1.225 up 0.9988 max_cap 0.9900 joints true held true
+seed 52119 goal 0.307 1.313 height 2.808 start 377 stop 0.0563 pitch 0.211 error 0.031 lift 1.184 return 0.007 flick [0.63, -0.66, 0.64] chest 1.224 up 0.9986 max_cap 0.9900 joints true held true
+seed 52120 goal -0.377 1.228 height 0.469 start 360 stop 0.0400 pitch 0.269 error 0.031 lift 1.183 return 0.006 flick [0.61, -0.63, 0.62] chest 1.225 up 0.9989 max_cap 0.9900 joints true held true
+held 20 of 20, failed seeds []
+test the_actor_honours_twenty_different_marks_gaze_points_and_waves ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 21.71s

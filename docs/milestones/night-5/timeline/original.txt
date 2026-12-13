@@ -1,0 +1,6 @@
+film-a 661 pictures, mean 38.0 ms and worst 1248.6 ms each, budget 40 ms: within budget; drawn by NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04)
+film-b 661 pictures, mean 33.5 ms and worst 1200.0 ms each, budget 40 ms: within budget; drawn by NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04)
+verified 528800 stereo frames against the source music and both bells
+film.mp4 936ce33d4cd388d5d0f40a5eeee18d03a27c4c1a9f080847f17ebe10e6bbee3c
+timeline.wav 8236b091124e3ef920f7616eeb3a4b270ee1f69ff65f8168ba758676b01e5f1f
+661 identical picture pairs and matching traces, hashes and sound

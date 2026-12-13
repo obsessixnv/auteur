@@ -8,8 +8,8 @@ real game on. The five missions build toward one ten-minute slice.
 | A · A character the player steers | Passed | Not started | Not started | Not started | Not started |
 | B · Real assets through the gate | Passed | Not started | Not started | Not started | Not started |
 | C · Looks, judged against a reference | Passed | Not started | Not started | Not started | Not started |
-| D · Story tools | In progress | Not started | Not started | Not started | Not started |
-| E · The slice and what surrounds it | Not started | Not started | Not started | Not started | Not started |
+| D · Story tools | Passed | Not started | Not started | Not started | Not started |
+| E · The slice and what surrounds it | In progress | Not started | Not started | Not started | Not started |
 
 Started on 13 December 2026 at 22:18 Europe/Prague on `night/5`, from
 `main` at `1676d37`. Work stops at 10:00 on 14 December.
@@ -36,6 +36,7 @@ Limit of 40 jobs across connected services. Used 0. Local code builds and their 
 | --- | --- | --- | --- | --- |
 | Local | B1 | `enamel` | Flask, 20 seeded probes and deterministic rebuild tests, zero cost | [Flask](../../scenes/enamel/flask.recipe) and [seeded recipes](../../crates/cli/tests/support/flask.rs) |
 | Local | C1 | `fixture` | 99 meshes with 61 generated maps, zero cost | [Three Alpine scenes](../../scenes/look/) |
+| Local | D1 | `fixture` and Python | Nine prop meshes and two sounds for First Lift, zero cost | [Models](../../scenes/body/post/models/) and [music](../../scenes/body/post/music.py) |
 
 ## Waiting for the director
 
@@ -116,6 +117,25 @@ lowered the intended component. [0094](../decisions/0094-reference-judge.md)
 is provisional, chosen unattended. Omit `eng look` to undo. Use the
 director's references once supplied. No director action needed to proceed.
 
-**D1 in progress.** Sequence cuts, camera moves, character intentions,
-sounds and subtitles in a text timeline. Compare fresh seeks with the
-same moments in continuous play.
+**D1 passed.** [First Lift with sound](night-5/films/first-lift.mp4)
+· [Timeline, tests and limits](night-5/timeline/README.md).
+`cargo test --locked -p cli --test direction -- --nocapture` returned
+`held 20 of 20, failed seeds []`. The [film](night-5/timeline/film-seeks.txt)
+and [window](night-5/timeline/play-seeks.txt) tests each returned
+`20 of 20, 253 frames` on seeks. Both 661-picture films were identical,
+including the sound. Cold means 35.9 and 31.3 ms at 720p. Every
+window recording replayed to matching physics from tick zero. The
+window used a null audio device. I checked the film mix separately
+against all 528,800 original stereo sample frames.
+
+*Did the actor really respond?* The pelvis stopped within 6.69 cm.
+The first wave [failed at two crossings](night-5/timeline/wave-before.txt).
+I changed the shoulder movement and the return. The second version
+passed both gesture tests and kept gaze within 0.05 rad in
+[20 further takes](night-5/timeline/framing.txt). Seeking replays
+the prefix. The slowest measured prefix was 891.298 ms.
+[0095](../decisions/0095-story-time.md) is provisional, chosen
+unattended. Omit `--timeline` to undo. No director action needed.
+
+**E1 in progress.** Deliver music, ambience and positioned sound
+to the local host and guests, then compare their actual audio.

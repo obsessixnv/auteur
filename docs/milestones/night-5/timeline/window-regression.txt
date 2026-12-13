@@ -1,0 +1,84 @@
+   Compiling render v0.1.0 (/home/roman/work/personal/auteur/crates/render)
+   Compiling store v0.1.0 (/home/roman/work/personal/auteur/crates/store)
+   Compiling mcp v0.1.0 (/home/roman/work/personal/auteur/crates/mcp)
+    Finished `test` profile [optimized + debuginfo] target(s) in 11.62s
+     Running unittests src/lib.rs (target/debug/build/judges/32d4a9aed2ee071c/out/judges-32d4a9aed2ee071c)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/build/kernel/57612eea8857fc99/out/kernel-57612eea8857fc99)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/build/mcp/d4626b99557f15f3/out/mcp-d4626b99557f15f3)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/build/net/7913ba9babe72ea1/out/net-7913ba9babe72ea1)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 12 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/build/render/ef28231a6a6d3156/out/render-ef28231a6a6d3156)
+
+running 3 tests
+test subtitle::tests::every_printable_ascii_character_is_distinct ... ok
+test subtitle::tests::keep_words_whole_and_balance_a_long_unbroken_name ... ok
+test subtitle::tests::twenty_seeded_cues_keep_every_glyph_above_the_controls ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 10 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/build/script/620d31cc58a638cf/out/script-620d31cc58a638cf)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/build/store/4729d1aee08f2a42/out/store-4729d1aee08f2a42)
+
+running 10 tests
+test timeline::tests::camera_reads_live_views_and_rejects_missing_or_degenerate_paths ... ok
+test timeline::tests::malformed_or_incomplete_takes_never_become_playable ... ok
+test timeline::tests::numerical_limits_round_trip_through_input_without_wrapping ... ok
+test timeline::tests::actions_combine_without_leaking_into_other_players_or_gaps ... ok
+test timeline::tests::strings_preserve_printable_text_and_limit_the_display_width ... ok
+test timeline::tests::cameras_ease_hold_cut_and_release_on_exact_ticks ... ok
+test timeline::tests::subtitle_and_sound_boundaries_are_independent ... ok
+test timeline::tests::reject_collisions_in_either_file_order ... ok
+test timeline::tests::invalid_cues_identify_their_line_and_cause ... ok
+20 of 20 timelines matched all marks across 2098 tick queries
+test timeline::tests::twenty_takes_match_their_marks_in_continuous_and_shuffled_playback ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 0.01s
+
+   Compiling mcp v0.1.0 (/home/roman/work/personal/auteur/crates/mcp)
+   Compiling cli v0.1.0 (/home/roman/work/personal/auteur/crates/cli)
+    Finished `test` profile [optimized + debuginfo] target(s) in 4.61s
+     Running tests/play.rs (target/debug/build/cli/dec4d7b6d8c635c4/out/play-dec4d7b6d8c635c4)
+
+running 3 tests
+test without_a_display_play_says_so_and_opens_nothing ... ok
+play: 5.314464939s
+test a_played_session_is_recorded_and_runs_again_to_the_same_world ... ok
+host
+player 1 body 11 position [0.031999025, 0.4, -0.75]
+player 2 body 12 position [-0.031999025, 0.4, 0.75]
+outcome won 2
+ok tick 180 hash 47f530fa2b699855
+join
+player 1 body 11 position [0.031999025, 0.4, -0.75]
+player 2 body 12 position [-0.031999025, 0.4, 0.75]
+outcome won 2
+ok tick 180 from host hash 47f530fa2b699855
+local player 2 of 2
+
+test two_windows_drive_their_own_bodies_and_end_on_the_hosts_outcome ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.85s
