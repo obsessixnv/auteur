@@ -94,3 +94,40 @@ body 5 dynamic box 0.6 0.4 0.3 at 0 0.5 0 vel 1 -0.5 0.35 mass 5 load 3",
         "{p} vs {expected}"
     );
 }
+
+#[test]
+fn opting_into_mass_or_load_while_asleep_is_effective_on_the_first_tick() {
+    // Drop the floor away and measure free fall. No contact impulse can
+    // disguise an extra acceleration on the first step out of sleep.
+    for field in ["mass 5", "load 3"] {
+        for edit_at_wake in [false, true] {
+            let from_start = if edit_at_wake { "" } else { field };
+            let scene = Scene::parse(&format!(
+                "gravity 0 -9.81 0\nsubsteps 1
+body 1 static box 20 1 20 at 0 -0.5 0
+body 5 dynamic box 1 1 1 at 0 0.5 0 {from_start}"
+            ))
+            .unwrap();
+            let mut k = Kernel::new(&scene);
+            for _ in 0..120 {
+                k.step(Input::default());
+            }
+            let asleep = k.bodies();
+            for _ in 0..10 {
+                k.step(Input::default());
+                assert_eq!(asleep, k.bodies());
+            }
+            let mut edits = vec![kernel::Edit::Remove(1)];
+            if edit_at_wake {
+                edits.push(kernel::Edit::parse(&format!("set 5 {field}"), 1).unwrap());
+            }
+            k.apply(&edits).unwrap();
+            k.step(Input::default());
+            let dv = k.bodies()[0].linear_velocity[1] - asleep[1].linear_velocity[1];
+            println!("{field}, edit at wake {edit_at_wake}, free fall {dv:.7} m/s");
+            assert!((dv + 9.81 / 60.).abs() < 1e-6);
+            let mut restored = Kernel::restore(&k.snapshot()).unwrap();
+            assert_eq!(k.state_hash(), restored.state_hash());
+        }
+    }
+}

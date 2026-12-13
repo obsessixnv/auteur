@@ -82,3 +82,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0076](0076-carry.md) | Lift a loose box from a rack, measure both carriers and leave it free on a table. |
 | [0077](0077-vacant-seats.md) | Reuse a vacant local seat with fresh queues and number inputs per connection. |
 | [0078](0078-soak.md) | Run a real hour with four guest processes over loopback and compare a separate simulation from the seed. |
+| [0079](0079-wake-replays.md) | Clear sleeping increments for bodies with mass or force inputs and preserve density-only replays. |

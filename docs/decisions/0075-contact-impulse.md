@@ -31,6 +31,9 @@ only on those with a solver index. After sleep the 5 kg box received
 as the solver clears the active ones. Resetting the body's velocity
 would destroy the residual velocity which sleep preserves.
 
+[0079](0079-wake-replays.md) limits the wake correction to bodies with
+an explicit mass or load to preserve the recorded traces of older worlds.
+
 Undo the diagnostic by removing the opt-in module, epoch transfer and
 its calls. Undo the wake correction independently by removing
 `sleep::install` and its module. Expect the wake regression to fail

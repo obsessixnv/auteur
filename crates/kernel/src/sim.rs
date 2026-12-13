@@ -36,7 +36,7 @@ struct InputDriven {
 }
 
 #[derive(Component)]
-struct LoadStream(u32);
+pub(super) struct LoadStream(u32);
 
 /// The input record for the step being run.
 #[derive(Resource, Default)]
@@ -505,6 +505,9 @@ fn apply_edit(world: &mut World, edit: &Edit, scene: &Scene) {
             }
             if let Some(v) = p.angular_velocity {
                 e.insert(AngularVelocity(Vec3::from_array(v)));
+            }
+            if p.mass.flatten().is_some() || p.load.flatten().is_some() {
+                crate::sleep::start_measuring(&mut e);
             }
             if let Some(mass) = p.mass {
                 if let Some(m) = mass {

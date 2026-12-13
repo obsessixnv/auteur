@@ -1890,3 +1890,26 @@ passed all six jobs. Verified all five artifact digests locally.
 Across Linux, Windows and macOS all 601 hashes at each of 500, 2,000
 and 5,000 bodies matched, as did both 1,801-hash push traces. This
 was commit `2baeaea`, before the loaded walk.
+
+**Replay correction before E5.** The workspace run at `f65ec57` found
+six failures. The sleep change affected older bodies too. M1 diverged
+at tick 277, M3 at 272, three M2 checks at 300 and Topple won with
+4 points instead of 3. All three CI platforms and both packaged
+programs [showed the same M1 difference](https://github.com/obsessixnv/auteur/actions/runs/49086392684).
+Kept every trace, test and tolerance. Restricted the correction to
+bodies with explicit mass or load, including an edit at wake. A body
+using density alone keeps the old sleep behaviour. Measured free fall
+by taking the floor away.
+
+```text
+cargo test --locked -p kernel --test contact_meter -- --nocapture
+3 passed, four free-fall changes of −0.1635000 m/s
+cargo test --locked -p cli --test m1 --test m2 --test m3 --test spread --test haul -- --nocapture
+22 passed 0 failed
+cmp scenes/m1_hashes_a.txt target/night4/logs/wake-m1
+exit 0, 601 lines
+```
+
+[0079](../decisions/0079-wake-replays.md) is provisional, chosen
+unattended. Undo by clearing all inactive increments and dropping the
+transition hook. That would invalidate older recordings.
