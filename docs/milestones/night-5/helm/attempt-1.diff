@@ -1,0 +1,849 @@
+--- a/helm/game.world
++++ b/helm/game.world
+@@ -8 +8 @@
+-1.colour 0.45 0.705 0.7
++1.colour 0.17 0.45 0.48
+@@ -183,2 +182,0 @@
+-value.p1_drive 0
+-value.p1_yaw 0
+@@ -223 +221,351 @@
+-value.tap 0.3
++400.label +
++400.size 0.10
++400.position -7.45 .054 -8
++401.label +
++401.size 0.10
++401.position -5.45 .054 -8
++402.label +
++402.size 0.10
++402.position -3.45 .054 -8
++403.label +
++403.size 0.10
++403.position -1.45 .054 -8
++404.label -4
++404.size 0.10
++404.position 0.55 .054 -8
++405.label +
++405.size 0.10
++405.position 2.55 .054 -8
++406.label +
++406.size 0.10
++406.position 4.55 .054 -8
++407.label +
++407.size 0.10
++407.position 6.55 .054 -8
++408.label +
++408.size 0.10
++408.position 8.55 .054 -8
++409.label +
++409.size 0.10
++409.position -7.45 .054 -6
++410.label +
++410.size 0.10
++410.position -5.45 .054 -6
++411.label +
++411.size 0.10
++411.position -3.45 .054 -6
++412.label +
++412.size 0.10
++412.position -1.45 .054 -6
++413.label -3
++413.size 0.10
++413.position 0.55 .054 -6
++414.label +
++414.size 0.10
++414.position 2.55 .054 -6
++415.label +
++415.size 0.10
++415.position 4.55 .054 -6
++416.label +
++416.size 0.10
++416.position 6.55 .054 -6
++417.label +
++417.size 0.10
++417.position 8.55 .054 -6
++418.label +
++418.size 0.10
++418.position -7.45 .054 -4
++419.label +
++419.size 0.10
++419.position -5.45 .054 -4
++420.label +
++420.size 0.10
++420.position -3.45 .054 -4
++421.label +
++421.size 0.10
++421.position -1.45 .054 -4
++422.label -2
++422.size 0.10
++422.position 0.55 .054 -4
++423.label +
++423.size 0.10
++423.position 2.55 .054 -4
++424.label +
++424.size 0.10
++424.position 4.55 .054 -4
++425.label +
++425.size 0.10
++425.position 6.55 .054 -4
++426.label +
++426.size 0.10
++426.position 8.55 .054 -4
++427.label +
++427.size 0.10
++427.position -7.45 .054 -2
++428.label +
++428.size 0.10
++428.position -5.45 .054 -2
++429.label +
++429.size 0.10
++429.position -3.45 .054 -2
++430.label +
++430.size 0.10
++430.position -1.45 .054 -2
++431.label -1
++431.size 0.10
++431.position 0.55 .054 -2
++432.label +
++432.size 0.10
++432.position 2.55 .054 -2
++433.label +
++433.size 0.10
++433.position 4.55 .054 -2
++434.label +
++434.size 0.10
++434.position 6.55 .054 -2
++435.label +
++435.size 0.10
++435.position 8.55 .054 -2
++436.label +
++436.size 0.10
++436.position -7.45 .054 0
++437.label +
++437.size 0.10
++437.position -5.45 .054 0
++438.label +
++438.size 0.10
++438.position -3.45 .054 0
++439.label +
++439.size 0.10
++439.position -1.45 .054 0
++440.label 0
++440.size 0.10
++440.position 0.55 .054 0
++441.label +
++441.size 0.10
++441.position 2.55 .054 0
++442.label +
++442.size 0.10
++442.position 4.55 .054 0
++443.label +
++443.size 0.10
++443.position 6.55 .054 0
++444.label +
++444.size 0.10
++444.position 8.55 .054 0
++445.label +
++445.size 0.10
++445.position -7.45 .054 2
++446.label +
++446.size 0.10
++446.position -5.45 .054 2
++447.label +
++447.size 0.10
++447.position -3.45 .054 2
++448.label +
++448.size 0.10
++448.position -1.45 .054 2
++449.label 1
++449.size 0.10
++449.position 0.55 .054 2
++450.label +
++450.size 0.10
++450.position 2.55 .054 2
++451.label +
++451.size 0.10
++451.position 4.55 .054 2
++452.label +
++452.size 0.10
++452.position 6.55 .054 2
++453.label +
++453.size 0.10
++453.position 8.55 .054 2
++454.label +
++454.size 0.10
++454.position -7.45 .054 4
++455.label +
++455.size 0.10
++455.position -5.45 .054 4
++456.label +
++456.size 0.10
++456.position -3.45 .054 4
++457.label +
++457.size 0.10
++457.position -1.45 .054 4
++458.label 2
++458.size 0.10
++458.position 0.55 .054 4
++459.label +
++459.size 0.10
++459.position 2.55 .054 4
++460.label +
++460.size 0.10
++460.position 4.55 .054 4
++461.label +
++461.size 0.10
++461.position 6.55 .054 4
++462.label +
++462.size 0.10
++462.position 8.55 .054 4
++463.label +
++463.size 0.10
++463.position -7.45 .054 6
++464.label +
++464.size 0.10
++464.position -5.45 .054 6
++465.label +
++465.size 0.10
++465.position -3.45 .054 6
++466.label +
++466.size 0.10
++466.position -1.45 .054 6
++467.label 3
++467.size 0.10
++467.position 0.55 .054 6
++468.label +
++468.size 0.10
++468.position 2.55 .054 6
++469.label +
++469.size 0.10
++469.position 4.55 .054 6
++470.label +
++470.size 0.10
++470.position 6.55 .054 6
++471.label +
++471.size 0.10
++471.position 8.55 .054 6
++472.label +
++472.size 0.10
++472.position -7.45 .054 8
++473.label +
++473.size 0.10
++473.position -5.45 .054 8
++474.label +
++474.size 0.10
++474.position -3.45 .054 8
++475.label +
++475.size 0.10
++475.position -1.45 .054 8
++476.label 4
++476.size 0.10
++476.position 0.55 .054 8
++477.label +
++477.size 0.10
++477.position 2.55 .054 8
++478.label +
++478.size 0.10
++478.position 4.55 .054 8
++479.label +
++479.size 0.10
++479.position 6.55 .054 8
++480.label +
++480.size 0.10
++480.position 8.55 .054 8
++481.label +
++481.size 0.10
++481.position -7.45 .054 10
++482.label +
++482.size 0.10
++482.position -5.45 .054 10
++483.label +
++483.size 0.10
++483.position -3.45 .054 10
++484.label +
++484.size 0.10
++484.position -1.45 .054 10
++485.label 5
++485.size 0.10
++485.position 0.55 .054 10
++486.label +
++486.size 0.10
++486.position 2.55 .054 10
++487.label +
++487.size 0.10
++487.position 4.55 .054 10
++488.label +
++488.size 0.10
++488.position 6.55 .054 10
++489.label +
++489.size 0.10
++489.position 8.55 .054 10
++490.label +
++490.size 0.10
++490.position -7.45 .054 12
++491.label +
++491.size 0.10
++491.position -5.45 .054 12
++492.label +
++492.size 0.10
++492.position -3.45 .054 12
++493.label +
++493.size 0.10
++493.position -1.45 .054 12
++494.label 6
++494.size 0.10
++494.position 0.55 .054 12
++495.label +
++495.size 0.10
++495.position 2.55 .054 12
++496.label +
++496.size 0.10
++496.position 4.55 .054 12
++497.label +
++497.size 0.10
++497.position 6.55 .054 12
++498.label +
++498.size 0.10
++498.position 8.55 .054 12
++499.label +
++499.size 0.10
++499.position -7.45 .054 14
++500.label +
++500.size 0.10
++500.position -5.45 .054 14
++501.label +
++501.size 0.10
++501.position -3.45 .054 14
++502.label +
++502.size 0.10
++502.position -1.45 .054 14
++503.label 7
++503.size 0.10
++503.position 0.55 .054 14
++504.label +
++504.size 0.10
++504.position 2.55 .054 14
++505.label +
++505.size 0.10
++505.position 4.55 .054 14
++506.label +
++506.size 0.10
++506.position 6.55 .054 14
++507.label +
++507.size 0.10
++507.position 8.55 .054 14
++508.label +
++508.size 0.10
++508.position -7.45 .054 16
++509.label +
++509.size 0.10
++509.position -5.45 .054 16
++510.label +
++510.size 0.10
++510.position -3.45 .054 16
++511.label +
++511.size 0.10
++511.position -1.45 .054 16
++512.label 8
++512.size 0.10
++512.position 0.55 .054 16
++513.label +
++513.size 0.10
++513.position 2.55 .054 16
++514.label +
++514.size 0.10
++514.position 4.55 .054 16
++515.label +
++515.size 0.10
++515.position 6.55 .054 16
++516.label +
++516.size 0.10
++516.position 8.55 .054 16
+@@ -225,434 +573,2 @@
+-90.position 1.19 1.94 -3.08
+-90.target 0 .99 0
+-400.label N
+-400.size 17
+-400.position 0 30 540
+-401.label -
+-401.size 15
+-401.position 0 14 540
+-402.label NW
+-402.size 13
+-402.position 381.838 30 381.838
+-403.label -
+-403.size 15
+-403.position 381.838 14 381.838
+-404.label W
+-404.size 17
+-404.position 540 30 0
+-405.label -
+-405.size 15
+-405.position 540 14 0
+-406.label SW
+-406.size 13
+-406.position 381.838 30 -381.838
+-407.label -
+-407.size 15
+-407.position 381.838 14 -381.838
+-408.label S
+-408.size 17
+-408.position 0 30 -540
+-409.label -
+-409.size 15
+-409.position 0 14 -540
+-410.label SE
+-410.size 13
+-410.position -381.838 30 -381.838
+-411.label -
+-411.size 15
+-411.position -381.838 14 -381.838
+-412.label E
+-412.size 17
+-412.position -540 30 0
+-413.label -
+-413.size 15
+-413.position -540 14 0
+-414.label NE
+-414.size 13
+-414.position -381.838 30 381.838
+-415.label -
+-415.size 15
+-415.position -381.838 14 381.838
+-416.label .
+-416.size 0.127
+-416.position 0 0.06731 1
+-417.label .
+-417.size 0.127
+-417.position 0.3827 0.06731 0.9239
+-418.label .
+-418.size 0.127
+-418.position 0.7071 0.06731 0.7071
+-419.label .
+-419.size 0.127
+-419.position 0.9239 0.06731 0.3827
+-420.label .
+-420.size 0.127
+-420.position 1 0.06731 0
+-421.label .
+-421.size 0.127
+-421.position 0.9239 0.06731 -0.3827
+-422.label .
+-422.size 0.127
+-422.position 0.7071 0.06731 -0.7071
+-423.label .
+-423.size 0.127
+-423.position 0.3827 0.06731 -0.9239
+-424.label .
+-424.size 0.127
+-424.position 0 0.06731 -1
+-425.label .
+-425.size 0.127
+-425.position -0.3827 0.06731 -0.9239
+-426.label .
+-426.size 0.127
+-426.position -0.7071 0.06731 -0.7071
+-427.label .
+-427.size 0.127
+-427.position -0.9239 0.06731 -0.3827
+-428.label .
+-428.size 0.127
+-428.position -1 0.06731 0
+-429.label .
+-429.size 0.127
+-429.position -0.9239 0.06731 0.3827
+-430.label .
+-430.size 0.127
+-430.position -0.7071 0.06731 0.7071
+-431.label .
+-431.size 0.127
+-431.position -0.3827 0.06731 0.9239
+-432.label .
+-432.size 0.144
+-432.position 0 0.07632 2
+-433.label .
+-433.size 0.144
+-433.position 0.3902 0.07632 1.9616
+-434.label .
+-434.size 0.144
+-434.position 0.7654 0.07632 1.8478
+-435.label .
+-435.size 0.144
+-435.position 1.1111 0.07632 1.6629
+-436.label 2M
+-436.size 0.13
+-436.position 1.4142 0.083 1.4142
+-437.label .
+-437.size 0.144
+-437.position 1.6629 0.07632 1.1111
+-438.label .
+-438.size 0.144
+-438.position 1.8478 0.07632 0.7654
+-439.label .
+-439.size 0.144
+-439.position 1.9616 0.07632 0.3902
+-440.label .
+-440.size 0.144
+-440.position 2 0.07632 0
+-441.label .
+-441.size 0.144
+-441.position 1.9616 0.07632 -0.3902
+-442.label .
+-442.size 0.144
+-442.position 1.8478 0.07632 -0.7654
+-443.label .
+-443.size 0.144
+-443.position 1.6629 0.07632 -1.1111
+-444.label 2M
+-444.size 0.13
+-444.position 1.4142 0.083 -1.4142
+-445.label .
+-445.size 0.144
+-445.position 1.1111 0.07632 -1.6629
+-446.label .
+-446.size 0.144
+-446.position 0.7654 0.07632 -1.8478
+-447.label .
+-447.size 0.144
+-447.position 0.3902 0.07632 -1.9616
+-448.label .
+-448.size 0.144
+-448.position 0 0.07632 -2
+-449.label .
+-449.size 0.144
+-449.position -0.3902 0.07632 -1.9616
+-450.label .
+-450.size 0.144
+-450.position -0.7654 0.07632 -1.8478
+-451.label .
+-451.size 0.144
+-451.position -1.1111 0.07632 -1.6629
+-452.label 2M
+-452.size 0.13
+-452.position -1.4142 0.083 -1.4142
+-453.label .
+-453.size 0.144
+-453.position -1.6629 0.07632 -1.1111
+-454.label .
+-454.size 0.144
+-454.position -1.8478 0.07632 -0.7654
+-455.label .
+-455.size 0.144
+-455.position -1.9616 0.07632 -0.3902
+-456.label .
+-456.size 0.144
+-456.position -2 0.07632 0
+-457.label .
+-457.size 0.144
+-457.position -1.9616 0.07632 0.3902
+-458.label .
+-458.size 0.144
+-458.position -1.8478 0.07632 0.7654
+-459.label .
+-459.size 0.144
+-459.position -1.6629 0.07632 1.1111
+-460.label 2M
+-460.size 0.13
+-460.position -1.4142 0.083 1.4142
+-461.label .
+-461.size 0.144
+-461.position -1.1111 0.07632 1.6629
+-462.label .
+-462.size 0.144
+-462.position -0.7654 0.07632 1.8478
+-463.label .
+-463.size 0.144
+-463.position -0.3902 0.07632 1.9616
+-464.label +
+-464.size 0.18
+-464.position 0 0.069 4
+-465.label .
+-465.size 0.178
+-465.position 0.5221 0.09434 3.9658
+-466.label .
+-466.size 0.178
+-466.position 1.0353 0.09434 3.8637
+-467.label .
+-467.size 0.178
+-467.position 1.5307 0.09434 3.6955
+-468.label .
+-468.size 0.178
+-468.position 2 0.09434 3.4641
+-469.label .
+-469.size 0.178
+-469.position 2.435 0.09434 3.1734
+-470.label 4M
+-470.size 0.155
+-470.position 2.8284 0.083 2.8284
+-471.label .
+-471.size 0.178
+-471.position 3.1734 0.09434 2.435
+-472.label .
+-472.size 0.178
+-472.position 3.4641 0.09434 2
+-473.label .
+-473.size 0.178
+-473.position 3.6955 0.09434 1.5307
+-474.label .
+-474.size 0.178
+-474.position 3.8637 0.09434 1.0353
+-475.label .
+-475.size 0.178
+-475.position 3.9658 0.09434 0.5221
+-476.label +
+-476.size 0.18
+-476.position 4 0.069 0
+-477.label .
+-477.size 0.178
+-477.position 3.9658 0.09434 -0.5221
+-478.label .
+-478.size 0.178
+-478.position 3.8637 0.09434 -1.0353
+-479.label .
+-479.size 0.178
+-479.position 3.6955 0.09434 -1.5307
+-480.label .
+-480.size 0.178
+-480.position 3.4641 0.09434 -2
+-481.label .
+-481.size 0.178
+-481.position 3.1734 0.09434 -2.435
+-482.label 4M
+-482.size 0.155
+-482.position 2.8284 0.083 -2.8284
+-483.label .
+-483.size 0.178
+-483.position 2.435 0.09434 -3.1734
+-484.label .
+-484.size 0.178
+-484.position 2 0.09434 -3.4641
+-485.label .
+-485.size 0.178
+-485.position 1.5307 0.09434 -3.6955
+-486.label .
+-486.size 0.178
+-486.position 1.0353 0.09434 -3.8637
+-487.label .
+-487.size 0.178
+-487.position 0.5221 0.09434 -3.9658
+-488.label +
+-488.size 0.18
+-488.position 0 0.069 -4
+-489.label .
+-489.size 0.178
+-489.position -0.5221 0.09434 -3.9658
+-490.label .
+-490.size 0.178
+-490.position -1.0353 0.09434 -3.8637
+-491.label .
+-491.size 0.178
+-491.position -1.5307 0.09434 -3.6955
+-492.label .
+-492.size 0.178
+-492.position -2 0.09434 -3.4641
+-493.label .
+-493.size 0.178
+-493.position -2.435 0.09434 -3.1734
+-494.label 4M
+-494.size 0.155
+-494.position -2.8284 0.083 -2.8284
+-495.label .
+-495.size 0.178
+-495.position -3.1734 0.09434 -2.435
+-496.label .
+-496.size 0.178
+-496.position -3.4641 0.09434 -2
+-497.label .
+-497.size 0.178
+-497.position -3.6955 0.09434 -1.5307
+-498.label .
+-498.size 0.178
+-498.position -3.8637 0.09434 -1.0353
+-499.label .
+-499.size 0.178
+-499.position -3.9658 0.09434 -0.5221
+-500.label +
+-500.size 0.18
+-500.position -4 0.069 0
+-501.label .
+-501.size 0.178
+-501.position -3.9658 0.09434 0.5221
+-502.label .
+-502.size 0.178
+-502.position -3.8637 0.09434 1.0353
+-503.label .
+-503.size 0.178
+-503.position -3.6955 0.09434 1.5307
+-504.label .
+-504.size 0.178
+-504.position -3.4641 0.09434 2
+-505.label .
+-505.size 0.178
+-505.position -3.1734 0.09434 2.435
+-506.label 4M
+-506.size 0.155
+-506.position -2.8284 0.083 2.8284
+-507.label .
+-507.size 0.178
+-507.position -2.435 0.09434 3.1734
+-508.label .
+-508.size 0.178
+-508.position -2 0.09434 3.4641
+-509.label .
+-509.size 0.178
+-509.position -1.5307 0.09434 3.6955
+-510.label .
+-510.size 0.178
+-510.position -1.0353 0.09434 3.8637
+-511.label .
+-511.size 0.178
+-511.position -0.5221 0.09434 3.9658
+-512.label +
+-512.size 0.18
+-512.position 0 0.069 8
+-513.label .
+-513.size 0.246
+-513.position 1.5607 0.13038 7.8463
+-514.label .
+-514.size 0.246
+-514.position 3.0615 0.13038 7.391
+-515.label .
+-515.size 0.246
+-515.position 4.4446 0.13038 6.6518
+-516.label .
+-516.size 0.246
+-516.position 5.6569 0.13038 5.6569
+-517.label .
+-517.size 0.246
+-517.position 6.6518 0.13038 4.4446
+-518.label .
+-518.size 0.246
+-518.position 7.391 0.13038 3.0615
+-519.label .
+-519.size 0.246
+-519.position 7.8463 0.13038 1.5607
+-520.label +
+-520.size 0.18
+-520.position 8 0.069 0
+-521.label .
+-521.size 0.246
+-521.position 7.8463 0.13038 -1.5607
+-522.label .
+-522.size 0.246
+-522.position 7.391 0.13038 -3.0615
+-523.label .
+-523.size 0.246
+-523.position 6.6518 0.13038 -4.4446
+-524.label .
+-524.size 0.246
+-524.position 5.6569 0.13038 -5.6569
+-525.label .
+-525.size 0.246
+-525.position 4.4446 0.13038 -6.6518
+-526.label .
+-526.size 0.246
+-526.position 3.0615 0.13038 -7.391
+-527.label .
+-527.size 0.246
+-527.position 1.5607 0.13038 -7.8463
+-528.label +
+-528.size 0.18
+-528.position 0 0.069 -8
+-529.label .
+-529.size 0.246
+-529.position -1.5607 0.13038 -7.8463
+-530.label .
+-530.size 0.246
+-530.position -3.0615 0.13038 -7.391
+-531.label .
+-531.size 0.246
+-531.position -4.4446 0.13038 -6.6518
+-532.label .
+-532.size 0.246
+-532.position -5.6569 0.13038 -5.6569
+-533.label .
+-533.size 0.246
+-533.position -6.6518 0.13038 -4.4446
+-534.label .
+-534.size 0.246
+-534.position -7.391 0.13038 -3.0615
+-535.label .
+-535.size 0.246
+-535.position -7.8463 0.13038 -1.5607
+-536.label +
+-536.size 0.18
+-536.position -8 0.069 0
+-537.label .
+-537.size 0.246
+-537.position -7.8463 0.13038 1.5607
+-538.label .
+-538.size 0.246
+-538.position -7.391 0.13038 3.0615
+-539.label .
+-539.size 0.246
+-539.position -6.6518 0.13038 4.4446
+-540.label .
+-540.size 0.246
+-540.position -5.6569 0.13038 5.6569
+-541.label .
+-541.size 0.246
+-541.position -4.4446 0.13038 6.6518
+-542.label .
+-542.size 0.246
+-542.position -3.0615 0.13038 7.391
+-543.label .
+-543.size 0.246
+-543.position -1.5607 0.13038 7.8463
++90.position -1.2 2.1 -3.4
++90.target 0 .92 0
+--- a/helm/rules/head.ts
++++ b/helm/rules/head.ts
+@@ -7,12 +7,3 @@
+-
+-  // Track the real hips with a quarter-second half-life. The height stays
+-  // level as the walker transfers weight between feet on the flat floor.
+-  const hip=w.body(12)!.position;
+-  const target=along(camera.target,v(hip.x,camera.target.y,hip.z),.042);
+-
+-  // Blend successive turn rates so a held turn continues through each
+-  // footfall. Rotate the opening view's offset, preserving its framing.
+-  const turn=(k:number)=>route[k+1][3]-route[k][3];
+-  const yaw=mix(turn(i),turn(i+1),f)/w.value("period");
+-  const boom=rotate(qy(yaw),minus(camera.position,camera.target));
+-  camera.look(sum(target,boom),target);
++  const mid=(k:number)=>.5*(route[i+1][k]+mix(route[i][k],route[i+2][k],ease(f)));
++  const x=mid(0),z=mid(2),angle=mid(3)+.33;
++  camera.look(v(x-3.6*Math.sin(angle),2.15,z-3.6*Math.cos(angle)),v(x,.91,z));
+--- a/helm/steer.ts
++++ b/helm/steer.ts
+@@ -23,13 +23,7 @@
+-  // A signed axis can go straight from + to - without a release.
+-  // Remember direction separately from the step awaiting a decision.
+-  function pending(axis:string, slot:string, amount:number, opposed:boolean) {
+-    const sign=Math.sign(amount);
+-    const changed=sign!==get(axis);
+-    if(changed)put(axis,sign);
+-    const queued=get(slot);
+-    const request=amount||(opposed?0:queued);
+-    if(commit||(!amount&&opposed)||(amount&&(changed||queued))){
+-      put(slot,commit?0:request);
+-      if(slot==="move")put("pace",commit?0:pace);
+-    }
+-    return request;
++  const tappedMove=who.pressed("forward")||who.pressed("back")||who.pressed("throttle");
++  const tappedTurn=who.pressed("left")||who.pressed("right")||who.pressed("steer");
++  const move=forward||(tappedMove?0:get("move"));
++  const yaw=turn||(tappedTurn?0:get("turn"));
++  if(commit||tappedMove){
++    put("move",commit?0:move);
++    put("pace",commit?0:pace);
+@@ -37,2 +31 @@
+-  const move=pending("drive","move",forward,who.held("forward")||who.held("back"));
+-  const yaw=pending("yaw","turn",turn,who.held("left")||who.held("right"));
++  if(commit||tappedTurn)put("turn",commit?0:yaw);
+@@ -44,3 +37,2 @@
+-    // A tap already released by decision time is a fine adjustment.
+-    const distance=move*(forward?pace:get("pace")*w.value("tap"));
+-    const delta=yaw*w.value(move?"curve":"angle")*(turn?1:w.value("tap"));
++    const distance=move*(forward?pace:get("pace"));
++    const delta=yaw*w.value(move?"curve":"angle");

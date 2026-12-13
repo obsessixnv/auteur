@@ -5,8 +5,8 @@ real game on. The five missions build toward one ten-minute slice.
 
 | Mission | 1 | 2 | 3 | 4 | 5 |
 | --- | --- | --- | --- | --- | --- |
-| A · A character the player steers | In progress | Not started | Not started | Not started | Not started |
-| B · Real assets through the gate | Not started | Not started | Not started | Not started | Not started |
+| A · A character the player steers | Passed | Not started | Not started | Not started | Not started |
+| B · Real assets through the gate | In progress | Not started | Not started | Not started | Not started |
 | C · Looks, judged against a reference | Not started | Not started | Not started | Not started | Not started |
 | D · Story tools | Not started | Not started | Not started | Not started | Not started |
 | E · The slice and what surrounds it | Not started | Not started | Not started | Not started | Not started |
@@ -49,6 +49,25 @@ Nothing yet.
 
 ### Round 1
 
-**A1 in progress.** [The test](../decisions/0092-steering.md) requires
-20 five-minute random runs and 20 separate steering and stop checks.
-Standing still cannot earn a pass.
+**A1 passed.** [Measurements, failures and reproduction](night-5/helm/README.md)
+and [30-second window input on film](night-5/films/helm.mp4).
+`AUTEUR_HELM_JOBS=8 cargo test --locked -p cli --test helm -- --nocapture --test-threads=1`
+returned `random passed 20 of 20`, `directed passed 20 of 20` and
+`2 passed; 0 failed; 0 ignored`. An independent CLI replay matched
+the traces of 407,708 states including all 40 starts. Each random
+run lasted five minutes. The closest stop drift was 4.918 cm against
+5 cm. The soles still creep. Half stick produced 49.18–50.73% of
+the measured full deflection distance in 20 paired cases.
+
+*Could it coast, slide or just follow a route?* Score signed airborne
+foot travel, actual displacement, both planted soles after release
+and all 12 drive limits on every tick. A full-size tap failed on
+seed 50103. Releasing before the decision now earns a smaller step.
+A separate reversal test improved from 0/20 to 20/20 by remembering
+stick direction. The window, recording, both films and the direct
+run matched on all 1,801 states. Both films missed the 40 ms frame
+budget while tests ran. The controller checks used simulated devices.
+[0092](../decisions/0092-steering.md) can be undone by selecting
+`trail.world` with `trek` rules. No director action needed.
+
+**B1 in progress.** The local provider must get a textured model through the gate at real scale with automatic collision geometry and a reduced triangle count.

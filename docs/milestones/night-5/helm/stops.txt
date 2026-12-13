@@ -1,0 +1,1 @@
+release probes 68 of 68 latest tick moving at 0.15 m/s or more 118 maximum settled speed 0.1391

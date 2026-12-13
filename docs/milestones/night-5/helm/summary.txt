@@ -1,0 +1,16 @@
+random 20 of 20 passed, 360000 ticks, 360020 states in matching traces
+minimum chest height 1.2215 up 0.9972 maximum unsupported ticks 0 maximum torque fraction 0.99
+minimum alternating landings 282 total completed stops 29 idle ticks after settling 8484 maximum speed 0.11922 maximum drift 0.04918
+worst sole slide per contact tick in mm 0.4816 worst accumulated per foot in m 6.4068
+steering changes 3676 combined holds 1257
+directed 20 of 20 passed, 47668 ticks, 47688 states in matching traces
+minimum chest height 1.2237 up 0.9982 maximum unsupported ticks 0 maximum torque fraction 0.99
+minimum alternating landings 30 total completed stops 100 idle ticks after settling 7682 maximum speed 0.0998 maximum drift 0.02136
+worst sole slide per contact tick in mm 0.3139 worst accumulated per foot in m 0.59835
+fast 1.4463 1.4508
+slow 0.7099 0.7996
+turn 83.46 103.84
+forward 1.3152 1.6946
+back 1.2064 1.7567
+minimum ratio 1.811
+total 407668 ticks, 407708 states including initial states
