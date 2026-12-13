@@ -60,6 +60,34 @@ on startup. Check your working directory and keep separate number
 ranges for scenery, pieces, views, labels and controls when generating
 files. Two declarations of `50.body` will reject the whole world.
 
+For a generated world, check the text **after** joining all the parts.
+Two loops can issue the same ID even when each looks right on its own.
+Run this small Python check in the game directory before launching.
+It catches repeated keys and a missing final marker. The loader still
+checks the actual values and assets.
+
+```python
+from pathlib import Path
+
+lines = Path("game.world").read_text().rstrip().splitlines()
+if not lines or lines[-1].strip() != "world.complete":
+    raise ValueError("finish the file with world.complete")
+seen = {}
+for line, raw in enumerate(lines, 1):
+    fields = raw.split("#", 1)[0].split()
+    if not fields:
+        continue
+    key = fields[0]
+    if key in seen:
+        raise ValueError(f"{key} on lines {seen[key]} and {line}")
+    seen[key] = line
+```
+
+If you generate your own models, check [the model scale](#model-scale)
+before saving. Close both servers before making any more files in the
+game directory. This includes extra test recordings. A recorder watching
+the folder can see those as edits during the proof.
+
 ## 1. The world file
 
 One value per line: `owner.field value`. The owner is `world`, `value`, `sound` or a stable ID (a whole number you choose; it never changes). End every world with a line containing only `world.complete`. The engine refuses a file missing that line, even when every earlier line is valid. Add new values above the marker in any order. `#` starts a comment. Lengths are in metres, angles in radians, +Y is up.
@@ -129,6 +157,22 @@ triangles 20
 
 Use one connected static glTF 2.0 triangle mesh with normals. Bake rotation and translation into the vertices. Use a single embedded data buffer or a sibling `.bin` file. The body supplies the colour. Scale and the longest side in metres must each be between 0.01 and 100. A recipe may lower the 20,000 triangle limit. See [the full import checks](decisions/0023-models.md) and [the sample world](../scenes/models.world).
 
+#### Model scale
+
+Recipe `scale` multiplies each vertex coordinate. Use **`scale 1`**
+when you already wrote the vertices in metres. A wheel spanning
+0.09 m with `scale 0.09` becomes just 0.0081 m across and fails to
+load. A unit wheel spanning 1 m with the same scale becomes 0.09 m.
+The collision shape keeps the dimensions in the world file.
+
+If the glTF node also has a scale, multiply it by the recipe scale on
+each axis. The recipe scale, each combined factor and the longest side
+of the final bounding box must all lie in 0.01 to 100 inclusive. No
+scaled coordinate can be more than 100 m from zero. For each axis
+subtract the smallest vertex coordinate from the largest and multiply
+by the combined factor. The largest of those three lengths is the
+one to check. A very thin detail is fine if another side is long enough.
+
 For a custom profile, see `mesh` in the [Glasshouse generator](milestones/night-4-authors/new/07/make.py).
 It joins neighbouring rings with triangles, packs positions, normals
 and indices in three buffer views and embeds the bytes with
@@ -172,6 +216,15 @@ value.cell 1                   # a value that never changes is a constant your r
 60.position 2 0.3 -1.2         # the middle of the text
 60.size 0.4                    # optional: the height of a letter in metres (0.3)
 ```
+
+The words in a world label are fixed. Substitution displays numbers.
+For changing words, keep the letters as numbers in world values and
+convert them to text inside the rule each tick. For instance, if
+`letter` runs from 0 to 5 then `"ABCDEF"[w.value("letter")]` gives
+the letter to put in a [button caption](#pointer-buttons-and-text).
+Make the button do something when pressed, such as selecting that
+letter. For a permanent display with no click action you can move
+small bars into letter shapes. See [the guess history in Vault 9](milestones/night-4-authors/strict/09/game/rules/midas.ts).
 
 The centre of the text is the label's position. For `n` displayed
 characters of height `h`, allow a rectangle of height `h` and width
@@ -499,6 +552,12 @@ at height 26 require width 152. Width 140 fits 11. After the tick,
 `hint` is that narrow. It still shows the full stored text. Check the
 longest score and both endings as well as the opening screen.
 
+Leave a visible gap between neighbouring controls. Two pixels at the
+640 × 360 view separate two buttons of the same colour. A caption
+can fit its button and still hide the ball or a score beneath it.
+Inspect the exact frame that first shows a win or loss. Keep the
+last action and its consequence visible together.
+
 See the [menu game](../games/menu/rules/menu.ts) and its [pointer recording](../games/menu/pointer.log).
 
 ### Sound
@@ -511,7 +570,7 @@ rule("bell", w => {
 });
 ```
 
-Every call plays once. The host plays for both windows during local multiplayer. Calls in a failed tick produce no sound. Requesting an undeclared name fails the tick in a world file. Windowless commands list each request in order, for example `sound 15 bell` means the rule saw `world.tick === 15`. Films are silent. See [the two-note example](../scenes/sound/) and [its generator](../scenes/sound/make.py).
+Every call plays once. The host plays for both windows during local multiplayer. Calls in a failed tick produce no sound. Requesting an undeclared name fails the tick in a world file. Windowless commands list each request in order, for example `sound 15 bell` means the rule saw `world.tick === 15`. Ordinary `film` videos are silent. A cue from tick 15 belongs with picture 16, after that step. The `highlight` command can include game audio. See [the two-note example](../scenes/sound/) and [its generator](../scenes/sound/make.py).
 
 ### Dust and sparks
 
