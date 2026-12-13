@@ -1621,7 +1621,8 @@ Median of 10 first playable pairs 289.348963395 s
 python3 -B docs/milestones/night-4-authors/score.py new
 new 10/10 cold replay pairs
 python3 -B docs/milestones/night-4-authors/starts.py new
-Original two log launches were the scored pair for 5/10 games
+First two named launches proved the pair for 4/10 games
+First launch per proof filename proved the pair for 5/10 games
 python3 -B docs/milestones/night-4-authors/captions.py new --earliest
 new earliest 20 runs matched, 12452 ticks, 20169 control appearances, 0 clip warnings
 python3 -B docs/milestones/night-4-authors/captions.py new
@@ -1634,11 +1635,17 @@ versions. Silencing any required player denied victory. The two
 multiplayer games also passed both outcomes in separate host and guest
 windows. These used recorded input. No human played or rated the games.
 
-The stricter first two launch metric misses nine. Four authors used
-at least one short or unsuccessful probe, and the first bakery route
-lost. The one-session score includes this iteration. With a one, three
-or six tick hesitation in the middle of the winning input, 9, 9 and 7
-games still won. The remainder ran out of recorded play time.
+The stricter count misses nine. The first version counted the first
+use of each proof filename. The round critic found that this omitted
+Reedlight’s four-tick `check.log` at line 44 of [its tape](night-4-authors/new/09/wire.jsonl).
+Counting every named launch in order gives four pairs, rooms 02, 05,
+07 and 08. Neither rate describes human play.
+
+With a one, three or six tick hesitation in the middle of the winning
+input, 9, 9 and 7 games still won before the measured deadline.
+[Keeping the controls unchanged for another 660 ticks](night-4-authors/after_wait.py)
+resolved all three late ascents in Pearl Run. Luna Duo still needed
+a catch, and Reedlight still needed a photo of the goldfinch.
 
 I checked [each mechanic](night-4-authors/challenge.py) independently.
 For example, the last 120 poses in Last Chime showed equal opposing

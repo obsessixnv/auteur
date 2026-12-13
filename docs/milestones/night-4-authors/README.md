@@ -177,8 +177,9 @@ the author's submission and the full record of the defect.
 
 [See the ten games, films and author notes](new/README.md) or inspect
 [the verification output](new/d5.txt). All ten first authors delivered
-both endings. Five had already demonstrated both in their first two
-named recording launches.
+both endings. Four demonstrated both on the first two launches with
+a named input. Five did so on the first launch of each eventual proof
+file, a different count because an earlier preview may have another name.
 
 [All ten sentences](new-briefs.txt) were committed at `a9bbf94`
 before the first invitation. [The timing check](timing.py) compares
@@ -192,7 +193,10 @@ game. That attempt includes their first launch, any mistakes and
 any revisions before they return it. The agent can test a move or
 preview a picture without finishing the game. [The launch count](starts.py)
 reports those partial runs along with rejected game files and the
-stricter count whose very first win and loss launches both succeeded.
+stricter count using the first two launches with any named input.
+In Reedlight the first was a four-tick preview with `check.log`.
+[The follow-up](after_wait.py) checks this ordering against the tapes and
+continues the unfinished hesitation runs for another eleven seconds.
 A second author never steps in for a failed game.
 
 Use `new` in the verification commands above. Run these additional checks
@@ -200,6 +204,7 @@ from the repository root in the same environment.
 
 ```sh
 python3 -B docs/milestones/night-4-authors/starts.py new
+python3 -B docs/milestones/night-4-authors/after_wait.py
 python3 -B docs/milestones/night-4-authors/check_text.py
 python3 -B docs/milestones/night-4-authors/keyboard.py new
 python3 -B docs/milestones/night-4-authors/challenge.py

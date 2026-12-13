@@ -169,18 +169,19 @@ new 10 won earliest 1 6 3+right delivered 1 6 3+right
 new 10 lost earliest 1 5 3+right delivered 1 5 3+right
 
 python3 -B starts.py new
-Room launches nonzero requests errors revisions first-win-log first-lose-log first-pair
-01       14       1       99      0         3          lost           lost      False
-02        7       0       47      0         2           won           lost       True
-03        8       0       60      0         2          none           lost      False
-04       13       0      143      0         4          none           none      False
-05       11       0       69      0         2           won           lost       True
-06       17       0      155      0         4          none           none      False
-07       10       0       87      0         3           won           lost       True
-08        8       0       58      0         2           won           lost       True
-09       12       0       75      0         5           won           lost       True
-10       10       1       73      0         4          none           lost      False
-Original two log launches were the scored pair for 5/10 games
+Room launches nonzero requests errors revisions first two named inputs (line:log/result) chronological by-filename
+01       14       1       99      0         3     14:lose.log/lost      25:win.log/lost         False       False
+02        7       0       47      0         2       10:win.log/won     35:lose.log/lost          True        True
+03        8       0       60      0         2       1:win.log/none       20:win.log/won         False       False
+04       13       0      143      0         4      10:win.log/none       33:win.log/won         False       False
+05       11       0       69      0         2        8:win.log/won     21:lose.log/lost          True        True
+06       17       0      155      0         4     27:lose.log/none      74:win.log/none         False       False
+07       10       0       87      0         3       17:win.log/won     36:lose.log/lost          True        True
+08        8       0       58      0         2        8:win.log/won     25:lose.log/lost          True        True
+09       12       0       75      0         5    44:check.log/none       59:win.log/won         False        True
+10       10       1       73      0         4       1:win.log/none        5:win.log/won         False       False
+First two named launches proved the pair for 4/10 games
+First launch per proof filename proved the pair for 5/10 games
 
 python3 -B challenge.py
 01 minimum visible mouse-to-beam gaps in metres 0.4443 0.4513 lost to each lamp on separate runs, no victory on theft alone
@@ -199,3 +200,14 @@ python3 -B duo.py 4 8
 04 lost 287 e85cf8d2585e6f63 both windows, every held action and replay match
 08 won 438 2bad03698802f70e both windows, every held action and replay match
 08 lost 421 8b86c8137b03a3db both windows, every held action and replay match
+
+python3 -B after_wait.py
+First two named launches include Reedlight's four-tick preview at wire line 44
+04 +6 tick 521 9ba291c72d95003c -> tick 1181 5cbf3d7c18e02162 playing, two catches and one fall
+05 +1 with scheduled release 693b34d11a3f6c4a won
+05 +1 tick 933 c6fecb704dae2312 -> tick 1593 693b34d11a3f6c4a won, nine pearls at home
+05 +3 with scheduled release 39656dc6f1a92d28 won
+05 +3 tick 935 3033dcc00cdd7597 -> tick 1595 39656dc6f1a92d28 won, nine pearls at home
+05 +6 with scheduled release 760b28c5f2685f7a won
+05 +6 tick 938 33d9737a3d52beb3 -> tick 1598 760b28c5f2685f7a won, nine pearls at home
+09 +6 tick 366 f267dcecd266299f -> tick 1026 cc2a445c1ee803a0 playing, two species, missing goldfinch
