@@ -1,0 +1,8 @@
+{
+  "room": "first/10",
+  "brief": "Make a marble game where the player tips the board to roll through two gates in order and into a cup without falling over an edge.",
+  "guide_sha256": "912127f0b57992ae1b303d5a06462671195d6d7cd2da2c8c9c13cb5c5ebb37d8",
+  "revision": "1330df38c7d2dad5e13b4e7417131c1d819fa75b",
+  "started_ns": 226322694937277,
+  "utc": "2026-12-13T00:42:28Z"
+}

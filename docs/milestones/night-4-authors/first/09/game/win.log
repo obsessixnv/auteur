@@ -1,0 +1,50 @@
+# Pier Post. Player 1 clicks the three port buttons.
+0 1 +pointer_inside +pointer_y=311
+76 1 +pointer_x=320
+90 1 +pointer_down +pointer_click
+91 1 -pointer_click
+96 1 -pointer_down
+184 1 +pointer_x=120
+198 1 +pointer_down +pointer_click
+199 1 -pointer_click
+204 1 -pointer_down
+286 1 +pointer_x=520
+300 1 +pointer_down +pointer_click
+301 1 -pointer_click
+306 1 -pointer_down
+386 1 +pointer_x=320
+400 1 +pointer_down +pointer_click
+401 1 -pointer_click
+406 1 -pointer_down
+482 1 +pointer_x=520
+496 1 +pointer_down +pointer_click
+497 1 -pointer_click
+502 1 -pointer_down
+581 1 +pointer_x=120
+595 1 +pointer_down +pointer_click
+596 1 -pointer_click
+601 1 -pointer_down
+669 1 +pointer_x=120
+683 1 +pointer_down +pointer_click
+684 1 -pointer_click
+689 1 -pointer_down
+755 1 +pointer_x=520
+769 1 +pointer_down +pointer_click
+770 1 -pointer_click
+775 1 -pointer_down
+841 1 +pointer_x=320
+855 1 +pointer_down +pointer_click
+856 1 -pointer_click
+861 1 -pointer_down
+918 1 +pointer_x=120
+932 1 +pointer_down +pointer_click
+933 1 -pointer_click
+938 1 -pointer_down
+995 1 +pointer_x=320
+1009 1 +pointer_down +pointer_click
+1010 1 -pointer_click
+1015 1 -pointer_down
+1070 1 +pointer_x=520
+1084 1 +pointer_down +pointer_click
+1085 1 -pointer_click
+1090 1 -pointer_down
