@@ -21,6 +21,33 @@ def setting(text):
     return name,int(amount or "1")
 
 
+def text_packets(path):
+    # WindowInput drains at most sixteen characters or commands. A click
+    # or Enter ends a packet. Check the effective held state after all
+    # the changes for a given tick and player, including releases.
+    from itertools import groupby
+    active={}
+    for tick, changes in groupby(terms(path),key=lambda row:int(row[0])):
+        for _,p,*actions in changes:
+            held=active.setdefault(p,{})
+            for token in actions:
+                name,value=setting(token[1:])
+                if name=="pointer_click" or re.fullmatch("text_[0-9]+",name):
+                    if token.startswith("-"):
+                        held.pop(name,None)
+                    else:
+                        held[name]=value
+        for p,held in active.items():
+            text={k:v for k,v in held.items() if k.startswith("text_")}
+            if not text:
+                continue
+            assert "pointer_click" not in held and len(text)<=16,(tick,p,held)
+            assert set(text)=={f"text_{i}" for i in range(len(text))},(tick,p,text)
+            for name,code in text.items():
+                if code==-2:
+                    assert name==f"text_{len(text)-1}",(tick,p,text)
+
+
 def binding(game, log):
     names={setting(b) for _,b in terms(game/"play.keys")}
     players=set()
@@ -37,11 +64,18 @@ def binding(game, log):
             elif key in ("pointer_x","pointer_y"):
                 assert 0<amount<(640 if key=="pointer_x" else 360),(key,amount)
             elif re.fullmatch("text_[0-9]+",key):
-                assert 0<amount<=0x10ffff
+                if amount in (-1,-2):
+                    # Backspace and Enter are key events, never scalars.
+                    assert key in {f"text_{s}" for s in range(16)}
+                else:
+                    assert 0<amount<=0x10ffff
+                    assert amount>=32 and not 127<=amount<=159 and not 0xd800<=amount<=0xdfff
             else:
                 assert (key,amount) in names,(game,log,t,key,amount)
             players.add(int(p))
             used.add(key)
+    if any(re.fullmatch("text_[0-9]+",key) for key in used):
+        text_packets(game/log)
     return players, sorted(used)
 
 

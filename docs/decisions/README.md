@@ -73,3 +73,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0067](0067-jubilee.md) | Measure a full tick, four animated hikers and 500 moving bodies through synchronous 1080p readback. |
 | [0068](0068-readback.md) | Reuse the GPU staging buffer and two returned CPU allocations across frames. |
 | [0069](0069-instances.md) | Share identical geometry and materials and preserve the order of overlapping instances. |
+| [0070](0070-unseen.md) | Freeze the unseen briefs and distinguish one author per game from immediate success on the first input files. |

@@ -72,6 +72,18 @@ def earliest(rows):
     return min(result)
 
 
+def frozen_new_briefs(commit, names):
+    # The ten sentences must already be in the history seen by every
+    # author. Compare the entire ordered list, including later rooms.
+    def original(name):
+        path=(HERE/name).relative_to(ROOT).as_posix()
+        return sp.check_output(["git","show",f"{commit}:{path}"],cwd=ROOT,text=True).splitlines()
+    assert original("new-briefs.txt")==names
+    normalize=lambda s:" ".join(re.findall(r"\w+",s.casefold()))
+    prompts={normalize(s) for s in names}
+    assert len(prompts)==10 and not prompts.intersection(map(normalize,original("first-briefs.txt")))
+
+
 def audit(batch,originals):
     source="new-briefs.txt" if batch=="new" else "first-briefs.txt"
     briefs=(HERE/source).read_text().splitlines()
@@ -79,6 +91,7 @@ def audit(batch,originals):
     offsets=[]
     times=[]
     guides=set()
+    commits=set()
     print("Room  winning reply  losing reply  first pair  revision      same as submitted")
     for i,brief in enumerate(briefs,1):
         home=HERE/batch/f"{i:02}"
@@ -86,6 +99,9 @@ def audit(batch,originals):
         assert meta["room"]==f"{batch}/{i:02}" and meta["brief"]==brief
         rev=meta["revision"]
         assert re.fullmatch("[0-9a-f]{40}",rev)
+        if batch=="new" and rev not in commits:
+            frozen_new_briefs(rev,briefs)
+        commits.add(rev)
         guide=sp.check_output(["git","show",rev+":docs/game-author.md"],cwd=ROOT)
         assert sha(guide)==meta["guide_sha256"]
         guides.add(sha(guide))
@@ -103,6 +119,9 @@ def audit(batch,originals):
         same=code==published["delivered_revision"]
         print(f"{i:02}    {won/1e9:11.5f}    {lost/1e9:10.5f}  {when/1e9:10.5f}  {code[:12]}  {same}")
         times.append(when)
+    if batch=="new":
+        assert len(commits)==1
+        print("All ten unseen briefs frozen before dispatch at",next(iter(commits)))
     assert len(guides)==1
     print("Guide SHA256",guides.pop())
     print("Spread of UTC start minus monotonic start (UTC rounded to seconds)",

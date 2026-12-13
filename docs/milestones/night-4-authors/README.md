@@ -3,7 +3,9 @@
 [Open the first games, results and films](first/README.md) ·
 [Check the original timing and early builds](first/d3.txt) ·
 [See the new games from the same ten briefs](repeat/README.md) ·
-[Check the second run](repeat/d4.txt).
+[Check the second run](repeat/d4.txt) ·
+[Open the ten unseen briefs and playable results](new/README.md) ·
+[Check the third run](new/d5.txt).
 
 Each line of [the first list](first-briefs.txt) is one brief. An author
 receives only their own sentence and the same administrative instructions.
@@ -170,3 +172,47 @@ with 29.27 centimetres outside the berth. A separate copy projects the
 hull onto both dock axes before counting time at rest. It rejects this
 route and keeps the original win and loss. This preserves the trial,
 the author's submission and the full record of the defect.
+
+## Ten unseen briefs
+
+[All ten sentences](new-briefs.txt) were committed at `a9bbf94`
+before the first invitation. [The timing check](timing.py) compares
+their order and spelling with that commit for every author. It also
+checks that the new sentences share no exact prompt with the first
+ten after removing case, spaces and punctuation differences. Human
+review of the briefs still matters for originality.
+
+One author has one room and one attempt to turn the brief into a
+game. That attempt includes their first launch, any mistakes and
+any revisions before they return it. The agent can test a move or
+preview a picture without finishing the game. [The launch count](starts.py)
+reports those partial runs along with rejected game files and the
+stricter count whose very first win and loss launches both succeeded.
+A second author never steps in for a failed game.
+
+Use `new` in the verification commands above. Run these additional checks
+from the repository root in the same environment.
+
+```sh
+python3 -B docs/milestones/night-4-authors/starts.py new
+python3 -B docs/milestones/night-4-authors/check_text.py
+python3 -B docs/milestones/night-4-authors/keyboard.py new
+python3 -B docs/milestones/night-4-authors/challenge.py
+python3 -B docs/milestones/night-4-authors/duo.py 4 8
+```
+
+[Keyboard reconstruction](keyboard.py) works backwards through key names.
+It finds a set of keys whose complete output gives each recorded held
+state, then applies the table forwards to check that result. The numbers
+after each version give the maximum keys held per seat and the number
+of seat changes with at least one key held. Mouse and text input have
+separate event checks. The command keeps a list of supported physical key
+names for these games. A new keyboard layout may need a new entry.
+
+[The extra challenges](challenge.py) leave the submitted files intact.
+For example, the bakery check uses the positions and rotations of the
+mouse and beams on every tick. The curling check measures the stones
+after the slide. The [two-window trial](duo.py) gives each player a
+separate process and checks both scores, every held input and the replay.
+All window tests here use scripted players. None measures how easily
+a new human player understands a game.
