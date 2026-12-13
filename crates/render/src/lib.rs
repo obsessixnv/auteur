@@ -99,6 +99,7 @@ mod letters;
 mod play;
 mod skin;
 mod style;
+mod surfaces;
 mod window_input;
 pub use window_input::WindowInput;
 mod sound;
@@ -457,6 +458,9 @@ impl Stage {
         let sky = style::light(world);
         let mut camera = world.spawn((
             Camera3d::default(),
+            // Indirect instance compaction uses an atomic counter. Draw
+            // identical meshes in their preassigned slots even on ties.
+            bevy::render::view::NoIndirectDrawing,
             sky,
             bevy::light::ShadowFilteringMethod::Gaussian,
             // Nothing that adds noise or needs a table of colours.
@@ -509,6 +513,7 @@ impl Stage {
             .draw(world, &scene.effects, looks.tick.unwrap_or_default());
         let covered = self.skins.draw(world, bodies, &looks);
         let mut seen = Vec::with_capacity(scene.bodies.len());
+        let mut batch = surfaces::Batch::default();
         for (body, state) in scene.bodies.iter().zip(bodies) {
             assert_eq!(body.id, state.id, "bodies are in stable-ID order");
             if covered.contains(&body.id) {
@@ -540,22 +545,7 @@ impl Stage {
                 }
                 world.despawn(entity);
             }
-            let mesh: Mesh = if let Some(model) = model {
-                model_mesh(model)
-            } else {
-                match body.shape {
-                    Shape::Box([x, y, z]) => Cuboid::new(x, y, z).into(),
-                    Shape::Ball(r) => Sphere::new(r).mesh().uv(32, 18),
-                    Shape::Capsule { radius, length } => Capsule3d::new(radius, length).into(),
-                }
-            };
-            let mesh = world.resource_mut::<Assets<Mesh>>().add(mesh);
-            let material = world
-                .resource_mut::<Assets<StandardMaterial>>()
-                .add(style::material(desired.colour, desired.roughness));
-            let entity = world
-                .spawn((Mesh3d(mesh), MeshMaterial3d(material), transform))
-                .id();
+            let entity = batch.spawn(world, desired, model.map(AsRef::as_ref), transform);
             self.drawn.insert(body.id, (entity, desired));
         }
         let gone: Vec<u64> = (self.drawn.keys().copied())
