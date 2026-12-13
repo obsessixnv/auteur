@@ -10,6 +10,7 @@ Each title opens the author's controls and notes. Times include both cold MCP ou
 | [04 · Six Suns](04/NOTES.md) | 199.52 | 360, 18 | 360, 17 | [film](04/win.mp4) · [files](04/game/) · [tape](04/wire.jsonl) · [hashes](04/score.json) |
 | [05 · Star Echo](05/NOTES.md) | 238.27 | 1920, 5 | 420, 0 | [film](05/win.mp4) · [files](05/game/) · [tape](05/wire.jsonl) · [hashes](05/score.json) |
 | [06 · Tern / 06](06/NOTES.md) | 266.12 | 300, 40 | 300, 0 | [film](06/win.mp4) · [files](06/game/) · [tape](06/wire.jsonl) · [hashes](06/score.json) |
+| [07 · Chimney Chase](07/NOTES.md) | 201.85 | 195, 24 | 225, 23 | [film](07/win.mp4) · [files](07/game/) · [tape](07/wire.jsonl) · [hashes](07/score.json) |
 
 ## 01. Wicklight
 
@@ -82,3 +83,15 @@ A single burn costs fuel every tick. The lander passed on the pad with 40% reser
 A collision can already have slowed a body by the time the rule reads its contacts. The author saved the pre-impact velocities to judge the incoming landing.
 
 [![Tern / 06 in play](06/view.png)](06/win.mp4)
+
+## 07. Chimney Chase
+
+> Make a turn-based rooftop race against a rival where the player chooses when to sprint and when to recover on the way to the last chimney.
+
+Energy runs out after two consecutive sprints. Recovering on weak wind turns let the player reach 24 while the rival was at 21. A different sequence finished 23–24. The rival wins ties.
+
+**Authoring notes**
+
+The recovery caption clipped. Shortening it and checking the 640 × 360 view solved it. The author wanted a width and clipping rule.
+
+[![Chimney Chase in play](07/view.png)](07/win.mp4)
