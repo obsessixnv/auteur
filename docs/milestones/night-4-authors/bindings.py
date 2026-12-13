@@ -49,8 +49,26 @@ def silence(batch,index):
     home=HERE/batch/f"{int(index):02}"
     game=home/"game"
     item=json.loads((home/"score.json").read_text())["observed"]["won"]
-    members,actions=binding(game,"win.log")
+    deny_per_member(batch,home,game,item)
     binding(game,"lose.log")
+
+
+def silence_first(batch,index):
+    from score import candidates, restored
+    home=HERE/batch/f"{int(index):02}"
+    _,code,pair=candidates(home)[0]
+    rows=[json.loads(line) for line in (home/"wire.jsonl").read_text().splitlines()]
+    for answer,item in pair.items():
+        launch=next(r["launch"] for r in rows if r["channel"]==item["pid"] and "launch" in r)
+        with restored(launch,code) as game:
+            if answer=="won":
+                deny_per_member(batch+"-earliest",home,game,item)
+            else:
+                binding(game,item["input"])
+
+
+def deny_per_member(batch,home,game,item):
+    members,actions=binding(game,"win.log")
     assert members
     observed=[]
     program=Path(os.environ.get("ENG",ENG)).resolve()
@@ -70,5 +88,9 @@ def silence(batch,index):
 
 
 if __name__=="__main__":
-    for n in sys.argv[2:] or range(1,11):
-        silence(sys.argv[1],n)
+    if not __debug__:
+        raise RuntimeError("Run with assertions enabled")
+    args=[s for s in sys.argv[1:] if s!="--earliest"]
+    verify=silence_first if "--earliest" in sys.argv else silence
+    for n in args[1:] or range(1,11):
+        verify(args[0],n)

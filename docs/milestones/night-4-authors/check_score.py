@@ -22,6 +22,23 @@ def attack():
             return candidates(dest)
 
         assert write(rows)
+        backdated=[dict(r,ns=1) if "reply" in r and "outcome won" in r["reply"] else r for r in rows]
+        for kind,bad in [("backdated reply",backdated),("repeated launch",[rows[0],*rows]),
+                         ("response after exit",[*rows,dict(rows[1],ns=rows[-1]["ns"]+10)])]:
+            try:
+                write(bad)
+            except ValueError:
+                print(kind,"rejected")
+            else:
+                raise RuntimeError(kind+" accepted")
+        stripped=json.loads(json.dumps(rows))
+        for row in stripped:
+            if "launch" in row:
+                files=row["launch"]["files"]
+                files.pop("play.keys",None)
+                row["launch"]["revision"]=revision(files)
+        assert not write(stripped)
+        print("missing play keys rejected")
         assert not write(row for row in rows if channels[row["channel"]] != "lose.log")
         print("one outcome rejected")
         assert not write(dict(row, exit=1) if "exit" in row else row for row in rows)

@@ -5,6 +5,7 @@ Add --collect while the original local rooms and their tapes still exist.
 """
 from pathlib import Path
 import base64
+from contextlib import contextmanager
 import tempfile
 import json
 import re
@@ -32,7 +33,16 @@ def decode(row):
 def candidates(directory):
     """Only cold channels with successful exits. Use the actual tool replies."""
     tape = [json.loads(line) for line in (directory/"wire.jsonl").read_text().splitlines()]
-    exits = {row["channel"]:row["exit"] for row in tape if "exit" in row}
+    exits, latest = {}, {}
+    for row in tape:
+        pid,ns=row["channel"],row["ns"]
+        if type(ns) is not int or ns<=latest.get(pid,0):
+            raise ValueError(f"non-monotonic timestamps in child {pid}")
+        if pid in exits or ("launch" in row) != (pid not in latest):
+            raise ValueError(f"out-of-order launch or exit in child {pid}")
+        latest[pid]=ns
+        if "exit" in row:
+            exits[pid]=row["exit"]
     launches, requests = {}, {}
     samples = defaultdict(dict)
     for row in tape:
@@ -58,6 +68,10 @@ def candidates(directory):
             if result and end and int(end[1])>0:
                 data = launches[pid]
                 assert revision(data["files"]) == data["revision"]
+                files=data["files"]
+                if not (files.get("play.keys") and files.get("game.world")
+                        and any(k.startswith("rules/") and k.endswith(".ts") for k in files)):
+                    continue
                 name = data["input"]
                 if name not in ("win.log","lose.log"):
                     continue
@@ -102,6 +116,24 @@ def replay(game,record,program):
     return (outcome[1],outcome[2],int(end[1]),end[2])
 
 
+@contextmanager
+def restored(launch,code):
+    """Reconstruct only the files on the tape, inside a fresh directory."""
+    with tempfile.TemporaryDirectory(dir=ROOT/"target") as folder:
+        game = Path(folder)
+        for name,data in launch["files"].items():
+            dest = (game/name).resolve()
+            if not dest.is_relative_to(game):
+                raise ValueError(f"Outside the game: {name}")
+            dest.parent.mkdir(parents=True,exist_ok=True)
+            if isinstance(data,str):
+                dest.write_bytes(data.encode("utf8"))
+            else:
+                dest.write_bytes(base64.b64decode(data["base64"], validate=True))
+        assert revision(version(game))==code
+        yield game
+
+
 def replay_earliest(directory, sample, program):
     """Materialize the recorded launch files, even for superseded versions."""
     _, code, pair = sample
@@ -112,18 +144,7 @@ def replay_earliest(directory, sample, program):
         launch = next(row["launch"] for row in tape
                       if "launch" in row and row["channel"]==item["pid"])
         assert code==revision(launch["files"])
-        with tempfile.TemporaryDirectory(dir=ROOT/"target") as folder:
-            game = Path(folder)
-            for name,data in launch["files"].items():
-                dest = (game/name).resolve()
-                if not dest.is_relative_to(game):
-                    raise ValueError(f"Outside the game: {name}")
-                dest.parent.mkdir(parents=True,exist_ok=True)
-                if isinstance(data,str):
-                    dest.write_bytes(data.encode("utf8"))
-                else:
-                    dest.write_bytes(base64.b64decode(data["base64"], validate=True))
-            assert revision(version(game))==code
+        with restored(launch,code) as game:
             observed = replay(game,item,program)
             assert observed==(answer,item["score"],item["ticks"],item["state"]), (observed,item)
 
@@ -156,6 +177,8 @@ def check(directory,program):
 
 
 def main():
+    if not __debug__:
+        raise RuntimeError("Run with assertions enabled")
     args = sys.argv[1:]
     collecting = "--collect" in args
     args = [a for a in args if a!="--collect"]
