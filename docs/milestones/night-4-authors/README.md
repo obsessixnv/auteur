@@ -1,5 +1,7 @@
 # Sentence to playable
 
+[Open the first games, results and films](first/README.md).
+
 Each line of [the first list](first-briefs.txt) is one brief. An author
 receives only their own sentence and the same administrative instructions.
 Every invitation uses a new agent with no inherited conversation. Authors
