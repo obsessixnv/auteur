@@ -3,6 +3,7 @@
 use judges::Watch;
 use kernel::{BodyKind, Edit, InputLog, Kernel};
 use std::collections::BTreeMap;
+use std::fmt::Write as _;
 use std::path::Path;
 
 fn trial(sign: i32, powered: bool) -> f32 {
@@ -54,6 +55,7 @@ fn trial(sign: i32, powered: bool) -> f32 {
     let mut rules = script::Rules::load(&rules).unwrap();
     let mut k = Kernel::new(scene);
     k.keep_edits();
+    let mut trace = format!("0 {:016x}\n", k.state_hash());
     let mut watch = Watch::new();
     let (mut low, mut upright, mut deflection, mut settled, mut speed, mut slide) =
         (2.0_f32, 1_f32, 0_f32, 0_f32, 0_f32, 0_f32);
@@ -86,6 +88,7 @@ fn trial(sign: i32, powered: bool) -> f32 {
         if !powered {
             continue;
         }
+        writeln!(trace, "{} {:016x}", k.tick(), k.state_hash()).unwrap();
         let torques = k.motor_torques();
         assert_eq!(torques.len(), motor_limits.len());
         for (n, v) in torques {
@@ -168,6 +171,11 @@ fn trial(sign: i32, powered: bool) -> f32 {
             "{r}"
         );
     }
+    // Compare every tick in the same CI job that checks the scale worlds.
+    let traces = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/scale");
+    std::fs::create_dir_all(&traces).unwrap();
+    let side = if sign > 0 { "right" } else { "left" };
+    std::fs::write(traces.join(format!("brace-{side}.txt")), trace).unwrap();
     low
 }
 

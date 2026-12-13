@@ -252,3 +252,29 @@ test result: FAILED. 6 passed; 1 failed
 
 [0041](../decisions/0041-input-admission.md) is provisional, chosen
 unattended. Undo by restoring the client, host and queue from `cbea235`.
+
+### Round 1 replay follow-up
+
+**Sceptic.** Passing the standing checks on all three systems hid two
+different final states. In [the first hosted run](https://github.com/obsessixnv/auteur/actions/runs/49044730448)
+macOS differed for the rightward push and Windows for the leftward push.
+Five cold Linux runs agreed. Changing only the angle library diverged at
+tick 30. Moved the servo spring calculation to Bevy's portable angle path,
+kept the same torque and judge limits, and refreshed the [film](night-4-films/brace.mp4).
+The earlier numerical results above describe the original trial.
+
+```text
+cargo test --workspace --locked --test brace --test motor --test party --no-fail-fast -- --nocapture
+7 passed
+right 1800 22a4d20da334f4d5, left 1800 848717009ad179cf
+pass foot_sliding 71: worst 0.0479 m/s at tick 623, tolerance 0.05 m/s, measured at 1799 of 1800 ticks
+eng film, same A1 command, 1801 pictures, mean 15.8 ms
+ok tick 1800 hash 22a4d20da334f4d5
+```
+
+All 1,801 tick hashes for each direction now match locally under the
+system, widened and libm angle routines. The CI comparison detected a
+deliberate edit to tick 50 in a disposable copy. The hosted check is
+pending. [0042](../decisions/0042-motor-math.md) is provisional, chosen
+unattended. Undo by restoring the motor adapter and joint setup from
+`474196b` and keeping the cross-system check.

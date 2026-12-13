@@ -285,7 +285,7 @@ fn build_app(scene: &Scene) -> App {
             // Interpolation is for rendering and reads real-time clocks.
             .disable::<PhysicsInterpolationPlugin>(),
     );
-    crate::motor::add_contacts(&mut app);
+    crate::motor::add_systems(&mut app);
     crate::motor::configure(app.world_mut(), scene);
     app.insert_resource(Gravity(Vec3::from_array(scene.gravity)));
     app.insert_resource(SubstepCount(scene.substeps.count()));
@@ -375,7 +375,7 @@ fn spawn_joint(world: &mut World, j: &SceneJoint) {
                 .with_angle_limits(limits[0], limits[1]);
             if let Some(m) = j.motor {
                 hinge.motor = m.servo(dt);
-                e.insert(JointForces::new());
+                e.insert((JointForces::new(), m));
             }
             e.insert(hinge)
         }
@@ -418,12 +418,10 @@ fn apply_edit(world: &mut World, edit: &Edit, scene: &Scene) {
         }
         Edit::Motor(id, angle, speed) => {
             let e = entity_of(world, *id).unwrap();
-            let body = {
-                let mut j = world.get_mut::<RevoluteJoint>(e).unwrap();
-                j.motor.target_position = *angle;
-                j.motor.target_velocity = *speed;
-                j.body2
-            };
+            let body = world.get::<RevoluteJoint>(e).unwrap().body2;
+            let mut m = world.get_mut::<crate::Motor>(e).unwrap();
+            m.angle = *angle;
+            m.speed = *speed;
             wake(world, body);
         }
         Edit::Body(b) => spawn_body(world, b),
