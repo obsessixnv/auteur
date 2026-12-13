@@ -2049,3 +2049,57 @@ chosen unattended. Undo 0077 by using the fixed lobby and removing the
 optional local seat module. Undo 0078 by removing the soak example
 and wire driver. Undo 0080 by removing the offline verifier, reference
 snapshot option and cutaway film example.
+
+### Independent review of round 6
+
+The fresh critic inspected `eadf6f8..a350b2c`. Both authored deliveries
+reached the reported hashes. Three film digests, the workspace totals
+and all 61 network checkpoints reproduced. All six jobs at
+[85ec6be](https://github.com/obsessixnv/auteur/actions/runs/49088589195)
+passed, including the second Windows rendering run.
+
+**Weakest result, A5.** Moving the floor leaves the initial grip
+unchanged. The critic moved the 20 kg box forward 11 mm and both
+carriers fell. I reproduced a drop at 20 mm. Filed the [positions,
+commands and acceptance checks](night-4-load-offset.md). The original
+tests still pass. The off-centre pickup is open and takes priority
+in round 7.
+
+**E5 evidence fixed.** A jump of 3,603 views during 3,600 ticks, a
+contact count of 99,999,999,999 and nearly ten billion metres of travel
+all passed the old offline checker. Reproduced each substitution.
+Require the exact view count for each connection and reconstruct
+motion and contacts in an independent process. All 305 distances and
+61 counts matched the unedited hour. The checker now refuses even
+a single extra view, 0.1 m or one extra contact.
+
+**E5 transport.** The critic killed a guest in the short run and the
+test reported a disconnect. A process crash still fails the timed
+test. The separate [read interruption test](night-4-soak/README.md#losing-a-process-in-the-middle-of-input-collection)
+now proves an opt-in host can continue with three guests and accept
+a replacement. The departing process exits with status 86 after
+sending game packets but before its receipt. Repeated 12 times
+with the same final state. A late read on the old connection
+cannot release the new one. The window lobby remains fixed.
+
+```text
+target/debug/examples/soak --activity
+sha256sum (independent activity and recorded activity)
+bc2168786da084f8abab522f1c5c1ddb3af88aa67962f676bc72aaf7fa371cda
+python3 -B docs/milestones/night-4-soak/test_check.py -v
+Ran 8 tests in 0.214s
+OK
+cargo test --locked -p net --lib --test rejoin -- --nocapture
+12 passed and 2 passed, 0 failed, 0 ignored
+P4 exited 86 before receipt, P2/3/5 continued, P4 [7,8,0,0,-6,-7,-8], all four and replay d14bc86d2d878a41
+cargo test --workspace --locked --test local --test jitter --test m5 -- --nocapture
+13 passed, 0 failed, 0 ignored
+target/debug/examples/soak --smoke
+SMOKE PASS digest=26bd32947af01bdf replay from tick 0 through 7320 hash=e0bc59828e948234
+```
+
+[0081](../decisions/0081-motion-replay.md) and
+[0082](../decisions/0082-interrupted-input.md) are provisional, chosen
+unattended. Undo 0081 by removing the activity mode and supplemental
+comparisons. Undo 0082 by giving connection-loss handling back to the
+socket owner. The original hour and all failure records are retained.
