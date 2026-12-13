@@ -2261,3 +2261,11 @@ python3 -B docs/milestones/night-4-rack/test_replay.py -v
 Ran 2 tests in 22.163s
 OK
 ```
+
+**Workspace after round 7** (private audio sink, before the next gait changes).
+
+```text
+cargo test --workspace --locked --no-fail-fast -- --include-ignored --nocapture
+263 passed 0 failed 0 ignored
+real 8m46.883s
+```
