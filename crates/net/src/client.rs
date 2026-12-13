@@ -130,8 +130,12 @@ impl Client {
         // replay a whole loading screen of identical stick samples.
         let local = holds.of(1);
         let edge = self.recent.back().is_some_and(|last| *last != local);
-        if self.number == 0 && !edge {
-            self.recent.clear();
+        // A whole short gesture fits in a packet, up to and including
+        // its release. If its start already fell outside the window,
+        // preserve only the two sides of the edge. Replaying a truncated
+        // gesture invents extra movement from the loading screen.
+        if self.number == 0 && edge && self.recent.len() == INPUTS_PER_PACKET {
+            self.recent.drain(..self.recent.len() - 1);
         }
         self.recent.push_back(local);
         if self.recent.len() > INPUTS_PER_PACKET {
@@ -139,8 +143,15 @@ impl Client {
         }
         // A local peer already knows its seat from setup. Sample the
         // first tick, including a press during the other windows' startup.
-        if self.number == 0 && self.player.is_none() && !edge && !self.line.is_local() {
-            return self.receive(now);
+        if self.number == 0 && !edge && !self.line.is_local() {
+            // No movement on a loading screen. Admit continuous
+            // input in the frame that brings a complete world AND a
+            // usable sample, even when the channels arrive out of order.
+            self.receive(now)?;
+            if self.world.is_none() || self.newest.is_none() {
+                return Ok(());
+            }
+            self.recent.drain(..self.recent.len() - 1);
         }
         let first = if self.number == 0 {
             0
