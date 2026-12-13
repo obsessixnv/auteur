@@ -1,0 +1,134 @@
+{
+  "asset": {
+    "version": "2.0"
+  },
+  "scene": 0,
+  "scenes": [
+    {
+      "nodes": [
+        0
+      ]
+    }
+  ],
+  "nodes": [
+    {
+      "mesh": 0
+    }
+  ],
+  "meshes": [
+    {
+      "primitives": [
+        {
+          "attributes": {
+            "POSITION": 0,
+            "NORMAL": 1,
+            "TEXCOORD_0": 2
+          },
+          "indices": 3,
+          "material": 0
+        }
+      ]
+    }
+  ],
+  "accessors": [
+    {
+      "bufferView": 0,
+      "componentType": 5126,
+      "count": 5655,
+      "type": "VEC3",
+      "min": [
+        -0.0441,
+        -0.0089,
+        -0.0441
+      ],
+      "max": [
+        0.0441,
+        0.0089,
+        0.0441
+      ]
+    },
+    {
+      "bufferView": 1,
+      "componentType": 5126,
+      "count": 5655,
+      "type": "VEC3"
+    },
+    {
+      "bufferView": 2,
+      "componentType": 5126,
+      "count": 5655,
+      "type": "VEC2"
+    },
+    {
+      "bufferView": 3,
+      "componentType": 5123,
+      "count": 32832,
+      "type": "SCALAR"
+    }
+  ],
+  "bufferViews": [
+    {
+      "buffer": 0,
+      "byteOffset": 0,
+      "byteLength": 67860
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 67860,
+      "byteLength": 67860
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 135720,
+      "byteLength": 45240
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 180960,
+      "byteLength": 65664
+    }
+  ],
+  "buffers": [
+    {
+      "uri": "bezel.bin",
+      "byteLength": 246624
+    }
+  ],
+  "materials": [
+    {
+      "pbrMetallicRoughness": {
+        "baseColorTexture": {
+          "index": 0
+        },
+        "metallicRoughnessTexture": {
+          "index": 1
+        }
+      },
+      "normalTexture": {
+        "index": 2
+      }
+    }
+  ],
+  "images": [
+    {
+      "uri": "brass-colour.png"
+    },
+    {
+      "uri": "brass-finish.png"
+    },
+    {
+      "uri": "brass-normal.png"
+    }
+  ],
+  "textures": [
+    {
+      "source": 0
+    },
+    {
+      "source": 1
+    },
+    {
+      "source": 2
+    }
+  ]
+}

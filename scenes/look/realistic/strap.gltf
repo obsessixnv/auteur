@@ -1,0 +1,134 @@
+{
+  "asset": {
+    "version": "2.0"
+  },
+  "scene": 0,
+  "scenes": [
+    {
+      "nodes": [
+        0
+      ]
+    }
+  ],
+  "nodes": [
+    {
+      "mesh": 0
+    }
+  ],
+  "meshes": [
+    {
+      "primitives": [
+        {
+          "attributes": {
+            "POSITION": 0,
+            "NORMAL": 1,
+            "TEXCOORD_0": 2
+          },
+          "indices": 3,
+          "material": 0
+        }
+      ]
+    }
+  ],
+  "accessors": [
+    {
+      "bufferView": 0,
+      "componentType": 5126,
+      "count": 2805,
+      "type": "VEC3",
+      "min": [
+        -0.02423180410729426,
+        -0.015378185773953045,
+        -0.04971528633807437
+      ],
+      "max": [
+        0.02423180410729426,
+        0.015378185773953047,
+        0.04971528633807437
+      ]
+    },
+    {
+      "bufferView": 1,
+      "componentType": 5126,
+      "count": 2805,
+      "type": "VEC3"
+    },
+    {
+      "bufferView": 2,
+      "componentType": 5126,
+      "count": 2805,
+      "type": "VEC2"
+    },
+    {
+      "bufferView": 3,
+      "componentType": 5123,
+      "count": 16128,
+      "type": "SCALAR"
+    }
+  ],
+  "bufferViews": [
+    {
+      "buffer": 0,
+      "byteOffset": 0,
+      "byteLength": 33660
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 33660,
+      "byteLength": 33660
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 67320,
+      "byteLength": 22440
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 89760,
+      "byteLength": 32256
+    }
+  ],
+  "buffers": [
+    {
+      "uri": "strap.bin",
+      "byteLength": 122016
+    }
+  ],
+  "materials": [
+    {
+      "pbrMetallicRoughness": {
+        "baseColorTexture": {
+          "index": 0
+        },
+        "metallicRoughnessTexture": {
+          "index": 1
+        }
+      },
+      "normalTexture": {
+        "index": 2
+      }
+    }
+  ],
+  "images": [
+    {
+      "uri": "leather-colour.png"
+    },
+    {
+      "uri": "leather-finish.png"
+    },
+    {
+      "uri": "leather-normal.png"
+    }
+  ],
+  "textures": [
+    {
+      "source": 0
+    },
+    {
+      "source": 1
+    },
+    {
+      "source": 2
+    }
+  ]
+}

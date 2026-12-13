@@ -1,0 +1,6 @@
+provider fixture
+prompt Striped flag over the station clock
+seed 415
+scale 1
+triangles 16
+cost 0
