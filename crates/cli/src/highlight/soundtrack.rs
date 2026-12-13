@@ -4,6 +4,7 @@ use kernel::{Result, TICKS_PER_SECOND};
 use script::Sound;
 use std::io::{BufWriter, Write};
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use store::sound::{Clip, Sounds};
 
 const RATE: u32 = 48_000;
@@ -110,12 +111,76 @@ pub(super) fn write(
     if cues.is_empty() {
         return silent(dir);
     }
+    let path = dir.join("soundtrack.wav");
+    if write_range(&path, cues, bank, first - 1, last - 1, false)? {
+        Ok(Some(path))
+    } else {
+        silent(dir)
+    }
+}
+
+/// Timeline cue times are presentation ticks. Keep tick zero and trim
+/// a sustained note at the sample that belongs to the first picture.
+pub(crate) fn timeline(
+    dir: &Path,
+    cues: &[Sound],
+    bank: &Sounds,
+    first: u64,
+    last: u64,
+) -> Result<Option<PathBuf>> {
+    let path = dir.join("timeline.wav");
+    if path.symlink_metadata().is_ok_and(|f| !f.is_file()) {
+        return Err(format!("refusing to overwrite {}", path.display()).into());
+    }
+    // Always write the full interval, including intentional silence. A
+    // previous render in this directory cannot lend audio to a silent cut.
+    write_range(&path, cues, bank, first, last, true)?;
+    Ok(Some(path))
+}
+
+/// The window plays at the source rate. At a fractional sample start,
+/// linearly interpolate from the exact phase just as the film mixer does.
+pub(crate) fn tail(source: &Arc<Clip>, age: u64) -> Option<Arc<Clip>> {
+    if age == 0 {
+        return Some(source.clone());
+    }
+    let time = u128::from(age) * u128::from(source.rate.get());
+    let hz = u128::from(TICKS_PER_SECOND);
+    let channels = usize::from(source.channels.get());
+    let at = usize::try_from(time / hz).ok()?.checked_mul(channels)?;
+    let remaining = source.samples.get(at..).filter(|s| !s.is_empty())?;
+    let fraction = (time % hz) as i64;
+    let samples = remaining
+        .iter()
+        .enumerate()
+        .map(|(i, a)| {
+            let a = i64::from(*a);
+            let b = i64::from(remaining.get(i + channels).copied().unwrap_or(0));
+            (a + (b - a) * fraction / i64::from(TICKS_PER_SECOND)) as i16
+        })
+        .collect();
+    Some(Arc::new(Clip {
+        file: source.file.clone(),
+        revision: source.revision,
+        channels: source.channels,
+        rate: source.rate,
+        samples,
+    }))
+}
+
+fn write_range(
+    path: &Path,
+    cues: &[Sound],
+    bank: &Sounds,
+    first: u64,
+    last: u64,
+    keep_silence: bool,
+) -> Result<bool> {
     let mut source = cues.iter().peekable();
     let mut playing = vec![];
-    let path = dir.join("soundtrack.wav");
     let mut writer = None;
     let mut before = 0_u64;
-    for t in (first - 1)..last {
+    for t in first..=last {
         while let Some(cue) = source.next_if(|s| s.tick <= t) {
             let clip = bank
                 .get(&cue.name)
@@ -125,12 +190,16 @@ pub(super) fn write(
         let mut block = [[0_i64; 2]; BLOCK];
         playing.retain(|(start, clip)| mix(clip, t - start, &mut block));
         if writer.is_none() {
-            if block.iter().flatten().all(|v| *v == 0) {
+            if !keep_silence && block.iter().flatten().all(|v| *v == 0) {
                 before += 1;
                 continue;
             }
-            let bytes = header((last - first + 1) * BLOCK as u64)?;
-            let mut out = BufWriter::new(std::fs::File::create(&path)?);
+            let length = (last - first)
+                .checked_add(1)
+                .and_then(|n| n.checked_mul(BLOCK as u64))
+                .ok_or("soundtrack duration overflow")?;
+            let bytes = header(length)?;
+            let mut out = BufWriter::new(std::fs::File::create(path)?);
             out.write_all(&bytes)?;
             for _ in 0..before {
                 out.write_all(&[0; BLOCK * 4])?;
@@ -145,9 +214,9 @@ pub(super) fn write(
     }
     if let Some(mut out) = writer {
         out.flush()?;
-        Ok(Some(path))
+        Ok(true)
     } else {
-        silent(dir)
+        Ok(false)
     }
 }
 
@@ -195,6 +264,51 @@ mod tests {
         assert!(write(&dir, &[], &bank, 2, 4).is_err());
         assert_eq!(std::fs::read(&other).unwrap(), b"mine");
         std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn twenty_seeks_keep_the_exact_film_samples_and_the_window_phase() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../target")
+            .join(format!("timeline-tail-{}", std::process::id()));
+        std::fs::create_dir_all(&root).unwrap();
+        for seed in 52321u32..=52340 {
+            let draw = seed.wrapping_mul(2654435761);
+            let rate = [24000, 44117, 22050, 48000, 96000][(seed % 5) as usize];
+            let channels = (seed % 2 + 1) as u16;
+            let data = (0..rate / 3 * u32::from(channels))
+                .map(|i| (i.wrapping_mul(draw).wrapping_add(draw) >> 16) as i16)
+                .collect();
+            let source = Arc::new(clip(channels, rate, data));
+            let bank = Sounds::from([("word".to_string(), source.clone())]);
+            let event = |tick| Sound {
+                tick,
+                name: "word".to_string(),
+            };
+            let start = 1 + u64::from((draw >> 16) % 9);
+            let cues = [event(0), event(start + 1), event(start + 3)];
+            let track = timeline(&root, &cues, &bank, 0, 20).unwrap().unwrap();
+            let full = std::fs::read(&track).unwrap();
+            timeline(&root, &cues, &bank, start, start + 6).unwrap();
+            let selected = std::fs::read(&track).unwrap();
+            let at = 44 + start as usize * 4 * BLOCK;
+            assert_eq!(selected.len(), 44 + 7 * 4 * BLOCK);
+            assert_eq!(selected[44..], full[at..at + 7 * 4 * BLOCK], "seek {seed}");
+            let carried = tail(&source, start).unwrap();
+            let mut reference = [[0; 2]; BLOCK];
+            assert!(mix(&source, start, &mut reference));
+            for c in 0..usize::from(channels) {
+                assert_eq!(
+                    reference[0][c],
+                    i64::from(carried.samples[c]),
+                    "window {seed}"
+                );
+            }
+            assert!(tail(&source, u64::MAX).is_none());
+            timeline(&root, &[], &bank, start, start + 1).unwrap();
+            let silence = std::fs::read(&track).unwrap();
+            assert!(silence[44..].iter().all(|n| *n == 0));
+        }
     }
 
     #[test]

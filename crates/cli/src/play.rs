@@ -12,9 +12,9 @@ mod together;
 
 pub use together::{host, join};
 
-use crate::{Args, Session};
+use crate::{Args, Session, highlight::soundtrack, story::Playback};
 use controller::Pad;
-use kernel::{Input, Kernel, Result};
+use kernel::{Input, Result};
 use std::{cell::RefCell, collections::BTreeMap, fmt::Write as _, rc::Rc, time::Instant};
 
 /// The keys of play mode when the game gives no table of its own. One key
@@ -209,6 +209,7 @@ fn shown(
         bodies,
         view: seen,
         labels: world.labels.clone(),
+        subtitle: None,
         colours: world.colours.clone(),
         roughness: world.roughness.clone(),
         models: world.models.clone(),
@@ -220,7 +221,8 @@ fn shown(
 
 pub fn play(args: &Args) -> Result<()> {
     args.allow(&[
-        "rules", "inputs", "keys", "record", "for", "view", "size", "pad",
+        "rules", "inputs", "keys", "record", "for", "view", "size", "pad", "timeline", "from",
+        "trace",
     ])?;
     let file = args.file()?;
     let world = store::load(&file)?;
@@ -235,35 +237,42 @@ pub fn play(args: &Args) -> Result<()> {
     check_display()?;
 
     let audio = !world.sounds.is_empty();
-    let mut session = Session::new(Kernel::new(&world.scene), args, Some(world.sounds.clone()))?;
+    let mut show = Playback::new(&world, args, view)?;
+    if let Some(duration) = limit {
+        show.end(duration)?;
+    }
     let name = file.display().to_string();
     let played = Rc::new(RefCell::new(Played::default()));
     let result = played.clone();
-    let mut before = Input::default();
+    let recording = args.opt("record").is_some();
+    let history = show.seek(recording.then_some(&mut result.borrow_mut().record))?;
+    let mut tails = history
+        .iter()
+        .filter_map(|s| soundtrack::tail(&world.sounds[&s.name], show.first - s.tick))
+        .collect::<Vec<_>>();
     let mut pace = Pace::default();
 
     let window = name.clone();
     let game = move |window_input: &mut render::WindowInput| -> Result<Option<render::Shown>> {
         let name = &window;
-        let done = session.kernel.tick();
+        let done = show.session.kernel.tick() - show.first;
         let ended = window_input.escape() || limit.is_some_and(|l| done >= l);
-        let mut clips = Vec::new();
+        let mut clips = std::mem::take(&mut tails);
         if !ended {
             let run = pace.due(done, limit);
             for _ in 0..run {
-                let tick = session.kernel.tick();
-                let mut input = session.inputs.at(tick);
-                let typing = session.kernel.structure().typing(1);
+                let tick = show.session.kernel.tick();
+                let mut input = show.session.inputs.at(tick);
+                let typing = show.session.kernel.structure().typing(1);
                 input.merge(&pad.input(&keys, window_input.shortcuts(typing)));
                 window_input.tick(&mut input, typing);
-                result.borrow_mut().record += &changes(tick, &before, &input);
-                for event in session.step_with(input.clone())? {
+                let mut played = result.borrow_mut();
+                for event in show.advance(input, recording.then_some(&mut played.record))? {
                     clips.push(world.sounds[&event.name].clone());
                 }
-                before = input;
             }
         }
-        let kernel = &mut session.kernel;
+        let kernel = &mut show.session.kernel;
         let bodies = kernel.bodies();
         let scene = kernel.structure().clone();
         {
@@ -276,6 +285,8 @@ pub fn play(args: &Args) -> Result<()> {
             return Ok(None);
         }
         let mut frame = shown(&world, scene, bodies, view, name, kernel.tick())?;
+        frame.view = show.view()?;
+        frame.subtitle = show.subtitle().map(String::from);
         frame.sounds = clips;
         Ok(Some(frame))
     };

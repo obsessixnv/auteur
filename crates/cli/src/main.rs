@@ -3,6 +3,7 @@
 mod highlight;
 mod look;
 mod profile;
+mod story;
 
 use kernel::{InputLog, Kernel, Result, Scene, Snapshot};
 use script::RuleDir;
@@ -47,6 +48,13 @@ film draws the world off-screen from a view of the world file (the first, or
 world as the file gives it, tick_00000N.png the world after N ticks. If ffmpeg
 is on the machine it also writes film.mp4. Pictures are 640x360 unless --size
 says otherwise. It prints the paths, and the cost per picture to standard error.
+
+run, film and play accept --timeline <file> [--from T] [--trace <out>].
+Start at picture T by replaying the recorded prefix without drawing it.
+--ticks and --for count steps from there. Keep absolute ticks on pictures,
+traces and recordings. Story films include the corresponding timeline.wav.
+Record camera cuts and moves, character directions, named sounds and
+subtitle keys in the timeline and subtitle text in its .strings file.
 
 look compares all numbered PNGs of a film, an MP4 or a still with the images
 and look.md in docs/look (or --against). It uses the local ffmpeg program.
@@ -364,6 +372,26 @@ fn write_file(path: &str, text: &str) -> Result<()> {
     std::fs::write(path, text).map_err(|e| format!("cannot write {path}: {e}").into())
 }
 
+fn finish_film(film: &render::Film, track: Option<&Path>, kernel: &mut Kernel) -> Result<()> {
+    for picture in film.pictures() {
+        println!("{}", picture.display());
+    }
+    if let Some(path) = track {
+        println!("{}", path.display());
+    }
+    match film.video_with_soundtrack(track)? {
+        Some(video) => println!("{}", video.display()),
+        None => eprintln!("ffmpeg is not on this machine: no film.mp4 was made"),
+    }
+    eprintln!("{}", film.cost());
+    println!(
+        "ok tick {} hash {:016x}",
+        kernel.tick(),
+        kernel.state_hash()
+    );
+    Ok(())
+}
+
 fn main_inner() -> Result<()> {
     let raw: Vec<String> = std::env::args().skip(1).collect();
     let Some((cmd, rest)) = raw.split_first() else {
@@ -371,6 +399,7 @@ fn main_inner() -> Result<()> {
     };
     let args = Args::parse(rest)?;
     match cmd.as_str() {
+        "film" | "run" if args.opt("timeline").is_some() => story::present(&args, cmd == "film"),
         "run" => {
             args.allow(&["ticks", "inputs", "hashes", "epoch", "rules"])?;
             let mut session = args.session()?;
@@ -467,23 +496,7 @@ fn main_inner() -> Result<()> {
                 std::fs::write(out_dir.join("highlight.txt"), &c.description)?;
                 print!("{}", c.description);
             }
-            for picture in film.pictures() {
-                println!("{}", picture.display());
-            }
-            if let Some(path) = &track {
-                println!("{}", path.display());
-            }
-            match film.video_with_soundtrack(track.as_deref())? {
-                Some(video) => println!("{}", video.display()),
-                None => eprintln!("ffmpeg is not on this machine: no film.mp4 was made"),
-            }
-            eprintln!("{}", film.cost());
-            println!(
-                "ok tick {} hash {:016x}",
-                session.kernel.tick(),
-                session.kernel.state_hash()
-            );
-            Ok(())
+            finish_film(&film, track.as_deref(), &mut session.kernel)
         }
         "rebuild" => {
             args.allow(&[])?;

@@ -1,7 +1,7 @@
 //! Locate a continuous highlight using a window over the recorded simulation.
 //! No drawing during selection. Give the renderer the source ticks and
 //! hashes so it can check its replay before writing each picture.
-mod soundtrack;
+pub(crate) mod soundtrack;
 use crate::{Args, Result, Session};
 use kernel::{BodyState, TICKS_PER_SECOND};
 use std::path::{Path, PathBuf};
