@@ -1,0 +1,66 @@
+8d3b7ed. Current tests on all the targets listed at f06d633, plus bins and libraries.
+Night 4 also has new targets, including the red repeated get-up test in rise.rs.
+The full workspace is tracked separately in the night report.
+
+$ cargo test --locked --workspace --lib --bins --test bench --test capture --test edit --test experiment --test film --test judges --test link --test m1 --test m2 --test m3 --test m4 --test m5 --test math --test models --test platform --test play --test profile --test recipes --test render --test rules --test scale --test settle --test spread --test store --test traffic --test values --test walk --no-fail-fast -- --include-ignored --nocapture --test-threads=1
+
+cli       unittests src/main.rs     8 passed
+cli       tests/film.rs             5 passed
+cli       tests/m1.rs               5 passed
+cli       tests/m2.rs               4 passed
+cli       tests/m3.rs               4 passed
+cli       tests/m4.rs              13 passed
+cli       tests/m5.rs               1 passed
+cli       tests/play.rs             3 passed
+cli       tests/profile.rs          2 passed
+cli       tests/recipes.rs          4 passed
+cli       tests/spread.rs           7 passed
+cli       tests/walk.rs             1 passed
+judges    unittests src/lib.rs      0 passed
+judges    tests/judges.rs          11 passed
+judges    tests/settle.rs           1 passed
+kernel    unittests src/lib.rs      0 passed
+kernel    tests/capture.rs          5 passed
+kernel    tests/edit.rs             7 passed
+kernel    tests/experiment.rs       1 passed
+kernel    tests/scale.rs            1 passed
+kernel    tests/values.rs           9 passed
+mcp       unittests src/lib.rs      0 passed
+net       unittests src/lib.rs      9 passed
+net       tests/link.rs             1 passed
+net       tests/m5.rs               7 passed
+net       tests/platform.rs         7 passed
+net       tests/traffic.rs          1 passed
+render    unittests src/lib.rs      7 passed
+render    tests/render.rs           9 passed
+script    unittests src/lib.rs      2 passed
+script    tests/bench.rs            1 passed
+script    tests/math.rs             4 passed
+script    tests/rules.rs           22 passed
+store     unittests src/lib.rs      2 passed
+store     tests/models.rs           2 passed
+store     tests/store.rs           19 passed
+36 targets 185 passed 0 failed 0 ignored 0 filtered 0 SKIPPED
+
+9aaf582, with live counts only
+$ python3 -B games/spread2.py
+  File "games/spread2.py", line 96, in sift
+    assert "bodies 514" in out and "value sorted 32\n" in out
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError
+
+af71700, with both live and loaded counts
+$ cargo test --workspace --locked --test m4 -- --nocapture
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.78s
+$ python3 -B games/spread2.py
+4 games, 17 scenarios, 34 processes. All outcomes and replays agree.
+Output from the original and updated scripts matched night-3-spread.txt byte for byte
+Output excerpts from Sift at ticks 70 and 480
+bodies 482 joints 0 intents 0
+loaded bodies 514 joints 0
+value sorted 32
+outcome won 64
+bodies 2 joints 0 intents 0
+loaded bodies 514 joints 0
+value sorted 512
+outcome won 64
