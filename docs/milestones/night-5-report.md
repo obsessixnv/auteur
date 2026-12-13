@@ -41,7 +41,7 @@ Limit of 40 jobs across connected services. Used 0. Local code builds and their 
 
 ## Waiting for the director
 
-Nothing yet.
+No required director action in round 1. Reference images remain optional.
 
 ## Provisional decisions, chosen unattended
 
@@ -57,20 +57,23 @@ Nothing yet.
 
 ### Round 1
 
+The first measurements below are from `3f0f77b`. See the
+[review and updated results](#round-1-review) for the current behaviour.
+
 **A1 passed.** [Measurements, failures and reproduction](night-5/helm/README.md)
 and [30-second window input on film](night-5/films/helm.mp4).
 `AUTEUR_HELM_JOBS=8 cargo test --locked -p cli --test helm -- --nocapture --test-threads=1`
 returned `random passed 20 of 20`, `directed passed 20 of 20` and
 `2 passed; 0 failed; 0 ignored`. An independent CLI replay matched
 the traces of 407,708 states including all 40 starts. Each random
-run lasted five minutes. The closest stop drift was 4.918 cm against
+run lasted five minutes. The largest random stop drift was 4.918 cm against
 5 cm. The soles still creep. Half stick produced 49.18–50.73% of
 the measured full deflection distance in 20 paired cases.
 
 *Could it coast, slide or just follow a route?* Score signed airborne
 foot travel, actual displacement, both planted soles after release
 and all 12 drive limits on every tick. A full-size tap failed on
-seed 50103. Releasing before the decision now earns a smaller step.
+seed 50103. The first correction shortened a released tap.
 A separate reversal test improved from 0/20 to 20/20 by remembering
 stick direction. The window, recording, both films and the direct
 run matched on all 1,801 states. Both films missed the 40 ms frame
@@ -159,3 +162,23 @@ for jitter. 720p averaged 43.8 ms, over the 40 ms budget.
 [0096](../decisions/0096-shared-audio.md) is provisional, chosen
 unattended. Restore clip playback and remove the new cue and
 stream paths to undo. No director action needed.
+
+### Round 1 review
+
+A fresh critic worked against `3f0f77b`. Two independent checks
+investigated the walking inputs and asset files. The first full
+workspace run reported `330 passed 0 failed 0 ignored`. Those tests
+missed the following problems. D1 was the critic's weakest result.
+
+| Rung | Sceptic's objection | What now holds | Provisional change and undo |
+| --- | --- | --- | --- |
+| A1 | A tap one tick later can travel three times as far. Three extra holds broke the existing 5 cm drift cap. | [All 40 original and 402 additional stops](night-5/helm/README.md) passed after measuring how long input lasted. 40/40 tap pairs and 20/20 small throttle changes held. [Fresh film](night-5/films/helm.mp4) means 29.4 and 20.7 ms. The walker still travels up to 38.24 cm after release. | [0092](../decisions/0092-steering.md) · Omit the manual flag in the helm rule. |
+| B1 | Reverse the surface. The label is visible through a hollow flask. | [20/20 bad patches refused](night-5/round-1/winding.txt), 301/301 existing models loaded unchanged, 20/20 GPU comparisons held. [Pictures and property checks](night-5/gate/README.md#after-independent-review). | [0093](../decisions/0093-textured-models.md) · Remove the winding and supported field checks. |
+| C1 | A black film earned 98.33 with a hidden other track and a period for a review. Flips were invisible to the four features. | [20/20 alternate tracks, 40/40 transparent images and 20/20 false reviews refused](night-5/round-1/visual.txt). All 20 inverted frames flagged, no false warnings on upright controls. The original marks stayed fixed. Retakes cannot inherit stale sound or frames. | [0094](../decisions/0094-reference-judge.md) · Revert the input checks and orientation warning. MP4 inspection uses FFprobe from the existing FFmpeg installation, GPL-3.0-or-later here. |
+| D1 | How can it look through a point if it faces sideways? | [Original 0/20, corrected 20/20](night-5/timeline/README.md#after-independent-review) with both pitch and actual sightline. Peak error 0.07054 rad. The 661-picture take remains valid. | [0095](../decisions/0095-story-time.md) · Remove the stationary pivot during gaze. |
+| E1 | An extra strike escaped detection. Agent previews lost all sound. | [120/120 device outputs still pass and 40/40 corruptions fail](night-5/round-1/archive.txt). [20/20 live and 20/20 MCP](night-5/round-1/live.txt), with 275,200 exact stereo sample frames on each interface. | [0096](../decisions/0096-shared-audio.md) · Move the shared mixer back to the CLI. |
+
+All five changes are provisional, chosen unattended. No generation
+jobs. The windows used isolated device outputs. A physical gamepad,
+real speakers and the actual responsiveness on the director's desk
+remain untested.
