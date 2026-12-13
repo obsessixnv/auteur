@@ -4,10 +4,7 @@
 mod soundtrack;
 use crate::{Args, Result, Session};
 use kernel::{BodyState, TICKS_PER_SECOND};
-use std::{
-    io::BufRead,
-    path::{Path, PathBuf},
-};
+use std::path::{Path, PathBuf};
 
 const RATE: usize = TICKS_PER_SECOND as usize;
 const DEFAULT_SECONDS: u64 = 5;
@@ -44,7 +41,15 @@ struct Activity {
     speed: u64,
 }
 
-fn duration(args: &Args) -> Result<(u64, usize)> {
+/// Read the declared span and the actions from exactly the same bytes.
+/// Hand-written logs have no header and still need an explicit duration.
+pub(super) fn recording(args: &Args) -> Result<(kernel::InputLog, (u64, usize))> {
+    let source = std::fs::read_to_string(args.req("inputs")?)?;
+    let span = duration(args, &source)?;
+    Ok((kernel::InputLog::parse(&source)?, span))
+}
+
+fn duration(args: &Args, source: &str) -> Result<(u64, usize)> {
     let seconds = if args.opt("seconds").is_some() {
         args.num("seconds")?
     } else {
@@ -55,22 +60,36 @@ fn duration(args: &Args) -> Result<(u64, usize)> {
         .and_then(|n| u32::try_from(n).ok())
         .filter(|n| *n > 0)
         .ok_or("--seconds needs a positive whole number that fits in a recording")?;
-    let path = args.req("inputs")?;
-    let ticks = if args.opt("ticks").is_some() {
-        args.num("ticks")?
-    } else {
-        let file = std::fs::File::open(path)?;
-        let header = std::io::BufReader::new(file)
-            .lines()
-            .next()
-            .transpose()?
-            .unwrap_or_default();
-        header
-            .strip_prefix("# played with ")
-            .and_then(|s| s.strip_suffix(" ticks"))
+    let mut recorded = None;
+    for line in source.lines() {
+        let Some(comment) = line.trim().strip_prefix('#') else {
+            continue;
+        };
+        let Some(header) = comment.trim_start().strip_prefix("played with ") else {
+            continue;
+        };
+        let n = header
+            .strip_suffix(" ticks")
             .and_then(|s| s.rsplit_once(": "))
-            .and_then(|(_, n)| n.parse().ok())
-            .ok_or("supply --ticks N for a log without a recorded duration")?
+            .and_then(|(_, n)| n.parse::<u64>().ok())
+            .ok_or("invalid recorded duration in input log")?;
+        if recorded.replace(n).is_some() {
+            return Err("multiple recorded durations in input log".into());
+        }
+    }
+    let ticks = if args.opt("ticks").is_some() {
+        let requested = args.num("ticks")?;
+        if let Some(end) = recorded
+            && requested > end
+        {
+            return Err(format!(
+                "--ticks {requested} exceeds the recorded duration of {end} ticks"
+            )
+            .into());
+        }
+        requested
+    } else {
+        recorded.ok_or("supply --ticks N for a log without a recorded duration")?
     };
     if ticks < u64::from(length) {
         return Err(format!(
@@ -137,27 +156,36 @@ fn best(samples: &[Activity], length: usize) -> (usize, Activity) {
         .expect("at least one whole window")
 }
 
-pub(super) fn find(args: &Args, session: &mut Session, view: u64) -> Result<Cut> {
-    let (ticks, length) = duration(args)?;
+pub(super) fn find(
+    args: &Args,
+    session: &mut Session,
+    view: u64,
+    (ticks, length): (u64, usize),
+) -> Result<Cut> {
     let include = match args.opt("include") {
         None => false,
         Some("result") => true,
         Some(_) => return Err("--include accepts result".into()),
     };
     let mut cues = Vec::new();
-    let mut outcome = None;
+    let mut outcome: Option<(usize, kernel::Outcome)> = None;
     let mut hashes = vec![session.kernel.state_hash()];
     let mut samples = Vec::new();
     let mut previous = session.kernel.bodies();
     let mut touching = session.kernel.touching();
     for tick in 0..ticks {
         cues.extend(session.step_with(session.inputs.at(tick))?);
-        if include
-            && outcome.is_none()
-            && let Some(o) = &session.kernel.structure().outcome
-            && matches!(o.result.as_str(), "won" | "lost")
-        {
-            outcome = Some((samples.len(), o.result.clone(), o.score));
+        if include {
+            let current = session.kernel.structure().outcome.as_ref();
+            if let Some((index, result)) = &outcome {
+                if samples.len() <= *index + RATE && current != Some(result) {
+                    return Err("--include result needs the same result and score for a full second after the outcome".into());
+                }
+            } else if let Some(o) = current
+                && matches!(o.result.as_str(), "won" | "lost")
+            {
+                outcome = Some((samples.len(), o.clone()));
+            }
         }
         let bodies = session.kernel.bodies();
         let pairs = session.kernel.touching();
@@ -174,7 +202,7 @@ pub(super) fn find(args: &Args, session: &mut Session, view: u64) -> Result<Cut>
         touching = pairs;
     }
     let (offset, sum) = if include {
-        let (index, _, _) = outcome
+        let (index, _) = outcome
             .as_ref()
             .ok_or("--include result needs a won or lost outcome")?;
         through(&samples, length, *index)?
@@ -196,7 +224,14 @@ pub(super) fn find(args: &Args, session: &mut Session, view: u64) -> Result<Cut>
         sum.speed as f64 / length as f64 / 1000.,
         peak as f64 / 1000.
     );
-    if let Some((index, name, score)) = outcome {
+    if let Some((
+        index,
+        kernel::Outcome {
+            result: name,
+            score,
+        },
+    )) = outcome
+    {
         description += &format!("result {name} {score} at tick {}\n", index + 1);
     }
     Ok(Cut {
@@ -278,12 +313,25 @@ mod tests {
                 &["--inputs", "log", "--seconds", seconds, "--ticks", ticks].map(String::from),
             )
             .unwrap();
-            let found = duration(&args);
+            let found = duration(&args, "");
             assert_eq!(found.is_ok(), want);
             if want {
                 assert_eq!(found.unwrap(), (1800, 1800));
             }
         }
+    }
+
+    #[test]
+    fn recorded_footage_can_be_trimmed_but_never_extended() {
+        let header = "# played with `eng play game.world`: 400 ticks\n";
+        let requested =
+            Args::parse(&["--inputs", "log", "--ticks", "351"].map(String::from)).unwrap();
+        let all = Args::parse(&["--inputs", "log"].map(String::from)).unwrap();
+        assert_eq!(duration(&all, header).unwrap(), (400, 300));
+        assert_eq!(duration(&requested, header).unwrap(), (351, 300));
+        assert!(duration(&requested, &header.replace("400", "350")).is_err());
+        assert!(duration(&requested, &header.replace("400", "?")).is_err());
+        assert!(duration(&requested, &header.repeat(2)).is_err());
     }
 
     #[test]

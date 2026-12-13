@@ -274,3 +274,82 @@ fn a_highlight_needs_five_seconds_and_a_known_recording_length() {
         assert!(err.contains(expected), "{err}");
     }
 }
+
+/// Check the two ways a source can run out before the requested cut.
+/// These errors are detected before an adapter or a film is needed.
+#[test]
+fn explicit_ticks_can_never_add_frames_to_a_recorded_highlight() {
+    let root = tmp("highlight-duration");
+    std::fs::create_dir_all(&root).unwrap();
+    let source = root.join("game.log");
+    let out = root.join("pictures");
+    for (recorded, requested, seconds) in [(1799, 1800, 30), (291, 351, 5)] {
+        for command in ["host", "play"] {
+            std::fs::write(
+                &source,
+                format!("# note\n# played with `eng {command} game.world`: {recorded} ticks\n"),
+            )
+            .unwrap();
+            let response = Command::new(env!("CARGO_BIN_EXE_eng"))
+                .args(["highlight", WORLD, "--inputs"])
+                .arg(&source)
+                .arg("--out")
+                .arg(&out)
+                .args([
+                    "--include",
+                    "result",
+                    "--seconds",
+                    &seconds.to_string(),
+                    "--ticks",
+                    &requested.to_string(),
+                ])
+                .output()
+                .unwrap();
+            let err = String::from_utf8_lossy(&response.stderr);
+            assert!(!response.status.success());
+            assert!(
+                err.contains(&format!(
+                    "exceeds the recorded duration of {recorded} ticks"
+                )),
+                "{err}"
+            );
+            assert!(!out.exists());
+        }
+    }
+}
+
+#[test]
+fn a_replay_during_the_reading_time_invalidates_the_result_cut() {
+    let root = tmp("erased-highlight");
+    let rules = root.join("rules");
+    std::fs::create_dir_all(&rules).unwrap();
+    let log = root.join("session.log");
+    std::fs::write(&log, "# played with `eng play game.world`: 120 ticks\n").unwrap();
+    let out = root.join("pictures");
+    for (at, change) in [
+        (60, "w.report('playing')"),
+        (90, "w.report('lost', 1)"),
+        (119, "w.report('won', 2)"),
+    ] {
+        std::fs::write(rules.join("end.ts"),format!(
+            "rule('end', w => {{ if (w.tick === 59) w.report('won',1); if (w.tick === {at}) {change}; }});\n"
+        )).unwrap();
+        let response = Command::new(env!("CARGO_BIN_EXE_eng"))
+            .args(["highlight", WORLD, "--inputs"])
+            .arg(&log)
+            .arg("--rules")
+            .arg(&rules)
+            .arg("--out")
+            .arg(&out)
+            .args(["--seconds", "2", "--include", "result"])
+            .output()
+            .unwrap();
+        let err = String::from_utf8_lossy(&response.stderr);
+        assert!(!response.status.success());
+        assert!(
+            err.contains("same result and score for a full second"),
+            "{err}"
+        );
+        assert!(!out.exists());
+    }
+}

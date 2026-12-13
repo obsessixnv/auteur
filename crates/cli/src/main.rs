@@ -50,9 +50,10 @@ rebuild runs the local shapes provider and validates a sibling .gltf
 before replacing it. The prompts are star N, crystal N and prism N.
 
 highlight selects the five seconds with the most new contacts and fastest
-motion. It uses the length in a play recording or --ticks N for other logs.
+motion. --ticks N can trim a play recording and is required for other logs.
 Change the duration with --seconds N. Add --include result to require the
-first won or lost outcome and a full second after it. The cut keeps source
+first won or lost outcome and a full second with the same result and score.
+The cut keeps source
 ticks, view, labels and sound. It accepts --size and --hashes as for film.
 The selection is saved in highlight.txt and audible cues in soundtrack.wav.
 
@@ -197,6 +198,15 @@ struct Session {
 
 impl Session {
     fn new(kernel: Kernel, args: &Args, sounds: Option<store::sound::Sounds>) -> Result<Self> {
+        Self::with_inputs(kernel, args, sounds, args.inputs()?)
+    }
+
+    fn with_inputs(
+        kernel: Kernel,
+        args: &Args,
+        sounds: Option<store::sound::Sounds>,
+        inputs: InputLog,
+    ) -> Result<Self> {
         let rules = match args.opt("rules") {
             Some(dir) => {
                 // The compiler's output goes to a directory of this process.
@@ -207,7 +217,7 @@ impl Session {
         };
         Ok(Session {
             kernel,
-            inputs: args.inputs()?,
+            inputs,
             rules,
             sounds,
         })
@@ -383,10 +393,20 @@ fn main_inner() -> Result<()> {
             let view = view_of(&world, &args)?;
             let size = size_of(&args)?;
             let out_dir = Path::new(args.req("out")?);
-            let mut session =
-                Session::new(Kernel::new(&world.scene), &args, Some(world.sounds.clone()))?;
-            let cut = if cmd == "highlight" {
-                let found = highlight::find(&args, &mut session, view)?;
+            let (inputs, span) = if cmd == "highlight" {
+                let (inputs, span) = highlight::recording(&args)?;
+                (inputs, Some(span))
+            } else {
+                (args.inputs()?, None)
+            };
+            let mut session = Session::with_inputs(
+                Kernel::new(&world.scene),
+                &args,
+                Some(world.sounds.clone()),
+                inputs,
+            )?;
+            let cut = if let Some(span) = span {
+                let found = highlight::find(&args, &mut session, view, span)?;
                 session.kernel = Kernel::new(&world.scene);
                 Some(found)
             } else {
