@@ -940,3 +940,40 @@ python3 -B scenes/compare_scale.py --brace target/night4/ci/49058030999
 brace-left, all 1801 hashes match across 3 traces
 brace-right, all 1801 hashes match across 3 traces
 ```
+
+**Retesting the step.** The first correction stayed upright but clipped
+the riser at tick 1709. The original footfall requirement rejected it.
+Delayed the forward swing of the rear foot and lifted it sooner. All
+eight starts passed. Widening the placement target by 3 mm per side
+then reduced early stops in a separate sweep from 10 to 7 of 64.
+All eight full trials passed again with that change. Verified the same
+eight hashes with one test thread. Retained every previous check, limit and load.
+[The seven remaining failures and the reproduction](night-4-riser.md)
+are filed separately. This is a known-course controller.
+
+```text
+cargo test --workspace --locked --test trail --no-fail-fast -- --nocapture
+first correction   16 swings, lifted 7.044 m, skid 0.653 m, board ticks [512, 122, 648, 554], stepped false
+final              2 tests passed, eight starts, 2418 ticks each
+−10 µm             4d07a35fab519708
+−0.5 mm decimal    414376fe7c405104
++0.2 mm            008a7af2dde45fd5
+original           6b83f039f1f1c78b
+floor ±1 mm        477c9aee5cd69407   7e16cf8f3762092c
+body ±1 mm         ec7ec66abfe1edad   9f550863a7911f76
+worst nearest pass 0.0318 m, max skid 0.780 m, zero airborne ticks
+```
+
+[0056](../decisions/0056-riser.md) is provisional, chosen unattended.
+Undo by restoring the step trajectory and gains from `6aeb34d`.
+The original A3 and C3 films above use the earlier controller.
+
+[Film of the repaired −0.5 mm case](night-4-films/retested-step.mp4) ·
+[full trial output](night-4-riser.txt).
+Both fresh renders reached `414376fe7c405104`. All 2,419 PNGs
+matched byte for byte. SHA-256 of the concatenated pictures was
+`ec271be594c17a5d9357f71d3275d0b023e559217c1f1e6e8e56a25a4cae41d7`.
+
+The [rearranged Windows build](https://github.com/obsessixnv/auteur/actions/runs/49058740379/job/150905039050)
+passed the packaged exit checks, saved the executable, ran T4, T5
+and the script tests, and uploaded the hashes at 03:15:33 UTC.

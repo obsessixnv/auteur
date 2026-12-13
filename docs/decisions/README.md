@@ -59,3 +59,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0053](0053-windows-measurements.md) | Reuse the Windows native build for T4 and T5 and move the script benchmark and trace upload with them. |
 | [0054](0054-half-turn.md) | Choose the same direction for either quaternion sign at a half turn. |
 | [0055](0055-cues.md) | Signal gusts before they build and follow the final throw to its actual destination. |
+| [0056](0056-riser.md) | Lift the rear toe before the knee travels over the step and measure both footfalls. |
