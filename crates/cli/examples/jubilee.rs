@@ -151,6 +151,7 @@ fn main() -> Result<()> {
         ms(setup.elapsed()),
         backdrop
     );
+    renderer.recycle(still);
     let mut slowest = f32::MAX;
     let mut dullest = u8::MAX;
     let mut pairs = BTreeSet::new();
@@ -160,9 +161,14 @@ fn main() -> Result<()> {
     // Hash entire completed frames on a worker. There is only one slot
     // in the queue. Include joining the worker in the elapsed time.
     let (send, recv) = std::sync::mpsc::sync_channel::<Picture>(1);
+    let (release, free) = std::sync::mpsc::channel();
     let worker = std::thread::spawn(move || {
         recv.into_iter()
-            .map(|p| digest(&p.rgba))
+            .map(|p| {
+                let hash = digest(&p.rgba);
+                release.send(p).unwrap();
+                hash
+            })
             .collect::<Vec<_>>()
     });
     let start = Instant::now();
@@ -174,6 +180,9 @@ fn main() -> Result<()> {
         k.step(input);
         let bodies = k.bodies();
         let simulated = at.elapsed();
+        while let Ok(previous) = free.try_recv() {
+            renderer.recycle(previous);
+        }
         let picture = renderer.single_frame(
             k.structure(),
             &bodies,

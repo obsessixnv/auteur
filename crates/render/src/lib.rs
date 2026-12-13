@@ -17,8 +17,9 @@ use bevy::{
         RenderApp, RenderPlugin,
         render_asset::RenderAssets,
         render_resource::{
-            BufferDescriptor, BufferUsages, CommandEncoderDescriptor, MapMode, PipelineCache,
-            PollType, TexelCopyBufferInfo, TexelCopyBufferLayout, TextureFormat, TextureUsages,
+            Buffer, BufferDescriptor, BufferUsages, CommandEncoderDescriptor, MapMode,
+            PipelineCache, PollType, TexelCopyBufferInfo, TexelCopyBufferLayout, TextureFormat,
+            TextureUsages,
         },
         renderer::{RenderAdapterInfo, RenderDevice, RenderQueue, initialize_renderer},
         settings::RenderCreation,
@@ -203,6 +204,9 @@ pub struct Renderer {
     size: Size,
     stage: Stage,
     adapter: String,
+    // The target size is constant for the lifetime of this renderer.
+    readback: Option<Buffer>,
+    spare: Vec<Vec<u8>>,
 }
 
 /// What is drawn of a world, in a Bevy world: the camera, the one light,
@@ -298,12 +302,24 @@ impl Renderer {
             size,
             stage,
             adapter,
+            readback: None,
+            spare: Vec::new(),
         }))
     }
 
     /// The graphics adapter that draws, for reports.
     pub fn adapter(&self) -> &str {
         &self.adapter
+    }
+
+    /// Return a completed picture for reuse. Keep at most the two buffers
+    /// needed for a settling comparison. Every byte is overwritten on draw.
+    pub fn recycle(&mut self, mut picture: Picture) {
+        let size = self.size.width as usize * self.size.height as usize * 4;
+        if self.spare.len() < 2 && picture.rgba.capacity() == size {
+            picture.rgba.clear();
+            self.spare.push(picture.rgba);
+        }
     }
 
     /// Draws one picture of the bodies of `scene`, each where `bodies` says
@@ -324,6 +340,7 @@ impl Renderer {
         for _ in 0..200 {
             let again = self.draw()?;
             let settled = self.settled() && again == picture;
+            self.recycle(picture);
             picture = again;
             if settled {
                 return Ok(picture);
@@ -381,17 +398,19 @@ impl Renderer {
         let (width, height) = (self.size.width as usize, self.size.height as usize);
         let row = width * 4;
         let padded = RenderDevice::align_copy_bytes_per_row(row);
-        let buffer = device.create_buffer(&BufferDescriptor {
-            label: Some("picture"),
-            size: (padded * height) as u64,
-            usage: BufferUsages::MAP_READ | BufferUsages::COPY_DST,
-            mapped_at_creation: false,
+        let buffer = self.readback.get_or_insert_with(|| {
+            device.create_buffer(&BufferDescriptor {
+                label: Some("picture"),
+                size: (padded * height) as u64,
+                usage: BufferUsages::MAP_READ | BufferUsages::COPY_DST,
+                mapped_at_creation: false,
+            })
         });
         let mut encoder = device.create_command_encoder(&CommandEncoderDescriptor::default());
         encoder.copy_texture_to_buffer(
             image.texture.as_image_copy(),
             TexelCopyBufferInfo {
-                buffer: &buffer,
+                buffer,
                 layout: TexelCopyBufferLayout {
                     offset: 0,
                     bytes_per_row: Some(padded as u32),
@@ -411,9 +430,16 @@ impl Renderer {
         let data = slice
             .get_mapped_range()
             .map_err(|e| format!("reading the picture: {e:?}"))?;
-        let mut rgba = Vec::with_capacity(row * height);
-        for y in 0..height {
-            rgba.extend_from_slice(&data[y * padded..y * padded + row]);
+        let mut rgba = self
+            .spare
+            .pop()
+            .unwrap_or_else(|| Vec::with_capacity(row * height));
+        if row == padded {
+            rgba.extend_from_slice(&data);
+        } else {
+            for y in 0..height {
+                rgba.extend_from_slice(&data[y * padded..y * padded + row]);
+            }
         }
         drop(data);
         buffer.unmap();
@@ -482,7 +508,7 @@ impl Stage {
         self.effects
             .draw(world, &scene.effects, looks.tick.unwrap_or_default());
         let covered = self.skins.draw(world, bodies, &looks);
-        let mut seen = Vec::new();
+        let mut seen = Vec::with_capacity(scene.bodies.len());
         for (body, state) in scene.bodies.iter().zip(bodies) {
             assert_eq!(body.id, state.id, "bodies are in stable-ID order");
             if covered.contains(&body.id) {
@@ -533,7 +559,7 @@ impl Stage {
             self.drawn.insert(body.id, (entity, desired));
         }
         let gone: Vec<u64> = (self.drawn.keys().copied())
-            .filter(|id| !seen.contains(id))
+            .filter(|id| seen.binary_search(id).is_err())
             .collect();
         for id in gone {
             let (entity, ..) = self.drawn.remove(&id).unwrap();

@@ -71,3 +71,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0065](0065-press.md) | Straighten the elbow during recovery and check every landing in an uninterrupted series of ten. |
 | [0066](0066-finales.md) | Choose a longer highlight that includes the result, with timed sound and repeatable pictures. |
 | [0067](0067-jubilee.md) | Measure a full tick, four animated hikers and 500 moving bodies through synchronous 1080p readback. |
+| [0068](0068-readback.md) | Reuse the GPU staging buffer and two returned CPU allocations across frames. |

@@ -142,6 +142,41 @@ fn the_same_world_gives_the_same_pictures_twice() {
         assert!(a == b, "the pictures of tick {} differ", tick + 1);
         assert!(a.starts_with(b"\x89PNG"));
     }
+    // A non-aligned width forces extra GPU bytes at the end of every
+    // row. Poison both returned buffers to catch a partial overwrite.
+    let mut renderer = Renderer::new(Size {
+        width: 353,
+        height: 201,
+    })
+    .unwrap()
+    .unwrap();
+    let mut kernel = Kernel::new(&scene);
+    let still = kernel.bodies();
+    let mut shifted = still.clone();
+    shifted[2].position[1] += 1.0;
+    let draw = |r: &mut Renderer, b: &[kernel::BodyState]| {
+        r.single_frame(&scene, b, &VIEW, &[], &Colours::new())
+            .unwrap()
+    };
+    let mut original = renderer
+        .frame(&scene, &still, &VIEW, &[], &Colours::new())
+        .unwrap();
+    assert_eq!(original.rgba.len(), 353 * 201 * 4);
+    let expected = original.png().unwrap();
+    let ptr = original.rgba.as_ptr();
+    original.rgba.fill(0xa5);
+    renderer.recycle(original);
+    let other = draw(&mut renderer, &shifted);
+    assert_eq!(other.rgba.as_ptr(), ptr);
+    assert_ne!(other.png().unwrap(), expected);
+    let mut returned = draw(&mut renderer, &still);
+    assert_eq!(returned.png().unwrap(), expected);
+    let shifted_png = other.png().unwrap();
+    returned.rgba.fill(0x5a);
+    renderer.recycle(returned);
+    renderer.recycle(other);
+    assert_eq!(draw(&mut renderer, &shifted).png().unwrap(), shifted_png);
+    assert_eq!(draw(&mut renderer, &still).png().unwrap(), expected);
 }
 
 #[test]

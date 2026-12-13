@@ -61,9 +61,11 @@ impl Film {
         // The clock is read to report the cost of drawing, not to draw.
         let start = Instant::now();
         let path = self.dir.join(format!("tick_{tick:06}.png"));
-        self.renderer
-            .frame(scene, bodies, view, labels, looks.into().at_tick(tick))?
-            .save(&path)?;
+        let picture =
+            self.renderer
+                .frame(scene, bodies, view, labels, looks.into().at_tick(tick))?;
+        picture.save(&path)?;
+        self.renderer.recycle(picture);
         let took = start.elapsed();
         self.spent += took;
         self.worst = self.worst.max(took);
