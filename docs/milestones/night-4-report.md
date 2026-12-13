@@ -2,7 +2,7 @@
 
 | Mission | 1 | 2 | 3 | 4 | 5 |
 | --- | --- | --- | --- | --- | --- |
-| A · A character that moves like a body | Passed | Passed | Passed | Passed | Not reached |
+| A · A character that moves like a body | Passed | Passed | Passed | Passed | Passed |
 | B · Three playable game prototypes | Passed | Passed | Passed | Passed | Passed |
 | C · Make it look like a game | Passed | Passed | Passed | Passed | Passed |
 | D · From one sentence to a playable game | Passed | Passed | Passed | Passed | Passed |
@@ -1813,3 +1813,80 @@ real 4m46.090s
 ```
 
 No skipped graphics cases were reported.
+
+## Round 6
+
+### A5 · Passed
+
+[5 kg pickup and delivery](night-4-films/parcel.mp4) · [20 kg in tandem](night-4-films/tandem.mp4) · [measurements and commands](night-4-carry.txt) · [independent test](../../crates/cli/tests/haul.rs)
+
+One unconnected box starts on a pair of 1.075 m end supports. The
+carriers squat to get their forearms under it, straighten, walk, lower
+it onto the work surface, withdraw their arms and step back. The two
+carriers walk side by side under one long box. There are no grips,
+fixed hands, forces on the box or position edits. The pickup is from a
+rack. This says nothing about lifting from the floor or gripping with
+fingers.
+
+| Authored start | 5 kg | 20 kg |
+| --- | ---: | ---: |
+| Lift before walking | 11.03 cm | 10.95 cm |
+| Box travel while carried | 10.5469 m | 10.5211 m |
+| Mean arm support per person | 49.05 N | 97.77 N and 98.45 N |
+| Lowest support in any half second per person | 43.37 N | 66.71 N and 69.91 N |
+| Speed at first table contact | 0.1670 m/s | 0.1827 m/s |
+| Minimum gap from people in the last second | 23.96 cm | 20.84 cm |
+
+**Sceptic.** A second walker could be along for the ride. A contact
+flag cannot tell how much weight it bears. Measured normal and friction
+impulses on each carrier, including the elbows. Checked the resulting
+change of box momentum on all 2,041 transit ticks per trial. Across
+six runs the largest error was 0.000115 N·s. Neutralising either
+person's arms prevented a level lift clear of both end supports.
+The load rested without human contact for the final second. The camera
+shows the clearance and fixed metre marks.
+
+Early short approaches exposed a sideways fall at 6.36 m and a brush
+against a 40 cm tabletop. Adjusted foot clearance, knee bend, velocity
+feedback and foot placement. The 32 cm work surface gives the arms
+clearance and the load less landing room. All 15 short approaches
+then completed. The [checks](../decisions/0076-carry.md) were fixed
+before the first 10 m run. It passed, as did both ±1 mm floor changes
+and the repeat with camera and marks. All six final hashes matched
+the preceding runs. All carriers made 44 alternations with zero ticks
+airborne. The worst foot accumulated 1.432 m of skid against a limit
+of 1.50 m. The walk is slow and still has visible slip.
+
+The two cold films per task matched in all 2,911 state hashes,
+2,911 PNGs and the encoded MP4. The first tandem repeat received
+SIGTERM. Its replacement rewrote all 2,911 frames before comparison.
+
+The meter also exposed a gravity increment left over after sleep.
+The independent drop test first counted gravity during sleep when no
+solver ran. A separate sleep test now checks the actual frozen state,
+then the first loaded tick on waking. The corrected solver passed
+both tests. The eight hill walks kept their previous hashes.
+
+```text
+cargo test --workspace --locked --test contact_meter --test trail --test motor --test brace -- --nocapture
+24 drops, slide and rest, epoch boundaries included, largest momentum residual 0.0000417 N s
+12 passed 0 failed
+cargo test --workspace --locked --test haul -- --nocapture
+carrier 0 arms neutral, best level lift clear of both supports 0.0000 m
+carrier 100 arms neutral, best level lift clear of both supports 0.0000 m
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 33.07s
+parcel  tick 2910 hash 04f0af10214dd9dc
+tandem  tick 2910 hash 064dd41fdb31c25f
+```
+
+[0075](../decisions/0075-contact-impulse.md) and
+[0076](../decisions/0076-carry.md) are provisional, chosen unattended.
+Undo the former by removing the meter and the independent sleep
+cleanup. Undo the latter by selecting the unloaded trail and removing
+the two delivery fixtures and arm controller.
+
+**CI follow-up.** The [first run after 0071](https://github.com/obsessixnv/auteur/actions/runs/49081982125)
+passed all six jobs. Verified all five artifact digests locally.
+Across Linux, Windows and macOS all 601 hashes at each of 500, 2,000
+and 5,000 bodies matched, as did both 1,801-hash push traces. This
+was commit `2baeaea`, before the loaded walk.

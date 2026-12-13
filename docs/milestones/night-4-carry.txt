@@ -1,0 +1,207 @@
+cargo test --workspace --locked --test contact_meter --test trail --test motor --test brace -- --nocapture
+test the_neutral_servos_also_recover_without_a_balance_rule ... ok
+test thirty_seconds_standing_with_a_quarter_second_side_load ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.79s
+test push_is_a_force_with_the_expected_impulse_and_releases ... ok
+test motor_caps_both_reactions_and_reloads_mid_swing ... ok
+test invalid_limits_or_missing_motors_cannot_move_a_joint ... ok
+test the_first_command_after_rest_works_with_either_end_fixed ... ok
+test the_angular_impulse_of_every_tick_respects_the_cap ... ok
+test even_one_tick_of_load_after_ten_idle_seconds_takes_effect_immediately ... ok
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.55s
+tick 2418 hash 4d07a35fab519708
+tick 2418 hash 6b83f039f1f1c78b
+tick 2418 hash 477c9aee5cd69407
+tick 2418 hash 414376fe7c405104
+tick 2418 hash 7e16cf8f3762092c
+tick 2418 hash 008a7af2dde45fd5
+test stay_upright_after_small_changes_in_starting_position ... ok
+tick 2418 hash ec7ec66abfe1edad
+tick 2418 hash 9f550863a7911f76
+test turn_and_walk_over_the_ramp_and_step_to_five_flags ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.87s
+test no_solver_means_no_impulse_and_waking_measures_again ... ok
+24 drops, slide and rest, epoch boundaries included, largest momentum residual 0.0000417 N s
+test weight_slide_and_impact_match_the_change_in_momentum ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.03s
+
+cargo test --workspace --locked --test haul -- --nocapture
+running 2 tests
+
+parcel, 5 kg, floor shift +0.000 m
+   1 box -0.0000 1.1900 0.3220
+ 300 box -0.0115 1.2989 0.3291
+carrier 0 arms neutral, best level lift clear of both supports 0.0000 m
+ 900 box 0.0131 1.2917 3.3356
+carrier 100 arms neutral, best level lift clear of both supports 0.0000 m
+test the_team_lift_needs_both_people ... ok
+1500 box 0.0102 1.2973 6.6093
+2340 box 0.0035 1.3017 10.8761
+2910 box 0.0477 1.1900 10.8620
+2041 ticks, rise 0.1103 m, min rise in transit 0.0758 m, advance 10.5469 m
+first table impulse 2422 at 0.1670 m/s, 0.0488 1.1906 10.8605, final clearance 0.2396 m
+other contacts None, max momentum residual 0.000011 N s, anchor gap 0.00013 m
+peak motor readings in N m {40: 44.24, 41: 13.34, 50: 138.60, 51: 123.75, 52: 94.05, 53: 32.57, 54: 17.20, 60: 138.60, 61: 123.75, 62: 94.05, 63: 34.25, 64: 16.05}
+tick 2910 hash 04f0af10214dd9dc
+pelvis 10.586 m, 44 alternations, 0 ticks airborne, longest 0, stepped back 0.111 m
+load 49.05 N of 49.05 N, forearms [22.84, 26.22] N, rolling 30 ticks 43.37..54.17 N
+22 steps, carried through air 10.770 m, contact skid 1.214 m
+23 steps, carried through air 10.718 m, contact skid 1.128 m
+
+tandem, 20 kg, floor shift +0.000 m
+   1 box -0.0000 1.1900 0.3220
+ 300 box -0.0115 1.2986 0.3112
+ 900 box -0.0110 1.3026 3.2835
+1500 box -0.0313 1.2713 6.5848
+2340 box 0.0056 1.2992 10.8323
+2910 box 0.0147 1.1900 10.8205
+2041 ticks, rise 0.1095 m, min rise in transit 0.0791 m, advance 10.5211 m
+first table impulse 2422 at 0.1827 m/s, 0.0147 1.1900 10.8166, final clearance 0.2084 m
+other contacts None, max momentum residual 0.000115 N s, anchor gap 0.00014 m
+peak motor readings in N m {40: 57.20, 41: 14.85, 50: 138.60, 51: 123.75, 52: 94.05, 53: 44.55, 54: 20.83, 60: 138.60, 61: 123.75, 62: 94.05, 63: 44.55, 64: 21.49}
+tick 2910 hash 064dd41fdb31c25f
+pelvis 10.558 m, 44 alternations, 0 ticks airborne, longest 0, stepped back 0.078 m
+load 97.77 N of 98.10 N, forearms [48.25, 47.53] N, rolling 30 ticks 66.71..126.94 N
+22 steps, carried through air 10.574 m, contact skid 1.432 m
+23 steps, carried through air 10.705 m, contact skid 1.060 m
+pelvis 10.563 m, 44 alternations, 0 ticks airborne, longest 0, stepped back 0.083 m
+load 98.45 N of 98.10 N, forearms [47.02, 49.80] N, rolling 30 ticks 69.91..130.55 N
+22 steps, carried through air 10.858 m, contact skid 1.151 m
+23 steps, carried through air 10.642 m, contact skid 1.186 m
+
+parcel, 5 kg, floor shift +0.001 m
+   1 box -0.0000 1.1900 0.3220
+ 300 box -0.0115 1.2989 0.3291
+ 900 box -0.0075 1.2926 3.3306
+1500 box -0.0113 1.2947 6.6024
+2340 box 0.0256 1.3021 10.8768
+2910 box 0.0740 1.1900 10.8626
+2041 ticks, rise 0.1103 m, min rise in transit 0.0818 m, advance 10.5477 m
+first table impulse 2422 at 0.1667 m/s, 0.0750 1.1904 10.8609, final clearance 0.2373 m
+other contacts None, max momentum residual 0.000011 N s, anchor gap 0.00015 m
+peak motor readings in N m {40: 56.61, 41: 12.95, 50: 138.60, 51: 123.75, 52: 94.05, 53: 35.94, 54: 18.33, 60: 138.60, 61: 123.75, 62: 94.05, 63: 37.77, 64: 17.43}
+tick 2910 hash ea9aa27888c8423c
+pelvis 10.585 m, 44 alternations, 0 ticks airborne, longest 0, stepped back 0.108 m
+load 49.05 N of 49.05 N, forearms [23.38, 25.73] N, rolling 30 ticks 42.50..54.08 N
+22 steps, carried through air 10.700 m, contact skid 1.094 m
+23 steps, carried through air 10.691 m, contact skid 1.161 m
+
+tandem, 20 kg, floor shift +0.001 m
+   1 box -0.0000 1.1900 0.3220
+ 300 box -0.0115 1.2986 0.3112
+ 900 box -0.0116 1.3015 3.2830
+1500 box -0.0520 1.2721 6.5704
+2340 box -0.0069 1.2999 10.8330
+2910 box 0.0064 1.1900 10.8221
+2041 ticks, rise 0.1095 m, min rise in transit 0.0760 m, advance 10.5218 m
+first table impulse 2422 at 0.1789 m/s, 0.0062 1.1901 10.8179, final clearance 0.2104 m
+other contacts None, max momentum residual 0.000056 N s, anchor gap 0.00015 m
+peak motor readings in N m {40: 62.00, 41: 13.07, 50: 138.60, 51: 123.75, 52: 94.05, 53: 44.55, 54: 21.23, 60: 138.60, 61: 123.75, 62: 94.05, 63: 44.55, 64: 20.75}
+tick 2910 hash a20282f42f175c3b
+pelvis 10.557 m, 44 alternations, 0 ticks airborne, longest 0, stepped back 0.078 m
+load 98.12 N of 98.10 N, forearms [49.26, 47.14] N, rolling 30 ticks 64.67..127.60 N
+22 steps, carried through air 10.765 m, contact skid 1.227 m
+23 steps, carried through air 10.619 m, contact skid 1.100 m
+pelvis 10.562 m, 44 alternations, 0 ticks airborne, longest 0, stepped back 0.081 m
+load 98.09 N of 98.10 N, forearms [46.38, 50.08] N, rolling 30 ticks 69.11..128.82 N
+22 steps, carried through air 10.868 m, contact skid 1.022 m
+23 steps, carried through air 10.657 m, contact skid 1.211 m
+
+parcel, 5 kg, floor shift -0.001 m
+   1 box -0.0000 1.1900 0.3220
+ 300 box -0.0115 1.2989 0.3291
+ 900 box -0.0007 1.2923 3.3257
+1500 box -0.0110 1.3013 6.5951
+2340 box -0.0029 1.3017 10.8737
+2910 box 0.0410 1.1900 10.8620
+2041 ticks, rise 0.1103 m, min rise in transit 0.0919 m, advance 10.5446 m
+first table impulse 2422 at 0.1768 m/s, 0.0425 1.1908 10.8601, final clearance 0.2433 m
+other contacts None, max momentum residual 0.000012 N s, anchor gap 0.00013 m
+peak motor readings in N m {40: 47.00, 41: 9.89, 50: 138.60, 51: 123.75, 52: 94.05, 53: 30.61, 54: 15.02, 60: 138.60, 61: 123.75, 62: 94.05, 63: 30.72, 64: 14.73}
+tick 2910 hash cb2dbdf37e59352e
+pelvis 10.583 m, 44 alternations, 0 ticks airborne, longest 0, stepped back 0.113 m
+load 49.05 N of 49.05 N, forearms [23.80, 25.24] N, rolling 30 ticks 44.75..53.13 N
+22 steps, carried through air 10.600 m, contact skid 0.876 m
+23 steps, carried through air 10.629 m, contact skid 0.827 m
+
+tandem, 20 kg, floor shift -0.001 m
+   1 box -0.0000 1.1900 0.3220
+ 300 box -0.0115 1.2986 0.3112
+ 900 box -0.0022 1.3031 3.2818
+1500 box -0.0316 1.2786 6.5600
+2340 box 0.0004 1.2987 10.8347
+2910 box 0.0114 1.1900 10.8218
+2041 ticks, rise 0.1095 m, min rise in transit 0.0798 m, advance 10.5235 m
+first table impulse 2422 at 0.1817 m/s, 0.0112 1.1900 10.8191, final clearance 0.2086 m
+other contacts None, max momentum residual 0.000057 N s, anchor gap 0.00016 m
+peak motor readings in N m {40: 58.12, 41: 12.52, 50: 138.60, 51: 123.75, 52: 94.05, 53: 44.55, 54: 19.96, 60: 138.60, 61: 123.75, 62: 94.05, 63: 44.55, 64: 20.38}
+tick 2910 hash 61e03cccfad8569a
+pelvis 10.558 m, 44 alternations, 0 ticks airborne, longest 0, stepped back 0.079 m
+load 97.78 N of 98.10 N, forearms [48.58, 47.76] N, rolling 30 ticks 63.92..126.90 N
+22 steps, carried through air 10.881 m, contact skid 0.999 m
+23 steps, carried through air 10.713 m, contact skid 1.013 m
+pelvis 10.564 m, 44 alternations, 0 ticks airborne, longest 0, stepped back 0.082 m
+load 98.43 N of 98.10 N, forearms [46.26, 50.28] N, rolling 30 ticks 71.12..130.59 N
+22 steps, carried through air 10.870 m, contact skid 1.012 m
+23 steps, carried through air 10.846 m, contact skid 0.965 m
+test pick_up_walk_ten_metres_share_the_load_and_set_it_down ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 33.07s
+
+
+Calibration only, 7.44 m lane, before the camera and metre marks
+cargo build --workspace --locked --example haul
+WORKERS=10 target/debug/examples/haul <<'CASES'
+parcel 2350 steps=31
+parcel 2350 steps=31 floor=.0001
+parcel 2350 steps=31 floor=.001
+parcel 2350 steps=31 floor=-.001
+parcel 2350 steps=31 origin=.001
+parcel 2350 steps=31 origin=-.001
+parcel 2350 steps=31 box=.003
+parcel 2350 steps=31 box=-.003
+tandem 2350 steps=31
+tandem 2350 steps=31 floor=.001
+tandem 2350 steps=31 floor=-.001
+tandem 2350 steps=31 box=.003
+tandem 2350 steps=31 box=-.003
+tandem 2350 steps=31 origin=.001
+tandem 2350 steps=31 origin=-.001
+CASES
+columns: case cost tick box_xyz pitch_roll_yaw lead max_offset hip_tilt minimum_y minimum_half_second_n minimum_transit_y unexpected_contact first_nonforearm_contact
+0 0.819234 2350 0.0343 1.1900 7.7429 0.0000 -0.0000 -0.0103 0.4905 0.5093 0.1350 1.1900 43.368 1.2658 None Some((4, 33))
+1 0.820097 2350 0.0111 1.1900 7.7378 0.0000 -0.0000 -0.0190 0.4877 0.5108 0.1238 1.1900 43.309 1.2763 None Some((4, 33))
+2 0.818091 2350 0.0212 1.1900 7.7432 0.0000 -0.0000 -0.0225 0.4927 0.5132 0.1163 1.1900 42.501 1.2718 None Some((4, 33))
+3 0.809330 2350 0.0245 1.1900 7.7445 0.0000 -0.0000 -0.0092 0.4924 0.5125 0.0956 1.1900 44.772 1.2821 None Some((4, 33))
+4 0.806231 2350 -0.0020 1.1900 7.7429 -0.0000 -0.0000 -0.0030 0.4910 0.5106 0.0952 1.1900 44.871 1.2829 None Some((4, 33))
+5 0.834190 2350 0.0289 1.1900 7.7449 -0.0000 0.0000 -0.0262 0.4946 0.5172 0.1483 1.1900 42.915 1.2661 None Some((4, 33))
+6 0.823173 2350 0.0192 1.1900 7.7466 -0.0000 -0.0000 -0.0183 0.4948 0.5130 0.1244 1.1900 43.843 1.2719 None Some((4, 33))
+7 0.815477 2350 -0.0151 1.1900 7.7440 -0.0000 -0.0000 -0.0160 0.4915 0.5104 0.1180 1.1900 43.334 1.2769 None Some((4, 33))
+8 0.813317 2350 0.0199 1.1900 7.7085 -0.0000 0.0000 0.0020 0.4633 0.4799 0.1415 1.1900 66.714 1.2673 None Some((4, 33))
+9 0.813912 2350 -0.0052 1.1900 7.7042 -0.0000 -0.0000 -0.0007 0.4609 0.4804 0.1321 1.1900 64.668 1.2660 None Some((4, 123))
+10 0.808741 2350 0.0126 1.1900 7.7005 -0.0000 0.0000 0.0079 0.4579 0.4739 0.1213 1.1900 63.922 1.2698 None Some((4, 33))
+11 0.821427 2350 -0.0008 1.1900 7.7104 -0.0000 -0.0000 -0.0093 0.4652 0.4882 0.1509 1.1900 67.212 1.2654 None Some((4, 133))
+12 0.809029 2350 -0.0001 1.1900 7.7011 -0.0000 -0.0000 0.0014 0.4520 0.4748 0.1386 1.1900 68.939 1.2667 None Some((4, 123))
+13 0.810530 2350 0.0129 1.1900 7.7023 -0.0000 -0.0000 0.0040 0.4591 0.4758 0.1359 1.1900 65.098 1.2678 None Some((4, 33))
+14 0.813080 2350 0.0137 1.1900 7.7066 0.0000 -0.0000 -0.0060 0.4636 0.4851 0.1278 1.1899 61.396 1.2675 None Some((4, 123))
+
+target/debug/eng film scenes/body/parcel.world --rules scenes/body/haul --out target/night4/parcel --ticks 2910 --size 960x540 --hashes target/night4/parcel.hashes
+2911 pictures, mean 18.4 ms and worst 976.3 ms each, budget 40 ms: within budget; drawn by NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04)
+ok tick 2910 hash 04f0af10214dd9dc
+cc8a6745ff80cc119c4f45b9bf47c2183a1e41710996d88c41c2a36f4f94130a  target/night4/parcel.hashes
+e975b5b749b2d955d04d69f0cbb18dc95640d8f9dad47885c65ca230ead3ab59  docs/milestones/night-4-films/parcel.mp4
+
+target/debug/eng film scenes/body/tandem.world --rules scenes/body/haul --out target/night4/tandem --ticks 2910 --size 960x540 --hashes target/night4/tandem.hashes
+2911 pictures, mean 19.2 ms and worst 1055.9 ms each, budget 40 ms: within budget; drawn by NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04)
+ok tick 2910 hash 064dd41fdb31c25f
+1a94d8700bfa3f8d2cba6a047935c243797025f66e601b001cef15681c3754dd  target/night4/tandem.hashes
+28cabad180077d2de1140a021ff25b9c33ecf65dcda8630bcea5b4a3908d572e  docs/milestones/night-4-films/tandem.mp4
+
+Cold repeats, same film commands using separate -repeat output folders and hash files
+2911 pictures, mean 19.0 ms and worst 1734.4 ms each, budget 40 ms: within budget; drawn by NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04)
+ok tick 2910 hash 04f0af10214dd9dc
+First tandem repeat ended on signal 15. Restarted, 2911 PNGs newer than the retry start.
+2911 pictures, mean 19.9 ms and worst 1741.1 ms each, budget 40 ms: within budget; drawn by NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04)
+ok tick 2910 hash 064dd41fdb31c25f
+parcel 2911 hashes, 2911 PNGs and MP4 match, PNG SHA256 e401507bf9c21fb666a09c9715123836350116b21f262df6bd7c10f3fcdaa7b4
+tandem 2911 hashes, 2911 PNGs and MP4 match, PNG SHA256 eabcf2cbd31bad620d5757b333e58e05ff4941664c8ce991e4a1ad16ae3cbe69
