@@ -674,8 +674,17 @@ impl Kernel {
     /// named values and the outcome, if the world has any. Views are not in
     /// it: they do not change what is simulated.
     pub fn state_hash(&mut self) -> u64 {
+        let bodies = self.bodies();
+        self.structure.frame_hash(&bodies)
+    }
+}
+
+impl Scene {
+    /// Hash the bodies actually shown, in stable ID order, with this
+    /// scene's values, controls and outcome. No step or prediction.
+    pub fn frame_hash(&self, bodies: &[BodyState]) -> u64 {
         let mut h = Fnv64::new();
-        for b in self.bodies() {
+        for b in bodies {
             h.write_u64(b.id);
             h.write_f32s(&b.position);
             h.write_f32s(&b.rotation);
@@ -684,15 +693,15 @@ impl Kernel {
         }
         // A world with no values and no outcome hashes as it did before
         // there were any (M1).
-        for (name, value) in &self.structure.values {
+        for (name, value) in &self.values {
             h.write(name.as_bytes());
             h.write_u64(value.to_bits());
         }
-        for (name, control) in &self.structure.controls {
+        for (name, control) in &self.controls {
             h.write(control.line(name).as_bytes());
             h.write(b"\n");
         }
-        if let Some(outcome) = &self.structure.outcome {
+        if let Some(outcome) = &self.outcome {
             h.write(outcome.result.as_bytes());
             h.write_u64(outcome.score.to_bits());
         }

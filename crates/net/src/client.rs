@@ -137,7 +137,9 @@ impl Client {
         if self.recent.len() > INPUTS_PER_PACKET {
             self.recent.pop_front();
         }
-        if self.number == 0 && self.player.is_none() && !edge {
+        // A local peer already knows its seat from setup. Sample the
+        // first tick, including a press during the other windows' startup.
+        if self.number == 0 && self.player.is_none() && !edge && !self.line.is_local() {
             return self.receive(now);
         }
         let first = if self.number == 0 {
@@ -395,6 +397,8 @@ impl Client {
                 };
                 match (find(a.1), find(b.1)) {
                     (_, Some(b)) if past > 0. => coast(b, past),
+                    // Re-normalizing an exact quaternion changes its bits.
+                    (Some(s), Some(_)) if a.0 == b.0 => s,
                     (Some(a), Some(b)) => between(&a, &b, part),
                     (Some(s), None) | (None, Some(s)) => s,
                     // A fixed body, or one no state has yet.

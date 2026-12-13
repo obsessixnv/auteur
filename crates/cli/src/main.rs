@@ -24,7 +24,7 @@ usage:
   eng bench <scene> --ticks N
   eng profile <scene> --ticks N [--frames N] [--inputs <log>] [--rules <dir>]
   eng play <world> [--rules <dir>] [--keys <file>] [--record <log>] [--inputs <log>] [--for N]
-  eng host <world> [--port N] [--rules <dir>] [--inputs <log>] [--record <log>] [--for N]
+  eng host <world> [--players N] [--port N] [--rules <dir>] [--inputs <log>] [--record <log>] [--for N]
   eng join [--port N] [--inputs <log>] [--keys <file>]
   eng live <world> [--inputs <log>] [--rules <dir>] [--timings <file>]
   eng mcp <world> [--inputs <log>] [--rules <dir>]
@@ -54,8 +54,9 @@ motion. It uses the length in a play recording or --ticks N for other logs.
 The 300 frames keep the original tick numbers, view and labels. It accepts
 --size and --hashes as for film. The selection is saved in highlight.txt.
 
-host waits for one join on 127.0.0.1 (default port 43179). Each window takes
-its own player-1 inputs. The host gives the joining window player 2. Use
+host waits for 2 to 4 players including the host (default 2) on 127.0.0.1
+(default port 43179). Each window takes its own player-1 inputs. Guests take
+seats in connection order. Only the host needs the world and rules. Use
 --pad 0..3 or --pad off with play, host or join (default 0, off for host).
 play opens a window and runs the world in it at 60 ticks a second, drawn from
 a view of the world file (the first, or --view ID; --size as for film). The

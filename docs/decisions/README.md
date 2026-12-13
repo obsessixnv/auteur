@@ -48,3 +48,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0042](0042-motor-math.md) | Evaluate hinge errors with portable math and compare every loaded tick across systems. |
 | [0043](0043-gait.md) | Check force-driven strides and a full stop on a measured ten-metre course. |
 | [0044](0044-operators.md) | Gate game actions on a physical reach or lean from the player's figure. |
+| [0045](0045-loopback.md) | Give each local guest a seat and verify every guest's final frame against the host. |

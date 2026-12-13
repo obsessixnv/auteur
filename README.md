@@ -15,6 +15,9 @@ runs locally. The engine makes no calls to an AI service.
 [Read the project plan](docs/plan.md) for the director's assessment,
 the five current missions and the gaps that remain.
 
+For a two-to-four-player session, see the [three co-op prototypes](games/PARTY.md)
+and their [four-window instructions](games/PARTY.md#four-linked-windows).
+
 ## Build the command-line program
 
 Start in the root of this checkout. Install Rust with rustup, a system C/C++

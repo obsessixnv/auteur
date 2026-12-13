@@ -25,6 +25,31 @@ face buttons. East changes the team size. South or Start begins the game.
 The controller shares the first seat in its window. Use `--pad 1` for
 a second device or `--pad off` for keyboard alone.
 
+## Four linked windows
+
+From the repository root, open one terminal per window. Start the first
+command once and run the second in each of the other three terminals.
+
+```sh
+eng host games/sundae/game.world --rules games/sundae/rules --players 4 --pad off
+eng join --pad 0
+```
+
+Choose a separate controller number on each joining window, for example
+0, 1 and 2. Use `--pad off` for keyboard alone. Only the focused window
+gets the keyboard. For the other games replace both instances of
+`sundae` with `piggy` or `tub`. Guests get their seats in connection
+order, shown in their titles. The host starts the game after the last
+window opens. Each window uses its own A and D or controller. The
+session fixes the number of players. The shared keyboard shortcuts
+are disabled in a linked session. Audio plays on the host.
+
+Each player operates a physical figure. Allow a moment for the arm to
+reach the pan or pump, or for the pilot's weight to shift. The four
+operators have the same masses and drive limits as the
+[walking character](../docs/milestones/night-4-films/walk.mp4).
+An unoccupied station has a resting operator.
+
 ## Sundae Relay
 
 [Watch a four-cook service](../docs/milestones/night-4-films/b1-sundae.mp4).
@@ -61,9 +86,10 @@ crosses the centre line changes hands.
 ```sh
 cargo test --locked --workspace --bin eng --test party --no-fail-fast -- --nocapture
 python3 games/play_party.py
+python3 games/local_party.py
 ```
 
-The Python check opens a real window for a win and a loss in each game
+The first Python check opens a real window for a win and a loss in each game
 and checks its recorded inputs with `eng live`. It needs a display.
 The Rust checks also replay the seat mappings through the gamepad event
 decoder, test every team size, and take one player away at a time.
@@ -73,3 +99,10 @@ The keyboard and gamepad traces are scripted.
 regenerates the input logs. `team2.log`, `team3.log` and `team4.log`
 supply separate player streams. `shared.log` is the winning four-seat
 keyboard layout. `idle.log` starts a four-seat game, then does nothing.
+
+The second window check starts a host and three independent guests
+with the real loopback transport. It compares all four outcomes and
+displayed state hashes, checks every input transition against its
+source file, then verifies a cold replay. It repeats the checks with
+a host trying all the shared keyboard shortcuts while its guests idle.
+Those runs must lose.

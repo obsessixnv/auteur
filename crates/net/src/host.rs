@@ -144,6 +144,28 @@ impl Host {
             .map(|p| &p.line)
     }
 
+    /// On loopback, the host requests a small window of numbered inputs.
+    /// Drain the links without stepping. This prevents a faster window
+    /// from spending another player's ticks while they are still loading.
+    pub fn local_ready(&mut self) -> Result<bool> {
+        let tick = self.tick();
+        let mut ready = !self.peers.is_empty();
+        for peer in &mut self.peers {
+            if !peer.line.is_local() {
+                return Err("only a loopback lobby waits for every input".into());
+            }
+            for line in peer.line.frame(tick) {
+                peer.take_in(&line);
+            }
+            if peer.refused != 0 || peer.stage == Stage::Gone || peer.inputs.len() > 4 * INPUT_QUEUE
+            {
+                return Err(format!("invalid input from player {}", peer.player).into());
+            }
+            ready &= peer.inputs.contains_key(&(tick + 1));
+        }
+        Ok(ready)
+    }
+
     /// Runs one frame: takes in what the peers sent, runs one tick with what
     /// every player holds, and sends the new state. `own` is what the host's
     /// own player holds. `before` runs before the step with the input of the
@@ -333,7 +355,8 @@ impl Peer {
     /// What the peer's player holds in this tick. `None` if the peer is not
     /// in the game.
     fn input_of_tick(&mut self) -> Option<&Input> {
-        if self.stage != Stage::Joined {
+        let local = self.line.is_local();
+        if self.stage != Stage::Joined && !(local && self.stage == Stage::Asked) {
             return None;
         }
         self.quiet += 1;
@@ -341,7 +364,7 @@ impl Peer {
             self.leave();
             return None;
         }
-        if !self.started && self.inputs.len() >= INPUT_QUEUE {
+        if !self.started && (local || self.inputs.len() >= INPUT_QUEUE) {
             self.started = true;
         }
         if self.started {

@@ -1,4 +1,4 @@
-//! Two independent windows. The host alone runs rules and records the
+//! Two to four independent windows. The host alone runs rules and records the
 //! combined inputs. The guest draws network state and predicts its own body.
 use super::{Args, Keys, Pace, Pad, Session, changes, check_display, key_table, shown};
 use kernel::{BodyState, Input, Kernel, Result, Scene};
@@ -34,10 +34,27 @@ fn finish(scene: &Scene, bodies: &[BodyState]) {
     }
 }
 
+// The guests can sample this many ticks ahead. Only the host's clock
+// grants more ticks. The ordered socket preserves every short press.
+const LEAD: u64 = 3;
+const TIMEOUT: Duration = Duration::from_secs(8);
+
+struct Guest {
+    socket: Socket,
+    confirmed: bool,
+}
+
 pub fn host(args: &Args) -> Result<()> {
     args.allow(&[
-        "port", "inputs", "rules", "for", "record", "keys", "pad", "view", "size",
+        "players", "port", "inputs", "rules", "for", "record", "keys", "pad", "view", "size",
     ])?;
+    let players = args
+        .opt("players")
+        .unwrap_or("2")
+        .parse::<usize>()
+        .ok()
+        .filter(|n| (2..=4).contains(n))
+        .ok_or("--players expects 2, 3 or 4, including the host")?;
     check_display()?;
     let file = args.file()?;
     let world = store::load(&file)?;
@@ -75,9 +92,10 @@ pub fn host(args: &Args) -> Result<()> {
     println!("listening 127.0.0.1:{}", listener.port()?);
     std::io::stdout().flush()?;
     let mut listener = Some(listener);
-    let mut socket: Option<Socket> = None;
-    let (mut ready, mut quit) = (false, false);
-    let mut ending: Option<Instant> = None;
+    let mut guests = Vec::<Guest>::new();
+    let mut quit = false;
+    let mut last_input = Instant::now();
+    let mut ending: Option<(Instant, u64)> = None;
     let mut pace = Pace::default();
     let mut before = Input::default();
     let record = Rc::new(RefCell::new((0_u64, String::new())));
@@ -86,85 +104,123 @@ pub fn host(args: &Args) -> Result<()> {
     let game = move |window_input: &mut render::WindowInput| -> Result<Option<render::Shown>> {
         let mut clips = Vec::new();
         quit |= window_input.escape();
-        if let Some(waiting) = &listener
-            && let Some((stream, line)) = waiting.accept(&setup)?
-        {
-            host.link(line);
-            socket = Some(stream);
-            listener = None;
+        if let Some(waiting) = &listener {
+            let seat = guests.len() + 2;
+            if let Some((socket, line)) = waiting.accept(&format!("{seat} {players}\n{setup}"))? {
+                let assigned = host.link(line);
+                debug_assert_eq!(assigned as usize, seat);
+                guests.push(Guest {
+                    socket,
+                    confirmed: false,
+                });
+                if seat == players {
+                    listener = None;
+                    last_input = Instant::now();
+                }
+            }
         }
-        if let Some(peer) = &mut socket {
-            for message in peer.poll()? {
-                match message.as_str() {
-                    "ready" => ready = true,
-                    "quit" => quit = true,
-                    "received" if ending.is_some() => {
-                        let bodies = host.world().bodies();
-                        finish(host.world().structure(), &bodies);
-                        println!(
-                            "ok tick {} hash {:016x}",
-                            host.tick(),
-                            host.world().state_hash()
-                        );
-                        return Ok(None);
-                    }
-                    _ => return Err("unexpected local player message".into()),
+        for (i, guest) in guests.iter_mut().enumerate() {
+            if guest.confirmed {
+                continue;
+            }
+            for message in guest.socket.poll()? {
+                if message == "quit" {
+                    quit = true;
+                } else if let Some((_, hash)) = ending
+                    && message == format!("received {} {hash:016x}", host.tick())
+                {
+                    guest.confirmed = true;
+                } else {
+                    return Err(
+                        format!("invalid message or final state from player {}", i + 2).into(),
+                    );
                 }
             }
-            if let Some(sent) = ending {
-                if sent.elapsed() > Duration::from_secs(8) {
-                    return Err("player 2 did not confirm the final tick".into());
-                }
-            } else if ready {
-                for _ in 0..pace.due(host.tick(), limit) {
-                    let tick = host.tick();
-                    let mut own = inputs.at(tick).of(1);
-                    let typing = host.world().structure().typing(1);
-                    own.merge(&pad.input(&keys, window_input.shortcuts(typing)));
-                    window_input.tick(&mut own, typing);
-                    host.frame(tick, &own, |kernel, input| {
-                        if let Some(dir) = &mut rules {
-                            for event in dir
-                                .rules()
-                                .run_with_sounds(kernel, input, |name| {
-                                    world.sounds.contains_key(name)
-                                })
-                                .map_err(|e| format!("at tick {tick}: {e}"))?
-                            {
-                                clips.push(world.sounds[&event.name].clone());
-                            }
-                        }
-                        Ok(())
-                    })?;
-                    if recording {
-                        let input = host.world().last_input();
-                        let mut row = log.borrow_mut();
-                        row.0 = tick + 1;
-                        row.1 += &changes(tick, &before, input);
-                        before = input.clone();
-                    }
-                }
-                if host.tick() > 0 && (quit || limit.is_some_and(|n| host.tick() >= n)) {
-                    // Ordered after every edit (including the outcome) and
-                    // the last set of positions. Keep the connection open
-                    // until the peer has displayed that exact state.
-                    host.finish_local();
-                    peer.control(&format!("end {}", host.tick()));
-                    ending = Some(Instant::now());
-                }
+        }
+        let filled = listener.is_none();
+        if let Some((sent, hash)) = ending {
+            if guests.iter().all(|g| g.confirmed) {
+                let bodies = host.world().bodies();
+                finish(host.world().structure(), &bodies);
+                println!("ok tick {} hash {hash:016x}", host.tick());
+                return Ok(None);
             }
-            peer.flush()?;
-        } else if quit {
+            if sent.elapsed() > TIMEOUT {
+                return Err("missing final display confirmation from a local player".into());
+            }
+        } else if quit && host.tick() == 0 {
+            for g in &mut guests {
+                g.socket.control("cancel");
+                g.socket.flush()?;
+            }
             return Ok(None);
+        } else if filled {
+            let start = host.tick();
+            for _ in 0..pace.due(host.tick(), limit) {
+                if !host.local_ready()? {
+                    break;
+                }
+                last_input = Instant::now();
+                let tick = host.tick();
+                let mut own = inputs.at(tick).of(1);
+                let typing = host.world().structure().typing(1);
+                own.merge(&pad.input(&keys, window_input.shortcuts(typing)));
+                window_input.tick(&mut own, typing);
+                own.hold(1, "session_players", players as i32);
+                host.frame(tick, &own, |kernel, input| {
+                    if let Some(dir) = &mut rules {
+                        for event in dir
+                            .rules()
+                            .run_with_sounds(kernel, input, |name| world.sounds.contains_key(name))
+                            .map_err(|e| format!("at tick {tick}: {e}"))?
+                        {
+                            clips.push(world.sounds[&event.name].clone());
+                        }
+                    }
+                    Ok(())
+                })?;
+                if recording {
+                    let input = host.world().last_input();
+                    let mut row = log.borrow_mut();
+                    row.0 = tick + 1;
+                    row.1 += &changes(tick, &before, input);
+                    before = input.clone();
+                }
+            }
+            if host.tick() > 0 && (quit || limit.is_some_and(|n| host.tick() >= n)) {
+                // All game packets and the last exact sample precede the
+                // end marker. Each guest computes its own frame hash.
+                host.finish_local();
+                for guest in &guests {
+                    guest.socket.control(&format!("end {}", host.tick()));
+                }
+                ending = Some((Instant::now(), host.world().state_hash()));
+            } else if host.tick() > start {
+                for guest in &guests {
+                    guest
+                        .socket
+                        .control(&format!("until {}", host.tick() + LEAD));
+                }
+            } else if last_input.elapsed() > TIMEOUT {
+                return Err(format!("local input stopped at tick {}", host.tick()).into());
+            }
         }
-        let name = if ready {
-            "Host · player 1"
+        for guest in &mut guests {
+            if !guest.confirmed {
+                guest.socket.flush()?;
+            }
+        }
+        let name = if filled {
+            format!("Host · player 1 of {players}")
         } else {
-            "Host · waiting for player 2"
+            format!(
+                "Host · waiting for player {} of {players}",
+                guests.len() + 2
+            )
         };
         let scene = host.world().structure().clone();
         let bodies = host.world().bodies();
-        let mut frame = shown(&world, scene, bodies, view, name, host.tick())?;
+        let mut frame = shown(&world, scene, bodies, view, &name, host.tick())?;
         frame.sounds = clips;
         Ok(Some(frame))
     };
@@ -190,6 +246,15 @@ pub fn join(args: &Args) -> Result<()> {
     let mut pad = Pad::new(args.opt("pad"), Some(0))?;
     let inputs = args.inputs()?;
     let (mut socket, line, setup) = Socket::join(port(args)?)?;
+    let (assignment, setup) = setup.split_once('\n').ok_or("missing seat")?;
+    let (seat, players) = assignment.split_once(' ').ok_or("missing player count")?;
+    let seat = seat.parse::<u32>()?;
+    let players = players.parse::<u32>()?;
+    if !(2..=4).contains(&players) || !(2..=players).contains(&seat) {
+        return Err("invalid local seat".into());
+    }
+    let name = format!("Joined · player {seat} of {players}");
+    eprintln!("local player {seat} of {players}");
     let (header, data) = setup.split_once('\n').ok_or("missing host setup")?;
     let (view, sizes) = header.split_once(' ').ok_or("missing host view")?;
     let (key_bytes, dir_bytes) = sizes
@@ -208,56 +273,65 @@ pub fn join(args: &Args) -> Result<()> {
         .ok_or("incomplete host asset directory")?;
     let world = store::parse_in(std::path::Path::new(dir), text, "")?;
     let mut client = Client::new(line);
-    let mut pace = Pace::default();
-    let (mut frame, mut input_number) = (0, 0);
-    let (mut ready, mut quitting, mut received) = (false, false, false);
+    let mut next = 0;
+    let mut until = LEAD;
+    let mut quitting = false;
+    let mut received = None::<(u64, u64)>;
+    let title = name.clone();
     let game = move |window_input: &mut render::WindowInput| -> Result<Option<render::Shown>> {
-        if received {
-            socket.control("received");
+        if let Some((tick, hash)) = received {
+            // The final frame has already been drawn by this window.
+            socket.control(&format!("received {tick} {hash:016x}"));
             if !socket.flush()? {
                 return Err("could not acknowledge the final tick".into());
             }
             return Ok(None);
         }
-        if !ready {
-            client.frame(0, &Input::default())?;
-            socket.control("ready");
-            ready = true;
-        }
         if !quitting && window_input.escape() {
             socket.control("quit");
             quitting = true;
         }
-        if let Some(message) = socket.poll()?.first() {
+        for message in socket.poll()? {
+            if message == "cancel" {
+                return Ok(None);
+            }
+            if let Some(end) = message.strip_prefix("until ") {
+                let end = end.parse::<u64>()?;
+                if end < until || end > next + LEAD {
+                    return Err("invalid local input window".into());
+                }
+                until = end;
+                continue;
+            }
             let tick = message
                 .strip_prefix("end ")
                 .ok_or("unexpected local host message")?
                 .parse()?;
             let result = client.finish(tick)?;
+            if client.player() != Some(seat) {
+                return Err("seat changed".into());
+            }
             let scene = client.world().ok_or("no world from host")?.clone();
+            let hash = scene.frame_hash(&result.bodies);
             finish(&scene, &result.bodies);
-            println!("ok tick {tick} from host");
-            received = true;
+            println!("ok tick {tick} from host hash {hash:016x}");
+            received = Some((tick, hash));
             return Ok(Some(shown(
                 &world,
                 scene,
                 result.bodies,
                 view,
-                "Joined · player 2",
+                &name,
                 tick,
             )?));
         }
-
-        for _ in 0..pace.due(frame, None) {
-            let mut input = inputs.at(input_number).of(1);
-            let typing = client.world().is_some_and(|s| s.typing(2));
+        while next < until {
+            let mut input = inputs.at(next).of(1);
+            let typing = client.world().is_some_and(|s| s.typing(seat));
             input.merge(&pad.input(&keys, window_input.shortcuts(typing)));
             window_input.tick(&mut input, typing);
-            frame += 1;
-            client.frame(frame, &input)?;
-            if client.player().is_some() {
-                input_number += 1;
-            }
+            client.frame(next, &input)?;
+            next += 1;
         }
         socket.flush()?;
         let scene = client.world().unwrap_or(&world.scene).clone();
@@ -278,15 +352,8 @@ pub fn join(args: &Args) -> Result<()> {
                     .collect(),
             ),
         };
-        Ok(Some(shown(
-            &world,
-            scene,
-            bodies,
-            view,
-            "Joined · player 2",
-            tick,
-        )?))
+        Ok(Some(shown(&world, scene, bodies, view, &name, tick)?))
     };
     // Same machine, one sound device. Only the host plays each cue.
-    render::play(size, "Joined · player 2", Box::new(game), false)
+    render::play(size, &title, Box::new(game), false)
 }
