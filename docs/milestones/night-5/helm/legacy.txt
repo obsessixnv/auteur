@@ -1,0 +1,761 @@
+   Compiling cli v0.1.0 (/home/roman/work/personal/auteur/crates/cli)
+    Finished `test` profile [optimized + debuginfo] target(s) in 12.04s
+     Running tests/haul.rs (target/debug/build/cli/0f69b0824f8d0a40/out/haul-0f69b0824f8d0a40)
+
+running 4 tests
+test pick_up_walk_ten_metres_share_the_load_and_set_it_down ...
+parcel, 5 kg, floor shift +0.000 m
+   1 box -0.0000 1.1900 0.3220
+ 300 box -0.0099 1.3032 0.3296
+ 900 box -0.0009 1.3018 3.3226
+1500 box -0.0118 1.3103 6.5828
+2340 box -0.0164 1.3038 10.8750
+2910 box 0.0229 1.1900 10.8584
+2041 ticks, rise 0.1145 m, min rise in transit 0.1028 m, advance 10.5454 m
+first table impulse 2422 at 0.1643 m/s, 0.0234 1.1908 10.8588, final clearance 0.2400 m
+other contacts None, max momentum residual 0.000008 N s, anchor gap 0.00013 m
+peak motor readings in N m {40: 26.58, 41: 8.30, 50: 138.60, 51: 104.38, 52: 94.05, 53: 27.08, 54: 14.57, 60: 138.60, 61: 114.48, 62: 94.05, 63: 27.26, 64: 15.26}
+tick 2910 hash 6dd61443516c906b
+ticks 0..=2910 digest 58b4bd7fa54522f8
+lowest shoe corner -0.003006 m, peak shoe collision 0.0000000 N s
+pelvis 10.564 m, 44 alternations, 0 ticks airborne, longest 0, stepped back 0.103 m
+load 49.05 N of 49.05 N, forearms [23.87, 25.18] N, rolling 30 ticks 46.17..51.85 N
+22 steps, carried through air 10.420 m, contact skid 0.751 m
+23 steps, carried through air 10.430 m, contact skid 0.770 m
+
+tandem, 20 kg, floor shift +0.000 m
+   1 box -0.0000 1.1900 0.3220
+ 300 box -0.0100 1.3030 0.3111
+ 900 box -0.0066 1.3026 3.2693
+1500 box -0.0402 1.2926 6.5364
+2340 box -0.0227 1.3047 10.8239
+2910 box -0.0108 1.1900 10.8118
+2041 ticks, rise 0.1139 m, min rise in transit 0.0894 m, advance 10.5128 m
+first table impulse 2423 at 0.1953 m/s, -0.0109 1.1900 10.8091, final clearance 0.1991 m
+other contacts None, max momentum residual 0.000065 N s, anchor gap 0.00016 m
+peak motor readings in N m {40: 39.93, 41: 12.02, 50: 138.60, 51: 123.75, 52: 94.05, 53: 44.55, 54: 19.65, 60: 138.60, 61: 123.60, 62: 94.05, 63: 44.55, 64: 18.86}
+tick 2910 hash 8c34a2398d5d4bf5
+ticks 0..=2910 digest ff896cef23ab48c2
+lowest shoe corner -0.004100 m, peak shoe collision 0.0000000 N s
+pelvis 10.547 m, 44 alternations, 0 ticks airborne, longest 0, stepped back 0.072 m
+load 99.30 N of 98.10 N, forearms [50.16, 48.55] N, rolling 30 ticks 69.85..128.14 N
+22 steps, carried through air 10.852 m, contact skid 0.825 m
+23 steps, carried through air 10.932 m, contact skid 0.864 m
+pelvis 10.550 m, 44 alternations, 0 ticks airborne, longest 0, stepped back 0.076 m
+load 96.91 N of 98.10 N, forearms [46.44, 49.61] N, rolling 30 ticks 70.32..126.52 N
+22 steps, carried through air 10.980 m, contact skid 0.931 m
+23 steps, carried through air 10.777 m, contact skid 0.808 m
+
+parcel, 5 kg, floor shift +0.001 m
+   1 box -0.0000 1.1900 0.3220
+ 300 box -0.0098 1.3031 0.3296
+ 900 box 0.0088 1.3007 3.3217
+1500 box -0.0151 1.3107 6.5844
+2340 box -0.0212 1.3039 10.8744
+2910 box 0.0173 1.1900 10.8585
+2041 ticks, rise 0.1145 m, min rise in transit 0.1018 m, advance 10.5448 m
+first table impulse 2423 at 0.1716 m/s, 0.0173 1.1901 10.8584, final clearance 0.2420 m
+other contacts None, max momentum residual 0.000009 N s, anchor gap 0.00014 m
+peak motor readings in N m {40: 29.62, 41: 8.96, 50: 138.60, 51: 107.20, 52: 94.05, 53: 27.45, 54: 14.14, 60: 138.60, 61: 108.27, 62: 94.05, 63: 27.74, 64: 14.33}
+tick 2910 hash 32ff5f08f9cca844
+ticks 0..=2910 digest 8cd4013a4e13d472
+lowest shoe corner -0.002850 m, peak shoe collision 0.0000000 N s
+pelvis 10.564 m, 44 alternations, 0 ticks airborne, longest 0, stepped back 0.104 m
+load 49.05 N of 49.05 N, forearms [24.10, 24.95] N, rolling 30 ticks 46.24..52.03 N
+22 steps, carried through air 10.421 m, contact skid 0.749 m
+23 steps, carried through air 10.415 m, contact skid 0.770 m
+
+tandem, 20 kg, floor shift +0.001 m
+   1 box -0.0000 1.1900 0.3220
+ 300 box -0.0099 1.3030 0.3110
+ 900 box -0.0012 1.3022 3.2682
+1500 box -0.0329 1.2912 6.5371
+2340 box -0.0132 1.3046 10.8240
+2910 box -0.0020 1.1900 10.8122
+2041 ticks, rise 0.1139 m, min rise in transit 0.0901 m, advance 10.5130 m
+first table impulse 2423 at 0.1922 m/s, -0.0020 1.1902 10.8088, final clearance 0.2019 m
+other contacts None, max momentum residual 0.000070 N s, anchor gap 0.00016 m
+peak motor readings in N m {40: 41.21, 41: 11.23, 50: 138.60, 51: 123.75, 52: 94.05, 53: 44.55, 54: 19.54, 60: 138.60, 61: 123.75, 62: 94.05, 63: 44.55, 64: 19.12}
+tick 2910 hash 002b6f8807bacee8
+ticks 0..=2910 digest 92856d05797035ed
+lowest shoe corner -0.004165 m, peak shoe collision 0.0000000 N s
+pelvis 10.549 m, 44 alternations, 0 ticks airborne, longest 0, stepped back 0.074 m
+load 98.82 N of 98.10 N, forearms [49.76, 48.42] N, rolling 30 ticks 71.41..126.55 N
+22 steps, carried through air 10.895 m, contact skid 0.768 m
+23 steps, carried through air 10.951 m, contact skid 0.888 m
+pelvis 10.550 m, 44 alternations, 0 ticks airborne, longest 0, stepped back 0.075 m
+load 97.39 N of 98.10 N, forearms [46.53, 49.97] N, rolling 30 ticks 70.92..125.96 N
+22 steps, carried through air 10.928 m, contact skid 0.895 m
+23 steps, carried through air 10.814 m, contact skid 0.800 m
+
+parcel, 5 kg, floor shift -0.001 m
+   1 box -0.0000 1.1900 0.3220
+ 300 box -0.0101 1.3026 0.3309
+ 900 box 0.0074 1.3018 3.3207
+1500 box -0.0131 1.3106 6.5838
+2340 box -0.0176 1.3043 10.8755
+2910 box 0.0240 1.1900 10.8600
+2041 ticks, rise 0.1140 m, min rise in transit 0.1028 m, advance 10.5446 m
+first table impulse 2423 at 0.1740 m/s, 0.0242 1.1901 10.8598, final clearance 0.2428 m
+other contacts None, max momentum residual 0.000009 N s, anchor gap 0.00015 m
+peak motor readings in N m {40: 28.50, 41: 9.01, 50: 138.60, 51: 107.22, 52: 94.05, 53: 26.82, 54: 14.11, 60: 138.60, 61: 112.50, 62: 94.05, 63: 27.13, 64: 13.35}
+tick 2910 hash 44cdf4cf952a0243
+ticks 0..=2910 digest 9a60b4938b07a98d
+lowest shoe corner -0.002895 m, peak shoe collision 0.0000000 N s
+pelvis 10.566 m, 44 alternations, 0 ticks airborne, longest 0, stepped back 0.104 m
+load 49.05 N of 49.05 N, forearms [23.94, 25.11] N, rolling 30 ticks 46.36..52.12 N
+22 steps, carried through air 10.429 m, contact skid 0.730 m
+23 steps, carried through air 10.409 m, contact skid 0.787 m
+
+tandem, 20 kg, floor shift -0.001 m
+   1 box -0.0000 1.1900 0.3220
+ 300 box -0.0100 1.3031 0.3111
+ 900 box -0.0064 1.3028 3.2686
+1500 box -0.0353 1.2901 6.5375
+2340 box -0.0094 1.3040 10.8250
+2910 box 0.0003 1.1900 10.8120
+2041 ticks, rise 0.1140 m, min rise in transit 0.0910 m, advance 10.5140 m
+first table impulse 2423 at 0.1937 m/s, 0.0003 1.1900 10.8096, final clearance 0.2000 m
+other contacts None, max momentum residual 0.000061 N s, anchor gap 0.00016 m
+peak motor readings in N m {40: 32.57, 41: 11.00, 50: 138.60, 51: 123.75, 52: 94.05, 53: 44.55, 54: 18.89, 60: 138.60, 61: 123.74, 62: 94.05, 63: 44.55, 64: 19.18}
+tick 2910 hash 58335582f76b1274
+ticks 0..=2910 digest 8af7dd2c455d2df9
+lowest shoe corner -0.004131 m, peak shoe collision 0.0000000 N s
+pelvis 10.548 m, 44 alternations, 0 ticks airborne, longest 0, stepped back 0.074 m
+load 98.89 N of 98.10 N, forearms [49.74, 48.45] N, rolling 30 ticks 70.95..126.64 N
+22 steps, carried through air 10.852 m, contact skid 0.793 m
+23 steps, carried through air 10.939 m, contact skid 0.865 m
+pelvis 10.551 m, 44 alternations, 0 ticks airborne, longest 0, stepped back 0.076 m
+load 97.32 N of 98.10 N, forearms [46.58, 50.07] N, rolling 30 ticks 70.50..126.64 N
+22 steps, carried through air 10.928 m, contact skid 0.872 m
+23 steps, carried through air 10.768 m, contact skid 0.795 m
+ok
+test the_box_can_start_off_centre_on_its_rack ...
+tandem, 20 kg, box shift +11 mm
+   1 box -0.0000 1.1900 0.3330
+ 300 box -0.0101 1.3026 0.3154
+ 900 box 0.0040 1.3029 3.2699
+1500 box -0.0286 1.2921 6.5373
+2340 box -0.0109 1.3043 10.8253
+2910 box 0.0013 1.1900 10.8124
+2041 ticks, rise 0.1135 m, min rise in transit 0.0885 m, advance 10.5099 m
+first table impulse 2423 at 0.1921 m/s, 0.0013 1.1902 10.8095, final clearance 0.1999 m
+other contacts None, max momentum residual 0.000064 N s, anchor gap 0.00016 m
+peak motor readings in N m {40: 36.67, 41: 11.90, 50: 138.60, 51: 123.75, 52: 94.05, 53: 44.55, 54: 19.13, 60: 138.60, 61: 123.74, 62: 94.05, 63: 44.55, 64: 18.93}
+tick 2910 hash a49ec248477911a1
+ticks 0..=2910 digest 033b93854259fff3
+lowest shoe corner -0.004251 m, peak shoe collision 0.0000000 N s
+pelvis 10.547 m, 44 alternations, 0 ticks airborne, longest 0, stepped back 0.074 m
+load 98.25 N of 98.10 N, forearms [49.22, 48.37] N, rolling 30 ticks 70.62..126.34 N
+22 steps, carried through air 10.828 m, contact skid 0.810 m
+23 steps, carried through air 10.920 m, contact skid 0.870 m
+pelvis 10.551 m, 44 alternations, 0 ticks airborne, longest 0, stepped back 0.077 m
+load 97.96 N of 98.10 N, forearms [46.90, 50.22] N, rolling 30 ticks 70.53..127.96 N
+22 steps, carried through air 10.913 m, contact skid 0.848 m
+23 steps, carried through air 10.732 m, contact skid 0.749 m
+
+parcel, 5 kg, box shift +11 mm
+   1 box -0.0000 1.1900 0.3330
+ 300 box -0.0101 1.3029 0.3335
+ 900 box 0.0099 1.3013 3.3253
+1500 box -0.0072 1.3104 6.5849
+2340 box -0.0138 1.3037 10.8712
+2910 box 0.0176 1.1900 10.8552
+2041 ticks, rise 0.1144 m, min rise in transit 0.1019 m, advance 10.5377 m
+first table impulse 2423 at 0.1731 m/s, 0.0177 1.1901 10.8550, final clearance 0.2398 m
+other contacts None, max momentum residual 0.000009 N s, anchor gap 0.00013 m
+peak motor readings in N m {40: 30.00, 41: 5.13, 50: 138.60, 51: 100.98, 52: 94.05, 53: 27.25, 54: 12.40, 60: 138.60, 61: 122.97, 62: 94.05, 63: 27.63, 64: 12.22}
+tick 2910 hash dd0f14bbdce3cdb8
+ticks 0..=2910 digest eb0bc39b89e988c6
+lowest shoe corner -0.003064 m, peak shoe collision 0.0000000 N s
+pelvis 10.558 m, 44 alternations, 0 ticks airborne, longest 0, stepped back 0.099 m
+load 49.05 N of 49.05 N, forearms [23.79, 25.26] N, rolling 30 ticks 46.11..52.21 N
+22 steps, carried through air 10.413 m, contact skid 0.726 m
+23 steps, carried through air 10.422 m, contact skid 0.779 m
+
+tandem, 20 kg, box shift +20 mm
+   1 box -0.0000 1.1900 0.3420
+ 300 box -0.0101 1.3023 0.3181
+ 900 box -0.0059 1.3027 3.2683
+1500 box -0.0419 1.2920 6.5370
+2340 box -0.0197 1.3042 10.8253
+2910 box -0.0085 1.1900 10.8116
+2041 ticks, rise 0.1132 m, min rise in transit 0.0884 m, advance 10.5072 m
+first table impulse 2423 at 0.1908 m/s, -0.0086 1.1900 10.8091, final clearance 0.1997 m
+other contacts None, max momentum residual 0.000056 N s, anchor gap 0.00016 m
+peak motor readings in N m {40: 38.78, 41: 11.32, 50: 138.60, 51: 123.75, 52: 94.05, 53: 44.55, 54: 19.39, 60: 138.60, 61: 123.75, 62: 94.05, 63: 44.55, 64: 19.84}
+tick 2910 hash 61d5a27102397c44
+ticks 0..=2910 digest f3f92a98a27ae3f1
+lowest shoe corner -0.004366 m, peak shoe collision 0.0000000 N s
+pelvis 10.548 m, 44 alternations, 0 ticks airborne, longest 0, stepped back 0.075 m
+load 99.45 N of 98.10 N, forearms [50.11, 48.76] N, rolling 30 ticks 70.66..128.03 N
+22 steps, carried through air 10.848 m, contact skid 0.762 m
+23 steps, carried through air 10.940 m, contact skid 0.874 m
+pelvis 10.549 m, 44 alternations, 0 ticks airborne, longest 0, stepped back 0.075 m
+load 96.77 N of 98.10 N, forearms [46.25, 49.56] N, rolling 30 ticks 70.22..126.23 N
+22 steps, carried through air 10.948 m, contact skid 0.912 m
+23 steps, carried through air 10.790 m, contact skid 0.843 m
+
+parcel, 5 kg, box shift +20 mm
+   1 box -0.0000 1.1900 0.3420
+ 300 box -0.0104 1.3022 0.3372
+ 900 box 0.0015 1.3019 3.3269
+1500 box -0.0207 1.3102 6.5845
+2340 box -0.0256 1.3041 10.8794
+2910 box 0.0132 1.1900 10.8639
+2041 ticks, rise 0.1139 m, min rise in transit 0.1017 m, advance 10.5422 m
+first table impulse 2423 at 0.1715 m/s, 0.0131 1.1901 10.8638, final clearance 0.2487 m
+other contacts None, max momentum residual 0.000008 N s, anchor gap 0.00013 m
+peak motor readings in N m {40: 27.94, 41: 7.00, 50: 138.60, 51: 100.89, 52: 94.05, 53: 27.19, 54: 13.66, 60: 138.60, 61: 114.99, 62: 94.05, 63: 27.16, 64: 14.27}
+tick 2910 hash d7347c896fbdec37
+ticks 0..=2910 digest 6bdb98de21ea2b33
+lowest shoe corner -0.003048 m, peak shoe collision 0.0000000 N s
+pelvis 10.564 m, 44 alternations, 0 ticks airborne, longest 0, stepped back 0.104 m
+load 49.05 N of 49.05 N, forearms [24.11, 24.94] N, rolling 30 ticks 46.15..52.06 N
+22 steps, carried through air 10.445 m, contact skid 0.730 m
+23 steps, carried through air 10.416 m, contact skid 0.759 m
+
+tandem, 20 kg, box shift -20 mm
+   1 box -0.0000 1.1900 0.3020
+ 300 box -0.0097 1.3050 0.2859
+ 900 box 0.0055 1.3030 3.2695
+1500 box -0.0307 1.2922 6.5377
+2340 box -0.0063 1.3040 10.8248
+2910 box 0.0039 1.1900 10.8106
+2041 ticks, rise 0.1159 m, min rise in transit 0.0928 m, advance 10.5389 m
+first table impulse 2423 at 0.1945 m/s, 0.0039 1.1902 10.8082, final clearance 0.1989 m
+other contacts None, max momentum residual 0.000060 N s, anchor gap 0.00016 m
+peak motor readings in N m {40: 31.19, 41: 10.77, 50: 138.60, 51: 123.75, 52: 94.05, 53: 44.55, 54: 18.86, 60: 138.60, 61: 123.75, 62: 94.05, 63: 44.55, 64: 18.55}
+tick 2910 hash 579352d25786dd15
+ticks 0..=2910 digest 3b731a8caa996762
+lowest shoe corner -0.003958 m, peak shoe collision 0.0000000 N s
+pelvis 10.552 m, 44 alternations, 0 ticks airborne, longest 0, stepped back 0.073 m
+load 98.27 N of 98.10 N, forearms [49.09, 48.14] N, rolling 30 ticks 70.65..128.69 N
+22 steps, carried through air 10.850 m, contact skid 0.753 m
+23 steps, carried through air 10.927 m, contact skid 0.845 m
+pelvis 10.556 m, 44 alternations, 0 ticks airborne, longest 0, stepped back 0.077 m
+load 97.94 N of 98.10 N, forearms [47.01, 49.92] N, rolling 30 ticks 70.22..127.81 N
+22 steps, carried through air 10.956 m, contact skid 0.888 m
+23 steps, carried through air 10.790 m, contact skid 0.752 m
+
+parcel, 5 kg, box shift -20 mm
+   1 box -0.0000 1.1900 0.3020
+ 300 box -0.0098 1.3041 0.3070
+ 900 box -0.0002 1.3045 3.2971
+1500 box -0.0288 1.3105 6.5689
+2340 box -0.0308 1.3046 10.8526
+2910 box 0.0090 1.1900 10.8386
+2041 ticks, rise 0.1148 m, min rise in transit 0.1026 m, advance 10.5456 m
+first table impulse 2423 at 0.1702 m/s, 0.0089 1.1901 10.8382, final clearance 0.2255 m
+other contacts None, max momentum residual 0.000010 N s, anchor gap 0.00014 m
+peak motor readings in N m {40: 30.26, 41: 9.17, 50: 138.60, 51: 113.41, 52: 94.05, 53: 28.60, 54: 14.52, 60: 138.60, 61: 115.26, 62: 94.05, 63: 27.37, 64: 13.93}
+tick 2910 hash a3c9669130d10836
+ticks 0..=2910 digest 8743ce0a1cb47bac
+lowest shoe corner -0.003174 m, peak shoe collision 0.0000000 N s
+pelvis 10.565 m, 44 alternations, 0 ticks airborne, longest 0, stepped back 0.098 m
+load 49.05 N of 49.05 N, forearms [24.20, 24.83] N, rolling 30 ticks 46.13..51.99 N
+22 steps, carried through air 10.316 m, contact skid 0.854 m
+23 steps, carried through air 10.303 m, contact skid 0.885 m
+
+tandem, 20 kg, box shift +22 mm
+   1 box -0.0000 1.1900 0.3440
+ 300 box -0.0101 1.3022 0.3188
+ 900 box -0.0098 1.3031 3.2684
+1500 box -0.0429 1.2918 6.5371
+2340 box -0.0216 1.3040 10.8260
+2910 box -0.0096 1.1900 10.8118
+2041 ticks, rise 0.1131 m, min rise in transit 0.0875 m, advance 10.5072 m
+first table impulse 2423 at 0.1945 m/s, -0.0096 1.1900 10.8096, final clearance 0.2000 m
+other contacts None, max momentum residual 0.000061 N s, anchor gap 0.00015 m
+peak motor readings in N m {40: 41.10, 41: 12.43, 50: 138.60, 51: 123.75, 52: 94.05, 53: 44.55, 54: 19.20, 60: 138.60, 61: 123.75, 62: 94.05, 63: 44.55, 64: 19.68}
+tick 2910 hash 6a0b43f91ec8ba69
+ticks 0..=2910 digest ea6d5770e48d25fa
+lowest shoe corner -0.004380 m, peak shoe collision 0.0000000 N s
+pelvis 10.548 m, 44 alternations, 0 ticks airborne, longest 0, stepped back 0.074 m
+load 99.58 N of 98.10 N, forearms [50.30, 48.69] N, rolling 30 ticks 71.64..127.68 N
+22 steps, carried through air 10.853 m, contact skid 0.771 m
+23 steps, carried through air 10.925 m, contact skid 0.860 m
+pelvis 10.550 m, 44 alternations, 0 ticks airborne, longest 0, stepped back 0.077 m
+load 96.63 N of 98.10 N, forearms [46.33, 49.45] N, rolling 30 ticks 69.82..125.87 N
+22 steps, carried through air 10.920 m, contact skid 0.886 m
+23 steps, carried through air 10.752 m, contact skid 0.775 m
+
+parcel, 5 kg, box shift +22 mm
+   1 box -0.0000 1.1900 0.3440
+ 300 box -0.0102 1.3021 0.3379
+ 900 box 0.0084 1.2995 3.3262
+1500 box -0.0144 1.3106 6.5877
+2340 box -0.0211 1.3036 10.8818
+2910 box 0.0189 1.1900 10.8645
+2041 ticks, rise 0.1138 m, min rise in transit 0.1014 m, advance 10.5439 m
+first table impulse 2422 at 0.1610 m/s, 0.0192 1.1908 10.8650, final clearance 0.2482 m
+other contacts None, max momentum residual 0.000008 N s, anchor gap 0.00014 m
+peak motor readings in N m {40: 29.28, 41: 7.26, 50: 138.60, 51: 112.58, 52: 94.05, 53: 27.23, 54: 12.78, 60: 138.60, 61: 110.81, 62: 94.05, 63: 27.45, 64: 12.66}
+tick 2910 hash 09f64a442e238d87
+ticks 0..=2910 digest 2b719c66a8be02c7
+lowest shoe corner -0.002908 m, peak shoe collision 0.0000000 N s
+pelvis 10.563 m, 44 alternations, 0 ticks airborne, longest 0, stepped back 0.104 m
+load 49.05 N of 49.05 N, forearms [24.08, 24.97] N, rolling 30 ticks 46.22..51.99 N
+22 steps, carried through air 10.430 m, contact skid 0.739 m
+23 steps, carried through air 10.425 m, contact skid 0.760 m
+
+tandem, 20 kg, box shift -22 mm
+   1 box 0.0000 1.1900 0.3000
+ 300 box -0.0098 1.3045 0.2851
+ 900 box -0.0027 1.3026 3.2693
+1500 box -0.0273 1.2912 6.5379
+2340 box -0.0068 1.3038 10.8258
+2910 box 0.0052 1.1900 10.8120
+2041 ticks, rise 0.1154 m, min rise in transit 0.0930 m, advance 10.5407 m
+first table impulse 2423 at 0.1948 m/s, 0.0053 1.1901 10.8089, final clearance 0.2007 m
+other contacts None, max momentum residual 0.000060 N s, anchor gap 0.00015 m
+peak motor readings in N m {40: 32.87, 41: 10.85, 50: 138.60, 51: 123.75, 52: 94.05, 53: 44.55, 54: 18.05, 60: 138.60, 61: 123.75, 62: 94.05, 63: 44.55, 64: 18.37}
+tick 2910 hash 7cb1921e9c4352f8
+ticks 0..=2910 digest d4ca55fbbe0de312
+lowest shoe corner -0.004095 m, peak shoe collision 0.0000000 N s
+pelvis 10.552 m, 44 alternations, 0 ticks airborne, longest 0, stepped back 0.074 m
+load 98.00 N of 98.10 N, forearms [49.02, 48.02] N, rolling 30 ticks 69.87..128.82 N
+22 steps, carried through air 10.818 m, contact skid 0.830 m
+23 steps, carried through air 10.938 m, contact skid 0.871 m
+pelvis 10.556 m, 44 alternations, 0 ticks airborne, longest 0, stepped back 0.078 m
+load 98.21 N of 98.10 N, forearms [46.88, 50.21] N, rolling 30 ticks 70.22..128.93 N
+22 steps, carried through air 10.969 m, contact skid 0.873 m
+23 steps, carried through air 10.795 m, contact skid 0.712 m
+
+parcel, 5 kg, box shift -22 mm
+   1 box -0.0000 1.1900 0.3000
+ 300 box -0.0102 1.3036 0.3061
+ 900 box 0.0029 1.3030 3.2976
+1500 box -0.0174 1.3106 6.5561
+2340 box -0.0263 1.3041 10.8541
+2910 box 0.0127 1.1900 10.8372
+2041 ticks, rise 0.1144 m, min rise in transit 0.1039 m, advance 10.5481 m
+first table impulse 2423 at 0.1686 m/s, 0.0127 1.1901 10.8368, final clearance 0.2241 m
+other contacts None, max momentum residual 0.000010 N s, anchor gap 0.00014 m
+peak motor readings in N m {40: 28.69, 41: 7.72, 50: 138.60, 51: 104.90, 52: 94.05, 53: 25.99, 54: 12.57, 60: 138.60, 61: 105.56, 62: 94.05, 63: 26.46, 64: 12.78}
+tick 2910 hash 70f9684154109ec1
+ticks 0..=2910 digest fe7031236002aa56
+lowest shoe corner -0.002938 m, peak shoe collision 0.0000000 N s
+pelvis 10.565 m, 44 alternations, 0 ticks airborne, longest 0, stepped back 0.102 m
+load 49.05 N of 49.05 N, forearms [24.22, 24.81] N, rolling 30 ticks 46.38..51.78 N
+22 steps, carried through air 10.384 m, contact skid 0.787 m
+23 steps, carried through air 10.385 m, contact skid 0.809 m
+
+tandem, 20 kg, box shift -6 mm
+   1 box -0.0000 1.1900 0.3160
+ 300 box -0.0099 1.3037 0.3035
+ 900 box -0.0017 1.3030 3.2688
+1500 box -0.0354 1.2915 6.5378
+2340 box -0.0172 1.3046 10.8241
+2910 box -0.0065 1.1900 10.8117
+2041 ticks, rise 0.1145 m, min rise in transit 0.0917 m, advance 10.5206 m
+first table impulse 2423 at 0.1922 m/s, -0.0066 1.1900 10.8093, final clearance 0.1998 m
+other contacts None, max momentum residual 0.000060 N s, anchor gap 0.00016 m
+peak motor readings in N m {40: 33.69, 41: 10.77, 50: 138.60, 51: 123.75, 52: 94.05, 53: 44.55, 54: 19.70, 60: 138.60, 61: 123.75, 62: 94.05, 63: 44.55, 64: 18.26}
+tick 2910 hash f2232ad3e27ac672
+ticks 0..=2910 digest b3433ba76b0523b7
+lowest shoe corner -0.004005 m, peak shoe collision 0.0000000 N s
+pelvis 10.549 m, 44 alternations, 0 ticks airborne, longest 0, stepped back 0.073 m
+load 98.73 N of 98.10 N, forearms [49.51, 48.57] N, rolling 30 ticks 71.24..127.18 N
+22 steps, carried through air 10.814 m, contact skid 0.769 m
+23 steps, carried through air 10.910 m, contact skid 0.844 m
+pelvis 10.551 m, 44 alternations, 0 ticks airborne, longest 0, stepped back 0.075 m
+load 97.48 N of 98.10 N, forearms [47.08, 49.44] N, rolling 30 ticks 70.99..127.02 N
+22 steps, carried through air 10.927 m, contact skid 0.868 m
+23 steps, carried through air 10.828 m, contact skid 0.746 m
+
+parcel, 5 kg, box shift -6 mm
+   1 box -0.0000 1.1900 0.3160
+ 300 box -0.0098 1.3034 0.3229
+ 900 box 0.0139 1.3022 3.3148
+1500 box -0.0106 1.3104 6.5756
+2340 box -0.0167 1.3046 10.8650
+2910 box 0.0216 1.1900 10.8494
+2041 ticks, rise 0.1146 m, min rise in transit 0.1026 m, advance 10.5421 m
+first table impulse 2423 at 0.1672 m/s, 0.0216 1.1901 10.8493, final clearance 0.2339 m
+other contacts None, max momentum residual 0.000010 N s, anchor gap 0.00013 m
+peak motor readings in N m {40: 29.18, 41: 7.60, 50: 138.60, 51: 106.29, 52: 94.05, 53: 27.14, 54: 13.27, 60: 138.60, 61: 112.74, 62: 94.05, 63: 27.21, 64: 12.92}
+tick 2910 hash 29c27163618308d3
+ticks 0..=2910 digest 3d0f9520724da6ab
+lowest shoe corner -0.002927 m, peak shoe collision 0.0000000 N s
+pelvis 10.564 m, 44 alternations, 0 ticks airborne, longest 0, stepped back 0.102 m
+load 49.05 N of 49.05 N, forearms [23.92, 25.13] N, rolling 30 ticks 46.22..52.08 N
+22 steps, carried through air 10.408 m, contact skid 0.758 m
+23 steps, carried through air 10.406 m, contact skid 0.784 m
+
+tandem, 20 kg, box shift +6 mm
+   1 box -0.0000 1.1900 0.3280
+ 300 box -0.0101 1.3027 0.3139
+ 900 box -0.0064 1.3021 3.2687
+1500 box -0.0428 1.2919 6.5364
+2340 box -0.0196 1.3035 10.8265
+2910 box -0.0084 1.1900 10.8123
+2041 ticks, rise 0.1137 m, min rise in transit 0.0899 m, advance 10.5126 m
+first table impulse 2423 at 0.1985 m/s, -0.0084 1.1900 10.8100, final clearance 0.1994 m
+other contacts None, max momentum residual 0.000077 N s, anchor gap 0.00015 m
+peak motor readings in N m {40: 39.89, 41: 11.60, 50: 138.60, 51: 123.75, 52: 94.05, 53: 44.55, 54: 19.30, 60: 138.60, 61: 123.67, 62: 94.05, 63: 44.55, 64: 19.03}
+tick 2910 hash 90e2a973d3f741a8
+ticks 0..=2910 digest 2e8acc145a99ccd9
+lowest shoe corner -0.003964 m, peak shoe collision 0.0000000 N s
+pelvis 10.549 m, 44 alternations, 0 ticks airborne, longest 0, stepped back 0.074 m
+load 99.66 N of 98.10 N, forearms [50.17, 48.71] N, rolling 30 ticks 71.87..128.15 N
+22 steps, carried through air 10.861 m, contact skid 0.731 m
+23 steps, carried through air 10.935 m, contact skid 0.840 m
+pelvis 10.552 m, 44 alternations, 0 ticks airborne, longest 0, stepped back 0.078 m
+load 96.55 N of 98.10 N, forearms [46.35, 49.28] N, rolling 30 ticks 69.50..125.63 N
+22 steps, carried through air 10.935 m, contact skid 0.880 m
+23 steps, carried through air 10.784 m, contact skid 0.789 m
+
+parcel, 5 kg, box shift +6 mm
+   1 box -0.0000 1.1900 0.3280
+ 300 box -0.0103 1.3023 0.3334
+ 900 box 0.0093 1.3012 3.3217
+1500 box -0.0100 1.3105 6.5855
+2340 box -0.0169 1.3038 10.8786
+2910 box 0.0216 1.1900 10.8615
+2041 ticks, rise 0.1139 m, min rise in transit 0.1016 m, advance 10.5452 m
+first table impulse 2423 at 0.1709 m/s, 0.0216 1.1901 10.8613, final clearance 0.2443 m
+other contacts None, max momentum residual 0.000010 N s, anchor gap 0.00013 m
+peak motor readings in N m {40: 30.01, 41: 7.38, 50: 138.60, 51: 107.78, 52: 94.05, 53: 27.55, 54: 12.63, 60: 138.60, 61: 114.28, 62: 94.05, 63: 27.35, 64: 12.38}
+tick 2910 hash b4b956a647016857
+ticks 0..=2910 digest aabc6405d03c8fb5
+lowest shoe corner -0.002966 m, peak shoe collision 0.0000000 N s
+pelvis 10.564 m, 44 alternations, 0 ticks airborne, longest 0, stepped back 0.103 m
+load 49.05 N of 49.05 N, forearms [23.96, 25.09] N, rolling 30 ticks 46.06..52.21 N
+22 steps, carried through air 10.417 m, contact skid 0.751 m
+23 steps, carried through air 10.404 m, contact skid 0.779 m
+
+tandem, 20 kg, box shift +17 mm
+   1 box -0.0000 1.1900 0.3390
+ 300 box -0.0101 1.3024 0.3173
+ 900 box -0.0015 1.3026 3.2690
+1500 box -0.0311 1.2909 6.5381
+2340 box -0.0157 1.3037 10.8261
+2910 box -0.0051 1.1900 10.8117
+2041 ticks, rise 0.1133 m, min rise in transit 0.0875 m, advance 10.5088 m
+first table impulse 2423 at 0.1960 m/s, -0.0051 1.1900 10.8096, final clearance 0.1990 m
+other contacts None, max momentum residual 0.000059 N s, anchor gap 0.00016 m
+peak motor readings in N m {40: 34.36, 41: 12.22, 50: 138.60, 51: 123.75, 52: 94.05, 53: 44.55, 54: 19.39, 60: 138.60, 61: 123.73, 62: 94.05, 63: 44.55, 64: 19.95}
+tick 2910 hash f3be5ab3898b30e5
+ticks 0..=2910 digest 9777277a9ecf7b7c
+lowest shoe corner -0.004152 m, peak shoe collision 0.0000000 N s
+pelvis 10.548 m, 44 alternations, 0 ticks airborne, longest 0, stepped back 0.074 m
+load 98.62 N of 98.10 N, forearms [49.56, 48.37] N, rolling 30 ticks 70.18..126.44 N
+22 steps, carried through air 10.831 m, contact skid 0.776 m
+23 steps, carried through air 10.933 m, contact skid 0.851 m
+pelvis 10.551 m, 44 alternations, 0 ticks airborne, longest 0, stepped back 0.077 m
+load 97.59 N of 98.10 N, forearms [46.52, 50.06] N, rolling 30 ticks 70.92..127.03 N
+22 steps, carried through air 10.938 m, contact skid 0.926 m
+23 steps, carried through air 10.817 m, contact skid 0.764 m
+
+parcel, 5 kg, box shift +17 mm
+   1 box -0.0000 1.1900 0.3390
+ 300 box -0.0103 1.3022 0.3365
+ 900 box 0.0043 1.3016 3.3242
+1500 box -0.0260 1.3106 6.5870
+2340 box -0.0285 1.3031 10.8795
+2910 box 0.0082 1.1900 10.8625
+2041 ticks, rise 0.1138 m, min rise in transit 0.1003 m, advance 10.5431 m
+first table impulse 2422 at 0.1590 m/s, 0.0081 1.1907 10.8631, final clearance 0.2473 m
+other contacts None, max momentum residual 0.000009 N s, anchor gap 0.00013 m
+peak motor readings in N m {40: 30.09, 41: 5.01, 50: 138.60, 51: 102.84, 52: 94.05, 53: 27.31, 54: 12.77, 60: 138.60, 61: 117.37, 62: 94.05, 63: 27.79, 64: 12.97}
+tick 2910 hash 183c975d8fa6a39b
+ticks 0..=2910 digest 6dd7c66b4a65c320
+lowest shoe corner -0.002939 m, peak shoe collision 0.0000000 N s
+pelvis 10.561 m, 44 alternations, 0 ticks airborne, longest 0, stepped back 0.102 m
+load 49.05 N of 49.05 N, forearms [24.28, 24.77] N, rolling 30 ticks 45.75..52.47 N
+22 steps, carried through air 10.435 m, contact skid 0.726 m
+23 steps, carried through air 10.425 m, contact skid 0.771 m
+ok
+test the_team_lift_needs_both_people ... carrier 0 arms neutral, best level lift clear of both supports 0.0000 m
+carrier 100 arms neutral, best level lift clear of both supports 0.0000 m
+ok
+test the_team_recovers_fractional_and_combined_starts ...
+tandem, 20 kg, box shift -6.5 mm, floor shift +0 mm
+   1 box -0.0000 1.1900 0.3155
+ 300 box -0.0100 1.3038 0.3029
+ 900 box -0.0022 1.3029 3.2689
+1500 box -0.0331 1.2922 6.5368
+2340 box -0.0122 1.3038 10.8257
+2910 box -0.0008 1.1900 10.8122
+2041 ticks, rise 0.1146 m, min rise in transit 0.0913 m, advance 10.5228 m
+first table impulse 2423 at 0.1931 m/s, -0.0009 1.1900 10.8091, final clearance 0.2004 m
+other contacts None, max momentum residual 0.000053 N s, anchor gap 0.00017 m
+peak motor readings in N m {40: 38.85, 41: 11.18, 50: 138.60, 51: 123.75, 52: 94.05, 53: 44.55, 54: 19.17, 60: 138.60, 61: 123.66, 62: 94.05, 63: 44.55, 64: 18.87}
+tick 2910 hash e3d16e462778a6eb
+ticks 0..=2910 digest 2b7245e88cea9274
+lowest shoe corner -0.003999 m, peak shoe collision 0.0000000 N s
+pelvis 10.551 m, 44 alternations, 0 ticks airborne, longest 0, stepped back 0.075 m
+load 98.68 N of 98.10 N, forearms [49.53, 48.55] N, rolling 30 ticks 71.48..127.06 N
+22 steps, carried through air 10.878 m, contact skid 0.782 m
+23 steps, carried through air 10.926 m, contact skid 0.857 m
+pelvis 10.553 m, 44 alternations, 0 ticks airborne, longest 0, stepped back 0.077 m
+load 97.53 N of 98.10 N, forearms [46.50, 50.06] N, rolling 30 ticks 71.00..126.61 N
+22 steps, carried through air 10.955 m, contact skid 0.923 m
+23 steps, carried through air 10.782 m, contact skid 0.761 m
+
+parcel, 5 kg, box shift -6.5 mm, floor shift +0 mm
+   1 box -0.0000 1.1900 0.3155
+ 300 box -0.0099 1.3035 0.3222
+ 900 box 0.0073 1.3019 3.3152
+1500 box -0.0117 1.3103 6.5758
+2340 box -0.0179 1.3043 10.8679
+2910 box 0.0227 1.1900 10.8514
+2041 ticks, rise 0.1146 m, min rise in transit 0.1034 m, advance 10.5457 m
+first table impulse 2423 at 0.1717 m/s, 0.0227 1.1901 10.8513, final clearance 0.2344 m
+other contacts None, max momentum residual 0.000010 N s, anchor gap 0.00013 m
+peak motor readings in N m {40: 31.25, 41: 5.98, 50: 138.60, 51: 105.61, 52: 94.05, 53: 26.58, 54: 11.83, 60: 138.60, 61: 111.45, 62: 94.05, 63: 27.33, 64: 11.89}
+tick 2910 hash deccdb2b85edfa65
+ticks 0..=2910 digest d056a2c675190b0a
+lowest shoe corner -0.003011 m, peak shoe collision 0.0000000 N s
+pelvis 10.564 m, 44 alternations, 0 ticks airborne, longest 0, stepped back 0.102 m
+load 49.05 N of 49.05 N, forearms [24.02, 25.03] N, rolling 30 ticks 46.21..51.99 N
+22 steps, carried through air 10.427 m, contact skid 0.755 m
+23 steps, carried through air 10.405 m, contact skid 0.777 m
+
+tandem, 20 kg, box shift -22.0 mm, floor shift -1 mm
+   1 box 0.0000 1.1900 0.3000
+ 300 box -0.0098 1.3051 0.2833
+ 900 box 0.0025 1.3028 3.2692
+1500 box -0.0331 1.2925 6.5368
+2340 box -0.0116 1.3044 10.8242
+2910 box -0.0001 1.1900 10.8112
+2041 ticks, rise 0.1161 m, min rise in transit 0.0925 m, advance 10.5409 m
+first table impulse 2423 at 0.1902 m/s, -0.0000 1.1901 10.8084, final clearance 0.2002 m
+other contacts None, max momentum residual 0.000053 N s, anchor gap 0.00016 m
+peak motor readings in N m {40: 39.48, 41: 10.95, 50: 138.60, 51: 123.75, 52: 94.05, 53: 44.55, 54: 19.64, 60: 138.60, 61: 123.70, 62: 94.05, 63: 44.55, 64: 18.78}
+tick 2910 hash b1e41e737c05f842
+ticks 0..=2910 digest bfd72ace51d8381f
+lowest shoe corner -0.004032 m, peak shoe collision 0.0000000 N s
+pelvis 10.553 m, 44 alternations, 0 ticks airborne, longest 0, stepped back 0.074 m
+load 98.57 N of 98.10 N, forearms [49.24, 48.27] N, rolling 30 ticks 70.19..128.65 N
+22 steps, carried through air 10.856 m, contact skid 0.768 m
+23 steps, carried through air 10.930 m, contact skid 0.856 m
+pelvis 10.555 m, 44 alternations, 0 ticks airborne, longest 0, stepped back 0.075 m
+load 97.65 N of 98.10 N, forearms [46.68, 49.64] N, rolling 30 ticks 69.61..128.16 N
+22 steps, carried through air 10.956 m, contact skid 0.899 m
+23 steps, carried through air 10.788 m, contact skid 0.737 m
+
+parcel, 5 kg, box shift -22.0 mm, floor shift -1 mm
+   1 box -0.0000 1.1900 0.3000
+ 300 box -0.0100 1.3037 0.3062
+ 900 box -0.0047 1.3031 3.2999
+1500 box -0.0240 1.3108 6.5668
+2340 box -0.0294 1.3042 10.8544
+2910 box 0.0140 1.1900 10.8396
+2041 ticks, rise 0.1145 m, min rise in transit 0.1030 m, advance 10.5482 m
+first table impulse 2423 at 0.1705 m/s, 0.0139 1.1901 10.8394, final clearance 0.2259 m
+other contacts None, max momentum residual 0.000011 N s, anchor gap 0.00013 m
+peak motor readings in N m {40: 27.65, 41: 9.46, 50: 138.60, 51: 106.94, 52: 94.05, 53: 28.27, 54: 14.39, 60: 138.60, 61: 112.50, 62: 94.05, 63: 27.98, 64: 14.13}
+tick 2910 hash ae859103d1ce3006
+ticks 0..=2910 digest 6d7cb89cff9fe32c
+lowest shoe corner -0.003063 m, peak shoe collision 0.0000000 N s
+pelvis 10.566 m, 44 alternations, 0 ticks airborne, longest 0, stepped back 0.101 m
+load 49.05 N of 49.05 N, forearms [24.08, 24.90] N, rolling 30 ticks 46.10..52.14 N
+22 steps, carried through air 10.286 m, contact skid 0.889 m
+23 steps, carried through air 10.245 m, contact skid 0.950 m
+
+tandem, 20 kg, box shift -6.5 mm, floor shift +1 mm
+   1 box -0.0000 1.1900 0.3155
+ 300 box -0.0098 1.3038 0.3029
+ 900 box -0.0022 1.3031 3.2685
+1500 box -0.0354 1.2914 6.5373
+2340 box -0.0099 1.3038 10.8253
+2910 box -0.0001 1.1900 10.8112
+2041 ticks, rise 0.1146 m, min rise in transit 0.0929 m, advance 10.5224 m
+first table impulse 2423 at 0.1966 m/s, -0.0001 1.1900 10.8089, final clearance 0.2002 m
+other contacts None, max momentum residual 0.000070 N s, anchor gap 0.00017 m
+peak motor readings in N m {40: 34.13, 41: 10.72, 50: 138.60, 51: 123.75, 52: 94.05, 53: 44.53, 54: 19.23, 60: 138.60, 61: 123.68, 62: 94.05, 63: 44.55, 64: 18.51}
+tick 2910 hash 93198f77053ab385
+ticks 0..=2910 digest 5d9aaeddd8a94763
+lowest shoe corner -0.004066 m, peak shoe collision 0.0000000 N s
+pelvis 10.550 m, 44 alternations, 0 ticks airborne, longest 0, stepped back 0.074 m
+load 98.77 N of 98.10 N, forearms [49.61, 48.61] N, rolling 30 ticks 71.11..127.25 N
+22 steps, carried through air 10.840 m, contact skid 0.754 m
+23 steps, carried through air 10.963 m, contact skid 0.882 m
+pelvis 10.553 m, 44 alternations, 0 ticks airborne, longest 0, stepped back 0.077 m
+load 97.44 N of 98.10 N, forearms [46.60, 49.94] N, rolling 30 ticks 70.55..126.95 N
+22 steps, carried through air 10.924 m, contact skid 0.866 m
+23 steps, carried through air 10.741 m, contact skid 0.759 m
+
+parcel, 5 kg, box shift -6.5 mm, floor shift +1 mm
+   1 box -0.0000 1.1900 0.3155
+ 300 box -0.0101 1.3028 0.3236
+ 900 box 0.0085 1.3011 3.3174
+1500 box -0.0149 1.3113 6.5758
+2340 box -0.0203 1.3037 10.8683
+2910 box 0.0204 1.1900 10.8519
+2041 ticks, rise 0.1142 m, min rise in transit 0.1032 m, advance 10.5447 m
+first table impulse 2423 at 0.1722 m/s, 0.0204 1.1901 10.8518, final clearance 0.2353 m
+other contacts None, max momentum residual 0.000012 N s, anchor gap 0.00013 m
+peak motor readings in N m {40: 32.13, 41: 8.59, 50: 138.60, 51: 108.48, 52: 94.05, 53: 26.83, 54: 13.71, 60: 138.60, 61: 112.74, 62: 94.05, 63: 27.37, 64: 13.38}
+tick 2910 hash 94cafd5ea21ff7f7
+ticks 0..=2910 digest fe19148eb14ca457
+lowest shoe corner -0.003034 m, peak shoe collision 0.0000000 N s
+pelvis 10.564 m, 44 alternations, 0 ticks airborne, longest 0, stepped back 0.102 m
+load 49.05 N of 49.05 N, forearms [23.97, 25.08] N, rolling 30 ticks 46.27..51.85 N
+22 steps, carried through air 10.419 m, contact skid 0.761 m
+23 steps, carried through air 10.400 m, contact skid 0.794 m
+ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 334.79s
+
+     Running tests/trail.rs (target/debug/build/cli/c7e9398e37e20b92/out/trail-c7e9398e37e20b92)
+
+running 2 tests
+test stay_upright_after_small_changes_in_starting_position ... floor +0.000 m, start X -0.000010 m, decimal false, trial 2418 ticks
+300 pelvis 0.220 0.936 0.346 yaw 30.5
+flag 1 at 410: 0.502 0.843 distance 0.219 m heading 30.0 deg
+600 pelvis 0.590 0.939 1.037 yaw -0.8
+900 pelvis 0.591 1.145 2.813 yaw 3.2
+flag 2 at 906: 0.605 2.864 distance 0.216 m heading 4.1 deg
+1200 pelvis 0.467 1.142 3.295 yaw -38.6
+flag 3 at 1335: -0.064 3.808 distance 0.219 m heading -38.7 deg
+1500 pelvis -0.175 1.143 3.977 yaw -11.6
+flag 4 at 1774: -0.194 5.125 distance 0.215 m heading -0.8 deg
+1800 pelvis -0.154 1.292 5.265 yaw -0.2
+2100 pelvis 0.047 1.293 5.658 yaw 34.2
+flag 5 at 2214: 0.381 6.152 distance 0.217 m heading 34.4 deg
+2400 pelvis 0.517 1.339 6.328 yaw 35.2
+low 1.117 m, up 0.998, changes 30, airborne 0 longest 0, other contacts None, last 0.007 m
+16 swings, lifted 7.052 m, skid 0.704 m, board ticks [512, 127, 648, 556], stepped true
+16 swings, lifted 7.073 m, skid 0.732 m, board ticks [533, 124, 581, 594], stepped true
+tick 2418 hash 4d07a35fab519708
+closest while facing each mark [0.0312, 0.0293, 0.0183, 0.0266, 0.0027] m
+floor +0.000 m, start X -0.000500 m, decimal true, trial 2418 ticks
+300 pelvis 0.221 0.936 0.347 yaw 30.5
+flag 1 at 410: 0.499 0.844 distance 0.220 m heading 30.2 deg
+600 pelvis 0.592 0.940 1.035 yaw -1.2
+900 pelvis 0.612 1.142 2.785 yaw 6.2
+flag 2 at 912: 0.642 2.869 distance 0.215 m heading 5.1 deg
+1200 pelvis 0.443 1.141 3.286 yaw -37.3
+flag 3 at 1333: -0.048 3.819 distance 0.217 m heading -40.8 deg
+1500 pelvis -0.187 1.143 3.969 yaw -12.3
+flag 4 at 1772: -0.191 5.120 distance 0.220 m heading -2.5 deg
+1800 pelvis -0.158 1.292 5.265 yaw -1.3
+2100 pelvis 0.044 1.293 5.662 yaw 34.6
+flag 5 at 2214: 0.384 6.151 distance 0.216 m heading 34.5 deg
+2400 pelvis 0.521 1.338 6.329 yaw 35.2
+low 1.112 m, up 0.998, changes 30, airborne 0 longest 0, other contacts None, last 0.010 m
+16 swings, lifted 7.070 m, skid 0.762 m, board ticks [514, 124, 652, 555], stepped true
+16 swings, lifted 7.089 m, skid 0.758 m, board ticks [526, 120, 581, 593], stepped true
+tick 2418 hash 414376fe7c405104
+closest while facing each mark [0.0269, 0.0158, 0.0273, 0.0233, 0.0019] m
+floor +0.000 m, start X +0.000200 m, decimal false, trial 2418 ticks
+300 pelvis 0.220 0.937 0.345 yaw 30.5
+flag 1 at 410: 0.511 0.842 distance 0.216 m heading 29.2 deg
+600 pelvis 0.588 0.939 1.036 yaw -1.0
+900 pelvis 0.582 1.144 2.857 yaw 0.4
+flag 2 at 901: 0.584 2.864 distance 0.215 m heading 0.4 deg
+1200 pelvis 0.449 1.142 3.283 yaw -38.2
+flag 3 at 1331: -0.062 3.810 distance 0.218 m heading -40.3 deg
+1500 pelvis -0.173 1.143 3.975 yaw -11.5
+flag 4 at 1773: -0.199 5.122 distance 0.218 m heading -1.1 deg
+1800 pelvis -0.162 1.292 5.262 yaw -0.2
+2100 pelvis 0.044 1.293 5.658 yaw 34.4
+flag 5 at 2215: 0.387 6.150 distance 0.215 m heading 34.9 deg
+2400 pelvis 0.522 1.339 6.324 yaw 35.1
+low 1.117 m, up 0.998, changes 30, airborne 0 longest 0, other contacts None, last 0.007 m
+16 swings, lifted 7.040 m, skid 0.643 m, board ticks [514, 123, 649, 555], stepped true
+16 swings, lifted 7.108 m, skid 0.673 m, board ticks [529, 123, 585, 594], stepped true
+tick 2418 hash 008a7af2dde45fd5
+closest while facing each mark [0.0314, 0.0107, 0.0263, 0.0254, 0.0029] m
+ok
+test turn_and_walk_over_the_ramp_and_step_to_five_flags ... floor +0.000 m, start X +0.000000 m, decimal false, trial 2418 ticks
+300 pelvis 0.222 0.936 0.349 yaw 30.8
+flag 1 at 410: 0.505 0.844 distance 0.218 m heading 30.1 deg
+600 pelvis 0.587 0.939 1.036 yaw -1.0
+900 pelvis 0.587 1.144 2.857 yaw 1.8
+flag 2 at 901: 0.589 2.865 distance 0.214 m heading 1.7 deg
+1200 pelvis 0.454 1.142 3.283 yaw -38.6
+flag 3 at 1335: -0.035 3.830 distance 0.216 m heading -40.3 deg
+1500 pelvis -0.203 1.143 3.962 yaw -11.9
+flag 4 at 1772: -0.213 5.123 distance 0.220 m heading -1.4 deg
+1800 pelvis -0.170 1.292 5.262 yaw -0.3
+2100 pelvis 0.032 1.293 5.664 yaw 35.0
+flag 5 at 2213: 0.378 6.153 distance 0.218 m heading 34.0 deg
+2400 pelvis 0.520 1.339 6.326 yaw 34.8
+low 1.116 m, up 0.998, changes 30, airborne 0 longest 0, other contacts None, last 0.006 m
+16 swings, lifted 7.088 m, skid 0.653 m, board ticks [510, 123, 649, 555], stepped true
+16 swings, lifted 7.084 m, skid 0.654 m, board ticks [529, 121, 584, 593], stepped true
+tick 2418 hash 6b83f039f1f1c78b
+closest while facing each mark [0.0304, 0.0212, 0.0288, 0.0256, 0.0008] m
+floor +0.001 m, start X +0.000000 m, decimal false, trial 2418 ticks
+300 pelvis 0.221 0.937 0.348 yaw 30.2
+flag 1 at 410: 0.506 0.842 distance 0.218 m heading 29.8 deg
+600 pelvis 0.585 0.939 1.038 yaw -1.0
+flag 2 at 899: 0.575 2.861 distance 0.219 m heading 1.6 deg
+900 pelvis 0.578 1.143 2.869 yaw 1.5
+1200 pelvis 0.451 1.142 3.283 yaw -38.5
+flag 3 at 1334: -0.036 3.827 distance 0.219 m heading -40.7 deg
+1500 pelvis -0.202 1.143 3.959 yaw -12.1
+flag 4 at 1772: -0.217 5.125 distance 0.218 m heading -1.7 deg
+1800 pelvis -0.170 1.292 5.267 yaw -0.6
+2100 pelvis 0.034 1.293 5.656 yaw 34.2
+flag 5 at 2214: 0.383 6.152 distance 0.216 m heading 34.3 deg
+2400 pelvis 0.516 1.339 6.328 yaw 35.5
+low 1.116 m, up 0.998, changes 30, airborne 0 longest 0, other contacts None, last 0.007 m
+16 swings, lifted 7.085 m, skid 0.681 m, board ticks [513, 126, 650, 554], stepped true
+16 swings, lifted 7.115 m, skid 0.687 m, board ticks [527, 121, 584, 596], stepped true
+tick 2418 hash 477c9aee5cd69407
+closest while facing each mark [0.0313, 0.0039, 0.0300, 0.0252, 0.0031] m
+floor -0.001 m, start X +0.000000 m, decimal false, trial 2418 ticks
+300 pelvis 0.218 0.937 0.346 yaw 30.2
+flag 1 at 412: 0.546 0.830 distance 0.216 m heading 31.7 deg
+600 pelvis 0.601 0.940 1.040 yaw 1.2
+900 pelvis 0.582 1.143 2.845 yaw 2.7
+flag 2 at 902: 0.587 2.862 distance 0.218 m heading 2.5 deg
+1200 pelvis 0.451 1.142 3.287 yaw -38.0
+flag 3 at 1334: -0.028 3.834 distance 0.218 m heading -42.3 deg
+1500 pelvis -0.177 1.143 3.973 yaw -12.7
+flag 4 at 1773: -0.197 5.122 distance 0.218 m heading -0.8 deg
+1800 pelvis -0.154 1.292 5.267 yaw -0.1
+2100 pelvis 0.047 1.293 5.656 yaw 34.2
+flag 5 at 2214: 0.384 6.148 distance 0.219 m heading 33.8 deg
+2400 pelvis 0.525 1.338 6.328 yaw 35.2
+low 1.117 m, up 0.998, changes 30, airborne 0 longest 0, other contacts None, last 0.012 m
+16 swings, lifted 7.044 m, skid 0.780 m, board ticks [512, 125, 651, 556], stepped true
+16 swings, lifted 7.090 m, skid 0.758 m, board ticks [531, 118, 584, 598], stepped true
+tick 2418 hash 7e16cf8f3762092c
+closest while facing each mark [0.0197, 0.0208, 0.0239, 0.0230, 0.0021] m
+floor +0.000 m, start X +0.001000 m, decimal false, trial 2418 ticks
+300 pelvis 0.222 0.936 0.348 yaw 30.1
+flag 1 at 410: 0.502 0.844 distance 0.219 m heading 29.8 deg
+600 pelvis 0.594 0.939 1.039 yaw -0.8
+900 pelvis 0.599 1.144 2.855 yaw 3.1
+flag 2 at 901: 0.600 2.862 distance 0.217 m heading 3.0 deg
+1200 pelvis 0.442 1.141 3.273 yaw -38.2
+flag 3 at 1334: -0.044 3.823 distance 0.217 m heading -40.7 deg
+1500 pelvis -0.190 1.143 3.966 yaw -12.2
+flag 4 at 1773: -0.194 5.124 distance 0.216 m heading -1.7 deg
+1800 pelvis -0.159 1.292 5.265 yaw -0.9
+2100 pelvis 0.035 1.293 5.665 yaw 34.9
+flag 5 at 2213: 0.376 6.155 distance 0.218 m heading 34.0 deg
+2400 pelvis 0.518 1.339 6.328 yaw 35.2
+low 1.112 m, up 0.998, changes 30, airborne 0 longest 0, other contacts None, last 0.008 m
+16 swings, lifted 7.071 m, skid 0.663 m, board ticks [512, 123, 649, 553], stepped true
+16 swings, lifted 7.053 m, skid 0.690 m, board ticks [531, 121, 585, 594], stepped true
+tick 2418 hash ec7ec66abfe1edad
+closest while facing each mark [0.0301, 0.0295, 0.0289, 0.0247, 0.0026] m
+floor +0.000 m, start X -0.001000 m, decimal false, trial 2418 ticks
+300 pelvis 0.222 0.937 0.346 yaw 30.2
+flag 1 at 410: 0.501 0.844 distance 0.219 m heading 30.2 deg
+600 pelvis 0.590 0.939 1.037 yaw -0.8
+900 pelvis 0.573 1.144 2.850 yaw -2.1
+flag 2 at 902: 0.580 2.866 distance 0.214 m heading -2.3 deg
+1200 pelvis 0.441 1.142 3.280 yaw -39.5
+flag 3 at 1334: -0.044 3.823 distance 0.216 m heading -40.3 deg
+1500 pelvis -0.203 1.143 3.959 yaw -11.8
+flag 4 at 1772: -0.215 5.125 distance 0.218 m heading -1.6 deg
+1800 pelvis -0.171 1.292 5.263 yaw -0.5
+2100 pelvis 0.042 1.293 5.659 yaw 34.4
+flag 5 at 2214: 0.383 6.151 distance 0.217 m heading 34.2 deg
+2400 pelvis 0.516 1.339 6.327 yaw 35.3
+low 1.115 m, up 0.998, changes 30, airborne 0 longest 0, other contacts None, last 0.007 m
+16 swings, lifted 7.077 m, skid 0.696 m, board ticks [510, 127, 648, 553], stepped true
+16 swings, lifted 7.077 m, skid 0.741 m, board ticks [530, 121, 585, 596], stepped true
+tick 2418 hash 9f550863a7911f76
+closest while facing each mark [0.0314, 0.0118, 0.0318, 0.0220, 0.0028] m
+ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 24.21s

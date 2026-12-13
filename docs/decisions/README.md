@@ -96,3 +96,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0090](0090-duet.md) | Keep the balloon low while the basket rises and count every visible part of each bell. |
 | [0091](0091-flat-balance.md) | Repeat the original flat walk, torque and stance tests after small changes to the floor and starting position. |
 | [0092](0092-steering.md) | Steer a free walking rig with live steps and measure motion and balance on twenty seeds. |
+| [0093](0093-textured-models.md) | Check three texture maps and real dimensions, reduce a mesh and fit a collider before importing it. |

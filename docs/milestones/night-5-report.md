@@ -44,6 +44,7 @@ Nothing yet.
 | Decision | What | Undo |
 | --- | --- | --- |
 | [0092](../decisions/0092-steering.md) | Live walking and two paces | Select the original trail with `trek` rules. |
+| [0093](../decisions/0093-textured-models.md) | Metre-sized textured imports and fitted boxes | Use the original untextured mesh with an explicit box. |
 
 ## Rounds
 
@@ -70,4 +71,4 @@ budget while tests ran. The controller checks used simulated devices.
 [0092](../decisions/0092-steering.md) can be undone by selecting
 `trail.world` with `trek` rules. No director action needed.
 
-**B1 in progress.** The local provider must get a textured model through the gate at real scale with automatic collision geometry and a reduced triangle count.
+**B1 in progress.** [The test](../decisions/0093-textured-models.md) uses 20 seeds. The local provider must get a textured model through the gate at real scale with automatic collision geometry and a reduced triangle count.

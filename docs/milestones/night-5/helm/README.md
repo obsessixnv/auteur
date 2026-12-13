@@ -74,6 +74,9 @@ balance but do not earn a completed stop.
   budget. The film is encoded at 60 fps. That is not a measurement
   of sustained display speed.
 
+The [previous walking and carrying tests](legacy.txt) passed all
+six cases, including fractional offsets of the box and floor.
+
 ## Failures kept for inspection
 
 [Attempt one](attempt-1.txt) passed 19/20 random and 20/20 directed
