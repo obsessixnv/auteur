@@ -20,6 +20,14 @@ HEX = r"([0-9a-f]{16})"
 # digest of all ticks, without binding it to one machine's memory use.
 REFERENCE = "4e1b2d7702f29c419048d6a50b0dc6eb371fa5a1ca8a68c2697d9c23c1c68f15"
 
+# The current reference was measured again without any host or clients.
+# Keep the old recording as a fixed negative control for substitutions.
+ACTIVITY = {
+    REFERENCE: "bc2168786da084f8abab522f1c5c1ddb3af88aa67962f676bc72aaf7fa371cda",
+    "255812b1c5ee142c2d636241b6f4f81413a663504f89c428a5f3a5a2a137665e":
+        "70f34c7d10c64f7df0f3e17a57c64406ea4fb6b133a98456a7468adc552a1dbb",
+}
+
 
 def require(condition, evidence):
     if not condition:
@@ -61,6 +69,7 @@ class Reading:
     gap: float
     kernel_rss: int
     elapsed: float
+    activity: str
 
 
 def read_minute(data, ref, index, joined):
@@ -79,14 +88,19 @@ def read_minute(data, ref, index, joined):
     require(len(rss) == 5 and min(rss) > 0 and sum(rss) == int(total), "five live RSS readings")
     for seat, count in zip(QUARTET, numbers(views), strict=True):
         frames = tick-joined[seat]+1
-        require(frames-10 <= count <= frames, f"views delivered to seat {seat}")
+        # On this ordered, lossless link the first four streams miss
+        # three frames while filling the display buffer near tick zero.
+        # A late join misses seven. Every later tick must have one view.
+        startup = 3 if joined[seat] == 1 else 7
+        require(count == frames-startup, f"views delivered to seat {seat} at tick {tick}")
     distance = numbers(trip, float)
     require(len(distance) == 5 and min(distance) >= (5 if index else 0), "five moving balls")
     baseline, kib = take(ref, f"reference tick={tick} hash=" + HEX + r" rss_KiB=(\d+)")
     require(state == baseline and int(kib) > 0, f"reference at tick {tick}")
     if index == 0:
         require(float(gap) == float(elapsed) == max(distance) == 0, "start of measurement")
-    return Reading(rss, int(events), state, float(gap), int(kib), float(elapsed))
+    activity = f"tick={tick} travel_m=[{trip}] contacts={events}\n"
+    return Reading(rss, int(events), state, float(gap), int(kib), float(elapsed), activity)
 
 
 def verify(text, baseline, *, reference_id=REFERENCE):
@@ -122,6 +136,9 @@ def verify(text, baseline, *, reference_id=REFERENCE):
         require(sample.gap >= rows[-1].gap, f"running maximum at minute {m+1}")
         rows.append(sample)
 
+    motion = "".join(row.activity for row in rows)
+    require(sha256(motion.encode()).hexdigest() == ACTIVITY.get(reference_id),
+            "contact counts and per-ball travel for the entire run")
     count = 4*MEASURED-missing
     four = MEASURED-missing
     require(four >= MEASURED*0.9, "four-client time")

@@ -1,5 +1,7 @@
 //! E5. Four separate guest processes over loopback, one continuous host.
 //! --smoke exercises the same protocol quickly. Only --hour paces a real hour.
+#[path = "soak/activity.rs"]
+mod activity;
 #[path = "soak/wire.rs"]
 mod wire;
 use kernel::{Edit, Fnv64, Input, Kernel, Outcome, Result, Scene, TICKS_PER_SECOND};
@@ -232,8 +234,9 @@ fn score(k: &mut Kernel, tick: u64, terminal: u64) -> Result<()> {
 // A separate process, no sockets, reconstructs the schedule without
 // reading any of the host's received inputs or hashes. This can check
 // the whole trajectory. It cannot count as the real-time soak.
-fn reference(first_minute: Option<&std::path::Path>) -> Result<()> {
+fn reference(first_minute: Option<&std::path::Path>, activity_only: bool) -> Result<()> {
     let mut k = Kernel::new(&yard()?);
+    let mut activity = activity_only.then(|| activity::Activity::new(&mut k));
     let transitions: Vec<_> = (0..180).map(churn).collect();
     let terminal = WARM + 60 * MINUTE;
     let mut digest = Fnv64::new();
@@ -257,6 +260,10 @@ fn reference(first_minute: Option<&std::path::Path>) -> Result<()> {
         k.step(input);
         let hash = k.state_hash();
         digest.write_u64(hash);
+        if let Some(activity) = activity.as_mut() {
+            activity.observe(&mut k);
+            continue;
+        }
         if tick == WARM + MINUTE
             && let Some(path) = first_minute
         {
@@ -267,6 +274,9 @@ fn reference(first_minute: Option<&std::path::Path>) -> Result<()> {
         if tick >= WARM && (tick - WARM).is_multiple_of(MINUTE) {
             println!("reference tick={tick} hash={hash:016x} rss_KiB={}", rss()?);
         }
+    }
+    if activity_only {
+        return Ok(());
     }
     println!(
         "no network, reference guest_inputs={count} digest={:016x}",
@@ -404,9 +414,10 @@ fn main() -> Result<()> {
     match args.as_slice() {
         [mode] if mode == "--smoke" => session(false),
         [mode] if mode == "--hour" => session(true),
-        [mode] if mode == "--reference" => reference(None),
-        [mode, path] if mode == "--reference" => reference(Some(path.as_ref())),
+        [mode] if mode == "--activity" => reference(None, true),
+        [mode] if mode == "--reference" => reference(None, false),
+        [mode, path] if mode == "--reference" => reference(Some(path.as_ref()), false),
         [g, p, s, t] if g == "--guest" => wire::guest(p.parse()?, s.parse()?, t.parse()?),
-        _ => Err("expected --hour, --reference [snapshot] or --smoke".into()),
+        _ => Err("expected --hour, --reference [snapshot], --activity or --smoke".into()),
     }
 }

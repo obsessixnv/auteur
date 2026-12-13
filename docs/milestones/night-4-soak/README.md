@@ -97,6 +97,8 @@ cargo build --workspace --locked --example soak
 cp target/debug/examples/soak "$out/soak"
 "$out/soak" --smoke
 "$out/soak" --reference > "$out/reference.txt"
+"$out/soak" --activity > "$out/activity.txt"
+cmp "$proof/activity.txt" "$out/activity.txt"
 {
     date -u '+start %FT%TZ'
     git rev-parse HEAD
@@ -109,8 +111,13 @@ python3 -B "$proof/check.py" "$out/hour.txt" "$out/reference.txt"
 
 A reader can check the schedule, timing, input and view counts, memory
 sums, final acknowledgements, checkpoint hashes and replay digest.
-The [checker](check.py) also compares a SHA-256 of all the reference
-rows except machine-specific memory readings. A text record by itself
+The [checker](check.py) compares SHA-256 digests of the reference
+rows except machine-specific memory readings, and of every contact
+count and trip distance against the [activity trace](activity.txt).
+The initially connected guests take three frames to show the first
+view on this schedule. Fresh guests joining later take seven. From
+then on there must be exactly one new view per tick. See
+[0081](../../decisions/0081-motion-replay.md). A text record by itself
 cannot authenticate a machine or prove the origin of its clock samples.
 The reproduction above exercises the actual sockets.
 

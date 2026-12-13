@@ -84,3 +84,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0078](0078-soak.md) | Run a real hour with four guest processes over loopback and compare a separate simulation from the seed. |
 | [0079](0079-wake-replays.md) | Clear sleeping increments for bodies with mass or force inputs and preserve density-only replays. |
 | [0080](0080-turnover-evidence.md) | Match the hour to an independent trace and show the first three changes of driver in a cutaway film. |
+| [0081](0081-motion-replay.md) | Recompute movement and contact counts outside networking and require a view on every tick after startup. |

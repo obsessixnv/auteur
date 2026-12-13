@@ -72,6 +72,27 @@ class Evidence(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     check.verify(altered, self.base)
 
+    def test_critic_changes_one_measurement_at_a_time(self):
+        cases = [
+            ("views=[3717,", "views=[3720,", "views delivered"),
+            ("views=[3717,", "views=[3716,", "views delivered"),
+            ("3717, 2954,", "3717, 2955,", "views delivered"),
+            ("contacts=1940", "contacts=99999999999", "contact counts"),
+            ("contacts=1940", "contacts=1941", "contact counts"),
+            ("travel_m=[118.7", "travel_m=[9999999999.9", "per-ball travel"),
+            ("travel_m=[118.7", "travel_m=[118.8", "per-ball travel"),
+        ]
+        for old, new, reason in cases:
+            with self.subTest(replacement=new):
+                self.assertEqual(self.data.count(old), 1)
+                with self.assertRaisesRegex(ValueError, reason):
+                    check.verify(self.data.replace(old, new), self.base)
+
+    def test_reference_activity(self):
+        raw = (HERE / "activity.txt").read_text()
+        self.assertEqual(len(raw.splitlines()), 61)
+        self.assertEqual(check.sha256(raw.encode()).hexdigest(), check.ACTIVITY[check.REFERENCE])
+
     def test_result_and_replay(self):
         cases = [
             (r"hash=\w+", "hash=0000000000000000"),
