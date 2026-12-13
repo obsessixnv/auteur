@@ -1,0 +1,32 @@
+5 1 +pointer_inside +pointer_x=165 +pointer_y=211 +pointer_click
+6 1 -pointer_click
+20 1 +pointer_inside +pointer_x=227 +pointer_y=149 +pointer_click
+21 1 -pointer_click
+35 1 +pointer_inside +pointer_x=289 +pointer_y=149 +pointer_click
+36 1 -pointer_click
+50 1 +pointer_inside +pointer_x=289 +pointer_y=87 +pointer_click
+51 1 -pointer_click
+65 1 +pointer_inside +pointer_x=289 +pointer_y=87 +pointer_click
+66 1 -pointer_click
+80 1 +pointer_inside +pointer_x=289 +pointer_y=87 +pointer_click
+81 1 -pointer_click
+95 1 +pointer_inside +pointer_x=413 +pointer_y=149 +pointer_click
+96 1 -pointer_click
+110 1 +pointer_inside +pointer_x=413 +pointer_y=149 +pointer_click
+111 1 -pointer_click
+125 1 +pointer_inside +pointer_x=413 +pointer_y=211 +pointer_click
+126 1 -pointer_click
+140 1 +pointer_inside +pointer_x=413 +pointer_y=211 +pointer_click
+141 1 -pointer_click
+155 1 +pointer_inside +pointer_x=413 +pointer_y=211 +pointer_click
+156 1 -pointer_click
+170 1 +pointer_inside +pointer_x=475 +pointer_y=273 +pointer_click
+171 1 -pointer_click
+185 1 +pointer_inside +pointer_x=475 +pointer_y=273 +pointer_click
+186 1 -pointer_click
+230 1 +pointer_x=320 +pointer_y=333 +pointer_click
+231 1 -pointer_click -pointer_inside -pointer_x -pointer_y
+250 1 +turn
+253 1 -turn
+270 1 +reset
+271 1 -reset

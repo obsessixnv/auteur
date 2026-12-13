@@ -1,7 +1,9 @@
 # Sentence to playable
 
 [Open the first games, results and films](first/README.md) ·
-[Check the original timing and early builds](first/d3.txt).
+[Check the original timing and early builds](first/d3.txt) ·
+[See the new games from the same ten briefs](repeat/README.md) ·
+[Check the second run](repeat/d4.txt).
 
 Each line of [the first list](first-briefs.txt) is one brief. An author
 receives only their own sentence and the same administrative instructions.
@@ -125,3 +127,36 @@ A game can arrive at the same state after different input timing.
 These trials supplement the original same-revision proof. They do
 not increase its numerator or measure the time until a person learns
 the controls.
+
+## Checking the guide revision
+
+See the [original obstacles and fixes](repairs.md).
+The repeat uses exactly the first ten sentences, each with a fresh
+author and an empty room. Replace `first` with `repeat` in the
+verification commands above. All authors in one batch receive the same
+guide. The two batches can differ in game complexity and time spent
+polishing the game before testing either outcome.
+
+From the repository root, `python3 -B docs/milestones/night-4-authors/captions.py first --earliest`
+reconstructs both first-playable runs in each room. It asks for status
+after every tick, checks every tick hash before and after the query,
+then checks the last state and score against the author. A warning
+appearing on twenty ticks counts twenty times. Omit `--earliest` to
+check the submitted revisions instead. This detects a caption that is
+too long for its button. A label obscured by geometry still needs a
+picture.
+
+Also run `python3 -B docs/milestones/night-4-authors/harbour.py` from
+the root on a machine with a display. For the two tugboat games, this
+splits each recording at the player boundary. Two separate processes
+supply player-one inputs on the helm and throttle windows. A guest
+sends the throttle over loopback. The check compares both windows
+and a cold replay against the original score and hash. It checks every
+recorded key change, including the host's session size. This tests that
+the two seats work while keeping the original authors' files intact.
+
+For the rooftop game, `python3 -B docs/milestones/night-4-authors/previews.py`
+reconstructs both launches where a film failed in the original author
+session. It feeds the recorded requests to a new MCP server twice.
+All successful tick hashes must stay the same. Both failed frames must
+now render, and every PNG from the two runs must match.

@@ -1,0 +1,8 @@
+{
+  "room": "repeat/01",
+  "brief": "Guide a lantern through a gusty cave, collecting three fireflies in flight before the flame goes out or you hit the rock.",
+  "guide_sha256": "1f12b6d342ae1619331253b545e3a6610d91306aa3ab882496e670139c4cccb8",
+  "revision": "08fd8a94cabfb2e5abae453736a7dc0ec2d08cc4",
+  "started_ns": 240701303245037,
+  "utc": "2026-12-13T04:42:07Z"
+}

@@ -136,6 +136,38 @@ absolute projection of camera up, plus a small gap. Use unit vectors.
 Check a PNG at 640 × 360 for visibility, contrast and obstructions.
 For fixed screen text, use a control in section 2.
 
+To line up a world object with a button, start with a view at
+`0 0 24` looking at `0 0 0` with a vertical field of view of
+`21.239311` degrees. At world coordinate `z < 24` one screen pixel
+in a 640 × 360 view spans about `(24 - z) / 960` metres. Call this
+distance `s`. A point at `(x, y, z)` appears at
+`(320 + x / s, 180 - y / s)`. For example, a crate panel centred
+at `-4.525 -1.289625 2.28` appears at pixel `(120, 237)`. Put the
+button at `x: 26` with `width: 188` for the same horizontal centre.
+For another field of view on this axis, use
+`s = 2 * (24 - z) * Math.tan(fov * Math.PI / 360) / 360`.
+Recalculate when the camera or its field of view changes.
+
+A shadow can cross a sign even with a clear line of sight. The ink
+stays dark, but the backing can lose contrast. The current light
+comes from the direction `(0.5, 1, 0.35)`. In this front view an
+object 0.7 m in front of a panel casts a shadow about 1 m left and
+2 m down from the object on the panel. Allow for the object's
+whole width and depth. Move both the panel and the letters towards
+the camera past the front face of the caster, then recheck the
+screen coordinates. Check the brightest and darkest frames and the
+middle of any movement that could briefly cover an instruction. A
+fixed button keeps its contrast through a change of view.
+
+Give overlapping panels different front depths. Two boxes with
+different centres can still have equal front depths. A box centred
+at Z = 0.5 with depth 0.2 and one at Z = 0.4 with depth 0.4 both
+end at 0.6. For a fixed layer order, move one face clear of the
+other and check the smallest gap during movement. If a film
+reports that the renderer did not settle, keep the exact world,
+inputs, view and tick. Compare overlapping surfaces there and note
+the failure in your results even if a fresh run happens to work.
+
 **A body the input drives without a rule**: `driven s` adds `s` metres per second to the body's velocity each tick, times the actions `x`, `y` and `z` of a player (section 3). The player is 1 unless `player` says otherwise.
 
 ```text
@@ -320,6 +352,8 @@ What you must know:
 - Each rule has 250 ms to return. A timeout names the rule and discards all commands for that tick.
 - **Commands take effect together, after the last rule of the tick**, in this order whatever order you made them in: remove, add, place and turn, stop, push and spin, set, look, report. A rule does not see what any rule asked for in the same tick: after `world.set("turns", 3)`, `world.value("turns")` is still the old number until the next tick. Rules run in the order of their names; if two rules set one value, the later one stands.
 - **Say how the game ends.** `world.report("won", score)` sets the outcome. Omit the score for zero. Physics continues. The most recent report persists until another replaces it. With several reports in a tick the last call in rule order wins. For a single round, draw the end screen and return if `world.outcome` exists. For a replay button, reset the pieces and values and call `world.report("playing")`. That gives an outcome with result `playing`. Test for `won` or `lost` explicitly when deciding to stop. A fresh process starts with no outcome.
+- **Show the result on the same tick.** Controls drawn on the reporting tick stay on that frame. Reporting a win or loss does not clear them. A caption built from `w.outcome` sees a new report one tick later. Use the local variable that decided the result to draw its first caption, then use the saved outcome on following ticks. Check the first winning tick and the next one.
+- **Use a new number to change a coordinate.** `Vec3` and `Quat` have read-only fields even when a helper returns the vector. A statement such as `p.y -= 1` fails the type check. If `p` is the current position of a piece of static artwork, `piece.place(p.x, p.y - 1, p.z)` requests a new position. For a local calculation use `let y = p.y` and change `y`.
 - **Do not write a size twice.** A rule can read `body.shape`, so a radius or the size of a plate is in the world file only. A number your rules need that is not a size is a value in the world file (`value.cell 1`).
 - **`touching` is what the physics found in the tick before.** Before the first tick nothing touches, and a rule sees that two bodies touch one tick after they first do.
 - **Measure approach speed before contact.** The collision may have slowed a body by the time you see `touching`. Save the previous downward speed each free tick with `w.set("approach", Math.max(0, -body.velocity.y))` using a declared `value.approach 0`. On the first tick of contact read `w.value("approach")`. This is the last sample before impact. Account for thrust, gravity or a moving platform if your scoring requires it.
@@ -343,7 +377,7 @@ check the other ending.
 
 ### Pointer, buttons and text
 
-Use the same 640 × 360 coordinate system in every window size. The top left is (0, 0), x increases rightward and y increases downward. Read `pointer_x` and `pointer_y` with `player.value`. Check `held("pointer_inside")` to distinguish the origin from a pointer outside the window. `pointer_down` is held with the primary button. `held("pointer_click")` lasts one tick per press, even for consecutive clicks.
+Use the same 640 × 360 coordinate system in every window size. The top left is (0, 0), x increases rightward and y increases downward. Read `pointer_x` and `pointer_y` with `player.value`. Check `held("pointer_inside")` to distinguish the origin from a pointer outside the window. `pointer_down` is held with the primary button. In a window `held("pointer_click")` lasts one tick per press, even for consecutive clicks. A hand-written log holds an action until its release. On the tick after a single click, write `-pointer_click` or the rule will see more clicks. The view example in section 1 shows how to line a button up with a 3D object.
 
 ```ts
 rule("setup", w => {

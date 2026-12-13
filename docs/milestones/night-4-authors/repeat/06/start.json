@@ -1,0 +1,8 @@
+{
+  "room": "repeat/06",
+  "brief": "Build a lunar lander that must touch a narrow pad upright and gently on a limited fuel supply, with a crash or a missed landing ending the flight.",
+  "guide_sha256": "1f12b6d342ae1619331253b545e3a6610d91306aa3ab882496e670139c4cccb8",
+  "revision": "08fd8a94cabfb2e5abae453736a7dc0ec2d08cc4",
+  "started_ns": 241260841417160,
+  "utc": "2026-12-13T04:51:26Z"
+}

@@ -1,0 +1,15 @@
+# Spend both points early and miss the first gust.
+20 1 +sprint
+21 1 -sprint
+70 1 +sprint
+71 1 -sprint
+120 1 +recover
+121 1 -recover
+170 1 +sprint
+171 1 -sprint
+220 1 +sprint
+221 1 -sprint
+270 1 +recover
+271 1 -recover
+320 1 +sprint
+321 1 -sprint
