@@ -43,3 +43,22 @@ fn bad_bindings_fail_when_read() {
         assert!(err.contains("10.skin") && err.contains(why), "{err}");
     }
 }
+
+#[test]
+fn a_joint_shifted_in_depth_cannot_bind_the_hiker() {
+    for (id, anchor) in [(40, "0 0.08"), (50, "-0.19 -0.085"), (60, "0.19 -0.085")] {
+        for z in [-0.015, 0.015] {
+            let from = format!("{id}.anchor1 {anchor} 0\n");
+            assert_eq!(RIG.matches(&from).count(), 1);
+            let broken = RIG.replace(&from, &format!("{id}.anchor1 {anchor} {z}\n"));
+            let result = parse(&broken);
+            assert!(result.is_err(), "accepted {z} m depth error at joint {id}");
+            let err = result.unwrap_err().to_string();
+            assert!(
+                err.contains("10.skin")
+                    && err.contains(&format!("joint {id} has the wrong spacing")),
+                "{err}"
+            );
+        }
+    }
+}

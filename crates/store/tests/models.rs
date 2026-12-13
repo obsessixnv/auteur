@@ -163,3 +163,40 @@ fn a_replaced_model_is_validated_before_sync_and_respects_fixed_values() {
     assert_eq!(*fixed.world(), approved);
     assert_eq!(kernel.state_hash(), hash);
 }
+
+/// Tilt the plane to z=x, then stretch its x axis by 4 and z by 2.
+/// The normal must be perpendicular to both edges of each imported
+/// triangle, even though its direction changes relative to the file.
+#[test]
+fn a_stretched_mesh_still_has_unit_normals_perpendicular_to_its_faces() {
+    let dir = project("oblique");
+    let (mut data, mut bin) = triangle_pair(0.);
+    data["nodes"][0]["scale"] = json!([4, 3, 2]);
+    data["accessors"][0]["max"] = json!([1, 1, 1]);
+    let q = std::f32::consts::FRAC_1_SQRT_2;
+    for v in bin.chunks_exact_mut(24) {
+        v.copy_within(0..4, 8);
+        v[12..16].copy_from_slice(&(-q).to_le_bytes());
+        v[20..24].copy_from_slice(&q.to_le_bytes());
+    }
+    write(&dir, &data, &bin, RECIPE);
+    let world = store::load(&dir.join("test.world")).unwrap();
+    let model = &world.models[&1];
+    assert_eq!(model.positions[5], [4., 3., 2.]);
+    for tri in model.indices.chunks_exact(3) {
+        let start = model.positions[tri[0] as usize];
+        for &vertex in tri {
+            let n = model.normals[vertex as usize];
+            assert!(n[0] < 0. && n[2] > 0.);
+            assert!((n.iter().map(|x| x * x).sum::<f32>() - 1.).abs() < 1e-6);
+            for &other in &tri[1..] {
+                let b = model.positions[other as usize];
+                let dot = (0..3).map(|k| n[k] * (b[k] - start[k])).sum::<f32>();
+                assert!(
+                    dot.abs() < 1e-6,
+                    "triangle {tri:?}, normal {n:?}, dot {dot}"
+                );
+            }
+        }
+    }
+}

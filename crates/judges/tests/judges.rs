@@ -396,3 +396,58 @@ fn without_the_drive_the_same_director_checks_detect_a_dropped_handle() {
     assert!(!contact.pass && contact.worst.unwrap() > 0.5);
     assert!(!verdict(&vs, "mesh_gaps", 31).pass);
 }
+
+/// A director sees a verdict for the whole interval. A good ending
+/// must not erase a short violation anywhere inside the recording.
+#[test]
+fn an_early_miss_survives_later_good_and_missing_measurements() {
+    let mut watch = Watch::new();
+    for (tick, value) in [
+        (380, Some(0.01)),
+        (381, Some(0.12)),
+        (382, None),
+        (383, Some(0.04)),
+        (384, Some(0.05)),
+    ] {
+        watch.record(
+            tick,
+            &[judges::Measure {
+                judge: "contact_distance",
+                subject: 9,
+                value,
+                unit: "m",
+                tolerance: 0.05,
+            }],
+        );
+    }
+    let v = verdict(&watch.verdicts(), "contact_distance", 9);
+    assert!(!v.pass, "the hand missed at 381: {v}");
+    assert_eq!((v.worst, v.worst_tick), (Some(0.12), 381));
+    assert_eq!((v.measured, v.ticks), (4, 5));
+}
+
+/// The plant needs two observations on successive ticks. A watch
+/// resumed after a gap must first establish a new contact position.
+#[test]
+fn observations_several_ticks_apart_cannot_establish_a_planted_foot() {
+    let world = fixture(&format!(
+        "{GROUND}2.body dynamic\n2.shape box 0.12 0.08 0.28\n\
+        2.position 0 0.04 0\n9.intent plant 2 1\n9.anchor1 0 -0.04 0\n9.tolerance 0.05\n"
+    ))
+    .unwrap();
+    let mut kernel = Kernel::new(&world.scene);
+    let mut watch = Watch::new();
+    for tick in 1..=12 {
+        kernel.step(Input::default());
+        if tick == 1 || tick == 12 {
+            watch.observe(&mut kernel, &world);
+        }
+    }
+    let gap = verdict(&watch.verdicts(), "foot_sliding", 9);
+    assert!(gap.no_evidence() && !gap.pass, "{gap}");
+    assert_eq!((gap.measured, gap.ticks), (0, 2));
+    kernel.step(Input::default());
+    watch.observe(&mut kernel, &world);
+    let pair = verdict(&watch.verdicts(), "foot_sliding", 9);
+    assert!(pair.pass && pair.measured == 1 && pair.ticks == 3, "{pair}");
+}

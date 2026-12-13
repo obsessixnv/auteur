@@ -855,3 +855,96 @@ fn spins_accumulate_after_stop_without_changing_a_pose_or_resetting_the_judges()
     );
     assert_eq!(k.state_hash(), hash);
 }
+
+/// A snapshot right at the epoch boundary has no replay inputs.
+/// The previous tick is still needed for edges, even for one held key.
+#[test]
+fn a_single_held_action_keeps_its_edges_over_an_empty_epoch() {
+    let code = r#"
+        rule("edges", w => {
+            const p = w.player(2);
+            if (p.pressed("pick")) w.set("picks",w.value("picks")+1);
+            if (p.released("pick")) w.set("drops",w.value("drops")+1);
+        });
+    "#;
+    let scene = Scene::parse("value picks 0\nvalue drops 0").unwrap();
+    let mut k = Kernel::with_epoch_ticks(&scene, 2);
+    let mut rules = Rules::load(&js("edges.js", code)).unwrap();
+    let mut step = |k: &mut Kernel, line: &str| {
+        let input = Input::parse(line).unwrap();
+        rules.run(k, &input).unwrap();
+        k.step(input);
+    };
+    step(&mut k, "1:look");
+    step(&mut k, "2:pick");
+    let text = k.snapshot().to_text();
+    for (next, picks, drops) in [("2:pick", 1., 0.), ("1:look", 1., 1.)] {
+        let mut copy = Kernel::restore(&Snapshot::parse(&text).unwrap()).unwrap();
+        step(&mut copy, next);
+        let counts = &copy.structure().values;
+        assert_eq!(
+            (counts["picks"], counts["drops"]),
+            (picks, drops),
+            "{next} after {text}"
+        );
+    }
+}
+
+/// Refuse storage at declaration time, even without an obvious write
+/// in the rule. A separate assignment check already catches ++count.
+#[test]
+fn the_declaration_alone_makes_a_mutable_outer_binding_invalid() {
+    for keyword in ["let", "var"] {
+        let source = format!("{keyword} amount = 3; rule('score', w => w.set('turns', amount));");
+        let Err(err) = Rules::load(&js("outside.js", &source)) else {
+            panic!("accepted a mutable {keyword} binding outside the rule")
+        };
+        let text = err.to_string();
+        assert!(
+            text.contains("outside.js") && text.contains("mutable outside state"),
+            "{text}"
+        );
+    }
+    let mut kernel = yard();
+    play(
+        &mut kernel,
+        "const amount = 3; rule('score', w => w.set('turns', amount));",
+        1,
+    )
+    .unwrap();
+    assert_eq!(kernel.structure().values["turns"], 3.);
+}
+
+/// V8 strings are UTF-16. The UI limit and Backspace count Unicode scalars.
+#[test]
+fn one_backspace_deletes_a_non_bmp_character_across_a_saved_frame() {
+    let mut rules = Rules::load(&js(
+        "whole.js",
+        r#"
+        rule("whole", w => {
+            const field = w.textField("line","Type",{x:0,y:0,width:140,height:24});
+            if (field.submitted && field.text === "AZ") w.report("won");
+        });
+    "#,
+    ))
+    .unwrap();
+    let mut k = Kernel::new(&Scene::parse("value answers 0").unwrap());
+    let mut step = |k: &mut Kernel, line: &str| {
+        let input = Input::parse(line).unwrap();
+        rules.run(k, &input).unwrap();
+        k.step(input);
+    };
+    step(&mut k, "1:pointer_click 1:text_0=65 1:text_1=128690");
+    assert_eq!(k.structure().controls["line"].text.as_deref(), Some("A🚲"));
+    let mut restored = Kernel::restore(&Snapshot::parse(&k.snapshot().to_text()).unwrap()).unwrap();
+    for world in [&mut k, &mut restored] {
+        step(world, "1:text_0=-1");
+        assert_eq!(
+            world.structure().controls["line"].text.as_deref(),
+            Some("A")
+        );
+        step(world, "1:text_0=90 1:text_1=-2");
+        assert_eq!(world.structure().outcome.as_ref().unwrap().result, "won");
+    }
+    assert_eq!(k.state_hash(), restored.state_hash());
+}
