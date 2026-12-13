@@ -312,7 +312,7 @@ pub fn join(args: &Args) -> Result<()> {
                 return Err("seat changed".into());
             }
             let scene = client.world().ok_or("no world from host")?.clone();
-            let hash = scene.frame_hash(&result.bodies);
+            let hash = scene.frame_hash_at(&result.bodies, tick);
             finish(&scene, &result.bodies);
             println!("ok tick {tick} from host hash {hash:016x}");
             received = Some((tick, hash));

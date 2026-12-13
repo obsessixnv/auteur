@@ -185,3 +185,46 @@ fn guests_see_the_launch_at_the_shown_tick_even_if_they_join_in_the_middle() {
     assert_eq!(retired, [true; 2]);
     net::check(&scene, host.record()).unwrap();
 }
+
+#[test]
+fn no_future_launch_in_files_snapshots_or_transactions() {
+    let a = "body 7 static ball 0.3\n";
+    let dust = |tick| format!("effect {tick} dust 0 0 0 0 1 0\n");
+    let later: String = (500..1000).map(dust).collect();
+    let forged = format!("{a}{later}");
+    assert!(
+        Scene::parse(&forged)
+            .unwrap_err()
+            .to_string()
+            .contains("future")
+    );
+    assert!(Scene::parse(&format!("{a}{}", dust(0))).is_err());
+    let snap = "eng-snapshot 1\nepoch 0\ntick 5\n";
+    assert!(Snapshot::parse(&format!("{snap}{forged}")).is_err());
+    for tick in [4, 6] {
+        assert!(Snapshot::parse(&format!("{snap}edit 5 {}{a}", dust(tick))).is_err());
+    }
+    assert!(Scene::parse_at(&dust(500), 542).is_ok());
+    assert!(Scene::parse_at(&dust(500), 543).is_err());
+    let mut k = Kernel::new(&Scene::parse(a).unwrap());
+    let blank = k.state_hash();
+    let launch = |t| Edit::parse(&dust(t), 1).unwrap();
+    assert!(k.apply(&[launch(0), launch(500)]).is_err());
+    assert!(k.structure().effects.is_empty());
+    k.apply(&[launch(0)]).unwrap();
+    assert_eq!(k.state_hash(), blank);
+    let mut fork = k.cold_fork();
+    let mut loaded =
+        Kernel::restore(&Snapshot::parse(&fork.snapshot().to_text()).unwrap()).unwrap();
+    for world in [&mut k, &mut fork, &mut loaded] {
+        assert_eq!(world.state_hash(), blank);
+        world.step(Input::default());
+        let shown = world.state_hash();
+        assert_ne!(shown, blank);
+        let b = world.bodies();
+        let s = world.structure();
+        assert_eq!(s.frame_hash_at(&b, 0), blank);
+        assert_eq!(s.frame_hash_at(&b, 42), shown);
+        assert_eq!(s.frame_hash_at(&b, 43), blank);
+    }
+}

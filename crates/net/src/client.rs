@@ -233,8 +233,8 @@ impl Client {
                 self.body = (body != 0).then_some(body);
             }
             "world" => {
-                let (_tick, scene) = rest.split_once('\n').ok_or_else(bad)?;
-                self.world = Some(Scene::parse(scene)?);
+                let (tick, scene) = rest.split_once('\n').ok_or_else(bad)?;
+                self.world = Some(Scene::parse_at(scene, tick.parse().map_err(|_| bad())?)?);
                 self.build_prediction();
             }
             "edit" => {

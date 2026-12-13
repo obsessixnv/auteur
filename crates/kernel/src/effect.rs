@@ -70,6 +70,17 @@ impl Effect {
         Ok(event)
     }
 
+    pub(crate) fn check_tick(&self, tick: u64) -> Result<()> {
+        if self.tick != tick {
+            return Err(format!(
+                "effect launch at {} does not match edit tick {tick}",
+                self.tick
+            )
+            .into());
+        }
+        Ok(())
+    }
+
     fn check(&self) -> Result<()> {
         if self.origin.iter().any(|n| !n.is_finite()) {
             return Err("effect position must be finite".into());

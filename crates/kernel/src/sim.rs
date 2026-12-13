@@ -196,6 +196,9 @@ impl Kernel {
     pub fn apply(&mut self, edits: &[Edit]) -> Result<()> {
         let mut scene = self.structure.clone();
         for e in edits {
+            if let Edit::Effect(launch) = e {
+                launch.check_tick(self.tick)?;
+            }
             scene.apply(e)?;
         }
         scene.validate()?;
@@ -711,7 +714,7 @@ impl Kernel {
     /// it: they do not change what is simulated.
     pub fn state_hash(&mut self) -> u64 {
         let bodies = self.bodies();
-        self.structure.frame_hash(&bodies)
+        self.structure.frame_hash_at(&bodies, self.tick)
     }
 }
 
@@ -719,6 +722,23 @@ impl Scene {
     /// Hash the bodies actually shown, in stable ID order, with this
     /// scene's values, effects, controls and outcome. No step or prediction.
     pub fn frame_hash(&self, bodies: &[BodyState]) -> u64 {
+        self.hash_with_effects(bodies, self.effects.iter())
+    }
+
+    /// Select visible launches when a guest has read ahead or an edit
+    /// has arrived before the current simulation step.
+    pub fn frame_hash_at(&self, bodies: &[BodyState], tick: u64) -> u64 {
+        self.hash_with_effects(
+            bodies,
+            self.effects.iter().filter(|e| e.age(tick).is_some()),
+        )
+    }
+
+    fn hash_with_effects<'a>(
+        &self,
+        bodies: &[BodyState],
+        effects: impl Iterator<Item = &'a crate::Effect>,
+    ) -> u64 {
         let mut h = Fnv64::new();
         for b in bodies {
             h.write_u64(b.id);
@@ -733,7 +753,7 @@ impl Scene {
             h.write(name.as_bytes());
             h.write_u64(value.to_bits());
         }
-        for effect in &self.effects {
+        for effect in effects {
             h.write(effect.line().as_bytes());
             h.write(b"\n");
         }

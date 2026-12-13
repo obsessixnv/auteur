@@ -234,7 +234,18 @@ impl Scene {
         Self::parse(&text)
     }
 
+    /// A standalone scene starts at tick zero, before any rules have run.
     pub fn parse(text: &str) -> Result<Self> {
+        let scene = Self::parse_at(text, 0)?;
+        if !scene.effects.is_empty() {
+            return Err("a standalone scene cannot contain an effect launch".into());
+        }
+        Ok(scene)
+    }
+
+    /// The clock travels beside the scene in snapshots and host messages.
+    /// A cold fork can include an edit applied just before the next step.
+    pub fn parse_at(text: &str, tick: u64) -> Result<Self> {
         let mut scene = Scene::default();
         for (n, line) in text.lines().enumerate() {
             let mut t = Tokens::new(line, n + 1);
@@ -250,7 +261,16 @@ impl Scene {
                         return Err(t.err(&format!("value `{name}` is given twice")));
                     }
                 }
-                "effect" => scene.emit(crate::Effect::parse(&mut t)?)?,
+                "effect" => {
+                    let event = crate::Effect::parse(&mut t)?;
+                    if event.tick > tick {
+                        return Err(t.err("effect launch is in the future"));
+                    }
+                    if tick - event.tick > event.kind.ticks() {
+                        return Err(t.err("effect has already expired"));
+                    }
+                    scene.emit(event)?;
+                }
                 "control" => {
                     let name = t.name()?.to_string();
                     if scene
@@ -327,7 +347,7 @@ pub(crate) fn nums(vs: &[f32]) -> String {
 }
 
 impl Scene {
-    /// Writes the scene as text that [`Scene::parse`] reads back to an equal value.
+    /// Round trip a live scene with [`Scene::parse_at`] and its tick.
     pub fn to_text(&self) -> String {
         let mut o = String::new();
         writeln!(o, "gravity{}", nums(&self.gravity)).unwrap();

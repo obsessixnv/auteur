@@ -39,3 +39,14 @@ film in the middle must recover the same pixels.
 
 Undo by omitting the effect calls in rules. There is no change to
 the world file format or hashes of scenes without active effects.
+
+The round 4 critic found that loading a standalone scene could prefill
+the burst list with hundreds of future launches. A standalone scene
+starts without bursts. A [live scene](../../crates/kernel/src/scene.rs)
+travels with its tick. Reject future and expired entries when decoding
+it, and reject launch edits whose tick differs from their transaction.
+A pending edit can survive a cold fork before a step. Only visible
+launches enter the hash at the displayed tick. A [window test](../../scenes/effects/linked.py)
+checks host and guest against a cold replay on each side of both expiry
+boundaries. Undo the decoder change by removing tick checks at the
+cost of accepting unbounded future history again.
