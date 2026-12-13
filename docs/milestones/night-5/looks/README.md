@@ -87,3 +87,27 @@ and compared both output files byte for byte before running the cuts.
 [Decision 0094](../../../decisions/0094-reference-judge.md) is provisional,
 chosen unattended. Omit `eng look` to return to the original film workflow.
 No change to the simulation or to any director score.
+
+## After independent review
+
+The critic hid the default black video behind a second track.
+It earned 97.61 for resemblance and a period as the written
+review raised the combined result to 98.33. An image with invisible
+RGB earned 100. In [twenty more films](../round-1/inverted.txt),
+inverting one picture vertically left every measured row unchanged.
+
+Run `python3 -B docs/milestones/night-5/round-1/visual.py` from
+the repository root. This [reproduction](../round-1/visual.txt)
+refused 20/20 alternate tracks, 40/40 transparent images and
+20/20 punctuation reviews. The orientation warning located the
+single flipped frame in 20/20 moving shots without marking any
+of the 20 upright controls. This is a separate warning. There is
+no claim to recognise an arbitrary bad composition.
+
+Reusing a long film's directory for a shorter take used to leave
+six extra pictures and stale audio. A fresh take now refuses
+occupied output names. The previous pictures and sound survived
+intact. [The regression tests](../round-1/visual-tests.txt) check
+all five output types over twenty different tick numbers. The
+[original comparisons](../round-1/matrix.txt) still match all
+three published assessments and their measurement tables exactly.

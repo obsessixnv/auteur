@@ -23,14 +23,38 @@ pub struct Film {
     worst: Duration,
 }
 
+/// A shorter retake must never inherit trailing pictures or sound. There
+/// may be user files here, so don't try to clean a previous take in place.
+fn prepare(dir: &Path) -> Result<()> {
+    std::fs::create_dir_all(dir).map_err(|e| format!("cannot make {}: {e}", dir.display()))?;
+    for entry in std::fs::read_dir(dir)? {
+        let file = entry?.file_name();
+        let name = file.to_string_lossy().to_ascii_lowercase();
+        if (name.starts_with("tick_") && name.ends_with(".png"))
+            || matches!(
+                name.as_str(),
+                "timeline.wav" | "soundtrack.wav" | "highlight.txt" | "film.mp4"
+            )
+        {
+            return Err(format!(
+                "{} already contains film output {}, use a fresh directory for this take",
+                dir.display(),
+                file.to_string_lossy()
+            )
+            .into());
+        }
+    }
+    Ok(())
+}
+
 impl Film {
     /// Starts a film in `dir`, which is made if it is not there. `Ok(None)`
     /// if this machine cannot draw.
     pub fn new(dir: &Path, size: Size) -> Result<Option<Self>> {
+        prepare(dir)?;
         let Some(renderer) = Renderer::new(size)? else {
             return Ok(None);
         };
-        std::fs::create_dir_all(dir).map_err(|e| format!("cannot make {}: {e}", dir.display()))?;
         Ok(Some(Self {
             renderer,
             dir: dir.to_path_buf(),
@@ -150,4 +174,33 @@ impl Film {
             }
         }
     }
+}
+
+#[test]
+fn a_new_film_cannot_inherit_or_remove_parts_of_a_previous_take() {
+    let dir = std::env::temp_dir().join(format!("retake-{}", std::process::id()));
+    std::fs::create_dir(&dir).unwrap();
+    let notes = dir.join("notes.md");
+    std::fs::write(&notes, b"keep").unwrap();
+    for seed in 0..20u32 {
+        let n = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223) % 3_600_000;
+        for name in [
+            format!("tick_{n:06}.png"),
+            "timeline.wav".into(),
+            "soundtrack.wav".into(),
+            "film.mp4".into(),
+            "highlight.txt".into(),
+        ] {
+            prepare(&dir).unwrap();
+            let file = dir.join(&name);
+            std::fs::write(&file, n.to_le_bytes()).unwrap();
+            let reason = prepare(&dir).unwrap_err().to_string();
+            assert!(reason.contains(&name) && reason.contains("fresh directory"));
+            assert_eq!(std::fs::read(&file).unwrap(), n.to_le_bytes());
+            std::fs::remove_file(file).unwrap();
+        }
+    }
+    assert_eq!(std::fs::read(&notes).unwrap(), b"keep");
+    std::fs::remove_file(notes).unwrap();
+    std::fs::remove_dir(dir).unwrap();
 }

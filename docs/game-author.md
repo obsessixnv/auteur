@@ -886,7 +886,13 @@ the trace starts at the seek point, while `--record` starts at zero.
 
 With FFmpeg on the path, run `eng look film/ --out comparison`. Give it a
 directory of consecutive `tick_000000.png` pictures, a local MP4, or one
-PNG or JPEG. The default reference folder is [docs/look](look/look.md).
+PNG or JPEG. For an MP4, install FFprobe alongside FFmpeg and provide
+one video track. Cover art is excluded and alternate cuts are refused.
+Composite transparent images on their intended background first.
+For a retake, use a fresh directory. The film writer protects previous
+pictures, video, audio and highlight notes from accidental reuse.
+
+The default reference folder is [docs/look](look/look.md).
 Use `--against` to name another folder with `look.md` and reference pictures.
 Keep textures out of that folder. Each frame is compared with each reference.
 One whole reference wins for that frame. Without pictures a folder needs a
@@ -899,14 +905,19 @@ eng look film/film.mp4 --against scenes/look/stylised/brief --out comparison
 Open `comparison/report.md` for the weakest frame and the reasons for the
 score. The palette, exposure, contrast, detail and best reference of every
 frame are in `frames.tsv`. MP4 indices start at zero. PNGs keep the tick on
-the filename. Compression can change the measurements.
+the filename. Compression can change the measurements. If a reflection
+fits the reference or both neighbours much better, the report flags the
+suspect picture and adds an `orientation` column. Check those frames
+before using the score. The four measurements can miss a flipped image.
 
 Look at the film and compare it with the brief. Check composition, motion
 and readability at game size, especially in the weakest frames. A blank
 wall in the right colours can earn points. Write an assessment in a separate
 file such as `review.md`. Copy the fingerprint printed after `look` into
 the first line. Rate the resemblance from 0 to 10 on the second line.
-Give reasons that refer to visible details.
+Give reasons that refer to visible details. The checker requires at
+least three distinct words of two or more letters. It cannot verify
+that the reviewer has actually looked at the pictures.
 
 ```text
 for 0123456789abcdef

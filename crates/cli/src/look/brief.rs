@@ -1,4 +1,4 @@
-use super::decode;
+use super::{decode, orientation::Layout};
 use judges::look::{Band, Target};
 use kernel::{Fnv64, Result};
 use std::{fs, path::Path};
@@ -6,6 +6,7 @@ use std::{fs, path::Path};
 pub(super) struct Reference {
     pub name: String,
     pub target: Target,
+    pub layout: Option<Layout>,
 }
 pub(super) struct Brief {
     pub description: String,
@@ -110,6 +111,7 @@ pub(super) fn load(dir: &Path, hash: &mut Fnv64) -> Result<Brief> {
             description,
             references: vec![Reference {
                 name: "written proposal".into(),
+                layout: None,
                 target,
             }],
             written: true,
@@ -124,6 +126,7 @@ pub(super) fn load(dir: &Path, hash: &mut Fnv64) -> Result<Brief> {
         references.push(Reference {
             name,
             target: Target::from(f.all.pop().unwrap()),
+            layout: f.layouts.pop(),
         });
     }
     Ok(Brief {

@@ -1,6 +1,7 @@
 //! Offline comparison of completed film frames and a look folder.
 mod brief;
 mod decode;
+mod orientation;
 mod report;
 use super::Args;
 use judges::look::{self, Score};
@@ -30,8 +31,18 @@ impl Review {
             .filter(|s| (0.0..=10.).contains(s))
             .ok_or("review line two needs rating 0 to 10")?;
         let text = lines.collect::<Vec<_>>().join("\n");
-        if text.trim().is_empty() {
-            return Err("review needs a written comparison with reasons".into());
+        // A filename or punctuation alone is no explanation. This only
+        // checks the form of a review. Its judgement still needs a reader.
+        let words = text
+            .split(|c: char| !c.is_alphabetic())
+            .filter(|s| s.chars().count() > 1)
+            .map(str::to_lowercase)
+            .collect::<std::collections::BTreeSet<_>>();
+        if words.len() < 3 {
+            return Err(
+                "review needs a written comparison with reasons in at least three distinct words"
+                    .into(),
+            );
         }
         Ok(Self { rating, text })
     }
@@ -92,6 +103,12 @@ pub(super) fn judge(args: &Args) -> Result<()> {
         film.first + totals.worst,
         scores[totals.worst].total
     );
+    if result.warnings > 0 {
+        println!(
+            "inspect {} possible orientation errors in frames.tsv before accepting the comparison",
+            result.warnings
+        );
+    }
     if let Some(total) = combined {
         println!("combined {total:.2} of 100, includes the written assessment");
     } else {
@@ -115,6 +132,11 @@ mod tests {
                 assert!(Review::parse(&record.replace("6.5", bad), &key).is_err());
             }
             assert!(Review::parse(&format!("for {key}\nrating 7\n\n"), &key).is_err());
+            for empty in [
+                ".", "0", "✓", "OK", "ok OK ok", "n/a", "a b c", "?", "+++", "todo",
+            ] {
+                assert!(Review::parse(&format!("for {key}\nrating 10\n{empty}"), &key).is_err());
+            }
         }
     }
 }

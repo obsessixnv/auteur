@@ -1,5 +1,6 @@
 //! Decode through the same local FFmpeg installation that assembles films.
 //! Do not let an extension select a playlist or network protocol.
+use super::orientation::Layout;
 use judges::look::{self, BYTES, Frame};
 use kernel::{Fnv64, Result};
 use std::{
@@ -86,10 +87,69 @@ pub(super) struct Frames {
     pub first: usize,
     pub step: &'static str,
     pub all: Vec<Frame>,
+    pub layouts: Vec<Layout>,
+}
+
+/// A container may put cover art or an alternate edit before the default
+/// video. Require a single moving-picture track and map its absolute index.
+/// Selection and decoding both forbid nonlocal input and external data.
+fn movie_stream(path: &Path) -> Result<(String, bool)> {
+    let output = Command::new("ffprobe")
+        .stdin(Stdio::null())
+        .args([
+            "-v",
+            "error",
+            "-protocol_whitelist",
+            "file",
+            "-f",
+            "mov",
+            "-enable_drefs",
+            "0",
+            "-select_streams",
+            "V",
+            "-show_entries",
+            "stream=index,pix_fmt",
+            "-of",
+            "compact=nk=1:p=0",
+            "-i",
+        ])
+        .arg(path)
+        .output()
+        .map_err(|e| format!("cannot run ffprobe to inspect {}: {e}", path.display()))?;
+    if !output.status.success() {
+        return Err(format!(
+            "cannot inspect video tracks of {}: {}",
+            path.display(),
+            String::from_utf8_lossy(&output.stderr).trim()
+        )
+        .into());
+    }
+    let indices = std::str::from_utf8(&output.stdout)?;
+    let tracks: Vec<_> = indices.lines().filter(|l| !l.is_empty()).collect();
+    let [track] = tracks.as_slice() else {
+        return Err(format!(
+            "expected exactly one video track in {} after excluding cover art, found {}",
+            path.display(),
+            tracks.len()
+        )
+        .into());
+    };
+    let mut fields = track.split('|');
+    let index = fields
+        .next()
+        .ok_or("missing video track index")?
+        .parse::<u32>()?;
+    let format = fields
+        .next()
+        .filter(|s| !s.is_empty() && *s != "unknown")
+        .ok_or("unknown video pixel format")?;
+    let alpha = format.contains('a');
+    Ok((format!("0:{index}"), alpha))
 }
 
 pub(super) fn decode(path: &Path, hash: &mut Fnv64) -> Result<Frames> {
     let mut decoder = Command::new("ffmpeg");
+    let mut stream = String::from("0:v:0");
     decoder
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
@@ -106,7 +166,7 @@ pub(super) fn decode(path: &Path, hash: &mut Fnv64) -> Result<Frames> {
             "-protocol_whitelist",
             "file",
         ]);
-    let (first, expected, step) = if path.is_dir() {
+    let (first, expected, step, alpha) = if path.is_dir() {
         let list = ticks(path)?;
         let first = list[0].0;
         hash.write(b"ticks");
@@ -126,7 +186,7 @@ pub(super) fn decode(path: &Path, hash: &mut Fnv64) -> Result<Frames> {
             "-i",
             "tick_%06d.png",
         ]);
-        (first, Some(list.len()), "tick")
+        (first, Some(list.len()), "tick", true)
     } else {
         regular(path)?;
         let full = path.canonicalize()?;
@@ -147,15 +207,17 @@ pub(super) fn decode(path: &Path, hash: &mut Fnv64) -> Result<Frames> {
                 ])
                 .arg(&full)
                 .args(["-frames:v", "1"]);
-            (0, Some(1), "frame")
+            (0, Some(1), "frame", png)
         } else if full
             .extension()
             .is_some_and(|s| s.eq_ignore_ascii_case("mp4"))
         {
+            let (index, alpha) = movie_stream(&full)?;
+            stream = index;
             decoder
                 .args(["-f", "mov", "-enable_drefs", "0", "-i"])
                 .arg(&full);
-            (0, None, "frame")
+            (0, None, "frame", alpha)
         } else {
             return Err(
                 "give an MP4, a local PNG or JPEG, or a directory of numbered film PNGs".into(),
@@ -166,7 +228,7 @@ pub(super) fn decode(path: &Path, hash: &mut Fnv64) -> Result<Frames> {
     let mut child = decoder
         .args([
             "-map",
-            "0:v:0",
+            &stream,
             "-an",
             "-sn",
             "-dn",
@@ -175,7 +237,7 @@ pub(super) fn decode(path: &Path, hash: &mut Fnv64) -> Result<Frames> {
             "-fps_mode",
             "passthrough",
             "-pix_fmt",
-            "rgb24",
+            if alpha { "rgba" } else { "rgb24" },
             "-f",
             "rawvideo",
             "pipe:1",
@@ -185,21 +247,40 @@ pub(super) fn decode(path: &Path, hash: &mut Fnv64) -> Result<Frames> {
     let result = (|| -> Result<_> {
         let mut reader = child.stdout.take().ok_or("ffmpeg gave no output")?;
         let mut all = vec![];
-        let mut pixels = vec![0; BYTES];
-        while reader.read(&mut pixels[..1])? != 0 {
+        let mut layouts = vec![];
+        let mut raw = vec![0; if alpha { BYTES / 3 * 4 } else { BYTES }];
+        let mut opaque = vec![0; BYTES];
+        while reader.read(&mut raw[..1])? != 0 {
             reader
-                .read_exact(&mut pixels[1..])
+                .read_exact(&mut raw[1..])
                 .map_err(|e| format!("incomplete decoded frame {}: {e}", first + all.len()))?;
-            hash.write(&pixels);
-            all.push(look::measure(&pixels)?);
+            let pixels = if alpha {
+                for (src, dst) in raw
+                    .as_chunks::<4>()
+                    .0
+                    .iter()
+                    .zip(opaque.as_chunks_mut::<3>().0)
+                {
+                    if src[3] != 255 {
+                        return Err(format!("transparent pixels in {} {step} {}, composite onto the intended background before judging", path.display(), first + all.len()).into());
+                    }
+                    dst.copy_from_slice(&src[..3]);
+                }
+                &opaque
+            } else {
+                &raw
+            };
+            hash.write(pixels);
+            all.push(look::measure(pixels)?);
+            layouts.push(Layout::from_rgb(pixels));
         }
-        Ok(all)
+        Ok((all, layouts))
     })();
     if result.is_err() {
         let _ = child.kill();
     }
     let status = child.wait()?;
-    let all = result?;
+    let (all, layouts) = result?;
     if !status.success() || all.is_empty() || expected.is_some_and(|e| e != all.len()) {
         return Err(format!(
             "could not decode all frames of {} ({status}, read {}, expected {expected:?})",
@@ -209,5 +290,10 @@ pub(super) fn decode(path: &Path, hash: &mut Fnv64) -> Result<Frames> {
         .into());
     }
     hash.write_u64(all.len() as u64);
-    Ok(Frames { first, step, all })
+    Ok(Frames {
+        first,
+        step,
+        all,
+        layouts,
+    })
 }

@@ -6,6 +6,7 @@ use std::fmt::Write;
 pub(super) struct Files {
     pub rows: String,
     pub report: String,
+    pub warnings: usize,
 }
 
 fn swatches(p: &[Swatch], areas: bool) -> String {
@@ -41,6 +42,8 @@ pub(super) fn write(
     review: Option<&Review>,
     key: &str,
 ) -> Result<Files> {
+    let flags = super::orientation::warnings(film, brief, matches);
+    let warnings = flags.iter().filter(|s| !s.is_empty()).count();
     let mut rows = String::from(
         "index\tmatch\ttotal\tpalette\texposure\tcontrast\tdetail\tcolour_distance\texposure_ev\tcontrast_range\tdetail_percent\tcolours\n",
     );
@@ -59,8 +62,26 @@ pub(super) fn write(
             swatches(&f.colours, true)
         )?;
     }
+    if warnings > 0 {
+        let header = "orientation".to_string();
+        rows = rows
+            .lines()
+            .zip(std::iter::once(&header).chain(&flags))
+            .map(|(line, flag)| format!("{line}\t{flag}\n"))
+            .collect();
+    }
     let n = film.all.len();
     let mut text = String::from("# Film comparison\n\n");
+    if warnings > 0 {
+        let first = flags.iter().position(|f| !f.is_empty()).unwrap();
+        writeln!(
+            text,
+            "**Inspect orientation before using the score.** Found {warnings} suspect frames. Check {} {} first for a {}. See the orientation column in [frames.tsv](frames.tsv). The four measurements below can survive a reflection.\n",
+            film.step,
+            film.first + first,
+            flags[first]
+        )?;
+    }
     if let Some(r) = review {
         let combined = 0.7 * s.measured + 3. * r.rating;
         writeln!(
@@ -178,5 +199,9 @@ pub(super) fn write(
         text,
         "\nMethod `{VERSION}` samples the whole picture at 256 × 144. The exposure uses mean linear luminance. Contrast uses the 5th and 95th percentiles. Fine detail counts pixels at least nine luma levels from their four neighbours’ mean. A mark measures resemblance and carries no director approval.\n\nInput fingerprint `{key}`"
     )?;
-    Ok(Files { rows, report: text })
+    Ok(Files {
+        rows,
+        report: text,
+        warnings,
+    })
 }

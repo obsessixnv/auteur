@@ -55,3 +55,37 @@ or method have changed.
 
 Undo by omitting the `eng look` command and retaining the original
 films. The judge reads completed pictures independently of the engine.
+
+## Round 1 review
+
+A critic supplied an MP4 with two tracks. The first showed a sample
+asset while the default video was black. Verify a single video track
+apart from cover art before decoding. Use FFprobe from the existing
+FFmpeg installation for MP4 input. This machine's FFprobe reports
+GPL-3.0-or-later. No package is bundled or linked. Without FFprobe
+the PNG inputs still work.
+
+Refuse punctuation, repeated filler and notes with fewer than three
+distinct words of two or more letters. A human or an independent
+agent must still check whether the reasons are sound. The score is
+a comparison and cannot stand in for director approval.
+
+Undo the selection policy in `look/decode.rs` and the minimum note
+check in `look.rs`. Both are provisional, chosen unattended.
+
+Compare colours at their visible opacity. Reject nonopaque samples
+instead of letting invisible RGB earn points. For a striking example
+of a gap in the four features, flip one frame vertically. The four
+scores survive unchanged. Keep those published scores comparable and
+report a separate warning. Pool mean RGB in 16 × 9 tiles and compare
+both axes and a half turn with the closest reference or both adjacent
+frames. Report a candidate when mean absolute channel error starts
+above 5, falls below 2.5 and improves more than threefold. This can
+miss an unfamiliar image or an almost symmetric scene.
+
+Make the film writer refuse an output directory that holds pictures,
+sound, video or highlight notes from a previous take. Otherwise a
+short cut inherits the long cut's ending and possibly its soundtrack.
+Leave the old take intact. Both policies are provisional, chosen
+unattended. Undo by removing the orientation check and alpha test in
+`look` or the take check in `render/film.rs`.
