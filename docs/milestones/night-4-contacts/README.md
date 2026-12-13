@@ -199,3 +199,38 @@ of the same checks started again from the first case. Every resulting
 world, director file, tick number, trajectory digest, final hash and
 whole-file SHA-256 was rechecked in case order. The first 298 matched
 the interrupted attempt byte for byte.
+
+## Other systems
+
+The standard suite runs a subset of the long sweep. Each delivery
+prints the final hash and a digest over all 2,911 hashes. The
+[log comparison](hosted.py) requires a complete delivery test at
+a specific revision in logs from three different operating systems.
+It compares the **multiset** of pairs including repeat counts.
+Workers may finish concurrently. A result line can therefore appear
+after another case's opening label. Do not assign trajectories to
+particular starts by proximity in a parallel log.
+
+The [previous run](https://github.com/obsessixnv/auteur/actions/runs/49098814784)
+at `d160205` matched all 22 pairs from the older series on Ubuntu,
+Windows and macOS. The [checks on altered logs](test_hosted.py)
+rejected eight altered or incomplete records and three copies of
+the same job. Re-run with local text copies of the test job logs.
+The comparison cannot verify the provenance of a copied log.
+
+```sh
+python3 -B "$proof/hosted.py" 7 ubuntu.txt windows.txt macos.txt
+python3 -B "$proof/test_hosted.py" 7 ubuntu.txt
+```
+
+For the fresh contact runs at [5288329](https://github.com/obsessixnv/auteur/actions/runs/49101981546)
+use `8` and the three corresponding logs. Those tests cover 28
+deliveries. The separate scale and push artifacts at this revision
+match across all three systems, including 601 tick hashes for each
+of 500, 2,000 and 5,000 bodies and 1,801 hashes with the push from
+each direction. The Linux executable from CI reproduced all 2,911
+states in the two centred deliveries, the two original falls and the
+two corrected deliveries. [Artifact and comparison results](systems.txt).
+
+These comparisons do not run the entire 536-case grid on each OS.
+The long sweep and picture comparison ran on the local Linux machine.
