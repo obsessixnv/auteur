@@ -4,7 +4,7 @@
 | --- | --- | --- | --- | --- | --- |
 | A · A character that moves like a body | Passed | Passed | Passed | Not reached | Not reached |
 | B · Three playable game prototypes | Passed | Passed | Passed | Not reached | Not reached |
-| C · Make it look like a game | Passed | Passed | Not reached | Not reached | Not reached |
+| C · Make it look like a game | Passed | Passed | Passed | Not reached | Not reached |
 | D · From one sentence to a playable game | Passed | Passed | Not reached | Not reached | Not reached |
 | E · No red left | Passed | Not reached | Not reached | Not reached | Not reached |
 
@@ -708,3 +708,46 @@ eng film on level 3 in each game twice, 1295 identical PNGs
 [0050](../decisions/0050-courses.md) is provisional, chosen unattended.
 Undo by restoring the party games from `da2c3d7` and removing the
 additional courses and generators.
+
+### C3 · Passed
+
+[The skinned walk](night-4-films/hiker.mp4) · [The same walk with collision shapes](night-4-films/trail.mp4).
+The [suit](../../crates/render/src/skin/suit.rs) consists of 1,224
+triangles with a coloured jacket, reflective bands, visor, gloves and
+boots. The same skin now fits the standing figure, both walks and the
+operators in all three games. Change the chest colour to distinguish
+players. This is one generated suit for the measured rig. General
+skinned model import is outside this check.
+
+**Sceptic's objection.** Separate pieces could look joined at one angle
+or follow a baked walk. The test reads the final vertex buffers. Every
+edge has its reverse, all triangles connect, every corner shared between
+faces has bit-identical joint indices and weights, and all twelve joints
+have blended vertices. This preserves seams under movement. It does
+not guarantee that fabric never folds into itself. A separate test
+moves all 52 transforms in a four-player drawing, checks their mapping
+and verifies removal of the old suit after a change. The full A3
+simulation matched the original on every tick.
+
+```text
+cargo test --locked --workspace --test skins --test store --test models --no-fail-fast -- --nocapture
+23 passed, 0 failed
+cargo test --locked --workspace --lib skin:: -- --nocapture
+brace 614 corners, 1224 triangles, 1836 edges, 12 blended joints, 0.1503 m³
+walk 614 corners, 1224 triangles, 1836 edges, 12 blended joints, 0.1473 m³
+trail 614 corners, 1224 triangles, 1836 edges, 12 blended joints, 0.1480 m³
+2 passed, 0 failed
+eng play games/sundae/game.world --rules games/sundae/rules --pad off --inputs games/sundae/team4.log --for 520 --size 960x540 --record target/night4/crew-skin.log
+outcome won 454
+ok tick 520 hash 8c6242cf563e856f
+eng film scenes/body/trail.world --rules scenes/body/trek --out target/night4/c3-trail --size 960x540 --ticks 2418 --hashes target/night4/c3-trail.hashes
+2419 pictures, mean 21.8 ms and worst 1814.3 ms each
+ok tick 2418 hash fa43eee140262003
+cmp target/night4/a3-trail.hashes target/night4/c3-trail.hashes
+exit 0
+2419 PNGs identical. SHA256 33231ba677fbc27e2242dac1b720351a8edc212bc59e888f9383acd6fbb17895
+```
+
+[0051](../decisions/0051-hiker.md) is provisional, chosen unattended.
+Undo by removing the optional `.skin` line from the generator and
+regenerating the figure worlds.
