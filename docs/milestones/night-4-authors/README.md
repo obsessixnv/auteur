@@ -1,0 +1,78 @@
+# Sentence to playable
+
+Each line of [the first list](first-briefs.txt) is one brief. An author
+receives only their own sentence and the same administrative instructions.
+Every invitation uses a new agent with no inherited conversation. Authors
+can edit files and use standard Python as an MCP client. They receive no
+client, game templates, source code, examples from other authors, hints
+from the evaluator or information about the rest of the benchmark.
+
+The only project material in a new room is a copy of
+[the guide](../../game-author.md) and a launcher for the MCP server over
+standard input and output. The isolation boundary is an instruction to
+stay inside the room on a shared filesystem. It is not an OS sandbox.
+At most three authors run concurrently. No author can see the scores while
+working under those instructions.
+
+## Author invitation
+
+The first line gives the single brief. Substitute the absolute path of
+the room for ROOM in the remaining instructions.
+
+> You are a fresh game author. Your only room is ROOM. Read only its
+> docs/game-author.md, your own new files, and outputs from its MCP server.
+> Do not inspect the server, repository, other directories, links, or any
+> other material. No external access, other engine commands, dependencies,
+> git, or delegates. Use ordinary editing and Python 3 standard library with
+> -B inside the room. From its game/ directory launch ../server
+> [recording.log] for the actual stdio MCP service for game.world and
+> rules/. Design a small original visible game playable by a person.
+> Produce game/game.world, game/rules/*.ts, game/play.keys, game/win.log and
+> game/lose.log. Verify won and lost with the same game files via separate
+> cold MCP runs, ordinary playable inputs only. Include a short NOTES.md in
+> the room listing controls, commands with tick counts to reproduce, visible
+> results, obstacles and anything the guide missed. No private thoughts.
+> After five failed attempts at one step record and leave it. Do not ask
+> questions or wait. Return a concise result.
+
+## Evidence and timing
+
+[The recorder](studio.py) starts a monotonic timer immediately before
+sending each invitation. Time includes dispatch, reading the guide,
+authoring, compiling, runs, fixes and verification. It stops on the first
+pair of successful MCP replies for won and lost on a single revision, in
+separate processes that exit cleanly. The game may have improved after
+the first playable revision. The transcript preserves the launch files,
+requests, replies, edits, exit codes and elapsed nanoseconds. A cold trial
+with edited files or a fork cannot establish a result. The launch revision
+covers the world, keys, rules and assets. The two logs are hashed separately.
+The median uses the first confirmed pairs from successful authors. Time
+spent waiting in the queue for an author slot is excluded.
+
+[The verifier](score.py) reconstructs the first playable revision from
+the launch files and checks the submitted version as well. Each version
+runs in two new `eng live` processes without the author. Both the score
+and the state hash must agree with the corresponding recorded MCP reply at
+the same tick. This only establishes reproducibility. The evaluator also
+inspects each brief, the rules, playable inputs, pictures and reported
+outcomes before counting it.
+
+With the matching source revision built at `target/debug/eng`, from the
+repository root, run
+
+```sh
+python3 -B docs/milestones/night-4-authors/score.py first
+```
+
+Set `ENG` to an absolute executable path to use a different local build.
+The revision and guide digest for each author are in `start.json`.
+For a new experiment use a new batch of rooms. For example, before the
+first invitation in a clean workspace, run
+
+```sh
+python3 -B docs/milestones/night-4-authors/studio.py start first 1
+```
+
+After the author has finished, `score.py first 1 --collect` archives the
+completed room. Collection is for the original experiment. Replay needs
+only the committed files.

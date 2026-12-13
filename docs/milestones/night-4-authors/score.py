@@ -1,0 +1,188 @@
+"""Verify captured MCP outcomes by replaying the submitted games cold.
+
+Run python3 -B docs/milestones/night-4-authors/score.py first [index ...].
+Add --collect while the original local rooms and their tapes still exist.
+"""
+from pathlib import Path
+import base64
+import tempfile
+import json
+import re
+import shutil
+import statistics
+import subprocess as sp
+import sys
+import os
+from collections import defaultdict
+
+from studio import HERE, ROOMS, ROOT, ENG, version, revision, sha
+
+END = re.compile(r"^outcome (won|lost) ([^\r\n]+)$",re.M)
+HASH = re.compile(r"^ok tick (\d+) hash ([\da-f]+)$",re.M)
+
+
+def decode(row):
+    reply = json.loads(row["reply"])
+    result = reply.get("result",{})
+    if "error" in reply or result.get("isError"):
+        return ""
+    return "\n".join(b.get("text","") for b in result.get("content",[]))
+
+
+def candidates(directory):
+    """Only cold channels with successful exits. Use the actual tool replies."""
+    tape = [json.loads(line) for line in (directory/"wire.jsonl").read_text().splitlines()]
+    exits = {row["channel"]:row["exit"] for row in tape if "exit" in row}
+    launches, requests = {}, {}
+    samples = defaultdict(dict)
+    for row in tape:
+        pid = row["channel"]
+        if "launch" in row:
+            launches[pid] = row["launch"]
+        elif "edit" in row:
+            # A mutable session may already have the result of earlier rules.
+            launches.pop(pid,None)
+        elif "request" in row:
+            q = json.loads(row["request"])
+            if q.get("method") == "tools/call":
+                name = q["params"]["name"]
+                if name in ("sync","fork","queue","review"):
+                    launches.pop(pid,None)
+                requests[pid,q["id"]] = name
+        elif "reply" in row and pid in launches and exits.get(pid)==0:
+            rid = json.loads(row["reply"]).get("id")
+            if requests.get((pid,rid)) not in ("step","status","judge","film"):
+                continue
+            text = decode(row)
+            result, end = END.search(text), HASH.search(text)
+            if result and end and int(end[1])>0:
+                data = launches[pid]
+                assert revision(data["files"]) == data["revision"]
+                name = data["input"]
+                if name not in ("win.log","lose.log"):
+                    continue
+                if (name=="win.log")!=(result[1]=="won"):
+                    continue
+                samples[data["revision"]].setdefault(result[1],dict(
+                    seconds=row["ns"]/1e9, pid=pid, reply_id=rid, ticks=int(end[1]),
+                    score=result[2], state=end[2], input=name,
+                    log_hash=sha(data["files"][name].encode())))
+    both = [(max(r["seconds"] for r in results.values()), code, results)
+            for code,results in samples.items() if len(results)==2]
+    return sorted(both)
+
+
+def collect(directory, room):
+    if not (room/"NOTES.md").is_file() or not (room/".wire").is_file():
+        raise ValueError(f"{room.name} incomplete room")
+    meta = json.loads((room/".run").read_text())
+    directory.mkdir(exist_ok=True,parents=True)
+    (directory/"start.json").write_text(json.dumps(meta,indent=2,ensure_ascii=False)+"\n")
+    shutil.copyfile(room/".wire",directory/"wire.jsonl")
+    shutil.copyfile(room/"NOTES.md",directory/"NOTES.md")
+    files = version(room/"game")
+    for rel in files:
+        dest = directory/"game"/rel
+        dest.parent.mkdir(parents=True,exist_ok=True)
+        shutil.copyfile(room/"game"/rel,dest)
+    assert files==version(directory/"game")
+
+
+def replay(game,record,program):
+    command = [program,"live","game.world","--rules","rules","--inputs",record["input"]]
+    result = sp.run(command, cwd=game, text=True, capture_output=True, timeout=90,
+                   input=f"step {record['ticks']}\nstatus\nquit\n")
+    if result.returncode or "error " in result.stdout:
+        raise ValueError(f"{command}: {result.stderr[-600:]} {result.stdout[-300:]}")
+    outcome, end = END.search(result.stdout), HASH.search(result.stdout)
+    assert outcome and end, result.stdout[-300:]
+    return (outcome[1],outcome[2],int(end[1]),end[2])
+
+
+def replay_earliest(directory, sample, program):
+    """Materialize the recorded launch files, even for superseded versions."""
+    _, code, pair = sample
+    assert pair["won"]["pid"] != pair["lost"]["pid"]
+    assert pair["won"]["log_hash"] != pair["lost"]["log_hash"]
+    tape = [json.loads(line) for line in (directory/"wire.jsonl").read_text().splitlines()]
+    for answer, item in pair.items():
+        launch = next(row["launch"] for row in tape
+                      if "launch" in row and row["channel"]==item["pid"])
+        assert code==revision(launch["files"])
+        with tempfile.TemporaryDirectory(dir=ROOT/"target") as folder:
+            game = Path(folder)
+            for name,data in launch["files"].items():
+                dest = (game/name).resolve()
+                if not dest.is_relative_to(game):
+                    raise ValueError(f"Outside the game: {name}")
+                dest.parent.mkdir(parents=True,exist_ok=True)
+                if isinstance(data,str):
+                    dest.write_bytes(data.encode("utf8"))
+                else:
+                    dest.write_bytes(base64.b64decode(data["base64"], validate=True))
+            assert revision(version(game))==code
+            observed = replay(game,item,program)
+            assert observed==(answer,item["score"],item["ticks"],item["state"]), (observed,item)
+
+
+def check(directory,program):
+    samples = candidates(directory)
+    if not samples:
+        raise ValueError(f"{directory.name} no independent won and lost replies for one revision")
+    seconds, code, _ = samples[0]
+    replay_earliest(directory,samples[0],program)
+    game = directory/"game"
+    files = version(game)
+    final = revision(files)
+    pairs = [pair for pair in samples if pair[1]==final]
+    if not pairs:
+        raise ValueError(f"{directory.name} final files unproven")
+    results = pairs[0][2]
+    assert results["won"]["pid"]!=results["lost"]["pid"]
+    assert results["won"]["log_hash"]!=results["lost"]["log_hash"]
+    assert "play.keys" in files and any(key.endswith(".ts") for key in files)
+    evidence = {}
+    for answer in ["won","lost"]:
+        item = results[answer]
+        assert sha(files[item["input"]].encode())==item["log_hash"]
+        observed = replay(game,item,program)
+        assert observed==(answer,item["score"],item["ticks"],item["state"]), (observed,item)
+        evidence[answer]=item
+    return dict(first_seconds=seconds,first_revision=code,delivered_revision=final,
+                observed=evidence)
+
+
+def main():
+    args = sys.argv[1:]
+    collecting = "--collect" in args
+    args = [a for a in args if a!="--collect"]
+    batch = args[0]
+    ids = list(map(int,args[1:])) or list(range(1,11))
+    all_times = []
+    program = Path(os.environ.get("ENG",ENG)).resolve()
+    for i in ids:
+        directory = HERE/batch/f"{i:02}"
+        try:
+            if collecting:
+                collect(directory,ROOMS/batch/directory.name)
+            evidence = check(directory,program)
+            data = evidence["observed"]
+            seconds = evidence["first_seconds"]
+            if collecting:
+                (directory/"score.json").write_text(json.dumps(evidence,indent=2)+"\n")
+            else:
+                assert evidence==json.loads((directory/"score.json").read_text())
+            print(f"{i:02}  {seconds:7.2f}s  won {data['won']['ticks']:4} {data['won']['state']}  "
+                  f"lost {data['lost']['ticks']:4} {data['lost']['state']}",flush=True)
+            all_times.append(seconds)
+        except Exception as problem:
+            print(f"{i:02} failed {problem}",flush=True)
+    print(f"{batch} {len(all_times)}/{len(ids)} cold replay pairs")
+    if all_times:
+        print(f"Median time to both outcomes {statistics.median(all_times):.2f} s")
+    if len(all_times)!=len(ids):
+        raise SystemExit(1)
+
+
+if __name__=="__main__":
+    main()

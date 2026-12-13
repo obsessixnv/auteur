@@ -43,3 +43,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0037](0037-motor.md) | Request torque-limited hinge goals and apply external loads in newtons. |
 | [0038](0038-party.md) | Share a two-button control scheme across three co-op physics games. |
 | [0039](0039-lit-materials.md) | Draw stable directional shadows and store per-body roughness alongside colour. |
+| [0040](0040-author-trial.md) | Time fresh authors through verified cold wins and losses on a single revision. |
