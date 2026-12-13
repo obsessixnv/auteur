@@ -4,6 +4,8 @@ use crate::{Contacts, Event, INPUT_QUEUE, Line, QUIET_TICKS, state};
 use kernel::{BodyKind, Edit, Input, Kernel, Result, Scene};
 use std::{collections::BTreeMap, sync::Arc};
 
+mod seats;
+
 /// Where a peer is on its way in and out.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Stage {
@@ -26,6 +28,8 @@ struct Peer {
     next: u64,
     /// The number of the last input used.
     used: u64,
+    /// Input numbers used by previous occupants. Only for the debug index.
+    prior: u64,
     /// True once the queue was long enough to start.
     started: bool,
     /// What the player holds: the last input used.
@@ -85,6 +89,7 @@ impl Host {
     }
 
     /// The tick in which an input of a player was used, if a record is kept.
+    /// Numbering continues across local replacements in the debug record.
     pub fn used_at(&self, player: u32, input: u64) -> Option<u64> {
         self.used.get(&(player, input)).copied()
     }
@@ -93,19 +98,7 @@ impl Host {
     /// own player is 1; peers are numbered from 2 in the order they link.
     pub fn link(&mut self, line: Line) -> u32 {
         let player = self.peers.len() as u32 + 2;
-        self.peers.push(Peer {
-            line,
-            states: state::Sender::default(),
-            player,
-            stage: Stage::Linked,
-            inputs: BTreeMap::new(),
-            next: 0,
-            used: 0,
-            started: false,
-            held: Input::default(),
-            quiet: 0,
-            refused: 0,
-        });
+        self.peers.push(Peer::new(line, player));
         player
     }
 
@@ -148,22 +141,7 @@ impl Host {
     /// Drain the links without stepping. This prevents a faster window
     /// from spending another player's ticks while they are still loading.
     pub fn local_ready(&mut self) -> Result<bool> {
-        let tick = self.tick();
-        let mut ready = !self.peers.is_empty();
-        for peer in &mut self.peers {
-            if !peer.line.is_local() {
-                return Err("only a loopback lobby waits for every input".into());
-            }
-            for line in peer.line.frame(tick) {
-                peer.take_in(&line);
-            }
-            if peer.refused != 0 || peer.stage == Stage::Gone || peer.inputs.len() > 4 * INPUT_QUEUE
-            {
-                return Err(format!("invalid input from player {}", peer.player).into());
-            }
-            ready &= peer.inputs.contains_key(&(tick + 1));
-        }
-        Ok(ready)
+        self.ready(false)
     }
 
     /// Runs one frame: takes in what the peers sent, runs one tick with what
@@ -193,7 +171,9 @@ impl Host {
         let events = self.contacts.after_tick(&mut self.kernel);
         if let Some(record) = &mut self.record {
             for peer in self.peers.iter().filter(|p| p.started) {
-                self.used.entry((peer.player, peer.used)).or_insert(tick);
+                self.used
+                    .entry((peer.player, peer.prior + peer.used))
+                    .or_insert(tick);
             }
             record.push(Tick {
                 tick,
@@ -297,6 +277,23 @@ fn changes_the_world(edit: &Edit, fixed: &impl Fn(u64) -> bool) -> bool {
 }
 
 impl Peer {
+    fn new(line: Line, player: u32) -> Self {
+        Self {
+            line,
+            states: state::Sender::default(),
+            player,
+            stage: Stage::Linked,
+            inputs: BTreeMap::new(),
+            next: 0,
+            used: 0,
+            prior: 0,
+            started: false,
+            held: Input::default(),
+            quiet: 0,
+            refused: 0,
+        }
+    }
+
     /// Takes in one line from the peer. A line that cannot be read is
     /// counted and changes nothing: a peer cannot stop the host.
     fn take_in(&mut self, line: &str) {
@@ -319,6 +316,7 @@ impl Peer {
             None => (newest, 0),
         };
         let newest: u64 = newest.parse().ok()?;
+        self.prior.checked_add(newest)?;
         let count: u64 = count.parse().ok()?;
         let inputs: Vec<&str> = inputs.split('|').collect();
         let first = newest.checked_add(1)?.checked_sub(count)?;

@@ -80,3 +80,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0074](0074-moving-centres.md) | Compare all 500 centres against the same stage without movers and reject a bright cover. |
 | [0075](0075-contact-impulse.md) | Measure contact impulse once per substep and clear the gravity increment left over after sleep. |
 | [0076](0076-carry.md) | Lift a loose box from a rack, measure both carriers and leave it free on a table. |
+| [0077](0077-vacant-seats.md) | Reuse a vacant local seat with fresh queues and number inputs per connection. |
