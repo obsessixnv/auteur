@@ -132,6 +132,18 @@ fn main() -> Result<()> {
     }
     let mut renderer = Renderer::new(SIZE)?.ok_or("C5 needs a graphics adapter")?;
     let mut previous = k.bodies();
+    // Same camera, geometry and lighting, without the 500 moving pieces.
+    // A bright opaque panel would pass a test against the sky alone.
+    let mut stage = k.structure().clone();
+    stage.bodies.retain(|b| b.id < FIRST);
+    assert_eq!(stage.bodies.len() + COUNT, previous.len());
+    let blank = renderer.frame(
+        &stage,
+        &previous[..stage.bodies.len()],
+        view,
+        &world.labels,
+        Looks::from(&world).at_tick(0),
+    )?;
     let still = renderer.frame(
         k.structure(),
         &previous,
@@ -154,6 +166,7 @@ fn main() -> Result<()> {
     renderer.recycle(still);
     let mut slowest = f32::MAX;
     let mut dullest = u8::MAX;
+    let mut least_contrast = u8::MAX;
     let mut pairs = BTreeSet::new();
     let mut raised = [0_f32; 8];
     let mut states = Vec::with_capacity(TICKS);
@@ -213,6 +226,17 @@ fn main() -> Result<()> {
                 b.id
             );
             dullest = dullest.min(bright);
+            let behind = blank.pixel(x, y);
+            let contrast = (0..3)
+                .map(|c| rgb[c].saturating_sub(behind[c]))
+                .max()
+                .unwrap();
+            assert!(
+                contrast > 8,
+                "body {} hidden at tick {tick} ({x},{y}), foreground {rgb:?}, without movers {behind:?}",
+                b.id
+            );
+            least_contrast = least_contrast.min(contrast);
         }
         for (seat, hiker) in world.skins.values().enumerate() {
             let parts = hiker.parts.map(|id| {
@@ -264,6 +288,10 @@ fn main() -> Result<()> {
             frame.as_micros()
         );
     }
+    println!(
+        "# {} centres compared to the same stage without movers, minimum channel gain {least_contrast}",
+        COUNT * TICKS
+    );
     let mut times: Vec<_> = draws.iter().map(|d| d.2).collect();
     times.sort_unstable();
     let pct = |p: usize| ms(times[(TICKS * p).div_ceil(100) - 1]);

@@ -19,8 +19,11 @@ uses milliseconds. The pass limits were fixed before testing optimisations.
 | [7 · release, final palette](7.txt) | 92.45 | 10.816 | 11.440 | 12.845 | 13.871 | 17.136 | 1 |
 | [8 · release, final palette](8.txt) | 94.72 | 10.558 | 10.007 | 12.686 | 13.668 | 17.019 | 1 |
 | [9 · release, final palette](9.txt) | 95.88 | 10.430 | 9.582 | 12.635 | 13.076 | 24.648 | 2 |
+| [10 · release, centre comparison](10.txt) | 91.99 | 10.871 | 11.263 | 12.770 | 13.709 | 17.103 | 1 |
+| [11 · release, centre comparison](11.txt) | 96.24 | 10.391 | 9.470 | 12.818 | 13.857 | 17.152 | 1 |
+| [12 · release, centre comparison](12.txt) | 92.28 | 10.836 | 11.328 | 12.752 | 12.928 | 17.014 | 1 |
 
-All 600 state hashes agree across all nine runs. All 600 picture digests
+All 600 state hashes agree across all twelve runs. All 600 picture digests
 agree within each palette. Rust's default byte hasher
 can change between toolchains. The third run also failed the separate
 [overlap regression](../../decisions/0069-instances.md). Both the draw
@@ -41,6 +44,22 @@ Setup with the settled initial picture took 1.402 to 1.465 s. This
 measures offscreen frames. A desktop compositor, monitor or competing
 workload can affect a window's rate.
 
+## A bright foreground can hide every moving piece
+
+The critic placed an opaque white panel between the camera and the
+moving bodies. All 500 centres were still bright. [The stronger
+check](../../decisions/0074-moving-centres.md) compares the same
+pixel with and without the moving pieces. The [covered scene](../../../scenes/body/jubilee_cover.py)
+fails at tick 1. Both pixels have RGB (211, 202, 202).
+
+Runs 10 to 12 charge the extra comparison to every timed frame.
+The smallest increase in any piece's strongest change was 92 levels
+across 300,000 observations in each run. Setup took 1.427 to 1.522 s
+including the empty stage. Only the final verifier join took each run
+past the budget at tick 600. Every timed state and picture digest
+matched run 7. A stand-alone two-frame reference film for the four
+figures averaged 166.5 ms including startup.
+
 ## Check the result
 
 Run from the root with a working graphics adapter and FFmpeg. Use two
@@ -48,6 +67,7 @@ new paths for the films. Keep the two hash files beside them.
 
 ```sh
 cargo build --locked --release --workspace --example jubilee --bin eng
+python3 -B scenes/body/jubilee_cover.py
 target/release/examples/jubilee > target/jubilee.txt
 for name in first second
 do
