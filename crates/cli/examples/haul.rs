@@ -1,5 +1,7 @@
 //! Balance and load transfer on a short approach to the table.
 //! Input rows: parcel|tandem ticks [name=value ...]. TRACE=N for live samples.
+#[path = "../tests/support/sole.rs"]
+mod sole;
 use kernel::{BodyState, Input, Kernel};
 use std::io::Write;
 use std::path::Path;
@@ -30,6 +32,9 @@ fn preview(mut k: Kernel, rules: &mut script::Rules, steps: usize, trace: usize)
     let mut least = 200_f32;
     let mut other = None;
     let mut clearance = 0_f32;
+    let mut last_foot = [None; 4];
+    let mut skid = [0_f32; 4];
+    let mut pickup = 0_f32;
     k.watch_contacts();
     if trace != 0 {
         println!(
@@ -78,6 +83,22 @@ fn preview(mut k: Kernel, rules: &mut script::Rules, steps: usize, trace: usize)
             let [_, ay, az] = forearm.position;
             centre += z;
             let dz = bz - az;
+            if t == 300 {
+                pickup = pickup.max(dz.abs());
+            }
+            for (side, id) in [22, 32].into_iter().enumerate() {
+                let current = body(id + base);
+                let idx = (base / 100) as usize * 2 + side;
+                let planted = contacts.contains(&(1, current.id))
+                    && k.gap(1, current.id).unwrap() <= judges::TOUCHING;
+                if planted {
+                    if let Some(old) = last_foot[idx].replace(*current) {
+                        skid[idx] += sole::skid(&old, current, 1);
+                    }
+                } else {
+                    last_foot[idx] = None;
+                }
+            }
             let pressure = |id| k.impulse_on(4, base + id).unwrap()[1] * 60.;
             let support = pressure(24) + pressure(34);
             if walking {
@@ -128,7 +149,7 @@ fn preview(mut k: Kernel, rules: &mut script::Rules, steps: usize, trace: usize)
                 + 0.7 * max_box
                 + 3. * (steps - t) as f32 / steps as f32;
             return format!(
-                "{score:0.6} {t} {bx:0.4} {by:0.4} {bz:0.4} {:0.4} {:0.4} {:0.4} {:0.4} {max_box:0.4} {worst:0.4} {low:0.4} {least:.3} {:.4} {other:?} {invalid:?}",
+                "{score:0.6} {t} {bx:0.4} {by:0.4} {bz:0.4} {:0.4} {:0.4} {:0.4} {:0.4} {max_box:0.4} {worst:0.4} {low:0.4} {least:.3} {:.4} {other:?} {invalid:?} pickup={pickup:.4} skid={skid:.4?}",
                 pitch(load),
                 roll(load),
                 yaw(load),
@@ -186,6 +207,15 @@ fn main() {
                                 {
                                     b.position[0] += x as f32;
                                 }
+                            }
+                            // Parse as one decimal coordinate, as in a file.
+                            "box_mm" => {
+                                scene
+                                    .bodies
+                                    .iter_mut()
+                                    .find(|b| b.id == 4)
+                                    .unwrap()
+                                    .position[2] = ((322.0 + x) / 1000.) as f32
                             }
                             "box" => {
                                 scene
