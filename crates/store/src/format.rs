@@ -74,8 +74,15 @@ const BODY_FIELDS: [(&str, &str); 8] = [
     ("angular_velocity", "angvel"),
     ("driven", "driven"),
 ];
-const JOINT_FIELDS: [&str; 7] = [
-    "motor", "anchor1", "anchor2", "axis", "limits", "swing", "twist",
+const JOINT_FIELDS: [&str; 8] = [
+    "ball_motor",
+    "motor",
+    "anchor1",
+    "anchor2",
+    "axis",
+    "limits",
+    "swing",
+    "twist",
 ];
 /// Every field a `fixed` line may name, by what the owner is.
 const BODY_VALUES: [&str; 13] = [
@@ -93,8 +100,16 @@ const BODY_VALUES: [&str; 13] = [
     "angular_velocity",
     "driven",
 ];
-const JOINT_VALUES: [&str; 8] = [
-    "motor", "joint", "anchor1", "anchor2", "axis", "limits", "swing", "twist",
+const JOINT_VALUES: [&str; 9] = [
+    "ball_motor",
+    "motor",
+    "joint",
+    "anchor1",
+    "anchor2",
+    "axis",
+    "limits",
+    "swing",
+    "twist",
 ];
 const INTENT_VALUES: [&str; 4] = ["intent", "anchor1", "anchor2", "drive"];
 const VIEW_VALUES: [&str; 3] = ["view", "position", "target"];
@@ -171,6 +186,9 @@ pub(crate) fn records(world: &World) -> Vec<(String, String)> {
         put(j.id, "joint", format!("{kind} {} {}", j.body1, j.body2));
         put(j.id, "anchor1", nums(&j.anchor1));
         put(j.id, "anchor2", nums(&j.anchor2));
+        if let Some(m) = j.ball_motor {
+            put(j.id, "ball_motor", nums(&m.fields()));
+        }
         if let Some(m) = j.motor {
             put(j.id, "motor", nums(&m.fields()));
         }

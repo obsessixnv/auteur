@@ -277,6 +277,11 @@
     get outcome() {
       return outcome;
     },
+    ballMotor(joint, q, rate = {x: 0, y: 0, z: 0}) {
+      if (!isId(joint)) throw new TypeError("ballMotor needs a joint ID");
+      finite("ballMotor", q.x, q.y, q.z, q.w);
+      out.push(`ball_motor ${joint} ${q.x} ${q.y} ${q.z} ${q.w} ${words3("ballMotor rate", rate)}`);
+    },
     motor(joint, angle, speed = 0) {
       if (!isId(joint)) throw new TypeError("motor needs a joint ID");
       finite("motor", angle, speed);

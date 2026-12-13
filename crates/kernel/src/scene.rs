@@ -87,6 +87,7 @@ pub struct SceneJoint {
     pub anchor2: [f32; 3],
     pub kind: SceneJointKind,
     pub motor: Option<crate::Motor>,
+    pub ball_motor: Option<crate::BallMotor>,
 }
 
 /// A place the world is seen from. The simulation does not use it.
@@ -289,6 +290,9 @@ impl Scene {
             }
         }
         for j in &self.joints {
+            if let Some(m) = j.ball_motor {
+                m.check(j.id, j.kind)?;
+            }
             if let Some(m) = j.motor {
                 m.check(j.id, j.kind)?;
             }
@@ -406,6 +410,10 @@ pub(crate) fn joint_line(j: &SceneJoint) -> String {
     let motor = j
         .motor
         .map(|m| format!(" motor{}", nums(&m.fields())))
+        .or_else(|| {
+            j.ball_motor
+                .map(|m| format!(" ball_motor{}", nums(&m.fields())))
+        })
         .unwrap_or_default();
     format!(
         "{} {name} {} {} anchor1{} anchor2{} {tail}{motor}",
@@ -510,6 +518,7 @@ pub(crate) fn parse_joint(t: &mut Tokens) -> Result<SceneJoint> {
     let mut swing = None;
     let mut twist = None;
     let mut motor = None;
+    let mut ball_motor = None;
     while let Some(key) = t.it.next() {
         match key {
             "anchor1" => anchor1 = t.arr()?,
@@ -518,6 +527,7 @@ pub(crate) fn parse_joint(t: &mut Tokens) -> Result<SceneJoint> {
             "limits" => limits = Some(t.arr()?),
             "swing" => swing = Some(t.arr()?),
             "twist" => twist = Some(t.arr()?),
+            "ball_motor" => ball_motor = Some(crate::BallMotor::from(t.arr::<10>()?)),
             "motor" => motor = Some(crate::Motor::from(t.arr::<5>()?)),
             w => return Err(t.err(&format!("unknown joint field `{w}`"))),
         }
@@ -547,6 +557,7 @@ pub(crate) fn parse_joint(t: &mut Tokens) -> Result<SceneJoint> {
         anchor2,
         kind,
         motor,
+        ball_motor,
     })
 }
 

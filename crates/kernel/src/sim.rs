@@ -286,6 +286,11 @@ fn build_app(scene: &Scene) -> App {
             .disable::<PhysicsInterpolationPlugin>(),
     );
     crate::motor::add_systems(&mut app);
+    crate::ball_motor::install(&mut app);
+    app.add_systems(
+        SimTick,
+        crate::ball_motor::reset.before(PhysicsSystems::First),
+    );
     crate::motor::configure(app.world_mut(), scene);
     app.insert_resource(Gravity(Vec3::from_array(scene.gravity)));
     app.insert_resource(SubstepCount(scene.substeps.count()));
@@ -366,6 +371,9 @@ fn spawn_joint(world: &mut World, j: &SceneJoint) {
     let (a1, a2) = (Vec3::from_array(j.anchor1), Vec3::from_array(j.anchor2));
     let dt = TICK.as_secs_f32() / world.resource::<SubstepCount>().0 as f32;
     let mut e = world.spawn((StableId(j.id), JointCollisionDisabled));
+    if let Some(m) = j.ball_motor {
+        e.insert((crate::ball_motor::Peak::default(), m));
+    }
     match j.kind {
         SceneJointKind::Revolute { axis, limits } => {
             let mut hinge = RevoluteJoint::new(e1, e2)
@@ -413,6 +421,19 @@ fn apply_edit(world: &mut World, edit: &Edit, scene: &Scene) {
                     let e = entity_of(world, joint.id).unwrap();
                     world.get_mut::<RevoluteJoint>(e).unwrap().motor =
                         m.servo(TICK.as_secs_f32() / n.count() as f32);
+                }
+            }
+        }
+        Edit::BallMotor(id, target, rate) => {
+            let e = entity_of(world, *id).unwrap();
+            let joint = world.get::<SphericalJoint>(e).unwrap();
+            let bodies = [joint.body1, joint.body2];
+            let mut m = world.get_mut::<crate::BallMotor>(e).unwrap();
+            m.target = *target;
+            m.rate = *rate;
+            for body in bodies {
+                if world.get::<Sleeping>(body).is_some() {
+                    wake(world, body);
                 }
             }
         }
@@ -526,11 +547,14 @@ fn apply_edit(world: &mut World, edit: &Edit, scene: &Scene) {
 }
 
 impl Kernel {
-    /// Measured mean motor torque magnitudes for the last step, by joint ID.
+    /// Torque in N m on the last tick, by joint ID. Hinge drives report
+    /// the tick mean. Ball drives report the peak over all substeps.
     pub fn motor_torques(&mut self) -> Vec<(u64, f32)> {
         let w = self.app.world_mut();
         let mut q = w.query::<(&StableId, &JointForces)>();
         let mut readings: Vec<_> = q.iter(w).map(|(id, f)| (id.0, f.motor_force())).collect();
+        let mut peaks = w.query::<(&StableId, &crate::ball_motor::Peak)>();
+        readings.extend(peaks.iter(w).map(|(id, peak)| (id.0, peak.0)));
         readings.sort_by_key(|r| r.0);
         readings
     }

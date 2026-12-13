@@ -96,6 +96,8 @@ pub enum Edit {
     Joint(SceneJoint),
     /// Change a servo goal without touching its gains or moving either body.
     Motor(u64, f32, f32),
+    /// Change the relative orientation and rate requested from a ball motor.
+    BallMotor(u64, [f32; 4], [f32; 3]),
     /// Removes a body, a joint or a view. A body that a joint names cannot
     /// be removed.
     Remove(u64),
@@ -127,6 +129,7 @@ impl Edit {
                     && p.rotation.is_none()
             }
             Edit::Motor(..)
+            | Edit::BallMotor(..)
             | Edit::Value(..)
             | Edit::Declare(..)
             | Edit::View(_)
@@ -143,6 +146,9 @@ impl Edit {
             Edit::Gravity(g) => format!("gravity{}", scene::nums(g)),
             Edit::Substeps(n) => format!("substeps {}", n.count()),
             Edit::Body(b) => format!("body {}", scene::body_line(b)),
+            Edit::BallMotor(id, q, v) => {
+                format!("ball_motor {id}{}{}", scene::nums(q), scene::nums(v))
+            }
             Edit::Motor(id, angle, speed) => format!("motor {id} {angle} {speed}"),
             Edit::Joint(j) => format!("joint {}", scene::joint_line(j)),
             Edit::Remove(id) => format!("remove {id}"),
@@ -202,6 +208,7 @@ impl Edit {
             "gravity" => Edit::Gravity(t.arr()?),
             "substeps" => Edit::Substeps(crate::Substeps::parse(&mut t)?),
             "body" => Edit::Body(scene::parse_body(&mut t)?),
+            "ball_motor" => Edit::BallMotor(t.u64()?, scene::parse_rotation(&mut t)?, t.arr()?),
             "motor" => Edit::Motor(t.u64()?, t.f32()?, t.f32()?),
             "joint" => Edit::Joint(scene::parse_joint(&mut t)?),
             "remove" => Edit::Remove(t.u64()?),
@@ -314,6 +321,17 @@ impl Scene {
                 Ok(at) => patch.apply_to(&mut self.bodies[at]),
                 Err(_) => return Err(format!("there is no body {id}").into()),
             },
+            Edit::BallMotor(id, q, v) => {
+                let at = joint_at(self, *id).map_err(|_| format!("no joint {id}"))?;
+                let joint = &mut self.joints[at];
+                let mut m = joint
+                    .ball_motor
+                    .ok_or_else(|| format!("joint {id} has no ball motor"))?;
+                m.target = *q;
+                m.rate = *v;
+                m.check(*id, joint.kind)?;
+                joint.ball_motor = Some(m);
+            }
             Edit::Motor(id, angle, speed) => {
                 let at = joint_at(self, *id).map_err(|_| format!("no joint {id}"))?;
                 let joint = &mut self.joints[at];

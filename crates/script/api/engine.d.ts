@@ -161,6 +161,8 @@ interface World {
   textField(name: string, placeholder: string, bounds: Bounds, player?: number): TextField;
   /** Aim an existing torque-limited hinge in radians, optionally at radians per second. */
   motor(joint: number, angle: number, speed?: number): void;
+  // Both the target rotation and rate (rad/s) are relative to the first body.
+  ballMotor(joint: number, target: Quat, rate?: Vec3): void;
   /** Play a named sound once, when this tick succeeds. */
   sound(name: string): void;
 }

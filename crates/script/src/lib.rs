@@ -221,7 +221,7 @@ fn edits_of(
                 .map_err(|_| bad())?)
         };
         match kind {
-            "motor" => {
+            "motor" | "ball_motor" => {
                 let edit = Edit::parse(line, 0)?;
                 values.push(edit);
             }

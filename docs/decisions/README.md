@@ -51,3 +51,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0045](0045-loopback.md) | Give each local guest a seat and verify every guest's final frame against the host. |
 | [0046](0046-sky.md) | Give every view the same world-fixed sky and a warm key with cool fill. |
 | [0047](0047-join-history.md) | Preserve short gestures during a join and start a held stick on the first usable state. |
+| [0048](0048-ball-motors.md) | Apply a single torque cap to a spherical joint and measure the impulse on both ends. |

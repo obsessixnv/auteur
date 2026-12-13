@@ -17,6 +17,7 @@ pub(crate) fn install(scene: &mut Scene, intents: &[Intent]) -> Result<()> {
             anchor1: intent.anchor1,
             anchor2: intent.anchor2,
             motor: None,
+            ball_motor: None,
             kind: SceneJointKind::Distance { limits: [0., 0.] },
         });
     }
