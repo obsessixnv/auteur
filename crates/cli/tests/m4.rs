@@ -1083,6 +1083,27 @@ rule("swap", w => {
             reply.contains(expected),
             "{cmd} needs {expected}, got {reply}"
         );
+        if cmd == "status" {
+            let count = reply
+                .lines()
+                .filter(|s| s.starts_with("bodies "))
+                .collect::<Vec<_>>();
+            let live_bodies = match i {
+                0 => 2,
+                3 => 1,
+                _ => 3,
+            };
+            assert_eq!(count, [format!("bodies {live_bodies} joints 0 intents 0")]);
+            let loaded = reply
+                .lines()
+                .filter(|s| s.starts_with("loaded bodies "))
+                .collect::<Vec<_>>();
+            if i == 0 {
+                assert!(loaded.is_empty());
+            } else {
+                assert_eq!(loaded, ["loaded bodies 2 joints 0"]);
+            }
+        }
         if cmd == "status" && i > 0 {
             assert!(reply.contains("clipped hint length 12 fits 11"), "{reply}");
             assert_eq!(reply.matches("clipped ").count(), 1, "{reply}");

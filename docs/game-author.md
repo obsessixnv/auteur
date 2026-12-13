@@ -499,7 +499,7 @@ eng live game.world --rules rules --inputs play.log
 
 | Command | What it does |
 | --- | --- |
-| `status` | current body and joint counts after rule additions and removals, files, tick, rules, director values, named values, controls, clipped captions, active effects and the latest outcome |
+| `status` | current body and joint counts after rule additions and removals, a separate `loaded bodies N joints M` line when the file counts differ, files, tick, rules, director values, named values, controls, clipped captions, active effects and the latest outcome |
 | `step N` | applies what changed in the world file and rule files, then runs N ticks; prints `outcome word score` if the rules have reported one |
 | `sync` | applies what changed without running a tick; lists each changed value |
 | `body ID` | position, rotation, velocity and angular velocity of one body now |

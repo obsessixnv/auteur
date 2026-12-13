@@ -44,7 +44,7 @@ pub const COMMANDS: &[Command] = &[
     Command {
         name: "status",
         argument: None,
-        about: "Show live body and joint counts, controls, clipped captions, active effects, files, tick, the names of the rules that run, where the director's file is, the values it marks as fixed, every named value as it is now (`value name number`), and the outcome if the rules have reported one (`outcome word score`).",
+        about: "Show live body and joint counts and, if different, their counts in the loaded world, controls, clipped captions, active effects, files, tick, the names of the rules that run, where the director's file is, the values it marks as fixed, every named value as it is now (`value name number`), and the outcome if the rules have reported one (`outcome word score`).",
     },
     Command {
         name: "step",
@@ -202,6 +202,19 @@ impl Session {
                     self.kernel.structure().joints.len(),
                     world.intents.len()
                 )?;
+                // The live population can change without changing the source file.
+                let loaded = &world.scene;
+                let live = self.kernel.structure();
+                if live.bodies.len() != loaded.bodies.len()
+                    || live.joints.len() != loaded.joints.len()
+                {
+                    writeln!(
+                        out,
+                        "loaded bodies {} joints {}",
+                        loaded.bodies.len(),
+                        loaded.joints.len()
+                    )?;
+                }
                 // What the director keeps. The session took these values
                 // when it started and takes no others.
                 let director = store::director_path(&self.options.world);

@@ -94,6 +94,13 @@ def sift():
     before += "step 60\n" + before + "step 10\nstatus\n"
     out, vals, positions = play("sift", "harvest", 410, "won 64", before=before, missing=pieces)
     assert "bodies 514" in out and "value sorted 32\n" in out
+    # Both samples follow removals. Check the original population and
+    # require the live population to account for every sorted piece.
+    loaded = re.findall(r"^loaded bodies (\d+) joints (\d+)$", out, re.M)
+    active = re.findall(r"^bodies (\d+) joints (\d+) intents (\d+)$", out, re.M)
+    assert loaded == [("514", "0"), ("514", "0")], loaded
+    assert active == [("482", "0", "0"), ("2", "0", "0")], active
+    assert re.findall(r"^value sorted (\d+)$", out, re.M) == ["32", "512"]
     assert vals["sorted"] == 512 and vals["fruit"] == 64 and vals["husks"] == 0
     assert len(positions) == 1024
     for a, b in zip(positions[:512], positions[512:]):
