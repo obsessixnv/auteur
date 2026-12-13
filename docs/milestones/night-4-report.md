@@ -2811,7 +2811,7 @@ actual overlap with the basket.
 **Sceptic.** A sequence that only works on the exact recording or
 hides the basket behind the controls teaches little about cooperation.
 All 25 combinations of early and late inputs won. The first launch
-hint covered 3.4 pixels of the basket. Moving it left 12.6 pixels of
+hint covered 3.4 pixels of the basket. Moving the hint down gave it 12.6 pixels of
 clearance. The clapper clears the controls by 3.029 pixels. The first
 film runner also failed to import its window helper. Giving the seat
 and timing tests distinct module names fixed the collision.
@@ -2836,3 +2836,52 @@ A person with a physical controller has yet to play it. The
 what happens after one player leaves. The original D5 shortcut and
 the stricter first-launch result stay failed. Use the submitted
 course directly to undo [0089](../decisions/0089-fanfare.md).
+
+### Round 10 critique · Independent decisions and visible contact failed
+
+A fresh critic tried to break `015b865..f602495`. The weakest claim
+is cooperation. The pilot can call one rhythm for both seats. Even a
+delay of 50 ticks gives full points. The second player must be there
+but can just copy the pilot. With vent held from 319 to 367 a separate
+problem appears. A visible cap goes inside the basket for 19 ticks.
+The game calls a miss and asks for more line when there is none left.
+One extra tick of vent wins. Filed both with a [reproducer](night-4-fanfare/review.py).
+The reviewer verified the film hashes and filmed the miss. A further
+cold run here reproduced the three MP4s and contact sheet byte for byte.
+
+```text
+python3 -B docs/milestones/night-4-fanfare/review.py
+copy 0 won 600 5 2 0 178024f373837ccc
+copy 30 won 600 5 2 0 178024f373837ccc
+copy 50 won 600 5 2 0 178024f373837ccc
+both -12 won 600 5 2 0 178024f373837ccc
+both 0 won 600 5 2 0 178024f373837ccc
+both 12 won 600 5 2 0 178024f373837ccc
+vent 368 won 600 5 2 0 178024f373837ccc
+vent 367 at 462 lost 100 6a40d23e21fcc211, line 2.44 m
+cap overlap ticks 438 to 456, maximum 0.07300 m, bell gap 0.00300 m
+```
+
+**Windows paths, fixed locally.** Using native path separators changed
+the submission digest from `72ab8688` to `3e9ebf1b` and prevented the
+game builder from finding its rule. Preserve the archive convention
+of forward slashes, including on Windows. The first path test used
+unsortable mock files. Its replacement tried to read every room from
+04 until each checkout enumerated its own files. All 40 original
+revision digests now match with both path conventions. CI will run the
+same [test](night-4-fanfare/test_build.py) including three real game
+processes. Undo via [0089](../decisions/0089-fanfare.md#review).
+
+```text
+python3 -B docs/milestones/night-4-fanfare/test_build.py -v
+test_local_endings (__main__.Course.test_local_endings) ... ok
+test_windows_checkout (__main__.Course.test_windows_checkout) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 3.928s
+
+OK
+win won 600 1160 178024f373837ccc
+lose lost 250 599 05f0c619876fb536
+short lost 100 464 fbbe7ede932b695d
+```

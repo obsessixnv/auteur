@@ -39,3 +39,17 @@ Use [a local builder](../milestones/night-4-fanfare/build.py)
 to derive the edition from the archived text. Undo by omitting the
 builder and playing the original. The experiment changes no existing
 game, engine rule, author trial score or director judgement.
+
+## Review
+
+Using the operating system's native separator in an archive key
+broke the Windows builder. Preserve forward slashes in the
+[archive reader](../milestones/night-4-authors/studio.py) and use
+the platform executable name. [Check all 40 revisions](../milestones/night-4-fanfare/test_build.py)
+before running the three recorded outcomes in CI. Undo by restoring
+the file reader from `f602495`. The Windows path test will fail.
+
+The [critic's inputs](../milestones/night-4-fanfare/review.py)
+rejected two wider claims. Both seats can follow one rhythm, and
+the upper cap extends outside the collision circle. Keep this
+edition to reproduce the measurements and the failed review.

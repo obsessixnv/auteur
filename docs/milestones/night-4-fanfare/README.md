@@ -4,6 +4,11 @@ Two players fly a balloon over three roofs and beneath two bridges.
 The crew must ring a low bell with the basket under each bridge.
 Get the basket high again before the next roof.
 
+**The [independent review](review.py) found two limitations.** Both
+players must stay, but copying each other can earn full points.
+A grazing hit on the decorative top of a bell can go uncounted.
+This page preserves the reviewed course and its original films.
+
 ![Launch, approach, missed bell and finish](course.png)
 
 [Complete flight](win.mp4) · [Late winch](lose.mp4) · [Missed bell](short.mp4) · [All measurements](checks.txt)
