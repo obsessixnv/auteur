@@ -1,0 +1,45 @@
+/// <reference path="../../shared/party.ts" />
+// Each crew member supplies one share of the opposing trim torque.
+// Inertia, gravity and the cargo contacts decide how the plane responds.
+rule("piggy", w => {
+  const t = party(w, "PIGGY AIRLINES", "HOLD THE SHOWN SIDE TO KEEP THE CRATES LEVEL",
+    "PIGS CAN FLY!", "LUGGAGE CLAIM IS THAT WAY");
+  if (t < 0) return;
+  const wing = w.body(10);
+  if (!wing) throw new Error("Missing wing");
+  const period = w.value("period");
+  const phase = Math.floor(t/period);
+  const side = phase % 2 === 0 ? -1 : 1;
+  const change = period - t%period;
+  const wind = Math.min(1, (t%period)/42, change/42);
+  const n = w.value("crew");
+  let lean = 0;
+  for (let p = 1; p <= n; p++) {
+    lean += Number(action(w,p,"right")) - Number(action(w,p,"left"));
+  }
+  const tilt = 2 * Math.atan2(wing.rotation.z, wing.rotation.w);
+  const damage = Math.min(100, Math.max(0, w.value("damage")
+    + Math.max(0, Math.abs(tilt) - 0.115) * 7 - 0.015));
+  const command = wind * (side - lean/n) * w.value("wind");
+  w.motor(15, Math.max(-1.3, Math.min(1.3, command)));
+  w.set("damage",damage);
+  w.set("roll",Math.round(tilt*180/Math.PI));
+  w.set("wave",phase);
+  panel(w,"trim",(side < 0 ? "< LEFT " : "RIGHT >") + "   " +
+    Math.ceil(change/6)/10 + " S",226,8,212);
+  panel(w,"risk","RISK " + Math.ceil(damage) + "%",446,8,186);
+  let under = wing;
+  let stacked = true;
+  for (const id of [11,12,13]) {
+    const box = w.body(id);
+    if (!box || box.position.y < -1.65 || Math.abs(box.position.x) > 5.4)
+      return w.report("lost",phase);
+    stacked = stacked && box.touching.includes(under.id) && box.position.y > under.position.y;
+    under = box;
+  }
+  if (damage >= 100) return w.report("lost", phase);
+  if (phase >= w.value("waves")) {
+    w.motor(15,0);
+    w.report(stacked && Math.abs(tilt) < 0.11 ? "won" : "lost", Math.floor(100 - damage));
+  }
+});

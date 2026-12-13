@@ -224,6 +224,7 @@ interface World {
   readonly outcome: Outcome | undefined;
   button(name: string, label: string, bounds: Bounds, player?: number): boolean;
   textField(name: string, prompt: string, bounds: Bounds, player?: number): TextField;
+  motor(joint: number, angle: number, speed?: number): void; // hinge target
   sound(name: string): void;         // play once if this tick succeeds
   report(result: string, score?: number): void;  // "won", "lost", any lower-case word
 }

@@ -1,0 +1,41 @@
+/// <reference path="../../shared/party.ts" />
+// Four quadrants, each with a side jet and an end jet. Water follows
+// the valve settings throughout the quadrant. Bubbles can change owners.
+rule("tub", w => {
+  const t = party(w, "TUB CLUB", "LEFT WASHES ACROSS / RIGHT WASHES DOWN OR UP",
+    "SQUEAKY CLEAN!", "THE BATH IS TAKING OVER");
+  if (t < 0) return;
+  const rest = w.value("time") - t;
+  const drain = w.body(20);
+  if (!drain || drain.shape.kind !== "ball") throw new Error("Missing plughole");
+  let left = 0;
+  const used = [0,0,0,0];
+  for (let i = 0; i < 4; i++) {
+    const blob = w.body(10 + i);
+    if (!blob) continue;
+    const {x,y} = blob.position;
+    if (Math.hypot(x,y) < drain.shape.radius) {
+      w.remove(blob.id);
+      continue;
+    }
+    left++;
+    const zone = y >= 0 ? (x < 0 ? 0 : 1) : (x < 0 ? 3 : 2);
+    const p = owner(w,zone);
+    const across = action(w,p,"left");
+    const along = action(w,p,"right");
+    if (across || along) used[p-1]++;
+    const drag = w.value("drag"), power = w.value("jet");
+    blob.push((across ? -Math.sign(x) * power : 0) - blob.velocity.x * drag,
+      (along ? -Math.sign(y) * power : 0) - blob.velocity.y * drag, -blob.velocity.z);
+  }
+  for (let i = 0; i < 4; i++) {
+    const p = owner(w,i);
+    panel(w,"pump" + i,"P" + p + (used[p-1] ? " ON" : ""),
+      i === 0 || i === 3 ? 32 : 534, i < 2 ? 77 : 239, 74);
+  }
+  w.set("washed",4-left);
+  panel(w,"foam","FOAM LEFT " + left,226,8,208);
+  panel(w,"time",Math.ceil(rest/60) + " SEC",442,8,190);
+  if (left === 0) w.report("won", rest);
+  else if (rest <= 0) w.report("lost",4-left);
+});

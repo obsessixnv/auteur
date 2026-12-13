@@ -203,3 +203,7 @@ fn gamepad_events_use_the_games_key_table_and_release_cleanly() {
     assert!(Pad::new(Some("4"), None).is_err());
     assert!(Pad::new(Some("off"), Some(0)).unwrap().index.is_none());
 }
+
+#[cfg(test)]
+#[path = "../../tests/support/party_controls.rs"]
+mod party_controls;

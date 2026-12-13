@@ -1,0 +1,21 @@
+# Use P1 controls in a separate window. Share one keyboard with J/L, V/N and the arrows.
+a left
+d right
+j p2_left
+l p2_right
+v p3_left
+n p3_right
+left p4_left
+right p4_right
+enter go
+space go
+2 crew=2
+3 crew=3
+4 crew=4
+pad_left left
+pad_right right
+pad_south go
+pad_start go
+pad_east cycle
+pad_west left
+pad_north right
