@@ -75,7 +75,11 @@ def train(root,stages,seed=610,scale=1.,warm=""):
         tasks=[]
         per_row=1
         for row in inputs:
-            if "SHORT" in os.environ:
+            if "FLOORS" in os.environ:
+                floors=os.environ["FLOORS"].split(",")
+                per_row=len(floors)
+                tasks.extend(f"{row} shift={x}" for x in floors)
+            elif "SHORT" in os.environ:
                 ramp=float(next(item[5:] for item in row.split() if item.startswith("ramp=")))
                 lengths=list(map(int,os.environ["SHORT"].split(",")))
                 per_row=len(lengths)

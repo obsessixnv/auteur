@@ -52,3 +52,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0046](0046-sky.md) | Give every view the same world-fixed sky and a warm key with cool fill. |
 | [0047](0047-join-history.md) | Preserve short gestures during a join and start a held stick on the first usable state. |
 | [0048](0048-ball-motors.md) | Apply a single torque cap to a spherical joint and measure the impulse on both ends. |
+| [0049](0049-trail.md) | Require five successive turns, supported steps on four boards and the same result on shifted floors. |
