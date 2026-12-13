@@ -3,7 +3,7 @@
 | Mission | 1 | 2 | 3 | 4 | 5 |
 | --- | --- | --- | --- | --- | --- |
 | A · A character that moves like a body | Passed | Passed | Not reached | Not reached | Not reached |
-| B · Three playable game prototypes | Passed | Not reached | Not reached | Not reached | Not reached |
+| B · Three playable game prototypes | Passed | Passed | Not reached | Not reached | Not reached |
 | C · Make it look like a game | Passed | Not reached | Not reached | Not reached | Not reached |
 | D · From one sentence to a playable game | Passed | Not reached | Not reached | Not reached | Not reached |
 | E · No red left | Failed | Not reached | Not reached | Not reached | Not reached |
@@ -373,3 +373,61 @@ ok tick 780 hash cef9e44865c5ccda
 
 [0043](../decisions/0043-gait.md) is provisional, chosen unattended.
 Undo by selecting the standing scene and rules.
+
+### B2 · Passed
+
+[Four-window instructions](../../games/PARTY.md#four-linked-windows) ·
+[combined inputs, process IDs and output](night-4-lobby.txt).
+The host runs the game and three guests receive the world over
+127.0.0.1. Each guest gets its own controller number and its own copy
+of the keys. Each client reports a hash computed from the actual
+displayed bodies, velocities, values, controls and outcome. The host
+sends the final tick, waits for all three hashes and checks them.
+
+| Host recording rendered by the engine | Win across four windows | Loss across four windows | Input changes checked |
+| --- | --- | --- | ---: |
+| [Sundae Relay](night-4-films/b2-sundae.mp4) | 453 at tick 520 | 1 at tick 520 | 13 + 13 |
+| [Piggy Airlines](night-4-films/b2-piggy.mp4) | 87 at tick 780 | 0 at tick 200 | 37 + 9 |
+| [Tub Club](night-4-films/b2-tub.mp4) | 452 at tick 650 | 1 at tick 650 | 21 + 21 |
+
+**Sceptic's objection.** Three spectators might echo the host's score
+while one keyboard does everything. Give each guest only one local
+recording, compare the host's captured edits against all four originals
+and replay the capture cold. Then supply the host with every player's
+keyboard shortcuts while all three guests do nothing. All games lose.
+The first six sessions checked 114 input changes. The test also waits for
+a delayed fourth seat and checks a first-tick tap without a display.
+
+Each player operates the real 70 kg figure from A, standing at a
+station. Sundae reads an arm reaching, Piggy reads the torso leaning,
+and Tub reads a reach for each jet. Early prototypes with 12 and 18
+substeps tipped off their stands. The wider standing stance and 24
+substeps kept all four upright. A winning input stream loses in each
+game if the operators' arms and waist cannot respond. The Tub film
+revealed two badges covering hands. Moved them clear and reran both
+outcomes. The three films use the linked recordings under each game.
+
+```text
+cargo test --workspace --locked --test operators --test party -- --nocapture
+cargo test --workspace --locked --test play -- --nocapture --test-threads=1
+cargo test --workspace --locked --test local --test jitter -- --nocapture
+cargo test --workspace --locked --bin eng -- --nocapture
+operators 3 passed, party 3 passed (45 runs), play 3 passed, local 1 passed, jitter 2 passed, eng 8 passed
+3 loopback guests, 7 ticks, identical 4b06017a0ba06de6
+python3 -Bu games/local_party.py
+sundae won 453 tick 520 hash 57c2894feff809de 4/4 agree 13 input changes matched, cold replay matched 21.7s
+piggy won 87 tick 780 hash 1cbfd567bb739a88 4/4 agree 37 input changes matched, cold replay matched 30.8s
+tub won 452 tick 650 hash e1ebd448f0262325 4/4 agree 21 input changes matched, cold replay matched 26.2s
+sundae lost 1 tick 520 hash 00553de3585fea6f 4/4 agree 13 input changes matched, cold replay matched 22.7s
+piggy lost 0 tick 200 hash 1bda9ae86b6ae149 4/4 agree 9 input changes matched, cold replay matched 10.4s
+tub lost 1 tick 650 hash 6a8c2fb30b8cdb25 4/4 agree 21 input changes matched, cold replay matched 25.3s
+```
+
+The elapsed times include opening four real windows, the match and
+replay. They exceed the simulated duration. Inputs were scripted.
+Four humans and physical controllers have yet to try these games.
+
+Provisional, chosen unattended. Undo [0044](../decisions/0044-operators.md)
+by restoring the sets and rules from `8082222`. Undo
+[0045](../decisions/0045-loopback.md) by restoring the two-window adapter
+and guest admission from `8053156` and removing the linked menu branch.
