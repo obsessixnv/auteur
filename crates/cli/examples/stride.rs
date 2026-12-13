@@ -1,5 +1,7 @@
 //! Short, independent gait calibration runs. Input is a stream of lines
 //! of the form "ticks name=value ...". Set TRACE to print every third tick.
+//! Set STOP_STATS to append peak terminal speed, distance to the mark,
+//! first crossing, final double support, lane error and minimum uprightness.
 //! WALK_SCENE and WALK_RULES can point at an alternate calibration course.
 //! Shift the floor centre with ground_z, change its length with ground_depth,
 //! or shift the entire actor by origin metres across the lane, before tick zero.
@@ -19,6 +21,13 @@ fn preview(mut k: Kernel, rules: &mut script::Rules, steps: usize, trace: bool) 
     let (mut cost, mut slip, mut flight, mut ground) = (0., 0., 0, 0);
     let mut last = [None; 2];
     let mut end = String::new();
+    let stop = std::env::var_os("STOP_STATS").is_some();
+    let mut worst_speed = 0.0_f64;
+    let mut worst_distance = 0.0_f64;
+    let mut crossing = 0;
+    let mut planted = 0;
+    let mut lane = 0.0_f64;
+    let mut up = 1.0_f32;
     let mut deepest = 0.0_f32;
     let mut peak_roll = 0.0_f64;
     let mut peak_yaw = 0.0_f64;
@@ -56,6 +65,30 @@ fn preview(mut k: Kernel, rules: &mut script::Rules, steps: usize, trace: bool) 
         }
         if touching[0] && touching[1] {
             ground += 1;
+        }
+        if stop {
+            let mark = goal - 0.16;
+            if crossing == 0 && z >= mark {
+                crossing = t;
+            }
+            lane = lane.max(x.abs());
+            let [rx, _, rz, _] = body(10).rotation;
+            up = up.min(1. - 2. * (rx * rx + rz * rz));
+            if touching.into_iter().all(|d| d) {
+                planted += 1;
+            } else {
+                planted = 0;
+            }
+            // Same elapsed time after the last swing as ticks 661+
+            // in a full trial at 25 steps. Preserve the 22 tick cadence.
+            if t as f64 > 660. - (25. - n) * period {
+                for b in [body(10), pelvis] {
+                    let [x, _, z] = b.position.map(f64::from);
+                    let [vx, _, vz] = b.linear_velocity.map(f64::from);
+                    worst_speed = worst_speed.max(vx.hypot(vz));
+                    worst_distance = worst_distance.max(x.hypot(z - mark));
+                }
+            }
         }
         for (i, f) in feet.iter().enumerate() {
             let [x, y, z, w] = f.rotation;
@@ -128,6 +161,11 @@ fn preview(mut k: Kernel, rules: &mut script::Rules, steps: usize, trace: bool) 
             end = format!(
                 "{score:.6} {t} {x:.4} {y:.4} {z:.4} {aim:.4} {vz:.3} {tilt:.4} {roll:.4} {turn:.4} {slip:.4} {flight} {ground} {peak_roll:.5} {peak_yaw:.5} {deepest:.6}"
             );
+            if stop {
+                end.push_str(&format!(
+                    " {worst_speed:.5} {worst_distance:.5} {crossing} {planted} {lane:.5} {up:.5}"
+                ));
+            }
             break;
         }
     }

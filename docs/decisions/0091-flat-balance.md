@@ -45,3 +45,21 @@ inside the flat-course example and its author rules.
 
 Undo by running the original `walk.world` with `scenes/body/stride`.
 Preserve the counterexamples and their tests.
+
+## Additional starts, fixed before trying a new ten-metre walk
+
+Use the cross product of 17 lateral starts, 17 floor centre shifts
+and two lengths, in all 578 combinations. Each offset runs from
+−1 to +1 mm at 0.125 mm intervals. Use lengths of 16 m and 16.01 m.
+The original five are part of this set. Always run those five and a
+sample of fractional and combined cases in the integration test.
+Run the complete grid separately and compare a second process per
+world with the hashes from the integration test. Include tick zero.
+
+Check at tick 780 before extending the stop. On each of the next
+600 ticks keep both feet on the floor, chest upright, speed under
+0.15 m/s and both chest and pelvis within 50 cm of the mark. Charge
+continued slip to the same 1.50 m limit per foot. Keep metering all
+12 torques, edits and joint limits. Measure the greatest depression
+of a sole below ground separately from the contact and stride checks.
+The original passing walk reaches 12.665 mm. Try to reduce it.

@@ -3139,3 +3139,27 @@ can be in contact and the torso can still be falling. Moving the
 old lateral correction earlier alone gave no stable setting across
 three short approaches at 25, 27 or 28 steps. Check balance and
 forward progress together.
+
+**Can the walker coast past a short stop check?** The
+[test](../../crates/cli/tests/stride.rs) judges the same 780 ticks,
+then keeps observing the next 600. Every drive must have a reading
+at each tick, including the stop. On the old unmodified course
+the highest speed after tick 780 was 0.01634 m/s. The original
+crossing and tick 780 hash are unchanged. A second process reading
+the original text agreed over all 1,381 states. A corner of one shoe
+went 12.665 mm below the plane even on this successful walk.
+
+```text
+cargo test --locked -p cli --test stride -- --nocapture
+mean to target 1.145 m/s, 12 joints measured at every tick, hash cef9e44865c5ccda
+arrived 524 low 1.1984 up 0.9329 lane 0.04821 end 0.26758 speed 0.08768 flight 0 longest 0 changes 22 steps 12 11 carried 10.62394 10.41184 skid 0.63709 0.67744 down 554 537 planted 235 213 sink 0.012665 bump 0.0000000 hash780 cef9e44865c5ccda hold_sink 0.012665 hold_error 0.25650 hold_speed 0.01634 hash1380 baf39d9c89835a03 trace 4059f7d9f0b4cec6
+test result: ok. 1 passed; 0 failed; 0 ignored
+target/debug/eng run scenes/body/walk.world --ticks 1380 --rules scenes/body/stride --hashes target/night4/balance/walk.txt
+1381 780 cef9e44865c5ccda 1380 baf39d9c89835a03 0x4059f7d9f0b4cec6
+```
+
+[0091](../decisions/0091-flat-balance.md) fixes the extended
+challenge in advance at 578 starts, including the critic's five.
+The calibration probe now reports peak speed during a short stop,
+first crossing, time on both feet and lane error. Only courses up
+to 8 m get to the stop in calibration.

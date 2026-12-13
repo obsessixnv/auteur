@@ -1,5 +1,7 @@
 //! A2. A supported walk and stop. All locomotion must come through a
 //! limited internal drive on the same adult as in the force trial.
+#[path = "support/shoe.rs"]
+mod shoe;
 use kernel::{BodyKind, BodyState, Edit, Input, Kernel};
 use std::path::Path;
 
@@ -67,6 +69,17 @@ impl Foot {
 fn ten_metres_in_ten_seconds_then_two_seconds_still() {
     let dir = Path::new("../../scenes/body");
     let world = store::load(&dir.join("walk.world")).unwrap();
+    let compiled = script::compile(
+        &dir.join("stride"),
+        &Path::new(env!("CARGO_TARGET_TMPDIR")).join("stride"),
+    )
+    .unwrap();
+    let report = walk(&world, &compiled, true);
+    println!("{report}");
+}
+
+fn walk(world: &store::World, compiled: &[(String, String)], verbose: bool) -> String {
+    let dir = Path::new("../../scenes/body");
     let standing = store::load(&dir.join("brace.world")).unwrap().scene;
     let scene = &world.scene;
     assert_eq!(scene.gravity, [0., -9.81, 0.]);
@@ -93,14 +106,14 @@ fn ten_metres_in_ten_seconds_then_two_seconds_still() {
             (b.id, b.body1, b.body2, b.kind, b.motor)
         );
     }
-    let compiled = script::compile(
-        &dir.join("stride"),
-        &Path::new(env!("CARGO_TARGET_TMPDIR")).join("stride"),
-    )
-    .unwrap();
-    let mut rules = script::Rules::load(&compiled).unwrap();
+    let mut rules = script::Rules::load(compiled).unwrap();
     let mut k = Kernel::new(scene);
     k.keep_edits();
+    k.watch_contacts();
+    let mut trace = kernel::Fnv64::new();
+    trace.write_u64(k.state_hash());
+    let mut deepest = 0_f32;
+    let mut bump = 0_f32;
     let mut watch = judges::Watch::new();
     let mut feet = [Foot::default(), Foot::default()];
     let mut landings = Vec::new();
@@ -108,16 +121,7 @@ fn ten_metres_in_ten_seconds_then_two_seconds_still() {
     let (mut low, mut up, mut end, mut speed, mut path) = (2_f32, 1_f32, 0_f32, 0_f32, 0_f32);
     let mut other = Vec::new();
     for tick in 1..=780 {
-        rules.run(&mut k, &Input::default()).unwrap();
-        for edit in k.take_edits() {
-            assert!(
-                matches!(edit, Edit::Motor(..) | Edit::View(_)),
-                "unexpected drive {edit:?}"
-            );
-        }
-        k.step(Input::default());
-        assert!(k.disturbed_at().is_none());
-        watch.observe(&mut k, &world);
+        step(&mut k, &mut rules, world, &mut watch, &mut trace);
         let all = k.bodies();
         let body = |id| all.iter().find(|b| b.id == id).unwrap();
         let torso = body(10);
@@ -149,6 +153,9 @@ fn ten_metres_in_ten_seconds_then_two_seconds_still() {
         let mut support = 0;
         for (i, id) in [22, 32].into_iter().enumerate() {
             let gap = k.gap(1, id).unwrap();
+            let corner = shoe::sole_height(body(id));
+            assert!(corner.is_finite());
+            deepest = deepest.max(-corner);
             let down = contacts.contains(&(1, id)) && gap <= judges::TOUCHING;
             if down {
                 support += 1;
@@ -164,33 +171,24 @@ fn ten_metres_in_ten_seconds_then_two_seconds_still() {
         } else {
             run = 0;
         }
-        for (id, m) in k.motor_torques() {
-            let limit = scene
-                .joints
-                .iter()
-                .find(|j| j.id == id)
-                .unwrap()
-                .motor
-                .unwrap()
-                .max_torque;
-            assert!(
-                m.is_finite() && m <= limit,
-                "drive {id} gave {m} N m at tick {tick}"
-            );
-        }
-        if tick % 60 == 0 {
+        let [f, g, h] = k.impulse_on(22, 32).unwrap();
+        assert!(f.hypot(g).hypot(h).is_finite());
+        bump = bump.max(f.hypot(g).hypot(h));
+        if verbose && tick % 60 == 0 {
             println!("{tick} pelvis {x:.3} {y:.3} {z:.3} upright {up:.3} support {support}");
         }
     }
-    println!(
-        "10 m at tick {arrived}, low {low:.3}, up {up:.3}, path +/-{path:.3}, end {end:.4} m speed {speed:.4} m/s, airborne {flight} longest {longest}, other contacts {other:?}"
-    );
-    println!("landings {landings:?}");
-    for (i, f) in feet.iter().enumerate() {
+    if verbose {
         println!(
-            "foot {i}: {} strides, airborne travel {:.3} m, contact skid {:.3} m, supported {} ticks, terminal stance {} ticks",
-            f.step_count, f.carried, f.slide, f.ground_ticks, f.planted
+            "10 m at tick {arrived}, low {low:.3}, up {up:.3}, path +/-{path:.3}, end {end:.4} m speed {speed:.4} m/s, airborne {flight} longest {longest}, other contacts {other:?}"
         );
+        println!("landings {landings:?}");
+        for (i, f) in feet.iter().enumerate() {
+            println!(
+                "foot {i}: {} strides, airborne travel {:.3} m, contact skid {:.3} m, supported {} ticks, terminal stance {} ticks",
+                f.step_count, f.carried, f.slide, f.ground_ticks, f.planted
+            );
+        }
     }
     let judged = watch.verdicts();
     for v in &judged {
@@ -198,27 +196,135 @@ fn ten_metres_in_ten_seconds_then_two_seconds_still() {
             println!("{v}");
         }
     }
-    assert!((1..=600).contains(&arrived));
-    assert!(end <= 0.50 && speed < 0.15);
-    assert!(low > 1.0 && up > 0.80 && path < 0.50);
-    assert!(other.is_empty() && flight <= 12 && longest <= 2);
+    let [a, b] = &feet;
+    let alternations = landings.windows(2).filter(|p| p[0].1 != p[1].1).count();
+    let summary = format!(
+        "arrived {arrived} low {low:.4} up {up:.4} lane {path:.5} end {end:.5} speed {speed:.5} flight {flight} longest {longest} changes {alternations} steps {} {} carried {:.5} {:.5} skid {:.5} {:.5} down {} {} planted {} {} sink {deepest:.6} bump {bump:.7} hash780 {:016x}",
+        a.step_count,
+        b.step_count,
+        a.carried,
+        b.carried,
+        a.slide,
+        b.slide,
+        a.ground_ticks,
+        b.ground_ticks,
+        a.planted,
+        b.planted,
+        k.state_hash()
+    );
+    assert!((1..=600).contains(&arrived), "{summary}");
+    assert!(end <= 0.50 && speed < 0.15, "{summary}");
+    assert!(low > 1.0 && up > 0.80 && path < 0.50, "{summary}");
+    assert!(
+        other.is_empty() && flight <= 12 && longest <= 2,
+        "{summary} {other:?}"
+    );
     assert!(
         landings
             .windows(2)
             .filter(|pair| pair[0].1 != pair[1].1)
             .count()
-            >= 16
+            >= 16,
+        "{summary}"
     );
-    for f in feet {
-        assert!(f.step_count >= 8 && f.carried >= 8.5 && f.slide <= 1.50);
-        assert!(f.ground_ticks >= 300 && f.planted >= 120);
+    for f in &feet {
+        assert!(
+            f.step_count >= 8 && f.carried >= 8.5 && f.slide <= 1.50,
+            "{summary}"
+        );
+        assert!(f.ground_ticks >= 300 && f.planted >= 120, "{summary}");
     }
     assert_eq!(judged.len(), scene.joints.len());
     assert!(judged.iter().all(|v| v.pass && v.measured == 780));
-    println!(
-        "mean to target {:.3} m/s, {} joints measured at every tick, hash {:016x}",
-        600. / arrived as f64,
-        judged.len(),
-        k.state_hash()
-    );
+    if verbose {
+        println!(
+            "mean to target {:.3} m/s, {} joints measured at every tick, hash {:016x}",
+            600. / arrived as f64,
+            judged.len(),
+            k.state_hash()
+        );
+    }
+
+    // Only measure the longer stop after all checks at 780. Later
+    // support, progress or deceleration cannot rescue a shortfall.
+    let mut drift = 0_f32;
+    let mut motion = 0_f32;
+    for tick in 781..=1380 {
+        step(&mut k, &mut rules, world, &mut watch, &mut trace);
+        let all = k.bodies();
+        let body = |id| all.iter().find(|b| b.id == id).unwrap();
+        let contacts = k.touching();
+        let [rx, _, rz, _] = body(10).rotation;
+        assert!(body(10).position[1] > 1.0 && 1. - 2. * (rx * rx + rz * rz) > 0.80);
+        for id in [10, 12] {
+            let b = body(id);
+            let [x, _, z] = b.position;
+            let [vx, _, vz] = b.linear_velocity;
+            let distance = x.hypot(z - 10.);
+            let speed = vx.hypot(vz);
+            assert!(
+                distance <= 0.50 && speed < 0.15,
+                "tick {tick}, part {id}, {distance} m, {speed} m/s"
+            );
+            drift = drift.max(distance);
+            motion = motion.max(speed);
+        }
+        assert!(
+            !contacts
+                .iter()
+                .any(|&(a, b)| a == 1 && ![22, 32].contains(&b) || b >= 100)
+        );
+        for (i, id) in [22, 32].into_iter().enumerate() {
+            let gap = k.gap(1, id).unwrap();
+            assert!(
+                contacts.contains(&(1, id)) && gap <= judges::TOUCHING,
+                "foot {id} lifted at {tick}"
+            );
+            feet[i].sample(body(id), true, gap);
+            let corner = shoe::sole_height(body(id));
+            assert!(corner.is_finite());
+            deepest = deepest.max(-corner);
+        }
+    }
+    assert!(feet.iter().all(|f| f.slide <= 1.50 && f.planted >= 720));
+    let judged = watch.verdicts();
+    assert_eq!(judged.len(), scene.joints.len());
+    assert!(judged.iter().all(|v| v.pass && v.measured == 1380));
+    format!(
+        "{summary} hold_sink {deepest:.6} hold_error {drift:.5} hold_speed {motion:.5} hash1380 {:016x} trace {:016x}",
+        k.state_hash(),
+        trace.finish()
+    )
+}
+
+fn step(
+    k: &mut Kernel,
+    rules: &mut script::Rules,
+    world: &store::World,
+    watch: &mut judges::Watch,
+    trace: &mut kernel::Fnv64,
+) {
+    rules.run(k, &Input::default()).unwrap();
+    for edit in k.take_edits() {
+        assert!(
+            matches!(edit, Edit::Motor(..) | Edit::View(_)),
+            "unexpected drive {edit:?}"
+        );
+    }
+    k.step(Input::default());
+    assert!(k.disturbed_at().is_none());
+    watch.observe(k, world);
+    trace.write_u64(k.state_hash());
+    let scene = &world.scene;
+    let tick = k.tick();
+    let torques = k.motor_torques();
+    assert_eq!(torques.len(), scene.joints.len());
+    for ((id, m), joint) in torques.into_iter().zip(&scene.joints) {
+        assert_eq!(id, joint.id);
+        let limit = joint.motor.unwrap().max_torque;
+        assert!(
+            m.is_finite() && m.abs() <= limit,
+            "drive {id} gave {m} N m at tick {tick}"
+        );
+    }
 }
