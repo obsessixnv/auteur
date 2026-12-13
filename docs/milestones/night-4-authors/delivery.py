@@ -2,7 +2,7 @@
 
 This is never an author result. Leave score.py failing. Verify both the
 unaltered earliest pair and fresh, isolated MCP and live replays of each
-final recording, down to the hash quoted in the author's last status.
+final recording at each terminal status, including the first and last.
 """
 import json
 import os
@@ -12,6 +12,7 @@ import sys
 
 from score import candidates, decode, END, HASH, replay, replay_earliest, restored
 from studio import HERE, ENG, revision, sha, version
+from exchange import verify as inspect_exchange
 
 
 def source(room, files, answer):
@@ -35,6 +36,7 @@ def source(room, files, answer):
     assert revision(start) == revision(files)
     trace = [r for r in rows if r["channel"] == pid]
     assert trace[0] == row and trace[-1].get("exit") == 0
+    endpoints = inspect_exchange(trace, inspect_additions=True)
     pending = {}
     extras, claims = [], []
     for r in trace[1:-1]:
@@ -71,7 +73,8 @@ def source(room, files, answer):
                                    log_hash=sha(files[name].encode()), claim_pid=pid,
                                    claim_reply=obj["id"]))
     assert not pending and claims
-    return dict(claims[0], additions=extras)
+    assert endpoints[-1][2:] == ("status", claims[-1]["ticks"], claims[-1]["state"])
+    return claims, extras
 
 
 def inspect(game, program, item, answer):
@@ -106,37 +109,49 @@ def verify(room, program):
     files = version(room / "game")
     final = revision(files)
     assert all(pair[1] != final for pair in samples), "use score.py for certified submissions"
+    published = json.loads((room / "score.json").read_text())
+    assert published["first_revision"] == code and published["first_seconds"] == first
+    assert published["delivered_revision"] == final
     pair = {}
-    opening = []
+    starts = set()
     for answer in ("won", "lost"):
-        proof = source(room, files, answer)
-        # Reconstruct a clean folder containing exactly the game and one input.
-        take = {k:v for k,v in files.items() if not k.endswith(".log") or k == proof["input"]}
-        with restored(dict(files=take), final) as game:
-            opening.append(inspect(game, program, proof, answer))
-            assert version(game) == take
-        print(room.name, answer, proof["score"], proof["ticks"], proof["state"],
-              "independent MCP + live. Author channel", proof["claim_pid"], "added", proof["additions"])
-        pair[answer] = proof
-    assert opening[0] == opening[1]
-    assert pair["won"]["claim_pid"] != pair["lost"]["claim_pid"]
-    assert pair["won"]["log_hash"] != pair["lost"]["log_hash"]
+        claims, extras = source(room, files, answer)
+        item = published["observed"][answer]
+        for key in ("ticks", "state", "score", "input", "log_hash"):
+            assert claims[0][key] == item[key]
+        assert item.get("pid", item.get("claim_pid")) == claims[0]["claim_pid"]
+        assert item.get("reply_id", item.get("claim_reply")) == claims[0]["claim_reply"]
+        if "additions" in item:
+            assert item["additions"] == extras
+        take = {k:v for k,v in files.items() if not k.endswith(".log") or k == item["input"]}
+        for proof in claims:
+            with restored(dict(files=take), final) as game:
+                starts.add(inspect(game, program, proof, answer))
+                assert version(game) == take
+            print(room.name, answer, proof["score"], proof["ticks"], proof["state"],
+                  "independent MCP + live. Author channel", proof["claim_pid"],
+                  "status", proof["claim_reply"], "added", extras, flush=True)
+        pair[answer] = dict(additions=extras, statuses=claims)
+    assert len(starts) == 1
+    won, lost = (pair[key]["statuses"][0] for key in ("won", "lost"))
+    assert won["claim_pid"] != lost["claim_pid"] and won["log_hash"] != lost["log_hash"]
     assert any(item["additions"] for item in pair.values())
+    initial = starts.pop()
+    assert published.get("initial_state", initial) == initial
     return dict(certification="Independent post-submission check only. Author's final tape rejected.",
-                first_seconds=first, first_revision=code, delivered_revision=final,
-                initial_state=opening[0], observed=pair)
+                delivered_revision=final, initial_state=initial, observations=pair)
 
 
 if __name__ == "__main__":
     if not __debug__:
         raise RuntimeError("Run with assertions enabled")
-    for n in (9, 10):
+    for n in (1, 9, 10):
         home = HERE / "strict" / f"{n:02}"
         inspected = verify(home, Path(os.getenv("ENG", ENG)).resolve())
-        dest = home / "score.json"
-        if "--collect" in sys.argv:
+        dest = home / "inspection.json"
+        if "--collect" in sys.argv and not dest.exists():
             with dest.open("x") as f:
                 f.write(json.dumps(inspected, indent=2) + "\n")
         else:
             assert inspected == json.loads(dest.read_text())
-    print("Both final tapes remain uncertified. All four submitted outcomes independently replayed.")
+    print("Three deliveries remain uncertified. All six submitted routes matched through the last status.")

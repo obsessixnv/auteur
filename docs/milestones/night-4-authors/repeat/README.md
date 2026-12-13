@@ -97,6 +97,13 @@ The orange cat can recover a point of distance and two energy, or sprint farther
 
 Two MCP previews failed to settle. The cause was depth ties, reproduced from a recorded launch and fixed in the renderer after the author trial. The original errors and the recorded scores remain on the tape.
 
+The [original reference to the win](07/score-before-review.json) used
+a channel that subsequently failed to settle on a picture. The
+[through-exit check](../../../decisions/0088-complete-evidence.md)
+uses the later clean channel 1181384 already on that tape. The same
+world, input, tick, score, final hash and initial pair time are preserved.
+The accepted final winning reply moves from 266.34 to 280.79 seconds.
+
 [![Chimney Dash in play](07/view.png)](07/win.mp4)
 
 ## 08. Petal Pipes

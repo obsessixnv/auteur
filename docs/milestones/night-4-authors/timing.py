@@ -6,6 +6,7 @@ from statistics import median
 import subprocess as sp
 import sys
 from studio import HERE, ROOMS, ROOT, sha, revision, brief_file, engine_hash
+from exchange import verified
 
 
 def earliest(rows):
@@ -19,9 +20,10 @@ def earliest(rows):
             raise ValueError(f"non-monotonic timestamps in child {row['channel']}")
         timeline.append(row)
     events = {}
+    complete = verified(rows)
     for pid,trace in by_child.items():
         assert "launch" in trace[0] and sum("launch" in r for r in trace)==1
-        if trace[-1].get("exit")!=0:
+        if pid not in complete or trace[-1].get("exit")!=0:
             continue
         assert sum("exit" in r for r in trace)==1
         launch=trace[0]["launch"]

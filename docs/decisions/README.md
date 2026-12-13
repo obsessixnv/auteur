@@ -91,3 +91,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0085](0085-contact-refresh.md) | Recompute contact geometry each tick when a world requests fresh contacts and check the lowest corner of each loaded shoe. |
 | [0086](0086-first-launches.md) | Count every launcher invocation in a fresh ten-brief trial, including unnamed previews and unsuccessful starts. |
 | [0087](0087-review-sound.md) | Add the authors’ own cues to the review films and verify unchanged video and the decoded sound. |
+| [0088](0088-complete-evidence.md) | Check MCP request order, elapsed ticks, replies and file stability through process exit, then replay each observed state. |

@@ -17,6 +17,7 @@ import os
 from collections import defaultdict
 
 from studio import HERE, ROOMS, ROOT, ENG, version, revision, sha
+from exchange import verified
 
 END = re.compile(r"^outcome (won|lost) ([^\r\n]+)$",re.M)
 HASH = re.compile(r"^ok tick (\d+) hash ([\da-f]+)$",re.M)
@@ -43,6 +44,7 @@ def candidates(directory):
         latest[pid]=ns
         if "exit" in row:
             exits[pid]=row["exit"]
+    complete = verified(tape)
     launches, requests = {}, {}
     samples = defaultdict(dict)
     for row in tape:
@@ -59,7 +61,7 @@ def candidates(directory):
                 if name in ("sync","fork","queue","review"):
                     launches.pop(pid,None)
                 requests[pid,q["id"]] = name
-        elif "reply" in row and pid in launches and exits.get(pid)==0:
+        elif "reply" in row and pid in complete and pid in launches and exits.get(pid)==0:
             rid = json.loads(row["reply"]).get("id")
             if requests.get((pid,rid)) not in ("step","status","judge","film"):
                 continue
@@ -213,7 +215,8 @@ def main():
             if collecting:
                 (directory/"score.json").write_text(json.dumps(evidence,indent=2)+"\n")
             else:
-                assert evidence==json.loads((directory/"score.json").read_text())
+                if evidence != json.loads((directory/"score.json").read_text()):
+                    raise ValueError(f"{directory.name} published evidence disagrees with clean replies")
             print(f"{i:02}  {seconds:7.2f}s  won {data['won']['ticks']:4} {data['won']['state']}  "
                   f"lost {data['lost']['ticks']:4} {data['lost']['state']}",flush=True)
             all_times.append(seconds)
