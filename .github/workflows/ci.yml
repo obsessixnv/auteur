@@ -59,18 +59,10 @@ jobs:
       - name: Check paired reaction times and reject relabelled trials
         run: python3 -B games/test_party_replay.py
       - run: cargo test --locked -- --nocapture
-      # A CI machine may have no graphics adapter. The rendering tests then
-      # skip themselves; say so where it is seen.
+      # The Windows build job runs the same second rendering check.
       - name: Rendering
-        shell: bash
-        run: |
-          set -o pipefail
-          cargo test --locked -p render -p cli --test render --test film --test sky -- --nocapture 2>&1 | tee rendering.txt
-          if grep -q SKIPPED rendering.txt; then
-            echo "::warning::Rendering tests were SKIPPED on ${{ matrix.os }}: no graphics adapter. Nothing was drawn or checked."
-          else
-            grep -E "adapter:|rows of sky" rendering.txt || true
-          fi
+        if: runner.os != 'Windows'
+        run: bash .github/rendering.sh "${{ matrix.os }}"
       # Windows runs these exact checks in build-eng, which already
       # has the release binary. Keep all test and job budgets unchanged.
       - name: T4 hash file
@@ -175,3 +167,11 @@ jobs:
         with:
           name: hashes-${{ matrix.os }}
           path: hashes-${{ matrix.os }}.txt
+
+      # The full Windows test job also draws these scenes. Run its repeat
+      # here so a slow software renderer does not exhaust the first job.
+      - name: Rendering
+        if: runner.os == 'Windows'
+        env:
+          RUST_TEST_THREADS: "1"
+        run: bash .github/rendering.sh "${{ matrix.os }}"
