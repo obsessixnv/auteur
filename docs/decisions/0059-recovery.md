@@ -31,7 +31,8 @@ conditions through the last two seconds. A late bounce, a separation
 of 1 cm at a joint, or loss of all floor contacts during the press
 fails the run. There is also a control without the rule and a second
 series on a longer floor without any resets. The latter still fails on
-the sixth blow in round 4. See the [failure record](../milestones/night-4-recovery.txt).
+the sixth blow in round 4. See the [failure record](../milestones/night-4-recovery.txt)
+and the [round 5 repair](0065-press.md).
 
 The [calibration tool](../../crates/cli/examples/rise.rs) measures
 short movements using the same solver. Each input line gives ticks
@@ -72,7 +73,9 @@ Distance is in metres and the turn about the vertical in radians.
 | 580, 535, 610 | .8, 1.6, 2.4, 3.2, 4, 4.7 | −.15, −.075, 0, .03, .05, .08, .105, .15, .18, .2 | 14 | 176 / 180 |
 | 450, 520, 610, 470, 540, 560, 505 | 2.5, 4.2, 6.1, 7.8, 9.3 | 0, .05, .1, .15, .2, .26, −.1, −.2 | 34 | 274 / 280 |
 
-**Open**. The following ten cases all ended back on the ground.
+**Open in round 4.** The following ten cases all ended back on the ground.
+Round 5 added full trials of all ten. They now pass. [Two different
+misses](0065-press.md) remain in the new survey.
 The 610 N hit at Z 4.7 and yaw 0.2 also had a 0.02051 rad
 limit violation on elbow 64. Run from the repository root.
 

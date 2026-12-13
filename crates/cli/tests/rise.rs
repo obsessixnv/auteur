@@ -266,6 +266,12 @@ fn the_same_character_can_get_up_again_without_resetting_the_world() {
             n + 1
         );
         assert_eq!(k.structure().values["down"], -1.);
+        println!(
+            "series {} {force} {} {:016x}",
+            n + 1,
+            k.tick(),
+            k.state_hash()
+        );
     }
     println!(
         "10/10 recoveries in one world, {} ticks, hash {:016x}",
@@ -290,20 +296,63 @@ fn off_centre_hand_contacts_and_harder_blows() {
         (604, 0., 0.),
         (620, 0., 0.),
     ] {
-        let mut world = source.clone();
-        let (s, c) = yaw.sin_cos();
-        let (u, w) = (yaw / 2.).sin_cos();
-        for b in world.scene.bodies.iter_mut().filter(|b| b.id != 1) {
-            let [x, y, z] = b.position;
-            b.position = [c * x + s * z, y, offset + c * z - s * x];
-            b.rotation = [0., u, 0., w];
-        }
-        let mut k = Kernel::new(&world.scene);
-        let mut rules = script::Rules::load(&files).unwrap();
-        println!("initial displacement {offset} m, turn {yaw} rad");
-        assert!(
-            episode(&world, &mut k, &mut rules, 90, force, true),
-            "lost balance at {offset} m and {yaw} rad"
-        );
+        offset_trial(&source, &files, force, offset, yaw);
     }
+}
+
+#[test]
+fn original_press_failures_on_both_lengths_of_floor() {
+    // All ten misses from the wider grid plus the additional failure
+    // exposed by fully straightening the elbow in the first repair.
+    let (mut source, files) = run("rise-press");
+    for (force, offset, yaw) in [
+        (580, 0.8, 0.03),
+        (580, 3.2, 0.15),
+        (610, 1.6, 0.2),
+        (610, 4., 0.105),
+        (610, 4.7, 0.2),
+    ] {
+        offset_trial(&source, &files, force, offset, yaw);
+    }
+    source
+        .scene
+        .bodies
+        .iter_mut()
+        .find(|b| b.id == 1)
+        .unwrap()
+        .shape = kernel::Shape::Box([8., 0.12, 34.]);
+    for (force, offset, yaw) in [
+        (450, 9.3, -0.2),
+        (610, 2.5, 0.2),
+        (610, 6.1, 0.2),
+        (610, 7.8, 0.26),
+        (610, 9.3, 0.1),
+        (610, 9.3, 0.26),
+    ] {
+        offset_trial(&source, &files, force, offset, yaw);
+    }
+}
+
+fn offset_trial(
+    source: &store::World,
+    files: &[(String, String)],
+    force: i32,
+    offset: f32,
+    yaw: f32,
+) {
+    let mut world = source.clone();
+    let (s, c) = yaw.sin_cos();
+    let (u, w) = (yaw / 2.).sin_cos();
+    for b in world.scene.bodies.iter_mut().filter(|b| b.id != 1) {
+        let [x, y, z] = b.position;
+        b.position = [c * x + s * z, y, offset + c * z - s * x];
+        b.rotation = [0., u, 0., w];
+    }
+    let mut k = Kernel::new(&world.scene);
+    let mut rules = script::Rules::load(files).unwrap();
+    println!("initial displacement {offset} m, turn {yaw} rad");
+    assert!(
+        episode(&world, &mut k, &mut rules, 90, force, true),
+        "lost balance at {offset} m and {yaw} rad"
+    );
 }
