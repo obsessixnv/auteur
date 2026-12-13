@@ -5,7 +5,7 @@
 | A · A character that moves like a body | Passed | Passed | Passed | Passed | Not reached |
 | B · Three playable game prototypes | Passed | Passed | Passed | Passed | Passed |
 | C · Make it look like a game | Passed | Passed | Passed | Passed | Passed |
-| D · From one sentence to a playable game | Passed | Passed | Passed | Passed | Not reached |
+| D · From one sentence to a playable game | Passed | Passed | Passed | Passed | Passed |
 | E · No red left | Passed | Passed | Passed | Not reached | Not reached |
 
 Started on 13 December 2026 on `night/4`, from `night/3` at `f06d633`.
@@ -1598,3 +1598,61 @@ workload to undo the benchmark. Allocate new buffers on each read to
 undo [0068](../decisions/0068-readback.md). Restore separate primitive
 assets and indirect drawing together to undo
 [0069](../decisions/0069-instances.md).
+
+### D5 · Passed in one fresh author session per brief
+
+[Ten games, controls and films](night-4-authors/new/README.md) ·
+[full command output](night-4-authors/new/d5.txt) ·
+[protocol](night-4-authors/README.md#ten-unseen-briefs)
+
+The sceptic would ask whether an author saw the other games or a failed
+first attempt was silently replaced. I committed the ten new briefs at
+`a9bbf94` before inviting the first author. Each fresh process got one
+sentence, a separate empty directory, the same guide and a local stdio
+MCP server. As in D1 the processes share a machine and follow isolation
+instructions. There is no filesystem sandbox between them. The original
+rooms, guide copies and all ten transcripts agreed with the archive.
+There were no replacement authors, restarts of the trial or hints.
+
+```text
+python3 -B docs/milestones/night-4-authors/timing.py new --originals
+All 10 original room manifests, guide copies and transcripts matched
+Median of 10 first playable pairs 289.348963395 s
+python3 -B docs/milestones/night-4-authors/score.py new
+new 10/10 cold replay pairs
+python3 -B docs/milestones/night-4-authors/starts.py new
+Original two log launches were the scored pair for 5/10 games
+python3 -B docs/milestones/night-4-authors/captions.py new --earliest
+new earliest 20 runs matched, 12452 ticks, 20169 control appearances, 0 clip warnings
+python3 -B docs/milestones/night-4-authors/captions.py new
+new submitted 20 runs matched, 11915 ticks, 19527 control appearances, 0 clip warnings
+```
+
+All ten authors edited their own game after its first playable version.
+All 40 window recordings matched their cold proofs across the two
+versions. Silencing any required player denied victory. The two
+multiplayer games also passed both outcomes in separate host and guest
+windows. These used recorded input. No human played or rated the games.
+
+The stricter first two launch metric misses nine. Four authors used
+at least one short or unsuccessful probe, and the first bakery route
+lost. The one-session score includes this iteration. With a one, three
+or six tick hesitation in the middle of the winning input, 9, 9 and 7
+games still won. The remainder ran out of recorded play time.
+
+I checked [each mechanic](night-4-authors/challenge.py) independently.
+For example, the last 120 poses in Last Chime showed equal opposing
+moments and at most 0.003799 radians of tilt. Moving a weight after
+119 steady ticks reset the hold. Two different sealed bids in Hedge
+Bets gave 25 identical pictures before reveal and different owners
+after it. The operator and recordings can read the hidden bids.
+
+The old menu reproduced a verifier error on Enter and Backspace.
+The evaluator now checks those two commands separately from text,
+rejects 14 malformed packets and reconstructs physical key combinations.
+I verified the earlier controls again and [updated the guide](../game-author.md)
+after the trial. The submitted games stayed unchanged.
+
+Provisional, chosen unattended. To undo [0070](../decisions/0070-unseen.md),
+run the [0040](../decisions/0040-author-trial.md) protocol without the
+extra launch and mechanic checks.
