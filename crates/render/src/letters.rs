@@ -4,7 +4,7 @@
 
 /// The rows of a letter from the top, each 5 bits, the left dot highest.
 /// Small letters are drawn as capitals; a sign that is not here is a `?`.
-fn rows(c: char) -> [u8; 7] {
+pub(super) fn rows(c: char) -> [u8; 7] {
     match c.to_ascii_uppercase() {
         ' ' => [0; 7],
         'A' => [

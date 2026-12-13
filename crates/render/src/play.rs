@@ -23,6 +23,8 @@ pub struct Shown {
     pub bodies: Vec<BodyState>,
     pub view: View,
     pub labels: Vec<Label>,
+    /// Screen-space dialogue for this frame, if any.
+    pub subtitle: Option<String>,
     pub colours: Colours,
     pub roughness: store::Roughness,
     pub models: store::model::Models,
@@ -79,6 +81,7 @@ fn frame(world: &mut World) {
         }
     };
     world.resource_scope(|world, mut stage: Mut<Stage>| {
+        let subtitle = shown.subtitle.as_deref();
         stage.place(
             world,
             &shown.scene,
@@ -86,13 +89,21 @@ fn frame(world: &mut World) {
             &shown.view,
             crate::Looks {
                 tick: Some(shown.tick),
+                subtitle,
                 colours: &shown.colours,
                 roughness: Some(&shown.roughness),
                 models: Some(&shown.models),
                 skins: Some(&shown.skins),
             },
         );
-        stage.write(world, &shown.scene, &shown.view, &shown.labels, aspect);
+        stage.write(
+            world,
+            &shown.scene,
+            &shown.view,
+            &shown.labels,
+            aspect,
+            subtitle,
+        );
     });
     crate::sound::play(world, shown.sounds);
     let mut windows = world.query_filtered::<&mut Window, With<PrimaryWindow>>();

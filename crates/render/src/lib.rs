@@ -33,16 +33,24 @@ use kernel::{BodyKind, BodyState, Scene, Shape};
 use store::model::{Model, Models};
 pub use store::{Colours, Label, View};
 
-/// The body visuals for a single frame, without any change to the physics.
+/// The visuals for a single frame, without any change to the physics.
 pub struct Looks<'a> {
     tick: Option<u64>,
+    subtitle: Option<&'a str>,
     colours: &'a Colours,
     roughness: Option<&'a store::Roughness>,
     models: Option<&'a Models>,
     skins: Option<&'a store::skin::Skins>,
 }
 
-impl Looks<'_> {
+impl<'a> Looks<'a> {
+    /// Show a line of dialogue on this frame. The caller selects the cue
+    /// for the displayed tick, including after a cut or seek.
+    pub fn with_subtitle(mut self, text: Option<&'a str>) -> Self {
+        self.subtitle = text;
+        self
+    }
+
     /// Simulation tick for a direct draw of a scene with active effects.
     /// Films and play windows supply this automatically.
     pub fn at_tick(mut self, tick: u64) -> Self {
@@ -55,6 +63,7 @@ impl<'a> From<&'a Colours> for Looks<'a> {
     fn from(colours: &'a Colours) -> Self {
         Self {
             tick: None,
+            subtitle: None,
             colours,
             roughness: None,
             models: None,
@@ -66,6 +75,7 @@ impl<'a> From<&'a store::World> for Looks<'a> {
     fn from(w: &'a store::World) -> Self {
         Self {
             tick: None,
+            subtitle: None,
             colours: &w.colours,
             roughness: Some(&w.roughness),
             models: Some(&w.models),
@@ -104,6 +114,7 @@ mod letters;
 mod play;
 mod skin;
 mod style;
+mod subtitle;
 mod surfaces;
 mod window_input;
 pub use window_input::WindowInput;
@@ -370,6 +381,7 @@ impl Renderer {
         if !scene.effects.is_empty() && looks.tick.is_none() {
             return Err("give Looks::at_tick for a scene with active effects".into());
         }
+        let subtitle = looks.subtitle;
         self.stage.place(world, scene, bodies, view, looks);
         self.stage.write(
             world,
@@ -377,6 +389,7 @@ impl Renderer {
             view,
             labels,
             self.size.width as f32 / self.size.height as f32,
+            subtitle,
         );
         self.draw()
     }
@@ -575,7 +588,7 @@ impl Stage {
         }
     }
 
-    /// Puts every label in the world, turned to face the view.
+    /// Place screen text and turn world labels to face the view.
     pub(crate) fn write(
         &mut self,
         world: &mut World,
@@ -583,12 +596,13 @@ impl Stage {
         view: &View,
         labels: &[Label],
         aspect: f32,
+        subtitle: Option<&str>,
     ) {
         let facing = Transform::from_translation(Vec3::from_array(view.position))
             .looking_at(Vec3::from_array(view.target), Vec3::Y)
             .rotation;
         self.controls
-            .draw(world, &scene.controls, view, facing, aspect);
+            .draw(world, &scene.controls, view, facing, aspect, subtitle);
         for label in labels {
             let text = label.shown(&scene.values);
             let transform = Transform {

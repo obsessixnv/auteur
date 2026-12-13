@@ -8,7 +8,7 @@ use kernel::{
 };
 use std::collections::BTreeMap;
 
-type Controls = BTreeMap<String, Control>;
+pub(super) type Controls = BTreeMap<String, Control>;
 type Ink = [f32; 4];
 
 // Linear RGB vertex colours. An unlit material keeps the contrast in shadow.
@@ -47,7 +47,7 @@ pub fn clipped_caption(c: &Control) -> Option<(usize, usize)> {
 
 pub(super) struct Layer {
     material: Handle<StandardMaterial>,
-    drawn: Option<(Entity, Controls)>,
+    drawn: Option<(Entity, Controls, Option<String>)>,
 }
 
 impl Layer {
@@ -72,8 +72,11 @@ impl Layer {
         view: &View,
         facing: Quat,
         aspect: f32,
+        subtitle: Option<&str>,
     ) {
-        if self.drawn.is_none() && seen.is_empty() {
+        let subtitle = subtitle.map(str::trim).filter(|s| !s.is_empty());
+        let empty = seen.is_empty() && subtitle.is_none();
+        if self.drawn.is_none() && empty {
             return;
         }
         let depth = PerspectiveProjection::default().near + 0.003;
@@ -87,20 +90,23 @@ impl Layer {
                 0.00001,
             ),
         };
-        if let Some((entity, previous)) = &self.drawn {
-            if previous == seen {
+        if let Some((entity, previous, text)) = &self.drawn {
+            if previous == seen && text.as_deref() == subtitle {
                 *world.get_mut::<Transform>(*entity).unwrap() = transform;
                 return;
             }
             world.despawn(*entity);
             self.drawn = None;
         }
-        if seen.is_empty() {
+        if empty {
             return;
         }
         let mut canvas = Canvas::default();
         for part in seen.values() {
             canvas.control(part);
+        }
+        if let Some(text) = subtitle {
+            crate::subtitle::draw(&mut canvas, text, seen);
         }
         let mesh = world.resource_mut::<Assets<Mesh>>().add(canvas.mesh());
         let entity = world
@@ -111,19 +117,19 @@ impl Layer {
                 transform,
             ))
             .id();
-        self.drawn = Some((entity, seen.clone()));
+        self.drawn = Some((entity, seen.clone(), subtitle.map(str::to_owned)));
     }
 }
 
 #[derive(Default)]
-struct Canvas {
+pub(super) struct Canvas {
     positions: Vec<[f32; 3]>,
     colors: Vec<Ink>,
     indices: Vec<u32>,
 }
 
 impl Canvas {
-    fn rect(&mut self, area: [f32; 4], z: f32, color: Ink) {
+    pub(super) fn rect(&mut self, area: [f32; 4], z: f32, color: Ink) {
         let [x, y, w, h] = area;
         let (x, y) = (x - f32::from(WIDTH) / 2., f32::from(HEIGHT) / 2. - y);
         let i = self.positions.len() as u32;
@@ -238,4 +244,58 @@ fn the_guide_predicts_the_exact_character_budget() {
     c.rect[3] = 9;
     assert_eq!(clipped_caption(&c), Some((12, 0)));
     assert_eq!(letters::width("ONE TOO LONG"), 71);
+}
+
+#[test]
+fn subtitle_changes_and_seeks_leave_the_original_controls_intact() {
+    let mut world = World::new();
+    world.init_resource::<Assets<Mesh>>();
+    world.init_resource::<Assets<StandardMaterial>>();
+    let mut layer = Layer::new(&mut world);
+    let view = View {
+        id: 1,
+        position: [0., 0., 2.],
+        target: [0.; 3],
+        fov: 40.,
+    };
+    let mut show = |controls: &Controls, text: Option<&str>| {
+        layer.draw(&mut world, controls, &view, Quat::IDENTITY, 16. / 9., text);
+        layer.drawn.as_ref().map(|(entity, ..)| {
+            let handle = world.get::<Mesh3d>(*entity).unwrap();
+            (
+                *entity,
+                world
+                    .resource::<Assets<Mesh>>()
+                    .get(handle)
+                    .unwrap()
+                    .clone(),
+            )
+        })
+    };
+    let mut controls = Controls::new();
+    assert!(show(&controls, None).is_none());
+    let (first, original) = show(&controls, Some("Wait!")).unwrap();
+    assert_eq!(show(&controls, Some("Wait!")).unwrap().0, first);
+    assert_ne!(show(&controls, Some("Wait?")).unwrap().1, original);
+    assert!(show(&controls, Some("   ")).is_none());
+    assert_eq!(show(&controls, Some("Wait!")).unwrap().1, original);
+    controls.insert(
+        "exit".into(),
+        Control {
+            player: 1,
+            rect: [256, 300, 128, 24],
+            hovered: false,
+            active: false,
+            label: "EXIT".into(),
+            text: None,
+        },
+    );
+    let base = show(&controls, None).unwrap().1;
+    let both = show(&controls, Some("Wait!")).unwrap().1;
+    assert_eq!(
+        both.count_vertices(),
+        original.count_vertices() + base.count_vertices()
+    );
+    assert_eq!(show(&controls, None).unwrap().1, base);
+    assert!(show(&Controls::new(), None).is_none());
 }
