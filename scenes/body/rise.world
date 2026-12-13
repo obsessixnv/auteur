@@ -151,7 +151,7 @@ value.rate 0.12
 value.bias 0
 value.rock 0.18
 value.dead 0.025
-value.time1 51
+value.time1 50
 value.hip1 0.02
 value.knee1 0.08
 value.ankle1 -0.1
@@ -177,7 +177,7 @@ value.hip4 -2.1588622
 value.knee4 2.4102341
 value.ankle4 -0.887768
 value.shoulder4 -1.2487805
-value.elbow4 -0.1542366
+value.elbow4 0
 value.neck4 -0.3609786
 value.time5 13.8165109
 value.hip5 -2.0573226

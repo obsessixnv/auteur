@@ -1,8 +1,22 @@
 //! Calibrate a single recovery phase. Each line contains a duration
 //! following impact (at most 440 ticks), force in N, and optional gains.
 //! Pass z= in metres or turn= in radians to offset the starting rig.
-//! FOLLOW=1 or 2 starts the short measurement after one or two falls,
+//! FOLLOW=1..9 starts the short measurement after that many falls,
 //! leaving the actual position, orientation and momentum intact.
+#[path = "../tests/support/anchors.rs"]
+mod anchors;
+const SERIES: [(usize, i32); 10] = [
+    (72, 430),
+    (105, 490),
+    (97, 580),
+    (66, 450),
+    (90, 520),
+    (121, 610),
+    (114, 470),
+    (82, 540),
+    (128, 560),
+    (79, 505),
+];
 use kernel::{BodyState, Input, Kernel, Scene};
 use std::io::Write;
 use std::path::Path;
@@ -22,13 +36,23 @@ fn preview(
     force: i32,
 ) -> String {
     let mut k = Kernel::new(scene);
-    let follow = std::env::var("FOLLOW").ok();
-    let at = match follow.as_deref() {
-        Some("1") => 897,
-        Some("2") => 1714,
-        None => scene.values.get("start").copied().unwrap_or(90.) as usize,
-        _ => panic!("FOLLOW must be 1 or 2"),
+    let follow = std::env::var("FOLLOW")
+        .ok()
+        .map_or(0, |s| s.parse::<usize>().unwrap());
+    assert!(follow < SERIES.len());
+    let mut time = 0;
+    let mut hits = Vec::new();
+    for &(delay, load) in &SERIES[..follow] {
+        time += delay;
+        hits.push((time, load));
+        time += 720;
+    }
+    let at = if follow == 0 {
+        scene.values.get("start").copied().unwrap_or(90.) as usize
+    } else {
+        time + SERIES[follow].0
     };
+    let mut peak_gap = 0_f32;
     let (mut top, mut low, mut max, mut best) = (-2_f32, 2_f32, 0_f32, 0);
     let mut state = String::new();
     let mut prev = 0.;
@@ -45,11 +69,10 @@ fn preview(
     }
     for t in 0..=at + steps {
         let mut input = Input::default();
-        if follow.as_deref() == Some("2") && (897..912).contains(&t) {
-            input.hold(2, "force_z", 490);
-        }
-        if follow.is_some() && (72..87).contains(&t) {
-            input.hold(2, "force_z", 430);
+        for &(start, load) in &hits {
+            if (start..start + 15).contains(&t) {
+                input.hold(2, "force_z", load);
+            }
         }
         if (at..at + 15).contains(&t) {
             input.hold(2, "force_z", force);
@@ -61,6 +84,40 @@ fn preview(
         }
         let all = k.bodies();
         let body = |id| all.iter().find(|b| b.id == id).unwrap();
+        for j in &scene.joints {
+            let a = body(j.body1);
+            let b = body(j.body2);
+            let gap = anchors::separation(j, a, b);
+            if gap > peak_gap {
+                peak_gap = gap;
+                if trace > 0 && gap > 0.0005 {
+                    println!(
+                        "GAP at {} abs {t} j {} {gap:.6} id {} {} y {:.5}/{:.5} vy {:.3}/{:.3} wx {:.3}/{:.3} contacts {:?}",
+                        t - at,
+                        j.id,
+                        a.id,
+                        b.id,
+                        a.position[1],
+                        b.position[1],
+                        a.linear_velocity[1],
+                        b.linear_velocity[1],
+                        a.angular_velocity[0],
+                        b.angular_velocity[0],
+                        k.touching()
+                    );
+                }
+            }
+        }
+        if trace == 1 && t - at <= 58 {
+            print!("POSE {}", t - at);
+            for b in all.iter().filter(|b| b.id != 1) {
+                print!(
+                    " {}:{:.3}/{:.3}/{:.2}",
+                    b.id, b.position[1], b.linear_velocity[1], b.angular_velocity[0]
+                );
+            }
+            println!();
+        }
         let down = k.structure().values["down"] as i32;
         if down >= 0 && first_contact.is_none() {
             first_contact = Some(down);
@@ -168,7 +225,7 @@ fn preview(
         }
         if t == at + steps {
             state = format!(
-                "{:.5} {force} {} {low:.3} {top:.3} {best} {max:.3} {chest:.3} {y:.3} {pitch:.3} {rate:.3} {offset:.3} {speed:.3} {fy:.3} {hy:.3} {peak:.4} {peak_joint:.5} {worst} {free} {standing}",
+                "{:.5} {force} {} {low:.3} {top:.3} {best} {max:.3} {chest:.3} {y:.3} {pitch:.3} {rate:.3} {offset:.3} {speed:.3} {fy:.3} {hy:.3} {peak:.4} {peak_joint:.5} {worst} {free} {standing} {peak_gap:.6}",
                 loss / samples as f32,
                 down - at as i32
             );

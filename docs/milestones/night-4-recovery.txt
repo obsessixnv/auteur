@@ -165,3 +165,56 @@ test result: FAILED. 3 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; 
 error: test failed, to rerun pass `-p cli --test rise`
 error: 1 target failed:
     `-p cli --test rise`
+
+Round 5. Original sixth impact, gap from the second fall
+GAP at 371 abs 4522 j 54 0.019886 id 23 24 y 0.09144/0.06256 vy -0.815/-3.611 wx -5.263/-12.134 contacts [(1, 10), (1, 11), (1, 12), (1, 20), (1, 22), (1, 30), (1, 32), (10, 24), (10, 34), (20, 24), (30, 34)]
+After a 50 tick tuck and a straight elbow at peak pressure
+cargo test --workspace --locked --test rise --no-fail-fast -- --nocapture
+running 4 tests
+initial displacement 0.85 m, turn 0.05 rad
+520 N, tick 90, contact Some(44), low 0.118, down 677/679, chest vz 2.54, stand None, final 0 ticks, peak speed last second 0.0000, peak fraction 0.9900, airborne 0, worst overlap 0.0004, gap 0.000701, joints true, hash 03288a25f508c0c8
+test the_blow_alone_puts_the_character_on_the_floor ... ok
+430 N, tick 72, contact Some(49), low 0.118, down 142/165, chest vz 2.07, stand Some(373), final 348 ticks, peak speed last second 0.0257, peak fraction 0.9900, airborne 0, worst overlap 0.0061, gap 0.000165, joints true, hash e2058549335d0ce0
+430 N, tick 72, contact Some(49), low 0.118, down 142/165, chest vz 2.07, stand Some(391), final 330 ticks, peak speed last second 0.0240, peak fraction 0.9900, airborne 0, worst overlap 0.0061, gap 0.000148, joints true, hash 4466540d14d3ba7a
+490 N, tick 90, contact Some(46), low 0.117, down 142/165, chest vz 2.38, stand Some(389), final 332 ticks, peak speed last second 0.0274, peak fraction 0.9900, airborne 0, worst overlap 0.0062, gap 0.000380, joints true, hash 7aa87f0b703eb653
+initial displacement 4.7 m, turn 0.05 rad
+490 N, tick 897, contact Some(46), low 0.118, down 142/165, chest vz 2.40, stand Some(387), final 334 ticks, peak speed last second 0.0265, peak fraction 0.9900, airborne 0, worst overlap 0.0061, gap 0.000114, joints true, hash e35ceea4ce170617
+490 N, tick 105, contact Some(46), low 0.117, down 142/165, chest vz 2.38, stand Some(370), final 351 ticks, peak speed last second 0.0226, peak fraction 0.9900, airborne 0, worst overlap 0.0061, gap 0.000120, joints true, hash 3434b51350285612
+490 N, tick 90, contact Some(46), low 0.117, down 142/165, chest vz 2.38, stand Some(370), final 351 ticks, peak speed last second 0.0257, peak fraction 0.9900, airborne 0, worst overlap 0.0061, gap 0.000376, joints true, hash 488b6283071d7c2a
+initial displacement 0.85 m, turn -0.03 rad
+580 N, tick 1714, contact Some(42), low 0.117, down 142/165, chest vz 2.88, stand Some(366), final 355 ticks, peak speed last second 0.0226, peak fraction 0.9900, airborne 0, worst overlap 0.0062, gap 0.000349, joints true, hash cc434c28f0ec64bf
+520 N, tick 90, contact Some(45), low 0.118, down 141/165, chest vz 2.54, stand Some(386), final 335 ticks, peak speed last second 0.0272, peak fraction 0.9900, airborne 0, worst overlap 0.0061, gap 0.000219, joints true, hash c52521066e834339
+580 N, tick 97, contact Some(42), low 0.117, down 142/165, chest vz 2.86, stand Some(383), final 338 ticks, peak speed last second 0.0278, peak fraction 0.9900, airborne 0, worst overlap 0.0061, gap 0.000182, joints true, hash 6691df8cbbb70ad3
+initial displacement 1.9 m, turn 0.025 rad
+450 N, tick 2500, contact Some(48), low 0.118, down 142/165, chest vz 2.16, stand Some(373), final 348 ticks, peak speed last second 0.0288, peak fraction 0.9900, airborne 0, worst overlap 0.0063, gap 0.000136, joints true, hash fa769e80a0820ba6
+520 N, tick 90, contact Some(45), low 0.118, down 141/165, chest vz 2.54, stand Some(368), final 353 ticks, peak speed last second 0.0280, peak fraction 0.9900, airborne 0, worst overlap 0.0062, gap 0.000417, joints true, hash bf92d92e6766adb9
+450 N, tick 66, contact Some(48), low 0.117, down 142/165, chest vz 2.17, stand Some(390), final 331 ticks, peak speed last second 0.0258, peak fraction 0.9900, airborne 0, worst overlap 0.0061, gap 0.000233, joints true, hash d65ca656f092675c
+initial displacement 0 m, turn 0 rad
+520 N, tick 3310, contact Some(45), low 0.118, down 142/165, chest vz 2.52, stand Some(370), final 351 ticks, peak speed last second 0.0280, peak fraction 0.9900, airborne 0, worst overlap 0.0063, gap 0.000096, joints true, hash ad0fe8e0c3329e64
+520 N, tick 90, contact Some(44), low 0.118, down 142/165, chest vz 2.54, stand Some(389), final 332 ticks, peak speed last second 0.0266, peak fraction 0.9900, airborne 0, worst overlap 0.0061, gap 0.000701, joints true, hash 6df1b123e4120cac
+444 N, tick 90, contact Some(49), low 0.118, down 141/165, chest vz 2.14, stand Some(415), final 306 ticks, peak speed last second 0.0275, peak fraction 0.9900, airborne 0, worst overlap 0.0068, gap 0.000992, joints true, hash 2e44b9647f8cf2e9
+initial displacement 0 m, turn 0 rad
+610 N, tick 4151, contact Some(41), low 0.118, down 142/165, chest vz 3.05, stand Some(381), final 340 ticks, peak speed last second 0.0271, peak fraction 0.9900, airborne 0, worst overlap 0.0062, gap 0.000302, joints true, hash 1a97f7b2f485b07d
+610 N, tick 121, contact Some(41), low 0.118, down 142/165, chest vz 3.02, stand Some(384), final 337 ticks, peak speed last second 0.0278, peak fraction 0.9900, airborne 0, worst overlap 0.0061, gap 0.000100, joints true, hash d6f05549e76726bf
+475 N, tick 90, contact Some(47), low 0.118, down 142/166, chest vz 2.30, stand Some(390), final 331 ticks, peak speed last second 0.0261, peak fraction 0.9900, airborne 0, worst overlap 0.0061, gap 0.000994, joints true, hash 2de8fd4149797b29
+initial displacement 0 m, turn 0 rad
+470 N, tick 4985, contact Some(47), low 0.118, down 142/165, chest vz 2.29, stand Some(371), final 350 ticks, peak speed last second 0.0278, peak fraction 0.9900, airborne 0, worst overlap 0.0063, gap 0.000289, joints true, hash a992dd49161a3788
+604 N, tick 90, contact Some(41), low 0.117, down 142/165, chest vz 2.99, stand Some(364), final 357 ticks, peak speed last second 0.0248, peak fraction 0.9900, airborne 0, worst overlap 0.0060, gap 0.000348, joints true, hash 18092c24fe5c1f74
+470 N, tick 114, contact Some(47), low 0.118, down 142/165, chest vz 2.28, stand Some(388), final 333 ticks, peak speed last second 0.0276, peak fraction 0.9900, airborne 0, worst overlap 0.0061, gap 0.000073, joints true, hash aec510f57860079b
+initial displacement 0 m, turn 0 rad
+540 N, tick 5787, contact Some(44), low 0.118, down 142/165, chest vz 2.64, stand Some(368), final 353 ticks, peak speed last second 0.0280, peak fraction 0.9900, airborne 0, worst overlap 0.0063, gap 0.000822, joints true, hash b814f699a65457ae
+540 N, tick 82, contact Some(44), low 0.118, down 141/165, chest vz 2.65, stand Some(386), final 335 ticks, peak speed last second 0.0263, peak fraction 0.9900, airborne 0, worst overlap 0.0061, gap 0.000176, joints true, hash ff34f9686cdfba43
+620 N, tick 90, contact Some(41), low 0.118, down 141/165, chest vz 3.07, stand Some(364), final 357 ticks, peak speed last second 0.0254, peak fraction 0.9900, airborne 0, worst overlap 0.0061, gap 0.000765, joints true, hash 4ff5c624a7651266
+test off_centre_hand_contacts_and_harder_blows ... ok
+560 N, tick 6635, contact Some(43), low 0.118, down 142/165, chest vz 2.78, stand Some(367), final 354 ticks, peak speed last second 0.0278, peak fraction 0.9900, airborne 0, worst overlap 0.0063, gap 0.000603, joints true, hash 2453a0d50bfbaf14
+505 N, tick 7434, contact Some(45), low 0.118, down 142/165, chest vz 2.45, stand Some(369), final 352 ticks, peak speed last second 0.0280, peak fraction 0.9900, airborne 0, worst overlap 0.0063, gap 0.000632, joints true, hash ff537bc37e5c1398
+10/10 recoveries in one world, 8154 ticks, hash ff537bc37e5c1398
+test the_same_character_can_get_up_again_without_resetting_the_world ... ok
+560 N, tick 128, contact Some(43), low 0.118, down 142/165, chest vz 2.76, stand Some(367), final 354 ticks, peak speed last second 0.0220, peak fraction 0.9900, airborne 0, worst overlap 0.0061, gap 0.000908, joints true, hash 621f310c6c91bb67
+505 N, tick 79, contact Some(45), low 0.117, down 142/165, chest vz 2.46, stand Some(389), final 332 ticks, peak speed last second 0.0254, peak fraction 0.9900, airborne 0, worst overlap 0.0060, gap 0.000638, joints true, hash 97a82841c67a21fb
+10/10 recoveries
+test recover_ten_times_from_distinct_knockdowns ... ok
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 19.02s
+Two of 741 short runs still down at 440 ticks after the blow
+440 580 z=0.8 turn=0.03
+440 610 z=9.3 turn=0.26 runway=34
