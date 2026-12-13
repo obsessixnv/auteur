@@ -1,0 +1,89 @@
+checking models
+$ target/debug/eng film scenes/models.world --ticks 60 --out target/night3/render/models --hashes target/night3/render/models.hash
+target/night3/render/models/tick_000000.png
+target/night3/render/models/tick_000001.png
+target/night3/render/models/tick_000002.png
+target/night3/render/models/tick_000003.png
+target/night3/render/models/tick_000004.png
+target/night3/render/models/tick_000005.png
+target/night3/render/models/tick_000006.png
+target/night3/render/models/tick_000007.png
+target/night3/render/models/tick_000008.png
+target/night3/render/models/tick_000009.png
+target/night3/render/models/tick_000010.png
+target/night3/render/models/tick_000011.png
+target/night3/render/models/tick_000012.png
+target/night3/render/models/tick_000013.png
+target/night3/render/models/tick_000014.png
+target/night3/render/models/tick_000015.png
+target/night3/render/models/tick_000016.png
+target/night3/render/models/tick_000017.png
+target/night3/render/models/tick_000018.png
+target/night3/render/models/tick_000019.png
+target/night3/render/models/tick_000020.png
+target/night3/render/models/tick_000021.png
+target/night3/render/models/tick_000022.png
+target/night3/render/models/tick_000023.png
+target/night3/render/models/tick_000024.png
+target/night3/render/models/tick_000025.png
+target/night3/render/models/tick_000026.png
+target/night3/render/models/tick_000027.png
+target/night3/render/models/tick_000028.png
+target/night3/render/models/tick_000029.png
+target/night3/render/models/tick_000030.png
+target/night3/render/models/tick_000031.png
+target/night3/render/models/tick_000032.png
+target/night3/render/models/tick_000033.png
+target/night3/render/models/tick_000034.png
+target/night3/render/models/tick_000035.png
+target/night3/render/models/tick_000036.png
+target/night3/render/models/tick_000037.png
+target/night3/render/models/tick_000038.png
+target/night3/render/models/tick_000039.png
+target/night3/render/models/tick_000040.png
+target/night3/render/models/tick_000041.png
+target/night3/render/models/tick_000042.png
+target/night3/render/models/tick_000043.png
+target/night3/render/models/tick_000044.png
+target/night3/render/models/tick_000045.png
+target/night3/render/models/tick_000046.png
+target/night3/render/models/tick_000047.png
+target/night3/render/models/tick_000048.png
+target/night3/render/models/tick_000049.png
+target/night3/render/models/tick_000050.png
+target/night3/render/models/tick_000051.png
+target/night3/render/models/tick_000052.png
+target/night3/render/models/tick_000053.png
+target/night3/render/models/tick_000054.png
+target/night3/render/models/tick_000055.png
+target/night3/render/models/tick_000056.png
+target/night3/render/models/tick_000057.png
+target/night3/render/models/tick_000058.png
+target/night3/render/models/tick_000059.png
+target/night3/render/models/tick_000060.png
+target/night3/render/models/film.mp4
+ok tick 60 hash 2aa0808de386211f
+61 pictures, mean 33.3 ms and worst 1380.0 ms each, budget 40 ms: within budget; drawn by NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04)
+
+$ ffprobe -v error -show_entries stream=codec_name,avg_frame_rate,nb_frames,duration,width,height -of json target/night3/render/models/film.mp4
+{
+    "programs": [
+
+    ],
+    "stream_groups": [
+
+    ],
+    "streams": [
+        {
+            "codec_name": "h264",
+            "width": 640,
+            "height": 360,
+            "avg_frame_rate": "60/1",
+            "duration": "1.016667",
+            "nb_frames": "61"
+        }
+    ]
+}
+
+original MP4 file byte-match models True
+success models

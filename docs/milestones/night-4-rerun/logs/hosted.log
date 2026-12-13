@@ -1,0 +1,33 @@
+150610040604 build-eng (ubuntu-latest, eng-linux-x86_64, target/eng-linux-x86_64.tar.gz) 0d4bb017e5a5181805af3a4809168e6628ceb108 success
+150610040813 test (macos-latest) 0d4bb017e5a5181805af3a4809168e6628ceb108 failure
+150610040878 test (windows-latest) 0d4bb017e5a5181805af3a4809168e6628ceb108 failure
+150610040890 test (ubuntu-latest) 0d4bb017e5a5181805af3a4809168e6628ceb108 failure
+150610040894 build-eng (windows-latest, eng-windows-x86_64, target/release/eng.exe) 0d4bb017e5a5181805af3a4809168e6628ceb108 success
+150615683367 scale-match 0d4bb017e5a5181805af3a4809168e6628ceb108 success
+scale-windows-latest 16614226311 20599 sha256:080c698c424dc58fc035913d34a6240d3f385fe61e343ffa8767a643f58daa46
+eng-windows-x86_64 16614182098 39797901 sha256:d37b43ecd8be0d449c2f6a036a6c6e781291258a68aa69972bce7d89f1ca248d
+PE x86-64 eng.exe 116193792 bytes, XInputGetState import present
+scale-ubuntu-latest 16613976816 20599 sha256:4af7b40f3e374910f574d4da4bbb16f76e1d919304a9430b214b84e18d362e8c
+scale-macos-latest 16613733199 20599 sha256:718ff138d4f22ad955899da9acdbf41e668698f702681912b0ec634e95b52677
+eng-linux-x86_64 16613479996 49631038 sha256:34cec3762353d439c8d6dab3a607d9f78aa7773ff97499cf5a00e72c2b686c96
+ELF x86-64 eng 207550504 bytes, mode 0o755
+windows 2026-12-12T11:22:42.2724668Z 4 games, 17 scenarios, 34 processes. All outcomes and replays agree.
+windows 2026-12-12T11:32:19.1495666Z grid solve.log: `eng live` did not end in 120s
+windows 2026-12-12T11:32:19.1496781Z ok tick 400 hash e0a439fd765f2370
+windows 2026-12-12T11:32:19.1503329Z ok tick 400 hash e0a439fd765f2370
+windows 2026-12-12T11:32:19.1506259Z ok tick 400 hash e0a439fd765f2370
+windows 2026-12-12T11:32:19.1614441Z menu pointer.log: `eng live` did not end in 120s
+windows 2026-12-12T11:32:19.1623485Z ok tick 102 hash 38d0d36a1fc9adbc
+windows 2026-12-12T11:32:19.1628825Z ok tick 102 hash 38d0d36a1fc9adbc
+windows 2026-12-12T11:32:19.1631909Z test result: FAILED. 5 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 120.02s
+ubuntu 2026-12-12T11:17:40.0023739Z 4 games, 17 scenarios, 34 processes. All outcomes and replays agree.
+ubuntu 2026-12-12T11:19:26.3783097Z the session should have collisions: [Event { tick: 1, body1: 20, body2: 21 }, Event { tick: 262, body1: 11, body2: 13 }, Event { tick: 711, body1: 11, body2: 12 }]
+ubuntu 2026-12-12T11:19:26.5827140Z test result: FAILED. 6 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.38s
+macos 2026-12-12T11:22:11.5526040Z 4 games, 17 scenarios, 34 processes. All outcomes and replays agree.
+macos 2026-12-12T11:25:29.8155440Z the session should have collisions: [Event { tick: 1, body1: 20, body2: 21 }, Event { tick: 262, body1: 11, body2: 13 }, Event { tick: 711, body1: 11, body2: 12 }]
+macos 2026-12-12T11:25:31.1737080Z test result: FAILED. 6 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.83s
+First Windows release exited abnormally after correct Topple output, no upload
+Windows, Linux and macOS scale traces and four games present in corrected-run logs
+500 bodies, all 601 hashes match across 3 traces
+2000 bodies, all 601 hashes match across 3 traces
+5000 bodies, all 601 hashes match across 3 traces

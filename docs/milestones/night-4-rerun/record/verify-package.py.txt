@@ -1,0 +1,25 @@
+from pathlib import Path
+import hashlib,tarfile,os
+root=Path(os.environ['SCRATCH'])
+report=(root/'night3/docs/milestones/night-3-report.md').read_text()
+def digest(file):
+    with file.open('rb') as f: return hashlib.file_digest(f,'sha256').hexdigest()
+original=root/'linux-original/target'
+controlled=root/'current/relocated/target'
+assert (root/'current/manifestdir').read_text().strip()==f"{controlled.parent}/crates/script -> {os.environ['PROJECT']}/crates/script"
+for base,artifact,exe_match,tar_match in [(original,'eng-linux-x86_64.tar.gz',False,False),(controlled,'normal.tar.gz',True,False),(controlled,'recorded.tar.gz',True,True)]:
+    exe=base/'release/eng'
+    packed=base/artifact
+    sha=digest(exe)
+    packsha=digest(packed)
+    print(exe.relative_to(root),sha,exe.stat().st_size,'reported digest',sha in report)
+    print(packed.relative_to(root),packsha,'reported digest',packsha in report)
+    assert exe.stat().st_size==207599824 and (sha in report)==exe_match and (packsha in report)==tar_match
+    with tarfile.open(packed) as tar:
+        assert tar.getnames()==['eng']
+        item=tar.getmember('eng')
+        assert item.isfile() and item.mode==0o755 and item.size==exe.stat().st_size
+        assert hashlib.file_digest(tar.extractfile(item),'sha256').hexdigest()==sha
+        print('contents match',item.name,oct(item.mode),'mtime',item.mtime)
+        if tar_match: assert item.mtime==1797041443
+print('Recorded digest pair verified from the second build after restoring the script compile-time directory and file timestamp')

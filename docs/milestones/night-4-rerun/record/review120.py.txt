@@ -1,0 +1,53 @@
+from pathlib import Path
+import tempfile,os,subprocess as sp,shutil,re,json,http.client,urllib.parse
+root=Path(os.environ['BASE'])
+ids=[]
+for mode in ['live','mcp']:
+    here=Path(tempfile.mkdtemp(prefix='e3-'+mode+'-',dir=root/'target/night3'))
+    (here/'.git').mkdir()
+    for ext in ['world','director']:
+        shutil.copyfile('scenes/m4_handle.'+ext,here/('test.'+ext))
+    p=sp.Popen([root/'target/debug/eng',mode,'test.world'],cwd=here,text=True,stdin=sp.PIPE,stdout=sp.PIPE)
+    def rpc(method,args,n=None):
+        value={'jsonrpc':'2.0','method':method,'params':args}
+        if n is not None:value['id']=n
+        print(json.dumps(value),file=p.stdin,flush=True)
+        if n is not None:
+            reply=json.loads(p.stdout.readline())
+            assert reply['id']==n and 'result' in reply and not reply['result'].get('isError')
+            return reply['result']
+    def cmd(n,name,**kwargs):
+        if mode=='mcp':
+            return rpc('tools/call',{'name':name,'arguments':kwargs},n)['content'][0]['text'].splitlines()
+        print(name,*kwargs.values(),file=p.stdin,flush=True)
+        out=[]
+        for line in p.stdout:
+            out.append(line.strip())
+            if line.startswith(('error','ok tick')):return out
+        raise RuntimeError('No engine output')
+    try:
+        if mode=='mcp':
+            rpc('initialize',{'protocolVersion':'2025-06-18','capabilities':{},'clientInfo':{'name':'critic','version':'1'}},1)
+            rpc('notifications/initialized',{})
+        before=cmd(2,'status')[-1]
+        world=here/'test.world'
+        world.write_text(world.read_text().replace('22.anchor2 0 0.3 0','22.anchor2 0 0.03 0'))
+        r=cmd(3,'review',ticks=120)
+        assert before==r[-1]==cmd(4,'status')[-1]
+        get=lambda name:next(s[len(name)+1:] for s in r if s.startswith(name+' '))
+        ident=get('review'); ids.append(ident)
+        page=Path(get('page')); assert page.is_relative_to(here)
+        text=page.read_bytes();assert text.count(b'data:image/png;base64,')==242
+        assert b'eng decide' in text and b'~ 22.anchor2 0 0.3 0 -> 0 0.03 0' in text
+        url=urllib.parse.urlsplit(get('director'))
+        assert url.hostname=='127.0.0.1' and url.scheme=='http'
+        conn=http.client.HTTPConnection(url.hostname,url.port,timeout=10)
+        conn.request('GET',url.path)
+        response=conn.getresponse()
+        assert response.status==200 and response.read()==text
+        conn.close()
+    finally:
+        p.stdin.close();assert p.wait(timeout=10)==0
+    assert page.read_bytes()==text and not (here/'review/records').exists()
+    print(mode,ident,before,'unchanged, 242 frames match loopback and saved file after exit, eng decide available, no decision')
+assert ids[0]==ids[1]

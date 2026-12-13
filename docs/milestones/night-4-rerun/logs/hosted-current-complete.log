@@ -1,0 +1,40 @@
+150942188133 test (windows-latest) 8d3b7ed9daea85cf7c3b24e76ec698b2df34a083 27f90e1e8a794879475119536bfc73117837970af710bb86ef05caaa6c58ad97
+2026-12-13T05:33:39.1959146Z Grid, pointer menu, sound run and sound MCP. All 24 final responses and exits verified.
+2026-12-13T05:33:52.0061040Z 4 games, 17 scenarios, 34 processes. All outcomes and replays agree.
+2026-12-13T05:54:20.7081106Z lost balance on blow 6
+2026-12-13T05:54:20.7085003Z 610 N, tick 4151, contact Some(41), low 0.118, down 487/518, chest vz 3.05, stand None, final 0 ticks, peak speed last second 0.0003, peak fraction 0.9900, airborne 0, worst overlap 0.0050, gap 0.019886, joints true, hash 10f0817878334a42
+2026-12-13T05:54:20.7126698Z test result: FAILED. 3 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 28.22s
+2026-12-13T05:54:20.7218357Z error: test failed, to rerun pass `-p cli --test rise`
+150942188145 test (ubuntu-latest) 8d3b7ed9daea85cf7c3b24e76ec698b2df34a083 27b6a51e9fb1c29395db96b39153028c6a062fc997d9ef4930fec5df0aba86a3
+2026-12-13T05:20:51.5833420Z Grid, pointer menu, sound run and sound MCP. All 24 final responses and exits verified.
+2026-12-13T05:20:59.0502664Z 4 games, 17 scenarios, 34 processes. All outcomes and replays agree.
+2026-12-13T05:26:02.0196678Z lost balance on blow 6
+2026-12-13T05:26:02.0198535Z 610 N, tick 4151, contact Some(41), low 0.118, down 487/518, chest vz 3.05, stand None, final 0 ticks, peak speed last second 0.0003, peak fraction 0.9900, airborne 0, worst overlap 0.0050, gap 0.019886, joints true, hash 10f0817878334a42
+2026-12-13T05:26:02.0213864Z test result: FAILED. 3 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 22.07s
+2026-12-13T05:26:02.0274241Z error: test failed, to rerun pass `-p cli --test rise`
+150942188036 test (macos-latest) 8d3b7ed9daea85cf7c3b24e76ec698b2df34a083 75b18c05193c8b75e85bcd8568fdc5ab9d34ef59e7815b91aadd9f52f464e15b
+2026-12-13T05:16:52.3616160Z Grid, pointer menu, sound run and sound MCP. All 24 final responses and exits verified.
+2026-12-13T05:16:57.4082110Z 4 games, 17 scenarios, 34 processes. All outcomes and replays agree.
+2026-12-13T05:21:17.3512070Z lost balance on blow 6
+2026-12-13T05:21:17.3513690Z 610 N, tick 4151, contact Some(41), low 0.118, down 487/518, chest vz 3.05, stand None, final 0 ticks, peak speed last second 0.0003, peak fraction 0.9900, airborne 0, worst overlap 0.0050, gap 0.019886, joints true, hash 10f0817878334a42
+2026-12-13T05:21:17.3529440Z test result: FAILED. 3 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 18.68s
+2026-12-13T05:21:17.3536090Z error: test failed, to rerun pass `-p cli --test rise`
+150942187896 build-eng (ubuntu-latest, eng-linux-x86_64, target/eng-linux-x86_64.tar.gz) 8d3b7ed9daea85cf7c3b24e76ec698b2df34a083 bee90a86e288252978bd3cade1771b416614188d23a82ed8995a493028fb0674
+2026-12-13T05:19:38.7030448Z Grid, pointer menu, sound run and sound MCP. All 24 final responses and exits verified.
+2026-12-13T05:19:42.0433558Z Artifact eng-linux-x86_64 has been successfully uploaded! Final size is 49840007 bytes. Artifact ID is 16657652512
+150942188037 build-eng (windows-latest, eng-windows-x86_64, target/release/eng.exe) 8d3b7ed9daea85cf7c3b24e76ec698b2df34a083 3f93af1afe4f5bbb7996664098344dde47138378b879617689a097b1937b9ed7
+2026-12-13T05:31:47.2675198Z Grid, pointer menu, sound run and sound MCP. All 24 final responses and exits verified.
+2026-12-13T05:31:51.9275068Z Artifact eng-windows-x86_64 has been successfully uploaded! Final size is 39989790 bytes. Artifact ID is 16658592601
+150953560629 scale-match 8d3b7ed9daea85cf7c3b24e76ec698b2df34a083 6d045490cf222aeab364708dfb394f162a4554d2bfb5038a71a41143291f9b2c
+2026-12-13T05:54:32.0619178Z 500 bodies, all 601 hashes match across 3 traces
+2026-12-13T05:54:32.0620026Z 2000 bodies, all 601 hashes match across 3 traces
+2026-12-13T05:54:32.0620813Z 5000 bodies, all 601 hashes match across 3 traces
+2026-12-13T05:54:32.4385572Z brace-left, all 1801 hashes match across 3 traces
+2026-12-13T05:54:32.4387074Z brace-right, all 1801 hashes match across 3 traces
+Final result build-eng (ubuntu-latest, eng-linux-x86_64, target/eng-linux-x86_64.tar.gz) success
+Final result test (macos-latest) failure
+Final result build-eng (windows-latest, eng-windows-x86_64, target/release/eng.exe) success
+Final result test (windows-latest) failure
+Final result test (ubuntu-latest) failure
+Final result scale-match success
+hashes-windows-latest.zip sha256:e0a55177c59b588bf610782b419b4392dad53c5a48ee713d3535692a9c906838 12511 bytes, all 601 rows identical to Night 3, ending 600 bde7fe51b1c2f508

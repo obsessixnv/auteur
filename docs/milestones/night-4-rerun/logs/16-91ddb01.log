@@ -1,0 +1,50 @@
+Compiling cli v0.1.0 (<repo>/target/night4/e3/history/crates/cli)
+    Finished `test` profile [optimized + debuginfo] target(s) in 13.61s
+     Running unittests src/main.rs (target/debug/build/cli/ac233a60cdcd65fa/out/eng-ac233a60cdcd65fa)
+
+running 6 tests
+test highlight::tests::exact_windows_balance_events_and_motion_and_keep_the_earliest_tie ... ok
+test play::tests::the_default_controls_give_the_documented_actions ... ok
+test play::tests::keys_give_named_actions_to_player_1 ... ok
+test play::tests::what_is_written_down_reads_back_as_the_same_inputs ... ok
+test play::controller::gamepad_events_use_the_games_key_table_and_release_cleanly ... ok
+test highlight::tests::a_spawn_is_not_a_teleport_and_placing_a_body_is_visible_motion ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/film.rs (target/debug/build/cli/515280ba52401da2/out/film-515280ba52401da2)
+
+running 5 tests
+test a_highlight_needs_five_seconds_and_a_known_recording_length ... ok
+7/7 film frames differ from the collider and 7/7 hashes match
+test the_gltf_star_is_in_the_film_but_not_in_the_physics_hash ... ok
+test f2_drawing_does_not_change_one_hash ... ok
+test f2_the_same_film_twice_is_the_same_files ... ok
+recording 840 ticks hash b88c1607204771f7
+highlight ticks 337 to 636 inclusive, 300 frames, view 50
+28 new contacts, fastest body mean 9.523 m/s, peak 19.836 m/s
+
+test the_highlight_of_a_recording_contains_the_fall_at_the_original_ticks ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.22s
+
+     Running tests/play.rs (target/debug/build/cli/71803846181f4401/out/play-71803846181f4401)
+
+running 3 tests
+test without_a_display_play_says_so_and_opens_nothing ... ok
+host
+player 1 body 11 position [0.031999025, 0.4, -0.75]
+player 2 body 12 position [-0.039999396, 0.4, 0.75]
+outcome won 2
+ok tick 180 hash 722baad0e65f3c85
+join
+player 1 body 11 position [0.031999025, 0.4, -0.75]
+player 2 body 12 position [-0.039999396, 0.4, 0.75]
+outcome won 2
+ok tick 180 from host
+
+play: 5.081652608s
+test a_played_session_is_recorded_and_runs_again_to_the_same_world ... ok
+test two_windows_drive_their_own_bodies_and_end_on_the_hosts_outcome ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.42s

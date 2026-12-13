@@ -1,0 +1,21 @@
+from pathlib import Path
+import subprocess as sp,re,os
+logs=Path(os.environ['LOGDIR'])
+body=(logs/'windows.log').read_text()
+for which,ticks,game in [('pair',120,'local'),('odd',121,'local'),('hoist',330,'hoist'),('hoist2',600,'hoist'),('menu',150,'menu'),('topple',840,'topple')]:
+    block=body.split('start '+which+' ')[1].split('\nstart ')[0].split('\n$ target/debug/eng live')[0]
+    world,rules=('scenes/local.world','scenes/local_rules') if game=='local' else ('games/'+game+'/game.world','games/'+game+'/rules')
+    expected=re.findall(r'^(?:(?:host|join) 0 )?outcome (.*)$',block,re.M)
+    assert len(set(expected))==1 and len(expected)==(2 if game in ('local','hoist') else 1),expected
+    end=re.search(rf'ok tick {ticks} hash [a-f0-9]{{16}}',block).group()
+    rec=logs/(which+'.inputs')
+    replay=sp.check_output(['target/debug/eng','live',world,'--rules',rules,'--inputs',rec],input=f'step {ticks}\nstatus\nquit\n',text=True)
+    assert end in replay and ('outcome '+expected[0]) in replay
+    if game in ('local','hoist'):
+        assert f'ok tick {ticks} from host' in block
+    print(which,expected[0],end,'replay matches')
+    if game=='local':assert expected[0]=='won 2'
+    if which=='hoist':assert expected[0]=='lost 0'
+    if which=='hoist2':assert expected[0].startswith('won ')
+    if which=='menu':assert 'done 2'==expected[0] and '9d4b4939f74fe262' in replay
+    if which=='topple':assert 'b88c1607204771f7' in replay

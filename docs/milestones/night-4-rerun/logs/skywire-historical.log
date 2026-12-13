@@ -1,0 +1,18 @@
+duet       tick  180   pilots  2  1   rings 1   8be1e934cd81e5d3
+duet       tick  360   pilots -2 -1   rings 2   39b8b28e411b780f
+duet       tick  540   pilots  1  0   rings 3   0b5f67bc45621b5f
+duet       tick  720   pilots -1 -2   rings 4   1a1021c7daba2115
+duet       tick  900   pilots  2 -1   rings 5   e24f71d568d116af
+duet       tick 1080   pilots -2  1   rings 6   d6cbbff39755427d
+duet          won 6   hash d6cbbff39755427d
+keyboard      won 6   hash d6cbbff39755427d
+amber        lost 0   hash 5f669a99a34abb69
+blue         lost 0   hash 224b9a12ad31ac52
+idle         lost 0   hash 1c20968b209ad883
+late         lost 0   hash 5f669a99a34abb69
+partial      lost 5   hash 81ebf45534f8e3b8
+amber-finish lost 5   hash f2c24d733600ca90
+blue-finish  lost 5   hash 4e7b846603b1b810
+last         caught ring 1 with tick 179 input, lost 1 on the next beat
+hold         held, repeated and opposing keys respect the five stops
+All checks passed.

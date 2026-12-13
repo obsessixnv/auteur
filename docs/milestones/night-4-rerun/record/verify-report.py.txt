@@ -1,0 +1,22 @@
+from pathlib import Path
+import os,re,sys
+root=Path(os.environ['SCRATCH'])
+report=(root/'critic.md').read_text()
+rows=[line for line in report.splitlines() if re.match(r'^\| \d+\.',line)]
+assert [int(re.search(r'^\| (\d+)\.',line)[1]) for line in rows]==list(range(1,21))
+assert all(row.count('|')==4 for row in rows)
+if 'early' not in sys.argv:
+    assert not re.search(r'pending|working record|in progress|still running',report,re.I)
+print(len(rows),'numbered report rows')
+for file in ['critic.md','timings.md','commands.md']:
+    doc=(root/file).read_text()
+    links=re.findall(r'\]\(([^ )]+)\)',doc)
+    for link in links:
+        dest=(root/link)
+        assert dest.is_relative_to(root) and '..' not in Path(link).parts and dest.exists(),(file,link)
+    print(file,len(links),'local links resolve')
+codes=set(re.findall(r'(?<![a-z0-9])([a-f0-9]{16})(?![a-z0-9])',report))
+alltext='\n'.join(path.read_text(errors='replace') for path in (root/'logs').glob('*.log'))
+unseen=[code for code in codes if code not in alltext]
+print(len(codes),'distinct short hashes in the report, missing from logs',unseen)
+assert not unseen

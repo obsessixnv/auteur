@@ -1,0 +1,14 @@
+set -eu
+d=target/night3/render
+ref=docs/milestones/night-3-films/walk.mp4
+for name in mp4 png; do
+    if [ "$name" = mp4 ]; then
+        ins=(-i "$d/walk/film.mp4" -i "$d/feet/film.mp4")
+    else
+        ins=(-framerate 60 -i "$d/walk/tick_%06d.png" -framerate 60 -i "$d/feet/tick_%06d.png")
+    fi
+    echo "ffmpeg ${ins[*]} -filter_complex hstack=inputs=2 -c:v libx264 -pix_fmt yuv420p -crf 18"
+    ffmpeg -loglevel error -y "${ins[@]}" -filter_complex hstack=inputs=2 -an -c:v libx264 -pix_fmt yuv420p -crf 18 "$d/walk-from-$name.mp4"
+    sha256sum "$ref" "$d/walk-from-$name.mp4"
+    if cmp -s "$ref" "$d/walk-from-$name.mp4"; then echo "$name combined MP4 matches"; break; fi
+done

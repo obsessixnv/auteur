@@ -1,0 +1,18 @@
+hoist/solo tick 901 lost 0 2ed10e78a7684559 twice
+hoist/vertical tick 901 lost 0 b2ddca2963ad2ba1 twice
+hoist/drop tick 101 lost 0 5af545e6f83465be twice
+hoist/late tick 330 lost 0 d6e2a7315361ed14 twice
+hoist/session tick 600 won 369 7c0dd213b25bd358 twice
+hoist/duet tick 300 won 634 82e10191212dfc3e twice
+hoist/shared tick 300 won 634 82e10191212dfc3e twice
+crossfade/solve tick 260 won 10 1f24839d93c3bc6a twice
+crossfade/repeat tick 260 lost 22 a001019e59b983d1 twice
+crossfade/outside tick 265 open 9330398d3a9e87a7 twice
+echo/perfect tick 420 won 8 7ef0d59db15419fc twice
+echo/edges tick 420 won 8 bc114bcc037b19e0 twice
+echo/early tick 420 lost 0 994e872a998130de twice
+echo/late tick 420 lost 1 b160fb1c0779320c twice
+echo/wrong tick 420 lost 0 ff84e34988e9f5a7 twice
+sift/harvest tick 480 won 64 14f55939cf3453de twice
+sift/still tick 480 lost -80 0131d1f98eceafd7 twice
+4 games, 17 scenarios, 34 processes. All outcomes and replays agree.

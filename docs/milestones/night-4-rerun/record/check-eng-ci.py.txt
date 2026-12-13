@@ -1,0 +1,49 @@
+from pathlib import Path
+import os, sys, subprocess, tarfile, hashlib, yaml
+
+path = ".github/workflows/ci.yml"
+def load(s):
+    return yaml.load(s, Loader=yaml.BaseLoader)
+cfg = load(Path(path).read_text())
+base = load(subprocess.check_output(["git","-C",os.environ["PROJECT"],"show","4356891:"+path],text=True))
+assert cfg["on"] == base["on"] and sorted(cfg["on"]) == ["pull_request","push"]
+assert all(cfg["jobs"][k] == v for k,v in base['jobs'].items())
+assert set(cfg["jobs"]) == {*base["jobs"], "build-eng"}
+job = cfg['jobs']['build-eng']
+assert 'needs' not in job and job['permissions'] == {'contents':'read'}
+assert job['strategy']['fail-fast'] == 'false' and job['runs-on'] == '${{ matrix.os }}'
+include = job['strategy']['matrix']['include']
+assert [(r['os'],r['file'],r['artifact']) for r in include] == [
+    ('ubuntu-latest','target/eng-linux-x86_64.tar.gz','eng-linux-x86_64'),
+    ('windows-latest','target/release/eng.exe','eng-windows-x86_64')]
+steps = job['steps']
+actions = [s['uses'] for s in steps if 'uses' in s]
+assert actions == ['actions/checkout@v4','actions/setup-node@v4','actions/upload-artifact@v4']
+assert steps[0]["with"]["persist-credentials"] == 'false'
+assert steps[-1]["with"] == {'name':'${{ matrix.artifact }}', 'path':'${{ matrix.file }}', 'if-no-files-found':'error'}
+assert any(s.get('run') == 'cargo build --locked --release -p cli --bin eng' for s in steps)
+check = steps[-2]
+assert check['shell'] == 'bash' and check['env'] == {'PACKAGE':'${{ matrix.file }}'}
+script=check['run']
+subprocess.run(['bash','-n','-c',script],check=True)
+print('ci.yml: 2 existing jobs unchanged, 2 independent native builds, read-only repository access, upload paths verified')
+print('bash -n: packaged-program checks parsed')
+if sys.argv[1:] == ['linux']:
+    package = include[0]['file']
+    subprocess.run(['bash','-c',script],env=dict(os.environ,RUNNER_OS='Linux',PACKAGE=package),check=True)
+    with tarfile.open(package) as archive:
+        assert archive.getnames() == ['eng']
+        exe = archive.getmember('eng')
+        assert exe.isfile() and exe.mode & 0o111 == 0o111
+        print('archive:',exe.name,oct(exe.mode),exe.size,'bytes')
+    def digest(path):
+        with open(path,'rb') as f: return hashlib.file_digest(f,'sha256').hexdigest()
+    a,b = map(digest,['target/release/eng','target/eng-check/eng'])
+    assert a == b
+    lines = Path('target/eng-hashes.txt').read_text().splitlines()
+    assert len(lines) == 601
+    print(len(lines),'hashes matched, final tick and hash',lines[-1])
+    print("original and unpacked executable sha256",a)
+    print(package,"sha256",digest(package))
+else:
+    assert not sys.argv[1:]

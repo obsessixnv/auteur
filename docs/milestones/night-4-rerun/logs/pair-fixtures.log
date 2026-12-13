@@ -1,0 +1,27 @@
+$ printf step120 | eng live scenes/local.world --rules scenes/local_rules --inputs scenes/local_pair.log
+outcome won 2
+ok tick 120 hash eacaa3baea4d22c1
+world file scenes/local.world
+rule files scenes/local_rules
+rules cross
+bodies 4 joints 0 intents 0
+director's file scenes/local.director
+outcome won 2
+ok tick 120 hash eacaa3baea4d22c1
+$ printf step600 | eng live games/hoist/game.world --rules games/hoist/rules --inputs games/hoist/session.log
+outcome won 369
+ok tick 600 hash 7c0dd213b25bd358
+world file games/hoist/game.world
+rule files games/hoist/rules
+rules hoist
+bodies 10 joints 0 intents 0
+director's file games/hoist/game.director
+value docked 1
+value limit 900
+value p1 1
+value p2 1
+value seconds 7
+value speed 3
+button result "Docked" hovered false
+outcome won 369
+ok tick 600 hash 7c0dd213b25bd358

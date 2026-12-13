@@ -1,0 +1,6 @@
+set -eu
+mv target/night3/tape/historical target/night3/tape/historical-loaded
+rc=0
+python3 -u ../transcript.py historical > "$LOGDIR/tape-historical-repeat.log" 2>&1 || rc=$?
+grep -E 'film [0-9]+ |^image |matching replies|differences|^AssertionError' "$LOGDIR/tape-historical-repeat.log"
+exit "$rc"

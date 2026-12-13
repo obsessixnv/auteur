@@ -1,0 +1,9 @@
+65th cargo test --workspace --locked --no-fail-fast --lib -- state:: --nocapture
+exit 101 totals [2, 2, 0] ['state::critic_checks_after_sixty_five_unacknowledged_ticks', 'state::tests::lost_and_reordered_samples_do_not_poison_a_later_delta']
+retained ['65']
+64th cargo test --workspace --locked --no-fail-fast --lib -- state:: --nocapture
+exit 0 totals [4, 0, 0] []
+retained ['64']
+clean cargo test --workspace --locked --no-fail-fast --lib -- state:: --nocapture
+exit 0 totals [3, 0, 0] []
+retained []

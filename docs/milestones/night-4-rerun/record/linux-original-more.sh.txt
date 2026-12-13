@@ -1,0 +1,16 @@
+set -eu
+target="$SCRATCH/linux-original"
+cd "$target"
+if [ ! -e target/debug ]; then cp -a --reflink=always "$BASE/target/debug" target/debug; fi
+touch crates/*/src/*.rs
+export CARGO_BUILD_JOBS=2
+cargo fmt --all -- --check > "$LOGDIR/fmt-2a90592.log" 2>&1
+echo 'fmt passed'
+cargo tree --locked --offline -p cli --target x86_64-pc-windows-msvc > "$LOGDIR/windows-tree-2a90592.log" 2>&1 || { cat "$LOGDIR/windows-tree-2a90592.log"; }
+cargo check --locked -p store > "$LOGDIR/check-store-2a90592.log" 2>&1
+tail -n 2 "$LOGDIR/check-store-2a90592.log"
+cargo clippy --locked --workspace --all-targets > "$LOGDIR/clippy-2a90592.log" 2>&1
+grep -E '^warning:|Finished' "$LOGDIR/clippy-2a90592.log"
+cargo test --locked --workspace --all-targets --no-run > "$LOGDIR/all-targets-2a90592.log" 2>&1
+grep -E 'Finished' "$LOGDIR/all-targets-2a90592.log"
+grep -c 'Executable' "$LOGDIR/all-targets-2a90592.log"

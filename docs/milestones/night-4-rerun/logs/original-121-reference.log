@@ -1,0 +1,16 @@
+listening 127.0.0.1:34009
+host pid 657435 join pid 657483
+host 0 player 1 body 11 position [0.031999025, 0.4, -0.75]
+player 2 body 12 position [-0.008999802, 0.4, 0.75]
+outcome won 2
+ok tick 121 hash 272469b92e61fba9
+
+join 0 player 1 body 11 position [0.031999025, 0.4, -0.75]
+player 2 body 12 position [-0.008999802, 0.4, 0.75]
+outcome won 2
+ok tick 121 from host
+
+0 1 +x
+11 2 +x=-1
+32 1 -x
+52 2 -x

@@ -1,0 +1,57 @@
+from pathlib import Path
+import subprocess as sp,os,tomllib,hashlib,zipfile,tarfile,struct,io
+root=Path(os.environ['PROJECT'])
+hosted=Path(os.environ['HOSTED'])
+def git(*args):
+    return sp.check_output(['git','-C',root,*args]).decode()
+for rev in 'c294030 53f0768 6aaf31a bdc63a1 14c895e 92780ce 85209e9 5f29c35 7a32e58 4657f2a a5eb382 34885da 5a74a05 713b060 605f684 85c2ed9 4a382e5 c02ed05 91ddb01 ab29641 a84a080 4356891 2a90592 0d4bb01 f06d633'.split():
+    print(git('log','-1','--format=%H %s',rev).strip())
+for a,b,scope in [
+    ('4a382e5','c02ed05',['crates']),
+    ('c02ed05','f06d633',['games/crossfade','games/echo','games/hoist','games/sift','games/spread2.py']),
+    ('0d4bb01','f06d633',['crates','games','Cargo.toml','Cargo.lock','.github']),
+    ('14c895e','92780ce',['scenes/m1_chaos.scene'])]:
+    assert git('diff','--name-only',a,b,'--',*scope)==''
+    print(a,b,'identical',scope)
+for a,b in [('c294030','53f0768'),('2a90592','0d4bb01')]:
+    print(git('diff','--stat',a,b,'--','crates','games'))
+for a,b in [('85209e9','5f29c35'),('5f29c35','7a32e58'),('ab29641','a84a080')]:
+    def packages(rev):
+        return {(p['name'],p['version'],p.get('source')):p.get('dependencies',[]) for p in tomllib.loads(git('show',rev+':Cargo.lock'))['package']}
+    x,y=packages(a),packages(b)
+    print(a,b,len(x),len(y),'packages')
+    assert set(x)==set(y)
+    for p in x:
+        if x[p]!=y[p]: print('Changed edges',p,'added',set(y[p])-set(x[p]),'removed',set(x[p])-set(y[p]))
+print('Original guide sha256',hashlib.sha256(git('show','14c895e:docs/game-author.md').encode()).hexdigest())
+for osname in ['windows','ubuntu','macos']:
+    original=(hosted/(osname+'.txt')).read_text()
+    assert '2a90592' in original
+    report=(hosted/(osname+'-report.txt')).read_text()
+    assert 'f06d633' in report
+    assert '4 games, 17 scenarios, 34 processes. All outcomes and replays agree.' in report
+    if osname=='windows':
+        assert 'hoist' in original and 'subprocess.CalledProcessError' in original
+        assert 'The operation was canceled.' in report
+    else:
+        assert 'SKIPPED: this machine has no display for the two windows' in original
+        if osname=='ubuntu': assert 'no graphics adapter' in original
+        assert 'three_clients_at_100_ms_each_way ... FAILED' in report
+    for rev,log in [('2a90592',original),('f06d633',report)]:
+        print(osname,rev,'skips',log.count('SKIPPED:'))
+        for line in log.splitlines():
+            if any(key in line for key in ['three_clients_at_100_ms_each_way ... FAILED','The operation was canceled.','4 games, 17 scenarios','subprocess.CalledProcessError','this machine has no display for the two windows','sounds_are_listed_by_input_tick_over_cli_live_and_mcp has been running']):print(line)
+for osname in ['linux','windows']:
+    filename=hosted/('latest-'+osname+'-x86_64.zip')
+    with zipfile.ZipFile(filename) as z:
+        assert z.testzip() is None
+        print(filename.name,hashlib.sha256(filename.read_bytes()).hexdigest(),z.namelist(),'saved copy only')
+        if osname=='linux':
+            with tarfile.open(fileobj=io.BytesIO(z.read('eng-linux-x86_64.tar.gz'))) as t:
+                assert t.getnames()==['eng'] and t.getmember('eng').mode==0o755
+                print('eng',t.getmember('eng').size,'bytes mode 0755')
+        else:
+            exe=z.read('eng.exe')
+            off=struct.unpack_from('<L',exe,60)[0]
+            assert exe[:2]==b'MZ' and exe[off:off+4]==b'PE\x00\x00' and struct.unpack_from('<H',exe,off+4)[0]==0x8664
+            print('PE x86-64',len(exe))

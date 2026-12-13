@@ -1,0 +1,11 @@
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.84s
+player 2 body 12 position [-0.0019992813, 0.4, 0.75]
+outcome won 2
+ok tick 180 hash cbbd9d5e32dcd9a3
+player 2 body 12 position [-0.0019992813, 0.4, 0.75]
+outcome won 2
+ok tick 180 from host
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.32s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.57s
+totals [13, 0, 0] skipped 0

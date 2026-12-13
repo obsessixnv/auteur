@@ -1,0 +1,33 @@
+Compiling cli v0.1.0 (<repo>/target/night4/e3/target/night3/mutations/repo/crates/cli)
+    Finished `test` profile [optimized + debuginfo] target(s) in 4.45s
+     Running unittests src/main.rs (<repo>/target/night4/e3/target/debug/build/cli/0e8a6fc667f57ac3/out/eng-0e8a6fc667f57ac3)
+
+running 2 tests
+
+thread 'play::tests::what_is_written_down_reads_back_as_the_same_inputs' (1445234) panicked at crates/cli/src/play.rs:315:13:
+assertion `left == right` failed: tick 4
+  left: Input { held: {(1, "power"): 20, (2, "aim"): 110} }
+ right: Input { held: {(1, "power"): 20, (2, "aim"): -3} }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test play::tests::keys_give_named_actions_to_player_1 ... ok
+test play::tests::what_is_written_down_reads_back_as_the_same_inputs ... FAILED
+
+failures:
+
+failures:
+    play::tests::what_is_written_down_reads_back_as_the_same_inputs
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p cli --bin eng`
+     Running tests/play.rs (<repo>/target/night4/e3/target/debug/build/cli/4c081ed562278230/out/play-4c081ed562278230)
+
+running 2 tests
+test without_a_display_play_says_so_and_opens_nothing ... ok
+play: 5.131778475s
+test a_played_session_is_recorded_and_runs_again_to_the_same_world ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.54s
+
+error: 1 target failed:
+    `-p cli --bin eng`

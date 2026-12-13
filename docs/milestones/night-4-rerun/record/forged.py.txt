@@ -1,0 +1,46 @@
+from pathlib import Path
+import tempfile,subprocess as sp,shutil,json
+base=Path.cwd()
+here=Path(tempfile.mkdtemp(prefix='e3-forged-',dir=base/'target/night3'))
+(here/'.git').mkdir()
+world=here/'test.world'
+director=here/'test.director'
+orig=(base/'scenes/m4_handle.world').read_text()
+pending=(base/'scenes/m4_handle.director').read_text()
+world.write_text(orig);director.write_text(pending)
+forged=pending.replace("30.anchor2 0 0.03 0","30.anchor2 0 0.3 0").replace("31.intent touch 4 5","31.intent touch 3 4")
+assert sum(a!=b for a,b in zip(forged.splitlines(),pending.splitlines()))==2
+def cmd(p,q):
+    print(q,file=p.stdin,flush=True)
+    lines=[]
+    for ln in p.stdout:
+        lines.append(ln.strip())
+        if ln.startswith(('ok tick','error')):break
+    print(q,'\n'+'\n'.join(lines))
+    return lines
+def start():
+    return sp.Popen([base/'target/debug/eng','live','test.world'],cwd=here,text=True,stdin=sp.PIPE,stdout=sp.PIPE)
+p=start()
+try:
+    before=cmd(p,'status')
+    q=start()
+    try:comparisons=[cmd(q,'judge 120') for i in range(2)]
+    finally:q.stdin.close();assert q.wait(timeout=10)==0
+    world.write_text('30.anchor2 0 0.3 0\n31.intent touch 3 4\n'+orig)
+    assert 'is the director' in cmd(p,'judge 120')[-1]
+    assert cmd(p,'status')==before
+    world.write_text(orig)
+    director.write_text(forged)
+    for i,offset in enumerate(['0.2749','0.2650']):
+        after=cmd(p,'judge 120')
+        assert after[:6]==comparisons[i][:6] and after[-1]==comparisons[i][-1]
+        assert after[-2]=='judges: 4 pass, 4 fail' and comparisons[i][-2]=='judges: 4 pass, 2 fail'
+        assert any('FAIL contact_distance 30: worst '+offset in s for s in after)
+        print('all six readings and hash match control for interval',i+1)
+finally:p.stdin.close();assert p.wait(timeout=10)==0
+new=start()
+try:
+    changed=cmd(new,'judge 120')
+    assert all('FAIL director' not in s for s in changed)
+    print('new session accepts changed opening director values')
+finally:new.stdin.close();assert new.wait(timeout=10)==0

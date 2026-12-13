@@ -1,0 +1,485 @@
+Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+   Compiling cli v0.1.0 (<repo>/target/night4/e3/target/night3/mutations/repo/crates/cli)
+   Compiling net v0.1.0 (<repo>/target/night4/e3/target/night3/mutations/repo/crates/net)
+   Compiling mcp v0.1.0 (<repo>/target/night4/e3/target/night3/mutations/repo/crates/mcp)
+   Compiling judges v0.1.0 (<repo>/target/night4/e3/target/night3/mutations/repo/crates/judges)
+   Compiling script v0.1.0 (<repo>/target/night4/e3/target/night3/mutations/repo/crates/script)
+    Finished `test` profile [optimized + debuginfo] target(s) in 46.52s
+     Running unittests src/main.rs (<repo>/target/night4/e3/target/debug/build/cli/0e8a6fc667f57ac3/out/eng-0e8a6fc667f57ac3)
+
+running 2 tests
+test play::tests::keys_give_named_actions_to_player_1 ... ok
+test play::tests::what_is_written_down_reads_back_as_the_same_inputs ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/film.rs (<repo>/target/night4/e3/target/debug/build/cli/f49f5232d800adc2/out/film-f49f5232d800adc2)
+
+running 2 tests
+test f2_drawing_does_not_change_one_hash ... ok
+test f2_the_same_film_twice_is_the_same_files ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.70s
+
+     Running tests/m1.rs (<repo>/target/night4/e3/target/debug/build/cli/a1f229ac11447f15/out/m1-a1f229ac11447f15)
+
+running 5 tests
+test t4_cross_machine ... ok
+test a_cold_fork_is_a_new_timeline ... ok
+test t1_repeat ... ok
+test t3_fork ... ok
+test t2_resume ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.25s
+
+     Running tests/m2.rs (<repo>/target/night4/e3/target/debug/build/cli/b13c1b2ada1dccff/out/m2-b13c1b2ada1dccff)
+
+running 4 tests
+test m2_the_diff_shows_only_that_value ... ok
+error <repo>/target/night4/e3/target/tmp/m2_incomplete.world: incomplete world file: the last line must be `world.complete`
+error <repo>/target/night4/e3/target/tmp/m2_incomplete.world: incomplete world file: the last line must be `world.complete`
+error <repo>/target/night4/e3/target/tmp/m2_incomplete.world: incomplete world file: the last line must be `world.complete`
+test m2_a_bad_change_is_rejected_and_the_world_goes_on ... ok
+test m2_empty_or_cut_off_world_is_refused_without_losing_state ... ok
+m2_a_0: engine sync and first tick in 4.952976ms
+m2_b_0: engine sync and first tick in 4.247187ms
+m2_a_60: engine sync and first tick in 8.903034ms
+m2_b_60: engine sync and first tick in 10.40279ms
+test m2_a_changed_value_updates_the_running_world ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.76s
+
+     Running tests/m3.rs (<repo>/target/night4/e3/target/debug/build/cli/404988e78f98a691/out/m3-404988e78f98a691)
+
+running 4 tests
+error drive.ts:2: mutable outside state near 'let i = 0;'. State outside a rule is forbidden. Store it in world values.
+error ../../../../../../tmp/eng-rules-1343638/ts/drive.ts(1,37): error TS2304: Cannot find name 'Date'.
+test m3_refused_files_preserve_both_rules_and_world_in_the_running_session ... ok
+engine reload and first tick in 276.573301ms
+test m3_runs_with_rules_repeat_and_match_the_recorded_hashes ... ok
+test m3_a_rule_file_with_an_error_is_rejected_and_the_old_rules_go_on ... ok
+test m3_a_one_line_rule_change_is_running_within_a_second ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.72s
+
+     Running tests/m4.rs (<repo>/target/night4/e3/target/debug/build/cli/c90602e5d187faea/out/m4-c90602e5d187faea)
+
+running 7 tests
+test m4_a_tolerance_in_the_world_file_is_refused ... ok
+test m4_the_judges_show_the_fault_and_prove_the_fix_over_mcp ... ok
+pass joint_limits 20: worst 0.0000 rad at tick 1, tolerance 0.01 rad, measured at 120 of 120 ticks
+pass joint_limits 21: worst 0.0000 rad at tick 1, tolerance 0.01 rad, measured at 120 of 120 ticks
+pass joint_limits 22: worst 0.0095 m at tick 1, tolerance 0.01 m, measured at 120 of 120 ticks
+FAIL contact_distance 30: worst 0.2749 m at tick 1, tolerance 0.02 m, measured at 120 of 120 ticks
+FAIL mesh_gaps 31: worst 0.2377 m at tick 1, tolerance 0.01 m, measured at 120 of 120 ticks
+pass foot_sliding 32: worst 0.0003 m/s at tick 2, tolerance 0.05 m/s, measured at 119 of 120 ticks
+FAIL director 30.anchor2: the file says 0 0.3 0, approved is 0 0.03 0
+FAIL director 31.intent: the file says touch 3 4, approved is touch 4 5
+judges: 4 pass, 4 fail
+ok tick 120 hash c3b6cbe851fc5ec9
+test m4_two_forged_lines_cannot_turn_a_missed_grip_into_a_pass ... ok
+test m4_live_and_mcp_give_the_same_answers ... ok
+test m4_a_fixed_value_is_refused_and_another_fix_is_taken ... ok
+test m4_a_changed_tolerance_is_shown_by_the_judges_and_fails_the_run ... ok
+test f2_film_over_mcp_gives_pictures_an_agent_can_read ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.65s
+
+     Running tests/m5.rs (<repo>/target/night4/e3/target/debug/build/cli/65bfd378dd96ce91/out/m5-65bfd378dd96ce91)
+
+running 1 test
+test m5_a_review_page_holds_the_change_both_drawn_films_and_the_judges_numbers ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.70s
+
+     Running tests/play.rs (<repo>/target/night4/e3/target/debug/build/cli/4c081ed562278230/out/play-4c081ed562278230)
+
+running 2 tests
+test without_a_display_play_says_so_and_opens_nothing ... ok
+play: 4.83976435s
+test a_played_session_is_recorded_and_runs_again_to_the_same_world ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.17s
+
+     Running tests/spread.rs (<repo>/target/night4/e3/target/debug/build/cli/384f4d48a610bfd0/out/spread-384f4d48a610bfd0)
+
+running 5 tests
+test the_games_use_the_api_and_not_workarounds ... ok
+test menu_moves_a_cursor_and_sets_switches ... ok
+test grid_takes_one_cell_per_turn_and_counts_the_turns ... ok
+test chase_is_won_by_steering_and_lost_by_standing_still ... ok
+test topple_scores_a_strong_shot_and_not_a_weak_one ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.91s
+
+     Running unittests src/lib.rs (<repo>/target/night4/e3/target/debug/build/judges/95f8e248e29f6430/out/judges-95f8e248e29f6430)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/judges.rs (<repo>/target/night4/e3/target/debug/build/judges/1f8695b8bf4d1af1/out/judges-1f8695b8bf4d1af1)
+
+running 9 tests
+test a_judge_with_no_samples_has_no_evidence_and_fails ... ok
+test contact_distance_is_the_distance_between_the_anchor_points ... ok
+pass joint_limits 20: worst 0.0000 rad at tick 1, tolerance 0.01 rad, measured at 240 of 240 ticks
+pass joint_limits 21: worst 0.0000 rad at tick 1, tolerance 0.01 rad, measured at 240 of 240 ticks
+pass joint_limits 22: worst 0.0095 m at tick 1, tolerance 0.01 m, measured at 240 of 240 ticks
+FAIL contact_distance 30: worst 0.2749 m at tick 1, tolerance 0.02 m, measured at 240 of 240 ticks
+FAIL mesh_gaps 31: worst 0.2377 m at tick 1, tolerance 0.01 m, measured at 240 of 240 ticks
+pass foot_sliding 32: worst 0.0003 m/s at tick 2, tolerance 0.05 m/s, measured at 239 of 240 ticks
+test the_planted_fault_is_seen_by_the_judges_that_should_see_it ... ok
+test judges_take_no_numbers_in_the_settle_window ... ok
+test foot_sliding_is_the_speed_over_the_ground_while_touching ... ok
+test mesh_gaps_is_the_distance_between_the_surfaces ... ok
+test judging_does_not_change_the_world ... ok
+reported angular velocity about the arm's long axis: 2.416335 rad/s
+pass foot_sliding 9: worst 0.0438 m/s at tick 323, tolerance 0.05 m/s, measured at 299 of 300 ticks
+test foot_sliding_is_measured_from_positions_not_from_reported_velocity ... ok
+FAIL joint_limits 500: worst 0.0573 rad at tick 92, tolerance 0.01 rad, measured at 600 of 600 ticks
+FAIL joint_limits 501: worst 0.0403 rad at tick 89, tolerance 0.01 rad, measured at 600 of 600 ticks
+FAIL joint_limits 502: worst 0.0205 rad at tick 98, tolerance 0.01 rad, measured at 600 of 600 ticks
+FAIL joint_limits 503: worst 0.0396 rad at tick 115, tolerance 0.01 rad, measured at 600 of 600 ticks
+FAIL joint_limits 504: worst 0.0338 rad at tick 115, tolerance 0.01 rad, measured at 600 of 600 ticks
+pass joint_limits 505: worst 0.0046 rad at tick 96, tolerance 0.01 rad, measured at 600 of 600 ticks
+FAIL joint_limits 506: worst 0.0584 rad at tick 88, tolerance 0.01 rad, measured at 600 of 600 ticks
+FAIL joint_limits 507: worst 0.0505 rad at tick 85, tolerance 0.01 rad, measured at 600 of 600 ticks
+FAIL joint_limits 508: worst 0.0416 rad at tick 96, tolerance 0.01 rad, measured at 600 of 600 ticks
+FAIL joint_limits 509: worst 0.0320 rad at tick 96, tolerance 0.01 rad, measured at 600 of 600 ticks
+FAIL joint_limits 510: worst 0.0459 rad at tick 95, tolerance 0.01 rad, measured at 600 of 600 ticks
+pass joint_limits 511: worst 0.0000 rad at tick 95, tolerance 0.01 rad, measured at 600 of 600 ticks
+pass joint_limits 512: worst 0.0036 m at tick 74, tolerance 0.01 m, measured at 600 of 600 ticks
+pass joint_limits 513: worst 0.0036 m at tick 73, tolerance 0.01 m, measured at 600 of 600 ticks
+pass joint_limits 514: worst 0.0035 m at tick 73, tolerance 0.01 m, measured at 600 of 600 ticks
+pass joint_limits 515: worst 0.0033 m at tick 73, tolerance 0.01 m, measured at 600 of 600 ticks
+pass joint_limits 516: worst 0.0027 m at tick 73, tolerance 0.01 m, measured at 600 of 600 ticks
+pass joint_limits 517: worst 0.0001 m at tick 236, tolerance 0.01 m, measured at 600 of 600 ticks
+test joint_limits_is_how_far_past_its_limits_a_joint_is ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.57s
+
+     Running tests/settle.rs (<repo>/target/night4/e3/target/debug/build/judges/efbe4f1666a1c469/out/settle-efbe4f1666a1c469)
+
+running 1 test
+cold fork of a world at rest or moving; numbers against the same world not forked
+world            fork at  last tick >10% tol  worst/tol  last tick +5 mm/s  worst extra speed
+m4_handle              1                   0      0.000                  0  0.0000 m/s
+m4_handle              5                   0      0.000                  0  0.0000 m/s
+m4_handle             20                   0      0.000                  0  0.0000 m/s
+m4_handle             60                   0      0.000                  0  0.0008 m/s
+m4_handle            120                   0      0.000                  0  0.0008 m/s
+m4_handle            300                   0      0.000                  0  0.0008 m/s
+m4_handle            600                   0      0.000                  0  0.0008 m/s
+m4_handle fixed        1                   0      0.000                  0  0.0000 m/s
+m4_handle fixed        5                   0      0.000                  0  0.0000 m/s
+m4_handle fixed       20                   0      0.000                  0  0.0000 m/s
+m4_handle fixed       60                   0      0.000                  0  0.0008 m/s
+m4_handle fixed      120                   0      0.000                  0  0.0008 m/s
+m4_handle fixed      300                   0      0.000                  0  0.0008 m/s
+m4_handle fixed      600                   0      0.000                  0  0.0008 m/s
+m4_reach               1                   0      0.000                  0  0.0000 m/s
+m4_reach               5                   0      0.000                  0  0.0000 m/s
+m4_reach              20                   0      0.000                  0  0.0008 m/s
+m4_reach              60                   0      0.000                  0  0.0008 m/s
+m4_reach             120                   0      0.000                  0  0.0008 m/s
+m4_reach             300                   0      0.000                  0  0.0008 m/s
+m4_reach             600                   0      0.000                  0  0.0008 m/s
+m4_reach fixed         1                   0      0.000                  0  0.0000 m/s
+m4_reach fixed         5                   0      0.000                  0  0.0000 m/s
+m4_reach fixed        20                   0      0.000                  0  0.0000 m/s
+m4_reach fixed        60                   0      0.000                  0  0.0006 m/s
+m4_reach fixed       120                   0      0.000                  0  0.0008 m/s
+m4_reach fixed       300                   0      0.000                  0  0.0008 m/s
+m4_reach fixed       600                   0      0.000                  0  0.0008 m/s
+stack of 10          120                   0      0.045                 18  0.0771 m/s   last tick a judge is over tolerance in the fork: 0 (ticks with a number over 0.01 in the unforked run: 0)
+stack of 10          300                   0      0.045                 18  0.0771 m/s   last tick a judge is over tolerance in the fork: 0 (ticks with a number over 0.01 in the unforked run: 0)
+stack of 10          600                   0      0.045                 18  0.0771 m/s   last tick a judge is over tolerance in the fork: 0 (ticks with a number over 0.01 in the unforked run: 0)
+stack of 10         1200                   0      0.045                 18  0.0771 m/s   last tick a judge is over tolerance in the fork: 0 (ticks with a number over 0.01 in the unforked run: 0)
+m1 chaos              60                 240      1.558                194  3.1421 m/s   last tick a judge is over tolerance in the fork: 232 (ticks with a number over 0.01 in the unforked run: 75)
+m1 chaos             150                 239      0.662                197  1.7343 m/s   last tick a judge is over tolerance in the fork: 238 (ticks with a number over 0.01 in the unforked run: 36)
+m1 chaos             300                   0      0.000                  0  0.0003 m/s   last tick a judge is over tolerance in the fork: 97 (ticks with a number over 0.01 in the unforked run: 12)
+m1 chaos             600                   0      0.000                  0  0.0000 m/s   last tick a judge is over tolerance in the fork: 196 (ticks with a number over 0.01 in the unforked run: 4)
+
+an edit to a world at rest; numbers against a world that had the value from tick 0, at the same age
+edit                          at   ticks until every judge passes and stays  worst/tol in ticks 1..  peak speed
+m4_handle 22.anchor2 0 0.03 0       120  last fail at tick   2  peak 14.558 m/s at tick 1, last tick over 0.05 m/s 17
+m4_handle 22.anchor2 0 0.03 0       300  last fail at tick   2  peak 14.558 m/s at tick 1, last tick over 0.05 m/s 17
+m4_handle 22.anchor2 0 0.03 0       600  last fail at tick   2  peak 14.558 m/s at tick 1, last tick over 0.05 m/s 17
+m4_reach 20.limits -2 0.5          120  last fail at tick   2  peak 3.663 m/s at tick 1, last tick over 0.05 m/s 6
+m4_reach 20.limits -2 0.5          300  last fail at tick   2  peak 3.663 m/s at tick 1, last tick over 0.05 m/s 6
+m4_reach 20.limits -2 0.5          600  last fail at tick   2  peak 3.663 m/s at tick 1, last tick over 0.05 m/s 6
+m4_reach 5.position 0.3 1.72 0.6   120  last fail at tick   3  peak 6.872 m/s at tick 3, last tick over 0.05 m/s 17
+m4_reach 5.position 0.3 1.72 0.6   300  last fail at tick   3  peak 6.872 m/s at tick 3, last tick over 0.05 m/s 17
+m4_reach 5.position 0.3 1.72 0.6   600  last fail at tick   3  peak 6.872 m/s at tick 3, last tick over 0.05 m/s 17
+test settle_window ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.32s
+
+     Running unittests src/lib.rs (<repo>/target/night4/e3/target/debug/build/kernel/0077db62ea87fff8/out/kernel-0077db62ea87fff8)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/capture.rs (<repo>/target/night4/e3/target/debug/build/kernel/c94928c68269fc51/out/capture-c94928c68269fc51)
+
+running 5 tests
+test scene_text_round_trips ... ok
+test snapshot_at_tick_0_is_the_scene ... ok
+test a_cold_fork_starts_a_new_timeline_at_its_tick ... ok
+test a_world_rebuilt_from_body_state_alone_diverges ... ok
+test restored_world_tracks_the_original ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.11s
+
+     Running tests/edit.rs (<repo>/target/night4/e3/target/debug/build/kernel/0453f2caffb39a79/out/edit-0453f2caffb39a79)
+
+running 7 tests
+test edit_text_round_trips ... ok
+moved 0.020000003 m in the tick of the push
+test a_body_that_is_placed_is_there_whenever_it_is_placed ... ok
+moved 0.049238436 m in the tick of the push
+test a_sleeping_body_that_is_pushed_moves_in_that_tick ... ok
+test an_edit_wakes_a_sleeping_body ... ok
+ball height 4 -> 7
+test moving_a_fixed_body_wakes_the_sleeping_bodies_tied_to_it ... ok
+test a_transaction_with_one_bad_edit_changes_nothing ... ok
+test an_edit_changes_the_world_and_a_snapshot_carries_it ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.03s
+
+     Running tests/experiment.rs (<repo>/target/night4/e3/target/debug/build/kernel/06bfc70d8a610e44/out/experiment-06bfc70d8a610e44)
+
+running 1 test
+chaos epoch   0:  3142 ticks/s, last 600 ticks: mean speed 0.28213 m/s, peak 10.0843 m/s, top y 14.0000
+chaos epoch 600:  3136 ticks/s, last 600 ticks: mean speed 0.28269 m/s, peak 10.0843 m/s, top y 14.0000
+chaos epoch  60:  1520 ticks/s, last 600 ticks: mean speed 0.28520 m/s, peak 11.9457 m/s, top y 14.0000
+chaos epoch  10:   634 ticks/s, last 600 ticks: mean speed 0.29077 m/s, peak 11.9457 m/s, top y 14.0000
+chaos epoch   1:   107 ticks/s, last 600 ticks: mean speed 0.29016 m/s, peak 11.9457 m/s, top y 14.0000
+stack epoch   0: 14603 ticks/s, last 600 ticks: mean speed 0.00214 m/s, peak 0.0056 m/s, top y 9.4889
+stack epoch 600: 13750 ticks/s, last 600 ticks: mean speed 0.00151 m/s, peak 0.0991 m/s, top y 9.4886
+stack epoch  60:  6446 ticks/s, last 600 ticks: mean speed 0.00361 m/s, peak 0.0999 m/s, top y 9.4886
+stack epoch  10:  1686 ticks/s, last 600 ticks: mean speed 0.01684 m/s, peak 0.0963 m/s, top y 9.4879
+stack epoch   1:   177 ticks/s, last 600 ticks: mean speed 0.00022 m/s, peak 0.0003 m/s, top y 0.5000
+test epoch_cost ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 33.71s
+
+     Running tests/values.rs (<repo>/target/night4/e3/target/debug/build/kernel/44ed1ead984e6b48/out/values-44ed1ead984e6b48)
+
+running 9 tests
+test an_input_reads_back_from_its_text ... ok
+test the_input_log_holds_named_actions_per_player ... ok
+test bad_values_views_and_outcomes_are_refused ... ok
+test a_scene_with_values_views_and_an_outcome_reads_back_the_same ... ok
+test a_value_must_be_declared_before_it_is_set ... ok
+test the_hash_covers_values_and_the_outcome_but_not_views ... ok
+test each_player_drives_the_body_the_world_gives_them ... ok
+test snapshots_and_forks_carry_values_views_and_the_outcome ... ok
+test touching_is_what_the_physics_found_in_the_last_step ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+     Running unittests src/lib.rs (<repo>/target/night4/e3/target/debug/build/mcp/51807276853f41b2/out/mcp-51807276853f41b2)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (<repo>/target/night4/e3/target/debug/build/net/d16cf5e519e79d4a/out/net-d16cf5e519e79d4a)
+
+running 1 test
+worst error relative to the sample (plus 64): 0.0588
+test platform::tests::every_sample_survives_the_voice_format ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/link.rs (<repo>/target/night4/e3/target/debug/build/net/a554f1dda2d0fbc9/out/link-a554f1dda2d0fbc9)
+
+running 1 test
+[(0, "from the client 0"), (1, "from the client 1"), (2, "from the client 2"), (3, "from the client 3"), (4, "from the client 4"), (5, "from the client 5"), (6, "from the client 6"), (7, "from the client 7"), (8, "from the client 8"), (9, "from the client 9")]
+[(1, "from the host 0"), (2, "from the host 1"), (3, "from the host 2"), (4, "from the host 3"), (5, "from the host 4"), (6, "from the host 5"), (7, "from the host 6"), (8, "from the host 7"), (9, "from the host 8"), (10, "from the host 9")]
+test lines_go_both_ways_in_order ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.21s
+
+     Running tests/m5.rs (<repo>/target/night4/e3/target/debug/build/net/e3817cac6a9481d7/out/m5-e3817cac6a9481d7)
+
+running 3 tests
+perfect link: 231 compared, worst 0.00008889818 m
+test on_a_perfect_link_the_prediction_is_exact ... ok
+test clients_are_told_what_changes_in_the_world ... ok
+others [0.009535275, 0.001310642, 0.0074640587] m, own [0.032266535, 0.035322707, 0.0015497463] m, own with a moving body near [1.0456393, 0.68415153, 1.4007092e-6] m, own after the shove 0.70773566 m, compared (23244, 1367, 442, 90), 4 events
+test clients_show_the_hosts_world_and_cannot_change_it ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.56s
+
+     Running tests/platform.rs (<repo>/target/night4/e3/target/debug/build/net/fb5eeddb66f7ade6/out/platform-fb5eeddb66f7ade6)
+
+running 7 tests
+lobby 1 is full: all 4 seats are taken
+test no_voice_is_no_frames_and_a_closed_microphone_sends_nothing ... ok
+test a_room_has_four_seats_and_the_fifth_player_is_refused ... ok
+test when_the_host_leaves_the_member_who_joined_first_hosts ... ok
+player 9 is not in a lobby with player 1
+test lines_reach_every_member_once_and_in_order_while_voice_is_being_lost ... ok
+listener 2: VoiceCount { heard: 50, lost: 0, late: 0 }, 39.6 dB, 439 Hz
+listener 3: VoiceCount { heard: 50, lost: 0, late: 0 }, 39.6 dB, 439 Hz
+speaker 1 alone 36.2 dB, speaker 2 alone 36.2 dB
+listener 4: VoiceCount { heard: 50, lost: 0, late: 0 }, 39.6 dB, 439 Hz
+pitches 298 Hz and 698 Hz
+voice step: median 561ns, longest 11.181µs
+the mix against speaker 1 alone: 0.0 dB
+test two_speakers_are_heard_apart_and_mixed ... ok
+test a_second_of_voice_is_heard_whole_by_every_listener ... ok
+VoiceCount { heard: 43, lost: 7, late: 0 }, 50 frames played
+test a_lost_frame_of_voice_is_silence_and_the_rest_is_in_place ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (<repo>/target/night4/e3/target/debug/build/render/dd8684e68b1f3157/out/render-dd8684e68b1f3157)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/render.rs (<repo>/target/night4/e3/target/debug/build/render/d1dac9439f7acf00/out/render-d1dac9439f7acf00)
+
+running 5 tests
+adapter: NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04)
+test a_picture_shows_the_bodies_where_they_are ... ok
+rows of sky under the hand at tick 180: 56 before the fix, 0 after
+test the_film_shows_the_hand_off_the_bar_and_then_on_it ... ok
+test a_picture_shows_the_colours_and_labels_of_the_world_file ... ok
+test drawing_does_not_change_the_world ... ok
+test the_same_world_gives_the_same_pictures_twice ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.61s
+
+     Running unittests src/lib.rs (<repo>/target/night4/e3/target/debug/build/script/1ef4e954cecc8db8/out/script-1ef4e954cecc8db8)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/bench.rs (<repo>/target/night4/e3/target/debug/build/script/8525a2e90dcdac71/out/bench-8525a2e90dcdac71)
+
+running 1 test
+physics alone: 842 us per tick (first 600 ticks)
+first context in this process 71.27 ms
+
+rules                                 load ms     first us      tick us
+1 rule, reads 1 body                  138.233        702.1        21.01
+1 rule, pushes 1 body                 140.630        448.6        40.75
+1 rule, reads all 123 bodies          137.047        786.4        42.92
+100 rules, each reads 1 body          169.800       3136.1       131.42
+1 rule, 20 000 steps of math          147.218       5042.2      1946.36
+test runtime ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 21.43s
+
+     Running tests/math.rs (<repo>/target/night4/e3/target/debug/build/script/ce3b2065dcc0de78/out/math-ce3b2065dcc0de78)
+
+running 4 tests
+test only_exact_math_functions_are_the_engines_own ... ok
+test the_hosts_math_keeps_javascripts_edge_cases ... ok
+test the_power_operator_goes_through_the_hosts_pow ... ok
+math bits: 0 of 24 functions differ from the recorded bits:
+test math_functions_give_the_recorded_bits_on_every_machine ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.18s
+
+     Running tests/rules.rs (<repo>/target/night4/e3/target/debug/build/script/5b426d59661a0688/out/rules-5b426d59661a0688)
+
+running 16 tests
+../../../../../tmp/no_date_out/ts/clock.ts(2,14): error TS2304: Cannot find name 'Date'.
+../../../../../tmp/no_date_out/ts/clock.ts(2,25): error TS2304: Cannot find name 'Date'.
+../../../../../tmp/no_date_out/ts/clock.ts(3,21): error TS2304: Cannot find name 'Date'.
+test the_type_checker_has_no_date_constructor_or_date_type ... ok
+test type_errors_are_reported_with_file_and_line ... ok
+test rules_see_the_world_and_run_in_name_order ... ok
+test rules_read_what_a_body_is_and_what_touches ... ok
+test rules_see_the_view_the_outcome_and_what_each_player_holds ... ok
+rule "endless" exceeded its 250 ms budget
+test rule_files_share_code_through_reference_lines ... ok
+test commands_are_applied_in_a_fixed_order_whatever_order_the_rules_run_in ... ok
+test an_endless_rule_is_interrupted_by_name_without_committing_the_tick ... ok
+test bad_rule_files_do_not_load ... ok
+test rules_read_and_set_named_values ... ok
+test a_rule_that_fails_leaves_the_world_as_it_was ... ok
+test a_typescript_rule_matches_the_kernels_own_bit_for_bit ... ok
+test rules_place_turn_stop_add_and_remove_bodies ... ok
+test a_world_with_values_replays_forks_and_restores_the_same ... ok
+test outside_state_is_refused_when_the_set_loads_including_shared_files ... ok
+test rules_give_the_recorded_world_and_snapshots_carry_their_work ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.21s
+
+     Running unittests src/lib.rs (<repo>/target/night4/e3/target/debug/build/store/4ffe62d241bd103d/out/store-4ffe62d241bd103d)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/store.rs (<repo>/target/night4/e3/target/debug/build/store/ea264fa2389e3bcc/out/store-ea264fa2389e3bcc)
+
+running 13 tests
+test bad_files_are_rejected_with_the_line ... ok
+test a_changed_value_label_or_colour_is_one_line_of_the_diff ... ok
+test an_intent_that_names_one_body_twice_is_refused ... ok
+test bad_values_labels_and_colours_are_refused_with_the_line ... ok
+test the_end_marker_must_be_a_line_on_its_own_at_the_end ... ok
+test values_labels_colours_and_players_are_data_in_the_world_file ... ok
+test edits_add_and_remove_things_in_a_valid_order ... ok
+test lines_may_come_in_any_order_with_comments ... ok
+test world_file_round_trips ... ok
+test intents_anchors_and_tolerances_are_only_in_the_directors_file ... ok
+test fixed_lines_mark_values_of_the_world_file ... ok
+test a_view_is_data_in_the_world_file ... ok
+test one_changed_line_is_one_change ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+   Doc-tests judges
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests kernel
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests mcp
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests net
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests render
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests script
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests store
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
