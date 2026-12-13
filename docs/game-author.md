@@ -307,6 +307,35 @@ rule("bell", w => {
 
 Every call plays once. The host plays for both windows during local multiplayer. Calls in a failed tick produce no sound. Requesting an undeclared name fails the tick in a world file. Windowless commands list each request in order, for example `sound 15 bell` means the rule saw `world.tick === 15`. Films are silent. See [the two-note example](../scenes/sound/) and [its generator](../scenes/sound/make.py).
 
+### Dust and sparks
+
+Use `w.effect("dust", point)` or `w.effect("sparks", point, normal)`
+inside a rule. The point is in metres. The optional direction points
+away from the surface and defaults to up. A wall on the right could
+use `{x:-1, y:0, z:0}`. Each call starts a burst on the next frame.
+Dust lasts up to 42 ticks and sparks up to 27. No particle can push
+a body. More than eight calls across all rules in one tick or a zero
+direction fails that tick.
+
+A resting body stays in contact for many ticks. Save the previous
+contact in a world value such as `value.down 0` so one landing
+produces one burst. For a ball numbered 10 on floor 4 at height zero,
+use the following rule.
+
+```ts
+rule("land", w => {
+  const down = w.touching(10,4);
+  if (down && !w.value("down")) {
+    const {x,z} = w.body(10)!.position;
+    w.effect("dust", {x,y:0,z});
+  }
+  w.set("down", Number(down));
+});
+```
+
+`status` lists each active burst with its starting tick, kind, point
+and direction. See [both drops](../scenes/effects/rules/drop.ts).
+
 **Sharing code between games.** Every file of the rules directory sees the top-level names of the others. To use a file from outside the directory, name it in the first lines of a rule file:
 
 ```ts

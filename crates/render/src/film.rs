@@ -62,7 +62,7 @@ impl Film {
         let start = Instant::now();
         let path = self.dir.join(format!("tick_{tick:06}.png"));
         self.renderer
-            .frame(scene, bodies, view, labels, looks)?
+            .frame(scene, bodies, view, labels, looks.into().at_tick(tick))?
             .save(&path)?;
         let took = start.elapsed();
         self.spent += took;

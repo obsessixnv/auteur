@@ -16,6 +16,7 @@ use kernel::{BodyState, Scene};
 
 /// What the window shows in a frame.
 pub struct Shown {
+    pub tick: u64,
     /// What the world is made of, with its values.
     pub scene: Scene,
     /// Where every body is, in the order of their IDs.
@@ -84,6 +85,7 @@ fn frame(world: &mut World) {
             &shown.bodies,
             &shown.view,
             crate::Looks {
+                tick: Some(shown.tick),
                 colours: &shown.colours,
                 roughness: Some(&shown.roughness),
                 models: Some(&shown.models),

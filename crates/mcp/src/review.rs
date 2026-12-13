@@ -100,7 +100,14 @@ fn side(
         let scene = kernel.structure();
         // A rule may have moved the view.
         let now = (scene.views.iter().find(|v| v.id == view.id)).unwrap_or(view);
-        let png = (renderer.frame(scene, &bodies, now, &world.labels, world)?).png()?;
+        let png = (renderer.frame(
+            scene,
+            &bodies,
+            now,
+            &world.labels,
+            render::Looks::from(world).at_tick(kernel.tick()),
+        )?)
+        .png()?;
         seen.write(&png);
         Ok(format!("\"data:image/png;base64,{}\"", base64(&png)))
     };

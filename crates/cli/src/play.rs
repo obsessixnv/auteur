@@ -204,6 +204,7 @@ fn shown(
         None => format!("{name}: tick {}", tick),
     };
     Ok(render::Shown {
+        tick,
         scene,
         bodies,
         view: seen,

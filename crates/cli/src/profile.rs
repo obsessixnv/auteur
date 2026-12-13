@@ -119,7 +119,7 @@ fn draw(args: &Args, ticks: u64, frames: u64, hash: u64) -> Result<()> {
         &bodies,
         scene.views.first().unwrap_or(&fallback),
         &world.labels,
-        &world,
+        render::Looks::from(&world).at_tick(game.kernel.tick()),
     )?;
     let mut sample = Vec::new();
     for t in 0..ticks {
@@ -137,7 +137,7 @@ fn draw(args: &Args, ticks: u64, frames: u64, hash: u64) -> Result<()> {
             &bodies,
             scene.views.first().unwrap_or(&fallback),
             &world.labels,
-            &world,
+            render::Looks::from(&world).at_tick(game.kernel.tick()),
         )?;
         sample.push(start.elapsed());
     }

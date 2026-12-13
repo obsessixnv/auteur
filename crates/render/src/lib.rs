@@ -34,15 +34,26 @@ pub use store::{Colours, Label, View};
 
 /// The body visuals for a single frame, without any change to the physics.
 pub struct Looks<'a> {
+    tick: Option<u64>,
     colours: &'a Colours,
     roughness: Option<&'a store::Roughness>,
     models: Option<&'a Models>,
     skins: Option<&'a store::skin::Skins>,
 }
 
+impl Looks<'_> {
+    /// Simulation tick for a direct draw of a scene with active effects.
+    /// Films and play windows supply this automatically.
+    pub fn at_tick(mut self, tick: u64) -> Self {
+        self.tick = Some(tick);
+        self
+    }
+}
+
 impl<'a> From<&'a Colours> for Looks<'a> {
     fn from(colours: &'a Colours) -> Self {
         Self {
+            tick: None,
             colours,
             roughness: None,
             models: None,
@@ -53,6 +64,7 @@ impl<'a> From<&'a Colours> for Looks<'a> {
 impl<'a> From<&'a store::World> for Looks<'a> {
     fn from(w: &'a store::World) -> Self {
         Self {
+            tick: None,
             colours: &w.colours,
             roughness: Some(&w.roughness),
             models: Some(&w.models),
@@ -80,6 +92,7 @@ struct Drawn {
 }
 
 mod controls;
+mod effects;
 mod film;
 mod letters;
 mod play;
@@ -206,6 +219,7 @@ pub(crate) struct Stage {
     ink: Handle<StandardMaterial>,
     controls: controls::Layer,
     skins: skin::Layer,
+    effects: effects::Layer,
 }
 
 impl Renderer {
@@ -328,7 +342,11 @@ impl Renderer {
         looks: impl Into<Looks<'a>>,
     ) -> Result<Picture> {
         let world = self.app.world_mut();
-        self.stage.place(world, scene, bodies, view, looks.into());
+        let looks = looks.into();
+        if !scene.effects.is_empty() && looks.tick.is_none() {
+            return Err("give Looks::at_tick for a scene with active effects".into());
+        }
+        self.stage.place(world, scene, bodies, view, looks);
         self.stage.write(
             world,
             scene,
@@ -438,6 +456,7 @@ impl Stage {
             ink,
             controls: controls::Layer::new(world),
             skins: skin::Layer::default(),
+            effects: effects::Layer::default(),
         }
     }
 
@@ -459,6 +478,8 @@ impl Stage {
             ..default()
         });
 
+        self.effects
+            .draw(world, &scene.effects, looks.tick.unwrap_or_default());
         let covered = self.skins.draw(world, bodies, &looks);
         let mut seen = Vec::new();
         for (body, state) in scene.bodies.iter().zip(bodies) {
