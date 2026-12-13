@@ -1,5 +1,6 @@
 """Independent geometry and timing check of the parade, including both bells."""
 import math
+import re
 from routes import Flight, build, WIN
 from bindings import terms
 from build import SOURCE
@@ -54,11 +55,36 @@ def check_limits(data):
     return xy,box,sphere
 
 
+def check_view(game, data):
+    # This course uses a fixed-height camera looking along -Z. The
+    # winch instruction and the lower controls occupy different rows.
+    src=(game/"rules/parade.ts").read_text()
+    view=float(data["9000.view"][0])
+    _,eye_y,eye_z=map(float,data["9000.position"])
+    focal=180/math.tan(math.radians(view)/2)
+    def bottom(i):
+        _,y,z=map(float,data[f"{i}.position"])
+        kind,*axes=data[f"{i}.shape"]
+        half=float(axes[0]) if kind=="ball" else float(axes[1])/2
+        return 180+focal*(eye_y-y+half)/(eye_z-z)
+    def control(name):
+        match=re.search(r'button\("'+name+r'",[^{}]+\{x: \d+, y: (\d+), width: \d+, height: (\d+)\}',src)
+        assert match,name
+        return int(match[1]),int(match[2])
+    tip,h=control("tip")
+    lower=min(control(k)[0] for k in ("pilot","winch","result"))
+    gaps=(tip-max(bottom(i) for i in range(40,47)),lower-tip-h,
+          lower-max(bottom(i+j) for i in BELLS for j in range(5)))
+    print("Basket to hint, hint to controls, clapper to controls (px)",[round(x,3) for x in gaps])
+    assert min(gaps)>=3, "the instructions or controls cover the basket or the bell"
+
+
 def inspect(flight):
     data=fields(flight.game)
     earlier=fields(SOURCE/"game")
     altered={k for k in data.keys()|earlier.keys() if data.get(k)!=earlier.get(k)}
     assert altered == {f"{i+j}.position" for i in BELLS for j in range(5)}
+    check_view(flight.game,data)
     xy,box,sphere=check_limits(data)
     bx,by=box(40)
     r=sphere(10)

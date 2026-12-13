@@ -47,6 +47,7 @@ def parade(text):
         ('"FANFARE"', '"BELL RUN"'),
         ("W TO LAUNCH  -  CLEAR ALL 5 GATES INTACT", "W LAUNCH - CLEAR ROOFS AND FLY UNDER BRIDGES"),
         ("CATCH BELLS WITH THE BASKET FOR A BONUS", "REEL UP FOR ROOFS - LOWER TO RING BOTH BELLS"),
+        ('y: 280, width: 542, height: 28', 'y: 296, width: 542, height: 28'),
         ('hit === 1 ?', 'hit === 4 ? "LOST! LOWER THE BASKET TO RING THE BELL" :\n      hit === 1 ?'),
         ('        w.sound("bell");\n      }', MISS),
         ('!hit && gates === 5 &&', '!hit && gates === 5 && bells === 2 &&'),
