@@ -66,6 +66,17 @@ python3 -B docs/milestones/night-4-authors/score.py first
 
 Set `ENG` to an absolute executable path to use a different local build.
 The revision and guide digest for each author are in `start.json`.
+For a second line of evidence, `bindings.py first` checks the recorded
+actions against the key tables and the pointer and text input ranges.
+It silences each member of each winning run, leaving the other inputs
+alone. A victory that survives a missing participant needs investigation.
+This static check cannot establish keyboard comfort or detect every
+physically impossible key combination.
+
+On a machine with a display, `windows.py first` opens real play windows
+for the winning and losing logs and replays the resulting recordings.
+It directs sound to the local ALSA null device on Linux. Each command
+also accepts any subset of room numbers after the batch name.
 For a new experiment use a new batch of rooms. For example, before the
 first invitation in a clean workspace, run
 
