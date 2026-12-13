@@ -1,11 +1,12 @@
 # Ten games with every launch counted
 
-[Sentences](../strict-briefs.txt) · [Trial design](../../../decisions/0086-first-launches.md) · [Objections](challenges.md) · [Command output](d5.txt) · [Earlier experiment](../new/README.md)
+[Sentences](../strict-briefs.txt) · [Trial design](../../../decisions/0086-first-launches.md) · [Objections](challenges.md) · [Original output](d5.txt) · [Critic and retest](review.txt) · [Earlier experiment](../new/README.md)
 
 **Failed the stricter target.** Eight of ten first authors demonstrated
-both endings on their first two launches. Nine were required. One of
-the eight let a balloon rope pass through two solid bridges. That leaves
-at most **seven** credible first attempts. All ten authors eventually
+both endings on their first two launches. Nine were required.
+The balloon rope could pass through two bridges and the first quartet
+charged two mistakes for a single late note. That leaves at most
+**six** credible first attempts. All ten authors eventually
 demonstrated both endings. The median time to the first recorded pair
 was 302.24 seconds. The clock includes reading the guide and trying
 changes. It stops before the later checks described below.
@@ -16,8 +17,9 @@ changes. It stops before the later checks described below.
 
 The title opens the controls. Seconds include both outcomes on the
 earliest proven build. Ticks and scores refer to the **submitted**
-files. In 09 and 10 only the independent inspection certified the
-submission. Each sheet shows the opening and middle of the winning
+files. The original delivery tapes for [01](01/inspection.json),
+[09](09/inspection.json) and [10](10/inspection.json) failed. The
+links show independent checks of those files. Each sheet shows the opening and middle of the winning
 route above both endings. Each film plays through the win.
 
 | Game | First two starts | Seconds | Win tick, score | Loss tick, score | Evidence |
@@ -27,7 +29,7 @@ route above both endings. Each film plays through the win.
 | [03 · Petal Press](03/NOTES.md) | Startup error | 309.41 | 502, 3 | 502, 1 | [Film](03/win.mp4) · [Ends](03/endings.png) · [Game](03/game/) · [Tape](03/wire.jsonl) · [Starts](03/attempts.jsonl) · [Proof](03/score.json) |
 | [04 · Fanfare](04/NOTES.md) | Pair, shortcut | 295.05 | 1160, 600 | 599, 250 | [Film](04/win.mp4) · [Ends](04/endings.png) · [Game](04/game/) · [Tape](04/wire.jsonl) · [Starts](04/attempts.jsonl) · [Proof](04/score.json) |
 | [05 · Galewatch](05/NOTES.md) | Pair | 272.21 | 474, 18 | 390, 14 | [Film](05/win.mp4) · [Ends](05/endings.png) · [Game](05/game/) · [Tape](05/wire.jsonl) · [Starts](05/attempts.jsonl) · [Proof](05/score.json) |
-| [06 · Clockwork Quartet](06/NOTES.md) | Pair | 354.71 | 1202, 32 | 922, 17 | [Film](06/win.mp4) · [Ends](06/endings.png) · [Game](06/game/) · [Tape](06/wire.jsonl) · [Starts](06/attempts.jsonl) · [Proof](06/score.json) |
+| [06 · Clockwork Quartet](06/NOTES.md) | Pair, double miss | 354.71 | 1202, 32 | 922, 17 | [Film](06/win.mp4) · [Ends](06/endings.png) · [Game](06/game/) · [Tape](06/wire.jsonl) · [Starts](06/attempts.jsonl) · [Proof](06/score.json) |
 | [07 · Sunfall](07/NOTES.md) | Pair | 264.36 | 667, 19 | 763, 16 | [Film](07/win.mp4) · [Ends](07/endings.png) · [Game](07/game/) · [Tape](07/wire.jsonl) · [Starts](07/attempts.jsonl) · [Proof](07/score.json) |
 | [08 · Soup Stop](08/NOTES.md) | Pair | 317.93 | 1091, 3 | 1800, 2 | [Film](08/win.mp4) · [Ends](08/endings.png) · [Game](08/game/) · [Tape](08/wire.jsonl) · [Starts](08/attempts.jsonl) · [Proof](08/score.json) |
 | [09 · Vault 9](09/NOTES.md) | Pair | 391.97 | 441, 2 | 531, 0 | [Film](09/win.mp4) · [Ends](09/endings.png) · [Game](09/game/) · [Tape](09/wire.jsonl) · [Starts](09/attempts.jsonl) · [Proof](09/score.json) |
@@ -56,25 +58,32 @@ printf 'step 897\nstatus\nquit\n' | eng live game.world --rules rules --inputs w
    revised guide alone.
 2. **Was the main action real?** The [mechanic tests](../mechanics.py)
    inspect positions, resources, timing and alternative inputs. They
-   reject the first Fanfare. All ten submissions passed those particular
-   probes. [The before and after pictures](04/truss.png) show the same
+   reject both versions of Fanfare and the first quartet. In Fanfare,
+   player two can stop after one 0.35 second press. Two upward
+   presses can even earn every point. The submitted version did fix
+   the bridge. [The before and after pictures](04/truss.png) show the same
    input at tick 445. On the left the line cuts the bridge. On the
    right the first collision ends the trip.
-3. **Did the authors certify their final files?** Eight passed.
+3. **Did the authors certify their final files?** Seven passed.
    [The parser at dispatch](../../../decisions/0086-first-launches.md#replay-parser-correction-after-dispatch)
-   gave seven because it misread `outer_error` as a command failure.
-   Vault 9 added `test.log` and Bell Tower added `replay_check.log`
-   during the last winning run. Both remain rejected. The separate
-   [inspection](../delivery.py) gave a fresh MCP server and a fresh live
-   process only the game and one replay at a time. Both outcomes,
-   scores, ticks and hashes matched each delivery's last status.
+   misread `outer_error` as a command failure. Correcting it brought
+   the count from seven to eight. [Checking through exit](../../../decisions/0088-complete-evidence.md)
+   caught one more edit. Last Light added `check.log` after the first
+   loss reply. Vault 9 added `test.log` and Bell Tower added
+   `replay_check.log` before their winning status. All three remain
+   rejected. The separate [inspection](../delivery.py) gave a fresh
+   MCP server and a fresh live process only the game and one replay
+   at a time. All fourteen terminal statuses on these six routes
+   matched, including Vault 9's different hashes at 441 and 510.
 4. **Could the recordings be played back visibly?** All forty window
    runs matched the recorded states. Two-player games also matched
    between separate host and guest processes, including each held
    action. The [picture test](../pictures.py) compared all 36,667
    pictures twice on this machine, including tick zero. All matched.
    Nine [review soundtracks](../../../decisions/0087-review-sound.md)
-   used 223 cues in total. Galewatch requested none. Scripts checked
+   used 223 cues in total. Galewatch requested none. Fresh films
+   matched all ten archived video streams, including their half-second
+   reading pauses. Scripts checked
    input mappings and recordings. This gives no measure of how easily
    a person could play by eye or hear an audio device.
 
@@ -120,9 +129,11 @@ example and reloads the original failed inputs in temporary folders.
 d=docs/milestones/night-4-authors
 python3 -B "$d"/timing.py strict
 python3 -B "$d"/openings.py strict       # exits 1, first two launches below target
-python3 -B "$d"/score.py strict          # exits 1, two final tapes rejected
+python3 -B "$d"/score.py strict          # exits 1, three final tapes rejected
 python3 -B "$d"/delivery.py
-python3 -B "$d"/mechanics.py             # exits 1, first balloon build
+python3 -B "$d"/endpoints.py
+python3 -B "$d"/mechanics.py             # exits 1, both balloons and first quartet
+python3 -B "$d"/review_audio.py --verify
 python3 -B "$d"/check_guide.py
 python3 -B "$d"/bell_timing.py
 ```

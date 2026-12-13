@@ -19,3 +19,19 @@ main mechanic. Keep all author submissions unedited.
 | 08 | The game credits orders on a timer. | Check the actual transfers, ingredients and recipes, then interrupt each cook in turn. |
 | 09 | The lock gives away letters or accepts an incorrect word. | Evaluate the position and letter clues independently, including a repeated letter and the guess limit. |
 | 10 | Launching the ball is enough to light all the bells. | Compare the ball path to the bells and the drains and test a launch with the flippers disabled by input. |
+
+## Added by the independent critic
+
+- In 04, let player two finish the entire job before the first roof.
+  With the pilot's original recording, one 20-tick haul loses at
+  the last roof. A 21-tick haul wins. Two short upward presses
+  even collect both bonus bells. The primary route is legal and
+  both players are necessary, yet the crew can leave early.
+- In 06, strike just after two notes expire. The game should only
+  spend two of the four allowed mistakes. The first version charges
+  four. The submission charges two.
+- In 08, let each cook in turn stop acting after the first recipe.
+  Both replays should lose. They do, with a single order served.
+
+The [updated probes](../mechanics.py) and [results](review.txt) preserve
+the failures separately from the original measurement.

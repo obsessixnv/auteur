@@ -234,6 +234,33 @@ def room04(g):
     # Both hands matter even when the first obstacle can be cleared.
     assert g.run(g.without("haul","lower"))["result"] == "lost"
     assert g.run(g.without("heat","vent"))["result"] == "lost"
+    # A member who lets go before the first gate should not earn
+    # a cooperative win. Keep every action of the other player.
+    pilot = [(int(t), p, key) for t,p,key in terms(g.game/"win.log") if p == "1"]
+    idle_wins = []
+    for held in (20, 21, 39):
+        keys = sorted(pilot + [(61,"2","+haul"), (61+held,"2","-haul")])
+        log = "".join(f"{t} {seat} {key}\n" for t,seat,key in keys)
+        stopped, finish = g.observe(log, [61+held+1, 1160], (10, 40)).values()
+        assert stopped[10,"position"][0] < 6 and stopped["gates"] == 0
+        assert stopped["line"] == finish["line"]
+        assert finish["bells"] == 0
+        print("P2 hauls once for", held, "ticks then leaves.",
+              finish["outcome"], finish["score"], finish["hash"], flush=True)
+        if finish["outcome"] == "won":
+            idle_wins.append(held)
+    if idle_wins:
+        g.failures.append(f"P2 can leave before the first obstacle after one press of {idle_wins} ticks.")
+        print("FAIL", g.stage, g.failures[-1], flush=True)
+    keys = sorted(pilot + [(61,"2","+haul"), (79,"2","-haul"),
+                           (915,"2","+haul"), (934,"2","-haul")])
+    entirely_up = "".join(f"{t} {seat} {key}\n" for t,seat,key in keys)
+    result = g.run(entirely_up)
+    print("Two hauls, no lowering.", result["result"], result["score"], result["hash"],
+          "same state as the recorded win", result["hash"] == g.winner["state"], flush=True)
+    if result["result"] == "won" and result["bells"] == 2:
+        g.failures.append("Two upward presses earn both bells without lowering.")
+        print("FAIL", g.stage, g.failures[-1], flush=True)
     # Place the canopy above the bridge and let out enough rope to put
     # the basket under it. The bridge should stop this attempt.
     detour = """60 1 +heat
@@ -347,6 +374,20 @@ def room06(g):
         assert s["result"] == "lost" and s["misses"] == 4 and s["hits"] < 2
     print("32 approaching notes within", round(max(distance), 3),
           "px. Sound matches every strike. 100 and 150 BPM. Held chord and 300 ms delay lost.")
+    # Press the first drum and wood 11 ticks after the centre of
+    # each timing window. The original wood is already two ticks
+    # late. Preserve both key durations and the remaining 30 strikes.
+    delays = {192:203, 197:208, 230:239, 235:244}
+    assert [t for t,_ in keys if t in delays] == list(delays)
+    log = "".join(f"{delays.get(t,t)} 1 {key}\n" for t,key in keys)
+    before, first, second, end = g.observe(log, [203,204,240,1202]).values()
+    assert before["misses"] == 0 and before["hits"] == 0
+    misses = [int(s["misses"]) for s in (first,second)]
+    print("Two notes each 11 ticks late. Misses", misses, "ending", end["outcome"],
+          end["score"], end["hash"], flush=True)
+    if misses != [1,2] or end["outcome"] != "won" or end["hits"] != 30 or end["misses"] != 2:
+        g.failures.append("Two late notes must cost exactly two misses.")
+        print("FAIL", g.stage, g.failures[-1], flush=True)
 
 
 def room07(g):
@@ -435,6 +476,16 @@ def room08(g):
         assert result["result"] == "lost" and result["served"] == 0
     print("six 48-tick preps, six moving tray catches, three exact recipes. A 47-tick portion stayed put.",
           "Wrong pot lost. Interrupting either cook served zero.")
+    # Let both cooks help with the first recipe, then remove the
+    # future actions of either cook at a point with all keys up.
+    for missing in ("1","2"):
+        log = "".join(f"{t} {p} {key}\n" for t,p,key in terms(g.game/"win.log")
+                      if int(t) < 669 or p != missing)
+        early, late = g.observe(log, [678, 1800]).values()
+        print("Cook", missing, "stops after the first recipe.",
+              int(early["served"]), "served at tick 678,", late["outcome"], late["score"], late["hash"])
+        assert early["served"] == 1 and early["outcome"] == "playing"
+        assert late["outcome"] == "lost" and late["served"] < 3
 
 
 def room09(g):

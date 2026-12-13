@@ -57,6 +57,10 @@ copy in `target` and the author checks directory in `PYTHONPATH`.
 
 ## Inspecting a delivery after a failed author tape
 
+[0088](0088-complete-evidence.md) extends the check through process
+exit. It also disqualified room 01's delivery. The earlier measurement
+below records the first two rejections.
+
 Keep the original score and the corrected replay parser's score. In
 rooms 09 and 10 the author added a scratch log beside a running
 verification. This caused an edit record before the final winning

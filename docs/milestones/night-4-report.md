@@ -11,8 +11,8 @@
 **D5 has two readings.** The original [one-author trial](../decisions/0070-unseen.md) passed.
 The extra [first two launches test](../decisions/0086-first-launches.md)
 **failed**. Eight of ten new rooms showed both outcomes immediately.
-One of those eight also had a shortcut through a bridge in that build.
-See [the stricter count](night-4-authors/strict/README.md).
+A bridge shortcut and double-counted missed notes leave at most six
+credible first attempts. See [the stricter count](night-4-authors/strict/README.md).
 
 Started on 13 December 2026 on `night/4`, from `night/3` at `f06d633`.
 The original cutoff of 09:00 Europe/Prague, 08:00 UTC, is a checkpoint after the director asked to keep going. Game traffic stays on this machine. Only the working branch goes to the existing Git remote.
@@ -2555,6 +2555,9 @@ new 10/10 cold replay pairs, median 289.35 s
 
 ### Round 9 · Ten fresh authors
 
+These are the initial results before the [round 9 review](#independent-review-of-round-9).
+The review found an additional delivery edit and a second early gameplay failure.
+
 **D5, stricter follow-up. Failed.** All ten invitations used the same
 engine, guide and commit. Each author was alone with a different
 [unseen sentence](night-4-authors/strict-briefs.txt), the guide and MCP.
@@ -2674,3 +2677,91 @@ can be tiny. The longest side must still reach a centimetre after all
 scale factors. Running those examples against the original failures
 changed no author evidence. Undo by restoring the guide from
 `3e2824b`. Neither the game engine nor the director's scores changed.
+
+### Independent review of round 9
+
+A fresh critic read only `3e4acbb..44830e3`. They ranked **Fanfare's
+cooperation** weakest. [Review output and replays](night-4-authors/strict/review.txt)
+cover the following findings. The [archive](night-4-authors/strict/README.md)
+keeps the original submissions.
+
+**One player can leave. Failed.** Keep the pilot's original inputs.
+Hold haul from tick 61 to 82. Player two finishes before the first
+obstacle and the team still wins. The extra tick between a loss and a
+win gives just enough clearance. The critic's second route hauls
+from 61 to 79 and 915 to 934. It never lowers the basket. Both
+bells still ring and the state hash at the finish is identical to
+the intended winning route. This is a counterexample to inferring
+the quality of play from an ending hash. The [mechanic tests](night-4-authors/mechanics.py)
+now fail on both balloon revisions. The same objection to Soup Stop
+failed. Let either cook stop after the first recipe and the other
+one cannot finish a second order.
+
+**Can two late taps spend four mistakes?** Yes in the first
+Clockwork Quartet. Move the first drum and wood notes to 203 and
+239, eleven ticks late, and release at 208 and 244. The first
+build loses with four misses. The submission wins with 30 hits and
+two misses. This reduces the first two launches that survived
+the objections from seven to **six**. The raw launch count is still
+eight. The 9/10 target remains failed.
+
+```text
+python3 -B docs/milestones/night-4-authors/mechanics.py
+P2 hauls once for 20 ticks then leaves. lost 400 e6137bcc47db2832
+P2 hauls once for 21 ticks then leaves. won 500 67e1ea92231c3472
+Two hauls, no lowering. won 600 8dd67ae2d8078282 same state as the recorded win True
+Two notes each 11 ticks late. Misses [2, 4] ending lost 0 48d0797e7b98298b
+Two notes each 11 ticks late. Misses [1, 2] ending won 30 7e319707ed57bd37
+20 revisions checked, 3 failed
+exit 1
+```
+
+**Can a transcript keep credit after most replies disappear?**
+The previous scorer accepted room 01's first winning channel with
+every reply but number 15 removed. It also accepted a one-tick
+request in place of a 395-tick step. [0088](../decisions/0088-complete-evidence.md)
+checks the full message exchange and cumulative tick through exit.
+A separate cold process matched the hashes at 509 tool observations.
+The two roles share a channel when the earliest build was also
+submitted. Undo the new scoring method for comparisons by reading
+the original output at `44830e3`.
+
+**Which status and which exit?** The gallery used the first
+terminal status. I had described that as the last. For example,
+Vault 9 won at tick 441 but kept running through tick 510. Both
+hashes and the intermediate one now have independent MCP and live
+replays. Room 01 added an extra log after reporting its loss but
+before the process exited. Its delivery now joins 09 and 10 as
+rejected. All six routes still matched at each of their fourteen
+terminal statuses when inspected separately. **Seven** author
+delivery tapes pass. This is independent of which games worked
+at first launch.
+
+The same new check found an already documented late render error
+in Chimney Dash in the earlier repeat group. Preserve the
+[old reference](night-4-authors/repeat/07/score-before-review.json)
+and select the later clean proof in the same original tape. The
+first pair, game, recording, tick, score and state agree. The new
+final proof time is 280.79 seconds. No author was recalled. All
+three earlier batches still have ten clean pairs.
+
+**Could another game's pictures pass the soundtrack check?**
+The critic spliced Last Light pictures into a Bell Tower film
+with genuine cues. The old check accepted it. [0087](../decisions/0087-review-sound.md)
+now compares the entire video stream against an independent render
+before and after mixing, including the silent branch. Reproduced
+all 7,668 frames in the ten review clips and matched the opening,
+middle and ending samples to their sheets. Both wrong-game tests
+now reject the substitutions. Undo by using the silent output from
+`films.py` and omitting the review copy.
+
+```text
+test_exchange.py before   Ran 2 tests, FAILED (failures=8)
+test_exchange.py after    Ran 4 tests, OK
+test_openings.py          Ran 2 tests, OK
+score.py strict           strict 7/10 cold replay pairs, exit 1
+delivery.py               Three deliveries remain uncertified. All six submitted routes matched through the last status.
+endpoints.py              38 distinct channels. 509 observations including repeated roles {'status': 187, 'film': 184, 'step': 138}
+test_review_audio.py      Ran 3 tests in 25.355s, OK
+review_audio.py --verify  10 380 frames unchanged, 7 cues, correlations 0.999960 0.999983 569feb7a2266adbd8665aa054c707dbe35d6d3a28e1935f8124223e3e09b9976
+```

@@ -234,9 +234,10 @@ a new human player understands a game.
 [Ten further sentences](strict-briefs.txt) · [Test fixed in advance](../../decisions/0086-first-launches.md)
 
 The [fourth trial](strict/README.md) fell short. Eight games proved
-both results immediately. One had a bridge collision shortcut. The
-[output](strict/d5.txt) preserves the counterexample, the two startup
-errors and the two later deliveries rejected for edits during play.
+both results immediately. One had a bridge collision shortcut. Another double-counted misses.
+The [original output](strict/d5.txt) and [independent review](strict/review.txt)
+preserve both startup errors, the three deliveries with an edit
+before exit and the six credible first attempts that remain.
 
 This additional diagnostic includes a process started without an
 input file. A preview is useful but cannot prove both endings. No
