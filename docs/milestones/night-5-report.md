@@ -5,7 +5,7 @@ real game on. The five missions build toward one ten-minute slice.
 
 | Mission | 1 | 2 | 3 | 4 | 5 |
 | --- | --- | --- | --- | --- | --- |
-| A · A character the player steers | Passed | Not started | Not started | Not started | Not started |
+| A · A character the player steers | Passed | In progress | Not started | Not started | Not started |
 | B · Real assets through the gate | Passed | Not started | Not started | Not started | Not started |
 | C · Looks, judged against a reference | Passed | Not started | Not started | Not started | Not started |
 | D · Story tools | Passed | Not started | Not started | Not started | Not started |
@@ -172,7 +172,7 @@ missed the following problems. D1 was the critic's weakest result.
 
 | Rung | Sceptic's objection | What now holds | Provisional change and undo |
 | --- | --- | --- | --- |
-| A1 | A tap one tick later can travel three times as far. Three extra holds broke the existing 5 cm drift cap. | [All 40 original and 402 additional stops](night-5/helm/README.md) passed after measuring how long input lasted. 40/40 tap pairs and 20/20 small throttle changes held. [Fresh film](night-5/films/helm.mp4) means 29.4 and 20.7 ms. The walker still travels up to 38.24 cm after release. | [0092](../decisions/0092-steering.md) · Omit the manual flag in the helm rule. |
+| A1 | A tap one tick later can travel three times as far. Three extra holds broke the existing 5 cm drift cap. | [All 40 original trials and 402 additional stops](night-5/helm/README.md) passed after measuring how long input lasted. 40/40 tap pairs and 20/20 small throttle changes held. [Fresh film](night-5/films/helm.mp4) means 29.4 and 20.7 ms. The walker still travels up to 38.24 cm after release. | [0092](../decisions/0092-steering.md) · Omit the manual flag in the helm rule. |
 | B1 | Reverse the surface. The label is visible through a hollow flask. | [20/20 bad patches refused](night-5/round-1/winding.txt), 301/301 existing models loaded unchanged, 20/20 GPU comparisons held. [Pictures and property checks](night-5/gate/README.md#after-independent-review). | [0093](../decisions/0093-textured-models.md) · Remove the winding and supported field checks. |
 | C1 | A black film earned 98.33 with a hidden other track and a period for a review. Flips were invisible to the four features. | [20/20 alternate tracks, 40/40 transparent images and 20/20 false reviews refused](night-5/round-1/visual.txt). All 20 inverted frames flagged, no false warnings on upright controls. The original marks stayed fixed. Retakes cannot inherit stale sound or frames. | [0094](../decisions/0094-reference-judge.md) · Revert the input checks and orientation warning. MP4 inspection uses FFprobe from the existing FFmpeg installation, GPL-3.0-or-later here. |
 | D1 | How can it look through a point if it faces sideways? | [Original 0/20, corrected 20/20](night-5/timeline/README.md#after-independent-review) with both pitch and actual sightline. Peak error 0.07054 rad. The 661-picture take remains valid. | [0095](../decisions/0095-story-time.md) · Remove the stationary pivot during gaze. |
@@ -182,3 +182,9 @@ All five changes are provisional, chosen unattended. No generation
 jobs. The windows used isolated device outputs. A physical gamepad,
 real speakers and the actual responsiveness on the director's desk
 remain untested.
+
+### Round 2
+
+**A2 in progress.** [Tests and limits](../decisions/0097-summit.md)
+were set before attempting the complete obstacle trials. The four
+movements use the same free character.

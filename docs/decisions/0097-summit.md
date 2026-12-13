@@ -1,0 +1,54 @@
+# 0097. Measure the player on physical obstacles
+
+**provisional, chosen unattended**
+
+Keep the [free walker](0092-steering.md), all 13 body shapes and
+masses, the 12 original torque limits, gravity, 48 substeps, fresh
+contacts and joint tolerances. The input log may request a motion.
+Only the world underfoot, the character's own time and body
+measurements and held or pressed actions inform the controller.
+A separate test load may act on the chest. Rules may set motor
+goals, controller memory and a view. No rule may move a body, add
+a constraint, apply a force or reset a joint. Check the actual edits
+and all motor readings on each tick.
+
+## Checks fixed before the first full trial
+
+Use one controller per manoeuvre while calibrating. Keep the rig and
+action names compatible. Use at least 20 held-out seeds per manoeuvre,
+including start offsets and input variation. Check the final controls
+as played and a counterfactual without the request. A demonstration
+that moves without input cannot pass. Record the worst result and
+any physical failure. Separate short motion calibration from a full
+trial of these tests. A full failure stays visible.
+
+- Run forward on flat ground for at least 4 m at 1.5 m/s or more.
+  Require four distinct intervals of flight of two or more ticks,
+  alternating landings with each foot advancing in the air, and a
+  balanced stop. A fast shuffle will fail.
+- Jump a real 0.30 m opening. The initial shoes fit on the near
+  side. Require five consecutive ticks with neither shoe supported,
+  both soles clear of the decks by 3 cm at the same time and the
+  centre of mass moving upwards at takeoff. The body must cross the
+  open gap in flight. Both feet must finish entirely on the far
+  platform. A long step or a bridge under the feet fails.
+- Step onto a single 0.30 m riser and climb a 15° slope. Verify
+  the actual tops of the boards and contact of each foot at every
+  level. Require a supported step and a stable finish on the top.
+  Walking around or jumping over the obstacles cannot pass.
+- Apply 100 N to the chest sideways for 15 ticks at 60 Hz while
+  walking. Repeat in the other direction in the same run. Vary
+  the strikes across the step. Compare the motion with no load.
+  Require a measurable response, further walking and a balanced
+  stop.
+- Throughout, require finite states, intact joints, no ground
+  contact by other parts, and an upright chest. Check for at least
+  one second of double support at the stop with chest and hip speed
+  below 0.15 m/s and drift below 5 cm after the settling period.
+  Compare an independent replay and show the result on film.
+
+A single route can hide an automatic stunt. Keep the ability to
+trigger actions on demand. Report any limit on mixing or steering
+them. Each short process gets 90 seconds to run. The controller and
+tests need no new dependency. Undo by loading the original helm
+world and controls. The measurements can still be used separately.
