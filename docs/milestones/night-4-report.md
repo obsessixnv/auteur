@@ -5,7 +5,7 @@
 | A · A character that moves like a body | Passed | Not reached | Not reached | Not reached | Not reached |
 | B · Three playable game prototypes | Passed | Not reached | Not reached | Not reached | Not reached |
 | C · Make it look like a game | Passed | Not reached | Not reached | Not reached | Not reached |
-| D · From one sentence to a playable game | Not reached | Not reached | Not reached | Not reached | Not reached |
+| D · From one sentence to a playable game | Passed | Not reached | Not reached | Not reached | Not reached |
 | E · No red left | Not reached | Not reached | Not reached | Not reached | Not reached |
 
 Started on 13 December 2026 on `night/4`, from `night/3` at `f06d633`.
@@ -175,3 +175,45 @@ repeat in mat-b, cmp on the state traces and all PNG files
 [0039](../decisions/0039-lit-materials.md) is provisional, chosen
 unattended. Undo by turning off shadow maps and returning matte materials
 from the shared style module.
+
+### D1 · Passed
+
+[Ten games, controls, films, timing and transcripts](night-4-authors/first/README.md).
+Ten fresh authors each received [one sentence](night-4-authors/first-briefs.txt),
+the same guide, an empty game directory and the stdio MCP service.
+Their working directories were separate. Instructions enforced the
+boundary on a shared filesystem. No author received a template or feedback.
+All ten games cleared the first threshold of three. Guide gaps remain
+recorded with each game for D4.
+
+**Sceptic.** Two replies could come from different versions, a hidden
+control, a clock that always wins or a second player with nothing to do.
+Reject edits and mismatched recordings. Rebuild the earliest pair from
+the transcript and replay the final submissions too. Check the rules
+against each brief, inspect the films, then remove each player's input in
+turn. That eliminated every win. Run both outcomes through actual windows
+using recorded controls and replay each capture independently. This tests
+the play path. A person has yet to judge how the controls feel.
+
+```text
+cd docs/milestones/night-4-authors
+python3 -B check_score.py
+one outcome rejected
+failed exits rejected
+different versions rejected
+swapped recording rejected
+python3 -B score.py first
+first 10/10 cold replay pairs
+Median time to both outcomes 230.66 s
+python3 -B bindings.py first
+first 03 ahead+brake+port+starboard without each player in order lost,unfinished
+python3 -B films.py first      (run by submission)
+first 09 1142 frames, 1112 distinct, state matched at 1111
+python3 -B windows.py first    (run by submission)
+first 09 won 1111 12 5791cfdae5e3cae5 capture matched same as authored
+first 09 lost 289 1 8a8ed4ea6cf319e4 capture matched same as authored
+20/20 window captures matched the authored hash
+```
+
+[0040](../decisions/0040-author-trial.md) is provisional, chosen
+unattended. Undo by removing the timing relay and launching MCP directly.
