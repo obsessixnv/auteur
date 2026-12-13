@@ -3070,3 +3070,32 @@ contact sheet and frame checks matched again after the hint fix.
 The [hash notes](night-4-fanfare/README.md#counterexamples-and-reproduction)
 now explain that the active spark effect changes the state. The
 tick itself is reported separately.
+
+**Timing results.** [The first recording](night-4-fanfare/duet/original.txt)
+failed. All three groups of misses occur in the engine, matching
+the critic's model. [The second recording](night-4-fanfare/duet/spaced.txt)
+passed every combination. Each case started a new engine. The
+first attempt on the earlier recording exited with signal 15 after
+259 rows. I repeated the entire run. Both recordings still produce
+`942af62e9854c10e` with the original start times, before introducing
+the independent errors.
+
+```text
+python3 -B docs/milestones/night-4-fanfare/duet/jitter.py original --workers 6
+original 1024 runs 656 wins 368 losses
+lost 0 hit 2 count 128
+lost 250 hit 2 count 96
+lost 450 hit 1 count 144
+won 650 hit 0 count 656
+exit 1
+python3 -B docs/milestones/night-4-fanfare/duet/jitter.py spaced --workers 4
+spaced 1024 runs 1024 wins 0 losses
+won 650 hit 0 count 1024
+exit 0
+```
+
+The test moves ten holds, keeping their durations. Its cases are
+the extremes of the grid. It makes no claim about every intermediate
+time or every combination of early and late releases. The original
+failing check stays executable. Use the original recording alone
+to undo the alternative.

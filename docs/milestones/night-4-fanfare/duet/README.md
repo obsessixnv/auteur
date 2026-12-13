@@ -105,6 +105,35 @@ late. Lowering one tick earlier wins. The [check](hints.py) also
 replays a late haul at the high bell. The message uses the available
 vertical reach at the miss. It cannot diagnose every earlier action.
 
+### Timing each hold separately
+
+The 25 offset tests move each player's later actions as a group.
+A tougher test keeps the duration of each hold and moves its
+start 12 ticks earlier or later. Include the launch. Ten
+independent choices give 1,024 combinations per recording.
+
+| Recording | Won | Lost | Engine output |
+| --- | ---: | ---: | --- |
+| [First](win.log) | 656 | 368 | [Every case](original.txt) |
+| [More time before descent and climb](spaced.log) | 1,024 | 0 | [Every case](spaced.txt) |
+
+The two winch payouts in the second recording start 6 ticks later.
+The final climb starts 12 ticks later. All other edges stay fixed.
+In both tables each sign corresponds to a hold in start order.
+The other columns are expected arrival tick, outcome, score,
+failure code and hash. Code 2 is a basket caught on a roof and
+1 is a bridge impact. A late launch shifts the world relative to
+the later inputs. Check the win at the shifted arrival tick.
+
+```sh
+d=docs/milestones/night-4-fanfare/duet
+python3 -B "$d"/jitter.py original  # exits 1 on the preserved losses
+python3 -B "$d"/jitter.py spaced
+```
+
+These are the extremes of the timing grid. Intermediate values
+and independent changes of every release were not exhausted.
+
 ## Check the evidence
 
 Read [the measurements](checks.txt) and [the test chosen before
