@@ -2,7 +2,7 @@
 
 | Mission | 1 | 2 | 3 | 4 | 5 |
 | --- | --- | --- | --- | --- | --- |
-| A · A character that moves like a body | Passed | Passed | Passed | Not reached | Not reached |
+| A · A character that moves like a body | Passed | Passed | Passed | Failed | Not reached |
 | B · Three playable game prototypes | Passed | Passed | Passed | Not reached | Not reached |
 | C · Make it look like a game | Passed | Passed | Passed | Not reached | Not reached |
 | D · From one sentence to a playable game | Passed | Passed | Passed | Not reached | Not reached |
@@ -977,3 +977,77 @@ matched byte for byte. SHA-256 of the concatenated pictures was
 The [rearranged Windows build](https://github.com/obsessixnv/auteur/actions/runs/49058740379/job/150905039050)
 passed the packaged exit checks, saved the executable, ran T4, T5
 and the script tests, and uploaded the hashes at 03:15:33 UTC.
+
+## Round 4
+
+### A4 · Failed on the continuous run
+
+[Watch a 520 N fall and recovery](night-4-films/recover.mp4) ·
+[Full measurements including failures](night-4-recovery.txt) ·
+[Controller](../../scenes/body/recover/rise.ts) ·
+[Tests](../../crates/cli/tests/rise.rs).
+
+The 70 kg figure from A1, with the same 12 torque limits and no support
+except the ground, took ten distinct forward blows from 430 to 610 N.
+In independent worlds all ten were back on both feet in 364–373 ticks
+(6.07–6.22 s) from the start of the blow. Eight extra cases passed.
+Without the rule the torso stayed on the ground. The rule responds
+to chest contact and issues only motor goals and a trigger value.
+The engine measured the joints throughout each fall, press and return
+to standing.
+
+**Sceptic's objection.** Ten resets could hide accumulated changes
+in balance. A rebound could do the lifting or a remembered contact
+could count when the foot was already in the air. Checked the anchors
+on every step, verified geometric distance as well as contacts, and
+added a series of the same ten blows to **one** character, extending
+only the runway. Keep the final two seconds upright at low speed.
+The continuous test still fails. On the sixth blow, 610 N at tick
+4151, the torso went down, one joint separated by 19.886 mm and
+the character stayed down. The angular limits alone all passed.
+
+Before recovery, passive impacts had thrown the chest as high as
+6.1129 m. The [landing tests](../../crates/cli/tests/impact.rs) caught
+three bad impacts and then 17 of 41 cases with a late arm impact.
+The initial sweep fixture mistakenly loaded the standing director
+with 16 checks. The knockdown fixture has 12 joint checks. Both sets
+now pass for their respective tasks. Predicting every contact broke
+the fast walk. Requiring rapid descent of both ends of a joint and
+following each part to rest restored its hash. The two A1 pushes
+and all eight A3 starts kept theirs too.
+
+| Failed full attempt | Finding and response |
+| --- | --- |
+| 1 | The first ten fresh starts passed. The added continuous series failed on blow two. Fixed the effect of distance to the board centre on rolling contact reuse. |
+| 2 | Both sets of ten passed, but extending the checks to 475 N found 0.2964 m/s in the last second. Added ankle damping. |
+| 3 | The speed dropped to 0.0275 m/s. Independent contact distance still found two airborne ticks on the long floor. Slowed leg extension. |
+| 4 | 108 ticks to extend cleared the hop but the third hit in sequence ended prone. Checked the same impact after two earlier falls and adjusted the extension to 86 ticks. |
+| 5 | The first five hits passed. The sixth failed as above. Left the test red for the next round. |
+
+```text
+cargo test --workspace --locked --test rise --test impact --no-fail-fast -- --test-threads=1 --nocapture
+0 failures in 41 unassisted impacts
+test result: ok. 2 passed; 0 failed
+10/10 recoveries
+lost balance on blow 6
+test result: FAILED. 3 passed; 1 failed
+eng film scenes/body/rise.world --rules scenes/body/recover --inputs scenes/body/hit.log --ticks 810 --size 960x540 --out target/night4/a4-both --hashes target/night4/a4-both.hashes
+ok tick 810 hash 2f53501c6fec427c
+811 PNGs identical. SHA256 d8aabbe8478cb48e9f5dc20cd5f764500380f451ec8b9ba0ff788677585c9748
+```
+
+The second render used a fresh process and output directory. In
+short calibration the straight and slightly turned sets cleared
+281/281. Wider starts cleared 450/460. [All ten misses](../decisions/0059-recovery.md#where-recovery-is-still-unreliable)
+are open. The film shows one independent success.
+
+All three choices are provisional, chosen unattended.
+
+- [0057](../decisions/0057-impact.md) protects fast falls. Undo by removing prediction and its registration.
+- [0058](../decisions/0058-rolling.md) covers delayed contacts and capsule travel. Undo by restoring the impact module and schedule from `0a18c04`.
+- [0059](../decisions/0059-recovery.md) specifies the forward hit and motor response. Undo by omitting the recovery rules.
+
+The earlier Windows change has now cleared all six jobs on both
+[`3f52f19`](https://github.com/obsessixnv/auteur/actions/runs/49058740379)
+and [`6aeb34d`](https://github.com/obsessixnv/auteur/actions/runs/49060379320).
+These runs predate A4.
