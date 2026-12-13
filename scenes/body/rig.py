@@ -48,6 +48,8 @@ def figure(base=0, origin=(0, 0, 0), load=0, stance=0.38):
         hinge(h+2,i+1,i+2,"0 -0.2 0","0 0.045 0","-0.89 0.87","95 3000 7")
         hinge(h+3,10,i+3,f"{arm} 0.144 0","0 0.16 0","-2.85 1.3","45 380 5")
         hinge(h+4,i+3,i+4,"0 -0.16 0","0 0.17 0","-2.4 0.08","32 340 5")
+    parts = " ".join(str(base+i) for i in [11,12,20,21,22,23,24,30,31,32,33,34])
+    lines.append(f"{base+10}.skin hiker {parts}")
     return "\n".join(lines)
 
 def stand():

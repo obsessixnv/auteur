@@ -85,7 +85,8 @@ const JOINT_FIELDS: [&str; 8] = [
     "twist",
 ];
 /// Every field a `fixed` line may name, by what the owner is.
-const BODY_VALUES: [&str; 13] = [
+const BODY_VALUES: [&str; 14] = [
+    "skin",
     "roughness",
     "mass",
     "load",
@@ -162,6 +163,9 @@ pub(crate) fn records(world: &World) -> Vec<(String, String)> {
         }
         if b.player != 1 {
             put(b.id, "player", b.player.to_string());
+        }
+        if let Some(skin) = world.skins.get(&b.id) {
+            put(b.id, "skin", skin.text());
         }
         if let Some(model) = world.models.get(&b.id) {
             put(b.id, "model", model.file.clone());
@@ -489,6 +493,7 @@ pub fn parse_in(dir: &std::path::Path, text: &str, director: &str) -> Result<Wor
     let mut labels = Vec::new();
     let mut colours = crate::Colours::new();
     let mut roughness = crate::Roughness::new();
+    let mut skins = Vec::new();
     let mut models = crate::model::Models::new();
     let mut loaded = BTreeMap::<&str, std::sync::Arc<crate::model::Model>>::new();
     for (id, mut fields) in owners {
@@ -546,6 +551,9 @@ pub fn parse_in(dir: &std::path::Path, text: &str, director: &str) -> Result<Wor
             let (shape, _) = fields
                 .remove("shape")
                 .ok_or_else(|| format!("line {first_line}: body {id} has no `{id}.shape`"))?;
+            if let Some((value, n)) = fields.remove("skin") {
+                skins.push((id, value, n));
+            }
             if let Some((file, n)) = fields.remove("model") {
                 if !loaded.contains_key(file) {
                     let model = crate::model::load(dir, file)
@@ -683,7 +691,9 @@ pub fn parse_in(dir: &std::path::Path, text: &str, director: &str) -> Result<Wor
         Some((value, n)) => positive(value, *n, "world.joint_tolerance")?,
         None => DEFAULT_JOINT_TOLERANCE,
     };
+    let skins = crate::skin::bindings(&scene, &models, skins)?;
     Ok(World {
+        skins,
         scene,
         intents,
         joint_tolerance,

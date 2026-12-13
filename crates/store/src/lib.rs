@@ -15,6 +15,7 @@ mod diff;
 mod drive;
 mod format;
 pub mod model;
+pub mod skin;
 pub mod sound;
 
 pub use diff::{Change, changes, edits};
@@ -150,6 +151,7 @@ pub struct World {
     pub roughness: Roughness,
     /// Optional visual meshes, separate from collision shapes.
     pub models: model::Models,
+    pub skins: skin::Skins,
     pub sounds: sound::Sounds,
 }
 
@@ -165,6 +167,7 @@ impl World {
             colours: Colours::new(),
             roughness: Roughness::new(),
             models: model::Models::new(),
+            skins: skin::Skins::new(),
             sounds: sound::Sounds::new(),
         }
     }

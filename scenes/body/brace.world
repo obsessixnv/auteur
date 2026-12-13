@@ -143,6 +143,7 @@ world.substeps 48
 64.axis 1 0 0
 64.limits -2.4 0.08
 64.motor 32 340 5 0 0
+10.skin hiker 11 12 20 21 22 23 24 30 31 32 33 34
 90.view 34
 90.position -1.65 1.54 3.65
 90.target 0 0.89 0

@@ -355,6 +355,7 @@ world.substeps 36
 1064.axis 1 0 0
 1064.limits -2.4 0.08
 1064.motor 32 340 5 0 0
+1010.skin hiker 1011 1012 1020 1021 1022 1023 1024 1030 1031 1032 1033 1034
 value.hands1 0
 144.body static
 144.shape box 1.34 0.16 1.85
@@ -501,6 +502,7 @@ value.hands1 0
 2064.axis 1 0 0
 2064.limits -2.4 0.08
 2064.motor 32 340 5 0 0
+2010.skin hiker 2011 2012 2020 2021 2022 2023 2024 2030 2031 2032 2033 2034
 value.hands2 0
 146.body static
 146.shape box 1.34 0.16 1.85
@@ -647,6 +649,7 @@ value.hands2 0
 3064.axis 1 0 0
 3064.limits -2.4 0.08
 3064.motor 32 340 5 0 0
+3010.skin hiker 3011 3012 3020 3021 3022 3023 3024 3030 3031 3032 3033 3034
 value.hands3 0
 148.body static
 148.shape box 1.34 0.16 1.85
@@ -793,6 +796,7 @@ value.hands3 0
 4064.axis 1 0 0
 4064.limits -2.4 0.08
 4064.motor 32 340 5 0 0
+4010.skin hiker 4011 4012 4020 4021 4022 4023 4024 4030 4031 4032 4033 4034
 value.hands4 0
 sound.left left.wav
 sound.right right.wav
