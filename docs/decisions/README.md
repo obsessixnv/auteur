@@ -97,3 +97,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0091](0091-flat-balance.md) | Repeat the original flat walk, torque and stance tests after small changes to the floor and starting position. |
 | [0092](0092-steering.md) | Steer a free walking rig with live steps and measure motion and balance on twenty seeds. |
 | [0093](0093-textured-models.md) | Check three texture maps and real dimensions, reduce a mesh and fit a collider before importing it. |
+| [0094](0094-reference-judge.md) | Compare every film frame with reference art or a written proposal and keep the agent’s assessment distinct. |

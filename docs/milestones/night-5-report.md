@@ -46,6 +46,7 @@ Nothing yet.
 | --- | --- | --- |
 | [0092](../decisions/0092-steering.md) | Live walking and two paces | Select the original trail with `trek` rules. |
 | [0093](../decisions/0093-textured-models.md) | Metre-sized textured imports and fitted boxes | Use the original untextured mesh with an explicit box. |
+| [0094](../decisions/0094-reference-judge.md) | Per-frame visual comparison and written assessment | Keep the films and omit `eng look`. |
 
 ## Rounds
 
