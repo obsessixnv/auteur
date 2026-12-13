@@ -1,0 +1,49 @@
+film-a 661 pictures, mean 42.2 ms and worst 1463.0 ms each, budget 40 ms: OVER BUDGET; drawn by NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04)
+film-b 661 pictures, mean 41.2 ms and worst 1372.5 ms each, budget 40 ms: OVER BUDGET; drawn by NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04)
+verified 528800 stereo frames against the source music and both bells
+film.mp4 e57aab7457fbf7311c00733e870c4190d6111dbd1383227e24e805c3bda0bd38
+timeline.wav 8236b091124e3ef920f7616eeb3a4b270ee1f69ff65f8168ba758676b01e5f1f
+661 identical picture pairs and matching traces, hashes and sound
+52401 film first 0 last 10 engine replay ms 0.0 matched
+52402 film first 16 last 27 engine replay ms 38.443 matched
+52403 film first 75 last 89 engine replay ms 110.26 matched
+52404 film first 136 last 151 engine replay ms 203.73 matched
+52405 film first 147 last 156 engine replay ms 190.871 matched
+52406 film first 152 last 162 engine replay ms 234.573 matched
+52407 film first 257 last 266 engine replay ms 361.875 matched
+52408 film first 269 last 282 engine replay ms 455.924 matched
+52409 film first 282 last 294 engine replay ms 372.823 matched
+52410 film first 290 last 303 engine replay ms 392.444 matched
+52411 film first 327 last 342 engine replay ms 416.97 matched
+52412 film first 345 last 358 engine replay ms 459.19 matched
+52413 film first 353 last 361 engine replay ms 523.309 matched
+52414 film first 392 last 405 engine replay ms 684.761 matched
+52415 film first 400 last 414 engine replay ms 587.588 matched
+52416 film first 502 last 516 engine replay ms 685.492 matched
+52417 film first 515 last 525 engine replay ms 806.378 matched
+52418 film first 540 last 549 engine replay ms 826.603 matched
+52419 film first 561 last 575 engine replay ms 827.753 matched
+52420 film first 653 last 660 engine replay ms 930.575 matched
+film seeks held 20 of 20, 253 frames, worst prefix 930.575 ms, failed []
+window replay matched every input, state and cue in 661 frames
+52401 play first 0 last 10 engine replay ms 0.0 matched
+52402 play first 16 last 27 engine replay ms 47.273 matched
+52403 play first 75 last 89 engine replay ms 108.823 matched
+52404 play first 136 last 151 engine replay ms 181.415 matched
+52405 play first 147 last 156 engine replay ms 204.18 matched
+52406 play first 152 last 162 engine replay ms 210.77 matched
+52407 play first 257 last 266 engine replay ms 422.727 matched
+52408 play first 269 last 282 engine replay ms 480.178 matched
+52409 play first 282 last 294 engine replay ms 603.737 matched
+52410 play first 290 last 303 engine replay ms 600.051 matched
+52411 play first 327 last 342 engine replay ms 594.052 matched
+52412 play first 345 last 358 engine replay ms 711.968 matched
+52413 play first 353 last 361 engine replay ms 833.659 matched
+52414 play first 392 last 405 engine replay ms 653.063 matched
+52415 play first 400 last 414 engine replay ms 552.639 matched
+52416 play first 502 last 516 engine replay ms 791.081 matched
+52417 play first 515 last 525 engine replay ms 706.049 matched
+52418 play first 540 last 549 engine replay ms 738.941 matched
+52419 play first 561 last 575 engine replay ms 736.193 matched
+52420 play first 653 last 660 engine replay ms 877.439 matched
+play seeks held 20 of 20, 253 frames, worst prefix 877.439 ms, failed []

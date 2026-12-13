@@ -1,0 +1,55 @@
+   Compiling cli v0.1.0 (/home/roman/work/personal/auteur/crates/cli)
+    Finished `test` profile [optimized + debuginfo] target(s) in 3.75s
+     Running unittests src/main.rs (target/debug/build/cli/448fd046fe57688c/out/eng-448fd046fe57688c)
+
+running 24 tests
+test highlight::tests::recorded_footage_can_be_trimmed_but_never_extended ... ok
+test highlight::tests::a_matching_hash_does_not_authorise_a_changed_note ... ok
+test look::brief::tests::proposals_are_complete_or_refused ... ok
+test highlight::tests::thirty_seconds_cannot_be_filled_with_padding_or_an_overflow ... ok
+test look::tests::a_review_must_match_the_film_and_include_reasons ... ok
+test highlight::soundtrack::tests::downsample_stereo_and_interpolate_mono ... ok
+test play::controller::gamepad_events_use_the_games_key_table_and_release_cleanly ... ok
+test play::controller::helm_controls::each_axis_opts_in_separately_and_leaves_the_hat_digital ... ok
+test play::tests::keys_give_named_actions_to_player_1 ... ok
+test play::controller::helm_controls::stick_covers_every_thousandth_without_a_jump_or_drift ... ok
+test play::tests::what_is_written_down_reads_back_as_the_same_inputs ... ok
+test highlight::tests::exact_windows_balance_events_and_motion_and_keep_the_earliest_tie ... ok
+test play::tests::the_default_controls_give_the_documented_actions ... ok
+test highlight::soundtrack::tests::reusing_a_directory_for_silence_retires_only_the_previous_track ... ok
+test highlight::tests::result_window_needs_a_full_readable_second_and_obeys_the_score ... ok
+test highlight::soundtrack::tests::carry_in_a_tail_clip_at_the_end_and_sum_before_limiting ... ok
+test play::controller::separate_local_windows_do_not_share_the_first_controller_by_default ... ok
+20/20 stereo downmix, listener turn, vertical and coincident views and cancellation
+test mix::tests::listener_turns_during_an_attack_and_loud_cues_cancel_before_clipping ... ok
+test play::controller::party_controls::shared_keyboard_and_gamepad_generate_every_tick_of_each_winning_recording ... ok
+test highlight::tests::a_spawn_is_not_a_teleport_and_placing_a_body_is_visible_motion ... ok
+20/20 phase, stereo, gain, replacement, independent stop and late seek
+test mix::tests::short_stereo_beds_keep_phase_on_gain_change_seek_and_replacement ... ok
+test highlight::soundtrack::tests::twenty_seeks_keep_the_exact_film_samples_and_the_window_phase ... ok
+20/20 camera and cue streams, 800 stereo blocks, duplicates and gaps refused
+test play::audio::tests::exact_local_pcm_or_refuse_a_broken_clock_name_or_camera ... ok
+test play::controller::helm_controls::helm_keyboard_stick_and_hat_replay_exactly_for_twenty_streams ... ok
+
+test result: ok. 24 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.70s
+
+crates/net/src/platform.rs:247:42: warning: manual implementation of `.is_multiple_of()`: help: replace with: `shared.voice_sent.is_multiple_of(shared.lose_every)`
+warning: `net` (lib) generated 1 warning (run `cargo clippy --fix --lib -p net -- ` to apply 1 suggestion)
+crates/cli/examples/trail.rs:198:37: warning: this `if` statement can be collapsed
+warning: `cli` (example "trail") generated 1 warning (run `cargo clippy --fix --example "trail" -p cli -- ` to apply 1 suggestion)
+crates/cli/tests/levels.rs:72:25: warning: the loop variable `strategy` is used to index `courses`
+warning: `cli` (test "levels") generated 1 warning
+    Checking cli v0.1.0 (/home/roman/work/personal/auteur/crates/cli)
+crates/cli/tests/m3.rs:181:22: warning: useless use of `format!`: help: consider using the string literal directly: `"m3_resumed.txt"`
+warning: `cli` (test "m3") generated 1 warning (run `cargo clippy --fix --test "m3" -p cli -- ` to apply 1 suggestion)
+crates/net/tests/platform.rs:75:21: warning: the loop variable `listener` is only used to index `rooms`
+warning: `net` (test "platform") generated 1 warning
+crates/net/tests/rejoin.rs:173:21: warning: spawned process is not `wait()`ed on in all code paths
+warning: `net` (test "rejoin") generated 1 warning
+crates/render/src/skin/suit.rs:327:33: warning: using `chunks_exact` with a constant chunk size: help: consider using `as_chunks` instead: `as_chunks::<3>().0`
+warning: `net` (lib test) generated 1 warning (1 duplicate)
+warning: `render` (lib test) generated 1 warning (run `cargo clippy --fix --lib -p render --tests -- ` to apply 1 suggestion)
+crates/store/tests/models.rs:177:18: warning: using `chunks_exact_mut` with a constant chunk size: help: consider using `as_chunks_mut` instead: `as_chunks_mut::<24>().0`
+crates/store/tests/models.rs:186:30: warning: using `chunks_exact` with a constant chunk size: help: consider using `as_chunks` instead: `as_chunks::<3>().0`
+warning: `store` (test "models") generated 2 warnings (run `cargo clippy --fix --test "models" -p store -- ` to apply 2 suggestions)
+    Finished `dev` profile [optimized + debuginfo] target(s) in 0.95s

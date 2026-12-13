@@ -9,7 +9,7 @@ real game on. The five missions build toward one ten-minute slice.
 | B · Real assets through the gate | Passed | Not started | Not started | Not started | Not started |
 | C · Looks, judged against a reference | Passed | Not started | Not started | Not started | Not started |
 | D · Story tools | Passed | Not started | Not started | Not started | Not started |
-| E · The slice and what surrounds it | In progress | Not started | Not started | Not started | Not started |
+| E · The slice and what surrounds it | Passed | Not started | Not started | Not started | Not started |
 
 Started on 13 December 2026 at 22:18 Europe/Prague on `night/5`, from
 `main` at `1676d37`. Work stops at 10:00 on 14 December.
@@ -37,6 +37,7 @@ Limit of 40 jobs across connected services. Used 0. Local code builds and their 
 | Local | B1 | `enamel` | Flask, 20 seeded probes and deterministic rebuild tests, zero cost | [Flask](../../scenes/enamel/flask.recipe) and [seeded recipes](../../crates/cli/tests/support/flask.rs) |
 | Local | C1 | `fixture` | 99 meshes with 61 generated maps, zero cost | [Three Alpine scenes](../../scenes/look/) |
 | Local | D1 | `fixture` and Python | Nine prop meshes and two sounds for First Lift, zero cost | [Models](../../scenes/body/post/models/) and [music](../../scenes/body/post/music.py) |
+| Local | E1 | `fixture` and Python | 24 bell tower meshes, nine maps and twelve recordings, zero cost | [Sonnenpass](../../scenes/echo/README.md#local-recipes) |
 
 ## Waiting for the director
 
@@ -50,6 +51,7 @@ Nothing yet.
 | [0093](../decisions/0093-textured-models.md) | Metre-sized textured imports and fitted boxes | Use the original untextured mesh with an explicit box. |
 | [0094](../decisions/0094-reference-judge.md) | Per-frame visual comparison and written assessment | Keep the films and omit `eng look`. |
 | [0095](../decisions/0095-story-time.md) | Timed direction by replay | Omit `--timeline` and use the game's view and input. |
+| [0096](../decisions/0096-shared-audio.md) | Mix stereo and world sounds per window | Restore clip playback and remove the mixer, new rule requests and local stream. |
 
 ## Rounds
 
@@ -137,5 +139,23 @@ the prefix. The slowest measured prefix was 891.298 ms.
 [0095](../decisions/0095-story-time.md) is provisional, chosen
 unattended. Omit `--timeline` to undo. No director action needed.
 
-**E1 in progress.** Deliver music, ambience and positioned sound
-to the local host and guests, then compare their actual audio.
+**E1 passed.** [Sonnenpass with sound](night-5/films/sonnenpass.mp4)
+· [Controls, commands and recordings](night-5/sound/README.md).
+`speakers.py seeds` returned `20 pairs held, devices 40`.
+`speakers.py four` returned `20 sessions held, seats 4 devices 80`.
+All 120 independent output checks held. The weakest side ratio
+was 5.193 and the weakest near to far ratio was 2.699. Twenty
+additional duet takes hit all 700 player cues.
+
+*Matching hashes can hide a silent guest.* The first captures
+showed gaps, then twelve lost ticks. Separating local input
+exchange from drawing and feeding each device directly fixed
+both. [The actual quartet](night-5/sound/concert.txt) ended
+on `52a57d6ec6d26930` at all seats. Every one of the 576,800
+stereo film frames matched an independent mix. The lowest device
+correlation was 0.998785. These are isolated ALSA recordings.
+I did not test physical speakers. Playback reserves about 133 ms
+for jitter. 720p averaged 43.8 ms, over the 40 ms budget.
+[0096](../decisions/0096-shared-audio.md) is provisional, chosen
+unattended. Restore clip playback and remove the new cue and
+stream paths to undo. No director action needed.

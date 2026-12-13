@@ -1,0 +1,14 @@
+Traceback (most recent call last):
+  File "/home/roman/work/personal/auteur/docs/milestones/night-5/sound/speakers.py", line 270, in <module>
+    probe(root, [44118])
+    ~~~~~^^^^^^^^^^^^^^^
+  File "/home/roman/work/personal/auteur/docs/milestones/night-5/sound/speakers.py", line 256, in probe
+    readings = [listen(pcm, spec) for pcm in devices]
+                ~~~~~~^^^^^^^^^^^
+  File "/home/roman/work/personal/auteur/docs/milestones/night-5/sound/speakers.py", line 212, in listen
+    near(notes[0][ch], music*full)
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/roman/work/personal/auteur/docs/milestones/night-5/sound/speakers.py", line 206, in near
+    assert abs(observed/expected-1) < .10, (observed, expected)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: (0.0790295559334092, 0.11865234375000001)

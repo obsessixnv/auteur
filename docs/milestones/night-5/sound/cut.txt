@@ -1,0 +1,2 @@
+300 pictures, mean 42.6 ms and worst 1560.5 ms each, budget 40 ms: OVER BUDGET; drawn by NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04)
+highlight 421 to 720 300 exact pictures and 240000 stereo frames
