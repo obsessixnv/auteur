@@ -16,11 +16,16 @@ function action(w: World, p: number, side: string, tap = false): boolean {
 function panel(w: World, name: string, text: string, x: number, y: number, width: number) {
   return w.button(name, text, {x, y, width, height: 26});
 }
-function party(w: World, title: string, hint: string, win: string, loss: string): number {
+function finish(w: World, won: boolean, score: number) {
+  w.sound(won ? "win" : "lose");
+  w.report(won ? "won" : "lost", score);
+}
+function party(w: World, title: string, hint: string, win: string, loss: string, course: string): number {
   const home = w.player(1);
   const linked = home.value("session_players");
   const crew = linked || w.value("crew");
-  panel(w, "title", title, 8, 8, 210);
+  const level = w.value("level");
+  panel(w, "title", level + " " + title, 8, 8, 210);
   if (w.outcome) {
     for (let p = 1; p <= crew; p++) operate(w,p,false,false);
     panel(w, "ending", w.outcome.result === "won" ? win : loss, 226, 8, 406);
@@ -33,9 +38,19 @@ function party(w: World, title: string, hint: string, win: string, loss: string)
     const size = linked || home.value("crew");
     if (size >= 2 && size <= 4) w.set("crew", size);
     else if (cycle || home.pressed("cycle")) w.set("crew", 2 + (crew - 1) % 3);
-    if (ready || home.pressed("go")) w.set("start", w.tick + 1);
+    const prev = panel(w, "prev", "<", 8, 42, 48);
+    const next = panel(w, "next", ">", 584, 42, 48);
+    panel(w, "course", "LEVEL " + level + "/3   " + course, 64, 42, 512);
+    if (ready || home.pressed("go")) {
+      w.set("start", w.tick + 1);
+      w.sound("change");
+    } else if (prev || next || home.pressed("left") || home.pressed("right")) {
+      const back = prev || home.pressed("left");
+      w.set("level", 1 + (level + (back ? 1 : 0)) % 3);
+      w.sound(back ? "left" : "right");
+    }
     panel(w, "help", hint, 8, 296, 624);
-    panel(w, "players", linked ? "LINKED   A/D OR STICK IN EACH WINDOW" : "2 3 4   PICK TEAM     PAD B   CHANGE TEAM", 8, 326, 624);
+    panel(w, "players", linked ? "HOST PICKS LEVEL WITH A/D OR STICK" : "A/D OR STICK   LEVEL      2 3 4 OR B   TEAM", 8, 326, 624);
     return -1;
   }
   for (let p = 1; p <= crew; p++) {

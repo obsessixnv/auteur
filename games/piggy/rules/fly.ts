@@ -2,16 +2,29 @@
 // Each crew member supplies one share of the opposing trim torque.
 // Inertia, gravity and the cargo contacts decide how the plane responds.
 rule("piggy", w => {
+  const level = w.value("level");
   const t = party(w, "PIGGY AIRLINES", "HOLD THE SHOWN SIDE TO KEEP THE CRATES LEVEL",
-    "PIGS CAN FLY!", "LUGGAGE CLAIM IS THAT WAY");
+    "PIGS CAN FLY!", "LUGGAGE CLAIM IS THAT WAY",
+    ["FOUR STEADY GUSTS", "EIGHT SHIFTING GUSTS", "STORM / SIXTEEN GUSTS"][level-1]);
   if (t < 0) return;
   const wing = w.body(10);
   if (!wing) throw new Error("Missing wing");
-  const period = w.value("period");
-  const phase = Math.floor(t/period);
-  const side = phase % 2 === 0 ? -1 : 1;
-  const change = period - t%period;
-  const wind = Math.min(1, (t%period)/42, change/42);
+  // A negative duration means trim left. A repeated direction
+  // is a second blast from the same side, with a lull in between.
+  const beat = w.value("period");
+  const route = level === 1 ? [-beat,beat,-beat,beat] : level === 2 ?
+    [151,-174,133,-139,156,-132,148,-126] :
+    [-130,116,132,-111,150,-114,-148,135,-110,142,-108,134,115,-127,113,-124];
+  let elapsed = t, phase = 0;
+  while (phase < route.length && elapsed >= Math.abs(route[phase])) {
+    elapsed -= Math.abs(route[phase]);
+    phase++;
+  }
+  const gust = route[phase] || -1;
+  const side = Math.sign(gust);
+  const change = Math.abs(gust) - elapsed;
+  const wind = Math.min(1, elapsed/42, change/42);
+  if (!elapsed && phase < route.length) w.sound(side < 0 ? "left" : "right");
   const n = w.value("crew");
   let lean = 0;
   for (let p = 1; p <= n; p++) {
@@ -28,21 +41,23 @@ rule("piggy", w => {
   w.set("damage",damage);
   w.set("roll",Math.round(tilt*180/Math.PI));
   w.set("wave",phase);
-  panel(w,"trim",(side < 0 ? "< LEFT " : "RIGHT >") + "   " +
-    Math.ceil(change/6)/10 + " S",226,8,212);
-  panel(w,"risk","RISK " + Math.ceil(damage) + "%",446,8,186);
+  const next = route[phase+1];
+  const warning = next === undefined ? "LAND" : next < 0 ? "<" : ">";
+  panel(w,"trim",(side < 0 ? "< LEFT" : "RIGHT >") + " " +
+    (Math.ceil(change/6)/10) + "S  NEXT " + warning,226,8,298);
+  panel(w,"risk","RISK" + Math.ceil(damage) + "%",528,8,104);
   let under = wing;
   let stacked = true;
   for (const id of [11,12,13]) {
     const box = w.body(id);
     if (!box || box.position.y < -1.65 || Math.abs(box.position.x) > 5.4)
-      return w.report("lost",phase);
+      return finish(w,false,phase);
     stacked = stacked && box.touching.includes(under.id) && box.position.y > under.position.y;
     under = box;
   }
-  if (damage >= 100) return w.report("lost", phase);
-  if (phase >= w.value("waves")) {
+  if (damage >= 100) return finish(w,false,phase);
+  if (phase >= (level === 1 ? w.value("waves") : route.length)) {
     w.motor(15,0);
-    w.report(stacked && Math.abs(tilt) < 0.11 ? "won" : "lost", Math.floor(100 - damage));
+    finish(w,stacked && Math.abs(tilt) < 0.11, Math.floor(100 - damage));
   }
 });

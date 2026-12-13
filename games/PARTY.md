@@ -10,8 +10,10 @@ eng play games/tub/game.world --rules games/tub/rules
 ```
 
 Choose **2**, **3** or **4** players before pressing **Enter**.
-Clicking the player count cycles it. Click Start to play. Escape closes
-the window. Each player uses the left and right button in their pair.
+Clicking the player count cycles it. Before starting, the host uses **A**
+or **D**, the stick or the arrows on the menu to change the course.
+Click Start or press Enter to play. Escape closes the window. Each
+player uses the left and right button in their pair.
 
 | Player | Shared keyboard | Own window |
 | --- | --- | --- |
@@ -61,15 +63,26 @@ scoop lands, **tap** left for a low toss under the hanging candy or right
 for a high toss over the other sticks. A premature tap gets you nothing.
 Syrup slows the scoop, but the pan melts it if you wait too long.
 
+On the second course, pass the scoop back from the cup to the home
+pan. The third course takes two round trips and changes the starting
+cook after every turn. Follow the number at the top even if another
+cook was at that pan on the outward run. The pan gets hotter with
+each course. Listen for a low or high note as the scoop lands.
+
 ## Piggy Airlines
 
 [Watch the flight](../docs/milestones/night-4-films/b1-piggy.mp4).
 
 The plane is a pig. The cabin is in the luggage. Everyone **holds** the
 side called out above the wing, then changes together when the crosswind
-reverses. The timer shows when the next reversal is due. A late correction
-can tip the crates. Too much accumulated tilt, a lost crate or broken
-stack on landing ends the flight.
+reverses. The timer shows the time to the next gust. Look at NEXT to
+see which way to lean, then listen for a low note for left and a high
+note for right. A late correction can tip the crates. Too much
+accumulated tilt, a lost crate or broken stack on landing ends the flight.
+
+The first course has four even gusts. The second has eight gusts of
+different lengths. The storm has sixteen faster gusts and sometimes
+hits twice from the same side.
 
 ## Tub Club
 
@@ -81,22 +94,35 @@ jet. The water pushes towards the middle. Release to coast. Switch from
 one jet to the other to get around the orange bumpers. A bubble that
 crosses the centre line changes hands.
 
+The second course refills twice and swaps the two jets at every refill.
+The third gives you eight baths in 35 seconds. Each operator can have
+different plumbing. The arrow beside your number always shows your
+**across** button. Use the other to wash up or down. Use one jet at
+a time and listen for a chime as each bubble reaches the drain.
+
 ## Repeat the checks
 
 ```sh
 cargo test --locked --workspace --bin eng --test party --no-fail-fast -- --nocapture
-python3 games/play_party.py
+cargo test --locked --workspace --test levels -- --nocapture
+python3 games/play_party.py target/debug/eng --levels
 python3 games/local_party.py
+python3 -B games/check_party_sound.py
+python3 -B games/check_crews.py
 ```
 
 The first Python check opens a real window for a win and a loss in each game
-and checks its recorded inputs with `eng live`. It needs a display.
+and checks its recorded inputs with `eng live`. With `--levels` it
+also plays through the two harder courses of every game. It needs a display.
+The Linux sound check uses a private ALSA output to verify the two notes.
+The last check plays every advanced course with two and three seats.
 The Rust checks also replay the seat mappings through the gamepad event
 decoder, test every team size, and take one player away at a time.
 The keyboard and gamepad traces are scripted.
 
 [party.py](party.py) rebuilds the sets. [party_inputs.py](party_inputs.py)
-regenerates the input logs. `team2.log`, `team3.log` and `team4.log`
+regenerates the input logs. The sounds come from [chimes.py](shared/chimes.py).
+`level2.log` and `level3.log` play the two advanced courses with four seats. `team2.log`, `team3.log` and `team4.log`
 supply separate player streams. `shared.log` is the winning four-seat
 keyboard layout. `idle.log` starts a four-seat game, then does nothing.
 

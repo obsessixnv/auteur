@@ -2,12 +2,18 @@
 world.gravity 0 -9.81 0
 value.start -1
 value.crew 2
+value.level 1
 value.buoyancy 0.1635
 value.resting 0.08402083333333334
 value.jet 0.36
 value.drag 0.08
 value.time 600
 value.washed 0
+value.bath 0
+value.refill -1
+value.foam 0.42
+value.spawn_x 5.8
+value.spawn_y 2.44
 100.body static
 100.shape box 32 18 1
 100.position 0 0 -4.8
@@ -1145,6 +1151,11 @@ value.hands3 0
 4064.limits -2.4 0.08
 4064.motor 32 340 5 0 0
 value.hands4 0
+sound.left left.wav
+sound.right right.wav
+sound.change change.wav
+sound.win win.wav
+sound.lose lose.wav
 90.view 24
 90.position 0 0 28
 90.target 0 0 0

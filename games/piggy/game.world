@@ -2,6 +2,7 @@
 world.gravity 0 -9.81 0
 value.start -1
 value.crew 2
+value.level 1
 value.roll 0
 value.damage 0
 value.wave 0
@@ -793,6 +794,11 @@ value.hands3 0
 4064.limits -2.4 0.08
 4064.motor 32 340 5 0 0
 value.hands4 0
+sound.left left.wav
+sound.right right.wav
+sound.change change.wav
+sound.win win.wav
+sound.lose lose.wav
 90.view 24
 90.position 0 0 28
 90.target 0 0 0

@@ -2,6 +2,7 @@
 world.gravity 0 -9.81 0
 value.start -1
 value.crew 2
+value.level 1
 value.g 9.81
 value.syrup 0.31
 value.short 54
@@ -512,7 +513,7 @@ value.deadline 900
 222.shape box 1.24 0.67 0.15
 222.position -7.6 -2.62 0.65
 222.colour 1 0.9568627 0.8666667
-223.label LOW
+223.label HOME
 223.size 0.29
 223.position -7.6 -2.59 0.77
 30.body static
@@ -568,7 +569,7 @@ value.deadline 900
 233.shape box 1.24 0.67 0.15
 233.position -3.8 -2.62 0.65
 233.colour 1 0.9568627 0.8666667
-234.label HIGH
+234.label 2
 234.size 0.29
 234.position -3.8 -2.59 0.77
 31.body static
@@ -639,7 +640,7 @@ value.deadline 900
 247.shape box 1.24 0.67 0.15
 247.position 0 -2.62 0.65
 247.colour 1 0.9568627 0.8666667
-248.label LOW
+248.label 3
 248.size 0.29
 248.position 0 -2.59 0.77
 32.body static
@@ -695,7 +696,7 @@ value.deadline 900
 258.shape box 1.24 0.67 0.15
 258.position 3.8 -2.62 0.65
 258.colour 1 0.9568627 0.8666667
-259.label HIGH
+259.label 4
 259.size 0.29
 259.position 3.8 -2.59 0.77
 33.body static
@@ -1370,6 +1371,11 @@ value.hands3 0
 4064.limits -2.4 0.08
 4064.motor 32 340 5 0 0
 value.hands4 0
+sound.left left.wav
+sound.right right.wav
+sound.change change.wav
+sound.win win.wav
+sound.lose lose.wav
 90.view 24
 90.position 0 0 28
 90.target 0 0 0

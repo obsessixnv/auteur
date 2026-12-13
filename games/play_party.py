@@ -10,9 +10,13 @@ out.mkdir(parents=True,exist_ok=True)
 for game in GAMES:
     root = Path("games")/game
     world = root/"game.world"
-    for log, ticks, pad, result in [
+    games = [
             ("shared", GAMES[game], "0", "won"),
-            ("idle", {"sundae":180,"piggy":200,"tub":650}[game], "off", "lost")]:
+            ("idle", {"sundae":180,"piggy":200,"tub":650}[game], "off", "lost")]
+    if "--levels" in sys.argv:
+        games += [("level2", {"sundae":1000,"piggy":1260,"tub":750}[game], "0", "won"),
+                  ("level3", {"sundae":1920,"piggy":2110,"tub":2010}[game], "off", "won")]
+    for log, ticks, pad, result in games:
         record = out/f"{game}-{log}.log"
         options = [world, "--rules",root/"rules"]
         screen = sp.run([eng,"play",*options,"--size","960x540","--for",str(ticks),
@@ -27,4 +31,6 @@ for game in GAMES:
         assert screen.stdout.strip().endswith(replay.stdout.strip().splitlines()[-1])
         assert all(line in replay.stdout.splitlines() for line in screen.stdout.splitlines()
                    if line.startswith(("outcome ", "ok tick "))), replay.stdout
-        print("replay matched",flush=True)
+        sounds = [line.split()[2] for line in replay.stdout.splitlines() if line.startswith("sound ")]
+        assert "change" in sounds and sounds[-1] == ("win" if result == "won" else "lose")
+        print("replay matched,", len(sounds), "audio cues",flush=True)
