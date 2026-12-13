@@ -102,3 +102,21 @@ test. Its scratch directory is now relative to the crate manifest.
 [0095](../../../decisions/0095-story-time.md) is provisional, chosen
 unattended. Omit `--timeline` to use the original game view, controls
 and rules. No new dependency or service call. No director action needed.
+
+## After independent review
+
+*Could the visor be pointed well to one side?* Yes. On all 20
+[original marks](../round-1/gaze-before.txt), the vertical component
+passed while the full angle failed. The worst miss was 0.461 rad.
+Waiting for the next turn held [13/20](../round-1/gaze-turn.txt).
+A [hip adjustment](../round-1/gaze-hips.txt) held 14/20 and risked
+foot skid. I removed it and let the existing limited drives turn
+toward the point during the footstep preview.
+
+The [separate angle calculation](../round-1/gaze-after.txt) now
+passes 20/20 with a worst error of 0.07054 rad across 2,820
+readings. The [automated test](../round-1/direction.txt) checks
+both angles on every trial. The largest pelvis error was 6.37 cm.
+The First Lift film's 661 state hashes and camera and body traces
+were unchanged. The [20 framing trials](../round-1/gaze-framing.txt)
+still pass the tighter 0.05 rad limit for this shot.

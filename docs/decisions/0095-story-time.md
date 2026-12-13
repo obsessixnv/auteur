@@ -47,3 +47,19 @@ The duration argument counts steps after the requested instant.
 
 Undo by omitting `--timeline` and using the original game inputs,
 view and rules. No new dependency or service is required.
+
+## Respond to the actual point
+
+The round 1 critic found a false pass. A head can meet the pitch
+test while looking past the target. For every sample in the gaze
+interval also require the angle between the visor's forward axis
+and the actual three-dimensional direction to the target to be
+below 0.10 radians. Keep the original pitch and gesture checks.
+
+At the mark, let the walker pivot its feet towards the point.
+Within the first half of a step's preview only, a new gaze cue
+can change the heading of that unplanted foot. The same limited
+leg and neck drives still do the work. Direct steering takes
+precedence over a gaze cue. This is provisional, chosen unattended.
+To undo, remove the stationary turn in `post/rules/greet.ts`
+and leave the stricter check in place.

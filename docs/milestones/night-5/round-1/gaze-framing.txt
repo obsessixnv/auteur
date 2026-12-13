@@ -1,0 +1,145 @@
+sound 0 air
+sound 515 bell
+sound 540 bell
+Stayed pixel-source equivalent on all 661 frames of First Lift, trace and states unchanged
+seed 52501 mark 234 1234 mm, wave starts 346
+helmet   12.58 px minimum at tick 295, 661 samples
+boots under dialogue   7.58 px minimum at tick 64, 223 samples
+raised glove   48.51 px minimum at tick 410, 93 samples
+wrist   103.00 px of lateral travel, 4 full strokes
+wrist   103.00 px of lateral travel, 6 crossings
+gaze   0.03619 rad maximum error at tick 478, 240 samples
+seed 52502 mark 237 1243 mm, wave starts 352
+helmet   12.24 px minimum at tick 295, 661 samples
+boots under dialogue   7.58 px minimum at tick 64, 223 samples
+raised glove   48.28 px minimum at tick 416, 93 samples
+wrist   104.19 px of lateral travel, 4 full strokes
+wrist   104.19 px of lateral travel, 6 crossings
+gaze   0.03627 rad maximum error at tick 484, 240 samples
+seed 52503 mark 237 1262 mm, wave starts 357
+helmet   11.44 px minimum at tick 295, 661 samples
+boots under dialogue   7.58 px minimum at tick 64, 223 samples
+raised glove   46.27 px minimum at tick 421, 93 samples
+wrist   104.03 px of lateral travel, 4 full strokes
+wrist   104.03 px of lateral travel, 6 crossings
+gaze   0.03871 rad maximum error at tick 490, 240 samples
+seed 52504 mark 242 1267 mm, wave starts 355
+helmet   11.48 px minimum at tick 295, 661 samples
+boots under dialogue   7.58 px minimum at tick 64, 223 samples
+raised glove   46.24 px minimum at tick 419, 93 samples
+wrist   104.73 px of lateral travel, 4 full strokes
+wrist   104.73 px of lateral travel, 6 crossings
+gaze   0.03731 rad maximum error at tick 487, 240 samples
+seed 52505 mark 238 1256 mm, wave starts 363
+helmet   11.83 px minimum at tick 296, 661 samples
+boots under dialogue   7.58 px minimum at tick 64, 223 samples
+raised glove   47.03 px minimum at tick 427, 93 samples
+wrist   104.44 px of lateral travel, 4 full strokes
+wrist   104.44 px of lateral travel, 6 crossings
+gaze   0.03664 rad maximum error at tick 496, 240 samples
+seed 52506 mark 240 1238 mm, wave starts 361
+helmet   12.31 px minimum at tick 295, 661 samples
+boots under dialogue   7.58 px minimum at tick 64, 223 samples
+raised glove   48.66 px minimum at tick 425, 93 samples
+wrist   104.05 px of lateral travel, 4 full strokes
+wrist   104.05 px of lateral travel, 6 crossings
+gaze   0.03721 rad maximum error at tick 384, 240 samples
+seed 52507 mark 236 1248 mm, wave starts 357
+helmet   12.10 px minimum at tick 295, 661 samples
+boots under dialogue   7.58 px minimum at tick 64, 223 samples
+raised glove   47.80 px minimum at tick 421, 93 samples
+wrist   104.13 px of lateral travel, 4 full strokes
+wrist   104.13 px of lateral travel, 6 crossings
+gaze   0.03560 rad maximum error at tick 490, 240 samples
+seed 52508 mark 241 1261 mm, wave starts 344
+helmet   11.66 px minimum at tick 295, 661 samples
+boots under dialogue   7.58 px minimum at tick 64, 223 samples
+raised glove   46.88 px minimum at tick 408, 93 samples
+wrist   104.47 px of lateral travel, 4 full strokes
+wrist   104.47 px of lateral travel, 6 crossings
+gaze   0.03601 rad maximum error at tick 476, 240 samples
+seed 52509 mark 236 1255 mm, wave starts 358
+helmet   11.91 px minimum at tick 295, 661 samples
+boots under dialogue   7.58 px minimum at tick 64, 223 samples
+raised glove   47.06 px minimum at tick 422, 93 samples
+wrist   104.18 px of lateral travel, 4 full strokes
+wrist   104.18 px of lateral travel, 6 crossings
+gaze   0.03684 rad maximum error at tick 490, 240 samples
+seed 52510 mark 231 1229 mm, wave starts 343
+helmet   12.75 px minimum at tick 296, 661 samples
+boots under dialogue   7.58 px minimum at tick 64, 223 samples
+raised glove   49.00 px minimum at tick 407, 93 samples
+wrist   103.38 px of lateral travel, 4 full strokes
+wrist   103.38 px of lateral travel, 6 crossings
+gaze   0.03605 rad maximum error at tick 476, 240 samples
+seed 52511 mark 231 1229 mm, wave starts 341
+helmet   12.75 px minimum at tick 296, 661 samples
+boots under dialogue   7.58 px minimum at tick 64, 223 samples
+raised glove   49.03 px minimum at tick 405, 93 samples
+wrist   103.36 px of lateral travel, 4 full strokes
+wrist   103.36 px of lateral travel, 6 crossings
+gaze   0.03605 rad maximum error at tick 474, 240 samples
+seed 52512 mark 235 1233 mm, wave starts 361
+helmet   12.63 px minimum at tick 296, 661 samples
+boots under dialogue   7.58 px minimum at tick 64, 223 samples
+raised glove   49.00 px minimum at tick 425, 93 samples
+wrist   103.93 px of lateral travel, 4 full strokes
+wrist   103.93 px of lateral travel, 6 crossings
+gaze   0.03842 rad maximum error at tick 383, 240 samples
+seed 52513 mark 239 1236 mm, wave starts 355
+helmet   12.21 px minimum at tick 295, 661 samples
+boots under dialogue   7.58 px minimum at tick 64, 223 samples
+raised glove   48.59 px minimum at tick 419, 93 samples
+wrist   103.58 px of lateral travel, 4 full strokes
+wrist   103.58 px of lateral travel, 6 crossings
+gaze   0.03618 rad maximum error at tick 487, 240 samples
+seed 52514 mark 249 1270 mm, wave starts 355
+helmet   11.27 px minimum at tick 295, 661 samples
+boots under dialogue   7.58 px minimum at tick 64, 223 samples
+raised glove   46.72 px minimum at tick 419, 93 samples
+wrist   105.94 px of lateral travel, 4 full strokes
+wrist   105.94 px of lateral travel, 6 crossings
+gaze   0.03607 rad maximum error at tick 378, 240 samples
+seed 52515 mark 233 1233 mm, wave starts 344
+helmet   12.48 px minimum at tick 295, 661 samples
+boots under dialogue   7.58 px minimum at tick 64, 223 samples
+raised glove   48.31 px minimum at tick 408, 93 samples
+wrist   102.25 px of lateral travel, 4 full strokes
+wrist   102.25 px of lateral travel, 6 crossings
+gaze   0.03826 rad maximum error at tick 477, 240 samples
+seed 52516 mark 234 1243 mm, wave starts 352
+helmet   12.28 px minimum at tick 295, 661 samples
+boots under dialogue   7.58 px minimum at tick 64, 223 samples
+raised glove   48.07 px minimum at tick 416, 93 samples
+wrist   104.01 px of lateral travel, 4 full strokes
+wrist   104.01 px of lateral travel, 6 crossings
+gaze   0.03559 rad maximum error at tick 485, 240 samples
+seed 52517 mark 242 1266 mm, wave starts 345
+helmet   11.44 px minimum at tick 295, 661 samples
+boots under dialogue   7.58 px minimum at tick 64, 223 samples
+raised glove   46.44 px minimum at tick 409, 93 samples
+wrist   104.87 px of lateral travel, 4 full strokes
+wrist   104.87 px of lateral travel, 6 crossings
+gaze   0.03675 rad maximum error at tick 478, 240 samples
+seed 52518 mark 242 1245 mm, wave starts 351
+helmet   12.10 px minimum at tick 295, 661 samples
+boots under dialogue   7.58 px minimum at tick 64, 223 samples
+raised glove   48.10 px minimum at tick 415, 93 samples
+wrist   104.02 px of lateral travel, 4 full strokes
+wrist   104.02 px of lateral travel, 6 crossings
+gaze   0.03619 rad maximum error at tick 483, 240 samples
+seed 52519 mark 247 1268 mm, wave starts 359
+helmet   11.31 px minimum at tick 295, 661 samples
+boots under dialogue   7.58 px minimum at tick 64, 223 samples
+raised glove   46.37 px minimum at tick 423, 93 samples
+wrist   104.59 px of lateral travel, 4 full strokes
+wrist   104.59 px of lateral travel, 6 crossings
+gaze   0.03618 rad maximum error at tick 491, 240 samples
+seed 52520 mark 235 1240 mm, wave starts 353
+helmet   12.21 px minimum at tick 295, 661 samples
+boots under dialogue   7.58 px minimum at tick 64, 223 samples
+raised glove   47.78 px minimum at tick 417, 93 samples
+wrist   103.26 px of lateral travel, 4 full strokes
+wrist   103.26 px of lateral travel, 6 crossings
+gaze   0.03689 rad maximum error at tick 486, 240 samples
+framing held 20 of 20, failed seeds []

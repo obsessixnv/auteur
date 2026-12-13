@@ -3,16 +3,37 @@
 // Steer from the newest committed footfall. A turn in place costs one
 // step. Keep shortening the last stride until the pair closes on the mark.
 function approach(w: World, p: Player): Player {
-  if (!p.held("stage_walk")) return p;
+  const walking = p.held("stage_walk");
+  const attending = p.held("stage_look");
+  if (!walking && !attending) return p;
   const x = p.value("stage_walk_x") / 1000 - w.value("p1_x0");
   const z = p.value("stage_walk_z") / 1000 - w.value("p1_z0");
-  const left = Math.hypot(x, z);
-  const desired = Math.atan2(x, z) - w.value("p1_a0");
+  const left = walking ? Math.hypot(x, z) : 0;
+  // Face the point with the next free steps after reaching the mark.
+  // Never turn in place over a live manual movement command.
+  if (!walking && (p.held("forward") || p.held("back") || p.held("left") ||
+                   p.held("right") || p.value("steer") || p.value("throttle"))) return p;
+  const align = left <= .008 && attending;
+  const aimX = p.value("stage_look_x")*.001 - w.value("p1_x0");
+  const aimZ = p.value("stage_look_z")*.001 - w.value("p1_z0");
+  const desired = (align ? Math.atan2(aimX,aimZ) : Math.atan2(x, z)) - w.value("p1_a0");
   const turn = Math.atan2(Math.sin(desired), Math.cos(desired));
   const stride = left > .008 && Math.abs(turn) < .32;
   const angle = w.value(stride ? "curve" : "angle");
   const forward = stride ? Math.min(1, left / w.value("travel")) : 0;
-  const yaw = left > .008 ? cap(turn / angle, -1, 1) : 0;
+  const aim = align && Math.hypot(aimX,aimZ) > .05 && Math.abs(turn) > .035;
+  // There is a preview between booking a footprint and lifting
+  // the shoe. A new look cue may still turn that unplanted foot.
+  // Leave the actual position and the stance foot untouched.
+  const before = w.value("preview");
+  const phase = (w.tick + w.value("lead") - w.value("ready") + before)%w.value("period");
+  const pending = aim && p.pressed("stage_look") && phase >= 1 && phase < before/2;
+  if (pending) {
+    const last = w.value("p1_a1");
+    const error = turn + w.value("p1_a0") - last;
+    w.set("p1_a0", last + cap(error,-angle,angle));
+  }
+  const yaw = left > .008 || (aim && !pending) ? cap(turn / angle, -1, 1) : 0;
   return {
     ...p,
     held: () => false,

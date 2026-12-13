@@ -44,6 +44,7 @@ fn trial(seed: u32, world: &store::World, rules: &[(String, String)], scratch: &
     let mut code = script::Rules::load(rules).unwrap();
     let mut worst_stop = 0f32;
     let mut gaze_error = 0f32;
+    let mut ray_error = 0f32;
     let mut min_pitch = 1f32;
     let mut highest = -1f32;
     let mut lowest = 2f32;
@@ -110,6 +111,19 @@ fn trial(seed: u32, world: &store::World, rules: &[(String, String)], scratch: &
             assert!(pitch.is_finite() && target.is_finite());
             min_pitch = min_pitch.min(pitch * gaze);
             gaze_error = gaze_error.max((pitch - target).abs());
+            // The forward ray of the visor must actually meet the
+            // requested direction. Matching altitude alone misses yaw.
+            let forward = [
+                2. * (a * c + b * d),
+                2. * (b * c - a * d),
+                1. - 2. * (a * a + b * b),
+            ];
+            let aim = [x - px, y - py, far - pz];
+            let norm = |v: [f32; 3]| v[0].hypot(v[1]).hypot(v[2]);
+            let dot = forward.iter().zip(aim).map(|(a, b)| a * b).sum::<f32>();
+            let angle = (dot / (norm(forward) * norm(aim))).clamp(-1., 1.).acos();
+            assert!(angle.is_finite());
+            ray_error = ray_error.max(angle);
         }
         if (when..end).contains(&tick) {
             highest = highest.max(h - rest);
@@ -134,11 +148,12 @@ fn trial(seed: u32, world: &store::World, rules: &[(String, String)], scratch: &
         && straight > 0.8
         && min_pitch > 0.1
         && gaze_error < 0.10
+        && ray_error < 0.10
         && highest >= 0.35
         && after <= 0.10
         && wave;
     println!(
-        "seed {seed} goal {x:.3} {z:.3} height {y:.3} start {when} stop {worst_stop:.4} pitch {min_pitch:.3} error {gaze_error:.3} lift {highest:.3} return {after:.3} flick {swings:.2?} chest {lowest:.3} up {straight:.4} max_cap {peak_torque:.4} joints {good} held {ok}"
+        "seed {seed} goal {x:.3} {z:.3} height {y:.3} start {when} stop {worst_stop:.4} pitch {min_pitch:.3} error {gaze_error:.3} ray {ray_error:.4} lift {highest:.3} return {after:.3} flick {swings:.2?} chest {lowest:.3} up {straight:.4} max_cap {peak_torque:.4} joints {good} held {ok}"
     );
     if !good {
         for v in joints {
