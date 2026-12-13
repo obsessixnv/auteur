@@ -2933,3 +2933,53 @@ copied rhythms, the new pilot copied up to 50 ticks in either
 direction and a late winch. They include the original visible miss
 at ticks 319–367. It now rings. Vent until 365 and the pilot has
 to descend farther.
+
+### D5 · The separate three-bell course passed its controls and contact tests
+
+[Play Duet](night-4-fanfare/duet/README.md) · [Win](night-4-fanfare/duet/win.mp4) · [Copied input](night-4-fanfare/duet/copy.mp4) · [Cap contact](night-4-fanfare/duet/cap.mp4) · [Miss](night-4-fanfare/duet/miss.mp4) · [All measurements](night-4-fanfare/duet/checks.txt)
+
+**Sceptic.** The inputs may differ by accident, or only the middle
+of a bell might count. The bound covers repeated taps with one fixed
+delay in either direction up to 50 ticks. The [input checks](night-4-fanfare/duet/controls.py)
+also try a different rhythm. Only the cap touches the basket at tick
+438. Keep the struck bell visible until the next picture. Moving one
+part into reach at a time in fifteen [temporary worlds](night-4-fanfare/duet/parts.py)
+confirmed every piece can ring alone. Each earned 50 points exactly
+once. The [author guide](../game-author.md#first-playable-version)
+now includes a copied-input test.
+
+```text
+d=docs/milestones/night-4-fanfare/duet
+python3 -B "$d"/measure.py
+Winning contacts [(434, 2.44, [200]), (899, 2.44, [210]), (982, 1.6119999999999992, [220])]
+1360 ticks. Minimum obstacle gaps (m) [0.535, 0.56, 0.365, 0.06, 0.265]
+cap contacts [(438, {201: 0.024908217974924457})]
+miss contacts []
+miss 463 LOST! P1 VENT MORE TO REACH THE LOW BELL
+short contacts []
+short 465 LOST! LOWER THE BASKET TO RING THE BELL
+copy contacts []
+copy 1013 LOST! P2 REEL UP FOR THE HIGH BELL
+python3 -B "$d"/parts.py
+All 15 parts rang alone in separate test worlds.
+python3 -B "$d"/show.py windows
+win won 1360 942af62e9854c10e both windows, every held action and replay match
+lose lost 599 ef35f6223bed60de both windows, every held action and replay match
+copy lost 1013 d21630de3c4cf965 both windows, every held action and replay match
+cap won 1360 2ca377a6c266b4ce both windows, every held action and replay match
+miss lost 463 2a0719a559ae2bb8 both windows, every held action and replay match
+short lost 465 25440f67a8b940de both windows, every held action and replay match
+```
+
+All six films matched through every tick and picture in two cold
+captures, 5,626 pairs. The 15 sound cues matched after encoding,
+lowest correlation 0.999687. On the earlier two-bell course the
+route, geometry, offset, seat and movie checks gave byte-identical
+output. Its [new archive and playback check](https://github.com/obsessixnv/auteur/actions/runs/49112465762)
+passed on Windows, Linux and macOS.
+
+The bounds concern copied directions under a constant delay. These
+are scripted trials. They do not measure human play or establish
+that one person could never play both seats. The original D5 rates
+and the failed first-launch objections are unchanged. Undo via
+[0090](../decisions/0090-duet.md) by playing the two-bell course.

@@ -8,6 +8,7 @@ Get the basket high again before the next roof.
 players must stay, but copying each other can earn full points.
 A grazing hit on the decorative top of a bell can go uncounted.
 This page preserves the reviewed course and its original films.
+[Play Duet](duet/README.md) to try the follow-up with the high bell.
 
 ![Launch, approach, missed bell and finish](course.png)
 

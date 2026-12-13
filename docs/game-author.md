@@ -27,6 +27,9 @@ of the game. If the team can still win, look for a later obstacle
 that needs a fresh choice from that player. Pair each press with
 a release from the same seat. Try moving each player's actions
 a few ticks early or late, independently of the other player.
+Map one player's directions onto the other player's controls.
+If copying the whole sequence wins, try a section where the two
+players have different jobs at the same time.
 
 **Write both routes with the first version of the game.** Before
 starting the server, save the world, rules, key table and two input

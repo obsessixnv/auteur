@@ -19,7 +19,7 @@ def picture(out,tick):
     return out/f"tick_{tick:06}.png"
 
 
-def render(game,source,n,out,cmd):
+def render(game,source,n,out,cues):
     out.mkdir()
     trace=out/"trace.txt"
     result=sp.run([ENG,"film","game.world","--rules","rules","--inputs",source,
@@ -29,12 +29,11 @@ def render(game,source,n,out,cmd):
     assert len(states)==n+1 and all(row.split()[0]==str(i) for i,row in enumerate(states))
     assert result.stdout.splitlines()[-1]==f"ok tick {n} hash {states[-1].split()[1]}"
     assert len(list(out.glob("tick_*.png")))==n+1
-    assert SOUND.findall(result.stdout)==EXPECTED[cmd]
+    assert SOUND.findall(result.stdout)==cues
     return states
 
 
-def audio(game,take,reference,name,out,frames):
-    cues=EXPECTED[name]
+def audio(game,take,reference,name,out,frames,cues):
     signal=mix(game,cues,frames)
     if sys.byteorder!="little":
         signal.byteswap()
@@ -53,7 +52,8 @@ def audio(game,take,reference,name,out,frames):
           "MP4",hashlib.sha256(out.read_bytes()).hexdigest(),flush=True)
 
 
-def check(name, game, route, start, state, folder, write):
+def check(name, game, route, start, state, folder, write, *, directory=HERE, expected=EXPECTED):
+    cues=expected[name]
     path=folder/name
     path.mkdir()
     source=path/"route.log"
@@ -61,9 +61,9 @@ def check(name, game, route, start, state, folder, write):
     # Hold the last picture for a second while the final sound plays.
     last=start+60
     a,b=path/"a",path/"b"
-    recorded=render(game,source,last,a,name)
+    recorded=render(game,source,last,a,cues)
     assert recorded[start]==f"{start} {state}"
-    assert recorded==render(game,source,last,b,name)
+    assert recorded==render(game,source,last,b,cues)
     digest=hashlib.sha256()
     for i in range(last+1):
         p=picture(a,i).read_bytes()
@@ -71,26 +71,27 @@ def check(name, game, route, start, state, folder, write):
         digest.update(hashlib.sha256(p).digest())
     print(name,last+1,"states and pictures matched, PNG digest",digest.hexdigest(),flush=True)
     clip=path/(name+".mp4")
-    audio(game,a,b,name,clip,last+1)
+    audio(game,a,b,name,clip,last+1,cues)
     if write:
-        shutil.copyfile(clip,HERE/clip.name)
+        shutil.copyfile(clip,directory/clip.name)
     else:
-        assert clip.read_bytes()==(HERE/clip.name).read_bytes()
+        assert clip.read_bytes()==(directory/clip.name).read_bytes()
     return a
 
 
-def sheet(views,folder,write):
+def sheet(views,folder,write, *, directory=HERE,
+          frames=(("win",1),("win",420),("short",464),("win",1160))):
     args=[]
-    for name,tick in [("win",1),("win",420),("short",464),("win",1160)]:
+    for name,tick in frames:
         args+=["-i",picture(views[name],tick)]
     path=folder/"course.png"
     sp.run(["ffmpeg","-v","error",*args,"-filter_complex",
             "[0][1]hstack=inputs=2[top];[2][3]hstack=inputs=2[bottom];[top][bottom]vstack=inputs=2",
             "-frames:v","1",path],check=True)
     if write:
-        shutil.copyfile(path,HERE/path.name)
+        shutil.copyfile(path,directory/path.name)
     else:
-        assert path.read_bytes()==(HERE/path.name).read_bytes()
+        assert path.read_bytes()==(directory/path.name).read_bytes()
     print("sheet",hashlib.sha256(path.read_bytes()).hexdigest())
 
 

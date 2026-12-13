@@ -12,14 +12,17 @@ from duo import play
 
 def check():
     f=Flight(build())
-    inputs=f.routes()
+    check_routes(f, f.routes(), CHECKS)
+
+
+def check_routes(f, inputs, checks):
     with tempfile.TemporaryDirectory(dir=ROOT/"target") as tmp:
         folder=Path(tmp)
         if sys.platform=="linux":
             config=folder/"alsa.conf"
             config.write_text("pcm.!default { type null }\n")
             os.environ["ALSA_CONFIG_PATH"]=str(config)
-        for label,n,answer,score,digest in CHECKS:
+        for label,n,answer,score,digest in checks:
             room=folder/label
             game=room/"game"
             shutil.copytree(f.game,game)
