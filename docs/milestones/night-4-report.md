@@ -2,7 +2,7 @@
 
 | Mission | 1 | 2 | 3 | 4 | 5 |
 | --- | --- | --- | --- | --- | --- |
-| A · A character that moves like a body | Passed | Passed | Passed | Failed | Not reached |
+| A · A character that moves like a body | Passed | Passed | Passed | Passed | Not reached |
 | B · Three playable game prototypes | Passed | Passed | Passed | Passed | Not reached |
 | C · Make it look like a game | Passed | Passed | Passed | Passed | Not reached |
 | D · From one sentence to a playable game | Passed | Passed | Passed | Passed | Not reached |
@@ -1417,3 +1417,79 @@ tick 447, metres beyond the dock ('outcome won 23', 36, 0.29270210681996844) -> 
 [0060](../decisions/0060-scripted-teams.md) and
 [0061](../decisions/0061-effects.md) have the checks and reversal
 instructions. There is no change to the author submissions.
+
+## Round 5
+
+### A4 · Passed on both the independent and continuous series
+
+[![Sixth fall and recovery](night-4-films/sixth.png)](night-4-films/ten.mp4)
+
+[All ten blows without a reset](night-4-films/ten.mp4) ·
+[Tests](../../crates/cli/tests/rise.rs) ·
+[Measurements and earlier failures](night-4-recovery.txt) ·
+[Camera and recording](../../scenes/body/ten.py).
+
+**Sceptic's objection.** Avoiding one bad landing by changing the
+timing could just transfer the failure to another position. Starting
+over between blows could hide it. I kept the original tests, added
+the ten failed calibration positions from round 4 and the new one
+from the first repair, and checked a further 200 starts separately.
+A replay with a moving camera must agree with the test at each
+episode and with the run without the camera at every tick.
+
+The sixth impact itself held together. The character rose onto its
+toes and went over again. The gap appeared on that second landing.
+Straightening both elbows late in the press and bringing the arms
+under the torso sooner moved the weight back over the shoes. On the
+first change both sets of ten passed, but two of the 741 short runs
+still ended prone. The second change kept the press within the same
+elbow range and cleared all 741. Neither change touched the solver,
+body shapes, masses, torque limits, measurements or tolerances.
+
+| Series | Actual recoveries | From first tick of force to steady standing | Worst separation |
+| --- | --- | --- | --- |
+| Ten fresh starts | 10/10 | 6.30–6.45 s | 0.908 mm |
+| One uninterrupted world | 10/10 | 6.02–6.47 s | 0.614 mm |
+| All full trials with the rule, including the 19 extra starts | 39/39 | 5.98–6.92 s | 1.160 mm |
+
+All 12 joint judges measured every tick. The continuous film starts
+from rest. The sixth hit starts at 69.18 s. The character was steady
+again 361 ticks later, with a worst joint separation of 0.299 mm.
+Without the controller the body stayed down.
+
+```text
+cargo test --workspace --locked --test rise --test impact --no-fail-fast -- --test-threads=1 --nocapture
+0 failures in 41 unassisted impacts
+test result: ok. 2 passed
+10/10 recoveries
+10/10 recoveries in one world, 8154 ticks, hash cd32e1c338f7dd9b
+test result: ok. 5 passed
+WORKERS=10 python3 -B scenes/body/recovery_survey.py
+straight 201/201
+small turns 80/80
+wider turns 180/180
+long floor 280/280
+extra starts 198/200
+python3 -B scenes/body/ten.py
+python3 -B scenes/body/ten.py --check target/night4/logs/a4-r5-serial --film target/night4/r5-series.hashes \
+  --repeat target/night4/r5-series-again.hashes \
+  --pictures target/night4/r5-series target/night4/r5-series-again
+8155 film hashes match the camera-free run and all 10 test episodes.
+8155 film hashes match the camera-free run and all 10 test episodes.
+8155 PNGs identical. SHA256 1efdeaea338fc3cec6329c931654ec86647c20f229640adb32cf31e291684920
+```
+
+The terminal ended both first render processes early. I preserved the
+files, restarted both from tick zero and compared the two complete
+runs. The earlier attempts also matched for all 7,906 and 6,797
+available frames. The
+verification also rejected four separate changes to the evidence,
+covering force, end tick, omitted episode and substituted hash.
+
+**Still open.** Two of the 200 new short trials ended on the floor
+after oblique hits of 591 and 604 N. Both runs of the survey reproduced
+these two and all 939 other results. The short check 440 ticks after
+the blow does not certify a ten-second recovery. [0065](../decisions/0065-press.md)
+has both inputs. It is provisional, chosen unattended. Undo by
+restoring the two phase targets from `cd3ac77` and running
+`python3 -B scenes/body/rise.py`.
