@@ -99,3 +99,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0093](0093-textured-models.md) | Check three texture maps and real dimensions, reduce a mesh and fit a collider before importing it. |
 | [0094](0094-reference-judge.md) | Compare every film frame with reference art or a written proposal and keep the agent’s assessment distinct. |
 | [0095](0095-story-time.md) | Seek timed views, subtitles, actor input and sound by replaying the recorded prefix. |
+| [0096](0096-shared-audio.md) | Mix music, ambience and spatial cues in every window and in recorded films. |
