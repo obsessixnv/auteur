@@ -1,5 +1,7 @@
 //! Balance and load transfer on a short approach to the table.
 //! Input rows: parcel|tandem ticks [name=value ...]. TRACE=N for live samples.
+//! SHOES=1 adds shoe clearance and collision impulses. An optional first
+//! argument selects a separate calibration directory with the same layout.
 #[path = "../tests/support/sole.rs"]
 mod sole;
 use kernel::{BodyState, Input, Kernel};
@@ -20,7 +22,23 @@ fn yaw(b: &BodyState) -> f32 {
     (2. * (w * y + x * z)).atan2(1. - 2. * (x * x + y * y))
 }
 
-fn preview(mut k: Kernel, rules: &mut script::Rules, steps: usize, trace: usize) -> String {
+// Distance of the lowest corner of this shoe above the plane at Y=0.
+// Use the actual orientation instead of inferring support from the centre.
+fn sole_height(foot: &BodyState) -> f32 {
+    let [x, y, z, w] = foot.rotation;
+    foot.position[1]
+        - 0.145 * (x * y + z * w).abs()
+        - 0.045 * (1. - 2. * (x * x + z * z)).abs()
+        - 0.286 * (y * z - x * w).abs()
+}
+
+fn preview(
+    mut k: Kernel,
+    rules: &mut script::Rules,
+    steps: usize,
+    trace: usize,
+    case: usize,
+) -> String {
     let v = &k.structure().values;
     let [ready, duration, stride, lane] =
         ["ready", "period", "stride", "lane"].map(|s| v[s] as f32);
@@ -35,6 +53,10 @@ fn preview(mut k: Kernel, rules: &mut script::Rules, steps: usize, trace: usize)
     let mut last_foot = [None; 4];
     let mut skid = [0_f32; 4];
     let mut pickup = 0_f32;
+    let shoes = std::env::var_os("SHOES").is_some();
+    let mut lowest_sole = 1_f32;
+    let mut bump = [0_f32; 2];
+    let mut hits = [0; 2];
     k.watch_contacts();
     if trace != 0 {
         println!(
@@ -83,6 +105,7 @@ fn preview(mut k: Kernel, rules: &mut script::Rules, steps: usize, trace: usize)
             let [_, ay, az] = forearm.position;
             centre += z;
             let dz = bz - az;
+            let xerr = x - if base == 0 { -lane } else { lane };
             if t == 300 {
                 pickup = pickup.max(dz.abs());
             }
@@ -99,6 +122,41 @@ fn preview(mut k: Kernel, rules: &mut script::Rules, steps: usize, trace: usize)
                     last_foot[idx] = None;
                 }
             }
+            if shoes {
+                let left = body(22 + base);
+                let right = body(32 + base);
+                lowest_sole = lowest_sole.min(sole_height(left)).min(sole_height(right));
+                let j = (base / 100) as usize;
+                let [a, b, c] = k.impulse_on(left.id, right.id).unwrap();
+                let impulse = a.hypot(b).hypot(c);
+                bump[j] = bump[j].max(impulse);
+                hits[j] += usize::from(impulse > 0.0001);
+                if trace != 0 && (t % trace == 0 || stop || t == steps) {
+                    let foot = |f: &BodyState| {
+                        let [fx, fy, fz] = f.position;
+                        let force = k.impulse_on(f.id, 1).unwrap()[1] * 60.;
+                        format!(
+                            "{:.3} {:.3} {:.3} {:.3} {:.1}",
+                            fx + if base == 0 { lane } else { -lane },
+                            fy,
+                            fz - z,
+                            yaw(f),
+                            force
+                        )
+                    };
+                    println!(
+                        "feet {t} {base} {:.3} {:.3} {:.3} {:.3} {} {} {:.4} {:.4}",
+                        xerr,
+                        hip.linear_velocity[0],
+                        hip.linear_velocity[2],
+                        yaw(hip),
+                        foot(left),
+                        foot(right),
+                        k.gap(left.id, right.id).unwrap(),
+                        impulse
+                    );
+                }
+            }
             let pressure = |id| k.impulse_on(4, base + id).unwrap()[1] * 60.;
             let support = pressure(24) + pressure(34);
             if walking {
@@ -110,7 +168,6 @@ fn preview(mut k: Kernel, rules: &mut script::Rules, steps: usize, trace: usize)
             }
             let arm_angle = pitch(forearm) + std::f32::consts::FRAC_PI_2;
             let tilt = pitch(hip).hypot(roll(hip));
-            let xerr = x - if base == 0 { -lane } else { lane };
             let drift = xerr.hypot(z - mid);
             stop |= tilt > 0.55 || y < 0.60 || drift > 0.58 || yaw(hip).abs() > 0.56;
             worst = worst.max(tilt);
@@ -144,6 +201,11 @@ fn preview(mut k: Kernel, rules: &mut script::Rules, steps: usize, trace: usize)
             if trace > 0 {
                 println!("other {invalid:?} contacts on last tick {contacts:?}");
             }
+            if shoes {
+                println!(
+                    "shoe contact ticks {hits:?} peak impulse {bump:.4?} N s case {case} min height {lowest_sole:.6} m"
+                );
+            }
             let score = cost / (steps as f32 * n)
                 + 0.3 * worst
                 + 0.7 * max_box
@@ -162,7 +224,10 @@ fn preview(mut k: Kernel, rules: &mut script::Rules, steps: usize, trace: usize)
 }
 
 fn main() {
-    let dir = Path::new("scenes/body");
+    let dir = std::env::args_os().nth(1).map_or_else(
+        || std::path::PathBuf::from("scenes/body"),
+        std::path::PathBuf::from,
+    );
     let worlds =
         ["parcel", "tandem"].map(|name| store::load(&dir.join(format!("{name}.world"))).unwrap());
     let code = script::compile(&dir.join("haul"), Path::new("target/night4/haul")).unwrap();
@@ -248,7 +313,7 @@ fn main() {
                                     + scene.values["period"] * 7.5 / scene.values["stride"]
                         );
                     }
-                    let data = preview(Kernel::new(&scene), &mut rules, steps, trace);
+                    let data = preview(Kernel::new(&scene), &mut rules, steps, trace, i);
                     println!("{i} {data}");
                     std::io::stdout().flush().unwrap();
                 }
