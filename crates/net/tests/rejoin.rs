@@ -20,10 +20,9 @@ fn until<T>(mut f: impl FnMut() -> Option<T>) -> T {
     }
 }
 
-fn connect(
-    lobby: &Listener,
-    values: &[i32],
-) -> (Socket, Line, thread::JoinHandle<Option<(u32, u64, u64)>>) {
+type Guest = thread::JoinHandle<Option<(u32, u64, u64)>>;
+
+fn connect(lobby: &Listener, values: &[i32]) -> (Socket, Line, Guest) {
     let port = lobby.port().unwrap();
     let values = values.to_vec();
     let worker = thread::spawn(move || {
