@@ -21,7 +21,29 @@ rule("spring", w=>{
   const reach=ease((t-g("air"))/g("relax"));
   const rest=ease((t-31)/40);
   const cushion=g("cushion")*ease((t-26)/7)*ease((50-t)/15);
-  const knee=cushion+mix(mix(mix(k*prep,g("extend"),extend),g("tuck"),collect),g("plant"),reach)*(1-rest);
+  // Estimate the height at the end of flight from measured momentum.
+  // Reach farther when the centre is high. A lower trajectory needs
+  // a deeper knee bend so the shoe meets the deck more gently.
+  const adapt=g("gather")*ease((t-13)/(g("late")-13))*ease((g("late")+g("window")-t)/9);
+  let mass=0, momentum=0, height=0, climb=0;
+  if(adapt>0||time>=56&&time<=69){
+    for(const [id,m] of [[10,22],[11,5],[12,10],[20,7.4],[21,3.4],[22,1.2],[23,2.45],[24,2.05],
+                        [30,7.4],[31,3.4],[32,1.2],[33,2.45],[34,2.05]]){
+      const b=w.body(id)!;
+      mass+=(b.position.z-pelvis.position.z)*m;
+      momentum+=b.velocity.z*m;
+      height+=b.position.y*m;
+      climb+=b.velocity.y*m;
+    }
+  }
+  const remaining=(70-time)/60;
+  const landing=(height+remaining*climb)/70-4.905*remaining*remaining;
+  // Freeze the prediction at the end of the descent. Contact changes
+  // vertical velocity abruptly and must not fire a second extension.
+  const bias=time>69?g("p1_fold"):cap(g("sink")*(g("touch")-landing),-.28,.24);
+  if(time===69)w.set("p1_fold",bias);
+  const fold=bias*ease((time-56)/7)*ease((78-time)/8);
+  const knee=fold+cushion+mix(mix(mix(k*prep,g("extend"),extend),g("tuck"),collect),g("plant"),reach)*(1-rest);
   const tilt=mix(mix(mix(lean*prep,g("lunge"),extend),g("brace"),collect),g("flick"),reach)*(1-rest);
   const ahead=mix(mix(g("shift")*prep,g("shear"),extend),g("catch"),collect)*(1-reach);
   const toe=mix(g("toe")*ease((launch-.25)/.75),0,collect);
@@ -38,17 +60,9 @@ rule("spring", w=>{
   // In flight the joint targets cannot turn the whole character.
   // Bring the feet towards the landing point relative to the moving
   // centre of mass, allowing the knees to bend as load comes back.
-  const adapt=g("gather")*ease((t-13)/(g("late")-13))*ease((g("late")+g("window")-t)/9);
   let hip=s-knee-tilt+balance;
   let ankle=toe-s;
   if(adapt>0) {
-    let mass=0, momentum=0;
-    for(const [id,m] of [[10,22],[11,5],[12,10],[20,7.4],[21,3.4],[22,1.2],[23,2.45],[24,2.05],
-                        [30,7.4],[31,3.4],[32,1.2],[33,2.45],[34,2.05]]){
-      const b=w.body(id)!;
-      mass+=(b.position.z-pelvis.position.z)*m;
-      momentum+=b.velocity.z*m;
-    }
     const offset=.085*up.z + mass/70 + g("land")*momentum/70;
     const length=Math.sqrt(.41**2+.40**2+.328*Math.cos(knee));
     const leg=-Math.asin(cap(offset/length,-.8,.8))-Math.atan2(.40*Math.sin(knee),.41+.40*Math.cos(knee));

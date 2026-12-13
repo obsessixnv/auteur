@@ -1,4 +1,4 @@
-# A water channel, open from z=0.28 m to z=0.5801 m.
+# A gap between decks, open from z=0.28 m to z=0.5801 m.
 world.gravity 0 -9.81 0
 world.substeps 48
 world.contacts fresh
@@ -10,9 +10,9 @@ world.contacts fresh
 2.shape box 6 1 4
 2.position 0 -0.5 2.5801
 2.colour 0.79 0.49 0.22
-90.view 38
-90.position 3.14 1.64 -0.56
-90.target 0 .99 .38
+90.view 42
+90.position 3.42 1.68 -0.73
+90.target 0 1.05 .38
 10.body dynamic
 10.shape box 0.505 0.42 0.237
 10.position 0 1.28 0
@@ -163,24 +163,27 @@ value.lunge 0.039462
 value.toe 0.565188
 value.pull -1.092826
 value.early 5.077139
-value.catch -0.192985
+value.catch -0.195955
 value.pitch 0.06121
 value.rate 0.022913
 value.extend 0.213399
-value.air 10.964058
-value.tuck 1.267379
-value.relax 21.148982
-value.brace 0.292949
-value.flick -0.092016
-value.plant 0.03
-value.damp 0.068379
-value.hold 0.005092
-value.recover 40.472754
-value.gather 0.096419
-value.land 0.158129
-value.cushion 0.11057
-value.angle 0.445351
-value.rewind 0.049464
-value.late 23.106362
-value.window 9.676722
+value.air 10.594976
+value.tuck 1.319492
+value.relax 22.319702
+value.brace 0.266461
+value.flick -0.079529
+value.plant 0.209467
+value.damp 0.089155
+value.hold 0.0
+value.recover 43.349979
+value.gather 0.078705
+value.land 0.133056
+value.cushion 0.281109
+value.angle 0.39104
+value.rewind 0.041696
+value.late 21.172554
+value.window 10.173975
+value.sink 11.687585
+value.touch 0.980744
+value.p1_fold 0
 world.complete
