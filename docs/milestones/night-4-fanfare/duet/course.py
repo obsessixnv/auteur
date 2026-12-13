@@ -104,7 +104,9 @@ def rules(source):
         ('"BELL RUN"', '"DUET"'),
         ('bells + "/2"', 'bells + "/3"'),
         ('"WON!  FIVE GATES AND BOTH BELLS"', '"WON!  FIVE GATES AND THREE BELLS"'),
-        ('hit === 4 ?', '''hit === 6 ? "LOST! P2 REEL UP FOR THE HIGH BELL" :
+        ('hit === 4 ?', '''hit === 8 ? "LOST! P2 REEL UP EARLIER FOR THE HIGH BELL" :
+      hit === 7 ? "LOST! VENT AND LOWER EARLIER FOR THE BELL" :
+      hit === 6 ? "LOST! P2 REEL UP FOR THE HIGH BELL" :
       hit === 5 ? "LOST! P1 VENT MORE TO REACH THE LOW BELL" :
       hit === 4 ?'''),
         ("REEL UP FOR ROOFS - LOWER TO RING BOTH BELLS", "REEL UP FOR ROOFS - RING ALL THREE BELLS"),

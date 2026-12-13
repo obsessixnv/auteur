@@ -89,6 +89,22 @@ on release loses at 400 in both cases. [Recreate the inputs](rhythm.py).
 The game requires different held actions under the bridge.
 There is no requirement that they begin at different times.
 
+Compressing the whole winch recording to 90% of the pilot's
+duration also works. Another win changes just one key release.
+The pilot keeps S held while pressing W. These inputs cancel for
+143 ticks while the winch reels in. Both examples highlight the
+difference between pressing keys and moving the balloon.
+
+### Loss messages
+
+[Two corrections at tick 463](advice.png) show the former messages
+on the left and the revised ones on the right. In the top row even
+the longest line cannot reach the bell. Two extra ticks of vent win.
+In the bottom row the pilot and winch have reached their limits too
+late. Lowering one tick earlier wins. The [check](hints.py) also
+replays a late haul at the high bell. The message uses the available
+vertical reach at the miss. It cannot diagnose every earlier action.
+
 ## Check the evidence
 
 Read [the measurements](checks.txt) and [the test chosen before
@@ -110,6 +126,7 @@ one ring at contact.
 d=docs/milestones/night-4-fanfare/duet
 python3 -B "$d"/controls.py
 python3 -B "$d"/rhythm.py
+python3 -B "$d"/hints.py
 python3 -B "$d"/measure.py
 python3 -B "$d"/parts.py
 python3 -B "$d"/show.py windows

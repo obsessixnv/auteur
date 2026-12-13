@@ -3006,3 +3006,37 @@ of cold runs. The guide example accepted all ten submissions and
 rejected all six malformed worlds. The two real launch errors still
 reproduced. The six first-launch and exchange regression tests
 passed. No change to the author counts.
+
+**More ways to share a rhythm.** A five-move winch sequence at 90%
+of the pilot's duration wins 650. Removing the time compression
+loses 400. A single different release also wins. Holding vent while
+pressing heat cancels the pilot's command for 143 ticks. Both cases
+replayed with the critic's exact command streams. They remain
+outside the fixed-shift result.
+
+**Loss advice corrected.** The previous rule blamed the winch
+whenever the line had any travel left. Check the actual top of
+the bell against the lowest available altitude and the longest
+available line. If the team has already reached its limits, advise
+an earlier approach. The new [picture pairs](night-4-fanfare/duet/advice.png)
+show the previous message on the left. Each frame matched twice.
+The [new tests](night-4-fanfare/duet/hints.py) failed before the
+correction. The original 196 results, pose checks and fifteen
+isolated contacts still match exactly. Undo by restoring the
+messages and miss rule at `680a4eb` as recorded in [0090](../decisions/0090-duet.md).
+
+```text
+python3 -B docs/milestones/night-4-fanfare/duet/rhythm.py
+same speed lost 400 6dae2aa577ca5c0d
+90% duration won 650 40972cfc359979c5
+same releases lost 400 6dae2aa577ca5c0d
+one early release won 650 942af62e9854c10e
+python3 -B docs/milestones/night-4-fanfare/duet/hints.py
+short 463 lost 100 1b71040bc0d0c34e LOST! P1 VENT MORE TO REACH THE LOW BELL
+full 463 lost 100 e8713a9afb928922 LOST! P1 VENT MORE TO REACH THE LOW BELL
+vent+2 1360 won 650 9f58e8a72aaf7b7e WON!  FIVE GATES AND THREE BELLS
+both-at-stop 463 lost 100 1a3c106080c7522f LOST! VENT AND LOWER EARLIER FOR THE BELL
+lower-earlier 1360 won 650 06079472bf083fbb WON!  FIVE GATES AND THREE BELLS
+high-late 1012 lost 400 752a2ce5c703315d LOST! P2 REEL UP EARLIER FOR THE HIGH BELL
+high-earlier 1360 won 650 40972cfc359979c5 WON!  FIVE GATES AND THREE BELLS
+```
