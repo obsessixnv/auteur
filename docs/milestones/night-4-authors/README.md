@@ -265,3 +265,26 @@ The counter exits unsuccessfully if the strict group falls short of
 nine pairs. Even a high count only establishes what the recordings
 proved. Check the game, its pictures and what a player can actually
 do before giving it credit.
+
+### Inspect both revisions
+
+After collecting a room, the following commands reproduce the submitted
+win, give the review copy its [soundtrack](../../decisions/0087-review-sound.md)
+and compare all pictures twice on the same display hardware. Run from
+the repository root. Add one or more room numbers after `strict` for the
+first and third commands, or after the filename for the second.
+
+```sh
+d=docs/milestones/night-4-authors
+python3 -B "$d/films.py" strict
+python3 -B "$d/review_audio.py"
+python3 -B "$d/pictures.py" strict
+```
+
+The first two commands write the reviewed films. The last puts the
+comparison sheets under `target/night4/author-evidence/strict`. Each
+picture corresponds to a recorded state. The first row shows tick one
+and the midpoint of the winning recording. The bottom row shows the
+win and loss at their measured ticks. A film includes a further half
+second for reading the result. A game can report its result a tick
+before the author reads it. Use the actual reply tick to match a hash.

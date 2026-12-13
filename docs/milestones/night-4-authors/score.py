@@ -99,6 +99,12 @@ def collect(directory, room):
     # Keep the author's client and any generators referenced in NOTES.md.
     for script in room.glob("*.py"):
         shutil.copyfile(script,directory/script.name)
+    # Some authors keep model generators alongside their generated assets.
+    # Preserve these tools without treating them as engine inputs.
+    for script in (room/"game").rglob("*.py"):
+        dest = directory / script.relative_to(room)
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(script, dest)
     files = version(room/"game")
     for rel in files:
         dest = directory/"game"/rel
