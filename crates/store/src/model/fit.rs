@@ -39,6 +39,16 @@ impl Model {
         if size.iter().any(|d| *d < 0.0001) {
             return Err("shape fit needs a solid model at least 0.1 mm thick on every axis".into());
         }
+        // The reducer preserves all six extrema. Use the same translation
+        // and collider dimensions on both sides of the detail switch.
+        self.centre(min, max, size);
+        if let Some(detail) = &mut self.detail {
+            detail.reduced.centre(min, max, size);
+        }
+        Ok(())
+    }
+
+    fn centre(&mut self, min: [f32; 3], max: [f32; 3], size: [f32; 3]) {
         for p in &mut self.positions {
             for i in 0..3 {
                 p[i] = ((f64::from(p[i]) - f64::from(min[i]))
@@ -51,6 +61,5 @@ impl Model {
         fingerprint.write(b"shape fit");
         fingerprint.write_f32s(&size);
         self.revision = fingerprint.finish();
-        Ok(())
     }
 }

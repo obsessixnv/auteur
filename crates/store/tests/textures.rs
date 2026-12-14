@@ -4,6 +4,9 @@ use png::ColorType;
 use rmcp::serde_json::{Value, json};
 use std::{fs, path::PathBuf, sync::Arc};
 
+#[path = "textures/detail.rs"]
+mod detail;
+
 const WORLD: &str = "1.body dynamic
 1.shape fit
 1.model art/flag.gltf

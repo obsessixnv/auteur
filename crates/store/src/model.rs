@@ -45,6 +45,14 @@ pub struct Surface {
     pub metallic_factor: f32,
 }
 
+/// A second static mesh for small projections. It draws with its parent's
+/// material and has its own tangent basis, bounds and geometry revision.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Detail {
+    pub pixels: u32,
+    pub reduced: Model,
+}
+
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Model {
     pub file: String,
@@ -58,6 +66,7 @@ pub struct Model {
     /// MikkTSpace, with the sign convention of Bevy's generated tangents.
     pub tangents: Vec<[f32; 4]>,
     pub material: Option<Surface>,
+    pub detail: Option<Box<Detail>>,
     pub source_triangles: usize,
     /// Full box dimensions when the world asks for automatic fitting.
     pub fitted: Option<[f32; 3]>,
@@ -77,6 +86,11 @@ pub fn load(dir: &Path, file: &str) -> Result<Model> {
     let mut model = checked(dir, path, &spec, &json, &mut revision)?;
     model.file = file.into();
     model.revision = revision.finish();
+    if let Some(detail) = &mut model.detail {
+        revision.write(b"lod");
+        detail.reduced.file = file.into();
+        detail.reduced.revision = revision.finish();
+    }
     Ok(model)
 }
 
@@ -110,18 +124,29 @@ fn checked(
         revision,
     };
     model.material = sources.material(primitive)?;
-    if model.source_triangles > recipe.triangles {
-        let before = model.bounds();
-        reduce::reduce(&mut model, recipe.triangles)?;
-        if model.bounds() != before {
-            return Err("mesh simplification changed its physical size".into());
+    let textured = model.material.is_some();
+    model.finish_mesh(recipe.triangles, textured)?;
+    if let Some((target, pixels)) = recipe.lod {
+        let accepted = model.indices.len() / 3;
+        if target >= accepted {
+            return Err(
+                format!("recipe lod must be below the accepted {accepted} triangles").into(),
+            );
         }
-        model.validate(recipe.triangles)?;
-    }
-    if model.material.is_some() {
-        basis::check(&model)?;
-        basis::build(&mut model)?;
-        model.validate(recipe.triangles)?;
+        // Start from the accepted mesh, including any seam splits. Copy
+        // only the reducer's inputs, never the bitmaps or old tangents.
+        let mut reduced = Model {
+            positions: model.positions.clone(),
+            normals: model.normals.clone(),
+            indices: model.indices.clone(),
+            uvs: model.uvs.clone(),
+            source_triangles: accepted,
+            ..Model::default()
+        };
+        reduced
+            .finish_mesh(target, textured)
+            .map_err(|e| format!("recipe lod: {e}"))?;
+        model.detail = Some(Box::new(Detail { pixels, reduced }));
     }
     Ok(model)
 }
@@ -133,7 +158,34 @@ fn check_scale(scale: f32) -> Result<f32> {
     Ok(scale)
 }
 
+fn check_normal(normal: &[f32; 3]) -> Result<()> {
+    let len2 = normal.iter().map(|x| x * x).sum::<f32>();
+    if !len2.is_finite() || (len2 - 1.).abs() > 0.01 {
+        return Err("model normals must be finite unit vectors".into());
+    }
+    Ok(())
+}
+
 impl Model {
+    fn finish_mesh(&mut self, budget: usize, textured: bool) -> Result<()> {
+        if self.indices.len() / 3 > budget {
+            let before = self.bounds();
+            reduce::reduce(self, budget)?;
+            if self.bounds() != before {
+                return Err("mesh simplification changed its physical size".into());
+            }
+            self.validate(budget)?;
+        }
+        if textured || !self.uvs.is_empty() {
+            basis::check(self)?;
+        }
+        if textured {
+            basis::build(self)?;
+            self.validate(budget)?;
+        }
+        Ok(())
+    }
+
     /// Require one connected surface. Weld duplicate vertex positions, so
     /// splitting a vertex at a normal seam does not create an island.
     fn validate(&self, budget: usize) -> Result<()> {
@@ -146,6 +198,9 @@ impl Model {
         }
         if self.normals.len() != self.positions.len() {
             return Err("model needs one normal per vertex".into());
+        }
+        for normal in &self.normals {
+            check_normal(normal)?;
         }
         let mut min = [f32::INFINITY; 3];
         let mut max = [f32::NEG_INFINITY; 3];

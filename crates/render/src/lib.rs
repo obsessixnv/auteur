@@ -124,7 +124,7 @@ fn model_mesh(model: &Model) -> Mesh {
     .with_inserted_attribute(Mesh::ATTRIBUTE_POSITION, model.positions.clone())
     .with_inserted_attribute(Mesh::ATTRIBUTE_NORMAL, model.normals.clone())
     .with_inserted_indices(bevy::mesh::Indices::U32(model.indices.clone()));
-    if model.material.is_some() {
+    if !model.tangents.is_empty() {
         mesh.insert_attribute(Mesh::ATTRIBUTE_UV_0, model.uvs.clone());
         mesh.insert_attribute(Mesh::ATTRIBUTE_TANGENT, model.tangents.clone());
     }
@@ -140,6 +140,8 @@ struct Drawn {
 }
 
 mod controls;
+mod detail;
+pub use detail::ModelLevel;
 mod dialogue;
 mod effects;
 mod film;
@@ -276,6 +278,7 @@ pub(crate) struct Stage {
     ink: Handle<StandardMaterial>,
     controls: controls::Layer,
     skins: skin::Layer,
+    detail: detail::Layer,
     effects: effects::Layer,
 }
 
@@ -347,7 +350,8 @@ impl Renderer {
             Image::new_target_texture(size.width, size.height, TextureFormat::Rgba8UnormSrgb, None);
         image.texture_descriptor.usage |= TextureUsages::COPY_SRC;
         let target = world.resource_mut::<Assets<Image>>().add(image);
-        let stage = Stage::new(world, Some(target.clone()));
+        let mut stage = Stage::new(world, Some(target.clone()));
+        stage.detail.height = size.height;
         let adapter = {
             let info = app
                 .sub_app(RenderApp)
@@ -556,6 +560,7 @@ impl Stage {
             ink,
             controls: controls::Layer::new(world, target),
             skins: skin::Layer::default(),
+            detail: detail::Layer::default(),
             effects: effects::Layer::default(),
         }
     }
@@ -625,18 +630,24 @@ impl Stage {
                     *world.get_mut::<Transform>(entity).unwrap() = transform;
                     continue;
                 }
+                self.detail.remove(body.id);
                 world.despawn(entity);
             }
             let entity = batch.spawn(world, desired, model, transform);
             self.drawn.insert(body.id, (entity, desired));
+            if let Some(model) = model {
+                self.detail.install(world, body.id, entity, model);
+            }
         }
         let gone: Vec<u64> = (self.drawn.keys().copied())
             .filter(|id| seen.binary_search(id).is_err())
             .collect();
         for id in gone {
             let (entity, ..) = self.drawn.remove(&id).unwrap();
+            self.detail.remove(id);
             world.despawn(entity);
         }
+        self.detail.apply(world, self.camera);
     }
 
     /// Place screen text and turn world labels to face the view.

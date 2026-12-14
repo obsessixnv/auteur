@@ -377,10 +377,7 @@ fn geometry(
         }
     }
     for n in &mut normals {
-        let len2 = n.iter().map(|x| x * x).sum::<f32>();
-        if (len2 - 1.0).abs() > 0.01 || !len2.is_finite() {
-            return Err("model normals must be finite unit vectors".into());
-        }
+        super::check_normal(n)?;
         // Inverse transpose of the diagonal scale, then normalize again.
         for i in 0..3 {
             n[i] /= size[i];

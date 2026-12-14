@@ -104,6 +104,9 @@ fn decode(file: &str, recipe: &[u8], json: &[u8], files: surface::Files<'_>) -> 
         return Err("rig exceeds recipe or glTF byte limit".into());
     }
     let spec = Recipe::parse(std::str::from_utf8(recipe)?)?;
+    if spec.lod.is_some() {
+        return Err("rig recipe cannot use lod on weighted geometry".into());
+    }
     if spec.longest.is_some() || spec.simplify {
         return Err(
             "rig recipe requires uniform scale and pre-weighted geometry without simplification"

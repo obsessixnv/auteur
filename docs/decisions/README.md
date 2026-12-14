@@ -110,3 +110,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0104](0104-turning.md) | Predict the arc of a turning jointed assembly before it reaches a static surface. |
 | [0105](0105-build.md) | Build two relocatable game folders from checked native runners and a single game. |
 | [0106](0106-depot.md) | Give each item in a railway prop kit its own tested model and use one material atlas. |
+| [0107](0107-detail.md) | Select a checked lower triangle count from the projected size of a rigid model. |

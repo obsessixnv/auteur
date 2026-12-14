@@ -115,6 +115,10 @@ fn frame(world: &mut World) {
             rigs: Some(&shown.rigs),
         };
         let caption = looks.caption();
+        stage.detail.height = world
+            .query_filtered::<&Window, With<PrimaryWindow>>()
+            .single(world)
+            .map_or(0, Window::physical_height);
         stage.place(world, &shown.scene, &shown.bodies, &shown.view, looks);
         stage.write(world, &shown.scene, &shown.view, &shown.labels, caption);
     });

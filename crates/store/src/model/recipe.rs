@@ -14,6 +14,8 @@ pub struct Recipe {
     pub simplify: bool,
     pub cost: Option<String>,
     pub triangles: usize,
+    /// Optional distant mesh triangle budget and switch size in pixels.
+    pub lod: Option<(usize, u32)>,
 }
 
 impl Recipe {
@@ -36,6 +38,7 @@ impl Recipe {
                     | "longest"
                     | "triangles"
                     | "simplify"
+                    | "lod"
                     | "cost"
             ) || entries.insert(k, v.trim()).is_some()
             {
@@ -87,6 +90,25 @@ impl Recipe {
         if !(1..=MAX_TRIANGLES).contains(&triangles) {
             return Err(format!("recipe triangle budget must be 1..{MAX_TRIANGLES}").into());
         }
+        let lod = entries
+            .get("lod")
+            .map(|s| -> Result<_> {
+                let mut fields = s.split_whitespace();
+                let bad = "recipe lod expects a positive triangle budget and 1..4096 pixels";
+                let target: usize = fields.next().ok_or(bad)?.parse().map_err(|_| bad)?;
+                let pixels: u32 = fields.next().ok_or(bad)?.parse().map_err(|_| bad)?;
+                if target == 0 || !(1..=4096).contains(&pixels) || fields.next().is_some() {
+                    return Err(bad.into());
+                }
+                if target >= triangles {
+                    return Err(format!(
+                        "recipe lod must be below the triangle budget {triangles}"
+                    )
+                    .into());
+                }
+                Ok((target, pixels))
+            })
+            .transpose()?;
         Ok(Self {
             provider: provider.into(),
             prompt: need("prompt")?.into(),
@@ -95,6 +117,7 @@ impl Recipe {
             triangles,
             longest,
             simplify,
+            lod,
             cost: entries.get("cost").map(|s| (*s).into()),
         })
     }

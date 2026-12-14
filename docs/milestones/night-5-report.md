@@ -971,3 +971,12 @@ views. All 600 held, minimum 6.2396% of pixels, including shadows.
 Inspect the false lens highlights and the fabric weave on the cheese.
 No director approval implied. One job of 40, no new dependency.
 B2 still awaits a connected 3D service.
+
+### C4 · The regatta
+
+Starting a 1080p camera tour with a fleet of detailed balloons.
+A sceptical director could hide a million faces behind a wall,
+count geometry the engine never drew or stop the timer at GPU
+submission. [0107](../decisions/0107-detail.md) sets the view,
+quality and timing checks ahead of the run. Provisional, chosen
+unattended. Omit the `lod` entry in a recipe to undo.

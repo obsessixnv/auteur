@@ -50,6 +50,20 @@ fn refused<T>(result: Result<T>, reason: &str) {
 }
 
 #[test]
+fn weighted_vertices_cannot_request_static_lod() {
+    let recipe = [PORTER_RECIPE, b"\nlod 2000 200\n"].concat();
+    refused(
+        decode(
+            "test.gltf",
+            &recipe,
+            PORTER_GLTF,
+            surface::Files::Bundle(TEXTURES),
+        ),
+        "rig recipe cannot use lod",
+    );
+}
+
+#[test]
 fn the_same_asset_is_checked_when_loaded_locally() -> Result<()> {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../scenes/body/porter");
     let mut disk = load_rig(&dir, "mara.gltf")?;
