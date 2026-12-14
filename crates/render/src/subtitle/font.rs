@@ -1,13 +1,19 @@
 //! Add lowercase and the rest of printable ASCII to the label alphabet.
 //! Only dialogue uses proportional spacing and descenders.
 
-use crate::letters;
+use super::DOT;
+use crate::{
+    controls::{Canvas, Ink},
+    letters,
+};
+use store::dialogue::base_letter;
 
 #[derive(Debug, PartialEq, Eq)]
-pub(super) struct Glyph {
+pub(crate) struct Glyph {
     pub rows: [u8; letters::HEIGHT],
     pub offset: usize,
     pub width: usize,
+    mark: Option<(char, char)>,
 }
 
 impl Glyph {
@@ -116,6 +122,60 @@ impl Glyph {
             rows: rows.map(|bits| bits >> shift),
             offset,
             width,
+            mark: None,
+        }
+    }
+
+    pub fn accented(c: char) -> Self {
+        let Some((base, mark)) = base_letter(c) else {
+            return Self::new(c);
+        };
+        let mut glyph = Self::new(base);
+        if base == 'i' {
+            glyph.rows[0] = 0; // the accent replaces the dot
+        }
+        glyph.mark = Some((base, mark));
+        glyph
+    }
+
+    /// The small marks use half the grid pitch of the main strokes. Keep
+    /// a clear row above the letter even under a ring or a capital caron.
+    pub(super) fn accent(&self, canvas: &mut Canvas, left: usize, top: usize, z: f32, ink: Ink) {
+        let Some((base, mark)) = self.mark else {
+            return;
+        };
+        let small = base.is_ascii_lowercase() && !matches!(base, 'd' | 'l' | 't');
+        let mut x = left + self.width * DOT / 2 - 3;
+        let mut y = top + if small { 2 * DOT } else { 0 } - 5;
+        let mut rows: [u8; 4] = match mark {
+            '´' => [0b000011, 0b000110, 0b001100, 0b011000],
+            '`' => [0b110000, 0b011000, 0b001100, 0b000110],
+            'ˇ' if matches!(base, 'd' | 't') => {
+                // In Czech the caron beside an ascender is a short hook.
+                x += self.width - 3;
+                [0b000011, 0b000011, 0b000110, 0b000100]
+            }
+            'ˇ' => [0b110011, 0b110011, 0b011110, 0b001100],
+            '^' => [0b001100, 0b011110, 0b110011, 0b110011],
+            '˚' => [0b011110, 0b110011, 0b110011, 0b011110],
+            '¨' => [0, 0b110011, 0b110011, 0],
+            '~' => [0b011001, 0b111101, 0b101111, 0b100110],
+            '¸' => {
+                y = top + letters::HEIGHT * DOT;
+                [0b001100, 0b000110, 0b000110, 0b011100]
+            }
+            _ => unreachable!("unsupported accent from base_letter"),
+        };
+        // Broaden the tip where a diagonal takes the place of an i dot.
+        if base == 'i' && matches!(mark, '´' | '`') {
+            rows[0] |= rows[1];
+        }
+        for (row, bits) in rows.into_iter().enumerate() {
+            for col in 0..6 {
+                if bits & (0b100000 >> col) != 0 {
+                    canvas.rect([(x + col) as f32, (y + row) as f32, 1., 1.], z, ink);
+                }
+            }
         }
     }
 

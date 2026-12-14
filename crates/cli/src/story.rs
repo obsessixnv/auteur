@@ -6,13 +6,18 @@ use crate::{Args, Session, highlight::soundtrack, play::changes};
 use kernel::{Input, Kernel, Result, View};
 use script::Sound;
 use std::{fmt::Write as _, path::Path};
-use store::{World, timeline::Timeline};
+use store::{
+    World,
+    dialogue::{Dialogue, Panel},
+    timeline::Timeline,
+};
 
 /// Shared clock and input path for run, film and the local window.
 /// The scene and its solver stay inside Session. The sheet has no cursor.
 pub(crate) struct Playback {
     pub session: Session,
     track: Option<Timeline>,
+    dialogue: Option<Dialogue>,
     default_view: u64,
     pub first: u64,
     trace: Option<trace::Trace>,
@@ -21,9 +26,20 @@ pub(crate) struct Playback {
 impl Playback {
     pub fn new(world: &World, args: &Args, default_view: u64) -> Result<Self> {
         let path = args.opt("timeline");
-        if path.is_none() && (args.opt("from").is_some() || args.opt("trace").is_some()) {
-            return Err("--from and --trace need --timeline".into());
+        let conversation = args.opt("dialogue");
+        let strings = args.opt("strings").map(Path::new);
+        if strings.is_some() && conversation.is_none() {
+            return Err("--strings needs --dialogue".into());
         }
+        if path.is_none()
+            && conversation.is_none()
+            && (args.opt("from").is_some() || args.opt("trace").is_some())
+        {
+            return Err("--from and --trace need --timeline or --dialogue".into());
+        }
+        let dialogue = conversation
+            .map(|p| Dialogue::load(Path::new(p), strings, &world.scene))
+            .transpose()?;
         let first = args.opt("from").map_or(Ok(0), |_| args.num("from"))?;
         let track = path
             .map(|p| Timeline::load(Path::new(p), &world.scene, &world.sounds))
@@ -44,10 +60,17 @@ impl Playback {
         {
             return Err("character instructions need at least one game rule".into());
         }
-        let trace = args.opt("trace").map(trace::Trace::create).transpose()?;
+        if let Some(script) = &dialogue {
+            script.install(&mut session.kernel)?;
+        }
+        let trace = args
+            .opt("trace")
+            .map(|p| trace::Trace::create(p, dialogue.is_some()))
+            .transpose()?;
         Ok(Self {
             session,
             track,
+            dialogue,
             default_view,
             first,
             trace,
@@ -77,7 +100,27 @@ impl Playback {
     }
 
     pub fn subtitle(&self) -> Option<&str> {
+        if self
+            .dialogue
+            .as_ref()
+            .and_then(|d| d.name(self.session.kernel.structure()))
+            .is_some()
+        {
+            return None;
+        }
         self.track.as_ref()?.subtitle(self.session.kernel.tick())
+    }
+
+    pub fn panel(&self) -> Option<Panel> {
+        self.dialogue
+            .as_ref()?
+            .panel(self.session.kernel.structure())
+    }
+
+    pub fn answering(&self, player: u32) -> bool {
+        self.dialogue
+            .as_ref()
+            .is_some_and(|script| script.answering(self.session.kernel.structure(), player))
     }
 
     fn onsets(&self, cues: &mut Vec<Sound>) {
@@ -119,10 +162,22 @@ impl Playback {
         if let Some(track) = &self.track {
             track.apply(tick, &mut input);
         }
-        if let Some(log) = record {
-            *log += &changes(tick, self.session.kernel.last_input(), &input);
-        }
-        let mut cues = self.session.step_with(input)?;
+        let mut cues = if let Some(script) = &self.dialogue {
+            let previous = script.recorded(self.session.kernel.last_input());
+            let applied = script.route(&mut self.session.kernel, &previous, &input)?;
+            if let Some(log) = record {
+                *log += &changes(tick, &previous, &input);
+            }
+            let cursor = script.cursor(self.session.kernel.structure());
+            let events = self.session.step_with(applied)?;
+            script.after_step(&mut self.session.kernel, cursor)?;
+            events
+        } else {
+            if let Some(log) = record {
+                *log += &changes(tick, self.session.kernel.last_input(), &input);
+            }
+            self.session.step_with(input)?
+        };
         // A rule at tick t produces the state and sound of picture t + 1.
         for cue in &mut cues {
             cue.tick = self.session.kernel.tick();
@@ -138,7 +193,13 @@ impl Playback {
         if let Some(mut log) = self.trace.take() {
             let view = self.view()?;
             let subtitle = self.subtitle().unwrap_or("").to_string();
-            log.write(&mut self.session.kernel, &view, &subtitle, cues)?;
+            log.write(
+                &mut self.session.kernel,
+                &view,
+                &subtitle,
+                cues,
+                self.dialogue.as_ref(),
+            )?;
             self.trace = Some(log);
         }
         Ok(())
@@ -147,7 +208,8 @@ impl Playback {
 
 pub(super) fn present(args: &Args, draw: bool) -> Result<()> {
     let mut options = vec![
-        "timeline", "trace", "from", "rules", "ticks", "inputs", "hashes", "view",
+        "timeline", "trace", "from", "rules", "ticks", "inputs", "hashes", "view", "dialogue",
+        "strings",
     ];
     if draw {
         options.extend(["out", "size", "render"]);
@@ -188,11 +250,19 @@ pub(super) fn present(args: &Args, draw: bool) -> Result<()> {
         let hash = scene.frame_hash_at(&bodies, tick);
         writeln!(hashes, "{tick} {hash:016x}")?;
         if let Some(film) = film.as_mut() {
-            let looks = render::Looks::from(&world).with_subtitle(show.subtitle());
+            let panel = show.panel();
+            let looks = render::Looks::from(&world)
+                .with_subtitle(show.subtitle())
+                .with_dialogue(panel.as_ref());
             let view = show.view()?;
             cameras.see(tick, &view);
             film.shot(tick, scene, &bodies, &view, &world.labels, looks)?;
         }
+    }
+    if show.dialogue.is_some()
+        && let Some(result) = &show.session.kernel.structure().outcome
+    {
+        println!("outcome {} {}", result.result, result.score);
     }
     if let Some(path) = args.opt("hashes") {
         crate::write_file(path, &hashes)?;

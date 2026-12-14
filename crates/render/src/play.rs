@@ -25,6 +25,8 @@ pub struct Shown {
     pub labels: Vec<Label>,
     /// Screen-space dialogue for this frame, if any.
     pub subtitle: Option<String>,
+    /// Visible dialogue, including the selected choice for this tick.
+    pub dialogue: Option<store::dialogue::Panel>,
     pub colours: Colours,
     pub roughness: store::Roughness,
     pub models: store::model::Models,
@@ -98,28 +100,24 @@ fn frame(world: &mut World) {
         }
     };
     world.resource_scope(|world, mut stage: Mut<Stage>| {
-        let subtitle = shown.subtitle.as_deref();
-        stage.place(
-            world,
-            &shown.scene,
-            &shown.bodies,
-            &shown.view,
-            crate::Looks {
-                tick: Some(shown.tick),
-                subtitle,
-                colours: &shown.colours,
-                roughness: Some(&shown.roughness),
-                models: Some(&shown.models),
-                skins: Some(&shown.skins),
-            },
-        );
+        let looks = crate::Looks {
+            tick: Some(shown.tick),
+            subtitle: shown.subtitle.as_deref(),
+            dialogue: shown.dialogue.as_ref(),
+            colours: &shown.colours,
+            roughness: Some(&shown.roughness),
+            models: Some(&shown.models),
+            skins: Some(&shown.skins),
+        };
+        let caption = looks.caption();
+        stage.place(world, &shown.scene, &shown.bodies, &shown.view, looks);
         stage.write(
             world,
             &shown.scene,
             &shown.view,
             &shown.labels,
             aspect,
-            subtitle,
+            caption,
         );
     });
     crate::sound::play(world, shown.sounds, shown.pcm);

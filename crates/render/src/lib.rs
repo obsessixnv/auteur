@@ -37,6 +37,7 @@ pub use store::{Colours, Label, View};
 pub struct Looks<'a> {
     tick: Option<u64>,
     subtitle: Option<&'a str>,
+    dialogue: Option<&'a store::dialogue::Panel>,
     colours: &'a Colours,
     roughness: Option<&'a store::Roughness>,
     models: Option<&'a Models>,
@@ -49,6 +50,19 @@ impl<'a> Looks<'a> {
     pub fn with_subtitle(mut self, text: Option<&'a str>) -> Self {
         self.subtitle = text;
         self
+    }
+
+    /// A choice panel takes the subtitle's place while it is open.
+    pub fn with_dialogue(mut self, panel: Option<&'a store::dialogue::Panel>) -> Self {
+        self.dialogue = panel;
+        self
+    }
+
+    fn caption(&self) -> controls::Caption<'a> {
+        match self.dialogue {
+            Some(panel) => controls::Caption::Dialogue(std::borrow::Cow::Borrowed(panel)),
+            None => self.subtitle.into(),
+        }
     }
 
     /// Simulation tick for a direct draw of a scene with active effects.
@@ -64,6 +78,7 @@ impl<'a> From<&'a Colours> for Looks<'a> {
         Self {
             tick: None,
             subtitle: None,
+            dialogue: None,
             colours,
             roughness: None,
             models: None,
@@ -76,6 +91,7 @@ impl<'a> From<&'a store::World> for Looks<'a> {
         Self {
             tick: None,
             subtitle: None,
+            dialogue: None,
             colours: &w.colours,
             roughness: Some(&w.roughness),
             models: Some(&w.models),
@@ -108,6 +124,7 @@ struct Drawn {
 }
 
 mod controls;
+mod dialogue;
 mod effects;
 mod film;
 mod letters;
@@ -390,7 +407,7 @@ impl Renderer {
         if !scene.effects.is_empty() && looks.tick.is_none() {
             return Err("give Looks::at_tick for a scene with active effects".into());
         }
-        let subtitle = looks.subtitle;
+        let caption = looks.caption();
         self.stage.place(world, scene, bodies, view, looks);
         self.stage.write(
             world,
@@ -398,7 +415,7 @@ impl Renderer {
             view,
             labels,
             self.size.width as f32 / self.size.height as f32,
-            subtitle,
+            caption,
         );
         self.draw()
     }
@@ -617,13 +634,13 @@ impl Stage {
         view: &View,
         labels: &[Label],
         aspect: f32,
-        subtitle: Option<&str>,
+        caption: controls::Caption<'_>,
     ) {
         let facing = Transform::from_translation(Vec3::from_array(view.position))
             .looking_at(Vec3::from_array(view.target), Vec3::Y)
             .rotation;
         self.controls
-            .draw(world, &scene.controls, view, facing, aspect, subtitle);
+            .draw(world, &scene.controls, view, facing, aspect, caption);
         for label in labels {
             let text = label.shown(&scene.values);
             let transform = Transform {

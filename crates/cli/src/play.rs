@@ -212,6 +212,7 @@ fn shown(
         view: seen,
         labels: world.labels.clone(),
         subtitle: None,
+        dialogue: None,
         colours: world.colours.clone(),
         roughness: world.roughness.clone(),
         models: world.models.clone(),
@@ -225,7 +226,7 @@ fn shown(
 pub fn play(args: &Args) -> Result<()> {
     args.allow(&[
         "rules", "inputs", "keys", "record", "for", "view", "size", "pad", "timeline", "from",
-        "trace", "audio", "render",
+        "trace", "audio", "render", "dialogue", "strings",
     ])?;
     let file = args.file()?;
     let world = store::load(&file)?;
@@ -274,7 +275,7 @@ pub fn play(args: &Args) -> Result<()> {
             for _ in 0..run {
                 let tick = show.session.kernel.tick();
                 let mut input = show.session.inputs.at(tick);
-                let typing = show.session.kernel.structure().typing(1);
+                let typing = !show.answering(1) && show.session.kernel.structure().typing(1);
                 input.merge(&pad.input(&keys, window_input.shortcuts(typing)));
                 window_input.tick(&mut input, typing);
                 let mut played = result.borrow_mut();
@@ -305,6 +306,7 @@ pub fn play(args: &Args) -> Result<()> {
         let mut frame = shown(&world, scene, bodies, view, name, kernel.tick())?;
         frame.view = show.view()?;
         frame.subtitle = show.subtitle().map(String::from);
+        frame.dialogue = show.panel();
         frame.pcm = pcm;
         Ok(Some(frame))
     };

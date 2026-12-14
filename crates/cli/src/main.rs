@@ -62,6 +62,10 @@ Start at picture T by replaying the recorded prefix without drawing it.
 traces and recordings. Story films include the corresponding timeline.wav.
 Record camera cuts and moves, character directions, named sounds and
 subtitle keys in the timeline and subtitle text in its .strings file.
+Use --dialogue <file> [--strings <translation>] for branching choices,
+alone or with a timeline. Up and Down select, Enter answers, or click a
+reply. By default <name>.dialogue reads <name>.strings. Use --dialogue
+again when replaying a recording. --from and --trace work here too.
 
 look compares all numbered PNGs of a film, an MP4 or a still with the images
 and look.md in docs/look (or --against). It uses the local ffmpeg program.
@@ -421,7 +425,9 @@ fn main_inner() -> Result<()> {
     };
     let args = Args::parse(rest)?;
     match cmd.as_str() {
-        "film" | "run" if args.opt("timeline").is_some() => story::present(&args, cmd == "film"),
+        "film" | "run" if args.opt("timeline").is_some() || args.opt("dialogue").is_some() => {
+            story::present(&args, cmd == "film")
+        }
         "run" => {
             args.allow(&["ticks", "inputs", "hashes", "epoch", "rules"])?;
             let mut session = args.session()?;

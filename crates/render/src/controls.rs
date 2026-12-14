@@ -6,10 +6,11 @@ use kernel::{
     Control,
     interface::{HEIGHT, WIDTH},
 };
-use std::collections::BTreeMap;
+use std::{borrow::Cow, collections::BTreeMap};
+use store::dialogue::Panel;
 
 pub(super) type Controls = BTreeMap<String, Control>;
-type Ink = [f32; 4];
+pub(super) type Ink = [f32; 4];
 
 // Linear RGB vertex colours. An unlit material keeps the contrast in shadow.
 const INK: Ink = [0.008, 0.024, 0.042, 1.];
@@ -45,9 +46,42 @@ pub fn clipped_caption(c: &Control) -> Option<(usize, usize)> {
     (length > capacity).then_some((length, capacity))
 }
 
+/// Borrow the current caption. Only a change to the mesh needs an owned copy.
+#[derive(PartialEq, Eq)]
+pub(super) enum Caption<'a> {
+    Empty,
+    Subtitle(Cow<'a, str>),
+    Dialogue(Cow<'a, Panel>),
+}
+
+impl<'a> From<Option<&'a str>> for Caption<'a> {
+    fn from(text: Option<&'a str>) -> Self {
+        match text.map(str::trim).filter(|s| !s.is_empty()) {
+            Some(text) => Self::Subtitle(text.into()),
+            None => Self::Empty,
+        }
+    }
+}
+
+impl Caption<'_> {
+    fn draw(self, canvas: &mut Canvas, seen: &Controls) -> Caption<'static> {
+        match self {
+            Self::Subtitle(text) => {
+                crate::subtitle::draw(canvas, &text, seen);
+                Caption::Subtitle(Cow::Owned(text.into_owned()))
+            }
+            Self::Dialogue(panel) => {
+                crate::dialogue::draw(canvas, &panel);
+                Caption::Dialogue(Cow::Owned(panel.into_owned()))
+            }
+            Self::Empty => Caption::Empty,
+        }
+    }
+}
+
 pub(super) struct Layer {
     material: Handle<StandardMaterial>,
-    drawn: Option<(Entity, Controls, Option<String>)>,
+    drawn: Option<(Entity, Controls, Caption<'static>)>,
 }
 
 impl Layer {
@@ -65,17 +99,17 @@ impl Layer {
         }
     }
 
-    pub fn draw(
+    pub fn draw<'a>(
         &mut self,
         world: &mut World,
         seen: &Controls,
         view: &View,
         facing: Quat,
         aspect: f32,
-        subtitle: Option<&str>,
+        caption: impl Into<Caption<'a>>,
     ) {
-        let subtitle = subtitle.map(str::trim).filter(|s| !s.is_empty());
-        let empty = seen.is_empty() && subtitle.is_none();
+        let caption = caption.into();
+        let empty = seen.is_empty() && caption == Caption::Empty;
         if self.drawn.is_none() && empty {
             return;
         }
@@ -91,7 +125,7 @@ impl Layer {
             ),
         };
         if let Some((entity, previous, text)) = &self.drawn {
-            if previous == seen && text.as_deref() == subtitle {
+            if previous == seen && *text == caption {
                 *world.get_mut::<Transform>(*entity).unwrap() = transform;
                 return;
             }
@@ -105,9 +139,7 @@ impl Layer {
         for part in seen.values() {
             canvas.control(part);
         }
-        if let Some(text) = subtitle {
-            crate::subtitle::draw(&mut canvas, text, seen);
-        }
+        let caption = caption.draw(&mut canvas, seen);
         let mesh = world.resource_mut::<Assets<Mesh>>().add(canvas.mesh());
         let entity = world
             .spawn((
@@ -117,7 +149,7 @@ impl Layer {
                 transform,
             ))
             .id();
-        self.drawn = Some((entity, seen.clone(), subtitle.map(str::to_owned)));
+        self.drawn = Some((entity, seen.clone(), caption));
     }
 }
 
@@ -299,3 +331,6 @@ fn subtitle_changes_and_seeks_leave_the_original_controls_intact() {
     assert_eq!(show(&controls, None).unwrap().1, base);
     assert!(show(&Controls::new(), None).is_none());
 }
+
+#[cfg(test)]
+mod dialogue;

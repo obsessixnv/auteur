@@ -7,9 +7,17 @@ use std::{fmt::Write as _, fs::File, io::Write as _};
 pub(super) struct Trace(File);
 
 impl Trace {
-    pub fn create(path: &str) -> Result<Self> {
+    pub fn create(path: &str, dialogue: bool) -> Result<Self> {
         let mut file = File::create(path)?;
-        writeln!(file, "tick\thash\tview\tsubtitle\tsounds\tinput\tbodies")?;
+        let extra = if dialogue {
+            "\tdialogue\tselected\tvalues"
+        } else {
+            ""
+        };
+        writeln!(
+            file,
+            "tick\thash\tview\tsubtitle\tsounds\tinput\tbodies{extra}"
+        )?;
         Ok(Self(file))
     }
 
@@ -19,6 +27,7 @@ impl Trace {
         view: &View,
         subtitle: &str,
         cues: &[Sound],
+        dialogue: Option<&store::dialogue::Dialogue>,
     ) -> Result<()> {
         let tick = kernel.tick();
         let bodies = kernel.bodies();
@@ -53,6 +62,17 @@ impl Trace {
             let [qx, qy, qz, qw] = body.rotation;
             write!(line, "{space}{} {x} {y} {z} {qx} {qy} {qz} {qw}", body.id)?;
             space = " ";
+        }
+        if let Some(script) = dialogue {
+            let node = script.name(scene).unwrap_or("-");
+            let [_, selection] = script.cursor(scene);
+            write!(line, "\t{node}\t{selection}\t")?;
+            for (i, (key, value)) in scene.values.iter().enumerate() {
+                if i > 0 {
+                    line.push(' ');
+                }
+                write!(line, "{key}={value}")?;
+            }
         }
         writeln!(self.0, "{line}")?;
         Ok(())
