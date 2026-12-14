@@ -95,6 +95,12 @@ pub(crate) fn asset(dir: &Path, name: &Path) -> Result<()> {
 /// parent directory. Includes the source and its director file if present.
 /// The caller supplies any separate input, dialogue and timeline files.
 pub fn files(path: &Path) -> Result<Vec<PathBuf>> {
+    load_with_files(path).map(|(_, names)| names)
+}
+
+/// Keep the validated world together with the inventory collected during
+/// that same import. Campaigns can use it without reopening every asset.
+pub fn load_with_files(path: &Path) -> Result<(crate::World, Vec<PathBuf>)> {
     if path.extension().is_none_or(|ext| ext != "world") {
         return Err("a game build needs a .world file".into());
     }
@@ -125,5 +131,5 @@ pub fn files(path: &Path) -> Result<Vec<PathBuf>> {
             return Err(format!("invalid package path {name}, use / between folders").into());
         }
     }
-    Ok(IMPORT.take().unwrap().names.into_iter().collect())
+    Ok((world, IMPORT.take().unwrap().names.into_iter().collect()))
 }

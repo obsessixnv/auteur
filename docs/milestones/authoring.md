@@ -271,3 +271,7 @@ Repeating the previous repair brief in a fresh session produced both literal edi
 ### Gesture input
 
 [Offline example](../decisions/0125-gestures.md). The synthetic sequence has 39 poses. Five left wrist, two knee and six right wrist raises gave 13 decisions. All 805 input ticks matched the native trace. Orchid won with 302 points and final hash `beff8e010d3fd18c`, identical to the conventional run. Changing the tenth gesture produced two blooms and a loss. All four importer tests passed, including repeated export, thresholds, missing samples, same-tick frames and independent players. Chromium also exercised a low-confidence interval, simultaneous presses and the six-tick timeout on a separate fixture at widths between 320 and 1,280 pixels. No real camera input was tested.
+
+### Loading Clocktower
+
+A one-tick campaign probe found eight world opens across four world files. The manifest discarded each world after collecting the package inventory and then decoded it again. It now retains the validated import. Five package tests passed, including relocation, parallel worlds and refusal of missing assets and links. On two cold process launches with the same recorded inputs, CPU time including compiler and startup was 10.175 and 10.384 seconds before, 5.831 and 6.640 seconds after. State hashes matched. Peak RSS stayed above 650 MiB. Local release experiments used identical dependencies.

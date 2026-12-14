@@ -171,12 +171,12 @@ impl Manifest {
                 // The normal package importer checks the director, buffers,
                 // maps and sounds relative to this particular world's folder.
                 let dir = file.parent().ok_or("missing world directory")?;
-                let assets =
-                    store::package::files(&source).map_err(|e| format!("line {n}: {e}"))?;
+                let (world, assets) = store::package::load_with_files(&source)
+                    .map_err(|e| format!("line {n}: {e}"))?;
                 self.files
                     .extend(assets.into_iter().map(|name| dir.join(name)));
                 worlds.insert(file, self.levels.len());
-                store::load(&source)?
+                world
             };
             // Notes can still be ringing after a cut. A sound name must
             // keep the same sample on the shared playback clock.

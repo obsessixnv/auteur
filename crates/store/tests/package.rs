@@ -24,7 +24,8 @@ impl Drop for Scratch {
 
 fn relocate(source: &Path, dest: &Path, mut expected: Vec<PathBuf>) {
     expected.sort();
-    let names = files(source).unwrap();
+    let (imported, names) = store::package::load_with_files(source).unwrap();
+    assert!(imported == store::load(source).unwrap());
     assert_eq!(names, expected);
     for name in &names {
         let to = dest.join(name);
@@ -33,7 +34,7 @@ fn relocate(source: &Path, dest: &Path, mut expected: Vec<PathBuf>) {
     }
     let copy = dest.join(source.file_name().unwrap());
     assert_eq!(files(&copy).unwrap(), names);
-    assert!(store::load(&copy).unwrap() == store::load(source).unwrap());
+    assert!(store::load(&copy).unwrap() == imported);
 }
 
 fn flag(dir: &Path, seed: u32) {
