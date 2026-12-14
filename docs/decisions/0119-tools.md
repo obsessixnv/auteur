@@ -11,3 +11,9 @@ A stage may occur more than once. Keep aggregate checks as the default. A tool w
 ## Project overlays
 
 Provisional, chosen unattended. Let projects describe a set of fixed landmarks, links and fields. Read the game's decisions from verified traces for the agent, regression tools and the browser. Duplicating the route solver in JavaScript would allow a preview to disagree with the game. A graph renderer can be shared across projects. Use the current map and vocabulary on both observations, compare by value key at the same global picture and reject changed input files. Dynamic geometry and semantic time alignment are separate problems. Show gaps when visits differ and retain the resolved dialogue text even if a node name stays the same.
+
+## Reachability at the harbour
+
+Provisional, chosen unattended. Publish each overlay directly over project MCP and include an ordered, bounded history of game fields, cues and dialogue. A terminal state and first differences alone omitted the misleading advice when the actual words had not changed. Each version has its own history so a client can check what happened before and after the edit. The engine reports sound onsets, without claiming a player heard them.
+
+Keep the six-turn search in the game. A resident is reachable when some future walk from here can collect them and reach the ferry by departure. A separate playthrough tests whether everyone can board together. Surface a rejected crossing without spending a turn. In the revised schedule keep the route over the steps, the two flooded bridges and the old east recording. Test the latter as a loss. Moving high tide back would discard the design edit. The advice, difficulty and sightlines remain unreviewed by the director.

@@ -166,3 +166,7 @@ python3 -B games/twelve/make.py projects/twelve
 ./auteur branches projects/twelve --limit 100
 ./auteur play projects/twelve --fresh
 ```
+
+## Build a tool inside a game
+
+[Last Ferry](games/ferry/README.md) starts from an empty project. Help four people reach a boat, change the tide and inspect who gets stranded. A project-defined map connects the roads and houses to recorded rules. The player, test writer and agent can inspect the same turn. The example includes a misleading instruction that survives a balance change and a warning that arrives after the road has flooded.
