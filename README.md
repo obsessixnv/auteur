@@ -1,180 +1,144 @@
-# Auteur
+<p align="center">
+  <img src="docs/showcase/auteur.svg" width="100%" alt="Auteur">
+</p>
 
-[Start a game with the local authoring MVP](START.md)
+<h3 align="center">A PC game engine built for coding agents and the people directing them.</h3>
 
-Auteur is a small Rust game engine for people who want to build games
-with a coding agent. A game is a text world, TypeScript rules and input
-recordings. The agent can change a value, run the game and measure what
-happened. The human reviewer, called the director, sets the checks and
-chooses which changes to accept.
+<p align="center">
+  <a href="docs/showcase/two-bells-home.mp4"><strong>Watch the 27-second trailer</strong></a> &nbsp;·&nbsp;
+  <a href="#quick-start">Quick start</a> &nbsp;·&nbsp;
+  <a href="docs/game-author.md">Author guide</a> &nbsp;·&nbsp;
+  <a href="https://github.com/obsessixnv/auteur/actions/workflows/ci.yml">Builds &amp; tests</a>
+</p>
 
-[![Six blocks tumbling off the table in Topple](docs/milestones/night-3-films/topple-395.png)](docs/milestones/night-3-films/topple-highlight.mp4)
+<p align="center">
+  <a href="docs/showcase/two-bells-home.mp4"><img src="docs/showcase/platform.png" width="32%" alt="Red waves from the mountain station in the opening scene"> <img src="docs/showcase/delivery.png" width="32%" alt="Two players balance a parcel on their forearms"> <img src="docs/showcase/tower.png" width="32%" alt="The bell tower signals a gondola with a two-player rhythm game"></a>
+</p>
 
-[Watch the five-second Topple replay](docs/milestones/night-3-films/topple-highlight.mp4)
-or [look through the twelve games](games/). Everything in the examples
-runs locally. The engine makes no calls to an AI service.
+<p align="center"><em>Two Bells Home &nbsp;·&nbsp; A short, playable co-op game made with Auteur and Codex.</em></p>
 
-[Read the project plan](docs/plan.md) for the director's assessment,
-the five current missions and the gaps that remain.
+**Auteur gives your agent a way to play the game it just changed.** Describe a mechanic, edit the TypeScript yourself, or do both. Run a recorded player through two versions, find the first moment they disagree, then watch the result and decide which version feels right.
 
-For a two-to-four-player session, see the [three co-op prototypes](games/PARTY.md)
-and their [four-window instructions](games/PARTY.md#four-linked-windows).
+Use Codex, Claude Code or another coding agent that can run shell commands or speak [MCP](#connect-an-agent). Worlds, rules, inputs and story live in ordinary files. The engine runs locally and makes no calls to an AI service.
+
+## What changes when the engine can replay a decision?
+
+In [Two Bells Home](authoring/bells/PLAY.md), two sisters carry their father's bell to the last gondola. If one player lets go, the pair starts lowering the parcel. During testing, a release lasting just **one sixtieth of a second** spoiled the delivery.
+
+> Can we forgive a one-tick slip and still let both players put the bell down deliberately?
+
+We changed [one grip rule](authoring/bells/grip.ts) and replayed the same inputs through both versions. Here's what Auteur measured.
+
+| Recorded input | Immediate release | One tick of grace | First different state |
+| --- | --- | --- | --- |
+| Amber loses grip for one tick | Dropped | Delivered | 721 |
+| Both players release at the stand | Delivered | Delivered | 1,316 |
+
+The second run is why we compare every tick. Both versions ended with a delivery, but the decision to lower the parcel moved by one tick. [Reproduce the experiment](START.md#replay-the-grip-experiment) with no graphics window or model subscription.
+
+## Quick start
+
+The commands below use the Linux project tools. Start with **Python 3.11+**, **Node.js with npm**, **Rust via rustup** and a C/C++ toolchain. See [platform requirements](#build-the-command-line-program) before the first build.
+
+```sh
+git clone https://github.com/obsessixnv/auteur.git
+cd auteur
+npm ci
+cargo build --release --locked --workspace --bin eng
+
+./auteur new projects/two-bells-home
+cd projects/two-bells-home
+./game demo
+```
+
+The demo plays a recorded pair from the opening scene to the final chord. Run **`./game play --fresh`** to take control. Playing alone? Tap **B** in the yard to select solo, then **Space** for the guided walk. [See the controls](authoring/bells/PLAY.md).
+
+Prefer a smaller project? From the repository root, run `./auteur new projects/my-racer --template switchback` to start with a rolling mail capsule, three bridges and a recorded win and loss.
+
+## Direct a change
+
+Open the generated project in your editor. It includes local agent instructions, a typed [game API](crates/script/api/engine.d.ts) and recorded playthroughs. Try a brief like this.
+
+> Give the last bell call to Red alone. Keep the delivery intact. Show me where the old duet stops working, then record a new winning take.
+
+| From the project folder | What you get |
+| --- | --- |
+| `./game inspect` | Levels, rules, extensions and available test cases |
+| `./game save original` | A local source snapshot with file and engine digests |
+| `./game extend rhythm` | An editable, versioned TypeScript extension |
+| `./game check --case duo` | A headless replay with score, events and measurements |
+| `./game compare original --case duo` | Changed files, the first divergent state and nearby input |
+| `./game play --fresh --record takes/new.log` | A new take from the beginning. Press **Esc** to finish |
+| `./game restore original ../recovered` | A separate copy of the saved project |
+| `./game build ../release-1` | A standalone game for your current platform |
+
+Press **F8** during development play to leave a director note with the picture and replay state. Inspect the moment later through a live session. A matching state hash can't tell you how a scene looks or sounds. Use [film and review](docs/game-author.md) for that.
+
+### Connect an agent
+
+A shell is enough to use every project command above. For an MCP client, start the generated project's **`game`** executable over standard input and output. Replace the path with your own.
+
+```json
+{
+  "mcpServers": {
+    "auteur": {
+      "command": "/absolute/path/to/projects/two-bells-home/game",
+      "args": ["mcp"]
+    }
+  }
+}
+```
+
+The project server exposes `inspect`, `check` and `compare`. For a live world, use `["world-mcp", "--stage", "freight"]` instead. Its tools can step the simulation, inspect bodies, sync edits, capture film and read director notes. Run `./game live --stage freight` for the terminal equivalent. Use trusted local projects.
+
+For a smaller example of the engine API, [replay Topple, film a highlight and review a world edit](docs/cli-walkthrough.md).
+
+## Inside Auteur
+
+| Part | How it works |
+| --- | --- |
+| [Simulation](crates/kernel/) | Rust, Bevy and Avian run physics at 60 ticks per second, with or without a window. |
+| [Gameplay](crates/script/) | TypeScript rules run in V8. State stays in the world so a rule can reload while the game runs. |
+| [Authoring](authoring/) | Projects carry their own extensions, dependency versions, assets, controls, expectations and input logs. |
+| [Review](crates/mcp/) | Agents can propose changes and submit measurements. The director can inspect films and choose between alternatives. |
+| [Delivery](docs/game-author.md#building-a-game-folder) | Native game folders include compiled rules and assets. Players need no development tools or AI account. |
+
+**Status · Early playable engine.** Local co-op, recorded input, cutscenes, audio, progress saves and native packaging work today. Network experiments run on loopback. Sprinting and restarting still show foot sliding in some trials. Internet multiplayer, Steam delivery and a longer commercial-quality game are goals.
+
+Our aim is to let an agent extend the engine as a game grows while keeping earlier creative decisions playable and testable. Read the [project plan](docs/plan.md), [latest engineering report](docs/milestones/night-5-report.md) and [design decisions](docs/decisions/README.md).
 
 ## Build the command-line program
 
-Start in the root of this checkout. Install Rust with rustup, a system C/C++
-toolchain and Node.js with npm. The Rust toolchain file selects Rust 1.100.1.
-CI uses Node 24. Node and the local TypeScript package are needed when
-`eng` compiles source rules. A first build fetches the locked packages and the V8
-library. Allow space for a full Bevy build.
+Rustup reads the [pinned toolchain](rust-toolchain.toml). CI uses Node 24. A first build downloads the locked packages and the V8 library. Allow space for a full Bevy build. The TypeScript compiler is required for source rules. FFmpeg is optional for MP4 export.
 
-On Ubuntu, the window and audio backends also need the development
-packages `libwayland-dev`, `libxkbcommon-dev` and `libasound2-dev` with
-`pkg-config`. Windows builds use the MSVC toolchain. Python 3 runs the
-game checks and asset examples. FFmpeg is optional for MP4 output.
+On Ubuntu, install the window and audio development packages first.
 
 ```sh
-npm ci
-cargo build --locked --workspace --bin eng
+sudo apt install build-essential pkg-config libwayland-dev libxkbcommon-dev libasound2-dev
 ```
 
-The program is `target/debug/eng` on Linux and macOS, or
-`target\debug\eng.exe` on Windows. The commands below use the Linux
-path. Run them from the repository root so the rule compiler can find
-`node_modules`.
+Windows uses the MSVC toolchain. The native CLI is `target/release/eng` on Linux and macOS, or `target\release\eng.exe` on Windows. The project launchers in this guide use a POSIX shell.
 
 ### Use a CI build
 
-Open the matching CI run and download `eng-linux-x86_64` or
-`eng-windows-x86_64` from its artifacts. Unzip the download. On
-Linux, also run `tar -xzf eng-linux-x86_64.tar.gz` to extract `eng`
-with execute permission. The Windows ZIP contains `eng.exe`.
-
-The artifact contains the program alone. For the examples below, use
-the same checkout as the build, run `npm ci` in its root and replace
-`target/debug/eng` with the path to the downloaded program. The
-[artifact checks](docs/decisions/0036-ci-artifacts.md) run on each
-platform before upload.
+Download `eng-linux-x86_64` or `eng-windows-x86_64` from a [successful workflow run](https://github.com/obsessixnv/auteur/actions/workflows/ci.yml). Extract the ZIP. On Linux, run `tar -xzf eng-linux-x86_64.tar.gz` to preserve execute permission. For the Linux quick start, place the executable at `target/release/eng` in the matching checkout and run `npm ci`. You can skip the Rust build.
 
 ## Make a playable game folder
 
-Use the two [CI builds](#use-a-ci-build) from one revision. Put the
-unpacked `eng` and `eng.exe` together in `target/runners/`. With the
-author tools installed, run in the checkout on Linux or Windows.
+Use `./game build ../release-1` in a generated project. To build both Linux and Windows versions of a native example, put `eng` and `eng.exe` from the same revision in `target/runners/` and run from the repository root.
 
 ```sh
 target/runners/eng build games/topple/game.world --rules games/topple/rules --out target/topple
 ```
 
-Take the whole `target/topple/linux` or `target/topple/windows` folder
-to the player's machine. Open `game` or `game.exe` there. Space fires
-a strong shot, 1 fires a weak shot, Escape closes the game. Keep
-`data` beside the program. Players need system graphics and audio
-support. They can play without a checkout, Rust, Node or a network.
-
-For a quick test with a single local build, add `--target native`.
-See [game packaging](docs/game-author.md#building-a-game-folder)
-for assets, cutscenes, recordings and checks.
-
-## Replay a game without a display
-
-```sh
-target/debug/eng live games/topple/game.world --rules games/topple/rules --inputs games/topple/strong.log
-```
-
-Enter these three lines, pressing Return after each.
-
-```text
-step 400
-status
-quit
-```
-
-You should see `outcome won 3` and `ok tick 400 hash 108ea1b9793880f0`.
-Three boxes fell off the table. The engine takes 60 simulation steps per
-second of game time. A tick hash lets you compare the same point in two
-runs. The inputs describe what the players did, so the same starting
-world and rules matter too.
-
-To make the clip above from a longer play recording, run this command.
-
-```sh
-target/debug/eng highlight games/topple/game.world --rules games/topple/rules --inputs games/topple/session.log --out target/highlight
-```
-
-A graphics adapter is required for pictures. Look in `target/highlight`
-for the selected tick range, 300 PNGs and, with FFmpeg, `film.mp4`.
-This recording includes five quiet seconds at the start. The clip
-covers ticks 337 through 636.
-
-## Play in a window
-
-```sh
-target/debug/eng play games/menu/game.world --rules games/menu/rules --record target/menu.log
-```
-
-Click a switch, type a profile name and click Done. Escape closes the
-window. The recording includes typed game data. Use `--inputs target/menu.log`
-with `live` to replay it. For a puzzle, try [Crossfade](games/crossfade/).
-For an audio game, [Echo](games/echo/) asks you to distinguish high and low notes.
-
-Two players can run separate windows on the same machine. Start the
-host in one terminal and the guest in a second.
-
-```sh
-target/debug/eng host games/hoist/game.world --rules games/hoist/rules --record target/hoist.log
-target/debug/eng join
-```
-
-The host uses the arrow keys and Space. The guest can use controller
-0 with the stick and south button. The host moves the crate horizontally
-and the guest vertically. Both have to hold it. The socket listens only on
-`127.0.0.1`, port 43179 by default. For two people sharing one keyboard,
-use [the single-window controls](games/SPREAD.md).
-
-## Change a world and review it
-
-1. Read [Writing a game](docs/game-author.md). Copy a game to a working
-   directory in this checkout. A world ends with `world.complete`. Leave
-   any `.director` file with the director.
-2. Open the copy in `eng live` or connect an MCP client to the same
-   command with `mcp` in place of `live`. The MCP server uses standard
-   input and output. It does not need a port.
-3. Edit a value in the world. Run `sync` and `step 60`. Invalid files
-   leave the running world intact. Use `judge 120` to measure constraints,
-   or `film 120` to see the next two seconds.
-4. Use `review 120` to compare the opening world with the file on disk.
-   Both use the current rules. Open the returned loopback URL while the
-   session is running. An approval or rejection creates a file in
-   `review/records/`. A decision records what the director saw. It never
-   edits a world, commits or publishes anything.
-
-When two changes both pass, the agent can [file both options](docs/decisions/0027-decision-queue.md)
-with measurements in `review/queue/`. The director's choice goes in
-`review/choices/`. Use the tools with a trusted local project. The rule
-checks help catch authoring errors and do not provide isolation for
-untrusted programs.
+Distribute the whole `linux` or `windows` folder. Keep `data` beside `game` or `game.exe`. [Packaging guide](docs/game-author.md#building-a-game-folder)
 
 ## Verify the checkout
 
 ```sh
 cargo test --locked --workspace --no-fail-fast
-python3 games/spread2.py
+python3 -B -m unittest -v authoring.test_project
+ENG=target/release/eng python3 -B games/spread2.py
 ```
 
-The [current test report](docs/milestones/night-4-report.md) lists
-passes, failures and work still to reach. The three-client test that
-failed [on night 3](docs/milestones/night-3-report.md) now records all
-four contacts after [a change to input handling](docs/decisions/0047-join-history.md).
-The director's M5 film approval is still open. The [large-world traces](https://github.com/obsessixnv/auteur/actions/runs/48965784158/job/150609442914)
-matched across Linux, Windows and macOS.
-
-| To explore | Start here |
-| --- | --- |
-| Write or change a game | [Author guide](docs/game-author.md) and [TypeScript API](crates/script/api/engine.d.ts) |
-| Try more recordings | [Four games and controls](games/SPREAD.md) and [Skywire](games/skywire/) |
-| See what an agent built from one sentence | [First ten games](docs/milestones/night-4-authors/first/README.md) and [the same briefs with a revised guide](docs/milestones/night-4-authors/repeat/README.md) |
-| Check a physical constraint | [Standing](scenes/stand.director) and [five steps](scenes/walk/) |
-| Rebuild a model offline | [Local recipes](scenes/recipes/) and [shape provider](docs/decisions/0035-shapes.md) |
-| Understand the engine | [Repository guide](AGENTS.md) and [decision index](docs/decisions/README.md) |
-| See measurements and limitations | [Milestones](docs/milestones/) and [performance tables](docs/milestones/night-3-performance.txt) |
+The authoring tests use the release engine. For more examples, explore [local multiplayer](games/PARTY.md), [a game built from one sentence](docs/milestones/night-4-authors/first/README.md), [offline asset recipes](scenes/recipes/) and the [engineering guide](AGENTS.md).
