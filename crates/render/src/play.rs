@@ -33,6 +33,7 @@ pub struct Shown {
     pub roughness: store::Roughness,
     pub models: store::model::Models,
     pub skins: store::skin::Skins,
+    pub rigs: store::skin::Rigs,
     /// One-shot clips for players without a continuous mix.
     pub sounds: Vec<std::sync::Arc<store::sound::Clip>>,
     /// New mixed ticks since the last frame, in order. Each tick contains
@@ -111,6 +112,7 @@ fn frame(world: &mut World) {
             roughness: Some(&shown.roughness),
             models: Some(&shown.models),
             skins: Some(&shown.skins),
+            rigs: Some(&shown.rigs),
         };
         let caption = looks.caption();
         stage.place(world, &shown.scene, &shown.bodies, &shown.view, looks);

@@ -1,4 +1,4 @@
-//! Checked, static triangle meshes. The kernel only receives the collider.
+//! Checked triangle meshes and rigs. The kernel only receives physical geometry.
 //! This is an offline subset of glTF 2.0. See decision 0023.
 mod basis;
 mod enamel;
@@ -9,6 +9,7 @@ mod provider;
 mod recipe;
 mod reduce;
 mod surface;
+pub use gltf::rig::{Rig, load_rig, porter};
 pub use provider::{Built, rebuild};
 
 use crate::asset;
@@ -105,8 +106,7 @@ fn checked(
     let mut sources = surface::Sources {
         root: &data,
         bin: &bin,
-        dir,
-        path,
+        files: surface::Files::Disk(dir, path),
         revision,
     };
     model.material = sources.material(primitive)?;

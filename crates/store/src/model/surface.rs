@@ -67,11 +67,16 @@ fn decode(source: &[u8], base_level_only: bool) -> Result<Texture> {
     })
 }
 
+/// Bundled assets never resolve a URI against the process working directory.
+pub(super) enum Files<'a> {
+    Disk(&'a Path, &'a Path),
+    Bundle(&'a [(&'a str, &'a [u8])]),
+}
+
 pub(super) struct Sources<'a> {
     pub root: &'a Value,
     pub bin: &'a [u8],
-    pub dir: &'a Path,
-    pub path: &'a Path,
+    pub files: Files<'a>,
     pub revision: &'a mut Fnv64,
 }
 
@@ -97,7 +102,16 @@ impl Sources<'_> {
                 if !uri.ends_with(".png") || uri.contains(['/', '\\', ':', '%', '?', '#']) {
                     return Err("texture needs a sibling .png file or embedded PNG".into());
                 }
-                asset::bytes(self.dir, &self.path.with_file_name(uri), ASSET_BYTES)
+                match self.files {
+                    Files::Disk(dir, path) => {
+                        asset::bytes(dir, &path.with_file_name(uri), ASSET_BYTES)
+                    }
+                    Files::Bundle(images) => images
+                        .iter()
+                        .find(|(name, _)| *name == uri)
+                        .map(|(_, data)| data.to_vec())
+                        .ok_or_else(|| format!("unknown bundled texture {uri}").into()),
+                }
             }
             (None, Some(idx)) if image["mimeType"] == "image/png" => {
                 let view = &self.root["bufferViews"][number(idx, "image bufferView")?];

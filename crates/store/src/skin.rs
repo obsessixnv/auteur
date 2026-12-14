@@ -1,7 +1,10 @@
-//! A binding is a visual asset. It cannot change a body, a joint or a judge.
+//! Existing hiker bindings are visual only. An explicit file supplies
+//! skeleton measurements to the world reader before validation.
+pub(crate) mod fit;
+pub type Rigs = BTreeMap<u64, std::sync::Arc<crate::model::Rig>>;
 use crate::model::Models;
 use kernel::{BodyKind, Result, Scene, SceneJointKind};
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 pub type Skins = BTreeMap<u64, Hiker>;
 
@@ -13,58 +16,69 @@ pub struct Hiker {
     /// Local rest centres, derived from joint anchors even when the
     /// first frame being rendered comes halfway through a recording.
     pub rest: [[f32; 3]; 13],
+    pub(crate) placed: bool,
 }
 
 impl Hiker {
-    pub(crate) fn text(&self) -> String {
+    pub(crate) fn text(&self, file: &str) -> String {
         let ids = self.parts[1..]
             .iter()
             .map(u64::to_string)
             .collect::<Vec<_>>()
             .join(" ");
-        format!("hiker {ids}")
+        format!("{file} {ids}")
     }
+}
+
+fn parts<'a>(chest: u64, value: &'a str, field: &str) -> Result<(&'a str, [u64; 13])> {
+    let mut words = value.split_whitespace();
+    let source = words.next().unwrap_or_default();
+    if (source != "hiker" && !source.ends_with(".gltf")) || words.clone().count() != 12 {
+        return Err(format!("{field} expects hiker or a .gltf file and 12 body IDs").into());
+    }
+    let mut ids = [chest; 13];
+    for (i, s) in words.enumerate() {
+        ids[i + 1] = s
+            .parse()
+            .map_err(|_| format!("{field} needs a body ID, got {s}"))?;
+    }
+    Ok((source, ids))
 }
 
 pub(crate) fn bindings(
     scene: &Scene,
     models: &Models,
     lines: Vec<(u64, &str, usize)>,
-) -> Result<Skins> {
-    let mut skins = Skins::new();
-    let mut used = BTreeSet::new();
+    fitted: &fit::Fitted,
+) -> Result<(Skins, Rigs)> {
+    let mut skins = fitted.skins.clone();
+    let mut rigs = fitted.rigs.clone();
     for (chest, value, n) in lines {
         let field = format!("line {n}: {chest}.skin");
-        let mut words = value.split_whitespace();
-        if words.next() != Some("hiker") || words.clone().count() != 12 {
-            return Err(format!("{field} expects hiker and 12 body IDs").into());
-        }
-        let mut parts = [chest; 13];
-        for (i, s) in words.enumerate() {
-            parts[i + 1] = s
-                .parse()
-                .map_err(|_| format!("{field} needs a body ID, got {s}"))?;
-        }
+        let (source, parts) = parts(chest, value, &field)?;
         for id in parts {
-            if !used.insert(id) {
-                return Err(
-                    format!("{field} uses body {id} twice in a skin or across skins").into(),
-                );
-            }
             if models.contains_key(&id) {
                 return Err(format!("{field} conflicts with {id}.model").into());
             }
-            if !scene
+            let Some(b) = scene
                 .bodies
                 .iter()
-                .any(|b| b.id == id && b.kind == BodyKind::Dynamic)
-            {
+                .find(|b| b.id == id && b.kind == BodyKind::Dynamic)
+            else {
                 return Err(format!("{field} needs dynamic body {id}").into());
+            };
+            if source != "hiker" && b.rotation != [0., 0., 0., 1.] {
+                return Err(
+                    format!("{field} uses an upright rest pose, remove {id}.rotation").into(),
+                );
             }
+        }
+        if source != "hiker" {
+            continue;
         }
         let mut rest = [[0.; 3]; 13];
         rest[2] = [0., 0.985, 0.];
-        // The procedural garment fits this skeleton. In particular, do
+        // The bundled hiker fits this skeleton. In particular, do
         // not silently bind a hand as a foot or stretch across a rope.
         for (parent, child, offset) in [
             (2, 0, [0., 0.295, 0.]),
@@ -106,7 +120,15 @@ pub(crate) fn bindings(
             }
             rest[child] = std::array::from_fn(|i| rest[parent][i] + delta[i]);
         }
-        skins.insert(chest, Hiker { parts, rest });
+        skins.insert(
+            chest,
+            Hiker {
+                parts,
+                rest,
+                placed: false,
+            },
+        );
+        rigs.insert(chest, crate::model::porter()?);
     }
-    Ok(skins)
+    Ok((skins, rigs))
 }

@@ -1,0 +1,15 @@
+# Hold shift or the west pad button to walk slowly.
+up forward
+w forward
+down back
+s back
+left left
+a left
+right right
+d right
+shift_left slow
+shift_right slow
+pad_west slow
+# Left stick in signed thousandths. Right is positive, forward is negative.
+pad_axis_x steer
+pad_axis_y throttle

@@ -663,3 +663,10 @@ matched all 531 states and averaged 66.4 ms per picture, over budget.
 [0097](../decisions/0097-summit.md), provisional, chosen unattended.
 Restore the running controller and world from `bf3def6` and omit
 the paint to undo. No new dependency, service job or director action.
+
+**B3, first tests set.** [0101](../decisions/0101-porter.md),
+provisional, chosen unattended. *Would the body still be the same
+size if the artist lengthened a leg?* Measure the resolved colliders
+and anchors before stepping. Keep the tests for the existing free
+body. Make a separate comparison between drawing and replay.
+No generator job. The B2 wait for a connected 3D service remains.

@@ -116,7 +116,7 @@ const INTENT_VALUES: [&str; 4] = ["intent", "anchor1", "anchor2", "drive"];
 const VIEW_VALUES: [&str; 3] = ["view", "position", "target"];
 const LABEL_VALUES: [&str; 3] = ["label", "position", "size"];
 
-fn nums(vs: &[f32]) -> String {
+pub(crate) fn nums(vs: &[f32]) -> String {
     let words: Vec<String> = vs.iter().map(|v| v.to_string()).collect();
     words.join(" ")
 }
@@ -171,7 +171,11 @@ pub(crate) fn records(world: &World) -> Vec<(String, String)> {
             put(b.id, "player", b.player.to_string());
         }
         if let Some(skin) = world.skins.get(&b.id) {
-            put(b.id, "skin", skin.text());
+            let file = world
+                .rigs
+                .get(&b.id)
+                .map_or("hiker", |r| r.mesh.file.as_str());
+            put(b.id, "skin", skin.text(file));
         }
         if let Some(model) = world.models.get(&b.id) {
             put(b.id, "model", model.file.clone());
@@ -306,7 +310,9 @@ fn text_of(records: &[(String, String)]) -> String {
 /// Writes the world file. With [`director_text`], [`parse_files`] reads it
 /// back to an equal value.
 pub fn to_text(world: &World) -> String {
-    let mut text = text_of(&records(world));
+    let mut fields = records(world);
+    crate::skin::fit::authored(world, &mut fields);
+    let mut text = text_of(&fields);
     text.push_str("world.complete\n");
     text
 }
@@ -363,7 +369,7 @@ pub(crate) fn director_values(text: &str) -> Result<BTreeMap<String, (String, us
 }
 
 /// One owner's lines: field name to value and line number.
-type Fields<'a> = BTreeMap<&'a str, (&'a str, usize)>;
+pub(crate) type Fields<'a> = BTreeMap<&'a str, (&'a str, usize)>;
 
 /// Reads a world file and the director's file that goes with it.
 pub fn parse_files(text: &str, director: &str) -> Result<World> {
@@ -504,10 +510,12 @@ pub fn parse_in(dir: &std::path::Path, text: &str, director: &str) -> Result<Wor
     let mut labels = Vec::new();
     let mut colours = crate::Colours::new();
     let mut roughness = crate::Roughness::new();
+    let fitted_skins = crate::skin::fit::Fitted::read(dir, &owners)?;
     let mut skins = Vec::new();
     let mut models = crate::model::Models::new();
     let mut loaded = BTreeMap::<(&str, bool), std::sync::Arc<crate::model::Model>>::new();
     for (id, mut fields) in owners {
+        fitted_skins.expand(id, &mut fields)?;
         if let Some((fov, n)) = fields.remove("view") {
             let mut point = |name: &str| match fields.remove(name) {
                 Some((value, n)) => vec3(value, n),
@@ -719,9 +727,10 @@ pub fn parse_in(dir: &std::path::Path, text: &str, director: &str) -> Result<Wor
         Some((value, n)) => positive(value, *n, "world.joint_tolerance")?,
         None => DEFAULT_JOINT_TOLERANCE,
     };
-    let skins = crate::skin::bindings(&scene, &models, skins)?;
+    let (skins, rigs) = crate::skin::bindings(&scene, &models, skins, &fitted_skins)?;
     Ok(World {
         skins,
+        rigs,
         scene,
         intents,
         joint_tolerance,
@@ -749,7 +758,7 @@ fn positive(value: &str, n: usize, what: &str) -> Result<f32> {
     Ok(v)
 }
 
-fn vec3(value: &str, n: usize) -> Result<[f32; 3]> {
+pub(crate) fn vec3(value: &str, n: usize) -> Result<[f32; 3]> {
     let words: Vec<&str> = value.split_whitespace().collect();
     let [x, y, z] = words.as_slice() else {
         return Err(format!("line {n}: expected three numbers, found `{value}`").into());

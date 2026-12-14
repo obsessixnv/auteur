@@ -1,5 +1,6 @@
-//! Deliberately small glTF 2.0 data reader. No plugins, URLs, animation,
-//! or skinning. Textured materials are checked in surface. Validate each range before indexing a byte slice.
+//! Bounded offline glTF 2.0 data reader. Ordinary body models reject skinning.
+//! The separate rig entry point checks the hierarchy and weighted surface.
+pub(super) mod rig;
 use super::{ASSET_BYTES, MAX_SOURCE_TRIANGLES, Model, Recipe, asset, check_scale};
 use kernel::Result;
 use rmcp::serde_json::Value;
@@ -92,15 +93,25 @@ pub(super) fn embedded(uri: &str) -> Result<Vec<u8>> {
 }
 
 pub(super) fn buffer(root: &Value, dir: &Path, path: &Path) -> Result<Vec<u8>> {
+    document(root, false)?;
+    payload(root, Some((dir, path)))
+}
+
+fn document(root: &Value, skinned: bool) -> Result<()> {
     if root["asset"]["version"] != "2.0"
         || root["asset"].get("minVersion").is_some_and(|v| v != "2.0")
     {
         return Err("expected glTF 2.0".into());
     }
     if root.get("extensionsRequired").is_some()
-        || root.get("skins").is_some()
+        || (root.get("skins").is_some() && !skinned)
         || root.get("animations").is_some()
     {
+        if skinned {
+            return Err(
+                "rig requires a bind pose without animations or required extensions".into(),
+            );
+        }
         return Err("only static glTF without required extensions is supported".into());
     }
     fields(
@@ -119,13 +130,17 @@ pub(super) fn buffer(root: &Value, dir: &Path, path: &Path) -> Result<Vec<u8>> {
             "textures",
             "images",
             "samplers",
+            "skins",
         ],
     )?;
     fields(
         &root["asset"],
         "asset",
         &["version", "minVersion", "generator", "copyright"],
-    )?;
+    )
+}
+
+fn payload(root: &Value, external: Option<(&Path, &Path)>) -> Result<Vec<u8>> {
     let b = one(&root["buffers"], "glTF buffer")?;
     fields(b, "buffer", &["uri", "byteLength"])?;
     let uri = b["uri"]
@@ -137,6 +152,7 @@ pub(super) fn buffer(root: &Value, dir: &Path, path: &Path) -> Result<Vec<u8>> {
     {
         embedded(base64)?
     } else {
+        let (dir, path) = external.ok_or("rig needs embedded glTF geometry")?;
         if !uri.ends_with(".bin") || uri.contains(['/', '\\', ':', '%']) {
             return Err("glTF buffer must be a sibling .bin file or an embedded data URI".into());
         }
@@ -183,6 +199,9 @@ fn access<'a>(root: &Value, bin: &'a [u8], id: &Value, kind: &str) -> Result<Acc
     }
     let component = number(&a["componentType"], "component type")?;
     let (width, alignment) = match (kind, component) {
+        ("MAT4", 5126) => (64, 4),
+        ("VEC4", 5126) => (16, 4),
+        ("VEC4", 5123) => (8, 4),
         ("VEC3", 5126) => (12, 4),
         ("VEC2", 5126) => (8, 4),
         ("SCALAR", 5121) => (1, 1),
@@ -200,7 +219,11 @@ fn access<'a>(root: &Value, bin: &'a [u8], id: &Value, kind: &str) -> Result<Acc
         &["buffer", "byteOffset", "byteLength", "byteStride", "target"],
     )?;
     let target = if kind == "SCALAR" { 34963 } else { 34962 };
-    if optional(view, "target", target)? != target {
+    if kind == "MAT4" {
+        if view.get("byteStride").is_some() || view.get("target").is_some() {
+            return Err("inverse bind matrices need a packed non-vertex buffer view".into());
+        }
+    } else if optional(view, "target", target)? != target {
         return Err(format!("invalid glTF buffer view target for {kind}").into());
     }
     let stride = optional(view, "byteStride", width)?;
@@ -242,6 +265,16 @@ fn vectors(root: &Value, bin: &[u8], id: &Value) -> Result<Vec<[f32; 3]>> {
 }
 
 pub(super) fn mesh(root: &Value, bin: &[u8], spec: &Recipe, budget: usize) -> Result<Model> {
+    geometry(root, bin, spec, budget, false)
+}
+
+fn geometry(
+    root: &Value,
+    bin: &[u8],
+    spec: &Recipe,
+    budget: usize,
+    skinned: bool,
+) -> Result<Model> {
     let mesh = one(&root["meshes"], "connected mesh")?;
     fields(mesh, "mesh", &["primitives"])?;
     let triangle = one(&mesh["primitives"], "triangle primitive")?;
@@ -254,7 +287,12 @@ pub(super) fn mesh(root: &Value, bin: &[u8], spec: &Recipe, budget: usize) -> Re
         &["mode", "indices", "material", "attributes"],
     )?;
     let mut size = [spec.scale; 3];
-    if let Some(nodes) = root.get("nodes") {
+    if skinned {
+        // The rig reader verifies every node and all inverse binds.
+        if triangle.get("indices").is_none() {
+            return Err("rig requires an indexed mesh".into());
+        }
+    } else if let Some(nodes) = root.get("nodes") {
         let node = one(nodes, "mesh node")?;
         if node["mesh"] != 0
             || ["matrix", "rotation", "translation", "children", "skin"]
@@ -288,9 +326,10 @@ pub(super) fn mesh(root: &Value, bin: &[u8], spec: &Recipe, budget: usize) -> Re
     }
     let attrs = &triangle["attributes"];
     if let Some(attributes) = attrs.as_object()
-        && let Some(key) = attributes
-            .keys()
-            .find(|key| !matches!(key.as_str(), "POSITION" | "NORMAL" | "TEXCOORD_0"))
+        && let Some(key) = attributes.keys().find(|key| {
+            !matches!(key.as_str(), "POSITION" | "NORMAL" | "TEXCOORD_0")
+                && !(skinned && matches!(key.as_str(), "JOINTS_0" | "WEIGHTS_0"))
+        })
     {
         return Err(format!("unsupported glTF vertex attribute `{key}`").into());
     }

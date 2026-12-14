@@ -155,6 +155,7 @@ pub struct World {
     /// Optional visual meshes, separate from collision shapes.
     pub models: model::Models,
     pub skins: skin::Skins,
+    pub rigs: skin::Rigs,
     pub sounds: sound::Sounds,
 }
 
@@ -171,6 +172,7 @@ impl World {
             roughness: Roughness::new(),
             models: model::Models::new(),
             skins: skin::Skins::new(),
+            rigs: skin::Rigs::new(),
             sounds: sound::Sounds::new(),
         }
     }

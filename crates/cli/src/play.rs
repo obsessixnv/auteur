@@ -228,6 +228,7 @@ fn shown(
         roughness: world.roughness.clone(),
         models: world.models.clone(),
         skins: world.skins.clone(),
+        rigs: world.rigs.clone(),
         sounds: Vec::new(),
         pcm: Vec::new(),
         title,

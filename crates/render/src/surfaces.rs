@@ -39,9 +39,15 @@ struct Maps {
 
 impl Maps {
     fn new(world: &mut World, surface: &Surface) -> Self {
+        Self::load(world, surface, surface.colour.rgba.clone(), None)
+    }
+
+    // Skin variants share the normal and finish textures. Upload just the
+    // new base colour when another coat uses the same source material.
+    fn load(world: &mut World, surface: &Surface, colour: Vec<u8>, shared: Option<&Self>) -> Self {
         let physical = style::pbr(world).is_some();
         let mut images = world.resource_mut::<Assets<Image>>();
-        let mut upload = |map: &Texture, kind: Map| {
+        let mut upload = |map: &Texture, kind: Map, data| {
             let mut image = Image::new(
                 Extent3d {
                     width: map.width,
@@ -49,7 +55,7 @@ impl Maps {
                     depth_or_array_layers: 1,
                 },
                 TextureDimension::D2,
-                map.rgba.clone(),
+                data,
                 match kind {
                     Map::Colour => TextureFormat::Rgba8UnormSrgb,
                     Map::Normal | Map::Finish => TextureFormat::Rgba8Unorm,
@@ -68,13 +74,29 @@ impl Maps {
             images.add(image)
         };
         Self {
-            colour: upload(&surface.colour, Map::Colour),
-            normal: upload(&surface.normal, Map::Normal),
-            roughness: upload(&surface.roughness, Map::Finish),
+            colour: upload(&surface.colour, Map::Colour, colour),
+            normal: shared.map_or_else(
+                || upload(&surface.normal, Map::Normal, surface.normal.rgba.clone()),
+                |m| m.normal.clone(),
+            ),
+            roughness: shared.map_or_else(
+                || {
+                    upload(
+                        &surface.roughness,
+                        Map::Finish,
+                        surface.roughness.rgba.clone(),
+                    )
+                },
+                |m| m.roughness.clone(),
+            ),
         }
     }
 
-    fn apply(&self, paint: &mut StandardMaterial, surface: &Surface) {
+    fn apply(&self, paint: &mut StandardMaterial, surface: &Surface, physical: bool) {
+        if physical {
+            // At zero metallic, glTF assumes a dielectric F0 of 4%.
+            paint.reflectance = 0.5;
+        }
         // World colours are sRGB, glTF baseColorFactor is already linear.
         let c = paint.base_color.to_linear();
         let [r, g, b] = surface.tint;
@@ -85,6 +107,49 @@ impl Maps {
         paint.normal_map_texture = Some(self.normal.clone());
         // Bevy reads G for roughness and B for metallic on RGBA textures.
         paint.metallic_roughness_texture = Some(self.roughness.clone());
+    }
+}
+
+/// One rig revision. Only a garment which explicitly opts in can use
+/// the otherwise unused red component of its glTF finish map as a mask.
+#[derive(Default)]
+pub(super) struct Coats(BTreeMap<Option<[u32; 3]>, Maps>);
+
+impl Coats {
+    pub(super) fn material(
+        &mut self,
+        world: &mut World,
+        surface: &Surface,
+        dye: Option<[f32; 3]>,
+        roughness: f32,
+    ) -> Handle<StandardMaterial> {
+        let key = dye.map(|c| c.map(f32::to_bits));
+        if !self.0.contains_key(&key) {
+            let mut pixels = surface.colour.rgba.clone();
+            if let Some(rgb) = dye {
+                for (p, mask) in pixels
+                    .as_chunks_mut::<4>()
+                    .0
+                    .iter_mut()
+                    .zip(surface.roughness.rgba.as_chunks::<4>().0)
+                {
+                    if mask[0] == 0 {
+                        continue;
+                    }
+                    // Retain the painted highlights and shadows in sRGB.
+                    let value = f32::from(p[0].max(p[1]).max(p[2]));
+                    let t = f32::from(mask[0]) / 255.;
+                    for (ch, tint) in p[..3].iter_mut().zip(rgb) {
+                        *ch = (f32::from(*ch) * (1. - t) + tint * value * t).round() as u8;
+                    }
+                }
+            }
+            let maps = Maps::load(world, surface, pixels, self.0.values().next());
+            self.0.insert(key, maps);
+        }
+        let mut paint = style::material([1.; 3], roughness);
+        self.0[&key].apply(&mut paint, surface, style::pbr(world).is_some());
+        world.resource_mut::<Assets<StandardMaterial>>().add(paint)
     }
 }
 
@@ -129,14 +194,10 @@ impl Batch {
             .or_insert_with(|| {
                 let mut paint = style::material(drawn.colour, drawn.roughness);
                 if let Some((revision, surface)) = surface {
-                    if style::pbr(world).is_some() {
-                        // At zero metallic, glTF assumes a dielectric F0 of 4%.
-                        paint.reflectance = 0.5;
-                    }
                     self.maps
                         .entry(revision)
                         .or_insert_with(|| Maps::new(world, surface))
-                        .apply(&mut paint, surface);
+                        .apply(&mut paint, surface, style::pbr(world).is_some());
                 }
                 world.resource_mut::<Assets<StandardMaterial>>().add(paint)
             })

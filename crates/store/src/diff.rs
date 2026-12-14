@@ -74,6 +74,40 @@ pub fn changes(old: &World, new: &World) -> Vec<Change> {
             });
         }
     }
+    // Numeric records above include every resolved body and joint. Also
+    // catch a re-export of the cloth or texture at an unchanged file name.
+    for (&id, rig) in &new.rigs {
+        // Pinning the pelvis at its current height changes how a later
+        // resize will place it. Preserve that instruction on live save.
+        if let (Some(a), Some(b)) = (old.skins.get(&id), new.skins.get(&id))
+            && a.parts[2] == b.parts[2]
+            && a.placed != b.placed
+        {
+            let key = format!("{}.position", b.parts[2]);
+            if !out.iter().any(|c| c.key == key) {
+                let explicit = new_records
+                    .iter()
+                    .find(|(k, _)| *k == key)
+                    .map(|(_, v)| v.clone());
+                out.push(Change {
+                    key,
+                    old: if a.placed { explicit.clone() } else { None },
+                    new: if b.placed { explicit } else { None },
+                });
+            }
+        }
+        let now = &rig.mesh;
+        if let Some(was) = old.rigs.get(&id).map(|r| &r.mesh)
+            && was.file == now.file
+            && was.revision != now.revision
+        {
+            out.push(Change {
+                key: format!("{id}.skin"),
+                old: Some(format!("{} @{:016x}", was.file, was.revision)),
+                new: Some(format!("{} @{:016x}", now.file, now.revision)),
+            });
+        }
+    }
     for (&id, now) in &new.models {
         // Both records can still say "shape fit" while the box in the
         // kernel changes. Fixed shapes must veto this before sync.

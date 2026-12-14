@@ -43,6 +43,7 @@ pub struct Looks<'a> {
     roughness: Option<&'a store::Roughness>,
     models: Option<&'a Models>,
     skins: Option<&'a store::skin::Skins>,
+    rigs: Option<&'a store::skin::Rigs>,
 }
 
 impl<'a> Looks<'a> {
@@ -95,6 +96,7 @@ impl<'a> From<&'a Colours> for Looks<'a> {
             roughness: None,
             models: None,
             skins: None,
+            rigs: None,
         }
     }
 }
@@ -109,6 +111,7 @@ impl<'a> From<&'a store::World> for Looks<'a> {
             roughness: Some(&w.roughness),
             models: Some(&w.models),
             skins: Some(&w.skins),
+            rigs: Some(&w.rigs),
         }
     }
 }
