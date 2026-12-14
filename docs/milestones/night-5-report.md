@@ -1524,3 +1524,80 @@ training and replay jobs [took 24.6 ms per picture](night-5/merge/second/wave-qu
 on average, below 40 ms. The slowest picture took 1,103.7 ms.
 Both recordings have the same 432 states. The budget is for the mean.
 Neither measurement establishes smooth live playback during a build.
+
+### Second correction round · Passing the parcel
+
+[Watch the updated delivery](night-5/films/last-post-supported.mp4)
+· [Play Last Post](../../scenes/last-post/README.md)
+· [Original result](night-5/round-5/post/README.md)
+
+**The carry passed. E4 is still incomplete.** The opening from D5
+is missing. This is a scripted pair in one window on a straight lane.
+No human has played it. This result covers neither a solo finish
+nor the ten-minute slice.
+
+*Could the pair win by sliding, pinning the parcel against an upper
+arm or changing the transfer time?* The independent observer measures
+support, the specific parts bearing the weight and the travel of each
+planted sole. The first two corrections still failed the stricter checks.
+
+| Isolated attempt | Support | Forearms only | Plant | Worst slide |
+| --- | ---: | ---: | ---: | ---: |
+| [1](night-5/merge/second/freight-1.diff) · [rows](night-5/merge/second/freight-1.tsv) | 20/20 | 13/20 | 17/20 | 53.68 mm |
+| [2](night-5/merge/second/freight-2.diff) · [rows](night-5/merge/second/freight-2.tsv) | 20/20 | 18/20 | 20/20 | 45.15 mm |
+| [3](night-5/merge/second/freight-3.diff) · [rows](night-5/merge/second/freight-3.tsv) | 20/20 | 20/20 | 20/20 | 45.15 mm |
+
+[Trial output](night-5/merge/second/freight-trials.txt).
+The patches use zero lines of context against `fa57b2f`.
+On the second attempt the stand already held the case when an
+[upper arm brushed it](night-5/merge/second/freight-elbows.txt).
+The third eased the elbows back as the stand took the weight.
+The integrated rule also reads both signs of a knee quaternion.
+The [archived inputs](night-5/merge/second/freight-replay-old.txt)
+gave the same 45 fields on all 20 rows as trial 3.
+
+**In the game**, [20/20 pairs](night-5/merge/second/freight-game.txt)
+reached both exits, won with 160 points and saved the win. The engine
+recorded 62,620 states. The stricter yard check already in the game
+delayed arrival on recordings 00, 01 and 02 by 54, 20 and 28 ticks.
+The same input files on the game clock still reached the tower on the
+original ticks. This accounts for 102 fewer states at the rack.
+The observer [matched all 32,958 visible freight states](night-5/merge/second/freight-replay.txt).
+[All 20 pairs](night-5/merge/second/freight-game.tsv) used only their
+forearms to support the 20 kg load in flight. They carried it at
+least 4.7779 m. The largest planted slide was 45.15 mm against
+50 mm allowed. The largest unexplained impulse was 0.0000749 N·s.
+
+The [approach](night-5/merge/second/freight-gate.txt) admitted 20/20
+walkers and kept out 20 idle and 20 off-course players. The
+[framing check](night-5/merge/second/freight-view.txt) covered 16,488
+approach states. [All 40 drops](night-5/merge/second/freight-props.txt)
+settled, 40 misses lost and all 7,240 states matched without models.
+[The film](night-5/merge/second/freight-film.txt) averaged 22.1 ms
+per frame with a 3,674.8 ms worst frame. All 3,130 hashes matched
+the windowless run. The video and stereo sound decoded without error.
+
+```sh
+export ENG="$PWD/target/release/eng"
+d=docs/milestones/night-5/round-5/post
+p=scenes/last-post
+r=target/last-post-check
+python3 -B "$p/dispatch.py" --out "$r/yard"
+python3 -B "$d/approach.py" "$r/yard/post.levels" "$r/approach" --jobs 2
+OUT="$r" python3 -B "$d/projection.py" approach
+python3 -B "$d/routes.py" "$r/yard" "$r/routes" --jobs 2
+# full routes 20 / 20 including 62620 states
+python3 -B "$d/load.py" "$r/yard/freight.world" "$r/routes" --jobs 3 --tag connected
+# matched 32958
+# support, forearms only, plant 20 20 20
+python3 -B "$d/props_check.py" --yard "$r/yard" --out "$r/drops" --jobs 2
+"$ENG" film "$r/yard/yard.world" --levels "$r/yard/post.levels" \
+  --rules "$p/rules" --inputs "$r/routes/00/pair.log" --ticks 3129 \
+  --hashes "$r/film.hash" --render pbr --size 960x540 --out "$r/film"
+```
+
+Use the release engine and `porter_load` example from the
+[original instructions](night-5/round-5/post/README.md#reproduce).
+[0114](../decisions/0114-freight.md) is provisional, chosen unattended.
+Restore `scenes/last-post/rules/freight.ts` from `fa57b2f` to undo.
+No new dependency, generation job or director action.

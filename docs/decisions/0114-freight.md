@@ -48,3 +48,17 @@ with the four forearms and the worst plant of either walker.
 [Five experiments](../milestones/night-5/merge/first/README.md)
 failed. Discard these local copies of the rule and footwork to undo.
 The two full route and load checks remain required for a pass.
+
+## Support the parcel through the handoff
+
+**provisional, chosen unattended**
+
+Keep the adjustment in [the freight rule](../../scenes/last-post/rules/freight.ts).
+Measure elbow clearance in the parcel's frame. Ease the reach back
+as the receiving stands accept the weight. Use measured knee flexion
+and sole velocity near contact to adjust the existing hip, knee and
+ankle motor goals. Preserve the force limits, level geometry, player
+commands and deadlines. Check support on both the archived local
+inputs and the [whole trip](../milestones/night-5-report.md#second-correction-round--passing-the-parcel).
+
+Undo by restoring the freight rule from `fa57b2f`. No new dependencies.

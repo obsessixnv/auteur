@@ -1,6 +1,6 @@
 # Last Post
 
-[The yard and bell tower](../../docs/milestones/night-5/films/last-post.mp4)
+[The yard and bell tower](../../docs/milestones/night-5/films/last-post-supported.mp4)
 are a work in progress. This is the walk, carry and dispatch sequence.
 The opening scene is still to come.
 
@@ -45,5 +45,7 @@ The two people share a window. The carry is constrained to one straight
 lane. The move from the gate to the rack is a change of scene and
 restarts the two rigs. It is possible to spoil a delivery by dropping
 the parcel early or walking too far. There is no instant retry.
-[Measurements](../../docs/milestones/night-5/round-5/post/README.md)
-include where the movement falls short.
+[Current measurements](../../docs/milestones/night-5-report.md#second-correction-round--passing-the-parcel)
+include the full trip and the remaining limitations. The
+[original measurements](../../docs/milestones/night-5/round-5/post/README.md)
+record the earlier sliding and contact failures.
