@@ -125,6 +125,27 @@ rule("special", w => {
         self.assertEqual(json.loads(self.run_cli("find","value:points"))["total"],0)
         self.assertEqual(links("value:balance")[0]["line"],4)
 
+    def test_repeated_symbol_queries(self):
+        import os
+        from unittest.mock import patch
+        from .cli import operate
+
+        source = self.game/"rules/post.ts"
+        old = source.read_text()+'\nfunction north() {}\n'
+        source.write_text(old)
+        stamp = source.stat()
+        with patch("authoring.index.subprocess.run", wraps=subprocess.run) as parser:
+            first = operate(self.game, "find", query="function:north")
+            self.assertEqual(first["total"], 1)
+            operate(self.game, "source", key="function:north")
+            operate(self.game, "dependencies", key="function:north")
+            self.assertEqual(parser.call_count, 1)
+            source.write_text(old.replace("function north", "function south"))
+            os.utime(source, ns=(stamp.st_atime_ns, stamp.st_mtime_ns))
+            self.assertEqual(operate(self.game, "find", query="function:north")["total"], 0)
+            self.assertEqual(operate(self.game, "find", query="function:south")["total"], 1)
+            self.assertEqual(parser.call_count, 2)
+
     def test_trace_queries(self):
         def query(*args):
             return json.loads(self.run_cli("trace",*args))

@@ -1,5 +1,6 @@
 """Rebuild a source map from the active game. Never run its rules to index them."""
 from collections import defaultdict
+from functools import lru_cache
 import json
 import subprocess
 
@@ -11,10 +12,20 @@ def rules(game):
     sources = {"engine.d.ts": (ROOT/"crates/script/api/engine.d.ts").read_text()}
     for path in game.sources:
         sources[path.relative_to(game.root).as_posix()] = path.read_text()
-    proc = subprocess.run(["node", ROOT/"authoring/rule_index.mjs"], input=json.dumps(sources),
+    # Reuse only the parser's output. Every request rereads the ordered
+    # paths, source texts and API, then builds a fresh mutable graph.
+    script = ROOT/"authoring/rule_index.mjs"
+    return json.loads(_symbols(json.dumps(sources), script.read_bytes()))
+
+
+@lru_cache(maxsize=1)
+def _symbols(payload, indexer):
+    script = ROOT/"authoring/rule_index.mjs"
+    proc = subprocess.run(["node", script], input=payload,
                           capture_output=True, text=True, timeout=30, cwd=ROOT)
     require(proc.returncode == 0, "TypeScript index failed. Check npm ci. " + proc.stderr[-800:])
-    return json.loads(proc.stdout)
+    require(script.read_bytes() == indexer, "TypeScript indexer changed. Retry.")
+    return proc.stdout
 
 
 def lines(path):

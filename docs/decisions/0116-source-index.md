@@ -15,3 +15,9 @@ Provisional, chosen unattended. Expose bounded source excerpts by indexed key. R
 For a sound or write that appeared in a trace, attach a few lines around each candidate source directly. Bound this to twelve contexts per query, four lines each, with long lines marked. Keep the candidate label. A shared helper, computed cue name or inactive branch can make a static location ambiguous.
 
 Index the words in dialogue banks as searchable text. Carry each observed message, speaker and reply back to a named source on the matching game revision. An alternate stage file can select a different script, so expose its location without a misleading index key. Compare displayed words separately from their file names and line numbers. Moving a sentence by one source line should not count as a presentation change.
+
+## Reusing a parser result
+
+Provisional, chosen unattended after profiling repeated MCP requests. Keep the last serialized TypeScript result in memory for one process. Compare the full ordered file names and texts, the engine declarations and the parser script contents. Always decode a fresh result and rebuild the graph from the current project. Worlds, recordings, engine digests and traces retain their own checks. Closing the server discards the memo. Restart it after replacing the installed compiler or runtime.
+
+Run `python3 -B -m unittest authoring.test_project.Workflow.test_repeated_symbol_queries` to check reuse and a same-length edit with the old timestamp.

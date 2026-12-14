@@ -367,3 +367,9 @@ A fresh project reached the three checkpoints at pictures 407, 817 and 1,247, wo
 The [screens tool](../../authoring/AGENT.md#see-selected-replay-pictures) verified all 7,200 states on the two-minute Clocktower take. Pictures 0, 659, 660, 4,877, 6,423 and 7,199 matched the earlier full film's PNGs byte for byte. Including the first reference trace, this took 74.717 seconds under load. It also returned five Slipstream and four Last Ferry pictures.
 
 Ten native pictures matched two film segments including a camera cut. The participant test reproduced all five delivered PNGs and verified 609 states. Invalid selections were rejected. Four picture and media tests passed. A concurrent edit of the CLI interrupted an earlier combined Python run during the deck suite. Both deck tests, all three soundcheck tests and the MCP catalog test subsequently passed together.
+
+### Repeated source questions
+
+On Last Ferry, the [parser memo](../decisions/0116-source-index.md#reusing-a-parser-result) preserved all 96 answers across eight alternating rounds per version. The median wall time for find, source and dependencies together fell from 1,083 to 222 ms, including two cold starts per version. In a separate two-session sample, four rounds used 70% less CPU. Six traces with source references used 28% less CPU. Wall time for traces was inconclusive under load. A separate CLI process still pays the startup cost.
+
+Five focused tests passed. Additional live MCP probes changed a rule, extension, declaration, world, index script, input and engine wrapper while preserving length and timestamp. Queries picked up each change, and a damaged trace was rebuilt.
