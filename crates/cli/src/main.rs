@@ -1,5 +1,6 @@
 //! `eng`: command-line front end of the kernel.
 
+mod build;
 mod highlight;
 mod look;
 mod profile;
@@ -16,6 +17,9 @@ use std::{
 
 const USAGE: &str = "\
 usage:
+  eng build <game.world> --out <new-folder> [--rules <dir>] [--linux <eng>] [--windows <eng.exe>]
+      [--target both|native] [--keys <file>] [--timeline <file>] [--dialogue <file>] [--strings <file>]
+      [--view ID] [--size WxH] [--render judge|pbr|rays]
   eng run <scene> --ticks N [--inputs <log>] --hashes <out>
   eng snapshot <scene> --at-tick T [--inputs <log>] --out <file>
   eng fork <scene> --at-tick T [--inputs <log>] --out <file>
@@ -138,6 +142,8 @@ fn usage() -> String {
 
 /// Positional arguments and `--name value` options of one command.
 struct Args {
+    // Set only by the embedded game entry point.
+    packaged: bool,
     positional: Vec<String>,
     options: Vec<(String, String)>,
 }
@@ -145,6 +151,7 @@ struct Args {
 impl Args {
     fn parse(raw: &[String]) -> Result<Self> {
         let mut a = Args {
+            packaged: false,
             positional: Vec::new(),
             options: Vec::new(),
         };
@@ -273,6 +280,7 @@ impl Session {
         inputs: InputLog,
     ) -> Result<Self> {
         let rules = match args.opt("rules") {
+            _ if args.packaged => Some(script::package::embedded_rules()?),
             Some(dir) => {
                 // The compiler's output goes to a directory of this process.
                 let work = std::env::temp_dir().join(format!("eng-rules-{}", std::process::id()));
@@ -439,11 +447,15 @@ fn finish_film(film: &render::Film, track: Option<&Path>, kernel: &mut Kernel) -
 
 fn main_inner() -> Result<()> {
     let raw: Vec<String> = std::env::args().skip(1).collect();
+    if let Some(manifest) = script::package::manifest()? {
+        return build::launch(&manifest, &raw);
+    }
     let Some((cmd, rest)) = raw.split_first() else {
         return Err(usage().into());
     };
     let args = Args::parse(rest)?;
     match cmd.as_str() {
+        "build" => build::game(&args),
         "film" | "run" if args.opt("timeline").is_some() || args.opt("dialogue").is_some() => {
             story::present(&args, cmd == "film")
         }

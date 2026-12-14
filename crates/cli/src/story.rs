@@ -40,7 +40,10 @@ impl Playback {
         let track = path
             .map(|p| Timeline::for_world(Path::new(p), world))
             .transpose()?;
-        if track.as_ref().is_some_and(Timeline::has_intents) && args.opt("rules").is_none() {
+        if track.as_ref().is_some_and(Timeline::has_intents)
+            && args.opt("rules").is_none()
+            && !args.packaged
+        {
             return Err("character instructions need --rules to interpret stage_ actions".into());
         }
         let mut session = Session::new(
@@ -251,7 +254,7 @@ pub(super) fn present(args: &Args, draw: bool) -> Result<()> {
             film.shot(tick, scene, &bodies, &view, &world.labels, looks)?;
         }
     }
-    if show.dialogue.is_some()
+    if (show.dialogue.is_some() || args.packaged)
         && let Some(result) = &show.session.kernel.structure().outcome
     {
         println!("outcome {} {}", result.result, result.score);

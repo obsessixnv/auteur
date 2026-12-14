@@ -177,3 +177,13 @@ jobs:
         env:
           RUST_TEST_THREADS: "1"
         run: bash .github/rendering.sh "${{ matrix.os }}"
+
+      # Run the game from a relocated folder with no toolchain in PATH.
+      # Keep the existing engine artifacts even if game packaging fails.
+      - name: Standalone game from the native release binary
+        shell: bash
+        run: |
+          set -euo pipefail
+          runner=target/release/eng
+          if [[ "$RUNNER_OS" == Windows ]]; then runner+=.exe; fi
+          python3 -B crates/cli/tests/portable.py "$runner" target/portable

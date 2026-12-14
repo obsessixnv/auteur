@@ -810,3 +810,9 @@ dependency or remote generation.
   unattended. Omit the clip cues and restore the plain porter
   for 0103. Omit `world.impacts` and its fixed field for 0104.
   No new dependency, service job or director action.
+
+**E3 testing.** *Will the game still run from another folder without
+the checkout, the compiler or the source rules?* Compare both native
+games against complete source traces and start the real Linux window.
+[0105](../decisions/0105-build.md), provisional, chosen unattended.
+Omit the game builder and standalone startup to undo.
