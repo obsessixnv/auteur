@@ -32,6 +32,7 @@ def error(e):
 TOOLS = {
     "inspect": ("List the project's stages, enabled extensions, editable files and replay cases.", (), ()),
     "tools": ("List enabled game-specific tools and their checks.", (), ()),
+    "timeline": ("Inspect cue and shot times declared by one stage.", (), ("stage",)),
     "scene": ("Inspect explicit body and camera positions and director locks in a stage.",
               (), ("stage","query","limit")),
     "assets": ("List media and recipe metadata or diff referenced files against a saved version.",
@@ -70,6 +71,8 @@ def operate(path, action, **args):
         return project.describe()
     if action == "tools":
         return {"tools":toolkit.catalog(project)}
+    if action == "timeline":
+        return scene.timeline(project,**args)
     if action == "scene":
         return scene.scene(project,**args)
     if action == "assets":
@@ -145,6 +148,9 @@ def parser():
             flag = key in optional or key == "case"
             sub.add_argument("--"+key.replace("_","-") if flag else key,
                              type=int if key in NUMBERS else str)
+    board = command("storyboard","Export a local timeline editor")
+    board.add_argument("out",type=Path)
+    board.add_argument("--stage")
     studio = command("studio","Export a local top-down editor for a level")
     studio.add_argument("out",type=Path)
     studio.add_argument("--stage")
@@ -229,8 +235,8 @@ def execute(args):
         print(json.dumps(result,indent=2))
         return 0 if result.get("passed",True) else 1
     game = Project(path)
-    if action=="studio":
-        print(json.dumps(scene.studio(game,args.out,args.stage)))
+    if action in ("studio","storyboard"):
+        print(json.dumps(scene.studio(game,args.out,args.stage,action=="storyboard")))
         return
     if action in ("apply","undo"):
         report = (scene.apply(game,read(args.file),args.dry_run) if action=="apply" else

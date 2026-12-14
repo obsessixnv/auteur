@@ -78,3 +78,18 @@ Export moves to JSON. An agent can also write the same document. For example, on
 ```
 
 Save a source version first. Run `./game apply ../key-moves.json --dry-run` and then `./game apply ../key-moves.json`. Check the returned undo token and run the relevant recordings. Reverse an edit with `./game undo TOKEN`. A conflicting property or a director lock stops the whole change. Always regenerate the editor from disk after publishing. Apply and undo are CLI commands. Project MCP exposes read access through scene.
+
+## Retime an event
+
+Use `./game timeline --stage platform` to see authored timings. Export a local editor with `./game storyboard ../shots.html --stage platform`. Drag a cue or change its start and end. For example, this proposal shifts a sound three ticks without changing its name.
+
+```json
+{
+  "format": 1,
+  "stage": "platform",
+  "file": "dawn.timeline",
+  "timing": [{"line": 16, "from": "sound 515 answer", "to": [518]}]
+}
+```
+
+Save a source version before applying the exported JSON. Use the same apply, dry-run, undo and replay commands as for moves. The whole timeline must load, including the referenced views and translations. Timing changes apply to all levels sharing this track. Use a separate transaction for a separate file.

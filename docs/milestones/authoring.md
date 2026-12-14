@@ -82,3 +82,7 @@ Ran `probe --baseline strict --case lift-00-slip` on the same engine as the pair
 ### Scene moves
 
 [Source edit contract](../decisions/0122-scene-edits.md). A real Chromium session opened the Sunwake key scene, found three reefs, dragged one, undid the drag and exported a 0.25 m shift of 162.position. The CLI applied it to an experiment. Only key.world changed, the first different state was zero, and the duo route still scored 432. Undo restored the exact source bytes. The regression also exercises partial stale proposals, actor and field locks, multiline injection, invalid coordinates and unrelated comments. This covers explicit authored positions and an XZ schematic.
+
+### Timeline changes
+
+Opened the platform timeline in Chromium, dragged and restored a camera move, then shifted the first answer from 515 to 518. Applied that proposal to a separate project. The duo path still scored 160 with no state differences. The sound trace changed at 515 and the new cue arrived at 518. Undo restored dawn.timeline byte for byte. The regression rejects simultaneous camera cuts and injected commands. Timeline comments occupy their own lines.

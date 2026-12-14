@@ -65,15 +65,16 @@ def scene(game, stage=None, query="", limit=20):
     return data
 
 
-def studio(game, out, stage):
+def studio(game, out, stage, storyboard=False):
     require(not out.resolve().is_relative_to(game.root),"Export the editor outside the project")
-    data = source(game,stage or game.first)
-    template = Path(__file__).with_name("studio.html").read_text()
+    data = timeline(game,stage) if storyboard else source(game,stage or game.first)
+    template = Path(__file__).with_name("storyboard.html" if storyboard else "studio.html").read_text()
     encoded = json.dumps(data,separators=(",",":")).replace("<","\\u003c")
     out.parent.mkdir(parents=True,exist_ok=True)
     with out.open("x") as f:
         f.write(template.replace("__SCENE_DATA__",encoded))
-    return dict(file=str(out.absolute()),stage=data["stage"],objects=len(data["objects"]))
+    kind = "events" if storyboard else "objects"
+    return dict(file=str(out.absolute()),stage=data["stage"],**{kind:len(data[kind])})
 
 
 def changes(game, patch):
@@ -109,9 +110,13 @@ def apply(game, patch, dry_run=False):
     """Check all moves together. Never attempt to rewrite a director file."""
     root = game.root
     files = inventory(root)
-    world, output, reverse = changes(game,patch)
-    require(world.suffix==".world" and patch["file"] in files, "Expected an authored .world file")
-    report = dict(stage=patch["stage"],file=patch["file"],moves=patch["moves"],dry_run=dry_run)
+    if "timing" in patch:
+        world, output, reverse = retime(game,patch)
+    else:
+        world, output, reverse = changes(game,patch)
+        require(world.suffix==".world", "Expected an authored .world file")
+    require(patch["file"] in files, "Expected an authored file")
+    report = dict(patch,dry_run=dry_run)
     edits = root/".auteur"/"edits"
     require(edits.resolve()==edits,"The local edits directory cannot cross links")
     edits.mkdir(parents=True,exist_ok=True)
@@ -121,7 +126,10 @@ def apply(game, patch, dry_run=False):
         require(inventory(dest)==files,"Source changed while validating the edit")
         updated = dest/patch["file"]
         updated.write_bytes(output)
-        Project(dest).run("live",[],patch["stage"],input="quit\n",text=True,capture_output=True,timeout=60)
+        # Campaign loading checks all levels, cue order, referenced views,
+        # translations and timing overlaps without stepping the simulation.
+        Project(dest).run("run",["--ticks","0","--hashes",Path(work)/"initial"],
+                          text=True,capture_output=True,timeout=90)
         # Keep a reversible source record before replacing the one world.
         # Cooperating writers use one lock. External edits are checked again
         # immediately before publication.
@@ -130,7 +138,7 @@ def apply(game, patch, dry_run=False):
         try:
             require(inventory(root)==files,"Source changed during validation. Retry.")
             if not dry_run:
-                token = "move-"+secrets.token_hex(8)
+                token = "edit-"+secrets.token_hex(8)
                 with (edits/(token+".json")).open("x") as record:
                     json.dump(reverse,record,indent=2)
                 shutil.copymode(world,updated)
@@ -145,3 +153,59 @@ def undo(game, token, dry_run=False):
     path = game.root/".auteur"/"edits"/(name(token)+".json")
     require(path.resolve()==path,"Invalid undo path")
     return apply(game,read(path),dry_run)
+
+
+def timeline(game,stage=None):
+    tracks = {fields[1]:fields[2] for _,fields in lines(game.local("game.levels")) if fields[0]=="timeline"}
+    stage = stage or next(iter(tracks),None)
+    require(stage in tracks and stage in game.worlds, f"Choose a stage with a timeline from {list(tracks)}")
+    file = tracks[stage]
+    path = game.local(file)
+    require(path.relative_to(game.root).as_posix()==file and path.suffix==".timeline",
+            "Use a local .timeline path")
+    events = []
+    for line,fields in lines(path):
+        kind = fields[0]
+        if kind=="timeline":
+            continue
+        require(kind in ("cut","move","sound","subtitle","release","walk_to","look_at","gesture","clip"),
+                f"Unknown timeline command {kind}")
+        count = 1 if kind in ("cut","sound","release") else 2
+        times = fields[1:1+count]
+        require(len(times)==count and all(x.isdecimal() for x in times),"Invalid timing")
+        events.append(dict(line=line,kind=kind,times=times,label=" ".join(fields[1+count:]),
+                           original=" ".join(fields)))
+    return dict(format=1,title=game.data["title"],stage=stage,file=file,events=events,
+                levels=[key for key,track in tracks.items() if track==file])
+
+
+def retime(game,patch):
+    require(set(patch)=={"format","stage","file","timing"} and patch["format"]==1,
+            "Expected format, stage, file and timing")
+    data = timeline(game,name(patch["stage"]))
+    require(data["file"]==patch["file"],"Timeline filename changed")
+    path = game.local(data["file"])
+    content = path.read_bytes().decode().splitlines(keepends=True)
+    by_line = {e["line"]:e for e in data["events"]}
+    require(isinstance(patch["timing"],list) and patch["timing"], "No timing changes")
+    reverse = []
+    for edit in patch["timing"]:
+        require(set(edit)=={"line","from","to"} and type(edit["line"]) is int,
+                "A timing edit needs line, from and to")
+        n = edit["line"]
+        require(n in by_line, f"Unknown or repeated timeline line {n}")
+        event = by_line.pop(n)
+        require(event["original"]==edit["from"],f"Conflict on timeline line {n}. Reinspect the timeline.")
+        times = edit["to"]
+        require(isinstance(times,list) and len(times)==len(event["times"]) and
+                all(re.fullmatch(r"[0-9]{1,16}",str(v)) for v in times), "Use nonnegative integer ticks")
+        require(len(times)==1 or int(times[1])>int(times[0]),"End must follow start")
+        times = list(map(str,times))
+        require(times!=event["times"],"No change in timing")
+        row = content[n-1]
+        tokens = list(re.finditer(r"[^\s#]+",row.partition("#")[0]))
+        for i in range(len(times),0,-1):
+            row=row[:tokens[i].start()]+times[i-1]+row[tokens[i].end():]
+        content[n-1]=row
+        reverse.append({"line":n,"from":" ".join(row.partition("#")[0].split()),"to":event["times"]})
+    return path,"".join(content).encode(),dict(patch,timing=reverse)

@@ -64,7 +64,7 @@ class Workflow(unittest.TestCase):
                         for i,(m,p) in enumerate(requests))
         replies = [json.loads(row)["result"] for row in self.run_cli("mcp",stdin=stdin).splitlines()]
         self.assertEqual({t["name"] for t in replies[1]["tools"]},
-                         {"inspect","check","compare","find","dependencies","trace","batch","tools","probe","assets","scene"})
+                         {"inspect","check","compare","find","dependencies","trace","batch","tools","probe","assets","scene","timeline"})
         info, check, compare = [json.loads(r["content"][0]["text"]) for r in replies[2:]]
         self.assertEqual(info,json.loads(self.run_cli("inspect")))
         self.assertTrue(check["passed"])
@@ -390,3 +390,34 @@ rule("special", w => {
             world.with_suffix(".director").write_text(f"590.fixed {key}\n")
             self.run_cli("apply",patch,status=2)
             self.assertEqual(world.read_bytes(),before)
+
+    def test_timing_edits(self):
+        levels = self.game/"game.levels"
+        levels.write_text(levels.read_text().replace("levels.complete","timeline pines start.timeline\nlevels.complete"))
+        track = self.game/"start.timeline"
+        original = b"timeline 1\r\ncut 0 2\r\n  sound  11 bell\r\ncut 21 2\r\n# cue sheet\r\ntimeline.complete\r\n"
+        track.write_bytes(original)
+        self.run_cli("save","early")
+        cues = json.loads(self.run_cli("timeline"))
+        row = cues["events"][1]
+        edit = {"line":row["line"],"from":row["original"],"to":[14]}
+        patch = self.game.parent/"timing.json"
+        data = dict(format=1,stage="pines",file="start.timeline",timing=[edit])
+        write_json(patch,data)
+        report = json.loads(self.run_cli("apply",patch))
+        self.assertEqual(track.read_bytes(),original.replace(b" 11 ",b" 14 "))
+        self.run_cli("apply",patch,status=2)
+        compare = json.loads(self.run_cli("compare","early","--case","win"))
+        self.assertEqual(compare["different_states"],0)
+        self.assertEqual(compare["first_presentation"]["sounds"]["picture"],11)
+        self.assertIsNone(compare["cues_after"][0]["decision_tick"])
+        self.assertEqual(compare["cues_after"][0]["picture"],14)
+        self.run_cli("undo",report["undo"])
+        self.assertEqual(track.read_bytes(),original)
+        # Native timeline validation must refuse a second cut on the same tick.
+        write_json(patch,dict(data,timing=[{"line":4,"from":"cut 21 2","to":[0]}]))
+        self.run_cli("apply",patch,status=2)
+        self.assertEqual(track.read_bytes(),original)
+        write_json(patch,dict(data,timing=[dict(edit,to=["4\nrelease 19"])]))
+        self.run_cli("apply",patch,status=2)
+        self.assertEqual(track.read_bytes(),original)
