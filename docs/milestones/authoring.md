@@ -103,3 +103,7 @@ The [engine archive](../decisions/authoring-mvp.md#keeping-a-known-executable) p
 ### Search a timing window
 
 [Timing trials](../../authoring/AGENT.md#find-a-timing-window) worked through both CLI and MCP. A small input test varied a two-tick hold starting at 8, 9, 10 or 11, with the other player's analog axis held at −11. Only 9 and 10 won. An initial assertion assumed every input changed a state hash. Ignored buttons have no such guarantee. The regression now checks the actual sample differences and the two state differences independently. Replaying a winning export matched its final hash. Releasing the same control restored the original loss.
+
+### A partner rescues the load
+
+[Relay](../../games/relay/README.md) passed 17 recordings with the same Linux executable. The source project and its expectations remain unchanged. The two campaign scores stayed at 160. The three clean and three one-sample slip controls delivered. A six-sample gap on each of 00, 01 and 19 dropped the load. The partner rescued all three with 1175, 1219 and 1307 supported samples respectively. Wrong seat, missed deadline and never regripping each dropped the load. On route 00, a two-tick brace beginning at each tick from 719 to 746 succeeded only for 722 through 745. A real player's reaction time, the visual cue and the appeal of this mechanic still need review.
