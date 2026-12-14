@@ -45,6 +45,21 @@ class Listening(unittest.TestCase):
         self.assertGreater(part["difference"]["changed_frames"],0)
         self.assertEqual(pcm(cut/"full.wav",6*BLOCK),pcm(out/"full.wav",41*BLOCK)[21*2*BLOCK:27*2*BLOCK])
 
+    def test_rehearsal_cues(self):
+        from .project import inventory
+        from .trace import fingerprint
+        edit = dict(file="rules/post.ts", before='w.sound("bell");', after='w.sound("stamp");')
+        proposal = dict(source=fingerprint(inventory(self.game.root)), edits=[edit])
+        result, = project_call(self.game.root,"rehearse",dict(proposal=proposal,cases="win"))
+        row, = json.loads(result["text"])["cases"]
+        self.assertEqual(row["verdict"],"stable")
+        self.assertEqual(row["different_states"],0)
+        change = row["first_sound_change"]
+        self.assertEqual(change["picture"],208)
+        for side,key,action in [("before","bell","removed"),("after","stamp","added")]:
+            self.assertEqual(change[side],dict(cues=[dict(name=key,params=[])],truncated=False))
+            self.assertIn(dict(picture=208,decision_tick=207,cue=key,params=[]),change[action+"_examples"])
+
     def test_mutation_and_silence(self):
         save(self.game,"old")
         shutil.copyfile(self.game.root/"sounds/stamp.wav",self.game.root/"sounds/bell.wav")

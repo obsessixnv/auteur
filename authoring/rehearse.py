@@ -67,10 +67,21 @@ def case_summary(row):
         return dict(case=row["case"], verdict="error", error=row["error"])
     def brief(side):
         return {k:row[side][k] for k in ("passed","result","score","missing")}
-    return dict(case=row["case"], verdict=verdict(row["before"],row["after"]),
-                before=brief("before"),after=brief("after"),input_sha256=row["input_sha256"],
-                first=row["first"], different_states=row["different_states"],
-                presentation={k:v["picture"] for k,v in row["first_presentation"].items()})
+    report = dict(case=row["case"], verdict=verdict(row["before"],row["after"]),
+                  before=brief("before"),after=brief("after"),input_sha256=row["input_sha256"],
+                  first=row["first"], different_states=row["different_states"],
+                  presentation={k:v["picture"] for k,v in row["first_presentation"].items()})
+    sound = row["first_presentation"].get("sounds")
+    if sound:
+        # The ordered first change also catches a reorder of identical
+        # multisets. Examples separately expose later, retimed onsets.
+        def sequence(side):
+            items = list(evidence.cues(sound[side]))
+            return dict(cues=items[:8], truncated=len(items)>8)
+        report["first_sound_change"] = dict(picture=sound["picture"],
+            before=sequence("before"), after=sequence("after"),
+            removed_examples=row["cues_before"][:4], added_examples=row["cues_after"][:4])
+    return report
 
 
 def check_summary(previous, candidate, key, paths=None):

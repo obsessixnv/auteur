@@ -6,8 +6,8 @@ Follow the [engine plan](../plan.md). This log records evidence and unfinished w
 
 - Start with the [walkthrough](../../START.md) or generate [Slipstream](../../games/deck/README.md) to try a card edit. The [project guide](../../authoring/AGENT.md) covers the CLI and agent tools. Use an up-to-date release engine for the player, command observations and audio.
 - [Last Ferry](../../games/ferry/README.md) follows a tide change across navigation, the project map, dialogue and warning audio. [Moonwell](../../games/moonwell/README.md) shows video input, [Line Twelve](../../games/twelve/README.md) tests dialogue changes and [Clocktower](../../games/clocktower/README.md) exercises the wider moving load and recovery.
-- On Linux, 58 integration tests passed with the first player build, before soundcheck and keyboard input. See the entries below for subsequent focused tests. The [hosted run](https://github.com/obsessixnv/auteur/actions/runs/49342291694) covered the starting revision. Local changes still need hosted testing on all platforms.
-- Continue testing physical control and recovery with a fresh player. The full film exceeded its mean budget. Sprint foot sliding, longer co-op play, network delivery, human playtesting and matched edit trials remain open. No human acceptance is implied by a verified replay.
+- On Linux, 68 integration tests passed through selected pictures. See [release and film checks](#release-and-film-checks) for the benchmark timeout and separate rerun. The [hosted run](https://github.com/obsessixnv/auteur/actions/runs/49342291694) covered the starting revision. Local changes still need hosted testing on all platforms.
+- Try the [new Clocktower controls](../../games/clocktower/README.md#follow-a-new-players-route). Both winning keyboard agents used the automatic walk. Test manual steering and real-time play. The latest full film met its mean budget, with long individual delays. Sprint foot sliding, longer co-op play, network delivery, human playtesting and matched edit trials remain open. No human acceptance is implied by a verified replay.
 
 ## Starting point
 
@@ -403,3 +403,13 @@ On the revised yard and lift, a fifth player completed the game with 156/160 in 
 The [original failed input](../../games/clocktower/visitor.log) held both grips from 1,590. At picture 2,715 the crew reached the forward target, two steps left of center. At 2,803 they were centered but two steps past the dock. Body 112 fell below the 0.64 m upright threshold at 2,931. The dropped flag followed at 2,932. Releasing forward at 2,730, right at 2,820 and both grips at 2,860 delivered at 3,146. In the 325-picture comparison the first state, picture and sound differences all occurred at 2,759.
 
 The generated game passed all 34 recordings, the inherited camera, post, sound and recovery checks, and 14 native cue assertions. The [newcomer's take](../../games/clocktower/newcomer.log) reproduced the 156-point win after the tower prompt edit. The Linux package launched on an isolated X11 display with sound disabled and no development tools on PATH. Four relocated recordings reproduced 17,793 states and 15,153 after resuming from picture 660. The only source change for packaging corrected the PLAY.md cue from RING to GO.
+
+### Release and film checks
+
+Linux release `c5675ef1a2d2` replayed the two-minute Clocktower performance on an RTX 3060 using Vulkan. All 7,200 PNGs at 960×540, the WAV and the MP4 matched the previous release byte for byte. The mean met the 40 ms budget at 29.8 ms. The worst was 1,826.6 ms and the full process took 314.317 seconds. The sixth visitor's 82.767-second film matched all 63 of its observed pictures and finished at the recorded hash `16bd5f059c7b7a0e`. Its mean was 35.4 ms and worst was 6,311.7 ms. Both are offline measurements.
+
+In the complete release workspace suite including ignored tests, 499 passed and the script runtime benchmark failed. The math rule exceeded the 250 ms budget at 250.074 ms. The identical test executable passed on its own with the original budget. These were concurrent workloads. No threshold changed. The subsequent release `fc1c02ee7d93` includes sparse pictures. All nine targeted audio, film and player integrations passed. The Python suite at `55a7bef` passed 68 tests on a frozen checkout with Linux engine `9311eb336fcf`.
+
+### What project tools added to two repairs
+
+In [two seeded trials](repair-pilots.md), fresh Claude sessions could propose the small fixes from the provided source. Even with project tools available, both sessions answered without calling them. A separate project investigation located the missing train at picture 882. An ambiguous sound summary led the other reviewer to report 165 sounds. After the summary included the changed cues, a fresh investigation located the rev and wind swap at pictures 165 and 245. All ten sound and rehearsal tests passed. The two examples give no speed estimate for real game development.

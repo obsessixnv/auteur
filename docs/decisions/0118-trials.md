@@ -39,3 +39,7 @@ Provisional, chosen unattended. A connected agent can rehearse literal changes t
 Provisional, chosen unattended. When a requested project check uses a case already in the comparison, request the detailed trace for that case on each side. Read those two private files before their temporary directory expires. The same check code handles standalone tools and the rehearsal. Reuse an index only for its own frozen copy in this call. Do not retain traces or observations between proposals.
 
 If a detailed replay fails, repeat the ordinary comparison and run the affected checks independently. A check on an unselected case still runs. Keep the requested check order and error verdicts. A comparison without checks continues on the original path.
+
+## Making an audio change legible
+
+Provisional, chosen unattended. Retain the compact presentation map used by existing clients. A fresh reviewer read its first differing picture as a count. Include the first changed ordered cue sequences in the proposal report, bounded to eight items per side. Include up to four examples of unmatched events per side so a cue moved to a different picture can be located. The sequence check also covers identical events in a different order. Use the same comparison data as batch. Do not mix or render extra footage during source rehearsal.
