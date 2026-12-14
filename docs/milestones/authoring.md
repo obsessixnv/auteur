@@ -70,3 +70,7 @@ The Sunwake Linux package matched all 11870 states across the five recordings. R
 ### Testing a suspected cause
 
 Ran `probe --baseline strict --case lift-00-slip` on the same engine as the paired runs. The search was given no action or tick. It found two one-sample releases at input 720. Restoring fire alone changed no states and still dropped the load. Restoring grab alone first changed picture 721 and delivered. No candidates were left untested within the three-tick bound. The strict clean route delivered with no candidates. The fixture and fault were known to the developer. An independent blind diagnosis exercise remains open.
+
+## 6 · Media inspection
+
+[Asset relationships](../decisions/0120-assets.md) resolved 525 referenced files in Two Bells Home, 42 in Sunwake and 39 in Switchback. The latter test edited a shared normal map, traced its uses across three levels, removed the texture, and rejected a nonlocal glTF input. All three source and MCP tests passed. Rigging, motion capture, retargeting and advanced editing remain open.

@@ -51,3 +51,7 @@ Run `./game verify-build ../release-1/linux/game` on a trusted local executable.
 ## Test a brief interruption
 
 Run `./game probe --case lift-00-slip --baseline strict` with a saved version or omit the baseline for the current source. It detects short releases between equal held samples, then holds one action through one gap per trial on a copy. No changes are made to your take. The report retains the original result, each changed input hash, the first observed state difference and every tested outcome. Use `--control 2:grab`, `--max-gap 3`, `--start 0 --end 900` and `--budget 4` to constrain the search. Times here are input ticks. A successful substitution is evidence about that route. It does not show whether the player intended the release or which design change to accept.
+
+## Find affected assets
+
+`./game assets` inventories referenced models, recipes, textures, buffers and WAVs. Filter with `--query`, or use `--baseline LABEL` for added, changed and removed files. Follow shared textures back to models, levels and body IDs. A recipe's cost and provider are the author's recorded metadata. Missing cost is unknown. The audit checks file references, glTF inputs and WAV headers. Rebuild and replay before accepting a replacement. A successful audit cannot establish collision fit, import validity or appearance.

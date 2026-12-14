@@ -124,3 +124,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0117](0117-trace.md) | Observe campaign contacts and outcomes alongside replay pictures without disturbing the simulation. |
 | [0118](0118-trials.md) | Compare isolated game revisions in bounded batches on identical recordings. |
 | [0119](0119-tools.md) | Publish game-defined replay checks through enabled extension manifests. |
+| [0120](0120-assets.md) | Trace shared media back to each model and level before replacing it. |

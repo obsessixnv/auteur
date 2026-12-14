@@ -64,7 +64,7 @@ class Workflow(unittest.TestCase):
                         for i,(m,p) in enumerate(requests))
         replies = [json.loads(row)["result"] for row in self.run_cli("mcp",stdin=stdin).splitlines()]
         self.assertEqual({t["name"] for t in replies[1]["tools"]},
-                         {"inspect","check","compare","find","dependencies","trace","batch","tools","probe"})
+                         {"inspect","check","compare","find","dependencies","trace","batch","tools","probe","assets"})
         info, check, compare = [json.loads(r["content"][0]["text"]) for r in replies[2:]]
         self.assertEqual(info,json.loads(self.run_cli("inspect")))
         self.assertTrue(check["passed"])
@@ -329,3 +329,30 @@ rule("special", w => {
         self.run_cli("probe","--budget","9",status=2)
         self.assertEqual(inventory(self.game/".auteur/versions/broken/game"),before)
         self.assertEqual(take.read_text(),"5 2 +grip +axis=-80\n")
+
+    def test_asset_dependencies(self):
+        def audit(*args, status=0):
+            return json.loads(self.run_cli("assets",*args,status=status))
+        initial = audit("--query","normal.png")
+        self.assertTrue(initial["passed"])
+        normal = initial["assets"][0]
+        self.assertEqual(normal["usage"]["levels"],["gorge","pines","summit"])
+        self.assertIn("models/courier.gltf",normal["usage"]["models"])
+        self.assertIn("provider",audit("--query","courier.recipe")["assets"][0]["current"]["recipe"])
+        self.run_cli("save","art")
+        path = self.game/"models/normal.png"
+        path.write_bytes((self.game/"models/matte.png").read_bytes())
+        diff = audit("--baseline","art")
+        self.assertEqual(diff["matches"],1)
+        self.assertEqual(diff["assets"][0]["previous"],normal["current"])
+        self.assertNotEqual(diff["assets"][0]["current"],normal["current"])
+        wave = audit("--query","bell.wav")["assets"][0]
+        self.assertIn("sound:bell",wave["usage"]["users"])
+        self.assertGreater(wave["current"]["audio"]["frames"],0)
+        path.unlink()
+        self.assertEqual(audit(status=1)["issues"][0]["file"],"models/normal.png")
+        src = self.game/"models/courier.gltf"
+        obj = read(src)
+        obj["images"][0]["uri"] = "../../outside.png"
+        write_json(src,obj)
+        self.assertTrue(any("Nonlocal" in e["error"] for e in audit(status=1)["issues"]))

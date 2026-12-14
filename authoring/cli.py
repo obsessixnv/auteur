@@ -6,6 +6,7 @@ import subprocess
 import sys
 
 from . import evidence, toolkit
+from .assets import audit
 from .delivery import verify
 from .index import Index
 from .review import review
@@ -31,6 +32,8 @@ def error(e):
 TOOLS = {
     "inspect": ("List the project's stages, enabled extensions, editable files and replay cases.", (), ()),
     "tools": ("List enabled game-specific tools and their checks.", (), ()),
+    "assets": ("List media and recipe metadata or diff referenced files against a saved version.",
+               (), ("query","baseline","limit")),
     "find": ("Search game symbols, groups, actions and assets.", ("query",), ("limit",)),
     "dependencies": ("Follow references to and from an exact key returned by find.",
                      ("key",), ("depth","limit")),
@@ -65,6 +68,8 @@ def operate(path, action, **args):
         return project.describe()
     if action == "tools":
         return {"tools":toolkit.catalog(project)}
+    if action == "assets":
+        return audit(project,**args)
     if action == "find":
         return Index(project).find(**args)
     if action == "dependencies":

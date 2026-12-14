@@ -3,6 +3,7 @@ from collections import defaultdict
 import json
 import subprocess
 
+from .assets import asset_name, expand
 from .project import ROOT, name, require
 
 
@@ -28,6 +29,7 @@ class Index:
         self.nodes = defaultdict(list)
         self.edges = defaultdict(list)
         self.game = game
+        self.issues = {}
         symbols = rules(game)
         self.dynamic = symbols["dynamic"]
         for key, meta in game.components.items():
@@ -51,6 +53,7 @@ class Index:
         self.levels()
         for stage, path in game.worlds.items():
             self.world(stage, path)
+        expand(self)
         for line, fields in lines(game.local("play.keys")):
             key, action, *seat = fields
             action, _, value = action.partition("=")
@@ -115,7 +118,7 @@ class Index:
                 self.define(node, file, line, stage=stage, initial=first)
                 self.link(level, "declares", node, file, line)
                 if key == "sound":
-                    self.link(node, "uses", "asset:"+first, file, line)
+                    self.link(node, "uses", asset_name(file,first), file, line)
             elif key.isdigit():
                 if attr in ("body","joint","view"):
                     node = f"{attr}:{stage}:{key}"
@@ -126,7 +129,8 @@ class Index:
                         for body in rest[:2]:
                             self.link(node, "joins", f"body:{stage}:{body}", file, line)
                 elif attr in ("model","skin"):
-                    self.link(f"body:{stage}:{key}", attr, "asset:"+first, file, line)
+                    target = asset_name(file,first) if attr=="model" or first.endswith(".gltf") else "skin:"+first
+                    self.link(f"body:{stage}:{key}", attr, target, file, line)
                     if attr == "skin":
                         for body in rest:
                             self.link(f"body:{stage}:{key}", "follows", f"body:{stage}:{body}", file, line)
