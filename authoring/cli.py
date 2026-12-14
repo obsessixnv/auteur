@@ -13,7 +13,7 @@ from .checkpoint import checkpoint
 from .delivery import verify
 from .emitters import emitters
 from .index import Index
-from .gestures import gestures
+from .gestures import annotate, gestures
 from .review import read_notes, review
 from .retime import retime
 from .probe import probe
@@ -270,6 +270,10 @@ def parser():
             sub.add_argument("--out",type=Path,help="Export a local interactive map outside the game")
         if action in ("sweep","alternatives","retime"):
             sub.add_argument("--out",type=Path,help="Keep logs and report in a new directory outside the game")
+    annotator = command("annotate","Mark joint positions on a local video for digital controls")
+    annotator.add_argument("config",type=Path,help="Pose format 1 mappings. Any existing frames are ignored.")
+    annotator.add_argument("--case",required=True)
+    annotator.add_argument("--out",type=Path,required=True,help="New folder for an offline annotation page")
     gesture = command("gestures","Replay a local JSON pose recording as digital controls")
     gesture.add_argument("poses",type=Path)
     gesture.add_argument("--case",required=True)
@@ -418,6 +422,9 @@ def execute(args):
         report = import_playtest(game,args.recording,args.out,args.case,args.expect,args.after)
         print(json.dumps(report,indent=2))
         return 0 if report["passed"] else 1
+    if action=="annotate":
+        print(annotate(game,args.case,args.config,args.out))
+        return
     if action=="gestures":
         report = gestures(game,args.case,args.poses,args.out)
         print(json.dumps(report,indent=2))

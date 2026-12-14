@@ -15,3 +15,15 @@ python3 -B -m unittest -v authoring.test_gestures
 ```
 
 The [fixture](../../authoring/gestures/moonwell.json) is synthetic. Timing and recognition quality on footage of people, gesture ergonomics, live latency, motion retargeting and animation quality require separate evidence.
+
+## Local video annotation
+
+Provisional, chosen unattended. A separate browser page can read a developer-selected video. The project launcher includes only the gesture mappings, case name, title and tick budget. It ignores any existing frames in the supplied mapping file. The video is never copied into the game or sent to the CLI. Select a paused instant in milliseconds and mark visible joints in image coordinates. Manual points receive confidence 1. An omitted joint stays missing. The checker remains responsible for thresholds, timing, valid controls, replay and the result.
+
+The browser needs a supported video with a known duration. Requested times can select the same decoded picture. A manual timestamp describes the playhead, with no claim about exposure time or camera synchronization. The page has no pose inference or skeleton fitting.
+
+```sh
+./auteur annotate projects/motion-garden authoring/gestures/moonwell.json --case orchid --out projects/mark
+# Open projects/mark/index.html, choose a local video, mark poses and export poses.json.
+./auteur gestures projects/motion-garden ~/Downloads/poses.json --case orchid --out projects/from-video
+```

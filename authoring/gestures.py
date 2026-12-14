@@ -26,13 +26,17 @@ def joint(name):
             f"Invalid joint name {name!r}")
 
 
-def samples(data,ticks,bindings,*,track=None):
-    require(isinstance(data,dict) and data.keys()=={"format","controls","frames"} and
-            type(data["format"]) is int and data["format"]==1,
-            "Expected pose format 1 with controls and frames")
-    controls,frames = data["controls"],data["frames"]
+def digital_keys(game):
+    bindings = set()
+    for _,(_,action,*seat) in lines(game.local("play.keys")):
+        key,_,value = action.partition("=")
+        if value in ("","1"):
+            bindings.add(f"{seat[0] if seat else '1'}:{key}")
+    return bindings
+
+
+def mappings(controls,bindings):
     require(isinstance(controls,dict) and 1<=len(controls)<=16,"Use 1–16 mapped controls")
-    require(isinstance(frames,list) and 1<=len(frames)<=72000,"Use 1–72000 timestamped frames")
     stats = {}
     for key,spec in controls.items():
         require(re.fullmatch(r"[1-4]:[a-z_][a-z0-9_]*",key) and key in bindings,
@@ -42,6 +46,35 @@ def samples(data,ticks,bindings,*,track=None):
         joint(spec["point"])
         joint(spec["above"])
         stats[key] = dict(spec,reliable=0,presses=0,timeouts=0,held_ticks=0)
+    return stats
+
+
+def annotate(game,case,config,out):
+    """Prepare a local video annotation page. Never embed source observations."""
+    require(not out.resolve().is_relative_to(game.root),"Export outside this game")
+    require(config.is_file() and config.stat().st_size<=16*1024*1024,"Use a local pose JSON file up to 16 MiB")
+    data = read(config)
+    require(isinstance(data,dict) and set(data) in ({"format","controls"},{"format","controls","frames"})
+            and type(data["format"]) is int and data["format"]==1,
+            "Expected pose format 1 with controls and optional frames")
+    mappings(data["controls"],digital_keys(game))
+    ticks = game.cases[case]["ticks"]
+    require(ticks>0,"Choose a case with input ticks")
+    view = dict(format=1,title=game.data["title"],case=case,ticks=ticks,controls=data["controls"])
+    page = Path(__file__).with_name("pose.html").read_text()
+    encoded = json.dumps(view,allow_nan=False,separators=(",",":")).replace("<","\\u003c")
+    with destination(out) as folder:
+        (folder/"index.html").write_text(page.replace("__DATA__",encoded),encoding="utf-8",newline="\n")
+    return out/"index.html"
+
+
+def samples(data,ticks,bindings,*,track=None):
+    require(isinstance(data,dict) and data.keys()=={"format","controls","frames"} and
+            type(data["format"]) is int and data["format"]==1,
+            "Expected pose format 1 with controls and frames")
+    controls,frames = data["controls"],data["frames"]
+    require(isinstance(frames,list) and 1<=len(frames)<=72000,"Use 1–72000 timestamped frames")
+    stats = mappings(controls,bindings)
 
     previous = -1
     poses = {}
@@ -120,13 +153,8 @@ def gestures(game,case,poses,out=None):
         trial = Project(root/"game")
         require(inventory(trial.root)==files,"Source changed while preparing gesture replay")
         ticks = trial.cases[case]["ticks"]
-        bindings = set()
-        for _,(_,action,*seat) in lines(trial.local("play.keys")):
-            key,_,value = action.partition("=")
-            if value in ("","1"):
-                bindings.add(f"{seat[0] if seat else '1'}:{key}")
         track = {} if exported else None
-        raw,summary = samples(data,ticks,bindings,track=track)
+        raw,summary = samples(data,ticks,digital_keys(trial),track=track)
         take = root/"take.log"
         take.write_text("".join(evidence.input_changes(raw)),newline="\n")
         result,_,_ = evidence.replay(trial,case,root,inputs=take)

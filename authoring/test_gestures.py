@@ -1,6 +1,5 @@
 """Rehearse hand-authored joint samples with no sensor, renderer or model."""
 import json
-import json
 from pathlib import Path
 import subprocess
 import sys
@@ -8,7 +7,7 @@ import tempfile
 import unittest
 
 from . import evidence
-from .gestures import gestures, samples
+from .gestures import annotate, gestures, samples
 from .project import ROOT, Project, digest, inventory, read, write_json
 
 
@@ -69,6 +68,33 @@ class Gestures(unittest.TestCase):
                 samples(data,10,{"2:jump"})
         with self.assertRaisesRegex(ValueError,"bound"):
             samples(poses(frame(0,0.1)),10,{"1:jump"})
+
+    def test_manual_video_page(self):
+        with tempfile.TemporaryDirectory() as work:
+            folder = Path(work)
+            game = folder/"garden"
+            subprocess.run([sys.executable,"-B",ROOT/"games/moonwell/make.py",game],
+                           check=True,capture_output=True,timeout=140)
+            config = ROOT/"authoring/gestures/moonwell.json"
+            out = folder/"annotation"
+            source = Project(game)
+            before = inventory(game)
+            subprocess.run([ROOT/"auteur","annotate",game,config,"--case","orchid","--out",out],
+                           check=True,capture_output=True,timeout=30)
+            page = (out/"index.html").read_text()
+            info = json.loads(page.split('id="config">',1)[1].split('</script>',1)[0])
+            self.assertEqual(info,dict(format=1,controls=read(config)["controls"],case="orchid",
+                                       title=source.data["title"],ticks=source.cases["orchid"]["ticks"]))
+            short = folder/"only-controls.json"
+            write_json(short,dict(format=1,controls=info["controls"]))
+            self.assertEqual(annotate(source,"orchid",short,folder/"manual").read_text(),page)
+            for path in (game/"mistake",out):
+                with self.assertRaises(ValueError):
+                    annotate(source,"orchid",short,path)
+            write_json(short,poses())
+            with self.assertRaisesRegex(ValueError,"bound"):
+                annotate(source,"orchid",short,folder/"bad")
+            self.assertEqual(inventory(game),before)
 
     def test_moonwell(self):
         file = ROOT/"authoring/gestures/moonwell.json"
