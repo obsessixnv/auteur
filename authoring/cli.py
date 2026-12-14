@@ -6,6 +6,7 @@ import subprocess
 import sys
 
 from . import evidence
+from .index import Index
 from .project import (Project, copy_source, create, destination, name, require,
                       save, version, write_json)
 from .templates import extension
@@ -19,24 +20,46 @@ def error(e):
     return str(e)
 
 
-def operate(path, action, case=None, baseline=None):
+# Required fields are positional unless listed as flags. Optional fields are
+# always flags. The same names, types and validation apply to both transports.
+TOOLS = {
+    "inspect": ("List the project's stages, enabled extensions, editable files and replay cases.", (), ()),
+    "find": ("Search game symbols, groups, actions and assets.", ("query",), ("limit",)),
+    "dependencies": ("Follow references to and from an exact key returned by find.",
+                     ("key",), ("depth","limit")),
+    "check": ("Play one case headlessly and return its outcome, events and measurements.", ("case",), ()),
+    "compare": ("Replay a saved version and current sources on the same take.",
+                ("baseline","case"), ()),
+}
+NUMBERS = {"depth", "limit"}
+
+
+def schema(action):
+    desc, required, optional = TOOLS[action]
+    props = {k:dict(type="integer" if k in NUMBERS else "string") for k in required+optional}
+    return dict(name=action, description=desc, inputSchema=dict(type="object",
+                properties=props, required=required, additionalProperties=False))
+
+
+def operate(path, action, **args):
+    require(action in TOOLS, f"Unknown tool {action}")
+    _, required, optional = TOOLS[action]
+    require(isinstance(args,dict) and set(required) <= args.keys() <= set(required+optional)
+            and all(type(v) is (int if k in NUMBERS else str) for k,v in args.items()),
+            "Invalid arguments for "+action)
     project = Project(path)
     if action == "inspect":
         return project.describe()
-    case = case or next(iter(project.cases),None)
-    require(case in project.cases, f"Choose a case from {list(project.cases)}")
+    if action == "find":
+        return Index(project).find(**args)
+    if action == "dependencies":
+        return Index(project).dependencies(**args)
+    require(args["case"] in project.cases, f"Choose a case from {list(project.cases)}")
     if action == "check":
-        return evidence.check(project,case)
+        return evidence.check(project,args["case"])
     if action == "compare":
-        return evidence.compare(project,baseline,case)
+        return evidence.compare(project,args["baseline"],args["case"])
     raise ValueError(f"Unknown action {action}")
-
-
-TOOLS = [
-    ("inspect","List the project's stages, enabled extensions, editable files and replay cases.",[]),
-    ("check","Play one case headlessly and return its outcome, events and measurements.",["case"]),
-    ("compare","Replay a saved version and current sources on the same take. Report the first observed change.",["case","baseline"])
-]
 
 
 def serve(path):
@@ -56,14 +79,10 @@ def serve(path):
             elif method == "ping":
                 result = {}
             elif method == "tools/list":
-                result = {"tools":[dict(name=n, description=desc, inputSchema=dict(type="object",
-                    properties={k:dict(type="string") for k in keys}, required=keys, additionalProperties=False))
-                    for n,desc,keys in TOOLS]}
+                result = {"tools":[schema(action) for action in TOOLS]}
             elif method == "tools/call":
                 try:
                     action, args = params["name"], params.get("arguments",{})
-                    schema = {n:keys for n,_,keys in TOOLS}[action]
-                    require(set(args)==set(schema) and all(isinstance(s,str) for s in args.values()),"Invalid tool arguments")
                     data = operate(path,action,**args)
                     result = {"content":[{"type":"text","text":json.dumps(data)}]}
                 except Exception as e:
@@ -85,18 +104,22 @@ def parser():
         sub.add_argument("project", type=Path)
         return sub
     command("new","Create a self-contained editable project").add_argument("--template",choices=["bells","switchback"],default="bells")
-    command("inspect","List levels, rules, extensions and tests")
+    for action, (desc, required, optional) in TOOLS.items():
+        sub = command(action,desc)
+        for key in required+optional:
+            flag = key in optional or key == "case"
+            sub.add_argument("--"+key.replace("_","-") if flag else key,
+                             type=int if key in NUMBERS else str)
     command("save","Pin the source tree and engine digest").add_argument("label")
     copy = command("restore","Recover a saved version into a NEW project")
     copy.add_argument("label")
     copy.add_argument("out",type=Path)
     command("extend","Create and enable a TypeScript extension").add_argument("label")
-    command("mcp","Expose inspect, check and compare over MCP stdio")
+    command("mcp","Expose project tools over MCP stdio")
     for kind in ("live","world-mcp"):
         command(kind,"Open a live engine session for one stage").add_argument("--stage")
     for key, desc in [("play","Play with a local checkpoint"),("demo","Watch a take without touching your save"),
-                      ("build","Package a native standalone game"),("film","Render a take with audio"),
-                      ("compare","Compare a saved version to current files"),("check","Replay a test and verify expectations")]:
+                      ("build","Package a native standalone game"),("film","Render a take with audio")]:
         sub = command(key,desc)
         if key in ("play","demo","build","film"):
             sub.add_argument("--size",default="960x540" if key=="film" else "1280x720")
@@ -105,8 +128,6 @@ def parser():
         if key=="play":
             sub.add_argument("--fresh",action="store_true",help="Ignore saves for this session")
             sub.add_argument("--record",type=Path)
-        if key=="compare":
-            sub.add_argument("baseline")
         if key not in ("play","build"):
             sub.add_argument("--case")
     return cli
@@ -127,8 +148,12 @@ def execute(args):
     if action=="mcp":
         serve(path)
         return
-    if action in ("inspect","check","compare"):
-        result = operate(path,action,getattr(args,"case",None),getattr(args,"baseline",None))
+    if action in TOOLS:
+        _, required, optional = TOOLS[action]
+        params = {k:getattr(args,k) for k in required+optional if getattr(args,k) is not None}
+        if "case" in required and "case" not in params:
+            params["case"] = next(iter(Project(path).cases), "")
+        result = operate(path,action,**params)
         print(json.dumps(result,indent=2))
         return 0 if result.get("passed",True) else 1
     game = Project(path)

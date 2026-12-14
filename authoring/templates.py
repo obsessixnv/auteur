@@ -118,7 +118,14 @@ def bells(dest):
 def generate(dest, template):
     (dest/"takes").mkdir()
     title, extensions, cases = {"bells":bells, "switchback":switchback}[template](dest)
-    write_json(dest/"auteur.json", dict(format=1, title=title, extensions=extensions, cases=cases))
+    manifest = dict(format=1, title=title, extensions=extensions, cases=cases)
+    if template == "bells":
+        manifest["groups"] = {
+            "parcel": dict(description="Shared load, grip and delivery in the freight yard",
+                           members=["body:freight:4","action:grab","function:letGo","function:freight",
+                                    "value:lower_at","value:delivered","value:dropped","sound:miss"])
+        }
+    write_json(dest/"auteur.json", manifest)
     shutil.copy(ROOT / "crates/script/api/engine.d.ts", dest)
     shutil.copy(ROOT / "authoring/game", dest)
     shutil.copy(ROOT / "authoring/AGENT.md", dest/"AGENTS.md")

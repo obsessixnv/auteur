@@ -1,0 +1,142 @@
+// Use the same pinned TypeScript parser as the rule checker. Resolve actual
+// symbols so "player.value" cannot be mistaken for "world.value". This process
+// only reads the sources on stdin, and never evaluates game code.
+import { readFileSync } from "node:fs";
+import { API } from "typescript/unstable/sync";
+import { createVirtualFileSystem } from "typescript/unstable/fs";
+import { SyntaxKind as K } from "typescript/unstable/ast";
+
+const input = JSON.parse(readFileSync(0, "utf8"));
+const root = process.cwd().replaceAll("\\", "/") + "/index/";
+const config = root + "tsconfig.json";
+const files = {}, paths = new Map();
+for (const [file, text] of Object.entries(input)) {
+  const virtual = root + (file === "engine.d.ts" ? file : paths.size + ".ts");
+  files[virtual] = text;
+  paths.set(virtual, file);
+}
+files[config] = JSON.stringify({
+  compilerOptions: { noLib: true, noEmit: true, types: [] },
+  files: [...paths.keys()],
+});
+
+const kinds = {
+  World: {
+    value: ["reads", "value"], set: ["writes", "value"],
+    sound: ["plays", "sound"], soundAt: ["plays", "sound"],
+    music: ["plays", "sound"], ambience: ["plays", "sound"],
+    body: ["uses", "body"], remove: ["removes", "body"],
+    touching: ["tests", "body", 2], player: ["uses", "player"], view: ["uses", "view"],
+    motor: ["drives", "joint"], ballMotor: ["drives", "joint"],
+    report: ["reports", "outcome"], effect: ["emits", "effect"],
+    button: ["draws", "control"], textField: ["draws", "control"],
+  },
+  Player: Object.fromEntries(["held","pressed","released","value"].map(k => [k,["reads","action"]])),
+  Body: { touching: ["tests","body"] },
+};
+function literal(node) {
+  if ([K.NumericLiteral, K.StringLiteral, K.NoSubstitutionTemplateLiteral].includes(node?.kind)) {
+    return node.text;
+  }
+}
+function callee(call) {
+  const e = call.expression;
+  if (e.kind === K.Identifier) return e;
+  if (e.kind === K.PropertyAccessExpression) return e.name;
+}
+
+function index(project) {
+  const identifiers = [], top = [], calls = [], aliases = [];
+  const defs = [], links = [], dynamic = [];
+  function at(node) {
+    const file = node.getSourceFile();
+    const pos = file.getLineAndCharacterOfPosition(node.getStart());
+    return { file: paths.get(file.fileName), line: pos.line+1, column: pos.character+1 };
+  }
+  function visit(n, owner, topLevel = false) {
+    if (n.kind === K.Identifier) identifiers.push(n);
+    if (topLevel && n.kind === K.FunctionDeclaration && n.name) {
+      owner = "function:" + n.name.text;
+      top.push([owner,n.name]);
+    }
+    if (n.kind === K.VariableDeclaration && n.name.kind === K.Identifier &&
+        n.initializer?.kind === K.ArrowFunction) {
+      const arrow = n.initializer;
+      if (topLevel) {
+        owner = "function:" + n.name.text;
+        top.push([owner,n.name]);
+      }
+      // A common accessor is const read = key => w.value(key).
+      if (arrow.body.kind === K.CallExpression && arrow.parameters.length === 1 &&
+          arrow.body.arguments[0]?.kind === K.Identifier &&
+          arrow.body.arguments[0].text === arrow.parameters[0].name.text) {
+        aliases.push([n.name, arrow.body]);
+      }
+    }
+    if (n.kind === K.CallExpression) {
+      const fn = callee(n);
+      if (topLevel && fn?.text === "rule" && literal(n.arguments[0]) !== undefined) {
+        owner = "rule:" + literal(n.arguments[0]);
+        defs.push({key: owner,...at(n)});
+      } else if (fn) {
+        calls.push([owner,n,fn]);
+      }
+    }
+    const propagate = topLevel && [K.VariableStatement,K.VariableDeclarationList,
+      K.ExpressionStatement].includes(n.kind);
+    n.forEachChild(child => visit(child, owner, propagate));
+  }
+  for (const [path, name] of paths) {
+    if (name === "engine.d.ts") continue;
+    const source = project.program.getSourceFile(path);
+    for (const statement of source.statements) visit(statement, "file:" + name, true);
+  }
+  const symbols = project.checker.getSymbolAtLocation(identifiers);
+  const byNode = new Map(identifiers.map((n,i) => [n,symbols[i]]));
+  const declarations = new Map(), forwards = new Map();
+  function apiMethod(identifier) {
+    const s = byNode.get(identifier);
+    const type = kinds[s?.getParent()?.name];
+    if (type && Object.hasOwn(type,s.name)) return type[s.name];
+  }
+  for (const [key,node] of top) {
+    defs.push({key,...at(node)});
+    const sym = byNode.get(node);
+    if (sym) declarations.set(sym.id,key);
+  }
+  const forwarded = new Set();
+  for (const [name,call] of aliases) {
+    const method = apiMethod(callee(call));
+    const sym = byNode.get(name);
+    if (sym && method && method[0] === "reads") {
+      forwards.set(sym.id,method);
+      forwarded.add(call);
+    }
+  }
+  for (const [from,call,fn] of calls) {
+    if (forwarded.has(call)) continue;
+    const sym = byNode.get(fn);
+    const target = declarations.get(sym?.id);
+    if (target) links.push({from,relation:"calls",to:target,...at(call)});
+    const spec = forwards.get(sym?.id) ?? apiMethod(fn);
+    if (!spec) continue;
+    const [relation,kind,arity=1] = spec;
+    for (const arg of call.arguments.slice(0,arity)) {
+      if (arg.kind === K.NullKeyword) continue;
+      const key = literal(arg);
+      if (key !== undefined) links.push({from,relation,to:kind+":"+key,method:fn.text,...at(call)});
+      else dynamic.push({from,relation,kind,expression:arg.getText().slice(0,100),...at(call)});
+    }
+  }
+  return {defs,links,dynamic};
+}
+
+const api = new API({ fs:createVirtualFileSystem(files) });
+try {
+  const snapshot = api.updateSnapshot({ openProjects:[config] });
+  const result = index(snapshot.getProject(config));
+  process.stdout.write(JSON.stringify(result));
+  snapshot.dispose();
+} finally {
+  api.close();
+}

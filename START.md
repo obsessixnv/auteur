@@ -18,6 +18,30 @@ Run `./game play --fresh` in the generated project. The first window can take a 
 
 **Playing together** — Keep DUO selected. Amber can steer through the flags with WASD and hold Q for short steps. Stop beside Red facing the parcel. Red joins at the rack. Hold E and Enter to lift, then W and Up together to walk. Back up with S and Down. Release the directions at zero, then release the grips. Each player takes one bell at the tower. If the keyboard cannot register four keys at once, use solo or the second player's controller.
 
+## Follow a mechanic through the game
+
+From the project directory, find the shared parcel and follow the grip action through the helper, the lowering decision and the missed delivery sound.
+
+```sh
+./game find parcel
+./game dependencies group:parcel
+./game dependencies action:grab
+./game dependencies function:letGo
+./game dependencies value:lower_at
+./game dependencies sound:miss
+```
+
+The index reads the active TypeScript symbols, extensions, controls, levels, worlds and timeline cues. It includes possible connections even if a particular playthrough never uses them. To name your own concept, add an optional top-level field like this one inside `auteur.json`. Earlier projects also support source queries without groups.
+
+```json
+"groups": {
+  "cargo": {
+    "description": "Load shared by the two players",
+    "members": ["body:freight:4", "action:grab", "value:lower_at"]
+  }
+}
+```
+
 ## Replay the grip experiment
 
 Try this in a fresh project. You'll make a copy with a stricter grip, keep the original safe, and replay both on identical inputs. The project already contains the two input logs.

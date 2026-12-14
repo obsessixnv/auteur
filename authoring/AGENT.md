@@ -9,3 +9,9 @@ Start with PLAY.md and `./game inspect`. Use the project's own rules, assets and
 5. Use `./game build ../release-1` for a native playable package. Outputs must be outside the source.
 
 For the project MCP server use this directory's absolute game executable with argument mcp. For one live stage use world-mcp --stage NAME. The equivalent line-based command is live --stage NAME. Restart a live session after changing the list of sources. Existing source edits reload on sync. Checkpoint files, local versions and generated imports stay in .auteur. Use version control for long-term storage.
+
+## Find code and content
+
+Use `./game find grab` to discover exact keys. Follow a key with `./game dependencies action:grab`. Inspect the file and line, then follow a function or sound name. Increase `--depth` to 2 or 3 for nearby links. Check `truncated` and use a narrower key if needed. Numeric IDs can recur in other levels. A rule refers to `body:4`, while `body:freight:4` identifies the freight instance.
+
+Source links show possible relationships. The index follows direct calls and simple local readers. Computed arguments appear under `dynamic`. Aliases and callbacks may be missed. Reproduce the event before assigning cause. The same operations are available on the project MCP server. The index rebuilds from disk on every query.

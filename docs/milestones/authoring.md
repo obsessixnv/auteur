@@ -5,3 +5,7 @@ Follow the [engine plan](../plan.md). This log records evidence and unfinished w
 ## Starting point
 
 Linux release, replay checks and the Two Bells Home case set exist. The earlier hosted scale comparison lacked a macOS artifact after cancellation. Check current CI before attributing a missing artifact to a simulation change. The physics controller limits in the [Night 5 report](night-5-report.md) remain open.
+
+## 1 · Project navigation
+
+[Source index](../decisions/0116-source-index.md) and [walkthrough](../../START.md#follow-a-mechanic-through-the-game). Five authoring workflow tests passed on Linux, including on-disk invalidation and CLI/MCP parity. On Two Bells Home, `action:grab` lists E, Enter, the second pad and the calls in grip and freight. `value:lower_at` identifies the initial value and both rule sites. `sound:miss` links freight to audio/miss.wav. Dynamic expressions remain visible. Follow up with actual observations and per-rule attribution.

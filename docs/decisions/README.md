@@ -120,3 +120,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0114](0114-freight.md) | Require two players to agree on each new step under a freely supported parcel. |
 | [0115](0115-corner-resistance.md) | Preserve the wind replay while damping sustained rolling over a single corner. |
 | [Authoring MVP](authoring-mvp.md) | Create and compare local game projects with versioned TypeScript extensions. |
+| [0116](0116-source-index.md) | Rebuild a project graph with typed rule references and optional game-defined groups. |

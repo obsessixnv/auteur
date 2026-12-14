@@ -63,7 +63,8 @@ class Workflow(unittest.TestCase):
         stdin = "".join(json.dumps(dict(id=i,jsonrpc="2.0",method=m,params=p))+"\n"
                         for i,(m,p) in enumerate(requests))
         replies = [json.loads(row)["result"] for row in self.run_cli("mcp",stdin=stdin).splitlines()]
-        self.assertEqual(len(replies[1]["tools"]),3)
+        self.assertEqual({t["name"] for t in replies[1]["tools"]},
+                         {"inspect","check","compare","find","dependencies"})
         info, check, compare = [json.loads(r["content"][0]["text"]) for r in replies[2:]]
         self.assertEqual(info,json.loads(self.run_cli("inspect")))
         self.assertTrue(check["passed"])
@@ -83,3 +84,43 @@ class Workflow(unittest.TestCase):
         self.assertEqual(result["different_states"],0)
         (self.game/"takes/win.log").write_text("1 1 +up\n")
         self.run_cli("compare","initial",status=2)
+
+    def test_project_index(self):
+        def links(key, *flags):
+            return json.loads(self.run_cli("dependencies", key, *flags))["links"]
+        self.assertIn("key:space", {e["from"] for e in links("action:jump")})
+        self.assertIn("asset:sounds/hop.wav", {e["to"] for e in links("sound:hop")})
+        self.assertIn("function:roll", {e["to"] for e in links("rule:post")})
+        self.assertIn("asset:models/courier.gltf", {e["to"] for e in links("body:1","--depth","2")})
+        self.assertEqual(len(links("level:pines","--limit","2")),2)
+        self.run_cli("dependencies","level:pines","--depth","5",status=2)
+        self.run_cli("extend","special")
+        src = self.game/"extensions/special/special.ts"
+        src.write_text("""// w.set("imaginary", 0)
+rule("special", w => {
+  const val = (s:string) => w.value(s);
+  w.set("points", val("next") + w.player(2).value("steer"));
+  w.sound(w.tick ? "hop" : "stamp");
+});
+""")
+        cfg = read(self.game/"auteur.json")
+        cfg["groups"] = {"pilot":dict(description="controls the runner",
+                                      members=["action:steer","value:gone"])}
+        write_json(self.game/"auteur.json",cfg)
+        refs = json.loads(self.run_cli("dependencies","rule:special"))
+        self.assertEqual({e["to"] for e in refs["links"]},
+                         {"rule:special","value:points","value:next","player:2","action:steer"})
+        self.assertEqual(refs["dynamic"][0]["kind"],"sound")
+        self.assertEqual(links("group:pilot")[-1]["unresolved"],True)
+        self.assertEqual(json.loads(self.run_cli("find","runner"))["matches"][0]["key"],"group:pilot")
+        self.assertEqual(json.loads(self.run_cli("find","imaginary"))["total"],0)
+        query = {"name":"dependencies","arguments":{"key":"rule:special","depth":1}}
+        requests = [query, dict(query,arguments=dict(key="rule:special",depth=True))]
+        stdin = "".join(json.dumps(dict(id=i,method="tools/call",params=p))+"\n"
+                        for i,p in enumerate(requests))
+        a,b = [json.loads(row)["result"] for row in self.run_cli("mcp",stdin=stdin).splitlines()]
+        self.assertEqual(json.loads(a["content"][0]["text"]),refs)
+        self.assertTrue(b["isError"])
+        src.write_text(src.read_text().replace('"points"', '"balance"'))
+        self.assertEqual(json.loads(self.run_cli("find","value:points"))["total"],0)
+        self.assertEqual(links("value:balance")[0]["line"],4)
