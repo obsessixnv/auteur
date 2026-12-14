@@ -1,0 +1,63 @@
+   Compiling kernel v0.1.0 (crates/kernel)
+   Compiling store v0.1.0 (crates/store)
+   Compiling script v0.1.0 (crates/script)
+   Compiling net v0.1.0 (crates/net)
+   Compiling render v0.1.0 (crates/render)
+   Compiling judges v0.1.0 (crates/judges)
+   Compiling mcp v0.1.0 (crates/mcp)
+   Compiling cli v0.1.0 (crates/cli)
+    Finished `dev` profile [optimized + debuginfo] target(s) in 10.62s
+   Compiling kernel v0.1.0 (crates/kernel)
+   Compiling store v0.1.0 (crates/store)
+    Finished `test` profile [optimized + debuginfo] target(s) in 3.82s
+     Running unittests src/lib.rs (target/debug/build/store/63ec87de05e9671b/out/store-63ec87de05e9671b)
+
+running 5 tests
+test timeline::motion::tests::rounding_does_not_request_motion_outside_the_hard_stops ... ok
+test timeline::motion::tests::reject_illegal_keyframes_before_the_first_tick ... ok
+test timeline::motion::tests::a_clip_cannot_use_an_unknown_actor_or_ambiguously_target_a_single_rig ... ok
+test timeline::motion::tests::two_adjacent_clips_share_a_skeleton_and_bound_tracks_survive_world_drop ... ok
+test timeline::motion::tests::the_same_motors_receive_the_clip_at_twenty_other_speeds_and_after_seek ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 38 filtered out; finished in 0.09s
+
+   Compiling store v0.1.0 (crates/store)
+    Finished `test` profile [optimized + debuginfo] target(s) in 1.60s
+     Running tests/rotating.rs (target/debug/build/store/6272084616b6a13b/out/rotating-6272084616b6a13b)
+
+running 4 tests
+test one_impact_policy_is_accepted_in_a_world_scene_or_snapshot ... ok
+test impact_and_contact_policies_round_trip_independently ... ok
+test the_impact_policy_survives_removal_and_defaulting_attempts ... ok
+20/20 rotating impacts, maximum hinge gap 0.0000333 m, linear control peak 0.0175137 m, minimum first impulse 27.4182 N s
+test twenty_turning_pairs_replay_the_actual_contact_and_the_mode_edit ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.92s
+
+    Checking kernel v0.1.0 (crates/kernel)
+    Checking store v0.1.0 (crates/store)
+    Checking net v0.1.0 (crates/net)
+    Checking script v0.1.0 (crates/script)
+crates/net/src/platform.rs:247:42: warning: manual implementation of `.is_multiple_of()`: help: replace with: `shared.voice_sent.is_multiple_of(shared.lose_every)`
+warning: `net` (lib) generated 1 warning (run `cargo clippy --fix --lib -p net -- ` to apply 1 suggestion)
+    Checking render v0.1.0 (crates/render)
+    Checking judges v0.1.0 (crates/judges)
+crates/net/tests/platform.rs:75:21: warning: the loop variable `listener` is only used to index `rooms`
+warning: `net` (test "platform") generated 1 warning
+crates/store/tests/models.rs:177:18: warning: using `chunks_exact_mut` with a constant chunk size: help: consider using `as_chunks_mut` instead: `as_chunks_mut::<24>().0`
+crates/store/tests/models.rs:186:30: warning: using `chunks_exact` with a constant chunk size: help: consider using `as_chunks` instead: `as_chunks::<3>().0`
+warning: `store` (test "models") generated 2 warnings (run `cargo clippy --fix --test "models" -p store -- ` to apply 2 suggestions)
+crates/render/src/skin/suit.rs:327:33: warning: using `chunks_exact` with a constant chunk size: help: consider using `as_chunks` instead: `as_chunks::<3>().0`
+    Checking mcp v0.1.0 (crates/mcp)
+warning: `render` (lib test) generated 1 warning (run `cargo clippy --fix --lib -p render --tests -- ` to apply 1 suggestion)
+    Checking cli v0.1.0 (crates/cli)
+crates/cli/tests/m3.rs:181:22: warning: useless use of `format!`: help: consider using the string literal directly: `"m3_resumed.txt"`
+warning: `cli` (test "m3") generated 1 warning (run `cargo clippy --fix --test "m3" -p cli -- ` to apply 1 suggestion)
+crates/cli/examples/trail.rs:198:37: warning: this `if` statement can be collapsed
+warning: `cli` (example "trail") generated 1 warning (run `cargo clippy --fix --example "trail" -p cli -- ` to apply 1 suggestion)
+crates/cli/tests/levels.rs:72:25: warning: the loop variable `strategy` is used to index `courses`
+warning: `cli` (test "levels") generated 1 warning
+crates/net/tests/rejoin.rs:173:21: warning: spawned process is not `wait()`ed on in all code paths
+warning: `net` (test "rejoin") generated 1 warning
+warning: `net` (lib test) generated 1 warning (1 duplicate)
+    Finished `dev` profile [optimized + debuginfo] target(s) in 8.70s

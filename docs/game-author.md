@@ -151,6 +151,13 @@ When a chain of joints jitters on the ground, `world.substeps 24` gives the phys
 
 If a heavily loaded part sinks through a support as it turns, try `world.contacts fresh`. The solver then recomputes contact points on each tick. The default `cached` lets it reuse nearby points. This changes motion and can cost more time. Keep the same setting when replaying a session. The [two-person carry](../scenes/body/tandem.world) uses fresh contacts. The director can lock the choice with `80.fixed world.contacts`.
 
+If part of a falling character stops short of an impact and pulls
+on its neighbour, try `world.impacts rotating`. This asks the contact
+solver to anticipate the arc of turning parts as they approach a
+static surface. The default `linear` preserves earlier landings. Check
+any jumps again after changing it. Lock the choice with
+`80.fixed world.impacts`.
+
 A capsule runs along local Y. Use `10.shape capsule 0.25 1` for a radius of 0.25 m and a straight section 1 m long. The two hemispheres bring its full height to 1.5 m. Both numbers must be positive.
 
 To draw a model, keep the body's shape for contacts and add `10.model models/star.gltf`. Put `models/star.recipe` next to it. Paths start beside the world file. The engine reads local files only. A bad model or recipe refuses the entire change.
@@ -945,6 +952,7 @@ question Then who do you wave to?
 | `walk_to START END PLAYER X Z` | Supply a destination in metres. The game decides how to walk. |
 | `look_at START END PLAYER X Y Z` | Supply a point in metres to look at. |
 | `gesture START END PLAYER NAME` | Ask the game to perform a named gesture. |
+| `clip START END PLAYER CHEST NAME` | Sample an [animation on the character](#acting-out-animation-clips) as joint requests. |
 
 A span begins at START and excludes END. A move already selects its
 opening view. Do not cut at the same tick. A player can walk, look and
@@ -967,6 +975,53 @@ A view is its ID, eye XYZ, aim XYZ and vertical field of view in degrees.
 Each body is an ID, position XYZ and rotation quaternion XYZW. Use these
 readings to check that the actor really moved. For a mid-scene window
 the trace starts at the seek point, while `--record` starts at zero.
+
+### Acting out animation clips
+
+Use the [Signal example](../scenes/body/signal/) for authored motion.
+Each glTF track gives a joint a desired rotation. The motor can miss
+it. A hand stops against a wall and a character misses a seat if it
+is too far back. The skinned costume follows the simulated bones.
+
+```sh
+p=scenes/body/signal
+eng play "$p/game.world" --rules "$p/rules" --timeline "$p/show.timeline" --for 755 --render pbr
+```
+
+```text
+timeline 1
+cut 0 90
+clip 85 245 1 10 wave
+clip 265 408 1 10 point
+clip 434 755 1 10 sit
+timeline.complete
+```
+
+Here, player 1 controls the character with the skin on body 10.
+Schedule at most one clip at once per player and per skeleton. Leave
+at least two ticks. The first request comes at START, the last at END
+minus one. Playback stretches the clip from time zero to its last
+key. A track holds its endpoints before or after its own keys.
+
+Export each named animation on the same [measured glTF
+rig](../scenes/body/signal/build.py). Use a lower-case action name
+of at most 64 characters. Reserve `age`. Each channel targets a single
+non-root joint's local rotation. Use packed float seconds with
+matching minimum and maximum, then unit XYZW quaternions. Use LINEAR
+for a constant angular speed between keys or STEP to hold a pose
+request until the next key. Times increase strictly. Keep translations,
+scales, endpoints and the root out of the tracks. A hinge turns only
+about its own axis. Add an intermediate key for a turn over 180 degrees.
+
+A rule can mix the requests with its own steering and balance. See
+[the rule](../scenes/body/signal/rules/perform.ts) and its [helpers](../scenes/body/clips.ts).
+Read `stage_clip`, `stage_clip_wave` and `stage_clip_age` for presence,
+name and age in ticks. Read `stage_motor_63` for joint 63. A value
+of 1 supplies `stage_motor_63_angle` in millionths of a radian. A value
+of 2 supplies `_x`, `_y`, `_z`, `_w` in millionths. Normalise the
+quaternion after conversion. A missing motor request reads as zero.
+Call `w.motor` or `w.ballMotor` to act on a request. Keep the existing
+goals for joints you control separately.
 
 ### Letting a player answer
 

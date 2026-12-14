@@ -1,0 +1,52 @@
+120 scenes, 62589 observations
+timeline replay 282 ticks in 913.208 ms
+timeline replay 448 ticks in 1254.902 ms
+timeline replay 328 ticks in 789.420 ms
+timeline replay 416 ticks in 940.280 ms
+timeline replay 308 ticks in 592.747 ms
+timeline replay 350 ticks in 747.713 ms
+timeline replay 407 ticks in 751.467 ms
+timeline replay 289 ticks in 510.963 ms
+timeline replay 360 ticks in 842.081 ms
+timeline replay 420 ticks in 927.371 ms
+timeline replay 307 ticks in 650.453 ms
+timeline replay 358 ticks in 724.799 ms
+timeline replay 289 ticks in 699.444 ms
+timeline replay 454 ticks in 1003.426 ms
+timeline replay 361 ticks in 765.255 ms
+timeline replay 427 ticks in 882.859 ms
+timeline replay 387 ticks in 773.287 ms
+timeline replay 320 ticks in 617.007 ms
+timeline replay 292 ticks in 602.225 ms
+timeline replay 446 ticks in 807.594 ms
+Completed 20 full engine runs, 20 seeks and all observer cases
+20 of 20 held. Observed 62589 states in 120 worlds
+16059 observer and engine hashes matched and 8810 more after seeking
+seed               85031.000000 .. 85050.000000
+ticks               721.000000 ..  860.000000
+seeks               338.000000 ..  535.000000
+seat_m                0.439158 ..    0.467139
+back_m                0.410491 ..    0.446370
+wall_m                0.422219 ..    0.539390
+shoulder_rad         -1.647025 ..   -1.550477
+wave_rad              0.509702 ..    0.654723
+strokes               3.000000 ..    3.000000
+point_ticks          69.000000 ..   98.000000
+min_drop_m            0.298439 ..    0.329565
+min_up                0.972312 ..    0.985172
+seat_max_mps          0.011574 ..    0.021940
+foot_left_N          59.675406 ..  156.122135
+foot_right_N         23.568683 ..   87.632205
+seat_left_N         125.274774 ..  273.179542
+seat_right_N        259.535207 ..  361.693441
+wall_Ns              39.589046 ..   41.717523
+shortfall_m           0.087103 ..    0.205113
+lower_m               0.321984 ..    0.338111
+air_y                 0.112961 ..    0.112967
+torque_fraction       0.990000 ..    0.990002
+anchor_mm             0.076290 ..    0.387895
+joint_rad             0.000000 ..    0.001326
+
+real	1m5.421s
+user	4m31.508s
+sys	0m16.469s

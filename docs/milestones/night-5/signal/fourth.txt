@@ -1,0 +1,52 @@
+120 scenes, 62091 observations
+timeline replay 352 ticks in 644.506 ms
+timeline replay 429 ticks in 810.802 ms
+timeline replay 290 ticks in 1318.883 ms
+timeline replay 371 ticks in 1425.593 ms
+timeline replay 436 ticks in 997.922 ms
+timeline replay 280 ticks in 585.063 ms
+timeline replay 393 ticks in 834.072 ms
+timeline replay 459 ticks in 782.224 ms
+timeline replay 292 ticks in 582.347 ms
+timeline replay 366 ticks in 715.263 ms
+timeline replay 267 ticks in 528.963 ms
+timeline replay 418 ticks in 883.364 ms
+timeline replay 364 ticks in 845.890 ms
+timeline replay 421 ticks in 964.300 ms
+timeline replay 303 ticks in 618.923 ms
+timeline replay 359 ticks in 723.638 ms
+timeline replay 408 ticks in 837.891 ms
+timeline replay 307 ticks in 635.907 ms
+timeline replay 356 ticks in 770.096 ms
+timeline replay 402 ticks in 717.002 ms
+Completed 20 full engine runs, 20 seeks and all observer cases
+
+real	0m55.054s
+user	4m40.140s
+sys	0m17.044s
+20 of 20 held. Observed 62091 states in 120 worlds
+15951 observer and engine hashes matched and 8678 more after seeking
+seed               53761.000000 .. 53780.000000
+ticks               733.000000 ..  846.000000
+seeks               344.000000 ..  541.000000
+seat_m                0.439932 ..    0.468475
+back_m                0.411044 ..    0.444974
+wall_m                0.429177 ..    0.539835
+shoulder_rad         -1.647034 ..   -1.554500
+wave_rad              0.492981 ..    0.668992
+strokes               3.000000 ..    3.000000
+point_ticks          71.000000 ..   97.000000
+min_drop_m            0.298342 ..    0.329309
+min_up                0.950138 ..    0.967893
+seat_max_mps          0.004545 ..    0.005738
+foot_left_N          63.529817 ..  136.088629
+foot_right_N         23.442511 ..   89.161827
+seat_left_N         159.065232 ..  274.450861
+seat_right_N        277.472999 ..  370.122664
+wall_Ns              39.801935 ..   41.816631
+shortfall_m           0.086178 ..    0.198895
+lower_m               0.323071 ..    0.338531
+air_y                 0.112943 ..    0.112958
+torque_fraction       0.990000 ..    0.990002
+anchor_mm             0.070119 ..    0.380074
+joint_rad             0.000000 ..    0.001464

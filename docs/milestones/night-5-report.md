@@ -8,7 +8,7 @@ real game on. The five missions build toward one ten-minute slice.
 | A · A character the player steers | Passed | Passed | Not started | Not started | Not started |
 | B · Real assets through the gate | Passed | Waiting | Passed | Not started | Not started |
 | C · Looks, judged against a reference | Passed | Passed | Passed | Not started | Not started |
-| D · Story tools | Passed | Passed | Not started | Not started | Not started |
+| D · Story tools | Passed | Passed | Passed | Not started | Not started |
 | E · The slice and what surrounds it | Passed | Passed | Not started | Not started | Not started |
 
 Started on 13 December 2026 at 22:18 Europe/Prague on `night/5`, from
@@ -772,3 +772,41 @@ the air. Keep the missing-seat cases, including all their joint checks.
 The [import tests](night-5/signal/import.txt) and
 [cue tests](night-5/signal/track.txt) passed. There was no new
 dependency or remote generation.
+
+**D3 passed on the fifth version for the authored performances.**
+[Signal at the platform](night-5/films/signal.mp4) ·
+[Tests, commands and misses](night-5/signal/README.md).
+
+- Attempts two and three each held 19/20. A boot that looked
+  planted carried zero, then 6.37 N. Require over 10 N per boot
+  and positive contact impulse on every tick for a full second.
+  Attempt four held the original 20. An additional 20 exposed
+  a 5.22 mm opening at a blocked elbow. The hip angle had also
+  changed at the last key. Both tests stand.
+- In the fifth, [20/20 original](night-5/signal/final.txt) and
+  [20/20 additional](night-5/signal/additional.txt) held over
+  124,680 states in 240 worlds. Every actor made three full
+  strokes, pointed for 69–98 ticks and sank at least 29.65 cm
+  with both thighs and both boots loaded. All 32,010 performance
+  hashes and 17,488 after seeking matched the observer.
+  Worst anchor separation 0.4691 mm. Worst excess at a joint
+  0.001464 rad against 0.01. No new or stronger motor.
+- *Could a rule be putting the hand there?* Changing only the
+  shoulder keys lowered the glove by at least 32 cm. Putting a wall
+  in the way shortened the reach by 8.6–20.5 cm under identical
+  arm requests. Removing the support made all 40 actors fall.
+  Removing the cues removed all three actions.
+- Predicting the turn of a falling joint globally broke two broad
+  jumps. Opt in on the platform. All 120 earlier course records
+  reproduced. In a separate replay of the [old missed seats](night-5/signal/archived.txt),
+  the premature forwards stumble on seed 53775 still opens the
+  elbow by 27.3 mm. The new clip starts from the actual idle bend.
+  It avoids that fall. There is no general fix for a loaded palm.
+- [756 pictures](night-5/signal/film.txt) matched all headless
+  hashes, 76.2 ms per captured picture during parallel tests,
+  over 40 ms. The point uses a mitten, and the arms look stiff
+  at rest. [0103](../decisions/0103-clips.md) and
+  [0104](../decisions/0104-turning.md), provisional, chosen
+  unattended. Omit the clip cues and restore the plain porter
+  for 0103. Omit `world.impacts` and its fixed field for 0104.
+  No new dependency, service job or director action.
