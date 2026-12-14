@@ -153,3 +153,30 @@ prompt, zero cost and provider `fixture`. Use the original world to
 undo. The [comparison](../milestones/night-5/summit/paint.py) checks
 the actual output world before comparing all exposed states with and
 without paint for twenty different starts per course.
+
+## Keep the landing when the player starts walking
+
+The [joined course](../../scenes/body/summit/traverse/) uses the
+same standing jump, 13 physical bodies, 12 motors and uphill steps
+in a single world. There is no snapshot or change of solver. A
+held forward command is eligible 162 ticks after the jump request,
+with both feet touching the landing. Keep separate memory for each
+motion. After the landing, a longer sideways placement of 38 mm
+helps clear the seam with both feet. Use the independent courses
+to undo.
+
+For the fifth version, add [40 continuous runs](../milestones/night-5/summit/traverse.py)
+to the individual motion tests. Vary the length of the landing,
+the starting point, the jump and turn. Start with forward held on
+half of them. Compare with the jump alone, the walk alone and a
+straight approach. Each interval must satisfy its own physical test.
+Run the same final stop and replay checks. The first 511 ticks of
+the climb served for calibration. Keep these starts and identify
+the other tests that use fresh starts.
+
+A single board number can hide two contacts on one shoe. With
+`MASKS=1` the recorder reports every board under each foot, even
+at a seam. Require both the leading and trailing contact to advance
+in order. A heel may stay down while the toe crosses the seam.
+Neither end may return to a board it already left behind. The
+additional columns can be omitted from diagnostic runs.

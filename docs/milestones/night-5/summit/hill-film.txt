@@ -1,0 +1,7 @@
+target/piste/ascent
+target/night5-codex/summit/film/hill/out/film.mp4
+1045 pictures, mean 29.2 ms and worst 1230.4 ms each, budget 40 ms: within budget; drawn by NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04)
+ok tick 1044 hash 38b9a12b2debd7a7
+21743786cfba5586778776695d6247e293d35bae343ae1b4138b17cca37243c6  target/night5-codex/summit/film/hill/replay
+21743786cfba5586778776695d6247e293d35bae343ae1b4138b17cca37243c6  target/night5-codex/summit/film/hill/drawn
+2850b44b1936a93f44dd15fe94e3d2bbb8418ae4c1e18272baafd70c62a4ffe0  target/night5-codex/summit/film/hill/out/film.mp4

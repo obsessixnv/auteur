@@ -1,7 +1,7 @@
 /// <reference path="../../../footwork.ts" />
 
 // Both legs take the load. Only the springs can push back against it.
-rule("spring", w=>{
+function springStride(w:World){
   const g=(key:string)=>w.value(key);
   const p=w.player(1);
   let start=g("p1_start");
@@ -97,4 +97,4 @@ rule("spring", w=>{
   }
   w.motor(40,cap(g("waist")*save,-.38,.38));
   w.motor(41,-.5*tilt);
-});
+}

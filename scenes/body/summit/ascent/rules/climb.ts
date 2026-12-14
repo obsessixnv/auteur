@@ -11,8 +11,8 @@ function deck(b:Body) {
   return {start,pitch};
 }
 
-rule("climb",w=>{
-  const boards=[2,3,4].map(id=>deck(w.body(id)!));
+function climbStride(w:World, treads=[2,3,4]){
+  const boards=treads.map(id=>deck(w.body(id)!));
   const hip=w.body(12)!.position;
 
   const step=w.value("travel");
@@ -110,4 +110,4 @@ rule("climb",w=>{
     const target=along(camera.target,v(hip.x,hip.y,hip.z+.44),.055);
     camera.look(sum(target,minus(camera.position,camera.target)),target);
   }
-});
+}

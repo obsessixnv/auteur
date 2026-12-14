@@ -1,4 +1,4 @@
-"""Print a timber and enamel surface for the two obstacle courses in target.
+"""Print a timber and enamel surface for the obstacle courses in target.
 
 The course files with and without paint must replay identically. Each box
 gets one model with vertices at its eight actual corners. No new bodies.
@@ -20,7 +20,8 @@ ICE = (247,230,188)
 MELON = (215,83,44)
 SEA = (45,119,124)
 SUN = (252,178,63)
-PAINT = {"gap": [SEA,MELON], "ascent": [SEA,MELON,SUN,SEA]}
+PAINT = {"gap": [SEA,MELON], "ascent": [SEA,MELON,SUN,SEA],
+         "traverse": [SEA,SUN,MELON,SUN,SEA]}
 
 
 def panel(hue, length):
@@ -129,7 +130,7 @@ def course(name):
     out=ROOT.parents[2]/"target"/"piste"/name
     models=out/"models"
     models.mkdir(exist_ok=True,parents=True)
-    seed=51891 if name=="gap" else 51892
+    seed={"gap":51891,"ascent":51892,"traverse":51893}[name]
     forms.MODELS=paint.MODELS=models
     paint.SEED=seed
     paint.N=paint.Noise(1)
