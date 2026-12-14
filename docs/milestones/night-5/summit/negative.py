@@ -31,7 +31,7 @@ def rail(length):
             z = b.start+.1+(b.end-b.start-.2)*k/length
             h = b.low+(b.high-b.low)*k/length
             rows.append(dict(t=len(rows)+1,px=.25*k/length,left=i,right=i,
-                             lsole=h,rsole=h,lz=z,rz=z))
+                             lsole=h,rsole=h,lz=z,rz=z,lboards=1<<i,rboards=1<<i))
     return rows,boards
 
 

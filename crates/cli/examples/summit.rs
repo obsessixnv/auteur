@@ -37,6 +37,7 @@ fn run(id: usize, code: &[(String, String)], args: &str, trace: u64) -> String {
     k.keep_edits();
     let mut goals = 0usize;
     let details = std::env::var_os("MEASURE").is_some();
+    let masks = std::env::var_os("MASKS").is_some();
     let mut watch = judges::Watch::new();
     let mut text = String::new();
     let mut digest = Fnv64::new();
@@ -55,7 +56,8 @@ fn run(id: usize, code: &[(String, String)], args: &str, trace: u64) -> String {
         } else {
             ""
         };
-        writeln!(text,"# id t px py pz vx vy vz pitch roll yaw chest_y up left right lx ly lz rx ry rz lsole rsole anchor torque cx cy cz cvx cvy cvz{extra}").unwrap();
+        let contacts = if masks { " lboards rboards" } else { "" };
+        writeln!(text,"# id t px py pz vx vy vz pitch roll yaw chest_y up left right lx ly lz rx ry rz lsole rsole anchor torque cx cy cz cvx cvy cvz{extra}{contacts}").unwrap();
     }
     for t in 1..=ticks {
         let input = log.at(t - 1);
@@ -93,13 +95,18 @@ fn run(id: usize, code: &[(String, String)], args: &str, trace: u64) -> String {
         }
         let all = k.touching();
         let feet = [body(22), body(32)];
-        let boards = feet.map(|f| {
-            all.iter()
-                .find_map(|&(a, b)| {
-                    (a < 10 && b == f.id && k.gap(a, b).unwrap() <= judges::TOUCHING).then_some(a)
-                })
-                .unwrap_or(0)
+        // A heel can still be on one board when a toe reaches the next.
+        // Preserve the lowest contact for the original trace as well.
+        let surfaces = feet.map(|f| {
+            let mut mask = 0u32;
+            for &(a, b) in &all {
+                if a < 10 && b == f.id && k.gap(a, b).unwrap() <= judges::TOUCHING {
+                    mask |= 1 << a;
+                }
+            }
+            mask
         });
+        let boards = surfaces.map(|b| if b == 0 { 0 } else { b.trailing_zeros() });
         let p = body(12);
         let [x, y, z] = p.position;
         let [vx, vy, vz] = p.linear_velocity;
@@ -131,7 +138,7 @@ fn run(id: usize, code: &[(String, String)], args: &str, trace: u64) -> String {
         for side in 0..2 {
             if boards[side] != 0 {
                 support[side] += 1;
-                touched[side] |= 1 << boards[side];
+                touched[side] |= surfaces[side];
                 if let Some((at, before)) = last[side]
                     && t - before > 2
                     && feet[side].position[2] - at > 0.14
@@ -228,6 +235,9 @@ fn run(id: usize, code: &[(String, String)], args: &str, trace: u64) -> String {
                     write!(text, " {} {}", z - span, z + span).unwrap();
                 }
                 write!(text, " {goals}").unwrap();
+            }
+            if masks {
+                write!(text, " {} {}", surfaces[0], surfaces[1]).unwrap();
             }
             text.push('\n');
         }

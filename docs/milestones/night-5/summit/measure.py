@@ -67,6 +67,8 @@ def sprint(trial,rows,boards,control):
 def gap(trial,rows,boards,control):
     del control
     near,far = boards[0].end,boards[1].start
+    for side in ["left","right"]:
+        support(rows,side,2)
     before = rows[trial.start-1]
     demand(before['left']==before['right']==1 and max(before['lfront'],before['rfront'])<=near,"not on approach")
     spans = [g for g in runs(rows,airborne) if len(g)>=5]
@@ -89,6 +91,25 @@ def gap(trial,rows,boards,control):
     return info
 
 
+def support(rows,side,count):
+    """Track both ends of a seam contact, including the higher ID."""
+    last = first = 0
+    previous = set()
+    for r in rows:
+        mask = int(r[side[0]+"boards"])
+        ids = [i for i in range(1,count+1) if mask & (1<<i)]
+        demand(sum(1<<i for i in ids)==mask and (ids[0] if ids else 0)==r[side],
+               f"{side} contact mask {mask} at {r['t']}")
+        if ids:
+            lo,hi = ids[0],ids[-1]
+            demand(first<=lo and last<=hi<=last+1 and hi-lo<=1
+                   and all(i>=last or i in previous for i in ids),
+                   f"{side} boards {ids} after {first}..{last} at {r['t']}")
+            first,last=lo,hi
+        previous=set(ids)
+    demand(last==count,f"{side} ended on {last}")
+
+
 def ascent(trial,rows,boards,control):
     del control
     delta = turn(trial,rows[-1])
@@ -97,6 +118,7 @@ def ascent(trial,rows,boards,control):
     ramps=[]
     heights=[]
     for side in ["left","right"]:
+        support(rows,side,4)
         history=[int(b) for b,_ in groupby(int(r[side]) for r in rows if r[side])]
         demand(history==[1,2,3,4], f"{side} boards {history}")
         supported = [r for r in rows if r[side]]
@@ -165,12 +187,16 @@ def score(trial,boards,observed,idle,control):
     if trial.name in ("sprint","ascent"):
         info += f" against_straight {response:.4f}"
     stop = (trial.start+80 if trial.name=="gap" else trial.release)+120
+    return f"{info} {stopped(rows,stop,len(boards))} idle {displacement:.4f}"
+
+
+def stopped(rows,stop,board):
     rest = rows[stop-1:]
     demand(len(rest)>=61,"short stop")
-    demand(all(r["left"]==r["right"]==len(boards) for r in rest),"unsupported stop")
+    demand(all(r["left"]==r["right"]==board for r in rest),"unsupported stop")
     peak=drift=0.
     for x,z,vx,vz in [('px','pz','vx','vz'),('chest_x','chest_z','chest_vx','chest_vz')]:
         peak=max(peak,max(math.hypot(r[vx],r[vz]) for r in rest[1:]))
         drift=max(drift,max(math.hypot(r[x]-rest[0][x],r[z]-rest[0][z]) for r in rest[1:]))
     demand(peak<.15 and drift<.05,f"stop speed {peak:.5f} drift {drift:.5f}")
-    return f"{info} stopped {peak:.5f} drift {drift:.5f} idle {displacement:.4f}"
+    return f"stopped {peak:.5f} drift {drift:.5f}"

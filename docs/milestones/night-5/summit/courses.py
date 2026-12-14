@@ -67,7 +67,7 @@ def board(fields,n):
 def geometry(name):
     fields = parse((ROOT/name/"game.world").read_text())
     original = parse((BODY/"helm/game.world").read_text())
-    ids = set(range(1,DECKS[name]+1))
+    ids = set(range(1,6 if name=="traverse" else DECKS[name]+1))
     demand({int(k.split('.')[0]) for k in fields if k.endswith(".body")} == PARTS|ids, "unexpected bodies")
     demand({int(k.split('.')[0]) for k in fields if k.endswith(".joint")} == JOINTS, "unexpected joints")
     for key in fields.keys() | original.keys():
@@ -87,12 +87,13 @@ def geometry(name):
     if name in ("sprint","shove"):
         floor, = boards
         demand(floor.angle==0 and abs(floor.low)<1e-6 and abs(floor.high)<1e-6, "level ground")
-    if name == "gap":
-        a,b = boards
+    if name in ("gap","traverse"):
+        a,b = boards[:2]
         demand(.30 <= b.start-a.end < .301 and a.high==b.low==0 and a.angle==b.angle==0, boards)
-    if name == "ascent":
-        a,b,c,d = boards
-        demand(all(abs(x.end-y.start)<1e-6 for x,y in zip(boards,boards[1:])), "broken joins")
+    if name in ("ascent","traverse"):
+        profile=boards[-4:]
+        a,b,c,d = profile
+        demand(all(abs(x.end-y.start)<1e-6 for x,y in zip(profile,profile[1:])), "broken joins")
         demand(abs(b.low-a.high-.30)<1e-6 and abs(c.angle-15)<1e-5 and c.end-c.start>=1.5
                and a.angle==b.angle==d.angle==0 and abs(c.low-b.high)<1e-6
                and abs(d.low-c.high)<1e-6,boards)
@@ -202,7 +203,7 @@ def observe(trials,log="play",jobs=4):
     data = {}
     # Start a new process per batch and use exactly one line per trial.
     # EARLY is for diagnostics. Every scored trial must reach its final tick.
-    env = dict(os.environ,TRACE="1",MEASURE="1",JOBS=str(jobs))
+    env = dict(os.environ,TRACE="1",MEASURE="1",MASKS="1",JOBS=str(jobs))
     env.pop("EARLY",None)
     for i in range(0,len(trials),jobs):
         batch = trials[i:i+jobs]
