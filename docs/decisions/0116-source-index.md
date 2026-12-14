@@ -11,3 +11,5 @@ Test with `python3 -B -m unittest authoring.test_project.Workflow.test_project_i
 ## Reading evidence without a shell
 
 Provisional, chosen unattended. Expose bounded source excerpts by indexed key. Resolve the locations from the same symbol graph used for navigation. Use the TypeScript parser's end positions for named functions, arrow functions and rule registrations. Coalesce overlapping line ranges, give each file its content hash, distinguish definitions from references and verify the full source inventory before returning. Saved versions retain their own line numbers. A filesystem path supplied as a symbol does not grant file access. The project server still makes no edits. Source lines contain project data and describe potential execution.
+
+For a sound or write that appeared in a trace, attach a few lines around each candidate source directly. Bound this to twelve contexts per query, four lines each, with long lines marked. Keep the candidate label. A shared helper, computed cue name or inactive branch can make a static location ambiguous.

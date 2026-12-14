@@ -239,3 +239,5 @@ The extracted Linux game started without development tools and ran 115 ticks. Fi
 ### Source from an observation
 
 The [symbol query](../../authoring/AGENT.md#find-code-and-content) returned the condition at line 97 and the gong at line 98 of the early-tide extension. Tests covered complete functions and rules, reading a page boundary, edited and saved revisions, unindexed requests, and CLI and MCP agreement. A fourth fresh session with this query available correctly reconstructed Ada's fate, but still suggested moving the gong. Access to the tool alone did not establish that the agent used it.
+
+A trace of the early gong now includes the literal `turn===3` guard beside the play call. The trace query regression passed. The fifth blind session still recommended moving the source. It had multiple possible tools and the transcript does not establish whether it saw this context. This is a reason to test attribution and a proposed repair independently.

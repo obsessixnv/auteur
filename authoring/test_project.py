@@ -135,6 +135,12 @@ rule("special", w => {
         self.assertEqual(marks["pictures"][1]["values"]["stamped"],"1")
         self.assertFalse(marks["cached"])
         self.assertIn("sound:stamp",marks["possible_sources"])
+        stamp = marks["possible_sources"]["sound:stamp"]
+        self.assertEqual(stamp["source_key"],"sound:stamp")
+        item = next(o for o in stamp["locations"] if o["relation"]=="plays")
+        context = item["context"]
+        self.assertIn('w.sound("stamp")',context["lines"][item["line"]-context["first"]])
+        self.assertFalse(context["shortened"])
         press = query("--event","input:1:up","--limit","1")
         self.assertTrue(press["cached"])
         self.assertTrue(press["truncated"])

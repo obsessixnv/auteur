@@ -139,10 +139,28 @@ def references(game, keys):
         return {}
     index = Index(game)
     result = {}
-    for k in sorted(keys):
+    remaining = 12
+    files = {}
+    # Prefer the code requesting observed sounds and writes. The same sound
+    # can also play from a timeline or a different branch of the rule.
+    for k in sorted(keys,key=lambda key:(not key.startswith("sound:"),key)):
         sites = [e for e in index.edges.get(k,()) if e["relation"] in ("plays","writes","binds","reads","sets")]
         sites.sort(key=lambda e: e["relation"]=="reads")
-        result[k] = dict(locations=sites[:6], total=len(sites))
+        locations = []
+        for site in sites[:6]:
+            item = dict(site)
+            if remaining and site.get("line") and site["relation"] in ("plays","writes","sets"):
+                file,line = site["file"],site["line"]
+                if file not in files:
+                    files[file] = game.local(file).read_text().splitlines()
+                text = files[file]
+                first = max(1,line-2)
+                section = text[first-1:line+1]
+                item["context"] = dict(first=first,lines=[s[:220] for s in section],
+                                       shortened=any(len(s)>220 for s in section))
+                remaining-=1
+            locations.append(item)
+        result[k] = dict(locations=locations,total=len(sites),source_key=k)
     return result
 
 
