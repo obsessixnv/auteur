@@ -209,7 +209,19 @@ impl Dialogue {
     /// under a reserved prefix for edge detection and exact snapshot restore.
     /// This keeps arrow keys from also driving a body in the same tick.
     pub fn route(&self, kernel: &mut Kernel, before: &Input, input: &Input) -> Result<Input> {
+        Ok(self.route_with_choice(kernel, before, input)?.0)
+    }
+
+    /// The accepted source line distinguishes replies with identical destinations
+    /// and assignments, including a return to the same conversation node.
+    pub fn route_with_choice(
+        &self,
+        kernel: &mut Kernel,
+        before: &Input,
+        input: &Input,
+    ) -> Result<(Input, Option<usize>)> {
         let current = self.active(kernel.structure());
+        let mut line = None;
         let mut applied = Input::default();
         for (player, key, value) in input.iter() {
             if key.starts_with(CAPTURED) {
@@ -241,11 +253,12 @@ impl Dialogue {
                     let mut edits = answer.assignments.clone();
                     edits.extend(Self::enter(answer.next));
                     kernel.apply(&edits)?;
+                    line = Some(answer.line);
                 }
                 _ => {}
             }
         }
-        Ok(applied)
+        Ok((applied, line))
     }
 
     fn enter(id: usize) -> [Edit; 2] {

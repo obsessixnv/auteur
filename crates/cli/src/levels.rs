@@ -46,6 +46,7 @@ pub(crate) struct Journey {
     event: String,
     evidence: String,
     trace: Option<Trace>,
+    answer: Option<(usize, usize)>,
 }
 
 fn enter(level: &Level, carried: &[Edit]) -> Result<Kernel> {
@@ -96,6 +97,7 @@ impl Journey {
             event: String::new(),
             evidence: String::new(),
             trace: None,
+            answer: None,
         };
         j.measure();
         let mut cues = Vec::new();
@@ -244,13 +246,14 @@ impl Journey {
             .chain(&here.checkpoints)
             .filter(|key| before.values[*key] <= 0.)
             .collect();
-        let mut cues = mcp::playback::step(
+        let mut cues = mcp::playback::step_observed(
             &mut self.session.kernel,
             self.session.rules.as_mut(),
             Some(&here.world.sounds),
             input,
             here.dialogue.as_ref(),
-            |prev, applied| {
+            |prev, applied, answer| {
+                self.answer = answer.map(|line| (self.active, line));
                 self.local_record += &changes(local, prev, applied);
             },
         )?;
@@ -347,6 +350,9 @@ impl Journey {
                 hash: self.hash,
                 event: &self.event,
                 raw: &self.raw,
+                answer: self
+                    .answer
+                    .map(|(i, line)| (self.map.levels[i].name.as_str(), line)),
             };
             trace.frame(
                 &mut self.session.kernel,

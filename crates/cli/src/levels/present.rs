@@ -14,8 +14,8 @@ pub(crate) fn present(args: &Args, draw: bool) -> Result<()> {
         allowed.push("details");
         if let Some(mode) = args.opt("details") {
             args.req("trace")?;
-            if !matches!(mode, "full" | "interface" | "spatial") {
-                return Err("use --details full, interface or spatial with --trace".into());
+            if !matches!(mode, "full" | "interface" | "spatial" | "story") {
+                return Err("use --details full, interface, spatial or story with --trace".into());
             }
         }
     }

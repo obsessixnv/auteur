@@ -10,6 +10,7 @@ pub(crate) struct Trace {
     file: File,
     details: bool,
     interface: bool,
+    story: bool,
     // Output compression only. The first frame of a window or level is complete.
     statics: Option<std::collections::BTreeMap<u64, Pose>>,
 }
@@ -19,6 +20,7 @@ pub(crate) struct LevelFrame<'a> {
     pub name: &'a str,
     pub hash: u64,
     pub event: &'a str,
+    pub answer: Option<(&'a str, usize)>,
     pub raw: &'a kernel::Input,
 }
 
@@ -45,7 +47,8 @@ impl Trace {
         };
         let details = mode.is_some();
         let spatial = mode == Some("spatial");
-        let interface = spatial || mode == Some("interface");
+        let story = mode == Some("story");
+        let interface = spatial || story || mode == Some("interface");
         let suffix = if interface {
             "\tcontacts\toutcome\tcontrols\tclipped"
         } else if details {
@@ -53,7 +56,13 @@ impl Trace {
         } else {
             ""
         };
-        let poses = if spatial { "\tstatic_updates" } else { "" };
+        let poses = if spatial {
+            "\tstatic_updates"
+        } else if story {
+            "\tanswer"
+        } else {
+            ""
+        };
         writeln!(
             file,
             "tick\thash\tview\tsubtitle\tsounds\tinput\tbodies{extra}{campaign}{suffix}{poses}"
@@ -62,6 +71,7 @@ impl Trace {
             file,
             details,
             interface,
+            story,
             statics: spatial.then(Default::default),
         })
     }
@@ -149,7 +159,7 @@ impl Trace {
                 write!(line, "{key}={value}")?;
             }
         }
-        if let Some(info) = level {
+        if let Some(info) = &level {
             write!(
                 line,
                 "\t{}\t{local}\t{state:016x}\t{}\t{}",
@@ -192,6 +202,12 @@ impl Trace {
         if self.statics.is_some() {
             line.push('\t');
             line.push_str(updates.trim_start());
+        }
+        if self.story {
+            line.push('\t');
+            if let Some((stage, source)) = level.and_then(|frame| frame.answer) {
+                write!(line, "{stage}:{source}")?;
+            }
         }
         writeln!(self.file, "{line}")?;
         Ok(())

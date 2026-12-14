@@ -206,3 +206,78 @@ fn optional_contact_trace_preserves_the_original_frames_and_hashes() {
     );
     fs::remove_dir_all(&root).unwrap();
 }
+
+#[test]
+fn observed_answers_include_same_node_choices_and_the_source_of_a_level_exit() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../target")
+        .join(format!("dialogue-observations-{}", std::process::id()));
+    fs::create_dir_all(root.join("rules")).unwrap();
+    fs::write(
+        root.join("rules/main.ts"),
+        r#"rule("story", w => { if(w.value("leave")===1) w.set("exit",1); });"#,
+    )
+    .unwrap();
+    fs::write(root.join("scene.world"),"1.view 40\n1.position 3 2 0\n1.target 0 0 0\nvalue.leave 0\nvalue.exit 0\nworld.complete\n").unwrap();
+    fs::write(root.join("game.levels"),"levels 1\nlevel dock scene.world\nlevel boat scene.world\ndialogue dock talk.dialogue\nexit dock exit boat\nlevels.complete\n").unwrap();
+    fs::write(root.join("talk.dialogue"),"dialogue 1\nstart 0 1 ask\nnode ask pilot question\nchoice wait ask\nchoice again ask\nchoice sail end leave 1\ndialogue.complete\n").unwrap();
+    fs::write(
+        root.join("talk.strings"),
+        "pilot Pilot\nquestion Shall we go?\nwait Wait\nagain Repeat\nsail Sail\n",
+    )
+    .unwrap();
+    fs::write(root.join("input.log"), "0 1 +ok\n2 1 -ok\n3 1 +pointer_inside +pointer_x=120 +pointer_y=290 +pointer_click\n4 1 -pointer_click\n5 1 +up\n6 1 -up\n7 1 +ok\n8 1 -ok\n").unwrap();
+    let file = |name| root.join(name).display().to_string();
+    let mut args = vec![
+        file("scene.world"),
+        "--levels".into(),
+        file("game.levels"),
+        "--rules".into(),
+        file("rules"),
+        "--inputs".into(),
+        file("input.log"),
+        "--ticks".into(),
+        "9".into(),
+        "--hashes".into(),
+        file("states"),
+        "--trace".into(),
+        file("trace"),
+        "--details".into(),
+        "interface".into(),
+    ];
+    let run = |args: &[String]| {
+        present(&Args::parse(args).unwrap(), false).unwrap();
+        (
+            fs::read_to_string(file("trace")).unwrap(),
+            fs::read(file("states")).unwrap(),
+        )
+    };
+    let (base, hashes) = run(&args);
+    *args.last_mut().unwrap() = "story".into();
+    let (story, observed) = run(&args);
+    assert_eq!(hashes, observed);
+    assert_eq!(story.lines().count(), 11);
+    for (i, (a, b)) in base.lines().zip(story.lines()).enumerate() {
+        let (prefix, answer) = b.rsplit_once('\t').unwrap();
+        assert_eq!(prefix, a);
+        assert_eq!(
+            answer,
+            match i {
+                0 => "answer",
+                2 => "dock:4",
+                5 => "dock:5",
+                9 => "dock:6",
+                _ => "",
+            },
+            "{i} {b}"
+        );
+    }
+    args.extend(["--from".into(), "8".into()]);
+    let (window, _) = run(&args);
+    let cut = window.lines().nth(1).unwrap();
+    assert!(
+        cut.contains("\tboat\t0\t") && cut.ends_with("\tdock:6"),
+        "{cut}"
+    );
+    fs::remove_dir_all(&root).unwrap();
+}

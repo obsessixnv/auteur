@@ -45,13 +45,32 @@ pub fn step(
     dialogue: Option<&Dialogue>,
     record: impl FnOnce(&Input, &Input),
 ) -> Result<Vec<Sound>> {
+    step_observed(
+        kernel,
+        rules,
+        sounds,
+        input,
+        dialogue,
+        |previous, input, _| record(previous, input),
+    )
+}
+
+/// Receive the accepted choice line from the same transaction that applied the answer.
+pub fn step_observed(
+    kernel: &mut Kernel,
+    rules: Option<&mut RuleDir>,
+    sounds: Option<&Sounds>,
+    input: Input,
+    dialogue: Option<&Dialogue>,
+    record: impl FnOnce(&Input, &Input, Option<usize>),
+) -> Result<Vec<Sound>> {
     let (applied, cursor) = if let Some(script) = dialogue {
         let previous = script.recorded(kernel.last_input());
-        let applied = script.route(kernel, &previous, &input)?;
-        record(&previous, &input);
+        let (applied, answer) = script.route_with_choice(kernel, &previous, &input)?;
+        record(&previous, &input, answer);
         (applied, Some((script, script.cursor(kernel.structure()))))
     } else {
-        record(kernel.last_input(), &input);
+        record(kernel.last_input(), &input, None);
         (input, None)
     };
     let events = run_rules(kernel, rules, sounds, &applied)?;

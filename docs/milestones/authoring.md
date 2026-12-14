@@ -137,3 +137,7 @@ Every route passed the caption check. The relocated Linux package matched all 56
 ### Inspect a recorded scene
 
 [Spatial replay](../../authoring/AGENT.md#inspect-a-recorded-scene). The native test preserves all earlier columns and hashes and reconstructs a moved static platform from the middle of a recording. The project test compares the CLI and MCP answers with the embedded replay. Chromium stepped forward and backward in Sunwake, Moonwell and Relay. Sunwake picture 330 matched the text query for cargo 3 at (−0.9030987, 0, −0.03035925), hash `2e537a86f1bd3c56`. On Relay picture 739 the parcel touched bodies 24, 34, 124 and 134 and a bell started. These measurements do not establish grasp quality. Moonwell picture 589 showed the card change and the gold cue. Playback and backward seeking restored the same poses. The viewport shows rigid geometry and labels for cues and controls. Compare the native film for the player's actual experience.
+
+### Answer observations
+
+The native story test exercised a held key, a pointer answer with identical consequences, a focus move and an answer that immediately changed levels. Only three answers were recorded. The level cut retained the source line even when seeking directly to it. Earlier columns and all ten state hashes agreed. The preceding 26 project, media and game tests passed together on Linux in 164.329 seconds. Existing Linux builds of Sunwake and Moonwell matched all 11,870 and 5,622 states under the spatial build. Four Sunwake routes resumed after a save. Timeout never reaches a save point.
