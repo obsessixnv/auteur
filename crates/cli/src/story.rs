@@ -38,7 +38,7 @@ impl Playback {
             .transpose()?;
         let first = args.opt("from").map_or(Ok(0), |_| args.num("from"))?;
         let track = path
-            .map(|p| Timeline::load(Path::new(p), &world.scene, &world.sounds))
+            .map(|p| Timeline::for_world(Path::new(p), world))
             .transpose()?;
         if track.as_ref().is_some_and(Timeline::has_intents) && args.opt("rules").is_none() {
             return Err("character instructions need --rules to interpret stage_ actions".into());

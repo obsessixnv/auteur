@@ -91,6 +91,16 @@ impl Timeline {
         sounds: &Sounds,
         read_strings: impl FnOnce() -> Result<BTreeMap<String, String>>,
     ) -> Result<Self> {
+        Self::parse_for(text, scene, sounds, read_strings, None)
+    }
+
+    pub(super) fn parse_for(
+        text: &str,
+        scene: &Scene,
+        sounds: &Sounds,
+        read_strings: impl FnOnce() -> Result<BTreeMap<String, String>>,
+        world: Option<&crate::World>,
+    ) -> Result<Self> {
         let mut lines = content(text);
         let (n, header) = lines.next().ok_or("line 1: expected `timeline 1`")?;
         if header.split_whitespace().ne(["timeline", "1"]) {
@@ -119,7 +129,7 @@ impl Timeline {
             }
             let fields: Vec<_> = line.split_whitespace().collect();
             timeline
-                .add(n, &fields, scene, sounds)
+                .add(n, &fields, scene, sounds, world)
                 .map_err(|e| format!("line {n}: {e}"))?;
             empty = false;
         }
@@ -136,7 +146,9 @@ impl Timeline {
             order(&mut tracks.walk, "walk_to")?;
             order(&mut tracks.look, "look_at")?;
             order(&mut tracks.gesture, "gesture")?;
+            order(&mut tracks.clips, "clip")?;
         }
+        super::motion::check_actors(&timeline)?;
         if let Some(first) = timeline.subtitles.first() {
             let strings = read_strings().map_err(|e| format!("line {}: {e}", first.line))?;
             for cue in &mut timeline.subtitles {
@@ -151,7 +163,14 @@ impl Timeline {
         Ok(timeline)
     }
 
-    fn add(&mut self, n: usize, fields: &[&str], scene: &Scene, sounds: &Sounds) -> Result<()> {
+    fn add(
+        &mut self,
+        n: usize,
+        fields: &[&str],
+        scene: &Scene,
+        sounds: &Sounds,
+        world: Option<&crate::World>,
+    ) -> Result<()> {
         match fields {
             ["cut", at, id] => {
                 let cut = Camera::cut(scene, view_id(id)?)?;
@@ -186,6 +205,14 @@ impl Timeline {
             ["look_at", start, end, p, x, y, z] => {
                 let cue = Cue::span(n, start, end, [mm(x)?, mm(y)?, mm(z)?])?;
                 self.players.entry(player(p)?).or_default().look.push(cue);
+            }
+            ["clip", start, end, p, chest, name] => {
+                let binding = super::motion::Motion::bind(world, chest, name)?;
+                let cue = Cue::span(n, start, end, binding)?;
+                if !(2..=i32::MAX as u64 + 1).contains(&(cue.end - cue.start)) {
+                    return Err("clip duration needs 2 to 2147483648 ticks".into());
+                }
+                self.players.entry(player(p)?).or_default().clips.push(cue);
             }
             ["gesture", start, end, p, name] => {
                 if !is_name(name) || *name == "age" {

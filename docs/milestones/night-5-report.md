@@ -754,3 +754,21 @@ a four metre indirect range and material averages. No sharp traced
 reflections. [0102](../decisions/0102-rays.md), provisional, chosen
 unattended. Remove the rays option and module to undo. No new
 dependencies, jobs or director action.
+
+**D3 testing.** *Is this really a physical character, or a mesh
+following keyframes straight through an obstacle?* Require the real
+hand to fall short with the requests unchanged. Check contact with
+the bench and the loss of that support if the bench disappears.
+[0103](../decisions/0103-clips.md), provisional, chosen unattended.
+Omit the clip cues and restore the plain porter to undo.
+
+**D3 first attempt.** 12/20 held in [the first check](night-5/signal/first.txt).
+The 20 starts had six cases each, 62,091 states in all. Seven
+removed benches left the pelvis moving just over 2 m/s when a
+collision sweep stopped it after the joint solve. One other start
+tipped forward in the transition into the clip. Largest separation
+41.89 mm against the 5 mm limit. One fall threw the body back into
+the air. Keep the missing-seat cases, including all their joint checks.
+The [import tests](night-5/signal/import.txt) and
+[cue tests](night-5/signal/track.txt) passed. There was no new
+dependency or remote generation.

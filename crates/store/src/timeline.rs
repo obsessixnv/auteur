@@ -6,6 +6,7 @@
 //! persist until the next command. Sounds are starts at a single tick.
 
 mod camera;
+mod motion;
 mod parse;
 #[cfg(test)]
 mod tests;
@@ -44,6 +45,7 @@ struct Player {
     walk: Vec<Cue<[i32; 2]>>,
     look: Vec<Cue<[i32; 3]>>,
     gesture: Vec<Cue<String>>,
+    clips: Vec<Cue<motion::Motion>>,
 }
 
 /// Validated cues sorted by start tick within each independent track.
@@ -60,14 +62,32 @@ impl Timeline {
     /// subtitles needs a sibling file with the same stem and extension
     /// `.strings`. No tick query reads from disk.
     pub fn load(path: &Path, scene: &Scene, sounds: &Sounds) -> Result<Self> {
+        Self::read(path, scene, sounds, None)
+    }
+
+    /// Also bind authored clips to the measured skeletons of this world.
+    pub fn for_world(path: &Path, world: &crate::World) -> Result<Self> {
+        Self::read(path, &world.scene, &world.sounds, Some(world))
+    }
+
+    fn read(
+        path: &Path,
+        scene: &Scene,
+        sounds: &Sounds,
+        world: Option<&crate::World>,
+    ) -> Result<Self> {
         let text = std::fs::read_to_string(path)
             .map_err(|e| format!("cannot read timeline {}: {e}", path.display()))?;
-        Self::parse(&text, scene, sounds, || {
+        let strings = || -> Result<BTreeMap<String, String>> {
             let path = path.with_extension("strings");
             let text = std::fs::read_to_string(&path)
                 .map_err(|e| format!("cannot read {}: {e}", path.display()))?;
             parse_strings(&text).map_err(|e| format!("{}: {e}", path.display()).into())
-        })
+        };
+        match world {
+            Some(w) => Self::parse_for(&text, scene, sounds, strings, Some(w)),
+            None => Self::parse(&text, scene, sounds, strings),
+        }
         .map_err(|e| format!("{}: {e}", path.display()).into())
     }
 
@@ -126,6 +146,9 @@ impl Timeline {
                 input.hold(p, "stage_look_x", x);
                 input.hold(p, "stage_look_y", y);
                 input.hold(p, "stage_look_z", z);
+            }
+            if let Some(cue) = active(&player.clips, tick) {
+                cue.motor_goals(tick, p, input);
             }
             if let Some(cue) = active(&player.gesture, tick) {
                 input.hold(p, &cue.value, 1);
