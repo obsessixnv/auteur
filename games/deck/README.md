@@ -1,0 +1,41 @@
+# Slipstream
+
+An alpine road race played with four face-up cards and a three-card queue. Let the blue car pass to catch its slipstream, save an Apex for a bend or risk another Rev before the engine overheats. The last slot you use before the pit stop receives a permanent upgrade. Blue wins ties.
+
+## Drive
+
+After [building Auteur](../../BUILD.md), run these commands from the repository root with a new project directory.
+
+```sh
+python3 -B games/deck/make.py projects/slipstream
+cd projects/slipstream
+./game play --fresh
+```
+
+[Controls](PLAY.md) · Click a card or press A, S, D or F. Use R before the finish to restart. The road moves while you think. Each decision advances the race by one leg.
+
+## Try changing one card
+
+The photo finish wins by one point. Reduce Nitro's distance by one and look for the earliest **visible** consequence. Use the same input timings and preserve the original expectation.
+
+```sh
+./game source function:forecast
+./game experiment ../slower
+cd ../slower
+```
+
+In `extensions/motor/motor.ts`, change `const NITRO = 8;` to `const NITRO = 7;`. Then run the following commands. The first returns a failing verdict.
+
+```sh
+./game batch --baseline base --cases photo,cool,record
+./game align --case photo --baseline base --event value:decision --values lead,speed,sector,heat,played
+./game review base ../pit --case photo --at 326 --radius 30
+```
+
+The preview changes at picture 326. Neither car gains or loses ground until decision eight at picture 645. Photo drops to 100 and loses the tie. Cool installs Ice and keeps 104. Record still wins, with 107 instead of 109. Try the same edit through [source rehearsal](../../authoring/AGENT.md#try-a-repair-on-a-copy) with checks `motor.photo,motor.heat,motor.readable`.
+
+## How it works
+
+The [creator](make.py) starts from the empty template. The [motor extension](race.ts) shares a single forecast between card previews and the actual race. [Presentation](main.ts) drives the road, cars, effects and controls from world values. [Artwork](poster.py) and [sound](sound.py) are generated locally. No remote service or model is required.
+
+Run `python3 -B -m unittest -v games.deck.test_game` from the repository root. Eight cases include a tie, overheating, pointer play, a restart and fast input. Aligning the fast and ordinary recordings by decision compares play even when their clocks disagree.

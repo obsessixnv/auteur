@@ -54,7 +54,8 @@ The [project guide](authoring/AGENT.md) describes the commands available locally
 ### Scene, animation and sound tools
 
 - **Trace a moment back to its source.** Use `trace` to find when a sound played, then `dependencies` and `assets` to locate candidate rules, timeline entries and audio files. A source reference alone cannot prove a particular line ran.
-- **Planned · Motion capture and gesture recognition.** Fit a recorded performance to a character rig, edit the keyframes by hand and check foot contacts against the audio. A game could also map a recognized gesture to the same action as a controller button.
+- **[Gesture input](docs/decisions/0125-gestures.md).** Map time-stamped joint positions to ordinary controller actions. Inspect confidence, missed samples and the exact input tick of each press. The importer accepts local pose data.
+- **Planned · Motion capture.** Extract a performance from video, fit it to a character rig, edit keyframes by hand and check foot contacts against the audio.
 - **Shared visual editing.** The top-down scene editor and timeline export the same change files an agent can write. The engine checks source values, validates the change and returns an undo token. The review player lets a director pin a note to a picture and compare both soundtracks.
 
 ### Extending the editor and runtime

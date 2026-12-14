@@ -275,3 +275,7 @@ Repeating the previous repair brief in a fresh session produced both literal edi
 ### Loading Clocktower
 
 A one-tick campaign probe found eight world opens across four world files. The manifest discarded each world after collecting the package inventory and then decoded it again. It now retains the validated import. Five package tests passed, including relocation, parallel worlds and refusal of missing assets and links. On two cold process launches with the same recorded inputs, CPU time including compiler and startup was 10.175 and 10.384 seconds before, 5.831 and 6.640 seconds after. State hashes matched. Peak RSS stayed above 650 MiB. Local release experiments used identical dependencies.
+
+### Slipstream
+
+[Drive and change a card](../../games/deck/README.md). Two tests covered eight races and the Nitro edit. The preview changed at 326 before racing values diverged at 645. Aligned play detected the same decisions with up to 513 ticks of timing difference. The audit covered 52 referenced files without an issue. The game used the experimental Linux release `0ed0d8f501ac`. Eight relocated game recordings matched all 7,518 states and 5,169 states after resume. The extracted build launched for 115 ticks without development tools. A 1280×720 capture of photo won 101 and averaged 25.5 ms over 981 pictures on the RTX 3060. The worst picture including startup took 1,935.3 ms. Director review is open.
