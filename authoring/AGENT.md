@@ -226,3 +226,22 @@ Every selected recording plays on both versions. Default to all cases or use pat
 Only the CLI can keep a candidate, using a new external folder. An assertion failure exits 1 but keeps the project. A replay error prevents export. In the new folder, use `./game compare base --case east` or `./game play --fresh`. The proposal and evidence are in `.auteur/proposal.json` and `.auteur/rehearsal.json`. No original saves are copied. The project still uses the normal local compiler and game runtime. Limit access to trusted clients.
 
 To find a line you saw in play, search for a distinctive phrase with `./game find "Ada can wait"`. The search includes dialogue bank text and ignores case. For a particular recording, look at `panel_sources` beside each visible panel in `trace` or the map history. It gives the file and line for the speaker, message and ordered replies. Pass `source_key` to `source` to inspect nearby lines. Stage-specific dialogue outside the main index gives only its file and line.
+
+## Convert poses to controls
+
+Run `./game gestures ../poses.json --case orchid --out ../inspection` in Moonwell. The input is a local JSON file of timestamped 2D joints. Each control names a joint to raise and its reference. Coordinates are normalized and Y increases downward. This minimal example presses a card for three ticks.
+
+```json
+{
+  "format": 1,
+  "controls": {"1:slot0":{"point":"wrist","above":"shoulder"}},
+  "frames": [
+    {"ms":0,"joints":{"wrist":[0.2,0.2,0.99],"shoulder":[0.3,0.5,0.98]}},
+    {"ms":50,"joints":{"wrist":[0.2,0.6,0.99],"shoulder":[0.3,0.5,0.98]}}
+  ]
+}
+```
+
+A sample contains X, Y and confidence, each between zero and one. Use increasing integer milliseconds. Both joints must reach confidence 0.70. Raise the point at least 0.10 above its reference to press. Lower it to 0.04 or less above the reference to release. Six ticks without a reliable pair release the action.
+
+This creates a complete replacement input recording for the selected case, then checks every sample on a copy. The example alone will fail a full race or match. The importer keeps a losing take. Inspect `take.log`, `report.json` and `index.html`. Use the arrow keys to step and the bracket keys to visit presses. The exported page contains the selected joint coordinates. Review them before sharing it. The game itself needs only the input log.

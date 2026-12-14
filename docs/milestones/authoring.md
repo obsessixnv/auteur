@@ -267,3 +267,7 @@ The combined experimental release run completed all 45 then-current project, med
 Seven targeted dialogue, map, index and forecast tests passed. Searching for “east FIRST. Ada” returned the opening message. The map linked picture 18 to `text:bay:warning` in bay.strings at line 2. A separate conversation linked the correct speaker, message and two replies after an answer.
 
 Repeating the previous repair brief in a fresh session produced both literal edits. The tool log recorded two rehearsals. The second followed a failed phrase search, the homes map and a source query. The session took 120.85 seconds and used 18 tool calls, exceeding the requested 14. It cannot count as a within-budget success. The source of a displayed sentence was now accessible from the map, but the transcript does not identify which information prompted the model's decision.
+
+### Gesture input
+
+[Offline example](../decisions/0125-gestures.md). The synthetic sequence has 39 poses. Five left wrist, two knee and six right wrist raises gave 13 decisions. All 805 input ticks matched the native trace. Orchid won with 302 points and final hash `beff8e010d3fd18c`, identical to the conventional run. Changing the tenth gesture produced two blooms and a loss. All four importer tests passed, including repeated export, thresholds, missing samples, same-tick frames and independent players. Chromium also exercised a low-confidence interval, simultaneous presses and the six-tick timeout on a separate fixture at widths between 320 and 1,280 pixels. No real camera input was tested.

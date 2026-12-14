@@ -1,0 +1,148 @@
+"""Convert timestamped 2D joints into verified digital game inputs offline."""
+from contextlib import nullcontext
+from decimal import Decimal
+import json
+from pathlib import Path
+import re
+import tempfile
+
+from . import evidence
+from .index import lines
+from .probe import observed
+from .project import ENGINE, Project, copy_source, destination, digest, inventory, read, require, write_json
+from .trace import fingerprint
+
+
+# Normalized image coordinates, increasing downwards. Decimal subtraction keeps
+# the inclusive 0.1 and 0.04 thresholds stable for human-authored decimals.
+PRESS = Decimal("0.10")
+RELEASE = Decimal("0.04")
+CONFIDENCE = 0.70
+TIMEOUT = 6  # Hold through a short dropout, release after 100 ms at 60 Hz.
+
+
+def joint(name):
+    require(isinstance(name,str) and re.fullmatch(r"[a-zA-Z][a-zA-Z0-9_]{0,62}",name),
+            f"Invalid joint name {name!r}")
+
+
+def samples(data,ticks,bindings,*,track=None):
+    require(isinstance(data,dict) and data.keys()=={"format","controls","frames"} and
+            type(data["format"]) is int and data["format"]==1,
+            "Expected pose format 1 with controls and frames")
+    controls,frames = data["controls"],data["frames"]
+    require(isinstance(controls,dict) and 1<=len(controls)<=16,"Use 1–16 mapped controls")
+    require(isinstance(frames,list) and 1<=len(frames)<=72000,"Use 1–72000 timestamped frames")
+    stats = {}
+    for key,spec in controls.items():
+        require(re.fullmatch(r"[1-4]:[a-z_][a-z0-9_]*",key) and key in bindings,
+                f"Choose a digital PLAYER:ACTION bound in play.keys, got {key!r}")
+        require(isinstance(spec,dict) and spec.keys()=={"point","above"} and spec["point"]!=spec["above"],
+                "Use two different joints for point and above")
+        joint(spec["point"])
+        joint(spec["above"])
+        stats[key] = dict(spec,reliable=0,presses=0,timeouts=0,held_ticks=0)
+
+    previous = -1
+    poses = {}
+    for frame in frames:
+        require(isinstance(frame,dict) and frame.keys()=={"ms","joints"},
+                "A frame needs an integer ms timestamp and joints")
+        ms,points = frame["ms"],frame["joints"]
+        require(type(ms) is int and ms>previous,"Use nonnegative, strictly increasing integer milliseconds")
+        previous = ms
+        tick = (ms*60+999)//1000  # Never read a pose before its observation time.
+        require(tick<ticks,"Pose falls outside the case's input ticks")
+        require(isinstance(points,dict) and len(points)<=128,"Use up to 128 joints per frame")
+        for key,p in points.items():
+            joint(key)
+            require(isinstance(p,list) and len(p)==3 and
+                    all(type(n) in (int,float) and 0<=n<=1 for n in p),
+                    f"Expected normalized [x, y, confidence] for {key} at {ms} ms")
+        poses[tick] = frame  # Most recent frame available at this tick wins.
+
+    held,expires,raw = {},{},[]
+    if track is not None:
+        track.update(frames={},timeouts={},held=[])
+        mapped = {name for spec in controls.values() for name in spec.values()}
+    for tick in range(ticks):
+        frame = poses.get(tick)
+        points = frame["joints"] if frame else {}
+        weak = timeout = mask = 0
+        for index,(key,stat) in enumerate(stats.items()):
+            a,b = points.get(stat["point"]),points.get(stat["above"])
+            if a and b and min(a[2],b[2])>=CONFIDENCE:
+                stat["reliable"]+=1
+                expires[key]=tick+TIMEOUT
+                elevation = Decimal(str(b[1]))-Decimal(str(a[1]))
+                if elevation>=PRESS and key not in held:
+                    held[key]=1
+                    stat["presses"]+=1
+                elif elevation<=RELEASE:
+                    held.pop(key,None)
+            else:
+                if a and b:
+                    weak |= 1<<index
+                if key in held and tick>=expires[key]:
+                    del held[key]
+                    stat["timeouts"]+=1
+                    timeout |= 1<<index
+            if key in held:
+                stat["held_ticks"]+=1
+                mask |= 1<<index
+        raw.append(held.copy())
+        if track is not None:
+            # Keep only the selected joints and the importer's own decisions.
+            if frame:
+                visible = {k:p for k,p in points.items() if k in mapped}
+                track["frames"][tick] = dict(ms=frame["ms"],joints=visible,weak=weak)
+            if timeout:
+                track["timeouts"][tick] = timeout
+            track["held"].append(mask)
+    require(not held,"Lower the active joints or leave time for release before the final input tick")
+    for key,stat in stats.items():
+        require(stat["reliable"],f"No confident joint pair for {key}")
+    require(any(s["presses"] for s in stats.values()),"No gesture activated a control")
+    return raw,dict(controls=stats,frames=len(frames),coalesced=len(frames)-len(poses))
+
+
+def gestures(game,case,poses,out=None):
+    """Replace the entire input stream on an isolated replay. Never edit player files."""
+    if out is not None:
+        require(not out.resolve().is_relative_to(game.root),"Export outside this game")
+    require(poses.is_file() and poses.stat().st_size<=16*1024*1024,"Use a local pose JSON file up to 16 MiB")
+    pose_sha = digest(poses)
+    data = read(poses)
+    files,engine = inventory(game.root),digest(ENGINE)
+    with (destination(out) if out is not None else nullcontext()) as exported, tempfile.TemporaryDirectory() as work:
+        root = Path(work)
+        copy_source(game.root,root/"game")
+        trial = Project(root/"game")
+        require(inventory(trial.root)==files,"Source changed while preparing gesture replay")
+        ticks = trial.cases[case]["ticks"]
+        bindings = set()
+        for _,(_,action,*seat) in lines(trial.local("play.keys")):
+            key,_,value = action.partition("=")
+            if value in ("","1"):
+                bindings.add(f"{seat[0] if seat else '1'}:{key}")
+        track = {} if exported else None
+        raw,summary = samples(data,ticks,bindings,track=track)
+        take = root/"take.log"
+        take.write_text("".join(evidence.input_changes(raw)),newline="\n")
+        result,_,_ = evidence.replay(trial,case,root,inputs=take)
+        captured = observed(root/"trace")
+        require(len(captured)==ticks+1 and all(row[2]==sample for row,sample in zip(captured[1:],raw,strict=True)),
+                "Replay did not reproduce every pose-derived input")
+        require(digest(poses)==pose_sha and digest(ENGINE)==engine and inventory(game.root)==files,
+                "Poses, engine or source changed during replay")
+        del result["seconds"]  # Keep the exported report reproducible.
+        report = dict(case=case,ticks=ticks,source=fingerprint(files),engine=engine,pose_sha256=pose_sha,
+                      proposed_sha256=digest(take),result=result,passed=result["passed"],**summary)
+        if exported:
+            (exported/"take.log").write_bytes(take.read_bytes())
+            write_json(exported/"report.json",report)
+            page = Path(__file__).with_suffix(".html").read_text()
+            payload = json.dumps(dict(title=trial.data.get("title",case),report=report,**track),
+                                 allow_nan=False,separators=(",",":")).replace("<","\\u003c")
+            (exported/"index.html").write_text(page.replace("__DATA__",payload),encoding="utf-8",newline="\n")
+        return report

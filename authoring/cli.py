@@ -13,6 +13,7 @@ from .checkpoint import checkpoint
 from .delivery import verify
 from .emitters import emitters
 from .index import Index
+from .gestures import gestures
 from .review import read_notes, review
 from .retime import retime
 from .probe import probe
@@ -252,6 +253,10 @@ def parser():
             sub.add_argument("--out",type=Path,help="Export a local interactive map outside the game")
         if action in ("sweep","alternatives","retime"):
             sub.add_argument("--out",type=Path,help="Keep logs and report in a new directory outside the game")
+    gesture = command("gestures","Replay a local JSON pose recording as digital controls")
+    gesture.add_argument("poses",type=Path)
+    gesture.add_argument("--case",required=True)
+    gesture.add_argument("--out",type=Path,help="Export take, report and inspector in a new directory")
     panel = command("panel","Measure a game setting and export a local balance panel")
     panel.add_argument("key")
     panel.add_argument("out",type=Path)
@@ -373,6 +378,10 @@ def execute(args):
         print(json.dumps(result,indent=2))
         return 0 if result.get("passed",True) else 1
     game = Project(path)
+    if action=="gestures":
+        report = gestures(game,args.case,args.poses,args.out)
+        print(json.dumps(report,indent=2))
+        return 0 if report["passed"] else 1
     if action=="dialogue":
         from .story import editor
         print(json.dumps(editor(game,args.out,args.stage,args.cases)))
