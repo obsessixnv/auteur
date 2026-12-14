@@ -37,3 +37,9 @@ A matching region receives confidence 1, the same as a manual click. This is a t
 [Calibration exercise](../../games/moonwell/README.md#drive-the-cards-from-a-video).
 
 Use the optional [browser test](../../games/moonwell/README.md#test-the-browser-workflow) to exercise actual selections, clicks, downloads and replay. Use a private browser pipe and temporary profile. Assert omitted ambiguous and missing joints, the full clean recording and the result. Report total sample count separately because repeated neutral images can add redundant samples without changing inputs.
+
+## Checking a scan
+
+Provisional, chosen unattended. A color can belong to a second object. After adding a scan, show unresolved ambiguous samples for all joints and any accepted point immediately following ambiguity for that joint. Selecting a flag seeks to the sample, selects the joint and leaves the exported data unchanged. A manual correction removes the flag and undo restores it. A false match with no preceding ambiguity can still go unflagged.
+
+Allow a browser rendering opportunity between the seeked event and canvas readback. The paused decoder can expose the previous frame at the event itself. This reduces stale reads in Chromium. It does not provide exact timestamps for every decoder or rate.

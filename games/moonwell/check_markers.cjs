@@ -122,6 +122,7 @@ async function exercise(browser) {
         const frames=await download(name);
         const point=ms=>frames.find(row=>row.ms===ms)?.joints.left_wrist;
         if(name==="clean"){
+            assert(await js('document.querySelector("#flags").hidden'));
             // Decoders can repeat a still at a boundary. Compare the entire
             // input recording below. A repeated neutral state is harmless.
             console.log("Clean marker count",frames.reduce((sum,row)=>sum+Object.keys(row.joints).length,0));
@@ -130,11 +131,25 @@ async function exercise(browser) {
                 assert(frames.find(row=>row.ms===ms)?.joints.left_shoulder,"missing shoulder at "+ms);
                 assert.equal(point(ms),undefined,"unexpected wrist at "+ms);
             }
+            await click("#flags summary");
+            const flagged=()=>js('Array.from(document.querySelectorAll("#flagList button"),b=>+b.dataset.ms)');
+            assert.deepEqual(await flagged(),[900,933,967,1000]);
+            await click('#flagList [data-ms="1000"]');
+            await ready(1000);
+            assert(await js('document.querySelector("[data-joint=left_wrist]").getAttribute("aria-pressed")==="true"'));
+            assert.deepEqual(await download("reviewed"),frames);
+            await click("#remove");
+            assert.deepEqual(await flagged(),[900,933,967]);
+            assert(!(await download("removed")).some(row=>row.ms===1000));
+            await click("#undo");
+            await ready(1000);
+            assert.deepEqual(await flagged(),[900,933,967,1000]);
             await go(800);
             await click('[data-joint="left_wrist"]');
             await click("#unsure");
             await ready(900);
             await place({ms:900,joints:{left_wrist:source.frames[1].joints.left_wrist}});
+            assert.deepEqual(await flagged(),[933,967,1000]);
             const [x,y]=(await download("fixed")).find(row=>row.ms===900).joints.left_wrist;
             const [u,v]=source.frames[1].joints.left_wrist;
             assert(Math.abs(x-u)<.005 && Math.abs(y-v)<.005,"manual correction at 900 ms");

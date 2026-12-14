@@ -78,3 +78,5 @@ node games/moonwell/check_markers.cjs /path/to/chrome
 ```
 
 The test creates a temporary project and a private browser profile. It places 78 points manually, picks six colors, scans both synthetic clips and corrects one ambiguous wrist. It compares all 805 ticks of the manual and clean exports against the reference controls and expects a win with 302 points. It also reports whether the lone distractor fools the tracker. Use `PYTHON` and `AUTEUR_ENGINE` to set executable paths if needed.
+
+On the conflict clip, open **Review last scan** after adding samples. The list combines unresolved ambiguous points and the next match immediately following an ambiguity. Look at the left wrist around one second. A second dot remains after the real marker disappears. Select the flagged point and delete it or click to replace it. Undo restores the previous sample. Review unflagged points as well, especially when colors repeat.

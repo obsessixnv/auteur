@@ -67,6 +67,11 @@ kbd{padding:2px 6px;border:1px solid var(--line);border-radius:5px}
 [hidden]{display:none!important}
 @media(max-width:850px){main{grid-template-columns:1fr}section,aside{padding:13px}#points{max-height:330px}#keys{display:none}}
 @media(max-width:470px){button,.pick{padding:9px 10px}#title{margin-top:16px}nav{width:100%}nav button{flex-grow:1}}
+#flags{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+#flags summary{color:var(--gold);cursor:pointer;font-weight:600}
+#flags p{margin:8px 0;font-size:14px}
+#flagList{display:grid;gap:5px;max-height:170px;overflow:auto;padding:3px}
+#flagList button{text-align:left;font-size:13px}
 #track{margin-top:12px;border-top:1px solid var(--line);padding-top:12px}
 #track summary{color:var(--accent);cursor:pointer;font-weight:600}
 #track p,#track .tools{margin:8px 0}
@@ -127,6 +132,11 @@ dialog::backdrop{background:#0e161fcc}
 <label id="autoLabel"><input id="advance" type="checkbox" checked> Select next joint after placing</label>
 <p id="tip"></p>
 <p style="margin-top:12px">Mark each visible pair at least once. To hold a control, mark its pair every 100 ms or sooner. Lower it before the end.</p>
+<details id="flags" hidden>
+<summary id="flagTitle"></summary>
+<p>Check ambiguous samples and matches directly after them. A different object may have the same color. Select a row to correct or delete a point.</p>
+<div id="flagList"></div>
+</details>
 </aside>
 </main>
 <section id="saved">
@@ -256,7 +266,29 @@ function render(){
  if(active)active.setAttribute("aria-current","true")
  paint()
 }
+function showFlags(){
+ const list=$("flagList")
+ list.replaceChildren()
+ const batch=changes.findLast(item=>item.added)
+ for(const {ms,key,point} of batch?.flags||[]){
+   // Keep only unresolved ambiguities and untouched scan points. Undo restores both.
+   const row=marks.get(ms)
+   if(point?row?.[key]!==point:Object.hasOwn(row||{},key))continue
+   const jump=add(list,"button",ms+" ms · "+key+(point?" · Next match":" · Ambiguous"))
+   jump.dataset.ms=ms
+   jump.onclick=()=>{
+     $("picker").checked=false
+     seek(ms)
+     clickJoint(names.indexOf(key))
+     box.scrollIntoView({block:"nearest"})
+   }
+ }
+ const count=list.childElementCount
+ $("flags").hidden=!count
+ $("flagTitle").textContent="Review last scan · "+count+" point"+(count===1?"":"s")
+}
 function saved(){
+ showFlags()
  times=[...marks.keys()].sort((a,b)=>a-b)
  const panel=$("samples"),timeline=$("timeline")
  panel.replaceChildren()
@@ -555,6 +587,9 @@ $("scan").onclick=async()=>{
        // Seek inside the requested millisecond, away from frame boundaries.
        video.currentTime=Math.min((ms+.5)/1000,video.duration-.000001)
      })
+     // A paused decoder can fire seeked while drawImage still sees the
+     // previous frame. Let the browser present the seek before sampling.
+     await new Promise(resolve=>requestAnimationFrame(resolve))
      if(!dialog.open)return
      const data=pixels(),joints={},unclear=[]
      for(const [name,rgb] of colors){
@@ -578,11 +613,16 @@ $("scan").onclick=async()=>{
  }
 }
 $("apply").onclick=()=>{
- const locked=new Set(times.map(tick)),added=[]
- for(const {ms,joints} of review){
-   if(!locked.has(tick(ms))&&Object.keys(joints).length){marks.set(ms,joints);added.push(ms)}
+ const locked=new Set(times.map(tick)),added=[],flags=[]
+ for(const [i,{ms,joints,unclear}] of review.entries()){
+   if(locked.has(tick(ms)))continue
+   for(const key of unclear)flags.push({ms,key})
+   for(const key of review[i-1]?.unclear||[]){
+     if(Object.hasOwn(joints,key))flags.push({ms,key,point:joints[key]})
+   }
+   if(Object.keys(joints).length){marks.set(ms,joints);added.push(ms)}
  }
- if(added.length){changes.push({time,selected,added});dirty=true;saved()}
+ if(added.length){changes.push({time,selected,added,flags});dirty=true;saved()}
  $("analysis").textContent="Added "+added.length+" new samples. Existing input ticks were skipped."
  $("apply").hidden=true
 }
