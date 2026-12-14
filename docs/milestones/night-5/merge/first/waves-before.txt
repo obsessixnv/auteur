@@ -1,0 +1,60 @@
+98654-wave 831 lost 0 first [] goals 0 speed 0.06819 joint True sit 0 [] load 0 wave 3 point 0 pass
+support 99098-wave max gap 0.0003979616 m. Zero load [(985, 32), (986, 32), (987, 32), (988, 32), (989, 32), (1008, 32), (1009, 32), (1010, 32), (1011, 32), (1012, 32), (1035, 32), (1036, 32), (1037, 32), (1038, 32), (1039, 32)]
+99098-wave 910 lost 0 first [] goals 0 speed 0.06936 joint True sit 15 [985] load 0 wave 3 point 0 FAIL
+99388-wave 930 lost 0 first [] goals 0 speed 0.06623 joint True sit 0 [] load 0 wave 3 point 0 pass
+support 99472-wave max gap 0.000105291605 m. Zero load [(934, 32), (935, 32), (983, 32), (984, 32), (985, 32)]
+99472-wave 857 lost 0 first [] goals 0 speed 0.06811 joint True sit 5 [934] load 0 wave 3 point 0 FAIL
+support 99760-wave max gap 0.00022168085 m. Zero load [(992, 32), (993, 32), (994, 32), (995, 32), (1014, 32), (1017, 32), (1041, 32), (1042, 32), (1043, 32), (1044, 32), (1045, 32)]
+99760-wave 916 lost 0 first [] goals 0 speed 0.06829 joint True sit 11 [992] load 0 wave 3 point 0 FAIL
+support 99882-wave max gap 5.0500035e-05 m. Zero load [(983, 32)]
+99882-wave 906 lost 0 first [] goals 0 speed 0.06816 joint True sit 1 [983] load 0 wave 3 point 0 FAIL
+support 100164-wave max gap 0.00015626103 m. Zero load [(907, 32), (908, 32), (955, 32), (956, 32), (957, 32), (958, 32)]
+100164-wave 830 lost 0 first [] goals 0 speed 0.06675 joint True sit 6 [907] load 0 wave 3 point 0 FAIL
+support 100997-wave max gap 0.00026934594 m. Zero load [(1005, 32), (1006, 32), (1007, 32), (1008, 32), (1009, 32), (1028, 32), (1029, 32), (1030, 32), (1031, 32), (1055, 32), (1056, 32), (1057, 32), (1058, 32), (1059, 32)]
+100997-wave 930 lost 0 first [] goals 0 speed 0.06918 joint True sit 14 [1005] load 0 wave 3 point 0 FAIL
+101043-wave 822 lost 0 first [] goals 0 speed 0.06805 joint True sit 0 [] load 0 wave 3 point 0 pass
+101103-wave 820 lost 0 first [] goals 0 speed 0.06887 joint True sit 0 [] load 0 wave 3 point 0 pass
+support 101398-wave max gap 3.5740435e-05 m. Zero load [(913, 32)]
+101398-wave 836 lost 0 first [] goals 0 speed 0.06717 joint True sit 1 [913] load 0 wave 3 point 0 FAIL
+support 101538-wave max gap 0.00021085143 m. Zero load [(896, 32), (897, 32), (898, 32), (917, 32), (920, 32), (944, 32), (945, 32), (946, 32), (947, 32)]
+101538-wave 819 lost 0 first [] goals 0 speed 0.06685 joint True sit 9 [896] load 0 wave 3 point 0 FAIL
+support 101565-wave max gap 4.0780753e-05 m. Zero load [(967, 32)]
+101565-wave 890 lost 0 first [] goals 0 speed 0.06652 joint True sit 1 [967] load 0 wave 3 point 0 FAIL
+support 101783-wave max gap 5.860254e-05 m. Zero load [(1004, 32), (1054, 32)]
+101783-wave 927 lost 0 first [] goals 0 speed 0.06836 joint True sit 2 [1004] load 0 wave 3 point 0 FAIL
+support 101855-wave max gap 3.9283186e-05 m. Zero load [(970, 32)]
+101855-wave 893 lost 0 first [] goals 0 speed 0.06854 joint True sit 1 [970] load 0 wave 3 point 0 FAIL
+support 101867-wave max gap 0.00033299252 m. Zero load [(980, 32), (981, 32), (982, 32), (983, 32), (984, 32), (985, 32), (1004, 32), (1005, 32), (1006, 32), (1007, 32), (1030, 32), (1031, 32), (1032, 32), (1033, 32), (1034, 32), (1035, 32)]
+101867-wave 906 lost 0 first [] goals 0 speed 0.06896 joint True sit 16 [980] load 0 wave 3 point 0 FAIL
+support 101942-wave max gap 0.00030278414 m. Zero load [(986, 32), (987, 32), (988, 32), (989, 32), (990, 32), (1009, 32), (1010, 32), (1011, 32), (1012, 32), (1036, 32), (1037, 32), (1038, 32), (1039, 32), (1040, 32)]
+101942-wave 911 lost 0 first [] goals 0 speed 0.06823 joint True sit 14 [986] load 0 wave 3 point 0 FAIL
+support 102046-wave max gap 0.00025354698 m. Zero load [(927, 32), (928, 32), (929, 32), (930, 32), (931, 32), (932, 32), (951, 32), (952, 32), (954, 32), (978, 32), (979, 32), (980, 32), (981, 32), (982, 32)]
+102046-wave 853 lost 0 first [] goals 0 speed 0.06861 joint True sit 14 [927] load 0 wave 3 point 0 FAIL
+support 102084-wave max gap 0.00010348484 m. Zero load [(897, 32), (898, 32), (946, 32), (947, 32), (948, 32)]
+102084-wave 820 lost 0 first [] goals 0 speed 0.06817 joint True sit 5 [897] load 0 wave 3 point 0 FAIL
+support 102116-wave max gap 0.00015360117 m. Zero load [(942, 32), (943, 32), (990, 32), (991, 32), (992, 32), (993, 32)]
+102116-wave 865 lost 0 first [] goals 0 speed 0.06673 joint True sit 6 [942] load 0 wave 3 point 0 FAIL
+4 of 20 passed, 24292 states
+98654 unloaded before and after 0 0
+99098 unloaded before and after 15 2
+99388 unloaded before and after 0 0
+99472 unloaded before and after 5 0
+99760 unloaded before and after 11 0
+99882 unloaded before and after 1 0
+100164 unloaded before and after 6 0
+100997 unloaded before and after 14 0
+101043 unloaded before and after 0 0
+101103 unloaded before and after 0 0
+101398 unloaded before and after 1 0
+101538 unloaded before and after 9 0
+101565 unloaded before and after 1 0
+101783 unloaded before and after 2 0
+101855 unloaded before and after 1 0
+101867 unloaded before and after 16 2
+101942 unloaded before and after 14 1
+102046 unloaded before and after 14 0
+102084 unloaded before and after 5 0
+102116 unloaded before and after 6 0
+All prefixes match
+Mutated observer hash at 1027 caught (PosixPath('target/night5-codex/merge/review-1/stress/99098-wave'), 1026)
+Successful seek from tick of first impulse 0 ('99098-wave', 1251, 0)

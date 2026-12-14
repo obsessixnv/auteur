@@ -1,0 +1,21 @@
+1 161 balance 5 skid/inverted 10 both failed 1 both passed 147 inverted 1 falls 0 falls without excess skid 0
+2 161 balance 5 skid/inverted 12 both failed 2 both passed 146 inverted 1 falls 2 falls without excess skid 2
+3 161 balance 4 skid/inverted 10 both failed 2 both passed 149 inverted 2 falls 0 falls without excess skid 0
+4 161 balance 7 skid/inverted 7 both failed 1 both passed 148 inverted 0 falls 4 falls without excess skid 4
+5 161 balance 8 skid/inverted 6 both failed 0 both passed 147 inverted 0 falls 7 falls without excess skid 7
+1 seeds ['02', '03', '17'] strict and support 0 worst 0.3540953 02 132 1235 1299 tick delta [-12, -12, -12]
+2 seeds ['02', '03', '09', '17'] strict and support 3 worst 0.0843962 03 22 999 1059 tick delta [2, 1, 0, 0]
+3 seeds ['02', '03', '09', '17'] strict and support 0 worst 0.4399139 17 32 885 952 tick delta [-68, -748, -389, -535]
+4 seeds ['02', '03', '09', '17'] strict and support 4 worst 0.1325805 09 132 758 823 tick delta [1, 1, 1, 1]
+5 seeds ['02', '03', '09', '17'] strict and support 4 worst 0.0849996 09 132 763 823 tick delta [0, 0, 0, -1]
+depot original matches 12 167
+load-1.diff dry run ok
+load-2.diff dry run ok
+load-3.diff dry run ok
+load-4.diff dry run ok
+load-5.diff dry run ok
+sprint-1.diff dry run ok
+sprint-2.diff dry run ok
+sprint-3.diff dry run ok
+sprint-4.diff dry run ok
+sprint-5.diff dry run ok

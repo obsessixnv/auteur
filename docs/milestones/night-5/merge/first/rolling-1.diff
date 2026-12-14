@@ -1,0 +1,59 @@
+--- a/crates/kernel/src/sim.rs
++++ b/crates/kernel/src/sim.rs
+@@ -655,0 +656 @@
++        self.private_probe(1, false);
+@@ -871,0 +873,54 @@
++
++impl Kernel {
++    pub fn private_probe(&mut self, setting: u32, trace: bool) {
++        use std::collections::{BTreeSet, BTreeMap};
++        let world=self.app.world_mut();
++        let gs=Vec3::from_array(self.structure.gravity);
++        let mut support=BTreeMap::new();
++        let mut linked=BTreeSet::new();
++        for j in &self.structure.joints {linked.extend([j.body1,j.body2]);}
++        let graph=world.resource::<ContactGraph>();
++        for pair in graph.iter_active_touching() {
++            let (Some(a),Some(b))=(pair.body1,pair.body2) else {continue};
++            let Some(m)=pair.manifolds.first() else {continue};
++            let an=world.get::<StableId>(a).unwrap().0;
++            let bn=world.get::<StableId>(b).unwrap().0;
++            let (id,up)=match (world.get::<RigidBody>(a),world.get::<RigidBody>(b)) {
++                (Some(RigidBody::Static), Some(RigidBody::Dynamic)) => (bn,m.normal),
++                (Some(RigidBody::Dynamic), Some(RigidBody::Static)) => (an,-m.normal),
++                _ => {linked.extend([an,bn]);continue}
++            };
++            if support.insert(id,up).is_some() { linked.insert(id); }
++            if trace && id==8 {
++                eprint!(" t {} contacts {:?}",self.tick,m.points.iter().map(|p| (p.penetration,p.normal_impulse)).collect::<Vec<_>>());
++            }
++        }
++        for b in &self.structure.bodies {
++            let Shape::Box(d)=b.shape else {continue};
++            if b.kind==BodyKind::Static || b.mass.is_some() || b.load.is_some() || b.driven.is_some() { continue; }
++            let s=Vec3::from_array(d);
++            let w=s.min_element();
++            if s.max_element()<=2.0*w { continue; }
++            let e=entity_of(world,b.id).unwrap();
++            let asleep=world.get::<Sleeping>(e).is_some();
++            let spin=world.get::<AngularVelocity>(e).unwrap().0.length();
++            let rot=world.get::<Rotation>(e).unwrap().0;
++            let timer=world.get::<SleepTimer>(e).map_or(0.0,|t|t.0);
++            let mut damping=0.0;
++            if !linked.contains(&b.id) && let Some(n)=support.get(&b.id) && n.dot(gs) < -0.99*gs.length() {
++                let v=(rot.inverse()* *n).abs();
++                let a=v.max_element();
++                let j=v.to_array().iter().position(|x|*x==a).unwrap();
++                let h=d[j];
++                let lateral=(1.0-a*a).max(0.0).sqrt();
++                if h>2.0*w && lateral*h < 0.5*a*w {
++                    damping=4.0*(2.0*gs.length()/h).sqrt();
++                }
++            }
++            if trace && b.id==8 { eprintln!(" tick {} sleeping {asleep} timer {timer} spin {spin} candidate damping {damping}",self.tick); }
++            if setting==0 || asleep {continue}
++            if self.tick==0 {world.entity_mut(e).insert((SleepThreshold {linear:0.015,angular:0.015},AngularDamping(0.0)));}
++            if let Some(mut damp)=world.get_mut::<AngularDamping>(e) {damp.0=damping;}
++        }
++    }
++}

@@ -1,0 +1,7 @@
+--- a/scenes/body/signal/rules/perform.ts
++++ b/scenes/body/signal/rules/perform.ts
+@@ -50 +50,3 @@
+-          if (id===63) return w.motor(id,idle - 1.00*extension + .435*flick,speed);
++          // Counter more of the forearm's swing as the elbow folds.
++          const counter = (.48 + .06*flick)*flick;
++          if (id===63) return w.motor(id,idle - extension + counter,speed);

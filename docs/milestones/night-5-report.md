@@ -8,7 +8,7 @@ real game on. The five missions build toward one ten-minute slice.
 | A · A character the player steers | Passed | Failed | Not started | Not started | Not started |
 | B · Real assets through the gate | Passed | Waiting | Passed | Passed | Passed |
 | C · Looks, judged against a reference | Passed | Passed | Passed | Passed | Passed |
-| D · Story tools | Passed | Passed | Passed | Passed | Not started |
+| D · Story tools | Passed | Passed | Failed | Passed | Not started |
 | E · The slice and what surrounds it | Passed | Passed | Passed | Failed | Not started |
 
 Started on 13 December 2026 at 22:18 Europe/Prague on `night/5`, from
@@ -1322,9 +1322,9 @@ The budget, test and rule are unchanged.
 
 ### D3 · Reusing a standing wave on the bench
 
-**Repaired.** *Does the glove still make three strokes if the right boot
+**Original cases repaired.** *Does the glove still make three strokes if the right boot
 has to carry weight through every reversal?* The original rule kept
-contact in 56/60 cases. Three attempts to change the shoulder or
+contact in all 60 cases but continuous load in only 56. Three attempts to change the shoulder or
 elbow angle alone kept 49, 53 and 52. Easing the rise and responding
 to actual elbow speed held [60/60](night-5/merge/seated.txt).
 Every one of 20 waves completed three raised strokes. The seated
@@ -1373,3 +1373,24 @@ and [0114](../decisions/0114-freight.md) are provisional, chosen
 unattended. Discard the sprint, rolling resistance or freight
 experiment respectively to undo. No change to those production
 modules in this round. No new dependency or asset job.
+
+### Independent check of the first corrections
+
+**D3 reopened.** *Would the same hand motion still leave both boots
+loaded on a low bench?* The critic repeated the original 60 cases
+and the entire release comparison byte for byte. Of 20 new benches
+from the same ranges, [4/20 held before](night-5/merge/first/waves-before.txt)
+and [17/20 held after](night-5/merge/low-bench-before.txt). Boot 32
+had five zero impulses across seeds 99098, 101867 and 101942.
+All three unloaded at stroke offset 117 while the contact flag and
+one-second loads still passed. All 24,292 states and 5,600 after
+seeking agreed. The check caught a wrong hash at tick 1027.
+
+`python3 -B docs/milestones/night-5/merge/low_bench.py target/waves-low`
+adds those 20 waves. The [review](night-5/merge/first/README.md)
+also distinguishes a missing measurement for an inverted boot from
+an ordinary skid and adds reproducible depot trace checks. The
+critic ranked D3 the weakest accepted result and E4 the weakest
+failed experiment. None of the 19 diagnostic carries kept every
+plant below 50 mm. The three new cases stay open under
+[0108](../decisions/0108-seated.md).

@@ -1,0 +1,118 @@
+--- a/crates/kernel/src/sim.rs
++++ b/crates/kernel/src/sim.rs
+@@ -354,0 +355 @@
++    rolling::install(&mut app);
+@@ -871,0 +873 @@
++#[path="rolling.rs"] mod rolling;
+--- /dev/null
++++ b/crates/kernel/src/rolling.rs
+@@ -0,0 +1,109 @@
++//! Resist rolling when a contact patch rocks from one edge to another.
++use super::{InputDriven, LoadStream};
++use avian3d::dynamics::{
++    integrator::{IntegrationSystems, VelocityIntegrationData},
++    solver::{
++        islands::{BodyIslandNode, PhysicsIslands},
++        schedule::SolverSystems,
++    },
++};
++use avian3d::prelude::{
++    BodySizeMetrics, ContactGraph, ContactPoint, Gravity, Mass, PhysicsSchedule, RigidBody,
++    SleepTimer, Substeps,
++};
++use bevy::prelude::*;
++
++pub(super) fn install(app: &mut App) {
++    app.add_systems(
++        PhysicsSchedule,
++        resist
++            .in_set(SolverSystems::PreSubstep)
++            .after(IntegrationSystems::UpdateVelocityIncrements),
++    );
++}
++
++type Free = (Without<Mass>, Without<InputDriven>, Without<LoadStream>);
++
++fn resist(
++    graph: Res<ContactGraph>,
++    gravity: Res<Gravity>,
++    time: Res<Time<Substeps>>,
++    islands: Res<PhysicsIslands>,
++    kinds: Query<&RigidBody>,
++    mut free: Query<
++        (
++            &BodyIslandNode,
++            &BodySizeMetrics,
++            &mut VelocityIntegrationData,
++            &mut SleepTimer,
++        ),
++        Free,
++    >,
++) {
++    let g = gravity.0.length();
++    if g == 0. {
++        return;
++    }
++    for contact in graph.iter_active_touching() {
++        let (Some(a), Some(b)) = (contact.body1, contact.body2) else {
++            continue;
++        };
++        let [m] = contact.manifolds.as_slice() else {
++            continue;
++        };
++        let (moving, n) = match (kinds.get(a), kinds.get(b)) {
++            (Ok(RigidBody::Static), Ok(RigidBody::Dynamic)) => (b, m.normal),
++            (Ok(RigidBody::Dynamic), Ok(RigidBody::Static)) => (a, -m.normal),
++            _ => continue,
++        };
++        if -n.dot(gravity.0) < g * (1. - 16. * f32::EPSILON) {
++            continue;
++        }
++        let anchor = |p: &ContactPoint| if moving == a { p.anchor1 } else { p.anchor2 };
++        let Ok((node, size, mut data, mut timer)) = free.get_mut(moving) else {
++            continue;
++        };
++        let Some(island) = islands.get(node.island_id()) else {
++            continue;
++        };
++        if island.body_count() != 1
++            || island.contact_count() != 1
++            || island.joint_count() != 0
++            || m.points.len() < 2
++        {
++            continue;
++        }
++        // Use the entire contact patch, not just its deepest point.
++        let height = m
++            .points
++            .iter()
++            .map(|p| -n.dot(anchor(p)))
++            .fold(f32::INFINITY, f32::min);
++        if height * m.friction <= size.ccd_thickness * (1. + 32. * f32::EPSILON) {
++            continue;
++        }
++        let mut bearing = m
++            .points
++            .iter()
++            .filter(|p| p.warm_start_normal_impulse > 0.)
++            .map(anchor);
++        let Some(p) = bearing.next() else {
++            continue;
++        };
++        // An edge alone cannot support an off-centre load.
++        if m.points.len() == 2 {
++            if let Some(q) = bearing.next() {
++                let across = (q - p).cross(n).normalize_or_zero();
++                if p.dot(across).abs() > height * 16. * f32::EPSILON {
++                    timer.0 = 0.;
++                }
++            }
++        } else {
++            // At least three nearby points. Damp emerging rocking only when
++            // the load is not yet distributed over the whole patch.
++            if bearing.nth(1).is_none() {
++                data.update_angular_damping_rhs(8. * (g / height).sqrt(), time.delta_secs());
++            }
++        }
++    }
++}

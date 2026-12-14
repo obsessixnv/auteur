@@ -1,0 +1,72 @@
+98431-hold 840 lost 0 first [] goals 0 speed 0.00624 joint True sit 0 [] load 0 wave 0 point 0 pass
+98431-wave 840 lost 0 first [] goals 0 speed 0.08621 joint True sit 0 [] load 0 wave 3 point 0 pass
+98431-point 840 lost 0 first [] goals 0 speed 0.02397 joint True sit 0 [] load 0 wave 0 point 80 pass
+98432-hold 874 lost 0 first [] goals 0 speed 0.00658 joint True sit 0 [] load 0 wave 0 point 0 pass
+support 98432-wave max gap 0.00044041127 m. Zero load [(935, 32), (936, 32), (937, 22), (937, 32), (1000, 32), (1001, 32), (1002, 32)]
+98432-wave 874 lost 0 first [] goals 0 speed 0.08384 joint True sit 6 [935] load 0 wave 3 point 0 FAIL
+98432-point 874 lost 0 first [] goals 0 speed 0.02335 joint True sit 0 [] load 0 wave 0 point 80 pass
+98433-hold 886 lost 0 first [] goals 0 speed 0.00679 joint True sit 0 [] load 0 wave 0 point 0 pass
+98433-wave 886 lost 0 first [] goals 0 speed 0.08506 joint True sit 0 [] load 0 wave 3 point 0 pass
+98433-point 886 lost 0 first [] goals 0 speed 0.02391 joint True sit 0 [] load 0 wave 0 point 80 pass
+98434-hold 831 lost 0 first [] goals 0 speed 0.00593 joint True sit 0 [] load 0 wave 0 point 0 pass
+support 98434-wave max gap 0.00013196468 m. Zero load [(894, 32), (958, 32), (959, 32)]
+98434-wave 831 lost 0 first [] goals 0 speed 0.08437 joint True sit 3 [894] load 0 wave 3 point 0 FAIL
+98434-point 831 lost 0 first [] goals 0 speed 0.02304 joint True sit 0 [] load 0 wave 0 point 80 pass
+98435-hold 825 lost 0 first [] goals 0 speed 0.00654 joint True sit 0 [] load 0 wave 0 point 0 pass
+98435-wave 825 lost 0 first [] goals 0 speed 0.08557 joint True sit 0 [] load 0 wave 3 point 0 pass
+98435-point 825 lost 0 first [] goals 0 speed 0.02271 joint True sit 0 [] load 0 wave 0 point 80 pass
+98436-hold 827 lost 0 first [] goals 0 speed 0.00674 joint True sit 0 [] load 0 wave 0 point 0 pass
+support 98436-wave max gap 0.00030335784 m. Zero load [(888, 32), (889, 32), (890, 22), (890, 32), (954, 32), (955, 32)]
+98436-wave 827 lost 0 first [] goals 0 speed 0.08465 joint True sit 5 [888] load 0 wave 2 point 0 FAIL
+98436-point 827 lost 0 first [] goals 0 speed 0.02383 joint True sit 0 [] load 0 wave 0 point 80 pass
+98437-hold 879 lost 0 first [] goals 0 speed 0.00578 joint True sit 0 [] load 0 wave 0 point 0 pass
+98437-wave 879 lost 0 first [] goals 0 speed 0.08373 joint True sit 0 [] load 0 wave 3 point 0 pass
+98437-point 879 lost 0 first [] goals 0 speed 0.02391 joint True sit 0 [] load 0 wave 0 point 80 pass
+98438-hold 925 lost 0 first [] goals 0 speed 0.00607 joint True sit 0 [] load 0 wave 0 point 0 pass
+98438-wave 925 lost 0 first [] goals 0 speed 0.08586 joint True sit 0 [] load 0 wave 3 point 0 pass
+98438-point 925 lost 0 first [] goals 0 speed 0.02228 joint True sit 0 [] load 0 wave 0 point 80 pass
+98439-hold 897 lost 0 first [] goals 0 speed 0.00599 joint True sit 0 [] load 0 wave 0 point 0 pass
+98439-wave 897 lost 0 first [] goals 0 speed 0.08446 joint True sit 0 [] load 0 wave 3 point 0 pass
+98439-point 897 lost 0 first [] goals 0 speed 0.02287 joint True sit 0 [] load 0 wave 0 point 80 pass
+98440-hold 905 lost 0 first [] goals 0 speed 0.00644 joint True sit 0 [] load 0 wave 0 point 0 pass
+98440-wave 905 lost 0 first [] goals 0 speed 0.08584 joint True sit 0 [] load 0 wave 3 point 0 pass
+98440-point 905 lost 0 first [] goals 0 speed 0.02406 joint True sit 0 [] load 0 wave 0 point 80 pass
+98441-hold 896 lost 0 first [] goals 0 speed 0.00646 joint True sit 0 [] load 0 wave 0 point 0 pass
+support 98441-wave max gap 0.00042850524 m. Zero load [(957, 32), (958, 32), (959, 22), (959, 32), (1022, 32), (1023, 32), (1024, 32)]
+98441-wave 896 lost 0 first [] goals 0 speed 0.08467 joint True sit 6 [957] load 0 wave 3 point 0 FAIL
+98441-point 896 lost 0 first [] goals 0 speed 0.02347 joint True sit 0 [] load 0 wave 0 point 80 pass
+98442-hold 862 lost 0 first [] goals 0 speed 0.00626 joint True sit 0 [] load 0 wave 0 point 0 pass
+support 98442-wave max gap 9.516999e-05 m. Zero load [(925, 32), (989, 32)]
+98442-wave 862 lost 0 first [] goals 0 speed 0.08376 joint True sit 2 [925] load 0 wave 3 point 0 FAIL
+98442-point 862 lost 0 first [] goals 0 speed 0.02242 joint True sit 0 [] load 0 wave 0 point 80 pass
+98443-hold 891 lost 0 first [] goals 0 speed 0.00638 joint True sit 0 [] load 0 wave 0 point 0 pass
+support 98443-wave max gap 0.0006410815 m. Zero load [(952, 32), (953, 32), (954, 22), (954, 32), (955, 32), (1017, 32), (1018, 32), (1019, 32), (1020, 32)]
+98443-wave 891 lost 0 first [] goals 0 speed 0.08468 joint True sit 8 [952] load 0 wave 3 point 0 FAIL
+98443-point 891 lost 0 first [] goals 0 speed 0.02417 joint True sit 0 [] load 0 wave 0 point 80 pass
+98444-hold 844 lost 0 first [] goals 0 speed 0.0067 joint True sit 0 [] load 0 wave 0 point 0 pass
+support 98444-wave max gap 0.00037008524 m. Zero load [(905, 32), (906, 32), (907, 32), (921, 32), (970, 32), (971, 32), (972, 32)]
+98444-wave 844 lost 0 first [] goals 0 speed 0.07994 joint True sit 7 [905] load 0 wave 1 point 0 FAIL
+98444-point 844 lost 0 first [] goals 0 speed 0.02265 joint True sit 0 [] load 0 wave 0 point 80 pass
+98445-hold 846 lost 0 first [] goals 0 speed 0.0065 joint True sit 0 [] load 0 wave 0 point 0 pass
+support 98445-wave max gap 0.00034628808 m. Zero load [(906, 32), (907, 32), (908, 32), (909, 32), (910, 32), (923, 32), (924, 32), (944, 32), (970, 32), (971, 32), (972, 32), (973, 32), (974, 32), (975, 32)]
+98445-wave 846 lost 0 first [] goals 0 speed 0.08086 joint True sit 14 [906] load 0 wave 1 point 0 FAIL
+98445-point 846 lost 0 first [] goals 0 speed 0.02218 joint True sit 0 [] load 0 wave 0 point 80 pass
+98446-hold 816 lost 0 first [] goals 0 speed 0.00658 joint True sit 0 [] load 0 wave 0 point 0 pass
+support 98446-wave max gap 0.00050834194 m. Zero load [(877, 32), (878, 32), (879, 22), (879, 32), (880, 32), (942, 32), (943, 32), (944, 32)]
+98446-wave 816 lost 0 first [] goals 0 speed 0.08365 joint True sit 7 [877] load 0 wave 3 point 0 FAIL
+98446-point 816 lost 0 first [] goals 0 speed 0.02359 joint True sit 0 [] load 0 wave 0 point 80 pass
+98447-hold 857 lost 0 first [] goals 0 speed 0.00659 joint True sit 0 [] load 0 wave 0 point 0 pass
+support 98447-wave max gap 0.00017076731 m. Zero load [(919, 32), (920, 32), (984, 32), (985, 32)]
+98447-wave 857 lost 0 first [] goals 0 speed 0.08331 joint True sit 4 [919] load 0 wave 3 point 0 FAIL
+98447-point 857 lost 0 first [] goals 0 speed 0.02424 joint True sit 0 [] load 0 wave 0 point 80 pass
+98448-hold 835 lost 0 first [] goals 0 speed 0.00605 joint True sit 0 [] load 0 wave 0 point 0 pass
+98448-wave 835 lost 0 first [] goals 0 speed 0.0842 joint True sit 0 [] load 0 wave 3 point 0 pass
+98448-point 835 lost 0 first [] goals 0 speed 0.02276 joint True sit 0 [] load 0 wave 0 point 80 pass
+98449-hold 926 lost 0 first [] goals 0 speed 0.00606 joint True sit 0 [] load 0 wave 0 point 0 pass
+98449-wave 926 lost 0 first [] goals 0 speed 0.08461 joint True sit 0 [] load 0 wave 3 point 0 pass
+98449-point 926 lost 0 first [] goals 0 speed 0.02375 joint True sit 0 [] load 0 wave 0 point 80 pass
+98450-hold 846 lost 0 first [] goals 0 speed 0.00652 joint True sit 0 [] load 0 wave 0 point 0 pass
+support 98450-wave max gap 0.00038545206 m. Zero load [(906, 32), (907, 32), (908, 32), (909, 32), (910, 32), (923, 32), (924, 32), (925, 32), (944, 32), (945, 32), (946, 32), (947, 32), (970, 32), (971, 32), (972, 32), (973, 32), (974, 32), (975, 32), (976, 32)]
+98450-wave 846 lost 0 first [] goals 0 speed 0.08138 joint True sit 19 [906] load 0 wave 1 point 0 FAIL
+98450-point 846 lost 0 first [] goals 0 speed 0.02096 joint True sit 0 [] load 0 wave 0 point 80 pass
+49 of 60 passed, 68844 states

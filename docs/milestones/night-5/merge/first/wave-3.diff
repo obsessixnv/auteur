@@ -1,0 +1,10 @@
+--- a/scenes/body/signal/rules/perform.ts
++++ b/scenes/body/signal/rules/perform.ts
+@@ -50,2 +50,5 @@
+-          if (id===63) return w.motor(id,idle - 1.00*extension + .435*flick,speed);
+-          if (id===64) return w.motor(id,idle - .926*extension - 1.19*flick,speed);
++          // The forearm has a longer lever when the arm opens. Let
++          // the shoulder counter more there and less on the way in.
++          const counter = (.45 - .10*flick)*flick;
++          if (id===63) return w.motor(id,idle - .99*extension + counter,speed);
++          if (id===64) return w.motor(id,idle - .85*extension - 1.19*flick,speed);
