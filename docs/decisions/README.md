@@ -132,3 +132,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0125](0125-gestures.md) | Convert timestamped 2D joint observations to verified game input without a camera or provider at runtime. |
 | [0126](0126-shared-textures.md) | Reuse validated worlds, decoded PNG pixels and identical texture uploads during campaign loading. |
 | [0127](0127-playtest.md) | Give a fresh player only native pictures and pointer actions, then verify the resulting recording independently. |
+| [0128](0128-soundcheck.md) | Compare a replay's film soundtrack with the same mix minus one named sound. |

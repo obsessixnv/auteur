@@ -22,6 +22,7 @@ from .sweep import sweep
 from .visits import visits
 from .source import source
 from .requests import requests
+from .soundcheck import soundcheck
 from .trace import trace
 from .motion import motion
 from .sightline import sightline
@@ -76,6 +77,9 @@ TOOLS = {
     "assets": ("List media and recipe metadata or diff referenced files against a saved version.",
                (), ("query","baseline","limit")),
     "find": ("Search game symbols, actions, assets and displayed dialogue by name or phrase.", ("query",), ("limit",)),
+    "soundcheck": ("Measure the film mix over 1–600 pictures inclusive. Name a sound to compare with it "
+                   "muted. Optionally request a WAV audio block with track full or without (1–300 pictures).",
+                   ("case","start","end"), ("sound","baseline","track")),
     "requests": ("Which rules actually issued commands leading to a picture? Filter by command or command:target "
                  "such as sound:gong, set:score or push:4. Checks every state through the selected picture.",
                  ("case","at"), ("query","limit","baseline")),
@@ -158,6 +162,8 @@ def operate(path, action, **args):
     if action == "batch":
         return batch(project,**args)
     require(args["case"] in project.cases, f"Choose a case from {list(project.cases)}")
+    if action == "soundcheck":
+        return soundcheck(project,**args)
     if action == "retime":
         return retime(project,**args)
     if action == "checkpoint":
@@ -194,7 +200,8 @@ def project_call(path,action,args):
         data = toolkit.run_tool(Project(path),action[5:],**args)
     else:
         data = operate(path,action,**args)
-    return [dict(type="text",text=json.dumps(data))]
+    audio = data.pop("audio",None) if action=="soundcheck" else None
+    return [dict(type="text",text=json.dumps(data))]+([audio] if audio else [])
 
 
 def serve(path, participant=None):
@@ -250,7 +257,7 @@ def parser():
         for key in required+optional:
             required_flag = key in {"requests":("at",), "alternatives":("answers",), "moment":("at",), "checkpoint":("at",),
                                     "retime":("at",), "sightline":("at","body"),
-                                    "emitters":("body","sounds"),
+                                    "emitters":("body","sounds"), "soundcheck":("start","end"),
                                     "motion":("body","start","end"),
                                     "sweep":("start","end"), "align":("event","values")}.get(action,())
             flag = key in optional or key == "case" or required_flag
@@ -258,6 +265,8 @@ def parser():
                              type=int if key in NUMBERS else str,**({"required":True} if required_flag else {}))
         if action=="rehearse":
             sub.add_argument("--out",type=Path,help="Keep a separate editable project and its base snapshot")
+        if action=="soundcheck":
+            sub.add_argument("--out",type=Path,help="Export WAV, measurements and an offline listening page")
         if action=="overlay":
             sub.add_argument("--out",type=Path,help="Export a local interactive map outside the game")
         if action in ("sweep","alternatives","retime"):
@@ -396,8 +405,8 @@ def execute(args):
             params["case"] = next(iter(Project(path).cases), "")
         if action=="rehearse":
             params["proposal"] = read(Path(params["proposal"]))
-        if action in ("sweep","alternatives","retime","overlay","rehearse") and args.out is not None:
-            trial = {"rehearse":rehearse, "overlay":overlay.overlay, "sweep":sweep, "alternatives":alternatives, "retime":retime}[action]
+        if action in ("sweep","alternatives","retime","overlay","rehearse","soundcheck") and args.out is not None:
+            trial = {"soundcheck":soundcheck, "rehearse":rehearse, "overlay":overlay.overlay, "sweep":sweep, "alternatives":alternatives, "retime":retime}[action]
             result = trial(Project(path),out=args.out,**params)
         else:
             result = operate(path,action,**params)

@@ -301,3 +301,9 @@ The full Cargo release `ea256cf140fd`, prior to adding the native player, matche
 The exported participant review shows the exact delivered pictures in sequence and marks the next requested click. On three local recordings Chromium checked every step and the final marker, end controls and click toggle at widths from 320 to 1,380 pixels. All three native transport tests passed after adding the page.
 
 The [optional performance take](../../games/clocktower/README.md#record-a-two-minute-performance) now regenerates the same input bytes from Counterstep and the inherited solo recording. The Cargo release with shared textures reproduced the three retries at 2,718, 3,797 and 4,877, delivery at 6,423, win at 6,950 and final state `c4abb14127862f0e` at 7,199.
+
+### Listening to a replay
+
+[Soundcheck](../decisions/0128-soundcheck.md) uses the campaign film mixer without rendering. On Last Ferry's east input, muting the gong over pictures 165–524 first changed absolute stereo frame 357,602 in the late-warning draft and 178,402 in the revision. That puts the revised cue at picture 223, 112 pictures before the tide. The draft's cue arrived at 447, 112 pictures after the tide. This shows a timing change. The director still needs to judge clarity.
+
+On Slipstream's photo input, removing turbo changed no PCM over 285–367. It changed 47,963 stereo frames over 623–975 starting at picture 645. The full WAV was identical to the earlier film's track. Chromium ran both Last Ferry comparisons and the Slipstream comparison offline, switched mixes without resetting the playhead and fit widths from 320 to 1,280 pixels. A native mixer test and six focused authoring tests passed on Linux with the experimental engine. The authoring checks include exact WAV comparisons to both versions of a film after an audio-only edit.

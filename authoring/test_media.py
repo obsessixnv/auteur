@@ -8,6 +8,7 @@ import unittest
 
 from .project import Project, create, save
 from .review import read_notes, review
+from .soundcheck import soundcheck
 
 
 class RenderedEvidence(unittest.TestCase):
@@ -25,6 +26,10 @@ class RenderedEvidence(unittest.TestCase):
             self.assertEqual(result["different_images"],0)
             self.assertEqual(result["first_sound_picture"],208)
             self.assertEqual(result["pictures"],11)
+            for tag,baseline in (("before","original"),("after",None)):
+                check = soundcheck(game,"win",203,213,baseline=baseline,out=folder/tag)
+                self.assertEqual(check["verified_states"],11)
+                self.assertEqual((folder/tag/"full.wav").read_bytes(),(out/tag/"timeline.wav").read_bytes())
             probe = subprocess.check_output(["ffprobe","-v","error","-show_streams","-of","json",
                                              out/"comparison.mp4"],text=True)
             video,before,after = json.loads(probe)["streams"]

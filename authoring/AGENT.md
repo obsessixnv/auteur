@@ -261,3 +261,11 @@ cd ../with-visitor
 ```
 
 If the participant stopped at the victory screen before the game reported an outcome, add `--after 120` to the import for two further seconds with no new actions. Inspect `observed_states` and `additional_ticks` separately. The imported game has a saved `base` so you can change the instructions or rules and compare both the original cases and this new recording. Repeating the objective with a fresh participant is a separate test.
+
+## Listen to one sound in context
+
+Run `./game soundcheck --case east --start 165 --end 524 --sound gong --out ../warning` in Last Ferry. Choose a new folder. Open index.html and press A or B to switch between the full mix and the mix with every occurrence of gong muted. Without `--out` the command just prints measurements. Omit `--sound` for one mix. Use `--baseline LABEL` for a saved version.
+
+Choose 1–600 pictures inclusive. Picture zero is valid. The difference counts stereo frames at 48 kHz, with 800 frames per picture. An earlier cue may still be playing even if this interval has no new onsets. The tool lists the first 64 onsets, measures the whole interval and checks the selected states. Follow up with `requests` for rule commands or `trace` for the event history. Only listening can settle whether the warning is clear.
+
+Project MCP returns the same JSON. If the client accepts audio and you need to hear it, select at most 300 pictures and pass `track` as `full` or `without` to receive one additional WAV audio block. Leave it out to keep the reply small. The CLI includes that block as `audio` in JSON when you request `--track`.

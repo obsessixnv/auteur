@@ -53,17 +53,18 @@ The [project guide](authoring/AGENT.md) describes the commands available locally
 
 ### Scene, animation and sound tools
 
-- **Trace a moment back to its source.** Use `trace` to find when a sound played, then `dependencies` and `assets` to locate candidate rules, timeline entries and audio files. A source reference alone cannot prove a particular line ran.
+- **Trace a moment back to its source.** Use `trace` to find when a sound played, `requests` to identify the rule that issued it, and `source` to open the definition. Timeline cues carry their own file and line.
+- **[Listen to a change](docs/decisions/0128-soundcheck.md).** Replay a warning in context. Switch between the full soundtrack and the same scene with the warning muted. An agent can request the exact timing and levels, or a few seconds of stereo audio.
 - **[Gesture input](docs/decisions/0125-gestures.md).** Map time-stamped joint positions to ordinary controller actions. Inspect confidence, missed samples and the exact input tick of each press. The importer accepts local pose data.
 - **Planned · Motion capture.** Extract a performance from video, fit it to a character rig, edit keyframes by hand and check foot contacts against the audio.
 - **Shared visual editing.** The top-down scene editor and timeline export the same change files an agent can write. The engine checks source values, validates the change and returns an undo token. The review player lets a director pin a note to a picture and compare both soundtracks.
 
 ### Extending the editor and runtime
 
-[Game extensions](docs/decisions/authoring-mvp.md) are versioned TypeScript libraries with explicit dependencies. Extensions can publish [game-specific checks](docs/extension-tools.md) to the CLI and MCP. A developer can already compare two local engine binaries against the same recordings. Two longer-term goals follow.
+[Game extensions](docs/decisions/authoring-mvp.md) are versioned TypeScript libraries with explicit dependencies. Extensions can publish [game-specific checks](docs/extension-tools.md) to the CLI and MCP. A developer can already compare two local engine binaries against the same recordings. The same approach applies to editors and the runtime.
 
-- **Project-specific editors.** For a coastal town simulation, an agent could build a map of homes reachable at each tide. A viewport overlay and a headless test would share one query against the game’s navigation rules. The query, overlay and test would travel with the project.
-- **Replaceable engine systems.** Test an alternative physics solver or renderer in an isolated build. Run the same games on both builds, compare contact behavior, frame times and save compatibility, and keep the original executable for rollback.
+- **Project-specific editors.** In [Last Ferry](games/ferry/README.md), a map shows which residents can still reach the boat as the tide changes. The map and the automated check share the game’s navigation rules and travel with the project.
+- **Planned · Replaceable engine systems.** Test an alternative physics solver or renderer in an isolated build. Run the same games on both builds, compare contact behavior, frame times and save compatibility, and keep the original executable for rollback.
 
 ## Model choice and cost
 

@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Auteur · Soundcheck</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--text:#f2f7fb;--bg:#0e161f;--panel:#172430;--line:#344554;--muted:#a9bfce;--mint:#86e7c2;--blue:#8ebeff;--gold:#ffca81}
+body{margin:auto;max-width:1220px;padding:20px clamp(14px,4vw,48px) 36px;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,sans-serif;overflow-wrap:anywhere}
+header,.row,.tools,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.row{justify-content:space-between}
+header{border-bottom:1px solid var(--line);padding-bottom:17px}
+header b{font-size:21px;letter-spacing:-.7px}
+header b:before{content:"";display:inline-block;width:21px;height:20px;margin-right:10px;background:var(--mint);clip-path:polygon(0 100%,45% 0,58% 0,100% 100%,73% 100%,51% 42%,37% 76%,54% 76%,64% 100%)}
+small,output,kbd,.mono{font:13px/1.5 ui-monospace,monospace;color:var(--muted)}
+h1,h2,p{margin:0}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.15;letter-spacing:-.045em}
+h2{font-size:17px;letter-spacing:-.35px}
+p{color:var(--muted)}
+#title{margin:24px 0 20px}
+#title small{display:block;margin-top:5px}
+main{display:grid;grid-template-columns:1fr minmax(254px,26%);gap:16px}
+section,aside{padding:18px;border:1px solid var(--line);background:var(--panel);border-radius:16px;min-width:0}
+button{color:inherit;cursor:pointer;background:#243545;border:1px solid var(--line);border-radius:8px;font:600 14px system-ui;padding:9px 13px;overflow-wrap:anywhere;max-width:100%}
+button:enabled:hover{border-color:var(--text)}
+button:disabled{opacity:.42;cursor:default}
+button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:3px}
+nav,.tools{gap:7px}
+button[aria-pressed=true]{color:var(--bg);background:var(--mint)}
+#b[aria-pressed=true]{background:var(--blue)}
+#play{background:var(--text);color:var(--bg);min-width:88px}
+#first{color:var(--gold);background:#332c26;border-color:#68513a}
+#chart{position:relative;background:#0d1822;border-radius:10px;margin:12px 0 0;padding:0 10px 0 34px}
+#waves{position:relative;height:254px;cursor:crosshair;touch-action:pan-y}
+canvas{display:block;width:100%;height:100%}
+#head{position:absolute;top:3%;height:94%;width:2px;background:white;pointer-events:none;box-shadow:0 0 6px #fff5}
+#head:before{content:"";position:absolute;left:-4px;width:10px;height:7px;background:white;clip-path:polygon(0 0,100% 0,50% 100%)}
+#chart small{position:absolute;left:11px;transform:translateY(-50%)}
+#seek{display:block;width:calc(100% - 24px);margin:7px 0 13px 24px}
+input{cursor:pointer;accent-color:var(--mint)}
+#volume{width:93px;margin:0}
+#clock{font-size:16px;color:var(--text)}
+#note{margin-top:13px}
+#warning{margin-top:12px;color:var(--gold)}
+#warning:empty{display:none}
+#cues{max-height:392px;overflow:auto;margin-top:10px;padding:4px;position:relative}
+#cues button{display:flex;gap:14px;align-items:baseline;text-align:left;background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0;width:100%;padding:11px 8px;font-weight:500}
+#cues button:hover,#cues button[aria-current=true]{background:#263c4b;border-radius:7px}
+#cues button.key,#cues button.key small{color:var(--gold)}
+#meters{margin-top:16px}
+#levels{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:16px;margin-top:12px}
+article{min-width:0;background:#101b25;border-radius:10px;padding:13px}
+table{width:100%;margin-top:10px;border-collapse:collapse;font:14px ui-monospace,monospace;font-variant-numeric:tabular-nums}
+td,th{font-weight:400;text-align:right;padding:5px 0}
+th{color:var(--muted)}
+th:first-child{text-align:left}
+article p{margin-top:9px;font-size:13px}
+footer{margin-top:15px;color:var(--muted);font-size:13px}
+kbd{padding:2px 6px;border:1px solid var(--line);border-radius:5px}
+[hidden]{display:none!important}
+@media(max-width:820px){main{grid-template-columns:1fr}#cues{max-height:188px}section,aside{padding:13px}#waves{height:210px}#keys{display:none}#title{margin-top:16px}}
+</style>
+<header><b>Auteur <small>/ Soundcheck</small></b><small id="span"></small></header>
+<div id="title" class="row"><div><h1 id="case"></h1><small id="format"></small></div>
+<nav aria-label="Mix"><button id="a" aria-pressed="true">A · Full mix</button><button id="b" aria-pressed="false"></button></nav>
+</div>
+<main>
+<section>
+<div class="row"><h2 id="clock"></h2><output id="pcm" for="seek"></output></div>
+<div id="chart">
+<small style="top:28%">L</small><small style="top:62%">R</small><small id="delta" style="top:87%;color:var(--gold)">Δ</small>
+<div id="waves"><canvas aria-label="Left and right waveforms with cue markers"></canvas><div id="head"></div></div>
+</div>
+<input type="range" min="0" step="1" id="seek" aria-label="Stereo sample position">
+<div class="row"><div class="tools">
+<button id="play" disabled>Play</button>
+<button id="back" aria-label="Previous picture">−1</button>
+<button id="step" aria-label="Next picture">+1</button>
+<button id="first" hidden>First change ↗</button>
+</div><label class="tools"><small>Volume</small><input type="range" id="volume" min="0" max="100" value="65"></label></div>
+<p id="note"></p>
+<p id="warning" role="status">Preparing audio…</p>
+</section>
+<aside><div class="row"><h2>Cue onsets</h2><div class="tools"><button id="prev" aria-label="Previous cue">←</button><button id="next" aria-label="Next cue">→</button></div></div>
+<div id="cues"></div><small id="limit"></small></aside>
+</main>
+<section id="meters"><div class="row"><h2>Channel levels</h2><small>16-bit PCM units · whole interval</small></div><div id="levels"></div></section>
+<footer>Seeking pauses playback. The clock follows the source samples. <span id="keys"><kbd>←</kbd> <kbd>→</kbd> Picture &nbsp; <kbd>[</kbd> <kbd>]</kbd> Cue <span id="swap">&nbsp; <kbd>A</kbd> <kbd>B</kbd> Mix</span></span></footer>
+<script type="application/json" id="data">__DATA__</script>
+<script>
+"use strict"
+const $=id=>document.getElementById(id)
+const data=JSON.parse($("data").textContent), report=data.report
+const {sound,rate,frames,start,end,difference:diff}=report
+const per=rate/60, base=start*per, paired=!!diff, last=frames-1
+const seek=$("seek"),canvas=document.querySelector("canvas")
+const colors=["#86e7c2","#8ebeff","#ffca81"]
+const mixNames=["Full mix","Without "+sound,"Difference"]
+const picture=pos=>start+Math.floor(pos/per)
+const events=report.events.filter(e=>e.picture>=start&&e.picture<=end).sort((a,b)=>a.picture-b.picture)
+const cues=events.map(e=>(e.picture-start)*per)
+const first=diff?.first_frame==null?null:diff.first_frame-base
+$("case").textContent=report.case
+$("span").textContent="Pictures "+start+" – "+end+"   /   "+(frames/rate).toFixed(3)+" s"
+$("format").textContent="Stereo   /   "+rate/1000+" kHz   /   "+frames+" frames"
+$("b").textContent="B · "+mixNames[1]
+for(const id of ["b","delta","swap"])$(id).hidden=!paired
+$("first").hidden=first==null
+$("note").textContent=!paired?"Markers show the recorded cue onsets.":first==null?
+ "The two mixes have identical samples across this interval.":
+ "The mixes first differ at picture "+diff.first_picture+", PCM frame "+diff.first_frame+". The gold lane shows the absolute difference across both channels."
+function add(parent,tag,text){
+ const el=document.createElement(tag)
+ el.textContent=text
+ parent.append(el)
+ return el
+}
+for(const [i,m] of [report.full,report.without,diff].entries()){
+ if(!m)continue
+ const box=add($("levels"),"article","")
+ add(box,"b",mixNames[i]).style.color=colors[i]
+ const table=add(box,"table","")
+ table.setAttribute("aria-label",mixNames[i])
+ const titles=table.insertRow()
+ for(const name of ["","Left","Right"])add(titles,"th",name)
+ for(const [key,values] of [["Peak",m.peak],["RMS",m.rms]]){
+   const tr=table.insertRow()
+   add(tr,"th",key)
+   for(const v of values)add(tr,"td",v)
+ }
+ add(box,"p",i===2?m.changed_frames+" of "+frames+" frames changed":"At the sample limits · "+m.rails)
+}
+const list=$("cues")
+if(!events.length)list.textContent="No cue starts in this interval."
+if(report.truncated)$("limit").textContent="Showing the first "+events.length+" of "+report.event_count+" cue starts."
+if(report.previous_onset!=null)$("note").textContent+=" The previous "+sound+" cue began at picture "+report.previous_onset+"."
+const buttons=events.map(({picture,name},i)=>{
+ const btn=add(list,"button","")
+ add(btn,"small",picture)
+ add(btn,"span",name)
+ if(name===sound)btn.className="key"
+ btn.onclick=()=>move(cues[i])
+ return btn
+})
+let mix=0,pos=0,displayed=-1,buffers=[],ctx,master,nodes=[],began,offset,animation,ended=false
+seek.max=last
+function update(){
+ const p=picture(pos)
+ seek.value=pos
+ $("head").style.left=100*pos/last+"%"
+ $("pcm").textContent="PCM "+(base+pos)+"  ·  "+(pos/rate).toFixed(3)+" s"
+ seek.setAttribute("aria-valuetext","Picture "+p+", frame "+(base+pos))
+ $("prev").disabled=!cues.length||pos<=cues[0]
+ $("next").disabled=!cues.length||pos>=cues.at(-1)
+ if(p===displayed)return
+ displayed=p
+ $("clock").textContent="Picture "+p
+ $("back").disabled=p<=start
+ $("step").disabled=p>=end
+ buttons.forEach((b,i)=>{
+   const here=events[i].picture===p
+   if(here||b.hasAttribute("aria-current")){
+     if(here)b.setAttribute("aria-current","true")
+     else b.removeAttribute("aria-current")
+   }
+ })
+}
+function draw(){
+ if(!buffers.length)return
+ const g=canvas.getContext("2d"),w=canvas.width=1600,h=canvas.height=420
+ const line=(x,y,a,b,c)=>{
+   g.strokeStyle=c
+   g.beginPath();g.moveTo(x,y);g.lineTo(a,b);g.stroke()
+ }
+ for(let x=0;x<w;x+=w/10)line(x,0,x,h,"#1d2b37")
+ for(const [i,center] of [h*.28,h*.62].entries()){
+   const values=buffers[mix].getChannelData(i)
+   const other=paired?buffers[1-mix].getChannelData(i):null
+   line(0,center,w,center,"#425363")
+   for(let x=0;x<w;x++){
+     const stop=Math.floor((x+1)*frames/w)
+     let lo=0,hi=0,d=0
+     for(let k=Math.floor(x*frames/w);k<stop;k++){
+       lo=Math.min(lo,values[k]);hi=Math.max(hi,values[k])
+       if(other)d=Math.max(d,Math.abs(values[k]-other[k]))
+     }
+     g.fillStyle=colors[mix]
+     g.fillRect(x,center-hi*65,1,(hi-lo)*65)
+     if(d){
+       g.fillStyle=colors[2]
+       g.fillRect(x,h*.96,1,-d*30)
+     }
+   }
+ }
+ for(const highlighted of [false,true]){
+   g.fillStyle=highlighted?colors[2]:"#92aabc"
+   cues.forEach((t,i)=>{
+     if((events[i].name===sound)===highlighted)g.fillRect(Math.max(0,t*w/last-3),8,6,26)
+   })
+ }
+ if(first!=null)line(first*w/last,34,first*w/last,h,colors[2])
+}
+function now(){
+ return Math.min(last,offset+Math.max(0,Math.round((ctx.currentTime-began)*rate)))
+}
+function pause(){
+ if(!nodes.length)return
+ pos=now()
+ cancelAnimationFrame(animation)
+ for(const {source,gain} of nodes){
+   source.onended=null
+   source.stop()
+   source.disconnect()
+   gain.disconnect()
+ }
+ nodes=[]
+ $("play").textContent="Play"
+ update()
+}
+function move(frame){
+ if(frame==null)return
+ pause()
+ ended=false
+ pos=Math.max(0,Math.min(last,frame))
+ update()
+}
+function tick(){
+ if(!nodes.length)return
+ pos=now()
+ update()
+ animation=requestAnimationFrame(tick)
+}
+function error(e){
+ $("warning").textContent="Audio unavailable. "+e.message
+}
+async function toggle(){
+ if(nodes.length){pause();return}
+ $("play").disabled=true
+ try{
+   if(!ctx){
+     ctx=new AudioContext({sampleRate:rate})
+     master=ctx.createGain()
+     master.connect(ctx.destination)
+   }
+   await ctx.resume()
+   master.gain.value=+$("volume").value/100
+   offset=ended?0:pos
+   ended=false
+   nodes=buffers.map((buffer,i)=>{
+     const source=ctx.createBufferSource(),gain=ctx.createGain()
+     gain.gain.value=Number(i===mix)
+     source.buffer=buffer
+     source.connect(gain).connect(master)
+     return {source,gain}
+   })
+   // Both buffers run on the same clock. A/B only changes their gains.
+   began=ctx.currentTime+.012
+   for(const {source} of nodes)source.start(began,offset/rate)
+   nodes[0].source.onended=()=>{pause();ended=true;pos=last;update()}
+   $("play").textContent="Pause"
+   $("warning").textContent=""
+   tick()
+ }catch(e){error(e)}
+ finally{$("play").disabled=false}
+}
+function select(i){
+ if(i===mix||i&&!paired)return
+ mix=i
+ $("a").setAttribute("aria-pressed",i===0)
+ $("b").setAttribute("aria-pressed",i===1)
+ if(nodes.length){
+   const t=ctx.currentTime
+   nodes.forEach(({gain},index)=>{
+     if(gain.gain.cancelAndHoldAtTime)gain.gain.cancelAndHoldAtTime(t)
+     else{
+       const value=gain.gain.value
+       gain.gain.cancelScheduledValues(t)
+       gain.gain.setValueAtTime(value,t)
+     }
+     gain.gain.linearRampToValueAtTime(Number(i===index),t+.005)
+   })
+ }
+ draw()
+}
+function jump(forward){
+ const i=forward?cues.findIndex(t=>t>pos):cues.findLastIndex(t=>t<pos)
+ if(i<0)return
+ move(cues[i])
+ list.scrollTop=Math.max(0,buttons[i].offsetTop-list.clientHeight/2)
+}
+$("a").onclick=()=>select(0)
+$("b").onclick=()=>select(1)
+$("prev").onclick=()=>jump(false)
+$("next").onclick=()=>jump(true)
+$("first").onclick=()=>move(first)
+$("step").onclick=()=>move((picture(pos)-start+1)*per)
+$("back").onclick=()=>move((picture(pos)-start-1)*per)
+$("play").onclick=toggle
+$("volume").oninput=()=>{if(master)master.gain.value=+$("volume").value/100}
+seek.oninput=()=>move(+seek.value)
+$("waves").onclick=e=>{
+ const box=canvas.getBoundingClientRect()
+ move(Math.round((e.clientX-box.left)*last/box.width))
+}
+document.addEventListener("keydown",event=>{
+ if(event.ctrlKey||event.metaKey||event.altKey||event.target===$("volume"))return
+ const id={a:"a",b:"b",ArrowLeft:"back",ArrowRight:"step","[":"prev","]":"next"}[event.key]
+ if(id){event.preventDefault();$(id).click()}
+})
+async function load(){
+ const reader=new OfflineAudioContext(2,1,rate)
+ const decode=async text=>{
+   const bytes=Uint8Array.from(atob(text),c=>c.charCodeAt(0))
+   const buffer=await reader.decodeAudioData(bytes.buffer)
+   if(buffer.numberOfChannels!==2||buffer.length!==frames)throw Error("The audio length or channels disagree with the report.")
+   return buffer
+ }
+ buffers=await Promise.all((paired?[data.full,data.without]:[data.full]).map(decode))
+ $("warning").textContent=""
+ $("play").disabled=false
+ draw()
+}
+update()
+load().catch(error)
+</script>
+</html>

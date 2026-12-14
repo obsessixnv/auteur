@@ -72,6 +72,9 @@ inside the level list. With --progress <save> play, run and film resume
 a checkpoint and write each new one. An input log then starts at the
 restored picture. In a standalone game the default play save is next to
 the executable. Without --progress, --from T replays from the start.
+For run with --levels, --mix <new-dir> writes the film's timeline.wav
+without drawing. --without <sound> also writes without/timeline.wav with
+that sound silenced. Each mix spans at most 36000 pictures including the first.
 
 run, film and play accept --timeline <file> [--from T] [--trace <out>].
 Start at picture T by replaying the recorded prefix without drawing it.
