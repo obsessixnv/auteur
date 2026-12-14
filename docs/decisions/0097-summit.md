@@ -322,3 +322,30 @@ The [five trials](../milestones/night-5/round-4/sprint/README.md)
 also tested damping, vertical clearance, spreading the load transfer
 and levelling the descending foot. None protected the previous
 balance results. The rule and world remain at their earlier versions.
+
+## Contact in the moving hip frame
+
+**provisional, chosen unattended**
+
+A foot can slide even while the target in its lane is stationary.
+The real hip has its own velocity and rotation. Predict its short
+movement over the part of a tick when the motor responds. Map the
+measured footprint back into the planner's frame as the lowest
+corner approaches the floor. Bound the new request. Keep the swing
+height, support timing and the original human limits.
+
+Grade against the 161 challenging starts from round four. Preserve
+the full 276-input survey, the independent sprint exam and their
+original limits. A fall or a skid over 50 mm is a
+failure even if the other number improves. Check an untouched set
+of seeds before accepting a controller.
+
+Undo by restoring the sprint rule and world at `c82e5c2`. No
+dependencies or asset changes.
+
+The [fifth round](../milestones/night-5/round-5/sprint/) also
+tried a smooth support offset and early horizontal arrival.
+The final two experiments used a one-tick prediction of the
+capture point around each planned support. The last kept part
+of the braking correction through touchdown. It improved the
+loaded sole counts and introduced new falls. Retain the old rule.

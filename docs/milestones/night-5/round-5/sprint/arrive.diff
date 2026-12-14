@@ -1,0 +1,48 @@
+--- a/scenes/body/summit/sprint/rules/run.ts
++++ b/scenes/body/summit/sprint/rules/run.ts
+@@ -98 +98,4 @@
+-    const offset=parked(j)?0:((j+n)%2===0?-1:1)*(val("sole")-val("inward"));
++    // A shortening forecast must not move all the lateral support
++    // from one boot to the midpoint when its last millimetre vanishes.
++    const committed=ease((distance(j)+distance(j-1))/val("transfer_width"));
++    const offset=committed*((j+n)%2===0?-1:1)*(val("sole")-val("inward"));
+@@ -122 +125,4 @@
+-  const walk=mix(settling,val("walk"),val("stage_lag"));
++  // A renewed throttle request can reverse the forecast on a single
++  // tick. Carry the balance gains through the loaded half of that step.
++  const walk=Math.max(val("walk")-val("shift_rate")/period,
++                   mix(settling,val("walk"),val("stage_lag")));
+@@ -194 +200,6 @@
+-    const reach=inset*inset*(3-2*inset);
++    // When the next stride is shorter the foot is already coming
++    // down while the old horizontal arc still has speed. Bring the
++    // ankle over its landing before the last part of the descent.
++    const short=ease((distance(swing-1)-distance(swing))/.12);
++    const reachTime=cap(inset+short*val("advance_sole")*ease((phase-.28)/.47),0,1);
++    const reach=reachTime*reachTime*(3-2*reachTime);
+@@ -220 +231,4 @@
+-    const plan=sum(sum(goal,v(dx,0,dz)),rotate(yaw,v(0,0,brake*carry)));
++    // Carry the braking offset past the first heel strike.
++    const stay=short*ease((phase-.54)/.25)*transition;
++    const pressureShift=brake*mix(carry,.75,stay);
++    const plan=sum(sum(goal,v(dx,0,dz)),rotate(yaw,v(0,0,pressureShift)));
+@@ -261 +275 @@
+-    return {side,sign,load,hip,hinge,ankle,qt,qs,knee,moment,cop,mid,shin,shoe,surface,transit};
++    return {side,sign,load,hip,hinge,ankle,qt,qs,knee,moment,cop,mid,shin,shoe,surface,transit,phase:parked(swing)?0:phase};
+@@ -300 +314,7 @@
+-    const flat=small(rotate(face,times(v(local.x*val("solepitch"),0,0),-2*Math.sign(keep.w)*l.load*run)));
++    // A tilted toe can touch while the rest of the shoe is still
++    // above the ground. Ease out the predicted pitch and roll error
++    // during the descent, then leave the original pressure response.
++    const leveling=ease((l.phase-.62)/.16)*ease((1-l.phase)/.125);
++    const level=(d:number)=>cap(2*val("leveling")*d,-.06,.06)*leveling;
++    const flat=small(rotate(face,times(v(2*local.x*val("solepitch")*l.load*run+level(local.x),
++      0,level(local.z)),-Math.sign(keep.w))));
+--- a/scenes/body/summit/sprint/game.world
++++ b/scenes/body/summit/sprint/game.world
+@@ -204,0 +205,2 @@
++value.transfer_width 0.062
++value.shift_rate 2.45
+@@ -278,0 +281,2 @@
++value.leveling 0.43
++value.advance_sole 0.088

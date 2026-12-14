@@ -1,0 +1,44 @@
+--- a/scenes/body/summit/sprint/rules/run.ts
++++ b/scenes/body/summit/sprint/rules/run.ts
+@@ -184 +184,7 @@
+-  function leg(side:number){
++  // Estimate the hip frame as the motors start to take effect. On
++  // approach keep the swing height, but meet the floor in its own frame.
++  const prediction=val("servo_delay");
++  const frame=mul(small(times(pelvis.angularVelocity,prediction)),pelvis.rotation);
++  const ahead=sum(pelvis.position,times(pelvis.velocity,prediction));
++  const untilt=mul(q,inv(frame));
++  function leg(side:number,final=false){
+@@ -205 +211 @@
+-    const surface=mul(yaw,qx(toe));
++    let surface=mul(yaw,qx(toe));
+@@ -239 +245,18 @@
+-    const ground=sum(requested,times(axis,room));
++    let ground=sum(requested,times(axis,room));
++    if(final) {
++      // Evaluate the lowest corner of this shoe, including toes and heels.
++      const normal=rotate(inv(foot.rotation),v(0,1,0));
++      const gap=actual.y-.0725*Math.abs(normal.x)-.143*Math.abs(normal.z);
++      const near=ease((.018-gap)/.018)*ease((.63-foot.velocity.y)/.64);
++      const contact=near*ease((.50-pace)/.32+run+walk*.35)*(1-closing);
++      // The hip moves even with a planted sole. Solve the stationary
++      // request back in the planner's frame, retaining vertical motion.
++      const planted=sum(centre,rotate(untilt,minus(actual,ahead)));
++      const drift=minus(planted,ground);
++      const gain=contact*val("grip_gain");
++      ground=sum(ground,times(v(drift.x,0,drift.z),gain*
++                    Math.min(1,val("grip_limit")/(Math.hypot(drift.x,drift.z)+1e-8))));
++      const aligned=mul(inv(surface),mul(untilt,foot.rotation));
++      const twist=cap(2*aligned.y*Math.sign(aligned.w),-.042,.042);
++      surface=mul(qy(contact*val("tread_yaw")*twist),surface);
++    }
+@@ -275 +298 @@
+-  const group=[leg(0),leg(1)];
++  const group=[leg(0,true),leg(1,true)];
+--- a/scenes/body/summit/sprint/game.world
++++ b/scenes/body/summit/sprint/game.world
+@@ -250,0 +251,4 @@
++value.servo_delay 0.012
++value.grip_gain 0.34
++value.grip_limit 0.024
++value.tread_yaw 0.60

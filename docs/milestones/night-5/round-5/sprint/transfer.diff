@@ -1,0 +1,19 @@
+--- a/scenes/body/summit/sprint/rules/run.ts
++++ b/scenes/body/summit/sprint/rules/run.ts
+@@ -98 +98,4 @@
+-    const offset=parked(j)?0:((j+n)%2===0?-1:1)*(val("sole")-val("inward"));
++    // A shortening forecast must not move all the lateral support
++    // from one boot to the midpoint when its last millimetre vanishes.
++    const committed=ease((distance(j)+distance(j-1))/val("transfer_width"));
++    const offset=committed*((j+n)%2===0?-1:1)*(val("sole")-val("inward"));
+@@ -122 +125,4 @@
+-  const walk=mix(settling,val("walk"),val("stage_lag"));
++  // A renewed throttle request can reverse the forecast on a single
++  // tick. Carry the balance gains through the loaded half of that step.
++  const walk=Math.max(val("walk")-val("shift_rate")/period,
++                   mix(settling,val("walk"),val("stage_lag")));
+--- a/scenes/body/summit/sprint/game.world
++++ b/scenes/body/summit/sprint/game.world
+@@ -204,0 +205,2 @@
++value.transfer_width 0.062
++value.shift_rate 2.45

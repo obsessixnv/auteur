@@ -1121,3 +1121,20 @@ No new dependency, generator job or director action.
 all 8,822 Linux states and rejected both older Windows logs as
 proof of their file contents. The Linux runner for `8bae425` passed
 22/22. Windows is still building the matching receipt.
+
+## Round 5
+
+### A2 · Brake, then change direction or start again
+
+**Failed after five changes.** `python3 -B docs/milestones/night-5/round-4/sprint/starts.py --jobs 10`
+defines the 161 difficult starts. [Diagnostic runs](night-5/round-5/sprint/)
+held 116, 115, 110, 130 and 132, against 109 at entry.
+*Would taking the best keep me upright?* It prevented the
+[filmed fall](night-5/films/stumble.mp4) but lost balance in five
+other cases. All 13 original restarts exactly three steps after
+braking exceeded the slide limit. Levelling the foot and smoothing
+the forecast helped. At release, a lightly loaded sole can still be
+dragged while its partner arrives. The earlier rule remains in use.
+[0097](../decisions/0097-summit.md), provisional, chosen unattended.
+Omit the experimental patches to undo. No dependency, service job
+or director action.
