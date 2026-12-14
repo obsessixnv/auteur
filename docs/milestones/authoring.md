@@ -323,3 +323,11 @@ For an end-to-end calibration, a 12-second 640×360 synthetic WebM displayed two
 ### Rehearsal cost
 
 A [shared replay](../decisions/0118-trials.md#reusing-a-private-replay) cut the number of native simulations from eight to four on the Slipstream photo and boil cases with three project checks. On one worker the median fell from 23.232 to 7.274 seconds across three interleaved runs per version under varying load. The six reports were identical byte for byte, including both intentional regressions. Three Last Ferry routes with three checks took six native runs instead of twelve and preserved the report. Nine focused tests passed, including checks outside the selected cases and a failed detailed trace. These timings describe two local examples. The matched edit study remains open.
+
+### Slipstream after four keyboard playtests
+
+The first two keyboard sessions exposed the hold behavior and a confusing refill order. On the third HUD, the phrase “replaces your pick” led a new player to think the computer overrode the selected card. The fourth HUD asks the driver to play one card and names the next draw. A persistent NEW badge marks its slot. Card buttons show the actual heat change or a stall, and the pit screen shows the base Nitro rating separately from the current forecast.
+
+The third player won by one and the fourth by eight. Each verified 1,321 states. The fourth understood the score difference, heat and permanent pit upgrade. Draw order, Blue's timing and the Nitro stall still took interpretation. This is a draft for human review.
+
+The two deck tests passed on the revised source. The eight packaged races reproduced all 7,518 states and 5,169 states after checkpoint resumes. The extracted Linux ZIP ran for 115 ticks without development tools. The one-point change to Nitro still broke four routes and the photo-finish project check.

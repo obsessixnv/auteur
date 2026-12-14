@@ -14,6 +14,10 @@ cd projects/slipstream
 
 [Controls](PLAY.md) · Click a card or press A, S, D or F. Use R before the finish to restart. The road moves while you think. Each decision advances the race by one leg.
 
+The number under a card shows its move on the current leg. Subtract Blue’s move to get the change in your lead. At six heat or more, the engine stalls, you move one and your heat resets to two. The pit offers a permanent upgrade. Fitting Nitro costs no heat until you play it.
+
+After a play, the first card in the draw queue fills the empty slot. Look for NEW and the slot letter. The card you played goes to the back of the queue.
+
 ## Try changing one card
 
 The photo finish wins by one point. Reduce Nitro's distance by one and look for the earliest **visible** consequence. Use the same input timings and preserve the original expectation.
