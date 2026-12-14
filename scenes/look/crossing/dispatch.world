@@ -1,0 +1,2948 @@
+# Last train to the pasture. Rebuild with dispatch/stage.py.
+world.gravity 0 -9.81 0
+
+1.body static
+1.shape box 2.572 0.183 2.203
+1.position -15.192 -3.07684 0
+1.model models/varnish-01.gltf
+
+57.body static
+57.shape box 2.229 0.834 0.092
+57.position -16.484 -2.62984 0
+57.model models/cherry-27.gltf
+57.rotation 0 -0.70710678 0 0.70710678
+
+58.body static
+58.shape box 2.194 1.321 0.089
+58.position -16.484 -1.55684 0
+58.model models/ivory-28.gltf
+58.rotation 0 -0.70710678 0 0.70710678
+
+59.body static
+59.shape box 2.227 0.153 0.149
+59.position -16.484 -0.87584 0
+59.model models/cherry-29.gltf
+59.rotation 0 -0.70710678 0 0.70710678
+
+60.body static
+60.shape box 2.259 0.086 0.165
+60.position -16.484 -2.19784 0
+60.model models/varnish-30.gltf
+60.rotation 0 -0.70710678 0 0.70710678
+
+63.body static
+63.shape box 0.712 1.006 0.029
+63.position -16.548 -1.58484 0.47
+63.model models/glass.gltf
+63.rotation 0 -0.70710678 0 0.70710678
+
+64.body static
+64.shape box 0.785 0.043 0.039
+64.position -16.567 -1.23884 0.47
+64.model models/ivory-31.gltf
+64.rotation 0 -0.70710678 0 0.70710678
+
+65.body static
+65.shape box 0.082 1.184 0.114
+65.position -16.535 -1.58084 6.9388939e-18
+65.model models/varnish-32.gltf
+65.rotation 0 -0.70710678 0 0.70710678
+
+66.body static
+66.shape box 2.245 0.04 0.055
+66.position -16.544 -2.95384 6.9388939e-18
+66.model models/brass-33.gltf
+66.rotation 0 -0.70710678 0 0.70710678
+
+67.body static
+67.shape box 2.245 0.04 0.055
+67.position -16.544 -2.28384 6.9388939e-18
+67.model models/brass-33.gltf
+67.rotation 0 -0.70710678 0 0.70710678
+
+68.body static
+68.shape box 2.245 0.04 0.055
+68.position -16.544 -0.92384 6.9388939e-18
+68.model models/brass-33.gltf
+68.rotation 0 -0.70710678 0 0.70710678
+
+78.body static
+78.shape box 0.35 0.35 0.29
+78.position -16.661 -2.56784 0.773
+78.model models/headlight.gltf
+78.rotation 0 -0.70710678 0 0.70710678
+
+79.body static
+79.shape box 0.246 0.246 0.059
+79.position -16.775 -2.56784 0.773
+79.model models/ivory-round-36.gltf
+79.colour 1 0.28235294 0.21568627
+79.rotation 0 -0.70710678 0 0.70710678
+
+80.body static
+80.shape box 0.23 0.23 0.019
+80.position -16.812 -2.56784 0.773
+80.model models/ivory-round-37.gltf
+80.colour 0.81176471 0.13333333 0.25490196
+80.rotation 0 -0.70710678 0 0.70710678
+
+81.body static
+81.shape box 1.045 0.512 0.081
+81.position -16.552 -2.61384 1.3877788e-17
+81.model models/seven-38.gltf
+81.rotation 0 -0.70710678 0 0.70710678
+
+82.body static
+82.shape box 2.465 0.149 0.257
+82.position -16.582 -3.12684 2.7755576e-17
+82.model models/steel-39.gltf
+82.rotation 0 -0.70710678 0 0.70710678
+
+85.body static
+85.shape box 0.148 0.148 0.34
+85.position -16.721 -3.14784 0.82
+85.model models/steel-round-40.gltf
+85.rotation 0 -0.70710678 0 0.70710678
+
+88.body static
+88.shape box 2.536 0.724 0.105
+88.position -15.192 -2.64884 1.1
+88.model models/sunrise-02.gltf
+
+89.body static
+89.shape box 2.556 0.096 0.131
+89.position -15.192 -3.01884 1.1
+89.model models/cherry-03.gltf
+
+90.body static
+90.shape box 2.556 0.117 0.157
+90.position -15.192 -2.24384 1.1
+90.model models/cherry-04.gltf
+
+91.body static
+91.shape box 2.556 0.032 0.175
+91.position -15.192 -2.19284 1.1
+91.model models/brass-05.gltf
+
+92.body static
+92.shape box 2.556 0.047 0.13
+92.position -15.192 -2.15584 1.1
+92.model models/varnish-06.gltf
+
+93.body static
+93.shape box 2.556 1.098 0.088
+93.position -15.192 -1.58884 1.1
+93.model models/ivory-07.gltf
+
+94.body static
+94.shape box 2.556 0.082 0.14
+94.position -15.192 -0.99884 1.1
+94.model models/varnish-08.gltf
+
+95.body static
+95.shape box 2.556 0.155 0.119
+95.position -15.192 -0.90384 1.1
+95.model models/ivory-09.gltf
+
+96.body static
+96.shape box 2.556 0.037 0.157
+96.position -15.192 -0.84284 1.1
+96.model models/cherry-10.gltf
+
+97.body static
+97.shape box 0.087 1.128 0.134
+97.position -16.409 -1.58384 1.112
+97.model models/ivory-11.gltf
+
+98.body static
+98.shape box 0.026 1.128 0.02
+98.position -16.409 -1.58384 1.179
+98.model models/varnish-12.gltf
+
+99.body static
+99.shape box 0.087 1.128 0.134
+99.position -15.597 -1.58384 1.112
+99.model models/ivory-11.gltf
+
+100.body static
+100.shape box 0.026 1.128 0.02
+100.position -15.597 -1.58384 1.179
+100.model models/varnish-12.gltf
+
+101.body static
+101.shape box 0.087 1.128 0.134
+101.position -14.787 -1.58384 1.112
+101.model models/ivory-11.gltf
+
+102.body static
+102.shape box 0.026 1.128 0.02
+102.position -14.787 -1.58384 1.179
+102.model models/varnish-12.gltf
+
+103.body static
+103.shape box 0.087 1.128 0.134
+103.position -13.975 -1.58384 1.112
+103.model models/ivory-11.gltf
+
+104.body static
+104.shape box 0.026 1.128 0.02
+104.position -13.975 -1.58384 1.179
+104.model models/varnish-12.gltf
+
+105.body static
+105.shape box 0.712 1.006 0.029
+105.position -16.002 -1.58684 1.148
+105.model models/glass.gltf
+
+106.body static
+106.shape box 0.745 0.046 0.039
+106.position -16.002 -1.24284 1.173
+106.model models/brass-13.gltf
+
+107.body static
+107.shape box 0.745 0.045 0.047
+107.position -16.002 -1.28184 1.174
+107.model models/ivory-14.gltf
+
+109.body static
+109.shape box 0.248 0.038 0.023
+109.position -16.002 -2.07684 1.183
+109.model models/brass-16.gltf
+
+112.body static
+112.shape box 0.712 1.006 0.029
+112.position -15.192 -1.58684 1.148
+112.model models/glass.gltf
+
+113.body static
+113.shape box 0.745 0.046 0.039
+113.position -15.192 -1.24284 1.173
+113.model models/brass-13.gltf
+
+114.body static
+114.shape box 0.745 0.045 0.047
+114.position -15.192 -1.28184 1.174
+114.model models/ivory-14.gltf
+
+116.body static
+116.shape box 0.248 0.038 0.023
+116.position -15.192 -2.07684 1.183
+116.model models/brass-16.gltf
+
+119.body static
+119.shape box 0.712 1.006 0.029
+119.position -14.382 -1.58684 1.148
+119.model models/glass.gltf
+
+120.body static
+120.shape box 0.745 0.046 0.039
+120.position -14.382 -1.24284 1.173
+120.model models/brass-13.gltf
+
+121.body static
+121.shape box 0.745 0.045 0.047
+121.position -14.382 -1.28184 1.174
+121.model models/ivory-14.gltf
+
+123.body static
+123.shape box 0.248 0.038 0.023
+123.position -14.382 -2.07684 1.183
+123.model models/brass-16.gltf
+
+126.body static
+126.shape box 0.107 0.722 0.047
+126.position -16.403 -2.65784 1.157
+126.model models/cherry-18.gltf
+
+131.body static
+131.shape box 0.107 0.722 0.047
+131.position -13.981 -2.65784 1.157
+131.model models/cherry-18.gltf
+
+136.body static
+136.shape box 2.507 0.071 0.213
+136.position -15.192 -3.12284 1.128
+136.model models/varnish-22.gltf
+
+137.body static
+137.shape box 2.502 0.034 0.023
+137.position -15.192 -3.11484 1.239
+137.model models/brass-23.gltf
+
+138.body static
+138.shape box 1.044 0.084 0.257
+138.position -15.186 -3.30984 1.133
+138.model models/spruce-24.gltf
+
+139.body static
+139.shape box 0.045 0.21 0.062
+139.position -15.604 -3.23584 1.155
+139.model models/steel-25.gltf
+
+141.body static
+141.shape box 0.045 0.21 0.062
+141.position -14.78 -3.23584 1.155
+141.model models/steel-25.gltf
+
+143.body static
+143.shape box 0.052 2.23 2.115
+143.position -13.933 -1.90484 0
+143.model models/varnish-43.gltf
+
+144.body static
+144.shape box 2.521 0.142 0.5
+144.position -15.173 -0.86584 0.851
+144.model models/spruce-42.gltf
+
+145.body static
+145.shape box 2.568 0.092 2.29
+145.position -15.192 -0.81284 0
+145.model models/varnish-44.gltf
+
+154.body static
+154.shape box 0.736 0.102 0.089
+154.position -16.342 -3.50184 0.897
+154.model models/steel-45.gltf
+154.rotation 0 0 -0.70710678 0.70710678
+
+155.body static
+155.shape box 1.684874 0.092 0.084
+155.position -15.5615 -3.52034 0.897
+155.model models/steel-46.gltf
+155.rotation 0 0 0.22186613 0.97507714
+
+156.body static
+156.shape box 0.337 0.118 0.11
+156.position -15.192 -3.31534 0.897
+156.model models/steel-47.gltf
+156.rotation 0 0 0.70710678 0.70710678
+
+157.body static
+157.shape box 1.378818 0.138 0.111
+157.position -14.7185 -3.33434 0.897
+157.model models/steel-48.gltf
+157.rotation 0 0 0.12314341 0.99238889
+
+158.body static
+158.shape box 2.523 0.083 0.237
+158.position -15.176 -3.17184 0.897
+158.model models/steel-49.gltf
+
+162.body static
+162.shape box 2.6 0.33 2.49
+162.position -15.192 -0.74584 0
+162.model models/roof.gltf
+
+163.body static
+163.shape box 0.039 0.33 2.49
+163.position -16.421 -0.72384 0
+163.model models/seam.gltf
+163.colour 0.76470588 0.87058824 0.86666667
+
+164.body static
+164.shape box 0.039 0.33 2.49
+164.position -15.815 -0.72384 0
+164.model models/seam.gltf
+164.colour 0.76470588 0.87058824 0.86666667
+
+165.body static
+165.shape box 0.039 0.33 2.49
+165.position -15.181 -0.72384 0
+165.model models/seam.gltf
+165.colour 0.76470588 0.87058824 0.86666667
+
+166.body static
+166.shape box 0.039 0.33 2.49
+166.position -14.552 -0.72384 0
+166.model models/seam.gltf
+166.colour 0.76470588 0.87058824 0.86666667
+
+167.body static
+167.shape box 0.039 0.33 2.49
+167.position -13.959 -0.72384 0
+167.model models/seam.gltf
+167.colour 0.76470588 0.87058824 0.86666667
+
+170.body static
+170.shape box 0.268 0.268 0.197
+170.position -15.192 -0.46984 0
+170.model models/steel-round-52.gltf
+170.rotation 0.70710678 0 0 0.70710678
+
+171.body static
+171.shape box 0.39 0.39 0.049
+171.position -15.192 -0.36584 0
+171.model models/copper-round-53.gltf
+171.rotation 0.70710678 0 0 0.70710678
+
+172.body static
+172.shape box 2.572 0.183 2.203
+172.position -12.6 -2.377 0
+172.model models/varnish-01.gltf
+
+228.body static
+228.shape box 0.052 2.23 2.115
+228.position -13.859 -1.205 0
+228.model models/varnish-43.gltf
+
+230.body static
+230.shape box 2.536 0.724 0.105
+230.position -12.6 -1.949 1.1
+230.model models/lettering-54.gltf
+
+231.body static
+231.shape box 2.556 0.096 0.131
+231.position -12.6 -2.319 1.1
+231.model models/cherry-03.gltf
+
+232.body static
+232.shape box 2.556 0.117 0.157
+232.position -12.6 -1.544 1.1
+232.model models/cherry-04.gltf
+
+233.body static
+233.shape box 2.556 0.032 0.175
+233.position -12.6 -1.493 1.1
+233.model models/brass-05.gltf
+
+234.body static
+234.shape box 2.556 0.047 0.13
+234.position -12.6 -1.456 1.1
+234.model models/varnish-06.gltf
+
+235.body static
+235.shape box 2.556 1.098 0.088
+235.position -12.6 -0.889 1.1
+235.model models/ivory-07.gltf
+
+236.body static
+236.shape box 2.556 0.082 0.14
+236.position -12.6 -0.299 1.1
+236.model models/varnish-08.gltf
+
+237.body static
+237.shape box 2.556 0.155 0.119
+237.position -12.6 -0.204 1.1
+237.model models/ivory-09.gltf
+
+238.body static
+238.shape box 2.556 0.037 0.157
+238.position -12.6 -0.143 1.1
+238.model models/cherry-10.gltf
+
+239.body static
+239.shape box 0.087 1.128 0.134
+239.position -13.817 -0.884 1.112
+239.model models/ivory-11.gltf
+
+240.body static
+240.shape box 0.026 1.128 0.02
+240.position -13.817 -0.884 1.179
+240.model models/varnish-12.gltf
+
+241.body static
+241.shape box 0.087 1.128 0.134
+241.position -13.005 -0.884 1.112
+241.model models/ivory-11.gltf
+
+242.body static
+242.shape box 0.026 1.128 0.02
+242.position -13.005 -0.884 1.179
+242.model models/varnish-12.gltf
+
+243.body static
+243.shape box 0.087 1.128 0.134
+243.position -12.195 -0.884 1.112
+243.model models/ivory-11.gltf
+
+244.body static
+244.shape box 0.026 1.128 0.02
+244.position -12.195 -0.884 1.179
+244.model models/varnish-12.gltf
+
+245.body static
+245.shape box 0.087 1.128 0.134
+245.position -11.383 -0.884 1.112
+245.model models/ivory-11.gltf
+
+246.body static
+246.shape box 0.026 1.128 0.02
+246.position -11.383 -0.884 1.179
+246.model models/varnish-12.gltf
+
+247.body static
+247.shape box 0.712 1.006 0.029
+247.position -13.41 -0.887 1.148
+247.model models/glass.gltf
+
+248.body static
+248.shape box 0.745 0.046 0.039
+248.position -13.41 -0.543 1.173
+248.model models/brass-13.gltf
+
+249.body static
+249.shape box 0.745 0.045 0.047
+249.position -13.41 -0.582 1.174
+249.model models/ivory-14.gltf
+
+251.body static
+251.shape box 0.248 0.038 0.023
+251.position -13.41 -1.377 1.183
+251.model models/brass-16.gltf
+
+254.body static
+254.shape box 0.712 1.006 0.029
+254.position -12.6 -0.887 1.148
+254.model models/glass.gltf
+
+255.body static
+255.shape box 0.745 0.046 0.039
+255.position -12.6 -0.543 1.173
+255.model models/brass-13.gltf
+
+256.body static
+256.shape box 0.745 0.045 0.047
+256.position -12.6 -0.582 1.174
+256.model models/ivory-14.gltf
+
+258.body static
+258.shape box 0.248 0.038 0.023
+258.position -12.6 -1.377 1.183
+258.model models/brass-16.gltf
+
+261.body static
+261.shape box 0.712 1.006 0.029
+261.position -11.79 -0.887 1.148
+261.model models/glass.gltf
+
+262.body static
+262.shape box 0.745 0.046 0.039
+262.position -11.79 -0.543 1.173
+262.model models/brass-13.gltf
+
+263.body static
+263.shape box 0.745 0.045 0.047
+263.position -11.79 -0.582 1.174
+263.model models/ivory-14.gltf
+
+265.body static
+265.shape box 0.248 0.038 0.023
+265.position -11.79 -1.377 1.183
+265.model models/brass-16.gltf
+
+268.body static
+268.shape box 0.107 0.722 0.047
+268.position -13.811 -1.958 1.157
+268.model models/cherry-18.gltf
+
+273.body static
+273.shape box 0.107 0.722 0.047
+273.position -11.389 -1.958 1.157
+273.model models/cherry-18.gltf
+
+278.body static
+278.shape box 2.507 0.071 0.213
+278.position -12.6 -2.423 1.128
+278.model models/varnish-22.gltf
+
+279.body static
+279.shape box 2.502 0.034 0.023
+279.position -12.6 -2.415 1.239
+279.model models/brass-23.gltf
+
+280.body static
+280.shape box 1.044 0.084 0.257
+280.position -12.594 -2.61 1.133
+280.model models/spruce-24.gltf
+
+281.body static
+281.shape box 0.045 0.21 0.062
+281.position -13.012 -2.536 1.155
+281.model models/steel-25.gltf
+
+283.body static
+283.shape box 0.045 0.21 0.062
+283.position -12.188 -2.536 1.155
+283.model models/steel-25.gltf
+
+285.body static
+285.shape box 0.052 2.23 2.115
+285.position -11.341 -1.205 0
+285.model models/varnish-43.gltf
+
+286.body static
+286.shape box 2.521 0.142 0.5
+286.position -12.581 -0.166 0.851
+286.model models/spruce-42.gltf
+
+287.body static
+287.shape box 2.568 0.092 2.29
+287.position -12.6 -0.113 0
+287.model models/varnish-44.gltf
+
+296.body static
+296.shape box 0.736 0.102 0.089
+296.position -13.75 -2.802 0.897
+296.model models/steel-45.gltf
+296.rotation 0 0 -0.70710678 0.70710678
+
+297.body static
+297.shape box 1.684874 0.092 0.084
+297.position -12.9695 -2.8205 0.897
+297.model models/steel-46.gltf
+297.rotation 0 0 0.22186613 0.97507714
+
+298.body static
+298.shape box 0.337 0.118 0.11
+298.position -12.6 -2.6155 0.897
+298.model models/steel-47.gltf
+298.rotation 0 0 0.70710678 0.70710678
+
+299.body static
+299.shape box 1.378818 0.138 0.111
+299.position -12.1265 -2.6345 0.897
+299.model models/steel-48.gltf
+299.rotation 0 0 0.12314341 0.99238889
+
+300.body static
+300.shape box 2.523 0.083 0.237
+300.position -12.584 -2.472 0.897
+300.model models/steel-49.gltf
+
+304.body static
+304.shape box 2.6 0.33 2.49
+304.position -12.6 -0.046 0
+304.model models/roof.gltf
+
+305.body static
+305.shape box 0.039 0.33 2.49
+305.position -13.829 -0.024 0
+305.model models/seam.gltf
+305.colour 0.76470588 0.87058824 0.86666667
+
+306.body static
+306.shape box 0.039 0.33 2.49
+306.position -13.223 -0.024 0
+306.model models/seam.gltf
+306.colour 0.76470588 0.87058824 0.86666667
+
+307.body static
+307.shape box 0.039 0.33 2.49
+307.position -12.589 -0.024 0
+307.model models/seam.gltf
+307.colour 0.76470588 0.87058824 0.86666667
+
+308.body static
+308.shape box 0.039 0.33 2.49
+308.position -11.96 -0.024 0
+308.model models/seam.gltf
+308.colour 0.76470588 0.87058824 0.86666667
+
+309.body static
+309.shape box 0.039 0.33 2.49
+309.position -11.367 -0.024 0
+309.model models/seam.gltf
+309.colour 0.76470588 0.87058824 0.86666667
+
+312.body static
+312.shape box 0.268 0.268 0.197
+312.position -12.6 0.23 0
+312.model models/steel-round-52.gltf
+312.rotation 0.70710678 0 0 0.70710678
+
+313.body static
+313.shape box 0.39 0.39 0.049
+313.position -12.6 0.334 0
+313.model models/copper-round-53.gltf
+313.rotation 0.70710678 0 0 0.70710678
+
+314.body static
+314.shape box 2.572 0.183 2.203
+314.position -10.008 -1.67716 0
+314.model models/varnish-01.gltf
+
+370.body static
+370.shape box 0.052 2.23 2.115
+370.position -11.267 -0.50516 0
+370.model models/varnish-43.gltf
+
+372.body static
+372.shape box 2.536 0.724 0.105
+372.position -10.008 -1.24916 1.1
+372.model models/seven-55.gltf
+
+373.body static
+373.shape box 2.556 0.096 0.131
+373.position -10.008 -1.61916 1.1
+373.model models/cherry-03.gltf
+
+374.body static
+374.shape box 2.556 0.117 0.157
+374.position -10.008 -0.84416 1.1
+374.model models/cherry-04.gltf
+
+375.body static
+375.shape box 2.556 0.032 0.175
+375.position -10.008 -0.79316 1.1
+375.model models/brass-05.gltf
+
+376.body static
+376.shape box 2.556 0.047 0.13
+376.position -10.008 -0.75616 1.1
+376.model models/varnish-06.gltf
+
+377.body static
+377.shape box 2.556 1.098 0.088
+377.position -10.008 -0.18916 1.1
+377.model models/ivory-07.gltf
+
+378.body static
+378.shape box 2.556 0.082 0.14
+378.position -10.008 0.40084 1.1
+378.model models/varnish-08.gltf
+
+379.body static
+379.shape box 2.556 0.155 0.119
+379.position -10.008 0.49584 1.1
+379.model models/ivory-09.gltf
+
+380.body static
+380.shape box 2.556 0.037 0.157
+380.position -10.008 0.55684 1.1
+380.model models/cherry-10.gltf
+
+381.body static
+381.shape box 0.087 1.128 0.134
+381.position -11.225 -0.18416 1.112
+381.model models/ivory-11.gltf
+
+382.body static
+382.shape box 0.026 1.128 0.02
+382.position -11.225 -0.18416 1.179
+382.model models/varnish-12.gltf
+
+383.body static
+383.shape box 0.087 1.128 0.134
+383.position -10.413 -0.18416 1.112
+383.model models/ivory-11.gltf
+
+384.body static
+384.shape box 0.026 1.128 0.02
+384.position -10.413 -0.18416 1.179
+384.model models/varnish-12.gltf
+
+385.body static
+385.shape box 0.087 1.128 0.134
+385.position -9.603 -0.18416 1.112
+385.model models/ivory-11.gltf
+
+386.body static
+386.shape box 0.026 1.128 0.02
+386.position -9.603 -0.18416 1.179
+386.model models/varnish-12.gltf
+
+387.body static
+387.shape box 0.087 1.128 0.134
+387.position -8.791 -0.18416 1.112
+387.model models/ivory-11.gltf
+
+388.body static
+388.shape box 0.026 1.128 0.02
+388.position -8.791 -0.18416 1.179
+388.model models/varnish-12.gltf
+
+389.body static
+389.shape box 0.712 1.006 0.029
+389.position -10.818 -0.18716 1.148
+389.model models/glass.gltf
+
+390.body static
+390.shape box 0.745 0.046 0.039
+390.position -10.818 0.15684 1.173
+390.model models/brass-13.gltf
+
+391.body static
+391.shape box 0.745 0.045 0.047
+391.position -10.818 0.11784 1.174
+391.model models/ivory-14.gltf
+
+393.body static
+393.shape box 0.248 0.038 0.023
+393.position -10.818 -0.67716 1.183
+393.model models/brass-16.gltf
+
+396.body static
+396.shape box 0.712 1.006 0.029
+396.position -10.008 -0.18716 1.148
+396.model models/glass.gltf
+
+397.body static
+397.shape box 0.745 0.046 0.039
+397.position -10.008 0.15684 1.173
+397.model models/brass-13.gltf
+
+398.body static
+398.shape box 0.745 0.045 0.047
+398.position -10.008 0.11784 1.174
+398.model models/ivory-14.gltf
+
+400.body static
+400.shape box 0.248 0.038 0.023
+400.position -10.008 -0.67716 1.183
+400.model models/brass-16.gltf
+
+403.body static
+403.shape box 0.712 1.006 0.029
+403.position -9.198 -0.18716 1.148
+403.model models/glass.gltf
+
+404.body static
+404.shape box 0.745 0.046 0.039
+404.position -9.198 0.15684 1.173
+404.model models/brass-13.gltf
+
+405.body static
+405.shape box 0.745 0.045 0.047
+405.position -9.198 0.11784 1.174
+405.model models/ivory-14.gltf
+
+407.body static
+407.shape box 0.248 0.038 0.023
+407.position -9.198 -0.67716 1.183
+407.model models/brass-16.gltf
+
+410.body static
+410.shape box 0.107 0.722 0.047
+410.position -11.219 -1.25816 1.157
+410.model models/cherry-18.gltf
+
+415.body static
+415.shape box 0.107 0.722 0.047
+415.position -8.797 -1.25816 1.157
+415.model models/cherry-18.gltf
+
+420.body static
+420.shape box 2.507 0.071 0.213
+420.position -10.008 -1.72316 1.128
+420.model models/varnish-22.gltf
+
+421.body static
+421.shape box 2.502 0.034 0.023
+421.position -10.008 -1.71516 1.239
+421.model models/brass-23.gltf
+
+422.body static
+422.shape box 1.044 0.084 0.257
+422.position -10.002 -1.91016 1.133
+422.model models/spruce-24.gltf
+
+423.body static
+423.shape box 0.045 0.21 0.062
+423.position -10.42 -1.83616 1.155
+423.model models/steel-25.gltf
+
+425.body static
+425.shape box 0.045 0.21 0.062
+425.position -9.596 -1.83616 1.155
+425.model models/steel-25.gltf
+
+427.body static
+427.shape box 2.229 0.834 0.092
+427.position -8.716 -1.23016 0
+427.model models/cherry-27.gltf
+427.rotation 0 0.70710678 0 0.70710678
+
+428.body static
+428.shape box 2.194 1.321 0.089
+428.position -8.716 -0.15716 0
+428.model models/ivory-28.gltf
+428.rotation 0 0.70710678 0 0.70710678
+
+429.body static
+429.shape box 2.227 0.153 0.149
+429.position -8.716 0.52384 0
+429.model models/cherry-29.gltf
+429.rotation 0 0.70710678 0 0.70710678
+
+430.body static
+430.shape box 2.259 0.086 0.165
+430.position -8.716 -0.79816 0
+430.model models/varnish-30.gltf
+430.rotation 0 0.70710678 0 0.70710678
+
+431.body static
+431.shape box 0.712 1.006 0.029
+431.position -8.652 -0.18516 0.47
+431.model models/glass.gltf
+431.rotation 0 0.70710678 0 0.70710678
+
+432.body static
+432.shape box 0.785 0.043 0.039
+432.position -8.633 0.16084 0.47
+432.model models/ivory-31.gltf
+432.rotation 0 0.70710678 0 0.70710678
+
+435.body static
+435.shape box 0.082 1.184 0.114
+435.position -8.665 -0.18116 6.9388939e-18
+435.model models/varnish-32.gltf
+435.rotation 0 0.70710678 0 0.70710678
+
+436.body static
+436.shape box 2.245 0.04 0.055
+436.position -8.656 -1.55416 6.9388939e-18
+436.model models/brass-33.gltf
+436.rotation 0 0.70710678 0 0.70710678
+
+437.body static
+437.shape box 2.245 0.04 0.055
+437.position -8.656 -0.88416 6.9388939e-18
+437.model models/brass-33.gltf
+437.rotation 0 0.70710678 0 0.70710678
+
+438.body static
+438.shape box 2.245 0.04 0.055
+438.position -8.656 0.47584 6.9388939e-18
+438.model models/brass-33.gltf
+438.rotation 0 0.70710678 0 0.70710678
+
+442.body static
+442.shape box 0.35 0.35 0.29
+442.position -8.539 -1.16816 0.773
+442.model models/headlight.gltf
+442.rotation 0 0.70710678 0 0.70710678
+
+443.body static
+443.shape box 0.246 0.246 0.059
+443.position -8.425 -1.16816 0.773
+443.model models/ivory-round-36.gltf
+443.colour 1 0.94901961 0.81176471
+443.rotation 0 0.70710678 0 0.70710678
+
+444.body static
+444.shape box 0.23 0.23 0.019
+444.position -8.388 -1.16816 0.773
+444.model models/ivory-round-37.gltf
+444.colour 1 0.99215686 0.9372549
+444.rotation 0 0.70710678 0 0.70710678
+
+451.body static
+451.shape box 1.045 0.512 0.081
+451.position -8.648 -1.21416 1.3877788e-17
+451.model models/seven-38.gltf
+451.rotation 0 0.70710678 0 0.70710678
+
+452.body static
+452.shape box 2.465 0.149 0.257
+452.position -8.618 -1.72716 2.7755576e-17
+452.model models/steel-39.gltf
+452.rotation 0 0.70710678 0 0.70710678
+
+453.body static
+453.shape box 0.148 0.148 0.34
+453.position -8.479 -1.74816 0.82
+453.model models/steel-round-40.gltf
+453.rotation 0 0.70710678 0 0.70710678
+
+457.body static
+457.shape box 2.521 0.142 0.5
+457.position -9.989 0.53384 0.851
+457.model models/spruce-42.gltf
+
+458.body static
+458.shape box 2.568 0.092 2.29
+458.position -10.008 0.58684 0
+458.model models/varnish-44.gltf
+
+467.body static
+467.shape box 0.736 0.102 0.089
+467.position -11.158 -2.10216 0.897
+467.model models/steel-45.gltf
+467.rotation 0 0 -0.70710678 0.70710678
+
+468.body static
+468.shape box 1.684874 0.092 0.084
+468.position -10.3775 -2.12066 0.897
+468.model models/steel-46.gltf
+468.rotation 0 0 0.22186613 0.97507714
+
+469.body static
+469.shape box 0.337 0.118 0.11
+469.position -10.008 -1.91566 0.897
+469.model models/steel-47.gltf
+469.rotation 0 0 0.70710678 0.70710678
+
+470.body static
+470.shape box 1.378818 0.138 0.111
+470.position -9.5345 -1.93466 0.897
+470.model models/steel-48.gltf
+470.rotation 0 0 0.12314341 0.99238889
+
+471.body static
+471.shape box 2.523 0.083 0.237
+471.position -9.992 -1.77216 0.897
+471.model models/steel-49.gltf
+
+475.body static
+475.shape box 2.6 0.33 2.49
+475.position -10.008 0.65384 0
+475.model models/roof.gltf
+
+476.body static
+476.shape box 0.039 0.33 2.49
+476.position -11.237 0.67584 0
+476.model models/seam.gltf
+476.colour 0.76470588 0.87058824 0.86666667
+
+477.body static
+477.shape box 0.039 0.33 2.49
+477.position -10.631 0.67584 0
+477.model models/seam.gltf
+477.colour 0.76470588 0.87058824 0.86666667
+
+478.body static
+478.shape box 0.039 0.33 2.49
+478.position -9.997 0.67584 0
+478.model models/seam.gltf
+478.colour 0.76470588 0.87058824 0.86666667
+
+479.body static
+479.shape box 0.039 0.33 2.49
+479.position -9.368 0.67584 0
+479.model models/seam.gltf
+479.colour 0.76470588 0.87058824 0.86666667
+
+480.body static
+480.shape box 0.039 0.33 2.49
+480.position -8.775 0.67584 0
+480.model models/seam.gltf
+480.colour 0.76470588 0.87058824 0.86666667
+
+483.body static
+483.shape box 0.268 0.268 0.197
+483.position -10.008 0.92984 0
+483.model models/steel-round-52.gltf
+483.rotation 0.70710678 0 0 0.70710678
+
+484.body static
+484.shape box 0.39 0.39 0.049
+484.position -10.008 1.03384 0
+484.model models/copper-round-53.gltf
+484.rotation 0.70710678 0 0 0.70710678
+
+487.body static
+487.shape box 8.252 0.225 0.153
+487.position -12.742063 -2.8758412 0.663
+487.model models/steel-56.gltf
+487.rotation 0 0 0.13147418 0.9913196
+
+488.body static
+488.shape box 8.208 0.043 0.113
+488.position -12.772039 -2.7648168 0.82
+488.model models/cherry-57.gltf
+488.rotation 0 0 0.13147418 0.9913196
+
+489.body static
+489.shape box 7.63 0.37 1.122
+489.position -12.727726 -2.9289397 0
+489.model models/steel-58.gltf
+489.colour 0.50196078 0.49019608 0.47843137
+489.rotation 0 0 0.13147418 0.9913196
+
+490.body static
+490.shape box 6.788 0.178 0.657
+490.position -12.677678 -3.1143021 0
+490.model models/steel-59.gltf
+490.rotation 0 0 0.13147418 0.9913196
+
+491.body static
+491.shape box 0.465 0.178 0.099
+491.position -9.927895 -2.5531272 0
+491.model models/steel-60.gltf
+491.rotation 0 0 0.13147418 0.9913196
+
+492.body static
+492.shape box 0.518 0.058 0.132
+492.position -9.9065204 -2.6322924 0
+492.model models/brass-61.gltf
+492.rotation 0 0 0.13147418 0.9913196
+
+500.body static
+500.shape box 0.143 0.311 0.071
+500.position -15.677541 -3.7792517 0.95
+500.model models/steel-63.gltf
+500.rotation 0 0 0.13147418 0.9913196
+
+501.body static
+501.shape box 0.476 0.033 0.122
+501.position -15.709863 -3.6595385 0.95
+501.model models/rail-64.gltf
+501.colour 0.65098039 0.54509804 0.4627451
+501.rotation 0 0 0.13147418 0.9913196
+
+502.body static
+502.shape box 0.604 0.033 0.122
+502.position -15.719508 -3.6238176 0.95
+502.model models/rail-65.gltf
+502.colour 0.65098039 0.54509804 0.4627451
+502.rotation 0 0 0.13147418 0.9913196
+
+503.body static
+503.shape box 0.732 0.033 0.122
+503.position -15.729152 -3.5880967 0.95
+503.model models/rail-66.gltf
+503.colour 0.65098039 0.54509804 0.4627451
+503.rotation 0 0 0.13147418 0.9913196
+
+504.body static
+504.shape box 0.208 0.208 0.094
+504.position -15.646 -3.8960686 0.95
+504.model models/steel-round-67.gltf
+504.rotation 0 0 0.13147418 0.9913196
+
+513.body static
+513.shape box 0.143 0.311 0.071
+513.position -13.709541 -3.2478917 0.95
+513.model models/steel-63.gltf
+513.rotation 0 0 0.13147418 0.9913196
+
+514.body static
+514.shape box 0.476 0.033 0.122
+514.position -13.741863 -3.1281785 0.95
+514.model models/rail-64.gltf
+514.colour 0.65098039 0.54509804 0.4627451
+514.rotation 0 0 0.13147418 0.9913196
+
+515.body static
+515.shape box 0.604 0.033 0.122
+515.position -13.751508 -3.0924576 0.95
+515.model models/rail-65.gltf
+515.colour 0.65098039 0.54509804 0.4627451
+515.rotation 0 0 0.13147418 0.9913196
+
+516.body static
+516.shape box 0.732 0.033 0.122
+516.position -13.761152 -3.0567367 0.95
+516.model models/rail-66.gltf
+516.colour 0.65098039 0.54509804 0.4627451
+516.rotation 0 0 0.13147418 0.9913196
+
+517.body static
+517.shape box 0.208 0.208 0.094
+517.position -13.678 -3.3647086 0.95
+517.model models/steel-round-67.gltf
+517.rotation 0 0 0.13147418 0.9913196
+
+526.body static
+526.shape box 0.143 0.311 0.071
+526.position -11.553541 -2.6657717 0.95
+526.model models/steel-63.gltf
+526.rotation 0 0 0.13147418 0.9913196
+
+527.body static
+527.shape box 0.476 0.033 0.122
+527.position -11.585863 -2.5460585 0.95
+527.model models/rail-64.gltf
+527.colour 0.65098039 0.54509804 0.4627451
+527.rotation 0 0 0.13147418 0.9913196
+
+528.body static
+528.shape box 0.604 0.033 0.122
+528.position -11.595508 -2.5103376 0.95
+528.model models/rail-65.gltf
+528.colour 0.65098039 0.54509804 0.4627451
+528.rotation 0 0 0.13147418 0.9913196
+
+529.body static
+529.shape box 0.732 0.033 0.122
+529.position -11.605152 -2.4746167 0.95
+529.model models/rail-66.gltf
+529.colour 0.65098039 0.54509804 0.4627451
+529.rotation 0 0 0.13147418 0.9913196
+
+530.body static
+530.shape box 0.208 0.208 0.094
+530.position -11.522 -2.7825886 0.95
+530.model models/steel-round-67.gltf
+530.rotation 0 0 0.13147418 0.9913196
+
+539.body static
+539.shape box 0.143 0.311 0.071
+539.position -9.5855406 -2.1344117 0.95
+539.model models/steel-63.gltf
+539.rotation 0 0 0.13147418 0.9913196
+
+540.body static
+540.shape box 0.476 0.033 0.122
+540.position -9.6178631 -2.0146985 0.95
+540.model models/rail-64.gltf
+540.colour 0.65098039 0.54509804 0.4627451
+540.rotation 0 0 0.13147418 0.9913196
+
+541.body static
+541.shape box 0.604 0.033 0.122
+541.position -9.6275078 -1.9789776 0.95
+541.model models/rail-65.gltf
+541.colour 0.65098039 0.54509804 0.4627451
+541.rotation 0 0 0.13147418 0.9913196
+
+542.body static
+542.shape box 0.732 0.033 0.122
+542.position -9.6371524 -1.9432567 0.95
+542.model models/rail-66.gltf
+542.colour 0.65098039 0.54509804 0.4627451
+542.rotation 0 0 0.13147418 0.9913196
+
+543.body static
+543.shape box 0.208 0.208 0.094
+543.position -9.554 -2.2512286 0.95
+543.model models/steel-round-67.gltf
+543.rotation 0 0 0.13147418 0.9913196
+
+545.body static
+545.shape box 0.712 0.712 0.212
+545.position -15.646 -3.8960686 0.824
+545.model models/wheel.gltf
+
+547.body static
+547.shape box 0.712 0.712 0.212
+547.position -13.678 -3.3647086 0.824
+547.model models/wheel.gltf
+
+549.body static
+549.shape box 0.712 0.712 0.212
+549.position -11.522 -2.7825886 0.824
+549.model models/wheel.gltf
+
+551.body static
+551.shape box 0.712 0.712 0.212
+551.position -9.554 -2.2512286 0.824
+551.model models/wheel.gltf
+
+562.body static
+562.shape box 87.984 0.066 0.094
+562.position 0.0086019731 -0.03185916 0.824
+562.model models/rail-69.gltf
+562.rotation 0 0 0.13147418 0.9913196
+
+563.body static
+563.shape box 87.984 0.09 0.047
+563.position 0.027891246 -0.10330091 0.824
+563.model models/steel-70.gltf
+563.rotation 0 0 0.13147418 0.9913196
+
+564.body static
+564.shape box 87.984 0.032 0.141
+564.position 0.043270531 -0.16026123 0.824
+564.model models/steel-71.gltf
+564.rotation 0 0 0.13147418 0.9913196
+
+565.body static
+565.shape box 87.984 0.209 0.242
+565.position 0.12407695 -0.45954424 1.05
+565.model models/steel-72.gltf
+565.rotation 0 0 0.13147418 0.9913196
+
+566.body static
+566.shape box 87.984 0.04 0.029
+566.position 0.1159963 -0.42961594 1.169
+566.model models/rail-73.gltf
+566.colour 0.43137255 0.58823529 0.61176471
+566.rotation 0 0 0.13147418 0.9913196
+
+567.body static
+567.shape box 87.984 0.047 0.294
+567.position 0.15092553 -0.55898344 1.05
+567.model models/steel-74.gltf
+567.colour 0.87058824 0.6 0.33333333
+567.rotation 0 0 0.13147418 0.9913196
+
+568.body static
+568.shape box 87.984 0.209 0.242
+568.position 0.44052529 -1.6315751 1.05
+568.model models/steel-72.gltf
+568.rotation 0 0 0.13147418 0.9913196
+
+569.body static
+569.shape box 87.984 0.04 0.029
+569.position 0.43244465 -1.6016468 1.169
+569.model models/rail-73.gltf
+569.colour 0.43137255 0.58823529 0.61176471
+569.rotation 0 0 0.13147418 0.9913196
+
+570.body static
+570.shape box 87.984 0.047 0.294
+570.position 0.46737387 -1.7310143 1.05
+570.model models/steel-74.gltf
+570.colour 0.87058824 0.6 0.33333333
+570.rotation 0 0 0.13147418 0.9913196
+
+571.body static
+571.shape box 0.058 0.058 87.984
+571.position -0.0036493219 0.013516007 0
+571.model models/rail-round-75.gltf
+571.colour 0.56470588 0.45098039 0.34509804
+571.rotation -0.092966281 0.70096881 0.092966281 0.70096881
+
+649.body static
+649.shape box 0.245 0.201 2.573
+649.position -11.959986 -3.5212945 0
+649.model models/spruce-76.gltf
+649.colour 0.89411765 0.80784314 0.72156863
+649.rotation 0 0 0.13147418 0.9913196
+
+650.body static
+650.shape box 0.245 0.201 2.573
+650.position -11.488085 -3.393881 0
+650.model models/spruce-76.gltf
+650.colour 0.83921569 0.71764706 0.64705882
+650.rotation 0 0 0.13147418 0.9913196
+
+651.body static
+651.shape box 0.245 0.201 2.573
+651.position -11.016183 -3.2664675 0
+651.model models/spruce-76.gltf
+651.colour 0.91764706 0.84313725 0.81568627
+651.rotation 0 0 0.13147418 0.9913196
+
+652.body static
+652.shape box 0.172 0.172 0.375
+652.position -11.064146 -3.0888286 0
+652.model models/steel-round-77.gltf
+652.rotation 0 0 0.13147418 0.9913196
+
+653.body static
+653.shape box 0.245 0.201 2.573
+653.position -10.544281 -3.139054 0
+653.model models/spruce-76.gltf
+653.colour 0.84313725 0.80392157 0.77647059
+653.rotation 0 0 0.13147418 0.9913196
+
+654.body static
+654.shape box 0.245 0.201 2.573
+654.position -10.07238 -3.0116406 0
+654.model models/spruce-76.gltf
+654.colour 0.89411765 0.80784314 0.72156863
+654.rotation 0 0 0.13147418 0.9913196
+
+655.body static
+655.shape box 0.245 0.201 2.573
+655.position -9.6004778 -2.8842271 0
+655.model models/spruce-76.gltf
+655.colour 0.83921569 0.71764706 0.64705882
+655.rotation 0 0 0.13147418 0.9913196
+
+656.body static
+656.shape box 0.245 0.201 2.573
+656.position -9.1285761 -2.7568136 0
+656.model models/spruce-76.gltf
+656.colour 0.91764706 0.84313725 0.81568627
+656.rotation 0 0 0.13147418 0.9913196
+
+657.body static
+657.shape box 0.245 0.201 2.573
+657.position -8.6566743 -2.6294002 0
+657.model models/spruce-76.gltf
+657.colour 0.84313725 0.80392157 0.77647059
+657.rotation 0 0 0.13147418 0.9913196
+
+658.body static
+658.shape box 0.172 0.172 0.375
+658.position -8.7046369 -2.4517612 0
+658.model models/steel-round-77.gltf
+658.rotation 0 0 0.13147418 0.9913196
+
+659.body static
+659.shape box 0.245 0.201 2.573
+659.position -8.1847726 -2.5019867 0
+659.model models/spruce-76.gltf
+659.colour 0.89411765 0.80784314 0.72156863
+659.rotation 0 0 0.13147418 0.9913196
+
+660.body static
+660.shape box 0.245 0.201 2.573
+660.position -7.7128709 -2.3745732 0
+660.model models/spruce-76.gltf
+660.colour 0.83921569 0.71764706 0.64705882
+660.rotation 0 0 0.13147418 0.9913196
+
+661.body static
+661.shape box 0.245 0.201 2.573
+661.position -7.2409691 -2.2471598 0
+661.model models/spruce-76.gltf
+661.colour 0.91764706 0.84313725 0.81568627
+661.rotation 0 0 0.13147418 0.9913196
+
+662.body static
+662.shape box 0.245 0.201 2.573
+662.position -6.7690674 -2.1197463 0
+662.model models/spruce-76.gltf
+662.colour 0.84313725 0.80392157 0.77647059
+662.rotation 0 0 0.13147418 0.9913196
+
+663.body static
+663.shape box 0.245 0.201 2.573
+663.position -6.2971657 -1.9923328 0
+663.model models/spruce-76.gltf
+663.colour 0.89411765 0.80784314 0.72156863
+663.rotation 0 0 0.13147418 0.9913196
+
+664.body static
+664.shape box 0.172 0.172 0.375
+664.position -6.3451282 -1.8146939 0
+664.model models/steel-round-77.gltf
+664.rotation 0 0 0.13147418 0.9913196
+
+665.body static
+665.shape box 0.245 0.201 2.573
+665.position -5.8252639 -1.8649194 0
+665.model models/spruce-76.gltf
+665.colour 0.83921569 0.71764706 0.64705882
+665.rotation 0 0 0.13147418 0.9913196
+
+666.body static
+666.shape box 0.245 0.201 2.573
+666.position -5.3533622 -1.7375059 0
+666.model models/spruce-76.gltf
+666.colour 0.91764706 0.84313725 0.81568627
+666.rotation 0 0 0.13147418 0.9913196
+
+667.body static
+667.shape box 0.245 0.201 2.573
+667.position -4.8814605 -1.6100924 0
+667.model models/spruce-76.gltf
+667.colour 0.84313725 0.80392157 0.77647059
+667.rotation 0 0 0.13147418 0.9913196
+
+668.body static
+668.shape box 0.245 0.201 2.573
+668.position -4.4095587 -1.482679 0
+668.model models/spruce-76.gltf
+668.colour 0.89411765 0.80784314 0.72156863
+668.rotation 0 0 0.13147418 0.9913196
+
+669.body static
+669.shape box 0.245 0.201 2.573
+669.position -3.937657 -1.3552655 0
+669.model models/spruce-76.gltf
+669.colour 0.83921569 0.71764706 0.64705882
+669.rotation 0 0 0.13147418 0.9913196
+
+670.body static
+670.shape box 0.172 0.172 0.375
+670.position -3.9856195 -1.1776265 0
+670.model models/steel-round-77.gltf
+670.rotation 0 0 0.13147418 0.9913196
+
+671.body static
+671.shape box 0.245 0.201 2.573
+671.position -3.4657552 -1.227852 0
+671.model models/spruce-76.gltf
+671.colour 0.91764706 0.84313725 0.81568627
+671.rotation 0 0 0.13147418 0.9913196
+
+672.body static
+672.shape box 0.245 0.201 2.573
+672.position -2.9938535 -1.1004385 0
+672.model models/spruce-76.gltf
+672.colour 0.84313725 0.80392157 0.77647059
+672.rotation 0 0 0.13147418 0.9913196
+
+673.body static
+673.shape box 0.245 0.201 2.573
+673.position -2.5219518 -0.97302508 0
+673.model models/spruce-76.gltf
+673.colour 0.89411765 0.80784314 0.72156863
+673.rotation 0 0 0.13147418 0.9913196
+
+674.body static
+674.shape box 0.245 0.201 2.573
+674.position -2.05005 -0.84561161 0
+674.model models/spruce-76.gltf
+674.colour 0.83921569 0.71764706 0.64705882
+674.rotation 0 0 0.13147418 0.9913196
+
+675.body static
+675.shape box 0.245 0.201 2.573
+675.position -1.5781483 -0.71819814 0
+675.model models/spruce-76.gltf
+675.colour 0.91764706 0.84313725 0.81568627
+675.rotation 0 0 0.13147418 0.9913196
+
+676.body static
+676.shape box 0.172 0.172 0.375
+676.position -1.6261108 -0.54055919 0
+676.model models/steel-round-77.gltf
+676.rotation 0 0 0.13147418 0.9913196
+
+677.body static
+677.shape box 0.245 0.201 2.573
+677.position -1.1062466 -0.59078467 0
+677.model models/spruce-76.gltf
+677.colour 0.84313725 0.80392157 0.77647059
+677.rotation 0 0 0.13147418 0.9913196
+
+678.body static
+678.shape box 0.245 0.201 2.573
+678.position -0.63434483 -0.4633712 0
+678.model models/spruce-76.gltf
+678.colour 0.89411765 0.80784314 0.72156863
+678.rotation 0 0 0.13147418 0.9913196
+
+679.body static
+679.shape box 0.245 0.201 2.573
+679.position -0.1624431 -0.33595774 0
+679.model models/spruce-76.gltf
+679.colour 0.83921569 0.71764706 0.64705882
+679.rotation 0 0 0.13147418 0.9913196
+
+680.body static
+680.shape box 0.245 0.201 2.573
+680.position 0.30945864 -0.20854427 0
+680.model models/spruce-76.gltf
+680.colour 0.91764706 0.84313725 0.81568627
+680.rotation 0 0 0.13147418 0.9913196
+
+681.body static
+681.shape box 0.245 0.201 2.573
+681.position 0.78136037 -0.081130798 0
+681.model models/spruce-76.gltf
+681.colour 0.84313725 0.80392157 0.77647059
+681.rotation 0 0 0.13147418 0.9913196
+
+682.body static
+682.shape box 0.172 0.172 0.375
+682.position 0.73339786 0.096508153 0
+682.model models/steel-round-77.gltf
+682.rotation 0 0 0.13147418 0.9913196
+
+683.body static
+683.shape box 0.245 0.201 2.573
+683.position 1.2532621 0.04628267 0
+683.model models/spruce-76.gltf
+683.colour 0.89411765 0.80784314 0.72156863
+683.rotation 0 0 0.13147418 0.9913196
+
+684.body static
+684.shape box 0.245 0.201 2.573
+684.position 1.7251638 0.17369614 0
+684.model models/spruce-76.gltf
+684.colour 0.83921569 0.71764706 0.64705882
+684.rotation 0 0 0.13147418 0.9913196
+
+685.body static
+685.shape box 0.245 0.201 2.573
+685.position 2.1970656 0.30110961 0
+685.model models/spruce-76.gltf
+685.colour 0.91764706 0.84313725 0.81568627
+685.rotation 0 0 0.13147418 0.9913196
+
+686.body static
+686.shape box 0.245 0.201 2.573
+686.position 2.6689673 0.42852308 0
+686.model models/spruce-76.gltf
+686.colour 0.84313725 0.80392157 0.77647059
+686.rotation 0 0 0.13147418 0.9913196
+
+687.body static
+687.shape box 0.245 0.201 2.573
+687.position 3.1408691 0.55593654 0
+687.model models/spruce-76.gltf
+687.colour 0.89411765 0.80784314 0.72156863
+687.rotation 0 0 0.13147418 0.9913196
+
+688.body static
+688.shape box 0.172 0.172 0.375
+688.position 3.0929065 0.7335755 0
+688.model models/steel-round-77.gltf
+688.rotation 0 0 0.13147418 0.9913196
+
+689.body static
+689.shape box 0.245 0.201 2.573
+689.position 3.6127708 0.68335001 0
+689.model models/spruce-76.gltf
+689.colour 0.83921569 0.71764706 0.64705882
+689.rotation 0 0 0.13147418 0.9913196
+
+690.body static
+690.shape box 0.245 0.201 2.573
+690.position 4.0846725 0.81076348 0
+690.model models/spruce-76.gltf
+690.colour 0.91764706 0.84313725 0.81568627
+690.rotation 0 0 0.13147418 0.9913196
+
+691.body static
+691.shape box 0.245 0.201 2.573
+691.position 4.5565743 0.93817695 0
+691.model models/spruce-76.gltf
+691.colour 0.84313725 0.80392157 0.77647059
+691.rotation 0 0 0.13147418 0.9913196
+
+692.body static
+692.shape box 0.245 0.201 2.573
+692.position 5.028476 1.0655904 0
+692.model models/spruce-76.gltf
+692.colour 0.89411765 0.80784314 0.72156863
+692.rotation 0 0 0.13147418 0.9913196
+
+693.body static
+693.shape box 0.245 0.201 2.573
+693.position 5.5003777 1.1930039 0
+693.model models/spruce-76.gltf
+693.colour 0.83921569 0.71764706 0.64705882
+693.rotation 0 0 0.13147418 0.9913196
+
+694.body static
+694.shape box 0.172 0.172 0.375
+694.position 5.4524152 1.3706428 0
+694.model models/steel-round-77.gltf
+694.rotation 0 0 0.13147418 0.9913196
+
+695.body static
+695.shape box 0.245 0.201 2.573
+695.position 5.9722795 1.3204174 0
+695.model models/spruce-76.gltf
+695.colour 0.91764706 0.84313725 0.81568627
+695.rotation 0 0 0.13147418 0.9913196
+
+696.body static
+696.shape box 0.245 0.201 2.573
+696.position 6.4441812 1.4478308 0
+696.model models/spruce-76.gltf
+696.colour 0.84313725 0.80392157 0.77647059
+696.rotation 0 0 0.13147418 0.9913196
+
+697.body static
+697.shape box 0.245 0.201 2.573
+697.position 6.9160829 1.5752443 0
+697.model models/spruce-76.gltf
+697.colour 0.89411765 0.80784314 0.72156863
+697.rotation 0 0 0.13147418 0.9913196
+
+698.body static
+698.shape box 0.245 0.201 2.573
+698.position 7.3879847 1.7026578 0
+698.model models/spruce-76.gltf
+698.colour 0.83921569 0.71764706 0.64705882
+698.rotation 0 0 0.13147418 0.9913196
+
+699.body static
+699.shape box 0.245 0.201 2.573
+699.position 7.8598864 1.8300712 0
+699.model models/spruce-76.gltf
+699.colour 0.91764706 0.84313725 0.81568627
+699.rotation 0 0 0.13147418 0.9913196
+
+700.body static
+700.shape box 0.172 0.172 0.375
+700.position 7.8119239 2.0077102 0
+700.model models/steel-round-77.gltf
+700.rotation 0 0 0.13147418 0.9913196
+
+701.body static
+701.shape box 0.245 0.201 2.573
+701.position 8.3317881 1.9574847 0
+701.model models/spruce-76.gltf
+701.colour 0.84313725 0.80392157 0.77647059
+701.rotation 0 0 0.13147418 0.9913196
+
+702.body static
+702.shape box 0.245 0.201 2.573
+702.position 8.8036899 2.0848982 0
+702.model models/spruce-76.gltf
+702.colour 0.89411765 0.80784314 0.72156863
+702.rotation 0 0 0.13147418 0.9913196
+
+703.body static
+703.shape box 0.245 0.201 2.573
+703.position 9.2755916 2.2123116 0
+703.model models/spruce-76.gltf
+703.colour 0.83921569 0.71764706 0.64705882
+703.rotation 0 0 0.13147418 0.9913196
+
+704.body static
+704.shape box 0.245 0.201 2.573
+704.position 9.7474933 2.3397251 0
+704.model models/spruce-76.gltf
+704.colour 0.91764706 0.84313725 0.81568627
+704.rotation 0 0 0.13147418 0.9913196
+
+705.body static
+705.shape box 0.245 0.201 2.573
+705.position 10.219395 2.4671386 0
+705.model models/spruce-76.gltf
+705.colour 0.84313725 0.80392157 0.77647059
+705.rotation 0 0 0.13147418 0.9913196
+
+706.body static
+706.shape box 0.172 0.172 0.375
+706.position 10.171433 2.6447775 0
+706.model models/steel-round-77.gltf
+706.rotation 0 0 0.13147418 0.9913196
+
+707.body static
+707.shape box 0.245 0.201 2.573
+707.position 10.691297 2.594552 0
+707.model models/spruce-76.gltf
+707.colour 0.89411765 0.80784314 0.72156863
+707.rotation 0 0 0.13147418 0.9913196
+
+708.body static
+708.shape box 0.245 0.201 2.573
+708.position 11.163199 2.7219655 0
+708.model models/spruce-76.gltf
+708.colour 0.83921569 0.71764706 0.64705882
+708.rotation 0 0 0.13147418 0.9913196
+
+709.body static
+709.shape box 0.245 0.201 2.573
+709.position 11.6351 2.849379 0
+709.model models/spruce-76.gltf
+709.colour 0.91764706 0.84313725 0.81568627
+709.rotation 0 0 0.13147418 0.9913196
+
+1036.body static
+1036.shape box 1.669829 0.126 0.113
+1036.position -10.923019 -4.0803184 1.048
+1036.model models/rail-84.gltf
+1036.colour 0.35686275 0.52941176 0.52156863
+1036.rotation 0 0 0.48535215 0.87431876
+
+1037.body static
+1037.shape box 0.315 0.308 0.038
+1037.position -11.364577 -4.7889144 1.178
+1037.model models/steel-85.gltf
+1037.colour 0.7254902 0.82352941 0.79607843
+1037.rotation 0 0 0.13147418 0.9913196
+
+1040.body static
+1040.shape box 1.669829 0.126 0.113
+1040.position -9.7432648 -3.7617848 1.048
+1040.model models/rail-84.gltf
+1040.colour 0.35686275 0.52941176 0.52156863
+1040.rotation 0 0 -0.24066804 0.97060749
+
+1041.body static
+1041.shape box 0.315 0.308 0.038
+1041.position -10.481461 -3.3717225 1.178
+1041.model models/steel-85.gltf
+1041.colour 0.7254902 0.82352941 0.79607843
+1041.rotation 0 0 0.13147418 0.9913196
+
+1044.body static
+1044.shape box 0.313 0.178 2.762
+1044.position -8.9920354 -4.2001185 0
+1044.model models/rail-82.gltf
+1044.colour 0.44705882 0.50980392 0.50588235
+1044.rotation 0 0 0.13147418 0.9913196
+
+1050.body static
+1050.shape box 0.188 1.153 0.209
+1050.position -9.1533876 -3.6025179 1.048
+1050.model models/steel-83.gltf
+1050.colour 0.9254902 0.90980392 0.83921569
+1050.rotation 0 0 0.13147418 0.9913196
+
+1051.body static
+1051.shape box 1.669829 0.126 0.113
+1051.position -8.5635104 -3.4432511 1.048
+1051.model models/rail-84.gltf
+1051.colour 0.35686275 0.52941176 0.52156863
+1051.rotation 0 0 0.48535215 0.87431876
+
+1052.body static
+1052.shape box 0.315 0.308 0.038
+1052.position -9.0050687 -4.1518471 1.178
+1052.model models/steel-85.gltf
+1052.colour 0.7254902 0.82352941 0.79607843
+1052.rotation 0 0 0.13147418 0.9913196
+
+1055.body static
+1055.shape box 1.669829 0.126 0.113
+1055.position -7.3837561 -3.1247174 1.048
+1055.model models/rail-84.gltf
+1055.colour 0.35686275 0.52941176 0.52156863
+1055.rotation 0 0 -0.24066804 0.97060749
+
+1056.body static
+1056.shape box 0.315 0.308 0.038
+1056.position -8.1219521 -2.7346551 1.178
+1056.model models/steel-85.gltf
+1056.colour 0.7254902 0.82352941 0.79607843
+1056.rotation 0 0 0.13147418 0.9913196
+
+1059.body static
+1059.shape box 1.669829 0.126 0.113
+1059.position -6.2040018 -2.8061838 1.048
+1059.model models/rail-84.gltf
+1059.colour 0.35686275 0.52941176 0.52156863
+1059.rotation 0 0 0.48535215 0.87431876
+
+1060.body static
+1060.shape box 0.315 0.308 0.038
+1060.position -6.6455601 -3.5147797 1.178
+1060.model models/steel-85.gltf
+1060.colour 0.7254902 0.82352941 0.79607843
+1060.rotation 0 0 0.13147418 0.9913196
+
+1063.body static
+1063.shape box 1.669829 0.126 0.113
+1063.position -5.0242474 -2.4876501 1.048
+1063.model models/rail-84.gltf
+1063.colour 0.35686275 0.52941176 0.52156863
+1063.rotation 0 0 -0.24066804 0.97060749
+
+1064.body static
+1064.shape box 0.315 0.308 0.038
+1064.position -5.7624435 -2.0975878 1.178
+1064.model models/steel-85.gltf
+1064.colour 0.7254902 0.82352941 0.79607843
+1064.rotation 0 0 0.13147418 0.9913196
+
+1067.body static
+1067.shape box 0.328 0.213 2.477
+1067.position -8.9498076 -4.303518 0
+1067.model models/steel-87.gltf
+
+1068.body static
+1068.shape box 1.498 0.435 3.006
+1068.position -8.9498076 -4.585518 0
+1068.model models/granite-88.gltf
+
+1069.body static
+1069.shape box 1.221 14.116 2.755
+1069.position -8.9498076 -11.767518 0
+1069.model models/granite-89.gltf
+1069.colour 0.83137255 0.82745098 0.81568627
+
+1070.body static
+1070.shape box 1.395 0.247 2.893
+1070.position -8.9498076 -4.902518 0
+1070.model models/granite-90.gltf
+1070.colour 0.7372549 0.64313725 0.54901961
+
+1071.body static
+1071.shape box 1.398 0.294 2.892
+1071.position -8.9498076 -8.826518 0
+1071.model models/granite-91.gltf
+1071.colour 0.7372549 0.64313725 0.54901961
+
+1072.body static
+1072.shape box 1.649 19.744 3.132
+1072.position -8.9498076 -18.811518 0
+1072.model models/granite-92.gltf
+1072.colour 0.73333333 0.71372549 0.67058824
+
+1073.body static
+1073.shape box 0.313 0.178 2.762
+1073.position -4.2730181 -2.9259838 0
+1073.model models/rail-82.gltf
+1073.colour 0.44705882 0.50980392 0.50588235
+1073.rotation 0 0 0.13147418 0.9913196
+
+1079.body static
+1079.shape box 0.188 1.153 0.209
+1079.position -4.4343702 -2.3283832 1.048
+1079.model models/steel-83.gltf
+1079.colour 0.9254902 0.90980392 0.83921569
+1079.rotation 0 0 0.13147418 0.9913196
+
+1080.body static
+1080.shape box 1.669829 0.126 0.113
+1080.position -3.8444931 -2.1691164 1.048
+1080.model models/rail-84.gltf
+1080.colour 0.35686275 0.52941176 0.52156863
+1080.rotation 0 0 0.48535215 0.87431876
+
+1081.body static
+1081.shape box 0.315 0.308 0.038
+1081.position -4.2860514 -2.8777124 1.178
+1081.model models/steel-85.gltf
+1081.colour 0.7254902 0.82352941 0.79607843
+1081.rotation 0 0 0.13147418 0.9913196
+
+1084.body static
+1084.shape box 1.669829 0.126 0.113
+1084.position -2.6647387 -1.8505827 1.048
+1084.model models/rail-84.gltf
+1084.colour 0.35686275 0.52941176 0.52156863
+1084.rotation 0 0 -0.24066804 0.97060749
+
+1085.body static
+1085.shape box 0.315 0.308 0.038
+1085.position -3.4029348 -1.4605204 1.178
+1085.model models/steel-85.gltf
+1085.colour 0.7254902 0.82352941 0.79607843
+1085.rotation 0 0 0.13147418 0.9913196
+
+1088.body static
+1088.shape box 1.669829 0.126 0.113
+1088.position -1.4849844 -1.5320491 1.048
+1088.model models/rail-84.gltf
+1088.colour 0.35686275 0.52941176 0.52156863
+1088.rotation 0 0 0.48535215 0.87431876
+
+1089.body static
+1089.shape box 0.315 0.308 0.038
+1089.position -1.9265427 -2.240645 1.178
+1089.model models/steel-85.gltf
+1089.colour 0.7254902 0.82352941 0.79607843
+1089.rotation 0 0 0.13147418 0.9913196
+
+1092.body static
+1092.shape box 1.669829 0.126 0.113
+1092.position -0.30523006 -1.2135154 1.048
+1092.model models/rail-84.gltf
+1092.colour 0.35686275 0.52941176 0.52156863
+1092.rotation 0 0 -0.24066804 0.97060749
+
+1093.body static
+1093.shape box 0.315 0.308 0.038
+1093.position -1.0434261 -0.82345308 1.178
+1093.model models/steel-85.gltf
+1093.colour 0.7254902 0.82352941 0.79607843
+1093.rotation 0 0 0.13147418 0.9913196
+
+1096.body static
+1096.shape box 0.313 0.178 2.762
+1096.position 0.44599927 -1.6518492 0
+1096.model models/rail-82.gltf
+1096.colour 0.44705882 0.50980392 0.50588235
+1096.rotation 0 0 0.13147418 0.9913196
+
+1102.body static
+1102.shape box 0.188 1.153 0.209
+1102.position 0.28464711 -1.0542486 1.048
+1102.model models/steel-83.gltf
+1102.colour 0.9254902 0.90980392 0.83921569
+1102.rotation 0 0 0.13147418 0.9913196
+
+1103.body static
+1103.shape box 1.669829 0.126 0.113
+1103.position 0.87452428 -0.89498172 1.048
+1103.model models/rail-84.gltf
+1103.colour 0.35686275 0.52941176 0.52156863
+1103.rotation 0 0 0.48535215 0.87431876
+
+1104.body static
+1104.shape box 0.315 0.308 0.038
+1104.position 0.43296598 -1.6035777 1.178
+1104.model models/steel-85.gltf
+1104.colour 0.7254902 0.82352941 0.79607843
+1104.rotation 0 0 0.13147418 0.9913196
+
+1107.body static
+1107.shape box 1.669829 0.126 0.113
+1107.position 2.0542786 -0.57644805 1.048
+1107.model models/rail-84.gltf
+1107.colour 0.35686275 0.52941176 0.52156863
+1107.rotation 0 0 -0.24066804 0.97060749
+
+1108.body static
+1108.shape box 0.315 0.308 0.038
+1108.position 1.3160826 -0.18638574 1.178
+1108.model models/steel-85.gltf
+1108.colour 0.7254902 0.82352941 0.79607843
+1108.rotation 0 0 0.13147418 0.9913196
+
+1111.body static
+1111.shape box 1.669829 0.126 0.113
+1111.position 3.234033 -0.25791438 1.048
+1111.model models/rail-84.gltf
+1111.colour 0.35686275 0.52941176 0.52156863
+1111.rotation 0 0 0.48535215 0.87431876
+
+1112.body static
+1112.shape box 0.315 0.308 0.038
+1112.position 2.7924747 -0.96651036 1.178
+1112.model models/steel-85.gltf
+1112.colour 0.7254902 0.82352941 0.79607843
+1112.rotation 0 0 0.13147418 0.9913196
+
+1115.body static
+1115.shape box 1.669829 0.126 0.113
+1115.position 4.4137873 0.060619292 1.048
+1115.model models/rail-84.gltf
+1115.colour 0.35686275 0.52941176 0.52156863
+1115.rotation 0 0 -0.24066804 0.97060749
+
+1116.body static
+1116.shape box 0.315 0.308 0.038
+1116.position 3.6755913 0.4506816 1.178
+1116.model models/steel-85.gltf
+1116.colour 0.7254902 0.82352941 0.79607843
+1116.rotation 0 0 0.13147418 0.9913196
+
+1119.body static
+1119.shape box 0.328 0.213 2.477
+1119.position 0.48822714 -1.7552487 0
+1119.model models/steel-87.gltf
+
+1120.body static
+1120.shape box 1.498 0.435 3.006
+1120.position 0.48822714 -2.0372487 0
+1120.model models/granite-88.gltf
+
+1121.body static
+1121.shape box 1.221 14.116 2.755
+1121.position 0.48822714 -9.2192487 0
+1121.model models/granite-89.gltf
+1121.colour 0.83137255 0.82745098 0.81568627
+
+1122.body static
+1122.shape box 1.395 0.247 2.893
+1122.position 0.48822714 -2.3542487 0
+1122.model models/granite-90.gltf
+1122.colour 0.7372549 0.64313725 0.54901961
+
+1123.body static
+1123.shape box 1.398 0.294 2.892
+1123.position 0.48822714 -6.2782487 0
+1123.model models/granite-91.gltf
+1123.colour 0.7372549 0.64313725 0.54901961
+
+1124.body static
+1124.shape box 1.649 19.744 3.132
+1124.position 0.48822714 -16.263249 0
+1124.model models/granite-92.gltf
+1124.colour 0.73333333 0.71372549 0.67058824
+
+1125.body static
+1125.shape box 0.313 0.178 2.762
+1125.position 5.1650166 -0.37771447 0
+1125.model models/rail-82.gltf
+1125.colour 0.44705882 0.50980392 0.50588235
+1125.rotation 0 0 0.13147418 0.9913196
+
+1131.body static
+1131.shape box 0.188 1.153 0.209
+1131.position 5.0036645 0.21988613 1.048
+1131.model models/steel-83.gltf
+1131.colour 0.9254902 0.90980392 0.83921569
+1131.rotation 0 0 0.13147418 0.9913196
+
+1132.body static
+1132.shape box 1.669829 0.126 0.113
+1132.position 5.5935416 0.37915296 1.048
+1132.model models/rail-84.gltf
+1132.colour 0.35686275 0.52941176 0.52156863
+1132.rotation 0 0 0.48535215 0.87431876
+
+1133.body static
+1133.shape box 0.315 0.308 0.038
+1133.position 5.1519833 -0.32944302 1.178
+1133.model models/steel-85.gltf
+1133.colour 0.7254902 0.82352941 0.79607843
+1133.rotation 0 0 0.13147418 0.9913196
+
+1136.body static
+1136.shape box 1.669829 0.126 0.113
+1136.position 6.773296 0.69768664 1.048
+1136.model models/rail-84.gltf
+1136.colour 0.35686275 0.52941176 0.52156863
+1136.rotation 0 0 -0.24066804 0.97060749
+
+1137.body static
+1137.shape box 0.315 0.308 0.038
+1137.position 6.0350999 1.0877489 1.178
+1137.model models/steel-85.gltf
+1137.colour 0.7254902 0.82352941 0.79607843
+1137.rotation 0 0 0.13147418 0.9913196
+
+1140.body static
+1140.shape box 1.669829 0.126 0.113
+1140.position 7.9530503 1.0162203 1.048
+1140.model models/rail-84.gltf
+1140.colour 0.35686275 0.52941176 0.52156863
+1140.rotation 0 0 0.48535215 0.87431876
+
+1141.body static
+1141.shape box 0.315 0.308 0.038
+1141.position 7.511492 0.30762432 1.178
+1141.model models/steel-85.gltf
+1141.colour 0.7254902 0.82352941 0.79607843
+1141.rotation 0 0 0.13147418 0.9913196
+
+1144.body static
+1144.shape box 1.669829 0.126 0.113
+1144.position 9.1328047 1.334754 1.048
+1144.model models/rail-84.gltf
+1144.colour 0.35686275 0.52941176 0.52156863
+1144.rotation 0 0 -0.24066804 0.97060749
+
+1145.body static
+1145.shape box 0.315 0.308 0.038
+1145.position 8.3946086 1.7248163 1.178
+1145.model models/steel-85.gltf
+1145.colour 0.7254902 0.82352941 0.79607843
+1145.rotation 0 0 0.13147418 0.9913196
+
+1148.body static
+1148.shape box 0.313 0.178 2.762
+1148.position 9.884034 0.89642021 0
+1148.model models/rail-82.gltf
+1148.colour 0.44705882 0.50980392 0.50588235
+1148.rotation 0 0 0.13147418 0.9913196
+
+1154.body static
+1154.shape box 0.188 1.153 0.209
+1154.position 9.7226818 1.4940208 1.048
+1154.model models/steel-83.gltf
+1154.colour 0.9254902 0.90980392 0.83921569
+1154.rotation 0 0 0.13147418 0.9913196
+
+1155.body static
+1155.shape box 1.669829 0.126 0.113
+1155.position 10.312559 1.6532876 1.048
+1155.model models/rail-84.gltf
+1155.colour 0.35686275 0.52941176 0.52156863
+1155.rotation 0 0 0.48535215 0.87431876
+
+1156.body static
+1156.shape box 0.315 0.308 0.038
+1156.position 9.8710007 0.94469167 1.178
+1156.model models/steel-85.gltf
+1156.colour 0.7254902 0.82352941 0.79607843
+1156.rotation 0 0 0.13147418 0.9913196
+
+1159.body static
+1159.shape box 1.669829 0.126 0.113
+1159.position 11.492313 1.9718213 1.048
+1159.model models/rail-84.gltf
+1159.colour 0.35686275 0.52941176 0.52156863
+1159.rotation 0 0 -0.24066804 0.97060749
+
+1160.body static
+1160.shape box 0.315 0.308 0.038
+1160.position 10.754117 2.3618836 1.178
+1160.model models/steel-85.gltf
+1160.colour 0.7254902 0.82352941 0.79607843
+1160.rotation 0 0 0.13147418 0.9913196
+
+1171.body static
+1171.shape box 0.328 0.213 2.477
+1171.position 9.9262619 0.7930207 0
+1171.model models/steel-87.gltf
+
+1172.body static
+1172.shape box 1.498 0.435 3.006
+1172.position 9.9262619 0.5110207 0
+1172.model models/granite-88.gltf
+
+1173.body static
+1173.shape box 1.221 14.116 2.755
+1173.position 9.9262619 -6.6709793 0
+1173.model models/granite-89.gltf
+1173.colour 0.83137255 0.82745098 0.81568627
+
+1174.body static
+1174.shape box 1.395 0.247 2.893
+1174.position 9.9262619 0.1940207 0
+1174.model models/granite-90.gltf
+1174.colour 0.7372549 0.64313725 0.54901961
+
+1175.body static
+1175.shape box 1.398 0.294 2.892
+1175.position 9.9262619 -3.7299793 0
+1175.model models/granite-91.gltf
+1175.colour 0.7372549 0.64313725 0.54901961
+
+1176.body static
+1176.shape box 1.649 19.744 3.132
+1176.position 9.9262619 -13.714979 0
+1176.model models/granite-92.gltf
+1176.colour 0.73333333 0.71372549 0.67058824
+
+1451.body static
+1451.shape box 53.107049 63.029617 72.513923
+1451.position -91.543563 5.5916028 -25.459841
+1451.model models/ice-0.gltf
+
+1452.body static
+1452.shape box 78.383205 71.034185 60.913361
+1452.position -73.988486 9.4083489 -59.225069
+1452.model models/ice-1.gltf
+
+1453.body static
+1453.shape box 64.387523 63.380436 64.690889
+1453.position -15.743158 5.9931299 -86.99569
+1453.model models/ice-2.gltf
+
+1454.body static
+1454.shape box 63.821878 54.336351 52.481416
+1454.position 44.988612 0.9660273 -79.23397
+1454.model models/ice-3.gltf
+
+1455.body static
+1455.shape box 71.456554 54.737787 72.228346
+1455.position 76.226045 1.4505931 -47.814777
+1455.model models/ice-4.gltf
+
+1456.body static
+1456.shape box 47.14008 42.862082 53.240017
+1456.position -44.151147 -3.8603321 -17.050862
+1456.model models/ridge-0.gltf
+
+1457.body static
+1457.shape box 59.359968 34.374907 43.998986
+1457.position -9.8549788 -8.2555681 -43.592648
+1457.model models/ridge-1.gltf
+
+1458.body static
+1458.shape box 49.87637 42.773566 54.827618
+1458.position 39.103429 -4.0224228 -29.640497
+1458.model models/ridge-2.gltf
+
+1459.body static
+1459.shape box 33.169449 1 42.44492
+1459.position -21.313231 -12.481416 -12.336596
+1459.model models/spur-0.gltf
+
+1460.body static
+1460.shape box 42.120239 1 32.689288
+1460.position 14.897253 -14.046703 -14.296741
+1460.model models/spur-1.gltf
+
+1464.body static
+1464.shape box 0.5005 4.55 0.5005
+1464.position -5.0689756 -4.7027214 -52.46723
+1464.model models/pine.gltf
+1464.colour 0.98039216 0.93333333 0.85490196
+1464.rotation 0 0.033470178 0 -0.99943972
+
+1468.body static
+1468.shape box 0.3487 3.17 0.3487
+1468.position -1.5508451 -0.15062969 -50.129805
+1468.model models/snowpine.gltf
+1468.colour 0.8 0.80392157 0.8745098
+1468.rotation 0 0.98298723 0 -0.18367393
+
+1470.body static
+1470.shape box 0.3487 3.17 0.3487
+1470.position -10.012212 -5.406379 -55.876133
+1470.model models/snowpine.gltf
+1470.colour 1 0.96470588 0.89803922
+1470.rotation 0 0.99962851 0 0.027255189
+
+1489.body static
+1489.shape box 0.3487 3.17 0.3487
+1489.position -4.007353 -0.63674723 -50.269227
+1489.model models/snowpine.gltf
+1489.colour 0.57647059 0.74901961 0.80784314
+1489.rotation 0 0.68824298 0 -0.72548025
+
+1496.body static
+1496.shape box 0.5005 4.55 0.5005
+1496.position 12.983723 -5.6679089 -45.456456
+1496.model models/pine.gltf
+1496.colour 0.80784314 0.9254902 0.9254902
+1496.rotation 0 0.74657144 0 -0.66530526
+
+1503.body static
+1503.shape box 0.5005 4.55 0.5005
+1503.position -10.859554 -7.5122083 -52.806536
+1503.model models/pine.gltf
+1503.colour 0.98039216 0.93333333 0.85490196
+1503.rotation 0 0.80670122 0 -0.59095951
+
+1504.body static
+1504.shape box 0.5005 4.55 0.5005
+1504.position 0.53963767 0.86711275 -54.603966
+1504.model models/pine.gltf
+1504.colour 1 0.96470588 0.89803922
+1504.rotation 0 0.62456995 0 0.78096887
+
+1508.body static
+1508.shape box 0.3487 3.17 0.3487
+1508.position 7.5509649 -2.0941927 -51.873814
+1508.model models/snowpine.gltf
+1508.colour 0.80784314 0.9254902 0.9254902
+1508.rotation 0 0.14876469 0 -0.98887262
+
+1512.body static
+1512.shape box 0.3487 3.17 0.3487
+1512.position -12.276977 -11.365085 -52.968699
+1512.model models/snowpine.gltf
+1512.colour 0.80784314 0.9254902 0.9254902
+1512.rotation 0 0.92711919 0 -0.3747666
+
+1516.body static
+1516.shape box 0.3487 3.17 0.3487
+1516.position -10.086261 -9.155977 -50.857851
+1516.model models/snowpine.gltf
+1516.colour 0.8 0.80392157 0.8745098
+1516.rotation 0 0.71229878 0 0.70187638
+
+1523.body static
+1523.shape box 0.5005 4.55 0.5005
+1523.position -14.77391 -10.998538 -57.160404
+1523.model models/pine.gltf
+1523.colour 0.8 0.80392157 0.8745098
+1523.rotation 0 0.99078826 0 0.13542018
+
+1524.body static
+1524.shape box 0.3487 3.17 0.3487
+1524.position 14.108792 -8.2194549 -42.967222
+1524.model models/snowpine.gltf
+1524.colour 0.80784314 0.9254902 0.9254902
+1524.rotation 0 0.67895774 0 0.73417735
+
+1533.body static
+1533.shape box 0.5005 4.55 0.5005
+1533.position 10.322774 -7.4566544 -45.898068
+1533.model models/pine.gltf
+1533.colour 1 0.96470588 0.89803922
+1533.rotation 0 0.39678474 0 0.91791169
+
+1536.body static
+1536.shape box 0.5005 4.55 0.5005
+1536.position 10.128156 -5.1625267 -47.768913
+1536.model models/pine.gltf
+1536.colour 0.98039216 0.93333333 0.85490196
+1536.rotation 0 0.4246455 0 -0.90535971
+
+1542.body static
+1542.shape box 0.5005 4.55 0.5005
+1542.position -2.5733683 -4.6149065 -46.396323
+1542.model models/pine.gltf
+1542.colour 0.98039216 0.93333333 0.85490196
+1542.rotation 0 0.7835357 0 0.62134677
+
+1546.body static
+1546.shape box 0.3487 3.17 0.3487
+1546.position 1.8592765 -2.9815675 -49.182095
+1546.model models/snowpine.gltf
+1546.colour 0.8 0.80392157 0.8745098
+1546.rotation 0 0.2277963 0 -0.97370881
+
+1549.body static
+1549.shape box 0.5005 4.55 0.5005
+1549.position 10.131651 -4.1697959 -49.952474
+1549.model models/pine.gltf
+1549.colour 0.57647059 0.74901961 0.80784314
+1549.rotation 0 0.46768971 0 0.88389272
+
+1551.body static
+1551.shape box 0.5005 4.55 0.5005
+1551.position -12.620529 -8.5558678 -56.564131
+1551.model models/pine.gltf
+1551.colour 0.57647059 0.74901961 0.80784314
+1551.rotation 0 0.1847119 0 -0.98279271
+
+1563.body static
+1563.shape box 0.3487 3.17 0.3487
+1563.position 10.813083 -5.7905857 -48.51747
+1563.model models/snowpine.gltf
+1563.colour 0.57647059 0.74901961 0.80784314
+1563.rotation 0 0.72859934 0 -0.68494014
+
+1585.body static
+1585.shape box 0.3487 3.17 0.3487
+1585.position 0.55569129 -3.7111658 -47.348275
+1585.model models/snowpine.gltf
+1585.colour 0.80784314 0.9254902 0.9254902
+1585.rotation 0 0.78274682 0 -0.62234027
+
+1596.body static
+1596.shape box 0.5005 4.55 0.5005
+1596.position 8.0776311 -6.4683532 -44.998774
+1596.model models/pine.gltf
+1596.colour 0.80784314 0.9254902 0.9254902
+1596.rotation 0 0.075323955 0 -0.99715912
+
+1600.body static
+1600.shape box 0.3487 3.17 0.3487
+1600.position 12.4233 -5.9220067 -48.348107
+1600.model models/snowpine.gltf
+1600.colour 1 0.96470588 0.89803922
+1600.rotation 0 0.79138706 0 0.61131541
+
+1608.body static
+1608.shape box 0.3487 3.17 0.3487
+1608.position -2.6114749 -3.4879984 -47.647876
+1608.model models/snowpine.gltf
+1608.colour 0.80784314 0.9254902 0.9254902
+1608.rotation 0 0.023582789 0 -0.99972189
+
+1614.body static
+1614.shape box 0.5005 4.55 0.5005
+1614.position -5.0762145 -7.1384531 -30.115461
+1614.model models/pine.gltf
+1614.colour 0.80784314 0.9254902 0.9254902
+1614.rotation 0 0.99216963 0 0.12489763
+
+1617.body static
+1617.shape box 0.3487 3.17 0.3487
+1617.position -8.4347472 -11.744086 -29.816988
+1617.model models/snowpine.gltf
+1617.colour 0.80784314 0.9254902 0.9254902
+1617.rotation 0 0.71448608 0 -0.69964965
+
+1620.body static
+1620.shape box 0.7183 6.53 0.7183
+1620.position 2.2822558 -12.531409 -22.248917
+1620.model models/larch.gltf
+1620.colour 1 0.96470588 0.89803922
+1620.rotation 0 0.8388579 0 -0.54435046
+
+1627.body static
+1627.shape box 0.3487 3.17 0.3487
+1627.position 5.3693498 -10.683607 -24.696968
+1627.model models/snowpine.gltf
+1627.colour 0.98039216 0.93333333 0.85490196
+1627.rotation 0 0.97159753 0 0.23663947
+
+1633.body static
+1633.shape box 0.5005 4.55 0.5005
+1633.position -5.4773929 -10.739383 -26.876039
+1633.model models/pine.gltf
+1633.colour 0.80784314 0.9254902 0.9254902
+1633.rotation 0 0.99771116 0 0.067619823
+
+1636.body static
+1636.shape box 0.946 8.6 0.946
+1636.position 2.0244901 -7.4107627 -28.40582
+1636.model models/fir.gltf
+1636.colour 0.80784314 0.9254902 0.9254902
+1636.rotation 0 0.037842883 0 0.9992837
+
+1639.body static
+1639.shape box 0.7183 6.53 0.7183
+1639.position 3.8553428 -11.071572 -24.590931
+1639.model models/larch.gltf
+1639.colour 0.98039216 0.93333333 0.85490196
+1639.rotation 0 0.25566638 0 -0.96676507
+
+1648.body static
+1648.shape box 0.5005 4.55 0.5005
+1648.position 9.2652168 -12.475001 -21.453464
+1648.model models/pine.gltf
+1648.colour 0.80784314 0.9254902 0.9254902
+1648.rotation 0 0.9912944 0 -0.13166399
+
+1650.body static
+1650.shape box 0.946 8.6 0.946
+1650.position -1.0975876 -11.054182 -22.483997
+1650.model models/fir.gltf
+1650.colour 0.57647059 0.74901961 0.80784314
+1650.rotation 0 0.98536388 0 -0.17046413
+
+1656.body static
+1656.shape box 0.5005 4.55 0.5005
+1656.position -12.157358 -12.832134 -27.404083
+1656.model models/pine.gltf
+1656.colour 0.57647059 0.74901961 0.80784314
+1656.rotation 0 0.99930334 0 0.037320793
+
+1658.body static
+1658.shape box 0.946 8.6 0.946
+1658.position -6.7129689 -14.183895 -26.384021
+1658.model models/fir.gltf
+1658.colour 0.80784314 0.9254902 0.9254902
+1658.rotation 0 0.083456244 0 0.99651144
+
+1659.body static
+1659.shape box 0.946 8.6 0.946
+1659.position -10.117929 -13.01076 -30.418939
+1659.model models/fir.gltf
+1659.colour 0.80784314 0.9254902 0.9254902
+1659.rotation 0 0.026000154 0 -0.99966194
+
+1668.body static
+1668.shape box 0.5005 4.55 0.5005
+1668.position -14.747827 -13.393652 -20.956063
+1668.model models/pine.gltf
+1668.colour 0.80784314 0.9254902 0.9254902
+1668.rotation 0 0.30397317 0 0.95268059
+
+1672.body static
+1672.shape box 0.946 8.6 0.946
+1672.position 11.856655 -13.872498 -21.97946
+1672.model models/fir.gltf
+1672.colour 0.98039216 0.93333333 0.85490196
+1672.rotation 0 0.63684283 0 0.77099365
+
+1675.body static
+1675.shape box 0.5005 4.55 0.5005
+1675.position -1.7002245 -11.973309 -21.019275
+1675.model models/pine.gltf
+1675.colour 0.8 0.80392157 0.8745098
+1675.rotation 0 0.30982873 0 0.95079238
+
+1678.body static
+1678.shape box 0.946 8.6 0.946
+1678.position 8.2713204 -11.631638 -21.221266
+1678.model models/fir.gltf
+1678.colour 0.57647059 0.74901961 0.80784314
+1678.rotation 0 0.78037998 0 -0.6253056
+
+1696.body static
+1696.shape box 0.5005 4.55 0.5005
+1696.position -8.5458585 -10.116307 -31.46713
+1696.model models/pine.gltf
+1696.colour 0.57647059 0.74901961 0.80784314
+1696.rotation 0 0.0079362061 0 -0.99996851
+
+1698.body static
+1698.shape box 0.7183 6.53 0.7183
+1698.position 2.8538707 -6.6394451 -27.371047
+1698.model models/larch.gltf
+1698.colour 0.98039216 0.93333333 0.85490196
+1698.rotation 0 0.28705727 0 -0.95791342
+
+1699.body static
+1699.shape box 0.5005 4.55 0.5005
+1699.position 1.8941813 -9.7701221 -24.380762
+1699.model models/pine.gltf
+1699.colour 1 0.96470588 0.89803922
+1699.rotation 0 0.62775168 0 0.77841366
+
+1707.body static
+1707.shape box 0.7183 6.53 0.7183
+1707.position 4.3181236 -8.2361895 -26.790271
+1707.model models/larch.gltf
+1707.colour 0.98039216 0.93333333 0.85490196
+1707.rotation 0 0.029653732 0 0.99956023
+
+1708.body static
+1708.shape box 0.5005 4.55 0.5005
+1708.position 10.217944 -13.07264 -21.794269
+1708.model models/pine.gltf
+1708.colour 0.98039216 0.93333333 0.85490196
+1708.rotation 0 0.45857737 0 -0.88865449
+
+1714.body static
+1714.shape box 0.7183 6.53 0.7183
+1714.position -3.2420638 -6.0595157 -30.641385
+1714.model models/larch.gltf
+1714.colour 0.80784314 0.9254902 0.9254902
+1714.rotation 0 0.57882118 0 0.8154545
+
+1720.body static
+1720.shape box 0.5005 4.55 0.5005
+1720.position 7.7852183 -12.286333 -19.760429
+1720.model models/pine.gltf
+1720.colour 0.57647059 0.74901961 0.80784314
+1720.rotation 0 0.8063434 0 0.59144765
+
+1721.body static
+1721.shape box 0.5005 4.55 0.5005
+1721.position 8.8015398 -12.80261 -20.330622
+1721.model models/pine.gltf
+1721.colour 0.8 0.80392157 0.8745098
+1721.rotation 0 0.86149409 0 0.50776759
+
+1722.body static
+1722.shape box 0.5005 4.55 0.5005
+1722.position -6.1628663 -8.6685802 -28.513274
+1722.model models/pine.gltf
+1722.colour 0.98039216 0.93333333 0.85490196
+1722.rotation 0 0.85727211 0 -0.5148636
+
+1723.body static
+1723.shape box 0.5005 4.55 0.5005
+1723.position 9.6969346 -10.237385 -23.35276
+1723.model models/pine.gltf
+1723.colour 0.80784314 0.9254902 0.9254902
+1723.rotation 0 0.82552313 0 0.56436828
+
+1724.body static
+1724.shape box 0.7183 6.53 0.7183
+1724.position -14.829858 -12.206368 -22.43664
+1724.model models/larch.gltf
+1724.colour 0.57647059 0.74901961 0.80784314
+1724.rotation 0 0.99999367 0 -0.0035581802
+
+1725.body static
+1725.shape box 0.5005 4.55 0.5005
+1725.position 4.0149648 -7.3246088 -27.48152
+1725.model models/pine.gltf
+1725.colour 0.80784314 0.9254902 0.9254902
+1725.rotation 0 0.61109179 0 0.79155974
+
+1728.body static
+1728.shape box 0.3487 3.17 0.3487
+1728.position 4.8607563 -8.6312318 -26.2434
+1728.model models/snowpine.gltf
+1728.colour 0.57647059 0.74901961 0.80784314
+1728.rotation 0 0.098977645 0 -0.99508966
+
+1733.body static
+1733.shape box 0.5005 4.55 0.5005
+1733.position -5.6489801 -8.6852982 -29.333802
+1733.model models/pine.gltf
+1733.colour 0.57647059 0.74901961 0.80784314
+1733.rotation 0 0.5929078 0 0.80527036
+
+1737.body static
+1737.shape box 0.5005 4.55 0.5005
+1737.position 6.7232624 -10.728721 -23.252832
+1737.model models/pine.gltf
+1737.colour 1 0.96470588 0.89803922
+1737.rotation 0 0.32594495 0 -0.94538875
+
+1738.body static
+1738.shape box 0.3487 3.17 0.3487
+1738.position 4.0059734 -12.833385 -21.070694
+1738.model models/snowpine.gltf
+1738.colour 0.80784314 0.9254902 0.9254902
+1738.rotation 0 0.63989679 0 -0.76846086
+
+1740.body static
+1740.shape box 0.7183 6.53 0.7183
+1740.position -0.66998062 -9.3120785 -23.019968
+1740.model models/larch.gltf
+1740.colour 0.98039216 0.93333333 0.85490196
+1740.rotation 0 0.96715347 0 -0.25419316
+
+1745.body static
+1745.shape box 0.7183 6.53 0.7183
+1745.position 7.4117668 -11.010956 -21.041269
+1745.model models/larch.gltf
+1745.colour 0.80784314 0.9254902 0.9254902
+1745.rotation 0 0.95397898 0 0.29987348
+
+1746.body static
+1746.shape box 0.7183 6.53 0.7183
+1746.position -0.87123433 -6.8339336 -24.769392
+1746.model models/larch.gltf
+1746.colour 0.98039216 0.93333333 0.85490196
+1746.rotation 0 0.88774865 0 0.46032851
+
+1747.body static
+1747.shape box 0.3487 3.17 0.3487
+1747.position 0.12614059 -3.9945353 -28.70006
+1747.model models/snowpine.gltf
+1747.colour 0.98039216 0.93333333 0.85490196
+1747.rotation 0 0.50731826 0 -0.86175877
+
+1748.body static
+1748.shape box 0.5005 4.55 0.5005
+1748.position 4.8291119 -10.442366 -24.980665
+1748.model models/pine.gltf
+1748.colour 1 0.96470588 0.89803922
+1748.rotation 0 0.45613521 0 -0.88991049
+
+1764.body static
+1764.shape box 15.125984 24.375403 9.0740177
+1764.position -1.5814771 -20.976929 -9.0958081
+1764.model models/crag-3.gltf
+
+1765.body static
+1765.shape box 0.65 10 0.65
+1765.position -1 -9.197 -9
+1765.model models/fir.gltf
+1765.rotation 0 0.94739615 0 0.32006332
+
+1766.body static
+1766.shape box 0.58 5 0.58
+1766.position -1.92 -9.99 -8.716
+1766.model models/pine.gltf
+1766.rotation 0 0.99686503 0 -0.079120889
+
+1767.body static
+1767.shape box 0.58 5 0.58
+1767.position -0.15 -10.09 -9.29
+1767.model models/snowpine.gltf
+1767.rotation 0 0.9612752 0 -0.27559025
+
+1776.body static
+1776.shape box 98 1.24 98
+1776.position 0 -13.54 -35
+1776.model models/water-104.gltf
+
+1999.body static
+1999.shape box 0.141 5.675 0.152
+1999.position -0.48 5.84 3.69
+1999.model models/spruce-93.gltf
+
+2002.body static
+2002.shape box 0.141 5.675 0.152
+2002.position -0.48 1.26 3.69
+2002.model models/spruce-93.gltf
+
+2001.body static
+2001.shape box 0.141 5.675 0.152
+2001.position 0.48 5.84 3.69
+2001.model models/spruce-93.gltf
+
+2004.body static
+2004.shape box 0.141 5.675 0.152
+2004.position 0.48 1.26 3.69
+2004.model models/spruce-93.gltf
+
+2011.body static
+2011.shape box 87.984 0.066 0.094
+2011.position 0 -0.746 5.624
+2011.model models/rail-69.gltf
+
+2012.body static
+2012.shape box 87.984 0.209 0.242
+2012.position 0 -0.883 5.624
+2012.model models/steel-72.gltf
+
+2013.body static
+2013.shape box 87.984 0.047 0.294
+2013.position 0 -0.994 5.624
+2013.model models/steel-74.gltf
+2013.colour 0.87058824 0.6 0.33333333
+
+2016.body static
+2016.shape box 0.141 5.675 0.152
+2016.position -8 -3.72 5.596
+2016.model models/spruce-93.gltf
+
+2036.body static
+2036.shape box 1.669829 0.126 0.113
+2036.position -7.4 -1.6 5.596
+2036.model models/rail-84.gltf
+2036.colour 0.35686275 0.52941176 0.52156863
+2036.rotation -0 -0 -0.38941834 0.92106099
+
+2017.body static
+2017.shape box 0.141 5.675 0.152
+2017.position -6 -3.72 5.596
+2017.model models/spruce-93.gltf
+
+2037.body static
+2037.shape box 1.669829 0.126 0.113
+2037.position -5.4 -1.6 5.596
+2037.model models/rail-84.gltf
+2037.colour 0.35686275 0.52941176 0.52156863
+2037.rotation -0 -0 -0.38941834 0.92106099
+
+2018.body static
+2018.shape box 0.141 5.675 0.152
+2018.position -4 -3.72 5.596
+2018.model models/spruce-93.gltf
+
+2038.body static
+2038.shape box 1.669829 0.126 0.113
+2038.position -3.4 -1.6 5.596
+2038.model models/rail-84.gltf
+2038.colour 0.35686275 0.52941176 0.52156863
+2038.rotation -0 -0 -0.38941834 0.92106099
+
+2019.body static
+2019.shape box 0.141 5.675 0.152
+2019.position -2 -3.72 5.596
+2019.model models/spruce-93.gltf
+
+2039.body static
+2039.shape box 1.669829 0.126 0.113
+2039.position -1.4 -1.6 5.596
+2039.model models/rail-84.gltf
+2039.colour 0.35686275 0.52941176 0.52156863
+2039.rotation -0 -0 -0.38941834 0.92106099
+
+2020.body static
+2020.shape box 0.141 5.675 0.152
+2020.position 0 -3.72 5.596
+2020.model models/spruce-93.gltf
+
+2040.body static
+2040.shape box 1.669829 0.126 0.113
+2040.position 0.6 -1.6 5.596
+2040.model models/rail-84.gltf
+2040.colour 0.35686275 0.52941176 0.52156863
+2040.rotation -0 -0 -0.38941834 0.92106099
+
+2021.body static
+2021.shape box 0.141 5.675 0.152
+2021.position 2 -3.72 5.596
+2021.model models/spruce-93.gltf
+
+2041.body static
+2041.shape box 1.669829 0.126 0.113
+2041.position 2.6 -1.6 5.596
+2041.model models/rail-84.gltf
+2041.colour 0.35686275 0.52941176 0.52156863
+2041.rotation -0 -0 -0.38941834 0.92106099
+
+2022.body static
+2022.shape box 0.141 5.675 0.152
+2022.position 4 -3.72 5.596
+2022.model models/spruce-93.gltf
+
+2042.body static
+2042.shape box 1.669829 0.126 0.113
+2042.position 4.6 -1.6 5.596
+2042.model models/rail-84.gltf
+2042.colour 0.35686275 0.52941176 0.52156863
+2042.rotation -0 -0 -0.38941834 0.92106099
+
+2023.body static
+2023.shape box 0.141 5.675 0.152
+2023.position 6 -3.72 5.596
+2023.model models/spruce-93.gltf
+
+2043.body static
+2043.shape box 1.669829 0.126 0.113
+2043.position 6.6 -1.6 5.596
+2043.model models/rail-84.gltf
+2043.colour 0.35686275 0.52941176 0.52156863
+2043.rotation -0 -0 -0.38941834 0.92106099
+
+2024.body static
+2024.shape box 0.141 5.675 0.152
+2024.position 8 -3.72 5.596
+2024.model models/spruce-93.gltf
+
+2044.body static
+2044.shape box 1.669829 0.126 0.113
+2044.position 8.6 -1.6 5.596
+2044.model models/rail-84.gltf
+2044.colour 0.35686275 0.52941176 0.52156863
+2044.rotation -0 -0 -0.38941834 0.92106099
+
+2100.body static
+2100.shape box 6.788 0.178 0.657
+2100.position 0 3.45 4.8
+2100.model models/steel-59.gltf
+
+2101.body static
+2101.shape box 2.556 0.117 0.157
+2101.position -1.28 3.45 5.182
+2101.model models/cherry-04.gltf
+
+2103.body static
+2103.shape box 2.556 0.032 0.175
+2103.position -1.28 3.511 5.186
+2103.model models/brass-05.gltf
+
+2105.body static
+2105.shape box 1.044 0.084 0.257
+2105.position -2.88 3.45 5.225
+2105.model models/spruce-24.gltf
+
+2102.body static
+2102.shape box 2.556 0.117 0.157
+2102.position 1.28 3.45 5.182
+2102.model models/cherry-04.gltf
+
+2104.body static
+2104.shape box 2.556 0.032 0.175
+2104.position 1.28 3.511 5.186
+2104.model models/brass-05.gltf
+
+2106.body static
+2106.shape box 1.044 0.084 0.257
+2106.position 2.88 3.45 5.225
+2106.model models/spruce-24.gltf
+
+2107.body static
+2107.shape box 1.045 0.512 0.081
+2107.position 0 3.29 5.31
+2107.model models/seven-38.gltf
+
+2200.body static
+2200.shape box 2.572 0.183 2.203
+2200.position 0 0 4.8
+2200.model models/varnish-01.gltf
+
+2201.body static
+2201.shape box 2.536 0.724 0.105
+2201.position 0 0.075 5.906
+2201.model models/lettering-54.gltf
+
+2202.body static
+2202.shape box 2.556 0.032 0.175
+2202.position 0 0.44 5.906
+2202.model models/brass-05.gltf
+
+2203.body static
+2203.shape box 1.044 0.084 0.257
+2203.position -1.24 0.58 4.8
+2203.model models/spruce-24.gltf
+2203.rotation 0 0 0.70710678 0.70710678
+
+2205.body static
+2205.shape box 1.044 0.084 0.257
+2205.position -1.24 0.58 5.81
+2205.model models/spruce-24.gltf
+2205.rotation 0 0 0.70710678 0.70710678
+
+2207.body static
+2207.shape box 1.044 0.084 0.257
+2207.position -1.24 0.58 3.79
+2207.model models/spruce-24.gltf
+2207.rotation 0 0 0.70710678 0.70710678
+
+2209.body static
+2209.shape box 0.076 0.076 0.017
+2209.position -1.24 0.91 5.95
+2209.model models/brass-round-15.gltf
+
+2211.body static
+2211.shape box 0.712 0.712 0.212
+2211.position -0.79 -0.396 5.624
+2211.model models/wheel.gltf
+
+2213.body static
+2213.shape box 0.148 0.148 1.72
+2213.position -1.24 0.93 4.8
+2213.model models/rail-round-62.gltf
+
+2204.body static
+2204.shape box 1.044 0.084 0.257
+2204.position 1.24 0.58 4.8
+2204.model models/spruce-24.gltf
+2204.rotation 0 0 0.70710678 0.70710678
+
+2206.body static
+2206.shape box 1.044 0.084 0.257
+2206.position 1.24 0.58 5.81
+2206.model models/spruce-24.gltf
+2206.rotation 0 0 0.70710678 0.70710678
+
+2208.body static
+2208.shape box 1.044 0.084 0.257
+2208.position 1.24 0.58 3.79
+2208.model models/spruce-24.gltf
+2208.rotation 0 0 0.70710678 0.70710678
+
+2210.body static
+2210.shape box 0.076 0.076 0.017
+2210.position 1.24 0.91 5.95
+2210.model models/brass-round-15.gltf
+
+2212.body static
+2212.shape box 0.712 0.712 0.212
+2212.position 0.79 -0.396 5.624
+2212.model models/wheel.gltf
+
+2214.body static
+2214.shape box 0.148 0.148 1.72
+2214.position 1.24 0.93 4.8
+2214.model models/rail-round-62.gltf
+
+2215.body static
+2215.shape box 2.556 0.155 0.119
+2215.position 0 0.855 3.7
+2215.model models/ivory-09.gltf
+
+2300.body dynamic
+2300.shape ball 0.78
+2300.position 0 4.32 4.8
+2300.model dispatch/props/emmental.gltf
+
+value.route 0
+value.call 0
+value.elapsed 0
+value.seated 0
+value.cart_limit 5.25
+value.cart_speed 3.5
+value.rail_grade 0.27
+value.rail_stop 4.1
+value.rail_time 525
+value.rolling_radius 0.317
+
+sound.bell dispatch/props/bell.wav
+sound.breeze dispatch/props/breeze.wav
+sound.latch dispatch/props/latch.wav
+sound.chord dispatch/props/chord.wav
+
+9000.view 40
+9000.position 0 2 17
+9000.target 0 1.65 4.8
+world.complete

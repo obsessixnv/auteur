@@ -917,6 +917,84 @@ Each body is an ID, position XYZ and rotation quaternion XYZW. Use these
 readings to check that the actor really moved. For a mid-scene window
 the trace starts at the seek point, while `--record` starts at zero.
 
+### Letting a player answer
+
+A conversation can change the world. Put the names and links in
+`ride.dialogue`, with a sibling `ride.strings` for the words. A world
+for this example needs a view and `value.route 0`.
+
+```text
+dialogue 1
+start 30 1 tickets
+node tickets inspector question
+choice hill book route 1
+choice lake book route 2
+node book inspector confirm
+choice yes end
+choice again tickets route 0
+dialogue.complete
+```
+
+```text
+inspector Ticket inspector
+question Where are you going?
+hill Up to the hut
+lake Down to the ferry
+confirm Print the ticket?
+yes Yes, please
+again Change destination
+```
+
+Run `eng play level.world --dialogue ride.dialogue --record trip.log`.
+To translate, keep the keys and add `--strings cs.strings`. Repeat
+`--dialogue ride.dialogue --inputs trip.log` when you replay with
+`run` or `film`. The words can change at replay. The order of nodes
+and answers matters. Keep the same graph, rules and world.
+
+- `start TICK PLAYER NAME` opens that node on picture TICK for the
+  given player. A held key carried across that boundary cannot answer.
+- `node NAME SPEAKER LINE` looks up two keys in the strings file.
+  Write one to three `choice TEXT NEXT` rows immediately below it.
+  `TEXT` is also a key. `NEXT` is another node or `end` to close.
+  A loop must have an exit. Every node and translation is checked
+  before the first tick.
+- Append zero or more pairs of value name and finite number to a
+  choice. They take effect together before the rule on the answering
+  tick. Here a rule can read `w.value("route")` that same tick. The
+  next picture shows the chosen branch. The scene exposes
+  `dialogue_node` (declaration number from 1, −1 before opening, 0
+  after closing) and `dialogue_focus` (row from 1, 0 outside). Leave
+  those two names for the engine. A rule can read them.
+- Use Up, Down and Enter with the standard key table, or map the
+  actions `up`, `down` and `ok` in your own table. The pointer
+  highlights a row when it moves. Press inside to answer. In a log,
+  pair each press with a release and use one command at a time.
+  Rows occupy logical x from 66 to 574, excluding the right edge.
+  For N answers the first top is 336 − 28 × N. Rows have height 25
+  and spacing 28, with a three-pixel gap.
+- During the conversation that player's ordinary game actions are
+  captured until released. Other players, physics, the timeline and
+  `stage_` actions continue. The panel covers the bottom of the view
+  and replaces a timed subtitle for as long as it is visible. Keep
+  your important action in the top third of the picture.
+- A line starting with `#` is a comment. Give each string a simple
+  name and the text on one line. Keep the speaker within 22
+  characters, the line within 80 and each distinct reply within 38.
+  The font covers printable ASCII, Czech and [these precomposed
+  letters](../crates/store/src/dialogue.rs). Unknown glyphs and
+  incomplete translations cause a load error.
+- `--from` and `--trace` work as for a timeline. A dialogue trace
+  adds the node name, the selected row and every world value.
+  Captured actions have the prefix `_dialogue_` in the trace and
+  snapshot. The recording uses the original action names.
+  This version supports conversations in `play`, `run` and `film`.
+
+Try [Last train to the pasture](../scenes/look/crossing/dispatch/README.md).
+The porters can sell the cheese a ticket or serve it for lunch. Follow
+[the answer](../scenes/look/crossing/dispatch/dispatch.dialogue)
+into [the rule](../scenes/look/crossing/dispatch/rules/station.ts)
+to see how one number tips a rack in either direction.
+
 ### Comparing a film with a look
 
 With FFmpeg on the path, run `eng look film/ --out comparison`. Give it a
