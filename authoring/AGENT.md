@@ -35,6 +35,12 @@ Picture zero is the initial state. Input tick 720 leads to picture 721. Local cl
 
 The last observation per case and baseline is disposable under .auteur/observations. Queries verify its digest, project files and engine. Check and compare always run fresh. Use AUTEUR_ENGINE with an absolute path to the exact trusted executable if a rebuild invalidated an older version. An older binary may lack contact and outcome columns. The possible_sources list gives leads to investigate, never proof that a particular line ran.
 
+## Measure a path
+
+In Switchyard, use `./game motion --case swerve --body 4 --start 700 --end 1100 --contact 8181`. Project MCP exposes the same `motion` arguments. Select two pictures within one visit to a stage, up to 3,600 intervals apart. Add `--baseline LABEL` for that saved project's own recording. Use `moment` for static scenery.
+
+The result gives the dynamic body's sampled center path in metres. Each axis reports net change and the greatest rise and fall between an earlier and a later sample, including their picture numbers. A reversal can disappear in the net change. The peak step is the largest straight line between consecutive pictures. It includes scripted position changes. For an optional authored contact partner, the count includes both endpoints and can contain gaps. Use `trace --event contact:4:8181` for the individual changes. A contact alone cannot establish weight transfer or grip.
+
 ## Check branching conversations
 
 Use `./game branches` or project MCP `branches` to count accepted replies by source level and line across up to 64 recorded cases. Missing replies come first. Use `--stage NAME`, `--cases 'win,retry*'` or `--limit 100`. The default check requires every reply to be covered. Set `--minimum 80` for an explicit percentage. No answers always fails. Outcome checks are independent. The one-based rows in `route` describe a shortest path from the opening question through the written graph. Rules, timing or a cut can interrupt it.

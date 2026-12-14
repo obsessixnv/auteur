@@ -64,7 +64,7 @@ class Workflow(unittest.TestCase):
                         for i,(m,p) in enumerate(requests))
         replies = [json.loads(row)["result"] for row in self.run_cli("mcp",stdin=stdin).splitlines()]
         self.assertEqual({t["name"] for t in replies[1]["tools"]},
-                         {"inspect","check","compare","find","dependencies","trace","batch","tools","sweep","align","parameters","tune","probe","assets","scene","timeline","moment","branches","alternatives"})
+                         {"inspect","check","compare","find","dependencies","trace","batch","tools","sweep","align","parameters","tune","probe","assets","scene","timeline","moment","motion","branches","alternatives"})
         info, check, compare = [json.loads(r["content"][0]["text"]) for r in replies[2:]]
         self.assertEqual(info,json.loads(self.run_cli("inspect")))
         self.assertTrue(check["passed"])
@@ -159,6 +159,34 @@ rule("special", w => {
         self.assertFalse(moved["cached"])
         self.assertNotEqual(moved["stamp"]["source"],again["stamp"]["source"])
         self.assertEqual(moved["markers"],[50])
+
+    def test_motion(self):
+        from .motion import excursions
+        values = excursions([5,1,7,6,2,7],20)
+        self.assertEqual(values["fall"],dict(distance=5,start=22,end=24))
+        self.assertEqual(values["rise"],dict(distance=6,start=21,end=22))
+        self.assertEqual(excursions([1,2],0)["fall"]["distance"],0)
+        args = ["--case","win","--start","0","--end","160","--body","1","--contact","16"]
+        result = json.loads(self.run_cli("motion", *args))
+        self.assertEqual(result["samples"],161)
+        self.assertEqual(result["stage"],"pines")
+        self.assertEqual(result["contact"]["first"],1)
+        self.assertGreater(result["contact"]["samples"],10)
+        self.assertGreater(result["distance"],1)
+        points = json.loads(self.run_cli("trace","--at","100","--radius","60","--body","1"))["pictures"]
+        self.assertEqual(result["destination"],points[-1]["body"]["position"])
+        self.assertEqual(result["last_hash"],points[-1]["hash"])
+        for i,k in enumerate("xyz"):
+            self.assertAlmostEqual(result["axes"][k]["delta"],result["destination"][i]-result["origin"][i])
+        request = dict(id=1,method="tools/call",jsonrpc="2.0",
+                       params=dict(name="motion",arguments=dict(case="win",start=0,end=160,body=1,contact=16)))
+        reply = json.loads(self.run_cli("mcp",stdin=json.dumps(request)+"\n"))
+        self.assertEqual(result,json.loads(reply["result"]["content"][0]["text"]))
+        for key,value in [("--start","160"),("--end","3700"),("--body","14"),("--contact","1"),
+                          ("--contact","999999"),("--end","850")]:
+            bad = args.copy()
+            bad[bad.index(key)+1] = value
+            self.run_cli("motion",*bad,status=2)
 
     def test_isolated_trials(self):
         from .project import inventory

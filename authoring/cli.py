@@ -15,6 +15,7 @@ from .review import read_notes, review
 from .probe import probe
 from .sweep import sweep
 from .trace import trace
+from .motion import motion
 from .spatial import moment
 from .story import branches
 from .takeover import takeover
@@ -44,6 +45,8 @@ TOOLS = {
                      ("case","answers"),("jobs",)),
     "branches": ("Measure accepted dialogue replies across cases. Unseen choices first.",
                  (), ("cases","stage","limit","minimum")),
+    "motion": ("Measure a recorded body's path, axis excursions and optional contact samples.",
+               ("case","body","start","end"), ("baseline","contact")),
     "moment": ("Inspect actual body poses, contacts and camera on one replay picture.",
                ("case","at"), ("query","limit")),
     "scene": ("Inspect explicit body and camera positions and director locks in a stage.",
@@ -67,7 +70,7 @@ TOOLS = {
     "compare": ("Replay a saved version and current sources on the same take.",
                 ("baseline","case"), ()),
 }
-NUMBERS = {"minimum","step","duration","value","depth","limit","at","radius","body","start","end","jobs","max_gap","budget"}
+NUMBERS = {"contact","minimum","step","duration","value","depth","limit","at","radius","body","start","end","jobs","max_gap","budget"}
 
 
 def schema(action):
@@ -111,6 +114,8 @@ def operate(path, action, **args):
     if action == "batch":
         return batch(project,**args)
     require(args["case"] in project.cases, f"Choose a case from {list(project.cases)}")
+    if action == "motion":
+        return motion(project,**args)
     if action == "align":
         return align(project,**args)
     if action == "sweep":
@@ -177,6 +182,7 @@ def parser():
         sub = command(action,desc)
         for key in required+optional:
             required_flag = key in {"alternatives":("answers",), "moment":("at",),
+                                    "motion":("body","start","end"),
                                     "sweep":("start","end"), "align":("event","values")}.get(action,())
             flag = key in optional or key == "case" or required_flag
             sub.add_argument("--"+key.replace("_","-") if flag else key,
