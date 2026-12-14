@@ -103,6 +103,7 @@ From the repository root, run one of these commands with a new folder name.
 
 ```sh
 ./auteur new projects/my-game
+./auteur new projects/my-original --template empty
 ./auteur new projects/my-racer --template switchback
 ```
 

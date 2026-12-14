@@ -50,3 +50,7 @@ The [extension guide](../extension-tools.md) covers the declarative SDK. CLI and
 ### Comparing native builds
 
 Compared the original Linux executable (`6b61e4a4`) against the takeover build (`895f869d`) on both Switchback takes. All 3602 states, traced presentation fields and verdicts matched. Elapsed times were 0.90 / 0.93 seconds and 0.89 / 0.87 seconds during other local work. No speed claim. A negative fixture deliberately substituted the loss inputs and qualification failed while preserving the original files. This checks exact replay compatibility. Save migration and intentional physics changes still need qualification.
+
+## 5 · Empty project
+
+`./auteur new projects/my-original --template empty` creates a camera, empty rule and one-second no-input smoke test. No physical bodies or game assets are included. The empty-template regression passed and detected a newly authored body at the initial picture. The smoke case expects an unfinished state. Supply real outcomes as the game takes shape.

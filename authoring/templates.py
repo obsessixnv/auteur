@@ -32,6 +32,21 @@ def case(name, ticks, expect, stage=None):
     return obj
 
 
+def empty(dest):
+    (dest/"rules").mkdir()
+    (dest/"rules/main.ts").write_text('rule("main", w => {\n  // One tick at 60 Hz.\n});\n')
+    (dest/"scene.world").write_text(
+        "1.view 48\n1.position 0 4 8\n1.target 0 0 0\nworld.complete\n")
+    (dest/"game.levels").write_text("levels 1\nlevel scene scene.world\nlevels.complete\n")
+    (dest/"play.keys").write_text("# key action [player]\n")
+    (dest/"takes/smoke.log").write_text("# No input\n")
+    (dest/"PLAY.md").write_text(
+        "# Untitled\n\nStart with scene.world and rules/main.ts. View 1 looks at the origin. "
+        "Add bodies, controls and a goal. Run `./game check` to simulate one second. "
+        "Before shipping, replace the smoke test with real paths and expected results.\n")
+    return "Untitled", {}, {"smoke":case("smoke",60,"unfinished")}
+
+
 def switchback(dest):
     src = SCENES / "story/switchback"
     for folder in ("models", "rules", "sounds"):
@@ -120,7 +135,7 @@ def bells(dest):
 
 def generate(dest, template):
     (dest/"takes").mkdir()
-    title, extensions, cases = {"bells":bells, "switchback":switchback}[template](dest)
+    title, extensions, cases = {"empty":empty, "bells":bells, "switchback":switchback}[template](dest)
     manifest = dict(format=1, title=title, extensions=extensions, cases=cases)
     if template == "bells":
         manifest["groups"] = {

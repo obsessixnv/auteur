@@ -123,7 +123,7 @@ def parser():
         sub = commands.add_parser(key, help=help)
         sub.add_argument("project", type=Path)
         return sub
-    command("new","Create a self-contained editable project").add_argument("--template",choices=["bells","switchback"],default="bells")
+    command("new","Create a self-contained editable project").add_argument("--template",choices=["empty","bells","switchback"],default="bells")
     for action, (desc, required, optional) in TOOLS.items():
         sub = command(action,desc)
         for key in required+optional:

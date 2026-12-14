@@ -253,3 +253,17 @@ rule("special", w => {
         self.assertGreater(result["reports"][0]["different_states"],0)
         self.assertEqual(result["reports"][0]["after"]["result"],"lost")
         self.assertEqual(before,inventory(self.game))
+
+    def test_empty_template(self):
+        self.game = self.game.parent/"empty"
+        self.run_cli("new","--template","empty")
+        smoke = json.loads(self.run_cli("check"))
+        self.assertEqual((smoke["passed"],smoke["result"],smoke["ticks"]),(True,"unfinished",60))
+        self.assertEqual(json.loads(self.run_cli("find","body:"))["total"],0)
+        self.run_cli("save","start")
+        path = self.game/"scene.world"
+        path.write_text(path.read_text().replace("world.complete",
+            "2.body dynamic\n2.shape ball 0.3\n2.position 0 1 0\nworld.complete"))
+        changed = json.loads(self.run_cli("compare","start"))
+        self.assertEqual(changed["first"],0)
+        self.assertEqual(changed["changed_files"],["scene.world"])
