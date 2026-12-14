@@ -1,0 +1,169 @@
+--- a/crates/kernel/src/sim.rs
++++ b/crates/kernel/src/sim.rs
+@@ -60,0 +61,2 @@
++#[path = "rolling.rs"]
++mod rolling;
+@@ -354,0 +357 @@
++    rolling::install(&mut app);
+--- /dev/null
++++ b/crates/kernel/src/rolling.rs
+@@ -0,0 +1,159 @@
++//! Damping for passive objects rocking on level, static support.
++use super::{InputDriven, LoadStream, StableId};
++use avian3d::dynamics::{
++    integrator::IntegrationSystems,
++    solver::{
++        constraint_graph::{ConstraintGraph, ContactConstraintHandle},
++        islands::{BodyIslandNode, PhysicsIslands},
++        solver_body::{SolverBodies, SolverBodyIndex},
++    },
++};
++use avian3d::prelude::{
++    AngularVelocity, ContactGraph, ContactPoint, Gravity, Mass, PhysicsSchedule, RigidBody,
++    SleepThreshold, SleepTimer, SolverSystems, SubstepSchedule, TimeToSleep,
++};
++use bevy::prelude::*;
++use std::collections::BTreeMap;
++
++#[derive(Default, Resource)]
++struct Rocking {
++    // Seconds of supported rolling and edge rocking, by stable (body, support).
++    elapsed: BTreeMap<(u64, u64), [f32; 2]>,
++    // Rebuilt after contact preparation, valid only during this tick's solver.
++    active: Vec<(SolverBodyIndex, ContactConstraintHandle, f32)>,
++}
++pub(super) fn install(app: &mut App) {
++    app.init_resource::<Rocking>();
++    app.add_systems(PhysicsSchedule, prepare.in_set(SolverSystems::PreSubstep));
++    app.add_systems(SubstepSchedule, resist.before(IntegrationSystems::Velocity));
++}
++
++type Free = (Without<Mass>, Without<InputDriven>, Without<LoadStream>);
++fn prepare(
++    contacts: Res<ContactGraph>,
++    constraints: Res<ConstraintGraph>,
++    gravity: Res<Gravity>,
++    islands: Res<PhysicsIslands>,
++    kinds: Query<(&RigidBody, &StableId)>,
++    clocks: (Res<Time>, Res<TimeToSleep>),
++    mut history: ResMut<Rocking>,
++    mut free: Query<
++        (
++            &BodyIslandNode,
++            &SolverBodyIndex,
++            &AngularVelocity,
++            &SleepThreshold,
++            &mut SleepTimer,
++        ),
++        Free,
++    >,
++) {
++    let (ticks, sleep) = clocks;
++    let previous = std::mem::take(&mut history.elapsed);
++    history.active.clear();
++    let g = gravity.0.length();
++    if g == 0. {
++        return;
++    }
++    for contact in contacts.iter_active_touching() {
++        let (Some(a), Some(b)) = (contact.body1, contact.body2) else {
++            continue;
++        };
++        let [m] = contact.manifolds.as_slice() else {
++            continue;
++        };
++        let (moving, n, key) = match (kinds.get(a), kinds.get(b)) {
++            (Ok((RigidBody::Static, i)), Ok((RigidBody::Dynamic, j))) => (b, m.normal, (j.0, i.0)),
++            (Ok((RigidBody::Dynamic, i)), Ok((RigidBody::Static, j))) => (a, -m.normal, (i.0, j.0)),
++            _ => continue,
++        };
++        if -n.dot(gravity.0) < g * (1. - 16. * f32::EPSILON) || m.friction <= 0. {
++            continue;
++        }
++        let Ok((node, index, spin, threshold, mut timer)) = free.get_mut(moving) else {
++            continue;
++        };
++        let Some(island) = islands.get(node.island_id()) else {
++            continue;
++        };
++        if island.body_count() != 1 || island.contact_count() != 1 || island.joint_count() != 0 {
++            continue;
++        }
++        let mut elapsed = previous.get(&key).copied().unwrap_or_default();
++        let anchor = |p: &ContactPoint| if moving == a { p.anchor1 } else { p.anchor2 };
++        // A speculative contact has no load. Use only points bearing an
++        // actual normal impulse at the end of the last solve.
++        let mut bearing = m
++            .points
++            .iter()
++            .filter(|p| p.warm_start_normal_impulse > 0.)
++            .map(anchor);
++        if let Some(p) = bearing.next() {
++            let q = bearing.next();
++            let edge = q.is_some() && bearing.next().is_none();
++            let dt = ticks.delta_secs();
++            if spin.0.cross(n).length_squared() > threshold.angular * threshold.angular {
++                elapsed[0] += dt;
++                // Two loaded points below a wider patch distinguish rocking
++                // about an edge from a glancing tumble or a flat landing.
++                if edge && m.points.len() >= 3 {
++                    elapsed[1] += dt;
++                }
++            }
++            let mut radius = -p.dot(n);
++            if let Some(q) = q {
++                let across = (q - p).cross(n).normalize_or_zero();
++                // Gravity still exerts a couple about an off-centre edge.
++                if m.points.len() == 2
++                    && timer.0 + dt >= sleep.0
++                    && p.dot(across).abs() > p.length() * 16. * f32::EPSILON
++                {
++                    timer.0 = 0.;
++                    elapsed[0] = 2. * sleep.0;
++                }
++                let span = m
++                    .points
++                    .iter()
++                    .map(|r| (anchor(r) - p).dot(across).abs())
++                    .fold(0., f32::max);
++                if span > 0. {
++                    radius = radius.min(0.5 * span);
++                }
++            }
++            if (elapsed[0] >= 2. * sleep.0 || elapsed[1] >= sleep.0)
++                && m.points.len() >= 3
++                && radius > 0.
++                && let [handle] = constraints.contact_handles(contact.contact_id)
++            {
++                history
++                    .active
++                    .push((*index, *handle, 16. * m.friction * (g / radius).sqrt()));
++            }
++        }
++        if elapsed[0] > 0. {
++            history.elapsed.insert(key, elapsed);
++        }
++    }
++}
++
++fn resist(
++    history: Res<Rocking>,
++    constraints: Res<ConstraintGraph>,
++    mut bodies: ResMut<SolverBodies>,
++    time: Res<Time>,
++) {
++    for &(index, handle, rate) in &history.active {
++        let c = &constraints.colors[handle.color_index as usize].contact_constraints
++            [handle.local_index];
++        if !c.points.iter().any(|p| p.normal_part.impulse > 0.) {
++            continue;
++        }
++        if let Some(body) = bodies.get_mut(index) {
++            let n = c.normal;
++            let turn = body.angular_velocity;
++            let roll = n.cross(turn.cross(n));
++            let amount = rate * time.delta_secs();
++            body.angular_velocity -= roll * (amount / (1. + amount));
++        }
++    }
++}

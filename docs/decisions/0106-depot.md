@@ -81,3 +81,35 @@ free flight, or just hides the velocity of an unstable sleeping body.
 failed, including one that moved the last bad tick to 121. Discard
 the experimental contact module to undo. No dependency or change to
 the shipping solver in this round.
+
+## Resist prolonged rocking on fixed support
+
+**provisional, chosen unattended**
+
+A lightly loaded prop can teeter on an edge for long enough to
+sleep mid-fall. Check the actual impulse-bearing points and the
+line of gravity. Postpone sleep while the centre of mass misses a
+two-point edge. On a single corner, allow the prop to tip before
+applying weak resistance. A widening patch can absorb more of the
+remaining motion. Ignore rotation about the normal. Reject any
+angular change that would add rotational energy.
+
+Keep [this model](../../crates/kernel/src/rolling.rs) limited to
+a single passive body on one level, stationary support. An
+explicit mass, a load, a player drive, another dynamic body in
+contact or a joint disqualifies it. These cases have their own
+force and motion checks. The rates are calibrated multiples of
+the natural rocking frequency. Both coefficients are fitted
+parameters. We have no measurements for particular materials.
+
+Keep elapsed support time in the simulation. Edits invalidate
+the affected pair, a gravity or solver change clears the history
+and a cold start begins empty. Replaying a snapshot reconstructs
+the warm state. Compare the newly measured motion with archived
+controls, including a free fall and a spinning ball. Preserve the
+[failed trials and the measured changes](../milestones/night-5-report.md#second-correction-round--settling-on-an-edge-or-corner).
+A pivot can move the resting pose even for a prop which used to pass.
+There is no general deadline by which a body must go to sleep.
+
+Undo by removing the rolling module, its registration and the
+edit hook in `sim.rs`. Keep the landing tests. No new dependency.

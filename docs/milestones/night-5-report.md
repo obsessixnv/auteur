@@ -1394,3 +1394,59 @@ critic ranked D3 the weakest accepted result and E4 the weakest
 failed experiment. None of the 19 diagnostic carries kept every
 plant below 50 mm. The three new cases stay open under
 [0108](../decisions/0108-seated.md).
+
+### Second correction round · Settling on an edge or corner
+
+**B4 extra drops passed.** *Did a body fall asleep with a false
+zero, or did the solver change the rest of the game?* An angled
+snowshoe could sleep on a loaded edge with its centre of mass off
+that edge. It stopped moving while still reporting 0.144 rad/s.
+The fix delays sleep there and resists prolonged rocking on a
+stationary floor. It leaves unsupported flight alone. Four
+[regression tests](../../crates/kernel/tests/landings.rs) check
+speed, spin, separation, actual movement and a replay from tick
+83. [All four failed before](night-5/merge/second/rust-before.txt).
+A fifth test checks that editing or replacing either body cannot
+carry a previous contact into the next landing.
+
+| Solver | Seeds 99911–99930 | Seeds 238001–238020 |
+| --- | ---: | ---: |
+| [Before](night-5/merge/second/landing-before.txt) | 668/680 | 676/680 |
+| [Wider patch only](night-5/merge/second/rolling-1.diff) | 680/680 | 678/680 |
+| [Also resist a prolonged pivot](night-5/merge/second/rolling-2.diff) | 680/680 | 678/680 |
+| [Stronger pivot resistance](night-5/merge/second/landings.txt) | 680/680 | 680/680 |
+
+The [two rejected versions](night-5/merge/second/settling.txt)
+missed 41 then 6 rest ticks on the second set. In the release run,
+0 of 82,960 rest observations missed. Worst gap 0.2954 mm or less,
+speed 0.00177 m/s or less and spin 0.01194 rad/s or less. This is
+a real physics change. Of 1,360 additional landings,
+[88 ended differently](night-5/merge/second/impact.txt), 21 of them
+more than 1 cm away. The snowshoe changed most at 53.25 mm. All
+initial and tick 15 states agreed. The 30 original depot traces
+and M1 agreed on all 6,031 states. [Ten control scenes](night-5/merge/second/motion.txt)
+preserved another 1,810 hashes, including spin, a rolling ball,
+loads, joints and a stack.
+
+```sh
+cargo test --locked --offline -p kernel -- --include-ignored --nocapture
+# 34 passed, 0 failed, 0 ignored
+cargo test --locked --offline -p cli --test m1 -- --include-ignored --nocapture
+# 5 passed, 0 failed, 0 ignored
+cargo build --locked --offline --release -p cli --bin eng
+export ENG="$PWD/target/release/eng"
+"$ENG" bench scenes/m1_chaos.scene --ticks 6000
+# 6000 ticks in 1.679 s = 3573 ticks per second
+python3 -B docs/milestones/night-5/merge/second/landings.py target/landings
+# original exit 0 additional exit 0
+python3 -B docs/milestones/night-5/merge/first/originals.py
+# Depot matched 30 original traces, 5430 states, 6031 including M1
+python3 -B docs/milestones/night-5/merge/second/motion.py
+# 1810 unchanged control hashes, plus 60 passive boxes for comparison
+```
+
+[Kernel output](night-5/merge/second/kernel.txt) ·
+[M1 output](night-5/merge/second/chaos.txt) ·
+[0106](../decisions/0106-depot.md), provisional, chosen unattended.
+To undo, remove the rolling module and its two calls from the
+simulation. No new dependency, asset job or director action.

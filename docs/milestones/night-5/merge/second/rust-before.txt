@@ -1,0 +1,34 @@
+   Compiling kernel v0.1.0 (crates/kernel)
+    Finished `test` profile [optimized + debuginfo] target(s) in 26.10s
+     Running tests/landings.rs (target/debug/build/kernel/4ba53985b6c51809/out/landings-4ba53985b6c51809)
+
+running 4 tests
+
+thread 'an_unstable_corner_must_finish_tipping' (1087644) panicked at crates/kernel/tests/landings.rs:53:17:
+body 8 tick 120: gap 0.0002273731 speed 0.3071761 spin 1.5907669 travel/s 0.296851
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test an_unstable_corner_must_finish_tipping ... FAILED
+
+thread 'an_unstable_edge_cannot_sleep_through_a_fall' (1087645) panicked at crates/kernel/tests/landings.rs:53:17:
+body 8 tick 120: gap 0.000010887161 speed 0.02600461 spin 0.14433688 travel/s 0
+test an_unstable_edge_cannot_sleep_through_a_fall ... FAILED
+
+thread 'boxes_rocking_about_a_corner_settle_too' (1087646) panicked at crates/kernel/tests/landings.rs:53:17:
+body 8 tick 120: gap 0.0000047248905 speed 0.2807482 spin 0.75147605 travel/s 0.2737213
+test boxes_rocking_about_a_corner_settle_too ... FAILED
+
+thread 'tilted_boxes_settle_after_free_fall' (1087647) panicked at crates/kernel/tests/landings.rs:53:17:
+body 12 tick 120: gap 0.000012217322 speed 0.024514532 spin 0.14395766 travel/s 0.03738058
+test tilted_boxes_settle_after_free_fall ... FAILED
+
+failures:
+
+failures:
+    an_unstable_corner_must_finish_tipping
+    an_unstable_edge_cannot_sleep_through_a_fall
+    boxes_rocking_about_a_corner_settle_too
+    tilted_boxes_settle_after_free_fall
+
+test result: FAILED. 0 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.54s
+
+error: test failed, to rerun pass `-p kernel --test landings`

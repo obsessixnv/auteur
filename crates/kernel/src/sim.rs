@@ -58,6 +58,8 @@ pub struct BodyState {
 
 #[path = "contact_meter.rs"]
 mod contact_meter;
+#[path = "rolling.rs"]
+mod rolling;
 
 pub struct Kernel {
     app: App,
@@ -262,6 +264,7 @@ impl Kernel {
         // Each edit is given the scene as it is after that edit.
         let mut after = self.structure.clone();
         let world = self.app.world_mut();
+        rolling::invalidate(world, edits);
         for e in edits {
             after.apply(e).expect("checked above");
             apply_edit(world, e, &after);
@@ -352,6 +355,7 @@ fn build_app(scene: &Scene) -> App {
     crate::motor::add_systems(&mut app);
     crate::ball_motor::install(&mut app);
     crate::sleep::install(&mut app);
+    rolling::install(&mut app);
     app.add_systems(
         SimTick,
         crate::ball_motor::reset.before(PhysicsSystems::First),

@@ -1,0 +1,129 @@
+   Compiling kernel v0.1.0 (crates/kernel)
+    Finished `test` profile [optimized + debuginfo] target(s) in 38.98s
+     Running unittests src/lib.rs (target/debug/build/kernel/3baa941ba727ad45/out/kernel-3baa941ba727ad45)
+
+running 1 test
+test sim::rolling::tests::only_continuous_support_counts_across_edits ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+     Running tests/landings.rs (target/debug/build/kernel/71c45a1f1c3478d3/out/landings-71c45a1f1c3478d3)
+
+running 4 tests
+test an_unstable_edge_cannot_sleep_through_a_fall ... ok
+test an_unstable_corner_must_finish_tipping ... ok
+test boxes_rocking_about_a_corner_settle_too ... ok
+test tilted_boxes_settle_after_free_fall ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.18s
+
+   Compiling kernel v0.1.0 (crates/kernel)
+   Compiling store v0.1.0 (crates/store)
+   Compiling judges v0.1.0 (crates/judges)
+   Compiling render v0.1.0 (crates/render)
+   Compiling script v0.1.0 (crates/script)
+   Compiling mcp v0.1.0 (crates/mcp)
+   Compiling net v0.1.0 (crates/net)
+   Compiling cli v0.1.0 (crates/cli)
+    Finished `release` profile [optimized] target(s) in 2m 10s
+Rest ticks 120 through 180, limits 1.0 mm, 0.01 m/s, 0.05 rad/s, seeds 99911 through 99930
+group rucksack 20 of 20 held
+group suitcase 20 of 20 held
+group firstaid 20 of 20 held
+group boot 20 of 20 held
+group goggles 20 of 20 held
+group bedroll 20 of 20 held
+group ski 20 of 20 held
+group snowshoe 20 of 20 held
+group helmet 20 of 20 held
+group rope 20 of 20 held
+group camera 20 of 20 held
+group binoculars 20 of 20 held
+group telephone 20 of 20 held
+group lantern 20 of 20 held
+group radio 20 of 20 held
+group clock 20 of 20 held
+group punch 20 of 20 held
+group lamp 20 of 20 held
+group bell 20 of 20 held
+group turntable 20 of 20 held
+group moka 20 of 20 held
+group grinder 20 of 20 held
+group kettle 20 of 20 held
+group picnic 20 of 20 held
+group soda 20 of 20 held
+group stockpot 20 of 20 held
+group espresso 20 of 20 held
+group cheese 20 of 20 held
+group churn 20 of 20 held
+group scale 20 of 20 held
+Single 80/80 held, 80 judge runs, 14480 matching states
+Grouped 600/600 held, 5430 matching world states
+123080 body observations, 0 of 41480 rest ticks missed
+Rest ticks 120 through 180, limits 1.0 mm, 0.01 m/s, 0.05 rad/s, seeds 238001 through 238020
+group rucksack 20 of 20 held
+group suitcase 20 of 20 held
+group firstaid 20 of 20 held
+group boot 20 of 20 held
+group goggles 20 of 20 held
+group bedroll 20 of 20 held
+group ski 20 of 20 held
+group snowshoe 20 of 20 held
+group helmet 20 of 20 held
+group rope 20 of 20 held
+group camera 20 of 20 held
+group binoculars 20 of 20 held
+group telephone 20 of 20 held
+group lantern 20 of 20 held
+group radio 20 of 20 held
+group clock 20 of 20 held
+group punch 20 of 20 held
+group lamp 20 of 20 held
+group bell 20 of 20 held
+group turntable 20 of 20 held
+group moka 20 of 20 held
+group grinder 20 of 20 held
+group kettle 20 of 20 held
+group picnic 20 of 20 held
+group soda 20 of 20 held
+group stockpot 20 of 20 held
+group espresso 20 of 20 held
+group cheese 20 of 20 held
+group churn 20 of 20 held
+group scale 20 of 20 held
+Single 80/80 held, 80 judge runs, 14480 matching states
+Grouped 600/600 held, 5430 matching world states
+123080 body observations, 0 of 41480 rest ticks missed
+original exit 0 additional exit 0
+M1 matched all 601 states
+rucksack 30501530697 3a5c1fe8146709c87c26a8abeb30d9ac24da6c961e2483134f1dec7e0a184404 match
+suitcase 40826987542 83107565906e18c77a09957bcf42761b54e05ae202cb2f08db738e3d803b8c15 match
+firstaid 59060549732 9dfdceab170fa890df2e83404e1b3f4da776d0cfad7795dd0a8f549380cd6f1a match
+boot 18532264714 f58a8cf2f04a7484a1e70831a258999dc13c854d3ee1e57bef757c8de4253a04 match
+goggles 14815408973 5b493bf5475f1bbc3069e181d3a0f1347759d872b28d1ada77120dc19b5d5403 match
+bedroll 31294048346 6d1e30332330468c098d777fedea917782fec1d9fedd63b984654d2e6ccde02c match
+ski 55672683839 b55c41c20786e590a3cb19fdeb8674ff5dc1741ae9115629175991b1ea926c0f match
+snowshoe 49353793140 c72b7cf4dd26d48436227c69185a8f723fb3b0bc328a6a9f74fc1f1dba83138c match
+helmet 4653074528 7e68c81dae049d6cb43d0b4776280afc6d71d907215110924ea87324cd7b5e0e match
+rope 68263697311 48c70c7c85e1f6ebe74dd673ce6201e177f1f2382601d5a8c0439ccce8da9bc5 match
+camera 37019686168 8a0d388127070ddd0490d010e26e564eae344c4f4f33583569a5c9d852055d68 match
+binoculars 43186888833 f9c20c52abe610423a42bdead9a19d390abc5cb110eb709fe8f84add2f09d25c match
+telephone 30930314517 68b981b9712dff201d1dc754923310b14b3ee73bacac16d08ae9ecb967c2dad5 match
+lantern 52917482436 c01ee9d790e946433fa36db9680dedfaf81a29330d41f4a764c4e1ad2be9e0bb match
+radio 45694868893 f5edba0f69f91c7f154b36b3f73caab35c5b0d5dbb348fcb649a7d93a0d47722 match
+clock 58008858531 f711b61c02ed8f357898b441ab2d0d64eeb2402043cd9e9ac574d0608e10e328 match
+punch 61430919081 38a73e4f66f101ec1408f06362e2c059191622f2dfef8ca23a5d82eb10aff790 match
+lamp 54104973092 4fce1deaa87cb6b6c9c0db88b1b9492505792119b3fbd79ebb2eeba3afd9a0a0 match
+bell 66172960973 38d04d20b47353a676235d6dc0f641570fa6ffa3f75f5a14d8980f4cc446552e match
+turntable 26261570241 8c35631a7ea08f3880043caf5e9f30f0144ca0353fdad62a4f9643782dbf8266 match
+moka 7295164975 bb7222414aee7b9585725d95d9d4170b34a5efdff21cc15df18b47ea6f1905b2 match
+grinder 41243972003 dc667b53a1a7df360d6d059a2cfa01a3dbd32f0c5386e95dcbac4d8aa10394ea match
+kettle 8805184298 077e5d0c65263dd76160aae49af699ee0595aef71e54fed8e1cfd385da198494 match
+picnic 62403596825 2585eca894b2900a32783558c3c624c795bb654aa463dbab7eb50d1514859713 match
+soda 44240856835 7f3404f4bb95f0601ae91c2e3bb88517b956ed6e60fe91ff16d4c9b7d5fef001 match
+stockpot 4835805972 322ca548eb4700afcc3edf47c28dd524dd11433fbd72db2f832ede7375adab2d match
+espresso 16188937839 770d0eee97c5cd3d89cff30f443cfacc6c5b5f9b2c84a65feac89ffe55266e6a match
+cheese 36300431358 c737e8efecd566775dddfb9478416376cc5001092a8e6c51064b24d3c6e72a01 match
+churn 36693897955 c8739cfb682d01de9a40dd9f114d87b92d68cc2443e5507ac86dc3b9bec26e29 match
+scale 65608876707 6a2845e8d6acbdcecc5ae8d9cbd1c49f06fd7a1a407c9b494724080f50acf412 match
+Depot matched 30 original traces, 5430 states, 6031 including M1
