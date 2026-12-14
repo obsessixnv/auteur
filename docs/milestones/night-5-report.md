@@ -505,7 +505,13 @@ Undo by removing the optional editor, world hint, read commands
 and page section. The layout test uses the machine's existing
 Chrome and bubblewrap with a disposable profile and no network.
 No new dependencies, generation jobs or director action in these
-repairs. The full workspace repeat is pending.
+repairs. The [full workspace repeat](night-5/round-2/workspace.txt)
+finished in 23m19s, including 6m57s of waiting and compilation.
+
+```text
+cargo test --workspace --locked --no-fail-fast -- --include-ignored --nocapture
+382 passed 0 failed 0 ignored
+```
 
 ### Round 3
 
@@ -562,3 +568,33 @@ are the previous films. The added measurements do not affect movement.
 [0097](../decisions/0097-summit.md), provisional, chosen unattended.
 Load helm to undo. No director action. Running and climbing are
 still under test.
+
+**A2, trial 1 failed.** *Are you only showing the best stretches of
+movement?* The [short running trials](night-5/round-3/sprint/README.md)
+and [climbing trials](night-5/round-3/ascent/README.md) helped choose
+the movements. The full tests include settling, the controls and a
+separate replay. Five of 220 missed.
+
+- Running held on [20/20](night-5/round-3/exam/v1/sprint.txt) and
+  [20/20 more](night-5/round-3/exam/v1/sprint-fresh.txt). The
+  [pad](night-5/round-3/exam/v1/sprint-pad.txt) and [separate
+  starts](night-5/round-3/exam/v1/held.txt) each missed one stop.
+- Climbing held on [19/20](night-5/round-3/exam/v1/ascent.txt),
+  [20/20 more](night-5/round-3/exam/v1/ascent-fresh.txt), [20/20
+  pad inputs](night-5/round-3/exam/v1/ascent-pad.txt) and [20/20
+  long inputs](night-5/round-3/exam/v1/climb.txt).
+- Jump into climb held on [39/40](night-5/round-3/exam/v1/traverse.txt)
+  and [19/20 pad inputs](night-5/round-3/exam/v1/traverse-pad.txt).
+  A shoe touched both boards and then only the earlier one.
+  Staying upright does not excuse a lost contact.
+
+```text
+69412 FAIL stop speed 0.29194 drift 0.12821
+68809 FAIL stop speed 0.24992 drift 0.07236
+64117 FAIL stop speed 0.15065 drift 0.05521
+69142 FAIL stop speed 0.15437 drift 0.02991
+69411 FAIL left boards [3] after 3..4 at 568.0
+```
+
+[0097](../decisions/0097-summit.md), provisional, chosen unattended.
+Restore the round 2 worlds and rules to undo. No director action.

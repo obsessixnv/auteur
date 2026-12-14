@@ -15,7 +15,7 @@ function climbStride(w:World, treads=[2,3,4]){
   const boards=treads.map(id=>deck(w.body(id)!));
   const hip=w.body(12)!.position;
 
-  const step=w.value("travel");
+  const step=w.value("travel"), close=.001;
   function next(z:number){
     for(const [i,{start}] of boards.entries()) {
       if(start.z<z)continue;
@@ -24,9 +24,12 @@ function climbStride(w:World, treads=[2,3,4]){
       // ramp-side heel needs clearance from the previous board.
       // Shorten the approach to the crest to maintain knee flexion.
       const left=start.z-z-w.value(i===0?"approach":i===1?"ramp_margin":"crest");
-      if(left<.001)return start.z+w.value(i===0?"margin":i===1?"entry":"beyond");
+      if(left<close)return start.z+w.value(i===0?"margin":i===1?"entry":"beyond");
       const pace=i===2?w.value("hill"):step;
-      return z+left/Math.max(1,Math.round(left/pace));
+      // A landing close to the riser can turn two short steps into
+      // one long lunge. Use the level pace as a limit on the approach.
+      const count=i===0?Math.ceil(left/pace):Math.round(left/pace);
+      return z+left/Math.max(1,count);
     }
     return z+step;
   }
@@ -80,10 +83,19 @@ function climbStride(w:World, treads=[2,3,4]){
     // A lateral request shifts both feet. If released after the first
     // step, finish the pair on the next one. Reversing or stopping
     // always overrides the pending side step.
-    const lateral=side || w.value("pair_side");
+    const line=side || w.value("pair_side");
+    const goal=advancing?next(z):z;
+    // Near the riser the supporting shoe is about to roll onto its
+    // toe. Allow a step to shift weight before moving the line. Carry
+    // the requested turn forward, cancelling on a stop or reversal.
+    const queued=w.value("turn_wait");
+    const nearRiser=z<boards[0].start.z && goal>=boards[0].start.z-w.value("approach")-close;
+    const queue=(nearRiser || queued!==0) && queued*line>=0;
+    const lateral=queue?queued:line;
+    w.set("turn_wait",advancing && queue?line:0);
     w.set("pair_side",advancing?side:0);
     const across=lateral*w.value("side")*(restarting?w.value("turn_in"):1);
-    history.unshift(advancing?[x+across,next(z)]:history[0]);
+    history.unshift(advancing?[x+across,goal]:history[0]);
     w.set("request",0);
   } else if(me.pressed("forward") || (me.pressed("throttle") && held)){
     // A brief tap must survive until the next opportunity to lift a foot.

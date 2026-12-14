@@ -62,7 +62,13 @@ function ascend(w:World, stones:number[][], origin:number, live:number){
   const weightShift=edge?ease(walkUp/.65)*ease((2-walkUp)/.67):0;
   const tip=edge?val("toe")*ease((walkUp-.86)/.27)*ease((1.65-walkUp)/.28):0;
   const height=edge ? (behind ? ease((f+.02)/val("clear")) : ease(phase/.55)) : blend;
-  const rise=mix(a.sole.y,c.sole.y,height)+(edge ? val("step_lift"):val("lift"))*lift;
+  // Moving across a change of pitch takes a longer reach. Keep the
+  // supporting knee bent until the second shoe is on the new surface.
+  const transition=a.ramp!==c.ramp;
+  const transfer=transition?(b.ramp===c.ramp?1+f:f):0;
+  const flex=ease(transfer/.85)*ease((2-transfer)/.85);
+  const clearance=edge?val("step_lift"):val("lift")+(transition?val("ramp_lift"):0);
+  const rise=mix(a.sole.y,c.sole.y,height)+clearance*lift;
   const delay=behind ? .08 : edge && b.sole.z-a.sole.z<.1 ? val("tuck") : 0;
   const swing=along(a.sole,c.sole,ease((phase-delay)/(1-delay)));
   swing.y=rise;
@@ -97,7 +103,7 @@ function ascend(w:World, stones:number[][], origin:number, live:number){
                       :.5*(b.sole.y+mix(a.sole.y,c.sole.y,ease(f)));
   correction.z-=val("climb")*weightShift;
   ref.z+=val("rolloff")*weightShift;
-  let centre=v(ref.x,.175+heightRef+mix(.81,val("leg"),crouch),ref.z);
+  let centre=v(ref.x,.175+heightRef-flex*val("ramp_flex")+mix(.81,val("leg"),crouch),ref.z);
   function leg(side:number){
     const sign=2*side-1;
     const planted=(i+side)%2===0;
@@ -116,7 +122,11 @@ function ascend(w:World, stones:number[][], origin:number, live:number){
     const catchPoint=sum(times(err,val("place")),times(dv,val("velocity")));
     const carry=planted||parked(i)?0:(1-grip)*ease(phase/.65);
     const dx=grip*offset.x+carry*cap(catchPoint.x,-.075,.075);
-    const dz=grip*offset.z+carry*cap(catchPoint.z,-.12,.12);
+    const travel=grip*offset.z+carry*cap(catchPoint.z,-.12,.12);
+    // A landing correction toward the old level can drop the heel
+    // short of the incline. Keep the uphill reach as the shoe descends.
+    const landing=transition && !planted && c.ramp<0 && phase>.55;
+    const dz=landing?Math.max(travel,0):travel;
     const ground=v(target.sole.x+dx,target.sole.y-dz*Math.tan(plan.ramp),target.sole.z+dz);
     const ankle=sum(ground,rotate(surface,v(0,.09,0)));
     const hip=sum(centre,rotate(q,v(sign*width,-.085,0)));

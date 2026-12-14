@@ -247,11 +247,13 @@ value.hill_climb 0.012
 value.hill_rolloff 0.007
 value.hill_preview 21
 value.hill_travel 0.21
-value.hill_hill 0.145
-value.hill_ramp_margin 0.151
-value.hill_crest 0.108
-value.hill_entry 0.226
-value.hill_beyond 0.209
+value.hill_hill 0.136
+value.hill_ramp_margin 0.175
+value.hill_crest 0.160
+value.hill_entry 0.231
+value.hill_beyond 0.214
+value.hill_ramp_flex 0.04
+value.hill_ramp_lift 0.025
 value.hill_approach 0.26
 value.hill_bend 0.286
 value.hill_toe 0.489
@@ -272,6 +274,7 @@ value.hill_lane8 0
 value.hill_lane9 0
 value.hill_lane10 0
 value.hill_pair_side 0
+value.hill_turn_wait 0
 value.hill_request 0
 value.hill_switch_leg 0
 value.hill_foot0 0

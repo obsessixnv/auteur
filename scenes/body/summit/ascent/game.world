@@ -195,11 +195,13 @@ value.climb 0.012
 value.rolloff 0.007
 value.preview 21
 value.travel 0.21
-value.hill 0.145
-value.ramp_margin 0.151
-value.crest 0.108
-value.entry 0.226
-value.beyond 0.209
+value.hill 0.136
+value.ramp_margin 0.175
+value.crest 0.160
+value.entry 0.231
+value.beyond 0.214
+value.ramp_flex 0.04
+value.ramp_lift 0.025
 value.approach 0.26
 value.bend 0.286
 value.toe 0.489
@@ -220,6 +222,7 @@ value.lane8 0
 value.lane9 0
 value.lane10 0
 value.pair_side 0
+value.turn_wait 0
 value.request 0
 value.switch_leg 0
 value.foot0 0

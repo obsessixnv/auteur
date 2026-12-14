@@ -176,16 +176,17 @@ value.last 0
 value.drive 0
 value.turn 0
 value.launched 0
+value.braking 0
 value.lateral 0
 value.residual 0
 value.walk 0
 
 # Step length in metres, period in ticks and turn in radians per step.
-value.travel 0.501
+value.travel 0.48974
 value.period 19
 value.accel 0.115
 value.brake 0.17
-value.angle 0.085
+value.angle 0.052
 value.ready 44
 value.lead 0.156012
 value.slew 0.08
@@ -196,25 +197,26 @@ value.predict_stop 0.54
 value.stage_lag 0.16
 
 # Vertical motion and timing of the handoff.
-value.leg 0.753603
+value.leg 0.75168
 value.dip 0.007225
 value.bounce 0.026878
 value.flight 0.258119
-value.lift 0.091584
-value.toe 0.018239
-value.tuck 0.029179
+value.lift 0.09362
+value.toe -0.01497
+value.tuck 0.02988
 value.span 3.190414
-value.takeoff 0.085968
+value.takeoff 0.11517
 value.soft 0.026216
 value.damp 0.024447
-value.sag 0.198734
-value.inset 0.052235
+value.sag 0.19079
+value.inset 0.05574
+value.extend 0.04
 
 # Foot spacing and swing clearance in a bend.
-value.sole 0.098195
+value.sole 0.09758
 value.inward 0.015185
 value.bias 0.038058
-value.spread 0.03589
+value.spread 0.02867
 value.avoid 0.152792
 value.clearance 0.39
 value.threshold 0.08
@@ -227,7 +229,7 @@ value.lean 0.078537
 value.arm 0.30976
 value.elbow 0.51877
 value.phase -0.014917
-value.waist 0.099871
+value.waist 0.55
 value.waistrate 0.015473
 value.upper 0.428334
 
@@ -236,7 +238,7 @@ value.omega 3.975494
 value.balance 0.868323
 value.rate 0.6415
 value.track 0.342934
-value.follow 0.549026
+value.follow 0.53869
 value.swinggrip 0.145311
 value.place 0.464325
 value.velocity 0.001204

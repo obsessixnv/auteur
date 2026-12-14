@@ -1,0 +1,43 @@
+sprint boards [Board(start=-160.0, end=160.0, low=0.0, high=0.0, angle=-0.0)]
+stick 69401 -20002 -25823 mapped -488 -721
+stick 69402 -20686 -25193 mapped -515 -696
+stick 69403 19282 -26486 mapped 459 -748
+stick 69404 19875 -25859 mapped 483 -723
+stick 69405 19834 -25876 mapped 481 -723
+stick 69406 -21055 -24910 mapped -530 -685
+stick 69407 17115 -27755 mapped 372 -799
+stick 69408 16916 -27935 mapped 364 -806
+stick 69409 -19964 -25766 mapped -486 -719
+stick 69410 20076 -25867 mapped 491 -723
+stick 69411 -18915 -26528 mapped -444 -750
+stick 69412 18731 -26696 mapped 437 -756
+stick 69413 20950 -25042 mapped 526 -690
+stick 69414 -19062 -26458 mapped -450 -747
+stick 69415 -20159 -25617 mapped -494 -713
+stick 69416 -20300 -25564 mapped -500 -711
+stick 69417 -20600 -25395 mapped -512 -704
+stick 69418 17667 -27592 mapped 394 -792
+stick 69419 20029 -25873 mapped 489 -723
+stick 69420 -19944 -25981 mapped -485 -728
+sprint 69401 ticks 556 origin (-0.006, -0.019, 0.159) 24-366 up 0.98269 height 1.18683 anchor 0.000164 torque 0.990000 air 28 hash 30544b6ad23a8667 trace 4e7746262bab2a08 stride_m 4.35840 forward_m 4.35782 m/s 1.55657 flights 8 changes 8 turn_m 0.0984 plants 8 slip_m 0.04278 against_straight 0.1089 stopped 0.03407 drift 0.00378 speed3 0.03421 drift3 0.00378 idle 0.0391 pass
+sprint 69402 ticks 547 origin (0.187, 0.172, -0.165) 19-357 up 0.98110 height 1.18682 anchor 0.000182 torque 0.990000 air 28 hash 2f6b11c3b9546467 trace 07d92362d8e6e861 stride_m 4.35216 forward_m 4.35083 m/s 1.55434 flights 8 changes 8 turn_m 0.1331 plants 8 slip_m 0.04280 against_straight 0.1422 stopped 0.04078 drift 0.00769 speed3 0.04079 drift3 0.00770 idle 0.0388 pass
+sprint 69403 ticks 551 origin (0.163, -0.104, 0.12) 12-361 up 0.98206 height 1.18513 anchor 0.000172 torque 0.990000 air 28 hash c2deb4cca9e4297e trace 527393f3ba1f15e1 stride_m 4.36311 forward_m 4.35871 m/s 1.55825 flights 7 changes 8 turn_m -0.1660 plants 8 slip_m 0.03871 against_straight 0.1573 stopped 0.03365 drift 0.00472 speed3 0.03423 drift3 0.00472 idle 0.0388 pass
+sprint 69404 ticks 553 origin (0.097, 0.196, 0.106) 27-363 up 0.98157 height 1.18587 anchor 0.000173 torque 0.990000 air 28 hash 68945a649d4ab056 trace 9f1fc6f7b7a7c968 stride_m 4.35198 forward_m 4.34658 m/s 1.55428 flights 8 changes 8 turn_m -0.1892 plants 8 slip_m 0.03666 against_straight 0.1801 stopped 0.03806 drift 0.00466 speed3 0.03816 drift3 0.00466 idle 0.0394 pass
+sprint 69405 ticks 545 origin (-0.076, -0.084, 0.062) 6-355 up 0.98143 height 1.18614 anchor 0.000207 torque 0.990000 air 28 hash 8219a010af962356 trace c3b96ceea55a3d68 stride_m 4.35921 forward_m 4.35615 m/s 1.55686 flights 8 changes 8 turn_m -0.1342 plants 8 slip_m 0.03537 against_straight 0.1256 stopped 0.05589 drift 0.00965 speed3 0.06011 drift3 0.00966 idle 0.0384 pass
+sprint 69406 ticks 555 origin (-0.118, -0.017, -0.176) 2-365 up 0.98145 height 1.18726 anchor 0.000166 torque 0.990000 air 28 hash 79ff3bbe786ec2c2 trace 2f8d5f90362fe616 stride_m 4.35528 forward_m 4.35442 m/s 1.55546 flights 8 changes 8 turn_m 0.1135 plants 8 slip_m 0.04294 against_straight 0.1226 stopped 0.04052 drift 0.00555 speed3 0.04211 drift3 0.00555 idle 0.0387 pass
+sprint 69407 ticks 531 origin (-0.043, -0.174, -0.056) 15-341 up 0.98138 height 1.18595 anchor 0.000169 torque 0.990000 air 28 hash d2788a2142cc9d3e trace 71002ff05bc0ae82 stride_m 4.36636 forward_m 4.36410 m/s 1.55941 flights 9 changes 8 turn_m -0.1106 plants 8 slip_m 0.03055 against_straight 0.1004 stopped 0.02667 drift 0.00505 speed3 0.02675 drift3 0.00506 idle 0.0389 pass
+sprint 69408 ticks 537 origin (-0.081, 0.035, -0.187) 26-347 up 0.98293 height 1.18682 anchor 0.000179 torque 0.990000 air 26 hash 5399bb7a09dcc31f trace 390eb5fbde742dd2 stride_m 4.35218 forward_m 4.35002 m/s 1.55435 flights 8 changes 8 turn_m -0.1106 plants 8 slip_m 0.03401 against_straight 0.1007 stopped 0.02685 drift 0.00350 speed3 0.02733 drift3 0.00350 idle 0.0387 pass
+sprint 69409 ticks 542 origin (0.138, 0.084, -0.112) 23-352 up 0.98354 height 1.18565 anchor 0.000181 torque 0.990000 air 28 hash 052b7ad1c2f6acd6 trace 952e7341ba422580 stride_m 4.36163 forward_m 4.36094 m/s 1.55772 flights 8 changes 8 turn_m 0.1053 plants 8 slip_m 0.03174 against_straight 0.1136 stopped 0.04915 drift 0.00958 speed3 0.05681 drift3 0.00959 idle 0.0390 pass
+sprint 69410 ticks 524 origin (-0.076, -0.013, 0.03) 13-334 up 0.98239 height 1.18744 anchor 0.000159 torque 0.990000 air 27 hash d3c8545a51306e1b trace 396ebba1f3a7d742 stride_m 4.35135 forward_m 4.34899 m/s 1.55405 flights 8 changes 8 turn_m -0.1181 plants 8 slip_m 0.04204 against_straight 0.1081 stopped 0.03960 drift 0.00879 speed3 0.05341 drift3 0.00880 idle 0.0391 pass
+sprint 69411 ticks 543 origin (-0.1, 0.176, -0.179) 5-353 up 0.98144 height 1.18661 anchor 0.000196 torque 0.990000 air 29 hash 127ffd7311e871f5 trace e08b899f74670a7e stride_m 4.35434 forward_m 4.35350 m/s 1.55512 flights 9 changes 8 turn_m 0.1136 plants 8 slip_m 0.03068 against_straight 0.1215 stopped 0.04104 drift 0.00887 speed3 0.04266 drift3 0.00887 idle 0.0389 pass
+sprint 69412 ticks 549 origin (0.162, -0.138, -0.008) 8-359 up 0.97968 height 1.18674 anchor 0.000167 torque 0.990000 air 26 hash c8a593b954227284 trace 889ccff77e06d137 FAIL stop speed 0.29194 drift 0.12821
+sprint 69413 ticks 529 origin (-0.15, 0.087, 0.142) 27-339 up 0.98239 height 1.18650 anchor 0.000189 torque 0.990000 air 27 hash aca772282ba147a4 trace 245e1adc461494d5 stride_m 4.35920 forward_m 4.35291 m/s 1.55686 flights 8 changes 8 turn_m -0.2048 plants 8 slip_m 0.03415 against_straight 0.1937 stopped 0.05440 drift 0.00860 speed3 0.05804 drift3 0.00861 idle 0.0376 pass
+sprint 69414 ticks 553 origin (0.111, 0.167, -0.072) 6-363 up 0.98213 height 1.18707 anchor 0.000172 torque 0.990000 air 28 hash 60bef2372d01b2c0 trace 6af4002db04394c8 stride_m 4.35027 forward_m 4.34707 m/s 1.55367 flights 9 changes 8 turn_m 0.1925 plants 8 slip_m 0.03124 against_straight 0.2024 stopped 0.02601 drift 0.00378 speed3 0.02674 drift3 0.00378 idle 0.0395 pass
+sprint 69415 ticks 547 origin (-0.186, 0.173, 0.05) 26-357 up 0.98286 height 1.18695 anchor 0.000182 torque 0.990000 air 29 hash 7e0b4cdb93be3565 trace a7c4e0d4ae60a1a6 stride_m 4.35165 forward_m 4.34984 m/s 1.55416 flights 9 changes 8 turn_m 0.1519 plants 8 slip_m 0.03274 against_straight 0.1611 stopped 0.03828 drift 0.00776 speed3 0.03829 drift3 0.00777 idle 0.0385 pass
+sprint 69416 ticks 551 origin (0.19, -0.036, 0.088) 24-361 up 0.98163 height 1.18724 anchor 0.000173 torque 0.990000 air 29 hash 404a2fbf28e9b749 trace 78be9617089bff59 stride_m 4.35807 forward_m 4.35665 m/s 1.55645 flights 9 changes 8 turn_m 0.1380 plants 8 slip_m 0.03012 against_straight 0.1476 stopped 0.03842 drift 0.00573 speed3 0.03872 drift3 0.00574 idle 0.0394 pass
+sprint 69417 ticks 523 origin (0.098, 0.098, 0.196) 5-333 up 0.98138 height 1.18661 anchor 0.000180 torque 0.990000 air 27 hash 06ca74b1d9656ae1 trace 7b10d3063dcbf40d stride_m 4.36039 forward_m 4.35781 m/s 1.55728 flights 9 changes 8 turn_m 0.1799 plants 8 slip_m 0.03059 against_straight 0.1906 stopped 0.04501 drift 0.00951 speed3 0.04522 drift3 0.00952 idle 0.0390 pass
+sprint 69418 ticks 539 origin (0.162, -0.024, 0.153) 20-349 up 0.97987 height 1.18650 anchor 0.000194 torque 0.990000 air 26 hash 676f548b4903e614 trace 60d2375719e86468 stride_m 4.34395 forward_m 4.34120 m/s 1.55141 flights 7 changes 8 turn_m -0.1298 plants 8 slip_m 0.03857 against_straight 0.1207 stopped 0.06067 drift 0.01178 speed3 0.06518 drift3 0.01179 idle 0.0389 pass
+sprint 69419 ticks 544 origin (0.161, 0.083, -0.055) 26-354 up 0.97933 height 1.18447 anchor 0.000204 torque 0.990000 air 25 hash 778026017bcac6e8 trace f12733c24a668ff6 stride_m 4.35216 forward_m 4.34822 m/s 1.55434 flights 6 changes 8 turn_m -0.1564 plants 8 slip_m 0.04185 against_straight 0.1459 stopped 0.07269 drift 0.01082 speed3 0.08137 drift3 0.01083 idle 0.0396 pass
+sprint 69420 ticks 540 origin (-0.099, -0.089, 0.094) 20-350 up 0.98142 height 1.18731 anchor 0.000166 torque 0.990000 air 28 hash 5d7df411e5ae7b26 trace 1d13c8e7deb57b87 stride_m 4.35224 forward_m 4.34908 m/s 1.55437 flights 9 changes 8 turn_m 0.1924 plants 8 slip_m 0.03061 against_straight 0.2029 stopped 0.04190 drift 0.01000 speed3 0.04198 drift3 0.01001 idle 0.0395 pass
+sprint held 19 of 20 misses [69412] states in matching traces 10879
+Failed sprint

@@ -12,7 +12,7 @@ function course(w: World) {
   // Use the outer band of the stick for a full run. Inside it, ease
   // smoothly from standing through short steps as effort increases.
   const effort=mix(pad,reach,ease(pad/.64));
-  const throttle=who.held("forward")?1:ease(effort/val("full"));
+  const requestedDrive=who.held("forward")?1:ease(effort/val("full"));
   const bearing = cap(Number(who.held("left"))-Number(who.held("right"))-
                     who.value("steer")/1000,-1,1);
   function request(key:string,amount:number,max:number){
@@ -21,17 +21,24 @@ function course(w: World) {
     if(next!==value)w.set(key,next);
     return next;
   }
-  const slowing=throttle<val("drive");
-  // Forecast a falling throttle over the following steps. Each step
-  // becomes a commitment only when its swing starts.
-  const release=val("brake")/(val("period")*val("travel"));
-  const pace=request("drive",throttle,slowing?val("release")*release:val("slew"));
-  const steer=request("turn",bearing,val("yaw_slew"));
   const period = val("period");
   const live = (w.tick + val("lead") - val("ready"))/period;
   // One period is a single step. Each leg swings once in two periods.
   const n = Math.floor(live), f = live-n;
   const commit = f*period < 1;
+  // Finish the loaded stride on release. Once the next stride starts,
+  // keep shortening the remaining ones. Steering and any renewed
+  // forward request can revise the forecast on every tick.
+  const coast=requestedDrive===0 && val("launched")!==0 && !commit && !val("braking");
+  const throttle=coast?val("drive"):requestedDrive;
+  const braking=Number(throttle===0);
+  if(braking!==val("braking"))w.set("braking",braking);
+  const slowing=throttle<val("drive");
+  // Forecast a falling throttle over the following steps. Each step
+  // becomes a commitment only when its swing starts.
+  const release=val("brake")/(period*val("travel"));
+  const pace=request("drive",throttle,slowing?val("release")*release:val("slew"));
+  const steer=request("turn",bearing,val("yaw_slew"));
   let distance = val("last");
   const points: number[][] = [];
   for (let j=7;j>=0;j--) points.push([val("p1_x"+j),val("p1_z"+j),val("p1_a"+j)]);
@@ -161,7 +168,10 @@ rule("run",w=>{
     const swing=planted ? (f<.5?-1:1):0;
     const phase=cap((f-swing-share)/(1-2*share),0,1);
     const inset=cap((phase-run*val("inset"))/(1-2*run*val("inset")),0,1);
-    const r=inset*inset*(3-2*inset);
+    const reach=inset*inset*(3-2*inset);
+    // Ease the foot toward touchdown early to slow it before contact.
+    const arrival=run*ease((phase-.66)/.18);
+    const r=mix(reach,1,arrival*val("extend"));
     const transfer=parked(0)?.5:.5+.5*ease(Math.min(f,1-f)/.14);
     const soften=(planted?transfer:1-transfer)*run*relief;
     const lift=parked(swing)?0:Math.sin(Math.PI*phase)**2;

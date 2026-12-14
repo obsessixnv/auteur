@@ -234,3 +234,21 @@ values in the physical trial with a no-steering control. No gamepad
 hardware is required. Undo by omitting the additional diagnostic
 `--pad` dataset for historical comparisons. Keep the physical trials
 for current results.
+
+## Reduce sliding and clear the ends of the ramp
+
+**provisional, chosen unattended**
+
+A sprint release takes effect on the next footfall, at most
+0.30 seconds later. Start the last part of the swing sooner and
+increase the sideways response at the waist. Check both steering
+and the distance the loaded sole slides. [Trade-offs and calibration](../milestones/night-5/round-3/sprint/README.md).
+
+Leave more room for the toe, lower the intended hip height by up
+to 4 cm during the change of pitch and lift the swinging shoe by
+another 2.5 cm. Let the hiker put weight onto the foot above the
+riser before moving sideways. A stop or reversal cancels the queued
+side step. [Clearances and calibration](../milestones/night-5/round-3/ascent/README.md).
+
+Undo by restoring the sprint and ascent worlds and rules from
+`d3cd5a9` and running `python3 -B scenes/body/summit/traverse/build.py`.
