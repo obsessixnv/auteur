@@ -5,15 +5,43 @@
 //! contact manifolds alone. Exact restores replay the onset of a fall.
 use crate::sim::StableId;
 use avian3d::prelude::{
-    BodySizeMetrics, Collider, ContactGraph, DistanceJoint, Gravity, LinearVelocity, Mass,
-    Position, RevoluteJoint, RigidBody, Rotation, SpeculativeCcd, SphericalJoint,
+    AngularVelocity, BodySizeMetrics, Collider, ContactGraph, DistanceJoint, Gravity,
+    LinearVelocity, Mass, NarrowPhaseConfig, Position, RevoluteJoint, RigidBody, Rotation,
+    SpeculativeCcd, SphericalJoint, SweptCcd,
 };
-use bevy::prelude::{Commands, Entity, Has, Query, Res, ResMut, With};
+use bevy::prelude::{Commands, Entity, Has, Query, Res, ResMut, Resource, With};
 use std::collections::BTreeSet;
 
+/// Extra prediction of static-surface impacts for twisting assemblies.
+/// Linear preserves the original flight and landing of existing worlds.
+#[derive(Resource, Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum ImpactMode {
+    #[default]
+    Linear,
+    Rotating,
+}
+
+impl ImpactMode {
+    pub fn word(self) -> &'static str {
+        match self {
+            Self::Linear => "linear",
+            Self::Rotating => "rotating",
+        }
+    }
+
+    pub(crate) fn parse(t: &mut crate::scene::Tokens) -> crate::Result<Self> {
+        match t.word()? {
+            "linear" => Ok(Self::Linear),
+            "rotating" => Ok(Self::Rotating),
+            _ => Err(t.err("impacts must be linear or rotating")),
+        }
+    }
+}
+
 pub(crate) fn predict(
-    gravity: Res<Gravity>,
+    (mode, gravity, narrow): (Res<ImpactMode>, Res<Gravity>, Res<NarrowPhaseConfig>),
     bodies: Query<(Entity, &StableId, &LinearVelocity, Has<SpeculativeCcd>), With<Mass>>,
+    spin: Query<(&AngularVelocity, &BodySizeMetrics)>,
     hinges: Query<&RevoluteJoint>,
     balls: Query<&SphericalJoint>,
     ropes: Query<&DistanceJoint>,
@@ -23,18 +51,43 @@ pub(crate) fn predict(
     // ends to descend together. A single swinging foot isn't a fall.
     let threshold = 0.05 * crate::sim::TICKS_PER_SECOND as f32;
     let down = gravity.0.normalize_or_zero();
-    let mut falling = BTreeSet::new();
+    // A rotating assembly can trigger a time-of-impact sweep before
+    // either centre reaches 5 cm/tick. Predict the same farthest-point
+    // travel as Avian's sweep, including gravity over the next tick.
+    // A swing towards a wall also needs its own prediction even when
+    // neither joint is descending.
+    let hz = crate::sim::TICKS_PER_SECOND as f32;
+    let reach = narrow.contact_tolerance * hz;
+    let sweep = |e, velocity: &LinearVelocity| {
+        spin.get(e).is_ok_and(|(omega, size)| {
+            velocity.0.length() + omega.0.length() * size.sweep_radius + gravity.0.length() / hz
+                >= SweptCcd::default().threshold * size.ccd_thickness * hz
+        })
+    };
+    let mut protect = BTreeSet::new();
     let joints = hinges
         .iter()
         .map(|j| (j.body1, j.body2))
         .chain(balls.iter().map(|j| (j.body1, j.body2)))
         .chain(ropes.iter().map(|j| (j.body1, j.body2)));
     for (a, b) in joints {
-        if let (Ok((_, i, u, _)), Ok((_, j, v, _))) = (bodies.get(a), bodies.get(b))
-            && u.0.dot(down) >= threshold
-            && v.0.dot(down) >= threshold
-        {
-            falling.extend([i.0, j.0]);
+        if let (Ok((_, i, u, _)), Ok((_, j, v, _))) = (bodies.get(a), bodies.get(b)) {
+            let speed = u.0.dot(down).min(v.0.dot(down));
+            if speed >= threshold {
+                protect.extend([i.0, j.0]);
+            } else if *mode == ImpactMode::Rotating {
+                let (first, second) = (sweep(a, u), sweep(b, v));
+                if speed >= reach && (first || second) {
+                    protect.extend([i.0, j.0]);
+                } else {
+                    if first {
+                        protect.insert(i.0);
+                    }
+                    if second {
+                        protect.insert(j.0);
+                    }
+                }
+            }
         }
     }
     for (entity, id, velocity, enabled) in &bodies {
@@ -42,12 +95,44 @@ pub(crate) fn predict(
         // its neighbour lands. Keep protecting a descending part until
         // it reverses or slows to less than 5 mm of travel per tick.
         let descending = velocity.0.dot(down) >= threshold * 0.1;
-        let fast = falling.contains(&id.0) || (enabled && descending);
+        let fast = protect.contains(&id.0) || (enabled && descending);
         if fast && !enabled {
             commands.entity(entity).insert(SpeculativeCcd::MAX);
         } else if enabled && !fast {
             // Even ZERO still sweeps the rotational part of the AABB.
             commands.entity(entity).remove::<SpeculativeCcd>();
+        }
+    }
+}
+
+/// The broad phase sweeps the rotating box, but the default narrow
+/// phase only requests *linear* travel. Include its turn before the
+/// joint solve. This widens the search for potential contacts, leaving
+/// the separation and impulse computation to the solver.
+pub(crate) fn anticipate(
+    mode: Res<ImpactMode>,
+    mut contacts: ResMut<ContactGraph>,
+    protected: Query<(&LinearVelocity, &AngularVelocity, &BodySizeMetrics), With<SpeculativeCcd>>,
+    bodies: Query<&RigidBody>,
+    gravity: Res<Gravity>,
+) {
+    if *mode == ImpactMode::Linear || protected.is_empty() {
+        return;
+    }
+    let dt = 1. / crate::sim::TICKS_PER_SECOND as f32;
+    for pair in contacts.iter_active_mut() {
+        let (Some(a), Some(b)) = (pair.body1, pair.body2) else {
+            continue;
+        };
+        let mover = match (bodies.get(a), bodies.get(b)) {
+            (Ok(RigidBody::Static), Ok(RigidBody::Dynamic)) => b,
+            (Ok(RigidBody::Dynamic), Ok(RigidBody::Static)) => a,
+            _ => continue,
+        };
+        if let Ok((v, w, s)) = protected.get(mover) {
+            let travel =
+                dt * (v.0.length() + w.0.length() * s.sweep_radius + dt * gravity.0.length());
+            pair.speculative_distance = pair.speculative_distance.max(travel);
         }
     }
 }

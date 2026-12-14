@@ -107,3 +107,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0101](0101-porter.md) | Fit body sizes and joints to a glTF skeleton and draw the weighted mesh on the simulated parts. |
 | [0102](0102-rays.md) | Trace nearby light and shadow with hardware ray queries in Bevy's renderer. |
 | [0103](0103-clips.md) | Bind model rotation tracks to the joint motors through a timeline. |
+| [0104](0104-turning.md) | Predict the arc of a turning jointed assembly before it reaches a static surface. |

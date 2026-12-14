@@ -31,16 +31,22 @@ def sit():
     # rotations relative to each parent at export, using flat boots.
     # Tick, torso, thigh, shin, shoulder, elbow, nod.
     poses = [
-        (0, .0, -.35, .35, 0, -.23, 0),
-        (16, .08, -.4, .37, -.22, -.27, .16),
-        (38, .32, -.71, .47, -.79, -.35, .18),
-        (60, .51, -1.07, .49, -1.41, -.32, -.12),
+        # Match the bent-knee sprinter's idle posture and keep the
+        # heels down as the weight shifts towards the toes.
+        (0, .021, -.377, .326, 0, -.23, 0),
+        (16, .068, -.409, .339, -.22, -.27, .16),
+        (38, .29, -.71, .439, -.79, -.35, .18),
+        (60, .50, -1.07, .472, -1.41, -.32, -.12),
         (80, .54, -1.33, .38, -1.47, -.27, -.19),
         (104, .31, -1.46, .18, -1.10, -.45, -.09),
         (127, .24, -1.49, .05, -.74, -.79, .01),
-        (153, .17, -1.49, .00, -.41, -.93, .04),
-        (198, .17, -1.49, .00, -.41, -.93, -.08),
-        (320, .17, -1.49, .00, -.41, -.93, -.08)]
+        # Settle over the boots with the forearms ahead of the knees.
+        (153, .248, -1.49, .00, -.645, -.825, .04),
+        (198, .248, -1.49, .00, -.645, -.825, -.17),
+        # Ease back to the original seated hip angle. Keep the weight
+        # forward over the boots by reaching both mittens out a little.
+        (254, .170, -1.49, .00, -.997, -.53, -.08),
+        (320, .170, -1.49, .00, -.997, -.53, -.08)]
     keys = [(t, head, *([thigh-pitch, shin-thigh, -shin, arm, elbow]*2))
             for t, pitch, thigh, shin, arm, elbow, head in poses]
     return [1,*range(3,13)], keys
@@ -95,7 +101,8 @@ def build(out, cues=DEFAULT, x=0., z=0., top=.455, back=-.43, wall=None,
     world = (PORTER/"game.world").read_text().split("90.view")[0]
     world = world.replace("# A free 70 kg walker. Only body 1 is fixed to the world.",
                           "# A free 70 kg walker with no links to the scenery.")
-    fixed = (PORTER/"game.director").read_text().strip()
+    world += "world.impacts rotating\n"
+    fixed = (PORTER/"game.director").read_text().strip()+" world.impacts"
     for i in range(11):
         for axis, offset in (("x",x),("z",z)):
             k = f"value.p1_{axis}{i} "

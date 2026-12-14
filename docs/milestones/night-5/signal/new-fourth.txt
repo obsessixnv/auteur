@@ -1,0 +1,36 @@
+120 scenes, 62589 observations
+timeline replay 448 ticks in 1593.593 ms
+timeline replay 282 ticks in 1471.753 ms
+timeline replay 328 ticks in 1175.934 ms
+timeline replay 416 ticks in 1158.613 ms
+timeline replay 308 ticks in 841.422 ms
+timeline replay 350 ticks in 726.111 ms
+timeline replay 407 ticks in 1036.761 ms
+timeline replay 289 ticks in 720.192 ms
+timeline replay 360 ticks in 749.721 ms
+timeline replay 420 ticks in 893.490 ms
+timeline replay 307 ticks in 527.700 ms
+timeline replay 358 ticks in 725.817 ms
+timeline replay 454 ticks in 833.425 ms
+timeline replay 289 ticks in 511.068 ms
+timeline replay 361 ticks in 760.396 ms
+timeline replay 427 ticks in 1059.785 ms
+timeline replay 320 ticks in 637.679 ms
+timeline replay 387 ticks in 893.944 ms
+timeline replay 446 ticks in 796.448 ms
+timeline replay 292 ticks in 623.659 ms
+Completed 20 full engine runs, 20 seeks and all observer cases
+FAILED 85039 line 94
+19 of 20 held. Observed 62589 states in 120 worlds
+Traceback (most recent call last):
+  File "docs/milestones/night-5/signal/fresh.py", line 13, in <module>
+    score.grade(root)
+    ~~~~~~~~~~~^^^^^^
+  File "docs/milestones/night-5/signal/score.py", line 152, in grade
+    assert len(results)==len(SEEDS)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError
+
+real	1m4.113s
+user	4m52.691s
+sys	0m17.895s

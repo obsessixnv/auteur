@@ -183,6 +183,7 @@ value.slow 0.102
 value.angle 0.265
 value.curve 0.18
 value.tap 0.3
+world.impacts rotating
 12.position 0.000000 0.985000 0.000000
 2.body static
 2.shape box 1.5 .08 .36

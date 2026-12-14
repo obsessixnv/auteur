@@ -177,6 +177,9 @@ pub fn edits(old: &Scene, new: &Scene) -> Vec<Edit> {
     if old.substeps != new.substeps {
         out.push(Edit::Substeps(new.substeps));
     }
+    if old.impacts != new.impacts {
+        out.push(Edit::Impacts(new.impacts));
+    }
     if old.contacts != new.contacts {
         out.push(Edit::Contacts(new.contacts));
     }

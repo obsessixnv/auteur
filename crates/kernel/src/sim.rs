@@ -348,6 +348,7 @@ fn build_app(scene: &Scene) -> App {
             .disable::<PhysicsInterpolationPlugin>(),
     );
     scene.contacts.configure(app.world_mut());
+    app.insert_resource(scene.impacts);
     crate::motor::add_systems(&mut app);
     crate::ball_motor::install(&mut app);
     crate::sleep::install(&mut app);
@@ -368,6 +369,12 @@ fn build_app(scene: &Scene) -> App {
         crate::impact::predict
             .after(apply_input)
             .before(PhysicsSystems::First),
+    );
+    app.add_systems(
+        PhysicsSchedule,
+        crate::impact::anticipate
+            .after(PhysicsStepSystems::BroadPhase)
+            .before(PhysicsStepSystems::NarrowPhase),
     );
     app.add_systems(
         SimTick,
@@ -489,6 +496,7 @@ fn apply_edit(world: &mut World, edit: &Edit, scene: &Scene) {
     match edit {
         Edit::Gravity(g) => world.resource_mut::<Gravity>().0 = Vec3::from_array(*g),
         Edit::Contacts(mode) => mode.configure(world),
+        Edit::Impacts(mode) => world.insert_resource(*mode),
         Edit::Substeps(n) => {
             world.resource_mut::<SubstepCount>().0 = n.count();
             for joint in &scene.joints {

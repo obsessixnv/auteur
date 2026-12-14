@@ -112,6 +112,7 @@ pub struct Scene {
     pub gravity: [f32; 3],
     pub substeps: crate::Substeps,
     pub contacts: crate::ContactMode,
+    pub impacts: crate::ImpactMode,
     /// Sorted by stable ID.
     pub bodies: Vec<SceneBody>,
     /// Sorted by stable ID.
@@ -134,6 +135,7 @@ impl Default for Scene {
             gravity: [0.0, -9.81, 0.0],
             substeps: crate::Substeps::default(),
             contacts: crate::ContactMode::default(),
+            impacts: crate::ImpactMode::default(),
             bodies: Vec::new(),
             joints: Vec::new(),
             values: BTreeMap::new(),
@@ -250,12 +252,20 @@ impl Scene {
     pub fn parse_at(text: &str, tick: u64) -> Result<Self> {
         let mut scene = Scene::default();
         let mut contacts_declared = false;
+        let mut impacts_declared = false;
         for (n, line) in text.lines().enumerate() {
             let mut t = Tokens::new(line, n + 1);
             let Some(head) = t.it.next() else { continue };
             match head {
                 "gravity" => scene.gravity = t.arr()?,
                 "substeps" => scene.substeps = crate::Substeps::parse(&mut t)?,
+                "impacts" => {
+                    if impacts_declared {
+                        return Err(t.err("impacts given twice"));
+                    }
+                    scene.impacts = crate::ImpactMode::parse(&mut t)?;
+                    impacts_declared = true;
+                }
                 "contacts" => {
                     // A scene has one initial mode. Ordered edits to it in a
                     // snapshot's replay timeline are parsed independently.
@@ -365,6 +375,9 @@ impl Scene {
         writeln!(o, "gravity{}", nums(&self.gravity)).unwrap();
         if self.substeps != crate::Substeps::default() {
             writeln!(o, "substeps {}", self.substeps.count()).unwrap();
+        }
+        if self.impacts != crate::ImpactMode::default() {
+            writeln!(o, "impacts {}", self.impacts.word()).unwrap();
         }
         if self.contacts != crate::ContactMode::default() {
             writeln!(o, "contacts {}", self.contacts.word()).unwrap();

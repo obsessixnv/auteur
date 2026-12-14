@@ -22,6 +22,7 @@ pub use contact_mode::ContactMode;
 pub use edit::{BodyPatch, Edit};
 pub use effect::{Effect, EffectKind};
 pub use hash::Fnv64;
+pub use impact::ImpactMode;
 pub use input::{Input, InputLog};
 pub use interface::Control;
 pub use motor::Motor;
