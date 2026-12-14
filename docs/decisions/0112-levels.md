@@ -32,7 +32,11 @@ second, and the final event, tick, level and hash. On load, replay from
 the beginning and require an exact match, including an earned event.
 FNV catches accidental damage. Anyone with the game can record a new
 legitimate playthrough. There is no signature or claim about the player.
-Keep a temporary file beside the old save. Flush it before replacement
+Check the literal progress path just like the world and level list.
+Taking a file name first would turn `trip.save/.` into `trip.save` and
+could replace the wrong checkpoint. Leave directory options such as
+`--out` independent. Keep a temporary file beside the old save.
+Flush it before replacement
 and check that the existing save still matches our starting point.
 This assumes a local filesystem supporting hard links and replacement.
 There is no cloud sync, rollback history or migration between revisions.

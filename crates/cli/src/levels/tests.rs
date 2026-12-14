@@ -1,6 +1,10 @@
 use super::*;
 use std::fs;
 
+pub(super) const DIRECTORY_SUFFIXES: [&str; 10] = [
+    "/", "/.", "/./", "//", "//.", r"\", r"\.", r"\.\", r"\\", r"\\.",
+];
+
 fn button(name: &str) -> Input {
     let mut i = Input::default();
     i.hold(1, name, 1);

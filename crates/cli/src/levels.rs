@@ -21,6 +21,15 @@ use script::Sound;
 use std::{fmt::Write as _, path::Path};
 use store::{dialogue::Panel, sound::Sounds};
 
+// Check the literal argument before file_name() can turn "file/." or
+// "file/" into a readable file or a writable checkpoint.
+fn require_file_argument(path: &Path) -> Result<()> {
+    if path.to_string_lossy().ends_with(['/', '\\', '.']) {
+        return Err(format!("expected a file path, got {}", path.display()).into());
+    }
+    Ok(())
+}
+
 pub(crate) struct Journey {
     map: Manifest,
     active: usize,

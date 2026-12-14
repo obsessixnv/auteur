@@ -53,10 +53,7 @@ fn plain(path: &Path, directory: bool) -> Result<()> {
 }
 
 fn parent(path: &Path) -> Result<PathBuf> {
-    // file_name() would silently strip a trailing slash or "/.".
-    if path.to_string_lossy().ends_with(['/', '\\', '.']) {
-        return Err(format!("expected a file path, got {}", path.display()).into());
-    }
+    super::require_file_argument(path)?;
     let dir = path.parent().ok_or("missing game directory")?;
     let dir = if dir.as_os_str().is_empty() {
         Path::new(".")

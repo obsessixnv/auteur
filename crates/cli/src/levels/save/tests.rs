@@ -100,3 +100,40 @@ fn an_output_cannot_be_a_dangling_alias_for_a_future_save() {
     assert!(matches!(result,Err(error) if error.to_string().contains("--hashes")));
     assert!(!save.exists());
 }
+
+#[test]
+fn a_progress_argument_with_directory_syntax_never_opens_a_save() {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target");
+    fs::create_dir_all(&dir).unwrap();
+    let path = dir.join(format!("literal-{}.save", std::process::id()));
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../scenes/story/switchback");
+    let file = root.join("pines.world");
+    let map = Manifest::load(&file, &root.join("game.levels")).unwrap();
+    let open = |suffix: &str| {
+        let args = Args::parse(&[
+            file.display().to_string(),
+            "--progress".to_string(),
+            format!("{}{suffix}", path.display()),
+        ])
+        .unwrap();
+        Slot::open(&args, &map, 0)
+    };
+    for existing in [false, true] {
+        let (slot, resume) = open("").unwrap();
+        assert!(resume.is_none());
+        if existing {
+            slot.unwrap().commit(entry(0)).unwrap();
+            assert_eq!(open("").unwrap().1.unwrap().tick, 60);
+        }
+        let before = fs::read(&path).ok();
+        for suffix in crate::levels::tests::DIRECTORY_SUFFIXES {
+            assert!(
+                matches!(open(suffix), Err(e) if e.to_string().contains("expected a file path")),
+                "suffix {suffix:?}, existing={existing}"
+            );
+            assert_eq!(fs::read(&path).ok(), before);
+        }
+    }
+    fs::remove_file(path).unwrap();
+    println!("20/20 malformed progress arguments refused before creation or resume");
+}

@@ -281,9 +281,7 @@ fn the_entry_world_and_manifest_must_match_the_cli_arguments() {
         let err = Manifest::load(&argument(world), &argument(levels)).unwrap_err();
         assert!(err.to_string().contains("expected a file path"));
     }
-    for suffix in [
-        "/", "/.", "/./", "//", "//.", r"\", r"\.", r"\.\", r"\\", r"\\.",
-    ] {
+    for suffix in crate::levels::tests::DIRECTORY_SUFFIXES {
         for (world, levels) in [
             (format!("game.world{suffix}"), "game.levels".to_owned()),
             ("game.world".to_owned(), format!("game.levels{suffix}")),

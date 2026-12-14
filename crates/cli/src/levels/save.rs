@@ -162,7 +162,9 @@ impl Slot {
         if args.opt("from").is_some() {
             return Err("choose --progress to resume or --from to seek the original run".into());
         }
-        let path = output(Path::new(value))?;
+        let argument = Path::new(value);
+        super::require_file_argument(argument)?;
+        let path = output(argument)?;
         let root = args.file()?;
         let root = root.parent().ok_or("missing game directory")?;
         let game = identity(root, map, revision)?;
