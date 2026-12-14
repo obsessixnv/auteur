@@ -7,7 +7,7 @@ real game on. The five missions build toward one ten-minute slice.
 | --- | --- | --- | --- | --- | --- |
 | A · A character the player steers | Passed | Failed | Not started | Not started | Not started |
 | B · Real assets through the gate | Passed | Waiting | Passed | Passed | Passed |
-| C · Looks, judged against a reference | Passed | Passed | Passed | Passed | Not started |
+| C · Looks, judged against a reference | Passed | Passed | Passed | Passed | Passed |
 | D · Story tools | Passed | Passed | Passed | Not started | Not started |
 | E · The slice and what surrounds it | Passed | Passed | Passed | Not started | Not started |
 
@@ -44,6 +44,7 @@ Limit of 40 jobs across connected services. Used 2. Local code builds and their 
 | Local | A2 | `fixture` and Python | Eleven timber decks and 33 texture maps, zero cost | [Board recipes](../../scenes/body/summit/piste.py) |
 | Local | C2 | `fixture` and Python | Cima Alta, 130 meshes and 51 maps for 17 surfaces, zero cost | [Workshop](../../scenes/look/crossing/README.md#make-the-assets) |
 | Local | D2 | `fixture` and Python | One wheel, three maps, four sounds and 20 lettering tests, zero cost | [Cheese recipe](../../scenes/look/crossing/dispatch/props/emmental.recipe), [stage](../../scenes/look/crossing/dispatch/stage.py) and [paint](night-5/dialogue/signs.py) |
+| Local | C5 | Python, Node and existing assets | Three versions of the same freight yard, zero cost | [Builder](../../scenes/look/yard/build.py) and [paint](../../scenes/look/yard/deck.mjs) |
 
 ## Waiting for the director
 
@@ -1179,3 +1180,42 @@ digests. The same 22 outcomes and 8,822 states matched on
 [Linux](night-5/round-4/portable/linux.txt). This covers the actual
 headless executables. Windowed play on Windows still needs a witness.
 No change to the design or the previous films.
+
+### C5 · Four workers in one freight yard
+
+**Passed for the visual comparison.** [The same yard](night-5/round-5/yard/README.md)
+has four physical characters, stairs, a ramp, a hinged door and 20
+loose objects. At 1280 × 720, the [timer](night-5/round-5/yard/timing/summary.md)
+counts rules, physics, drawing, readback and checks. Film capture
+adds the cost of writing the pictures. The films include tick zero.
+
+| Film | Mean ms | p95 ms | Capture ms | Measured /100 | My read /10 | Combined /100 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| [Stylised](night-5/films/yard-stylised.mp4) | 13.142 | 19.190 | 39.1 | 70.48 | 8.0 | 73.33 |
+| [Semi-realistic](night-5/films/yard-semi-realistic.mp4) | 13.443 | 20.228 | 52.1 | 70.26 | 7.5 | 71.68 |
+| [Realistic](night-5/films/yard-realistic.mp4) | 11.655 | 12.731 | 39.6 | 81.92 | 4.7 | 71.45 |
+
+*Could the actors be invisible or all following one input?*
+[20/20 four-player runs](night-5/round-5/yard/cast.txt) held.
+Stopping one player left the other three measurements unchanged
+in all 60 comparisons. Each jacket changed at least 929 pixels
+at [20 starts per look and render mode](night-5/round-5/yard/starts.txt).
+Restoring the dye restored every byte. All 72,120 states matched
+the independent replays. The [first stylised deck](night-5/round-5/yard/before.txt)
+scored 62.79. Grouping the boards raised it to 70.48 with the
+same measurement bands. The realistic study still looks like
+painted miniatures. No director pictures were present.
+
+*The stairs and door could be scenery.* The first door jammed at
+37°. A slimmer leaf opened but [three rolling loads](night-5/round-5/yard/overlap-before.txt)
+still entered it by over 20 mm. Predicting contact on free bodies
+cut the maximum to 4.17 mm. [All 20](night-5/round-5/yard/fittings.txt)
+traversed the doorway. Locking it blocked all 20. The other loads
+used all four steps and the ramp, and all 400 cargo placements landed.
+The four workers walked the flat deck only. A5's ten-minute
+random test is still outstanding.
+
+No new dependency, paid job or required director action.
+[0110](../decisions/0110-yard.md) and [0111](../decisions/0111-loose.md)
+are provisional, chosen unattended. Select a different world to undo
+the yard. Omit `world.impacts loose` to restore the earlier contacts.

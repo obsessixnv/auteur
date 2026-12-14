@@ -1,0 +1,18 @@
+look 09a591a27457ca9c frames 601 references 1 measured 70.48 worst frame 124 score 65.71
+combined 73.33 of 100, includes the written assessment
+target/night5-codex/r5/yard/stylised/judged/report.md
+2c2a6b9aef780d95ed8c1f002c7d4e069bf8580504017ec678f112ef73762fc6  target/night5-codex/r5/yard/stylised/film/film.mp4
+ee99293c781ca57cc22b02c850ef751c6f2acf601fb82be10fc6010aca28186b  target/night5-codex/r5/yard/stylised/film.hashes
+look a085a5785e3965f8 frames 601 references 1 measured 70.26 worst frame 337 score 64.20
+combined 71.68 of 100, includes the written assessment
+target/night5-codex/r5/yard/semi-realistic/judged/report.md
+159ef94ae62f19020c6ba3b1b850c33e90f73bd51cec151e1cfe4fc88dc2d4d7  target/night5-codex/r5/yard/semi-realistic/film/film.mp4
+ee99293c781ca57cc22b02c850ef751c6f2acf601fb82be10fc6010aca28186b  target/night5-codex/r5/yard/semi-realistic/film.hashes
+look 4f6d885f5cd8c630 frames 601 references 1 measured 81.92 worst frame 329 score 78.86
+combined 71.45 of 100, includes the written assessment
+target/night5-codex/r5/yard/realistic/judged/report.md
+affee05a36b89d4c4c75c4f088199e085a7aeccfc10f70fa78205aa4b324828c  target/night5-codex/r5/yard/realistic/film/film.mp4
+ee99293c781ca57cc22b02c850ef751c6f2acf601fb82be10fc6010aca28186b  target/night5-codex/r5/yard/realistic/film.hashes
+stylised uses the original measurement bands
+semi-realistic uses the original measurement bands
+realistic uses the original measurement bands

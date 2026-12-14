@@ -1,0 +1,39 @@
+stylised ticket hall and deck 325 parts, hinged door 1279
+stylised seed 51001, 429 bodies, 73 dynamic
+semi-realistic ticket hall and deck 325 parts, hinged door 1279
+semi-realistic seed 51001, 429 bodies, 73 dynamic
+realistic ticket hall and deck 325 parts, hinged door 1279
+realistic seed 51001, 429 bodies, 73 dynamic
+stylised all assets, controls, timeline and corresponding fields identical
+semi-realistic all assets, controls, timeline and corresponding fields identical
+realistic all assets, controls, timeline and corresponding fields identical
+51001 ee99293c781ca57cc22b02c850ef751c6f2acf601fb82be10fc6010aca28186b
+51002 1c6126d8e7425cc0d3c956fd317bf4ef32fb6fb8502b0407bb7131f184afbb6d
+51003 3bad7ea2df6c51640f6fdcb10c6c89d0927c9f1be87a8f10a65fc4ea6da5d398
+51004 69315938aa931e5236ceaac8d7191f8970c424a6168f0239effa600b3c41a7e3
+51005 fea05bb88c5d319a85c1e99bada5e9097cdf900dcd0caa1bd23755eee26e2a63
+51006 308895f3fc09676d4b6d27d000d8aec9cbbe02335c3e2dffae96e5936028750f
+51007 7706ea0ae1318a2414a9bdf47e5c1595a68704faab4a066b01a8afaf897e8f63
+51008 66d405c5045dc2acde8f34ab00c4d052de88e5cbab9612ecb742f2ca9ba3c517
+51009 89add55d3fffabb17dc581d98357084091e9610c739d3b53f72efd71a413fd42
+51010 73c1740c35b54e91cd8f6bcf171c1b0b87b4fcd8eba0503f78d22d3595ee4fb2
+51011 00cd0c5857b561aa39cdf1537611b8c3820e4dfb6eee87e14c73e73bbab9f4d4
+51012 6014cb2f5dd42c252487b4cd8da8f3d235b2196c6cabafe009addf07fbf118f2
+51013 abbeaaea5ae8fec2ea1ce92a3c48c44a495faa2d4724cd49ed9598ce76349ec3
+51014 75fb8bcc541ffd79773539ab4fe4bd3233bfc4f22d672e0c072defef31b58fbe
+51015 9cbbf2013386353522f0b165d647e59627a831bcdb7815ff1449ee0b9cf597a5
+51016 36909919953202a71f4e98678ee32f6a3fc8d50a5c740bbaddc53f1b82d7106f
+51017 2a69219752462841fda5be621b1e806d67a89da33db6243f2496e6b2b8904a4f
+51018 4cebec46aa03574799a9a4028de05cc3d683b710242c4764633778f20e07a241
+51019 3b55eb98f88e28ac8ad4ddb0dfdad75b10e40e76a7c991f7e48e8144c4ed27c8
+51020 58f6814f239997e2b9fc0e1b37cee9b3c66103e8e6724efe5821c587d5a4c7c0
+20 inputs, 20 distinct runs, 12020 states in independent eng run
+semi-realistic 20 distinct runs, 20 distinct starts, min dyed pixels 930, min border 101
+stylised 20 distinct runs, 20 distinct starts, min dyed pixels 930, min border 101
+realistic 20 distinct runs, 20 distinct starts, min dyed pixels 929, min border 101
+judge 60/60 four-dye checks and restorations, 36060/36060 states matched headless, 20/20 trios differed
+stylised 20 distinct runs, 20 distinct starts, min dyed pixels 1090, min border 100
+semi-realistic 20 distinct runs, 20 distinct starts, min dyed pixels 1095, min border 101
+realistic 20 distinct runs, 20 distinct starts, min dyed pixels 1077, min border 100
+pbr 60/60 four-dye checks and restorations, 36060/36060 states matched headless, 20/20 trios differed
+120/120 output PNGs unchanged after switching contact policy.

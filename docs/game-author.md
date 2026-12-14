@@ -158,6 +158,13 @@ static surface. The default `linear` preserves earlier landings. Check
 any jumps again after changing it. Lock the choice with
 `80.fixed world.impacts`.
 
+For a fast rolling or thrown load approaching a thin door, try
+`world.impacts loose`. It asks for contacts along a free body's next
+translation when it can cover the normal search distance in one tick.
+It leaves jointed characters on the linear policy. The three
+`world.impacts` settings are alternatives. Test near misses and replay
+with the same setting. See the [freight yard](../scenes/look/yard/README.md).
+
 A capsule runs along local Y. Use `10.shape capsule 0.25 1` for a radius of 0.25 m and a straight section 1 m long. The two hemispheres bring its full height to 1.5 m. Both numbers must be positive.
 
 To draw a model, keep the body's shape for contacts and add `10.model models/star.gltf`. Put `models/star.recipe` next to it. Paths start beside the world file. The engine reads local files only. A bad model or recipe refuses the entire change.

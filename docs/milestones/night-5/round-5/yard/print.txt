@@ -1,0 +1,19 @@
+stylised ticket hall and deck 325 parts, hinged door 1279
+stylised seed 51001, 429 bodies, 73 dynamic
+stylised target/night5-codex/r5/yard/stylised pbr
+target/night5-codex/r5/yard/stylised/film/timeline.wav
+target/night5-codex/r5/yard/stylised/film/film.mp4
+601 pictures, mean 39.1 ms and worst 4107.7 ms each, budget 40 ms: within budget; drawn by NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04)
+ok tick 600 hash 5b36e3e7cab8911b
+stream|codec_name=h264|width=1280|height=720|duration=10.016667|nb_frames=601
+look 09a591a27457ca9c frames 601 references 1 measured 70.48 worst frame 124 score 65.71
+measurements only, compare the pictures and add --review
+target/night5-codex/r5/yard/stylised/proposal/report.md
+| Feature | Film mean | Average points | Available |
+| --- | --- | ---: | ---: |
+| Palette | 0.0766 Oklab distance | 24.69 | 40 |
+| Exposure | +0.869 stops from middle grey | 20.00 | 20 |
+| Contrast | 0.664 luma range | 20.00 | 20 |
+| Fine detail | 22.17% high-frequency pixels | 6.83 | 20 |
+
+Palette cost the most, averaging 15.31 points below its maximum.

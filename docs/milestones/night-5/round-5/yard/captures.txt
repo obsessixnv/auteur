@@ -1,0 +1,18 @@
+stylised target/night5-codex/r5/yard/stylised pbr
+target/night5-codex/r5/yard/stylised/film/timeline.wav
+target/night5-codex/r5/yard/stylised/film/film.mp4
+601 pictures, mean 39.3 ms and worst 3249.4 ms each, budget 40 ms: within budget; drawn by NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04)
+ok tick 600 hash 5b36e3e7cab8911b
+stream|codec_name=h264|width=1280|height=720|duration=10.016667|nb_frames=601
+semi-realistic target/night5-codex/r5/yard/semi-realistic pbr
+target/night5-codex/r5/yard/semi-realistic/film/timeline.wav
+target/night5-codex/r5/yard/semi-realistic/film/film.mp4
+601 pictures, mean 52.1 ms and worst 4532.8 ms each, budget 40 ms: OVER BUDGET; drawn by NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04)
+ok tick 600 hash 5b36e3e7cab8911b
+stream|codec_name=h264|width=1280|height=720|duration=10.016667|nb_frames=601
+realistic target/night5-codex/r5/yard/realistic pbr
+target/night5-codex/r5/yard/realistic/film/timeline.wav
+target/night5-codex/r5/yard/realistic/film/film.mp4
+601 pictures, mean 39.6 ms and worst 4790.7 ms each, budget 40 ms: within budget; drawn by NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04)
+ok tick 600 hash 5b36e3e7cab8911b
+stream|codec_name=h264|width=1280|height=720|duration=10.016667|nb_frames=601

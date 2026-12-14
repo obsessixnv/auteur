@@ -113,3 +113,5 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0107](0107-detail.md) | Select a checked lower triangle count from the projected size of a rigid model. |
 | [0108](0108-seated.md) | Signal remembers seated motor goals after the clip and lets a later gesture take over its own joints. |
 | [0109](0109-alarms.md) | Reuse an earlier watchdog alarm and identify where a deadline expired. |
+| [0110](0110-yard.md) | Compare four independent players in one freight yard with three visual treatments. |
+| [0111](0111-loose.md) | Predict the approach of unjointed loads before a thin surface moves inside them. |

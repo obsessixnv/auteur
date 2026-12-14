@@ -1,0 +1,31 @@
+# Cable over the station
+9001.view 54
+9001.position 3 1.35 6.9
+9001.target 0 1.15 -3
+9002.view 45
+9002.position -.24 1.31 4.65
+9002.target 0 1.09 -2.63
+
+# At the freight bay
+9003.view 49
+9003.position -6.75 .93 1.5
+9003.target -.76 1.03 -1.64
+9004.view 48
+9004.position -5.43 1.27 2.67
+9004.target -.23 1.06 -.98
+
+# Up over the ramp
+9005.view 57
+9005.position 6.29 6.2 4.29
+9005.target .64 .52 -1.76
+9006.view 54
+9006.position .49 6.51 5.94
+9006.target -.07 .6 -1.04
+
+# Four arrivals
+9007.view 45
+9007.position 1.96 1.29 6.75
+9007.target .04 1.05 -.22
+9008.view 46
+9008.position -.34 .99 5.75
+9008.target .03 1.185 .1
