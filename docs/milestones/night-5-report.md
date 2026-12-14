@@ -8,8 +8,8 @@ real game on. The five missions build toward one ten-minute slice.
 | A · A character the player steers | Passed | Failed | Not started | Not started | Not started |
 | B · Real assets through the gate | Passed | Waiting | Not started | Not started | Not started |
 | C · Looks, judged against a reference | Passed | Passed | Not started | Not started | Not started |
-| D · Story tools | Passed | In progress | Not started | Not started | Not started |
-| E · The slice and what surrounds it | Passed | Not started | Not started | Not started | Not started |
+| D · Story tools | Passed | Passed | Not started | Not started | Not started |
+| E · The slice and what surrounds it | Passed | In progress | Not started | Not started | Not started |
 
 Started on 13 December 2026 at 22:18 Europe/Prague on `night/5`, from
 `main` at `1676d37`. Work stops at 10:00 on 14 December.
@@ -40,6 +40,7 @@ Limit of 40 jobs across connected services. Used 0. Local code builds and their 
 | Local | E1 | `fixture` and Python | 24 bell tower meshes, nine maps and twelve recordings, zero cost | [Sonnenpass](../../scenes/echo/README.md#local-recipes) |
 | Local | A2 | `fixture` and Python | Eleven timber decks and 33 texture maps, zero cost | [Board recipes](../../scenes/body/summit/piste.py) |
 | Local | C2 | `fixture` and Python | Cima Alta, 130 meshes and 51 maps for 17 surfaces, zero cost | [Workshop](../../scenes/look/crossing/README.md#make-the-assets) |
+| Local | D2 | `fixture` and Python | One wheel, three maps, four sounds and 20 lettering tests, zero cost | [Cheese recipe](../../scenes/look/crossing/dispatch/props/emmental.recipe), [stage](../../scenes/look/crossing/dispatch/stage.py) and [paint](night-5/dialogue/signs.py) |
 
 ## Waiting for the director
 
@@ -57,6 +58,7 @@ B2 is waiting for the director: no generator connected.
 | [0096](../decisions/0096-shared-audio.md) | Mix stereo and world sounds per window | Restore clip playback and remove the mixer, new rule requests and local stream. |
 | [0097](../decisions/0097-summit.md) | Measure the walker on physical obstacles | Use helm without the extra manoeuvres. |
 | [0098](../decisions/0098-light.md) | Physical lighting for films, play and review | Omit `--render pbr`. |
+| [0099](../decisions/0099-dialogue.md) | Let a player answer with a click or keys | Omit `--dialogue` and `--strings`. |
 
 ## Rounds
 
@@ -328,3 +330,38 @@ All four proof films exceeded the 40 ms budget. The warmed draw
 time excludes proving stability and saving frames. [0098](../decisions/0098-light.md)
 is provisional, chosen unattended. Omit `--render pbr` to undo.
 No new dependency, generator jobs or director action.
+
+**D2 passed.** Play [Last train to the pasture](../../scenes/look/crossing/dispatch/README.md)
+or watch [English](night-5/films/pasture.mp4) and [Czech](night-5/films/pasture-cs.mp4)
+side by side. [Tests, pictures, commands and costs](night-5/dialogue/README.md).
+
+*Does choosing a line do anything beyond changing words?* The
+answer sets a route before the rule runs. The rack tips towards
+the chosen side or goes up the mountain. [20/20 catches each
+way, 20/20 lift rides and 20/20 falls](night-5/dialogue/trials.tsv)
+held over 30 routes. A catch had to last 15 consecutive ticks.
+All 18 links were taken at least four times. Removing or reversing
+steering turned a catch into a miss on every paired control.
+
+[20/20 process trials](night-5/dialogue/tests.txt) matched 836
+independently computed value hashes, 24/24 restores preserved
+held actions and [20/20 graphics probes](night-5/dialogue/panels.txt)
+found the translated speaker, question, answers and accent marks.
+An initial faint accent failed the six-pixel check. Increasing
+its weight kept the same threshold. [20/20 simple windows](night-5/dialogue/windows.txt)
+and [20/20 station games](night-5/dialogue/rides.txt) reproduced
+the input and state rows on replay.
+
+```text
+20 games 14570 replay rows, 6240 window rows reproduced.
+ok tick 960 hash b22e8a5b7e7b7c59
+same soundtrack
+631 different panels and 330 identical frames elsewhere
+```
+
+[Both original films](night-5/dialogue/film.txt) exceeded 40 ms
+per proof picture. The train and cart are staged. The cheese rolls
+with a sphere collider. Only a subset of accented Latin letters
+is supported. No live human input was measured. [0099](../decisions/0099-dialogue.md)
+is provisional, chosen unattended. Omit `--dialogue` and `--strings`
+to undo. No new dependency, service job or director action.

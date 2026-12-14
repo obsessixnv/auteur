@@ -1,0 +1,74 @@
+sound 1 breeze ambience 480
+sound 1 bell
+sound 232 bell at 8000 3000 8000 820
+sound 673 latch
+sound 832 latch at 5641 869 4800 1000
+sound 846 latch at 5636 871 4800 1000
+sound 860 chord
+outcome pasture 0
+sound 1 breeze ambience 480
+sound 1 bell
+sound 232 bell at 8000 3000 8000 820
+sound 673 latch
+sound 832 latch at 5641 869 4800 1000
+sound 846 latch at 5636 871 4800 1000
+sound 860 chord
+outcome pasture 0
+target/night5-codex/dialogue/dispatch/timeline.wav
+target/night5-codex/dialogue/dispatch/film.mp4
+961 pictures, mean 43.4 ms and worst 1662.7 ms each, budget 40 ms: OVER BUDGET; drawn by NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04)
+ok tick 960 hash b22e8a5b7e7b7c59
+dispatch 961 matching ticks and events
+[STREAM]
+codec_name=h264
+width=1280
+height=720
+avg_frame_rate=60/1
+duration=16.016667
+nb_frames=961
+[/STREAM]
+[STREAM]
+codec_name=aac
+channels=2
+avg_frame_rate=0/0
+duration=16.016667
+nb_frames=752
+[/STREAM]
+d2e99375ade9fc139d24924abbf6baf2f0a8e63ccbb8b659a7f277be67b7b79e  target/night5-codex/dialogue/dispatch/film.mp4
+1f2ca391c76640302471190f60c40d5dfed31106c7f245b3346ae60daf4238f5  target/night5-codex/dialogue/dispatch/timeline.wav
+58fa82e56e7b7a2fcc187aa89de48c7188d977824b258fe2d9ddb53730f71926  target/night5-codex/dialogue/dispatch.hashes
+93aa9c0acdf6e960b641f85c5148f7357724ade6f71b26d9f9bca81567f50b56  target/night5-codex/dialogue/dispatch.tsv
+sound 1 breeze ambience 480
+sound 1 bell
+sound 232 bell at 8000 3000 8000 820
+sound 673 latch
+sound 832 latch at 5641 869 4800 1000
+sound 846 latch at 5636 871 4800 1000
+sound 860 chord
+outcome pasture 0
+target/night5-codex/dialogue/cs/timeline.wav
+target/night5-codex/dialogue/cs/film.mp4
+961 pictures, mean 55.4 ms and worst 1873.2 ms each, budget 40 ms: OVER BUDGET; drawn by NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04)
+ok tick 960 hash b22e8a5b7e7b7c59
+cs 961 matching ticks and events
+[STREAM]
+codec_name=h264
+width=1280
+height=720
+avg_frame_rate=60/1
+duration=16.016667
+nb_frames=961
+[/STREAM]
+[STREAM]
+codec_name=aac
+channels=2
+avg_frame_rate=0/0
+duration=16.016667
+nb_frames=752
+[/STREAM]
+2ffd2bf225e630ff7266afbc1500d57ed6dd9fd9b831f61816010e1428d31a84  target/night5-codex/dialogue/cs/film.mp4
+1f2ca391c76640302471190f60c40d5dfed31106c7f245b3346ae60daf4238f5  target/night5-codex/dialogue/cs/timeline.wav
+58fa82e56e7b7a2fcc187aa89de48c7188d977824b258fe2d9ddb53730f71926  target/night5-codex/dialogue/cs.hashes
+93aa9c0acdf6e960b641f85c5148f7357724ade6f71b26d9f9bca81567f50b56  target/night5-codex/dialogue/cs.tsv
+same soundtrack
+631 different panels and 330 identical frames elsewhere
