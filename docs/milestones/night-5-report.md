@@ -6,7 +6,7 @@ real game on. The five missions build toward one ten-minute slice.
 | Mission | 1 | 2 | 3 | 4 | 5 |
 | --- | --- | --- | --- | --- | --- |
 | A · A character the player steers | Passed | Failed | Not started | Not started | Not started |
-| B · Real assets through the gate | Passed | Waiting | Passed | Passed | Not started |
+| B · Real assets through the gate | Passed | Waiting | Passed | Passed | Passed |
 | C · Looks, judged against a reference | Passed | Passed | Passed | Passed | Not started |
 | D · Story tools | Passed | Passed | Passed | Not started | Not started |
 | E · The slice and what surrounds it | Passed | Passed | Passed | Not started | Not started |
@@ -30,11 +30,13 @@ Started on 13 December 2026 at 22:18 Europe/Prague on `night/5`, from
 
 ## Generation jobs
 
-Limit of 40 jobs across connected services. Used 1. Local code builds and their deterministic reruns appear separately.
+Limit of 40 jobs across connected services. Used 2. Local code builds and their deterministic reruns appear separately.
 
 | # | Rung | Provider | What | Recipe |
 | --- | --- | --- | --- | --- |
 | 1 | B4 | `image_gen` | Six material samples on one atlas. Service seed and price unavailable. | [Source request](../../scenes/look/depot/sources/01.recipe) |
+| 2 | B5 | `image_gen` | Second atlas for Moonline. Service seed and price unavailable. | [Source request](../../scenes/look/depot/sources/02.recipe) |
+| Local | B5 | `enamelware` | Six finishes for the 15 hard goods, built from the chosen pigments, zero cost | [Recipe](../../scenes/look/depot/recipes/ware/finish.recipe) |
 | Local | B1 | `enamel` | Flask, 20 seeded probes and deterministic rebuild tests, zero cost | [Flask](../../scenes/enamel/flask.recipe) and [seeded recipes](../../crates/cli/tests/support/flask.rs) |
 | Local | C1 | `fixture` | 99 meshes with 61 generated maps, zero cost | [Three Alpine scenes](../../scenes/look/) |
 | Local | D1 | `fixture` and Python | Nine prop meshes and two sounds for First Lift, zero cost | [Models](../../scenes/body/post/models/) and [music](../../scenes/body/post/music.py) |
@@ -1138,3 +1140,30 @@ dragged while its partner arrives. The earlier rule remains in use.
 [0097](../decisions/0097-summit.md), provisional, chosen unattended.
 Omit the experimental patches to undo. No dependency, service job
 or director action.
+
+### B5 · One style line
+
+**Passed for the complete B4 kit.** [Watch Moonline](night-5/films/moonline.mp4)
+· [Rebuilds, controls and written review](night-5/round-5/moonline/).
+One additional service job, 2/40 total. Reproduction starts at
+the archived images. The provider did not return seeds or prices.
+The engine contacts no generator. An unrecognised sentence fails
+until an agent supplies a matching source.
+
+*Did the shelf change while the objects stayed the same?*
+`rebuild.sh` restored the original bytes. `sequence.py` held
+20/20 separate collections, with 720 matching buffer pairs and
+120/120 changed maps. `studio.sh` and `difference.mjs` removed the
+shelf and compared each of 36 pieces from 20 angles. All 720 passed,
+with at least 99.73% of the common foreground changed. 720 reused
+and 720 empty comparisons failed. All 720 repeated PNGs agreed,
+1,800/1,800 counter states matched and 480/480 malformed selections
+were refused.
+
+The first version gave the clock a knitted face. I added separate
+locally generated finishes for 15 hard goods. A first rebuild missed
+one normal map. All 108 bindings now reach changed maps. The final
+film scored 82.42 measured, 82.00 with my assessment against my
+own proposal. The coffee still looks blue. No new dependency or
+director decision. [0106](../decisions/0106-depot.md), provisional,
+chosen unattended. Choose `style.txt` again to undo the style change.

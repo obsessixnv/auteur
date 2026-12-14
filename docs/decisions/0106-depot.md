@@ -30,3 +30,39 @@ empty counter could fool a palette measurement. Keep failures visible.
 
 Undo by omitting the depot compiler and its generated kit. Existing
 worlds and engine defaults are unchanged.
+
+## Change the style of the full kit
+
+**provisional, chosen unattended**
+
+Select the exact line in one file. Match a single recorded job and
+the style phrase in its actual prompt. Check the original image
+digest, name, job and fields before compiling. Never authenticate
+to the service. Refuse missing, truncated, ambiguous or unknown
+selections. Write a new collection in a private directory beside
+the destination and give it the requested name only after the
+whole set succeeds. Keep the two archived atlas jobs immutable.
+A different sentence needs another saved local source.
+
+The first alternative applied cloth to a clock face and a cheese
+wheel. Give the 15 [hard goods](../../scenes/look/depot/recipes/ware/finish.recipe)
+their own procedurally generated colour, normal and finish maps.
+Use the seed and six mean pigment colours. Keep the geometry and
+the UVs fixed. This is a material rebuild for this collection.
+The layout of the station and the rest of the repository stay
+out of the recipe.
+
+Keep the B4 appearance and visibility tests in both styles.
+Rebuild at different worker counts and switch back. Require all
+108 image bindings to reach changed maps. Check each prop and
+each panel at 20 new camera positions. Without the shelf, require
+at least 2% foreground and a mean absolute difference of at least
+12 per colour channel on the common foreground. At least a quarter
+of that area must differ by more than 12 per channel on average.
+Reusing a finish or removing the displayed body must fail each
+comparison. Require identical simulation hashes across the switch
+and identical judge pictures between rebuilds of the same style.
+
+Undo by selecting [Sonnenpass](../../scenes/look/depot/style.txt).
+To remove the new compiler and hard goods as well, restore the depot
+at `11f8401`. No new dependencies.

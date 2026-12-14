@@ -8,7 +8,7 @@ from random import Random
 import base64
 import csv
 import json
-import shutil
+import re
 import subprocess as sp
 
 from solids import Prop, bounds, normal, add, sub, mul, norm, cross, dot, FINISH, HERE
@@ -42,22 +42,49 @@ def read_recipe(path):
     return data
 
 
+def ware():
+    rec = read_recipe(HERE/"recipes"/"ware"/"finish.recipe")
+    if (set(rec)!={"provider","prompt","seed","cost","models"} or
+            rec["provider"]!="enamelware" or rec["cost"]!="0" or
+            rec["prompt"]!="Timber, two baked enamels, brushed metal, smooth glaze and dark lacquer"
+            or not 0<=int(rec["seed"])<2**32):
+        raise ValueError("invalid hard surface recipe")
+    names = rec["models"].split()
+    if not names or len(set(names))!=len(names) or not set(names)<=catalog().keys():
+        raise ValueError("unknown or repeated enamelware model")
+    return rec["seed"],set(names)
+
+
 def prepare(folder,style):
+    if not style or style.strip()!=style or style.splitlines()!=[style]:
+        raise ValueError("the style must be one complete line")
     matches = []
     for path in sorted((HERE/"sources").glob("*.recipe")):
         rec = read_recipe(path)
-        if rec.get("state")=="returned" and style in rec["prompt"]:
+        if rec.get("style")==style and rec.get("state")=="returned":
             matches.append((path,rec))
     if len(matches)!=1:
         raise ValueError("the style line must identify one saved material source")
     path,rec = matches[0]
     source = path.with_suffix(".png")
-    if (path.stem+".png"!=rec["source"] or
-            sha256(source.read_bytes()).hexdigest()!=rec["sha256"]):
+    fields = set("provider prompt style seed cost job request state source sha256".split())
+    if (set(rec)!=fields or rec["provider"]!="image_gen" or rec["request"]!="new"
+            or not re.fullmatch(r"[1-9][0-9]*",rec["job"])
+            or rec["job"].zfill(2)!=path.stem or rec["source"]!=source.name
+            or not re.fullmatch(r"unavailable|[0-9]+",rec["seed"])
+            or not re.fullmatch(r"unknown|[0-9]+(?:\.[0-9]+)?",rec["cost"])
+            or rec["prompt"].count(" STYLE: ")!=1
+            or not rec["prompt"].split(" STYLE: ")[1].startswith(
+                style+" Precisely 3:2 landscape image.")
+            or source.is_symlink() or not source.is_file()):
+        raise ValueError(f"bad material recipe or missing image for {path.name}")
+    data = source.read_bytes()
+    if sha256(data).hexdigest()!=rec["sha256"]:
         raise ValueError(f"bad material source for {path.name}")
     folder.mkdir(exist_ok=True,parents=True)
-    shutil.copyfile(source,folder/"station.png")
-    sp.run(["node", HERE/"finish.mjs",folder],timeout=90,check=True)
+    (folder/"station.png").write_bytes(data)
+    seed,_ = ware()
+    sp.run(["node", HERE/"finish.mjs",folder,seed],timeout=90,check=True)
     return path.name
 
 
@@ -96,7 +123,7 @@ def add_part(mesh, part, rng):
             mesh.indices.append(vertices[key])
 
 
-def export(prop,folder,name,seed,limit,recipe):
+def export(prop,folder,name,seed,limit,recipe,finish):
     join(prop)
     rng = Random(seed)
     mesh = forms.Mesh()
@@ -106,7 +133,7 @@ def export(prop,folder,name,seed,limit,recipe):
     if not 0<count<=limit<=20000:
         raise ValueError(f"{name} needs {count} triangles, limit is {limit}")
     forms.MODELS = folder
-    mesh.save(name,"station")
+    mesh.save(name,finish)
     path = folder/(name+".gltf")
     root = json.loads(path.read_text())
     buffer = root["buffers"][0]
@@ -122,7 +149,7 @@ def export(prop,folder,name,seed,limit,recipe):
 
 
 def compile_one(args):
-    folder,slug,source = args
+    folder,slug,source,finish = args
     path = HERE/"recipes"/(slug+".recipe")
     rec = read_recipe(path)
     if (rec.get("provider")!="depot" or rec["prompt"]!=slug
@@ -133,8 +160,10 @@ def compile_one(args):
     prop = Prop()
     make(prop)
     recipe = path.read_text()+f"# material source {source}\n"
+    if finish=="ware":
+        recipe+="# surface recipe ware/finish.recipe\n"
     try:
-        stats = export(prop,folder,slug,int(rec["seed"]),int(rec["triangles"]),recipe)
+        stats = export(prop,folder,slug,int(rec["seed"]),int(rec["triangles"]),recipe,finish)
     except ValueError as ex:
         raise ValueError(f"{slug} {ex}") from ex
     return (slug,family,description,*stats)
@@ -142,11 +171,15 @@ def compile_one(args):
 
 def issue(destination,style_file,jobs):
     models = destination/"models"
-    source = prepare(models,style_file.read_text().strip())
+    lines = style_file.read_text().splitlines()
+    if len(lines)!=1:
+        raise ValueError("the style file must contain one line")
+    source = prepare(models,lines[0])
     recipes = sorted((HERE/"recipes").glob("*.recipe"))
     if {r.stem for r in recipes}!=set(catalog()):
         raise ValueError("every model needs exactly one source recipe")
-    items = [(models,name,source) for name in catalog()]
+    _,hard = ware()
+    items = [(models,name,source,"ware" if name in hard else "station") for name in catalog()]
     with ProcessPoolExecutor(max_workers=jobs) as pool:
         stats = list(pool.map(compile_one,items))
     with (destination/"manifest.tsv").open("w",newline="") as out:

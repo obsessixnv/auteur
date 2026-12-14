@@ -1,7 +1,7 @@
 # The lost property counter at Sonnenpass.
 world.gravity 0 -9.81 0
 
-# 01 rucksack · Expedition rucksack with bottle pockets and a scarlet storm flap
+# 01 rucksack · Expedition rucksack with bottle pockets and a buckled storm flap
 1.body static
 1.position -15 0.2684305 -12
 1.model models/rucksack.gltf
@@ -147,7 +147,7 @@ world.gravity 0 -9.81 0
 8002.position -14.989104 0.95676315 -10.450571
 8002.target -15 0.27379911 -12
 
-# 02 suitcase · Leather railway suitcase with brass locks and express stickers
+# 02 suitcase · Leather railway suitcase with metal locks and express stickers
 29.body static
 29.position -9 0.21475 -12
 29.model models/suitcase.gltf
@@ -293,7 +293,7 @@ world.gravity 0 -9.81 0
 8004.position -8.3829318 0.54887158 -10.976725
 8004.target -9 0.219045 -12
 
-# 03 firstaid · Pocket rescue tin with a white cross and folding handle
+# 03 firstaid · Pocket rescue tin with a raised cross and folding handle
 57.body static
 57.position -3 0.09518275 -12
 57.model models/firstaid.gltf
@@ -439,7 +439,7 @@ world.gravity 0 -9.81 0
 8006.position -3.0787185 0.39572922 -11.402228
 8006.target -3 0.097086405 -12
 
-# 04 boot · Lug-soled hiking boot with red laces and a wool gaiter
+# 04 boot · Lug-soled hiking boot with crossed laces and a wool gaiter
 85.body static
 85.position 3 0.1463217 -12
 85.model models/boot.gltf
@@ -585,7 +585,7 @@ world.gravity 0 -9.81 0
 8008.position 3.4022295 0.40309631 -11.206028
 8008.target 3 0.14924813 -12
 
-# 05 goggles · Glacier goggles with convex blue lenses and a striped headband
+# 05 goggles · Glacier goggles with convex tinted lenses and a striped headband
 113.body static
 113.position 9 0.04 -12
 113.model models/goggles.gltf
@@ -877,7 +877,7 @@ world.gravity 0 -9.81 0
 8012.position 15.499202 0.50298552 -11.167447
 8012.target 15 0.15096 -12
 
-# 07 ski · Single laminated alpine ski with a turned-up tip and brass binding
+# 07 ski · Single laminated alpine ski with a turned-up tip and metal binding
 169.body static
 169.position -15 0.063 -6
 169.model models/ski.gltf
@@ -1042,7 +1042,7 @@ world.gravity 0 -9.81 0
 8014.position -15.128718 0.98972705 -4.159245
 8014.target -15 0.06426 -6
 
-# 08 snowshoe · Ash snowshoe with diamond webbing and crossed foot straps
+# 08 snowshoe · Wooden snowshoe with diamond webbing and crossed foot straps
 201.body static
 201.position -9 0.388 -6
 201.model models/snowshoe.gltf
@@ -1188,7 +1188,7 @@ world.gravity 0 -9.81 0
 8016.position -8.1433232 0.86656844 -4.0713341
 8016.target -9 0.39576 -6
 
-# 09 helmet · Climbing helmet with a chin strap and a brass-rimmed headlamp
+# 09 helmet · Climbing helmet with a chin strap and a metal-rimmed headlamp
 229.body static
 229.position -3 0.13852975 -6
 229.model models/helmet.gltf
@@ -1334,7 +1334,7 @@ world.gravity 0 -9.81 0
 8018.position -3.0247347 0.54288464 -5.0897706
 8018.target -3 0.14130035 -6
 
-# 10 rope · Coiled climbing rope with ivory tracers and a brass clip
+# 10 rope · Coiled climbing rope with contrasting tracers and a metal clip
 257.body static
 257.position 3 0.2362486 -6
 257.model models/rope.gltf
@@ -1480,7 +1480,7 @@ world.gravity 0 -9.81 0
 8020.position 3.5149306 0.48655938 -4.9536913
 8020.target 3 0.24097357 -6
 
-# 11 camera · A folding camera with square bellows and a brass lens hood
+# 11 camera · A folding camera with square bellows and a metal lens hood
 285.body static
 285.position 9 0.06225 -6
 285.model models/camera.gltf
@@ -1626,7 +1626,7 @@ world.gravity 0 -9.81 0
 8022.position 9.0450941 0.2869731 -5.5726232
 8022.target 9 0.063495 -6
 
-# 12 binoculars · Blue field glasses with a knurled focusing wheel
+# 12 binoculars · Field glasses with a knurled focusing wheel
 313.body static
 313.position 15 0.04265115 -6
 313.model models/binoculars.gltf
@@ -1772,7 +1772,7 @@ world.gravity 0 -9.81 0
 8024.position 15.165462 0.29124996 -5.6518024
 8024.target 15 0.043504173 -6
 
-# 13 telephone · A cherry red dispatch telephone with a rotary dial
+# 13 telephone · A curved dispatch telephone with a rotary dial
 341.body static
 341.position -15 0.08446295 0
 341.model models/telephone.gltf
@@ -1918,7 +1918,7 @@ world.gravity 0 -9.81 0
 8026.position -15.041693 0.32397976 0.54382086
 8026.target -15 0.086152209 0
 
-# 14 lantern · A caged railway lantern with a walnut carrying grip
+# 14 lantern · A caged railway lantern with a wooden carrying grip
 369.body static
 369.position -9 0.1555 0
 369.model models/lantern.gltf
@@ -2064,7 +2064,7 @@ world.gravity 0 -9.81 0
 8028.position -8.728946 0.41116235 0.81972776
 8028.target -9 0.15861 0
 
-# 15 radio · An ivory shortwave radio tuned to a mountain station
+# 15 radio · A portable shortwave radio tuned to a mountain station
 397.body static
 397.position -3 0.1595 0
 397.model models/radio.gltf
@@ -2502,7 +2502,7 @@ world.gravity 0 -9.81 0
 8034.position 9.0849634 0.50994851 0.53747067
 8034.target 9 0.086394969 0
 
-# 18 lamp · A brass desk lamp with a tilted blue shade
+# 18 lamp · A metal desk lamp with a tilted enamel shade
 481.body static
 481.position 15 0.17286845 0
 481.model models/lamp.gltf
@@ -2648,7 +2648,7 @@ world.gravity 0 -9.81 0
 8036.position 15.385027 0.54878926 0.77555567
 8036.target 15 0.17632582 0
 
-# 19 bell · A brass signal bell in a walnut trestle
+# 19 bell · A cast signal bell in a wooden trestle
 509.body static
 509.position -15 0.135 6
 509.model models/bell.gltf
@@ -3086,7 +3086,7 @@ world.gravity 0 -9.81 0
 8042.position -2.9681272 0.34704011 6.5824031
 8042.target -3 0.10404 6
 
-# 22 grinder · Walnut coffee mill with a brass crank and grounds drawer
+# 22 grinder · Wooden coffee mill with a metal crank and grounds drawer
 593.body static
 593.position 3 0.145 6
 593.model models/grinder.gltf
@@ -3232,7 +3232,7 @@ world.gravity 0 -9.81 0
 8044.position 3.4165996 0.3897011 6.5837335
 8044.target 3 0.1479 6
 
-# 23 kettle · Blue enamel kettle with a flared spout and bent brass bail
+# 23 kettle · Enamel kettle with a flared spout and bent metal bail
 621.body static
 621.position 9 0.122 6
 621.model models/kettle.gltf
@@ -3670,7 +3670,7 @@ world.gravity 0 -9.81 0
 8050.position -15.011175 0.40910963 12.594815
 8050.target -15 0.1428 12
 
-# 26 stockpot · Cherry enamel soup pot with wooden grips and a steam vent
+# 26 stockpot · Enamel soup pot with wooden grips and a steam vent
 705.body static
 705.position -9 0.092 12
 705.model models/stockpot.gltf
@@ -3816,7 +3816,7 @@ world.gravity 0 -9.81 0
 8052.position -8.7305556 0.31808018 12.548675
 8052.target -9 0.09384 12
 
-# 27 espresso · Demitasse of espresso with a saucer and brass spoon
+# 27 espresso · Demitasse of espresso with a saucer and metal spoon
 733.body static
 733.position -3 0.0577385 12
 733.model models/espresso.gltf
@@ -3962,7 +3962,7 @@ world.gravity 0 -9.81 0
 8054.position -2.9739039 0.29929285 12.369936
 8054.target -3 0.05889327 12
 
-# 28 cheese · Red wax cheese wheel and cut wedge on a serving board
+# 28 cheese · Waxed cheese wheel and cut wedge on a serving board
 761.body static
 761.position 3 0.1284601 12
 761.model models/cheese.gltf
@@ -4254,7 +4254,7 @@ world.gravity 0 -9.81 0
 8058.position 8.9769107 0.76046728 13.135702
 8058.target 9 0.23205 12
 
-# 30 scale · Dining car kitchen scale with a brass pan and enamel dial
+# 30 scale · Dining car kitchen scale with a metal pan and enamel dial
 817.body static
 817.position 15 0.1475 12
 817.model models/scale.gltf

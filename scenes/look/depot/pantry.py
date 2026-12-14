@@ -343,13 +343,13 @@ def scale(p):
 
 CATALOG = {
     "moka": ("Octagonal moka pot with a sprung lid and pressure valve", moka),
-    "grinder": ("Walnut coffee mill with a brass crank and grounds drawer", grinder),
-    "kettle": ("Blue enamel kettle with a flared spout and bent brass bail", kettle),
+    "grinder": ("Wooden coffee mill with a metal crank and grounds drawer", grinder),
+    "kettle": ("Enamel kettle with a flared spout and bent metal bail", kettle),
     "picnic": ("Woven picnic hamper with twin folding lids and checked linen", picnic),
     "soda": ("Fluted mineral water bottle with a porcelain swing stopper", soda),
-    "stockpot": ("Cherry enamel soup pot with wooden grips and a steam vent", stockpot),
-    "espresso": ("Demitasse of espresso with a saucer and brass spoon", espresso),
-    "cheese": ("Red wax cheese wheel and cut wedge on a serving board", cheese),
+    "stockpot": ("Enamel soup pot with wooden grips and a steam vent", stockpot),
+    "espresso": ("Demitasse of espresso with a saucer and metal spoon", espresso),
+    "cheese": ("Waxed cheese wheel and cut wedge on a serving board", cheese),
     "churn": ("Striped dairy churn with a mountain seal and twin loop handles", churn),
-    "scale": ("Dining car kitchen scale with a brass pan and enamel dial", scale),
+    "scale": ("Dining car kitchen scale with a metal pan and enamel dial", scale),
 }

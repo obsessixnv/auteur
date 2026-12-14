@@ -1,17 +1,24 @@
 """Compile the complete prop library and film set without contacting a service."""
 from argparse import ArgumentParser
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from issue import issue, HERE
 from counter import stage
 
 
 def build(dest,style,jobs,ticks):
-    dest.mkdir(parents=True,exist_ok=False)
-    rows = issue(dest,style,jobs)
-    triangles = sum(r[4] for r in rows if r[1]!="sample")
+    if dest.exists() or dest.is_symlink():
+        raise FileExistsError(f"choose a new output directory, {dest} exists")
+    dest.parent.mkdir(parents=True,exist_ok=True)
+    # A missing recipe or failed build must never look like a new collection.
+    with TemporaryDirectory(prefix=".depot-",dir=dest.parent) as temp:
+        work = Path(temp)
+        rows = issue(work,style,jobs)
+        triangles = sum(r[4] for r in rows if r[1]!="sample")
+        for empty in (False,True):
+            frames = stage(work,ticks,empty)
+        work.rename(dest)
     print("issued",len(rows)-6,"props,",6,"samples,",triangles,"prop triangles")
-    for empty in (False,True):
-        frames = stage(dest,ticks,empty)
     print("film ticks",frames-1,"in",dest)
 
 

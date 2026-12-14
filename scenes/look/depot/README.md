@@ -17,7 +17,7 @@ folder beside the world. The files are available immediately.
 ```sh
 from=scenes/look/depot/set/models
 mkdir -p target/kettle/models
-cp "$from"/kettle.{gltf,bin,recipe} "$from"/station{,-finish,-relief}.png target/kettle/models/
+cp "$from"/kettle.{gltf,bin,recipe} "$from"/ware{,-finish,-relief}.png target/kettle/models/
 ```
 
 Add the following to a world in `target/kettle` before its last
@@ -31,8 +31,9 @@ Use a box if the broad collision fit would cover a gap you need.
 8.model models/kettle.gltf
 ```
 
-All other props use the same three maps. Copy only their glTF,
-binary buffer and recipe into the same folder. The six `sample-*`
+Check the `images` list in the model. The [hard goods](recipes/ware/finish.recipe)
+use the three `ware` maps, the other models use the three `station`
+maps. Copy each set just once. The six `sample-*`
 models are 72 by 48 cm test panels, each 4 cm thick. They give a
 material to a shelf or deck. To use the finishes on other geometry,
 pick a cell from this atlas and keep UV coordinates a few percent
@@ -47,7 +48,9 @@ The [source](sources/01.recipe) came from one connected job. It
 provides colour. The [local compiler](finish.mjs) uses small changes
 in brightness to suggest relief and separate the six materials by
 roughness and metalness. It does not infer a physically measured
-height field. Ivory currently does double duty on cloth and ceramics.
+height field. A [procedural finish](ware.mjs) samples the six mean
+colours and makes a separate set of maps for enamelware, including
+the dials and crockery. This keeps woven cloth off the clock face.
 
 ## Build and film the collection
 
@@ -74,3 +77,28 @@ does not run it during a game or accept a script from the recipe.
 The [style line](style.txt) must identify a saved local source.
 Missing sources or changes to their recorded digest fail the build.
 Only the local files copied into the game are needed for play.
+
+## Change the style
+
+Replace the entire line in `style.txt` with the one from
+[alternative.txt](alternative.txt) and run the same command with a
+fresh directory. Or try that same line without editing the checkout.
+
+```sh
+kit=scenes/look/depot
+python3 -B "$kit/build.py" --style "$kit/alternative.txt" --out target/moonline
+```
+
+[Moonline](sources/02.recipe) uses silver birch, mulberry, mint,
+nickel, apricot and blueberry. The catalogue's slot IDs `wood`,
+`red`, `blue`, `gold`, `cream` and `black` refer to the same six
+positions in both collections. A prop keeps its dimensions, fit
+and UVs across the change. The walls and lights in the display
+room are part of the world.
+
+An unrecognised sentence stops the build. For a third finish an
+agent needs to supply a new source PNG and a corresponding receipt
+with its original prompt, exact style and digest. Follow the
+six-tile format in the two existing requests. This compiler never
+sends the prompt. Keep notes on the source job in its recipe and
+keep the generated maps in the game.

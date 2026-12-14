@@ -1,0 +1,59 @@
+style.txt compiled from 01.recipe 7efbf5a14a2664688442cd2636571255deadb9a018e6e586ce92813b2559eea5
+alternative.txt compiled from 02.recipe 1b09fe1424589eaefd28b58a50092150cf2dc7bba7555bc6ededad15a3fb8b4a
+20 seeded selections matched the recipe and PNG, seeds 55101–55120
+unknown 20/20 rejected
+prefix 20/20 rejected
+substring 20/20 rejected
+two styles 20/20 rejected
+repeated line 20/20 rejected
+extra blank line 20/20 rejected
+wrapped 20/20 rejected
+blank 20/20 rejected
+two matching jobs 20/20 rejected
+provider 20/20 rejected
+request 20/20 rejected
+state 20/20 rejected
+source 20/20 rejected
+job 20/20 rejected
+seed 20/20 rejected
+cost 20/20 rejected
+sha256 20/20 rejected
+prompt 20/20 rejected
+truncated claim 20/20 rejected
+repeated field 20/20 rejected
+missing field 20/20 rejected
+extra field 20/20 rejected
+image bit flip 20/20 rejected
+missing image 20/20 rejected
+480 invalid inputs rejected before map compilation
+Old selector, both request records
+style.txt compiled from 01.recipe 7efbf5a14a2664688442cd2636571255deadb9a018e6e586ce92813b2559eea5
+alternative.txt compiled from 02.recipe 1b09fe1424589eaefd28b58a50092150cf2dc7bba7555bc6ededad15a3fb8b4a
+20 seeded selections matched the recipe and PNG, seeds 55101–55120
+unknown 20/20 rejected
+two styles 20/20 rejected
+repeated line 20/20 rejected
+wrapped 20/20 rejected
+two matching jobs 20/20 rejected
+state 20/20 rejected
+source 20/20 rejected
+sha256 20/20 rejected
+prompt 20/20 rejected
+repeated field 20/20 rejected
+image bit flip 20/20 rejected
+missing field 2/20 rejected
+prefix reached compiler 20
+substring reached compiler 20
+extra blank line reached compiler 20
+blank reached compiler 20
+provider reached compiler 20
+request reached compiler 20
+job reached compiler 20
+seed reached compiler 20
+cost reached compiler 20
+truncated claim reached compiler 20
+missing field reached compiler 12
+extra field reached compiler 20
+missing image FileNotFoundError 20
+missing field KeyError 6
+258 failures, first failure (55101, 'prefix', 'reached compiler')

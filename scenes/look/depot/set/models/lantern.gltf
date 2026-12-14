@@ -101,13 +101,13 @@
   ],
   "images": [
     {
-      "uri": "station.png"
+      "uri": "ware.png"
     },
     {
-      "uri": "station-relief.png"
+      "uri": "ware-relief.png"
     },
     {
-      "uri": "station-finish.png"
+      "uri": "ware-finish.png"
     }
   ],
   "materials": [

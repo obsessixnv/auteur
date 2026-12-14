@@ -42,6 +42,12 @@ higher mean. Measure what the object itself changes.
   covers the entire bounding box. Hands cannot pass through an open
   handle using this collider.
 
+The first film records the original surfaces at `7a34097`. The
+[next collection](../round-5/moonline/) gave 15 hard goods their
+own maps in both styles. Its [regression run](../round-5/moonline/regression.txt)
+checks the current set with the original thresholds and the
+archived film.
+
 ### Repeat
 
 [The repeat run](repeat.txt) also reproduced both 600-frame MP4s and

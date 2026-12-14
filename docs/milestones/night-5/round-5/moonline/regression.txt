@@ -1,0 +1,56 @@
+issued 30 props, 6 samples, 107100 prop triangles
+film ticks 1799 in target/night5-codex/r5/moonline/regression/set
+model seed hash180 max_base_mm max_speed_m/s max_spin_rad/s
+rucksack 30501530697 9aa54f6301165776 0.04175 0.0000002 0.0000009
+suitcase 40826987542 ef64228871e3e016 0.05011 0.0000013 0.0000118
+firstaid 59060549732 0c35314cdc20e4b8 0.02822 0.0000000 0.0000002
+boot 18532264714 47aa22607042c5be 0.04497 0.0000002 0.0000035
+goggles 14815408973 4561ea4491a8d579 0.02503 0.0000005 0.0000058
+bedroll 31294048346 f1eaf8d387fbd1b9 0.04029 0.0000000 0.0000001
+ski 55672683839 3e959b081ac5a373 0.04361 0.0000005 0.0000068
+snowshoe 49353793140 1d752417e9c52883 0.05059 0.0000002 0.0000018
+helmet 4653074528 3357659297fb862d 0.03301 0.0000001 0.0000008
+rope 68263697311 20b6ad01fe78e0b2 0.05641 0.0000001 0.0000007
+camera 37019686168 4064762077187c6f 0.03977 0.0000005 0.0000071
+binoculars 43186888833 504ce757a4e940ed 0.02480 0.0000003 0.0000032
+telephone 30930314517 b8d2867e07fe2152 0.04103 0.0000001 0.0000007
+lantern 52917482436 e78b3e476f113c3b 0.03997 0.0000000 0.0000001
+radio 45694868893 e288b30cbceed602 0.02401 0.0000049 0.0000294
+clock 58008858531 cda8da16972e957d 0.04963 0.0000000 0.0000002
+punch 61430919081 4178aba6d031bc3f 0.03689 0.0000005 0.0000073
+lamp 54104973092 52af35dd9f798f46 0.03863 0.0000004 0.0000036
+bell 66172960973 cf0c6a105e358d3a 0.03896 0.0000002 0.0000018
+turntable 26261570241 ff3d9cefd351914c 0.03120 0.0000001 0.0000003
+moka 7295164975 f6972f5c64fa9ba8 0.04142 0.0000001 0.0000004
+grinder 41243972003 04fe4bf9e8c090ce 0.03221 0.0000002 0.0000022
+kettle 8805184298 ed5ba7e43666314c 0.11536 0.0000008 0.0000062
+picnic 62403596825 285d64361327f672 0.05160 0.0000005 0.0000041
+soda 44240856835 83bbe7338ee2cf5a 0.04031 0.0000004 0.0000089
+stockpot 4835805972 3e73762a132581ad 0.03290 0.0000009 0.0000075
+espresso 16188937839 4ff4b3e2de3a973b 0.02671 0.0000032 0.0000454
+cheese 36300431358 884428d94110ed4d 0.03974 0.0000000 0.0000005
+churn 36693897955 605c431d363a3f5c 0.02341 0.0000001 0.0000006
+scale 65608876707 fdee566ec628d63d 0.03086 0.0000003 0.0000018
+30/30 held, 5430 matching states, 1830 supported ticks
+Maximum absolute floor error 0.11536 mm
+600 pictures, mean 28.7 ms and worst 5349.9 ms each, budget 40 ms: within budget; drawn by NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04)
+target/night5-codex/r5/moonline/regression/test/film.mp4
+ok tick 599 hash aa5593d4fea8dd30
+600 pictures, mean 16.5 ms and worst 969.2 ms each, budget 40 ms: within budget; drawn by NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04)
+target/night5-codex/r5/moonline/regression/test-empty/film.mp4
+ok tick 599 hash a4771eff5fc590b2
+look ce5ad03933a32a1d frames 600 references 1 measured 84.37 worst tick 229 score 77.95
+measurements only, compare the pictures and add --review
+target/night5-codex/r5/moonline/regression/look/report.md
+look fa93066860ee3484 frames 600 references 1 measured 83.93 worst tick 229 score 79.36
+measurements only, compare the pictures and add --review
+target/night5-codex/r5/moonline/regression/empty-look/report.md
+look 4334fe59c52c3d0d frames 1800 references 1 measured 83.77 worst frame 686 score 77.40
+combined 82.64 of 100, includes the written assessment
+target/night5-codex/r5/moonline/regression/review/report.md
+handles 30 joined, 30 suspended rejected
+30 different normalised meshes and six material samples
+triangles 107100
+min changed percent 6.2014 over 600 comparisons
+held 30 of 30 misses []
+measured film score 83.77

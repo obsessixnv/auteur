@@ -408,14 +408,14 @@ def turntable(p):
 
 
 CATALOG = {
-    "camera": ("A folding camera with square bellows and a brass lens hood", camera),
-    "binoculars": ("Blue field glasses with a knurled focusing wheel", binoculars),
-    "telephone": ("A cherry red dispatch telephone with a rotary dial", telephone),
-    "lantern": ("A caged railway lantern with a walnut carrying grip", lantern),
-    "radio": ("An ivory shortwave radio tuned to a mountain station", radio),
+    "camera": ("A folding camera with square bellows and a metal lens hood", camera),
+    "binoculars": ("Field glasses with a knurled focusing wheel", binoculars),
+    "telephone": ("A curved dispatch telephone with a rotary dial", telephone),
+    "lantern": ("A caged railway lantern with a wooden carrying grip", lantern),
+    "radio": ("A portable shortwave radio tuned to a mountain station", radio),
     "clock": ("A station clock showing the 10.09 departure", clock),
     "punch": ("A desktop ticket punch with a fare card in its jaws", punch),
-    "lamp": ("A brass desk lamp with a tilted blue shade", lamp),
-    "bell": ("A brass signal bell in a walnut trestle", bell),
+    "lamp": ("A metal desk lamp with a tilted enamel shade", lamp),
+    "bell": ("A cast signal bell in a wooden trestle", bell),
     "turntable": ("A suitcase record player with a mountain scene in its lid", turntable),
 }

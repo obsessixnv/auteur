@@ -346,14 +346,14 @@ def rope(p):
 
 
 CATALOG = {
-    "rucksack": ("Expedition rucksack with bottle pockets and a scarlet storm flap", rucksack),
-    "suitcase": ("Leather railway suitcase with brass locks and express stickers", suitcase),
-    "firstaid": ("Pocket rescue tin with a white cross and folding handle", firstaid),
-    "boot": ("Lug-soled hiking boot with red laces and a wool gaiter", boot),
-    "goggles": ("Glacier goggles with convex blue lenses and a striped headband", goggles),
+    "rucksack": ("Expedition rucksack with bottle pockets and a buckled storm flap", rucksack),
+    "suitcase": ("Leather railway suitcase with metal locks and express stickers", suitcase),
+    "firstaid": ("Pocket rescue tin with a raised cross and folding handle", firstaid),
+    "boot": ("Lug-soled hiking boot with crossed laces and a wool gaiter", boot),
+    "goggles": ("Glacier goggles with convex tinted lenses and a striped headband", goggles),
     "bedroll": ("Striped wool bedroll in a twin-belt carrier", bedroll),
-    "ski": ("Single laminated alpine ski with a turned-up tip and brass binding", ski),
-    "snowshoe": ("Ash snowshoe with diamond webbing and crossed foot straps", snowshoe),
-    "helmet": ("Climbing helmet with a chin strap and a brass-rimmed headlamp", helmet),
-    "rope": ("Coiled climbing rope with ivory tracers and a brass clip", rope),
+    "ski": ("Single laminated alpine ski with a turned-up tip and metal binding", ski),
+    "snowshoe": ("Wooden snowshoe with diamond webbing and crossed foot straps", snowshoe),
+    "helmet": ("Climbing helmet with a chin strap and a metal-rimmed headlamp", helmet),
+    "rope": ("Coiled climbing rope with contrasting tracers and a metal clip", rope),
 }

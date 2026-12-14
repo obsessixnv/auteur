@@ -1,0 +1,19 @@
+issued 30 props, 6 samples, 107100 prop triangles
+film ticks 1799 in target/night5-codex/r5/moonline/show/first
+Sonnenpass agrees with the checked-in set
+issued 30 props, 6 samples, 107100 prop triangles
+film ticks 1799 in target/night5-codex/r5/moonline/show/second
+issued 30 props, 6 samples, 107100 prop triangles
+film ticks 1799 in target/night5-codex/r5/moonline/show/again
+Moonline agrees at two worker counts
+issued 30 props, 6 samples, 107100 prop triangles
+film ticks 1799 in target/night5-codex/r5/moonline/show/return
+Switching back restores every byte
+station.png 7efbf5a14a2664688442cd2636571255deadb9a018e6e586ce92813b2559eea5 1b09fe1424589eaefd28b58a50092150cf2dc7bba7555bc6ededad15a3fb8b4a
+station-relief.png be3b77d50e7cb4850d7a0c0f5c3d06622365abe0d52dac97142e0bac6a436551 dc59785669d5ba430749c2e865d4347411334f78435e0fec68b5ce3dca9b9687
+station-finish.png f3067e58e40f7f9789c33acdff1c7b72cf54cff38623cdf242f787f51a5944b0 87f35c3b9c0394525b44a73b470fc3a1bbc86650fd5561258b3ea5e34595a43d
+ware.png 5680e85fb8d11220810374c4b44f2c930368f580e7fde1b5a8739e873ee9239c 53ad805bc179aa91a345ed9705b10cca700eee6c92c7dd0314de9f340dff4eca
+ware-relief.png 1744b115e56dd52555818477b2bbaee20ae3099df025fe7f304b25c054000046 487daeb9e30c91dfbe78cfeed905a32545f4e036595d5c34eddd86a8dfb15eb2
+ware-finish.png 1f217c3074ebf7d1293d2a9227738ae5c37f7966f6e85bb06de6507fe7ba23bd fd7b138c412af59b48845c5bef9234622f6218b8eb3a4ed605caa129307ccbf7
+36/36 recipes reissued. Geometry and texture coordinates identical.
+108/108 image bindings lead to changed maps. Counter and cameras identical.

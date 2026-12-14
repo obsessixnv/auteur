@@ -2,6 +2,7 @@
 // Colour comes directly from the immutable, provider-supplied atlas.
 import {spawnSync} from "node:child_process";
 import {join} from "node:path";
+import {makeWare} from "./ware.mjs";
 
 const folder = process.argv[2];
 const input = join(folder, "station.png");
@@ -53,9 +54,29 @@ for (let i = 0; i < depth.length; ++i) {
     normal[3*i+1] = clamp(128 + dy*unit);
     normal[3*i+2] = clamp(128 + unit);
 }
-for (const [pixels, name] of [[normal, "relief"], [surface, "finish"]]) {
+function write(name,width,height,pixels) {
     invoke("ffmpeg", [...ff, "-f", "rawvideo", "-pixel_format", "rgb24", "-s",
         width+"x"+height, "-i", "-", "-frames:v", "1", "-threads", "1",
         "-bitexact", "-pred", "mixed", "-compression_level", "8",
-        "-update", "1", "-y", join(folder,"station-"+name+".png")], pixels);
+        "-update", "1", "-y", join(folder,name+".png")], pixels);
 }
+
+write("station-relief",width,height,normal);
+write("station-finish",width,height,surface);
+const seed = Number(process.argv[3]);
+if (!Number.isInteger(seed) || seed<0 || seed>=2**32) throw new Error("invalid enamelware seed");
+const palette = Array.from({length:6}, (_,n)=>{
+    const average=[0,0,0];
+    let count=0;
+    for (let y=0;y<height;y+=3) {
+        for (let x=0;x<width;x+=3) {
+            if (Math.abs(3*x/width-(n%3+.5))>.375 ||
+                Math.abs(2*y/height-(Math.floor(n/3)+.5))>.375) continue;
+            const i=3*(y*width+x);
+            for (let k=0;k<3;k++) average[k]+=rgb[i+k];
+            count++;
+        }
+    }
+    return average.map(x=>Math.round(x/count));
+});
+makeWare(palette,seed,write);

@@ -1,0 +1,59 @@
+36 isolated subjects, 720 different seeded positions
+720 pictures, mean 6.9 ms and worst 894.4 ms each, budget 40 ms: within budget; drawn by NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04)
+target/night5-codex/r5/moonline/show/studio-first/film.mp4
+ok tick 719 hash 933565e9795cb8ca
+720 pictures, mean 14.6 ms and worst 1382.0 ms each, budget 40 ms: within budget; drawn by NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04)
+target/night5-codex/r5/moonline/show/studio-second/film.mp4
+ok tick 719 hash 933565e9795cb8ca
+720 pictures, mean 7.5 ms and worst 803.2 ms each, budget 40 ms: within budget; drawn by NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04)
+target/night5-codex/r5/moonline/show/studio-again/film.mp4
+ok tick 719 hash 933565e9795cb8ca
+720 pictures, mean 5.0 ms and worst 245.8 ms each, budget 40 ms: within budget; drawn by NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04)
+target/night5-codex/r5/moonline/show/studio-sky/film.mp4
+ok tick 719 hash 3c7db36230fad2bb
+  720 target/night5-codex/r5/moonline/show/first.trace
+  720 target/night5-codex/r5/moonline/show/second.trace
+  720 target/night5-codex/r5/moonline/show/again.trace
+  720 target/night5-codex/r5/moonline/show/studio.trace
+ 2880 total
+85081908c94543618cc646d7d6bf7f0965d3c8f1d1e07621e608eabe2ef46940  target/night5-codex/r5/moonline/show/studio-second/film.mp4
+85081908c94543618cc646d7d6bf7f0965d3c8f1d1e07621e608eabe2ef46940  target/night5-codex/r5/moonline/show/studio-again/film.mp4
+720/720 repeated Moonline PNGs byte-identical
+Per subject, minimum occupied area %, minimum changed foreground %, minimum foreground mean channel change /255
+rucksack 12.9614 99.9887 66.1952
+suitcase 19.8356 99.9929 87.5558
+firstaid 13.3557 99.9538 53.0993
+boot 13.6134 99.9945 70.0080
+goggles 15.9205 99.9092 64.0489
+bedroll 20.0162 99.9827 68.1526
+ski 6.2330 99.9880 60.0844
+snowshoe 5.2469 99.9859 81.1717
+helmet 10.3241 99.9856 48.4778
+rope 8.4745 99.9746 45.6224
+camera 17.2677 99.9917 75.5281
+binoculars 19.7106 99.9963 60.1007
+telephone 20.2986 99.7710 44.5162
+lantern 8.8310 99.9826 49.5358
+radio 11.5409 99.9938 70.6459
+clock 17.6636 99.9738 59.1955
+punch 11.4560 99.9936 75.3502
+lamp 5.6929 99.9877 68.8240
+bell 15.3503 99.9875 81.7556
+turntable 16.3850 99.9828 56.6603
+moka 10.7176 99.7360 44.2548
+grinder 8.3897 100.0000 87.3585
+kettle 10.7207 99.9932 83.4564
+picnic 15.1543 99.9950 98.9866
+soda 6.2361 100.0000 74.8801
+stockpot 14.9560 99.9456 43.2116
+espresso 10.4591 100.0000 67.5116
+cheese 16.6952 100.0000 71.0938
+churn 10.6968 100.0000 63.9781
+scale 13.1443 99.9943 56.8490
+sample-wood 27.6759 100.0000 101.8151
+sample-red 26.8102 99.9975 40.0448
+sample-blue 26.9144 100.0000 92.8240
+sample-gold 27.4066 100.0000 68.5997
+sample-cream 28.9931 99.9692 57.0460
+sample-black 28.4691 100.0000 33.5317
+720 of 720 held, 720 stale pairs and 720 empty pairs refused
