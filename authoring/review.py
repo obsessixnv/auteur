@@ -52,22 +52,32 @@ def side_by_side(folder, start):
     subprocess.run(args,cwd=folder,check=True,capture_output=True,text=True,timeout=300)
 
 
-def review(game, baseline, case, out, at, radius, size):
+def review(game, baseline, case, out, at, radius, size, *, other_case=None):
     require(not out.resolve().is_relative_to(game.root),"Use an output directory outside the project")
     require(0<=radius<=300,"Use radius 0–300")
-    previous, files = version(game.root,baseline)
     current, binary = inventory(game.root), digest(ENGINE)
-    spec = shared_case(previous,files,game,case,baseline)
-    require(0<=at<=spec["ticks"],"Anchor outside recording")
-    start, end = max(0,at-radius), min(spec["ticks"],at+radius)
+    if other_case is not None:
+        require(baseline is None and other_case!=case, "Choose two distinct recordings of the current game")
+        previous, files = game, current
+        spec = game.cases[case]
+        other = game.cases[other_case]
+        require(spec.get("stage")==other.get("stage"),"Both takes must start in the same stage")
+        require(files[spec["inputs"]]!=files[other["inputs"]],"These recordings have identical bytes")
+        length = min(spec["ticks"],other["ticks"])
+    else:
+        previous, files = version(game.root,baseline)
+        spec = shared_case(previous,files,game,case,baseline)
+        length = spec["ticks"]
+    require(0<=at<=length,"Anchor outside recording")
+    start, end = max(0,at-radius), min(length,at+radius)
     with destination(out) as folder, tempfile.TemporaryDirectory() as temp:
-        def render(part, source, expected):
+        def render(part, source, expected, take):
             dest = Path(temp)/part
             copy_source(source.root,dest)
             require(inventory(dest)==expected, "Source changed while making the review")
-            return cut(Project(dest),case,folder/part,start,end,size)
-        left, a, earlier = render("before",previous,files)
-        right, b, later = render("after",game,current)
+            return cut(Project(dest),take,folder/part,start,end,size)
+        left, a, earlier = render("before",previous,files,case)
+        right, b, later = render("after",game,current,other_case or case)
         changed = [t for t in left if left[t]!=right[t]]
         images = []
         for t in left:
@@ -88,6 +98,10 @@ def review(game, baseline, case, out, at, radius, size):
                       movie=movie,left="before",right="after",audio_tracks=["before","after"])
         require(inventory(game.root)==current and inventory(previous.root)==files and digest(ENGINE)==binary,
                 "Source or engine changed while rendering")
+        if other_case is not None:
+            actions = [l["tick"]-1 for l,r in zip(earlier,later,strict=True) if l["raw"]!=r["raw"]]
+            result.update(other_case=other_case,other_input_sha256=current[other["inputs"]],
+                          first_input=actions[0] if actions else None,different_inputs=len(actions))
         result.update(page="index.html", source=fingerprint(current), previous=fingerprint(files))
         write_json(folder/"review.json",result)
         page(folder,game.data["title"],result,earlier,later,set(images),a,b)
@@ -122,17 +136,29 @@ def read_notes(game, path):
     require(data["format"]==1 and isinstance(data["notes"],list) and data["notes"],
             "Expected exported Auteur notes")
     case, baseline = data["case"],data["baseline"]
-    require(isinstance(baseline,str) and baseline and case in game.cases, "Unknown review case or baseline")
+    other_case = data.get("other_case")
+    require(case in game.cases, "Unknown review case")
     require(digest(ENGINE)==data["engine"] and fingerprint(inventory(game.root))==data["source"],
             "Review does not match the current engine or working files")
-    previous, files = version(game.root,baseline)
-    spec = shared_case(previous,files,game,case,baseline)
+    if other_case is None:
+        require(isinstance(baseline,str) and baseline, "Missing baseline")
+        previous, files = version(game.root,baseline)
+        spec = shared_case(previous,files,game,case,baseline)
+        length = spec["ticks"]
+    else:
+        require(baseline is None and other_case in game.cases and case!=other_case,"Invalid recording pair")
+        files = inventory(game.root)
+        spec, other = game.cases[case],game.cases[other_case]
+        require(spec.get("stage")==other.get("stage") and
+                data["other_input_sha256"]==files[other["inputs"]]!=files[spec["inputs"]],
+                "Review does not match second recording")
+        length = min(spec["ticks"],other["ticks"])
     require(data["previous"]==fingerprint(files) and data["input_sha256"]==files[spec["inputs"]],
             "Review does not match the saved version or take")
     ticks = set()
     for note in data["notes"]:
         tick = note["picture"]
-        require(type(tick) is int and 0<=tick<=spec["ticks"] and isinstance(note["text"],str)
+        require(type(tick) is int and 0<=tick<=length and isinstance(note["text"],str)
                 and 0<len(note["text"].strip())<=2000, "Invalid note or picture")
         pin = note.get("point")
         if pin is not None:
@@ -140,13 +166,13 @@ def read_notes(game, path):
                     and all(type(pin[k]) in (float,int) and 0<=pin[k]<=1 for k in ("x","y")),
                     "Invalid image coordinates")
         ticks.add(tick)
-    def samples(label):
-        with recorded(game,case,label) as (source,stream,info):
+    def samples(key,label):
+        with recorded(game,key,label) as (source,stream,info):
             stamp = info["stamp"]
             require(stamp["source"]==data["previous" if label else "source"] and
                     stamp["engine"]==data["engine"],"Review revision changed")
-            return {r["tick"]:r for r in frames(stream,timeline_cues(source,spec)) if r["tick"] in ticks}
-    before, after = samples(baseline),samples(None)
+            return {r["tick"]:r for r in frames(stream,timeline_cues(source,source.cases[key])) if r["tick"] in ticks}
+    before, after = samples(case,baseline),samples(other_case or case,None)
     notes = []
     for note in data["notes"]:
         t = note["picture"]
@@ -156,8 +182,8 @@ def read_notes(game, path):
         a,b = left["values"],right["values"]
         diff = differences(a,b)
         notes.append(dict(picture=t,text=note["text"],point=note.get("point"),
-                          input_tick=t-1 if t else None,raw=right["raw"],
+                          input_tick=t-1 if t else None,raw=right["raw"],before_raw=left["raw"],
                           levels=[left["level"],right["level"]],
                           sounds=[left["sounds"],right["sounds"]],
                           values={k:[a.get(k),b.get(k)] for k in diff[:16]},differences=len(diff)))
-    return dict(case=case,baseline=baseline,states_verified=True,notes=notes)
+    return dict(case=case,baseline=baseline,other_case=other_case,states_verified=True,notes=notes)

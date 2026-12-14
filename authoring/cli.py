@@ -187,6 +187,13 @@ def parser():
     hand.add_argument("--for",dest="duration",type=int)
     hand.add_argument("--audio",choices=["off","on"])
     command("notes","Verify exported review notes against both replays").add_argument("file",type=Path)
+    takes = command("review-takes","Render a comparison of two recordings on the current game")
+    takes.add_argument("case")
+    takes.add_argument("other_case")
+    takes.add_argument("out",type=Path)
+    takes.add_argument("--at",required=True,type=int)
+    takes.add_argument("--radius",type=int,default=60)
+    takes.add_argument("--size",default="640x360")
     film = command("review","Render both versions around one picture, with separate soundtracks")
     film.add_argument("baseline")
     film.add_argument("out",type=Path)
@@ -279,6 +286,9 @@ def execute(args):
         return 0 if report["passed"] else 1
     if action=="takeover":
         takeover(game,args.case,args.player,args.at,args.record,args.size,args.duration,args.audio)
+    elif action=="review-takes":
+        print(json.dumps(review(game,None,args.case,args.out.absolute(),args.at,args.radius,args.size,
+                                other_case=args.other_case),indent=2))
     elif action=="review":
         print(json.dumps(review(game,args.baseline,args.case,args.out.absolute(),
                                 args.at,args.radius,args.size),indent=2))

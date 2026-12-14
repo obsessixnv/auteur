@@ -9,6 +9,7 @@ python3 -B games/relay/make.py projects/two-bells-home projects/relay
 python3 -B games/relay/check.py projects/relay --jobs 3
 cd projects/relay
 ./game demo --case rescue-00
+./game review-takes miss-00 rescue-00 ../relay-review --at 924 --radius 240
 ./game trace --case rescue-00 --event value:catches --values brace_for,brace_by,saved_at
 ```
 
@@ -26,6 +27,6 @@ The case named miss-00 expects a drop. The sweep asks whether changing just one 
 ./game sweep 2:brace --case miss-00 --start 719 --end 746 --duration 2 --goal delivered --jobs 3 --out ../relay-trials
 ```
 
-On this route the warning is triggered at input 721 and visible at picture 722. A new press between input ticks 722 and 745 inclusive rescues the load. A button already held before the warning has no new press. One sample later than the deadline fails. Other recordings can have different timing or fail for unrelated reasons.
+On this route the warning is triggered at input 721, sounds at picture 722 and appears in the HUD at 723. A new press between input ticks 722 and 745 inclusive rescues the load. A button already held before the warning has no new press. One sample later than the deadline fails. Other recordings can have different timing or fail for unrelated reasons.
 
 The extension changes when the crew commits to lowering the load. It keeps the original unjointed cargo, procedural arm and foot motors, support and delivery checks. A brace has no new physical pose yet. The 24-tick setting is an experiment awaiting player feedback.

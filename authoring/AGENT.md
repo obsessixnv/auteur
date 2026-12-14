@@ -113,3 +113,7 @@ Use `./game sweep 2:brace --case miss-00 --start 719 --end 746 --duration 2 --go
 Check original_matched before drawing conclusions. With a goal, matches count the requested result even if the case normally expects something else. Each row keeps the original test verdict, the first changed input, the number of substituted samples and the first changed state. A trial can match without changing a sample. An input may change without affecting the state. No match only excludes the settings tested.
 
 CLI export saves all tested logs and report.json in a new directory outside the project. The project MCP tool takes the same search parameters without the output path. Use a new case to play a successful log. Keep the original recording and its expectation intact.
+
+## Compare different player choices
+
+Use `./game review-takes miss-00 rescue-00 ../rescue-review --at 924 --radius 240` to see two different recordings on today's source. Choose two cases starting at the same stage. The cut is limited to the shorter recording. The input shortcut jumps to the picture after the first differing input in the cut. For a comparison of code revisions on identical inputs, use `review` instead. Both support `notes` verification.

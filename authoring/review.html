@@ -115,13 +115,26 @@ function node(type,text,parent){let el=document.createElement(type);el.textConte
 document.title=title+" · Auteur review";
 $("game").textContent=title;
 $("case").textContent=r.case;
-$("baseline").textContent=r.baseline;
+$("baseline").textContent=r.baseline??r.case;
+if(r.other_case){
+  $("case").textContent="Two recordings";
+  $("after").querySelector("b").textContent=r.other_case;
+  for(const key of ["before","after"]){
+    $(key).querySelector("figcaption .small").textContent="Take";
+    $(key).querySelector("img").alt=key==="before"?r.case:r.other_case;
+  }
+}
 $("extent").textContent=r.pictures+" pictures  ·  "+(r.pictures/60).toFixed(2)+" s  ·  48 kHz stereo";
 $("seek").max=last;
 for(let i=0;i<5;i++)node("span",r.start+Math.round(last*i/4),$("ticks"));
 for(const name of r.changed_files)node("code",name,node("div","",$("files")));
 if(!r.changed_files.length)node("p","No source changes",$("files"));
 let found=false;
+if(r.other_case && r.first_input!=null){
+  const first=node("button","Input  "+r.first_input,document.querySelector(".shortcuts"));
+  first.onclick=()=>{stop();paint(r.first_input+1-r.start)};
+  found=true;
+}
 for(const kind of ["state","image","audio"]){
   let start=null;
   for(let i=0;i<=samples.length;i++){
@@ -157,11 +170,14 @@ function paint(i){
   $("clear").hidden=!point;
   $("anchor").textContent=point?(point.side==="before"?"A":"B")+" · "+point.tick:"Both · "+d.tick;
   $("controls").textContent=d.tick?"Input "+(d.tick-1)+"   "+d.before.raw:"Initial state";
+  if(d.before.raw!==d.after.raw){
+    $("controls").textContent="Input "+(d.tick-1)+" · A  "+d.before.raw+"  /  B  "+d.after.raw;
+  }
   $("values").replaceChildren();
   if(d.values.length){
     const table=node("table","",$("values"));
     const head=node("tr","",table);
-    for(const text of ["Value","Saved","Working"])node("th",text,head);
+    for(const text of ["Value",r.other_case?"A":"Saved",r.other_case?"B":"Working"])node("th",text,head);
     for(const fields of d.values){const tr=node("tr","",table);for(const v of fields)node("td",v??"—",tr)}
     if(d.differences>d.values.length)node("p","Showing 16 of "+d.differences+" differences",$("values")).className="dim";
   } else node("p","No differences in named values",$("values")).className="dim";
@@ -221,7 +237,8 @@ $("add").onclick=()=>{
 };
 $("export").onclick=()=>{
   const data={format:1,game:title,case:r.case,baseline:r.baseline,input_sha256:r.input_sha256,
-              source:r.source,previous:r.previous,engine:r.engine,notes};
+              source:r.source,previous:r.previous,engine:r.engine,notes,
+              other_case:r.other_case,other_input_sha256:r.other_input_sha256};
   const link=document.createElement("a");
   link.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));
   link.download=r.case+"-notes.json";link.click();dirty=false;

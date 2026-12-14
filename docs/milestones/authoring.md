@@ -107,3 +107,7 @@ The [engine archive](../decisions/authoring-mvp.md#keeping-a-known-executable) p
 ### A partner rescues the load
 
 [Relay](../../games/relay/README.md) passed 17 recordings with the same Linux executable. The source project and its expectations remain unchanged. The two campaign scores stayed at 160. The three clean and three one-sample slip controls delivered. A six-sample gap on each of 00, 01 and 19 dropped the load. The partner rescued all three with 1175, 1219 and 1307 supported samples respectively. Wrong seat, missed deadline and never regripping each dropped the load. On route 00, a two-tick brace beginning at each tick from 719 to 746 succeeded only for 722 through 745. A real player's reaction time, the visual cue and the appeal of this mechanic still need review.
+
+### Comparing player choices
+
+[Two recordings](../../authoring/AGENT.md#compare-different-player-choices) on the same game, miss-00 and rescue-00. Only two samples of player two's brace input differed in the 481-picture cut. The first changed input was 738. State and audio first differed at picture 739, pixels at 740. The warning cue on both sides was at 722 and the HUD first displayed it at 723. A local Chromium test exercised both soundtracks, stepped through the input difference and exported a synthetic comment at 1020. Verifying both hashes showed one catch on the right. Two rendered tests passed, including original single-recording mode and mismatched input digest rejection.
