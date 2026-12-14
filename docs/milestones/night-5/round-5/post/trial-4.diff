@@ -1,0 +1,55 @@
+--- a/scenes/last-post/rules/freight.ts
++++ b/scenes/last-post/rules/freight.ts
+@@ -42,7 +42,21 @@
+     for(let i=0;i<11;i++) if(past[i]!==val("print"+i))w.set("print"+i,past[i]);
+   }
+   const finish=stop||clock+2*ready;
+-  const local={...w,tick:clock};
++  // Steady the parcel on the forearms. A trailing load needs the
++  // fingertips slightly lower than the elbows. Restore level as the
++  // parcel rolls forward, before it can slide over the wrists.
++  let elbows=0;
++  for(const id of [24,34,124,134]) {
++    const forearm=w.body(id)!;
++    elbows+=(forearm.position.z+rotate(forearm.rotation,v(0,.17,0)).z)/4;
++  }
++  const span=box.position.z-elbows;
++  const travel=ease((clock-205)/72)*ease((finish+65-clock)/65);
++  const tilt=travel*cap((.222-span)*2.35,-.055,.122);
++  const local={...w,tick:clock,value:(key:string)=>
++    key==="trim" ? val(key)+tilt :
++    key==="reach" ? .545 : key==="hold" ? .657 :
++    key==="support_z" ? .189 : val(key)};
+   function porter(base:number,x:number) {
+     const posture=arms(local,base,x,finish);
+     const s=Math.floor(u), at=6+((s%2+2)%2);
+@@ -51,7 +65,7 @@
+       const index=cap(newest-s+at+2-j,0,10);
+       path.push([x,0,departure+past[index],0,0]);
+     }
+-    follow(local,path,base,x,posture,undefined,at+u-s);
++    follow(local,path,base,x,{...posture,arrival:.91},undefined,at+u-s);
+   }
+   porter(0,-lane);
+   porter(100,lane);
+--- a/scenes/body/footwork.ts
++++ b/scenes/body/footwork.ts
+@@ -35,6 +35,7 @@
+   lean:number;
+   shoulder:number;
+   elbow:number;
++  arrival?:number;
+ }
+
+ // A controller catching a disturbance can revise the next swing and
+@@ -87,7 +88,9 @@
+   const a=print(i-2), b=print(i-1), c=print(i);
+   const share=val("support");
+   const phase=cap((f-share)/(1-2*share),0,1);
+-  const blend=ease(phase), lift=parked(i)?0:Math.sin(phase*Math.PI)**2;
++  // A loaded swing can finish its horizontal travel before the boot
++  // settles vertically. A loose parcel reacts to the landing impulse.
++  const blend=ease(phase/(burden?.arrival??1)), lift=parked(i)?0:Math.sin(phase*Math.PI)**2;
+   const edge=c.sole.y-a.sole.y>.12;
+   // The toe of the trailing shoe starts almost against the vertical
+   // face. Lift it before driving the knee over the landing.

@@ -9,7 +9,7 @@ real game on. The five missions build toward one ten-minute slice.
 | B · Real assets through the gate | Passed | Waiting | Passed | Passed | Passed |
 | C · Looks, judged against a reference | Passed | Passed | Passed | Passed | Passed |
 | D · Story tools | Passed | Passed | Passed | Passed | Not started |
-| E · The slice and what surrounds it | Passed | Passed | Passed | Not started | Not started |
+| E · The slice and what surrounds it | Passed | Passed | Passed | Failed | Not started |
 
 Started on 13 December 2026 at 22:18 Europe/Prague on `night/5`, from
 `main` at `1676d37`. Work stops at 10:00 on 14 December.
@@ -39,6 +39,7 @@ Limit of 40 jobs across connected services. Used 2. Local code builds and their 
 | Local | B5 | `enamelware` | Six finishes for the 15 hard goods, built from the chosen pigments, zero cost | [Recipe](../../scenes/look/depot/recipes/ware/finish.recipe) |
 | Local | B1 | `enamel` | Flask, 20 seeded probes and deterministic rebuild tests, zero cost | [Flask](../../scenes/enamel/flask.recipe) and [seeded recipes](../../crates/cli/tests/support/flask.rs) |
 | Local | C1 | `fixture` | 99 meshes with 61 generated maps, zero cost | [Three Alpine scenes](../../scenes/look/) |
+| Local | E4 | `fixture` and Python | Five postal designs and their maps, zero cost | [Source](../../scenes/last-post/art/express.py) |
 | Local | D4 | `fixture` and Python | Switchback, 15 meshes, five colour maps and five PCM cues, zero cost | [Source](../../scenes/story/switchback/build.py) |
 | Local | D1 | `fixture` and Python | Nine prop meshes and two sounds for First Lift, zero cost | [Models](../../scenes/body/post/models/) and [music](../../scenes/body/post/music.py) |
 | Local | E1 | `fixture` and Python | 24 bell tower meshes, nine maps and twelve recordings, zero cost | [Sonnenpass](../../scenes/echo/README.md#local-recipes) |
@@ -1252,3 +1253,30 @@ the beginning and cost more to open as a run gets longer.
 [0112](../decisions/0112-levels.md) is provisional, chosen unattended.
 Omit `--levels` and `--progress` to return to individual worlds.
 No new dependency, service job or required director action.
+
+### E4 · Last Post, before the opening sequence
+
+**Failed.** [The first 52 seconds of gameplay](night-5/films/last-post.mp4)
+show a solo walk, a two-person delivery and a bell tower duet.
+[Commands, tests and five attempts](night-5/round-5/post/README.md).
+The [film](night-5/round-5/post/film.txt) reaches the rack at 838,
+the next level at 2384 and a win at 2911. PBR capture at 960 × 540
+averaged 23.1 ms, worst 3,586.5 ms. D5 has yet to supply the opening.
+The scene change at the rack restarts both characters on marks.
+
+*An automatic lift might work with one player absent. A score could
+hide a skid.* [20/20 solo walks](night-5/round-5/post/walk.txt)
+reached the lift. The 40 controls did not. [20 paired runs](night-5/round-5/post/routes.txt)
+won. The initial [force check](night-5/round-5/post/trial-1.txt)
+matched 33,060 visible states. Both people supported the free 20 kg
+parcel for over 4.75 m. All 20 loads also touched an upper arm, and
+nine runs slid over 50 mm in a single plant. [Trial five](night-5/round-5/post/trial-5.txt)
+cleared the upper arms 20/20, but all 20 exceeded the slide limit.
+Worst 118.66 mm. Left the red checks and the least slippery version
+for next round. No human or physical pad has tested this.
+
+[0113](../decisions/0113-two-players.md) and
+[0114](../decisions/0114-freight.md) are provisional, chosen unattended.
+Use a two-column key table to undo split controls. Select another
+level list to omit the freight sequence. No new dependency, service
+job or required director action.

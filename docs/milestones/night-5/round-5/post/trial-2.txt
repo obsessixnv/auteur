@@ -1,0 +1,36 @@
+00 pass fail fail 0.0739728 -
+01 pass fail fail 0.0516025 -
+02 pass fail fail 0.0589577 -
+03 pass fail fail 0.0537010 -
+05 pass fail fail 0.0661273 -
+04 pass fail fail 0.0739728 -
+06 pass fail fail 0.0526810 -
+07 pass fail fail 0.0526310 -
+09 pass fail fail 0.0686311 -
+08 pass fail fail 0.0590095 -
+11 pass fail fail 0.0626848 -
+10 pass fail fail 0.0593292 -
+13 pass fail fail 0.0725911 -
+12 pass fail fail 0.0561167 -
+14 pass fail fail 0.0561167 -
+15 pass fail fail 0.0590095 -
+16 pass fail fail 0.0554922 -
+17 pass fail fail 0.0895948 -
+18 pass fail fail 0.0555484 -
+19 pass fail fail 0.0846106 -
+matched 0
+flight 1164.0 1297.0
+both 1164.0 1297.0
+advance 4.7546768 4.760468
+upright 0.9936761 0.9945767
+residual 4.5e-05 6.17e-05
+residual_four 1.111667 1.7277806
+a_n 96.1921234 98.4986191
+b_n 96.4825592 98.9578094
+a_low_n 66.9760895 70.7760773
+b_low_n 66.8437195 71.5274124
+gap 0.0001484 0.0001696
+torque_ratio 0.9900002 0.9900012
+skid 0.0516025 0.0895948
+skid_total 0.4210408 0.4887833
+support, forearms only, plant 20 0 0

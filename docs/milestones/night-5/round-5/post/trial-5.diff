@@ -1,0 +1,25 @@
+--- a/scenes/last-post/rules/freight.ts
++++ b/scenes/last-post/rules/freight.ts
+@@ -42,7 +42,21 @@
+     for(let i=0;i<11;i++) if(past[i]!==val("print"+i))w.set("print"+i,past[i]);
+   }
+   const finish=stop||clock+2*ready;
+-  const local={...w,tick:clock};
++  // Steady the parcel on the forearms. A trailing load needs the
++  // fingertips slightly lower than the elbows. Restore level as the
++  // parcel rolls forward, before it can slide over the wrists.
++  let elbows=0;
++  for(const id of [24,34,124,134]) {
++    const forearm=w.body(id)!;
++    elbows+=(forearm.position.z+rotate(forearm.rotation,v(0,.17,0)).z)/4;
++  }
++  const span=box.position.z-elbows;
++  const travel=ease((clock-205)/72)*ease((finish+124-clock)/85);
++  const tilt=travel*cap((.226-span)*2.35,-.055,.122);
++  const local={...w,tick:clock,value:(key:string)=>
++    key==="trim" ? val(key)+tilt :
++    key==="reach" ? .545 : key==="hold" ? .657 :
++    key==="support_z" ? .189 : key==="follow" ? .87 : val(key)};
+   function porter(base:number,x:number) {
+     const posture=arms(local,base,x,finish);
+     const s=Math.floor(u), at=6+((s%2+2)%2);

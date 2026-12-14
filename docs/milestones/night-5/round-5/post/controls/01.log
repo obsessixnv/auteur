@@ -1,0 +1,10 @@
+87 1 +grab +fire
+110 2 +grab +fire
+172 2 +forward
+339 1 +forward
+645 1 -forward
+689 1 +forward
+1302 1 -forward
+1302 2 -forward
+1339 1 -grab -fire
+1341 2 -grab -fire

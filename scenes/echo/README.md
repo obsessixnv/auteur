@@ -28,7 +28,7 @@ target/debug/eng host scenes/echo/game.world --rules scenes/echo/rules
 target/debug/eng join
 ```
 
-The [rule](rules/peal.ts) chooses the pitch of the nearest eighth note
+The [rule](belfry.ts) chooses the pitch of the nearest eighth note
 at 120 beats per minute. A press sounds immediately. Holding the key
 sustains no extra strikes. With both players silent, the zither, bass,
 drum, wind and finches continue. Each refrain lasts 720 ticks and
