@@ -64,7 +64,7 @@ class Workflow(unittest.TestCase):
                         for i,(m,p) in enumerate(requests))
         replies = [json.loads(row)["result"] for row in self.run_cli("mcp",stdin=stdin).splitlines()]
         self.assertEqual({t["name"] for t in replies[1]["tools"]},
-                         {"inspect","check","compare","find","dependencies","trace","batch","tools","probe","assets"})
+                         {"inspect","check","compare","find","dependencies","trace","batch","tools","probe","assets","scene"})
         info, check, compare = [json.loads(r["content"][0]["text"]) for r in replies[2:]]
         self.assertEqual(info,json.loads(self.run_cli("inspect")))
         self.assertTrue(check["passed"])
@@ -356,3 +356,37 @@ rule("special", w => {
         obj["images"][0]["uri"] = "../../outside.png"
         write_json(src,obj)
         self.assertTrue(any("Nonlocal" in e["error"] for e in audit(status=1)["issues"]))
+
+    def test_scene_edit(self):
+        world = self.game/"pines.world"
+        world.write_bytes(world.read_bytes().replace(b"1.position 0 0.5 0\n",
+                          b"  1.position 0  0.50 0   # original\r\n"))
+        original = world.read_bytes()
+        obj = json.loads(self.run_cli("scene","--query","1"))["objects"][0]
+        self.assertEqual(obj["id"],"1")
+        patch = self.game.parent/"move.json"
+        move = {"field":obj["field"],"from":obj["original"],"to":"1 0.5 -1"}
+        data = dict(format=1,stage="pines",file="pines.world",moves=[move])
+        write_json(patch,data)
+        self.run_cli("apply",patch,"--dry-run")
+        self.assertEqual(world.read_bytes(),original)
+        result = json.loads(self.run_cli("apply",patch))
+        moved = original.replace(b"0  0.50 0",b"1 0.5 -1")
+        self.assertEqual(world.read_bytes(),moved)
+        self.run_cli("apply",patch,status=2)
+        world.write_bytes(b"# separate change\n"+moved)
+        self.run_cli("undo",result["undo"])
+        self.assertEqual(world.read_bytes(),b"# separate change\n"+original)
+        self.run_cli("undo",result["undo"],status=2)
+        before = world.read_bytes()
+        for bad in ("0 0 0\nworld.complete", "NaN 2 3", "1e90 1 4", "0 0"):
+            write_json(patch,dict(data,moves=[dict(move,to=bad)]))
+            self.run_cli("apply",patch,status=2)
+            self.assertEqual(world.read_bytes(),before)
+        write_json(patch,dict(data,moves=[move,move]))
+        self.run_cli("apply",patch,status=2)
+        write_json(patch,data)
+        for key in ["1.position","1"]:
+            world.with_suffix(".director").write_text(f"590.fixed {key}\n")
+            self.run_cli("apply",patch,status=2)
+            self.assertEqual(world.read_bytes(),before)

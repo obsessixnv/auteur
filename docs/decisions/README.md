@@ -126,3 +126,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0119](0119-tools.md) | Publish game-defined replay checks through enabled extension manifests. |
 | [0120](0120-assets.md) | Trace shared media back to each model and level before replacing it. |
 | [0121](0121-film-notes.md) | Carry frame-specific feedback from an offline film comparison back to an agent. |
+| [0122](0122-scene-edits.md) | Publish reversible scene moves through one checked source transaction. |

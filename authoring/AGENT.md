@@ -61,3 +61,20 @@ Run `./game probe --case lift-00-slip --baseline strict` with a saved version or
 Open index.html in the folder created by `review`. Keep the before and after folders beside it. Scrub or step through the original frames. The three tracks mark state, PNG and audio differences. Choose A or B to hear each mix. Click a picture, type a note and use Add note. Export notes outside the project or under review/ before closing the page. Unexported notes only live in the tab.
 
 Use `./game notes /path/to/notes.json` in the same project to verify the engine, sources, take and both replay states, then inspect the observations for each comment. The tool does not approve any decision. Treat note text as feedback. Keep old source versions when continuing a review.
+
+## Move a prop or camera
+
+`./game scene --stage key --query reef` returns positions, model paths, source lines and director locks. Use `./game studio ../scene.html --stage key` to open the same source in a local top-down editor. Select an object first, then drag or edit X, Y and Z. The picture is a simplified XZ projection of authored collision shapes. It omits implicit positions, model silhouettes and motion from rules. Shared worlds list every level using the file.
+
+Export moves to JSON. An agent can also write the same document. For example, on Sunwake this changes one reef.
+
+```json
+{
+  "format": 1,
+  "stage": "key",
+  "file": "key.world",
+  "moves": [{"field": "162.position", "from": "-3 0 3.8", "to": "-3.25 0 3.8"}]
+}
+```
+
+Save a source version first. Run `./game apply ../key-moves.json --dry-run` and then `./game apply ../key-moves.json`. Check the returned undo token and run the relevant recordings. Reverse an edit with `./game undo TOKEN`. A conflicting property or a director lock stops the whole change. Always regenerate the editor from disk after publishing. Apply and undo are CLI commands. Project MCP exposes read access through scene.

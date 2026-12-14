@@ -5,7 +5,7 @@ from pathlib import Path
 import subprocess
 import sys
 
-from . import evidence, toolkit
+from . import evidence, scene, toolkit
 from .assets import audit
 from .delivery import verify
 from .index import Index
@@ -14,7 +14,7 @@ from .probe import probe
 from .trace import trace
 from .takeover import takeover
 from .trials import batch, experiment, qualify
-from .project import (Project, copy_source, create, destination, name, require,
+from .project import (Project, copy_source, create, destination, name, read, require,
                       save, version, write_json)
 from .templates import extension
 
@@ -32,6 +32,8 @@ def error(e):
 TOOLS = {
     "inspect": ("List the project's stages, enabled extensions, editable files and replay cases.", (), ()),
     "tools": ("List enabled game-specific tools and their checks.", (), ()),
+    "scene": ("Inspect explicit body and camera positions and director locks in a stage.",
+              (), ("stage","query","limit")),
     "assets": ("List media and recipe metadata or diff referenced files against a saved version.",
                (), ("query","baseline","limit")),
     "find": ("Search game symbols, groups, actions and assets.", ("query",), ("limit",)),
@@ -68,6 +70,8 @@ def operate(path, action, **args):
         return project.describe()
     if action == "tools":
         return {"tools":toolkit.catalog(project)}
+    if action == "scene":
+        return scene.scene(project,**args)
     if action == "assets":
         return audit(project,**args)
     if action == "find":
@@ -141,6 +145,16 @@ def parser():
             flag = key in optional or key == "case"
             sub.add_argument("--"+key.replace("_","-") if flag else key,
                              type=int if key in NUMBERS else str)
+    studio = command("studio","Export a local top-down editor for a level")
+    studio.add_argument("out",type=Path)
+    studio.add_argument("--stage")
+    for mode in ("apply","undo"):
+        patch = command(mode,"Validate and publish a scene change" if mode=="apply" else "Reverse a scene change")
+        if mode=="apply":
+            patch.add_argument("file",type=Path)
+        else:
+            patch.add_argument("token")
+        patch.add_argument("--dry-run",action="store_true")
     package = command("verify-build","Relocate a trusted standalone game and check it against project recordings")
     package.add_argument("runner",type=Path)
     package.add_argument("--cases")
@@ -215,6 +229,14 @@ def execute(args):
         print(json.dumps(result,indent=2))
         return 0 if result.get("passed",True) else 1
     game = Project(path)
+    if action=="studio":
+        print(json.dumps(scene.studio(game,args.out,args.stage)))
+        return
+    if action in ("apply","undo"):
+        report = (scene.apply(game,read(args.file),args.dry_run) if action=="apply" else
+                  scene.undo(game,args.token,args.dry_run))
+        print(json.dumps(report,indent=2))
+        return
     if action=="notes":
         print(json.dumps(read_notes(game,args.file),indent=2))
         return

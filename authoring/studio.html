@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Auteur · Scene</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--bg:#101317;--panel:#191e23;--line:#343c43;--muted:#aab7bf;--mint:#94e6bd;--gold:#ffbf70;--text:#f0f3f5}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 system-ui,sans-serif}
+header,footer,.row{display:flex;align-items:center;gap:12px}
+header{height:68px;padding:0 22px;background:var(--panel);border-bottom:1px solid var(--line)}
+header strong{font-size:21px;letter-spacing:-.7px}
+.logo{width:24px;height:23px;background:var(--mint);clip-path:polygon(0 100%,45% 0,58% 0,100% 100%,73% 100%,51% 42%,37% 76%,54% 76%,64% 100%)}
+.small,dt{font:600 11px/1.4 ui-monospace,monospace;text-transform:uppercase;letter-spacing:1.2px;color:var(--muted)}
+.spacer{flex:1}
+h1,h2,p{margin:0}
+h1{font-size:18px;font-weight:600}
+h2{font-size:16px;font-weight:600;overflow-wrap:anywhere}
+.dim{color:var(--muted);font-size:13px}
+button,input,select{font:inherit;border:1px solid var(--line);border-radius:7px;background:#22282e;padding:8px 11px;color:var(--text);min-width:0}
+button,select{cursor:pointer;font-size:13px;font-weight:530}
+button.primary{color:#10231c;background:var(--mint);font-weight:650}
+button:hover{border-color:var(--mint);filter:brightness(1.09)}
+button:disabled,input:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:2px solid var(--mint);outline-offset:1px}
+input{background:#12171c;width:100%}
+main{display:grid;grid-template-columns:236px minmax(0,1fr) 266px;height:calc(100dvh - 106px)}
+aside{background:var(--panel);overflow:auto;padding:17px;border-left:1px solid var(--line)}
+nav{display:flex;flex-direction:column;min-height:0;background:var(--panel);border-right:1px solid var(--line)}
+#list{overflow:auto;scrollbar-width:thin;padding:8px}
+#list button{display:flex;align-items:center;gap:9px;width:100%;margin-bottom:3px;padding:7px 8px;text-align:left;background:transparent;border-color:transparent}
+#list button:hover{background:#242d34}
+#list button.active{background:#244338;border-color:#487b67}
+#list .id{color:var(--muted);font:12px ui-monospace,monospace;margin-left:auto}
+#list b{display:block;width:9px;height:9px;border-radius:3px;flex-shrink:0}
+#list .label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#search{padding:16px 12px;border-bottom:1px solid var(--line)}
+#search input{margin-top:12px}
+#search select{width:100%;margin-top:7px}
+.viewport{position:relative;min-width:0;min-height:0;overflow:hidden}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+.dock{position:absolute;display:flex;align-items:center;gap:6px;left:15px;top:15px;right:15px;pointer-events:none}
+.dock>*{pointer-events:auto}
+.dock button,.pill{background:#181f25e8;padding:6px 11px;border:1px solid #36434d;border-radius:6px}
+.pill{font:12px ui-monospace,monospace}
+#legend{position:absolute;bottom:15px;left:15px;display:flex;flex-wrap:wrap;gap:16px;pointer-events:none}
+.dot{display:inline-block;height:8px;width:8px;background:currentColor;margin-right:6px;border-radius:4px}
+code,.mono,input[type=number]{font:13px/1.5 ui-monospace,monospace;overflow-wrap:anywhere}
+code{color:var(--mint)}
+#name{font-size:20px;margin-top:8px}
+dt{margin:16px 0 4px}dd{margin:0;overflow-wrap:anywhere}
+hr{margin:20px 0;border:none;border-top:1px solid var(--line)}
+#position label{display:grid;grid-template-columns:20px 1fr;align-items:center;margin-top:8px}
+#position label:first-child{color:#ffaa96}
+#position label:nth-child(2){color:var(--mint)}
+#position label:last-child{color:#8acafa}
+#revert{margin-top:14px;width:100%}
+#notice{color:var(--gold);margin-top:10px}
+#pending button{margin-top:7px;width:100%;text-align:left;color:var(--gold);overflow-wrap:anywhere}
+footer{padding:8px 20px;height:38px;border-top:1px solid var(--line);background:var(--panel);color:var(--muted);font:12px ui-monospace,monospace}
+#guide{margin-top:12px}
+@media(max-width:980px){main{grid-template-columns:178px minmax(0,1fr) 208px}aside{padding:12px}.desktop{display:none}header{gap:7px;padding:0 10px}}
+@media(max-width:720px){main{height:auto;grid-template-columns:1fr 1fr;grid-template-rows:49dvh 440px}.viewport{grid-area:1/1/2/3}header strong,.logo,header .small{display:none}header h1{font-size:15px}header{height:55px}footer{font-size:10px}.dock{top:8px;left:8px;right:8px}.pill{font-size:10px}#legend{font-size:10px;gap:8px}.dock button{padding:6px 9px}}
+</style>
+<body>
+<header><div class="logo"></div><strong>Auteur</strong><span class="small">/ Scene</span><div class="spacer"></div><h1 id="game"></h1><code id="stage"></code><div class="spacer"></div><button id="undo" disabled>Undo</button><button class="primary" id="export" disabled>Export moves</button></header>
+<main>
+<nav>
+<div id="search"><div class="row"><h2>Objects</h2><span class="spacer"></span><span id="count" class="dim"></span></div>
+<input id="filter" type="search" aria-label="Find object" placeholder="Find name or ID">
+<select id="kind" aria-label="Object type"><option value="">All objects</option><option>dynamic</option><option>static</option><option>camera</option><option>changed</option></select>
+</div><div id="list"></div></nav>
+<section class="viewport">
+<canvas id="map" aria-label="Top view of the authored collision shapes"></canvas>
+<div class="dock"><span class="pill">X Z · Top</span>
+<select id="snap" aria-label="Snap grid"><option value="0">Free</option><option value=".1" selected>0.1 m</option><option value=".5">0.5 m</option><option value="1">1 m</option></select>
+<span class="spacer"></span><button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button><button id="fit">Fit</button></div>
+<div class="pill" id="legend"><span style="color:#94e6bd"><i class="dot"></i>Dynamic</span><span style="color:#8fb9d8"><i class="dot"></i>Static</span><span style="color:#b59bff"><i class="dot"></i>Camera</span><span style="color:#ffbf70"><i class="dot"></i>Moved</span></div>
+</section>
+<aside>
+<div class="small">Inspector</div>
+<section id="inspector" hidden>
+<h2 id="name"></h2><code id="field"></code><dl id="details"></dl>
+<hr><h2>Position <span class="dim">· meters</span></h2>
+<div id="position"><label>X<input type="number" step="any"></label><label>Y<input type="number" step="any"></label><label>Z<input type="number" step="any"></label></div>
+<div class="dim" id="notice"></div>
+<button id="revert">Reset position</button>
+</section>
+<hr>
+<h2 id="changed">Pending moves</h2>
+<div id="pending"></div>
+<p class="dim" id="guide">Drag a selected shape or edit its coordinates. Export to a file, then apply it from the project directory.</p>
+<p style="margin-top:10px"><code id="command"></code></p>
+</aside>
+</main>
+<footer><span id="file"></span><span class="spacer"></span><span class="desktop">Select an object, then drag · Scroll to zoom · Drag background to pan</span><span id="scale"></span></footer>
+<script type="application/json" id="data">__SCENE_DATA__</script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const scene=JSON.parse($("data").textContent), objects=scene.objects;
+const canvas=$("map"), ctx=canvas.getContext("2d");
+const inputs=[...document.querySelectorAll("#position input")], history=[];
+const colors={static:"#8fb9d8",dynamic:"#94e6bd",camera:"#b59bff"};
+const changed=o=>o.position.some((v,i)=>v!==o.base[i]);
+const tint=o=>changed(o)?"#ffbf70":colors[o.kind];
+const title=o=>(o.model||o.skin||o.shape||"Camera").split("/").pop().split(" ")[0].replace(/\.gltf$/,"");
+for(const o of objects){
+  o.base=[...o.position];
+  const [type,...dims]=(o.shape||"camera").split(" ");
+  o.round=type==="ball"||type==="capsule";
+  o.w=o.round?2*dims[0]:Number(dims[0]||.6);
+  o.h=o.round?o.w:Number(dims[2]||.6);
+  const [x,y,z,w]=(o.rotation||"0 0 0 1").split(" ").map(Number);
+  o.angle=Math.atan2(2*(x*z-w*y),1-2*(y*y+z*z));
+}
+objects.sort((a,b)=>a.kind.localeCompare(b.kind)||Number(a.id)-Number(b.id));
+const order=[...objects].sort((a,b)=>b.w*b.h-a.w*a.h);
+let current=objects.find(o=>o.kind==="dynamic")||objects[0], drag=null;
+let width,height,scale=30,cx=0,cz=0,dirty=false;
+document.title=scene.title+" · "+scene.stage+" · Auteur";
+$("game").textContent=scene.title;
+$("stage").textContent=scene.stage;
+$("file").textContent=scene.file+" · "+scene.levels.join(", ");
+$("command").textContent="./game apply "+scene.stage+"-moves.json";
+function node(tag,text,parent){const n=document.createElement(tag);n.textContent=text;parent.append(n);return n}
+function sx(x){return width/2+(x-cx)*scale}
+function sz(z){return height/2+(z-cz)*scale}
+function wx(x){return cx+(x-width/2)/scale}
+function wz(z){return cz+(z-height/2)/scale}
+function fit(){
+  const visible=objects.filter(o=>o.kind!=="camera");
+  const xs=visible.map(o=>o.position[0]),zs=visible.map(o=>o.position[2]);
+  const l=Math.min(-1,...xs),r=Math.max(1,...xs),top=Math.min(-1,...zs),bottom=Math.max(1,...zs);
+  cx=(l+r)/2;cz=(top+bottom)/2;
+  scale=Math.max(.01,Math.min(160,(width-48)/(r-l+1),(height-132)/(bottom-top+1)));
+  draw();
+}
+function zoom(factor,x=width/2,y=height/2){
+  const u=wx(x),v=wz(y);
+  scale=Math.max(.01,Math.min(2500,scale*factor));cx+=u-wx(x);cz+=v-wz(y);draw();
+}
+function line(x1,z1,x2,z2,color){
+  ctx.strokeStyle=color;ctx.beginPath();ctx.moveTo(x1,z1);ctx.lineTo(x2,z2);ctx.stroke();
+}
+function draw(){
+  ctx.fillStyle="#10171e";ctx.fillRect(0,0,width,height);
+  const step=Math.pow(2,Math.ceil(Math.log2(24/scale)));
+  ctx.lineWidth=1;
+  for(let n=0;n<width/24+2;n++){
+    const i=Math.ceil(wx(0)/step)+n;
+    const px=Math.floor(sx(i*step))+.5;
+    line(px,0,px,height,i===0?"#507789":i%4?"#1c2630":"#283640");
+  }
+  for(let n=0;n<height/24+2;n++){
+    const i=Math.ceil(wz(0)/step)+n;
+    const pz=Math.floor(sz(i*step))+.5;
+    line(0,pz,width,pz,i===0?"#79473d":i%4?"#1c2630":"#283640");
+  }
+  $("scale").textContent=Number(step.toPrecision(3))+" m grid";
+  function shape(o,selected){
+    const x=sx(o.position[0]),z=sz(o.position[2]),w=Math.max(4,o.w*scale),h=Math.max(4,o.h*scale);
+    if(changed(o))line(sx(o.base[0]),sz(o.base[2]),x,z,"#ffbf70");
+    ctx.save();ctx.translate(x,z);ctx.rotate(o.angle);
+    const color=tint(o);
+    ctx.strokeStyle=selected?"white":color;
+    ctx.fillStyle=color+(selected?"aa":o.kind==="dynamic"?"77":w*h>85000?"09":"24");
+    ctx.lineWidth=selected?2:1;
+    ctx.beginPath();
+    if(o.round)ctx.arc(0,0,w/2,0,Math.PI*2);else ctx.rect(-w/2,-h/2,w,h);
+    ctx.fill();ctx.stroke();ctx.restore();
+    if(selected||o.kind==="dynamic"||changed(o)){
+      const text=title(o)+" · "+o.id;
+      ctx.font="12px monospace";
+      const tw=ctx.measureText(text).width+14;
+      const offset=Math.min(w/2,36)+9;
+      const left=x+offset+tw<width?x+offset:x-offset-tw,top=z-10;
+      if(x<0||x>width||z<0||z>height)return;
+      ctx.fillStyle=selected?color:"#13232c";ctx.fillRect(left,top,tw,20);
+      ctx.fillStyle=selected?"#111d22":color;ctx.fillText(text,left+7,top+14);
+    }
+  }
+  for(const o of order)if(o!==current)shape(o,false);
+  if(current)shape(current,true);
+}
+function pick(o,focus){
+  current=o;
+  if(focus){cx=o.position[0];cz=o.position[2]}
+  refresh();
+}
+function list(){
+  const q=$("filter").value.trim().toLowerCase(),k=$("kind").value;
+  const visible=objects.filter(o=>(!k||(k==="changed"?changed(o):o.kind===k))&&
+      (title(o)+" "+o.field+" "+o.kind).toLowerCase().includes(q));
+  $("count").textContent=visible.length;
+  $("list").replaceChildren();
+  for(const o of visible){
+    const btn=node("button","",$("list"));btn.className=o===current?"active":"";
+    btn.dataset.id=o.id;
+    node("b","",btn).style.background=tint(o);
+    node("span",title(o)+(o.lock?" · fixed":""),btn).className="label";
+    node("span",o.id,btn).className="id";btn.onclick=()=>pick(o,true);
+  }
+}
+function refresh(){
+  list();draw();
+  $("inspector").hidden=!current;
+  if(current){
+    const o=current;
+    $("name").textContent=title(o)+" · "+o.id;
+    $("field").textContent=o.field+" · line "+o.line;
+    $("details").replaceChildren();
+    for(const [key,val] of [["Type",o.kind],["Collider",o.shape],["Model",o.model||o.skin],["Target",o.target]]){
+      if(val){node("dt",key,$("details"));node("dd",val,$("details")).className="mono"}
+    }
+    inputs.forEach((field,i)=>{field.value=o.position[i];field.disabled=!!o.lock});
+    $("notice").textContent=o.lock?"Director lock · "+o.lock.fixed:"";
+    $("revert").disabled=!changed(o);
+  }
+  const edits=objects.filter(changed);
+  $("changed").textContent="Pending moves · "+edits.length;
+  $("pending").replaceChildren();
+  for(const o of edits)node("button",o.field+" → "+o.position.join(" "),$("pending")).onclick=()=>pick(o,true);
+  $("export").disabled=!edits.length;$("undo").disabled=!history.length;
+}
+function remember(o,old){
+  if(old.some((v,i)=>v!==o.position[i])){history.push([o,old]);dirty=true}
+  refresh();
+}
+function pointer(e){const rect=canvas.getBoundingClientRect();return [e.clientX-rect.left,e.clientY-rect.top]}
+canvas.onpointerdown=e=>{
+  const [x,z]=pointer(e);
+  const hit=objects.map(o=>[o,Math.hypot(sx(o.position[0])-x,sz(o.position[2])-z)])
+    .filter(([o,d])=>d<Math.max(7,Math.min(45,Math.max(o.w,o.h)*scale/2)))
+    .sort((a,b)=>a[1]-b[1])[0]?.[0];
+  const move=hit&&hit===current&&!hit.lock&&e.button===0;
+  if(hit&&e.button===0)pick(hit,false);
+  drag={x,z,cx,cz,o:move?hit:null,old:move?[...hit.position]:null};
+  canvas.setPointerCapture(e.pointerId);canvas.style.cursor=move?"move":"grabbing";
+};
+canvas.onpointermove=e=>{
+  if(!drag)return;
+  const [x,z]=pointer(e),dx=(x-drag.x)/scale,dz=(z-drag.z)/scale;
+  if(drag.o){
+    if(Math.hypot(x-drag.x,z-drag.z)<2)return;
+    const step=Number($("snap").value);
+    const snap=v=>Number((step?Math.round(v/step)*step:v).toFixed(4));
+    drag.o.position=[snap(drag.old[0]+dx),drag.old[1],snap(drag.old[2]+dz)];
+    inputs.forEach((field,i)=>field.value=drag.o.position[i]);
+  }else{cx=drag.cx-dx;cz=drag.cz-dz}
+  draw();
+};
+canvas.onpointerup=canvas.onpointercancel=()=>{
+  if(drag?.o)remember(drag.o,drag.old);drag=null;canvas.style.cursor="grab";
+};
+canvas.onwheel=e=>{e.preventDefault();zoom(e.deltaY<0?1.17:1/1.17,...pointer(e))};
+inputs.forEach((el,i)=>el.onchange=()=>{
+  if(!current||current.lock||!Number.isFinite(el.valueAsNumber)){refresh();return}
+  const old=[...current.position];current.position[i]=el.valueAsNumber;remember(current,old);
+});
+$("filter").oninput=$("kind").onchange=list;
+$("plus").onclick=()=>zoom(1.4);$("minus").onclick=()=>zoom(1/1.4);$("fit").onclick=fit;
+$("revert").onclick=()=>{const old=current.position;current.position=[...current.base];remember(current,old)};
+$("undo").onclick=()=>{const [o,v]=history.pop();o.position=v;dirty=true;pick(o,false)};
+$("export").onclick=()=>{
+  const moves=objects.filter(changed).map(o=>({field:o.field,from:o.original,to:o.position.join(" ")}));
+  const patch={format:1,stage:scene.stage,file:scene.file,moves};
+  const link=document.createElement("a");
+  link.href=URL.createObjectURL(new Blob([JSON.stringify(patch,null,2)],{type:"application/json"}));
+  link.download=scene.stage+"-moves.json";link.click();dirty=false;
+  setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+};
+window.addEventListener("beforeunload",e=>{if(dirty&&objects.some(changed)){e.preventDefault();e.returnValue=""}});
+new ResizeObserver(()=>{
+  width=canvas.clientWidth;height=canvas.clientHeight;
+  const ratio=window.devicePixelRatio||1;
+  canvas.width=width*ratio;canvas.height=height*ratio;ctx.scale(ratio,ratio);
+  if(width&&height){fit();refresh()}
+}).observe(canvas);
+</script>
+</body></html>

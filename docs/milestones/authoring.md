@@ -78,3 +78,7 @@ Ran `probe --baseline strict --case lift-00-slip` on the same engine as the pair
 ## 7 · Offline film review
 
 [Film notes](../decisions/0121-film-notes.md). The 401-picture grip review opened from a file URL in Chromium. A browser check stepped to the first difference, played the saved audio, switched back, pinned picture 1020, exported a test comment and inspected the layout at 390 px. Both states verified and the dropped flags were 1 and 0. The automated media test also rejected moved coordinates, wrong frame hashes and changed sources. The browser test used local tools and a synthetic comment. No creative decision was recorded.
+
+### Scene moves
+
+[Source edit contract](../decisions/0122-scene-edits.md). A real Chromium session opened the Sunwake key scene, found three reefs, dragged one, undid the drag and exported a 0.25 m shift of 162.position. The CLI applied it to an experiment. Only key.world changed, the first different state was zero, and the duo route still scored 432. Undo restored the exact source bytes. The regression also exercises partial stale proposals, actor and field locks, multiline injection, invalid coordinates and unrelated comments. This covers explicit authored positions and an XZ schematic.
