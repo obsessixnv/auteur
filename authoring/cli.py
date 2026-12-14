@@ -16,6 +16,7 @@ from .index import Index
 from .review import read_notes, review
 from .retime import retime
 from .probe import probe
+from .rehearse import SCHEMA, rehearse
 from .sweep import sweep
 from .visits import visits
 from .source import source
@@ -88,6 +89,10 @@ TOOLS = {
               ("case","control","start","end"), ("step","duration","value","goal","jobs")),
     "probe": ("Find brief releases, then replay each held action separately on a copy.",
               ("case",), ("baseline","control","max_gap","budget","start","end")),
+    "rehearse": ("Test 1–8 unique literal replacements in enabled TypeScript or dialogue .strings on a copy. "
+                 "Use the current source digest from source. Cases are comma-separated patterns, checks are optional "
+                 "extension check names like tides.warning,tides.shortcut. Reports changed outcomes and failures.",
+                 ("proposal",), ("cases","checks","jobs")),
     "batch": ("Run up to 64 recorded cases. Select comma-separated patterns, optionally compare a baseline.",
               (), ("cases","baseline","jobs")),
     "trace": ("Find pictures by event such as sound:NAME, value:NAME, input:ACTION or contact:ID:ID (contact starts and ends). Use visits for duration.",
@@ -102,6 +107,8 @@ NUMBERS = {"tolerance_mm","contact","minimum","step","duration","value","depth",
 def schema(action):
     desc, required, optional = TOOLS[action]
     props = {k:dict(type="integer" if k in NUMBERS else "string") for k in required+optional}
+    if "proposal" in props:
+        props["proposal"] = SCHEMA
     return dict(name=action, description=desc, inputSchema=dict(type="object",
                 properties=props, required=required, additionalProperties=False))
 
@@ -110,7 +117,7 @@ def operate(path, action, **args):
     require(action in TOOLS, f"Unknown tool {action}")
     _, required, optional = TOOLS[action]
     require(isinstance(args,dict) and set(required) <= args.keys() <= set(required+optional)
-            and all(type(v) is (int if k in NUMBERS else str) for k,v in args.items()),
+            and all(type(v) is (dict if k=="proposal" else int if k in NUMBERS else str) for k,v in args.items()),
             "Invalid arguments for "+action)
     project = Project(path)
     if action == "inspect":
@@ -145,6 +152,8 @@ def operate(path, action, **args):
         return source(project,**args)
     if action == "dependencies":
         return Index(project).dependencies(**args)
+    if action == "rehearse":
+        return rehearse(project,**args)
     if action == "batch":
         return batch(project,**args)
     require(args["case"] in project.cases, f"Choose a case from {list(project.cases)}")
@@ -237,6 +246,8 @@ def parser():
             flag = key in optional or key == "case" or required_flag
             sub.add_argument("--"+key.replace("_","-") if flag else key,
                              type=int if key in NUMBERS else str,**({"required":True} if required_flag else {}))
+        if action=="rehearse":
+            sub.add_argument("--out",type=Path,help="Keep a separate editable project and its base snapshot")
         if action=="overlay":
             sub.add_argument("--out",type=Path,help="Export a local interactive map outside the game")
         if action in ("sweep","alternatives","retime"):
@@ -352,8 +363,10 @@ def execute(args):
         params = {k:getattr(args,k) for k in required+optional if getattr(args,k) is not None}
         if "case" in required and "case" not in params:
             params["case"] = next(iter(Project(path).cases), "")
-        if action in ("sweep","alternatives","retime","overlay") and args.out is not None:
-            trial = {"overlay":overlay.overlay, "sweep":sweep, "alternatives":alternatives, "retime":retime}[action]
+        if action=="rehearse":
+            params["proposal"] = read(Path(params["proposal"]))
+        if action in ("sweep","alternatives","retime","overlay","rehearse") and args.out is not None:
+            trial = {"rehearse":rehearse, "overlay":overlay.overlay, "sweep":sweep, "alternatives":alternatives, "retime":retime}[action]
             result = trial(Project(path),out=args.out,**params)
         else:
             result = operate(path,action,**params)

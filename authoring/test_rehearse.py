@@ -1,0 +1,99 @@
+"""Public proposal API and isolation checks."""
+import json
+from pathlib import Path
+import subprocess
+import tempfile
+import unittest
+
+from .project import ROOT, Project, create, inventory, read, write_json
+from .rehearse import rehearse
+from .trace import fingerprint
+
+
+class Rehearsal(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+        self.game = self.root/"game"
+        create(self.game,"empty")
+        (self.game/".auteur").mkdir()
+        (self.game/".auteur/progress.save").write_bytes(b"progress")
+        self.edit = dict(file="rules/main.ts",before="// One tick at 60 Hz.",after='w.report("won", 7);')
+        self.out = self.root/"proposal game"
+        self.path = self.root/"proposal.json"
+
+    def propose(self,*edits):
+        return dict(source=fingerprint(inventory(self.game)),edits=list(edits))
+
+    def files(self):
+        return {p.relative_to(self.game):p.read_bytes() for p in self.game.rglob("*") if p.is_file()}
+
+    def call(self,action,*args,code=0,stdin=None):
+        reply = subprocess.run([ROOT/"auteur",action,self.game,*args],input=stdin,text=True,
+                               timeout=90,capture_output=True)
+        self.assertEqual(reply.returncode,code,reply.stderr)
+        return json.loads(reply.stdout)
+
+    def test_trial(self):
+        config = read(self.game/"auteur.json")
+        case = config["cases"]["smoke"]
+        for label in ("won","lost"):
+            config["cases"][label]=dict(case,expect=label)
+        write_json(self.game/"auteur.json",config)
+        original = self.files()
+        proposal = self.propose(self.edit)
+        write_json(self.path,proposal)
+        result = self.call("rehearse",self.path,"--out",self.out,code=1)
+        self.assertEqual(result.pop("project"),str(self.out))
+        self.assertEqual(read(self.out/".auteur/rehearsal.json"),result)
+        self.assertEqual(read(self.out/".auteur/proposal.json"),proposal)
+        self.assertEqual(result["failed"],["smoke","lost"])
+        self.assertEqual([r["verdict"] for r in result["cases"]],["regressed","repaired","still_failing"])
+        self.assertEqual(result["cases"][1]["after"]["score"],7)
+        self.assertEqual(result["changed_files"],[self.edit["file"]])
+        self.assertFalse((self.out/".auteur/progress.save").exists())
+        self.assertEqual(inventory(self.out/".auteur/versions/base/game"),inventory(self.game))
+        def mcp(**args):
+            req=dict(id=1,method="tools/call",params=dict(name="rehearse",arguments=args))
+            return self.call("mcp",stdin=json.dumps(req)+"\n")["result"]
+        self.assertTrue(mcp(proposal=proposal,out=str(self.root/"elsewhere"))["isError"])
+        self.assertTrue(mcp(proposal=str(self.path))["isError"])
+        self.assertEqual(json.loads(mcp(proposal=proposal)["content"][0]["text"]),result)
+        self.assertEqual(self.files(),original)
+
+    def test_reject(self):
+        project = Project(self.game)
+        original = self.files()
+        for change in (dict(file="auteur.json"),dict(file="takes/smoke.log"),dict(file="rules/../rules/main.ts"),
+                       dict(before=""),dict(before="unknown"),dict(before=" "),dict(before=self.edit["after"]),
+                       dict(after=self.edit["before"]),dict(after=5),dict(extra=""),dict(after="x"*4097)):
+            with self.subTest(change=list(change)), self.assertRaises(ValueError):
+                rehearse(project,self.propose(dict(self.edit,**change)),out=self.out)
+        for args in (dict(checks="absent"),dict(cases="nope"),dict(out=self.game/"new")):
+            with self.assertRaises(ValueError):
+                rehearse(project,self.propose(self.edit),**args)
+        for proposal in (self.propose(),self.propose(self.edit,dict(self.edit,before="One tick")),
+                         self.propose(*([self.edit]*9)),dict(self.propose(self.edit),source="stale")):
+            with self.assertRaises(ValueError):
+                rehearse(project,proposal,out=self.out)
+        self.assertFalse(self.out.exists())
+        self.assertEqual(self.files(),original)
+
+    def test_failed_compilation(self):
+        original = self.files()
+        proposal = self.propose(dict(self.edit,after="w.nonexistent();"))
+        result = rehearse(Project(self.game),proposal,out=self.out)
+        self.assertFalse(result["passed"])
+        self.assertEqual(result["cases"][0]["verdict"],"error")
+        self.assertIn("nonexistent",result["cases"][0]["error"])
+        self.assertFalse(self.out.exists())
+        self.assertEqual(self.files(),original)
+
+    def test_stable_replacements_against_original(self):
+        one = dict(self.edit,after="// main")
+        two = dict(self.edit,before="main",after="different_name")
+        report = rehearse(Project(self.game),self.propose(one,two),out=self.out)
+        self.assertTrue(report["passed"])
+        self.assertEqual(report["cases"][0]["verdict"],"stable")
+        self.assertIn("// main",(self.out/one["file"]).read_text())

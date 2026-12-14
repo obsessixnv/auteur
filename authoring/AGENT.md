@@ -210,3 +210,17 @@ Use `./game requests --case east --at 447 --query sound:gong` in the earlier Las
 Read `groups` to see the issuing rule, source location and ordinal of each request. Multiple rules can use the same helper. Use `source` to inspect that helper. The runtime captures the command before physics and merging. An issued push and the resulting motion are separate observations. For a stage exit the issuing stage may differ from the displayed stage. Dialogue changes, player inputs and timeline cues have separate evidence. A zero count for a named command says nothing about requests at other pictures.
 
 This reruns the recording through the selected picture and checks every hash against the ordinary recorded run. Older engine executables without `--requests` cannot answer this query. Use an experiment for a new build, and retain the original binary for its recordings and player saves.
+
+## Try a repair on a copy
+
+Read the current symbol with `./game source KEY`. Copy the top-level `source` digest. Write a proposal outside the project. Use an object with `source` and an `edits` array. Each edit supplies `file` (project-relative path), `before` and `after`. For example, an edit could be `{"file":"rules/main.ts","before":"const reward = 3","after":"const reward = 5"}` if that exact line exists.
+
+```sh
+./game rehearse ../proposal.json --out ../rehearsal
+```
+
+Project MCP accepts the same **object** in `proposal`, plus optional `cases`, `jobs` and `checks`. The client cannot request a file or output directory over MCP. Use 1–8 literal replacements of up to 4,096 characters each. Use exact, unique, non-overlapping text from the original enabled TypeScript or dialogue string bank. All edits use the same starting source. Re-read it after any other change.
+
+Every selected recording plays on both versions. Default to all cases or use patterns like `--cases 'east,st*'`. Select at most eight extension checks with names from `./game tools`. They run on their own declared cases. A verdict describes the test assertion. A stable case can have a different score, sound or state. Look at those fields before deciding whether a change is desirable. A previously failing recording remains visible.
+
+Only the CLI can keep a candidate, using a new external folder. An assertion failure exits 1 but keeps the project. A replay error prevents export. In the new folder, use `./game compare base --case east` or `./game play --fresh`. The proposal and evidence are in `.auteur/proposal.json` and `.auteur/rehearsal.json`. No original saves are copied. The project still uses the normal local compiler and game runtime. Limit access to trusted clients.

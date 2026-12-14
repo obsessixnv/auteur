@@ -69,6 +69,18 @@ class LastFerry(unittest.TestCase):
         miss = self.cli(game,"tool","tides.warning",status=1)
         self.assertEqual([r["passed"] for r in miss["checks"]],[False,True,True])
         self.assertEqual(miss["checks"][0]["pictures"],[335])
+        source = self.cli(game,"source","sound:gong")["source"]
+        proposal = self.root/"proposal.json"
+        proposal.write_text(json.dumps(dict(source=source,edits=[
+            dict(file="extensions/tides/tides.ts",before="if(turn===3) {",after="if(turn===tide-1) {"),
+            dict(file="bay.strings",before="Go east first. Ada can wait.",after="Go west to Ada first.")])))
+        trial = self.cli(game,"rehearse",proposal,"--cases","east,stairs",
+                         "--checks","tides.warning,tides.shortcut",status=1)
+        self.assertEqual(trial["failed"],["east"])
+        self.assertEqual([r["verdict"] for r in trial["cases"]],["still_failing","stable"])
+        self.assertEqual([r["verdict"] for r in trial["checks"]],["repaired","repaired"])
+        self.assertEqual(trial["cases"][0]["presentation"],dict(dialogue_text=18,sounds=223))
+        self.assertEqual(self.cli(game,"source","sound:gong")["source"],source)
         self.cli(game,"save","early")
         fixed = self.project("new forecast")
         for file in ("extensions/tides/tides.ts","bay.strings","auteur.json"):

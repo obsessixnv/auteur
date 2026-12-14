@@ -55,3 +55,23 @@ Both checks should now fail on the late warning. Inspect individual observations
 The playable version keeps the earlier tide. It changes the opening advice and schedules the alarm one crossing before the flats flood. The east recording remains a loss. Play `./game demo --case west` for a five-crossing rescue or `./game demo --case stairs` for a six-crossing rescue using the old steps. Both work with the earlier tide.
 
 Run `python3 -B -m unittest -v games.ferry.test_game` from the repository root to reproduce the experiment, including the corrected version, rejected moves, a trapped group, a retry and a pointer-only win.
+
+## Test a proposed repair
+
+After moving the draft tide to crossing 2, read `./game source sound:gong` and `./game source text:bay:warning`. Run the [two-edit rehearsal](../../authoring/AGENT.md#try-a-repair-on-a-copy) with the current source digest. Use this proposal as `../proposal.json`.
+
+```json
+{
+  "source": "replace with current digest",
+  "edits": [
+    {"file":"extensions/tides/tides.ts","before":"if(turn===3) {","after":"if(turn===tide-1) {"},
+    {"file":"bay.strings","before":"Go east first. Ada can wait.","after":"Go west to Ada first."}
+  ]
+}
+```
+
+```sh
+./game rehearse ../proposal.json --checks tides.warning,tides.shortcut,tides.rescue --out ../rehearsal
+```
+
+The expected result is seven passing routes, three repaired checks and one persistent failure on east. Keeping that original failure lets the director judge whether losing the old route is an acceptable consequence. Compare the candidate against its own saved `base` to see the advice change at 18 and hear the gong at 223.

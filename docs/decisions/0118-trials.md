@@ -27,3 +27,9 @@ For games that advance on player decisions, join observations in event order wit
 ## Rehearse a moved exit
 
 Keep the original input log and tick count as a control. Find an exact recorded level exit by picture in the baseline. Require the candidate to reach the same ordered exits through that point. On a delay, keep holding the previous controls until the revised exit. On an earlier transition, remove only an unchanged hold. Refuse an unchanged exit, a deleted action or a changed approach. Replay the proposed input, check every raw sample and the observed transition, and compare the complete exit sequence and case assertions. The change is a recording proposal. A game can still have a real regression even when retiming succeeds. Keep output optional and outside the project.
+
+## Try a source proposal
+
+Provisional, chosen unattended. A connected agent can rehearse literal changes to enabled TypeScript or a dialogue bank on a disposable snapshot. Require a matching source digest, one unique original span per edit and no overlap. Preserve test definitions, input logs, tools and the engine. A proposal can change behavior and therefore runs code with the ordinary game compiler and runtime. Use trusted local projects and clients. The disposable directory protects the original project from editing and provides no additional OS sandbox.
+
+[Rehearsal](../../authoring/AGENT.md#try-a-repair-on-a-copy) compares both sides of each assertion and retains failed expectations. An execution error prevents export. A completed failing case is useful evidence and can be kept for inspection. Only the local CLI may retain a project and saved base outside the original. No tool approves or installs a change. Reproduce with `python3 -B -m unittest authoring.test_rehearse games.ferry.test_game`.

@@ -1,0 +1,133 @@
+"""Rehearse narrowly scoped source replacements against unmodified recordings."""
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+
+from . import story, toolkit, trials
+from .project import (Project, copy_source, destination, digest, inventory, require,
+                      save, version, write_json)
+from .trace import fingerprint
+
+
+MAX_EDITS = 8
+MAX_LENGTH = 4096
+FIELDS = ("file", "before", "after")
+SCHEMA = dict(type="object", required=["source", "edits"], additionalProperties=False,
+              properties=dict(source=dict(type="string", description="Current source digest from source"),
+                              edits=dict(type="array", minItems=1, maxItems=MAX_EDITS,
+                                         items=dict(type="object", required=list(FIELDS),
+                                                    additionalProperties=False, properties={
+                                                        k:dict(type="string", maxLength=MAX_LENGTH) for k in FIELDS}))))
+
+
+def replace(game, edits):
+    """Match every edit against the same original, before writing any file."""
+    allowed = {p.relative_to(game.root).as_posix() for p in game.sources}
+    allowed.update(story.script(game,stage)["bank"] for stage in story.stories(game))
+    allowed.difference_update(spec["inputs"] for spec in game.cases.values())
+    originals, spans = {}, {}
+    for edit in edits:
+        require(isinstance(edit,dict) and set(edit)==set(FIELDS) and
+                all(isinstance(s,str) and len(s)<=MAX_LENGTH for s in edit.values()),
+                f"Use file, before and after strings of at most {MAX_LENGTH} characters")
+        file, old, new = (edit[k] for k in FIELDS)
+        require(file in allowed and game.local(file).relative_to(game.root).as_posix()==file,
+                "Edit only enabled TypeScript sources or dialogue string banks")
+        require(old and old!=new, "Supply a nonempty original and a different replacement")
+        if file not in originals:
+            originals[file] = game.local(file).read_bytes().decode("utf-8")
+        text = originals[file]
+        first = text.find(old)
+        require(first>=0 and text.find(old,first+1)<0, f"Expected exactly one match in {file}")
+        spans.setdefault(file,[]).append((first,first+len(old),new))
+    changed = {}
+    for file, group in spans.items():
+        text = originals[file]
+        boundary = len(text)
+        for start,end,new in sorted(group,reverse=True):
+            require(end<=boundary, f"Overlapping edits in {file}")
+            text = text[:start]+new+text[end:]
+            boundary = start
+        require(text!=originals[file], f"Edits cancel out in {file}")
+        changed[file] = text
+    for file,text in changed.items():
+        game.local(file).write_bytes(text.encode("utf-8"))
+
+
+def verdict(before, after):
+    if before["passed"]:
+        return "stable" if after["passed"] else "regressed"
+    return "repaired" if after["passed"] else "still_failing"
+
+
+def case_summary(row):
+    if "error" in row:
+        return dict(case=row["case"], verdict="error", error=row["error"])
+    def brief(side):
+        return {k:row[side][k] for k in ("passed","result","score","missing")}
+    return dict(case=row["case"], verdict=verdict(row["before"],row["after"]),
+                before=brief("before"),after=brief("after"),input_sha256=row["input_sha256"],
+                first=row["first"], different_states=row["different_states"],
+                presentation={k:v["picture"] for k,v in row["first_presentation"].items()})
+
+
+def check_summary(previous, candidate, key):
+    def measure(game):
+        report = toolkit.run_tool(game,key)
+        return dict(passed=report["passed"], observations=[
+            dict(passed=c["passed"], observed=c["observed"], pictures=c["pictures"]) for c in report["checks"]])
+    case = toolkit.catalog(candidate)[key]["case"]
+    try:
+        a,b = measure(previous), measure(candidate)
+        return dict(check=key,case=case,verdict=verdict(a,b),before=a,after=b)
+    except subprocess.CalledProcessError as e:
+        error = (e.stderr or str(e))[-1200:]
+    except (OSError,ValueError,KeyError,subprocess.TimeoutExpired) as e:
+        error = str(e)[:1200]
+    return dict(check=key,case=case,verdict="error",error=error)
+
+
+def rehearse(game, proposal, cases="*", checks=None, jobs=2, out=None):
+    require(isinstance(proposal,dict) and set(proposal)=={"source","edits"} and
+            isinstance(proposal["edits"],list) and 1<=len(proposal["edits"])<=MAX_EDITS,
+            f"Supply a source digest and 1–{MAX_EDITS} edits")
+    engine = digest(game.engine)
+    files = inventory(game.root)
+    require(fingerprint(files)==proposal["source"], "Stale proposal. Read the current source and retry.")
+    if out is not None:
+        require(not out.exists() and not out.resolve().is_relative_to(game.root),
+                "Choose a new directory outside the project")
+    tools = [] if checks is None else [k.strip() for k in checks.split(",")]
+    require(len(tools)<=8 and len(set(tools))==len(tools) and set(tools)<=toolkit.catalog(game).keys(),
+            "Choose up to eight distinct checks from tools, e.g. tides.warning")
+    trials.select(game,cases)
+    with tempfile.TemporaryDirectory() as temp:
+        path = Path(temp)/"candidate"
+        copy_source(game.root,path)
+        require(inventory(path)==files, "Source changed while copying")
+        candidate = Project(path)
+        save(candidate,"base")
+        replace(candidate,proposal["edits"])
+        candidate = Project(path)
+        batch = trials.batch(candidate,cases,jobs,baseline="base")
+        original, _ = version(path,"base")
+        routes = [case_summary(row) for row in batch["reports"]]
+        tests = [check_summary(original,candidate,k) for k in tools]
+        failures = [r.get("check",r["case"]) for r in routes+tests if r["verdict"] not in ("stable","repaired")]
+        result = dict(passed=not failures, failed=failures, engine=engine, source=batch["previous"],
+                      candidate=batch["source"], changed_files=batch["changed_files"], cases=routes, checks=tests)
+        require(inventory(game.root)==files==inventory(original.root) and
+                fingerprint(inventory(path))==batch["source"] and digest(game.engine)==engine==batch["engine"],
+                "Source or engine changed during rehearsal")
+        if out is not None and not any(r["verdict"]=="error" for r in routes+tests):
+            with destination(out) as dest:
+                copy_source(path,dest)
+                copy_source(original.root,dest/".auteur/versions/base/game")
+                shutil.copyfile(original.root.parent/"lock.json",dest/".auteur/versions/base/lock.json")
+                require(version(dest,"base")[1]==files and fingerprint(inventory(dest))==batch["source"],
+                        "Source changed while exporting the rehearsal")
+                write_json(dest/".auteur"/"proposal.json",proposal)
+                write_json(dest/".auteur"/"rehearsal.json",result)
+            result["project"] = str(out.absolute())
+        return result
