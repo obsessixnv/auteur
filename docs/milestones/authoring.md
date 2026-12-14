@@ -361,3 +361,9 @@ The subsequent version returns mapping errors to the caller. Paired comparisons 
 A separate Claude session received only the Sunwake objective and the keyboard player tools. It first tried the second seat's arrow key, switched to D, then steered the tugs through all three harbors. It saw 19 pictures. Independent replay reproduced 1,516 states. The verified [newcomer input](../../games/sunwake/newcomer.log) now ships with the Sunwake generator. The only addition is the duration and expectation comment used by that generator.
 
 A fresh project reached the three checkpoints at pictures 407, 817 and 1,247, won at 1,485 with 432 points and finished with hash `db54c16b85b438c2`. The Sunwake suite passed with all six routes. No steering or movement rules changed.
+
+### Seeing selected pictures
+
+The [screens tool](../../authoring/AGENT.md#see-selected-replay-pictures) verified all 7,200 states on the two-minute Clocktower take. Pictures 0, 659, 660, 4,877, 6,423 and 7,199 matched the earlier full film's PNGs byte for byte. Including the first reference trace, this took 74.717 seconds under load. It also returned five Slipstream and four Last Ferry pictures.
+
+Ten native pictures matched two film segments including a camera cut. The participant test reproduced all five delivered PNGs and verified 609 states. Invalid selections were rejected. Four picture and media tests passed. A concurrent edit of the CLI interrupted an earlier combined Python run during the deck suite. Both deck tests, all three soundcheck tests and the MCP catalog test subsequently passed together.

@@ -275,3 +275,9 @@ Run `./game soundcheck --case east --start 165 --end 524 --sound gong --out ../w
 Choose 1–600 pictures inclusive. Picture zero is valid. The difference counts stereo frames at 48 kHz, with 800 frames per picture. An earlier cue may still be playing even if this interval has no new onsets. The tool lists the first 64 onsets, measures the whole interval and checks the selected states. Follow up with `requests` for rule commands or `trace` for the event history. Only listening can settle whether the warning is clear.
 
 Project MCP returns the same JSON. If the client accepts audio and you need to hear it, select at most 300 pictures and pass `track` as `full` or `without` to receive one additional WAV audio block. Leave it out to keep the reply small. The CLI includes that block as `audio` in JSON when you request `--track`.
+
+## See selected replay pictures
+
+Use `./game screens 0,326,645 --case photo --out ../selected` in Slipstream. Open the numbered PNGs and report.json in that new folder. Request 1–6 distinct picture numbers in increasing order. Add `--baseline LABEL` for a saved revision. The renderer visits each simulation state from zero through the last requested picture and verifies its hash against the recorded trace. A first query may also record the reference trace. Only the requested pictures are drawn. A graphics adapter is required.
+
+For project MCP, call `screens` with `{"case":"photo","pictures":"0,326,645"}`. The first block contains JSON with the source, recording and engine fingerprints, absolute and local clocks, inputs, camera, captions, sound cues, and the hash of each PNG. The remaining blocks contain 960×540 images in request order. The CLI without `--out` includes those blocks in JSON. A client may send them to its provider. Use `trace` for a smaller text-only observation, `soundcheck` to listen, or `review` to see continuous motion.

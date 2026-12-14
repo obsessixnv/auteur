@@ -24,6 +24,24 @@ fn muted(bank: &Sounds, name: &str) -> Result<Sounds> {
     Ok(copy)
 }
 
+fn pictures(list: &str) -> Result<Vec<u64>> {
+    let mut ticks = Vec::new();
+    for field in list.split(',') {
+        let Some(tick) = field
+            .parse::<u64>()
+            .ok()
+            .filter(|_| field.bytes().all(|c| c.is_ascii_digit()))
+        else {
+            return Err("--pictures expects comma-separated decimal picture numbers".into());
+        };
+        if ticks.len() == 6 || ticks.last().is_some_and(|&last| tick <= last) {
+            return Err("--pictures needs 1–6 strictly increasing picture numbers".into());
+        }
+        ticks.push(tick);
+    }
+    Ok(ticks)
+}
+
 pub(crate) fn present(args: &Args, draw: bool) -> Result<()> {
     let mut allowed = vec![
         "levels", "progress", "inputs", "rules", "ticks", "from", "trace", "hashes",
@@ -32,6 +50,9 @@ pub(crate) fn present(args: &Args, draw: bool) -> Result<()> {
         allowed.extend(["size", "render", "out"]);
     } else {
         args.req("hashes")?;
+        if args.opt("pictures").is_some() {
+            allowed.extend(["pictures", "out", "size", "render"]);
+        }
         allowed.extend(["details", "requests", "mix", "without"]);
         if let Some(mode) = args.opt("details") {
             args.req("trace")?;
@@ -41,6 +62,11 @@ pub(crate) fn present(args: &Args, draw: bool) -> Result<()> {
         }
     }
     args.allow(&allowed)?;
+    let selected = args
+        .opt("pictures")
+        .map(pictures)
+        .transpose()?
+        .unwrap_or_default();
     let mix = args.opt("mix").map(Path::new);
     if args.opt("without").is_some() && mix.is_none() {
         return Err("--without requires --mix".into());
@@ -63,6 +89,27 @@ pub(crate) fn present(args: &Args, draw: bool) -> Result<()> {
         .opt("without")
         .map(|name| muted(&game.sounds, name))
         .transpose()?;
+    let mut sparse = if selected.is_empty() {
+        None
+    } else {
+        if selected
+            .iter()
+            .any(|tick| !(game.first..=end).contains(tick))
+        {
+            return Err(format!("--pictures must be within {}..={end}", game.first).into());
+        }
+        let dir = Path::new(args.req("out")?);
+        let size = crate::size_of(args)?;
+        let mode = args.render_mode()?;
+        if Path::new(args.req("hashes")?).starts_with(dir) {
+            return Err("keep --hashes outside the --pictures output directory".into());
+        }
+        fs::create_dir(dir)
+            .map_err(|e| format!("cannot create picture directory {}: {e}", dir.display()))?;
+        let renderer =
+            render::Renderer::with_mode(size, mode)?.ok_or("no graphics adapter for pictures")?;
+        Some((renderer, dir))
+    };
     if let Some(dir) = mix {
         fs::create_dir(dir)
             .map_err(|e| format!("cannot create mix directory {}: {e}", dir.display()))?;
@@ -127,6 +174,11 @@ pub(crate) fn present(args: &Args, draw: bool) -> Result<()> {
             println!("{sound}");
         }
         writeln!(hashes, "{tick} {:016x}", game.hash)?;
+        if let Some((renderer, dir)) = &mut sparse
+            && selected.contains(&tick)
+        {
+            super::player::picture(&mut game, renderer, dir)?;
+        }
         if draw || mix.is_some() {
             let view = game.view()?;
             cameras.see(tick, &view);

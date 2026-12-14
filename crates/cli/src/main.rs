@@ -23,7 +23,8 @@ usage:
       [--levels <file>] [--target both|native] [--keys <file>] [--timeline <file>] [--dialogue <file>] [--strings <file>]
       [--view ID] [--size WxH] [--render judge|pbr|rays]
   eng run <scene> --ticks N [--inputs <log>] --hashes <out>
-      [--levels <file> --rules <dir> [--requests <picture>]]
+      [--levels <file> --rules <dir> [--requests <picture>]
+       [--pictures <list> --out <new-dir> [--size WxH] [--render judge|pbr|rays]]]
   eng snapshot <scene> --at-tick T [--inputs <log>] --out <file>
   eng fork <scene> --at-tick T [--inputs <log>] --out <file>
   eng resume <snapshot> --ticks N [--inputs <log>] --hashes <out>
@@ -72,6 +73,9 @@ inside the level list. With --progress <save> play, run and film resume
 a checkpoint and write each new one. An input log then starts at the
 restored picture. In a standalone game the default play save is next to
 the executable. Without --progress, --from T replays from the start.
+For run with --levels, --pictures 0,48,93 writes only the selected PNGs to a
+new --out directory. Choose 1–6 increasing absolute picture numbers from
+the replay, including the initial and final pictures if wanted.
 For run with --levels, --mix <new-dir> writes the film's timeline.wav
 without drawing. --without <sound> also writes without/timeline.wav with
 that sound silenced. Each mix spans at most 36000 pictures including the first.

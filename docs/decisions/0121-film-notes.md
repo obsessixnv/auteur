@@ -7,3 +7,11 @@ A browser cannot safely overwrite the game or its director's decisions. A review
 Test with `python3 -B -m unittest authoring.test_media`. For the browser, open a real review folder and try seek, step, both audio mixes, a pinned comment and an export. Keep the downloaded file outside active source.
 
 Compare player choices separately using `review-takes`. This renders the same current source twice, using two distinct named recordings from a common starting stage. Keep the two input digests and case names in exported notes. Verify both histories and report both sets of controls. The original `review` command still refuses any change to a recording across source versions. A first difference in the cut need not be the first in the entire game.
+
+## Inspect selected pictures
+
+Provisional, chosen unattended. The participant and the author need the same camera and presentation. A campaign replay can request one to six strictly increasing absolute picture numbers with `eng run --pictures 0,48,93 --out NEW_DIR`. Use the same settled picture renderer as the participant. Keep the simulation, input, hash and cue sequence intact between those draws. Do not initialize a renderer on ordinary text or audio queries. The selection is independent of the film encoder.
+
+The [project tool](../../authoring/AGENT.md#see-selected-replay-pictures) draws at 960×540 and verifies every state through the last selected picture on an isolated source copy. A saved project can supply the reference. Expose JSON plus image blocks to a connected client only on explicit request. An isolated picture can show clipping, framing or a stale prompt. It cannot establish how the action between pictures felt.
+
+Run `python3 -B -m unittest -v authoring.test_screens authoring.test_media` with a graphics adapter and FFmpeg for the separate film test.

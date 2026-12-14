@@ -88,7 +88,7 @@ fn save(path: &Path, bytes: &[u8]) -> Result<()> {
     Ok(())
 }
 
-fn picture(game: &mut Journey, renderer: &mut Renderer, out: &Path) -> Result<()> {
+pub(super) fn picture(game: &mut Journey, renderer: &mut Renderer, out: &Path) -> Result<()> {
     let view = game.view()?;
     let bodies = game.session.kernel.bodies();
     let world = &game.level().world;

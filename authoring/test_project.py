@@ -64,7 +64,7 @@ class Workflow(unittest.TestCase):
                         for i,(m,p) in enumerate(requests))
         replies = [json.loads(row)["result"] for row in self.run_cli("mcp",stdin=stdin).splitlines()]
         self.assertEqual({t["name"] for t in replies[1]["tools"]},
-                         {"inspect","check","compare","find","dependencies","trace","batch","tools","sweep","align","parameters","tune","probe","assets","scene","timeline","moment","motion","checkpoint","retime","visits","sightline","overlay","source","requests","soundcheck","rehearse","emitters","branches","alternatives"})
+                         {"inspect","check","compare","find","dependencies","trace","batch","tools","sweep","align","parameters","tune","probe","assets","scene","timeline","moment","motion","checkpoint","retime","visits","sightline","overlay","source","requests","screens","soundcheck","rehearse","emitters","branches","alternatives"})
         info, check, compare = [json.loads(r["content"][0]["text"]) for r in replies[2:]]
         self.assertEqual(info,json.loads(self.run_cli("inspect")))
         self.assertTrue(check["passed"])

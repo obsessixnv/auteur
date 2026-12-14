@@ -23,6 +23,7 @@ from .visits import visits
 from .source import source
 from .requests import requests
 from .soundcheck import soundcheck
+from .screens import screens
 from .trace import trace
 from .motion import motion
 from .sightline import sightline
@@ -77,6 +78,9 @@ TOOLS = {
     "assets": ("List media and recipe metadata or diff referenced files against a saved version.",
                (), ("query","baseline","limit")),
     "find": ("Search game symbols, actions, assets and displayed dialogue by name or phrase.", ("query",), ("limit",)),
+    "screens": ("Render 1–6 native game pictures in one replay. Use increasing picture numbers like 0,326,645. "
+                "Returns metadata and 960×540 PNGs in order. For text only use trace.",
+                ("case","pictures"), ("baseline",)),
     "soundcheck": ("Measure the film mix over 1–600 pictures inclusive. Name a sound to compare with it "
                    "muted. Optionally request a WAV audio block with track full or without (1–300 pictures).",
                    ("case","start","end"), ("sound","baseline","track")),
@@ -162,6 +166,8 @@ def operate(path, action, **args):
     if action == "batch":
         return batch(project,**args)
     require(args["case"] in project.cases, f"Choose a case from {list(project.cases)}")
+    if action == "screens":
+        return screens(project,**args)
     if action == "soundcheck":
         return soundcheck(project,**args)
     if action == "retime":
@@ -201,7 +207,8 @@ def project_call(path,action,args):
     else:
         data = operate(path,action,**args)
     audio = data.pop("audio",None) if action=="soundcheck" else None
-    return [dict(type="text",text=json.dumps(data))]+([audio] if audio else [])
+    images = data.pop("images") if action=="screens" else []
+    return [dict(type="text",text=json.dumps(data))]+images+([audio] if audio else [])
 
 
 def serve(path, participant=None):
@@ -264,6 +271,8 @@ def parser():
                              type=int if key in NUMBERS else str,**({"required":True} if required_flag else {}))
         if action=="rehearse":
             sub.add_argument("--out",type=Path,help="Keep a separate editable project and its base snapshot")
+        if action=="screens":
+            sub.add_argument("--out",type=Path,help="Export PNGs and a verified report instead of inline images")
         if action=="soundcheck":
             sub.add_argument("--out",type=Path,help="Export WAV, measurements and an offline listening page")
         if action=="overlay":
@@ -409,8 +418,8 @@ def execute(args):
             params["case"] = next(iter(Project(path).cases), "")
         if action=="rehearse":
             params["proposal"] = read(Path(params["proposal"]))
-        if action in ("sweep","alternatives","retime","overlay","rehearse","soundcheck") and args.out is not None:
-            trial = {"soundcheck":soundcheck, "rehearse":rehearse, "overlay":overlay.overlay, "sweep":sweep, "alternatives":alternatives, "retime":retime}[action]
+        if action in ("sweep","alternatives","retime","overlay","rehearse","soundcheck","screens") and args.out is not None:
+            trial = {"screens":screens, "soundcheck":soundcheck, "rehearse":rehearse, "overlay":overlay.overlay, "sweep":sweep, "alternatives":alternatives, "retime":retime}[action]
             result = trial(Project(path),out=args.out,**params)
         else:
             result = operate(path,action,**params)

@@ -55,6 +55,36 @@ def recorded(project, case, baseline=None):
                 digest(ENGINE)==stamp["engine"], "Source, binary or trace changed during query. Retry.")
 
 
+def media_replay(game,case,stream,stamp,tmp,start,end,options):
+    """Render a private copy and compare the selected range to the reference trace.
+
+    The prefix is available to identify earlier cue onsets. Callers must consume
+    this iterator completely before publishing the media.
+    """
+    spec = game.cases[case]
+    require(0<=start<=end<=spec["ticks"],"Requested interval exceeds the recording")
+    copy_source(game.root,tmp/"game")
+    candidate = Project(tmp/"game")
+    require(fingerprint(inventory(candidate.root))==stamp["source"],"Source changed while copying")
+    stage = spec.get("stage")
+    args = ["--inputs",candidate.local(spec["inputs"]),"--from",str(start),"--ticks",str(end-start),
+            "--hashes",tmp/"states",*options]
+    if stage:
+        args += ["--levels",candidate.local(stage+".levels")]
+    candidate.run("run",args,stage,capture_output=True,text=True,timeout=300)
+    hashes = (tmp/"states").read_text().splitlines()
+    require(len(hashes)==end-start+1,"Incomplete media replay")
+    for row in frames(stream,timeline_cues(candidate,spec)):
+        t = row["tick"]
+        if t>=start:
+            require(hashes[t-start].split()==[str(t),row["hash"]],
+                    f"Media replay diverged at picture {t}")
+        yield row
+        if t==end:
+            return
+    raise ValueError("Incomplete reference recording")
+
+
 def actions(text):
     if ":" not in text:
         return {"1:"+k:int(v) for k,v in zip("xyz",text.split(),strict=True) if int(v)}

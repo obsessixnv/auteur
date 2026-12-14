@@ -116,6 +116,52 @@ rule("corners", w => {
     assert_eq!(hashes.lines().count(), 609);
     assert_eq!(hashes, fs::read_to_string(dir.join("plain")).unwrap());
 
+    // A checked replay can recover the participant's pictures and tick zero
+    // without producing the hundreds of intervening frames.
+    let sparse = |list: &str| {
+        engine(&dir, "run")
+            .args([
+                "--inputs",
+                "trial/take.log",
+                "--hashes",
+                "sparse.hashes",
+                "--pictures",
+                list,
+                "--out",
+                "selected",
+                "--render",
+                "pbr",
+                "--size",
+                "320x180",
+            ])
+            .output()
+            .unwrap()
+    };
+    for bad in ["", "+1", "1,", "1, 2", "1,1", "5,2", "0,1,2,3,4,5,6", "609"] {
+        let rejected = sparse(bad);
+        assert!(!rejected.status.success());
+        assert!(String::from_utf8_lossy(&rejected.stderr).contains("--pictures"));
+        assert!(!dir.join("selected").exists());
+    }
+    let frames = sparse("0,1,4,5,8,608");
+    assert!(
+        frames.status.success(),
+        "{}",
+        String::from_utf8_lossy(&frames.stderr)
+    );
+    assert_eq!(frames.stdout, replay.stdout);
+    assert_eq!(
+        fs::read_to_string(dir.join("sparse.hashes")).unwrap(),
+        hashes
+    );
+    assert_eq!(fs::read_dir(dir.join("selected")).unwrap().count(), 6);
+    assert!(dir.join("selected/tick_000000.png").is_file());
+    for tick in [1, 4, 5, 8, 608] {
+        let png =
+            |folder: &str| fs::read(dir.join(folder).join(format!("tick_{tick:06}.png"))).unwrap();
+        assert_eq!(png("selected"), png("trial"), "picture {tick}");
+    }
+
     let interrupted = play(&dir, "invalid", &[], "wait 10\nwait 599\nfinish\n");
     assert!(!interrupted.status.success());
     assert_eq!(interrupted.stdout, b"ready 0\npicture 10\n");

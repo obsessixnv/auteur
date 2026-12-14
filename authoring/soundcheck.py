@@ -10,9 +10,8 @@ import sys
 import tempfile
 import wave
 
-from .evidence import frames, timeline_cues
-from .project import Project, copy_source, destination, digest, inventory, require, write_json
-from .trace import fingerprint, recorded
+from .project import destination, digest, require, write_json
+from .trace import media_replay, recorded
 
 
 RATE = 48000
@@ -71,49 +70,30 @@ def soundcheck(project,case,start,end,sound=None,baseline=None,out=None,track=No
     count = (end-start+1)*BLOCK
     export = destination(out) if out is not None else nullcontext()
     with export as folder, tempfile.TemporaryDirectory() as work, recorded(project,case,baseline) as (game,stream,info):
-        spec = game.cases[case]
-        require(end<=spec["ticks"],"Requested interval exceeds the recording")
         tmp = Path(work)
-        copy_source(game.root,tmp/"game")
-        copy = Project(tmp/"game")
-        require(fingerprint(inventory(copy.root))==info["stamp"]["source"],"Source changed while copying")
-        stage = spec.get("stage")
         mix = tmp/"mix"
-        args = ["--inputs",copy.local(spec["inputs"]),"--from",str(start),"--ticks",str(end-start),
-                "--hashes",tmp/"states","--mix",mix]
-        if stage:
-            args += ["--levels",copy.local(stage+".levels")]
+        options = ["--mix",mix]
         if sound is not None:
-            args += ["--without",sound]
-        copy.run("run",args,stage,capture_output=True,text=True,timeout=300)
-        hashes = (tmp/"states").read_text().splitlines()
-        require(len(hashes)==end-start+1,"Incomplete soundtrack replay")
+            options += ["--without",sound]
         events = []
         last = None
-        seen = 0
         total = 0
-        for row in frames(stream,timeline_cues(copy,spec)):
+        for row in media_replay(game,case,stream,info["stamp"],tmp,start,end,options):
             picture = row["tick"]
             if picture<start:
                 if sound is not None and any(s["name"]==sound for s in row["sounds"]):
                     last = picture
                 continue
-            require(hashes[seen].split()==[str(picture),row["hash"]],
-                    f"Soundtrack replay diverged at picture {picture}")
-            seen+=1
             for cue in row["sounds"]:
                 total+=1
                 if len(events)<64:
                     events.append(dict(picture=picture,**cue))
-            if picture==end:
-                break
-        require(seen==len(hashes),"Incomplete reference recording")
         full_path = mix/"timeline.wav"
         full = pcm(full_path,count)
         muted_path = mix/"without/timeline.wav"
         muted = pcm(muted_path,count) if sound is not None else None
         report = dict(case=case,baseline=baseline,stamp=info["stamp"],sound=sound,start=start,end=end,
-                      rate=RATE,frames=count,verified_states=seen,previous_onset=last,events=events,
+                      rate=RATE,frames=count,verified_states=end-start+1,previous_onset=last,events=events,
                       event_count=total,truncated=total>len(events),full=measure(full_path,full),
                       without=measure(muted_path,muted) if muted is not None else None,
                       difference=difference(full,muted,start) if muted is not None else None)
