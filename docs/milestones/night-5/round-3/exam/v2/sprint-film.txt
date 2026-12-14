@@ -1,0 +1,7 @@
+target/piste/sprint
+target/night5-codex/summit/film/r3-sprint-2/out/film.mp4
+531 pictures, mean 66.4 ms and worst 6844.3 ms each, budget 40 ms: OVER BUDGET; drawn by NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04)
+ok tick 530 hash 03bb3d8b79258d93
+12e7acf27de5aa0b1953694c2eff4a5eb060c1d75cf0a650ec39e826a2b6dd02  target/night5-codex/summit/film/r3-sprint-2/replay
+12e7acf27de5aa0b1953694c2eff4a5eb060c1d75cf0a650ec39e826a2b6dd02  target/night5-codex/summit/film/r3-sprint-2/drawn
+db1208dde675e5c92ed1eb4ec8e395b7a6968786756d6f4e892fa7e97c6868f5  target/night5-codex/summit/film/r3-sprint-2/out/film.mp4

@@ -237,6 +237,8 @@ value.upper 0.428334
 value.omega 3.975494
 value.balance 0.868323
 value.rate 0.6415
+value.rest_balance 0.4
+value.rest_rate 1.6
 value.track 0.342934
 value.follow 0.53869
 value.swinggrip 0.145311

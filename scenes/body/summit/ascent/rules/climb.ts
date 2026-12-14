@@ -115,7 +115,7 @@ function climbStride(w:World, treads=[2,3,4]){
     const [x,z]=history[cap(newest-s+at+2-j,0,10)];
     route.push(point(x,z));
   }
-  ascend(w,route,route[0][0],at+live-s);
+  ascend(w,route,route[0][0],at+live-s,boards[1].start.z);
 
   const camera=w.view(90);
   if(camera){

@@ -1,0 +1,7 @@
+target/piste/traverse
+target/night5-codex/summit/film/r3-hike-2/out/film.mp4
+1299 pictures, mean 47.5 ms and worst 3908.4 ms each, budget 40 ms: OVER BUDGET; drawn by NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04)
+ok tick 1298 hash a9844726925a7258
+5ccf5a14ddc4ed2b3d01afc007066815fe9b30e01fef50d42264938a8e5afceb  target/night5-codex/summit/film/r3-hike-2/replay
+5ccf5a14ddc4ed2b3d01afc007066815fe9b30e01fef50d42264938a8e5afceb  target/night5-codex/summit/film/r3-hike-2/drawn
+125e50013908e88874020f7af48705dfcd2e11b3282bfd01075ab14c9237f87b  target/night5-codex/summit/film/r3-hike-2/out/film.mp4

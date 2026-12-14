@@ -230,6 +230,8 @@ value.hill_hip_bias 0.8938849
 value.hill_ankle_bias 1.097405
 value.hill_balance 0.7763485
 value.hill_rate 0.53
+value.hill_yield 0.30
+value.hill_damp 0.55
 value.hill_track 0.6623078
 value.hill_follow 0.7
 value.hill_bank 0.3

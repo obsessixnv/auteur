@@ -7,10 +7,12 @@ from measure import score
 import circle
 
 
-def check(name,root,jobs,fresh=False,pad=False):
+def check(name,root,jobs,fresh=False,pad=False,audit=False):
     boards=geometry(name)
     print(name, "boards", boards,flush=True)
     seeds=circle.SEEDS if pad else range(68261,68281) if fresh else SEEDS
+    if audit:
+        seeds=range(85781,85801)
     # If two random holds coincide, retain both origins. Add another
     # seed until we have twenty different requests as well.
     primary={}
@@ -18,7 +20,8 @@ def check(name,root,jobs,fresh=False,pad=False):
     seed=seeds.start
     while len(primary)<len(SEEDS):
         demand(seed<seeds.stop+len(SEEDS),"not enough distinct inputs")
-        t=stage(name,seed,root,(fresh or pad) and name in ("sprint","ascent"))
+        circular=fresh or pad or (audit and seed%4==2)
+        t=stage(name,seed,root,circular and name in ("sprint","ascent"))
         if pad:
             t=circle.aim(t)
         log=(t.path/"play.log").read_bytes()
@@ -67,12 +70,15 @@ def main():
     parser.add_argument("--fresh",action="store_true",
                         help="additional seeds, including diagonals within the stick radius")
     parser.add_argument("--pad",action="store_true",help="20 new starts from raw circular stick positions")
+    parser.add_argument("--audit",action="store_true",help="extra recorded starts with mixed input types")
     args=parser.parse_args()
+    if args.audit and (args.fresh or args.pad):
+        parser.error("--audit requires a separate run")
     if args.pad and (args.fresh or args.course not in ("sprint","ascent")):
         parser.error("--pad is a separate exam for sprint or ascent")
     with tempfile.TemporaryDirectory(dir="target") as tmp:
         games=DECKS if args.course=="all" else [args.course]
-        failed=[name for name in games if not check(name,Path(tmp),args.jobs,args.fresh,args.pad)]
+        failed=[name for name in games if not check(name,Path(tmp),args.jobs,args.fresh,args.pad,args.audit)]
     if failed:
         raise SystemExit("Failed "+", ".join(failed))
 

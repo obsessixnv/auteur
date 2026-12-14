@@ -1,7 +1,8 @@
 """Print a timber and enamel surface for the obstacle courses in target.
 
-The course files with and without paint must replay identically. Each box
-gets one model with vertices at its eight actual corners. No new bodies.
+The course files with and without paint must replay identically. Each
+obstacle has a model with its eight actual corners. The sprint uses a
+flat painted sheet on the training ground. No new bodies.
 """
 import argparse
 import math
@@ -125,21 +126,22 @@ def finish(corner,size,hue,seed):
     return f"{corner}.model models/{label}.gltf"
 
 
-def course(name):
+def course(name,track=None):
     folder=ROOT/name
     out=ROOT.parents[2]/"target"/"piste"/name
     models=out/"models"
     models.mkdir(exist_ok=True,parents=True)
-    seed={"gap":51891,"ascent":51892,"traverse":51893}[name]
+    seed={"gap":51891,"ascent":51892,"traverse":51893,"sprint":51894}[name]
     forms.MODELS=paint.MODELS=models
     paint.SEED=seed
     paint.N=paint.Noise(1)
     src=(folder/"game.world").read_text()
     values=dict((f[0],f[1:]) for line in src.splitlines() if (f:=line.split()))
-    for i,hue in enumerate(PAINT[name],1):
+    for i,hue in enumerate([SEA] if track else PAINT[name],1):
         kind,*side=values[f"{i}.shape"]
         assert kind=="box"
-        model=finish(i,list(map(float,side)),hue,seed)
+        size=list(map(float,side))
+        model=track(i,size,seed) if track else finish(i,size,hue,seed)
         colour=" ".join([f"{i}.colour",*values[f"{i}.colour"]])
         src=src.replace(colour,f"{i}.colour 1 1 1\n"+model)
     (out/"game.world").write_text(src)

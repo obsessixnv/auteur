@@ -1,0 +1,7 @@
+target/piste/ascent
+target/night5-codex/summit/film/r3-ascent-2/out/film.mp4
+1045 pictures, mean 41.8 ms and worst 3299.2 ms each, budget 40 ms: OVER BUDGET; drawn by NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04)
+ok tick 1044 hash ff6956e16407031c
+fcba33ea1e680b43ea6d4275ef7f82b71ddf73da6c73b6a465f93c48aa6ab249  target/night5-codex/summit/film/r3-ascent-2/replay
+fcba33ea1e680b43ea6d4275ef7f82b71ddf73da6c73b6a465f93c48aa6ab249  target/night5-codex/summit/film/r3-ascent-2/drawn
+1229fa09dceaa101f53ec091c56f923026032be93dac44d10b7ca0e4e8c3b867  target/night5-codex/summit/film/r3-ascent-2/out/film.mp4

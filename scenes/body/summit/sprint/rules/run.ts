@@ -137,7 +137,10 @@ rule("run",w=>{
   const additional=walk*val("catch")*capture;
   const next=sum(times(forwardAxis,advance*(1-walk*val("short"))),
                  times(acrossAxis,swayCatch*(1-walk*val("narrow"))+additional));
-  const correction=sum(times(err,val("balance")),times(dv,val("rate")));
+  // As the last planned step ends, use stronger velocity damping and
+  // a gentler pull toward the middle of the stance.
+  const correction=sum(times(err,mix(val("balance"),val("rest_balance"),closing)),
+                       times(dv,mix(val("rate"),val("rest_rate"),closing)));
   const travel=sum(times(err,val("place")),times(dv,val("velocity")));
 
   const sway=sum(times(err,val("crossplace")),times(dv,val("crossvel")));
@@ -245,8 +248,10 @@ rule("run",w=>{
     centre.x+=(ref.x-mass.x/70)*1.22;
     centre.z+=(ref.z-mass.z/70)*1.22;
   }
-  centre.x+=mix(val("track"),val("stop_track"),walk)*err.x;
-  centre.z+=mix(val("track"),val("stop_track"),walk)*err.z;
+  // As the foot targets settle, solve around the measured centre of mass.
+  const track=mix(mix(val("track"),val("stop_track"),walk),1,closing);
+  centre.x+=track*err.x;
+  centre.z+=track*err.z;
   const group=[leg(0),leg(1)];
 
   // Estimate the moment of ground reaction about the ankle, knee and

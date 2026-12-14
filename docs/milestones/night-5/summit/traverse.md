@@ -1,6 +1,6 @@
 # Jump, land and climb in one world
 
-[Watch the continuous take](../films/traverse.mp4) · [Watch the isolated climb](../films/ascent.mp4) · [Play the course](../../../../scenes/body/summit/traverse/) · [Fifth trial](traverse-r2.txt)
+[Watch the continuous take](../films/crest.mp4) · [Watch the isolated climb](../films/incline.mp4) · [Play the course](../../../../scenes/body/summit/traverse/) · [Fifth trial](traverse-r2.txt)
 
 ## Play
 
@@ -33,6 +33,8 @@ cargo build --locked -p cli --bin eng --example summit
 p=docs/milestones/night-5/summit
 python3 -B "$p/seams.py"
 python3 -B "$p/traverse.py" --jobs 7
+python3 -B "$p/traverse.py" --pad --jobs 5
+python3 -B "$p/traverse.py" --audit --jobs 6
 ```
 
 For the pale and striped timber, create the recipes in `target` and
@@ -46,11 +48,26 @@ d=target/piste/traverse
 python3 -B scenes/body/summit/piste.py traverse
 "$e" play "$d/game.world" --rules "$s/rules"
 "$e" run "$s/game.world" --rules "$s/rules" --inputs "$s/play.log" --ticks 1298 --hashes target/traverse.run
-"$e" film "$d/game.world" --rules "$s/rules" --inputs "$s/play.log" --ticks 1298 --size 960x540 --out target/traverse --hashes target/traverse.draw
+"$e" film "$d/game.world" --rules "$s/rules" --inputs "$s/play.log" --ticks 1298 --size 960x540 --render pbr --out target/traverse --hashes target/traverse.draw
 cmp target/traverse.run target/traverse.draw
 ```
 
+## Round 3, second trial
+
+The revised gait [anticipates the ramp](../round-3/ascent/README.md)
+and resists sideways velocity as the last foot comes down. The
+[original 40 trials](../round-3/exam/v2/traverse.txt) and [20
+controller trials](../round-3/exam/v2/traverse-pad.txt) held.
+All 78,425 states repeated. [Another 40](../round-3/exam/v2/traverse-audit.txt)
+held on unseen starts, with 52,219 states matching. [The take](../round-3/exam/v2/traverse-film.txt)
+matched 1,299 states and averaged 47.5 ms per picture. [The
+isolated climb](../round-3/exam/v2/ascent-film.txt) matched 1,045
+and averaged 41.8 ms. Both recordings used the PBR mode at 960×540.
+The budget is 40 ms per picture.
+
 ## Round 2 evidence
+
+[Earlier continuous take](../films/traverse.mp4) · [Earlier isolated climb](../films/ascent.mp4)
 
 The [40 calibration runs](traverse-prefix.txt) reached the slope.
 The first 20 requested forward after landing. The other 20 held

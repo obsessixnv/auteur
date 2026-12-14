@@ -1,0 +1,22 @@
+target/piste/ascent
+ascent 64101 identical 1110 9ebf615c3ad21431 fa49275a73fc5869
+ascent 64102 identical 1050 d7ca7b86f193763c 468dcbcdc07a09a3
+ascent 64103 identical 1094 bad8c804f9342373 9af68860429bb848
+ascent 64104 identical 1095 8cfd7bf60ab3cf5a 72441a7f7803449a
+ascent 64105 identical 1145 b9fe7fd12c23c4f3 1fd019e12bf693e8
+ascent 64106 identical 1153 4233a972f8e9489e 3e92bb4f4ecf7f97
+ascent 64107 identical 1096 0080d437d3a05690 09ee5799b4cecd20
+ascent 64108 identical 1100 6c3e4d988bf5d63e fd5897cf9e559303
+ascent 64109 identical 1148 e6e73345a0eb4847 75c1d7aecf96214e
+ascent 64110 identical 1144 14dc1ba42871cfcd c61ef4bfe605f65f
+ascent 64111 identical 1095 25a4cb7bd12dceb3 fb6d2c649feb8fb2
+ascent 64112 identical 1047 5ab294330c76bdc5 f58b681d6ded754f
+ascent 64113 identical 1151 5e771b7060e8b881 77f6c34f8933fcdd
+ascent 64114 identical 1154 4082bff3775d87c9 a94bc97dd5e86aef
+ascent 64115 identical 1148 e252d4049670abce 3b8f8d37452d0e62
+ascent 64116 identical 1152 c9bbcd1bf37ce9cd 2a8b276ba36a0bbf
+ascent 64117 identical 1151 5714250b92953d5d 21d373e3677230a7
+ascent 64118 identical 1110 51c236f6104300fb 9c20105168102326
+ascent 64119 identical 1054 8488624ed2e4cfe0 246335098da70a55
+ascent 64120 identical 1156 dd26f348b997c171 fa5a368079af6ab4
+ascent 20 runs 22353 states held after painting

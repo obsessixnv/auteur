@@ -5,7 +5,7 @@ real game on. The five missions build toward one ten-minute slice.
 
 | Mission | 1 | 2 | 3 | 4 | 5 |
 | --- | --- | --- | --- | --- | --- |
-| A · A character the player steers | Passed | Failed | Not started | Not started | Not started |
+| A · A character the player steers | Passed | Passed | Not started | Not started | Not started |
 | B · Real assets through the gate | Passed | Waiting | Not started | Not started | Not started |
 | C · Looks, judged against a reference | Passed | Passed | Not started | Not started | Not started |
 | D · Story tools | Passed | Passed | Not started | Not started | Not started |
@@ -598,3 +598,68 @@ separate replay. Five of 220 missed.
 
 [0097](../decisions/0097-summit.md), provisional, chosen unattended.
 Restore the round 2 worlds and rules to undo. No director action.
+
+**A2, trial 2 on the hill.** *Did training on those three failures
+just move the problem to different starts?* The [toe projection](night-5/round-3/ascent/README.md)
+uses the shoe angle, size and speed. On level ground, the hiker
+resists velocity more as the feet come together. On 64117, speed at
+rest fell to 0.10403 m/s and drift to 41 mm. On 69142 they fell to
+0.12017 m/s and 37.88 mm. On 69411 the toe cleared the ramp.
+
+| Run | Existing cases | Further starts |
+| --- | --- | --- |
+| Climb | [20](night-5/round-3/exam/v2/ascent.txt) + [20 circular](night-5/round-3/exam/v2/ascent-fresh.txt) + [20 pad](night-5/round-3/exam/v2/ascent-pad.txt) + [20 long](night-5/round-3/exam/v2/climb.txt) held | [20/20](night-5/round-3/exam/v2/ascent-audit.txt) |
+| Jump and climb in one world | [40](night-5/round-3/exam/v2/traverse.txt) + [20 pad](night-5/round-3/exam/v2/traverse-pad.txt) held | [40/40](night-5/round-3/exam/v2/traverse-audit.txt) |
+| Jump alone and walking with pushes | Movement unchanged from trial 1 | [20/20 jumps](night-5/round-3/exam/v2/gap-audit.txt) and [20/20 walks](night-5/round-3/exam/v2/shove-audit.txt) |
+
+```text
+python3 -B docs/milestones/night-5/summit/traverse.py --audit --jobs 6
+traverse 40 of 40 misses [] states in matching traces 52219
+python3 -B docs/milestones/night-5/summit/check.py ascent --audit --jobs 5
+ascent held 20 of 20 misses [] states in matching traces 22109
+```
+
+All 100 joined courses repeated 130,644 states. [Pressing jump again](night-5/round-3/exam/v2/relay.txt)
+gave the same movement in 24/24 handoffs. [Continuous film](night-5/films/crest.mp4)
+and [standalone climb](night-5/films/incline.mp4) match all 2,344
+states across both recordings. [47.5 ms](night-5/round-3/exam/v2/traverse-film.txt)
+and [41.8 ms](night-5/round-3/exam/v2/ascent-film.txt) exceeded the
+40 ms capture budget. [0097](../decisions/0097-summit.md),
+provisional, chosen unattended. Restore the ascent from `bf3def6`
+and regenerate the joined course to undo. No director action.
+
+**A2 passed on trial 2 for the tested movements.** *Is this really
+running, and can it stop after a turn?* The [runner](night-5/films/track.mp4)
+covered at least 4.324 m forward at 1.549–1.560 m/s, with six to
+nine airborne intervals and eight changes of planted support.
+It is a jog. The longest skid was 49.71 mm against a 50 mm limit.
+After braking the fastest motion in the rest check was 0.07828 m/s
+and the largest drift was 45.2 mm. All 54,099 states repeated.
+
+```text
+sprint held 20 of 20 misses [] states in matching traces 10811
+sprint held 20 of 20 misses [] states in matching traces 10839
+sprint held 20 of 20 misses [] states in matching traces 10879
+sprint held 20 of 20 misses [] states in matching traces 10717
+Passed 20 of 20, misses [] matching states 10853
+```
+
+[Original](night-5/round-3/exam/v2/sprint.txt) · [Circular inputs](night-5/round-3/exam/v2/sprint-fresh.txt)
+· [Raw pad inputs](night-5/round-3/exam/v2/sprint-pad.txt)
+· [Further starts](night-5/round-3/exam/v2/sprint-audit.txt)
+· [Independent group](night-5/round-3/exam/v2/held.txt).
+
+[Reproduction commands and scope](night-5/round-3/exam/README.md).
+The same free rig held 100/100 runs, 100/100 climbs, 100/100 joined
+courses, 61/61 single jumps, 20/20 double jumps and 80/80 walks
+with paired pushes. Only the jump and climb are linked in play.
+Other skills still use separate courses. There is no general
+transition between gaits or downhill controller.
+
+The [first paint repeat](night-5/round-3/exam/v2/paint-interrupted.txt)
+ended with signal 143 after the climbs. The [complete repeat](night-5/round-3/exam/v2/paint.txt)
+matched 39,496 states on 60/60 courses. The [track capture](night-5/round-3/exam/v2/sprint-film.txt)
+matched all 531 states and averaged 66.4 ms per picture, over budget.
+[0097](../decisions/0097-summit.md), provisional, chosen unattended.
+Restore the running controller and world from `bf3def6` and omit
+the paint to undo. No new dependency, service job or director action.

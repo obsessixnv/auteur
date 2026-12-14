@@ -2,7 +2,7 @@
 
 // Each footprint gives centre X, elevation, Z, heading and slope.
 // Include the supporting sole's toe roll and load transfer on a tall step.
-function ascend(w:World, stones:number[][], origin:number, live:number){
+function ascend(w:World, stones:number[][], origin:number, live:number, rampStart:number){
   const val=(name:string)=>w.value(name);
   const ready=val("ready"), period=val("period"), N=stones.length-2;
   const width=val("width"), time=w.tick+val("lead");
@@ -90,7 +90,14 @@ function ascend(w:World, stones:number[][], origin:number, live:number){
     speed=sum(speed,times(body.velocity,m/kg));
   }
   const err=minus(com,ref), dv=minus(speed,vel);
-  const correction=sum(times(err,val("balance")),times(dv,val("rate")));
+  // As the trailing shoe comes alongside on level ground, dissipate
+  // velocity before correcting position. Share the load for one more
+  // transfer and ease out as the pair comes to rest.
+  const stopped=parked(i) && parked(i+1) && closing(i-1);
+  const level=b.ramp===0 && a.ramp===0 && a.sole.y===c.sole.y;
+  const brake=level && (final || stopped) ? (final?ease(f/.5):1-ease((f-.65)/.35)) : 0;
+  const correction=sum(times(err,val("balance")-brake*val("yield")),
+                       times(dv,val("rate")+brake*val("damp")));
   const lean=val("lean")*crouch+val("slope")*ramp+val("bend")*weightShift;
   const q=mul(face,qx(lean));
   const up=rotate(inv(face),rotate(pelvis.rotation,v(0,1,0)));
@@ -125,8 +132,19 @@ function ascend(w:World, stones:number[][], origin:number, live:number){
     const travel=grip*offset.z+carry*cap(catchPoint.z,-.12,.12);
     // A landing correction toward the old level can drop the heel
     // short of the incline. Keep the uphill reach as the shoe descends.
-    const landing=transition && !planted && c.ramp<0 && phase>.55;
-    const dz=landing?Math.max(travel,0):travel;
+    const descending=!planted && phase>.55;
+    const landing=transition && descending && c.ramp<0;
+    let dz=landing?Math.max(travel,0):travel;
+    // Keep an approaching shoe from scraping the rising board. Estimate
+    // the forward extent from its measured orientation and momentum.
+    if(descending && c.sole.z<rampStart && foot.shape.kind==="box"){
+      const axis=rotate(inv(foot.rotation),v(0,0,1));
+      const half=.5*dot(foot.shape.size,v(Math.abs(axis.x),Math.abs(axis.y),Math.abs(axis.z)));
+      const nose=foot.position.z+half+Math.max(foot.velocity.z,0)*2/60;
+      const excess=Math.max(0,nose+.020-rampStart);
+      dz-=Math.min(excess,.025);
+    }
+
     const ground=v(target.sole.x+dx,target.sole.y-dz*Math.tan(plan.ramp),target.sole.z+dz);
     const ankle=sum(ground,rotate(surface,v(0,.09,0)));
     const hip=sum(centre,rotate(q,v(sign*width,-.085,0)));

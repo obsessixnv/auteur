@@ -111,7 +111,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--jobs",default=4,type=int)
     parser.add_argument("--pad",action="store_true",help="20 additional raw stick positions")
+    parser.add_argument("--audit",action="store_true",help="40 more records including twenty early forward holds")
     args = parser.parse_args()
+    if args.audit and args.pad:
+        parser.error("--audit and --pad require separate runs")
     print("traverse",geometry("traverse"),flush=True)
     with tempfile.TemporaryDirectory(dir="target") as tmp:
         folder=Path(tmp)
@@ -123,7 +126,10 @@ def main():
             demand(len({c.origin for c in trials})==20,"duplicate pad start")
             demand(len({(c.path/"play.log").read_bytes() for c in trials})==20,"duplicate pad commands")
         else:
-            trials=[course(folder,seed) for seed in range(69111,69151)]
+            starts=range(69111,69151)
+            if args.audit:
+                starts=[*range(61761,61781),*range(85761,85781)]
+            trials=[course(folder,seed) for seed in starts]
             demand(len({c.origin for c in trials})==40,"duplicate start")
             demand(len({(c.path/"play.log").read_bytes() for c in trials})==40,"duplicate commands")
         failures=[]

@@ -178,6 +178,8 @@ value.hip_bias 0.8938849
 value.ankle_bias 1.097405
 value.balance 0.7763485
 value.rate 0.53
+value.yield 0.30
+value.damp 0.55
 value.track 0.6623078
 value.follow 0.7
 value.bank 0.3

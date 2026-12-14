@@ -10,7 +10,7 @@ from courses import DECKS, ROOT, SEEDS, demand, repeat, stage
 def layer(world, name):
     lines = []
     for line in world.read_text().splitlines():
-        key = line.split()[0]
+        key = line.split()[0] if line.strip() else ""
         if key.endswith(".colour") and int(key.split(".")[0])<=DECKS[name]:
             i = int(key.split(".")[0])
             lines.extend([f"{i}.colour 1 1 1", f"{i}.model models/board{i}.gltf"])
@@ -53,3 +53,5 @@ if __name__=="__main__":
         # Regenerate the scene and all maps, then check every seeded run.
         subprocess.run([sys.executable,"-B",ROOT/"piste.py",course],check=True)
         compare(course)
+    subprocess.run([sys.executable,"-B",ROOT/"sprint/track.py"],check=True)
+    compare("sprint")

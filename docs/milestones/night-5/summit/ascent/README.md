@@ -1,5 +1,9 @@
 # The step and the ramp
 
+[See the new climb](../../films/incline.mp4) · [Round 3 changes and
+clearance measurements](../../round-3/ascent/README.md) · [20 longer
+commands](../../round-3/exam/v2/climb.txt).
+
 **Round 2 ended after five failed trials.** All 20 independent starts
 in trial 5 reached the top and stopped. The full contact record showed
 a reversal at a join on every run. See [trial 5](#trial-5-results).
@@ -75,13 +79,13 @@ the lane X by up to 20 cm, starting tick, release tick, lateral steering
 and keyboard or stick input. The paired run keeps any sideways request
 but removes forward. This additional check uses a 90-second limit per
 batch of five pairs. It reads all ticks, checks the rig and board geometry,
-uses the lowest touching board ID to check 1 → 2 → 3 → 4 for each
-shoe, and requires at least
+checks both the lowest touching board ID and every concurrent contact
+in the order 1 → 2 → 3 → 4 for each shoe, and requires at least
 30 supported ticks per shoe on each board, at least 1 m of uphill
 progress on the slope per shoe and no interval without support. After
 two seconds of settling it requires another second with both shoes on
-the upper level, horizontal hip and chest speed under 0.15 m/s and drift
-under 5 cm. With no forward input the pelvis must remain within 5 cm of
+the upper level. Hip and chest speed must stay below 0.15 m/s and
+drift under 5 cm, both horizontally and in three dimensions. With no forward input the pelvis must remain within 5 cm of
 its start. A sideways request must move it at least 20 cm the chosen way.
 
 ## Trial log

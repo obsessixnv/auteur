@@ -252,3 +252,35 @@ side step. [Clearances and calibration](../milestones/night-5/round-3/ascent/REA
 
 Undo by restoring the sprint and ascent worlds and rules from
 `d3cd5a9` and running `python3 -B scenes/body/summit/traverse/build.py`.
+
+## Foot clearance and stopping on a pair of feet
+
+**provisional, chosen unattended**
+
+Use the shoe's current angle, size and speed to estimate where the
+toe will be in two ticks. While descending before a ramp, trim the
+reach by up to 25 mm to leave a 20 mm projected margin. The
+[short approaches](../milestones/night-5/round-3/ascent/projection.tsv)
+measure clearance in the physical trial.
+
+On level ground as the hiker puts the feet together, ask the motors
+to resist motion more strongly and pull toward the planned line less
+strongly. Fade both changes out during the next transfer. Similarly,
+let the runner settle the hips around the actual centre of mass during
+the last step. The extra values govern the requested angles only.
+Undo either change by restoring the relevant world and rules from
+`bf3def6` and rebuilding the joined course if the hiker changed.
+
+Use a separate drawing of the part of the track the camera can see
+during a timed run. Put the paint on the original level of the pad.
+Its 96 m sheet has to fit entirely on the 320 m ground. Preserve the
+measurement marks and compare every hash, including tick zero. The
+decorated set ends outside the course. Use the original world for
+unlimited turns. Omit the [track builder](../../scenes/body/summit/sprint/track.py)
+to undo.
+
+Repeat the existing trials unchanged and reserve more starts for
+inspection after choosing the gains. The additional `--audit` sets
+use 85781–85800 for individual skills and 61761–61780 and 85761–85780
+on the joined course. Keep every failure visible if the same seeds
+are used for later revisions.
