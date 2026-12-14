@@ -38,6 +38,7 @@ pub struct Looks<'a> {
     tick: Option<u64>,
     subtitle: Option<&'a str>,
     dialogue: Option<&'a store::dialogue::Panel>,
+    director_note: Option<&'a str>,
     colours: &'a Colours,
     roughness: Option<&'a store::Roughness>,
     models: Option<&'a Models>,
@@ -58,7 +59,17 @@ impl<'a> Looks<'a> {
         self
     }
 
+    /// Replace the game interface while paused. An empty draft still
+    /// displays the editor. Pass None to restore the current interface.
+    pub fn with_director_note(mut self, note: Option<&'a str>) -> Self {
+        self.director_note = note;
+        self
+    }
+
     fn caption(&self) -> controls::Caption<'a> {
+        if let Some(note) = self.director_note {
+            return controls::Caption::Note(note.into());
+        }
         match self.dialogue {
             Some(panel) => controls::Caption::Dialogue(std::borrow::Cow::Borrowed(panel)),
             None => self.subtitle.into(),
@@ -79,6 +90,7 @@ impl<'a> From<&'a Colours> for Looks<'a> {
             tick: None,
             subtitle: None,
             dialogue: None,
+            director_note: None,
             colours,
             roughness: None,
             models: None,
@@ -92,6 +104,7 @@ impl<'a> From<&'a store::World> for Looks<'a> {
             tick: None,
             subtitle: None,
             dialogue: None,
+            director_note: None,
             colours: &w.colours,
             roughness: Some(&w.roughness),
             models: Some(&w.models),
@@ -134,10 +147,10 @@ mod style;
 mod subtitle;
 mod surfaces;
 mod window_input;
-pub use window_input::WindowInput;
+pub use window_input::{NoteKey, WindowInput};
 mod sound;
 
-pub use controls::clipped_caption;
+pub use controls::{MAX_NOTE_CHARS, clipped_caption};
 pub use film::Film;
 pub use play::{Game, Shown, key_name, local_window, play};
 pub use sound::stream::{Feed, Speaker, sound_pipe};

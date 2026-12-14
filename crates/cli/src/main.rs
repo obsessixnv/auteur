@@ -67,6 +67,14 @@ alone or with a timeline. Up and Down select, Enter answers, or click a
 reply. By default <name>.dialogue reads <name>.strings. Use --dialogue
 again when replaying a recording. --from and --trace work here too.
 
+In play, F8 pauses the game for a director note. Type, then Enter to
+save the text, game picture, exact snapshot and input so far under
+review/notes in this project. Escape or F8 cancels. See notes in a
+new review page or call notes and note ID over live or MCP.
+For a labelled test use --rehearse-notes <file> with one line per pause
+(TICK save TEXT or TICK cancel TEXT). --note-frames <new folder> also
+records the editor pictures during a rehearsal.
+
 look compares all numbered PNGs of a film, an MP4 or a still with the images
 and look.md in docs/look (or --against). It uses the local ffmpeg program.
 Review the pictures before supplying a scored written comparison with --review.

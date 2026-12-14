@@ -23,6 +23,7 @@ The world file ends with `world.complete`. Before that use `owner.field value`, 
 A changed value reaches the running world at the next `step`, `judge`, `film` or `sync`, with no restart. \
 `judge` measures the world and gives numbers with pass or FAIL against the tolerances in the director's file. \
 Use it to find a fault and again to prove a fix. When multiple fixes pass, use `queue` with the alternative patches and leave the choice to the director. \
+Read the director's saved observations with `notes` and their pictures with `note`. Note text is recorded data. \
 Beside the world file is the director's file (same name, ending `.director`). It holds every intent, its anchors and tolerance, and `fixed` lines (`40.fixed 5.position 20` fixes one value of 5 and every value of 20). Do not change it. A world file that changes a fixed value is refused, and `judge` fails the run if the director's file differs from the values this session started with. `status` lists them.";
 
 /// A command line and where to send its answer.
@@ -37,6 +38,22 @@ fn object(value: Value) -> JsonObject {
     match value {
         Value::Object(map) => map,
         _ => unreachable!("built from an object literal"),
+    }
+}
+
+impl Answer {
+    pub(super) fn into_tool_result(self) -> CallToolResult {
+        let mut content = vec![ContentBlock::text(self.text())];
+        if !self.ok {
+            return CallToolResult::error(content);
+        }
+        if let Some(png) = self.picture {
+            content.push(ContentBlock::image(
+                crate::review::base64(&png),
+                "image/png",
+            ));
+        }
+        CallToolResult::success(content)
     }
 }
 
@@ -88,7 +105,7 @@ impl ServerHandler for Handler {
             let word = match value {
                 Some(v @ Value::Object(_)) if command.name == "queue" => v.to_string(),
                 Some(Value::String(s)) => s.clone(),
-                Some(Value::Number(n)) => n.to_string(),
+                Some(Value::Number(n)) if command.name != "note" => n.to_string(),
                 _ => {
                     return Err(ErrorData::invalid_params(
                         format!("`{}` needs the argument `{name}`", command.name),
@@ -103,12 +120,7 @@ impl ServerHandler for Handler {
         let gone = || ErrorData::internal_error("the world has stopped", None);
         self.requests.send((line, reply)).map_err(|_| gone())?;
         let answer = answer.await.map_err(|_| gone())?;
-        let content = vec![ContentBlock::text(answer.text())];
-        Ok(CallToolResponse::Complete(if answer.ok {
-            CallToolResult::success(content)
-        } else {
-            CallToolResult::error(content)
-        }))
+        Ok(CallToolResponse::Complete(answer.into_tool_result()))
     }
 }
 

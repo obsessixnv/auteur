@@ -4,7 +4,7 @@ use kernel::{Fnv64, Result};
 use rmcp::serde_json::{self, Value, json};
 use std::{fs, io::Write, path::PathBuf};
 
-pub(super) fn root() -> Result<PathBuf> {
+pub(crate) fn root() -> Result<PathBuf> {
     let dir = std::env::current_dir()?;
     Ok(dir
         .ancestors()

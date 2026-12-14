@@ -63,6 +63,24 @@ td.pass { color: var(--pass); } td.fail { color: var(--fail); font-weight: 600; 
 .proposal summary { font-size: 13px; cursor: pointer; }
 .proposal p { margin: 4px 0; overflow-wrap: anywhere; }
 .proposal .receipt { font-size: 13px; color: var(--accent); }
+#captures { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr)); gap: 14px; align-items: start; }
+.note { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; min-width: 0; padding: 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; overflow-wrap: anywhere; }
+.note h3 { margin: 0; font: 600 16px var(--display); }
+.note .pill { color: var(--accent); }
+.note p { margin: 0; white-space: pre-wrap; }
+.note summary { cursor: pointer; color: var(--accent); font-size: 13px; }
+.note code { display: block; user-select: all; color: var(--ink); }
+.note details div { margin-top: 6px; }
+.photo { position: relative; padding: 0; border: 0; background: var(--stage); cursor: zoom-in; }
+.photo span { position: absolute; bottom: 8px; right: 8px; padding: 2px 8px; background: var(--panel); border-radius: 4px; font-size: 12px; }
+.photo img, #zoomPicture { display: block; width: 100%; }
+.photo img { border-radius: 5px; }
+#noteZoom { width: min(1120px, 92vw); max-width: 92vw; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--ink); }
+#noteZoom::backdrop { background: rgb(0 0 0 / 75%); }
+#noteZoom header { align-items: center; padding: 10px; }
+#zoomTitle { margin: 0 auto 0 0; }
+#noteZoom .scroll { max-height: 74vh; overflow: auto; overscroll-behavior: contain; }
+#zoomPicture.large { width: 200%; }
 .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; }
 .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; }
 @media (max-width: 720px) { .films, .cols { grid-template-columns: minmax(0, 1fr); } }
@@ -72,6 +90,7 @@ td.pass { color: var(--pass); } td.fail { color: var(--fail); font-weight: 600; 
   <header>
     <h1>Change Review</h1>
     <span class="meta">review <span class="mono" id="rid"></span> · <span id="span"></span></span>
+    <button class="meta" type="button" id="notesLink" hidden>Director notes</button>
     <button class="meta" type="button" id="queueLink" hidden>Decision queue</button>
     <a class="meta" href="#decision">Go to decision</a>
   </header>
@@ -103,6 +122,20 @@ td.pass { color: var(--pass); } td.fail { color: var(--fail); font-weight: 600; 
     </section>
   </div>
 
+  <section id="notes" hidden>
+    <h2 tabindex="-1" id="notesTitle">Director notes</h2>
+    <p class="meta">These pictures come from paused play. Jumping pauses both films at the nearest available tick. The inputs, view and world may differ. Notes never approve a film.</p>
+    <div id="captures"></div>
+    <dialog id="noteZoom" aria-labelledby="zoomTitle">
+      <header>
+        <h2 id="zoomTitle"></h2>
+        <button id="enlarge">Zoom 2×</button>
+        <button id="closeZoom" autofocus>Close</button>
+      </header>
+      <div class="scroll" tabindex="0"><img id="zoomPicture" alt=""></div>
+    </dialog>
+  </section>
+
   <section id="queue" hidden>
     <h2>Decision queue</h2>
     <p class="hint">Each option ran independently from the recorded tick. Choosing one saves your preference. The world and the film decision remain unchanged.</p>
@@ -125,14 +158,23 @@ const DATA = /*__REVIEW_DATA__*/null;
 (() => {
   const $ = (id) => document.getElementById(id);
   if (!DATA) { $("films").textContent = "This page has no film in it. Make one with: eng review <old world> <new world> --ticks N --out review.html"; return; }
+  // World labels, queue proposals and play notes can contain markup.
+  function add(parent, tag, text = "", style = "") {
+    const el = document.createElement(tag);
+    el.textContent = text;
+    el.className = style;
+    parent.appendChild(el);
+    return el;
+  }
+
   // ---- the two films: one drawn picture per kept tick, side by side ----
   const views = DATA.sides.map((side) => {
-    const box = document.createElement("div"); box.className = "film";
+    const box = add($("films"), "div", "", "film");
+    const bar = add(box, "div", "", "bar");
     const fails = side.verdicts.filter((v) => !v.pass).length;
-    box.innerHTML = `<div class="bar"><span class="name"></span><span class="pill ${fails ? "fail" : "pass"}">${side.verdicts.length - fails} pass, ${fails} fail</span></div><img alt="">`;
-    box.querySelector(".name").textContent = side.name;
-    $("films").appendChild(box);
-    const img = box.querySelector("img");
+    add(bar, "span", side.name, "name");
+    add(bar, "span", `${side.verdicts.length - fails} pass, ${fails} fail`, fails ? "pill fail" : "pill pass");
+    const img = add(box, "img");
     img.width = DATA.width; img.height = DATA.height;
     // Decode every picture once, so that playing does not wait for one.
     side.pictures.forEach((src) => { const i = new Image(); i.src = src; });
@@ -158,10 +200,16 @@ const DATA = /*__REVIEW_DATA__*/null;
 
   // ---- controls ----
   $("scrub").max = frames - 1; $("scrub").step = 1;
-  $("scrub").addEventListener("input", (e) => { at = Number(e.target.value); playing = false; $("play").textContent = "Play"; });
+  function seek(frame) {
+    playing = false;
+    $("play").textContent = "Play";
+    at = Math.max(0, Math.min(frames - 1, frame));
+    draw();
+  }
+  $("scrub").addEventListener("input", (e) => seek(Number(e.target.value)));
   $("play").textContent = playing ? "Pause" : "Play";
   $("play").addEventListener("click", () => { playing = !playing; $("play").textContent = playing ? "Pause" : "Play"; });
-  const stepBy = (d) => { at = Math.max(0, Math.min(frames - 1, Math.floor(at) + d)); playing = false; $("play").textContent = "Play"; };
+  const stepBy = (d) => seek(Math.floor(at) + d);
   $("back").addEventListener("click", () => stepBy(-1));
   $("forward").addEventListener("click", () => stepBy(1));
 
@@ -170,23 +218,82 @@ const DATA = /*__REVIEW_DATA__*/null;
   $("view").textContent = DATA.view;
   $("judged").textContent = DATA.judgeFrom ? `What the judges measured, ticks ${DATA.judgeFrom + 1} to ${DATA.ticks}` : "What the judges measured over the whole film";
   $("span").textContent = `${DATA.ticks} ticks, ${(DATA.ticks / DATA.ticksPerSecond).toFixed(1)} s of the world, both runs from tick 0`;
-  if (DATA.changes.length === 0) $("changes").innerHTML = "<li>No value differs between the two files.</li>";
-  for (const line of DATA.changes) { const li = document.createElement("li"); li.textContent = line; $("changes").appendChild(li); }
+  if (DATA.changes.length === 0) add($("changes"), "li", "No value differs between the two files.");
+  for (const line of DATA.changes) add($("changes"), "li", line);
   const key = (v) => `${v.judge} ${v.subject}`, table = $("judges");
   const keys = [...new Set(DATA.sides.flatMap((s) => s.verdicts.map(key)))];
-  const cell = (v) => { if (!v) return "<td>not there</td>"; const m = v.text.match(/: (.*?), tolerance/); return `<td class="${v.pass ? "pass" : "fail"}">${v.pass ? "pass" : "FAIL"} · ${m ? m[1] : ""}</td>`; };
-  table.innerHTML = `<tr><th>Judge</th>${DATA.sides.map((s) => `<th>${s.name}</th>`).join("")}<th>Tolerance</th></tr>` + keys.map((k) => {
-    const found = DATA.sides.map((s) => s.verdicts.find((v) => key(v) === k)), any = found.find(Boolean), tol = any.text.match(/tolerance ([^,]*)/);
-    return `<tr><td class="mono">${k}</td>${found.map(cell).join("")}<td>${tol ? tol[1] : ""}</td></tr>`; }).join("");
-  const local = location.hostname === "127.0.0.1" && location.pathname.startsWith(`/${DATA.id}/`);
-  // Proposal titles and changes come from the agent. Treat them as text.
-  function add(parent, tag, text = "", style = "") {
-    const el = document.createElement(tag);
-    el.textContent = text;
-    el.className = style;
-    parent.appendChild(el);
-    return el;
+  const header = add(table, "tr");
+  for (const label of ["Judge", ...DATA.sides.map(s => s.name), "Tolerance"]) add(header, "th", label);
+  for (const k of keys) {
+    const found = DATA.sides.map(s => s.verdicts.find(v => key(v) === k));
+    const tol = found.find(Boolean).text.match(/tolerance ([^,]*)/);
+    const row = add(table, "tr");
+    add(row, "td", k, "mono");
+    for (const v of found) {
+      if (!v) { add(row, "td", "not there"); continue; }
+      const m = v.text.match(/: (.*?), tolerance/);
+      add(row, "td", `${v.pass ? "pass" : "FAIL"} · ${m ? m[1] : ""}`, v.pass ? "pass" : "fail");
+    }
+    add(row, "td", tol ? tol[1] : "");
   }
+
+  // ---- notes from paused play, independent of the two films ----
+  if (DATA.notes?.length) {
+    $("notes").hidden = $("notesLink").hidden = false;
+    $("notesLink").textContent = `Director notes · ${DATA.notes.length}`;
+    $("notesLink").addEventListener("click", () => {
+      $("notesTitle").focus();
+      $("notes").scrollIntoView();
+    });
+    const zoom = $("noteZoom"), picture = $("zoomPicture");
+    function magnify(large) {
+      picture.className = large ? "large" : "";
+      $("enlarge").textContent = large ? "Fit" : "Zoom 2×";
+    }
+    $("enlarge").addEventListener("click", () => magnify(!picture.className));
+    $("closeZoom").addEventListener("click", () => zoom.close());
+    for (const note of DATA.notes) {
+      const card = add($("captures"), "article", "", "note");
+      const heading = add(card, "header");
+      add(heading, "h3", `Tick ${note.tick}`);
+      if (note.rehearsal) add(heading, "span", "Scripted rehearsal", "pill");
+      const photo = add(card, "button", "", "photo");
+      const img = add(photo, "img");
+      img.alt = `Paused play at tick ${note.tick}, view ${note.view}`;
+      img.loading = "lazy";
+      img.src = note.picture;
+      add(photo, "span", "Zoom");
+      photo.addEventListener("click", () => {
+        picture.src = note.picture;
+        picture.alt = $("zoomTitle").textContent = img.alt;
+        magnify(false);
+        zoom.showModal();
+      });
+      const text = add(card, "p", note.text);
+      text.dir = "auto";
+      add(card, "div", `View ${note.view} · ${note.mode} · hash ${note.hash}`, "meta mono");
+      add(card, "div", note.world, "meta mono");
+      const paths = add(card, "details");
+      add(paths, "summary", "Snapshot and input log");
+      for (const [label, value] of [["Snapshot", note.snapshot], ["Input log", note.inputs], ["Note ID", note.id]]) {
+        add(add(paths, "div", label, "meta"), "code", value, "mono");
+      }
+      if (note.tick > DATA.ticks) {
+        add(card, "div", `Outside this review · ticks 0–${DATA.ticks}`, "meta");
+        continue;
+      }
+      const frame = Math.min(frames - 1, Math.round(note.tick / DATA.every));
+      const tick = frame * DATA.every;
+      const label = tick === note.tick ? `Show film tick ${tick}` : `Nearest film picture · tick ${tick}`;
+      add(card, "button", label).addEventListener("click", () => {
+        seek(frame);
+        $("scrub").focus({preventScroll: true});
+        $("films").scrollIntoView();
+      });
+    }
+  }
+
+  const local = location.hostname === "127.0.0.1" && location.pathname.startsWith(`/${DATA.id}/`);
   function readings(parent, result, summary) {
     const more = add(parent, "details");
     add(more, "summary", summary);

@@ -8,6 +8,7 @@
 //! uses these commands to run the world and to measure it.
 
 pub mod mix;
+pub mod notes;
 mod queue;
 pub mod review;
 mod server;
@@ -85,6 +86,16 @@ pub const COMMANDS: &[Command] = &[
         about: "Draw a side-by-side review of the world file at session start and on disk now. Both films start at tick 0 with the same current rules and inputs, for 1 to 600 ticks. Returns a page, a local URL for the director and a review ID. The director alone decides. The running world stays as it was.",
     },
     Command {
+        name: "notes",
+        argument: None,
+        about: "List this world's saved director notes. Each JSON line gives the captured tick, hash, text and project-relative evidence paths. Reading notes leaves the session unchanged.",
+    },
+    Command {
+        name: "note",
+        argument: Some(("id", false)),
+        about: "Read a saved director note by its 16-digit hexadecimal ID from `notes`. Returns its metadata and evidence paths, plus the captured PNG over MCP. The final tick and hash are those of the running session.",
+    },
+    Command {
         name: "body",
         argument: Some(("id", true)),
         about: "Show position, rotation (quaternion x y z w), velocity and angular velocity of the body with this stable ID, as they are now.",
@@ -101,6 +112,8 @@ pub const COMMANDS: &[Command] = &[
 pub struct Answer {
     pub lines: Vec<String>,
     pub ok: bool,
+    /// Optional PNG accompanying the text over MCP.
+    picture: Option<Vec<u8>>,
 }
 
 impl Answer {
@@ -152,7 +165,8 @@ impl Session {
     /// if the command takes one.
     pub fn execute(&mut self, line: &str) -> Answer {
         let mut out = String::new();
-        let result = self.run(line, &mut out);
+        let mut picture = None;
+        let result = self.run(line, &mut out, &mut picture);
         let mut lines: Vec<String> = out.lines().map(str::to_string).collect();
         let ok = result.is_ok();
         lines.push(match result {
@@ -163,10 +177,10 @@ impl Session {
             ),
             Err(e) => format!("error {}", e.to_string().replace('\n', " ")),
         });
-        Answer { lines, ok }
+        Answer { lines, ok, picture }
     }
 
-    fn run(&mut self, line: &str, out: &mut String) -> Result<()> {
+    fn run(&mut self, line: &str, out: &mut String, picture: &mut Option<Vec<u8>>) -> Result<()> {
         let mut words = line.split_whitespace();
         let name = words.next().unwrap_or("");
         let command = COMMANDS
@@ -369,6 +383,10 @@ impl Session {
             "fork" => {
                 self.kernel = self.kernel.cold_fork();
                 self.mixer = mix::Mixer::default();
+            }
+            "notes" | "note" => {
+                let id = (name == "note").then_some(argument);
+                *picture = notes::command(&self.options.world, id, out)?;
             }
             "body" => {
                 let id = number()?;

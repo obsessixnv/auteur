@@ -27,6 +27,8 @@ pub struct Shown {
     pub subtitle: Option<String>,
     /// Visible dialogue, including the selected choice for this tick.
     pub dialogue: Option<store::dialogue::Panel>,
+    /// A director's unsaved draft while play is paused.
+    pub director_note: Option<String>,
     pub colours: Colours,
     pub roughness: store::Roughness,
     pub models: store::model::Models,
@@ -104,6 +106,7 @@ fn frame(world: &mut World) {
             tick: Some(shown.tick),
             subtitle: shown.subtitle.as_deref(),
             dialogue: shown.dialogue.as_ref(),
+            director_note: shown.director_note.as_deref(),
             colours: &shown.colours,
             roughness: Some(&shown.roughness),
             models: Some(&shown.models),
@@ -122,10 +125,14 @@ fn frame(world: &mut World) {
     });
     crate::sound::play(world, shown.sounds, shown.pcm);
     let mut windows = world.query_filtered::<&mut Window, With<PrimaryWindow>>();
-    if let Ok(mut window) = windows.single_mut(world)
-        && window.title != shown.title
-    {
-        window.title = shown.title;
+    if let Ok(mut window) = windows.single_mut(world) {
+        if window.title != shown.title {
+            window.title = shown.title;
+        }
+        let editing = shown.director_note.is_some();
+        if window.ime_enabled != editing {
+            window.ime_enabled = editing;
+        }
     }
 }
 

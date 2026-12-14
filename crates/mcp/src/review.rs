@@ -8,9 +8,11 @@
 
 mod choices;
 mod local;
+#[cfg(test)]
+mod tests;
 pub use choices::choose;
 pub(crate) use choices::{file_options, relative};
-mod record;
+pub(crate) mod record;
 
 pub(crate) use local::Listener;
 pub use record::decide;
@@ -20,15 +22,13 @@ use kernel::{Fnv64, InputLog, Kernel, Result};
 use render::{Renderer, View};
 use rmcp::serde_json::{Value, json};
 use script::RuleDir;
-use std::{
-    fmt::Write as _,
-    path::{Path, PathBuf},
-};
+use std::path::{Path, PathBuf};
 use store::World;
 
 const PAGE: &str = include_str!("../../../review/page.html");
 /// Where the data goes in the page.
 const SLOT: &str = "/*__REVIEW_DATA__*/null";
+const QUEUE_SLOT: &str = "/*__QUEUE__*/[]";
 
 pub struct Options<'a> {
     pub old: &'a Path,
@@ -44,21 +44,14 @@ pub struct Options<'a> {
     pub rules: Option<&'a Path>,
 }
 
-fn string(s: &str) -> String {
-    let mut out = String::from("\"");
-    for c in s.chars() {
-        match c {
-            '"' => out.push_str("\\\""),
-            '\\' => out.push_str("\\\\"),
-            '\n' => out.push_str("\\n"),
-            // The data sits inside a <script> element.
-            '<' => out.push_str("\\u003c"),
-            c if (c as u32) < 0x20 => write!(out, "\\u{:04x}", c as u32).unwrap(),
-            c => out.push(c),
-        }
-    }
-    out.push('"');
-    out
+/// Split the template before inserting any text. A note or world label may
+/// itself contain a slot, or a closing script tag inside a JSON string.
+fn fragment(data: &str, queue: &[Value]) -> Result<String> {
+    let (head, rest) = PAGE.split_once(SLOT).expect("review data slot");
+    let (middle, tail) = rest.split_once(QUEUE_SLOT).expect("decision queue slot");
+    let queue = rmcp::serde_json::to_string(queue)?;
+    let escape = |s: &str| s.replace('<', "\\u003c");
+    Ok([head, &escape(data), middle, &escape(&queue), tail].concat())
 }
 
 fn numbers(values: &[f32]) -> String {
@@ -67,7 +60,7 @@ fn numbers(values: &[f32]) -> String {
 }
 
 /// Bytes as base64, for a `data:` address.
-fn base64(bytes: &[u8]) -> String {
+pub(crate) fn base64(bytes: &[u8]) -> String {
     const LETTERS: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
     let mut out = String::with_capacity(bytes.len().div_ceil(3) * 4);
     for chunk in bytes.chunks(3) {
@@ -149,8 +142,8 @@ fn side(
     });
     let side = format!(
         "{{\"name\":{},\"file\":{},\"hash\":{},\"verdicts\":{},\"pictures\":[{}]}}",
-        string(name),
-        string(&file.display().to_string()),
+        details["name"],
+        details["file"],
         details["hash"],
         details["verdicts"],
         pictures.join(",")
@@ -226,7 +219,7 @@ pub fn page(o: &Options, old: &World, new: &World) -> Result<Page> {
     };
     let (before, left) = side("Before", o.old, old, view, &mut renderer, o, &mut rules)?;
     let (after, right) = side("After", o.new, new, view, &mut renderer, o, &mut rules)?;
-    let lines: Vec<String> = changes.iter().map(|c| string(&c.to_string())).collect();
+    let lines: Vec<String> = changes.iter().map(ToString::to_string).collect();
     // In the permanent record, preserve both complete lines so each
     // side is meaningful without parsing the compact arrow notation.
     let changes: Vec<Value> = changes
@@ -254,32 +247,28 @@ pub fn page(o: &Options, old: &World, new: &World) -> Result<Page> {
         "view": seen_from, "changes": changes, "sides": [left, right]
     });
     let id = record::id(&facts);
-    // Queue choices are independent of approval of this particular film.
+    // Paused play and queue choices are context, outside the film evidence.
+    let notes = crate::notes::for_review(o.old, o.new)?;
     let queue = choices::entries()?;
     let pending_choices = queue
         .iter()
         .filter(|v| v["choice"].is_null())
         .filter_map(|v| v["id"].as_str().map(str::to_owned))
         .collect();
-    let queue = rmcp::serde_json::to_string(&queue)?.replace('<', "\\u003c");
     let data = format!(
-        "{{\"id\":\"{id}\",\"ticks\":{},\"judgeFrom\":{},\"every\":{},\"ticksPerSecond\":{},\"width\":{},\"height\":{},\"view\":{},\"changes\":[{}],\"sides\":[{before},{after}]}}",
+        "{{\"id\":\"{id}\",\"ticks\":{},\"judgeFrom\":{},\"every\":{},\"ticksPerSecond\":{},\"width\":{},\"height\":{},\"view\":{},\"changes\":{},\"sides\":[{before},{after}],\"notes\":{}}}",
         o.ticks,
         o.judge_from,
         o.every,
         kernel::TICKS_PER_SECOND,
         size.width,
         size.height,
-        string(&seen_from),
-        lines.join(",")
-    );
-    assert_eq!(
-        PAGE.matches(SLOT).count(),
-        1,
-        "review/page.html has one data slot"
+        facts["view"],
+        rmcp::serde_json::to_string(&lines)?,
+        rmcp::serde_json::to_string(&notes)?,
     );
     Ok(Page {
-        fragment: PAGE.replace(SLOT, &data).replace("/*__QUEUE__*/[]", &queue),
+        fragment: fragment(&data, &queue)?,
         pending_choices,
         id,
         facts,

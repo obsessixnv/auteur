@@ -9,6 +9,9 @@ use kernel::{
 use std::{borrow::Cow, collections::BTreeMap};
 use store::dialogue::Panel;
 
+mod note;
+pub use note::MAX_NOTE_CHARS;
+
 pub(super) type Controls = BTreeMap<String, Control>;
 pub(super) type Ink = [f32; 4];
 
@@ -52,6 +55,7 @@ pub(super) enum Caption<'a> {
     Empty,
     Subtitle(Cow<'a, str>),
     Dialogue(Cow<'a, Panel>),
+    Note(Cow<'a, str>),
 }
 
 impl<'a> From<Option<&'a str>> for Caption<'a> {
@@ -73,6 +77,10 @@ impl Caption<'_> {
             Self::Dialogue(panel) => {
                 crate::dialogue::draw(canvas, &panel);
                 Caption::Dialogue(Cow::Owned(panel.into_owned()))
+            }
+            Self::Note(text) => {
+                note::draw(canvas, &text);
+                Caption::Note(Cow::Owned(text.into_owned()))
             }
             Self::Empty => Caption::Empty,
         }
@@ -109,6 +117,11 @@ impl Layer {
         caption: impl Into<Caption<'a>>,
     ) {
         let caption = caption.into();
+        let seen = if matches!(caption, Caption::Note(_)) {
+            &Controls::new()
+        } else {
+            seen
+        };
         let empty = seen.is_empty() && caption == Caption::Empty;
         if self.drawn.is_none() && empty {
             return;

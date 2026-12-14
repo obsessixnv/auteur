@@ -10,6 +10,7 @@
 mod audio;
 mod clock;
 mod controller;
+mod notes;
 mod together;
 
 pub use together::{host, join};
@@ -173,14 +174,23 @@ fn check_display() -> Result<()> {
 #[derive(Default)]
 struct Pace {
     start: Option<Instant>,
+    origin: u64,
     dropped: u64,
 }
 
 impl Pace {
+    // Resume with a new wall-clock origin. A minute spent typing contributes
+    // zero ticks, even on the first frame back or after a slow save.
+    fn hold(&mut self, done: u64) {
+        self.start = None;
+        self.origin = done;
+        self.dropped = 0;
+    }
+
     fn due(&mut self, done: u64, limit: Option<u64>) -> u64 {
         let start = *self.start.get_or_insert_with(Instant::now);
         let due = (start.elapsed().as_secs_f64() * kernel::TICKS_PER_SECOND as f64) as u64;
-        let behind = due.saturating_sub(done + self.dropped);
+        let behind = due.saturating_sub(done - self.origin + self.dropped);
         let run = behind
             .min(TICKS_PER_FRAME)
             .min(limit.map_or(u64::MAX, |l| l.saturating_sub(done)));
@@ -213,6 +223,7 @@ fn shown(
         labels: world.labels.clone(),
         subtitle: None,
         dialogue: None,
+        director_note: None,
         colours: world.colours.clone(),
         roughness: world.roughness.clone(),
         models: world.models.clone(),
@@ -225,8 +236,23 @@ fn shown(
 
 pub fn play(args: &Args) -> Result<()> {
     args.allow(&[
-        "rules", "inputs", "keys", "record", "for", "view", "size", "pad", "timeline", "from",
-        "trace", "audio", "render", "dialogue", "strings",
+        "rules",
+        "inputs",
+        "keys",
+        "record",
+        "for",
+        "view",
+        "size",
+        "pad",
+        "timeline",
+        "from",
+        "trace",
+        "audio",
+        "render",
+        "dialogue",
+        "strings",
+        "rehearse-notes",
+        "note-frames",
     ])?;
     let file = args.file()?;
     let world = store::load(&file)?;
@@ -243,14 +269,13 @@ pub fn play(args: &Args) -> Result<()> {
 
     let audio = audio::enabled(args, &world.sounds)?;
     let mut show = Playback::new(&world, args, view)?;
-    if let Some(duration) = limit {
-        show.end(duration)?;
-    }
+    let end = limit.map(|duration| show.end(duration)).transpose()?;
+    let mut notes = notes::Notebook::new(args, show.first, end, size, mode)?;
     let name = file.display().to_string();
     let played = Rc::new(RefCell::new(Played::default()));
     let result = played.clone();
-    let recording = args.opt("record").is_some();
-    let history = show.seek(recording.then_some(&mut result.borrow_mut().record))?;
+    // A note needs the input prefix even in a game without --record.
+    let history = show.seek(Some(&mut result.borrow_mut().record))?;
     let mut mixer = Mixer::default();
     let mut first = Vec::new();
     if audio {
@@ -267,11 +292,19 @@ pub fn play(args: &Args) -> Result<()> {
     let window = name.clone();
     let game = move |window_input: &mut render::WindowInput| -> Result<Option<render::Shown>> {
         let name = &window;
-        let done = show.session.kernel.tick() - show.first;
-        let ended = window_input.escape() || limit.is_some_and(|l| done >= l);
-        let mut pcm = std::mem::take(&mut first);
-        if !ended {
-            let run = pace.due(done, limit);
+        let now = show.session.kernel.tick();
+        let done = now - show.first;
+        let frozen = notes.read(window_input, now);
+        let ended = !frozen && (window_input.escape() || limit.is_some_and(|l| done >= l));
+        let mut pcm = if frozen {
+            Vec::new()
+        } else {
+            std::mem::take(&mut first)
+        };
+        if frozen {
+            pace.hold(done);
+        } else if !ended {
+            let run = pace.due(done, limit).min(notes.until(now));
             for _ in 0..run {
                 let tick = show.session.kernel.tick();
                 let mut input = show.session.inputs.at(tick);
@@ -279,7 +312,7 @@ pub fn play(args: &Args) -> Result<()> {
                 input.merge(&pad.input(&keys, window_input.shortcuts(typing)));
                 window_input.tick(&mut input, typing);
                 let mut played = result.borrow_mut();
-                let cues = show.advance(input, recording.then_some(&mut played.record))?;
+                let cues = show.advance(input, Some(&mut played.record))?;
                 if audio {
                     mixer.block(
                         tick + 1,
@@ -307,6 +340,13 @@ pub fn play(args: &Args) -> Result<()> {
         frame.view = show.view()?;
         frame.subtitle = show.subtitle().map(String::from);
         frame.dialogue = show.panel();
+        notes.show(
+            &world,
+            &mut frame,
+            &show.session.kernel,
+            &result.borrow().record,
+            frozen,
+        )?;
         frame.pcm = pcm;
         Ok(Some(frame))
     };

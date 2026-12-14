@@ -8,7 +8,7 @@ use crate::{
 use std::collections::BTreeSet;
 use store::dialogue::{MAX_CHOICES, MAX_LINE, MAX_REPLY, MAX_SPEAKER, base_letter, choice_rect};
 
-fn pixels(canvas: &Canvas, mut put: impl FnMut(usize, usize, u8, Ink)) {
+pub(super) fn pixels(canvas: &Canvas, mut put: impl FnMut(usize, usize, u8, Ink)) {
     let (quads, tail) = canvas.indices.as_chunks::<6>();
     assert!(tail.is_empty(), "a partial rectangle evades the ink check");
     for indices in quads {
@@ -31,7 +31,7 @@ fn alphabet() -> Vec<char> {
         .collect()
 }
 
-fn shape(c: char) -> BTreeSet<(usize, usize)> {
+pub(super) fn shape(c: char) -> BTreeSet<(usize, usize)> {
     let mut canvas = Canvas::default();
     draw_line(&mut canvas, &[Glyph::accented(c)], 0, 6, 1., INK);
     let mut mask = BTreeSet::new();
@@ -100,7 +100,7 @@ fn panel(seed: usize) -> Panel {
     }
 }
 
-fn contrast(a: Ink, b: Ink) -> f32 {
+pub(super) fn contrast(a: Ink, b: Ink) -> f32 {
     let luma = |[r, g, b, _]: Ink| 0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05;
     luma(a).max(luma(b)) / luma(a).min(luma(b))
 }

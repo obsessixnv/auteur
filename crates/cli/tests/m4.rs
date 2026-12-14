@@ -176,8 +176,8 @@ fn m4_the_judges_show_the_fault_and_prove_the_fix_over_mcp() {
     assert_eq!(
         names,
         [
-            "body", "film", "fork", "judge", "queue", "review", "snapshot", "status", "step",
-            "sync"
+            "body", "film", "fork", "judge", "note", "notes", "queue", "review", "snapshot",
+            "status", "step", "sync"
         ]
     );
 

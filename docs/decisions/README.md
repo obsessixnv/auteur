@@ -103,3 +103,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0097](0097-summit.md) | Check airborne running, a real gap, a high ledge, a slope and a push while the player walks. |
 | [0098](0098-light.md) | Light materials from the visible sky and compare six effects on the same view. |
 | [0099](0099-dialogue.md) | Store a conversation as a branching script with translated choices and consequences in the world. |
+| [0100](0100-play-notes.md) | Save an observation from a paused game with its picture and exact state for review and MCP. |

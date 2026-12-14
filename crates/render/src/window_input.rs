@@ -2,8 +2,9 @@
 //! Keep each primary press at the position it happened, and deliver it once.
 use bevy::{
     ecs::message::MessageCursor,
+    input::keyboard::KeyboardInput,
     prelude::*,
-    window::{PrimaryWindow, WindowEvent},
+    window::{Ime, PrimaryWindow, WindowEvent},
 };
 use kernel::{
     Input,
@@ -17,6 +18,17 @@ enum Edge {
     Text(i32),
 }
 
+/// Ordered editor input for one frame. Text uses the active keyboard
+/// layout and may produce several characters from one key press.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum NoteKey {
+    Toggle,
+    Cancel,
+    Enter,
+    Backspace,
+    Type(char),
+}
+
 #[derive(Default)]
 pub struct WindowInput {
     reader: MessageCursor<WindowEvent>,
@@ -25,6 +37,10 @@ pub struct WindowInput {
     edges: VecDeque<Edge>,
     cursor: Option<[i32; 2]>,
     down: bool,
+    note_keys: Vec<NoteKey>,
+    note_held: BTreeSet<String>,
+    note_mouse: bool,
+    toggle_down: bool,
 }
 
 fn point(pos: Vec2, w: f32, h: f32) -> Option<[i32; 2]> {
@@ -38,6 +54,9 @@ fn point(pos: Vec2, w: f32, h: f32) -> Option<[i32; 2]> {
 
 impl WindowInput {
     pub(crate) fn read(&mut self, world: &mut World) -> f32 {
+        // Network windows do not poll the editor. Its frame must never
+        // accumulate across reads like the game's zero-tick input queue.
+        self.note_keys.clear();
         self.keys = world
             .resource::<ButtonInput<KeyCode>>()
             .get_pressed()
@@ -55,10 +74,15 @@ impl WindowInput {
             self.event(event, w, h);
         }
         self.reader = reader;
+        self.toggle_down &= self.keys.iter().any(|key| key == "f8");
+        self.note_held.retain(|key| self.keys.contains(key));
+        self.keys.retain(|key| !self.note_held.contains(key));
         self.cursor = win.cursor_position().and_then(|pos| point(pos, w, h));
         self.down = world
             .resource::<ButtonInput<MouseButton>>()
             .pressed(MouseButton::Left);
+        self.note_mouse &= self.down;
+        self.down &= !self.note_mouse;
         w / h
     }
 
@@ -66,31 +90,89 @@ impl WindowInput {
         match event {
             WindowEvent::CursorMoved(e) => self.cursor = point(e.position, w, h),
             WindowEvent::CursorLeft(_) => self.cursor = None,
-            WindowEvent::MouseButtonInput(e)
-                if e.button == MouseButton::Left && e.state.is_pressed() =>
-            {
-                if let Some(pos) = self.cursor {
+            WindowEvent::MouseButtonInput(e) if e.button == MouseButton::Left => {
+                if !e.state.is_pressed() {
+                    self.note_mouse = false;
+                } else if !self.note_mouse
+                    && let Some(pos) = self.cursor
+                {
                     self.edges.push_back(Edge::Click(pos));
                 }
             }
-            WindowEvent::KeyboardInput(e) if e.state.is_pressed() => match e.key_code {
-                KeyCode::Backspace | KeyCode::NumpadBackspace => {
-                    self.edges.push_back(Edge::Text(-1))
-                }
-                KeyCode::Enter | KeyCode::NumpadEnter => self.edges.push_back(Edge::Text(-2)),
-                _ => {
-                    if let Some(text) = &e.text {
-                        self.edges.extend(
-                            text.chars()
-                                .filter(|c| !c.is_control())
-                                .map(|c| Edge::Text(c as i32)),
-                        );
-                    }
-                }
-            },
+            WindowEvent::KeyboardInput(e) => self.key(e),
+            WindowEvent::Ime(Ime::Commit { value, .. }) => self
+                .note_keys
+                .extend(value.chars().filter(|c| !c.is_control()).map(NoteKey::Type)),
             _ => {}
         }
         self.edges.truncate(256);
+    }
+
+    fn key(&mut self, e: &KeyboardInput) {
+        if !e.state.is_pressed() {
+            if e.key_code == KeyCode::F8 {
+                self.toggle_down = false;
+            }
+            if !self.note_held.is_empty() {
+                self.note_held.remove(&crate::key_name(e.key_code));
+            }
+            return;
+        }
+        // Repeat text and backspace while editing. After leaving the
+        // editor a repeat cannot type into a game field until key-up.
+        let game =
+            self.note_held.is_empty() || !self.note_held.contains(&crate::key_name(e.key_code));
+        let mut text = |code| {
+            if game {
+                self.edges.push_back(Edge::Text(code));
+            }
+        };
+        match e.key_code {
+            KeyCode::F8 => {
+                if !self.toggle_down && !e.repeat {
+                    self.note_keys.push(NoteKey::Toggle);
+                }
+                self.toggle_down = true;
+            }
+            KeyCode::Escape => {
+                if !e.repeat {
+                    self.note_keys.push(NoteKey::Cancel);
+                }
+            }
+            KeyCode::Backspace | KeyCode::NumpadBackspace => {
+                self.note_keys.push(NoteKey::Backspace);
+                text(-1);
+            }
+            KeyCode::Enter | KeyCode::NumpadEnter => {
+                if !e.repeat {
+                    self.note_keys.push(NoteKey::Enter);
+                }
+                text(-2);
+            }
+            _ => {
+                if let Some(s) = &e.text {
+                    for c in s.chars().filter(|c| !c.is_control()) {
+                        self.note_keys.push(NoteKey::Type(c));
+                        text(c as i32);
+                    }
+                }
+            }
+        }
+    }
+
+    /// Take this frame's ordered editor keys without disturbing the game.
+    pub fn note_keys(&mut self) -> Vec<NoteKey> {
+        std::mem::take(&mut self.note_keys)
+    }
+
+    /// Call on every editor frame, including opening and closing. Discard
+    /// pending game edges and silence held keys and clicks until release.
+    pub fn consume_note_keys(&mut self) {
+        self.note_keys.clear();
+        self.edges.clear();
+        self.note_held.extend(self.keys.drain(..));
+        self.note_mouse |= self.down;
+        self.down = false;
     }
 
     /// Transfer the latest held state and move all unread edges to the
@@ -269,3 +351,6 @@ mod tests {
         assert!(events.shortcuts(false).is_empty());
     }
 }
+
+#[cfg(test)]
+mod note_tests;

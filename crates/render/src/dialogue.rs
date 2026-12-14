@@ -6,24 +6,24 @@ use crate::{
 };
 use store::dialogue::{Panel, choice_rect};
 
-const NAVY: Ink = [0.007, 0.019, 0.035, 1.];
-const SLATE: Ink = [0.017, 0.046, 0.071, 1.];
-const IVORY: Ink = [1., 0.92, 0.76, 1.];
-const BRASS: Ink = [0.98, 0.57, 0.16, 1.];
-const RIM: Ink = [0.57, 0.34, 0.12, 1.];
-const VERMILION: Ink = [0.69, 0.055, 0.02, 1.];
-const SHADOW: Ink = [0.003, 0.008, 0.014, 1.];
+pub(super) const NAVY: Ink = [0.007, 0.019, 0.035, 1.];
+pub(super) const SLATE: Ink = [0.017, 0.046, 0.071, 1.];
+pub(super) const IVORY: Ink = [1., 0.92, 0.76, 1.];
+pub(super) const BRASS: Ink = [0.98, 0.57, 0.16, 1.];
+pub(super) const RIM: Ink = [0.57, 0.34, 0.12, 1.];
+pub(super) const VERMILION: Ink = [0.69, 0.055, 0.02, 1.];
+pub(super) const SHADOW: Ink = [0.003, 0.008, 0.014, 1.];
 
-const INSET: usize = 12;
-const PITCH: usize = 26;
+pub(super) const INSET: usize = 12;
+pub(super) const PITCH: usize = 26;
 const INDENT: usize = 30;
 
-fn typeset(s: &str) -> Vec<Glyph> {
+pub(super) fn typeset(s: &str) -> Vec<Glyph> {
     s.chars().map(Glyph::accented).collect()
 }
 
 // The sides of the enamel plate step in at the corners.
-fn plate(canvas: &mut Canvas, [x, y, w, h]: [usize; 4], z: f32, ink: Ink) {
+pub(super) fn plate(canvas: &mut Canvas, [x, y, w, h]: [usize; 4], z: f32, ink: Ink) {
     for (dx, dy, width, height) in [(0, 2, w, h - 4), (2, 0, w - 4, 2), (2, h - 2, w - 4, 2)] {
         canvas.rect(
             [
