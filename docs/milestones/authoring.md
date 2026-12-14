@@ -163,3 +163,9 @@ In a copy of Line Twelve, changing the log from a horn to two high bells previou
 ### Test combinations after coverage
 
 [Rehearsal](../../authoring/AGENT.md#rehearse-combinations-of-replies). Varying accepted answers 9, 10 and 11 of Line Twelve gave eight verified combinations. Four scored zero, two scored 100, one scored 250 and the control scored 300. Changing only the final answer first affected selection at picture 1,870 and changed the cue from chorus to solo at 1,871. On a modified game, a new rule returned the player to the wire on the Copper choice. The tool flagged the first unexpected answer at 10 and kept the Blue control. The MCP and CLI trials agreed on the alternative final hash.
+
+## 9 · Physical routes and recovery
+
+[Switchyard](../../games/switchyard/README.md) passed 11 recordings. Both campaigns scored 160 with zero bumps. The detour moved the parcel 30.8 cm sideways, with 1,176 supported and 882 walking samples. Following the prompts moved it 31.0 cm. Going straight hit the post on 74 samples and dropped the load. A smaller turn made contact on 46 samples but delivered. Disagreement and steering into the post both failed. The missed grip failed before reaching the post. The one-tick release and a partner brace both passed.
+
+The relocated Linux build matched 8,213 states across the two campaigns plus 7,542 after resuming. The extracted ZIP reached tick 115 in X11 without development tools on PATH and with audio off. On an RTX 3060, pictures 700–1,180 averaged 30.1 ms straight and 33.2 ms steering against a 40 ms mean budget. The worst frame took 4,176.8 ms. Chromium loaded the 390-object replay at picture 910, stepped forward and back to identical poses and switched between the camera and collision views. Player review, load times and boot movement remain open.
