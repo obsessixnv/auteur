@@ -1,0 +1,7 @@
+provider depot
+prompt goggles
+seed 14815408973
+scale 1
+triangles 12000
+cost 0
+# material source 01.recipe

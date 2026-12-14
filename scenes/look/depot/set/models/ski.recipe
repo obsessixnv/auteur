@@ -1,0 +1,7 @@
+provider depot
+prompt ski
+seed 55672683839
+scale 1
+triangles 12000
+cost 0
+# material source 01.recipe

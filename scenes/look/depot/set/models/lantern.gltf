@@ -1,0 +1,134 @@
+{
+  "asset": {
+    "version": "2.0"
+  },
+  "nodes": [
+    {
+      "mesh": 0
+    }
+  ],
+  "scenes": [
+    {
+      "nodes": [
+        0
+      ]
+    }
+  ],
+  "scene": 0,
+  "meshes": [
+    {
+      "primitives": [
+        {
+          "attributes": {
+            "POSITION": 0,
+            "NORMAL": 1,
+            "TEXCOORD_0": 2
+          },
+          "material": 0,
+          "indices": 3
+        }
+      ]
+    }
+  ],
+  "bufferViews": [
+    {
+      "buffer": 0,
+      "byteOffset": 0,
+      "byteLength": 67368
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 67368,
+      "byteLength": 67368
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 134736,
+      "byteLength": 44912
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 179648,
+      "byteLength": 27552
+    }
+  ],
+  "accessors": [
+    {
+      "bufferView": 0,
+      "type": "VEC3",
+      "count": 5614,
+      "componentType": 5126,
+      "min": [
+        -0.100795359,
+        0.003,
+        -0.079
+      ],
+      "max": [
+        0.100795359,
+        0.314,
+        0.081
+      ]
+    },
+    {
+      "bufferView": 1,
+      "type": "VEC3",
+      "count": 5614,
+      "componentType": 5126
+    },
+    {
+      "bufferView": 2,
+      "type": "VEC2",
+      "count": 5614,
+      "componentType": 5126
+    },
+    {
+      "bufferView": 3,
+      "type": "SCALAR",
+      "count": 13776,
+      "componentType": 5123
+    }
+  ],
+  "textures": [
+    {
+      "source": 0
+    },
+    {
+      "source": 1
+    },
+    {
+      "source": 2
+    }
+  ],
+  "images": [
+    {
+      "uri": "station.png"
+    },
+    {
+      "uri": "station-relief.png"
+    },
+    {
+      "uri": "station-finish.png"
+    }
+  ],
+  "materials": [
+    {
+      "pbrMetallicRoughness": {
+        "baseColorTexture": {
+          "index": 0
+        },
+        "metallicRoughnessTexture": {
+          "index": 2
+        }
+      },
+      "normalTexture": {
+        "index": 1
+      }
+    }
+  ],
+  "buffers": [
+    {
+      "byteLength": 207200,
+      "uri": "lantern.bin"
+    }
+  ]
+}

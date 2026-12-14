@@ -1,0 +1,6 @@
+provider depot
+prompt sample-gold
+seed 3601401148
+scale 1
+triangles 12000
+cost 0

@@ -1,0 +1,6 @@
+provider depot
+prompt sample-wood
+seed 3155931078
+scale 1
+triangles 12000
+cost 0

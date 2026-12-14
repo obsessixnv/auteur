@@ -1,0 +1,134 @@
+{
+  "asset": {
+    "version": "2.0"
+  },
+  "nodes": [
+    {
+      "mesh": 0
+    }
+  ],
+  "scenes": [
+    {
+      "nodes": [
+        0
+      ]
+    }
+  ],
+  "scene": 0,
+  "meshes": [
+    {
+      "primitives": [
+        {
+          "attributes": {
+            "POSITION": 0,
+            "NORMAL": 1,
+            "TEXCOORD_0": 2
+          },
+          "material": 0,
+          "indices": 3
+        }
+      ]
+    }
+  ],
+  "bufferViews": [
+    {
+      "buffer": 0,
+      "byteOffset": 0,
+      "byteLength": 97092
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 97092,
+      "byteLength": 97092
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 194184,
+      "byteLength": 64728
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 258912,
+      "byteLength": 41808
+    }
+  ],
+  "accessors": [
+    {
+      "bufferView": 0,
+      "type": "VEC3",
+      "count": 8091,
+      "componentType": 5126,
+      "min": [
+        -0.166582002,
+        -0.232997209,
+        -0.024
+      ],
+      "max": [
+        0.1725,
+        0.2395,
+        0.049
+      ]
+    },
+    {
+      "bufferView": 1,
+      "type": "VEC3",
+      "count": 8091,
+      "componentType": 5126
+    },
+    {
+      "bufferView": 2,
+      "type": "VEC2",
+      "count": 8091,
+      "componentType": 5126
+    },
+    {
+      "bufferView": 3,
+      "type": "SCALAR",
+      "count": 20904,
+      "componentType": 5123
+    }
+  ],
+  "textures": [
+    {
+      "source": 0
+    },
+    {
+      "source": 1
+    },
+    {
+      "source": 2
+    }
+  ],
+  "images": [
+    {
+      "uri": "station.png"
+    },
+    {
+      "uri": "station-relief.png"
+    },
+    {
+      "uri": "station-finish.png"
+    }
+  ],
+  "materials": [
+    {
+      "pbrMetallicRoughness": {
+        "baseColorTexture": {
+          "index": 0
+        },
+        "metallicRoughnessTexture": {
+          "index": 2
+        }
+      },
+      "normalTexture": {
+        "index": 1
+      }
+    }
+  ],
+  "buffers": [
+    {
+      "byteLength": 300720,
+      "uri": "rope.bin"
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+provider depot
+prompt camera
+seed 37019686168
+scale 1
+triangles 12000
+cost 0
+# material source 01.recipe

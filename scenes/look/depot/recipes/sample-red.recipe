@@ -1,0 +1,6 @@
+provider depot
+prompt sample-red
+seed 58785927170
+scale 1
+triangles 12000
+cost 0

@@ -1,0 +1,6 @@
+provider depot
+prompt sample-black
+seed 33988506966
+scale 1
+triangles 12000
+cost 0

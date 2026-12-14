@@ -1,0 +1,7 @@
+provider depot
+prompt telephone
+seed 30930314517
+scale 1
+triangles 12000
+cost 0
+# material source 01.recipe

@@ -1,0 +1,2 @@
+# The first kilobytes of a packed vertex buffer need not contain a zero.
+set/models/*.bin binary

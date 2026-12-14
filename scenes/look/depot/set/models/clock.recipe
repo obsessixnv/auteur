@@ -1,0 +1,7 @@
+provider depot
+prompt clock
+seed 58008858531
+scale 1
+triangles 12000
+cost 0
+# material source 01.recipe

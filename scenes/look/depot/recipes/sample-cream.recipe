@@ -1,0 +1,6 @@
+provider depot
+prompt sample-cream
+seed 26377892406
+scale 1
+triangles 12000
+cost 0

@@ -1,0 +1,7 @@
+provider depot
+prompt firstaid
+seed 59060549732
+scale 1
+triangles 12000
+cost 0
+# material source 01.recipe
