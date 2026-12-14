@@ -42,13 +42,32 @@ rule("spring", w=>{
   // vertical velocity abruptly and must not fire a second extension.
   const bias=time>69?g("p1_fold"):cap(g("sink")*(g("touch")-landing),-.28,.24);
   if(time===69)w.set("p1_fold",bias);
+  // A low trajectory can carry the feet well ahead of the mass.
+  // Read that overshoot before reaching down, and draw the legs back
+  // under the body. The last part of the correction eases out on load.
+  let beyond=g("p1_reach");
+  if(time===64){
+    const feet=.5*(w.body(22)!.position.z+w.body(32)!.position.z);
+    const over=feet-(pelvis.position.z+mass/70);
+    beyond=cap((over-.012)/.015,0,1.3)*ease((.988-landing)/.01);
+    w.set("p1_reach",beyond);
+  }
+  const redirect=beyond*ease((time-64)/5)*ease((82-time)/11);
   const fold=bias*ease((time-56)/7)*ease((78-time)/8);
-  const knee=fold+cushion+mix(mix(mix(k*prep,g("extend"),extend),g("tuck"),collect),g("plant"),reach)*(1-rest);
-  const tilt=mix(mix(mix(lean*prep,g("lunge"),extend),g("brace"),collect),g("flick"),reach)*(1-rest);
-  const ahead=mix(mix(g("shift")*prep,g("shear"),extend),g("catch"),collect)*(1-reach);
+  // Absorb a late catch. The hips can sink while the chest is
+  // already leaning back. Let the body rise more slowly in that case.
+  let sag=g("p1_sag");
+  if(time===76){
+    sag=cap((.918-pelvis.position.y)/.022,0,1.42);
+    w.set("p1_sag",sag);
+  }
+  const save=sag*ease((time-79)/9)*ease((112-time)/20);
+  const knee=g("stay")*save+g("flexion")*redirect+fold+cushion+mix(mix(mix(k*prep,g("extend"),extend),g("tuck"),collect),g("plant"),reach)*(1-rest);
+  const tilt=save*g("ahead")+redirect*g("upright")+mix(mix(mix(lean*prep,g("lunge"),extend),g("brace"),collect),g("flick"),reach)*(1-rest);
+  const ahead=redirect*g("under")+mix(mix(g("shift")*prep,g("shear"),extend),g("catch"),collect)*(1-reach);
   const toe=mix(g("toe")*ease((launch-.25)/.75),0,collect);
   const s=knee/2+ahead;
-  const arm=mix(g("back")*prep,g("pull"),ease((time-g("pre")+g("early"))/(g("drive")+g("early"))))*(1-reach);
+  const arm=save*g("swing")+mix(g("back")*prep,g("pull"),ease((time-g("pre")+g("early"))/(g("drive")+g("early"))))*(1-reach);
   const up=rotate(pelvis.rotation,v(0,1,0));
   const balance=(g("pitch")*(up.z-tilt)+g("rate")*pelvis.angularVelocity.x)*(1-collect+reach);
   // Absorb the residual swing over the newly planted pair. These
@@ -71,11 +90,11 @@ rule("spring", w=>{
   }
   for (const id of [50,60]) {
     w.ballMotor(id,qx(hip));
-    w.motor(id+1,knee);
-    w.ballMotor(id+2,mul(steady,qx(cap(ankle,-.88,.88))));
+    w.motor(id+1,cap(knee,-.05,2.44));
+    w.ballMotor(id+2,mul(steady,qx(cap(ankle+redirect*g("pivot"),-.88,.88))));
     w.motor(id+3,cap(arm,-2.8,1.28));
     w.motor(id+4,-.17*prep*(1-rest));
   }
-  w.motor(40,0);
+  w.motor(40,cap(g("waist")*save,-.38,.38));
   w.motor(41,-.5*tilt);
 });

@@ -186,4 +186,14 @@ value.window 10.173975
 value.sink 11.687585
 value.touch 0.980744
 value.p1_fold 0
+value.p1_reach 0
+value.flexion -0.070692
+value.under 0.020081
+value.upright 0.00927
+value.pivot 0.011176
+value.p1_sag 0
+value.stay 0.102802
+value.ahead -0.014696
+value.swing -0.171397
+value.waist 0.206451
 world.complete

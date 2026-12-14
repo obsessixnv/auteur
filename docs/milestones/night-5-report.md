@@ -38,6 +38,7 @@ Limit of 40 jobs across connected services. Used 0. Local code builds and their 
 | Local | C1 | `fixture` | 99 meshes with 61 generated maps, zero cost | [Three Alpine scenes](../../scenes/look/) |
 | Local | D1 | `fixture` and Python | Nine prop meshes and two sounds for First Lift, zero cost | [Models](../../scenes/body/post/models/) and [music](../../scenes/body/post/music.py) |
 | Local | E1 | `fixture` and Python | 24 bell tower meshes, nine maps and twelve recordings, zero cost | [Sonnenpass](../../scenes/echo/README.md#local-recipes) |
+| Local | A2 | `fixture` and Python | Six timber decks and eighteen texture maps, zero cost | [Board recipes](../../scenes/body/summit/piste.py) |
 
 ## Waiting for the director
 
@@ -239,3 +240,15 @@ speed and alters its next step. These results cover level ground
 and straight travel. [0097](../decisions/0097-summit.md) remains
 provisional, chosen unattended. Use helm without the extra balance
 response to undo. No director action needed.
+
+**A2, landing.** [The revised jump](night-5/summit/gap.md)
+held 41/41 single jumps and 20/20 double jumps. The ankles and
+knees absorb a low landing after the controller measures the
+approach. *Does the character really cross the opening in the air?*
+Both feet lost contact for 26 ticks in each single jump. The
+centre of mass crossed from one bank to the other under measured
+gravity of −9.81 m/s². [Film](night-5/films/jump.mp4) at 720p,
+37.5 ms mean. The optional decks left all 28,685 states unchanged
+over 40 runs. [0097](../decisions/0097-summit.md) is provisional,
+chosen unattended. Use helm and omit the painted boards to undo.
+No director action needed.

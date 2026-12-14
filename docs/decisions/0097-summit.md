@@ -133,3 +133,23 @@ tests. For the gap, also run
 `python3 -B docs/milestones/night-5/summit/repeat.py`. The two
 presses use the same body in a single run, with a second landing
 on the far deck.
+
+## Catch a landing and print the boards
+
+The [jump](../../scenes/body/summit/gap/rules/bank.ts) starts from
+a standing press. Plan the leg extension from the centre of mass,
+velocity and expected flight height. Ease the reach back if the
+shoes travel too far ahead. On a deep landing, allow more time to
+rise, with a matching arm swing. These are bounded motor goals on
+the standard joints. The controller remembers the approach and the
+compression through contact. The jump and the uphill gait still have
+separate play entries. No air steering. Undo by loading helm.
+
+The optional [workshop](../../scenes/body/summit/piste.py) uses the
+existing offline mesh and texture writers from the tarn scene. Print
+a timber finish with direction arrows and a striped edge on the
+existing boards. Generate a local recipe for each mesh with the seed,
+prompt, zero cost and provider `fixture`. Use the original world to
+undo. The [comparison](../milestones/night-5/summit/paint.py) checks
+the actual output world before comparing all exposed states with and
+without paint for twenty different starts per course.

@@ -7,12 +7,29 @@ from measure import score
 
 
 def check(name,root,jobs,fresh=False):
-    print(name, "boards", geometry(name),flush=True)
     boards=geometry(name)
+    print(name, "boards", boards,flush=True)
     seeds=range(68261,68281) if fresh else SEEDS
-    trials=[stage(name,seed,root,fresh and name in ('sprint','ascent')) for seed in seeds]
+    # If two random holds coincide, retain both origins. Add another
+    # seed until we have twenty different requests as well.
+    primary={}
+    extra=[]
+    seed=seeds.start
+    while len(primary)<len(SEEDS):
+        demand(seed<seeds.stop+len(SEEDS),"not enough distinct inputs")
+        t=stage(name,seed,root,fresh and name in ("sprint","ascent"))
+        log=(t.path/"play.log").read_bytes()
+        if log in primary:
+            extra.append(t)
+            print("also replay",t.seed,"same requests as",primary[log].seed)
+        else:
+            primary[log]=t
+        seed+=1
+    trials=list(primary.values())
     demand(len({t.origin for t in trials})==len(SEEDS),"not distinct starts")
     demand(len({(t.path/"play.log").read_bytes() for t in trials})==len(SEEDS),"not distinct inputs")
+    trials.extend(extra)
+    demand(len({t.origin for t in trials})==len(trials),"duplicate extra start")
     results=observe(trials,jobs=jobs)
     silent=observe(trials,"idle",jobs)
     paired=observe(trials,"no-load",jobs) if name=="shove" else {}
