@@ -1,0 +1,37 @@
+--- a/scenes/last-post/rules/freight.ts
++++ b/scenes/last-post/rules/freight.ts
+@@ -45 +45,15 @@
+-  const local={...w,tick:clock};
++  // Steady the parcel on the forearms. A trailing load needs the
++  // fingertips slightly lower than the elbows. Restore level as the
++  // parcel rolls forward, before it can slide over the wrists.
++  let elbows=0;
++  for(const id of [24,34,124,134]) {
++    const forearm=w.body(id)!;
++    elbows+=(forearm.position.z+rotate(forearm.rotation,v(0,.17,0)).z)/4;
++  }
++  const span=box.position.z-elbows;
++  const travel=ease((clock-205)/72)*ease((finish+124-clock)/85);
++  const tilt=travel*cap((.226-span)*2.35,-.055,.122);
++  const local={...w,tick:clock,value:(key:string)=>
++    key==="trim" ? val(key)+tilt :
++    key==="reach" && clock<ready ? .505 :
++    key==="support_z" ? mix(val(key),.189,travel) : val(key)};
+@@ -47,0 +62,3 @@
++    // Allow room for the leading knee to bend on landing.
++    const walking=ease((clock-ready+64)/56)*ease((finish+54-clock)/54);
++    posture.length-=.011*walking;
+--- a/scenes/body/footwork.ts
++++ b/scenes/body/footwork.ts
+@@ -151 +151,3 @@
+-    const grip=stanceGrip*(planted?1:1-lift);
++    const landing=burden && live!==undefined && !planted && !parked(i)
++        ? ease((phase-.48)/.25)*ease((1-f)/.14) : 0;
++    const grip=stanceGrip*(planted?1:1-lift)*(1-.75*landing);
+@@ -155,0 +158,6 @@
++    // Brake a loaded swing before touchdown. Allow the boot to
++    // settle on its actual support as weight transfers to that leg.
++    if(landing) {
++      dx-=landing*cap(foot.velocity.x*.007,-.009,.009);
++      dz-=landing*cap(foot.velocity.z*.007,-.012,.012);
++    }

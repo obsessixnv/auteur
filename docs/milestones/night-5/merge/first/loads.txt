@@ -1,0 +1,29 @@
+t1
+seed   obs   err  support  strict  loadgap   high   slip top    total  foot  duration stage  reason
+02 1627   -12 fail fail    0.050 101.25 354.10  28.01 1077.38 132 64 1152 tick 434 cargo dropped and rose again tick 434 cargo dropped and rose again
+03 1738   -12 fail fail    0.054  91.50 116.21  16.95 560.94 132 152 889 tick 502 cargo dropped and rose again tick 502 cargo dropped and rose again
+17 1586   -12 fail fail    0.069  91.74 109.53  18.73 640.95 22 65 669 tick 437 cargo dropped and rose again tick 437 cargo dropped and rose again
+t2
+seed   obs   err  support  strict  loadgap   high   slip top    total  foot  duration stage  reason
+02 1641    +2 pass pass    0.054 131.89  78.57  10.79 565.64 22 59 762 - -
+03 1751    +1 pass fail    0.053 131.38  84.40  11.27 563.30 22 60 849 - tick 1728 contact 123
+09 1558    +0 pass pass    0.054 131.39  80.00  10.29 574.90 22 60 497 - -
+17 1598    +0 pass pass    0.052 131.06  68.70   9.40 589.35 22 59 586 - -
+t3
+seed   obs   err  support  strict  loadgap   high   slip top    total  foot  duration stage  reason
+02 1571   -68 fail fail 3838.838 126.51 369.38  33.75 1366.09 122 66 756 tick 1057 cargo dropped and rose again tick 1413 contact 133
+03 1002  -748 fail fail    0.064 127.00 297.71  28.23 693.99 32 67 623 tick 989 premature drop to 1.1781 m tick 989 premature drop to 1.1781 m
+09 1169  -389 fail fail    0.059 127.67 384.73  37.22 1243.28 122 65 669 tick 1108 cargo dropped and rose again tick 1108 cargo dropped and rose again
+17 1063  -535 fail fail    0.076 120.70 439.91  37.97 949.35 32 67 799 tick 930 cargo dropped and rose again tick 930 cargo dropped and rose again
+t4
+seed   obs   err  support  strict  loadgap   high   slip top    total  foot  duration stage  reason
+02 1640    +1 pass pass    0.058 126.42 110.39  18.70 747.91 22 64 1021 - -
+03 1751    +1 pass pass    0.054 125.36 123.95  16.53 713.51 132 65 624 - -
+09 1559    +1 pass pass    0.058 125.70 132.58  15.65 716.06 132 65 712 - -
+17 1599    +1 pass pass    0.054 126.15 122.30  18.14 750.18 22 64 845 - -
+t5
+seed   obs   err  support  strict  loadgap   high   slip top    total  foot  duration stage  reason
+02 1639    +0 pass pass    0.056 112.01  67.33  13.51 565.47 32 64 802 - -
+03 1750    +0 pass pass    0.066 112.72  75.07  12.15 495.18 132 60 805 - -
+09 1558    +0 pass pass    0.074 111.95  85.00   9.51 519.56 132 60 717 - -
+17 1597    -1 pass pass    0.054 112.69  70.73  16.77 485.77 122 64 1198 - -

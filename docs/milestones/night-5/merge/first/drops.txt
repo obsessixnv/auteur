@@ -1,0 +1,46 @@
+metrics-0.txt
+680 observed, 12 failed, 167 bad ticks
+single rope 99929 ticks 120 136 worst 6.595e-05 0.06910273 0.39703863 0.07126998
+single snowshoe 99916 ticks 120 121 worst 3.444e-05 0.03165202 0.17518926 0.01424328
+single snowshoe 99928 ticks 120 180 worst 1.084e-05 0.02600392 0.14433311 0
+group bedroll 99915 ticks 120 134 worst 3.626e-05 0.17569861 0.68774282 0
+group bedroll 99928 ticks 120 129 worst 6.188e-05 0.15604088 0.50075589 0
+group clock 99915 ticks 120 145 worst 3.361e-05 0.13248224 0.77773187 0
+group rope 99923 ticks 120 122 worst 4.169e-05 0.03068623 0.17999405 0
+group rope 99929 ticks 120 145 worst 5.699e-05 0.09536622 0.54963406 0
+group rope 99916 ticks 121 121 worst 2.981e-05 0.01404707 0.05889929 0
+group snowshoe 99916 ticks 120 132 worst 4.508e-05 0.10636085 0.59115268 0
+group snowshoe 99928 ticks 120 125 worst 6.329e-05 0.06652424 0.36741774 0
+group snowshoe 99914 ticks 121 121 worst 3.345e-05 0.02883711 0.16687962 0
+worst [7.216537754926172e-05, 0.17569861477868573, 0.7777318747356, 0.07126998027809563]
+metrics-1.txt
+680 observed, 0 failed, 0 bad ticks
+worst [7.216537754926172e-05, 4.2706435068850217e-05, 0.00036515599676934554, 0]
+box2-metrics.txt
+680 observed, 2 failed, 20 bad ticks
+group bedroll 99915 ticks 120 129 worst 3.859e-05 0.18563641 0.61531839 0
+group bedroll 99928 ticks 120 129 worst 6.188e-05 0.15604088 0.50075589 0
+worst [7.216537754926172e-05, 0.18563641480082674, 0.6153183909785882, 0.00010185165683851238]
+box3-metrics.txt
+680 observed, 0 failed, 0 bad ticks
+worst [7.216537754926172e-05, 4.2706435068850217e-05, 0.00036515599676934554, 1.315902732019186e-05]
+metrics-4.txt
+680 observed, 1 failed, 3 bad ticks
+group clock 99915 ticks 120 122 worst 3.237e-05 0.05875955 0.34550644 0
+worst [7.216537754926172e-05, 0.05875954618690751, 0.34550644283265775, 3.139554108403875e-05]
+metrics-5.txt
+680 observed, 1 failed, 2 bad ticks
+group clock 99915 ticks 120 121 worst 3.702e-05 0.01723783 0.0936186 0
+worst [7.216537754926172e-05, 0.017237829053353276, 0.09361860146513847, 1.5011995203322689e-05]
+assertion `left == right` failed: trace mismatched scenes/m1_chaos.scene
+  left: "370 486c6933d34802db"
+ right: "370 c7f166a90d09afd6"
+--
+assertion `left == right` failed: trace mismatched scenes/m1_chaos.scene
+  left: "315 4443cce3063964d0"
+ right: "315 ccd2be7a61573a71"
+1 changed final hashes 10 of 30 ['bedroll', 'binoculars', 'boot', 'clock', 'goggles', 'radio', 'ski', 'snowshoe', 'soda', 'suitcase']
+2 changed final hashes 4 of 30 ['churn', 'espresso', 'goggles', 'radio']
+3 changed final hashes 4 of 30 ['binoculars', 'goggles', 'radio', 'rope']
+4 changed final hashes 0 of 30 []
+5 changed final hashes 0 of 30 []

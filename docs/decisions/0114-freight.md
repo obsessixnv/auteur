@@ -35,3 +35,16 @@ bell performances retain their original rules.
 Undo by selecting another level list or omitting the freight and
 tower scenes. The shared lift and bell functions remain ordinary
 author code. There is no new dependency.
+
+## Test corrections against a handoff as well as a carry
+
+**provisional, chosen unattended**
+
+Use the existing cargo observer to diagnose individual contacts on
+the recorded approaches before paying for the complete two-player
+routes. Keep the rule actions, shared timing, reach, body dimensions
+and force limits. Check the original handoff tick as well as contact
+with the four forearms and the worst plant of either walker.
+[Five experiments](../milestones/night-5/merge/first/README.md)
+failed. Discard these local copies of the rule and footwork to undo.
+The two full route and load checks remain required for a pass.

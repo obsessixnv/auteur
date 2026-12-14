@@ -349,3 +349,18 @@ The final two experiments used a one-tick prediction of the
 capture point around each planned support. The last kept part
 of the braking correction through touchdown. It improved the
 loaded sole counts and introduced new falls. Retain the old rule.
+
+## Keep the boot clear while changing speed
+
+**provisional, chosen unattended**
+
+While braking or accelerating again, adjust the free shoe's arc and
+retain part of the predicted support correction until it carries
+weight. Try changing where in the stride a new request can take
+effect. Use the measured rate of turning to level a boot on descent.
+Tune with short, separate probes, then rerun the entire 161-start
+test to expose changes in standing, turning and partial stick motion.
+Keep the original height, distance, speed, flight, rest and planted
+shoe requirements and require independent replay before acceptance.
+[First retest](../milestones/night-5/merge/first/README.md). Discard
+the local copies of the sprint rule and its gain values to undo.

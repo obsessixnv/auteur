@@ -1,0 +1,5 @@
+M1 (601) and depot (30 x 181). Require every hash at its original tick.
+Trial 4
+read 6031 states
+Trial 5
+read 6031 states

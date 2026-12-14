@@ -1355,3 +1355,21 @@ python3 -B docs/milestones/night-5/merge/seated.py target/waves
 [0108](../decisions/0108-seated.md) is provisional, chosen unattended.
 Restore the seated wave in `onBench` from `f0471bc` to undo. No new
 dependency, generation job or director action.
+
+### First correction round · Three checks still red
+
+**A2, B4 stress test and E4.** [Measurements, objections and
+commands](night-5/merge/first/README.md). Each reached five failed
+corrections. Keep the failed versions out of the running game. The
+fastest way to reduce skids still lost balance on the final release.
+At best, 149/161 sprint cases held. The original drops missed 167
+ticks on 12 of 680 landings. Reducing this to two ticks on one
+clock still fails. On the fifth carry attempt 4/4 diagnostic pairs
+held the load on their forearms, but one boot moved 85 mm on a
+single plant and one delivery ended a tick early.
+
+[0097](../decisions/0097-summit.md), [0106](../decisions/0106-depot.md)
+and [0114](../decisions/0114-freight.md) are provisional, chosen
+unattended. Discard the sprint, rolling resistance or freight
+experiment respectively to undo. No change to those production
+modules in this round. No new dependency or asset job.

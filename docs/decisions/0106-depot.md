@@ -66,3 +66,18 @@ and identical judge pictures between rebuilds of the same style.
 Undo by selecting [Sonnenpass](../../scenes/look/depot/style.txt).
 To remove the new compiler and hard goods as well, restore the depot
 at `11f8401`. No new dependencies.
+
+## Retest resting motion before merging
+
+**provisional, chosen unattended**
+
+Try to account for the contact patch resisting a long rocking motion.
+A slow body balancing on one edge should still tip when the vertical
+line through its centre of mass misses that edge. Keep the line of
+support independent of which model is drawn. Reject a solver that
+alters the original recorded chaos or depot traces, slows a body in
+free flight, or just hides the velocity of an unstable sleeping body.
+[Five experiments](../milestones/night-5/merge/first/README.md)
+failed, including one that moved the last bad tick to 121. Discard
+the experimental contact module to undo. No dependency or change to
+the shipping solver in this round.
