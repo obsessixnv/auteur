@@ -219,3 +219,5 @@ Repeating the earlier Counterstep comparison reproduced all 642 PNGs and both WA
 ### Maps from project extensions
 
 [Overlay guide](../extension-tools.md#draw-recorded-values-on-a-map). Changing Switchback's reward and cue at the first bell changed both observations at picture 208. The stamp switched from waiting to ready at 248. Both runs still won. CLI and MCP returned the same evidence. Invalid body, state, link, field, picture and input changes were rejected. A browser test switched between saved and current recordings, jumped to the changed sound, advanced and reversed by event and checked widths down to 320 px. Coordinates come from the current stage file.
+
+Map follow-up. A campaign that revisits one stage exposed a gap in event navigation. Leaving the stage first at 4 in one version and at 8 in the other, then returning at 10, now yields markers 0, 4, 8 and 10. The comparison rejects an unequal recording duration and a source edit between the two runs. Three new cases and the original map test passed together. Browser checks switched revisions at both departures and stepped to the return and back.

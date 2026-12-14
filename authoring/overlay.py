@@ -4,9 +4,9 @@ from pathlib import Path
 
 from .evidence import frames, timeline_cues
 from .index import lines
-from .project import name, require
+from .project import inventory, name, require
 from .story import panels
-from .trace import recorded
+from .trace import fingerprint, recorded
 
 
 def catalog(game):
@@ -83,14 +83,25 @@ def observe(game,case,spec,baseline):
                                          panel=words.get((row["level"],row.get("dialogue"))),
                                          entry=row["local"]==0)
         require(samples,"Stage never visited in this recording")
-        return dict(stamp=info["stamp"],result=info["result"]["result"],samples=samples)
+        require(row["tick"]==source.cases[case]["ticks"],"Incomplete trace")
+        return dict(stamp=info["stamp"],result=info["result"]["result"],samples=samples,ticks=row["tick"])
 
 
-def compare_rows(left,right):
+def compare_rows(left,right,*,include_entry=True):
     if left is None or right is None:
         return ["presence"]
     return ([k for k,v in left["values"].items() if v!=right["values"][k]]+
-            [k for k in ("sounds","subtitle","dialogue","panel","entry") if left[k]!=right[k]])
+            [k for k in ("sounds","subtitle","dialogue","panel") if left[k]!=right[k]]+
+            (["entry"] if include_entry and left["entry"]!=right["entry"] else []))
+
+
+def event_at(samples,t):
+    # When one run leaves the stage, retain the first gap in the other run's clock.
+    # An entry is an event only on arrival, not again when its flag clears.
+    row,previous = samples.get(t),samples.get(t-1)
+    if row is None:
+        return previous is not None
+    return row["entry"] or row["sounds"] or compare_rows(previous,row,include_entry=False)
 
 
 def overlay(game,key,case=None,at=None,baseline=None,out=None):
@@ -103,6 +114,9 @@ def overlay(game,key,case=None,at=None,baseline=None,out=None):
     if baseline is not None:
         old = observe(game,case,spec,baseline)
         require(old["stamp"]["inputs"]==now["stamp"]["inputs"],"Changed recording. Use matching inputs.")
+        require(old["ticks"]==now["ticks"],"Use recordings with the same tick count")
+        require(old["stamp"]["engine"]==now["stamp"]["engine"],"Engine changed between recordings")
+        require(fingerprint(inventory(game.root))==now["stamp"]["source"],"Source changed between recordings")
     current = now["samples"]
     prior = old["samples"] if old else {}
     ticks = sorted(current.keys()|prior.keys())
@@ -123,8 +137,7 @@ def overlay(game,key,case=None,at=None,baseline=None,out=None):
             changed += bool(diff)
             for k in diff:
                 first.setdefault(k,t)
-        if any(row and (row["entry"] or row["sounds"] or
-                        compare_rows(samples.get(t-1),row)) for samples,row in ((prior,a),(current,b))):
+        if event_at(prior,t) or event_at(current,t):
             events.append(t)
     report = dict(overlay=key,title=spec["title"],stage=spec["stage"],case=case,file=spec["file"],
                   stamp=now["stamp"],result=now["result"],picture=at,current=describe(current),
