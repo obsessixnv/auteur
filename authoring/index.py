@@ -51,8 +51,9 @@ class Index:
             self.world(stage, path)
         for line, fields in lines(game.local("play.keys")):
             key, action, *seat = fields
+            action, _, value = action.partition("=")
             self.link("key:"+key, "binds", "action:"+action, "play.keys", line,
-                      player=int(seat[0]) if seat else 1)
+                      player=int(seat[0]) if seat else 1, value=int(value or 1))
         for key, spec in game.cases.items():
             case = "case:"+key
             self.define(case, "auteur.json", ticks=spec["ticks"], expect=spec["expect"])

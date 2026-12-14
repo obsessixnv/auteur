@@ -38,3 +38,7 @@ The isolated trials test moved a bell from decision tick 10 to 13. Both routes r
 On an RTX 3060 using Vulkan, `./game review strict ../grip-review --case lift-00-slip --at 875 --radius 200` produced 401 pictures per side, 675 through 1075. The first state and image differences were at 721, and the first changed stereo sample pair was 583201 at picture 729. At picture 1020 the left HUD reported dropped and the right still showed six steps. Mean offline render times were 27.2 and 28.1 ms per picture. Worst times were 3182.1 and 4122.6 ms. These are offline films and do not establish interactive performance.
 
 `python3 -B -m unittest authoring.test_media` exercised a sample replacement on Switchback under Vulkan and verified both stereo tracks with ffprobe. The 11-picture cut had matching state and PNG hashes and first differed in sound on picture 208. The short render exceeded the 40 ms mean budget including startup.
+
+### Manual handoff
+
+69 CLI unit tests passed including all four input seats. On a virtual X11 display with sound disabled, take over seat 1 and then 2 at picture 718 of lift-00-slip for ten ticks. The first implementation leaked mouse coordinates into the partner's stream. After moving the switch into the engine both windows replayed with matching tick 728 hashes, `e120d67223388a96` and `3faa21b3bea6f59c`. Every raw input and hash through 718 and every later partner input matched the original. This was an unattended test of neutral live controls, not a human rescue attempt.

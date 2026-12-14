@@ -9,6 +9,7 @@ from . import evidence
 from .index import Index
 from .review import review
 from .trace import trace
+from .takeover import takeover
 from .trials import batch, experiment
 from .project import (Project, copy_source, create, destination, name, require,
                       save, version, write_json)
@@ -121,6 +122,14 @@ def parser():
             flag = key in optional or key == "case"
             sub.add_argument("--"+key.replace("_","-") if flag else key,
                              type=int if key in NUMBERS else str)
+    hand = command("takeover","Replay to a picture, then take one player’s controls and record a new take")
+    hand.add_argument("--case",required=True)
+    hand.add_argument("--player",required=True,type=int,choices=range(1,5))
+    hand.add_argument("--at",required=True,type=int)
+    hand.add_argument("--record",required=True,type=Path)
+    hand.add_argument("--size",default="1280x720")
+    hand.add_argument("--for",dest="duration",type=int)
+    hand.add_argument("--audio",choices=["off","on"])
     film = command("review","Render both versions around one picture, with separate soundtracks")
     film.add_argument("baseline")
     film.add_argument("out",type=Path)
@@ -176,7 +185,9 @@ def execute(args):
         print(json.dumps(result,indent=2))
         return 0 if result.get("passed",True) else 1
     game = Project(path)
-    if action=="review":
+    if action=="takeover":
+        takeover(game,args.case,args.player,args.at,args.record,args.size,args.duration,args.audio)
+    elif action=="review":
         print(json.dumps(review(game,args.baseline,args.case,args.out.absolute(),
                                 args.at,args.radius,args.size),indent=2))
     elif action=="experiment":

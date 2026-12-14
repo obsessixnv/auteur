@@ -3,12 +3,25 @@
 use super::*;
 use crate::levels::Journey;
 
+// Replace exactly one input stream. Even unbound live controls (mouse
+// coordinates and text entry) must not leak into a recorded partner.
+fn handoff(recorded: &kernel::Input, live: &kernel::Input, player: u32) -> kernel::Input {
+    let mut result = live.of(player);
+    for (seat, key, value) in recorded.iter() {
+        if seat != player {
+            result.hold(seat, key, value);
+        }
+    }
+    result
+}
+
 pub(super) fn play(args: &Args) -> Result<()> {
     args.allow(&[
         "levels",
         "progress",
         "rules",
         "inputs",
+        "takeover",
         "keys",
         "record",
         "for",
@@ -21,6 +34,17 @@ pub(super) fn play(args: &Args) -> Result<()> {
         "rehearse-notes",
         "note-frames",
     ])?;
+    let seat = if args.opt("takeover").is_some() {
+        args.req("inputs")?;
+        args.req("from")?;
+        let player = args.num("takeover")?;
+        if !(1..=4).contains(&player) {
+            return Err("--takeover expects a player from 1 to 4".into());
+        }
+        Some(player as u32)
+    } else {
+        None
+    };
     let file = args.file()?;
     let size = crate::size_of(args)?;
     let mode = args.render_mode()?;
@@ -65,10 +89,18 @@ pub(super) fn play(args: &Args) -> Result<()> {
             pace.hold(done);
         } else {
             for _ in 0..pace.due(done, limit).min(notes.until(now)) {
-                let mut input = game.input();
+                let recorded = game.input();
+                let mut input = if seat.is_some() {
+                    kernel::Input::default()
+                } else {
+                    recorded.clone()
+                };
                 let typing = !game.answering() && game.session.kernel.structure().typing(1);
                 input.merge(&pad.input(&keys, window_input.shortcuts(typing)));
                 window_input.tick(&mut input, typing);
+                if let Some(player) = seat {
+                    input = handoff(&recorded, &input, player);
+                }
                 let cues = game.advance(input)?;
                 if audio {
                     mixer.block(
@@ -115,4 +147,28 @@ pub(super) fn play(args: &Args) -> Result<()> {
     run?;
     println!("{}", game.status());
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use kernel::Input;
+
+    #[test]
+    fn handoff_replaces_one_whole_stream_without_pointer_or_keyboard_leaks() {
+        let recorded = Input::parse("1:grip 1:x=-90 2:steer=110 2:grip 3:ready").unwrap();
+        let live = Input::parse("1:pointer_x=321 1:pressed 2:steer=-7 3:skip").unwrap();
+        for player in 1..=4 {
+            let mixed = handoff(&recorded, &live, player);
+            for other in 1..=4 {
+                let source = if other == player { &live } else { &recorded };
+                assert_eq!(mixed.of(other), source.of(other));
+            }
+            assert!(
+                handoff(&recorded, &Input::default(), player)
+                    .of(player)
+                    .is_empty()
+            );
+        }
+    }
 }
