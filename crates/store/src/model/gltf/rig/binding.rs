@@ -1,4 +1,6 @@
 //! A UV split or hard edge must not tear when adjacent joints rotate.
+mod regions;
+
 use super::{Rig, access};
 use kernel::Result;
 use rmcp::serde_json::Value;
@@ -137,7 +139,8 @@ impl Rig {
                 .into());
             }
         }
-        closed(&self.mesh.indices, &welded)
+        closed(&self.mesh.indices, &welded)?;
+        regions::check(self, &welded)
     }
 
     /// The tangent builder duplicates the vertex on one side of a mirrored

@@ -319,3 +319,56 @@ fn twenty_openings_in_an_otherwise_connected_coat_fail_import() -> Result<()> {
     println!("20/20 open shells refused, with every source vertex still in use");
     Ok(())
 }
+
+#[test]
+fn the_foot_cannot_drag_a_distant_patch_of_glove() -> Result<()> {
+    use std::collections::BTreeSet;
+    let data = raw()?;
+    let bin = payload(&data, None)?;
+    let skin = &data["meshes"][0]["primitives"][0]["attributes"];
+    let joints = offset(&data, &skin["JOINTS_0"])?;
+    let weights = offset(&data, &skin["WEIGHTS_0"])?;
+    let vertices = super::super::vectors(&data, &bin, &skin["POSITION"])?;
+    let original = import(&data)?;
+    let mut selections = BTreeSet::new();
+    for seed in 0..20 {
+        let (forearm, foot) = if seed % 2 == 0 {
+            (12, 10u16)
+        } else {
+            (7, 5u16)
+        };
+        let threshold = 0.81 + ((seed * 11) % 20) as f32 * 0.004;
+        let slope = ((seed * 7) % 20) as f32 * 0.045 - 0.45;
+        let patch: Vec<_> = vertices
+            .iter()
+            .enumerate()
+            .filter_map(|(i, &[x, y, _])| {
+                let on_arm = original.joints[i]
+                    .iter()
+                    .zip(original.weights[i])
+                    .any(|(&joint, w)| joint == forearm && w == 1.);
+                (on_arm && y + slope * (x.abs() - 0.327) < threshold).then_some(i)
+            })
+            .collect();
+        assert!(patch.len() > 5);
+        // Keep both copies of every seam identical, the midpoint covered
+        // and every weight normalized. Check lesser influences too.
+        for amount in [1.0_f32, 0.25] {
+            let mut changed = bin.clone();
+            for &i in &patch {
+                for (j, id) in [foot, forearm, 0, 0].into_iter().enumerate() {
+                    let k = joints + 8 * i + 2 * j;
+                    changed[k..k + 2].copy_from_slice(&id.to_le_bytes());
+                }
+                for (j, w) in [amount, 1. - amount, 0., 0.].into_iter().enumerate() {
+                    let k = weights + 16 * i + 4 * j;
+                    changed[k..k + 4].copy_from_slice(&w.to_le_bytes());
+                }
+            }
+            corrupt(&data, &changed, "disconnected")?;
+        }
+        assert!(selections.insert(patch), "two identical edits");
+    }
+    println!("20/20 distinct patches refused at full strength and 20/20 at quarter strength");
+    Ok(())
+}

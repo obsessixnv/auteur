@@ -440,6 +440,10 @@ importer expects a single closed skinned mesh with a textured material,
 The bind pose stands facing +Z with +Y up, with translation-only nodes.
 Use `scale` and meet the triangle limit before exporting. A rig needs
 its original skin weights. The static simplifier cannot preserve them.
+For each joint, the vertices carrying any of its weight must form one
+connected region. The same applies to the vertices carrying at least
+half their weight from that joint. The importer joins matching seam
+vertices first. Inspect the skin in motion, especially the gloves.
 Mara marks the coat in the red channel of the roughness map with
 `asset.extras.auteurTint` set to `roughness.r`. Set `10.colour` for
 a different coat per player. Leave it out to keep the painted colour.
