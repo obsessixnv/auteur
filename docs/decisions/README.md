@@ -102,3 +102,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0096](0096-shared-audio.md) | Mix music, ambience and spatial cues in every window and in recorded films. |
 | [0097](0097-summit.md) | Check airborne running, a real gap, a high ledge, a slope and a push while the player walks. |
 | [0098](0098-light.md) | Light materials from the visible sky and compare six effects on the same view. |
+| [0099](0099-dialogue.md) | Store a conversation as a branching script with translated choices and consequences in the world. |

@@ -5,38 +5,16 @@ use std::collections::BTreeMap;
 
 pub const MAX_SUBTITLE_CHARS: usize = 88;
 
-fn content(text: &str) -> impl Iterator<Item = (usize, &str)> {
-    text.lines().enumerate().filter_map(|(i, line)| {
-        let line = line.trim();
-        (!line.is_empty() && !line.starts_with('#')).then_some((i + 1, line))
-    })
-}
+use crate::strings::content;
 
-/// Read `key Display text` entries. Only a full line starting with `#`
-/// is a comment. Interior spaces and punctuation belong to the text.
+/// The original timeline font covers the 95 printable ASCII characters.
 pub fn parse_strings(text: &str) -> Result<BTreeMap<String, String>> {
-    let mut strings = BTreeMap::new();
-    for (n, line) in content(text) {
-        let (key, value) = line
-            .split_once(char::is_whitespace)
-            .ok_or_else(|| format!("line {n}: expected a key followed by display text"))?;
-        if !is_name(key) {
-            return Err(format!("line {n}: invalid string key `{key}`").into());
-        }
-        let value = value.trim_start();
-        if !value.bytes().all(|c| (b' '..=b'~').contains(&c)) {
-            return Err(format!("line {n}: `{key}` needs printable ASCII text").into());
-        }
-        if value.len() > MAX_SUBTITLE_CHARS {
-            return Err(
-                format!("line {n}: `{key}` exceeds {MAX_SUBTITLE_CHARS} characters").into(),
-            );
-        }
-        if strings.insert(key.to_owned(), value.to_owned()).is_some() {
-            return Err(format!("line {n}: duplicate string key `{key}`").into());
-        }
-    }
-    Ok(strings)
+    crate::strings::parse(
+        text,
+        MAX_SUBTITLE_CHARS,
+        |c| (' '..='~').contains(&c),
+        "printable ASCII",
+    )
 }
 
 fn tick(text: &str) -> Result<u64> {

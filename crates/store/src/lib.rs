@@ -11,12 +11,14 @@
 //! running world, all or none.
 
 mod asset;
+pub mod dialogue;
 mod diff;
 mod drive;
 mod format;
 pub mod model;
 pub mod skin;
 pub mod sound;
+mod strings;
 pub mod timeline;
 
 pub use diff::{Change, changes, edits};
