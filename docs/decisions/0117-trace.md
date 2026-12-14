@@ -33,3 +33,7 @@ This is a low-cost warning for rigid scenes. It uses the authored collider as a 
 ## Positional cues
 
 Compare the sound origin in integer millimetres to the moving object's recorded center on the rule decision tick. A fast object has already moved by the time the resulting picture and its audio play. The cue can even cross a level cut. Include its source stage and the output PCM frame. Fail on missing evidence, timeline-only or non-spatial cues and positions outside the selected tolerance. This tests where a cue was issued. A silent asset, mix error or wrong device latency needs a different check.
+
+## Explain attempts without guessing causality
+
+Group replay pictures by actual entries at local tick zero. Each visit ends immediately before the exit picture, which belongs to the new visit. Count both continuous contact intervals and all touching pictures. State hashes and scripted counters are separate observations. Include first changes of up to twelve values that stayed binary over the visit, even when the caller has no project-specific vocabulary. Omit a key from these automatic observations if it stops behaving like a flag. Keep explicit value selection for other fields. A contact alone does not establish a cause.

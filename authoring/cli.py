@@ -17,6 +17,7 @@ from .review import read_notes, review
 from .retime import retime
 from .probe import probe
 from .sweep import sweep
+from .visits import visits
 from .trace import trace
 from .motion import motion
 from .sightline import sightline
@@ -53,6 +54,9 @@ TOOLS = {
                ("baseline","case","at"), ()),
     "checkpoint": ("Test an earlier save against this revision and compare a fresh replay at a checkpoint or exit.",
                    ("baseline","case","at"), ()),
+    "visits": ("Summarize each level visit and retry, with picture ranges, comma-separated values and optional "
+               "contact samples between body and contact IDs.", ("case",),
+               ("baseline","stage","values","body","contact","limit")),
     "motion": ("Measure a recorded body's path, axis excursions and optional contact samples.",
                ("case","body","start","end"), ("baseline","contact")),
     "emitters": ("Compare positional cue origins against a dynamic body on each rule decision tick.",
@@ -76,7 +80,7 @@ TOOLS = {
               ("case",), ("baseline","control","max_gap","budget","start","end")),
     "batch": ("Run up to 64 recorded cases. Select comma-separated patterns, optionally compare a baseline.",
               (), ("cases","baseline","jobs")),
-    "trace": ("Find replay pictures by event, sound:NAME, value:NAME, input:ACTION, contact:ID or at.",
+    "trace": ("Find pictures by event such as sound:NAME, value:NAME, input:ACTION or contact:ID:ID (contact starts and ends). Use visits for duration.",
               ("case",), ("baseline","event","at","radius","values","body","limit","start","end")),
     "check": ("Play one case headlessly and return its outcome, events and measurements.", ("case",), ()),
     "compare": ("Replay a saved version and current sources on the same take.",
@@ -134,6 +138,8 @@ def operate(path, action, **args):
         return checkpoint(project,**args)
     if action == "emitters":
         return emitters(project,**args)
+    if action == "visits":
+        return visits(project,**args)
     if action == "motion":
         return motion(project,**args)
     if action == "align":

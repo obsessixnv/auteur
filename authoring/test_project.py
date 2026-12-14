@@ -64,7 +64,7 @@ class Workflow(unittest.TestCase):
                         for i,(m,p) in enumerate(requests))
         replies = [json.loads(row)["result"] for row in self.run_cli("mcp",stdin=stdin).splitlines()]
         self.assertEqual({t["name"] for t in replies[1]["tools"]},
-                         {"inspect","check","compare","find","dependencies","trace","batch","tools","sweep","align","parameters","tune","probe","assets","scene","timeline","moment","motion","checkpoint","retime","sightline","emitters","branches","alternatives"})
+                         {"inspect","check","compare","find","dependencies","trace","batch","tools","sweep","align","parameters","tune","probe","assets","scene","timeline","moment","motion","checkpoint","retime","visits","sightline","emitters","branches","alternatives"})
         info, check, compare = [json.loads(r["content"][0]["text"]) for r in replies[2:]]
         self.assertEqual(info,json.loads(self.run_cli("inspect")))
         self.assertTrue(check["passed"])
@@ -160,6 +160,25 @@ rule("special", w => {
         self.assertNotEqual(moved["stamp"]["source"],again["stamp"]["source"])
         self.assertEqual(moved["markers"],[50])
 
+    def test_visits(self):
+        args=["visits","--case","win","--body","1","--contact","16","--limit","1"]
+        result=json.loads(self.run_cli(*args))
+        self.assertTrue(result["truncated"])
+        self.assertEqual(result["total"],3)
+        visit=result["visits"][0]
+        self.assertEqual(visit["stage"],"pines")
+        self.assertEqual(visit["start"],0)
+        self.assertEqual(visit["contact"]["first"],1)
+        self.assertGreater(visit["contact"]["samples"],1)
+        self.assertGreater(visit["contact"]["intervals"],0)
+        request=dict(id=1,method="tools/call",jsonrpc="2.0",params=dict(name="visits",
+                     arguments=dict(case="win",body=1,contact=16,limit=1)))
+        reply=json.loads(self.run_cli("mcp",stdin=json.dumps(request)+"\n"))
+        self.assertEqual(result,json.loads(reply["result"]["content"][0]["text"]))
+        self.run_cli(*args[:5],status=2)
+        self.run_cli(*args[:6],"1000000",status=2)
+        self.run_cli("visits","--values","absent",status=2)
+
     def test_motion(self):
         from .motion import excursions
         values = excursions([5,1,7,6,2,7],20)
@@ -250,6 +269,13 @@ rule("special", w => {
         second=run(2,0)
         self.assertEqual(second["visit"],dict(number=2,requested=2,total=2,start=13,end=60))
         self.assertEqual(second["checks"][0]["pictures"],[19])
+        spans = json.loads(self.run_cli("visits","--values","score","--stage","scene"))
+        self.assertEqual([(v["start"],v["end"]) for v in spans["visits"]],[(0,12),(13,60)])
+        self.assertEqual(spans["visits"][1]["values"]["score"]["first_nonzero"],19)
+        self.assertEqual(spans["visits"][0]["exit"],spans["visits"][1]["entry"])
+        self.assertEqual(spans["visits"][0]["exit_picture"],13)
+        self.assertEqual(spans["visits"][1]["binary_changes"],
+                         [dict(value="score",first=19,initial=0,last=1,changes=1)])
         self.assertEqual(run("last",0)["checks"],second["checks"])
         self.assertEqual(run(3,1)["checks"][0]["samples"],0)
         for value in (0,-1,True,"newest"):

@@ -201,3 +201,9 @@ A separate fixture moved a static blocker and then the target. CLI and MCP agree
 ### A retry in the same level
 
 [Visit checks](../extension-tools.md#check-one-attempt) separated pictures 0–12 from 13–60 in a same-level restart. The first attempt failed, the second succeeded at picture 19, and selecting the last gave the same evidence as selecting the second. A third visit had zero samples and failed. Missing stage names, boolean and nonpositive visit numbers were refused.
+
+### A diagnostic trial with a second coding agent
+
+A Clocktower prototype won solo despite a failed lift. The drop appeared at 1,829. Post contact began at 1,856 and lasted 213 pictures through 2,068. The game counted 212 because it observes contact one decision later and retries at 2,069. The second lift delivered with zero contact. The [visit query](../../authoring/AGENT.md#separate-retries) can return this sequence directly.
+
+Three fresh Claude Code sessions received the same question about the post and the same project over read-only MCP. The initial session reconstructed the sequence correctly in 55.1 seconds and reported difficulty finding the visit boundaries. A first summary with only ranges and contacts led a new session to attribute the failure to contact, with caveats. Including binary transitions and exact exit pictures let the third session identify the earlier drop in 9.9 seconds. Only the last two had the visits tool. Each used a single lookup. This is one debugging example with different sessions and tool sets. It establishes neither a performance ratio nor general reliability. No source was changed by those clients.

@@ -33,6 +33,12 @@ Use `./game sightline --case swerve --at 200 --radius 120 --body 4` to check the
 
 Inspect a rendered picture on both sides of any obstruction. A collider can differ from a visible mesh. A clear center leaves open the possibility of a blocked face, cropped silhouette or obscuring UI. Avoid scenes that add or remove bodies at runtime.
 
+## Separate retries
+
+Use `./game visits --case solo --stage freight --body 4 --contact 8181 --values dropped,bump` in Switchyard. Omit the values to discover changes in binary fields, up to 12 per visit. Without the body pair this lists the stage ranges and outcomes of interest. Project MCP accepts the same names. Use `--baseline LABEL` for the older recording.
+
+The result gives global picture ranges even if a stage repeats. Picture N is the state after input N−1. The exit picture starts the next visit. Contact samples count touching pictures. A single interval may contain hundreds. A scripted counter can lag by one tick, miss the final picture on a retry or omit contacts deliberately. Follow up with `trace --event contact:4:8181` for the changes or `motion` for the path over one visit. Check earlier events before attributing a failure to a collision.
+
 ## Find a moment
 
 `./game trace --case duo --event input:grab --values lower_at --body 4` shows input changes and measured body poses. Use `--event input:2:grab` for one player, `--event value:lower_at` for changes, `--event contact:4` for a contact beginning or ending, or `--event sound:stamp` for a cue. You can also use `exit`, `checkpoint`, `won`, `lost` or `subtitle`. Use `--at 721 --radius 2` instead of an event for a specific moment. Bound searches with `--start`, `--end` and `--limit`. Add `--baseline LABEL` to query saved sources and their own recording.
