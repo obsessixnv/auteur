@@ -6,8 +6,8 @@ real game on. The five missions build toward one ten-minute slice.
 | Mission | 1 | 2 | 3 | 4 | 5 |
 | --- | --- | --- | --- | --- | --- |
 | A · A character the player steers | Passed | Failed | Not started | Not started | Not started |
-| B · Real assets through the gate | Passed | Not started | Not started | Not started | Not started |
-| C · Looks, judged against a reference | Passed | Not started | Not started | Not started | Not started |
+| B · Real assets through the gate | Passed | Waiting | Not started | Not started | Not started |
+| C · Looks, judged against a reference | Passed | In progress | Not started | Not started | Not started |
 | D · Story tools | Passed | Not started | Not started | Not started | Not started |
 | E · The slice and what surrounds it | Passed | Not started | Not started | Not started | Not started |
 
@@ -281,3 +281,15 @@ ramp. Leave the failed runs and every threshold intact.
 [0097](../decisions/0097-summit.md) remains provisional, chosen
 unattended. Use helm without the extra manoeuvres to undo. No new
 dependency or decision needed from the director.
+
+**B2 open.** waiting for the director: no generator connected
+
+At 01:26 Prague time, the connected tool inventory had 121 entries.
+Filtering names and descriptions for 3D, model generation, mesh,
+glTF, Tripo, Meshy, Blender and Higgsfield returned `[]`.
+The image tool search returned `["image_gen__imagegen"]`.
+
+*Could a generated picture or a local mesh demonstrate this?*
+Neither supplies an external 3D asset to inspect at the gate.
+No 3D jobs, paid calls, assets, trials or film. The director can
+connect a provider when ready. No new decision. Continue with C2.
