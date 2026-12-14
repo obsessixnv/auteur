@@ -167,6 +167,12 @@ rule("special", w => {
         self.assertTrue(press["truncated"])
         self.assertEqual(press["pictures"][0]["input_edits"],[dict(line=1,text="51 1 +up")])
         self.assertEqual(press["markers"],[52])
+        rows = query("--event","input","--start","194","--end","195","--radius","1")["pictures"]
+        self.assertEqual(rows[0]["raw_state"]["held_since_tick"],{"1:up":51,"1:right":91})
+        self.assertEqual(rows[0]["next_input_edits"],
+                         dict(input_tick=194,result_picture=195,lines=rows[1]["input_edits"]))
+        self.assertEqual(rows[1]["raw_state"]["released"],["1:right"])
+        self.assertEqual(press["pictures"][0]["raw_state"]["pressed"],["1:up"])
         ground = query("--event","contact:1:16","--limit","1")
         self.assertEqual(ground["markers"],[1])
         self.assertEqual(ground["pictures"][0]["touching"],[16])

@@ -1,15 +1,13 @@
 """Look at a small selection of native pictures without encoding a movie."""
 from base64 import b64encode
-from collections import defaultdict
 from contextlib import nullcontext
 from pathlib import Path
 import re
 import shutil
 import tempfile
 
-from .index import lines
 from .project import destination, digest, require, write_json
-from .trace import capture, media_replay, recorded
+from .trace import captures, media_replay, recorded
 
 
 def selection(pictures):
@@ -31,21 +29,15 @@ def screens(project,case,pictures,baseline=None,out=None):
         rendered = tmp/"pictures"
         options = ["--pictures",",".join(map(str,times)),"--render","pbr",
                    "--size","960x540","--out",rendered]
-        edits = defaultdict(list)
-        for n,fields in lines(game.local(game.cases[case]["inputs"])):
-            if int(fields[0])+1 in times:
-                edits[int(fields[0])].append(dict(line=n,text=" ".join(fields)))
         images,rows = [],[]
-        for row in media_replay(game,case,stream,info["stamp"],tmp,0,times[-1],options):
-            t = row["tick"]
-            if t not in times:
-                continue
+        replay = media_replay(game,case,stream,info["stamp"],tmp,0,times[-1],options)
+        for details in captures(replay,game,game.cases[case],times,times):
+            t = details["picture"]
             path = rendered/f"tick_{t:06}.png"
             png = path.read_bytes()
             require(png[:8]==b"\x89PNG\r\n\x1a\n" and len(png)<=4*1024*1024 and
                     int.from_bytes(png[16:20],"big")==960 and int.from_bytes(png[20:24],"big")==540,
                     f"Missing or invalid picture {t}")
-            details = capture(row,(),None,edits,times)
             del details["match"]
             rows.append(dict(details,file=path.name,sha256=digest(path)))
             if folder:

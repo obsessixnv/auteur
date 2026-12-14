@@ -79,7 +79,8 @@ TOOLS = {
                (), ("query","baseline","limit")),
     "find": ("Search game symbols, actions, assets and displayed dialogue by name or phrase.", ("query",), ("limit",)),
     "screens": ("Render 1–6 native game pictures in one replay. Use increasing picture numbers like 0,326,645. "
-                "Returns metadata and 960×540 PNGs in order. For text only use trace.",
+                "Returns metadata and 960×540 PNGs in order. Picture N follows input N−1. "
+                "Check next_input_edits for commands after the picture. For text only use trace.",
                 ("case","pictures"), ("baseline",)),
     "soundcheck": ("Measure the film mix over 1–600 pictures inclusive. Name a sound to compare with it "
                    "muted. Optionally request a WAV audio block with track full or without (1–300 pictures).",
@@ -104,7 +105,9 @@ TOOLS = {
                  ("proposal",), ("cases","checks","jobs")),
     "batch": ("Run up to 64 recorded cases. Select comma-separated patterns, optionally compare a baseline.",
               (), ("cases","baseline","jobs")),
-    "trace": ("Find pictures by event such as sound:NAME, value:NAME, input:ACTION or contact:ID:ID (contact starts and ends). Use visits for duration.",
+    "trace": ("Find pictures by event such as sound:NAME, value:NAME, input:ACTION or contact:ID:ID (contact starts and ends). "
+              "Use event=input with start and end pictures for all raw changes. raw_state shows presses, "
+              "releases, value changes and hold start ticks. Use visits for duration.",
               ("case",), ("baseline","event","at","radius","values","body","limit","start","end")),
     "check": ("Play one case headlessly and return its outcome, events and measurements.", ("case",), ()),
     "compare": ("Replay a saved version and current sources on the same take.",

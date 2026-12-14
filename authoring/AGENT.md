@@ -47,6 +47,8 @@ The result gives global picture ranges even if a stage repeats. Picture N is the
 
 Picture zero is the initial state. Input tick 720 leads to picture 721. Local clocks reset at level boundaries. On exit, the raw controls belong to the previous level and the pose and applied input describe the new world. Trace positions omit static bodies. An absent value or pose is null. A timeline onset has no rule decision tick. PCM frames are zero-based stereo sample pairs at 48 kHz on a film starting at zero. Physical output latency is separate.
 
+To check whether anyone released a control between pictures 720 and 820, run `./game trace --case duo --event input --start 720 --end 820`. Check `matches` and `truncated` before treating the returned pictures as the whole sequence. Both `trace` and `screens` show `raw_state` for the step into each picture. A control pressed at tick 720 is first visible in picture 721. Its `held_since_tick` remains 720 until release, even if a nonzero axis value changes. These are recorded controls. Dialogue or a timeline can change what rules receive in `applied`. If picture 720 lists `next_input_edits`, those log lines occur after the picture. Check picture 721 for the resulting state.
+
 The last observation per case and baseline is disposable under .auteur/observations. Queries verify its digest, project files and engine. Check and compare always run fresh. Use AUTEUR_ENGINE with an absolute path to the exact trusted executable if a rebuild invalidated an older version. An older binary may lack contact and outcome columns. The possible_sources list gives leads to investigate, never proof that a particular line ran.
 
 ## Locate spatial sounds

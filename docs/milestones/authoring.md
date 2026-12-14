@@ -377,3 +377,9 @@ Five focused tests passed. Additional live MCP probes changed a rule, extension,
 ### Marker exports in a real browser
 
 The [optional browser test](../../games/moonwell/README.md#test-the-browser-workflow) passed with Linux Chromium headless. Both 39 manual samples and 78 clean scan samples reproduced the reference input digest and the win at 302 points. The conflict test omitted the wrist in three ambiguous and four hidden samples. The shoulder remained visible. A manual correction at 900 ms survived export. A lone distractor fooled the detector at 1,000 ms. Other operating systems remain untested.
+
+### Did either carrier release the clock?
+
+The [input timing report](../decisions/0117-trace.md#the-decision-after-a-picture) grew out of a fresh diagnosis on a 3,091-state recording. The initial reviewer mistook a left turn at picture 2,490 for a failure to follow the request to go right. Both players turned at input tick 2,490, first visible at picture 2,491, and kept their grips from tick 1,590. A second fresh reviewer with the same brief found the turn and both uninterrupted holds. It still missed the precise physical trigger and could not locate the prompt text. These two observations motivate further work. They do not measure a general accuracy improvement.
+
+Five CLI and MCP tests passed. Additional checks verified axis changes, same-tick cancellation and continuity across a checkpoint. Six native pictures agreed with the trace. Both keyboard and pointer participant servers refused project queries.

@@ -164,6 +164,35 @@ def capture(d, wanted, body, edits, markers):
     return result
 
 
+def captures(rows, game, spec, selected, markers, wanted=(), body=None):
+    """Read the whole prefix, even when returning sparse pictures or a late window."""
+    edits = defaultdict(list)
+    for n, fields in lines(game.local(spec["inputs"])):
+        tick = int(fields[0])
+        if tick in selected or tick+1 in selected:
+            edits[tick].append(dict(line=n, text=" ".join(fields)))
+    before, since = {}, {}
+    for d in rows:
+        t = d["tick"]
+        raw = actions(d["raw"])
+        # A nonzero value change is still one continuous hold. Raw controls
+        # can span level exits where the applied input belongs to a new world.
+        since = {key:since.get(key,t-1) for key in raw}
+        if t in selected:
+            item = capture(d,wanted,body,edits,markers)
+            item["raw_state"] = dict(held_since_tick=since,
+                                     pressed=sorted(raw.keys()-before.keys()),
+                                     released=sorted(before.keys()-raw.keys()),
+                                     changed={k:{"from":before[k],"to":v} for k,v in raw.items()
+                                              if k in before and before[k]!=v})
+            # These lines are scheduled after this picture. They can cancel
+            # each other, and are not evidence of a change until the next sample.
+            if t<spec["ticks"] and t in edits:
+                item["next_input_edits"] = dict(input_tick=t, result_picture=t+1, lines=edits[t])
+            yield item
+        before = raw
+
+
 def references(game, keys):
     if not keys:
         return {}
@@ -223,10 +252,7 @@ def trace(project, case, baseline=None, event=None, at=None, radius=0, values=""
             prev = d
         require(prev is not None and prev["tick"]==spec["ticks"], "Incomplete trace")
         require(len(selected)<=240, "Narrow the window or lower the limit to return at most 240 pictures")
-        edits = defaultdict(list)
-        for n, fields in lines(game.local(spec["inputs"])):
-            edits[int(fields[0])].append(dict(line=n, text=" ".join(fields)))
-        rows = [capture(d,wanted,body,edits,markers) for d in frames(stream,timeline) if d["tick"] in selected]
+        rows = list(captures(frames(stream,timeline),game,spec,selected,markers,wanted,body))
         if any("dialogue" in row for row in rows):
             from .story import panels
             locations = {}

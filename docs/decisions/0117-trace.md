@@ -45,3 +45,7 @@ Provisional, chosen unattended. An optional observation for one global picture r
 Use `eng run ... --levels ... --requests PICTURE` with the usual recorded inputs and hashes. The campaign remembers the stage and local tick before advancing. Framing includes encoded names and command counts. The project query replays a verified copy through that picture, then compares every hash with the ordinary trace. Counts include overwritten or merged writes. Missing evidence, a failed transaction, a mismatched stage, or differing state invalidates the report.
 
 The script prelude is part of the revision fingerprint. Existing progress and pinned experiments should keep their original engine. Do not copy the revision number to the new binary or automatically substitute a build. Recording all requests on every tick would turn a selective check into large traces for ordinary users.
+
+## The decision after a picture
+
+Provisional, chosen unattended. Analyse the entire raw input prefix for both trace and screen queries, including skipped pictures. For each selected picture give press and release transitions, nonzero value changes and the first tick of each uninterrupted hold. Preserve raw controls across level boundaries. Report lines scheduled on the next input tick separately. They have not yet affected the picture, and multiple lines can cancel one another. Only the author inspecting a recording can see scheduled changes. The participant server exposes neither this history nor the next instruction.
