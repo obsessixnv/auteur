@@ -15,7 +15,7 @@ from .trace import trace
 from .takeover import takeover
 from .trials import batch, experiment, qualify
 from .project import (Project, copy_source, create, destination, name, read, require,
-                      save, version, write_json)
+                      archive_engine, save, version, versions, write_json)
 from .templates import extension
 
 
@@ -188,6 +188,8 @@ def parser():
     film.add_argument("--radius",type=int,default=60)
     film.add_argument("--size",default="640x360")
     command("experiment","Create an isolated project with a saved base").add_argument("out",type=Path)
+    command("versions","Verify saved sources and list the engine required by each")
+    command("archive-engine","Keep a verified copy of the active executable outside the project").add_argument("out",type=Path)
     command("save","Pin the source tree and engine digest").add_argument("label")
     copy = command("restore","Recover a saved version into a NEW project")
     copy.add_argument("label")
@@ -216,6 +218,13 @@ def execute(args):
     if action=="new":
         create(path,args.template)
         print(f"Created {path}\nRead {path}/PLAY.md")
+        return
+    if action=="versions":
+        report = versions(path)
+        print(json.dumps(report,indent=2))
+        return 0 if report["passed"] else 1
+    if action=="archive-engine":
+        print(json.dumps(archive_engine(path,args.out),indent=2))
         return
     if action=="restore":
         source,_ = version(path,args.label)

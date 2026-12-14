@@ -77,7 +77,7 @@ cd ../two-bells-home
 
 Look for `preceding_input`, `first_values` and the two results. Amber releases at tick 720 and grabs again at 721. With immediate release the game has already scheduled a lowering motion. With grace it keeps carrying. On the clean route both deliver. Only state 1,316 changes.
 
-Comparisons start at the beginning and check the recorded inputs and engine digest. A changed binary, missing take or modified baseline invalidates the comparison. Keep the matching engine build when archiving a project.
+Comparisons start at the beginning and check the recorded inputs and engine digest. A changed binary, missing take or modified baseline invalidates the comparison. Use `./game archive-engine ../engines` before rebuilding. See [how to use a saved engine](authoring/AGENT.md#keep-older-builds-playable).
 
 ## Review a change
 

@@ -22,3 +22,7 @@ Two Bells Home uses the station performance from scenes/body/post, local art gen
 
 Last Post and the Two Bells Home template share [the two-person carrying motion](../../scenes/last-post/porters.ts).
 Last Post references the source directly. New Auteur projects receive it as the porters extension, which depends on burden and footwork. Grip timing, solo assistance, retries and story stay in game rules. Previously generated projects retain their local copies. With this split, the original Last Post route 00 reproduced all 3,131 states. The solo and duo runs in a newly generated Two Bells Home each scored 160.
+
+## Keeping a known executable
+
+Provisional, chosen unattended. `versions` checks the saved sources independently of the current manifest and reports compatibility with the active executable as a separate field. `archive-engine` copies the selected executable into an explicit directory outside the game, named by SHA-256. Refuse an inconsistent existing copy. Archiving once per game version would duplicate a large native engine. Selecting an executable automatically from a project would let a project choose code to run. The developer selects a trusted binary explicitly with AUTEUR_ENGINE. Compiler, runtime libraries and operating system remain separate requirements. See [the workflow](../../authoring/AGENT.md#keep-older-builds-playable).

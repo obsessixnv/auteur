@@ -421,3 +421,38 @@ rule("special", w => {
         write_json(patch,dict(data,timing=[dict(edit,to=["4\nrelease 19"])]))
         self.run_cli("apply",patch,status=2)
         self.assertEqual(track.read_bytes(),original)
+
+    def test_engine_history(self):
+        import os
+        from .project import ENGINE, digest
+        folder = self.game.parent/"trusted builds"
+        self.assertEqual(json.loads(self.run_cli("versions"))["versions"],[])
+        self.run_cli("save","early")
+        self.run_cli("archive-engine",self.game/"archive",status=2)
+        report = json.loads(self.run_cli("archive-engine",folder))
+        copy = Path(report["path"])
+        self.assertEqual(digest(copy),digest(ENGINE))
+        self.assertEqual(json.loads(self.run_cli("archive-engine",folder)),report)
+        # Simulate a later rebuild without changing the real executable.
+        other = self.game.parent/"other"
+        other.write_text("placeholder")
+        def command(binary, action, *args):
+            return subprocess.run([ROOT/"auteur",action,self.game,*args],
+                    capture_output=True,text=True,env=dict(os.environ,AUTEUR_ENGINE=str(binary)))
+        data = json.loads(command(other,"versions").stdout)
+        self.assertTrue(data["versions"][0]["intact"])
+        self.assertFalse(data["versions"][0]["engine_matches"])
+        denied = command(other,"compare","early","--case","win")
+        self.assertEqual(denied.returncode,2)
+        self.assertIn(report["engine"],denied.stderr)
+        accepted = command(copy,"compare","early","--case","win")
+        self.assertEqual(accepted.returncode,0,accepted.stderr)
+        self.assertEqual(json.loads(accepted.stdout)["different_states"],0)
+        copy.write_text("damaged")
+        self.run_cli("archive-engine",folder,status=2)
+        self.assertEqual(copy.read_text(),"damaged")
+        self.run_cli("save","later")
+        (self.game/".auteur/versions/early/game/play.keys").unlink()
+        (self.game/"auteur.json").write_text("unfinished")
+        rows = json.loads(self.run_cli("versions",status=1))["versions"]
+        self.assertEqual([r["intact"] for r in rows],[False,True])

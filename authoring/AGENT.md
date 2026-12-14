@@ -93,3 +93,15 @@ Use `./game timeline --stage platform` to see authored timings. Export a local e
 ```
 
 Save a source version before applying the exported JSON. Use the same apply, dry-run, undo and replay commands as for moves. The whole timeline must load, including the referenced views and translations. Timing changes apply to all levels sharing this track. Use a separate transaction for a separate file.
+
+## Keep older builds playable
+
+Run `./game versions` to verify every saved source tree and see the required engine SHA-256. A successful exit confirms intact copies. Look at `engine_matches` separately to see which ones the selected executable can run. This works even during an unfinished manifest edit.
+
+Before changing engines, run `./game archive-engine ../engines`. It keeps one local copy per executable digest outside the game. Keep the compiler, dependencies and project history too. To use a trusted old build, set `AUTEUR_ENGINE` to the absolute path printed by the archive command for that invocation. Example with a saved version named original and a case named duo.
+
+```sh
+AUTEUR_ENGINE=/path/to/engines/SHA256/eng ./game compare original --case duo
+```
+
+Check the directory and digest yourself before running a binary. A matching digest identifies bytes. It does not certify their origin.

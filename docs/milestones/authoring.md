@@ -5,7 +5,7 @@ Follow the [engine plan](../plan.md). This log records evidence and unfinished w
 ## Handover · 14 December
 
 - Start with the [walkthrough](../../START.md) and [Sunwake](../../games/sunwake/README.md). The [project guide](../../authoring/AGENT.md) lists commands for an agent working inside a game.
-- On Linux, 487 Rust tests passed in the full workspace run. All three explicitly ignored tests then passed separately. All 17 authoring, media and Sunwake tests passed together. The Linux release job now runs the 16 headless tests, also verified locally. Film comparison still needs a graphics environment.
+- On Linux, 487 Rust tests passed in the full workspace run. All three explicitly ignored tests then passed separately. All 18 authoring, media and Sunwake tests passed together in 88.285 seconds. The Linux release job now includes the 17 headless tests. Film comparison still needs a graphics environment.
 - The [hosted run](https://github.com/obsessixnv/auteur/actions/runs/49342291694) passed for the starting revision. New changes still need hosted testing on all platforms.
 - Next, test a rescue by a second player on the same recorded failure. Measure deliberate releases as well. Then repeat an edit in a turn-based game without relying on motion or contact queries. Keep the longer game, animation, 3D viewport, network and delivery requirements in the [plan](../plan.md#ordered-work-and-exit-criteria) open.
 
@@ -93,3 +93,9 @@ Ran `probe --baseline strict --case lift-00-slip` on the same engine as the pair
 ### Timeline changes
 
 Opened the platform timeline in Chromium, dragged and restored a camera move, then shifted the first answer from 515 to 518. Applied that proposal to a separate project. The duo path still scored 160 with no state differences. The sound trace changed at 515 and the new cue arrived at 518. Undo restored dawn.timeline byte for byte. The regression rejects simultaneous camera cuts and injected commands. Timeline comments occupy their own lines.
+
+### Repeat the experiment after rebuilding
+
+With engine `895f869d`, a fresh Two Bells Home produced all six paired reports again in 37.14 seconds. Only the run times inside those reports changed. The probe again isolated grab at input 720. The film first differed at picture 721, the audio at picture 729. The Chromium review exported a note at 1020 and the CLI verified both states.
+
+The [engine archive](../decisions/authoring-mvp.md#keeping-a-known-executable) preserved three distinct executables locally. Both original 566-file snapshots were intact and required the older build `6b61e4a4`. Selecting its archived executable reproduced the original comparison at picture 721. The new history regression covers a rebuild, replay from an archive, refused replacement of damaged bytes and a broken snapshot alongside a valid one.

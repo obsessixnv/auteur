@@ -165,6 +165,54 @@ def save(project, key):
 def version(root, key):
     folder = root/".auteur/versions"/name(key)
     lock = read(folder/"lock.json")
-    require(lock["engine"] == digest(ENGINE), "Engine binary changed since this version was saved")
+    require(ENGINE.is_file() and lock["engine"] == digest(ENGINE),
+            f"Engine mismatch. Set AUTEUR_ENGINE to a trusted build with SHA-256 {lock['engine']}")
     require(inventory(folder/"game") == lock["files"], "Saved files changed or missing")
     return Project(folder/"game"), lock["files"]
+
+
+def versions(root):
+    """Check each saved source independently, even after an engine rebuild."""
+    require(root.is_dir(), "Choose a project directory")
+    folder = root.resolve()/".auteur"/"versions"
+    require(folder.resolve()==folder, "Version directory cannot cross links")
+    active = digest(ENGINE) if ENGINE.is_file() else None
+    rows = []
+    if folder.exists():
+        for path in sorted(folder.iterdir()):
+            row = {"version":path.name}
+            try:
+                name(path.name)
+                require(not path.is_symlink() and path.is_dir() and
+                        not (path/"lock.json").is_symlink() and (path/"lock.json").is_file() and
+                        not (path/"game").is_symlink() and (path/"game").is_dir(),
+                        "Incomplete or linked snapshot")
+                lock = read(path/"lock.json")
+                expected = lock["engine"]
+                require(isinstance(expected,str) and re.fullmatch("[0-9a-f]{64}",expected),
+                        "Invalid engine digest")
+                row.update(engine=expected,engine_matches=expected==active)
+                require(inventory(path/"game")==lock["files"], "Saved files changed or missing")
+                row.update(files=len(lock["files"]),intact=True)
+            except (ValueError,TypeError,KeyError,OSError) as exc:
+                row.update(intact=False,error=str(exc))
+            rows.append(row)
+    return dict(active_engine=active,versions=rows,passed=all(r["intact"] for r in rows))
+
+
+def archive_engine(root, out):
+    """Archive only the explicitly selected local engine, never a project path."""
+    require(root.is_dir() and not out.resolve().is_relative_to(root.resolve()),
+            "Choose an archive outside the project")
+    expected = digest(ENGINE)
+    folder = out.resolve()/expected
+    target = folder/"eng"
+    if folder.exists():
+        require(not folder.is_symlink() and not target.is_symlink() and target.is_file() and
+                digest(target)==expected,"Existing engine archive is linked or damaged")
+    else:
+        with destination(folder) as tmp:
+            shutil.copy2(ENGINE,tmp/"eng")
+            require(digest(tmp/"eng")==expected and digest(ENGINE)==expected,
+                    "Engine changed during archival")
+    return dict(engine=expected,path=str(target))

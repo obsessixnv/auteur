@@ -34,6 +34,8 @@ Open the generated project in your editor. It includes local agent instructions,
 | `./game assets --query bell` | Referenced files, provenance and shared uses |
 | `./game tools` and `./game tool grip.delivery` | Checks supplied by the game and their measurements |
 | `./game save original` | A local source snapshot with file and engine digests |
+| `./game versions` | Integrity of each saved tree and its required engine |
+| `./game archive-engine ../engines` | A verified copy of the active executable for [later use](authoring/AGENT.md#keep-older-builds-playable) |
 | `./game extend rhythm` | An editable, versioned TypeScript extension |
 | `./game check --case duo` | A headless replay with score, events and measurements |
 | `./game compare original --case duo` | Changed files, the first divergent state and nearby input |
