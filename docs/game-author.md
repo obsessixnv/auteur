@@ -600,7 +600,7 @@ What you must know:
 - **A rule keeps no state.** The loader accepts direct `rule("name", callback)` registrations, synchronous helpers and `const` literal data at file scope. Give every rule a distinct nonempty name. Constants are frozen. Put `let` and scratch arrays inside a function. Use `world.value` and `world.set` for anything the game must remember between ticks.
 - Each rule has 250 ms to return. A timeout names the rule and discards all commands for that tick.
 - **Commands take effect together, after the last rule of the tick**, in this order whatever order you made them in: remove, add, place and turn, stop, push and spin, set, look, report. A rule does not see what any rule asked for in the same tick: after `world.set("turns", 3)`, `world.value("turns")` is still the old number until the next tick. Rules run in the order of their names; if two rules set one value, the later one stands.
-- **Say how the game ends.** `world.report("won", score)` sets the outcome. Omit the score for zero. Physics continues. The most recent report persists until another replaces it. With several reports in a tick the last call in rule order wins. For a single round, draw the end screen and return if `world.outcome` exists. For a replay button, reset the pieces and values and call `world.report("playing")`. That gives an outcome with result `playing`. Test for `won` or `lost` explicitly when deciding to stop. A fresh process starts with no outcome.
+- **Say how the game ends.** `world.report("won", score)` sets the outcome. Omit the score for zero. Physics continues. The most recent report persists until another replaces it. With several reports in a tick the last call in rule order wins. For a single round, draw the end screen and return if `world.outcome` exists. In a single world, a replay button can reset the pieces and values and call `world.report("playing")`. [Games with `--levels`](#connecting-levels-and-saving-progress) keep a win or loss final. That gives an outcome with result `playing`. Test for `won` or `lost` explicitly when deciding to stop. A fresh process starts with no outcome.
 - **Show the result on the same tick.** Controls drawn on the reporting tick stay on that frame. Reporting a win or loss does not clear them. A caption built from `w.outcome` sees a new report one tick later. Use the local variable that decided the result to draw its first caption, then use the saved outcome on following ticks. Check the first winning tick and the next one.
 - **Use a new number to change a coordinate.** `Vec3` and `Quat` have read-only fields even when a helper returns the vector. A statement such as `p.y -= 1` fails the type check. If `p` is the current position of a piece of static artwork, `piece.place(p.x, p.y - 1, p.z)` requests a new position. For a local calculation use `let y = p.y` and change `y`.
 - **Do not write a size twice.** A rule can read `body.shape`, so a radius or the size of a plate is in the world file only. A number your rules need that is not a size is a value in the world file (`value.cell 1`).
@@ -1192,6 +1192,12 @@ levels.complete
   A flag cannot be carried. Raise only one flag in a tick. Report
   `won` or `lost` separately from any flag. Only the win, a checkpoint
   and entry to a new level write a save. A loss leaves it intact.
+- With `--levels`, you can report `playing` until the first `won` or
+  `lost`. That result and its score are final. Physics can continue
+  and a rule can repeat the same result and score. Later flags have
+  no effect. Changing the result or score stops the run with an error.
+  After a loss, reopen the same progress file to retry from the last
+  checkpoint. Use a fresh file to start over.
 - Add `view gorge 2`, `timeline gorge opening.timeline` or
   `dialogue gorge ticket.dialogue` after the level declarations to
   choose the view or scripts for a level. Keep text in the corresponding

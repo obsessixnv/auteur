@@ -1,0 +1,22 @@
+seed loss stamp exit resume protected
+76101 26 53 1 resumed dock tick 1 local 1 True
+76102 14 35 1 resumed dock tick 1 local 1 True
+76103 19 34 1 resumed dock tick 1 local 1 True
+76104 21 45 1 resumed dock tick 1 local 1 True
+76105 21 43 1 resumed dock tick 1 local 1 True
+76106 7 13 1 resumed dock tick 1 local 1 True
+76107 24 35 1 resumed dock tick 1 local 1 True
+76108 10 33 1 resumed dock tick 1 local 1 True
+76109 15 33 1 resumed dock tick 1 local 1 True
+76110 21 33 1 resumed dock tick 1 local 1 True
+76111 24 30 1 resumed dock tick 1 local 1 True
+76112 13 25 1 resumed dock tick 1 local 1 True
+76113 22 37 1 resumed dock tick 1 local 1 True
+76114 4 9 1 resumed dock tick 1 local 1 True
+76115 26 45 1 resumed dock tick 1 local 1 True
+76116 27 32 1 resumed dock tick 1 local 1 True
+76117 22 49 1 resumed dock tick 1 local 1 True
+76118 12 37 1 resumed dock tick 1 local 1 True
+76119 17 37 1 resumed dock tick 1 local 1 True
+76120 24 35 1 resumed dock tick 1 local 1 True
+20/20 refused the illegal reset, preserved the exact bytes, resumed the first checkpoint and earned the stamp on retry

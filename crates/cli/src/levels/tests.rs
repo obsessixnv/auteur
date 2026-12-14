@@ -1,0 +1,90 @@
+use super::*;
+use std::fs;
+
+fn button(name: &str) -> Input {
+    let mut i = Input::default();
+    i.hold(1, name, 1);
+    i
+}
+
+#[test]
+fn a_finished_journey_cannot_reopen_progress_or_change_its_score() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../target")
+        .join(format!("finished-{}", std::process::id()));
+    fs::create_dir(&root).unwrap();
+    let rules = root.join("rules");
+    fs::create_dir(&rules).unwrap();
+    fs::write(
+        root.join("game.world"),
+        "7.view 40\n7.position 3 2 0\n7.target 0 0 0\nvalue.first 0\nvalue.late 0\nworld.complete\n",
+    ).unwrap();
+    fs::write(
+        root.join("game.levels"),
+        "levels 1\nlevel dock game.world\ncheckpoint dock first\ncheckpoint dock late\nlevels.complete\n",
+    ).unwrap();
+    fs::write(
+        rules.join("finish.ts"),
+        r#"
+rule("finish", w => {
+    const p = w.player(1);
+    if (w.tick === 0) w.set("first", 1);
+    if (p.pressed("late")) w.set("late", 1);
+    if (p.pressed("win")) w.report("won", 7);
+    if (p.pressed("drop")) w.report("lost", 0);
+    if (p.pressed("bonus")) w.report("won", 8);
+    if (p.pressed("reset") || w.tick === 0) w.report("playing", 1);
+});
+"#,
+    )
+    .unwrap();
+    let save = root.join("progress.save");
+    let file = |name| root.join(name).display().to_string();
+    let args = Args::parse(&[
+        file("game.world"),
+        "--levels".into(),
+        file("game.levels"),
+        "--rules".into(),
+        file("rules"),
+        "--progress".into(),
+        file("progress.save"),
+    ])
+    .unwrap();
+    let open = || Journey::open(&args).unwrap().0;
+    for (finish, change) in [
+        ("drop", "reset"),
+        ("win", "reset"),
+        ("drop", "win"),
+        ("win", "drop"),
+        ("win", "bonus"),
+    ] {
+        let mut game = open();
+        game.advance(Input::default()).unwrap();
+        let initial = game.hash;
+        game.advance(button(finish)).unwrap();
+        let earned = fs::read(&save).unwrap();
+        let expected = if finish == "win" {
+            (2, game.hash)
+        } else {
+            (1, initial)
+        };
+
+        // A postgame may repeat the result or raise a flag. Neither saves.
+        game.advance(Input::default()).unwrap();
+        game.advance(button(finish)).unwrap();
+        game.advance(button("late")).unwrap();
+        let error = game.advance(button(change)).unwrap_err();
+        assert!(
+            error
+                .to_string()
+                .contains("level dock changed terminal outcome"),
+            "{error}"
+        );
+        assert_eq!(fs::read(&save).unwrap(), earned);
+        drop(game);
+        let restored = open();
+        assert_eq!((restored.now, restored.hash), expected);
+        fs::remove_file(&save).unwrap();
+    }
+    fs::remove_dir_all(&root).unwrap();
+}

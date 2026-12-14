@@ -4,6 +4,8 @@
 mod manifest;
 mod present;
 mod save;
+#[cfg(test)]
+mod tests;
 pub(crate) use manifest::Manifest;
 pub(crate) use present::present;
 
@@ -221,7 +223,8 @@ impl Journey {
         let finished = before
             .outcome
             .as_ref()
-            .is_some_and(|o| matches!(o.result.as_str(), "won" | "lost"));
+            .filter(|o| matches!(o.result.as_str(), "won" | "lost"))
+            .cloned();
         let armed: Vec<_> = here
             .exits
             .iter()
@@ -247,9 +250,19 @@ impl Journey {
         }
         self.event.clear();
         let scene = self.session.kernel.structure();
-        if !finished {
-            // A status report like "playing" doesn't finish the game. A
-            // terminal result is exclusive with level navigation.
+        if let Some(final_outcome) = finished {
+            // A return to "playing" here would rearm checkpoints on the
+            // following tick, even during a replay of a lost game.
+            if scene.outcome.as_ref() != Some(&final_outcome) {
+                return Err(format!(
+                    "level {} changed terminal outcome {} {} on tick {local}",
+                    here.name, final_outcome.result, final_outcome.score
+                )
+                .into());
+            }
+        } else {
+            // Status reports like "playing" leave navigation active until
+            // the first win or loss.
             let mut raised = armed.into_iter().filter(|key| scene.values[*key] > 0.);
             let first = raised.next();
             if let Some(key) = first

@@ -13,8 +13,18 @@ values cross a boundary. One rule program and one mixer last through
 the trip. A positive edge on a declared value can mark a checkpoint
 or take an exit. Ambiguous edges and a finish coinciding with an edge
 are errors. A win saves, a loss preserves the previous checkpoint.
-A status like `playing` leaves the flags active. An entry frame shows
-the new world at local tick zero, before its first rule call.
+A status like `playing` leaves the flags active until the first win
+or loss. From that tick on, ignore later flags and refuse changes to
+the final result or score. Otherwise, a rule can report a loss, reset
+its status and overwrite the last good save a few ticks later. The
+[regression](../milestones/night-5/round-5/critique/terminal.py)
+checks the old file byte for byte and earns the same stamp on a real
+retry. This restriction belongs to the level runner. A single world
+can still reset its outcome. To undo the restriction, restore the
+previous terminal check in `Journey::step`.
+
+An entry frame shows the new world at local tick zero, before its
+first rule call.
 
 The [save](../../crates/cli/src/levels/save.rs) records canonical player
 input, the identity of the packaged files and program, one witness per
