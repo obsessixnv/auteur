@@ -396,7 +396,7 @@ second body in the frame of the first. The three axes share one
 torque cap. Call `w.ballMotor(21, {x:0,y:0,z:0,w:1})` for the neutral
 rotation at zero target rate.
 
-A built-in mesh fits the articulated hiker. For example,
+The bundled glTF character fits the articulated hiker. For example,
 `10.skin hiker 11 12 20 21 22 23 24 30 31 32 33 34` puts it on
 chest 10. List the head and pelvis, then thigh, shin, foot, upper
 arm and forearm on the negative X side, then those five on positive X.
@@ -404,6 +404,40 @@ All thirteen must be distinct dynamic bodies without separate models.
 Use the [hiker's joint directions and anchor spacing](../scenes/body/trail.world).
 This binding only fits that skeleton. The loader names the first
 missing or incorrectly spaced joint.
+
+To size the physics from an artist's skeleton, follow
+[the porter](../scenes/body/porter/game.world). Substitute the glTF
+file for `hiker` in the same list. Keep the IDs, masses, limits, motors
+and joint axes in the world. The following lines show the binding and
+one of the thirteen bodies.
+
+```text
+10.skin mara.gltf 11 12 20 21 22 23 24 30 31 32 33 34
+10.body dynamic
+10.shape bone
+10.mass 22
+```
+
+All thirteen shapes must say `bone`. Leave out the twelve pairs of
+joint anchors, all rotations and all body positions. To place the
+figure elsewhere write only the pelvis position, for example
+`12.position 4 0.985 -1`. Its height is measured to the centre of
+the hips. Omitting that line lets the model set its own height.
+A change to the skeleton can change the physics on reload.
+Fixed shapes, positions, anchors and skins still apply.
+
+Use the [named standing rig](../scenes/body/porter/loom.py) and the
+[recipe](../scenes/body/porter/mara.recipe) as export templates. The
+importer expects a single closed skinned mesh with a textured material,
+13 joints, five endpoints, inverse bind matrices and an embedded buffer.
+The bind pose stands facing +Z with +Y up, with translation-only nodes.
+Use `scale` and meet the triangle limit before exporting. A rig needs
+its original skin weights. The static simplifier cannot preserve them.
+Mara marks the coat in the red channel of the roughness map with
+`asset.extras.auteurTint` set to `roughness.r`. Set `10.colour` for
+a different coat per player. Leave it out to keep the painted colour.
+[Check a modified character](milestones/night-5/porter/README.md)
+before reusing its movement rules.
 
 To test a push, give a dynamic body `2.load 3`. Input stream 3 can then supply `force_x`, `force_y` and `force_z` in whole newtons at the centre of mass. Hold the input for the required ticks and release it. A 100 N load for 15 ticks supplies 25 N·s. See [the standing trial](../scenes/body/brace.world) and [input](../scenes/body/push.log). For chains with explicit masses the engine also resolves contact after the joints load the surface. Increasing substeps stiffens those contacts.
 

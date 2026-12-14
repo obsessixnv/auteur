@@ -6,7 +6,7 @@ real game on. The five missions build toward one ten-minute slice.
 | Mission | 1 | 2 | 3 | 4 | 5 |
 | --- | --- | --- | --- | --- | --- |
 | A · A character the player steers | Passed | Passed | Not started | Not started | Not started |
-| B · Real assets through the gate | Passed | Waiting | Not started | Not started | Not started |
+| B · Real assets through the gate | Passed | Waiting | Passed | Not started | Not started |
 | C · Looks, judged against a reference | Passed | Passed | Not started | Not started | Not started |
 | D · Story tools | Passed | Passed | Not started | Not started | Not started |
 | E · The slice and what surrounds it | Passed | Passed | Not started | Not started | Not started |
@@ -670,3 +670,38 @@ size if the artist lengthened a leg?* Measure the resolved colliders
 and anchors before stepping. Keep the tests for the existing free
 body. Make a separate comparison between drawing and replay.
 No generator job. The B2 wait for a connected 3D service remains.
+
+**B3 passed.** [Watch Mara wave at First Lift](night-5/films/mara.mp4).
+[Run the checks or steer her](night-5/porter/README.md).
+*Would this be the same old body wearing a more detailed coat?*
+The model sets the 13 solid shapes, centres and 12 pairs of anchors
+in [her file](../../scenes/body/porter/game.world). Shorten the
+thigh while lengthening the shin and the knee moves, both colliders
+resize and the sole stays put. All 20 independent sets of knee
+and elbow changes and all 20 sizes and placements held. Maximum
+error in [the independent measurements](night-5/porter/lengths.tsv)
+was 0.5122 µm. Other proportions need movement testing of their own.
+
+```text
+cargo test --locked -p store --tests        74 passed 0 failed 0 ignored
+cargo test --locked -p render --lib        57 passed 0 failed 0 ignored
+motion.py   sprint 20 runs 10879 matching states with and without the measured rig
+            traverse 20 runs 26036 matching states with and without the measured rig
+judge       661/661 pairs of byte-identical PNGs
+            identical encoded MP4, including audio
+```
+
+[Import and lock checks](night-5/porter/store.txt),
+[80 motor poses](night-5/porter/drawing.txt),
+[two equal runs of the motion checks](night-5/porter/motion.txt),
+[film](night-5/porter/film.txt) and [repeat](night-5/porter/repeat.txt).
+A second instruction inside a velocity or joint line could override
+a fitted value. Repaired and refused 60/60 variants. A scratch rebuild
+first omitted the recipe. With it present the glTF and all three maps
+[matched byte for byte](night-5/porter/rebuild.txt).
+PBR capture at 1280 × 720 took 50.3 ms per frame, over the 40 ms
+budget. Judge capture at 960 × 540 took 27.9 and 27.6 ms.
+[0101](../decisions/0101-porter.md), provisional, chosen unattended.
+To undo, restore explicit sizes and anchors, the hiker spelling and
+the garment draw path from `522f81e`. No new dependencies, jobs or
+director action. The 3D service remains unavailable for B2.

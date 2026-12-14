@@ -1,0 +1,214 @@
+   Compiling store v0.1.0 (crates/store)
+    Finished `test` profile [optimized + debuginfo] target(s) in 12.88s
+     Running unittests src/lib.rs (target/debug/build/store/63ec87de05e9671b/out/store-63ec87de05e9671b)
+
+running 31 tests
+test model::gltf::data_uri_payloads_must_decode_exactly ... ok
+test model::orientation::winding_crosses_a_split_in_uvs_but_distinguishes_hard_normal_seams ... ok
+test model::reduce::tests::no_collapse_to_duplicate_faces_or_from_an_invalid_plane ... ok
+test model::reduce::tests::no_partial_result_when_the_budget_would_destroy_a_feature ... ok
+test model::reduce::tests::split_normals_and_split_uvs_survive_at_signed_zero ... ok
+test sound::rejects_partial_invalid_and_empty_wave_files ... ok
+test timeline::tests::actions_combine_without_leaking_into_other_players_or_gaps ... ok
+test timeline::tests::camera_reads_live_views_and_rejects_missing_or_degenerate_paths ... ok
+test timeline::tests::cameras_ease_hold_cut_and_release_on_exact_ticks ... ok
+test timeline::tests::invalid_cues_identify_their_line_and_cause ... ok
+test timeline::tests::malformed_or_incomplete_takes_never_become_playable ... ok
+test timeline::tests::numerical_limits_round_trip_through_input_without_wrapping ... ok
+test timeline::tests::reject_collisions_in_either_file_order ... ok
+test timeline::tests::strings_preserve_printable_text_and_limit_the_display_width ... ok
+test timeline::tests::subtitle_and_sound_boundaries_are_independent ... ok
+20 of 20 timelines matched all marks across 2098 tick queries
+test timeline::tests::twenty_takes_match_their_marks_in_continuous_and_shuffled_playback ... ok
+seed 56101 rejected 49 reversed triangles from 1201 and reversed normal 158
+seed 56102 rejected 57 reversed triangles from 2499 and reversed normal 1769
+test dialogue::tests::the_graph_owns_its_cursor ... ok
+5918 vertices, 6856 triangles, dominant coverage [988, 2404, 134, 158, 256, 196, 193, 393, 159, 256, 196, 192, 393]
+test model::gltf::rig::tests::bundled_rig_has_an_influence_for_every_visible_part ... ok
+seed 56103 rejected 68 reversed triangles from 2741 and reversed normal 1410
+seed 56104 rejected 79 reversed triangles from 941 and reversed normal 1051
+24/24 sheets, worst centroid error 0.0028807 m on a 1 m sheet
+test model::reduce::tests::seeded_curved_sheets_keep_their_boundary_winding_and_charts ... ok
+test model::gltf::rig::tests::the_same_asset_is_checked_when_loaded_locally ... ok
+seed 56105 rejected 87 reversed triangles from 1757 and reversed normal 692
+seed 56106 rejected 98 reversed triangles from 1548 and reversed normal 333
+seed 56107 rejected 105 reversed triangles from 365 and reversed normal 1836
+seed 56108 rejected 117 reversed triangles from 1015 and reversed normal 1477
+seed 56109 rejected 128 reversed triangles from 1784 and reversed normal 1118
+seed 56110 rejected 135 reversed triangles from 2279 and reversed normal 759
+seed 56111 rejected 146 reversed triangles from 2497 and reversed normal 400
+seed 56112 rejected 32 reversed triangles from 1920 and reversed normal 41
+seed 56113 rejected 39 reversed triangles from 1317 and reversed normal 1544
+seed 56114 rejected 50 reversed triangles from 126 and reversed normal 1185
+seed 56115 rejected 62 reversed triangles from 183 and reversed normal 826
+seed 56116 rejected 69 reversed triangles from 739 and reversed normal 467
+seed 56117 rejected 80 reversed triangles from 609 and reversed normal 108
+seed 56118 rejected 92 reversed triangles from 2781 and reversed normal 1611
+seed 56119 rejected 99 reversed triangles from 915 and reversed normal 1251
+seed 56120 rejected 110 reversed triangles from 65 and reversed normal 892
+test model::gltf::tests::flask_refuses_material_and_geometry_properties_that_would_be_ignored ... ok
+test model::gltf::tests::flask_rejects_twenty_reversed_patches_and_twenty_opposed_normals_before_reduction ... ok
+23 invalid rig fields refused
+test model::gltf::rig::tests::bind_pose_cannot_discard_unknown_transforms_or_malformed_nodes ... ok
+25/25 complete limb palette swaps refused
+test model::gltf::rig::tests::swapping_weights_between_complete_limb_pairs_fails_coverage ... ok
+20/20 open shells refused, with every source vertex still in use
+test model::gltf::rig::tests::twenty_openings_in_an_otherwise_connected_coat_fail_import ... ok
+80000 to 20000 triangles in 475.456383ms
+test model::reduce::tests::full_source_budget_reduces_in_bounded_time ... ok
+test model::enamel::tests::prompt_selects_the_enamel_and_rejects_extra_words ... ok
+20/20 each refused for matrix, weight, joint and seam damage
+test model::gltf::rig::tests::twenty_perturbed_bind_matrices_weights_indices_and_seams ... ok
+24/24 restores, held input suppressed until released, all continuations match
+test dialogue::tests::restore_mid_reply_keeps_button_edges_across_epoch_boundaries ... ok
+20/20 distinct scale revisions bound to all 5438 source vertices
+test model::gltf::rig::tests::twenty_scale_changes_move_mesh_endpoints_and_inverse_binds_together ... ok
+test model::enamel::tests::twenty_seeds_rebuild_and_survive_import ... ok
+
+test result: ok. 31 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.35s
+
+     Running tests/models.rs (target/debug/build/store/b39884ccd1bc4eae/out/models-b39884ccd1bc4eae)
+
+running 3 tests
+test a_stretched_mesh_still_has_unit_normals_perpendicular_to_its_faces ... ok
+target/tmp/gltf-invalid/test.world: line 3: 1.model part.gltf: model scale 0.0001 outside bounds 0.01..100
+target/tmp/gltf-invalid/test.world: line 3: 1.model part.gltf: model scale 1000 outside bounds 0.01..100
+target/tmp/gltf-invalid/test.world: line 3: 1.model part.gltf: model scale outside bounds: vertex [150.0, 0.0, 0.0] beyond 100 m
+target/tmp/gltf-invalid/test.world: line 3: 1.model part.gltf: expected one connected mesh, reached 3 of 6 welded vertices, 0 unused vertices
+target/tmp/gltf-invalid/test.world: line 3: 1.model part.gltf: expected exactly one connected mesh
+target/tmp/gltf-invalid/test.world: line 3: 1.model part.gltf: triangle budget exceeded: 2 triangles, limit 1
+target/tmp/gltf-invalid/test.world: line 3: 1.model part.gltf: missing normals: glTF needs a NORMAL accessor
+target/tmp/gltf-invalid/test.world: line 3: 1.model part.gltf: model normals must be finite unit vectors
+target/tmp/gltf-invalid/test.world: line 3: 1.model part.gltf: glTF buffer view or offset out of bounds
+target/tmp/gltf-invalid/test.world: line 3: 1.model part.gltf: glTF buffer must be a sibling .bin file or an embedded data URI
+test broken_models_are_refused_with_the_specific_import_check ... ok
+test a_replaced_model_is_validated_before_sync_and_respects_fixed_values ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/porter.rs (target/debug/build/store/d085cab6de1c0937/out/porter-d085cab6de1c0937)
+
+running 6 tests
+test the_import_recovers_the_actual_steerable_body ... ok
+20 metadata updates without physics changes, 1 refit and 20/20 broken reloads contained
+test geometry_changes_but_recipe_metadata_cannot_move_a_body ... ok
+21/21 indirect fixed edits refused without touching the live world
+test same_name_asset_edits_obey_shape_anchor_position_and_skin_locks ... ok
+20 sizes and placements, 260 colliders and 240 pairs of anchors, exact text round trips
+test twenty_sizes_and_placements_reach_every_shape_and_joint ... ok
+60/60 second instructions refused before changing the live rig
+test no_second_instruction_can_override_fitted_values ... ok
+20/20 pinned resizes, unpin restored the automatic pelvis
+test pinning_the_current_pelvis_survives_reload_and_resize ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.13s
+
+     Running tests/skins.rs (target/debug/build/store/b1979be05ba243a2/out/skins-b1979be05ba243a2)
+
+running 3 tests
+test a_joint_shifted_in_depth_cannot_bind_the_hiker ... ok
+test bad_bindings_fail_when_read ... ok
+test skin_is_a_round_tripping_visual_change_only ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+     Running tests/store.rs (target/debug/build/store/c5fd27a0b666594d/out/store-c5fd27a0b666594d)
+
+running 21 tests
+test bad_files_are_rejected_with_the_line ... ok
+test bad_values_labels_and_colours_are_refused_with_the_line ... ok
+test a_changed_value_label_or_colour_is_one_line_of_the_diff ... ok
+test roughness_is_a_visual_value_with_range_diff_and_director_protection ... ok
+test sounds_must_exist_and_use_valid_unique_names ... ok
+test an_intent_that_names_one_body_twice_is_refused ... ok
+test the_end_marker_must_be_a_line_on_its_own_at_the_end ... ok
+test values_labels_colours_and_players_are_data_in_the_world_file ... ok
+test edits_add_and_remove_things_in_a_valid_order ... ok
+test the_director_can_drive_a_hold_without_publishing_a_second_copy ... ok
+test lines_may_come_in_any_order_with_comments ... ok
+test world_file_round_trips ... ok
+test a_capsule_uses_the_same_length_for_the_world_and_the_contact_surface ... ok
+test fixed_lines_mark_values_of_the_world_file ... ok
+test intents_anchors_and_tolerances_are_only_in_the_directors_file ... ok
+test one_changed_line_is_one_change ... ok
+test a_view_is_data_in_the_world_file ... ok
+test an_edit_to_the_capsule_arm_survives_the_replay_format ... ok
+test solver_resolution_is_bounded_editable_and_replayed ... ok
+Cached reproduced 90 ticks, 28 distinct states
+Fresh reproduced 90 ticks, 28 distinct states
+test switching_contacts_replays_the_moving_body_in_both_directions ... ok
+test contact_refresh_is_optional_protected_and_replayed ... ok
+
+test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+
+     Running tests/textures.rs (target/debug/build/store/c256b5ca279168bd/out/textures-c256b5ca279168bd)
+
+running 10 tests
+missing file rejected: colour map: cannot open
+duplicate rejected: repeated vertices
+collinear rejected: collinear vertices
+nonfinite rejected: one finite TEXCOORD_0
+overflow rejected: one finite TEXCOORD_0
+remove /meshes/0/primitives/0/material rejected: needs its material index
+zero area rejected: degenerate TEXCOORD_0
+remove /meshes/0/primitives/0/attributes/NORMAL rejected: missing normals
+tiny area rejected: degenerate TEXCOORD_0
+zero thickness rejected: shape fit needs a solid model
+remove /meshes/0/primitives/0/attributes/TEXCOORD_0 rejected: needs TEXCOORD_0
+test invalid_geometry_or_uvs_cannot_reach_tangent_generation ... ok
+test omitted_factors_leave_the_maps_at_full_strength ... ok
+remove /materials/0/normalTexture rejected: normal map: missing texture
+test mirrored_seams_and_maps_survive_fitting_and_a_text_round_trip ... ok
+remove /materials/0/pbrMetallicRoughness/baseColorTexture rejected: colour map: missing texture
+remove /materials/0/pbrMetallicRoughness/metallicRoughnessTexture rejected: roughness map: missing texture
+/materials/0/alphaMode = "BLEND" rejected: opaque single-sided
+/materials/0/doubleSided = true rejected: opaque single-sided
+/materials/0/pbrMetallicRoughness/baseColorFactor = [1,1,1,0] rejected: opaque alpha
+/materials/0/pbrMetallicRoughness/roughnessFactor = -0.1 rejected: factor outside
+/materials/0/pbrMetallicRoughness/metallicFactor = 1.1 rejected: factor outside
+sync rejected ["longest", "scale"] at tick 1, unchanged hash 9afba6d4e94b9b25
+/materials/0/normalTexture/scale = 2 rejected: normal map scale 1
+test longest_side_updates_the_live_collider_and_keeps_the_moving_pose ... ok
+/materials/0/normalTexture/texCoord = 1 rejected: untransformed TEXCOORD_0
+/materials/0/normalTexture/index = 4 rejected: normal map: invalid glTF texture source
+/materials/0/normalTexture/extensions = {"KHR_texture_transform":{}} rejected: untransformed TEXCOORD_0
+/accessors/2/count = 3 rejected: one finite TEXCOORD_0
+/accessors/2/byteOffset = 25 rejected: misaligned glTF accessor
+/accessors/2/byteOffset = 32 rejected: beyond its buffer view
+/accessors/2/componentType = 5123 rejected: unsupported glTF VEC2
+sync rejected ["triangle budget exceeded", "limit 1"] at tick 1, unchanged hash 9afba6d4e94b9b25
+/bufferViews/2/byteOffset = 18446744073709551615 rejected: outside glTF buffer
+sync rejected ["cannot safely simplify", "stopped at 2"] at tick 1, unchanged hash 9afba6d4e94b9b25
+sync rejected ["triangle 0", "degenerate TEXCOORD_0"] at tick 1, unchanged hash 9afba6d4e94b9b25
+/bufferViews/2/byteLength = 18446744073709551615 rejected: outside glTF buffer
+sync rejected ["roughness map", "cannot open"] at tick 1, unchanged hash 9afba6d4e94b9b25
+/bufferViews/2/byteStride = 4 rejected: invalid PNG buffer view
+sync rejected ["1.shape", "fixed by 72"] at tick 1, unchanged hash 9afba6d4e94b9b25
+/images/0/bufferView = 2 rejected: one local PNG source
+sync rejected ["colour map", "invalid PNG"] at tick 15, unchanged hash 8d6e0ae886f62a8b
+test an_impossible_budget_preserves_the_world_and_cannot_mask_bad_sources ... ok
+test fixed_shape_allows_repainting_but_protects_the_box_behind_fit ... ok
+/images/0/mimeType = "image/jpeg" rejected: image/png texture
+sync rejected ["1.model", "fixed by 71"] at tick 15, unchanged hash 8d6e0ae886f62a8b
+IDAT checksum rejected: colour map: invalid PNG
+/images/0/uri = "data:image/png;base64,AB==" rejected: invalid base64
+animated rejected: requires a still PNG
+missing IEND rejected: colour map: invalid PNG
+/images/0/uri = "https://example.invalid/map.png" rejected: sibling .png
+width limit rejected: 4097x1 exceeds
+/images/0/uri = "../flag.png" rejected: sibling .png
+/images/0/uri = "..\\flag.png" rejected: sibling .png
+pixel limit rejected: 2049x2048 exceeds
+test fixed_looks_protect_external_pixels_and_a_bad_map_vetoes_a_pose_edit ... ok
+/images/0/uri = "..%2fflag.png" rejected: sibling .png
+/samplers/0/wrapT = 33071 rejected: repeat sampler
+/samplers/0/magFilter = 9728 rejected: linear texture filters
+/samplers/0/minFilter = 9987 rejected: linear texture filters
+test malformed_materials_accessors_and_paths_name_the_offending_model ... ok
+zero rejected: invalid tangent-space normal
+inverted rejected: invalid tangent-space normal
+too long rejected: invalid tangent-space normal
+test corrupt_missing_and_over_budget_images_are_not_silently_substituted ... ok
+test explicit_linear_minification_applies_only_to_the_maps_that_request_it ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
