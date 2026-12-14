@@ -150,3 +150,9 @@ For a balance edit, use `--baseline launch` in place of `--other slow`. This req
 ## Measure a balance edit
 
 `./game parameters` lists settings published by enabled extensions. Use `./game tune deck.flare --jobs 3` for JSON or `./game panel deck.flare ../flare.html` for the local browser editor. Substitute a real parameter key from the project. Inspect scores, expected losses and affected stages. An exported patch uses the same apply and undo commands as scene moves. Keep it outside the game. Regenerate after any project or engine change. Undo also checks the entire post-edit project.
+
+## Revise dialogue offline
+
+Run `./game dialogue ../script.html --stage wire` in Line Twelve. Optionally add `--cases midnight` to see what the winning route misses. Follow a reply, inspect assignments, find shared captions and edit one or more strings. The preview follows the declared conversation. Gameplay can interrupt or redirect it. The recorded counts and first pictures describe the source at export.
+
+Export the edits, then run `./game apply ../wire-words.json --dry-run` and `./game apply ../wire-words.json`. Check with `./game compare opening --case midnight` if you saved an opening baseline. A visible text change appears in `first_presentation.dialogue_text`. Use the printed token with `./game undo TOKEN` to reverse an edit. A conflicting change to a targeted phrase, unsupported glyph, duplicate reply or overlong line blocks the transaction. Re-export after changes.

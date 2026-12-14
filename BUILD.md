@@ -43,6 +43,7 @@ Open the generated project in your editor. It includes local agent instructions,
 | `./game batch --baseline original --cases 'lift-*' --jobs 3` | Six paired replays with state and presentation comparisons |
 | `./game trace --case lift-00-slip --at 721 --radius 1` | States and inputs around the first missed grip |
 | `./game probe --case lift-00-slip` | Separate trials filling each short input gap |
+| `./game dialogue ../script.html --stage wire` | Edit dialogue with observed choice counts and checked text changes |
 | `./game branches --minimum 100` | Require an accepted answer on every declared dialogue choice across recordings |
 | `./game moment --case duo --at 330 --query 3` | Measured body pose and authored source with contacts and camera |
 | `./game studio ../replay.html --case duo --at 330` | Read-only 3D replay covering up to 60 pictures either side by default |

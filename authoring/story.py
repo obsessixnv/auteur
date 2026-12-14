@@ -1,6 +1,8 @@
 """Declared conversations and the replies actually committed in a recorded visit."""
 from collections import deque
+import json
 from pathlib import Path
+import re
 
 from .project import digest, inventory, require
 
@@ -81,10 +83,18 @@ def stories(game,manifest="game.levels"):
 
 
 def branches(game,cases="*",stage=None,limit=20,minimum=100):
+    require(1<=limit<=100,"Use limit 1–100")
+    report=coverage(game,cases,stage,minimum)
+    report["truncated"]=len(report["choices"])>limit
+    report["choices"]=report["choices"][:limit]
+    return report
+
+
+def coverage(game,cases,stage,minimum):
     from .trace import recorded, fingerprint
     from .evidence import frames, timeline_cues
     from .trials import select
-    require(1<=limit<=100 and 0<=minimum<=100,"Use limit 1–100 and minimum 0–100 percent")
+    require(0<=minimum<=100,"Use minimum 0–100 percent")
     files=inventory(game.root)
     source=fingerprint(files)
     engine=digest(game.engine)
@@ -133,7 +143,7 @@ def branches(game,cases="*",stage=None,limit=20,minimum=100):
     rows=sorted(choices.values(),key=lambda c:bool(c["count"]))
     return dict(passed=bool(covered) and covered*100>=minimum*total,source=source,engine=engine,
                 minimum=minimum,covered=covered,total=total,unseen=total-covered,
-                cases=runs,choices=rows[:limit],truncated=total>limit)
+                cases=runs,choices=rows)
 
 
 def panels(game,spec):
@@ -147,3 +157,64 @@ def panels(game,spec):
                 speaker=words[node["speaker"]]["text"],message=words[node["message"]]["text"],
                 replies=[words[r["label"]]["text"] for r in node["replies"]])
     return result
+
+
+def script(game,stage):
+    file=stories(game)[stage]
+    graph=dialogue(game,stage,file)
+    referenced=set()
+    for node in graph["nodes"].values():
+        referenced.update((node["speaker"],node["message"]))
+        referenced.update(reply["label"] for reply in node["replies"])
+    graph["words"]={key:word for key,word in graph["words"].items() if key in referenced}
+    graph["bank"]=Path(file).with_suffix(".strings").as_posix()
+    graph["shared"]=[level for level,path in stories(game).items()
+                     if Path(path).with_suffix(".strings").as_posix()==graph["bank"]]
+    return graph
+
+
+def editor(game,out,stage,cases):
+    from .trace import fingerprint
+    require(not out.exists() and not out.resolve().is_relative_to(game.root),
+            "Export to a new file outside the game")
+    scripts=stories(game)
+    stage=stage or next(iter(scripts),None)
+    require(stage in scripts,f"Choose a dialogue stage from {list(scripts)}")
+    report=coverage(game,cases,stage,100)
+    graph=script(game,stage)
+    require(fingerprint(inventory(game.root))==report["source"],"Source changed while exporting")
+    data=json.dumps(dict(title=game.data["title"],graph=graph,report=report),
+                    separators=(",",":")).replace("<","\\u003c")
+    html=Path(__file__).with_name("dialogue.html").read_text()
+    out.parent.mkdir(parents=True,exist_ok=True)
+    with out.open("x") as f:
+        f.write(html.replace("__DIALOGUE_DATA__",data))
+    return dict(file=str(out.absolute()),stage=stage,covered=report["covered"],total=report["total"])
+
+
+def change(game,patch):
+    require(set(patch)=={"format","stage","file","words"} and patch["format"]==1,
+            "Expected format, stage, file and words")
+    graph=script(game,patch["stage"])
+    path=game.local(graph["bank"])
+    require(graph["bank"]==patch["file"]==path.relative_to(game.root).as_posix(),
+            "Use the declared local dialogue strings file")
+    require(isinstance(patch["words"],list) and patch["words"],"No text changes")
+    text=path.read_bytes().decode().splitlines(keepends=True)
+    touched=set()
+    reverse=[]
+    for edit in patch["words"]:
+        require(isinstance(edit,dict) and set(edit)=={"key","from","to"},"Expected key, from and to")
+        key,old,new=edit["key"],edit["from"],edit["to"]
+        require(key in graph["words"] and key not in touched,f"Unknown or repeated text key {key}")
+        touched.add(key)
+        word=graph["words"][key]
+        require(word["text"]==old,f"Text conflict at {key}. Reopen the dialogue.")
+        require(isinstance(new,str) and new!=old and new.strip()==new and new and new.isprintable(),
+                f"Provide one changed, printable line for {key} with no outer spaces")
+        i=word["line"]-1
+        match=re.fullmatch(r"([ \t]*"+re.escape(key)+r"[ \t]+)"+re.escape(old)+r"([ \t]*(?:\r?\n)?)",text[i])
+        require(match is not None,f"Unexpected formatting at {key}")
+        text[i]=match[1]+new+match[2]
+        reverse.append(dict(key=key,to=old,**{"from":new}))
+    return path,"".join(text).encode(),dict(patch,words=reverse)

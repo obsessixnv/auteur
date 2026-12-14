@@ -155,3 +155,7 @@ The relocated package reproduced all 7,586 states and 4,000 states after resumin
 ### A changed clue with no state change
 
 In a copy of Line Twelve, changing the log from a horn to two high bells previously produced no presentation difference in the headless comparison. Resolving both sides' strings found the first difference at picture 1,021. A native 25-picture review at 640×360 found 13 differing images starting at exactly 1,021, identical state and identical audio. A change to the Copper reply had no visible effect on the pointer route, which never visits that node.
+
+### A dialogue editor for the director
+
+[Workflow](../../authoring/AGENT.md#revise-dialogue-offline). The two Line Twelve exports showed 13 and 8 exercised replies. Chromium followed the ledger branch, changed a clue and a speaker shared by three questions, exported both changes, reset and searched the conversation. Widths from 320 to 1,280 px fit. Applying on an experiment correctly moved the first textual difference to the speaker at picture 80 and left game hashes unchanged. Undo restored the exact bytes. Negative tests include duplicate and stale entries, unsupported characters, conflicting undo, hidden keys, extra lines and oversized captions.

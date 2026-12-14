@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Auteur · Dialogue</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--bg:#11161a;--panel:#192126;--line:#36434a;--mint:#99e7bf;--ink:#f3f5ef;--muted:#acbbc4;--gold:#ffbf74}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,sans-serif}
+header,footer,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{background:var(--panel);padding:16px 22px;border-bottom:1px solid var(--line)}
+header strong{font-size:21px;letter-spacing:-.7px}
+.logo{width:24px;height:23px;background:var(--mint);clip-path:polygon(0 100%,45% 0,58% 0,100% 100%,73% 100%,51% 42%,37% 76%,54% 76%,64% 100%)}
+.grow{flex:1}
+h1,h2,p{margin:0}
+h1{font-size:18px;font-weight:600}
+h2{font-size:16px;font-weight:600}
+.muted{color:var(--muted);font-size:13px}
+.small{color:var(--muted);font:600 11px/1.4 ui-monospace,monospace;text-transform:uppercase;letter-spacing:1.15px}
+code,.mono{font:13px/1.5 ui-monospace,monospace;color:var(--mint);overflow-wrap:anywhere}
+button,input{font:inherit;color:var(--ink);border:1px solid var(--line);border-radius:7px;background:#222d33;padding:8px 11px;min-width:0}
+button{cursor:pointer;font-size:13px;overflow-wrap:anywhere;text-align:left}
+button.primary{background:var(--mint);color:#152520;font-weight:650}
+button:disabled{opacity:.52;cursor:default}
+button:not(:disabled):hover{border-color:var(--mint);filter:brightness(1.09)}
+:focus-visible{outline:2px solid var(--mint);outline-offset:1px}
+input{display:block;width:100%;margin-top:5px;background:#10171c}
+input.modified{border-color:var(--gold)}
+main{display:grid;grid-template-columns:235px minmax(0,1.35fr) minmax(315px,1fr);height:calc(100dvh - 112px)}
+nav,aside,section{overflow:auto;scrollbar-width:thin}
+nav,aside{background:var(--panel);padding:20px;border-right:1px solid var(--line)}
+aside{border-left:1px solid var(--line);padding:22px}
+section{padding:clamp(16px,2.4vw,36px);max-width:900px;margin:0 auto;width:100%}
+#tally{font:600 26px/1.4 system-ui;margin:3px 0}
+progress{width:100%;accent-color:var(--mint);margin:7px 0 18px;height:7px}
+#nodes button{display:flex;gap:8px;align-items:center;margin-top:5px;width:100%;background:transparent;border-color:transparent;padding:9px}
+#nodes button.active{background:#264538;border-color:#487b67}
+#nodes button:hover{background:#242d34}
+#nodes .qty{margin-left:auto;font:12px ui-monospace,monospace;color:var(--muted)}
+.dot{width:7px;height:7px;flex-shrink:0;border-radius:4px;background:var(--mint)}
+.dot.gap{background:var(--gold)}
+#filter{margin-bottom:13px}
+#preview{background:#172a38;border:1px solid #977749;border-radius:9px;padding:20px;margin-top:20px;box-shadow:0 12px 44px #0003}
+#speaker{color:var(--gold);font:600 15px/1.6 ui-monospace,monospace;overflow-wrap:anywhere}
+#speech{font:20px/1.45 ui-monospace,monospace;overflow-wrap:anywhere;margin:11px 0 22px}
+#replies button{display:flex;align-items:center;gap:10px;width:100%;margin-top:6px;padding:10px 12px;font-size:15px;background:#253f4e;border-color:transparent}
+#replies button:hover{background:#e8e4d4;color:#142630}
+#replies button:disabled{opacity:1}
+#replies button b{font:13px ui-monospace,monospace;color:var(--gold)}
+#replies button:hover b{color:#855329}
+#replies span{margin-left:auto;text-align:right;font-size:12px;opacity:.78}
+#observations>div{border-bottom:1px solid var(--line);padding:16px 0}
+#observations p{margin-top:6px;overflow-wrap:anywhere}
+#observations strong{color:var(--gold)}
+.gaptext{color:var(--gold)}
+hr{border:none;border-top:1px solid var(--line);margin:22px 0}
+label{display:block;margin:18px 0;color:var(--muted);font-size:13px}
+label input{font-size:15px;color:var(--ink)}
+#changes button{display:block;width:100%;margin:7px 0;color:var(--gold)}
+footer{padding:10px 21px;color:var(--muted);border-top:1px solid var(--line);font-size:13px}
+@media(max-width:980px){main{grid-template-columns:190px minmax(0,1fr);height:auto}nav{grid-row:1/3}aside{grid-column:2}header .small,.logo{display:none}}
+@media(max-width:680px){main{display:flex;flex-direction:column}nav{max-height:230px}header{padding:10px;gap:8px}header strong{display:none}header h1{font-size:15px}#speech{font-size:17px}#preview{padding:14px}}
+</style>
+<body>
+<header><div class="logo"></div><strong>Auteur</strong><span class="small">/ Dialogue</span><span class="grow"></span>
+<h1 id="game"></h1><code id="stage"></code><span class="grow"></span>
+<button id="reset" disabled>Reset words</button><button class="primary" id="export" disabled>Export edits</button></header>
+<main>
+<nav>
+<div class="small">Replies exercised</div>
+<p id="tally"></p><p class="muted" id="recordings"></p><progress id="progress"></progress>
+<input type="search" id="filter" placeholder="Find line or node" aria-label="Find line or node">
+<div id="nodes"></div>
+<hr><span class="muted">Amber marks a question with untested replies.</span>
+</nav>
+<section>
+<div class="row"><button id="back">← Back</button><button id="start">Start</button><span class="grow"></span><code id="where"></code></div>
+<div id="preview">
+<p id="speaker"></p><p id="speech"></p>
+<div id="replies"></div></div>
+<p class="muted" style="margin-top:14px">Follow the written conversation here. Rules, timing and level changes run in the game.</p>
+<hr><h2>Recorded answers</h2>
+<div id="observations"></div>
+</section>
+<aside>
+<div class="row"><h2>Edit wording</h2><span class="grow"></span><code id="bank"></code></div>
+<p class="muted" id="shared"></p>
+<div id="fields"></div>
+<hr><h2 id="pending">Pending edits</h2>
+<div id="changes"></div>
+<p class="muted" style="margin-top:12px">The export is a proposal. Apply it in the game folder to check text limits and supported letters. Reopen this page from a new export to refresh coverage.</p>
+</aside>
+</main>
+<footer><span id="file"></span><span class="grow"></span><code id="command"></code></footer>
+<script type="application/json" id="data">__DIALOGUE_DATA__</script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const {title,graph:g,report}=JSON.parse($("data").textContent);
+const entries=Object.values(g.nodes),seen=new Map(report.choices.map(c=>[c.line,c]));
+const edits=new Map(),trail=[],users=new Map();
+let current=g.start,dirty=false;
+for(const n of entries)for(const key of [n.speaker,n.message,...n.replies.map(r=>r.label)]){
+  if(!users.has(key))users.set(key,new Set());
+  users.get(key).add(n.name);
+}
+const word=k=>edits.get(k)??g.words[k].text;
+function node(tag,text,parent,cls=""){
+  const el=document.createElement(tag);el.className=cls;el.textContent=text;parent.append(el);return el;
+}
+document.title=title+" · "+g.stage+" · Dialogue";
+$("game").textContent=title;$("stage").textContent=g.stage;
+$("file").textContent=g.file+" · Player "+g.player+" · Opens at "+g.tick;
+$("command").textContent="./game apply "+g.stage+"-words.json";
+$("bank").textContent=g.bank;
+$("tally").textContent=report.covered+" / "+report.total;
+$("progress").max=report.total;$("progress").value=report.covered;
+$("recordings").textContent=report.cases.length+" recordings";
+$("shared").textContent="Used by "+g.shared.join(", ");
+function go(key){
+  if(key!==current)trail.push(current);
+  current=key;show();
+}
+function list(){
+  const q=$("filter").value.trim().toLowerCase();
+  $("nodes").replaceChildren();
+  for(const n of entries){
+    if(![n.name,word(n.speaker),word(n.message),...n.replies.map(r=>word(r.label))].join(" ").toLowerCase().includes(q))continue;
+    const count=n.replies.filter(r=>seen.get(r.line).count).length;
+    const btn=node("button","",$("nodes"),n.name===current?"active":"");
+    btn.dataset.node=n.name;
+    node("span","",btn,"dot"+(count<n.replies.length?" gap":""));
+    node("span",n.name,btn);node("span",count+"/"+n.replies.length,btn,"qty");
+    btn.onclick=()=>go(n.name);
+  }
+}
+function preview(){
+  const n=g.nodes[current];
+  $("speaker").textContent=word(n.speaker);
+  $("speech").textContent=word(n.message);
+  $("replies").replaceChildren();$("observations").replaceChildren();
+  n.replies.forEach(r=>{
+    const button=node("button","",$("replies"));
+    node("b",r.row,button);node("div",word(r.label),button);
+    node("span",r.target==="end"?"End":r.target+" →",button);
+    button.disabled=r.target==="end";button.onclick=()=>go(r.target);
+    const v=seen.get(r.line),item=node("div","",$("observations"));
+    const heading=node("div","",item,"row");
+    node("strong",r.row,heading);
+    node("code",r.label,heading);
+    node("span","",heading,"grow");
+    node("span",v.count?v.count+" chosen":"Untested",heading,v.count?"muted":"gaptext");
+    node("p",v.first?"First in "+v.first.case+" · picture "+v.first.picture+" · "+v.first.next_stage:
+             "Shortest route · "+v.route.join(" → "),item);
+    const values=Object.entries(r.set).map(([k,value])=>k+" = "+value);
+    node("p","Line "+r.line+" · "+(values.join(", ")||"No assignments"),item,"muted");
+  });
+  $("changes").replaceChildren();
+  $("pending").textContent="Pending edits · "+edits.size;
+  $("reset").disabled=$("export").disabled=!edits.size;
+  for(const [key,value] of edits)node("button",key+" → "+value,$("changes")).onclick=()=>go([...users.get(key)][0]);
+}
+function show(){
+  list();preview();
+  const n=g.nodes[current];
+  $("back").disabled=!trail.length;
+  $("where").textContent=n.name+" · line "+n.line;
+  $("fields").replaceChildren();
+  for(const key of new Set([n.speaker,n.message,...n.replies.map(r=>r.label)])){
+    const count=users.get(key).size;
+    const label=node("label",key+" · line "+g.words[key].line+(count>1?" · shared by "+count+" nodes":""),$("fields"));
+    const input=node("input","",label);
+    input.value=word(key);input.dataset.key=key;
+    input.classList.toggle("modified",edits.has(key));
+    input.oninput=()=>{
+      if(input.value===g.words[key].text)edits.delete(key);else edits.set(key,input.value);
+      input.classList.toggle("modified",edits.has(key));dirty=true;preview();list();
+    };
+  }
+}
+$("back").onclick=()=>{current=trail.pop();show()};
+$("start").onclick=()=>go(g.start);
+$("filter").oninput=list;
+$("reset").onclick=()=>{edits.clear();dirty=false;show()};
+$("export").onclick=()=>{
+  const words=[...edits].map(([key,to])=>({key,from:g.words[key].text,to}));
+  const patch={format:1,stage:g.stage,file:g.bank,words};
+  const link=document.createElement("a");
+  link.href=URL.createObjectURL(new Blob([JSON.stringify(patch,null,2)],{type:"application/json"}));
+  link.download=g.stage+"-words.json";link.click();dirty=false;
+  setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+};
+window.addEventListener("beforeunload",e=>{if(dirty&&edits.size){e.preventDefault();e.returnValue=""}});
+show();
+</script>
+</body></html>

@@ -130,7 +130,11 @@ def apply(game, patch, dry_run=False):
     """Check all moves together. Never attempt to rewrite a director file."""
     root = game.root
     files = inventory(root)
-    if "parameter" in patch:
+    if "words" in patch:
+        from .story import change
+        world, output, reverse = change(game,patch)
+        require(world.suffix==".strings", "Expected an authored .strings file")
+    elif "parameter" in patch:
         from .tuning import change
         world, output, reverse = change(game,patch,files)
         require(world.suffix==".world", "Expected an authored .world file")
@@ -154,7 +158,7 @@ def apply(game, patch, dry_run=False):
         # translations and timing overlaps without stepping the simulation.
         Project(dest).run("run",["--ticks","0","--hashes",Path(work)/"initial"],
                           text=True,capture_output=True,timeout=90)
-        # Keep a reversible source record before replacing the one world.
+        # Keep a reversible source record before replacing the one source file.
         # Cooperating writers use one lock. External edits are checked again
         # immediately before publication.
         lock = edits/"publishing"

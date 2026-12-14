@@ -181,6 +181,10 @@ def parser():
     panel.add_argument("key")
     panel.add_argument("out",type=Path)
     panel.add_argument("--jobs",type=int,default=2)
+    dialogue = command("dialogue","Edit a local conversation with recorded reply coverage")
+    dialogue.add_argument("out",type=Path)
+    dialogue.add_argument("--stage")
+    dialogue.add_argument("--cases",default="*")
     board = command("storyboard","Export a local timeline editor")
     board.add_argument("out",type=Path)
     board.add_argument("--stage")
@@ -291,6 +295,10 @@ def execute(args):
         print(json.dumps(result,indent=2))
         return 0 if result.get("passed",True) else 1
     game = Project(path)
+    if action=="dialogue":
+        from .story import editor
+        print(json.dumps(editor(game,args.out,args.stage,args.cases)))
+        return
     if action=="panel":
         print(json.dumps(tuning.panel(game,args.key,args.out,args.jobs)))
         return

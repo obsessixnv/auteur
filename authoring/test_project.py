@@ -433,6 +433,47 @@ rule("special", w => {
         changed=json.loads(self.run_cli("branches","--cases","first",status=1))
         self.assertNotEqual(changed["source"],report["source"])
 
+    def test_dialogue_editor(self):
+        manifest=self.game/"auteur.json"
+        data=read(manifest)
+        data["cases"]["win"]["ticks"]=10
+        write_json(manifest,data)
+        levels=self.game/"game.levels"
+        levels.write_text(levels.read_text().replace("levels.complete","dialogue pines talk.dialogue\nlevels.complete"))
+        (self.game/"talk.dialogue").write_text(
+            "dialogue 1\nstart 0 1 ask\nnode ask driver question\nchoice yes end\nchoice no ask\ndialogue.complete\n")
+        words=self.game/"talk.strings"
+        original=b"driver Guest\r\n# Keep this line\r\n  question   Exit </script> now?   \r\nyes Yes\nno Again\nunused Extra"
+        words.write_bytes(original)
+        page=self.game.parent/"editor.html"
+        self.run_cli("dialogue",page,"--cases","win")
+        html=page.read_text()
+        self.assertNotIn("Exit </script>",html)
+        graph=json.loads(html.split('id="data">',1)[1].split('</script>',1)[0])["graph"]
+        self.assertEqual(graph["words"]["question"]["text"],"Exit </script> now?")
+        self.assertNotIn("unused",graph["words"])
+        change={"key":"question","from":"Exit </script> now?","to":"Continue #2?"}
+        other={"key":"yes","from":"Yes","to":"Of course"}
+        patch=dict(format=1,stage="pines",file="talk.strings",words=[change,other])
+        file=self.game.parent/"edits.json"
+        for bad in ([change,change],[dict(change,key="unused")],[dict(change,to="Title\nno End")],
+                    [change,dict(other,to="Again")],[change,dict(other,to="🍃")],[dict(other,to="X"*39)]):
+            write_json(file,dict(patch,words=bad))
+            self.run_cli("apply",file,status=2)
+            self.assertEqual(words.read_bytes(),original)
+        write_json(file,patch)
+        self.run_cli("apply",file,"--dry-run")
+        self.assertEqual(words.read_bytes(),original)
+        result=json.loads(self.run_cli("apply",file))
+        updated=original.replace(b"Exit </script> now?",b"Continue #2?").replace(b"Yes",b"Of course")
+        self.assertEqual(words.read_bytes(),updated)
+        self.run_cli("apply",file,status=2)
+        words.write_bytes(updated.replace(b"Of course",b"Edited"))
+        self.run_cli("undo",result["undo"],status=2)
+        words.write_bytes(b"# New line\r\n"+updated)
+        self.run_cli("undo",result["undo"])
+        self.assertEqual(words.read_bytes(),b"# New line\r\n"+original)
+
     def test_spatial_window(self):
         manifest=self.game/"auteur.json"
         data=read(manifest)
