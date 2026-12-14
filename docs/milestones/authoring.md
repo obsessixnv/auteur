@@ -355,3 +355,9 @@ The five participant tests passed with the revised importer. A two-person hold p
 The [two-slot renderer](../decisions/0124-film-writer.md#overlap-the-two-required-readbacks) preserved both mandatory draws. The first experiment produced identical PNGs, WAV, MP4, 7,200 hashes and 185 events across Clocktower. Mean picture time fell inside the 40 ms budget at 33.8 ms. The worst was still 11,151.5 ms. Total process time was 341.61 seconds on the RTX 3060 under varying load.
 
 The subsequent version returns mapping errors to the caller. Paired comparisons matched 880 pictures. Median paired reductions were 15.41% on freight at 960×540, 13.25% on platform at 959×539 and 17.71% on yard at 1280×720. The yard mean was 40.757 ms. Local tests passed for all 65 renderer units, ten rendering integrations and the sky test. An isolated GPU fault probe cancelled the first, second or both mappings, interrupted polling and exercised single-slot errors. Each of six retries matched all 283,812 expected picture bytes.
+
+### A new player's route becomes a regression test
+
+A separate Claude session received only the Sunwake objective and the keyboard player tools. It first tried the second seat's arrow key, switched to D, then steered the tugs through all three harbors. It saw 19 pictures. Independent replay reproduced 1,516 states. The verified [newcomer input](../../games/sunwake/newcomer.log) now ships with the Sunwake generator. The only addition is the duration and expectation comment used by that generator.
+
+A fresh project reached the three checkpoints at pictures 407, 817 and 1,247, won at 1,485 with 432 points and finished with hash `db54c16b85b438c2`. The Sunwake suite passed with all six routes. No steering or movement rules changed.

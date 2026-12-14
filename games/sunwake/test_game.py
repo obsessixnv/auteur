@@ -22,8 +22,14 @@ class Sunwake(unittest.TestCase):
             cases=run("batch")
             self.assertTrue(cases["passed"])
             results={r["case"]:r for r in cases["reports"]}
-            self.assertEqual(set(results),{"crossing","duo","retry","rescue","timeout"})
+            self.assertEqual(set(results),{"crossing","duo","retry","rescue","timeout","newcomer"})
             self.assertEqual(results["timeout"]["result"],"lost")
+            newcomer = results["newcomer"]
+            self.assertEqual((newcomer["score"],newcomer["peaks"]["joined"],newcomer["peaks"]["breaks"]),
+                             (432,0,0))
+            self.assertEqual([e for e in newcomer["events"] if e.startswith("checkpoint")],
+                             ["checkpoint lit tick 407 local 407","checkpoint lit tick 817 local 168",
+                              "checkpoint lit tick 1247 local 218"])
             self.assertEqual(results["crossing"]["peaks"]["joined"],0)
             self.assertEqual(results["duo"]["peaks"]["joined"],1)
             self.assertGreater(results["duo"]["score"],results["rescue"]["score"])

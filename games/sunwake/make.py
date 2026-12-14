@@ -80,7 +80,7 @@ levels.complete
         shutil.copyfile(path,root/"takes"/path.name)
         manifest["cases"][path.stem]=dict(inputs=f"takes/{path.name}",ticks=int(ticks),expect=expect,
             measure=["lit","linked","breaks","moored","score","joined"])
-    for key in ("crossing","duo","rescue","retry"):
+    for key in ("crossing","duo","rescue","retry","newcomer"):
         manifest["cases"][key]["require"]=["checkpoint lit", "exit key passed narrows",
                                             "exit narrows passed crosswind", "sunrise"]
     manifest["cases"]["rescue"]["require"].append("snap at")

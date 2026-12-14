@@ -27,8 +27,11 @@ The three dynamic hulls share a horizontal plane. The steering rule applies velo
 | --- | --- |
 | crossing | One player and a following tug cross all three harbors. |
 | duo | Two separate players steer and share horn duties. |
+| [newcomer](newcomer.log) | A screen-only agent works out steering, lights three gates and wins with 432 points. |
 | rescue | A line breaks and reconnects. A win still fails the clean crossing check. |
 | retry | A failed attempt restarts the harbor, then succeeds. |
 | timeout | The tide runs out after a minute of incomplete travel. |
+
+The newcomer recording came from a fresh Claude session with an objective, a game screen and keyboard controls. It saw 19 pictures. Independent replay checked all 1,516 states before the input changes were copied here. Try `./game demo --case newcomer` in a newly generated project. The initial arrow key steers the second seat while the game is still in solo mode. Watch the change to D at tick 270 and the first horn at 406.
 
 Run `python3 -B games/sunwake/test_game.py` from the repository root to regenerate a fresh project and test these recordings. The recorded winning route takes roughly 25 seconds. Real player handling, difficulty and enjoyment are open questions.
