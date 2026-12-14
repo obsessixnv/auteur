@@ -5,7 +5,7 @@ from pathlib import Path
 import subprocess
 import sys
 
-from . import evidence
+from . import evidence, toolkit
 from .index import Index
 from .review import review
 from .trace import trace
@@ -28,6 +28,7 @@ def error(e):
 # always flags. The same names, types and validation apply to both transports.
 TOOLS = {
     "inspect": ("List the project's stages, enabled extensions, editable files and replay cases.", (), ()),
+    "tools": ("List enabled game-specific tools and their checks.", (), ()),
     "find": ("Search game symbols, groups, actions and assets.", ("query",), ("limit",)),
     "dependencies": ("Follow references to and from an exact key returned by find.",
                      ("key",), ("depth","limit")),
@@ -58,6 +59,8 @@ def operate(path, action, **args):
     project = Project(path)
     if action == "inspect":
         return project.describe()
+    if action == "tools":
+        return {"tools":toolkit.catalog(project)}
     if action == "find":
         return Index(project).find(**args)
     if action == "dependencies":
@@ -91,11 +94,16 @@ def serve(path):
             elif method == "ping":
                 result = {}
             elif method == "tools/list":
-                result = {"tools":[schema(action) for action in TOOLS]}
+                result = {"tools":[schema(action) for action in TOOLS]+list(toolkit.exposed(Project(path)))}
             elif method == "tools/call":
                 try:
                     action, args = params["name"], params.get("arguments",{})
-                    data = operate(path,action,**args)
+                    if action.startswith("game."):
+                        require(isinstance(args,dict) and set(args)<={"case"} and
+                                all(isinstance(v,str) for v in args.values()),"Expected an optional case name")
+                        data = toolkit.run_tool(Project(path),action[5:],**args)
+                    else:
+                        data = operate(path,action,**args)
                     result = {"content":[{"type":"text","text":json.dumps(data)}]}
                 except Exception as e:
                     result = {"isError":True, "content":[{"type":"text","text":error(e)}]}
@@ -103,7 +111,7 @@ def serve(path):
                 print(json.dumps({"jsonrpc":"2.0","id":ident,"error":{"code":-32601,"message":"Unknown method"}}),flush=True)
                 continue
             reply = {"result":result}
-        except (ValueError, KeyError, TypeError, AttributeError) as e:
+        except (ValueError, KeyError, TypeError, AttributeError, OSError) as e:
             reply = {"error":{"code":-32600,"message":str(e)}}
         print(json.dumps(dict(jsonrpc="2.0",id=ident,**reply)),flush=True)
 
@@ -122,6 +130,9 @@ def parser():
             flag = key in optional or key == "case"
             sub.add_argument("--"+key.replace("_","-") if flag else key,
                              type=int if key in NUMBERS else str)
+    tool = command("tool","Run a game check from an enabled extension")
+    tool.add_argument("key")
+    tool.add_argument("--case")
     hand = command("takeover","Replay to a picture, then take one player’s controls and record a new take")
     hand.add_argument("--case",required=True)
     hand.add_argument("--player",required=True,type=int,choices=range(1,5))
@@ -185,6 +196,10 @@ def execute(args):
         print(json.dumps(result,indent=2))
         return 0 if result.get("passed",True) else 1
     game = Project(path)
+    if action=="tool":
+        report = toolkit.run_tool(game,args.key,args.case)
+        print(json.dumps(report,indent=2))
+        return 0 if report["passed"] else 1
     if action=="takeover":
         takeover(game,args.case,args.player,args.at,args.record,args.size,args.duration,args.audio)
     elif action=="review":

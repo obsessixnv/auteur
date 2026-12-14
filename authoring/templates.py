@@ -15,12 +15,14 @@ def write_json(path, obj):
     path.write_text(json.dumps(obj, indent=2) + "\n")
 
 
-def extension(project, name, description, code, requires=None):
+def extension(project, name, description, code, requires=None, tools=None):
     folder = project / "extensions" / name
     folder.mkdir(parents=True)
     (folder / f"{name}.ts").write_text(code)
-    write_json(folder / "extension.json", dict(
-        name=name, api=2, version=1, description=description, requires=requires or {}))
+    meta = dict(name=name, api=2, version=1, description=description, requires=requires or {})
+    if tools:
+        meta["tools"] = tools
+    write_json(folder / "extension.json", meta)
 
 
 def case(name, ticks, expect, stage=None):
@@ -95,7 +97,8 @@ def bells(dest):
         ("grip", BELLS/"grip.ts", "One sample of release forgiveness", {}),
     ]:
         code = "\n".join(line for line in src.read_text().splitlines() if not line.startswith("/// <reference"))
-        extension(dest, name, about, code.strip()+"\n", deps)
+        tools = json.loads((BELLS/"grip-tools.json").read_text()) if name=="grip" else None
+        extension(dest, name, about, code.strip()+"\n", deps, tools)
     inputs = subprocess.check_output([sys.executable, "-B", SCENES/"last-post/players.py","0"], text=True)
     duo = "".join(f"{660+int(t)} {rest}\n" for t,rest in (s.split(" ",1) for s in inputs.splitlines()))
     (dest/"takes/duo.log").write_text(duo)

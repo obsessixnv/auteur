@@ -64,7 +64,7 @@ class Workflow(unittest.TestCase):
                         for i,(m,p) in enumerate(requests))
         replies = [json.loads(row)["result"] for row in self.run_cli("mcp",stdin=stdin).splitlines()]
         self.assertEqual({t["name"] for t in replies[1]["tools"]},
-                         {"inspect","check","compare","find","dependencies","trace","batch"})
+                         {"inspect","check","compare","find","dependencies","trace","batch","tools"})
         info, check, compare = [json.loads(r["content"][0]["text"]) for r in replies[2:]]
         self.assertEqual(info,json.loads(self.run_cli("inspect")))
         self.assertTrue(check["passed"])
@@ -193,3 +193,43 @@ rule("special", w => {
         self.assertEqual(failed["failed"],["win"])
         self.assertEqual(files, inventory(original))
         self.assertEqual(save.read_bytes(),b"untouched")
+
+    def test_game_tools(self):
+        self.run_cli("extend","mail")
+        path = self.game/"extensions/mail/extension.json"
+        config = read(path)
+        spec = dict(description="Check all three stamps",case="win",checks=[
+            dict(event="sound:stamp",min=3,max=3),
+            dict(value="stamped",reduce="max",min=1)])
+        config["tools"] = {"proof":spec}
+        write_json(path,config)
+        tools = json.loads(self.run_cli("tools"))["tools"]
+        self.assertEqual(tools["mail.proof"]["ticks"],1800)
+        passed = json.loads(self.run_cli("tool","mail.proof"))
+        self.assertTrue(passed["passed"])
+        self.assertEqual(passed["checks"][0]["pictures"],[248,801,1406])
+        req = [{"method":"tools/list"},{"method":"tools/call","params":{"name":"game.mail.proof"}},
+               {"method":"tools/call","params":{"name":"game.mail.proof","arguments":{"command":"forbidden"}}}]
+        stdin = "".join(json.dumps(dict(id=i,**q))+"\n" for i,q in enumerate(req))
+        menu,call,bad = [json.loads(row)["result"] for row in self.run_cli("mcp",stdin=stdin).splitlines()]
+        self.assertIn("game.mail.proof",{x["name"] for x in menu["tools"]})
+        replay = json.loads(call["content"][0]["text"])
+        self.assertTrue(replay["cached"])
+        self.assertEqual(replay["checks"],passed["checks"])
+        self.assertTrue(bad["isError"])
+        spec["stage"]="summit"
+        spec["checks"]=[dict(event="lost",max=0)]
+        write_json(path,config)
+        no_stage = json.loads(self.run_cli("tool","mail.proof","--case","fail",status=1))
+        self.assertEqual(no_stage["checks"][0]["samples"],0)
+        spec["checks"]=[dict(event="sound:misspelled",max=0)]
+        write_json(path,config)
+        self.run_cli("tool","mail.proof",status=2)
+        spec["command"]="no executables"
+        write_json(path,config)
+        self.run_cli("tools",status=2)
+        self.run_cli("tool","mail.proof",status=2)
+        cfg = read(self.game/"auteur.json")
+        cfg["extensions"]={}
+        write_json(self.game/"auteur.json",cfg)
+        self.assertEqual(json.loads(self.run_cli("tools"))["tools"],{})

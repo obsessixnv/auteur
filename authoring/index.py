@@ -33,6 +33,8 @@ class Index:
         for key, meta in game.components.items():
             file = f"extensions/{key}/extension.json"
             self.define(f"extension:{key}", file, description=meta["description"], version=meta["version"])
+            for tool in meta.get("tools",{}):
+                self.link(f"extension:{key}", "provides", f"tool:{key}.{tool}", file)
             for dep in meta["requires"]:
                 self.link(f"extension:{key}", "requires", f"extension:{dep}", file)
         for src in game.sources:

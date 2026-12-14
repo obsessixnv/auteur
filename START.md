@@ -95,7 +95,7 @@ Run these in the editable project with or without an agent.
 ./game build ../my-build
 ```
 
-An old take can fail after an intentional rule change. Keep it as evidence. Run `./game play --fresh --record takes/my-run.log` and press Esc to finish. Add an entry under `cases` in `auteur.json` with the relative input filename, number of ticks and expected outcome. You can also edit worlds, levels, music, story and TypeScript directly. Read [the project guide](authoring/AGENT.md) for rollback and MCP.
+An old take can fail after an intentional rule change. Keep it as evidence. Run `./game play --fresh --record takes/my-run.log` and press Esc to finish. Add an entry under `cases` in `auteur.json` with the relative input filename, number of ticks and expected outcome. You can also edit worlds, levels, music, story and TypeScript directly. Read [the project guide](authoring/AGENT.md) for rollback and MCP. Add [your own checks](docs/extension-tools.md) to an extension for future agents.
 
 ## Create another game
 

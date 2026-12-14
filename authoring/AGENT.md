@@ -35,3 +35,7 @@ Use `./game review base ../review-cut --case win --at 208 --radius 60` on a mach
 ## Take a player's controls
 
 `./game takeover --case lift-00-slip --at 700 --player 1 --record takes/rescue.log` replays the prefix, opens at picture 700 and lets you control the selected player from input tick 700 onward. The other players follow the recording. Hold the controls you need as the window opens. Esc ends the new recording. Use `--for 240` to play exactly four seconds after the seek. This uses no checkpoint and refuses an existing output. Add a new case to test the saved take.
+
+## Game-specific tools
+
+Use `./game tools` to discover checks supplied by enabled extensions, their replay length, thresholds and source. Run `./game tool EXTENSION.NAME` with an optional `--case NAME`. A project MCP client lists these as `game.EXTENSION.NAME`. Each check reports its sample count and relevant pictures. Missing evidence is a failure. The project manual in the engine checkout is docs/extension-tools.md.

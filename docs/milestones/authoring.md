@@ -42,3 +42,7 @@ On an RTX 3060 using Vulkan, `./game review strict ../grip-review --case lift-00
 ### Manual handoff
 
 69 CLI unit tests passed including all four input seats. On a virtual X11 display with sound disabled, take over seat 1 and then 2 at picture 718 of lift-00-slip for ten ticks. The first implementation leaked mouse coordinates into the partner's stream. After moving the switch into the engine both windows replayed with matching tick 728 hashes, `e120d67223388a96` and `3faa21b3bea6f59c`. Every raw input and hash through 718 and every later partner input matched the original. This was an unattended test of neutral live controls, not a human rescue attempt.
+
+## 4 · Game-specific checks
+
+The [extension guide](../extension-tools.md) covers the declarative SDK. CLI and MCP discovery, matching measurements, absent evidence, a misspelt sound, unsupported commands and extension removal passed the public command test. On a freshly generated Two Bells Home, `./game tool grip.delivery` found 1175 supported samples and 885 walking samples, zero dropped flag and miss sounds, and one finish sound. The separate native engine experiment and migration evidence are still open.

@@ -123,3 +123,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0116](0116-source-index.md) | Rebuild a project graph with typed rule references and optional game-defined groups. |
 | [0117](0117-trace.md) | Observe campaign contacts and outcomes alongside replay pictures without disturbing the simulation. |
 | [0118](0118-trials.md) | Compare isolated game revisions in bounded batches on identical recordings. |
+| [0119](0119-tools.md) | Publish game-defined replay checks through enabled extension manifests. |
