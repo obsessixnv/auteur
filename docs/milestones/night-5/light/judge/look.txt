@@ -1,0 +1,30 @@
+look 48989bceaf397651 frames 361 references 1 measured 77.17 worst frame 188 score 73.14
+combined 72.02 of 100, includes the written assessment
+docs/milestones/night-5/light/judge/report.md
+[STREAM]
+codec_name=h264
+width=1920
+height=1080
+avg_frame_rate=60/1
+duration=6.016667
+nb_frames=361
+[/STREAM]
+3eeb9957fb4d531e19838a3a330b679908ba39ea2a280a18c36c82eb16e7d523  target/night5-codex/light/crossing/judge-a/film.mp4
+# Film comparison
+
+**72.02/100** across 361 frames. Measurements contributed 70% and the written assessment contributed 30%.
+
+## Agent assessment · 6.00/10
+
+The bright gold fittings, vermilion side and almost paper-white
+snow are very close to the paint chips. I can follow all the
+wheels and count the ties. I can read both lines of the crest
+as the coach passes broadside. The little larches well below the
+track give a sense of how high the bridge stands.
+
+At frame 188 the peaks cut the sky as sharply as the brass rails
+cut the glass. The mountain and coach compete for attention. Fine
+black edges break up along the wires and the high-contrast shapes
+behind them draw the eye away from the car. I miss contact shadow
+under the carriage. The lamps, axles and panes look painted on.
+At the final high angle the repeated green ridges crowd out the

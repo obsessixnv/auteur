@@ -1,0 +1,15 @@
+windowless 75fbc6b5364e6b42f52456c25a13708ae04be12a5d168a9fab92b71f3c50e79f end 360 a781e8063d6f3aa8
+target/debug/eng film scenes/look/crossing/show.world --rules scenes/look/crossing/rules --ticks 360 --out target/night5-codex/light/crossing/pbr-a --size 1920x1080 --render pbr --hashes target/night5-codex/light/crossing/pbr-a.txt
+361 pictures, mean 100.6 ms and worst 1497.6 ms each, budget 40 ms: OVER BUDGET; drawn by NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04)
+ok tick 360 hash a781e8063d6f3aa8
+target/debug/eng film scenes/look/crossing/show.world --rules scenes/look/crossing/rules --ticks 360 --out target/night5-codex/light/crossing/pbr-b --size 1920x1080 --render pbr --hashes target/night5-codex/light/crossing/pbr-b.txt
+361 pictures, mean 119.5 ms and worst 1649.5 ms each, budget 40 ms: OVER BUDGET; drawn by NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04)
+ok tick 360 hash a781e8063d6f3aa8
+pbr 361 distinct, identical PNGs and state rows 549c72e44c31465b3fa2c5b3d8b48a69b393281d1e2f615bda86e4f743357596 MP4 f00f81f3ad113c7bae0cdeffda89ea152e4d277450d81d8fb307bac39ae611ac
+target/debug/eng film scenes/look/crossing/show.world --rules scenes/look/crossing/rules --ticks 360 --out target/night5-codex/light/crossing/judge-a --size 1920x1080 --render judge --hashes target/night5-codex/light/crossing/judge-a.txt
+361 pictures, mean 106.1 ms and worst 793.9 ms each, budget 40 ms: OVER BUDGET; drawn by NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04)
+ok tick 360 hash a781e8063d6f3aa8
+target/debug/eng film scenes/look/crossing/show.world --rules scenes/look/crossing/rules --ticks 360 --out target/night5-codex/light/crossing/judge-b --size 1920x1080 --render judge --hashes target/night5-codex/light/crossing/judge-b.txt
+361 pictures, mean 117.5 ms and worst 990.4 ms each, budget 40 ms: OVER BUDGET; drawn by NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04)
+ok tick 360 hash a781e8063d6f3aa8
+judge 361 distinct, identical PNGs and state rows 579d3e31d09f9a842b83a438e3808ef1e2962fe2f6553d2e81d90609f20861a1 MP4 3eeb9957fb4d531e19838a3a330b679908ba39ea2a280a18c36c82eb16e7d523

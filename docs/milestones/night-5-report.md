@@ -7,8 +7,8 @@ real game on. The five missions build toward one ten-minute slice.
 | --- | --- | --- | --- | --- | --- |
 | A · A character the player steers | Passed | Failed | Not started | Not started | Not started |
 | B · Real assets through the gate | Passed | Waiting | Not started | Not started | Not started |
-| C · Looks, judged against a reference | Passed | In progress | Not started | Not started | Not started |
-| D · Story tools | Passed | Not started | Not started | Not started | Not started |
+| C · Looks, judged against a reference | Passed | Passed | Not started | Not started | Not started |
+| D · Story tools | Passed | In progress | Not started | Not started | Not started |
 | E · The slice and what surrounds it | Passed | Not started | Not started | Not started | Not started |
 
 Started on 13 December 2026 at 22:18 Europe/Prague on `night/5`, from
@@ -39,10 +39,12 @@ Limit of 40 jobs across connected services. Used 0. Local code builds and their 
 | Local | D1 | `fixture` and Python | Nine prop meshes and two sounds for First Lift, zero cost | [Models](../../scenes/body/post/models/) and [music](../../scenes/body/post/music.py) |
 | Local | E1 | `fixture` and Python | 24 bell tower meshes, nine maps and twelve recordings, zero cost | [Sonnenpass](../../scenes/echo/README.md#local-recipes) |
 | Local | A2 | `fixture` and Python | Eleven timber decks and 33 texture maps, zero cost | [Board recipes](../../scenes/body/summit/piste.py) |
+| Local | C2 | `fixture` and Python | Cima Alta, 130 meshes and 51 maps for 17 surfaces, zero cost | [Workshop](../../scenes/look/crossing/README.md#make-the-assets) |
 
 ## Waiting for the director
 
 No required director action in round 1. Reference images remain optional.
+B2 is waiting for the director: no generator connected.
 
 ## Provisional decisions, chosen unattended
 
@@ -53,6 +55,8 @@ No required director action in round 1. Reference images remain optional.
 | [0094](../decisions/0094-reference-judge.md) | Per-frame visual comparison and written assessment | Keep the films and omit `eng look`. |
 | [0095](../decisions/0095-story-time.md) | Timed direction by replay | Omit `--timeline` and use the game's view and input. |
 | [0096](../decisions/0096-shared-audio.md) | Mix stereo and world sounds per window | Restore clip playback and remove the mixer, new rule requests and local stream. |
+| [0097](../decisions/0097-summit.md) | Measure the walker on physical obstacles | Use helm without the extra manoeuvres. |
+| [0098](../decisions/0098-light.md) | Physical lighting for films, play and review | Omit `--render pbr`. |
 
 ## Rounds
 
@@ -293,3 +297,34 @@ The image tool search returned `["image_gen__imagegen"]`.
 Neither supplies an external 3D asset to inspect at the gate.
 No 3D jobs, paid calls, assets, trials or film. The director can
 connect a provider when ready. No new decision. Continue with C2.
+
+**C2 passed.** [Watch Cima Alta](night-5/films/cima-alta.mp4) and
+[compare the earlier light](night-5/films/cima-alta-judge.mp4).
+[Tests, pictures, commands and costs](night-5/light/README.md).
+Both 1080p films reproduced 361/361 pictures, encoded bytes and
+state rows. All 23 camera paths held. The earlier palette matched
+the brief better. With my written comparison included, the new
+take scored 76.54 against 72.02. These are film scores.
+
+*Could a single filter fake every effect?* We removed each effect
+alone, testing where its contribution should appear. All six held
+20/20 after [the first edge test](night-5/light/fringe.txt) found
+bright fringes on 18 views. The final pass now mixes edge coverage
+in display space. [120/120](night-5/light/integrals.txt) independent
+sky samples and [20/20](night-5/light/maps.txt) texture comparisons
+held. The CLI, agent interfaces and review agreed on [20/20 moving
+scenes](night-5/light/views.txt). [20/20 local games](night-5/light/windows.txt)
+agreed across both render modes. Removing either driver prevented
+all 40 wins.
+
+```text
+render 120 frames mean 10.633 p95 11.967 ms 1920x1080 NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04)
+profile replays agree at tick 360
+361 pictures, mean 100.6 ms and worst 1497.6 ms each, budget 40 ms: OVER BUDGET
+ok tick 360 hash a781e8063d6f3aa8
+```
+
+All four proof films exceeded the 40 ms budget. The warmed draw
+time excludes proving stability and saving frames. [0098](../decisions/0098-light.md)
+is provisional, chosen unattended. Omit `--render pbr` to undo.
+No new dependency, generator jobs or director action.
