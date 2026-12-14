@@ -119,3 +119,9 @@ The [interface checks](../extension-tools.md#interface-checks) detected a 16-cha
 ### Compare events at different speeds
 
 The public [event alignment](../../authoring/AGENT.md#compare-decisions-at-different-speeds) test reproduced three matching decisions with a 24-tick offset, caught two missing events despite returning only one example, and traced a rule change to the first changed resource. Invalid values, missing events and a changed baseline recording were refused. MCP discovery and the timing search also passed.
+
+## 8 · A turn-based game
+
+[Moonwell](../../games/moonwell/README.md) started with an empty project. Its six recordings passed. Two drafts turned a six-card deck into eight cards. Keyboard, mouse, a slower route and a retry each won with 302. A failed strategy scored 210. Another grew just one flower. The keyboard and mouse agreed on all 13 decisions. The slower route had up to 576 ticks of delay and identical selected observations. Drafting a different upgrade changed decision 10. Reducing Flare from four sun to one on a copy first changed the resource at decision 11, picture 589. That strategy then lost with 207.
+
+Every route passed the caption check. The relocated Linux package matched all 5622 states. After extracting the ZIP into a second directory, a 44-tick X11 window ran without a development toolchain on PATH and with audio off. The 1280×720 film rendered 806 frames at an average 23.9 ms, worst 845.9 ms, on the RTX 3060. This covers the small offline game and one balance change. A larger deck, a branching narrative, independent attempts and matched trials against other tools remain open.

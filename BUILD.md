@@ -112,7 +112,7 @@ Distribute the whole `linux` or `windows` folder. Keep `data` beside `game` or `
 
 ```sh
 cargo test --locked --workspace --no-fail-fast
-python3 -B -m unittest -v authoring.test_project games.sunwake.test_game
+python3 -B -m unittest -v authoring.test_project games.sunwake.test_game games.moonwell.test_game
 # With graphics support and FFmpeg
 python3 -B -m unittest -v authoring.test_media
 ENG=target/release/eng python3 -B games/spread2.py
