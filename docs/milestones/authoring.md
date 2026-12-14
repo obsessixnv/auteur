@@ -5,7 +5,7 @@ Follow the [engine plan](../plan.md). This log records evidence and unfinished w
 ## Handover · 14 December
 
 - Start with the [walkthrough](../../START.md) and [Sunwake](../../games/sunwake/README.md). The [project guide](../../authoring/AGENT.md) lists commands for an agent working inside a game.
-- On Linux, 492 Rust tests passed including the three benchmarks. The wrapper stopped with status 143 during documentation tests. A separate workspace documentation test run exited successfully. Formatting passed. Film comparison needs a graphics environment.
+- On Linux, 492 Rust tests passed including the three benchmarks. The wrapper stopped with status 143 during documentation tests. A separate workspace documentation test run exited successfully. Formatting passed. All 37 authoring, media and game tests then in the suite passed in 472.778 seconds. The map test passed separately. Film comparison needs a graphics environment.
 - The [hosted run](https://github.com/obsessixnv/auteur/actions/runs/49342291694) passed for the starting revision. New changes still need hosted testing on all platforms.
 - [Clocktower](../../games/clocktower/README.md) exercises the wider moving load and recovery. [Moonwell](../../games/moonwell/README.md) and [Line Twelve](../../games/twelve/README.md) cover card and dialogue edits. Next, exercise project-defined overlays in the [coastal town](../plan.md#b-a-game-that-develops-its-own-editor). Keep the longer game, animation, network and delivery requirements open.
 
@@ -215,3 +215,7 @@ Three fresh Claude Code sessions received the same question about the post and t
 At picture 1,498, direct resume rejected the Counterstep save. First state difference at 660. Playing through on the same inputs preserved all four carried values. An independently earned checkpoint on each revision reproduced all 2,323 remaining states. The packaged Linux game reproduced 8,213 hashes across two campaigns and launched for 115 ticks from the extracted archive. Human timing and comfort remain open.
 
 Repeating the earlier Counterstep comparison reproduced all 642 PNGs and both WAVs byte for byte. The two 321-picture captures averaged 56.7 and 42.1 ms including startup with other work running. Both missed the 40 ms target.
+
+### Maps from project extensions
+
+[Overlay guide](../extension-tools.md#draw-recorded-values-on-a-map). Changing Switchback's reward and cue at the first bell changed both observations at picture 208. The stamp switched from waiting to ready at 248. Both runs still won. CLI and MCP returned the same evidence. Invalid body, state, link, field, picture and input changes were rejected. A browser test switched between saved and current recordings, jumped to the changed sound, advanced and reversed by event and checked widths down to 320 px. Coordinates come from the current stage file.

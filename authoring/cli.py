@@ -5,7 +5,7 @@ from pathlib import Path
 import subprocess
 import sys
 
-from . import evidence, scene, toolkit, tuning
+from . import evidence, overlay, scene, toolkit, tuning
 from .alignment import align
 from .alternatives import alternatives
 from .assets import audit
@@ -42,7 +42,9 @@ def error(e):
 # always flags. The same names, types and validation apply to both transports.
 TOOLS = {
     "inspect": ("List the project's stages, enabled extensions, editable files and replay cases.", (), ()),
-    "tools": ("List enabled game-specific tools and their checks.", (), ()),
+    "tools": ("List game-specific checks and map overlays with their replay costs.", (), ()),
+    "overlay": ("Inspect an extension map from tools at a global picture. Compare the same inputs to a saved version.",
+                ("key",), ("case","at","baseline")),
     "parameters": ("List game-defined balance panels, settings, cases and replay costs.", (), ()),
     "tune": ("Replay the game at each declared setting on independent copies.", ("key",), ("jobs",)),
     "timeline": ("Inspect cue and shot times declared by one stage.", (), ("stage",)),
@@ -106,7 +108,9 @@ def operate(path, action, **args):
     if action == "inspect":
         return project.describe()
     if action == "tools":
-        return {"tools":toolkit.catalog(project)}
+        return {"tools":toolkit.catalog(project),"overlays":overlay.catalog(project)}
+    if action == "overlay":
+        return overlay.overlay(project,**args)
     if action == "parameters":
         return {"parameters":tuning.parameters(project)}
     if action == "tune":
@@ -215,6 +219,8 @@ def parser():
             flag = key in optional or key == "case" or required_flag
             sub.add_argument("--"+key.replace("_","-") if flag else key,
                              type=int if key in NUMBERS else str,**({"required":True} if required_flag else {}))
+        if action=="overlay":
+            sub.add_argument("--out",type=Path,help="Export a local interactive map outside the game")
         if action in ("sweep","alternatives","retime"):
             sub.add_argument("--out",type=Path,help="Keep logs and report in a new directory outside the game")
     panel = command("panel","Measure a game setting and export a local balance panel")
@@ -328,8 +334,8 @@ def execute(args):
         params = {k:getattr(args,k) for k in required+optional if getattr(args,k) is not None}
         if "case" in required and "case" not in params:
             params["case"] = next(iter(Project(path).cases), "")
-        if action in ("sweep","alternatives","retime") and args.out is not None:
-            trial = {"sweep":sweep, "alternatives":alternatives, "retime":retime}[action]
+        if action in ("sweep","alternatives","retime","overlay") and args.out is not None:
+            trial = {"overlay":overlay.overlay, "sweep":sweep, "alternatives":alternatives, "retime":retime}[action]
             result = trial(Project(path),out=args.out,**params)
         else:
             result = operate(path,action,**params)

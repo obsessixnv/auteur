@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Auteur · Replay map</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--bg:#101821;--panel:#172631;--edge:#344654;--muted:#a9bfce;--accent:#f6cb75}
+body{margin:auto;max-width:1260px;padding:24px clamp(14px,4vw,48px);background:var(--bg);color:#eff7fa;font:15px/1.45 system-ui,sans-serif}
+header,nav,.line,.legend,.controls{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header{padding-bottom:18px;border-bottom:1px solid var(--edge);justify-content:space-between}
+header b{letter-spacing:-.7px;font-size:21px}
+small,.mono,output{font:13px/1.5 ui-monospace,monospace;color:var(--muted);overflow-wrap:anywhere}
+h1{font-size:clamp(28px,4vw,43px);letter-spacing:-.045em;line-height:1.1;margin:.65em 0 .25em;overflow-wrap:anywhere}
+h2{font-size:16px;margin:0 0 12px}
+p{margin:0 0 14px;color:var(--muted);overflow-wrap:anywhere}
+button,select{font:inherit;font-weight:600;cursor:pointer;background:#263947;color:inherit;padding:9px 13px;border:1px solid var(--edge);border-radius:8px;max-width:100%}
+button:enabled:hover,select:hover{border-color:var(--muted)}
+button[aria-pressed=true]{background:var(--accent);color:#10202a}
+button:disabled{opacity:.5;cursor:default}
+main{display:grid;grid-template-columns:1fr minmax(270px,32%);gap:16px;margin-top:18px}
+aside,article,footer{border-radius:12px;background:var(--panel);border:1px solid var(--edge);min-width:0;padding:16px}
+article{align-self:start;padding:0;overflow:hidden}
+aside{max-height:650px;overflow:auto}
+svg{display:block;width:100%;background-color:#11212c;background-image:radial-gradient(#294451 1px, transparent 1px);background-size:20px 20px}
+svg text{font:bold 17px system-ui;paint-order:stroke;stroke:#11212c;stroke-width:6;stroke-linejoin:round;fill:white}
+svg .number{font:700 16px ui-monospace,monospace;fill:#0c1c24;stroke:none}
+.line{justify-content:space-between;padding:8px 0;gap:5px;border-top:1px solid var(--edge);overflow-wrap:anywhere}
+.line span{max-width:100%}
+.legend{padding:10px 16px;gap:8px 18px;font-size:13px}
+.line em{font-style:normal;color:var(--accent)}
+.controls{padding:14px;gap:8px;border-top:1px solid var(--edge)}
+input{width:100%;accent-color:var(--accent);cursor:pointer}
+output{margin-left:auto;color:white}
+footer{margin-top:16px;overflow-wrap:anywhere}
+#events{color:var(--accent);min-height:1.5em;margin:8px 15px 14px;overflow-wrap:anywhere}
+#revision{margin-left:auto}
+#metrics{display:flex;flex-wrap:wrap;gap:6px 24px;color:var(--muted)}
+#metrics b{color:white}
+@media(max-width:820px){main{grid-template-columns:1fr}aside{max-height:none}#revision{margin:0}output{width:100%}}
+</style>
+<header><b>Auteur <span class="mono">/ Replay map</span></b><small id="source"></small></header>
+<h1 id="title"></h1>
+<p id="info"></p>
+<nav><div id="metrics"></div><div id="revision"><button id="older">Saved</button> <button id="newer">Current</button></div></nav>
+<main>
+<article>
+<svg viewBox="0 0 740 450" role="img" aria-label="Map of recorded values at fixed landmarks"></svg>
+<div class="legend" id="legend"></div>
+<div class="controls">
+<input type="range" min="0" step="1" id="time" aria-label="Picture">
+<button id="prev">← Event</button><button id="next">Event →</button><output for="time"></output>
+</div>
+<div id="events" aria-live="polite"></div>
+</article>
+<aside><h2>Recorded state</h2><p id="guide"></p><div id="readings"></div></aside>
+</main>
+<footer><h2>First differences</h2><div id="changes"></div></footer>
+<script type="application/json" id="recording">__DATA__</script>
+<script>
+"use strict"
+const {spec,report,events,ticks,current,prior}=JSON.parse(document.getElementById("recording").textContent)
+const $=id=>document.getElementById(id), svg=document.querySelector("svg")
+const colors=["#ff947b","#65e0b6","#ffd075","#81bef9","#d59cfd","#f3f5ed"]
+const hasOld=!!report.previous
+let older=false
+const time=$("time")
+time.max=ticks.length-1
+time.value=ticks.indexOf(report.picture)
+$("source").textContent=report.overlay+"   /   "+report.stamp.source.slice(0,12)
+$("title").textContent=spec.title
+$("info").textContent=[report.stage,report.case,(hasOld?report.previous_result+" → ":"")+report.result,report.samples+" pictures"].join("   ·   ")
+$("guide").textContent=hasOld?"Gold rings mark differences at this picture. The map uses current landmark positions for both runs.":"Map positions come from the stage. Labels show recorded game values."
+$("revision").hidden=!hasOld
+$("older").textContent=report.baseline||"Saved"
+function item(container,tag,text,cls){
+ const node=document.createElement(tag)
+ node.textContent=text
+ if(cls)node.className=cls
+ container.append(node)
+ return node
+}
+function draw(tag,attrs,text){
+ const e=document.createElementNS(svg.namespaceURI,tag)
+ for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v)
+ if(text!=null)e.textContent=text
+ svg.append(e)
+ return e
+}
+spec.states.forEach((s,i)=>item($("legend"),"span","●  "+s).style.color=colors[i])
+const xs=Object.values(spec.positions).map(p=>p[0]), zs=Object.values(spec.positions).map(p=>p[1])
+const mid=a=>(Math.min(...a)+Math.max(...a))/2, scale=Math.min(556/Math.max(.1,Math.max(...xs)-Math.min(...xs)),326/Math.max(.1,Math.max(...zs)-Math.min(...zs)))
+const point=k=>[370+(spec.positions[k][0]-mid(xs))*scale,218+(spec.positions[k][1]-mid(zs))*scale]
+function lookup(series){
+ const keys=Object.keys(series).map(Number).sort((a,b)=>a-b)
+ let index=-1
+ return ticks.map(t=>{
+   while(index+1<keys.length&&keys[index+1]<=t)index++
+   return series[keys[index]]
+ })
+}
+const now=lookup(current), before=lookup(prior)
+function jump(t){
+ const index=ticks.indexOf(t)
+ if(index>=0){time.value=index;render()}
+}
+function render(){
+ const i=+time.value,t=ticks[i],row=(older?before:now)[i],alt=(older?now:before)[i]
+ const diff=k=>hasOld&&row?.values[k]!==alt?.values[k]
+ const state=p=>row?.values[p.value], color=p=>colors[state(p)]||"#627888"
+ $("older").setAttribute("aria-pressed",older)
+ $("newer").setAttribute("aria-pressed",!older)
+ document.querySelector("output").textContent="Picture "+t+"  /  "+(t/60).toFixed(2)+" s"
+ $("prev").disabled=t<=events[0]
+ $("next").disabled=t>=events.at(-1)
+ for(const node of [svg,$("metrics"),$("readings")])node.replaceChildren()
+ for(const [key,text] of Object.entries(spec.metrics)){
+   const el=item($("metrics"),"span",text+"  ")
+   const b=item(el,"b",row?.values[key]??"—")
+   if(diff(key))b.style.color="#f6cb75"
+ }
+ for(const p of Object.values(spec.links)){
+   const [x1,y1]=point(p.from),[x2,y2]=point(p.to)
+   const pos={x1,y1,x2,y2,"stroke-linecap":"round"}
+   if(diff(p.value))draw("line",{...pos,stroke:"#ffc966","stroke-width":13})
+   draw("line",{...pos,stroke:"#10202a","stroke-width":9})
+   draw("line",{...pos,stroke:color(p),"stroke-width":6,"stroke-dasharray":state(p)===0?"8 12":"none"})
+ }
+ const occupied=Object.keys(spec.nodes).map(key=>[...point(key),29,29])
+ function caption(x,y,label){
+   if(label.length>16)return
+   const half=label.length*5.8+3
+   for(const [a,b] of [[x,y+41],[x,y-41],[x+half+32,y],[x-half-32,y]]){
+     if(a-half<2||a+half>738||b<15||b>435)continue
+     if(occupied.some(([u,v,w,h])=>Math.abs(u-a)<w+half&&Math.abs(v-b)<h+11))continue
+     draw("text",{x:a,y:b+6,"text-anchor":"middle"},label)
+     occupied.push([a,b,half,11])
+     break
+   }
+ }
+ let number=0
+ for(const [key,p] of Object.entries(spec.nodes)){
+   const [x,y]=point(key)
+   if(diff(p.value))draw("circle",{cx:x,cy:y,r:27,stroke:"#ffc966","stroke-width":3,fill:"none"})
+   draw("circle",{cx:x,cy:y,r:21,fill:color(p),stroke:"#12202a","stroke-width":3})
+   draw("text",{x,y:y+6,"text-anchor":"middle",class:"number"},++number)
+   caption(x,y,p.label)
+ }
+ number=0
+ for(const [key,p] of Object.entries({...spec.nodes,...spec.links})){
+   const el=item($("readings"),"div","","line")
+   item(el,"span",(Object.hasOwn(spec.nodes,key)?(++number)+" · ":"")+p.label)
+   const b=item(el,"b",spec.states[state(p)]??"—")
+   b.style.color=color(p)
+   if(diff(p.value))item(el,"em","↔ "+(spec.states[alt?.values[p.value]]??"—"))
+   item(el,"small",p.value+" = "+(state(p)??"—")).style.width="100%"
+ }
+ const note=r=>r?[...r.sounds,r.subtitle,r.panel?[r.panel.speaker,r.panel.message,...r.panel.replies].join(" · "):r.dialogue].filter(Boolean).join("  ·  ")||"No cue":"Outside this stage"
+ $("events").textContent=note(row)+(hasOld&&note(row)!==note(alt)?"   ↔   "+note(alt):"")
+}
+$("prev").onclick=()=>jump(events.findLast(t=>t<ticks[+time.value]))
+$("next").onclick=()=>jump(events.find(t=>t>ticks[+time.value]))
+$("older").onclick=()=>{older=true;render()}
+$("newer").onclick=()=>{older=false;render()}
+time.oninput=render
+document.querySelector("footer").hidden=!hasOld
+if(hasOld){
+ item($("changes"),"p",report.different_pictures+" pictures with different observations on the same recorded inputs.")
+ for(const [key,t] of Object.entries(report.first_difference)){
+   const b=item($("changes"),"button",key+"  ·  "+t)
+   b.style.margin="3px"
+   b.onclick=()=>jump(t)
+ }
+}
+render()
+</script>
+</html>

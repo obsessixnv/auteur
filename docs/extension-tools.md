@@ -87,3 +87,43 @@ The current value comes from the stage's world. Provide 2–8 distinct finite nu
 4. A changed project or engine invalidates the measurement and proposed change. Undo expects the exact post-edit source. Use a saved version for longer-term recovery.
 
 Each option runs the game's own rules on the named recordings. A setting that never matters on those routes can still matter elsewhere. Supply cases that reach the relevant mechanic and compare their outcomes. The panel never changes expectations.
+
+## Draw recorded values on a map
+
+In a Switchback project, run `./game extend mail`. Add this property to the top level of `extensions/mail/extension.json`, keeping its other fields.
+
+```json
+"overlays": {
+  "route": {
+    "title": "Mail run",
+    "stage": "pines",
+    "case": "win",
+    "states": ["Waiting", "Ready"],
+    "nodes": {
+      "office": {"body": 10, "label": "Stamp", "value": "stamped"},
+      "bell": {"body": 12, "label": "Bell", "value": "rung12"}
+    },
+    "links": {
+      "path": {"label": "Bridge", "from": "bell", "to": "office", "value": "stamped"}
+    },
+    "metrics": {"bells": "Bells rung"}
+  }
+}
+```
+
+```sh
+./game tools
+./game dependencies overlay:mail.route
+./game overlay mail.route --at 248 --out ../mail.html
+./game save original
+# Change the bell reward in rules/post.ts and keep the same take.
+./game overlay mail.route --baseline original --at 248 --out ../reward.html
+```
+
+An overlay reads status numbers directly from the stage. A state of zero selects the first label, one the second and so on. Metrics display raw values. In this example the bridge label follows the stamp. The overlay never infers connectivity. For a route planner the game must decide which roads and destinations are reachable.
+
+Use up to eight overlays per extension, each with 2–6 state labels, 1–32 landmarks anchored to static bodies, up to 64 links and up to 12 metrics. Links and metrics are optional. A misspelled field or undeclared state fails the query. The map uses the X and Z coordinates authored in the current world, including for the older recording. Select fixed landmarks. It cannot track bodies moved in rules.
+
+The CLI and project MCP return one picture, a count of events and the first 24 event pictures. By default the selection is the last picture in this stage. With a saved version the query reads the same fields on both traces and locates the first difference for each field, sound name sequence and displayed dialogue. A missing stage visit on one side appears as a gap. Both takes must visit the stage at least once and have identical input files. This comparison does not listen to the waveform or check image pixels.
+
+Only the CLI writes files. Open the exported HTML offline, scrub through visits, jump to events and switch versions. The size limit is 8 MiB of embedded observations. Choose a smaller case if necessary.

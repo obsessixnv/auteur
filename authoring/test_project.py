@@ -64,7 +64,7 @@ class Workflow(unittest.TestCase):
                         for i,(m,p) in enumerate(requests))
         replies = [json.loads(row)["result"] for row in self.run_cli("mcp",stdin=stdin).splitlines()]
         self.assertEqual({t["name"] for t in replies[1]["tools"]},
-                         {"inspect","check","compare","find","dependencies","trace","batch","tools","sweep","align","parameters","tune","probe","assets","scene","timeline","moment","motion","checkpoint","retime","visits","sightline","emitters","branches","alternatives"})
+                         {"inspect","check","compare","find","dependencies","trace","batch","tools","sweep","align","parameters","tune","probe","assets","scene","timeline","moment","motion","checkpoint","retime","visits","sightline","overlay","emitters","branches","alternatives"})
         info, check, compare = [json.loads(r["content"][0]["text"]) for r in replies[2:]]
         self.assertEqual(info,json.loads(self.run_cli("inspect")))
         self.assertTrue(check["passed"])
@@ -1046,3 +1046,55 @@ world.complete
             spec["options"]=options
             write_json(meta,config)
             self.run_cli("parameters",status=2)
+
+    def test_map_overlay(self):
+        self.run_cli("extend","mail")
+        path = self.game/"extensions/mail/extension.json"
+        config = read(path)
+        spec = dict(title="Deliveries </script>",case="win",stage="pines",states=["Waiting","Ready"],
+                    nodes={"office":dict(body=10,label="Stamp",value="stamped"),
+                           "bell":dict(body=12,label="Bell",value="rung12")},
+                    links={"bridge":{"from":"office","to":"bell","label":"Bridge","value":"rung12"}},
+                    metrics={"bells":"Bells rung"})
+        config["overlays"] = {"route":spec}
+        write_json(path,config)
+        key = "mail.route"
+        overlay = json.loads(self.run_cli("tools"))["overlays"][key]
+        self.assertEqual(overlay["positions"]["office"],[4.8,-20.0])
+        self.assertIn("body:pines:12",self.run_cli("dependencies","overlay:"+key))
+        self.run_cli("save","first")
+        rule = self.game/"rules/post.ts"
+        rule.write_text(rule.read_text().replace("bells++;","bells+=2;").replace('w.sound("bell");','w.sound("hop");'))
+        args = ["overlay",key,"--at","247","--baseline","first"]
+        report = json.loads(self.run_cli(*args))
+        self.assertEqual(report["before"]["values"]["bells"],1)
+        self.assertEqual(report["current"]["values"]["bells"],2)
+        self.assertEqual(report["current"]["states"]["bridge"],report["current"]["states"]["bell"])
+        self.assertEqual(report["first_difference"]["bells"],report["first_difference"]["sounds"])
+        self.assertIn(report["first_difference"]["bells"],report["event_pictures"])
+        req = {"id":1,"method":"tools/call","params":{"name":"overlay",
+               "arguments":{"key":key,"baseline":"first","at":247}}}
+        replay = json.loads(self.run_cli("mcp",stdin=json.dumps(req)+"\n"))["result"]
+        self.assertEqual(json.loads(replay["content"][0]["text"]),report)
+        out = self.game.parent/"map.html"
+        self.run_cli(*args,"--out",out)
+        self.assertIn("Deliveries \\u003c/script>",out.read_text())
+        self.run_cli(*args,"--out",out,status=2)
+        self.run_cli(*args,"--out",self.game/"map.html",status=2)
+        self.assertEqual(report["current"]["states"]["office"],"Waiting")
+        stamp = json.loads(self.run_cli("overlay",key,"--at","248"))
+        self.assertEqual(stamp["current"]["states"]["office"],"Ready")
+        self.assertIn("stamp",stamp["current"]["sounds"])
+        self.run_cli("overlay",key,"--at","801",status=2)
+        take = self.game/"takes/win.log"
+        take.write_text(take.read_text()+"\n")
+        self.run_cli(*args,status=2)
+        for field,value in [("body",1),("body",False),("value","misspelled"),("value","speed")]:
+            node = spec["nodes"]["office"]
+            old,node[field] = node[field],value
+            write_json(path,config)
+            self.run_cli("overlay",key,status=2)
+            node[field] = old
+        spec["links"]["bridge"]["from"]="other"
+        write_json(path,config)
+        self.run_cli("tools",status=2)

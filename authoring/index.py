@@ -39,6 +39,17 @@ class Index:
                 self.link(f"extension:{key}", "provides", f"tool:{key}.{tool}", file)
             for dep in meta["requires"]:
                 self.link(f"extension:{key}", "requires", f"extension:{dep}", file)
+        from .overlay import catalog
+        for ident,spec in catalog(game).items():
+            node,file = "overlay:"+ident,spec["file"]
+            self.define(node,file,description=spec["title"])
+            self.link("extension:"+ident.partition(".")[0], "provides", node, file)
+            self.link(node, "replays", "case:"+spec["case"], file)
+            for anchor in spec["nodes"].values():
+                self.link(node,"anchors",f"body:{spec['stage']}:{anchor['body']}",file)
+            fields = {p["value"] for part in ("nodes","links") for p in spec[part].values()}
+            for field in sorted(fields.union(spec["metrics"])):
+                self.link(node, "observes", "value:"+field, file)
         for src in game.sources:
             file = src.relative_to(game.root).as_posix()
             self.define("file:"+file, file)
