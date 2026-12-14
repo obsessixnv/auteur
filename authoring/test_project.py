@@ -233,3 +233,23 @@ rule("special", w => {
         cfg["extensions"]={}
         write_json(self.game/"auteur.json",cfg)
         self.assertEqual(json.loads(self.run_cli("tools"))["tools"],{})
+
+    def test_native_trial_rejects_divergence(self):
+        from .project import ENGINE, inventory
+        self.run_cli("qualify",ENGINE,status=2)
+        self.run_cli("qualify",self.game/"missing",status=2)
+        # Controlled negative test. This executable feeds the wrong take to
+        # the same runtime without editing either copy of the game.
+        bad = self.game.parent/"incorrect build"
+        bad.write_text("#!/usr/bin/env python3\nimport os,sys\n"
+                       f"binary={str(ENGINE)!r}\n"
+                       "args = sys.argv[1:]\n"
+                       "args[args.index('--inputs')+1]='takes/fail.log'\n"
+                       "os.execv(binary,[binary,*args])\n")
+        bad.chmod(0o755)
+        before = inventory(self.game)
+        result = json.loads(self.run_cli("qualify",bad,"--cases","win",status=1))
+        self.assertFalse(result["passed"])
+        self.assertGreater(result["reports"][0]["different_states"],0)
+        self.assertEqual(result["reports"][0]["after"]["result"],"lost")
+        self.assertEqual(before,inventory(self.game))

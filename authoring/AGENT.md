@@ -39,3 +39,7 @@ Use `./game review base ../review-cut --case win --at 208 --radius 60` on a mach
 ## Game-specific tools
 
 Use `./game tools` to discover checks supplied by enabled extensions, their replay length, thresholds and source. Run `./game tool EXTENSION.NAME` with an optional `--case NAME`. A project MCP client lists these as `game.EXTENSION.NAME`. Each check reports its sample count and relevant pictures. Missing evidence is a failure. The project manual in the engine checkout is docs/extension-tools.md.
+
+## Test an engine build
+
+Use `./game qualify /absolute/path/to/trusted/eng --cases 'win,fail'` to compare a second native executable on independent copies of the game. This local CLI command executes the supplied program with your account's permissions. It never accepts an executable from a project manifest or MCP request. Use only builds you trust. Both runs must pass their expectations, every state hash must agree, and recorded camera, event, caption, dialogue and sound data must match. A match covers only those takes. Test real saves, rendering, networking and timings separately before adoption.

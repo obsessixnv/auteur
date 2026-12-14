@@ -71,7 +71,8 @@ def create(path, template):
 
 
 class Project:
-    def __init__(self, path):
+    def __init__(self, path, *, engine=ENGINE):
+        self.engine = engine
         self.root = path.resolve()
         self.data = read(self.root/"auteur.json")
         require(self.data["format"] == 1, "Expected Auteur project format 1")
@@ -126,13 +127,13 @@ class Project:
 
     @contextmanager
     def command(self, action, stage=None):
-        require(ENGINE.is_file(), "Build the release eng binary first (see README.md)")
+        require(self.engine.is_file(), "Build the release eng binary first (see README.md)")
         folder = self.root/".auteur"
         folder.mkdir(exist_ok=True)
         with tempfile.TemporaryDirectory(dir=folder) as temp:
             bundle = Path(temp)/"_bundle.ts"
             bundle.write_text("".join(f'/// <reference path="{os.path.relpath(f,temp)}" />\n' for f in self.sources))
-            cmd = [ENGINE, action, self.worlds[stage or self.first], "--rules", temp]
+            cmd = [self.engine, action, self.worlds[stage or self.first], "--rules", temp]
             if stage is None:
                 cmd.extend(["--levels", self.root/"game.levels"])
             yield cmd
@@ -157,7 +158,7 @@ def save(project, key):
     with destination(dest) as tmp:
         copy_source(project.root, tmp/"game")
         require(inventory(tmp/"game") == files, "Source changed while saving. Retry.")
-        write_json(tmp/"lock.json", dict(engine=digest(ENGINE), files=files))
+        write_json(tmp/"lock.json", dict(engine=digest(project.engine), files=files))
     return {"version": key, "files":len(files)}
 
 

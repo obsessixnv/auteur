@@ -46,3 +46,7 @@ On an RTX 3060 using Vulkan, `./game review strict ../grip-review --case lift-00
 ## 4 · Game-specific checks
 
 The [extension guide](../extension-tools.md) covers the declarative SDK. CLI and MCP discovery, matching measurements, absent evidence, a misspelt sound, unsupported commands and extension removal passed the public command test. On a freshly generated Two Bells Home, `./game tool grip.delivery` found 1175 supported samples and 885 walking samples, zero dropped flag and miss sounds, and one finish sound. The separate native engine experiment and migration evidence are still open.
+
+### Comparing native builds
+
+Compared the original Linux executable (`6b61e4a4`) against the takeover build (`895f869d`) on both Switchback takes. All 3602 states, traced presentation fields and verdicts matched. Elapsed times were 0.90 / 0.93 seconds and 0.89 / 0.87 seconds during other local work. No speed claim. A negative fixture deliberately substituted the loss inputs and qualification failed while preserving the original files. This checks exact replay compatibility. Save migration and intentional physics changes still need qualification.

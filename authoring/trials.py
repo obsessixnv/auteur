@@ -76,3 +76,35 @@ def batch(game, cases="*", jobs=2, baseline=None):
                 baseline=baseline, previous=fingerprint(original[1]) if original else None,
                 changed_files=evidence.differences(original[1],files) if original else [],
                 reports=reports)
+
+
+def qualify(game, candidate, cases):
+    """Test a local executable on matching snapshots. Never replace the installed build."""
+    keys = select(game,cases)
+    candidate = candidate.resolve()
+    require(candidate.is_file(), "Choose a trusted local engine executable")
+    files = inventory(game.root)
+    old_hash, new_hash = digest(game.engine),digest(candidate)
+    require(old_hash!=new_hash, "The two binaries have identical bytes")
+    reports = []
+    with tempfile.TemporaryDirectory() as temp:
+        def snapshot(folder, binary):
+            dest = Path(temp)/folder
+            copy_source(game.root,dest)
+            require(inventory(dest)==files, "Source changed while making the experiment")
+            return Project(dest,engine=binary)
+        reference = snapshot("reference",game.engine)
+        trial = snapshot("experiment",candidate)
+        for key in keys:
+            result = evidence.pair(reference,trial,key)
+            result["input_sha256"] = digest(trial.local(trial.cases[key]["inputs"]))
+            result["passed"] = (result["before"]["passed"] and result["after"]["passed"]
+                                and not result["different_states"] and not result["first_presentation"]
+                                and result["before"]["result"]==result["after"]["result"]
+                                and result["before"]["score"]==result["after"]["score"])
+            reports.append(result)
+            require(inventory(trial.root)==inventory(reference.root)==files, "Engine modified game source")
+    require(inventory(game.root)==files and digest(game.engine)==old_hash and digest(candidate)==new_hash,
+            "Source or executable changed during qualification")
+    return dict(passed=all(r["passed"] for r in reports),reference=old_hash,candidate=new_hash,
+                source=fingerprint(files),reports=reports)

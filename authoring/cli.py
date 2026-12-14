@@ -10,7 +10,7 @@ from .index import Index
 from .review import review
 from .trace import trace
 from .takeover import takeover
-from .trials import batch, experiment
+from .trials import batch, experiment, qualify
 from .project import (Project, copy_source, create, destination, name, require,
                       save, version, write_json)
 from .templates import extension
@@ -130,6 +130,9 @@ def parser():
             flag = key in optional or key == "case"
             sub.add_argument("--"+key.replace("_","-") if flag else key,
                              type=int if key in NUMBERS else str)
+    native = command("qualify","Compare a trusted local engine build on copies of this game")
+    native.add_argument("candidate",type=Path)
+    native.add_argument("--cases",default="*")
     tool = command("tool","Run a game check from an enabled extension")
     tool.add_argument("key")
     tool.add_argument("--case")
@@ -196,6 +199,10 @@ def execute(args):
         print(json.dumps(result,indent=2))
         return 0 if result.get("passed",True) else 1
     game = Project(path)
+    if action=="qualify":
+        report = qualify(game,args.candidate,args.cases)
+        print(json.dumps(report,indent=2))
+        return 0 if report["passed"] else 1
     if action=="tool":
         report = toolkit.run_tool(game,args.key,args.case)
         print(json.dumps(report,indent=2))
