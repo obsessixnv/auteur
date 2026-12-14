@@ -1,15 +1,18 @@
 //! A named, translation-only glTF skeleton in a standing bind pose.
 //! The first thirteen pivots drive the mesh. The five endpoints measure it.
 mod binding;
+mod clips;
 mod hierarchy;
 #[cfg(test)]
 mod tests;
 
 use super::super::{ASSET_BYTES, Model, Recipe, asset, basis, recipe, surface};
 use super::{access, document, fields, geometry, number, one, optional, payload};
+pub use clips::Clip;
 use kernel::{Fnv64, Result};
 use rmcp::serde_json;
 use std::{
+    collections::BTreeMap,
     path::Path,
     sync::{Arc, OnceLock},
 };
@@ -25,6 +28,8 @@ pub struct Rig {
     pub inverse: [[f32; 16]; 13],
     /// The red channel of the finish map controls dyed cloth.
     pub tint: bool,
+    /// Named local joint rotations available as motor targets.
+    pub clips: BTreeMap<String, Clip>,
 }
 
 impl Rig {
@@ -115,6 +120,7 @@ fn decode(file: &str, recipe: &[u8], json: &[u8], files: surface::Files<'_>) -> 
         revision.write(bytes);
     }
     let mut rig = Rig::skeleton(&data, &bin, spec.scale)?;
+    rig.clips = clips::read(&data, &bin)?;
     rig.mesh = geometry(&data, &bin, &spec, spec.triangles, true)?;
     rig.bind(&data, &bin)?;
     let primitive = &data["meshes"][0]["primitives"][0];

@@ -9,7 +9,7 @@ mod provider;
 mod recipe;
 mod reduce;
 mod surface;
-pub use gltf::rig::{Rig, load_rig, porter};
+pub use gltf::rig::{Clip, Rig, load_rig, porter};
 pub use provider::{Built, rebuild};
 
 use crate::asset;

@@ -104,13 +104,10 @@ fn document(root: &Value, skinned: bool) -> Result<()> {
         return Err("expected glTF 2.0".into());
     }
     if root.get("extensionsRequired").is_some()
-        || (root.get("skins").is_some() && !skinned)
-        || root.get("animations").is_some()
+        || (!skinned && (root.get("skins").is_some() || root.get("animations").is_some()))
     {
         if skinned {
-            return Err(
-                "rig requires a bind pose without animations or required extensions".into(),
-            );
+            return Err("rig cannot use required extensions".into());
         }
         return Err("only static glTF without required extensions is supported".into());
     }
@@ -131,6 +128,7 @@ fn document(root: &Value, skinned: bool) -> Result<()> {
             "images",
             "samplers",
             "skins",
+            "animations",
         ],
     )?;
     fields(
@@ -164,6 +162,9 @@ fn payload(root: &Value, external: Option<(&Path, &Path)>) -> Result<Vec<u8>> {
     Ok(bytes)
 }
 
+// Limit the sum across all channels, including repeated uses of one sampler.
+const MAX_ANIMATION_KEYS: usize = 200_000;
+
 struct Accessor<'a> {
     bytes: &'a [u8],
     component: usize,
@@ -172,6 +173,16 @@ struct Accessor<'a> {
 }
 
 fn access<'a>(root: &Value, bin: &'a [u8], id: &Value, kind: &str) -> Result<Accessor<'a>> {
+    read_accessor(root, bin, id, kind, false)
+}
+
+fn read_accessor<'a>(
+    root: &Value,
+    bin: &'a [u8],
+    id: &Value,
+    kind: &str,
+    animation: bool,
+) -> Result<Accessor<'a>> {
     let a = &root["accessors"][number(id, "accessor index")?];
     if a["type"] != kind
         || a.get("sparse").is_some()
@@ -194,11 +205,18 @@ fn access<'a>(root: &Value, bin: &'a [u8], id: &Value, kind: &str) -> Result<Acc
         ],
     )?;
     let count = number(&a["count"], "accessor count")?;
-    if count == 0 || count > MAX_SOURCE_TRIANGLES * 3 {
+    if animation && (count == 0 || count > MAX_ANIMATION_KEYS) {
+        return Err("animation accessor exceeds key budget or is empty".into());
+    }
+    if !animation && (count == 0 || count > MAX_SOURCE_TRIANGLES * 3) {
         return Err(format!("glTF accessor count {count} outside triangle budget").into());
     }
     let component = number(&a["componentType"], "component type")?;
+    if animation && component != 5126 {
+        return Err("animation requires float time and rotation accessors".into());
+    }
     let (width, alignment) = match (kind, component) {
+        ("SCALAR", 5126) if animation => (4, 4),
         ("MAT4", 5126) => (64, 4),
         ("VEC4", 5126) => (16, 4),
         ("VEC4", 5123) => (8, 4),
@@ -219,9 +237,14 @@ fn access<'a>(root: &Value, bin: &'a [u8], id: &Value, kind: &str) -> Result<Acc
         &["buffer", "byteOffset", "byteLength", "byteStride", "target"],
     )?;
     let target = if kind == "SCALAR" { 34963 } else { 34962 };
-    if kind == "MAT4" {
+    if animation || kind == "MAT4" {
         if view.get("byteStride").is_some() || view.get("target").is_some() {
-            return Err("inverse bind matrices need a packed non-vertex buffer view".into());
+            let usage = if animation {
+                "animation keys"
+            } else {
+                "inverse bind matrices"
+            };
+            return Err(format!("{usage} need a packed non-vertex buffer view").into());
         }
     } else if optional(view, "target", target)? != target {
         return Err(format!("invalid glTF buffer view target for {kind}").into());
