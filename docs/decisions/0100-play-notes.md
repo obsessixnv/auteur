@@ -63,6 +63,14 @@ different starts, each command within the same 30 second limit.
 Undo that optimisation by replaying each edit separately in
 `Kernel::restore`.
 
+Reserve the scrollbar gutter of the picture at 1× and 2× so that
+adding a scrollbar cannot shrink the larger image. Keep 40 checks
+of the real browser layout and controls at 20 pairs of seeded
+widths, within 1% of the original width for the 2× zoom. Use the
+machine's existing browser and bubblewrap only as optional local
+test tools, with an empty profile and no network. Remove the
+`scrollbar-gutter` setting and the optional check to undo.
+
 Undo by removing the optional editor and capture in play, the
 read-only page section and the two read-only commands. Existing
 records remain plain files. No new dependency.

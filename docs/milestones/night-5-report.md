@@ -7,9 +7,9 @@ real game on. The five missions build toward one ten-minute slice.
 | --- | --- | --- | --- | --- | --- |
 | A · A character the player steers | Passed | Failed | Not started | Not started | Not started |
 | B · Real assets through the gate | Passed | Waiting | Not started | Not started | Not started |
-| C · Looks, judged against a reference | Passed | Passed | Not started | Not started | Not started |
-| D · Story tools | Passed | Passed | Not started | Not started | Not started |
-| E · The slice and what surrounds it | Passed | Passed | Not started | Not started | Not started |
+| C · Looks, judged against a reference | Passed | Reopened | Not started | Not started | Not started |
+| D · Story tools | Passed | Reopened | Not started | Not started | Not started |
+| E · The slice and what surrounds it | Passed | Reopened | Not started | Not started | Not started |
 
 Started on 13 December 2026 at 22:18 Europe/Prague on `night/5`, from
 `main` at `1676d37`. Work stops at 10:00 on 14 December.
@@ -397,3 +397,22 @@ layout trial yet. [0100](../decisions/0100-play-notes.md) is
 provisional, chosen unattended. Undo by removing the editor,
 two note commands and page section, and restoring one edit at
 a time. No new dependency, service job or director action.
+
+### Round 2 review
+
+A fresh critic examined `e64a911..2c81272`. Two independent readers
+challenged the picture and the story in games. The main critic
+ranked D2 weakest among the claimed passes. C2, D2 and E2 are open
+again until the repairs below have been tried. A2 remains failed.
+The first full workspace run ended with signal 143 after steering
+seed 50110. No failing test had been reported. This run is incomplete.
+
+| Rung | Sceptic's objection | Reproduction before repairs |
+| --- | --- | --- |
+| A2 | A supported shoe could slide through the entire run. The stopping limit ignored vertical motion. | [20 false runs and 20 false stops](night-5/round-2/legs.txt) from synthetic data. File both for the next round under the five-attempt limit. |
+| C2 | Camera movement can make a painted sign flicker. Edge changes can get worse. | A one-eighth pixel nudge changed at least 16 sign pixels by 40 luma levels in 21/24 views. Of 1,475 strong edge pixels changed on seed 71501, local energy dropped on 1,434, rose on 32 and stayed level on 9. |
+| D2 | A player could click an invisible choice. | A wall just beyond the near plane hid 20/20 panels in both modes. The second answer at tick 38 still set route 2. Text also [broke up far from the origin](night-5/round-2/distance.txt). |
+| D2 | Following the cart instructions immediately loses the game. | [Both routes failed](night-5/round-2/early.txt) on the answer tick and 20 ticks earlier. Both passed one tick later. |
+| E2 | The editor can disappear but still save. A damaged note can block other games. | [Invisible editing](night-5/round-2/hidden.txt) in both modes. [20 single-byte changes](night-5/round-2/other.txt) blocked a different game. |
+| D2 and E2 | Review cannot reproduce a rule reading the current conversation. | A rule reading `dialogue_node` worked in play and failed before notes could be shown in review. |
+| E2 | A script can pass with the wrong zoom in a real browser. | [9 of 40 missed 2×](night-5/round-2/zoom-before.txt) due to scrollbar width. [All 40 layouts](night-5/round-2/zoom-after.txt) held after reserving the space. The isolated browser loaded local files and no profile from a user. |

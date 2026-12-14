@@ -36,7 +36,7 @@ pixels. [All 120 comparisons held](lights.txt).
 | [Fog](sample/Fog.png) | 12,599–13,664 affected distant pixels. |
 | [ACES tone curve](sample/Tone.png) | 3,371–5,502 affected pixels. |
 | [Bloom](sample/Bloom.png) | 1,864–2,516 halo pixels outside the source. |
-| [Edge smoothing](sample/Edges.png) | 1,245–1,657 strong edge pixels improved. The edge energy fell 43–50% without damage to flat areas. |
+| [Edge smoothing](sample/Edges.png) | 1,245–1,657 strong edge pixels changed. The edge energy fell 43–50% without damage to flat areas. |
 
 [The first edge test](fringe.txt) passed 2/20. Mixing two colours
 of equal display brightness in linear RGB could put a bright line

@@ -1,0 +1,8 @@
+pasture 652 outcome valley 0 1:_dialogue_right 1:_dialogue_x 1:_dialogue_right 1:_dialogue_x 2300 12.867017 -12.140881 2.3489764 -0.63652676 0.09100
+pasture 672 outcome valley 0 1:_dialogue_right 1:_dialogue_x 1:_dialogue_right 1:_dialogue_x 2300 12.867017 -12.140881 2.3489764 -0.63652676 0.09100
+pasture 673 outcome pasture 0 1:right 1:x 1:right 1:x 2300 5.592258 0.8713865 4.7999988 -0.0000012566019 0.00
+pasture 699 outcome pasture 0 0 0 0 1:right 1:x 2300 5.592258 0.8713865 4.7999988 -0.0000012566019 0.00
+fondue 652 outcome valley 0 1:_dialogue_left 1:_dialogue_x=-1 1:_dialogue_left 1:_dialogue_x=-1 2300 -13.775915 -11.203376 -0.15184446 0.02415562 -0.36
+fondue 672 outcome valley 0 1:_dialogue_left 1:_dialogue_x=-1 1:_dialogue_left 1:_dialogue_x=-1 2300 -13.775915 -11.203376 -0.15184446 0.02415562 -0.36
+fondue 673 outcome fondue 0 1:left 1:x=-1 1:left 1:x=-1 2300 -5.592258 0.8713865 4.7999988 -0.0000012566019 -0.
+fondue 699 outcome fondue 0 0 0 0 1:left 1:x=-1 2300 -5.592258 0.8713865 4.7999988 -0.0000012566019 -0.
