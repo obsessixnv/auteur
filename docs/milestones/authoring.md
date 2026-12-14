@@ -99,3 +99,7 @@ Opened the platform timeline in Chromium, dragged and restored a camera move, th
 With engine `895f869d`, a fresh Two Bells Home produced all six paired reports again in 37.14 seconds. Only the run times inside those reports changed. The probe again isolated grab at input 720. The film first differed at picture 721, the audio at picture 729. The Chromium review exported a note at 1020 and the CLI verified both states.
 
 The [engine archive](../decisions/authoring-mvp.md#keeping-a-known-executable) preserved three distinct executables locally. Both original 566-file snapshots were intact and required the older build `6b61e4a4`. Selecting its archived executable reproduced the original comparison at picture 721. The new history regression covers a rebuild, replay from an archive, refused replacement of damaged bytes and a broken snapshot alongside a valid one.
+
+### Search a timing window
+
+[Timing trials](../../authoring/AGENT.md#find-a-timing-window) worked through both CLI and MCP. A small input test varied a two-tick hold starting at 8, 9, 10 or 11, with the other player's analog axis held at −11. Only 9 and 10 won. An initial assertion assumed every input changed a state hash. Ignored buttons have no such guarantee. The regression now checks the actual sample differences and the two state differences independently. Replaying a winning export matched its final hash. Releasing the same control restored the original loss.

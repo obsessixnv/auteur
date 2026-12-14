@@ -105,3 +105,11 @@ AUTEUR_ENGINE=/path/to/engines/SHA256/eng ./game compare original --case duo
 ```
 
 Check the directory and digest yourself before running a binary. A matching digest identifies bytes. It does not certify their origin.
+
+## Find a timing window
+
+Use `./game sweep 2:brace --case miss-00 --start 719 --end 746 --duration 2 --goal delivered --jobs 3 --out ../trials` on Relay, or choose any action from your own play.keys. The engine repeats one recording, replacing only that player's action value during each chosen interval. A trial starts on every input tick from start through end, inclusive, unless you give a larger `--step`. Use `--value 0` to release or a signed integer for an axis. The defaults are one tick at value 1, two workers and the case's normal expectation. The limit is 32 alternatives with up to four workers.
+
+Check original_matched before drawing conclusions. With a goal, matches count the requested result even if the case normally expects something else. Each row keeps the original test verdict, the first changed input, the number of substituted samples and the first changed state. A trial can match without changing a sample. An input may change without affecting the state. No match only excludes the settings tested.
+
+CLI export saves all tested logs and report.json in a new directory outside the project. The project MCP tool takes the same search parameters without the output path. Use a new case to play a successful log. Keep the original recording and its expectation intact.

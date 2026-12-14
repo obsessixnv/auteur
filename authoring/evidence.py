@@ -62,14 +62,14 @@ def frames(stream, timeline, start=0):
         yield d
 
 
-def replay(game, key, work, details=False):
+def replay(game, key, work, details=False, *, inputs=None):
     spec = game.cases[key]
     ticks = spec["ticks"]
     stage = spec.get("stage")
     hashes = work/"states"
     trace = work/"trace"
     started = time.monotonic()
-    args = ["--inputs",game.local(spec["inputs"]), "--ticks",str(ticks), "--hashes",hashes, "--trace",trace]
+    args = ["--inputs",inputs if inputs is not None else game.local(spec["inputs"]), "--ticks",str(ticks), "--hashes",hashes, "--trace",trace]
     if stage:
         args += ["--levels", game.local(stage+".levels")]
     def run(extra):

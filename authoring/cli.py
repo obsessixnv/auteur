@@ -11,6 +11,7 @@ from .delivery import verify
 from .index import Index
 from .review import read_notes, review
 from .probe import probe
+from .sweep import sweep
 from .trace import trace
 from .takeover import takeover
 from .trials import batch, experiment, qualify
@@ -40,6 +41,8 @@ TOOLS = {
     "find": ("Search game symbols, groups, actions and assets.", ("query",), ("limit",)),
     "dependencies": ("Follow references to and from an exact key returned by find.",
                      ("key",), ("depth","limit")),
+    "sweep": ("Test a single PLAYER:ACTION at up to 32 start times. Start and end are inclusive.",
+              ("case","control","start","end"), ("step","duration","value","goal","jobs")),
     "probe": ("Find brief releases, then replay each held action separately on a copy.",
               ("case",), ("baseline","control","max_gap","budget","start","end")),
     "batch": ("Run up to 64 recorded cases. Select comma-separated patterns, optionally compare a baseline.",
@@ -50,7 +53,7 @@ TOOLS = {
     "compare": ("Replay a saved version and current sources on the same take.",
                 ("baseline","case"), ()),
 }
-NUMBERS = {"depth","limit","at","radius","body","start","end","jobs","max_gap","budget"}
+NUMBERS = {"step","duration","value","depth","limit","at","radius","body","start","end","jobs","max_gap","budget"}
 
 
 def schema(action):
@@ -84,6 +87,8 @@ def operate(path, action, **args):
     if action == "batch":
         return batch(project,**args)
     require(args["case"] in project.cases, f"Choose a case from {list(project.cases)}")
+    if action == "sweep":
+        return sweep(project,**args)
     if action == "probe":
         return probe(project,**args)
     if action == "trace":
@@ -145,9 +150,11 @@ def parser():
     for action, (desc, required, optional) in TOOLS.items():
         sub = command(action,desc)
         for key in required+optional:
-            flag = key in optional or key == "case"
+            flag = key in optional or key == "case" or (action=="sweep" and key in ("start","end"))
             sub.add_argument("--"+key.replace("_","-") if flag else key,
                              type=int if key in NUMBERS else str)
+        if action=="sweep":
+            sub.add_argument("--out",type=Path,help="Keep logs and report in a new directory outside the game")
     board = command("storyboard","Export a local timeline editor")
     board.add_argument("out",type=Path)
     board.add_argument("--stage")
@@ -240,7 +247,10 @@ def execute(args):
         params = {k:getattr(args,k) for k in required+optional if getattr(args,k) is not None}
         if "case" in required and "case" not in params:
             params["case"] = next(iter(Project(path).cases), "")
-        result = operate(path,action,**params)
+        if action=="sweep" and args.out is not None:
+            result = sweep(Project(path),out=args.out,**params)
+        else:
+            result = operate(path,action,**params)
         print(json.dumps(result,indent=2))
         return 0 if result.get("passed",True) else 1
     game = Project(path)

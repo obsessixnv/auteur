@@ -64,7 +64,7 @@ class Workflow(unittest.TestCase):
                         for i,(m,p) in enumerate(requests))
         replies = [json.loads(row)["result"] for row in self.run_cli("mcp",stdin=stdin).splitlines()]
         self.assertEqual({t["name"] for t in replies[1]["tools"]},
-                         {"inspect","check","compare","find","dependencies","trace","batch","tools","probe","assets","scene","timeline"})
+                         {"inspect","check","compare","find","dependencies","trace","batch","tools","sweep","probe","assets","scene","timeline"})
         info, check, compare = [json.loads(r["content"][0]["text"]) for r in replies[2:]]
         self.assertEqual(info,json.loads(self.run_cli("inspect")))
         self.assertTrue(check["passed"])
@@ -456,3 +456,57 @@ rule("special", w => {
         (self.game/"auteur.json").write_text("unfinished")
         rows = json.loads(self.run_cli("versions",status=1))["versions"]
         self.assertEqual([r["intact"] for r in rows],[False,True])
+
+    def test_action_sweep(self):
+        from .project import digest, inventory
+        self.game = self.game.parent/"timing"
+        self.run_cli("new","--template","empty")
+        (self.game/"rules/main.ts").write_text("""rule("gate",w=>{
+  if(w.outcome) return;
+  if(w.tick>=9 && w.tick<11 && w.player(2).pressed("brace") &&
+      w.player(1).value("axis")===-11) w.report("won");
+  else if(w.tick>14) w.report("lost");
+});
+""")
+        (self.game/"play.keys").write_text("f brace 2\nq axis\n")
+        take=self.game/"takes/smoke.log"
+        take.write_text("0 1 +axis=-11\n15 1 -axis\n")
+        cfg=read(self.game/"auteur.json")
+        cfg["cases"]["smoke"]["expect"]="lost"
+        write_json(self.game/"auteur.json",cfg)
+        saved=inventory(self.game)
+        out=self.game.parent/"sweep"
+        args=("2:brace","--start","8","--end","11","--goal","won","--duration","2")
+        report=json.loads(self.run_cli("sweep",*args,"--out",out))
+        self.assertEqual(read(out/"report.json"),report)
+        self.assertEqual(report["matches"],[9,10])
+        self.assertFalse(report["original_matched"])
+        self.assertTrue(report["original"]["passed"])
+        # Only two presses affect the world. The raw controls still differ in all four trials.
+        self.assertEqual([r["first_input"] for r in report["trials"]],[8,9,10,11])
+        self.assertEqual([r["first"] for r in report["trials"]],[None,10,11,None])
+        for r in report["trials"]:
+            self.assertEqual(digest(out/r["file"]),r["input_sha256"])
+            self.assertEqual(r["changed_samples"],2)
+        self.assertEqual(inventory(self.game),saved)
+        self.run_cli("sweep",*args,"--out",out,status=2)
+        self.run_cli("sweep",*args,"--out",self.game/"results",status=2)
+        self.run_cli("sweep","2:typo","--start","0","--end","0",status=2)
+        for option,value in [("end",40),("duration",60),("jobs",5),("step",0),("value",2**31)]:
+            self.run_cli("sweep",*args,"--"+option,str(value),status=2)
+        req=dict(jsonrpc="2.0",id=4,method="tools/call",params=dict(name="sweep",
+                 arguments=dict(case="smoke",control="2:brace",start=9,end=9,goal="won")))
+        reply=json.loads(self.run_cli("mcp",stdin=json.dumps(req)+"\n"))
+        self.assertEqual(json.loads(reply["result"]["content"][0]["text"])["matches"],[9])
+        req["params"]["arguments"]["out"]=str(self.game.parent/"outside")
+        reply=json.loads(self.run_cli("mcp",stdin=json.dumps(req)+"\n"))
+        self.assertTrue(reply["result"]["isError"])
+        self.assertFalse((self.game.parent/"outside").exists())
+        take.write_bytes((out/"tick-9.log").read_bytes())
+        replay=json.loads(self.run_cli("check",status=1))
+        self.assertEqual(replay["hash"],report["trials"][1]["result"]["hash"])
+        self.assertEqual(replay["result"],"won")
+        release=json.loads(self.run_cli("sweep","2:brace","--start","9","--end","9",
+                                       "--duration","2","--value","0"))
+        self.assertEqual(release["matches"],[9])
+        self.assertEqual(release["trials"][0]["result"]["hash"],report["original"]["hash"])
