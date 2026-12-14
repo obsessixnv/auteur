@@ -14,6 +14,7 @@ fn every_program_and_manifest_byte_is_covered() -> Result<()> {
     let program = freeze(Some(Path::new("../../scenes/m3_rules")), &dir.join("ts"))?;
     assert!(program.has_rules());
     let mut flips = 0;
+    let (mut damaged, mut plain) = (0, 0);
     for seed in 1u32..=20 {
         let mut state = seed;
         let mut next = || {
@@ -51,12 +52,21 @@ fn every_program_and_manifest_byte_is_covered() -> Result<()> {
             );
             image[i] ^= bit;
             flips += 1;
-            assert!(!matches!(read(&mut Cursor::new(&image[..i])), Ok(Some(_))));
+            let truncated = read(&mut Cursor::new(&image[..i]));
+            assert!(!matches!(truncated, Ok(Some(_))));
+            if truncated.is_err() {
+                damaged += 1;
+            } else {
+                // With neither magic suffix left the file resembles a
+                // plain authoring engine. No game was loaded in this case.
+                plain += 1;
+            }
         }
     }
     fs::remove_dir_all(dir)?;
+    assert_eq!(damaged + plain, flips);
     println!(
-        "20/20 games recovered, {flips} byte flips rejected, {flips} truncated copies refused"
+        "20/20 games recovered, {flips} byte flips rejected, {flips} truncations loaded no game ({damaged} errors, {plain} plain engines)"
     );
     Ok(())
 }

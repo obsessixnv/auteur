@@ -51,47 +51,240 @@ pub(super) fn select(args: &Args) -> Result<Vec<Runner>> {
     Ok(list)
 }
 
-fn architecture(file: &mut fs::File) -> Result<&'static str> {
-    let mut head = [0; 64];
-    file.read_exact(&mut head)?;
-    if head.starts_with(b"\x7fELF\x02\x01")
-        && head[18..20] == [62, 0]
-        && matches!(u16::from_le_bytes([head[16], head[17]]), 2 | 3)
-    {
-        return Ok("linux");
-    }
-    if head.starts_with(b"MZ") {
-        let pe = u32::from_le_bytes(head[60..64].try_into().unwrap());
-        file.seek(SeekFrom::Start(u64::from(pe)))?;
-        let mut signature = [0; 26];
-        file.read_exact(&mut signature)?;
-        if signature.starts_with(b"PE\0\0\x64\x86") && signature[24..26] == [11, 2] {
-            return Ok("windows");
-        }
-    }
-    Err("expected an x86-64 Linux ELF or Windows PE32+ executable".into())
+// Read fixed-size fields only from complete records. All variable ranges
+// come from the file and must fit before we add, seek, or scan them.
+type Regions = Vec<std::ops::Range<u64>>;
+const FORMAT: &str = "expected an x86-64 Linux ELF or Windows PE32+ executable";
+
+fn record<const N: usize>(file: &mut (impl Read + Seek), at: u64) -> Result<[u8; N]> {
+    file.seek(SeekFrom::Start(at))?;
+    let mut bytes = [0; N];
+    file.read_exact(&mut bytes)?;
+    Ok(bytes)
 }
 
-fn compatible(path: &Path, os: &str) -> Result<()> {
-    let mut exe = fs::File::open(path)?;
-    let found = architecture(&mut exe)?;
+fn word(bytes: &[u8], at: usize) -> u64 {
+    u16::from_le_bytes(bytes[at..at + 2].try_into().unwrap()).into()
+}
+
+fn dword(bytes: &[u8], at: usize) -> u64 {
+    u32::from_le_bytes(bytes[at..at + 4].try_into().unwrap()).into()
+}
+
+fn quad(bytes: &[u8], at: usize) -> u64 {
+    u64::from_le_bytes(bytes[at..at + 8].try_into().unwrap())
+}
+
+fn fits(offset: u64, size: u64, limit: u64, what: &str) -> Result<()> {
+    if offset > limit || size > limit - offset {
+        return Err(
+            format!("truncated or invalid {what} at {offset}, size {size}, limit {limit}").into(),
+        );
+    }
+    Ok(())
+}
+
+fn elf(file: &mut (impl Read + Seek), size: u64, h: &[u8; 64]) -> Result<Regions> {
+    if !h.starts_with(b"\x7fELF\x02\x01\x01")
+        || !matches!(h[7], 0 | 3)
+        || !matches!(word(h, 16), 2 | 3)
+        || word(h, 18) != 62
+        || dword(h, 20) != 1
+        || word(h, 52) != 64
+        || word(h, 54) != 56
+    {
+        return Err(FORMAT.into());
+    }
+    let entry = quad(h, 24);
+    let table = quad(h, 32);
+    let count = word(h, 56);
+    if table < 64 || count == 0 || count * 56 > 65536 {
+        return Err("invalid ELF program header table".into());
+    }
+    fits(table, count * 56, size, "ELF program header table")?;
+    let mut regions = Vec::new();
+    let mut executable = false;
+    let mut prior_end = 0;
+    let mut prior_file_end = 0;
+    for i in 0..count {
+        let p = record::<56>(file, table + 56 * i)?;
+        let kind = dword(&p, 0);
+        let flags = dword(&p, 4);
+        let offset = quad(&p, 8);
+        let base = quad(&p, 16);
+        let bytes = quad(&p, 32);
+        let memory = quad(&p, 40);
+        let align = quad(&p, 48);
+        if kind != 0 && bytes > 0 {
+            fits(offset, bytes, size, "ELF segment")?;
+        }
+        if kind != 1 {
+            // PT_LOAD
+            continue;
+        }
+        if bytes > memory
+            || base < prior_end
+            || base % 4096 != offset % 4096
+            || (bytes > 0 && offset < prior_file_end)
+            || (align > 1 && (!align.is_power_of_two() || base % align != offset % align))
+        {
+            return Err("invalid ELF load segment".into());
+        }
+        prior_end = base
+            .checked_add(memory)
+            .ok_or("overflow in ELF load address")?;
+        if bytes == 0 {
+            continue;
+        }
+        prior_file_end = offset + bytes;
+        let headers = table + 56 * count;
+        if flags & 1 != 0 && entry != 0 && (base..base + bytes).contains(&entry) {
+            executable = offset + (entry - base) >= headers;
+        }
+        if flags & 4 != 0 && prior_file_end > headers {
+            // PF_R
+            regions.push(offset.max(headers)..prior_file_end);
+        }
+    }
+    if !executable {
+        return Err("ELF entry point is outside file-backed executable code".into());
+    }
+
+    // Stripped images may omit the section table. If present, require
+    // every declared section except SHT_NULL and zero-filled SHT_NOBITS.
+    let sections = quad(h, 40);
+    let count = word(h, 60);
+    let strings = word(h, 62);
+    if sections == 0 && count == 0 && strings == 0 {
+        return Ok(regions);
+    }
+    if sections < 64 || word(h, 58) != 64 || strings >= count {
+        return Err("invalid ELF section table".into());
+    }
+    fits(sections, count * 64, size, "ELF section table")?;
+    for i in 0..count {
+        let section = record::<64>(file, sections + i * 64)?;
+        if !matches!(dword(&section, 4), 0 | 8) {
+            fits(quad(&section, 24), quad(&section, 32), size, "ELF section")?;
+        }
+    }
+    Ok(regions)
+}
+
+fn pe(file: &mut (impl Read + Seek), size: u64, at: u64) -> Result<Regions> {
+    fits(at, 24, size, "PE signature and COFF header")?;
+    let coff = record::<24>(file, at)?;
+    let count = word(&coff, 6);
+    let optional = word(&coff, 20);
+    let flags = word(&coff, 22);
+    // Require an AMD64 executable image. A DLL can have an entry too.
+    if at < 64
+        || !coff.starts_with(b"PE\0\0\x64\x86")
+        || !(1..=96).contains(&count)
+        || optional < 112
+        || flags & 0x2102 != 2
+    {
+        return Err(FORMAT.into());
+    }
+    let table = at + 24 + optional;
+    fits(table, count * 40, size, "PE section table")?;
+    let h = record::<112>(file, at + 24)?;
+    let entry = dword(&h, 16);
+    let page = dword(&h, 32);
+    let block = dword(&h, 36);
+    let image = dword(&h, 56);
+    let headers = dword(&h, 60);
+    if word(&h, 0) != 0x20b
+        || !matches!(word(&h, 68), 2 | 3)
+        || 112 + 8 * dword(&h, 108) > optional
+        || !page.is_power_of_two()
+        || !block.is_power_of_two()
+        || !(512..=65536).contains(&block)
+        || page < block
+        || (page < 4096 && page != block)
+        || !image.is_multiple_of(page)
+        || !headers.is_multiple_of(block)
+        || headers < table + count * 40
+        || headers > size
+    {
+        return Err("invalid PE32+ optional header or image alignment".into());
+    }
+
+    let mut regions = Vec::new();
+    let mut executable = false;
+    let mut prior_end = headers;
+    let mut prior_file_end = headers;
+    for i in 0..count {
+        let s = record::<40>(file, table + i * 40)?;
+        let memory = dword(&s, 8);
+        let base = dword(&s, 12);
+        let bytes = dword(&s, 16);
+        let offset = dword(&s, 20);
+        let flags = dword(&s, 36);
+        if base < prior_end || !base.is_multiple_of(page) {
+            return Err("overlapping or unaligned PE section".into());
+        }
+        prior_end = base + memory.max(bytes);
+        fits(base, memory.max(bytes), image, "PE virtual section")?;
+        if bytes == 0 {
+            continue;
+        }
+        if offset < prior_file_end || !offset.is_multiple_of(block) || !bytes.is_multiple_of(block)
+        {
+            return Err("overlapping or unaligned PE file section".into());
+        }
+        fits(offset, bytes, size, "PE raw section")?;
+        prior_file_end = offset + bytes;
+        // An entry in raw file padding or in virtual zero-fill cannot run.
+        let backed = bytes.min(memory);
+        if flags & 0x20000020 == 0x20000020 && (base..base + backed).contains(&entry) {
+            executable = true;
+        }
+        if flags & 0x40000000 != 0 {
+            // IMAGE_SCN_MEM_READ
+            regions.push(offset..offset + backed);
+        }
+    }
+    if !executable {
+        return Err("PE entry point is outside file-backed executable code".into());
+    }
+    Ok(regions)
+}
+
+fn compatible(file: &mut (impl Read + Seek), os: &str) -> Result<()> {
+    let size = file.seek(SeekFrom::End(0))?;
+    fits(0, 64, size, "runner header")?;
+    let head = record::<64>(file, 0)?;
+    let (found, regions) = if head.starts_with(b"\x7fELF") {
+        ("linux", elf(file, size, &head)?)
+    } else if head.starts_with(b"MZ") {
+        ("windows", pe(file, size, dword(&head, 60))?)
+    } else {
+        return Err(FORMAT.into());
+    };
     if found != os {
         return Err(format!("expected {os} runner, found {found}").into());
     }
-    exe.rewind()?;
+
+    // A marker can survive truncation, or appear in an unrelated trailer.
+    // Only search loaded bytes and only after checking the whole image.
     let mut buf = vec![0; 1024 * 1024];
-    let mut rest = 0;
-    loop {
-        let n = exe.read(&mut buf[rest..])?;
-        if n == 0 {
-            break;
+    for region in regions {
+        file.seek(SeekFrom::Start(region.start))?;
+        let mut loaded = file.by_ref().take(region.end - region.start);
+        let mut rest = 0;
+        loop {
+            let n = loaded.read(&mut buf[rest..])?;
+            if n == 0 {
+                break;
+            }
+            let end = rest + n;
+            if buf[..end].windows(ABI.len()).any(|s| s == ABI) {
+                return Ok(());
+            }
+            rest = end.min(ABI.len() - 1);
+            buf.copy_within(end - rest..end, 0);
         }
-        let end = rest + n;
-        if buf[..end].windows(ABI.len()).any(|s| s == ABI) {
-            return Ok(());
-        }
-        rest = end.min(ABI.len() - 1);
-        buf.copy_within(end - rest..end, 0);
     }
     Err("incompatible eng build, missing the game format marker".into())
 }
@@ -102,7 +295,8 @@ impl Runner {
         let mut output = fs::File::create_new(&path)?;
         std::io::copy(&mut fs::File::open(&self.path)?, &mut output)?;
         drop(output);
-        compatible(&path, self.os).map_err(|e| format!("{}: {e}", self.path.display()))?;
+        compatible(&mut fs::File::open(&path)?, self.os)
+            .map_err(|e| format!("{}: {e}", self.path.display()))?;
         rules.append(&path, manifest.as_bytes())?;
         #[cfg(unix)]
         if self.os == "linux" {
@@ -112,3 +306,6 @@ impl Runner {
         Ok(())
     }
 }
+
+#[cfg(test)]
+mod tests;

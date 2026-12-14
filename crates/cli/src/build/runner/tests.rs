@@ -1,0 +1,159 @@
+//! Structural fixtures only. No test asks the OS to run a damaged image.
+use super::{ABI, Result, compatible};
+use std::io::Cursor;
+
+const MARKER: usize = 0x240;
+const CODE: usize = 4096;
+const LENGTH: usize = CODE + 512;
+
+fn put(dst: &mut [u8], at: usize, bytes: &[u8]) {
+    dst[at..at + bytes.len()].copy_from_slice(bytes);
+}
+
+fn elf() -> Vec<u8> {
+    // Two PT_LOADs with read-only data before code, like the CI build.
+    let mut b = vec![0; LENGTH];
+    put(&mut b, 0, b"\x7fELF\x02\x01\x01");
+    put(&mut b, 16, &[2, 0, 62, 0, 1, 0, 0, 0]);
+    put(&mut b, 24, &0x401010_u64.to_le_bytes());
+    put(&mut b, 32, &64_u64.to_le_bytes());
+    put(&mut b, 52, &[64, 0, 56, 0, 2, 0]);
+    for (p, flags, offset, length, memory) in [
+        (64, 4, 0_u64, 4096_u64, 4096_u64),
+        (120, 5, 4096, 512, 1024),
+    ] {
+        b[p] = 1;
+        b[p + 4] = flags;
+        put(&mut b, p + 8, &offset.to_le_bytes());
+        put(&mut b, p + 16, &(0x400000 + offset).to_le_bytes());
+        put(&mut b, p + 32, &length.to_le_bytes());
+        put(&mut b, p + 40, &memory.to_le_bytes());
+        put(&mut b, p + 48, &4096_u64.to_le_bytes());
+    }
+    put(&mut b, MARKER, ABI);
+    b
+}
+
+const OPTIONAL: usize = 128 + 24;
+const TABLE: usize = OPTIONAL + 240;
+
+fn pe() -> Vec<u8> {
+    let mut b = vec![0; LENGTH];
+    put(&mut b, 0, b"MZ");
+    b[60] = 128;
+    put(&mut b, 128, b"PE\0\0\x64\x86\x02\0");
+    put(&mut b, 148, &[240, 0, 0x22, 0]);
+    put(&mut b, OPTIONAL, &[11, 2]);
+    put(&mut b, OPTIONAL + 16, &0x2010_u32.to_le_bytes());
+    put(&mut b, OPTIONAL + 24, &0x140000000_u64.to_le_bytes());
+    put(&mut b, OPTIONAL + 32, &4096_u32.to_le_bytes());
+    put(&mut b, OPTIONAL + 36, &512_u32.to_le_bytes());
+    put(&mut b, OPTIONAL + 56, &0x3000_u32.to_le_bytes());
+    put(&mut b, OPTIONAL + 60, &512_u32.to_le_bytes());
+    b[OPTIONAL + 68] = 3;
+    b[OPTIONAL + 108] = 16;
+    put(&mut b, TABLE, b".rdata");
+    put(&mut b, TABLE + 40, b".text");
+    for (p, memory, address, length, offset, flags) in [
+        (TABLE, 3584_u32, 4096_u32, 3584_u32, 512_u32, 0x40000040_u32),
+        (TABLE + 40, 256, 8192, 512, 4096, 0x60000020),
+    ] {
+        put(&mut b, p + 8, &memory.to_le_bytes());
+        put(&mut b, p + 12, &address.to_le_bytes());
+        put(&mut b, p + 16, &length.to_le_bytes());
+        put(&mut b, p + 20, &offset.to_le_bytes());
+        put(&mut b, p + 36, &flags.to_le_bytes());
+    }
+    put(&mut b, MARKER, ABI);
+    b
+}
+
+fn rejects(bytes: &[u8], os: &str, reason: &str) {
+    let err = compatible(&mut Cursor::new(bytes), os).unwrap_err();
+    assert!(
+        err.to_string().contains(reason),
+        "{os} expected {reason}, got {err}"
+    );
+}
+
+#[test]
+fn the_marker_survives_a_cut_but_the_build_must_fail() -> Result<()> {
+    for (os, good, what) in [
+        ("linux", elf(), "ELF segment"),
+        ("windows", pe(), "PE raw section"),
+    ] {
+        compatible(&mut Cursor::new(&good), os)?;
+        for seed in 52201..52221 {
+            // Odd multiplier gives 20 distinct cuts in the final 512 bytes.
+            let cut = CODE + (seed * 137 + 17) % 512;
+            assert_eq!(&good[MARKER..MARKER + ABI.len()], ABI);
+            rejects(&good[..cut], os, what);
+            let mut wrong_entry = good.clone();
+            let delta = (seed * 97) % 512;
+            if os == "linux" {
+                // In the zero-filled end of the executable PT_LOAD.
+                put(
+                    &mut wrong_entry,
+                    24,
+                    &(0x401200 + delta as u64).to_le_bytes(),
+                );
+            } else {
+                // Inside the readable data section, outside the code section.
+                put(
+                    &mut wrong_entry,
+                    OPTIONAL + 16,
+                    &(0x1000 + delta as u32).to_le_bytes(),
+                );
+            }
+            rejects(&wrong_entry, os, "entry point");
+        }
+        let mut trailer = good;
+        trailer[MARKER] ^= 1;
+        trailer.extend_from_slice(ABI);
+        rejects(&trailer, os, "missing the game format marker");
+        println!(
+            "{os}: 20/20 marker-bearing cuts, 20/20 invalid entries and an overlay-only marker refused"
+        );
+    }
+    Ok(())
+}
+
+#[test]
+fn elf_checks_headers_addresses_and_declared_sections() -> Result<()> {
+    let mut image = elf();
+    image[124] = 4;
+    rejects(&image, "linux", "entry point");
+    image[124] = 5;
+    put(&mut image, 128, &(u64::MAX - 4095).to_le_bytes());
+    rejects(&image, "linux", "ELF segment");
+    let mut image = elf();
+    put(&mut image, 40, &(LENGTH as u64).to_le_bytes());
+    put(&mut image, 58, &[64, 0, 2, 0]);
+    rejects(&image, "linux", "section table");
+    image.resize(LENGTH + 128, 0);
+    image[LENGTH + 64 + 4] = 1;
+    put(
+        &mut image,
+        LENGTH + 64 + 24,
+        &((LENGTH + 128) as u64).to_le_bytes(),
+    );
+    put(&mut image, LENGTH + 64 + 32, &32_u64.to_le_bytes());
+    rejects(&image, "linux", "ELF section");
+    image[LENGTH + 64 + 4] = 8; // Zero-filled SHT_NOBITS has no file content.
+    compatible(&mut Cursor::new(image), "linux")
+}
+
+#[test]
+fn pe_checks_dll_flag_header_sizes_and_section_padding() {
+    let mut image = pe();
+    image[151] = 0x20;
+    rejects(&image, "windows", "x86-64");
+    image[151] = 0;
+    image[OPTIONAL + 108] = 17;
+    rejects(&image, "windows", "optional header");
+    image[OPTIONAL + 108] = 16;
+    put(&mut image, OPTIONAL + 16, &0x2100_u32.to_le_bytes());
+    rejects(&image, "windows", "entry point");
+    put(&mut image, TABLE + 40 + 20, &512_u32.to_le_bytes());
+    rejects(&image, "windows", "overlapping");
+}
