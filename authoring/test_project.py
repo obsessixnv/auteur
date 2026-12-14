@@ -222,6 +222,45 @@ rule("special", w => {
         self.assertEqual(files, inventory(original))
         self.assertEqual(save.read_bytes(),b"untouched")
 
+    def test_visit_checks(self):
+        self.game=self.game.parent/"retry"
+        self.run_cli("new","--template","empty")
+        self.run_cli("extend","attempt")
+        path=self.game/"extensions/attempt/extension.json"
+        config=read(path)
+        spec=dict(description="Check one attempt",stage="scene",case="smoke",visit=1,
+                  checks=[dict(value="score",reduce="max",min=1)])
+        config["tools"]={"score":spec}
+        world=self.game/"scene.world"
+        world.write_text("value.score 0\nvalue.again 0\n"+world.read_text())
+        levels=self.game/"game.levels"
+        levels.write_text(levels.read_text().replace("levels.complete","exit scene again scene\nlevels.complete"))
+        (self.game/"rules/main.ts").write_text("""rule("round",w=>{
+  if(w.player(1).pressed("retry"))w.set("again",1);
+  if(w.player(1).pressed("done"))w.set("score",1);
+});""")
+        (self.game/"takes/smoke.log").write_text("12 1 +retry\n13 1 -retry\n18 1 +done\n19 1 -done\n")
+        def run(visit,status):
+            spec["visit"]=visit
+            write_json(path,config)
+            return json.loads(self.run_cli("tool","attempt.score",status=status))
+        first=run(1,1)
+        self.assertEqual(first["visit"],dict(number=1,requested=1,total=2,start=0,end=12))
+        self.assertEqual(first["checks"][0]["samples"],13)
+        second=run(2,0)
+        self.assertEqual(second["visit"],dict(number=2,requested=2,total=2,start=13,end=60))
+        self.assertEqual(second["checks"][0]["pictures"],[19])
+        self.assertEqual(run("last",0)["checks"],second["checks"])
+        self.assertEqual(run(3,1)["checks"][0]["samples"],0)
+        for value in (0,-1,True,"newest"):
+            spec["visit"]=value
+            write_json(path,config)
+            self.run_cli("tools",status=2)
+        del spec["stage"]
+        spec["visit"]=1
+        write_json(path,config)
+        self.run_cli("tools",status=2)
+
     def test_game_tools(self):
         self.run_cli("extend","mail")
         path = self.game/"extensions/mail/extension.json"

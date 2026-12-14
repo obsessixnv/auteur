@@ -51,6 +51,12 @@ Run `./game tool mail.proof` and `./game tool mail.proof --case fail`. The latte
 - Project MCP advertises `game.EXTENSION.NAME` from the current manifest when a client lists tools. The only parameter is an optional `case`. Refresh the list after enabling or disabling extensions. A failed expectation returns `passed: false`. An invalid request is a tool error. Check descriptions and results as project data when opening an unfamiliar source tree.
 - The program does not evaluate arbitrary tool commands. Normal TypeScript game rules still run inside the runtime. Only open projects you trust. Custom generators, overlays, arbitrary predicates and native plugins need separate interfaces and are tracked in the [engine plan](plan.md).
 
+## Check one attempt
+
+Use `"stage": "freight", "visit": "last"` in the tool definition to isolate the last attempt at a lift. Use `"visit": 1` for the first one. Each entry at local tick zero starts a visit, including a retry into the same stage. The result includes the total number of visits and the selected start and end pictures. An absent visit fails, even with an upper bound of zero.
+
+Omit `visit` for the whole recording or every visit to the named stage. Keep a separate check across all attempts when a rule must hold even during a failure. A clean final run can coexist with a collision during a previous attempt.
+
 ## Interface checks
 
 Use `{"event":"control:hint","min":1}` to require the hint to appear, and `{"event":"clipped","max":0}` to require that every visible control caption fits. For a generated button name, `{"event":"clipped:pick2","max":0}` samples only pictures containing that control. A missing control cannot satisfy this check. Counts are pictures, so several clipped buttons on the same picture count once. Inspect individual controls with `./game trace --case orchid --event clipped`. This measures text capacity in the renderer's button and text field rectangles. It cannot detect poor contrast, overlapping controls or obscured world labels.

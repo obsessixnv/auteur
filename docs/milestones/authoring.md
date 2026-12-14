@@ -197,3 +197,7 @@ A separate fixture moved a static blocker and then the target. CLI and MCP agree
 ### Motion and positional audio
 
 [Emitter checks](../../authoring/AGENT.md#locate-spatial-sounds) passed via CLI and MCP for a moving courier. A changed origin exceeded 900 mm. A missing cue and one without a position failed. In Clocktower, all 21 ticks and 21 tocks were within 1 mm of the swinging dial on their decision ticks. Maximum distance was 0.692 mm at decision 1,220, scheduled for PCM frame 976,800. The default budget allows rounding on three axes.
+
+### A retry in the same level
+
+[Visit checks](../extension-tools.md#check-one-attempt) separated pictures 0–12 from 13–60 in a same-level restart. The first attempt failed, the second succeeded at picture 19, and selecting the last gave the same evidence as selecting the second. A third visit had zero samples and failed. Missing stage names, boolean and nonpositive visit numbers were refused.

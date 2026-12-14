@@ -34,12 +34,16 @@ def definitions(game):
         require(isinstance(tools,dict) and len(tools)<=16, "Use up to 16 tools per extension")
         for key, spec in tools.items():
             ident = extension+"."+name(key)
-            require(isinstance(spec,dict) and set(spec)<={"description","case","stage","checks"},
+            require(isinstance(spec,dict) and set(spec)<={"description","case","stage","visit","checks"},
                     f"Unexpected field in tool {ident}")
             require(isinstance(spec.get("description"),str) and 1<=len(spec["description"])<=320,
                     f"Give {ident} a description")
             require(spec.get("case") in game.cases, f"Unknown default case in {ident}")
             require("stage" not in spec or spec["stage"] in game.worlds, f"Unknown stage in {ident}")
+            if "visit" in spec:
+                visit=spec["visit"]
+                require("stage" in spec and (visit=="last" or type(visit) is int and visit>0),
+                        f"Use a named stage and a positive visit number or last in {ident}")
             require(isinstance(spec.get("checks"), list) and 1<=len(spec["checks"])<=24,
                     f"Use 1–24 checks in {ident}")
             for check in spec["checks"]:
@@ -97,8 +101,20 @@ def run_tool(game, key, case=None):
                          samples=0,pictures=[]))
     with recorded(game,case) as (_,stream,info):
         previous = None
-        for row in frames(stream,timeline_cues(game,game.cases[case])):
-            if stage is None or row["level"]==stage:
+        timeline = timeline_cues(game,game.cases[case])
+        requested = spec.get("visit")
+        visit = None
+        if requested is not None:
+            starts = [r["tick"] for r in frames(stream,timeline) if r["level"]==stage and r["local"]==0]
+            visit = dict(requested=requested,total=len(starts),start=None,end=None)
+            number = len(starts) if requested=="last" else requested
+            if 1<=number<=len(starts):
+                visit.update(number=number,start=starts[number-1])
+        for row in frames(stream,timeline):
+            if (stage is None or row["level"]==stage) and (
+                    visit is None or row["tick"]-row["local"]==visit["start"]):
+                if visit is not None:
+                    visit["end"]=row["tick"]
                 for result in data:
                     check = result["check"]
                     if "event" in check:
@@ -129,4 +145,5 @@ def run_tool(game, key, case=None):
                                 check.get("min",-math.inf)<=v<=check.get("max",math.inf))
         return dict(tool=key,case=case,stage=stage,version=spec["version"],file=spec["file"],
                     passed=all(d["passed"] for d in data), checks=data, result=info["result"]["result"],
+                    **({"visit":visit} if visit is not None else {}),
                     cached=info["cached"], stamp=info["stamp"],trace_sha256=info["sha256"])
