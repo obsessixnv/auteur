@@ -245,3 +245,19 @@ Run `./game gestures ../poses.json --case orchid --out ../inspection` in Moonwel
 A sample contains X, Y and confidence, each between zero and one. Use increasing integer milliseconds. Both joints must reach confidence 0.70. Raise the point at least 0.10 above its reference to press. Lower it to 0.04 or less above the reference to release. Six ticks without a reliable pair release the action.
 
 This creates a complete replacement input recording for the selected case, then checks every sample on a copy. The example alone will fail a full race or match. The importer keeps a losing take. Inspect `take.log`, `report.json` and `index.html`. Use the arrow keys to step and the bracket keys to visit presses. The exported page contains the selected joint coordinates. Review them before sharing it. The game itself needs only the input log.
+
+## Watch a fresh player
+
+Give a separate client access only to `./game player-mcp ../attempt --ticks 2400`. Use a new output directory. Set an objective like “Finish ahead of blue in the red car.” Do not supply the winning moves. A connected client receives game pictures, so choose one you trust with those images.
+
+The participant can call `wait` with `{"ticks":60}` to see the first second, then `click` with pixel coordinates and a duration like `{"x":366,"y":400,"ticks":60}`. A click includes hover, press and release. The picture is 960×540 with its origin at the top left. The clock stops between requests. Wait 1–600 ticks or click for 3–600. Sound is unavailable. Use `finish` to verify the recording before disconnecting. Only a successful verification publishes files. Leaving early discards the attempt.
+
+Review the result in `../attempt/report.json` alongside the exact pictures and `take.log`. To replay the discovery as part of the project, create a new copy.
+
+```sh
+./game import-playtest ../attempt ../with-visitor --case visitor --expect won
+cd ../with-visitor
+./game demo --case visitor
+```
+
+If the participant stopped at the victory screen before the game reported an outcome, add `--after 120` to the import for two further seconds with no new actions. Inspect `observed_states` and `additional_ticks` separately. The imported game has a saved `base` so you can change the instructions or rules and compare both the original cases and this new recording. Repeating the objective with a fresh participant is a separate test.

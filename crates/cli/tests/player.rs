@@ -1,0 +1,126 @@
+//! Player protocol on a campaign with a checkpoint and two corner buttons.
+use std::{
+    fs,
+    io::Write,
+    path::Path,
+    process::{Command, Output, Stdio},
+};
+
+fn engine(dir: &Path, mode: &str) -> Command {
+    let mut cmd = Command::new(env!("CARGO_BIN_EXE_eng"));
+    cmd.current_dir(dir).args([
+        mode,
+        "play.world",
+        "--levels",
+        "game.levels",
+        "--rules",
+        "rules",
+        "--ticks",
+        "608",
+    ]);
+    cmd
+}
+
+fn play(dir: &Path, out: &str, extra: &[&str], input: &str) -> Output {
+    let mut child = engine(dir, "player")
+        .args(["--out", out, "--size", "320x180", "--render", "pbr"])
+        .args(extra)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    child
+        .stdin
+        .take()
+        .unwrap()
+        .write_all(input.as_bytes())
+        .unwrap();
+    child.wait_with_output().unwrap()
+}
+
+#[test]
+fn fresh_pointer_trial_replays_as_an_ordinary_take() {
+    let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("player-{}", std::process::id()));
+    fs::create_dir_all(dir.join("rules")).unwrap();
+    let write = |name: &str, text: &str| fs::write(dir.join(name), text).unwrap();
+    write(
+        "play.world",
+        "1.view 40\n1.position 0 0 6\n1.target 0 0 0\nvalue.mark 0\nworld.complete\n",
+    );
+    write(
+        "game.levels",
+        "levels 1\nlevel dock play.world\ncheckpoint dock mark\nlevels.complete\n",
+    );
+    write(
+        "rules/test.ts",
+        r#"
+rule("corners", w => {
+    if (w.button("go","GO",{x:560,y:320,width:80,height:40})) w.set("mark",1);
+    if (w.button("end","END",{x:0,y:0,width:80,height:40}) && w.value("mark") === 1) w.report("won",7);
+});
+"#,
+    );
+    write("progress.save", "private");
+    for extra in [
+        ["--progress", "progress.save"],
+        ["--trace", "trace"],
+        ["--ticks", "999"],
+    ] {
+        let rejected = play(&dir, "trial", &extra, "");
+        assert!(!rejected.status.success());
+        assert!(rejected.stdout.is_empty());
+    }
+    let trial = play(
+        &dir,
+        "trial",
+        &[],
+        "wait 1\nclick 639 359 3\nwait 1\nclick 0 0 3\nwait 600\nfinish\n",
+    );
+    let err = String::from_utf8_lossy(&trial.stderr);
+    if err.contains("no graphics adapter for player") {
+        println!("SKIPPED: no graphics adapter for player");
+        fs::remove_dir_all(dir).unwrap();
+        return;
+    }
+    assert!(trial.status.success(), "{err}");
+    assert_eq!(
+        trial.stdout,
+        b"ready 0\npicture 1\npicture 4\npicture 5\npicture 8\npicture 608\ndone 608\n"
+    );
+    for tick in [1, 4, 5, 8, 608] {
+        let png = fs::read(dir.join(format!("trial/tick_{tick:06}.png"))).unwrap();
+        assert_eq!(&png[..8], b"\x89PNG\r\n\x1a\n");
+    }
+    let rejected = play(&dir, "trial", &[], "finish\n");
+    assert!(!rejected.status.success() && rejected.stdout.is_empty());
+    assert_eq!(
+        fs::read_to_string(dir.join("progress.save")).unwrap(),
+        "private"
+    );
+    assert_eq!(
+        fs::read_to_string(dir.join("trial/take.log")).unwrap(),
+        "1 1 +pointer_inside +pointer_x=639 +pointer_y=359\n2 1 +pointer_click\n3 1 -pointer_click\n5 1 -pointer_x -pointer_y\n6 1 +pointer_click\n7 1 -pointer_click\n"
+    );
+    let replay = engine(&dir, "run")
+        .args(["--inputs", "trial/take.log", "--hashes", "plain"])
+        .output()
+        .unwrap();
+    assert!(
+        replay.status.success(),
+        "{}",
+        String::from_utf8_lossy(&replay.stderr)
+    );
+    assert!(String::from_utf8_lossy(&replay.stdout).contains("outcome won 7"));
+    let hashes = fs::read_to_string(dir.join("trial/hashes")).unwrap();
+    assert_eq!(hashes.lines().count(), 609);
+    assert_eq!(hashes, fs::read_to_string(dir.join("plain")).unwrap());
+
+    let interrupted = play(&dir, "invalid", &[], "wait 10\nwait 599\nfinish\n");
+    assert!(!interrupted.status.success());
+    assert_eq!(interrupted.stdout, b"ready 0\npicture 10\n");
+    for name in ["take.log", "hashes", "tick_000609.png"] {
+        assert!(!dir.join("invalid").join(name).exists());
+    }
+    fs::remove_dir_all(dir).unwrap();
+}

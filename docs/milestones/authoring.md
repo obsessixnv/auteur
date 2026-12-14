@@ -287,3 +287,13 @@ A one-tick campaign probe found eight world opens across four world files. The m
 ### Two minutes across the campaign
 
 The initial writer experiment `0ed0d8f501ac` filmed a Clocktower performance with the full opening, three failed lifts, recovery and the bell duet. A separate headless run matched all 7,200 states and the 160-point win. Video and audio lasted 120 seconds each. At 960×540 on the RTX 3060, native capture reported 51.0 ms mean and 10,486.2 ms worst. End-to-end time with startup and FFmpeg was 460.221 seconds at low process priority under concurrent work. The sample missed the 40 ms budget. This is a scripted recording. Real play duration remains unmeasured.
+
+### Playing from pictures
+
+[Participant protocol](../decisions/0127-playtest.md). The native player and ordinary runner matched 981 states on Slipstream and 957 on Last Ferry. Four sampled native pictures matched ordinary films exactly. A two-button fixture exercised clicks at opposite corners, retained hover, checkpoint crossing, command rejection and independent replay through all 609 states. Six Python tests passed across player, author and extension tools, including refusal of corrupted evidence, stale source, pre-existing destinations and abandoned attempts.
+
+A fresh Claude Code session received only the red car objective and the picture, wait, click and finish interface. It won by eight with Ice in 35.8 seconds and 11 observations, although its account counted nine. All 721 states replayed. It mistook a card cycling out for a possible heat lockout. In an isolated copy we clarified heat, card rotation and the pit upgrade. Nine recordings, including this visitor, retained outcomes and scores. A fresh participant with the same objective understood the heat penalty and permanent upgrade and again won by eight in 29 seconds. Card order and the direction of the lead were still confusing. These two sessions do not measure a preference or a win rate.
+
+A separate fresh session saw Last Ferry's advice and rescued all four neighbours in five crossings. It stopped at picture 720 with the visible all-aboard message before the score was recorded. Import verified the 721 original states and continued for 120 ticks with no further input changes. The engine reported a win at 754 for 425 points. Keep the end of observed play separate from this continuation.
+
+The full Cargo release `ea256cf140fd`, prior to adding the native player, matched the reference across 32 cases and 41,217 states in five games. This adds all eight Slipstream races to the previous 24-case comparison.

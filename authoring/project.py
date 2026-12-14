@@ -138,13 +138,17 @@ class Project:
                 cmd.extend(["--levels", self.root/"game.levels"])
             yield cmd
 
+    @staticmethod
+    def environment():
+        env = os.environ.copy()
+        compiler = next((ROOT/"node_modules/@typescript").glob("*/lib/tsc"),None)
+        if compiler:
+            env.setdefault("ENG_TSC",str(compiler))
+        return env
+
     def run(self, action, args, stage=None, **kwargs):
         with self.command(action, stage) as cmd:
-            env = os.environ.copy()
-            compiler = next((ROOT/"node_modules/@typescript").glob("*/lib/tsc"),None)
-            if compiler:
-                env.setdefault("ENG_TSC",str(compiler))
-            return subprocess.run(cmd+args, cwd=self.root, check=True, env=env, **kwargs)
+            return subprocess.run(cmd+args, cwd=self.root, check=True, env=self.environment(), **kwargs)
 
 
 def copy_source(source, dest):

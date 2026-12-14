@@ -1,0 +1,17 @@
+# 0127 · A participant sees the screen
+
+Provisional, chosen unattended. A fresh playthrough and a replay have different questions to answer. Replaying a recording measures what a change did on one fixed input. A playtest asks whether a person or agent with an objective can find a route. A win does not prove that the instructions, pacing or design work for other players.
+
+## Two audiences
+
+Run a separate [participant server](../../authoring/AGENT.md#watch-a-fresh-player). The participant gets a native 960×540 picture after each command, the clock and remaining budget. The project tools, source, recordings, keyboard map, status and state values stay off this server. Use a fresh client with no other project or shell access. This boundary governs the tools a client receives. It cannot remove knowledge already in that client. Images go to the connected client. Check its provider settings before exposing game content.
+
+A persistent native process holds one ordinary campaign, one input stream and one renderer. Start at zero, ignore saves and pause between commands. Advance 1–600 ticks per wait. A click lasts at least three ticks, including pointer arrival, a one-tick press and release. Keep the pointer at that location. Map requested picture pixels to the game's 640×360 logical screen with integer division. Each draw uses the camera, local animation time, dialogue and interface after those ticks. Suppress campaign transition messages. Audio and events between observations are unavailable to this player. The first version serves turn-based pointer games.
+
+The launcher sets a ceiling of 1–36,000 ticks. Allow 120 steps, two minutes of wall time for a native response and five minutes for an independent replay. Invalid MCP requests consume no ticks. End a failed native session and discard partial output. A closed or abandoned session without `finish` publishes nothing. On finish require a second, fresh native process to reproduce every state hash, including tick zero. Check the original source, copy and engine digest. Publish PNGs, raw inputs, hashes and a report together in a new local directory. Only the local launcher selects that directory.
+
+## Turn the discovery into a case
+
+The developer can explicitly import a playtest into another copy with a named expectation. Never replace a case, change a recording in place or infer approval. Check source, executable, recording digests and every previously measured state on another replay. Allow up to 600 additional ticks holding the last pointer position to see whether a displayed outcome settles. Report those separately from observed play. The export can retain a failed expectation. A provenance or replay failure prevents export. The checks detect inconsistency, not the identity of the participant or the authenticity of untrusted images.
+
+Run `python3 -B -m unittest -v authoring.test_player` with a graphics adapter and the matching release build, plus the native CLI player tests.

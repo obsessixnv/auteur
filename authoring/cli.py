@@ -183,8 +183,23 @@ def operate(path, action, **args):
     raise ValueError(f"Unknown action {action}")
 
 
-def serve(path):
-    # Project server has no file-write tools. Use eng mcp for the live world.
+def project_call(path,action,args):
+    if action.startswith("map."):
+        require(isinstance(args,dict) and set(args)<={"case","at","baseline"},
+                "Expected an optional case, picture and baseline")
+        data = operate(path,"overlay",key=action[4:],**args)
+    elif action.startswith("game."):
+        require(isinstance(args,dict) and set(args)<={"case"} and
+                all(isinstance(v,str) for v in args.values()),"Expected an optional case name")
+        data = toolkit.run_tool(Project(path),action[5:],**args)
+    else:
+        data = operate(path,action,**args)
+    return [dict(type="text",text=json.dumps(data))]
+
+
+def serve(path, participant=None):
+    from . import player
+    server = "auteur-player" if participant else "auteur-project"
     for line in sys.stdin:
         ident = None
         try:
@@ -196,27 +211,21 @@ def serve(path):
             if method == "initialize":
                 v = params.get("protocolVersion")
                 result = {"protocolVersion": v if v in ("2024-11-05","2025-03-26","2025-06-18","2025-11-25") else "2025-06-18",
-                          "capabilities":{"tools":{}}, "serverInfo":{"name":"auteur-project","version":"0.1.0"}}
+                          "capabilities":{"tools":{}}, "serverInfo":{"name":server,"version":"0.1.0"}}
             elif method == "ping":
                 result = {}
             elif method == "tools/list":
-                project = Project(path)
-                result = {"tools":[schema(action) for action in TOOLS]+
-                          list(toolkit.exposed(project))+list(overlay.exposed(project))}
+                if participant:
+                    result = {"tools":player.catalog()}
+                else:
+                    project = Project(path)
+                    result = {"tools":[schema(action) for action in TOOLS]+
+                              list(toolkit.exposed(project))+list(overlay.exposed(project))}
             elif method == "tools/call":
                 try:
                     action, args = params["name"], params.get("arguments",{})
-                    if action.startswith("map."):
-                        require(isinstance(args,dict) and set(args)<={"case","at","baseline"},
-                                "Expected an optional case, picture and baseline")
-                        data = operate(path,"overlay",key=action[4:],**args)
-                    elif action.startswith("game."):
-                        require(isinstance(args,dict) and set(args)<={"case"} and
-                                all(isinstance(v,str) for v in args.values()),"Expected an optional case name")
-                        data = toolkit.run_tool(Project(path),action[5:],**args)
-                    else:
-                        data = operate(path,action,**args)
-                    result = {"content":[{"type":"text","text":json.dumps(data)}]}
+                    content = (participant.call(action,args) if participant else project_call(path,action,args))
+                    result = {"content":content}
                 except Exception as e:
                     result = {"isError":True, "content":[{"type":"text","text":error(e)}]}
             else:
@@ -323,6 +332,15 @@ def parser():
     copy.add_argument("label")
     copy.add_argument("out",type=Path)
     command("extend","Create and enable a TypeScript extension").add_argument("label")
+    take = command("import-playtest","Verify a player recording and add it as a case in a new project")
+    take.add_argument("recording",type=Path)
+    take.add_argument("out",type=Path)
+    take.add_argument("--case",required=True)
+    take.add_argument("--expect",required=True)
+    take.add_argument("--after",type=int,default=0,help="Continue for 0–600 ticks with no further input changes")
+    participant = command("player-mcp","Run one picture-only pointer playthrough via MCP stdio")
+    participant.add_argument("out",type=Path,help="New external folder for the verified take")
+    participant.add_argument("--ticks",type=int,default=3600,help="Maximum simulated ticks, up to 36000")
     command("mcp","Expose project tools over MCP stdio")
     for kind in ("live","world-mcp"):
         command(kind,"Open a live engine session for one stage").add_argument("--stage")
@@ -360,6 +378,14 @@ def execute(args):
         with destination(args.out) as tmp:
             copy_source(source.root,tmp)
         return
+    if action=="player-mcp":
+        from .player import Player
+        participant = Player(path,args.out,args.ticks)
+        try:
+            serve(path,participant)
+        finally:
+            participant.close()
+        return
     if action=="mcp":
         serve(path)
         return
@@ -378,6 +404,11 @@ def execute(args):
         print(json.dumps(result,indent=2))
         return 0 if result.get("passed",True) else 1
     game = Project(path)
+    if action=="import-playtest":
+        from .player import import_playtest
+        report = import_playtest(game,args.recording,args.out,args.case,args.expect,args.after)
+        print(json.dumps(report,indent=2))
+        return 0 if report["passed"] else 1
     if action=="gestures":
         report = gestures(game,args.case,args.poses,args.out)
         print(json.dumps(report,indent=2))

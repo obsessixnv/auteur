@@ -1,0 +1,200 @@
+"""One persistent, picture-only player with an independently verified take."""
+from base64 import b64encode
+from contextlib import ExitStack
+from pathlib import Path
+from queue import Empty, Queue
+import subprocess
+import tempfile
+from threading import Thread
+
+from .project import Project, copy_source, destination, digest, inventory, require, write_json
+from .trace import fingerprint
+
+
+WIDTH, HEIGHT = 960, 540
+MAX_STEPS = 120
+LIMIT = 36_000
+
+
+def catalog():
+    def integer(low,high):
+        return dict(type="integer",minimum=low,maximum=high)
+    def tool(name,description,**fields):
+        return dict(name=name,description=description,inputSchema=dict(type="object",properties=fields,
+                    additionalProperties=False,required=list(fields)))
+    return [
+        tool("wait","Start here. Advance the game by ticks at 60 Hz. Return the resulting 960×540 picture. "
+             "The game pauses between requests.", ticks=integer(1,600)),
+        tool("click","Click once at pixel (x,y) of the 960×540 picture, measured from its top left. "
+             "Advance ticks at 60 Hz including hover, press and release. Return the resulting picture.",
+             x=integer(0,WIDTH-1),y=integer(0,HEIGHT-1),ticks=integer(3,600)),
+        tool("finish","End this playthrough and verify the input recording. No further moves are possible.")]
+
+
+class Player:
+    def __init__(self, path, out, ticks):
+        self.game = Project(path)
+        require(1<=ticks<=LIMIT,f"Use a budget between 1 and {LIMIT} ticks")
+        require(not out.exists() and not out.is_symlink() and not out.resolve().is_relative_to(self.game.root),
+                "Choose a new directory outside the project")
+        self.out, self.limit = out,ticks
+        self.actions = []
+        self.now = 0
+        self.closed = False
+        self.session = ExitStack()
+        self.process = None
+
+    def close(self):
+        if self.process is not None and self.process.poll() is None:
+            self.process.kill()
+        self.session.close()
+        self.closed = True
+
+    def start(self):
+        self.files = inventory(self.game.root)
+        self.engine = digest(self.game.engine)
+        temp = Path(self.session.enter_context(tempfile.TemporaryDirectory()))
+        self.work = temp/"evidence"
+        self.work.mkdir()
+        copy_source(self.game.root,temp/"source")
+        self.copy = Project(temp/"source")
+        require(inventory(self.copy.root)==self.files,"Source changed during copy")
+        cmd = self.session.enter_context(self.copy.command("player"))
+        cmd.extend(["--size",f"{WIDTH}x{HEIGHT}","--render","pbr",
+                    "--out",self.work,"--ticks",str(self.limit)])
+        self.process = self.session.enter_context(subprocess.Popen(
+            cmd,stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True,cwd=self.copy.root,
+            env=self.copy.environment()))
+        self.inbox = Queue()
+        def listen():
+            try:
+                for line in self.process.stdout:
+                    self.inbox.put(line.strip())
+            finally:
+                self.inbox.put(None)
+        Thread(target=listen,daemon=True).start()
+        self.reply("ready 0")
+
+    def reply(self, expected):
+        try:
+            require(self.inbox.get(timeout=120)==expected,"Unexpected player response")
+        except Empty:
+            raise TimeoutError("Player timeout") from None
+
+    def send(self, line, expected):
+        self.process.stdin.write(line+"\n")
+        self.process.stdin.flush()
+        self.reply(expected)
+
+    def verify(self):
+        self.send("finish",f"done {self.now}")
+        require(self.process.wait(timeout=30)==0, "Player did not close cleanly")
+        take = self.work/"take.log"
+        hashes = self.work/"hashes"
+        rows = hashes.read_text().splitlines()
+        require(len(rows)==self.now+1 and all(line.split()[0]==str(i) for i,line in enumerate(rows)),
+                "Incomplete player trace")
+        check = self.work.parent/"replay"
+        result = self.copy.run("run",["--inputs",take,"--ticks",str(self.now),"--hashes",check],
+                               capture_output=True,text=True,timeout=300)
+        require(check.read_text().splitlines()==rows,"Player and independent replay disagree")
+        require(inventory(self.game.root)==self.files==inventory(self.copy.root) and
+                self.engine==digest(self.game.engine),"Source or engine changed")
+        report = dict(source=fingerprint(self.files),engine=self.engine,ticks=self.now,states=len(rows),
+                      inputs=digest(take),hashes=digest(hashes),actions=self.actions,
+                      outcome=next((line for line in reversed(result.stdout.splitlines())
+                                    if line.startswith("outcome ")),None))
+        with destination(self.out) as temp:
+            copy_source(self.work,temp)
+            write_json(temp/"report.json",report)
+        self.close()
+
+    def call(self, name, args):
+        require(not self.closed, "Playthrough ended")
+        spec = next((s["inputSchema"] for s in catalog() if s["name"]==name),None)
+        require(spec is not None and isinstance(args,dict) and set(args)==set(spec["required"]),
+                "Choose wait, click or finish with exactly the listed arguments")
+        for key,bounds in spec["properties"].items():
+            require(type(args[key]) is int and bounds["minimum"]<=args[key]<=bounds["maximum"],
+                    f"Choose an integer {key} from {bounds['minimum']} to {bounds['maximum']}")
+        if name=="finish":
+            require(self.now>0,"Take at least one step before finishing")
+        else:
+            require(len(self.actions)<MAX_STEPS, "Action budget reached. Call finish.")
+            require(self.now+args["ticks"]<=self.limit, f"{self.limit-self.now} ticks left. Shorten the move or finish.")
+        try:
+            if name=="finish":
+                self.verify()
+                return [dict(type="text",text="Recording verified. Playthrough ended.")]
+            if self.process is None:
+                self.start()
+            n = args["ticks"]
+            if name=="click":
+                x,y = args["x"]*640//WIDTH,args["y"]*360//HEIGHT
+                command = f"click {x} {y} {n}"
+            else:
+                command = f"wait {n}"
+            self.send(command,f"picture {self.now+n}")
+            self.now+=n
+            path = self.work/f"tick_{self.now:06}.png"
+            png = path.read_bytes()
+            require(png.startswith(b"\x89PNG\r\n\x1a\n") and len(png)<=4*1024*1024,"Invalid picture")
+            self.actions.append(dict(action=name,**args,picture=self.now,png=digest(path)))
+            return [dict(type="text",text=f"Picture {self.now}. {self.limit-self.now} ticks and "
+                         f"{MAX_STEPS-len(self.actions)} moves remaining. Call finish when done."),
+                    dict(type="image",data=b64encode(png).decode("ascii"),mimeType="image/png")]
+        except Exception as exc:
+            self.close()
+            # Diagnostics belong to the launcher. Keep internal state and paths
+            # out of the participant's view even if the native game fails.
+            import sys
+            print(f"player: {exc}",file=sys.stderr)
+            raise ValueError("Playthrough stopped. The recording could not be verified.") from None
+
+
+def import_playtest(game, recording, out, case, expect, after=0):
+    """Turn a verified participant run into a new case on an independent project."""
+    from . import evidence
+    from .project import name, read, save
+    name(case)
+    name(expect)
+    require(case not in game.cases,"Choose a new case name")
+    require(not out.resolve().is_relative_to(game.root) and not out.resolve().is_relative_to(recording.resolve()),
+            "Export outside the project and recording")
+    files = inventory(game.root)
+    engine = digest(game.engine)
+    metadata = read(recording/"report.json")
+    require(metadata["source"]==fingerprint(files) and metadata["engine"]==engine,
+            "Recording belongs to another project revision or engine")
+    ticks = metadata["ticks"]
+    require(type(ticks) is int and ticks>0 and 0<=after<=600 and ticks+after<=LIMIT,
+            "Use 0–600 additional ticks within a 36,000-tick recording")
+    take = recording/"take.log"
+    hashes = recording/"hashes"
+    require(digest(take)==metadata["inputs"] and digest(hashes)==metadata["hashes"],
+            "Recording inputs or hashes changed")
+    with destination(out) as dest, tempfile.TemporaryDirectory() as work:
+        copy_source(game.root,dest)
+        require(inventory(dest)==files,"Source changed while copying")
+        relative = f"takes/{case}.log"
+        target = dest/relative
+        with target.open("xb") as f:
+            f.write(take.read_bytes())
+        require(digest(target)==metadata["inputs"],"Recording changed while copying")
+        data = read(dest/"auteur.json")
+        data["cases"][case] = dict(inputs=relative,ticks=ticks+after,expect=expect)
+        write_json(dest/"auteur.json",data)
+        candidate = Project(dest)
+        result,states,_ = evidence.replay(candidate,case,Path(work))
+        original = hashes.read_text().splitlines()
+        require(len(original)==ticks+1 and all(line==f"{i} {states[i]}" for i,line in enumerate(original)),
+                "Recording failed to reproduce every observed state")
+        require(inventory(game.root)==files and digest(game.engine)==engine and
+                digest(hashes)==metadata["hashes"] and digest(take)==metadata["inputs"] and
+                read(recording/"report.json")==metadata, "Recording, source or engine changed")
+        save(candidate,"base")
+        report = dict(case=case,source=metadata["source"],engine=engine,observed_states=len(original),
+                      additional_ticks=after,inputs=metadata["inputs"],hashes=metadata["hashes"],
+                      expect=expect,result=result,passed=result["passed"])
+        write_json(dest/".auteur/playtest.json",report)
+    return dict(report,project=str(out.absolute()))

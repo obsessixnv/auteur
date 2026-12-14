@@ -2,11 +2,13 @@
 //! simulation clock. The player's input log and output movie share a single
 //! clock across the whole journey, including revisits.
 mod manifest;
+mod player;
 mod present;
 mod save;
 #[cfg(test)]
 mod tests;
 pub(crate) use manifest::Manifest;
+pub(crate) use player::player;
 pub(crate) use present::present;
 
 use crate::{
