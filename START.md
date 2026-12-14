@@ -47,8 +47,7 @@ The index reads the active TypeScript symbols, extensions, controls, levels, wor
 Try this in a fresh project. You'll make a copy with a stricter grip, keep the original safe, and replay both on identical inputs. The project already contains the two input logs.
 
 ```sh
-./game save forgiving
-./game restore forgiving ../strict-grip
+./game experiment ../strict-grip
 cd ../strict-grip
 ```
 
@@ -67,6 +66,7 @@ Save the strict version. Then restore the original rule in the working files by 
 cp ../two-bells-home/extensions/grip/grip.ts extensions/grip/grip.ts
 ./game compare strict --case lift-00-slip
 ./game compare strict --case lift-00-clean
+./game batch --baseline strict --cases 'lift-*' --jobs 3
 ./game trace --baseline strict --case lift-00-slip --event value:lower_at --radius 1
 ./game trace --case lift-00-slip --at 721 --radius 1 --values lower_at --body 4
 cd ../two-bells-home

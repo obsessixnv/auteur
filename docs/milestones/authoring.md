@@ -15,3 +15,20 @@ Linux release, replay checks and the Two Bells Home case set exist. The earlier 
 [Detailed journey trace](../decisions/0117-trace.md). 68 CLI unit tests passed on Linux including exact frame and hash equality with detailed observations enabled. The first concurrent run exposed a compiler folder collision. Isolating compiler work per session fixed it. Contact pairs are solver observations. They do not measure pressure or classify a handhold.
 
 [Trace queries](../../authoring/AGENT.md#find-a-moment) passed six workflow tests including corrupt cache recovery and input edits. With the original pinned binary, the saved strict lift-00-slip changed lower_at to 680 at picture 721 and dropped the load. A fresh forgiving build stayed at 0 there and delivered. This observation used different binaries, so use the paired runs in stage 3 for controlled comparison. On the full duo route the answer sound came from dawn.timeline at pictures 515 and 540, then from decisions at 3638 and 3668. Test another timing fault and blind diagnosis separately.
+
+## 3 · Isolated experiments
+
+The [six-case experiment](../../START.md#replay-the-grip-experiment) ran with three workers on Linux. Only `extensions/grip/grip.ts` differed. The [comparison contract](../decisions/0118-trials.md) preserves identical input files. The strict result is on the left. The clean routes still change once. Inspect them before drawing conclusions about feel.
+
+Engine SHA-256 `c8592634e1d6185fc2e9ecc91af51f63ca8c3d6109240a63d4c8de6979dbb2b6`. Elapsed 34.75 seconds.
+
+| Case | First picture | Changed states | Strict | Grace | Input SHA-256 prefix |
+| --- | ---: | ---: | --- | --- | --- |
+| lift-00-clean | 1316 | 1 | delivered | delivered | `31f4067896c066c0` |
+| lift-00-slip | 721 | 1300 | dropped | delivered | `9b0253ea21a65839` |
+| lift-01-clean | 1340 | 1 | delivered | delivered | `5d0ffcc296be5c63` |
+| lift-01-slip | 831 | 1190 | dropped | delivered | `4beb2087c611d228` |
+| lift-19-clean | 1439 | 1 | delivered | delivered | `28d06b4657f55814` |
+| lift-19-slip | 831 | 1190 | dropped | delivered | `dd1e3a6a09a0dab8` |
+
+The isolated trials test moved a bell from decision tick 10 to 13. Both routes retained all state hashes. The first changed sound picture was 11. Changed inputs were rejected, failed current outcomes retained, and the parent source and checkpoint remained intact.

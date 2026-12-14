@@ -64,7 +64,7 @@ class Workflow(unittest.TestCase):
                         for i,(m,p) in enumerate(requests))
         replies = [json.loads(row)["result"] for row in self.run_cli("mcp",stdin=stdin).splitlines()]
         self.assertEqual({t["name"] for t in replies[1]["tools"]},
-                         {"inspect","check","compare","find","dependencies","trace"})
+                         {"inspect","check","compare","find","dependencies","trace","batch"})
         info, check, compare = [json.loads(r["content"][0]["text"]) for r in replies[2:]]
         self.assertEqual(info,json.loads(self.run_cli("inspect")))
         self.assertTrue(check["passed"])
@@ -159,3 +159,37 @@ rule("special", w => {
         self.assertFalse(moved["cached"])
         self.assertNotEqual(moved["stamp"]["source"],again["stamp"]["source"])
         self.assertEqual(moved["markers"],[50])
+
+    def test_isolated_trials(self):
+        from .project import inventory
+        sandbox = self.game.parent/"alternate"
+        (self.game/".auteur").mkdir(exist_ok=True)
+        save = self.game/".auteur/progress.save"
+        save.write_bytes(b"untouched")
+        files = inventory(self.game)
+        self.run_cli("experiment",self.game/"sub",status=2)
+        self.run_cli("experiment",sandbox)
+        self.run_cli("experiment",sandbox,status=2)
+        self.assertFalse((sandbox/".auteur/progress.save").exists())
+        original, self.game = self.game, sandbox
+        self.run_cli("batch","--jobs","5",status=2)
+        self.run_cli("batch","--cases","absent",status=2)
+        rule = sandbox/"rules/echo.ts"
+        rule.write_text('rule("echo",w => { if(w.tick===10) w.sound("bell"); });\n')
+        self.run_cli("save","early")
+        rule.write_text(rule.read_text().replace("===10","===13"))
+        result = json.loads(self.run_cli("batch","--cases","win,f*,win","--jobs","2","--baseline","early"))
+        self.assertTrue(result["passed"])
+        self.assertEqual(result["changed_files"],["rules/echo.ts"])
+        self.assertEqual([r["case"] for r in result["reports"]],["win","fail"])
+        for r in result["reports"]:
+            self.assertEqual(r["different_states"],0)
+            self.assertEqual(r["first_presentation"]["sounds"]["picture"],11)
+            self.assertEqual(r["cues_before"][0]["decision_tick"],10)
+            self.assertEqual(r["cues_after"][0]["picture"],14)
+        (sandbox/"takes/win.log").write_text("1 1 +up\n")
+        self.run_cli("batch","--baseline","base",status=2)
+        failed = json.loads(self.run_cli("batch","--cases","win",status=1))
+        self.assertEqual(failed["failed"],["win"])
+        self.assertEqual(files, inventory(original))
+        self.assertEqual(save.read_bytes(),b"untouched")

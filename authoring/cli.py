@@ -8,6 +8,7 @@ import sys
 from . import evidence
 from .index import Index
 from .trace import trace
+from .trials import batch, experiment
 from .project import (Project, copy_source, create, destination, name, require,
                       save, version, write_json)
 from .templates import extension
@@ -28,13 +29,15 @@ TOOLS = {
     "find": ("Search game symbols, groups, actions and assets.", ("query",), ("limit",)),
     "dependencies": ("Follow references to and from an exact key returned by find.",
                      ("key",), ("depth","limit")),
+    "batch": ("Run up to 64 recorded cases. Select comma-separated patterns, optionally compare a baseline.",
+              (), ("cases","baseline","jobs")),
     "trace": ("Find replay pictures by event, sound:NAME, value:NAME, input:ACTION, contact:ID or at.",
               ("case",), ("baseline","event","at","radius","values","body","limit","start","end")),
     "check": ("Play one case headlessly and return its outcome, events and measurements.", ("case",), ()),
     "compare": ("Replay a saved version and current sources on the same take.",
                 ("baseline","case"), ()),
 }
-NUMBERS = {"depth","limit","at","radius","body","start","end"}
+NUMBERS = {"depth","limit","at","radius","body","start","end","jobs"}
 
 
 def schema(action):
@@ -57,6 +60,8 @@ def operate(path, action, **args):
         return Index(project).find(**args)
     if action == "dependencies":
         return Index(project).dependencies(**args)
+    if action == "batch":
+        return batch(project,**args)
     require(args["case"] in project.cases, f"Choose a case from {list(project.cases)}")
     if action == "trace":
         return trace(project,**args)
@@ -115,6 +120,7 @@ def parser():
             flag = key in optional or key == "case"
             sub.add_argument("--"+key.replace("_","-") if flag else key,
                              type=int if key in NUMBERS else str)
+    command("experiment","Create an isolated project with a saved base").add_argument("out",type=Path)
     command("save","Pin the source tree and engine digest").add_argument("label")
     copy = command("restore","Recover a saved version into a NEW project")
     copy.add_argument("label")
@@ -162,7 +168,9 @@ def execute(args):
         print(json.dumps(result,indent=2))
         return 0 if result.get("passed",True) else 1
     game = Project(path)
-    if action=="save":
+    if action=="experiment":
+        print(json.dumps(experiment(game,args.out)))
+    elif action=="save":
         print(json.dumps(save(game,args.label)))
     elif action=="extend":
         key = name(args.label)

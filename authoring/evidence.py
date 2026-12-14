@@ -116,17 +116,34 @@ def differences(old, new):
     return sorted(k for k in set(old)|set(new) if old.get(k)!=new.get(k))
 
 
-def compare(game, baseline, key):
-    old, files = version(game.root, baseline)
-    now = inventory(game.root)
+def shared_case(old, files, game, key, baseline):
+    require(key in old.cases, f"Case {key} missing in {baseline}")
     spec = old.cases[key]
     require(spec == game.cases[key] and digest(game.local(spec["inputs"])) == files[spec["inputs"]],
             f"Case or input changed since {baseline}. Restore the take or choose a shared case.")
+    return spec
+
+
+def compare(game, baseline, key):
+    old, files = version(game.root, baseline)
+    now = inventory(game.root)
+    spec = shared_case(old,files,game,key,baseline)
     with tempfile.TemporaryDirectory() as temp:
         tmp = Path(temp)
-        copy_source(game.root, tmp/"candidate")
-        require(inventory(tmp/"candidate")==now, "Candidate changed while copying")
-        candidate = Project(tmp/"candidate")
+        copy_source(game.root,tmp/"candidate")
+        copy_source(old.root,tmp/"previous")
+        require(inventory(tmp/"candidate")==now and inventory(tmp/"previous")==files,
+                "Source changed while copying")
+        result = pair(Project(tmp/"previous"),Project(tmp/"candidate"),key)
+        require(inventory(game.root)==now and inventory(old.root)==files, "Files changed during comparison")
+        return dict(**result, baseline=baseline, changed_files=differences(files,now),
+                    input_sha256=files[spec["inputs"]])
+
+
+def pair(old, candidate, key):
+    spec = candidate.cases[key]
+    with tempfile.TemporaryDirectory() as temp:
+        tmp = Path(temp)
         a, ha, ca = replay(old, key, tmp)
         # Keep each side's trace long enough to show the first changed values.
         (tmp/"trace").rename(tmp/"before")
@@ -142,13 +159,38 @@ def compare(game, baseline, key):
                     return values(next(row for row in f if row.startswith(f"{tick}\t")))
             l,r = sample(tmp/"before"), sample(tmp/"trace")
             delta = {k:[l.get(k),r.get(k)] for k in differences(l,r)[:12]}
-            for row in game.local(spec["inputs"]).read_text().splitlines():
-                if row and row.split()[0].isdigit() and int(row.split()[0]) < tick:
-                    preceding = row
-        require(inventory(game.root)==now and inventory(old.root)==files, "Files changed during comparison")
-        return dict(case=key, baseline=baseline, changed_files=differences(files,now),
-                    input_sha256=files[spec["inputs"]], first=changed[0] if changed else None,
+            for _, tokens in lines(candidate.local(spec["inputs"])):
+                if int(tokens[0]) < tick:
+                    preceding = " ".join(tokens)
+        # Camera, subtitle, and audio differences can leave physics hashes
+        # unchanged. Compare the ordered cue lists, including repeated notes.
+        first_presentation = {}
+        with (tmp/"before").open() as left, (tmp/"trace").open() as right:
+            columns = next(left).rstrip().split("\t")
+            require(columns==next(right).rstrip().split("\t"),"Incompatible trace headers")
+            fields = {k:columns.index(k) for k in ("view","subtitle","sounds","dialogue","selected","event")}
+            for picture,(x,y) in enumerate(zip(left,right,strict=True)):
+                if x==y:
+                    continue
+                xs, ys = x.split("\t"), y.split("\t")
+                for k,idx in fields.items():
+                    if xs[idx]!=ys[idx] and k not in first_presentation:
+                        first_presentation[k] = dict(picture=picture,before=xs[idx],after=ys[idx])
+        def unmatched(xs,ys):
+            from collections import Counter
+            def identity(item):
+                return item["picture"],item["cue"],tuple(item["params"]),item["decision_tick"]
+            remaining = Counter(map(identity,ys))
+            misses = []
+            for item in xs:
+                k = identity(item)
+                if remaining[k]:
+                    remaining[k]-=1
+                elif len(misses)<32:
+                    misses.append(item)
+            return misses
+        return dict(case=key, first=changed[0] if changed else None,
                     last=changed[-1] if changed else None, different_states=len(changed),
                     preceding_input=preceding, first_values=delta, before=a, after=b,
-                    cues_before=[c for c in ca if c not in cb][:32],
-                    cues_after=[c for c in cb if c not in ca][:32])
+                    first_presentation=first_presentation,
+                    cues_before=unmatched(ca,cb), cues_after=unmatched(cb,ca))

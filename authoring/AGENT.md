@@ -23,3 +23,7 @@ Source links show possible relationships. The index follows direct calls and sim
 Picture zero is the initial state. Input tick 720 leads to picture 721. Local clocks reset at level boundaries. On exit, the raw controls belong to the previous level and the pose and applied input describe the new world. Trace positions omit static bodies. An absent value or pose is null. A timeline onset has no rule decision tick. PCM frames are zero-based stereo sample pairs at 48 kHz on a film starting at zero. Physical output latency is separate.
 
 The last observation per case and baseline is disposable under .auteur/observations. Queries verify its digest, project files and engine. Check and compare always run fresh. Use AUTEUR_ENGINE with an absolute path to the exact trusted executable if a rebuild invalidated an older version. An older binary may lack contact and outcome columns. The possible_sources list gives leads to investigate, never proof that a particular line ran.
+
+## Try alternatives
+
+Run `./game experiment ../variant` and edit the new project. It includes a saved version called base and starts with no checkpoint. From the variant run `./game batch --baseline base --jobs 2`. Restrict it with `--cases 'solo,lift-*-slip'` or omit the baseline for checks only. Each pattern must match. Reports retain both outcomes, presentation changes and the first changed state. A batch exits with status 1 if any candidate misses its expectation. Errors such as changed inputs invalidate comparison. Use `--jobs 1` for timing work.
