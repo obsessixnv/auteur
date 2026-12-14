@@ -1,6 +1,6 @@
 # A tour of the native engine
 
-Start in the root of a [built checkout](../README.md#build-the-command-line-program). These examples use the native release binary directly. The [project tools](../START.md) wrap the same engine for generated projects.
+Start in the root of a [built checkout](../BUILD.md#build-the-command-line-program). These examples use the native release binary directly. The [project tools](../START.md) wrap the same engine for generated projects.
 
 [Watch Topple](milestones/night-3-films/topple-highlight.mp4) · [Local multiplayer](../games/PARTY.md) · [Switchback](../scenes/story/switchback/README.md)
 

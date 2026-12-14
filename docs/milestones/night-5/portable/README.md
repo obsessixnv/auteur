@@ -1,7 +1,7 @@
 # A game you can move
 
 [Build a game](../../../game-author.md#building-a-game-folder) ·
-[Launch Topple](../../../../README.md#make-a-playable-game-folder) ·
+[Launch Topple](../../../../BUILD.md#make-a-playable-game-folder) ·
 [Decision 0105](../../../decisions/0105-build.md)
 
 ## Does this ship all the tools along with it?

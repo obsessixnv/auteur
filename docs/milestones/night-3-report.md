@@ -964,7 +964,7 @@ test jobs still run, including the failing 100 ms check.
 The local Linux build used the repository's cached V8 library after
 checking its SHA-256. I ran the workflow's shell block with the Linux
 matrix values. The extracted executable matched the build byte for
-byte. The [README](../../README.md#use-a-ci-build) covers extraction
+byte. The [build guide](../../BUILD.md#use-a-ci-build) covers extraction
 and the matching checkout for TypeScript rules.
 
 ```text

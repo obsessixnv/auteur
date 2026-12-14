@@ -1,6 +1,6 @@
 # Make your first Auteur game
 
-Start with the [build instructions](README.md#build-the-command-line-program). The walkthrough uses Linux and the release engine. From the repository root, create a game in a new directory.
+Start with the [build instructions](BUILD.md#build-the-command-line-program). The walkthrough uses Linux and the release engine. From the repository root, create a game in a new directory.
 
 ```sh
 ./auteur new projects/two-bells-home

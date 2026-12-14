@@ -1440,7 +1440,7 @@ create director notes.
 
 Run the builder once on a Linux or Windows x86-64 author machine.
 Start in the checkout with the usual rule compiler installed. For
-both targets, put the two [native engines from one CI run](../README.md#use-a-ci-build)
+both targets, put the two [native engines from one CI run](../BUILD.md#use-a-ci-build)
 in the same directory. Run that copy of `eng`, or supply their paths
 with `--linux path/to/eng --windows path/to/eng.exe`. The engine
 checks the target and game format. Get both runners from a trusted

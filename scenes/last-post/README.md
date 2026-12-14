@@ -4,7 +4,7 @@
 are a work in progress. This is the walk, carry and dispatch sequence.
 The opening scene is still to come.
 
-Run from the root of a [built checkout](../../README.md#build-the-command-line-program).
+Run from the root of a [built checkout](../../BUILD.md#build-the-command-line-program).
 Use a new folder for the first command and the same folder to play
 again. Building the scenery uses the local yard and parcel recipes.
 

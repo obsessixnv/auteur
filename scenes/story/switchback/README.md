@@ -4,7 +4,7 @@ Roll the red mail capsule across three snow bridges. Pines teaches
 the bends. Gorge adds a broken span under the cable cars. Summit
 has two gaps and a tight turn between them.
 
-Follow the [setup guide](../../../README.md#build-the-command-line-program)
+Follow the [setup guide](../../../BUILD.md#build-the-command-line-program)
 and build with `cargo build --release --locked --workspace --bin eng`.
 From the repository root, play with a local save.
 

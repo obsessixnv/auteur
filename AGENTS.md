@@ -1,7 +1,7 @@
 # Auteur coding guide
 
 Read [the director’s notes](docs/director.md) first. Then read this guide
-in full and the [README](README.md)
+in full and the [README](README.md). See the [build guide](BUILD.md)
 for build instructions. Read the [decisions](docs/decisions/README.md)
 and [current report](docs/milestones/night-4-report.md) before making changes.
 For work inside a game, use the [author guide](docs/game-author.md).
