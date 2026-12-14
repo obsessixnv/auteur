@@ -46,7 +46,7 @@ python3 -B games/switchyard/check_counterstep.py projects/counterstep --jobs 2
 cd projects/counterstep
 ./game review-takes near-catch near-counter ../near --at 783 --radius 160
 ./game motion --case near-counter --body 4 --start 745 --end 943 --contact 8181
-./game takeover --case near-catch --player 2 --at 600 --record takes/my-turn.log
+./game takeover --case near-counter --player 2 --at 600 --record takes/my-turn.log
 ```
 
 As Red, hold Enter and Up when taking over. When Amber slips, tap Right Shift to brace, or tap Down to take one step back. Keep your grip. Add Left with Amber to start turning and keep walking forward. A counterstep buys time to turn. It also costs three beats of progress. The two recordings agree on the approach and the turn. Only Red's response differs before picture 944. Watch the film through that picture, then compare the later docking controls separately.
