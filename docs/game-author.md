@@ -1303,6 +1303,63 @@ a new directory to save each pause frame. The page and the agent
 label these observations as rehearsals. Game inputs alone cannot
 create director notes.
 
+### Building a game folder
+
+Run the builder once on a Linux or Windows x86-64 author machine.
+Start in the checkout with the usual rule compiler installed. For
+both targets, put the two [native engines from one CI run](../README.md#use-a-ci-build)
+in the same directory. Run that copy of `eng`, or supply their paths
+with `--linux path/to/eng --windows path/to/eng.exe`. The engine
+checks the target and game format. Get both runners from a trusted
+source and the same revision. The check cannot prove their origin.
+
+```sh
+eng build games/topple/game.world --rules games/topple/rules --out target/topple
+eng build scenes/look/crossing/dispatch.world --rules scenes/look/crossing/dispatch/rules --dialogue scenes/look/crossing/dispatch/dispatch.dialogue --strings scenes/look/crossing/dispatch/cs.strings --render pbr --size 1280x720 --out target/rack
+eng build scenes/body/post/game.world --rules scenes/body/post/rules --timeline scenes/body/post/intro.timeline --render pbr --out target/lift
+```
+
+- Give each build a fresh output directory. You get `linux/game`
+  and `windows/game.exe`, each beside its own `data` directory.
+  Use `--target native` to build just the local game. On Linux, if
+  the copy lost its execute bit, run `chmod +x linux/game` in the
+  output directory.
+- The builder runs the normal type and rule checks, embeds the
+  compiled code and its bindings, and validates the copied game.
+  It uses the world, its director if present, the assets opened
+  by the importer and the optional story files. Include all your
+  rule files with `--rules`. Omit that option for a world without
+  rules. Unused source files stay behind.
+- The default controls come from `play.keys` beside the world or
+  the normal built-in table. Override with `--keys`. Set the
+  default picture with `--view`, `--size` and `--render`.
+  The timeline takes its subtitles from the sibling strings file.
+  A dialogue takes its strings from its own sibling or `--strings`.
+- Use ordinary files and relative asset names with forward slashes.
+  Avoid links, Windows device names and paths differing only by case.
+  Build again after changes. Modified, extra or missing files inside
+  `data` stop the game at startup. Checksums catch copying errors.
+  They offer no protection from someone who replaces the executable.
+
+Move either complete folder. Start the game from any working
+directory with no arguments to play. Keep recordings and progress
+outside `data`. For example, from the checkout on Linux, compare
+a known recording with the original Topple run.
+
+```sh
+target/topple/linux/game --verify 400 --inputs games/topple/strong.log --hashes target/shipped.hashes
+eng run games/topple/game.world --rules games/topple/rules --inputs games/topple/strong.log --ticks 400 --hashes target/source.hashes
+cmp target/source.hashes target/shipped.hashes
+```
+
+Expect 401 matching states including tick zero and `outcome won 3`
+in the game. A game window also accepts `--inputs`, `--for`,
+`--record`, `--pad`, `--audio`, `--render` and `--size`.
+With a story, `--from` and `--trace` work as in the original.
+For a film, run `game --film 600 --out shots` with FFmpeg on the
+path. Ordinary play and verification need no FFmpeg, TypeScript,
+Rust, author files or server. This build opens a single local window.
+
 ## 5. Judges and the director's file
 
 `judge N` measures every intent and every joint for N ticks and compares the worst number with a tolerance:

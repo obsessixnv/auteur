@@ -22,8 +22,8 @@ and their [four-window instructions](games/PARTY.md#four-linked-windows).
 
 Start in the root of this checkout. Install Rust with rustup, a system C/C++
 toolchain and Node.js with npm. The Rust toolchain file selects Rust 1.100.1.
-CI uses Node 24. Node and the local TypeScript package are needed whenever
-`eng` loads rules. A first build fetches the locked packages and the V8
+CI uses Node 24. Node and the local TypeScript package are needed when
+`eng` compiles source rules. A first build fetches the locked packages and the V8
 library. Allow space for a full Bevy build.
 
 On Ubuntu, the window and audio backends also need the development
@@ -53,6 +53,26 @@ the same checkout as the build, run `npm ci` in its root and replace
 `target/debug/eng` with the path to the downloaded program. The
 [artifact checks](docs/decisions/0036-ci-artifacts.md) run on each
 platform before upload.
+
+## Make a playable game folder
+
+Use the two [CI builds](#use-a-ci-build) from one revision. Put the
+unpacked `eng` and `eng.exe` together in `target/runners/`. With the
+author tools installed, run in the checkout on Linux or Windows.
+
+```sh
+target/runners/eng build games/topple/game.world --rules games/topple/rules --out target/topple
+```
+
+Take the whole `target/topple/linux` or `target/topple/windows` folder
+to the player's machine. Open `game` or `game.exe` there. Space fires
+a strong shot, 1 fires a weak shot, Escape closes the game. Keep
+`data` beside the program. Players need system graphics and audio
+support. They can play without a checkout, Rust, Node or a network.
+
+For a quick test with a single local build, add `--target native`.
+See [game packaging](docs/game-author.md#building-a-game-folder)
+for assets, cutscenes, recordings and checks.
 
 ## Replay a game without a display
 

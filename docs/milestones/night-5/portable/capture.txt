@@ -1,0 +1,8 @@
+built target/night5-codex/e3/onstage/linux
+756 pictures, mean 30.2 ms and worst 3256.4 ms each, budget 40 ms: within budget; drawn by NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04)
+ok tick 755 hash aca9f05649dae701
+states 756/756, all trace rows match
+frames reproduced 756/756
+same mp4 True
+7cc84107c80e89e39bc393ff8aad987a9f8dca7670ec72046a2f64c4ce8bff7b  target/night5-codex/d3/arrival/film.mp4
+7cc84107c80e89e39bc393ff8aad987a9f8dca7670ec72046a2f64c4ce8bff7b  target/night5-codex/e3/film/film.mp4

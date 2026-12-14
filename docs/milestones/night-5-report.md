@@ -9,7 +9,7 @@ real game on. The five missions build toward one ten-minute slice.
 | B · Real assets through the gate | Passed | Waiting | Passed | Not started | Not started |
 | C · Looks, judged against a reference | Passed | Passed | Passed | Not started | Not started |
 | D · Story tools | Passed | Passed | Passed | Not started | Not started |
-| E · The slice and what surrounds it | Passed | Passed | Not started | Not started | Not started |
+| E · The slice and what surrounds it | Passed | Passed | Waiting | Not started | Not started |
 
 Started on 13 December 2026 at 22:18 Europe/Prague on `night/5`, from
 `main` at `1676d37`. Work stops at 10:00 on 14 December.
@@ -816,3 +816,21 @@ the checkout, the compiler or the source rules?* Compare both native
 games against complete source traces and start the real Linux window.
 [0105](../decisions/0105-build.md), provisional, chosen unattended.
 Omit the game builder and standalone startup to undo.
+
+**E3, first platform check.** *A launch from the checkout can quietly
+use the author's compiler or assets.* No search path, an empty working
+directory and a new location for the game. [Results and film](night-5/portable/README.md).
+`eng build` on Linux delivered 22/22 Topple replays including 12
+wins and 10 losses. All 8,822 states matched. The 12 games and eight
+other worlds matched 14,597/14,597 states. The packaged Signal film
+matched all 756 PNGs, all trace rows and the entire MP4. 20/20 data
+changes, six other launches and 11 bad builds were refused. No
+dependency or service job.
+
+The [Windows test build](https://github.com/obsessixnv/auteur/actions/runs/49208509557/job/151382454081)
+failed with `error[E0433]: cannot find unix in os` in the link fixture.
+Use the Windows file and directory functions there. Preserve the full
+test on both platforms. Local rerun `5 passed, 0 failed` including
+20 seeded relocations. Windows execution and a real two-folder run
+still required. [0105](../decisions/0105-build.md), provisional, chosen
+unattended. Omit the builder, embedded startup and CI check to undo.

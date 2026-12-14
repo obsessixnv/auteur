@@ -1,0 +1,13 @@
+   Compiling store v0.1.0 (crates/store)
+    Finished `test` profile [optimized + debuginfo] target(s) in 1.61s
+     Running tests/package.rs (target/debug/build/store/ec0aff124e5ee3e2/out/package-ec0aff124e5ee3e2)
+
+running 5 tests
+test refuses_links_in_source_director_asset_and_intermediate_directory ... ok
+test rejects_authored_backslashes_even_when_this_host_can_open_the_file ... ok
+test refuses_incomplete_world_missing_and_non_local_assets ... ok
+20/20 seeded worlds reopened with identical content after relocation
+test shared_resources_relocate_without_leaking_across_parallel_builds_or_failed_loads ... ok
+test real_rigs_clips_shared_nested_textures_and_sounds_relocate ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.71s
