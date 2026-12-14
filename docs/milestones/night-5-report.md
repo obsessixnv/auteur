@@ -1062,3 +1062,28 @@ follow on the first revision that prints them. [0105](../decisions/0105-build.md
 provisional, chosen unattended. Remove the receipt and paired
 comparison to undo the extra audit. No dependency, service job
 or director action.
+
+### Round 4 review
+
+**A2 still failed.** A fresh critic checked `c7860a5..8bae425`.
+It [recomputed](night-5/round-4/critique/audit.txt) all 966 results.
+[442 workspace tests](night-5/round-4/workspace.txt) passed locally
+with none ignored, including earlier regressions. Extra stress tests
+below run separately.
+
+**CI deadline.** [macOS](https://github.com/obsessixnv/auteur/actions/runs/49218769101/job/151415269798)
+[stopped](night-5/round-4/critique/mac.txt) at the sixteenth of
+20 direction trials on `greet`. *Is a rule running too long or is
+its worker being delayed?* The old error cannot separate them.
+The [watchdog](../decisions/0109-alarms.md) now reports the guarded
+interval and first expiry check. It leaves an earlier alarm alone.
+The same limits of 250 ms and 2 s are in force. Provisional, chosen
+unattended. Restore the earlier notification logic to undo.
+No new dependency.
+
+`cargo test --locked --offline -p script -- --include-ignored --nocapture`
+[43 passed](night-5/round-4/critique/watchdog.txt), 20/20 seeded
+hangs interrupted by name, 40/40 clean neighbours. A genuine load
+loop hit 2,000.069 ms and recovered. [27/27 serial rules](night-5/round-4/critique/serial.txt)
+and [20/20 local direction trials](night-5/round-4/critique/direction.txt)
+passed. A long host stall can still fail a cue.

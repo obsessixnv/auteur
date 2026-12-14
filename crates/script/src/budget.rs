@@ -17,10 +17,31 @@ const LOAD: Duration = Duration::from_secs(2);
 #[derive(Default)]
 struct State {
     deadline: Option<Instant>,
+    // The worker can keep an earlier alarm through a disarm and rearm.
+    // None means it needs a notification even for a long host guard.
+    wake_at: Option<Instant>,
     name: String,
     budget: Duration,
-    expired: bool,
+    expired: Option<(Duration, &'static str)>,
     shutdown: bool,
+}
+
+impl State {
+    fn schedule(&mut self, deadline: Instant) -> bool {
+        self.deadline = Some(deadline);
+        self.wake_at.is_none_or(|alarm| deadline < alarm)
+    }
+
+    // Record the first observation only, before V8 unwinds. The interval
+    // includes scheduling delays and any host work under this guard.
+    fn expire(&mut self, now: Instant, source: &'static str) -> bool {
+        let Some(deadline) = self.deadline.filter(|&d| now >= d) else {
+            return false;
+        };
+        self.expired = Some((self.budget + (now - deadline), source));
+        self.deadline = None;
+        true
+    }
 }
 
 #[derive(Default)]
@@ -61,14 +82,19 @@ impl Watchdog {
         let worker = thread::spawn(move || {
             let mut state = background.state.lock().unwrap();
             while !state.shutdown {
-                if let Some(deadline) = state.deadline {
-                    if let Some(left) = deadline.checked_duration_since(Instant::now()) {
-                        state = background.wake.wait_timeout(state, left).unwrap().0;
-                    } else {
-                        state.expired = true;
-                        state.deadline = None;
-                        interrupt.terminate_execution();
-                    }
+                let now = Instant::now();
+                if state.expire(now, "worker") {
+                    interrupt.terminate_execution();
+                }
+                // Publish the next wake while holding the same mutex as
+                // arm. Always check the live deadline on waking.
+                state.wake_at = state.deadline;
+                if let Some(deadline) = state.wake_at {
+                    state = background
+                        .wake
+                        .wait_timeout(state, deadline - now)
+                        .unwrap()
+                        .0;
                 } else {
                     state = background.wake.wait(state).unwrap();
                 }
@@ -83,32 +109,32 @@ impl Watchdog {
 
     fn arm(&self, name: String, budget: Duration) {
         let mut state = self.signal.state.lock().unwrap();
-        if state.expired {
+        if state.expired.is_some() {
             return;
         }
         let now = Instant::now();
-        if state.deadline.is_some_and(|d| now >= d) {
-            state.expired = true;
-            state.deadline = None;
+        if state.expire(now, "rearm") {
             self.handle.terminate_execution();
             return;
         }
         state.name = name;
         state.budget = budget;
-        state.deadline = Some(now + budget);
-        self.signal.wake.notify_one();
+        if state.schedule(now + budget) {
+            self.signal.wake.notify_one();
+        }
     }
 
     fn finish(&self) -> Result<()> {
         let mut state = self.signal.state.lock().unwrap();
-        let late = state.deadline.take().is_some_and(|d| Instant::now() >= d);
-        if state.expired || late {
+        state.expire(Instant::now(), "finish");
+        state.deadline = None;
+        if let Some((elapsed, source)) = state.expired.take() {
             self.handle.cancel_terminate_execution();
-            state.expired = false;
             return Err(format!(
-                "{} exceeded its {} ms budget",
+                "{} exceeded its {} ms budget (guarded {:.3} ms, detected by {source})",
                 state.name,
-                state.budget.as_millis()
+                state.budget.as_millis(),
+                elapsed.as_secs_f64() * 1000.0,
             )
             .into());
         }
@@ -142,6 +168,125 @@ pub fn enter(
         .with_borrow(Weak::upgrade)
         .expect("live script context");
     watch.arm(format!("rule \"{name}\""), RULE);
+}
+
+#[test]
+fn wake_an_idle_worker_or_shorten_its_wait_but_keep_earlier_alarms() {
+    let mut state = State::default();
+    let start = Instant::now();
+    assert!(state.schedule(start + LOAD));
+    state.wake_at = state.deadline;
+    assert!(!state.schedule(start + LOAD));
+    assert!(state.schedule(start + RULE));
+    state.wake_at = state.deadline;
+    let alarm = start + RULE;
+    // A fast sequence of complete ticks must not wake the worker on
+    // every transition from the longer host budget to the rule budget.
+    for offset in 1..=100 {
+        state.deadline = None;
+        let next = start + Duration::from_millis(offset);
+        assert!(!state.schedule(next + LOAD));
+        assert!(!state.schedule(next + RULE));
+        assert_eq!(state.wake_at, Some(alarm));
+        assert_eq!(state.deadline, Some(next + RULE));
+    }
+    assert!(!state.expire(alarm, "worker"));
+    state.deadline = None;
+    assert!(!state.expire(start + LOAD, "worker"));
+}
+
+#[test]
+fn reaching_the_deadline_at_any_check_records_only_the_first_expiry() {
+    let deadline = Instant::now() + RULE;
+    for source in ["worker", "rearm", "finish"] {
+        let mut state = State {
+            budget: RULE,
+            ..Default::default()
+        };
+        state.schedule(deadline);
+        assert!(!state.expire(deadline - Duration::from_nanos(1), source));
+        let late = if source == "worker" {
+            Duration::ZERO
+        } else {
+            Duration::from_millis(17)
+        };
+        assert!(state.expire(deadline + late, source));
+        assert!(!state.expire(deadline + LOAD, "finish"));
+        assert_eq!(state.expired, Some((RULE + late, source)));
+        assert_eq!(state.deadline, None);
+    }
+}
+
+#[test]
+fn interrupt_each_of_twenty_rules_and_reuse_the_same_context_after_every_hang() {
+    use crate::v8_runtime::V8;
+
+    let mut runtime = V8::new();
+    runtime.eval("prelude.js", crate::PRELUDE).unwrap();
+    let mut expected = Vec::new();
+    for i in 1..=20 {
+        let js = format!(
+            "rule('test{i:02}', w => {{
+                if (w.tick === {i}) {{ try {{ for (;;) {{}} }} catch (e) {{}} }}
+                w.report('ok', {i});
+            }});"
+        );
+        runtime.eval("rules.js", &js).unwrap();
+        expected.push(format!("report ok {i}"));
+    }
+    runtime.eval("seal", "__seal([])").unwrap();
+    let expected = expected.join("\n");
+    // Shuffle without replacement so the failing callback occupies every
+    // position exactly once, with a reproducible sequence of prior failures.
+    let mut ticks: Vec<u64> = (1..=20).collect();
+    let mut seed = 52116_u32;
+    for i in (1..ticks.len()).rev() {
+        seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+        ticks.swap(i, (seed >> 8) as usize % (i + 1));
+    }
+    let mut longest = Duration::ZERO;
+    for tick in ticks {
+        assert_eq!(runtime.tick(&[], 0, [0.; 3], "").unwrap(), expected);
+        let start = Instant::now();
+        let err = runtime
+            .tick(&[], tick, [0.; 3], "")
+            .unwrap_err()
+            .to_string();
+        let elapsed = start.elapsed();
+        assert!(
+            (RULE..LOAD).contains(&elapsed),
+            "{err}, elapsed {elapsed:?}"
+        );
+        longest = longest.max(elapsed);
+        assert!(
+            err.starts_with(&format!(
+                "rule \"test{tick:02}\" exceeded its {} ms budget",
+                RULE.as_millis()
+            )),
+            "{err}"
+        );
+        assert!(err.contains("detected by worker"), "{err}");
+        assert_eq!(runtime.tick(&[], tick + 20, [0.; 3], "").unwrap(), expected);
+    }
+    println!("20 named interrupts and 40 clean ticks, longest interrupt {longest:?}");
+
+    // The earlier rule alarm must not terminate a new, longer load.
+    let start = Instant::now();
+    let err = runtime
+        .eval("loop.js", "for (;;) {}")
+        .unwrap_err()
+        .to_string();
+    assert!(start.elapsed() >= LOAD, "{err}");
+    assert!(
+        err.starts_with(&format!(
+            "loop.js exceeded its {} ms budget",
+            LOAD.as_millis()
+        )),
+        "{err}"
+    );
+    assert!(err.contains("detected by worker"), "{err}");
+    assert_eq!(runtime.tick(&[], 0, [0.; 3], "").unwrap(), expected);
+    println!("{err}, then recovered");
 }
 
 #[test]

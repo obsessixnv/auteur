@@ -112,3 +112,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0106](0106-depot.md) | Give each item in a railway prop kit its own tested model and use one material atlas. |
 | [0107](0107-detail.md) | Select a checked lower triangle count from the projected size of a rigid model. |
 | [0108](0108-seated.md) | Signal remembers seated motor goals after the clip and lets a later gesture take over its own joints. |
+| [0109](0109-alarms.md) | Reuse an earlier watchdog alarm and identify where a deadline expired. |
