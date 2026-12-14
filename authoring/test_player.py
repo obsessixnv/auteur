@@ -158,3 +158,36 @@ rule("private", w => {
         self.assertIn("15 1 +lean=-1",rows)
         self.assertIn("16 1 -lean",rows)
         self.assertFalse(any("-pointer_inside" in row for row in rows))
+
+    def test_import_held_finish(self):
+        # Projects can store their existing input logs outside takes/.
+        (self.game/"takes").rename(self.game/"replays")
+        manifest = self.game/"auteur.json"
+        data = read(manifest)
+        data["cases"]["smoke"]["inputs"] = "replays/smoke.log"
+        write_json(manifest,data)
+        (self.game/"play.keys").write_text("w push\nenter lift 2\n")
+        (self.game/"rules/main.ts").write_text("""
+rule("observe", w => {
+    if (w.tick === 2) w.report(w.player(1).held("push") && w.player(2).held("lift") ? "held" : "released");
+});
+""")
+        player = Player(self.game,self.out,2,keyboard=True)
+        self.addCleanup(player.close)
+        player.call("hold",dict(keys=["enter","w"],ticks=2))
+        player.call("finish",{})
+        copy = self.game.parent/"held"
+        report = import_playtest(Project(self.game),self.out,copy,"visitor","held",after=1)
+        self.assertTrue(report["passed"])
+        self.assertEqual(report["observed_states"],3)
+        self.assertEqual(report["additional_ticks"],1)
+        self.assertFalse((self.game/"takes").exists())
+        # A recomputed checksum does not make an extra release an observed action.
+        take = self.out/"take.log"
+        take.write_text(take.read_text()+"2 1 -push\n")
+        meta = self.out/"report.json"
+        write_json(meta,dict(read(meta),inputs=digest(take)))
+        rejected = self.game.parent/"extra"
+        with self.assertRaisesRegex(ValueError,"outside the observed ticks"):
+            import_playtest(Project(self.game),self.out,rejected,"visitor","released",after=1)
+        self.assertFalse(rejected.exists())

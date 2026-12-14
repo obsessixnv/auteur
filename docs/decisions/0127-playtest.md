@@ -21,3 +21,7 @@ Run `python3 -B -m unittest -v authoring.test_player` with a graphics adapter an
 Provisional, chosen unattended. Pass `--keyboard` to the participant launcher to expose ordinary physical key names. Bind them with play.keys from the frozen project using the window's own parser and conflict order. This can operate multiple seats on the same keyboard. Keep the table, action names and whether an individual key is bound private. The original pointer mode remains available on its own.
 
 A hold provides all keys for its duration. Consecutive holds of a key form one press. A tap starts with a release, presses for one tick, then releases for the rest of the move. This makes a second choice on the same button possible even after a hold. A click or wait clears held keys. Remember mouse position through keyboard actions. Each command returns one picture. Use a recorder or finer observation cadence when intermediate motion matters. The player cannot listen or operate analog sticks.
+
+## Continuation starts at the last observed controls
+
+An import can add a case to a project that stores its other recordings outside takes/. Create that directory only on the exported copy. Reject any input row at or after the observed tick count. A matching prefix cannot verify future changes, even when the input file checksum in the report has been updated. A continuation uses the final held keys and pointer position. Use a final one-tick wait to release keyboard keys before ending a trial.

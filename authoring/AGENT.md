@@ -266,7 +266,7 @@ cd ../with-visitor
 ./game demo --case visitor
 ```
 
-If the participant stopped at the victory screen before the game reported an outcome, add `--after 120` to the import for two further seconds with no new actions. Inspect `observed_states` and `additional_ticks` separately. The imported game has a saved `base` so you can change the instructions or rules and compare both the original cases and this new recording. Repeating the objective with a fresh participant is a separate test.
+If the participant stopped at the victory screen before the game reported an outcome, add `--after 120` to the import for two further seconds with no new actions. The pointer stays in place and held keys stay down. To release the keyboard before recording ends, call `wait` for one tick before `finish`. Inspect `observed_states` and `additional_ticks` separately. The imported game has a saved `base` so you can change the instructions or rules and compare both the original cases and this new recording. Repeating the objective with a fresh participant is a separate test.
 
 ## Listen to one sound in context
 

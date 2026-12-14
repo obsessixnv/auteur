@@ -345,3 +345,7 @@ On the RTX 3060, release `1349bbc7e803` replayed the two-minute Clocktower perfo
 ### Sprint restart investigation
 
 Keep the existing controller. On the [Summit sprint](../../scenes/body/summit/sprint/rules/run.ts), a private variant bounded the new walk gain below by the previous gain minus `2/period`. It improved the official 94633 restart stance from 50.452 to 37.568 mm and stayed upright through tick 690. A later stance still moved 54.649 mm. It passed 112 of the 161 archived starts against 109 previously, introducing a fall at 81249 and a skid at 82043. For 20 fresh starts with seeds 98720–98739 it passed 12 against 11 previously. Eight still skidded. Independent verification on selected and fresh runs covered 25,193 replay states per controller. No tolerance, recording or production motion rule changed.
+
+### Continuing a playtest
+
+The five participant tests passed with the revised importer. A two-person hold preserved both players' inputs on the next tick in a new project with no pre-existing takes/ folder. Adding a post-finish release and updating the input digest was rejected. A separate ten-tick recording matched all five delivered PNGs against the replay film.

@@ -195,6 +195,7 @@ class Player:
 def import_playtest(game, recording, out, case, expect, after=0):
     """Turn a verified participant run into a new case on an independent project."""
     from . import evidence
+    from .index import lines
     from .project import name, read, save
     name(case)
     name(expect)
@@ -218,9 +219,13 @@ def import_playtest(game, recording, out, case, expect, after=0):
         require(inventory(dest)==files,"Source changed while copying")
         relative = f"takes/{case}.log"
         target = dest/relative
+        target.parent.mkdir(exist_ok=True)
         with target.open("xb") as f:
             f.write(take.read_bytes())
         require(digest(target)==metadata["inputs"],"Recording changed while copying")
+        # A matching prefix cannot verify actions scheduled after finish.
+        require(all(0<=int(fields[0])<ticks for _,fields in lines(target)),
+                "Recording contains inputs outside the observed ticks")
         data = read(dest/"auteur.json")
         data["cases"][case] = dict(inputs=relative,ticks=ticks+after,expect=expect)
         write_json(dest/"auteur.json",data)
