@@ -1,0 +1,24 @@
+# 2115 won
+182 1 +crew
+183 1 -crew
+190 1 +right
+350 1 -right +left
+491 1 -left
+505 1 +crew
+507 1 -crew
+520 1 +right
+631 1 -right +horn
+658 1 -horn +right
+769 1 -right
+905 1 +up
+970 1 -up +left
+1082 1 -left +horn
+1113 1 -horn +left
+1225 1 -left
+1355 1 +down
+1421 1 -down +right
+1533 1 -right +horn
+1563 1 -horn +right
+1635 1 -right +up
+1700 1 -up +right
+1741 1 -right

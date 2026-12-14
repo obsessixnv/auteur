@@ -1,0 +1,17 @@
+# 1800 won
+205 1 +right
+316 1 -right +horn
+343 1 -horn +right
+454 1 -right
+590 1 +up
+655 1 -up +left
+767 1 -left +horn
+798 1 -horn +left
+910 1 -left
+1040 1 +down
+1106 1 -down +right
+1218 1 -right +horn
+1248 1 -horn +right
+1320 1 -right +up
+1385 1 -up +right
+1426 1 -right

@@ -114,3 +114,13 @@ Projects under `projects/` are ignored by the engine's Git repo. Keep a separate
 Two Bells Home combines Auteur's Last Post, First Lift and bell-tower work with a new story, selectable solo assistance, a recorded walking guide, retry paths, grip forgiveness and a musical ending. It is a roughly one-minute scripted route through a local prototype. The approach and carry use separate scenes. The carry follows a straight lane. Manual steering and real-time performance still need player feedback.
 
 For a reproducible check run `python3 -B -m unittest -v authoring.test_project` from the repository root. The [implementation note](docs/decisions/authoring-mvp.md) describes the project boundaries.
+
+## Build an original game from the empty template
+
+[Sunwake](games/sunwake/README.md) is a small co-op game with spring lines, shoals, crosswinds, a solo companion, authored sound, a saved checkpoint and a game-specific check. It uses the public project commands and includes five recordings.
+
+```sh
+python3 -B games/sunwake/make.py projects/sunwake
+cd projects/sunwake
+./game play --fresh
+```

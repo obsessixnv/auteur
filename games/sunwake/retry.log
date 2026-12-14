@@ -1,0 +1,41 @@
+# 2300 won
+182 1 +crew
+183 1 -crew
+190 1 +right
+430 1 -right
+460 1 +retry
+461 1 -retry
+647 1 +crew
+649 1 -crew
+666 1 +right
+669 2 +right
+777 1 -right
+779 2 -right +horn
+804 1 +right
+806 2 -horn +right
+915 1 -right
+918 2 -right
+1051 1 +up
+1053 2 +up
+1116 1 -up +left
+1118 2 -up +left
+1228 1 -left +horn
+1231 2 -left
+1259 1 -horn +left
+1261 2 +left
+1371 1 -left
+1373 2 -left
+1501 1 +down
+1504 2 +down
+1567 1 -down +right
+1569 2 -down +right
+1679 1 -right
+1681 2 -right +horn
+1709 1 +right
+1712 2 -horn +right
+1781 1 -right +up
+1783 2 -right +up
+1846 1 -up +right
+1848 2 -up +right
+1887 1 -right
+1890 2 -right
