@@ -33,6 +33,7 @@ const SLOT: &str = "/*__REVIEW_DATA__*/null";
 pub struct Options<'a> {
     pub old: &'a Path,
     pub new: &'a Path,
+    pub mode: render::RenderMode,
     pub ticks: u64,
     /// A frame of film is kept every so many ticks.
     pub every: u64,
@@ -213,8 +214,8 @@ pub fn page(o: &Options, old: &World, new: &World) -> Result<Page> {
         "the new world file has no view to film from: add `N.view <degrees>`, `N.position x y z` and `N.target x y z`",
     )?;
     let size = render::Size::default();
-    let mut renderer =
-        Renderer::new(size)?.ok_or("this machine cannot draw: no review page was made")?;
+    let mut renderer = Renderer::with_mode(size, o.mode)?
+        .ok_or("this machine cannot draw: no review page was made")?;
 
     let mut rules = match o.rules {
         Some(dir) => {
@@ -235,13 +236,18 @@ pub fn page(o: &Options, old: &World, new: &World) -> Result<Page> {
             json!({"before": c.old.as_ref().map(line), "after": c.new.as_ref().map(line)})
         })
         .collect();
-    let seen_from = format!(
+    let mut seen_from = format!(
         "view {}, at {}, looking at {}, {} degrees",
         view.id,
         numbers(&view.position),
         numbers(&view.target),
         view.fov
     );
+    // The view goes into the page and the review identifier. Preserve older
+    // review identifiers when the original judge lighting is selected.
+    if let render::RenderMode::Pbr(_) = o.mode {
+        seen_from.push_str(", PBR lighting");
+    }
     let facts = json!({
         "ticks": o.ticks, "judgeFrom": o.judge_from, "every": o.every,
         "ticksPerSecond": kernel::TICKS_PER_SECOND, "width": size.width, "height": size.height,

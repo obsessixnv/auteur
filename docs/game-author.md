@@ -807,6 +807,35 @@ To check a game, play it with a recorded input log and read its outcome and valu
 printf 'step 400\nstatus\nquit\n' | eng live game.world --rules rules --inputs play.log
 ```
 
+### Lighting a film or game
+
+The default `--render judge` preserves the earlier fixed light.
+For a softer image with sky reflections, contact shadows, depth haze,
+bloom and smoother edges, pass `--render pbr`. The PBR camera maps
+the highlights of its HDR image to the display with an ACES curve.
+The same camera works with the [textured model gate](#textured-props-and-fitted-boxes).
+The light and the materials never enter the simulation trace.
+
+```sh
+p=scenes/look/realistic
+eng film "$p/show.world" --rules "$p/rules" --ticks 240 --out target/first-ascent --size 1280x720 --render pbr
+eng play "$p/show.world" --rules "$p/rules" --render pbr
+eng profile "$p/show.world" --rules "$p/rules" --ticks 240 --frames 60 --size 1280x720 --render pbr
+```
+
+Use a fresh output directory for each film. Both modes check
+consecutive renders of each frame for exact agreement on this
+machine. The profile clock measures one draw and readback after
+warmup. The film clock also includes warmup, settling and PNG
+writing. They answer different questions.
+
+The option also works with `highlight`, `review`, `host`, `join`,
+`mcp` and `live`. Choose it when opening the session. A host and
+guest may use different lighting. Each film or review from that
+agent session uses its chosen camera settings. On a device that
+cannot run ambient occlusion, use judge mode. The reflection map
+contains the sky only. A passing actor does not appear in a mirror.
+
 ### Directing a scene from a text file
 
 Put your shots, acting instructions, sounds and subtitle keys in

@@ -28,6 +28,8 @@ pub struct Options {
     pub rules: Option<PathBuf>,
     /// Rebuild the world every so many ticks; 0 for never (decision 0002).
     pub epoch: u64,
+    /// Use the same lighting in films and reviews.
+    pub mode: render::RenderMode,
 }
 
 /// One command of the agent interface.
@@ -293,6 +295,7 @@ impl Session {
                 }
                 let (candidate, _) = self.store.candidate()?;
                 let options = review::Options {
+                    mode: self.options.mode,
                     old: &self.options.world,
                     new: &self.options.world,
                     ticks,
@@ -326,8 +329,9 @@ impl Session {
                     std::process::id(),
                     self.films
                 ));
-                let mut film = render::Film::new(&dir, render::Size::default())?
-                    .ok_or("this machine cannot draw: no film was made")?;
+                let mut film =
+                    render::Film::with_mode(&dir, render::Size::default(), self.options.mode)?
+                        .ok_or("this machine cannot draw: no film was made")?;
                 let mut pcm = Vec::new();
                 for _ in 0..ticks {
                     self.step(out)?;

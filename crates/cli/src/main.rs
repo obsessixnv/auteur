@@ -49,6 +49,13 @@ world as the file gives it, tick_00000N.png the world after N ticks. If ffmpeg
 is on the machine it also writes film.mp4. Pictures are 640x360 unless --size
 says otherwise. It prints the paths, and the cost per picture to standard error.
 
+Use --render judge or --render pbr with film, highlight, profile, review,
+play, host, join, live and mcp.
+Judge is the original fixed light and the default. PBR adds sky reflections,
+ambient occlusion, fog, bloom, tone mapping and edge smoothing. The two
+views of a local game may choose different settings. Both films check each
+picture for stability before saving it.
+
 run, film and play accept --timeline <file> [--from T] [--trace <out>].
 Start at picture T by replaying the recorded prefix without drawing it.
 --ticks and --for count steps from there. Keep absolute ticks on pictures,
@@ -189,6 +196,19 @@ impl Args {
         match self.opt("inputs") {
             Some(p) => InputLog::load(p.as_ref()),
             None => Ok(InputLog::default()),
+        }
+    }
+
+    fn render_mode(&self) -> Result<render::RenderMode> {
+        let mut choices = self.options.iter().filter(|(k, _)| k == "render");
+        let value = choices.next().map(|(_, v)| v.as_str());
+        if choices.next().is_some() {
+            return Err("give --render only once".into());
+        }
+        match value {
+            None | Some("judge") => Ok(render::RenderMode::Judge),
+            Some("pbr") => Ok(render::RenderMode::Pbr(Default::default())),
+            Some(v) => Err(format!("--render expects judge or pbr, found '{v}'").into()),
         }
     }
 
@@ -338,6 +358,7 @@ fn session_options(args: &Args) -> Result<mcp::Options> {
         inputs: args.inputs()?,
         rules: args.opt("rules").map(PathBuf::from),
         epoch: args.epoch()?,
+        mode: args.render_mode()?,
     })
 }
 
@@ -422,7 +443,9 @@ fn main_inner() -> Result<()> {
         }
         "look" => look::judge(&args),
         "film" | "highlight" => {
-            let mut options = vec!["ticks", "inputs", "out", "rules", "view", "size", "hashes"];
+            let mut options = vec![
+                "ticks", "inputs", "out", "rules", "view", "size", "hashes", "render",
+            ];
             if cmd == "highlight" {
                 options.extend(["seconds", "include"]);
             }
@@ -430,6 +453,7 @@ fn main_inner() -> Result<()> {
             let world = store::load(&args.file()?)?;
             let view = view_of(&world, &args)?;
             let size = size_of(&args)?;
+            let mode = args.render_mode()?;
             let out_dir = Path::new(args.req("out")?);
             let (inputs, span) = if cmd == "highlight" {
                 let (inputs, span) = highlight::recording(&args)?;
@@ -454,7 +478,7 @@ fn main_inner() -> Result<()> {
                 Some(c) => (c.first, c.last),
                 None => (0, args.num("ticks")?),
             };
-            let mut film = render::Film::new(out_dir, size)?
+            let mut film = render::Film::with_mode(out_dir, size, mode)?
                 .ok_or("this machine cannot draw: no film was made")?;
             let mut hashes = String::new();
             let mut track_cues = Vec::new();
@@ -561,7 +585,7 @@ fn main_inner() -> Result<()> {
             Ok(())
         }
         "live" => {
-            args.allow(&["inputs", "epoch", "rules", "timings"])?;
+            args.allow(&["inputs", "epoch", "rules", "timings", "render"])?;
             live(&args)
         }
         "diff" => {
@@ -589,6 +613,7 @@ fn main_inner() -> Result<()> {
                 "rules",
                 "out",
                 "form",
+                "render",
             ])?;
             let [old, new] = args.positional.as_slice() else {
                 return Err("expected two world files: the old one and the new one".into());
@@ -596,6 +621,7 @@ fn main_inner() -> Result<()> {
             let options = review::Options {
                 old: old.as_ref(),
                 new: new.as_ref(),
+                mode: args.render_mode()?,
                 ticks: args.num("ticks")?,
                 every: match args.opt("every") {
                     Some(_) => args.num("every")?,
@@ -645,7 +671,7 @@ fn main_inner() -> Result<()> {
             Ok(())
         }
         "mcp" => {
-            args.allow(&["inputs", "epoch", "rules"])?;
+            args.allow(&["inputs", "epoch", "rules", "render"])?;
             mcp::serve(session_options(&args)?)
         }
         _ => Err(usage().into()),

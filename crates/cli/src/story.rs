@@ -150,7 +150,7 @@ pub(super) fn present(args: &Args, draw: bool) -> Result<()> {
         "timeline", "trace", "from", "rules", "ticks", "inputs", "hashes", "view",
     ];
     if draw {
-        options.extend(["out", "size"]);
+        options.extend(["out", "size", "render"]);
     } else {
         options.push("epoch");
         args.req("hashes")?;
@@ -163,7 +163,7 @@ pub(super) fn present(args: &Args, draw: bool) -> Result<()> {
     let mut film = if draw {
         let out = Path::new(args.req("out")?);
         Some(
-            render::Film::new(out, crate::size_of(args)?)?
+            render::Film::with_mode(out, crate::size_of(args)?, args.render_mode()?)?
                 .ok_or("this machine cannot draw: no film was made")?,
         )
     } else {

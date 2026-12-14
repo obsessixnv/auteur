@@ -225,12 +225,13 @@ fn shown(
 pub fn play(args: &Args) -> Result<()> {
     args.allow(&[
         "rules", "inputs", "keys", "record", "for", "view", "size", "pad", "timeline", "from",
-        "trace", "audio",
+        "trace", "audio", "render",
     ])?;
     let file = args.file()?;
     let world = store::load(&file)?;
     let view = crate::view_of(&world, args)?;
     let size = crate::size_of(args)?;
+    let mode = args.render_mode()?;
     let limit = match args.opt("for") {
         Some(_) => Some(args.num("for")?),
         None => None,
@@ -307,7 +308,7 @@ pub fn play(args: &Args) -> Result<()> {
         frame.pcm = pcm;
         Ok(Some(frame))
     };
-    let run = render::play(size, &name, Box::new(game), audio);
+    let run = mode.play(size, &name, Box::new(game), audio);
 
     // What was played is written down even if the game failed at a tick.
     let played = played.borrow();

@@ -1,0 +1,4 @@
+target/night5-codex/light/compass-judge/film.mp4
+241 pictures, mean 44.2 ms and worst 913.5 ms each, budget 40 ms: OVER BUDGET; drawn by NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04)
+ok tick 240 hash 7de23fef8ba3f603
+241/241 judge pictures, full trace and MP4 identical to round 1

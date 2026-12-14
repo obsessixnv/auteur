@@ -2,7 +2,7 @@
 //! separate passes for system diagnostics and synchronous picture readback.
 use super::{Args, Session};
 use kernel::{Result, Scene, View};
-use render::{Renderer, Size};
+use render::Renderer;
 use std::{
     collections::BTreeMap,
     time::{Duration, Instant},
@@ -21,7 +21,9 @@ fn same(run: &mut Session, expected: u64) -> Result<()> {
 }
 
 pub fn run(args: &Args) -> Result<()> {
-    args.allow(&["ticks", "frames", "inputs", "rules"])?;
+    args.allow(&["ticks", "frames", "inputs", "rules", "size", "render"])?;
+    let size = crate::size_of(args)?;
+    let mode = args.render_mode()?;
     let ticks = args.num("ticks")?;
     let frames = match args.opt("frames") {
         Some(_) => args.num("frames")?,
@@ -89,13 +91,20 @@ pub fn run(args: &Args) -> Result<()> {
     }
     drop(game);
     if frames > 0 {
-        draw(args, ticks, frames, hash)?;
+        draw(args, ticks, frames, hash, size, mode)?;
     }
     println!("profile replays agree at tick {ticks}");
     Ok(())
 }
 
-fn draw(args: &Args, ticks: u64, frames: u64, hash: u64) -> Result<()> {
+fn draw(
+    args: &Args,
+    ticks: u64,
+    frames: u64,
+    hash: u64,
+    size: render::Size,
+    mode: render::RenderMode,
+) -> Result<()> {
     let file = args.file()?;
     let world = if file.extension().is_some_and(|ext| ext == "world") {
         store::load(&file)?
@@ -103,7 +112,7 @@ fn draw(args: &Args, ticks: u64, frames: u64, hash: u64) -> Result<()> {
         store::World::of(Scene::load(&file)?)
     };
     let mut game = args.session()?;
-    let mut renderer = Renderer::new(Size::default())?.ok_or("no graphics adapter for profile")?;
+    let mut renderer = Renderer::with_mode(size, mode)?.ok_or("no graphics adapter for profile")?;
     // The two old .scene benchmarks predate views. The fallback is drawing
     // metadata only, never inserted into the running scene.
     let fallback = View {
@@ -148,7 +157,9 @@ fn draw(args: &Args, ticks: u64, frames: u64, hash: u64) -> Result<()> {
     let mean = ms(sample.iter().sum()) / frames as f64;
     let p95 = ms(sample[(sample.len() * 95).div_ceil(100) - 1]);
     println!(
-        "render {frames} frames mean {mean:.3} p95 {p95:.3} ms 640x360 {}",
+        "render {frames} frames mean {mean:.3} p95 {p95:.3} ms {}x{} {}",
+        size.width,
+        size.height,
         renderer.adapter()
     );
     Ok(())

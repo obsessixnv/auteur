@@ -89,7 +89,7 @@ impl Screen {
 }
 
 impl Opening {
-    fn draw(self) -> Result<()> {
+    fn draw(self, mode: render::RenderMode) -> Result<()> {
         let Self {
             size,
             title,
@@ -126,13 +126,14 @@ impl Opening {
             }
             Ok(None)
         };
-        render::local_window(size, &title, Box::new(game), speaker)
+        mode.local_window(size, &title, Box::new(game), speaker)
     }
 }
 
 /// Construct the non-Send host or guest on its owning thread. Constructor
 /// errors close the opening channel. Closing the window wakes the worker.
 pub(super) fn run(args: &Args, game: fn(&Args, Screen) -> Result<()>) -> Result<()> {
+    let mode = args.render_mode()?;
     thread::scope(|scope| {
         let (send, open) = mpsc::sync_channel(1);
         let handle = thread::Builder::new()
@@ -140,7 +141,7 @@ pub(super) fn run(args: &Args, game: fn(&Args, Screen) -> Result<()>) -> Result<
             .stack_size(8 * 1024 * 1024)
             .spawn_scoped(scope, move || game(args, Screen(send)))?;
         let drawn = match open.recv() {
-            Ok(window) => window.draw(),
+            Ok(window) => window.draw(mode),
             Err(_) => Ok(()),
         };
         handle
