@@ -357,6 +357,41 @@ rule("special", w => {
         write_json(src,obj)
         self.assertTrue(any("Nonlocal" in e["error"] for e in audit(status=1)["issues"]))
 
+    def test_editor_geometry(self):
+        import base64
+        import zlib
+        from .geometry import collect
+        from .project import digest
+        out=self.game.parent/"viewport.html"
+        world=self.game/"pines.world"
+        world.write_text(world.read_text().replace("world.complete",
+            "98765.body static\n98765.shape box 1 1 1\nworld.complete"))
+        original=world.read_bytes()
+        self.run_cli("studio",out,"--view","3d","--stage","pines")
+        text=out.read_text()
+        self.assertIn("function openViewport()",text)
+        data=json.loads(text.split('id="data">',1)[1].split('</script>',1)[0])
+        objects={o["id"]:o for o in data["objects"]}
+        self.assertEqual(objects["2"]["fov"],56)
+        self.assertNotIn("98765",objects)
+        preview=data["preview"]
+        self.assertEqual(preview["engine"],digest(Project(self.game).engine))
+        self.assertIn("98765",[o["id"] for o in preview["implicit"]])
+        obj=objects["1"]
+        self.assertEqual((obj["collider"],obj["dims"],obj["position"]),(1,[.5,0,0],[0,.5,0]))
+        self.assertGreater(obj["geometry"],0)
+        model=preview["meshes"][obj["geometry"]-1]
+        self.assertGreater(model["width"]*model["height"],0)
+        for mesh in preview["meshes"]:
+            raw=zlib.decompress(base64.b64decode(mesh["deflate"],validate=True))
+            self.assertEqual(len(raw),mesh["vertices"]*32+mesh["indices"]*4+mesh["width"]*mesh["height"]*4)
+        self.run_cli("studio",out,status=2)
+        self.assertEqual(out.read_text(),text)
+        self.assertEqual(world.read_bytes(),original)
+        for blob in (b"AUT3D001",b"AUT3D001"+bytes([1])+bytes(7),b"AUT3D001"+bytes(4)+bytes([1])+bytes(3)):
+            with self.assertRaises(ValueError):
+                collect(data,blob)
+
     def test_scene_edit(self):
         world = self.game/"pines.world"
         world.write_bytes(world.read_bytes().replace(b"1.position 0 0.5 0\n",

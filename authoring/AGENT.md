@@ -66,6 +66,8 @@ Use `./game notes /path/to/notes.json` in the same project to verify the engine,
 
 `./game scene --stage key --query reef` returns positions, model paths, source lines and director locks. Use `./game studio ../scene.html --stage key` to open the same source in a local top-down editor. Select an object first, then drag or edit X, Y and Z. The picture is a simplified XZ projection of authored collision shapes. It omits implicit positions, model silhouettes and motion from rules. Shared worlds list every level using the file.
 
+Use `./game studio ../stage.html --stage key --view 3d` for a standalone WebGL 2 editor with native rigid model imports. Drag to orbit, right-drag to pan and scroll to zoom. Select a model, then drag again to move it. Shift-drag changes height. A front view uses the image plane. Focus frames the selection and Camera looks through an authored lens at the current viewport aspect. Switch between models, colliders and the top view. The proposal and undo process are identical in all three views. Bodies without a position line appear only in 3D and cannot be moved. Skinned actors use collision shapes. Lighting is approximate. Use a film to check play, animation, HUD and effects.
+
 Export moves to JSON. An agent can also write the same document. For example, on Sunwake this changes one reef.
 
 ```json

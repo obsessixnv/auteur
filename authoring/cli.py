@@ -174,9 +174,10 @@ def parser():
     board = command("storyboard","Export a local timeline editor")
     board.add_argument("out",type=Path)
     board.add_argument("--stage")
-    studio = command("studio","Export a local top-down editor for a level")
+    studio = command("studio","Export a local top-down or 3D editor for a level")
     studio.add_argument("out",type=Path)
     studio.add_argument("--stage")
+    studio.add_argument("--view",choices=("top","3d"),default="top")
     for mode in ("apply","undo"):
         patch = command(mode,"Validate and publish a scene change" if mode=="apply" else "Reverse a scene change")
         if mode=="apply":
@@ -281,7 +282,7 @@ def execute(args):
         print(json.dumps(tuning.panel(game,args.key,args.out,args.jobs)))
         return
     if action in ("studio","storyboard"):
-        print(json.dumps(scene.studio(game,args.out,args.stage,action=="storyboard")))
+        print(json.dumps(scene.studio(game,args.out,args.stage,action=="storyboard",getattr(args,"view","top"))))
         return
     if action in ("apply","undo"):
         report = (scene.apply(game,read(args.file),args.dry_run) if action=="apply" else

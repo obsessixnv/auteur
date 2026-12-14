@@ -43,7 +43,7 @@ Open the generated project in your editor. It includes local agent instructions,
 | `./game batch --baseline original --cases 'lift-*' --jobs 3` | Six paired replays with state and presentation comparisons |
 | `./game trace --case lift-00-slip --at 721 --radius 1` | States and inputs around the first missed grip |
 | `./game probe --case lift-00-slip` | Separate trials filling each short input gap |
-| `./game studio ../freight.html --stage freight` | Local top-down scene editor |
+| `./game studio ../freight.html --stage freight` | Local top-down scene editor. Add `--view 3d` for imported models and colliders in a browser with WebGL 2 and DecompressionStream |
 | `./game storyboard ../shots.html --stage platform` | Editable shot and cue times |
 | `./game play --fresh --record takes/new.log` | A new take from the beginning. Press **Esc** to finish |
 | `./game restore original ../recovered` | A separate copy of the saved project |

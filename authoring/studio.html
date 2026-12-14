@@ -38,6 +38,12 @@ nav{display:flex;flex-direction:column;min-height:0;background:var(--panel);bord
 #search input{margin-top:12px}
 #search select{width:100%;margin-top:7px}
 .viewport{position:relative;min-width:0;min-height:0;overflow:hidden}
+canvas[hidden],.dock [hidden]{display:none}
+#preview{position:absolute;inset:0}
+#tips{position:absolute;bottom:14px;left:14px;right:14px;pointer-events:none;max-width:max-content;white-space:normal}
+#tips[hidden],#legend[hidden]{display:none}
+#mode{max-width:145px}
+.dock{flex-wrap:wrap}
 canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
 .dock{position:absolute;display:flex;align-items:center;gap:6px;left:15px;top:15px;right:15px;pointer-events:none}
 .dock>*{pointer-events:auto}
@@ -72,10 +78,14 @@ footer{padding:8px 20px;height:38px;border-top:1px solid var(--line);background:
 </div><div id="list"></div></nav>
 <section class="viewport">
 <canvas id="map" aria-label="Top view of the authored collision shapes"></canvas>
-<div class="dock"><span class="pill">X Z · Top</span>
+<canvas id="preview" hidden aria-label="3D preview of imported models"></canvas>
+<div class="dock"><span id="flat" class="pill">X Z · Top</span>
+<select id="mode" hidden aria-label="Viewport"><option value="models">3D · Models</option><option value="colliders">3D · Colliders</option><option value="top">X Z · Top</option></select>
+<button id="camera" hidden>Camera</button><button id="focus" hidden>Focus</button>
 <select id="snap" aria-label="Snap grid"><option value="0">Free</option><option value=".1" selected>0.1 m</option><option value=".5">0.5 m</option><option value="1">1 m</option></select>
 <span class="spacer"></span><button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button><button id="fit">Fit</button></div>
 <div class="pill" id="legend"><span style="color:#94e6bd"><i class="dot"></i>Dynamic</span><span style="color:#8fb9d8"><i class="dot"></i>Static</span><span style="color:#b59bff"><i class="dot"></i>Camera</span><span style="color:#ffbf70"><i class="dot"></i>Moved</span></div>
+<div id="tips" hidden class="pill"></div>
 </section>
 <aside>
 <div class="small">Inspector</div>
@@ -117,7 +127,7 @@ for(const o of objects){
 objects.sort((a,b)=>a.kind.localeCompare(b.kind)||Number(a.id)-Number(b.id));
 const order=[...objects].sort((a,b)=>b.w*b.h-a.w*a.h);
 let current=objects.find(o=>o.kind==="dynamic")||objects[0], drag=null;
-let width,height,scale=30,cx=0,cz=0,dirty=false;
+let width,height,scale=30,cx=0,cz=0,dirty=false,viewport=null;
 document.title=scene.title+" · "+scene.stage+" · Auteur";
 $("game").textContent=scene.title;
 $("stage").textContent=scene.stage;
@@ -129,6 +139,7 @@ function sz(z){return height/2+(z-cz)*scale}
 function wx(x){return cx+(x-width/2)/scale}
 function wz(z){return cz+(z-height/2)/scale}
 function fit(){
+  if(viewport?.active())return viewport.fit();
   const visible=objects.filter(o=>o.kind!=="camera");
   const xs=visible.map(o=>o.position[0]),zs=visible.map(o=>o.position[2]);
   const l=Math.min(-1,...xs),r=Math.max(1,...xs),top=Math.min(-1,...zs),bottom=Math.max(1,...zs);
@@ -137,6 +148,7 @@ function fit(){
   draw();
 }
 function zoom(factor,x=width/2,y=height/2){
+  if(viewport?.active())return viewport.zoom(factor);
   const u=wx(x),v=wz(y);
   scale=Math.max(.01,Math.min(2500,scale*factor));cx+=u-wx(x);cz+=v-wz(y);draw();
 }
@@ -144,6 +156,7 @@ function line(x1,z1,x2,z2,color){
   ctx.strokeStyle=color;ctx.beginPath();ctx.moveTo(x1,z1);ctx.lineTo(x2,z2);ctx.stroke();
 }
 function draw(){
+  if(viewport?.active())return viewport.draw();
   ctx.fillStyle="#10171e";ctx.fillRect(0,0,width,height);
   const step=Math.pow(2,Math.ceil(Math.log2(24/scale)));
   ctx.lineWidth=1;
@@ -185,7 +198,7 @@ function draw(){
 }
 function pick(o,focus){
   current=o;
-  if(focus){cx=o.position[0];cz=o.position[2]}
+  if(focus){cx=o.position[0];cz=o.position[2];if(viewport?.active())viewport.focus(o)}
   refresh();
 }
 function list(){
@@ -271,11 +284,13 @@ $("export").onclick=()=>{
   setTimeout(()=>URL.revokeObjectURL(link.href),1000);
 };
 window.addEventListener("beforeunload",e=>{if(dirty&&objects.some(changed)){e.preventDefault();e.returnValue=""}});
+/*__VIEWPORT__*/
+const frame=document.querySelector(".viewport");
 new ResizeObserver(()=>{
-  width=canvas.clientWidth;height=canvas.clientHeight;
+  width=frame.clientWidth;height=frame.clientHeight;
   const ratio=window.devicePixelRatio||1;
   canvas.width=width*ratio;canvas.height=height*ratio;ctx.scale(ratio,ratio);
   if(width&&height){fit();refresh()}
-}).observe(canvas);
+}).observe(frame);
 </script>
 </body></html>

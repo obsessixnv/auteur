@@ -1,6 +1,7 @@
 //! `eng`: command-line front end of the kernel.
 
 mod build;
+mod geometry;
 mod highlight;
 mod levels;
 mod look;
@@ -29,6 +30,7 @@ usage:
   eng highlight <world> --inputs <log> --out <dir> [--ticks N] [--rules <dir>] [--view ID] [--seconds N] [--include result]
   eng look <film> --out <dir> [--against <folder>] [--review <assessment>]
   eng rebuild <file.recipe>
+  eng geometry <game.world> --out <new-file>
   eng bench <scene> --ticks N
   eng profile <scene> --ticks N [--frames N] [--inputs <log>] [--rules <dir>]
   eng play <world> [--rules <dir>] [--keys <file>] [--record <log>] [--inputs <log>] [--for N]
@@ -485,6 +487,7 @@ fn main_inner() -> Result<()> {
     let args = Args::parse(rest)?;
     match cmd.as_str() {
         "build" => build::game(&args),
+        "geometry" => geometry::export(&args),
         "film" | "run"
             if args.opt("timeline").is_some()
                 || args.opt("dialogue").is_some()

@@ -129,3 +129,7 @@ Every route passed the caption check. The relocated Linux package matched all 56
 ### A game publishes a balance editor
 
 [Panel specification](../extension-tools.md#balance-panels). Six Flare strengths and three recordings made 18 headless trials. One sun scored 207 and lost. Two through six won with scores from 300 through 304. Neither loss control changed its result or score. Chromium exported the first setting from the panel, and a separate experiment reproduced the 207. Undo restored the world bytes. The bloom cost panel exercised four settings. Tests cover stale sources, HTML escaping, locked fields, rejected options, comments, line endings, CLI and MCP parity and the actual replay hash after applying a setting. A numeric panel cannot yet draw a custom spatial overlay or test multiple changing settings together.
+
+### 3D scene editing
+
+[Scene edit contract](../decisions/0122-scene-edits.md). Exported Sunwake, Moonwell and Two Bells Home through the Linux native loader and opened all three offline in Chromium. Sunwake reused 15 rigid meshes across 348 bodies. The editor fit desktop and 390 px widths. Checked the authored camera, model and collision views, top view, search, horizontal drag and a 20 cm lift. Exporting a 10 cm horizontal move of reef 162 and applying it on an experiment kept the duo win at 432. Undo restored the exact source. The CLI test decodes every Switchback mesh and checks stable IDs, implicit objects, camera lens and malformed streams. Skinning, native lighting and live rule motion remain separate from this placement view.

@@ -45,6 +45,8 @@ def source(game, stage):
         obj = objects.setdefault(owner,dict(id=owner))
         if field in ("body","view"):
             obj.update(kind=tokens[0] if field=="body" else "camera",declaration=number)
+            if field=="view":
+                obj["fov"]=float(tokens[0])
         elif field=="position":
             obj.update(field=key,position=vector(" ".join(tokens)),line=number,
                        original=" ".join(tokens),lock=fixed.get(key) or fixed.get(owner))
@@ -65,11 +67,16 @@ def scene(game, stage=None, query="", limit=20):
     return data
 
 
-def studio(game, out, stage, storyboard=False):
+def studio(game, out, stage, storyboard=False, view="top"):
     require(not out.resolve().is_relative_to(game.root),"Export the editor outside the project")
+    files=inventory(game.root) if view=="3d" else None
     data = timeline(game,stage) if storyboard else source(game,stage or game.first)
     template = Path(__file__).with_name("storyboard.html" if storyboard else "studio.html").read_text()
-    encoded = json.dumps(data,separators=(",",":")).replace("<","\\u003c")
+    if files is not None:
+        from .geometry import preview
+        data["preview"]=preview(game,data,files)
+        template=template.replace("/*__VIEWPORT__*/",Path(__file__).with_name("viewport.js").read_text())
+    encoded = json.dumps(data,separators=(",",":"),allow_nan=False).replace("<","\\u003c")
     out.parent.mkdir(parents=True,exist_ok=True)
     with out.open("x") as f:
         f.write(template.replace("__SCENE_DATA__",encoded))

@@ -1,0 +1,113 @@
+//! Send accepted, fitted rigid geometry to the offline scene editor. No rules run.
+use crate::Args;
+use kernel::{BodyKind, Result, Shape};
+use std::collections::BTreeMap;
+use std::io::Write;
+
+const LIMIT: usize = 128 * 1024 * 1024;
+
+// This is an exchange format for the local editor, never a playable asset.
+fn encode(world: &store::World) -> Result<Vec<u8>> {
+    let mut models = Vec::new();
+    let mut refs = BTreeMap::new();
+    for model in world.models.values() {
+        refs.entry((&model.file, model.revision))
+            .or_insert_with(|| {
+                models.push(model);
+                models.len() as u32
+            });
+    }
+    let bodies = &world.scene.bodies;
+    if bodies.len() > 100_000 {
+        return Err("the 3D preview supports up to 100000 bodies".into());
+    }
+    let mut out = b"AUT3D001".to_vec();
+    out.extend((bodies.len() as u32).to_le_bytes());
+    out.extend((models.len() as u32).to_le_bytes());
+    for b in bodies {
+        let model = world.models.get(&b.id);
+        let mesh = model.map_or(0, |m| refs[&(&m.file, m.revision)]);
+        let material = model.and_then(|m| m.material.as_ref());
+        let colour = world.colours.get(&b.id).copied().unwrap_or_else(|| {
+            if material.is_some() {
+                [1.; 3]
+            } else {
+                render::colour(b.kind, b.id)
+            }
+        });
+        let tint = material.map_or([1.; 3], |m| m.tint);
+        let (kind, dims) = match b.shape {
+            Shape::Box(d) => (0_u32, d),
+            Shape::Ball(r) => (1, [r, 0., 0.]),
+            Shape::Capsule { radius, length } => (2, [radius, length, 0.]),
+        };
+        out.extend(b.id.to_le_bytes());
+        out.extend(u32::from(b.kind == BodyKind::Dynamic).to_le_bytes());
+        out.extend(mesh.to_le_bytes());
+        out.extend(kind.to_le_bytes());
+        for v in dims
+            .into_iter()
+            .chain(b.position)
+            .chain(b.rotation)
+            .chain(colour)
+            .chain(tint)
+        {
+            out.extend(v.to_le_bytes());
+        }
+    }
+    for model in models {
+        let tex = model.material.as_ref().map(|m| &m.colour);
+        let size = 16
+            + model.positions.len() * 32
+            + model.indices.len() * 4
+            + tex.map_or(0, |t| t.rgba.len());
+        if out.len() + size > LIMIT {
+            return Err("preview exceeds 128 MiB. Use the top view or a smaller scene".into());
+        }
+        out.extend((model.positions.len() as u32).to_le_bytes());
+        out.extend((model.indices.len() as u32).to_le_bytes());
+        out.extend(tex.map_or(0, |t| t.width).to_le_bytes());
+        out.extend(tex.map_or(0, |t| t.height).to_le_bytes());
+        for (i, p) in model.positions.iter().enumerate() {
+            let uv = model.uvs.get(i).copied().unwrap_or_default();
+            for v in p.iter().copied().chain(model.normals[i]).chain(uv) {
+                out.extend(v.to_le_bytes());
+            }
+        }
+        for i in &model.indices {
+            out.extend(i.to_le_bytes());
+        }
+        if let Some(t) = tex {
+            out.extend(&t.rgba);
+        }
+    }
+    Ok(out)
+}
+
+pub(crate) fn export(args: &Args) -> Result<()> {
+    args.allow(&["out"])?;
+    let path = args.req("out")?;
+    let world = store::load(&args.file()?)?;
+    let bytes = encode(&world)?;
+    let mut target = std::fs::File::create_new(path)?;
+    target.write_all(&bytes)?;
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn stable_ids_and_shapes_round_trip_in_source_order_independent_bytes() {
+        let scene=store::parse("8.body dynamic\n8.shape ball 0.125\n8.position 3 2 1\n3.body static\n3.shape box 1 4 2\nworld.complete\n").unwrap();
+        let data = encode(&scene).unwrap();
+        assert_eq!(&data[0..8], b"AUT3D001");
+        let u = |i: usize| u32::from_le_bytes(data[i..i + 4].try_into().unwrap());
+        assert_eq!((u(8), u(12)), (2, 0));
+        assert_eq!(data.len(), 16 + 2 * 84);
+        assert_eq!((u(16), u(100)), (3, 8));
+        assert_eq!((u(108), u(116)), (1, 1));
+        assert_eq!(f32::from_bits(u(120)), 0.125);
+        assert_eq!(f32::from_bits(u(132)), 3.0);
+    }
+}
