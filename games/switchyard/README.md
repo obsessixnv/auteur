@@ -35,3 +35,20 @@ A shared keyboard needs to register six keys together. If some actions fail to r
 The two recordings differ before the film starts. Compare the input logs to find the start of steering. The replay viewer shows sampled transforms and collision geometry. Use the film for the lit scene and skinned characters.
 
 The extension books a lateral target every stride when both players agree. The controller drives the boots and the solver moves the parcel. The check counts contact samples, travel and support. These are separate from foot sliding, human timing and comfort. The obstacle and route hints are specific to this experiment.
+
+## Counterstep
+
+Make a separate version with a second way to save a partner who lets go. From the repository root, run
+
+```sh
+python3 -B games/switchyard/counterstep.py projects/switchyard projects/counterstep
+python3 -B games/switchyard/check_counterstep.py projects/counterstep --jobs 2
+cd projects/counterstep
+./game review-takes near-catch near-counter ../near --at 783 --radius 160
+./game motion --case near-counter --body 4 --start 745 --end 943 --contact 8181
+./game takeover --case near-catch --player 2 --at 600 --record takes/my-turn.log
+```
+
+As Red, hold Enter and Up when taking over. When Amber slips, tap Right Shift to brace, or tap Down to take one step back. Keep your grip. Add Left with Amber to start turning and keep walking forward. A counterstep buys time to turn. It also costs three beats of progress. The two recordings agree on the approach and the turn. Only Red's response differs before picture 944. Watch the film through that picture, then compare the later docking controls separately.
+
+To try the whole game use `./game play --fresh`. As Amber, F braces and S steps back. A partner has to grab again in time. Releasing both grips cancels a queued step. A second request while the feet are already gathering does not stack another step. A drop is still possible after a successful rescue.

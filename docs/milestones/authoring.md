@@ -177,3 +177,9 @@ The [motion query](../../authoring/AGENT.md#measure-a-path) checks what the solv
 ### Recording compatibility at a save
 
 [Checkpoint rehearsal](../../authoring/AGENT.md#check-saves-after-an-edit). Switchback accepted the unchanged stamp at picture 248 and reproduced all 1,553 remaining samples including the checkpoint. Increasing the mail award changed the final score from 400 to 415. Every state through 248 still matched, yet the original save was rejected by the new revision. Replaying the same approach earned a working new save. Doubling the bell award instead changed the carried count from one to two, so the tool withheld the new-save test. A changed input at 49 and an invalid anchor both failed. The existing player save stayed byte-identical.
+
+### A reason to step back
+
+[Counterstep](../../games/switchyard/README.md#counterstep) passed all 24 cases, including both players as helpers, the exact deadline, a press one tick late, a second slip, missing regrip and cancelling a booked rescue by releasing both grips. On a turn at 740, bracing left 78 contact samples from pictures 858 to 937 and the load dropped. Stepping back moved the parcel back 14.47 cm from pictures 834 to 902, with zero contacts and a delivery. Starting the turn at 828 failed both ways. Both original campaigns still scored 160.
+
+The two 960×540 films covered pictures 623–943. Only inputs 738 and 739 differed. The first state and image differences were at 739, the first audio difference at 776. The RTX 3060 averaged 55.6 and 60.7 ms under concurrent test load. Both exceeded the 40 ms mean budget. The worst frame took 6,318.3 ms. Measure in isolation as well. No player verdict is recorded.

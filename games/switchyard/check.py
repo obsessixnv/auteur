@@ -26,7 +26,7 @@ def check(project,jobs):
     assert cases["scrape"]["result"]=="delivered" and cases["scrape"]["peaks"]["bump"]>0
     for key in ["straight","wrong-way","disagree"]:
         assert cases[key]["result"]=="dropped" and cases[key]["peaks"]["bump"]>0
-    print(raw)
+    return data
 
 
 if __name__=="__main__":
@@ -34,4 +34,4 @@ if __name__=="__main__":
     parser.add_argument("project",type=Path)
     parser.add_argument("--jobs",type=int,default=2)
     args=parser.parse_args()
-    check(args.project,args.jobs)
+    print(json.dumps(check(args.project,args.jobs),indent=2))
