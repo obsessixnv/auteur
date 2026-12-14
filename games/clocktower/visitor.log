@@ -1,0 +1,15 @@
+660 2 +forward
+720 2 -forward
+721 1 +skip
+722 1 -skip
+930 1 +left
+1020 1 -left +forward
+1180 1 -forward +right
+1480 1 -right +left
+1500 1 -left
+1590 1 +fire +grab
+1590 2 +fire +grab
+1650 1 +forward +left
+1650 2 +forward +left
+2490 1 -left +right
+2490 2 -left +right

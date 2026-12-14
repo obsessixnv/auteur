@@ -393,3 +393,13 @@ During verification one clean scan changed the input digest. Instrumenting the d
 ### From the player's words to code
 
 On the older Clocktower playtest revision, searching for “GO RIGHT” now returns routeHint at extensions/bypass/bypass.ts line 39. “BELL DROPPED” returns freight at rules/freight.ts line 95. Both previously returned no matches. [Literal search](../decisions/0116-source-index.md#find-a-prompt-by-its-words) passed five workflow tests including a comment, two template fragments, a top-level constant, source changes and the existing dependency graph.
+
+### Clocktower across six keyboard sessions
+
+The [optional prompts](../../games/clocktower/README.md#follow-a-new-players-route) followed repeated fresh Claude sessions with the keyboard and pictures alone. One released both grips before walking. Another held both grips and walked past the dock. A third reached the bells and repeated two valid strikes while RING remained visible. A fourth cancelled both automatic walks and fell three times in the yard. These games used different drafts, move durations and observation budgets.
+
+On the revised yard and lift, a fifth player completed the game with 156/160 in 57 observations. After the new tower cues, a sixth recovered from overshooting the dock, missed one call and finished with 159/160 in 63 observations. The latter won at picture 4,786 and replayed all 4,966 states. Both used the automatic walk after difficulty steering. Neither score measures real-time human play.
+
+The [original failed input](../../games/clocktower/visitor.log) held both grips from 1,590. At picture 2,715 the crew reached the forward target, two steps left of center. At 2,803 they were centered but two steps past the dock. Body 112 fell below the 0.64 m upright threshold at 2,931. The dropped flag followed at 2,932. Releasing forward at 2,730, right at 2,820 and both grips at 2,860 delivered at 3,146. In the 325-picture comparison the first state, picture and sound differences all occurred at 2,759.
+
+The generated game passed all 34 recordings, the inherited camera, post, sound and recovery checks, and 14 native cue assertions. The [newcomer's take](../../games/clocktower/newcomer.log) reproduced the 156-point win after the tower prompt edit. The Linux package launched on an isolated X11 display with sound disabled and no development tools on PATH. Four relocated recordings reproduced 17,793 states and 15,153 after resuming from picture 660. The only source change for packaging corrected the PLAY.md cue from RING to GO.

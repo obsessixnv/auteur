@@ -1,0 +1,46 @@
+"""Run the Clocktower cue transitions in a temporary game on the native engine."""
+from pathlib import Path
+import subprocess
+import tempfile
+import unittest
+
+HERE=Path(__file__).resolve().parent
+CLI=HERE.parents[1]/"auteur"
+
+
+class Ringing(unittest.TestCase):
+    def test_prompts(self):
+        with tempfile.TemporaryDirectory() as work:
+            folder=Path(work)/"Chimes"
+            subprocess.run([CLI,"new",folder,"--template","empty"],check=True,capture_output=True)
+            source=(HERE/"guidance.ts").read_text()
+            (folder/"rules/main.ts").write_text(source+"""
+// The freight stage supplies these two functions in the complete project.
+declare function observePost(w:World):number;
+declare function rescueHint(w:World,hint:string):string;
+rule("check", w => {
+  if(w.tick)return;
+  function expect(actual:string, text:string) {
+    if(actual!==text)throw new Error(actual+" instead of "+text);
+  }
+  expect(ringCue(0,1,2,0,0,0), "1/6   E IN 0.7 S");
+  expect(ringCue(0,1,3,2,0,0), "1/6   TOO EARLY   WAIT");
+  expect(ringCue(0,1,48,2,0,0), "1/6   MISS   WAIT TO RETRY");
+  expect(ringCue(0,1,57,0,0,0), "1/6   GO   E");
+  expect(ringCue(0,1,60,1,0,0), "1/6   HIT   WAIT");
+  expect(ringCue(0,1,61,2,0,0), "1/6   MISS   WAIT TO RETRY");
+  expect(ringCue(1,2,79,1,0,1), "1/6   GOOD   WAIT");
+  expect(ringCue(1,2,45,0,0,1), "2/6   GO   ENTER");
+  expect(ringCue(1,2,48,1,0,1), "2/6   MISS   WAIT TO RETRY");
+  expect(ringCue(2,3,50,0,0,1), "3/6   GO   E + ENTER");
+  expect(ringCue(2,3,52,1,0,1), "3/6   GO   ENTER");
+  expect(ringCue(2,3,52,0,1,1), "3/6   GO   E");
+  expect(ringCue(2,3,75,1,1,1), "3/6   HIT   WAIT");
+  expect(ringCue(2,3,76,1,0,1), "3/6   MISS   WAIT TO RETRY");
+});
+""")
+            subprocess.run([CLI,"check",folder],check=True,stdout=subprocess.DEVNULL,timeout=60)
+
+
+if __name__=="__main__":
+    unittest.main()

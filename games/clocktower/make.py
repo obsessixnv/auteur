@@ -62,7 +62,83 @@ def long_take(root,config):
         require=solo["require"]+["exit freight delivered tower tick 6423","won tick 6950"])
 
 
-def generate(original, root, performance=False):
+def ringing(root):
+    patch(root/"PLAY.md",("during **RING**.","once when **GO** appears."))
+    path=root/"rules/tower.ts"
+    old=path.read_text()
+    signal=old[old.index("  const signal="):old.index("  const flags=")]
+    caption=old[old.index("    const now=tick>76?"):old.index("  }\n  const elapsed=")]
+    if signal.count("\n")!=1 or caption.count("\n")!=3:
+        raise ValueError("Unexpected tower cues")
+    patch(path,(signal,""),
+          (caption,'    prompt=ringCue(played,side,tick,first,second,w.value("last_bar"));\n'),
+          ('"RING TO SEND THE BELL HOME"','"ON GO   TAP EACH KEY ONCE"'))
+
+
+def approach(root):
+    path=root/"rules/walk.ts"
+    old=path.read_text()
+    caption=old[old.index('  const direction = Math.abs(heading)'):]
+    if caption.count("w.button(")!=3 or not caption.endswith("});\n"):
+        raise ValueError("Unexpected end of yard controls")
+    patch(path,(caption,"""  guideYard(w,heading,distance,!!through,close,aligned,front.x,dz,guided,standing,p.z-gz);
+});
+"""))
+
+
+def visitor(root,config):
+    # The unmodified keyboard session finishes with all six keys down.
+    # Lift the same clock, ending forward and lateral travel separately.
+    original=(HERE/"visitor.log").read_text()
+    corrected=original+"""2730 1 -forward
+2730 2 -forward
+2820 1 -right
+2820 2 -right
+2860 1 -fire -grab
+2860 2 -fire -grab
+"""
+    cases=config["cases"]
+    for name,take,end in [("visitor",original,3090),("dock",corrected,3320)]:
+        path=f"takes/{name}.log"
+        (root/path).write_text(take)
+        spec=dict(cases["duo"],inputs=path,ticks=end,expect="unfinished",
+                  require=["exit yard arrived freight"])
+        if name=="visitor":
+            spec.update(outcomes=["dropped"],expect="dropped")
+        else:
+            spec["require"].append("exit freight delivered tower tick 3146")
+        cases[name]=spec
+    path="takes/newcomer.log"
+    (root/path).write_bytes((HERE/"newcomer.log").read_bytes())
+    cases["newcomer"]=dict(cases["duo"],inputs=path,ticks=4180,
+        require=["exit yard arrived freight","exit freight delivered tower","outcome won 156"])
+
+
+def guidance(root):
+    # Replace the old text only in this project. The movement rule still
+    # supplies the booked footprint, the step clock and live steering.
+    (root/"rules/guidance.ts").write_text((HERE/"guidance.ts").read_text())
+    path=root/"extensions/bypass/bypass.ts"
+    old=path.read_text()
+    tail=old[old.index('  if(w.value("dropped") || stop)return fallback;'):]
+    if not tail.endswith("  return fallback;\n}\n"):
+        raise ValueError("Unexpected end of Counterstep guidance")
+    patch(path,
+          ("function routeHint(w:World,start:number,stop:number,fallback:string):string {",
+           "function observePost(w:World):number {"),
+          (tail,"  return delta;\n}\n"))
+    path=root/"rules/freight.ts"
+    old=path.read_text()
+    previous=old[old.index("  const label=!start?"):old.index("  const action=(p:Player)=>")]
+    patch(path,(previous,"""  const lane=Math.round(across[0]/val("sidestep"));
+  const hint=guideLift(w,gap,lane,start,stop,ready-ahead-clock,lead||other||sidestep(a)||sidestep(b));
+"""),
+          ('val("dropped")?"DROPPED   R TO RETRY":rescueHint(w,guide)','hint'))
+    patch(root/"rules/shift.ts", ('    w.button("partner", solo ?',
+          '    if(stage===2) deliveryMode(w);\n    else w.button("partner", solo ?'))
+
+
+def generate(original, root, performance=False, hints=False):
     subprocess.run([CLI,"experiment",original,root],check=True)
     size=(2.4,.23,.256)
     dial=(.26,.37,.13)
@@ -135,6 +211,11 @@ value.beats 0
         config["cases"][name]=dict(spec,inputs=destination,ticks=spec["ticks"]+delay)
     for spec in config["cases"].values():
         spec["measure"]=[*spec["measure"],"beats"]
+    if hints:
+        guidance(root)
+        approach(root)
+        ringing(root)
+        visitor(root,config)
     if performance:
         long_take(root,config)
     (root/"auteur.json").write_text(json.dumps(config,indent=2)+"\n")
@@ -145,5 +226,6 @@ if __name__=="__main__":
     parser.add_argument("counterstep",type=Path)
     parser.add_argument("dest",type=Path)
     parser.add_argument("--performance",action="store_true",help="Include the two-minute game recording")
+    parser.add_argument("--hints",action="store_true",help="Show approach, lift and bell cues and include newcomer recordings")
     args=parser.parse_args()
-    generate(args.counterstep,args.dest,args.performance)
+    generate(args.counterstep,args.dest,args.performance,args.hints)

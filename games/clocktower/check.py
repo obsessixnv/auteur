@@ -22,6 +22,15 @@ def additional(project, data):
         row=cases[name]
         assert row["result"]=="delivered" and row["peaks"]["bump"]==0
         assert row["peaks"]["walked"]>=750 and row["peaks"]["supported"]>=1000
+    if "visitor" in cases:
+        assert cases["newcomer"]["score"]==156
+        lost,corrected=cases["visitor"],cases["dock"]
+        assert lost["result"]=="dropped" and lost["peaks"]["bump"]==0
+        assert corrected["peaks"]["dropped"]==corrected["peaks"]["bump"]==0
+        assert any("exit freight delivered tower tick 3146" in s for s in corrected["events"])
+        original=(project/"takes/visitor.log").read_text()
+        assert original==(Path(__file__).parent/"visitor.log").read_text()
+        assert (project/"takes/dock.log").read_text().startswith(original+"2730 ")
     for tool in ("arrival","retry"):
         result=run("tool","bypass."+tool)
         assert result["passed"] and result["visit"]["total"]==2

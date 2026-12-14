@@ -56,3 +56,27 @@ python3 -B games/clocktower/make.py projects/counterstep projects/long-clock --p
 ```
 
 The check requires delivery at 6,423 and a win at 6,950. Picture zero through 7,199 inclusive give 120 seconds at 60 Hz. Keep about 4 GiB free for the PNG sequence, sound and optional FFmpeg movie at this size. The recording measures one scripted route through the campaign. It does not establish how long a new player will take.
+
+## Follow a new player's route
+
+Use `--hints` to show the keys for the next turn, the time until a direction change, the remaining keys of a chord and confirmation after a hit. It also adds three recordings. You can combine this option with `--performance`. Start in the repository root with the Counterstep project from above.
+
+```sh
+python3 -B games/clocktower/make.py projects/counterstep projects/clocktower-live --hints --performance
+python3 -B games/clocktower/check.py projects/clocktower-live --jobs 3
+cd projects/clocktower-live
+./game play --fresh
+```
+
+In the yard, Space starts an automatic walk. R cancels it. During delivery, keep both grips down. When the crew reaches the dock off-center, let go of forward and finish moving sideways. Stop walking before releasing the grips. At the tower tap each indicated key once on **GO**. **HIT** means the game heard you. A second press can invalidate that bar.
+
+A keyboard player following an earlier prompt kept both grips and still dropped the clock. Compare the original `visitor` recording with `dock`, which adds six input lines. Neither player releases a grip before the dock. The modified take stops during the tower sequence. A separate player reached the ending in `newcomer`.
+
+```sh
+./game trace --case visitor --event input --start 2490 --end 3090
+./game screens --case visitor 2490,2491,2715,2803,2931,2932 --out ../clock-pictures
+./game review-takes visitor dock ../compare-dock --at 2830 --radius 162
+./game demo --case newcomer
+```
+
+Open ../compare-dock/index.html. The first changed input is at 2,730. The next forward step is booked at 2,759 on the left. Look at the first state, picture and audio differences. Follow the corrected take to the delivery at 3,146 with `./game visits --case dock --stage freight --values dropped,bump`.
