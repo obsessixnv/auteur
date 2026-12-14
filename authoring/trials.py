@@ -34,6 +34,10 @@ def select(game, cases):
 
 
 def batch(game, cases="*", jobs=2, baseline=None):
+    return _batch(game,cases,jobs,baseline,evidence.pair)
+
+
+def _batch(game, cases, jobs, baseline, pair):
     require(1<=jobs<=4, "Choose 1–4 jobs")
     keys = select(game,cases)
     started = time.monotonic()
@@ -55,7 +59,7 @@ def batch(game, cases="*", jobs=2, baseline=None):
         def trial(key):
             try:
                 if old:
-                    result = evidence.pair(old,candidate,key)
+                    result = pair(old,candidate,key)
                     result["passed"] = result["after"]["passed"]
                 else:
                     result = evidence.check(candidate,key)

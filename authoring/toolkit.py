@@ -87,8 +87,16 @@ def run_tool(game, key, case=None):
     spec = tools[key]
     case = spec["case"] if case is None else case
     require(case in game.cases, f"Unknown case {case!r}")
-    stage = spec.get("stage")
-    index = Index(game)
+    data = prepare(Index(game),key,spec)
+    with recorded(game,case) as (_,stream,info):
+        report = measure(game,case,spec,data,stream)
+        return dict(tool=key,case=case,stage=spec.get("stage"),version=spec["version"],file=spec["file"],
+                    passed=report["passed"], checks=data, result=info["result"]["result"],
+                    **({"visit":report["visit"]} if "visit" in report else {}),
+                    cached=info["cached"], stamp=info["stamp"],trace_sha256=info["sha256"])
+
+
+def prepare(index,key,spec):
     data = []
     for check in spec["checks"]:
         target = symbol(check)
@@ -99,51 +107,53 @@ def run_tool(game, key, case=None):
             require(ref in index.nodes, f"Undeclared symbol {ref} in {key}")
         data.append(dict(check=check,observed=0 if "event" in check else None,
                          samples=0,pictures=[]))
-    with recorded(game,case) as (_,stream,info):
-        previous = None
-        timeline = timeline_cues(game,game.cases[case])
-        requested = spec.get("visit")
-        visit = None
-        if requested is not None:
-            starts = [r["tick"] for r in frames(stream,timeline) if r["level"]==stage and r["local"]==0]
-            visit = dict(requested=requested,total=len(starts),start=None,end=None)
-            number = len(starts) if requested=="last" else requested
-            if 1<=number<=len(starts):
-                visit.update(number=number,start=starts[number-1])
-        for row in frames(stream,timeline):
-            if (stage is None or row["level"]==stage) and (
-                    visit is None or row["tick"]-row["local"]==visit["start"]):
-                if visit is not None:
-                    visit["end"]=row["tick"]
-                for result in data:
-                    check = result["check"]
-                    if "event" in check:
-                        event=check["event"]
-                        hit=matching(row,previous,event)
-                        if event.partition(":")[0]=="clipped":
-                            target=event.partition(":")[2]
-                            present=row["controls"].split()
-                            if not present or (target and target not in present):
-                                continue
-                        result["samples"]+=1
-                        if hit:
-                            result["observed"]+=1
-                            if len(result["pictures"])<8:
-                                result["pictures"].append(row["tick"])
-                    elif check["value"] in row["values"]:
-                        result["samples"]+=1
-                        v = float(row["values"][check["value"]])
-                        old = result["observed"]
-                        op = check["reduce"]
-                        if (old is None or op=="last" or (op=="max" and v>old) or (op=="min" and v<old)):
-                            result["observed"]=v
-                            result["pictures"]=[row["tick"]]
-            previous = row
-        for result in data:
-            check, v = result["check"],result["observed"]
-            result["passed"] = (result["samples"]>0 and v is not None and
-                                check.get("min",-math.inf)<=v<=check.get("max",math.inf))
-        return dict(tool=key,case=case,stage=stage,version=spec["version"],file=spec["file"],
-                    passed=all(d["passed"] for d in data), checks=data, result=info["result"]["result"],
-                    **({"visit":visit} if visit is not None else {}),
-                    cached=info["cached"], stamp=info["stamp"],trace_sha256=info["sha256"])
+    return data
+
+
+def measure(game,case,spec,data,stream):
+    stage = spec.get("stage")
+    previous = None
+    timeline = timeline_cues(game,game.cases[case])
+    requested = spec.get("visit")
+    visit = None
+    if requested is not None:
+        starts = [r["tick"] for r in frames(stream,timeline) if r["level"]==stage and r["local"]==0]
+        visit = dict(requested=requested,total=len(starts),start=None,end=None)
+        number = len(starts) if requested=="last" else requested
+        if 1<=number<=len(starts):
+            visit.update(number=number,start=starts[number-1])
+    for row in frames(stream,timeline):
+        if (stage is None or row["level"]==stage) and (
+                visit is None or row["tick"]-row["local"]==visit["start"]):
+            if visit is not None:
+                visit["end"]=row["tick"]
+            for result in data:
+                check = result["check"]
+                if "event" in check:
+                    event=check["event"]
+                    hit=matching(row,previous,event)
+                    if event.partition(":")[0]=="clipped":
+                        target=event.partition(":")[2]
+                        present=row["controls"].split()
+                        if not present or (target and target not in present):
+                            continue
+                    result["samples"]+=1
+                    if hit:
+                        result["observed"]+=1
+                        if len(result["pictures"])<8:
+                            result["pictures"].append(row["tick"])
+                elif check["value"] in row["values"]:
+                    result["samples"]+=1
+                    v = float(row["values"][check["value"]])
+                    old = result["observed"]
+                    op = check["reduce"]
+                    if (old is None or op=="last" or (op=="max" and v>old) or (op=="min" and v<old)):
+                        result["observed"]=v
+                        result["pictures"]=[row["tick"]]
+        previous = row
+    for result in data:
+        check, v = result["check"],result["observed"]
+        result["passed"] = (result["samples"]>0 and v is not None and
+                            check.get("min",-math.inf)<=v<=check.get("max",math.inf))
+    return dict(passed=all(d["passed"] for d in data), checks=data,
+                **({"visit":visit} if visit is not None else {}))

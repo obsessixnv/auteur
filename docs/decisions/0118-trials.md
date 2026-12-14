@@ -33,3 +33,9 @@ Keep the original input log and tick count as a control. Find an exact recorded 
 Provisional, chosen unattended. A connected agent can rehearse literal changes to enabled TypeScript or a dialogue bank on a disposable snapshot. Require a matching source digest, one unique original span per edit and no overlap. Preserve test definitions, input logs, tools and the engine. A proposal can change behavior and therefore runs code with the ordinary game compiler and runtime. Use trusted local projects and clients. The disposable directory protects the original project from editing and provides no additional OS sandbox.
 
 [Rehearsal](../../authoring/AGENT.md#try-a-repair-on-a-copy) compares both sides of each assertion and retains failed expectations. An execution error prevents export. A completed failing case is useful evidence and can be kept for inspection. Only the local CLI may retain a project and saved base outside the original. No tool approves or installs a change. Reproduce with `python3 -B -m unittest authoring.test_rehearse games.ferry.test_game`.
+
+## Reusing a private replay
+
+Provisional, chosen unattended. When a requested project check uses a case already in the comparison, request the detailed trace for that case on each side. Read those two private files before their temporary directory expires. The same check code handles standalone tools and the rehearsal. Reuse an index only for its own frozen copy in this call. Do not retain traces or observations between proposals.
+
+If a detailed replay fails, repeat the ordinary comparison and run the affected checks independently. A check on an unselected case still runs. Keep the requested check order and error verdicts. A comparison without checks continues on the original path.

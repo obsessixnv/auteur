@@ -1,10 +1,11 @@
 """Rehearse narrowly scoped source replacements against unmodified recordings."""
+from functools import cache
 from pathlib import Path
 import shutil
 import subprocess
 import tempfile
 
-from . import story, toolkit, trials
+from . import evidence, story, toolkit, trials
 from .project import (Project, copy_source, destination, digest, inventory, require,
                       save, version, write_json)
 from .trace import fingerprint
@@ -72,12 +73,19 @@ def case_summary(row):
                 presentation={k:v["picture"] for k,v in row["first_presentation"].items()})
 
 
-def check_summary(previous, candidate, key):
+def check_summary(previous, candidate, key, paths=None):
     def measure(game):
-        report = toolkit.run_tool(game,key)
+        if paths is None:
+            report = toolkit.run_tool(game,key)
+        else:
+            index,path = paths[game]
+            data = toolkit.prepare(index,key,spec)
+            with path.open() as stream:
+                report = toolkit.measure(game,case,spec,data,stream)
         return dict(passed=report["passed"], observations=[
             dict(passed=c["passed"], observed=c["observed"], pictures=c["pictures"]) for c in report["checks"]])
-    case = toolkit.catalog(candidate)[key]["case"]
+    spec = toolkit.catalog(candidate)[key]
+    case = spec["case"]
     try:
         a,b = measure(previous), measure(candidate)
         return dict(check=key,case=case,verdict=verdict(a,b),before=a,after=b)
@@ -86,6 +94,32 @@ def check_summary(previous, candidate, key):
     except (OSError,ValueError,KeyError,subprocess.TimeoutExpired) as e:
         error = str(e)[:1200]
     return dict(check=key,case=case,verdict="error",error=error)
+
+
+def checked_batch(candidate, cases, jobs, tools):
+    """Observe checks on the batch's verified copies. Keep no traces across proposals."""
+    if not tools:
+        return trials.batch(candidate,cases,jobs,baseline="base")
+    catalog = toolkit.catalog(candidate)
+    by_case = {}
+    for key in tools:
+        by_case.setdefault(catalog[key]["case"],[]).append(key)
+    index = cache(toolkit.Index)
+
+    def compare(before,after,case):
+        if case not in by_case:
+            return evidence.pair(before,after,case)
+        def observe(left,right):
+            paths = {before:(index(before),left),after:(index(after),right)}
+            return [check_summary(before,after,key,paths) for key in by_case[case]]
+        try:
+            return evidence.pair(before,after,case,observe=observe)
+        except (OSError,ValueError,KeyError,subprocess.SubprocessError):
+            # A failed detailed trace must not fail the ordinary comparison.
+            # Unobserved tools, including checks on unselected cases, run separately.
+            return evidence.pair(before,after,case)
+
+    return trials._batch(candidate,cases,jobs,"base",compare)
 
 
 def rehearse(game, proposal, cases="*", checks=None, jobs=2, out=None):
@@ -110,10 +144,11 @@ def rehearse(game, proposal, cases="*", checks=None, jobs=2, out=None):
         save(candidate,"base")
         replace(candidate,proposal["edits"])
         candidate = Project(path)
-        batch = trials.batch(candidate,cases,jobs,baseline="base")
+        batch = checked_batch(candidate,cases,jobs,tools)
         original, _ = version(path,"base")
         routes = [case_summary(row) for row in batch["reports"]]
-        tests = [check_summary(original,candidate,k) for k in tools]
+        reports = {r["check"]:r for row in batch["reports"] for r in row.get("observations",[])}
+        tests = [reports[k] if k in reports else check_summary(original,candidate,k) for k in tools]
         failures = [r.get("check",r["case"]) for r in routes+tests if r["verdict"] not in ("stable","repaired")]
         result = dict(passed=not failures, failed=failures, engine=engine, source=batch["previous"],
                       candidate=batch["source"], changed_files=batch["changed_files"], cases=routes, checks=tests)

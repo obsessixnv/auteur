@@ -162,15 +162,15 @@ def compare(game, baseline, key):
                     input_sha256=files[spec["inputs"]])
 
 
-def pair(old, candidate, key):
+def pair(old, candidate, key, *, observe=None):
     spec = candidate.cases[key]
     with tempfile.TemporaryDirectory() as temp:
         tmp = Path(temp)
-        a, ha, ca = replay(old, key, tmp)
+        a, ha, ca = replay(old, key, tmp, details=observe is not None)
         # Keep each side's trace long enough to show the first changed values.
         (tmp/"trace").rename(tmp/"before")
         (tmp/"states").unlink()
-        b, hb, cb = replay(candidate, key, tmp)
+        b, hb, cb = replay(candidate, key, tmp, details=observe is not None)
         changed = [i for i,(l,r) in enumerate(zip(ha,hb,strict=True)) if l!=r]
         delta = {}
         preceding = None
@@ -222,8 +222,12 @@ def pair(old, candidate, key):
                 elif len(misses)<32:
                     misses.append(item)
             return misses
-        return dict(case=key, first=changed[0] if changed else None,
+        report = dict(case=key, first=changed[0] if changed else None,
                     last=changed[-1] if changed else None, different_states=len(changed),
                     preceding_input=preceding, first_values=delta, before=a, after=b,
                     first_presentation=first_presentation,
                     cues_before=unmatched(ca,cb), cues_after=unmatched(cb,ca))
+        # A rehearsal can test these private traces before this pair expires.
+        if observe is not None:
+            report["observations"] = observe(tmp/"before",tmp/"trace")
+        return report

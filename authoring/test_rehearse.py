@@ -4,9 +4,12 @@ from pathlib import Path
 import subprocess
 import tempfile
 import unittest
+from unittest.mock import patch
 
+from . import evidence
 from .project import ROOT, Project, create, inventory, read, write_json
 from .rehearse import rehearse
+from .templates import extension
 from .trace import fingerprint
 
 
@@ -97,3 +100,47 @@ class Rehearsal(unittest.TestCase):
         self.assertTrue(report["passed"])
         self.assertEqual(report["cases"][0]["verdict"],"stable")
         self.assertIn("// main",(self.out/one["file"]).read_text())
+
+    def add_checks(self):
+        def tool(event,case="smoke"):
+            return dict(description=event,case=case,stage="scene",visit="last",
+                        checks=[dict(event=event,min=1)])
+        extension(self.game,"score","Check the outcome and interface","", tools={
+            "win":tool("won"), "visible":tool("control"), "other":tool("won","short")})
+        config = read(self.game/"auteur.json")
+        config["extensions"]["score"]=1
+        config["cases"]["short"]=dict(config["cases"]["smoke"],ticks=2)
+        write_json(self.game/"auteur.json",config)
+
+    def test_share_only_matching_private_replays(self):
+        self.add_checks()
+        original = self.files()
+        proposal = self.propose(dict(self.edit,after=(
+            'w.report("won",7); w.button("flag","OK",{x:5,y:5,width:90,height:30});')))
+        checks = "score.visible,score.other,score.win"
+        with patch.object(evidence,"replay",wraps=evidence.replay) as runs:
+            result = rehearse(Project(self.game),proposal,"smoke",checks,out=self.out)
+        self.assertEqual([call.args[1] for call in runs.call_args_list],["smoke","smoke","short","short"])
+        self.assertTrue(all(call.kwargs["details"] for call in runs.call_args_list))
+        self.assertEqual([c["check"] for c in result["checks"]],checks.split(","))
+        self.assertEqual(result["failed"],["smoke"])
+        self.assertEqual([c["verdict"] for c in result["checks"]],["repaired"]*3)
+        visible = result["checks"][0]
+        self.assertEqual(visible["after"]["observations"][0]["pictures"],list(range(1,9)))
+        self.assertFalse((self.out/".auteur/observations").exists())
+        self.assertEqual(self.files(),original)
+
+    def test_detail_error_does_not_invalidate_route(self):
+        self.add_checks()
+        replay = evidence.replay
+        def fail_details(*args,**kwargs):
+            if kwargs.get("details"):
+                raise ValueError("unavailable detail")
+            return replay(*args,**kwargs)
+        proposal = self.propose(dict(self.edit,after="// untouched"))
+        with patch.object(evidence,"replay",side_effect=fail_details):
+            result = rehearse(Project(self.game),proposal,"smoke","score.win",out=self.out)
+        self.assertEqual(result["cases"][0]["verdict"],"stable")
+        self.assertEqual(result["failed"],["score.win"])
+        self.assertEqual(result["checks"][0]["error"],"unavailable detail")
+        self.assertFalse(self.out.exists())
