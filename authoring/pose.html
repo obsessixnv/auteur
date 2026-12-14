@@ -67,6 +67,13 @@ kbd{padding:2px 6px;border:1px solid var(--line);border-radius:5px}
 [hidden]{display:none!important}
 @media(max-width:850px){main{grid-template-columns:1fr}section,aside{padding:13px}#points{max-height:330px}#keys{display:none}}
 @media(max-width:470px){button,.pick{padding:9px 10px}#title{margin-top:16px}nav{width:100%}nav button{flex-grow:1}}
+#track{margin-top:12px;border-top:1px solid var(--line);padding-top:12px}
+#track summary{color:var(--accent);cursor:pointer;font-weight:600}
+#track p,#track .tools{margin:8px 0}
+#track small{display:block}
+#track #analysis{color:var(--gold)}
+dialog{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:16px}
+dialog::backdrop{background:#0e161fcc}
 </style>
 <header><b>Auteur <small>/ Pose annotation</small></b><small>Local video · Offline</small></header>
 <div id="title" class="row"><div><h1>Mark a pose</h1><small id="game"></small></div>
@@ -97,6 +104,21 @@ kbd{padding:2px 6px;border:1px solid var(--line);border-radius:5px}
 </div>
 <p id="status" role="status">Mark only what you can see. Missing joints can stay blank.</p>
 <p id="warning" role="alert"></p>
+<details id="track" hidden>
+<summary>Track colored markers · Experimental</summary>
+<p>Enable the picker, choose a joint and click its sticker. Use a distinct bright color for each of up to 8 markers on one person. Small stickers, shadows or similar colors may give false or missing points.</p>
+<div class="tools">
+<label><input type="checkbox" id="picker"> Pick colors</label>
+<button id="forget">Forget color</button>
+<button id="scan">Scan</button>
+<button id="apply" hidden>Add samples</button>
+</div>
+<small>First 15 s · 30 samples/s · Accepted points get full confidence. Browser timing may vary. Check points before export.</small>
+<p role="status" id="analysis"></p>
+<div class="tools" id="issues" hidden><span id="counts"></span>
+<button id="gap">Next missing</button><button id="unsure">Next ambiguous</button></div>
+</details>
+<dialog id="scanning"><h2>Scanning this clip locally</h2><progress id="progress"></progress> <button id="stop">Cancel</button></dialog>
 </section>
 <aside>
 <div class="row"><h2>Joints</h2><small id="count"></small></div>
@@ -199,6 +221,7 @@ function paint(preview){
 }
 new ResizeObserver(()=>paint()).observe(box)
 function render(){
+ if(busy)return
  const here=marks.get(time),ok=editable()
  $("target").textContent=ready?(video.paused?"Mark "+names[selected]:"Pause to mark a joint"):"Choose a video to begin"
  $("clock").textContent=ready?"Tick "+tick(time)+"  ·  "+time+" ms":""
@@ -226,6 +249,7 @@ function render(){
  $("tip").textContent=rules.map(([key,p])=>key+"  ·  "+p.point+" above "+p.above).join("   /   ")
  if(ready)$("status").textContent=!video.paused?"Playback pauses when you seek.":!ok?"Seeking…":
    "Click or drag to set the selected joint. Skip leaves it unchanged."
+ showReview()
  const old=$("samples").querySelector("[aria-current]")
  if(old)old.removeAttribute("aria-current")
  const active=$("sample"+time)
@@ -307,7 +331,8 @@ $("remove").onclick=()=>{
 }
 $("undo").onclick=()=>{
  const item=changes.pop()
- if(item.previous)marks.set(item.time,item.previous)
+ if(item.added)item.added.forEach(ms=>marks.delete(ms))
+ else if(item.previous)marks.set(item.time,item.previous)
  else marks.delete(item.time)
  dirty=true
  selected=item.selected
@@ -323,6 +348,7 @@ function position(e){
 box.onpointermove=e=>{
  if(pointer!==e.pointerId||!editable())return
  const point=position(e)
+ if($("picker").checked)return
  paint(point&&{...marks.get(time),[names[selected]]:point})
 }
 box.onpointerdown=e=>{
@@ -339,6 +365,7 @@ box.onpointerup=e=>{
  if(!editable()||!point){paint();return}
  typing=false
  const row=marks.get(time)||{},key=names[selected]
+ if($("picker").checked){captureColor(point);return}
  update({...row,[key]:point})
  if($("advance").checked&&!Object.hasOwn(row,key))$("skip").click()
 }
@@ -351,6 +378,9 @@ $("videoFile").onchange=e=>{
  video.pause()
  if(url)URL.revokeObjectURL(url)
  url=URL.createObjectURL(file)
+ colors.clear()
+ $("picker").checked=false
+ resetReview()
  marks.clear()
  changes.length=0
  time=selected=0
@@ -399,6 +429,7 @@ $("play").onclick=async()=>{
  try{await video.play()}catch(e){$("warning").textContent=e.message}
 }
 document.addEventListener("keydown",event=>{
+ if(busy)return
  if(event.target===$("ms")||event.ctrlKey||event.metaKey||event.altKey)return
  const id={ArrowLeft:"back",ArrowRight:"step","[":"prev","]":"next",Delete:"remove"}[event.key]
  if(id){event.preventDefault();$(id).click()}
@@ -417,6 +448,143 @@ $("export").onclick=()=>{
  setTimeout(()=>URL.revokeObjectURL(a.href),30000)
  dirty=false
  $("status").textContent="Export requested. Check the recording with the gestures command."
+}
+const colors=new Map(),sample=document.createElement("canvas")
+const ctx=sample.getContext("2d",{willReadFrequently:true})
+let review=[],busy=false
+function pixels(){
+ const scale=Math.min(1,384/Math.max(video.videoWidth,video.videoHeight))
+ const w=Math.max(1,Math.round(video.videoWidth*scale)),h=Math.max(1,Math.round(video.videoHeight*scale))
+ if(w!==sample.width||h!==sample.height){sample.width=w;sample.height=h}
+ ctx.drawImage(video,0,0,sample.width,sample.height)
+ return ctx.getImageData(0,0,sample.width,sample.height).data
+}
+function resetReview(){
+ review=[]
+ $("analysis").textContent=""
+ $("apply").hidden=true
+}
+function captureColor([x,y]){
+ const data=pixels(),w=sample.width,h=sample.height
+ const i=4*(Math.min(w-1,Math.floor(w*x))+w*Math.min(h-1,Math.floor(h*y)))
+ const rgb=Array.from(data.slice(i,i+3)),key=names[selected]
+ for(const [name,c] of colors){
+   if(name!==key&&Math.hypot(rgb[0]-c[0],rgb[1]-c[1],rgb[2]-c[2])<116){
+     $("analysis").textContent="Choose a color more distinct from "+name+"."
+     return
+   }
+ }
+ if(!colors.has(key)&&colors.size>=8){$("analysis").textContent="Use up to eight markers.";return}
+ if(Math.max(...rgb)-Math.min(...rgb)<80){$("analysis").textContent="Choose a more vivid color.";return}
+ colors.set(key,rgb)
+ resetReview()
+ if($("advance").checked)$("skip").click()
+ else render()
+}
+function marker(data,[r,g,b]){
+ const w=sample.width,h=sample.height,found=new Uint8Array(w*h)
+ for(let i=0,j=0;i<data.length;i+=4,j++){
+   const dr=data[i]-r,dg=data[i+1]-g,db=data[i+2]-b
+   if(dr*dr+dg*dg+db*db<58*58)found[j]=1
+ }
+ // A single compact connected patch can be accepted. Never average two patches.
+ let point
+ for(let i=0;i<found.length;i++){
+   if(!found[i])continue
+   const stack=[i]
+   found[i]=0
+   let x=0,y=0,n=0,l=w,t=h,right=0,bottom=0
+   while(stack.length){
+     const j=stack.pop(),u=j%w,v=Math.floor(j/w)
+     x+=u+.5;y+=v+.5;n++
+     l=Math.min(l,u);t=Math.min(t,v);right=Math.max(right,u);bottom=Math.max(bottom,v)
+     if(n>found.length*.025)return null
+     for(const k of [u?j-1:-1,u<w-1?j+1:-1,j-w,j+w]){
+       if(found[k]){found[k]=0;stack.push(k)}
+     }
+   }
+   if(n<5)continue
+   if(point||!l||!t||right===w-1||bottom===h-1||n<.45*(right-l+1)*(bottom-t+1))return null
+   point=[+(x/n/w).toFixed(6),+(y/n/h).toFixed(6),1]
+ }
+ return point
+}
+function showReview(){
+ const key=names[selected],picking=$("picker").checked
+ $("track").hidden=!ready
+ $("scan").disabled=!colors.size||!editable()
+ $("forget").disabled=!colors.has(key)
+ if(picking&&editable()){
+   $("target").textContent="Pick color for "+key
+   $("status").textContent="Click the center of the sticker. Turn off Pick colors to mark points by hand."
+ }
+ for(const [i,{node}] of buttons.entries()){
+   const c=colors.get(names[i])
+   node.style.borderRight=c?"8px solid rgb("+c.join(",")+")":""
+ }
+ $("issues").hidden=!review.length||!colors.has(key)
+ if($("issues").hidden)return
+ const missing=review.filter(row=>!Object.hasOwn(row.joints,key)&&!row.unclear.includes(key))
+ const unclear=review.filter(row=>row.unclear.includes(key))
+ $("counts").textContent=key+" at scan · "+missing.length+" missing · "+unclear.length+" ambiguous"
+ for(const [id,list] of [["gap",missing],["unsure",unclear]]){
+   $(id).disabled=!list.length
+   $(id).onclick=()=>seek((list.find(r=>r.ms>time)||list[0]).ms)
+ }
+}
+$("forget").onclick=()=>{colors.delete(names[selected]);resetReview();render()}
+$("picker").onchange=render
+$("track").ontoggle=()=>{if(!$("track").open){$("picker").checked=false;render()}}
+$("stop").onclick=()=>$("scanning").close()
+$("scan").onclick=async()=>{
+ if(!editable())return
+ resetReview()
+ const start=time,dialog=$("scanning"),progress=$("progress"),rows=[]
+ $("picker").checked=false
+ busy=true
+ progress.max=Math.min(450,Math.floor((last+.5)*30/1000)+1)
+ progress.value=0
+ dialog.showModal()
+ try{
+   for(let i=0;i<progress.max;i++){
+     const ms=Math.round(i*1000/30)
+     await new Promise((resolve,reject)=>{
+       const end=()=>{clearTimeout(timer);video.removeEventListener("seeked",end);editable()?resolve():reject()}
+       const timer=setTimeout(()=>{video.removeEventListener("seeked",end);reject()},3000)
+       video.addEventListener("seeked",end)
+       // Seek inside the requested millisecond, away from frame boundaries.
+       video.currentTime=Math.min((ms+.5)/1000,video.duration-.000001)
+     })
+     if(!dialog.open)return
+     const data=pixels(),joints={},unclear=[]
+     for(const [name,rgb] of colors){
+       const point=marker(data,rgb)
+       if(point)joints[name]=point
+       else if(point===null)unclear.push(name)
+     }
+     rows.push({ms,joints,unclear})
+     progress.value=i+1
+   }
+   review=rows
+   const count=rows.filter(row=>Object.keys(row.joints).length).length
+   $("analysis").textContent=count+" of "+rows.length+" samples have points. Adding skips all occupied input ticks. Undo removes the batch."
+   $("apply").hidden=!count
+ }catch{
+   $("analysis").textContent="Scan interrupted. Try a shorter clip or mark points manually."
+ }finally{
+   dialog.close()
+   busy=false
+   seek(start)
+ }
+}
+$("apply").onclick=()=>{
+ const locked=new Set(times.map(tick)),added=[]
+ for(const {ms,joints} of review){
+   if(!locked.has(tick(ms))&&Object.keys(joints).length){marks.set(ms,joints);added.push(ms)}
+ }
+ if(added.length){changes.push({time,selected,added});dirty=true;saved()}
+ $("analysis").textContent="Added "+added.length+" new samples. Existing input ticks were skipped."
+ $("apply").hidden=true
 }
 saved()
 </script>

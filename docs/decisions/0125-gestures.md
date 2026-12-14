@@ -27,3 +27,11 @@ The browser needs a supported video with a known duration. Requested times can s
 # Open projects/mark/index.html, choose a local video, mark poses and export poses.json.
 ./auteur gestures projects/motion-garden ~/Downloads/poses.json --case orchid --out projects/from-video
 ```
+
+## Optional color markers
+
+Provisional, chosen unattended. Use local browser decoding to find up to eight bright, distinct marker colors on one person or prop. The page seeks at 30 samples per second for up to 15 seconds, bounded by the recording length. It samples a canvas at most 384 pixels on its longest side. It accepts a single compact interior region near the chosen RGB color and rejects competing patches, very small or large regions and cropped edges. Missing and ambiguous markers stay absent. Scan time is independent of play speed. Add samples explicitly. Skip all previously annotated input ticks and undo a scan as a batch.
+
+A matching region receives confidence 1, the same as a manual click. This is a threshold decision. It does not estimate the probability that the marker belongs to a joint. A similar color elsewhere in the scene can produce a false match if the original disappears. Review the coordinates and use the gesture inspector to check timing. Browser seeks are approximate and the detector has no temporal identity, depth or body model.
+
+[Calibration exercise](../../games/moonwell/README.md#drive-the-cards-from-a-video).

@@ -55,7 +55,7 @@ The [project guide](authoring/AGENT.md) describes the commands available locally
 
 - **Trace a moment back to its source.** Use `trace` to find when a sound played, `requests` to identify the rule that issued it, and `source` to open the definition. Timeline cues carry their own file and line.
 - **[Listen to a change](docs/decisions/0128-soundcheck.md).** Replay a warning in context. Switch between the full soundtrack and the same scene with the warning muted. An agent can request the exact timing and levels, or a few seconds of stereo audio.
-- **[Gesture input](docs/decisions/0125-gestures.md).** Map time-stamped joint positions to ordinary controller actions. Inspect confidence, missed samples and the exact input tick of each press. Mark joints on a local video in the browser or import existing pose data.
+- **[Gesture input](docs/decisions/0125-gestures.md).** Map time-stamped joint positions to ordinary controller actions. Inspect confidence, missed samples and the exact input tick of each press. Mark joints on local footage, try [color tracking](games/moonwell/README.md#drive-the-cards-from-a-video) or import existing pose data.
 - **Planned · Motion capture.** Extract a performance from video, fit it to a character rig, edit keyframes by hand and check foot contacts against the audio.
 - **Shared visual editing.** The top-down scene editor and timeline export the same change files an agent can write. The engine checks source values, validates the change and returns an undo token. The review player lets a director pin a note to a picture and compare both soundtracks.
 

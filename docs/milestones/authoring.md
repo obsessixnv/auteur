@@ -331,3 +331,9 @@ The first two keyboard sessions exposed the hold behavior and a confusing refill
 The third player won by one and the fourth by eight. Each verified 1,321 states. The fourth understood the score difference, heat and permanent pit upgrade. Draw order, Blue's timing and the Nitro stall still took interpretation. This is a draft for human review.
 
 The two deck tests passed on the revised source. The eight packaged races reproduced all 7,518 states and 5,169 states after checkpoint resumes. The extracted Linux ZIP ran for 115 ticks without development tools. The one-point change to Nitro still broke four routes and the photo-finish project check.
+
+### From six marker colors to 13 decisions
+
+The [optional marker scan](../decisions/0125-gestures.md#optional-color-markers) sampled a synthetic 12-second Moonwell video in Chromium. Six color picks yielded 156 joint points over 78 of the 360 sample times. The 805 input ticks matched the handwritten fixture's controls byte for byte, including all 13 presses. The verified replay won with 302 points. Five gesture tests passed.
+
+The conflict clip exposed three ambiguous left wrist samples. A matching distractor at 1,000 ms was accepted when the original disappeared. Cancellation, preserving a previously annotated tick, undo and manual correction passed. These are calibration results. Live motion, changing light, camera timing, occlusion handling and skeleton fitting remain open.

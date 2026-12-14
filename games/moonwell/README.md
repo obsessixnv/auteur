@@ -42,3 +42,29 @@ The world differs immediately because the card definition changed. Decision 11 i
 The generator calls the public empty template and extension commands. The draw pile, hand and draft state live in named world values. The deck extension cycles cards and computes their effects. The main rule implements the garden, sound cues, keyboard and pointer input. Static models turn in 3D without any collision-driven gameplay. The print and music recipes use the standard library and the existing glTF writer. Run `python3 -B -m unittest -v games.moonwell.test_game` to regenerate the project and run the balance experiment.
 
 This is a fixed opening deck and a single round. The tests exercise rules, presentation and recovery. Replay variety, difficulty and visual appeal remain player questions.
+
+## Drive the cards from a video
+
+For a repeatable first test, use a synthetic WebM with six colored dots. The generator needs FFmpeg with libvpx-vp9. Use a fresh project and new output paths.
+
+```sh
+python3 -B games/moonwell/make.py projects/video-garden
+python3 -B games/moonwell/markers.py projects/dots.webm
+./auteur annotate projects/video-garden authoring/gestures/moonwell.json --case orchid --out projects/mark-dots
+```
+
+Open projects/mark-dots/index.html, choose dots.webm, expand **Track colored markers** and enable **Pick colors**. Type the time in milliseconds and use Go. Select the named joint before clicking the center of each dot.
+
+| Time | Left dot | Right dot |
+| --- | --- | --- |
+| 800 ms | left_wrist | left_shoulder |
+| 1700 ms | left_knee | right_knee |
+| 2600 ms | right_shoulder | right_wrist |
+
+Click **Scan**, then **Add samples**. Step through the results and export poses.json. Existing input ticks are protected. Undo removes the batch. To work manually, leave the color picker off and mark each position yourself.
+
+```sh
+./auteur gestures projects/video-garden ~/Downloads/poses.json --case orchid --out projects/inspect-dots
+```
+
+Open projects/inspect-dots/index.html. On the reference run the 13 presses won with 302 points. Compare with [the input fixture](../../authoring/gestures/moonwell.json). Different decoders can shift a sample. The tracker sees colors, so check that nothing else in the video looks like a marker. Generate a second clip with `--conflict` to try missing markers and a distractor near one second.
