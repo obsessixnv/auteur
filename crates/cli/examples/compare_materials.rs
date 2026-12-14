@@ -60,17 +60,26 @@ fn trial(r: &mut Renderer, c: Case) -> Result<bool> {
         let maps = m.material.as_mut().unwrap();
         match i {
             0 => {
-                for p in maps.colour.rgba.as_chunks_mut::<4>().0 {
+                for p in std::sync::Arc::make_mut(&mut maps.colour.rgba)
+                    .as_chunks_mut::<4>()
+                    .0
+                {
                     p[..3].fill(200)
                 }
             }
             1 => {
-                for p in maps.normal.rgba.as_chunks_mut::<4>().0 {
+                for p in std::sync::Arc::make_mut(&mut maps.normal.rgba)
+                    .as_chunks_mut::<4>()
+                    .0
+                {
                     p[..3].copy_from_slice(&[128, 128, 255]);
                 }
             }
             _ => {
-                for p in maps.roughness.rgba.as_chunks_mut::<4>().0 {
+                for p in std::sync::Arc::make_mut(&mut maps.roughness.rgba)
+                    .as_chunks_mut::<4>()
+                    .0
+                {
                     p[1] = 255
                 }
             }

@@ -37,17 +37,33 @@ struct Maps {
     roughness: Handle<Image>,
 }
 
+// Keep only this batch alive. The same source bytes can require distinct
+// colour spaces, mip filters or dimensions. Dyed skins have a separate cache.
+type Uploads = BTreeMap<(Map, bool, u32, u32, std::sync::Arc<[u8]>), Handle<Image>>;
+
 impl Maps {
+    #[cfg(test)]
     fn new(world: &mut World, surface: &Surface) -> Self {
-        Self::load(world, surface, surface.colour.rgba.clone(), None)
+        Self::load(world, surface, None, None, &mut Uploads::new())
     }
 
-    // Skin variants share the normal and finish textures. Upload just the
-    // new base colour when another coat uses the same source material.
-    fn load(world: &mut World, surface: &Surface, colour: Vec<u8>, shared: Option<&Self>) -> Self {
+    fn load(
+        world: &mut World,
+        surface: &Surface,
+        colour: Option<Vec<u8>>,
+        shared: Option<&Self>,
+        uploads: &mut Uploads,
+    ) -> Self {
         let physical = style::pbr(world).is_some();
         let mut images = world.resource_mut::<Assets<Image>>();
-        let mut upload = |map: &Texture, kind: Map, data| {
+        let mut upload = |map: &Texture, kind: Map, override_pixels: Option<Vec<u8>>| {
+            let mips = physical && !map.base_level_only;
+            let key = (kind, mips, map.width, map.height, map.rgba.clone());
+            let cache = override_pixels.is_none();
+            if cache && let Some(image) = uploads.get(&key) {
+                return image.clone();
+            }
+            let data = override_pixels.unwrap_or_else(|| map.rgba.to_vec());
             let mut image = Image::new(
                 Extent3d {
                     width: map.width,
@@ -62,7 +78,7 @@ impl Maps {
                 },
                 RenderAssetUsages::RENDER_WORLD,
             );
-            if physical && !map.base_level_only {
+            if mips {
                 kind.add_mips(&mut image);
             }
             // glTF defaults to repeat on both axes, including across UV seams.
@@ -71,22 +87,20 @@ impl Maps {
                 address_mode_v: ImageAddressMode::Repeat,
                 ..ImageSamplerDescriptor::linear()
             });
-            images.add(image)
+            let handle = images.add(image);
+            if cache {
+                uploads.insert(key, handle.clone());
+            }
+            handle
         };
         Self {
             colour: upload(&surface.colour, Map::Colour, colour),
             normal: shared.map_or_else(
-                || upload(&surface.normal, Map::Normal, surface.normal.rgba.clone()),
+                || upload(&surface.normal, Map::Normal, None),
                 |m| m.normal.clone(),
             ),
             roughness: shared.map_or_else(
-                || {
-                    upload(
-                        &surface.roughness,
-                        Map::Finish,
-                        surface.roughness.rgba.clone(),
-                    )
-                },
+                || upload(&surface.roughness, Map::Finish, None),
                 |m| m.roughness.clone(),
             ),
         }
@@ -125,7 +139,7 @@ impl Coats {
     ) -> Handle<StandardMaterial> {
         let key = dye.map(|c| c.map(f32::to_bits));
         if !self.0.contains_key(&key) {
-            let mut pixels = surface.colour.rgba.clone();
+            let mut pixels = surface.colour.rgba.to_vec();
             if let Some(rgb) = dye {
                 for (p, mask) in pixels
                     .as_chunks_mut::<4>()
@@ -144,7 +158,13 @@ impl Coats {
                     }
                 }
             }
-            let maps = Maps::load(world, surface, pixels, self.0.values().next());
+            let maps = Maps::load(
+                world,
+                surface,
+                Some(pixels),
+                self.0.values().next(),
+                &mut Uploads::new(),
+            );
             self.0.insert(key, maps);
         }
         let mut paint = style::material([1.; 3], roughness);
@@ -157,6 +177,7 @@ impl Coats {
 pub(super) struct Batch {
     meshes: BTreeMap<Geometry, Handle<Mesh>>,
     maps: BTreeMap<u64, Maps>,
+    uploads: Uploads,
     finishes: BTreeMap<(Option<u64>, [u32; 4]), Handle<StandardMaterial>>,
 }
 
@@ -196,7 +217,9 @@ impl Batch {
                 if let Some((revision, surface)) = surface {
                     self.maps
                         .entry(revision)
-                        .or_insert_with(|| Maps::new(world, surface))
+                        .or_insert_with(|| {
+                            Maps::load(world, surface, None, None, &mut self.uploads)
+                        })
                         .apply(&mut paint, surface, style::pbr(world).is_some());
                 }
                 world.resource_mut::<Assets<StandardMaterial>>().add(paint)
@@ -266,13 +289,35 @@ mod tests {
             let size = image.texture_descriptor.size;
             assert_eq!((size.width, size.height), (map.width, map.height));
             assert_eq!(image.texture_descriptor.format, format);
-            assert_eq!(image.data.as_ref().unwrap(), &map.rgba);
+            assert_eq!(image.data.as_deref().unwrap(), map.rgba.as_ref());
             let ImageSampler::Descriptor(sampler) = &image.sampler else {
                 panic!("default sampler clamps instead of repeating");
             };
             assert_eq!(sampler.address_mode_u, ImageAddressMode::Repeat);
             assert_eq!(sampler.address_mode_v, ImageAddressMode::Repeat);
         }
+    }
+
+    #[test]
+    fn upload_keys_use_pixels_role_and_dimensions_across_models() {
+        let mut world = World::new();
+        world.init_resource::<Assets<Image>>();
+        let mut uploads = Uploads::new();
+        let mut surface = swatch(1).material.unwrap();
+        surface.normal = surface.colour.clone();
+        let a = Maps::load(&mut world, &surface, None, None, &mut uploads);
+        assert_ne!(a.colour, a.normal);
+        surface.colour.rgba = surface.colour.rgba.to_vec().into();
+        surface.tint = [0.2; 3];
+        let b = Maps::load(&mut world, &surface, None, None, &mut uploads);
+        assert_eq!(a.colour, b.colour);
+        assert_eq!(uploads.len(), 3);
+        surface.colour.width = 1;
+        surface.colour.height = 2;
+        let c = Maps::load(&mut world, &surface, None, None, &mut uploads);
+        assert_ne!(a.colour, c.colour);
+        assert_eq!(a.roughness, c.roughness);
+        assert_eq!(uploads.len(), 4);
     }
 
     #[test]
@@ -369,7 +414,7 @@ mod tests {
         // Change just the colour map. The path and all world fields stay put.
         let replacement = std::sync::Arc::make_mut(scene.models.get_mut(&1).unwrap());
         replacement.revision = 100;
-        replacement.material.as_mut().unwrap().colour.rgba[0] ^= 255;
+        std::sync::Arc::make_mut(&mut replacement.material.as_mut().unwrap().colour.rgba)[0] ^= 255;
         place(&mut stage, &mut world, &scene);
         assert!(world.get::<Mesh3d>(old[&1].0).is_none());
         assert_eq!(stage.drawn[&2].0, old[&2].0);

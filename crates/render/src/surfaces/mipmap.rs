@@ -6,7 +6,7 @@ use bevy::{
 };
 use std::sync::LazyLock;
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub(super) enum Map {
     Colour,
     Normal,

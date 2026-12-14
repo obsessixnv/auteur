@@ -171,16 +171,16 @@ world.complete",
     }
     let material = model.material.as_ref().unwrap();
     assert_eq!(
-        material.colour.rgba,
+        material.colour.rgba.as_ref(),
         [
             231, 15, 60, 255, 12, 97, 33, 255, 72, 131, 215, 255, 83, 91, 67, 255
         ]
     );
     assert_eq!(
-        material.normal.rgba,
+        material.normal.rgba.as_ref(),
         [128, 128, 255, 255, 200, 128, 232, 255]
     );
-    assert_eq!(material.roughness.rgba, [9, 134, 212, 255]);
+    assert_eq!(material.roughness.rgba.as_ref(), [9, 134, 212, 255]);
     assert_eq!(material.tint, [1., 0.5, 0.25]);
     assert_eq!(
         (material.roughness_factor, material.metallic_factor),
@@ -560,7 +560,7 @@ fn omitted_factors_leave_the_maps_at_full_strength() {
     assert_eq!(paint.tint, [1.; 3]);
     assert_eq!((paint.roughness_factor, paint.metallic_factor), (1., 1.));
     assert_eq!((paint.colour.width, paint.colour.height), (4096, 1));
-    assert_eq!(paint.colour.rgba, [89, 89, 89, 255].repeat(4096));
+    assert_eq!(paint.colour.rgba.as_ref(), [89, 89, 89, 255].repeat(4096));
 }
 
 #[test]
@@ -596,4 +596,43 @@ fn explicit_linear_minification_applies_only_to_the_maps_that_request_it() {
         assert_eq!(Kernel::new(&world.scene).state_hash(), hash);
     }
     assert_eq!(revisions.len(), 64);
+}
+
+#[test]
+fn shared_images_still_check_references_samplers_and_replacements() {
+    use std::sync::Arc;
+    let mut flag = Flag::new("shared");
+    let path = flag.file();
+    let load = || store::package::load_with_files(&path).unwrap();
+    let first = store::model::sharing_textures(|| {
+        let (original, names) = load();
+        let texture = &original.models[&1].material.as_ref().unwrap().colour;
+        assert!(!texture.base_level_only);
+        flag.data["samplers"][0]["minFilter"] = json!(9729);
+        flag.write();
+        let (second, repeated) = store::model::sharing_textures(load);
+        let other = &second.models[&1].material.as_ref().unwrap().colour;
+        assert_eq!(names, repeated);
+        assert!(other.base_level_only);
+        assert!(Arc::ptr_eq(&texture.rgba, &other.rgba));
+
+        let external = flag.dir.join("art/flag.png");
+        fs::write(&external, b"broken").unwrap();
+        assert!(store::package::load_with_files(&path).is_err());
+        let mut changed = COLOUR;
+        changed[11] += 1;
+        fs::write(&external, png(2, 2, ColorType::Rgb, &changed)).unwrap();
+        let (repainted, _) = load();
+        assert_ne!(second.models[&1].revision, repainted.models[&1].revision);
+        assert_ne!(
+            texture.rgba,
+            repainted.models[&1].material.as_ref().unwrap().colour.rgba
+        );
+        fs::write(&external, png(2, 2, ColorType::Rgb, &COLOUR)).unwrap();
+        texture.rgba.clone()
+    });
+    let (fresh, _) = store::model::sharing_textures(load);
+    let next = &fresh.models[&1].material.as_ref().unwrap().colour.rgba;
+    assert_eq!(&first, next);
+    assert!(!Arc::ptr_eq(&first, next));
 }

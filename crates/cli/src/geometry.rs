@@ -78,7 +78,7 @@ fn encode(world: &store::World) -> Result<Vec<u8>> {
             out.extend(i.to_le_bytes());
         }
         if let Some(t) = tex {
-            out.extend(&t.rgba);
+            out.extend_from_slice(&t.rgba);
         }
     }
     Ok(out)

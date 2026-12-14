@@ -203,7 +203,7 @@ fn the_model_follows_twenty_motor_inputs_at_each_of_three_hip_widths() {
                     let paint = material(&stage, entity);
                     assert_eq!(
                         pixels(&stage, &paint.base_color_texture),
-                        original.colour.rgba
+                        original.colour.rgba.as_ref()
                     );
                     assert_eq!(paint.perceptual_roughness, original.roughness_factor);
                 }
@@ -230,10 +230,13 @@ fn multiplayer_shares_the_textures_except_for_the_masked_coat() {
     assert!(rig.tint);
     let skin = rig.mesh.material.as_ref().unwrap();
     let first = material(&stage, layer.0[&1010].mesh);
-    assert_eq!(pixels(&stage, &first.normal_map_texture), skin.normal.rgba);
+    assert_eq!(
+        pixels(&stage, &first.normal_map_texture),
+        skin.normal.rgba.as_ref()
+    );
     assert_eq!(
         pixels(&stage, &first.metallic_roughness_texture),
-        skin.roughness.rgba
+        skin.roughness.rgba.as_ref()
     );
     let mut examples = BTreeSet::new();
     for (&id, f) in &layer.0 {
@@ -302,7 +305,7 @@ fn twenty_changes_at_the_same_path_drop_only_the_affected_binding() {
         for map in [&mut s.colour, &mut s.normal, &mut s.roughness] {
             map.width = 1;
             map.height = 1;
-            map.rgba = vec![89, 173, seed, 255];
+            map.rgba = [89, 173, seed, 255].into();
         }
         let covered = layer.draw(&mut stage, &bodies, &Looks::from(&source));
         assert_eq!(covered.len(), 52);

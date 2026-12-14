@@ -130,3 +130,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0123](0123-coop-steering.md) | Coordinate footsteps around a physical obstacle in a copy of Relay. |
 | [0124](0124-film-writer.md) | Overlap one picture save with the next draw and propagate write failures. |
 | [0125](0125-gestures.md) | Convert timestamped 2D joint observations to verified game input without a camera or provider at runtime. |
+| [0126](0126-shared-textures.md) | Reuse validated worlds, decoded PNG pixels and identical texture uploads during campaign loading. |

@@ -6,11 +6,61 @@ use super::{
 };
 use kernel::{Fnv64, Result};
 use rmcp::serde_json::Value;
-use std::{io::Cursor, path::Path};
+use std::{cell::RefCell, collections::BTreeMap, io::Cursor, path::Path};
 
 const MAX_SIDE: u32 = 4096;
 const MAX_PIXELS: u64 = 4 * 1024 * 1024;
 const MAX_RGBA: usize = 4 * MAX_PIXELS as usize;
+
+// A campaign may use the same few images in hundreds of different meshes.
+// Check paths, lengths, revisions, sampler and normal validity for each use.
+// Share only the decoded pixels of an exact match, scoped to this synchronous
+// import. Bound retained PNG keys independently of the world's own assets.
+#[derive(Default)]
+struct Images {
+    sources: BTreeMap<Vec<u8>, Texture>,
+    bytes: usize,
+}
+
+thread_local! {
+    static IMAGES: RefCell<Option<Images>> = const { RefCell::new(None) };
+}
+
+/// Share exact PNG decodes across worlds loaded in the same import.
+pub fn sharing_textures<T>(load: impl FnOnce() -> T) -> T {
+    if IMAGES.with_borrow(Option::is_some) {
+        return load();
+    }
+    struct Scope;
+    impl Drop for Scope {
+        fn drop(&mut self) {
+            IMAGES.take();
+        }
+    }
+    IMAGES.set(Some(Images::default()));
+    let _scope = Scope;
+    load()
+}
+
+fn image(source: &[u8], base_level_only: bool) -> Result<Texture> {
+    IMAGES.with_borrow_mut(|current| {
+        let Some(images) = current else {
+            return decode(source, base_level_only);
+        };
+        if let Some(texture) = images.sources.get(source) {
+            return Ok(Texture {
+                base_level_only,
+                ..texture.clone()
+            });
+        }
+        let texture = decode(source, base_level_only)?;
+        if images.bytes + source.len() <= 64 * 1024 * 1024 && images.sources.len() < 4096 {
+            images.bytes += source.len();
+            images.sources.insert(source.to_vec(), texture.clone());
+        }
+        Ok(texture)
+    })
+}
 
 fn decode(source: &[u8], base_level_only: bool) -> Result<Texture> {
     let mut decoder = png::Decoder::new_with_limits(
@@ -62,7 +112,7 @@ fn decode(source: &[u8], base_level_only: bool) -> Result<Texture> {
     Ok(Texture {
         width,
         height,
-        rgba,
+        rgba: rgba.into(),
         base_level_only,
     })
 }
@@ -183,7 +233,7 @@ impl Sources<'_> {
         };
         let (bytes, base_level_only) = get().map_err(|e| format!("{name} map: {e}"))?;
         let image =
-            decode(&bytes, base_level_only).map_err(|e| format!("{name} map: invalid PNG: {e}"))?;
+            image(&bytes, base_level_only).map_err(|e| format!("{name} map: invalid PNG: {e}"))?;
         self.revision.write_u64(bytes.len() as u64);
         self.revision.write(&bytes);
         Ok(image)

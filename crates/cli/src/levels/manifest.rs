@@ -108,8 +108,7 @@ impl Manifest {
             sounds: Sounds::new(),
             files: BTreeSet::from([file]),
         };
-        manifest
-            .parse(&root, first, &text)
+        store::model::sharing_textures(|| manifest.parse(&root, first, &text))
             .map_err(|e| format!("{}: {e}", levels_path.display()))?;
         Ok(manifest)
     }

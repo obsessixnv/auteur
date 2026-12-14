@@ -11,6 +11,7 @@ mod reduce;
 mod surface;
 pub use gltf::rig::{Clip, Rig, load_rig, porter};
 pub use provider::{Built, rebuild};
+pub use surface::sharing_textures;
 
 use crate::asset;
 use kernel::{Fnv64, Result};
@@ -29,7 +30,7 @@ pub type Models = BTreeMap<u64, Arc<Model>>;
 pub struct Texture {
     pub width: u32,
     pub height: u32,
-    pub rgba: Vec<u8>,
+    pub rgba: Arc<[u8]>,
     /// An explicit glTF LINEAR minFilter requests the original level only.
     pub base_level_only: bool,
 }

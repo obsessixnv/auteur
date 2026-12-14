@@ -279,3 +279,11 @@ A one-tick campaign probe found eight world opens across four world files. The m
 ### Slipstream
 
 [Drive and change a card](../../games/deck/README.md). Two tests covered eight races and the Nitro edit. The preview changed at 326 before racing values diverged at 645. Aligned play detected the same decisions with up to 513 ticks of timing difference. The audit covered 52 referenced files without an issue. The game used the experimental Linux release `0ed0d8f501ac`. Eight relocated game recordings matched all 7,518 states and 5,169 states after resume. The extracted build launched for 115 ticks without development tools. A 1280×720 capture of photo won 101 and averaged 25.5 ms over 981 pictures on the RTX 3060. The worst picture including startup took 1,935.3 ms. Director review is open.
+
+### Shared pixels
+
+[Texture lifetimes](../decisions/0126-shared-textures.md). Two one-tick Clocktower launches after sharing decodes took 2.842 and 2.891 CPU seconds, including startup. Peak RSS was 200.3 and 200.0 MiB, down from 662.4 and 662.2 MiB on the original. All hashes matched. For pictures 130–154 of solo at 960×540, peak process RSS dropped from 1,366–1,367 MiB to 900 MiB after sharing decoded pixels and 616–623 MiB after sharing uploads as well. This measures process memory. GPU memory was not measured. All five runs reproduced the same 25 PNG files, WAV, MP4 and hashes. The short capture cannot establish sustained frame rate. Five packaging, 15 texture and 65 renderer unit tests passed on local experiments. The first renderer run lacked the Sundae fixture in its isolated copy. Restoring that fixture resolved all three failures.
+
+### Two minutes across the campaign
+
+The initial writer experiment `0ed0d8f501ac` filmed a Clocktower performance with the full opening, three failed lifts, recovery and the bell duet. A separate headless run matched all 7,200 states and the 160-point win. Video and audio lasted 120 seconds each. At 960×540 on the RTX 3060, native capture reported 51.0 ms mean and 10,486.2 ms worst. End-to-end time with startup and FFmpeg was 460.221 seconds at low process priority under concurrent work. The sample missed the 40 ms budget. This is a scripted recording. Real play duration remains unmeasured.

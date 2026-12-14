@@ -82,7 +82,7 @@ fn texture(width: u32, height: u32, mut seed: u32, normal: bool) -> Texture {
     Texture {
         width,
         height,
-        rgba,
+        rgba: rgba.into(),
         base_level_only: false,
     }
 }
@@ -133,7 +133,7 @@ fn check(surface: &Surface, mode: RenderMode) -> (usize, u8) {
         assert!(sampler.lod_max_clamp >= (desc.mip_level_count - 1) as f32);
         let bytes = image.data.as_ref().unwrap();
         let (base, mut mips) = bytes.split_at(map.rgba.len());
-        assert_eq!(base, map.rgba);
+        assert_eq!(base, map.rgba.as_ref());
         let mut count = 1;
         if mode != RenderMode::Judge && !map.base_level_only {
             while w > 1 || h > 1 {
@@ -233,8 +233,8 @@ fn unequal_map_sizes_and_linear_overrides_are_independent() {
 #[test]
 fn black_white_opposed_normals_and_mixed_polish_have_different_midpoints() {
     let mut surface = sample(2, 1, 86902);
-    surface.colour.rgba = vec![0, 0, 0, 255, 255, 255, 255, 255];
-    surface.normal.rgba = vec![255, 128, 128, 255, 0, 127, 128, 255];
+    surface.colour.rgba = [0, 0, 0, 255, 255, 255, 255, 255].into();
+    surface.normal.rgba = [255, 128, 128, 255, 0, 127, 128, 255].into();
     surface.roughness.rgba = surface.colour.rgba.clone();
     let mut world = World::new();
     world.insert_resource(RenderMode::Pbr(Default::default()));
