@@ -187,3 +187,9 @@ The two 960×540 films covered pictures 623–943. Only inputs 738 and 739 diffe
 ### An opening changes length
 
 [Retiming](../../authoring/AGENT.md#retime-an-existing-take) was tested by holding Counterstep's opening 90 ticks longer. The exit moved from 660 to 750. The old controls never completed the yard. The proposed 3,910-tick recording completed all three exits, scored 160 and matched the original final hash. A small fixture repeated a held input across a later transition and an earlier one, preserved a second player's press and refused to discard a change. The project MCP and CLI responses matched.
+
+### Test a camera revision
+
+[Camera check](../../authoring/AGENT.md#check-the-camera). A Clocktower test changed only the freight camera angle. In pictures 80–320 the old view put post 8181 between the camera and the center of the dial in 23 of 241 observations, pictures 227–249. The revised shot had zero blocked or offscreen samples. A native comparison confirmed the occlusion at 238. All 91 rendered pictures differed and every state hash matched. The stereo output changed from the first audio sample. Both 960×540 films exceeded the 40 ms mean budget at 80.2 and 85.1 ms with startup included.
+
+A separate fixture moved a static blocker and then the target. CLI and MCP agreed on four blocked, three clear and four offscreen pictures. A center ray can miss a partially hidden object. Keep inspecting the film.

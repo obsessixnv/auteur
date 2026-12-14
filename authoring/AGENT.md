@@ -27,6 +27,12 @@ The first command returns the measured pose, authored record when present, touch
 
 The second opens the same observation in a standalone read-only 3D replay. Scrub or step back one picture at a time. Drag to orbit and click Follow camera to return to the recorded lens in a 16∶9 frame. Radius is 0–120 pictures per side, limited to a single visit to one level. The inspector compares the recorded coordinates with the original field. Both commands replay and check against the ordinary trace. They include rule-driven poses of static objects. Cue names identify onsets. Use a film for the soundtrack, player interface and final rendering.
 
+## Check the camera
+
+Use `./game sightline --case swerve --at 200 --radius 120 --body 4` to check the parcel in Switchyard. Project MCP accepts the same integer fields. Coordinates run from zero to one across and down a 16∶9 picture. The result groups consecutive pictures where the center is outside the frame, blocked by a particular collider or clear. The tool uses authored box, sphere and capsule dimensions, including fitted shapes, and recorded positions and rotations. Choose a smaller radius in large levels.
+
+Inspect a rendered picture on both sides of any obstruction. A collider can differ from a visible mesh. A clear center leaves open the possibility of a blocked face, cropped silhouette or obscuring UI. Avoid scenes that add or remove bodies at runtime.
+
 ## Find a moment
 
 `./game trace --case duo --event input:grab --values lower_at --body 4` shows input changes and measured body poses. Use `--event input:2:grab` for one player, `--event value:lower_at` for changes, `--event contact:4` for a contact beginning or ending, or `--event sound:stamp` for a cue. You can also use `exit`, `checkpoint`, `won`, `lost` or `subtitle`. Use `--at 721 --radius 2` instead of an event for a specific moment. Bound searches with `--start`, `--end` and `--limit`. Add `--baseline LABEL` to query saved sources and their own recording.

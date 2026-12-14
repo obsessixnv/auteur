@@ -23,3 +23,9 @@ Resolve each displayed speaker, line and ordered reply list using the script and
 Full reply coverage does not measure combinations. Rehearse up to 32 combinations using real one-tick navigation and the original confirmation, with a byte-identical control. Keep the written destination fixed at each varied node. Verify the entire observed answer sequence, raw inputs outside the intervention and the control's state and sound data. Expose a changed route even when it still wins. Different dialogue lengths or pointer navigation require separate recordings.
 
 Use the existing detailed recording to measure a dynamic body's path over up to 3,600 intervals. Track the highest and lowest coordinate so far per axis to find the largest subsequent fall and rise in one pass. A bounding box loses time order and the endpoints hide reversals. Keep exact picture numbers for follow-up. Reject cuts, resets, missing poses and unknown contact partners. Include the recording stamp and both endpoint hashes. These are sample-to-sample displacements, including any rule-driven jumps. Derive neither instantaneous velocity nor force from them.
+
+## Camera sightlines
+
+Use the verified spatial window and the fitted collision shapes exported by the native loader. Cast the 16∶9 camera's center-to-target segment in each collider's local space. Exclude the target and report the nearest hit, with its stable ID and model when present. Keep the screen coordinate and consecutive intervals so the author can inspect the right part of a clip.
+
+This is a low-cost warning for rigid scenes. It uses the authored collider as a proxy for the rendered object, can miss partial occlusion, and cannot see transparency, subtitles, effects or character deformation. Require the target's pose and reject unrecognised shapes. Confirm changes with rendered pictures. Limit requests to a single visit, 241 pictures and 500,000 body samples.

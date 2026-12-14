@@ -18,6 +18,7 @@ from .probe import probe
 from .sweep import sweep
 from .trace import trace
 from .motion import motion
+from .sightline import sightline
 from .spatial import moment
 from .story import branches
 from .takeover import takeover
@@ -53,6 +54,8 @@ TOOLS = {
                    ("baseline","case","at"), ()),
     "motion": ("Measure a recorded body's path, axis excursions and optional contact samples.",
                ("case","body","start","end"), ("baseline","contact")),
+    "sightline": ("Check the camera ray to a body center against recorded collider poses in a 16:9 shot.",
+                  ("case","body","at"), ("radius",)),
     "moment": ("Inspect actual body poses, contacts and camera on one replay picture.",
                ("case","at"), ("query","limit")),
     "scene": ("Inspect explicit body and camera positions and director locks in a stage.",
@@ -107,6 +110,8 @@ def operate(path, action, **args):
         return alternatives(project,**args)
     if action == "branches":
         return branches(project,**args)
+    if action == "sightline":
+        return sightline(project,**args)
     if action == "moment":
         return moment(project,**args)
     if action == "scene":
@@ -192,7 +197,7 @@ def parser():
         sub = command(action,desc)
         for key in required+optional:
             required_flag = key in {"alternatives":("answers",), "moment":("at",), "checkpoint":("at",),
-                                    "retime":("at",),
+                                    "retime":("at",), "sightline":("at","body"),
                                     "motion":("body","start","end"),
                                     "sweep":("start","end"), "align":("event","values")}.get(action,())
             flag = key in optional or key == "case" or required_flag

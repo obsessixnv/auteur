@@ -64,7 +64,7 @@ class Workflow(unittest.TestCase):
                         for i,(m,p) in enumerate(requests))
         replies = [json.loads(row)["result"] for row in self.run_cli("mcp",stdin=stdin).splitlines()]
         self.assertEqual({t["name"] for t in replies[1]["tools"]},
-                         {"inspect","check","compare","find","dependencies","trace","batch","tools","sweep","align","parameters","tune","probe","assets","scene","timeline","moment","motion","checkpoint","retime","branches","alternatives"})
+                         {"inspect","check","compare","find","dependencies","trace","batch","tools","sweep","align","parameters","tune","probe","assets","scene","timeline","moment","motion","checkpoint","retime","sightline","branches","alternatives"})
         info, check, compare = [json.loads(r["content"][0]["text"]) for r in replies[2:]]
         self.assertEqual(info,json.loads(self.run_cli("inspect")))
         self.assertTrue(check["passed"])
@@ -585,6 +585,50 @@ rule("special", w => {
         words.write_bytes(b"# New line\r\n"+updated)
         self.run_cli("undo",result["undo"])
         self.assertEqual(words.read_bytes(),b"# New line\r\n"+original)
+
+    def test_sightline(self):
+        from .sightline import hit, project
+        from math import sqrt
+        pose=[0,0,0,0,0,0,1]
+        self.assertAlmostEqual(hit((0,0,2),(0,0,-4),pose,1,(1,0,0)),.25)
+        self.assertAlmostEqual(hit((0,3,0),(0,-6,0),pose,2,(.5,2,0)),.25)
+        self.assertAlmostEqual(hit((0,0,2),(0,0,-4),pose,2,(.5,2,0)),.375)
+        self.assertIsNone(hit((1,0,2),(0,0,-4),pose,2,(.5,2,0)))
+        self.assertIsNone(hit((0,0,2),(0,0,-.5),pose,0,(1,1,1)))
+        rotated=[0,0,0,0,sqrt(.5),0,sqrt(.5)]
+        self.assertAlmostEqual(hit((0,0,2),(0,0,-4),rotated,0,(2,1,.5)),.25)
+        camera=dict(position=(0,0,4),target="0 0 0",fov=90)
+        self.assertIsNone(project(camera,(0,0,6)))
+        self.assertAlmostEqual(project(camera,(0,4,0))[1],0)
+        self.game = self.game.parent/"camera"
+        self.run_cli("new","--template","empty")
+        (self.game/"scene.world").write_text("""1.view 60
+1.position 0 0 5
+1.target 0 0 0
+2.body static
+2.shape box 1 1 1
+2.position 0 0 0
+3.body static
+3.shape box .8 1 .8
+3.position 0 0 3
+world.complete
+""")
+        (self.game/"rules/main.ts").write_text("""rule("look",w=>{
+  if(w.tick===3) w.body(3)!.place(8,0,3);
+  if(w.tick===6) w.body(2)!.place(12,0,0);
+});
+""")
+        args=["sightline","--case","smoke","--radius","5","--at","5","--body","2"]
+        result=json.loads(self.run_cli(*args))
+        self.assertEqual(result["counts"],dict(blocked=4,clear=3,outside=4))
+        self.assertEqual(result["spans"][0]["blocker"],"3")
+        self.assertEqual(result["at"]["screen"],[.5,.5])
+        self.assertEqual(result["at"]["status"],"clear")
+        self.run_cli(*args[:-1],"100",status=2)
+        request = dict(id=1,method="tools/call",jsonrpc="2.0",
+                       params=dict(name="sightline",arguments=dict(case="smoke",at=5,radius=5,body=2)))
+        reply = json.loads(self.run_cli("mcp",stdin=json.dumps(request)+"\n"))
+        self.assertEqual(result,json.loads(reply["result"]["content"][0]["text"]))
 
     def test_spatial_window(self):
         manifest=self.game/"auteur.json"

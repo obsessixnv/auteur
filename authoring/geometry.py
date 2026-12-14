@@ -13,7 +13,7 @@ from .trace import fingerprint
 BODY=struct.Struct("<QIII16f")
 
 
-def collect(data, blob):
+def collect(data, blob, *, include_meshes=True):
     require(len(blob)>=16 and blob[:8]==b"AUT3D001","Expected editor geometry version 1")
     count,models=struct.unpack_from("<II",blob,8)
     offset=16
@@ -38,20 +38,21 @@ def collect(data, blob):
         offset+=16
         end=offset+vertices*32+indices*4+width*height*4
         require(end<=len(blob),"Incomplete editor mesh")
-        meshes.append(dict(vertices=vertices,indices=indices,width=width,height=height,
+        if include_meshes:
+            meshes.append(dict(vertices=vertices,indices=indices,width=width,height=height,
                            deflate=b64encode(zlib.compress(blob[offset:end], 1)).decode("ascii")))
         offset=end
     require(offset==len(blob),"Unexpected editor data")
     return dict(meshes=meshes,implicit=hidden)
 
 
-def preview(game,data,files):
+def preview(game,data,files, *, meshes=True):
     binary=digest(game.engine)
     with tempfile.TemporaryDirectory() as work:
         path=Path(work)/"geometry.bin"
         subprocess.run([game.engine,"geometry",game.worlds[data["stage"]],"--out",path],
                        check=True,capture_output=True,text=True,timeout=120)
-        result=collect(data,path.read_bytes())
+        result=collect(data,path.read_bytes(),include_meshes=meshes)
         require(inventory(game.root)==files and digest(game.engine)==binary,
                 "Source or engine changed during scene export")
     return dict(**result,source=fingerprint(files),engine=binary)
