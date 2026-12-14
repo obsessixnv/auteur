@@ -63,18 +63,29 @@ function climbStride(w:World, treads=[2,3,4]){
       ? [w.value("lane"+i),w.value("foot"+i)] : [hip.x,hip.z]);
   let switchLeg=w.value("switch_leg");
   if(commit){
-    const advancing=held||w.value("request");
-    // When a restart follows a long stop on the slope, the soles may
-    // have crept. Plan from the measured stance, keeping the ramp edges.
-    if(advancing && history[0][1]===history[3][1] &&
+    const request=held||w.value("request");
+    // A closure was booked on the previous transfer. The rear leg
+    // is still in the air as the next transfer is chosen. Receive its
+    // load before launching again, including a buffered short tap.
+    const closing=history[0][1]===history[1][1] && history[1][1]!==history[2][1];
+    const advancing=request&&!closing;
+    // Restart from both soles with the same supporting leg as before
+    // the pause. The lateral impulse from changing feet too early
+    // amplifies over the next two strides, especially on the slope.
+    if(advancing && history[0][1]===history[2][1] &&
        history[0][1]>boards[1].start.z && history[0][1]<boards[2].start.z){
       const shoe=(foot:Body)=>minus(foot.position,rotate(foot.rotation,v(0,.045,0)));
       const left=shoe(w.body(22)!),right=shoe(w.body(32)!);
       const middle=along(left,right,.5);
-      // Start on the higher supporting foot. The lower shoe moves first.
-      switchLeg=(newest+Number(right.z>left.z))%2;
+      const previous=history.findIndex(stone=>stone[1]!==history[0][1]);
+      switchLeg=previous<0 ? (newest+Number(right.z>left.z))%2 :
+                          (switchLeg+previous-1)%2;
       w.set("switch_leg",switchLeg);
-      history.fill([middle.x,middle.z]);
+      // Share both components of the creep between the planned lane
+      // and the measured stance. Moving the whole lane sideways on a
+      // single transfer can pull the hip away from the loaded foot.
+      const centre=(actual:number,planned:number)=>actual+.5*cap(planned-actual,-.04,.04);
+      history.fill([centre(middle.x,history[0][0]),centre(middle.z,history[0][1])]);
     }
     const [x,z]=history[0];
     // Ease lateral motion back in over the first two uphill strides.
@@ -96,7 +107,7 @@ function climbStride(w:World, treads=[2,3,4]){
     w.set("pair_side",advancing?side:0);
     const across=lateral*w.value("side")*(restarting?w.value("turn_in"):1);
     history.unshift(advancing?[x+across,goal]:history[0]);
-    w.set("request",0);
+    w.set("request",Number(!!request&&closing));
   } else if(me.pressed("forward") || (me.pressed("throttle") && held)){
     // A brief tap must survive until the next opportunity to lift a foot.
     w.set("request",1);

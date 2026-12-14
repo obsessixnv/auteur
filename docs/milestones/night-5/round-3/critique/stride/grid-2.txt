@@ -1,0 +1,75 @@
+31 03/1 stop 986 down 560 z 1.43624 x 0.74981 sideways 0.77622 up -0.14696 trace 20ff05132287ee51 air_459 bad_564 left boards [2, 3] after 3..3 at 500.0 left_ramp_progress right boards [2, 3] after 3..3 at 512.0 right_ramp_progress didnt_finish fell anchor
+32 03/2 stop 1034 down None z 3.81712 x 0.00295 sideways 0.08016 up 0.94783 trace 1894ec6ac5a7328e pass
+33 03/3 stop 1082 down None z 3.81267 x -0.00434 sideways 0.09188 up 0.94783 trace 77cde4a50933bf76 pass
+34 03/4 stop 1130 down None z 3.81791 x 0.00508 sideways 0.08016 up 0.94783 trace b8b85eaee8c3f0d1 pass
+35 03/5 stop 1178 down None z 3.81281 x -0.00692 sideways 0.09180 up 0.94783 trace 0622301d1feafaf5 pass
+41 04/1 stop 986 down None z 3.81107 x -0.00374 sideways 0.08016 up 0.94797 trace 662fc2219770b071 pass
+42 04/2 stop 1034 down None z 3.81021 x 0.00445 sideways 0.08841 up 0.94797 trace 108ffe1694906054 pass
+43 04/3 stop 1082 down None z 3.81848 x -0.00683 sideways 0.08016 up 0.94797 trace 52dd068aedfb1c2e pass
+44 04/4 stop 1130 down None z 3.81459 x 0.00497 sideways 0.08820 up 0.94797 trace fd0b87cb935ce551 pass
+45 04/5 stop 1178 down None z 3.81316 x -0.00686 sideways 0.08016 up 0.94797 trace ba1895386cebb119 pass
+51 05/1 stop 986 down None z 3.81452 x -0.00161 sideways 0.09435 up 0.94797 trace 076b8ae7af2ac629 pass
+52 05/2 stop 1034 down None z 3.81157 x 0.00619 sideways 0.08029 up 0.94797 trace 54ba9d84dba9320f pass
+53 05/3 stop 1082 down None z 3.81841 x -0.00498 sideways 0.08160 up 0.94797 trace a738c274e484ead1 pass
+54 05/4 stop 1130 down None z 3.81259 x 0.00429 sideways 0.08016 up 0.94797 trace 392bf974a243cedb pass
+55 05/5 stop 1178 down None z 3.81617 x -0.00471 sideways 0.08168 up 0.94797 trace d6b684b0145fda00 pass
+61 06/1 stop 986 down None z 3.81296 x -0.00533 sideways 0.09421 up 0.94797 trace 19edf872af3cc21c pass
+62 06/2 stop 1034 down None z 3.81359 x 0.00404 sideways 0.08256 up 0.94797 trace a454b297ff7d48cd pass
+63 06/3 stop 1082 down None z 3.81076 x -0.00268 sideways 0.08016 up 0.94797 trace ca90af53b40070a1 pass
+64 06/4 stop 1130 down None z 3.81184 x 0.00434 sideways 0.08214 up 0.94797 trace d9d92d2816de7360 pass
+65 06/5 stop 1178 down None z 3.81720 x -0.00358 sideways 0.08016 up 0.94797 trace a08dfd4aeaf8d4a9 pass
+71 07/1 stop 986 down 536 z 1.25052 x -1.42724 sideways 1.42724 up -0.19133 trace 20d522edfcc2af40 air_490 bad_544 left boards [2] after 3..3 at 604.0 left_ramp_progress right boards [2] after 3..3 at 557.0 right_ramp_progress didnt_finish fell anchor
+72 07/2 stop 1034 down None z 3.81075 x 0.00225 sideways 0.08395 up 0.94797 trace a9d4cc13aa123d56 pass
+73 07/3 stop 1082 down None z 3.81559 x 0.00577 sideways 0.08016 up 0.94797 trace 4c27599b667fc2ac pass
+74 07/4 stop 1130 down None z 3.81672 x 0.00647 sideways 0.08016 up 0.94797 trace b1f84199778debb1 pass
+75 07/5 stop 1178 down None z 3.81619 x 0.00525 sideways 0.08016 up 0.94797 trace 75b89d56eceb77b3 pass
+81 08/1 stop 986 down 565 z 1.05921 x 1.93056 sideways 1.93060 up -0.83657 trace 3aac7af5d2132c2c air_418 bad_570 left boards [2] after 3..3 at 599.0 left_ramp_progress right boards [2] after 3..3 at 641.0 right_ramp_progress didnt_finish fell anchor 3D stop speed 1.55982 drift 0.36554
+82 08/2 stop 1034 down None z 3.80768 x 0.00229 sideways 0.08016 up 0.94797 trace 5820e3f5ea8d0a9f pass
+83 08/3 stop 1082 down None z 3.81165 x 0.01472 sideways 0.08016 up 0.94797 trace dbe8e99013068b11 pass
+84 08/4 stop 1130 down None z 3.81229 x 0.01842 sideways 0.08016 up 0.94797 trace 5544c29461571b28 pass
+85 08/5 stop 1178 down None z 3.81514 x 0.01814 sideways 0.08016 up 0.94797 trace 05943fb2dafdbcde pass
+91 09/1 stop 986 down 603 z 1.30965 x -7.09246 sideways 7.09246 up -0.98238 trace 0c58213e16d6d529 air_331 bad_607 left boards [2] after 3..3 at 645.0 left_ramp_progress right boards [2] after 3..3 at 642.0 right_ramp_progress didnt_finish fell anchor 3D stop speed 40.94837 drift 41.46900
+92 09/2 stop 1034 down 1082 z 2.32103 x -0.71682 sideways 0.71698 up -0.25725 trace b97cd5073fef9efc air_142 bad_1086 didnt_finish fell 3D stop speed 0.34658 drift 0.01588
+93 09/3 stop 1082 down None z 3.81207 x 0.01044 sideways 0.08016 up 0.94797 trace 70b6f33580b18f73 pass
+94 09/4 stop 1130 down None z 3.81713 x 0.01287 sideways 0.08016 up 0.94797 trace 7dbc4eabacc4b818 pass
+95 09/5 stop 1178 down None z 3.81476 x 0.01220 sideways 0.08016 up 0.94797 trace 140d41d29ad9d4df pass
+101 10/1 stop 986 down 696 z 1.32279 x 4.33377 sideways 4.33377 up -0.02652 trace 8b21ac8e37e1bb0f air_346 bad_695 left boards [2] after 3..3 at 802.0 left_ramp_progress right boards [2] after 3..3 at 708.0 right_ramp_progress didnt_finish fell anchor 3D stop speed 20.00442 drift 16.61424
+102 10/2 stop 1034 down None z 3.81558 x 0.00455 sideways 0.08869 up 0.94797 trace fc4384f25ecb5125 pass
+103 10/3 stop 1082 down None z 3.81413 x -0.00097 sideways 0.09481 up 0.94797 trace 0e7880196153c0f0 pass
+104 10/4 stop 1130 down None z 3.81143 x -0.01374 sideways 0.08016 up 0.94797 trace 19bf2101e421bb4c left_ramp_progress
+105 10/5 stop 1178 down None z 3.81827 x -0.01625 sideways 0.08016 up 0.94797 trace a93f4b9208fafeed left_ramp_progress
+111 11/1 stop 986 down None z 3.81460 x -0.00219 sideways 0.12449 up 0.94797 trace be8dc1157f790f1a left_ramp_progress
+112 11/2 stop 1034 down 1009 z 3.86593 x -1.46125 sideways 1.48910 up -0.03406 trace 4a8d92d44cb87984 air_209 bad_1014 right boards [3, 4] after 4..4 at 969.0 didnt_finish fell anchor
+113 11/3 stop 1082 down None z 3.81008 x -0.01096 sideways 0.08016 up 0.94797 trace 11debf0df2788c06 pass
+114 11/4 stop 1130 down None z 3.80717 x -0.01263 sideways 0.08016 up 0.94797 trace 2221efafe13e9a6b pass
+115 11/5 stop 1178 down None z 3.81117 x -0.00697 sideways 0.08016 up 0.94797 trace 7943145d404aa693 pass
+121 12/1 stop 986 down None z 3.81372 x -0.00285 sideways 0.09011 up 0.94797 trace 9ecb851247ab2256 left_ramp_progress
+122 12/2 stop 1034 down None z 3.81364 x 0.00417 sideways 0.09051 up 0.94797 trace 4f83e22f74b12c97 pass
+123 12/3 stop 1082 down None z 3.81293 x -0.00287 sideways 0.08016 up 0.94797 trace a2ff30f353397278 left_ramp_progress
+124 12/4 stop 1130 down None z 3.81100 x -0.00511 sideways 0.08016 up 0.94797 trace 9d1a6d1d1f4046a3 left_ramp_progress
+125 12/5 stop 1178 down None z 3.81869 x -0.00945 sideways 0.08016 up 0.94797 trace 5a2492dff255f8dd left_ramp_progress
+131 13/1 stop 986 down None z 3.81513 x -0.00593 sideways 0.09805 up 0.94797 trace e7bc0ddb5b3bd07f left_ramp_progress
+132 13/2 stop 1034 down 1081 z 1.96880 x -0.36867 sideways 0.39616 up -0.28228 trace 54bbdc356906b8a1 air_70 bad_1086 left boards [3] after 4..4 at 1126.0 left_ramp_progress right boards [3] after 4..4 at 1134.0 right_ramp_progress didnt_finish fell anchor 3D stop speed 0.44791 drift 0.04104
+133 13/3 stop 1082 down None z 3.81020 x -0.01245 sideways 0.09404 up 0.94797 trace dc6aa4fd98e7c18f left_ramp_progress
+134 13/4 stop 1130 down None z 3.81412 x -0.01614 sideways 0.09499 up 0.94797 trace eb4e15c9e3a82208 left_ramp_progress
+135 13/5 stop 1178 down None z 3.81462 x -0.01584 sideways 0.09533 up 0.94797 trace 80a945332ab01994 left_ramp_progress
+141 14/1 stop 986 down 1027 z 1.95347 x 0.92904 sideways 0.93339 up -0.37974 trace ffb502b21191fff3 air_141 bad_1030 left boards [3] after 4..4 at 1067.0 left_ramp_progress didnt_finish fell 3D stop speed 0.28566 drift 0.02130
+142 14/2 stop 1034 down 1062 z 4.53858 x -0.28407 sideways 0.32450 up -0.11547 trace 0c346d12efc9ccb8 air_163 bad_1066 didnt_finish fell
+143 14/3 stop 1082 down 1124 z 2.94903 x 1.64684 sideways 1.64684 up -0.16940 trace 8fe12bf42d6c47ac air_38 bad_1127 left boards [3, 4] after 4..4 at 1067.0 left_ramp_progress right boards [3, 4] after 4..4 at 1184.0 didnt_finish fell 3D stop speed 0.32531 drift 0.02345
+144 14/4 stop 1130 down 1150 z 2.41631 x 0.69638 sideways 0.87526 up -0.23590 trace 3eba97dca36cb6ff air_128 bad_1151 didnt_finish fell anchor 3D stop speed 0.28932 drift 0.02808
+145 14/5 stop 1178 down 1208 z 3.07103 x 1.30443 sideways 1.31329 up -0.37345 trace 1e914af88e9b64c7 air_24 bad_1211 left boards [3, 4] after 4..4 at 1163.0 fell
+151 15/1 stop 986 down None z 3.81147 x 0.00280 sideways 0.10397 up 0.94797 trace f0c38c84e4810712 left_ramp_progress
+152 15/2 stop 1034 down None z 3.81038 x -0.00254 sideways 0.08016 up 0.94797 trace bcfe85618aed359a pass
+153 15/3 stop 1082 down None z 3.80786 x 0.00101 sideways 0.08016 up 0.94797 trace cf49d61977e23bdb pass
+154 15/4 stop 1130 down None z 3.81006 x 0.00060 sideways 0.08016 up 0.94797 trace a56a979e3a6491dc pass
+155 15/5 stop 1178 down None z 3.81455 x 0.00327 sideways 0.08016 up 0.94797 trace 6452f23ab513365e pass
+161 16/1 stop 986 down 993 z 2.66407 x 1.13907 sideways 1.20511 up -0.23739 trace f50737cfeb4bb3e1 air_147 bad_993 didnt_finish fell 3D stop speed 0.22096 drift 0.00851
+162 16/2 stop 1034 down None z 3.81184 x 0.01167 sideways 0.08016 up 0.94797 trace a9458b1abd6031c0 pass
+163 16/3 stop 1082 down None z 3.59723 x -0.00279 sideways 0.08016 up 0.94797 trace 7d2fcb88ea7a511e pass
+164 16/4 stop 1130 down None z 3.59712 x -0.00141 sideways 0.08016 up 0.94797 trace e85b0a398738c43c pass
+165 16/5 stop 1178 down None z 3.60172 x -0.00048 sideways 0.08016 up 0.94797 trace 43f9f72b1d3bb72a pass
+171 17/1 stop 986 down None z 3.80462 x 0.01217 sideways 0.10908 up 0.94797 trace 79ef1801ca2e12c0 pass
+172 17/2 stop 1034 down None z 3.81946 x 0.01216 sideways 0.08612 up 0.94797 trace 545d27cc9f864f75 pass
+173 17/3 stop 1082 down None z 3.81719 x 0.01768 sideways 0.08016 up 0.94797 trace ad93a0308fcc96bd pass
+174 17/4 stop 1130 down None z 3.81949 x 0.01238 sideways 0.08571 up 0.94797 trace b284068a4731af6a pass
+175 17/5 stop 1178 down None z 3.81297 x 0.02066 sideways 0.08016 up 0.94797 trace e0eb83e001188f9a pass
