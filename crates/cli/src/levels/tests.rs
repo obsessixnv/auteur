@@ -112,7 +112,10 @@ fn optional_contact_trace_preserves_the_original_frames_and_hashes() {
     .unwrap();
     fs::write(
         rules.join("finish.ts"),
-        r#"rule("finish", w => { if (w.tick === 2) w.report("lost", 0); });"#,
+        r#"rule("finish", w => {
+          if (w.tick === 2) w.report("lost", 0);
+          w.button("pick", w.tick === 1 ? "123456" : "12345", {x:0,y:0,width:68,height:24});
+        });"#,
     )
     .unwrap();
     let file = |name| root.join(name).display().to_string();
@@ -155,5 +158,16 @@ fn optional_contact_trace_preserves_the_original_frames_and_hashes() {
         rich.lines().nth(4).unwrap().ends_with("\t1:2\tlost 0"),
         "{rich}"
     );
+    *args.last_mut().unwrap() = "interface".into();
+    let (ui, ui_hashes) = run(&args);
+    assert_eq!(observed, ui_hashes);
+    assert_eq!(rich.lines().count(), ui.lines().count());
+    for (a, b) in rich.lines().zip(ui.lines()) {
+        assert_eq!(a, b.rsplitn(3, '\t').nth(2).unwrap());
+    }
+    assert!(ui.lines().next().unwrap().ends_with("\tcontrols\tclipped"));
+    assert!(ui.lines().nth(2).unwrap().ends_with("\tpick\t"));
+    assert!(ui.lines().nth(3).unwrap().ends_with("\tpick\tpick:6:5"));
+    assert!(ui.lines().nth(4).unwrap().ends_with("\tpick\t"));
     fs::remove_dir_all(&root).unwrap();
 }

@@ -111,3 +111,7 @@ The [engine archive](../decisions/authoring-mvp.md#keeping-a-known-executable) p
 ### Comparing player choices
 
 [Two recordings](../../authoring/AGENT.md#compare-different-player-choices) on the same game, miss-00 and rescue-00. Only two samples of player two's brace input differed in the 481-picture cut. The first changed input was 738. State and audio first differed at picture 739, pixels at 740. The warning cue on both sides was at 722 and the HUD first displayed it at 723. A local Chromium test exercised both soundtracks, stepped through the input difference and exported a synthetic comment at 1020. Verifying both hashes showed one catch on the right. Two rendered tests passed, including original single-recording mode and mismatched input digest rejection.
+
+### Interface coverage
+
+The [interface checks](../extension-tools.md#interface-checks) detected a 16-character caption in a 14-character slot on 697 pictures of the first Moonwell win. Adjusting the margins and spacing removed it. A regression also finds a single clipped picture out of 61, identifies the button, refuses a missing button and passes after resizing. Native tests compare every earlier column and hash under all three detail modes. Tracing against the archived 6b61e4a4 and 895f869d engines still works for their supported fields. The new Linux build is 49000227.

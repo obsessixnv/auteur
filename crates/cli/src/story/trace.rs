@@ -7,6 +7,7 @@ use std::{fmt::Write as _, fs::File, io::Write as _};
 pub(crate) struct Trace {
     file: File,
     details: bool,
+    interface: bool,
 }
 
 pub(crate) struct LevelFrame<'a> {
@@ -19,14 +20,14 @@ pub(crate) struct LevelFrame<'a> {
 
 impl Trace {
     pub fn create(path: &str, dialogue: bool) -> Result<Self> {
-        Self::open(path, dialogue, false, false)
+        Self::open(path, dialogue, false, None)
     }
 
-    pub fn levels(path: &str, details: bool) -> Result<Self> {
+    pub fn levels(path: &str, details: Option<&str>) -> Result<Self> {
         Self::open(path, true, true, details)
     }
 
-    fn open(path: &str, dialogue: bool, levels: bool, details: bool) -> Result<Self> {
+    fn open(path: &str, dialogue: bool, levels: bool, mode: Option<&str>) -> Result<Self> {
         let mut file = File::create(path)?;
         let extra = if dialogue {
             "\tdialogue\tselected\tvalues"
@@ -38,12 +39,24 @@ impl Trace {
         } else {
             ""
         };
-        let suffix = if details { "\tcontacts\toutcome" } else { "" };
+        let details = mode.is_some();
+        let interface = mode == Some("interface");
+        let suffix = if interface {
+            "\tcontacts\toutcome\tcontrols\tclipped"
+        } else if details {
+            "\tcontacts\toutcome"
+        } else {
+            ""
+        };
         writeln!(
             file,
             "tick\thash\tview\tsubtitle\tsounds\tinput\tbodies{extra}{campaign}{suffix}"
         )?;
-        Ok(Self { file, details })
+        Ok(Self {
+            file,
+            details,
+            interface,
+        })
     }
 
     pub fn write(
@@ -134,6 +147,25 @@ impl Trace {
             line.push('\t');
             if let Some(result) = &kernel.structure().outcome {
                 write!(line, "{} {}", result.result, result.score)?;
+            }
+        }
+        if self.interface {
+            // Report the renderer's capacity without copying a player's typed text.
+            let controls = &kernel.structure().controls;
+            line.push('\t');
+            for (i, name) in controls.keys().enumerate() {
+                if i > 0 {
+                    line.push(' ');
+                }
+                line.push_str(name);
+            }
+            line.push('\t');
+            let mut separator = "";
+            for (name, control) in controls {
+                if let Some((length, fits)) = render::clipped_caption(control) {
+                    write!(line, "{separator}{name}:{length}:{fits}")?;
+                    separator = " ";
+                }
             }
         }
         writeln!(self.file, "{line}")?;

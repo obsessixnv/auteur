@@ -14,10 +14,8 @@ pub(crate) fn present(args: &Args, draw: bool) -> Result<()> {
         allowed.push("details");
         if let Some(mode) = args.opt("details") {
             args.req("trace")?;
-            if mode != "full" {
-                return Err(
-                    "use --details full with --trace to record contacts and outcomes".into(),
-                );
+            if !matches!(mode, "full" | "interface") {
+                return Err("use --details full or interface with --trace".into());
             }
         }
     }

@@ -75,12 +75,17 @@ def replay(game, key, work, details=False, *, inputs=None):
     def run(extra):
         return game.run("run", args+extra, stage, capture_output=True, text=True, timeout=300).stdout
     try:
-        log = run(["--details","full"] if details else [])
+        log = run(["--details","interface"] if details else [])
     except subprocess.CalledProcessError as e:
         # A saved project may deliberately pin the previous engine binary.
-        if not details or e.stderr.strip() != "eng: unknown option --details":
+        if not details:
             raise
-        log = run([])
+        if e.stderr.strip()=="eng: use --details full with --trace to record contacts and outcomes":
+            log = run(["--details","full"])
+        elif e.stderr.strip()=="eng: unknown option --details":
+            log = run([])
+        else:
+            raise
     states = [line.split()[1] for line in hashes.read_text().splitlines()]
     require(len(states)==ticks+1, "Incomplete replay")
     emitted = []

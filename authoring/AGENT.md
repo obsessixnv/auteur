@@ -117,3 +117,7 @@ CLI export saves all tested logs and report.json in a new directory outside the 
 ## Compare different player choices
 
 Use `./game review-takes miss-00 rescue-00 ../rescue-review --at 924 --radius 240` to see two different recordings on today's source. Choose two cases starting at the same stage. The cut is limited to the shorter recording. The input shortcut jumps to the picture after the first differing input in the cut. For a comparison of code revisions on identical inputs, use `review` instead. Both support `notes` verification.
+
+## Check caption fit
+
+Use `./game trace --case orchid --event clipped --limit 3` to see the first pictures with truncated control text. Each problem gives the control name, actual length and character capacity. Choose `--event clipped:pick2` for one button or `--event control:hint` to find every picture containing the hint. A project can expose an extension check requiring a visible hint and zero clipped pictures.

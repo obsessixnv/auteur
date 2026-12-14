@@ -16,8 +16,8 @@ def validate(check):
         event = check["event"]
         require(isinstance(event,str) and event and "reduce" not in check,
                 "Event checks count occurrences")
-        require(event in ("won","lost","exit","checkpoint","subtitle","sound","input")
-                or re.fullmatch(r"(?:sound|value|input(?::[1-4])?):[a-z0-9_]+|contact:[0-9]+(?::[0-9]+)?",event),
+        require(event in ("won","lost","exit","checkpoint","subtitle","sound","input","control","clipped")
+                or re.fullmatch(r"(?:sound|value|clipped|control|input(?::[1-4])?):[a-z0-9_]+|contact:[0-9]+(?::[0-9]+)?",event),
                 f"Unknown event {event!r}")
     else:
         require(isinstance(check["value"],str) and check["value"] and
@@ -69,6 +69,9 @@ def symbol(check):
     kind, _, key = event.partition(":")
     if kind=="input":
         return "action:"+key.split(":")[-1]
+    if kind=="clipped":
+        # Dynamic control IDs are resolved by observing the named control in the trace.
+        return None
     if kind=="contact":
         return "body:"+key.split(":")[0]
     return event
@@ -99,8 +102,15 @@ def run_tool(game, key, case=None):
                 for result in data:
                     check = result["check"]
                     if "event" in check:
+                        event=check["event"]
+                        hit=matching(row,previous,event)
+                        if event.partition(":")[0]=="clipped":
+                            target=event.partition(":")[2]
+                            present=row["controls"].split()
+                            if not present or (target and target not in present):
+                                continue
                         result["samples"]+=1
-                        if matching(row,previous,check["event"]):
+                        if hit:
                             result["observed"]+=1
                             if len(result["pictures"])<8:
                                 result["pictures"].append(row["tick"])

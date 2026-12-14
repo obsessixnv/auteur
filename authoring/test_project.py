@@ -510,3 +510,31 @@ rule("special", w => {
                                        "--duration","2","--value","0"))
         self.assertEqual(release["matches"],[9])
         self.assertEqual(release["trials"][0]["result"]["hash"],report["original"]["hash"])
+
+    def test_caption_capacity(self):
+        self.game=self.game.parent/"screen"
+        self.run_cli("new","--template","empty")
+        self.run_cli("extend","ui")
+        path=self.game/"extensions/ui/extension.json"
+        checks=[dict(event="control:hint",min=60),dict(event="clipped:hint",max=0),
+                dict(event="clipped:typo",max=0)]
+        save=dict(description="Check all captions",case="smoke",checks=checks)
+        write_json(path,dict(read(path),tools={"fit":save}))
+        rule=self.game/"rules/main.ts"
+        rule.write_text("""rule("draw",w=>{
+  w.button("hint",w.tick===9 ? "TOO LONG" : "FITS",{x:10,y:15,width:68,height:24});
+});""")
+        marks=json.loads(self.run_cli("trace","--event","clipped","--radius","1"))
+        self.assertEqual(marks["markers"],[10])
+        self.assertEqual([p["clipped"] for p in marks["pictures"]],
+                         [[],[dict(name="hint",length=8,fits=5)],[]])
+        check=json.loads(self.run_cli("tool","ui.fit",status=1))["checks"]
+        self.assertEqual(check[0]["observed"],60)
+        self.assertEqual(check[1]["samples"],60)
+        self.assertEqual(check[1]["pictures"],[10])
+        self.assertFalse(check[2]["passed"])
+        self.assertEqual(check[2]["samples"],0)
+        rule.write_text(rule.read_text().replace("68","104"))
+        checks.pop()
+        write_json(path,dict(read(path),tools={"fit":save}))
+        self.assertTrue(json.loads(self.run_cli("tool","ui.fit"))["passed"])

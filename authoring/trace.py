@@ -92,6 +92,10 @@ def matching(d, prev, event):
         wanted = contact_key(event)
         before = set(prev["contacts"].split()) if prev and d["local"] else set()
         return any(wanted <= set(pair.split(":")) for pair in before ^ set(d["contacts"].split()))
+    if kind in ("control","clipped"):
+        require("controls" in d and "clipped" in d,"This engine lacks interface observations")
+        items = d["controls" if kind=="control" else "clipped"].split()
+        return any(not key or word.partition(":")[0]==key for word in items)
     if kind == "subtitle":
         return d["subtitle"] != (prev["subtitle"] if prev else "") and (not key or key==d["subtitle"])
     return marker==event or marker.startswith(event+" ")
@@ -111,6 +115,10 @@ def capture(d, wanted, body, edits, markers):
                   raw=d["raw"], applied=d["input"], event=d["event"], outcome=d.get("outcome"),
                   subtitle=d["subtitle"], view=d["view"], sounds=d["sounds"],
                   pcm_frame=tick*800, match=tick in markers)
+    if "controls" in d:
+        result["controls"] = d["controls"].split()
+        result["clipped"] = [dict(name=name,length=int(length),fits=int(fits))
+                             for name,length,fits in (item.split(":") for item in d["clipped"].split())]
     if wanted:
         result["values"] = {name:d["values"].get(name) for name in wanted}
     if body is not None:
