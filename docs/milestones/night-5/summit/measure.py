@@ -27,7 +27,13 @@ def steps(rows):
 
 
 def alternations(plant):
-    return sum(a[1]!=b[1] for a,b in zip(plant,plant[1:]))
+    # Landing on both feet cannot earn a change of support.
+    distinct = []
+    for _,tracks in groupby(plant,lambda p:p[0]):
+        pair = list(tracks)
+        if len(pair)==1:
+            distinct.append(pair[0])
+    return sum(a[1]!=b[1] for a,b in zip(distinct,distinct[1:]))
 
 
 def turn(trial,frame):
@@ -48,11 +54,13 @@ def sprint(trial,rows,boards,control):
     average = 60*distance/(last['t']-first['t'])
     flights = [g for g in runs(rows[143:312],airborne) if len(g)>=2 and
                any(min(r["lsole"],r["rsole"])>.001 for r in g)]
-    legs = [(t,side) for t,side in steps(rows) if 144<t<=312]
+    legs = [(t,side) for t,side in steps(rows) if 144<t<=312 and
+            all(r[side] and not (r["left"] and r["right"]) for r in rows[t-1:t+1])]
+    forward = last["pz"]-first["pz"]
     changes = alternations(legs)
     delta = turn(trial,last)
-    info = f"stride_m {distance:.5f} m/s {average:.5f} flights {len(flights)} changes {changes} turn_m {delta:.4f}"
-    demand(average>=1.5 and distance>=4. and len(flights)>=4 and changes>=4,info)
+    info = f"stride_m {distance:.5f} forward_m {forward:.5f} m/s {average:.5f} flights {len(flights)} changes {changes} turn_m {delta:.4f}"
+    demand(average>=1.5 and distance>=4. and forward>=4. and len(flights)>=4 and changes>=4,info)
     return info
 
 
@@ -86,9 +94,20 @@ def ascent(trial,rows,boards,control):
     delta = turn(trial,rows[-1])
     demand(not any(map(airborne,rows)), "jumped over a board")
     contacts=[]
+    ramps=[]
+    heights=[]
     for side in ["left","right"]:
         history=[int(b) for b,_ in groupby(int(r[side]) for r in rows if r[side])]
         demand(history==[1,2,3,4], f"{side} boards {history}")
+        supported = [r for r in rows if r[side]]
+        first = next(i for i,r in enumerate(supported) if r[side]==2)
+        low, high = supported[first-1:first+1]
+        height = high[side[0]+"sole"]-low[side[0]+"sole"]
+        demand(high["t"]-low["t"]>2 and .28<=height<=.32,f"{side} did not step up {height:.5f}")
+        heights.append(height)
+        slope = [r[side[0]+"z"] for r in supported if r[side]==3]
+        ramps.append(slope[-1]-slope[0])
+        demand(ramps[-1]>=1,f"{side} ramp {ramps[-1]:.5f}")
         for i,b in enumerate(boards,1):
             # Reject a mere brush against the end of a board. Each shoe
             # has to support the hiker well inside each level.
@@ -97,7 +116,7 @@ def ascent(trial,rows,boards,control):
             contacts.append(len(stance))
     top = boards[-1].low
     demand(all(abs(r[key]-top)<.02 for key in ["lsole","rsole"] for r in rows[-60:]),"top shoe height")
-    return "stance "+" ".join(map(str,contacts))+f" top_m {top:.6f} lateral_m {delta:.5f}"
+    return "stance "+" ".join(map(str,contacts))+f" top_m {top:.6f} lateral_m {delta:.5f} step_m {min(heights):.5f} slope_m {min(ramps):.5f}"
 
 
 def shove(trial,rows,boards,control):
@@ -130,12 +149,21 @@ def score(trial,boards,observed,idle,control):
     demand(float(stats["height"])>1.0 and float(stats["up"])>.8, "upright torso")
     demand(float(stats["torque"])<=1. and float(stats["anchor"])<.01,
            f"torque {stats['torque']} joint separation {stats['anchor']}")
-    if control:
+    if trial.name in ("sprint","ascent"):
+        straight,reference=control
+        demand(not int(reference['bad']) and not int(reference['judges']),"failed straight run")
+        i = 311 if trial.name=="sprint" else -1
+        dx = turn(trial,rows[i])
+        response = math.copysign(1,dx)*(rows[i]["px"]-straight[i]["px"])
+        demand(response>.03,f"only {response:.4f} m against straight control")
+    if trial.name=="shove":
         empty,reference=control
         demand(not int(reference['bad']) and not int(reference['judges']),"failed no-load run")
         demand(empty[:trial.pushes[0][0]]==rows[:trial.pushes[0][0]],"moved before impact")
     checks={"sprint":sprint,"gap":gap,"ascent":ascent,"shove":shove}
     info=checks[trial.name](trial,rows,boards,control[0] if control else None)
+    if trial.name in ("sprint","ascent"):
+        info += f" against_straight {response:.4f}"
     stop = (trial.start+80 if trial.name=="gap" else trial.release)+120
     rest = rows[stop-1:]
     demand(len(rest)>=61,"short stop")

@@ -109,3 +109,27 @@ or height target. Starting with the fourth ascent trial, require
 more than 3 cm of displacement in the requested direction after the
 turn on the slope and during the run. Keep both keyboard and stick
 cases and the separate long-turn tests.
+
+## Test what the numbers mean
+
+Run `python3 -B docs/milestones/night-5/summit/negative.py`.
+The original [20 cases of each false movement](../milestones/night-5/summit/before.txt)
+and [their new results](../milestones/night-5/summit/after.txt) are
+tests of the scorer on synthetic data. They are separate from physical
+trials. Count a running landing only when one shoe supports the body
+on its own for at least two ticks. Require at least 4 m forward
+progress as well as the speed and distance checks. Require level
+ground. On the ascent check each sole rises 28 to 32 cm between
+successive contacts across the riser with an intervening swing, and
+at least 1 m of ramp progress between the first and last contacts on
+the ramp. Check turns against a matching run with identical forward
+input and no turn.
+
+Repeat the command with `--fresh` after choosing the gains. The
+additional sticks for the run and ascent stay inside a circle of
+radius 1000 even while turning. The first runs, including simultaneous
+full forward and sideways requests, stay in place as regression
+tests. For the gap, also run
+`python3 -B docs/milestones/night-5/summit/repeat.py`. The two
+presses use the same body in a single run, with a second landing
+on the far deck.

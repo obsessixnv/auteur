@@ -84,6 +84,9 @@ def geometry(name):
            <= set(locks[0][1:]),"director locks")
     demand(all(fields[f"{i}.body"]==["static"] for i in ids), "moving ground")
     boards = [board(fields,i) for i in sorted(ids)]
+    if name in ("sprint","shove"):
+        floor, = boards
+        demand(floor.angle==0 and abs(floor.low)<1e-6 and abs(floor.high)<1e-6, "level ground")
     if name == "gap":
         a,b = boards
         demand(.30 <= b.start-a.end < .301 and a.high==b.low==0 and a.angle==b.angle==0, boards)
@@ -108,9 +111,9 @@ class Trial:
     origin: tuple
 
 
-def design(name,rng,seed):
+def design(name,rng,seed,circular=False):
     start = rng.randint(1,30)
-    axis = seed%2 == 0
+    axis = circular or seed%2 == 0
     go,off = ("+throttle=-1000","-throttle") if axis else ("+forward","-forward")
     actions = [f"{start} 1 {go}"]
     pushes = []
@@ -140,20 +143,28 @@ def design(name,rng,seed):
             else:
                 raise ValueError(name)
             steer = rng.choice([-1,1])
-            if axis:
+            if circular:
+                # A round stick can request two axes up to a total of 1000.
+                lateral = rng.randint(525,650)
+                forward = math.isqrt(1000**2-lateral**2)
+                actions.append(f"{onset} 1 +throttle=-{forward}")
+                side,let_go = f"+steer={steer*lateral}","-steer"
+            elif axis:
                 side,let_go = f"+steer={steer*rng.randint(520,1000)}","-steer"
             else:
                 key = "left" if steer<0 else "right"
                 side,let_go = "+"+key,"-"+key
             actions.extend([f"{onset} 1 {side}",f"{onset+duration} 1 {let_go}"])
+            if circular:
+                actions.append(f"{onset+duration} 1 +throttle=-1000")
         actions.append(f"{release} 1 {off}")
         ticks = release+190
     return actions,start,release,ticks,pushes
 
 
-def stage(name,seed,folder):
+def stage(name,seed,folder,circular=False):
     rng = random.Random(seed+100*DECKS[name])
-    actions,start,release,ticks,pushes = design(name,rng,seed)
+    actions,start,release,ticks,pushes = design(name,rng,seed,circular)
     x = Decimal(rng.randint(-200,200))/1000
     limit = {"gap":12,"ascent":20}.get(name,200)
     z = Decimal(rng.randint(-limit,limit))/1000
@@ -178,6 +189,9 @@ def stage(name,seed,folder):
     (path/"game.director").write_bytes((src/"game.director").read_bytes())
     (path/"play.log").write_text("\n".join(actions)+"\n")
     (path/"idle.log").write_text("# No player input and no external load.\n")
+    if name in ("ascent","sprint"):
+        straight = [s for s in actions if not re.search(r" (?:[+-](?:left|right|steer))",s)]
+        (path/"straight.log").write_text("\n".join(straight)+"\n")
     if pushes:
         (path/"no-load.log").write_text("\n".join(s for s in actions if " 2 " not in s)+"\n")
     return Trial(name,seed,path,ticks,start,release,pushes,(float(x),float(z),float(shift)))

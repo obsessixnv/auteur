@@ -6,15 +6,18 @@ from courses import DECKS, SEEDS, observe, stage, geometry, repeat, demand
 from measure import score
 
 
-def check(name,root,jobs):
+def check(name,root,jobs,fresh=False):
     print(name, "boards", geometry(name),flush=True)
     boards=geometry(name)
-    trials=[stage(name,seed,root) for seed in SEEDS]
+    seeds=range(68261,68281) if fresh else SEEDS
+    trials=[stage(name,seed,root,fresh and name in ('sprint','ascent')) for seed in seeds]
     demand(len({t.origin for t in trials})==len(SEEDS),"not distinct starts")
     demand(len({(t.path/"play.log").read_bytes() for t in trials})==len(SEEDS),"not distinct inputs")
     results=observe(trials,jobs=jobs)
     silent=observe(trials,"idle",jobs)
     paired=observe(trials,"no-load",jobs) if name=="shove" else {}
+    if name in ("sprint","ascent"):
+        paired=observe(trials,"straight",jobs)
     replay=repeat(trials,jobs)
     failures=[]
     matched=0
@@ -41,10 +44,12 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("course",choices=[*DECKS,"all"])
     parser.add_argument("--jobs",default=4,type=int)
+    parser.add_argument("--fresh",action="store_true",
+                        help="additional seeds, including diagonals within the stick radius")
     args=parser.parse_args()
     with tempfile.TemporaryDirectory(dir="target") as tmp:
         games=DECKS if args.course=="all" else [args.course]
-        failed=[name for name in games if not check(name,Path(tmp),args.jobs)]
+        failed=[name for name in games if not check(name,Path(tmp),args.jobs,args.fresh)]
     if failed:
         raise SystemExit("Failed "+", ".join(failed))
 

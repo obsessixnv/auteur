@@ -215,3 +215,16 @@ only 1.43–2.99 cm. A short hold could affect only one shoe.
 The [eight regression tests](night-5/summit/regression.txt)
 on the shared footwork passed, including all 40 earlier steering
 trials with unchanged traces over 407,708 states.
+
+**A2, review of the scorer.** The second landing controller held
+[20/20 jumps](night-5/summit/second-gap.txt), but a new
+[two-jump check](night-5/summit/second-pair.txt) held 18/20.
+Start 65415 fell on the first landing. On 65401 a third flight
+appeared after the second jump. Both remain in the test.
+
+An independent reader found that a pair of feet landing on the
+same tick could earn a change of support. The scorer also accepted
+sideways running as forward running and sliding over a step.
+All [60 bad examples passed](night-5/summit/before.txt).
+The [repaired test](night-5/summit/after.txt) rejected 60/60
+and still accepted 20/20 control traces.
