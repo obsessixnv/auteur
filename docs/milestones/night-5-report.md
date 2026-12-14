@@ -228,3 +228,14 @@ sideways running as forward running and sliding over a step.
 All [60 bad examples passed](night-5/summit/before.txt).
 The [repaired test](night-5/summit/after.txt) rejected 60/60
 and still accepted 20/20 control traces.
+
+**A2, moving push.** [The revised walk](night-5/summit/shove/README.md)
+held 60/60 starts, with 120 sideways impulses and all 50,155 replay
+states matching. [The film](night-5/films/balance.mp4) shows the
+15-tick pushes. *Would the short stride alone explain recovery?*
+Without the correction, 103 of 136 single pushes caused a fall.
+With it, 136/136 held. The walker measures the change in sideways
+speed and alters its next step. These results cover level ground
+and straight travel. [0097](../decisions/0097-summit.md) remains
+provisional, chosen unattended. Use helm without the extra balance
+response to undo. No director action needed.

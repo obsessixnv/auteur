@@ -1,0 +1,2 @@
+minimum before, after, changes, chest up 0.28921157 0.9035621000000003 2 0.9415
+84/84 timing prefixes before stop

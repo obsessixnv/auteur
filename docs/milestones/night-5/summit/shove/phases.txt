@@ -1,0 +1,8 @@
+136/136 single loads at ticks 127 to 194, 255 further ticks each
+height 1.2071 1.22331
+up 0.94535 0.99022
+air 0.0 0.0
+longest 0.0 0.0
+anchor 0.000103 0.000227
+max_x 0.08197 0.29485
+x -0.02932 0.05287
