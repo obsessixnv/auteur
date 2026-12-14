@@ -1,0 +1,85 @@
+hold 91781 541 0558dfc4665c05e2 336bb36250a2136d min up 0.98304 chest 1.18512 torque 0.990000 anchor 0.000233 progress 7.31155 stopped 0.04785 drift 0.02770 speed3 0.04805 drift3 0.02770 pass
+hold 91782 525 c8b0986b2820669d b217a3e78111dd29 min up 0.98203 chest 1.18599 torque 0.990000 anchor 0.000202 progress 6.89834 stopped 0.04747 drift 0.01670 speed3 0.06045 drift3 0.01670 pass
+hold 91783 532 ceceef050355f24b d3c8326f6f04b6a6 min up 0.98148 chest 1.18599 torque 0.990001 anchor 0.000202 progress 7.75403 stopped 0.04527 drift 0.02831 speed3 0.04589 drift3 0.02832 pass
+hold 91784 533 6efbd7ae95db565f 48bd64e489d0f0aa min up 0.98041 chest 1.18632 torque 0.990000 anchor 0.000188 progress 7.77049 stopped 0.03122 drift 0.01394 speed3 0.03301 drift3 0.01394 pass
+hold 91785 537 2e959c4e301578f6 ad6bb9b25240794a min up 0.98246 chest 1.18613 torque 0.990000 anchor 0.000180 progress 7.33218 stopped 0.03107 drift 0.01482 speed3 0.03168 drift3 0.01482 pass
+hold 91786 550 53fd2d938fb9944b 35f9884c33131805 min up 0.98025 chest 1.18667 torque 0.990000 anchor 0.000218 progress 7.4808 stopped 0.03846 drift 0.01444 speed3 0.03917 drift3 0.01444 pass
+hold 91787 552 100dd6d282a96cee d01e1771d7e02b07 min up 0.98114 chest 1.18449 torque 0.990000 anchor 0.000189 progress 7.33554 stopped 0.04037 drift 0.01494 speed3 0.04092 drift3 0.01494 pass
+hold 91788 550 a5665d01e3c87804 b4c85bee364e9d60 min up 0.97864 chest 1.18591 torque 0.990000 anchor 0.000200 progress 7.23246 stopped 0.03962 drift 0.01632 speed3 0.03994 drift3 0.01632 pass
+hold 91789 549 0f4d9753c992bc23 631870f598ed52cb min up 0.98145 chest 1.18675 torque 0.990000 anchor 0.000258 progress 8.14347 stopped 0.04492 drift 0.02632 speed3 0.04492 drift3 0.02632 pass
+hold 91790 538 9a3c6327660fdf1a b8b8e68733e9853a min up 0.98092 chest 1.18547 torque 0.990000 anchor 0.000202 progress 7.44538 stopped 0.03161 drift 0.01102 speed3 0.03229 drift3 0.01102 pass
+hold 91791 555 32da73f1b9d07d87 c351ff8b4a3d2eb5 min up 0.98150 chest 1.18436 torque 0.990000 anchor 0.000182 progress 7.89771 stopped 0.03627 drift 0.01917 speed3 0.03636 drift3 0.01917 pass
+hold 91792 547 612dc09636a081b2 981c116dde281719 min up 0.98037 chest 1.18613 torque 0.990000 anchor 0.000176 progress 7.86761 stopped 0.04156 drift 0.01891 speed3 0.04216 drift3 0.01891 pass
+hold 91793 545 a1b3e2809688bba5 0bbb03f839b766e9 min up 0.98162 chest 1.18730 torque 0.990000 anchor 0.000170 progress 8.01776 stopped 0.03914 drift 0.01246 speed3 0.03945 drift3 0.01246 pass
+hold 91794 534 ff14f88b10c63d88 0d7c46b958260019 min up 0.98250 chest 1.18619 torque 0.990000 anchor 0.000226 progress 7.56242 stopped 0.03299 drift 0.01669 speed3 0.03315 drift3 0.01669 pass
+hold 91795 527 04e795052efbd39a 0583fa5fb3a34e1b min up 0.98182 chest 1.18587 torque 0.990000 anchor 0.000192 progress 7.70501 stopped 0.03606 drift 0.00864 speed3 0.04618 drift3 0.00864 pass
+hold 91796 520 ab7411fa625fa12d e44d2e9d4265e079 min up 0.97986 chest 1.18555 torque 0.990000 anchor 0.000190 progress 6.98013 stopped 0.05663 drift 0.01516 speed3 0.05694 drift3 0.01516 pass
+hold 91797 522 d2d70465fd26e806 be4849b2225d854b min up 0.98157 chest 1.18741 torque 0.990000 anchor 0.000213 progress 7.61143 stopped 0.04981 drift 0.01506 speed3 0.05207 drift3 0.01506 pass
+hold 91798 548 3ef35bf38826ab3e 9c9c5aba81af01a8 min up 0.98120 chest 1.18345 torque 0.990000 anchor 0.000176 progress 7.84902 stopped 0.02911 drift 0.01003 speed3 0.03332 drift3 0.01003 pass
+hold 91799 537 d10b65c1c2a338ae 51392eb1b226894d min up 0.97966 chest 1.18584 torque 0.990000 anchor 0.000196 progress 6.88803 stopped 0.02258 drift 0.01645 speed3 0.02483 drift3 0.01645 pass
+hold 91800 533 20117058ac336174 beb9d66ac4e329e1 min up 0.98341 chest 1.18602 torque 0.990000 anchor 0.000194 progress 7.27887 stopped 0.03948 drift 0.01794 speed3 0.03949 drift3 0.01794 pass
+hold 20 of 20 held 10795 states matched []
+pad 91781 541 b4ff19ea7fa43f0d 3606989c5d32d459 min up 0.98621 chest 1.19124 torque 0.990000 anchor 0.000175 progress 5.76309 stopped 0.03803 drift 0.01568 speed3 0.03830 drift3 0.01568 pass
+pad 91782 525 3bfc034bd7e5c694 c428ea14c3a1a56a min up 0.98054 chest 1.18657 torque 0.990000 anchor 0.000178 progress 7.97982 stopped 0.03668 drift 0.00915 speed3 0.03784 drift3 0.00915 pass
+pad 91783 532 281f7dae47f03c15 3ebe02d2a0d9b863 min up 0.98097 chest 1.18853 torque 0.990000 anchor 0.000178 progress 6.45966 stopped 0.04150 drift 0.01408 speed3 0.04191 drift3 0.01408 pass
+pad 91784 533 c53c53822b114892 6f4e56cf0b5d158b min up 0.98313 chest 1.18649 torque 0.990000 anchor 0.000155 progress 7.83873 stopped 0.03538 drift 0.01211 speed3 0.03571 drift3 0.01211 pass
+pad 91785 537 3a263e0fa0bc4c25 59fe2d8fa7595f82 min up 0.98061 chest 1.18767 torque 0.990000 anchor 0.000154 progress 6.38194 stopped 0.03464 drift 0.01960 speed3 0.03479 drift3 0.01960 pass
+pad 91786 550 860ad0f264e77720 52043becf9d2ba68 min up 0.99036 chest 1.18824 torque 0.990000 anchor 0.000212 progress 4.88514 stopped 0.02525 drift 0.00423 speed3 0.02525 drift3 0.00423 pass
+pad 91787 552 301a7e104e79c5bb dd69880a3e4cd955 min up 0.98214 chest 1.18844 torque 0.990000 anchor 0.000160 progress 6.54962 stopped 0.03927 drift 0.01503 speed3 0.03930 drift3 0.01503 pass
+pad 91788 550 a9a5c9ade09d9a83 9a1b4fb451ecae4a min up 0.98185 chest 1.18633 torque 0.990000 anchor 0.000184 progress 8.0241 stopped 0.04269 drift 0.01836 speed3 0.04269 drift3 0.01836 pass
+pad 91789 549 5b79aef1533bb701 5b89def6d2e12b94 min up 0.98167 chest 1.18902 torque 0.990000 anchor 0.000180 progress 6.56764 stopped 0.04185 drift 0.01459 speed3 0.04197 drift3 0.01459 pass
+pad 91790 538 2e7be1720f9848b8 781176f9c51d91f2 min up 0.98117 chest 1.18609 torque 0.990000 anchor 0.000164 progress 7.68449 stopped 0.01845 drift 0.01085 speed3 0.01877 drift3 0.01085 pass
+pad 91791 555 60ff1bc6f6d9ed68 1900d7ac9e8a3df9 min up 0.98191 chest 1.18840 torque 0.990000 anchor 0.000172 progress 8.14393 stopped 0.03341 drift 0.01024 speed3 0.03361 drift3 0.01024 pass
+pad 91792 547 7cf02d92c119eff2 e1dad83f4c9f726b min up 0.98187 chest 1.18747 torque 0.990000 anchor 0.000220 progress 7.94079 stopped 0.04230 drift 0.00922 speed3 0.04287 drift3 0.00922 pass
+pad 91793 545 33832ff0b4a5d933 b357bff10a5720bc min up 0.98370 chest 1.19045 torque 0.990000 anchor 0.000168 progress 6.22321 stopped 0.03991 drift 0.01294 speed3 0.04139 drift3 0.01294 pass
+pad 91794 534 2d62c3da3b0e95b8 b80e6d395cd42ee0 min up 0.97981 chest 1.18934 torque 0.990000 anchor 0.000170 progress 6.8853 stopped 0.05410 drift 0.02620 speed3 0.05411 drift3 0.02620 pass
+pad 91795 527 23e3a44510204299 934fa197b6b1777c min up 0.99539 chest 1.20892 torque 0.990001 anchor 0.000165 progress 3.0862 stopped 0.04004 drift 0.01900 speed3 0.04015 drift3 0.01900 pass
+pad 91796 520 4ba1186cd96bcdbf 9bdc4b3ec0285a3c min up 0.98213 chest 1.18580 torque 0.990000 anchor 0.000174 progress 7.92243 stopped 0.05803 drift 0.00960 speed3 0.05815 drift3 0.00960 pass
+pad 91797 522 c199dbaafaaec341 dd6aa0e14b901d10 min up 0.98185 chest 1.18696 torque 0.990000 anchor 0.000172 progress 7.34717 stopped 0.04801 drift 0.02217 speed3 0.04846 drift3 0.02217 pass
+pad 91798 548 44f482f4a0e089a3 e587244b7f0995cd min up 0.99772 chest 1.21485 torque 0.990000 anchor 0.000119 progress 1.65178 stopped 0.03703 drift 0.01378 speed3 0.03706 drift3 0.01378 pass
+pad 91799 537 20f128af8812f1fa 5da114f4bf28609a min up 0.99785 chest 1.21488 torque 0.990000 anchor 0.000125 progress 1.46704 stopped 0.03296 drift 0.01293 speed3 0.03301 drift3 0.01293 pass
+pad 91800 533 0bfec06f58dd9034 dbab2aa3019f9402 min up 0.78070 chest 0.39821 torque 0.990000 anchor 0.000217 progress 2.62597 FAIL fall 525 judges 0
+pad 19 of 20 held 10795 states matched [91800]
+pause 91781 631 6290ce45c700244c 32f643dfaf4d80f5 min up 0.97881 chest 1.18470 torque 0.990000 anchor 0.000207 progress 10.18269 stopped 0.03393 drift 0.01156 speed3 0.03531 drift3 0.01156 pass
+pause 91782 615 20751815f590d3d7 85f43488cc6b84d7 min up 0.97040 chest 1.18119 torque 0.990000 anchor 0.000246 progress 9.52767 stopped 0.04679 drift 0.00734 speed3 0.04763 drift3 0.00734 pass
+pause 91783 622 6a4774d64a72e594 259f0dfc69180766 min up 0.97713 chest 1.18477 torque 0.990001 anchor 0.007037 progress 10.11672 stopped 0.05106 drift 0.02169 speed3 0.05128 drift3 0.02169 pass
+pause 91784 623 343b0e4cb7039a42 82fc1f0338857188 min up 0.97977 chest 1.18580 torque 0.990000 anchor 0.000235 progress 8.61442 stopped 0.04081 drift 0.01484 speed3 0.04329 drift3 0.01484 pass
+pause 91785 627 d93ecee21feeb920 ff5e674f7d43adb4 min up -0.42005 chest 0.11924 torque 0.990001 anchor 0.024292 progress 8.57218 FAIL fall 418 judges 1
+pause 91786 640 bdb95dfecf49b5fb 4eefd38f4e94c98c min up 0.97342 chest 1.18535 torque 0.990000 anchor 0.000214 progress 10.74646 stopped 0.06277 drift 0.03093 speed3 0.06585 drift3 0.03094 pass
+pause 91787 642 36212c4fc702071b c4906be83aff7e97 min up 0.97906 chest 1.18599 torque 0.990001 anchor 0.000208 progress 10.53666 stopped 0.03693 drift 0.01749 speed3 0.03717 drift3 0.01749 pass
+pause 91788 640 cf5ae6efcd189c07 3874281f3a73e662 min up 0.97305 chest 1.18234 torque 0.990001 anchor 0.000241 progress 10.14889 FAIL stop speed 0.09181 drift 0.06505
+pause 91789 639 a3adf0e0279c77c0 5a98dde2f5762087 min up 0.97888 chest 1.18675 torque 0.990001 anchor 0.000183 progress 10.67029 stopped 0.03304 drift 0.01691 speed3 0.03818 drift3 0.01691 pass
+pause 91790 628 5d1a898bf8add761 1c444267d91f2f61 min up 0.98217 chest 1.18554 torque 0.990000 anchor 0.000173 progress 9.56094 stopped 0.02215 drift 0.01179 speed3 0.02651 drift3 0.01179 pass
+pause 91791 645 9099912cb32da188 6180c540c4db1a3f min up 0.97764 chest 1.18452 torque 0.990000 anchor 0.000181 progress 10.04839 stopped 0.03883 drift 0.02364 speed3 0.03886 drift3 0.02364 pass
+pause 91792 637 cd9126823dd26e56 263157309ece2496 min up 0.97987 chest 1.18489 torque 0.990000 anchor 0.000189 progress 10.06083 stopped 0.03240 drift 0.01282 speed3 0.03629 drift3 0.01282 pass
+pause 91793 635 cd19d81520825c0a fad18d70913fe740 min up 0.98246 chest 1.18557 torque 0.990000 anchor 0.000180 progress 10.66348 stopped 0.04340 drift 0.00687 speed3 0.04465 drift3 0.00687 pass
+pause 91794 624 e71d3bf048fb8cac e509719ec6c55035 min up 0.97084 chest 1.18452 torque 0.990000 anchor 0.000174 progress 10.24139 stopped 0.04211 drift 0.01768 speed3 0.05252 drift3 0.01768 pass
+pause 91795 617 11e3b4e04476628b 539ff75b0a3bc46e min up 0.98182 chest 1.18499 torque 0.990000 anchor 0.000181 progress 10.41498 stopped 0.04062 drift 0.01212 speed3 0.04065 drift3 0.01212 pass
+pause 91796 610 749dd6a8d07fa3c5 21e7513387d92d70 min up 0.98131 chest 1.18577 torque 0.990000 anchor 0.000216 progress 9.11501 stopped 0.03598 drift 0.02231 speed3 0.03602 drift3 0.02231 pass
+pause 91797 612 8e9aad1fe8d23df0 1a172154c07e68e8 min up 0.97875 chest 1.18671 torque 0.990000 anchor 0.000191 progress 9.07182 stopped 0.03779 drift 0.02493 speed3 0.03908 drift3 0.02493 pass
+pause 91798 638 f7ddd6fa5217c9af aefbdcaf3e014a93 min up 0.98172 chest 1.18638 torque 0.990000 anchor 0.000170 progress 10.91913 stopped 0.03700 drift 0.00845 speed3 0.03805 drift3 0.00845 pass
+pause 91799 627 4fd548906d2cd957 a2e263a02477b9b6 min up 0.98263 chest 1.18643 torque 0.990000 anchor 0.000195 progress 10.41074 stopped 0.04500 drift 0.01473 speed3 0.04531 drift3 0.01473 pass
+pause 91800 623 c0c25df228a8aa5d f445a4da1e3e001c min up 0.98263 chest 1.18643 torque 0.990000 anchor 0.000187 progress 10.40048 stopped 0.03506 drift 0.01279 speed3 0.03508 drift3 0.01279 pass
+pause 18 of 20 held 12595 states matched [91785, 91788]
+ascent 93221 1181 68790162ebfdf9a6 0f5a0f7598178f1c min up -0.14040 chest -21.16710 torque 0.990000 anchor 0.030240 progress 1.31723 FAIL fall 695 judges 0
+ascent 93222 1220 394bee156f7355e6 95ff21d6f367de10 min up 0.94797 chest 1.21147 torque 0.990000 anchor 0.000109 progress 3.81067 stopped 0.03454 drift 0.00826 speed3 0.03461 drift3 0.00826 pass
+ascent 93223 1311 0e7ea29b5695e36f e580e37c8a89e7ee min up 0.94797 chest 1.21147 torque 0.990000 anchor 0.000111 progress 3.80713 stopped 0.03567 drift 0.01141 speed3 0.03735 drift3 0.01141 pass
+ascent 93224 1332 8fdb2eaaf8396305 f35196f34a10c284 min up 0.94797 chest 1.21147 torque 0.990000 anchor 0.000109 progress 4.0298 stopped 0.02619 drift 0.00305 speed3 0.02619 drift3 0.00305 pass
+ascent 93225 1319 2434ef14e6656de2 301bf16208eda164 min up -0.34212 chest 0.84573 torque 0.990000 anchor 0.003412 progress 3.91811 FAIL fall 1127 judges 0
+ascent 93226 1268 020e19c3844ad567 08963842d89d80da min up -0.39233 chest 0.49171 torque 0.990000 anchor 0.006568 progress 1.90915 FAIL fall 1086 judges 0
+ascent 93227 1334 6fd669e06bb28e67 6156b2a095efe193 min up 0.94797 chest 1.21147 torque 0.990000 anchor 0.000109 progress 4.031 stopped 0.08614 drift 0.03857 speed3 0.08618 drift3 0.03857 pass
+ascent 93228 1225 92039b8b5d99232b ae029ebf35b0b94a min up 0.94797 chest 1.21147 torque 0.990000 anchor 0.000114 progress 3.80753 stopped 0.03140 drift 0.00665 speed3 0.03158 drift3 0.00665 pass
+ascent 93229 1278 a7cebf5270956325 111a8e54cd68d080 min up 0.94797 chest 1.21147 torque 0.990000 anchor 0.000112 progress 3.81167 stopped 0.02754 drift 0.00507 speed3 0.02756 drift3 0.00507 pass
+ascent 93230 1322 7e589b405a9a4895 d36cf1edfd75cd19 min up 0.94783 chest 1.21154 torque 0.990000 anchor 0.000107 progress 4.02586 stopped 0.02968 drift 0.00618 speed3 0.03056 drift3 0.00618 pass
+ascent 93231 1206 179c656d3f6a5671 a53dac4255a17721 min up -0.27303 chest 0.43715 torque 0.990000 anchor 0.042297 progress 1.28032 FAIL fall 544 judges 0
+ascent 93232 1211 cd21c5f35edd7351 6e1088bf75356329 min up 0.94783 chest 1.21154 torque 0.990000 anchor 0.000106 progress 3.81732 stopped 0.04300 drift 0.01334 speed3 0.05101 drift3 0.01334 pass
+ascent 93233 1305 5773a40e55842859 ca40851bc9b888de min up 0.94797 chest 1.21147 torque 0.990000 anchor 0.000116 progress 4.02164 stopped 0.04443 drift 0.01452 speed3 0.04796 drift3 0.01452 pass
+ascent 93234 1234 db8515c73fdb817c 7c7f532cd8d1530a min up 0.94783 chest 1.21154 torque 0.990000 anchor 0.000106 progress 3.81742 stopped 0.02993 drift 0.00366 speed3 0.03004 drift3 0.00366 pass
+ascent 93235 1239 3cf07364682a7dc2 23115fe1075814f4 min up 0.94797 chest 1.21147 torque 0.990001 anchor 0.000113 progress 4.02224 stopped 0.08027 drift 0.03524 speed3 0.08038 drift3 0.03524 pass
+ascent 93236 1270 dcad24d1077a53b6 0edc7bbd40f5f14b min up 0.94797 chest 1.21147 torque 0.990000 anchor 0.000116 progress 3.81838 stopped 0.02489 drift 0.00736 speed3 0.02663 drift3 0.00736 pass
+ascent 93237 1185 4e29c060ebd8b779 0da40c867f665a53 min up 0.94797 chest 1.21147 torque 0.990000 anchor 0.000109 progress 3.81296 stopped 0.01911 drift 0.00410 speed3 0.01911 drift3 0.00410 pass
+ascent 93238 1252 082a7813bb4d5b34 f3a30795e7564833 min up 0.94797 chest 1.21147 torque 0.990000 anchor 0.000109 progress 3.81542 stopped 0.05463 drift 0.01824 speed3 0.05960 drift3 0.01824 pass
+ascent 93239 1254 e3ef3366ba7f59a6 e28ccb3e0227301a min up 0.94783 chest 1.21154 torque 0.990000 anchor 0.000106 progress 4.02557 stopped 0.05515 drift 0.01760 speed3 0.05646 drift3 0.01760 pass
+ascent 93240 1286 772f5b3c3fb6d89b ed95f55b2947ab4d min up 0.94797 chest 1.21147 torque 0.990000 anchor 0.000112 progress 4.02083 stopped 0.08343 drift 0.03681 speed3 0.08356 drift3 0.03681 pass
+ascent 16 of 20 held 25252 states matched [93221, 93225, 93226, 93231]
+Misses [91800, 91785, 91788, 93221, 93225, 93226, 93231]

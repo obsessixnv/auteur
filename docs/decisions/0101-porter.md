@@ -57,3 +57,23 @@ Undo the physical fitting by writing out the resolved boxes,
 capsules, positions and anchors and using the older `hiker` spelling
 on a compatible skeleton. Restore the earlier garment renderer from
 `522f81e` to remove the bundled mesh.
+
+## Keep the boot out of the glove
+
+**provisional, chosen unattended**
+
+A region near the fingertips could be reassigned to the boot and
+still satisfy every centre, seam and bind check. At the top of the
+wave that turned a 2 cm edge into nearly a metre. See the [picture
+and trial](../milestones/night-5/round-3/critique/README.md).
+
+For this one closed shell require one connected patch of positive
+influence per bone. Also require one connected patch where the bone
+carries at least half the weight. Use triangles after joining coincident
+seam vertices. Testing only dominance would let partial influences
+drag the same patch away. Testing only positive weights would let a
+thread of tiny influences connect the hand to the shoe. An artist
+may need a different rule for separate clothing in a future importer.
+
+Undo by omitting the region check after the surface check. No new
+dependency or change to the simulated dimensions.

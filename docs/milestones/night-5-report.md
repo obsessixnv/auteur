@@ -5,10 +5,10 @@ real game on. The five missions build toward one ten-minute slice.
 
 | Mission | 1 | 2 | 3 | 4 | 5 |
 | --- | --- | --- | --- | --- | --- |
-| A · A character the player steers | Passed | Passed | Not started | Not started | Not started |
+| A · A character the player steers | Passed | Failed | Not started | Not started | Not started |
 | B · Real assets through the gate | Passed | Waiting | Passed | Not started | Not started |
 | C · Looks, judged against a reference | Passed | Passed | Passed | Not started | Not started |
-| D · Story tools | Passed | Passed | Passed | Not started | Not started |
+| D · Story tools | Passed | Passed | Failed | Not started | Not started |
 | E · The slice and what surrounds it | Passed | Passed | Waiting | Not started | Not started |
 
 Started on 13 December 2026 at 22:18 Europe/Prague on `night/5`, from
@@ -843,3 +843,47 @@ replays. The 40 sounding windows sent audio to the local file device.
 The 20 silent ones sent none. [Linux CI](night-5/portable/ci-linux.txt)
 reported the same outcomes and final hashes in all 22 Topple runs.
 No new decision or director action.
+
+### Round 3 review
+
+A new critic tested `d3cd5a9..c55b3cb`. [Objections and reproductions](night-5/round-3/critique/README.md).
+The [workspace suite](night-5/round-3/workspace.txt) reported
+`432 passed 0 failed 0 ignored` before these extra challenges. A
+normal test pass missed real failures.
+
+- **D3 reopened.** Weakest result. [Watch the two seconds after the
+  cut](night-5/films/missed-cut.mp4). All 20 actors sprang up and fell
+  just after the sit cue. With the extra three seconds, 0/40 stayed
+  seated, though 39,210 states and 24,688 after seeking still matched.
+  [The new test](night-5/round-3/critique/after.py) is red. Version
+  five failed. Leave the repair to the next D turn. [0103](../decisions/0103-clips.md)
+  still applies. No change of cue length or tolerance.
+- **A2 reopened.** *What happens if I lift the stick and push again?*
+  [73/80 held](night-5/round-3/critique/pauses-before.txt).
+  Four misses uphill and three at a run, including one standstill
+  with 65 mm drift. Recheck all original controls as well as the new
+  streams. [0097](../decisions/0097-summit.md) still applies.
+- **B3 repaired.** [The glove](night-5/round-3/critique/tear.png)
+  stretched toward the shoe without a single change of simulation
+  state. Reject disconnected skin influences on the welded mesh.
+  [20/20 original edits](night-5/round-3/critique/gloves-after.txt)
+  and [40/40 additional ones](night-5/round-3/critique/skin.txt)
+  refused. 96 store tests passed. [0101](../decisions/0101-porter.md),
+  provisional, chosen unattended. Omit the connected region check to undo.
+- **C3 held for the lighting effect.** The 20 window times are from
+  one sequence. The independent light transport tests still stand.
+  The critic preferred the shadow detail of ordinary PBR. Keep both
+  choices under [0102](../decisions/0102-rays.md).
+- **E3 repaired in part.** *Will the builder accept an engine missing
+  its executable section?* It accepted [20 damaged copies](night-5/round-3/critique/cuts-before.txt).
+  [All 20 now fail](night-5/round-3/critique/short.txt), along with
+  [80 ELF and PE mutations](night-5/round-3/critique/segments.txt).
+  The earlier test of the embedded code excluded partial games in
+  20,497 truncations. Only [640 yielded explicit errors](night-5/round-3/critique/torn.txt).
+  Using both CI programs, [20/20 pairs](night-5/round-3/critique/pairs.txt)
+  matched the expected native programs and shared identical data
+  and rule bytes. Windows execution remains to be confirmed.
+  [0105](../decisions/0105-build.md), provisional, chosen unattended.
+  Restore the previous runner reader to undo the check.
+
+No new dependency, service use or director action during this review.

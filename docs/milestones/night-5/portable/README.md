@@ -48,7 +48,9 @@ It cannot distinguish source revisions just from that marker.
 - [Rule tests](rules.txt). In an independent test, after deleting
   sources and compiler outputs from the fixture, a copied executable
   ran 20/20 sessions. A separate set recovered 20/20 programs.
-  All 20,497 byte changes and 20,497 truncated copies were detected.
+  All 20,497 byte changes were rejected. Of 20,497 truncations, 640
+  produced an explicit error. The other 19,857 looked like bare
+  engines. [None loaded a partial game](../round-3/critique/torn.txt).
 - [Bad builds and edits](refusals.txt) · [Test](refusals.py).
   20/20 syntactically valid edits to the world, controls, timeline
   and subtitle strings stopped launch before tick zero. Six further

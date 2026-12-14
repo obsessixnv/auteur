@@ -41,3 +41,18 @@ build cannot be lost.
 Undo by omitting the packaging command, embedded startup and supporting
 modules and removing the game checks from the engine artifact jobs.
 The ordinary authoring and play commands remain independent.
+
+## Validate the actual executable image
+
+**provisional, chosen unattended**
+
+A truncated file can still have a real header and format marker.
+The [round three critic](../milestones/night-5/round-3/critique/README.md)
+showed 20 that retained the marker and lost the entire executable
+segment. Check the ELF program headers or PE sections, their stated
+file ranges and the entry point. Search for the marker inside the
+loaded image. Validate the copy about to be used before appending
+the game. This detects a class of incomplete copies. The native
+program must still come from a trusted source.
+
+Undo by restoring the runner reader from `c55b3cb`. No new library.

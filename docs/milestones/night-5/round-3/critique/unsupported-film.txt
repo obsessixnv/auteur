@@ -1,0 +1,4 @@
+timeline replay 695 ticks in 819.406 ms
+241 pictures, mean 23.4 ms and worst 2042.8 ms each, budget 40 ms: within budget; drawn by NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04)
+ok tick 935 hash 9206ebcb47c90c1b
+241 states match after seek
