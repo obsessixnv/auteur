@@ -2,7 +2,7 @@
 //! (docs/decisions/0015).
 //!
 //! The window and the keys are the render crate's. This file turns keys into
-//! the named actions of player 1, runs the rules and the kernel at 60 ticks
+//! named actions for the players, runs the rules and the kernel at 60 ticks
 //! a second of the machine's clock, and writes down the input of every tick,
 //! so that a session that was played can be run again without a window and
 //! gives the same world.
@@ -57,14 +57,40 @@ q off
 /// that cannot keep up plays slower; it does not skip ticks.
 const TICKS_PER_FRAME: u64 = 5;
 
-/// Which actions each key gives to player 1.
 #[derive(Debug, PartialEq)]
-pub struct Keys(BTreeMap<String, Vec<(String, i32)>>);
+struct Binding {
+    player: u32,
+    action: String,
+    value: i32,
+}
+
+/// A keyboard and the selected controller can share a window. Old
+/// runners need a two-column table, even when every key is player 1's.
+#[derive(Debug, Default, PartialEq)]
+pub struct Keys {
+    bindings: BTreeMap<String, Vec<Binding>>,
+    numbered: bool,
+    split: bool,
+}
 
 impl Keys {
-    /// Reads a table: one `key action` or `key action=value` per line.
+    pub fn numbered(&self) -> bool {
+        self.numbered
+    }
+
+    /// The socket assigns one seat to each window.
+    fn single(text: &str) -> Result<Self> {
+        let keys = Self::parse(text)?;
+        if keys.split {
+            return Err("host and join take one seat per window. Give --keys a player 1 table or use play for a shared window".into());
+        }
+        Ok(keys)
+    }
+
+    /// Each line gives a key, an action (optionally with =value)
+    /// and an optional player number. Two columns still mean player 1.
     pub fn parse(text: &str) -> Result<Self> {
-        let mut keys: BTreeMap<String, Vec<(String, i32)>> = BTreeMap::new();
+        let mut keys = Self::default();
         for (n, line) in text.lines().enumerate() {
             let line = line.split('#').next().unwrap().trim();
             if line.is_empty() {
@@ -72,8 +98,19 @@ impl Keys {
             }
             let err = |what: &str| format!("keys line {}: {what}", n + 1);
             let words: Vec<&str> = line.split_whitespace().collect();
-            let [key, action] = words[..] else {
-                return Err(err("expected `key action` or `key action=value`").into());
+            let (key, action, player) = match words[..] {
+                [key, action] => (key, action, 1),
+                [key, action, who] => {
+                    let player = who
+                        .parse::<u32>()
+                        .ok()
+                        .filter(|n| (1..=4).contains(n))
+                        .ok_or_else(|| err("player must be 1, 2, 3 or 4"))?;
+                    keys.numbered = true;
+                    keys.split |= player != 1;
+                    (key, action, player)
+                }
+                _ => return Err(err("expected `key action[=value] [player]`").into()),
             };
             let (action, value) = match action.split_once('=') {
                 Some((action, value)) => match value.parse::<i32>() {
@@ -88,20 +125,25 @@ impl Keys {
             if key == "escape" {
                 return Err(err("`escape` closes the window and cannot be given an action").into());
             }
-            keys.entry(key.to_string())
+            keys.bindings
+                .entry(key.to_string())
                 .or_default()
-                .push((action.to_string(), value));
+                .push(Binding {
+                    player,
+                    action: action.to_string(),
+                    value,
+                });
         }
-        Ok(Self(keys))
+        Ok(keys)
     }
 
-    /// What player 1 holds while these keys are held. If two keys give one
-    /// action, the key that comes later in the order of their names stands.
+    /// Held keys arrive in name order. The later key wins a conflict
+    /// only when both the action and the player are the same.
     pub fn input(&self, held: &[String]) -> Input {
         let mut input = Input::default();
         for key in held {
-            for (action, value) in self.0.get(key).into_iter().flatten() {
-                input.hold(1, action, *value);
+            for binding in self.bindings.get(key).into_iter().flatten() {
+                input.hold(binding.player, &binding.action, binding.value);
             }
         }
         input

@@ -97,7 +97,7 @@ fn host_session(args: &Args, screen: clock::Screen) -> Result<()> {
         return Err("--for must be at least one tick".into());
     }
     let table = key_table(args, &file)?;
-    let keys = Keys::parse(&table)?;
+    let keys = Keys::single(&table)?;
     let mut pad = Pad::new(args.opt("pad"), None)?;
     // Both windows are on the same machine. Resolve files beside the
     // host's world even if the guest started in another directory.
@@ -324,8 +324,8 @@ fn join_session(args: &Args, screen: clock::Screen) -> Result<()> {
         .split_at_checked(key_bytes.parse()?)
         .ok_or("incomplete host setup")?;
     let keys = match args.opt("keys") {
-        Some(path) => Keys::parse(&std::fs::read_to_string(path)?)?,
-        None => Keys::parse(keys)?,
+        Some(path) => Keys::single(&std::fs::read_to_string(path)?)?,
+        None => Keys::single(keys)?,
     };
     let (dir, text) = text
         .split_at_checked(dir_bytes.parse()?)

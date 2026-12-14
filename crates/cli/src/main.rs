@@ -118,9 +118,11 @@ a view of the world file (the first, or --view ID; --size as for film). The
 keyboard gives named actions to player 1: arrows or WASD give left, right, up
 and forward, down and back (and the actions x and z, which a `driven` body
 reads); space gives jump and fire; enter gives ok; e gives on; q gives off.
-A file `play.keys` beside the world file, or --keys <file>, gives other keys:
-one `key action` or `key action=value` per line. Escape or closing the window
-ends it. --record <log> writes the input of every tick as an input log: run
+Use `play.keys` beside the world file or --keys <file> for other keys.
+Each line gives `key action` or `key action=value`. For a shared play window
+you can add a player number from 1 to 4, as in `up forward 2` and
+`pad_south grab 2`. When several players share a window, bind pad controls
+explicitly. Escape or closing the window ends it. --record <log> writes the input of every tick as an input log: run
 the world again with --inputs <log> and it is the same world, tick for tick.
 --inputs plays a log together with the keys. --for N ends after N ticks.
 

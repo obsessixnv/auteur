@@ -1,6 +1,17 @@
 //! Structural fixtures only. No test asks the OS to run a damaged image.
-use super::{ABI, LEVELS_ABI, Result, compatible};
-use std::io::Cursor;
+use super::{ABI, Features, LEVELS_ABI, PLAYER_KEYS_ABI, Result};
+use std::io::{Cursor, Read, Seek};
+
+fn compatible(file: &mut (impl Read + Seek), os: &str, levels: bool) -> Result<()> {
+    super::compatible(
+        file,
+        os,
+        Features {
+            levels,
+            numbered_keys: false,
+        },
+    )
+}
 
 const MARKER: usize = 0x240;
 const CODE: usize = 4096;
@@ -187,4 +198,64 @@ fn pe_checks_dll_flag_header_sizes_and_section_padding() {
     rejects(&image, "windows", "entry point");
     put(&mut image, TABLE + 40 + 20, &512_u32.to_le_bytes());
     rejects(&image, "windows", "overlapping");
+}
+
+#[test]
+fn shared_keys_require_a_readable_marker_with_or_without_levels() -> Result<()> {
+    for (os, mut image) in [("linux", elf()), ("windows", pe())] {
+        let run = |bytes: &[u8], levels| {
+            super::compatible(
+                &mut Cursor::new(bytes),
+                os,
+                Features {
+                    levels,
+                    numbered_keys: true,
+                },
+            )
+        };
+        let missing = "missing the numbered keys format marker";
+        assert!(
+            run(&image, false)
+                .unwrap_err()
+                .to_string()
+                .contains(missing)
+        );
+        let before = image.clone();
+        put(&mut image, CODE + 128, PLAYER_KEYS_ABI);
+        run(&image, false)?;
+        assert!(
+            run(&image, true)
+                .unwrap_err()
+                .to_string()
+                .contains("missing the --levels format marker")
+        );
+        put(&mut image, CODE + 64, LEVELS_ABI);
+        run(&image, true)?;
+        for seed in 54101..54121 {
+            let mut changed = image.clone();
+            changed[CODE + 128 + seed % PLAYER_KEYS_ABI.len()] ^= 1;
+            changed.extend_from_slice(PLAYER_KEYS_ABI);
+            for levels in [false, true] {
+                compatible(&mut Cursor::new(&changed), os, levels)?;
+                assert!(
+                    run(&changed, levels)
+                        .unwrap_err()
+                        .to_string()
+                        .contains(missing)
+                );
+            }
+        }
+        let mut trailer = before;
+        trailer.extend_from_slice(PLAYER_KEYS_ABI);
+        assert!(
+            run(&trailer, false)
+                .unwrap_err()
+                .to_string()
+                .contains(missing)
+        );
+        println!(
+            "{os}: 20/20 changed numbered-keys markers refused, ordinary keys still accepted in both modes"
+        );
+    }
+    Ok(())
 }

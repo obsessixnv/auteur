@@ -10,16 +10,20 @@ use std::{
     path::{Path, PathBuf},
 };
 
-fn validate(args: &Args, has_rules: bool) -> Result<()> {
+fn validate(args: &Args, has_rules: bool) -> Result<runner::Features> {
     args.render_mode()?;
     crate::size_of(args)?;
-    if let Some(keys) = args.opt("keys") {
-        play::Keys::parse(&fs::read_to_string(keys)?)?;
-    }
+    let features = runner::Features {
+        levels: args.opt("levels").is_some(),
+        numbered_keys: match args.opt("keys") {
+            Some(keys) => play::Keys::parse(&fs::read_to_string(keys)?)?.numbered(),
+            None => false,
+        },
+    };
     if let Some(levels) = args.opt("levels") {
         // Check the actual delivery, including the files for later levels.
         Manifest::load(&args.file()?, Path::new(levels))?;
-        return Ok(());
+        return Ok(features);
     }
     let world = store::load(&args.file()?)?;
     crate::view_of(&world, args)?;
@@ -33,7 +37,7 @@ fn validate(args: &Args, has_rules: bool) -> Result<()> {
         let script = dialogue.load(&world.scene)?;
         script.install(&mut kernel::Kernel::new(&world.scene))?;
     }
-    Ok(())
+    Ok(features)
 }
 
 struct Stage(PathBuf);
@@ -84,8 +88,8 @@ pub(super) fn game(args: &Args) -> Result<()> {
             return Err("game data changed between platform builds".into());
         }
         let boot = data::verify(&assets, &text)?;
-        validate(&boot, program.has_rules())?;
-        target.write(&dir, &program, &text, levels)?;
+        let features = validate(&boot, program.has_rules())?;
+        target.write(&dir, &program, &text, features)?;
         first = Some(text);
     }
     if out.symlink_metadata().is_ok() {

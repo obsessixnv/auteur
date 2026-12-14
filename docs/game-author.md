@@ -1287,6 +1287,27 @@ opens a window and runs the world at 60 ticks a second. The keyboard gives named
 
 If your game names its actions differently or needs values, put a file `play.keys` beside the world file, one `key action` or `key action=value` per line (`space power=110`). A key's name is `a` to `z`, `0` to `9`, `left`, `right`, `up`, `down`, `space`, `enter`, `shift_left` and so on. Escape ends the game. Your table replaces the whole built-in table. Repeat a key on several lines to give it more than one action. `--keys other.keys` selects a different table.
 
+For two people at one window, add a third column giving a player
+number from 1 to 4. Without it, the player is 1. For example, the
+table below lets one person press E and W while a friend holds Enter
+and Up or uses the selected controller.
+
+```text
+e grab
+w forward
+enter grab 2
+up forward 2
+pad_south grab 2
+pad_up forward 2
+```
+
+This works in `eng play` and standalone games. With a shared table,
+bind each controller input explicitly. Unbound buttons stay silent.
+The pointer and text input still belong to player 1. The host and
+each joining window have one seat apiece, so give each a separate
+single-player table. Read [0113](decisions/0113-two-players.md)
+for how the key table and the game build agree.
+
 A recording feeds named actions directly. A successful MCP replay
 cannot tell you whether `play.keys` can produce every combination.
 Try the controls in a window and check the recorded actions. Keep

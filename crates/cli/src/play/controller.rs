@@ -27,20 +27,17 @@ impl State {
     fn input(&self, keys: &Keys, keyboard: &[String]) -> Input {
         let mut held = keyboard.to_vec();
         let mut give = |pressed: bool, pad: &str, fallback: &str| {
-            if pressed {
-                held.push(
-                    if keys.0.contains_key(pad) {
-                        pad
-                    } else {
-                        fallback
-                    }
-                    .into(),
-                );
+            // On a shared keyboard, the fallback key can belong to
+            // another player. Only explicit pad bindings are safe then.
+            if pressed && keys.bindings.contains_key(pad) {
+                held.push(pad.into());
+            } else if pressed && !keys.split {
+                held.push(fallback.into());
             }
         };
         // Each axis can opt into a continuous value instead of arrows.
         // The hat still gives digital directions on both axes.
-        let axes = ["pad_axis_x", "pad_axis_y"].map(|key| keys.0.get(key));
+        let axes = ["pad_axis_x", "pad_axis_y"].map(|key| keys.bindings.get(key));
         let [x, y] = std::array::from_fn(|i| if axes[i].is_some() { 0 } else { self.stick[i] });
         // A little over a third of the stick's range. D-pad events can
         // supply either +/-1 or full-scale deflections.
@@ -63,9 +60,13 @@ impl State {
             let Some(bindings) = bindings else { continue };
             let value = stick_value(raw);
             if value != 0 {
-                for (action, polarity) in bindings {
+                for binding in bindings {
                     // The stick supplies the magnitude, a negative binding inverts it.
-                    input.hold(1, action, value * polarity.signum());
+                    input.hold(
+                        binding.player,
+                        &binding.action,
+                        value * binding.value.signum(),
+                    );
                 }
             }
         }
@@ -266,3 +267,7 @@ fn separate_local_windows_do_not_share_the_first_controller_by_default() {
     #[cfg(any(target_os = "linux", windows))]
     assert_eq!(Pad::for_guest(Some("3"), 2).unwrap().index, Some(3));
 }
+
+#[cfg(test)]
+#[path = "../../tests/support/shared_controls.rs"]
+mod shared_controls;
