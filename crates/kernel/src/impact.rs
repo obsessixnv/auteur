@@ -19,6 +19,8 @@ pub enum ImpactMode {
     #[default]
     Linear,
     Rotating,
+    /// Predict the next translation of fast bodies with no joint.
+    Loose,
 }
 
 impl ImpactMode {
@@ -26,6 +28,7 @@ impl ImpactMode {
         match self {
             Self::Linear => "linear",
             Self::Rotating => "rotating",
+            Self::Loose => "loose",
         }
     }
 
@@ -33,7 +36,8 @@ impl ImpactMode {
         match t.word()? {
             "linear" => Ok(Self::Linear),
             "rotating" => Ok(Self::Rotating),
-            _ => Err(t.err("impacts must be linear or rotating")),
+            "loose" => Ok(Self::Loose),
+            _ => Err(t.err("impacts must be linear, rotating or loose")),
         }
     }
 }
@@ -65,12 +69,16 @@ pub(crate) fn predict(
         })
     };
     let mut protect = BTreeSet::new();
+    let mut linked = BTreeSet::new();
     let joints = hinges
         .iter()
         .map(|j| (j.body1, j.body2))
         .chain(balls.iter().map(|j| (j.body1, j.body2)))
         .chain(ropes.iter().map(|j| (j.body1, j.body2)));
     for (a, b) in joints {
+        if *mode == ImpactMode::Loose {
+            linked.extend([a, b]);
+        }
         if let (Ok((_, i, u, _)), Ok((_, j, v, _))) = (bodies.get(a), bodies.get(b)) {
             let speed = u.0.dot(down).min(v.0.dot(down));
             if speed >= threshold {
@@ -95,7 +103,15 @@ pub(crate) fn predict(
         // its neighbour lands. Keep protecting a descending part until
         // it reverses or slows to less than 5 mm of travel per tick.
         let descending = velocity.0.dot(down) >= threshold * 0.1;
-        let fast = protect.contains(&id.0) || (enabled && descending);
+        // A loose load can clear the entire contact margin between two
+        // narrow-phase queries. Expand the swept bounds and let the solver
+        // resolve the approach before integration, including against a
+        // hinged body. A foot or hand with its own drive stays on the
+        // existing assembly policy, even beside fast moving objects.
+        let loose = *mode == ImpactMode::Loose
+            && !linked.contains(&entity)
+            && velocity.0.length_squared() >= reach * reach;
+        let fast = loose || protect.contains(&id.0) || (enabled && descending);
         if fast && !enabled {
             commands.entity(entity).insert(SpeculativeCcd::MAX);
         } else if enabled && !fast {
@@ -116,7 +132,7 @@ pub(crate) fn anticipate(
     bodies: Query<&RigidBody>,
     gravity: Res<Gravity>,
 ) {
-    if *mode == ImpactMode::Linear || protected.is_empty() {
+    if *mode != ImpactMode::Rotating || protected.is_empty() {
         return;
     }
     let dt = 1. / crate::sim::TICKS_PER_SECOND as f32;
