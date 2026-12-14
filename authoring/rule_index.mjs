@@ -47,7 +47,7 @@ function callee(call) {
 
 function index(project) {
   const identifiers = [], top = [], calls = [], aliases = [];
-  const defs = [], links = [], dynamic = [];
+  const defs = [], links = [], dynamic = [], strings = [];
   function at(node) {
     const file = node.getSourceFile();
     const pos = file.getLineAndCharacterOfPosition(node.getStart());
@@ -58,6 +58,12 @@ function index(project) {
   }
   function visit(n, owner, topLevel = false) {
     if (n.kind === K.Identifier) identifiers.push(n);
+    // Keep literal fragments separate from dependency edges. A button can
+    // assemble text in helpers, or take an entirely different runtime path.
+    if ([K.StringLiteral, K.NoSubstitutionTemplateLiteral, K.TemplateHead,
+         K.TemplateMiddle, K.TemplateTail].includes(n.kind) && n.text?.trim()) {
+      strings.push({owner, text:n.text, ...at(n)});
+    }
     if (topLevel && n.kind === K.FunctionDeclaration && n.name) {
       owner = "function:" + n.name.text;
       top.push([owner,n.name,endLine(n)]);
@@ -131,7 +137,7 @@ function index(project) {
       else dynamic.push({from,relation,kind,expression:arg.getText().slice(0,100),...at(call)});
     }
   }
-  return {defs,links,dynamic};
+  return {defs,links,dynamic,strings};
 }
 
 const api = new API({ fs:createVirtualFileSystem(files) });

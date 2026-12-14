@@ -22,6 +22,11 @@ def source(project,key,baseline=None,radius=2,start=0,limit=60):
             site = (item["file"],item["line"])
             refs[site] = item.get("end",item["line"])
             definitions.add(site)
+    # Top-level constants can own a match without a named declaration.
+    if key.startswith("file:"):
+        for item in index.strings:
+            if item["owner"]==key:
+                refs.setdefault((item["file"],item["line"]),item["line"])
     for edge in index.edges[key]:
         if edge.get("line"):
             site = (edge["file"],edge["line"])

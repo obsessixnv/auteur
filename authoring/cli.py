@@ -77,7 +77,7 @@ TOOLS = {
               (), ("stage","query","limit")),
     "assets": ("List media and recipe metadata or diff referenced files against a saved version.",
                (), ("query","baseline","limit")),
-    "find": ("Search game symbols, actions, assets and displayed dialogue by name or phrase.", ("query",), ("limit",)),
+    "find": ("Search symbols, assets, dialogue and TypeScript strings. Try a fixed phrase from a screen without counters. Literal sites indicate possible sources.", ("query",), ("limit",)),
     "screens": ("Render 1–6 native game pictures in one replay. Use increasing picture numbers like 0,326,645. "
                 "Returns metadata and 960×540 PNGs in order. Picture N follows input N−1. "
                 "Check next_input_edits for commands after the picture. For text only use trace.",

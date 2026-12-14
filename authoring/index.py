@@ -43,6 +43,7 @@ class Index:
         self.issues = {}
         symbols = rules(game)
         self.dynamic = symbols["dynamic"]
+        self.strings = symbols["strings"]
         for key, meta in game.components.items():
             file = f"extensions/{key}/extension.json"
             self.define(f"extension:{key}", file, description=meta["description"], version=meta["version"])
@@ -163,14 +164,24 @@ class Index:
     def find(self, query, limit=30):
         require(0 < limit <= 100 and query.strip(), "Supply a query and a limit of 1–100")
         term = query.strip().casefold()
+        phrase = " ".join(term.split())
+        literals = defaultdict(list)
+        for site in self.strings:
+            text = " ".join(site["text"].split())
+            if phrase in text.casefold() and len(literals[site["owner"]])<3:
+                literals[site["owner"]].append(dict(file=site["file"],line=site["line"],
+                    column=site["column"],text=text[:160],shortened=len(text)>160))
         hits = []
         for key, sites in self.nodes.items():
             text = key.casefold()
-            if term in text or any(term in s.get(field,"").casefold() for s in sites
+            if key in literals or term in text or any(term in s.get(field,"").casefold() for s in sites
                                    for field in ("description","text")):
                 hits.append((term != text, term != text.split(":")[-1], term not in text, key))
         matches = [dict(key=k, definitions=self.nodes[k][:3], references=len(self.edges[k]))
                    for *_, k in sorted(hits)[:limit]]
+        for row in matches:
+            if row["key"] in literals:
+                row["literal_sites"] = literals[row["key"]]
         return dict(matches=matches, total=len(hits), dynamic_references=len(self.dynamic))
 
     def dependencies(self, key, depth=1, limit=60):

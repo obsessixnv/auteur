@@ -389,3 +389,7 @@ Five CLI and MCP tests passed. Additional checks verified axis changes, same-tic
 The conflict clip's first three ambiguous samples led the reviewer past a false positive at 1,000 ms. The [review list](../decisions/0125-gestures.md#checking-a-scan) now includes that immediate next match. Opening the point preserved the export. Delete removed it and undo restored it.
 
 During verification one clean scan changed the input digest. Instrumenting the decoder showed a request for 133 ms still displaying 100 ms when seeked fired. Four further stale observations across two pairs of scans also caught up on the next browser frame. After waiting for a rendering opportunity, three consecutive complete browser tests reproduced all 805 input ticks and the 302-point win. The five gesture tests passed on Linux.
+
+### From the player's words to code
+
+On the older Clocktower playtest revision, searching for “GO RIGHT” now returns routeHint at extensions/bypass/bypass.ts line 39. “BELL DROPPED” returns freight at rules/freight.ts line 95. Both previously returned no matches. [Literal search](../decisions/0116-source-index.md#find-a-prompt-by-its-words) passed five workflow tests including a comment, two template fragments, a top-level constant, source changes and the existing dependency graph.

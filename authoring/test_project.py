@@ -146,6 +146,34 @@ rule("special", w => {
             self.assertEqual(operate(self.game, "find", query="function:south")["total"], 1)
             self.assertEqual(parser.call_count, 2)
 
+    def test_find_literal_sites(self):
+        from .cli import operate
+
+        path = self.game/"rules/post.ts"
+        original = path.read_text()
+        path.write_text(original+'''
+// "No such banner"
+const title = "Station   Closed";
+function panel(n:number){return `Gate locked ${n} more steps`;}
+rule("hud", w => {const warning = "BELL DROPPED";});
+''')
+        def find(query):
+            return operate(self.game, "find", query=query)["matches"]
+        self.assertEqual(find("No such banner"), [])
+        self.assertEqual(find("station closed")[0]["key"], "file:rules/post.ts")
+        self.assertEqual(find("gate locked")[0]["key"], "function:panel")
+        self.assertEqual(find("more steps")[0]["key"], "function:panel")
+        self.assertEqual(find("gate locked 3 more steps"), [])
+        hit, = find("bell dropped")
+        self.assertEqual(hit["key"],"rule:hud")
+        site, = hit["literal_sites"]
+        text = path.read_text().splitlines()[site["line"]-1]
+        self.assertTrue(text[site["column"]-1:].startswith('"BELL DROPPED"'))
+        rows = operate(self.game,"source",key="file:rules/post.ts",radius=0)["excerpts"]
+        self.assertTrue(any("Station   Closed" in line["text"] for r in rows for line in r["lines"]))
+        path.write_text(original)
+        self.assertEqual(find("bell dropped"), [])
+
     def test_trace_queries(self):
         def query(*args):
             return json.loads(self.run_cli("trace",*args))
