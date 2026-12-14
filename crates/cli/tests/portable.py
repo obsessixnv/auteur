@@ -5,6 +5,7 @@ The game stays in the runner's scratch directory. CI uploads only the
 existing eng artifacts.
 """
 
+from hashlib import sha256
 import os
 from pathlib import Path
 from random import Random
@@ -104,12 +105,31 @@ def build(eng, folder):
     return game
 
 
+def receipt(folder):
+    """Fingerprint every byte a player receives, including the native program."""
+    rows = []
+    for path in folder.rglob("*"):
+        assert not path.is_symlink(), path
+        if not path.is_dir():
+            assert path.is_file(), path
+            h = sha256()
+            with path.open("rb") as stream:
+                while block := stream.read(1024 * 1024):
+                    h.update(block)
+            rows.append((path.relative_to(folder).as_posix(), h.hexdigest()))
+    return sorted(rows)
+
+
 def verify(eng, folder):
     folder.relative_to(Path("target").resolve())
     folder.mkdir(parents=True)
     records = list(cases())
     assert len(records) == len({log for _, log in records}) == 22
     game = build(eng, folder)
+    before_files = receipt(game.parent)
+    for name, digest in before_files:
+        print(PLATFORM, "file", name, digest, flush=True)
+    stream = sha256()
     # No developer tool search path, home directory, installed package
     # hints or launch from the game directory. Keep Windows OS lookup.
     room = folder / "empty room"
@@ -124,6 +144,7 @@ def verify(eng, folder):
         status = run([game, "--verify", str(TICKS), "--inputs", inputs, "--hashes", output],
                      cwd=room, env=env)
         actual = read_trace(output)
+        stream.update((label+"\n"+"\n".join(actual)+"\n").encode("ascii"))
         for tick, (before, after) in enumerate(zip(expected, actual)):
             assert before == after, (label, tick, before, after)
         assert outcome(status) == result, (label, result, status)
@@ -132,6 +153,8 @@ def verify(eng, folder):
         finals.add(final)
         wins += int(result.startswith("won "))
         print(f"{PLATFORM} {label} {result} {len(actual)} hashes matched through {final}", flush=True)
+    assert receipt(game.parent) == before_files, "the game directory changed during play"
+    print(PLATFORM, "states", stream.hexdigest())
     assert wins == 12, (wins, "expected 12 wins and 10 losses")
     print(f"{PLATFORM} verified {len(records)} runs, {wins} wins, {len(records)-wins} losses, "
           f"{len(records)*(TICKS+1)} matching states")

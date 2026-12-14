@@ -56,3 +56,19 @@ the game. This detects a class of incomplete copies. The native
 program must still come from a trusted source.
 
 Undo by restoring the runner reader from `c55b3cb`. No new library.
+
+## Connect the native tests to the delivered folders
+
+**provisional, chosen unattended**
+
+A native build on each host can work even if another computer
+packages a different game for that host. Add the SHA-256 of every
+file before and after each native test to the verification process.
+Write the file names, initial digests and a single digest of all
+labelled state sequences to the job log. Use the same two runners
+from the repository's existing engine artifacts to recreate both
+folders in one command and compare them with those digests. The game
+folders stay in the build workspace. No additional CI artifact.
+
+Undo by omitting the receipt lines and the paired comparison.
+No dependency.

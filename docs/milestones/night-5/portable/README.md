@@ -33,6 +33,11 @@ It cannot distinguish source revisions just from that marker.
   a separate process with its normal tools.
   [Native Linux CI](https://github.com/obsessixnv/auteur/actions/runs/49208509557/job/151382453733)
   independently reported [the same results](ci-linux.txt).
+  [Native Windows CI](https://github.com/obsessixnv/auteur/actions/runs/49208509557/job/151382454092)
+  also [matched every replay](ci-windows.txt) and repeated it
+  [after the test fix](../round-4/portable/recheck.txt).
+  Both native tests were headless. See the [two-platform proof](../round-4/portable/README.md)
+  for what was compared between machines.
 - [Catalog](catalog-linux.txt) · [Test](catalog.py). Recorded
   inputs through all 12 games plus eight other worlds. 20/20 Linux
   builds and 14,597/14,597 states matched source. The seeds vary

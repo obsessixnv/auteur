@@ -1,0 +1,12 @@
+built target/night5-codex/r4/portable/early/one build/linux
+built target/night5-codex/r4/portable/early/one build/windows
+linux file data/play.keys 94d0f25f64f2240288a0e611736aa6444d491103e7e0f2afa3ab3717862567a8
+linux file data/world/game.world efda6da0f0d7db6480bbf783aba33f36cd1cd2250666f6b27c191642c7a50998
+linux file game a264c23534d9fec1d1141f694d47a8921ccd80c2fb767d5396a095d9bcf420df
+windows file data/play.keys 94d0f25f64f2240288a0e611736aa6444d491103e7e0f2afa3ab3717862567a8
+windows file data/world/game.world efda6da0f0d7db6480bbf783aba33f36cd1cd2250666f6b27c191642c7a50998
+windows file game.exe bb53da7e52913d7673301f694b32ee2039c94559e7a05b289dc3d86737741695
+pair states ab13779bddfd7452d1d05060349deb6086e73f582fec1c8048871530e63366bd
+22 Linux runs in a new room, 12 wins, 10 losses, 8822 matching states
+linux matched its native CI executable and data, all outcomes and 8822 states
+Incomplete proof. Only native logs supplied were checked.

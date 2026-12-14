@@ -9,7 +9,7 @@ real game on. The five missions build toward one ten-minute slice.
 | B · Real assets through the gate | Passed | Waiting | Passed | Passed | Not started |
 | C · Looks, judged against a reference | Passed | Passed | Passed | Passed | Not started |
 | D · Story tools | Passed | Passed | Passed | Not started | Not started |
-| E · The slice and what surrounds it | Passed | Passed | Waiting | Not started | Not started |
+| E · The slice and what surrounds it | Passed | Passed | Passed | Not started | Not started |
 
 Started on 13 December 2026 at 22:18 Europe/Prague on `night/5`, from
 `main` at `1676d37`. Work stops at 10:00 on 14 December.
@@ -1035,3 +1035,30 @@ in front after the signal. Rising requires another authored motion.
 [0108](../decisions/0108-seated.md) is provisional, chosen unattended.
 Undo by removing the wrapper and its 24 world values. No engine
 change, new dependency or director decision.
+
+### E3 · Native Windows result
+
+**Passed.** *A second folder can look right and still fail to
+start.* The relocated program ran the same two known sessions
+and 20 seeded sessions in an empty directory on both platforms,
+with no compiler search path. [Jobs, outputs and the one-command build](night-5/round-4/portable/README.md).
+
+```text
+linux verified 22 runs, 12 wins, 10 losses, 8822 matching states
+windows verified 22 runs, 12 wins, 10 losses, 8822 matching states
+```
+
+All 22 outcomes and final hashes agreed across hosts. Windows
+repeated the result after the link test fix. The 20 two-folder
+builds already checked the complete native prefixes and identical
+appended game and data bytes. The [film](night-5/films/signal.mp4)
+and real windows were on Linux. Windows was headless. Both operating
+systems still need their platform libraries. No human test implied.
+
+An extra audit now records hashes of every installed file and of
+all state sequences. The local Linux check matched. The first
+Windows logs predate these digests. Cross-host file comparison will
+follow on the first revision that prints them. [0105](../decisions/0105-build.md),
+provisional, chosen unattended. Remove the receipt and paired
+comparison to undo the extra audit. No dependency, service job
+or director action.
