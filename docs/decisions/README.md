@@ -109,3 +109,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0103](0103-clips.md) | Bind model rotation tracks to the joint motors through a timeline. |
 | [0104](0104-turning.md) | Predict the arc of a turning jointed assembly before it reaches a static surface. |
 | [0105](0105-build.md) | Build two relocatable game folders from checked native runners and a single game. |
+| [0106](0106-depot.md) | Give each item in a railway prop kit its own tested model and use one material atlas. |

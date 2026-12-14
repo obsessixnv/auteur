@@ -30,10 +30,11 @@ Started on 13 December 2026 at 22:18 Europe/Prague on `night/5`, from
 
 ## Generation jobs
 
-Limit of 40 jobs across connected services. Used 0. Local code builds and their deterministic reruns appear separately.
+Limit of 40 jobs across connected services. Used 1. Local code builds and their deterministic reruns appear separately.
 
 | # | Rung | Provider | What | Recipe |
 | --- | --- | --- | --- | --- |
+| 1 | B4 | `image_gen` | Six material samples on one atlas. Service seed and price unavailable. | [Source request](../../scenes/look/depot/sources/01.recipe) |
 | Local | B1 | `enamel` | Flask, 20 seeded probes and deterministic rebuild tests, zero cost | [Flask](../../scenes/enamel/flask.recipe) and [seeded recipes](../../crates/cli/tests/support/flask.rs) |
 | Local | C1 | `fixture` | 99 meshes with 61 generated maps, zero cost | [Three Alpine scenes](../../scenes/look/) |
 | Local | D1 | `fixture` and Python | Nine prop meshes and two sounds for First Lift, zero cost | [Models](../../scenes/body/post/models/) and [music](../../scenes/body/post/music.py) |
@@ -943,3 +944,11 @@ show why we kept it. Levelling the foot made 94633 stop but left
 five different falls. A landing that looks flatter still loses load
 when the leg rebounds. Keep this failure for the next round. No new
 dependencies or director action.
+
+### B4 · Lost property
+
+Building 30 separate objects for one mountain station from a
+[shared brief](../../scenes/look/depot/brief/look.md). The first
+generation job is for surface colour. The engine will use the saved
+image locally. [0106](../decisions/0106-depot.md) is provisional,
+chosen unattended. Omit the depot and its models to undo.
