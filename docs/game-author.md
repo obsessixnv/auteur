@@ -254,6 +254,17 @@ The result must meet both the requested budget and the 20,000
 triangle ceiling. The original source glTF retains its fine detail.
 An impossible budget fails the import.
 
+For a rigid model with fine detail, add `lod 6000 88` on its own
+recipe line. This makes a second mesh with at most 6,000 triangles.
+Set the first number below the triangle count of the accepted model.
+The second is a size in pixels from 1 to 4096. When the projected
+bounding box is smaller than this in both directions, the renderer
+switches to the smaller mesh. Two instances may use different levels
+in one picture. Both keep the same material, orientation and collider.
+Import fails if the reducer cannot keep the bounds or the surface
+checks. See [the balloon fleet](../scenes/look/regatta/build.py)
+and [the projection test](decisions/0107-detail.md).
+
 Use one opaque single-sided glTF material with float `TEXCOORD_0`.
 Supply the three PNGs as sibling filenames, embedded PNG data URIs or
 buffer views. Each must fit in 4096 pixels per side and 4,194,304 pixels
@@ -261,7 +272,7 @@ total. Use the default sampler or linear filtering and repeat wrapping.
 With the default sampler, `--render pbr` blends progressively smaller
 versions of each map in the distance. Set glTF `minFilter` to 9729
 (LINEAR) for a texture that must use only the original pixels.
-The judge renderer always uses the original level.
+The judge renderer always samples the full texture.
 
 | glTF property | Meaning |
 | --- | --- |
