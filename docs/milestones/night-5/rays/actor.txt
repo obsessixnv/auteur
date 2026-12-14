@@ -1,0 +1,31 @@
+target/night5-codex/c3/first-look/tick_000000.png
+target/night5-codex/c3/first-look/tick_000001.png
+target/night5-codex/c3/first-look/tick_000002.png
+target/night5-codex/c3/first-look/tick_000003.png
+target/night5-codex/c3/first-look/tick_000004.png
+target/night5-codex/c3/first-look/tick_000005.png
+target/night5-codex/c3/first-look/tick_000006.png
+target/night5-codex/c3/first-look/tick_000007.png
+target/night5-codex/c3/first-look/timeline.wav
+target/night5-codex/c3/first-look/film.mp4
+8 pictures, mean 495.6 ms and worst 3286.8 ms each, budget 40 ms: OVER BUDGET; drawn by NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04)
+ok tick 7 hash 899123bffa2951b1
+timeline replay 371 ticks in 451.834 ms
+sound 515 bell
+sound 540 bell
+target/night5-codex/c3/actor/pbr/timeline.wav
+target/night5-codex/c3/actor/pbr/film.mp4
+447 pictures, mean 48.8 ms and worst 3577.2 ms each, budget 40 ms: OVER BUDGET; drawn by NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04)
+ok tick 817 hash 76df2903948725df
+timeline replay 371 ticks in 456.625 ms
+sound 515 bell
+sound 540 bell
+target/night5-codex/c3/actor/rays/timeline.wav
+target/night5-codex/c3/actor/rays/film.mp4
+447 pictures, mean 53.0 ms and worst 3859.0 ms each, budget 40 ms: OVER BUDGET; drawn by NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04)
+ok tick 817 hash 76df2903948725df
+60dade812db463a676ce44f6b7fca39ba6444f696659b0fa8b924f8c99cdc926  target/night5-codex/c3/actor/pbr.hashes
+60dade812db463a676ce44f6b7fca39ba6444f696659b0fa8b924f8c99cdc926  target/night5-codex/c3/actor/rays.hashes
+1336e79a35088cc8fd3a515a8cb0489ccae10a9514fcdb279e183d75a6a08ae4  target/night5-codex/c3/actor/pbr.tsv
+1336e79a35088cc8fd3a515a8cb0489ccae10a9514fcdb279e183d75a6a08ae4  target/night5-codex/c3/actor/rays.tsv
+moving skin matches in PBR and rays

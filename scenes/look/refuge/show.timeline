@@ -1,0 +1,6 @@
+timeline 1
+move 0 100 9001 9002
+move 100 200 9003 9004
+move 200 320 9005 9006
+move 320 480 9007 9008
+timeline.complete

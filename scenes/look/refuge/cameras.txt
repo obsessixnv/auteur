@@ -1,0 +1,31 @@
+# The surveyor's kit
+9001.view 34
+9001.position -.89 1.206 .819
+9001.target -.713 .85 .492
+9002.view 37
+9002.position -.541 1.074 .845
+9002.target -.698 .867 .49
+
+# The brass pendulum
+9003.view 39
+9003.position -.73 1.574 1.797
+9003.target -1.294 1.792 .204
+9004.view 38
+9004.position -1.396 1.978 1.688
+9004.target -1.225 1.797 .204
+
+# Morning in the waiting room
+9005.view 43
+9005.position -.838 1.349 3.481
+9005.target -.193 1.273 .18
+9006.view 43
+9006.position .63 1.683 2.831
+9006.target -.255 1.298 .18
+
+# Across the pass
+9007.view 37
+9007.position -.215 1.244 1.884
+9007.target -.921 1.442 -9
+9008.view 32
+9008.position .454 1.672 2.288
+9008.target 2.917 1.919 -9

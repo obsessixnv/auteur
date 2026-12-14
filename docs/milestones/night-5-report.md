@@ -7,7 +7,7 @@ real game on. The five missions build toward one ten-minute slice.
 | --- | --- | --- | --- | --- | --- |
 | A · A character the player steers | Passed | Passed | Not started | Not started | Not started |
 | B · Real assets through the gate | Passed | Waiting | Passed | Not started | Not started |
-| C · Looks, judged against a reference | Passed | Passed | Not started | Not started | Not started |
+| C · Looks, judged against a reference | Passed | Passed | Passed | Not started | Not started |
 | D · Story tools | Passed | Passed | Not started | Not started | Not started |
 | E · The slice and what surrounds it | Passed | Passed | Not started | Not started | Not started |
 
@@ -724,3 +724,33 @@ in all 20 views. `cargo test --locked -p render --lib` gave 63 passed,
 0 failed, 0 ignored. Check the moving camera and real window before
 closing. [0102](../decisions/0102-rays.md) remains provisional,
 chosen unattended. Remove the rays option to undo.
+
+**C3 passed for one diffuse bounce.** [The Ten-Ten in PBR](night-5/films/ten-ten-pbr.mp4)
+and [with rays](night-5/films/ten-ten-rays.mp4).
+[Compare side by side](night-5/rays/README.md).
+*Does it work with a moving camera and with the director taking notes?*
+All four takes shared all 481 hashes and trace rows with the game
+without drawing. Each pair reproduced every PNG and its MP4.
+All 20 seeded pauses in a muted play window saved the corresponding
+ray-lit frame exactly. All 20 differed from the PBR picture.
+The earlier moving-skin comparison also matched on 447/447 states.
+
+```text
+gallery.py     20/20 sampled starts changed at least 9216 of 921600 pixels by >=4 levels
+rehearsal.py   20/20 ray-lit notes match the film and differ from PBR, listed in live
+               481 identical window and replay rows, poses and cameras match the film
+eng profile    120 frames, mean ms and p95 ms, 1280 × 720, RTX 3060
+               PBR 13.011 / 26.811    rays 17.940 / 36.031
+reverse order  PBR 12.793 / 16.483    rays 16.935 / 30.728
+```
+
+[Film capture](night-5/rays/gallery.txt) took 65.4–65.5 ms in PBR
+and 72.8–74.3 ms with rays, all over 40 ms. Compared with the scene
+brief the [PBR match](night-5/rays/pbr/report.md) scored 78.45/100
+and [rays](night-5/rays/rays/report.md) 76.64/100. The desk and
+clock gain warmer shadows and lose detail in the shade. These are
+my assessments. The experiment uses Bevy's experimental ray queries,
+a four metre indirect range and material averages. No sharp traced
+reflections. [0102](../decisions/0102-rays.md), provisional, chosen
+unattended. Remove the rays option and module to undo. No new
+dependencies, jobs or director action.

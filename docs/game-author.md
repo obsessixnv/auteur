@@ -863,7 +863,18 @@ eng play "$p/show.world" --rules "$p/rules" --render pbr
 eng profile "$p/show.world" --rules "$p/rules" --ticks 240 --frames 60 --size 1280x720 --render pbr
 ```
 
-Use a fresh output directory for each film. Both modes check
+On an adapter with experimental ray queries, `--render rays`
+uses the same PBR camera and traces nearby diffuse light instead
+of estimating occlusion from the screen. A bright wall behind the
+camera can tint a character. A roof can put the wall in shade and
+reduce that tint. The trace uses opaque triangle meshes including
+skinned clothing. Each object returns its average diffuse colour.
+It does not trace a sharp reflection in glass or polished metal.
+The bounce fades out at four metres. If this mode reports missing
+hardware, choose `--render pbr` or `--render judge`. See the
+[paired films and device test](milestones/night-5/rays/README.md).
+
+Use a fresh output directory for each film. All three modes check
 consecutive renders of each frame for exact agreement on this
 machine. The profile clock measures one draw and readback after
 warmup. The film clock also includes warmup, settling and PNG
