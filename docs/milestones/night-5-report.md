@@ -1601,3 +1601,70 @@ Use the release engine and `porter_load` example from the
 [0114](../decisions/0114-freight.md) is provisional, chosen unattended.
 Restore `scenes/last-post/rules/freight.ts` from `fa57b2f` to undo.
 No new dependency, generation job or director action.
+
+### Merge handover · 14 December 2026
+
+**Blocked. Keep `main` at `1676d37`.** The director asked to finish
+running checks, commit completed work and stop. No fresh experiments,
+test retries or full suite were started after that instruction. The
+last complete local workspace run preceded the rolling change. Its
+482 passes cannot clear the current branch.
+
+**Replay regression.** *The depot trials and the original chaos run
+passed, so did we preserve all prior replays?* No. Adding the M3 wind
+rules to the same scene exposes a changed contact. CI and the
+[local reproduction](night-5/merge/second/m3-red.txt) first disagree
+with the recorded hashes at tick 320. The expected hash is
+`1301e2627f2a6b09`. The branch gives `552130146cbf6574`.
+
+```sh
+cargo test --offline --locked -p cli --test m3 \
+  m3_runs_with_rules_repeat_and_match_the_recorded_hashes -- --nocapture
+# test result: FAILED. 0 passed; 1 failed
+```
+
+[Corner resistance](../../crates/kernel/src/rolling.rs), added by
+`58b5fdc`, first acts on box 144 as its load moves between contact
+points half a metre apart. Box 126 is also affected later. The
+independent diagnostic recovered 601/601 reference hashes with
+resistance disabled. That diagnostic is not the committed solver.
+The proposed energy check remains untested and was left out.
+Keep both the original [M3 reference](../../scenes/m3_hashes.txt)
+and the [new landing checks](../../crates/kernel/tests/landings.rs).
+The 1,360 passing drops still leave the replay failure open.
+
+**A2 still fails.** On the last full 161-start check the retained
+controller passed 109. The best
+[first-round experiment](night-5/merge/first/README.md) passed 149.
+The second round explored [braking](night-5/merge/second/sprint-braking.txt),
+[restarting](night-5/merge/second/sprint-return.txt) and
+[sole velocity at contact](night-5/merge/second/sprint-contact.txt).
+Those are calibration runs on separate inputs, with distances in
+millimetres. The last batch completed 21 settings on 13 motions.
+The best combined score still included a 75.815 mm stance and
+65.383 mm during the change of pace. The limit is 50 mm.
+Two earlier probes under load hit the 250 ms rule guard at
+250.149 and 250.076 ms. The guard stayed unchanged. No revised
+sprint controller entered qualification or was committed this round.
+
+**Other limits.** B2 is waiting for the director: no generator
+connected. Two of 40 generation jobs were used. A3–A5, D5 and E5
+have not started. The corrected two-player carry in `4b7d984`
+clears its physical checks, but E4 still lacks its opening scene
+and a verified solo route. There was no final round critic after
+the stop request. All test limits and reference files remain intact.
+
+**Checks already running at the stop request**
+
+| Revision | Linux, macOS and Windows tests | Linux and Windows packages | Scale hashes |
+| --- | --- | --- | --- |
+| [`35df22a`](https://github.com/obsessixnv/auteur/actions/runs/49278874724) | All passed | Both passed | Matched |
+| [`fa57b2f`](https://github.com/obsessixnv/auteur/actions/runs/49285443321) | All failed at the same M3 tick | Both passed | Matched |
+
+The [Linux](https://github.com/obsessixnv/auteur/actions/runs/49285443321/job/151638772472),
+[macOS](https://github.com/obsessixnv/auteur/actions/runs/49285443321/job/151638772837)
+and [Windows](https://github.com/obsessixnv/auteur/actions/runs/49285443321/job/151638772865)
+jobs all printed the same expected and actual hashes. The later
+commits preserve the seated-wave evidence, correct Last Post and
+record this handover. They leave the failing solver unchanged.
+There was no merge.
