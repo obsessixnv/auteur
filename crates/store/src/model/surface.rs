@@ -12,7 +12,7 @@ const MAX_SIDE: u32 = 4096;
 const MAX_PIXELS: u64 = 4 * 1024 * 1024;
 const MAX_RGBA: usize = 4 * MAX_PIXELS as usize;
 
-fn decode(source: &[u8]) -> Result<Texture> {
+fn decode(source: &[u8], base_level_only: bool) -> Result<Texture> {
     let mut decoder = png::Decoder::new_with_limits(
         Cursor::new(source),
         png::Limits {
@@ -63,6 +63,7 @@ fn decode(source: &[u8]) -> Result<Texture> {
         width,
         height,
         rgba,
+        base_level_only,
     })
 }
 
@@ -121,7 +122,7 @@ impl Sources<'_> {
     }
 
     fn map(&mut self, reference: &Value, name: &str) -> Result<Texture> {
-        let get = || -> Result<Vec<u8>> {
+        let get = || -> Result<(Vec<u8>, bool)> {
             if reference.is_null() {
                 return Err("missing texture".into());
             }
@@ -141,7 +142,7 @@ impl Sources<'_> {
             }
             let tex = &self.root["textures"][number(&reference["index"], "texture index")?];
             fields(tex, "texture", &["source", "sampler"])?;
-            if let Some(i) = tex.get("sampler") {
+            let base_level_only = if let Some(i) = tex.get("sampler") {
                 let sampler = &self.root["samplers"][number(i, "sampler index")?];
                 fields(
                     sampler,
@@ -159,12 +160,16 @@ impl Sources<'_> {
                 {
                     return Err("expected linear texture filters without mipmaps".into());
                 }
-            }
+                sampler.get("minFilter").is_some()
+            } else {
+                false
+            };
             let image = &self.root["images"][number(&tex["source"], "texture source")?];
-            self.bytes(image)
+            Ok((self.bytes(image)?, base_level_only))
         };
-        let bytes = get().map_err(|e| format!("{name} map: {e}"))?;
-        let image = decode(&bytes).map_err(|e| format!("{name} map: invalid PNG: {e}"))?;
+        let (bytes, base_level_only) = get().map_err(|e| format!("{name} map: {e}"))?;
+        let image =
+            decode(&bytes, base_level_only).map_err(|e| format!("{name} map: invalid PNG: {e}"))?;
         self.revision.write_u64(bytes.len() as u64);
         self.revision.write(&bytes);
         Ok(image)

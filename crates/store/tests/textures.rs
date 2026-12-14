@@ -559,3 +559,38 @@ fn omitted_factors_leave_the_maps_at_full_strength() {
     assert_eq!((paint.colour.width, paint.colour.height), (4096, 1));
     assert_eq!(paint.colour.rgba, [89, 89, 89, 255].repeat(4096));
 }
+
+#[test]
+fn explicit_linear_minification_applies_only_to_the_maps_that_request_it() {
+    let mut flag = Flag::new("minification");
+    let original = store::load(&flag.file()).unwrap();
+    let hash = Kernel::new(&original.scene).state_hash();
+    let mut revisions = std::collections::BTreeSet::new();
+    flag.data["samplers"] = json!([{"wrapS":10497},{"magFilter":9729},{"minFilter":9729}]);
+    for mask in 0..64 {
+        // Each map can omit the sampler, specify only wrapping or magnification,
+        // or request linear minification without mipmaps.
+        let mut single = [false; 3];
+        for (i, one) in single.iter_mut().enumerate() {
+            let option = (mask >> (i * 2)) & 3;
+            let mut texture = json!({"source":i});
+            if option != 0 {
+                texture["sampler"] = json!(option - 1);
+            }
+            flag.data["textures"][i] = texture;
+            *one = option == 3;
+        }
+        flag.write();
+        let world = store::load(&flag.file()).unwrap();
+        let model = &world.models[&1];
+        let paint = model.material.as_ref().unwrap();
+        assert_eq!(
+            [&paint.colour, &paint.normal, &paint.roughness].map(|map| map.base_level_only),
+            single,
+            "choice {mask}"
+        );
+        assert!(revisions.insert(model.revision));
+        assert_eq!(Kernel::new(&world.scene).state_hash(), hash);
+    }
+    assert_eq!(revisions.len(), 64);
+}

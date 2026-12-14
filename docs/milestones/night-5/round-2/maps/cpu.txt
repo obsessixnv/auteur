@@ -1,0 +1,129 @@
+cargo test --locked -p store --test textures -- --nocapture --test-threads=1
+running 10 tests
+test an_impossible_budget_preserves_the_world_and_cannot_mask_bad_sources ... sync rejected ["triangle budget exceeded", "limit 1"] at tick 1, unchanged hash 9afba6d4e94b9b25
+sync rejected ["cannot safely simplify", "stopped at 2"] at tick 1, unchanged hash 9afba6d4e94b9b25
+sync rejected ["triangle 0", "degenerate TEXCOORD_0"] at tick 1, unchanged hash 9afba6d4e94b9b25
+sync rejected ["roughness map", "cannot open"] at tick 1, unchanged hash 9afba6d4e94b9b25
+ok
+test corrupt_missing_and_over_budget_images_are_not_silently_substituted ... missing file rejected: colour map: cannot open
+IDAT checksum rejected: colour map: invalid PNG
+animated rejected: requires a still PNG
+missing IEND rejected: colour map: invalid PNG
+width limit rejected: 4097x1 exceeds
+pixel limit rejected: 2049x2048 exceeds
+zero rejected: invalid tangent-space normal
+inverted rejected: invalid tangent-space normal
+too long rejected: invalid tangent-space normal
+ok
+test explicit_linear_minification_applies_only_to_the_maps_that_request_it ... ok
+test fixed_looks_protect_external_pixels_and_a_bad_map_vetoes_a_pose_edit ... sync rejected ["colour map", "invalid PNG"] at tick 15, unchanged hash 8d6e0ae886f62a8b
+sync rejected ["1.model", "fixed by 71"] at tick 15, unchanged hash 8d6e0ae886f62a8b
+ok
+test fixed_shape_allows_repainting_but_protects_the_box_behind_fit ... sync rejected ["1.shape", "fixed by 72"] at tick 1, unchanged hash 9afba6d4e94b9b25
+ok
+test invalid_geometry_or_uvs_cannot_reach_tangent_generation ... duplicate rejected: repeated vertices
+collinear rejected: collinear vertices
+nonfinite rejected: one finite TEXCOORD_0
+overflow rejected: one finite TEXCOORD_0
+zero area rejected: degenerate TEXCOORD_0
+tiny area rejected: degenerate TEXCOORD_0
+zero thickness rejected: shape fit needs a solid model
+ok
+test longest_side_updates_the_live_collider_and_keeps_the_moving_pose ... sync rejected ["longest", "scale"] at tick 1, unchanged hash 9afba6d4e94b9b25
+ok
+test malformed_materials_accessors_and_paths_name_the_offending_model ... remove /meshes/0/primitives/0/material rejected: needs its material index
+remove /meshes/0/primitives/0/attributes/NORMAL rejected: missing normals
+remove /meshes/0/primitives/0/attributes/TEXCOORD_0 rejected: needs TEXCOORD_0
+remove /materials/0/normalTexture rejected: normal map: missing texture
+remove /materials/0/pbrMetallicRoughness/baseColorTexture rejected: colour map: missing texture
+remove /materials/0/pbrMetallicRoughness/metallicRoughnessTexture rejected: roughness map: missing texture
+/materials/0/alphaMode = "BLEND" rejected: opaque single-sided
+/materials/0/doubleSided = true rejected: opaque single-sided
+/materials/0/pbrMetallicRoughness/baseColorFactor = [1,1,1,0] rejected: opaque alpha
+/materials/0/pbrMetallicRoughness/roughnessFactor = -0.1 rejected: factor outside
+/materials/0/pbrMetallicRoughness/metallicFactor = 1.1 rejected: factor outside
+/materials/0/normalTexture/scale = 2 rejected: normal map scale 1
+/materials/0/normalTexture/texCoord = 1 rejected: untransformed TEXCOORD_0
+/materials/0/normalTexture/index = 4 rejected: normal map: invalid glTF texture source
+/materials/0/normalTexture/extensions = {"KHR_texture_transform":{}} rejected: untransformed TEXCOORD_0
+/accessors/2/count = 3 rejected: one finite TEXCOORD_0
+/accessors/2/byteOffset = 25 rejected: misaligned glTF accessor
+/accessors/2/byteOffset = 32 rejected: beyond its buffer view
+/accessors/2/componentType = 5123 rejected: unsupported glTF VEC2
+/bufferViews/2/byteOffset = 18446744073709551615 rejected: outside glTF buffer
+/bufferViews/2/byteLength = 18446744073709551615 rejected: outside glTF buffer
+/bufferViews/2/byteStride = 4 rejected: invalid PNG buffer view
+/images/0/bufferView = 2 rejected: one local PNG source
+/images/0/mimeType = "image/jpeg" rejected: image/png texture
+/images/0/uri = "data:image/png;base64,AB==" rejected: invalid base64
+/images/0/uri = "https://example.invalid/map.png" rejected: sibling .png
+/images/0/uri = "../flag.png" rejected: sibling .png
+/images/0/uri = "..\\flag.png" rejected: sibling .png
+/images/0/uri = "..%2fflag.png" rejected: sibling .png
+/samplers/0/wrapT = 33071 rejected: repeat sampler
+/samplers/0/magFilter = 9728 rejected: linear texture filters
+/samplers/0/minFilter = 9987 rejected: linear texture filters
+ok
+test mirrored_seams_and_maps_survive_fitting_and_a_text_round_trip ... ok
+test omitted_factors_leave_the_maps_at_full_strength ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s
+
+cargo test --locked -p render --lib surfaces:: -- --nocapture --test-threads=1
+running 28 tests
+test surfaces::mipmap::tests::black_white_opposed_normals_and_mixed_polish_have_different_midpoints ... ok
+test surfaces::mipmap::tests::even_then_odd ... seed 86512 38x42 1542 mip texels, max byte error 1
+ok
+test surfaces::mipmap::tests::landscape_aspect ... seed 86524 288x384 110577 mip texels, max byte error 1
+ok
+test surfaces::mipmap::tests::largest_column ... seed 86518 1x4096 12285 mip texels, max byte error 1
+ok
+test surfaces::mipmap::tests::largest_row ... seed 86517 4096x1 12285 mip texels, max byte error 1
+ok
+test surfaces::mipmap::tests::long_prime_column ... seed 86520 3x4093 12246 mip texels, max byte error 0
+ok
+test surfaces::mipmap::tests::long_prime_row ... seed 86519 4093x3 12246 mip texels, max byte error 0
+ok
+test surfaces::mipmap::tests::near_square ... seed 86522 111x108 11742 mip texels, max byte error 1
+ok
+test surfaces::mipmap::tests::odd_height ... seed 86508 16x9 129 mip texels, max byte error 0
+ok
+test surfaces::mipmap::tests::odd_tall ... seed 86511 5x107 465 mip texels, max byte error 0
+ok
+test surfaces::mipmap::tests::odd_then_even ... seed 86513 65x33 2049 mip texels, max byte error 0
+ok
+test surfaces::mipmap::tests::odd_wide ... seed 86510 101x3 291 mip texels, max byte error 0
+ok
+test surfaces::mipmap::tests::odd_width ... seed 86507 17x8 129 mip texels, max byte error 0
+ok
+test surfaces::mipmap::tests::several_odd_reductions ... seed 86521 127x63 7644 mip texels, max byte error 0
+ok
+test surfaces::mipmap::tests::short_column ... seed 86506 1x2 3 mip texels, max byte error 0
+ok
+test surfaces::mipmap::tests::short_row ... seed 86505 2x1 3 mip texels, max byte error 0
+ok
+test surfaces::mipmap::tests::sign_aspect ... seed 86523 768x216 165738 mip texels, max byte error 1
+ok
+test surfaces::mipmap::tests::single_odd_column ... seed 86503 1x9 21 mip texels, max byte error 0
+ok
+test surfaces::mipmap::tests::single_odd_row ... seed 86502 7x1 12 mip texels, max byte error 0
+ok
+test surfaces::mipmap::tests::smallest_odd_square ... seed 86504 3x3 3 mip texels, max byte error 0
+ok
+test surfaces::mipmap::tests::square_power_of_two ... seed 86514 32x32 1023 mip texels, max byte error 1
+ok
+test surfaces::mipmap::tests::tall_power_of_two ... seed 86516 8x128 1053 mip texels, max byte error 1
+ok
+test surfaces::mipmap::tests::two_by_two ... seed 86501 2x2 3 mip texels, max byte error 0
+ok
+test surfaces::mipmap::tests::two_primes ... seed 86509 11x13 111 mip texels, max byte error 0
+ok
+test surfaces::mipmap::tests::unequal_map_sizes_and_linear_overrides_are_independent ... ok
+test surfaces::mipmap::tests::wide_power_of_two ... seed 86515 64x4 285 mip texels, max byte error 1
+ok
+test surfaces::tests::share_only_the_dimensions_and_finishes_that_match ... ok
+test surfaces::tests::twenty_models_share_each_mesh_and_three_maps_across_four_copies ... ok
+
+test result: ok. 28 passed; 0 failed; 0 ignored; 0 measured; 26 filtered out; finished in 0.87s
+
+Compared 351,885 mip texels in 24 maps of each kind, max byte error 1.

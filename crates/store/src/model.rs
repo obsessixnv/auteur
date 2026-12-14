@@ -29,6 +29,8 @@ pub struct Texture {
     pub width: u32,
     pub height: u32,
     pub rgba: Vec<u8>,
+    /// An explicit glTF LINEAR minFilter requests the original level only.
+    pub base_level_only: bool,
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]

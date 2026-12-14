@@ -92,3 +92,26 @@ in live and MCP film and review. Append the mode to the view in the
 review facts so a director decision refers to the version shown.
 Keep previous judge records unchanged. To undo, use the default
 session. No generator or subscription required.
+
+## Painted detail in motion
+
+The first edge test measured pixels that changed and a reduction
+in total edge energy. It did not establish that each pixel improved.
+A [separate camera test](../milestones/night-5/round-2/maps/README.md)
+exposed flicker inside the painted lettering on 21 of 24 takes.
+
+Use area-integrated mip levels when physical lighting sees a map
+from a distance. Calculate each level from the full-size image.
+Average colour in linear light and unit normals as vectors, then
+normalise the mean. Average squared perceptual roughness before the
+shader's floor and average metallic values directly. Preserve single
+level linear sampling for an explicit `minFilter` of 9729, and for
+the original judge renderer. No new import format, dependency or
+simulation input. This choice is provisional, chosen unattended.
+Undo by removing `kind.add_mips` from the physical texture upload.
+
+Keep the critic's 24 seeded pairs and the original measurements.
+Require fewer than 16 brightness swings of 40 levels within each
+sign pair. Protect letter contrast and the correlation with the
+source artwork. Reject deliberately blurred titles. Keep the 180
+second short film budget and show any 40 ms per-frame overrun.

@@ -1,5 +1,7 @@
 //! Build identical meshes, images and paint just once per batch of new bodies.
 //! The stage retains no pointers to removed assets across frames.
+mod mipmap;
+
 use super::{Drawn, Model, Shape, model_mesh, style};
 use bevy::{
     asset::RenderAssetUsages,
@@ -7,6 +9,7 @@ use bevy::{
     prelude::*,
     render::render_resource::{Extent3d, TextureDimension, TextureFormat},
 };
+use mipmap::Map;
 use std::collections::BTreeMap;
 use store::model::{Surface, Texture};
 
@@ -36,8 +39,9 @@ struct Maps {
 
 impl Maps {
     fn new(world: &mut World, surface: &Surface) -> Self {
+        let physical = style::pbr(world).is_some();
         let mut images = world.resource_mut::<Assets<Image>>();
-        let mut upload = |map: &Texture, format| {
+        let mut upload = |map: &Texture, kind: Map| {
             let mut image = Image::new(
                 Extent3d {
                     width: map.width,
@@ -46,9 +50,15 @@ impl Maps {
                 },
                 TextureDimension::D2,
                 map.rgba.clone(),
-                format,
+                match kind {
+                    Map::Colour => TextureFormat::Rgba8UnormSrgb,
+                    Map::Normal | Map::Finish => TextureFormat::Rgba8Unorm,
+                },
                 RenderAssetUsages::RENDER_WORLD,
             );
+            if physical && !map.base_level_only {
+                kind.add_mips(&mut image);
+            }
             // glTF defaults to repeat on both axes, including across UV seams.
             image.sampler = ImageSampler::Descriptor(ImageSamplerDescriptor {
                 address_mode_u: ImageAddressMode::Repeat,
@@ -58,9 +68,9 @@ impl Maps {
             images.add(image)
         };
         Self {
-            colour: upload(&surface.colour, TextureFormat::Rgba8UnormSrgb),
-            normal: upload(&surface.normal, TextureFormat::Rgba8Unorm),
-            roughness: upload(&surface.roughness, TextureFormat::Rgba8Unorm),
+            colour: upload(&surface.colour, Map::Colour),
+            normal: upload(&surface.normal, Map::Normal),
+            roughness: upload(&surface.roughness, Map::Finish),
         }
     }
 
@@ -149,6 +159,7 @@ mod tests {
             Texture {
                 width,
                 height,
+                base_level_only: false,
                 rgba: (0..width * height)
                     .flat_map(|i| [rgb[0] + i as u8, rgb[1], rgb[2], 255])
                     .collect(),
