@@ -173,3 +173,7 @@ The relocated Linux build matched 8,213 states across the two campaigns plus 7,5
 ### Measuring actual movement
 
 The [motion query](../../authoring/AGENT.md#measure-a-path) checks what the solver produced. In a recovery prototype, a brace, an immediate forward step after reversing, one gathering step and two waiting steps all delivered. Across pictures 745–1,030 the largest backward movements were 0, 2.11, 14.24 and 16.39 cm. The third option moved back from picture 833 to 901 and retained the shorter recovery. All four had 286 samples with zero parcel contact on the post. A successful outcome and a reversed footprint alone missed the difference.
+
+### Recording compatibility at a save
+
+[Checkpoint rehearsal](../../authoring/AGENT.md#check-saves-after-an-edit). Switchback accepted the unchanged stamp at picture 248 and reproduced all 1,553 remaining samples including the checkpoint. Increasing the mail award changed the final score from 400 to 415. Every state through 248 still matched, yet the original save was rejected by the new revision. Replaying the same approach earned a working new save. Doubling the bell award instead changed the carried count from one to two, so the tool withheld the new-save test. A changed input at 49 and an invalid anchor both failed. The existing player save stayed byte-identical.

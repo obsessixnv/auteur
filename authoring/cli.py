@@ -9,6 +9,7 @@ from . import evidence, scene, toolkit, tuning
 from .alignment import align
 from .alternatives import alternatives
 from .assets import audit
+from .checkpoint import checkpoint
 from .delivery import verify
 from .index import Index
 from .review import read_notes, review
@@ -45,6 +46,8 @@ TOOLS = {
                      ("case","answers"),("jobs",)),
     "branches": ("Measure accepted dialogue replies across cases. Unseen choices first.",
                  (), ("cases","stage","limit","minimum")),
+    "checkpoint": ("Test an earlier save against this revision and compare a fresh replay at a checkpoint or exit.",
+                   ("baseline","case","at"), ()),
     "motion": ("Measure a recorded body's path, axis excursions and optional contact samples.",
                ("case","body","start","end"), ("baseline","contact")),
     "moment": ("Inspect actual body poses, contacts and camera on one replay picture.",
@@ -114,6 +117,8 @@ def operate(path, action, **args):
     if action == "batch":
         return batch(project,**args)
     require(args["case"] in project.cases, f"Choose a case from {list(project.cases)}")
+    if action == "checkpoint":
+        return checkpoint(project,**args)
     if action == "motion":
         return motion(project,**args)
     if action == "align":
@@ -181,7 +186,7 @@ def parser():
     for action, (desc, required, optional) in TOOLS.items():
         sub = command(action,desc)
         for key in required+optional:
-            required_flag = key in {"alternatives":("answers",), "moment":("at",),
+            required_flag = key in {"alternatives":("answers",), "moment":("at",), "checkpoint":("at",),
                                     "motion":("body","start","end"),
                                     "sweep":("start","end"), "align":("event","values")}.get(action,())
             flag = key in optional or key == "case" or required_flag

@@ -71,6 +71,12 @@ Use `./game qualify /absolute/path/to/trusted/eng --cases 'win,fail'` to compare
 
 Run `./game verify-build ../release-1/linux/game` on a trusted local executable. It copies only the executable and data into a fresh directory, replays full campaign cases and compares each state hash against a fresh run of the editable game. Select cases with `--cases 'win,fail'`. Add `--resume` to stop at the first saved checkpoint or level exit and verify the continuation in a second process. Every selected route must reach a save point. A stage-only recording cannot start a full package. The tool uses a temporary save. It leaves the player's progress alone. Sound, frame quality and real-time controls still need separate tests.
 
+## Check saves after an edit
+
+Use `./game trace --case win --baseline start --event checkpoint` or `--event exit` to locate a save point. Run `./game checkpoint start --case win --at 248` on Switchback. Project MCP exposes `checkpoint` with `baseline`, `case` and integer `at`. Both versions must use the active engine and a full campaign. The game can change its later controls. The inputs through the selected picture must match.
+
+The command earns an earlier save in a temporary game, checks it against its original continuation, then asks the new game to open a copy. Inspect `direct` for the actual result. A rejected save makes the command exit 1 even if replaying from scratch works. When the checkpoint event, stage, local clock and carried fields agree, `replayed` also tests a newly earned save on the revised source. Read `first` for the first changed state on the approach and compare final scores separately. These checks cover one recorded route. They never convert a player's save. Keep the matching game build for existing players.
+
 ## Test a brief interruption
 
 Run `./game probe --case lift-00-slip --baseline strict` with a saved version or omit the baseline for the current source. It detects short releases between equal held samples, then holds one action through one gap per trial on a copy. No changes are made to your take. The report retains the original result, each changed input hash, the first observed state difference and every tested outcome. Use `--control 2:grab`, `--max-gap 3`, `--start 0 --end 900` and `--budget 4` to constrain the search. Times here are input ticks. A successful substitution is evidence about that route. It does not show whether the player intended the release or which design change to accept.

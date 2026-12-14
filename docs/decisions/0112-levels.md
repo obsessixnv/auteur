@@ -56,3 +56,9 @@ world format. Neither marker verifies the provenance of an executable.
 Undo by omitting `--levels` and `--progress` and loading each world
 on its own. Revert the levels module and second marker to remove the
 feature. No dependency or service was added.
+
+## Testing a revision
+
+Provisional, chosen unattended. Rehearse a saved campaign recording in two temporary project copies under the same trusted executable. Let the native runner earn, validate and open the save. Editing its revision or proof fields would evade exactly the compatibility check we need to measure. Compare every resumed state, starting with the checkpoint itself. Require the same controls through the chosen picture and allow a revised route afterwards.
+
+Record a native refusal as a failed compatibility check even when replaying the approach can earn a fresh checkpoint. Only test the latter continuation when the event, level, local clock and declared carried values agree. Preserve the first earlier state difference. A fresh continuation proves that one recording works on the revision. A player migration needs its own contract and must preserve the original save and executable.

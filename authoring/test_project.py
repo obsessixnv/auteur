@@ -64,7 +64,7 @@ class Workflow(unittest.TestCase):
                         for i,(m,p) in enumerate(requests))
         replies = [json.loads(row)["result"] for row in self.run_cli("mcp",stdin=stdin).splitlines()]
         self.assertEqual({t["name"] for t in replies[1]["tools"]},
-                         {"inspect","check","compare","find","dependencies","trace","batch","tools","sweep","align","parameters","tune","probe","assets","scene","timeline","moment","motion","branches","alternatives"})
+                         {"inspect","check","compare","find","dependencies","trace","batch","tools","sweep","align","parameters","tune","probe","assets","scene","timeline","moment","motion","checkpoint","branches","alternatives"})
         info, check, compare = [json.loads(r["content"][0]["text"]) for r in replies[2:]]
         self.assertEqual(info,json.loads(self.run_cli("inspect")))
         self.assertTrue(check["passed"])
@@ -321,6 +321,36 @@ rule("special", w => {
         self.assertFalse(mismatch["passed"])
         self.assertIsNotNone(mismatch["reports"][0]["first"])
         self.assertEqual(save.read_bytes(),b"existing player save")
+
+    def test_checkpoint_upgrade(self):
+        self.run_cli("save","start")
+        args = ["checkpoint","start","--case","win","--at","248"]
+        save = self.game/".auteur/progress.save"
+        save.write_bytes(b"untouched")
+        normal = json.loads(self.run_cli(*args))
+        self.assertTrue(normal["passed"])
+        self.assertEqual(normal["direct"]["states"],1553)
+        self.assertEqual(normal["replayed"],normal["original"])
+        self.assertEqual(normal["before"]["carried"],{"mail":"0","bells":"1"})
+        self.run_cli(*args[:-1],"247",status=2)
+        source = self.game/"rules/post.ts"
+        original = source.read_text()
+        source.write_text(original.replace("mail * 100","mail * 105"))
+        revised = json.loads(self.run_cli(*args,status=1))
+        self.assertIn("revision",revised["direct"]["rejected"])
+        self.assertTrue(revised["replayed"]["passed"])
+        self.assertEqual(revised["after"]["score"],415)
+        self.assertIsNone(revised["first"])
+        source.write_text(original.replace("bells++;","bells+=2;"))
+        changed = json.loads(self.run_cli(*args,status=1))
+        self.assertIn("carried",changed["changed"])
+        self.assertIsNone(changed["replayed"])
+        self.assertEqual(changed["after"]["carried"]["bells"],"2")
+        self.assertLess(changed["first"]["picture"],248)
+        take = self.game/"takes/win.log"
+        take.write_text(take.read_text().replace("51 1 +up","49 1 +up"))
+        self.run_cli(*args,status=2)
+        self.assertEqual(save.read_bytes(),b"untouched")
 
     def test_interruption_probe(self):
         from .project import inventory
