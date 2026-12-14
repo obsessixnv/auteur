@@ -30,6 +30,7 @@ struct Support {
     rocking: f32,
     // Consecutive seconds pivoting about a loaded point.
     pivot: f32,
+    crossing: bool,
     unbalanced: bool,
 }
 
@@ -80,6 +81,7 @@ type Free = (Without<Mass>, Without<InputDriven>, Without<LoadStream>);
 fn prepare(
     contacts: Res<ContactGraph>,
     constraints: Res<ConstraintGraph>,
+    solver: Res<SolverBodies>,
     gravity: Res<Gravity>,
     islands: Res<PhysicsIslands>,
     kinds: Query<(&RigidBody, &StableId)>,
@@ -137,6 +139,7 @@ fn prepare(
             .filter(|p| p.warm_start_normal_impulse > 0.)
             .map(anchor);
         let mut pivot = 0.;
+        let mut crossing = false;
         if let Some(p) = bearing.next() {
             let q = bearing.next();
             let edge = q.is_some() && bearing.next().is_none();
@@ -179,9 +182,15 @@ fn prepare(
                 && (elapsed.unbalanced
                     || elapsed.rolling >= 2. * sleep.0
                     || elapsed.rocking >= sleep.0);
+            // Do not brake a slow fall away from a corner. Engage on a
+            // single-point pivot that can carry the centre of mass over it.
+            // Keep the resistance until the pivot breaks, even as work is lost.
+            crossing = m.points.len() == 1
+                && pivot >= 0.5 * sleep.0
+                && (elapsed.crossing || can_roll_over(&solver, *index, spin.0, p, n, g));
             let factor = if settled_patch {
                 PATCH_RESISTANCE
-            } else if pivot >= 0.5 * sleep.0 {
+            } else if crossing {
                 CORNER_RESISTANCE
             } else {
                 0.
@@ -196,10 +205,32 @@ fn prepare(
             }
         }
         elapsed.pivot = pivot;
+        elapsed.crossing = crossing;
         if elapsed.rolling > 0. || elapsed.unbalanced {
             history.elapsed.insert(key, elapsed);
         }
     }
+}
+
+// Compare twice the kinetic energy per mass of rolling without slip
+// against the gravitational work to lift the centre of mass over the pivot.
+// Exclude yaw and any independent sliding velocity.
+fn can_roll_over(
+    solver: &SolverBodies,
+    index: SolverBodyIndex,
+    spin: Vec3,
+    p: Vec3,
+    n: Vec3,
+    g: f32,
+) -> bool {
+    let Some(mass) = solver.get_inertia(index) else {
+        return false;
+    };
+    let roll = n.cross(spin.cross(n));
+    let inertia = mass.effective_inv_angular_inertia().inverse_or_zero();
+    let rotation = roll.dot(inertia * roll) * mass.effective_inv_mass().max_element();
+    let translation = roll.cross(p).length_squared();
+    rotation + translation >= 2. * g * (p.length() + p.dot(n))
 }
 
 fn resist(

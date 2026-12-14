@@ -1604,6 +1604,8 @@ No new dependency, generation job or director action.
 
 ### Merge handover · 14 December 2026
 
+> **Integration update.** [Decision 0115](../decisions/0115-corner-resistance.md) resolves the replay failure below. The earlier handover records the state of night/5. Sprint and restart stability remain open.
+
 **Blocked. Keep `main` at `1676d37`.** The director asked to finish
 running checks, commit completed work and stop. No fresh experiments,
 test retries or full suite were started after that instruction. The

@@ -118,4 +118,5 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0112](0112-levels.md) | Carry named values between levels and resume a checkpoint by replaying the controls. |
 | [0113](0113-two-players.md) | Route keyboard and controller actions to independent players sharing a window. |
 | [0114](0114-freight.md) | Require two players to agree on each new step under a freely supported parcel. |
+| [0115](0115-corner-resistance.md) | Preserve the wind replay while damping sustained rolling over a single corner. |
 | [Authoring MVP](authoring-mvp.md) | Create and compare local game projects with versioned TypeScript extensions. |
