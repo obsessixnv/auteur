@@ -1513,3 +1513,14 @@ Keep the separate 40 ms limit. [0108](../decisions/0108-seated.md),
 provisional, chosen unattended. Restore the seated wave in
 `onBench` from `35df22a` to undo. No new dependencies, generation
 jobs or director action.
+
+**D3 recheck.** *Did the new motion still work over the original
+long holds, and could this machine record it within budget?*
+[Regression output](night-5/merge/second/wave-regressions.txt).
+All 124,680 earlier observations reproduced. 40/40 held for
+1,800 extra ticks, and all 20 retakes stayed on the seat through
+a second cue. Running the same film command without the concurrent
+training and replay jobs [took 24.6 ms per picture](night-5/merge/second/wave-quiet.txt)
+on average, below 40 ms. The slowest picture took 1,103.7 ms.
+Both recordings have the same 432 states. The budget is for the mean.
+Neither measurement establishes smooth live playback during a build.
