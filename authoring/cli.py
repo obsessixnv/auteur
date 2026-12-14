@@ -13,6 +13,7 @@ from .checkpoint import checkpoint
 from .delivery import verify
 from .index import Index
 from .review import read_notes, review
+from .retime import retime
 from .probe import probe
 from .sweep import sweep
 from .trace import trace
@@ -46,6 +47,8 @@ TOOLS = {
                      ("case","answers"),("jobs",)),
     "branches": ("Measure accepted dialogue replies across cases. Unseen choices first.",
                  (), ("cases","stage","limit","minimum")),
+    "retime": ("Rehearse shifting a recording after a level exit that moved since a baseline.",
+               ("baseline","case","at"), ()),
     "checkpoint": ("Test an earlier save against this revision and compare a fresh replay at a checkpoint or exit.",
                    ("baseline","case","at"), ()),
     "motion": ("Measure a recorded body's path, axis excursions and optional contact samples.",
@@ -117,6 +120,8 @@ def operate(path, action, **args):
     if action == "batch":
         return batch(project,**args)
     require(args["case"] in project.cases, f"Choose a case from {list(project.cases)}")
+    if action == "retime":
+        return retime(project,**args)
     if action == "checkpoint":
         return checkpoint(project,**args)
     if action == "motion":
@@ -187,12 +192,13 @@ def parser():
         sub = command(action,desc)
         for key in required+optional:
             required_flag = key in {"alternatives":("answers",), "moment":("at",), "checkpoint":("at",),
+                                    "retime":("at",),
                                     "motion":("body","start","end"),
                                     "sweep":("start","end"), "align":("event","values")}.get(action,())
             flag = key in optional or key == "case" or required_flag
             sub.add_argument("--"+key.replace("_","-") if flag else key,
                              type=int if key in NUMBERS else str,**({"required":True} if required_flag else {}))
-        if action in ("sweep","alternatives"):
+        if action in ("sweep","alternatives","retime"):
             sub.add_argument("--out",type=Path,help="Keep logs and report in a new directory outside the game")
     panel = command("panel","Measure a game setting and export a local balance panel")
     panel.add_argument("key")
@@ -305,8 +311,8 @@ def execute(args):
         params = {k:getattr(args,k) for k in required+optional if getattr(args,k) is not None}
         if "case" in required and "case" not in params:
             params["case"] = next(iter(Project(path).cases), "")
-        if action in ("sweep","alternatives") and args.out is not None:
-            trial = sweep if action=="sweep" else alternatives
+        if action in ("sweep","alternatives","retime") and args.out is not None:
+            trial = {"sweep":sweep, "alternatives":alternatives, "retime":retime}[action]
             result = trial(Project(path),out=args.out,**params)
         else:
             result = operate(path,action,**params)

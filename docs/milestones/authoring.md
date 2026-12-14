@@ -183,3 +183,7 @@ The [motion query](../../authoring/AGENT.md#measure-a-path) checks what the solv
 [Counterstep](../../games/switchyard/README.md#counterstep) passed all 24 cases, including both players as helpers, the exact deadline, a press one tick late, a second slip, missing regrip and cancelling a booked rescue by releasing both grips. On a turn at 740, bracing left 78 contact samples from pictures 858 to 937 and the load dropped. Stepping back moved the parcel back 14.47 cm from pictures 834 to 902, with zero contacts and a delivery. Starting the turn at 828 failed both ways. Both original campaigns still scored 160.
 
 The two 960×540 films covered pictures 623–943. Only inputs 738 and 739 differed. The first state and image differences were at 739, the first audio difference at 776. The RTX 3060 averaged 55.6 and 60.7 ms under concurrent test load. Both exceeded the 40 ms mean budget. The worst frame took 6,318.3 ms. Measure in isolation as well. No player verdict is recorded.
+
+### An opening changes length
+
+[Retiming](../../authoring/AGENT.md#retime-an-existing-take) was tested by holding Counterstep's opening 90 ticks longer. The exit moved from 660 to 750. The old controls never completed the yard. The proposed 3,910-tick recording completed all three exits, scored 160 and matched the original final hash. A small fixture repeated a held input across a later transition and an earlier one, preserved a second player's press and refused to discard a change. The project MCP and CLI responses matched.

@@ -64,7 +64,7 @@ class Workflow(unittest.TestCase):
                         for i,(m,p) in enumerate(requests))
         replies = [json.loads(row)["result"] for row in self.run_cli("mcp",stdin=stdin).splitlines()]
         self.assertEqual({t["name"] for t in replies[1]["tools"]},
-                         {"inspect","check","compare","find","dependencies","trace","batch","tools","sweep","align","parameters","tune","probe","assets","scene","timeline","moment","motion","checkpoint","branches","alternatives"})
+                         {"inspect","check","compare","find","dependencies","trace","batch","tools","sweep","align","parameters","tune","probe","assets","scene","timeline","moment","motion","checkpoint","retime","branches","alternatives"})
         info, check, compare = [json.loads(r["content"][0]["text"]) for r in replies[2:]]
         self.assertEqual(info,json.loads(self.run_cli("inspect")))
         self.assertTrue(check["passed"])
@@ -321,6 +321,60 @@ rule("special", w => {
         self.assertFalse(mismatch["passed"])
         self.assertIsNotNone(mismatch["reports"][0]["first"])
         self.assertEqual(save.read_bytes(),b"existing player save")
+
+    def test_retime(self):
+        self.game = self.game.parent/"shift"
+        self.run_cli("new","--template","empty")
+        def arrival(tick):
+            text = (f"value.wait {tick}\nvalue.go 0\nvalue.inn 0\n"
+                    "1.view 48\n1.position 0 4 8\n1.target 0 0 0\nworld.complete\n")
+            (self.game/"scene.world").write_text(text)
+        arrival(4)
+        (self.game/"inn.world").write_text((self.game/"scene.world").read_text().replace("inn 0","inn 1"))
+        (self.game/"game.levels").write_text("levels 1\nlevel scene scene.world\nlevel inn inn.world\n"
+                                              "exit scene go inn\nlevels.complete\n")
+        (self.game/"rules/main.ts").write_text("""rule("gate",w=>{
+  if(!w.value("inn")){
+    if(w.tick===w.value("wait"))w.set("go",1);
+  }else if(!w.outcome && w.tick===4){
+    w.report(w.player(2).pressed("ring") && w.player(1).held("carry")?"won":"lost",0);
+  }
+});
+""")
+        cfg = read(self.game/"auteur.json")
+        cfg["cases"]["smoke"].update(ticks=20,expect="won")
+        write_json(self.game/"auteur.json",cfg)
+        log = self.game/"takes/smoke.log"
+        take = "1 1 +carry\n9 2 +ring\n10 2 -ring\n11 1 -carry\n"
+        log.write_text(take)
+        self.run_cli("save","start")
+        args = ["retime","start","--case","smoke","--at","5"]
+        self.run_cli(*args,status=2)
+        arrival(7)
+        folder = self.game.parent/"delay"
+        self.run_cli(*args,"--out",self.game/"bad",status=2)
+        result = json.loads(self.run_cli(*args,"--out",folder))
+        self.assertEqual(result["shift"],3)
+        self.assertEqual(result["ticks"],23)
+        self.assertEqual(result["unchanged"]["result"],"lost")
+        self.assertEqual(result["proposed"]["result"],"won")
+        self.assertEqual(read(folder/"report.json"),result)
+        self.assertIn("12 2 +ring",(folder/"take.log").read_text())
+        self.run_cli(*args,"--out",folder,status=2)
+        self.assertEqual(log.read_text(),take)
+        request = dict(id=1,method="tools/call",jsonrpc="2.0",
+                       params=dict(name="retime",arguments=dict(baseline="start",case="smoke",at=5)))
+        reply = json.loads(self.run_cli("mcp",stdin=json.dumps(request)+"\n"))
+        self.assertEqual(result,json.loads(reply["result"]["content"][0]["text"]))
+        arrival(2)
+        self.assertEqual(json.loads(self.run_cli(*args))["shift"],-2)
+        self.run_cli(*args[:-1],"4",status=2)
+        log.write_text(take.replace("1 1 +carry","4 1 +carry"))
+        self.run_cli(*args,status=2)
+        arrival(4)
+        self.run_cli("save","held")
+        arrival(2)
+        self.run_cli("retime","held","--case","smoke","--at","5",status=2)
 
     def test_checkpoint_upgrade(self):
         self.run_cli("save","start")

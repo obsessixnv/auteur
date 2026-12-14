@@ -145,6 +145,12 @@ Check original_matched before drawing conclusions. With a goal, matches count th
 
 CLI export saves all tested logs and report.json in a new directory outside the project. The project MCP tool takes the same search parameters without the output path. Use a new case to play a successful log. Keep the original recording and its expectation intact.
 
+## Retime an existing take
+
+After lengthening an opening, use `./game trace --case duo --baseline base --event exit` to find where control used to pass to the player. Run `./game retime base --case duo --at 660 --out ../longer-opening`. Project MCP exposes the same `retime` test without the output path. Use identical input files and case settings on both revisions.
+
+Compare the original result, the unchanged recording on this revision and the proposed one. The tool holds the previous controls longer or shortens an unchanged hold. It refuses to delete an action, jump to a different exit or move controls when the transition time has not changed. The CLI writes a proposed take and report in a new directory. Add it as a new case with the reported tick count after checking the route and controls. Keep the old recording as a regression case.
+
 ## Compare different player choices
 
 Use `./game review-takes miss-00 rescue-00 ../rescue-review --at 924 --radius 240` to see two different recordings on today's source. Choose two cases starting at the same stage. The cut is limited to the shorter recording. The input shortcut jumps to the picture after the first differing input in the cut. For a comparison of code revisions on identical inputs, use `review` instead. Both support `notes` verification.
