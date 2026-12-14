@@ -1,0 +1,8 @@
+w forward
+up forward
+left left
+a left
+right right
+d right
+pad_axis_x steer
+pad_axis_y throttle
