@@ -912,3 +912,34 @@ later reported `rule "a" exceeded its 250 ms budget` and the same for
 `bells` while checking error handling. Both passed in the full local
 suite. The cause of the timing differences is unresolved. Keep
 the budget and every case.
+
+## Round 4
+
+### A2 · Interrupting a run
+
+**Still failed at the start of this round.** The third critic's
+[inputs](night-5/round-3/critique/stride/extra.tsv) catch a clear
+[fall](night-5/films/stumble.mp4) and skids. A sceptic would ask
+if a more convenient restart tick would hide a bad plant. In 16
+of the skidding pauses the runner already exceeded 5 cm before
+the controller accepted the new request. Keep the floor, boot
+geometry and torque limits unchanged. Check every loaded stance
+against the existing limit, including those on the original
+276 inputs. [Decision 0097](../decisions/0097-summit.md) records
+the experiment. Undo by restoring the sprint rule and its world
+from `c7860a5`.
+
+**Climb regression.** All seven original groups still match. The
+[comparison](night-5/round-4/sprint/climbs.txt) found 180/180
+identical outcome rows and 219,261/219,261 states, including 100
+runs that began at the gap. This protects the earlier results
+through the uphill restart fix. No new claim on the flat run yet.
+
+**Failed after five changes.** `python3 -B docs/milestones/night-5/round-4/sprint/starts.py --jobs 10`
+reported `balance and stop misses 5 slides or inverted 30 both checks held 129 of 161`
+on the fifth change. The retained version had four balance or stop misses.
+[Results and the five changes](night-5/round-4/sprint/README.md)
+show why we kept it. Levelling the foot made 94633 stop but left
+five different falls. A landing that looks flatter still loses load
+when the leg rebounds. Keep this failure for the next round. No new
+dependencies or director action.

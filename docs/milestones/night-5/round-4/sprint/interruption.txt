@@ -1,0 +1,7 @@
+8 {'cases': 8, 'slip': 3, 'before': 0, 'peakBefore': 0, 'beganBefore': 0, 'meanOn': 64, 'meanDelay': 29}
+total {'cases': 79, 'slip': 38, 'before': 16, 'peakBefore': 28, 'beganBefore': 33, 'meanOn': 3354, 'meanDelay': 537}
+76 {'cases': 8, 'slip': 7, 'before': 5, 'peakBefore': 6, 'beganBefore': 6, 'meanOn': 633, 'meanDelay': 42}
+27 {'cases': 17, 'slip': 4, 'before': 0, 'peakBefore': 4, 'beganBefore': 4, 'meanOn': 459, 'meanDelay': 135}
+46 {'cases': 25, 'slip': 7, 'before': 5, 'peakBefore': 6, 'beganBefore': 6, 'meanOn': 1150, 'meanDelay': 261}
+57 {'cases': 18, 'slip': 17, 'before': 6, 'peakBefore': 12, 'beganBefore': 17, 'meanOn': 1048, 'meanDelay': 70}
+0 {'cases': 3, 'slip': 0, 'before': 0, 'peakBefore': 0, 'beganBefore': 0, 'meanOn': 0, 'meanDelay': 0}

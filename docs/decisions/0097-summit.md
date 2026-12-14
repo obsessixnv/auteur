@@ -305,3 +305,20 @@ fresh stops and the extra slip checks. Keep the negative examples.
 
 Undo by restoring the ascent and sprint rules and sprint world
 from `8a0533e`. No new dependencies.
+
+## Braking while the support changes
+
+**provisional, chosen unattended**
+
+Try completing the horizontal stroke earlier, especially as strides
+contract, and preserve the gain transition through a restart. The
+first 26 mm of one 141 mm skid came on touchdown and most of the
+rest came after the full load arrived. Changing when the pad accepts
+a new command cannot prevent those first losses. Keep the original
+contact surfaces and the existing 50 mm limit. Undo the experiment
+by restoring the sprint rule and sprint world from `c7860a5`.
+
+The [five trials](../milestones/night-5/round-4/sprint/README.md)
+also tested damping, vertical clearance, spreading the load transfer
+and levelling the descending foot. None protected the previous
+balance results. The rule and world remain at their earlier versions.

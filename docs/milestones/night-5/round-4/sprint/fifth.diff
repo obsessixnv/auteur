@@ -1,0 +1,18 @@
+--- a/scenes/body/summit/sprint/game.world
++++ b/scenes/body/summit/sprint/game.world
+@@ -278,0 +279 @@
++value.leveling 0.43
+--- a/scenes/body/summit/sprint/rules/run.ts
++++ b/scenes/body/summit/sprint/rules/run.ts
+@@ -261 +261 @@
+-    return {side,sign,load,hip,hinge,ankle,qt,qs,knee,moment,cop,mid,shin,shoe,surface,transit};
++    return {side,sign,load,hip,hinge,ankle,qt,qs,knee,moment,cop,mid,shin,shoe,surface,transit,phase:parked(swing)?0:phase};
+@@ -300 +300,7 @@
+-    const flat=small(rotate(face,times(v(local.x*val("solepitch"),0,0),-2*Math.sign(keep.w)*l.load*run)));
++    // A tilted toe can touch while the rest of the shoe is still
++    // above the ground. Ease out the predicted pitch and roll error
++    // during the descent, then leave the original pressure response.
++    const leveling=ease((l.phase-.62)/.16)*ease((1-l.phase)/.125);
++    const level=(d:number)=>cap(2*val("leveling")*d,-.06,.06)*leveling;
++    const flat=small(rotate(face,times(v(2*local.x*val("solepitch")*l.load*run+level(local.x),
++      0,level(local.z)),-Math.sign(keep.w))));
