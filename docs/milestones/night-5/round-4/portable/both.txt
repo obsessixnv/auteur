@@ -1,0 +1,12 @@
+built target/night5-codex/r4/portable/witness/one build/linux
+built target/night5-codex/r4/portable/witness/one build/windows
+linux file data/play.keys 94d0f25f64f2240288a0e611736aa6444d491103e7e0f2afa3ab3717862567a8
+linux file data/world/game.world efda6da0f0d7db6480bbf783aba33f36cd1cd2250666f6b27c191642c7a50998
+linux file game 8527d993de3347f891317dca3465f051a91aac8406e8f398acc433257069b712
+windows file data/play.keys 94d0f25f64f2240288a0e611736aa6444d491103e7e0f2afa3ab3717862567a8
+windows file data/world/game.world efda6da0f0d7db6480bbf783aba33f36cd1cd2250666f6b27c191642c7a50998
+windows file game.exe 0133773d31bf0da3f319e450ce48648b8cdfdd0cb9cca7dfa96f32877056165f
+pair states ab13779bddfd7452d1d05060349deb6086e73f582fec1c8048871530e63366bd
+22 Linux runs in a new room, 12 wins, 10 losses, 8822 matching states
+linux matched its native executable and data, all outcomes and 8822 states
+windows matched its native executable and data, all outcomes and 8822 states

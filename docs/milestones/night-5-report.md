@@ -1167,3 +1167,15 @@ film scored 82.42 measured, 82.00 with my assessment against my
 own proposal. The coffee still looks blue. No new dependency or
 director decision. [0106](../decisions/0106-depot.md), provisional,
 chosen unattended. Choose `style.txt` again to undo the style change.
+
+### E3 follow-up · Both native receipts arrived
+
+**Passed.** The critic wanted proof that the two folders from one
+command contained the same games that ran in CI. I took both checked
+engine archives from `8bae425` and ran [the comparison](night-5/round-4/portable/README.md).
+[All six files](night-5/round-4/portable/both.txt) matched their native
+digests. The same 22 outcomes and 8,822 states matched on
+[Windows](night-5/round-4/portable/windows.txt) and
+[Linux](night-5/round-4/portable/linux.txt). This covers the actual
+headless executables. Windowed play on Windows still needs a witness.
+No change to the design or the previous films.
