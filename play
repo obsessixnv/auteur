@@ -1,0 +1,8 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")"
+if [ -x target/Two-Bells-Home/linux/game ]; then
+    echo "Loading Two Bells Home…"
+    exec target/Two-Bells-Home/linux/game --from 0 "$@"
+fi
+exec ./auteur play projects/two-bells-home --fresh "$@"
