@@ -177,12 +177,16 @@ fn compile_sources(
     Ok(files)
 }
 
-/// A directory of rule files and the rules last loaded from it.
-pub struct RuleDir {
+struct Project {
     dir: PathBuf,
     work: PathBuf,
     /// The files as they were when last loaded. Only used to see a change.
     loaded: Vec<(String, String)>,
+}
+
+/// A set of rules, optionally backed by an editable directory.
+pub struct RuleDir {
+    project: Option<Project>,
     rules: Rules,
 }
 
@@ -191,11 +195,20 @@ impl RuleDir {
         let loaded = sources(dir)?;
         let rules = Rules::load(&compile_sources(dir, work, &loaded)?)?;
         Ok(Self {
-            dir: dir.to_path_buf(),
-            work: work.to_path_buf(),
-            loaded,
+            project: Some(Project {
+                dir: dir.to_path_buf(),
+                work: work.to_path_buf(),
+                loaded,
+            }),
             rules,
         })
+    }
+
+    pub(super) fn embedded(rules: Rules) -> Self {
+        Self {
+            project: None,
+            rules,
+        }
     }
 
     pub fn rules(&mut self) -> &mut Rules {
@@ -216,17 +229,20 @@ impl RuleDir {
     /// Check a candidate set without replacing the active rules. A session
     /// installs it only when the world file was accepted in the same sync.
     pub fn prepare(&self) -> Result<Option<(Self, Vec<String>)>> {
-        let now = sources(&self.dir)?;
-        if now == self.loaded {
+        let Some(project) = &self.project else {
+            return Ok(None);
+        };
+        let now = sources(&project.dir)?;
+        if now == project.loaded {
             return Ok(None);
         }
-        let rules = Rules::load(&compile_sources(&self.dir, &self.work, &now)?)?;
-        let old = |name: &str| self.loaded.iter().find(|(n, _)| n == name);
+        let rules = Rules::load(&compile_sources(&project.dir, &project.work, &now)?)?;
+        let old = |name: &str| project.loaded.iter().find(|(n, _)| n == name);
         let mut changed: Vec<String> = (now.iter())
             .filter(|(name, text)| old(name).map(|(_, t)| t) != Some(text))
             .map(|(name, _)| name.clone())
             .chain(
-                (self.loaded.iter())
+                (project.loaded.iter())
                     .filter(|(n, _)| !now.iter().any(|(m, _)| m == n))
                     .map(|(n, _)| n.clone()),
             )
@@ -234,9 +250,11 @@ impl RuleDir {
         changed.sort();
         Ok(Some((
             Self {
-                dir: self.dir.clone(),
-                work: self.work.clone(),
-                loaded: now,
+                project: Some(Project {
+                    dir: project.dir.clone(),
+                    work: project.work.clone(),
+                    loaded: now,
+                }),
                 rules,
             },
             changed,

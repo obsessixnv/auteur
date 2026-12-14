@@ -11,6 +11,7 @@
 mod budget;
 mod check;
 mod compile;
+pub mod package;
 mod sound;
 mod standard_library;
 mod v8_runtime;
@@ -46,7 +47,12 @@ impl Rules {
     /// Loads rule files, given as `(file name, JavaScript)`, into a new script
     /// context. Nothing is carried over from any earlier set of rules.
     pub fn load(files: &[(String, String)]) -> Result<Self> {
-        let bindings = check::bindings(files)?;
+        Self::checked(files, &check::bindings(files)?)
+    }
+
+    // Only the authoring gate and the code built into the running
+    // executable can provide a checked set of bindings.
+    fn checked(files: &[(String, String)], bindings: &str) -> Result<Self> {
         let mut runtime = v8_runtime::V8::new();
         runtime.eval("prelude.js", PRELUDE)?;
         for (name, js) in files {
