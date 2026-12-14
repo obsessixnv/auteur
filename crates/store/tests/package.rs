@@ -204,7 +204,10 @@ fn rejects_authored_backslashes_even_when_this_host_can_open_the_file() {
 
 #[test]
 fn refuses_links_in_source_director_asset_and_intermediate_directory() {
-    use std::os::unix::fs::symlink;
+    #[cfg(unix)]
+    use std::os::unix::fs::{symlink as symlink_dir, symlink as symlink_file};
+    #[cfg(windows)]
+    use std::os::windows::fs::{symlink_dir, symlink_file};
     let scratch = Scratch::new("links");
     let root = &scratch.0;
     let world = root.join("demo.world");
@@ -214,16 +217,16 @@ fn refuses_links_in_source_director_asset_and_intermediate_directory() {
     };
     fs::create_dir(root.join("audio")).unwrap();
     fs::copy("../../scenes/sound/low.wav", root.join("audio/cue.wav")).unwrap();
-    symlink("audio", root.join("alias")).unwrap();
-    symlink("audio/cue.wav", root.join("link.wav")).unwrap();
+    symlink_dir("audio", root.join("alias")).unwrap();
+    symlink_file("audio/cue.wav", root.join("link.wav")).unwrap();
     for name in ["alias/cue.wav", "link.wav"] {
         fs::write(&world, format!("sound.cue {name}\nworld.complete\n")).unwrap();
         rejected(&world);
     }
     fs::write(&world, "sound.cue audio/cue.wav\nworld.complete\n").unwrap();
     files(&world).unwrap();
-    symlink("demo.world", root.join("copy.world")).unwrap();
+    symlink_file("demo.world", root.join("copy.world")).unwrap();
     rejected(&root.join("copy.world"));
-    symlink("missing.director", root.join("demo.director")).unwrap();
+    symlink_file("missing.director", root.join("demo.director")).unwrap();
     rejected(&world);
 }
