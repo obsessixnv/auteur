@@ -1,7 +1,6 @@
-//! The same screen-space controls in a window, picture or film. A single
-//! flat mesh just inside the near plane keeps them independent of the view.
-use crate::{View, letters};
-use bevy::{asset::RenderAssetUsages, prelude::*};
+//! Screen-space controls in a dedicated pass for windows, pictures and films.
+use crate::letters;
+use bevy::{asset::RenderAssetUsages, camera::visibility::RenderLayers, prelude::*};
 use kernel::{
     Control,
     interface::{HEIGHT, WIDTH},
@@ -87,13 +86,60 @@ impl Caption<'_> {
     }
 }
 
+// The scene camera writes the colours. The next camera keeps them,
+// clears depth and sees only the control mesh. Its fixed projection is
+// the same 640 × 360 coordinate system as pointer hit testing, even
+// when the window changes size or the game camera is kilometres away.
+const INTERFACE: usize = 1;
+
+fn camera(world: &mut World, target: Option<Handle<Image>>) -> Entity {
+    use bevy::{
+        camera::{Hdr, RenderTarget, ScalingMode},
+        render::view::{DebandDither, NoIndirectDrawing, Tonemapping},
+    };
+
+    let hdr = crate::style::pbr(world).is_some();
+    let mut camera = world.spawn((
+        Camera3d::default(),
+        Camera {
+            order: 1,
+            clear_color: ClearColorConfig::None,
+            ..default()
+        },
+        Projection::Orthographic(OrthographicProjection {
+            scaling_mode: ScalingMode::Fixed {
+                width: WIDTH.into(),
+                height: HEIGHT.into(),
+            },
+            ..OrthographicProjection::default_3d()
+        }),
+        Transform::from_xyz(0., 0., 64.),
+        RenderLayers::layer(INTERFACE),
+        Msaa::Off,
+        NoIndirectDrawing,
+        Tonemapping::None,
+        DebandDither::Disabled,
+    ));
+    if let Some(target) = target {
+        camera.insert(RenderTarget::from(target));
+    }
+    // Both passes need the same target format. Only the first applies
+    // lighting, tone mapping and lens effects.
+    if hdr {
+        camera.insert(Hdr);
+    }
+    camera.id()
+}
+
 pub(super) struct Layer {
+    target: Option<Handle<Image>>,
+    camera: Option<Entity>,
     material: Handle<StandardMaterial>,
     drawn: Option<(Entity, Controls, Caption<'static>)>,
 }
 
 impl Layer {
-    pub fn new(world: &mut World) -> Self {
+    pub fn new(world: &mut World, target: Option<Handle<Image>>) -> Self {
         let material = world
             .resource_mut::<Assets<StandardMaterial>>()
             .add(StandardMaterial {
@@ -103,6 +149,8 @@ impl Layer {
             });
         Self {
             material,
+            target,
+            camera: None,
             drawn: None,
         }
     }
@@ -111,9 +159,6 @@ impl Layer {
         &mut self,
         world: &mut World,
         seen: &Controls,
-        view: &View,
-        facing: Quat,
-        aspect: f32,
         caption: impl Into<Caption<'a>>,
     ) {
         let caption = caption.into();
@@ -126,28 +171,21 @@ impl Layer {
         if self.drawn.is_none() && empty {
             return;
         }
-        let depth = PerspectiveProjection::default().near + 0.003;
-        let height = 2. * depth * (view.fov.to_radians() * 0.5).tan();
-        let transform = Transform {
-            translation: Vec3::from_array(view.position) + facing * (Vec3::NEG_Z * depth),
-            rotation: facing,
-            scale: Vec3::new(
-                height * aspect / f32::from(WIDTH),
-                height / f32::from(HEIGHT),
-                0.00001,
-            ),
-        };
         if let Some((entity, previous, text)) = &self.drawn {
             if previous == seen && *text == caption {
-                *world.get_mut::<Transform>(*entity).unwrap() = transform;
                 return;
             }
             world.despawn(*entity);
             self.drawn = None;
         }
         if empty {
+            if let Some(camera) = self.camera.take() {
+                world.despawn(camera);
+            }
             return;
         }
+        self.camera
+            .get_or_insert_with(|| camera(world, self.target.clone()));
         let mut canvas = Canvas::default();
         for part in seen.values() {
             canvas.control(part);
@@ -159,7 +197,7 @@ impl Layer {
                 Mesh3d(mesh),
                 MeshMaterial3d(self.material.clone()),
                 bevy::light::NotShadowCaster,
-                transform,
+                RenderLayers::layer(INTERFACE),
             ))
             .id();
         self.drawn = Some((entity, seen.clone(), caption));
@@ -296,15 +334,9 @@ fn subtitle_changes_and_seeks_leave_the_original_controls_intact() {
     let mut world = World::new();
     world.init_resource::<Assets<Mesh>>();
     world.init_resource::<Assets<StandardMaterial>>();
-    let mut layer = Layer::new(&mut world);
-    let view = View {
-        id: 1,
-        position: [0., 0., 2.],
-        target: [0.; 3],
-        fov: 40.,
-    };
+    let mut layer = Layer::new(&mut world, None);
     let mut show = |controls: &Controls, text: Option<&str>| {
-        layer.draw(&mut world, controls, &view, Quat::IDENTITY, 16. / 9., text);
+        layer.draw(&mut world, controls, text);
         layer.drawn.as_ref().map(|(entity, ..)| {
             let handle = world.get::<Mesh3d>(*entity).unwrap();
             (

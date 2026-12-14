@@ -53,7 +53,7 @@ fn point(pos: Vec2, w: f32, h: f32) -> Option<[i32; 2]> {
 }
 
 impl WindowInput {
-    pub(crate) fn read(&mut self, world: &mut World) -> f32 {
+    pub(crate) fn read(&mut self, world: &mut World) {
         // Network windows do not poll the editor. Its frame must never
         // accumulate across reads like the game's zero-tick input queue.
         self.note_keys.clear();
@@ -66,7 +66,7 @@ impl WindowInput {
         self.muted.retain(|key| self.keys.contains(key));
         let mut windows = world.query_filtered::<&Window, With<PrimaryWindow>>();
         let Ok(win) = windows.single(world) else {
-            return 16. / 9.;
+            return;
         };
         let (w, h) = (win.width().max(1.), win.height().max(1.));
         let mut reader = std::mem::take(&mut self.reader);
@@ -83,7 +83,6 @@ impl WindowInput {
             .pressed(MouseButton::Left);
         self.note_mouse &= self.down;
         self.down &= !self.note_mouse;
-        w / h
     }
 
     fn event(&mut self, event: &WindowEvent, w: f32, h: f32) {

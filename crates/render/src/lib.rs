@@ -422,14 +422,7 @@ impl Renderer {
         }
         let caption = looks.caption();
         self.stage.place(world, scene, bodies, view, looks);
-        self.stage.write(
-            world,
-            scene,
-            view,
-            labels,
-            self.size.width as f32 / self.size.height as f32,
-            caption,
-        );
+        self.stage.write(world, scene, view, labels, caption);
         self.draw()
     }
 
@@ -536,7 +529,7 @@ impl Stage {
             Tonemapping::None,
             DebandDither::Disabled,
         ));
-        if let Some(target) = target {
+        if let Some(target) = target.clone() {
             camera.insert(RenderTarget::from(target));
         }
         let camera = camera.id();
@@ -554,7 +547,7 @@ impl Stage {
             drawn: BTreeMap::new(),
             written: BTreeMap::new(),
             ink,
-            controls: controls::Layer::new(world),
+            controls: controls::Layer::new(world, target),
             skins: skin::Layer::default(),
             effects: effects::Layer::default(),
         }
@@ -646,14 +639,12 @@ impl Stage {
         scene: &Scene,
         view: &View,
         labels: &[Label],
-        aspect: f32,
         caption: controls::Caption<'_>,
     ) {
         let facing = Transform::from_translation(Vec3::from_array(view.position))
             .looking_at(Vec3::from_array(view.target), Vec3::Y)
             .rotation;
-        self.controls
-            .draw(world, &scene.controls, view, facing, aspect, caption);
+        self.controls.draw(world, &scene.controls, caption);
         for label in labels {
             let text = label.shown(&scene.values);
             let transform = Transform {

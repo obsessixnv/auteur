@@ -173,26 +173,13 @@ fn a_new_selection_translation_or_seek_updates_the_mesh() {
     let mut world = World::new();
     world.init_resource::<Assets<Mesh>>();
     world.init_resource::<Assets<StandardMaterial>>();
-    let mut layer = Layer::new(&mut world);
-    let view = View {
-        id: 1,
-        position: [0., 0., 2.],
-        target: [0.; 3],
-        fov: 40.,
-    };
+    let mut layer = Layer::new(&mut world, None);
     let colours = Colours::new();
     let mut show = |panel: Option<&Panel>, cue: &str| {
         let looks = Looks::from(&colours)
             .with_subtitle(Some(cue))
             .with_dialogue(panel);
-        layer.draw(
-            &mut world,
-            &Controls::new(),
-            &view,
-            Quat::IDENTITY,
-            16. / 9.,
-            looks.caption(),
-        );
+        layer.draw(&mut world, &Controls::new(), looks.caption());
         let (id, ..) = layer.drawn.as_ref().unwrap();
         let handle = world.get::<Mesh3d>(*id).unwrap();
         (

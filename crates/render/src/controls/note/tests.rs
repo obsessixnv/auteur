@@ -1,6 +1,6 @@
 use super::*;
 use crate::{
-    Colours, Looks, View,
+    Colours, Looks,
     controls::{
         Controls, Layer,
         dialogue::{contrast, pixels, shape},
@@ -129,13 +129,7 @@ fn notes_replace_every_game_panel_and_restore_it_on_close() {
     let mut world = World::new();
     world.init_resource::<Assets<Mesh>>();
     world.init_resource::<Assets<StandardMaterial>>();
-    let mut layer = Layer::new(&mut world);
-    let view = View {
-        id: 1,
-        position: [0., 0., 2.],
-        target: [0.; 3],
-        fov: 40.,
-    };
+    let mut layer = Layer::new(&mut world, None);
     let controls = Controls::from([(
         "game".into(),
         Control {
@@ -163,9 +157,6 @@ fn notes_replace_every_game_panel_and_restore_it_on_close() {
         layer.draw(
             &mut world,
             if game { &controls } else { &empty },
-            &view,
-            Quat::IDENTITY,
-            16. / 9.,
             looks.caption(),
         );
         layer.drawn.as_ref().map(|(id, ..)| {

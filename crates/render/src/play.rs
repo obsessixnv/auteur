@@ -87,7 +87,7 @@ fn frame(world: &mut World) {
         return finish(world);
     }
     let mut input = world.remove_non_send::<WindowInput>().unwrap();
-    let aspect = input.read(world);
+    input.read(world);
     let mut game = world.remove_non_send::<Game>().expect("the game is there");
     let shown = game(&mut input);
     world.insert_non_send(input);
@@ -114,14 +114,7 @@ fn frame(world: &mut World) {
         };
         let caption = looks.caption();
         stage.place(world, &shown.scene, &shown.bodies, &shown.view, looks);
-        stage.write(
-            world,
-            &shown.scene,
-            &shown.view,
-            &shown.labels,
-            aspect,
-            caption,
-        );
+        stage.write(world, &shown.scene, &shown.view, &shown.labels, caption);
     });
     crate::sound::play(world, shown.sounds, shown.pcm);
     let mut windows = world.query_filtered::<&mut Window, With<PrimaryWindow>>();
