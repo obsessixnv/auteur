@@ -235,3 +235,7 @@ The third run kept the second session’s permissions. It could also discover th
 Running the same east inputs across the initial tide change stranded Ada at 223, closed the flats at 335 and the quay at 447. The old warning still fired once but came from the submerged bridge. The forecast correction changed dialogue at 18 and sound and warning state at 223. The win on the earlier schedule became a loss with three aboard. The five-crossing route still wins with 425 points and the steps route wins with 400 using either keyboard or pointer. Both map comparisons passed local browser checks. Human preference remains open.
 
 The extracted Linux game started without development tools and ran 115 ticks. Five packaged routes reproduced 5,009 state hashes and 3,894 resumed states. A 1280×720 west-route film has 845 pictures and matching 14.083 second audio. The mean was 202.0 ms including startup while other jobs were active on the same PC. This exceeds the 40 ms capture budget and does not measure live frame rate.
+
+### Source from an observation
+
+The [symbol query](../../authoring/AGENT.md#find-code-and-content) returned the condition at line 97 and the gong at line 98 of the early-tide extension. Tests covered complete functions and rules, reading a page boundary, edited and saved revisions, unindexed requests, and CLI and MCP agreement. A fourth fresh session with this query available correctly reconstructed Ada's fate, but still suggested moving the gong. Access to the tool alone did not establish that the agent used it.

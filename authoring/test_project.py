@@ -64,7 +64,7 @@ class Workflow(unittest.TestCase):
                         for i,(m,p) in enumerate(requests))
         replies = [json.loads(row)["result"] for row in self.run_cli("mcp",stdin=stdin).splitlines()]
         self.assertEqual({t["name"] for t in replies[1]["tools"]},
-                         {"inspect","check","compare","find","dependencies","trace","batch","tools","sweep","align","parameters","tune","probe","assets","scene","timeline","moment","motion","checkpoint","retime","visits","sightline","overlay","emitters","branches","alternatives"})
+                         {"inspect","check","compare","find","dependencies","trace","batch","tools","sweep","align","parameters","tune","probe","assets","scene","timeline","moment","motion","checkpoint","retime","visits","sightline","overlay","source","emitters","branches","alternatives"})
         info, check, compare = [json.loads(r["content"][0]["text"]) for r in replies[2:]]
         self.assertEqual(info,json.loads(self.run_cli("inspect")))
         self.assertTrue(check["passed"])
@@ -1114,3 +1114,47 @@ world.complete
         spec["links"]["bridge"]["from"]="other"
         write_json(path,config)
         self.run_cli("tools",status=2)
+
+    def test_source_excerpts(self):
+        self.run_cli("extend","mail")
+        rule = self.game/"extensions/mail/mail.ts"
+        rule.write_text("""const load = (w:World) => {
+  const x = w.value("bells");
+  return x;
+};
+function announce(w:World) {
+  // A bell announces the reward.
+  if(load(w)>0) {
+    w.sound("bell");
+  }
+}
+rule("notice", w => {
+  announce(w);
+});
+""")
+        (self.game/"note.txt").write_text("private")
+        def fetch(key,*opts):
+            return json.loads(self.run_cli("source",key,*opts))
+        def lines(report):
+            return [(part["file"],row["line"],row["text"]) for part in report["excerpts"] for row in part["lines"]]
+        self.run_cli("save","old")
+        report = fetch("function:announce","--radius","0")
+        rows = lines(report)
+        self.assertEqual([line for _,line,_ in rows],[5,6,7,8,9,10,12])
+        self.assertEqual([n for _,n,_ in lines(fetch("function:load","--radius","0"))],[1,2,3,4,7])
+        self.assertEqual([n for _,n,_ in lines(fetch("rule:notice","--radius","0"))],[11,12,13])
+        head = fetch("function:announce","--radius","0","--limit","4")
+        tail = fetch("function:announce","--radius","0","--start",str(head["next"]))
+        self.assertEqual(lines(head)+lines(tail),rows)
+        self.assertIsNone(tail["next"])
+        sound = fetch("sound:bell")
+        self.assertIn(('extensions/mail/mail.ts',7,'  if(load(w)>0) {'),lines(sound))
+        rule.write_text(rule.read_text().replace('load(w)>0','load(w)>1'))
+        self.assertNotEqual(fetch("sound:bell")["source"],sound["source"])
+        query = {"name":"source","arguments":{"key":"sound:bell","baseline":"old"}}
+        req = dict(id=1,method="tools/call",params=query)
+        reply = json.loads(self.run_cli("mcp",stdin=json.dumps(req)+"\n"))["result"]
+        self.assertEqual(json.loads(reply["content"][0]["text"]),dict(sound,baseline="old"))
+        for args in [("file:note.txt",),("../note.txt",),("file:rules/post.ts","--limit","0"),
+                     ("sound:bell","--radius","9"),("sound:bell","--start","99999")]:
+            self.run_cli("source",*args,status=2)

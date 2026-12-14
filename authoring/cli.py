@@ -18,6 +18,7 @@ from .retime import retime
 from .probe import probe
 from .sweep import sweep
 from .visits import visits
+from .source import source
 from .trace import trace
 from .motion import motion
 from .sightline import sightline
@@ -72,6 +73,9 @@ TOOLS = {
     "assets": ("List media and recipe metadata or diff referenced files against a saved version.",
                (), ("query","baseline","limit")),
     "find": ("Search game symbols, groups, actions and assets.", ("query",), ("limit",)),
+    "source": ("Read the actual definition and direct uses of an indexed game symbol such as sound:gong, "
+               "value:tide or function:survey. Use find for names. Start is a zero-based result offset.",
+               ("key",), ("baseline","radius","start","limit")),
     "dependencies": ("Follow references to and from an exact key returned by find.",
                      ("key",), ("depth","limit")),
     "align": ("Compare values at successive events between two cases or against a baseline.",
@@ -131,6 +135,8 @@ def operate(path, action, **args):
         return audit(project,**args)
     if action == "find":
         return Index(project).find(**args)
+    if action == "source":
+        return source(project,**args)
     if action == "dependencies":
         return Index(project).dependencies(**args)
     if action == "batch":

@@ -56,7 +56,7 @@ class Index:
             if file.startswith("extensions/"):
                 self.link("extension:"+src.stem, "provides", "file:"+file, file)
         for item in symbols["defs"]:
-            self.define(item["key"], item["file"], item["line"])
+            self.define(item["key"], item["file"], item["line"], end=item["endLine"])
             self.link("file:"+item["file"], "defines", item["key"], item["file"], item["line"])
         for edge in symbols["links"]:
             self.link(edge["from"], edge["relation"], edge["to"], edge["file"], edge["line"],

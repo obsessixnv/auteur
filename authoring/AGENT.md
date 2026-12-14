@@ -16,6 +16,8 @@ Use `./game find grab` to discover exact keys. Follow a key with `./game depende
 
 Source links show possible relationships. The index follows direct calls and simple local readers. Computed arguments appear under `dynamic`. Aliases and callbacks may be missed. Reproduce the event before assigning cause. The same operations are available on the project MCP server. The index rebuilds from disk on every query.
 
+Use `./game source sound:gong` to see the actual source for a symbol, including nearby conditions. Follow a caller with `./game source function:survey --radius 0` for its full TypeScript declaration and direct uses. Include `--baseline LABEL` for a saved revision. `--radius` selects 0–8 context lines. `--limit` selects up to 160 result lines. Pass `next` back as `--start` to continue, checking that the source digest is unchanged. Long lines are shortened at 400 characters. Only locations found by the project index are available. The project MCP tool is `source`.
+
 ## Inspect a recorded scene
 
 ```sh

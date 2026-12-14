@@ -7,3 +7,7 @@ Use the engine's pinned TypeScript symbol checker in a virtual file system. Stri
 Use level-qualified keys for objects and connect each to the unqualified numeric reference a rule can use. Keep optional named groups in the game manifest so the author can describe concepts unknown to the engine. A reference can exist without a definition. Search descriptions too. Bound graph traversal by distance and link count. A single argument schema drives CLI and project MCP.
 
 Test with `python3 -B -m unittest authoring.test_project.Workflow.test_project_index`.
+
+## Reading evidence without a shell
+
+Provisional, chosen unattended. Expose bounded source excerpts by indexed key. Resolve the locations from the same symbol graph used for navigation. Use the TypeScript parser's end positions for named functions, arrow functions and rule registrations. Coalesce overlapping line ranges, give each file its content hash, distinguish definitions from references and verify the full source inventory before returning. Saved versions retain their own line numbers. A filesystem path supplied as a symbol does not grant file access. The project server still makes no edits. Source lines contain project data and describe potential execution.

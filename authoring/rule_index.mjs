@@ -53,18 +53,21 @@ function index(project) {
     const pos = file.getLineAndCharacterOfPosition(node.getStart());
     return { file: paths.get(file.fileName), line: pos.line+1, column: pos.character+1 };
   }
+  function endLine(node) {
+    return node.getSourceFile().getLineAndCharacterOfPosition(node.getEnd()).line+1;
+  }
   function visit(n, owner, topLevel = false) {
     if (n.kind === K.Identifier) identifiers.push(n);
     if (topLevel && n.kind === K.FunctionDeclaration && n.name) {
       owner = "function:" + n.name.text;
-      top.push([owner,n.name]);
+      top.push([owner,n.name,endLine(n)]);
     }
     if (n.kind === K.VariableDeclaration && n.name.kind === K.Identifier &&
         n.initializer?.kind === K.ArrowFunction) {
       const arrow = n.initializer;
       if (topLevel) {
         owner = "function:" + n.name.text;
-        top.push([owner,n.name]);
+        top.push([owner,n.name,endLine(n)]);
       }
       // A common accessor is const read = key => w.value(key).
       if (arrow.body.kind === K.CallExpression && arrow.parameters.length === 1 &&
@@ -77,7 +80,7 @@ function index(project) {
       const fn = callee(n);
       if (topLevel && fn?.text === "rule" && literal(n.arguments[0]) !== undefined) {
         owner = "rule:" + literal(n.arguments[0]);
-        defs.push({key: owner,...at(n)});
+        defs.push({key: owner,...at(n),endLine:endLine(n)});
       } else if (fn) {
         calls.push([owner,n,fn]);
       }
@@ -99,8 +102,8 @@ function index(project) {
     const type = kinds[s?.getParent()?.name];
     if (type && Object.hasOwn(type,s.name)) return type[s.name];
   }
-  for (const [key,node] of top) {
-    defs.push({key,...at(node)});
+  for (const [key,node,endLine] of top) {
+    defs.push({key,...at(node),endLine});
     const sym = byNode.get(node);
     if (sym) declarations.set(sym.id,key);
   }
