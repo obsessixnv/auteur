@@ -297,3 +297,5 @@ A fresh Claude Code session received only the red car objective and the picture,
 A separate fresh session saw Last Ferry's advice and rescued all four neighbours in five crossings. It stopped at picture 720 with the visible all-aboard message before the score was recorded. Import verified the 721 original states and continued for 120 ticks with no further input changes. The engine reported a win at 754 for 425 points. Keep the end of observed play separate from this continuation.
 
 The full Cargo release `ea256cf140fd`, prior to adding the native player, matched the reference across 32 cases and 41,217 states in five games. This adds all eight Slipstream races to the previous 24-case comparison.
+
+The exported participant review shows the exact delivered pictures in sequence and marks the next requested click. On three local recordings Chromium checked every step and the final marker, end controls and click toggle at widths from 320 to 1,380 pixels. All three native transport tests passed after adding the page.

@@ -252,7 +252,7 @@ Give a separate client access only to `./game player-mcp ../attempt --ticks 2400
 
 The participant can call `wait` with `{"ticks":60}` to see the first second, then `click` with pixel coordinates and a duration like `{"x":366,"y":400,"ticks":60}`. A click includes hover, press and release. The picture is 960×540 with its origin at the top left. The clock stops between requests. Wait 1–600 ticks or click for 3–600. Sound is unavailable. Use `finish` to verify the recording before disconnecting. Only a successful verification publishes files. Leaving early discards the attempt.
 
-Review the result in `../attempt/report.json` alongside the exact pictures and `take.log`. To replay the discovery as part of the project, create a new copy.
+Open `../attempt/index.html` to step through the pictures. The ring marks the next requested click. The report and `take.log` sit alongside the page. To replay the discovery as part of the project, create a new copy.
 
 ```sh
 ./game import-playtest ../attempt ../with-visitor --case visitor --expect won

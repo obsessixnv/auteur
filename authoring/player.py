@@ -3,6 +3,7 @@ from base64 import b64encode
 from contextlib import ExitStack
 from pathlib import Path
 from queue import Empty, Queue
+import json
 import subprocess
 import tempfile
 from threading import Thread
@@ -29,6 +30,12 @@ def catalog():
              "Advance ticks at 60 Hz including hover, press and release. Return the resulting picture.",
              x=integer(0,WIDTH-1),y=integer(0,HEIGHT-1),ticks=integer(3,600)),
         tool("finish","End this playthrough and verify the input recording. No further moves are possible.")]
+
+
+def review_page(folder, report):
+    template = Path(__file__).with_suffix(".html").read_text()
+    payload = json.dumps(report,allow_nan=False,separators=(",",":")).replace("<","\\u003c")
+    (folder/"index.html").write_text(template.replace("__DATA__",payload),encoding="utf-8",newline="\n")
 
 
 class Player:
@@ -100,13 +107,17 @@ class Player:
         require(check.read_text().splitlines()==rows,"Player and independent replay disagree")
         require(inventory(self.game.root)==self.files==inventory(self.copy.root) and
                 self.engine==digest(self.game.engine),"Source or engine changed")
-        report = dict(source=fingerprint(self.files),engine=self.engine,ticks=self.now,states=len(rows),
+        report = dict(title=self.copy.data["title"],source=fingerprint(self.files),engine=self.engine,
+                      ticks=self.now,states=len(rows),
                       inputs=digest(take),hashes=digest(hashes),actions=self.actions,
                       outcome=next((line for line in reversed(result.stdout.splitlines())
                                     if line.startswith("outcome ")),None))
         with destination(self.out) as temp:
             copy_source(self.work,temp)
+            for step in self.actions:
+                require(digest(temp/f"tick_{step['picture']:06}.png")==step["png"],"A player picture changed")
             write_json(temp/"report.json",report)
+            review_page(temp,report)
         self.close()
 
     def call(self, name, args):

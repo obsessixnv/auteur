@@ -52,6 +52,9 @@ rule("hidden_rule", w => {
             self.assertEqual(int.from_bytes(actual[16:20],"big"),960)
             self.assertEqual(int.from_bytes(actual[20:24],"big"),540)
         report = read(self.out/"report.json")
+        page = (self.out/"index.html").read_text()
+        payload = page.split('id="record">',1)[1].split('</script>',1)[0]
+        self.assertEqual(json.loads(payload),report)
         self.assertEqual(report["states"],8)
         self.assertEqual(report["outcome"],"outcome won 12")
         self.assertEqual(report["inputs"],digest(self.out/"take.log"))
