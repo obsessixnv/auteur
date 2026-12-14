@@ -299,3 +299,5 @@ A separate fresh session saw Last Ferry's advice and rescued all four neighbours
 The full Cargo release `ea256cf140fd`, prior to adding the native player, matched the reference across 32 cases and 41,217 states in five games. This adds all eight Slipstream races to the previous 24-case comparison.
 
 The exported participant review shows the exact delivered pictures in sequence and marks the next requested click. On three local recordings Chromium checked every step and the final marker, end controls and click toggle at widths from 320 to 1,380 pixels. All three native transport tests passed after adding the page.
+
+The [optional performance take](../../games/clocktower/README.md#record-a-two-minute-performance) now regenerates the same input bytes from Counterstep and the inherited solo recording. The Cargo release with shared textures reproduced the three retries at 2,718, 3,797 and 4,877, delivery at 6,423, win at 6,950 and final state `c4abb14127862f0e` at 7,199.

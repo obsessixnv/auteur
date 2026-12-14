@@ -44,3 +44,15 @@ Run `python3 -B games/clocktower/check.py projects/clocktower --jobs 3` from the
 ```
 
 The last command deliberately reports incompatibility. An old Counterstep save cannot be loaded directly into Clocktower. The command separately tests reaching the lift again on the same recorded inputs, saving in the new revision and resuming. It leaves player saves alone.
+
+## Record a two-minute performance
+
+After creating Counterstep, use a new project for the longer recording. This take lets the opening finish. It changes the grip release on two additional attempts before using the existing recovery and duet.
+
+```sh
+python3 -B games/clocktower/make.py projects/counterstep projects/long-clock --performance
+./auteur check projects/long-clock --case performance
+./auteur film projects/long-clock ../clock-film --case performance --size 960x540
+```
+
+The check requires delivery at 6,423 and a win at 6,950. Picture zero through 7,199 inclusive give 120 seconds at 60 Hz. Keep about 4 GiB free for the PNG sequence, sound and optional FFmpeg movie at this size. The recording measures one scripted route through the campaign. It does not establish how long a new player will take.

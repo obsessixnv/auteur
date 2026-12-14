@@ -34,7 +34,35 @@ def tick(path,frequency):
         file.writeframes(frames)
 
 
-def generate(original, root):
+def long_take(root,config):
+    """Keep the opening, vary two more failed grips, then use the recorded recovery."""
+    solo=config["cases"]["solo"]
+    rows=(root/solo["inputs"]).read_text().splitlines()
+    def section(start,end,delay):
+        return [f"{i+delay} {rest}" for row in rows for t,rest in [row.split(" ",1)]
+                if start<=(i:=int(t))<=end]
+    # The full opening takes 660 ticks. Solo exits it after skip at tick 10.
+    delay=660-11
+    retry=2068
+    take=section(21,retry,delay)
+    if not take[-1].endswith(" 1 +retry") or not section(retry+1,retry+1,0)[0].endswith(" 1 -retry"):
+        raise ValueError("Expected a recorded lift retry in solo")
+    for duration,release in [(1079,710),(1080,872)]:
+        at=retry+delay
+        take.extend([f"{at+1} 1 -retry",f"{at+79} 1 +grab +fire",f"{at+334} 1 +forward",
+                     f"{at+release} 1 -forward -grab -fire",f"{at+duration} 1 +retry"])
+        delay+=duration
+    take.extend(section(retry+1,solo["ticks"],delay))
+    ticks=solo["ticks"]+delay
+    if ticks+1!=120*60:
+        raise ValueError("The performance must run for two minutes at 60 Hz")
+    path="takes/performance.log"
+    (root/path).write_text("\n".join(take)+"\n")
+    config["cases"]["performance"]=dict(solo,inputs=path,ticks=ticks,
+        require=solo["require"]+["exit freight delivered tower tick 6423","won tick 6950"])
+
+
+def generate(original, root, performance=False):
     subprocess.run([CLI,"experiment",original,root],check=True)
     size=(2.4,.23,.256)
     dial=(.26,.37,.13)
@@ -107,6 +135,8 @@ value.beats 0
         config["cases"][name]=dict(spec,inputs=destination,ticks=spec["ticks"]+delay)
     for spec in config["cases"].values():
         spec["measure"]=[*spec["measure"],"beats"]
+    if performance:
+        long_take(root,config)
     (root/"auteur.json").write_text(json.dumps(config,indent=2)+"\n")
 
 
@@ -114,5 +144,6 @@ if __name__=="__main__":
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("counterstep",type=Path)
     parser.add_argument("dest",type=Path)
+    parser.add_argument("--performance",action="store_true",help="Include the two-minute game recording")
     args=parser.parse_args()
-    generate(args.counterstep,args.dest)
+    generate(args.counterstep,args.dest,args.performance)
