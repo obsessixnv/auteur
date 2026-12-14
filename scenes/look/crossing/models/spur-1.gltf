@@ -1,0 +1,134 @@
+{
+  "asset": {
+    "version": "2.0"
+  },
+  "nodes": [
+    {
+      "mesh": 0
+    }
+  ],
+  "scenes": [
+    {
+      "nodes": [
+        0
+      ]
+    }
+  ],
+  "scene": 0,
+  "meshes": [
+    {
+      "primitives": [
+        {
+          "attributes": {
+            "POSITION": 0,
+            "NORMAL": 1,
+            "TEXCOORD_0": 2
+          },
+          "material": 0,
+          "indices": 3
+        }
+      ]
+    }
+  ],
+  "bufferViews": [
+    {
+      "buffer": 0,
+      "byteOffset": 0,
+      "byteLength": 91728
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 91728,
+      "byteLength": 91728
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 183456,
+      "byteLength": 61152
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 244608,
+      "byteLength": 15288
+    }
+  ],
+  "accessors": [
+    {
+      "bufferView": 0,
+      "type": "VEC3",
+      "count": 7644,
+      "componentType": 5126,
+      "min": [
+        -21.06011955130125,
+        -10.83104612953825,
+        -16.344644161779552
+      ],
+      "max": [
+        21.06011955130125,
+        10.83104612953825,
+        16.34464416177955
+      ]
+    },
+    {
+      "bufferView": 1,
+      "type": "VEC3",
+      "count": 7644,
+      "componentType": 5126
+    },
+    {
+      "bufferView": 2,
+      "type": "VEC2",
+      "count": 7644,
+      "componentType": 5126
+    },
+    {
+      "bufferView": 3,
+      "type": "SCALAR",
+      "count": 7644,
+      "componentType": 5123
+    }
+  ],
+  "textures": [
+    {
+      "source": 0
+    },
+    {
+      "source": 1
+    },
+    {
+      "source": 2
+    }
+  ],
+  "images": [
+    {
+      "uri": "massif.png"
+    },
+    {
+      "uri": "massif-relief.png"
+    },
+    {
+      "uri": "massif-finish.png"
+    }
+  ],
+  "materials": [
+    {
+      "pbrMetallicRoughness": {
+        "baseColorTexture": {
+          "index": 0
+        },
+        "metallicRoughnessTexture": {
+          "index": 2
+        }
+      },
+      "normalTexture": {
+        "index": 1
+      }
+    }
+  ],
+  "buffers": [
+    {
+      "byteLength": 259896,
+      "uri": "spur-1.bin"
+    }
+  ]
+}

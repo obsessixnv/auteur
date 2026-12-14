@@ -1,0 +1,6 @@
+provider fixture
+prompt Cima Alta, bevelled board 1.045 0.512 0.081 m, seven surface
+seed 51027
+scale 1
+triangles 44
+cost 0

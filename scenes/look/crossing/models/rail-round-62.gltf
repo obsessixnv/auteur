@@ -1,0 +1,134 @@
+{
+  "asset": {
+    "version": "2.0"
+  },
+  "nodes": [
+    {
+      "mesh": 0
+    }
+  ],
+  "scenes": [
+    {
+      "nodes": [
+        0
+      ]
+    }
+  ],
+  "scene": 0,
+  "meshes": [
+    {
+      "primitives": [
+        {
+          "attributes": {
+            "POSITION": 0,
+            "NORMAL": 1,
+            "TEXCOORD_0": 2
+          },
+          "material": 0,
+          "indices": 3
+        }
+      ]
+    }
+  ],
+  "bufferViews": [
+    {
+      "buffer": 0,
+      "byteOffset": 0,
+      "byteLength": 6912
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 6912,
+      "byteLength": 6912
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 13824,
+      "byteLength": 4608
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 18432,
+      "byteLength": 1536
+    }
+  ],
+  "accessors": [
+    {
+      "bufferView": 0,
+      "type": "VEC3",
+      "count": 576,
+      "componentType": 5126,
+      "min": [
+        -0.074,
+        -0.074,
+        -0.86
+      ],
+      "max": [
+        0.074,
+        0.074,
+        0.86
+      ]
+    },
+    {
+      "bufferView": 1,
+      "type": "VEC3",
+      "count": 576,
+      "componentType": 5126
+    },
+    {
+      "bufferView": 2,
+      "type": "VEC2",
+      "count": 576,
+      "componentType": 5126
+    },
+    {
+      "bufferView": 3,
+      "type": "SCALAR",
+      "count": 768,
+      "componentType": 5123
+    }
+  ],
+  "textures": [
+    {
+      "source": 0
+    },
+    {
+      "source": 1
+    },
+    {
+      "source": 2
+    }
+  ],
+  "images": [
+    {
+      "uri": "rail.png"
+    },
+    {
+      "uri": "rail-relief.png"
+    },
+    {
+      "uri": "rail-finish.png"
+    }
+  ],
+  "materials": [
+    {
+      "pbrMetallicRoughness": {
+        "baseColorTexture": {
+          "index": 0
+        },
+        "metallicRoughnessTexture": {
+          "index": 2
+        }
+      },
+      "normalTexture": {
+        "index": 1
+      }
+    }
+  ],
+  "buffers": [
+    {
+      "byteLength": 19968,
+      "uri": "rail-round-62.bin"
+    }
+  ]
+}

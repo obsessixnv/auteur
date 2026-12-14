@@ -1,0 +1,134 @@
+{
+  "asset": {
+    "version": "2.0"
+  },
+  "nodes": [
+    {
+      "mesh": 0
+    }
+  ],
+  "scenes": [
+    {
+      "nodes": [
+        0
+      ]
+    }
+  ],
+  "scene": 0,
+  "meshes": [
+    {
+      "primitives": [
+        {
+          "attributes": {
+            "POSITION": 0,
+            "NORMAL": 1,
+            "TEXCOORD_0": 2
+          },
+          "material": 0,
+          "indices": 3
+        }
+      ]
+    }
+  ],
+  "bufferViews": [
+    {
+      "buffer": 0,
+      "byteOffset": 0,
+      "byteLength": 5520
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 5520,
+      "byteLength": 5520
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 11040,
+      "byteLength": 3680
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 14720,
+      "byteLength": 1320
+    }
+  ],
+  "accessors": [
+    {
+      "bufferView": 0,
+      "type": "VEC3",
+      "count": 460,
+      "componentType": 5126,
+      "min": [
+        -0.356,
+        -0.503,
+        0.0
+      ],
+      "max": [
+        0.356,
+        0.503,
+        0.029
+      ]
+    },
+    {
+      "bufferView": 1,
+      "type": "VEC3",
+      "count": 460,
+      "componentType": 5126
+    },
+    {
+      "bufferView": 2,
+      "type": "VEC2",
+      "count": 460,
+      "componentType": 5126
+    },
+    {
+      "bufferView": 3,
+      "type": "SCALAR",
+      "count": 660,
+      "componentType": 5123
+    }
+  ],
+  "textures": [
+    {
+      "source": 0
+    },
+    {
+      "source": 1
+    },
+    {
+      "source": 2
+    }
+  ],
+  "images": [
+    {
+      "uri": "pane.png"
+    },
+    {
+      "uri": "pane-relief.png"
+    },
+    {
+      "uri": "pane-finish.png"
+    }
+  ],
+  "materials": [
+    {
+      "pbrMetallicRoughness": {
+        "baseColorTexture": {
+          "index": 0
+        },
+        "metallicRoughnessTexture": {
+          "index": 2
+        }
+      },
+      "normalTexture": {
+        "index": 1
+      }
+    }
+  ],
+  "buffers": [
+    {
+      "byteLength": 16040,
+      "uri": "glass.bin"
+    }
+  ]
+}

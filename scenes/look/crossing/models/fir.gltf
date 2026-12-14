@@ -1,0 +1,134 @@
+{
+  "asset": {
+    "version": "2.0"
+  },
+  "nodes": [
+    {
+      "mesh": 0
+    }
+  ],
+  "scenes": [
+    {
+      "nodes": [
+        0
+      ]
+    }
+  ],
+  "scene": 0,
+  "meshes": [
+    {
+      "primitives": [
+        {
+          "attributes": {
+            "POSITION": 0,
+            "NORMAL": 1,
+            "TEXCOORD_0": 2
+          },
+          "material": 0,
+          "indices": 3
+        }
+      ]
+    }
+  ],
+  "bufferViews": [
+    {
+      "buffer": 0,
+      "byteOffset": 0,
+      "byteLength": 159408
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 159408,
+      "byteLength": 159408
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 318816,
+      "byteLength": 106272
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 425088,
+      "byteLength": 26568
+    }
+  ],
+  "accessors": [
+    {
+      "bufferView": 0,
+      "type": "VEC3",
+      "count": 13284,
+      "componentType": 5126,
+      "min": [
+        -2.2580877235249477,
+        -0.6547353872732562,
+        -2.46742869434735
+      ],
+      "max": [
+        2.0434601896429476,
+        8.403479592643189,
+        2.3686462290117385
+      ]
+    },
+    {
+      "bufferView": 1,
+      "type": "VEC3",
+      "count": 13284,
+      "componentType": 5126
+    },
+    {
+      "bufferView": 2,
+      "type": "VEC2",
+      "count": 13284,
+      "componentType": 5126
+    },
+    {
+      "bufferView": 3,
+      "type": "SCALAR",
+      "count": 13284,
+      "componentType": 5123
+    }
+  ],
+  "textures": [
+    {
+      "source": 0
+    },
+    {
+      "source": 1
+    },
+    {
+      "source": 2
+    }
+  ],
+  "images": [
+    {
+      "uri": "trees.png"
+    },
+    {
+      "uri": "trees-relief.png"
+    },
+    {
+      "uri": "trees-finish.png"
+    }
+  ],
+  "materials": [
+    {
+      "pbrMetallicRoughness": {
+        "baseColorTexture": {
+          "index": 0
+        },
+        "metallicRoughnessTexture": {
+          "index": 2
+        }
+      },
+      "normalTexture": {
+        "index": 1
+      }
+    }
+  ],
+  "buffers": [
+    {
+      "byteLength": 451656,
+      "uri": "fir.bin"
+    }
+  ]
+}
