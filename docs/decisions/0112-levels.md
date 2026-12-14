@@ -1,0 +1,44 @@
+# 0112. Move between worlds and replay to earned checkpoints
+
+**provisional, chosen unattended**
+
+A game sometimes needs a fresh physics world while keeping its score,
+music and recorded player. A director also needs to resume a jump in
+progress, or return to an earlier stamp after falling.
+
+Use a [level list](../game-author.md#connecting-levels-and-saving-progress)
+beside the first world. The [journey](../../crates/cli/src/levels.rs)
+owns the overall clock. Each visit gets a fresh kernel. Only explicit
+values cross a boundary. One rule program and one mixer last through
+the trip. A positive edge on a declared value can mark a checkpoint
+or take an exit. Ambiguous edges and a finish coinciding with an edge
+are errors. A win saves, a loss preserves the previous checkpoint.
+A status like `playing` leaves the flags active. An entry frame shows
+the new world at local tick zero, before its first rule call.
+
+The [save](../../crates/cli/src/levels/save.rs) records canonical player
+input, the identity of the packaged files and program, one witness per
+second, and the final event, tick, level and hash. On load, replay from
+the beginning and require an exact match, including an earned event.
+FNV catches accidental damage. Anyone with the game can record a new
+legitimate playthrough. There is no signature or claim about the player.
+Keep a temporary file beside the old save. Flush it before replacement
+and check that the existing save still matches our starting point.
+This assumes a local filesystem supporting hard links and replacement.
+There is no cloud sync, rollback history or migration between revisions.
+
+Loading from the start costs time proportional to the elapsed ticks.
+A later version could store a validated snapshot to bound that cost.
+The current format lets a human inspect the entire play history. A
+[corruption test](../milestones/night-5/round-5/levels/tamper.py)
+recomputes the checksum and even supplies the genuine state one tick
+before the stamp. The event check must still refuse it.
+
+A previous runner accepted the game overlay but could not read the
+level list. Require a second capability marker in a loaded region of
+both native runners for this feature only. Keep the existing single
+world format. Neither marker verifies the provenance of an executable.
+
+Undo by omitting `--levels` and `--progress` and loading each world
+on its own. Revert the levels module and second marker to remove the
+feature. No dependency or service was added.

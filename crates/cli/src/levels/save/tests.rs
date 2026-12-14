@@ -1,0 +1,102 @@
+use super::*;
+
+fn entry(seed: u64) -> Record<'static> {
+    Record {
+        tick: 60 + seed,
+        level: "pines",
+        local: 60 + seed,
+        state: seed.wrapping_mul(65539),
+        event: "checkpoint stamped",
+        evidence: " 97823c26751c5321",
+        inputs: "0 1 +up\n32 1 -up\n",
+    }
+}
+
+#[test]
+fn no_shorter_file_is_a_checkpoint() {
+    let mut cuts = 0;
+    for seed in 0..20 {
+        let slot = Slot {
+            path: PathBuf::new(),
+            game: seed,
+            previous: None,
+        };
+        let data = slot.encode(entry(seed));
+        let r = parse(&data, seed).unwrap();
+        assert_eq!(r.tick, 60 + seed);
+        assert!(parse(&data, seed + 1).is_err());
+        for i in 0..data.len() {
+            assert!(
+                parse(&data[..i], seed).is_err(),
+                "accepted {i}/{} bytes",
+                data.len()
+            );
+            cuts += 1;
+        }
+    }
+    println!("{cuts} incomplete files refused, all 20 full records accepted");
+}
+
+#[test]
+fn stale_writers_cannot_clobber_a_new_checkpoint() {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target");
+    fs::create_dir_all(&dir).unwrap();
+    let path = dir.join(format!("stale-{}.save", std::process::id()));
+    for seed in 0..20 {
+        let mut a = Slot {
+            path: path.clone(),
+            game: seed,
+            previous: None,
+        };
+        let mut b = Slot {
+            path: path.clone(),
+            game: seed,
+            previous: None,
+        };
+        a.commit(entry(seed)).unwrap();
+        assert!(b.commit(entry(seed + 1)).is_err());
+        b.previous = a.previous.clone();
+        a.commit(entry(seed + 1)).unwrap();
+        // Both would write the same number of bytes.
+        assert!(b.commit(entry(seed + 2)).is_err());
+        let present = fs::read_to_string(&path).unwrap();
+        assert_eq!(present, a.encode(entry(seed + 1)));
+        assert!(b.verify(entry(seed + 2)).is_err());
+        a.verify(entry(seed + 1)).unwrap();
+        assert!(
+            a.verify(Record {
+                event: "",
+                ..entry(seed + 1)
+            })
+            .is_err()
+        );
+        fs::remove_file(&path).unwrap();
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn an_output_cannot_be_a_dangling_alias_for_a_future_save() {
+    use std::os::unix::fs::symlink;
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target");
+    fs::create_dir_all(&dir).unwrap();
+    let dir = dir.canonicalize().unwrap();
+    let hash = dir.join(format!("pending-{}.hash", std::process::id()));
+    let save = dir.join(format!("pending-{}.save", std::process::id()));
+    symlink(&save, &hash).unwrap();
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../scenes/story/switchback");
+    let file = root.join("pines.world");
+    let map = Manifest::load(&file, &root.join("game.levels")).unwrap();
+    let args = Args::parse(&[
+        file.display().to_string(),
+        "--progress".to_string(),
+        save.display().to_string(),
+        "--hashes".to_string(),
+        hash.display().to_string(),
+    ])
+    .unwrap();
+    let result = Slot::open(&args, &map, 0);
+    fs::remove_file(hash).unwrap();
+    assert!(matches!(result,Err(error) if error.to_string().contains("--hashes")));
+    assert!(!save.exists());
+}

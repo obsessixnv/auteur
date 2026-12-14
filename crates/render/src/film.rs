@@ -80,6 +80,22 @@ impl Film {
         labels: &[Label],
         looks: impl Into<Looks<'a>>,
     ) -> Result<&Path> {
+        self.shot_at(tick, tick, scene, bodies, view, labels, looks)
+    }
+
+    /// Use a continuous movie clock while each newly loaded level starts
+    /// its effects at local tick zero.
+    #[allow(clippy::too_many_arguments)]
+    pub fn shot_at<'a>(
+        &mut self,
+        tick: u64,
+        local_tick: u64,
+        scene: &Scene,
+        bodies: &[BodyState],
+        view: &View,
+        labels: &[Label],
+        looks: impl Into<Looks<'a>>,
+    ) -> Result<&Path> {
         let first = *self.first_tick.get_or_insert(tick);
         if tick != first + self.pictures.len() as u64 {
             return Err(
@@ -89,9 +105,13 @@ impl Film {
         // The clock is read to report the cost of drawing, not to draw.
         let start = Instant::now();
         let path = self.dir.join(format!("tick_{tick:06}.png"));
-        let picture =
-            self.renderer
-                .frame(scene, bodies, view, labels, looks.into().at_tick(tick))?;
+        let picture = self.renderer.frame(
+            scene,
+            bodies,
+            view,
+            labels,
+            looks.into().at_tick(local_tick),
+        )?;
         picture.save(&path)?;
         self.renderer.recycle(picture);
         let took = start.elapsed();

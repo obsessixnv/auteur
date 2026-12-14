@@ -1,0 +1,80 @@
+use super::Journey;
+use crate::{Args, highlight::soundtrack, mix::Cameras};
+use kernel::Result;
+use std::{fmt::Write as _, path::Path};
+
+pub(crate) fn present(args: &Args, draw: bool) -> Result<()> {
+    let mut allowed = vec![
+        "levels", "progress", "inputs", "rules", "ticks", "from", "trace", "hashes",
+    ];
+    if draw {
+        allowed.extend(["size", "render", "out"]);
+    } else {
+        args.req("hashes")?;
+    }
+    args.allow(&allowed)?;
+    let (mut game, mut sounds) = Journey::open(args)?;
+    let end = game.end(args.num("ticks")?)?;
+    let mut film = if draw {
+        Some(
+            render::Film::with_mode(
+                Path::new(args.req("out")?),
+                crate::size_of(args)?,
+                args.render_mode()?,
+            )?
+            .ok_or("this machine cannot draw: no film was made")?,
+        )
+    } else {
+        None
+    };
+    let mut cameras = Cameras::default();
+    let mut hashes = String::new();
+    for tick in game.first..=end {
+        let at = if tick == game.first {
+            sounds.partition_point(|c| c.tick < tick)
+        } else {
+            let at = sounds.len();
+            sounds.extend(game.advance(game.input())?);
+            at
+        };
+        for sound in &sounds[at..] {
+            println!("{sound}");
+        }
+        writeln!(hashes, "{tick} {:016x}", game.hash)?;
+        if let Some(film) = &mut film {
+            let view = game.view()?;
+            cameras.see(tick, &view);
+            let bodies = game.session.kernel.bodies();
+            let world = &game.level().world;
+            let panel = game.panel();
+            let looks = render::Looks::from(world)
+                .with_subtitle(game.subtitle())
+                .with_dialogue(panel.as_ref());
+            film.shot_at(
+                tick,
+                game.local(),
+                game.session.kernel.structure(),
+                &bodies,
+                &view,
+                &world.labels,
+                looks,
+            )?;
+        }
+    }
+    if let Some(path) = args.opt("hashes") {
+        crate::write_file(path, &hashes)?;
+    }
+    if let Some(film) = film {
+        let audio = soundtrack::timeline(
+            Path::new(args.req("out")?),
+            &sounds,
+            &game.sounds,
+            game.first,
+            end,
+            &cameras,
+        )?;
+        crate::write_movie(&film, audio.as_deref())?;
+    }
+    println!("{}", game.status());
+    Ok(())
+}

@@ -1146,6 +1146,75 @@ The porters can sell the cheese a ticket or serve it for lunch. Follow
 into [the rule](../scenes/look/crossing/dispatch/rules/station.ts)
 to see how one number tips a rack in either direction.
 
+### Connecting levels and saving progress
+
+In [Switchback](../scenes/story/switchback/README.md) you stamp a
+letter and roll to the next post office. Losing a jump after a stamp
+preserves the checkpoint. Try the following from the repository root.
+Use the same save file to resume after closing the window.
+
+```sh
+p=scenes/story/switchback
+eng play "$p/pines.world" --levels "$p/game.levels" --rules "$p/rules" --progress target/letters.save --render pbr
+eng run "$p/pines.world" --levels "$p/game.levels" --rules "$p/rules" --inputs "$p/win.log" --ticks 1799 --hashes target/post.hash --trace target/post.tsv
+eng build "$p/pines.world" --levels "$p/game.levels" --rules "$p/rules" --out target/post-game --target native
+```
+
+The [level list](../scenes/story/switchback/game.levels) and first
+world live together. A smaller two-level example would read
+
+```text
+levels 1
+level pines pines.world
+level gorge gorge.world
+carry mail
+exit pines delivered gorge
+checkpoint pines stamped
+checkpoint gorge stamped
+levels.complete
+```
+
+- Declare every level first. Use lower snake_case names and local,
+  slash-separated paths. Keep all worlds, models, sounds and story files
+  in this directory or its subdirectories. The loader checks the entire
+  graph before the first tick. It permits branches, returns and several
+  names for a single world. Every level needs a view and a path from
+  the first level. One sound name must mean the same clip everywhere.
+- All levels use one rule directory. Define `value.stage` in each
+  world if the rules need to tell them apart. Set `value.mail` in all
+  worlds. Only values named in `carry` follow you through an exit.
+  The next world starts at its tick zero, with its own bodies, inputs,
+  story and uncarried values. The recorded controls keep their timing.
+- A flag such as `value.stamped 0` must start at zero in its world.
+  A rule calls `w.set("stamped", 1)` to checkpoint or
+  `w.set("delivered", 1)` to take the exit above. A flag fires on
+  crossing from zero or below to positive. Lower it before reusing it.
+  A flag cannot be carried. Raise only one flag in a tick. Report
+  `won` or `lost` separately from any flag. Only the win, a checkpoint
+  and entry to a new level write a save. A loss leaves it intact.
+- Add `view gorge 2`, `timeline gorge opening.timeline` or
+  `dialogue gorge ticket.dialogue` after the level declarations to
+  choose the view or scripts for a level. Keep text in the corresponding
+  sibling `.strings` files. Omit the separate command-line story options.
+  The soundtrack continues across the cut. Stop a loop explicitly.
+- `play`, `run` and `film` can take `--progress FILE`. Choose an
+  existing writable directory away from data, logs and film output.
+  A missing file starts fresh. A completed game reopens at its win.
+  Use another file for a new run. Standalone games default to
+  `progress.save` beside the executable for normal play. Verification,
+  seeking and filming use the original start unless given a save.
+- The save stores the input history. The engine replays it and checks
+  the game files, program, hashes and checkpoint before resuming.
+  Loading time grows with play time. Use a fresh save after changing
+  the game. A new `--inputs` file starts **at the restored tick**.
+  Press any still-held controls at tick zero of this new file.
+  A window's `--record` includes the old history. Replay the complete
+  recording without `--progress`. To inspect a recording from an
+  absolute tick, use `--from` alone. A level trace gives the overall
+  `tick` and `hash`, the `level`, its `local` tick and kernel `state`
+  hash, the save `event` and `raw` controls before story instructions.
+  Director notes use the current world's local tick.
+
 ### Comparing a film with a look
 
 With FFmpeg on the path, run `eng look film/ --out comparison`. Give it a

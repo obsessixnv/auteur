@@ -115,3 +115,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0109](0109-alarms.md) | Reuse an earlier watchdog alarm and identify where a deadline expired. |
 | [0110](0110-yard.md) | Compare four independent players in one freight yard with three visual treatments. |
 | [0111](0111-loose.md) | Predict the approach of unjointed loads before a thin surface moves inside them. |
+| [0112](0112-levels.md) | Carry named values between levels and resume a checkpoint by replaying the controls. |

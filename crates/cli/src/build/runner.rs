@@ -9,6 +9,10 @@ use std::{
     path::{Path, PathBuf},
 };
 
+// Older runners can read the same sealed rules but do not understand
+// the levels setting. Keep single-world games compatible with them.
+const LEVELS_ABI: &[u8] = b"AUTEUR|portable-levels|v1";
+
 pub(super) struct Runner {
     pub os: &'static str,
     path: PathBuf,
@@ -251,7 +255,7 @@ fn pe(file: &mut (impl Read + Seek), size: u64, at: u64) -> Result<Regions> {
     Ok(regions)
 }
 
-fn compatible(file: &mut (impl Read + Seek), os: &str) -> Result<()> {
+fn compatible(file: &mut (impl Read + Seek), os: &str, levels: bool) -> Result<()> {
     let size = file.seek(SeekFrom::End(0))?;
     fits(0, 64, size, "runner header")?;
     let head = record::<64>(file, 0)?;
@@ -268,6 +272,10 @@ fn compatible(file: &mut (impl Read + Seek), os: &str) -> Result<()> {
 
     // A marker can survive truncation, or appear in an unrelated trailer.
     // Only search loaded bytes and only after checking the whole image.
+    // Keep the new marker contiguous in the optimised runner, as for ABI.
+    let extra = std::hint::black_box(LEVELS_ABI);
+    let mut rules_ok = false;
+    let mut levels_ok = !levels;
     let mut buf = vec![0; 1024 * 1024];
     for region in regions {
         file.seek(SeekFrom::Start(region.start))?;
@@ -279,23 +287,28 @@ fn compatible(file: &mut (impl Read + Seek), os: &str) -> Result<()> {
                 break;
             }
             let end = rest + n;
-            if buf[..end].windows(ABI.len()).any(|s| s == ABI) {
+            rules_ok = rules_ok || buf[..end].windows(ABI.len()).any(|s| s == ABI);
+            levels_ok = levels_ok || buf[..end].windows(extra.len()).any(|s| s == extra);
+            if rules_ok && levels_ok {
                 return Ok(());
             }
-            rest = end.min(ABI.len() - 1);
+            rest = end.min(ABI.len().max(extra.len()) - 1);
             buf.copy_within(end - rest..end, 0);
         }
     }
-    Err("incompatible eng build, missing the game format marker".into())
+    if !rules_ok {
+        return Err("incompatible eng build, missing the game format marker".into());
+    }
+    Err("incompatible eng build, missing the --levels format marker".into())
 }
 
 impl Runner {
-    pub fn write(&self, dir: &Path, rules: &Program, manifest: &str) -> Result<()> {
+    pub fn write(&self, dir: &Path, rules: &Program, manifest: &str, levels: bool) -> Result<()> {
         let path = dir.join(self.file);
         let mut output = fs::File::create_new(&path)?;
         std::io::copy(&mut fs::File::open(&self.path)?, &mut output)?;
         drop(output);
-        compatible(&mut fs::File::open(&path)?, self.os)
+        compatible(&mut fs::File::open(&path)?, self.os, levels)
             .map_err(|e| format!("{}: {e}", self.path.display()))?;
         rules.append(&path, manifest.as_bytes())?;
         #[cfg(unix)]

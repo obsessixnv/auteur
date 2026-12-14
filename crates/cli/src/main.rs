@@ -2,6 +2,7 @@
 
 mod build;
 mod highlight;
+mod levels;
 mod look;
 mod profile;
 mod story;
@@ -18,7 +19,7 @@ use std::{
 const USAGE: &str = "\
 usage:
   eng build <game.world> --out <new-folder> [--rules <dir>] [--linux <eng>] [--windows <eng.exe>]
-      [--target both|native] [--keys <file>] [--timeline <file>] [--dialogue <file>] [--strings <file>]
+      [--levels <file>] [--target both|native] [--keys <file>] [--timeline <file>] [--dialogue <file>] [--strings <file>]
       [--view ID] [--size WxH] [--render judge|pbr|rays]
   eng run <scene> --ticks N [--inputs <log>] --hashes <out>
   eng snapshot <scene> --at-tick T [--inputs <log>] --out <file>
@@ -60,6 +61,13 @@ ambient occlusion, fog, bloom, tone mapping and edge smoothing. Rays uses
 hardware ray queries for sky occlusion and one diffuse bounce. Different
 views of a local game may choose different settings. Both films check each
 picture for stability before saving it.
+
+For a set of levels, use run, play, film or build with the first world,
+--rules <dir> and --levels <file>. Declare the cameras and story sheets
+inside the level list. With --progress <save> play, run and film resume
+a checkpoint and write each new one. An input log then starts at the
+restored picture. In a standalone game the default play save is next to
+the executable. Without --progress, --from T replays from the start.
 
 run, film and play accept --timeline <file> [--from T] [--trace <out>].
 Start at picture T by replaying the recorded prefix without drawing it.
@@ -149,6 +157,15 @@ struct Args {
 }
 
 impl Args {
+    pub(crate) fn unique(&self) -> Result<()> {
+        for (n, (key, _)) in self.options.iter().enumerate() {
+            if self.options[..n].iter().any(|(earlier, _)| earlier == key) {
+                return Err(format!("give --{key} only once").into());
+            }
+        }
+        Ok(())
+    }
+
     fn parse(raw: &[String]) -> Result<Self> {
         let mut a = Args {
             packaged: false,
@@ -426,6 +443,16 @@ fn write_file(path: &str, text: &str) -> Result<()> {
 }
 
 fn finish_film(film: &render::Film, track: Option<&Path>, kernel: &mut Kernel) -> Result<()> {
+    write_movie(film, track)?;
+    println!(
+        "ok tick {} hash {:016x}",
+        kernel.tick(),
+        kernel.state_hash()
+    );
+    Ok(())
+}
+
+fn write_movie(film: &render::Film, track: Option<&Path>) -> Result<()> {
     for picture in film.pictures() {
         println!("{}", picture.display());
     }
@@ -437,11 +464,6 @@ fn finish_film(film: &render::Film, track: Option<&Path>, kernel: &mut Kernel) -
         None => eprintln!("ffmpeg is not on this machine: no film.mp4 was made"),
     }
     eprintln!("{}", film.cost());
-    println!(
-        "ok tick {} hash {:016x}",
-        kernel.tick(),
-        kernel.state_hash()
-    );
     Ok(())
 }
 
@@ -456,7 +478,11 @@ fn main_inner() -> Result<()> {
     let args = Args::parse(rest)?;
     match cmd.as_str() {
         "build" => build::game(&args),
-        "film" | "run" if args.opt("timeline").is_some() || args.opt("dialogue").is_some() => {
+        "film" | "run"
+            if args.opt("timeline").is_some()
+                || args.opt("dialogue").is_some()
+                || args.opt("levels").is_some() =>
+        {
             story::present(&args, cmd == "film")
         }
         "run" => {

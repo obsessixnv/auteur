@@ -8,6 +8,7 @@
 //! gives the same world.
 
 mod audio;
+mod campaign;
 mod clock;
 mod controller;
 mod notes;
@@ -236,6 +237,9 @@ fn shown(
 }
 
 pub fn play(args: &Args) -> Result<()> {
+    if args.opt("levels").is_some() {
+        return campaign::play(args);
+    }
     args.allow(&[
         "rules",
         "inputs",

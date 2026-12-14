@@ -1,6 +1,6 @@
 //! Direction is a function of the tick. To start at T, replay the entire
 //! input prefix without drawing it. See decision 0095 for frame boundaries.
-mod trace;
+pub(crate) mod trace;
 
 use crate::{Args, Session, highlight::soundtrack, play::changes};
 use kernel::{Input, Kernel, Result, View};
@@ -202,6 +202,9 @@ impl Playback {
 }
 
 pub(super) fn present(args: &Args, draw: bool) -> Result<()> {
+    if args.opt("levels").is_some() {
+        return crate::levels::present(args, draw);
+    }
     let mut options = vec![
         "timeline", "trace", "from", "rules", "ticks", "inputs", "hashes", "view", "dialogue",
         "strings",

@@ -1,0 +1,12 @@
+levels 1
+level pines pines.world
+level gorge gorge.world
+level summit summit.world
+carry mail
+carry bells
+exit pines delivered gorge
+exit gorge delivered summit
+checkpoint pines stamped
+checkpoint gorge stamped
+checkpoint summit stamped
+levels.complete

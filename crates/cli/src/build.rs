@@ -3,32 +3,26 @@
 mod data;
 mod runner;
 
-use crate::{Args, play, story};
+use crate::{Args, levels::Manifest, play, story};
 use kernel::Result;
 use std::{
-    collections::BTreeSet,
     fs,
     path::{Path, PathBuf},
 };
 
-fn once(args: &Args) -> Result<()> {
-    let mut seen = BTreeSet::new();
-    for (name, _) in &args.options {
-        if !seen.insert(name) {
-            return Err(format!("give --{name} only once").into());
-        }
-    }
-    Ok(())
-}
-
 fn validate(args: &Args, has_rules: bool) -> Result<()> {
-    let world = store::load(&args.file()?)?;
-    crate::view_of(&world, args)?;
     args.render_mode()?;
     crate::size_of(args)?;
     if let Some(keys) = args.opt("keys") {
         play::Keys::parse(&fs::read_to_string(keys)?)?;
     }
+    if let Some(levels) = args.opt("levels") {
+        // Check the actual delivery, including the files for later levels.
+        Manifest::load(&args.file()?, Path::new(levels))?;
+        return Ok(());
+    }
+    let world = store::load(&args.file()?)?;
+    crate::view_of(&world, args)?;
     if let Some(file) = args.opt("timeline") {
         let track = store::timeline::Timeline::for_world(Path::new(file), &world)?;
         if track.has_intents() && !has_rules {
@@ -53,9 +47,17 @@ impl Drop for Stage {
 pub(super) fn game(args: &Args) -> Result<()> {
     args.allow(&[
         "out", "rules", "target", "linux", "windows", "keys", "timeline", "dialogue", "strings",
-        "view", "size", "render",
+        "view", "size", "render", "levels",
     ])?;
-    once(args)?;
+    args.unique()?;
+    let levels = args.opt("levels").is_some();
+    if levels {
+        for key in ["timeline", "dialogue", "strings", "view"] {
+            if args.opt(key).is_some() {
+                return Err(format!("--{key} cannot be used with --levels").into());
+            }
+        }
+    }
     args.file()?;
     let out = Path::new(args.req("out")?);
     let parent = out.parent().ok_or("choose a new output folder")?;
@@ -70,6 +72,9 @@ pub(super) fn game(args: &Args) -> Result<()> {
     let delivery = work.0.join("delivery");
     let program =
         script::package::freeze(args.opt("rules").map(Path::new), &work.0.join("compiler"))?;
+    if levels && !program.has_rules() {
+        return Err("--levels needs at least one game rule in --rules".into());
+    }
     let mut first = None;
     for target in &runners {
         let dir = delivery.join(target.os);
@@ -80,7 +85,7 @@ pub(super) fn game(args: &Args) -> Result<()> {
         }
         let boot = data::verify(&assets, &text)?;
         validate(&boot, program.has_rules())?;
-        target.write(&dir, &program, &text)?;
+        target.write(&dir, &program, &text, levels)?;
         first = Some(text);
     }
     if out.symlink_metadata().is_ok() {
@@ -96,31 +101,49 @@ pub(super) fn game(args: &Args) -> Result<()> {
 /// No caller-supplied path can switch to another world, program or
 /// manifest. The same executable can replay a log or make a film.
 pub(super) fn launch(manifest: &[u8], raw: &[String]) -> Result<()> {
-    let dir = std::env::current_exe()?
-        .parent()
-        .ok_or("missing game directory")?
-        .join("data");
-    let mut game = data::verify(&dir, std::str::from_utf8(manifest)?)?;
+    let exe = std::env::current_exe()?;
+    let dir = exe.parent().ok_or("missing game directory")?;
+    let data = dir.join("data");
+    let mut game = data::verify(&data, std::str::from_utf8(manifest)?)?;
     let request = Args::parse(raw)?;
-    once(&request)?;
+    request.unique()?;
     if !request.positional.is_empty() {
         return Err("start the game with no arguments, or use --verify N --hashes FILE".into());
     }
     let film = request.opt("film").is_some();
     let check = request.opt("verify").is_some();
-    if film {
-        request.allow(&[
+    let mut allowed = if film {
+        vec![
             "film", "out", "inputs", "hashes", "size", "render", "trace", "from",
-        ])?;
+        ]
     } else if check {
-        request.allow(&["verify", "inputs", "hashes", "trace", "from"])?;
         game.options
             .retain(|(k, _)| !matches!(k.as_str(), "render" | "size"));
+        vec!["verify", "inputs", "hashes", "trace", "from"]
     } else {
-        request.allow(&[
+        vec![
             "inputs", "for", "record", "audio", "pad", "trace", "from", "size", "render",
-        ])?;
+        ]
+    };
+    if game.opt("levels").is_some() {
+        allowed.push("progress");
+        if let Some(save) = request.opt("progress") {
+            // Even a new save below data would prevent the next launch.
+            let file = std::path::absolute(save)?;
+            let parent = file.parent().ok_or("--progress needs a file name")?;
+            let folder = parent
+                .canonicalize()
+                .map_err(|e| format!("progress directory {}: {e}", parent.display()))?;
+            if folder.starts_with(data.canonicalize()?) {
+                return Err("keep --progress outside the game's data folder".into());
+            }
+        } else if !film && !check && request.opt("from").is_none() {
+            // Seeking an original recording must leave the player's save alone.
+            game.options
+                .push(("progress".into(), data::string(&dir.join("progress.save"))?));
+        }
     }
+    request.allow(&allowed)?;
     if film || check {
         game.options.retain(|(k, _)| k != "keys");
     }

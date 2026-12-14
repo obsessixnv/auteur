@@ -41,6 +41,7 @@ pub fn probe(js: &str) -> Result<String> {
 pub struct Rules {
     runtime: v8_runtime::V8,
     names: Vec<String>,
+    revision: u64,
 }
 
 impl Rules {
@@ -59,10 +60,26 @@ impl Rules {
             runtime.eval(name, js)?;
         }
         let names = runtime.eval("seal", &format!("__seal([{bindings}])"))?;
+        let mut revision = kernel::Fnv64::new();
+        // Keep this independent of compiler and installation directories.
+        // Authored and packaged sessions run the same ordered program.
+        for bytes in [PRELUDE, bindings]
+            .into_iter()
+            .chain(files.iter().map(|(_, js)| js.as_str()))
+        {
+            revision.write_u64(bytes.len() as u64);
+            revision.write(bytes.as_bytes());
+        }
         Ok(Self {
             runtime,
+            revision: revision.finish(),
             names: names.lines().map(str::to_string).collect(),
         })
+    }
+
+    /// Fingerprint of the compiled program used to check a game save.
+    pub fn revision(&self) -> u64 {
+        self.revision
     }
 
     /// The names of the rules, in the order they run.

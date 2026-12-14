@@ -63,7 +63,7 @@ impl Editor {
 }
 
 pub(super) struct Notebook {
-    world: PathBuf,
+    pub(super) world: PathBuf,
     size: Size,
     mode: RenderMode,
     editor: Editor,

@@ -4,19 +4,40 @@ use kernel::{BodyKind, Kernel, Result, View};
 use script::Sound;
 use std::{fmt::Write as _, fs::File, io::Write as _};
 
-pub(super) struct Trace(File);
+pub(crate) struct Trace(File);
+
+pub(crate) struct LevelFrame<'a> {
+    pub tick: u64,
+    pub name: &'a str,
+    pub hash: u64,
+    pub event: &'a str,
+    pub raw: &'a kernel::Input,
+}
 
 impl Trace {
     pub fn create(path: &str, dialogue: bool) -> Result<Self> {
+        Self::open(path, dialogue, false)
+    }
+
+    pub fn levels(path: &str) -> Result<Self> {
+        Self::open(path, true, true)
+    }
+
+    fn open(path: &str, dialogue: bool, levels: bool) -> Result<Self> {
         let mut file = File::create(path)?;
         let extra = if dialogue {
             "\tdialogue\tselected\tvalues"
         } else {
             ""
         };
+        let campaign = if levels {
+            "\tlevel\tlocal\tstate\tevent\traw"
+        } else {
+            ""
+        };
         writeln!(
             file,
-            "tick\thash\tview\tsubtitle\tsounds\tinput\tbodies{extra}"
+            "tick\thash\tview\tsubtitle\tsounds\tinput\tbodies{extra}{campaign}"
         )?;
         Ok(Self(file))
     }
@@ -29,10 +50,24 @@ impl Trace {
         cues: &[Sound],
         dialogue: Option<&store::dialogue::Dialogue>,
     ) -> Result<()> {
-        let tick = kernel.tick();
+        self.frame(kernel, view, subtitle, cues, dialogue, None)
+    }
+
+    pub fn frame(
+        &mut self,
+        kernel: &mut Kernel,
+        view: &View,
+        subtitle: &str,
+        cues: &[Sound],
+        dialogue: Option<&store::dialogue::Dialogue>,
+        level: Option<LevelFrame<'_>>,
+    ) -> Result<()> {
+        let local = kernel.tick();
+        let tick = level.as_ref().map_or(local, |f| f.tick);
         let bodies = kernel.bodies();
         let scene = kernel.structure();
-        let hash = scene.frame_hash_at(&bodies, tick);
+        let state = scene.frame_hash_at(&bodies, local);
+        let hash = level.as_ref().map_or(state, |f| f.hash);
         let [x, y, z] = view.position;
         let [a, b, c] = view.target;
         let names = cues
@@ -63,9 +98,11 @@ impl Trace {
             write!(line, "{space}{} {x} {y} {z} {qx} {qy} {qz} {qw}", body.id)?;
             space = " ";
         }
-        if let Some(script) = dialogue {
-            let node = script.name(scene).unwrap_or("-");
-            let [_, selection] = script.cursor(scene);
+        if dialogue.is_some() || level.is_some() {
+            let node = dialogue
+                .and_then(|script| script.name(scene))
+                .unwrap_or("-");
+            let selection = dialogue.map_or(0.0, |script| script.cursor(scene)[1]);
             write!(line, "\t{node}\t{selection}\t")?;
             for (i, (key, value)) in scene.values.iter().enumerate() {
                 if i > 0 {
@@ -73,6 +110,15 @@ impl Trace {
                 }
                 write!(line, "{key}={value}")?;
             }
+        }
+        if let Some(info) = level {
+            write!(
+                line,
+                "\t{}\t{local}\t{state:016x}\t{}\t{}",
+                info.name,
+                info.event,
+                info.raw.to_text()
+            )?;
         }
         writeln!(self.0, "{line}")?;
         Ok(())

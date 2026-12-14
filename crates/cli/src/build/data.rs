@@ -1,5 +1,5 @@
 //! A closed set of local game files. No directory copy of the project.
-use super::Args;
+use super::{Args, Manifest};
 use kernel::{Fnv64, Result};
 use std::{
     collections::BTreeMap,
@@ -118,7 +118,7 @@ fn inventory(root: &Path) -> Result<String> {
     Ok(text)
 }
 
-fn string(path: &Path) -> Result<String> {
+pub(super) fn string(path: &Path) -> Result<String> {
     Ok(path
         .to_str()
         .ok_or("game folder needs a Unicode path")?
@@ -133,12 +133,16 @@ pub(super) fn write(args: &Args, root: &Path) -> Result<String> {
     }
     let source = path.parent().ok_or("missing world directory")?;
     let mut settings = String::from("auteur 1\n");
-    writeln!(
-        settings,
-        "world world/{}",
-        name(Path::new(path.file_name().unwrap()))?
-    )?;
-    for relative in store::package::files(&path)? {
+    let filename = |p: &Path| name(Path::new(p.file_name().ok_or("missing game file name")?));
+    writeln!(settings, "world world/{}", filename(&path)?)?;
+    let files = if let Some(levels) = args.opt("levels").map(Path::new) {
+        let manifest = Manifest::load(&path, levels)?;
+        writeln!(settings, "levels world/{}", filename(levels)?)?;
+        manifest.files()?
+    } else {
+        store::package::files(&path)?
+    };
+    for relative in files {
         let local = name(&relative)?;
         copy(&source.join(&relative), root, &format!("world/{local}"))?;
     }
@@ -221,7 +225,9 @@ pub(super) fn verify(root: &Path, manifest: &str) -> Result<Args> {
         };
         match key {
             "world" => args.positional.push(resolve()?),
-            "keys" | "timeline" | "dialogue" => args.options.push((key.into(), resolve()?)),
+            "keys" | "timeline" | "dialogue" | "levels" => {
+                args.options.push((key.into(), resolve()?))
+            }
             "size" | "render" | "view" => args.options.push((key.into(), value.into())),
             _ => return Err(format!("unknown game setting {key}").into()),
         }

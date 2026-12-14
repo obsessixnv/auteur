@@ -1,5 +1,5 @@
 //! Structural fixtures only. No test asks the OS to run a damaged image.
-use super::{ABI, Result, compatible};
+use super::{ABI, LEVELS_ABI, Result, compatible};
 use std::io::Cursor;
 
 const MARKER: usize = 0x240;
@@ -69,11 +69,42 @@ fn pe() -> Vec<u8> {
 }
 
 fn rejects(bytes: &[u8], os: &str, reason: &str) {
-    let err = compatible(&mut Cursor::new(bytes), os).unwrap_err();
+    let err = compatible(&mut Cursor::new(bytes), os, false).unwrap_err();
     assert!(
         err.to_string().contains(reason),
         "{os} expected {reason}, got {err}"
     );
+}
+
+#[test]
+fn only_level_games_need_both_markers_in_the_loaded_image() -> Result<()> {
+    for (os, mut image) in [("linux", elf()), ("windows", pe())] {
+        compatible(&mut Cursor::new(&image), os, false)?;
+        let check = |bytes: &[u8]| compatible(&mut Cursor::new(bytes), os, true);
+        let missing = "missing the --levels format marker";
+        assert!(check(&image).unwrap_err().to_string().contains(missing));
+        let mut older = image.clone();
+        older.extend_from_slice(LEVELS_ABI);
+        assert!(check(&older).unwrap_err().to_string().contains(missing));
+        // A compiler can place the markers in different segments, in either order.
+        put(&mut image, CODE + 64, LEVELS_ABI);
+        check(&image)?;
+        // Even a full copy in the trailer cannot repair one wrong loaded byte.
+        for seed in 53101..53121 {
+            let mut changed = image.clone();
+            changed[CODE + 64 + (seed * 17) % LEVELS_ABI.len()] ^= 1;
+            changed.extend_from_slice(LEVELS_ABI);
+            compatible(&mut Cursor::new(&changed), os, false)?;
+            assert!(check(&changed).unwrap_err().to_string().contains(missing));
+        }
+        image[MARKER] ^= 1;
+        let err = check(&image).unwrap_err();
+        assert!(err.to_string().contains("missing the game format marker"));
+        put(&mut image, CODE + 128, ABI);
+        check(&image)?;
+        println!("{os}: 20/20 changed levels markers refused only for level games");
+    }
+    Ok(())
 }
 
 #[test]
@@ -82,7 +113,7 @@ fn the_marker_survives_a_cut_but_the_build_must_fail() -> Result<()> {
         ("linux", elf(), "ELF segment"),
         ("windows", pe(), "PE raw section"),
     ] {
-        compatible(&mut Cursor::new(&good), os)?;
+        compatible(&mut Cursor::new(&good), os, false)?;
         for seed in 52201..52221 {
             // Odd multiplier gives 20 distinct cuts in the final 512 bytes.
             let cut = CODE + (seed * 137 + 17) % 512;
@@ -140,7 +171,7 @@ fn elf_checks_headers_addresses_and_declared_sections() -> Result<()> {
     put(&mut image, LENGTH + 64 + 32, &32_u64.to_le_bytes());
     rejects(&image, "linux", "ELF section");
     image[LENGTH + 64 + 4] = 8; // Zero-filled SHT_NOBITS has no file content.
-    compatible(&mut Cursor::new(image), "linux")
+    compatible(&mut Cursor::new(image), "linux", false)
 }
 
 #[test]
