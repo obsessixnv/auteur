@@ -126,10 +126,18 @@ fn trial(r: &mut Renderer, c: Case) -> Result<bool> {
 }
 
 fn main() -> Result<()> {
-    let mut r = Renderer::new(Size {
-        width: 480,
-        height: 440,
-    })?
+    let mode = match std::env::args().nth(1).as_deref() {
+        None | Some("judge") => render::RenderMode::Judge,
+        Some("pbr") => render::RenderMode::Pbr(Default::default()),
+        Some(other) => return Err(format!("unknown mode {other}").into()),
+    };
+    let mut r = Renderer::with_mode(
+        Size {
+            width: 480,
+            height: 440,
+        },
+        mode,
+    )?
     .ok_or("GPU required to measure maps")?;
     println!("adapter {}", r.adapter());
     let mut failed = vec![];

@@ -101,3 +101,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0095](0095-story-time.md) | Seek timed views, subtitles, actor input and sound by replaying the recorded prefix. |
 | [0096](0096-shared-audio.md) | Mix music, ambience and spatial cues in every window and in recorded films. |
 | [0097](0097-summit.md) | Check airborne running, a real gap, a high ledge, a slope and a push while the player walks. |
+| [0098](0098-light.md) | Light materials from the visible sky and compare six effects on the same view. |

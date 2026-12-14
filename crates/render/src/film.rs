@@ -51,8 +51,12 @@ impl Film {
     /// Starts a film in `dir`, which is made if it is not there. `Ok(None)`
     /// if this machine cannot draw.
     pub fn new(dir: &Path, size: Size) -> Result<Option<Self>> {
+        Self::with_mode(dir, size, crate::RenderMode::default())
+    }
+
+    pub fn with_mode(dir: &Path, size: Size, mode: crate::RenderMode) -> Result<Option<Self>> {
         prepare(dir)?;
-        let Some(renderer) = Renderer::new(size)? else {
+        let Some(renderer) = Renderer::with_mode(size, mode)? else {
             return Ok(None);
         };
         Ok(Some(Self {

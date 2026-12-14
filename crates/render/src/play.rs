@@ -72,6 +72,11 @@ fn finish(world: &mut World) {
 
 /// One frame: the keys to the game, and the game's world onto the stage.
 fn frame(world: &mut World) {
+    if let Err(e) = crate::style::check(world) {
+        world.non_send_mut::<Ended>().0 = Some(e.to_string());
+        world.write_message(AppExit::Success);
+        return;
+    }
     // Keep the last picture and the event loop alive during playback of
     // the final ticks. Never advance the game or repeat its final reply.
     if world.contains_resource::<crate::sound::Draining>() {
@@ -129,7 +134,7 @@ fn frame(world: &mut World) {
 /// Opens a window and runs the game in it until the game gives `None`, the
 /// game fails, or the window is closed. Call it from the main thread.
 pub fn play(size: Size, title: &str, game: Game, audio: bool) -> Result<()> {
-    open(size, title, game, audio, None)
+    crate::RenderMode::default().play(size, title, game, audio)
 }
 
 /// A multiplayer session can keep filling its speaker while the window
@@ -140,10 +145,27 @@ pub fn local_window(
     game: Game,
     speaker: Option<crate::Speaker>,
 ) -> Result<()> {
-    open(size, title, game, speaker.is_some(), speaker)
+    crate::RenderMode::default().local_window(size, title, game, speaker)
+}
+
+impl crate::RenderMode {
+    pub fn play(self, size: Size, title: &str, game: Game, audio: bool) -> Result<()> {
+        open(self, size, title, game, audio, None)
+    }
+
+    pub fn local_window(
+        self,
+        size: Size,
+        title: &str,
+        game: Game,
+        speaker: Option<crate::Speaker>,
+    ) -> Result<()> {
+        open(self, size, title, game, speaker.is_some(), speaker)
+    }
 }
 
 fn open(
+    mode: crate::RenderMode,
     size: Size,
     title: &str,
     game: Game,
@@ -178,6 +200,7 @@ fn open(
     } else {
         app.add_plugins(plugins.disable::<bevy::audio::AudioPlugin>());
     }
+    mode.install(&mut app);
     let stage = Stage::new(app.world_mut(), None);
     app.insert_resource(stage);
     app.insert_non_send(game);

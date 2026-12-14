@@ -125,6 +125,7 @@ pub use film::Film;
 pub use play::{Game, Shown, key_name, local_window, play};
 pub use sound::stream::{Feed, Speaker, sound_pipe};
 use std::{collections::BTreeMap, panic::AssertUnwindSafe, path::Path, time::Duration};
+pub use style::{PbrSettings, RenderMode};
 
 pub type Result<T> = std::result::Result<T, Box<dyn std::error::Error + Send + Sync>>;
 
@@ -249,6 +250,11 @@ impl Renderer {
     /// Starts a renderer. `Ok(None)` if this machine has no graphics adapter
     /// that can draw; the reason is printed to standard error.
     pub fn new(size: Size) -> Result<Option<Self>> {
+        Self::with_mode(size, RenderMode::default())
+    }
+
+    /// Draw real-time and recorded views using the same lighting.
+    pub fn with_mode(size: Size, mode: RenderMode) -> Result<Option<Self>> {
         let settings = style::device_settings();
         let Some(backends) = settings.backends else {
             eprintln!("rendering is off: no graphics backend is built in");
@@ -291,6 +297,7 @@ impl Renderer {
                 .disable::<TerminalCtrlCHandlerPlugin>()
                 .disable::<PanicHandlerPlugin>(),
         );
+        mode.install(&mut app);
         // No clock of the machine: every frame is one tick long.
         app.insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_nanos(
             1_000_000_000 / kernel::TICKS_PER_SECOND as u64,
@@ -302,6 +309,7 @@ impl Renderer {
         app.cleanup();
 
         let world = app.world_mut();
+        style::check(world)?;
         let mut image =
             Image::new_target_texture(size.width, size.height, TextureFormat::Rgba8UnormSrgb, None);
         image.texture_descriptor.usage |= TextureUsages::COPY_SRC;
@@ -357,7 +365,7 @@ impl Renderer {
         // in a row are the same.
         for _ in 0..200 {
             let again = self.draw()?;
-            let settled = self.settled() && again == picture;
+            let settled = self.settled()? && again == picture;
             self.recycle(picture);
             picture = again;
             if settled {
@@ -395,13 +403,24 @@ impl Renderer {
         self.draw()
     }
 
-    fn settled(&self) -> bool {
+    fn settled(&self) -> Result<bool> {
         let cache = self
             .app
             .sub_app(RenderApp)
             .world()
             .resource::<PipelineCache>();
-        cache.waiting_pipelines().next().is_none()
+        if cache.waiting_pipelines().next().is_some() {
+            return Ok(false);
+        }
+        // A failed shader can also yield two identical pictures if its
+        // pass never executes. Do not silently approve that fallback.
+        for pipeline in cache.pipelines() {
+            if let bevy::render::render_resource::CachedPipelineState::Err(error) = &pipeline.state
+            {
+                return Err(format!("drawing failed to prepare a shader: {error}").into());
+            }
+        }
+        Ok(true)
     }
 
     /// One frame of the render app, and its pixels read back.
@@ -491,6 +510,7 @@ impl Stage {
             camera.insert(RenderTarget::from(target));
         }
         let camera = camera.id();
+        style::camera(world, camera);
         let ink = world
             .resource_mut::<Assets<StandardMaterial>>()
             .add(StandardMaterial {

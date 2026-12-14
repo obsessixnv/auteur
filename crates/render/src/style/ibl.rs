@@ -1,0 +1,133 @@
+//! Filter the same sky the camera sees for the two terms in Bevy's
+//! environment map shader. The directional light already supplies the sun.
+use super::sky;
+use bevy::{
+    asset::RenderAssetUsages,
+    image::ImageSampler,
+    light::EnvironmentMapLight,
+    prelude::*,
+    render::render_resource::{
+        Extent3d, TextureDataOrder, TextureDimension, TextureFormat, TextureViewDescriptor,
+        TextureViewDimension,
+    },
+};
+use std::{f32::consts::TAU, sync::OnceLock};
+
+const DIFFUSE: u32 = 16;
+const SPECULAR: u32 = 128;
+
+pub(super) fn environment(world: &mut World) -> EnvironmentMapLight {
+    // Cache only pixels and descriptors. Handles belong to an individual app.
+    static MAPS: OnceLock<(Image, Image)> = OnceLock::new();
+    let (diffuse, specular) = MAPS.get_or_init(filter_sky);
+    let mut images = world.resource_mut::<Assets<Image>>();
+    EnvironmentMapLight {
+        diffuse_map: images.add(diffuse.clone()),
+        specular_map: images.add(specular.clone()),
+        intensity: sky::brightness(),
+        ..default()
+    }
+}
+
+fn filter_sky() -> (Image, Image) {
+    // Decode before averaging. A lookup table covers all possible paint values.
+    let linear = std::array::from_fn(|i| Srgba::gamma_function(i as f32 / 255.));
+    let diffuse = level(DIFFUSE, &hemisphere(512, None), &linear);
+    let mut specular = level(SPECULAR, &[], &linear);
+    let last = SPECULAR.ilog2();
+    for mip in 1..=last {
+        // Bevy samples the level at perceptual roughness times the last index.
+        // Wider lobes need more directions as their images get smaller.
+        let roughness = mip as f32 / last as f32;
+        let rays = hemisphere((32 << mip).min(1024), Some(roughness));
+        let next = level(SPECULAR >> mip, &rays, &linear);
+        specular.data.as_mut().unwrap().extend(next.data.unwrap());
+    }
+    specular.texture_descriptor.mip_level_count = last + 1;
+    (diffuse, specular)
+}
+
+/// Quadrature in a local frame with Z along the surface normal. Reusing the
+/// same Hammersley points for every texel keeps frame and face order irrelevant.
+fn hemisphere(count: u32, perceptual: Option<f32>) -> Vec<(Vec3, f32)> {
+    let mut rays = Vec::new();
+    let mut total = 0.;
+    for i in 0..count {
+        let u = (i as f32 + 0.5) / count as f32;
+        let angle = TAU * (i.reverse_bits() as f32 / 4_294_967_296.);
+        let (z, weight) = match perceptual {
+            // Cosine-weighted sampling includes the Lambertian 1/pi.
+            None => ((1. - u).sqrt(), 1.),
+            Some(r) => {
+                // In the split-sum approximation the view and normal coincide.
+                // Draw a GGX half-vector, then reflect the view about it.
+                let alpha = r * r;
+                let half_cos2 = (1. - u) / (1. + (alpha * alpha - 1.) * u);
+                let z = 2. * half_cos2 - 1.;
+                if z <= 0. {
+                    continue;
+                }
+                // Bevy's environment filter weights N.L by Smith visibility.
+                let k = alpha * 0.5;
+                let visibility = z / (z * (1. - k) + k);
+                (z, z * visibility)
+            }
+        };
+        let radius = (1. - z * z).max(0.).sqrt();
+        let (sin, cos) = angle.sin_cos();
+        rays.push((Vec3::new(radius * cos, radius * sin, z), weight));
+        total += weight;
+    }
+    for (_, weight) in &mut rays {
+        *weight /= total;
+    }
+    rays
+}
+
+/// All six faces of one mip. Empty directions request the original mirror.
+fn level(side: u32, rays: &[(Vec3, f32)], linear: &[f32; 256]) -> Image {
+    let mut image = Image::new_fill(
+        Extent3d {
+            width: side,
+            height: side,
+            depth_or_array_layers: 6,
+        },
+        TextureDimension::D2,
+        &[0; 8],
+        TextureFormat::Rgba16Float,
+        RenderAssetUsages::RENDER_WORLD,
+    );
+    image.data_order = TextureDataOrder::MipMajor;
+    image.sampler = ImageSampler::linear();
+    image.texture_view_descriptor = Some(TextureViewDescriptor {
+        dimension: Some(TextureViewDimension::Cube),
+        ..default()
+    });
+    let light = |ray| Vec3::from_array(sky::paint(ray).map(|c| linear[c as usize]));
+    let uv = |p: u32| (2 * p + 1) as f32 / side as f32 - 1.;
+    for face in 0..6 {
+        for y in 0..side {
+            for x in 0..side {
+                // Both Bevy's skybox and its reflection shader flip Z.
+                let n = sky::direction(face, uv(x), uv(y));
+                let rgb = if rays.is_empty() {
+                    light(n)
+                } else {
+                    let (t, b) = n.any_orthonormal_pair();
+                    let mut sum = Vec3::ZERO;
+                    for &(p, weight) in rays {
+                        sum += light(t * p.x + b * p.y + n * p.z) * weight;
+                    }
+                    sum
+                };
+                image
+                    .set_color_at_3d(x, y, face, Color::linear_rgb(rgb.x, rgb.y, rgb.z))
+                    .unwrap();
+            }
+        }
+    }
+    image
+}
+
+#[cfg(test)]
+mod tests;

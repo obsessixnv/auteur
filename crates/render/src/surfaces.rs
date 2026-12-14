@@ -119,6 +119,10 @@ impl Batch {
             .or_insert_with(|| {
                 let mut paint = style::material(drawn.colour, drawn.roughness);
                 if let Some((revision, surface)) = surface {
+                    if style::pbr(world).is_some() {
+                        // At zero metallic, glTF assumes a dielectric F0 of 4%.
+                        paint.reflectance = 0.5;
+                    }
                     self.maps
                         .entry(revision)
                         .or_insert_with(|| Maps::new(world, surface))

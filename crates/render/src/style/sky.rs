@@ -39,7 +39,7 @@ fn scallop(x: f32) -> f32 {
         .max(cap(0.7, 0.30, 0.25))
 }
 
-fn paint(ray: Vec3) -> [u8; 3] {
+pub(super) fn paint(ray: Vec3) -> [u8; 3] {
     let y = ray.y;
     if y <= 0. {
         // Floating stages look down through a bank of haze. The ridges
@@ -106,7 +106,7 @@ fn paint(ray: Vec3) -> [u8; 3] {
 }
 
 // WebGPU face order. Bevy samples the cube in a left-handed basis.
-fn direction(face: u32, u: f32, v: f32) -> Vec3 {
+pub(super) fn direction(face: u32, u: f32, v: f32) -> Vec3 {
     match face {
         0 => Vec3::new(1., -v, u),
         1 => Vec3::new(-1., -v, -u),
@@ -116,6 +116,10 @@ fn direction(face: u32, u: f32, v: f32) -> Vec3 {
         _ => Vec3::new(-u, -v, 1.),
     }
     .normalize()
+}
+
+pub(super) fn brightness() -> f32 {
+    Exposure::default().exposure().recip()
 }
 
 const SIDE: u32 = 512;
@@ -161,7 +165,7 @@ pub(super) fn skybox(world: &mut World) -> Skybox {
     Skybox {
         image: Some(world.resource_mut::<Assets<Image>>().add(image)),
         // Store artist colours in sRGB. Undo the fixed exposure multiplier.
-        brightness: Exposure::default().exposure().recip(),
+        brightness: brightness(),
         ..default()
     }
 }
