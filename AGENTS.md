@@ -2,8 +2,8 @@
 
 Read [the director’s notes](docs/director.md) first. Then read this guide
 in full and the [README](README.md). See the [build guide](BUILD.md)
-for build instructions. Read the [decisions](docs/decisions/README.md)
-and [current report](docs/milestones/night-4-report.md) before making changes.
+for build instructions. Read the [decisions](docs/decisions/README.md),
+[current plan](docs/plan.md) and [authoring handover](docs/milestones/authoring.md) before making changes.
 For work inside a game, use the [author guide](docs/game-author.md).
 
 ## 1. What this repository is
@@ -14,10 +14,9 @@ constraints, reviews films and decides which changes to accept. The
 examples exercise the engine through its author interface. Keep their
 game logic outside the core.
 
-**Night 4 is in progress.** M1–M4 and F2 passed. M5 has a working
-review page and local multiplayer for up to four people. The director's
-film approval is still open. The three-system scale comparison passed
-in hosted CI. M6 remains a future milestone. See section 7.
+For the current priorities and exit tests see the [engine plan](docs/plan.md).
+The [Night 5 report](docs/milestones/night-5-report.md) records existing scene and controller evidence.
+The director’s pending film and gameplay decisions remain open.
 
 ## 2. Invariants
 
@@ -97,9 +96,9 @@ Create a directory only when the current milestone needs it.
 
 ## 7. Milestones and checks
 
-Read [the director's plan](docs/plan.md) for scores, priorities and
-pass tests. Track the five current missions in the
-[night 4 report](docs/milestones/night-4-report.md).
+Track priorities and acceptance tests in the [engine plan](docs/plan.md).
+The [earlier assessment](docs/plan-2026-12-12.md) preserves the director’s scores.
+Use the [handover](docs/milestones/authoring.md) for recent authoring results.
 
 | Milestone | Result | Evidence |
 | --- | --- | --- |

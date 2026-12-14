@@ -1,294 +1,79 @@
-# The plan for Auteur
-
-Auteur is a game engine for a person and a coding agent working together.
-The person, called the **director**, decides what matters and what counts
-as a good result. The agent edits a text file describing the world and
-writes game rules in TypeScript. It can run the game, replay a player's
-inputs and ask the engine for pictures and measurements.
-
-A **tick** is one step of the simulation. A **judge** checks a claim about
-what happened, such as whether a planted foot slid. An **intent** says
-what a character should achieve, such as keeping a hand on a handle.
-MCP, the Model Context Protocol, is how an agent talks to a running game.
-The [author guide](game-author.md) explains how to try this.
-
-## 1. Where we stand on 2026-12-12
-
-These are the director's scores out of 10. **Overall, about 7 as an agent
-test rig and about 3 as a game engine.** These are separate judgements.
-
-| Area | Score |
-| --- | ---: |
-| Determinism and replay | 9 |
-| Proof that cannot be faked | 8 |
-| Agent interface and guide | 7 |
-| Review by the director | 6 |
-| Scale and speed | 6 |
-| Game-author API | 5 |
-| Networking | 5 |
-| Looks | 2 |
-| Assets | 2 |
-| Audio | 2 |
-| Characters and animation | 1 |
-| Played by a human | 1 |
-| Shipping a game | 1 |
-
-A replay can answer a precise question. For example, the
-[scale test](milestones/night-3-report.md#12-scale-test) compared 601
-states per world across three operating systems. Whether a person
-enjoys playing is a different question. The [first author trial](milestones/night-3-author/README.md)
-and [games](../games/) show what an agent could make and test.
-The [night 3 report](milestones/night-3-report.md) also records failures.
-
-## 2. Competitors
+# Auteur · Engine plan
 
-The director checked these on **2026-12-12**. These are the director's notes.
-
-- Godot MCP servers such as Beckett, Open Godot MCP and Godot MCP Enhanced
-  now offer deterministic playtesting, screenshots and interface checks
-  on top of a complete engine.
-- Open Terrain Engine is an AI-native desktop engine in development.
-  An agent writes C# and verifies the result through a deterministic
-  headless loop over MCP. This is the closest rival to our pitch.
-- Unreal 5.8 has a first-party experimental MCP plugin.
-- Unity AI has an official MCP server in open beta.
-
-The director's conclusion is that an agent that can run and check a game
-is now the baseline. They have full engines under it. We do not.
-
-## 3. How we win
-
-In order of importance, we aim to deliver the following.
-
-1. **Trust.** A pass on this engine cannot be faked. Publish the attacks
-   we ran so others can try them.
-2. **Physical characters driven from intent.** Ask a character to carry
-   a box and let its muscles, balance and contact with the floor determine
-   whether it can.
-3. **Sentence to playable.** Measure how often an agent turns a single
-   sentence into a playable game and publish that score.
-4. **Co-op play verified in one process.** Test the players together in a
-   single simulation before real players join.
-
-Looks only need to reach a standard good enough for a stylised indie game.
-
-## 4. Work in progress on night 4
+This is the working plan for the engine. Keep the goals here, the implementation choices in [decisions](decisions/README.md), and measured results in [milestones](milestones/). When work moves, update the handover below and link a test or a recorded result. Preserve the [original assessment and priorities](plan-2026-12-12.md).
 
-Each mission has five rungs of increasing difficulty. The [night 4
-report](milestones/night-4-report.md) tracks which tests passed, which
-failed and which have yet to run. The rungs below are goals.
-
-### A. A character that moves like a body
-
-Every motor has a force limit that a person of that size could produce. No rule sets a pose or moves a body part directly.
-
-- **A1.** Stands for 30 seconds and recovers from a sideways push of 100 newtons for a quarter second.
-- **A2.** Walks 10 metres on flat ground at 1 metre per second or faster and stops within half a metre of a target.
-- **A3.** Turns and walks to five targets in a row, on a floor with a 10 degree slope and a 15 centimetre step.
-- **A4.** Falls when hit hard, and gets back up unaided within 10 seconds, ten times out of ten.
-- **A5.** Picks up a 5 kilogram box, carries it 10 metres and puts it on a table. Then two characters carry one 20 kilogram object 10 metres together.
-
-### B. Three playable game prototypes for the director to choose from
+## Product
 
-Each is a co-op physics comedy game for two to four players, built only on the author API, and different in its main action from the other two and from every existing game in `games/`. Use Mission A's character in the prototypes as soon as rung A2 passes.
-
-- **B1.** Each has one level, a win and a loss, and plays in a window with keyboard and controller.
-- **B2.** Each plays with four players over local sockets on this machine, with all clients ending on the host's outcome.
-- **B3.** Each has three levels of rising difficulty, sound, a menu, and a readable interface.
-- **B4.** Each has a scripted player that can finish every level and one that fails, run 100 times, with the win rate reported.
-- **B5.** Each has a 30 second highlight film cut by the engine, and a one-page pitch covering the idea in one sentence, why it is funny, and what it needs from the engine that is missing.
+Make it practical for a person or small team to build, change and ship an ambitious PC game with their own coding agent. A developer can also work by hand. The engine provides a common model of the game to editors, tools, test players and the agent. The director owns creative decisions. The agent can try alternatives, gather evidence, and build tools specific to a game.
 
-### C. Make it look like a game
+**The test of the product is the hundredth edit.** A new agent should be able to find a moment, explain what affected it, try a change across the game, show the consequences, and keep earlier decisions intact. A developer should be able to take over, undo a change or switch agents without losing the project.
 
-The same world and inputs must still give identical pictures twice on this machine.
+The first customer is a small team making a physics comedy for friends. The engine must also serve turn-based games, narrative systems and high-fidelity 3D. A game may use a simple art style by choice. No genre, art style, model provider or online service is a runtime requirement.
 
-- **C1.** Shadows, and materials with colour and roughness set in the world file.
-- **C2.** A sky, ambient light, and a stylised look defined in one place and applied to every world.
-- **C3.** Skinned meshes, with a low-polygon humanoid made in code, bound to Mission A's character, with no gaps at the joints.
-- **C4.** Particles and simple effects a rule can ask for, including dust on landing and sparks on impact.
-- **C5.** 1920 by 1080 at 60 frames per second on this machine with 500 moving bodies and four characters, with the frame time reported.
+## What to build on
 
-### D. From one sentence to a playable game
+The [build guide](../BUILD.md), [author manual](game-author.md) and [repository map](../AGENTS.md) describe the implementation. At the start of this plan, revision `a7e335b` includes deterministic simulation, live TypeScript, rules and world checks, input recording, sound, cinematics, local networking, director notes, native packaging and project-level CLI and MCP tools. The [first authoring workflow](decisions/authoring-mvp.md) can create two templates, pin a source version and compare it to working files on one recorded input stream.
 
-Write ten one-sentence game briefs of different kinds. For each, start a fresh agent process that has only `docs/game-author.md` and the MCP server.
+- The [Night 5 report](milestones/night-5-report.md) records the physical limits of the current controllers. [Corner resistance](decisions/0115-corner-resistance.md) fixed the reference replay. Sprint braking, restarting and foot sliding still need qualification. Keep strict measurements even when a game uses assistance.
+- [Two Bells Home](../authoring/bells/PLAY.md) is a short test scene with a story, a shared load and a duet. It reuses earlier art and mechanics. A new game from an empty project is a separate production test.
+- The [director’s notes](director.md) describe the original workflow problems. The earlier assessment is historical. New creative approval, spending, publication and distribution decisions belong to the director.
 
-- **D1.** Three of ten produce a game that runs and can be won and lost.
-- **D2.** Six of ten do.
-- **D3.** Nine of ten do, and the median time from brief to first playable is reported.
-- **D4.** Every place an agent stumbled is fixed in the guide or the API, and the ten are run again from scratch.
-- **D5.** Ten new briefs, never seen before, reach nine of ten on the first run.
+## Technical boundaries
 
-### E. No red left
+| Boundary | Contract |
+| --- | --- |
+| Game source | Plain versioned files hold worlds, stable IDs, controls, levels, rules, asset recipes, source assets, story, test cases and approved intent. Generated indexes and caches can be deleted. Runtime state lives in the world. |
+| Runtime | Rust, Bevy and Avian provide a fixed 60 Hz simulation. V8 runs TypeScript rules before physics. Rendering, input devices, audio and network pacing must not change simulation results. Keep stable author-facing types independent of Bevy. |
+| Authoring | A headless command line and MCP expose the same operations. A human editor should use the same validated changes, undo data and conflict detection. Return structured answers and source locations. Keep expensive film and model work optional. |
+| Extensions | Libraries are local, versioned and pinned. Allow project-defined queries, generators, checks and eventually overlays. Include usage examples, tests, performance budgets and a migration path. Keep game behavior outside the kernel. |
+| Engine experiments | Run changes to rendering, physics or networking on a copy with a pinned executable and fixtures. Retain the old build, save files and recordings. Cross-version checks compare declared behavior and costs when trajectories intentionally differ. |
+| Agents and providers | The engine never calls a model. The connected agent chooses how to reason about source, traces, images, video or audio. A provider adapter should expose inputs, price where known, limits, provenance and reusable outputs. Remote jobs require opt-in. |
 
-- **E1.** Fix the failing three-client test at 100 milliseconds each way without loosening it.
-- **E2.** Fix the two Windows process timeouts.
-- **E3.** Every claim marked passed in the night 3 report is re-run by the critic. List any that do not reproduce.
-- **E4.** Twenty more deliberate breaks across the whole engine. Every break is caught by a test by the end.
-- **E5.** A one-hour soak with four clients, random inputs, joins and leaves, with no crash, no stuck session and memory use reported at the start and end.
+## Ordered work and exit criteria
 
-## 5. Gaps outside the missions
+Each row is a product outcome. The examples below are acceptance targets, not claims about the current release. Develop a real game alongside the tools. Prefer one verified workflow over a collection of speculative APIs.
 
-These gaps are ranked in the director's order. Each pass test describes
-the evidence a reviewer should be able to check.
+| Work | What should be possible | Evidence to advance |
+| --- | --- | --- |
+| 0 · Reproducible baseline | Save a runnable revision, verify hashes and keep known failures visible. Check Linux, Windows and macOS, including build artifacts and the scale traces. | No altered reference data or relaxed budgets. Distinguish cancellation, missing evidence, divergence and slow playback. Test a clean install and rerun the previous failure. |
+| 1 · Understand the project | Query a level, actor, action, event, extension or asset. Follow a source reference through rules to the player-visible effect. Index declared and observed links separately. | A fresh agent locates a grip rule, both input bindings, the corresponding value and the sound file through public commands. Editing a source invalidates stale results. Report dynamic or unresolved links explicitly. |
+| 2 · Understand a moment | Find events, value changes, positions, contacts and cues across levels. Bind the input, rule decision, displayed picture and audio sample to the same run. | Reproduce an undisclosed brief input release and a separate timing fault. Include a control. Report the first observed difference and distinguish it from a demonstrated cause. |
+| 3 · Experiment safely | Isolate alternatives, run bounded parallel trials, replay the same inputs, compare events and render aligned pictures and audio on demand. Resume before a failure and let either player take control. | Run the six parcel cases below. Refuse missing or stale takes. Detect an asset-only visual or audio change even with identical state hashes. A cancelled trial leaves the original game and saves intact. |
+| 4 · Extend the game and engine | Add project tools through a documented SDK, discover dependencies and costs and reuse them across sessions. Test an alternative native subsystem without updating other projects. | A fresh session can discover and run a game-specific check without custom glue. A failed physics experiment can be discarded. A working one includes compatibility, migration and timing evidence. |
+| 5 · Produce a new game | Start empty. Build a ten-minute original co-op sequence with an acted opening, freely controlled characters, shared physical interaction, recovery, a second location and consequences that survive a save. | Ship a test folder to a second local directory. Run without dev tools. Show two outcomes, a two-minute film, frame times on named hardware and the worst failure. Obtain the director’s own verdict before recording acceptance. |
+| 6 · Assets, acting and sound | Import or generate models, materials and animation. Rig and retarget performances, fit collision, handle positional sound and check audio against motion. Support video-based motion capture and gestures as optional input. | Replace an important prop late. Verify sockets, contacts, camera framing, timing and existing saves. Compare reference footage in motion. Rebuild accepted assets offline. Test stylised and realistic scenes. |
+| 7 · Human development tools | Implement a viewport, scene and property inspector, animation timeline, asset library, director notes, physics overlays, review and undo. Generate the same source changes as an agent. | Move a prop and adjust a keyframe by hand. A text-only agent can continue. Detect simultaneous edits to the same property. Preserve instance overrides through a shared asset change. |
+| 8 · Generality and economics | Repeat meaningful changes in a deck builder and a branching mystery with fresh agents. Support text-only, fully manual and audiovisual workflows. | Ten substantial revisions, matched tasks on the agent’s preferred alternative and blind play review. Record cost, time, regressions, abandoned attempts and director intervention. |
+| 9 · Delivery | Profile CPU, GPU, memory, imports and load times. Qualify authoritative networking, prediction, reconnect, controller support, save upgrades and clean native installations. | Two newcomers install, play, change and rebuild. Test separate networks, packet loss and reconnects. Final target is four players completing 20 minutes without a crash or desynchronisation. Steam integration and public release have separate approval. |
 
-### 1. Director play notes
+## Acceptance scenarios
 
-**Gap.** While playing in a window, the director needs to pause and
-speak or type a note. Save it with the tick, a snapshot and a picture.
-Show it on the review page and make it available to the agent over MCP.
+### A. From a dropped parcel to a new mechanic
 
-**Why it matters.** A bad landing can last a fraction of a second. A
-developer needs the moment the director meant, even after the level
-has changed.
+1. Reproduce the [grip experiment](../START.md#replay-the-grip-experiment) with recorded routes 00, 01 and 19. Compare immediate release against one sample of grace from a verified start. Interrupted routes first differ at 721, 831 and 831. On the original recording set, clean runs differ once at 1,316, 1,340 and 1,439 despite equal outcomes. Revalidate on new engine or game revisions. Preserve old traces.
+2. With the fault withheld, search around failures for the smallest relevant input change. Keep the exact recording, failed attempts, search range and budget. A finite search can establish that a run was found. It cannot establish that all alternatives fail.
+3. Build three ways a friend could save the delivery. Try bracing, shifting the load with a counterstep and changing the path. Include one successful rescue, a failure without intervention and a deliberate release. Show what each player saw and heard. The director judges timing and comedy.
+4. Replace the cargo with a bulkier moving load and revisit the depot, lift and a new route. Identify affected materials, controls, tutorial cues, cutscenes, sounds and saves. Compare an old save to a fresh playthrough. Record the reason for the chosen behavior and its exceptions.
 
-**Pass test.** Pause twice in one session, speak one note and type the
-other. Move the camera and a body between pauses. Close the program.
-From both the review page and MCP, retrieve each note, its distinct
-picture and tick. Replay the spoken note. Restore each snapshot and
-match its state and view to that pause. Swapping the two pictures or
-snapshots must fail the check.
+### B. A game that develops its own editor
 
-### 2. Visual judge
+Start with a coastal town. The tide determines which roads are usable and a boat leaves each evening. Ask the agent to build a reachable-homes query, a designer overlay and a regression check using the same game rules. Move high tide earlier. Locate stranded residents, dialogue changes and warning sounds that have become misleading. Preserve a shortcut that the director likes. A racing game can exercise the same interfaces with passing zones instead of tides.
 
-**Gap.** Check pictures without an AI model for bodies that are off
-screen or hidden, unreadable text at the game view, and unintended
-overlap with the interface. When judgement needs an agent, state the
-question and provide the pictures.
+### C. Keep the workflow affordable
 
-**Why it matters.** A game can calculate the right score while the
-player cannot see the ball, the score or the next move.
+Build a small deck game offline, change a card effect, replay recorded matches and package it with no service calls. A text-only agent gets compact state and outcomes. Only send selected clips for optional analysis when the question involves timing, acting, art direction or sound. Log provider usage where available, unknown costs as unknown and local compute separately. A conventional artist must be able to replace any generated asset.
 
-**Pass test.** At the actual play resolution, move the target out of
-frame, put a wall in front of it, reduce label size and contrast, and
-cover a button. Each fault must be identified in the affected frame
-and clear after repair. Vary the camera and text after authoring the
-test. For an ambiguous silhouette, return a specific question with the
-relevant pictures and keep the verdict open.
+### D. Compare player experience
 
-### 3. Play judge
+Replay identical inputs first. Then give a test player the same objective and only the information the real player could perceive. Moving a door can break a route while improving the design. Compare accessible actions, timing, outcome, camera, sound and resource use. Distinguish measured results, agent interpretation and human approval. Keep rare successes as well as failures.
 
-**Gap.** Each game needs scripted players that report win rate, time
-to finish, where they got stuck and where nothing happened for too long.
+## Measurement and decisions
 
-**Why it matters.** A single winning recording can conceal a level most
-players cannot finish or a long wait after the outcome is inevitable.
+- Record engine and project revisions, inputs, seed, platform, wall time, test budget and thresholds, output digest, worst failure and unresolved issues. Keep generated footage outside the source tree unless selected for review.
+- Use ten matched edits with alternating fresh sessions and held-out briefs. Measure time to an acceptable revision, human explanation and repair time, missed regressions and blind preference. Initial targets are three times faster accepted changes and half the director time at comparable quality. The longer-term ambition is a tenfold reduction in director time. No claim is earned before measurement.
+- Treat old recordings, timed checks, examples of preferred feel and mandatory behavior as different things. Only a director decision can promote a preference into a requirement. Leave existing decision queues intact.
+- Still open for the director are the commercial game, art direction, release channels, revenue terms, paid providers, acceptable assistance and final playtest decisions. Keep dependency and toolchain pins under the existing repository rules.
 
-**Pass test.** Run a capable player and a novice across a set of starts
-chosen before play. Beforehand, define progress and a maximum idle time
-for that game. Independently recount wins and finish times from replays.
-Block a route, then introduce a wait during which scenery continues
-moving. The report must locate the blocked route and give the tick range
-of the wait. Repair both and show that the warnings disappear.
+## Handover
 
-### 4. Levels and reuse
-
-**Gap.** Many bodies should share a template. A game needs several
-levels, transitions between them and saved progress that survives a restart.
-
-**Why it matters.** Repeating a fix by hand in every level invites
-inconsistency. Players should be able to come back where they left off.
-
-**Pass test.** Use the same template in three levels. Change one shared
-property once and verify it on every instance while preserving a local
-override. Unlock the next level by playing. Exit halfway through it,
-restart in a new process and finish from the saved checkpoint. A new
-profile must still start in level one with later levels locked.
-
-### 5. A game build
-
-**Gap.** One command should produce a game folder for Windows and one
-for Linux. Each folder must run without the repository or Rust toolchain.
-
-**Why it matters.** A player needs the game, its rules, assets and controls
-together. The [engine artifacts](decisions/0036-ci-artifacts.md) alone
-still require a matching checkout for the examples.
-
-**Pass test.** Copy only the output folders to clean machines of the two
-systems. Disconnect them from the network and move the folders to paths
-containing spaces. Launch from a different working directory, hear a
-cue, see a model, win and lose using real input, then restart. Remove a
-required asset and verify that the build names the missing file.
-
-### 6. Real assets
-
-**Gap.** Models need textures, materials and skinned meshes whose surface
-deforms with the skeleton. Asset recipes need a provider interface for
-outside generators.
-
-**Why it matters.** A character's look should survive animation and
-rebuilding. Changing suppliers should leave the game rules alone.
-
-**Pass test.** Use a local test provider through the same interface.
-Rebuild a textured figure from its recipe in a clean folder. Bend a
-joint and compare the surface, texture landmarks and material response
-under two lights. Reject missing textures and invalid bone weights.
-Substitute another test provider without editing game code and verify
-that the imported result changes.
-
-**Director's decision.** Connecting a real generator requires the
-director's account and explicit approval.
-
-### 7. Internet play
-
-**Gap.** Two computers on different networks need to play one world.
-
-**Why it matters.** Two local windows cannot establish whether people
-in different homes can finish a session together.
-
-**Pass test.** Use separate internet connections with no shared local
-network. Each player must make an independent move essential to a shared
-outcome. Interrupt one connection, rejoin and finish the game. Compare
-the final authoritative state and outcome on both machines with a replay
-of the host's log. Retain the timing and disconnection evidence.
-
-**Director's decision.** Steam lobbies and voice require the director's
-Steam account and explicit approval.
-
-### 8. Director's viewer
-
-**Gap.** The director needs to fly the view around a running world and
-select a body to see its values, intents and the judges watching it.
-
-**Why it matters.** The director needs to distinguish an awkward camera
-angle from a real gap between a hand and a handle.
-
-**Pass test.** Fly behind the character while it moves. Select two
-overlapping bodies in turn from different angles. Compare their IDs,
-values, intents and judge readings at the same tick against independent
-queries. Break a grip and see the relevant reading change live. The
-simulation hashes must match a replay without the viewer.
-
-### 9. Game feel library
-
-**Gap.** Build camera follow and shake, easing, input buffering and
-pathfinding on the author API, outside the core crates.
-
-**Why it matters.** Authors should be able to reuse responsive controls
-and motion across different games without engine changes.
-
-**Pass test.** Use the same library in two games with different controls.
-Change an obstacle during play and verify the character reroutes without
-crossing it. Test presses just inside and outside the buffer window.
-Measure the easing curve, camera lag and return after shake against
-predeclared limits. Replays must agree. Check that the core diff is empty.
-
-### 10. Outside users
-
-**Gap.** Choose a licence, write a guide for people and make the first
-run work on a clean machine.
-
-**Why it matters.** New users need to know what they can reuse and be
-able to play and change a game without its creator beside them.
-
-**Pass test.** Give two newcomers clean machines and only the published
-materials. Each must find the licence, explain whether they can share a
-modified example, play it, change one rule and demonstrate the effect
-after restarting. Record their steps and every time they need help.
-Any undocumented setup or intervention fails the trial.
-
-## 6. Rules for this plan
-
-- Only the director may raise a score.
-- Every item needs a pass test before work starts and a sceptic's
-  objection before it is closed.
-- Do not start anything marked **Director's decision** without the director.
+Use [the engineering log](milestones/authoring.md) for completed increments, reproducible commands, known gaps and the next open test. Update it with each verified change. Keep this plan as the durable scope, independent of chat history.
