@@ -104,6 +104,47 @@ def event_at(samples,t):
     return row["entry"] or row["sounds"] or compare_rows(previous,row,include_entry=False)
 
 
+def history(samples, spec):
+    """Report what was said and what changed within each run, even across a shared outcome."""
+    parts = {**spec["nodes"],**spec["links"]}
+    changes = []
+    for t,row in samples.items():
+        prev = samples.get(t-1) if not row["entry"] else None
+        item = {"picture":t}
+        if row["entry"]:
+            item["entry"]=True
+        if row["sounds"]:
+            item["sounds"]=row["sounds"]
+        for field in ("panel","subtitle"):
+            if row[field] and (not prev or row[field]!=prev[field]):
+                item[field]=row[field]
+        if prev and row["values"]!=prev["values"]:
+            diff = {k:v for k,v in row["values"].items() if v!=prev["values"][k]}
+            states = {k:spec["states"][int(diff[p["value"]])] for k,p in parts.items()
+                      if p["value"] in diff}
+            if states:
+                item["states"]=states
+            metrics = {k:diff[k] for k in spec["metrics"] if k in diff}
+            if metrics:
+                item["metrics"]=metrics
+        if len(item)>1:
+            if len(changes)==24:
+                return dict(rows=changes,truncated=True)
+            changes.append(item)
+    return dict(rows=changes,truncated=False)
+
+
+def exposed(game):
+    for ident,spec in catalog(game).items():
+        yield dict(name="map."+ident,
+                   description=spec["title"]+". Read the named landmarks, routes, dialogue, sound cues and "
+                               "state changes on a recorded run. Pass baseline for both histories.",
+                   inputSchema=dict(type="object",properties={
+                       "case":dict(type="string",enum=list(game.cases),default=spec["case"]),
+                       "at":dict(type="integer",minimum=0),
+                       "baseline":dict(type="string")},additionalProperties=False))
+
+
 def overlay(game,key,case=None,at=None,baseline=None,out=None):
     specs = catalog(game)
     require(key in specs, f"Unknown overlay. Choose from {list(specs)}")
@@ -141,10 +182,13 @@ def overlay(game,key,case=None,at=None,baseline=None,out=None):
             events.append(t)
     report = dict(overlay=key,title=spec["title"],stage=spec["stage"],case=case,file=spec["file"],
                   stamp=now["stamp"],result=now["result"],picture=at,current=describe(current),
-                  samples=len(current),events=len(events),event_pictures=events[:24])
+                  samples=len(current),events=len(events),event_pictures=events[:24],
+                  legend={k:dict(label=p["label"],value=p["value"]) for k,p in parts.items()},
+                  history=history(current,spec))
     if old:
         report.update(baseline=baseline,previous=old["stamp"],previous_result=old["result"],
-                      before=describe(prior),first_difference=first,different_pictures=changed)
+                      before=describe(prior),first_difference=first,different_pictures=changed,
+                      previous_history=history(prior,spec))
     if out is not None:
         require(not out.resolve().is_relative_to(game.root) and out.suffix==".html",
                 "Write a new .html file outside the project")

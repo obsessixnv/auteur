@@ -178,11 +178,17 @@ def serve(path):
             elif method == "ping":
                 result = {}
             elif method == "tools/list":
-                result = {"tools":[schema(action) for action in TOOLS]+list(toolkit.exposed(Project(path)))}
+                project = Project(path)
+                result = {"tools":[schema(action) for action in TOOLS]+
+                          list(toolkit.exposed(project))+list(overlay.exposed(project))}
             elif method == "tools/call":
                 try:
                     action, args = params["name"], params.get("arguments",{})
-                    if action.startswith("game."):
+                    if action.startswith("map."):
+                        require(isinstance(args,dict) and set(args)<={"case","at","baseline"},
+                                "Expected an optional case, picture and baseline")
+                        data = operate(path,"overlay",key=action[4:],**args)
+                    elif action.startswith("game."):
                         require(isinstance(args,dict) and set(args)<={"case"} and
                                 all(isinstance(v,str) for v in args.values()),"Expected an optional case name")
                         data = toolkit.run_tool(Project(path),action[5:],**args)

@@ -1076,6 +1076,22 @@ world.complete
                "arguments":{"key":key,"baseline":"first","at":247}}}
         replay = json.loads(self.run_cli("mcp",stdin=json.dumps(req)+"\n"))["result"]
         self.assertEqual(json.loads(replay["content"][0]["text"]),report)
+        req["params"]["name"]="map."+key
+        req["params"]["arguments"].pop("key")
+        listing = {"id":2,"method":"tools/list"}
+        lines = self.run_cli("mcp",stdin=json.dumps(listing)+"\n"+json.dumps(req)+"\n").splitlines()
+        self.assertIn("map."+key,{t["name"] for t in json.loads(lines[0])["result"]["tools"]})
+        self.assertEqual(json.loads(json.loads(lines[1])["result"]["content"][0]["text"]),report)
+        req["params"]["arguments"]["out"]="forbidden"
+        self.assertTrue(json.loads(self.run_cli("mcp",stdin=json.dumps(req)+"\n"))["result"]["isError"])
+        old = {r["picture"]:r for r in report["previous_history"]["rows"]}
+        new = {r["picture"]:r for r in report["history"]["rows"]}
+        bell = report["first_difference"]["bells"]
+        self.assertEqual(old[bell]["sounds"],["bell"])
+        self.assertEqual(new[bell]["sounds"],["hop"])
+        self.assertEqual(new[bell]["metrics"]["bells"],2)
+        self.assertEqual(new[248]["states"]["office"],"Ready")
+        self.assertEqual(report["legend"]["office"],dict(label="Stamp",value="stamped"))
         out = self.game.parent/"map.html"
         self.run_cli(*args,"--out",out)
         self.assertIn("Deliveries \\u003c/script>",out.read_text())
