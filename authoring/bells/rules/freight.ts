@@ -9,7 +9,7 @@ function freight(w:World) {
     return;
   }
   const together=a.held("grab") && b.held("grab");
-  const departure=val("departure"), lane=val("lane");
+  const departure=val("departure");
   const t=w.tick;
   let start=val("lift_at");
   if(!start && together){
@@ -19,7 +19,7 @@ function freight(w:World) {
   }
   const clock=start?t-start+1:0;
   const period=val("period"), ready=val("ready"), ahead=40;
-  const time=clock-ready, u=(time+val("lead"))/period;
+  const time=clock-ready;
   const stride=val("stride");
   const signed=(p:Player)=>Math.sign(Number(p.held("forward"))-Number(p.held("back"))-
       (Math.abs(p.value("throttle"))>400?p.value("throttle"):0));
@@ -44,20 +44,7 @@ function freight(w:World) {
     past.unshift(steps*stride);
     for(let i=0;i<11;i++) if(past[i]!==val("print"+i))w.set("print"+i,past[i]);
   }
-  const finish=stop||clock+2*ready;
-  const local={...w,tick:clock};
-  function porter(base:number,x:number) {
-    const posture=arms(local,base,x,finish);
-    const s=Math.floor(u), at=6+((s%2+2)%2);
-    const path:number[][]=[];
-    for(let j=0;j<at+10;j++){
-      const index=cap(newest-s+at+2-j,0,10);
-      path.push([x,0,departure+past[index],0,0]);
-    }
-    follow(local,path,base,x,posture,undefined,at+u-s);
-  }
-  porter(0,-lane);
-  porter(100,lane);
+  carryParcel(w,clock,stop||clock+2*ready,newest,past);
   const hands=(n:number)=>w.touching(4,n+24)||w.touching(4,n+34);
   const table=w.touching(4,5)&&w.touching(4,8);
   const up=(n:number)=>w.body(n+12)!.position.y>.64 &&

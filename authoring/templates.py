@@ -90,6 +90,7 @@ def bells(dest):
         ("footwork", SCENES/"body/footwork.ts", "Physics-based footsteps and balance", {}),
         ("steer", SCENES/"body/helm/steer.ts", "Plan footsteps from player input", {"footwork":1}),
         ("burden", SCENES/"body/burden.ts", "Reach for and lower a shared load", {"footwork":1}),
+        ("porters", SCENES/"last-post/porters.ts", "Balance a parcel and soften footfalls", {"burden":1}),
         ("belfry", SCENES/"echo/belfry.ts", "Playable bells and moving cable car", {}),
         ("grip", BELLS/"grip.ts", "One sample of release forgiveness", {}),
     ]:
@@ -111,7 +112,7 @@ def bells(dest):
             name = f"lift-{seed}-{suffix}"
             (dest/f"takes/{name}.log").write_text(data)
             cases[name] = dict(case(name,2020,"delivered","freight"), outcomes=["dropped","delivered"])
-    return "Two Bells Home", dict(steer=1, burden=1, belfry=1, grip=1), cases
+    return "Two Bells Home", dict(steer=1, porters=1, belfry=1, grip=1), cases
 
 
 def generate(dest, template):
