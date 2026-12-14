@@ -51,7 +51,28 @@ As the elbow flexes, rotate the shoulder a little in the other
 direction. This is a rule for these two performances. A new clip
 authored for the bench can still request absolute angles, including
 zero. Compare [release and support](../milestones/night-5/round-4/critique/)
-on all three tracks. Four waves still unload one boot briefly.
+on all three tracks. At the fourth review four waves still unloaded
+one boot briefly.
 
 To undo this adjustment, forward the hinge sample directly in
 `onBench`, as at `09c3192`. Leave the stored goals intact.
+
+## Keep the boot loaded at the reversal
+
+**provisional, chosen unattended**
+
+A hand can follow the same clip while a fast forearm reversal lifts
+the boot on that side. The [seated shoulder](../../scenes/body/signal/rules/perform.ts)
+now eases the lift and counter-rotates with the bend and measured
+relative angular speed of the elbow. Limit that speed signal to
+12 rad/s either way. The clip, its duration, the underlying arm
+masses and the torque limits stay fixed. Only the seated reuse of
+the standing wave reads the new feedback. Standalone gestures and
+the separately authored seated gesture keep their own track samples.
+
+Run the [60 cases](../milestones/night-5/round-4/critique/standing.py)
+and [compare each state](../milestones/night-5/merge/seated.py) to
+the game, including a seek during each wave. Require positive impulses
+for both thighs and both feet, plus all earlier posture, load, stroke
+and limit checks. Undo by restoring the wave branch in `onBench` from
+`f0471bc`. No dependency was added.

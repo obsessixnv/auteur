@@ -47,8 +47,17 @@ function onBench(w:World, p:Player): World {
              +.43*cap((raised-1.30)/.82,0,1);
           const extension = lift*lift*(3-2*lift);
           const flick = (flexion-.79)*ease((raised-1.5)/.61);
-          if (id===63) return w.motor(id,idle - 1.00*extension + .435*flick,speed);
-          if (id===64) return w.motor(id,idle - .926*extension - 1.19*flick,speed);
+          if (id===63) {
+            // Ease into the raised shoulder. Let the elbow's actual
+            // speed soften the change of direction at each stroke.
+            const arm = w.body(33)!;
+            const relative = minus(w.body(34)!.angularVelocity,arm.angularVelocity);
+            const rate = cap(rotate(inv(arm.rotation),relative).x,-12,12);
+            const rise = extension + .2*(1-extension)*extension*extension*extension;
+            const counter = (.45 - .06*flick)*flick + (.0015*extension - .006*flick)*rate;
+            return w.motor(id,idle - rise + counter,speed);
+          }
+          if (id===64) return w.motor(id,idle - .875*extension - 1.19*flick,speed);
           if (id===41) return w.motor(id,mix(idle,raw,extension*.12),speed);
         } else {
           const reach = cap(raised/1.60,0,1);

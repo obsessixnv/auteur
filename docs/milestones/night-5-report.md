@@ -1317,3 +1317,41 @@ progress path checks in the levels module to undo. No new dependency.
 the first parcel case. The exact cause is unknown. The four tests in
 `cargo test --locked -p cli --test haul` passed locally in 260.45 s.
 The budget, test and rule are unchanged.
+
+## Merge checks after the night
+
+### D3 · Reusing a standing wave on the bench
+
+**Repaired.** *Does the glove still make three strokes if the right boot
+has to carry weight through every reversal?* The original rule kept
+contact in 56/60 cases. Three attempts to change the shoulder or
+elbow angle alone kept 49, 53 and 52. Easing the rise and responding
+to actual elbow speed held [60/60](night-5/merge/seated.txt).
+Every one of 20 waves completed three raised strokes. The seated
+points and quiet controls each held 20/20.
+
+[Watch the weakest wave](night-5/films/wave-supported.mp4) ·
+[Film measurements](night-5/merge/wave-film.txt) ·
+[Release replays](night-5/merge/seated-replays.txt) ·
+[Other controls](night-5/merge/seated-controls.txt)
+
+Boot 32 at tick 962 of seed 98450 had only 0.00311 N·s of impulse.
+This is a narrow margin. Its lowest one-second mean was 28.28 N
+against the 10 N floor. All 20,004 rolling seconds held. The film
+reproduced 432 states. The earlier 240 controls matched 124,680
+recorded states. All 40 longer holds and 20 revised takes held.
+
+From the root with a release `eng` and the debug `gesture` example
+built, use a fresh output directory.
+
+```sh
+export ENG="$PWD/target/release/eng"
+python3 -B docs/milestones/night-5/round-4/critique/standing.py target/waves
+# 60 of 60 passed, 68844 states
+python3 -B docs/milestones/night-5/merge/seated.py target/waves
+# 60 replays, 68844 exact states, 5600 more after seeking into the wave
+```
+
+[0108](../decisions/0108-seated.md) is provisional, chosen unattended.
+Restore the seated wave in `onBench` from `f0471bc` to undo. No new
+dependency, generation job or director action.
