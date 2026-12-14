@@ -62,6 +62,13 @@ The world includes 1,776 placed parts from 130 local glTF meshes,
 `python3 -B "$s/build.py"` using the Python standard library. Add
 `--geometry-only` to reuse the existing maps. No service is involved.
 
+[The lettering](carriage.strings) supplies the carriage name, number
+and year. To translate the enamel signs, edit that file and rebuild
+the maps. The sign painter takes up to nine characters in the name,
+two for the number and four for the year. It uses [capital letters,
+digits and a few symbols](../realistic/printing.py). The spoken lines
+and answers in the station game can change independently at play time.
+
 - [The carriage](car.py) has three level compartments above a 27% grade.
   [The rule](rules/track.ts) moves static scenery pieces together and
   turns the eight wheels by distance along the rail divided by a 317 mm

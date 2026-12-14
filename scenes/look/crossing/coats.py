@@ -1,8 +1,8 @@
 """Offline paint and finish maps. Pigment carries no lighting information."""
 from concurrent.futures import ProcessPoolExecutor
 from math import sin, cos, exp, hypot, atan2, tau
-from workshop import N, mix, mul, RGB, paint
-from printing import Press
+from workshop import HERE, N, mix, mul, RGB, paint
+from printing import LETTERS, Press
 
 
 def maps(name,width,height,material,gain):
@@ -61,7 +61,24 @@ def enamel(u,v,base):
             .074*h+.025*f+.04*split-.17*chip,83+49*chip-22*f-20*h,0)
 
 
-def panel(name):
+def signs(path):
+    limits = {"railway":9,"car":2,"year":4}
+    bank={}
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if line.strip() and not line.lstrip().startswith("#"):
+            key, text = line.strip().split(maxsplit=1)
+            if key not in limits or key in bank:
+                raise ValueError(f"{path}: unexpected or repeated sign {key}")
+            if len(text)>limits[key] or any(c not in LETTERS for c in text):
+                raise ValueError(f"{path}: {key} needs at most {limits[key]} sign letters")
+            bank[key]=text
+    if bank.keys()!=limits.keys():
+        raise ValueError(f"{path}: missing signs {sorted(limits.keys()-bank.keys())}")
+    return bank
+
+
+def panel(name, source=HERE/"carriage.strings"):
+    labels=signs(source)
     w,h=768,216
     ivory=RGB("FFE8AF")
     gold=RGB("FFBB58")
@@ -86,14 +103,14 @@ def panel(name):
             pen.path([(end,92),(end+side*18,108),(end,124)],4.5,ivory)
 
     if name=="lettering":
-        pen.text("CIMA ALTA",384,110,66,ivory,11,space=9.16)
+        pen.text(labels["railway"],384,110,66,ivory,11,space=9.16)
         for x in (67,701):
             pen.path([(x-11,110),(x,94),(x+11,110),(x,126),(x-11,110)],5,gold)
         for y in (48,170):
             pen.stroke((156,y),(610,y),3,gold)
     elif name=="seven":
         wings(107)
-        pen.text("07",384,110,105,ivory,13,space=8.5)
+        pen.text(labels["car"],384,110,105,ivory,13,space=8.5)
         for x in (294,474):
             pen.stroke((x,45),(x,170),2.7,gold)
     else:
@@ -109,7 +126,7 @@ def panel(name):
         pen.path([(326,131),(351,100),(363,115),(387,72),(407,110),
                   (416,98),(444,131),(326,131)],7,ivory)
         pen.path([(363,115),(350,133)],5,ivory)
-        pen.text("1912",384,149,16,gold,2.7)
+        pen.text(labels["year"],384,149,16,gold,2.7)
 
     def pigment(u,v):
         c,z,r,_=enamel(u,v,RGB("C12F23"))
