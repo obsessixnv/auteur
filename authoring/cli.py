@@ -11,6 +11,7 @@ from .alternatives import alternatives
 from .assets import audit
 from .checkpoint import checkpoint
 from .delivery import verify
+from .emitters import emitters
 from .index import Index
 from .review import read_notes, review
 from .retime import retime
@@ -54,6 +55,8 @@ TOOLS = {
                    ("baseline","case","at"), ()),
     "motion": ("Measure a recorded body's path, axis excursions and optional contact samples.",
                ("case","body","start","end"), ("baseline","contact")),
+    "emitters": ("Compare positional cue origins against a dynamic body on each rule decision tick.",
+                 ("case","body","sounds"), ("tolerance_mm","stage","baseline","limit")),
     "sightline": ("Check the camera ray to a body center against recorded collider poses in a 16:9 shot.",
                   ("case","body","at"), ("radius",)),
     "moment": ("Inspect actual body poses, contacts and camera on one replay picture.",
@@ -79,7 +82,7 @@ TOOLS = {
     "compare": ("Replay a saved version and current sources on the same take.",
                 ("baseline","case"), ()),
 }
-NUMBERS = {"contact","minimum","step","duration","value","depth","limit","at","radius","body","start","end","jobs","max_gap","budget"}
+NUMBERS = {"tolerance_mm","contact","minimum","step","duration","value","depth","limit","at","radius","body","start","end","jobs","max_gap","budget"}
 
 
 def schema(action):
@@ -129,6 +132,8 @@ def operate(path, action, **args):
         return retime(project,**args)
     if action == "checkpoint":
         return checkpoint(project,**args)
+    if action == "emitters":
+        return emitters(project,**args)
     if action == "motion":
         return motion(project,**args)
     if action == "align":
@@ -198,6 +203,7 @@ def parser():
         for key in required+optional:
             required_flag = key in {"alternatives":("answers",), "moment":("at",), "checkpoint":("at",),
                                     "retime":("at",), "sightline":("at","body"),
+                                    "emitters":("body","sounds"),
                                     "motion":("body","start","end"),
                                     "sweep":("start","end"), "align":("event","values")}.get(action,())
             flag = key in optional or key == "case" or required_flag

@@ -64,7 +64,7 @@ class Workflow(unittest.TestCase):
                         for i,(m,p) in enumerate(requests))
         replies = [json.loads(row)["result"] for row in self.run_cli("mcp",stdin=stdin).splitlines()]
         self.assertEqual({t["name"] for t in replies[1]["tools"]},
-                         {"inspect","check","compare","find","dependencies","trace","batch","tools","sweep","align","parameters","tune","probe","assets","scene","timeline","moment","motion","checkpoint","retime","sightline","branches","alternatives"})
+                         {"inspect","check","compare","find","dependencies","trace","batch","tools","sweep","align","parameters","tune","probe","assets","scene","timeline","moment","motion","checkpoint","retime","sightline","emitters","branches","alternatives"})
         info, check, compare = [json.loads(r["content"][0]["text"]) for r in replies[2:]]
         self.assertEqual(info,json.loads(self.run_cli("inspect")))
         self.assertTrue(check["passed"])
@@ -585,6 +585,36 @@ rule("special", w => {
         words.write_bytes(b"# New line\r\n"+updated)
         self.run_cli("undo",result["undo"])
         self.assertEqual(words.read_bytes(),b"# New line\r\n"+original)
+
+    def test_emitters(self):
+        manifest=self.game/"auteur.json"
+        config=read(manifest)
+        config["cases"]["win"]["ticks"]=82
+        write_json(manifest,config)
+        rule=self.game/"rules/ping.ts"
+        rule.write_text("""rule("ping",w=>{
+  if(w.tick===66 || w.tick===72)w.soundAt("stamp",w.body(1)!.position);
+  if(w.tick===76)w.sound("hop");
+});""")
+        args=["emitters","--case","win","--stage","pines","--body","1","--sounds","stamp"]
+        result=json.loads(self.run_cli(*args))
+        self.assertEqual(result["counts"],{"stamp":2})
+        self.assertLess(result["worst"]["error_mm"],1)
+        self.assertEqual(result["examples"][0]["decision_tick"],66)
+        self.assertEqual(result["examples"][0]["pcm_frame"],67*800)
+        request=dict(id=1,method="tools/call",jsonrpc="2.0",params=dict(name="emitters",
+                     arguments=dict(case="win",body=1,sounds="stamp",stage="pines")))
+        reply=json.loads(self.run_cli("mcp",stdin=json.dumps(request)+"\n"))
+        self.assertEqual(result,json.loads(reply["result"]["content"][0]["text"]))
+        problem=json.loads(self.run_cli(*args[:-1],"stamp,hop,bell",status=1))
+        self.assertEqual(problem["missing"],["bell"])
+        self.assertEqual(problem["first_error"]["error"],"no spatial origin")
+        self.run_cli(*args,"--tolerance-mm","-1",status=2)
+        self.run_cli(*args[:6],"99",*args[7:],status=1)
+        rule.write_text(rule.read_text().replace("w.body(1)!.position","{x:1,y:.5,z:0}"))
+        wrong=json.loads(self.run_cli(*args,status=1))
+        self.assertGreater(wrong["worst"]["error_mm"],900)
+        self.assertEqual(wrong["failures"],2)
 
     def test_sightline(self):
         from .sightline import hit, project

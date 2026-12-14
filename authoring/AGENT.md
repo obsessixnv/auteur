@@ -41,6 +41,10 @@ Picture zero is the initial state. Input tick 720 leads to picture 721. Local cl
 
 The last observation per case and baseline is disposable under .auteur/observations. Queries verify its digest, project files and engine. Check and compare always run fresh. Use AUTEUR_ENGINE with an absolute path to the exact trusted executable if a rebuild invalidated an older version. An older binary may lack contact and outcome columns. The possible_sources list gives leads to investigate, never proof that a particular line ran.
 
+## Locate spatial sounds
+
+In Clocktower, run `./game emitters --case swerve --body 8200 --sounds tick,tock --tolerance-mm 1`. The same project MCP tool uses integer `body` and `tolerance_mm`. Add `--stage freight` or `--baseline LABEL` to narrow the test. The tool measures every matching rule cue against the dynamic body's center at the time the rule ran. It reports the first failure and worst distance even when the example list is truncated. Each named sound must occur. A missing body position, plain sound or timeline cue cannot pass. Use the actual soundtrack to check audibility and balance.
+
 ## Measure a path
 
 In Switchyard, use `./game motion --case swerve --body 4 --start 700 --end 1100 --contact 8181`. Project MCP exposes the same `motion` arguments. Select two pictures within one visit to a stage, up to 3,600 intervals apart. Add `--baseline LABEL` for that saved project's own recording. Use `moment` for static scenery.

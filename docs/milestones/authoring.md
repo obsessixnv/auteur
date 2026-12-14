@@ -193,3 +193,7 @@ The two 960×540 films covered pictures 623–943. Only inputs 738 and 739 diffe
 [Camera check](../../authoring/AGENT.md#check-the-camera). A Clocktower test changed only the freight camera angle. In pictures 80–320 the old view put post 8181 between the camera and the center of the dial in 23 of 241 observations, pictures 227–249. The revised shot had zero blocked or offscreen samples. A native comparison confirmed the occlusion at 238. All 91 rendered pictures differed and every state hash matched. The stereo output changed from the first audio sample. Both 960×540 films exceeded the 40 ms mean budget at 80.2 and 85.1 ms with startup included.
 
 A separate fixture moved a static blocker and then the target. CLI and MCP agreed on four blocked, three clear and four offscreen pictures. A center ray can miss a partially hidden object. Keep inspecting the film.
+
+### Motion and positional audio
+
+[Emitter checks](../../authoring/AGENT.md#locate-spatial-sounds) passed via CLI and MCP for a moving courier. A changed origin exceeded 900 mm. A missing cue and one without a position failed. In Clocktower, all 21 ticks and 21 tocks were within 1 mm of the swinging dial on their decision ticks. Maximum distance was 0.692 mm at decision 1,220, scheduled for PCM frame 976,800. The default budget allows rounding on three axes.

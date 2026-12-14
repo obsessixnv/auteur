@@ -29,3 +29,7 @@ Use the existing detailed recording to measure a dynamic body's path over up to 
 Use the verified spatial window and the fitted collision shapes exported by the native loader. Cast the 16∶9 camera's center-to-target segment in each collider's local space. Exclude the target and report the nearest hit, with its stable ID and model when present. Keep the screen coordinate and consecutive intervals so the author can inspect the right part of a clip.
 
 This is a low-cost warning for rigid scenes. It uses the authored collider as a proxy for the rendered object, can miss partial occlusion, and cannot see transparency, subtitles, effects or character deformation. Require the target's pose and reject unrecognised shapes. Confirm changes with rendered pictures. Limit requests to a single visit, 241 pictures and 500,000 body samples.
+
+## Positional cues
+
+Compare the sound origin in integer millimetres to the moving object's recorded center on the rule decision tick. A fast object has already moved by the time the resulting picture and its audio play. The cue can even cross a level cut. Include its source stage and the output PCM frame. Fail on missing evidence, timeline-only or non-spatial cues and positions outside the selected tolerance. This tests where a cue was issued. A silent asset, mix error or wrong device latency needs a different check.
