@@ -75,6 +75,12 @@ def generate(root):
     write(root/"extensions/deck/extension.json",{
         "name":"deck","api":2,"version":1,"requires":{},
         "description":"Play a hand, cycle the draw pile and add draft rewards",
+        "parameters":{
+            "flare":{"label":"Flare · sun per play","stage":"garden","value":"yield4",
+                     "options":[1,2,3,4,5,6],"cases":["orchid","flood","wilt"]},
+            "cost":{"label":"Dew and sun per bloom","stage":"garden","value":"cost",
+                    "options":[3,4,5,6],"cases":["orchid","flood","wilt"]}
+        },
         "tools":{
             "readable":{"description":"Require visible help and no clipped control captions",
                         "case":"orchid","checks":[{"event":"control:hint","min":1},

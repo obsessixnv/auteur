@@ -127,3 +127,7 @@ Use `./game trace --case orchid --event clipped --limit 3` to see the first pict
 Use `./game align --case orchid --other slow --event value:decision --values choice,played,turn,dew,sun,blooms`. This joins the first match to the first match, the second to the second, and so on. It compares levels and selected values. Timing changes and final results are reported separately. Use an event that actually identifies a decision, checkpoint or other meaningful moment. A skipped decision can shift every later pair. Look at the first discrepancy and any missing tail.
 
 For a balance edit, use `--baseline launch` in place of `--other slow`. This requires the same case and exact input bytes. Use `compare` for every changed physics state, `align` for selected moments, and `trace` to investigate an individual picture. Agreement on the selected values says nothing about unselected values or artwork.
+
+## Measure a balance edit
+
+`./game parameters` lists settings published by enabled extensions. Use `./game tune deck.flare --jobs 3` for JSON or `./game panel deck.flare ../flare.html` for the local browser editor. Substitute a real parameter key from the project. Inspect scores, expected losses and affected stages. An exported patch uses the same apply and undo commands as scene moves. Keep it outside the game. Regenerate after any project or engine change. Undo also checks the entire post-edit project.

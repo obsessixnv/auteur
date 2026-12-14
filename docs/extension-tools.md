@@ -54,3 +54,30 @@ Run `./game tool mail.proof` and `./game tool mail.proof --case fail`. The latte
 ## Interface checks
 
 Use `{"event":"control:hint","min":1}` to require the hint to appear, and `{"event":"clipped","max":0}` to require that every visible control caption fits. For a generated button name, `{"event":"clipped:pick2","max":0}` samples only pictures containing that control. A missing control cannot satisfy this check. Counts are pictures, so several clipped buttons on the same picture count once. Inspect individual controls with `./game trace --case orchid --event clipped`. This measures text capacity in the renderer's button and text field rectangles. It cannot detect poor contrast, overlapping controls or obscured world labels.
+
+## Balance panels
+
+An extension can add a `parameters` map alongside its tools. For example, Moonwell's deck extension declares a card's strength.
+
+```json
+{
+  "parameters": {
+    "flare": {
+      "label": "Flare · sun per play",
+      "stage": "garden",
+      "value": "yield4",
+      "options": [1, 2, 3, 4, 5, 6],
+      "cases": ["orchid", "flood", "wilt"]
+    }
+  }
+}
+```
+
+The current value comes from the stage's world. Provide 2–8 distinct finite numeric choices including that value, and distinct recorded cases. Each panel can measure up to 32 combinations. Use up to 16 parameters per enabled extension. One setting can affect several stages that use the same world.
+
+1. `./game parameters` lists each setting, affected stages, current value, lock, options and total ticks.
+2. `./game tune deck.flare --jobs 3` returns the full outcomes, scores, measurements and proposed changes. Both commands are on project MCP.
+3. `./game panel deck.flare ../flare.html` measures and exports an offline browser view. Select one setting and export its JSON outside the project. Verify and apply it from the CLI. Keep the undo token and replay affected routes.
+4. A changed project or engine invalidates the measurement and proposed change. Undo expects the exact post-edit source. Use a saved version for longer-term recovery.
+
+Each option runs the game's own rules on the named recordings. A setting that never matters on those routes can still matter elsewhere. Supply cases that reach the relevant mechanic and compare their outcomes. The panel never changes expectations.

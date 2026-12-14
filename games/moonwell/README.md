@@ -12,6 +12,8 @@ cd projects/moonwell
 ./game batch
 ./game tool deck.readable
 ./game tool deck.garden
+./game parameters
+./game panel deck.flare ../flare.html
 ./game build ../../dist/Moonwell
 ./game verify-build ../../dist/Moonwell/linux/game
 ```

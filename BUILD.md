@@ -68,7 +68,7 @@ A shell is enough to use every project command above. For an MCP client, start t
 }
 ```
 
-The project server exposes `inspect`, `find`, `dependencies`, `assets`, `scene`, `timeline`, `trace`, `check`, `compare`, `batch`, `probe`, `sweep`, `align` and `tools`, plus [extension checks](docs/extension-tools.md). Use the CLI to publish or undo edits. For a live world, use `["world-mcp", "--stage", "freight"]` instead. Its tools can step the simulation, inspect bodies, sync edits, capture film and read director notes. Run `./game live --stage freight` for the terminal equivalent. Use trusted local projects.
+The project server exposes `inspect`, `find`, `dependencies`, `assets`, `scene`, `timeline`, `trace`, `check`, `compare`, `batch`, `probe`, `sweep`, `align`, `parameters`, `tune` and `tools`, plus [extension checks](docs/extension-tools.md). Use the CLI to publish or undo edits. For a live world, use `["world-mcp", "--stage", "freight"]` instead. Its tools can step the simulation, inspect bodies, sync edits, capture film and read director notes. Run `./game live --stage freight` for the terminal equivalent. Use trusted local projects.
 
 For a smaller example of the engine API, [replay Topple, film a highlight and review a world edit](docs/cli-walkthrough.md).
 

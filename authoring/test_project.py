@@ -64,7 +64,7 @@ class Workflow(unittest.TestCase):
                         for i,(m,p) in enumerate(requests))
         replies = [json.loads(row)["result"] for row in self.run_cli("mcp",stdin=stdin).splitlines()]
         self.assertEqual({t["name"] for t in replies[1]["tools"]},
-                         {"inspect","check","compare","find","dependencies","trace","batch","tools","sweep","align","probe","assets","scene","timeline"})
+                         {"inspect","check","compare","find","dependencies","trace","batch","tools","sweep","align","parameters","tune","probe","assets","scene","timeline"})
         info, check, compare = [json.loads(r["content"][0]["text"]) for r in replies[2:]]
         self.assertEqual(info,json.loads(self.run_cli("inspect")))
         self.assertTrue(check["passed"])
@@ -579,3 +579,69 @@ rule("special", w => {
         self.assertEqual(result["changes"][0]["before"]["picture"],5)
         (self.game/"takes/smoke.log").write_text("2 1 +eat\n")
         self.run_cli("align",*options,"--baseline","early",status=2)
+
+    def test_balance_panel(self):
+        from .project import inventory
+        folder=self.game.parent
+        self.game=folder/"balance"
+        self.run_cli("new","--template","empty")
+        self.run_cli("extend","crop")
+        world=self.game/"scene.world"
+        world.write_bytes(world.read_bytes().replace(b"world.complete",
+                          b"  value.rate  1.00  # retained\r\nworld.complete"))
+        (self.game/"rules/main.ts").write_text("""rule("test",w=>{
+  if(w.tick===4) w.report(w.value("rate")>=1?"won":"lost");
+});""")
+        cfg=read(self.game/"auteur.json")
+        cfg["cases"]["smoke"]["expect"]="won"
+        write_json(self.game/"auteur.json",cfg)
+        meta=self.game/"extensions/crop/extension.json"
+        spec=dict(label="Harvest </script> <b>test",stage="scene",value="rate",
+                  options=[0.5,1,2],cases=["smoke"])
+        config=dict(read(meta),parameters=dict(growth=spec))
+        write_json(meta,config)
+        key="crop.growth"
+        before=inventory(self.game)
+        listed=json.loads(self.run_cli("parameters"))["parameters"][key]
+        self.assertEqual(listed["ticks"],180)
+        page=folder/"panel.html"
+        self.run_cli("panel",key,page,"--jobs","3")
+        payload=page.read_text().split('id="data">',1)[1].split('</script>',1)[0]
+        self.assertNotIn("<",payload)
+        result=json.loads(payload)
+        self.assertEqual(result["spec"]["label"],spec["label"])
+        self.assertEqual([r["passed"] for r in result["rows"]],[False,True,True])
+        self.assertIsNone(result["rows"][1]["patch"])
+        self.run_cli("panel",key,page,status=2)
+        self.run_cli("panel",key,self.game/"inside.html",status=2)
+        req=dict(jsonrpc="2.0",method="tools/call",id=1,params=dict(name="tune",arguments=dict(key=key)))
+        mcp=json.loads(self.run_cli("mcp",stdin=json.dumps(req)+"\n"))["result"]
+        reports=json.loads(mcp["content"][0]["text"])["rows"]
+        proposal=reports[0]["patch"]
+        self.assertEqual(proposal,result["rows"][0]["patch"])
+        patch=folder/"patch.json"
+        for bad in ["2\nworld.complete","8","nan",1,True,"1e600","1.00"]:
+            write_json(patch,dict(proposal,to=bad))
+            self.run_cli("apply",patch,status=2)
+        write_json(patch,proposal)
+        self.assertEqual(inventory(self.game),before)
+        self.run_cli("apply",patch,"--dry-run")
+        changelog=self.game/"PLAY.md"
+        prior=changelog.read_bytes()
+        changelog.write_text("changed since review")
+        self.run_cli("apply",patch,status=2)
+        changelog.write_bytes(prior)
+        token=json.loads(self.run_cli("apply",patch))["undo"]
+        self.assertIn(b"  value.rate  0.5  # retained\r\n",world.read_bytes())
+        self.run_cli("apply",patch,status=2)
+        checked=json.loads(self.run_cli("check",status=1))
+        self.assertEqual(checked["hash"],reports[0]["checks"][0]["hash"])
+        self.run_cli("undo",token)
+        self.assertEqual(inventory(self.game),before)
+        world.with_suffix(".director").write_text("90.fixed value.rate\n")
+        self.assertTrue(json.loads(self.run_cli("parameters"))["parameters"][key]["lock"])
+        self.run_cli("tune",key,status=2)
+        for options in [[1,1.0],[False,1],[0.25,2],[1]*9]:
+            spec["options"]=options
+            write_json(meta,config)
+            self.run_cli("parameters",status=2)

@@ -5,7 +5,7 @@ from pathlib import Path
 import subprocess
 import sys
 
-from . import evidence, scene, toolkit
+from . import evidence, scene, toolkit, tuning
 from .alignment import align
 from .assets import audit
 from .delivery import verify
@@ -34,6 +34,8 @@ def error(e):
 TOOLS = {
     "inspect": ("List the project's stages, enabled extensions, editable files and replay cases.", (), ()),
     "tools": ("List enabled game-specific tools and their checks.", (), ()),
+    "parameters": ("List game-defined balance panels, settings, cases and replay costs.", (), ()),
+    "tune": ("Replay the game at each declared setting on independent copies.", ("key",), ("jobs",)),
     "timeline": ("Inspect cue and shot times declared by one stage.", (), ("stage",)),
     "scene": ("Inspect explicit body and camera positions and director locks in a stage.",
               (), ("stage","query","limit")),
@@ -77,6 +79,10 @@ def operate(path, action, **args):
         return project.describe()
     if action == "tools":
         return {"tools":toolkit.catalog(project)}
+    if action == "parameters":
+        return {"parameters":tuning.parameters(project)}
+    if action == "tune":
+        return tuning.tune(project,**args)
     if action == "timeline":
         return scene.timeline(project,**args)
     if action == "scene":
@@ -161,6 +167,10 @@ def parser():
                              type=int if key in NUMBERS else str,**({"required":True} if required_flag else {}))
         if action=="sweep":
             sub.add_argument("--out",type=Path,help="Keep logs and report in a new directory outside the game")
+    panel = command("panel","Measure a game setting and export a local balance panel")
+    panel.add_argument("key")
+    panel.add_argument("out",type=Path)
+    panel.add_argument("--jobs",type=int,default=2)
     board = command("storyboard","Export a local timeline editor")
     board.add_argument("out",type=Path)
     board.add_argument("--stage")
@@ -267,6 +277,9 @@ def execute(args):
         print(json.dumps(result,indent=2))
         return 0 if result.get("passed",True) else 1
     game = Project(path)
+    if action=="panel":
+        print(json.dumps(tuning.panel(game,args.key,args.out,args.jobs)))
+        return
     if action in ("studio","storyboard"):
         print(json.dumps(scene.studio(game,args.out,args.stage,action=="storyboard")))
         return

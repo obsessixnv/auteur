@@ -110,7 +110,11 @@ def apply(game, patch, dry_run=False):
     """Check all moves together. Never attempt to rewrite a director file."""
     root = game.root
     files = inventory(root)
-    if "timing" in patch:
+    if "parameter" in patch:
+        from .tuning import change
+        world, output, reverse = change(game,patch,files)
+        require(world.suffix==".world", "Expected an authored .world file")
+    elif "timing" in patch:
         world, output, reverse = retime(game,patch)
     else:
         world, output, reverse = changes(game,patch)
