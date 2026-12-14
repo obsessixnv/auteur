@@ -251,8 +251,10 @@ pub fn page(o: &Options, old: &World, new: &World) -> Result<Page> {
     );
     // The view goes into the page and the review identifier. Preserve older
     // review identifiers when the original judge lighting is selected.
-    if let render::RenderMode::Pbr(_) = o.mode {
-        seen_from.push_str(", PBR lighting");
+    match o.mode {
+        render::RenderMode::Judge => (),
+        render::RenderMode::Pbr(_) => seen_from.push_str(", PBR lighting"),
+        render::RenderMode::Rays => seen_from.push_str(", ray-traced indirect lighting"),
     }
     let facts = json!({
         "ticks": o.ticks, "judgeFrom": o.judge_from, "every": o.every,

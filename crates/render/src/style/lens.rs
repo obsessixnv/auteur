@@ -44,7 +44,10 @@ impl Plugin for LensPlugin {
             .add_systems(Render, prepare.in_set(RenderSystems::PrepareBindGroups))
             .add_systems(
                 Core3d,
-                (glow.before(tonemapping), edges.after(tonemapping))
+                (
+                    glow.after(super::rays::Light).before(tonemapping),
+                    edges.after(tonemapping),
+                )
                     .in_set(Core3dSystems::PostProcess),
             );
     }

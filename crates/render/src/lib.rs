@@ -451,7 +451,11 @@ impl Renderer {
 
     /// One frame of the render app, and its pixels read back.
     fn draw(&mut self) -> Result<Picture> {
+        let rays = style::rays::ticket(self.app.world());
         self.app.update();
+        if let Some(ticket) = rays {
+            ticket.verify()?;
+        }
         if self.app.should_exit().is_some() {
             return Err("the renderer stopped with an error".into());
         }

@@ -705,3 +705,22 @@ budget. Judge capture at 960 × 540 took 27.9 and 27.6 ms.
 To undo, restore explicit sizes and anchors, the hiker spelling and
 the garment draw path from `522f81e`. No new dependencies, jobs or
 director action. The 3D service remains unavailable for B2.
+
+**C3 testing.** *Could this be a colour filter on a raster image?*
+[0102](../decisions/0102-rays.md), provisional, chosen unattended.
+Place the source of the reflected colour entirely outside the view.
+Check 20 starts with a near receiver and a distant control.
+`vulkaninfo` reports `rayQuery = true`. The offline probe for
+`bevy/bevy_solari` returned `no matching package named bevy_solari`.
+Try the experimental ray-query API inside the pinned Bevy renderer.
+
+**C3 reflected light.** Bevy reported `EXPERIMENTAL_RAY_QUERY true`
+on this RTX 3060. The hidden floor and a second blocker above it
+passed the fixed controls. All 20 PBR pictures were independent of
+the hidden pigment. All 20 ray cases gained red or blue in all 640
+sampled pixels as appropriate, with zero change across every far
+control. An awning ten metres above the source reduced both returns
+in all 20 views. `cargo test --locked -p render --lib` gave 63 passed,
+0 failed, 0 ignored. Check the moving camera and real window before
+closing. [0102](../decisions/0102-rays.md) remains provisional,
+chosen unattended. Remove the rays option to undo.

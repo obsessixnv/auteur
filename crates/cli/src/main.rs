@@ -49,10 +49,11 @@ world as the file gives it, tick_00000N.png the world after N ticks. If ffmpeg
 is on the machine it also writes film.mp4. Pictures are 640x360 unless --size
 says otherwise. It prints the paths, and the cost per picture to standard error.
 
-Use --render judge or --render pbr with film, highlight, profile, review,
+Use --render judge, --render pbr or --render rays with film, highlight, profile, review,
 play, host, join, live and mcp.
 Judge is the original fixed light and the default. PBR adds sky reflections,
-ambient occlusion, fog, bloom, tone mapping and edge smoothing. The two
+ambient occlusion, fog, bloom, tone mapping and edge smoothing. Rays uses
+hardware ray queries for sky occlusion and one diffuse bounce. Different
 views of a local game may choose different settings. Both films check each
 picture for stability before saving it.
 
@@ -235,7 +236,8 @@ impl Args {
         match value {
             None | Some("judge") => Ok(render::RenderMode::Judge),
             Some("pbr") => Ok(render::RenderMode::Pbr(Default::default())),
-            Some(v) => Err(format!("--render expects judge or pbr, found '{v}'").into()),
+            Some("rays") => Ok(render::RenderMode::Rays),
+            Some(v) => Err(format!("--render expects judge or pbr or rays, found '{v}'").into()),
         }
     }
 

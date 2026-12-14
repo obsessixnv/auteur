@@ -1,6 +1,7 @@
 //! Shared, deterministic lighting and materials for all views.
 mod ibl;
 mod lens;
+pub(super) mod rays;
 mod sky;
 use bevy::{
     camera::Hdr,
@@ -19,6 +20,8 @@ pub enum RenderMode {
     Judge,
     /// Linear HDR shading with sky reflections, contact shadows and lens effects.
     Pbr(PbrSettings),
+    /// Hardware ray queries for sky visibility and indirect diffuse light.
+    Rays,
 }
 
 /// Lighting effects can be isolated for a comparison on the same view.
@@ -49,8 +52,11 @@ impl Default for PbrSettings {
 impl RenderMode {
     pub(crate) fn install(self, app: &mut App) {
         app.insert_resource(self);
-        if let Self::Pbr(_) = self {
+        if self != Self::Judge {
             app.add_plugins(lens::LensPlugin);
+        }
+        if self == Self::Rays {
+            rays::install(app);
         }
     }
 }
@@ -59,6 +65,10 @@ pub(super) fn pbr(world: &World) -> Option<PbrSettings> {
     match world.get_resource::<RenderMode>()? {
         RenderMode::Pbr(settings) => Some(*settings),
         RenderMode::Judge => None,
+        RenderMode::Rays => Some(PbrSettings {
+            occlusion: false,
+            ..default()
+        }),
     }
 }
 
@@ -72,6 +82,9 @@ fn support(settings: Option<PbrSettings>, storage_textures: u32) -> crate::Resul
 }
 
 pub(super) fn check(world: &World) -> crate::Result<()> {
+    if world.get_resource::<RenderMode>() == Some(&RenderMode::Rays) {
+        rays::check(world)?;
+    }
     if let Some(settings) = pbr(world) {
         let limits = world
             .resource::<bevy::render::renderer::RenderDevice>()
@@ -86,7 +99,12 @@ pub(super) fn camera(world: &mut World, camera: Entity) {
     // With no TemporalJitter on this view, SSAO uses a fixed spatial
     // sequence. No previous frame or simulation clock supplies samples.
     let environment = settings.sky_light.then(|| ibl::environment(world));
+    let traced = world.get_resource::<RenderMode>() == Some(&RenderMode::Rays);
     let mut view = world.entity_mut(camera);
+    if traced {
+        use bevy::core_pipeline::prepass::{DepthPrepass, NormalPrepass};
+        view.insert((DepthPrepass, NormalPrepass));
+    }
     view.insert((
         Hdr,
         lens::Lens {
@@ -115,6 +133,7 @@ pub(super) fn camera(world: &mut World, camera: Entity) {
 
 // Powder-blue ambient fill and a warmer key, with the sun painted in
 // exactly the direction that lights the geometry.
+const LUX: f32 = 3750.0;
 const SUN: Vec3 = Vec3::new(0.5, 1.0, 0.35);
 const HAZE: [u8; 3] = [219, 224, 230];
 
@@ -142,7 +161,7 @@ pub(super) fn light(world: &mut World) -> Skybox {
     world.spawn((
         DirectionalLight {
             color: Color::srgb_u8(255, 244, 227),
-            illuminance: if physical { 3750.0 } else { 2720.0 },
+            illuminance: if physical { LUX } else { 2720.0 },
             shadow_maps_enabled: true,
             ..default()
         },
