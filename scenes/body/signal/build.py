@@ -102,6 +102,14 @@ def build(out, cues=DEFAULT, x=0., z=0., top=.455, back=-.43, wall=None,
     world = world.replace("# A free 70 kg walker. Only body 1 is fixed to the world.",
                           "# A free 70 kg walker with no links to the scenery.")
     world += "world.impacts rotating\n"
+    # Signal remembers only motor requests. Keep them in the world so
+    # stepping, seeking and rebuilding a snapshot take the same path.
+    world += "value.seated 0\n"
+    for j in (41, 51, 53, 54, 61, 63, 64):
+        world += f"value.seat_{j}_angle 0\n"
+    for j in (50, 52, 60, 62):
+        for axis in "xyzw":
+            world += f"value.seat_{j}_{axis} 0\n"
     fixed = (PORTER/"game.director").read_text().strip()+" world.impacts"
     for i in range(11):
         for axis, offset in (("x",x),("z",z)):

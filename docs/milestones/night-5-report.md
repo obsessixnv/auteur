@@ -8,7 +8,7 @@ real game on. The five missions build toward one ten-minute slice.
 | A · A character the player steers | Passed | Failed | Not started | Not started | Not started |
 | B · Real assets through the gate | Passed | Waiting | Passed | Passed | Not started |
 | C · Looks, judged against a reference | Passed | Passed | Passed | Passed | Not started |
-| D · Story tools | Passed | Passed | Failed | Not started | Not started |
+| D · Story tools | Passed | Passed | Passed | Not started | Not started |
 | E · The slice and what surrounds it | Passed | Passed | Waiting | Not started | Not started |
 
 Started on 13 December 2026 at 22:18 Europe/Prague on `night/5`, from
@@ -1011,3 +1011,27 @@ dependency or generation job. No decision waiting.
 caught all 40 actors losing their seats. Require another 180 ticks
 of measured support after the same clip stops. Keep every earlier
 test, including the missing bench.
+
+**D3 repaired.** [The original cue past the cut](night-5/films/stay.mp4) ·
+[A second gesture](night-5/films/second-point.mp4) · [Results and commands](night-5/round-4/seat/README.md).
+
+```text
+40 of 40 remained seated for 180 extra ticks, 39210 states and 24688 states from seek matched
+40 late seeks, 31940 matching states
+40 of 40 held on 1800 extra ticks, 104010 states, 72040 rolling seconds
+20 of 20 remained seated through the second point
+```
+
+The game remembers authored motor goals when the thighs have support.
+The same 40 starts kept both boots and both thighs loaded throughout
+30 more seconds. The 240 previous controls matched all 124,680
+physical observations. The new declared values changed state hashes.
+Replays of the new worlds matched, including after the clip.
+An independent agent changed the last nod and overlaid another
+point. All 20 seated performances followed the changed sample,
+raised a hand and returned to their saved goals. Both films
+matched headless runs on 656 and 933 states. The mittens stay out
+in front after the signal. Rising requires another authored motion.
+[0108](../decisions/0108-seated.md) is provisional, chosen unattended.
+Undo by removing the wrapper and its 24 world values. No engine
+change, new dependency or director decision.

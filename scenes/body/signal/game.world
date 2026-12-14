@@ -184,6 +184,30 @@ value.angle 0.265
 value.curve 0.18
 value.tap 0.3
 world.impacts rotating
+value.seated 0
+value.seat_41_angle 0
+value.seat_51_angle 0
+value.seat_53_angle 0
+value.seat_54_angle 0
+value.seat_61_angle 0
+value.seat_63_angle 0
+value.seat_64_angle 0
+value.seat_50_x 0
+value.seat_50_y 0
+value.seat_50_z 0
+value.seat_50_w 0
+value.seat_52_x 0
+value.seat_52_y 0
+value.seat_52_z 0
+value.seat_52_w 0
+value.seat_60_x 0
+value.seat_60_y 0
+value.seat_60_z 0
+value.seat_60_w 0
+value.seat_62_x 0
+value.seat_62_y 0
+value.seat_62_z 0
+value.seat_62_w 0
 12.position 0.000000 0.985000 0.000000
 2.body static
 2.shape box 1.5 .08 .36

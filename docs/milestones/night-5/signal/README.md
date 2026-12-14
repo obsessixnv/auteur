@@ -1,5 +1,9 @@
 # Signal at the platform
 
+The original film below ends on the last seated instruction.
+[Keep watching past the cut](../round-4/seat/README.md) for the
+critic's finding, the repair and 30 seconds of additional tests.
+
 [![Nine frames of Mara on the platform](frames.png)](../films/signal.mp4)
 
 [Watch 12.6 seconds in PBR](../films/signal.mp4) · [Capture report](film.txt)

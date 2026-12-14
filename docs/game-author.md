@@ -1038,6 +1038,14 @@ quaternion after conversion. A missing motor request reads as zero.
 Call `w.motor` or `w.ballMotor` to act on a request. Keep the existing
 goals for joints you control separately.
 
+Plan the handoff at END. Run the Signal command with `--for 995`
+to watch the four seconds after the last key. The clip has stopped.
+The game remembers its seated requests while both thighs are on
+the bench. Later arm or head tracks replace their own requests
+temporarily. A new leg track replaces the seated instruction.
+Start it from the previous goals. Switching straight to standing
+can launch the actor backwards. See [the seated example](decisions/0108-seated.md).
+
 ### Letting a player answer
 
 A conversation can change the world. Put the names and links in

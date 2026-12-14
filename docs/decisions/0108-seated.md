@@ -1,0 +1,42 @@
+# 0108. Keep the last seated instruction in the game
+
+**provisional, chosen unattended**
+
+A bounded clip has an end. The actor can still want to sit. Let
+the author of [Signal](../../scenes/body/signal/rules/perform.ts)
+remember that intent. Never make a glTF sample persist by default.
+Other actions such as a wave should normally finish.
+
+During the sit clip, check that both thighs touch the bench and
+all eleven requested motor tracks are present. Save the command
+components in millionths in declared world values. An integer
+including zero survives a round trip through the world value type.
+Leave the balance joint with its usual controller. Restore the saved
+requests on later ticks. A later upper-body track takes precedence
+on the joints it addresses. A new leg track replaces the whole
+seated instruction. To rise, author a transition from the seated
+goals. A sudden change back to the walking goals can launch the
+actor off the seat.
+
+No rule saves a transform. The solver still chooses the response
+to gravity, contact, missing support and every torque limit. A new
+world with these extra values has new hashes. Compare poses and
+loads as well as replay hashes. The original film cut hid a fall in
+[40 of 40 tests](../milestones/night-5/round-3/critique/unsupported.txt).
+
+## Pass tests
+
+- Rerun the same six controls on both sets of 20 starts. Keep
+  the original glTF and the original tick of the final cue.
+- Pass the critic's extra 180 ticks on all 40. Try 1,800 more
+  ticks after the original clip as well. Check each contact each
+  tick and four measured support loads in every rolling second.
+- Change an endpoint and add a gesture in a separate set of
+  20 directed performances. Check both the new goals and the
+  effect on the simulated links.
+- Check uninterrupted replay, seeking into the clip and seeking
+  beyond the cut. Reject pose edits and changes to motor limits.
+
+Undo by reverting the seated wrapper in Signal and removing
+its declared values from the fixture builder and world. The
+timeline and model loader are unchanged. No new dependency.

@@ -1,0 +1,7 @@
+timeline replay 437 ticks in 503.367 ms
+933 pictures, mean 29.3 ms and worst 953.0 ms each, budget 40 ms: within budget; drawn by NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04)
+[(103, 270, 'wave'), (285, 434, 'point'), (467, 796, 'sit'), (976, 1189, 'again')] from 437 through 1369
+target/night5-codex/r4/seat/again/pictures/timeline.wav
+target/night5-codex/r4/seat/again/pictures/film.mp4
+ok tick 1369 hash f17836228730582d
+933 states reproduced
