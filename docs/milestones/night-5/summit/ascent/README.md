@@ -1,5 +1,9 @@
 # The step and the ramp
 
+**Round 2 ended after five failed trials.** All 20 independent starts
+in trial 5 reached the top and stopped. The full contact record showed
+a reversal at a join on every run. See [trial 5](#trial-5-results).
+
 Hold W, Up or push the left stick forward. Hold A or D, Left or Right, or
 move the stick sideways while advancing to choose a line. Release forward
 to stop. The hiker faces uphill. The sideways control moves the line of
@@ -71,7 +75,8 @@ the lane X by up to 20 cm, starting tick, release tick, lateral steering
 and keyboard or stick input. The paired run keeps any sideways request
 but removes forward. This additional check uses a 90-second limit per
 batch of five pairs. It reads all ticks, checks the rig and board geometry,
-requires the board sequence 1 → 2 → 3 → 4 for **each** shoe, at least
+uses the lowest touching board ID to check 1 → 2 → 3 → 4 for each
+shoe, and requires at least
 30 supported ticks per shoe on each board, at least 1 m of uphill
 progress on the slope per shoe and no interval without support. After
 two seconds of settling it requires another second with both shoes on
@@ -120,9 +125,11 @@ then measured direction and distance for brief steering requests. All
 
 The side input now requests a shift across two consecutive footsteps.
 A half stick deflection gives three quarters of the available sideways
-travel. A reversal takes effect at the next foot placement. The 40 short
-runs through the ramp entry still made both shoes contact boards 1, 2
-and 3 in order. The smallest measured heel clearance was 16.81 mm.
+travel. A reversal takes effect at the next foot placement. In 40 short
+runs through the ramp entry the lowest reported board ID for each shoe
+progressed from 1 to 2 to 3. Once board 3 was the lowest ID, heel
+clearance from the join was at least 16.81 mm. That reading omitted
+the earlier period when one shoe touched two boards.
 
 The [short steering runs](short-turn.tsv) used the same starts and
 steering pulses as the [combined check](../courses.py) on 64101–64120.
@@ -130,8 +137,58 @@ Releasing forward at 268 instead of the usual release left the hiker
 on the ledge. At tick 448 the pelvis had moved at least 4.83 cm in
 the requested direction. The `dx_signed` column gives that displacement
 along the requested axis. Peak horizontal hip or chest speed during the
-last second was 0.0344 m/s. These are partial checks. The full fifth
-trial is pending.
+last second was 0.0344 m/s. These are partial checks.
+
+## Trial 5 results
+
+**0 of 20 passed the full contact check.** The independent trial ran
+once, with the frozen controller and `MASKS=1`. The [raw table](trial-5.tsv)
+preserves the output of [check.py](check.py). An `ok` in the result column records
+the older test that reads just the lowest touching board ID. A Python
+profile callback retained each active trace in memory as `measured`
+returned. The [shared support check](../measure.py) then read every
+board touching each shoe from those same traces. The separate
+[combined trial](../ascent-r2.txt) also rejected all 20 other starts.
+
+A heel may stay on the lower board as the toe meets the next one.
+Losing the higher contact while the shoe remains on the lower board
+fails the sequence check. On 68101 the right shoe touched both 2 and
+3 at ticks 387 and 388, then just 2 at tick 389. The lowest ID stayed
+at 2 throughout. The [split-floor tests](../seams.txt) check that the
+probe records both boards. Fifteen runs failed at the foot of the
+ramp and five at the crest.
+
+| Seed | Shoe | Contact change | First rejected tick |
+| --- | --- | --- | ---: |
+| 68101 | Right | 2 + 3 → 2 | 389 |
+| 68102 | Left | 2 + 3 → 2 | 497 |
+| 68103 | Left | 2 + 3 → 2 | 344 |
+| 68104 | Right | 3 + 4 → 3 | 928 |
+| 68105 | Left | 2 + 3 → 2 | 487 |
+| 68106 | Left | 3 + 4 → 3 | 978 |
+| 68107 | Left | 2 + 3 → 2 | 401 |
+| 68108 | Left | 2 + 3 → 2 | 440 |
+| 68109 | Left | 2 + 3 → 2 | 343 |
+| 68110 | Right | 2 + 3 → 2 | 389 |
+| 68111 | Left | 2 + 3 → 2 | 493 |
+| 68112 | Left | 3 + 4 → 3 | 974 |
+| 68113 | Right | 2 + 3 → 2 | 413 |
+| 68114 | Right | 2 + 3 → 2 | 389 |
+| 68115 | Left | 3 + 4 → 3 | 872 |
+| 68116 | Right | 3 + 4 → 3 | 929 |
+| 68117 | Left | 2 + 3 → 2 | 399 |
+| 68118 | Right | 2 + 3 → 2 | 445 |
+| 68119 | Left | 2 + 3 → 2 | 497 |
+| 68120 | Right | 2 + 3 → 2 | 389 |
+
+Across 23,170 active ticks at least one shoe supported the body on
+every tick. No other body part touched the ground. Both shoes finished
+on the top level. The smallest measured sole rise was 0.2964 m and
+the shortest advance on the slope was 1.097 m. In the last second,
+peak horizontal hip or chest speed was 0.1261 m/s and the largest
+drift was 4.03 cm. Sustained lateral requests moved the pelvis at
+least 44.69 cm in the requested direction. With forward removed,
+all 20 controls stayed on board 1 within 3.05 cm of the starting point.
 
 ## Stopping partway up
 

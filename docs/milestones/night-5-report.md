@@ -5,7 +5,7 @@ real game on. The five missions build toward one ten-minute slice.
 
 | Mission | 1 | 2 | 3 | 4 | 5 |
 | --- | --- | --- | --- | --- | --- |
-| A · A character the player steers | Passed | In progress | Not started | Not started | Not started |
+| A · A character the player steers | Passed | Failed | Not started | Not started | Not started |
 | B · Real assets through the gate | Passed | Not started | Not started | Not started | Not started |
 | C · Looks, judged against a reference | Passed | Not started | Not started | Not started | Not started |
 | D · Story tools | Passed | Not started | Not started | Not started | Not started |
@@ -38,7 +38,7 @@ Limit of 40 jobs across connected services. Used 0. Local code builds and their 
 | Local | C1 | `fixture` | 99 meshes with 61 generated maps, zero cost | [Three Alpine scenes](../../scenes/look/) |
 | Local | D1 | `fixture` and Python | Nine prop meshes and two sounds for First Lift, zero cost | [Models](../../scenes/body/post/models/) and [music](../../scenes/body/post/music.py) |
 | Local | E1 | `fixture` and Python | 24 bell tower meshes, nine maps and twelve recordings, zero cost | [Sonnenpass](../../scenes/echo/README.md#local-recipes) |
-| Local | A2 | `fixture` and Python | Six timber decks and eighteen texture maps, zero cost | [Board recipes](../../scenes/body/summit/piste.py) |
+| Local | A2 | `fixture` and Python | Eleven timber decks and 33 texture maps, zero cost | [Board recipes](../../scenes/body/summit/piste.py) |
 
 ## Waiting for the director
 
@@ -187,7 +187,7 @@ remain untested.
 
 ### Round 2
 
-**A2 in progress.** [Tests and limits](../decisions/0097-summit.md)
+**A2, opening trials.** [Tests and limits](../decisions/0097-summit.md)
 were set before attempting the complete obstacle trials. The four
 movements use the same free character.
 
@@ -252,3 +252,32 @@ gravity of −9.81 m/s². [Film](night-5/films/jump.mp4) at 720p,
 over 40 runs. [0097](../decisions/0097-summit.md) is provisional,
 chosen unattended. Use helm and omit the painted boards to undo.
 No director action needed.
+
+**A2 failed on the fifth version.** Leaving it for round 3.
+[The continuous film](night-5/films/traverse.mp4) follows the same
+body across the opening, up the ledge and over the crest.
+The [ascent](night-5/films/ascent.mp4) and the
+[run](night-5/films/sprint.mp4) use the same rig. The run matched
+all [531 states](night-5/summit/run-film.txt), but the 41.2 ms
+mean exceeded the 40 ms film budget.
+
+| Test at the fifth version | Held | Evidence |
+| --- | --- | --- |
+| [Run](night-5/summit/sprint/README.md) | 55/60 | [19/20](night-5/summit/run-r2.txt), [18/20 circular sticks](night-5/summit/run-extra-r2.txt), [18/20 independent](night-5/summit/sprint/held-out.txt). All 32,503 states repeated. |
+| [Climb](night-5/summit/ascent/README.md) | 0/60 | [20 original](night-5/summit/ascent-r2.txt) and [20 fresh](night-5/summit/ascent-extra-r2.txt) exposed lost contacts. All 44,350 states repeated. [The other 20](night-5/summit/ascent/trial-5.tsv) passed the earlier test and failed the new contact test. |
+| [Jump into the climb](night-5/summit/traverse.md) | 0/40 | All [52,389 states](night-5/summit/traverse-r2.txt) repeated. Every run stayed upright. One shoe lost its leading contact at a seam. |
+
+*The film looks steady. Can it still fail on a player's release
+or a sloping join?* Yes. Runner 64110 fell at tick 369, 28 ticks
+after release. Two stick trials settled too slowly. Two independent
+runs fell, including the straight comparison on 68818. On the climb
+a toe reached the next surface and lost it while the shoe still
+touched the first. Recording both boards [caught all 60 hidden
+faults](night-5/summit/seams.txt) while accepting 20 valid sequences.
+The trouble spots to examine next round are the shortening of the
+last running steps and how far the soles sit from the ends of the
+ramp. Leave the failed runs and every threshold intact.
+
+[0097](../decisions/0097-summit.md) remains provisional, chosen
+unattended. Use helm without the extra manoeuvres to undo. No new
+dependency or decision needed from the director.
