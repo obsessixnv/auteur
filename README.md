@@ -1,5 +1,7 @@
 # Auteur
 
+[Start a game with the local authoring MVP](START.md)
+
 Auteur is a small Rust game engine for people who want to build games
 with a coding agent. A game is a text world, TypeScript rules and input
 recordings. The agent can change a value, run the game and measure what
