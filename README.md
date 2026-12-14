@@ -49,7 +49,7 @@ The [project guide](authoring/AGENT.md) describes the commands available locally
 
 - **Take control inside a replay.** Use `takeover` to choose a player and starting frame. Resume a few seconds before a mistake, hand one player’s controls to a human and let the other follow the recording. Keep the alternative run alongside the original.
 - **Test a suspected cause.** The `probe` command finds brief releases and repeats the recording with one button held through one gap. Each trial reports the first affected state and final outcome. A broader search over partner inputs and movement is planned.
-- **[Test from a player’s point of view](docs/decisions/0127-playtest.md).** Give an agent a goal and a screen. It clicks or waits, seeing the same rendered game a player sees. Turn its playthrough into a regression test and try the same objective with a fresh agent after an edit. The current interface supports one pointer and still pictures.
+- **[Test from a player’s point of view](docs/decisions/0127-playtest.md).** Give an agent a goal and a screen. It can click, tap a key, hold several keys together or wait. Turn its playthrough into a regression test and try the same objective with a fresh agent after an edit. Each step returns one rendered picture. The screen-only player gets no internal state or audio.
 
 ### Scene, animation and sound tools
 

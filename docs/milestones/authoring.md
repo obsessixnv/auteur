@@ -2,12 +2,12 @@
 
 Follow the [engine plan](../plan.md). This log records evidence and unfinished work. The initial local base was `a7e335b` on 14 December 2026.
 
-## Handover · 14 December
+## Handover · 15 December
 
-- Start with the [walkthrough](../../START.md) and [Sunwake](../../games/sunwake/README.md). The [project guide](../../authoring/AGENT.md) lists commands for an agent working inside a game.
-- On Linux, 492 Rust tests passed including the three benchmarks. The wrapper stopped with status 143 during documentation tests. A separate workspace documentation test run exited successfully. Formatting passed. The 38-test integration run passed in 540.759 seconds. Five map and MCP checks, including three additional cases, passed together. Two Last Ferry tests also passed. Film comparison needs a graphics environment.
-- The [hosted run](https://github.com/obsessixnv/auteur/actions/runs/49342291694) passed for the starting revision. New changes still need hosted testing on all platforms.
-- [Clocktower](../../games/clocktower/README.md) exercises the wider moving load and recovery. [Moonwell](../../games/moonwell/README.md) and [Line Twelve](../../games/twelve/README.md) cover card and dialogue edits. [Last Ferry](../../games/ferry/README.md) exercises the coastal town, a project map and the early tide change. Next, connect agent observations to the actual lines behind the rules. Keep the longer game, animation, network and delivery requirements open.
+- Start with the [walkthrough](../../START.md) or generate [Slipstream](../../games/deck/README.md) to try a card edit. The [project guide](../../authoring/AGENT.md) covers the CLI and agent tools. Use an up-to-date release engine for the player, command observations and audio.
+- [Last Ferry](../../games/ferry/README.md) follows a tide change across navigation, the project map, dialogue and warning audio. [Moonwell](../../games/moonwell/README.md) shows video input, [Line Twelve](../../games/twelve/README.md) tests dialogue changes and [Clocktower](../../games/clocktower/README.md) exercises the wider moving load and recovery.
+- On Linux, 58 integration tests passed with the first player build, before soundcheck and keyboard input. See the entries below for subsequent focused tests. The [hosted run](https://github.com/obsessixnv/auteur/actions/runs/49342291694) covered the starting revision. Local changes still need hosted testing on all platforms.
+- Continue testing physical control and recovery with a fresh player. The full film exceeded its mean budget. Sprint foot sliding, longer co-op play, network delivery, human playtesting and matched edit trials remain open. No human acceptance is implied by a verified replay.
 
 ## Starting point
 
@@ -337,3 +337,11 @@ The two deck tests passed on the revised source. The eight packaged races reprod
 The [optional marker scan](../decisions/0125-gestures.md#optional-color-markers) sampled a synthetic 12-second Moonwell video in Chromium. Six color picks yielded 156 joint points over 78 of the 360 sample times. The 805 input ticks matched the handwritten fixture's controls byte for byte, including all 13 presses. The verified replay won with 302 points. Five gesture tests passed.
 
 The conflict clip exposed three ambiguous left wrist samples. A matching distractor at 1,000 ms was accepted when the original disappeared. Cancellation, preserving a previously annotated tick, undo and manual correction passed. These are calibration results. Live motion, changing light, camera timing, occlusion handling and skeleton fitting remain open.
+
+### Full film comparison
+
+On the RTX 3060, release `1349bbc7e803` replayed the two-minute Clocktower performance to the same final state. A byte comparison against the earlier writer build covered all 7,200 PNGs at 960×540, the WAV and the final MP4. All 7,202 files matched. Under concurrent CPU work the engine reported a 43.9 ms mean and a 2,381.1 ms worst picture. Including FFmpeg, the run took 425.426 seconds. The 40 ms mean budget remains open. This comparison checks the output of the shared-texture implementation. Load varied too much to attribute the timing difference to that change.
+
+### Sprint restart investigation
+
+Keep the existing controller. On the [Summit sprint](../../scenes/body/summit/sprint/rules/run.ts), a private variant bounded the new walk gain below by the previous gain minus `2/period`. It improved the official 94633 restart stance from 50.452 to 37.568 mm and stayed upright through tick 690. A later stance still moved 54.649 mm. It passed 112 of the 161 archived starts against 109 previously, introducing a fall at 81249 and a skid at 82043. For 20 fresh starts with seeds 98720–98739 it passed 12 against 11 previously. Eight still skidded. Independent verification on selected and fresh runs covered 25,193 replay states per controller. No tolerance, recording or production motion rule changed.

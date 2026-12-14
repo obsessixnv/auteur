@@ -73,7 +73,11 @@ A shell is enough to use every project command above. For an MCP client, start t
 }
 ```
 
-The project server exposes `inspect`, `find`, `dependencies`, `assets`, `scene`, `timeline`, `trace`, `check`, `compare`, `batch`, `probe`, `sweep`, `align`, `parameters`, `tune` and `tools`, plus [extension checks](docs/extension-tools.md). Use the CLI to publish or undo edits. For a live world, use `["world-mcp", "--stage", "freight"]` instead. Its tools can step the simulation, inspect bodies, sync edits, capture film and read director notes. Run `./game live --stage freight` for the terminal equivalent. Use trusted local projects.
+The project server offers [source navigation, replay analysis, sound checks and rehearsal](authoring/AGENT.md) alongside [extension checks](docs/extension-tools.md) and game-specific maps. Use MCP `tools/list` for the installed tools and argument schemas. Rehearsals use private copies. Use the CLI to keep a copy, publish edits or undo them.
+
+For a separate playtest, connect a fresh client to `["player-mcp", "../attempt", "--keyboard"]`. Give it a goal and only this server. Each observation contains a rendered picture. [Finish and verify](authoring/AGENT.md#watch-a-fresh-player) before closing the session. A client with other tools or previous context might know the solution already.
+
+For a live world, use `["world-mcp", "--stage", "freight"]` instead. Its tools can step the simulation, inspect bodies, sync edits, capture film and read director notes. Run `./game live --stage freight` for the terminal equivalent. Use trusted local projects.
 
 For a smaller example of the engine API, [replay Topple, film a highlight and review a world edit](docs/cli-walkthrough.md).
 
