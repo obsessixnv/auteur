@@ -155,3 +155,12 @@ python3 -B games/sunwake/make.py projects/sunwake
 cd projects/sunwake
 ./game play --fresh
 ```
+
+[Moonwell](games/moonwell/README.md) is a deck game with two design panels. [Line Twelve](games/twelve/README.md) is a branching mystery with a switchboard, two callers and four endings. Both projects start from the same empty template.
+
+```sh
+python3 -B games/moonwell/make.py projects/moonwell
+python3 -B games/twelve/make.py projects/twelve
+./auteur branches projects/twelve --limit 100
+./auteur play projects/twelve --fresh
+```

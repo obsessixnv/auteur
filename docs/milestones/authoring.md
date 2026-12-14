@@ -145,3 +145,9 @@ The native story test exercised a held key, a pointer answer with identical cons
 ### Branch coverage
 
 [Conversation queries](../../authoring/AGENT.md#check-branching-conversations). A recorded Switchback fixture covered two of four replies on the first route and all four across the set. Two replies reached the same node. An idle recording failed even at a zero percent threshold. CLI and MCP matched, a changed string invalidated the evidence, and source links reached the assigned mail value. The suggested row sequences describe the written graph. Gameplay and outcome checks still need real input recordings.
+
+### A branching mystery
+
+[Line Twelve](../../games/twelve/README.md) began with the empty template. Six routes exercised all 21 replies in 51 accepted answers, including a pointer route, a return visit and two kinds of failure. Scores were 0, 100, 250 and 300. The first pointer script clicked the wrong reply at picture 241. The new trace located the mistake. A 52-character epilogue exceeded its 49-character control. All six endings now pass the capacity check. The musical ending stops the background track and starts the chosen arrangement on the same picture. A test initially assumed the arrangement was the only cue. It now checks both in order.
+
+The relocated package reproduced all 7,586 states and 4,000 states after resuming from the first save in each route. An X11 window reached the first question at 115 ticks from an extracted Linux ZIP with audio off and no development tools on PATH. The RTX 3060 rendered 2,081 pictures at 1280×720, mean 20.7 ms, worst 2,564.2 ms. The film and soundtrack are both 34.68 seconds. This is a short test of a branching mystery. A larger narrative, blind player review and timed comparative trials remain open.
