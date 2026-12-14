@@ -115,3 +115,7 @@ The [engine archive](../decisions/authoring-mvp.md#keeping-a-known-executable) p
 ### Interface coverage
 
 The [interface checks](../extension-tools.md#interface-checks) detected a 16-character caption in a 14-character slot on 697 pictures of the first Moonwell win. Adjusting the margins and spacing removed it. A regression also finds a single clipped picture out of 61, identifies the button, refuses a missing button and passes after resizing. Native tests compare every earlier column and hash under all three detail modes. Tracing against the archived 6b61e4a4 and 895f869d engines still works for their supported fields. The new Linux build is 49000227.
+
+### Compare events at different speeds
+
+The public [event alignment](../../authoring/AGENT.md#compare-decisions-at-different-speeds) test reproduced three matching decisions with a 24-tick offset, caught two missing events despite returning only one example, and traced a rule change to the first changed resource. Invalid values, missing events and a changed baseline recording were refused. MCP discovery and the timing search also passed.

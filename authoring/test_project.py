@@ -64,7 +64,7 @@ class Workflow(unittest.TestCase):
                         for i,(m,p) in enumerate(requests))
         replies = [json.loads(row)["result"] for row in self.run_cli("mcp",stdin=stdin).splitlines()]
         self.assertEqual({t["name"] for t in replies[1]["tools"]},
-                         {"inspect","check","compare","find","dependencies","trace","batch","tools","sweep","probe","assets","scene","timeline"})
+                         {"inspect","check","compare","find","dependencies","trace","batch","tools","sweep","align","probe","assets","scene","timeline"})
         info, check, compare = [json.loads(r["content"][0]["text"]) for r in replies[2:]]
         self.assertEqual(info,json.loads(self.run_cli("inspect")))
         self.assertTrue(check["passed"])
@@ -538,3 +538,44 @@ rule("special", w => {
         checks.pop()
         write_json(path,dict(read(path),tools={"fit":save}))
         self.assertTrue(json.loads(self.run_cli("tool","ui.fit"))["passed"])
+
+    def test_event_alignment(self):
+        self.game=self.game.parent/"timing"
+        self.run_cli("new","--template","empty")
+        world=self.game/"scene.world"
+        world.write_text(world.read_text().replace("world.complete","value.step 0\nvalue.fruit 0\nworld.complete"))
+        code=self.game/"rules/main.ts"
+        code.write_text("""rule("play",w=>{
+  if(w.player(1).pressed("eat")) {
+    w.set("step",w.value("step")+1);
+    w.set("fruit",w.value("fruit")+2);
+  }
+});""")
+        cfg=read(self.game/"auteur.json")
+        for key,times in (("smoke",[4,11,18]),("slow",[4,23,42]),("short",[4])):
+            cfg["cases"][key]=dict(cfg["cases"]["smoke"],inputs="takes/"+key+".log")
+            (self.game/cfg["cases"][key]["inputs"]).write_text("".join(
+                f"{tick} 1 +eat\n{tick+1} 1 -eat\n" for tick in times))
+        write_json(self.game/"auteur.json",cfg)
+        options=("--event","value:step","--values","step,fruit")
+        def compare(*args):
+            return json.loads(self.run_cli("align",*options,*args))
+        self.run_cli("save","early")
+        same=compare("--other","slow")
+        self.assertTrue(same["same_observations"])
+        self.assertEqual((same["timing_changes"],same["max_tick_offset"]),(2,24))
+        self.assertEqual(same["before"]["count"],3)
+        lost=compare("--other","short","--limit","1")
+        self.assertEqual(lost["differences"],2)
+        self.assertTrue(lost["truncated"])
+        self.assertIsNone(lost["changes"][0]["after"])
+        self.run_cli("align",*options,"--other","slow","--baseline","early",status=2)
+        self.run_cli("align",*options,"--other","slow","--values","missing",status=2)
+        self.run_cli("align",*options,"--other","slow","--event","value:missing",status=2)
+        code.write_text(code.read_text().replace("+2","+1"))
+        result=compare("--baseline","early")
+        self.assertEqual(result["differences"],3)
+        self.assertEqual(result["changes"][0]["changed"],["fruit"])
+        self.assertEqual(result["changes"][0]["before"]["picture"],5)
+        (self.game/"takes/smoke.log").write_text("2 1 +eat\n")
+        self.run_cli("align",*options,"--baseline","early",status=2)

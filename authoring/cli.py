@@ -6,6 +6,7 @@ import subprocess
 import sys
 
 from . import evidence, scene, toolkit
+from .alignment import align
 from .assets import audit
 from .delivery import verify
 from .index import Index
@@ -41,6 +42,8 @@ TOOLS = {
     "find": ("Search game symbols, groups, actions and assets.", ("query",), ("limit",)),
     "dependencies": ("Follow references to and from an exact key returned by find.",
                      ("key",), ("depth","limit")),
+    "align": ("Compare values at successive events between two cases or against a baseline.",
+              ("case","event","values"), ("other","baseline","limit")),
     "sweep": ("Test a single PLAYER:ACTION at up to 32 start times. Start and end are inclusive.",
               ("case","control","start","end"), ("step","duration","value","goal","jobs")),
     "probe": ("Find brief releases, then replay each held action separately on a copy.",
@@ -87,6 +90,8 @@ def operate(path, action, **args):
     if action == "batch":
         return batch(project,**args)
     require(args["case"] in project.cases, f"Choose a case from {list(project.cases)}")
+    if action == "align":
+        return align(project,**args)
     if action == "sweep":
         return sweep(project,**args)
     if action == "probe":
@@ -150,9 +155,10 @@ def parser():
     for action, (desc, required, optional) in TOOLS.items():
         sub = command(action,desc)
         for key in required+optional:
-            flag = key in optional or key == "case" or (action=="sweep" and key in ("start","end"))
+            required_flag = (action=="sweep" and key in ("start","end")) or (action=="align" and key in ("event","values"))
+            flag = key in optional or key == "case" or required_flag
             sub.add_argument("--"+key.replace("_","-") if flag else key,
-                             type=int if key in NUMBERS else str)
+                             type=int if key in NUMBERS else str,**({"required":True} if required_flag else {}))
         if action=="sweep":
             sub.add_argument("--out",type=Path,help="Keep logs and report in a new directory outside the game")
     board = command("storyboard","Export a local timeline editor")

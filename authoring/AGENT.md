@@ -121,3 +121,9 @@ Use `./game review-takes miss-00 rescue-00 ../rescue-review --at 924 --radius 24
 ## Check caption fit
 
 Use `./game trace --case orchid --event clipped --limit 3` to see the first pictures with truncated control text. Each problem gives the control name, actual length and character capacity. Choose `--event clipped:pick2` for one button or `--event control:hint` to find every picture containing the hint. A project can expose an extension check requiring a visible hint and zero clipped pictures.
+
+## Compare decisions at different speeds
+
+Use `./game align --case orchid --other slow --event value:decision --values choice,played,turn,dew,sun,blooms`. This joins the first match to the first match, the second to the second, and so on. It compares levels and selected values. Timing changes and final results are reported separately. Use an event that actually identifies a decision, checkpoint or other meaningful moment. A skipped decision can shift every later pair. Look at the first discrepancy and any missing tail.
+
+For a balance edit, use `--baseline launch` in place of `--other slow`. This requires the same case and exact input bytes. Use `compare` for every changed physics state, `align` for selected moments, and `trace` to investigate an individual picture. Agreement on the selected values says nothing about unselected values or artwork.
