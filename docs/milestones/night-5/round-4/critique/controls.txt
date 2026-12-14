@@ -1,0 +1,351 @@
+120 scenes, 62091 observations
+timeline replay 352 ticks in 687.346 ms
+timeline replay 429 ticks in 887.730 ms
+timeline replay 290 ticks in 504.333 ms
+timeline replay 371 ticks in 666.493 ms
+timeline replay 436 ticks in 729.045 ms
+timeline replay 280 ticks in 498.449 ms
+timeline replay 393 ticks in 688.325 ms
+timeline replay 459 ticks in 718.148 ms
+timeline replay 292 ticks in 418.389 ms
+timeline replay 366 ticks in 572.269 ms
+timeline replay 267 ticks in 421.879 ms
+timeline replay 418 ticks in 649.666 ms
+timeline replay 364 ticks in 591.120 ms
+timeline replay 421 ticks in 635.455 ms
+timeline replay 303 ticks in 402.255 ms
+timeline replay 359 ticks in 495.295 ms
+timeline replay 307 ticks in 378.941 ms
+timeline replay 408 ticks in 463.020 ms
+timeline replay 356 ticks in 457.172 ms
+timeline replay 402 ticks in 514.127 ms
+Completed 20 full engine runs, 20 seeks and all observer cases
+20 of 20 held. Observed 62091 states in 120 worlds
+15951 observer and engine hashes matched and 8678 more after seeking
+seed               53761.000000 .. 53780.000000
+ticks               733.000000 ..  846.000000
+seeks               344.000000 ..  541.000000
+seat_m                0.439932 ..    0.468475
+back_m                0.411044 ..    0.444974
+wall_m                0.429177 ..    0.539835
+shoulder_rad         -1.647034 ..   -1.554500
+wave_rad              0.492981 ..    0.668992
+strokes               3.000000 ..    3.000000
+point_ticks          71.000000 ..   97.000000
+min_drop_m            0.296505 ..    0.327906
+min_up                0.971343 ..    0.984506
+seat_max_mps          0.011985 ..    0.022271
+foot_left_N          59.091686 ..  128.548380
+foot_right_N         16.238200 ..   82.048392
+seat_left_N         164.757073 ..  276.070008
+seat_right_N        281.779511 ..  375.496833
+wall_Ns              39.801935 ..   41.831722
+shortfall_m           0.086178 ..    0.198895
+lower_m               0.323071 ..    0.338531
+air_y                 0.112961 ..    0.112967
+torque_fraction       0.990000 ..    0.990002
+anchor_mm             0.070119 ..    0.469076
+joint_rad             0.000000 ..    0.001464
+120 scenes, 62589 observations
+timeline replay 282 ticks in 603.288 ms
+timeline replay 448 ticks in 894.829 ms
+timeline replay 328 ticks in 658.555 ms
+timeline replay 416 ticks in 762.922 ms
+timeline replay 308 ticks in 659.008 ms
+timeline replay 350 ticks in 697.105 ms
+timeline replay 289 ticks in 602.486 ms
+timeline replay 407 ticks in 906.810 ms
+timeline replay 360 ticks in 844.077 ms
+timeline replay 420 ticks in 871.113 ms
+timeline replay 307 ticks in 492.023 ms
+timeline replay 358 ticks in 655.475 ms
+timeline replay 289 ticks in 519.829 ms
+timeline replay 454 ticks in 821.397 ms
+timeline replay 361 ticks in 486.578 ms
+timeline replay 427 ticks in 554.055 ms
+timeline replay 320 ticks in 429.751 ms
+timeline replay 387 ticks in 487.865 ms
+timeline replay 292 ticks in 719.451 ms
+timeline replay 446 ticks in 773.612 ms
+Completed 20 full engine runs, 20 seeks and all observer cases
+20 of 20 held. Observed 62589 states in 120 worlds
+16059 observer and engine hashes matched and 8810 more after seeking
+seed               85031.000000 .. 85050.000000
+ticks               721.000000 ..  860.000000
+seeks               338.000000 ..  535.000000
+seat_m                0.439158 ..    0.467139
+back_m                0.410491 ..    0.446370
+wall_m                0.422219 ..    0.539390
+shoulder_rad         -1.647025 ..   -1.550477
+wave_rad              0.509702 ..    0.654723
+strokes               3.000000 ..    3.000000
+point_ticks          69.000000 ..   98.000000
+min_drop_m            0.298439 ..    0.329565
+min_up                0.972312 ..    0.985172
+seat_max_mps          0.011574 ..    0.021940
+foot_left_N          59.675406 ..  156.122135
+foot_right_N         23.568683 ..   87.632205
+seat_left_N         125.274774 ..  273.179542
+seat_right_N        259.535207 ..  361.693441
+wall_Ns              39.589046 ..   41.717523
+shortfall_m           0.087103 ..    0.205113
+lower_m               0.321984 ..    0.338111
+air_y                 0.112961 ..    0.112967
+torque_fraction       0.990000 ..    0.990002
+anchor_mm             0.076290 ..    0.387895
+joint_rad             0.000000 ..    0.001326
+timeline replay 352 ticks in 648.396 ms
+timeline replay 429 ticks in 903.042 ms
+timeline replay 290 ticks in 601.922 ms
+timeline replay 371 ticks in 737.001 ms
+timeline replay 436 ticks in 915.861 ms
+timeline replay 280 ticks in 388.648 ms
+timeline replay 393 ticks in 511.599 ms
+timeline replay 459 ticks in 504.868 ms
+timeline replay 292 ticks in 368.010 ms
+timeline replay 366 ticks in 422.260 ms
+timeline replay 418 ticks in 509.663 ms
+timeline replay 267 ticks in 328.415 ms
+timeline replay 364 ticks in 440.111 ms
+timeline replay 421 ticks in 465.771 ms
+timeline replay 303 ticks in 388.713 ms
+timeline replay 359 ticks in 425.289 ms
+timeline replay 307 ticks in 372.745 ms
+timeline replay 408 ticks in 471.412 ms
+timeline replay 356 ticks in 429.490 ms
+timeline replay 402 ticks in 448.181 ms
+timeline replay 282 ticks in 356.373 ms
+timeline replay 448 ticks in 503.397 ms
+timeline replay 328 ticks in 404.751 ms
+timeline replay 416 ticks in 455.614 ms
+timeline replay 308 ticks in 380.984 ms
+timeline replay 350 ticks in 422.341 ms
+timeline replay 407 ticks in 484.481 ms
+timeline replay 289 ticks in 350.680 ms
+timeline replay 360 ticks in 423.111 ms
+timeline replay 420 ticks in 483.859 ms
+timeline replay 307 ticks in 385.370 ms
+timeline replay 358 ticks in 446.864 ms
+timeline replay 289 ticks in 339.484 ms
+timeline replay 454 ticks in 552.031 ms
+timeline replay 361 ticks in 424.859 ms
+timeline replay 427 ticks in 497.702 ms
+timeline replay 320 ticks in 393.696 ms
+timeline replay 387 ticks in 465.079 ms
+timeline replay 292 ticks in 359.988 ms
+timeline replay 446 ticks in 485.372 ms
+53761 end 793 first unsupported - chest below 0.5 m - chest range 0.91917 0.9192 load windows 121 motors True pass
+53762 end 794 first unsupported - chest below 0.5 m - chest range 0.91597 0.91601 load windows 121 motors True pass
+53763 end 776 first unsupported - chest below 0.5 m - chest range 0.91542 0.91545 load windows 121 motors True pass
+53764 end 846 first unsupported - chest below 0.5 m - chest range 0.91014 0.91016 load windows 121 motors True pass
+53765 end 809 first unsupported - chest below 0.5 m - chest range 0.91024 0.91025 load windows 121 motors True pass
+53766 end 779 first unsupported - chest below 0.5 m - chest range 0.92416 0.92421 load windows 121 motors True pass
+53767 end 808 first unsupported - chest below 0.5 m - chest range 0.90606 0.90609 load windows 121 motors True pass
+53768 end 802 first unsupported - chest below 0.5 m - chest range 0.91228 0.9123 load windows 121 motors True pass
+53769 end 794 first unsupported - chest below 0.5 m - chest range 0.91282 0.91284 load windows 121 motors True pass
+53770 end 817 first unsupported - chest below 0.5 m - chest range 0.91163 0.91165 load windows 121 motors True pass
+53771 end 783 first unsupported - chest below 0.5 m - chest range 0.91089 0.91091 load windows 121 motors True pass
+53772 end 733 first unsupported - chest below 0.5 m - chest range 0.89754 0.89755 load windows 121 motors True pass
+53773 end 814 first unsupported - chest below 0.5 m - chest range 0.90681 0.90684 load windows 121 motors True pass
+53774 end 791 first unsupported - chest below 0.5 m - chest range 0.90234 0.90236 load windows 121 motors True pass
+53775 end 843 first unsupported - chest below 0.5 m - chest range 0.90324 0.90326 load windows 121 motors True pass
+53776 end 794 first unsupported - chest below 0.5 m - chest range 0.90565 0.90568 load windows 121 motors True pass
+53777 end 796 first unsupported - chest below 0.5 m - chest range 0.91492 0.91495 load windows 121 motors True pass
+53778 end 779 first unsupported - chest below 0.5 m - chest range 0.91057 0.9106 load windows 121 motors True pass
+53779 end 820 first unsupported - chest below 0.5 m - chest range 0.90692 0.90695 load windows 121 motors True pass
+53780 end 760 first unsupported - chest below 0.5 m - chest range 0.89685 0.89686 load windows 121 motors True pass
+85031 end 813 first unsupported - chest below 0.5 m - chest range 0.90478 0.90481 load windows 121 motors True pass
+85032 end 790 first unsupported - chest below 0.5 m - chest range 0.91025 0.91028 load windows 121 motors True pass
+85033 end 721 first unsupported - chest below 0.5 m - chest range 0.90925 0.9093 load windows 121 motors True pass
+85034 end 819 first unsupported - chest below 0.5 m - chest range 0.90088 0.9009 load windows 121 motors True pass
+85035 end 842 first unsupported - chest below 0.5 m - chest range 0.89618 0.89619 load windows 121 motors True pass
+85036 end 771 first unsupported - chest below 0.5 m - chest range 0.91436 0.91439 load windows 121 motors True pass
+85037 end 813 first unsupported - chest below 0.5 m - chest range 0.89583 0.89583 load windows 121 motors True pass
+85038 end 807 first unsupported - chest below 0.5 m - chest range 0.91333 0.91336 load windows 121 motors True pass
+85039 end 776 first unsupported - chest below 0.5 m - chest range 0.90017 0.9002 load windows 121 motors True pass
+85040 end 757 first unsupported - chest below 0.5 m - chest range 0.91639 0.91642 load windows 121 motors True pass
+85041 end 818 first unsupported - chest below 0.5 m - chest range 0.91655 0.91658 load windows 121 motors True pass
+85042 end 812 first unsupported - chest below 0.5 m - chest range 0.91335 0.91337 load windows 121 motors True pass
+85043 end 860 first unsupported - chest below 0.5 m - chest range 0.91389 0.91391 load windows 121 motors True pass
+85044 end 813 first unsupported - chest below 0.5 m - chest range 0.89515 0.89517 load windows 121 motors True pass
+85045 end 834 first unsupported - chest below 0.5 m - chest range 0.9127 0.91273 load windows 121 motors True pass
+85046 end 805 first unsupported - chest below 0.5 m - chest range 0.92252 0.92255 load windows 121 motors True pass
+85047 end 819 first unsupported - chest below 0.5 m - chest range 0.89864 0.89865 load windows 121 motors True pass
+85048 end 803 first unsupported - chest below 0.5 m - chest range 0.90918 0.9092 load windows 121 motors True pass
+85049 end 791 first unsupported - chest below 0.5 m - chest range 0.89991 0.89992 load windows 121 motors True pass
+85050 end 775 first unsupported - chest below 0.5 m - chest range 0.90348 0.90351 load windows 121 motors True pass
+40 of 40 remained seated for 180 extra ticks, 39210 states and 24688 states from seek matched
+53761 at 793 load minima N 122.301 66.569 170.673 309.956 total error N 0.733 movement m/s 0.01777 lost 0 bad seconds 0
+53762 at 794 load minima N 108.468 80.504 197.688 287.709 total error N 0.425 movement m/s 0.01199 lost 0 bad seconds 0
+53763 at 776 load minima N 96.071 60.088 206.087 319.656 total error N 0.669 movement m/s 0.01647 lost 0 bad seconds 0
+53764 at 846 load minima N 58.225 47.95 274.512 302.922 total error N 0.388 movement m/s 0.01257 lost 0 bad seconds 0
+53765 at 809 load minima N 83.692 78.272 228.442 281.524 total error N 0.396 movement m/s 0.01343 lost 0 bad seconds 0
+53766 at 779 load minima N 102.438 77.448 198.509 287.951 total error N 0.681 movement m/s 0.01609 lost 0 bad seconds 0
+53767 at 808 load minima N 95.338 59.725 210.079 316.416 total error N 0.682 movement m/s 0.0182 lost 0 bad seconds 0
+53768 at 802 load minima N 84.295 46.362 207.198 335.153 total error N 0.65 movement m/s 0.01764 lost 0 bad seconds 0
+53769 at 794 load minima N 82.6 67.179 234.644 291.604 total error N 0.412 movement m/s 0.013 lost 0 bad seconds 0
+53770 at 817 load minima N 93.919 57.969 210.85 319.241 total error N 0.457 movement m/s 0.0132 lost 0 bad seconds 0
+53771 at 783 load minima N 75.97 60.584 240.37 302.011 total error N 0.37 movement m/s 0.01301 lost 0 bad seconds 0
+53772 at 733 load minima N 95.804 32.849 205.884 348.463 total error N 0.665 movement m/s 0.01569 lost 0 bad seconds 0
+53773 at 814 load minima N 91.987 56.712 208.72 321.843 total error N 0.725 movement m/s 0.02227 lost 0 bad seconds 0
+53774 at 791 load minima N 84.195 37.83 205.532 348.022 total error N 0.399 movement m/s 0.01433 lost 0 bad seconds 0
+53775 at 843 load minima N 110.97 46.054 164.757 334.019 total error N 0.459 movement m/s 0.01472 lost 0 bad seconds 0
+53776 at 794 load minima N 65.482 45.891 257.025 311.671 total error N 0.637 movement m/s 0.01732 lost 0 bad seconds 0
+53777 at 796 load minima N 93.744 56.48 206.539 321.994 total error N 0.582 movement m/s 0.014 lost 0 bad seconds 0
+53778 at 779 load minima N 98.303 62.319 206.66 314.704 total error N 0.633 movement m/s 0.01347 lost 0 bad seconds 0
+53779 at 820 load minima N 80.217 47.31 224.714 328.446 total error N 0.442 movement m/s 0.0131 lost 0 bad seconds 0
+53780 at 760 load minima N 99.664 14.695 186.612 375.497 total error N 0.345 movement m/s 0.01218 lost 0 bad seconds 0
+85031 at 813 load minima N 60.746 49.921 273.18 298.66 total error N 0.717 movement m/s 0.02144 lost 0 bad seconds 0
+85032 at 790 load minima N 96.75 66.145 183.91 329.441 total error N 0.454 movement m/s 0.01439 lost 0 bad seconds 0
+85033 at 721 load minima N 135.29 48.854 124.867 359.296 total error N 0.761 movement m/s 0.01999 lost 0 bad seconds 0
+85034 at 819 load minima N 60.766 37.634 249.333 327.863 total error N 0.377 movement m/s 0.01455 lost 0 bad seconds 0
+85035 at 842 load minima N 89.707 23.016 191.55 361.693 total error N 0.346 movement m/s 0.01331 lost 0 bad seconds 0
+85036 at 771 load minima N 95.978 50.386 193.989 335.946 total error N 0.636 movement m/s 0.01484 lost 0 bad seconds 0
+85037 at 813 load minima N 153.507 60.993 173.489 293.714 total error N 0.333 movement m/s 0.01196 lost 0 bad seconds 0
+85038 at 807 load minima N 99.241 64.661 202.869 311.65 total error N 0.685 movement m/s 0.01626 lost 0 bad seconds 0
+85039 at 776 load minima N 81.41 55.384 226.486 316.408 total error N 0.713 movement m/s 0.02194 lost 0 bad seconds 0
+85040 at 757 load minima N 85.572 56.524 221.275 307.511 total error N 0.663 movement m/s 0.01882 lost 0 bad seconds 0
+85041 at 818 load minima N 89.673 53.025 214.036 319.646 total error N 0.67 movement m/s 0.01498 lost 0 bad seconds 0
+85042 at 812 load minima N 105.855 70.294 184.043 318.025 total error N 0.415 movement m/s 0.01368 lost 0 bad seconds 0
+85043 at 860 load minima N 76.878 49.469 239.959 314.693 total error N 0.384 movement m/s 0.01157 lost 0 bad seconds 0
+85044 at 813 load minima N 128.855 85.152 203.717 259.535 total error N 0.585 movement m/s 0.01224 lost 0 bad seconds 0
+85045 at 834 load minima N 101.827 46.669 175.628 340.905 total error N 0.402 movement m/s 0.01409 lost 0 bad seconds 0
+85046 at 805 load minima N 118.8 54.558 161.83 329.816 total error N 0.659 movement m/s 0.01334 lost 0 bad seconds 0
+85047 at 819 load minima N 59.117 40.996 268.692 313.498 total error N 0.371 movement m/s 0.01376 lost 0 bad seconds 0
+85048 at 803 load minima N 82.039 69.992 241.391 288.289 total error N 0.437 movement m/s 0.01409 lost 0 bad seconds 0
+85049 at 791 load minima N 60.248 46.845 271.328 304.073 total error N 0.38 movement m/s 0.01351 lost 0 bad seconds 0
+85050 at 775 load minima N 79.371 64.075 242.645 290.681 total error N 0.693 movement m/s 0.01974 lost 0 bad seconds 0
+40 of 40 held on 180 extra ticks, 39210 states, 7240 rolling seconds
+timeline replay 1520 ticks in 3045.875 ms
+timeline replay 1518 ticks in 3208.664 ms
+timeline replay 1503 ticks in 3218.215 ms
+timeline replay 1574 ticks in 3734.532 ms
+timeline replay 1538 ticks in 3972.841 ms
+timeline replay 1509 ticks in 4149.673 ms
+timeline replay 1539 ticks in 3248.218 ms
+timeline replay 1534 ticks in 3154.895 ms
+timeline replay 1527 ticks in 3255.298 ms
+timeline replay 1551 ticks in 4253.640 ms
+timeline replay 1518 ticks in 4213.455 ms
+timeline replay 1469 ticks in 3824.780 ms
+timeline replay 1529 ticks in 2751.207 ms
+timeline replay 1551 ticks in 3129.583 ms
+timeline replay 1582 ticks in 3289.936 ms
+timeline replay 1534 ticks in 3125.057 ms
+timeline replay 1537 ticks in 3214.817 ms
+timeline replay 1521 ticks in 2979.938 ms
+timeline replay 1563 ticks in 2288.255 ms
+timeline replay 1504 ticks in 2272.727 ms
+timeline replay 2074 ticks in 2929.632 ms
+timeline replay 2052 ticks in 3107.489 ms
+timeline replay 1984 ticks in 2923.524 ms
+timeline replay 2083 ticks in 2969.463 ms
+timeline replay 2037 ticks in 2696.780 ms
+timeline replay 2107 ticks in 2860.251 ms
+timeline replay 2080 ticks in 2713.244 ms
+timeline replay 2075 ticks in 2696.673 ms
+timeline replay 2045 ticks in 2677.783 ms
+timeline replay 2027 ticks in 2711.877 ms
+timeline replay 2089 ticks in 2736.212 ms
+timeline replay 2084 ticks in 2826.107 ms
+timeline replay 2133 ticks in 2748.027 ms
+timeline replay 2087 ticks in 2777.394 ms
+timeline replay 2109 ticks in 2903.250 ms
+timeline replay 2081 ticks in 2808.301 ms
+timeline replay 2096 ticks in 3366.658 ms
+timeline replay 2081 ticks in 3842.271 ms
+timeline replay 2070 ticks in 4240.560 ms
+timeline replay 2055 ticks in 4628.047 ms
+40 late seeks, 31940 matching states
+53761 at 793 load minima N 102.043 66.569 170.673 303.914 total error N 0.733 movement m/s 0.01777 lost 0 bad seconds 0
+53762 at 794 load minima N 102.316 78.064 197.688 287.709 total error N 0.425 movement m/s 0.01199 lost 0 bad seconds 0
+53763 at 776 load minima N 91.939 60.088 194.657 319.656 total error N 0.669 movement m/s 0.01647 lost 0 bad seconds 0
+53764 at 846 load minima N 49.195 47.95 270.641 302.922 total error N 0.388 movement m/s 0.01257 lost 0 bad seconds 0
+53765 at 809 load minima N 76.275 78.272 228.442 274.268 total error N 0.396 movement m/s 0.01343 lost 0 bad seconds 0
+53766 at 779 load minima N 90.591 75.904 198.509 281.348 total error N 0.681 movement m/s 0.01609 lost 0 bad seconds 0
+53767 at 808 load minima N 85.473 59.725 200.804 316.416 total error N 0.682 movement m/s 0.0182 lost 0 bad seconds 0
+53768 at 802 load minima N 84.295 46.362 206.471 335.153 total error N 0.65 movement m/s 0.01764 lost 0 bad seconds 0
+53769 at 794 load minima N 74.606 67.179 234.644 287.068 total error N 0.412 movement m/s 0.013 lost 0 bad seconds 0
+53770 at 817 load minima N 86.237 57.969 196.961 319.241 total error N 0.457 movement m/s 0.0132 lost 0 bad seconds 0
+53771 at 783 load minima N 70.974 59.82 235.837 302.011 total error N 0.37 movement m/s 0.01301 lost 0 bad seconds 0
+53772 at 733 load minima N 95.804 32.849 205.88 339.332 total error N 0.665 movement m/s 0.01569 lost 0 bad seconds 0
+53773 at 814 load minima N 84.598 56.712 204.012 321.843 total error N 0.725 movement m/s 0.02227 lost 0 bad seconds 0
+53774 at 791 load minima N 70.55 37.83 205.532 344.299 total error N 0.399 movement m/s 0.01433 lost 0 bad seconds 0
+53775 at 843 load minima N 95.997 46.054 164.757 332.565 total error N 0.459 movement m/s 0.01472 lost 0 bad seconds 0
+53776 at 794 load minima N 64.573 45.891 256.001 307.49 total error N 0.637 movement m/s 0.01732 lost 0 bad seconds 0
+53777 at 796 load minima N 88.705 56.48 192.312 321.994 total error N 0.582 movement m/s 0.014 lost 0 bad seconds 0
+53778 at 779 load minima N 88.582 62.319 202.665 314.704 total error N 0.633 movement m/s 0.01347 lost 0 bad seconds 0
+53779 at 820 load minima N 68.893 47.31 221.39 326.006 total error N 0.442 movement m/s 0.0131 lost 0 bad seconds 0
+53780 at 760 load minima N 99.664 14.695 186.612 345.834 total error N 0.345 movement m/s 0.01218 lost 0 bad seconds 0
+85031 at 813 load minima N 59.41 49.921 273.18 293.693 total error N 0.717 movement m/s 0.02144 lost 0 bad seconds 0
+85032 at 790 load minima N 90.132 66.145 183.91 329.441 total error N 0.454 movement m/s 0.01439 lost 0 bad seconds 0
+85033 at 721 load minima N 116.884 45.369 124.867 359.296 total error N 0.761 movement m/s 0.01999 lost 0 bad seconds 0
+85034 at 819 load minima N 56.32 37.634 249.333 327.863 total error N 0.377 movement m/s 0.01455 lost 0 bad seconds 0
+85035 at 842 load minima N 89.707 23.016 178.561 341.497 total error N 0.346 movement m/s 0.01331 lost 0 bad seconds 0
+85036 at 771 load minima N 87.656 50.386 193.924 332.363 total error N 0.636 movement m/s 0.01484 lost 0 bad seconds 0
+85037 at 813 load minima N 130.878 59.302 173.489 293.714 total error N 0.333 movement m/s 0.01196 lost 0 bad seconds 0
+85038 at 807 load minima N 91.433 64.661 191.806 311.65 total error N 0.685 movement m/s 0.01626 lost 0 bad seconds 0
+85039 at 776 load minima N 78.851 55.384 223.143 316.408 total error N 0.713 movement m/s 0.02194 lost 0 bad seconds 0
+85040 at 757 load minima N 75.272 56.524 214.407 307.511 total error N 0.663 movement m/s 0.01882 lost 0 bad seconds 0
+85041 at 818 load minima N 83.862 52.707 203.334 319.646 total error N 0.67 movement m/s 0.01498 lost 0 bad seconds 0
+85042 at 812 load minima N 100.071 70.294 184.043 312.793 total error N 0.415 movement m/s 0.01368 lost 0 bad seconds 0
+85043 at 860 load minima N 70.473 49.469 235.434 314.693 total error N 0.384 movement m/s 0.01157 lost 0 bad seconds 0
+85044 at 813 load minima N 122.379 84.889 201.878 259.535 total error N 0.585 movement m/s 0.01224 lost 0 bad seconds 0
+85045 at 834 load minima N 84.12 46.669 175.628 331.816 total error N 0.402 movement m/s 0.01409 lost 0 bad seconds 0
+85046 at 805 load minima N 98.921 54.558 161.83 322.779 total error N 0.659 movement m/s 0.01334 lost 0 bad seconds 0
+85047 at 819 load minima N 59.117 40.996 266.993 304.088 total error N 0.371 movement m/s 0.01376 lost 0 bad seconds 0
+85048 at 803 load minima N 75.905 69.992 241.391 285.14 total error N 0.437 movement m/s 0.01409 lost 0 bad seconds 0
+85049 at 791 load minima N 54.192 46.845 271.328 297.82 total error N 0.38 movement m/s 0.01351 lost 0 bad seconds 0
+85050 at 775 load minima N 65.97 64.075 242.645 287.071 total error N 0.693 movement m/s 0.01974 lost 0 bad seconds 0
+40 of 40 held on 1800 extra ticks, 104010 states, 72040 rolling seconds
+timeline replay 342 ticks in 683.959 ms
+timeline replay 471 ticks in 975.101 ms
+timeline replay 290 ticks in 519.445 ms
+timeline replay 386 ticks in 583.800 ms
+timeline replay 431 ticks in 636.740 ms
+timeline replay 271 ticks in 408.896 ms
+timeline replay 346 ticks in 522.868 ms
+timeline replay 418 ticks in 667.161 ms
+timeline replay 329 ticks in 444.627 ms
+timeline replay 337 ticks in 426.621 ms
+timeline replay 413 ticks in 525.752 ms
+timeline replay 296 ticks in 368.628 ms
+timeline replay 377 ticks in 477.892 ms
+timeline replay 426 ticks in 524.615 ms
+timeline replay 284 ticks in 376.650 ms
+timeline replay 355 ticks in 449.632 ms
+timeline replay 457 ticks in 527.731 ms
+timeline replay 285 ticks in 345.816 ms
+timeline replay 349 ticks in 441.005 ms
+timeline replay 445 ticks in 504.294 ms
+pass seed=94321 states=1318 seeks=976 windows=556 nod_rad=0.2555429 head_change_rad=0.2633992 glove_lift_m=0.2762512 peak_speed_mps=0.0329076 anchor_mm=0.0884871 torque_fraction=0.9899999 joint_rad=0.0
+pass seed=94322 states=1414 seeks=943 windows=563 nod_rad=0.1760489 head_change_rad=0.1814219 glove_lift_m=0.3077674 peak_speed_mps=0.035018 anchor_mm=0.1403484 torque_fraction=0.9899993 joint_rad=0.0
+pass seed=94323 states=1325 seeks=1035 windows=554 nod_rad=0.2161907 head_change_rad=0.2227422 glove_lift_m=0.2913366 peak_speed_mps=0.0334012 anchor_mm=0.1210796 torque_fraction=0.9900001 joint_rad=0.0
+pass seed=94324 states=1439 seeks=1053 windows=565 nod_rad=0.1574865 head_change_rad=0.1622423 glove_lift_m=0.2676991 peak_speed_mps=0.0333591 anchor_mm=0.1164239 torque_fraction=0.9899992 joint_rad=0.0
+pass seed=94325 states=1338 seeks=907 windows=550 nod_rad=0.2093406 head_change_rad=0.2157279 glove_lift_m=0.2757298 peak_speed_mps=0.0358246 anchor_mm=0.0733251 torque_fraction=0.9900001 joint_rad=0.0
+pass seed=94326 states=1372 seeks=1101 windows=584 nod_rad=0.1580478 head_change_rad=0.1629845 glove_lift_m=0.3155288 peak_speed_mps=0.0359824 anchor_mm=0.0917894 torque_fraction=0.9899994 joint_rad=0.0
+pass seed=94327 states=1319 seeks=973 windows=560 nod_rad=0.2008178 head_change_rad=0.2070287 glove_lift_m=0.3290844 peak_speed_mps=0.0353732 anchor_mm=0.1309371 torque_fraction=0.9900001 joint_rad=0.0
+pass seed=94328 states=1362 seeks=944 windows=574 nod_rad=0.1514818 head_change_rad=0.1561735 glove_lift_m=0.2855974 peak_speed_mps=0.0367174 anchor_mm=0.1140026 torque_fraction=0.9899993 joint_rad=0.0
+pass seed=94329 states=1399 seeks=1070 windows=562 nod_rad=0.1829378 head_change_rad=0.188455 glove_lift_m=0.2760604 peak_speed_mps=0.0350467 anchor_mm=0.071579 torque_fraction=0.9900001 joint_rad=0.0
+pass seed=94330 states=1343 seeks=1006 windows=548 nod_rad=0.1647881 head_change_rad=0.1696964 glove_lift_m=0.2977149 peak_speed_mps=0.0326974 anchor_mm=0.094452 torque_fraction=0.9900001 joint_rad=0.0
+pass seed=94331 states=1320 seeks=907 windows=559 nod_rad=0.219918 head_change_rad=0.2266099 glove_lift_m=0.2694109 peak_speed_mps=0.0348509 anchor_mm=0.1086786 torque_fraction=0.9900001 joint_rad=0.0
+pass seed=94332 states=1329 seeks=1033 windows=564 nod_rad=0.1782992 head_change_rad=0.1837087 glove_lift_m=0.2968851 peak_speed_mps=0.0346528 anchor_mm=0.1312825 torque_fraction=0.9900001 joint_rad=0.0
+pass seed=94333 states=1395 seeks=1018 windows=567 nod_rad=0.1629716 head_change_rad=0.1679772 glove_lift_m=0.2974854 peak_speed_mps=0.0349135 anchor_mm=0.1405313 torque_fraction=0.9899995 joint_rad=0.0
+pass seed=94334 states=1399 seeks=973 windows=564 nod_rad=0.1968605 head_change_rad=0.2029686 glove_lift_m=0.3256069 peak_speed_mps=0.0352388 anchor_mm=0.0961381 torque_fraction=0.9899992 joint_rad=0.0
+pass seed=94335 states=1346 seeks=1062 windows=553 nod_rad=0.2086377 head_change_rad=0.2150166 glove_lift_m=0.3123958 peak_speed_mps=0.0324884 anchor_mm=0.08525 torque_fraction=0.9899994 joint_rad=0.0
+pass seed=94336 states=1338 seeks=983 windows=558 nod_rad=0.1808267 head_change_rad=0.1863741 glove_lift_m=0.2779373 peak_speed_mps=0.0358182 anchor_mm=0.1255984 torque_fraction=0.9899993 joint_rad=0.0
+pass seed=94337 states=1348 seeks=891 windows=552 nod_rad=0.1976928 head_change_rad=0.2038146 glove_lift_m=0.2966465 peak_speed_mps=0.0355161 anchor_mm=0.1406825 torque_fraction=0.9899989 joint_rad=0.0
+pass seed=94338 states=1370 seeks=1085 windows=574 nod_rad=0.2245713 head_change_rad=0.2315004 glove_lift_m=0.3326426 peak_speed_mps=0.0342024 anchor_mm=0.1022671 torque_fraction=0.9900001 joint_rad=0.0
+pass seed=94339 states=1395 seeks=1046 windows=581 nod_rad=0.1657418 head_change_rad=0.1709709 glove_lift_m=0.3189402 peak_speed_mps=0.03426 anchor_mm=0.0808097 torque_fraction=0.9899995 joint_rad=0.0
+pass seed=94340 states=1368 seeks=923 windows=547 nod_rad=0.2124669 head_change_rad=0.2188685 glove_lift_m=0.3281029 peak_speed_mps=0.0339431 anchor_mm=0.1525843 torque_fraction=0.9900001 joint_rad=0.0
+20 of 20 remained seated through the second point
+states 27237
+seeks 19929
+windows 11235
+nod_rad 0.1514818 0.2555429
+head_change_rad 0.1561735 0.2633992
+glove_lift_m 0.2676991 0.3326426
+peak_speed_mps 0.0324884 0.0367174
+anchor_mm 0.071579 0.1525843
+torque_fraction 0.9899989 0.9900001
+joint_rad 0.0 0.0

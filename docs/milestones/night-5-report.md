@@ -1087,3 +1087,37 @@ hangs interrupted by name, 40/40 clean neighbours. A genuine load
 loop hit 2,000.069 ms and recovered. [27/27 serial rules](night-5/round-4/critique/serial.txt)
 and [20/20 local direction trials](night-5/round-4/critique/direction.txt)
 passed. A long host stall can still fail a cue.
+
+**B4 is the critic's weakest claim.** [The extended check](night-5/round-4/critique/)
+confirmed the appearance measurements and every fitted box hash.
+*What about a harder landing?* `drops.py` failed. 77/80 single
+and 591/600 grouped landings held the original rest limits. A rope
+really moved. One snowshoe reported motion for at least eight seconds
+with a constant pose and hash. Both failures are filed with the red
+test. The kit's appearance and fit stand. The goggles and binoculars
+need more distinct shapes. The cheese looks woven.
+
+**C4 on a busy machine.** *Are those just the best camera angles?*
+The [new route](night-5/round-4/critique/course.txt) changed all
+600 pictures and passed at 112.971 fps. Every one of 3,120 crown
+checks passed. I got 49 late frames and a failed p95 while running
+other tests concurrently, then zero late in 1,200 frames after
+they finished. All 1,800 image and state digests matched. Short
+captures including startup exceeded 40 ms per picture.
+
+**D3.** *Can I reuse the standing wave on the seat?* [Watch the
+worst remaining case](night-5/films/wave-seated.mp4), 432/432 states
+matched. [Five results](night-5/round-4/critique/README.md)
+including the original were 20, 29, 39, 46, 56 of 60. All 20 seated
+points and quiet controls now hold. Neither boot breaks contact on
+any wave, but 4/20 still unload foot 32. The extra test stays
+failed. The [original performances](night-5/round-4/critique/controls.txt),
+40 long holds and 20 separately authored seated gestures all passed
+again. [0108](../decisions/0108-seated.md), provisional, chosen
+unattended. Undo by restoring the direct hinge sample in Signal.
+No new dependency, generator job or director action.
+
+**E3.** The critic [replayed](night-5/round-4/critique/witness.txt)
+all 8,822 Linux states and rejected both older Windows logs as
+proof of their file contents. The Linux runner for `8bae425` passed
+22/22. Windows is still building the matching receipt.

@@ -43,7 +43,8 @@ torque limits, physical character, judges and engine are unchanged.
   and 19,929 from seek. All [11,235 rolling seconds](observed.txt)
   passed. The largest anchor separation was 0.153 mm against a 5 mm
   limit. The [tested sources](version1.sha) can be checked with
-  `sha256sum -c`.
+  `sha256sum -c` at `09c3192`. The [subsequent adjustment](../critique/)
+  affects the two standing gestures when played from the bench.
 
 ## What to watch
 

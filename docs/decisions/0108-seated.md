@@ -40,3 +40,18 @@ loads as well as replay hashes. The original film cut hid a fall in
 Undo by reverting the seated wrapper in Signal and removing
 its declared values from the fixture builder and world. The
 timeline and model loader are unchanged. No new dependency.
+
+
+## Playing an existing standing gesture from the seat
+
+In Signal, `wave` and `point` start with the hands hanging. Cutting to
+that first key gives the body a shove from its own shoulders.
+Reuse the excursion of the tracks around the remembered arm goals.
+As the elbow flexes, rotate the shoulder a little in the other
+direction. This is a rule for these two performances. A new clip
+authored for the bench can still request absolute angles, including
+zero. Compare [release and support](../milestones/night-5/round-4/critique/)
+on all three tracks. Four waves still unload one boot briefly.
+
+To undo this adjustment, forward the hinge sample directly in
+`onBench`, as at `09c3192`. Leave the stored goals intact.

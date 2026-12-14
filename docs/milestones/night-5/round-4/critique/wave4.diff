@@ -1,0 +1,29 @@
+--- a/scenes/body/signal/rules/perform.ts
++++ b/scenes/body/signal/rules/perform.ts
+@@ -37 +37,25 @@
+-      w.motor(id, clipHinge(p,id,idle), speed);
++      const raw = clipHinge(p,id,idle);
++      if (drives(id)===1 && (p.held("stage_clip_wave") || p.held("stage_clip_point"))) {
++        // Start a standing gesture over the knees. Derive a smooth
++        // rise from the upper arm channel and use the elbow excursion
++        // for the wave. Counter the rotating forearm at the shoulder.
++        const raised = -clipHinge(p,63,0);
++        const flexion = -clipHinge(p,64,-.23)-.23;
++        if (p.held("stage_clip_wave")) {
++          const lift = .19*cap(raised/.23,0,1)
++             +.38*cap((raised-.23)/1.07,0,1)
++             +.43*cap((raised-1.30)/.82,0,1);
++          const extension = lift*lift*(3-2*lift);
++          const flick = (flexion-.79)*ease((raised-1.5)/.61);
++          if (id===63) return w.motor(id,idle - 1.00*extension + .435*flick,speed);
++          if (id===64) return w.motor(id,idle - .926*extension - 1.19*flick,speed);
++          if (id===41) return w.motor(id,mix(idle,raw,extension*.12),speed);
++        } else {
++          const reach = cap(raised/1.60,0,1);
++          const weight = reach*reach*(3-2*reach);
++          if (id===63) return w.motor(id,idle - .386*raised,speed);
++          if (id===64) return w.motor(id,mix(idle,raw,weight),speed);
++          if (id===41) return w.motor(id,mix(idle,raw,weight*.25),speed);
++        }
++      }
++      w.motor(id,raw,speed);

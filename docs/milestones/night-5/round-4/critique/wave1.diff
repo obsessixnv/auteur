@@ -1,0 +1,19 @@
+--- a/scenes/body/signal/rules/perform.ts
++++ b/scenes/body/signal/rules/perform.ts
+@@ -37 +37,15 @@
+-      w.motor(id, clipHinge(p,id,idle), speed);
++      const raw = clipHinge(p,id,idle);
++      if (drives(id)===1 && (p.held("stage_clip_wave") || p.held("stage_clip_point"))) {
++        // These two gestures start and finish with the arm hanging.
++        // On the bench start with the hands out over the knees instead.
++        // Use the standing track's excursion relative to the hanging arm.
++        const wave = p.held("stage_clip_wave");
++        if (id===63) return w.motor(id,idle + raw*(wave?.572:.38),speed);
++        if (id===64) {
++          const elevation = Math.abs(clipHinge(p,63,0));
++          const target = wave ? idle + (raw+.23)*.60 :
++            raw + (idle+.23)*(1-ease(elevation/1.49));
++          return w.motor(id,target,speed);
++        }
++      }
++      w.motor(id,raw,speed);

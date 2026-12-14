@@ -1,0 +1,8 @@
+60 grouped fixtures; 60 identical to critic
+26 grouped traces not overwritten by critic single runs; 26 identical to critic
+rope 99929 unchanging from 164 different rest states 45
+Maximum translation from t120 0.0038378964603673223 m. Final speed 2.557802814890209e-05 m/s. Final spin 0.00015016291695465263 rad/s.
+snowshoe 99916 unchanging from 152 different rest states 33
+Maximum translation from t120 0.00041069849211431444 m. Final speed 2.89600111911485e-06 m/s. Final spin 1.6898284574546185e-05 rad/s.
+snowshoe 99928 unchanging from 57 different rest states 1
+Maximum translation from t120 0.0 m. Final speed 0.026003917237011797 m/s. Final spin 0.14433311219578787 rad/s.

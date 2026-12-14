@@ -1,0 +1,26 @@
+--- a/scenes/body/signal/rules/perform.ts
++++ b/scenes/body/signal/rules/perform.ts
+@@ -37 +37,22 @@
+-      w.motor(id, clipHinge(p,id,idle), speed);
++      const raw = clipHinge(p,id,idle);
++      if (drives(id)===1 && (p.held("stage_clip_wave") || p.held("stage_clip_point"))) {
++        // Retarget the vertical excursion around the seated arms.
++        const wave = p.held("stage_clip_wave");
++        const raised = -clipHinge(p,63,0);
++        const flexion = -clipHinge(p,64,-.23)-.23;
++        if (wave) {
++          // Counter the moving forearm at the shoulder. Both links are
++          // massive, so moving them forward together rocks the whole body.
++          const reach = cap((raised-.18)/2.02,0,1);
++          const extension = ease(reach);
++          const flick = (flexion-.79)*ease((reach-.51)/.4);
++          if (id===63) return w.motor(id,idle - 1.28*extension + .34*flick,speed);
++          if (id===64) return w.motor(id,idle - .50*extension - 1.06*flick,speed);
++          if (id===41) return w.motor(id,mix(idle,raw,extension*.25),speed);
++        } else {
++          const weight = ease((raised-.12)/1.44);
++          if (id===63) return w.motor(id,idle - .38*raised*ease(raised/.6),speed);
++          if (id===64 || id===41) return w.motor(id,mix(idle,raw,weight),speed);
++        }
++      }
++      w.motor(id,raw,speed);

@@ -1044,7 +1044,13 @@ The game remembers its seated requests while both thighs are on
 the bench. Later arm or head tracks replace their own requests
 temporarily. A new leg track replaces the seated instruction.
 Start it from the previous goals. Switching straight to standing
-can launch the actor backwards. See [the seated example](decisions/0108-seated.md).
+can launch the actor backwards.
+
+Author seated gestures from the seated hand positions when possible.
+Signal also adapts the two standing clips named `wave` and `point`
+around the saved arm angles. Other tracks keep their own targets.
+Reusing the standing wave can briefly unload a boot even while it
+looks planted. See [the seated example](decisions/0108-seated.md).
 
 ### Letting a player answer
 

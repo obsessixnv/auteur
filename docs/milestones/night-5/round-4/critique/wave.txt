@@ -1,0 +1,23 @@
+98431-wave 40 893 973 consecutive 18 seat 0 maxgap (0.026973683, '924', 32, '0')
+98432-wave 28 929 1008 consecutive 11 seat 0 maxgap (0.014450248, '1002', 32, '0')
+98433-wave 38 939 1018 consecutive 18 seat 0 maxgap (0.02855796, '971', 22, '0')
+98434-wave 38 884 966 consecutive 14 seat 0 maxgap (0.023982909, '915', 32, '0')
+98435-wave 36 878 956 consecutive 18 seat 0 maxgap (0.028370943, '909', 22, '0')
+98436-wave 25 884 962 consecutive 12 seat 0 maxgap (0.014650937, '955', 32, '0')
+98437-wave 40 932 1013 consecutive 17 seat 0 maxgap (0.026975203, '964', 32, '0')
+98438-wave 43 977 1060 consecutive 17 seat 0 maxgap (0.024494756, '1010', 32, '0')
+98439-wave 38 950 1028 consecutive 19 seat 0 maxgap (0.032777417, '982', 32, '0')
+98440-wave 42 957 1040 consecutive 17 seat 0 maxgap (0.02424283, '990', 32, '0')
+98441-wave 39 949 1033 consecutive 16 seat 0 maxgap (0.017440233, '1024', 32, '0')
+98442-wave 43 914 998 consecutive 16 seat 0 maxgap (0.022982296, '946', 32, '0')
+98443-wave 21 945 1019 consecutive 10 seat 0 maxgap (0.014510151, '975', 32, '0')
+98444-wave 15 923 973 consecutive 11 seat 0 maxgap (0.016436037, '929', 22, '0')
+98445-wave 9 927 935 consecutive 9 seat 0 maxgap (0.013474155, '930', 32, '0')
+98446-wave 27 871 949 consecutive 10 seat 0 maxgap (0.014250588, '900', 32, '0')
+98447-wave 37 911 993 consecutive 15 seat 0 maxgap (0.018023703, '941', 32, '0')
+98448-wave 38 888 968 consecutive 16 seat 0 maxgap (0.028707985, '919', 32, '0')
+98449-wave 36 979 1056 consecutive 19 seat 0 maxgap (0.034167472, '1011', 32, '0')
+98450-wave 6 928 933 consecutive 6 seat 0 maxgap (0.011783812, '931', 32, '0')
+hold 20 0 0 0.0 0
+wave 20 20 0 0.034167472 19
+point 20 0 0 0.0016245246 0
