@@ -16,7 +16,7 @@ import subprocess
 
 
 ROOT = Path("scenes/body/summit/shove")
-OUT = Path("target/night5-codex/summit/shove/trial")
+OUT = Path(os.environ.get("SHOVE_OUT","target/night5-codex/summit/shove/trial"))
 SEEDS = range(64121, 64141)
 RIG = (10, 11, 12, 20, 21, 22, 23, 24, 30, 31, 32, 33, 34)
 
@@ -77,7 +77,7 @@ def probe(batch):
     env.pop("EARLY", None)
     path = OUT / f"probe-{batch[0].seed}.txt"
     with path.open("w") as stream:
-        subprocess.run(["target/debug/examples/summit", ROOT], input="".join(commands),
+        subprocess.run([os.environ.get("PROBE","target/debug/examples/summit"), ROOT], input="".join(commands),
                        stdout=stream, text=True, env=env, check=True, timeout=90)
     data = [({}, {}) for _ in commands]
     with path.open() as stream:
@@ -99,7 +99,7 @@ def replay(c):
     # of the chest and hip through the entire last second.
     commands = "status\n" + "step 1\n"*(c.ticks-60) + "body 10\nbody 12\n"
     commands += "step 1\nbody 10\nbody 12\n"*60 + "quit\n"
-    result = subprocess.run(["target/debug/eng", "live", c.folder / "game.world",
+    result = subprocess.run([os.environ.get("ENG","target/debug/eng"), "live", c.folder / "game.world",
                              "--rules", ROOT / "rules", "--inputs", c.folder / "play.log"],
                             input=commands, capture_output=True, text=True, check=True, timeout=90)
     if "error " in result.stdout:
@@ -113,15 +113,14 @@ def replay(c):
     origins = []
     drift = peak = 0.
     for i, (p, v) in zip(range(122), pairs, strict=True):
-        x, _, z = json.loads(p)
-        vx, _, vz = json.loads(v)
-        if not all(map(math.isfinite, (x, z, vx, vz))):
+        x, y, z = json.loads(p)
+        vx, vy, vz = json.loads(v)
+        if not all(map(math.isfinite, (x, y, z, vx, vy, vz))):
             raise ValueError(f"{c.seed} nonfinite stop reading")
         if i < 2:
-            origins.append((x, z))
-        else:
-            drift = max(drift, math.dist((x, z), origins[i % 2]))
-            peak = max(peak, math.hypot(vx, vz))
+            origins.append((x, y, z))
+        drift = max(drift, math.dist((x, y, z), origins[i % 2]))
+        peak = max(peak, math.hypot(vx, vy, vz))
     return f"{digest:016x}", drift, peak
 
 
@@ -171,8 +170,8 @@ def check(c, runs, replayed):
                     or max(row["lsole"], row["rsole"]) > .01):
                 errors.append(name+" stop")
                 break
-            for x, z in (("px", "pz"), ("chest_x", "chest_z")):
-                if math.hypot(rest[x]-row[x], rest[z]-row[z]) >= .05:
+            for x, y, z in (("px", "py", "pz"), ("chest_x", "chest_y", "chest_z")):
+                if math.hypot(rest[x]-row[x], rest[y]-row[y], rest[z]-row[z]) >= .05:
                     errors.append(name+" drift")
                     break
     if max(abs(r["pz"]-idle[1]["pz"]) for r in idle.values()) >= .05:

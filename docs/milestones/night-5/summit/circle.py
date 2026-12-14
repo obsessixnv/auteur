@@ -47,6 +47,8 @@ def aim(trial):
     demand(direction and pressure==1,"missing diagonal")
     (folder/"play.log").write_text("".join(out))
     (folder/"straight.log").write_text("".join(s for s in out if "steer" not in s))
+    if trial.name=="traverse":
+        (folder/"stand.log").write_text("".join(s for s in out if "jump" not in s))
     print("stick",seed,direction*x,y,"mapped",direction*steer,throttle)
     return trial
 

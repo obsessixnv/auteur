@@ -530,3 +530,35 @@ both flights across 8,066 ticks. [0097](../decisions/0097-summit.md)
 remains provisional, chosen unattended. Remove the takeoff check
 to undo. No physical gamepad or director action. These partial
 trajectories cannot earn the rung.
+
+**A2, first trial in this round.** *Are the jumps and walking
+recoveries still quiet if the vertical motion counts?* Across
+[20 original](night-5/round-3/exam/v1/gap.txt) and [21 extra
+starts](night-5/round-3/exam/v1/gap-fresh.txt), every jump held.
+The highest speed in the stop test was 0.14890 m/s with a limit of
+0.15. [Twenty pairs](night-5/round-3/exam/v1/twice.txt) held on the
+same body. The second unsupported crossing covered 39.2–44.9 cm.
+
+```text
+gap held 20 of 20 misses [] states in matching traces 6332
+gap held 21 of 21 misses [] states in matching traces 6548
+20 of 20 misses []
+```
+
+[Twenty](night-5/round-3/exam/v1/shove.txt) plus [twenty more](night-5/round-3/exam/v1/shove-fresh.txt)
+walkers recovered after two pushes in opposite directions.
+[Twenty independent live replays](night-5/round-3/exam/v1/impulse.txt)
+also held, checking 16,670 states. Chest and pelvis stayed within
+0.11570 m/s and 4.25 cm at rest in those live trials.
+
+```text
+shove held 20 of 20 misses [] states in matching traces 16675
+shove held 20 of 20 misses [] states in matching traces 16810
+20/20 loaded, clean and idle comparisons with independent replay
+```
+
+[Jump](night-5/films/jump.mp4) and [recovery](night-5/films/balance.mp4)
+are the previous films. The added measurements do not affect movement.
+[0097](../decisions/0097-summit.md), provisional, chosen unattended.
+Load helm to undo. No director action. Running and climbing are
+still under test.

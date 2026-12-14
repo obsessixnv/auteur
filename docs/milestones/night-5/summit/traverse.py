@@ -58,6 +58,12 @@ def course(folder,seed,pad=False):
 
 
 def check(c,observed,replay,stand,land,straight):
+    actions=(c.path/"play.log").read_text().splitlines()
+    for name,key,keep in [("stand","jump",False),("land","jump",True)]:
+        paired=(c.path/(name+".log")).read_text().splitlines()
+        demand(paired==[s for s in actions if (key in s)==keep],name+" inputs differ")
+    forward=[s for s in actions if not any(w in s for w in ["left","right","steer"])]
+    demand(forward==(c.path/"straight.log").read_text().splitlines(),"straight inputs differ")
     fields = parse((c.path/"game.world").read_text())
     boards = [board(fields,i) for i in range(1,6)]
     demand(.30 <= boards[1].start-boards[0].end < .301 and
