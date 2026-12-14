@@ -7,6 +7,7 @@ import sys
 
 from . import evidence, scene, toolkit, tuning
 from .alignment import align
+from .alternatives import alternatives
 from .assets import audit
 from .delivery import verify
 from .index import Index
@@ -39,6 +40,8 @@ TOOLS = {
     "parameters": ("List game-defined balance panels, settings, cases and replay costs.", (), ()),
     "tune": ("Replay the game at each declared setting on independent copies.", ("key",), ("jobs",)),
     "timeline": ("Inspect cue and shot times declared by one stage.", (), ("stage",)),
+    "alternatives": ("Rehearse combinations of replies with a common destination at comma-separated answer numbers.",
+                     ("case","answers"),("jobs",)),
     "branches": ("Measure accepted dialogue replies across cases. Unseen choices first.",
                  (), ("cases","stage","limit","minimum")),
     "moment": ("Inspect actual body poses, contacts and camera on one replay picture.",
@@ -91,6 +94,8 @@ def operate(path, action, **args):
         return tuning.tune(project,**args)
     if action == "timeline":
         return scene.timeline(project,**args)
+    if action == "alternatives":
+        return alternatives(project,**args)
     if action == "branches":
         return branches(project,**args)
     if action == "moment":
@@ -171,11 +176,12 @@ def parser():
     for action, (desc, required, optional) in TOOLS.items():
         sub = command(action,desc)
         for key in required+optional:
-            required_flag = (action=="moment" and key=="at") or (action=="sweep" and key in ("start","end")) or (action=="align" and key in ("event","values"))
+            required_flag = key in {"alternatives":("answers",), "moment":("at",),
+                                    "sweep":("start","end"), "align":("event","values")}.get(action,())
             flag = key in optional or key == "case" or required_flag
             sub.add_argument("--"+key.replace("_","-") if flag else key,
                              type=int if key in NUMBERS else str,**({"required":True} if required_flag else {}))
-        if action=="sweep":
+        if action in ("sweep","alternatives"):
             sub.add_argument("--out",type=Path,help="Keep logs and report in a new directory outside the game")
     panel = command("panel","Measure a game setting and export a local balance panel")
     panel.add_argument("key")
@@ -288,8 +294,9 @@ def execute(args):
         params = {k:getattr(args,k) for k in required+optional if getattr(args,k) is not None}
         if "case" in required and "case" not in params:
             params["case"] = next(iter(Project(path).cases), "")
-        if action=="sweep" and args.out is not None:
-            result = sweep(Project(path),out=args.out,**params)
+        if action in ("sweep","alternatives") and args.out is not None:
+            trial = sweep if action=="sweep" else alternatives
+            result = trial(Project(path),out=args.out,**params)
         else:
             result = operate(path,action,**params)
         print(json.dumps(result,indent=2))

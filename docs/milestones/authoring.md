@@ -159,3 +159,7 @@ In a copy of Line Twelve, changing the log from a horn to two high bells previou
 ### A dialogue editor for the director
 
 [Workflow](../../authoring/AGENT.md#revise-dialogue-offline). The two Line Twelve exports showed 13 and 8 exercised replies. Chromium followed the ledger branch, changed a clue and a speaker shared by three questions, exported both changes, reset and searched the conversation. Widths from 320 to 1,280 px fit. Applying on an experiment correctly moved the first textual difference to the speaker at picture 80 and left game hashes unchanged. Undo restored the exact bytes. Negative tests include duplicate and stale entries, unsupported characters, conflicting undo, hidden keys, extra lines and oversized captions.
+
+### Test combinations after coverage
+
+[Rehearsal](../../authoring/AGENT.md#rehearse-combinations-of-replies). Varying accepted answers 9, 10 and 11 of Line Twelve gave eight verified combinations. Four scored zero, two scored 100, one scored 250 and the control scored 300. Changing only the final answer first affected selection at picture 1,870 and changed the cue from chorus to solo at 1,871. On a modified game, a new rule returned the player to the wire on the Copper choice. The tool flagged the first unexpected answer at 10 and kept the Blue control. The MCP and CLI trials agreed on the alternative final hash.

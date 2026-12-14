@@ -156,3 +156,9 @@ For a balance edit, use `--baseline launch` in place of `--other slow`. This req
 Run `./game dialogue ../script.html --stage wire` in Line Twelve. Optionally add `--cases midnight` to see what the winning route misses. Follow a reply, inspect assignments, find shared captions and edit one or more strings. The preview follows the declared conversation. Gameplay can interrupt or redirect it. The recorded counts and first pictures describe the source at export.
 
 Export the edits, then run `./game apply ../wire-words.json --dry-run` and `./game apply ../wire-words.json`. Check with `./game compare opening --case midnight` if you saved an opening baseline. A visible text change appears in `first_presentation.dialogue_text`. Use the printed token with `./game undo TOKEN` to reverse an edit. A conflicting change to a targeted phrase, unsupported glyph, duplicate reply or overlong line blocks the transaction. Re-export after changes.
+
+## Rehearse combinations of replies
+
+In Line Twelve, run `./game alternatives --case midnight --answers 9,10,11 --jobs 2 --out ../routes`. Project MCP exposes `alternatives` without the output directory. Numbers count accepted answers starting at one. Use `trace --event answer` to locate them. Choose up to five decisions and 32 combinations. Each needs an OK press preceded by two ticks without navigation, click or OK. The trial adds one directional input immediately before confirmation. It varies only replies sharing a written destination, then checks every accepted answer and its timing against the requested route.
+
+A passing report means every requested route was observed. It may include wins and losses. A rule can interrupt a route even if the script lists the expected destination. Inspect `mismatch` before using its outcome. `first_state` can reflect a focus move one tick before the actual choice. The optional CLI folder contains every input log including the unchanged control.

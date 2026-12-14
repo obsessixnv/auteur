@@ -11,6 +11,42 @@ CLI=HERE.parents[1]/"auteur"
 
 
 class LineTwelve(unittest.TestCase):
+    def test_combinations(self):
+        with tempfile.TemporaryDirectory() as work:
+            folder=Path(work)/"Line Twelve"
+            subprocess.run([sys.executable,"-B",HERE/"make.py",folder],check=True)
+            out=Path(work)/"trials"
+            def run(args,*extra,case="midnight",status=0):
+                p=subprocess.run([CLI,"alternatives",folder,"--case",case,"--answers",args,*extra],
+                                 capture_output=True,text=True,timeout=140)
+                self.assertEqual(p.returncode,status,p.stderr+p.stdout[:900])
+                return json.loads(p.stdout) if p.stdout else None
+            report=run("9,10,11","--out",out)
+            self.assertEqual(report,json.loads((out/"report.json").read_text()))
+            rows=report["trials"]
+            self.assertEqual([r["score"] for r in rows],[0,0,0,0,100,100,300,250])
+            self.assertEqual(sum(r["control"] for r in rows),1)
+            self.assertEqual((out/rows[6]["file"]).read_bytes(),(folder/"takes/midnight.log").read_bytes())
+            self.assertEqual(rows[7]["first_state"],1870)
+            self.assertEqual(rows[7]["first_cue"]["after"]["cue"],"solo")
+            self.assertEqual(rows[7]["first_cue"]["after"]["picture"],1871)
+            for args in ("0","9,9","9,8","12","1","1,2,3,4,5,6"):
+                run(args,status=2)
+            run("3",case="pointer",status=2)
+            run("9","--out",folder/"bad",status=2)
+            req=dict(jsonrpc="2.0",id=1,method="tools/call",
+                     params=dict(name="alternatives",arguments=dict(case="midnight",answers="11")))
+            p=subprocess.run([CLI,"mcp",folder],input=json.dumps(req)+"\n",check=True,capture_output=True,
+                             text=True,timeout=100)
+            result=json.loads(json.loads(p.stdout)["result"]["content"][0]["text"])
+            self.assertEqual(result["trials"][1]["hash"],rows[7]["hash"])
+            # Authored destinations agree but a new rule overrides the departure.
+            rule=folder/"rules/main.ts"
+            rule.write_text(rule.read_text().replace('const done=', 'if (!wire && w.value("line")===1) w.set("back",1);\n  const done='))
+            divergent=run("9",status=1)
+            self.assertEqual(divergent["trials"][0]["mismatch"]["ordinal"],10)
+            self.assertTrue(divergent["trials"][1]["followed"])
+
     def test_midnight(self):
         with tempfile.TemporaryDirectory() as work:
             folder=Path(work)/"Line Twelve"
