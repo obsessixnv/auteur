@@ -1,2 +1,5 @@
 /target
 /node_modules
+/projects/
+/authoring/__pycache__/
+/dist/

@@ -1,0 +1,13 @@
+#!/bin/sh
+set -eu
+project=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+if [ -n "${AUTEUR:-}" ]; then
+    cli=$AUTEUR
+elif [ -x "$project/../../auteur" ] && [ -f "$project/../../auteur" ]; then
+    cli=$project/../../auteur
+else
+    cli=auteur
+fi
+action=${1:-play}
+if [ "$#" -gt 0 ]; then shift; fi
+exec "$cli" "$action" "$project" "$@"

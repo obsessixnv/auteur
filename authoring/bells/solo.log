@@ -1,0 +1,31 @@
+10 1 +skip
+11 1 -skip
+21 1 +partner
+22 1 -partner
+30 1 +skip
+31 1 -skip
+947 1 +grab +fire
+1202 1 +forward
+1500 1 -forward -grab -fire
+2068 1 +retry
+2069 1 -retry
+2147 1 +grab +fire
+2402 1 +forward
+3286 1 -forward
+3330 1 -grab -fire
+3678 1 +fire +grab
+3691 1 -fire -grab
+3759 2 +fire +grab
+3768 2 -fire -grab
+3860 1 +fire +grab
+3861 2 +fire +grab
+3870 1 -fire -grab
+3872 2 -fire -grab
+3949 2 +fire +grab
+3961 2 -fire -grab
+4041 1 +fire +grab
+4048 1 -fire -grab
+4121 1 +fire +grab
+4132 1 -fire -grab
+4132 2 +fire +grab
+4145 2 -fire -grab
