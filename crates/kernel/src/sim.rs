@@ -87,6 +87,28 @@ pub struct Kernel {
     kept_edits: Option<Vec<Edit>>,
 }
 
+// A snapshot stores individual edits, without transaction boundaries.
+// Replaying a moving set one body at a time used to clone and validate
+// the entire scene and wake every body for every part of the set. Pure
+// pose edits on distinct bodies leave constraints and membership alone.
+// Group sorted runs only, retaining the original order and tick. Never
+// let an overwritten or structural edit hide an invalid intermediate state.
+fn pose_id(edit: &Edit) -> Option<u64> {
+    let Edit::Set(id, patch) = edit else {
+        return None;
+    };
+    let pose = crate::BodyPatch {
+        position: patch.position,
+        rotation: patch.rotation,
+        ..Default::default()
+    };
+    (pose == *patch && !pose.is_empty()).then_some(*id)
+}
+
+fn same_pose_run(a: &(usize, Edit), b: &(usize, Edit)) -> bool {
+    a.0 == b.0 && matches!((pose_id(&a.1), pose_id(&b.1)), (Some(x), Some(y)) if x < y)
+}
+
 impl Kernel {
     /// Builds a world at tick 0 from a scene. The world is never rebuilt, so a
     /// snapshot of it holds the scene and every input since tick 0.
@@ -182,10 +204,15 @@ impl Kernel {
         k.epoch_last = snapshot.last.clone();
         // A snapshot that does not start at tick 0 starts at a cold build.
         k.disturbed = (snapshot.tick > 0).then_some(snapshot.tick);
-        let mut edits = snapshot.edits.iter().peekable();
+        let mut edits = snapshot.edits.chunk_by(same_pose_run).peekable();
         for i in 0..=snapshot.replay.len() {
-            while let Some((_, e)) = edits.next_if(|(at, _)| *at == i) {
-                k.apply(std::slice::from_ref(e))?;
+            while let Some(group) = edits.next_if(|g| g[0].0 == i) {
+                if let [(_, single)] = group {
+                    k.apply(std::slice::from_ref(single))?;
+                } else {
+                    let poses: Vec<_> = group.iter().map(|(_, e)| e.clone()).collect();
+                    k.apply(&poses)?;
+                }
             }
             if let Some(input) = snapshot.replay.get(i) {
                 k.step(input.clone());
