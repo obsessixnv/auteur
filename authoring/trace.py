@@ -199,9 +199,13 @@ def trace(project, case, baseline=None, event=None, at=None, radius=0, values=""
         rows = [capture(d,wanted,body,edits,markers) for d in frames(stream,timeline) if d["tick"] in selected]
         if any("dialogue" in row for row in rows):
             from .story import panels
-            words=panels(game,spec)
+            locations = {}
+            words=panels(game,spec,locations=locations)
             for row in rows:
-                row["panel"]=words.get((row["level"],row["dialogue"]))
+                node = row["level"],row["dialogue"]
+                row["panel"]=words.get(node)
+                if node in locations:
+                    row["panel_sources"]=locations[node]
         keys = {"value:"+k for k in wanted}
         if event and event.startswith("input:"):
             keys.add("action:"+event.split(":")[-1])

@@ -261,3 +261,9 @@ A fresh Claude Code session with the rehearsal tool and no shell proposed the co
 Native comparison of release `e88f397d61ea` and experiment `0ed0d8f501ac` passed 24 cases. All 33,699 states matched, with equal outcomes, scores and recorded presentation fields. Last Ferry, Moonwell and Line Twelve ran their entire sets. Clocktower ran near-catch, near-counter, duo and solo. These checks cover gameplay traces and exclude pixel equality.
 
 The combined experimental release run completed all 45 then-current project, media, map, Sunwake, Moonwell, Line Twelve and Last Ferry tests under Xvfb in 578.142 seconds. The rehearsal tests ran separately.
+
+### Finding spoken lines
+
+Seven targeted dialogue, map, index and forecast tests passed. Searching for “east FIRST. Ada” returned the opening message. The map linked picture 18 to `text:bay:warning` in bay.strings at line 2. A separate conversation linked the correct speaker, message and two replies after an answer.
+
+Repeating the previous repair brief in a fresh session produced both literal edits. The tool log recorded two rehearsals. The second followed a failed phrase search, the homes map and a source query. The session took 120.85 seconds and used 18 tool calls, exceeding the requested 14. It cannot count as a within-budget success. The source of a displayed sentence was now accessible from the map, but the transcript does not identify which information prompted the model's decision.

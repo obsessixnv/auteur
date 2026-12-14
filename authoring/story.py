@@ -146,13 +146,22 @@ def coverage(game,cases,stage,minimum):
                 cases=runs,choices=rows)
 
 
-def panels(game,spec):
+def panels(game,spec,*,locations=None):
     """Resolve the actual display strings for each traced stage and node."""
     result={}
+    indexed = stories(game) if locations is not None else {}
     for level,file in stories(game,spec.get("stage","game")+".levels").items():
         graph=dialogue(game,level,file)
         words=graph["words"]
         for key,node in graph["nodes"].items():
+            if locations is not None:
+                def site(word):
+                    source = dict(file=words[word]["file"],line=words[word]["line"])
+                    if indexed.get(level)==file:
+                        source["source_key"] = f"text:{level}:{word}"
+                    return source
+                locations[(level,key)] = dict(speaker=site(node["speaker"]),message=site(node["message"]),
+                                              replies=[site(r["label"]) for r in node["replies"]])
             result[(level,key)]=dict(
                 speaker=words[node["speaker"]]["text"],message=words[node["message"]]["text"],
                 replies=[words[r["label"]]["text"] for r in node["replies"]])

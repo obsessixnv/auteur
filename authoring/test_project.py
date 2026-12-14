@@ -607,6 +607,10 @@ rule("special", w => {
         self.assertEqual(all_cases["choices"][3]["first"]["picture"],7)
         trace=json.loads(self.run_cli("trace","--event","answer","--case","first"))
         self.assertEqual([x["answer"] for x in trace["pictures"]],["pines:4","pines:7"])
+        source=trace["pictures"][0]["panel_sources"]
+        self.assertEqual(source["message"],dict(file="ticket.strings",line=5,source_key="text:pines:ask"))
+        self.assertEqual(source["replies"][1]["source_key"],"text:pines:no")
+        self.assertEqual(source["speaker"]["source_key"],"text:pines:pilot")
         refs=json.loads(self.run_cli("dependencies","reply:pines:book:yes"))
         self.assertIn("value:mail",[x["to"] for x in refs["links"] if x["relation"]=="sets"])
         req=dict(jsonrpc="2.0",id=1,method="tools/call",params=dict(name="branches",arguments={}))

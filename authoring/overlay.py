@@ -65,7 +65,8 @@ def observe(game,case,spec,baseline):
     parts = {**spec["nodes"],**spec["links"]}
     fields = list(dict.fromkeys([p["value"] for p in parts.values()]+list(spec["metrics"])))
     with recorded(game,case,baseline) as (source,stream,info):
-        words = panels(source,source.cases[case])
+        locations = {}
+        words = panels(source,source.cases[case],locations=locations)
         samples = {}
         last = None
         for row in frames(stream,timeline_cues(source,source.cases[case])):
@@ -82,6 +83,9 @@ def observe(game,case,spec,baseline):
                                          subtitle=row["subtitle"],dialogue="" if row.get("dialogue")=="-" else row.get("dialogue",""),
                                          panel=words.get((row["level"],row.get("dialogue"))),
                                          entry=row["local"]==0)
+            node = row["level"],row.get("dialogue")
+            if node in locations:
+                samples[row["tick"]]["panel_sources"]=locations[node]
         require(samples,"Stage never visited in this recording")
         require(row["tick"]==source.cases[case]["ticks"],"Incomplete trace")
         return dict(stamp=info["stamp"],result=info["result"]["result"],samples=samples,ticks=row["tick"])
@@ -118,6 +122,8 @@ def history(samples, spec):
         for field in ("panel","subtitle"):
             if row[field] and (not prev or row[field]!=prev[field]):
                 item[field]=row[field]
+                if field=="panel":
+                    item["panel_sources"]=row["panel_sources"]
         if prev and row["values"]!=prev["values"]:
             diff = {k:v for k,v in row["values"].items() if v!=prev["values"][k]}
             states = {k:spec["states"][int(diff[p["value"]])] for k,p in parts.items()

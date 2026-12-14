@@ -155,7 +155,8 @@ class Index:
         hits = []
         for key, sites in self.nodes.items():
             text = key.casefold()
-            if term in text or any(term in s.get("description","").casefold() for s in sites):
+            if term in text or any(term in s.get(field,"").casefold() for s in sites
+                                   for field in ("description","text")):
                 hits.append((term != text, term != text.split(":")[-1], term not in text, key))
         matches = [dict(key=k, definitions=self.nodes[k][:3], references=len(self.edges[k]))
                    for *_, k in sorted(hits)[:limit]]

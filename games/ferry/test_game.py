@@ -64,6 +64,11 @@ class LastFerry(unittest.TestCase):
         current = {r["picture"]:r for r in report["history"]["rows"]}
         prior = {r["picture"]:r for r in report["previous_history"]["rows"]}
         self.assertIn("Ada can wait",current[18]["panel"]["message"])
+        site = current[18]["panel_sources"]["message"]
+        self.assertEqual(site,dict(source_key="text:bay:warning",file="bay.strings",line=2))
+        match = self.cli(game,"find","east FIRST. Ada")["matches"][0]
+        self.assertEqual(match["key"],site["source_key"])
+        self.assertEqual(match["definitions"][0]["text"],current[18]["panel"]["message"])
         self.assertIn("gong",current[447]["sounds"])
         self.assertEqual(prior[559]["states"],{"ada":"Following","flats":"Cut off"})
         miss = self.cli(game,"tool","tides.warning",status=1)

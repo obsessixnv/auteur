@@ -74,7 +74,7 @@ TOOLS = {
               (), ("stage","query","limit")),
     "assets": ("List media and recipe metadata or diff referenced files against a saved version.",
                (), ("query","baseline","limit")),
-    "find": ("Search game symbols, groups, actions and assets.", ("query",), ("limit",)),
+    "find": ("Search game symbols, actions, assets and displayed dialogue by name or phrase.", ("query",), ("limit",)),
     "requests": ("Which rules actually issued commands leading to a picture? Filter by command or command:target "
                  "such as sound:gong, set:score or push:4. Checks every state through the selected picture.",
                  ("case","at"), ("query","limit","baseline")),
