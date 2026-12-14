@@ -35,9 +35,25 @@ class LineTwelve(unittest.TestCase):
                 self.assertTrue(run("tool","dispatch.readable","--case",key)["passed"])
             answers=run("trace","--event","answer","--case","midnight")
             self.assertEqual(answers["matches"],11)
+            self.assertIn("horn",answers["pictures"][5]["panel"]["message"])
             self.assertEqual(answers["pictures"][7]["level"],"points")
             self.assertTrue(answers["pictures"][7]["answer"].startswith("wire:"))
             self.assertEqual([s["name"] for s in answers["pictures"][-1]["sounds"]],["-","chorus"])
+
+            run("save","opening")
+            words=folder/"wire.strings"
+            words.write_text(words.read_text().replace("Sound the horn in its place.","Two high bells will sound instead."))
+            diff=run("compare","opening","--case","midnight")
+            self.assertEqual(diff["different_states"],0)
+            change=diff["first_presentation"]["dialogue_text"]
+            self.assertEqual(change["picture"],1021)
+            self.assertIn("horn",change["before"]["message"])
+            self.assertIn("bells",change["after"]["message"])
+            # Changing a line outside the chosen path has no visible effect on this recording.
+            words.write_text(words.read_text().replace("Two high bells will sound instead.","Sound the horn in its place.")
+                             .replace("Two strokes","Three strokes"))
+            unseen=run("compare","opening","--case","pointer")
+            self.assertEqual(unseen["first_presentation"],{})
 
 
 if __name__=="__main__":

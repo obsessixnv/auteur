@@ -186,15 +186,26 @@ def pair(old, candidate, key):
                     preceding = " ".join(tokens)
         # Camera, subtitle, and audio differences can leave physics hashes
         # unchanged. Compare the ordered cue lists, including repeated notes.
+        from .story import panels
+        original=panels(old,spec)
+        revised=panels(candidate,spec)
         first_presentation = {}
         with (tmp/"before").open() as left, (tmp/"trace").open() as right:
             columns = next(left).rstrip().split("\t")
             require(columns==next(right).rstrip().split("\t"),"Incompatible trace headers")
             fields = {k:columns.index(k) for k in ("view","subtitle","sounds","dialogue","selected","event")}
+            level=columns.index("level")
+            compare_text=bool(original or revised)
             for picture,(x,y) in enumerate(zip(left,right,strict=True)):
-                if x==y:
+                if x==y and not compare_text:
                     continue
                 xs, ys = x.split("\t"), y.split("\t")
+                if compare_text:
+                    before=original.get((xs[level],xs[fields["dialogue"]]))
+                    after=revised.get((ys[level],ys[fields["dialogue"]]))
+                    if before!=after:
+                        first_presentation["dialogue_text"]=dict(picture=picture,before=before,after=after)
+                        compare_text=False
                 for k,idx in fields.items():
                     if xs[idx]!=ys[idx] and k not in first_presentation:
                         first_presentation[k] = dict(picture=picture,before=xs[idx],after=ys[idx])

@@ -134,3 +134,16 @@ def branches(game,cases="*",stage=None,limit=20,minimum=100):
     return dict(passed=bool(covered) and covered*100>=minimum*total,source=source,engine=engine,
                 minimum=minimum,covered=covered,total=total,unseen=total-covered,
                 cases=runs,choices=rows[:limit],truncated=total>limit)
+
+
+def panels(game,spec):
+    """Resolve the actual display strings for each traced stage and node."""
+    result={}
+    for level,file in stories(game,spec.get("stage","game")+".levels").items():
+        graph=dialogue(game,level,file)
+        words=graph["words"]
+        for key,node in graph["nodes"].items():
+            result[(level,key)]=dict(
+                speaker=words[node["speaker"]]["text"],message=words[node["message"]]["text"],
+                replies=[words[r["label"]]["text"] for r in node["replies"]])
+    return result

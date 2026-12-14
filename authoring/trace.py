@@ -179,6 +179,11 @@ def trace(project, case, baseline=None, event=None, at=None, radius=0, values=""
         for n, fields in lines(game.local(spec["inputs"])):
             edits[int(fields[0])].append(dict(line=n, text=" ".join(fields)))
         rows = [capture(d,wanted,body,edits,markers) for d in frames(stream,timeline) if d["tick"] in selected]
+        if any("dialogue" in row for row in rows):
+            from .story import panels
+            words=panels(game,spec)
+            for row in rows:
+                row["panel"]=words.get((row["level"],row["dialogue"]))
         keys = {"value:"+k for k in wanted}
         if event and event.startswith("input:"):
             keys.add("action:"+event.split(":")[-1])
