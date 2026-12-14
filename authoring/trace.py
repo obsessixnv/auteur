@@ -1,0 +1,174 @@
+"""Find moments in a deterministic campaign replay, without drawing a frame."""
+from collections import defaultdict
+from contextlib import contextmanager
+import hashlib
+import json
+from pathlib import Path
+import tempfile
+
+from . import evidence
+from .index import Index, lines
+from .evidence import frames, timeline_cues
+from .project import ENGINE, Project, copy_source, digest, inventory, read, require, version, write_json
+
+
+def fingerprint(files):
+    return hashlib.sha256(json.dumps(files,sort_keys=True).encode()).hexdigest()
+
+
+@contextmanager
+def recorded(project, case, baseline=None):
+    """Reuse a single verified trace per case. Checks and comparisons always replay."""
+    if baseline:
+        game, files = version(project.root, baseline)
+    else:
+        game, files = project, inventory(project.root)
+    spec = game.cases[case]
+    stamp = dict(format=1, case=case, source=fingerprint(files), engine=digest(ENGINE),
+                 inputs=digest(game.local(spec["inputs"])))
+    cache = project.root/".auteur"/"observations"
+    require(cache.resolve().is_relative_to(project.root) and not cache.is_symlink(),
+            "Use a local observations directory")
+    cache.mkdir(parents=True, exist_ok=True)
+    label = case + ("."+baseline if baseline else "")
+    table, info = cache/(label+".tsv"), cache/(label+".json")
+    with tempfile.TemporaryDirectory(dir=cache) as folder:
+        tmp = Path(folder)
+        hit = False
+        if all(p.is_file() and not p.is_symlink() for p in (info,table)):
+            try:
+                meta = read(info)
+                hit = isinstance(meta,dict) and meta.get("stamp")==stamp and digest(table)==meta.get("sha256")
+            except (OSError,ValueError):
+                pass
+        if not hit:
+            copy_source(game.root, tmp/"source")
+            require(inventory(tmp/"source")==files, "Source changed while recording. Retry.")
+            report, _, _ = evidence.replay(Project(tmp/"source"), case, tmp, details=True)
+            meta = dict(stamp=stamp, sha256=digest(tmp/"trace"), result=report)
+            write_json(tmp/"meta", meta)
+            (tmp/"trace").replace(table)
+            (tmp/"meta").replace(info)
+        with table.open() as stream:
+            yield game, stream, dict(**meta, cached=hit, baseline=baseline)
+        require(digest(table)==meta["sha256"] and inventory(game.root)==files and
+                digest(ENGINE)==stamp["engine"], "Source, binary or trace changed during query. Retry.")
+
+
+def actions(text):
+    if ":" not in text:
+        return {"1:"+k:int(v) for k,v in zip("xyz",text.split(),strict=True) if int(v)}
+    result = {}
+    for word in text.split():
+        key, _, value = word.partition("=")
+        result[key] = int(value or 1)
+    return result
+
+
+def contact_key(action):
+    parts = action.split(":")[1:]
+    require(len(parts) in (1,2) and all(k.isdigit() for k in parts), "Use contact:ID or contact:ID:ID")
+    return set(parts)
+
+
+def matching(d, prev, event):
+    marker = d["event"]
+    outcome = d.get("outcome","").split()
+    if outcome and outcome[0] in ("lost","won") and (not prev or d["outcome"]!=prev["outcome"]):
+        marker = outcome[0]
+    if not event:
+        return bool(marker or d["sounds"])
+    kind, _, key = event.partition(":")
+    if kind == "sound":
+        return any(not key or cue["name"]==key for cue in d["sounds"])
+    if kind == "input":
+        a, b = actions(prev["raw"]) if prev else {}, actions(d["raw"])
+        return any(key in ("",k,k.split(":")[1]) for k in evidence.differences(a,b))
+    if kind == "value":
+        return (prev is not None and d["local"]>0 and d["level"]==prev["level"]
+                and key in d["values"] and d["values"][key]!=prev["values"].get(key))
+    if kind == "contact":
+        require("contacts" in d, "This binary does not support detailed contacts")
+        wanted = contact_key(event)
+        before = set(prev["contacts"].split()) if prev and d["local"] else set()
+        return any(wanted <= set(pair.split(":")) for pair in before ^ set(d["contacts"].split()))
+    if kind == "subtitle":
+        return d["subtitle"] != (prev["subtitle"] if prev else "") and (not key or key==d["subtitle"])
+    return marker==event or marker.startswith(event+" ")
+
+
+def position(bodies, body):
+    words = bodies.split()
+    for i in range(0,len(words),8):
+        if words[i]==str(body):
+            return dict(position=list(map(float,words[i+1:i+4])),rotation=list(map(float,words[i+4:i+8])))
+
+
+def capture(d, wanted, body, edits, markers):
+    tick = d["tick"]
+    result = dict(picture=tick, level=d["level"], local=d["local"], hash=d["hash"],
+                  input_tick=tick-1 if tick else None, input_edits=edits.get(tick-1,[]),
+                  raw=d["raw"], applied=d["input"], event=d["event"], outcome=d.get("outcome"),
+                  subtitle=d["subtitle"], view=d["view"], sounds=d["sounds"],
+                  pcm_frame=tick*800, match=tick in markers)
+    if wanted:
+        result["values"] = {name:d["values"].get(name) for name in wanted}
+    if body is not None:
+        result["body"] = position(d["bodies"],body)
+        result["touching"] = sorted(int(k) for pair in d.get("contacts","").split()
+                                    if str(body) in pair.split(":") for k in pair.split(":") if k!=str(body)
+                                    ) if "contacts" in d else None
+    return result
+
+
+def references(game, keys):
+    if not keys:
+        return {}
+    index = Index(game)
+    result = {}
+    for k in sorted(keys):
+        sites = [e for e in index.edges.get(k,()) if e["relation"] in ("plays","writes","binds","reads")]
+        sites.sort(key=lambda e: e["relation"]=="reads")
+        result[k] = dict(locations=sites[:6], total=len(sites))
+    return result
+
+
+def trace(project, case, baseline=None, event=None, at=None, radius=0, values="", body=None,
+          limit=12, start=0, end=None):
+    require(1<=limit<=100 and 0<=radius<=60, "Use limit 1–100 and radius 0–60")
+    require(at is None or not event, "Choose one anchor, either at or event")
+    wanted = list(dict.fromkeys(k.strip() for k in values.split(",") if k.strip()))
+    if event and event.startswith("value:") and event[6:] not in wanted:
+        wanted.append(event[6:])
+    require(len(wanted)<=16, "Select up to 16 values")
+    if event and event.startswith("contact:"):
+        contact_key(event)
+        body = int(event.split(":")[1])
+    with recorded(project, case, baseline) as (game, stream, info):
+        spec = game.cases[case]
+        end = spec["ticks"] if end is None else end
+        require(0<=start<=end<=spec["ticks"] and (at is None or start<=at<=end),
+                f"Choose a picture between 0 and {spec['ticks']}")
+        timeline = timeline_cues(game, spec)
+        markers, selected, prev = [], set(), None
+        total = 0
+        for d in frames(stream,timeline):
+            t = d["tick"]
+            if start<=t<=end and (t==at if at is not None else matching(d,prev,event)):
+                total += 1
+                if len(markers)<limit:
+                    markers.append(t)
+                    selected.update(range(max(start,t-radius),min(end,t+radius)+1))
+            prev = d
+        require(prev is not None and prev["tick"]==spec["ticks"], "Incomplete trace")
+        require(len(selected)<=240, "Narrow the window or lower the limit to return at most 240 pictures")
+        edits = defaultdict(list)
+        for n, fields in lines(game.local(spec["inputs"])):
+            edits[int(fields[0])].append(dict(line=n, text=" ".join(fields)))
+        rows = [capture(d,wanted,body,edits,markers) for d in frames(stream,timeline) if d["tick"] in selected]
+        keys = {"value:"+k for k in wanted}
+        if event and event.startswith("input:"):
+            keys.add("action:"+event.split(":")[-1])
+        keys.update("sound:"+s["name"] for r in rows for s in r["sounds"] if s["name"]!="-")
+        return dict(case=case, **info, detailed="contacts" in prev, markers=markers, matches=total,
+                    truncated=total>len(markers), pictures=rows, possible_sources=references(game,keys))

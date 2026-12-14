@@ -15,3 +15,11 @@ For the project MCP server use this directory's absolute game executable with ar
 Use `./game find grab` to discover exact keys. Follow a key with `./game dependencies action:grab`. Inspect the file and line, then follow a function or sound name. Increase `--depth` to 2 or 3 for nearby links. Check `truncated` and use a narrower key if needed. Numeric IDs can recur in other levels. A rule refers to `body:4`, while `body:freight:4` identifies the freight instance.
 
 Source links show possible relationships. The index follows direct calls and simple local readers. Computed arguments appear under `dynamic`. Aliases and callbacks may be missed. Reproduce the event before assigning cause. The same operations are available on the project MCP server. The index rebuilds from disk on every query.
+
+## Find a moment
+
+`./game trace --case duo --event input:grab --values lower_at --body 4` shows input changes and measured body poses. Use `--event input:2:grab` for one player, `--event value:lower_at` for changes, `--event contact:4` for a contact beginning or ending, or `--event sound:stamp` for a cue. You can also use `exit`, `checkpoint`, `won`, `lost` or `subtitle`. Use `--at 721 --radius 2` instead of an event for a specific moment. Bound searches with `--start`, `--end` and `--limit`. Add `--baseline LABEL` to query saved sources and their own recording.
+
+Picture zero is the initial state. Input tick 720 leads to picture 721. Local clocks reset at level boundaries. On exit, the raw controls belong to the previous level and the pose and applied input describe the new world. Trace positions omit static bodies. An absent value or pose is null. A timeline onset has no rule decision tick. PCM frames are zero-based stereo sample pairs at 48 kHz on a film starting at zero. Physical output latency is separate.
+
+The last observation per case and baseline is disposable under .auteur/observations. Queries verify its digest, project files and engine. Check and compare always run fresh. Use AUTEUR_ENGINE with an absolute path to the exact trusted executable if a rebuild invalidated an older version. An older binary may lack contact and outcome columns. The possible_sources list gives leads to investigate, never proof that a particular line ran.

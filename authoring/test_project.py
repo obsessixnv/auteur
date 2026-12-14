@@ -64,7 +64,7 @@ class Workflow(unittest.TestCase):
                         for i,(m,p) in enumerate(requests))
         replies = [json.loads(row)["result"] for row in self.run_cli("mcp",stdin=stdin).splitlines()]
         self.assertEqual({t["name"] for t in replies[1]["tools"]},
-                         {"inspect","check","compare","find","dependencies"})
+                         {"inspect","check","compare","find","dependencies","trace"})
         info, check, compare = [json.loads(r["content"][0]["text"]) for r in replies[2:]]
         self.assertEqual(info,json.loads(self.run_cli("inspect")))
         self.assertTrue(check["passed"])
@@ -124,3 +124,38 @@ rule("special", w => {
         src.write_text(src.read_text().replace('"points"', '"balance"'))
         self.assertEqual(json.loads(self.run_cli("find","value:points"))["total"],0)
         self.assertEqual(links("value:balance")[0]["line"],4)
+
+    def test_trace_queries(self):
+        def query(*args):
+            return json.loads(self.run_cli("trace",*args))
+        marks = query("--case","win","--event","sound:stamp","--radius","1","--values","stamped")
+        self.assertEqual(marks["markers"],[248,801,1406])
+        self.assertEqual([p["level"] for p in marks["pictures"] if p["match"]],["pines","gorge","summit"])
+        self.assertEqual(marks["pictures"][1]["pcm_frame"],248*800)
+        self.assertEqual(marks["pictures"][1]["values"]["stamped"],"1")
+        self.assertFalse(marks["cached"])
+        self.assertIn("sound:stamp",marks["possible_sources"])
+        press = query("--event","input:1:up","--limit","1")
+        self.assertTrue(press["cached"])
+        self.assertTrue(press["truncated"])
+        self.assertEqual(press["pictures"][0]["input_edits"],[dict(line=1,text="51 1 +up")])
+        self.assertEqual(press["markers"],[52])
+        ground = query("--event","contact:1:16","--limit","1")
+        self.assertEqual(ground["markers"],[1])
+        self.assertEqual(ground["pictures"][0]["touching"],[16])
+        self.assertEqual(len(ground["pictures"][0]["body"]["position"]),3)
+        lost = query("--case","fail","--event","lost")
+        self.assertEqual(lost["matches"],1)
+        self.assertTrue(lost["pictures"][0]["outcome"].startswith("lost "))
+        self.assertEqual(query("--event","value:stamped")["markers"],marks["markers"])
+        self.run_cli("trace","--event","input:up","--at","52",status=2)
+        (self.game/".auteur/observations/win.tsv").write_text("truncated")
+        again = query("--at","52")
+        self.assertFalse(again["cached"])
+        self.assertEqual(again["sha256"],marks["sha256"])
+        path = self.game/"takes/win.log"
+        path.write_text(path.read_text().replace("51 1 +up","49 1 +up"))
+        moved = query("--event","input:up","--limit","1")
+        self.assertFalse(moved["cached"])
+        self.assertNotEqual(moved["stamp"]["source"],again["stamp"]["source"])
+        self.assertEqual(moved["markers"],[50])

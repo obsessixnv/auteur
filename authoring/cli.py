@@ -7,6 +7,7 @@ import sys
 
 from . import evidence
 from .index import Index
+from .trace import trace
 from .project import (Project, copy_source, create, destination, name, require,
                       save, version, write_json)
 from .templates import extension
@@ -27,11 +28,13 @@ TOOLS = {
     "find": ("Search game symbols, groups, actions and assets.", ("query",), ("limit",)),
     "dependencies": ("Follow references to and from an exact key returned by find.",
                      ("key",), ("depth","limit")),
+    "trace": ("Find replay pictures by event, sound:NAME, value:NAME, input:ACTION, contact:ID or at.",
+              ("case",), ("baseline","event","at","radius","values","body","limit","start","end")),
     "check": ("Play one case headlessly and return its outcome, events and measurements.", ("case",), ()),
     "compare": ("Replay a saved version and current sources on the same take.",
                 ("baseline","case"), ()),
 }
-NUMBERS = {"depth", "limit"}
+NUMBERS = {"depth","limit","at","radius","body","start","end"}
 
 
 def schema(action):
@@ -55,6 +58,8 @@ def operate(path, action, **args):
     if action == "dependencies":
         return Index(project).dependencies(**args)
     require(args["case"] in project.cases, f"Choose a case from {list(project.cases)}")
+    if action == "trace":
+        return trace(project,**args)
     if action == "check":
         return evidence.check(project,args["case"])
     if action == "compare":

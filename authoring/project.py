@@ -11,7 +11,7 @@ import tempfile
 
 from .templates import ROOT, generate, write_json
 
-ENGINE = ROOT / "target/release/eng"
+ENGINE = Path(os.environ.get("AUTEUR_ENGINE", ROOT / "target/release/eng")).resolve()
 SKIP = {".git", ".auteur", "review", "node_modules"}
 
 

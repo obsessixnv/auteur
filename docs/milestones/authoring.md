@@ -13,3 +13,5 @@ Linux release, replay checks and the Two Bells Home case set exist. The earlier 
 ## 2 · Native observations
 
 [Detailed journey trace](../decisions/0117-trace.md). 68 CLI unit tests passed on Linux including exact frame and hash equality with detailed observations enabled. The first concurrent run exposed a compiler folder collision. Isolating compiler work per session fixed it. Contact pairs are solver observations. They do not measure pressure or classify a handhold.
+
+[Trace queries](../../authoring/AGENT.md#find-a-moment) passed six workflow tests including corrupt cache recovery and input edits. With the original pinned binary, the saved strict lift-00-slip changed lower_at to 680 at picture 721 and dropped the load. A fresh forgiving build stayed at 0 there and delivered. This observation used different binaries, so use the paired runs in stage 3 for controlled comparison. On the full duo route the answer sound came from dawn.timeline at pictures 515 and 540, then from decisions at 3638 and 3668. Test another timing fault and blind diagnosis separately.

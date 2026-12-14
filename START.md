@@ -67,6 +67,8 @@ Save the strict version. Then restore the original rule in the working files by 
 cp ../two-bells-home/extensions/grip/grip.ts extensions/grip/grip.ts
 ./game compare strict --case lift-00-slip
 ./game compare strict --case lift-00-clean
+./game trace --baseline strict --case lift-00-slip --event value:lower_at --radius 1
+./game trace --case lift-00-slip --at 721 --radius 1 --values lower_at --body 4
 cd ../two-bells-home
 ```
 

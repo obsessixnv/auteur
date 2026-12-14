@@ -1,8 +1,11 @@
 """Small reports over deterministic replays, with no rendering or model calls."""
 from pathlib import Path
+import re
+import subprocess
 import tempfile
 import time
 
+from .index import lines
 from .project import Project, copy_source, digest, inventory, require, version
 
 
@@ -14,7 +17,52 @@ def values(line):
     return dict(pair.split("=", 1) for pair in line.split("\t")[9].split())
 
 
-def replay(game, key, work):
+def cues(text):
+    # Once-only cues are bare. Spatial and channel cues carry the full
+    # engine record inside brackets, including their channel or position.
+    for block, single in re.findall(r"\[sound \d+ ([^\]]+)\]|(\S+)",text):
+        name, *params = (block or single).split()
+        yield dict(name=name, params=params)
+
+
+def timeline_cues(game, spec):
+    tracks = {}
+    manifest = game.local(spec.get("stage","game")+".levels")
+    for _, (kind, stage, *args) in lines(manifest):
+        if kind == "timeline":
+            for line, fields in lines(game.local(args[0])):
+                if fields[0] == "sound":
+                    key = (stage,int(fields[1]))
+                    tracks.setdefault(key,[]).append(dict(file=args[0],line=line,name=fields[2]))
+    return tracks
+
+
+def frames(stream, timeline):
+    stream.seek(0)
+    header = stream.readline().rstrip("\r\n").split("\t")
+    require("raw" in header and "event" in header, "Expected a campaign trace")
+    for picture, line in enumerate(stream):
+        d = dict(zip(header,line.rstrip("\r\n").split("\t"),strict=True))
+        require(int(d["tick"])==picture, "Non-contiguous trace")
+        d["tick"], d["local"] = picture, int(d["local"])
+        d["values"] = dict(item.split("=",1) for item in d["values"].split())
+        d["sounds"] = list(cues(d["sounds"]))
+        # Journey appends timeline onsets after rule cues on each picture.
+        onsets = timeline.get((d["level"],d["local"]),[])
+        split = len(d["sounds"])-len(onsets)
+        require(split>=0,"Timeline cue missing from replay")
+        for i,sound in enumerate(d["sounds"]):
+            if i>=split:
+                source = onsets[i-split]
+                require(source["name"]==sound["name"],"Timeline differs from replay")
+                sound["timeline"] = source
+                sound["decision_tick"] = None
+            else:
+                sound["decision_tick"] = picture-1
+        yield d
+
+
+def replay(game, key, work, details=False):
     spec = game.cases[key]
     ticks = spec["ticks"]
     stage = spec.get("stage")
@@ -24,15 +72,25 @@ def replay(game, key, work):
     args = ["--inputs",game.local(spec["inputs"]), "--ticks",str(ticks), "--hashes",hashes, "--trace",trace]
     if stage:
         args += ["--levels", game.local(stage+".levels")]
-    log = game.run("run", args, stage, capture_output=True, text=True, timeout=300).stdout
+    def run(extra):
+        return game.run("run", args+extra, stage, capture_output=True, text=True, timeout=300).stdout
+    try:
+        log = run(["--details","full"] if details else [])
+    except subprocess.CalledProcessError as e:
+        # A saved project may deliberately pin the previous engine binary.
+        if not details or e.stderr.strip() != "eng: unknown option --details":
+            raise
+        log = run([])
     states = [line.split()[1] for line in hashes.read_text().splitlines()]
     require(len(states)==ticks+1, "Incomplete replay")
+    emitted = []
     with trace.open() as f:
-        header = next(f).split("\t")
-        require(header[9]=="values", "Unexpected trace format")
         peak = {}
-        for row in f:
-            fields = values(row)
+        for row in frames(f,timeline_cues(game,spec)):
+            fields = row["values"]
+            for sound in row["sounds"]:
+                emitted.append(dict(picture=row["tick"], cue=sound["name"], params=sound["params"],
+                                    decision_tick=sound["decision_tick"]))
             for field in spec.get("measure", []):
                 if field in fields:
                     peak[field] = max(float(fields[field]),peak.get(field,float("-inf")))
@@ -42,14 +100,11 @@ def replay(game, key, work):
     if not terminal:
         verdict = next((k for k in spec.get("outcomes",[]) if fields.get(k) == "1"), verdict)
     missing = [s for s in spec.get("require",[]) if not any(s in line for line in log.splitlines())]
-    sounds = [s.split() for s in log.splitlines() if s.startswith("sound ")]
     result = dict(case=key, passed=verdict==expect and not missing, result=verdict,
                   score=int(terminal[1]) if terminal else None, missing=missing,
                   ticks=ticks, hash=states[-1], events=events(log), peaks=peak,
                   seconds=round(time.monotonic()-started,2))
-    cues = [dict(picture=int(t), decision_tick=int(t)-1 if int(t)>0 else None, cue=cue)
-            for _,t,cue,*_ in sounds]
-    return result, states, cues
+    return result, states, emitted
 
 
 def check(project, key):
