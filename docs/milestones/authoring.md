@@ -32,3 +32,9 @@ Engine SHA-256 `c8592634e1d6185fc2e9ecc91af51f63ca8c3d6109240a63d4c8de6979dbb2b6
 | lift-19-slip | 831 | 1190 | dropped | delivered | `dd1e3a6a09a0dab8` |
 
 The isolated trials test moved a bell from decision tick 10 to 13. Both routes retained all state hashes. The first changed sound picture was 11. Changed inputs were rejected, failed current outcomes retained, and the parent source and checkpoint remained intact.
+
+### Film and audio
+
+On an RTX 3060 using Vulkan, `./game review strict ../grip-review --case lift-00-slip --at 875 --radius 200` produced 401 pictures per side, 675 through 1075. The first state and image differences were at 721, and the first changed stereo sample pair was 583201 at picture 729. At picture 1020 the left HUD reported dropped and the right still showed six steps. Mean offline render times were 27.2 and 28.1 ms per picture. Worst times were 3182.1 and 4122.6 ms. These are offline films and do not establish interactive performance.
+
+`python3 -B -m unittest authoring.test_media` exercised a sample replacement on Switchback under Vulkan and verified both stereo tracks with ffprobe. The 11-picture cut had matching state and PNG hashes and first differed in sound on picture 208. The short render exceeded the 40 ms mean budget including startup.

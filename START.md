@@ -69,6 +69,8 @@ cp ../two-bells-home/extensions/grip/grip.ts extensions/grip/grip.ts
 ./game batch --baseline strict --cases 'lift-*' --jobs 3
 ./game trace --baseline strict --case lift-00-slip --event value:lower_at --radius 1
 ./game trace --case lift-00-slip --at 721 --radius 1 --values lower_at --body 4
+# Optional on a machine with graphics support
+./game review strict ../grip-review --case lift-00-slip --at 875 --radius 200
 cd ../two-bells-home
 ```
 

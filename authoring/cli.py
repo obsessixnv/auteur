@@ -7,6 +7,7 @@ import sys
 
 from . import evidence
 from .index import Index
+from .review import review
 from .trace import trace
 from .trials import batch, experiment
 from .project import (Project, copy_source, create, destination, name, require,
@@ -120,6 +121,13 @@ def parser():
             flag = key in optional or key == "case"
             sub.add_argument("--"+key.replace("_","-") if flag else key,
                              type=int if key in NUMBERS else str)
+    film = command("review","Render both versions around one picture, with separate soundtracks")
+    film.add_argument("baseline")
+    film.add_argument("out",type=Path)
+    film.add_argument("--case",required=True)
+    film.add_argument("--at",required=True,type=int)
+    film.add_argument("--radius",type=int,default=60)
+    film.add_argument("--size",default="640x360")
     command("experiment","Create an isolated project with a saved base").add_argument("out",type=Path)
     command("save","Pin the source tree and engine digest").add_argument("label")
     copy = command("restore","Recover a saved version into a NEW project")
@@ -168,7 +176,10 @@ def execute(args):
         print(json.dumps(result,indent=2))
         return 0 if result.get("passed",True) else 1
     game = Project(path)
-    if action=="experiment":
+    if action=="review":
+        print(json.dumps(review(game,args.baseline,args.case,args.out.absolute(),
+                                args.at,args.radius,args.size),indent=2))
+    elif action=="experiment":
         print(json.dumps(experiment(game,args.out)))
     elif action=="save":
         print(json.dumps(save(game,args.label)))

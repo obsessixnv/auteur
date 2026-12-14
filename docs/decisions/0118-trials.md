@@ -7,3 +7,5 @@ Batch accepts comma-separated case patterns in manifest order within each patter
 A state hash omits some visible changes. Compare the first observed camera, caption, dialogue, selection, level event and cue changes as well. Preserve cue multiplicity, gain and spatial details. Report changed source bytes independently. Identical replay hashes cannot establish audiovisual equivalence.
 
 Test using `python3 -B -m unittest authoring.test_project.Workflow.test_isolated_trials`.
+
+For a short film comparison, run both engines from tick zero with identical input, then render the same global pictures from the selected start through the selected end. Verify the contiguous hashes and exact stereo PCM length. Compare original PNG file digests and PCM frames. PNG equality is byte equality on this renderer, subject to GPU variability. Review effects on each side before attributing a cause. Keep each original stereo mix in a separate selectable track. Combining both mixes masks phase and spatial differences. Make ffmpeg optional for the underlying comparison.
