@@ -761,6 +761,8 @@ eng live game.world --rules rules --inputs play.log
 | `sync` | applies what changed without running a tick; lists each changed value |
 | `body ID` | position, rotation, velocity and angular velocity of one body now |
 | `judge N` | runs N ticks while the judges measure; one line per measured thing, pass or FAIL |
+| `notes` | lists [saved observations](#leaving-a-note-in-play) for this world, in tick order |
+| `note ID` | gives the observation, its tick, hash and evidence paths. MCP also returns the PNG |
 | `queue JSON` | files two to eight passing alternatives for the director without changing the world or tick |
 | `review N` | compares the session's opening world with the edited file for 1 to 600 ticks and returns the director's local page, without advancing or syncing the running game |
 | `film N` | advances 1 to 600 ticks and returns local paths to 640 × 360 PNGs from the first view and an MP4 if ffmpeg is available |
@@ -1128,6 +1130,59 @@ Audible cues are mixed into `soundtrack.wav` and the MP4. A note
 played at input tick 120 sounds with picture 121. A note already
 ringing at the start of the cut continues from that point. See the
 [three linked recordings](../games/PARTY.md#record-and-cut-the-finals).
+
+### Leaving a note in play
+
+Press **F8** in `eng play`. The current tick freezes. Type one line
+of up to 160 characters. Use Backspace to correct it, Enter to save
+a nonblank line or Escape to cancel. F8 again also cancels. The
+window title reports the save or any error. The first save starts a
+renderer and can take several seconds. The game clock excludes the
+pause. A character absent from the game font can still be saved
+verbatim and read on the review page. This is a local play control.
+It does not pause a host or a guest.
+
+Start play, review and the agent from inside the same project.
+The nearest enclosing folder with `.git` is the project root.
+Outside a checkout use the current directory. Open a regular world
+file inside it. Each save produces `review/notes/ID/` with four files.
+
+| File | What to use it for |
+| --- | --- |
+| `note.json` | Read the words, tick, world, view, lighting and state hash. |
+| `picture.png` | Inspect that moment at the requested play size, including game text and excluding the editor. It is rendered from the paused game. A resized window may look different. |
+| `state.snapshot` | Restore the simulation at the tick of the note. |
+| `inputs.log` | Replay the game inputs up to that moment with the original files. The prefix can include typed game data. |
+
+Run `review` again to see the notes for both world paths. Select a
+picture to enlarge it. A jump goes to the closest comparison frame
+when the tick is in range. The saved picture always shows the old
+observation, even if a later edit has changed the outcome. A note
+cannot approve a revision.
+
+In MCP use `notes` with `{}`, then `note` with the returned ID as a
+string, for example `{"id":"27e67a1c49b63689"}`. Read the PNG from
+`result.content[1]`. In `eng live` type `notes`, then `note ID`.
+Each line beginning with `note ` contains a JSON object with paths
+relative to the project root. Compare the saved state hash to the
+hash produced by this command, replacing ID with the note's ID.
+
+```sh
+eng resume review/notes/ID/state.snapshot --ticks 0 --hashes restored.txt
+```
+
+For a story, replay from the original world with its rules,
+timeline, dialogue, strings and the saved input prefix to reconstruct
+the presentation. The snapshot by itself restores physics and game
+state. It does not carry the original scripts, sound or dialogue files.
+
+For a repeatable [rehearsal](milestones/night-5/notes/README.md),
+give `eng play` a separate `--rehearse-notes FILE` with lines such
+as `100 save I lose the wheel spokes here.` or `120 cancel Try again`.
+Use increasing or equal absolute ticks. Add `--note-frames DIR` with
+a new directory to save each pause frame. The page and the agent
+label these observations as rehearsals. Game inputs alone cannot
+create director notes.
 
 ## 5. Judges and the director's file
 

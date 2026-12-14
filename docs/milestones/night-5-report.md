@@ -9,7 +9,7 @@ real game on. The five missions build toward one ten-minute slice.
 | B · Real assets through the gate | Passed | Waiting | Not started | Not started | Not started |
 | C · Looks, judged against a reference | Passed | Passed | Not started | Not started | Not started |
 | D · Story tools | Passed | Passed | Not started | Not started | Not started |
-| E · The slice and what surrounds it | Passed | In progress | Not started | Not started | Not started |
+| E · The slice and what surrounds it | Passed | Passed | Not started | Not started | Not started |
 
 Started on 13 December 2026 at 22:18 Europe/Prague on `night/5`, from
 `main` at `1676d37`. Work stops at 10:00 on 14 December.
@@ -59,6 +59,7 @@ B2 is waiting for the director: no generator connected.
 | [0097](../decisions/0097-summit.md) | Measure the walker on physical obstacles | Use helm without the extra manoeuvres. |
 | [0098](../decisions/0098-light.md) | Physical lighting for films, play and review | Omit `--render pbr`. |
 | [0099](../decisions/0099-dialogue.md) | Let a player answer with a click or keys | Omit `--dialogue` and `--strings`. |
+| [0100](../decisions/0100-play-notes.md) | Capture a director note in local play | Remove the editor, two read commands and page section. Replay edits individually. |
 
 ## Rounds
 
@@ -365,3 +366,34 @@ with a sphere collider. Only a subset of accented Latin letters
 is supported. No live human input was measured. [0099](../decisions/0099-dialogue.md)
 is provisional, chosen unattended. Omit `--dialogue` and `--strings`
 to undo. No new dependency, service job or director action.
+
+**E2 passed.** Press F8 in local play, type, then press Enter.
+[Watch the rehearsal](night-5/films/director-note.mp4) or
+[inspect the trials](night-5/notes/README.md).
+
+*How do I know this is the picture I meant, and that my typing
+didn't change the game?* Each window paused during translated
+dialogue and again after a camera cut. Compare the PNG bytes
+against separate films, the recorded inputs and hashes against
+uninterrupted runs, then restore in separate processes. Read back
+the exact words and pictures in MCP and the review pages. The
+agent and page have no command to write a note.
+
+```text
+20 games 492 replay rows, 467 window rows, 153 restored rows, 40 distinct pictures, 20 cancellations
+32/32 ordered editor sequences, held input and release
+24 moving sets matched individual edits at 1464 ticks. All 48 malformed replays refused.
+22 runs, 154/154 hashes, resume seconds min/median/max 0.5147 0.5901 0.6665
+```
+
+[The first 20 windows](night-5/notes/first.txt) had median
+save times of 1,999 ms then 40 ms. The [train](night-5/notes/train.txt)
+took 19.902 seconds to restore. [Ordered groups of pose edits](night-5/notes/kernel.txt)
+brought that down to 0.345 seconds for the identical file.
+[Repeat after the change](night-5/notes/final.txt) includes
+the page script with a simulated browser. These are rehearsals
+using window events and scripted typing. No human or browser
+layout trial yet. [0100](../decisions/0100-play-notes.md) is
+provisional, chosen unattended. Undo by removing the editor,
+two note commands and page section, and restoring one edit at
+a time. No new dependency, service job or director action.

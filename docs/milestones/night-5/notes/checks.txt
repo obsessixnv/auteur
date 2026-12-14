@@ -1,0 +1,298 @@
+   Compiling cli v0.1.0 (crates/cli)
+    Finished `test` profile [optimized + debuginfo] target(s) in 3.76s
+     Running unittests src/main.rs (target/debug/build/cli/448fd046fe57688c/out/eng-448fd046fe57688c)
+
+running 26 tests
+test highlight::soundtrack::tests::downsample_stereo_and_interpolate_mono ... ok
+test highlight::tests::a_matching_hash_does_not_authorise_a_changed_note ... ok
+test highlight::tests::exact_windows_balance_events_and_motion_and_keep_the_earliest_tie ... ok
+test highlight::tests::recorded_footage_can_be_trimmed_but_never_extended ... ok
+test highlight::tests::result_window_needs_a_full_readable_second_and_obeys_the_score ... ok
+test highlight::tests::thirty_seconds_cannot_be_filled_with_padding_or_an_overflow ... ok
+test look::brief::tests::proposals_are_complete_or_refused ... ok
+test play::controller::gamepad_events_use_the_games_key_table_and_release_cleanly ... ok
+test highlight::soundtrack::tests::carry_in_a_tail_clip_at_the_end_and_sum_before_limiting ... ok
+24 paused clocks, no catch-up on return, notes retain Unicode and editing order
+test play::controller::helm_controls::each_axis_opts_in_separately_and_leaves_the_hat_digital ... ok
+test look::tests::a_review_must_match_the_film_and_include_reasons ... ok
+test play::controller::separate_local_windows_do_not_share_the_first_controller_by_default ... ok
+test highlight::soundtrack::tests::reusing_a_directory_for_silence_retires_only_the_previous_track ... ok
+test play::notes::tests::the_note_takes_its_own_turn_without_stealing_time ... ok
+24 cancelled notes, blank confirmations refused and exactly 160 characters saved
+test play::notes::tests::rehearsal_cannot_skip_a_tick_or_an_edit_frame ... ok
+test play::tests::keys_give_named_actions_to_player_1 ... ok
+test play::tests::what_is_written_down_reads_back_as_the_same_inputs ... ok
+test play::tests::the_default_controls_give_the_documented_actions ... ok
+test play::notes::tests::cancel_or_a_full_line_never_overflows_into_a_second_note ... ok
+test play::controller::helm_controls::stick_covers_every_thousandth_without_a_jump_or_drift ... ok
+test highlight::tests::a_spawn_is_not_a_teleport_and_placing_a_body_is_visible_motion ... ok
+test play::controller::party_controls::shared_keyboard_and_gamepad_generate_every_tick_of_each_winning_recording ... ok
+test look::orientation::identify_reflections_without_accusing_a_symmetric_image ... ok
+test highlight::soundtrack::tests::twenty_seeks_keep_the_exact_film_samples_and_the_window_phase ... ok
+20/20 camera and cue streams, 800 stereo blocks, duplicates and gaps refused
+test play::audio::tests::exact_local_pcm_or_refuse_a_broken_clock_name_or_camera ... ok
+test play::controller::helm_controls::helm_keyboard_stick_and_hat_replay_exactly_for_twenty_streams ... ok
+
+test result: ok. 26 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.71s
+
+     Running unittests src/lib.rs (target/debug/build/judges/32d4a9aed2ee071c/out/judges-32d4a9aed2ee071c)
+
+running 3 tests
+test look::tests::black_is_finite_and_linear_grey_uses_eighteen_percent_as_zero ... ok
+test look::tests::repeated_swatches_must_have_the_right_area_and_a_flash_must_be_named ... ok
+20/20 exact, all 80 deliberate changes lowered the intended component
+test look::tests::all_four_measurements_respond_on_twenty_different_images ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+     Running unittests src/lib.rs (target/debug/build/kernel/57612eea8857fc99/out/kernel-57612eea8857fc99)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/build/mcp/d4626b99557f15f3/out/mcp-d4626b99557f15f3)
+
+running 4 tests
+20/20 stereo downmix, listener turn, vertical and coincident views and cancellation
+test mix::tests::listener_turns_during_an_attack_and_loud_cues_cancel_before_clipping ... ok
+test review::tests::review_text_cannot_replace_a_slot_or_end_the_script ... ok
+20/20 phase, stereo, gain, replacement, independent stop and late seek
+test mix::tests::short_stereo_beds_keep_phase_on_gain_change_seek_and_replacement ... ok
+
+running 1 test
+20/20 seeded snapshots restored, notes matched live and MCP. Swaps refused for each evidence file.
+test notes::tests::saved_pauses ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 1.14s
+
+test notes::tests::saved_pauses ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.16s
+
+     Running unittests src/lib.rs (target/debug/build/net/7913ba9babe72ea1/out/net-7913ba9babe72ea1)
+
+running 12 tests
+test client::a_buffer_underrun_uses_one_send_interval_at_most ... ok
+worst error relative to the sample (plus 64): 0.0588
+test platform::tests::every_sample_survives_the_voice_format ... ok
+test host::seats::tests::late_input_numbers_do_not_wrap_the_record ... ok
+test client::the_same_rotation_with_either_sign_takes_the_short_arc ... ok
+test state::tests::short_oversized_and_invalid_states_are_refused_whole ... ok
+test state::tests::lost_and_reordered_samples_do_not_poison_a_later_delta ... ok
+test state::tests::only_changed_bodies_and_fields_travel_including_signed_zero ... ok
+test local::tests::a_cut_packet_is_a_lost_seat_but_a_bad_packet_is_an_error ... ok
+4500 byte message: Count { fast_sent: 0, fast_lost: 0, sure_sent: 1, sure_resent: 0, payload_bytes: 4500, link_bytes: 4674, packets: 8 }
+test host::seats::tests::only_a_vacant_local_seat_can_change_occupants ... ok
+test host::missing_input_carries_the_stick_and_pointer_but_never_a_click_or_text ... ok
+test line::the_base_delay_is_exact_on_average_with_no_jitter ... ok
+test line::the_line_separates_attempted_payload_from_framed_packets ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running unittests src/lib.rs (target/debug/build/render/ef28231a6a6d3156/out/render-ef28231a6a6d3156)
+
+running 28 tests
+test controls::the_guide_predicts_the_exact_character_budget ... ok
+test effects::tests::both_emitters_follow_a_side_wall_and_leave_the_surface ... ok
+test style::tests::unavailable_occlusion_cannot_pass_as_a_complete_picture ... ok
+test subtitle::tests::every_printable_ascii_character_is_distinct ... ok
+test sound::two_plays_have_independent_pcm_cursors_of_exact_duration ... ok
+test controls::subtitle_changes_and_seeks_leave_the_original_controls_intact ... ok
+test subtitle::tests::twenty_seeded_cues_keep_every_glyph_above_the_controls ... ok
+test subtitle::tests::keep_words_whole_and_balance_a_long_unbroken_name ... ok
+test surfaces::tests::share_only_the_dimensions_and_finishes_that_match ... ok
+test sound::stream::tests::starvation_rebuilds_the_reserve_and_close_releases_the_last_partial_burst ... ok
+test sound::stream::tests::one_bounded_queue_with_no_device_and_immediate_exit_when_disabled ... ok
+test window_input::tests::local_session_handoff_preserves_held_keys_and_every_edge_once ... ok
+test window_input::tests::short_clicks_survive_zero_tick_frames_in_original_order_at_any_size ... ok
+test window_input::tests::text_only_reaches_a_focused_field_and_each_character_is_used_once ... 181 distinct glyphs including space
+ok
+test controls::dialogue::every_letter_has_a_distinct_visible_shape_including_marks ... ok
+test window_input::note_tests::unread_note_keys_expire_without_eating_game_or_network_text ... ok
+brace 614 corners, 1224 triangles, 1836 edges, 12 blended joints, 0.1503 m³
+walk 614 corners, 1224 triangles, 1836 edges, 12 blended joints, 0.1473 m³
+test controls::dialogue::a_new_selection_translation_or_seek_updates_the_mesh ... ok
+trail 614 corners, 1224 triangles, 1836 edges, 12 blended joints, 0.1480 m³
+test skin::suit::tests::one_closed_surface_with_identical_weights_across_every_seam ... ok
+test film::a_new_film_cannot_inherit_or_remove_parts_of_a_previous_take ... ok
+test skin::every_bone_follows_the_correct_body_and_reloading_drops_the_old_mesh ... ok
+32/32 ordered editor sequences, held input and release
+test window_input::note_tests::notes_consume_ordered_edges_and_holds_through_release ... ok
+test controls::note::tests::notes_replace_every_game_panel_and_restore_it_on_close ... ok
+24/24 whole panels, minimum text contrast 10.02:1 before tone mapping
+test controls::dialogue::twenty_four_layouts_keep_every_stroke_inside_its_hit_region ... ok
+20/20 burst schedules, 144000 stereo frames each, initial silent ticks [8, 9, 9, 8, 9, 9, 8, 9, 12, 12, 9, 9, 10, 12, 9, 9, 12, 12, 8, 9]
+test sound::stream::tests::irregular_window_updates_reach_the_device_once_in_stereo ... ok
+32/32 note layouts, counts for 1 to 5 lines [9, 5, 2, 15, 1], minimum contrast 7.39:1
+test controls::note::tests::notes_show_the_whole_draft_caret_status_and_keys ... ok
+red peak by mip [1.0, 0.86621094, 0.61279297, 0.4736328, 0.38085938, 0.3244629, 0.2878418, 0.3010254], mean radiance [Vec3(0.23369165, 0.42338887, 0.6021052), Vec3(0.23400763, 0.42373013, 0.6023221), Vec3(0.23314399, 0.4227745, 0.6016626), Vec3(0.23372325, 0.4233539, 0.6020121), Vec3(0.23340815, 0.42317042, 0.6019126), Vec3(0.2336372, 0.4232683, 0.6019974), Vec3(0.23359178, 0.42323825, 0.60203063), Vec3(0.22902425, 0.4197998, 0.6003825)]
+test style::ibl::tests::mip_chain_spreads_the_sun_and_preserves_energy ... ok
+mirror 24/24 directions, max linear error 0.000235 under 0.0005
+diffuse 24/24 directions, max linear error 0.005703 under 0.02
+gloss 24/24 directions, max linear error 0.009477 under 0.035
+satin 24/24 directions, max linear error 0.007417 under 0.035
+matte 24/24 directions, max linear error 0.004162 under 0.025
+test style::ibl::tests::the_sky_and_three_roughnesses_match_independent_integrals_in_twenty_four_views ... ok
+test surfaces::tests::twenty_models_share_each_mesh_and_three_maps_across_four_copies ... ok
+
+test result: ok. 28 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.52s
+
+     Running unittests src/lib.rs (target/debug/build/script/620d31cc58a638cf/out/script-620d31cc58a638cf)
+
+running 4 tests
+test sound::tests::one_canonical_cue_per_line ... ok
+test sound::tests::seeded_cues_round_trip_and_mutations_never_alias_a_valid_line ... ok
+test budget::the_last_context_joins_the_worker_before_thread_exit ... ok
+test budget::dispose_the_native_isolate_while_the_process_can_still_run_workers ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running unittests src/lib.rs (target/debug/build/store/4729d1aee08f2a42/out/store-4729d1aee08f2a42)
+
+running 24 tests
+test model::gltf::data_uri_payloads_must_decode_exactly ... ok
+test sound::rejects_partial_invalid_and_empty_wave_files ... ok
+test model::reduce::tests::no_collapse_to_duplicate_faces_or_from_an_invalid_plane ... ok
+test model::orientation::winding_crosses_a_split_in_uvs_but_distinguishes_hard_normal_seams ... ok
+test timeline::tests::actions_combine_without_leaking_into_other_players_or_gaps ... ok
+test timeline::tests::numerical_limits_round_trip_through_input_without_wrapping ... ok
+test timeline::tests::cameras_ease_hold_cut_and_release_on_exact_ticks ... ok
+test timeline::tests::camera_reads_live_views_and_rejects_missing_or_degenerate_paths ... ok
+test timeline::tests::malformed_or_incomplete_takes_never_become_playable ... ok
+test timeline::tests::strings_preserve_printable_text_and_limit_the_display_width ... ok
+test timeline::tests::subtitle_and_sound_boundaries_are_independent ... ok
+test model::reduce::tests::no_partial_result_when_the_budget_would_destroy_a_feature ... ok
+test timeline::tests::invalid_cues_identify_their_line_and_cause ... ok
+test timeline::tests::reject_collisions_in_either_file_order ... ok
+test model::reduce::tests::split_normals_and_split_uvs_survive_at_signed_zero ... ok
+20 of 20 timelines matched all marks across 2098 tick queries
+test timeline::tests::twenty_takes_match_their_marks_in_continuous_and_shuffled_playback ... ok
+seed 56101 rejected 49 reversed triangles from 1201 and reversed normal 158
+seed 56102 rejected 57 reversed triangles from 2499 and reversed normal 1769
+seed 56103 rejected 68 reversed triangles from 2741 and reversed normal 1410
+seed 56104 rejected 79 reversed triangles from 941 and reversed normal 1051
+seed 56105 rejected 87 reversed triangles from 1757 and reversed normal 692
+seed 56106 rejected 98 reversed triangles from 1548 and reversed normal 333
+seed 56107 rejected 105 reversed triangles from 365 and reversed normal 1836
+seed 56108 rejected 117 reversed triangles from 1015 and reversed normal 1477
+seed 56109 rejected 128 reversed triangles from 1784 and reversed normal 1118
+seed 56110 rejected 135 reversed triangles from 2279 and reversed normal 759
+seed 56111 rejected 146 reversed triangles from 2497 and reversed normal 400
+test dialogue::tests::the_graph_owns_its_cursor ... ok
+24/24 sheets, worst centroid error 0.0028807 m on a 1 m sheet
+seed 56112 rejected 32 reversed triangles from 1920 and reversed normal 41
+test model::reduce::tests::seeded_curved_sheets_keep_their_boundary_winding_and_charts ... ok
+seed 56113 rejected 39 reversed triangles from 1317 and reversed normal 1544
+seed 56114 rejected 50 reversed triangles from 126 and reversed normal 1185
+seed 56115 rejected 62 reversed triangles from 183 and reversed normal 826
+seed 56116 rejected 69 reversed triangles from 739 and reversed normal 467
+test model::gltf::tests::flask_refuses_material_and_geometry_properties_that_would_be_ignored ... ok
+seed 56117 rejected 80 reversed triangles from 609 and reversed normal 108
+seed 56118 rejected 92 reversed triangles from 2781 and reversed normal 1611
+seed 56119 rejected 99 reversed triangles from 915 and reversed normal 1251
+seed 56120 rejected 110 reversed triangles from 65 and reversed normal 892
+test model::gltf::tests::flask_rejects_twenty_reversed_patches_and_twenty_opposed_normals_before_reduction ... ok
+80000 to 20000 triangles in 477.730528ms
+test model::reduce::tests::full_source_budget_reduces_in_bounded_time ... ok
+test model::enamel::tests::prompt_selects_the_enamel_and_rejects_extra_words ... ok
+24/24 restores, held input suppressed until released, all continuations match
+test dialogue::tests::restore_mid_reply_keeps_button_edges_across_epoch_boundaries ... ok
+test model::enamel::tests::twenty_seeds_rebuild_and_survive_import ... ok
+
+test result: ok. 24 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.87s
+
+   Compiling cli v0.1.0 (crates/cli)
+    Finished `test` profile [optimized + debuginfo] target(s) in 2.51s
+     Running tests/m4.rs (target/debug/build/cli/dcef153b12efea07/out/m4-dcef153b12efea07)
+
+running 14 tests
+test the_contact_mode_stays_fixed_even_when_its_line_is_removed ... ok
+test m4_a_tolerance_in_the_world_file_is_refused ... ok
+pass joint_limits 20: worst 0.0000 rad at tick 1, tolerance 0.01 rad, measured at 120 of 120 ticks
+pass joint_limits 21: worst 0.0000 rad at tick 1, tolerance 0.01 rad, measured at 120 of 120 ticks
+pass joint_limits 22: worst 0.0095 m at tick 1, tolerance 0.01 m, measured at 120 of 120 ticks
+FAIL contact_distance 30: worst 0.2749 m at tick 1, tolerance 0.02 m, measured at 120 of 120 ticks
+FAIL mesh_gaps 31: worst 0.2377 m at tick 1, tolerance 0.01 m, measured at 120 of 120 ticks
+pass foot_sliding 32: worst 0.0003 m/s at tick 2, tolerance 0.05 m/s, measured at 119 of 120 ticks
+FAIL director 30.anchor2: the file says 0 0.3 0, approved is 0 0.03 0
+FAIL director 31.intent: the file says touch 3 4, approved is touch 4 5
+judges: 4 pass, 4 fail
+ok tick 120 hash c3b6cbe851fc5ec9
+test m4_two_forged_lines_cannot_turn_a_missed_grip_into_a_pass ... ok
+test m4_the_judges_show_the_fault_and_prove_the_fix_over_mcp ... ok
+test m4_live_and_mcp_give_the_same_answers ... ok
+test m4_a_fixed_value_is_refused_and_another_fix_is_taken ... ok
+test status_follows_runtime_adds_and_removals_in_live_and_mcp ... ok
+CLI, live, MCP: ["sound 15 low", "sound 45 high", "sound 75 low", "sound 75 high"], world file game.world
+rule files rules
+rules chimes
+bodies 1 joints 0 intents 0
+director's file game.director
+value plays 4
+ok tick 120 hash 8a24d43852a547b9
+test sounds_are_listed_by_input_tick_over_cli_live_and_mcp ... ok
+test m4_a_changed_tolerance_is_shown_by_the_judges_and_fails_the_run ... ok
+test an_invalid_set_of_options_cannot_leave_a_partial_queue ... ok
+test the_director_can_decide_after_the_film_process_exits ... ok
+live approve 1a38b7c537e37cf8 — 26 frames, unchanged tick and hash, decision saved once
+test f2_film_over_mcp_gives_pictures_an_agent_can_read ... ok
+MCP and live filed the same 93334004ee5c224a, 6/6 twice, original world unchanged, test choice recorded once
+test the_agent_files_both_reach_fixes_and_does_neither ... ok
+mcp reject 1a38b7c537e37cf8 — 26 frames, unchanged tick and hash, decision saved once
+test live_and_mcp_review_the_opening_world_and_save_only_explicit_choices ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.21s
+
+     Running tests/m5.rs (target/debug/build/cli/1d297491a5ad6802/out/m5-1d297491a5ad6802)
+
+running 1 test
+test m5_a_review_page_holds_the_change_both_drawn_films_and_the_judges_numbers ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.56s
+
+     Running tests/m5.rs (target/debug/build/net/fb4c6018cb193c04/out/m5-fb4c6018cb193c04)
+
+running 7 tests
+test the_host_assigns_received_actions_only_to_the_sending_player ... ok
+test silence_releases_a_peers_controls_at_the_quiet_limit ... ok
+perfect link: 231 compared, worst 0.00028324794 m
+test on_a_perfect_link_the_prediction_is_exact ... ok
+test clients_are_told_what_changes_in_the_world ... ok
+remote error 0.043020897 at shown tick 371.024, frame 379, player 2 viewing body 13
+40 ms: contacts (tick, pair, end-of-tick gap in m) [(1, 20, 21, 0.0), (257, 11, 13, 0.0037523508), (460, 12, 13, 0.0), (873, 11, 22, 0.0)]
+traffic 40 ms P2 frames 900 states 452 payload 104382 link 115794 packets 756 down 7719.6 B/s up 3995.5 B/s offered 6958.8 B/s
+traffic 40 ms P3 frames 480 states 241 payload 53999 link 62510 packets 528 down 7813.8 B/s up 4403.9 B/s offered 6749.9 B/s
+traffic 40 ms P4 frames 660 states 331 payload 82913 link 89756 packets 616 down 8159.6 B/s up 4034.1 B/s offered 7537.5 B/s
+40 ms: others [0.043020897, 0.023141915, 0.037816137] m, own [5.3606185e-5, 0.017518664, 0.0018020333] m, own with a moving body near [0.2898099, 0.36738732, 0.0] m, own after the shove 0.5604996 m, compared (23916, 1498, 385, 90), 4 events
+100 ms: contacts (tick, pair, end-of-tick gap in m) [(1, 20, 21, 0.0), (262, 11, 13, 0.00036275387), (643, 12, 20, 0.002167344), (854, 11, 20, 0.00048971176)]
+traffic 100 ms P2 frames 900 states 449 payload 113266 link 124105 packets 779 down 8273.7 B/s up 3975.2 B/s offered 7551.1 B/s
+traffic 100 ms P3 frames 480 states 239 payload 54933 link 63308 packets 533 down 7913.5 B/s up 4392.6 B/s offered 6866.6 B/s
+traffic 100 ms P4 frames 660 states 328 payload 91684 link 97659 packets 618 down 8878.1 B/s up 3978.9 B/s offered 8334.9 B/s
+100 ms: others [0.028760182, 0.010390614, 0.0390893] m, own [0.00046981178, 0.042193804, 0.00047756804] m, own with a moving body near [0.13404822, 0.45087406, 0.0] m, own after the shove 0.3448677 m, compared (23652, 1481, 371, 90), 4 events
+remote error 0.043020897 at shown tick 371.024, frame 379, player 2 viewing body 13
+200 ms: contacts (tick, pair, end-of-tick gap in m) [(1, 20, 21, 0.0), (278, 11, 13, 0.0029466152), (738, 11, 12, 0.0), (799, 13, 14, 0.0009663105)]
+traffic 200 ms P2 frames 900 states 446 payload 105672 link 115447 packets 756 down 7696.5 B/s up 3892.3 B/s offered 7044.8 B/s
+traffic 200 ms P3 frames 480 states 240 payload 56360 link 64645 packets 526 down 8080.6 B/s up 4271.8 B/s offered 7045.0 B/s
+traffic 200 ms P4 frames 660 states 325 payload 84144 link 90375 packets 619 down 8215.9 B/s up 3904.5 B/s offered 7649.5 B/s
+200 ms: others [0.031896833, 0.02140956, 0.028834183] m, own [0.000294813, 0.035907988, 0.0007162847] m, own with a moving body near [0.9525929, 0.72985816, 0.18880412] m, own after the shove 0.7651249 m, compared (23220, 1382, 422, 90), 4 events
+40 ms: contacts (tick, pair, end-of-tick gap in m) [(1, 20, 21, 0.0), (257, 11, 13, 0.0037523508), (460, 12, 13, 0.0), (873, 11, 22, 0.0)]
+traffic 40 ms P2 frames 900 states 452 payload 104382 link 115794 packets 756 down 7719.6 B/s up 3995.5 B/s offered 6958.8 B/s
+traffic 40 ms P3 frames 480 states 241 payload 53999 link 62510 packets 528 down 7813.8 B/s up 4403.9 B/s offered 6749.9 B/s
+traffic 40 ms P4 frames 660 states 331 payload 82913 link 89756 packets 616 down 8159.6 B/s up 4034.1 B/s offered 7537.5 B/s
+100 ms: contacts (tick, pair, end-of-tick gap in m) [(1, 20, 21, 0.0), (262, 11, 13, 0.00036275387), (643, 12, 20, 0.002167344), (854, 11, 20, 0.00048971176)]
+traffic 100 ms P2 frames 900 states 449 payload 113266 link 124105 packets 779 down 8273.7 B/s up 3975.2 B/s offered 7551.1 B/s
+traffic 100 ms P3 frames 480 states 239 payload 54933 link 63308 packets 533 down 7913.5 B/s up 4392.6 B/s offered 6866.6 B/s
+traffic 100 ms P4 frames 660 states 328 payload 91684 link 97659 packets 618 down 8878.1 B/s up 3978.9 B/s offered 8334.9 B/s
+40 ms: repeat identical, 900 hashes equal with hostile peer, 762 messages refused
+test three_clients_at_40_ms_each_way ... ok
+200 ms: contacts (tick, pair, end-of-tick gap in m) [(1, 20, 21, 0.0), (278, 11, 13, 0.0029466152), (738, 11, 12, 0.0), (799, 13, 14, 0.0009663105)]
+traffic 200 ms P2 frames 900 states 446 payload 105672 link 115447 packets 756 down 7696.5 B/s up 3892.3 B/s offered 7044.8 B/s
+traffic 200 ms P3 frames 480 states 240 payload 56360 link 64645 packets 526 down 8080.6 B/s up 4271.8 B/s offered 7045.0 B/s
+traffic 200 ms P4 frames 660 states 325 payload 84144 link 90375 packets 619 down 8215.9 B/s up 3904.5 B/s offered 7649.5 B/s
+100 ms: repeat identical, 900 hashes equal with hostile peer, 762 messages refused
+test three_clients_at_100_ms_each_way ... ok
+200 ms: repeat identical, 900 hashes equal with hostile peer, 732 messages refused
+test clients_show_the_hosts_world_and_cannot_change_it ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.16s
