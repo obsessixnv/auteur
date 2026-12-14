@@ -66,3 +66,7 @@ The duo film has 1801 pictures at 960×540 with a matching 48 kHz soundtrack. Me
 The Sunwake Linux package matched all 11870 states across the five recordings. Run `./game verify-build ../../dist/Sunwake/linux/game --cases crossing,duo,rescue,retry --resume` from the generated project. The four continuations matched 6277 states starting at pictures 323, 326, 632 and 461 respectively. The timeout case has no checkpoint and was checked separately. Extracting the ZIP into a second directory and starting a 28-tick window on X11 with an empty executable search path and audio disabled succeeded.
 
 `test_relocated_package` checks a Switchback victory and loss, refuses a case without a save point and detects a stale executable after changing scoring. The test originally assumed the loss route never saved. It actually reaches a checkpoint, so it now exercises that resume and uses an explicit 90-tick recording for the missing-save case.
+
+### Testing a suspected cause
+
+Ran `probe --baseline strict --case lift-00-slip` on the same engine as the paired runs. The search was given no action or tick. It found two one-sample releases at input 720. Restoring fire alone changed no states and still dropped the load. Restoring grab alone first changed picture 721 and delivered. No candidates were left untested within the three-tick bound. The strict clean route delivered with no candidates. The fixture and fault were known to the developer. An independent blind diagnosis exercise remains open.

@@ -12,16 +12,8 @@ from .trials import select
 
 def suffix(stream, tick):
     """Regenerate held inputs from the first resumed step, including held keys."""
-    previous = {}
-    for row in evidence.frames(stream,{}):
-        if row["tick"]<=tick:
-            continue
-        now = actions(row["raw"])
-        for key in evidence.differences(previous,now):
-            seat, action = key.split(":")
-            change = f"+{action}={now[key]}" if key in now else "-"+action
-            yield f'{row["tick"]-tick-1} {seat} {change}\n'
-        previous = now
+    yield from evidence.input_changes(actions(row["raw"]) for row in evidence.frames(stream,{})
+                                      if row["tick"]>tick)
 
 
 def shipped(binary, work, ticks, inputs, label, slot=None):

@@ -47,3 +47,7 @@ Use `./game qualify /absolute/path/to/trusted/eng --cases 'win,fail'` to compare
 ## Verify a shipped game
 
 Run `./game verify-build ../release-1/linux/game` on a trusted local executable. It copies only the executable and data into a fresh directory, replays full campaign cases and compares each state hash against a fresh run of the editable game. Select cases with `--cases 'win,fail'`. Add `--resume` to stop at the first saved checkpoint or level exit and verify the continuation in a second process. Every selected route must reach a save point. A stage-only recording cannot start a full package. The tool uses a temporary save. It leaves the player's progress alone. Sound, frame quality and real-time controls still need separate tests.
+
+## Test a brief interruption
+
+Run `./game probe --case lift-00-slip --baseline strict` with a saved version or omit the baseline for the current source. It detects short releases between equal held samples, then holds one action through one gap per trial on a copy. No changes are made to your take. The report retains the original result, each changed input hash, the first observed state difference and every tested outcome. Use `--control 2:grab`, `--max-gap 3`, `--start 0 --end 900` and `--budget 4` to constrain the search. Times here are input ticks. A successful substitution is evidence about that route. It does not show whether the player intended the release or which design change to accept.

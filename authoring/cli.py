@@ -9,6 +9,7 @@ from . import evidence, toolkit
 from .delivery import verify
 from .index import Index
 from .review import review
+from .probe import probe
 from .trace import trace
 from .takeover import takeover
 from .trials import batch, experiment, qualify
@@ -33,6 +34,8 @@ TOOLS = {
     "find": ("Search game symbols, groups, actions and assets.", ("query",), ("limit",)),
     "dependencies": ("Follow references to and from an exact key returned by find.",
                      ("key",), ("depth","limit")),
+    "probe": ("Find brief releases, then replay each held action separately on a copy.",
+              ("case",), ("baseline","control","max_gap","budget","start","end")),
     "batch": ("Run up to 64 recorded cases. Select comma-separated patterns, optionally compare a baseline.",
               (), ("cases","baseline","jobs")),
     "trace": ("Find replay pictures by event, sound:NAME, value:NAME, input:ACTION, contact:ID or at.",
@@ -41,7 +44,7 @@ TOOLS = {
     "compare": ("Replay a saved version and current sources on the same take.",
                 ("baseline","case"), ()),
 }
-NUMBERS = {"depth","limit","at","radius","body","start","end","jobs"}
+NUMBERS = {"depth","limit","at","radius","body","start","end","jobs","max_gap","budget"}
 
 
 def schema(action):
@@ -69,6 +72,8 @@ def operate(path, action, **args):
     if action == "batch":
         return batch(project,**args)
     require(args["case"] in project.cases, f"Choose a case from {list(project.cases)}")
+    if action == "probe":
+        return probe(project,**args)
     if action == "trace":
         return trace(project,**args)
     if action == "check":

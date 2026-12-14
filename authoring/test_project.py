@@ -64,7 +64,7 @@ class Workflow(unittest.TestCase):
                         for i,(m,p) in enumerate(requests))
         replies = [json.loads(row)["result"] for row in self.run_cli("mcp",stdin=stdin).splitlines()]
         self.assertEqual({t["name"] for t in replies[1]["tools"]},
-                         {"inspect","check","compare","find","dependencies","trace","batch","tools"})
+                         {"inspect","check","compare","find","dependencies","trace","batch","tools","probe"})
         info, check, compare = [json.loads(r["content"][0]["text"]) for r in replies[2:]]
         self.assertEqual(info,json.loads(self.run_cli("inspect")))
         self.assertTrue(check["passed"])
@@ -293,3 +293,39 @@ rule("special", w => {
         self.assertFalse(mismatch["passed"])
         self.assertIsNotNone(mismatch["reports"][0]["first"])
         self.assertEqual(save.read_bytes(),b"existing player save")
+
+    def test_interruption_probe(self):
+        from .project import inventory
+        self.game = self.game.parent/"lab"
+        self.run_cli("new","--template","empty")
+        code = self.game/"rules/main.ts"
+        code.write_text("""rule("test", w => {
+  if(w.outcome) return;
+  if(w.player(2).released("grip")) w.report("lost");
+  else if(w.tick===44) w.report("won");
+});
+""")
+        cfg = read(self.game/"auteur.json")
+        cfg["cases"]["smoke"]["expect"]="won"
+        write_json(self.game/"auteur.json",cfg)
+        take = self.game/"takes/smoke.log"
+        take.write_text("5 2 +grip +axis=-80\n17 2 -grip -axis\n18 2 +grip +axis=-80\n")
+        before = inventory(self.game)
+        self.run_cli("save","broken")
+        take.write_text("5 2 +grip +axis=-80\n")
+        self.assertEqual(json.loads(self.run_cli("probe"))["candidates"],0)
+        data = json.loads(self.run_cli("probe","--baseline","broken"))
+        self.assertEqual(data["control"]["result"],"lost")
+        self.assertEqual(data["candidates"],2)
+        axis,grip = data["trials"]
+        self.assertEqual(axis["change"]["value"],-80)
+        self.assertFalse(axis["restored_expectation"])
+        self.assertEqual(grip["change"]["action"],"grip")
+        self.assertEqual(grip["first"],18)
+        self.assertTrue(grip["restored_expectation"])
+        self.assertEqual(grip["result"]["result"],"won")
+        short = json.loads(self.run_cli("probe","--baseline","broken","--budget","1"))
+        self.assertEqual(short["untested"],1)
+        self.run_cli("probe","--budget","9",status=2)
+        self.assertEqual(inventory(self.game/".auteur/versions/broken/game"),before)
+        self.assertEqual(take.read_text(),"5 2 +grip +axis=-80\n")

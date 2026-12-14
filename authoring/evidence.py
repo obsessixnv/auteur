@@ -116,6 +116,17 @@ def differences(old, new):
     return sorted(k for k in set(old)|set(new) if old.get(k)!=new.get(k))
 
 
+def input_changes(samples):
+    """Encode raw per-player actions as a canonical log starting at tick zero."""
+    previous = {}
+    for tick, now in enumerate(samples):
+        for key in differences(previous,now):
+            seat, action = key.split(":")
+            change = f"+{action}={now[key]}" if key in now else "-"+action
+            yield f"{tick} {seat} {change}\n"
+        previous = now
+
+
 def shared_case(old, files, game, key, baseline):
     require(key in old.cases, f"Case {key} missing in {baseline}")
     spec = old.cases[key]
