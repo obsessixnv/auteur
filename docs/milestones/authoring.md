@@ -141,3 +141,7 @@ Every route passed the caption check. The relocated Linux package matched all 56
 ### Answer observations
 
 The native story test exercised a held key, a pointer answer with identical consequences, a focus move and an answer that immediately changed levels. Only three answers were recorded. The level cut retained the source line even when seeking directly to it. Earlier columns and all ten state hashes agreed. The preceding 26 project, media and game tests passed together on Linux in 164.329 seconds. Existing Linux builds of Sunwake and Moonwell matched all 11,870 and 5,622 states under the spatial build. Four Sunwake routes resumed after a save. Timeout never reaches a save point.
+
+### Branch coverage
+
+[Conversation queries](../../authoring/AGENT.md#check-branching-conversations). A recorded Switchback fixture covered two of four replies on the first route and all four across the set. Two replies reached the same node. An idle recording failed even at a zero percent threshold. CLI and MCP matched, a changed string invalidated the evidence, and source links reached the assigned mail value. The suggested row sequences describe the written graph. Gameplay and outcome checks still need real input recordings.

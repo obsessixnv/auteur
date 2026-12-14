@@ -95,6 +95,9 @@ class Index:
                 self.link("campaign", "carries", "value:"+key, file, line)
             elif op == "checkpoint":
                 self.link(level, "saves_at", "value:"+args[0], file, line)
+            elif op == "dialogue":
+                from .story import dialogue, index_graph
+                index_graph(self,dialogue(self.game,key,args[0]),file,line)
             elif op == "timeline":
                 timeline = "timeline:"+key
                 self.link(level, "opens", timeline, file, line)

@@ -79,6 +79,9 @@ def matching(d, prev, event):
     if not event:
         return bool(marker or d["sounds"])
     kind, _, key = event.partition(":")
+    if kind == "answer":
+        require("answer" in d, "This recording lacks dialogue answer observations")
+        return bool(d["answer"]) and (not key or key==d["answer"])
     if kind == "sound":
         return any(not key or cue["name"]==key for cue in d["sounds"])
     if kind == "input":
@@ -115,6 +118,8 @@ def capture(d, wanted, body, edits, markers):
                   raw=d["raw"], applied=d["input"], event=d["event"], outcome=d.get("outcome"),
                   subtitle=d["subtitle"], view=d["view"], sounds=d["sounds"],
                   pcm_frame=tick*800, match=tick in markers)
+    if "answer" in d:
+        result.update(answer=d["answer"] or None, dialogue=d["dialogue"], selected=d["selected"])
     if "controls" in d:
         result["controls"] = d["controls"].split()
         result["clipped"] = [dict(name=name,length=int(length),fits=int(fits))
@@ -135,7 +140,7 @@ def references(game, keys):
     index = Index(game)
     result = {}
     for k in sorted(keys):
-        sites = [e for e in index.edges.get(k,()) if e["relation"] in ("plays","writes","binds","reads")]
+        sites = [e for e in index.edges.get(k,()) if e["relation"] in ("plays","writes","binds","reads","sets")]
         sites.sort(key=lambda e: e["relation"]=="reads")
         result[k] = dict(locations=sites[:6], total=len(sites))
     return result

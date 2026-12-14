@@ -74,13 +74,19 @@ def replay(game, key, work, details=False, *, inputs=None):
         args += ["--levels", game.local(stage+".levels")]
     def run(extra):
         return game.run("run", args+extra, stage, capture_output=True, text=True, timeout=300).stdout
+    mode="interface"
+    if details and any(fields[0]=="dialogue" for _,fields in lines(game.local((stage or "game")+".levels"))):
+        mode="story"
     try:
-        log = run(["--details","interface"] if details else [])
+        log = run(["--details",mode] if details else [])
     except subprocess.CalledProcessError as e:
         # A saved project may deliberately pin the previous engine binary.
         if not details:
             raise
-        if e.stderr.strip()=="eng: use --details full with --trace to record contacts and outcomes":
+        if mode=="story" and e.stderr.strip() in ("eng: use --details full or interface with --trace",
+                                                  "eng: use --details full, interface or spatial with --trace"):
+            log = run(["--details","interface"])
+        elif e.stderr.strip()=="eng: use --details full with --trace to record contacts and outcomes":
             log = run(["--details","full"])
         elif e.stderr.strip()=="eng: unknown option --details":
             log = run([])

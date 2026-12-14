@@ -64,7 +64,7 @@ class Workflow(unittest.TestCase):
                         for i,(m,p) in enumerate(requests))
         replies = [json.loads(row)["result"] for row in self.run_cli("mcp",stdin=stdin).splitlines()]
         self.assertEqual({t["name"] for t in replies[1]["tools"]},
-                         {"inspect","check","compare","find","dependencies","trace","batch","tools","sweep","align","parameters","tune","probe","assets","scene","timeline","moment"})
+                         {"inspect","check","compare","find","dependencies","trace","batch","tools","sweep","align","parameters","tune","probe","assets","scene","timeline","moment","branches"})
         info, check, compare = [json.loads(r["content"][0]["text"]) for r in replies[2:]]
         self.assertEqual(info,json.loads(self.run_cli("inspect")))
         self.assertTrue(check["passed"])
@@ -391,6 +391,47 @@ rule("special", w => {
         for blob in (b"AUT3D001",b"AUT3D001"+bytes([1])+bytes(7),b"AUT3D001"+bytes(4)+bytes([1])+bytes(3)):
             with self.assertRaises(ValueError):
                 collect(data,blob)
+
+    def test_dialogue_branches(self):
+        manifest=self.game/"auteur.json"
+        data=read(manifest)
+        data["cases"]={}
+        for name,log in [("first","0 1 +ok\n2 1 -ok\n3 1 +ok\n4 1 -ok\n"),
+                         ("last","0 1 +down\n1 1 -down\n2 1 +ok\n3 1 -ok\n4 1 +down\n5 1 -down\n6 1 +ok\n7 1 -ok\n"),
+                         ("idle","")]:
+            (self.game/f"takes/{name}.log").write_text(log)
+            data["cases"][name]=dict(ticks=10,inputs=f"takes/{name}.log",expect="unfinished")
+        write_json(manifest,data)
+        self.run_cli("branches",status=2)
+        levels=self.game/"game.levels"
+        levels.write_text(levels.read_text().replace("levels.complete","dialogue pines ticket.dialogue\nlevels.complete"))
+        (self.game/"ticket.dialogue").write_text(
+            "dialogue 1\nstart 0 1 ticket\nnode ticket pilot question\nchoice hill book\nchoice lake book\n"
+            "node book pilot ask\nchoice yes end mail 1\nchoice no ticket\ndialogue.complete\n")
+        words=self.game/"ticket.strings"
+        words.write_text("pilot Driver\nquestion Route?\nhill Hill #3\nlake Lake\nask Confirm?\nyes Yes\nno Again\n")
+        report=json.loads(self.run_cli("branches","--cases","first","--limit","1",status=1))
+        self.assertEqual((report["covered"],report["total"],report["truncated"]),(2,4,True))
+        self.assertEqual(report["choices"][0]["route"],[2])
+        self.assertEqual(report["choices"][0]["count"],0)
+        self.run_cli("branches","--cases","first","--minimum","50")
+        self.run_cli("branches","--cases","idle","--minimum","0",status=1)
+        self.run_cli("branches","--minimum","101",status=2)
+        all_cases=json.loads(self.run_cli("branches"))
+        self.assertEqual(all_cases["covered"],4)
+        self.assertEqual(all_cases["choices"][0]["text"],"Hill #3")
+        self.assertEqual(all_cases["choices"][3]["route"],[1,2])
+        self.assertEqual(all_cases["choices"][3]["first"]["picture"],7)
+        trace=json.loads(self.run_cli("trace","--event","answer","--case","first"))
+        self.assertEqual([x["answer"] for x in trace["pictures"]],["pines:4","pines:7"])
+        refs=json.loads(self.run_cli("dependencies","reply:pines:book:yes"))
+        self.assertIn("value:mail",[x["to"] for x in refs["links"] if x["relation"]=="sets"])
+        req=dict(jsonrpc="2.0",id=1,method="tools/call",params=dict(name="branches",arguments={}))
+        reply=json.loads(self.run_cli("mcp",stdin=json.dumps(req)+"\n"))
+        self.assertEqual(all_cases,json.loads(reply["result"]["content"][0]["text"]))
+        words.write_text(words.read_text().replace("Hill #3","Summit"))
+        changed=json.loads(self.run_cli("branches","--cases","first",status=1))
+        self.assertNotEqual(changed["source"],report["source"])
 
     def test_spatial_window(self):
         manifest=self.game/"auteur.json"

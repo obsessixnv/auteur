@@ -35,6 +35,12 @@ Picture zero is the initial state. Input tick 720 leads to picture 721. Local cl
 
 The last observation per case and baseline is disposable under .auteur/observations. Queries verify its digest, project files and engine. Check and compare always run fresh. Use AUTEUR_ENGINE with an absolute path to the exact trusted executable if a rebuild invalidated an older version. An older binary may lack contact and outcome columns. The possible_sources list gives leads to investigate, never proof that a particular line ran.
 
+## Check branching conversations
+
+Use `./game branches` or project MCP `branches` to count accepted replies by source level and line across up to 64 recorded cases. Missing replies come first. Use `--stage NAME`, `--cases 'win,retry*'` or `--limit 100`. The default check requires every reply to be covered. Set `--minimum 80` for an explicit percentage. No answers always fails. Outcome checks are independent. The one-based rows in `route` describe a shortest path from the opening question through the written graph. Rules, timing or a cut can interrupt it.
+
+`./game trace --case win --event answer` gives each resulting picture. Narrow the event to `answer:pines:7` for the choice on line 7 of the conversation in pines. The source level can differ from the displayed level after a cut. Follow `reply:STAGE:NODE:TEXT_KEY` with `dependencies` to find the caption, next node and assignments. A translation can change the player's experience without changing a replay hash. Review the words and pictures after every writing pass.
+
 ## Try alternatives
 
 Run `./game experiment ../variant` and edit the new project. It includes a saved version called base and starts with no checkpoint. From the variant run `./game batch --baseline base --jobs 2`. Restrict it with `--cases 'solo,lift-*-slip'` or omit the baseline for checks only. Each pattern must match. Reports retain both outcomes, presentation changes and the first changed state. A batch exits with status 1 if any candidate misses its expectation. Errors such as changed inputs invalidate comparison. Use `--jobs 1` for timing work.

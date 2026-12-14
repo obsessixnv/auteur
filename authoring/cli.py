@@ -15,6 +15,7 @@ from .probe import probe
 from .sweep import sweep
 from .trace import trace
 from .spatial import moment
+from .story import branches
 from .takeover import takeover
 from .trials import batch, experiment, qualify
 from .project import (Project, copy_source, create, destination, name, read, require,
@@ -38,6 +39,8 @@ TOOLS = {
     "parameters": ("List game-defined balance panels, settings, cases and replay costs.", (), ()),
     "tune": ("Replay the game at each declared setting on independent copies.", ("key",), ("jobs",)),
     "timeline": ("Inspect cue and shot times declared by one stage.", (), ("stage",)),
+    "branches": ("Measure accepted dialogue replies across cases. Unseen choices first.",
+                 (), ("cases","stage","limit","minimum")),
     "moment": ("Inspect actual body poses, contacts and camera on one replay picture.",
                ("case","at"), ("query","limit")),
     "scene": ("Inspect explicit body and camera positions and director locks in a stage.",
@@ -61,7 +64,7 @@ TOOLS = {
     "compare": ("Replay a saved version and current sources on the same take.",
                 ("baseline","case"), ()),
 }
-NUMBERS = {"step","duration","value","depth","limit","at","radius","body","start","end","jobs","max_gap","budget"}
+NUMBERS = {"minimum","step","duration","value","depth","limit","at","radius","body","start","end","jobs","max_gap","budget"}
 
 
 def schema(action):
@@ -88,6 +91,8 @@ def operate(path, action, **args):
         return tuning.tune(project,**args)
     if action == "timeline":
         return scene.timeline(project,**args)
+    if action == "branches":
+        return branches(project,**args)
     if action == "moment":
         return moment(project,**args)
     if action == "scene":
