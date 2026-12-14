@@ -128,3 +128,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0121](0121-film-notes.md) | Carry frame-specific feedback from an offline film comparison back to an agent. |
 | [0122](0122-scene-edits.md) | Publish reversible scene moves through one checked source transaction. |
 | [0123](0123-coop-steering.md) | Coordinate footsteps around a physical obstacle in a copy of Relay. |
+| [0124](0124-film-writer.md) | Overlap one picture save with the next draw and propagate write failures. |

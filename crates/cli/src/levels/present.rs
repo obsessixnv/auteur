@@ -29,7 +29,8 @@ pub(crate) fn present(args: &Args, draw: bool) -> Result<()> {
                 crate::size_of(args)?,
                 args.render_mode()?,
             )?
-            .ok_or("this machine cannot draw: no film was made")?,
+            .ok_or("this machine cannot draw: no film was made")?
+            .recording(),
         )
     } else {
         None
@@ -68,6 +69,7 @@ pub(crate) fn present(args: &Args, draw: bool) -> Result<()> {
             )?;
         }
     }
+    let film = film.map(|recording| recording.finish()).transpose()?;
     if let Some(path) = args.opt("hashes") {
         crate::write_file(path, &hashes)?;
     }

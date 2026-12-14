@@ -1,11 +1,13 @@
 //! A film: one picture per tick in a directory, and one video file of them
 //! if `ffmpeg` is on this machine.
 
-use crate::{Label, Looks, Renderer, Result, Size, View};
+use crate::{Label, Looks, Picture, Renderer, Result, Size, View};
 use kernel::{BodyState, Scene};
 use std::{
     path::{Path, PathBuf},
     process::{Command, Stdio},
+    sync::mpsc::{self, Receiver, SyncSender},
+    thread::{self, JoinHandle},
     time::{Duration, Instant},
 };
 
@@ -21,6 +23,120 @@ pub struct Film {
     pictures: Vec<PathBuf>,
     spent: Duration,
     worst: Duration,
+}
+
+struct Shot {
+    start: Instant,
+    path: PathBuf,
+    picture: Picture,
+}
+
+impl Shot {
+    fn save(self) -> Result<(Self, Instant)> {
+        self.picture.save(&self.path)?;
+        Ok((self, Instant::now()))
+    }
+}
+
+// One worker owns at most one picture. Its reply fits even if drawing or
+// simulation fails and the caller drops the recorder without collecting it.
+struct Writer {
+    send: Option<SyncSender<Shot>>,
+    saved: Receiver<Result<(Shot, Instant)>>,
+    worker: Option<JoinHandle<()>>,
+}
+
+impl Writer {
+    fn new() -> Result<Self> {
+        let (send, jobs) = mpsc::sync_channel::<Shot>(0);
+        let (done, saved) = mpsc::sync_channel(1);
+        let worker = thread::Builder::new()
+            .name("film-png".into())
+            .spawn(move || {
+                while let Ok(shot) = jobs.recv() {
+                    if done.send(shot.save()).is_err() {
+                        break;
+                    }
+                }
+            })?;
+        Ok(Self {
+            send: Some(send),
+            saved,
+            worker: Some(worker),
+        })
+    }
+}
+
+impl Drop for Writer {
+    fn drop(&mut self) {
+        self.send.take();
+        if let Some(worker) = self.worker.take() {
+            let _ = worker.join();
+        }
+    }
+}
+
+/// A film that overlaps one PNG save with the next draw. Call `finish`
+/// to check the last write and recover the film with all its paths ready.
+#[must_use]
+pub struct Recording {
+    film: Film,
+    pending: Option<Writer>,
+    last_save: Option<Instant>,
+}
+
+impl Recording {
+    fn collect(&mut self) -> Result<Option<Writer>> {
+        let Some(writer) = self.pending.take() else {
+            return Ok(None);
+        };
+        let (shot, end) = writer.saved.recv().map_err(|_| "film writer stopped")??;
+        self.film.record(shot, end, self.last_save);
+        self.last_save = Some(end);
+        Ok(Some(writer))
+    }
+
+    /// The new picture may still be encoding on return. Previous pictures
+    /// are complete. World access and both settling draws stay on this thread.
+    #[allow(clippy::too_many_arguments)]
+    pub fn shot_at<'a>(
+        &mut self,
+        tick: u64,
+        local_tick: u64,
+        scene: &Scene,
+        bodies: &[BodyState],
+        view: &View,
+        labels: &[Label],
+        looks: impl Into<Looks<'a>>,
+    ) -> Result<()> {
+        let shot = self.film.draw(
+            tick,
+            local_tick,
+            scene,
+            bodies,
+            view,
+            labels,
+            looks.into(),
+            self.pending.is_some(),
+        )?;
+        let writer = match self.collect()? {
+            Some(writer) => writer,
+            None => Writer::new()?,
+        };
+        writer
+            .send
+            .as_ref()
+            .unwrap()
+            .send(shot)
+            .map_err(|_| "film writer stopped")?;
+        self.pending = Some(writer);
+        Ok(())
+    }
+
+    pub fn finish(mut self) -> Result<Film> {
+        self.collect()?;
+        Ok(self.film)
+    }
 }
 
 /// A shorter retake must never inherit trailing pictures or sound. There
@@ -96,8 +212,44 @@ impl Film {
         labels: &[Label],
         looks: impl Into<Looks<'a>>,
     ) -> Result<&Path> {
+        let shot = self.draw(
+            tick,
+            local_tick,
+            scene,
+            bodies,
+            view,
+            labels,
+            looks.into(),
+            false,
+        )?;
+        let (shot, end) = shot.save()?;
+        self.record(shot, end, None);
+        Ok(self.pictures.last().unwrap())
+    }
+
+    /// Start a batched recording. Synchronous callers can keep using `shot`.
+    pub fn recording(self) -> Recording {
+        Recording {
+            film: self,
+            pending: None,
+            last_save: None,
+        }
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn draw(
+        &mut self,
+        tick: u64,
+        local_tick: u64,
+        scene: &Scene,
+        bodies: &[BodyState],
+        view: &View,
+        labels: &[Label],
+        looks: Looks<'_>,
+        pending: bool,
+    ) -> Result<Shot> {
         let first = *self.first_tick.get_or_insert(tick);
-        if tick != first + self.pictures.len() as u64 {
+        if tick != first + self.pictures.len() as u64 + u64::from(pending) {
             return Err(
                 format!("a film has one picture per tick: tick {tick} does not follow").into(),
             );
@@ -105,20 +257,24 @@ impl Film {
         // The clock is read to report the cost of drawing, not to draw.
         let start = Instant::now();
         let path = self.dir.join(format!("tick_{tick:06}.png"));
-        let picture = self.renderer.frame(
-            scene,
-            bodies,
-            view,
-            labels,
-            looks.into().at_tick(local_tick),
-        )?;
-        picture.save(&path)?;
-        self.renderer.recycle(picture);
-        let took = start.elapsed();
-        self.spent += took;
-        self.worst = self.worst.max(took);
-        self.pictures.push(path);
-        Ok(self.pictures.last().unwrap())
+        let picture =
+            self.renderer
+                .frame(scene, bodies, view, labels, looks.at_tick(local_tick))?;
+        Ok(Shot {
+            start,
+            path,
+            picture,
+        })
+    }
+
+    fn record(&mut self, shot: Shot, end: Instant, previous_end: Option<Instant>) {
+        // Count the union of draw-to-save intervals, including cold startup
+        // and the last save. Exclude only gaps with no film work in progress.
+        let start = shot.start;
+        self.spent += end - previous_end.unwrap_or(start).max(start);
+        self.worst = self.worst.max(end - start);
+        self.renderer.recycle(shot.picture);
+        self.pictures.push(shot.path);
     }
 
     pub fn pictures(&self) -> &[PathBuf] {

@@ -606,3 +606,49 @@ fn overlapping_tiles(renderer: &mut Renderer) -> Vec<u8> {
     }
     still.png().unwrap()
 }
+
+#[test]
+fn queued_film_finishes_each_write_and_reports_the_last_failure() {
+    let dir = std::env::temp_dir().join(format!("queued-film-{}", std::process::id()));
+    std::fs::create_dir(&dir).unwrap();
+    let Some(mut film) = render::Film::new(&dir, Size::default()).unwrap() else {
+        std::fs::remove_dir(dir).unwrap();
+        println!("SKIPPED: no graphics adapter on this machine, nothing was drawn");
+        return;
+    };
+    let scene = scene();
+    let mut kernel = Kernel::new(&scene);
+    let bodies = kernel.bodies();
+    let colours = Colours::new();
+    let first = film
+        .shot_at(7, 0, &scene, &bodies, &VIEW, &[], &colours)
+        .unwrap();
+    let expected = std::fs::read(first).unwrap();
+    let mut queue = film.recording();
+    queue
+        .shot_at(8, 0, &scene, &bodies, &VIEW, &[], &colours)
+        .unwrap();
+    assert!(
+        queue
+            .shot_at(10, 0, &scene, &bodies, &VIEW, &[], &colours)
+            .is_err()
+    );
+    queue
+        .shot_at(9, 0, &scene, &bodies, &VIEW, &[], &colours)
+        .unwrap();
+    let film = queue.finish().unwrap();
+    assert_eq!(film.pictures().len(), 3);
+    for (i, path) in film.pictures().iter().enumerate() {
+        assert_eq!(*path, dir.join(format!("tick_{:06}.png", i + 7)));
+        assert_eq!(std::fs::read(path).unwrap(), expected);
+    }
+    let mut queue = film.recording();
+    let blocked = dir.join("tick_000010.png");
+    std::fs::create_dir(&blocked).unwrap();
+    queue
+        .shot_at(10, 0, &scene, &bodies, &VIEW, &[], &colours)
+        .unwrap();
+    let error = queue.finish().err().unwrap().to_string();
+    assert!(error.contains("tick_000010.png"), "{error}");
+    std::fs::remove_dir_all(dir).unwrap();
+}
