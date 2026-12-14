@@ -1280,3 +1280,40 @@ for next round. No human or physical pad has tested this.
 Use a two-column key table to undo split controls. Select another
 level list to omit the freight sequence. No new dependency, service
 job or required director action.
+
+### Round 5 review and pre-merge checks
+
+The [local workspace run](night-5/round-5/workspace.txt) before the
+repairs passed 481 tests with none ignored. The [hosted run](https://github.com/obsessixnv/auteur/actions/runs/49233907721)
+failed on Windows and Linux. The first independent review stopped
+early. A fresh reviewer checked the fixes and found another way to
+overwrite progress. These checks do not change the mission scores.
+
+**D4.** *Can a rule lose, report `playing` and stamp a later save?*
+The [same 20 inputs](night-5/round-5/critique/terminal.py)
+[overwrote all 20 checkpoints](night-5/round-5/critique/terminal-before.txt).
+In the level runner the first win or loss now fixes both result and
+score. [All 20 retries](night-5/round-5/critique/terminal-after.txt)
+preserved the original bytes, reopened at tick 1 and earned the stamp
+on a fresh attempt. Single worlds still support a replay button.
+`python3 -B docs/milestones/night-5/round-5/critique/terminal.py target/terminal`
+uses a fresh folder. The original Switchback and branching checks
+again matched 57,424 rows, 120 restarts and 24 forks. All 200
+damaged or forged records were refused.
+
+**Paths.** The [Windows test](night-5/round-5/critique/windows-before.txt)
+lost a trailing directory component while constructing the argument.
+Retain the literal text and assert that it reaches the parser.
+[20/20 world and manifest cases](night-5/round-5/critique/literal.txt)
+were refused locally. The fresh reviewer found that `--progress save/.`
+could replace an existing `save`. Refuse directory syntax before
+extracting the name. The [save test](../../crates/cli/src/levels/save/tests.rs)
+refused 20/20 on new and existing paths. `cargo test --locked -p cli --bin eng`
+passed 67 tests locally. [0112](../decisions/0112-levels.md) remains
+provisional, chosen unattended. Restore the earlier terminal and
+progress path checks in the levels module to undo. No new dependency.
+
+**Linux.** The rule `deliver` hit its 250 ms budget at 250.102 ms in
+the first parcel case. The exact cause is unknown. The four tests in
+`cargo test --locked -p cli --test haul` passed locally in 260.45 s.
+The budget, test and rule are unchanged.
