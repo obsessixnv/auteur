@@ -4,7 +4,10 @@ use kernel::{BodyKind, Kernel, Result, View};
 use script::Sound;
 use std::{fmt::Write as _, fs::File, io::Write as _};
 
-pub(crate) struct Trace(File);
+pub(crate) struct Trace {
+    file: File,
+    details: bool,
+}
 
 pub(crate) struct LevelFrame<'a> {
     pub tick: u64,
@@ -16,14 +19,14 @@ pub(crate) struct LevelFrame<'a> {
 
 impl Trace {
     pub fn create(path: &str, dialogue: bool) -> Result<Self> {
-        Self::open(path, dialogue, false)
+        Self::open(path, dialogue, false, false)
     }
 
-    pub fn levels(path: &str) -> Result<Self> {
-        Self::open(path, true, true)
+    pub fn levels(path: &str, details: bool) -> Result<Self> {
+        Self::open(path, true, true, details)
     }
 
-    fn open(path: &str, dialogue: bool, levels: bool) -> Result<Self> {
+    fn open(path: &str, dialogue: bool, levels: bool, details: bool) -> Result<Self> {
         let mut file = File::create(path)?;
         let extra = if dialogue {
             "\tdialogue\tselected\tvalues"
@@ -35,11 +38,12 @@ impl Trace {
         } else {
             ""
         };
+        let suffix = if details { "\tcontacts\toutcome" } else { "" };
         writeln!(
             file,
-            "tick\thash\tview\tsubtitle\tsounds\tinput\tbodies{extra}{campaign}"
+            "tick\thash\tview\tsubtitle\tsounds\tinput\tbodies{extra}{campaign}{suffix}"
         )?;
-        Ok(Self(file))
+        Ok(Self { file, details })
     }
 
     pub fn write(
@@ -120,7 +124,19 @@ impl Trace {
                 info.raw.to_text()
             )?;
         }
-        writeln!(self.0, "{line}")?;
+        if self.details {
+            line.push('\t');
+            let mut separator = "";
+            for (a, b) in kernel.touching() {
+                write!(line, "{separator}{a}:{b}")?;
+                separator = " ";
+            }
+            line.push('\t');
+            if let Some(result) = &kernel.structure().outcome {
+                write!(line, "{} {}", result.result, result.score)?;
+            }
+        }
+        writeln!(self.file, "{line}")?;
         Ok(())
     }
 }

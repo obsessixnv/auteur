@@ -11,6 +11,15 @@ pub(crate) fn present(args: &Args, draw: bool) -> Result<()> {
         allowed.extend(["size", "render", "out"]);
     } else {
         args.req("hashes")?;
+        allowed.push("details");
+        if let Some(mode) = args.opt("details") {
+            args.req("trace")?;
+            if mode != "full" {
+                return Err(
+                    "use --details full with --trace to record contacts and outcomes".into(),
+                );
+            }
+        }
     }
     args.allow(&allowed)?;
     let (mut game, mut sounds) = Journey::open(args)?;

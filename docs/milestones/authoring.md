@@ -9,3 +9,7 @@ Linux release, replay checks and the Two Bells Home case set exist. The earlier 
 ## 1 · Project navigation
 
 [Source index](../decisions/0116-source-index.md) and [walkthrough](../../START.md#follow-a-mechanic-through-the-game). Five authoring workflow tests passed on Linux, including on-disk invalidation and CLI/MCP parity. On Two Bells Home, `action:grab` lists E, Enter, the second pad and the calls in grip and freight. `value:lower_at` identifies the initial value and both rule sites. `sound:miss` links freight to audio/miss.wav. Dynamic expressions remain visible. Follow up with actual observations and per-rule attribution.
+
+## 2 · Native observations
+
+[Detailed journey trace](../decisions/0117-trace.md). 68 CLI unit tests passed on Linux including exact frame and hash equality with detailed observations enabled. The first concurrent run exposed a compiler folder collision. Isolating compiler work per session fixed it. Contact pairs are solver observations. They do not measure pressure or classify a handhold.

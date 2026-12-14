@@ -92,3 +92,68 @@ rule("finish", w => {
     }
     fs::remove_dir_all(&root).unwrap();
 }
+
+#[test]
+fn optional_contact_trace_preserves_the_original_frames_and_hashes() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../target")
+        .join(format!("observations-{}", std::process::id()));
+    fs::create_dir(&root).unwrap();
+    let rules = root.join("rules");
+    fs::create_dir(&rules).unwrap();
+    fs::write(
+        root.join("game.world"),
+        "1.body static\n1.shape box 8 1 8\n2.body dynamic\n2.shape ball 0.5\n2.position 0 1 0\n7.view 40\n7.position 3 2 0\n7.target 0 0 0\nworld.complete\n",
+    ).unwrap();
+    fs::write(
+        root.join("game.levels"),
+        "levels 1\nlevel dock game.world\nlevels.complete\n",
+    )
+    .unwrap();
+    fs::write(
+        rules.join("finish.ts"),
+        r#"rule("finish", w => { if (w.tick === 2) w.report("lost", 0); });"#,
+    )
+    .unwrap();
+    let file = |name| root.join(name).display().to_string();
+    let mut args = vec![
+        file("game.world"),
+        "--levels".into(),
+        file("game.levels"),
+        "--rules".into(),
+        file("rules"),
+        "--ticks".into(),
+        "8".into(),
+        "--hashes".into(),
+        file("hashes"),
+        "--trace".into(),
+        file("trace"),
+    ];
+    let run = |args: &[String]| {
+        present(&Args::parse(args).unwrap(), false).unwrap();
+        (
+            fs::read_to_string(file("trace")).unwrap(),
+            fs::read(file("hashes")).unwrap(),
+        )
+    };
+    let (plain, states) = run(&args);
+    args.extend(["--details".into(), "full".into()]);
+    let (rich, observed) = run(&args);
+    assert_eq!(states, observed);
+    assert_eq!(plain.lines().count(), rich.lines().count());
+    for (a, b) in plain.lines().zip(rich.lines()) {
+        assert_eq!(a, b.rsplitn(3, '\t').nth(2).unwrap());
+    }
+    assert!(
+        rich.lines()
+            .next()
+            .unwrap()
+            .ends_with("\tcontacts\toutcome")
+    );
+    assert!(rich.lines().nth(1).unwrap().ends_with("\t\t"));
+    assert!(
+        rich.lines().nth(4).unwrap().ends_with("\t1:2\tlost 0"),
+        "{rich}"
+    );
+    fs::remove_dir_all(&root).unwrap();
+}
