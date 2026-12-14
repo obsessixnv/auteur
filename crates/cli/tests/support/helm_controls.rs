@@ -181,3 +181,40 @@ fn helm_keyboard_stick_and_hat_replay_exactly_for_twenty_streams() {
         }
     }
 }
+
+#[test]
+fn round_stick_drives_same_diagonals_in_both_backends() {
+    let path = "../../docs/milestones/night-5/summit/circle.tsv";
+    let samples = std::fs::read_to_string(path).unwrap();
+    let mut distinct = std::collections::BTreeSet::new();
+    for row in samples.lines() {
+        let [seed, x, y, across, forward]: [i32; 5] = row
+            .split_whitespace()
+            .map(|w| w.parse().unwrap())
+            .collect::<Vec<_>>()
+            .try_into()
+            .unwrap();
+        assert!(x > 0 && y < 0 && x * x + y * y <= 32767_i32.pow(2));
+        assert!(across > 0 && forward < 0 && distinct.insert((x, y)));
+        for course in ["sprint", "ascent", "traverse"] {
+            let path = format!("../../scenes/body/summit/{course}/play.keys");
+            let keys = Keys::parse(&std::fs::read_to_string(path).unwrap()).unwrap();
+            let mut linux = State::default();
+            for sign in [1, -1] {
+                let x = i16::try_from(x * sign).unwrap();
+                let y = i16::try_from(y).unwrap();
+                linux_events(&mut linux, [x, y, 0, 0, 0]);
+                let windows = State::xinput([x, -y], 0);
+                let mut expected = Input::default();
+                expected.hold(1, "steer", sign * across);
+                expected.hold(1, "throttle", forward);
+                for pad in [&linux, &windows] {
+                    assert_eq!(pad.input(&keys, &[]), expected, "{course} {seed} {sign}");
+                }
+                release(&mut linux, &keys, seed as u32);
+            }
+        }
+    }
+    assert_eq!(distinct.len(), 20);
+    println!("20 round stick positions, both turns on each of three courses, Linux and Windows");
+}

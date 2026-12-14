@@ -506,3 +506,27 @@ and page section. The layout test uses the machine's existing
 Chrome and bubblewrap with a disposable profile and no network.
 No new dependencies, generation jobs or director action in these
 repairs. The full workspace repeat is pending.
+
+### Round 3
+
+**A2, before the next full trial.** *A fast shuffle with skates
+could pass. So could someone bobbing vertically after stopping.*
+Keep the original cadence and horizontal motion tests. [Measure
+the same patch of sole](night-5/round-3/movement/README.md)
+twice during contact. Check all three dimensions throughout rest.
+
+```text
+20 controls accepted, 60 rejected, 0 false passes
+20/20 per condition, 40 good runs and 40 quiet rests accepted, 120 false runs and 160 false stops refused
+20 round stick positions, both turns on each of three courses, Linux and Windows
+```
+
+*What if I hit Space twice while waiting for the character to step?*
+[15 falls in 24 starts](night-5/round-3/relay/README.md). With
+a takeoff check on the joined course, all 24 second presses left
+the single-jump trajectory intact across 7,571 ticks. The separate
+gap still allows repeat jumps. Twenty double-jump prefixes kept
+both flights across 8,066 ticks. [0097](../decisions/0097-summit.md)
+remains provisional, chosen unattended. Remove the takeoff check
+to undo. No physical gamepad or director action. These partial
+trajectories cannot earn the rung.

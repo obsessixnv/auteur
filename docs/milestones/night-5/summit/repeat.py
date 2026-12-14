@@ -6,6 +6,7 @@ import random
 import tempfile
 from courses import stage, observe, repeat, geometry, demand
 from measure import airborne, gap, runs
+from plant import rest_motion
 
 
 def double(seed, root):
@@ -40,7 +41,8 @@ def check(c, observation, match, boards):
         speed = max(speed,max(math.hypot(r[vx],r[vz]) for r in rest))
         drift = max(drift,max(math.hypot(r[x]-rest[0][x],r[z]-rest[0][z]) for r in rest))
     demand(speed<.15 and drift<.05, f"stop {speed:.5f} drift {drift:.5f}")
-    return (f"{first} again {c.release} unsupported {len(span)} travelled {travel:.5f} "
+    peak3,drift3 = rest_motion(rest)
+    return (f"speed3 {peak3:.5f} drift3 {drift3:.5f} {first} again {c.release} unsupported {len(span)} travelled {travel:.5f} "
             f"clearance {clearance:.5f} stop {speed:.5f} drift {drift:.5f} anchor {stats['anchor']}")
 
 

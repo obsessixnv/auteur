@@ -180,3 +180,57 @@ at a seam. Require both the leading and trailing contact to advance
 in order. A heel may stay down while the toe crosses the seam.
 Neither end may return to a board it already left behind. The
 additional columns can be omitted from diagnostic runs.
+
+## Test the moving sole and the full stop
+
+**provisional, chosen unattended** in round 3
+
+The critic made a skating motion that passed the cadence test
+and a bouncing chest that passed the horizontal stop test. Keep
+both tests. For final acceptance also use all three velocity and
+position coordinates of both chest and pelvis throughout the rest.
+Keep the 0.15 m/s and 5 cm limits. Reject each bad axis alone,
+and combinations whose individual components fit the limits but
+whose vector does not.
+
+On level ground a raised heel can travel forward over a fixed toe.
+Compare the same material point on the lower face in two consecutive
+ticks of support. Choose the lowest point on the mean of the two
+faces. If there is a tie use the middle of the edge or face.
+Sum horizontal distances even if a skid reverses. For running,
+require at least four changes of sole support during the existing
+speed interval with three consecutive intervals per stance at
+or below 0.05 m/s, the [brace](../../scenes/body/brace.director)
+anchor tolerance. Reject a continuous contact sliding more than
+5 cm, even if it includes one still moment. Check the original
+cadence controls independently. Use 20 or more synthetic runs with
+skating, pivots, one bad foot and deliberate reversals. Compare
+against observed physical steps and both original and extra starts.
+An observation is a sample at 60 Hz. It cannot rule out motion
+inside a tick. The sprint test needs the level board and the standard
+shoe dimensions. No claim about contact with arbitrary surfaces.
+
+Undo by omitting the additional diagnostic columns and checks
+when studying an old recording. Only recordings with all columns
+qualify for a new result.
+
+## Pressing jump twice and steering on a circular pad
+
+The isolated gap has room for another broad jump after landing.
+In the joined course that arc meets the riser on the way down.
+Permit takeoff with both shoes on bank one. Use the actual starting
+boxes on tick zero and contacts from then on. Keep the standing
+jump available again on the flat practice course. Check at least
+20 varied second presses through the transition, including the
+boundary ticks. Compare motion against single presses and the old
+rules. Undo by removing the optional permission in `springStride`
+and its starting-bank check.
+
+Keep the earlier named diagonal requests and add 20 raw circular
+stick cases before the 7,849-unit dead zone on each axis. Check
+both signs through Linux and Windows controller adapters, including
+the release, using the exact key tables. Use the mapped action
+values in the physical trial with a no-steering control. No gamepad
+hardware is required. Undo by omitting the additional diagnostic
+`--pad` dataset for historical comparisons. Keep the physical trials
+for current results.

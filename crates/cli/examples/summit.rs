@@ -52,7 +52,7 @@ fn run(id: usize, code: &[(String, String)], args: &str, trace: u64) -> String {
     let mut last = [None::<(f32, u64)>; 2];
     if trace > 0 {
         let extra = if details {
-            " chest_x chest_z chest_vx chest_vz lback lfront rback rfront goals"
+            " chest_x chest_z chest_vx chest_vz lback lfront rback rfront goals chest_vy lqx lqy lqz lqw rqx rqy rqz rqw"
         } else {
             ""
         };
@@ -166,7 +166,8 @@ fn run(id: usize, code: &[(String, String)], args: &str, trace: u64) -> String {
         anchor = anchor.max(separation);
         if t + 60 > ticks {
             for b in [chest, p] {
-                quiet = quiet.max(b.linear_velocity[0].hypot(b.linear_velocity[2]));
+                let [vx, vy, vz] = b.linear_velocity;
+                quiet = quiet.max(vx.hypot(vz).hypot(vy));
             }
         }
         if bad == 0
@@ -223,7 +224,7 @@ fn run(id: usize, code: &[(String, String)], args: &str, trace: u64) -> String {
             }
             if details {
                 let [cx, _, cz] = chest.position;
-                let [cvx, _, cvz] = chest.linear_velocity;
+                let [cvx, cvy, cvz] = chest.linear_velocity;
                 write!(text, " {cx} {cz} {cvx} {cvz}").unwrap();
                 // Extrema of the entire oriented shoe along the course.
                 for foot in feet {
@@ -234,7 +235,15 @@ fn run(id: usize, code: &[(String, String)], args: &str, trace: u64) -> String {
                     let z = foot.position[2];
                     write!(text, " {} {}", z - span, z + span).unwrap();
                 }
-                write!(text, " {goals}").unwrap();
+                // A planted toe can rotate about a fixed point while the shoe
+                // centre moves. Keep both orientations so the independent
+                // examiner can compare the same point on the moving sole.
+                write!(text, " {goals} {cvy}").unwrap();
+                for foot in feet {
+                    for q in foot.rotation {
+                        write!(text, " {q}").unwrap();
+                    }
+                }
             }
             if masks {
                 write!(text, " {} {}", surfaces[0], surfaces[1]).unwrap();

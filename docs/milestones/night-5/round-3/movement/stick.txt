@@ -1,0 +1,12 @@
+   Compiling cli v0.1.0 (crates/cli)
+    Finished `test` profile [optimized + debuginfo] target(s) in 7.09s
+     Running unittests src/main.rs (target/debug/build/cli/448fd046fe57688c/out/eng-448fd046fe57688c)
+
+running 4 tests
+test play::controller::helm_controls::each_axis_opts_in_separately_and_leaves_the_hat_digital ... ok
+20 round stick positions, both turns on each of three courses, Linux and Windows
+test play::controller::helm_controls::round_stick_drives_same_diagonals_in_both_backends ... ok
+test play::controller::helm_controls::stick_covers_every_thousandth_without_a_jump_or_drift ... ok
+test play::controller::helm_controls::helm_keyboard_stick_and_hat_replay_exactly_for_twenty_streams ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 23 filtered out; finished in 0.93s

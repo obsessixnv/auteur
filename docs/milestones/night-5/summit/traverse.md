@@ -6,8 +6,11 @@
 
 Press Space or the south gamepad button. Hold W, Up or push the
 left stick forward to start climbing once both shoes are planted
-and 162 ticks have elapsed since the jump request. Forward may be
-held before jumping. A and D or sideways stick travel shift the line
+and 162 ticks have elapsed since the jump request. Hold forward
+through the handoff. A shorter tap can expire. On this landing there
+is too little space for a second broad jump. The [takeoff check](../round-3/relay/README.md)
+requires both shoes on bank one. The separate gap still supports
+successive jumps. Forward may be held before jumping. A and D or sideways stick travel shift the line
 of footsteps. Release forward to stop. The input file shows a turn
 toward the hiker's left, away from the camera.
 
@@ -23,7 +26,7 @@ practice courses.
 
 From the repository root, build and run the physical test. It checks
 the committed world against [its builder](../../../../scenes/body/summit/traverse/build.py).
-The board test should expose the fault described below on this revision.
+Keep the board test when reproducing the fifth trial on `d3cd5a9`.
 
 ```sh
 cargo build --locked -p cli --bin eng --example summit

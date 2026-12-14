@@ -4,12 +4,13 @@ from pathlib import Path
 import tempfile
 from courses import DECKS, SEEDS, observe, stage, geometry, repeat, demand
 from measure import score
+import circle
 
 
-def check(name,root,jobs,fresh=False):
+def check(name,root,jobs,fresh=False,pad=False):
     boards=geometry(name)
     print(name, "boards", boards,flush=True)
-    seeds=range(68261,68281) if fresh else SEEDS
+    seeds=circle.SEEDS if pad else range(68261,68281) if fresh else SEEDS
     # If two random holds coincide, retain both origins. Add another
     # seed until we have twenty different requests as well.
     primary={}
@@ -17,7 +18,9 @@ def check(name,root,jobs,fresh=False):
     seed=seeds.start
     while len(primary)<len(SEEDS):
         demand(seed<seeds.stop+len(SEEDS),"not enough distinct inputs")
-        t=stage(name,seed,root,fresh and name in ("sprint","ascent"))
+        t=stage(name,seed,root,(fresh or pad) and name in ("sprint","ascent"))
+        if pad:
+            t=circle.aim(t)
         log=(t.path/"play.log").read_bytes()
         if log in primary:
             extra.append(t)
@@ -63,10 +66,13 @@ def main():
     parser.add_argument("--jobs",default=4,type=int)
     parser.add_argument("--fresh",action="store_true",
                         help="additional seeds, including diagonals within the stick radius")
+    parser.add_argument("--pad",action="store_true",help="20 new starts from raw circular stick positions")
     args=parser.parse_args()
+    if args.pad and (args.fresh or args.course not in ("sprint","ascent")):
+        parser.error("--pad is a separate exam for sprint or ascent")
     with tempfile.TemporaryDirectory(dir="target") as tmp:
         games=DECKS if args.course=="all" else [args.course]
-        failed=[name for name in games if not check(name,Path(tmp),args.jobs,args.fresh)]
+        failed=[name for name in games if not check(name,Path(tmp),args.jobs,args.fresh,args.pad)]
     if failed:
         raise SystemExit("Failed "+", ".join(failed))
 

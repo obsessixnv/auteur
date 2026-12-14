@@ -1,12 +1,12 @@
 /// <reference path="../../../footwork.ts" />
 
 // Both legs take the load. Only the springs can push back against it.
-function springStride(w:World){
+function springStride(w:World,canJump=true){
   const g=(key:string)=>w.value(key);
   const p=w.player(1);
   let start=g("p1_start");
   const pelvis=w.body(12)!;
-  if(p.pressed("jump")&&(start<0||w.tick-start>130)){
+  if(canJump&&p.pressed("jump")&&(start<0||w.tick-start>130)){
     start=w.tick;
     w.set("p1_start",start);
   }

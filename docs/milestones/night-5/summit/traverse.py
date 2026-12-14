@@ -9,11 +9,12 @@ import tempfile
 
 from courses import ROOT, PARTS, Trial, board, parse, demand, geometry, observe, repeat
 import measure
+import circle
 sys.path.insert(0,str(ROOT/"traverse"))
 from build import build
 
 
-def course(folder,seed):
+def course(folder,seed,pad=False):
     rng = random.Random(seed)
     path = folder / str(seed)
     offset = Decimal(rng.randint(826,878))/1000
@@ -21,8 +22,8 @@ def course(folder,seed):
     start = rng.randint(2,106)
     held = start+rng.randint(190,293)
     tone = rng.choice([-1,1])
-    analog = seed%2
-    early = seed>=69131
+    analog = pad or seed%2
+    early = seed%2==0 if pad else seed>=69131
     if early:
         held = start+162
     release = held+864
@@ -52,7 +53,8 @@ def course(folder,seed):
             line = f"{key} {x+Decimal(data[0])} {data[1]} {z+Decimal(data[2])}"
         lines.append(line)
     world.write_text("\n".join(lines)+"\n")
-    return Trial("traverse",seed,path,release+190,start,release,[],(float(x),float(z),float(offset)))
+    trial = Trial("traverse",seed,path,release+190,start,release,[],(float(x),float(z),float(offset)))
+    return circle.aim(trial) if pad else trial
 
 
 def check(c,observed,replay,stand,land,straight):
@@ -102,6 +104,7 @@ def check(c,observed,replay,stand,land,straight):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--jobs",default=4,type=int)
+    parser.add_argument("--pad",action="store_true",help="20 additional raw stick positions")
     args = parser.parse_args()
     print("traverse",geometry("traverse"),flush=True)
     with tempfile.TemporaryDirectory(dir="target") as tmp:
@@ -109,9 +112,14 @@ def main():
         build(folder)
         for item in ["game.world","game.director","play.keys"]:
             demand((folder/item).read_bytes()==(ROOT/"traverse"/item).read_bytes(),"stale "+item)
-        trials=[course(folder,seed) for seed in range(69111,69151)]
-        demand(len({c.origin for c in trials})==40,"duplicate start")
-        demand(len({(c.path/"play.log").read_bytes() for c in trials})==40,"duplicate commands")
+        if args.pad:
+            trials=[course(folder,seed,True) for seed in circle.SEEDS]
+            demand(len({c.origin for c in trials})==20,"duplicate pad start")
+            demand(len({(c.path/"play.log").read_bytes() for c in trials})==20,"duplicate pad commands")
+        else:
+            trials=[course(folder,seed) for seed in range(69111,69151)]
+            demand(len({c.origin for c in trials})==40,"duplicate start")
+            demand(len({(c.path/"play.log").read_bytes() for c in trials})==40,"duplicate commands")
         failures=[]
         traces=0
         for start in range(0,len(trials),2*args.jobs):

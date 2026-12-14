@@ -1,0 +1,422 @@
+64601 hops rejected stride_m 5.00438 forward_m 5.00156 m/s 1.78728 flights 8 changes 0 turn_m 0.3120
+64601 sideways rejected stride_m 5.00156 forward_m 0.00000 m/s 1.78627 flights 8 changes 7 turn_m 9.2886
+64601 rail rejected left did not step up 0.30000
+64602 hops rejected stride_m 5.23349 forward_m 5.23079 m/s 1.86910 flights 9 changes 0 turn_m 0.3120
+64602 sideways rejected stride_m 5.23079 forward_m 0.00000 m/s 1.86814 flights 9 changes 8 turn_m 9.7143
+64602 rail rejected left did not step up 0.30000
+64603 hops rejected stride_m 5.53361 forward_m 5.53106 m/s 1.97629 flights 9 changes 0 turn_m 0.3120
+64603 sideways rejected stride_m 5.53106 forward_m 0.00000 m/s 1.97538 flights 9 changes 8 turn_m 10.2720
+64603 rail rejected left did not step up 0.30000
+64604 hops rejected stride_m 4.44929 forward_m 4.44611 m/s 1.58903 flights 9 changes 0 turn_m 0.3120
+64604 sideways rejected stride_m 4.44611 forward_m 0.00000 m/s 1.58790 flights 9 changes 8 turn_m 8.2571
+64604 rail rejected left did not step up 0.30000
+64605 hops rejected stride_m 5.15093 forward_m 5.14819 m/s 1.83962 flights 7 changes 0 turn_m 0.3120
+64605 sideways rejected stride_m 5.14819 forward_m 0.00000 m/s 1.83864 flights 7 changes 6 turn_m 9.5609
+64605 rail rejected left did not step up 0.30000
+64606 hops rejected stride_m 4.61302 forward_m 4.60996 m/s 1.64751 flights 9 changes 0 turn_m 0.3120
+64606 sideways rejected stride_m 4.60996 forward_m 0.00000 m/s 1.64641 flights 9 changes 7 turn_m 8.5614
+64606 rail rejected left did not step up 0.30000
+64607 hops rejected stride_m 4.55198 forward_m 4.54888 m/s 1.62571 flights 9 changes 0 turn_m 0.3120
+64607 sideways rejected stride_m 4.54888 forward_m 0.00000 m/s 1.62460 flights 9 changes 8 turn_m 8.4479
+64607 rail rejected left did not step up 0.30000
+64608 hops rejected stride_m 5.15026 forward_m 5.14752 m/s 1.83938 flights 10 changes 0 turn_m 0.3120
+64608 sideways rejected stride_m 5.14752 forward_m 0.00000 m/s 1.83840 flights 10 changes 9 turn_m 9.5597
+64608 rail rejected left did not step up 0.30000
+64609 hops rejected stride_m 5.46950 forward_m 5.46692 m/s 1.95339 flights 10 changes 0 turn_m 0.3120
+64609 sideways rejected stride_m 5.46692 forward_m 0.00000 m/s 1.95247 flights 10 changes 9 turn_m 10.1528
+64609 rail rejected left did not step up 0.30000
+64610 hops rejected stride_m 4.47496 forward_m 4.47180 m/s 1.59820 flights 7 changes 0 turn_m 0.3120
+64610 sideways rejected stride_m 4.47180 forward_m 0.00000 m/s 1.59707 flights 7 changes 6 turn_m 8.3048
+64610 rail rejected left did not step up 0.30000
+64611 hops rejected stride_m 5.28961 forward_m 5.28694 m/s 1.88915 flights 8 changes 0 turn_m 0.3120
+64611 sideways rejected stride_m 5.28694 forward_m 0.00000 m/s 1.88819 flights 8 changes 7 turn_m 9.8186
+64611 rail rejected left did not step up 0.30000
+64612 hops rejected stride_m 5.01117 forward_m 5.00835 m/s 1.78970 flights 9 changes 0 turn_m 0.3120
+64612 sideways rejected stride_m 5.00835 forward_m 0.00000 m/s 1.78870 flights 9 changes 8 turn_m 9.3012
+64612 rail rejected left did not step up 0.30000
+64613 hops rejected stride_m 4.51357 forward_m 4.51044 m/s 1.61199 flights 7 changes 0 turn_m 0.3120
+64613 sideways rejected stride_m 4.51044 forward_m 0.00000 m/s 1.61087 flights 7 changes 6 turn_m 8.3765
+64613 rail rejected left did not step up 0.30000
+64614 hops rejected stride_m 4.66025 forward_m 4.65722 m/s 1.66437 flights 8 changes 0 turn_m 0.3120
+64614 sideways rejected stride_m 4.65722 forward_m 0.00000 m/s 1.66329 flights 8 changes 7 turn_m 8.6491
+64614 rail rejected left did not step up 0.30000
+64615 hops rejected stride_m 4.83600 forward_m 4.83308 m/s 1.72714 flights 9 changes 0 turn_m 0.3120
+64615 sideways rejected stride_m 4.83308 forward_m 0.00000 m/s 1.72610 flights 9 changes 7 turn_m 8.9757
+64615 rail rejected left did not step up 0.30000
+64616 hops rejected stride_m 4.67284 forward_m 4.66982 m/s 1.66887 flights 9 changes 0 turn_m 0.3120
+64616 sideways rejected stride_m 4.66982 forward_m 0.00000 m/s 1.66779 flights 9 changes 8 turn_m 8.6725
+64616 rail rejected left did not step up 0.30000
+64617 hops rejected stride_m 4.44040 forward_m 4.43722 m/s 1.58586 flights 10 changes 0 turn_m 0.3120
+64617 sideways rejected stride_m 4.43722 forward_m 0.00000 m/s 1.58472 flights 10 changes 9 turn_m 8.2405
+64617 rail rejected left did not step up 0.30000
+64618 hops rejected stride_m 4.46905 forward_m 4.46589 m/s 1.59609 flights 9 changes 0 turn_m 0.3120
+64618 sideways rejected stride_m 4.46589 forward_m 0.00000 m/s 1.59496 flights 9 changes 8 turn_m 8.2938
+64618 rail rejected left did not step up 0.30000
+64619 hops rejected stride_m 4.76282 forward_m 4.75986 m/s 1.70101 flights 7 changes 0 turn_m 0.3120
+64619 sideways rejected stride_m 4.75986 forward_m 0.00000 m/s 1.69995 flights 7 changes 6 turn_m 8.8397
+64619 rail rejected left did not step up 0.30000
+64620 hops rejected stride_m 4.94122 forward_m 4.93836 m/s 1.76472 flights 10 changes 0 turn_m 0.3120
+64620 sideways rejected stride_m 4.93836 forward_m 0.00000 m/s 1.76370 flights 10 changes 9 turn_m 9.1712
+64620 rail rejected left did not step up 0.30000
+20 controls accepted, 60 rejected, 0 false passes
+64601 fixed accepted stride_m 5.00438 forward_m 5.00156 m/s 1.78728 flights 8 changes 7 turn_m 0.3120 plants 7 slip_m 0.00000
+64601 pivot accepted stride_m 5.00438 forward_m 5.00156 m/s 1.78728 flights 8 changes 7 turn_m 0.3120 plants 7 slip_m 0.00000
+64601 slide rejected left shoe slid 0.35725 m during support from 160
+64601 left rejected left shoe slid 0.35725 m during support from 160
+64601 right rejected right shoe slid 0.35725 m during support from 140
+64601 across rejected left shoe slid 0.35725 m during support from 160
+64601 reverse rejected left shoe slid 0.09200 m during support from 160
+64601 twist rejected only 0 alternating plants, worst slip 0.01326 m
+64601 chest still accepted stopped 0.00000 drift 0.00000 speed3 0.05404 drift3 0.00865
+64601 chest vertical rejected 3D stop speed 0.36026 drift 0.05765
+64601 chest drift rejected 3D stop speed 0.05765 drift 0.05765
+64601 chest diagonal rejected 3D stop speed 0.15588 drift 0.00779
+64601 chest drift-vector rejected 3D stop speed 0.05543 drift 0.05543
+64601 pelvis still accepted stopped 0.00000 drift 0.00000 speed3 0.05404 drift3 0.00865
+64601 pelvis vertical rejected 3D stop speed 0.36026 drift 0.05765
+64601 pelvis drift rejected 3D stop speed 0.05765 drift 0.05765
+64601 pelvis diagonal rejected 3D stop speed 0.15588 drift 0.00779
+64601 pelvis drift-vector rejected 3D stop speed 0.05543 drift 0.05543
+64602 fixed accepted stride_m 5.23349 forward_m 5.23079 m/s 1.86910 flights 9 changes 8 turn_m 0.3120 plants 8 slip_m 0.00000
+64602 pivot accepted stride_m 5.23349 forward_m 5.23079 m/s 1.86910 flights 9 changes 8 turn_m 0.3120 plants 8 slip_m 0.00000
+64602 slide rejected left shoe slid 0.31136 m during support from 144
+64602 left rejected left shoe slid 0.31136 m during support from 144
+64602 right rejected right shoe slid 0.31136 m during support from 162
+64602 across rejected left shoe slid 0.31136 m during support from 144
+64602 reverse rejected left shoe slid 0.09200 m during support from 144
+64602 twist rejected only 0 alternating plants, worst slip 0.01061 m
+64602 chest still accepted stopped 0.00000 drift 0.00000 speed3 0.06513 drift3 0.01042
+64602 chest vertical rejected 3D stop speed 0.43419 drift 0.06948
+64602 chest drift rejected 3D stop speed 0.06948 drift 0.06948
+64602 chest diagonal rejected 3D stop speed 0.15588 drift 0.00779
+64602 chest drift-vector rejected 3D stop speed 0.05543 drift 0.05543
+64602 pelvis still accepted stopped 0.00000 drift 0.00000 speed3 0.06513 drift3 0.01042
+64602 pelvis vertical rejected 3D stop speed 0.43419 drift 0.06948
+64602 pelvis drift rejected 3D stop speed 0.06948 drift 0.06948
+64602 pelvis diagonal rejected 3D stop speed 0.15588 drift 0.00779
+64602 pelvis drift-vector rejected 3D stop speed 0.05543 drift 0.05543
+64603 fixed accepted stride_m 5.53361 forward_m 5.53106 m/s 1.97629 flights 9 changes 8 turn_m 0.3120 plants 8 slip_m 0.00000
+64603 pivot accepted stride_m 5.53361 forward_m 5.53106 m/s 1.97629 flights 9 changes 8 turn_m 0.3120 plants 8 slip_m 0.00000
+64603 slide rejected left shoe slid 0.32923 m during support from 144
+64603 left rejected left shoe slid 0.32923 m during support from 144
+64603 right rejected right shoe slid 0.32923 m during support from 162
+64603 across rejected left shoe slid 0.32923 m during support from 144
+64603 reverse rejected left shoe slid 0.09200 m during support from 144
+64603 twist rejected only 0 alternating plants, worst slip 0.01061 m
+64603 chest still accepted stopped 0.00000 drift 0.00000 speed3 0.05939 drift3 0.00950
+64603 chest vertical rejected 3D stop speed 0.39590 drift 0.06336
+64603 chest drift rejected 3D stop speed 0.06336 drift 0.06336
+64603 chest diagonal rejected 3D stop speed 0.15588 drift 0.00779
+64603 chest drift-vector rejected 3D stop speed 0.05543 drift 0.05543
+64603 pelvis still accepted stopped 0.00000 drift 0.00000 speed3 0.05939 drift3 0.00950
+64603 pelvis vertical rejected 3D stop speed 0.39590 drift 0.06336
+64603 pelvis drift rejected 3D stop speed 0.06336 drift 0.06336
+64603 pelvis diagonal rejected 3D stop speed 0.15588 drift 0.00779
+64603 pelvis drift-vector rejected 3D stop speed 0.05543 drift 0.05543
+64604 fixed accepted stride_m 4.44929 forward_m 4.44611 m/s 1.58903 flights 9 changes 8 turn_m 0.3120 plants 8 slip_m 0.00000
+64604 pivot accepted stride_m 4.44929 forward_m 4.44611 m/s 1.58903 flights 9 changes 8 turn_m 0.3120 plants 8 slip_m 0.00000
+64604 slide rejected left shoe slid 0.26465 m during support from 144
+64604 left rejected left shoe slid 0.26465 m during support from 144
+64604 right rejected right shoe slid 0.26465 m during support from 162
+64604 across rejected left shoe slid 0.26465 m during support from 144
+64604 reverse rejected left shoe slid 0.09200 m during support from 144
+64604 twist rejected only 0 alternating plants, worst slip 0.01061 m
+64604 chest still accepted stopped 0.00000 drift 0.00000 speed3 0.05428 drift3 0.00869
+64604 chest vertical rejected 3D stop speed 0.36190 drift 0.05792
+64604 chest drift rejected 3D stop speed 0.05792 drift 0.05792
+64604 chest diagonal rejected 3D stop speed 0.15588 drift 0.00779
+64604 chest drift-vector rejected 3D stop speed 0.05543 drift 0.05543
+64604 pelvis still accepted stopped 0.00000 drift 0.00000 speed3 0.05428 drift3 0.00869
+64604 pelvis vertical rejected 3D stop speed 0.36190 drift 0.05792
+64604 pelvis drift rejected 3D stop speed 0.05792 drift 0.05792
+64604 pelvis diagonal rejected 3D stop speed 0.15588 drift 0.00779
+64604 pelvis drift-vector rejected 3D stop speed 0.05543 drift 0.05543
+64605 fixed accepted stride_m 5.15093 forward_m 5.14819 m/s 1.83962 flights 7 changes 6 turn_m 0.3120 plants 6 slip_m 0.00000
+64605 pivot accepted stride_m 5.15093 forward_m 5.14819 m/s 1.83962 flights 7 changes 6 turn_m 0.3120 plants 6 slip_m 0.00000
+64605 slide rejected left shoe slid 0.49030 m during support from 144
+64605 left rejected left shoe slid 0.49030 m during support from 144
+64605 right rejected right shoe slid 0.49030 m during support from 168
+64605 across rejected left shoe slid 0.49030 m during support from 144
+64605 reverse rejected left shoe slid 0.09200 m during support from 144
+64605 twist rejected only 0 alternating plants, worst slip 0.01906 m
+64605 chest still accepted stopped 0.00000 drift 0.00000 speed3 0.07061 drift3 0.01130
+64605 chest vertical rejected 3D stop speed 0.47072 drift 0.07533
+64605 chest drift rejected 3D stop speed 0.07533 drift 0.07533
+64605 chest diagonal rejected 3D stop speed 0.15588 drift 0.00779
+64605 chest drift-vector rejected 3D stop speed 0.05543 drift 0.05543
+64605 pelvis still accepted stopped 0.00000 drift 0.00000 speed3 0.07061 drift3 0.01130
+64605 pelvis vertical rejected 3D stop speed 0.47072 drift 0.07533
+64605 pelvis drift rejected 3D stop speed 0.07533 drift 0.07533
+64605 pelvis diagonal rejected 3D stop speed 0.15588 drift 0.00779
+64605 pelvis drift-vector rejected 3D stop speed 0.05543 drift 0.05543
+64606 fixed accepted stride_m 4.61302 forward_m 4.60996 m/s 1.64751 flights 9 changes 7 turn_m 0.3120 plants 7 slip_m 0.00000
+64606 pivot accepted stride_m 4.61302 forward_m 4.60996 m/s 1.64751 flights 9 changes 7 turn_m 0.3120 plants 7 slip_m 0.00000
+64606 slide rejected left shoe slid 0.35672 m during support from 168
+64606 left rejected left shoe slid 0.35672 m during support from 168
+64606 right rejected right shoe slid 0.35672 m during support from 147
+64606 across rejected left shoe slid 0.35672 m during support from 168
+64606 reverse rejected left shoe slid 0.09133 m during support from 168
+64606 twist rejected only 0 alternating plants, worst slip 0.01465 m
+64606 chest still accepted stopped 0.00000 drift 0.00000 speed3 0.05525 drift3 0.00884
+64606 chest vertical rejected 3D stop speed 0.36834 drift 0.05895
+64606 chest drift rejected 3D stop speed 0.05895 drift 0.05895
+64606 chest diagonal rejected 3D stop speed 0.15588 drift 0.00779
+64606 chest drift-vector rejected 3D stop speed 0.05543 drift 0.05543
+64606 pelvis still accepted stopped 0.00000 drift 0.00000 speed3 0.05525 drift3 0.00884
+64606 pelvis vertical rejected 3D stop speed 0.36834 drift 0.05895
+64606 pelvis drift rejected 3D stop speed 0.05895 drift 0.05895
+64606 pelvis diagonal rejected 3D stop speed 0.15588 drift 0.00779
+64606 pelvis drift-vector rejected 3D stop speed 0.05543 drift 0.05543
+64607 fixed accepted stride_m 4.55198 forward_m 4.54888 m/s 1.62571 flights 9 changes 8 turn_m 0.3120 plants 8 slip_m 0.00000
+64607 pivot accepted stride_m 4.55198 forward_m 4.54888 m/s 1.62571 flights 9 changes 8 turn_m 0.3120 plants 8 slip_m 0.00000
+64607 slide rejected left shoe slid 0.27077 m during support from 144
+64607 left rejected left shoe slid 0.27077 m during support from 144
+64607 right rejected right shoe slid 0.27077 m during support from 162
+64607 across rejected left shoe slid 0.27077 m during support from 144
+64607 reverse rejected left shoe slid 0.09200 m during support from 144
+64607 twist rejected only 0 alternating plants, worst slip 0.01061 m
+64607 chest still accepted stopped 0.00000 drift 0.00000 speed3 0.07103 drift3 0.01137
+64607 chest vertical rejected 3D stop speed 0.47353 drift 0.07578
+64607 chest drift rejected 3D stop speed 0.07578 drift 0.07578
+64607 chest diagonal rejected 3D stop speed 0.15588 drift 0.00779
+64607 chest drift-vector rejected 3D stop speed 0.05543 drift 0.05543
+64607 pelvis still accepted stopped 0.00000 drift 0.00000 speed3 0.07103 drift3 0.01137
+64607 pelvis vertical rejected 3D stop speed 0.47353 drift 0.07578
+64607 pelvis drift rejected 3D stop speed 0.07578 drift 0.07578
+64607 pelvis diagonal rejected 3D stop speed 0.15588 drift 0.00779
+64607 pelvis drift-vector rejected 3D stop speed 0.05543 drift 0.05543
+64608 fixed accepted stride_m 5.15026 forward_m 5.14752 m/s 1.83938 flights 10 changes 9 turn_m 0.3120 plants 9 slip_m 0.00000
+64608 pivot accepted stride_m 5.15026 forward_m 5.14752 m/s 1.83938 flights 10 changes 9 turn_m 0.3120 plants 9 slip_m 0.00000
+64608 slide rejected left shoe slid 0.27576 m during support from 136
+64608 left rejected left shoe slid 0.27576 m during support from 136
+64608 right rejected right shoe slid 0.27576 m during support from 153
+64608 across rejected left shoe slid 0.27576 m during support from 136
+64608 reverse rejected left shoe slid 0.09060 m during support from 136
+64608 twist rejected only 0 alternating plants, worst slip 0.00935 m
+64608 chest still accepted stopped 0.00000 drift 0.00000 speed3 0.05861 drift3 0.00938
+64608 chest vertical rejected 3D stop speed 0.39070 drift 0.06252
+64608 chest drift rejected 3D stop speed 0.06252 drift 0.06252
+64608 chest diagonal rejected 3D stop speed 0.15588 drift 0.00779
+64608 chest drift-vector rejected 3D stop speed 0.05543 drift 0.05543
+64608 pelvis still accepted stopped 0.00000 drift 0.00000 speed3 0.05861 drift3 0.00938
+64608 pelvis vertical rejected 3D stop speed 0.39070 drift 0.06252
+64608 pelvis drift rejected 3D stop speed 0.06252 drift 0.06252
+64608 pelvis diagonal rejected 3D stop speed 0.15588 drift 0.00779
+64608 pelvis drift-vector rejected 3D stop speed 0.05543 drift 0.05543
+64609 fixed accepted stride_m 5.46950 forward_m 5.46692 m/s 1.95339 flights 10 changes 9 turn_m 0.3120 plants 9 slip_m 0.00000
+64609 pivot accepted stride_m 5.46950 forward_m 5.46692 m/s 1.95339 flights 10 changes 9 turn_m 0.3120 plants 9 slip_m 0.00000
+64609 slide rejected left shoe slid 0.29287 m during support from 136
+64609 left rejected left shoe slid 0.29287 m during support from 136
+64609 right rejected right shoe slid 0.29287 m during support from 153
+64609 across rejected left shoe slid 0.29287 m during support from 136
+64609 reverse rejected left shoe slid 0.09060 m during support from 136
+64609 twist rejected only 0 alternating plants, worst slip 0.00935 m
+64609 chest still accepted stopped 0.00000 drift 0.00000 speed3 0.05626 drift3 0.00900
+64609 chest vertical rejected 3D stop speed 0.37507 drift 0.06002
+64609 chest drift rejected 3D stop speed 0.06002 drift 0.06002
+64609 chest diagonal rejected 3D stop speed 0.15588 drift 0.00779
+64609 chest drift-vector rejected 3D stop speed 0.05543 drift 0.05543
+64609 pelvis still accepted stopped 0.00000 drift 0.00000 speed3 0.05626 drift3 0.00900
+64609 pelvis vertical rejected 3D stop speed 0.37507 drift 0.06002
+64609 pelvis drift rejected 3D stop speed 0.06002 drift 0.06002
+64609 pelvis diagonal rejected 3D stop speed 0.15588 drift 0.00779
+64609 pelvis drift-vector rejected 3D stop speed 0.05543 drift 0.05543
+64610 fixed accepted stride_m 4.47496 forward_m 4.47180 m/s 1.59820 flights 7 changes 6 turn_m 0.3120 plants 6 slip_m 0.00000
+64610 pivot accepted stride_m 4.47496 forward_m 4.47180 m/s 1.59820 flights 7 changes 6 turn_m 0.3120 plants 6 slip_m 0.00000
+64610 slide rejected left shoe slid 0.42589 m during support from 144
+64610 left rejected left shoe slid 0.42589 m during support from 144
+64610 right rejected right shoe slid 0.42589 m during support from 168
+64610 across rejected left shoe slid 0.42589 m during support from 144
+64610 reverse rejected left shoe slid 0.09200 m during support from 144
+64610 twist rejected only 0 alternating plants, worst slip 0.01906 m
+64610 chest still accepted stopped 0.00000 drift 0.00000 speed3 0.06540 drift3 0.01047
+64610 chest vertical rejected 3D stop speed 0.43603 drift 0.06978
+64610 chest drift rejected 3D stop speed 0.06978 drift 0.06978
+64610 chest diagonal rejected 3D stop speed 0.15588 drift 0.00779
+64610 chest drift-vector rejected 3D stop speed 0.05543 drift 0.05543
+64610 pelvis still accepted stopped 0.00000 drift 0.00000 speed3 0.06540 drift3 0.01047
+64610 pelvis vertical rejected 3D stop speed 0.43603 drift 0.06978
+64610 pelvis drift rejected 3D stop speed 0.06978 drift 0.06978
+64610 pelvis diagonal rejected 3D stop speed 0.15588 drift 0.00779
+64610 pelvis drift-vector rejected 3D stop speed 0.05543 drift 0.05543
+64611 fixed accepted stride_m 5.28961 forward_m 5.28694 m/s 1.88915 flights 8 changes 7 turn_m 0.3120 plants 7 slip_m 0.00000
+64611 pivot accepted stride_m 5.28961 forward_m 5.28694 m/s 1.88915 flights 8 changes 7 turn_m 0.3120 plants 7 slip_m 0.00000
+64611 slide rejected left shoe slid 0.37764 m during support from 160
+64611 left rejected left shoe slid 0.37764 m during support from 160
+64611 right rejected right shoe slid 0.37764 m during support from 140
+64611 across rejected left shoe slid 0.37764 m during support from 160
+64611 reverse rejected left shoe slid 0.09200 m during support from 160
+64611 twist rejected only 0 alternating plants, worst slip 0.01326 m
+64611 chest still accepted stopped 0.00000 drift 0.00000 speed3 0.05620 drift3 0.00899
+64611 chest vertical rejected 3D stop speed 0.37467 drift 0.05996
+64611 chest drift rejected 3D stop speed 0.05996 drift 0.05996
+64611 chest diagonal rejected 3D stop speed 0.15588 drift 0.00779
+64611 chest drift-vector rejected 3D stop speed 0.05543 drift 0.05543
+64611 pelvis still accepted stopped 0.00000 drift 0.00000 speed3 0.05620 drift3 0.00899
+64611 pelvis vertical rejected 3D stop speed 0.37467 drift 0.05996
+64611 pelvis drift rejected 3D stop speed 0.05996 drift 0.05996
+64611 pelvis diagonal rejected 3D stop speed 0.15588 drift 0.00779
+64611 pelvis drift-vector rejected 3D stop speed 0.05543 drift 0.05543
+64612 fixed accepted stride_m 5.01117 forward_m 5.00835 m/s 1.78970 flights 9 changes 8 turn_m 0.3120 plants 8 slip_m 0.00000
+64612 pivot accepted stride_m 5.01117 forward_m 5.00835 m/s 1.78970 flights 9 changes 8 turn_m 0.3120 plants 8 slip_m 0.00000
+64612 slide rejected left shoe slid 0.29812 m during support from 144
+64612 left rejected left shoe slid 0.29812 m during support from 144
+64612 right rejected right shoe slid 0.29812 m during support from 162
+64612 across rejected left shoe slid 0.29812 m during support from 144
+64612 reverse rejected left shoe slid 0.09200 m during support from 144
+64612 twist rejected only 0 alternating plants, worst slip 0.01061 m
+64612 chest still accepted stopped 0.00000 drift 0.00000 speed3 0.07230 drift3 0.01157
+64612 chest vertical rejected 3D stop speed 0.48198 drift 0.07713
+64612 chest drift rejected 3D stop speed 0.07713 drift 0.07713
+64612 chest diagonal rejected 3D stop speed 0.15588 drift 0.00779
+64612 chest drift-vector rejected 3D stop speed 0.05543 drift 0.05543
+64612 pelvis still accepted stopped 0.00000 drift 0.00000 speed3 0.07230 drift3 0.01157
+64612 pelvis vertical rejected 3D stop speed 0.48198 drift 0.07713
+64612 pelvis drift rejected 3D stop speed 0.07713 drift 0.07713
+64612 pelvis diagonal rejected 3D stop speed 0.15588 drift 0.00779
+64612 pelvis drift-vector rejected 3D stop speed 0.05543 drift 0.05543
+64613 fixed accepted stride_m 4.51357 forward_m 4.51044 m/s 1.61199 flights 7 changes 6 turn_m 0.3120 plants 6 slip_m 0.00000
+64613 pivot accepted stride_m 4.51357 forward_m 4.51044 m/s 1.61199 flights 7 changes 6 turn_m 0.3120 plants 6 slip_m 0.00000
+64613 slide rejected left shoe slid 0.40272 m during support from 138
+64613 left rejected left shoe slid 0.40272 m during support from 138
+64613 right rejected right shoe slid 0.40272 m during support from 161
+64613 across rejected left shoe slid 0.40272 m during support from 138
+64613 reverse rejected left shoe slid 0.09150 m during support from 138
+64613 twist rejected only 0 alternating plants, worst slip 0.01755 m
+64613 chest still accepted stopped 0.00000 drift 0.00000 speed3 0.06849 drift3 0.01096
+64613 chest vertical rejected 3D stop speed 0.45660 drift 0.07307
+64613 chest drift rejected 3D stop speed 0.07307 drift 0.07307
+64613 chest diagonal rejected 3D stop speed 0.15588 drift 0.00779
+64613 chest drift-vector rejected 3D stop speed 0.05543 drift 0.05543
+64613 pelvis still accepted stopped 0.00000 drift 0.00000 speed3 0.06849 drift3 0.01096
+64613 pelvis vertical rejected 3D stop speed 0.45660 drift 0.07307
+64613 pelvis drift rejected 3D stop speed 0.07307 drift 0.07307
+64613 pelvis diagonal rejected 3D stop speed 0.15588 drift 0.00779
+64613 pelvis drift-vector rejected 3D stop speed 0.05543 drift 0.05543
+64614 fixed accepted stride_m 4.66025 forward_m 4.65722 m/s 1.66437 flights 8 changes 7 turn_m 0.3120 plants 7 slip_m 0.00000
+64614 pivot accepted stride_m 4.66025 forward_m 4.65722 m/s 1.66437 flights 8 changes 7 turn_m 0.3120 plants 7 slip_m 0.00000
+64614 slide rejected left shoe slid 0.33266 m during support from 160
+64614 left rejected left shoe slid 0.33266 m during support from 160
+64614 right rejected right shoe slid 0.33266 m during support from 140
+64614 across rejected left shoe slid 0.33266 m during support from 160
+64614 reverse rejected left shoe slid 0.09200 m during support from 160
+64614 twist rejected only 0 alternating plants, worst slip 0.01326 m
+64614 chest still accepted stopped 0.00000 drift 0.00000 speed3 0.05142 drift3 0.00823
+64614 chest vertical rejected 3D stop speed 0.34278 drift 0.05486
+64614 chest drift rejected 3D stop speed 0.05486 drift 0.05486
+64614 chest diagonal rejected 3D stop speed 0.15588 drift 0.00779
+64614 chest drift-vector rejected 3D stop speed 0.05543 drift 0.05543
+64614 pelvis still accepted stopped 0.00000 drift 0.00000 speed3 0.05142 drift3 0.00823
+64614 pelvis vertical rejected 3D stop speed 0.34278 drift 0.05486
+64614 pelvis drift rejected 3D stop speed 0.05486 drift 0.05486
+64614 pelvis diagonal rejected 3D stop speed 0.15588 drift 0.00779
+64614 pelvis drift-vector rejected 3D stop speed 0.05543 drift 0.05543
+64615 fixed accepted stride_m 4.83600 forward_m 4.83308 m/s 1.72714 flights 9 changes 7 turn_m 0.3120 plants 7 slip_m 0.00000
+64615 pivot accepted stride_m 4.83600 forward_m 4.83308 m/s 1.72714 flights 9 changes 7 turn_m 0.3120 plants 7 slip_m 0.00000
+64615 slide rejected left shoe slid 0.37399 m during support from 168
+64615 left rejected left shoe slid 0.37399 m during support from 168
+64615 right rejected right shoe slid 0.37399 m during support from 147
+64615 across rejected left shoe slid 0.37399 m during support from 168
+64615 reverse rejected left shoe slid 0.09133 m during support from 168
+64615 twist rejected only 0 alternating plants, worst slip 0.01465 m
+64615 chest still accepted stopped 0.00000 drift 0.00000 speed3 0.05099 drift3 0.00816
+64615 chest vertical rejected 3D stop speed 0.33991 drift 0.05440
+64615 chest drift rejected 3D stop speed 0.05440 drift 0.05440
+64615 chest diagonal rejected 3D stop speed 0.15588 drift 0.00779
+64615 chest drift-vector rejected 3D stop speed 0.05543 drift 0.05543
+64615 pelvis still accepted stopped 0.00000 drift 0.00000 speed3 0.05099 drift3 0.00816
+64615 pelvis vertical rejected 3D stop speed 0.33991 drift 0.05440
+64615 pelvis drift rejected 3D stop speed 0.05440 drift 0.05440
+64615 pelvis diagonal rejected 3D stop speed 0.15588 drift 0.00779
+64615 pelvis drift-vector rejected 3D stop speed 0.05543 drift 0.05543
+64616 fixed accepted stride_m 4.67284 forward_m 4.66982 m/s 1.66887 flights 9 changes 8 turn_m 0.3120 plants 8 slip_m 0.00000
+64616 pivot accepted stride_m 4.67284 forward_m 4.66982 m/s 1.66887 flights 9 changes 8 turn_m 0.3120 plants 8 slip_m 0.00000
+64616 slide rejected left shoe slid 0.27797 m during support from 144
+64616 left rejected left shoe slid 0.27797 m during support from 144
+64616 right rejected right shoe slid 0.27797 m during support from 162
+64616 across rejected left shoe slid 0.27797 m during support from 144
+64616 reverse rejected left shoe slid 0.09200 m during support from 144
+64616 twist rejected only 0 alternating plants, worst slip 0.01061 m
+64616 chest still accepted stopped 0.00000 drift 0.00000 speed3 0.06285 drift3 0.01006
+64616 chest vertical rejected 3D stop speed 0.41897 drift 0.06705
+64616 chest drift rejected 3D stop speed 0.06705 drift 0.06705
+64616 chest diagonal rejected 3D stop speed 0.15588 drift 0.00779
+64616 chest drift-vector rejected 3D stop speed 0.05543 drift 0.05543
+64616 pelvis still accepted stopped 0.00000 drift 0.00000 speed3 0.06285 drift3 0.01006
+64616 pelvis vertical rejected 3D stop speed 0.41897 drift 0.06705
+64616 pelvis drift rejected 3D stop speed 0.06705 drift 0.06705
+64616 pelvis diagonal rejected 3D stop speed 0.15588 drift 0.00779
+64616 pelvis drift-vector rejected 3D stop speed 0.05543 drift 0.05543
+64617 fixed accepted stride_m 4.44040 forward_m 4.43722 m/s 1.58586 flights 10 changes 9 turn_m 0.3120 plants 9 slip_m 0.00000
+64617 pivot accepted stride_m 4.44040 forward_m 4.43722 m/s 1.58586 flights 10 changes 9 turn_m 0.3120 plants 9 slip_m 0.00000
+64617 slide rejected left shoe slid 0.23771 m during support from 136
+64617 left rejected left shoe slid 0.23771 m during support from 136
+64617 right rejected right shoe slid 0.23771 m during support from 153
+64617 across rejected left shoe slid 0.23771 m during support from 136
+64617 reverse rejected left shoe slid 0.09060 m during support from 136
+64617 twist rejected only 0 alternating plants, worst slip 0.00935 m
+64617 chest still accepted stopped 0.00000 drift 0.00000 speed3 0.05394 drift3 0.00863
+64617 chest vertical rejected 3D stop speed 0.35961 drift 0.05755
+64617 chest drift rejected 3D stop speed 0.05755 drift 0.05755
+64617 chest diagonal rejected 3D stop speed 0.15588 drift 0.00779
+64617 chest drift-vector rejected 3D stop speed 0.05543 drift 0.05543
+64617 pelvis still accepted stopped 0.00000 drift 0.00000 speed3 0.05394 drift3 0.00863
+64617 pelvis vertical rejected 3D stop speed 0.35961 drift 0.05755
+64617 pelvis drift rejected 3D stop speed 0.05755 drift 0.05755
+64617 pelvis diagonal rejected 3D stop speed 0.15588 drift 0.00779
+64617 pelvis drift-vector rejected 3D stop speed 0.05543 drift 0.05543
+64618 fixed accepted stride_m 4.46905 forward_m 4.46589 m/s 1.59609 flights 9 changes 8 turn_m 0.3120 plants 8 slip_m 0.00000
+64618 pivot accepted stride_m 4.46905 forward_m 4.46589 m/s 1.59609 flights 9 changes 8 turn_m 0.3120 plants 8 slip_m 0.00000
+64618 slide rejected left shoe slid 0.29241 m during support from 152
+64618 left rejected left shoe slid 0.29241 m during support from 152
+64618 right rejected right shoe slid 0.29241 m during support from 133
+64618 across rejected left shoe slid 0.29241 m during support from 152
+64618 reverse rejected left shoe slid 0.09106 m during support from 152
+64618 twist rejected only 0 alternating plants, worst slip 0.01192 m
+64618 chest still accepted stopped 0.00000 drift 0.00000 speed3 0.06123 drift3 0.00980
+64618 chest vertical rejected 3D stop speed 0.40821 drift 0.06533
+64618 chest drift rejected 3D stop speed 0.06533 drift 0.06533
+64618 chest diagonal rejected 3D stop speed 0.15588 drift 0.00779
+64618 chest drift-vector rejected 3D stop speed 0.05543 drift 0.05543
+64618 pelvis still accepted stopped 0.00000 drift 0.00000 speed3 0.06123 drift3 0.00980
+64618 pelvis vertical rejected 3D stop speed 0.40821 drift 0.06533
+64618 pelvis drift rejected 3D stop speed 0.06533 drift 0.06533
+64618 pelvis diagonal rejected 3D stop speed 0.15588 drift 0.00779
+64618 pelvis drift-vector rejected 3D stop speed 0.05543 drift 0.05543
+64619 fixed accepted stride_m 4.76282 forward_m 4.75986 m/s 1.70101 flights 7 changes 6 turn_m 0.3120 plants 6 slip_m 0.00000
+64619 pivot accepted stride_m 4.76282 forward_m 4.75986 m/s 1.70101 flights 7 changes 6 turn_m 0.3120 plants 6 slip_m 0.00000
+64619 slide rejected left shoe slid 0.42499 m during support from 138
+64619 left rejected left shoe slid 0.42499 m during support from 138
+64619 right rejected right shoe slid 0.42499 m during support from 161
+64619 across rejected left shoe slid 0.42499 m during support from 138
+64619 reverse rejected left shoe slid 0.09150 m during support from 138
+64619 twist rejected only 0 alternating plants, worst slip 0.01755 m
+64619 chest still accepted stopped 0.00000 drift 0.00000 speed3 0.06600 drift3 0.01056
+64619 chest vertical rejected 3D stop speed 0.44003 drift 0.07042
+64619 chest drift rejected 3D stop speed 0.07042 drift 0.07042
+64619 chest diagonal rejected 3D stop speed 0.15588 drift 0.00779
+64619 chest drift-vector rejected 3D stop speed 0.05543 drift 0.05543
+64619 pelvis still accepted stopped 0.00000 drift 0.00000 speed3 0.06600 drift3 0.01056
+64619 pelvis vertical rejected 3D stop speed 0.44003 drift 0.07042
+64619 pelvis drift rejected 3D stop speed 0.07042 drift 0.07042
+64619 pelvis diagonal rejected 3D stop speed 0.15588 drift 0.00779
+64619 pelvis drift-vector rejected 3D stop speed 0.05543 drift 0.05543
+64620 fixed accepted stride_m 4.94122 forward_m 4.93836 m/s 1.76472 flights 10 changes 9 turn_m 0.3120 plants 9 slip_m 0.00000
+64620 pivot accepted stride_m 4.94122 forward_m 4.93836 m/s 1.76472 flights 10 changes 9 turn_m 0.3120 plants 9 slip_m 0.00000
+64620 slide rejected left shoe slid 0.26456 m during support from 136
+64620 left rejected left shoe slid 0.26456 m during support from 136
+64620 right rejected right shoe slid 0.26456 m during support from 153
+64620 across rejected left shoe slid 0.26456 m during support from 136
+64620 reverse rejected left shoe slid 0.09060 m during support from 136
+64620 twist rejected only 0 alternating plants, worst slip 0.00935 m
+64620 chest still accepted stopped 0.00000 drift 0.00000 speed3 0.06730 drift3 0.01077
+64620 chest vertical rejected 3D stop speed 0.44868 drift 0.07180
+64620 chest drift rejected 3D stop speed 0.07180 drift 0.07180
+64620 chest diagonal rejected 3D stop speed 0.15588 drift 0.00779
+64620 chest drift-vector rejected 3D stop speed 0.05543 drift 0.05543
+64620 pelvis still accepted stopped 0.00000 drift 0.00000 speed3 0.06730 drift3 0.01077
+64620 pelvis vertical rejected 3D stop speed 0.44868 drift 0.07180
+64620 pelvis drift rejected 3D stop speed 0.07180 drift 0.07180
+64620 pelvis diagonal rejected 3D stop speed 0.15588 drift 0.00779
+64620 pelvis drift-vector rejected 3D stop speed 0.05543 drift 0.05543
+20/20 per condition, 40 good runs and 40 quiet rests accepted, 120 false runs and 160 false stops refused

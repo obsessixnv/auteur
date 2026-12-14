@@ -2,6 +2,7 @@
 from itertools import groupby
 import math
 from courses import demand
+from plant import check_run, rest_motion
 
 
 def runs(rows,predicate):
@@ -45,7 +46,13 @@ def turn(trial,frame):
     return dx
 
 
+def landings(rows):
+    return [(t,side) for t,side in steps(rows) if 144<t<=312 and
+            all(r[side] and not (r["left"] and r["right"]) for r in rows[t-1:t+1])]
+
+
 def sprint(trial,rows,boards,control):
+    """Check cadence in isolation. Actual runs must also pass planted_run."""
     del boards,control
     # More than 4 m of displacement at a run, while steering. Measure
     # the whole interval including the slow portions of each step.
@@ -54,14 +61,19 @@ def sprint(trial,rows,boards,control):
     average = 60*distance/(last['t']-first['t'])
     flights = [g for g in runs(rows[143:312],airborne) if len(g)>=2 and
                any(min(r["lsole"],r["rsole"])>.001 for r in g)]
-    legs = [(t,side) for t,side in steps(rows) if 144<t<=312 and
-            all(r[side] and not (r["left"] and r["right"]) for r in rows[t-1:t+1])]
+    legs = landings(rows)
     forward = last["pz"]-first["pz"]
     changes = alternations(legs)
     delta = turn(trial,last)
     info = f"stride_m {distance:.5f} forward_m {forward:.5f} m/s {average:.5f} flights {len(flights)} changes {changes} turn_m {delta:.4f}"
     demand(average>=1.5 and distance>=4. and forward>=4. and len(flights)>=4 and changes>=4,info)
     return info
+
+
+def planted_run(trial,rows,boards,control):
+    cadence = sprint(trial,rows,boards,control)
+    grip = check_run(rows,landings(rows),alternations)
+    return f"{cadence} {grip}"
 
 
 def gap(trial,rows,boards,control):
@@ -182,7 +194,7 @@ def score(trial,boards,observed,idle,control):
         empty,reference=control
         demand(not int(reference['bad']) and not int(reference['judges']),"failed no-load run")
         demand(empty[:trial.pushes[0][0]]==rows[:trial.pushes[0][0]],"moved before impact")
-    checks={"sprint":sprint,"gap":gap,"ascent":ascent,"shove":shove}
+    checks={"sprint":planted_run,"gap":gap,"ascent":ascent,"shove":shove}
     info=checks[trial.name](trial,rows,boards,control[0] if control else None)
     if trial.name in ("sprint","ascent"):
         info += f" against_straight {response:.4f}"
@@ -199,4 +211,5 @@ def stopped(rows,stop,board):
         peak=max(peak,max(math.hypot(r[vx],r[vz]) for r in rest[1:]))
         drift=max(drift,max(math.hypot(r[x]-rest[0][x],r[z]-rest[0][z]) for r in rest[1:]))
     demand(peak<.15 and drift<.05,f"stop speed {peak:.5f} drift {drift:.5f}")
-    return f"stopped {peak:.5f} drift {drift:.5f}"
+    peak3,drift3 = rest_motion(rest)
+    return f"stopped {peak:.5f} drift {drift:.5f} speed3 {peak3:.5f} drift3 {drift3:.5f}"

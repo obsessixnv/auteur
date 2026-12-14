@@ -4,10 +4,15 @@ import os
 from pathlib import Path
 import random
 import subprocess
+import sys
+
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+from measure import support
+from plant import rest_motion
 
 GAME = Path("scenes/body/summit/ascent")
 WORK = Path("target/night5-codex/summit/ascent/evidence")
-PROBE = Path("target/debug/examples/summit")
+PROBE = Path(os.environ.get("PROBE","target/debug/examples/summit"))
 SEEDS = range(68101, 68121)
 
 
@@ -88,7 +93,7 @@ def run(batch):
     for folder, _, release, _ in batch:
         for name in ("play", "idle"):
             requests.append(f"{folder} {release + 180} log={folder}/{name}.log")
-    env = dict(os.environ, JOBS="3", TRACE="1", MEASURE="1")
+    env = dict(os.environ, JOBS="3", TRACE="1", MEASURE="1", MASKS="1")
     env.pop("EARLY", None)
     data = subprocess.run([PROBE, GAME], input="\n".join(requests) + "\n",
                           capture_output=True, text=True, env=env, timeout=90)
@@ -123,6 +128,10 @@ def measured(info, active, idle):
             failures.append("physics")
     counts, step_heights, ramps = [], [], []
     for foot in ("left", "right"):
+        try:
+            support(rows,foot,4)
+        except ValueError as err:
+            failures.append(str(err))
         contacts = [r for r in rows if r[foot]]
         boards = [int(r[foot]) for r in contacts]
         counts.append([boards.count(b) for b in range(1, 5)])
@@ -140,6 +149,10 @@ def measured(info, active, idle):
         ramps.append(on_ramp[-1] - on_ramp[0])
         if ramps[-1] < 1:
             failures.append("ramp")
+    try:
+        rest_motion(rows[-61:])
+    except ValueError as err:
+        failures.append(str(err))
     stop = rows[-60:]
     drift = max(math.hypot(r[x] - stop[0][x], r[z] - stop[0][z])
                 for x, z in (("px", "pz"), ("chest_x", "chest_z")) for r in stop)
