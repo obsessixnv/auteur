@@ -284,3 +284,24 @@ inspection after choosing the gains. The additional `--audit` sets
 use 85781–85800 for individual skills and 61761–61780 and 85761–85780
 on the joined course. Keep every failure visible if the same seeds
 are used for later revisions.
+
+## Keep the request through the weight transfer
+
+**provisional, chosen unattended**
+
+A fresh [pause test](../milestones/night-5/round-3/critique/stride/README.md)
+caught falls even on the straight run and ascent. During a stop on the
+slope, keep the trailing foot's landing and queue a new request.
+Retain the lead leg and plan from the midpoint of the two measured
+soles. Limit the correction back toward the planned lane to 2 cm on
+each axis. This held 75/75 systematic interruptions and 40/40
+random ones.
+
+The flat track uses three stride bands with capped acceleration.
+Queue an early request through the transfer. Resume near mid-swing
+while braking. Once drive has fallen to zero, allow the next step
+to start earlier. This fixed the first two falls but still missed
+fresh stops and the extra slip checks. Keep the negative examples.
+
+Undo by restoring the ascent and sprint rules and sprint world
+from `8a0533e`. No new dependencies.

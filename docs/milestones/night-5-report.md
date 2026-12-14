@@ -887,3 +887,28 @@ normal test pass missed real failures.
   Restore the previous runner reader to undo the check.
 
 No new dependency, service use or director action during this review.
+
+**A2, versions three through five.** *Can I change my mind while
+stopping?* [Commands, controls, skids and film](night-5/round-3/critique/stride/README.md).
+The third and fourth versions held 16/20 then 19/20 of the critic's
+sprint restarts. On the hill they held 73/75 then 75/75 in the
+systematic test. Waiting for the trailing shoe and restarting from
+the measured stance recovered 40/40 seeded climbs too.
+
+Version five ran all 100 earlier sprint trials and 60/60 critic
+inputs but only 59/60 further inputs. [Watch 94633](night-5/films/stumble.mp4)
+fall. A separate set of 276 observations held 273 stops, with 44
+skids above 5 cm in the same interval used for continuous running
+and a further inverted shoe. [Input and measurements](night-5/round-3/critique/stride/extra.tsv).
+The new checks remain red. This is the fifth version this round.
+Leave A2 for the next round. [0097](../decisions/0097-summit.md),
+provisional, chosen unattended. Restore the rules and sprint world
+from `8a0533e` to undo. No dependency, service job or director action.
+
+**Other CI failures.** A [macOS run](https://github.com/obsessixnv/auteur/actions/runs/49199233707)
+interrupted `walk` at input 851 of 50111. [A later run](https://github.com/obsessixnv/auteur/actions/runs/49203593958)
+passed. A [Linux runner](https://github.com/obsessixnv/auteur/actions/runs/49209606609/job/151385964355)
+later reported `rule "a" exceeded its 250 ms budget` and the same for
+`bells` while checking error handling. Both passed in the full local
+suite. The cause of the timing differences is unresolved. Keep
+the budget and every case.

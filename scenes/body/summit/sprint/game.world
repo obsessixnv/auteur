@@ -177,6 +177,7 @@ value.drive 0
 value.turn 0
 value.launched 0
 value.braking 0
+value.pending 0
 value.lateral 0
 value.residual 0
 value.walk 0
@@ -192,6 +193,12 @@ value.lead 0.156012
 value.slew 0.08
 value.yaw_slew 0.12
 value.full 0.8
+value.walk_gate 0.4
+value.jog_gate 0.55
+value.walk_max 0.32
+value.quick_min 0.45
+value.quick_max 0.50
+value.run_min 0.61
 value.release 0.97
 value.predict_stop 0.54
 value.stage_lag 0.16

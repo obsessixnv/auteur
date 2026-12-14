@@ -12,7 +12,18 @@ function course(w: World) {
   // Use the outer band of the stick for a full run. Inside it, ease
   // smoothly from standing through short steps as effort increases.
   const effort=mix(pad,reach,ease(pad/.64));
-  const requestedDrive=who.held("forward")?1:ease(effort/val("full"));
+  // Three cadence ranges. Between double support and a running
+  // stride, lengthening a step just a little can leave neither
+  // a planted shoe nor enough time to land. Keep short strides
+  // continuous and ease into the maximum walking stride.
+  const walkEnd=val("walk_gate"), jogEnd=val("jog_gate");
+  const width=walkEnd-val("walk_max");
+  const start=walkEnd-2*width;
+  const walk=effort-width*cap((effort-start)/(2*width),0,1)**2;
+  const gate=effort<=walkEnd ? walk :
+             effort<=jogEnd ? mix(val("quick_min"),val("quick_max"),(effort-walkEnd)/(jogEnd-walkEnd)) :
+             Math.max(effort,mix(val("run_min"),.64,cap((effort-jogEnd)/(.64-jogEnd),0,1)));
+  const requestedDrive=who.held("forward")?1:ease(gate/val("full"));
   const bearing = cap(Number(who.held("left"))-Number(who.held("right"))-
                     who.value("steer")/1000,-1,1);
   function request(key:string,amount:number,max:number){
@@ -30,7 +41,16 @@ function course(w: World) {
   // keep shortening the remaining ones. Steering and any renewed
   // forward request can revise the forecast on every tick.
   const coast=requestedDrive===0 && val("launched")!==0 && !commit && !val("braking");
-  const throttle=coast?val("drive"):requestedDrive;
+  // A new stride during braking can pull the pelvis sideways as
+  // load transfers between the shoes. Keep the request until the
+  // swing foot passes under the hips. Once drive has fallen to zero
+  // both shoes can support a new start earlier in the stride.
+  const loading=val("launched") && val("braking") &&
+                (f>.45 || (f<.4 && val("drive")>0));
+  const queued=val("pending");
+  const pending=loading ? requestedDrive||queued : 0;
+  if(pending!==queued)w.set("pending",pending);
+  const throttle=coast?val("drive"):loading?0:requestedDrive||queued;
   const braking=Number(throttle===0);
   if(braking!==val("braking"))w.set("braking",braking);
   const slowing=throttle<val("drive");

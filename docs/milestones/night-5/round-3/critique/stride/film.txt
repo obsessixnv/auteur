@@ -1,0 +1,8 @@
+8 1 +forward
+191 1 -forward
+237 1 +forward
+450 1 -forward
+691 pictures, mean 52.2 ms and worst 6022.8 ms each, budget 40 ms: OVER BUDGET; drawn by NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04)
+ok tick 690 hash c21177bcf3e98dcd
+640 946917a42541450c
+691 matching states
