@@ -18,6 +18,8 @@ Run `./game play --fresh` in the generated project. The first window can take a 
 
 **Playing together** — Keep DUO selected. Amber can steer through the flags with WASD and hold Q for short steps. Stop beside Red facing the parcel. Red joins at the rack. Hold E and Enter to lift, then W and Up together to walk. Back up with S and Down. Release the directions at zero, then release the grips. Each player takes one bell at the tower. If the keyboard cannot register four keys at once, use solo or the second player's controller.
 
+For a more demanding route, try [Clocktower](games/clocktower/README.md). Carry a swinging clock around a post, rescue a slipping partner and inspect the same attempt through the camera, contact and sound tools.
+
 ## Follow a mechanic through the game
 
 From the project directory, find the shared parcel and follow the grip action through the helper, the lowering decision and the missed delivery sound.

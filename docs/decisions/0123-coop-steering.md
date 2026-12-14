@@ -11,3 +11,9 @@ Keep separate recordings for control, disagreement, steering the wrong way, scra
 In a separate project, accept the helper's back press during the existing warning. Wait for the grip to return. Queue one negative footprint and one stationary footprint through world values, respecting releases. Resuming forward immediately produced only 2 cm of backward travel. The stationary target lets the other boot catch up and the load move back about 14 cm. Keep the standing brace available because it costs less time. Do not inject a velocity or force a successful outcome.
 
 Measure the retreat and post contact from recorded body positions. Compare a timely turn, a late turn and a blocked path. The shared input comparison ends before the two strategies begin recentering at different times. Keyboard preference and the amount of assistance remain open.
+
+## A moving replacement
+
+Provisional, chosen unattended. Split the original 20 kg into a 19 kg case and a 1 kg dial connected by a torque-limited hinge. A heavier assembly fell even on the reference path. Small changes to the distance between hands occasionally rescued a recording but were unreliable. Retain the grips and timing. Move the post outward by the added half-width, 85 mm, to preserve nominal clearance. Keep the original route and the missed-turn controls.
+
+Drive the hinge from lift time and hold its last target on lowering. Forcing it back to center disturbed the dropped case, producing 199 post contact samples in the solo rehearsal. Moving the post further down the route also removed the contact but changed the turn deadline. Keep the obstacle at its original depth. Use the measured side of the swing for sound placement and timing. Aim the freight camera from the other side of the post. Keep the earlier project for old saves and test re-earning the checkpoint separately. The appearance, assistance and timing await play review.

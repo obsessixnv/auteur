@@ -5,9 +5,9 @@ Follow the [engine plan](../plan.md). This log records evidence and unfinished w
 ## Handover · 14 December
 
 - Start with the [walkthrough](../../START.md) and [Sunwake](../../games/sunwake/README.md). The [project guide](../../authoring/AGENT.md) lists commands for an agent working inside a game.
-- On Linux, 487 Rust tests passed in the full workspace run. All three explicitly ignored tests then passed separately. All 18 authoring, media and Sunwake tests passed together in 88.285 seconds. The Linux release job now includes the 17 headless tests. Film comparison still needs a graphics environment.
+- On Linux, 492 Rust tests passed including the three benchmarks. The wrapper stopped with status 143 during documentation tests. A separate workspace documentation test run exited successfully. Formatting passed. Film comparison needs a graphics environment.
 - The [hosted run](https://github.com/obsessixnv/auteur/actions/runs/49342291694) passed for the starting revision. New changes still need hosted testing on all platforms.
-- Next, test a rescue by a second player on the same recorded failure. Measure deliberate releases as well. Then repeat an edit in a turn-based game without relying on motion or contact queries. Keep the longer game, animation, 3D viewport, network and delivery requirements in the [plan](../plan.md#ordered-work-and-exit-criteria) open.
+- [Clocktower](../../games/clocktower/README.md) exercises the wider moving load and recovery. [Moonwell](../../games/moonwell/README.md) and [Line Twelve](../../games/twelve/README.md) cover card and dialogue edits. Next, exercise project-defined overlays in the [coastal town](../plan.md#b-a-game-that-develops-its-own-editor). Keep the longer game, animation, network and delivery requirements open.
 
 ## Starting point
 
@@ -207,3 +207,11 @@ A separate fixture moved a static blocker and then the target. CLI and MCP agree
 A Clocktower prototype won solo despite a failed lift. The drop appeared at 1,829. Post contact began at 1,856 and lasted 213 pictures through 2,068. The game counted 212 because it observes contact one decision later and retries at 2,069. The second lift delivered with zero contact. The [visit query](../../authoring/AGENT.md#separate-retries) can return this sequence directly.
 
 Three fresh Claude Code sessions received the same question about the post and the same project over read-only MCP. The initial session reconstructed the sequence correctly in 55.1 seconds and reported difficulty finding the visit boundaries. A first summary with only ranges and contacts led a new session to attribute the failure to contact, with caveats. Including binary transitions and exact exit pictures let the third session identify the earlier drop in 9.9 seconds. Only the last two had the visits tool. Each used a single lookup. This is one debugging example with different sessions and tool sets. It establishes neither a performance ratio nor general reliability. No source was changed by those clients.
+
+### Clocktower
+
+[Play and inspect the replacement](../../games/clocktower/README.md). Linux release `e88f397d61ea`, source `b3ae6314316f`. All 30 cases met their expectations. Seven lift times from 90 ticks early through 90 late delivered without contact. Solo and duo scored 160 with zero bumps. The first solo lift still dropped as intended. A scrape with 42 contact samples delivered. Steering the wrong way dropped the case after 873 contact samples. Both recovery strategies failed on a sufficiently late turn. The dial center was clear for 241 pictures. After the lowering change, the freight test produced 14 ticks and 13 tocks, all within 1 mm of the dial.
+
+At picture 1,498, direct resume rejected the Counterstep save. First state difference at 660. Playing through on the same inputs preserved all four carried values. An independently earned checkpoint on each revision reproduced all 2,323 remaining states. The packaged Linux game reproduced 8,213 hashes across two campaigns and launched for 115 ticks from the extracted archive. Human timing and comfort remain open.
+
+Repeating the earlier Counterstep comparison reproduced all 642 PNGs and both WAVs byte for byte. The two 321-picture captures averaged 56.7 and 42.1 ms including startup with other work running. Both missed the 40 ms target.

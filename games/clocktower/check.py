@@ -1,0 +1,49 @@
+"""Exercise the inherited carry checks and Clocktower's movement and sound checks."""
+import argparse
+import json
+from pathlib import Path
+import subprocess
+import sys
+
+CLI=Path(__file__).resolve().parents[2]/"auteur"
+
+
+def additional(project, data):
+    if not __debug__:
+        raise RuntimeError("Enable assertions for this check")
+    def run(*args):
+        raw=subprocess.check_output([CLI,args[0],project,*args[1:]],text=True)
+        result=json.loads(raw)
+        assert result["stamp"]["source"]==data["source"]
+        return result
+
+    cases={row["case"]:row for row in data["reports"]}
+    for name in ("early90","early54","early30","swerve","late30","late54","late90"):
+        row=cases[name]
+        assert row["result"]=="delivered" and row["peaks"]["bump"]==0
+        assert row["peaks"]["walked"]>=750 and row["peaks"]["supported"]>=1000
+    for tool in ("arrival","retry"):
+        result=run("tool","bypass."+tool)
+        assert result["passed"] and result["visit"]["total"]==2
+        assert result["visit"]["number"]==(1 if tool=="retry" else 2)
+    result=run("emitters","--case","swerve","--body","8200","--sounds","tick,tock",
+               "--tolerance-mm","1","--limit","100")
+    assert result["passed"] and result["samples"]==cases["swerve"]["peaks"]["beats"]
+    assert 24<=result["samples"]<=40
+    cues=result["examples"]
+    assert cues[0]["sound"]=="tick"
+    assert all(a["sound"]!=b["sound"] and 35<=b["picture"]-a["picture"]<=55
+               for a,b in zip(cues,cues[1:]))
+    result=run("sightline","--case","swerve","--at","200","--radius","120","--body","8200")
+    assert result["counts"]["clear"]==result["samples"]==241
+    print(json.dumps(data,indent=2))
+
+
+if __name__=="__main__":
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("project",type=Path)
+    parser.add_argument("--jobs",type=int,default=2)
+    args=parser.parse_args()
+    inherited=CLI.parent/"games/switchyard/check_counterstep.py"
+    batch=json.loads(subprocess.check_output([sys.executable,"-B",inherited,args.project,"--jobs",str(args.jobs)]))
+    additional(args.project,batch)
