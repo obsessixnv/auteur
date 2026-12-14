@@ -1,0 +1,19 @@
+
+running 5 tests
+20/20 stereo downmix, listener turn, vertical and coincident views and cancellation
+test mix::tests::listener_turns_during_an_attack_and_loud_cues_cancel_before_clipping ... ok
+test review::tests::review_text_cannot_replace_a_slot_or_end_the_script ... ok
+20/20 phase, stereo, gain, replacement, independent stop and late seek
+test mix::tests::short_stereo_beds_keep_phase_on_gain_change_seek_and_replacement ... ok
+test queue::tests::tick_zero_fork_stays_unsettled ... ok
+
+running 1 test
+Isolated all 20 seeded notes and all 336 manifest byte positions. Missing, empty and swapped files refused. All 34 damaged hint bytes refused.
+20/20 seeded snapshots restored, notes matched live and MCP. Swaps refused for each evidence file.
+test notes::tests::saved_pauses ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 7.13s
+
+test notes::tests::saved_pauses ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.16s

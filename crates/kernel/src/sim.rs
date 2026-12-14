@@ -87,6 +87,24 @@ pub struct Kernel {
     kept_edits: Option<Vec<Edit>>,
 }
 
+/// A local save point for trial runs and undoing failed commands.
+/// The replay file alone cannot distinguish a cold fork at tick zero
+/// from an undisturbed start. Keep the exact settling clock here.
+pub struct Checkpoint {
+    history: Snapshot,
+    disturbed: Option<u64>,
+    kept_edits: Option<Vec<Edit>>,
+}
+
+impl Checkpoint {
+    pub fn restore(&self) -> Result<Kernel> {
+        let mut game = Kernel::restore(&self.history)?;
+        game.disturbed = self.disturbed;
+        game.kept_edits = self.kept_edits.clone();
+        Ok(game)
+    }
+}
+
 // A snapshot stores individual edits, without transaction boundaries.
 // Replaying a moving set one body at a time used to clone and validate
 // the entire scene and wake every body for every part of the set. Pure
@@ -183,7 +201,16 @@ impl Kernel {
         self.disturbed
     }
 
-    /// A value from which [`Kernel::restore`] builds a world equal to this one.
+    /// Keep replay history and the session's additional bookkeeping.
+    pub fn checkpoint(&self) -> Checkpoint {
+        Checkpoint {
+            history: self.snapshot(),
+            disturbed: self.disturbed,
+            kept_edits: self.kept_edits.clone(),
+        }
+    }
+
+    /// A value from which [`Kernel::restore`] replays the simulation.
     pub fn snapshot(&self) -> Snapshot {
         Snapshot {
             epoch_ticks: self.epoch_ticks,

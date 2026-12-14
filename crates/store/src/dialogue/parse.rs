@@ -1,22 +1,18 @@
 //! Validate the entire conversation before installing any state. Use
 //! declaration order for IDs. Never derive them from translated text.
 use super::{
-    Choice, Dialogue, FOCUS, MAX_CHOICES, MAX_LINE, MAX_REPLY, MAX_SPEAKER, NODE, Node, Panel,
-    base_letter,
+    Choice, Dialogue, MAX_CHOICES, MAX_LINE, MAX_REPLY, MAX_SPEAKER, Node, Panel, base_letter,
 };
 use crate::strings::{self, content};
 use kernel::{Edit, Result, Scene, is_name};
 use std::collections::{BTreeMap, BTreeSet};
 
-fn value_edits(scene: &Scene, number: usize, fields: &[&str]) -> Result<Vec<Edit>> {
+fn value_edits(number: usize, fields: &[&str]) -> Result<Vec<Edit>> {
     let mut keys = BTreeSet::new();
     let mut edits = Vec::new();
     let (pairs, extra) = fields.as_chunks::<2>();
     for pair in pairs {
         let name = pair[0];
-        if !scene.values.contains_key(name) {
-            return Err(format!("line {number}: the world has no value `{name}`").into());
-        }
         if !keys.insert(name) {
             return Err(format!("line {number}: two assignments to `{name}` in one answer").into());
         }
@@ -69,13 +65,6 @@ fn paths(first: usize, nodes: &[Node]) -> Result<()> {
 
 impl Dialogue {
     pub fn parse(text: &str, bank: &str, scene: &Scene) -> Result<Self> {
-        for name in [NODE, FOCUS] {
-            if scene.values.contains_key(name) {
-                return Err(
-                    format!("world value `{name}` is reserved while dialogue is enabled").into(),
-                );
-            }
-        }
         let words = strings::parse(
             bank,
             MAX_LINE,
@@ -172,8 +161,9 @@ impl Dialogue {
                     };
                     node.panel.choices.push(label);
                     node.replies.push(Choice {
+                        line: i,
                         next,
-                        assignments: value_edits(scene, i, changes)?,
+                        assignments: value_edits(i, changes)?,
                     });
                 }
                 _ => {
@@ -187,11 +177,13 @@ impl Dialogue {
             return Err(format!("dialogue node `{}` needs at least one choice", node.name).into());
         }
         paths(first, &nodes)?;
-        Ok(Self {
+        let script = Self {
             start,
             player,
             first,
             nodes,
-        })
+        };
+        script.check_scene(scene)?;
+        Ok(script)
     }
 }

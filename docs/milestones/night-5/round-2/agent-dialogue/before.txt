@@ -1,0 +1,21 @@
+85301 run 58888ff63b91c46c trace eb8e541ccef038d189810ddb3414f35ced967d1b60a5ea1fa339e8daf0c44385 live missing dialogue_node, live and MCP refused --dialogue
+85302 run a5b8a15a06911cdd trace 6d7cf244886a6fdedb2a7d7ddf151654abe1fa964145fe072ce2899a6d09f5b8 live missing dialogue_node, live and MCP refused --dialogue
+85303 run 2b7d4567fa25b5fa trace f4968fd02636f46dda137a350dfb75bf43adda90745c88785eb357984fba5b65 live missing dialogue_node, live and MCP refused --dialogue
+85304 run 762926f67edefa81 trace 04d2f4563b19ef8ce8073312f32ff38d015269f274efc412082c115f73568ad6 live missing dialogue_node, live and MCP refused --dialogue
+85305 run 1fd4984468b73b73 trace fc30c6e97dba8408864c7204d8a4798b82a08331460c1d06e37fa28531f0f29d live missing dialogue_node, live and MCP refused --dialogue
+85306 run 1931a20f8bb517d0 trace e27463eccab644b622306db59b4b890e0d6cc5aedd8d17b91ba79eafde6bcd9b live missing dialogue_node, live and MCP refused --dialogue
+85307 run 4c40f1e303999490 trace 36544a37eca5d99bd37cc9e6d9b22daa4504696f5b72f367493332616f390920 live missing dialogue_node, live and MCP refused --dialogue
+85308 run cc68fc279f965259 trace 946d1ae54dff519d7d493ae3ae41d08435d679829fa5761e42ea4f5accd785e7 live missing dialogue_node, live and MCP refused --dialogue
+85309 run 8929e1f97b9022b2 trace 7c87694bdc2a4f156690a4cf5a10ad522c591cedd340f7763f9a95ca1ed13ed6 live missing dialogue_node, live and MCP refused --dialogue
+85310 run 4418ab95283b5093 trace 629e9c6b8670fb1419d961361b43f1b47b565e5b4ec138e5ccc63ae0b2c28687 live missing dialogue_node, live and MCP refused --dialogue
+85311 run e88dae483a8f9ef0 trace cd9cd9e40c3384dc7be81fc41f8c1b918cdb8fcc14f76dd7cac47dd5a161f721 live missing dialogue_node, live and MCP refused --dialogue
+85312 run e1680badee5f3eeb trace 8862751e93b37532bf54d237cbb1ef86c342dc03c6adc182c40e636014e5b216 live missing dialogue_node, live and MCP refused --dialogue
+85313 run 480a05a7479d5b4b trace 9a94624836904c776cd50e616fd124265b524777fe46981b5fdf7eb84e0cdcbd live missing dialogue_node, live and MCP refused --dialogue
+85314 run 5825129710f417ce trace 0ca7d9adec7488e41d4d76ec648ec403a8bba1b8a228455f8404c8dedac132cc live missing dialogue_node, live and MCP refused --dialogue
+85315 run 99d8ad131058c674 trace f7f3dd738fb6795d0251602192e9b9239b9bc6fe0eb2c319487d40c4b348d62d live missing dialogue_node, live and MCP refused --dialogue
+85316 run ace093665ef74332 trace 25b2d16846b7068717d49d61a033949ab01368208b6af1a2587d2a4327eb3aa1 live missing dialogue_node, live and MCP refused --dialogue
+85317 run 4496174c63b5da28 trace b7907ca4705fb802006d19ea9dfae8025b984d19619b9fe561d84218f53d68c7 live missing dialogue_node, live and MCP refused --dialogue
+85318 run 9a10241efc564775 trace 713a75b47546cb2deb4908e40b24238b9e2704e5b29cab0e1ac34b2d33299de3 live missing dialogue_node, live and MCP refused --dialogue
+85319 run 130c3ea81b36f593 trace 01fea9cca39309e985d493b0cc556f206a100bc6429f326a9b69c900ab9d9b42 live missing dialogue_node, live and MCP refused --dialogue
+85320 run 23cae2f406bf0fb0 trace b82ecf23037da2845a0dedce108a6227348b0a208400face38d841489d483fe8 live missing dialogue_node, live and MCP refused --dialogue
+before 20 games, 242 states including opening pictures

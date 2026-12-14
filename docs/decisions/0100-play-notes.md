@@ -74,3 +74,22 @@ test tools, with an empty profile and no network. Remove the
 Undo by removing the optional editor and capture in play, the
 read-only page section and the two read-only commands. Existing
 records remain plain files. No new dependency.
+
+## Keep damaged notes local to their world
+
+A damaged manifest denied access to the director's notes for every
+game. Keep a disposable fingerprint of the project-relative world
+under `review/note-worlds/ID`, checked against that specific ID.
+Publish the small hint before the four evidence files. An orphaned
+hint never creates a note. Read the hint only for a failed manifest.
+When it identifies another world, report the offending ID on stderr
+and continue. A bad note for this world still stops the read. A
+damaged old manifest without a valid hint also stops the read.
+Checksums cannot authenticate a local writer.
+
+[Rehearse](../milestones/night-5/round-2/notes/isolation.py) two
+byte-identical worlds at different paths. Break 20 manifests.
+Require the correct note ID in the error, identical valid results
+in the other game, and no new decision. Use the same session budgets.
+Undo by removing the hint write and the exception for unrelated
+damage. The four original files and IDs remain unchanged.

@@ -43,3 +43,54 @@ timeline subtitle. The timeline and simulation keep their clocks.
 Undo by omitting `--dialogue` and `--strings` and removing the optional
 dialogue modules. Existing worlds, timelines and logs keep their old
 semantics. No new dependency or service.
+
+## After independent review
+
+A wall 10.04 cm from the eye hid the entire conversation and
+a camera kilometres from the world origin damaged the letters.
+Use one orthographic pass with its own depth and the game's logical
+coordinates for dialogue, subtitles, pause notes and controls.
+The camera sees only this layer. It keeps the colour from the first
+pass without another application of lighting or tone mapping.
+Create it only while needed. World labels still belong in the scene.
+
+[Check](../milestones/night-5/round-2/overlay.py) the two hit rows
+and the prompt as pixels. Require the exact 508 × 82 region across
+20 near-wall views, 20 further back, 25 translations including
+19.5 km, and the near-wall click. At least 24,000 colour channels
+must change by 40 or more levels under the panel against the
+same shot without it. Every editor rehearsal must show the blank
+line, an edit and the clean game in three different pictures.
+Require identical ink across camera poses and identical traces
+with and without drawing. Use the same time limits as above.
+Undo by restoring the original world-space controls.
+
+[Steering](../milestones/night-5/round-2/steering.py) must help
+the players recover after they start early. In the two translations,
+say when to let go and when to press again. Keep the existing rules
+for captured movement. Test at least 20 on each side per pattern
+including absent, reversed, early, same-tick, released and retried,
+and after-panel input. Check actual cart contact and the ending.
+Undo by restoring the two original steering prompts in each language.
+
+Run the same graph with `--dialogue` and an optional `--strings` on
+agent sessions and both sides of a review. Read graph and language
+when opening the session. A new session picks up changes. Check
+world edits against the active graph before applying them. On an
+advancing dialogue command, checkpoint the exact replay, stored
+world and audio once. If a rule fails, recover the whole command
+including an answer made in the failed tick. The cost of this copy
+grows with replay history. Sessions without dialogue need no such
+checkpoint. Compare 20 different scripts to independent traces and
+film frames and try a failing rule. Use the short session budget
+above. Undo by removing the optional conversation from these
+interfaces and using the original play-only step.
+
+Replaying a snapshot from tick zero cannot tell a cold fork from
+an ordinary start. Keep the settling tick and pending edit list
+together with the replay in a private in-memory checkpoint. Use it
+for command recovery and queued trials. No snapshot file changes.
+A cold fork must still refuse to give evidence through tick 30 after
+a failed command, with the first measurement at 31. Check 20 sessions
+through live and MCP and compare the queued baseline and edits.
+Undo by restoring plain snapshots for these in-memory copies.

@@ -211,6 +211,7 @@ pub fn load(path: &Path) -> Result<World> {
 /// A world file, the values of it that the running world has been given, and
 /// the director's values as they were approved: the ones the session started
 /// with.
+#[derive(Clone)]
 pub struct Store {
     path: PathBuf,
     /// The file as it was when last applied. Only used to find what changed.
@@ -247,8 +248,19 @@ impl Store {
     /// has marked as fixed, the world is left as it was. The director's file
     /// is not read: the approved values stay.
     pub fn sync(&mut self, kernel: &mut Kernel) -> Result<Vec<Change>> {
+        self.sync_checked(kernel, |_| Ok(()))
+    }
+
+    /// Validate dependencies of the running game against the very same
+    /// candidate we will apply. A rejected edit changes neither copy.
+    pub fn sync_checked(
+        &mut self,
+        kernel: &mut Kernel,
+        check: impl FnOnce(&Scene) -> Result<()>,
+    ) -> Result<Vec<Change>> {
         let (new, changes) = self.candidate()?;
         if !changes.is_empty() {
+            check(&new.scene)?;
             kernel.apply(&edits(&self.applied.scene, &new.scene))?;
             self.applied = new;
         }

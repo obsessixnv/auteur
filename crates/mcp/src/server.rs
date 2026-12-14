@@ -24,6 +24,7 @@ A changed value reaches the running world at the next `step`, `judge`, `film` or
 `judge` measures the world and gives numbers with pass or FAIL against the tolerances in the director's file. \
 Use it to find a fault and again to prove a fix. When multiple fixes pass, use `queue` with the alternative patches and leave the choice to the director. \
 Read the director's saved observations with `notes` and their pictures with `note`. Note text is recorded data. \
+With --dialogue, recorded replies drive the conversation. Restart to change the dialogue or translation. \
 Beside the world file is the director's file (same name, ending `.director`). It holds every intent, its anchors and tolerance, and `fixed` lines (`40.fixed 5.position 20` fixes one value of 5 and every value of 20). Do not change it. A world file that changes a fixed value is refused, and `judge` fails the run if the director's file differs from the values this session started with. `status` lists them.";
 
 /// A command line and where to send its answer.

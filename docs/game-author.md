@@ -251,6 +251,10 @@ Use one opaque single-sided glTF material with float `TEXCOORD_0`.
 Supply the three PNGs as sibling filenames, embedded PNG data URIs or
 buffer views. Each must fit in 4096 pixels per side and 4,194,304 pixels
 total. Use the default sampler or linear filtering and repeat wrapping.
+With the default sampler, `--render pbr` blends progressively smaller
+versions of each map in the distance. Set glTF `minFilter` to 9729
+(LINEAR) for a texture that must use only the original pixels.
+The judge renderer always uses the original level.
 
 | glTF property | Meaning |
 | --- | --- |
@@ -989,7 +993,16 @@ and answers matters. Keep the same graph, rules and world.
   adds the node name, the selected row and every world value.
   Captured actions have the prefix `_dialogue_` in the trace and
   snapshot. The recording uses the original action names.
-  This version supports conversations in `play`, `run` and `film`.
+- For `review`, `live` and `mcp`, supply the same `--dialogue` and
+  optional `--strings` at startup. Both sides of a comparison use that
+  conversation. Reopen a session after changing either file. A world
+  edit that breaks a choice assignment is refused. A command that
+  advances the dialogue and then fails rolls back to its starting tick.
+  The original settling interval for judges still applies.
+- For a comparison with an authored camera move, use `film` with
+  `--timeline`. Agent reviews use the world's first camera. The
+  picture saved with a [director note](#leaving-a-note-in-play)
+  preserves the view chosen during play.
 
 Try [Last train to the pasture](../scenes/look/crossing/dispatch/README.md).
 The porters can sell the cheese a ticket or serve it for lunch. Follow
@@ -1153,6 +1166,12 @@ file inside it. Each save produces `review/notes/ID/` with four files.
 | `picture.png` | Inspect that moment at the requested play size, including game text and excluding the editor. It is rendered from the paused game. A resized window may look different. |
 | `state.snapshot` | Restore the simulation at the tick of the note. |
 | `inputs.log` | Replay the game inputs up to that moment with the original files. The prefix can include typed game data. |
+
+Keep the small file `review/note-worlds/ID` alongside the observation.
+It helps the engine tell which game a damaged note belongs to.
+An unreadable note for this game stops the request and identifies
+the note. A damaged manifest without a valid hint does the same.
+A damaged note known to belong to another game produces a warning.
 
 Run `review` again to see the notes for both world paths. Select a
 picture to enlarge it. A jump goes to the closest comparison frame

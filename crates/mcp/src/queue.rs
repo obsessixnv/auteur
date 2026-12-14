@@ -2,7 +2,7 @@
 //! Agent input never supplies judge numbers, a tolerance or a decision.
 use crate::{Session, review};
 use judges::{Verdict, Watch};
-use kernel::{Kernel, Result, Snapshot};
+use kernel::{Checkpoint, Result};
 use rmcp::serde_json::{self, Value, json};
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -95,32 +95,37 @@ fn evidence(v: &Verdict) -> Value {
 }
 
 struct Trial<'a> {
-    snapshot: Snapshot,
+    checkpoint: Checkpoint,
     base: &'a World,
     inputs: &'a kernel::InputLog,
+    dialogue: Option<&'a store::dialogue::Dialogue>,
     rules: Option<script::RuleDir>,
     ticks: u64,
 }
 
 impl Trial<'_> {
     fn run(&mut self, world: &World, out: &mut String) -> Result<Value> {
-        let mut game = Kernel::restore(&self.snapshot)?;
+        if let Some(script) = self.dialogue {
+            script.check_scene(&world.scene)?;
+        }
+        let mut game = self.checkpoint.restore()?;
         let edits = store::edits(&self.base.scene, &world.scene);
         game.apply(&edits)?;
         let mut watch = Watch::new();
         let mut sounds = Vec::new();
         for _ in 0..self.ticks {
             let input = self.inputs.at(game.tick());
-            if let Some(dir) = &mut self.rules {
-                for cue in dir
-                    .rules()
-                    .run_with_sounds(&mut game, &input, |n| world.sounds.contains_key(n))?
-                {
-                    writeln!(out, "{cue}")?;
-                    sounds.push(cue.to_string());
-                }
+            for cue in crate::playback::step(
+                &mut game,
+                self.rules.as_mut(),
+                Some(&world.sounds),
+                input,
+                self.dialogue,
+                |_, _| {},
+            )? {
+                writeln!(out, "{cue}")?;
+                sounds.push(cue.to_string());
             }
-            game.step(input);
             watch.observe(&mut game, world);
         }
         let verdicts = watch.verdicts();
@@ -155,9 +160,10 @@ pub(crate) fn file(session: &mut Session, text: &str, out: &mut String) -> Resul
     check_base(session)?;
     let base = session.store.world();
     let mut trial = Trial {
-        snapshot: session.kernel.snapshot(),
+        checkpoint: session.kernel.checkpoint(),
         base,
         inputs: &session.options.inputs,
+        dialogue: session.dialogue.as_ref(),
         ticks,
         rules: session
             .options
@@ -230,4 +236,50 @@ pub(crate) fn file(session: &mut Session, text: &str, out: &mut String) -> Resul
         options.len()
     )?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use kernel::{Input, InputLog, Kernel};
+
+    #[test]
+    fn tick_zero_fork_stays_unsettled() -> Result<()> {
+        let world = store::parse_files(
+            "1.body static\n1.shape box 6 .1 4\n1.position 0 -.05 0\n\
+             2.body static\n2.shape box .3 .4 .5\n2.position 1 .2 0\n\
+             value.fare 1\nworld.complete\n",
+            "30.intent touch 1 2\n30.tolerance .001\n",
+        )?;
+        let mut option = world.clone();
+        option.scene.values.insert("fare".into(), 2.);
+        let inputs = InputLog::default();
+        let mut start = Kernel::new(&world.scene);
+        assert_eq!(start.checkpoint().restore()?.disturbed_at(), None);
+        let mut fork = start.cold_fork();
+        // An ordinary value change does not restart the settling interval.
+        // The restored trial must reject all first 30 ticks and measure 31.
+        for tick in 0..=30 {
+            let checkpoint = fork.checkpoint();
+            let mut restored = checkpoint.restore()?;
+            assert_eq!(restored.disturbed_at(), Some(0));
+            assert_eq!(restored.state_hash(), fork.state_hash());
+            let mut trial = Trial {
+                checkpoint,
+                base: &world,
+                inputs: &inputs,
+                dialogue: None,
+                rules: None,
+                ticks: 1,
+            };
+            for candidate in [&world, &option] {
+                let result = trial.run(candidate, &mut String::new())?;
+                let judge = &result["judges"][0];
+                assert_eq!(judge["pass"], tick == 30, "{tick}: {judge}");
+                assert_eq!(judge["measured"], u64::from(tick == 30), "{tick}: {judge}");
+            }
+            fork.step(Input::default());
+        }
+        Ok(())
+    }
 }

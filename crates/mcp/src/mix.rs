@@ -66,12 +66,13 @@ impl Cameras {
     }
 }
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct Mixer {
     beds: [Option<(String, Voice)>; 2],
     notes: Vec<Voice>,
 }
 
+#[derive(Clone)]
 struct Voice {
     start: u64,
     clip: Arc<Clip>,

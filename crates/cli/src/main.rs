@@ -66,6 +66,9 @@ Use --dialogue <file> [--strings <translation>] for branching choices,
 alone or with a timeline. Up and Down select, Enter answers, or click a
 reply. By default <name>.dialogue reads <name>.strings. Use --dialogue
 again when replaying a recording. --from and --trace work here too.
+review, live and mcp also accept --dialogue and --strings with --inputs.
+Each session keeps the conversation and translation it opened. Restart
+to change either. Reviews use one conversation for both sides.
 
 In play, F8 pauses the game for a director note. Type, then Enter to
 save the text, game picture, exact snapshot and input so far under
@@ -211,6 +214,18 @@ impl Args {
         }
     }
 
+    fn dialogue(&self) -> Result<Option<mcp::playback::DialogueFiles>> {
+        let strings = self.opt("strings").map(PathBuf::from);
+        match self.opt("dialogue") {
+            Some(graph) => Ok(Some(mcp::playback::DialogueFiles {
+                graph: graph.into(),
+                strings,
+            })),
+            None if strings.is_some() => Err("--strings needs --dialogue".into()),
+            None => Ok(None),
+        }
+    }
+
     fn render_mode(&self) -> Result<render::RenderMode> {
         let mut choices = self.options.iter().filter(|(k, _)| k == "render");
         let value = choices.next().map(|(_, v)| v.as_str());
@@ -287,19 +302,12 @@ impl Session {
     }
 
     fn run_rules(&mut self, input: &kernel::Input) -> Result<Vec<script::Sound>> {
-        let cues = if let Some(rules) = &mut self.rules {
-            rules
-                .rules()
-                .run_with_sounds(&mut self.kernel, input, |name| {
-                    self.sounds
-                        .as_ref()
-                        .is_none_or(|bank| bank.contains_key(name))
-                })
-                .map_err(|e| format!("at tick {}: {e}", self.kernel.tick()))?
-        } else {
-            Vec::new()
-        };
-        Ok(cues)
+        mcp::playback::run_rules(
+            &mut self.kernel,
+            self.rules.as_mut(),
+            self.sounds.as_ref(),
+            input,
+        )
     }
 
     fn steps(&mut self, ticks: u64) -> Result<()> {
@@ -369,6 +377,7 @@ fn session_options(args: &Args) -> Result<mcp::Options> {
         world: args.file()?,
         inputs: args.inputs()?,
         rules: args.opt("rules").map(PathBuf::from),
+        dialogue: args.dialogue()?,
         epoch: args.epoch()?,
         mode: args.render_mode()?,
     })
@@ -599,7 +608,9 @@ fn main_inner() -> Result<()> {
             Ok(())
         }
         "live" => {
-            args.allow(&["inputs", "epoch", "rules", "timings", "render"])?;
+            args.allow(&[
+                "inputs", "epoch", "rules", "timings", "render", "dialogue", "strings",
+            ])?;
             live(&args)
         }
         "diff" => {
@@ -628,10 +639,18 @@ fn main_inner() -> Result<()> {
                 "out",
                 "form",
                 "render",
+                "dialogue",
+                "strings",
             ])?;
             let [old, new] = args.positional.as_slice() else {
                 return Err("expected two world files: the old one and the new one".into());
             };
+            let before = store::load(old.as_ref())?;
+            let after = store::load(new.as_ref())?;
+            let dialogue = args
+                .dialogue()?
+                .map(|files| files.load(&before.scene))
+                .transpose()?;
             let options = review::Options {
                 old: old.as_ref(),
                 new: new.as_ref(),
@@ -647,12 +666,9 @@ fn main_inner() -> Result<()> {
                 },
                 inputs: args.inputs()?,
                 rules: args.opt("rules").map(Path::new),
+                dialogue: dialogue.as_ref(),
             };
-            let page = review::page(
-                &options,
-                &store::load(options.old)?,
-                &store::load(options.new)?,
-            )?;
+            let page = review::page(&options, &before, &after)?;
             let html = match args.opt("form").unwrap_or("file") {
                 "file" => page.file(),
                 "fragment" => page.fragment.clone(),
@@ -685,7 +701,7 @@ fn main_inner() -> Result<()> {
             Ok(())
         }
         "mcp" => {
-            args.allow(&["inputs", "epoch", "rules", "render"])?;
+            args.allow(&["inputs", "epoch", "rules", "render", "dialogue", "strings"])?;
             mcp::serve(session_options(&args)?)
         }
         _ => Err(usage().into()),

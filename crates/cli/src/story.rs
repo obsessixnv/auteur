@@ -26,11 +26,7 @@ pub(crate) struct Playback {
 impl Playback {
     pub fn new(world: &World, args: &Args, default_view: u64) -> Result<Self> {
         let path = args.opt("timeline");
-        let conversation = args.opt("dialogue");
-        let strings = args.opt("strings").map(Path::new);
-        if strings.is_some() && conversation.is_none() {
-            return Err("--strings needs --dialogue".into());
-        }
+        let conversation = args.dialogue()?;
         if path.is_none()
             && conversation.is_none()
             && (args.opt("from").is_some() || args.opt("trace").is_some())
@@ -38,7 +34,7 @@ impl Playback {
             return Err("--from and --trace need --timeline or --dialogue".into());
         }
         let dialogue = conversation
-            .map(|p| Dialogue::load(Path::new(p), strings, &world.scene))
+            .map(|files| files.load(&world.scene))
             .transpose()?;
         let first = args.opt("from").map_or(Ok(0), |_| args.num("from"))?;
         let track = path
@@ -162,22 +158,18 @@ impl Playback {
         if let Some(track) = &self.track {
             track.apply(tick, &mut input);
         }
-        let mut cues = if let Some(script) = &self.dialogue {
-            let previous = script.recorded(self.session.kernel.last_input());
-            let applied = script.route(&mut self.session.kernel, &previous, &input)?;
-            if let Some(log) = record {
-                *log += &changes(tick, &previous, &input);
-            }
-            let cursor = script.cursor(self.session.kernel.structure());
-            let events = self.session.step_with(applied)?;
-            script.after_step(&mut self.session.kernel, cursor)?;
-            events
-        } else {
-            if let Some(log) = record {
-                *log += &changes(tick, self.session.kernel.last_input(), &input);
-            }
-            self.session.step_with(input)?
-        };
+        let mut cues = mcp::playback::step(
+            &mut self.session.kernel,
+            self.session.rules.as_mut(),
+            self.session.sounds.as_ref(),
+            input,
+            self.dialogue.as_ref(),
+            |previous, raw| {
+                if let Some(log) = record {
+                    *log += &changes(tick, previous, raw);
+                }
+            },
+        )?;
         // A rule at tick t produces the state and sound of picture t + 1.
         for cue in &mut cues {
             cue.tick = self.session.kernel.tick();

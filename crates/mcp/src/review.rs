@@ -23,7 +23,7 @@ use render::{Renderer, View};
 use rmcp::serde_json::{Value, json};
 use script::RuleDir;
 use std::path::{Path, PathBuf};
-use store::World;
+use store::{World, dialogue::Dialogue};
 
 const PAGE: &str = include_str!("../../../review/page.html");
 /// Where the data goes in the page.
@@ -42,6 +42,7 @@ pub struct Options<'a> {
     pub judge_from: u64,
     pub inputs: InputLog,
     pub rules: Option<&'a Path>,
+    pub dialogue: Option<&'a Dialogue>,
 }
 
 /// Split the template before inserting any text. A note or world label may
@@ -88,18 +89,24 @@ fn side(
     rules: &mut Option<RuleDir>,
 ) -> Result<(String, Value)> {
     let mut kernel = Kernel::new(&world.scene);
+    if let Some(script) = o.dialogue {
+        script.install(&mut kernel)?;
+    }
     let mut seen = Fnv64::new();
     let mut picture = |kernel: &mut Kernel| -> Result<String> {
         let bodies = kernel.bodies();
         let scene = kernel.structure();
         // A rule may have moved the view.
         let now = (scene.views.iter().find(|v| v.id == view.id)).unwrap_or(view);
+        let panel = o.dialogue.and_then(|script| script.panel(scene));
         let png = (renderer.frame(
             scene,
             &bodies,
             now,
             &world.labels,
-            render::Looks::from(world).at_tick(kernel.tick()),
+            render::Looks::from(world)
+                .at_tick(kernel.tick())
+                .with_dialogue(panel.as_ref()),
         )?)
         .png()?;
         seen.write(&png);
@@ -110,13 +117,15 @@ fn side(
     let mut sounds = Vec::new();
     for tick in 1..=o.ticks {
         let input = o.inputs.at(kernel.tick());
-        if let Some(rules) = rules {
-            let cues = rules
-                .rules()
-                .run_with_sounds(&mut kernel, &input, |name| world.sounds.contains_key(name))?;
-            sounds.extend(cues.into_iter().map(|cue| cue.to_string()));
-        }
-        kernel.step(input);
+        let cues = crate::playback::step(
+            &mut kernel,
+            rules.as_mut(),
+            Some(&world.sounds),
+            input,
+            o.dialogue,
+            |_, _| {},
+        )?;
+        sounds.extend(cues.into_iter().map(|cue| cue.to_string()));
         if tick > o.judge_from {
             watch.observe(&mut kernel, world);
         }
@@ -200,6 +209,10 @@ pub fn page(o: &Options, old: &World, new: &World) -> Result<Page> {
     }
     if o.judge_from >= o.ticks {
         return Err("--judge-from must be less than --ticks".into());
+    }
+    if let Some(script) = o.dialogue {
+        script.check_scene(&old.scene)?;
+        script.check_scene(&new.scene)?;
     }
     let changes = store::changes(old, new);
     // Both films are seen from one place: the first view of the new file.

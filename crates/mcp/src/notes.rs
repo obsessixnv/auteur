@@ -101,7 +101,7 @@ pub fn save(item: Capture<'_>) -> Result<String> {
     });
     let bytes = serde_json::to_vec_pretty(&facts)?;
     let id = files::digest(&bytes);
-    files::publish(&root, &id, &bytes, evidence)?;
+    files::publish(&root, &id, &world, &bytes, evidence)?;
     Ok(id)
 }
 
@@ -117,8 +117,13 @@ fn is_id(id: &str) -> bool {
             .all(|c| c.is_ascii_hexdigit() && !c.is_ascii_uppercase())
 }
 
-fn read(dir: &Path, id: &str, worlds: &[String], picture: bool) -> Result<Option<Note>> {
-    let facts = files::manifest(dir, id)?;
+fn read(
+    dir: &Path,
+    id: &str,
+    facts: Value,
+    worlds: &[String],
+    picture: bool,
+) -> Result<Option<Note>> {
     let world = facts["world"].as_str().ok_or("missing note world")?;
     if !worlds.iter().any(|w| w == world) {
         return Ok(None);
@@ -174,7 +179,28 @@ fn matching(paths: &[&Path], requested: Option<&str>, picture: bool) -> Result<V
         if !is_id(&id) || requested.is_some_and(|key| key != id) {
             continue;
         }
-        if let Some(note) = read(&entry.path(), &id, &worlds, picture)? {
+        let dir = entry.path();
+        let facts = match files::manifest(&dir, &id) {
+            Ok(facts) => facts,
+            Err(error) => {
+                let message = format!("note {id}: {error}");
+                if requested.is_some() {
+                    return Err(message.into());
+                }
+                // A failed manifest cannot tell us its world. Only a separate
+                // verified fingerprint can exclude it from this comparison.
+                let hint = files::world_hint(&root, &id)
+                    .map_err(|why| format!("{message} (cannot verify its world: {why})"))?;
+                if worlds.iter().any(|w| files::digest(w.as_bytes()) == hint) {
+                    return Err(message.into());
+                }
+                eprintln!("warning: skipping damaged note {id} from another world: {error}");
+                continue;
+            }
+        };
+        if let Some(note) = read(&dir, &id, facts, &worlds, picture)
+            .map_err(|error| format!("note {id}: {error}"))?
+        {
             notes.push(note);
         }
     }

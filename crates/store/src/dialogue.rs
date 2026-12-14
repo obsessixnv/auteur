@@ -58,6 +58,7 @@ mod tests;
 
 #[derive(Debug)]
 struct Choice {
+    line: usize,
     next: usize,
     assignments: Vec<Edit>,
 }
@@ -85,6 +86,30 @@ enum Action {
 }
 
 impl Dialogue {
+    /// The graph stays fixed while agents compare worlds or edit one in
+    /// place. Check every possible answer, including paths not taken.
+    pub fn check_scene(&self, scene: &Scene) -> Result<()> {
+        for name in [NODE, FOCUS] {
+            if scene.values.contains_key(name) {
+                return Err(
+                    format!("world value `{name}` is reserved while dialogue is enabled").into(),
+                );
+            }
+        }
+        for choice in self.nodes.iter().flat_map(|node| &node.replies) {
+            for edit in &choice.assignments {
+                if let Edit::Value(name, _) = edit
+                    && !scene.values.contains_key(name)
+                {
+                    return Err(
+                        format!("line {}: the world has no value `{name}`", choice.line).into(),
+                    );
+                }
+            }
+        }
+        Ok(())
+    }
+
     pub fn load(path: &Path, strings: Option<&Path>, scene: &Scene) -> Result<Self> {
         let beside = path.with_extension("strings");
         let strings = strings.unwrap_or(&beside);

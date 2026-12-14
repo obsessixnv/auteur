@@ -1,3 +1,5 @@
+mod isolation;
+
 use super::*;
 use crate::{Options, Session};
 use kernel::{InputLog, Kernel, Snapshot};
@@ -45,6 +47,7 @@ fn session(path: &Path) -> Result<Session> {
         world: path.to_path_buf(),
         inputs: InputLog::default(),
         rules: None,
+        dialogue: None,
         epoch: 0,
         mode: render::RenderMode::Judge,
     })
@@ -206,6 +209,7 @@ fn exercise() -> Result<()> {
         fs::rename(backup, old)?;
     }
     assert_eq!(for_review(path, path)?, shown);
+    isolation::exercise(path, other, &shown)?;
     println!(
         "20/20 seeded snapshots restored, notes matched live and MCP. Swaps refused for each evidence file."
     );
@@ -296,5 +300,30 @@ fn special_cases(world: &Path) -> Result<()> {
         fs::rename(real, path)?;
     }
     assert_eq!(for_review(world, world)?.len(), 1);
+
+    // Interrupt publication between the hint and the capture. A retry
+    // must accept the identical hint without following links to it.
+    let staging = Path::new("review/notes/.pending-retry");
+    let dir = Path::new("review/notes").join(&id);
+    fs::rename(&dir, staging)?;
+    assert!(for_review(world, world)?.is_empty());
+    #[cfg(unix)]
+    for path in [
+        Path::new("review/note-worlds").join(&id),
+        "review/note-worlds".into(),
+    ] {
+        let real = path.with_extension("original");
+        fs::rename(&path, &real)?;
+        std::os::unix::fs::symlink(real.canonicalize()?, &path)?;
+        assert!(save(capture()).is_err());
+        assert!(!dir.exists());
+        fs::remove_file(&path)?;
+        fs::rename(real, path)?;
+    }
+    assert_eq!(save(capture())?, id);
+    for name in [MANIFEST, PICTURE, SNAPSHOT, INPUTS] {
+        assert_eq!(fs::read(dir.join(name))?, fs::read(staging.join(name))?);
+    }
+    fs::remove_dir_all(staging)?;
     Ok(())
 }

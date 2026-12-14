@@ -9,6 +9,7 @@
 
 pub mod mix;
 pub mod notes;
+pub mod playback;
 mod queue;
 pub mod review;
 mod server;
@@ -19,7 +20,7 @@ use judges::Watch;
 use kernel::{InputLog, Kernel, Result};
 use script::RuleDir;
 use std::{fmt::Write as _, io::Write as _, path::PathBuf};
-use store::Store;
+use store::{Store, dialogue::Dialogue};
 
 /// What a session runs.
 pub struct Options {
@@ -27,6 +28,8 @@ pub struct Options {
     pub inputs: InputLog,
     /// A directory of rule files in TypeScript.
     pub rules: Option<PathBuf>,
+    /// Like the input log, load the conversation once on opening.
+    pub dialogue: Option<playback::DialogueFiles>,
     /// Rebuild the world every so many ticks; 0 for never (decision 0002).
     pub epoch: u64,
     /// Use the same lighting in films and reviews.
@@ -128,6 +131,7 @@ pub struct Session {
     store: Store,
     kernel: Kernel,
     rules: Option<RuleDir>,
+    dialogue: Option<Dialogue>,
     /// Presentation only. Advance on each committed tick, even without drawing.
     mixer: mix::Mixer,
     /// How many films this session has made: each has its own directory.
@@ -140,7 +144,16 @@ pub struct Session {
 impl Session {
     pub fn new(options: Options) -> Result<Self> {
         let store = Store::open(&options.world)?;
-        let kernel = Kernel::with_epoch_ticks(&store.world().scene, options.epoch);
+        let scene = &store.world().scene;
+        let dialogue = options
+            .dialogue
+            .as_ref()
+            .map(|files| files.load(scene))
+            .transpose()?;
+        let mut kernel = Kernel::with_epoch_ticks(scene, options.epoch);
+        if let Some(script) = &dialogue {
+            script.install(&mut kernel)?;
+        }
         let rules = match &options.rules {
             Some(dir) => {
                 // The compiler's output goes to a directory of this process.
@@ -156,6 +169,7 @@ impl Session {
             store,
             kernel,
             rules,
+            dialogue,
             films: 0,
             mixer: mix::Mixer::default(),
         })
@@ -207,6 +221,12 @@ impl Session {
         match name {
             "status" => {
                 writeln!(out, "world file {}", self.options.world.display())?;
+                if let Some(files) = &self.options.dialogue {
+                    writeln!(out, "dialogue file {}", files.graph.display())?;
+                    if let Some(strings) = &files.strings {
+                        writeln!(out, "strings file {}", strings.display())?;
+                    }
+                }
                 match &self.options.rules {
                     Some(dir) => writeln!(out, "rule files {}", dir.display())?,
                     None => writeln!(out, "rule files none")?,
@@ -263,40 +283,15 @@ impl Session {
                 }
                 self.outcome(out)?;
             }
-            "step" => {
+            "step" | "judge" | "film" => {
                 let ticks = number()?;
-                self.sync(out)?;
-                for _ in 0..ticks {
-                    self.step(out)?;
+                if name == "film" && !(1..=600).contains(&ticks) {
+                    return Err("a film is 1 to 600 ticks long".into());
                 }
-                self.outcome(out)?;
+                self.advance(name, ticks, out)?;
             }
-            "sync" => self.sync(out)?,
-            "judge" => {
-                let ticks = number()?;
+            "sync" => {
                 self.sync(out)?;
-                let mut watch = Watch::new();
-                if ticks == 0 {
-                    watch.observe(&mut self.kernel, self.store.world());
-                }
-                for _ in 0..ticks {
-                    self.step(out)?;
-                    watch.observe(&mut self.kernel, self.store.world());
-                }
-                let verdicts = watch.verdicts();
-                for v in &verdicts {
-                    writeln!(out, "{v}")?;
-                }
-                // A tolerance that is not the approved one is a fail of the
-                // run, whatever the numbers are. The judges above used the
-                // approved values.
-                let drift = self.store.drift();
-                for line in &drift {
-                    writeln!(out, "FAIL director {line}")?;
-                }
-                let passed = verdicts.iter().filter(|v| v.pass).count();
-                let failed = verdicts.len() - passed + drift.len();
-                writeln!(out, "judges: {passed} pass, {failed} fail")?;
             }
             "review" => {
                 let ticks = number()?;
@@ -317,6 +312,7 @@ impl Session {
                     judge_from: 0,
                     inputs: self.options.inputs.clone(),
                     rules: self.options.rules.as_deref(),
+                    dialogue: self.dialogue.as_ref(),
                 };
                 let page = review::page(&options, &self.opening, &candidate)?;
                 let (file, listener) = page.serve()?;
@@ -327,58 +323,6 @@ impl Session {
                 writeln!(out, "page {}", file.display())?;
                 writeln!(out, "director {}", listener.url)?;
                 self.page = Some(listener);
-            }
-            "film" => {
-                let ticks = number()?;
-                if ticks == 0 || ticks > 600 {
-                    return Err("a film is 1 to 600 ticks long".into());
-                }
-                self.sync(out)?;
-                let view = (self.kernel.structure().views.first()).map(|v| v.id).ok_or(
-                    "the world file has no view: add `N.view <degrees>`, `N.position x y z` and `N.target x y z`",
-                )?;
-                self.films += 1;
-                let dir = std::env::temp_dir().join(format!(
-                    "eng-film-{}-{}",
-                    std::process::id(),
-                    self.films
-                ));
-                let mut film =
-                    render::Film::with_mode(&dir, render::Size::default(), self.options.mode)?
-                        .ok_or("this machine cannot draw: no film was made")?;
-                let mut pcm = Vec::new();
-                for _ in 0..ticks {
-                    self.step(out)?;
-                    let bodies = self.kernel.bodies();
-                    let tick = self.kernel.tick();
-                    // A rule may have moved the view.
-                    let scene = self.kernel.structure();
-                    let seen = (scene.views.iter().find(|v| v.id == view))
-                        .ok_or_else(|| format!("view {view} is no longer in the world"))?;
-                    let world = self.store.world();
-                    film.shot(tick, scene, &bodies, seen, &world.labels, world)?;
-                    if !world.sounds.is_empty() {
-                        // This picture shows the result of the previous input tick.
-                        self.mixer.render(tick - 1, seen.into(), &mut pcm);
-                    }
-                }
-                for picture in film.pictures() {
-                    writeln!(out, "{}", picture.display())?;
-                }
-                let track = if pcm.is_empty() {
-                    None
-                } else {
-                    let path = dir.join("timeline.wav");
-                    let mut wav = mix::wav::create(&path, ticks * mix::BLOCK as u64)?;
-                    mix::wav::samples(&mut wav, &pcm)?;
-                    wav.flush()?;
-                    writeln!(out, "{}", path.display())?;
-                    Some(path)
-                };
-                if let Some(video) = film.video_with_soundtrack(track.as_deref())? {
-                    writeln!(out, "{}", video.display())?;
-                }
-                writeln!(out, "{}", film.cost())?;
             }
             "fork" => {
                 self.kernel = self.kernel.cold_fork();
@@ -407,6 +351,123 @@ impl Session {
         Ok(())
     }
 
+    /// Routing an answer edits the world before rules run. A failed
+    /// command must not consume the reply, leak rule edits or lose the
+    /// previous mix. Save one checkpoint per command using dialogue,
+    /// replaying it only on failure. A rejected sync is already atomic.
+    fn advance(&mut self, name: &str, ticks: u64, out: &mut String) -> Result<()> {
+        let checkpoint = self.dialogue.as_ref().map(|_| {
+            (
+                self.kernel.checkpoint(),
+                self.store.clone(),
+                self.mixer.clone(),
+            )
+        });
+        let previous = self.sync(out)?;
+        let result = self.advance_synced(name, ticks, out);
+        if result.is_err()
+            && let Some((game, store, mixer)) = checkpoint
+        {
+            self.kernel = game.restore()?;
+            self.store = store;
+            self.mixer = mixer;
+            if previous.is_some() {
+                self.rules = previous;
+            }
+            out.clear();
+        }
+        result
+    }
+
+    fn advance_synced(&mut self, name: &str, ticks: u64, out: &mut String) -> Result<()> {
+        match name {
+            "step" => {
+                for _ in 0..ticks {
+                    self.step(out)?;
+                }
+                self.outcome(out)?;
+            }
+            "judge" => {
+                let mut watch = Watch::new();
+                if ticks == 0 {
+                    watch.observe(&mut self.kernel, self.store.world());
+                }
+                for _ in 0..ticks {
+                    self.step(out)?;
+                    watch.observe(&mut self.kernel, self.store.world());
+                }
+                let verdicts = watch.verdicts();
+                for v in &verdicts {
+                    writeln!(out, "{v}")?;
+                }
+                // A tolerance that is not the approved one is a fail of the
+                // run, whatever the numbers are. The judges above used the
+                // approved values.
+                let drift = self.store.drift();
+                for line in &drift {
+                    writeln!(out, "FAIL director {line}")?;
+                }
+                let passed = verdicts.iter().filter(|v| v.pass).count();
+                let failed = verdicts.len() - passed + drift.len();
+                writeln!(out, "judges: {passed} pass, {failed} fail")?;
+            }
+            "film" => {
+                let view = (self.kernel.structure().views.first()).map(|v| v.id).ok_or(
+                    "the world file has no view: add `N.view <degrees>`, `N.position x y z` and `N.target x y z`",
+                )?;
+                self.films += 1;
+                let dir = std::env::temp_dir().join(format!(
+                    "eng-film-{}-{}",
+                    std::process::id(),
+                    self.films
+                ));
+                let mut film =
+                    render::Film::with_mode(&dir, render::Size::default(), self.options.mode)?
+                        .ok_or("this machine cannot draw: no film was made")?;
+                let mut pcm = Vec::new();
+                for _ in 0..ticks {
+                    self.step(out)?;
+                    let bodies = self.kernel.bodies();
+                    let tick = self.kernel.tick();
+                    // A rule may have moved the view.
+                    let scene = self.kernel.structure();
+                    let seen = (scene.views.iter().find(|v| v.id == view))
+                        .ok_or_else(|| format!("view {view} is no longer in the world"))?;
+                    let world = self.store.world();
+                    let panel = self
+                        .dialogue
+                        .as_ref()
+                        .and_then(|script| script.panel(scene));
+                    let looks = render::Looks::from(world).with_dialogue(panel.as_ref());
+                    film.shot(tick, scene, &bodies, seen, &world.labels, looks)?;
+                    if !world.sounds.is_empty() {
+                        // This picture shows the result of the previous input tick.
+                        self.mixer.render(tick - 1, seen.into(), &mut pcm);
+                    }
+                }
+                for picture in film.pictures() {
+                    writeln!(out, "{}", picture.display())?;
+                }
+                let track = if pcm.is_empty() {
+                    None
+                } else {
+                    let path = dir.join("timeline.wav");
+                    let mut wav = mix::wav::create(&path, ticks * mix::BLOCK as u64)?;
+                    mix::wav::samples(&mut wav, &pcm)?;
+                    wav.flush()?;
+                    writeln!(out, "{}", path.display())?;
+                    Some(path)
+                };
+                if let Some(video) = film.video_with_soundtrack(track.as_deref())? {
+                    writeln!(out, "{}", video.display())?;
+                }
+                writeln!(out, "{}", film.cost())?;
+            }
+            _ => unreachable!("only step, judge and film advance time"),
+        }
+        Ok(())
+    }
+
     /// Says the outcome, if the rules have reported one.
     fn outcome(&self, out: &mut String) -> Result<()> {
         if let Some(o) = &self.kernel.structure().outcome {
@@ -417,32 +478,39 @@ impl Session {
 
     /// Runs the rules, then one tick.
     fn step(&mut self, out: &mut String) -> Result<()> {
-        let input = self.options.inputs.at(self.kernel.tick());
-        if let Some(rules) = &mut self.rules {
-            let bank = &self.store.world().sounds;
-            let cues = rules
-                .rules()
-                .run_with_sounds(&mut self.kernel, &input, |name| bank.contains_key(name))
-                .map_err(|e| format!("at tick {}: {e}", self.kernel.tick()))?;
-            self.mixer.observe(self.kernel.tick(), &cues, bank)?;
+        let tick = self.kernel.tick();
+        let bank = &self.store.world().sounds;
+        let cues = playback::step(
+            &mut self.kernel,
+            self.rules.as_mut(),
+            Some(bank),
+            self.options.inputs.at(tick),
+            self.dialogue.as_ref(),
+            |_, _| {},
+        )?;
+        if self.rules.is_some() {
+            self.mixer.observe(tick, &cues, bank)?;
             for cue in cues {
                 writeln!(out, "{cue}")?;
             }
         }
-        self.kernel.step(input);
         Ok(())
     }
 
     /// Applies the changes in the world file and in the rule files, and lists
     /// them. If either has an error, neither is applied.
-    fn sync(&mut self, out: &mut String) -> Result<()> {
+    fn sync(&mut self, out: &mut String) -> Result<Option<RuleDir>> {
         let candidate = self
             .rules
             .as_ref()
             .map(RuleDir::prepare)
             .transpose()?
             .flatten();
-        let changes = self.store.sync(&mut self.kernel)?;
+        let changes = self.store.sync_checked(&mut self.kernel, |scene| {
+            self.dialogue
+                .as_ref()
+                .map_or(Ok(()), |script| script.check_scene(scene))
+        })?;
         // A failed reload keeps every active voice. A new soundtrack or
         // rule revision must not inherit loops the new game never started.
         if candidate.is_some()
@@ -456,12 +524,12 @@ impl Session {
             writeln!(out, "{change}")?;
         }
         if let Some((new, changed)) = candidate {
-            self.rules = Some(new);
             for file in changed {
                 writeln!(out, "rules {file}")?;
             }
+            return Ok(self.rules.replace(new));
         }
-        Ok(())
+        Ok(None)
     }
 }
 
