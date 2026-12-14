@@ -68,3 +68,13 @@ Click **Scan**, then **Add samples**. Step through the results and export poses.
 ```
 
 Open projects/inspect-dots/index.html. On the reference run the 13 presses won with 302 points. Compare with [the input fixture](../../authoring/gestures/moonwell.json). Different decoders can shift a sample. The tracker sees colors, so check that nothing else in the video looks like a marker. Generate a second clip with `--conflict` to try missing markers and a distractor near one second.
+
+### Test the browser workflow
+
+With a release engine, Node, Python, FFmpeg with libvpx-vp9 and a local Chromium executable, run this optional test from the repository root.
+
+```sh
+node games/moonwell/check_markers.cjs /path/to/chrome
+```
+
+The test creates a temporary project and a private browser profile. It places 78 points manually, picks six colors, scans both synthetic clips and corrects one ambiguous wrist. It compares all 805 ticks of the manual and clean exports against the reference controls and expects a win with 302 points. It also reports whether the lone distractor fools the tracker. Use `PYTHON` and `AUTEUR_ENGINE` to set executable paths if needed.

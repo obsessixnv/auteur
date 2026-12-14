@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import tempfile
 
 HERE=Path(__file__).resolve().parent
@@ -32,8 +33,8 @@ def recording(root, name, sequence, period=54, first=48, pointer=False):
 
 
 def generate(root):
-    subprocess.run([CLI,"new",root,"--template","empty"],check=True,stdout=subprocess.DEVNULL)
-    subprocess.run([CLI,"extend",root,"deck"],check=True,stdout=subprocess.DEVNULL)
+    subprocess.run([sys.executable,"-B",CLI,"new",root,"--template","empty"],check=True,stdout=subprocess.DEVNULL)
+    subprocess.run([sys.executable,"-B",CLI,"extend",root,"deck"],check=True,stdout=subprocess.DEVNULL)
     (root/"takes/smoke.log").unlink()
     (root/"game.levels").write_text("levels 1\nlevel garden scene.world\nexit garden reset garden\nlevels.complete\n")
     (root/"play.keys").write_text("a slot0\ns slot1\nd slot2\nr reset\n")

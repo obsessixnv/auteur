@@ -373,3 +373,7 @@ Ten native pictures matched two film segments including a camera cut. The partic
 On Last Ferry, the [parser memo](../decisions/0116-source-index.md#reusing-a-parser-result) preserved all 96 answers across eight alternating rounds per version. The median wall time for find, source and dependencies together fell from 1,083 to 222 ms, including two cold starts per version. In a separate two-session sample, four rounds used 70% less CPU. Six traces with source references used 28% less CPU. Wall time for traces was inconclusive under load. A separate CLI process still pays the startup cost.
 
 Five focused tests passed. Additional live MCP probes changed a rule, extension, declaration, world, index script, input and engine wrapper while preserving length and timestamp. Queries picked up each change, and a damaged trace was rebuilt.
+
+### Marker exports in a real browser
+
+The [optional browser test](../../games/moonwell/README.md#test-the-browser-workflow) passed with Linux Chromium headless. Both 39 manual samples and 78 clean scan samples reproduced the reference input digest and the win at 302 points. The conflict test omitted the wrist in three ambiguous and four hidden samples. The shoulder remained visible. A manual correction at 900 ms survived export. A lone distractor fooled the detector at 1,000 ms. Other operating systems remain untested.
