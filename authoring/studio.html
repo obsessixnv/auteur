@@ -65,6 +65,15 @@ hr{margin:20px 0;border:none;border-top:1px solid var(--line)}
 #pending button{margin-top:7px;width:100%;text-align:left;color:var(--gold);overflow-wrap:anywhere}
 footer{padding:8px 20px;height:38px;border-top:1px solid var(--line);background:var(--panel);color:var(--muted);font:12px ui-monospace,monospace}
 #guide{margin-top:12px}
+#transport{position:absolute;bottom:15px;left:15px;right:15px;display:flex;align-items:center;gap:6px;background:#141c23ed;border:1px solid #36434d;padding:8px;border-radius:8px}
+#transport[hidden]{display:none}
+#transport button{padding:5px 9px}
+#transport input{padding:0;accent-color:var(--mint)}
+#picture{min-width:5ch;text-align:right}
+#observed{overflow-wrap:anywhere}
+body.playback #tips,body.playback #legend,body.playback #undo,body.playback #export,body.playback #revert,body.playback #pending,body.playback #guide,body.playback #command{display:none}
+body.playback #tips.failure{display:block;bottom:85px}
+body.playback #position input:disabled{opacity:1}
 @media(max-width:980px){main{grid-template-columns:178px minmax(0,1fr) 208px}aside{padding:12px}.desktop{display:none}header{gap:7px;padding:0 10px}}
 @media(max-width:720px){main{height:auto;grid-template-columns:1fr 1fr;grid-template-rows:49dvh 440px}.viewport{grid-area:1/1/2/3}header strong,.logo,header .small{display:none}header h1{font-size:15px}header{height:55px}footer{font-size:10px}.dock{top:8px;left:8px;right:8px}.pill{font-size:10px}#legend{font-size:10px;gap:8px}.dock button{padding:6px 9px}}
 </style>
@@ -74,7 +83,7 @@ footer{padding:8px 20px;height:38px;border-top:1px solid var(--line);background:
 <nav>
 <div id="search"><div class="row"><h2>Objects</h2><span class="spacer"></span><span id="count" class="dim"></span></div>
 <input id="filter" type="search" aria-label="Find object" placeholder="Find name or ID">
-<select id="kind" aria-label="Object type"><option value="">All objects</option><option>dynamic</option><option>static</option><option>camera</option><option>changed</option></select>
+<select id="kind" aria-label="Object type"><option value="">All objects</option><option>dynamic</option><option>static</option><option>camera</option><option value="changed">changed</option></select>
 </div><div id="list"></div></nav>
 <section class="viewport">
 <canvas id="map" aria-label="Top view of the authored collision shapes"></canvas>
@@ -86,6 +95,10 @@ footer{padding:8px 20px;height:38px;border-top:1px solid var(--line);background:
 <span class="spacer"></span><button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button><button id="fit">Fit</button></div>
 <div class="pill" id="legend"><span style="color:#94e6bd"><i class="dot"></i>Dynamic</span><span style="color:#8fb9d8"><i class="dot"></i>Static</span><span style="color:#b59bff"><i class="dot"></i>Camera</span><span style="color:#ffbf70"><i class="dot"></i>Moved</span></div>
 <div id="tips" hidden class="pill"></div>
+<div id="transport" hidden>
+<button id="play">Play</button><button id="prev" aria-label="Previous picture">−1</button>
+<input id="seek" aria-label="Picture" type="range"><button id="next" aria-label="Next picture">+1</button>
+<code id="picture"></code></div>
 </section>
 <aside>
 <div class="small">Inspector</div>
@@ -98,7 +111,7 @@ footer{padding:8px 20px;height:38px;border-top:1px solid var(--line);background:
 </section>
 <hr>
 <h2 id="changed">Pending moves</h2>
-<div id="pending"></div>
+<div id="pending"></div><dl hidden id="observed"></dl>
 <p class="dim" id="guide">Drag a selected shape or edit its coordinates. Export to a file, then apply it from the project directory.</p>
 <p style="margin-top:10px"><code id="command"></code></p>
 </aside>
@@ -112,7 +125,7 @@ const scene=JSON.parse($("data").textContent), objects=scene.objects;
 const canvas=$("map"), ctx=canvas.getContext("2d");
 const inputs=[...document.querySelectorAll("#position input")], history=[];
 const colors={static:"#8fb9d8",dynamic:"#94e6bd",camera:"#b59bff"};
-const changed=o=>o.position.some((v,i)=>v!==o.base[i]);
+const changed=o=>!scene.replay&&o.position.some((v,i)=>v!==o.base[i]);
 const tint=o=>changed(o)?"#ffbf70":colors[o.kind];
 const title=o=>(o.model||o.skin||o.shape||"Camera").split("/").pop().split(" ")[0].replace(/\.gltf$/,"");
 for(const o of objects){
@@ -198,7 +211,7 @@ function draw(){
 }
 function pick(o,focus){
   current=o;
-  if(focus){cx=o.position[0];cz=o.position[2];if(viewport?.active())viewport.focus(o)}
+  if(focus){playback?.detach();cx=o.position[0];cz=o.position[2];if(viewport?.active())viewport.focus(o)}
   refresh();
 }
 function list(){
@@ -226,10 +239,11 @@ function refresh(){
     for(const [key,val] of [["Type",o.kind],["Collider",o.shape],["Model",o.model||o.skin],["Target",o.target]]){
       if(val){node("dt",key,$("details"));node("dd",val,$("details")).className="mono"}
     }
-    inputs.forEach((field,i)=>{field.value=o.position[i];field.disabled=!!o.lock});
+    inputs.forEach((field,i)=>{field.value=o.position[i];field.disabled=!!o.lock||!!scene.replay});
     $("notice").textContent=o.lock?"Director lock · "+o.lock.fixed:"";
     $("revert").disabled=!changed(o);
   }
+  if(playback){playback.inspect();return}
   const edits=objects.filter(changed);
   $("changed").textContent="Pending moves · "+edits.length;
   $("pending").replaceChildren();
@@ -246,7 +260,7 @@ canvas.onpointerdown=e=>{
   const hit=objects.map(o=>[o,Math.hypot(sx(o.position[0])-x,sz(o.position[2])-z)])
     .filter(([o,d])=>d<Math.max(7,Math.min(45,Math.max(o.w,o.h)*scale/2)))
     .sort((a,b)=>a[1]-b[1])[0]?.[0];
-  const move=hit&&hit===current&&!hit.lock&&e.button===0;
+  const move=!scene.replay&&hit&&hit===current&&!hit.lock&&e.button===0;
   if(hit&&e.button===0)pick(hit,false);
   drag={x,z,cx,cz,o:move?hit:null,old:move?[...hit.position]:null};
   canvas.setPointerCapture(e.pointerId);canvas.style.cursor=move?"move":"grabbing";
@@ -268,7 +282,7 @@ canvas.onpointerup=canvas.onpointercancel=()=>{
 };
 canvas.onwheel=e=>{e.preventDefault();zoom(e.deltaY<0?1.17:1/1.17,...pointer(e))};
 inputs.forEach((el,i)=>el.onchange=()=>{
-  if(!current||current.lock||!Number.isFinite(el.valueAsNumber)){refresh();return}
+  if(scene.replay||!current||current.lock||!Number.isFinite(el.valueAsNumber)){refresh();return}
   const old=[...current.position];current.position[i]=el.valueAsNumber;remember(current,old);
 });
 $("filter").oninput=$("kind").onchange=list;
@@ -284,6 +298,8 @@ $("export").onclick=()=>{
   setTimeout(()=>URL.revokeObjectURL(link.href),1000);
 };
 window.addEventListener("beforeunload",e=>{if(dirty&&objects.some(changed)){e.preventDefault();e.returnValue=""}});
+let playback=null;
+/*__PLAYBACK__*/
 /*__VIEWPORT__*/
 const frame=document.querySelector(".viewport");
 new ResizeObserver(()=>{

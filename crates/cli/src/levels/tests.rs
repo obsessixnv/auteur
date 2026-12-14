@@ -169,5 +169,40 @@ fn optional_contact_trace_preserves_the_original_frames_and_hashes() {
     assert!(ui.lines().nth(2).unwrap().ends_with("\tpick\t"));
     assert!(ui.lines().nth(3).unwrap().ends_with("\tpick\tpick:6:5"));
     assert!(ui.lines().nth(4).unwrap().ends_with("\tpick\t"));
+    *args.last_mut().unwrap() = "spatial".into();
+    let (spatial, spatial_hashes) = run(&args);
+    assert_eq!(observed, spatial_hashes);
+    assert_eq!(ui.lines().count(), spatial.lines().count());
+    for (i, (a, b)) in ui.lines().zip(spatial.lines()).enumerate() {
+        let (prefix, update) = b.rsplit_once('\t').unwrap();
+        assert_eq!(a, prefix);
+        match i {
+            0 => assert_eq!(update, "static_updates"),
+            1 => assert_eq!(update, "1 0 0 0 0 0 0 1"),
+            _ => assert_eq!(update, ""),
+        }
+    }
+    fs::write(
+        rules.join("move.ts"),
+        r#"rule("move", w => {
+        if(w.tick === 1) w.body(1)!.place(8,0,0);
+        if(w.tick === 4) w.body(1)!.place(0,0,0);
+    });"#,
+    )
+    .unwrap();
+    let (moved, _) = run(&args);
+    let at = |i| moved.lines().nth(i).unwrap().rsplit_once('\t').unwrap().1;
+    assert_eq!(at(3), "1 8 0 0 0 0 0 1");
+    assert_eq!(at(4), "");
+    assert_eq!(at(6), "1 0 0 0 0 0 0 1");
+    args.extend(["--from".into(), "3".into()]);
+    let (window, _) = run(&args);
+    assert!(
+        window
+            .lines()
+            .nth(1)
+            .unwrap()
+            .ends_with("\t1 8 0 0 0 0 0 1")
+    );
     fs::remove_dir_all(&root).unwrap();
 }

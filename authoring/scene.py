@@ -67,14 +67,27 @@ def scene(game, stage=None, query="", limit=20):
     return data
 
 
-def studio(game, out, stage, storyboard=False, view="top"):
+def studio(game, out, stage, storyboard=False, view=None, case=None, at=None, radius=None):
     require(not out.resolve().is_relative_to(game.root),"Export the editor outside the project")
+    clip=None
+    if case is not None or at is not None or radius is not None:
+        from .spatial import window
+        require(case is not None and at is not None and stage is None and view!="top",
+                "Replay mode needs --case and --at. The recording selects the stage and 3D view.")
+        view="3d"
     files=inventory(game.root) if view=="3d" else None
+    if case is not None:
+        clip=window(game,case,at,60 if radius is None else radius,files)
+        stage=clip["stage"]
     data = timeline(game,stage) if storyboard else source(game,stage or game.first)
     template = Path(__file__).with_name("storyboard.html" if storyboard else "studio.html").read_text()
     if files is not None:
         from .geometry import preview
         data["preview"]=preview(game,data,files)
+        if clip:
+            require(data["preview"]["engine"]==clip["stamp"]["engine"],"Engine changed after replay")
+            data["replay"]=clip
+            template=template.replace("/*__PLAYBACK__*/",Path(__file__).with_name("playback.js").read_text())
         template=template.replace("/*__VIEWPORT__*/",Path(__file__).with_name("viewport.js").read_text())
     encoded = json.dumps(data,separators=(",",":"),allow_nan=False).replace("<","\\u003c")
     out.parent.mkdir(parents=True,exist_ok=True)

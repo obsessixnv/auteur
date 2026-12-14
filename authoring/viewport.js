@@ -4,6 +4,7 @@ async function openViewport(){
   const screen=$("preview"), mode=$("mode"), tips=$("tips");
   function fallback(){
     tips.hidden=false;
+    tips.classList.add("failure");
     tips.textContent="3D unavailable · Use the top view or enable WebGL 2 and reload.";
     $("legend").hidden=true;
     screen.hidden=mode.hidden=$("camera").hidden=$("focus").hidden=true;
@@ -134,7 +135,7 @@ async function openViewport(){
     return result;
   }
   const all=[...objects,...scene.preview.implicit].filter(o=>o.collider!==undefined);
-  const camera=objects.find(o=>o.kind==="camera"&&o.target);
+  const camera=playback?.camera||objects.find(o=>o.kind==="camera"&&o.target);
   const mesh=o=>mode.value==="models"&&o.geometry?meshes[o.geometry-1]:primitive(o);
   const active=()=>mode.value!=="top";
   const add=(a,b,k=1)=>a.map((v,i)=>v+k*b[i]);
@@ -145,14 +146,18 @@ async function openViewport(){
     const ratio=Math.min(2,window.devicePixelRatio||1);
     const w=Math.round(width*ratio),h=Math.round(height*ratio);
     if(screen.width!==w||screen.height!==h){screen.width=w;screen.height=h}
-    gl.viewport(0,0,w,h);
+    // Keep the 16:9 review frame intact in a narrow inspector.
+    const follow=playback?.following();
+    const vw=follow?Math.min(w,Math.round(h*16/9)):w;
+    const vh=follow?Math.min(h,Math.round(w*9/16)):h;
+    gl.viewport(Math.floor((w-vw)/2),Math.floor((h-vh)/2),vw,vh);
     gl.clearColor(...(picking?[0,0,0,1]:[.084,.13,.177,1]));
     gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
     const s=Math.sin(yaw),c=Math.cos(yaw),a=Math.sin(pitch),b=Math.cos(pitch);
     forward=[-s*b,-a,-c*b];right=[c,0,-s];up=[-s*a,b,-c*a];
     eye=add(center,forward,-distance);
     const near=Math.max(.002,distance*.001),far=Math.max(1000,distance*6);
-    gl.uniform4f(u.projection,height/(width*lens),1/lens,(far+near)/(far-near),2*near*far/(far-near));
+    gl.uniform4f(u.projection,vh/(vw*lens),1/lens,(far+near)/(far-near),2*near*far/(far-near));
     gl.uniform3fv(u.eye,eye);
     gl.uniform3fv(u.forward,forward);
     gl.uniform3fv(u.right,right);
@@ -204,6 +209,7 @@ async function openViewport(){
     distance=Math.max(.5,mesh(o).radius*4*Math.max(1,height/width));
   }
   function zoom3(factor){
+    playback?.detach();
     distance=clamp(distance/factor,.04,1e6);paint();
   }
   function hit(x,y){
@@ -230,7 +236,7 @@ async function openViewport(){
     if(gesture)return;
     const x=e.offsetX,y=e.offsetY;
     const o=e.button===0?hit(x,y):null;
-    const move=o&&o===current&&!o.lock;
+    const move=!playback&&o&&o===current&&!o.lock;
     if(o)pick(o,false);else paint();
     gesture={x,y,yaw,pitch,center,pan:e.button!==0,raise:e.shiftKey,id:e.pointerId};
     if(move)Object.assign(gesture,{o,old:[...o.position],start:point(x,y,o.position)});
@@ -254,8 +260,10 @@ async function openViewport(){
       });
       inputs.forEach((field,i)=>field.value=g.o.position[i]);
     }else if(g.pan){
+      playback?.detach();
       center=add(add(g.center,right,-dx*unit),up,dy*unit);
     }else{
+      playback?.detach();
       yaw=g.yaw-dx*.007;
       pitch=clamp(g.pitch+dy*.007,-1.569,1.569);
     }
@@ -275,13 +283,14 @@ async function openViewport(){
     document.querySelector("footer .desktop").hidden=active();
     tips.textContent="Drag to orbit · Right drag to pan · Drag selection to move · Shift to lift";
   }
-  $("camera").onclick=()=>cameraView(current?.kind==="camera"?current:camera);
-  $("focus").onclick=()=>{focus(current);paint()};
+  $("camera").onclick=()=>{if(playback)playback.follow();else cameraView(current?.kind==="camera"?current:camera)};
+  $("fit").onclick=()=>{playback?.detach();fit()};
+  $("focus").onclick=()=>{playback?.detach();focus(current);paint()};
   mode.hidden=false;$("flat").hidden=true;
   mode.onchange=()=>{controls();if(!active()||!center)fit();else draw()};
   controls();
   screen.addEventListener("webglcontextlost",()=>{viewport=fallback();fit()});
-  return {active,draw:()=>paint(),fit:fit3,focus,zoom:zoom3};
+  return {active,draw:()=>playback?.following()?cameraView():paint(),fit:fit3,focus,zoom:zoom3};
   }catch(error){
     console.error(error);
     return fallback();

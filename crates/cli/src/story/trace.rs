@@ -4,10 +4,14 @@ use kernel::{BodyKind, Kernel, Result, View};
 use script::Sound;
 use std::{fmt::Write as _, fs::File, io::Write as _};
 
+type Pose = ([f32; 3], [f32; 4]);
+
 pub(crate) struct Trace {
     file: File,
     details: bool,
     interface: bool,
+    // Output compression only. The first frame of a window or level is complete.
+    statics: Option<std::collections::BTreeMap<u64, Pose>>,
 }
 
 pub(crate) struct LevelFrame<'a> {
@@ -40,7 +44,8 @@ impl Trace {
             ""
         };
         let details = mode.is_some();
-        let interface = mode == Some("interface");
+        let spatial = mode == Some("spatial");
+        let interface = spatial || mode == Some("interface");
         let suffix = if interface {
             "\tcontacts\toutcome\tcontrols\tclipped"
         } else if details {
@@ -48,14 +53,16 @@ impl Trace {
         } else {
             ""
         };
+        let poses = if spatial { "\tstatic_updates" } else { "" };
         writeln!(
             file,
-            "tick\thash\tview\tsubtitle\tsounds\tinput\tbodies{extra}{campaign}{suffix}"
+            "tick\thash\tview\tsubtitle\tsounds\tinput\tbodies{extra}{campaign}{suffix}{poses}"
         )?;
         Ok(Self {
             file,
             details,
             interface,
+            statics: spatial.then(Default::default),
         })
     }
 
@@ -102,12 +109,26 @@ impl Trace {
             kernel.last_input().to_text()
         );
         let mut space = "";
+        let mut updates = String::new();
+        if local == 0
+            && let Some(previous) = &mut self.statics
+        {
+            previous.clear();
+        }
         for body in bodies {
             let i = scene
                 .bodies
                 .binary_search_by_key(&body.id, |b| b.id)
                 .map_err(|_| format!("missing body {} in trace", body.id))?;
             if scene.bodies[i].kind == BodyKind::Static {
+                if let Some(previous) = &mut self.statics {
+                    let pose = (body.position, body.rotation);
+                    if previous.insert(body.id, pose) != Some(pose) {
+                        let [x, y, z] = body.position;
+                        let [qx, qy, qz, qw] = body.rotation;
+                        write!(updates, " {} {x} {y} {z} {qx} {qy} {qz} {qw}", body.id)?;
+                    }
+                }
                 continue;
             }
             let [x, y, z] = body.position;
@@ -167,6 +188,10 @@ impl Trace {
                     separator = " ";
                 }
             }
+        }
+        if self.statics.is_some() {
+            line.push('\t');
+            line.push_str(updates.trim_start());
         }
         writeln!(self.file, "{line}")?;
         Ok(())

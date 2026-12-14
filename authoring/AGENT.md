@@ -16,6 +16,17 @@ Use `./game find grab` to discover exact keys. Follow a key with `./game depende
 
 Source links show possible relationships. The index follows direct calls and simple local readers. Computed arguments appear under `dynamic`. Aliases and callbacks may be missed. Reproduce the event before assigning cause. The same operations are available on the project MCP server. The index rebuilds from disk on every query.
 
+## Inspect a recorded scene
+
+```sh
+./game moment --case duo --at 330 --query 3
+./game studio ../replay.html --case duo --at 330 --radius 60
+```
+
+The first command returns the measured pose, authored record when present, touching body IDs, camera, replay hash, control names and sound cues. An all-digit query selects an exact body ID. Other queries search model, shape, skin and kind. Project MCP exposes `moment` with integer `at` and string `query`. Use `trace` to locate the picture first.
+
+The second opens the same observation in a standalone read-only 3D replay. Scrub or step back one picture at a time. Drag to orbit and click Follow camera to return to the recorded lens in a 16∶9 frame. Radius is 0–120 pictures per side, limited to a single visit to one level. The inspector compares the recorded coordinates with the original field. Both commands replay and check against the ordinary trace. They include rule-driven poses of static objects. Cue names identify onsets. Use a film for the soundtrack, player interface and final rendering.
+
 ## Find a moment
 
 `./game trace --case duo --event input:grab --values lower_at --body 4` shows input changes and measured body poses. Use `--event input:2:grab` for one player, `--event value:lower_at` for changes, `--event contact:4` for a contact beginning or ending, or `--event sound:stamp` for a cue. You can also use `exit`, `checkpoint`, `won`, `lost` or `subtitle`. Use `--at 721 --radius 2` instead of an event for a specific moment. Bound searches with `--start`, `--end` and `--limit`. Add `--baseline LABEL` to query saved sources and their own recording.

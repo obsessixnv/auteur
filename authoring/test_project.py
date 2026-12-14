@@ -64,7 +64,7 @@ class Workflow(unittest.TestCase):
                         for i,(m,p) in enumerate(requests))
         replies = [json.loads(row)["result"] for row in self.run_cli("mcp",stdin=stdin).splitlines()]
         self.assertEqual({t["name"] for t in replies[1]["tools"]},
-                         {"inspect","check","compare","find","dependencies","trace","batch","tools","sweep","align","parameters","tune","probe","assets","scene","timeline"})
+                         {"inspect","check","compare","find","dependencies","trace","batch","tools","sweep","align","parameters","tune","probe","assets","scene","timeline","moment"})
         info, check, compare = [json.loads(r["content"][0]["text"]) for r in replies[2:]]
         self.assertEqual(info,json.loads(self.run_cli("inspect")))
         self.assertTrue(check["passed"])
@@ -391,6 +391,39 @@ rule("special", w => {
         for blob in (b"AUT3D001",b"AUT3D001"+bytes([1])+bytes(7),b"AUT3D001"+bytes(4)+bytes([1])+bytes(3)):
             with self.assertRaises(ValueError):
                 collect(data,blob)
+
+    def test_spatial_window(self):
+        manifest=self.game/"auteur.json"
+        data=read(manifest)
+        data["cases"]["win"]["ticks"]=12
+        write_json(manifest,data)
+        (self.game/"rules/example.ts").write_text("""
+        rule("example", w => {
+            if(w.tick===1) w.body(14)!.place(8,0,4);
+            if(w.tick===6) w.body(14)!.place(0,0,4);
+        });""")
+        out=self.game.parent/"moment.html"
+        self.run_cli("studio",out,"--case","win","--at","5","--radius","2")
+        data=json.loads(out.read_text().split('id="data">',1)[1].split('</script>',1)[0])
+        clip=data["replay"]
+        self.assertEqual(clip["stage"],"pines")
+        self.assertEqual([x["picture"] for x in clip["frames"]],list(range(3,8)))
+        def body(sample):
+            return [o[1:4] for o in sample["updates"] if o[0]=="14"]
+        self.assertEqual([body(row) for row in clip["frames"]],[[[8,0,4]],[],[],[],[[0,0,4]]])
+        report=json.loads(self.run_cli("moment","--case","win","--at","5","--query","14"))
+        self.assertEqual(report["hash"],clip["frames"][2]["hash"])
+        self.assertEqual(report["stamp"],clip["stamp"])
+        self.assertEqual(report["total"],1)
+        self.assertEqual(report["bodies"][0]["position"],[8,0,4])
+        self.assertEqual(report["bodies"][0]["authored"]["position"],[0,-.275,4])
+        req=dict(jsonrpc="2.0",id=1,method="tools/call",
+                 params=dict(name="moment",arguments=dict(case="win",at=5,query="14")))
+        reply=json.loads(self.run_cli("mcp",stdin=json.dumps(req)+"\n"))
+        self.assertEqual(report,json.loads(reply["result"]["content"][0]["text"]))
+        for bad in (["--radius","121"],["--stage","pines"],["--view","top"]):
+            self.run_cli("studio",out.with_suffix(".bad"),"--case","win","--at","5",*bad,status=2)
+        self.run_cli("moment","--case","win","--at","13",status=2)
 
     def test_scene_edit(self):
         world = self.game/"pines.world"

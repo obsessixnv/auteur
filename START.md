@@ -93,6 +93,8 @@ cd ../two-bells-home
 
 ## Edit a scene or a shot
 
+To inspect a recorded moment, use `./game studio ../catch.html --case duo --at 330` and open the exported page. Drag to look around or step back one picture. An agent can read the corresponding measured pose with `./game moment --case duo --at 330 --query 3`. In Sunwake, body 3 is the tow cargo. See [replay inspection](authoring/AGENT.md#inspect-a-recorded-scene).
+
 Run `./game studio ../freight.html --stage freight --view 3d` or `./game storyboard ../shots.html --stage platform`. Open the HTML file locally, adjust one position or cue and export the proposal to `../change.json`. Both editors work offline. In 3D, select a model, then drag it to move. Hold Shift to change height. Switch to Colliders to inspect the fitted shapes. Omit `--view 3d` for a small top view. The source stays untouched until you apply the proposal.
 
 ```sh

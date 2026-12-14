@@ -37,6 +37,16 @@ class Sunwake(unittest.TestCase):
             self.assertEqual(broken["result"],"won")
             self.assertFalse(broken["passed"])
             self.assertTrue(broken["cached"])
+            # Frame 530 enters the second ocean. Keep only the selected visit.
+            for picture,stage,start,end in [(529,"key",526,529),(530,"narrows",530,533)]:
+                out=Path(temp)/f"view-{picture}.html"
+                run("studio",out,"--case","duo","--at",str(picture),"--radius","3")
+                data=json.loads(out.read_text().split('id="data">',1)[1].split('</script>',1)[0])
+                self.assertEqual(data["stage"],stage)
+                rows=data["replay"]["frames"]
+                self.assertEqual([x["picture"] for x in rows],list(range(start,end+1)))
+                self.assertEqual(rows[0]["local"],0 if stage=="narrows" else start)
+                self.assertGreater(len(rows[0]["updates"]),100)
 
 
 if __name__=="__main__":

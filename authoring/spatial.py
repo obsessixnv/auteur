@@ -1,0 +1,92 @@
+"""Reconstruct a short, read-only view of one visit to a level."""
+from pathlib import Path
+import tempfile
+
+from .evidence import frames, timeline_cues
+from .project import Project, copy_source, digest, inventory, require
+from .trace import fingerprint, recorded
+
+
+def poses(row):
+    words=(row["bodies"]+" "+row["static_updates"]).split()
+    require(len(words)%8==0,"Incomplete spatial observation")
+    return [[words[i],*map(float,words[i+1:i+8])] for i in range(0,len(words),8)]
+
+
+def window(game,case,at,radius,files):
+    """Match the spatial rerun to a normal replay, including transitions and resets."""
+    spec=game.cases[case]
+    require(0<=at<=spec["ticks"],"Picture is outside the recording")
+    require(0<=radius<=120,"Choose a radius of 0–120 pictures")
+    first=max(0,at-radius)
+    end=min(at+radius,spec["ticks"])
+    cues=timeline_cues(game,spec)
+    with recorded(game,case) as (_,stream,report):
+        stamp=report["stamp"]
+        require(stamp["source"]==fingerprint(files),"Source changed before replay")
+        expected={}
+        for row in frames(stream,cues):
+            if row["tick"]>end:
+                break
+            if row["tick"]>=first:
+                expected[row["tick"]]=(row["level"],row["local"],row["hash"],row["view"])
+        stage,local,_,_=expected[at]
+        first=max(first,at-local)
+        while end>at and expected[end][:2]!=(stage,local+end-at):
+            end-=1
+        with tempfile.TemporaryDirectory() as work:
+            tmp=Path(work)
+            copy_source(game.root,tmp/"game")
+            copy=Project(tmp/"game")
+            require(inventory(copy.root)==files,"Source changed before spatial run")
+            start=spec.get("stage")
+            args=["--inputs",copy.local(spec["inputs"]),"--from",str(first),"--ticks",str(end-first),
+                  "--details","spatial","--hashes",tmp/"states","--trace",tmp/"frames"]
+            if start:
+                args.extend(["--levels",copy.local(start+".levels")])
+            copy.run("run",args,start,timeout=300,capture_output=True,text=True)
+            require((tmp/"frames").stat().st_size<=64*1024*1024,
+                    "Spatial window exceeds 64 MiB. Reduce the radius.")
+            samples=[]
+            with (tmp/"frames").open() as stream:
+                for row in frames(stream,cues,first):
+                    tick=row["tick"]
+                    require(expected[tick]==(row["level"],row["local"],row["hash"],row["view"]),
+                            f"Replay differs at picture {tick}")
+                    camera,*view=row["view"].split()
+                    samples.append(dict(picture=tick,local=row["local"],hash=row["hash"],
+                        updates=poses(row),contacts=row["contacts"].split(),
+                        camera=dict(id=camera,position=list(map(float,view[:3])),target=" ".join(view[3:6]),
+                                    fov=float(view[6])),
+                        event=row["event"],sounds=[s["name"] for s in row["sounds"]],
+                        controls=row["controls"].split()))
+            require(len(samples)==end-first+1,"Missing pictures in spatial replay")
+    return dict(case=case,at=at,stage=stage,stamp=stamp,frames=samples)
+
+
+def moment(game,case,at,query="",limit=20):
+    """Report source and observed positions for a stable ID, model or body kind."""
+    from .scene import source
+    require(1<=limit<=100,"Use limit 1–100")
+    files=inventory(game.root)
+    clip=window(game,case,at,0,files)
+    row=clip["frames"][0]
+    lookup={o["id"]:o for o in source(game,clip["stage"])["objects"]}
+    contacts={}
+    for pair in row["contacts"]:
+        a,b=pair.split(":")
+        contacts.setdefault(a,[]).append(b)
+        contacts.setdefault(b,[]).append(a)
+    results=[]
+    for key,*v in row["updates"]:
+        obj=lookup.get(key,{})
+        if query.isdigit() and key!=query:
+            continue
+        if not any(query.casefold() in obj.get(k,"").casefold() for k in ("kind","model","shape","skin")) and query not in key:
+            continue
+        results.append(dict(id=key,authored=obj or None,position=v[:3],quaternion=v[3:],touching=contacts.get(key,[])))
+    results.sort(key=lambda o:(o["id"]!=query,int(o["id"])))
+    require(inventory(game.root)==files and digest(game.engine)==clip["stamp"]["engine"],
+            "Source or engine changed during inspection")
+    return dict(case=case,stage=clip["stage"],stamp=clip["stamp"],total=len(results),bodies=results[:limit],
+                **{k:v for k,v in row.items() if k not in ("updates","contacts")})
