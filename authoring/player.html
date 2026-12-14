@@ -26,7 +26,7 @@ h2{font-size:23px;margin:6px 0;letter-spacing:-.03em;line-height:1.2}
 #received,#when,.quiet{color:var(--low);font-size:14px}
 #action{border-top:1px solid var(--line);padding-top:16px}
 #action small{color:var(--orange)}
-#move{font:600 19px/1.4 ui-monospace,monospace;margin:7px 0}
+#move{overflow-wrap:anywhere;font:600 19px/1.4 ui-monospace,monospace;margin:7px 0}
 #show{display:flex;gap:8px;align-items:center;font-size:14px}
 input{accent-color:var(--sea);margin:0;width:17px;height:17px}
 button{color:var(--paper);background:#223240;font:inherit;font-weight:600;cursor:pointer;border:1px solid #354856;padding:10px 18px;border-radius:9px}
@@ -73,7 +73,8 @@ const byId=id=>document.getElementById(id);
 const report=JSON.parse(byId('record').textContent), frames=report.actions;
 const file=row=>'tick_'+String(row.picture).padStart(6,'0')+'.png';
 const set=(key,text)=>{byId(key).textContent=text};
-const describe=row=>row.action==='click'?'Click '+row.x+', '+row.y:'Wait';
+const describe=row=>row.action==='click'?'Click '+row.x+', '+row.y:
+ row.keys?(row.action==='tap'?'Tap ':'Hold ')+row.keys.join(' + '):'Wait';
 const secs=ticks=>(ticks/60).toFixed(2)+' s';
 const track=byId('track'), mark=byId('mark'), cursor=byId('cursor');
 set('proof','✓ '+report.states.toLocaleString('en')+' verified states');

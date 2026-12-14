@@ -17,19 +17,36 @@ MAX_STEPS = 120
 LIMIT = 36_000
 
 
-def catalog():
+# Physical names only. A participant cannot inspect which keys have bindings.
+KEYS = list("abcdefghijklmnopqrstuvwxyz0123456789") + [
+    "up","down","left","right","space","enter","backspace","tab",
+    "shift_left","shift_right","control_left","control_right","alt_left","alt_right"]
+
+
+def catalog(keyboard=False):
     def integer(low,high):
         return dict(type="integer",minimum=low,maximum=high)
     def tool(name,description,**fields):
         return dict(name=name,description=description,inputSchema=dict(type="object",properties=fields,
                     additionalProperties=False,required=list(fields)))
-    return [
+    tools = [
         tool("wait","Start here. Advance the game by ticks at 60 Hz. Return the resulting 960×540 picture. "
              "The game pauses between requests.", ticks=integer(1,600)),
         tool("click","Click once at pixel (x,y) of the 960×540 picture, measured from its top left. "
              "Advance ticks at 60 Hz including hover, press and release. Return the resulting picture.",
              x=integer(0,WIDTH-1),y=integer(0,HEIGHT-1),ticks=integer(3,600)),
         tool("finish","End this playthrough and verify the input recording. No further moves are possible.")]
+    if keyboard:
+        keys = dict(type="array",items=dict(type="string",enum=KEYS),minItems=1,maxItems=12,
+                    uniqueItems=True)
+        tools[2:2] = [
+            tool("tap","Press and release keyboard keys once, then wait. Use for menus, turns or repeating "
+                 "the same choice. Ticks include a release, a one-tick press, then release through the "
+                 "resulting picture. 60 ticks per second.",keys=keys,ticks=integer(3,600)),
+            tool("hold","Hold keyboard keys together for continuous movement at 60 ticks per second. "
+                 "Consecutive holds of the same key are one long press. Each move replaces the entire set. "
+                 "Wait or click releases all keys. Returns the resulting picture.",keys=keys,ticks=integer(1,600))]
+    return tools
 
 
 def review_page(folder, report):
@@ -39,7 +56,9 @@ def review_page(folder, report):
 
 
 class Player:
-    def __init__(self, path, out, ticks):
+    def __init__(self, path, out, ticks, keyboard=False):
+        self.tools = catalog(keyboard)
+        self.keyboard = keyboard
         self.game = Project(path)
         require(1<=ticks<=LIMIT,f"Use a budget between 1 and {LIMIT} ticks")
         require(not out.exists() and not out.is_symlink() and not out.resolve().is_relative_to(self.game.root),
@@ -69,6 +88,8 @@ class Player:
         cmd = self.session.enter_context(self.copy.command("player"))
         cmd.extend(["--size",f"{WIDTH}x{HEIGHT}","--render","pbr",
                     "--out",self.work,"--ticks",str(self.limit)])
+        if self.keyboard:
+            cmd.extend(["--keys",self.copy.local("play.keys")])
         self.process = self.session.enter_context(subprocess.Popen(
             cmd,stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True,cwd=self.copy.root,
             env=self.copy.environment()))
@@ -122,10 +143,16 @@ class Player:
 
     def call(self, name, args):
         require(not self.closed, "Playthrough ended")
-        spec = next((s["inputSchema"] for s in catalog() if s["name"]==name),None)
+        spec = next((s["inputSchema"] for s in self.tools if s["name"]==name),None)
         require(spec is not None and isinstance(args,dict) and set(args)==set(spec["required"]),
-                "Choose wait, click or finish with exactly the listed arguments")
+                "Choose a listed tool with exactly the required arguments")
         for key,bounds in spec["properties"].items():
+            if key=="keys":
+                held = args[key]
+                require(isinstance(held,list) and bounds["minItems"]<=len(held)<=bounds["maxItems"]
+                        and all(isinstance(k,str) and k in KEYS for k in held) and len(set(held))==len(held),
+                        "Choose 1–12 distinct keyboard keys from the listed names")
+                continue
             require(type(args[key]) is int and bounds["minimum"]<=args[key]<=bounds["maximum"],
                     f"Choose an integer {key} from {bounds['minimum']} to {bounds['maximum']}")
         if name=="finish":
@@ -143,6 +170,8 @@ class Player:
             if name=="click":
                 x,y = args["x"]*640//WIDTH,args["y"]*360//HEIGHT
                 command = f"click {x} {y} {n}"
+            elif name in ("tap","hold"):
+                command = f"{name} {n} "+" ".join(args["keys"])
             else:
                 command = f"wait {n}"
             self.send(command,f"picture {self.now+n}")

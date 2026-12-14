@@ -252,6 +252,8 @@ Give a separate client access only to `./game player-mcp ../attempt --ticks 2400
 
 The participant can call `wait` with `{"ticks":60}` to see the first second, then `click` with pixel coordinates and a duration like `{"x":366,"y":400,"ticks":60}`. A click includes hover, press and release. The picture is 960×540 with its origin at the top left. The clock stops between requests. Wait 1–600 ticks or click for 3–600. Sound is unavailable. Use `finish` to verify the recording before disconnecting. Only a successful verification publishes files. Leaving early discards the attempt.
 
+Add `--keyboard` to the launcher to enable the project's shared keyboard. The player can `tap` with `{"keys":["s"],"ticks":60}` to choose a card once, or `hold` with `{"keys":["w","e","up","enter"],"ticks":12}` to move both players. Hold supplies the complete key set for 1–600 ticks. Repeating a hold keeps the same keys down. Tap takes 3–600 ticks and supplies a fresh press on the second tick. A wait or click releases all keys. The participant gets standard keyboard names without the game's bindings.
+
 Open `../attempt/index.html` to step through the pictures. The ring marks the next requested click. The report and `take.log` sit alongside the page. To replay the discovery as part of the project, create a new copy.
 
 ```sh

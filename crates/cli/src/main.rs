@@ -35,7 +35,7 @@ usage:
   eng bench <scene> --ticks N
   eng profile <scene> --ticks N [--frames N] [--inputs <log>] [--rules <dir>]
   eng play <world> [--rules <dir>] [--keys <file>] [--record <log>] [--inputs <log>] [--for N]
-  eng player <world> --levels <file> --rules <dir> --size WxH --render pbr --out <empty-dir> --ticks N
+  eng player <world> --levels <file> --rules <dir> [--keys <file>] --size WxH --render pbr --out <empty-dir> --ticks N
   eng host <world> [--players N] [--port N] [--rules <dir>] [--inputs <log>] [--record <log>] [--for N]
   eng join [--port N] [--inputs <log>] [--keys <file>]
   eng live <world> [--inputs <log>] [--rules <dir>] [--timings <file>]

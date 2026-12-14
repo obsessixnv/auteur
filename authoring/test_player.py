@@ -113,3 +113,48 @@ rule("hidden_rule", w => {
         with self.assertRaisesRegex(ValueError,"could not be verified"):
             player.call("finish",{})
         self.assertFalse(self.out.exists())
+
+    def test_keyboard_transport(self):
+        (self.game/"play.keys").write_text("w lean=9\na lean=-1\nw push\nenter lift 2\n")
+        (self.game/"rules/main.ts").write_text("""
+rule("private", w => {
+  const a = w.player(1);
+  if (a.held("push") && a.value("lean") === 9 && w.player(2).held("lift"))
+      w.report("won",70);
+});
+""")
+        def call(name,**kwargs):
+            return ("tools/call",dict(name=name,arguments=kwargs))
+        messages = [("tools/list",{})]
+        invalid = [[],["w","w"],["w\nfinish"],["pad_up"],["escape"],[2],"w",list("abcdefghijklm")]
+        messages += [call("hold",keys=keys,ticks=1) for keys in invalid]
+        messages += [call("click",x=90,y=90,ticks=4),call("hold",keys=["w","a","enter"],ticks=2),
+                     call("hold",keys=["w"],ticks=2),call("tap",keys=["w"],ticks=3),
+                     call("tap",keys=["w"],ticks=4),call("hold",keys=["a"],ticks=1),
+                     call("wait",ticks=1),call("finish")]
+        stdin = "".join(json.dumps(dict(id=i,jsonrpc="2.0",method=method,params=p))+"\n"
+                        for i,(method,p) in enumerate(messages))
+        proc = subprocess.run([ROOT/"auteur","player-mcp",self.game,self.out,"--ticks","17","--keyboard"],
+                              text=True,input=stdin,capture_output=True,timeout=140)
+        self.assertEqual(proc.returncode,0,proc.stderr)
+        rows = [json.loads(row)["result"] for row in proc.stdout.splitlines()]
+        self.assertEqual([s["name"] for s in rows[0]["tools"]],["wait","click","tap","hold","finish"])
+        self.assertTrue(all(row["isError"] for row in rows[1:1+len(invalid)]))
+        self.assertTrue(all(not row.get("isError") for row in rows[-8:]))
+        self.assertNotIn("lean",proc.stdout)
+        self.assertNotIn("lift",proc.stdout)
+        report = read(self.out/"report.json")
+        self.assertEqual(report["states"],18)
+        self.assertEqual(report["outcome"],"outcome won 70")
+        self.assertEqual(report["actions"][1]["keys"],["w","a","enter"])
+        rows = (self.out/"take.log").read_text().splitlines()
+        self.assertIn("4 1 +lean=9 +push",rows)
+        self.assertIn("4 2 +lift",rows)
+        self.assertIn("6 2 -lift",rows)
+        self.assertIn("8 1 -lean -push",rows)
+        for t in (9,12):
+            self.assertIn(f"{t} 1 +lean=9 +push",rows)
+            self.assertIn(f"{t+1} 1 -lean -push",rows)
+        self.assertIn("15 1 +lean=-1",rows)
+        self.assertIn("16 1 -lean",rows)
+        self.assertFalse(any("-pointer_inside" in row for row in rows))

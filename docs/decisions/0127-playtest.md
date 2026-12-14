@@ -15,3 +15,9 @@ The launcher sets a ceiling of 1–36,000 ticks. Allow 120 steps, two minutes of
 The developer can explicitly import a playtest into another copy with a named expectation. Never replace a case, change a recording in place or infer approval. Check source, executable, recording digests and every previously measured state on another replay. Allow up to 600 additional ticks holding the last pointer position to see whether a displayed outcome settles. Report those separately from observed play. The export can retain a failed expectation. A provenance or replay failure prevents export. The checks detect inconsistency, not the identity of the participant or the authenticity of untrusted images.
 
 Run `python3 -B -m unittest -v authoring.test_player` with a graphics adapter and the matching release build, plus the native CLI player tests.
+
+## Optional shared keyboard
+
+Provisional, chosen unattended. Pass `--keyboard` to the participant launcher to expose ordinary physical key names. Bind them with play.keys from the frozen project using the window's own parser and conflict order. This can operate multiple seats on the same keyboard. Keep the table, action names and whether an individual key is bound private. The original pointer mode remains available on its own.
+
+A hold provides all keys for its duration. Consecutive holds of a key form one press. A tap starts with a release, presses for one tick, then releases for the rest of the move. This makes a second choice on the same button possible even after a hold. A click or wait clears held keys. Remember mouse position through keyboard actions. Each command returns one picture. Use a recorder or finer observation cadence when intermediate motion matters. The player cannot listen or operate analog sticks.

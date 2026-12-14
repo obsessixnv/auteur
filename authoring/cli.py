@@ -205,7 +205,6 @@ def project_call(path,action,args):
 
 
 def serve(path, participant=None):
-    from . import player
     server = "auteur-player" if participant else "auteur-project"
     for line in sys.stdin:
         ident = None
@@ -223,7 +222,7 @@ def serve(path, participant=None):
                 result = {}
             elif method == "tools/list":
                 if participant:
-                    result = {"tools":player.catalog()}
+                    result = {"tools":participant.tools}
                 else:
                     project = Project(path)
                     result = {"tools":[schema(action) for action in TOOLS]+
@@ -347,8 +346,9 @@ def parser():
     take.add_argument("--case",required=True)
     take.add_argument("--expect",required=True)
     take.add_argument("--after",type=int,default=0,help="Continue for 0–600 ticks with no further input changes")
-    participant = command("player-mcp","Run one picture-only pointer playthrough via MCP stdio")
+    participant = command("player-mcp","Run one picture-only playthrough via MCP stdio")
     participant.add_argument("out",type=Path,help="New external folder for the verified take")
+    participant.add_argument("--keyboard",action="store_true",help="Allow held keys using the shared play.keys table")
     participant.add_argument("--ticks",type=int,default=3600,help="Maximum simulated ticks, up to 36000")
     command("mcp","Expose project tools over MCP stdio")
     for kind in ("live","world-mcp"):
@@ -389,7 +389,7 @@ def execute(args):
         return
     if action=="player-mcp":
         from .player import Player
-        participant = Player(path,args.out,args.ticks)
+        participant = Player(path,args.out,args.ticks,args.keyboard)
         try:
             serve(path,participant)
         finally:

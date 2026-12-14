@@ -1,7 +1,7 @@
-//! A fresh campaign driven solely by a pointer. Only the displayed picture
+//! A fresh campaign driven by pointer and optional keyboard. Only the displayed picture
 //! crosses the player boundary. Save the input and replay evidence on finish.
 use super::Journey;
-use crate::{Args, size_of};
+use crate::{Args, play::Keys, size_of};
 use kernel::{
     Input, Result,
     interface::{HEIGHT, WIDTH},
@@ -18,6 +18,8 @@ use std::{
 enum Command {
     Wait(u64),
     Click(i32, i32, u64),
+    Hold(Vec<String>, u64),
+    Tap(Vec<String>, u64),
     Finish,
 }
 
@@ -30,25 +32,55 @@ fn number(word: &str) -> Result<u64> {
 
 fn parse(line: &str, left: u64) -> Result<Command> {
     let words: Vec<_> = line.split_ascii_whitespace().collect();
-    let (ticks, click) = match words.as_slice() {
+    let command = match words.as_slice() {
         ["finish"] => return Ok(Command::Finish),
-        ["wait", ticks] => (number(ticks)?, None),
+        ["wait", ticks] => Command::Wait(number(ticks)?),
+        [kind @ ("hold" | "tap"), ticks, held @ ..] => {
+            if !(1..=12).contains(&held.len())
+                || held.iter().any(|key| {
+                    key.len() > 24
+                        || key.starts_with("pad_")
+                        || *key == "escape"
+                        || !key
+                            .bytes()
+                            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'_')
+                })
+            {
+                return Err("expected 1 to 12 keyboard keys".into());
+            }
+            let mut keys: Vec<String> = held.iter().map(|s| s.to_string()).collect();
+            // The window supplies keys in name order, independent of press order.
+            keys.sort_unstable();
+            keys.dedup();
+            let n = number(ticks)?;
+            if *kind == "tap" {
+                Command::Tap(keys, n)
+            } else {
+                Command::Hold(keys, n)
+            }
+        }
         ["click", x, y, ticks] => {
             let (x, y) = (number(x)?, number(y)?);
             if x >= u64::from(WIDTH) || y >= u64::from(HEIGHT) {
                 return Err("pointer outside the logical screen".into());
             }
-            (number(ticks)?, Some((x as i32, y as i32)))
+            Command::Click(x as i32, y as i32, number(ticks)?)
         }
-        _ => return Err("expected wait TICKS, click X Y TICKS or finish".into()),
+        _ => {
+            return Err(
+                "expected wait TICKS, click X Y TICKS, hold or tap TICKS KEY... or finish".into(),
+            );
+        }
     };
-    if ticks > left || ticks > 600 || ticks < if click.is_some() { 3 } else { 1 } {
+    let (ticks, minimum) = match command {
+        Command::Click(_, _, n) | Command::Tap(_, n) => (n, 3),
+        Command::Wait(n) | Command::Hold(_, n) => (n, 1),
+        Command::Finish => unreachable!(),
+    };
+    if ticks > left || ticks > 600 || ticks < minimum {
         return Err("invalid duration or tick budget exhausted".into());
     }
-    Ok(match click {
-        Some((x, y)) => Command::Click(x, y, ticks),
-        None => Command::Wait(ticks),
-    })
+    Ok(command)
 }
 
 fn save(path: &Path, bytes: &[u8]) -> Result<()> {
@@ -81,7 +113,7 @@ fn picture(game: &mut Journey, renderer: &mut Renderer, out: &Path) -> Result<()
 }
 
 pub(crate) fn player(args: &Args) -> Result<()> {
-    args.allow(&["levels", "rules", "size", "render", "out", "ticks"])?;
+    args.allow(&["levels", "rules", "size", "render", "out", "ticks", "keys"])?;
     args.unique()?;
     let limit = number(args.req("ticks")?)?;
     if limit == 0 || args.req("render")? != "pbr" {
@@ -96,16 +128,22 @@ pub(crate) fn player(args: &Args) -> Result<()> {
     if out.is_symlink() || fs::read_dir(out)?.next().is_some() {
         return Err("player needs an empty output directory".into());
     }
+    let keyboard = args
+        .opt("keys")
+        .map(|path| Keys::parse(&fs::read_to_string(path)?))
+        .transpose()?;
     let (mut game, _) = Journey::open(args)?;
     let mut renderer =
         Renderer::with_mode(size, args.render_mode()?)?.ok_or("no graphics adapter for player")?;
     let mut hashes = format!("0 {:016x}\n", game.hash);
-    let mut pointer = Input::default();
+    let mut pointer = None;
     let mut output = io::stdout().lock();
     writeln!(output, "ready 0")?;
     output.flush()?;
     for line in io::stdin().lock().lines() {
-        let (ticks, click) = match parse(&line?, limit - game.now)? {
+        let command = parse(&line?, limit - game.now)?;
+        let tap = matches!(command, Command::Tap(..));
+        let (ticks, click, held) = match command {
             Command::Finish => {
                 save(&out.join("take.log"), game.record.as_bytes())?;
                 save(&out.join("hashes"), hashes.as_bytes())?;
@@ -113,19 +151,33 @@ pub(crate) fn player(args: &Args) -> Result<()> {
                 output.flush()?;
                 return Ok(());
             }
-            Command::Wait(ticks) => (ticks, false),
+            Command::Wait(ticks) => (ticks, false, Input::default()),
+            Command::Hold(keys, ticks) | Command::Tap(keys, ticks) => {
+                let table = keyboard.as_ref().ok_or("hold and tap require --keys")?;
+                (ticks, false, table.input(&keys))
+            }
             Command::Click(x, y, ticks) => {
-                pointer.hold(1, "pointer_inside", 1);
-                pointer.hold(1, "pointer_x", x);
-                pointer.hold(1, "pointer_y", y);
-                (ticks, true)
+                pointer = Some((x, y));
+                (ticks, true, Input::default())
             }
         };
         for offset in 0..ticks {
-            pointer.hold(1, "pointer_click", i32::from(click && offset == 1));
+            // A tap begins with a release even if the previous move held
+            // this same key. At offset 1 it supplies a fresh press.
+            let mut input = if tap && offset != 1 {
+                Input::default()
+            } else {
+                held.clone()
+            };
+            if let Some((x, y)) = pointer {
+                input.hold(1, "pointer_inside", 1);
+                input.hold(1, "pointer_x", x);
+                input.hold(1, "pointer_y", y);
+                input.hold(1, "pointer_click", i32::from(click && offset == 1));
+            }
             // step records every raw sample without printing level exits or
             // touching progress, even when a campaign crosses a checkpoint.
-            game.step(pointer.clone())?;
+            game.step(input)?;
             writeln!(hashes, "{} {:016x}", game.now, game.hash)?;
         }
         picture(&mut game, &mut renderer, out)?;
@@ -147,6 +199,10 @@ mod tests {
             parse("click 639 359 3", 3).unwrap(),
             Command::Click(639, 359, 3)
         );
+        assert_eq!(
+            parse("hold 12 w enter d", 12).unwrap(),
+            Command::Hold(vec!["d".into(), "enter".into(), "w".into()], 12)
+        );
         assert!(parse("wait 1", 0).is_err());
         assert!(parse("click 0 0 4", 3).is_err());
         for line in [
@@ -154,6 +210,14 @@ mod tests {
             "finish 0",
             "read",
             "wait 0",
+            "tap 2 w",
+            "hold 1",
+            "hold 0 a",
+            "hold 601 a",
+            "hold 1 pad_up",
+            "hold 1 escape",
+            "hold 1 a=1",
+            "hold 1 a b c d e f g h i j k l m",
             "wait 601",
             "wait -3",
             "wait +1",
