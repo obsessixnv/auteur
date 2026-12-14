@@ -60,3 +60,9 @@ Compared the original Linux executable (`6b61e4a4`) against the takeover build (
 [Build and play](../../games/sunwake/README.md). Created from an empty project using the public commands and the existing glTF writer. The five recorded routes passed the black-box workflow test. Solo and co-op scored 432. A line broke at picture 323 and reconnected at 445 on the rescue take. That take won with 421 and failed the stricter no-break tool as intended. A retry and an idle loss exercise the other outcomes. The first test incorrectly expected only three link transitions in the entire game. The two later harbors establish new links too. The regression now checks the exact level and value of all five transitions.
 
 The duo film has 1801 pictures at 960×540 with a matching 48 kHz soundtrack. Mean offline render time on the RTX 3060 was 17.4 ms, worst 541 ms. A perfect recording wins at picture 1504. This short slice does not meet the ten-minute, acting, full character control or director review goals.
+
+### Standalone and resume
+
+The Sunwake Linux package matched all 11870 states across the five recordings. Run `./game verify-build ../../dist/Sunwake/linux/game --cases crossing,duo,rescue,retry --resume` from the generated project. The four continuations matched 6277 states starting at pictures 323, 326, 632 and 461 respectively. The timeout case has no checkpoint and was checked separately. Extracting the ZIP into a second directory and starting a 28-tick window on X11 with an empty executable search path and audio disabled succeeded.
+
+`test_relocated_package` checks a Switchback victory and loss, refuses a case without a save point and detects a stale executable after changing scoring. The test originally assumed the loss route never saved. It actually reaches a checkpoint, so it now exercises that resume and uses an explicit 90-tick recording for the missing-save case.

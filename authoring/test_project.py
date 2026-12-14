@@ -267,3 +267,29 @@ rule("special", w => {
         changed = json.loads(self.run_cli("compare","start"))
         self.assertEqual(changed["first"],0)
         self.assertEqual(changed["changed_files"],["scene.world"])
+
+    def test_relocated_package(self):
+        folder = self.game.parent/"release"
+        self.run_cli("build",folder)
+        binary = folder/"linux/game"
+        save = binary.parent/"progress.save"
+        save.write_bytes(b"existing player save")
+        result = json.loads(self.run_cli("verify-build",binary,"--cases","win","--resume"))
+        win = result["reports"][0]
+        self.assertTrue(win["passed"])
+        self.assertEqual(win["states"],1801)
+        self.assertEqual(win["resume"]["picture"],248)
+        self.assertEqual(win["resume"]["states"],1553)
+        loss = json.loads(self.run_cli("verify-build",binary,"--cases","fail","--resume"))
+        self.assertEqual(loss["reports"][0]["result"],"lost")
+        self.assertIsNone(loss["reports"][0]["resume"]["first"])
+        config = read(self.game/"auteur.json")
+        config["cases"]["short"] = dict(inputs="takes/win.log",ticks=90,expect="unfinished")
+        write_json(self.game/"auteur.json",config)
+        self.run_cli("verify-build",binary,"--cases","short","--resume",status=2)
+        source = self.game/"rules/post.ts"
+        source.write_text(source.read_text().replace("mail * 100","mail * 105"))
+        mismatch = json.loads(self.run_cli("verify-build",binary,"--cases","win",status=1))
+        self.assertFalse(mismatch["passed"])
+        self.assertIsNotNone(mismatch["reports"][0]["first"])
+        self.assertEqual(save.read_bytes(),b"existing player save")

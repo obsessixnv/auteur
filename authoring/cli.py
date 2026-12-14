@@ -6,6 +6,7 @@ import subprocess
 import sys
 
 from . import evidence, toolkit
+from .delivery import verify
 from .index import Index
 from .review import review
 from .trace import trace
@@ -130,6 +131,10 @@ def parser():
             flag = key in optional or key == "case"
             sub.add_argument("--"+key.replace("_","-") if flag else key,
                              type=int if key in NUMBERS else str)
+    package = command("verify-build","Relocate a trusted standalone game and check it against project recordings")
+    package.add_argument("runner",type=Path)
+    package.add_argument("--cases")
+    package.add_argument("--resume",action="store_true",help="Also continue after the first checkpoint or exit")
     native = command("qualify","Compare a trusted local engine build on copies of this game")
     native.add_argument("candidate",type=Path)
     native.add_argument("--cases",default="*")
@@ -199,6 +204,10 @@ def execute(args):
         print(json.dumps(result,indent=2))
         return 0 if result.get("passed",True) else 1
     game = Project(path)
+    if action=="verify-build":
+        report = verify(game,args.runner,args.cases,args.resume)
+        print(json.dumps(report,indent=2))
+        return 0 if report["passed"] else 1
     if action=="qualify":
         report = qualify(game,args.candidate,args.cases)
         print(json.dumps(report,indent=2))

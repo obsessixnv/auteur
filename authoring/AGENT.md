@@ -43,3 +43,7 @@ Use `./game tools` to discover checks supplied by enabled extensions, their repl
 ## Test an engine build
 
 Use `./game qualify /absolute/path/to/trusted/eng --cases 'win,fail'` to compare a second native executable on independent copies of the game. This local CLI command executes the supplied program with your account's permissions. It never accepts an executable from a project manifest or MCP request. Use only builds you trust. Both runs must pass their expectations, every state hash must agree, and recorded camera, event, caption, dialogue and sound data must match. A match covers only those takes. Test real saves, rendering, networking and timings separately before adoption.
+
+## Verify a shipped game
+
+Run `./game verify-build ../release-1/linux/game` on a trusted local executable. It copies only the executable and data into a fresh directory, replays full campaign cases and compares each state hash against a fresh run of the editable game. Select cases with `--cases 'win,fail'`. Add `--resume` to stop at the first saved checkpoint or level exit and verify the continuation in a second process. Every selected route must reach a save point. A stage-only recording cannot start a full package. The tool uses a temporary save. It leaves the player's progress alone. Sound, frame quality and real-time controls still need separate tests.
