@@ -12,11 +12,13 @@ mod budget;
 mod check;
 mod compile;
 pub mod package;
+mod requests;
 mod sound;
 mod standard_library;
 mod v8_runtime;
 
 pub use compile::{RuleDir, compile};
+pub use requests::RuleRequests;
 pub use sound::{Output, Sound};
 
 use kernel::{BodyKind, BodyPatch, Edit, Input, Kernel, Outcome, Result, Shape, View};
@@ -42,6 +44,8 @@ pub struct Rules {
     runtime: v8_runtime::V8,
     names: Vec<String>,
     revision: u64,
+    observe: bool,
+    last: Option<Vec<RuleRequests>>,
 }
 
 impl Rules {
@@ -73,6 +77,8 @@ impl Rules {
         Ok(Self {
             runtime,
             revision: revision.finish(),
+            observe: false,
+            last: None,
             names: names.lines().map(str::to_string).collect(),
         })
     }
@@ -106,7 +112,12 @@ impl Rules {
         input: &Input,
         known: impl Fn(&str) -> bool,
     ) -> Result<Vec<Sound>> {
+        let observe = std::mem::take(&mut self.observe);
+        self.last = None;
         if self.names.is_empty() {
+            if observe {
+                self.last = Some(Vec::new());
+            }
             return Ok(Vec::new());
         }
         let bodies = kernel.bodies();
@@ -176,9 +187,20 @@ impl Rules {
             }
         }
         let legacy = input.axes(1).map(|v| v as f64);
-        let commands = self.runtime.tick(&state, kernel.tick(), legacy, &extras)?;
+        let result = self
+            .runtime
+            .tick(&state, kernel.tick(), legacy, &extras, observe)?;
+        let (commands, requests) = if observe {
+            let (counts, commands) = result.split_once('\n').ok_or("missing rule boundaries")?;
+            (
+                commands,
+                Some(requests::split(&self.names, counts, commands)?),
+            )
+        } else {
+            (result.as_str(), None)
+        };
         let mut sounds = Vec::new();
-        let edits = edits_of(&commands, kernel, &bodies, &mut sounds)?;
+        let edits = edits_of(commands, kernel, &bodies, &mut sounds)?;
         for cue in &sounds {
             if !cue.name.is_empty() && !known(&cue.name) {
                 return Err(format!(
@@ -191,6 +213,7 @@ impl Rules {
         if !edits.is_empty() {
             kernel.apply(&edits)?;
         }
+        self.last = requests;
         Ok(sounds)
     }
 }

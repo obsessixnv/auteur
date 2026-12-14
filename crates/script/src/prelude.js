@@ -1,7 +1,7 @@
 // Runs once in every new script context, before any rule file. It defines the
 // game-author API of engine.d.ts on top of two calls from the host:
 //   __seal()                              after the last rule file; returns the rule names
-//   __tick(state, tick, x, y, z, extras)  runs the rules; returns their commands
+//   __tick(state, tick, x, y, z, extras, observe)  runs the rules; returns their commands
 //
 // `state` holds 19 numbers per body, in ID order: id, position, rotation,
 // velocity, angular velocity, kind (0 static, 1 dynamic), shape (0 box, 1
@@ -427,21 +427,25 @@
     for (const list of touches.values()) Object.freeze(list.sort((a, b) => a - b));
   };
 
-  globalThis.__tick = (newState, newTick, x, y, z, extras) => {
+  globalThis.__tick = (newState, newTick, x, y, z, extras, observe) => {
     state = newState;
     tick = newTick;
     input = Object.freeze({ x, y, z });
     read(extras);
     out = [];
+    // Only the host can request boundaries. Capture command counts in rule
+    // order, including empty rules, without inserting any game commands.
+    const ends = observe ? [] : null;
     for (const name of order) {
       enter(name);
       try {
         rules.get(name)(world);
+        if (ends) ends.push(out.length);
       } catch (e) {
         throw new Error(`rule "${name}": ${e instanceof Error ? e.message : e}`);
       }
     }
-    return out.join("\n");
+    return (ends ? ends.join(" ") + "\n" : "") + out.join("\n");
   };
 
   // A rule must give the same bits on every machine. The engine's own math

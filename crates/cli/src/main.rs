@@ -23,6 +23,7 @@ usage:
       [--levels <file>] [--target both|native] [--keys <file>] [--timeline <file>] [--dialogue <file>] [--strings <file>]
       [--view ID] [--size WxH] [--render judge|pbr|rays]
   eng run <scene> --ticks N [--inputs <log>] --hashes <out>
+      [--levels <file> --rules <dir> [--requests <picture>]]
   eng snapshot <scene> --at-tick T [--inputs <log>] --out <file>
   eng fork <scene> --at-tick T [--inputs <log>] --out <file>
   eng resume <snapshot> --ticks N [--inputs <log>] --hashes <out>

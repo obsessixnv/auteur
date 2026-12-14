@@ -107,9 +107,17 @@ impl V8 {
         tick: u64,
         input: [f64; 3],
         extras: &str,
+        observe: bool,
     ) -> Result<String> {
         self.watchdog.run("script host", || {
-            self.tick_in(&mut self.isolate.borrow_mut(), state, tick, input, extras)
+            self.tick_in(
+                &mut self.isolate.borrow_mut(),
+                state,
+                tick,
+                input,
+                extras,
+                observe,
+            )
         })
     }
 
@@ -144,6 +152,7 @@ impl V8 {
         tick: u64,
         input: [f64; 3],
         extras: &str,
+        observe: bool,
     ) -> Result<String> {
         v8::scope_with_context!(let scope, isolate, &self.context);
         v8::tc_scope!(let tc, scope);
@@ -168,13 +177,14 @@ impl V8 {
         }
         let array = v8::Float64Array::new(tc, buffer, 0, state.len()).ok_or("out of memory")?;
         let extras = v8::String::new(tc, extras).ok_or("the world is too large for the rules")?;
-        let args: [v8::Local<v8::Value>; 6] = [
+        let args: [v8::Local<v8::Value>; 7] = [
             array.into(),
             v8::Number::new(tc, tick as f64).into(),
             v8::Number::new(tc, input[0]).into(),
             v8::Number::new(tc, input[1]).into(),
             v8::Number::new(tc, input[2]).into(),
             extras.into(),
+            v8::Boolean::new(tc, observe).into(),
         ];
         let Some(result) = function.call(tc, global.into(), &args) else {
             return Err(exception(tc));

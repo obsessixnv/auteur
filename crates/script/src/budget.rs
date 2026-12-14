@@ -246,10 +246,10 @@ fn interrupt_each_of_twenty_rules_and_reuse_the_same_context_after_every_hang() 
     }
     let mut longest = Duration::ZERO;
     for tick in ticks {
-        assert_eq!(runtime.tick(&[], 0, [0.; 3], "").unwrap(), expected);
+        assert_eq!(runtime.tick(&[], 0, [0.; 3], "", false).unwrap(), expected);
         let start = Instant::now();
         let err = runtime
-            .tick(&[], tick, [0.; 3], "")
+            .tick(&[], tick, [0.; 3], "", false)
             .unwrap_err()
             .to_string();
         let elapsed = start.elapsed();
@@ -266,7 +266,10 @@ fn interrupt_each_of_twenty_rules_and_reuse_the_same_context_after_every_hang() 
             "{err}"
         );
         assert!(err.contains("detected by worker"), "{err}");
-        assert_eq!(runtime.tick(&[], tick + 20, [0.; 3], "").unwrap(), expected);
+        assert_eq!(
+            runtime.tick(&[], tick + 20, [0.; 3], "", false).unwrap(),
+            expected
+        );
     }
     println!("20 named interrupts and 40 clean ticks, longest interrupt {longest:?}");
 
@@ -285,7 +288,7 @@ fn interrupt_each_of_twenty_rules_and_reuse_the_same_context_after_every_hang() 
         "{err}"
     );
     assert!(err.contains("detected by worker"), "{err}");
-    assert_eq!(runtime.tick(&[], 0, [0.; 3], "").unwrap(), expected);
+    assert_eq!(runtime.tick(&[], 0, [0.; 3], "", false).unwrap(), expected);
     println!("{err}, then recovered");
 }
 

@@ -37,3 +37,11 @@ Compare the sound origin in integer millimetres to the moving object's recorded 
 ## Explain attempts without guessing causality
 
 Group replay pictures by actual entries at local tick zero. Each visit ends immediately before the exit picture, which belongs to the new visit. Count both continuous contact intervals and all touching pictures. State hashes and scripted counters are separate observations. Include first changes of up to twelve values that stayed binary over the visit, even when the caller has no project-specific vocabulary. Omit a key from these automatic observations if it stops behaving like a flag. Keep explicit value selection for other fields. A contact alone does not establish a cause.
+
+## Actual rule commands
+
+Provisional, chosen unattended. An optional observation for one global picture records cumulative command counts at the end of each sorted rule. V8 returns the boundaries separately from the original command lines. Validate the groups before applying any edits. Publish them only after a successful transaction. The host consumes the record once, and the next call clears any uncollected data. The capture flag is outside the game API. No instrumentation is inserted into the author's source. This observes the issuing rule, including calls through shared functions. It does not identify a unique source line inside that rule.
+
+Use `eng run ... --levels ... --requests PICTURE` with the usual recorded inputs and hashes. The campaign remembers the stage and local tick before advancing. Framing includes encoded names and command counts. The project query replays a verified copy through that picture, then compares every hash with the ordinary trace. Counts include overwritten or merged writes. Missing evidence, a failed transaction, a mismatched stage, or differing state invalidates the report.
+
+The script prelude is part of the revision fingerprint. Existing progress and pinned experiments should keep their original engine. Do not copy the revision number to the new binary or automatically substitute a build. Recording all requests on every tick would turn a selective check into large traces for ordinary users.

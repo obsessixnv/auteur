@@ -11,7 +11,7 @@ pub(crate) fn present(args: &Args, draw: bool) -> Result<()> {
         allowed.extend(["size", "render", "out"]);
     } else {
         args.req("hashes")?;
-        allowed.push("details");
+        allowed.extend(["details", "requests"]);
         if let Some(mode) = args.opt("details") {
             args.req("trace")?;
             if !matches!(mode, "full" | "interface" | "spatial" | "story") {
@@ -22,6 +22,15 @@ pub(crate) fn present(args: &Args, draw: bool) -> Result<()> {
     args.allow(&allowed)?;
     let (mut game, mut sounds) = Journey::open(args)?;
     let end = game.end(args.num("ticks")?)?;
+    let observe = args
+        .opt("requests")
+        .map(|_| args.num("requests"))
+        .transpose()?;
+    if let Some(tick) = observe
+        && (tick <= game.first || tick > end)
+    {
+        return Err("--requests needs a picture after the initial state and within the run".into());
+    }
     let mut film = if draw {
         Some(
             render::Film::with_mode(
@@ -42,7 +51,40 @@ pub(crate) fn present(args: &Args, draw: bool) -> Result<()> {
             sounds.partition_point(|c| c.tick < tick)
         } else {
             let at = sounds.len();
+            let observed = if Some(tick) == observe {
+                // Capture the source stage before a possible exit or restart.
+                game.session
+                    .rules
+                    .as_mut()
+                    .ok_or("missing campaign rules")?
+                    .rules()
+                    .observe_next();
+                Some((game.level().name.clone(), game.local()))
+            } else {
+                None
+            };
             sounds.extend(game.advance(game.input())?);
+            if let Some((stage, local)) = observed {
+                let groups = game
+                    .session
+                    .rules
+                    .as_mut()
+                    .ok_or("missing campaign rules")?
+                    .rules()
+                    .take_requests()
+                    .ok_or("missing rule observations")?;
+                println!("requests {tick} {stage} {local} {}", groups.len());
+                for group in groups {
+                    println!(
+                        "issuer {} {}",
+                        kernel::interface::encode(&group.name),
+                        group.commands.len()
+                    );
+                    for request in group.commands {
+                        println!("request {request}");
+                    }
+                }
+            }
             at
         };
         for sound in &sounds[at..] {

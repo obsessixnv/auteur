@@ -64,7 +64,7 @@ class Workflow(unittest.TestCase):
                         for i,(m,p) in enumerate(requests))
         replies = [json.loads(row)["result"] for row in self.run_cli("mcp",stdin=stdin).splitlines()]
         self.assertEqual({t["name"] for t in replies[1]["tools"]},
-                         {"inspect","check","compare","find","dependencies","trace","batch","tools","sweep","align","parameters","tune","probe","assets","scene","timeline","moment","motion","checkpoint","retime","visits","sightline","overlay","source","emitters","branches","alternatives"})
+                         {"inspect","check","compare","find","dependencies","trace","batch","tools","sweep","align","parameters","tune","probe","assets","scene","timeline","moment","motion","checkpoint","retime","visits","sightline","overlay","source","requests","emitters","branches","alternatives"})
         info, check, compare = [json.loads(r["content"][0]["text"]) for r in replies[2:]]
         self.assertEqual(info,json.loads(self.run_cli("inspect")))
         self.assertTrue(check["passed"])
@@ -1164,3 +1164,34 @@ rule("notice", w => {
         for args in [("file:note.txt",),("../note.txt",),("file:rules/post.ts","--limit","0"),
                      ("sound:bell","--radius","9"),("sound:bell","--start","99999")]:
             self.run_cli("source",*args,status=2)
+
+    def test_rule_requests(self):
+        # Both call sites can reach the same cue. Only one runs on the target picture.
+        self.run_cli("extend","extra")
+        path = self.game/"extensions/extra/extra.ts"
+        path.write_text("""function announce(w:World){w.sound("stamp");}
+rule("first",w=>{if(w.tick===8)announce(w);});
+rule("second",w=>{if(w.tick===9)announce(w);});
+rule("both",w=>{if(w.tick===9)announce(w);});
+""")
+        args = ["requests","--case","win","--at","10","--query","sound:stamp"]
+        report = json.loads(self.run_cli(*args))
+        self.assertEqual(report["matches"],2)
+        self.assertEqual(report["verified_states"],11)
+        self.assertEqual(report["decision_tick"],9)
+        self.assertEqual([g["rule"] for g in report["groups"]],["both","second"])
+        self.assertEqual(report["groups"][1]["definitions"][0]["line"],3)
+        req = {"id":1,"method":"tools/call","params":{"name":"requests",
+               "arguments":{"case":"win","at":10,"query":"sound:stamp"}}}
+        reply = json.loads(self.run_cli("mcp",stdin=json.dumps(req)+"\n"))["result"]
+        self.assertEqual(json.loads(reply["content"][0]["text"]),report)
+        short = json.loads(self.run_cli(*args,"--limit","1"))
+        self.assertEqual(len(short["groups"]),1)
+        self.assertTrue(short["truncated"])
+        self.assertEqual(short["matches"],2)
+        self.run_cli("requests","--case","win","--at","0",status=2)
+        self.run_cli("requests","--case","win","--at","10","--query","sound:",status=2)
+        # On exit, the issuing rule ran on the old level and the picture shows the next one.
+        exit = json.loads(self.run_cli("requests","--case","win","--at","508","--query","set:delivered"))
+        self.assertEqual((exit["stage"],exit["destination"],exit["local_tick"]),("pines","gorge",507))
+        self.assertEqual(exit["groups"][0]["commands"][0]["command"],"set delivered 1")

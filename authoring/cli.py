@@ -19,6 +19,7 @@ from .probe import probe
 from .sweep import sweep
 from .visits import visits
 from .source import source
+from .requests import requests
 from .trace import trace
 from .motion import motion
 from .sightline import sightline
@@ -73,6 +74,9 @@ TOOLS = {
     "assets": ("List media and recipe metadata or diff referenced files against a saved version.",
                (), ("query","baseline","limit")),
     "find": ("Search game symbols, groups, actions and assets.", ("query",), ("limit",)),
+    "requests": ("Which rules actually issued commands leading to a picture? Filter by command or command:target "
+                 "such as sound:gong, set:score or push:4. Checks every state through the selected picture.",
+                 ("case","at"), ("query","limit","baseline")),
     "source": ("Read the actual definition and direct uses of an indexed game symbol such as sound:gong, "
                "value:tide or function:survey. Use find for names. Start is a zero-based result offset.",
                ("key",), ("baseline","radius","start","limit")),
@@ -135,6 +139,8 @@ def operate(path, action, **args):
         return audit(project,**args)
     if action == "find":
         return Index(project).find(**args)
+    if action == "requests":
+        return requests(project,**args)
     if action == "source":
         return source(project,**args)
     if action == "dependencies":
@@ -223,7 +229,7 @@ def parser():
     for action, (desc, required, optional) in TOOLS.items():
         sub = command(action,desc)
         for key in required+optional:
-            required_flag = key in {"alternatives":("answers",), "moment":("at",), "checkpoint":("at",),
+            required_flag = key in {"requests":("at",), "alternatives":("answers",), "moment":("at",), "checkpoint":("at",),
                                     "retime":("at",), "sightline":("at","body"),
                                     "emitters":("body","sounds"),
                                     "motion":("body","start","end"),

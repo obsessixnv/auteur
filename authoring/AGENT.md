@@ -202,3 +202,11 @@ A passing report means every requested route was observed. It may include wins a
 ## Read a map
 
 Run `./game tools` to discover project overlays. Use `./game overlay EXTENSION.NAME --case TAKE --at PICTURE` or the project MCP tool `overlay` with `key`, `case` and `at`. Add `--baseline LABEL` for first differences across the same inputs. MCP also exposes `map.EXTENSION.NAME` directly. Read `history` and `previous_history` for timed changes, dialogue and sound cues. Each has a 24-row limit. Look at `truncated`. Omit the picture to see the last visit's final state. The CLI can also write an offline viewer with `--out ../map.html`. Anchors are the current stage's authored static positions. States and metrics come directly from recorded game values. See docs/extension-tools.md in the engine checkout for the manifest.
+
+## Identify the rule that acted
+
+Use `./game requests --case east --at 447 --query sound:gong` in the earlier Last Ferry experiment. Choose the **resulting picture**, starting at one. Use the same arguments on the `requests` MCP tool. Omit the query for all commands, or match a command name or its first argument, such as `set:safe`, `push:4` or `report`. The limit is 1–160 commands. The response counts all matches even when the displayed list is shorter.
+
+Read `groups` to see the issuing rule, source location and ordinal of each request. Multiple rules can use the same helper. Use `source` to inspect that helper. The runtime captures the command before physics and merging. An issued push and the resulting motion are separate observations. For a stage exit the issuing stage may differ from the displayed stage. Dialogue changes, player inputs and timeline cues have separate evidence. A zero count for a named command says nothing about requests at other pictures.
+
+This reruns the recording through the selected picture and checks every hash against the ordinary recorded run. Older engine executables without `--requests` cannot answer this query. Use an experiment for a new build, and retain the original binary for its recordings and player saves.
