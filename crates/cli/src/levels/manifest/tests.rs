@@ -264,13 +264,38 @@ fn the_entry_world_and_manifest_must_match_the_cli_arguments() {
     game.write("map.txt", format!("levels 1\n{ONE}\nlevels.complete"));
     let err = Manifest::load(&game.0.join("game.world"), &game.0.join("map.txt")).unwrap_err();
     assert!(err.to_string().contains("local .levels path"));
+    // Feed the literal command arguments to the reader. A verbatim
+    // Windows base from canonicalize() can normalize away the invalid
+    // trailing component during PathBuf::join, before the reader sees it.
+    let argument = |text: &str| {
+        let mut path = game.0.as_os_str().to_os_string();
+        path.push(std::path::MAIN_SEPARATOR_STR);
+        path.push(text);
+        assert!(path.as_encoded_bytes().ends_with(text.as_bytes()));
+        PathBuf::from(path)
+    };
     for (world, levels) in [
         ("game.world/", "game.levels"),
         ("game.world", "game.levels/."),
     ] {
-        let err = Manifest::load(&game.0.join(world), &game.0.join(levels)).unwrap_err();
+        let err = Manifest::load(&argument(world), &argument(levels)).unwrap_err();
         assert!(err.to_string().contains("expected a file path"));
     }
+    for suffix in [
+        "/", "/.", "/./", "//", "//.", r"\", r"\.", r"\.\", r"\\", r"\\.",
+    ] {
+        for (world, levels) in [
+            (format!("game.world{suffix}"), "game.levels".to_owned()),
+            ("game.world".to_owned(), format!("game.levels{suffix}")),
+        ] {
+            let err = Manifest::load(&argument(&world), &argument(&levels)).unwrap_err();
+            assert!(
+                err.to_string().contains("expected a file path"),
+                "{world} {levels} gave {err}"
+            );
+        }
+    }
+    println!("20/20 literal directory suffixes refused on both arguments");
 }
 
 #[test]
