@@ -259,7 +259,7 @@ pub struct Renderer {
     stage: Stage,
     adapter: String,
     // The target size is constant for the lifetime of this renderer.
-    readback: Option<Buffer>,
+    readback: [Option<Buffer>; 2],
     spare: Vec<Vec<u8>>,
 }
 
@@ -365,7 +365,7 @@ impl Renderer {
             size,
             stage,
             adapter,
-            readback: None,
+            readback: [None, None],
             spare: Vec::new(),
         }))
     }
@@ -396,12 +396,19 @@ impl Renderer {
         labels: &[Label],
         looks: impl Into<Looks<'a>>,
     ) -> Result<Picture> {
-        let mut picture = self.single_frame(scene, bodies, view, labels, looks)?;
+        self.prepare(scene, bodies, view, labels, looks)?;
+        // Both settling draws are mandatory. Queue their copies in order
+        // before waiting, so the GPU can draw while the next frame is built.
+        let [mut picture, second] = self.capture::<2>()?;
+        let mut second = Some(second);
         // The first pictures of a renderer can lack shapes whose shaders are
         // still being loaded. Draw until nothing is waiting and two pictures
         // in a row are the same.
         for _ in 0..200 {
-            let again = self.draw()?;
+            let again = match second.take() {
+                Some(ready) => ready,
+                None => self.single_draw()?,
+            };
             let settled = self.settled()? && again == picture;
             self.recycle(picture);
             picture = again;
@@ -422,6 +429,18 @@ impl Renderer {
         labels: &[Label],
         looks: impl Into<Looks<'a>>,
     ) -> Result<Picture> {
+        self.prepare(scene, bodies, view, labels, looks)?;
+        self.single_draw()
+    }
+
+    fn prepare<'a>(
+        &mut self,
+        scene: &Scene,
+        bodies: &[BodyState],
+        view: &View,
+        labels: &[Label],
+        looks: impl Into<Looks<'a>>,
+    ) -> Result<()> {
         let world = self.app.world_mut();
         let looks = looks.into();
         if !scene.effects.is_empty() && looks.tick.is_none() {
@@ -430,7 +449,12 @@ impl Renderer {
         let caption = looks.caption();
         self.stage.place(world, scene, bodies, view, looks);
         self.stage.write(world, scene, view, labels, caption);
-        self.draw()
+        Ok(())
+    }
+
+    fn single_draw(&mut self) -> Result<Picture> {
+        let [picture] = self.capture::<1>()?;
+        Ok(picture)
     }
 
     fn settled(&self) -> Result<bool> {
@@ -453,8 +477,9 @@ impl Renderer {
         Ok(true)
     }
 
-    /// One frame of the render app, and its pixels read back.
-    fn draw(&mut self) -> Result<Picture> {
+    /// Submit one draw and an ordered copy before the next draw can
+    /// overwrite the render target. Single draws only allocate one slot.
+    fn submit(&mut self, slot: usize) -> Result<()> {
         let rays = style::rays::ticket(self.app.world());
         self.app.update();
         if let Some(ticket) = rays {
@@ -471,7 +496,7 @@ impl Renderer {
         let (width, height) = (self.size.width as usize, self.size.height as usize);
         let row = width * 4;
         let padded = RenderDevice::align_copy_bytes_per_row(row);
-        let buffer = self.readback.get_or_insert_with(|| {
+        let buffer = self.readback[slot].get_or_insert_with(|| {
             device.create_buffer(&BufferDescriptor {
                 label: Some("picture"),
                 size: (padded * height) as u64,
@@ -493,33 +518,65 @@ impl Renderer {
             image.texture_descriptor.size,
         );
         queue.submit([encoder.finish()]);
-        let slice = buffer.slice(..);
-        slice.map_async(MapMode::Read, |result| {
-            result.expect("the picture can be read")
-        });
+        Ok(())
+    }
+
+    fn capture<const N: usize>(&mut self) -> Result<[Picture; N]> {
+        for slot in 0..N {
+            self.submit(slot)?;
+        }
+        // Reuse the slots only after a successful read. If a map fails or
+        // polling stops early, drop both handles. Explicitly unmapping an
+        // idle or failed slot would itself be a validation error.
+        let slots = std::mem::take(&mut self.readback);
+        let buffers: [&Buffer; N] = std::array::from_fn(|i| slots[i].as_ref().unwrap());
+        let (send, results) = std::sync::mpsc::sync_channel(N);
+        for buffer in buffers {
+            let send = send.clone();
+            buffer.slice(..).map_async(MapMode::Read, move |result| {
+                let _ = send.send(result);
+            });
+        }
+        let device = self
+            .app
+            .sub_app(RenderApp)
+            .world()
+            .resource::<RenderDevice>();
         device
             .poll(PollType::wait_indefinitely())
             .map_err(|e| format!("waiting for the picture: {e:?}"))?;
-        let data = slice
-            .get_mapped_range()
-            .map_err(|e| format!("reading the picture: {e:?}"))?;
-        let mut rgba = self
-            .spare
-            .pop()
-            .unwrap_or_else(|| Vec::with_capacity(row * height));
-        if row == padded {
-            rgba.extend_from_slice(&data);
-        } else {
-            for y in 0..height {
-                rgba.extend_from_slice(&data[y * padded..y * padded + row]);
-            }
+        for _ in 0..N {
+            results
+                .try_recv()
+                .map_err(|e| format!("waiting for a picture mapping: {e}"))?
+                .map_err(|e| format!("mapping the picture: {e}"))?;
         }
-        drop(data);
-        buffer.unmap();
-        Ok(Picture {
+        let row = self.size.width as usize * 4;
+        let padded = RenderDevice::align_copy_bytes_per_row(row);
+        let mut pictures = std::array::from_fn(|_| Picture {
             size: self.size,
-            rgba,
-        })
+            rgba: self
+                .spare
+                .pop()
+                .unwrap_or_else(|| Vec::with_capacity(row * self.size.height as usize)),
+        });
+        for (picture, buffer) in pictures.iter_mut().zip(buffers) {
+            let data = buffer
+                .slice(..)
+                .get_mapped_range()
+                .map_err(|e| format!("reading the picture: {e:?}"))?;
+            if row == padded {
+                picture.rgba.extend_from_slice(&data);
+            } else {
+                for line in data.chunks_exact(padded) {
+                    picture.rgba.extend_from_slice(&line[..row]);
+                }
+            }
+            drop(data);
+            buffer.unmap();
+        }
+        self.readback = slots;
+        Ok(pictures)
     }
 }
 

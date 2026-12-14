@@ -349,3 +349,9 @@ Keep the existing controller. On the [Summit sprint](../../scenes/body/summit/sp
 ### Continuing a playtest
 
 The five participant tests passed with the revised importer. A two-person hold preserved both players' inputs on the next tick in a new project with no pre-existing takes/ folder. Adding a post-finish release and updating the input digest was rejected. A separate ten-tick recording matched all five delivered PNGs against the replay film.
+
+### Overlapping readbacks
+
+The [two-slot renderer](../decisions/0124-film-writer.md#overlap-the-two-required-readbacks) preserved both mandatory draws. The first experiment produced identical PNGs, WAV, MP4, 7,200 hashes and 185 events across Clocktower. Mean picture time fell inside the 40 ms budget at 33.8 ms. The worst was still 11,151.5 ms. Total process time was 341.61 seconds on the RTX 3060 under varying load.
+
+The subsequent version returns mapping errors to the caller. Paired comparisons matched 880 pictures. Median paired reductions were 15.41% on freight at 960×540, 13.25% on platform at 959×539 and 17.71% on yard at 1280×720. The yard mean was 40.757 ms. Local tests passed for all 65 renderer units, ten rendering integrations and the sky test. An isolated GPU fault probe cancelled the first, second or both mappings, interrupted polling and exercised single-slot errors. Each of six retries matched all 283,812 expected picture bytes.
