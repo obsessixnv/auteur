@@ -834,3 +834,12 @@ test on both platforms. Local rerun `5 passed, 0 failed` including
 20 seeded relocations. Windows execution and a real two-folder run
 still required. [0105](../decisions/0105-build.md), provisional, chosen
 unattended. Omit the builder, embedded startup and CI check to undo.
+
+**E3, real windows.** *Will the packaged art, music, animation and
+choices still work?* [60/60 Linux launches](night-5/portable/windows-linux.txt)
+across three games. 20 different Dispatch plays, 20 distinct starts
+in Signal and 20 in First Lift. All 9,111 window states matched source
+replays. The 40 sounding windows sent audio to the local file device.
+The 20 silent ones sent none. [Linux CI](night-5/portable/ci-linux.txt)
+reported the same outcomes and final hashes in all 22 Topple runs.
+No new decision or director action.

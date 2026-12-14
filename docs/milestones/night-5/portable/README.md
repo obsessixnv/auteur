@@ -31,6 +31,8 @@ It cannot distinguish source revisions just from that marker.
   outcome against the author commands. The relocated game had an empty
   working directory, home and search path. The source program ran in
   a separate process with its normal tools.
+  [Native Linux CI](https://github.com/obsessixnv/auteur/actions/runs/49208509557/job/151382453733)
+  independently reported [the same results](ci-linux.txt).
 - [Catalog](catalog-linux.txt) · [Test](catalog.py). Recorded
   inputs through all 12 games plus eight other worlds. 20/20 Linux
   builds and 14,597/14,597 states matched source. The seeds vary
@@ -55,6 +57,29 @@ It cannot distinguish source revisions just from that marker.
   an occupied destination. Existing data stayed intact. The clean
   controls before and after each reached `won 3` and matched all
   401 states and the full story trace.
+
+## What about a real window?
+
+[60 launches](windows-linux.txt) · [Test driver](sessions.py).
+Seeds 85420–85479 used the same relocated games with no TypeScript
+compiler on the search path and a fresh home and working directory
+for each start. The script played in real 640 × 360 PBR windows and
+then replayed the recorded inputs from source. All 9,111 observed states
+matched the corresponding sections of 30,316 source states. Each take
+had a distinct trace digest. The scripted inputs do not exercise a
+person's keyboard, gamepad or speakers.
+
+| Scene | Held | Window states | What the test checked |
+| --- | ---: | ---: | --- |
+| [Dispatch](../dialogue/README.md) | 20/20 | 6,202 | Czech answers, timed input, correct wheel motion and five of each ending. |
+| [Signal](../signal/README.md) | 20/20 | 1,460 | Start at different stages of the character's performance. Silent. |
+| [First Lift](../timeline/README.md) | 20/20 | 1,449 | Start at different cuts and during speech or a musical cue. |
+
+All 40 sounding sessions produced samples on the ALSA file device.
+The measured peaks were 0.616–0.654 for Dispatch and 0.030–0.381
+for First Lift. All 20 silent sessions delivered no samples. This
+checks the packaged playback path. The earlier [audio tests](../sound/README.md)
+check which voice reaches which ear.
 
 ## Does the packaged scene look the same?
 
