@@ -2,6 +2,13 @@
 
 Follow the [engine plan](../plan.md). This log records evidence and unfinished work. The initial local base was `a7e335b` on 14 December 2026.
 
+## Handover · 14 December
+
+- Start with the [walkthrough](../../START.md) and [Sunwake](../../games/sunwake/README.md). The [project guide](../../authoring/AGENT.md) lists commands for an agent working inside a game.
+- On Linux, 487 Rust tests passed in the full workspace run. All three explicitly ignored tests then passed separately. All 17 authoring, media and Sunwake tests passed together. The Linux release job now runs the 16 headless tests, also verified locally. Film comparison still needs a graphics environment.
+- The [hosted run](https://github.com/obsessixnv/auteur/actions/runs/49342291694) passed for the starting revision. New changes still need hosted testing on all platforms.
+- Next, test a rescue by a second player on the same recorded failure. Measure deliberate releases as well. Then repeat an edit in a turn-based game without relying on motion or contact queries. Keep the longer game, animation, 3D viewport, network and delivery requirements in the [plan](../plan.md#ordered-work-and-exit-criteria) open.
+
 ## Starting point
 
 Linux release, replay checks and the Two Bells Home case set exist. The earlier hosted scale comparison lacked a macOS artifact after cancellation. Check current CI before attributing a missing artifact to a simulation change. The physics controller limits in the [Night 5 report](night-5-report.md) remain open.

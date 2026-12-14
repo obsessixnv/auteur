@@ -6,7 +6,7 @@
 
 The goal is for a small team to work with agents such as Codex or Claude Code from the first prototype through release. Developers can edit the same project by hand, define what the game must preserve and review playable changes. The agent runs outside the game. A shipped build needs no model or AI service.
 
-[Build Auteur](BUILD.md#quick-start) · [Connect an agent](BUILD.md#connect-an-agent) · [Author a game](docs/game-author.md) · [Design decisions](docs/decisions/README.md)
+[Engine plan](docs/plan.md) · [Build Auteur](BUILD.md#quick-start) · [Try Sunwake](games/sunwake/README.md) · [Connect an agent](BUILD.md#connect-an-agent) · [Author a game](docs/game-author.md) · [Design decisions](docs/decisions/README.md)
 
 ## What belongs in a game project?
 
@@ -41,23 +41,25 @@ In [Two Bells Home](docs/showcase/two-bells-home.mp4), two players support a par
 
 [Run this experiment locally](START.md#replay-the-grip-experiment) · [Browse the comparison code](authoring/evidence.py)
 
-## Planned capabilities
+## Authoring capabilities and direction
+
+The [project guide](authoring/AGENT.md) describes the commands available locally. The [engine plan](docs/plan.md#ordered-work-and-exit-criteria) defines the next tests for each area.
 
 ### Playable history
 
-- **Take control inside a replay.** Resume a few seconds before a mistake, hand one player’s controls to a human and let the other follow the recording. Keep the alternative run alongside the original.
-- **Search for a possible outcome.** Ask whether a teammate could have saved the parcel. Vary grip timing, movement and partner input within a specified range. Return successful recordings and the range tested.
-- **Compare player choices across revisions.** When a doorway moves, replay the old route and also give a simulated player the same destination. Distinguish a broken recording from an unreachable room.
+- **Take control inside a replay.** Use `takeover` to choose a player and starting frame. Resume a few seconds before a mistake, hand one player’s controls to a human and let the other follow the recording. Keep the alternative run alongside the original.
+- **Test a suspected cause.** The `probe` command finds brief releases and repeats the recording with one button held through one gap. Each trial reports the first affected state and final outcome. A broader search over partner inputs and movement is planned.
+- **Planned · Compare player choices across revisions.** When a doorway moves, replay the old route and also give a simulated player the same destination. Distinguish a broken recording from an unreachable room.
 
 ### Scene, animation and sound tools
 
-- **Trace a moment back to its source.** Select a sound in a recording and follow it to the game event, rule and audio asset that produced it. Build the index from source files and runtime traces.
-- **Motion capture and gesture recognition.** Fit a recorded performance to a character rig, edit the keyframes by hand and check foot contacts against the audio. A game could also map a recognized gesture to the same action as a controller button.
-- **Shared visual editing.** A viewport drag and an agent’s API call produce the same edit to a prop’s transform. Check the original value before applying the edit so concurrent changes surface as conflicts.
+- **Trace a moment back to its source.** Use `trace` to find when a sound played, then `dependencies` and `assets` to locate candidate rules, timeline entries and audio files. A source reference alone cannot prove a particular line ran.
+- **Planned · Motion capture and gesture recognition.** Fit a recorded performance to a character rig, edit the keyframes by hand and check foot contacts against the audio. A game could also map a recognized gesture to the same action as a controller button.
+- **Shared visual editing.** The top-down scene editor and timeline export the same change files an agent can write. The engine checks source values, validates the change and returns an undo token. The review player lets a director pin a note to a picture and compare both soundtracks.
 
 ### Extending the editor and runtime
 
-[Game extensions](docs/decisions/authoring-mvp.md) are versioned TypeScript libraries with explicit dependencies. The aim is to let agents extend two more parts of the development environment.
+[Game extensions](docs/decisions/authoring-mvp.md) are versioned TypeScript libraries with explicit dependencies. Extensions can publish [game-specific checks](docs/extension-tools.md) to the CLI and MCP. A developer can already compare two local engine binaries against the same recordings. Two longer-term goals follow.
 
 - **Project-specific editors.** For a coastal town simulation, an agent could build a map of homes reachable at each tide. A viewport overlay and a headless test would share one query against the game’s navigation rules. The query, overlay and test would travel with the project.
 - **Replaceable engine systems.** Test an alternative physics solver or renderer in an isolated build. Run the same games on both builds, compare contact behavior, frame times and save compatibility, and keep the original executable for rollback.

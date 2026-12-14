@@ -79,6 +79,33 @@ Look for `preceding_input`, `first_values` and the two results. Amber releases a
 
 Comparisons start at the beginning and check the recorded inputs and engine digest. A changed binary, missing take or modified baseline invalidates the comparison. Keep the matching engine build when archiving a project.
 
+## Review a change
+
+Open `../grip-review/index.html` in a browser after the render. Step to picture 721 and look at the state and image differences separately. Listen to both mixes. Click a detail in the picture, add a note and export the notes file. From the project that rendered the comparison, verify the feedback against both runs.
+
+```sh
+cd ../strict-grip
+./game notes /path/to/notes.json
+# Replay to just before the slip, then control Amber while Red follows the recording.
+./game takeover --case lift-00-slip --at 700 --player 1 --record takes/rescue.log
+cd ../two-bells-home
+```
+
+## Edit a scene or a shot
+
+Run `./game studio ../freight.html --stage freight` or `./game storyboard ../shots.html --stage platform`. Open the HTML file locally, adjust one position or cue and export the proposal to `../change.json`. Both editors work offline. The source stays untouched until you apply the proposal.
+
+```sh
+./game save before-edit
+./game apply ../change.json --dry-run
+./game apply ../change.json
+./game compare before-edit --case duo
+# To reverse it, substitute the token printed by apply.
+./game undo TOKEN
+```
+
+Regenerate the HTML after an edit. [Scene moves](authoring/AGENT.md#move-a-prop-or-camera) and [cue changes](authoring/AGENT.md#retime-an-event) use the same files whether proposed by a person or an agent.
+
 ## Direct the next change
 
 Open the generated project in your coding agent. Both Codex and Claude have local instructions. For a first experiment try this request.
@@ -94,6 +121,7 @@ Run these in the editable project with or without an agent.
 ./game check --case duo
 ./game compare before-duet --case duo
 ./game build ../my-build
+./game verify-build ../my-build/linux/game --cases duo
 ```
 
 An old take can fail after an intentional rule change. Keep it as evidence. Run `./game play --fresh --record takes/my-run.log` and press Esc to finish. Add an entry under `cases` in `auteur.json` with the relative input filename, number of ticks and expected outcome. You can also edit worlds, levels, music, story and TypeScript directly. Read [the project guide](authoring/AGENT.md) for rollback and MCP. Add [your own checks](docs/extension-tools.md) to an extension for future agents.

@@ -30,15 +30,26 @@ Open the generated project in your editor. It includes local agent instructions,
 | From the project folder | What you get |
 | --- | --- |
 | `./game inspect` | Levels, rules, extensions and available test cases |
+| `./game find grab` and `./game dependencies action:grab` | Input bindings, source references and rule locations |
+| `./game assets --query bell` | Referenced files, provenance and shared uses |
+| `./game tools` and `./game tool grip.delivery` | Checks supplied by the game and their measurements |
 | `./game save original` | A local source snapshot with file and engine digests |
 | `./game extend rhythm` | An editable, versioned TypeScript extension |
 | `./game check --case duo` | A headless replay with score, events and measurements |
 | `./game compare original --case duo` | Changed files, the first divergent state and nearby input |
+| `./game experiment ../variant` | Independent editable project with a saved base |
+| `./game batch --baseline original --cases 'lift-*' --jobs 3` | Six paired replays with state and presentation comparisons |
+| `./game trace --case lift-00-slip --at 721 --radius 1` | States and inputs around the first missed grip |
+| `./game probe --case lift-00-slip` | Separate trials filling each short input gap |
+| `./game studio ../freight.html --stage freight` | Local top-down scene editor |
+| `./game storyboard ../shots.html --stage platform` | Editable shot and cue times |
 | `./game play --fresh --record takes/new.log` | A new take from the beginning. Press **Esc** to finish |
 | `./game restore original ../recovered` | A separate copy of the saved project |
 | `./game build ../release-1` | A standalone game for your current platform |
 
-A matching state hash can’t tell you how a scene looks or sounds. Use [film and review](docs/cli-walkthrough.md#change-a-world-and-review-it) to judge the result.
+Run `./game verify-build ../release-1/linux/game --cases duo` to compare a relocated package against the source game on Linux. For a second trusted engine binary, use `./game qualify /absolute/path/to/eng --cases duo`. The [project guide](authoring/AGENT.md) explains the limits of each check.
+
+A matching state hash can’t tell you how a scene looks or sounds. Use the [paired film review](START.md#review-a-change) to judge the result.
 
 ### Connect an agent
 
@@ -55,7 +66,7 @@ A shell is enough to use every project command above. For an MCP client, start t
 }
 ```
 
-The project server exposes `inspect`, `check` and `compare`. For a live world, use `["world-mcp", "--stage", "freight"]` instead. Its tools can step the simulation, inspect bodies, sync edits, capture film and read director notes. Run `./game live --stage freight` for the terminal equivalent. Use trusted local projects.
+The project server exposes `inspect`, `find`, `dependencies`, `assets`, `scene`, `timeline`, `trace`, `check`, `compare`, `batch`, `probe` and `tools`, plus [extension checks](docs/extension-tools.md). Use the CLI to publish or undo edits. For a live world, use `["world-mcp", "--stage", "freight"]` instead. Its tools can step the simulation, inspect bodies, sync edits, capture film and read director notes. Run `./game live --stage freight` for the terminal equivalent. Use trusted local projects.
 
 For a smaller example of the engine API, [replay Topple, film a highlight and review a world edit](docs/cli-walkthrough.md).
 
@@ -99,7 +110,9 @@ Distribute the whole `linux` or `windows` folder. Keep `data` beside `game` or `
 
 ```sh
 cargo test --locked --workspace --no-fail-fast
-python3 -B -m unittest -v authoring.test_project
+python3 -B -m unittest -v authoring.test_project games.sunwake.test_game
+# With graphics support and FFmpeg
+python3 -B -m unittest -v authoring.test_media
 ENG=target/release/eng python3 -B games/spread2.py
 ```
 
