@@ -8,7 +8,7 @@ real game on. The five missions build toward one ten-minute slice.
 | A · A character the player steers | Passed | Failed | Not started | Not started | Not started |
 | B · Real assets through the gate | Passed | Waiting | Passed | Passed | Passed |
 | C · Looks, judged against a reference | Passed | Passed | Passed | Passed | Passed |
-| D · Story tools | Passed | Passed | Passed | Not started | Not started |
+| D · Story tools | Passed | Passed | Passed | Passed | Not started |
 | E · The slice and what surrounds it | Passed | Passed | Passed | Not started | Not started |
 
 Started on 13 December 2026 at 22:18 Europe/Prague on `night/5`, from
@@ -39,6 +39,7 @@ Limit of 40 jobs across connected services. Used 2. Local code builds and their 
 | Local | B5 | `enamelware` | Six finishes for the 15 hard goods, built from the chosen pigments, zero cost | [Recipe](../../scenes/look/depot/recipes/ware/finish.recipe) |
 | Local | B1 | `enamel` | Flask, 20 seeded probes and deterministic rebuild tests, zero cost | [Flask](../../scenes/enamel/flask.recipe) and [seeded recipes](../../crates/cli/tests/support/flask.rs) |
 | Local | C1 | `fixture` | 99 meshes with 61 generated maps, zero cost | [Three Alpine scenes](../../scenes/look/) |
+| Local | D4 | `fixture` and Python | Switchback, 15 meshes, five colour maps and five PCM cues, zero cost | [Source](../../scenes/story/switchback/build.py) |
 | Local | D1 | `fixture` and Python | Nine prop meshes and two sounds for First Lift, zero cost | [Models](../../scenes/body/post/models/) and [music](../../scenes/body/post/music.py) |
 | Local | E1 | `fixture` and Python | 24 bell tower meshes, nine maps and twelve recordings, zero cost | [Sonnenpass](../../scenes/echo/README.md#local-recipes) |
 | Local | A2 | `fixture` and Python | Eleven timber decks and 33 texture maps, zero cost | [Board recipes](../../scenes/body/summit/piste.py) |
@@ -1219,3 +1220,35 @@ No new dependency, paid job or required director action.
 [0110](../decisions/0110-yard.md) and [0111](../decisions/0111-loose.md)
 are provisional, chosen unattended. Select a different world to undo
 the yard. Omit `world.impacts loose` to restore the earlier contacts.
+
+### D4 · Recover a delivery in progress
+
+**Passed.** [Switchback](../../scenes/story/switchback/README.md)
+connects three courses. [Film](night-5/films/switchback.mp4) ·
+[Commands and evidence](night-5/round-5/levels/README.md).
+The native Linux build, the PBR film and headless source all gave
+the same 1,800 trace rows. The [capture](night-5/round-5/levels/film.txt)
+averaged 26.2 ms with a 1,027.7 ms worst picture at 1280 × 720.
+
+*You could put the ball at a marker, set the score and lose the
+momentum.* [20 routes](night-5/round-5/levels/restart.txt) quit
+after six different events each. All 120 restarts held, including
+a moving stamp. All 20 missed jumps lost and left an earlier
+checkpoint intact. All 20 retries won. The comparisons covered
+57,424 rows. [20 cold windows](night-5/round-5/levels/windows.txt)
+matched all 910 resumed rows and re-recorded all 16,722 states.
+[690 pictures and 552,000 stereo frames](night-5/round-5/levels/pictures.txt)
+matched exactly. [Twenty-four forks](night-5/round-5/levels/forks.txt)
+tested dialogue, shared worlds, rewards and rejected ambiguous exits.
+
+[All 200 bad attempts](night-5/round-5/levels/tamper.txt) failed,
+including a correct replay one tick short of a checkpoint with the
+checksum repaired. [61 CLI tests and 20 package seeds](night-5/round-5/levels/tests.txt)
+passed. Older runners accepted a folder they could not start.
+A [second compatibility check](night-5/round-5/levels/old-after.txt)
+now refuses both old runners for level games. Saves replay from
+the beginning and cost more to open as a run gets longer.
+
+[0112](../decisions/0112-levels.md) is provisional, chosen unattended.
+Omit `--levels` and `--progress` to return to individual worlds.
+No new dependency, service job or required director action.

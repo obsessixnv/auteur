@@ -1,0 +1,5 @@
+20/20 refused a genuine replay ending one tick before a checkpoint
+80/80 refused a re-sealed win, level swap, false witness or altered control
+100/100 refused truncation, empty file, extra bytes, seek and alias
+200/200 attempts preserved the supplied bytes and produced no hash file
+Changing a later world or a not-yet-reached scoring rule refused the old save

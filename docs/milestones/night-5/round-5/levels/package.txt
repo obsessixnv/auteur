@@ -1,0 +1,38 @@
+target/night5-codex/r5/level-package/trial-600535
+build 0 ['built target/night5-codex/r5/level-package/trial-600535/new/linux']
+source 0 ['won tick 14 local 8', 'outcome won 88417', 'level ridge local 10', 'ok tick 16 hash 32943cc9f94b7d51']
+clean 0 ['won tick 14 local 8', 'outcome won 88417', 'level ridge local 10', 'ok tick 16 hash 32943cc9f94b7d51']
+source.hashes checked.hashes matched 17 rows b71d4ae356cbd1de885ea862b64419d843e78181529503bea30cdbb48bf129b3
+source.tsv checked.tsv matched 18 rows 05754e7af7b736558e7d1d780d0eea07685c44818f76f7145e3f66674e70eae0
+game under target/night5-codex/r5/level-package/trial-600535
+window1 0 ['checkpoint mark tick 1 local 1', 'exit valley leave ridge tick 6 local 0', 'level ridge local 0', 'ok tick 6 hash 99cd531bf6dd87ca']
+transition 7733693aef6aeb5fd3d7a695903af3388dbe3cd5c7c61d47d919f27e541e7115
+window2 0 ['won tick 14 local 8', 'outcome won 88417', 'level ridge local 10', 'ok tick 16 hash 32943cc9f94b7d51']
+window3 0 ['resumed ridge tick 6 local 0', 'outcome lost 88417', 'level ridge local 10', 'ok tick 16 hash 0f069db16007a7f1']
+window default beside executable after win bb0b4146c8f90e865b1860dd0fa033728f85d1c90161b33ed45a5f13fa9f62b0 manual unchanged on loss 7733693aef6aeb5fd3d7a695903af3388dbe3cd5c7c61d47d919f27e541e7115
+matched 7 window frames, 11 resumed states
+window1-replay 0 ['exit valley leave ridge tick 6 local 0', 'sound 6 high', 'level ridge local 0', 'ok tick 6 hash 99cd531bf6dd87ca']
+window1 matched recorded replay 7 frames
+window2-replay 0 ['won tick 14 local 8', 'outcome won 88417', 'level ridge local 10', 'ok tick 16 hash 32943cc9f94b7d51']
+window2 matched recorded replay 11 frames
+window3-replay 0 ['sound 6 high', 'outcome lost 88417', 'level ridge local 10', 'ok tick 16 hash 0f069db16007a7f1']
+window3 matched recorded replay 11 frames
+seek-window 0 ['won tick 14 local 8', 'outcome won 88417', 'level ridge local 10', 'ok tick 16 hash 32943cc9f94b7d51']
+window --from 7 left the regular progress unchanged
+whole-film 0 ['whole-film/film.mp4', 'outcome won 88417', 'level ridge local 10', 'ok tick 16 hash 32943cc9f94b7d51']
+source.hashes film.hashes matched 17 rows b71d4ae356cbd1de885ea862b64419d843e78181529503bea30cdbb48bf129b3
+source.tsv film.tsv matched 18 rows 05754e7af7b736558e7d1d780d0eea07685c44818f76f7145e3f66674e70eae0
+end-film 0 ['end-film/film.mp4', 'outcome won 88417', 'level ridge local 10', 'ok tick 16 hash 32943cc9f94b7d51']
+source.hashes resumed-film.hashes matched 11 rows 2f4686a6be13e25c2f3d434e30bb19326286501de6517cf73b0464fe3a6348c5
+matched all 11 resumed film images; full film 17 images
+modified-main 1 ['eng: missing, changed or unexpected game data: expected world/first.world, found world/first.world']
+modified-list 1 ['eng: missing, changed or unexpected game data: expected world/trip.levels, found world/trip.levels']
+modified-last 1 ['eng: missing, changed or unexpected game data: expected world/upper/last.world, found world/upper/last.world']
+modified-dialogue 1 ['eng: missing, changed or unexpected game data: expected world/upper/guide.strings, found world/upper/guide.strings']
+modified-timeline 1 ['eng: missing, changed or unexpected game data: expected world/upper/arrival.timeline, found world/upper/arrival.timeline']
+modified-sound 1 ['eng: missing, changed or unexpected game data: expected world/upper/high.wav, found world/upper/high.wav']
+missing-file 1 ['eng: missing, changed or unexpected game data: expected world/upper/last.world, found (end)']
+linked-file 1 ['eng: expected a plain game file or folder at target/night5-codex/r5/level-package/trial-600535/Moved game/data/world/upper/last.world']
+restored-clean 0 ['won tick 14 local 8', 'outcome won 88417', 'level ridge local 10', 'ok tick 16 hash 32943cc9f94b7d51']
+source.hashes after.hashes matched 17 rows b71d4ae356cbd1de885ea862b64419d843e78181529503bea30cdbb48bf129b3
+source.tsv after.tsv matched 18 rows 05754e7af7b736558e7d1d780d0eea07685c44818f76f7145e3f66674e70eae0

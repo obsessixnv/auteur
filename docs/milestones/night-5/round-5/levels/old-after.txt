@@ -1,0 +1,15 @@
+['target/release/eng', 'build', 'target/night5-codex/r5/level-package/trial-544699/Author project/first.world', '--levels', 'target/night5-codex/r5/level-package/trial-544699/Author project/trip.levels', '--rules', 'target/night5-codex/r5/level-package/trial-544699/Author project/rules', '--out', 'target/night5-codex/r5/level-package/legacy-linux', '--target', 'native', '--linux', 'target/night5-codex/e3/ci-49218769101/eng'] 1  eng: target/night5-codex/e3/ci-49218769101/eng: incompatible eng build, missing the --levels format marker
+['target/release/eng', 'build', 'target/night5-codex/r5/level-package/trial-544699/Author project/first.world', '--levels', 'target/night5-codex/r5/level-package/trial-544699/Author project/trip.levels', '--rules', 'target/night5-codex/r5/level-package/trial-544699/Author project/rules', '--out', 'target/night5-codex/r5/level-package/legacy-windows', '--windows', 'target/night5-codex/e3/ci-49218769101/eng.exe'] 1  eng: target/night5-codex/e3/ci-49218769101/eng.exe: incompatible eng build, missing the --levels format marker
+['target/release/eng', 'build', 'games/topple/game.world', '--rules', 'games/topple/rules', '--out', 'target/night5-codex/r5/level-package/older-supported', '--linux', 'target/night5-codex/e3/ci-49218769101/eng', '--windows', 'target/night5-codex/e3/ci-49218769101/eng.exe'] 0 built target/night5-codex/r5/level-package/older-supported/linux
+built target/night5-codex/r5/level-package/older-supported/windows
+['target/night5-codex/r5/level-package/older-supported/linux/game', '--verify', '400', '--inputs', 'games/topple/strong.log', '--hashes', 'target/night5-codex/r5/level-package/older-supported/strong.hashes'] 0 outcome won 3
+['target/night5-codex/r5/level-package/older-supported/linux/game', '--verify', '400', '--inputs', 'games/topple/weak.log', '--hashes', 'target/night5-codex/r5/level-package/older-supported/weak.hashes'] 0 outcome lost 0
+['target/release/eng', 'build', 'target/night5-codex/r5/level-package/trial-544699/Author project/first.world', '--levels', 'target/night5-codex/r5/level-package/trial-544699/Author project/trip.levels', '--rules', 'target/night5-codex/r5/level-package/trial-544699/Author project/rules', '--out', 'target/night5-codex/r5/level-package/new-supported', '--target', 'native'] 0 built target/night5-codex/r5/level-package/new-supported/linux
+['target/night5-codex/r5/level-package/new-supported/linux/game', '--verify', '16', '--inputs', 'target/night5-codex/r5/level-package/trial-544699/Working room/whole.log', '--hashes', 'target/night5-codex/r5/level-package/new-supported/current.hashes'] 0 checkpoint mark tick 1 local 1
+exit valley leave ridge tick 6 local 0
+sound 6 high
+won tick 14 local 8
+outcome won 88417
+level ridge local 10
+ok tick 16 hash 32943cc9f94b7d51
+New Linux levels accepted, older Linux and Windows levels each refused without partial output, older pair accepted for single world, both Topple endings intact.

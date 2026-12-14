@@ -1,0 +1,105 @@
+   Compiling cli v0.1.0 (crates/cli)
+    Finished `test` profile [optimized + debuginfo] target(s) in 5.77s
+     Running unittests src/main.rs (target/debug/build/cli/448fd046fe57688c/out/eng-448fd046fe57688c)
+
+running 61 tests
+linux: 20/20 marker-bearing cuts, 20/20 invalid entries and an overlay-only marker refused
+windows: 20/20 marker-bearing cuts, 20/20 invalid entries and an overlay-only marker refused
+test build::runner::tests::elf_checks_headers_addresses_and_declared_sections ... ok
+test build::data::tests::both_build_hosts_refuse_windows_device_and_parent_paths ... ok
+test build::runner::tests::pe_checks_dll_flag_header_sizes_and_section_padding ... ok
+test highlight::soundtrack::tests::downsample_stereo_and_interpolate_mono ... ok
+test highlight::tests::a_matching_hash_does_not_authorise_a_changed_note ... ok
+test highlight::soundtrack::tests::carry_in_a_tail_clip_at_the_end_and_sum_before_limiting ... ok
+test highlight::tests::exact_windows_balance_events_and_motion_and_keep_the_earliest_tie ... ok
+test highlight::tests::recorded_footage_can_be_trimmed_but_never_extended ... ok
+test build::runner::tests::the_marker_survives_a_cut_but_the_build_must_fail ... ok
+test highlight::tests::thirty_seconds_cannot_be_filled_with_padding_or_an_overflow ... ok
+test highlight::tests::result_window_needs_a_full_readable_second_and_obeys_the_score ... ok
+test highlight::soundtrack::tests::reusing_a_directory_for_silence_retires_only_the_previous_track ... ok
+test build::runner::tests::only_level_games_need_both_markers_in_the_loaded_image ... ok
+test levels::manifest::tests::a_fork_can_use_the_same_source_twice_and_return_to_the_start ... ok
+test highlight::tests::a_spawn_is_not_a_teleport_and_placing_a_body_is_visible_motion ... ok
+test levels::manifest::tests::a_carried_value_must_exist_in_every_level_and_be_named_once ... ok
+test levels::manifest::tests::an_exit_or_checkpoint_needs_its_own_declared_zero_flag ... ok
+test levels::manifest::tests::even_a_cycle_with_incoming_edges_can_be_unreachable ... ok
+test levels::manifest::tests::an_unreadable_or_unfinished_world_fails_before_play ... ok
+test levels::manifest::tests::an_event_cannot_save_and_exit_or_choose_two_destinations ... ok
+test levels::manifest::tests::every_world_must_own_all_its_asset_dependencies ... ok
+test levels::manifest::tests::even_internal_asset_and_director_links_are_rejected ... ok
+test levels::manifest::tests::comments_blank_lines_and_crlf_keep_the_authored_choices ... ok
+test levels::manifest::tests::a_timeline_and_translation_must_bind_in_the_owning_world ... ok
+test levels::manifest::tests::carrying_an_event_is_rejected_in_either_order ... ok
+test levels::manifest::tests::a_view_is_validated_even_in_a_later_room ... ok
+test levels::manifest::tests::dialogue_installation_cannot_hide_a_world_conflict ... ok
+4160 incomplete files refused, all 20 full records accepted
+test levels::save::tests::no_shorter_file_is_a_checkpoint ... ok
+test levels::manifest::tests::neither_a_world_nor_a_translation_can_be_a_folder ... ok
+test look::brief::tests::proposals_are_complete_or_refused ... ok
+test levels::manifest::tests::the_entry_world_and_manifest_must_match_the_cli_arguments ... ok
+test levels::manifest::tests::incomplete_or_concatenated_text_cannot_open ... ok
+test look::tests::a_review_must_match_the_film_and_include_reasons ... ok
+test play::controller::gamepad_events_use_the_games_key_table_and_release_cleanly ... ok
+test levels::manifest::tests::no_record_can_silently_create_a_level ... ok
+test play::controller::helm_controls::each_axis_opts_in_separately_and_leaves_the_hat_digital ... ok
+test levels::manifest::tests::the_shared_mixer_accepts_copies_of_a_clip_but_rejects_a_changed_sample ... ok
+20 round stick positions, both turns on each of three courses, Linux and Windows
+test play::controller::helm_controls::round_stick_drives_same_diagonals_in_both_backends ... ok
+test play::controller::helm_controls::stick_covers_every_thousandth_without_a_jump_or_drift ... ok
+test play::controller::separate_local_windows_do_not_share_the_first_controller_by_default ... ok
+24 cancelled notes, blank confirmations refused and exactly 160 characters saved
+test play::notes::tests::cancel_or_a_full_line_never_overflows_into_a_second_note ... ok
+test play::notes::tests::rehearsal_cannot_skip_a_tick_or_an_edit_frame ... ok
+24 paused clocks, no catch-up on return, notes retain Unicode and editing order
+test play::notes::tests::the_note_takes_its_own_turn_without_stealing_time ... ok
+test levels::manifest::tests::malformed_records_point_to_their_file_and_line ... ok
+test play::tests::keys_give_named_actions_to_player_1 ... ok
+test levels::manifest::tests::only_local_dependencies_with_the_correct_extension_are_accepted ... ok
+test play::tests::the_default_controls_give_the_documented_actions ... ok
+test play::tests::what_is_written_down_reads_back_as_the_same_inputs ... ok
+test levels::manifest::tests::names_are_distinct_lower_snake_case ... ok
+test levels::manifest::tests::linked_files_and_parent_folders_fail_before_import ... ok
+test levels::manifest::tests::story_files_are_singular_and_require_their_own_strings ... ok
+test levels::manifest::tests::the_inventory_contains_only_consumed_files_once_under_the_correct_parent ... ok
+test play::controller::party_controls::shared_keyboard_and_gamepad_generate_every_tick_of_each_winning_recording ... ok
+test levels::manifest::tests::declaration_order_is_stable_across_twenty_four_shuffled_routes ... ok
+test look::orientation::identify_reflections_without_accusing_a_symmetric_image ... ok
+test levels::manifest::tests::a_relocated_world_keeps_the_mesh_recipe_and_all_three_texture_maps ... ok
+test highlight::soundtrack::tests::twenty_seeks_keep_the_exact_film_samples_and_the_window_phase ... ok
+20/20 camera and cue streams, 800 stereo blocks, duplicates and gaps refused
+test play::audio::tests::exact_local_pcm_or_refuse_a_broken_clock_name_or_camera ... ok
+test levels::save::tests::an_output_cannot_be_a_dangling_alias_for_a_future_save ... ok
+test levels::save::tests::stale_writers_cannot_clobber_a_new_checkpoint ... ok
+test play::controller::helm_controls::helm_keyboard_stick_and_hat_replay_exactly_for_twenty_streams ... ok
+
+test result: ok. 61 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.68s
+
+   Compiling cli v0.1.0 (crates/cli)
+    Finished `release` profile [optimized] target(s) in 7.62s
+    Finished `release` profile [optimized] target(s) in 0.45s
+     Running tests/level_build.rs (target/release/build/cli/17e14e1b603b6c33/out/level_build-17e14e1b603b6c33)
+
+running 1 test
+77101 arrival 60 ticks 115 outcome lost 77101 matched full and resumed
+77102 arrival 26 ticks 94 outcome won 77102 matched full and resumed
+77103 arrival 65 ticks 81 outcome lost 77103 matched full and resumed
+77104 arrival 31 ticks 60 outcome won 77104 matched full and resumed
+77105 arrival 70 ticks 112 outcome lost 77105 matched full and resumed
+77106 arrival 36 ticks 91 outcome won 77106 matched full and resumed
+77107 arrival 75 ticks 142 outcome lost 77107 matched full and resumed
+77108 arrival 41 ticks 57 outcome won 77108 matched full and resumed
+77109 arrival 7 ticks 36 outcome lost 77109 matched full and resumed
+77110 arrival 46 ticks 87 outcome won 77110 matched full and resumed
+77111 arrival 12 ticks 66 outcome lost 77111 matched full and resumed
+77112 arrival 51 ticks 118 outcome won 77112 matched full and resumed
+77113 arrival 17 ticks 32 outcome lost 77113 matched full and resumed
+77114 arrival 56 ticks 84 outcome won 77114 matched full and resumed
+77115 arrival 22 ticks 63 outcome lost 77115 matched full and resumed
+77116 arrival 61 ticks 115 outcome won 77116 matched full and resumed
+77117 arrival 27 ticks 93 outcome lost 77117 matched full and resumed
+77118 arrival 66 ticks 81 outcome won 77118 matched full and resumed
+77119 arrival 32 ticks 60 outcome lost 77119 matched full and resumed
+77120 arrival 71 ticks 111 outcome won 77120 matched full and resumed
+test move_the_game_and_resume_at_the_next_level_without_the_source ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.68s
