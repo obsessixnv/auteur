@@ -1,0 +1,66 @@
+test detail::tests::twenty_changes_to_distance_lens_resolution_and_identity ... ok
+test result: ok. 64 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.28s
+test model::gltf::rig::tests::weighted_vertices_cannot_request_static_lod ... ok
+test result: ok. 45 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.50s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.67s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.49s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.07s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+test detail::lod_needs_a_smaller_triangle_budget_and_a_bounded_pixel_count ... ok
+test detail::untextured_levels_need_no_tangents_and_have_no_effect_on_physics ... ok
+test detail::a_bad_lod_cannot_replace_the_world_or_hide_a_bad_source ... ok
+test detail::seeded_levels_keep_the_same_fitted_box_and_mirrored_tangent_frames ... ok
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.63s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+take
+target/night5-codex/regatta/take/film.mp4
+601 pictures, mean 29.3 ms and worst 380.0 ms each, budget 40 ms: within budget; drawn by NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04)
+ok tick 600 hash d86933212db03924
+again
+target/night5-codex/regatta/again/film.mp4
+601 pictures, mean 29.5 ms and worst 390.4 ms each, budget 40 ms: within budget; drawn by NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04)
+ok tick 600 hash d86933212db03924
+full
+target/night5-codex/regatta/full/film.mp4
+601 pictures, mean 37.1 ms and worst 561.2 ms each, budget 40 ms: within budget; drawn by NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04)
+ok tick 600 hash d86933212db03924
+sky
+target/night5-codex/regatta/sky/film.mp4
+601 pictures, mean 25.9 ms and worst 465.9 ms each, budget 40 ms: within budget; drawn by NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04)
+ok tick 600 hash 7822084a73b8e5be
+  601 target/night5-codex/regatta/take.hashes
+  601 target/night5-codex/regatta/again.hashes
+  601 target/night5-codex/regatta/full.hashes
+  601 target/night5-codex/regatta/run.hashes
+ 2404 total
+453cf492e3e366fbfce31d106bdccc1bd50773fb3d15891e014096f2e7dee493  target/night5-codex/regatta/take/film.mp4
+453cf492e3e366fbfce31d106bdccc1bd50773fb3d15891e014096f2e7dee493  target/night5-codex/regatta/again/film.mp4
+all 600 timed states and RGBA frames match the independent film
+all 600 timed states and RGBA frames match the independent film
+all 600 timed states and RGBA frames match the independent film
+all 600 timed states and RGBA frames match the independent film
+codec_name=h264
+width=1920
+height=1080
+duration=10.016667
+nb_frames=601
+44M	docs/milestones/night-5/films/regatta.mp4
+outside body 1 at 101997.17,747.83826
+NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04) fleet 156 original 2605824 setup 3.247 s
+600 frames 1920x1080 102.838 fps, mean 9.724 p50 9.527 p95 10.816 p99 13.234 max 15.471 ms, 0 over 1/60 s
+156 moving, 600 views, 600 images, 1289232 to 1417680 selected triangles, 12 bodies switched
+NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04) fleet 156 original 2605824 setup 2.522 s
+600 frames 1920x1080 104.227 fps, mean 9.594 p50 9.483 p95 10.556 p99 12.050 max 14.608 ms, 0 over 1/60 s
+156 moving, 600 views, 600 images, 1289232 to 1417680 selected triangles, 12 bodies switched
+NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04) fleet 156 original 2605824 setup 2.433 s
+600 frames 1920x1080 103.163 fps, mean 9.693 p50 9.482 p95 10.797 p99 13.128 max 15.701 ms, 0 over 1/60 s
+156 moving, 600 views, 600 images, 1289232 to 1417680 selected triangles, 12 bodies switched
+601 pictures, mean 35.4 ms and worst 636.7 ms each, budget 40 ms: within budget; drawn by NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04)
+target/night5-codex/regatta/lit/timeline.wav
+target/night5-codex/regatta/lit/film.mp4
+ok tick 600 hash d86933212db03924
+all 600 timed states and RGBA frames match the independent film
+all 600 timed states and RGBA frames match the independent film
+all 600 timed states and RGBA frames match the independent film

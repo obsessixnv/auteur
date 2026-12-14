@@ -7,7 +7,7 @@ real game on. The five missions build toward one ten-minute slice.
 | --- | --- | --- | --- | --- | --- |
 | A · A character the player steers | Passed | Failed | Not started | Not started | Not started |
 | B · Real assets through the gate | Passed | Waiting | Passed | Passed | Not started |
-| C · Looks, judged against a reference | Passed | Passed | Passed | Not started | Not started |
+| C · Looks, judged against a reference | Passed | Passed | Passed | Passed | Not started |
 | D · Story tools | Passed | Passed | Failed | Not started | Not started |
 | E · The slice and what surrounds it | Passed | Passed | Waiting | Not started | Not started |
 
@@ -980,3 +980,34 @@ count geometry the engine never drew or stop the timer at GPU
 submission. [0107](../decisions/0107-detail.md) sets the view,
 quality and timing checks ahead of the run. Provisional, chosen
 unattended. Omit the `lod` entry in a recipe to undo.
+
+**C4 passed.** [Watch the regatta](night-5/films/regatta.mp4) ·
+[Measurements and reproduction](night-5/regatta/README.md) ·
+[Command output](night-5/regatta/controls.txt).
+
+```text
+regatta course
+600 frames 1920x1080 133.813 fps, mean 7.473 p50 7.454 p95 7.910 p99 8.231 max 9.334 ms, 0 over 1/60 s
+156 moving, 600 views, 600 images, 1289232 to 1417680 selected triangles, 12 bodies switched
+20/20 views   3120/3120 crowns   minimum 77/81   worst channel 0.22989 at tick 375
+```
+
+Even the least detailed selection exceeds a million triangles before
+rasterization, excluding the village, water and peaks. Three 600-frame
+runs apiece in judge and PBR on the RTX 3060. Zero late frames.
+Slowest 9.884 and 15.701 ms respectively. The full-detail control
+also passed. Six runs and the control matched their independent
+films on 4,200/4,200 timed states and pictures. 601/601 repeated
+judge PNGs identical. Separate capture averaged 29.3–29.5 ms in judge
+and 35.4 ms in PBR. At the [worst view](night-5/regatta/judge.png)
+the distant braid sparkles at either detail. [PBR](night-5/regatta/lit.png)
+softens the stitching but mutes the peaks. The offscreen control
+failed as intended. 101 store and 64 render tests passed. No new
+dependency or generation job. No decision waiting.
+
+### D3 · Stay seated after the cue
+
+*The film cuts before the fall.* The [critic's check](night-5/round-3/critique/after.py)
+caught all 40 actors losing their seats. Require another 180 ticks
+of measured support after the same clip stops. Keep every earlier
+test, including the missing bench.

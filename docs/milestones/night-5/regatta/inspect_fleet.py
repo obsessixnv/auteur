@@ -3,14 +3,35 @@ from argparse import ArgumentParser
 from pathlib import Path
 from subprocess import check_output
 
-import numpy as np
-
 
 def read(folder, tick):
     name = folder / f"tick_{tick:06d}.png"
     data = check_output(["ffmpeg", "-v", "error", "-threads", "1", "-i", str(name),
                          "-threads", "1", "-pix_fmt", "rgb24", "-f", "rawvideo", "-"])
-    return np.frombuffer(data, np.uint8).reshape((1080, 1920, 3)).astype(np.int16)
+    assert len(data) == 1080 * 1920 * 3
+    return data
+
+
+def absolute_error(a, b):
+    # Work in rows. Equal spans need no per-pixel loop.
+    errors = [0, 0, 0]
+    count = 0
+    for start in range(0, len(a), 192):
+        left = a[start:start+192]
+        right = b[start:start+192]
+        if left == right:
+            continue
+        for i in range(0, len(left), 3):
+            if left[i:i+3] != right[i:i+3]:
+                count += 1
+                for c in range(3):
+                    errors[c] += abs(left[i+c] - right[i+c])
+    return [v / (1080 * 1920) for v in errors], count
+
+
+def visible(a, b, x, y):
+    at = (y * 1920 + x) * 3
+    return any(abs(a[k] - b[k]) >= 8 for k in range(at, at+3))
 
 
 def spots(path):
@@ -39,10 +60,8 @@ def inspect(root, samples):
     witnesses = []
     for tick, frame in samples.items():
         sky, fleet, full = [read(root / take, tick) for take in ["sky", "take", "full"]]
-        visible = np.abs(fleet - sky).max(axis=2) >= 8
-        delta = np.abs(fleet - full)
-        mae = delta.mean(axis=(0, 1))
-        assert np.all(mae > 0) and np.all(mae < 3), (tick, mae)
+        mae, changed = absolute_error(fleet, full)
+        assert all(0 < channel < 3 for channel in mae), (tick, mae)
         worst = max(worst, (float(max(mae)), tick))
         # Sample a 9x9 square centred in each envelope. Count only differences
         # of at least eight levels in at least one channel against the exact
@@ -50,13 +69,14 @@ def inspect(root, samples):
         counts = []
         for body, (x, y) in frame.items():
             assert 4 <= x < 1916 and 4 <= y < 1076
-            count = int(visible[y-4:y+5, x-4:x+5].sum())
+            count = sum(visible(fleet, sky, i, j)
+                        for j in range(y-4, y+5) for i in range(x-4, x+5))
             assert count >= 41, (tick, body, x, y, count)
             counts.append(count)
         witnesses.extend(counts)
         print(f"tick {tick:3}   {len(counts)} visible   weakest {min(counts):2}/81   "
               f"RGB MAE {mae[0]:.5f} {mae[1]:.5f} {mae[2]:.5f}   "
-              f"{np.any(delta != 0, axis=2).sum():6} pixels differ from full")
+              f"{changed:6} pixels differ from full")
     print(f"{len(samples)}/20 views   {len(witnesses)}/3120 crowns   minimum {min(witnesses)}/81"
           f"   worst channel {worst[0]:.5f} at tick {worst[1]}")
 

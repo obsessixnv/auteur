@@ -56,3 +56,12 @@ if "$RACE" "$D/offscreen" >"$L/outside" 2>&1; then
     exit 1
 fi
 grep 'outside body ' "$L/outside"
+
+for i in '' 2 3;do
+ "$RACE" "$D/course" --pbr|tee "$D/pbr$i.dat"| grep -vE '^(frame |spot )'
+done
+"$ENG" film "$D/course/fleet.world" --timeline "$D/course/tour.timeline" --ticks 600 --size 1920x1080 --render pbr --out "$D/lit" --hashes "$D/lit.hashes"| tail -3
+cmp "$D/lit.hashes" "$D/run.hashes"
+for i in '' 2 3;do
+ ffmpeg -v error -threads 4 -start_number 1 -i "$D/lit/tick_%06d.png" -frames:v 600 -pix_fmt rgba -f rawvideo - | "$RACE" --compare "$D/pbr$i.dat" "$D/lit.hashes"
+done
