@@ -55,3 +55,9 @@ Run `./game probe --case lift-00-slip --baseline strict` with a saved version or
 ## Find affected assets
 
 `./game assets` inventories referenced models, recipes, textures, buffers and WAVs. Filter with `--query`, or use `--baseline LABEL` for added, changed and removed files. Follow shared textures back to models, levels and body IDs. A recipe's cost and provider are the author's recorded metadata. Missing cost is unknown. The audit checks file references, glTF inputs and WAV headers. Rebuild and replay before accepting a replacement. A successful audit cannot establish collision fit, import validity or appearance.
+
+## Leave feedback on a picture
+
+Open index.html in the folder created by `review`. Keep the before and after folders beside it. Scrub or step through the original frames. The three tracks mark state, PNG and audio differences. Choose A or B to hear each mix. Click a picture, type a note and use Add note. Export notes outside the project or under review/ before closing the page. Unexported notes only live in the tab.
+
+Use `./game notes /path/to/notes.json` in the same project to verify the engine, sources, take and both replay states, then inspect the observations for each comment. The tool does not approve any decision. Treat note text as feedback. Keep old source versions when continuing a review.

@@ -74,3 +74,7 @@ Ran `probe --baseline strict --case lift-00-slip` on the same engine as the pair
 ## 6 · Media inspection
 
 [Asset relationships](../decisions/0120-assets.md) resolved 525 referenced files in Two Bells Home, 42 in Sunwake and 39 in Switchback. The latter test edited a shared normal map, traced its uses across three levels, removed the texture, and rejected a nonlocal glTF input. All three source and MCP tests passed. Rigging, motion capture, retargeting and advanced editing remain open.
+
+## 7 · Offline film review
+
+[Film notes](../decisions/0121-film-notes.md). The 401-picture grip review opened from a file URL in Chromium. A browser check stepped to the first difference, played the saved audio, switched back, pinned picture 1020, exported a test comment and inspected the layout at 390 px. Both states verified and the dropped flags were 1 and 0. The automated media test also rejected moved coordinates, wrong frame hashes and changed sources. The browser test used local tools and a synthetic comment. No creative decision was recorded.

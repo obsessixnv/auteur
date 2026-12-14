@@ -9,7 +9,7 @@ from . import evidence, toolkit
 from .assets import audit
 from .delivery import verify
 from .index import Index
-from .review import review
+from .review import read_notes, review
 from .probe import probe
 from .trace import trace
 from .takeover import takeover
@@ -159,6 +159,7 @@ def parser():
     hand.add_argument("--size",default="1280x720")
     hand.add_argument("--for",dest="duration",type=int)
     hand.add_argument("--audio",choices=["off","on"])
+    command("notes","Verify exported review notes against both replays").add_argument("file",type=Path)
     film = command("review","Render both versions around one picture, with separate soundtracks")
     film.add_argument("baseline")
     film.add_argument("out",type=Path)
@@ -214,6 +215,9 @@ def execute(args):
         print(json.dumps(result,indent=2))
         return 0 if result.get("passed",True) else 1
     game = Project(path)
+    if action=="notes":
+        print(json.dumps(read_notes(game,args.file),indent=2))
+        return
     if action=="verify-build":
         report = verify(game,args.runner,args.cases,args.resume)
         print(json.dumps(report,indent=2))

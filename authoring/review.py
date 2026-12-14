@@ -1,11 +1,13 @@
 """Render the same short interval on two revisions. Keep the uncompressed sound."""
 from pathlib import Path
+import json
 import shutil
 import subprocess
 import tempfile
 import wave
 
-from .evidence import differences, shared_case
+from .evidence import differences, frames, shared_case, timeline_cues
+from .trace import fingerprint
 from .project import ENGINE, Project, copy_source, destination, digest, inventory, require, version, write_json
 
 
@@ -13,7 +15,7 @@ def cut(game, case, folder, start, end, size):
     spec = game.cases[case]
     stage = spec.get("stage")
     args = ["--inputs",game.local(spec["inputs"]), "--from",str(start), "--ticks",str(end-start),
-            "--render","pbr", "--size",size, "--out",folder, "--hashes",folder/"hashes"]
+            "--render","pbr", "--size",size, "--out",folder, "--hashes",folder/"hashes","--trace",folder/"trace.tsv"]
     if stage:
         args += ["--levels", game.local(stage+".levels")]
     folder.mkdir()
@@ -29,7 +31,10 @@ def cut(game, case, folder, start, end, size):
                 and audio.getnframes()==800*len(states), "Audio length or format mismatch")
         pcm = audio.readframes(audio.getnframes())
         require(len(pcm)==3200*len(states),"Partial PCM")
-    return states, pcm
+    with (folder/"trace.tsv").open() as stream:
+        samples = list(frames(stream,timeline_cues(game,spec),start=start))
+    require([d["hash"] for d in samples]==list(states.values()),"Film trace does not match hashes")
+    return states, pcm, samples
 
 
 def side_by_side(folder, start):
@@ -61,8 +66,8 @@ def review(game, baseline, case, out, at, radius, size):
             copy_source(source.root,dest)
             require(inventory(dest)==expected, "Source changed while making the review")
             return cut(Project(dest),case,folder/part,start,end,size)
-        left, a = render("before",previous,files)
-        right, b = render("after",game,current)
+        left, a, earlier = render("before",previous,files)
+        right, b, later = render("after",game,current)
         changed = [t for t in left if left[t]!=right[t]]
         images = []
         for t in left:
@@ -83,5 +88,76 @@ def review(game, baseline, case, out, at, radius, size):
                       movie=movie,left="before",right="after",audio_tracks=["before","after"])
         require(inventory(game.root)==current and inventory(previous.root)==files and digest(ENGINE)==binary,
                 "Source or engine changed while rendering")
+        result.update(page="index.html", source=fingerprint(current), previous=fingerprint(files))
         write_json(folder/"review.json",result)
+        page(folder,game.data["title"],result,earlier,later,set(images),a,b)
     return result
+
+def page(folder, title, result, earlier, later, images, a, b):
+    # The browser can open the report via file:// offline. Do not fetch
+    # project files or allow source text to escape the JSON script element.
+    samples = []
+    for i,(l,r) in enumerate(zip(earlier,later,strict=True)):
+        start = i*3200
+        fields = differences(l["values"],r["values"])
+        def side(row):
+            return dict(level=row["level"], local=row["local"], event=row["event"],
+                        outcome=row.get("outcome"), hash=row["hash"], raw=row["raw"],
+                        sounds=[c["name"] for c in row["sounds"]])
+        samples.append(dict(tick=l["tick"], before=side(l), after=side(r),
+                            state=l["hash"]!=r["hash"], image=l["tick"] in images,
+                            audio=a[start:start+3200]!=b[start:start+3200],
+                            differences=len(fields),
+                            values=[[k,l["values"].get(k),r["values"].get(k)] for k in fields[:16]]))
+    template = Path(__file__).with_name("review.html").read_text()
+    payload = json.dumps(dict(title=title,review=result,samples=samples),separators=(",",":"))
+    (folder/"index.html").write_text(template.replace("__REVIEW_DATA__",payload.replace("<","\\u003c")))
+
+
+def read_notes(game, path):
+    """Match exported comments to source revisions and both recorded states."""
+    from .project import read
+    from .trace import recorded
+    data = read(path)
+    require(data["format"]==1 and isinstance(data["notes"],list) and data["notes"],
+            "Expected exported Auteur notes")
+    case, baseline = data["case"],data["baseline"]
+    require(isinstance(baseline,str) and baseline and case in game.cases, "Unknown review case or baseline")
+    require(digest(ENGINE)==data["engine"] and fingerprint(inventory(game.root))==data["source"],
+            "Review does not match the current engine or working files")
+    previous, files = version(game.root,baseline)
+    spec = shared_case(previous,files,game,case,baseline)
+    require(data["previous"]==fingerprint(files) and data["input_sha256"]==files[spec["inputs"]],
+            "Review does not match the saved version or take")
+    ticks = set()
+    for note in data["notes"]:
+        tick = note["picture"]
+        require(type(tick) is int and 0<=tick<=spec["ticks"] and isinstance(note["text"],str)
+                and 0<len(note["text"].strip())<=2000, "Invalid note or picture")
+        pin = note.get("point")
+        if pin is not None:
+            require(pin["side"] in ("before","after") and pin["tick"]==tick
+                    and all(type(pin[k]) in (float,int) and 0<=pin[k]<=1 for k in ("x","y")),
+                    "Invalid image coordinates")
+        ticks.add(tick)
+    def samples(label):
+        with recorded(game,case,label) as (source,stream,info):
+            stamp = info["stamp"]
+            require(stamp["source"]==data["previous" if label else "source"] and
+                    stamp["engine"]==data["engine"],"Review revision changed")
+            return {r["tick"]:r for r in frames(stream,timeline_cues(source,spec)) if r["tick"] in ticks}
+    before, after = samples(baseline),samples(None)
+    notes = []
+    for note in data["notes"]:
+        t = note["picture"]
+        left,right = before[t],after[t]
+        require(left["hash"]==note["before"] and right["hash"]==note["after"],
+                f"Recorded state differs at picture {t}")
+        a,b = left["values"],right["values"]
+        diff = differences(a,b)
+        notes.append(dict(picture=t,text=note["text"],point=note.get("point"),
+                          input_tick=t-1 if t else None,raw=right["raw"],
+                          levels=[left["level"],right["level"]],
+                          sounds=[left["sounds"],right["sounds"]],
+                          values={k:[a.get(k),b.get(k)] for k in diff[:16]},differences=len(diff)))
+    return dict(case=case,baseline=baseline,states_verified=True,notes=notes)

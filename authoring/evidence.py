@@ -37,11 +37,11 @@ def timeline_cues(game, spec):
     return tracks
 
 
-def frames(stream, timeline):
+def frames(stream, timeline, start=0):
     stream.seek(0)
     header = stream.readline().rstrip("\r\n").split("\t")
     require("raw" in header and "event" in header, "Expected a campaign trace")
-    for picture, line in enumerate(stream):
+    for picture, line in enumerate(stream,start):
         d = dict(zip(header,line.rstrip("\r\n").split("\t"),strict=True))
         require(int(d["tick"])==picture, "Non-contiguous trace")
         d["tick"], d["local"] = picture, int(d["local"])
