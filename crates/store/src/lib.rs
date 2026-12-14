@@ -16,6 +16,7 @@ mod diff;
 mod drive;
 mod format;
 pub mod model;
+pub mod package;
 pub mod skin;
 pub mod sound;
 mod strings;

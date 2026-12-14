@@ -18,6 +18,7 @@ pub fn bytes(base: &Path, name: &Path, limit: u64) -> Result<Vec<u8>> {
         )
         .into());
     }
+    crate::package::asset(base, name)?;
     let dir = if base.as_os_str().is_empty() {
         Path::new(".")
     } else {

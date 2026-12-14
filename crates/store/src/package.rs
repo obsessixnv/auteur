@@ -1,0 +1,129 @@
+//! Files needed to open one packaged world. Collect the reads made by
+//! the normal importer, so embedded resources, shared textures and new
+//! asset formats have exactly the same meaning at build and play time.
+use kernel::Result;
+use std::{
+    cell::RefCell,
+    collections::BTreeSet,
+    fs,
+    io::ErrorKind,
+    path::{Component, Path, PathBuf},
+};
+
+// Loading a world is synchronous. Scope the collector to that one load,
+// even on failure. Other threads can load or package worlds independently.
+thread_local! {
+    static IMPORT: RefCell<Option<Inventory>> = const { RefCell::new(None) };
+}
+
+struct Scope;
+impl Drop for Scope {
+    fn drop(&mut self) {
+        IMPORT.take();
+    }
+}
+
+struct Inventory {
+    root: PathBuf,
+    names: BTreeSet<PathBuf>,
+}
+
+fn linked(meta: &fs::Metadata) -> bool {
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::MetadataExt;
+        // Reject junctions and other reparse points as well as symlinks.
+        meta.file_attributes() & 0x400 != 0
+    }
+    #[cfg(not(windows))]
+    meta.is_symlink()
+}
+
+impl Inventory {
+    fn add(&mut self, name: &Path, optional: bool) -> Result<()> {
+        let mut relative = PathBuf::new();
+        let mut parts = name.components().peekable();
+        while let Some(part) = parts.next() {
+            if part == Component::CurDir {
+                continue;
+            }
+            let Component::Normal(word) = part else {
+                return Err(
+                    format!("expected a local package path, got {}", name.display()).into(),
+                );
+            };
+            let word = word.to_str().ok_or("package paths must be UTF-8")?;
+            if word.contains([':', '\\']) || word.chars().any(char::is_control) {
+                return Err(format!("invalid package path {}", name.display()).into());
+            }
+            relative.push(word);
+            let path = self.root.join(&relative);
+            let last = parts.peek().is_none();
+            let meta = match fs::symlink_metadata(&path) {
+                Ok(m) => m,
+                Err(e) if last && optional && e.kind() == ErrorKind::NotFound => return Ok(()),
+                Err(e) => return Err(format!("cannot package {}: {e}", path.display()).into()),
+            };
+            if linked(&meta) {
+                return Err(format!("package path {} crosses a link", path.display()).into());
+            }
+            if (last && !meta.is_file()) || (!last && !meta.is_dir()) {
+                return Err(format!("expected a regular file at {}", name.display()).into());
+            }
+        }
+        if relative.as_os_str().is_empty() {
+            return Err("empty package path".into());
+        }
+        self.names.insert(relative);
+        Ok(())
+    }
+}
+
+pub(crate) fn asset(dir: &Path, name: &Path) -> Result<()> {
+    IMPORT.with_borrow_mut(|current| {
+        if let Some(list) = current {
+            if dir != list.root {
+                return Err("asset base changed during package import".into());
+            }
+            list.add(name, false)?;
+        }
+        Ok(())
+    })
+}
+
+/// Validate a world and return its sorted, unique files relative to its
+/// parent directory. Includes the source and its director file if present.
+/// The caller supplies any separate input, dialogue and timeline files.
+pub fn files(path: &Path) -> Result<Vec<PathBuf>> {
+    if path.extension().is_none_or(|ext| ext != "world") {
+        return Err("a game build needs a .world file".into());
+    }
+    let mut list = Inventory {
+        root: path.parent().ok_or("missing world directory")?.to_owned(),
+        names: BTreeSet::new(),
+    };
+    let name = Path::new(path.file_name().ok_or("missing world filename")?);
+    list.add(name, false)?;
+    list.add(&crate::director_path(name), true)?;
+    if IMPORT.with_borrow(Option::is_some) {
+        return Err("nested package import".into());
+    }
+    IMPORT.set(Some(list));
+    let _scope = Scope;
+    let world = crate::load(path)?;
+    // Windows splits backslashes into components. A Linux player would
+    // instead read them literally in the original, unchanged world file.
+    // Only check authored names. Derived buffer paths use native separators.
+    let sources = world
+        .sounds
+        .values()
+        .map(|s| &s.file)
+        .chain(world.models.values().map(|m| &m.file))
+        .chain(world.rigs.values().map(|r| &r.mesh.file));
+    for name in sources {
+        if name.contains('\\') {
+            return Err(format!("invalid package path {name}, use / between folders").into());
+        }
+    }
+    Ok(IMPORT.take().unwrap().names.into_iter().collect())
+}
