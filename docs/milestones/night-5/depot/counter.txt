@@ -1,0 +1,12 @@
+600 pictures, mean 28.3 ms and worst 8195.4 ms each, budget 40 ms: within budget; drawn by NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04)
+target/night5-codex/depot/evidence/test/film.mp4
+ok tick 599 hash aa5593d4fea8dd30
+600 pictures, mean 19.3 ms and worst 1194.9 ms each, budget 40 ms: within budget; drawn by NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04)
+target/night5-codex/depot/evidence/test-empty/film.mp4
+ok tick 599 hash a4771eff5fc590b2
+look 2b59600f7ff69c91 frames 600 references 1 measured 84.45 worst tick 229 score 77.95
+measurements only, compare the pictures and add --review
+target/night5-codex/depot/evidence/look/report.md
+look fa93066860ee3484 frames 600 references 1 measured 83.93 worst tick 229 score 79.36
+measurements only, compare the pictures and add --review
+target/night5-codex/depot/evidence/empty-look/report.md

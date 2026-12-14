@@ -6,7 +6,7 @@ real game on. The five missions build toward one ten-minute slice.
 | Mission | 1 | 2 | 3 | 4 | 5 |
 | --- | --- | --- | --- | --- | --- |
 | A · A character the player steers | Passed | Failed | Not started | Not started | Not started |
-| B · Real assets through the gate | Passed | Waiting | Passed | Not started | Not started |
+| B · Real assets through the gate | Passed | Waiting | Passed | Passed | Not started |
 | C · Looks, judged against a reference | Passed | Passed | Passed | Not started | Not started |
 | D · Story tools | Passed | Passed | Failed | Not started | Not started |
 | E · The slice and what surrounds it | Passed | Passed | Waiting | Not started | Not started |
@@ -947,8 +947,27 @@ dependencies or director action.
 
 ### B4 · Lost property
 
-Building 30 separate objects for one mountain station from a
+**Passed.** Built 30 separate objects for one mountain station from a
 [shared brief](../../scenes/look/depot/brief/look.md). The first
-generation job is for surface colour. The engine will use the saved
+generation job is for surface colour. The engine uses the saved
 image locally. [0106](../decisions/0106-depot.md) is provisional,
 chosen unattended. Omit the depot and its models to undo.
+
+[Film](night-5/films/depot.mp4) · [Measurements and written assessment](night-5/depot/README.md)
+· [Ready-to-use kit](../../scenes/look/depot/README.md).
+`bash docs/milestones/night-5/depot/verify.sh target/repeat-counter`
+reported `30/30 held, 5430 matching states, 1830 supported ticks`.
+All 30 distinct shapes and six surfaces rebuilt identically from
+local recipes. Both 600-frame comparison films reproduced byte for
+byte. The 30-second catalogue matched all 1,800 headless states
+and averaged 31.6 ms per captured picture after including a slow
+6.36 s first frame. Measured 83.77, combined 82.64 out of 100
+against the agent proposal.
+
+*Could the background earn that score alone?* The empty set
+scored 83.93 against 84.45 with the objects in 600 additional
+pictures. Require a visible difference for each item in 20 seeded
+views. All 600 held, minimum 6.2396% of pixels, including shadows.
+Inspect the false lens highlights and the fabric weave on the cheese.
+No director approval implied. One job of 40, no new dependency.
+B2 still awaits a connected 3D service.

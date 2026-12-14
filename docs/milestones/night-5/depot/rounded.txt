@@ -1,0 +1,6 @@
+rucksack FAIL step hash mismatch at 29
+snowshoe FAIL step hash mismatch at 30
+rope FAIL step hash mismatch at 23
+binoculars FAIL step hash mismatch at 23
+telephone FAIL step hash mismatch at 20
+25/30 held, 4525 matching states, 1525 supported ticks
