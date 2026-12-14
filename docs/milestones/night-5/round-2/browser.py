@@ -103,6 +103,7 @@ def main():
     parser.add_argument("trials", type=Path)
     parser.add_argument("out", type=Path)
     parser.add_argument("--template", type=Path, help="preview a new template with the original embedded evidence")
+    parser.add_argument("--dialogue", action="store_true", help="choose the review run with the dialogue active")
     args = parser.parse_args()
     root = args.out.resolve()
     if not root.is_relative_to(Path("target").resolve()):
@@ -112,7 +113,13 @@ def main():
         (root/folder).mkdir(mode=0o700)
     cases = []
     for seed in range(81981,82001):
-        page, = (args.trials/str(seed)/"target/reviews").glob("*.html")
+        pages = (args.trials/str(seed)/"target/reviews").glob("*.html")
+        if args.dialogue:
+            def active(page):
+                facts=json.loads(page.read_bytes().split(b"const DATA = ",1)[1].split(b";\n",1)[0])
+                return all(side["hash"]==facts["notes"][0]["hash"] for side in facts["sides"])
+            pages=filter(active,pages)
+        page, = pages
         raw = page.read_bytes()
         if args.template:
             data_raw = raw.split(b"const DATA = ",1)[1].split(b";\n",1)[0]

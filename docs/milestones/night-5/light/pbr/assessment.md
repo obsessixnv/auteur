@@ -1,18 +1,17 @@
-for a0a72699491015dc
+for 7454df5f42bb92ac
 rating 8
 
-I can read CIMA ALTA as the coach leaves the trees and the little
-1912 crest when the car fills the frame. The pale ball of light
-moving over the curved panes, cold blue edge of the snow and warm
-line along the handrails sell the miniature. At the end I can pick
-out seams in the metal and look down the track into the gorge.
-The forest falls away in stages and the wheels sit in convincing
-shadow just above the rail.
+The first glance sells a little alpine railway. The three red steps
+of the car stand clear of blue ice and dark pines even at half size.
+By frame 158 I can read the name and, at full size, 1912 under the
+mountain. The small lettering is softer now. The thin brass handles,
+joints between the planks and gold wheel hubs make it feel built by
+hand. On the way out the roof seams come into view and the far ridge
+stays almost still as the nearest pole crosses it.
 
-Frame 158 loses points against the palette. The snow is grey-blue
-and even the gold is quite dull. The camera gives up some of the
-bright morning in the brief, especially on the wall behind the car.
-I prefer the separation it buys here. The wheel spokes get lost
-in the dark undercarriage. The thin cables still crawl at a distance.
-The panes give away the trick. They mirror the sky without a passing
-tree or a person inside.
+Frame 158 is also the weakest colour match. The grey on the snow
+and muted brass look like an overcast morning. The wheel spokes
+nearly disappear in shadow, the panes give no hint of an interior
+and the pin-straight clouds high on the left look painted on the sky.
+I would keep the carriage and the depth of the gorge. I would try
+more light along the wheels and a moving reflection of the trees.

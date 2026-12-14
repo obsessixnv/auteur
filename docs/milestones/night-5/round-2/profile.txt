@@ -1,0 +1,44 @@
+simulation 360 ticks low 304.0 median 313.2 high 321.3 ticks/s hash a781e8063d6f3aa8
+bodies 1776 measured systems 18
+system script/rules 2756.8850 us/tick
+system avian/collider_tree/update 227.7016 us/tick
+system avian/collider_tree/optimize 90.5574 us/tick
+system avian/collision/broad_phase 30.8980 us/tick
+system avian/solver/swept_ccd 1.2651 us/tick
+system avian/solver/integrate_velocities 1.0751 us/tick
+system avian/collision/update_contacts 1.0315 us/tick
+system avian/solver/prepare_constraints 0.7214 us/tick
+system avian/solver/solve_constraints 0.6785 us/tick
+system avian/solver/warm_start 0.4884 us/tick
+system avian/solver/relax_velocities 0.4659 us/tick
+system avian/solver/update_velocity_increments 0.4228 us/tick
+system avian/solver/finalize 0.2918 us/tick
+system avian/solver/integrate_positions 0.2359 us/tick
+system avian/spatial_query/update_shape_casters 0.1646 us/tick
+system avian/spatial_query/update_ray_casters 0.1485 us/tick
+system avian/solver/apply_restitution 0.1481 us/tick
+system avian/solver/store_impulses 0.1423 us/tick
+render 120 frames mean 15.160 p95 17.035 ms 1920x1080 NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04)
+profile replays agree at tick 360
+simulation 360 ticks low 258.3 median 264.7 high 272.9 ticks/s hash a781e8063d6f3aa8
+bodies 1776 measured systems 18
+system script/rules 2642.5124 us/tick
+system avian/collider_tree/update 217.1308 us/tick
+system avian/collider_tree/optimize 85.5948 us/tick
+system avian/collision/broad_phase 30.1149 us/tick
+system avian/solver/swept_ccd 1.3474 us/tick
+system avian/collision/update_contacts 1.1200 us/tick
+system avian/solver/integrate_velocities 1.0630 us/tick
+system avian/solver/prepare_constraints 0.7420 us/tick
+system avian/solver/update_velocity_increments 0.5463 us/tick
+system avian/solver/solve_constraints 0.5115 us/tick
+system avian/solver/relax_velocities 0.4632 us/tick
+system avian/solver/warm_start 0.4495 us/tick
+system avian/solver/finalize 0.3120 us/tick
+system avian/solver/integrate_positions 0.2410 us/tick
+system avian/solver/store_impulses 0.1721 us/tick
+system avian/spatial_query/update_shape_casters 0.1525 us/tick
+system avian/solver/apply_restitution 0.1318 us/tick
+system avian/spatial_query/update_ray_casters 0.1207 us/tick
+render 120 frames mean 9.475 p95 13.678 ms 1920x1080 NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04)
+profile replays agree at tick 360

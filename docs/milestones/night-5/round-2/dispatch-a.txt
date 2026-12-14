@@ -1,0 +1,75 @@
+target/pasture.v8uUpRVH
+sound 1 breeze ambience 480
+sound 1 bell
+sound 232 bell at 8000 3000 8000 820
+sound 673 latch
+sound 832 latch at 5641 869 4800 1000
+sound 846 latch at 5636 871 4800 1000
+sound 860 chord
+outcome pasture 0
+sound 1 breeze ambience 480
+sound 1 bell
+sound 232 bell at 8000 3000 8000 820
+sound 673 latch
+sound 832 latch at 5641 869 4800 1000
+sound 846 latch at 5636 871 4800 1000
+sound 860 chord
+outcome pasture 0
+target/pasture.v8uUpRVH/dispatch/timeline.wav
+target/pasture.v8uUpRVH/dispatch/film.mp4
+961 pictures, mean 68.3 ms and worst 2876.6 ms each, budget 40 ms: OVER BUDGET; drawn by NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04)
+ok tick 960 hash b22e8a5b7e7b7c59
+dispatch 961 matching ticks and events
+[STREAM]
+codec_name=h264
+width=1280
+height=720
+avg_frame_rate=60/1
+duration=16.016667
+nb_frames=961
+[/STREAM]
+[STREAM]
+codec_name=aac
+channels=2
+avg_frame_rate=0/0
+duration=16.016667
+nb_frames=752
+[/STREAM]
+6539642e1614fd1d92b356552b13e3a788b562177b301926c8eb3c63cfff73b0  target/pasture.v8uUpRVH/dispatch/film.mp4
+1f2ca391c76640302471190f60c40d5dfed31106c7f245b3346ae60daf4238f5  target/pasture.v8uUpRVH/dispatch/timeline.wav
+58fa82e56e7b7a2fcc187aa89de48c7188d977824b258fe2d9ddb53730f71926  target/pasture.v8uUpRVH/dispatch.hashes
+93aa9c0acdf6e960b641f85c5148f7357724ade6f71b26d9f9bca81567f50b56  target/pasture.v8uUpRVH/dispatch.tsv
+sound 1 breeze ambience 480
+sound 1 bell
+sound 232 bell at 8000 3000 8000 820
+sound 673 latch
+sound 832 latch at 5641 869 4800 1000
+sound 846 latch at 5636 871 4800 1000
+sound 860 chord
+outcome pasture 0
+target/pasture.v8uUpRVH/cs/timeline.wav
+target/pasture.v8uUpRVH/cs/film.mp4
+961 pictures, mean 98.2 ms and worst 4396.0 ms each, budget 40 ms: OVER BUDGET; drawn by NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04)
+ok tick 960 hash b22e8a5b7e7b7c59
+cs 961 matching ticks and events
+[STREAM]
+codec_name=h264
+width=1280
+height=720
+avg_frame_rate=60/1
+duration=16.016667
+nb_frames=961
+[/STREAM]
+[STREAM]
+codec_name=aac
+channels=2
+avg_frame_rate=0/0
+duration=16.016667
+nb_frames=752
+[/STREAM]
+02af004a75669152f1e1a6f31577e316eee567ffc8add410caa8288b0b81c0a1  target/pasture.v8uUpRVH/cs/film.mp4
+1f2ca391c76640302471190f60c40d5dfed31106c7f245b3346ae60daf4238f5  target/pasture.v8uUpRVH/cs/timeline.wav
+58fa82e56e7b7a2fcc187aa89de48c7188d977824b258fe2d9ddb53730f71926  target/pasture.v8uUpRVH/cs.hashes
+93aa9c0acdf6e960b641f85c5148f7357724ade6f71b26d9f9bca81567f50b56  target/pasture.v8uUpRVH/cs.tsv
+same soundtrack
+631 different panels and 330 identical frames elsewhere

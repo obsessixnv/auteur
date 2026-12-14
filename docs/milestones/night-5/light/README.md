@@ -9,7 +9,7 @@ written before filming. The director has yet to supply a reference.
 | [Physical lighting](../films/cima-alta.mp4) | [Original judge lighting](../films/cima-alta-judge.mp4) |
 | --- | --- |
 | [![Physical lighting, tick 158](pbr/preview.png)](../films/cima-alta.mp4) | [![Judge lighting, tick 158](judge/preview.png)](../films/cima-alta-judge.mp4) |
-| [Measured 75.05, written 8/10, combined 76.54](pbr/report.md) | [Measured 77.17, written 6/10, combined 72.02](judge/report.md) |
+| [Measured 74.94, written 8/10, combined 76.46](pbr/report.md) | [Measured 77.17, written 6/10, combined 72.02](judge/report.md) |
 
 The old light gets closer to the bright paint chips. I prefer the new
 image because the fog and softer edges hold the mountains behind the
@@ -68,6 +68,22 @@ pictures, the entire state trace and the encoded movie.
   `360 a781e8063d6f3aa8`. [PBR digest](pbr/look.txt) and
   [judge digest](judge/look.txt) include the video stream details.
 
+## Moving paint after review
+
+A small camera shift made the signs flicker. [Compare the pairs](../round-2/maps/README.md).
+A one-eighth pixel movement changed 1,186 of 319,402 pixels on the
+two boards by at least 40 levels. With the new default filtering it
+changed zero by that much. Every sign still had to resemble the
+original and retain strong contrast. All 144 passed, with all 48
+deliberately blurred titles rejected. The [material and light tests](../round-2/materials.txt)
+held again on 40 flasks and 120 changes of lighting.
+
+The films and assessment above now show the repair. The original
+agent score against this brief was 76.54. The slight drop to 76.46
+buys steadier lettering. The palette remains the largest difference
+from the brief. The judge movie stayed identical. All 361 states in
+each take still matched the original headless trace.
+
 ## Cost on the RTX 3060
 
 [Profile](profile.txt) draws 120 evenly spaced frames after warm-up.
@@ -80,6 +96,19 @@ runs exceed the existing 40 ms per picture budget.**
 | --- | ---: | ---: | ---: | ---: |
 | Physical | 10.633 ms | 11.967 ms | 100.6 and 119.5 ms | 1,649.5 ms |
 | Judge | 7.847 ms | 8.504 ms | 106.1 and 117.5 ms | 990.4 ms |
+
+The table above records the first version. During the repeat,
+CPU compilation overlapped the [profile](../round-2/profile.txt)
+and other film captures overlapped the [film measurements](../round-2/crossing.txt).
+A process stopped during a second judge take, after picture 287.
+The complete replacement matched all 361 frames and the encoded
+movie. All four completed films still exceeded 40 ms per picture.
+The two tables cannot isolate a change in performance due to filtering.
+
+| Mode after review | Mean draw | p95 draw | Film means | Slowest film picture |
+| --- | ---: | ---: | ---: | ---: |
+| Physical | 15.160 ms | 17.035 ms | 102.3 and 155.6 ms | 2,573.7 ms |
+| Judge | 9.475 ms | 13.678 ms | 148.5 and 143.7 ms | 4,070.7 ms |
 
 This shot has 583,896 triangles before culling. C4 needs a million
 triangles and its own timing run.

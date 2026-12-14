@@ -7,9 +7,9 @@ real game on. The five missions build toward one ten-minute slice.
 | --- | --- | --- | --- | --- | --- |
 | A · A character the player steers | Passed | Failed | Not started | Not started | Not started |
 | B · Real assets through the gate | Passed | Waiting | Not started | Not started | Not started |
-| C · Looks, judged against a reference | Passed | Reopened | Not started | Not started | Not started |
-| D · Story tools | Passed | Reopened | Not started | Not started | Not started |
-| E · The slice and what surrounds it | Passed | Reopened | Not started | Not started | Not started |
+| C · Looks, judged against a reference | Passed | Passed | Not started | Not started | Not started |
+| D · Story tools | Passed | Passed | Not started | Not started | Not started |
+| E · The slice and what surrounds it | Passed | Passed | Not started | Not started | Not started |
 
 Started on 13 December 2026 at 22:18 Europe/Prague on `night/5`, from
 `main` at `1676d37`. Work stops at 10:00 on 14 December.
@@ -416,3 +416,93 @@ seed 50110. No failing test had been reported. This run is incomplete.
 | E2 | The editor can disappear but still save. A damaged note can block other games. | [Invisible editing](night-5/round-2/hidden.txt) in both modes. [20 single-byte changes](night-5/round-2/other.txt) blocked a different game. |
 | D2 and E2 | Review cannot reproduce a rule reading the current conversation. | A rule reading `dialogue_node` worked in play and failed before notes could be shown in review. |
 | E2 | A script can pass with the wrong zoom in a real browser. | [9 of 40 missed 2×](night-5/round-2/zoom-before.txt) due to scrollbar width. [All 40 layouts](night-5/round-2/zoom-after.txt) held after reserving the space. The isolated browser loaded local files and no profile from a user. |
+
+### Round 2 repairs
+
+**C2 passed on repeat.** *A stationary picture can hide lettering
+that flickers in motion. Could an empty sign pass?* On 24 camera
+shifts, the default filtered maps took the count of pixels swinging
+40 luma levels from 1,186 to 0 across 319,402 samples. [All 144
+signs](night-5/round-2/maps/README.md) retained contrast and resembled
+the source artwork. All 48 blurred controls failed. [All six
+lighting checks](night-5/round-2/materials.txt) held 20/20 again.
+
+[Updated carriage film](night-5/films/cima-alta.mp4) · [Paired frames,
+costs and comparison](night-5/light/README.md). My score against
+the written proposal went from 76.54 to 76.46. No director score
+changed. The second judge take stopped at picture 287 with signal
+143. Its replacement matched all 361 frames and the original movie.
+Both physical takes also matched each other. [All four full
+captures](night-5/round-2/crossing.txt) exceeded 40 ms per picture
+under shared load. [Draw and readback](night-5/round-2/profile.txt)
+overlapped compilation.
+
+```text
+render 120 frames mean 15.160 p95 17.035 ms 1920x1080 NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04)
+profile replays agree at tick 360
+look 7454df5f42bb92ac frames 361 references 1 measured 74.94 worst frame 158 score 71.30
+```
+
+[0098](../decisions/0098-light.md), provisional, chosen unattended.
+Set glTF minFilter to 9729 for the old sampling or omit
+`--render pbr` to return to judge lighting.
+
+**D2 passed on repeat.** *Can I see the choice, follow the directions
+and get the same game the agent saw?* The [separate interface
+camera](night-5/round-2/overlay.md) kept the question and both hit
+rows intact over all 66 views in each light. [The two translations](night-5/round-2/panels.txt)
+held on 20/20 scenes. [Cart inputs](night-5/round-2/steering.txt)
+matched 240/240 expected results on both routes, including letting
+go and trying again. [All 80 endings](night-5/round-2/routes.txt)
+held. The [English](night-5/films/pasture.mp4) and [Czech](night-5/films/pasture-cs.mp4)
+films now tell both porters when to release and steer.
+[Both takes](night-5/round-2/takes.txt) matched all 1,922 pictures,
+the stereo tracks, hashes, traces and encoded movies.
+
+```text
+20 of 20 held. 265 state rows.
+631 different panels and 330 identical frames elsewhere
+dispatch 961/961 matching PNGs 0f5391b6e754f04bc15fa4c94fcde634960b568de7658bc86e48025a3441ba8e
+cs 961/961 matching PNGs a690e1e2f0ea7ee0acb055675f8571c466f8ae1de94173c250d545b713f6919c
+```
+
+*Could an invalid answer change the eventual verdict?* With
+[the same graph in live, MCP and review](night-5/round-2/agent-dialogue/README.md),
+20 games matched 242 states and 242 comparison pairs per interface.
+All 160 failed commands restored the previous state. A further
+attack exposed 40/40 early verdicts after a fork at tick zero
+even with identical snapshot bytes. Preserve the last disturbance
+in memory alongside the replay. On repeat, all 40 refused the
+early verdict and measured tick 31. [Five command tests passed](night-5/round-2/commands.txt).
+The extra copy grows with replay history. Agent comparisons still
+use the first view. Use film for timeline direction.
+
+[0099](../decisions/0099-dialogue.md), provisional, chosen unattended.
+Remove the optional conversation, restore the original prompts and
+world-space interface, and replace local checkpoints with snapshots
+to undo.
+
+**E2 passed on repeat.** *Can a wall, corrupt observation or narrow
+browser stop me reviewing a note?* [All 132 pauses](night-5/round-2/overlay.md)
+showed the edit. The [20 damaged manifests](night-5/round-2/notes/isolation.txt)
+still failed with the correct note ID. Other games stayed readable.
+[Twenty more real windows](night-5/round-2/joint.txt) ran a rule
+reading the dialogue cursor. Both comparison films matched the
+first note's state and picture at its tick. [The isolated local
+browser](night-5/round-2/browser.txt) loaded, enlarged and checked
+both pictures across all 40 layouts.
+
+```text
+20 games 492 replay rows, 467 window rows, 153 restored rows, 40 distinct pictures, 20 cancellations
+20 pages, 40 layouts, 80 notes. No decisions.
+68 different pictures at tick 100, clean frame matches the film
+```
+
+[Updated typing film](night-5/films/director-note.mp4) · [Commands
+and limitations](night-5/notes/README.md). Scripted rehearsals only.
+[0100](../decisions/0100-play-notes.md), provisional, chosen unattended.
+Undo by removing the optional editor, world hint, read commands
+and page section. The layout test uses the machine's existing
+Chrome and bubblewrap with a disposable profile and no network.
+No new dependencies, generation jobs or director action in these
+repairs. The full workspace repeat is pending.

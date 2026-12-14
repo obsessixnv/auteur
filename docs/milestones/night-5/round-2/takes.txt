@@ -1,0 +1,12 @@
+.hashes both takes, both languages and headless 58fa82e56e7b7a2fcc187aa89de48c7188d977824b258fe2d9ddb53730f71926
+.tsv both takes, both languages and headless 93aa9c0acdf6e960b641f85c5148f7357724ade6f71b26d9f9bca81567f50b56
+dispatch/film.mp4 6539642e1614fd1d92b356552b13e3a788b562177b301926c8eb3c63cfff73b0
+dispatch/timeline.wav 1f2ca391c76640302471190f60c40d5dfed31106c7f245b3346ae60daf4238f5
+dispatch 961/961 matching PNGs 0f5391b6e754f04bc15fa4c94fcde634960b568de7658bc86e48025a3441ba8e
+cs/film.mp4 02af004a75669152f1e1a6f31577e316eee567ffc8add410caa8288b0b81c0a1
+cs/timeline.wav 1f2ca391c76640302471190f60c40d5dfed31106c7f245b3346ae60daf4238f5
+cs 961/961 matching PNGs a690e1e2f0ea7ee0acb055675f8571c466f8ae1de94173c250d545b713f6919c
+pasture passed decode
+pasture-cs passed decode
+cima-alta passed decode
+director-note passed decode

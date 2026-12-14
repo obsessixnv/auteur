@@ -82,15 +82,44 @@ produced 180 distinct variant maps from 20 other names and numbers.
   recorded the complete input, including the prefix. Replaying in
   English reproduced 6,240/6,240 visible state and input rows and
   all 20 outcomes. The complete replays covered 14,570 rows.
-- [Full film checks](film.txt) compared 961 pictures in each language.
+- [First film checks](film.txt) compared 961 pictures in each language.
   Only the 631 with visible dialogue differed. Stereo WAV bytes,
   game states and event traces matched exactly. The same film
   overran the 40 ms proof budget at 43.4 and 55.4 ms per picture
   during concurrent window and graphics tests. These are capture
   costs. The 16-second movies play at 60 frames per second.
-  [A repeat with the final binary](repeat.txt) reproduced both MP4s,
+  [A repeat before review](repeat.txt) reproduced both MP4s,
   traces and soundtracks byte for byte. It took 44.6 and 51.6 ms
   per proof picture. Both still exceeded budget.
+
+## What the critic broke
+
+*If a wall hides the question, should the game still sell a ticket?*
+[These views](../round-2/overlay.md) lost the question while keeping
+its click area. The new camera keeps both rows above the scene. The
+[translation test](../round-2/panels.txt) passed again on 20/20
+scenes, covering 265 states. The [agent comparison](../round-2/agent-dialogue/README.md)
+also checks that live, MCP and review show the same conversation
+that the players saw.
+
+*I followed the earlier prompt and lost the cheese.* Steering too
+soon meant the panel captured the driver's key. The new prompt
+says to release the key and press again once the choices vanish.
+The [240 trials](../round-2/steering.txt) covered both directions.
+No steering, reversed steering, holding from before the answer,
+or starting on the tick of the answer all missed, 40/40 each.
+Releasing and trying again caught 40/40. Steering after the answer
+caught another 40/40. The [original routes](../round-2/routes.txt)
+still reached all 80 expected endings. The pictures at the top
+now show the instructions and the catch at ticks 570 and 895.
+
+The revised films above come from a [new recording](../round-2/dispatch-a.txt).
+A [repeat with the settling fix](../round-2/dispatch-b.txt)
+matched [all 1,922 pictures](../round-2/takes.txt) and both encoded
+movies. As before, only 631 pictures differed between languages.
+Both stereo tracks, hashes and traces matched. These four runs
+took 68.3, 98.2, 90.7 and 94.4 ms per picture under shared load.
+All exceeded the 40 ms capture budget.
 
 ## Repeat from the repository root
 
@@ -108,6 +137,8 @@ python3 -B "$d/panels.py" --windows
 python3 -B "$d/rides.py" --jobs 3
 timeout 360 python3 -B "$d/signs.py"
 bash "$d/films.sh"
+# Run films.sh again and use the two folders it printed.
+python3 -B "$d/../round-2/takes.py" FIRST SECOND
 ```
 
 [Decision 0099](../../../decisions/0099-dialogue.md) is provisional,

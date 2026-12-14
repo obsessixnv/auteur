@@ -1,0 +1,211 @@
+pbr
+adapter NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04)
+seed 50501 hash 64031f19b1f6f6ef budget 1784 pixels 42782 overlap 0.99605 rgb_mae 1.16350 colour 37236 normal 13069 roughness 36256 pass true
+seed 50502 hash b51a402ae0eab1d7 budget 1758 pixels 42453 overlap 0.98893 rgb_mae 1.66908 colour 37007 normal 12760 roughness 35535 pass true
+seed 50503 hash 899b9516a58f7c9c budget 1980 pixels 41885 overlap 0.99859 rgb_mae 0.56583 colour 36619 normal 12815 roughness 35040 pass true
+seed 50504 hash 6849f27b85515f0c budget 2202 pixels 41285 overlap 0.99915 rgb_mae 0.35693 colour 36009 normal 12848 roughness 34598 pass true
+seed 50505 hash d8e12592fc05634b budget 1922 pixels 41891 overlap 0.99718 rgb_mae 0.71115 colour 36945 normal 12506 roughness 35958 pass true
+seed 50506 hash b3663af5cc33d75b budget 2144 pixels 42242 overlap 0.99856 rgb_mae 0.41431 colour 37118 normal 12830 roughness 36168 pass true
+seed 50507 hash 54408a96db2c56e0 budget 1864 pixels 44011 overlap 0.99655 rgb_mae 0.98644 colour 37065 normal 12644 roughness 36049 pass true
+seed 50508 hash 54a97ae64256a6ff budget 2086 pixels 43726 overlap 0.99780 rgb_mae 0.40693 colour 36855 normal 13099 roughness 35531 pass true
+seed 50509 hash 0d515054616a0845 budget 1806 pixels 43278 overlap 0.99471 rgb_mae 0.98009 colour 36459 normal 12980 roughness 34569 pass true
+seed 50510 hash cf152bd97ed881e9 budget 2028 pixels 42528 overlap 0.99854 rgb_mae 0.49715 colour 37241 normal 12807 roughness 36177 pass true
+seed 50511 hash af490a1a1a2fa372 budget 1748 pixels 41958 overlap 0.99380 rgb_mae 1.38658 colour 36716 normal 12649 roughness 35186 pass true
+seed 50512 hash 0df8d34360e8df83 budget 1970 pixels 43167 overlap 0.99886 rgb_mae 0.62488 colour 36565 normal 12999 roughness 35966 pass true
+seed 50513 hash 4b4045b40acc628e budget 2192 pixels 43091 overlap 0.99909 rgb_mae 0.35446 colour 36624 normal 12627 roughness 35591 pass true
+seed 50514 hash 8088bacc07bc61d9 budget 1912 pixels 42759 overlap 0.99710 rgb_mae 0.71109 colour 36447 normal 12925 roughness 34900 pass true
+seed 50515 hash 252c96d78a270386 budget 2134 pixels 42499 overlap 0.99838 rgb_mae 0.42684 colour 37511 normal 13147 roughness 36343 pass true
+seed 50516 hash a754a04e2070f888 budget 1854 pixels 42448 overlap 0.99607 rgb_mae 1.11949 colour 37242 normal 12972 roughness 36205 pass true
+seed 50517 hash 14e0abf64db0e116 budget 2076 pixels 41759 overlap 0.99911 rgb_mae 0.42094 colour 36850 normal 12884 roughness 35504 pass true
+seed 50518 hash cb421bab5ee92f79 budget 1796 pixels 41342 overlap 0.99582 rgb_mae 1.17941 colour 36304 normal 12896 roughness 35104 pass true
+seed 50519 hash d40ca4b608bd9121 budget 2018 pixels 42262 overlap 0.99815 rgb_mae 0.52358 colour 36073 normal 12743 roughness 35044 pass true
+seed 50520 hash e5511997767ec9c4 budget 2240 pixels 42159 overlap 0.99808 rgb_mae 0.36992 colour 37281 normal 12628 roughness 36222 pass true
+accepted 20 of 20, failed seeds []
+
+real	0m31.788s
+user	0m29.597s
+sys	0m1.605s
+judge
+adapter NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04)
+seed 50501 hash 64031f19b1f6f6ef budget 1784 pixels 40951 overlap 0.99748 rgb_mae 1.31667 colour 36728 normal 9232 roughness 33611 pass true
+seed 50502 hash b51a402ae0eab1d7 budget 1758 pixels 40819 overlap 0.99299 rgb_mae 1.99018 colour 36472 normal 8686 roughness 32188 pass true
+seed 50503 hash 899b9516a58f7c9c budget 1980 pixels 40396 overlap 0.99908 rgb_mae 0.61392 colour 36095 normal 8858 roughness 31596 pass true
+seed 50504 hash 6849f27b85515f0c budget 2202 pixels 39714 overlap 0.99962 rgb_mae 0.29544 colour 35504 normal 9128 roughness 32040 pass true
+seed 50505 hash d8e12592fc05634b budget 1922 pixels 40632 overlap 0.99857 rgb_mae 0.74468 colour 36435 normal 8703 roughness 32894 pass true
+seed 50506 hash b3663af5cc33d75b budget 2144 pixels 40967 overlap 0.99922 rgb_mae 0.41788 colour 36590 normal 8700 roughness 32195 pass true
+seed 50507 hash 54408a96db2c56e0 budget 1864 pixels 41073 overlap 0.99864 rgb_mae 1.23380 colour 36534 normal 8831 roughness 32992 pass true
+seed 50508 hash 54a97ae64256a6ff budget 2086 pixels 41041 overlap 0.99924 rgb_mae 0.42364 colour 36356 normal 8896 roughness 31314 pass true
+seed 50509 hash 0d515054616a0845 budget 1806 pixels 40578 overlap 0.99761 rgb_mae 1.13352 colour 35964 normal 8735 roughness 31844 pass true
+seed 50510 hash cf152bd97ed881e9 budget 2028 pixels 40502 overlap 0.99904 rgb_mae 0.48125 colour 36741 normal 8784 roughness 31778 pass true
+seed 50511 hash af490a1a1a2fa372 budget 1748 pixels 40030 overlap 0.99730 rgb_mae 1.70122 colour 36211 normal 9166 roughness 31607 pass true
+seed 50512 hash 0df8d34360e8df83 budget 1970 pixels 40914 overlap 0.99941 rgb_mae 0.73302 colour 36073 normal 8937 roughness 33296 pass true
+seed 50513 hash 4b4045b40acc628e budget 2192 pixels 40774 overlap 0.99961 rgb_mae 0.32487 colour 36133 normal 8454 roughness 33045 pass true
+seed 50514 hash 8088bacc07bc61d9 budget 1912 pixels 40715 overlap 0.99831 rgb_mae 0.77836 colour 35951 normal 8672 roughness 31918 pass true
+seed 50515 hash 252c96d78a270386 budget 2134 pixels 40879 overlap 0.99895 rgb_mae 0.40368 colour 36962 normal 9293 roughness 34176 pass true
+seed 50516 hash a754a04e2070f888 budget 1854 pixels 40825 overlap 0.99723 rgb_mae 1.25976 colour 36702 normal 8904 roughness 32419 pass true
+seed 50517 hash 14e0abf64db0e116 budget 2076 pixels 40310 overlap 0.99943 rgb_mae 0.42128 colour 36345 normal 8977 roughness 30726 pass true
+seed 50518 hash cb421bab5ee92f79 budget 1796 pixels 39840 overlap 0.99779 rgb_mae 1.34562 colour 35763 normal 9344 roughness 32413 pass true
+seed 50519 hash d40ca4b608bd9121 budget 2018 pixels 40572 overlap 0.99869 rgb_mae 0.52032 colour 35573 normal 8516 roughness 32124 pass true
+seed 50520 hash e5511997767ec9c4 budget 2240 pixels 40935 overlap 0.99895 rgb_mae 0.33403 colour 36768 normal 8852 roughness 33256 pass true
+accepted 20 of 20, failed seeds []
+
+real	0m16.190s
+user	0m14.403s
+sys	0m1.492s
+All NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04)
+71501 reference 9319412d75e84fee
+71502 reference dbd44e9ddb71c8a8
+71503 reference a3c7b1c4d518c248
+71504 reference 6b0aa1b8b09ef9e2
+71505 reference 2b408f24ec43059a
+71506 reference a9aa698173c6d11b
+71507 reference b0f98dee56643123
+71508 reference c327f87d09b58f97
+71509 reference 6597977d85439f96
+71510 reference daa256939131349d
+71511 reference 8ee6748ccd015378
+71512 reference a9ffb6ad6f17d596
+71513 reference 3524ad57e00f9abb
+71514 reference 210ab1fac267902a
+71515 reference 973b8763d41e3ffa
+71516 reference 48314a71e136145a
+71517 reference 5ab54a25577892ee
+71518 reference 28cb45eefcebd8f4
+71519 reference ba0da9c81a0549db
+71520 reference 645302bf76ce8ce7
+Sky NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04)
+71501 Sky pixels 14509 pass true
+71502 Sky pixels 13882 pass true
+71503 Sky pixels 13468 pass true
+71504 Sky pixels 14297 pass true
+71505 Sky pixels 13851 pass true
+71506 Sky pixels 13235 pass true
+71507 Sky pixels 12896 pass true
+71508 Sky pixels 13945 pass true
+71509 Sky pixels 13353 pass true
+71510 Sky pixels 13008 pass true
+71511 Sky pixels 12533 pass true
+71512 Sky pixels 13384 pass true
+71513 Sky pixels 12929 pass true
+71514 Sky pixels 12784 pass true
+71515 Sky pixels 12109 pass true
+71516 Sky pixels 13089 pass true
+71517 Sky pixels 12944 pass true
+71518 Sky pixels 15360 pass true
+71519 Sky pixels 14524 pass true
+71520 Sky pixels 15728 pass true
+Sky held 20 of 20
+Contact NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04)
+71501 Contact pixels 22623 feet [1753, 1183] blank 0 pass true
+71502 Contact pixels 21036 feet [2137, 1347] blank 0 pass true
+71503 Contact pixels 20965 feet [1794, 1287] blank 0 pass true
+71504 Contact pixels 22713 feet [2273, 1729] blank 0 pass true
+71505 Contact pixels 21493 feet [2219, 1512] blank 0 pass true
+71506 Contact pixels 20870 feet [2254, 1721] blank 0 pass true
+71507 Contact pixels 23824 feet [1552, 1081] blank 0 pass true
+71508 Contact pixels 25274 feet [1454, 1047] blank 0 pass true
+71509 Contact pixels 22591 feet [1626, 1416] blank 0 pass true
+71510 Contact pixels 23659 feet [1598, 1253] blank 0 pass true
+71511 Contact pixels 21090 feet [2005, 1316] blank 0 pass true
+71512 Contact pixels 22383 feet [1678, 1522] blank 0 pass true
+71513 Contact pixels 21945 feet [2114, 1685] blank 0 pass true
+71514 Contact pixels 21094 feet [2101, 1535] blank 0 pass true
+71515 Contact pixels 21758 feet [1693, 1499] blank 0 pass true
+71516 Contact pixels 22496 feet [2184, 1727] blank 0 pass true
+71517 Contact pixels 21348 feet [2164, 1655] blank 0 pass true
+71518 Contact pixels 20608 feet [2216, 1166] blank 0 pass true
+71519 Contact pixels 24277 feet [1435, 484] blank 0 pass true
+71520 Contact pixels 22927 feet [1799, 1017] blank 0 pass true
+Contact held 20 of 20
+Fog NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04)
+71501 Fog pixels 13664 far 1530267 near 894 pass true
+71502 Fog pixels 13664 far 1525546 near 570 pass true
+71503 Fog pixels 13664 far 1530823 near 783 pass true
+71504 Fog pixels 13085 far 1451684 near 725 pass true
+71505 Fog pixels 13530 far 1504237 near 635 pass true
+71506 Fog pixels 12599 far 1400030 near 507 pass true
+71507 Fog pixels 13664 far 1548356 near 865 pass true
+71508 Fog pixels 13664 far 1541225 near 1082 pass true
+71509 Fog pixels 13664 far 1534682 near 797 pass true
+71510 Fog pixels 13664 far 1539819 near 967 pass true
+71511 Fog pixels 13664 far 1535651 near 612 pass true
+71512 Fog pixels 13664 far 1527873 near 851 pass true
+71513 Fog pixels 13664 far 1520995 near 648 pass true
+71514 Fog pixels 13664 far 1527587 near 644 pass true
+71515 Fog pixels 13664 far 1532874 near 877 pass true
+71516 Fog pixels 13383 far 1484802 near 698 pass true
+71517 Fog pixels 13664 far 1520980 near 703 pass true
+71518 Fog pixels 12826 far 1425247 near 508 pass true
+71519 Fog pixels 13664 far 1550658 near 935 pass true
+71520 Fog pixels 13664 far 1531926 near 711 pass true
+Fog held 20 of 20
+Tone NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04)
+71501 Tone pixels 4231 pass true
+71502 Tone pixels 4869 pass true
+71503 Tone pixels 4643 pass true
+71504 Tone pixels 5502 pass true
+71505 Tone pixels 4199 pass true
+71506 Tone pixels 4768 pass true
+71507 Tone pixels 3380 pass true
+71508 Tone pixels 3433 pass true
+71509 Tone pixels 3884 pass true
+71510 Tone pixels 3792 pass true
+71511 Tone pixels 4370 pass true
+71512 Tone pixels 4291 pass true
+71513 Tone pixels 4990 pass true
+71514 Tone pixels 4824 pass true
+71515 Tone pixels 4591 pass true
+71516 Tone pixels 4303 pass true
+71517 Tone pixels 4204 pass true
+71518 Tone pixels 4748 pass true
+71519 Tone pixels 3371 pass true
+71520 Tone pixels 4079 pass true
+Tone held 20 of 20
+Bloom NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04)
+71501 Bloom pixels 2027 blank 0 pass true
+71502 Bloom pixels 2378 blank 0 pass true
+71503 Bloom pixels 2202 blank 0 pass true
+71504 Bloom pixels 2516 blank 0 pass true
+71505 Bloom pixels 2153 blank 0 pass true
+71506 Bloom pixels 2332 blank 0 pass true
+71507 Bloom pixels 1930 blank 0 pass true
+71508 Bloom pixels 1864 blank 0 pass true
+71509 Bloom pixels 2118 blank 0 pass true
+71510 Bloom pixels 1959 blank 0 pass true
+71511 Bloom pixels 2244 blank 0 pass true
+71512 Bloom pixels 2190 blank 0 pass true
+71513 Bloom pixels 2388 blank 0 pass true
+71514 Bloom pixels 2319 blank 0 pass true
+71515 Bloom pixels 2084 blank 0 pass true
+71516 Bloom pixels 2226 blank 0 pass true
+71517 Bloom pixels 2087 blank 0 pass true
+71518 Bloom pixels 2331 blank 0 pass true
+71519 Bloom pixels 1870 blank 0 pass true
+71520 Bloom pixels 2196 blank 0 pass true
+Bloom held 20 of 20
+Edges NVIDIA GeForce RTX 3060 (Vulkan, 610.57.04)
+71501 Edges pixels 1475 energy [36344817, 69251011] flat_damage 0 pass true
+71502 Edges pixels 1625 energy [35994340, 71446394] flat_damage 0 pass true
+71503 Edges pixels 1442 energy [38882777, 72696847] flat_damage 0 pass true
+71504 Edges pixels 1657 energy [37836415, 73253174] flat_damage 0 pass true
+71505 Edges pixels 1582 energy [35467252, 69407399] flat_damage 0 pass true
+71506 Edges pixels 1588 energy [39229948, 73521917] flat_damage 0 pass true
+71507 Edges pixels 1343 energy [35815714, 65498556] flat_damage 0 pass true
+71508 Edges pixels 1419 energy [31820412, 61752728] flat_damage 0 pass true
+71509 Edges pixels 1488 energy [34444184, 66471400] flat_damage 0 pass true
+71510 Edges pixels 1410 energy [36814720, 68055793] flat_damage 0 pass true
+71511 Edges pixels 1597 energy [36164659, 71700185] flat_damage 0 pass true
+71512 Edges pixels 1521 energy [35387621, 68186296] flat_damage 0 pass true
+71513 Edges pixels 1500 energy [36827724, 70859112] flat_damage 0 pass true
+71514 Edges pixels 1542 energy [36634941, 70824182] flat_damage 0 pass true
+71515 Edges pixels 1489 energy [38920865, 73303274] flat_damage 0 pass true
+71516 Edges pixels 1521 energy [37826078, 70571230] flat_damage 0 pass true
+71517 Edges pixels 1603 energy [35384810, 68546473] flat_damage 0 pass true
+71518 Edges pixels 1526 energy [39345771, 72273439] flat_damage 0 pass true
+71519 Edges pixels 1245 energy [36768862, 64998073] flat_damage 0 pass true
+71520 Edges pixels 1516 energy [32642267, 64331556] flat_damage 0 pass true
+Edges held 20 of 20
+
+real	0m19.023s
+user	0m15.955s
+sys	0m2.468s

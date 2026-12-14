@@ -106,8 +106,8 @@ def metadata(lines):
     return [json.loads(row[5:]) for row in lines.splitlines() if row.startswith("note ")]
 
 
-def mcp(p,note_rows,final):
-    child=sp.Popen([ENG,"mcp","game.world"],cwd=p,stdin=sp.PIPE,stdout=sp.PIPE,text=True)
+def mcp(p,note_rows,final,options=()):
+    child=sp.Popen([ENG,"mcp","game.world",*options],cwd=p,stdin=sp.PIPE,stdout=sp.PIPE,text=True)
     timer=threading.Timer(180,child.kill)
     timer.start()
     try:
@@ -145,9 +145,34 @@ def mcp(p,note_rows,final):
         child.wait()
 
 
-def trial(root,seed):
+def play_review(cmd,p,seed,mode,rows):
+    tick=rows[0]["tick"]
+    options=["--rules","rules","--inputs","move.log","--dialogue","ticket.dialogue","--render",mode]
+    listing=cmd("live","game.world",*options,stdin=f"notes\nreview {tick}\nquit\n")[0]
+    check(metadata(listing)==rows,"active dialogue lost a note",seed)
+    final=next(line for line in listing.splitlines() if line.startswith("ok tick "))
+    mcp(p,rows,final,options)
+    page=Path(re.search(r"^page (.+)$",listing,re.M).group(1))
+    data=json.loads(page.read_text().split("const DATA = ",1)[1].split(";\n",1)[0])
+    check(len(data["notes"])==2 and len(data["sides"])==2,seed,"missing comparison")
+    # At this tick there is a translated question, so no timeline subtitle
+    # can cover it. The cut to the second camera is still in the future.
+    note=data["notes"][0]
+    check(note["tick"]==tick and note["hash"]==rows[0]["hash"],seed,"comparison timing")
+    expected="data:image/png;base64,"+base64.b64encode((p/rows[0]["picture"]).read_bytes()).decode()
+    check(note["picture"]==expected,seed,"observed image changed")
+    for side in data["sides"]:
+        check(side["hash"]==note["hash"] and side["pictures"][tick]==expected, seed,"comparison differed")
+    check(data["notes"][1]["tick"]>tick,seed,"second note missing")
+    print(seed,"both sides match the saved dialogue and state",flush=True)
+
+
+def trial(root,seed,agent_dialogue=False):
     p=root/str(seed)
     first,words,stop=generate(p,seed)
+    if agent_dialogue:
+        (p/"rules"/"read.ts").write_text(
+            'rule("see",w=>{w.set("sample",w.value("dialogue_node")*10+w.value("dialogue_focus"));});\n')
     t1,t2=words
     mode="pbr" if seed%2 else "judge"
     base=["game.world","--rules","rules","--timeline","cut.timeline",
@@ -218,6 +243,8 @@ def trial(root,seed):
         content=base64.b64encode((p/row["picture"]).read_bytes()).decode()
         expected["picture"]="data:image/png;base64,"+content
         check(expected==shown,(seed,"wrong review evidence"))
+    if agent_dialogue:
+        play_review(cmd,p,seed,mode,note_rows[:2])
     check(not (p/"review/records").exists(),"unexpected decision")
     print(seed,mode,first,t1,t2,stop,*(r[2] for r in costs),
           *pictures,"trace resume prefix film live MCP page pass",flush=True)
@@ -228,12 +255,13 @@ if __name__=="__main__":
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root",type=Path)
     parser.add_argument("--jobs",default=1,type=int)
+    parser.add_argument("--agent-dialogue",action="store_true",help="also review with the game dialogue and a rule reading its state")
     args=parser.parse_args()
     root=args.root.resolve()
     check(root.is_relative_to(Path("target").resolve()),"use a fresh directory under target")
     root.mkdir(parents=True)
     with ThreadPoolExecutor(args.jobs) as pool:
-        out=list(pool.map(lambda seed:trial(root,seed),SEEDS))
+        out=list(pool.map(lambda seed:trial(root,seed,args.agent_dialogue),SEEDS))
     check(len({h for r in out for h in r[3]})==40,"expected 40 distinct game pictures")
     print(len(out),"games",sum(r[0] for r in out),"replay rows,",sum(r[1] for r in out),
           "window rows,",sum(r[2] for r in out),"restored rows, 40 distinct pictures, 20 cancellations")

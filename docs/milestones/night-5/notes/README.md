@@ -6,9 +6,9 @@
 
 At tick 100 in [Cima Alta](../../../../scenes/look/crossing/README.md)
 I lose the spokes. In the rehearsal I type a suggestion about the brass.
-The [12.75 second film](video.txt) holds the shot long enough to read it.
+The [12.75 second film](../round-2/crossing.txt) holds the shot long enough to read it.
 The 68 editor pictures are real game renders at tick 100. The motion
-comes from the original C2 film. [The cut](film.py) paces each letter
+comes from the current C2 film with the distant paint filtered. [The cut](film.py) paces each letter
 for viewing. This is scripted input in a real window. It measures
 neither human typing nor the wall time to make a save.
 
@@ -42,7 +42,7 @@ a picture from the wrong camera, or an agent filed a decision.*
   exact and nearest frames, past-the-end ticks and literal script
   text. The [separate comparison](compare.txt) kept the decision
   queue and pending review evidence intact. No approval or rejection
-  was made. Browser layout still needs inspection.
+  was made. See the real browser checks below.
 - [Keyboard and file checks](checks.txt) include 32 ordered Bevy
   input sequences, 32 layouts up to 160 characters, 24 clocks,
   24 cancelled drafts, 20 independent snapshot captures, swapped
@@ -58,6 +58,38 @@ The initial render work can leave a pause before confirmation.
 pictures. Its save took 224 ms for a 2.5 MiB picture and 2.7 MiB
 snapshot. No recording here was made in the director's project
 review directory. All observations are marked as rehearsals.
+
+## An observation during a choice
+
+A rule reading `dialogue_node` worked in the game and failed in review.
+[Run the same graph](../round-2/agent-dialogue/README.md) by passing
+`--dialogue` and the input log when starting live, MCP or review.
+[Twenty more games](../round-2/joint.txt) used rules that read both
+the cursor and the selected row. At the first note in each, the two
+comparison films matched both the saved PNG and the hash. The story
+then cut to a second camera. That later observation remained on the
+page outside the comparison range. All 40 notes still restored, with
+medians of 2,096 and 56 ms for the first and second save.
+
+[Twenty damaged manifests](../round-2/notes/isolation.txt) failed with
+the correct note ID. A different game with identical world bytes
+continued to show the original observations. Keep the world hint
+next to the four evidence files as [described here](../../../game-author.md#leaving-a-note-in-play).
+
+The [isolated browser](../round-2/browser.py) used local files, a
+disposable profile and no network. On small screens a scrollbar
+stole some of the image width in [9 of 40 layouts](../round-2/zoom-before.txt).
+Reserving the gutter fixed [all 40](../round-2/zoom-after.txt).
+[All 40 layouts](../round-2/browser.txt) passed again with the
+conversation. The browser decoded and checked both pictures,
+opened and enlarged them, jumped to the first note and checked the
+range warning on the other. The [editor test](../round-2/overlay.md)
+also checked that a wall cannot hide the line being typed.
+These were automated trials. A director has yet to try the controls.
+
+For the latest [train rehearsal](../round-2/train.txt), the editor
+was already warm. Saving took 891 ms under concurrent load. Restoring
+took 282 ms including startup. Tick 100 still gave `b461552922f136df`.
 
 ## Can I get back there?
 
@@ -82,6 +114,9 @@ d=docs/milestones/night-5/notes
 cargo build --locked --workspace --bin eng
 python3 -B "$d/check.py" target/pause-check --jobs 3
 node "$d/review.cjs" target/pause-check/*/target/reviews/*.html
+python3 -B "$d/check.py" target/question-check --jobs 2 --agent-dialogue
+python3 -B "$d/../round-2/browser.py" target/question-check target/browser-check --dialogue
+node "$d/review.cjs" target/question-check/*/target/reviews/*.html
 python3 -B "$d/restore.py" target/train-check --jobs 4
 cargo test --locked -p kernel --test moving_set --test edit --test contact_meter -- --include-ignored --nocapture
 cargo test --locked --workspace --lib --bins -- --include-ignored --nocapture
