@@ -1,0 +1,2 @@
+canonical all hold/point rows, all waves through start identical including hashes. Counts {'hold': 20928, 'wave': 17328, 'wave_after_onset_unchanged_non_gesture_goals': 6800, 'point': 23788}
+low0 all hold/point rows, all waves through start identical including hashes. Counts {'wave': 17492, 'wave_after_onset_unchanged_non_gesture_goals': 6800}

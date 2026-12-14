@@ -1,0 +1,122 @@
+8201000-wave 906 lost 0 first [] goals 0 speed 0.07473 joint True sit 0 [] load 0 wave 3 point 0 pass
+8201001-wave 875 lost 0 first [] goals 0 speed 0.07501 joint True sit 0 [] load 0 wave 3 point 0 pass
+8201002-wave 872 lost 0 first [] goals 0 speed 0.07494 joint True sit 0 [] load 0 wave 3 point 0 pass
+8201003-wave 861 lost 0 first [] goals 0 speed 0.07498 joint True sit 0 [] load 0 wave 3 point 0 pass
+8201004-wave 887 lost 0 first [] goals 0 speed 0.07296 joint True sit 0 [] load 0 wave 3 point 0 pass
+8201005-wave 859 lost 0 first [] goals 0 speed 0.07351 joint True sit 0 [] load 0 wave 3 point 0 pass
+8201006-wave 923 lost 0 first [] goals 0 speed 0.07266 joint True sit 0 [] load 0 wave 3 point 0 pass
+8201007-wave 851 lost 0 first [] goals 0 speed 0.0734 joint True sit 0 [] load 0 wave 3 point 0 pass
+8201008-wave 907 lost 0 first [] goals 0 speed 0.07488 joint True sit 0 [] load 0 wave 3 point 0 pass
+8201009-wave 922 lost 0 first [] goals 0 speed 0.07464 joint True sit 0 [] load 0 wave 3 point 0 pass
+8201010-wave 932 lost 0 first [] goals 0 speed 0.07386 joint True sit 0 [] load 0 wave 3 point 0 pass
+8201011-wave 908 lost 0 first [] goals 0 speed 0.07386 joint True sit 0 [] load 0 wave 3 point 0 pass
+8201012-wave 849 lost 0 first [] goals 0 speed 0.07498 joint True sit 0 [] load 0 wave 3 point 0 pass
+8201013-wave 847 lost 0 first [] goals 0 speed 0.07299 joint True sit 0 [] load 0 wave 3 point 0 pass
+8201014-wave 873 lost 0 first [] goals 0 speed 0.07369 joint True sit 0 [] load 0 wave 3 point 0 pass
+8201015-wave 852 lost 0 first [] goals 0 speed 0.07373 joint True sit 0 [] load 0 wave 3 point 0 pass
+8201016-wave 892 lost 0 first [] goals 0 speed 0.07564 joint True sit 0 [] load 0 wave 3 point 0 pass
+8201017-wave 854 lost 0 first [] goals 0 speed 0.07378 joint True sit 0 [] load 0 wave 3 point 0 pass
+8201018-wave 871 lost 0 first [] goals 0 speed 0.07366 joint True sit 0 [] load 0 wave 3 point 0 pass
+8201019-wave 849 lost 0 first [] goals 0 speed 0.07489 joint True sit 0 [] load 0 wave 3 point 0 pass
+8201020-wave 878 lost 0 first [] goals 0 speed 0.07494 joint True sit 0 [] load 0 wave 3 point 0 pass
+8201021-wave 860 lost 0 first [] goals 0 speed 0.07348 joint True sit 0 [] load 0 wave 3 point 0 pass
+8201022-wave 889 lost 0 first [] goals 0 speed 0.0748 joint True sit 0 [] load 0 wave 3 point 0 pass
+8201023-wave 931 lost 0 first [] goals 0 speed 0.07367 joint True sit 0 [] load 0 wave 3 point 0 pass
+8201024-wave 909 lost 0 first [] goals 0 speed 0.07394 joint True sit 0 [] load 0 wave 3 point 0 pass
+8201025-wave 874 lost 0 first [] goals 0 speed 0.07276 joint True sit 0 [] load 0 wave 3 point 0 pass
+8201026-wave 860 lost 0 first [] goals 0 speed 0.07497 joint True sit 0 [] load 0 wave 3 point 0 pass
+8201027-wave 887 lost 0 first [] goals 0 speed 0.07544 joint True sit 0 [] load 0 wave 3 point 0 pass
+8201028-wave 897 lost 0 first [] goals 0 speed 0.07478 joint True sit 0 [] load 0 wave 3 point 0 pass
+8201029-wave 835 lost 0 first [] goals 0 speed 0.07461 joint True sit 0 [] load 0 wave 3 point 0 pass
+8201030-wave 896 lost 0 first [] goals 0 speed 0.07469 joint True sit 0 [] load 0 wave 3 point 0 pass
+8201031-wave 881 lost 0 first [] goals 0 speed 0.07522 joint True sit 0 [] load 0 wave 3 point 0 pass
+8201032-wave 880 lost 0 first [] goals 0 speed 0.07589 joint True sit 0 [] load 0 wave 3 point 0 pass
+8201033-wave 923 lost 0 first [] goals 0 speed 0.07618 joint True sit 0 [] load 0 wave 3 point 0 pass
+8201034-wave 824 lost 0 first [] goals 0 speed 0.07482 joint True sit 0 [] load 0 wave 3 point 0 pass
+8201035-wave 850 lost 0 first [] goals 0 speed 0.07579 joint True sit 0 [] load 0 wave 3 point 0 pass
+8201036-wave 849 lost 0 first [] goals 0 speed 0.07421 joint True sit 0 [] load 0 wave 3 point 0 pass
+8201037-wave 849 lost 0 first [] goals 0 speed 0.07467 joint True sit 0 [] load 0 wave 3 point 0 pass
+8201038-wave 837 lost 0 first [] goals 0 speed 0.07578 joint True sit 0 [] load 0 wave 3 point 0 pass
+8201039-wave 890 lost 0 first [] goals 0 speed 0.07477 joint True sit 0 [] load 0 wave 3 point 0 pass
+8201040-wave 924 lost 0 first [] goals 0 speed 0.07497 joint True sit 0 [] load 0 wave 3 point 0 pass
+8201041-wave 890 lost 0 first [] goals 0 speed 0.07464 joint True sit 0 [] load 0 wave 3 point 0 pass
+8201042-wave 898 lost 0 first [] goals 0 speed 0.07567 joint True sit 0 [] load 0 wave 3 point 0 pass
+8201043-wave 887 lost 0 first [] goals 0 speed 0.07541 joint True sit 0 [] load 0 wave 3 point 0 pass
+8201044-wave 853 lost 0 first [] goals 0 speed 0.07551 joint True sit 0 [] load 0 wave 3 point 0 pass
+8201045-wave 859 lost 0 first [] goals 0 speed 0.07319 joint True sit 0 [] load 0 wave 3 point 0 pass
+8201046-wave 897 lost 0 first [] goals 0 speed 0.07515 joint True sit 0 [] load 0 wave 3 point 0 pass
+8201047-wave 885 lost 0 first [] goals 0 speed 0.07215 joint True sit 0 [] load 0 wave 3 point 0 pass
+8201048-wave 868 lost 0 first [] goals 0 speed 0.07529 joint True sit 0 [] load 0 wave 3 point 0 pass
+8201049-wave 879 lost 0 first [] goals 0 speed 0.07475 joint True sit 0 [] load 0 wave 3 point 0 pass
+8201050-wave 868 lost 0 first [] goals 0 speed 0.07458 joint True sit 0 [] load 0 wave 3 point 0 pass
+8201051-wave 893 lost 0 first [] goals 0 speed 0.07239 joint True sit 0 [] load 0 wave 3 point 0 pass
+8201052-wave 827 lost 0 first [] goals 0 speed 0.07453 joint True sit 0 [] load 0 wave 3 point 0 pass
+8201053-wave 836 lost 0 first [] goals 0 speed 0.07458 joint True sit 0 [] load 0 wave 3 point 0 pass
+8201054-wave 860 lost 0 first [] goals 0 speed 0.07448 joint True sit 0 [] load 0 wave 3 point 0 pass
+8201055-wave 839 lost 0 first [] goals 0 speed 0.074 joint True sit 0 [] load 0 wave 3 point 0 pass
+8201056-wave 880 lost 0 first [] goals 0 speed 0.0757 joint True sit 0 [] load 0 wave 3 point 0 pass
+8201057-wave 930 lost 0 first [] goals 0 speed 0.0735 joint True sit 0 [] load 0 wave 3 point 0 pass
+8201058-wave 846 lost 0 first [] goals 0 speed 0.07548 joint True sit 0 [] load 0 wave 3 point 0 pass
+8201059-wave 837 lost 0 first [] goals 0 speed 0.07258 joint True sit 0 [] load 0 wave 3 point 0 pass
+60 of 60 passed, 73005 states
+8201000-wave lowest impulse 0.25138736 at 1022 on 32 misses []
+8201001-wave lowest impulse 0.19090244 at 929 on 20 misses []
+8201002-wave lowest impulse 0.71043086 at 905 on 32 misses []
+8201003-wave lowest impulse 0.9187429 at 915 on 20 misses []
+8201004-wave lowest impulse 0.26897484 at 936 on 32 misses []
+8201005-wave lowest impulse 0.14082596 at 975 on 32 misses []
+8201006-wave lowest impulse 0.10293846 at 1087 on 32 misses []
+8201007-wave lowest impulse 0.14134224 at 1001 on 32 misses []
+8201008-wave lowest impulse 0.22320054 at 1057 on 32 misses []
+8201009-wave lowest impulse 0.22703226 at 1072 on 32 misses []
+8201010-wave lowest impulse 0.12840557 at 1048 on 32 misses []
+8201011-wave lowest impulse 0.18741888 at 1005 on 32 misses []
+8201012-wave lowest impulse 0.2077528 at 965 on 32 misses []
+8201013-wave lowest impulse 0.16318695 at 997 on 32 misses []
+8201014-wave lowest impulse 0.13137631 at 989 on 32 misses []
+8201015-wave lowest impulse 0.18907697 at 949 on 32 misses []
+8201016-wave lowest impulse 0.20183872 at 1042 on 32 misses []
+8201017-wave lowest impulse 0.09462836 at 982 on 32 misses []
+8201018-wave lowest impulse 0.21479994 at 987 on 32 misses []
+8201019-wave lowest impulse 0.21654451 at 999 on 32 misses []
+8201020-wave lowest impulse 0.23068365 at 1028 on 32 misses []
+8201021-wave lowest impulse 0.11587278 at 976 on 32 misses []
+8201022-wave lowest impulse 0.23662516 at 1039 on 32 misses []
+8201023-wave lowest impulse 0.17729264 at 1081 on 32 misses []
+8201024-wave lowest impulse 0.120257385 at 1037 on 32 misses []
+8201025-wave lowest impulse 0.18826798 at 1024 on 32 misses []
+8201026-wave lowest impulse 0.19844449 at 1010 on 32 misses []
+8201027-wave lowest impulse 0.27209082 at 1037 on 32 misses []
+8201028-wave lowest impulse 0.3182813 at 1047 on 32 misses []
+8201029-wave lowest impulse 0.29988253 at 985 on 32 misses []
+8201030-wave lowest impulse 0.28437778 at 1046 on 32 misses []
+8201031-wave lowest impulse 0.38495812 at 1031 on 32 misses []
+8201032-wave lowest impulse 0.40084246 at 1030 on 32 misses []
+8201033-wave lowest impulse 0.4497209 at 1073 on 32 misses []
+8201034-wave lowest impulse 0.48859793 at 974 on 32 misses []
+8201035-wave lowest impulse 0.46482265 at 1000 on 32 misses []
+8201036-wave lowest impulse 0.53244644 at 882 on 32 misses []
+8201037-wave lowest impulse 0.46439078 at 882 on 32 misses []
+8201038-wave lowest impulse 0.50810236 at 870 on 32 misses []
+8201039-wave lowest impulse 0.52286226 at 923 on 32 misses []
+8201040-wave lowest impulse 0.5997458 at 957 on 32 misses []
+8201041-wave lowest impulse 0.6182512 at 923 on 32 misses []
+8201042-wave lowest impulse 0.62910426 at 931 on 32 misses []
+8201043-wave lowest impulse 0.7215699 at 920 on 32 misses []
+8201044-wave lowest impulse 0.70783377 at 886 on 32 misses []
+8201045-wave lowest impulse 0.18393269 at 975 on 32 misses []
+8201046-wave lowest impulse 0.96752715 at 951 on 20 misses []
+8201047-wave lowest impulse 0.21528463 at 939 on 20 misses []
+8201048-wave lowest impulse 0.7306639 at 901 on 32 misses []
+8201049-wave lowest impulse 0.15395275 at 928 on 32 misses []
+8201050-wave lowest impulse 0.9451751 at 922 on 20 misses []
+8201051-wave lowest impulse 0.31684184 at 947 on 20 misses []
+8201052-wave lowest impulse 0.6749006 at 860 on 32 misses []
+8201053-wave lowest impulse 0.25394478 at 952 on 32 misses []
+8201054-wave lowest impulse 0.94506663 at 914 on 20 misses []
+8201055-wave lowest impulse 0.19509627 at 893 on 20 misses []
+8201056-wave lowest impulse 0.7051227 at 913 on 32 misses []
+8201057-wave lowest impulse 0.2699436 at 1058 on 32 misses []
+8201058-wave lowest impulse 0.9385867 at 900 on 20 misses []
+8201059-wave lowest impulse 0.2812281 at 891 on 20 misses []
+60 release replays, 73005 states, 16800 after seeking

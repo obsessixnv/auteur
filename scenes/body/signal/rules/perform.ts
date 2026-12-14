@@ -42,22 +42,28 @@ function onBench(w:World, p:Player): World {
         const raised = -clipHinge(p,63,0);
         const flexion = -clipHinge(p,64,-.23)-.23;
         if (p.held("stage_clip_wave")) {
-          const lift = .19*cap(raised/.23,0,1)
-             +.38*cap((raised-.23)/1.07,0,1)
-             +.43*cap((raised-1.30)/.82,0,1);
+          const lift = .223*cap(raised/.23,0,1)
+             +.354*cap((raised-.23)/1.07,0,1)
+             +.423*cap((raised-1.30)/.872,0,1);
           const extension = lift*lift*(3-2*lift);
           const flick = (flexion-.79)*ease((raised-1.5)/.61);
           if (id===63) {
-            // Ease into the raised shoulder. Let the elbow's actual
-            // speed soften the change of direction at each stroke.
+            // The shoulder is still rotating when the elbow slows at
+            // the end of a stroke. Measure both hinges about the arm's
+            // local axis and let the shoulder follow through.
             const arm = w.body(33)!;
-            const relative = minus(w.body(34)!.angularVelocity,arm.angularVelocity);
-            const rate = cap(rotate(inv(arm.rotation),relative).x,-12,12);
-            const rise = extension + .2*(1-extension)*extension*extension*extension;
-            const counter = (.45 - .06*flick)*flick + (.0015*extension - .006*flick)*rate;
+            const frame = inv(arm.rotation);
+            const elbow = minus(w.body(34)!.angularVelocity,arm.angularVelocity);
+            const shoulder = minus(arm.angularVelocity,w.body(10)!.angularVelocity);
+            const elbowRate = cap(rotate(frame,elbow).x,-12,12);
+            const shoulderRate = cap(rotate(frame,shoulder).x,-12,12);
+            const rise = extension + .35*(1-extension)*extension*extension*extension;
+            const counter = (.439 - .035*flick)*flick
+              + (.0022*extension - .0056*flick)*elbowRate
+              + .0039*shoulderRate*extension;
             return w.motor(id,idle - rise + counter,speed);
           }
-          if (id===64) return w.motor(id,idle - .875*extension - 1.19*flick,speed);
+          if (id===64) return w.motor(id,idle - .921*extension - 1.148*flick,speed);
           if (id===41) return w.motor(id,mix(idle,raw,extension*.12),speed);
         } else {
           const reach = cap(raised/1.60,0,1);

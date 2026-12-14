@@ -76,3 +76,21 @@ the game, including a seek during each wave. Require positive impulses
 for both thighs and both feet, plus all earlier posture, load, stroke
 and limit checks. Undo by restoring the wave branch in `onBench` from
 `f0471bc`. No dependency was added.
+
+## Measure both hinges at a reversal
+
+**provisional, chosen unattended**
+
+The elbow slows while the shoulder is still rotating. Project
+both hinge speeds onto the upper arm's local X axis and limit
+each to ±12 rad/s. Let the shoulder follow through by 3.9 ms of
+its own angular speed at full extension. Redistribute the lift
+across the same three segments of the clip. This also shifts the
+small nod that follows the arm. Keep the elbow stroke and hand
+motion visible. This applies only to the standing wave used while
+seated. It reads no bench dimensions or input seed.
+
+The [extra 60 starts](../milestones/night-5/merge/second/corners.py)
+include all four corners of the permitted height and depth ranges.
+Check every impulse in addition to [one-second averages](../milestones/night-5/merge/second/pressure.py).
+Restore the seated wave from `35df22a` to undo. No new dependency.

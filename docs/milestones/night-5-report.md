@@ -8,7 +8,7 @@ real game on. The five missions build toward one ten-minute slice.
 | A · A character the player steers | Passed | Failed | Not started | Not started | Not started |
 | B · Real assets through the gate | Passed | Waiting | Passed | Passed | Passed |
 | C · Looks, judged against a reference | Passed | Passed | Passed | Passed | Passed |
-| D · Story tools | Passed | Passed | Failed | Passed | Not started |
+| D · Story tools | Passed | Passed | Passed | Passed | Not started |
 | E · The slice and what surrounds it | Passed | Passed | Passed | Failed | Not started |
 
 Started on 13 December 2026 at 22:18 Europe/Prague on `night/5`, from
@@ -1450,3 +1450,66 @@ python3 -B docs/milestones/night-5/merge/second/motion.py
 [0106](../decisions/0106-depot.md), provisional, chosen unattended.
 To undo, remove the rolling module and its two calls from the
 simulation. No new dependency, asset job or director action.
+
+### Second correction round · Wave on the lowest bench
+
+**D3 passed on the first full correction.** *A boot might just skim
+the ground at the reversal. Could the test pass because the hand
+barely moved?* Track four separate impulses at every seated tick
+and the actual wrist path. The earlier rule measured only the elbow
+slowing. The [new shoulder target](../../scenes/body/signal/rules/perform.ts)
+also uses the upper arm's angular velocity relative to the chest.
+All 140 waves completed three strokes. The test requires at least
+two. Each of the 20 points held for 80 ticks. All 20 quiet controls
+passed. The clips, motor caps, rig, timing and contact tests are
+unchanged.
+
+| Inputs | Held | States | Lowest impulse in N·s |
+| --- | ---: | ---: | ---: |
+| [Original holds, waves and points](night-5/merge/second/wave-support.txt) | 60/60 | 68,844 | 0.16918 |
+| [Critic's low benches](night-5/merge/second/wave-low0.txt) | 20/20 | 24,292 | 0.09988 |
+| [Next low benches](night-5/merge/second/wave-low1.txt) | 20/20 | 24,629 | 0.12115 |
+| [Third group](night-5/merge/second/wave-low2.txt) | 20/20 | 23,998 | 0.08533 |
+| [Corners and near-boundary starts](night-5/merge/second/wave-edges.txt) | 60/60 | 73,005 | 0.09463 |
+
+[All 40 original wave minima improved](night-5/merge/second/wave-before-after.txt).
+The three previous failures at +117 now measured 0.12458, 0.14844
+and 0.19957 N·s. The smallest remaining impulse was on boot 32 at
+tick 982 on seed 107018, four ticks after the clip ended. This
+clears the positive impulse test but falls short of a separate
+0.1 N·s target considered during calibration. Across
+[68,248 rolling seconds](night-5/merge/second/wave-pressure.txt)
+the smallest average boot load was 22.56 N against the 10 N floor.
+
+The release game matched all 214,768 observer states plus 39,200
+after seeking. [Original replay counts](night-5/merge/second/wave-seek.txt).
+The [unchanged states and goals](night-5/merge/second/wave-same.txt)
+include every hold and point and all wave prefixes. Eighteen
+short calibration starts are outside the five groups.
+
+```sh
+cargo build --offline --locked --release -p cli --bin eng
+cargo build --offline --locked -p cli --example gesture
+export ENG="$PWD/target/release/eng" JOBS=3
+v=docs/milestones/night-5
+m="$v/merge"
+out=target/wave-check
+python3 -B "$v/round-4/critique/standing.py" "$out/base"
+python3 -B "$m/seated.py" "$out/base"
+for i in 0 1 2; do
+    python3 -B "$m/low_bench.py" "$out/low$i" --group "$i"
+done
+python3 -B "$m/second/corners.py" "$out/extra"
+python3 -B "$m/second/pressure.py" "$out"/{base,low0,low1,low2,extra}
+# 180 performances, 214768 states, 68248 complete one-second windows
+python3 -B "$v/round-4/critique/film.py" "$out/film"
+# 432 states reproduced
+```
+
+[Watch the wave on seed 98450](night-5/films/wave-balanced.mp4).
+The first [capture under load](night-5/merge/second/wave-capture.txt)
+averaged 60.1 ms per picture. **Over budget** at 1280 × 720.
+Keep the separate 40 ms limit. [0108](../decisions/0108-seated.md),
+provisional, chosen unattended. Restore the seated wave in
+`onBench` from `35df22a` to undo. No new dependencies, generation
+jobs or director action.

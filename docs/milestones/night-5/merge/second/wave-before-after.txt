@@ -1,0 +1,44 @@
+canonical 98431 minimum right boot impulse 0.6462758 to 0.78472704 at +117 0.7607104 to 0.8920434
+canonical 98432 minimum right boot impulse 0.33530626 to 0.40234727 at +117 0.44389707 to 0.5412747
+canonical 98433 minimum right boot impulse 0.6539061 to 0.76295733 at +117 0.7696285 to 0.88784975
+canonical 98434 minimum right boot impulse 0.49945542 to 0.56864375 at +117 0.6077072 to 0.7445815
+canonical 98435 minimum right boot impulse 1.0172468 to 1.0837156 at +117 1.1245683 to 1.250548
+canonical 98436 minimum right boot impulse 0.36960298 to 0.50661695 at +117 0.47987813 to 0.5962446
+canonical 98437 minimum right boot impulse 0.65612763 to 0.77548677 at +117 0.7658753 to 0.90075624
+canonical 98438 minimum right boot impulse 0.5220234 to 0.6171445 at +117 0.633118 to 0.7569198
+canonical 98439 minimum right boot impulse 1.0921978 to 1.2075573 at +117 1.2042949 to 1.3546209
+canonical 98440 minimum right boot impulse 0.46492693 to 0.564082 at +117 0.5755355 to 0.70281476
+canonical 98441 minimum right boot impulse 0.3157088 to 0.44184387 at +117 0.45590788 to 0.57414687
+canonical 98442 minimum right boot impulse 0.46043313 to 0.5651367 at +117 0.56886023 to 0.68802005
+canonical 98443 minimum right boot impulse 0.1830461 to 0.33830172 at +117 0.32586047 to 0.48641205
+canonical 98444 minimum right boot impulse 0.27908808 to 0.40857616 at +117 0.37576416 to 0.49901736
+canonical 98445 minimum right boot impulse 0.03724513 to 0.26499236 at +117 0.0650609 to 0.29958373
+canonical 98446 minimum right boot impulse 0.26661378 to 0.36004815 at +117 0.37841165 to 0.50220144
+canonical 98447 minimum right boot impulse 0.4476793 to 0.58356416 at +117 0.5587212 to 0.67815566
+canonical 98448 minimum right boot impulse 0.73253524 to 0.7552039 at +117 0.9564138 to 1.0653133
+canonical 98449 minimum right boot impulse 1.0475647 to 1.1133865 at +117 1.1637917 to 1.2911494
+canonical 98450 minimum right boot impulse 0.003110107 to 0.16917992 at +117 0.0061184666 to 0.20575465
+canonical 20 waves, improved minima 20 worst 0.003110107 to 0.16917992
+canonical zero impulses fixed (seed, t, offset, recovered impulse) []
+low0 98654 minimum right boot impulse 0.14025229 to 0.2922007 at +117 0.18758221 to 0.35042512
+low0 99098 minimum right boot impulse 0.0 to 0.09988019 at +117 0.0 to 0.12458145
+low0 99388 minimum right boot impulse 0.24956594 to 0.4099867 at +117 0.30175018 to 0.46180165
+low0 99472 minimum right boot impulse 0.08158249 to 0.24682397 at +117 0.10935377 to 0.30564052
+low0 99760 minimum right boot impulse 0.018230826 to 0.20787176 at +117 0.040666353 to 0.2406934
+low0 99882 minimum right boot impulse 0.123283744 to 0.2538143 at +117 0.14580545 to 0.31445733
+low0 100164 minimum right boot impulse 0.057948403 to 0.23208076 at +117 0.079312235 to 0.27478158
+low0 100997 minimum right boot impulse 0.009511879 to 0.13937168 at +117 0.018493898 to 0.1727364
+low0 101043 minimum right boot impulse 0.21969037 to 0.382197 at +117 0.2613319 to 0.4221136
+low0 101103 minimum right boot impulse 0.1665521 to 0.2793523 at +117 0.18580489 to 0.3098009
+low0 101398 minimum right boot impulse 0.14762264 to 0.25970343 at +117 0.16636479 to 0.30026698
+low0 101538 minimum right boot impulse 0.042012967 to 0.17555925 at +117 0.055925626 to 0.2153607
+low0 101565 minimum right boot impulse 0.13842131 to 0.2631926 at +117 0.16202201 to 0.3050011
+low0 101783 minimum right boot impulse 0.11961778 to 0.2704707 at +117 0.1621137 to 0.3293427
+low0 101855 minimum right boot impulse 0.14013432 to 0.25716943 at +117 0.15857954 to 0.30440667
+low0 101867 minimum right boot impulse 0.0 to 0.118778266 at +117 0.0 to 0.14843519
+low0 101942 minimum right boot impulse 0.0 to 0.1632507 at +117 0.0 to 0.19956703
+low0 102046 minimum right boot impulse 0.003616501 to 0.18397793 at +117 0.026715472 to 0.22617453
+low0 102084 minimum right boot impulse 0.084260866 to 0.2326823 at +117 0.10846132 to 0.30023095
+low0 102116 minimum right boot impulse 0.0622283 to 0.22739151 at +117 0.08026212 to 0.27599797
+low0 20 waves, improved minima 20 worst 0.0 to 0.09988019
+low0 zero impulses fixed (seed, t, offset, recovered impulse) [(99098, 1026, 116, 0.10295447), (99098, 1027, 117, 0.12458145), (101867, 1023, 117, 0.14843519), (101867, 1024, 118, 0.2112071), (101942, 1028, 117, 0.19956703)]
