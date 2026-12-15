@@ -4,6 +4,8 @@ Follow the [engine plan](../plan.md). This log records evidence and unfinished w
 
 ## Handover · 15 December
 
+- [Breakwater](../../games/breakwater/README.md) runs 62 dynamic bodies including a jointed hoist. The Linux package matched 6,357 states. Thirty perturbed drives passed the final motion limits. [0141](../decisions/0141-breakwater.md) records runaway speeds in earlier setups. The cost of the 18-substep setup and the 18.56 ms offscreen p95 at 1080p leave frame pacing open.
+
 - [Lighting and materials](../decisions/0140-lighting.md) now follow the level in the PBR player and films. The revised flight passes the same eight cases. Its 1080p p95 was 12.71 ms on the reference RTX 3060. The 1440p p95 missed the 16.67 ms budget at 17.39 ms.
 
 - [Rift Courier](../../games/rift/README.md) starts from the empty template. The Linux package matched eight recordings and 28,352 states. A separate window test caught repeated restarts while R was held. The corrected build passed the window retest and a new 30-tick hold. The standalone WebGL comparison reproduced the same flight decisions. See [0139](../decisions/0139-rift-courier.md) for what the comparison isolates.

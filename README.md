@@ -18,6 +18,8 @@ In [Slipstream](games/deck/README.md), for example, the wind should play on the 
 
 In [Rift Courier](games/rift/README.md), two pilots try different rescue routes through a collapsing refinery. A third recording holds boost until the engines overheat. Changing the cooling curve should preserve both rescues and keep the third pilot from beating the deadline. The same recordings check the packaged game.
 
+In [Breakwater](games/breakwater/README.md), a crane swings a suspended ball into a tower of 56 modules. An early version won a round with a physically impossible impact. The agent can replay the same inputs and reject a win when the load breaks its speed, height or cable length limits.
+
 ## How the engine works
 
 | Component | Responsibility |

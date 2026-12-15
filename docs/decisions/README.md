@@ -145,3 +145,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0138](0138-camera-framing.md) | Find camera framing failures from a replay and compare two playable views of one voyage. |
 | [0139](0139-rift-courier.md) | Compare a refinery rescue flight across a native package and a standalone WebGL renderer. |
 | [0140](0140-lighting.md) | Set level lighting and animate surfaces from simulation time in the PBR player and films. |
+| [0141](0141-breakwater.md) | Exercise a jointed crane and a falling structure under load with explicit stability checks. |

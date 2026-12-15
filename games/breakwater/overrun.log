@@ -1,0 +1,8 @@
+# 750 lost
+60 1 +start +right +front
+61 1 -start
+62 1 -front
+225 1 -right +brake
+275 1 -brake
+740 1 +start
+741 1 -start

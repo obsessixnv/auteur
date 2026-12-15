@@ -1,0 +1,8 @@
+# 750 won
+60 1 +start +right +front
+61 1 -start
+62 1 -front
+185 1 -right +brake
+235 1 -brake
+740 1 +start
+741 1 -start

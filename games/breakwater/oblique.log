@@ -1,0 +1,9 @@
+# 750 won
+10 1 +angle
+11 1 -angle
+60 1 +start +right
+61 1 -start
+190 1 -right +brake
+240 1 -brake
+740 1 +start
+741 1 -start
