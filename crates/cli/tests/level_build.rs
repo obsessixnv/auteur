@@ -307,6 +307,23 @@ fn move_the_game_and_resume_at_the_next_level_without_the_source() {
     };
     // Verification must ignore even a damaged save beside the executable.
     let default_save = player.join("progress.save");
+    // A packaged window must protect its implicit save even before it exists.
+    if std::env::var_os("DISPLAY").is_some() || std::env::var_os("WAYLAND_DISPLAY").is_some() {
+        run(
+            game().args([
+                "--record",
+                "play.log",
+                "--hashes",
+                "../Moved game/progress.save",
+                "--for",
+                "0",
+                "--audio",
+                "off",
+            ]),
+            Some("--hashes overlaps --progress"),
+        );
+        assert!(!default_save.exists() && !room.join("play.log").exists());
+    }
     fs::write(&default_save, "unrelated profile").unwrap();
     for trial in trials {
         trial.compare(&verify, &room);

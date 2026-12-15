@@ -11,6 +11,7 @@ mod audio;
 mod campaign;
 mod clock;
 mod controller;
+mod evidence;
 mod notes;
 mod together;
 
@@ -19,6 +20,7 @@ pub use together::{host, join};
 
 use crate::{Args, Session, mix::Mixer, story::Playback};
 use controller::Pad;
+use evidence::Hashes;
 use kernel::{Input, Result};
 use std::{cell::RefCell, collections::BTreeMap, fmt::Write as _, rc::Rc, time::Instant};
 
@@ -288,6 +290,7 @@ pub fn play(args: &Args) -> Result<()> {
         "inputs",
         "keys",
         "record",
+        "hashes",
         "for",
         "view",
         "size",
@@ -302,6 +305,7 @@ pub fn play(args: &Args) -> Result<()> {
         "rehearse-notes",
         "note-frames",
     ])?;
+    let mut hashes = Hashes::new(args)?;
     let file = args.file()?;
     let world = store::load(&file)?;
     let view = crate::view_of(&world, args)?;
@@ -320,10 +324,13 @@ pub fn play(args: &Args) -> Result<()> {
     let end = limit.map(|duration| show.end(duration)).transpose()?;
     let mut notes = notes::Notebook::new(args, show.first, end, size, mode)?;
     let name = file.display().to_string();
-    let played = Rc::new(RefCell::new(Played::default()));
-    let result = played.clone();
     // A note needs the input prefix even in a game without --record.
-    let history = show.seek(Some(&mut result.borrow_mut().record))?;
+    let mut summary = Played::default();
+    let history = show.seek(Some(&mut summary.record), |kernel| {
+        hashes.push(|| kernel.state_hash())
+    })?;
+    let played = Rc::new(RefCell::new((summary, hashes)));
+    let result = played.clone();
     let mut mixer = Mixer::default();
     let mut first = Vec::new();
     if audio {
@@ -359,8 +366,9 @@ pub fn play(args: &Args) -> Result<()> {
                 let typing = !show.answering(1) && show.session.kernel.structure().typing(1);
                 input.merge(&pad.input(&keys, window_input.shortcuts(typing)));
                 window_input.tick(&mut input, typing);
-                let mut played = result.borrow_mut();
+                let (played, hashes) = &mut *result.borrow_mut();
                 let cues = show.advance(input, Some(&mut played.record))?;
+                hashes.push(|| show.session.kernel.state_hash());
                 if audio {
                     mixer.block(
                         tick + 1,
@@ -376,7 +384,7 @@ pub fn play(args: &Args) -> Result<()> {
         let bodies = kernel.bodies();
         let scene = kernel.structure().clone();
         {
-            let mut played = result.borrow_mut();
+            let played = &mut result.borrow_mut().0;
             played.tick = kernel.tick();
             played.hash = kernel.state_hash();
             played.outcome = scene.outcome.clone();
@@ -392,7 +400,7 @@ pub fn play(args: &Args) -> Result<()> {
             &world,
             &mut frame,
             &show.session.kernel,
-            &result.borrow().record,
+            &result.borrow().0.record,
             frozen,
         )?;
         frame.pcm = pcm;
@@ -401,12 +409,13 @@ pub fn play(args: &Args) -> Result<()> {
     let run = mode.play(size, &name, Box::new(game), audio);
 
     // What was played is written down even if the game failed at a tick.
-    let played = played.borrow();
+    let (played, hashes) = &*played.borrow();
     if let Some(path) = args.opt("record") {
         let head = format!("# played with `eng play {name}`: {} ticks\n", played.tick);
-        crate::write_file(path, &format!("{head}{}", played.record))?;
+        hashes.record(path, &format!("{head}{}", played.record))?;
     }
     run?;
+    hashes.write(args, played.tick, played.hash)?;
     if let Some(o) = &played.outcome {
         println!("outcome {} {}", o.result, o.score);
     }

@@ -56,7 +56,7 @@ class Jump(unittest.TestCase):
         self.assertNotIn("context",result)
         record=self.reel.parent/"new.log"
         def play(n):
-            args=[*cmd[:-1],str(n),"--play","--record",record]
+            args=[*cmd[:-1],str(n),"--play","--record",record,"--hashes",record.with_suffix(".states")]
             cli.execute(cli.parser().parse_args(list(map(str,args))))
         with patch.object(cli,"takeover") as takeover:
             with self.assertRaisesRegex(ValueError,"read-only"):
@@ -64,6 +64,7 @@ class Jump(unittest.TestCase):
                 cli.execute(cli.parser().parse_args(list(map(str,args))))
             play(3)
             self.assertEqual(takeover.call_args.args[1:],("smoke","all",1,record,"320x180",None,None))
+            self.assertEqual(takeover.call_args.kwargs,dict(hashes=record.with_suffix(".states")))
             with self.assertRaisesRegex(ValueError,"Final picture"):
                 play(4)
             self.assertEqual(takeover.call_count,1)

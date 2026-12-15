@@ -28,6 +28,7 @@ pub(super) fn play(args: &Args) -> Result<()> {
         "takeover",
         "keys",
         "record",
+        "hashes",
         "for",
         "size",
         "pad",
@@ -51,6 +52,7 @@ pub(super) fn play(args: &Args) -> Result<()> {
         },
     };
     let live_only = takeover.is_some();
+    let mut hashes = Hashes::new(args)?;
     let file = args.file()?;
     let size = crate::size_of(args)?;
     let mode = args.render_mode()?;
@@ -58,7 +60,7 @@ pub(super) fn play(args: &Args) -> Result<()> {
     let keys = Keys::parse(&key_table(args, &file)?)?;
     let mut pad = Pad::new(args.opt("pad"), Some(0))?;
     check_display()?;
-    let (game, history) = Journey::open(args)?;
+    let (game, history) = Journey::open_observed(args, |hash| hashes.push(|| hash))?;
     let end = limit.map(|n| game.end(n)).transpose()?;
     let audio = audio::enabled(args, &game.sounds)?;
     let mut notes = notes::Notebook::new(args, game.first, end, size, mode)?;
@@ -76,10 +78,10 @@ pub(super) fn play(args: &Args) -> Result<()> {
     let mut pace = Pace::default();
     let name = file.display().to_string();
     let window = name.clone();
-    let played = Rc::new(RefCell::new(game));
+    let played = Rc::new(RefCell::new((game, hashes)));
     let state = played.clone();
     let play = move |window_input: &mut render::WindowInput| -> Result<Option<render::Shown>> {
-        let mut game = state.borrow_mut();
+        let (game, hashes) = &mut *state.borrow_mut();
         let now = game.now;
         let done = now - game.first;
         let frozen = notes.read(window_input, now);
@@ -110,6 +112,7 @@ pub(super) fn play(args: &Args) -> Result<()> {
                     input = handoff(&recorded, &input, player);
                 }
                 let cues = game.advance(input)?;
+                hashes.push(|| game.hash);
                 if audio {
                     mixer.block(
                         game.now,
@@ -147,12 +150,13 @@ pub(super) fn play(args: &Args) -> Result<()> {
         Ok(Some(frame))
     };
     let run = mode.play(size, &name, Box::new(play), audio);
-    let game = played.borrow();
+    let (game, hashes) = &*played.borrow();
     if let Some(path) = args.opt("record") {
         let head = format!("# played with `eng play {name}`: {} ticks\n", game.now);
-        crate::write_file(path, &format!("{head}{}", game.record))?;
+        hashes.record(path, &format!("{head}{}", game.record))?;
     }
     run?;
+    hashes.write(args, game.now, game.hash)?;
     println!("{}", game.status());
     Ok(())
 }

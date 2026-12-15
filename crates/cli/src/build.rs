@@ -126,9 +126,21 @@ pub(super) fn launch(manifest: &[u8], raw: &[String]) -> Result<()> {
         vec!["verify", "inputs", "hashes", "trace", "from"]
     } else {
         vec![
-            "inputs", "for", "record", "audio", "pad", "trace", "from", "size", "render",
+            "inputs", "for", "record", "hashes", "audio", "pad", "trace", "from", "size", "render",
         ]
     };
+    if !film && !check && request.opt("hashes").is_some() {
+        for key in ["record", "hashes", "trace"] {
+            let Some(name) = request.opt(key) else {
+                continue;
+            };
+            let path = std::path::absolute(name)?;
+            let parent = path.parent().ok_or("expected an output file")?;
+            if parent.canonicalize()?.starts_with(data.canonicalize()?) {
+                return Err(format!("keep --{key} outside the game's data folder").into());
+            }
+        }
+    }
     if game.opt("levels").is_some() {
         allowed.push("progress");
         if let Some(save) = request.opt("progress") {

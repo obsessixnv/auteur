@@ -64,6 +64,10 @@ fn enter(level: &Level, carried: &[Edit]) -> Result<Kernel> {
 
 impl Journey {
     pub fn open(args: &Args) -> Result<(Self, Vec<Sound>)> {
+        Self::open_observed(args, |_| {})
+    }
+
+    pub fn open_observed(args: &Args, mut picture: impl FnMut(u64)) -> Result<(Self, Vec<Sound>)> {
         args.unique()?;
         let map = Manifest::load(&args.file()?, Path::new(args.req("levels")?))?;
         let sounds = map.sounds.clone();
@@ -102,6 +106,7 @@ impl Journey {
             answer: None,
         };
         j.measure();
+        picture(j.hash);
         let mut cues = Vec::new();
         j.onsets(&mut cues);
         // Re-run the raw inputs in a fresh kernel. They must reproduce all
@@ -109,6 +114,7 @@ impl Journey {
         for tick in 0..first {
             let log = resume.as_ref().map_or(&j.session.inputs, |r| &r.inputs);
             cues.extend(j.step(log.at(tick))?);
+            picture(j.hash);
             if let Some(data) = &resume
                 && j.now.is_multiple_of(u64::from(kernel::TICKS_PER_SECOND))
                 && data.proof[(j.now / u64::from(kernel::TICKS_PER_SECOND) - 1) as usize] != j.hash

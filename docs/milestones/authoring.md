@@ -901,3 +901,7 @@ The [native recording import](../decisions/0127-playtest.md#keep-a-keyboard-visi
 ### Compiler workspace lifetime
 
 An overnight audit found more than 10,000 compiler workspaces after short-lived game processes exited. Retiring 9,230 verified complete sets from inactive runs freed 5,040,103,424 allocated bytes on the scratch SSD. The [temporary compile path](../decisions/0007-rules.md#release-private-compiler-output) passed all five [M3 tests](../../crates/cli/tests/m3.rs), including the one-second reload check, two 601-state reference comparisons and an isolated scratch folder checked after both a successful compile and a TypeScript error.
+
+### Window state comparison
+
+The [optional state history](../decisions/0127-playtest.md#compare-the-played-states-to-replay) passed Linux release tests for play (5), relocation and resume (1), and the [authoring commands](../../authoring/test_player.py) with a fresh window and a one-seat takeover. The two imports matched all 5 and 9 states respectively. All 11 import and reel jump tests passed. A separate X11 test of the CLI patch held one key through Escape. All 70 states matched, and replacing that input at 51 changed 18 hashes starting at 52. This used synthetic keys. Two earlier attempts missed inputs while the renderer was opening.

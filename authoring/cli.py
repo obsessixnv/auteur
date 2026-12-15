@@ -32,7 +32,7 @@ from .motion import motion
 from .sightline import sightline
 from .spatial import moment
 from .story import branches
-from .takeover import takeover
+from .takeover import record_args, takeover
 from .trials import batch, experiment, qualify
 from .project import (Project, copy_source, create, destination, name, read, require,
                       archive_engine, save, version, versions, write_json)
@@ -388,6 +388,8 @@ def parser():
     hand.add_argument("--player",required=True,choices=("1","2","3","4","all"))
     hand.add_argument("--at",required=True,type=int)
     hand.add_argument("--record",required=True,type=Path)
+    for window in (jump,hand):
+        window.add_argument("--hashes",type=Path,help="Also record every state from tick zero in a new file")
     hand.add_argument("--size",default="1280x720")
     hand.add_argument("--for",dest="duration",type=int)
     hand.add_argument("--audio",choices=["off","on"])
@@ -474,6 +476,7 @@ def parser():
             sub.add_argument("--for",dest="duration",type=int,help="Close the window after this many ticks")
             sub.add_argument("--fresh",action="store_true",help="Ignore saves for this session")
             sub.add_argument("--record",type=Path)
+            sub.add_argument("--hashes",type=Path,help="With --record, save every state from tick zero")
         if key not in ("play","build"):
             sub.add_argument("--case")
     return cli
@@ -616,20 +619,20 @@ def execute(args):
     if action=="jump":
         from .jump import resolve
         require(args.play==(args.record is not None) and
-                (args.play or args.player is args.duration is args.audio is None),
-                "Use --play with --record FILE and optionally --player, --for or --audio")
+                (args.play or args.player is args.duration is args.audio is args.hashes is None),
+                "Use --play with --record FILE and optionally --player, --for, --audio or --hashes")
         require(not (args.context and args.play),"--context is read-only. Omit --play.")
         result = resolve(game,args.reel,args.frame,context=args.context)
         if args.play:
             require(result["takeover_tick"] is not None,result.get("reason"))
             seat = "all" if args.player in (None,"all") else int(args.player)
             takeover(game,result["case"],seat,result["takeover_tick"],args.record,result["size"],
-                     args.duration,args.audio)
+                     args.duration,args.audio,hashes=args.hashes)
         else:
             print(json.dumps(result,indent=2))
     elif action=="takeover":
         seat = "all" if args.player=="all" else int(args.player)
-        takeover(game,args.case,seat,args.at,args.record,args.size,args.duration,args.audio)
+        takeover(game,args.case,seat,args.at,args.record,args.size,args.duration,args.audio,hashes=args.hashes)
     elif action=="review-takes":
         print(json.dumps(review(game,None,args.case,args.out.absolute(),args.at,args.radius,args.size,
                                 other_case=args.other_case),indent=2))
@@ -671,9 +674,7 @@ def execute(args):
                 common += ["--for",str(args.duration)]
             if not args.fresh:
                 common += ["--progress",path/".auteur/progress.save"]
-            if args.record:
-                require(not args.record.exists(),"Choose a new recording file")
-                common += ["--record",args.record.absolute()]
+            common += record_args(args.record,args.hashes)
             game.run("play",common+["--keys","play.keys"])
         else:
             spec = game.cases[args.case or next(iter(game.cases))]

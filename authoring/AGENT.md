@@ -148,14 +148,14 @@ Use `--player all` for two friends on a shared keyboard or a solo player who wan
 Record outside the project. After closing the window, use the same source and engine to replay the entire visit in a new editable copy.
 
 ```sh
-./game play --fresh --record ../session.log
-./game import-recording ../session.log ../with-visitor --case visitor
+./game play --fresh --record ../session.log --hashes ../session.states
+./game import-recording ../session.log ../with-visitor --case visitor --hashes ../session.states
 cd ../with-visitor
 ./game check --case visitor
 ./game compare base --case visitor
 ```
 
-The same import accepts a log from `takeover` or `jump --play`. Give `--stage NAME` for a take from an isolated level. A resumed campaign includes the input prefix through the save. Keep the whole file, including its duration header. The last key release can precede the ending by several seconds. The imported case omits comments and the local world path. Other source files copy unchanged, including any raw logs left inside the project.
+Use new, separate filenames. The state file includes the initial picture, every simulated tick, and the complete prefix after a seek or resume. It contains no rendered pictures or sound. Older engines can omit both `--hashes` arguments. The same import accepts a log from `takeover` or `jump --play`. Give `--stage NAME` for a take from an isolated level. A resumed campaign includes the input prefix through the save. Keep the whole file, including its duration header. The last key release can precede the ending by several seconds. The imported case omits comments and the local world path. Other source files copy unchanged, including any raw logs left inside the project.
 
 Read `matched_states` in the output or .auteur/recording.json. With just the log, the tool checks two replays here and reports zero states matched against external evidence. Pass `--final-hash` with the last 16 digits printed after `hash` to check the ending, or `--hashes FILE` with the native state list to check every tick including zero. A mismatch refuses the import. These files cannot establish who played or which source they used.
 

@@ -135,14 +135,20 @@ impl Playback {
 
     /// Return all prior cues to the mixer so a note already sounding
     /// starts partway through. Only report onsets at the first new frame.
-    pub fn seek(&mut self, mut record: Option<&mut String>) -> Result<Vec<Sound>> {
+    pub fn seek(
+        &mut self,
+        mut record: Option<&mut String>,
+        mut picture: impl FnMut(&mut Kernel),
+    ) -> Result<Vec<Sound>> {
         // Diagnostics only. The replay itself always uses the fixed tick rate.
         let start = std::time::Instant::now();
         let mut history = Vec::new();
         self.onsets(&mut history);
+        picture(&mut self.session.kernel);
         for tick in 0..self.first {
             let input = self.session.inputs.at(tick);
             history.extend(self.advance(input, record.as_deref_mut())?);
+            picture(&mut self.session.kernel);
         }
         if self.first == 0 {
             self.observe(&history)?;
@@ -219,7 +225,7 @@ pub(super) fn present(args: &Args, draw: bool) -> Result<()> {
     let world = store::load(&args.file()?)?;
     let mut show = Playback::new(&world, args, crate::view_of(&world, args)?)?;
     let last = show.end(args.num("ticks")?)?;
-    let mut cues = show.seek(None)?;
+    let mut cues = show.seek(None, |_| {})?;
     let mut film = if draw {
         let out = Path::new(args.req("out")?);
         Some(

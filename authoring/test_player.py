@@ -264,6 +264,22 @@ rule("again", w => {
             import_playtest(Project(self.game),self.out,self.out.parent/"bad","loop","unfinished")
         self.assertFalse((self.out.parent/"bad").exists())
 
+    def test_record_and_reproduce_window(self):
+        from .recording import import_recording
+        (self.game/"play.keys").write_text("w push\nenter lift 2\n")
+        (self.game/"takes/smoke.log").write_text("0 1 +push\n5 2 +lift\n")
+        for action,args,count in [("play",["--fresh"],5),
+                                  ("takeover",["--case","smoke","--at","4","--player","1"],9)]:
+            with self.subTest(action=action):
+                log = self.game.parent/f"{action}.log"
+                hashes = log.with_suffix(".states")
+                subprocess.run([ROOT/"auteur",action,self.game,*args,"--record",log,"--hashes",hashes,
+                                "--audio","off","--for","4","--size","320x180"],
+                               check=True,capture_output=True,timeout=140)
+                report = import_recording(Project(self.game),log,self.game.parent/action,"guest",hashes=hashes)
+                self.assertEqual((report["matched_states"],report["replayed_states"]),(count,count))
+                self.assertEqual((self.game/".auteur/progress.save").read_bytes(),b"untouched")
+
     def test_window_replaces_all_controls(self):
         # Both replay seats hold through 4 and press again at 6. No physical
         # keys are down in the test window. The projected prefix must survive.

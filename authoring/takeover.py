@@ -11,12 +11,25 @@ def require_binding(game, player):
     require(player in bound, f"No keys bound for player {player}")
 
 
-def takeover(game, case, player, at, record, size, duration=None, audio=None):
+def record_args(record, hashes):
+    if record is None:
+        require(hashes is None,"Use --hashes with --record")
+        return []
+    args = []
+    for option,path in [("--record",record),("--hashes",hashes)]:
+        if path is not None:
+            require(not path.exists() and not path.is_symlink() and path.parent.is_dir(),
+                    f"Choose a new {option} file in an existing folder")
+            args += [option,path.absolute()]
+    require(hashes is None or hashes.resolve()!=record.resolve(),"Use separate recording and hash files")
+    return args
+
+
+def takeover(game, case, player, at, record, size, duration=None, audio=None, *, hashes=None):
     spec = game.cases[case]
     require(0<=at<spec["ticks"],"Choose a picture before the end of the recording")
     require(duration is None or 1<=duration<=36000, "Use a duration of 1–36000 ticks")
-    require(not record.exists() and not record.is_symlink() and record.parent.is_dir(),
-            "Choose a new recording in an existing folder")
+    outputs = record_args(record,hashes)
     if player!="all":
         require_binding(game,player)
     stage = spec.get("stage")
@@ -24,7 +37,10 @@ def takeover(game, case, player, at, record, size, duration=None, audio=None):
         tmp = Path(temp)
         args = ["--keys",game.local("play.keys"),"--inputs",game.local(spec["inputs"]),
                 "--from",str(at),"--takeover",str(player),
-                "--record",tmp/"played.log","--size",size,"--render","pbr"]
+                "--size",size,"--render","pbr"]
+        # Engines supporting --hashes create both files exclusively. Older
+        # --record implementations can overwrite files, so stage that form.
+        args += outputs if hashes is not None else ["--record",tmp/"played.log"]
         if stage:
             args += ["--levels", game.local(stage+".levels")]
         if duration:
@@ -32,6 +48,7 @@ def takeover(game, case, player, at, record, size, duration=None, audio=None):
         if audio:
             args += ["--audio",audio]
         game.run("play",args,stage)
-        data = (tmp/"played.log").read_bytes()
-        with record.open("xb") as f:
-            f.write(data)
+        if hashes is None:
+            data = (tmp/"played.log").read_bytes()
+            with record.open("xb") as f:
+                f.write(data)

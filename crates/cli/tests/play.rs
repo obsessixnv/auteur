@@ -2,6 +2,7 @@
 //! need a display; on a machine without one the first says SKIPPED.
 
 use std::{
+    fs,
     process::{Command, Stdio},
     sync::mpsc,
     time::{Duration, Instant},
@@ -62,12 +63,98 @@ fn eng(args: &[&str], stdin: &str) -> Option<(bool, String)> {
 }
 
 #[test]
+fn play_hashes_need_their_own_new_file_and_input_record() {
+    let dir = std::env::temp_dir().join(format!("eng-evidence-{}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    let file = dir.join("hashes");
+    let alias = dir.join(".").join("hashes");
+    let file = file.to_str().unwrap();
+    let alias = alias.to_str().unwrap();
+    let reject = |extra: &[&str], reason: &str| {
+        let mut args = vec!["play", "../../games/chase/game.world", "--hashes", file];
+        args.extend(extra);
+        let (ok, text) = eng(&args, "").unwrap();
+        assert!(!ok && text.contains(reason), "{text}");
+    };
+    reject(&[], "missing --record");
+    reject(&["--record", alias], "overlaps");
+    fs::write(file, "previous session").unwrap();
+    reject(&["--record", "unused.log"], "new path");
+    assert_eq!(fs::read_to_string(file).unwrap(), "previous session");
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn campaign_hashes_cover_the_seek_and_live_ticks_across_a_level_change() {
+    if !has_display() {
+        println!("SKIPPED: campaign playback needs a display");
+        return;
+    }
+    let dir = std::env::temp_dir().join(format!("eng-handoff-{}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    let record = dir.join("inputs.log");
+    let hashes = dir.join("play.hashes");
+    let replay = dir.join("run.hashes");
+    let drive = |command, extra: &[&str]| {
+        let mut args = vec![
+            command,
+            "../../scenes/story/switchback/pines.world",
+            "--levels",
+            "../../scenes/story/switchback/game.levels",
+            "--rules",
+            "../../scenes/story/switchback/rules",
+        ];
+        args.extend(extra);
+        let (ok, text) = eng(&args, "").unwrap();
+        assert!(ok, "{text}");
+        text
+    };
+    let result = drive(
+        "play",
+        &[
+            "--inputs",
+            "../../scenes/story/switchback/win.log",
+            "--from",
+            "502",
+            "--takeover",
+            "2",
+            "--for",
+            "14",
+            "--audio",
+            "off",
+            "--record",
+            record.to_str().unwrap(),
+            "--hashes",
+            hashes.to_str().unwrap(),
+        ],
+    );
+    assert!(result.contains("exit pines delivered gorge"), "{result}");
+    drive(
+        "run",
+        &[
+            "--ticks",
+            "516",
+            "--inputs",
+            record.to_str().unwrap(),
+            "--hashes",
+            replay.to_str().unwrap(),
+        ],
+    );
+    let trace = fs::read_to_string(hashes).unwrap();
+    assert_eq!(trace.lines().count(), 517);
+    assert_eq!(trace, fs::read_to_string(replay).unwrap());
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
 fn a_played_session_is_recorded_and_runs_again_to_the_same_world() {
     if !has_display() {
         println!("SKIPPED: this machine has no display, so no window was opened");
         return;
     }
     let record = std::env::temp_dir().join(format!("eng_play_{}.log", std::process::id()));
+    let hashes = record.with_extension("hashes");
+    let replay = record.with_extension("replay");
     let record = record.to_str().unwrap();
     let game = [
         "../../games/chase/game.world",
@@ -84,6 +171,8 @@ fn a_played_session_is_recorded_and_runs_again_to_the_same_world() {
         "200",
         "--record",
         record,
+        "--hashes",
+        hashes.to_str().unwrap(),
     ]);
     let (ok, played) = eng(&args, "").expect("`eng play --for 200` ended within the budget");
     println!("play: {:?}", started.elapsed());
@@ -100,6 +189,21 @@ fn a_played_session_is_recorded_and_runs_again_to_the_same_world() {
     args.extend(["--inputs", record]);
     let (_, again) = eng(&args, "step 200\nquit\n").unwrap();
     assert!(again.contains(last), "window: {last}\nrecord:\n{again}");
+    let mut args = vec!["run"];
+    args.extend(game);
+    args.extend([
+        "--inputs",
+        record,
+        "--ticks",
+        "200",
+        "--hashes",
+        replay.to_str().unwrap(),
+    ]);
+    let (ok, text) = eng(&args, "").unwrap();
+    assert!(ok, "{text}");
+    assert_eq!(fs::read(&hashes).unwrap(), fs::read(&replay).unwrap());
+    fs::remove_file(hashes).unwrap();
+    fs::remove_file(replay).unwrap();
     let _ = std::fs::remove_file(record);
 }
 

@@ -35,7 +35,7 @@ usage:
   eng geometry <game.world> --out <new-file>
   eng bench <scene> --ticks N
   eng profile <scene> --ticks N [--frames N] [--inputs <log>] [--rules <dir>]
-  eng play <world> [--rules <dir>] [--keys <file>] [--record <log>] [--inputs <log>] [--for N]
+  eng play <world> [--rules <dir>] [--keys <file>] [--record <log> [--hashes <new-file>]] [--inputs <log>] [--for N]
       [--levels <file> --inputs <log> --from N --takeover all|1..4]
   eng player <world> --levels <file> --rules <dir> [--keys <file>] [--inputs <log> --handoff N [--takeover 1..4]] --size WxH --render pbr --out <empty-dir> --ticks N
       [--audio on|off] [--pause exit]
@@ -138,6 +138,9 @@ you can add a player number from 1 to 4, as in `up forward 2` and
 `pad_south grab 2`. When several players share a window, bind pad controls
 explicitly. Escape or closing the window ends it. --record <log> writes the input of every tick as an input log: run
 the world again with --inputs <log> and it is the same world, tick for tick.
+With --record, --hashes writes every state from tick zero through the final
+tick, including the replayed prefix after a seek or resume. Use new paths
+for --record, --hashes and any --trace when recording hashes.
 --inputs plays a log together with the keys. --for N ends after N ticks.
 
 A <scene> is a world file if its name ends in `.world`, else an M1 scene.
