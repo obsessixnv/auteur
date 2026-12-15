@@ -112,3 +112,15 @@ Open `../at-the-platform/index.html`. Jump to input 2,250, then inspect picture 
 ```
 
 The position is on a 960×540 picture. The first command finds the control that replaced the countdown. The second identifies the crossing rule that requested it. While S is held, the timer estimates time until the car stops. A stop inside the target shows IN BAY while the car settles. If you stop short, release S before holding W to close the gap.
+
+### What happened before a player took over?
+
+In `late`, one lamp has already gone out when the next player takes control. A short warning identifies the incident. After it expires the latest cause stays below the lamp count. A loss outside a gust reads **EXCESS TILT**. Each new loss replaces the old message. The receipt only counts surviving lamps.
+
+```sh
+./game layout --case late --query lamp_loss
+./game screens 598,599,808,809,1935,2220 --case late --out ../handoff
+./game takeover --case late --player 1 --at 1935 --record ../my-stop.log
+```
+
+Look at the upper and lower prompts separately. At 1,935 the car is leaving gust 4. The lost lamp belongs to gust 1. Its cause is still visible during the brake prompt. Try keeping your hands off the lean keys while the car slows. This is worth testing on your own approach because earlier steering changes the swing.

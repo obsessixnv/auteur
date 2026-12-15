@@ -62,6 +62,7 @@ def tools():
                 {"event":"sound:brake","min":1,"max":1},
                 {"event":"sound:arrival","min":1,"max":1},
                 {"event":"sound:distress","max":0},
+                {"event":"control:lamp_loss","max":0},
                 {"event":"won","min":1}
             ]
         },
@@ -83,6 +84,8 @@ def tools():
                 {"event":"clipped","max":0},
                 {"event":"sound:distress","on_increase":"damage"},
                 {"event":"control:warning","min":180},
+                {"event":"control:lamp_loss","min":1},
+                {"event":"overlap:lamp_loss","max":0},
                 {"event":"control:award","min":1},
                 {"value":"damage","reduce":"last","min":1,"max":1},
                 {"value":"tilt","reduce":"max","min":25},

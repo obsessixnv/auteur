@@ -132,10 +132,14 @@ rule("crossing",w=>{
     w.button("brake_hold",brake?"BRAKING   "+seconds.toFixed(1)+" SEC TO STOP":"BRAKE NOW   HOLD S",
              {x:146,y:282,width:348,height:24});
   }
-  if(w.value("struck") && w.tick-w.value("struck")<=210){
-    const who=w.value("squall");
+  const struck=w.value("struck"),who=w.value("squall");
+  if(struck && w.tick-struck<=210){
     w.button("warning",(who?"GUST "+who+"   ":"")+"TILT HIT "+w.value("danger")+" DEG   -1 LAMP",
              {x:94,y:countdown||braking?250:282,width:452,height:24});
+  }else if(struck && !excursion){
+    // Remember the last loss beside the lamp count after the warning expires.
+    const cause=who?"GUST "+who+" TILT":"EXCESS TILT";
+    w.button("lamp_loss","LAMP LOST   "+cause,{x:12,y:38,width:288,height:22});
   }
   const tilt=Math.floor(Math.abs(roll));
   w.button("lights","LAMPS "+(3-damage)+"/3",{x:12,y:10,width:124,height:24});

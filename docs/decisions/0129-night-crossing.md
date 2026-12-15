@@ -19,3 +19,9 @@ Preserve the late input log and two adjacent four-second brake holds as cases. T
 ## Make the end of the brake countdown actionable
 
 Keep the immediate brake cue in the countdown's location. Show the remaining braking time there while S is down. Reuse the game's existing bay tolerance for the parked display. A stopped car can be inside the bay while still rolling too far to complete docking. Show the difference. When the car stops short, explain that the brake overrides the drive input. This changes presentation only.
+
+## Keep the cause of the last lamp loss visible
+
+Provisional, chosen unattended. A playtest that began at picture 1,935 missed the original 210-tick warning. Keep the warning, then show a small reminder under the lamp count using the stored gust number from the impact. A tilt outside a gust gets its own wording. Retire the reminder on another strike or at the ending. Leave the input, movement, score and brake cues intact. Check the latest reminder for overlap during recovery, and require it to be absent on the clean duet.
+
+A separate wording trial told the player to release lean during braking. That player's second loss occurred before braking. The trial does not establish that the alternative prompt helps. Leave the braking instructions unchanged. Test a clearer distinction between the last impact and a new one.

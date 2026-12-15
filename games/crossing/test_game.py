@@ -45,3 +45,20 @@ class Crossing(unittest.TestCase):
             self.assertIsNone(report["seat"]["first_changed_picture"])
             self.assertEqual(report["result"]["hash"],rows["duo"]["hash"])
             self.assertEqual(report["source"],data["source"])
+
+            # Someone who takes over after the warning can still see the
+            # original gust number, including during the brake countdown.
+            def captions(at):
+                frame=run("layout","--case","late","--at",str(at))
+                return {box["control"]:box["caption"] for box in frame["intervals"]}
+            warning=captions(808)
+            self.assertIn("GUST 1",warning["warning"])
+            self.assertNotIn("lamp_loss",warning)
+            reminder=captions(809)["lamp_loss"]
+            self.assertIn("GUST 1",reminder)
+            handoff=captions(1935)
+            self.assertIn("GUST 4",handoff["crew"])
+            self.assertEqual(handoff["lamp_loss"],reminder)
+            braking=captions(2220)
+            self.assertEqual(braking["lamp_loss"],reminder)
+            self.assertIn("BRAKE NOW",braking["brake_hold"])
