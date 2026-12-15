@@ -104,6 +104,12 @@ For direct captures, the running game already gives us one observation of every 
 
 Show the latest native import's case name in the project brief even when its recording lies beyond the current page. Require a matching manifest entry and input digest. Keep the default case unchanged. Treat the local receipt solely as a navigation hint. A source change can still change gameplay. Release an empty capture folder after a failed launch when the original reservation is still in place. Preserve partial recording files.
 
+## Reopen a captured project
+
+Provisional, chosen unattended. A capture from `projects/NAME` can put the editable copy at `projects/VISIT/project`, one directory deeper than the original. The generated launcher honors an explicit `AUTEUR` first. Keep the existing two-level checkout lookup for direct projects. Try one extra level only for `projects/NAME/project` and `projects/NAME/game`. Use the physical project directory and stop at those locations.
+
+A copied launcher previously ran an unrelated executable named `auteur` two directories above the copy. For automatic lookup require a regular executable without a symlink plus `authoring/cli.py` and `authoring/game` in the same checkout. These markers identify the expected layout. They cannot establish trust. Keep the existing PATH fallback. Older launchers, other layouts and explicit tool links can use an absolute `AUTEUR`.
+
 ## Start a visit at a specific stage
 
 Provisional, chosen unattended. Use `./game play --stage NAME` to open a project's NAME.levels at tick zero with the ordinary play keys. It has its own initial values and can include later stages. Omit the campaign save entirely. Do not silently fall back to the full campaign if the named level list is missing. A capture from this start must retain its stage on the new case. Use takeover instead when the exact journey into that stage matters, including earlier choices or a partner's recorded inputs.

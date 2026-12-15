@@ -28,13 +28,15 @@ For a more demanding route, try [Clocktower](games/clocktower/README.md). Carry 
 
 ## Give your agent a bug you just played
 
-Run `./game inspect --view brief` and look under `stage_starts`. Use `./game play --stage NAME` to start there and leave your campaign save untouched. For example, the Lantern Run starter has `lantern.levels`. Run `./game play --stage lantern --capture ../winch` to record a visit from the winch straight through the bells.
+Run `./game inspect --view brief` and look under `stage_starts`. In Two Bells Home, use `./game play --stage freight` to practice the lift without changing your campaign save. In [Lantern Run](#create-another-game), use `./game play --stage lantern --capture ../winch` to record a visit from the winch through the bells.
 
 Start a fresh visit with `./game play --fresh --capture ../visit`. Play until the problem occurs and press **Esc**. Wait for Auteur to check the recording. It reports the number of matching states and a new project directory. Keep the original game open for comparison.
 
-Open `../visit/project` in your coding tool. Use the actual case name in place of `visitor` if it was already taken. For example, after dropping the parcel, try this request.
+Open `../visit/project` in your coding tool and run `./game inspect --view brief` there. Use the name under `imported_case` in place of `visitor` if it was already taken. For example, after dropping the parcel, try this request.
 
 > Check the visitor recording. Find the first input where either player let go during the carry. Show me what each player was holding. Try a fix on this copy, compare it with base on the same inputs, and check the other cases for regressions.
+
+New launchers find the checkout in `projects/NAME`, `projects/NAME/project` and `projects/NAME/game`. For an older launcher or a copy elsewhere, run `export AUTEUR="$PWD/auteur"` at the checkout root before changing directories. Start your coding tool from that shell or set the same absolute path in its environment.
 
 See [recording controls](authoring/AGENT.md#turn-a-window-recording-into-a-test) to start partway through a route or import an existing log.
 
@@ -113,7 +115,7 @@ cd ../two-bells-home
 
 ## Edit a scene or a shot
 
-To inspect a recorded moment, use `./game studio ../catch.html --case duo --at 330` and open the exported page. Drag to look around or step back one picture. An agent can read the corresponding measured pose with `./game moment --case duo --at 330 --query 3`. In Sunwake, body 3 is the tow cargo. See [replay inspection](authoring/AGENT.md#inspect-a-recorded-scene).
+In Two Bells Home, use `./game studio ../wave.html --case duo --at 401` and open the exported page. Drag to look around or step back one picture. Run `./game moment --case duo --at 401 --query 34` to read the measured pose of the waving forearm. See [replay inspection](authoring/AGENT.md#inspect-a-recorded-scene) or [try a captured wave](docs/milestones/arm-capture/measurements.md#reproduce).
 
 Run `./game studio ../freight.html --stage freight --view 3d` or `./game storyboard ../shots.html --stage platform`. Open the HTML file locally, adjust one position or cue and export the proposal to `../change.json`. Both editors work offline. In 3D, select a model, then drag it to move. Hold Shift to change height. Switch to Colliders to inspect the fitted shapes. Omit `--view 3d` for a small top view. The source stays untouched until you apply the proposal.
 
@@ -158,6 +160,8 @@ To test every save in one campaign, run `./game release ../relay --cases lantern
 
 Use a trusted copy of report.json. Extract source.zip beside it and inspect the supplied files. From your engine checkout run `./auteur verify-source /path/to/source /path/to/report.json` with your own trusted engine. Review `untested` before editing. The [release guide](authoring/AGENT.md#verify-a-shipped-game) explains which results this checks. With an older release you may see `missing_hashes`. Keep that limitation with your test results.
 
+To keep working from the checkout, run `./auteur inspect /path/to/source --view brief`. To use a trusted extracted launcher directly, set `export AUTEUR="$PWD/auteur"` at the checkout root before entering the source folder.
+
 ## Create another game
 
 Finish the [checkout setup](BUILD.md#quick-start) through the engine build. Night Service needs the engine during generation. Choose a starter and a new folder name from the repository root. Each produces a complete editable project. The scripts run locally. The agent can inspect the same rules, levels, media and recorded inputs you can edit by hand.
@@ -186,7 +190,7 @@ cd projects/night-service
 ./game takeover --case hoist --at 4000 --player all --record ../ride.log
 ```
 
-To start from an empty world, use `./auteur new projects/my-original --template empty` at the repository root. See `./auteur new --help` for the template names available in your checkout.
+To start from an empty world, use `./auteur new projects/my-original --template empty` at the repository root. Follow **Stop on mint** in the generated PLAY.md to build a timing game with a keyboard or pointer and two replay outcomes. See `./auteur new --help` for the template names available in your checkout.
 
 Projects under `projects/` are ignored by the engine's Git repo. Keep a separate backup or repository for your own game. If you move a project outside this directory, set `AUTEUR` to the absolute path of this checkout's `auteur` executable. Players only need the packaged executable and data directory on a machine with compatible graphics and audio support.
 

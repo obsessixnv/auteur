@@ -1,10 +1,21 @@
 #!/bin/sh
 set -eu
-project=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+project=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)
+parent=${project%/*}
+root=${parent%/*}
+checkout() {
+    [ -n "$1" ] && [ -f "$1/authoring/cli.py" ] && [ -f "$1/authoring/game" ] &&
+        [ -f "$1/auteur" ] && [ -x "$1/auteur" ] && [ ! -L "$1/auteur" ]
+}
 if [ -n "${AUTEUR:-}" ]; then
     cli=$AUTEUR
-elif [ -x "$project/../../auteur" ] && [ -f "$project/../../auteur" ]; then
-    cli=$project/../../auteur
+elif checkout "$root"; then
+    cli=$root/auteur
+elif [ "${root##*/}" = projects ] &&
+     { [ "${project##*/}" = project ] || [ "${project##*/}" = game ]; } &&
+     checkout "${root%/*}"; then
+    # Captures and experiments under projects/NAME add one directory.
+    cli=${root%/*}/auteur
 elif command -v auteur >/dev/null 2>&1; then
     cli=auteur
 else
