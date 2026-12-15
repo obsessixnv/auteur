@@ -142,7 +142,8 @@ def bells(dest):
 BASIC = {"empty":empty, "bells":bells, "switchback":switchback}
 EXAMPLES = {"comet-cafe":"comet", "firefly-junction":"signal", "fogline":"fogline",
             "night-crossing":"crossing", "slipstream":"deck", "willow-mill":"mill"}
-TEMPLATES = (*BASIC,*EXAMPLES,"night-service","lantern-line")
+CAMPAIGNS = ("night-service","lantern-run")
+TEMPLATES = (*BASIC,*EXAMPLES,*CAMPAIGNS,"lantern-line")
 
 
 def example(dest, template):
@@ -154,7 +155,7 @@ def example(dest, template):
     with tempfile.TemporaryDirectory() as temp:
         root=Path(temp).resolve()
         result=root/"game"
-        if template=="night-service":
+        if template in CAMPAIGNS:
             # Keep all intermediate games private, including their histories.
             base=root/"base"
             base.mkdir()
@@ -164,7 +165,8 @@ def example(dest, template):
             build("switchyard/counterstep.py",root/"yard",root/"counterstep")
             build("crossing/make.py",root/"crossing")
             build("clocktower/make.py",root/"counterstep",result,
-                  "--night-service",root/"crossing","--performance")
+                  "--night-service",root/"crossing","--performance",
+                  *(["--lantern-run"] if template=="lantern-run" else []))
         else:
             build("mill/line.py" if template=="lantern-line" else EXAMPLES[template]+"/make.py",result)
         files=inventory(result)

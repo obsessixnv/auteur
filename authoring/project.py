@@ -9,7 +9,7 @@ import shutil
 import subprocess
 import tempfile
 
-from .templates import ROOT, generate, write_json
+from .templates import CAMPAIGNS, ROOT, generate, write_json
 
 ENGINE = Path(os.environ.get("AUTEUR_ENGINE", ROOT / "target/release/eng")).resolve()
 SKIP = {".git", ".auteur", "review", "node_modules"}
@@ -74,7 +74,7 @@ def require_engine(engine):
 
 def create(path, template):
     with destination(path) as tmp:
-        if template == "night-service":
+        if template in CAMPAIGNS:
             # Intermediate experiments save a baseline with the engine digest.
             require_engine(ENGINE)
         generate(tmp, template)

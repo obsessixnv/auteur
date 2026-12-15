@@ -140,3 +140,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0133](0133-gameplay-reels.md) | Cut verified gameplay into a local film and map every output frame to the recorded case and source picture. |
 | [0134](0134-firefly-junction.md) | Build a co-op railway from an empty project and keep both players’ recoveries playable. |
 | [0135](0135-willow-mill.md) | Catch three lanterns with a torque-limited wheel, measured braking and a recoverable miss. |
+| [0136](0136-lantern-run.md) | Deliver a fourth lamp using separate drive and lift controls, with two recoverable handoffs. |

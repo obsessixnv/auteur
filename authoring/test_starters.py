@@ -115,3 +115,22 @@ class Starter(unittest.TestCase):
             repeat=subprocess.run(cmd,capture_output=True,timeout=30)
             self.assertEqual(repeat.returncode,2)
             self.assertEqual(inventory(path),before)
+
+    def test_lantern_relay(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path=Path(temp)/"Fourth lamp"
+            subprocess.run([ROOT/"auteur","new",path,"--template","lantern-run"],
+                           check=True,capture_output=True,timeout=300)
+            game=Project(path)
+            self.assertEqual(list(path.parent.iterdir()),[path])
+            self.assertFalse((path/".auteur").exists())
+            self.assertEqual(len(game.worlds),7)
+            self.assertIn("lantern",game.worlds)
+            self.assertIn("winch.deliver",game.required["lantern"])
+            self.assertIn("winch.snag",game.required["lantern-snag"])
+            self.assertIn("balance.perfect",game.required["lantern-skip"])
+            self.assertIn("## Lantern Run",(path/"PLAY.md").read_text())
+            result=json.loads(subprocess.check_output([ROOT/"auteur","check",path,
+                                                       "--case","lantern-alone"],timeout=60))
+            self.assertTrue(result["passed"])
+            self.assertEqual(result["peaks"]["snags"],1)

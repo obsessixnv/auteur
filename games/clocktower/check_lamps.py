@@ -24,7 +24,7 @@ def fixtures(game,files):
     data=scene.source(game,"tower")
     preview=geometry.preview(game,data,files)
     lamps=[o for o in data["objects"] if o.get("model")=="cabin/lantern.gltf"]
-    assert len(lamps)==3 and all(o["kind"]=="static" for o in lamps),lamps
+    assert len(lamps)==(4 if "winch" in game.components else 3) and all(o["kind"]=="static" for o in lamps),lamps
     mesh,={o["geometry"] for o in lamps}
     assert mesh>0
     item=preview["meshes"][mesh-1]
@@ -36,7 +36,7 @@ def fixtures(game,files):
 
 
 def audit(rows,ids,points,case,ticks):
-    count,score=EXPECTED[case]
+    count,score=(4,560) if case=="lantern" else EXPECTED[case]
     poses={}
     swung=set()
     samples=0
@@ -79,7 +79,10 @@ def audit(rows,ids,points,case,ticks):
             xs,ys=zip(*((480+f*(x+dx*cs-dy*sn)/(-z-dz),270-f*(y+dy*cs+dx*sn)/(-z-dz))
                         for dx,dy,dz in points))
             # The title begins at logical x=97. Reserve the top-left 145.5 × 120 pixels.
-            assert previous<min(xs)<max(xs)<145.5 and 0<min(ys)<max(ys)<120,(at,key)
+            if slot==3:  # The bonus lamp hangs from the opposite cornice.
+                assert 960-145.5<min(xs)<max(xs)<960 and 0<min(ys)<max(ys)<120,(at,key)
+            else:
+                assert previous<min(xs)<max(xs)<145.5 and 0<min(ys)<max(ys)<120,(at,key)
             if slot:
                 gap=min(gap,min(xs)-previous)
             previous=max(xs)
@@ -101,7 +104,7 @@ def check(project):
     engine=digest(game.engine)
     ids,points=fixtures(game,files)
     reports=[]
-    for case in EXPECTED:
+    for case in [*EXPECTED,*(["lantern"] if "winch" in game.components else [])]:
         spec=game.cases[case]
         with tempfile.TemporaryDirectory() as work:
             folder=Path(work)

@@ -164,6 +164,7 @@ Finish the [checkout setup](BUILD.md#quick-start) through the engine build. Nigh
 | `switchback` | A rolling mail capsule | Compare a win and a fall |
 | `bells` (default) | Two workers carrying a parcel | Change grip forgiveness |
 | `night-service` | [Six connected stages](games/clocktower/NIGHT.md) | Diagnose a [dropped clock](games/clocktower/README.md#reproduce-the-off-center-drop) or drive the last tram |
+| `lantern-run` | [Deliver a fourth lamp](games/clocktower/README.md#add-the-optional-lantern-run) | Add an optional winch relay to The Night Service. Drive and hoist together through six gates, finish a handoff, or skip to the bells. |
 | `night-crossing` | [A mountain tram](games/crossing/README.md) | Change wind strength and check the last safe braking tick |
 | `firefly-junction` | [A tabletop railway](games/signal/README.md) | Set a switch, time the brake and reverse out of a wrong turn |
 | `willow-mill` | [A waterwheel at dusk](games/mill/README.md) | Pulse the sluices, brake the axle and carry a firefly to three lanterns |

@@ -13,6 +13,9 @@ def audit(project,data):
     assert data["passed"],data["failed"]
     cases={row["case"]:row for row in data["reports"]}
     service=(project/"crossing.world").is_file()
+    if (project/"lantern.world").is_file():
+        from check_lantern import audit as check_lantern
+        check_lantern(data)
     if service:
         assert cases["pass-miss"]["score"]==360
         assert cases["pass-miss"]["peaks"]["lamps"]==2

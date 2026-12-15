@@ -190,6 +190,19 @@ cd ../other-way
 
 Open `../wind/index.html`. The original hold starts on input 4,523 and lasts 124 ticks. The weight changes on picture 4,524. A different sound plays at 4,575. Red loses a lamp and the car berths eight ticks earlier. The same bell inputs still win. The score falls from 460 to 360, so the alternate fails the original score and timing checks. Run `./game check --case instead-4523` to see which expectations it missed. To try the keys yourself, use `./game takeover --case hoist --at 4450 --player 2 --capture ../my-visit`.
 
+### Add the optional Lantern Run
+
+Generate a separate version with a seventh stage. Keep old saves with their original game. Starting at the tram stop, hold **G** for the lantern route or let the players continue directly to the bells.
+
+```sh
+./auteur new projects/night-run --template lantern-run
+python3 -B games/clocktower/check_lantern.py projects/night-run --jobs 2
+python3 -B games/clocktower/check_lamps.py projects/night-run
+./auteur demo projects/night-run --case lantern-snag
+```
+
+[Carry a lamp through six gates](LANTERN.md) on three trips. One player drives and the other adjusts height. A snag stops the trolley until they line up. Deliveries one and two leave checkpoints. The third adds one lamp to the tower, for a possible 560 points.
+
 ## Reproduce the off-center drop
 
 In a new gallery or Night Service build, try the first approach from a keyboard playtest. Both workers held the grips. They arrived at the dock three steps too far left and caught their arms on the stands. The revised cue asks them to walk sideways first, then diagonally.

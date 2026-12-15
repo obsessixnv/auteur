@@ -164,7 +164,9 @@ def guidance(root):
           '    if(stage===2) deliveryMode(w);\n    else w.button("partner", solo ?'))
 
 
-def generate(original, root, performance=False, hints=False, gallery=False, night_service=None):
+def generate(original, root, performance=False, hints=False, gallery=False, night_service=None, lantern_run=False):
+    if lantern_run and night_service is None:
+        raise ValueError("--lantern-run requires --night-service CROSSING")
     subprocess.run([CLI,"experiment",original,root],check=True)
     gallery = gallery or night_service is not None
     hints = hints or gallery
@@ -268,6 +270,9 @@ value.beats 0
     if night_service is not None:
         from night_service import install as service
         service(root,config,night_service,patch)
+        if lantern_run:
+            from lantern_run import install as winch
+            winch(root,config,patch)
     (root/"auteur.json").write_text(json.dumps(config,indent=2)+"\n")
 
 
@@ -280,5 +285,9 @@ if __name__=="__main__":
     parser.add_argument("--gallery",action="store_true",help="Add a voluntary two-person clock hoist and enable hints")
     parser.add_argument("--night-service",type=Path,metavar="CROSSING",
                         help="Ride a generated Night Crossing game after the optional gallery")
+    parser.add_argument("--lantern-run",action="store_true",
+                        help="Offer an optional two-person trolley relay at the tram stop")
     args=parser.parse_args()
-    generate(args.counterstep,args.dest,args.performance,args.hints,args.gallery,args.night_service)
+    if args.lantern_run and not args.night_service:
+        parser.error("--lantern-run requires --night-service CROSSING")
+    generate(args.counterstep,args.dest,args.performance,args.hints,args.gallery,args.night_service,args.lantern_run)
