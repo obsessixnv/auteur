@@ -1,7 +1,71 @@
 """Bounded source excerpts anchored at indexed declarations and their direct uses."""
+import hashlib
+
 from .index import Index
 from .project import inventory, require, version
 from .trace import fingerprint
+
+
+def rule_edits(original,game,files,current,changed):
+    """First changed line in up to three shared rule sources, scanning at most 4 MiB."""
+    def active(project):
+        # The same enabled rule and extension files that Index registers.
+        return {p.relative_to(project.root).as_posix() for p in project.sources}
+
+    budget=4*1024*1024
+    def lines(project,file,expected):
+        nonlocal budget
+        path=project.local(file)
+        require(path==project.root/file,"Rule path changed during comparison")
+        with path.open("rb") as stream:
+            data=stream.read(budget+1)
+        budget-=len(data)
+        if budget<0:
+            return None
+        require(hashlib.sha256(data).hexdigest()==expected,"Rule source changed during comparison")
+        return data.decode("utf-8").splitlines()
+
+    def excerpt(text,line,column):
+        if text is None:
+            return None
+        if len(text)<=240:
+            return dict(line=line,text=text)
+        # Long lines can be identical for hundreds of characters.
+        start=min(len(text)-240,max(0,column-80))
+        return dict(line=line,text=text[start:start+240],column=start+1,shortened=True)
+
+    shared=active(original)&active(game)&files.keys()&current.keys()
+    edits=[]
+    for file in changed:
+        if file not in shared or files[file]==current[file]:
+            continue
+        before=lines(original,file,files[file])
+        if before is None:
+            break
+        after=lines(game,file,current[file])
+        if after is None:
+            break
+        # Trim the common prefix and suffix in linear time. A pure
+        # insertion or deletion has no corresponding line on one side.
+        i=0
+        a,b=len(before),len(after)
+        while i<min(a,b) and before[i]==after[i]:
+            i+=1
+        if i==a==b:
+            continue
+        while i<min(a,b) and before[a-1]==after[b-1]:
+            a-=1
+            b-=1
+        left=before[i] if i<a else None
+        right=after[i] if i<b else None
+        column=0
+        if left and right:
+            while column<min(len(left),len(right)) and left[column]==right[column]:
+                column+=1
+        edits.append(dict(file=file,original_film=excerpt(left,i+1,column),edited_game=excerpt(right,i+1,column)))
+        if len(edits)==3:
+            break
+    return edits
 
 
 def source(project,key,baseline=None,radius=2,start=0,limit=60):

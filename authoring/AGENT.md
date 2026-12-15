@@ -169,6 +169,16 @@ The first command is headless. Check `revision.first_state_change` and `states_d
 
 For the second command, use a machine with a working renderer. It renders the exact picture on each revision at the reel resolution. It checks the original state, PNG digest and 800 stereo samples per channel against the reel. This works even if the reel dropped the PNGs. A rendering environment that produces a different original picture fails the check. Open the new index.html to see both pictures. **Highlight differences** displays color differences in the second view. Black marks matching areas. Click an image to pin another note and use the paired review workflow for the new export. This checks only one picture and 1/60 second of sound. Use `review` with a wider radius to judge timing or acting.
 
+### Attach a comment to the project server
+
+Run `./game mcp --note ../feedback.json --reel ../cut` from the directory of the game that produced a reel. For an edited copy, add `--against base` to identify the saved project that made the film. The session keeps the selected question until the server closes. Restart the server to attach a different export.
+
+Call `director_note` with `{}` for text. For a question about an earned lamp, try `{"history":"lamps"}`. Add `"request":"set:lamps"` to check requests on the selected picture. If the note comes after the award, look in the history and run `requests` on the earlier picture. Use `comparison.original_film` for the filmed game and `comparison.edited_game` for the current one. `comparison.first_rule_edits` shows the first differing line in up to three shared, enabled TypeScript sources. It samples up to 4 MiB across both versions. Check actual execution before attributing a change to any line. A visible result can have an offscreen cause. Report when the relevant picture has no frame in the edit.
+
+If the connected model should receive the original image, add `"image":true`. This requires a retained PNG up to 4 MiB. For the original stereo WAV, add `"audio":true`. The selection covers up to 60 pictures before the note and 60 starting there. It stops at shot boundaries. `media.audio_selected_sample` is the zero-based stereo sample frame where the selected picture begins. Both options default to false. Keep unapproved material local. The server does not send anything to a model on its own.
+
+Requests in a single session can reuse the previous observations if project and engine digests match. The film and selected mapping are rechecked. To compare the actual image and sound of an edited build, run the local [media comparison](#revisit-a-reel-comment-after-an-edit).
+
 ### Send feedback from the reel
 
 Select a frame and choose **Pin a note**. The draft stays on that frame even if you jump to another shot. **Show pinned frame** returns to the selection. With a retained master you can open the original PNG to check details under the video controls. **Save note** downloads one JSON file. Save it before closing the page and keep it outside the game.

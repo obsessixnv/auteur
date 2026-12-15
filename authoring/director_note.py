@@ -25,6 +25,7 @@ class DirectorNote:
         require(note.is_file() and note.stat().st_size<=65536,"Choose a local reel note up to 64 KiB")
         # A later download to the same filename cannot replace the question mid-session.
         self.data=read(note)
+        self.replays={}
         self.reel=reel.resolve()
         self.against=name(against) if against is not None else None
         require(isinstance(self.data,dict) and self.data.get("kind")=="reel","Expected a reel note")
@@ -41,8 +42,12 @@ class DirectorNote:
             else:
                 require(isinstance(value,str) and 0<len(value)<=128 and not any(c.isspace() for c in value),
                         f"Use a single name or command for {key}")
-        result=reel_note(Project(path),self.data,self.reel,against=self.against,context=True,
-                         history=args.get("history"),request=args.get("request"))
+        try:
+            result=reel_note(Project(path),self.data,self.reel,against=self.against,context=True,
+                             history=args.get("history"),request=args.get("request"),cache=self.replays)
+        except Exception:
+            self.replays.clear()
+            raise
         blocks=[]
         if args.get("image") or args.get("audio"):
             from .note_media import evidence

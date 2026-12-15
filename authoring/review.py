@@ -165,7 +165,7 @@ def page(folder, title, result, earlier, later, images, a, b):
     (folder/"index.html").write_text(template.replace("__REVIEW_DATA__",payload.replace("<","\\u003c")))
 
 
-def reel_note(game, data, folder, *, context=False, request=None, history=None, against=None, media=None):
+def reel_note(game, data, folder, *, context=False, request=None, history=None, against=None, media=None, cache=None):
     """Treat a comment as feedback. Verify its frame against the original local reel."""
     from .jump import locate_picture, observe_reel, observe_revision
     require(folder is not None, "Use --reel with the original reel directory")
@@ -184,7 +184,7 @@ def reel_note(game, data, folder, *, context=False, request=None, history=None, 
             raise ValueError("Choose an existing saved version for --against") from e
         prior_states=[]
     result,before,shots=observe_reel(original,folder,data["frame"],context=context,request=request,
-                               history=history,states=prior_states)
+                               history=history,states=prior_states,cache=cache)
     require(all(result[key]==data.get(key) for key in
                 ("receipt","engine","source","frame","shot","case","picture")),
             "Note does not match the recorded frame")
@@ -195,7 +195,7 @@ def reel_note(game, data, folder, *, context=False, request=None, history=None, 
         require(key in game.cases,"Restore the original case in the current project")
         spec=shared_case(original,files,game,key,against)
         states=[]
-        detail,after=observe_revision(game,key,at,request=request,history=history,states=states)
+        detail,after=observe_revision(game,key,at,request=request,history=history,states=states,cache=cache)
         changed_states=[i for i,(a,b) in enumerate(zip(prior_states,states,strict=True)) if a!=b]
         require(current==inventory(game.root) and files==inventory(original.root)
                 and digest(game.engine)==result["engine"],"Source or engine changed during reel comparison")
@@ -209,8 +209,10 @@ def reel_note(game, data, folder, *, context=False, request=None, history=None, 
             return dict(outcome=row.get("outcome"),level=row["level"],local=row["local"],
                         values={k:row["values"].get(k) for k in delta[:16]})
         first=locate_picture(shots,key,changed_states[0]) if changed_states else None
+        from .source import rule_edits
         comparison=dict(picture=at,original_film=dict(summary(before),saved_version=against,frame=result["frame"]),
-                        edited_game=summary(after),first_state_difference=first)
+                        edited_game=summary(after),first_state_difference=first,
+                        first_rule_edits=rule_edits(original,game,files,current,changed))
         result=dict(comparison=comparison,**result)
         result["revision"]=dict(
             baseline=against,source=fingerprint(current),input_sha256=files[spec["inputs"]],

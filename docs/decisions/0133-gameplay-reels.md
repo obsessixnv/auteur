@@ -87,3 +87,9 @@ On explicit request, return the original retained picture and up to two seconds 
 ## Name both sides of a comparison
 
 Provisional, chosen unattended. In a blind trial a model reversed the scores despite quoting the correct lines. Label the original film and edited game explicitly, with outcome, changed values and the saved version of the film. Give the first differing source picture and every reel frame containing it. If the editor omitted that picture, show the nearest earlier and later included pictures from the same recording. Their positions in a recut may be reversed. Repeated frames retain all their positions. Never claim that a reel frame exists for an omitted picture.
+
+## Repeat a question in the same MCP session
+
+Provisional, chosen unattended. A model that asks for a value history after reading a note needs the same recording. Keep the two raw observations in memory for that note, one per side, if the trace, state list and log together fit within 32 MiB of input per side. Key them by project digest, engine digest, recording name and source picture. On every call check the reel files and mapped states again, parse the trace and compute the requested answer. Discard both observations if replay verification fails. Closing the server drops the cache.
+
+Include the first differing line from each of up to three shared enabled TypeScript sources. Limit the combined source read to 4 MiB and each excerpt to 240 characters. Label each side and include its own line number. An edit is a lead for the investigation. The replay and command history establish which behavior changed.

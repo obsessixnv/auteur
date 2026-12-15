@@ -40,6 +40,28 @@ New launchers find the checkout in `projects/NAME`, `projects/NAME/project` and 
 
 See [recording controls](authoring/AGENT.md#turn-a-window-recording-into-a-test) to start partway through a route or import an existing log.
 
+## Give an agent a question about a film
+
+Create a [Lantern Run trailer](games/clocktower/README.md#follow-a-lantern-run-performance) and open its local index.html. Enter frame **2159**. Choose **Pin a note**, type the question below and save the JSON.
+
+> The tram arrived with three lamps. Where did the fourth come from? Show me the moment we earned it.
+
+From the game directory, use the actual paths to the note and reel. The command works without a model.
+
+```sh
+./game notes ../feedback.json --reel ../lantern-cut --history lamps
+```
+
+The note points to picture 9166. The count reached four at picture 8625, between two shots. The history shows `in_original_reel: false` for that event. A retained [full film](games/clocktower/README.md#follow-a-lantern-run-performance) lets you cut a reply without rendering the game again.
+
+To let a coding agent investigate, use this command as the local MCP server in your client. Start it in the game directory. The host chooses the note and the reel.
+
+```sh
+./game mcp --note ../feedback.json --reel ../lantern-cut
+```
+
+Ask the agent to read the note with `director_note`, answer it and say which parts the film actually shows. After editing a copy, add `--against base` if `base` is the saved version that made the film. The [project guide](authoring/AGENT.md#attach-a-comment-to-the-project-server) explains the optional original picture and audio and how to check the revised picture locally.
+
 ## Follow a mechanic through the game
 
 From the project directory, find the shared parcel and follow the grip action through the helper, the lowering decision and the missed delivery sound.

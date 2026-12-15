@@ -1002,3 +1002,13 @@ A separate Switchback test used a reel without retained PNGs. Replacing the bell
 ### A question attached to project MCP
 
 A [bound session](../decisions/0133-gameplay-reels.md#attach-one-note-to-project-mcp) returned the original 1280×720 PNG and 96,000 stereo sample frames from reel frames 2,099–2,218. The selected frame began at sample 48,000. Decoding the MCP blocks reproduced the matching original picture and audio from both the cut and the full capture. A fresh Claude session with text tools located `rules/lantern.ts` line 62 and picture 8,625. Its answer reversed the original and revised scores, and did not identify that the handoff was absent from the trailer. It tried to request a screenshot outside its tool allowance. Treat this as a failed explanation.
+
+With [explicit side labels](../decisions/0133-gameplay-reels.md#name-both-sides-of-a-comparison), a second session identified the missing shot and the drop from 560 to 460. It quoted the edited line to explain the original award. A third session got both lines, both scores and the omitted shot right after [adding the original excerpt](../decisions/0133-gameplay-reels.md#repeat-a-question-in-the-same-mcp-session). It still inferred that only the pinned frame showed four lamps. The text evidence established the count at the pin, with no check of visibility at other frames. These are three individual trials with the same question.
+
+The first two-sided query took 37.31 seconds. A history query took 3.26 seconds and a further query with requests, PNG and audio took 3.37 seconds. Each side retained 26,407,600 bytes of trace data. A smaller regression test counted two native runs on first use, none on the follow-up, one after editing the current rule and none when a same-size movie replacement invalidated the note.
+
+### Ship the captured greeting
+
+The Linux archive for game `7f43aca72ba4` with engine `77af5b17dd5c` reproduced all 101,999 states across 18 campaigns. Chained resumes from 106 saves matched 90,864 states and the remaining save events. The independent source export reproduced all 101,999 states. The three release checksums matched. A standalone launch with an empty executable search path matched the opening through 550 and a later start at 8,640 through 8,660. The launcher replayed the first 40 pictures from a fresh start.
+
+A clean Linux archive at `3410db4` passed 169 headless authoring tests, 19 game tests and 25 tests using a renderer.

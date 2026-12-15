@@ -333,6 +333,10 @@ rule("quiet", w => {});
         comparison=result["comparison"]
         self.assertEqual(comparison["original_film"]["values"],{"lamps":"4"})
         self.assertEqual(comparison["edited_game"]["values"],{"lamps":"5"})
+        edit,=comparison["first_rule_edits"]
+        self.assertEqual(edit["file"],"rules/main.ts")
+        self.assertIn('"lamps",4',edit["original_film"]["text"])
+        self.assertIn('"lamps",5',edit["edited_game"]["text"])
         self.assertEqual(comparison["first_state_difference"],dict(picture=60,in_original_reel=True,frames=[4]))
         self.assertEqual(revision["fields"],["hash","state","values"])
         self.assertEqual(revision["values"],{"lamps":["4","5"]})
@@ -405,6 +409,52 @@ rule("quiet", w => {});
         expected=read_notes(Project(root),path,reel=self.reel,against="old",**query)
         self.assertEqual(expected["revision"]["values"],{"lamps":["4","5"]})
         self.assertEqual(text(answer),expected)
+
+    def test_bound_director_note_reuses_verified_replays(self):
+        from .director_note import DirectorNote
+        from .project import save
+        root=self.game.root
+        world=root/"scene.world"
+        world.write_text(world.read_text().replace("world.complete","value.lamps 3\nworld.complete"))
+        def award(n):
+            (root/"rules/main.ts").write_text(f'rule("award",w=>{{if(w.tick===59) w.set("lamps",{n});}});\n')
+        award(4)
+        self.make_reel()
+        save(self.game,"old")
+        path=self.reel.parent/"comment.json"
+        write_json(path,dict(kind="reel",format=1,frame=4,shot=3,picture=60,case="smoke",text="Why four lamps?",
+                             source=self.report["source"],engine=self.report["engine"],receipt=digest(self.reel/"report.json")))
+        award(5)
+        session=DirectorNote(path,self.reel,"old")
+        runs=[]
+        run=Project.run
+        def count(game,action,*args,**kwargs):
+            runs.append(action)
+            return run(game,action,*args,**kwargs)
+        def ask(**args):
+            item,=session.call(root,args)
+            return json.loads(item["text"])
+        def verify(current):
+            result=ask(history="lamps",request="set:lamps")
+            for side,value in ((result,"4"),(result["revision"],current)):
+                context=side["context"]
+                self.assertEqual([(e["picture"],e["after"]) for e in context["history"]["entries"]],
+                                 [(0,"3"),(60,value)])
+                self.assertEqual(context["requests"]["groups"][0]["commands"],
+                                 [dict(ordinal=1,command="set lamps "+value)])
+
+        with patch.object(Project,"run",count):
+            self.assertEqual(ask()["revision"]["values"],{"lamps":["4","5"]})
+            self.assertEqual(runs,["run","run"])
+            verify("5")
+            self.assertEqual(runs,["run","run"])
+            award(6)
+            verify("6")
+            self.assertEqual(runs,["run","run","run"])
+            (self.reel/"film.mp4").write_bytes(b"FIXTURE")
+            with self.assertRaisesRegex(ValueError,"film.mp4"):
+                verify("6")
+            self.assertEqual(len(runs),3)
 
     def test_pinned_comment(self):
         from .review import read_notes

@@ -1,6 +1,7 @@
 """Connect a local movie frame to a verified input boundary, without decoding video."""
 from collections import deque
 import csv
+import io
 from pathlib import Path
 import tempfile
 
@@ -57,7 +58,7 @@ def _observations(stream, timeline, start, hashes, history):
     return rows,None
 
 
-def _context(game, spec, path, log, start, hashes, request, history):
+def _context(game, spec, stream, log, start, hashes, request, history):
     """Describe the selected picture separately from the step that led to it."""
     from .evidence import timeline_cues
     from .index import Index
@@ -65,8 +66,7 @@ def _context(game, spec, path, log, start, hashes, request, history):
     from .requests import groups, select_requests
     from .trace import captures
 
-    with path.open() as stream:
-        rows,changes=_observations(stream,timeline_cues(game,spec),start,hashes,history)
+    rows,changes=_observations(stream,timeline_cues(game,spec),start,hashes,history)
     current=rows[-1]
     at=current["tick"]
 
@@ -142,11 +142,11 @@ def _context(game, spec, path, log, start, hashes, request, history):
 _UNFILMED=object()
 
 
-def observe_revision(game, key, at, *, request=None, history=None, states=None):
-    return replay_picture(game,key,at,_UNFILMED,request=request,history=history,collect=states)
+def observe_revision(game, key, at, *, request=None, history=None, states=None, cache=None):
+    return replay_picture(game,key,at,_UNFILMED,request=request,history=history,collect=states,cache=cache)
 
 
-def replay_picture(game, key, at, expected, *, context=True, request=None, history=None, prefix=None, collect=None):
+def replay_picture(game, key, at, expected, *, context=True, request=None, history=None, prefix=None, collect=None, cache=None):
     """Check one picture and optionally explain its preceding step in the same replay."""
     if request is not None:
         from .requests import check_query
@@ -158,11 +158,36 @@ def replay_picture(game, key, at, expected, *, context=True, request=None, histo
         context=True
     spec=game.cases[key]
     stage=spec.get("stage")
+    start=max(0,at-1) if context else at
+    if history is not None or collect is not None or cache is not None:
+        start=0
+
+    def inspect(stream,log,hashes):
+        require(len(hashes)==at-start+1 and (expected is _UNFILMED or hashes[-1]==[str(at),expected]),
+                f"Replay differs at {key} picture {at}")
+        if prefix is not None:
+            for picture,state in prefix.items():
+                require(hashes[picture]==[str(picture),state],f"Reel differs from history at {key} picture {picture}")
+        if context:
+            result=_context(game,spec,stream,log,start,hashes,request,history)
+            if collect is not None:
+                collect.extend(state for tick,state in hashes)
+            return result
+
+    # Only the bound MCP session supplies a cache. Keep one full observation per
+    # side so a follow-up can ask about another value or request without running
+    # the whole recording again. Still check the reel and all mapped states.
+    if cache is not None:
+        require(context,"Observation reuse requires context")
+        side="edited" if expected is _UNFILMED else "original"
+        stamp=fingerprint(inventory(game.root)),digest(game.engine),key,at
+        hit=cache.get(side)
+        if hit and hit[0]==stamp:
+            _,data,log,hashes=hit
+            with io.TextIOWrapper(io.BytesIO(data),encoding="utf-8") as stream:
+                return inspect(stream,log,hashes)
     with tempfile.TemporaryDirectory() as work:
         states=Path(work)/"state"
-        start=max(0,at-1) if context else at
-        if history is not None or collect is not None:
-            start=0
         args=["--inputs",game.local(spec["inputs"]),"--from",str(start),"--ticks",str(at-start),"--hashes",states]
         if context:
             trace=Path(work)/"trace"
@@ -173,16 +198,15 @@ def replay_picture(game, key, at, expected, *, context=True, request=None, histo
             args.extend(["--levels",game.local(stage+".levels")])
         log=game.run("run",args,stage,capture_output=True,text=True,timeout=300).stdout
         hashes=[s.split() for s in states.read_text().splitlines()]
-        require(len(hashes)==at-start+1 and (expected is _UNFILMED or hashes[-1]==[str(at),expected]),
-                f"Replay differs at {key} picture {at}")
-        if prefix is not None:
-            for picture,state in prefix.items():
-                require(hashes[picture]==[str(picture),state],f"Reel differs from history at {key} picture {picture}")
-        if context:
-            result=_context(game,spec,trace,log,start,hashes,request,history)
-            if collect is not None:
-                collect.extend(state for tick,state in hashes)
-            return result
+        if not context:
+            return inspect(None,log,hashes)
+        with trace.open(encoding="utf-8") as stream:
+            result=inspect(stream,log,hashes)
+        if cache is not None:
+            cache.pop(side,None)
+            if trace.stat().st_size+states.stat().st_size+len(log.encode())<=32*1024*1024:
+                cache[side]=stamp,trace.read_bytes(),log,hashes
+        return result
 
 
 def reel_positions(shots, case, picture):
@@ -208,7 +232,7 @@ def resolve(game, folder, frame, *, context=False, request=None, history=None):
     return result
 
 
-def observe_reel(game, folder, frame, *, context=False, request=None, history=None, states=None):
+def observe_reel(game, folder, frame, *, context=False, request=None, history=None, states=None, cache=None):
     root=folder.resolve()
     def file(name):
         path=root/name
@@ -245,7 +269,7 @@ def observe_reel(game, folder, frame, *, context=False, request=None, history=No
             media[name]=stamp(path)
             require(path.stat().st_size==proof["bytes"] and digest(path)==proof["sha256"],
                     f"Reel {name} changed")
-        prefix={} if history is not None or states is not None else None
+        prefix={} if history is not None or states is not None or cache is not None else None
         result=_frame(file("frames.tsv"),expected["shots"],frame,prefix)
     except (KeyError,TypeError,csv.Error) as exc:
         raise ValueError(f"Invalid reel report or frame map: {exc}") from exc
@@ -253,7 +277,7 @@ def observe_reel(game, folder, frame, *, context=False, request=None, history=No
     key,at=result["case"],result["picture"]
     spec=game.cases[key]
     detail=replay_picture(game,key,at,result["state"],context=context or states is not None,
-                          request=request,history=history,prefix=prefix,collect=states)
+                          request=request,history=history,prefix=prefix,collect=states,cache=cache)
     if detail is not None:
         result["context"]=detail[0]
     if history is not None:
