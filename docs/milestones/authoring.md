@@ -771,3 +771,7 @@ The [itinerary walkthrough](../../games/signal/EDIT.md) preserves every driver t
 [Continuing the forecast](../decisions/0123-coop-steering.md#keep-the-timing-visible-through-all-five-gusts) showed the second gust 2.5 seconds away at picture 4,653. A controlled replay with only a right hold on 4,803–4,937 kept the third lamp and raised 358 to 458. The original held forward through 4,953 and lost the lamp at 4,878. Five crossing traces, including both losses, showed no clipped or overlapping controls.
 
 At the tower, a 90-tick wait skipped all of call five's first GO interval. On call six, the player saw GO at 7,045 but its tap released first. Pressing at input 7,046 sounded both bells and missed by one tick. Moving only that chord one tick earlier won at 7,047 with 359. The new cue and feedback preserved physics, sound, values and scores on both recordings. A focused native cue test passed. The one-tick cue has no real-time human assessment.
+
+### Retain a long gameplay take
+
+The [retained export](../decisions/0133-gameplay-reels.md#retain-a-long-approach-in-one-pass) plans one native run for a 7,395-picture 720p master, eight at 4K and 25 for a normal temporary export. Six headless tests and both rendered tests passed, including a recut from two recordings. The updated Night Service game at `8c593f175c43` passed all 50 replay cases in 354.13 seconds with two jobs on Linux.

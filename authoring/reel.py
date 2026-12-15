@@ -21,7 +21,15 @@ CHUNK = 300
 FPS = RATE//BLOCK
 
 
-def plan(game, shots, size):
+def batch_size(width, height, keep_frames):
+    if not keep_frames:
+        return CHUNK
+    # Retained pictures already have reserved destinations. Bound each native
+    # run by its pixel work and trace length, then rename each PNG in place.
+    return min(9000, 9000*1280*720//(width*height))
+
+
+def plan(game, shots, size, *, keep_frames=False):
     require(isinstance(shots,list) and 1<=len(shots)<=64, "Use a list of 1–64 shots")
     require(isinstance(size,str) and re.fullmatch(r"[1-9][0-9]{0,3}x[1-9][0-9]{0,3}",size),
             "Use a size like 960x540")
@@ -42,8 +50,9 @@ def plan(game, shots, size):
         sequence.append(dict(**shot,offset=position,pictures=count,inputs=digest(game.local(spec["inputs"]))))
         position+=count
     require(position<=36000,"One reel supports up to 36,000 pictures")
+    batch=batch_size(width,height,keep_frames)
     return dict(width=width,height=height,fps=FPS,pictures=position,seconds=position/FPS,
-                shots=sequence,chunks=sum((s["pictures"]+CHUNK-1)//CHUNK for s in sequence))
+                shots=sequence,chunks=sum((s["pictures"]+batch-1)//batch for s in sequence))
 
 
 @contextmanager
@@ -124,7 +133,8 @@ def reel(project, shots, out, size="960x540", *, keep_frames=False, reuse=None):
     require(shutil.which("ffmpeg") and shutil.which("ffprobe"),"A reel requires ffmpeg and ffprobe")
     files = inventory(project.root)
     engine = digest(project.engine)
-    report = plan(project,shots,size)
+    report = plan(project,shots,size,keep_frames=keep_frames)
+    batch=batch_size(report["width"],report["height"],keep_frames)
     report.update(title=project.data["title"],source=fingerprint(files),engine=engine,page="index.html")
     source=None
     if reuse is not None:
@@ -150,7 +160,7 @@ def reel(project, shots, out, size="960x540", *, keep_frames=False, reuse=None):
             for number,shot in enumerate(report["shots"],1):
                 key = shot["case"]
                 pcm = hashlib.sha256()
-                def emit(picture,state,sound,data):
+                def emit(picture,state,sound,data,original=None):
                     index = shot["offset"]+picture-shot["start"]
                     track.writeframesraw(sound)
                     pcm.update(sound)
@@ -158,19 +168,23 @@ def reel(project, shots, out, size="960x540", *, keep_frames=False, reuse=None):
                     proof = hashlib.sha256(data).hexdigest()
                     table.write(f"{index}\t{number}\t{key}\t{picture}\t{state}\t{proof}\n")
                     if keep_frames:
-                        (folder/"frames"/f"{index:06}.png").write_bytes(data)
+                        target=folder/"frames"/f"{index:06}.png"
+                        if original is None:
+                            target.write_bytes(data)
+                        else:
+                            original.rename(target)
                 if source is not None:
                     for tick in range(shot["start"],shot["end"]+1):
                         emit(tick,*source.get(key,tick))
                 else:
-                    for start in range(shot["start"],shot["end"]+1,CHUNK):
-                        end = min(start+CHUNK-1,shot["end"])
-                        with tempfile.TemporaryDirectory(dir=work) as part:
+                    for start in range(shot["start"],shot["end"]+1,batch):
+                        end = min(start+batch-1,shot["end"])
+                        with tempfile.TemporaryDirectory(dir=folder if keep_frames else work) as part:
                             states,sound,images = render_part(game,key,start,end,size,Path(part))
                             for picture,state in states.items():
                                 pos=(picture-start)*BLOCK*4
-                                data = (images/f"tick_{picture:06}.png").read_bytes()
-                                emit(picture,state,sound[pos:pos+BLOCK*4],data)
+                                image=images/f"tick_{picture:06}.png"
+                                emit(picture,state,sound[pos:pos+BLOCK*4],image.read_bytes(),image)
                 shot["pcm_sha256"] = pcm.hexdigest()
         report["files"] = mux(work,folder,report)
         if source is not None:

@@ -108,7 +108,7 @@ To try several edits, render a longer selection once. Put only ranges covered by
 ./game reel ../short.json ../cut --size 1280x720 --reuse ../master
 ```
 
-The second export uses the original PNG and 800 stereo frames for each picture. It still needs FFmpeg, ffprobe and the same project, engine and resolution. It does not open a display or run gameplay. A missing picture or changed source stops the export. Choose a new output directory outside both the game and master. Reuse an export again by keeping its frames as well. Allow several GB of space for a few minutes of HD pictures. The default export discards temporary pictures as it goes. Use `--dry-run` only for planning fresh renders.
+The second export uses the original PNG and 800 stereo frames for each picture. It still needs FFmpeg, ffprobe and the same project, engine and resolution. It does not open a display or run gameplay. A missing picture or changed source stops the export. Choose a new output directory outside both the game and master. Reuse an export again by keeping its frames as well. Allow several GB of space for a few minutes of HD pictures. The default export discards temporary pictures as it goes. Use `--dry-run` only for planning fresh renders. Add `--keep-frames` to both commands when estimating and exporting a retained master. Longer batches avoid replaying the opening every 300 pictures.
 
 ## Take a player's controls
 

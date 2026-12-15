@@ -6,7 +6,7 @@ Provisional, chosen unattended. A director wants to try a shorter opening, show 
 
 Use the recording’s global clock. An exit changes the local level clock but keeps the next picture consecutive. Each output frame lasts one sixtieth of a second and has exactly 800 stereo frames at 48 kHz. A hard cut starts on the selected picture including any sound tails from the same run’s earlier history. Do not mix the previous shot across the boundary. An authored cut can produce an audible discontinuity.
 
-Run the native film on a private project copy. Render at most 300 pictures per temporary directory. Reconstruct the approach for each chunk. Compare every selected state hash and every byte of the WAV with a separate replay before encoding. The film trace must match the film’s hash log. A second simulation cannot judge the appearance of a frame. Preserve each PNG digest in the output map so a later capture can test it. This keeps only one chunk of temporary PNGs at a time. Replaying a long approach repeatedly costs CPU.
+Run the native film on a private project copy. By default render at most 300 pictures per temporary directory. Reconstruct the approach for each chunk. Compare every selected state hash and every byte of the WAV with a separate replay before encoding. The film trace must match the film’s hash log. A second simulation cannot judge the appearance of a frame. Preserve each PNG digest in the output map so a later capture can test it. This keeps only one chunk of temporary PNGs at a time. Replaying a long approach repeatedly costs CPU.
 
 Send ordered PNGs into a single video encoder. Mux one continuous stereo track to avoid introducing AAC priming at each cut. Keep the uncompressed track. Require the selected resolution, decoded frame count, 60 fps, zero start times, stereo AAC at 48 kHz and both stream durations within 1 ms of the intended length. Discard partial exports on failure. The project and engine must still match at publication.
 
@@ -23,3 +23,7 @@ With `--keep-frames`, publish a numbered lossless PNG for every output frame. Wi
 A missing source picture fails the edit. Avoid a hidden GPU fallback or a second generation of lossy media. The retained material can cost gigabytes, so it remains optional. These checks detect local changes against a trusted receipt. Someone who can rewrite the receipt and its contents can manufacture matching hashes.
 
 Use the explicitly selected engine for the private render copy. If the same case and picture occurs twice, require identical states, PNG digests and PCM blocks. There is no unambiguous source for a new edit when the two occurrences disagree. Reject malformed shot lengths and map columns before encoding.
+
+## Retain a long approach in one pass
+
+Provisional. When the director opts into keeping every picture, render under the unpublished destination. Rename the PNGs into output order on that filesystem. Limit each pass to 9,000 pictures and the pixel count of 9,000 720p frames. This allows 1,000 pictures per pass at 3840×2160. The independent replay and PCM comparison still cover every picture. The default temporary storage limit stays at 300. Plan with the same retention flag as the export. For very slow scenes a long pass can reach the renderer’s ten-minute timeout. A director can split a shot into smaller consecutive ranges.

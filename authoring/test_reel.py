@@ -29,6 +29,15 @@ class Shots(unittest.TestCase):
         self.assertEqual(report["shots"][0]["inputs"],digest(self.game.local(self.game.cases["win"]["inputs"])))
         self.assertFalse(out.exists())
 
+    def test_retained_batches(self):
+        self.game.cases["win"]["ticks"]=36000
+        full=[dict(self.shot,end=7394)]
+        self.assertEqual(plan(self.game,full,"1280x720")["chunks"],25)
+        self.assertEqual(plan(self.game,full,"1280x720",keep_frames=True)["chunks"],1)
+        self.assertEqual(plan(self.game,full,"3840x2160",keep_frames=True)["chunks"],8)
+        longest=[dict(self.shot,end=35999)]
+        self.assertEqual(plan(self.game,longest,"320x180",keep_frames=True)["chunks"],4)
+
     def test_invalid_edits(self):
         for change in (dict(start=True),dict(start=-1),dict(end=4.2),dict(start=21),dict(case="missing"),
                        dict(extra=0),dict(end=self.game.cases["win"]["ticks"]+1)):

@@ -489,7 +489,7 @@ def execute(args):
         from .reel import plan, reel
         shots = read(args.shots)
         require(not (args.reuse and args.dry_run),"Use --dry-run for rendering estimates without --reuse")
-        report = plan(game,shots,args.size) if args.dry_run else reel(
+        report = plan(game,shots,args.size,keep_frames=args.keep_frames) if args.dry_run else reel(
             game,shots,args.out,args.size,keep_frames=args.keep_frames,reuse=args.reuse)
         print(json.dumps(report,indent=2))
         return
