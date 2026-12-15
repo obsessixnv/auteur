@@ -111,7 +111,7 @@ rule("crossing",w=>{
   const lean=gap.direction>0?"A OR LEFT":"D OR RIGHT";
   let braking=false;
   let cue="HOLD W   DRIVE TO SONNENPASS";
-  if(band)cue="GUST "+gap.number+"   HOLD W + "+lean+"   "+(9+gap.distance).toFixed(1)+" M";
+  if(band)cue="GUST "+gap.number+"   HOLD W + "+lean+"   "+gap.untilClear.toFixed(1)+" M";
   else if(approaching)cue="GUST IN "+gap.distance.toFixed(1)+" M   THEN W + "+lean;
   else if(dock<22){
     if(inBay)cue=parked?"HOLD STILL   DOCKING":"HOLD STILL   LET THE CAR SETTLE";

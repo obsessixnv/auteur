@@ -31,9 +31,10 @@ function gale(metres:number) {
   const directions=[1,-1,1,1,-1];
   for(let i=0;i<stations.length;i++){
     const d=stations[i]-metres;
-    if(d<=-9)continue;
-    return {distance:d,direction:directions[i],number:i+1,
-            pressure:directions[i]*Math.max(0,Math.min(1,-d,9+d))};
+    const untilClear=9+d;
+    if(untilClear<=0)continue;
+    return {distance:d,untilClear,direction:directions[i],number:i+1,
+            pressure:directions[i]*Math.max(0,Math.min(1,-d,untilClear))};
   }
-  return {distance:1000,direction:0,number:0,pressure:0};
+  return {distance:1000,untilClear:0,direction:0,number:0,pressure:0};
 }

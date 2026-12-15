@@ -61,3 +61,9 @@ Provisional, chosen unattended. A displayed 0.1 seconds to go could mean any of 
 ## Explain the opening
 
 Provisional, chosen unattended. The platform returns to a wide shot after the character waves. A player mistook that shot for the beginning of a loop. Show a countdown beside the title and name Space as the skip key. Use the same remaining ticks for the countdown and the automatic departure. Change the shared opening once, so the short game and its longer routes give the same instructions.
+
+## Forecast the first gust
+
+Provisional, chosen unattended. Show how long the driver has before the first gust and when the other rider should release. Calculate the estimate from current speed, acceleration to the limit and distance to the wind band. It assumes W stays down. Display tenths rounded up from the nearest tick. Keep the existing press response and lamp warning. The second player gets the arrow direction and a solo player gets the alternate key.
+
+The pressure ramp and both displays use the same distance to the end of the wind. Preserve the existing five gusts, pressure, tilt limit and permitted controls. Long holds between later warnings remain a separate test.

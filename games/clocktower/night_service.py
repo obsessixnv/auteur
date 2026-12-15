@@ -85,6 +85,27 @@ def rules(folder,crossing,patch):
           ('if(w.outcome.result==="lost"&&','if(!berthed&&'),
           ('    w.report("won",300-100*damage);','''    w.set("lamps",3-damage);
     w.set("berthed",w.tick+1);'''),
+          ('  const struck=w.value("struck"),who=w.value("squall");','''  // On the first approach show the lead time while W stays down. Account
+  // for the part of the trip spent accelerating before reaching full speed.
+  const lesson=run && gap.number===1 && w.tick>=120 && next>0 && w.value("accel")>0;
+  if(lesson){
+    const now=band || gap.distance<next/60;
+    const remaining=now?gap.untilClear:gap.distance;
+    const accel=w.value("accel");
+    const top=Math.min(limit,Math.sqrt(next*next+2*accel*remaining));
+    const seconds=(remaining+(top-next)**2/(2*accel))/top;
+    const side=gap.direction>0?"LEFT":"RIGHT";
+    const solo=gap.direction>0?"A":"D";
+    if(now && seconds<1/60)cue="HOLD W ONLY   RELEASE LEAN";
+    else {
+      const time=(Math.ceil(Math.round(seconds*60)/6)/10).toFixed(1)+" S";
+      const plan=now?"GUST 1   RELEASE LEAN IN "+time:"GUST 1   RED LEAN "+side+" IN "+time;
+      cue=now?"AMBER W   RED HOLD "+side+" NOW   SOLO "+solo:"AMBER HOLD W   RED WAIT";
+      w.button("gust_plan",plan,{x:86,y:282,width:468,height:24});
+    }
+  }
+  const struck=w.value("struck"),who=w.value("squall");'''),
+          ('y:countdown||braking?','y:countdown||braking||lesson?'),
           ('  const driver=w.player(1);','''  if(w.tick<120)w.button("riders","AMBER   DRIVE      RED   LEAN",{x:119,y:281,width:402,height:24});
   const driver=w.player(1);'''))
     # The direct route carries zero. It retains its original 160-point cap.

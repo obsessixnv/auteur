@@ -753,3 +753,9 @@ A new keyboard agent with only screen access and the shared controls took 44 obs
 ### Follow the switch order
 
 [Top-level constant navigation](../decisions/0116-source-index.md#follow-a-rule-to-its-data) locates the Firefly route in `rules/main.ts` at line 2. `./game dependencies const:stops` identified reads at lines 5, 15, 31, 74 and 83. The CLI and project MCP agreed on the definition, reads and source excerpts. Five focused tests passed, including shorthand properties and shadowed names.
+
+### Test the first wind warning
+
+Across 18,486 pictures from two keyboard visitors the [first-gust countdown](../decisions/0123-coop-steering.md#forecast-the-first-gust) changed only rule controls, their layout, state and hashes. The introductory countdown changed 651 and 601 additional platform pictures in the integrated build. Replayed both inputs to 358 and 360 and checked for clipping and overlap through the new instructions. Following the first countdown alone in controlled trials recovered one lamp on each route. An offline paired review of pictures 4,526–4,766 of the 360-point run found 28 changed inputs. Both image and state first differed at 4,621. The first PCM difference occurred at 4,646.
+
+On build `353746b63489` a new keyboard agent passed the first gust. It lost a lamp on the second at 4,878, 18.22° of tilt, within a 300-tick hold. Two missed bell calls at 6,867 and 7,047 brought the result to 358. Reimport matched all 7,232 states. A later approach still needs a cue. The scripted full run scored 460. In separate testing the Linux headless suite at `ed73432` passed 123 tests in 831.344 seconds.
