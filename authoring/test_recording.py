@@ -120,6 +120,18 @@ class WindowRecording(unittest.TestCase):
                 raise RuntimeError("interrupted")
         self.assertEqual(log.read_text(),"partial")
 
+    def test_wait_for_is_bound_to_live_play(self):
+        cmd = [ROOT/"auteur","takeover",self.game,"--case","smoke","--capture",self.out,
+               "--player","all","--at","0","--wait-for","1:unbound"]
+        result = subprocess.run(cmd,text=True,capture_output=True,timeout=30)
+        self.assertEqual(result.returncode,2)
+        self.assertIn("no binding for --wait-for",result.stderr)
+        self.assertFalse(self.out.exists())
+        cmd = [ROOT/"auteur","jump",self.game,self.out,"--frame","1","--wait-for","1:unbound"]
+        result = subprocess.run(cmd,text=True,capture_output=True,timeout=10)
+        self.assertEqual(result.returncode,2)
+        self.assertIn("Use --play",result.stderr)
+
     def test_capture_preserves_failed_visit(self):
         args = Namespace(capture=self.out,record=None,hashes=None)
         with self.assertRaisesRegex(ValueError,"Source or engine changed"):

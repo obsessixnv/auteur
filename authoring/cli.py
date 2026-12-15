@@ -441,6 +441,8 @@ def parser():
     hand.add_argument("--at",required=True,type=int)
     hand.add_argument("--record",type=Path)
     for window in (jump,hand):
+        window.add_argument("--wait-for",metavar="PLAYER:ACTION,...",
+                            help="Hold the opening picture until these live actions are held together")
         window.add_argument("--hashes",type=Path,help="Also record every state from tick zero in a new file")
         window.add_argument("--capture",type=Path,help="Save logs and a verified editable project in a new folder")
     hand.add_argument("--size",default="1280x720")
@@ -719,7 +721,7 @@ def execute(args):
     if action=="jump":
         from .jump import resolve
         require(args.play==(args.record is not None or args.capture is not None) and
-                (args.play or args.player is args.duration is args.audio is args.hashes is None),
+                (args.play or args.player is args.duration is args.audio is args.hashes is args.wait_for is None),
                 "Use --play with --capture DIR or --record FILE and optional --hashes FILE")
         require(not ((args.context or args.request is not None or args.history is not None) and args.play),"--context, --request and --history are read-only. Omit --play.")
         result = resolve(game,args.reel,args.frame,context=args.context,request=args.request,history=args.history)
@@ -728,14 +730,14 @@ def execute(args):
             seat = "all" if args.player in (None,"all") else int(args.player)
             with window_files(game,args,result["case"]) as (log,hashes,output):
                 takeover(game,result["case"],seat,result["takeover_tick"],log,result["size"],
-                         args.duration,args.audio,hashes=hashes,stdout=output)
+                         args.duration,args.audio,hashes=hashes,stdout=output,wait_for=args.wait_for)
         else:
             print(json.dumps(result,indent=2))
     elif action=="takeover":
         seat = "all" if args.player=="all" else int(args.player)
         require(args.record or args.capture,"Choose --capture DIR or --record FILE")
         with window_files(game,args,args.case) as (log,hashes,output):
-            takeover(game,args.case,seat,args.at,log,args.size,args.duration,args.audio,hashes=hashes,stdout=output)
+            takeover(game,args.case,seat,args.at,log,args.size,args.duration,args.audio,hashes=hashes,stdout=output,wait_for=args.wait_for)
     elif action=="review-takes":
         print(json.dumps(review(game,None,args.case,args.out.absolute(),args.at,args.radius,args.size,
                                 other_case=args.other_case),indent=2))

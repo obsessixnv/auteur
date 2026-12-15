@@ -209,6 +209,47 @@ fn a_played_session_is_recorded_and_runs_again_to_the_same_world() {
 
 #[cfg(all(unix, not(target_os = "macos")))]
 #[test]
+fn campaign_wait_for_checks_live_bindings_before_opening_a_display() {
+    let check = |seat: &str, chord: &str, expected: &str| {
+        let out = Command::new(env!("CARGO_BIN_EXE_eng"))
+            .args([
+                "play",
+                "../../scenes/story/switchback/pines.world",
+                "--levels",
+                "../../scenes/story/switchback/game.levels",
+                "--rules",
+                "../../scenes/story/switchback/rules",
+                "--inputs",
+                "../../scenes/story/switchback/win.log",
+                "--from",
+                "502",
+                "--keys",
+                "../../scenes/last-post/play.keys",
+                "--takeover",
+                seat,
+                "--wait-for",
+                chord,
+            ])
+            .env_remove("WAYLAND_DISPLAY")
+            .env_remove("DISPLAY")
+            .output()
+            .unwrap();
+        let err = String::from_utf8_lossy(&out.stderr);
+        assert!(
+            !out.status.success() && err.contains(expected),
+            "{chord}: {err}"
+        );
+    };
+    // Both seats can grab, but only player one has a slow key.
+    check("1", "1:grab,2:grab", "2:grab belongs to a recorded player");
+    check("2", "2:grab,2:slow", "no binding for --wait-for 2:slow");
+    // A valid chord gets as far as the display check, even on headless CI.
+    check("2", "2:grab,2:forward", "play needs a display");
+    check("all", "1:grab,2:grab", "play needs a display");
+}
+
+#[cfg(all(unix, not(target_os = "macos")))]
+#[test]
 fn without_a_display_play_says_so_and_opens_nothing() {
     let out = Command::new(env!("CARGO_BIN_EXE_eng"))
         .args([

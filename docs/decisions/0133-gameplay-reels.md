@@ -117,3 +117,9 @@ Provisional, chosen unattended. Put a short viewing guide directly after the que
 Provisional, chosen unattended. An agent asked to check a clean delivery and a recovery selected only the clean case. Offer up to three related cases on an edited film note. Look for shared required checks in the current project, within the same level or campaign scope. Distinguish sets of checks, expected outcomes and required exit routes. Ignore transition times. Prefer less common shared checks and choose the closest duration for otherwise equivalent requirements.
 
 A suggestion says what the game author required. It provides no evidence that the route lost a lamp or that a proposed repair works. Rehearse the same change on those cases and inspect the value history. Where the cases share no checks, omit the suggestions.
+
+## Wait for the opening controls at a live handoff
+
+Provisional, chosen unattended. A takeover in the middle of a hold can fail before the player reaches the keyboard. Let a player specify a set of live actions to hold together on the first input tick. Keep the opening picture, incoming audio and replay clocks still until the entire set is present. Consume the matching live sample as the first tick and restart the pacing clock there. Record physical input only. Presses made while waiting do not become earlier game actions.
+
+Validate each numbered action against the actual bindings and live seats. Any nonzero value satisfies a requested action. The prompt shows keyboard names where available. Devices bound to the same actions still work. Leave ordinary takeovers unchanged. An unplayed recorded seat cannot satisfy the wait.

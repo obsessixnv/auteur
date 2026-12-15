@@ -25,7 +25,7 @@ def record_args(record, hashes):
     return args
 
 
-def takeover(game, case, player, at, record, size, duration=None, audio=None, *, hashes=None, stdout=None):
+def takeover(game, case, player, at, record, size, duration=None, audio=None, *, hashes=None, stdout=None, wait_for=None):
     spec = game.cases[case]
     require(0<=at<spec["ticks"],"Choose a picture before the end of the recording")
     require(duration is None or 1<=duration<=36000, "Use a duration of 1–36000 ticks")
@@ -41,6 +41,8 @@ def takeover(game, case, player, at, record, size, duration=None, audio=None, *,
         # Engines supporting --hashes create both files exclusively. Older
         # --record implementations can overwrite files, so stage that form.
         args += outputs if hashes is not None else ["--record",tmp/"played.log"]
+        if wait_for is not None:
+            args += ["--wait-for",wait_for]
         if stage:
             args += ["--levels", game.local(stage+".levels")]
         if duration:
