@@ -380,7 +380,10 @@ def parser():
             sub.add_argument("--size",default="960x540" if key=="film" else "1280x720")
         if key in ("build","film"):
             sub.add_argument("out",type=Path)
+        if key in ("play","demo"):
+            sub.add_argument("--audio",choices=("on","off"),help="Enable or mute the game window")
         if key=="play":
+            sub.add_argument("--for",dest="duration",type=int,help="Close the window after this many ticks")
             sub.add_argument("--fresh",action="store_true",help="Ignore saves for this session")
             sub.add_argument("--record",type=Path)
         if key not in ("play","build"):
@@ -507,6 +510,8 @@ def execute(args):
         game.run("live" if action=="live" else "mcp",["--render","pbr"],args.stage or game.first)
     else:
         common = ["--render","pbr","--size",args.size]
+        if action in ("play","demo") and args.audio is not None:
+            common += ["--audio",args.audio]
         if action in ("film","build"):
             out = args.out.absolute()
             require(not out.exists() and not out.resolve().is_relative_to(game.root),"Use a new folder outside the game source")
@@ -514,6 +519,9 @@ def execute(args):
         if action=="build":
             game.run("build",common+["--target","native","--keys","play.keys"])
         elif action=="play":
+            if args.duration is not None:
+                require(args.duration>0,"--for needs a positive tick count")
+                common += ["--for",str(args.duration)]
             if not args.fresh:
                 common += ["--progress",path/".auteur/progress.save"]
             if args.record:

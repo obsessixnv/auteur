@@ -459,3 +459,7 @@ Deleting a required case after saving a reference previously let a wildcard batc
 ### Two authors editing one scene
 
 A test forced the second author's platform move between validation and publication of the first author's undo. The original undo was refused. Both records survived the interference, a stale write and a busy lock. Retrying the first undo kept the other author's platform position. Undoing the second move restored the exact original bytes. The scene and timeline tests also passed on the isolated copy.
+
+### Window checks on a shared machine
+
+A new CLI test covered muted play, the default local save, a complete muted demo and invalid options. With a virtual X11 display the Clocktower launcher reached platform tick 28 with sound off and no progress file. A new empty project played its entire 60-tick smoke demo the same way. These runs used Linux engine `ea32baf92c57`.

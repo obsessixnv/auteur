@@ -45,3 +45,7 @@ Provisional, chosen unattended. Native replays can explain a lost point even whe
 ## Score feedback in Clocktower
 
 Provisional, chosen unattended. The participant who took over at the dock could recall one early strike and could not explain two missing points. A separate missed call occurred entirely between observations. Persist the number of misses and their point cost through the next prompts. Distinguish silence from an early press. At the ending display the score actually awarded and the missed points. Keep the existing judgment times and scoring rule. The game has its own prompts and score. Only the observation timings and case requirements are reusable engine features.
+
+## Bound a local window check
+
+Provisional, chosen unattended. Expose the native window's existing audio switch in project play and demo. Let an author close a live game after a positive number of ticks for an unattended launch test. The demo keeps the duration of its case. Launching with no options still uses the local save and normal sound. A bounded play session can write progress. Use `--fresh` when testing a distribution.

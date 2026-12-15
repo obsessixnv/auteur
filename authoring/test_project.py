@@ -21,6 +21,32 @@ class Workflow(unittest.TestCase):
         self.assertEqual(proc.returncode, status, proc.stderr)
         return proc.stdout
 
+    def test_window_options(self):
+        from unittest.mock import patch
+        from .cli import execute, parser
+        def launch(action,*options):
+            args=parser().parse_args([action,str(self.game),*options])
+            with patch.object(Project,"run") as run:
+                execute(args)
+                run.assert_called_once()
+                self.assertEqual(run.call_args.args[0],"play")
+                return run.call_args.args[1]
+        args=launch("play","--fresh","--for","28","--audio","off")
+        self.assertEqual(args[args.index("--for")+1],"28")
+        self.assertEqual(args[args.index("--audio")+1],"off")
+        self.assertNotIn("--progress",args)
+        args=launch("play")
+        self.assertNotIn("--for",args)
+        self.assertNotIn("--audio",args)
+        self.assertIn("--progress",args)
+        case,spec=next(iter(Project(self.game).cases.items()))
+        args=launch("demo","--case",case,"--audio","off")
+        self.assertEqual(args[args.index("--for")+1],str(spec["ticks"]))
+        self.assertEqual(args[args.index("--audio")+1],"off")
+        self.run_cli("play","--for","0",status=2)
+        self.run_cli("play","--audio","bad",status=2)
+        self.run_cli("demo","--for","28",status=2)
+
     def test_extensions(self):
         self.run_cli("new","--template","switchback",status=2)
         for key in ["motion","score"]:
