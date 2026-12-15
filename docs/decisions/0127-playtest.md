@@ -25,3 +25,9 @@ A hold provides all keys for its duration. Consecutive holds of a key form one p
 ## Continuation starts at the last observed controls
 
 An import can add a case to a project that stores its other recordings outside takes/. Create that directory only on the exported copy. Reject any input row at or after the observed tick count. A matching prefix cannot verify future changes, even when the input file checksum in the report has been updated. A continuation uses the final held keys and pointer position. Use a final one-tick wait to release keyboard keys before ending a trial.
+
+## Take control at a recorded picture
+
+Provisional, chosen unattended. A participant can now try a particular decision in a campaign without repeating the approach. The launcher picks a recording and picture N. Replay input ticks zero through N−1 in a fresh campaign. Preserve the active pointer and keys, including held inputs for other seats. Render just picture N, then pause. An initial `observe` consumes one of the 120 observations and zero simulated ticks. Require a move before finishing. A keyboard hold can continue a press exactly. A wait releases held keys. Subsequent original inputs have no effect.
+
+The end tick is measured from the opening. A recording starts at zero and includes every input and state from the approach. Keep the parent case name and input digest in the local report. On import verify the parent prefix again and retain its named result flags. Leave the old expectation, mandatory events and score behind. The participant receives no access to the recording or review page. A late start runs the complete prefix before returning the first picture. Give it the five-minute replay budget. The two-minute budget still applies to every move and to launches at zero. One 2,490-tick approach exhausted two minutes under heavy CPU contention. This mode transfers all seats together. It cannot measure whether a player learned the controls during the opening.

@@ -1,4 +1,4 @@
-//! A fresh campaign driven by pointer and optional keyboard. Only the displayed picture
+//! A campaign driven by pointer and optional keyboard. Only the displayed picture
 //! crosses the player boundary. Save the input and replay evidence on finish.
 use super::Journey;
 use crate::{Args, play::Keys, size_of};
@@ -113,11 +113,17 @@ pub(super) fn picture(game: &mut Journey, renderer: &mut Renderer, out: &Path) -
 }
 
 pub(crate) fn player(args: &Args) -> Result<()> {
-    args.allow(&["levels", "rules", "size", "render", "out", "ticks", "keys"])?;
+    args.allow(&[
+        "levels", "rules", "size", "render", "out", "ticks", "keys", "inputs", "handoff",
+    ])?;
     args.unique()?;
     let limit = number(args.req("ticks")?)?;
     if limit == 0 || args.req("render")? != "pbr" {
         return Err("player needs a positive --ticks budget and --render pbr".into());
+    }
+    let handoff = args.opt("handoff").map(number).transpose()?;
+    if handoff.is_some() != args.opt("inputs").is_some() || handoff.is_some_and(|at| at >= limit) {
+        return Err("use --inputs with --handoff at a picture before the tick limit".into());
     }
     args.req("size")?;
     let size = size_of(args)?;
@@ -137,8 +143,24 @@ pub(crate) fn player(args: &Args) -> Result<()> {
         Renderer::with_mode(size, args.render_mode()?)?.ok_or("no graphics adapter for player")?;
     let mut hashes = format!("0 {:016x}\n", game.hash);
     let mut pointer = None;
+    if let Some(at) = handoff {
+        // Use the ordinary campaign step so the prefix, checkpoint crossings
+        // and held controls become part of the new recording. Never apply
+        // a command at or beyond the decision the player is taking over.
+        for _ in 0..at {
+            game.step(game.input())?;
+            writeln!(hashes, "{} {:016x}", game.now, game.hash)?;
+        }
+        if game.raw.held(1, "pointer_inside") {
+            pointer = Some((
+                game.raw.value(1, "pointer_x"),
+                game.raw.value(1, "pointer_y"),
+            ));
+        }
+        picture(&mut game, &mut renderer, out)?;
+    }
     let mut output = io::stdout().lock();
-    writeln!(output, "ready 0")?;
+    writeln!(output, "ready {}", game.now)?;
     output.flush()?;
     for line in io::stdin().lock().lines() {
         let command = parse(&line?, limit - game.now)?;

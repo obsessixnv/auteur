@@ -365,6 +365,8 @@ def parser():
     participant = command("player-mcp","Run one picture-only playthrough via MCP stdio")
     participant.add_argument("out",type=Path,help="New external folder for the verified take")
     participant.add_argument("--keyboard",action="store_true",help="Allow held keys using the shared play.keys table")
+    participant.add_argument("--case",help="Campaign recording for a handoff, requires --at")
+    participant.add_argument("--at",type=int,help="Show this picture before handing over all controls")
     participant.add_argument("--ticks",type=int,default=3600,help="Maximum simulated ticks, up to 36000")
     command("mcp","Expose project tools over MCP stdio")
     for kind in ("live","world-mcp"):
@@ -405,7 +407,7 @@ def execute(args):
         return
     if action=="player-mcp":
         from .player import Player
-        participant = Player(path,args.out,args.ticks,args.keyboard)
+        participant = Player(path,args.out,args.ticks,args.keyboard,case=args.case,at=args.at)
         try:
             serve(path,participant)
         finally:

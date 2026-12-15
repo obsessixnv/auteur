@@ -272,6 +272,18 @@ cd ../with-visitor
 
 If the participant stopped at the victory screen before the game reported an outcome, add `--after 120` to the import for two further seconds with no new actions. The pointer stays in place and held keys stay down. To release the keyboard before recording ends, call `wait` for one tick before `finish`. Inspect `observed_states` and `additional_ticks` separately. The imported game has a saved `base` so you can change the instructions or rules and compare both the original cases and this new recording. Repeating the objective with a fresh participant is a separate test.
 
+### Test a decision halfway through a game
+
+In Clocktower generated with `--hints`, start a separate client with the following command.
+
+```sh
+./game player-mcp ../at-dock --case visitor --at 2490 --ticks 4800 --keyboard
+```
+
+Ask it to call `observe` with `{}` once, then try to deliver the clock and finish. The player sees picture 2,490 with 2,310 ticks remaining. The next move replaces all held keys. Waiting lets go of both grips. The original visitor's move at input tick 2,490 and all later decisions are excluded. Pick a campaign case and a picture from zero through its final picture. The limit must leave at least one tick to play.
+
+Open `../at-dock/index.html` to review only what the player saw. Import the run under a new case name to replay the whole approach and the player's continuation from the opening.
+
 ## Listen to one sound in context
 
 Run `./game soundcheck --case east --start 165 --end 524 --sound gong --out ../warning` in Last Ferry. Choose a new folder. Open index.html and press A or B to switch between the full mix and the mix with every occurrence of gong muted. Without `--out` the command just prints measurements. Omit `--sound` for one mix. Use `--baseline LABEL` for a saved version.

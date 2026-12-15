@@ -162,6 +162,46 @@ rule("corners", w => {
         assert_eq!(png("selected"), png("trial"), "picture {tick}");
     }
 
+    // Take over just after the checkpoint, with the pointer at the first
+    // corner. The old recording clicks the other corner at input tick 6.
+    for extra in [
+        vec!["--inputs", "trial/take.log"],
+        vec!["--handoff", "4"],
+        vec!["--inputs", "trial/take.log", "--handoff", "608"],
+    ] {
+        let rejected = play(&dir, "invalid-start", &extra, "finish\n");
+        assert!(!rejected.status.success());
+        assert!(rejected.stdout.is_empty());
+    }
+    let branch = play(
+        &dir,
+        "branch",
+        &["--inputs", "trial/take.log", "--handoff", "4"],
+        "wait 4\nfinish\n",
+    );
+    assert!(
+        branch.status.success(),
+        "{}",
+        String::from_utf8_lossy(&branch.stderr)
+    );
+    assert_eq!(branch.stdout, b"ready 4\npicture 8\ndone 8\n");
+    assert_eq!(
+        fs::read(dir.join("branch/tick_000004.png")).unwrap(),
+        fs::read(dir.join("trial/tick_000004.png")).unwrap()
+    );
+    let prefix = fs::read_to_string(dir.join("branch/hashes")).unwrap();
+    assert!(prefix.lines().take(5).eq(hashes.lines().take(5)));
+    assert_eq!(prefix.lines().count(), 9);
+    assert_eq!(
+        fs::read_to_string(dir.join("branch/take.log")).unwrap(),
+        "1 1 +pointer_inside +pointer_x=639 +pointer_y=359\n2 1 +pointer_click\n3 1 -pointer_click\n"
+    );
+    assert!(!dir.join("branch/tick_000001.png").exists());
+    assert_eq!(
+        fs::read_to_string(dir.join("progress.save")).unwrap(),
+        "private"
+    );
+
     let interrupted = play(&dir, "invalid", &[], "wait 10\nwait 599\nfinish\n");
     assert!(!interrupted.status.success());
     assert_eq!(interrupted.stdout, b"ready 0\npicture 10\n");

@@ -159,6 +159,66 @@ rule("private", w => {
         self.assertIn("16 1 -lean",rows)
         self.assertFalse(any("-pointer_inside" in row for row in rows))
 
+    def test_handoff(self):
+        (self.game/"play.keys").write_text("w push\nenter lift 2\n")
+        manifest = self.game/"auteur.json"
+        data = read(manifest)
+        data["cases"]["smoke"].update(outcomes=["latched"],require=["irrelevant original event"])
+        write_json(manifest,data)
+        world = self.game/"scene.world"
+        world.write_text("value.latched 0\n"+world.read_text())
+        (self.game/"rules/main.ts").write_text("""
+rule("secret_name", w => {
+  if(w.tick===5 && w.player(1).held("push") && w.player(2).held("lift")) w.set("latched",1);
+});
+""")
+        take = self.game/"takes/smoke.log"
+        take.write_text("0 1 +push\n0 2 +lift\n4 1 -push\n4 2 -lift\n5 1 +skip\n")
+        for case,at in [(None,4),("smoke",None),("other",4),("smoke",-1),("smoke",8)]:
+            with self.assertRaises(ValueError):
+                Player(self.game,self.out,8,case=case,at=at)
+        with self.assertRaises(ValueError):
+            Player(self.game,self.out,36000,case="smoke",at=35999)
+        def call(name,**kwargs):
+            return ("tools/call",dict(name=name,arguments=kwargs))
+        messages = [("tools/list",{}),call("inspect"),call("wait",ticks=1),call("observe"),
+                    call("observe"),call("finish"),call("hold",keys=["w","enter"],ticks=2),
+                    call("wait",ticks=1),call("finish")]
+        stdin = "".join(json.dumps(dict(id=i,jsonrpc="2.0",method=method,params=p))+"\n"
+                        for i,(method,p) in enumerate(messages))
+        proc = subprocess.run([ROOT/"auteur","player-mcp",self.game,self.out,"--case","smoke",
+                               "--at","4","--ticks","8","--keyboard"],
+                              text=True,input=stdin,capture_output=True,timeout=140)
+        self.assertEqual(proc.returncode,0,proc.stderr)
+        rows = [json.loads(row)["result"] for row in proc.stdout.splitlines()]
+        self.assertEqual([s["name"] for s in rows[0]["tools"]],["observe","wait","click","tap","hold","finish"])
+        self.assertEqual([i for i,row in enumerate(rows) if row.get("isError")],[1,2,4,5],proc.stderr)
+        visible = json.dumps([part for row in rows for part in row.get("content",[]) if part["type"]=="text"])
+        for private in ["smoke","push","lift","skip","secret_name","latched",str(self.game)]:
+            self.assertNotIn(private,visible)
+        text,image = rows[3]["content"]
+        self.assertIn("Picture 4. 4 ticks",text["text"])
+        first = self.out/"tick_000004.png"
+        self.assertEqual(b64decode(image["data"]),first.read_bytes())
+        report = read(self.out/"report.json")
+        self.assertEqual(report["handoff"],dict(case="smoke",picture=4,inputs=digest(take)))
+        self.assertEqual(report["actions"][0],dict(action="observe",picture=4,png=digest(first)))
+        self.assertEqual(report["states"],8)
+        self.assertEqual((self.out/"take.log").read_text(),"0 1 +push\n0 2 +lift\n6 1 -push\n6 2 -lift\n")
+        original = self.out.parent/"prefix"
+        Project(self.game).run("run",["--inputs",take,"--ticks","4","--hashes",original],capture_output=True)
+        self.assertEqual((self.out/"hashes").read_text().splitlines()[:5],original.read_text().splitlines())
+
+        copied = self.game.parent/"fork"
+        imported = import_playtest(Project(self.game),self.out,copied,"visitor","latched")
+        self.assertTrue(imported["passed"])
+        self.assertEqual(imported["handoff"],report["handoff"])
+        self.assertNotIn("require",Project(copied).cases["visitor"])
+        report["handoff"]["picture"] = 6
+        write_json(self.out/"report.json",report)
+        with self.assertRaisesRegex(ValueError,"diverges before the handoff"):
+            import_playtest(Project(self.game),self.out,self.game.parent/"bad","visitor","latched")
+
     def test_import_held_finish(self):
         # Projects can store their existing input logs outside takes/.
         (self.game/"takes").rename(self.game/"replays")

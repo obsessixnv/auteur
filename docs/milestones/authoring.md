@@ -417,3 +417,9 @@ In [two seeded trials](repair-pilots.md), fresh Claude sessions could propose th
 ### Catch a stationary train with a project check
 
 The [extension guide](../extension-tools.md#check-movement-during-one-visit) now includes two spatial samples per movement check. Line Twelve’s generated `dispatch.arrival` check passed for the stairs route at +15 units and rejected the empty platform at zero. In a separate replay of the seeded fault the stairs route also measured zero despite the unchanged 100-point result. Slipstream’s car moved +19.102041 along X in its second visit. The body, visit, spatial window and extension workflow tests passed. The Line Twelve ending test passed separately on Linux release `d0120c316a91`.
+
+### Hand over the same decision to another player
+
+A fresh Claude session used the [picture-only player](../decisions/0127-playtest.md#take-control-at-a-recorded-picture) on Clocktower with hints. Replay visitor through picture 2,490 and ask the participant to deliver the clock and get as far as possible. The player saw 33 pictures. It released forward at 2,730, right at 2,820 and both grips at 2,880. It reached the tower and won with 158 points. The engine independently reproduced all 3,889 states. One session used the earlier six-session project, with no change to steering. The approach was supplied, so this measures recovery from that decision only.
+
+The native checkpoint and pointer handoff test passed on `d0120c316a91`. The two-seat keyboard test also reproduced the original prefix, retained both grips, rejected a falsely extended prefix and imported a named world result. In Chromium the handoff page and the manual yard page showed the requested keys at every step and fit widths from 320 to 1,380 pixels. A separate low-priority launch timed out under CPU load during the approach. The launcher now budgets a full replay for that part.

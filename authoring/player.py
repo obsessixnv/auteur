@@ -15,6 +15,8 @@ from .trace import fingerprint
 WIDTH, HEIGHT = 960, 540
 MAX_STEPS = 120
 LIMIT = 36_000
+MOVE_TIMEOUT = 120
+REPLAY_TIMEOUT = 300
 
 
 # Physical names only. A participant cannot inspect which keys have bindings.
@@ -23,7 +25,7 @@ KEYS = list("abcdefghijklmnopqrstuvwxyz0123456789") + [
     "shift_left","shift_right","control_left","control_right","alt_left","alt_right"]
 
 
-def catalog(keyboard=False):
+def catalog(keyboard=False, handoff=False):
     def integer(low,high):
         return dict(type="integer",minimum=low,maximum=high)
     def tool(name,description,**fields):
@@ -46,6 +48,10 @@ def catalog(keyboard=False):
             tool("hold","Hold keyboard keys together for continuous movement at 60 ticks per second. "
                  "Consecutive holds of the same key are one long press. Each move replaces the entire set. "
                  "Wait or click releases all keys. Returns the resulting picture.",keys=keys,ticks=integer(1,600))]
+    if handoff:
+        tools[0]["description"] = tools[0]["description"].removeprefix("Start here. ")
+        tools.insert(0,tool("observe","Start here. See the current picture once, without releasing "
+                            "controls or advancing time. Your next move replaces all held keys."))
     return tools
 
 
@@ -55,9 +61,18 @@ def review_page(folder, report):
     (folder/"index.html").write_text(template.replace("__DATA__",payload),encoding="utf-8",newline="\n")
 
 
+def handoff_case(game,case,at,limit):
+    require(isinstance(case,str) and case in game.cases and not game.cases[case].get("stage"),
+            "Choose a campaign recording for a handoff")
+    spec = game.cases[case]
+    require(type(at) is int and 0<=at<=spec["ticks"] and at<limit,
+            "Choose a recorded picture before the total tick limit")
+    return spec
+
+
 class Player:
-    def __init__(self, path, out, ticks, keyboard=False):
-        self.tools = catalog(keyboard)
+    def __init__(self, path, out, ticks, keyboard=False, *, case=None, at=None):
+        self.tools = catalog(keyboard, case is not None)
         self.keyboard = keyboard
         self.game = Project(path)
         require(1<=ticks<=LIMIT,f"Use a budget between 1 and {LIMIT} ticks")
@@ -65,7 +80,11 @@ class Player:
                 "Choose a new directory outside the project")
         self.out, self.limit = out,ticks
         self.actions = []
-        self.now = 0
+        require((case is None)==(at is None),"Supply both --case and --at for a handoff")
+        if case is not None:
+            handoff_case(self.game,case,at,ticks)
+        self.case, self.first = case, at or 0
+        self.now = self.first
         self.closed = False
         self.session = ExitStack()
         self.process = None
@@ -88,6 +107,11 @@ class Player:
         cmd = self.session.enter_context(self.copy.command("player"))
         cmd.extend(["--size",f"{WIDTH}x{HEIGHT}","--render","pbr",
                     "--out",self.work,"--ticks",str(self.limit)])
+        if self.case is not None:
+            spec = self.copy.cases[self.case]
+            require(spec==self.game.cases[self.case],"Handoff case changed before launch")
+            self.original = self.copy.local(spec["inputs"])
+            cmd.extend(["--inputs",self.original,"--handoff",str(self.first)])
         if self.keyboard:
             cmd.extend(["--keys",self.copy.local("play.keys")])
         self.process = self.session.enter_context(subprocess.Popen(
@@ -101,11 +125,11 @@ class Player:
             finally:
                 self.inbox.put(None)
         Thread(target=listen,daemon=True).start()
-        self.reply("ready 0")
+        self.reply(f"ready {self.first}",REPLAY_TIMEOUT if self.first else MOVE_TIMEOUT)
 
-    def reply(self, expected):
+    def reply(self, expected, timeout=MOVE_TIMEOUT):
         try:
-            require(self.inbox.get(timeout=120)==expected,"Unexpected player response")
+            require(self.inbox.get(timeout=timeout)==expected,"Unexpected player response")
         except Empty:
             raise TimeoutError("Player timeout") from None
 
@@ -124,7 +148,7 @@ class Player:
                 "Incomplete player trace")
         check = self.work.parent/"replay"
         result = self.copy.run("run",["--inputs",take,"--ticks",str(self.now),"--hashes",check],
-                               capture_output=True,text=True,timeout=300)
+                               capture_output=True,text=True,timeout=REPLAY_TIMEOUT)
         require(check.read_text().splitlines()==rows,"Player and independent replay disagree")
         require(inventory(self.game.root)==self.files==inventory(self.copy.root) and
                 self.engine==digest(self.game.engine),"Source or engine changed")
@@ -133,6 +157,8 @@ class Player:
                       inputs=digest(take),hashes=digest(hashes),actions=self.actions,
                       outcome=next((line for line in reversed(result.stdout.splitlines())
                                     if line.startswith("outcome ")),None))
+        if self.case is not None:
+            report["handoff"] = dict(case=self.case,picture=self.first,inputs=digest(self.original))
         with destination(self.out) as temp:
             copy_source(self.work,temp)
             for step in self.actions:
@@ -155,9 +181,11 @@ class Player:
                 continue
             require(type(args[key]) is int and bounds["minimum"]<=args[key]<=bounds["maximum"],
                     f"Choose an integer {key} from {bounds['minimum']} to {bounds['maximum']}")
+        if self.case is not None:
+            require((name=="observe")==(not self.actions),"Call observe once before your first move")
         if name=="finish":
-            require(self.now>0,"Take at least one step before finishing")
-        else:
+            require(self.now>self.first,"Take at least one step before finishing")
+        elif name!="observe":
             require(len(self.actions)<MAX_STEPS, "Action budget reached. Call finish.")
             require(self.now+args["ticks"]<=self.limit, f"{self.limit-self.now} ticks left. Shorten the move or finish.")
         try:
@@ -166,16 +194,17 @@ class Player:
                 return [dict(type="text",text="Recording verified. Playthrough ended.")]
             if self.process is None:
                 self.start()
-            n = args["ticks"]
-            if name=="click":
-                x,y = args["x"]*640//WIDTH,args["y"]*360//HEIGHT
-                command = f"click {x} {y} {n}"
-            elif name in ("tap","hold"):
-                command = f"{name} {n} "+" ".join(args["keys"])
-            else:
-                command = f"wait {n}"
-            self.send(command,f"picture {self.now+n}")
-            self.now+=n
+            if name!="observe":
+                n = args["ticks"]
+                if name=="click":
+                    x,y = args["x"]*640//WIDTH,args["y"]*360//HEIGHT
+                    command = f"click {x} {y} {n}"
+                elif name in ("tap","hold"):
+                    command = f"{name} {n} "+" ".join(args["keys"])
+                else:
+                    command = f"wait {n}"
+                self.send(command,f"picture {self.now+n}")
+                self.now+=n
             path = self.work/f"tick_{self.now:06}.png"
             png = path.read_bytes()
             require(png.startswith(b"\x89PNG\r\n\x1a\n") and len(png)<=4*1024*1024,"Invalid picture")
@@ -227,7 +256,26 @@ def import_playtest(game, recording, out, case, expect, after=0):
         require(all(0<=int(fields[0])<ticks for _,fields in lines(target)),
                 "Recording contains inputs outside the observed ticks")
         data = read(dest/"auteur.json")
-        data["cases"][case] = dict(inputs=relative,ticks=ticks+after,expect=expect)
+        spec = dict(inputs=relative,ticks=ticks+after,expect=expect)
+        if "handoff" in metadata:
+            handoff = metadata["handoff"]
+            require(isinstance(handoff,dict),"Invalid handoff")
+            at = handoff.get("picture")
+            source = Project(dest)
+            parent = handoff_case(source,handoff.get("case"),at,ticks)
+            inputs = source.local(parent["inputs"])
+            require(handoff.get("inputs")==digest(inputs),"The original handoff inputs changed")
+            prefix = Path(work)/"prefix"
+            source.run("run",["--inputs",inputs,"--ticks",str(at),"--hashes",prefix],
+                       capture_output=True,text=True,timeout=REPLAY_TIMEOUT)
+            before = prefix.read_text().splitlines()
+            require(len(before)==at+1 and hashes.read_text().splitlines()[:at+1]==before,
+                    "The imported take diverges before the handoff")
+            # Preserve game-defined result names, without requiring the previous
+            # player's score, events or destination.
+            if "outcomes" in parent:
+                spec["outcomes"] = parent["outcomes"]
+        data["cases"][case] = spec
         write_json(dest/"auteur.json",data)
         candidate = Project(dest)
         result,states,_ = evidence.replay(candidate,case,Path(work))
@@ -241,5 +289,7 @@ def import_playtest(game, recording, out, case, expect, after=0):
         report = dict(case=case,source=metadata["source"],engine=engine,observed_states=len(original),
                       additional_ticks=after,inputs=metadata["inputs"],hashes=metadata["hashes"],
                       expect=expect,result=result,passed=result["passed"])
+        if "handoff" in metadata:
+            report["handoff"] = metadata["handoff"]
         write_json(dest/".auteur/playtest.json",report)
     return dict(report,project=str(out.absolute()))
