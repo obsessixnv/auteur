@@ -215,6 +215,12 @@ python3 -B games/clocktower/check_lamps.py projects/night-run
 ./auteur demo projects/night-run --case lantern-snag
 ```
 
+Use the [shared-keyboard guide](PLAYER.md) to play the full trip alone or with a partner. Stay in DUO for the long route. The guide includes a carry path that uses at most four keys at once. To include it in a standalone release, run the following command from the engine checkout.
+
+```sh
+./auteur release projects/night-run ../night-run-release --jobs 4 --guide games/clocktower/PLAYER.md
+```
+
 [Carry a lamp through six gates](LANTERN.md) on three trips. One player drives and the other adjusts height. A snag stops the trolley until they line up. Deliveries one and two leave checkpoints. The third adds one lamp to the tower, for a possible 560 points.
 
 For a quick rehearsal, open the winch directly with `./auteur play projects/night-run --stage lantern`. Append `--capture ../winch-visit` to turn your attempt into a test. It starts with three lamps and keeps campaign saves untouched. Use takeover from the tram to keep a particular approach or lamp loss.

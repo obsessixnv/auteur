@@ -1,4 +1,5 @@
 """Qualify a relocated native game against a fresh replay of its source."""
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from itertools import zip_longest
 from pathlib import Path
@@ -179,7 +180,29 @@ def campaigns(game, cases):
     return keys
 
 
-def verify(game, runner, cases=None, resume=False):
+def check_jobs(jobs):
+    require(type(jobs) is int and 1<=jobs<=4,"Choose 1–4 verification jobs")
+
+
+def campaigns_in_order(game, keys, jobs, run):
+    """Keep the caller's order. Each campaign owns its own trace and save chain."""
+    check_jobs(jobs)
+    if jobs==1:
+        return [run(key) for key in keys]
+    # Long campaigns can entail many cold starts. Start them first and
+    # preserve the requested order of reports and exception diagnostics.
+    order=sorted(keys,key=lambda k:-game.cases[k]["ticks"])
+    with ThreadPoolExecutor(max_workers=jobs) as pool:
+        tasks={key:pool.submit(run,key) for key in order}
+        try:
+            return [tasks[key].result() for key in keys]
+        finally:
+            for task in tasks.values():
+                task.cancel()
+
+
+def verify(game, runner, cases=None, resume=False, jobs=1):
+    check_jobs(jobs)
     runner = runner.absolute()
     assets = runner.parent/"data"
     require(runner.is_file() and not runner.is_symlink() and assets.is_dir() and not assets.is_symlink(),
@@ -198,7 +221,9 @@ def verify(game, runner, cases=None, resume=False):
         shutil.copy2(runner,relocated)
         require(digest(relocated)==program and inventory(relocated.parent/"data")==bundle,
                 "Package changed while relocating")
-        results = [test_case(copy,relocated,key,tmp/("case-"+key),resume) for key in keys]
+        def run(key):
+            return test_case(copy,relocated,key,tmp/("case-"+key),resume)
+        results=campaigns_in_order(copy,keys,jobs,run)
         require(inventory(copy.root)==source and inventory(game.root)==source and
                 digest(runner)==program and inventory(assets)==bundle,"Source or package changed")
     return dict(passed=all(r["passed"] for r in results),source=fingerprint(source),

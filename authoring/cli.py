@@ -404,6 +404,9 @@ def parser():
     package = command("verify-build","Relocate a trusted standalone game and check it against project recordings")
     package.add_argument("runner",type=Path)
     package.add_argument("--cases")
+    ship.add_argument("--guide",type=Path,help="Bundle a UTF-8 Markdown player guide in the standalone ZIP")
+    for target in (ship,package,reopen):
+        target.add_argument("--jobs",type=int,default=1,help="Verify 1–4 campaigns concurrently, default 1")
     for target in (ship,package):
         saves = target.add_mutually_exclusive_group()
         saves.add_argument("--resume",action="store_true",help="Continue after the first checkpoint or exit in each recording")
@@ -685,16 +688,16 @@ def execute(args):
         build(game,args.out,args.size)
         return
     if action=="release":
-        report = release(game,args.out,args.size,args.cases,args.resume)
+        report = release(game,args.out,args.size,args.cases,args.resume,args.jobs,args.guide)
         print(json.dumps(report,indent=2))
         return 0 if report["passed"] else 1
     if action=="verify-source":
         from .release import verify_source
-        report = verify_source(game,args.report,args.cases)
+        report = verify_source(game,args.report,args.cases,args.jobs)
         print(json.dumps(report,indent=2))
         return 0 if report["passed"] else 1
     if action=="verify-build":
-        report = verify(game,args.runner,args.cases,args.resume)
+        report = verify(game,args.runner,args.cases,args.resume,args.jobs)
         print(json.dumps(report,indent=2))
         return 0 if report["passed"] else 1
     if action=="qualify":

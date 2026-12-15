@@ -1,4 +1,5 @@
 """Make a local pair of ZIPs and qualify the exact bytes that leave the project."""
+import hashlib
 import json
 from pathlib import Path
 import shutil
@@ -49,8 +50,9 @@ def pack(root, files, archive, unpacked):
     return dict(sha256=proof,bytes=archive.stat().st_size,files=len(files),fingerprint=fingerprint(files))
 
 
-def verify_source(game, path, cases=None):
+def verify_source(game, path, cases=None, jobs=1):
     """Match the editable source to a trusted receipt. Never run the package or its launcher."""
+    delivery.check_jobs(jobs)
     require(not path.resolve().is_relative_to(game.root),"Use the original release report outside this game")
     require(not game.engine.resolve().is_relative_to(game.root),"Choose a trusted AUTEUR_ENGINE outside this game")
     receipt=digest(path)
@@ -76,29 +78,37 @@ def verify_source(game, path, cases=None):
             "Incomplete release case coverage")
     keys=list(recorded) if cases is None else delivery.campaigns(game,cases)
     require(all(key in recorded for key in keys),"Choose only cases verified in this release")
-    rows=[]
-    missing=[]
+    missing=[key for key in keys if "states_sha256" not in recorded[key]]
     with tempfile.TemporaryDirectory() as temp:
         tmp=Path(temp)
         copy_source(game.root,tmp/"source")
         require(inventory(tmp/"source")==files,"Source changed while copying")
         candidate=Project(tmp/"source",engine=game.engine)
-        for key in keys:
+        def verify_case(key):
             old=recorded[key]
             actual=delivery.test_case(candidate,None,key,tmp/("case-"+key),False)
-            if "states_sha256" not in old:
-                missing.append(key)
             # JSON type matters. A substituted true must not compare equal to score 1.
             changed=[k for k,v in actual.items() if k not in old or
                      json.dumps(old[k],sort_keys=True)!=json.dumps(v,sort_keys=True)]
-            rows.append(dict(actual,passed=not changed,differences=changed))
+            return dict(actual,passed=not changed,differences=changed)
+        rows=delivery.campaigns_in_order(candidate,keys,jobs,verify_case)
         require(inventory(candidate.root)==files==inventory(game.root) and digest(game.engine)==engine
                 and digest(path)==receipt,"Source, engine or report changed during verification")
     return dict(passed=all(r["passed"] for r in rows),source=source,engine=engine,receipt=receipt,
                 reports=rows,untested=[key for key in game.cases if key not in keys],missing_hashes=missing)
 
 
-def instructions(folder, runner):
+def read_guide(path):
+    require(path.is_file() and not path.is_symlink() and 0<path.stat().st_size<=65536,
+            "Choose a regular player guide of up to 64 KiB")
+    with path.open("rb") as f:
+        text=f.read(65537)
+    require(len(text)<=65536 and text.decode("utf-8-sig").strip() and b"\0" not in text,
+            "Choose a nonempty UTF-8 player guide of up to 64 KiB")
+    return text
+
+
+def instructions(folder, runner, guide=None):
     command = "./"+runner.name
     lines = ["# Play locally", "", "Extract the whole ZIP to a writable folder.",
              "Keep the executable and data together. Open a terminal in this folder.",""]
@@ -108,10 +118,16 @@ def instructions(folder, runner):
               f"* Run `{command} --from 0` for a fresh session that leaves your save alone.",
               f"* Try `{command} --size 640x360 --audio off` for a smaller, silent window.",
               "* See `data/play.keys` for key bindings. Press Esc to quit."]
+    if guide is not None:
+        with (folder/"PLAYER.md").open("xb") as f:
+            f.write(guide)
+        lines.insert(2,"Read the [player guide](PLAYER.md) for controls and gameplay.\n")
     (folder/"README.md").write_text("\n".join(lines)+"\n")
 
 
-def release(game, out, size="1280x720", cases=None, resume=False):
+def release(game, out, size="1280x720", cases=None, resume=False, jobs=1, guide=None):
+    delivery.check_jobs(jobs)
+    manual=read_guide(guide) if guide is not None else None
     out = out.absolute()
     require(not out.exists() and not out.is_symlink() and not out.resolve().is_relative_to(game.root),
             "Use a new folder outside the game source")
@@ -132,11 +148,15 @@ def release(game, out, size="1280x720", cases=None, resume=False):
         require(len(runners)==1,"Expected one native game")
         runner = runners[0]
         platform = runner.parent.name
-        instructions(runner.parent,runner)
+        instructions(runner.parent,runner,manual)
         archive = work/(platform+".zip")
         native = unpacked/platform
         archives[archive.name] = pack(runner.parent,inventory(runner.parent),archive,native)
-        report = delivery.verify(project,native/runner.name,cases,resume)
+        report = delivery.verify(project,native/runner.name,cases,resume,jobs)
+        if guide is not None:
+            require(read_guide(guide)==manual==(native/"PLAYER.md").read_bytes(),
+                    "Player guide changed during verification")
+            report["guide_sha256"]=hashlib.sha256(manual).hexdigest()
         require(report["source"]==fingerprint(source) and inventory(game.root)==source and
                 digest(game.engine)==engine,"Project or engine changed during release")
         report.update(engine=engine,platform=platform,size=size,archives=archives,

@@ -1040,3 +1040,11 @@ Replaying its exact proposal with [value history](../decisions/0118-trials.md#tr
 ### Film and source clocks
 
 The [viewing guide](../decisions/0133-gameplay-reels.md#locate-a-moment-in-the-film) places the lamp pin at 00:35.983 in the trailer. The handoff at 02:23.750 of the complete recording is omitted. The cut is between 1,840 and 1,841, entering shot six at 00:30.683. Twenty focused tests passed, including repeated frames and shots in reverse order.
+
+A fifth fresh Claude session used the same repair brief, located the omitted shot and the actual cut, identified the original and revised scores, and used the history option in a rehearsal. It chose three routes and skipped the combination of loss and replacement. It correctly identified this as a gap in its own run. Choosing the most revealing cases remains an open problem.
+
+### Playing and verifying the standalone
+
+Two headless takes on the actual packaged runtime used Space to skip the opening and start the guided walk. Choosing solo and tapping G skipped the hoist and won 160. The same opening in duo took the long route and won 560. A four-key synthetic route won 560 at picture 8,977 with ten ticks between direction changes. A separate pair of B presses during the carry restored duo but cancelled the booked hoist. A completed solo save reopened at 2,942. A fresh launch started at picture zero. The [player guide](../../games/clocktower/PLAYER.md) describes the route. No physical keyboard rollover or human comfort was tested.
+
+Three [parallel verification tests](../decisions/0131-local-release.md#verify-multiple-campaigns-at-once) passed, including a real two-campaign Linux release. Serial and parallel reports, both archives and the checksum list matched byte for byte. Restarts carried held inputs through both checkpoints. Concurrent failures preserved the case, phase and anchor. The 13 existing release and relocation tests passed. Five guide tests passed, including a 65,536-byte UTF-8 file, a changed guide and an unchanged editable archive.
