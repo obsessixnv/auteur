@@ -49,3 +49,7 @@ the same. The lifetime test checks reload, shutdown and restart.
 
 To replace this choice, change watchdog ownership in `script::budget`
 and `V8`, retaining cleanup before thread teardown.
+
+## Locate a timeout across parallel replays
+
+Provisional, chosen unattended. A failure during one of several parallel game runs needs a process and a time to correlate with a system trace. Capture wall time only after the monotonic deadline has failed. Keep the first detector, elapsed duration and rule. Report the process ID and detection time in Unix milliseconds. Add the stage and both input tick numbers to campaign step errors. The diagnostic timestamp never enters the simulation, a save or a replay.

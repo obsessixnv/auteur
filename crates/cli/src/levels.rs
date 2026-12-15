@@ -264,7 +264,14 @@ impl Journey {
                 self.answer = answer.map(|line| (self.active, line));
                 self.local_record += &changes(local, prev, applied);
             },
-        )?;
+        )
+        .map_err(|error| {
+            // These are the input clocks, before either advances or the stage changes.
+            format!(
+                "{error} (stage={} global_tick={} local_tick={local})",
+                here.name, self.now
+            )
+        })?;
         self.record += &changes(self.now, &self.raw, &raw);
         self.raw = raw;
         self.now += 1;

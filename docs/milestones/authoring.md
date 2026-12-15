@@ -1074,3 +1074,9 @@ Taking over from picture 1,619 in a virtual display for 400 ticks produced three
 An unattended Claude trial asked to repair a lamp reward chose the clean run plus three suggested recordings and one additional case. On Lantern Run, eight of 54 cases have related requirements. Seven other projects yielded alternatives for 28 of 52 cases. Willow Mill’s `short` and `slip` name one another first. Three games shared no qualifying checks. These are counts of declared requirements.
 
 Two trials requested 25 or 30 context lines from a tool limited to eight on each side. The MCP schema now publishes that range, the direct `rules/main.ts:12` syntax and how to page a whole file. Seven source tests passed, including live MCP calls.
+
+### Standalone qualification with player guide
+
+A second four-worker release with the Linux player guide passed in 9 min 17 s. All 18 campaigns reproduced 101,999 states and 90,864 resumed states from 106 chained checkpoints. Extracted source verification passed in 1 min 51 s. All three checksums matched. Compared with the previous release, the game executable, editable ZIP and every case report were identical. The unzipped game launched with an empty PATH. It matched every hash through 550 in the opening and through 8,660 from a seek to 8,640.
+
+During a five-minute sample of the successful run, 16 waits on main threads exceeded 250 ms. Fifteen included a nearby increase in written bytes. The sample did not identify whether a rule was running. The [guard](../decisions/0017-rule-guard.md#locate-a-timeout-across-parallel-replays) now reports the first detection time and process ID on failure. Five watchdog tests passed, including repeated interruptions followed by recovery.

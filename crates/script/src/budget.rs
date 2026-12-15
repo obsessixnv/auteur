@@ -8,7 +8,7 @@ use std::{
     rc::{Rc, Weak},
     sync::{Arc, Condvar, Mutex},
     thread::{self, JoinHandle},
-    time::{Duration, Instant},
+    time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 
 const RULE: Duration = Duration::from_millis(250);
@@ -22,7 +22,7 @@ struct State {
     wake_at: Option<Instant>,
     name: String,
     budget: Duration,
-    expired: Option<(Duration, &'static str)>,
+    expired: Option<(Duration, &'static str, SystemTime)>,
     shutdown: bool,
 }
 
@@ -38,7 +38,9 @@ impl State {
         let Some(deadline) = self.deadline.filter(|&d| now >= d) else {
             return false;
         };
-        self.expired = Some((self.budget + (now - deadline), source));
+        // Sample wall time only after the monotonic deadline has failed.
+        // Timestamp detection here, since V8 can finish unwinding much later.
+        self.expired = Some((self.budget + (now - deadline), source, SystemTime::now()));
         self.deadline = None;
         true
     }
@@ -128,13 +130,18 @@ impl Watchdog {
         let mut state = self.signal.state.lock().unwrap();
         state.expire(Instant::now(), "finish");
         state.deadline = None;
-        if let Some((elapsed, source)) = state.expired.take() {
+        if let Some((elapsed, source, detected)) = state.expired.take() {
             self.handle.cancel_terminate_execution();
+            let unix_ms = match detected.duration_since(UNIX_EPOCH) {
+                Ok(d) => d.as_millis() as i128,
+                Err(e) => -(e.duration().as_millis() as i128),
+            };
             return Err(format!(
-                "{} exceeded its {} ms budget (guarded {:.3} ms, detected by {source})",
+                "{} exceeded its {} ms budget (guarded {:.3} ms, detected by {source}) pid={} detected_unix_ms={unix_ms}",
                 state.name,
                 state.budget.as_millis(),
                 elapsed.as_secs_f64() * 1000.0,
+                std::process::id(),
             )
             .into());
         }
@@ -211,8 +218,10 @@ fn reaching_the_deadline_at_any_check_records_only_the_first_expiry() {
             Duration::from_millis(17)
         };
         assert!(state.expire(deadline + late, source));
+        let first = state.expired.unwrap();
+        assert_eq!((first.0, first.1), (RULE + late, source));
         assert!(!state.expire(deadline + LOAD, "finish"));
-        assert_eq!(state.expired, Some((RULE + late, source)));
+        assert_eq!(state.expired, Some(first));
         assert_eq!(state.deadline, None);
     }
 }
@@ -266,6 +275,9 @@ fn interrupt_each_of_twenty_rules_and_reuse_the_same_context_after_every_hang() 
             "{err}"
         );
         assert!(err.contains("detected by worker"), "{err}");
+        let marker = format!(" pid={} detected_unix_ms=", std::process::id());
+        let (_, detected) = err.split_once(&marker).expect("missing expiry stamp");
+        assert!(detected.parse::<i128>().is_ok(), "{err}");
         assert_eq!(
             runtime.tick(&[], tick + 20, [0.; 3], "", false).unwrap(),
             expected
