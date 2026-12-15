@@ -55,3 +55,9 @@ A follow-up participant could explain the three deductions but did not know the 
 ## Inspect a picture's side margins
 
 Provisional, chosen unattended. An apparent sliver of empty space appeared only during a camera pan. Add an optional measurement to sparse pictures. Count rows in which a short strip at the edge ends abruptly, and group similar widths. This reuses the native PNG, so both a client and a reviewer can check the same pixels. Leave it off by default. Decoding the right edge requires reconstructing all preceding pixels on each filtered row. The count is a reason to look at the frame. An intentional sidebar can produce exactly this result. A gradual transition or a very small gap can escape it. A general image classifier would cost more and still need examples of intentional art direction.
+
+## Count the chances a participant had to see a cue
+
+Provisional, chosen unattended. An agent may sample a running sequence too sparsely to receive an entire warning. Intersect consecutive matching pictures with the requested picture numbers in the original playtest. Compute totals before truncating the detailed match list. Count groups outside the participant's time separately. Refuse to align after an input change.
+
+This measures timing. A match for a named control establishes that the control was present on that replay. Changes in its wording do not split the group. A revised game can put a different control at the original observation times. Even a matching PNG does not prove that the player noticed it.

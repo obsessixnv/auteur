@@ -48,7 +48,32 @@ def attach(dest,case,spec,folder,record):
     spec["observations"] = dict(file=relative,sha256=digest(target))
 
 
-def context(game,spec,stamp,rows,stream=None):
+def windows(matches,times,first,last,limit):
+    """Intersect runs of consecutive matching pictures with observation times."""
+    groups=[]
+    for tick in matches:
+        if not groups or groups[-1][1]+1!=tick:
+            groups.append([tick,tick])
+        else:
+            groups[-1][1]=tick
+    results=[]
+    skipped=outside=0
+    for start,end in groups:
+        i=bisect_left(times,start)
+        j=bisect_left(times,end+1)
+        if end<first or start>last:
+            outside+=1
+        elif i==j:
+            skipped+=1
+        if len(results)<limit:
+            results.append(dict(start=start,end=end,shown=times[i:j],
+                                previous=times[i-1] if i else None,
+                                next=times[j] if j<len(times) else None))
+    return dict(count=len(groups),unseen=skipped,outside=outside,
+                truncated=len(groups)>limit,intervals=results)
+
+
+def context(game,spec,stamp,rows,stream=None,*,matches=None,limit=12):
     """Describe historical observations. Current art may differ even at equal hashes."""
     entry = spec.get("observations")
     if entry is None:
@@ -71,6 +96,9 @@ def context(game,spec,stamp,rows,stream=None):
             if d["tick"]==times[-1]:
                 break
         summary["same_states"] = h.hexdigest()==record["hashes"]
+    if matches is not None:
+        first=times[0] if "handoff" in record else 0
+        summary["event_windows"]=windows(matches,times,first,times[-1],limit)
     for row in rows:
         t = row["picture"]
         i = bisect_left(times,t)

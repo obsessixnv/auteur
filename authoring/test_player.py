@@ -260,6 +260,20 @@ rule("secret_name", w => {
                 with self.assertRaisesRegex(ValueError,"Recorded partner changed"):
                     import_playtest(Project(self.game),out,self.game.parent/"wrong","bad","unfinished")
 
+    def test_event_windows(self):
+        from .observations import windows
+        times=[3,9,15,20]
+        events=[0,1,3,4,5,7,8,11,12,13,14,15,16,17,18,19,20,21,24]
+        short=windows(events,times,3,20,2)
+        self.assertEqual((short["count"],short["outside"],short["unseen"]),(5,2,1))
+        self.assertTrue(short["truncated"])
+        self.assertEqual(short["intervals"][1],dict(start=3,end=5,shown=[3],previous=None,next=9))
+        all_rows=windows(events,times,3,20,5)
+        self.assertFalse(all_rows["truncated"])
+        self.assertEqual(all_rows["intervals"][2],dict(start=7,end=8,shown=[],previous=3,next=9))
+        self.assertEqual(all_rows["intervals"][3]["shown"],[15,20])
+        self.assertEqual(windows([],times,3,20,5)["count"],0)
+
     def test_observation_intervals(self):
         from .screens import screens
         from .trace import trace
@@ -282,6 +296,14 @@ rule("secret_name", w => {
         views = screens(game,"visitor","3,4,9")
         self.assertEqual([row["observation"].get("same_png") for row in views["pictures"]],[True,None,True])
         self.assertNotIn("playtest",trace(game,"smoke",at=3))
+        (folder/"rules/main.ts").write_text('''rule("cue",w=>{
+  if(w.tick>=3 && w.tick<7) w.button("warning","STOP",{x:10,y:15,width:120,height:24});
+});''')
+        warning=trace(Project(folder),"visitor",event="control:warning",limit=1)
+        self.assertTrue(warning["truncated"])
+        coverage=warning["playtest"]["event_windows"]
+        self.assertEqual(coverage["unseen"],1)
+        self.assertEqual(coverage["intervals"],[dict(start=4,end=7,shown=[],previous=3,next=9)])
         (folder/"takes/visitor.log").write_text("1 1 +forward\n")
         changed = trace(game,"visitor",at=4)
         self.assertFalse(changed["playtest"]["same_inputs"])

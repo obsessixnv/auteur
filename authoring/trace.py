@@ -242,11 +242,14 @@ def trace(project, case, baseline=None, event=None, at=None, radius=0, values=""
                 f"Choose a picture between 0 and {spec['ticks']}")
         timeline = timeline_cues(game, spec)
         markers, selected, prev = [], set(), None
+        matches = [] if event and "observations" in spec else None
         total = 0
         for d in frames(stream,timeline):
             t = d["tick"]
             if start<=t<=end and (t==at if at is not None else matching(d,prev,event)):
                 total += 1
+                if matches is not None:
+                    matches.append(t)
                 if len(markers)<limit:
                     markers.append(t)
                     selected.update(range(max(start,t-radius),min(end,t+radius)+1))
@@ -267,6 +270,6 @@ def trace(project, case, baseline=None, event=None, at=None, radius=0, values=""
         if event and event.startswith("input:"):
             keys.add("action:"+event.split(":")[-1])
         keys.update("sound:"+s["name"] for r in rows for s in r["sounds"] if s["name"]!="-")
-        playtest = observations.context(game,spec,info["stamp"],rows,stream)
+        playtest = observations.context(game,spec,info["stamp"],rows,stream,matches=matches,limit=limit)
         return dict(case=case, **info, **playtest, detailed="contacts" in prev, markers=markers, matches=total,
                     truncated=total>len(markers), pictures=rows, possible_sources=references(game,keys))

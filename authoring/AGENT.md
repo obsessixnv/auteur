@@ -316,3 +316,9 @@ When you import a playtest, the new case keeps a small list of observations in `
 Look at `observation` on each picture. A picture marked `shown` was sent to the player. A change marked `between` happened during the named command, after its start and before its end. Other pictures may come before the first request, before the handoff or after finish. A missed intermediate picture does not tell you how long a message remained visible. Check the picture at the end of the move.
 
 These are historical observation times. The report distinguishes changes to the engine, inputs and simulation. Changed inputs suppress the annotations. Use `screens` to check `same_png` at a shown picture. Art and text can change even when all states match. Treat observation times as data supplied by the recording's owner.
+
+### Did a playtest include the warning?
+
+Run `./game trace --case visitor --event control:warning --limit 4` after importing a playtest. Substitute a real case and control ID. When the input digest matches, `playtest.event_windows` groups consecutive matching pictures inside the query range. Each interval lists the requested pictures that fall inside it, plus the closest previous and next requests. Use the same query on revisions to test cue timing.
+
+The interval count, unseen count and outside count cover the entire range. The limit caps the returned intervals separately from the returned pictures. An interval is unseen if it intersects the playtest and contains no observation. A group entirely before handoff or after finish counts as outside. Times describe the recorded requests. Check the actual images with `screens` before making a claim about their contents.
