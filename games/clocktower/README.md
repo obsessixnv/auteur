@@ -59,7 +59,7 @@ The check requires delivery at 6,423 and a win at 6,950. Picture zero through 7,
 
 ## Follow a new player's route
 
-Use `--hints` to show the keys for the next turn, the time until a direction change, the remaining keys of a chord and confirmation after a hit. It also adds three recordings. You can combine this option with `--performance`. Start in the repository root with the Counterstep project from above.
+Use `--hints` to show the keys for the next turn, the time until a direction change, the remaining keys of a chord and confirmation after a hit. It also adds four recordings. You can combine this option with `--performance`. Start in the repository root with the Counterstep project from above.
 
 ```sh
 python3 -B games/clocktower/make.py projects/counterstep projects/clocktower-live --hints --performance
@@ -68,7 +68,9 @@ cd projects/clocktower-live
 ./game play --fresh
 ```
 
-In the yard, Space starts an automatic walk. R cancels it. During delivery, keep both grips down. When the crew reaches the dock off-center, let go of forward and finish moving sideways. Stop walking before releasing the grips. At the tower tap each indicated key once on **GO**. **HIT** means the game heard you. A second press can invalidate that bar.
+In the yard, follow the suggested turn duration, let go and check the next cue. The walker finishes the step already in motion. Aim between the flags, then face the box and release the keys. Space starts an automatic walk. R cancels it. During delivery, keep both grips down. When the crew reaches the dock off-center, let go of forward and finish moving sideways. Stop walking before releasing the grips. At the tower tap each indicated key once on **GO**. **HIT** means the game heard you. A second press can invalidate that bar.
+
+Watch `./game demo --case manual` for one keyboard player's run from the station to the lift. The flags register at picture 1,134 and the lift scene opens at 1,600. This take stops there.
 
 A keyboard player following an earlier prompt kept both grips and still dropped the clock. Compare the original `visitor` recording with `dock`, which adds six input lines. Neither player releases a grip before the dock. The modified take stops during the tower sequence. A separate player reached the ending in `newcomer`.
 
@@ -80,3 +82,6 @@ A keyboard player following an earlier prompt kept both grips and still dropped 
 ```
 
 Open ../compare-dock/index.html. The first changed input is at 2,730. The next forward step is booked at 2,759 on the left. Look at the first state, picture and audio differences. Follow the corrected take to the delivery at 3,146 with `./game visits --case dock --stage freight --values dropped,bump`.
+
+
+To test another player's response at this decision, connect a separate client to `./game player-mcp ../recover --case visitor --at 2490 --ticks 4800 --keyboard`. Give the player the objective and have them call `observe` first. The [participant guide](../../authoring/AGENT.md#test-a-decision-halfway-through-a-game) also covers taking one role while a recorded partner plays the other.

@@ -22,6 +22,10 @@ def additional(project, data):
         row=cases[name]
         assert row["result"]=="delivered" and row["peaks"]["bump"]==0
         assert row["peaks"]["walked"]>=750 and row["peaks"]["supported"]>=1000
+    if "manual" in cases:
+        manual=cases["manual"]
+        assert manual["peaks"]["guided"]==0 and manual["peaks"]["walk_gate"]==1
+        assert not any("skip" in row or "retry" in row for row in (project/"takes/manual.log").read_text().splitlines())
     if "visitor" in cases:
         assert cases["newcomer"]["score"]==156
         lost,corrected=cases["visitor"],cases["dock"]

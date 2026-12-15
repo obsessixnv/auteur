@@ -1,0 +1,9 @@
+600 2 +forward
+660 2 -forward +left
+690 2 -left
+750 1 +left
+800 1 -left +forward
+1310 1 -forward +left
+1327 1 -left +forward
+1414 1 -forward +right
+1475 1 -right

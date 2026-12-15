@@ -15,22 +15,66 @@ function ringCue(played:number,side:number,tick:number,left:number,right:number,
   return bar+"GO   "+keys;
 }
 
-function guideYard(w:World,heading:number,distance:number,through:boolean,close:boolean,
-                   aligned:boolean,facing:number,dz:number,guided:number,standing:boolean,gateOffset:number) {
-  const near = through && distance<.9;
-  const direction = Math.abs(heading)<.11 ? (near?"Q+W SLOW":"HOLD W") :
-    heading>0 ? "TAP A LEFT" : "TAP D RIGHT";
-  let hint = distance.toFixed(1)+" M  "+direction;
-  if (through && close) hint = aligned ? "RELEASE TO STOP" : facing>0 ? "D  FACE THE BOX" : "A  FACE THE BOX";
-  if (through && dz<-.08 && !close) hint = "S  BACK UP";
-  let goal = through ? "STOP BESIDE RED" : "CENTER BETWEEN FLAGS";
-  let keys = "W WALK   A/D TURN   Q SLOW   SPACE AUTO   R RETRY";
+// Judge the requested stopping place. The body keeps moving after the
+// keys come up, so aiming from the swinging chest invites a second turn.
+function walkPrompt(w:World,through:boolean) {
+  const period=w.value("period"),travel=w.value("travel"),angle=w.value("angle");
+  const horizon=w.value("preview");
+  const preview=Math.floor(w.tick-1+w.value("lead")-w.value("ready")+horizon);
+  // During preview, slot zero includes a forecast of more held input.
+  // Use the last committed stance and just the input already earned.
+  const slot=preview>=0 && preview%period<horizon-1 ? 1 : 0;
+  const move=w.value("p1_move"),turn=w.value("p1_turn");
+  const delta=turn*mix(angle,w.value("curve"),Math.abs(move));
+  const yaw=w.value("p1_a"+slot)+delta;
+  const x=w.value("p1_x"+slot)+move*travel*Math.sin(yaw-delta/2);
+  const z=w.value("p1_z"+slot)+move*travel*Math.cos(yaw-delta/2);
+  const gx=w.value("walk_flag_x"),gz=w.value("walk_flag_z");
+  let dx=-w.value("walk_lane")-x,dz=w.value("walk_z")-z;
+  // Aim straight through the gate when that line clears the poles.
+  if(!through && z<gz && Math.abs((x-gx)*dz+dx*(gz-z))>.24*Math.abs(dz)) {
+    dx=gx-x;
+    dz=gz-z;
+  }
+  const ahead=dx*Math.sin(yaw)+dz*Math.cos(yaw);
+  const across=dx*Math.cos(yaw)-dz*Math.sin(yaw);
+  const park=through && Math.abs(dx)<.10 && Math.abs(dz)<.09;
+  // Once past the poles, choose the shorter turn from the requested
+  // facing direction. A world-space Z test flips at the side of the rack.
+  const reverse=through && ahead<-.07;
+  const error=park ? Math.atan2(-Math.sin(yaw),Math.cos(yaw)) :
+    reverse ? Math.atan2(-across,-ahead) : Math.atan2(across,ahead);
+  if(w.tick<w.value("ready"))return "PLANTING FEET   WAIT 1 S";
+  if(!through && z>gz+.48)return "MISSED FLAGS   R TO RETRY";
+  if(Math.abs(error)>(park ? .10 : .055) && (park || Math.abs(across)>.07 || (ahead<0 && !reverse))) {
+    const key=error>0?"A":"D";
+    const action=park?"FACE BOX":error>0?"TURN LEFT":"TURN RIGHT";
+    const seconds=Math.abs(error)*period/angle/60;
+    return seconds<.2 ? "TAP "+key+" ONCE   "+action :
+      "HOLD "+key+" ONLY  "+action+" "+seconds.toFixed(2)+"S";
+  }
+  if(park)return "RELEASE ALL   WAIT FOR FEET";
+  const seconds=Math.abs(ahead)*period/travel/60;
+  const key=reverse?"S":"W";
+  return seconds<.2 ? "TAP "+key+" ONCE   THEN WAIT" :
+    "HOLD "+key+" ONLY  "+(reverse?"BACK UP":"WALK")+" "+seconds.toFixed(1)+"S";
+}
+
+function guideYard(w:World,distance:number,through:boolean,guided:number,standing:boolean,gateOffset:number) {
+  const player=w.player(1);
+  const input=(player.held("slow")?"Q ":"")+(player.held("forward")?"W ":"")+(player.held("back")?"S ":"")+
+    (player.held("left")?"A ":"")+(player.held("right")?"D ":"");
+  let goal=input?"HELD  "+input:"MANUAL   NO KEYS";
+  let hint=distance.toFixed(1)+(through?" M TO BOX":" M TO FLAGS");
+  let keys="";
   if (guided) {
+    goal=through ? "STOP BESIDE RED" : "CENTER BETWEEN FLAGS";
     // The recorded approach takes about 14 seconds, including the
     // opening pause while Yellow settles her feet on the platform.
     const wait = Math.max(1,14-Math.floor(w.tick/60));
     keys = "AUTO WALK TO BOX   WAIT "+wait+" S   R CANCELS";
-    hint = distance.toFixed(1)+(through?" M TO BOX":" M TO FLAGS");
+  } else {
+    keys=walkPrompt(w,through)+"   SPACE AUTO  R RESET";
   }
   if (!standing) {
     goal = !through || Math.abs(gateOffset)<1 ? "KEEP CLEAR OF POLES" : "STOP SHORT OF RED";

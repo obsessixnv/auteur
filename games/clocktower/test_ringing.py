@@ -15,7 +15,8 @@ class Ringing(unittest.TestCase):
             subprocess.run([CLI,"new",folder,"--template","empty"],check=True,capture_output=True)
             source=(HERE/"guidance.ts").read_text()
             (folder/"rules/main.ts").write_text(source+"""
-// The freight stage supplies these two functions in the complete project.
+// Footwork and the freight stage supply these functions in the full project.
+declare function mix(a:number,b:number,r:number):number;
 declare function observePost(w:World):number;
 declare function rescueHint(w:World,hint:string):string;
 rule("check", w => {

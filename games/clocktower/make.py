@@ -78,10 +78,10 @@ def ringing(root):
 def approach(root):
     path=root/"rules/walk.ts"
     old=path.read_text()
-    caption=old[old.index('  const direction = Math.abs(heading)'):]
+    caption=old[old.index('  const heading = Math.atan2('):]
     if caption.count("w.button(")!=3 or not caption.endswith("});\n"):
         raise ValueError("Unexpected end of yard controls")
-    patch(path,(caption,"""  guideYard(w,heading,distance,!!through,close,aligned,front.x,dz,guided,standing,p.z-gz);
+    patch(path,(caption,"""  guideYard(w,distance,!!through,guided,standing,p.z-gz);
 });
 """))
 
@@ -108,6 +108,10 @@ def visitor(root,config):
         else:
             spec["require"].append("exit freight delivered tower tick 3146")
         cases[name]=spec
+    path="takes/manual.log"
+    (root/path).write_bytes((HERE/"manual.log").read_bytes())
+    cases["manual"]=dict(inputs=path,ticks=1625,expect="unfinished",measure=["guided","walk_gate"],
+                         require=["exit yard arrived freight tick 1600"])
     path="takes/newcomer.log"
     (root/path).write_bytes((HERE/"newcomer.log").read_bytes())
     cases["newcomer"]=dict(cases["duo"],inputs=path,ticks=4180,
