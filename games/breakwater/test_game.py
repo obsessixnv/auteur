@@ -6,7 +6,10 @@ import sys
 import tempfile
 import unittest
 
-from stress import CLI, LIMITS
+if __package__:
+    from .stress import CLI, LIMITS
+else:
+    from stress import CLI, LIMITS
 
 
 class Breakwater(unittest.TestCase):
