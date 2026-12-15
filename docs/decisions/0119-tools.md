@@ -21,3 +21,7 @@ Keep the six-turn search in the game. A resident is reachable when some future w
 ## Motion at the endpoints of a visit
 
 Provisional, chosen unattended. A score and a sound cue can both be right when a prop is stuck. Measure signed displacement of one body along one axis from the first to the last picture of a specific visit. Require two actual samples of the same declared ID in that stage. Crossing a restart could otherwise look like movement. Use the existing spatial replay and compare the stage, local clock, state hash and camera with the verified trace at each endpoint. All the movement checks in one tool share those two reruns. This costs up to two extra replays from the opening. The method cannot establish that the object remained visible or moved smoothly.
+
+## Tie a cue to the event that earns it
+
+Provisional, chosen unattended. A count can pass when a cue is one turn late. With `on_increase` require one matching event on every picture where the named value rose. Require at least one increase. Count a jump as one picture. Compare adjacent values only inside a single visit to avoid treating a reset as a reward. Report the first eight misses. Keep independent count checks for unwanted extra cues. A game with several reasons to play a sound can check one reason without forbidding the others.

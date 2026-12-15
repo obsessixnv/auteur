@@ -11,7 +11,11 @@ from .trace import matching, recorded
 
 def validate(check):
     require(isinstance(check,dict),"Expected a check object")
-    if "body" in check:
+    if "on_increase" in check:
+        key=check["on_increase"]
+        require(set(check)=={"event","on_increase"} and isinstance(key,str) and re.fullmatch(r"[a-z0-9_]+",key),
+                "Use on_increase with one value name and one event")
+    elif "body" in check:
         require(set(check)<={"body","delta","min","max"} and type(check["body"]) is int and
                 check["body"]>=0 and check.get("delta") in ("x","y","z"),
                 "Choose a nonnegative body ID and a delta axis x, y or z")
@@ -25,6 +29,8 @@ def validate(check):
         require(event in ("won","lost","exit","checkpoint","subtitle","sound","input","control","clipped")
                 or re.fullmatch(r"(?:sound|value|clipped|control|input(?::[1-4])?):[a-z0-9_]+|contact:[0-9]+(?::[0-9]+)?",event),
                 f"Unknown event {event!r}")
+        if "on_increase" in check:
+            return
     elif "value" in check:
         require(isinstance(check["value"],str) and check["value"] and
                 check.get("reduce") in ("min","max","last"), "Reduce a value with min, max or last")
@@ -110,6 +116,8 @@ def prepare(index,key,spec):
         targets = [target] if target else []
         if check.get("event","").startswith("contact:"):
             targets = ["body:"+body for body in check["event"].split(":")[1:]]
+        if "on_increase" in check:
+            targets.append("value:"+check["on_increase"])
         for ref in targets:
             require(ref in index.nodes, f"Undeclared symbol {ref} in {key}")
         data.append(dict(check=check,observed=0 if "event" in check else None,
@@ -160,7 +168,18 @@ def measure(game,case,spec,data,stream):
                     ends["origin" if row["local"]==0 else "destination"]=row
             for result in data:
                 check = result["check"]
-                if "event" in check:
+                if "on_increase" in check:
+                    key=check["on_increase"]
+                    if (not previous or not row["local"] or row["level"]!=previous["level"] or
+                            key not in previous["values"] or key not in row["values"] or
+                            float(row["values"][key])<=float(previous["values"][key])):
+                        continue
+                    result["samples"]+=1
+                    if matching(row,previous,check["event"]):
+                        result["observed"]+=1
+                    elif len(result["pictures"])<8:
+                        result["pictures"].append(row["tick"])
+                elif "event" in check:
                     event=check["event"]
                     hit=matching(row,previous,event)
                     if event.partition(":")[0]=="clipped":
@@ -186,6 +205,9 @@ def measure(game,case,spec,data,stream):
         displacement(game,case,ends,movements,timeline)
     for result in data:
         check, v = result["check"],result["observed"]
+        if "on_increase" in check:
+            result["passed"] = v==result["samples"] and v>0
+            continue
         result["passed"] = (result["samples"]>0 and v is not None and
                             check.get("min",-math.inf)<=v<=check.get("max",math.inf))
     return dict(passed=all(d["passed"] for d in data), checks=data,

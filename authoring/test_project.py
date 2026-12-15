@@ -400,6 +400,7 @@ rule("hud", w => {const warning = "BELL DROPPED";});
         config = read(path)
         spec = dict(description="Check all three stamps",case="win",checks=[
             dict(event="sound:stamp",min=3,max=3),
+            dict(event="sound:stamp",on_increase="stamped"),
             dict(value="stamped",reduce="max",min=1)])
         config["tools"] = {"proof":spec}
         write_json(path,config)
@@ -408,6 +409,8 @@ rule("hud", w => {const warning = "BELL DROPPED";});
         passed = json.loads(self.run_cli("tool","mail.proof"))
         self.assertTrue(passed["passed"])
         self.assertEqual(passed["checks"][0]["pictures"],[248,801,1406])
+        stamps=passed["checks"][1]
+        self.assertEqual((stamps["samples"],stamps["observed"],stamps["pictures"]),(3,3,[]))
         req = [{"method":"tools/list"},{"method":"tools/call","params":{"name":"game.mail.proof"}},
                {"method":"tools/call","params":{"name":"game.mail.proof","arguments":{"command":"forbidden"}}}]
         stdin = "".join(json.dumps(dict(id=i,**q))+"\n" for i,q in enumerate(req))
@@ -417,6 +420,18 @@ rule("hud", w => {const warning = "BELL DROPPED";});
         self.assertTrue(replay["cached"])
         self.assertEqual(replay["checks"],passed["checks"])
         self.assertTrue(bad["isError"])
+        # The stage number goes up only at cuts. A missing trigger cannot pass.
+        spec["checks"]=[dict(event="sound:stamp",on_increase="stage")]
+        write_json(path,config)
+        cut=json.loads(self.run_cli("tool","mail.proof",status=1))["checks"][0]
+        self.assertEqual((cut["samples"],cut["observed"],cut["pictures"]),(0,0,[]))
+        spec["checks"]=[dict(event="sound:stamp",on_increase="typo")]
+        write_json(path,config)
+        self.run_cli("tool","mail.proof",status=2)
+        for bad in (dict(on_increase=True),dict(min=0),dict(value="stamped")):
+            spec["checks"]=[dict(event="sound:stamp",on_increase="stamped")|bad]
+            write_json(path,config)
+            self.run_cli("tools",status=2)
         spec["stage"]="summit"
         spec["checks"]=[dict(event="lost",max=0)]
         write_json(path,config)

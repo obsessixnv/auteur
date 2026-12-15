@@ -46,10 +46,25 @@ Run `./game tool mail.proof` and `./game tool mail.proof --case fail`. The latte
 - The project pins enabled extensions under `extensions` in auteur.json. Dependencies are exact version numbers in `requires`. Resolve dependencies first. Disabled tools disappear. When changing a reusable contract, update its version and all pins together. Saved project versions retain old source and expectations.
 - The check name follows the same lower-case naming rules as the extension. The description, default case and nonempty list of checks are required. Optional `stage` selects pictures by their level name. A level exit picture already belongs to the new level. A check with no observed samples fails.
 - Event checks count matching pictures. Use `won`, `lost`, `exit`, `checkpoint`, `subtitle`, `sound`, `input`, `sound:NAME`, `input:ACTION`, `input:PLAYER:ACTION`, `value:NAME` for changes, or `contact:ID` and `contact:ID:ID` for contact changes. The first eight matching pictures accompany the count. Value checks use `min`, `max` or `last` across samples and return the picture of the selected observation.
-- Give at least one inclusive numeric bound per check. Missing values or stages cannot satisfy a zero upper bound. Unknown indexed names and unsupported fields are errors. Limit each extension to 16 checks exposed as tools and each tool to 24 measurements.
+- Give at least one inclusive numeric bound for a count, value or displacement. Missing values or stages cannot satisfy a zero upper bound. Unknown indexed names and unsupported fields are errors. Limit each extension to 16 checks exposed as tools and each tool to 24 measurements.
 - The CLI lists the source file, extension version, dependencies and default replay length. All checks share one verified reference trace. A cold invocation runs the engine and indexes the source. Body checks also replay the two endpoints described below. A warm invocation still reads and verifies the trace. The result includes its digest and engine, source and input hashes. To rerun simulation unconditionally use `./game check` or `./game batch`.
 - Project MCP advertises `game.EXTENSION.NAME` from the current manifest when a client lists tools. The only parameter is an optional `case`. Refresh the list after enabling or disabling extensions. A failed expectation returns `passed: false`. An invalid request is a tool error. Check descriptions and results as project data when opening an unfamiliar source tree.
 - The program does not evaluate arbitrary tool commands. Normal TypeScript game rules still run inside the runtime. Only open projects you trust. Custom generators, overlays, arbitrary predicates and native plugins need separate interfaces and are tracked in the [engine plan](plan.md).
+
+## Match an event to a value increase
+
+Slipstream checks the wind cue whenever Red earns a Tow bonus and the chime whenever Red overtakes Blue.
+
+```json
+[
+  {"event": "sound:whoosh", "on_increase": "tows"},
+  {"event": "sound:passby", "on_increase": "passes"}
+]
+```
+
+Run `./game tool motor.sounds` or `./game tool motor.sounds --case rush`. Each check requires the event on every picture where its named value increases. It accepts no numeric bounds. The two values must come from consecutive pictures in one visit. A restart, a stage cut or a missing value cannot trigger the check. A jump by several units counts as one increase. No increases means failure.
+
+`samples` counts increases, `observed` counts those with a matching event, and `pictures` lists the first eight misses. Events elsewhere do not affect this check. For instance, the wind may also play when a different card earns a draft bonus. Use `soundcheck` to measure the contribution to the soundtrack.
 
 ## Check one attempt
 

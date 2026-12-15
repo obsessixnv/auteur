@@ -43,3 +43,7 @@ The preview changes at picture 326. Neither car gains or loses ground until deci
 The [creator](make.py) starts from the empty template. The [motor extension](race.ts) shares a single forecast between card previews and the actual race. [Presentation](main.ts) drives the road, cars, effects and controls from world values. [Artwork](poster.py) and [sound](sound.py) are generated locally. No remote service or model is required.
 
 Run `python3 -B -m unittest -v games.deck.test_game` from the repository root. Eight cases include a tie, overheating, pointer play, a restart and fast input. Aligning the fast and ordinary recordings by decision compares play even when their clocks disagree.
+
+## Check the sound of a pass
+
+Run `./game tool motor.sounds`. Each increase in Red's Tow bonus count should coincide with the wind. Every increase in Red's pass count should coincide with a chime. Use `--case retry` for one overtake before the restart and three afterwards. The [extension guide](../../docs/extension-tools.md#match-an-event-to-a-value-increase) explains how to check the timing even when a score stays the same.

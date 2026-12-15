@@ -83,11 +83,14 @@ levels.complete
                  "value:heat","value:stalls","sound:whoosh","sound:passby"])}
     write(root/"auteur.json",cfg)
     finish=[dict(value="sector",reduce="last",min=9,max=9),dict(event="clipped",max=0)]
+    sounds=[dict(event="sound:whoosh",on_increase="tows"),dict(event="sound:passby",on_increase="passes")]
     write(ext/"extension.json",dict(name="motor",api=2,version=1,requires={},
         description="Read racing card effects, drafts, overtakes and engine heat.",
         tools={
+            "sounds":dict(description="Hear the wind on every Tow bonus and a chime on each pass",
+                case="photo",checks=sounds),
             "photo":dict(description="Pass blue three times and win by one without overheating",case="photo",
-                checks=finish+[dict(value="lead",reduce="last",min=1,max=1),
+                checks=finish+sounds+[dict(value="lead",reduce="last",min=1,max=1),
                     dict(value="stalls",reduce="max",max=0),dict(event="sound:passby",min=3),
                     dict(value="tows",reduce="max",min=1),dict(event="won",min=1)]),
             "readable":dict(description="Play the whole race without clipped cards or radio",case="photo",

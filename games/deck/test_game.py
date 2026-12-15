@@ -50,6 +50,22 @@ class Slipstream(unittest.TestCase):
             self.assertTrue(aligned["same_observations"])
             self.assertEqual(aligned["max_tick_offset"],offset)
 
+    def test_sound_timing(self):
+        # Retry overtakes once before restarting, then three times on the final run.
+        for case,passes in (("photo",3),("rush",3),("retry",4)):
+            result=self.cli("tool","motor.sounds","--case",case)
+            self.assertEqual([r["observed"] for r in result["checks"]],[1,passes])
+        # Reading the stored flag uses the previous leg. Final score is unchanged.
+        path=self.root/"extensions/motor/motor.ts"
+        path.write_text(path.read_text().replace('slip?"whoosh"', 'w.value("drafted")?"whoosh"'))
+        for case,picture in (("photo",325),("rush",154)):
+            result=self.cli("tool","motor.sounds","--case",case,status=1)
+            wind,chime=result["checks"]
+            self.assertEqual(result["result"],"won")
+            self.assertTrue(chime["passed"])
+            self.assertEqual((wind["samples"],wind["observed"],wind["pictures"]),(1,0,[picture]))
+        self.assertFalse(self.cli("tool","motor.photo",status=1)["passed"])
+
     def test_nitro(self):
         self.cli("save","launch")
         name="extensions/motor/motor.ts"
