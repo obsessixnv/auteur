@@ -545,3 +545,7 @@ An independent Switchback run checked 3,602 states and a fresh Linux launch with
 A screen-only Claude session on the first Comet Cafe version reported a confusing 7/6. Import verified 1,148 states. The text assembled at runtime appeared for 166 pictures from 982 through 1,147. Three of the player's 35 observations landed there at 1,077, 1,087 and 1,147. All states matched. The geometry scan found neither clipping nor overlapping controls on the limit recording. This was a problem with the meaning of the counter.
 
 On the revised Night Crossing, point (480, 441) on a 960×540 picture at 2,208 matched brake_hold. The corresponding request identified the crossing rule in rules/main.ts. A handoff at 1,935 observed BRAKE NOW at 2,220 and IN BAY at 2,475. All 2,566 states matched the playtest.
+
+### Find a counter hiding an ingredient
+
+A second screen-only Comet Café player understood the six-of-eight goal, scored 65 and reported items falling behind the score bar. Import reproduced 1,142 states. On source `cb37bbbb1cc8`, the perfect route's star center crossed the controls for 120 pictures and the pepper center for 105. Each crossing lasted 15 pictures. The verified [layout query](../decisions/0132-control-layout.md#test-a-projected-body-center) found every one. Five integration tests cover the query including moving static bodies, a dynamic body, an off-camera point and a missing ID.

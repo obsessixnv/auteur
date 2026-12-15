@@ -86,9 +86,31 @@ class Layout(unittest.TestCase):
         self.assertFalse(changed["playtest"]["same_inputs"])
         self.assertTrue(all("observations" not in i for i in changed["intervals"]))
 
+    def test_follow_static_and_dynamic_bodies(self):
+        (self.root/"scene.world").write_text(
+            "1.view 48\n1.position 0 0 8\n1.target 0 0 0\n"
+            "2.body static\n2.shape ball .2\n2.position 0 0 0\n"
+            "3.body dynamic\n3.shape ball .1\n3.position 0 0 -2\nworld.complete\n")
+        self.rule.write_text("""rule("play",w=>{
+  w.button("tag","Ready",{x:260,y:160,width:120,height:40});
+  if(w.tick===3) w.body(2)!.place(0,0,10);
+  if(w.tick===6) w.body(2)!.place(2,0,0);
+});""")
+        static = layout(self.project,"smoke",start=1,end=8,body=2)
+        self.assertEqual(static["projection"]["on_screen"],5)
+        self.assertEqual(static["projection"]["outside"],3)
+        self.assertEqual(static["matched_pictures"],3)
+        span, = static["intervals"]
+        self.assertEqual((span["first"],span["last"],span["first_center"]),(1,3,[320,180]))
+        dynamic = layout(self.project,"smoke",at=4,body=3)
+        self.assertEqual(dynamic["matched_pictures"],1)
+        self.assertEqual(dynamic["intervals"][0]["control"],"tag")
+        with self.assertRaisesRegex(ValueError,"missing"):
+            layout(self.project,"smoke",at=2,body=42)
+
     def test_arguments(self):
         for args in [dict(at=0,end=0),dict(at=-1),dict(end=61),dict(start=4,end=1),
-                     dict(x=0),dict(x=960,y=5),dict(x=2,y=540),dict(query=" "),
+                     dict(body=0),dict(x=1,y=2,body=3),dict(x=0),dict(x=960,y=5),dict(x=2,y=540),dict(query=" "),
                      dict(issue="missing"),dict(limit=0)]:
             with self.subTest(**args), self.assertRaises(ValueError):
                 layout(self.project,"smoke",**args)

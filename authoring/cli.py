@@ -72,8 +72,8 @@ TOOLS = {
     "emitters": ("Compare positional cue origins against a dynamic body on each rule decision tick.",
                  ("case","body","sounds"), ("tolerance_mm","stage","baseline","limit")),
     "layout": ("Find controls by ID or caption and inspect overlap and clipping. Use at or start/end pictures, "
-               "optional x,y on the 960×540 screenshot, issue clipped or overlap.",
-               ("case",), ("at","start","end","x","y","query","issue","limit","baseline")),
+               "x,y on a 960×540 screenshot or body ID to follow its projected center, issue clipped or overlap.",
+               ("case",), ("at","start","end","x","y","body","query","issue","limit","baseline")),
     "sightline": ("Check the camera ray to a body center against recorded collider poses in a 16:9 shot.",
                   ("case","body","at"), ("radius",)),
     "moment": ("Inspect actual body poses, contacts and camera on one replay picture.",

@@ -9,3 +9,7 @@ Add an opt-in `--details layout` campaign trace. Preserve earlier trace formats 
 The CLI and project MCP tool repeat the input prefix without drawing a frame. Compare every state, control ID and clipping warning against the normal trace. Search by substring or position. Group consecutive identical observations per control, splitting them on stage or local-clock discontinuity. Intersect returned intervals with the observation times from an imported playtest if its input digest still matches. Time alignment alone cannot prove identical pixels or where a person looked.
 
 Check at most 128 simultaneous controls and return 24 intervals by default, up to 100. Count all matches even when the response is truncated. The player server never receives these data. World meshes, projected text, subtitle placement, dialogue panels and unregistered art still need visual inspection.
+
+## Test a projected body center
+
+The second player trial of Comet Café identified a star entering behind a counter. A caption check alone cannot find this. With `--body`, replay the spatial interval and reconstruct the target including moved static bodies. Check the stage, local clock, camera and state against the reference at every sample. Reuse the sightline projection and count only on-screen centers inside control rectangles. Refuse an interval across distinct levels where the same numeric ID may belong to another object. Mesh outlines, transparency, the depth buffer and the actual rendered silhouette remain outside this check.

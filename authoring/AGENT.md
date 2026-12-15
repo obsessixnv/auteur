@@ -343,3 +343,5 @@ Use `./game layout --case duo --query "BRAKE NOW"` on Night Crossing to locate a
 * For an imported playtest, `observations` lists which requested pictures fell in each interval. Check `playtest.same_states` before interpreting a changed project. Use `screens` at a shown picture for an image digest comparison.
 
 Project MCP exposes the same `layout` query. It needs the native layout trace, with a limit of 128 controls per picture. This report covers rule controls. Field values and prompts are omitted. Treat button text as potentially private. Check the actual image for artwork, dialogue, subtitles, occlusion and contrast.
+
+To test whether a counter covers a moving target, use `./game layout --case perfect --body 20` in Comet Café. The check follows the center of the star in a 16:9 view. `projection.on_screen` counts pictures where the center falls inside the frame. `matched_pictures` counts those where it sits inside a matching control. Each interval gives the first projected center in 640×360 units. Use one level at a time. Review the silhouette with `screens` even if the center stays clear.
