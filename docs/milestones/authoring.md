@@ -873,3 +873,9 @@ A different author tried an extra Line Twelve ending. All six original recording
 ### From the choice to a playable copy
 
 The [editable pair](../decisions/0118-trials.md#keep-both-sides-of-a-choice) for Slipstream trial 9 repeated the 415 differing states. The only source difference was the motor extension. The ordinary review of pictures 545–745 matched all 402 native PNGs and both stereo tracks from the independent full-length films. The tool-list test now checks the new command and excludes both local output controls from MCP. The updated MCP listing and both challenge tests passed.
+
+### A pass can hide the next footstep
+
+The [Summit transfer candidate](summit-transfer/README.md) passed 161 historical starts and 79 of 80 archived starts. The remaining slip on 164294 measured 57.777 mm against 50 mm. The [sealed fresh sample](summit-transfer/PROTOCOL.md) gave 46/48 passes under the original grading versus 40/48 for stock, with two losses on previously passing starts. Requiring every stance in the episode to pass gave 25/48 versus 10/48, with one loss. Of 32 excessive skids on the candidate, 31 began after tick 312. The independent replays matched 28,646 states per arm. Both protocol checks passed. The comparison reproduced the committed table and exited 1 for the misses. The candidate stays in the evidence directory. No shipping controller or reference threshold changed.
+
+A saved Line Twelve dialogue choice from the [alternate recording tool](../decisions/0118-trials.md#keep-both-sides-of-a-choice) kept the original empty case intact. Both altered takes remained unfinished, missing two inherited requirements. The only observed difference was the text at 221. Source inspection located the line in wire.strings. The parent still passed on both versions.

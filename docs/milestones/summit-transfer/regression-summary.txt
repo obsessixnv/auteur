@@ -1,0 +1,26 @@
+Already-published regression streams per control, including tick zero 47435
+original all 80 sprint 60 movement 76 combined 60 median grip mm 42.978405
+original pause 48 sprint 32 movement 44 combined 32 median grip mm 46.402772
+original pad 16 sprint 15 movement 16 combined 15 median grip mm 34.168054
+original hold 16 sprint 13 movement 16 combined 13 median grip mm 41.921447
+worst passing (48.290717, '164330')
+balance all 80 sprint 79 movement 80 combined 79 median grip mm 35.077457
+balance pause 48 sprint 47 movement 48 combined 47 median grip mm 34.407571
+balance pad 16 sprint 16 movement 16 combined 16 median grip mm 32.860559
+balance hold 16 sprint 16 movement 16 combined 16 median grip mm 40.692394
+worst passing (49.765972, '164313')
+width all 80 sprint 79 movement 80 combined 79 median grip mm 34.819785
+width pause 48 sprint 47 movement 48 combined 47 median grip mm 34.379836
+width pad 16 sprint 16 movement 16 combined 16 median grip mm 32.860559
+width hold 16 sprint 16 movement 16 combined 16 median grip mm 39.43371
+worst passing (47.042731, '164313')
+trial all 80 sprint 79 movement 80 combined 79 median grip mm 34.819785
+trial pause 48 sprint 47 movement 48 combined 47 median grip mm 34.379836
+trial pad 16 sprint 16 movement 16 combined 16 median grip mm 32.860559
+trial hold 16 sprint 16 movement 16 combined 16 median grip mm 39.43371
+worst passing (47.042731, '164313')
+vs balance trace changes 45 gained 0 lost 0
+grip mm down 11 up 4 same 65 largest decrease (-12.438761, '164295', 40.217548, 27.778787) largest increase (3.743011, '165302', 36.128554, 39.871565)
+vs width trace changes 32 gained 0 lost 0
+grip mm down 1 up 0 same 79 largest decrease (-9.438584, '164294', 67.215656, 57.777072) largest increase (0.0, '166306', 36.749111, 36.749111)
+miss pause 164294 67.215656 67.215656 57.777072 slide stopped 0.02534 drift 0.00259 speed3 0.02541 drift3 0.00260 pass

@@ -364,3 +364,7 @@ Keep the original height, distance, speed, flight, rest and planted
 shoe requirements and require independent replay before acceptance.
 [First retest](../milestones/night-5/merge/first/README.md). Discard
 the local copies of the sprint rule and its gain values to undo.
+
+## Score the rest of the run too
+
+Provisional. Preserve the Sprint judge and its thresholds. A [candidate controller](../milestones/summit-transfer/README.md) recovered all historical starts, but the original grading window can end before a restarted character takes the next poor step. Report grip over the whole episode separately, preserving each stance that crosses the old boundary exactly once. Keep losses on previously passing inputs visible. Freeze inputs before measuring them and report every result, including regressions. Keep the candidate in the experiment until the late slides and new losses are resolved.

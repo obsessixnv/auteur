@@ -1,0 +1,12 @@
+stride 7485
+stride2 1888
+stride3 4264
+stride4 4018
+stride5 2130
+stride6 0
+stride7 5434
+stride-handoff 0
+seat 0
+skids-next 2884
+retained recordings 28103 unique logs 190 new unique 48
+exact repeats 0 repeated pause prefixes 0

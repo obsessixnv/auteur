@@ -1,0 +1,39 @@
+--- a/scenes/body/summit/sprint/rules/run.ts
++++ b/scenes/body/summit/sprint/rules/run.ts
+@@ -277,7 +277,10 @@
+     const plan=sum(sum(goal,v(dx,0,dz)),rotate(yaw,v(0,0,finalBrake)));
+     const landing=parked(swing)?0:ease((phase-.22)/.42)*transition;
+     const across=times(acrossAxis,walk*val("tread")*Math.max(0,sign*capture)*sign);
+-    const requested=sum(plan,times(sum(next,across),landing));
++    // Carry the lateral balance request into the next landing. Moving
++    // the centre of pressure alone cannot recover a missed support.
++    const extra=times(acrossAxis,sideExcess*ease(2*distance(swing-2)/val("travel")-1));
++    const requested=sum(plan,times(sum(sum(next,across),extra),landing));
+     const other=w.body(32-10*side)!;
+     const axis=rotate(yaw,v(sign,0,0));
+     const turn=mul(pelvis.rotation,inv(q));
+@@ -294,6 +297,24 @@
+     const room=run*(val("avoid")*lift*cap(.20-clearance,0,.12)+peeling*clearanceStep)
+        +walk*lift*val("widen")*cap(.19-clearance,0,.08);
+     const ground=sum(requested,times(axis,room));
++    // If the projected landing would miss the planned track by a full
++    // half-width of the shoe, steer the descending boot inwards before load.
++    if(run>0&&phase>.5&&foot.velocity.y<0&&!w.touching(foot.id,1)){
++      const flight=sum(foot.position,times(foot.velocity,2/60));
++      const outside=dot(axis,minus(flight,v(b[0],0,b[1])))-val("sole");
++      const correction=run*(1-changing)*cap(outside-.0725,0,val("sole")/2);
++      ground.x-=axis.x*correction;
++      ground.z-=axis.z*correction;
++    }
++    // In the last braking swing, wait for weight transfer before drawing
++    // the trailing boot in. Resist any rapid forward pull under load.
++    if(braking&&distance(swing)<1e-6&&!parked(swing)&&phase>0&&phase<.5&&
++       w.touching(foot.id,1)&&!w.touching(other.id,1)){
++      const shear=sum(foot.velocity,cross(foot.angularVelocity,rotate(foot.rotation,v(0,-.045,0))));
++      const hold=ease((dot(shear,forwardAxis)-.3)/.1);
++      ground.x-=hold*cap(shear.x*2/60,-.015,.015);
++      ground.z-=hold*cap(shear.z*2/60,-.015,.015);
++    }
+     const ankle=sum(ground,rotate(surface,v(0,.09,0)));
+     const hip=sum(centre,rotate(q,v(sign*.108,-.085,0)));
+     const d=rotate(inv(yaw),minus(ankle,hip));
