@@ -1,0 +1,24 @@
+# 1170 lost 20
+30 1 +open
+31 1 -open
+190 1 +left
+191 1 -left
+320 1 +right
+341 1 -right
+387 1 +lid
+401 1 -lid
+450 1 +right +lid
+451 1 -right
+531 1 -lid
+580 1 +left +lid
+619 1 -left
+661 1 -lid
+710 1 +left +lid
+711 1 -left
+791 1 -lid
+840 1 +right +lid
+862 1 -right
+921 1 -lid
+970 1 +right +lid
+971 1 -right
+1051 1 -lid
