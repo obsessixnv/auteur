@@ -145,6 +145,36 @@ class Rehearsal(unittest.TestCase):
         self.assertEqual(partial["cases"],result["cases"][1:])
         self.assertEqual(self.files(),original)
 
+    def test_baseline_requirement_coverage(self):
+        from .project import save, version
+        from .trials import batch
+        self.add_checks()
+        manifest = self.game/"auteur.json"
+        data = read(manifest)
+        cases = data["cases"]
+        cases["short"]["checks"] = {"score.visible":"Show the flag"}
+        cases["shelved"] = dict(cases["short"])
+        write_json(manifest,data)
+        save(Project(self.game),"clean")
+
+        # Only the tool's default case has changed length.
+        cases["smoke"]["ticks"] += 1
+        write_json(manifest,data)
+        old, files = version(self.game,"clean")
+        evidence.shared_case(old,files,Project(self.game),"short","clean")
+        cases["smoke"]["ticks"] -= 1
+
+        del cases["shelved"]
+        del cases["short"]["checks"]
+        write_json(manifest,data)
+        candidate = Project(self.game)
+        for pattern in ("*", "sh*", "smoke, shel*"):
+            with self.assertRaisesRegex(ValueError,"Required baseline case shelved"):
+                batch(candidate,pattern,jobs=1,baseline="clean")
+        filtered = batch(candidate,"smoke",jobs=1,baseline="clean")
+        self.assertTrue(filtered["passed"])
+        self.assertEqual(filtered["untested"],["short","shelved"])
+
     def test_invalid_or_changed_requirements(self):
         from .project import save
         from .trials import batch

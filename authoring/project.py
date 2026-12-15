@@ -115,7 +115,9 @@ class Project:
                     require(isinstance(reason,str) and reason.strip() and len(reason)<=320,
                             f"Give {tool} a reason in {key} (1–320 characters)")
                 if checks:
-                    self.required[key] = {tool:tools[tool] for tool in checks}
+                    # The catalog estimates ticks from the default case. This binding
+                    # follows its own recording even if the default changes length.
+                    self.required[key] = {tool:dict(tools[tool],ticks=case["ticks"]) for tool in checks}
 
     @property
     def first(self):

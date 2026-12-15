@@ -23,10 +23,14 @@ def experiment(game, dest):
     return dict(project=str(dest.absolute()), baseline="base", source=fingerprint(files))
 
 
-def select(game, cases):
+def select(game, cases, required=()):
+    # A saved requirement must still match a wildcard after its case disappears.
+    names = list(game.cases) + [k for k in required if k not in game.cases]
     selected = []
     for pattern in cases.split(","):
-        matches = [k for k in game.cases if fnmatchcase(k, pattern.strip())]
+        matches = [k for k in names if fnmatchcase(k, pattern.strip())]
+        for key in matches:
+            require(key in game.cases, f"Required baseline case {key} is missing from the project")
         require(matches, f"No cases match {pattern!r}")
         selected.extend(k for k in matches if k not in selected)
     require(1<=len(selected)<=64, "Choose 1–64 cases")
@@ -39,10 +43,11 @@ def batch(game, cases="*", jobs=2, baseline=None):
 
 def _batch(game, cases, jobs, baseline, pair):
     require(1<=jobs<=4, "Choose 1–4 jobs")
-    keys = select(game,cases)
     started = time.monotonic()
     files, engine = inventory(game.root), digest(ENGINE)
     original = version(game.root,baseline) if baseline else None
+    required = game.required | original[0].required if original else game.required
+    keys = select(game,cases,required)
     if original:
         for key in keys:
             evidence.shared_case(original[0],original[1],game,key,baseline)
@@ -79,7 +84,7 @@ def _batch(game, cases, jobs, baseline, pair):
                 seconds=round(time.monotonic()-started,2), source=fingerprint(files),
                 baseline=baseline, previous=fingerprint(original[1]) if original else None,
                 changed_files=evidence.differences(original[1],files) if original else [],
-                untested=[key for key in game.required if key not in keys],reports=reports)
+                untested=[key for key in required if key not in keys],reports=reports)
 
 
 def qualify(game, candidate, cases):
