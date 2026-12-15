@@ -89,3 +89,9 @@ Keep the alternate in an independent editable project on request. Preserve the p
 Provisional, chosen unattended. A fresh agent executed a recovery test but reported that the game had no such recording. Offer the same single value name used with a film note as a rehearsal option. Collect the initial and final values and last eight actual changes during the existing trace scan on each side. Missing values appear as null. Ignore unchanged writes and count transfers only if they change the observed value. Retain the timing and count of changes even if the outcome and final value stay the same.
 
 Keep the existing list of untested mandatory cases. Also report how many cases were outside the paired selection and list up to 64 names. An unselected route may still support a separately requested extension check.
+
+## Keep recovery evidence readable
+
+Provisional, chosen unattended. An agent lost access to the history of a recovered lamp when its client stored a long rehearsal reply outside the available tools. For MCP replies over 20,000 JSON characters, use a shorter presentation when available. Collapse only entire required tool reports that passed and are identical on both sides of the same recording. Name each collapsed tool and count its measurements. Keep changed observations even if both pass. Show every failure, history, separately requested check, unselected case count and input digest. Do not truncate oversized replies. Keep an explicit full view, the normal CLI default and full exported evidence.
+
+When a requested check is already mandatory on its own default recording, both measurements are available from the pair. Project them into the same result as an independent request. A check with the same name on another recording does not qualify. Preserve the independent replay used to validate layout and coverage.

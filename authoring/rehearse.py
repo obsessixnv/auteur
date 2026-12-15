@@ -84,22 +84,25 @@ def case_summary(row):
     return report
 
 
+def check_result(key, case, before, after):
+    def brief(report):
+        return dict(passed=report["passed"], observations=[
+            dict(passed=c["passed"], observed=c["observed"], pictures=c["pictures"]) for c in report["checks"]])
+    return dict(check=key,case=case,verdict=verdict(before,after),before=brief(before),after=brief(after))
+
+
 def check_summary(previous, candidate, key, paths=None):
     def measure(game):
         if paths is None:
-            report = toolkit.run_tool(game,key)
-        else:
-            index,path = paths[game]
-            data = toolkit.prepare(index,key,spec)
-            with path.open() as stream:
-                report = toolkit.measure(game,case,spec,data,stream)
-        return dict(passed=report["passed"], observations=[
-            dict(passed=c["passed"], observed=c["observed"], pictures=c["pictures"]) for c in report["checks"]])
+            return toolkit.run_tool(game,key)
+        index,path = paths[game]
+        data = toolkit.prepare(index,key,spec)
+        with path.open() as stream:
+            return toolkit.measure(game,case,spec,data,stream)
     spec = toolkit.catalog(candidate)[key]
     case = spec["case"]
     try:
-        a,b = measure(previous), measure(candidate)
-        return dict(check=key,case=case,verdict=verdict(a,b),before=a,after=b)
+        return check_result(key,case,measure(previous),measure(candidate))
     except subprocess.CalledProcessError as e:
         error = (e.stderr or str(e))[-1200:]
     except (OSError,ValueError,KeyError,subprocess.TimeoutExpired) as e:
@@ -120,15 +123,27 @@ def checked_batch(candidate, cases, jobs, tools, history=None):
     def compare(before,after,case):
         if case not in by_case:
             return evidence.pair(before,after,case,history=history)
+        # A requirement can follow many takes. An explicit tool uses only its default case.
+        required = after.required.get(case,{})
+        pending = [key for key in by_case[case] if key not in required]
         def observe(left,right):
             paths = {before:(index(before),left),after:(index(after),right)}
-            return [check_summary(before,after,key,paths) for key in by_case[case]]
+            return [check_summary(before,after,key,paths) for key in pending]
         try:
-            return evidence.pair(before,after,case,observe=observe,history=history)
+            row = evidence.pair(before,after,case,observe=observe if pending else None,history=history)
         except (OSError,ValueError,KeyError,subprocess.SubprocessError):
             # A failed detailed trace must not fail the ordinary comparison.
             # Unobserved tools, including checks on unselected cases, run separately.
-            return evidence.pair(before,after,case,history=history)
+            if not pending:
+                raise
+            row = evidence.pair(before,after,case,history=history)
+        if required:
+            earlier = {r["tool"]:r for r in row["before"]["required"]}
+            for report in row["after"]["required"]:
+                key = report["tool"]
+                if key in by_case[case]:
+                    row.setdefault("observations",[]).append(check_result(key,case,earlier[key],report))
+        return row
 
     return trials._batch(candidate,cases,jobs,"base",compare)
 
@@ -141,7 +156,8 @@ def validated_edits(proposal, files):
     return proposal["edits"]
 
 
-def rehearse(game, proposal, cases="*", checks=None, jobs=2, out=None, history=None):
+def rehearse(game, proposal, cases="*", checks=None, jobs=2, out=None, history=None, view="full"):
+    require(view in ("brief","full"),"Use view brief or full")
     engine = digest(game.engine)
     files = inventory(game.root)
     edits = validated_edits(proposal,files)
@@ -206,4 +222,7 @@ def rehearse(game, proposal, cases="*", checks=None, jobs=2, out=None, history=N
                 write_json(dest/".auteur"/"proposal.json",proposal)
                 write_json(dest/".auteur"/"rehearsal.json",result)
             result["project"] = str(out.absolute())
+        if view=="brief":
+            from .rehearsal_view import brief_report
+            return brief_report(result)
         return result

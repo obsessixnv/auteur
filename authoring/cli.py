@@ -130,8 +130,10 @@ TOOLS = {
                  "Use the current source digest from source. Cases are comma-separated patterns, checks are optional "
                  "extension check names like tides.warning,tides.shortcut. Use history with one value name to see "
                  "its changes on each route before and after the proposal. Presentation numbers are first changed "
-                 "pictures. Check first_sound_change even if the state and outcome are stable.",
-                 ("proposal",), ("cases","checks","jobs","history")),
+                 "pictures. Check first_sound_change even if the state and outcome are stable. "
+                 "Use view=brief to summarize identical passing requirements or full for every measurement. "
+                 "Large MCP replies automatically use brief when it saves space.",
+                 ("proposal",), ("cases","checks","jobs","history","view")),
     "batch": ("Run up to 64 recorded cases. Select comma-separated patterns, optionally compare a baseline.",
               (), ("cases","baseline","jobs")),
     "trace": ("Find pictures by event such as sound:NAME, value:NAME, input:ACTION or contact:ID:ID (contact starts and ends). "
@@ -150,6 +152,8 @@ def schema(action):
     props = {k:dict(type="integer" if k in NUMBERS else "string") for k in required+optional}
     if "proposal" in props:
         props["proposal"] = SCHEMA
+    if action=="rehearse":
+        props["view"].update(enum=["brief","full"])
     if action=="source":
         props["key"].update(description="Indexed symbol, enabled TypeScript path or path:line (one-based).",
                             examples=["function:survey","rules/main.ts","rules/main.ts:12"])
@@ -253,6 +257,9 @@ def project_call(path,action,args):
         data = operate(path,action,**args)
     audio = data.pop("audio",None) if action=="soundcheck" else None
     images = data.pop("images") if action=="screens" else []
+    if action=="rehearse":
+        from .rehearsal_view import mcp_text
+        return [dict(type="text",text=mcp_text(data,args.get("view")))]
     return [dict(type="text",text=json.dumps(data))]+images+([audio] if audio else [])
 
 
