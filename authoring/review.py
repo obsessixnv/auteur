@@ -138,7 +138,7 @@ def page(folder, title, result, earlier, later, images, a, b):
     (folder/"index.html").write_text(template.replace("__REVIEW_DATA__",payload.replace("<","\\u003c")))
 
 
-def reel_note(game, data, folder, *, context=False):
+def reel_note(game, data, folder, *, context=False, request=None):
     """Treat a comment as feedback. Verify its frame against the original local reel."""
     from .jump import resolve
     require(folder is not None, "Use --reel with the original reel directory")
@@ -148,7 +148,7 @@ def reel_note(game, data, folder, *, context=False):
             all(type(data.get(k)) is int for k in ("frame","shot","picture")),
             "Invalid reel note")
     require(data.get("receipt")==digest(folder/"report.json"),"Note belongs to a different reel")
-    result=resolve(game,folder,data["frame"],context=context)
+    result=resolve(game,folder,data["frame"],context=context,request=request)
     require(all(result[key]==data.get(key) for key in
                 ("receipt","engine","source","frame","shot","case","picture")),
             "Note does not match the recorded frame")
@@ -170,14 +170,15 @@ def pinned_controls(pin, left, right):
                 truncated=len(names)>8)
 
 
-def read_notes(game, path, *, against=None, reel=None, context=False):
+def read_notes(game, path, *, against=None, reel=None, context=False, request=None):
     """Match exported comments to source revisions and both recorded states."""
     from .project import read
     from .trace import recorded
     data = read(path)
+    context=context or request is not None
     if isinstance(data,dict) and data.get("kind")=="reel":
         require(against is None,"--against requires a layout note")
-        return reel_note(game,data,reel,context=context)
+        return reel_note(game,data,reel,context=context,request=request)
     require(not context or isinstance(data,dict) and data.get("kind")!="layout",
             "--context requires paired review notes or a reel note")
     require(reel is None,"--reel requires a reel note")
@@ -234,8 +235,8 @@ def read_notes(game, path, *, against=None, reel=None, context=False):
         for note in data["notes"]:
             t = note["picture"]
             if t not in details:
-                a,before[t] = replay_picture(previous if baseline else game,case,t,note["before"])
-                b,after[t] = replay_picture(game,other_case or case,t,note["after"])
+                a,before[t] = replay_picture(previous if baseline else game,case,t,note["before"],request=request)
+                b,after[t] = replay_picture(game,other_case or case,t,note["after"],request=request)
                 details[t] = dict(before=a,after=b)
         require(fingerprint(inventory(game.root))==data["source"] and
                 (not baseline or inventory(previous.root)==files) and digest(game.engine)==data["engine"],

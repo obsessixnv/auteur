@@ -53,3 +53,9 @@ Skip the observation controls for ordinary recordings. A selected retained frame
 ## Inspect the decision leading to a frame
 
 Provisional. A verified `jump` or reel note can include a small `--context` reply. Use the same native replay to check the selected state, read the surrounding trace and observe requests. Compare the trace to the hash log. Show the previous input tick, relevant recording lines, raw edges, requests and source definitions separately from the picture’s controls, events and sound onsets. A level exit can replace the display and input history. Keep prior controls on that boundary and leave the applied input unknown. The initial picture has no prior decision. Cap each list at eight items and each string at 128 characters and mark truncated results. Observing a request alone cannot establish cause.
+
+## Inspect a specific command
+
+Provisional, chosen unattended. The fourth lamp exposed a gap in film inspection. At picture 8,625 the HUD still shows the hold and the issuing rule makes 41 requests. Listing only controls and sounds concealed the award. Show requests for changed values by default with `--context`. Read the adjacent trace rows independently and report the requested number as well as both observations. Skip the comparison at a world boundary. A key can have the same name on both sides with different meaning.
+
+For both `jump` and `notes`, offer `--request OP[:TARGET]` to select the first eight matching commands before compacting the reply. Keep the ordinal across all issuers. Share filtering with the broader `requests` query. This needs one native replay per distinct picture per side. The selected frame’s hash and adjacent trace are checked. The standalone `requests` query still checks every hash in the prefix. Do not equate an issued command with a final state or assume a source span identifies a specific call site.

@@ -62,6 +62,9 @@ class Jump(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,"read-only"):
                 args=[*cmd,"--context","--play","--record",record]
                 cli.execute(cli.parser().parse_args(list(map(str,args))))
+            with self.assertRaisesRegex(ValueError,"read-only"):
+                args=[*cmd,"--request","motor:63","--play","--record",record]
+                cli.execute(cli.parser().parse_args(list(map(str,args))))
             play(3)
             self.assertEqual(takeover.call_args.args[1:],("smoke","all",1,record,"320x180",None,None))
             self.assertEqual(takeover.call_args.kwargs,dict(hashes=record.with_suffix(".states"),stdout=None))
@@ -111,7 +114,7 @@ rule("quiet", w => {});
 """)
         self.make_reel()
         with patch.object(self.game,"run",wraps=self.game.run) as run:
-            info=resolve(self.game,self.reel,1,context=True)["context"]
+            info=resolve(self.game,self.reel,1,request="set:cut")["context"]
             self.assertEqual(run.call_count,1)
         self.assertEqual((info["level"],info["local"],info["event"]),("loft",0,"exit scene cut loft"))
         self.assertEqual(info["controls"],[])
@@ -119,6 +122,10 @@ rule("quiet", w => {});
         self.assertEqual(info["sounds"][-1]["timeline"]["file"],"bell.timeline")
         step=info["decision"]
         self.assertEqual((step["level"],step["local"],step["tick"]),("scene",1,1))
+        self.assertNotIn("writes",step)
+        group,=info["requests"]["groups"]
+        self.assertEqual(group["rule"],"door")
+        self.assertEqual(group["commands"],[dict(ordinal=3,command="set cut 1")])
         self.assertEqual(step["prior_controls"][0]["caption"],"UPSTAIRS")
         self.assertEqual((step["raw"],step["applied"],step["pressed"]),("1:grab",None,["1:grab"]))
         self.assertEqual(step["edits"],[dict(line=1,text="1 1 +grab")])
@@ -127,6 +134,30 @@ rule("quiet", w => {});
         self.assertEqual(rule["definitions"][0]["file"],"rules/main.ts")
         self.assertFalse(info["truncated"])
 
+    def test_changed_values_and_filtered_requests(self):
+        path=self.game.root/"scene.world"
+        world=path.read_text().split("world.complete")[0]
+        path.write_text(world+"value.lamps 3\nvalue.hold 0\nworld.complete\n")
+        (self.game.root/"rules/main.ts").write_text("""rule("winch",w=>{
+  w.set("hold",0);
+  for (let i=0;i<10;i++) w.button("b"+i,"GO",{x:10,y:10+i*30,width:120,height:24});
+  if (w.tick===1) w.set("lamps",4);
+});
+""")
+        self.make_reel()
+        with patch.object(self.game,"run",wraps=self.game.run) as run:
+            info=resolve(self.game,self.reel,1,request="set:lamps")["context"]
+            self.assertEqual(run.call_count,1)
+        self.assertEqual(info["decision"]["writes"],[
+            dict(rule="winch",key="lamps",requested="4",before="3",after="4")])
+        hit=info["requests"]
+        self.assertEqual((hit["issued"],hit["matches"],hit["truncated"]),(12,1,False))
+        self.assertEqual(hit["groups"][0]["commands"],[dict(ordinal=12,command="set lamps 4")])
+        self.assertEqual(hit["groups"][0]["definitions"][0]["file"],"rules/main.ts")
+        self.assertTrue(info["truncated"])
+        with self.assertRaisesRegex(ValueError,"command"):
+            resolve(self.game,self.reel,1,request="set:")
+
     def test_context_late_controls(self):
         (self.game.root/"rules/main.ts").write_text("""rule("grid", w => {
   for (let i=0;i<10;i++) w.button("b"+i,"GO",{x:10,y:10+i*30,width:120,height:24});
@@ -134,12 +165,15 @@ rule("quiet", w => {});
 """)
         (self.game.root/"takes/smoke.log").write_text("58 1 +grab\n59 1 -grab\n")
         self.make_reel()
-        cmd=[ROOT/"auteur","jump",self.game.root,self.reel,"--frame","4","--context"]
+        cmd=[ROOT/"auteur","jump",self.game.root,self.reel,"--frame","4","--request","control"]
         result=json.loads(subprocess.check_output(cmd,text=True,timeout=30))
         info=result["context"]
         self.assertEqual(result["picture"],60)
         self.assertTrue(info["truncated"])
         self.assertEqual(len(info["controls"]),8)
+        self.assertEqual(info["requests"]["matches"],10)
+        self.assertTrue(info["requests"]["truncated"])
+        self.assertEqual(len(info["requests"]["groups"][0]["commands"]),8)
         self.assertEqual(info["controls"][0]["bounds"],[10,10,120,24])
         self.assertEqual(info["decision"]["released"],["1:grab"])
         self.assertEqual(info["decision"]["tick"],59)
@@ -172,8 +206,10 @@ rule("quiet", w => {});
             calls.append(args[0])
             return run(game,*args,**kwargs)
         with patch.object(Project,"run",count):
-            pinned,plain=read_notes(self.game,path,context=True)["notes"]
+            pinned,plain=read_notes(self.game,path,request="control:b9")["notes"]
         self.assertEqual(calls,["run","run"])
+        for side in ("before","after"):
+            self.assertEqual(pinned["context"][side]["requests"]["matches"],1)
         self.assertNotIn("pinned_controls",plain)
         self.assertTrue(pinned["context"]["before"]["truncated"])
         hit,=pinned["pinned_controls"]["matches"]
@@ -197,10 +233,11 @@ rule("quiet", w => {});
         note=dict(kind="reel",format=1,frame=2,shot=2,picture=0,case="smoke",text="Hold this cut",
                   source=self.report["source"],engine=self.report["engine"],receipt=digest(self.reel/"report.json"))
         write_json(path,note)
-        output=json.loads(subprocess.check_output([ROOT/"auteur","notes",self.game.root,path,"--reel",self.reel,"--context"],
+        output=json.loads(subprocess.check_output([ROOT/"auteur","notes",self.game.root,path,"--reel",self.reel,"--request","motor:63"],
                                                   text=True,timeout=30))
         self.assertEqual((output["text"],output["takeover_tick"],output["shot"]),("Hold this cut",0,2))
         self.assertIsNone(output["context"]["decision"])
+        self.assertEqual(output["context"]["requests"]["issued"],0)
         with self.assertRaisesRegex(ValueError,"--reel"):
             read_notes(self.game,path)
         with self.assertRaisesRegex(ValueError,"--against"):

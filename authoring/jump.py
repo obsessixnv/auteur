@@ -24,12 +24,12 @@ def _frame(path, shots, frame):
         return result
 
 
-def _context(game, spec, path, log, start, hashes):
+def _context(game, spec, path, log, start, hashes, request):
     """Describe the selected picture separately from the step that led to it."""
     from .evidence import frames, timeline_cues
     from .index import Index
     from .layout import controls
-    from .requests import groups
+    from .requests import groups, select_requests
     from .trace import captures
 
     with path.open() as stream:
@@ -45,6 +45,7 @@ def _context(game, spec, path, log, start, hashes):
 
     result=dict(level=current["level"],local=current["local"],event=current["event"],
                 controls=boxes(current),sounds=current["sounds"],decision=None)
+    observed,index=[],None
     if at:
         before=rows[0]
         origin,local,observed=groups(log,at)
@@ -68,7 +69,23 @@ def _context(game, spec, path, log, start, hashes):
         if current["local"]==0:
             # Even a same-level restart replaces last_input and the interface.
             decision.update(applied=None,prior_controls=boxes(before))
-        result.update(decision=decision,scope="Rules issued requests before physics. Targets show control and sound requests only.")
+        else:
+            # Values on either side of a scene cut belong to different worlds.
+            # Keep the actual observation independent of the requested number.
+            writes=[]
+            for rule,commands in observed:
+                for command in commands:
+                    if not command.startswith("set "):
+                        continue
+                    _,key,value=command.split()
+                    old,new=before["values"].get(key),current["values"].get(key)
+                    if old!=new:
+                        writes.append(dict(rule=rule,key=key,requested=value,before=old,after=new))
+            decision["writes"]=writes
+        result.update(decision=decision,scope="Requests precede merging and physics. Targets list controls and sounds. "
+                      "Writes show requests for values that changed within a stage. A match does not establish cause.")
+    if request is not None:
+        result["requests"]=select_requests(observed,index,request,8)
 
     truncated=False
     def compact(value):
@@ -82,11 +99,19 @@ def _context(game, spec, path, log, start, hashes):
             truncated=True
             return value[:127]+"…"
         return value
-    return dict(compact(result),truncated=truncated),current
+    scope=result.pop("scope",None)
+    output=compact(result)
+    if scope is not None:
+        output["scope"]=scope
+    return dict(output,truncated=truncated or output.get("requests",{}).get("truncated",False)),current
 
 
-def replay_picture(game, key, at, expected, *, context=True):
+def replay_picture(game, key, at, expected, *, context=True, request=None):
     """Check one picture and optionally explain its preceding step in the same replay."""
+    if request is not None:
+        from .requests import check_query
+        check_query(request)
+        context=True
     spec=game.cases[key]
     stage=spec.get("stage")
     with tempfile.TemporaryDirectory() as work:
@@ -105,10 +130,10 @@ def replay_picture(game, key, at, expected, *, context=True):
         require(len(hashes)==at-start+1 and hashes[-1]==[str(at),expected],
                 f"Replay differs at {key} picture {at}")
         if context:
-            return _context(game,spec,trace,log,start,hashes)
+            return _context(game,spec,trace,log,start,hashes,request)
 
 
-def resolve(game, folder, frame, *, context=False):
+def resolve(game, folder, frame, *, context=False, request=None):
     root=folder.resolve()
     def file(name):
         path=root/name
@@ -151,8 +176,8 @@ def resolve(game, folder, frame, *, context=False):
 
     key,at=result["case"],result["picture"]
     spec=game.cases[key]
-    detail=replay_picture(game,key,at,result["state"],context=context)
-    if context:
+    detail=replay_picture(game,key,at,result["state"],context=context,request=request)
+    if detail is not None:
         result["context"]=detail[0]
     require(report["source"]==fingerprint(inventory(game.root)) and report["engine"]==digest(game.engine)
             and receipt==digest(file("report.json")) and shots==read(file("shots.json"))

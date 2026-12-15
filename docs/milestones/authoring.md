@@ -978,3 +978,9 @@ Linux release `77af5b17dd5c` ran all 54 recordings on the captured game `7f43aca
 Five pairs of native traces covered all distinct opening input sequences in the 18 campaigns. All 455 audio cues and 19,933 trace rows from the yard onwards matched. The full 1280×720 film of the captured run has 9,416 pictures. The states and stereo samples matched the shorter 960×540 films at pictures 258–599 and 6,418–9,415.
 
 The [arm annotation page](arm-capture/README.md#track-a-performance) and the original digital page each reproduced their previous exports in offline Chromium. A synthetic shutter hid the wrist at five of 81 sampled times. Both the solid and slotted board scans left a 167 ms gap from 1,833 to 2,000 ms. Inspecting the midpoint of the slotted version exposed the missing wrist at 1,917 ms. Adding one observed pose kept all 81 earlier rows and reduced the largest gap to 84 ms. The fitter skipped five incomplete samples. The solid version remained rejected.
+
+### From a film frame to a motor or value
+
+The [filtered request query](../decisions/0133-gameplay-reels.md#inspect-a-specific-command) used one headless replay for each inspected picture of the full Lantern Run film. At 401, command 11 of 16 came from `greet` and requested `motor 63 -2.0204956 0`. At 8,625, command 36 of 41 came from `lantern` and requested `set lamps 4`. Paired observations showed hold 23→24, passes 2→3, gate 2→0 and lamps 3→4. Body 252 moved on the tower at 8,640. Nine focused tests passed, including a late write after ten buttons, an exit, two revisions, an initial picture and standalone CLI/MCP parity.
+
+The complete release workspace on Linux with ignored tests included passed 503 tests on the third run with engine `77af5b17dd5c`. Two earlier runs each passed 502. A rule guard timed out once in the invalid cues case and once in the math benchmark. Both passed three isolated repeats. The thresholds are unchanged. The source of those two timeouts remains open.

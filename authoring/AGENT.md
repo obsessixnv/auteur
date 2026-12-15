@@ -129,6 +129,20 @@ From the matching source project, use the number printed beside **Frame** in the
 
 The first command checks the reel against this build and replays to the selected picture without opening a window. The second performs those checks and hands you every player's controls. Add `--player 2` to play one part while the recording supplies the others. Choose a new log path. You can trace the last picture but there is no further recorded input to replace. Restore the original revision if files changed.
 
+### Find the rule behind a filmed action
+
+Use the zero-based frame number shown by the reel. In the Lantern Run six-shot edit, frame 99 maps to picture 401. In the full run starting at picture zero, frame 8,625 shows the last handoff.
+
+```sh
+./game jump ../lantern-cut --frame 99 --request motor:63
+./game jump ../lantern-film --frame 8625 --request set:lamps
+./game notes ../feedback.json --reel ../lantern-film --request set:lamps
+```
+
+`--request` includes context and filters rule commands by operation or exact operation and target. Use `context.requests.groups` for the issuing rule, definition and original order. The first eight matches are shown. A motor target is a request before physics. Use `moment` to check the movement that followed. Even without a filter, `--context` includes `decision.writes` for requested values that changed within a stage. Compare `requested` to the observed `before` and `after`. The output omits that comparison across exits and restarts. On picture zero there is no previous decision.
+
+For paired notes, the same filter runs on both sides. Inspect `context.before.requests` and `context.after.requests`. Omit `--reel` for a paired review. Use `requests --case NAME --at PICTURE --query OP:TARGET` for longer lists and a comparison of every state in the replay prefix.
+
 ### Send feedback from the reel
 
 Select a frame and choose **Pin a note**. The draft stays on that frame even if you jump to another shot. **Show pinned frame** returns to the selection. With a retained master you can open the original PNG to check details under the video controls. **Save note** downloads one JSON file. Save it before closing the page and keep it outside the game.

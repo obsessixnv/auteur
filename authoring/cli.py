@@ -428,6 +428,9 @@ def parser():
     notes.add_argument("file",type=Path)
     notes.add_argument("--reel",type=Path,help="Verify a pinned frame against this local reel directory")
     notes.add_argument("--context",action="store_true",help="Show the preceding input, rules and controls for a reel note or up to six paired notes")
+    for inspection in (jump,notes):
+        inspection.add_argument("--request",metavar="OP[:TARGET]",
+                                help="Include context and up to eight matching rule commands, e.g. motor:63 or set:lamps")
     notes.add_argument("--against",help="Verify a layout note on this saved version and follow its control on the current replay")
     takes = command("review-takes","Render a comparison of two recordings on the current game")
     takes.add_argument("case")
@@ -640,7 +643,7 @@ def execute(args):
         print(json.dumps(report,indent=2))
         return
     if action=="notes":
-        print(json.dumps(read_notes(game,args.file,against=args.against,reel=args.reel,context=args.context),indent=2))
+        print(json.dumps(read_notes(game,args.file,against=args.against,reel=args.reel,context=args.context,request=args.request),indent=2))
         return
     if action=="build":
         build(game,args.out,args.size)
@@ -671,8 +674,8 @@ def execute(args):
         require(args.play==(args.record is not None or args.capture is not None) and
                 (args.play or args.player is args.duration is args.audio is args.hashes is None),
                 "Use --play with --capture DIR or --record FILE and optional --hashes FILE")
-        require(not (args.context and args.play),"--context is read-only. Omit --play.")
-        result = resolve(game,args.reel,args.frame,context=args.context)
+        require(not ((args.context or args.request is not None) and args.play),"--context and --request are read-only. Omit --play.")
+        result = resolve(game,args.reel,args.frame,context=args.context,request=args.request)
         if args.play:
             require(result["takeover_tick"] is not None,result.get("reason"))
             seat = "all" if args.player in (None,"all") else int(args.player)

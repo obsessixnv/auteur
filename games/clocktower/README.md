@@ -253,6 +253,20 @@ From the repository root, render the [five-shot edit](night-trailer.json) using 
 
 Open `../night-cut/index.html`. Jump to the gust in shot four and copy the command to trace that picture in the project. The full edit is 2,100 pictures at 60 Hz. The uncut recording includes the yard approach and the entire crossing.
 
+### Follow a Lantern Run performance
+
+The [six-shot edit](lantern-trailer.json) follows one `lantern` recording through seven stages. Use the same game for both commands. For the tracked wave, replace `projects/night-run` with the game directory produced by the [rehearsal](#act-out-the-opening-wave). A full 1280×720 capture retaining its pictures used about 7.4 GiB locally.
+
+```sh
+echo '[{"case":"lantern","start":0,"end":9415}]' > ../lantern-full.json
+./auteur reel projects/night-run ../lantern-full.json ../lantern-film --size 1280x720 --keep-frames
+./auteur reel projects/night-run games/clocktower/lantern-trailer.json ../lantern-cut --size 1280x720 --reuse ../lantern-film
+./auteur jump projects/night-run ../lantern-cut --frame 99 --request motor:63
+./auteur jump projects/night-run ../lantern-film --frame 8625 --request set:lamps
+```
+
+The trailer opens on Mara’s line and ends after the bells reply. Its 2,400 pictures run for exactly 40 seconds. Frame 99 maps to picture 401 of the opening. The last handoff occurs outside the cut. In the full film the crew reaches 24 ticks of shared grip on picture 8,625, bringing the lamp count from three to four.
+
 ### Check the earned lamps
 
 When the tram departs, the crew already has all three lamps. The ones still lit after the crossing hang beside the tower bells. The same number determines the bonus. Use a Night Service project to check three lamps, two lamps and the direct route with none.
