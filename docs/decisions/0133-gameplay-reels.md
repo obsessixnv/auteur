@@ -133,3 +133,9 @@ Keep a short list of changes in edit order. Include digital bindings that accoun
 ## Show the remaining controls
 
 Provisional, chosen unattended. A physical key pressed while the window gains focus can fail to appear in the sampled input. While waiting, show only the actions still missing. Recompute the prompt from the current sample. A key held earlier and then released does not make the next sample ready. Keep the prompt out of the replay and the saved input.
+
+## Share a picture without sharing a local path
+
+Provisional, chosen unattended. An editor can share a paused selection on a reel with `#frame=76&player=2`. The number is a zero-based position in the edit. The player is optional and must be listed on that reel. A comparison uses `#tick=486` for the absolute simulation picture, even when the displayed movie begins at picture 438. Keep both audio tracks on the clock of the cut.
+
+Only copy the fragment on request. Leave the local path, query, notes, wait and capture settings out. Visiting a valid reel reference clears the two optional settings. Reject invalid selections as a whole. A reference helps another person find a frame in the same file. The report and replay checks still establish which source produced it.

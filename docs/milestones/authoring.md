@@ -1109,3 +1109,7 @@ All 24 stop and seat combinations reproduced the reference keys and 65,427 state
 The revised prompt showed which key was still missing in all three roles at the last forward stretch. Releasing all partial keys restored the full prompt. Completing the chord reproduced all 3,479 states in each run. Nine lesson tests and 24 picker combinations at six browser widths passed.
 
 The dock prompt already reads AT THE DOCK RELEASE ALL KEYS on picture 3,770. A half-second pulse at the start of the lowering exercise produced one, 23 or 26 live ticks. All three reached the gallery at 4,062. Another three runs waited for a title change before timing the release. All three held for one live tick and reached the gallery. The six recordings reproduced their own 4,131 states each. Their timings differ from the script. Follow the visible cue after the start prompt clears.
+
+### Paused links to a decision
+
+The seven-second co-op reel opened at frame 76 with Red selected, Enter and Up visible and both options off. Offline Chromium tests on desktop and phone widths rejected 32 malformed fragments. In a 193-picture Willow Mill comparison starting at 438, picture 486 showed the correct pair of PNGs. Playback began at 0.8 seconds in the cut. The first changed stereo sample was 456,801 on the original timeline at picture 571. Checks at four widths included 26 invalid fragments, navigating browser history, switching soundtracks and copying without clipboard access.

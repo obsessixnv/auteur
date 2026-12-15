@@ -63,6 +63,8 @@ input[type=range]{accent-color:var(--mint);width:100%;margin:0;height:20px}
 .ticks{display:flex;justify-content:space-between;color:var(--muted)}
 .shortcuts{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:13px}
 .shortcuts button{font:13px ui-monospace,monospace}
+#reference{flex-wrap:wrap;gap:6px 10px;margin-top:12px}
+#tickRef{user-select:all}
 .content{align-items:start}
 section h2{margin-bottom:8px}
 table{width:100%;border-collapse:collapse;font:13px ui-monospace,monospace}
@@ -102,6 +104,7 @@ textarea{display:block;width:100%;background:var(--bg);padding:10px 12px;border:
 <div></div><div class="ticks mono" id="ticks"></div>
 </div>
 <div class="shortcuts"><span class="dim">First differences</span><span id="same" hidden>No differences in this cut</span></div>
+<div class="row" id="reference"><button id="copyTick">Copy picture reference</button><code id="tickRef"></code><span class="dim" role="status" id="copyStatus"></span></div>
 <div class="dim" id="status" role="status"></div>
 </section>
 <div class="grid content">
@@ -200,6 +203,9 @@ function paint(i){
   index=Math.max(0,Math.min(last,i));const d=samples[index];
   $("seek").value=index;
   $("number").textContent=String(d.tick).padStart(6,"0");
+  $("tickRef").textContent="#tick="+d.tick;
+  const hint="Append to this review’s address.";
+  if($("copyStatus").textContent!==hint)$("copyStatus").textContent=hint;
   $("cursor").style.left=100*(index+.5)/samples.length+"%";
   for(const key of ["before","after"]){
     const frame=$(key), info=d[key], pin=frame.querySelector(".pin");
@@ -226,6 +232,30 @@ function paint(i){
 }
 function stop(){play=false;generation++;mixes.before.pause();mixes.after.pause();$("play").textContent="▶　Play"}
 function seek(i){stop();point=null;paint(i)}
+// References name the picture on the game clock. The slider and the WAVs
+// start at zero even when the first picture is midway through a recording.
+function openTick(){
+  const match=/^#tick=([0-9]{1,6})$/.exec(location.hash);
+  if(!match)return false;
+  const tick=Number(match[1]),i=tick-r.start;
+  if(samples[i]?.tick!==tick)return false;
+  stop();paint(i);
+  return true;
+}
+$("copyTick").onclick=async()=>{
+  stop();
+  const ref=$("tickRef"),text=ref.textContent;
+  try{
+    await navigator.clipboard.writeText(text);
+    if(ref.textContent===text)$("copyStatus").textContent="Picture reference copied.";
+  }catch{
+    if(ref.textContent!==text)return;
+    const range=document.createRange(),selection=getSelection();
+    range.selectNodeContents(ref);
+    selection.removeAllRanges();selection.addRange(range);
+    $("copyStatus").textContent="Reference selected. Use your device’s Copy action.";
+  }
+};
 async function begin(){
   if(index===last)paint(0);
   const a=mixes[selected], run=++generation;
@@ -290,9 +320,10 @@ window.addEventListener("beforeunload",e=>{if((dirty&&notes.length)||$("draft").
 window.addEventListener("keydown",e=>{
   if(last===0||e.target.matches("textarea,input,select")||e.metaKey||e.ctrlKey||e.altKey)return;
   if(e.key==="ArrowLeft")seek(index-1);else if(e.key==="ArrowRight")seek(index+1);
-  else if(e.code==="Space")$("play").click();else return;
+  else if(e.code==="Space"&&e.target!==$("copyTick"))$("play").click();else return;
   e.preventDefault();
 });
-paint(0);
+window.addEventListener("hashchange",openTick);
+if(!openTick())paint(0);
 </script>
 </body></html>

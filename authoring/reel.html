@@ -92,6 +92,10 @@ button:disabled{opacity:.42;cursor:default}
 #options input{accent-color:var(--mint);width:18px;height:18px;margin:0}
 #options label:has(:disabled){color:var(--muted);cursor:default}
 #reason{color:var(--gold)}
+#reference:not([hidden]){display:flex;align-items:center;gap:4px 10px;flex-wrap:wrap;margin-top:12px}
+#reference button{border-color:var(--line);font-size:14px;padding:8px 10px}
+#fragment{flex:0 1 auto}
+#reference span{color:var(--muted);font-size:14px}
 .row button{color:#08241d;background:var(--mint);padding:9px 16px;font-weight:650;font-size:14px}
 .row button:enabled:hover{background:#c2f9e9}
 #status{font-size:14px;color:var(--mint)}
@@ -170,6 +174,7 @@ nav{gap:12px 22px}
 </div>
 <div class="row" id="take"><code id="takeover"></code><button id="copyTake">Copy takeover</button></div>
 <p id="reason"></p>
+<div id="reference" hidden><button id="copyFrame">Copy frame reference</button><code id="fragment"></code><span>Append to this reel’s address.</span></div>
 <div role="status" id="status"></div>
 <p>Type a frame or step by one for the exact <a href="frames.tsv">source mapping</a>. Video playback and seeking are approximate.</p>
 <p>Run commands in the original project. <span id="instructions">Takeover gives you all controls. Choose a new log name each time.</span> Cutscenes and endings may ignore input.</p>
@@ -282,6 +287,12 @@ resume.onclick=()=>{
 }
 function selectionTools(){
  const invalid=field.hasAttribute("aria-invalid")
+ const reference=$("reference")
+ reference.hidden=invalid||!selected
+ if(!reference.hidden){
+   const seat=picker&&handoff.players.find(p=>String(p)===role.value)
+   $("fragment").textContent="#frame="+frame+(seat?"&player="+seat:"")
+ }
  pin.hidden=!receipt||!!anchor
  pin.disabled=invalid||!command.textContent
  const original=$("original")
@@ -434,6 +445,17 @@ function selectFrame(n){
  show(n,true)
  seek()
 }
+// Accept the entire reference or leave the current selection alone. No
+// query parameters, options or free-form strings enter the controls.
+function openReference(){
+ const match=/^#frame=([0-9]{1,5})(?:&player=([1-4]))?$/.exec(location.hash)
+ if(!match)return
+ const n=Number(match[1]),seat=match[2]
+ if(n>=pictures||seat&&(!picker||!handoff.players.includes(Number(seat))))return
+ role.value=seat||"all"
+ wait.checked=capture.checked=false
+ selectFrame(n)
+}
 if(reply && Number.isInteger(reply.frame)){
  const shot=shots.find(s=>s.offset<=reply.frame&&reply.frame<s.offset+s.pictures)
  if(shot && shot.start+reply.frame-shot.offset===reply.picture){
@@ -490,21 +512,25 @@ async function copy(code){
  update()
  const text=code.textContent
  if(!text)return
+ const label=code===$("fragment")?"Frame reference":"Command"
  try{
    await navigator.clipboard.writeText(text)
-   if(code.textContent===text)$("status").textContent="Command copied."
+   if(code.textContent===text)$("status").textContent=label+" copied."
  }catch{
    if(code.textContent!==text)return
    const range=document.createRange(),selection=getSelection()
    range.selectNodeContents(code)
    selection.removeAllRanges()
    selection.addRange(range)
-   $("status").textContent="Command selected. Use your device’s Copy action."
+   $("status").textContent=label+" selected. Use your device’s Copy action."
  }
 }
 $("copy").onclick=()=>copy(command)
 $("copyTake").onclick=()=>copy(takeover)
+$("copyFrame").onclick=()=>copy($("fragment"))
+window.addEventListener("hashchange",openReference)
 show(0)
+openReference()
 film.src="film.mp4"
 </script>
 </body>
