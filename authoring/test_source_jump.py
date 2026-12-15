@@ -17,6 +17,33 @@ class SourceJump(unittest.TestCase):
         self.root=Path(work.name)/"game"
         create(self.root,"empty")
 
+    def test_mcp_source_schema_matches_line_and_page_bounds(self):
+        (self.root/"rules/main.ts").write_text("// Context\n"*180)
+        requests=[dict(id=0,method="tools/list")]
+        def call(key,**options):
+            requests.append(dict(id=len(requests),method="tools/call",
+                                 params=dict(name="source",arguments=dict(key=key,**options))))
+        call("rules/main.ts:12",radius=8)
+        call("rules/main.ts",start=1,limit=160)
+        for radius in (-1,9,25,30):
+            call("rules/main.ts:12",radius=radius)
+        output=subprocess.check_output([ROOT/"auteur","mcp",self.root],text=True,timeout=30,
+            input="".join(json.dumps(r)+"\n" for r in requests))
+        listing,context,page,*errors=[json.loads(line)["result"] for line in output.splitlines()]
+        props=next(t["inputSchema"]["properties"] for t in listing["tools"] if t["name"]=="source")
+        self.assertIn("rules/main.ts:12",props["key"]["examples"])
+        for field,low,high in (("radius",0,8),("limit",1,160)):
+            self.assertEqual((props[field]["minimum"],props[field]["maximum"]),(low,high))
+        self.assertEqual(props["start"]["minimum"],0)
+        lines=json.loads(context["content"][0]["text"])["excerpts"][0]["lines"]
+        self.assertEqual([row["line"] for row in lines],list(range(4,21)))
+        self.assertEqual(lines[8]["role"],"target")
+        self.assertEqual(json.loads(page["content"][0]["text"])["next"],161)
+        self.assertEqual(len(errors),4)
+        for error in errors:
+            self.assertTrue(error["isError"])
+            self.assertIn("0–8 context lines",error["content"][0]["text"])
+
     def test_paged_path_and_line_across_revisions(self):
         path=self.root/"rules/main.ts"
         path.write_text("// Context\n"*61+"const cap = 4;\n// End\n")

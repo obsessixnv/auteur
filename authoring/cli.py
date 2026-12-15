@@ -23,7 +23,7 @@ from .probe import probe
 from .rehearse import SCHEMA, rehearse
 from .sweep import sweep
 from .visits import visits
-from .source import source
+from .source import MAX_CONTEXT, MAX_SOURCE_LINES, MIN_CONTEXT, source
 from .requests import requests
 from .soundcheck import soundcheck
 from .screens import screens
@@ -108,7 +108,8 @@ TOOLS = {
                  ("case","at"), ("query","limit","baseline")),
     "source": ("Read the actual definition and direct uses of an indexed game symbol such as sound:gong, "
                "value:tide or function:survey. Use find for names. Or use an enabled TypeScript path (rules/main.ts) "
-               "or a one-based line (rules/main.ts:12). Start is a zero-based result offset.",
+               f"or a one-based line (rules/main.ts:12). Use radius {MIN_CONTEXT}–{MAX_CONTEXT} for context. "
+               "For wider excerpts, omit the line and page the file with a zero-based start and a line limit.",
                ("key",), ("baseline","radius","start","limit")),
     "dependencies": ("Follow references to and from an exact key returned by find.",
                      ("key",), ("depth","limit")),
@@ -149,6 +150,13 @@ def schema(action):
     props = {k:dict(type="integer" if k in NUMBERS else "string") for k in required+optional}
     if "proposal" in props:
         props["proposal"] = SCHEMA
+    if action=="source":
+        props["key"].update(description="Indexed symbol, enabled TypeScript path or path:line (one-based).",
+                            examples=["function:survey","rules/main.ts","rules/main.ts:12"])
+        props["radius"].update(minimum=MIN_CONTEXT,maximum=MAX_CONTEXT,
+                               description="Context lines on each side. Defaults to 0 for a path and 2 for a symbol.")
+        props["start"].update(minimum=0,description="Zero-based result offset. Use next to continue.")
+        props["limit"].update(minimum=1,maximum=MAX_SOURCE_LINES,description="Result lines per page.")
     return dict(name=action, description=desc, inputSchema=dict(type="object",
                 properties=props, required=required, additionalProperties=False))
 

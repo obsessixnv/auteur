@@ -5,6 +5,9 @@ from .index import Index
 from .project import inventory, require, version
 from .trace import fingerprint
 
+MIN_CONTEXT, MAX_CONTEXT = 0, 8
+MAX_SOURCE_LINES = 160
+
 
 def _active(project):
     # The same enabled rule and extension files that Index registers.
@@ -103,8 +106,8 @@ def source(project,key,baseline=None,radius=None,start=0,limit=60):
     direct=file in _active(game)
     if radius is None:
         radius=0 if direct else 2
-    require(0<=radius<=8 and start>=0 and 1<=limit<=160,
-            "Use 0–8 context lines, a nonnegative start and 1–160 result lines")
+    require(MIN_CONTEXT<=radius<=MAX_CONTEXT and start>=0 and 1<=limit<=MAX_SOURCE_LINES,
+            f"Use {MIN_CONTEXT}–{MAX_CONTEXT} context lines, a nonnegative start and 1–{MAX_SOURCE_LINES} result lines")
     target=None
     if direct:
         require(file in files,"Untracked rule file")
