@@ -58,6 +58,30 @@ class CameraCheck(unittest.TestCase):
         end = self.report(poses(frame(983,.2)))["controls"]["2:jump"]
         self.assertEqual(end["issues"],["held_at_end"])
 
+    def test_clip_handoff_and_timeout(self):
+        write_json(self.path,poses(frame(0,.1)))
+        def check(*args,status=0):
+            p = subprocess.run([ROOT/"auteur","calibrate",self.root,self.path,"--case","smoke",*args],
+                               env=dict(os.environ,AUTEUR_ENGINE=str(self.root/"missing")),
+                               text=True,capture_output=True,timeout=30)
+            self.assertEqual(p.returncode,status,p.stderr)
+            return json.loads(p.stdout) if status!=2 else None
+
+        self.assertNotIn("clip",check(status=1))
+        handoff = check("--for","6")
+        self.assertEqual(handoff["clip"],dict(at=0,ticks=6,resumes=True,held=["2:jump"]))
+        self.assertEqual(handoff["controls"]["2:jump"]["held_ticks"],6)
+        delayed = check("--at","12","--for","7",status=1)
+        self.assertEqual(delayed["controls"]["2:jump"]["first_timeout"]["tick"],6)
+        self.assertEqual(delayed["controls"]["2:jump"]["issues"],["timeout"])
+        last = check("--at","54","--for","6",status=1)
+        self.assertFalse(last["clip"]["resumes"])
+        self.assertEqual(last["controls"]["2:jump"]["issues"],["held_at_end"])
+        for args in [("--at","3"),("--for","0"),("--at","-1","--for","1"),("--at","59","--for","2")]:
+            check(*args,status=2)
+        write_json(self.path,poses(frame(0,.1),frame(100,.4)))
+        check("--for","6",status=2)  # The release is exactly on the first excluded tick.
+
     def test_unreliable(self):
         data = poses(dict(ms=0,joints={}),dict(ms=1,joints=dict(shoulder=[0,.3,1])),
                      dict(ms=33,joints=dict(wrist=[0,.2,1])),*(frame(t,.2,.69) for t in range(50,350,25)))

@@ -65,3 +65,7 @@ python3 -B -m unittest -v authoring.test_calibration
 ```
 
 See the [two-frame example and report fields](../../authoring/AGENT.md#rehearse-the-camera-setup). A fully unobserved pair has no measured distance. Only reliable observations surviving input tick selection can set a peak. Keep the case duration visible because a last press may still be held at the boundary, or time out after the final observation.
+
+## Rehearse a bounded handoff
+
+Provisional. A gesture segment can end while the next recorded sample keeps a button down. Limit calibration to the replacement interval with `--at` and `--for`. Timestamps remain relative to the beginning of the segment. Report held actions and whether recorded inputs resume. Keep a hold at the end of the entire case as an error. Distinguish a missing sample inside the clip from a timeout beyond the handoff. Calibration works without native playback and cannot certify the continuation in the game. Replay the combined input to check that.

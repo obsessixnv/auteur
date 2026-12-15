@@ -81,12 +81,26 @@ def samples(data,ticks,bindings,*,track=None,resumes=False):
     return raw,summary
 
 
-def calibrate(game,case,poses):
+def _interval(ticks,at,duration):
+    if at is None and duration is None:
+        return 0,ticks
+    require(type(at) is int and at>=0 and type(duration) is int and duration>0,
+            "Use --at with a nonnegative input tick and --for with a positive tick count")
+    require(at+duration<=ticks,f"Gesture clip extends past the case's {ticks} input ticks")
+    return at,at+duration
+
+
+def calibrate(game,case,poses,*,at=None,duration=None):
     """Rehearse every mapping. Keep rejected controls inspectable, never replay or change the take."""
     require(poses.is_file() and poses.stat().st_size<=16*1024*1024,"Use a local pose JSON file up to 16 MiB")
     ticks = game.cases[case]["ticks"]
+    if duration is not None and at is None:
+        at = 0
+    start,end = _interval(ticks,at,duration)
     sha = digest(poses)
-    raw,summary = _recognize(read(poses),ticks,digital_keys(game),check=True)
+    raw,summary = _recognize(read(poses),end-start,digital_keys(game),check=True)
+    if duration is not None:
+        summary["clip"] = dict(at=start,ticks=duration,resumes=end<ticks,held=sorted(raw[-1]))
     require(digest(poses)==sha,"Poses changed during calibration")
     for key,stat in summary["controls"].items():
         peak = stat.pop("peak",None)
@@ -100,7 +114,7 @@ def calibrate(game,case,poses):
             issues.append("below_press")
         if stat["timeouts"]:
             issues.append("timeout")
-        if key in raw[-1]:
+        if end==ticks and key in raw[-1]:
             issues.append("held_at_end")
         stat["issues"] = issues
     return dict(case=case,ticks=ticks,pose_sha256=sha,press=float(PRESS),release=float(RELEASE),
@@ -210,8 +224,6 @@ def gestures(game,case,poses,out=None,*,player=None,at=None,duration=None):
     clipped = at is not None or duration is not None
     if clipped:
         require(player is not None,"Choose --player for a gesture clip")
-        require(type(at) is int and at>=0 and type(duration) is int and duration>0,
-                "Use --at with a nonnegative input tick and --for with a positive tick count")
     if out is not None:
         require(not out.resolve().is_relative_to(game.root),"Export outside this game")
     require(poses.is_file() and poses.stat().st_size<=16*1024*1024,"Use a local pose JSON file up to 16 MiB")
@@ -224,8 +236,7 @@ def gestures(game,case,poses,out=None,*,player=None,at=None,duration=None):
         trial = Project(root/"game")
         require(inventory(trial.root)==files,"Source changed while preparing gesture replay")
         ticks = trial.cases[case]["ticks"]
-        start,end = (at,at+duration) if clipped else (0,ticks)
-        require(end<=ticks,f"Gesture clip extends past the case's {ticks} input ticks")
+        start,end = _interval(ticks,at,duration)
         track = {} if exported else None
         raw,summary = samples(data,end-start,digital_keys(trial),track=track,resumes=end<ticks)
         if player is not None:
