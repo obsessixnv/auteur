@@ -14,7 +14,7 @@ from .delivery import build, verify
 from .release import release
 from .emitters import emitters
 from .index import Index
-from .layout import layout
+from .layout import inspect_layout, layout
 from .gestures import annotate, gestures
 from .review import read_notes, review
 from .retime import retime
@@ -282,6 +282,8 @@ def parser():
                              type=int if key in NUMBERS else str,**({"required":True} if required_flag else {}))
         if action=="rehearse":
             sub.add_argument("--out",type=Path,help="Keep a separate editable project and its base snapshot")
+        if action=="layout":
+            sub.add_argument("--out",type=Path,help="Inspect one picture with linked controls and rules in a local page")
         if action=="screens":
             sub.add_argument("--out",type=Path,help="Export PNGs and a verified report instead of inline images")
         if action=="soundcheck":
@@ -447,9 +449,11 @@ def execute(args):
             params["case"] = next(iter(Project(path).cases), "")
         if action=="rehearse":
             params["proposal"] = read(Path(params["proposal"]))
-        if action in ("sweep","alternatives","retime","overlay","rehearse","soundcheck","screens") and args.out is not None:
-            trial = {"screens":screens, "soundcheck":soundcheck, "rehearse":rehearse, "overlay":overlay.overlay, "sweep":sweep, "alternatives":alternatives, "retime":retime}[action]
-            result = trial(Project(path),out=args.out,**params)
+        exports = {"layout":inspect_layout, "screens":screens, "soundcheck":soundcheck,
+                   "rehearse":rehearse, "overlay":overlay.overlay, "sweep":sweep,
+                   "alternatives":alternatives, "retime":retime}
+        if action in exports and args.out is not None:
+            result = exports[action](Project(path),out=args.out,**params)
         else:
             result = operate(path,action,**params)
         print(json.dumps(result,indent=2))

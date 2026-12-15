@@ -345,3 +345,14 @@ Use `./game layout --case duo --query "BRAKE NOW"` on Night Crossing to locate a
 Project MCP exposes the same `layout` query. It needs the native layout trace, with a limit of 128 controls per picture. This report covers rule controls. Field values and prompts are omitted. Treat button text as potentially private. Check the actual image for artwork, dialogue, subtitles, occlusion and contrast.
 
 To test whether a counter covers a moving target, use `./game layout --case perfect --body 20` in Comet Café. The check follows the center of the star in a 16:9 view. `projection.on_screen` counts pictures where the center falls inside the frame. `matched_pictures` counts those where it sits inside a matching control. Each interval gives the first projected center in 640×360 units. Use one level at a time. Review the silhouette with `screens` even if the center stays clear.
+
+### Share feedback about one control
+
+```sh
+./game layout --case duo --at 2208 --out ../brake-screen
+./game notes ../layout-2208.json
+```
+
+Open `../brake-screen/index.html` between the commands. Click a control or use the arrow keys. Click again to cycle through overlapping controls. The inspector shows the issuing rule and file range when available. Write a comment and save the JSON where the second command can find it. The CLI checks the source, engine, recording, selected control, point and state. It ignores suggested commands from the file. It reports `image_verified: false` because reading a comment does not redraw the picture.
+
+The screenshot can contain visible player text. Review it before sharing. The note omits the screenshot. The CLI can write a local page, while project MCP returns structured data without writing an output folder.

@@ -567,3 +567,7 @@ Source `d2c68b522cb2` and engine `eca786ee621f` passed all seven routes on Linux
 ### Review findings
 
 A scratch copy with an unreadable ordinary directory demonstrated that the default Python directory walk could omit files from an apparently complete archive. Inventory now raises on scan errors. The test simulates a failed subdirectory scan with the same exception even under elevated permissions. Earlier exclusions remain in effect. A valid vertical camera now projects against the same fallback right vector as Bevy 0.20.1. Centers in front of the 0.1 m near plane are excluded. Thirteen Linux release, layout and sightline tests passed.
+
+### Click a control and return a note
+
+The [layout inspector](../../authoring/AGENT.md#share-feedback-about-one-control) exported three pictures from original games. Chromium exercised all thirteen controls, pointer coordinates, mobile taps, keyboard selection, overlapping hit areas, missing data and blank feedback. The inspector loaded offline. The three downloaded comments matched their project stamps, records, state hashes and issuing rules. Two of these screenshots were historical player observations and matched the original PNG digests. The CLI also rejected a shifted point, stale source, altered issuing rule and changed state. Clipboard access was unavailable in the headless test and the manual selection fallback worked.

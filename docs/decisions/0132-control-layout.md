@@ -13,3 +13,9 @@ Check at most 128 simultaneous controls and return 24 intervals by default, up t
 ## Test a projected body center
 
 The second player trial of Comet Café identified a star entering behind a counter. A caption check alone cannot find this. With `--body`, replay the spatial interval and reconstruct the target including moved static bodies. Check the stage, local clock, camera and state against the reference at every sample. Reuse the sightline projection and count only on-screen centers inside control rectangles. Refuse an interval across distinct levels where the same numeric ID may belong to another object. Mesh outlines, transparency, the depth buffer and the actual rendered silhouette remain outside this check.
+
+## Attach feedback to one control
+
+The optional CLI export joins the rule request trace, layout and actual screenshot on the same project stamp and picture. Only name a rule when it issued the matching request in the same stage. Show the definition range. Helper calls can be deeper than this issuing rule. Keep the command available for users who prefer the terminal.
+
+The local page lets a reviewer select controls and save a comment. A note has no authority to alter source or expectations. Reconstruct the selected control from the project, check its issuer and any clicked point, and verify the recorded state. Ignore the suggested shell command in a downloaded file. The note reader does not render pixels. To verify the original screenshot separately, compare its digest with an image exported by `screens` for the same picture. A live text field is still visible in a screenshot even though the text report omits its contents.

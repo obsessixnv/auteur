@@ -133,6 +133,9 @@ def read_notes(game, path):
     from .project import read
     from .trace import recorded
     data = read(path)
+    if isinstance(data,dict) and data.get("kind")=="layout":
+        from .layout import read_note
+        return read_note(game,data)
     require(data["format"]==1 and isinstance(data["notes"],list) and data["notes"],
             "Expected exported Auteur notes")
     case, baseline = data["case"],data["baseline"]

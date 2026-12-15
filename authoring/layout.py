@@ -1,11 +1,14 @@
 """Look up authored button captions and control bounds on a verified replay."""
 from itertools import chain, combinations
+import json
 from pathlib import Path
 import tempfile
 
 from . import evidence, observations
 from .player import WIDTH, HEIGHT
-from .project import Project, require
+from .project import Project, destination, require, version, write_json
+from .requests import requests
+from .screens import screens
 from .sightline import project as project_point
 from .trace import media_replay, position, recorded
 
@@ -137,6 +140,8 @@ def layout(project,case,at=None,start=None,end=None,x=None,y=None,body=None,quer
                 pictures += bool(current)
                 previous = current
         context = observations.context(game,game.cases[case],info["stamp"],[],stream,spans=intervals)
+        if at is not None:
+            context["hash"] = row["hash"]
         if path_points is not None:
             context["projection"] = dict(body=body,on_screen=on_screen,outside=end-start+1-on_screen,
                                          method="16:9 body center against logical rectangles")
@@ -146,3 +151,80 @@ def layout(project,case,at=None,start=None,end=None,x=None,y=None,body=None,quer
                     scope="Rule controls only. Bounds are logical left, top, width, height. "
                           "Button captions precede clipping. Fields omit their text. "
                           "Overlaps are geometric and may be intentional.")
+
+
+def attach_issuers(project, report):
+    case,at,baseline = report["case"],report["start"],report["baseline"]
+    stamp = report["stamp"]
+    issuers = {}
+    if at and report["intervals"]:
+        commands = requests(project,case,at,query="control",limit=160,baseline=baseline)
+        require(commands["stamp"]==stamp,"Source changed before rule inspection")
+        require(not commands["truncated"],"Too many control requests for one picture")
+        if commands["stage"]==commands["destination"] and not commands["event"].startswith("exit "):
+            for group in commands["groups"]:
+                for item in group["commands"]:
+                    key = item["command"].split()[1]
+                    issuers.setdefault(key,[]).append(dict(rule=group["rule"],definitions=group["definitions"]))
+    for span in report["intervals"]:
+        span["issuers"] = issuers.get(span["control"],[])
+
+
+def inspect_layout(project, case, out, *, at=None, baseline=None, **options):
+    """Export a native picture, control hit areas and source locations together."""
+    require(at is not None, "Select a single picture with --at for the layout page")
+    require(not out.resolve().is_relative_to(project.root),"Export outside this game")
+    with destination(out) as folder:
+        report = layout(project,case,at=at,baseline=baseline,**options)
+        require(not report["truncated"], "Narrow the selection or increase --limit for the layout page")
+        attach_issuers(project,report)
+        with tempfile.TemporaryDirectory(dir=folder) as temp:
+            rendered = Path(temp)/"frame"
+            movie = screens(project,case,str(at),baseline=baseline,out=rendered)
+            picture, = movie["pictures"]
+            require(movie["stamp"]==report["stamp"] and picture["hash"]==report["hash"],
+                    "Source or state changed before rendering")
+            require(all(span["control"] in picture["controls"] for span in report["intervals"]),
+                    "Layout differs from rendered controls")
+            (rendered/picture["file"]).rename(folder/"picture.png")
+        report.update(image_sha256=picture["sha256"],page="index.html")
+        if "observation" in picture:
+            report["observation"] = picture["observation"]
+        write_json(folder/"report.json",report)
+        game = version(project.root,baseline)[0] if baseline else project
+        payload = dict(title=game.data.get("title",case),picture=at,image="picture.png",report=report)
+        page = Path(__file__).with_suffix(".html").read_text()
+        data = json.dumps(payload,allow_nan=False,separators=(",",":")).replace("<","\\u003c")
+        (folder/"index.html").write_text(page.replace("__DATA__",data),encoding="utf-8")
+    return report
+
+
+def read_note(game, data):
+    """Reconstruct a selected control without executing any text from the page."""
+    case,baseline,picture = data["case"],data["baseline"],data["picture"]
+    item,note,point,body = data["control"],data["note"],data["pixel"],data.get("body")
+    require(data["format"]==1 and type(picture) is int and isinstance(case,str)
+            and (baseline is None or isinstance(baseline,str) and baseline)
+            and (body is None or type(body) is int) and data["canvas"]==[640,360]
+            and isinstance(note,str) and 0<len(note.strip())<=4000,
+            "Expected a layout note with a case, picture and comment")
+    require(item is None or isinstance(item,dict) and isinstance(item.get("control"),str),
+            "Expected a selected control")
+    require(point is None or item is not None and isinstance(point,list) and len(point)==2
+            and all(type(v) is int for v in point) and 0<=point[0]<WIDTH and 0<=point[1]<HEIGHT,
+            "Expected a point inside the picture")
+    report = layout(game,case,at=picture,baseline=baseline,body=body,
+                    query=item["control"] if item else None,limit=100)
+    require(report["stamp"]==data["stamp"] and report["hash"]==data["hash"],
+            "Layout note does not match the project, engine or recording")
+    selected = None
+    if item is not None:
+        attach_issuers(game,report)
+        selected = next((span for span in report["intervals"] if span["control"]==item["control"]),None)
+        require(selected==item,"Selected control no longer matches the recording")
+        if point:
+            x,y,w,h = selected["bounds"]
+            require(x<=point[0]*640//WIDTH<x+w and y<=point[1]*360//HEIGHT<y+h,
+                    "Note points outside the selected control")
+    return dict(case=case,baseline=baseline,states_verified=True,image_verified=False,
+                notes=[dict(picture=picture,hash=report["hash"],text=note,control=selected,pixel=point)])
