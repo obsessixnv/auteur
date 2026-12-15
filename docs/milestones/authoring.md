@@ -571,3 +571,7 @@ A scratch copy with an unreadable ordinary directory demonstrated that the defau
 ### Click a control and return a note
 
 The [layout inspector](../../authoring/AGENT.md#share-feedback-about-one-control) exported three pictures from original games. Chromium exercised all thirteen controls, pointer coordinates, mobile taps, keyboard selection, overlapping hit areas, missing data and blank feedback. The inspector loaded offline. The three downloaded comments matched their project stamps, records, state hashes and issuing rules. Two of these screenshots were historical player observations and matched the original PNG digests. The CLI also rejected a shifted point, stale source, altered issuing rule and changed state. Clipboard access was unavailable in the headless test and the manual selection fallback worked.
+
+### Verify the layout engine
+
+The Linux release suite on engine `eca786ee621f` passed all 500 Rust tests including the ignored cases under Xvfb. No graphics skips were logged. The separate public workflow run at `cd27e22` caught an obsolete expected MCP inventory. Adding the missing `layout` entry restored the exact tool list check. Its one-seat player test lost the graphics adapter during the first run and passed in the unchanged checkout on rerun.
