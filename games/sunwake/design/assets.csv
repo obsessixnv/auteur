@@ -1,0 +1,15 @@
+id,role,type,description,size/ratio,style line ref,source
+skipper,player one,glTF,Vermilion enamel tug with an ivory cabin,1.3 m,Atlantic miniature,generate
+mate,player two,glTF,Cobalt companion tug,1.3 m,Atlantic miniature,generate
+sun,cargo,glTF,Faceted light in a warm brass cage,0.96 m,Atlantic miniature,generate
+village,harbor,glTF,Slate bluffs and tile roofs among pines,meters,Atlantic miniature,generate
+beacon,goal,glTF,Painted lighthouse with a lantern above the gallery,3.8 m,Atlantic miniature,generate
+shoals,obstacles,glTF,Low basalt reefs and collars of foam,2 m,Atlantic miniature,generate
+soundings,water,glTF + PNG,Hand painted depth bands and wind streaks per island group,96 m,Atlantic miniature,generate
+horizon,background,glTF,Layered mist-blue headlands,meters,Atlantic miniature,generate
+gulls,flight,glTF,White wings with black tips,0.8 m,Atlantic miniature,generate
+wake,feedback,glTF,Broken crests under the stern,meters,Atlantic miniature,generate
+navigation,course,glTF,Gold and ivory rings with buoy lines,meters,Atlantic miniature,generate
+ocean,ambience,WAV,Rolling tide,8 s,Maritime waltz,generate
+tune,music,WAV,Plucked six-beat chords,16 s,Maritime waltz,generate
+cues,feedback,WAV,Horn and bells for each towing event,2.4 s,Maritime waltz,generate

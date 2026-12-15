@@ -142,3 +142,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0135](0135-willow-mill.md) | Catch three lanterns with a torque-limited wheel, measured braking and a recoverable miss. |
 | [0136](0136-lantern-run.md) | Deliver a fourth lamp using separate drive and lift controls, with two recoverable handoffs. |
 | [0137](0137-arm-capture.md) | Fit marker observations to physical shoulder and elbow targets and check the measured motion. |
+| [0138](0138-camera-framing.md) | Find camera framing failures from a replay and compare two playable views of one voyage. |

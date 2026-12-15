@@ -230,7 +230,7 @@ For a reproducible check run `python3 -B -m unittest -v authoring.test_project` 
 
 ## Build an original game from the empty template
 
-[Sunwake](games/sunwake/README.md) is a small co-op game with spring lines, shoals, crosswinds, a solo companion, authored sound, a saved checkpoint and a game-specific check. It uses the public project commands and includes five recordings.
+[Sunwake](games/sunwake/README.md) is a small co-op game with spring lines, shoals, crosswinds, a solo companion, authored sound, a saved checkpoint and a game-specific check. Press **C** to follow the crew or pull back to the full chart. [Watch both cameras on one crossing](docs/showcase/sunwake.mp4).
 
 ```sh
 python3 -B games/sunwake/make.py projects/sunwake

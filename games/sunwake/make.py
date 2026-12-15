@@ -34,6 +34,7 @@ d right
 space horn
 r retry
 b crew
+c camera
 up up 2
 left left 2
 down down 2
@@ -51,6 +52,7 @@ level narrows narrows.world
 level crosswind crosswind.world
 carry score
 carry solo
+carry close
 exit key passed narrows
 exit narrows passed crosswind
 exit key reset key
@@ -85,6 +87,14 @@ levels.complete
                                             "exit narrows passed crosswind", "sunrise"]
     manifest["cases"]["rescue"]["require"].append("snap at")
     manifest["cases"]["retry"]["require"].append("exit key reset key")
+    # The same steering from the deck camera makes the two views comparable.
+    deck = dict(manifest["cases"]["crossing"],inputs="takes/deck.log")
+    course = (root/manifest["cases"]["crossing"]["inputs"]).read_text().splitlines()
+    assert int(course[1].split()[0])>189
+    course[1:1] = ["188 1 +camera","189 1 -camera"]
+    (root/deck["inputs"]).write_text("\n".join(course)+"\n")
+    deck["measure"] = deck["measure"] + ["close","focus"]
+    manifest["cases"]["deck"] = deck
     write(root/"extensions/tow/extension.json",{
         "name":"tow","api":2,"version":1,"requires":{},
         "description":"Two elastic towlines with independent drag and steering",

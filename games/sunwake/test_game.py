@@ -22,7 +22,16 @@ class Sunwake(unittest.TestCase):
             cases=run("batch")
             self.assertTrue(cases["passed"])
             results={r["case"]:r for r in cases["reports"]}
-            self.assertEqual(set(results),{"crossing","duo","retry","rescue","timeout","newcomer"})
+            self.assertEqual(set(results),{"crossing","duo","retry","rescue","timeout","newcomer","deck"})
+            deck = results["deck"]
+            for field in ("events","result","score"):
+                self.assertEqual(deck[field],results["crossing"][field])
+            self.assertEqual((deck["peaks"]["close"],deck["peaks"]["focus"]),(1,1))
+            # After the opening, both tugs and the lantern need room for the HUD.
+            for body in (1,2,3):
+                track = run("motion","--case","deck","--body",str(body),"--start","180","--end","520")
+                self.assertEqual(track["framing"]["outside"],0)
+                self.assertGreater(track["framing"]["nearest_edge"]["pixels"],60)
             self.assertEqual(results["timeout"]["result"],"lost")
             newcomer = results["newcomer"]
             self.assertEqual((newcomer["score"],newcomer["peaks"]["joined"],newcomer["peaks"]["breaks"]),

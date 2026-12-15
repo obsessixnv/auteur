@@ -5,6 +5,7 @@ from random import Random
 import sys
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"sunwake"))
+import ocean
 from harbor import Harbor, IVORY, GLASS, RED, TAR, GOLD, art, models, turned
 
 TEAL = "007d82"
@@ -93,7 +94,8 @@ def bridge(index,span):
 
 class Town(Harbor):
     def __init__(self):
-        self.body_id=100
+        self.coast=[]
+        self.body_id=101
         self.rng=Random(620)
         self.text=["world.gravity 0 0 0","90.view 38","90.position 0 15.4 12.2","90.target 0 .45 1.47"]
 
@@ -162,7 +164,6 @@ def build(root:Path,points:list[tuple[float,float]],links:list[tuple[int,int]]) 
     skippers()
     ferry()
     town=Town()
-    town.add((0,-.85,0),"box 36 .04 29",model="lagoon")
     for i,(x,z) in enumerate(points):
         town.home(i,x,z)
     for i,(a,b) in enumerate(links):
@@ -175,5 +176,6 @@ def build(root:Path,points:list[tuple[float,float]],links:list[tuple[int,int]]) 
     x,z=points[0]
     town.add((x,0,z+1.53),"box 4.5 .55 1.2",model="ferry",key=40)
     town.horizon()
+    town.add((0,-.85,0),"box 36 .04 29",model=ocean.surface(art,1,town.coast),key=101)
     art.palette()
     return town.text

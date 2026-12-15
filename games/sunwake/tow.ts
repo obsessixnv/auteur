@@ -37,13 +37,20 @@ function tow(w:World, a:Body, b:Body, sun:Body, pilot:Vec3, crew:Vec3, wind:numb
     sx+=x;
     sz+=z;
     drive(tug,i===0?pilot:crew,x,z);
+    const heading=-Math.atan2(q.z-pos.z,q.x-pos.x)/2;
     for(let j=0;j<6;j++) {
       const t=(j+1)/7;
-      w.body(10+6*i+j)!.place(pos.x+(q.x-pos.x)*t,d<3.4?-.81:-2,pos.z+(q.z-pos.z)*t);
+      const line=w.body(10+6*i+j)!;
+      line.place(pos.x+(q.x-pos.x)*t,d<3.4?-.86-.06*Math.sin(t*Math.PI):-2,pos.z+(q.z-pos.z)*t);
+      line.turn(0,Math.sin(heading),0,Math.cos(heading));
     }
     for(let j=0;j<2;j++) {
-      const t=.16+.033*j+.018*Math.sin(.22*w.tick+i);
-      w.body(70+i*2+j)!.place(pos.x-t*tug.velocity.x,-1.08,pos.z-t*tug.velocity.z);
+      const wake=w.body(70+i*2+j)!, velocity=tug.velocity;
+      const speed=Math.hypot(velocity.x,velocity.z);
+      const pulse=.025*Math.sin(.22*w.tick+i+2*j);
+      const angle=-Math.atan2(velocity.z,velocity.x)/2;
+      wake.place(pos.x-pulse*velocity.x,speed>.65?-1.198:-2,pos.z-pulse*velocity.z);
+      wake.turn(0,Math.sin(angle),0,Math.cos(angle));
     }
   }
   sun.push(clampThrust(sx-.063*v.x,.42),-v.y,clampThrust(sz+wind-.063*v.z,.42));

@@ -1149,3 +1149,11 @@ The [Ubuntu release job](https://github.com/obsessixnv/auteur/actions/runs/49508
 ### Windows rule compiler paths
 
 The [Windows M3 run](https://github.com/obsessixnv/auteur/actions/runs/49508306351/job/152416152333) failed before the cleanup assertion. TypeScript interpreted a canonical temporary path as `//?/D:/...` and reported missing source files. For an extended drive or network share the compiler now receives the ordinary Windows path after checking that both spellings resolve to the same directory. The private workspace lifetime and its success and refusal test stay unchanged. Local Linux checks exercise the compiler and diagnostics. The path conversion needs the Windows runner.
+
+### Sunwake and camera framing
+
+[Decision 0138](../decisions/0138-camera-framing.md) describes the new projection measurements. [Watch the crossing](../showcase/sunwake.mp4) or generate the [game](../../games/sunwake/README.md). The film alternates the close and chart recordings at the same global picture numbers. It has 1,740 frames of native gameplay and 29 seconds of stereo audio. The [still](../showcase/sunwake.png) matches the source PNG digest for picture 85.
+
+Across 1,801 observations the two recordings agreed on dynamic poses, contacts and sound cues. Both scored 432. From picture 180 through the win at 1,512 all three centers stayed in frame in both views. The smallest measured margin was 138.67 pixels at picture 1,065 on the close route, on the 960×540 canvas. A separate rescue replay tapped C at 184. The close view was fully open by 211, pulled out before the break at 323 and returned by 480 after reconnection at 445.
+
+The Linux package matched 15,187 states across seven recordings. Six recordings exercised 31 chained restarts. The timeout never reaches a save point. A silent 340-tick window run reached the first checkpoint at 323. A 60-frame offscreen PBR profile at 1280×720 on an RTX 3060 averaged 7.58 ms per draw and readback. The first 360 simulation ticks ran at a median 2,220 ticks per second, down from 2,681 before the changes. Neither measurement establishes live frame pacing or handling quality.

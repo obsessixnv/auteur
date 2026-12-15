@@ -1,0 +1,7 @@
+[
+  {"case":"deck","start":0,"end":372},
+  {"case":"crossing","start":373,"end":537},
+  {"case":"deck","start":538,"end":792},
+  {"case":"crossing","start":793,"end":1180},
+  {"case":"deck","start":1181,"end":1739}
+]

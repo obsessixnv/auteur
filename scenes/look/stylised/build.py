@@ -131,7 +131,7 @@ class Mesh:
                 self.vertices.append((*vertex,*normals[j],*uv[j]))
                 self.edges.setdefault(vertex,set()).add(tuple(round(x,6) for x in points[(j+1)%len(points)]))
 
-    def export(self,name,description):
+    def export(self,name,description,*,normal_map='normal',finish_map=None):
         n = len(self.vertices)
         assert 0 < n <= 60000
         # The importer welds exact seams. Check this and the extents before writing.
@@ -159,7 +159,7 @@ class Mesh:
             'accessors':[dict(bufferView=0,byteOffset=off,componentType=5126,count=n,type=kind)
                          for off,kind in [(0,'VEC3'),(12,'VEC3'),(24,'VEC2')]],
             'meshes':[{'primitives':[dict(attributes={'POSITION':0,'NORMAL':1,'TEXCOORD_0':2},material=0)]}],
-            'images':[{'uri':f'{t}.png'} for t in (self.texture,'normal','gloss' if self.texture=='livery' else 'matte')],
+            'images':[{'uri':f'{t}.png'} for t in (self.texture,normal_map,finish_map or ('gloss' if self.texture=='livery' else 'matte'))],
             'textures':[{'source':i} for i in range(3)],
             'materials':[{'normalTexture':{'index':1},'pbrMetallicRoughness':{
                 'baseColorTexture':{'index':0},'metallicRoughnessTexture':{'index':2}}}]

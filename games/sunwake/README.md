@@ -1,6 +1,10 @@
 # Sunwake
 
-A short, original co-op game built from the empty Auteur project. Two tugboats tow a small sun between island lighthouses. Play on a shared keyboard or let the second boat follow. [Controls](PLAY.md)
+Two tugboats tow the sunrise through three fishing villages. Sound the horn inside the gold ring, then bring the sun to rest by the lighthouse. Steer both boats with a friend or let the blue tug follow. Press **C** to move between the chart and the crew.
+
+[![The two tugs beside the floating sun](../../docs/showcase/sunwake.png)](../../docs/showcase/sunwake.mp4)
+
+[Watch 29 seconds of gameplay](../../docs/showcase/sunwake.mp4) · [Controls](PLAY.md) · [Asset list](design/assets.csv)
 
 From the repository root with the release engine built, choose an unused project directory.
 
@@ -8,6 +12,7 @@ From the repository root with the release engine built, choose an unused project
 python3 -B games/sunwake/make.py projects/sunwake
 cd projects/sunwake
 ./game play --fresh
+./game demo --case deck
 ./game demo --case duo
 ./game batch
 ./game tool tow.crossing
@@ -16,6 +21,15 @@ cd projects/sunwake
 ```
 
 The generated project is editable and self-contained apart from the authoring runtime. The shipped game needs only the native executable and its adjacent data directory. Start a fresh standalone run with `./game --from 0` in the package folder. Keep the existing save for later by using that flag.
+
+## Inspect a shot
+
+Run these in the generated project. The first command finds the closest approach to a screen edge and the largest movement on screen for the blue tug. The second cuts a film and records which input produced every picture.
+
+```sh
+./game motion --case deck --body 2 --start 180 --end 520
+./game reel ../../games/sunwake/design/film.json ../../dist/Sunwake-film --size 1280x720 --controls
+```
 
 ## How it works
 
@@ -26,6 +40,7 @@ The three dynamic hulls share a horizontal plane. The steering rule applies velo
 | Recording | What to look for |
 | --- | --- |
 | crossing | One player and a following tug cross all three harbors. |
+| deck | The same crossing with a tap of C. The camera follows the crew and pulls out if the boats separate. |
 | duo | Two separate players steer and share horn duties. |
 | [newcomer](newcomer.log) | A screen-only agent works out steering, lights three gates and wins with 432 points. |
 | rescue | A line breaks and reconnects. A win still fails the clean crossing check. |
