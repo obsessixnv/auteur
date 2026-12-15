@@ -11,21 +11,28 @@ function ringScore(misses:number,score?:number) {
   return "ONE TAP PER KEY ON GO  "+(misses?cost:"MISS -1 POINT");
 }
 
-function ringCue(played:number,side:number,tick:number,left:number,right:number,last:number) {
+// Keep the reason visible when the next picture falls after the window opens.
+// The bells record their most recent strikes in the tower's local clock.
+function ringEarly(now:number,west:number,east:number) {
+  const start=now-now%90;
+  return (west>=start && west<start+45) || (east>=start && east<start+45);
+}
+
+function ringCue(played:number,side:number,tick:number,left:number,right:number,last:number,early=false) {
   // At 76 the bar is judged. After that, played already includes the hit.
   if(tick>76 && last>0)return played+"/6   GOOD   WAIT";
   const bar=(played+1)+"/6   ";
   const hits=left+2*right;
   if(tick>=75 && !hits)return bar+"NO TAP   WAIT TO RETRY";
   if(tick>76 || left===2 || right===2 || hits>side || (side===2 && left)){
-    return bar+(tick<45?"TOO EARLY   WAIT":"MISS   WAIT TO RETRY");
+    return bar+(tick<45 || early?"TOO EARLY   WAIT":"MISS   WAIT TO RETRY");
   }
   if(hits===side)return bar+"HIT   WAIT";
   // A new press can first be sampled on the next simulation tick.
   if(tick>=75)return bar+"MISS   WAIT TO RETRY";
   const remaining=side-hits;
   const keys=remaining===1?"E":remaining===2?"ENTER":"E + ENTER";
-  if(tick<44)return bar+keys+" IN "+Math.ceil((44-tick)/6)/10+" S";
+  if(tick<44)return bar+"WAIT   NEXT "+keys;
   return bar+"GO   "+keys;
 }
 

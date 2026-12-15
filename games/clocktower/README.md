@@ -68,7 +68,7 @@ cd projects/clocktower-live
 ./game play --fresh
 ```
 
-In the yard, follow the suggested turn duration, let go and check the next cue. The walker finishes the step already in motion. Aim between the flags, then face the box and release the keys. Space starts an automatic walk. R cancels it. During delivery, keep both grips down. When the crew reaches the dock off-center, let go of forward and finish moving sideways. Stop walking before releasing the grips. At the tower tap each indicated key once on **GO**. **HIT** means the game heard you. A second press can invalidate that bar. Each missed bar costs one point. The running total remains visible through the next call.
+In the yard, follow the suggested turn duration, let go and check the next cue. The walker finishes the step already in motion. Aim between the flags, then face the box and release the keys. Space starts an automatic walk. R cancels it. During delivery, keep both grips down. When the crew reaches the dock off-center, let go of forward and finish moving sideways. Stop walking before releasing the grips. At the tower, **WAIT** names the next key. Tap each indicated key once on **GO**. If **TOO EARLY** appears, wait for the next bar. **HIT** means the game heard you. A second press can invalidate that bar. Each missed bar costs one point. The running total remains visible through the next call.
 
 Watch `./game demo --case manual` for one keyboard player's run from the station to the lift. The flags register at picture 1,134 and the lift scene opens at 1,600. This take stops there.
 

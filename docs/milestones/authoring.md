@@ -697,3 +697,7 @@ Six scripted delays of 0–30 ticks after the displayed two seconds reached the 
 ### Keep a successful recovery
 
 [Importing a trial](../decisions/0118-trials.md#keep-a-trial-as-a-recording) regenerated the coordinated movement, verified the log and matched 4,051 states under its own name, `right-first`. Both approaches are now playable in the same project. The focused test covered a stale source, altered log and report, a wrong state digest, invalid tick, name and destination, and preservation of the original project. The full Linux release workspace on engine `c698ad42d635` also passed 500 tests with no reported skips.
+
+### Five misses on the second call
+
+Every tower penalty across the 358 and 457 playtests was an Enter press one to six ticks early on the second call. The [WAIT and GO cues](../decisions/0123-coop-steering.md#keep-early-strikes-understandable) preserved the original gameplay, scores and sound cues over 18,538 recorded pictures. The revised text explained all five errors at the player's next observation. Changing only the timing and redundant retries recovered 360 and 460 with two and three lamps respectively. The native cue test passed. A fresh keyboard agent took over both seats at 6,619 and completed all six calls without an error, finishing with 460 in 28 observations. The player could wait a single tick to inspect the next picture.

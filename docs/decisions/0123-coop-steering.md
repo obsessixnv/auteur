@@ -53,3 +53,7 @@ Provisional, chosen unattended. Clocktower changed the controller's starting ang
 Provisional, chosen unattended. Two approaches by a keyboard agent reached the dock with three lateral steps outstanding. Arms caught the stands before the load was centered. A longer hold still failed. Once clear of the post, if the number of steps to the right exceeds the remaining forward distance, ask for that excess as right-only steps. Return to the diagonal when the distances match. No movement, timing, balance or release conditions change.
 
 Keep the first failed approach as `off-center`. It includes the earlier yard retry. Stop the input before the player restarts freight. Allow enough time after release for either a drop or a transfer. The earlier uncorrected route remains reproducible even though it disobeys the revised prompt.
+
+## Keep early strikes understandable
+
+Provisional, chosen unattended. A displayed 0.1 seconds to go could mean any of six ticks. Two players using that number hit Enter early. Use WAIT with the next key until a new strike is playable. GO announces the same timing window as before. Use the existing strike timestamps to keep TOO EARLY visible as the window opens, so a player checking the next picture can still tell why a key failed. The decimal pacing cue is gone. Check human rhythm and readability separately.

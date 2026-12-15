@@ -32,7 +32,17 @@ rule("check", w => {
   expect(ringScore(2,158), "HOME  158/160   2 MISSES -2 PTS");
   expect(ringScore(0,160), "HOME  160/160   PERFECT");
   expect(ringCue(0,1,76,0,0,0), "1/6   NO TAP   WAIT TO RETRY");
-  expect(ringCue(0,1,2,0,0,0), "1/6   E IN 0.7 S");
+  expect(ringCue(0,1,2,0,0,0), "1/6   WAIT   NEXT E");
+  expect(ringCue(1,2,43,0,0,1), "2/6   WAIT   NEXT ENTER");
+  expect(ringCue(1,2,44,0,0,1), "2/6   GO   ENTER");
+  expect(ringCue(2,3,43,0,0,1), "3/6   WAIT   NEXT E + ENTER");
+  // A tap on local tick 134 is one tick early in bar two. Its animation
+  // is already running when the player next checks the prompt.
+  expect(ringCue(1,2,45,0,2,1,ringEarly(135,45,134)), "2/6   TOO EARLY   WAIT");
+  expect(ringCue(1,2,85,0,2,-1,ringEarly(175,45,134)), "2/6   TOO EARLY   WAIT");
+  expect(ringCue(1,2,50,0,2,1,ringEarly(140,45,135)), "2/6   MISS   WAIT TO RETRY");
+  expect(String(ringEarly(135,90,-999)), "true");
+  expect(String(ringEarly(180,45,134)), "false");
   expect(ringCue(0,1,3,2,0,0), "1/6   TOO EARLY   WAIT");
   expect(ringCue(0,1,48,2,0,0), "1/6   MISS   WAIT TO RETRY");
   expect(ringCue(0,1,57,0,0,0), "1/6   GO   E");
