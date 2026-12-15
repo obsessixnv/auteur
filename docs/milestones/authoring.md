@@ -841,3 +841,7 @@ A second Claude participant on Lantern Line source `122d923280d6` saw 55 picture
 An agent opened the standalone Lantern Line source in a folder with spaces and doubled the final brake dwell. Two routes failed. The timed loss replayed unchanged over 6,225 states. Five extra ticks of braking fell short. Six restored a score of 90 at 3,844. The default import kept the win but omitted the checkpoint, level exit, exact score and five tool checks.
 
 [Import with the original requirements](../decisions/0118-trials.md#keep-a-cases-requirements-on-a-new-take) retained all three events and five tools, reproduced 3,870 states and passed a separate filtered batch. The last hash was `d7ad371a94fee392`. Inspect the retained and omitted fields even when a take matches a search. The other cases in the edited game still need review.
+
+### A new agent opens a game
+
+Six starter tests passed, including an [inspection](../decisions/authoring-mvp.md#opening-an-unfamiliar-game) from a moved project without an engine. The CLI and MCP second pages agreed. The generated checklist is 2,242 bytes. On Night Service the first page used 2,743 bytes of formatted JSON versus 37,321 for the full listing. It reported 15 campaigns among 50 recordings and 141,502 ticks. Lantern Line used 1,189 versus 6,860 bytes. These measurements describe the tool output, independent of model-specific token counts.

@@ -1,4 +1,5 @@
 """Generate the connected campaign through the public template interface."""
+import json
 import os
 from pathlib import Path
 import shutil
@@ -49,6 +50,42 @@ class Starter(unittest.TestCase):
             env=dict(os.environ,AUTEUR=str(ROOT/"auteur"))
             subprocess.run([path/"game","inspect"],env=env,capture_output=True,check=True)
 
+    def test_orientation(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path=Path(temp)/"my game"
+            env=dict(os.environ,AUTEUR=str(ROOT/"auteur"),AUTEUR_ENGINE=str(path.parent/"no engine"))
+            subprocess.run([ROOT/"auteur","new",path,"--template","switchback"],env=env,
+                           check=True,capture_output=True,timeout=30)
+            def run(*args,stdin=None,status=0):
+                result=subprocess.run([path/"game",*args],capture_output=True,env=env,
+                                      text=True,input=stdin,timeout=10)
+                self.assertEqual(result.returncode,status,result.stderr)
+                if not status:
+                    return json.loads(result.stdout)
+            self.assertEqual((path/"CLAUDE.md").read_text(),"@AGENTS.md\n")
+            self.assertEqual(digest(path/"AGENTS.md"),digest(ROOT/"authoring/PROJECT.md"))
+            self.assertEqual(digest(path/"GUIDE.md"),digest(ROOT/"authoring/AGENT.md"))
+            full=run("inspect")
+            brief=run("inspect","--view","brief","--limit","1")
+            self.assertEqual((brief["default"],brief["total"],brief["campaigns"],brief["ticks"]),
+                             ("win",2,2,3600))
+            self.assertEqual(list(brief["cases"]),["win"])
+            self.assertEqual(list(brief["levels"]),full["levels"])
+            self.assertEqual(brief["sources"],full["sources"])
+            self.assertEqual(brief["next"],1)
+            args=dict(view="brief",start=1)
+            req=dict(id=1,method="tools/call",params=dict(name="inspect",arguments=args))
+            mcp=run("mcp",stdin=json.dumps(req)+"\n")
+            last=json.loads(mcp["result"]["content"][0]["text"])
+            self.assertEqual(last,run("inspect","--view","brief","--start","1"))
+            self.assertIsNone(last["next"])
+            self.assertEqual(last["cases"]["fail"]["expect"],"lost")
+            self.assertEqual(run("inspect","--case","fail"),dict(case="fail",recording=full["cases"]["fail"]))
+            for args in (["--case","absent"],["--limit","1"],["--view","wrong"],["--view","brief","--limit","0"],
+                         ["--view","brief","--case","win"],["--view","brief","--start","2"]):
+                run("inspect",*args,status=2)
+            self.assertFalse((path/".auteur").exists())
+
     def test_crossing(self):
         with tempfile.TemporaryDirectory() as temp:
             path=Path(temp)/"Evening"
@@ -66,7 +103,8 @@ class Starter(unittest.TestCase):
             game=Project(path)
             self.assertEqual(list(path.parent.iterdir()),[path])
             self.assertFalse((path/".auteur").exists())
-            self.assertEqual(digest(path/"AGENTS.md"),digest(ROOT/"authoring/AGENT.md"))
+            self.assertEqual(digest(path/"AGENTS.md"),digest(ROOT/"authoring/PROJECT.md"))
+            self.assertEqual(digest(path/"GUIDE.md"),digest(ROOT/"authoring/AGENT.md"))
             self.assertEqual(digest(path/"PLAY.md"),digest(ROOT/"games/clocktower/NIGHT.md"))
             self.assertEqual(set(game.worlds),{"platform","yard","freight","gallery","crossing","tower"})
             self.assertEqual(next(iter(game.cases)),"hoist")

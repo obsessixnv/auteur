@@ -10,6 +10,12 @@ cd projects/two-bells-home
 
 The default template builds its Alpine scenery locally. A first run can take a minute. The demo plays a recorded pair from start to finish without touching your save. [Watch the trailer](docs/showcase/two-bells-home.mp4) for a shorter version.
 
+## Give your agent the project
+
+Open the generated game directory in your coding tool. New projects include a short [editing checklist](authoring/PROJECT.md) in AGENTS.md and a [reference](authoring/AGENT.md) in GUIDE.md. The same commands work by hand. Try this first request in the default project.
+
+> Read PLAY.md. Run `./game inspect --view brief` and `./game inspect --case duo`. Explain what the players have to do together, how the game checks success and which recordings test a failure. Verify one of those failures before suggesting a change.
+
 ## Play Two Bells Home
 
 Run `./game play --fresh` in the generated project. The first window can take a little while to appear. Use **Esc** to quit. For a silent window that closes itself after one second of game time, run `./game play --fresh --audio off --for 60`. Use `./game demo --audio off` to watch a full recording quietly. On a busy PC, try `./game play --fresh --size 640x360`. Add `--render judge` to inspect the simulation with simpler graphics. Both play and demo use PBR by default.

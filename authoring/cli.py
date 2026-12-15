@@ -57,7 +57,9 @@ def error(e):
 # Required fields are positional unless listed as flags. Optional fields are
 # always flags. The same names, types and validation apply to both transports.
 TOOLS = {
-    "inspect": ("List the project's stages, enabled extensions, editable files and replay cases.", (), ()),
+    "inspect": ("List stages, extensions, files and replay cases. Use view=brief for a compact route list "
+                "with zero-based start and limit, or case alone for one recording and its requirements.",
+                (), ("view","start","limit","case")),
     "tools": ("List game-specific checks and map overlays with their replay costs.", (), ()),
     "overlay": ("Inspect an extension map from tools at a global picture. Compare the same inputs to a saved version.",
                 ("key",), ("case","at","baseline")),
@@ -147,7 +149,7 @@ def operate(path, action, **args):
             "Invalid arguments for "+action)
     project = Project(path)
     if action == "inspect":
-        return project.describe()
+        return project.describe(**args)
     if action == "tools":
         return {"tools":toolkit.catalog(project),"overlays":overlay.catalog(project)}
     if action == "overlay":

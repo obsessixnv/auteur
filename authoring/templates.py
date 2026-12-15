@@ -187,6 +187,7 @@ def generate(dest, template):
     write_json(dest/"auteur.json", manifest)
     shutil.copy(ROOT / "crates/script/api/engine.d.ts", dest)
     shutil.copy(ROOT / "authoring/game", dest)
-    shutil.copy(ROOT / "authoring/AGENT.md", dest/"AGENTS.md")
+    shutil.copy(ROOT / "authoring/PROJECT.md", dest/"AGENTS.md")
+    shutil.copy(ROOT / "authoring/AGENT.md", dest/"GUIDE.md")
     (dest/"CLAUDE.md").write_text("@AGENTS.md\n")
     (dest/".gitignore").write_text(".auteur/\nreview/\n")

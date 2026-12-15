@@ -151,9 +151,31 @@ class Project:
                 self.components[key] = meta
                 self.sources.append(self.local(f"{sub}/{key}.ts"))
 
-    def describe(self):
-        return {**self.data, "extensions":self.components, "levels":list(self.worlds),
-                "sources":[str(p.relative_to(self.root)) for p in self.sources]}
+    def describe(self, view=None, start=None, limit=None, case=None):
+        sources = [str(p.relative_to(self.root)) for p in self.sources]
+        if view is None:
+            require(start is None and limit is None, "Use start and limit with --view brief")
+            if case is None:
+                return {**self.data, "extensions":self.components, "levels":list(self.worlds),
+                        "sources":sources}
+            require(case in self.cases, f"Unknown case {case}. List cases with inspect --view brief")
+            return dict(case=case, recording=self.cases[case])
+        require(view=="brief" and case is None, "Choose --view brief or --case NAME separately")
+        start = 0 if start is None else start
+        limit = 12 if limit is None else limit
+        names = list(self.cases)
+        require(0<=start<max(1,len(names)) and 1<=limit<=64,
+                "Choose a zero-based case offset and a limit of 1–64")
+        routes = {}
+        for key in names[start:start+limit]:
+            spec = self.cases[key]
+            routes[key] = dict(ticks=spec["ticks"], stage=spec.get("stage"), expect=spec["expect"],
+                               events=len(spec.get("require",[])), checks=list(spec.get("checks",{})))
+        return dict(title=self.data["title"], levels={k:str(p.relative_to(self.root)) for k,p in self.worlds.items()},
+                    sources=sources, extensions=self.data["extensions"], default=next(iter(names),None),
+                    total=len(names), campaigns=sum("stage" not in v for v in self.cases.values()),
+                    ticks=sum(v["ticks"] for v in self.cases.values()), cases=routes,
+                    next=start+limit if start+limit<len(names) else None)
 
     @contextmanager
     def command(self, action, stage=None):

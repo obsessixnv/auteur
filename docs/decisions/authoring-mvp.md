@@ -40,3 +40,9 @@ The original scenery builder requires an output under its working directory's `t
 Provisional, chosen unattended. Check the engine path before generating Night Service because its intermediate games record engine digests. Continue to allow an empty project and source inspection without a binary. A relocated launcher explains how to set AUTEUR. Use the first manifest recording for a bare demo. Put the complete hoist journey first in Night Service and the full two-rider route first in Night Crossing. The standalone failures and shorter tests remain available by name.
 
 The Alpine scenery scripts call Node and FFmpeg while building textures. Check for both before launching the builder. Other templates can still generate their own artwork without this path.
+
+## Opening an unfamiliar game
+
+Provisional. A fresh agent working from an exported game checked one route first and overlooked what an imported recording would lose. Keep a short [project checklist](../../authoring/PROJECT.md) in AGENTS.md. CLAUDE.md includes the same file. Ship [the longer examples](../../authoring/AGENT.md) as GUIDE.md to read by heading. Existing projects keep their files.
+
+Keep the unfiltered inspect output compatible. Provide the same `inspect --view brief` on CLI and MCP for stage files, enabled sources, recording counts and total simulated ticks. Page the route list. Use `inspect --case NAME` for the actual specification and the reasons for required checks. Both queries work before installing a native engine. A summary describes authored expectations. Run the recordings to report results.
