@@ -335,6 +335,63 @@ rule("quiet", w => {});
         with self.assertRaisesRegex(ValueError,"input changed"):
             follow()
 
+    def test_bound_director_note_mcp(self):
+        from .project import save
+        from .review import read_notes
+        root=self.game.root
+        world=root/"scene.world"
+        world.write_text(world.read_text().replace("world.complete","value.lamps 3\nworld.complete"))
+        rule=root/"rules/main.ts"
+        rule.write_text('rule("award",w=>{if(w.tick===59) w.set("lamps",4);});\n')
+        self.make_reel()
+        save(self.game,"old")
+        path=self.reel.parent/"comment.json"
+        write_json(path,dict(kind="reel",format=1,frame=4,shot=3,picture=60,case="smoke",text="Why four lamps?",
+                             source=self.report["source"],engine=self.report["engine"],receipt=digest(self.reel/"report.json")))
+
+        def server(flags,*calls):
+            messages=[dict(id=0,jsonrpc="2.0",method="tools/list")]
+            for i,args in enumerate(calls,1):
+                params=dict(name="director_note",arguments=args)
+                messages.append(dict(id=i,jsonrpc="2.0",method="tools/call",params=params))
+            output=subprocess.check_output([ROOT/"auteur","mcp",root,*flags],text=True,timeout=30,
+                                           input="".join(json.dumps(m)+"\n" for m in messages))
+            listing,*results=[json.loads(line)["result"] for line in output.splitlines()]
+            self.assertEqual(len(results),len(calls))
+            return {t["name"]:t["inputSchema"] for t in listing["tools"]},results
+
+        def text(result):
+            self.assertFalse(result.get("isError"),result)
+            item,=result["content"]
+            self.assertEqual(item["type"],"text")
+            return json.loads(item["text"])
+
+        plain,[denied]=server([],{})
+        self.assertNotIn("director_note",plain)
+        self.assertTrue(denied["isError"])
+        flags=["--note",path,"--reel",self.reel]
+        bad=[dict(note=str(path)),dict(reel=str(self.reel)),dict(against="old"),
+             dict(history=False),dict(request=[]),dict(image=0),dict(audio="")]
+        tools,[answer,*errors]=server(flags,{},*bad)
+        self.assertEqual(set(tools),set(plain)|{"director_note"})
+        schema=tools["director_note"]
+        self.assertEqual(schema["type"],"object")
+        self.assertFalse(schema.get("required"))
+        self.assertIs(schema["additionalProperties"],False)
+        self.assertEqual({k:v["type"] for k,v in schema["properties"].items()},
+                         dict(history="string",request="string",image="boolean",audio="boolean"))
+        for args,error in zip(bad,errors):
+            self.assertTrue(error.get("isError"),args)
+        cmd=[ROOT/"auteur","notes",root,path,"--reel",self.reel,"--context"]
+        self.assertEqual(text(answer),json.loads(subprocess.check_output(cmd,text=True,timeout=30)))
+
+        rule.write_text(rule.read_text().replace('"lamps",4','"lamps",5'))
+        query=dict(history="lamps",request="set:lamps")
+        _,[answer]=server([*flags,"--against","old"],query)
+        expected=read_notes(Project(root),path,reel=self.reel,against="old",**query)
+        self.assertEqual(expected["revision"]["values"],{"lamps":["4","5"]})
+        self.assertEqual(text(answer),expected)
+
     def test_pinned_comment(self):
         from .review import read_notes
         path=self.reel.parent/"comment.json"

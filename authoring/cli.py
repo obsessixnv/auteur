@@ -245,7 +245,7 @@ def project_call(path,action,args):
     return [dict(type="text",text=json.dumps(data))]+images+([audio] if audio else [])
 
 
-def serve(path, participant=None):
+def serve(path, participant=None, *, note=None):
     server = "auteur-player" if participant else "auteur-project"
     for line in sys.stdin:
         ident = None
@@ -268,10 +268,18 @@ def serve(path, participant=None):
                     project = Project(path)
                     result = {"tools":[schema(action) for action in TOOLS]+
                               list(toolkit.exposed(project))+list(overlay.exposed(project))}
+                    if note is not None:
+                        from .director_note import TOOL
+                        result["tools"].append(TOOL)
             elif method == "tools/call":
                 try:
                     action, args = params["name"], params.get("arguments",{})
-                    content = (participant.call(action,args) if participant else project_call(path,action,args))
+                    if participant:
+                        content=participant.call(action,args)
+                    elif action=="director_note" and note is not None:
+                        content=note.call(path,args)
+                    else:
+                        content=project_call(path,action,args)
                     result = {"content":content}
                 except Exception as e:
                     result = {"isError":True, "content":[{"type":"text","text":error(e)}]}
@@ -495,7 +503,10 @@ def parser():
     participant.add_argument("--player",type=int,choices=range(1,5),
                              help="Take one keyboard seat and replay the other seats up to the case end")
     participant.add_argument("--ticks",type=int,default=3600,help="Maximum simulated ticks, up to 36000")
-    command("mcp","Expose project tools over MCP stdio")
+    server=command("mcp","Expose project tools over MCP stdio")
+    server.add_argument("--note",type=Path,help="Attach one exported director comment for this session")
+    server.add_argument("--reel",type=Path,help="Original film directory for --note")
+    server.add_argument("--against",help="Saved version used for the reel, for comparison with the current game")
     for kind in ("live","world-mcp"):
         command(kind,"Open a live engine session for one stage").add_argument("--stage")
     for key, desc in [("play","Play with a local checkpoint"),("demo","Watch a take without touching your save"),
@@ -550,7 +561,11 @@ def execute(args):
             participant.close()
         return
     if action=="mcp":
-        serve(path)
+        note=None
+        if any(v is not None for v in (args.note,args.reel,args.against)):
+            from .director_note import DirectorNote
+            note=DirectorNote(args.note,args.reel,args.against)
+        serve(path,note=note)
         return
     if action in TOOLS:
         _, required, optional = TOOLS[action]
