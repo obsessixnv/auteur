@@ -11,7 +11,10 @@ CLI=HERE.parents[1]/"auteur"
 sys.path.insert(0,str(HERE.parent/"signal"))
 import sound,scenery,brook
 
-BOARD="""world.gravity 0 -9.81 0
+# The board and the visible stopping estimate use one set of axle parameters.
+SIDE, MASS, LIMIT = 2.7, 5.015432, 2.05
+TORQUE, DAMPING = 36, 48
+BOARD=f"""world.gravity 0 -9.81 0
 world.substeps 8
 1.view 32.5
 1.position 1.6 3.4 11.5
@@ -21,15 +24,16 @@ world.substeps 8
 10.position 0 2.06 -1
 12.body dynamic
 12.position 0 2.06 0
-12.shape box 2.7 2.7 .72
-12.mass 5.015432
+12.shape box {SIDE} {SIDE} .72
+12.mass {MASS}
 13.joint revolute 10 12
 13.axis 0 0 1
 13.anchor1 0 0 1
 13.anchor2 0 0 0
-13.limits -2.05 2.05
-13.motor 36 0 48 0 0"""
-FIELDS=dict(mill=1,night=2700,width=.245,still=.065,dwell=22,drive=1.12,lights=0,lock=0,
+13.limits {-LIMIT} {LIMIT}
+13.motor {TORQUE} 0 {DAMPING} 0 0"""
+FIELDS=dict(inertia=MASS*SIDE**2/6,max_turn=LIMIT,torque=TORQUE,damping=DAMPING,
+            mill=1,night=2700,width=.245,still=.065,dwell=22,drive=1.12,lights=0,lock=0,
             speed=0,angle=0,jet=0,gap=0,brake=0,restart=0)
 KEYS="""a left
 d right
@@ -50,10 +54,10 @@ def world(root):
         fields.extend([f"{i}.body static",f"{i}.shape ball .01",f"{i}.position {x} {y} .48",f"{i}.model toys/port.gltf"])
     for i,model,x in ((50,"sun",-4.016),(51,"moon",4.016)):
         fields.extend([f"{i}.body static",f"{i}.shape ball .02",f"{i}.position {x} .455 1.116",f"{i}.model toys/{model}.gltf"])
-    for ident in (20,21,22,23,24,30,31,32):
+    for ident in (20,21,22,23,24,25,26,30,31,32):
         pos="0 2.06 .74" if ident==20 else "0 -8 0"
         fields.extend([f"{ident}.body static",f"{ident}.shape ball .02",f"{ident}.position {pos}"])
-        model={20:"guide",21:"brake",22:"sparkle",23:"foam",24:"jet"}.get(ident,"lit")
+        model={20:"guide",21:"brake",22:"sparkle",23:"foam",24:"jet",25:"ghost",26:"aligned"}.get(ident,"lit")
         fields.append(f"{ident}.model toys/{model}.gltf")
     fields.extend(f"value.{k} {v}" for k,v in FIELDS.items())
     fields.extend(sound.build(root/"soundbox"))

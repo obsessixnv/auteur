@@ -9,6 +9,23 @@ function headline(w:World,n:number,seconds:number) {
   w.button("aim",n<3?"LIGHT "+names[n]:"ALL LIT",{x:345,y:8,width:174,height:24});
   w.button("clock",seconds+" S",{x:528,y:8,width:102,height:24});
 }
+// One more sample elapses before a brake can follow this picture.
+// The viscous brake is torque-limited above torque/damping. Integrate both
+// regimes with the box inertia and motor parameters from the generator.
+function millStop(w:World,angle:number,speed:number) {
+  const inertia=w.value("inertia"), limit=w.value("max_turn");
+  const torque=w.value("torque"), damping=w.value("damping");
+  const excess=Math.max(0,Math.abs(speed)-torque/damping);
+  const travel=speed*inertia/damping+Math.sign(speed)*excess*excess*inertia/(2*torque);
+  return Math.max(-limit,Math.min(limit,angle+speed/60+travel));
+}
+
+function millPointer(w:World,angle:number,show:boolean,near:boolean) {
+  const pos=onRim(angle,1.045);
+  w.body(25)!.place(pos.x,show && !near?pos.y:-8,.765);
+  w.body(26)!.place(pos.x,show && near?pos.y:-8,.765);
+}
+
 rule("mill",w=>{
   if(w.value("mill")!==1)return;
   if(w.tick && w.player(1).pressed("retry")){w.set("restart",1);return;}
@@ -23,6 +40,7 @@ rule("mill",w=>{
   jet.place(0,ride.jet ? .029*Math.sin(w.tick*.47):-8,.55);
   let n=w.value("lights");
   if(w.outcome){
+    millPointer(w,0,false,false);
     w.body(22)!.place(0,-8,0);
     w.button("end",n===3?"WILLOW MILL   ALL LANTERNS LIT":"DAWN   "+n+"/3 LIT   R RETRY",{x:94,y:319,width:452,height:29});
     return;
@@ -56,11 +74,14 @@ rule("mill",w=>{
   }
   headline(w,n,Math.ceil(left/60));
   // Predict only the cue. Catching still requires the measured angle and rate.
-  const stop=gap-ride.speed*.135;
+  const landing=millStop(w,ride.angle,ride.speed);
+  const stop=angle-landing;
   const near=(ok && slow) || Math.abs(stop)<w.value("width")-.025;
+  const steady=!ride.jet || (ride.speed*ride.jet>0 && Math.abs(ride.speed)>.94);
+  millPointer(w,landing,steady && !brake && !slow,near);
   const dir=gap>0?"A":"D";
   let pilot="TAP "+dir+" TO TURN";
-  let keeper="WAIT TO BRAKE";
+  let keeper="ENTER BRAKES";
   if(n!==w.value("lights")){pilot="LANTERN LIT";keeper="RELEASE ENTER";}
   else if(brake){
     if(lock){pilot="ON TARGET";keeper="HOLD ENTER   "+Math.floor(100*lock/w.value("dwell"))+" PCT";}
@@ -71,7 +92,7 @@ rule("mill",w=>{
     keeper="HOLD ENTER NOW";
   }else if(ride.speed*gap>0 && !slow){
     pilot="COAST TO "+names[n];
-    if(!ride.jet || Math.abs(ride.speed)>.94)keeper="BRAKE IN "+Math.max(0,stop/ride.speed).toFixed(1)+" S";
+    if(steady)keeper="ENTER IN "+Math.max(0,stop/ride.speed).toFixed(1)+" S";
   }else if(ride.speed*gap<0 && !slow){pilot="REVERSE   TAP "+dir;}
   w.button("pilot","1  "+pilot,{x:8,y:319,width:300,height:29});
   w.button("keeper","2  "+keeper,{x:316,y:319,width:316,height:29},2);

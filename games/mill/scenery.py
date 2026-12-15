@@ -89,6 +89,18 @@ def fittings(dest):
     disc(m,RED,0,0,.039,.221)
     for s in (-1,1):m.box(CREAM,.069*s,0,.074,.07,.217,.048)
     m.save(dest/'brake')
+    # Upright brake symbol inside the rim. Use both colour and shape.
+    for name,c in (('ghost','fa4545'),('aligned',MINT)):
+        m=Toy()
+        disc(m,INK,0,0,0,.226,.078)
+        disc(m,c,0,0,.048,.193,.054)
+        disc(m,INK,0,0,.074,.147,.053)
+        if name=='ghost':
+            for j in (-1,1):m.box(CREAM,j*.052,0,.113,.053,.172,.03)
+        else:
+            m.box(MINT,-.068,-.025,.113,.117,.052,.025,roll=-.778)
+            m.box(MINT,.033,.014,.113,.217,.052,.025,roll=.86)
+        m.save(dest/name)
     m=Toy()
     disc(m,FIRE,0,0,0,.105)
     for side in (-1,1):m.box(CREAM,side*.094,.076,.01,.159,.059,.046,roll=.7*side)

@@ -803,3 +803,7 @@ Night Service source `8c593f175c43` exported 7,395 PNGs in one retained batch in
 [Willow Mill](../../games/mill/README.md) generated from the public starter. All eight scripted tests passed in the generator test on Linux. An independent check used 66 samples of the wheel's orientation and velocity for the three catches. The short approach stopped one tick before the first transfer. The uncorrected final miss lost with 20, and reversing to the bracket won 30.
 
 A fresh screen-only Claude participant on `4dda3381e120` won 30 in 13 observations. Reimport matched all 551 states. It learned which key applied the brake only when it had to use it. It asked where the wheel would actually stop. The test allowed time to think between moves.
+
+### Show where the wheel will stop
+
+The [brake forecast](../decisions/0135-willow-mill.md#forecast-a-stop-before-a-player-brakes) now appears before the first transfer. Comparing the initial display prototype with its predecessor across 6,273 picture pairs preserved the recorded physical motion and scores. The largest observed error at the three scripted brake presses was 0.134°. The integrated generator shares the motor constants and inertia with the estimate. The public starter test passed again, including all eight outcomes and three independent checks of the requested marker position within 0.012 rad of the settled rotor.

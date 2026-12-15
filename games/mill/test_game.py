@@ -41,7 +41,16 @@ class WillowMill(unittest.TestCase):
                       "--values","brake,lock,gap,speed,angle","--body","12")
             frames={row["picture"]:row for row in trace["pictures"]}
             self.assertEqual(len(trace["markers"]),3)
-            for end,goal in zip(trace["markers"],(1.31,-1.31,0),strict=True):
+            brakes=[int(t) for t,p,k in (row.split() for row in (folder/"takes/light.log").read_text().splitlines())
+                    if p=="2" and k=="+grab"]
+            for end,goal,start in zip(trace["markers"],(1.31,-1.31,0),brakes,strict=True):
+                # Before pressing, the mint badge predicts the settled wheel.
+                issued=run("requests","--case","light","--at",str(start),"--query","place:26")
+                command=issued["groups"][0]["commands"][0]["command"]
+                _,_,x,y,_=command.split()
+                self.assertGreater(float(y),0)
+                projected=atan2(-float(x),float(y)-2.06)
+                self.assertAlmostEqual(projected,float(frames[end]["values"]["angle"]),delta=.012)
                 for tick in range(end-21,end+1):
                     sample={k:float(v) for k,v in frames[tick]["values"].items()}
                     _,_,z,w=frames[tick-1]["body"]["rotation"]

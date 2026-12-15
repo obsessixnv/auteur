@@ -16,7 +16,7 @@ python3 -B games/mill/test_game.py
 
 The generator starts with the public empty template. In the generated project, body 12 carries the entire wheel and firefly mesh. Revolute joint 13 drives that body relative to a fixed support, with a torque limit of 36 N·m. The axle can turn 2.05 radians each way. A water pulse lasts half a second after the last held sample. The unpowered wheel coasts under a small drag. Holding Enter closes both sluices and drives toward zero speed. The animated water illustrates this motor input.
 
-The turquoise bracket follows the next angle in the `windows` array. The arrival estimate drives the instructions only. The rule reads the measured rotation and angular speed of the wheel every tick. With the brake engaged, the firefly must stay within 0.245 rad of the target at an absolute speed of at most 0.065 rad/s for 22 consecutive samples. The moving spark shows that hold. Every completed transfer lights a lamp and earns ten points. A miss can be recovered until dawn.
+The turquoise bracket follows the next angle in the `windows` array. During steady travel a brake badge inside the rim predicts the stopping angle if Enter is pressed on the next input. It becomes a mint check within the target, allowing a small margin. The forecast accounts for one more step of travel and integrates the viscous brake with a torque cap at high speeds. If you change the mass, collision box, travel limits or motor parameters, update the estimates in `millStop`. The timing and position estimates drive the instructions and badge only. The rule reads the measured rotation and angular speed of the wheel every tick. With the brake engaged, the firefly must stay within 0.245 rad of the target at an absolute speed of at most 0.065 rad/s for 22 consecutive samples. The moving spark shows that hold. Every completed transfer lights a lamp and earns ten points. A miss can be recovered until dawn.
 
 ## Replays to inspect
 
@@ -33,6 +33,8 @@ The turquoise bracket follows the next angle in the `windows` array. The arrival
 ./auteur layout projects/willow-mill --case light --at 121
 ~~~
 
-The trace reports each rule sample on the picture after the input. The test recomputes the angle from the previous picture's wheel quaternion at each of the 66 qualifying samples. It also checks button overlap, clipping, coverage of the rotor center and stray contacts.
+The trace reports each rule sample on the picture after the input. The test recomputes the angle from the previous picture's wheel quaternion at each of the 66 qualifying samples. For all three brakes it compares the requested marker position with the actual settled angle. It also checks button overlap, clipping, coverage of the rotor center and stray contacts.
+
+When tuning the hinge, adjust the axle parameters at the top of [make.py](make.py) and regenerate. These set both the physical box and the prediction inputs. In a hand-edited project, changing the motor alone will invalidate the estimate. Rerun the three stopping checks after any change.
 
 The lantern mounts and radial guide are handbuilt for the three angles and this bracket width. Update the geometry along with the rule when moving a target or changing its tolerance. The game has no dependency on generated art services or a running model.

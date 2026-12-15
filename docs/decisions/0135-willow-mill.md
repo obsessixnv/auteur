@@ -5,3 +5,7 @@ Provisional, chosen unattended. Give both players a task with a measurable physi
 A water pulse commands a torque-limited hinge. The other player brakes. Count a catch only while holding the brake within the target angle at low measured speed for the full dwell. Use the actual rotor orientation and rate even if a prompt predicted success. Keep lit lamps while the players correct a missed approach. The game has a time limit and a local restart. The motor stands in for water pressure. The stream mesh illustrates the pilot’s input.
 
 Keep a one-tick-short case, a timed loss, its recovery and each player acting alone. Cross-check the rule's qualifying samples against the previous recorded body pose and check the prompts against the rotor. Controls and reproduction instructions are in [Willow Mill](../../games/mill/README.md).
+
+## Forecast a stop before a player brakes
+
+Provisional. Show the brake key as soon as the wheel appears. Use a second, smaller marker on the inner rim while coasting or turning steadily. Integrate the box inertia against the motor’s torque limit and linear damping, allowing one tick before the press can take effect. Keep the badge upright. Hide it while braking or reversing the jet. Generate the forecast constants from the same parameters as the axle. A green check is a prediction for pressing now. Only the measured hold completes a transfer. Recheck the estimate if tuning the motor.
