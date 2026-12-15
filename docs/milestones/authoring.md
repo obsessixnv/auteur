@@ -439,3 +439,9 @@ The seventh fresh Claude session was explicitly asked to walk manually. Earlier 
 ### What the player could see between two requests
 
 The eighth participant scored 158 and could explain one early strike. The [observation trace](../../authoring/AGENT.md#find-a-message-the-player-missed) located two deductions. The game judged silence at 3,223 during a wait from 3,060 to 3,240. The next press arrived two ticks early. The second deduction occurred at 3,313 during a wait from 3,301 to 3,331. Neither judgment picture was shown. The reimport reproduced all 3,889 states. Six selected renders included the four surrounding observations and both judgments. The four shown PNGs matched the archived pictures byte for byte. The automated test covered a changed input, a corrupted observation list, a changed PNG, the supplied approach and post-play ticks.
+
+### A check the next agent will run
+
+A case may [require a tool with a reason](../extension-tools.md#make-a-tool-part-of-a-recordings-verdict). On a generated Slipstream copy, photo and rush required motor.sounds for separate reasons. A rehearsal with no optional tools failed both routes for the late wind. Each still scored 101 with zero changed states. The reports located pictures 325 and 154. The unbound pointer case passed. Restoring the original rule passed again. A filtered batch named the required case it skipped.
+
+Two smaller checks verified the same binding on different replay durations through the project server, rejected missing tools and detected changed thresholds in a baseline comparison. An alternate movement recording correctly measured a stationary crate. The authored case still moved it by −4. All four targeted tests passed on Linux engine `ea32baf92c57`.

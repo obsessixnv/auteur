@@ -79,7 +79,7 @@ def _batch(game, cases, jobs, baseline, pair):
                 seconds=round(time.monotonic()-started,2), source=fingerprint(files),
                 baseline=baseline, previous=fingerprint(original[1]) if original else None,
                 changed_files=evidence.differences(original[1],files) if original else [],
-                reports=reports)
+                untested=[key for key in game.required if key not in keys],reports=reports)
 
 
 def qualify(game, candidate, cases):

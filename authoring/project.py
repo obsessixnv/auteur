@@ -100,6 +100,23 @@ class Project:
             require(path.resolve().is_relative_to(self.root) and "<reference path=" not in path.read_text(),
                     f"Declare dependencies in extension.json instead of external references in {path}")
 
+        # Resolve explicit case requirements up front. A disabled extension
+        # must never silently turn a failed recording green.
+        self.required = {}
+        if any("checks" in case for case in self.cases.values()):
+            from .toolkit import catalog
+            tools = catalog(self)
+            for key,case in self.cases.items():
+                checks = case.get("checks",{})
+                require(isinstance(checks,dict) and len(checks)<=8,
+                        f"Use up to eight tool names with reasons in {key}")
+                for tool,reason in checks.items():
+                    require(tool in tools,f"Unknown required tool {tool} in {key}")
+                    require(isinstance(reason,str) and reason.strip() and len(reason)<=320,
+                            f"Give {tool} a reason in {key} (1–320 characters)")
+                if checks:
+                    self.required[key] = {tool:tools[tool] for tool in checks}
+
     @property
     def first(self):
         return next(iter(self.worlds))

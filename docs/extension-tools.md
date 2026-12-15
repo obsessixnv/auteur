@@ -164,3 +164,27 @@ The CLI and project MCP return one selected picture, a count of events and the f
 Read `history` for the first 24 rows of entries, named status and metric changes, sound onsets, subtitles and dialogue including replies. Check `truncated` before drawing conclusions. A baseline adds its own `previous_history` even if both versions won. Each history covers the whole recorded stage, including events after the selected picture. The legend connects part names to the game values behind them. By default the selection is the last picture in this stage. With a saved version the query reads the same fields on both traces and locates the first difference for each field, sound name sequence and displayed dialogue. A missing stage visit on one side appears as a gap. Both takes must visit the stage at least once and have identical input files and tick counts. This comparison does not listen to the waveform or check image pixels.
 
 Only the CLI writes files. Open the exported HTML offline, scrub through visits, jump to events and switch versions. The size limit is 8 MiB of embedded observations. Choose a smaller case if necessary.
+
+## Make a tool part of a recording's verdict
+
+Use this when an edit can break gameplay without changing the ending. In a newly generated [Slipstream](../games/deck/README.md) project, add this field to the existing `cases.photo` object in `auteur.json`.
+
+```json
+{
+  "checks": {
+    "motor.sounds": "Keep the wind on the same turn that awards the Tow bonus."
+  }
+}
+```
+
+Add the same tool to `cases.rush` to test a faster route. Give each binding its own reason. Each case can name up to eight enabled tools, each with a reason of 1–320 characters. The checks run on the **selected case**, even when a tool has another default recording. You can still call the tool separately with any case.
+
+```sh
+./game inspect
+./game check --case photo
+./game batch --cases rush
+```
+
+In a result, `required` lists the tool, reason, measurements and verdict. A failed measurement fails that case even when its outcome and score are unchanged. Rehearsals show the requirements under each case's `before` and `after`. The top-level `checks` list in a rehearsal is reserved for extra tools requested with `--checks`. In a filtered batch or rehearsal, `untested` lists other cases with requirements. A passing subset says nothing about those cases.
+
+Save a reference **after** attaching checks. Comparing against a reference with a different case, input or required tool definition fails. Keep the older definition and recording available when introducing a new set of expectations. Each required tool uses the case's trace. Movement checks incur their usual endpoint replay cost. Package verification reports `source_passed` separately from divergence in the relocated executable.

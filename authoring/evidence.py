@@ -65,6 +65,7 @@ def frames(stream, timeline, start=0):
 def replay(game, key, work, details=False, *, inputs=None):
     spec = game.cases[key]
     ticks = spec["ticks"]
+    details = details or key in game.required
     stage = spec.get("stage")
     hashes = work/"states"
     trace = work/"trace"
@@ -113,8 +114,13 @@ def replay(game, key, work, details=False, *, inputs=None):
     missing = [s for s in spec.get("require",[]) if not any(s in line for line in log.splitlines())]
     result = dict(case=key, passed=verdict==expect and not missing, result=verdict,
                   score=int(terminal[1]) if terminal else None, missing=missing,
-                  ticks=ticks, hash=states[-1], events=events(log), peaks=peak,
-                  seconds=round(time.monotonic()-started,2))
+                  ticks=ticks, hash=states[-1], events=events(log), peaks=peak)
+    if key in game.required:
+        from .toolkit import required_checks
+        with trace.open() as stream:
+            result["required"] = required_checks(game,key,stream,inputs)
+        result["passed"] = result["passed"] and all(r["passed"] for r in result["required"])
+    result["seconds"] = round(time.monotonic()-started,2)
     return result, states, emitted
 
 
@@ -143,6 +149,8 @@ def shared_case(old, files, game, key, baseline):
     spec = old.cases[key]
     require(spec == game.cases[key] and digest(game.local(spec["inputs"])) == files[spec["inputs"]],
             f"Case or input changed since {baseline}. Restore the take or choose a shared case.")
+    require(old.required.get(key)==game.required.get(key),
+            f"Required tool definition changed for {key} since {baseline}")
     return spec
 
 

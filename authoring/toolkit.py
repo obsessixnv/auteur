@@ -125,14 +125,25 @@ def prepare(index,key,spec):
     return data
 
 
-def displacement(game,case,ends,checks,cues):
+def required_checks(game,case,stream,inputs):
+    """Use this replay, even when the tool defaults to a different case."""
+    index = Index(game)
+    reports = []
+    for key,spec in game.required[case].items():
+        data = prepare(index,key,spec)
+        result = measure(game,case,spec,data,stream,inputs)
+        reports.append(dict(tool=key,reason=game.cases[case]["checks"][key],**result))
+    return reports
+
+
+def displacement(game,case,ends,checks,cues,inputs):
     # A fresh spatial snapshot includes static bodies, even if they did not move.
     # Read each endpoint once for all checks. Never infer a pose after removal.
     files = inventory(game.root)
     for role,row in ends.items():
         tick = row["tick"]
         expected = {tick:(row["level"],row["local"],row["hash"],row["view"])}
-        frame, = verified_samples(game,case,tick,tick,files,expected,cues)
+        frame, = verified_samples(game,case,tick,tick,files,expected,cues,inputs)
         poses = {int(key):xyz for key,*xyz in frame["updates"]}
         for result in checks:
             check = result["check"]
@@ -145,7 +156,7 @@ def displacement(game,case,ends,checks,cues):
                     result["observed"]=result["destination"]-result["origin"]
 
 
-def measure(game,case,spec,data,stream):
+def measure(game,case,spec,data,stream,inputs=None):
     stage = spec.get("stage")
     previous = None
     timeline = timeline_cues(game,game.cases[case])
@@ -202,7 +213,7 @@ def measure(game,case,spec,data,stream):
                         result["pictures"]=[row["tick"]]
         previous = row
     if ends:
-        displacement(game,case,ends,movements,timeline)
+        displacement(game,case,ends,movements,timeline,inputs)
     for result in data:
         check, v = result["check"],result["observed"]
         if "on_increase" in check:

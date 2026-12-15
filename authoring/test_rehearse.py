@@ -112,6 +112,61 @@ class Rehearsal(unittest.TestCase):
         config["cases"]["short"]=dict(config["cases"]["smoke"],ticks=2)
         write_json(self.game/"auteur.json",config)
 
+    def test_requirements_follow_the_recording(self):
+        self.add_checks()
+        manifest = self.game/"auteur.json"
+        data = read(manifest)
+        for key in ("smoke","short"):
+            data["cases"][key]["checks"]={"score.visible":"Show the flag during "+key}
+        write_json(manifest,data)
+        original = self.files()
+        proposal = self.propose(dict(self.edit,after='w.button("flag","OK",{x:5,y:5,width:90,height:30});'))
+        with patch.object(evidence,"replay",wraps=evidence.replay) as runs:
+            result = rehearse(Project(self.game),proposal,jobs=1)
+        self.assertEqual(len(runs.call_args_list),4)
+        self.assertTrue(result["passed"])
+        self.assertEqual(result["checks"],[])
+        self.assertEqual(result["untested"],[])
+        for route in result["cases"]:
+            self.assertEqual(route["verdict"],"repaired")
+            self.assertEqual(route["before"]["result"],"unfinished")
+            before, = route["before"]["required"]
+            after, = route["after"]["required"]
+            self.assertEqual(before["tool"],"score.visible")
+            self.assertEqual(before["reason"],"Show the flag during "+route["case"])
+            self.assertFalse(before["passed"])
+            self.assertTrue(after["passed"])
+            self.assertEqual(after["checks"][0]["observed"],data["cases"][route["case"]]["ticks"])
+        req=dict(id=1,method="tools/call",params=dict(name="rehearse",arguments=dict(
+                 proposal=proposal,cases="short",jobs=1)))
+        response = self.call("mcp",stdin=json.dumps(req)+"\n")["result"]
+        partial = json.loads(response["content"][0]["text"])
+        self.assertEqual(partial["untested"],["smoke"])
+        self.assertEqual(partial["cases"],result["cases"][1:])
+        self.assertEqual(self.files(),original)
+
+    def test_invalid_or_changed_requirements(self):
+        from .project import save
+        from .trials import batch
+        self.add_checks()
+        manifest = self.game/"auteur.json"
+        data = read(manifest)
+        for checks in [[],{"score.typo":"Display"}, {"score.visible":None},{"score.visible":" "},
+                       {"score.visible":"x"*321}]:
+            data["cases"]["smoke"]["checks"]=checks
+            write_json(manifest,data)
+            with self.assertRaises(ValueError):
+                Project(self.game)
+        data["cases"]["smoke"]["checks"]={"score.visible":"Show the flag"}
+        write_json(manifest,data)
+        save(Project(self.game),"clean")
+        path = self.game/"extensions/score/extension.json"
+        ext = read(path)
+        ext["tools"]["visible"]["checks"][0]["min"]=0
+        write_json(path,ext)
+        with self.assertRaisesRegex(ValueError,"Required tool definition changed"):
+            batch(Project(self.game),"smoke",baseline="clean")
+
     def test_share_only_matching_private_replays(self):
         self.add_checks()
         original = self.files()

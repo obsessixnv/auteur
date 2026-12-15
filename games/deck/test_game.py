@@ -66,6 +66,65 @@ class Slipstream(unittest.TestCase):
             self.assertEqual((wind["samples"],wind["observed"],wind["pictures"]),(1,0,[picture]))
         self.assertFalse(self.cli("tool","motor.photo",status=1)["passed"])
 
+    def test_required_sound_checks(self):
+        manifest=self.root/"auteur.json"
+        game=json.loads(manifest.read_text())
+        reasons={"photo":"Keep the wind on the Tow bonus.",
+                 "rush":"Keep the same cue even when the cards come quickly."}
+        for case,reason in reasons.items():
+            game["cases"][case]["checks"]={"motor.sounds":reason}
+        manifest.write_text(json.dumps(game,indent=2)+"\n")
+
+        inspected=self.cli("inspect")["cases"]
+        for case,reason in reasons.items():
+            self.assertEqual(inspected[case]["checks"],{"motor.sounds":reason})
+
+        def verify(row,picture=None):
+            self.assertEqual((row["result"],row["score"]),("won",101))
+            self.assertEqual(row["passed"],picture is None)
+            required,=row["required"]
+            self.assertEqual(required["tool"],"motor.sounds")
+            self.assertEqual(required["reason"],reasons[row["case"]])
+            self.assertEqual(required["passed"],row["passed"])
+            wind,chime=required["checks"]
+            self.assertTrue(chime["passed"])
+            self.assertEqual(wind["passed"],row["passed"])
+            self.assertEqual(wind["pictures"],[] if picture is None else [picture])
+
+        partial=self.cli("batch","--cases","rush","--jobs","1")
+        self.assertEqual(partial["untested"],["photo"])
+        clean,=partial["reports"]
+        verify(clean)
+
+        path=self.root/"extensions/motor/motor.ts"
+        original=path.read_text()
+        proposal=self.root.parent/"edit.json"
+        proposal.write_text(json.dumps(dict(source=partial["source"],edits=[dict(
+            file="extensions/motor/motor.ts",before='slip?"whoosh"',after='w.value("drafted")?"whoosh"')])))
+        preview=self.cli("rehearse",proposal,"--cases","photo,rush","--jobs","1",status=1)
+        self.assertEqual(preview["failed"],["photo","rush"])
+        self.assertEqual(preview["checks"],[])
+        for route,picture in zip(preview["cases"],(325,154),strict=True):
+            self.assertEqual(route["verdict"],"regressed")
+            self.assertEqual(route["different_states"],0)
+            verify(dict(route["after"],case=route["case"]),picture)
+        self.assertEqual(path.read_text(),original)
+        path.write_text(original.replace('slip?"whoosh"', 'w.value("drafted")?"whoosh"'))
+        late=self.cli("check","--case","rush",status=1)
+        verify(late,154)
+        self.assertEqual(late["hash"],clean["hash"])
+
+        # The pointer take repeats photo's moves, with no required sound check.
+        batch=self.cli("batch","--cases","photo,rush,pointer","--jobs","1",status=1)
+        self.assertEqual(batch["untested"],[])
+        self.assertCountEqual(batch["failed"],["photo","rush"])
+        rows={r["case"]:r for r in batch["reports"]}
+        verify(rows["photo"],325)
+        verify(rows["rush"],154)
+        self.assertTrue(rows["pointer"]["passed"])
+        path.write_text(original)
+        verify(self.cli("check","--case","photo"))
+
     def test_nitro(self):
         self.cli("save","launch")
         name="extensions/motor/motor.ts"

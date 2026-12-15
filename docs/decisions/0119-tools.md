@@ -25,3 +25,11 @@ Provisional, chosen unattended. A score and a sound cue can both be right when a
 ## Tie a cue to the event that earns it
 
 Provisional, chosen unattended. A count can pass when a cue is one turn late. With `on_increase` require one matching event on every picture where the named value rose. Require at least one increase. Count a jump as one picture. Compare adjacent values only inside a single visit to avoid treating a reset as a reward. Report the first eight misses. Keep independent count checks for unwanted extra cues. A game with several reasons to play a sound can check one reason without forbidding the others.
+
+## Keep a check attached to the recording that needs it
+
+Provisional, chosen unattended. In the [repair trials](../milestones/repair-pilots.md), two faulty edits passed every ordinary outcome check. Agents with access to optional tools proposed changes without querying them. Give an author the option to bind an existing tool to a case with a reason. No trial result or choice becomes a requirement automatically.
+
+The case selects the input. The tool supplies the existing stage selector, visit and measurements. Resolve each named tool when opening the project. Reject missing or disabled tools and empty reasons. Compare the definition as well as the case and input against a saved baseline. Changing the acceptance criteria requires a new reference for the affected comparison. Preserve the outcome, score and hash alongside failed measurements.
+
+Use one detailed trace for the outcome and required checks on each side. Reading it again for another tool avoids simulating another run. Body displacement still needs spatial endpoints. These must use the same engine and inputs as the trial, including an alternate input log. Rehearsal includes case results regardless of the optional tools requested. A filtered batch identifies required cases it omitted. Report a source check failure separately from any standalone state divergence.

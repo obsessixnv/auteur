@@ -382,6 +382,22 @@ rule("hud", w => {const warning = "BELL DROPPED";});
         only=run("last",1)[1]
         self.assertEqual((only["pictures"],only["observed"],only["passed"]),([60],None,False))
         self.assertEqual(run(4,1)[0]["samples"],0)
+        # Required movement checks must follow an alternative input file.
+        from .evidence import replay
+        manifest = self.game/"auteur.json"
+        original = read(manifest)
+        spec["visit"]=1
+        write_json(path,config)
+        bound = read(manifest)
+        bound["cases"]["smoke"]["checks"]={"attempt.motion":"The crate should move to the left."}
+        write_json(manifest,bound)
+        self.assertTrue(json.loads(self.run_cli("check"))["required"][0]["passed"])
+        empty = self.game.parent/"idle.log"
+        empty.write_text("")
+        trial,_,_ = replay(Project(self.game),"smoke",self.game.parent,inputs=empty)
+        self.assertFalse(trial["passed"])
+        self.assertEqual(trial["required"][0]["checks"][0]["observed"],0)
+        write_json(manifest,original)
         del spec["visit"]
         write_json(path,config)
         self.run_cli("tools",status=2)

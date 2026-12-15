@@ -58,7 +58,8 @@ def test_case(game, binary, case, work, resume):
                     first=divergence(expected[:anchor+1],prefix) or divergence(expected[anchor:],remaining))
     return dict(case=case,passed=report["passed"] and first is None and (not save or save["first"] is None),
                 input_sha256=digest(inputs),result=report["result"],score=report["score"],
-                states=len(actual),first=first,resume=save)
+                states=len(actual),first=first,resume=save,source_passed=report["passed"],
+                required=report.get("required",[]))
 
 
 def verify(game, runner, cases=None, resume=False):

@@ -14,6 +14,8 @@ Alongside source code and assets, Auteur treats **playable examples of intended 
 
 For example, a character might hesitate before jumping to give a second player time to react. The designer could protect that reaction window with a timing check while leaving the animator free to replace the entire jump. A new teammate or agent could replay the original scene and run the check without needing the conversation that led to it.
 
+In [Slipstream](games/deck/README.md), for example, the wind should play on the turn a car earns a Tow bonus. Playing it one turn late leaves the score unchanged. The author can [attach that timing check](docs/extension-tools.md#make-a-tool-part-of-a-recordings-verdict) and the reason for it to each race recording. A new agent running the usual tests gets the exact pictures where the wind was missing.
+
 ## How the engine works
 
 | Component | Responsibility |
@@ -48,6 +50,7 @@ The [project guide](authoring/AGENT.md) describes the commands available locally
 ### Playable history
 
 - **Take control inside a replay.** Use `takeover` to choose a player and starting frame. Resume a few seconds before a mistake, hand one player’s controls to a human and let the other follow the recording. Keep the alternative run alongside the original.
+- **[Test with a fresh agent](authoring/AGENT.md#watch-a-fresh-player).** Give a separate client the screen and controls. Start from the opening or hand over one role at a recorded moment. Compare an event with the pictures the player actually received, including changes between two requests.
 - **Test a suspected cause.** The `probe` command finds brief releases and repeats the recording with one button held through one gap. Each trial reports the first affected state and final outcome. A broader search over partner inputs and movement is planned.
 - **[Test from a player’s point of view](docs/decisions/0127-playtest.md).** Give an agent a goal and a screen. It can click, tap a key, hold several keys together or wait. Turn its playthrough into a regression test and try the same objective with a fresh agent after an edit. Each step returns one rendered picture. The screen-only player gets no internal state or audio.
 

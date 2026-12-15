@@ -66,7 +66,7 @@ def case_summary(row):
     if "error" in row:
         return dict(case=row["case"], verdict="error", error=row["error"])
     def brief(side):
-        return {k:row[side][k] for k in ("passed","result","score","missing")}
+        return {k:row[side][k] for k in ("passed","result","score","missing","required") if k in row[side]}
     report = dict(case=row["case"], verdict=verdict(row["before"],row["after"]),
                   before=brief("before"),after=brief("after"),input_sha256=row["input_sha256"],
                   first=row["first"], different_states=row["different_states"],
@@ -162,7 +162,7 @@ def rehearse(game, proposal, cases="*", checks=None, jobs=2, out=None):
         tests = [reports[k] if k in reports else check_summary(original,candidate,k) for k in tools]
         failures = [r.get("check",r["case"]) for r in routes+tests if r["verdict"] not in ("stable","repaired")]
         result = dict(passed=not failures, failed=failures, engine=engine, source=batch["previous"],
-                      candidate=batch["source"], changed_files=batch["changed_files"], cases=routes, checks=tests)
+                      untested=batch["untested"],candidate=batch["source"], changed_files=batch["changed_files"], cases=routes, checks=tests)
         require(inventory(game.root)==files==inventory(original.root) and
                 fingerprint(inventory(path))==batch["source"] and digest(game.engine)==engine==batch["engine"],
                 "Source or engine changed during rehearsal")

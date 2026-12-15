@@ -38,17 +38,17 @@ def window(game,case,at,radius,files):
     return dict(case=case,at=at,stage=stage,stamp=stamp,frames=samples)
 
 
-def verified_samples(game,case,first,end,files,expected,cues):
+def verified_samples(game,case,first,end,files,expected,cues,inputs=None):
     """Replay a bounded spatial span against already verified campaign observations."""
     spec=game.cases[case]
     require(0<=first<=end<=spec["ticks"] and end-first<=240,"Invalid spatial span")
     with tempfile.TemporaryDirectory() as work:
         tmp=Path(work)
         copy_source(game.root,tmp/"game")
-        copy=Project(tmp/"game")
+        copy=Project(tmp/"game",engine=game.engine)
         require(inventory(copy.root)==files,"Source changed before spatial run")
         start=spec.get("stage")
-        args=["--inputs",copy.local(spec["inputs"]),"--from",str(first),"--ticks",str(end-first),
+        args=["--inputs",inputs if inputs is not None else copy.local(spec["inputs"]),"--from",str(first),"--ticks",str(end-first),
               "--details","spatial","--hashes",tmp/"states","--trace",tmp/"frames"]
         if start:
             args.extend(["--levels",copy.local(start+".levels")])
