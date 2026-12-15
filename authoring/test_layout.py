@@ -54,6 +54,36 @@ class Layout(unittest.TestCase):
         self.assertNotIn("Private",str(fields))
         self.assertNotIn("∑",str(fields))
 
+    def test_compare_controls(self):
+        save(self.project,"before")
+        same=self.cli("compare","before","--case","smoke")
+        self.assertTrue(same["layout_checked"])
+        self.assertNotIn("layout",same["first_presentation"])
+        self.rule.write_text(self.rule.read_text().replace("Paid","Booked").replace("x:78","x:w.tick>=5?92:78"))
+        report=self.cli("compare","before","--case","smoke")
+        delta=report["first_presentation"]["layout"]
+        self.assertEqual(delta["picture"],6)
+        self.assertEqual(delta["before"]["price"]["caption"],"Paid")
+        self.assertEqual(delta["after"]["price"]["caption"],"Booked")
+        self.assertEqual(delta["before"]["user"]["bounds"][0],78)
+        self.assertEqual(delta["after"]["user"]["bounds"][0],92)
+        self.assertIsNone(delta["after"]["user"]["caption"])
+        self.assertNotIn("Private",str(delta))
+        self.assertNotIn("∑",str(delta))
+        req=dict(jsonrpc="2.0",id=3,method="tools/call",
+                 params=dict(name="compare",arguments=dict(case="smoke",baseline="before")))
+        reply=self.cli("mcp",stdin=json.dumps(req)+"\n")
+        self.assertEqual(json.loads(reply["result"]["content"][0]["text"])["first_presentation"]["layout"],delta)
+
+    def test_compare_missing_controls(self):
+        save(self.project,"before")
+        self.rule.write_text(self.rule.read_text().replace('w.tick>=2','w.tick>=4'))
+        delta=self.cli("compare","before","--case","smoke")["first_presentation"]["layout"]
+        self.assertEqual(delta["picture"],3)
+        self.assertEqual(delta["before"]["badge"]["caption"],"!")
+        self.assertIsNone(delta["after"]["badge"])
+        self.assertFalse(delta["truncated"])
+
     def test_intervals(self):
         save(self.project,"before")
         self.rule.write_text(self.rule.read_text().replace("Pay £2","OK"))

@@ -77,6 +77,8 @@ Use `./game branches` or project MCP `branches` to count accepted replies by sou
 
 Run `./game experiment ../variant` and edit the new project. It includes a saved version called base and starts with no checkpoint. From the variant run `./game batch --baseline base --jobs 2`. Restrict it with `--cases 'solo,lift-*-slip'` or omit the baseline for checks only. Each pattern must match. Reports retain both outcomes, presentation changes and the first changed state. A batch exits with status 1 if any candidate misses its expectation. Errors such as changed inputs invalidate comparison. Use `--jobs 1` for timing work.
 
+With `./game compare base --case win`, inspect `first_presentation.layout` for the first changed control. Up to eight changed IDs have before and after records on that picture. A missing control has a null record. Check captions, bounds, player assignments and clipping. Text field contents and prompts are omitted. An older engine can return `layout_checked: false`. Use `./game layout` for a longer interval or a point on screen.
+
 ## Watch a comparison
 
 Use `./game review base ../review-cut --case win --at 208 --radius 60` on a machine with graphics support. Choose an output folder outside the project. This renders the same inclusive window twice from the start of the take. The output keeps original frames, stereo WAVs, state hashes and review.json. If ffmpeg is installed, open comparison.mp4. The saved version is on the left and the candidate on the right. Select the Before or After stereo track in your player. The default is After. The reported first difference applies to the selected window only.

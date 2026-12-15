@@ -62,7 +62,7 @@ def frames(stream, timeline, start=0):
         yield d
 
 
-def replay(game, key, work, details=False, *, inputs=None, mix=None):
+def replay(game, key, work, details=False, *, inputs=None, mix=None, layout=False):
     spec = game.cases[key]
     ticks = spec["ticks"]
     details = details or key in game.required
@@ -80,11 +80,17 @@ def replay(game, key, work, details=False, *, inputs=None, mix=None):
     mode="interface"
     if details and any(fields[0]=="dialogue" for _,fields in lines(game.local((stage or "game")+".levels"))):
         mode="story"
+    if layout:
+        mode="layout"
     try:
-        log = run(["--details",mode] if details else [])
+        log = run(["--details",mode] if details or layout else [])
     except subprocess.CalledProcessError as e:
         # A saved project may deliberately pin the previous engine binary.
-        if not details:
+        if layout and re.fullmatch(r"eng: (?:unknown option --details|use --details [a-z, ]+ with --trace)",
+                                   exc_message := e.stderr.strip()) and "layout" not in exc_message:
+            # Replay in the caller's original mode on engines without control rectangles.
+            return replay(game,key,work,details,inputs=inputs,mix=mix)
+        if not details or layout:
             raise
         if mode=="story" and e.stderr.strip() in ("eng: use --details full or interface with --trace",
                                                   "eng: use --details full, interface or spatial with --trace"):
@@ -150,7 +156,8 @@ def shared_case(old, files, game, key, baseline):
     require(key in old.cases, f"Case {key} missing in {baseline}")
     spec = old.cases[key]
     require(spec == game.cases[key] and digest(game.local(spec["inputs"])) == files[spec["inputs"]],
-            f"Case or input changed since {baseline}. Restore the take or choose a shared case.")
+            f"Case or input changed since {baseline} for {key} ({spec['inputs']}). "
+            f"Restore the take or choose a shared case. Test the changed recording with ./game check --case {key}.")
     require(old.required.get(key)==game.required.get(key),
             f"Required tool definition changed for {key} since {baseline}")
     return spec
@@ -176,11 +183,11 @@ def pair(old, candidate, key, *, observe=None):
     spec = candidate.cases[key]
     with tempfile.TemporaryDirectory() as temp:
         tmp = Path(temp)
-        a, ha, ca = replay(old, key, tmp, details=observe is not None)
+        a, ha, ca = replay(old, key, tmp, details=observe is not None, layout=True)
         # Keep each side's trace long enough to show the first changed values.
         (tmp/"trace").rename(tmp/"before")
         (tmp/"states").unlink()
-        b, hb, cb = replay(candidate, key, tmp, details=observe is not None)
+        b, hb, cb = replay(candidate, key, tmp, details=observe is not None, layout=True)
         changed = [i for i,(l,r) in enumerate(zip(ha,hb,strict=True)) if l!=r]
         delta = {}
         preceding = None
@@ -204,12 +211,21 @@ def pair(old, candidate, key, *, observe=None):
             columns = next(left).rstrip().split("\t")
             require(columns==next(right).rstrip().split("\t"),"Incompatible trace headers")
             fields = {k:columns.index(k) for k in ("view","subtitle","sounds","dialogue","selected","event")}
+            layout=columns.index("layout") if "layout" in columns else None
             level=columns.index("level")
             compare_text=bool(original or revised)
             for picture,(x,y) in enumerate(zip(left,right,strict=True)):
                 if x==y and not compare_text:
                     continue
-                xs, ys = x.split("\t"), y.split("\t")
+                xs, ys = x.rstrip("\r\n").split("\t"), y.rstrip("\r\n").split("\t")
+                if layout is not None and "layout" not in first_presentation and xs[layout]!=ys[layout]:
+                    from .layout import controls
+                    before,after = (controls(dict(zip(columns,row,strict=True))) for row in (xs,ys))
+                    names = differences(before,after)
+                    def select(items):
+                        return {name:items.get(name) for name in names[:8]}
+                    first_presentation["layout"]=dict(picture=picture,before=select(before),
+                                                      after=select(after),truncated=len(names)>8)
                 if compare_text:
                     before=original.get((xs[level],xs[fields["dialogue"]]))
                     after=revised.get((ys[level],ys[fields["dialogue"]]))
@@ -235,7 +251,7 @@ def pair(old, candidate, key, *, observe=None):
         report = dict(case=key, first=changed[0] if changed else None,
                     last=changed[-1] if changed else None, different_states=len(changed),
                     preceding_input=preceding, first_values=delta, before=a, after=b,
-                    first_presentation=first_presentation,
+                    first_presentation=first_presentation,layout_checked=layout is not None,
                     cues_before=unmatched(ca,cb), cues_after=unmatched(cb,ca))
         # A rehearsal can test these private traces before this pair expires.
         if observe is not None:

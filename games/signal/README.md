@@ -19,6 +19,10 @@ cd projects/firefly
 
 **Down** backs up. If you enter the wrong branch, reverse to the fork while your partner sets the new route. A light delivered at the wrong stop ends the attempt after a three-second grace period. Press **R** during play or that countdown to restart. Each delivery earns ten points.
 
+## Change the order
+
+[Alternate the two stations](EDIT.md). Watch the instruction change after delivery two, find the old recording’s incorrect turn, then repair the switch operator’s inputs while keeping the driver’s exact timing.
+
 ## Inspect the moving parts
 
 The generator calls `auteur new --template empty` and `auteur extend`. It writes original miniature models, enamel textures and PCM cues inside the generated project. The scripts need no downloaded assets.

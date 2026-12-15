@@ -35,3 +35,9 @@ Share an extra trace between required screen checks on one case. A separate trac
 ## Revisit a comment after an edit
 
 Ordinary `notes` verification refuses a changed project. With explicit `--against LABEL`, bind an unlabelled layout note to a saved version and verify it there before replaying the current game. Require the same engine, case, input bytes and check definitions. A different recording called `visitor` is a common trap. Never silently search for a similar caption or another control at the old coordinates. Compare neighboring captions, the clicked pixel and the current issuer. Return changed stage and local time explicitly. Do not copy earlier observation times into the revised control.
+
+## Find a change between revisions
+
+Provisional, chosen unattended. During a paired replay request the native layout trace on both revisions. Find the first change in the control records independently of the first changed state, scalar, dialogue or sound. Decode only that picture. Show at most eight differing controls ordered by name. A null record denotes an absent control. A null caption on a field protects its contents. Use `layout` to investigate more differences on either revision.
+
+An engine that rejects the layout mode can still compare the ordinary traces. Mark whether layouts were checked and propagate run failures. Keep identical input and case requirements in force. If a changed recording prevents comparison, identify the affected take and show how to check it separately.
