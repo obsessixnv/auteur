@@ -83,3 +83,9 @@ An exit resets local time, including a retry of the current level. A checkpoint 
 ## Take every local seat
 
 Provisional, chosen unattended. A pair of players may want to rehearse the same room from a recorded start. With `takeover --player all`, run the recorded approach up to the handoff picture and use live controls for every seat from there. A numbered takeover still keeps the other seats recorded. An ordinary demo continues to use its original recording. Share the existing recording path and leave regular progress alone.
+
+## Keep a keyboard visit as a regression case
+
+Provisional, chosen unattended. A player can send a native recording after closing the game. Use its recorded duration even if the player stopped pressing keys long before the final score. A resumed window or a takeover supplies an absolute input history from zero. Do not splice a second prefix onto that history. A level-only take needs an explicit stage.
+
+Add the take to an independent project with a new case and a saved baseline. Leave the original project and progress alone. Strip path-bearing comments from the new case. Reject commands after the recorded interval, duplicate headers, unbounded durations and malformed native controls. Repeat the simulation with the final case definition and require identical ordered state hashes, outcome and score. Record how many states were checked against supplied evidence. A plain log supplies none. A final hash checks one. A complete list checks every state starting at zero. Neither proves authorship. An explicit gameplay expectation can fail while the recording still reproduces correctly. Keep that failure editable.

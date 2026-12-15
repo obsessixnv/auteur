@@ -139,9 +139,27 @@ Supply the exact reel used to write the note. With `--context`, either this comm
 
 ## Take a player's controls
 
-`./game takeover --case lift-00-slip --at 700 --player 1 --record takes/rescue.log` replays the prefix, opens at picture 700 and lets you control the selected player from input tick 700 onward. The other players follow the recording. Hold the controls you need as the window opens. Esc ends the new recording. Use `--for 240` to play exactly four seconds after the seek. This uses no checkpoint and refuses an existing output. Add a new case to test the saved take.
+`./game takeover --case lift-00-slip --at 700 --player 1 --record ../rescue.log` replays the prefix, opens at picture 700 and lets you control the selected player from input tick 700 onward. The other players follow the recording. Hold the controls you need as the window opens. Esc ends the new recording. Use `--for 240` to play exactly four seconds after the seek. This uses no checkpoint and refuses an existing output.
 
 Use `--player all` for two friends on a shared keyboard or a solo player who wants every control. For example, in a Clocktower gallery build, run `./game takeover --case hoist --at 3044 --player all --record ../roof.log`. Wait for the recorded approach to finish loading. The window opens at the chosen picture and all subsequent input is live.
+
+## Turn a window recording into a test
+
+Record outside the project. After closing the window, use the same source and engine to replay the entire visit in a new editable copy.
+
+```sh
+./game play --fresh --record ../session.log
+./game import-recording ../session.log ../with-visitor --case visitor
+cd ../with-visitor
+./game check --case visitor
+./game compare base --case visitor
+```
+
+The same import accepts a log from `takeover` or `jump --play`. Give `--stage NAME` for a take from an isolated level. A resumed campaign includes the input prefix through the save. Keep the whole file, including its duration header. The last key release can precede the ending by several seconds. The imported case omits comments and the local world path. Other source files copy unchanged, including any raw logs left inside the project.
+
+Read `matched_states` in the output or .auteur/recording.json. With just the log, the tool checks two replays here and reports zero states matched against external evidence. Pass `--final-hash` with the last 16 digits printed after `hash` to check the ending, or `--hashes FILE` with the native state list to check every tick including zero. A mismatch refuses the import. These files cannot establish who played or which source they used.
+
+The default expectation is the observed replay outcome. To preserve a bug, supply the intended result, for example `--expect won`. A different outcome leaves a failing case in the new project and exits 1. No previous case requirements are inherited. Use `import-playtest` for player MCP observations.
 
 ## Game-specific tools
 

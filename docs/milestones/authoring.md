@@ -893,3 +893,7 @@ Three [comparison comments](../decisions/0121-film-notes.md#trace-both-sides-of-
 The new Night Service release reproduced byte-identical native and source ZIPs. Its updated report verified all 75,615 source states again after extraction, alongside the 66,372 resumed states tested during packaging. The 35 stage-only runs remain outside the packaged campaign check.
 
 The [gesture example](../../games/mill/README.md#brake-with-a-synthetic-wrist-lift) generates three lifts without reading the recording. The native CLI check replayed all three variants from a fresh starter in 41.645 seconds. It observed zero changed ticks for the steady lift, four for the late lift and 32 for the dropout. Their first differences were absent, 3,391 and 3,419 respectively.
+
+### From the keyboard to a test case
+
+The [native recording import](../decisions/0127-playtest.md#keep-a-keyboard-visit-as-a-regression-case) reproduced a synthetic X11 Slipstream session resumed from tick 88. It won 101 at tick 282 and ended at 340. Both fresh headless runs matched each other on 341 states and the window's final hash `cfc24ba9e952769f`. An all-player Night Service takeover from tick 4,000 repeated all 4,041 states between runs and matched the window's ending `72e0d8fb8e3f079e`. Only the last hash came from each window. Four [workflow tests](../../authoring/test_recording.py) passed, including a changed intermediate state with the correct ending, invalid durations and an editable failed expectation.

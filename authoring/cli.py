@@ -432,6 +432,14 @@ def parser():
     trial.add_argument("--at",type=int,required=True,help="Tested start tick")
     trial.add_argument("--keep-checks",action="store_true",
                        help="Require a matching goal and preserve the parent case's events and tool checks")
+    window = command("import-recording","Replay a native --record log as a case in a new editable project")
+    window.add_argument("recording",type=Path)
+    window.add_argument("out",type=Path)
+    window.add_argument("--case",required=True)
+    window.add_argument("--stage",help="For a recording of one isolated level")
+    window.add_argument("--expect",help="Defaults to the observed replay outcome")
+    window.add_argument("--final-hash",help="Require the last state printed by the game")
+    window.add_argument("--hashes",type=Path,help="Require every recorded state, starting at zero")
     take = command("import-playtest","Verify a player recording and add it as a case in a new project")
     take.add_argument("recording",type=Path)
     take.add_argument("out",type=Path)
@@ -538,6 +546,12 @@ def execute(args):
         from .sweep import import_trial
         print(json.dumps(import_trial(game,args.recording,args.out,args.case,args.at,keep_checks=args.keep_checks),indent=2))
         return
+    if action=="import-recording":
+        from .recording import import_recording
+        report = import_recording(game,args.recording,args.out,args.case,stage=args.stage,expect=args.expect,
+                                  final_hash=args.final_hash,hashes=args.hashes)
+        print(json.dumps(report,indent=2))
+        return 0 if report["passed"] else 1
     if action=="import-playtest":
         from .player import import_playtest
         report = import_playtest(game,args.recording,args.out,args.case,args.expect,args.after)
