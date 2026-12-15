@@ -71,6 +71,22 @@ class WindowRecording(unittest.TestCase):
         case = Project(self.out).cases["visitor"]
         self.assertEqual((case["stage"],case["expect"]),("scene","won"))
 
+    def test_capture_can_retry_before_play_without_losing_partial_output(self):
+        # Both invocations must reach validation, including the corrected seat.
+        cmd = [ROOT/"auteur","takeover",self.game,"--case","smoke","--capture",self.out]
+        for seat, tick, reason in [("4","0","No keys bound"),("all","60","before the end")]:
+            result = subprocess.run([*cmd,"--player",seat,"--at",tick],
+                                    text=True,capture_output=True,timeout=10)
+            self.assertEqual(result.returncode,2)
+            self.assertIn(reason,result.stderr)
+            self.assertFalse(self.out.exists())
+        args = Namespace(capture=self.out,record=None,hashes=None)
+        with self.assertRaisesRegex(RuntimeError,"interrupted"):
+            with window_files(Project(self.game),args) as (log,_,_):
+                log.write_text("partial")
+                raise RuntimeError("interrupted")
+        self.assertEqual(log.read_text(),"partial")
+
     def test_capture_preserves_failed_visit(self):
         args = Namespace(capture=self.out,record=None,hashes=None)
         with self.assertRaisesRegex(ValueError,"Source or engine changed"):

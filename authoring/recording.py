@@ -1,7 +1,8 @@
 """Promote a native window recording to an editable regression case."""
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import sys
@@ -137,12 +138,21 @@ def window_files(game, args, parent=None):
         serial += 1
         case = f"visitor-{serial}"
     folder.mkdir(parents=True)
+    reserved = folder.stat()
     log,states = folder/"take.log",folder/"take.states"
     print(f"Session files: {folder}",file=sys.stderr,flush=True)
-    with tempfile.TemporaryFile() as output:
-        yield log,states,output
-        output.seek(0)
-        status = output.read().decode()
+    try:
+        with tempfile.TemporaryFile() as output:
+            yield log,states,output
+            output.seek(0)
+            status = output.read().decode()
+    except BaseException:
+        # A failed launch can be retried. Never remove a partial recording
+        # or a different folder that took the place of our reservation.
+        with suppress(OSError):
+            if os.path.samestat(reserved,folder.lstat()):
+                folder.rmdir()
+        raise
     print("Checking the recorded states before creating an editable copy…",file=sys.stderr,flush=True)
     require(inventory(game.root)==files and digest(game.engine)==engine,
             "Source or engine changed during play. Keep the session files for manual import.")
