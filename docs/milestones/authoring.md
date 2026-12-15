@@ -779,3 +779,7 @@ The [retained export](../decisions/0133-gameplay-reels.md#retain-a-long-approach
 ### Explain an interrupted release
 
 [Verification diagnostics](../decisions/0131-local-release.md#locate-a-failed-verification-run) identified case `smoke`, source, stage `scene`, local picture 4 and the original native message for a real rule exception. All ten release tests passed on Linux. Tests simulated timeout and nonzero status at each of four subprocess phases. A real launch error and malformed or incomplete tails exercised the fallback. The earlier deadline incident on the counterweight case remains unexplained. No timing threshold changed.
+
+### Step from the film to a recorded move
+
+The [reel player](../decisions/0133-gameplay-reels.md#return-from-a-cut-to-the-controls) passed seven combined planning and footage tests. Offline Chromium matched the original Clocktower frame map at 23 positions including cuts in both directions. A separate fixture exercised 36,000 pictures, mobile width, fast stepping, clipboard refusal and missing video. The takeover CLI rejected both a terminal picture and an existing destination without changing its bytes.

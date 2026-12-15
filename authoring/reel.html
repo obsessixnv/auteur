@@ -46,8 +46,19 @@ button[aria-current=true] :is(.name,.number,.stamp){color:var(--mint)}
 #source{font-size:18px;font-weight:650;overflow-wrap:anywhere;margin:3px 0 11px}
 .row{background:var(--page);border:1px solid var(--line);border-radius:10px;padding:6px 6px 6px 13px}
 code{overflow-wrap:anywhere;user-select:all;flex:1 1 200px;color:var(--mint)}
-#copy{color:#08241d;background:var(--mint);padding:9px 16px;font-weight:650;font-size:14px}
-#copy:hover{background:#c2f9e9}
+#steps{display:flex;align-items:center;justify-content:center;gap:8px;margin:0 10px 15px}
+#steps button,#frame{background:var(--page);border:1px solid var(--line);border-radius:8px;height:40px}
+#steps button{width:42px}
+#steps button:enabled:hover{border-color:var(--mint)}
+#frame{font:16px var(--mono);color:var(--mint);width:73px;text-align:center}
+#frame[aria-invalid=true]{border-color:var(--gold)}
+#last{color:var(--muted);font:13px var(--mono)}
+button:disabled{opacity:.42;cursor:default}
+.row+.row{margin-top:8px}
+[hidden]{display:none}
+#reason{color:var(--gold)}
+.row button{color:#08241d;background:var(--mint);padding:9px 16px;font-weight:650;font-size:14px}
+.row button:enabled:hover{background:#c2f9e9}
 #status{font-size:14px;color:var(--mint)}
 p{font-size:14px;margin:10px 0 0}
 a{color:var(--mint);text-underline-offset:3px}
@@ -60,7 +71,8 @@ nav{gap:12px 22px}
  article{grid-template-columns:1fr;grid-template-areas:"screen" "trace" "list";gap:12px}
  ol{position:static;max-height:16rem}
  #trace{padding:13px}
- #copy{flex-grow:1}
+ .row button{flex-grow:1}
+ #steps{gap:5px}
  .row{padding:10px}
 }
 </style>
@@ -72,16 +84,26 @@ nav{gap:12px 22px}
 <article>
 <section id="screen" aria-label="Reel playback">
 <video id="film" controls playsinline preload="auto" aria-label="Gameplay reel"></video>
-<p id="failure" role="alert" hidden>Video unavailable. Open <a href="film.mp4">film.mp4</a> in a player with H.264 and AAC support. Select a shot below to inspect its start.</p>
+<p id="failure" role="alert" hidden>Video unavailable. Open <a href="film.mp4">film.mp4</a> in a player with H.264 and AAC support. You can still select any frame below.</p>
 <div id="bar" aria-hidden="true"><i id="head"></i></div>
 <div class="time"><span id="position"></span><span id="clock"></span></div>
+<div id="steps">
+<button id="prev" aria-label="Previous frame">−1</button>
+<label for="frame">Frame</label>
+<input id="frame" inputmode="numeric" autocomplete="off" aria-describedby="last">
+<span id="last"></span>
+<button id="next" aria-label="Next frame">+1</button>
+</div>
 </section>
 <section id="trace">
 <h2 id="mode">Playback estimate</h2>
 <div id="source"></div>
-<div class="row"><code id="command"></code><button id="copy">Copy command</button></div>
+<div class="row"><code id="command"></code><button id="copy">Copy trace</button></div>
+<div class="row" id="take"><code id="takeover"></code><button id="copyTake">Copy takeover</button></div>
+<p id="reason"></p>
 <div role="status" id="status"></div>
-<p>Browser time gives an approximate picture. Copying pauses playback. Run the command in the source project. For the exact source picture and state of each reel frame, use the <a href="frames.tsv">frame map</a>.</p>
+<p>Type a frame or step by one for the exact <a href="frames.tsv">source mapping</a>. Video playback and seeking are approximate.</p>
+<p>Run commands in the original project. Takeover gives you all controls. Choose a new log name each time. Cutscenes and endings may ignore input.</p>
 </section>
 <aside aria-labelledby="heading">
 <h2 id="heading">Shots<span id="count"></span></h2>
@@ -112,7 +134,9 @@ $("format").textContent=width+" × "+height+" · "+fps+" fps · "+pictures+(pict
 $("build").textContent="Source "+source.slice(0,12)+" · Engine "+engine.slice(0,12)
 $("count").textContent=shots.length
 film.style.aspectRatio=width+"/"+height
-let current=-1,frame=-1
+const field=$("frame"),takeover=$("takeover")
+$("last").textContent="/ "+(pictures-1)
+let current=-1,frame=-1,selected=false,seekTime=0
 const rows=shots.map((shot,i)=>{
  const item=document.createElement("li"),button=document.createElement("button")
  const range=shot.pictures===1?"Picture "+shot.start:"Pictures "+shot.start+"–"+shot.end
@@ -124,11 +148,7 @@ const rows=shots.map((shot,i)=>{
    button.append(el)
  }
  button.setAttribute("aria-label","Jump to shot "+(i+1)+", "+shot.case+", "+range+", "+time)
- button.addEventListener("click",()=>{
-   film.pause()
-   if(!film.error)film.currentTime=shot.offset/fps
-   show(shot.offset)
- })
+ button.addEventListener("click",()=>selectFrame(shot.offset))
  item.append(button)
  list.append(item)
  const segment=document.createElement("span")
@@ -136,9 +156,14 @@ const rows=shots.map((shot,i)=>{
  bar.insertBefore(segment,$("head"))
  return {button,segment}
 })
-function show(n){
- if(n===frame)return
+function show(n,force=false){
+ $("mode").textContent=selected?"Selected reel frame":"Playback estimate"
+ if(!force&&n===frame)return
  frame=n
+ field.value=n
+ field.removeAttribute("aria-invalid")
+ $("prev").disabled=n===0
+ $("next").disabled=n===pictures-1
  const i=shots.findIndex(s=>n<s.offset+s.pictures),shot=shots[i]
  if(i!==current){
    if(current>=0){
@@ -157,39 +182,87 @@ function show(n){
  $("clock").textContent=stamp(n/fps)+" / "+stamp(seconds)
  const picture=shot.start+n-shot.offset
  $("source").textContent="Frame "+n+" → "+shot.case+" · Picture "+picture
- command.textContent="./game trace --case "+shot.case+" --at "+picture
+ const key=shot.case,last=shot.last_playable
+ const valid=typeof key==="string"&&/^[a-z][a-z0-9_-]{0,62}$/.test(key)&&
+   Number.isInteger(picture)&&picture>=0&&picture<=36000
+ const args=valid?" --case "+key+" --at "+picture:""
+ command.textContent=valid?"./game trace"+args:""
+ $("copy").disabled=!valid
+ let reason=""
+ if(!valid)reason="Invalid source mapping."
+ else if(!Number.isInteger(last)||last<0||last>=36000)reason="Takeover unavailable for this recording."
+ else if(picture>last)reason="Final picture of the recording. Choose an earlier picture to take over."
+ $("reason").textContent=reason
+ $("take").hidden=$("copyTake").disabled=!!reason
+ takeover.textContent=reason?"":"./game takeover"+args+" --player all --record ../take-"+key+"-"+picture+".log"
  $("status").textContent=""
+}
+function seek(){
+ if(!selected||film.error||!film.readyState)return
+ // Seek inside the frame. The requested integer remains authoritative.
+ film.currentTime=(frame+.5)/fps
+ seekTime=film.currentTime
+}
+function selectFrame(n){
+ if(n<0||n>=pictures)return
+ film.pause()
+ selected=true
+ show(n,true)
+ seek()
+}
+$("prev").onclick=()=>selectFrame(frame-1)
+$("next").onclick=()=>selectFrame(frame+1)
+field.onfocus=()=>{film.pause();field.select()}
+field.oninput=()=>{
+ film.pause()
+ if(/^\d{1,5}$/.test(field.value)&&Number(field.value)<pictures){
+   selectFrame(Number(field.value))
+ }else{
+   field.setAttribute("aria-invalid","true")
+   $("copy").disabled=$("copyTake").disabled=true
+   $("status").textContent="Enter a whole frame from 0 to "+(pictures-1)+"."
+ }
 }
 function update(){
  // Browsers can round a seek to microseconds just before the cut.
- if(!film.error)show(Math.min(pictures-1,Math.floor((film.currentTime+1e-6)*fps)))
+ if(!selected&&!film.error)show(Math.min(pictures-1,Math.floor((film.currentTime+1e-6)*fps)))
 }
 function playing(){
+ if(film.paused)return
+ selected=false
  update()
- if(!film.paused&&!film.ended)requestAnimationFrame(playing)
+ if(!film.ended)requestAnimationFrame(playing)
 }
 film.addEventListener("play",playing)
-for(const event of ["seeking","seeked","timeupdate","pause","ended"])film.addEventListener(event,update)
+film.addEventListener("loadedmetadata",seek)
+film.addEventListener("seeking",()=>{
+ if(film.currentTime!==seekTime)selected=false
+ update()
+})
+for(const event of ["seeked","timeupdate","pause","ended"])film.addEventListener(event,update)
 film.addEventListener("error",()=>{
  $("failure").hidden=false
- $("mode").textContent="Selected shot start"
- show(shots[current].offset)
+ selectFrame(frame)
 })
-$("copy").addEventListener("click",async()=>{
+async function copy(code){
  film.pause()
  update()
- const text=command.textContent
+ const text=code.textContent
+ if(!text)return
  try{
    await navigator.clipboard.writeText(text)
-   if(command.textContent===text)$("status").textContent="Command copied."
+   if(code.textContent===text)$("status").textContent="Command copied."
  }catch{
+   if(code.textContent!==text)return
    const range=document.createRange(),selection=getSelection()
-   range.selectNodeContents(command)
+   range.selectNodeContents(code)
    selection.removeAllRanges()
    selection.addRange(range)
    $("status").textContent="Command selected. Use your device’s Copy action."
  }
-})
+}
+$("copy").onclick=()=>copy(command)
+$("copyTake").onclick=()=>copy(takeover)
 show(0)
 film.src="film.mp4"
 </script>

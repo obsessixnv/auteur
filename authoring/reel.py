@@ -47,7 +47,10 @@ def plan(game, shots, size, *, keep_frames=False):
         require(type(start) is int and type(end) is int and 0<=start<=end<=spec["ticks"],
                 f"Choose pictures in 0–{spec['ticks']} for {key}")
         count = end-start+1
-        sequence.append(dict(**shot,offset=position,pictures=count,inputs=digest(game.local(spec["inputs"]))))
+        # A takeover needs the input tick following this picture, even on a recut.
+        last = spec["ticks"]-1 if (game.root/"play.keys").is_file() else None
+        sequence.append(dict(**shot,offset=position,pictures=count,last_playable=last,
+                             inputs=digest(game.local(spec["inputs"]))))
         position+=count
     require(position<=36000,"One reel supports up to 36,000 pictures")
     batch=batch_size(width,height,keep_frames)

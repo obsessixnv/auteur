@@ -27,3 +27,7 @@ Use the explicitly selected engine for the private render copy. If the same case
 ## Retain a long approach in one pass
 
 Provisional. When the director opts into keeping every picture, render under the unpublished destination. Rename the PNGs into output order on that filesystem. Limit each pass to 9,000 pictures and the pixel count of 9,000 720p frames. This allows 1,000 pictures per pass at 3840×2160. The independent replay and PCM comparison still cover every picture. The default temporary storage limit stays at 300. Plan with the same retention flag as the export. For very slow scenes a long pass can reach the renderer’s ten-minute timeout. A director can split a shot into smaller consecutive ranges.
+
+## Return from a cut to the controls
+
+Provisional. Zero-based frame numbers match the first column of `frames.tsv`. An explicit selection keeps its integer across a video seek. Playing the film again resumes clock estimates. Step across a cut using the new shot’s case and absolute picture. Expose a trace and an all-player takeover with a suggested fresh log. Suppress takeover without a known recording bound and play keys, or at the last picture where no subsequent input exists. Gameplay can have stopped earlier. The offline page cannot inspect the current game files. Copied commands assume the matching project revision.
