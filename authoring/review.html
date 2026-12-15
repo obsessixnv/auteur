@@ -39,6 +39,13 @@ img{display:block;width:100%;height:auto}
 .sound{margin-left:auto;color:var(--gold)}
 .panel{padding:17px}
 #timeline{margin:16px 0}
+#frameChecks{flex-wrap:wrap}
+#frameChecks .changed{color:var(--gold)}
+#frameChecks .equal{color:var(--mint)}
+#frameChecks a{color:var(--mint);font-size:13px}
+#after .shot{isolation:isolate}
+#differenceLayer{position:absolute;inset:0;pointer-events:none;mix-blend-mode:difference}
+.single .controls,.single .tracks,.single .shortcuts,.single #keyHelp{display:none}
 .controls{flex-wrap:wrap;gap:8px}
 .controls button{min-width:36px}
 #play{min-width:96px}
@@ -79,6 +86,7 @@ textarea{display:block;width:100%;background:var(--bg);padding:10px 12px;border:
 <figure id="after"><figcaption><span class="tag">B</span><b>Working version</b><span class="spacer"></span><span class="small">Candidate</span></figcaption><div class="shot"><img alt="Working version"><i hidden class="pin"></i></div><div class="under"><span></span><span class="sound"></span></div></figure>
 </div>
 <section class="panel" id="timeline" aria-label="Timeline">
+<div id="frameChecks" hidden></div>
 <div class="controls">
 <button class="primary" id="play">▶　Play</button>
 <button id="back" aria-label="Previous picture">❮</button><button id="next" aria-label="Next picture">❯</button>
@@ -101,7 +109,7 @@ textarea{display:block;width:100%;background:var(--bg);padding:10px 12px;border:
 <section class="panel"><div class="row"><h2>Director notes</h2><span class="spacer"></span><code id="anchor"></code></div>
 <p class="dim">Click a picture to pin a point. Export notes before closing this page.</p>
 <textarea id="draft" maxlength="2000" placeholder="What should change here?" aria-label="Director note"></textarea>
-<div class="row"><button id="add">Add note</button><button id="clear" hidden>Clear pin</button><span class="dim desktop">Space to play · ← → to step</span></div><div id="notes"></div></section>
+<div class="row"><button id="add">Add note</button><button id="clear" hidden>Clear pin</button><span id="keyHelp" class="dim desktop">Space to play · ← → to step</span></div><div id="notes"></div></section>
 </div>
 </main>
 <script type="application/json" id="data">__REVIEW_DATA__</script>
@@ -125,6 +133,40 @@ if(r.other_case){
   }
 }
 $("extent").textContent=r.pictures+" pictures  ·  "+(r.pictures/60).toFixed(2)+" s  ·  48 kHz stereo";
+if(last===0){
+  document.body.classList.add("single")
+  const pin=r.reel_pin,d=samples[0],checks=$("frameChecks")
+  $("extent").textContent=(pin?"Reel frame "+pin.frame+"  →  ":"")+"Picture "+d.tick+"  ·  800 stereo samples per channel"
+  $("timeline").setAttribute("aria-label","Single picture comparison")
+  checks.hidden=false
+  checks.className="row"
+  for(const [key,name] of [["state","State"],["image","Image"],["audio","Audio"]]){
+    node("span",name+(d[key]?" changed":" matched"),checks).className="chip "+(d[key]?"changed":"equal")
+  }
+  if(d.image){
+    const show=node("button","Highlight differences",checks)
+    const layer=node("img","",$("after").querySelector(".shot"))
+    layer.id="differenceLayer"
+    layer.alt=""
+    layer.src="before/tick_"+String(d.tick).padStart(6,"0")+".png"
+    layer.style.display="none"
+    show.setAttribute("aria-pressed","false")
+    show.onclick=()=>{
+      const active=show.getAttribute("aria-pressed")!=="true"
+      show.setAttribute("aria-pressed",active)
+      show.textContent=active?"Show normal image":"Highlight differences"
+      layer.style.display=active?"block":"none"
+      $("status").textContent=active?"The second picture shows absolute color differences. Matching areas are black.":""
+    }
+  }
+  if(d.audio){
+    node("span","First changed stereo sample "+(r.first_pcm_frame-d.tick*800)+" of 0–799",checks).className="dim"
+    for(const [side,label] of [["before","A"],["after","B"]]){
+      const link=node("a",label+" WAV",checks)
+      link.href=side+"/timeline.wav"
+    }
+  }
+}
 $("seek").max=last;
 for(let i=0;i<5;i++)node("span",r.start+Math.round(last*i/4),$("ticks"));
 for(const name of r.changed_files)node("code",name,node("div","",$("files")));
@@ -246,7 +288,7 @@ $("export").onclick=()=>{
 };
 window.addEventListener("beforeunload",e=>{if((dirty&&notes.length)||$("draft").value.trim()){e.preventDefault();e.returnValue=""}});
 window.addEventListener("keydown",e=>{
-  if(e.target.matches("textarea,input,select")||e.metaKey||e.ctrlKey||e.altKey)return;
+  if(last===0||e.target.matches("textarea,input,select")||e.metaKey||e.ctrlKey||e.altKey)return;
   if(e.key==="ArrowLeft")seek(index-1);else if(e.key==="ArrowRight")seek(index+1);
   else if(e.code==="Space")$("play").click();else return;
   e.preventDefault();

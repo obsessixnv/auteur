@@ -24,7 +24,7 @@ def _frame(path, shots, frame, prefix=None):
                 if prefix is not None and shot["case"]==target["case"] and picture<=end:
                     require(prefix.setdefault(picture,row[4])==row[4],"Repeated reel picture has different states")
                 if n==frame:
-                    result=dict(frame=n,shot=number,case=shot["case"],picture=picture,state=row[4])
+                    result=dict(frame=n,shot=number,case=shot["case"],picture=picture,state=row[4],png_sha256=row[5])
         require(next(rows,None) is None,"Extra rows in reel frame map")
         return result
 

@@ -8,7 +8,7 @@ import wave
 
 from .evidence import differences, frames, shared_case, timeline_cues
 from .trace import fingerprint
-from .project import ENGINE, Project, copy_source, destination, digest, inventory, require, version, write_json
+from .project import Project, copy_source, destination, digest, inventory, require, version, write_json
 
 
 def cut(game, case, folder, start, end, size, *, frames_only=False):
@@ -62,10 +62,35 @@ def side_by_side(folder, start):
     subprocess.run(args,cwd=folder,check=True,capture_output=True,text=True,timeout=300)
 
 
-def review(game, baseline, case, out, at, radius, size, *, other_case=None):
+def check_pin(pin, folder, report, left, right, samples):
+    """Bind the rendered pair to the exact film, even when its PNGs were discarded."""
+    from .project import read
+    from .soundcheck import BLOCK, RATE
+    reel,note=pin
+    t=note["picture"]
+    revision=note["revision"]
+    require(report["previous"]==note["source"] and report["source"]==revision["source"]
+            and report["engine"]==note["engine"],"Source or engine changed after reading the note")
+    require(left=={t:note["state"]} and right=={t:revision["state"]},"Rendered states differ from the note comparison")
+    require(digest(folder/"before"/f"tick_{t:06}.png")==note["png_sha256"],
+            "Original PNG differs from the selected reel frame")
+    receipt=reel/"report.json"
+    original=read(receipt)
+    track=reel/"timeline.wav"
+    require(digest(receipt)==note["receipt"] and digest(track)==original["files"]["timeline.wav"]["sha256"],
+            "Reel changed during rendering")
+    with wave.open(str(track),"rb") as wav:
+        require((wav.getframerate(),wav.getnchannels(),wav.getsampwidth(),wav.getnframes())==
+                (RATE,2,2,original["pictures"]*BLOCK),"Invalid reel audio")
+        wav.setpos(note["frame"]*BLOCK)
+        require(samples==wav.readframes(BLOCK),"Original audio differs from the selected reel frame")
+    report["reel_pin"]=dict(receipt=note["receipt"],frame=note["frame"],png_sha256=note["png_sha256"])
+
+
+def review(game, baseline, case, out, at, radius, size, *, other_case=None, pin=None):
     require(not out.resolve().is_relative_to(game.root),"Use an output directory outside the project")
     require(0<=radius<=300,"Use radius 0–300")
-    current, binary = inventory(game.root), digest(ENGINE)
+    current, binary = inventory(game.root), digest(game.engine)
     if other_case is not None:
         require(baseline is None and other_case!=case, "Choose two distinct recordings of the current game")
         previous, files = game, current
@@ -75,7 +100,7 @@ def review(game, baseline, case, out, at, radius, size, *, other_case=None):
         require(files[spec["inputs"]]!=files[other["inputs"]],"These recordings have identical bytes")
         length = min(spec["ticks"],other["ticks"])
     else:
-        previous, files = version(game.root,baseline)
+        previous, files = version(game.root,baseline,engine=game.engine)
         spec = shared_case(previous,files,game,case,baseline)
         length = spec["ticks"]
     require(0<=at<=length,"Anchor outside recording")
@@ -85,7 +110,7 @@ def review(game, baseline, case, out, at, radius, size, *, other_case=None):
             dest = Path(temp)/part
             copy_source(source.root,dest)
             require(inventory(dest)==expected, "Source changed while making the review")
-            return cut(Project(dest),take,folder/part,start,end,size)
+            return cut(Project(dest,engine=game.engine),take,folder/part,start,end,size,frames_only=pin is not None)
         left, a, earlier = render("before",previous,files,case)
         right, b, later = render("after",game,current,other_case or case)
         changed = [t for t in left if left[t]!=right[t]]
@@ -96,7 +121,7 @@ def review(game, baseline, case, out, at, radius, size, *, other_case=None):
                 images.append(t)
         first = next((i//4 for i,(l,r) in enumerate(zip(a,b,strict=True)) if l!=r),None)
         movie = None
-        if shutil.which("ffmpeg"):
+        if pin is None and shutil.which("ffmpeg"):
             side_by_side(folder,start)
             movie = "comparison.mp4"
         result = dict(case=case,baseline=baseline,engine=binary,changed_files=differences(files,current),
@@ -106,13 +131,15 @@ def review(game, baseline, case, out, at, radius, size, *, other_case=None):
                       first_pcm_frame=start*800+first if first is not None else None,
                       first_sound_picture=start+first//800 if first is not None else None,
                       movie=movie,left="before",right="after",audio_tracks=["before","after"])
-        require(inventory(game.root)==current and inventory(previous.root)==files and digest(ENGINE)==binary,
+        require(inventory(game.root)==current and inventory(previous.root)==files and digest(game.engine)==binary,
                 "Source or engine changed while rendering")
         if other_case is not None:
             actions = [l["tick"]-1 for l,r in zip(earlier,later,strict=True) if l["raw"]!=r["raw"]]
             result.update(other_case=other_case,other_input_sha256=current[other["inputs"]],
                           first_input=actions[0] if actions else None,different_inputs=len(actions))
         result.update(page="index.html", source=fingerprint(current), previous=fingerprint(files))
+        if pin is not None:
+            check_pin(pin,folder,result,left,right,a)
         write_json(folder/"review.json",result)
         page(folder,game.data["title"],result,earlier,later,set(images),a,b)
     return result
@@ -138,7 +165,7 @@ def page(folder, title, result, earlier, later, images, a, b):
     (folder/"index.html").write_text(template.replace("__REVIEW_DATA__",payload.replace("<","\\u003c")))
 
 
-def reel_note(game, data, folder, *, context=False, request=None, history=None, against=None):
+def reel_note(game, data, folder, *, context=False, request=None, history=None, against=None, media=None):
     """Treat a comment as feedback. Verify its frame against the original local reel."""
     from .jump import observe_reel, observe_revision
     require(folder is not None, "Use --reel with the original reel directory")
@@ -185,6 +212,12 @@ def reel_note(game, data, folder, *, context=False, request=None, history=None, 
             values={k:[before["values"].get(k),after["values"].get(k)] for k in delta[:16]},
             value_count=len(delta),pixels_checked=False,audio_checked=False,
             scope="Same recording and picture. Fields compare trace rows. No new images or audio were rendered.")
+        if media is not None:
+            pair=review(game,against,key,media,at,0,result["size"],pin=(folder,result))
+            result["revision"].update(pixels_checked=True,audio_checked=True,
+                scope="Compared lossless PNG and one 60 Hz block of stereo audio at the selected picture.",
+                media=dict(picture=at,page=pair["page"],image_changed=bool(pair["different_images"]),
+                           sound_changed=pair["first_pcm_frame"] is not None,first_pcm_frame=pair["first_pcm_frame"]))
     return dict(result,kind="reel",text=text.strip(),states_verified=True)
 
 
@@ -203,14 +236,20 @@ def pinned_controls(pin, left, right):
                 truncated=len(names)>8)
 
 
-def read_notes(game, path, *, against=None, reel=None, context=False, request=None, history=None):
+def read_notes(game, path, *, against=None, reel=None, context=False, request=None, history=None, media=None):
     """Match exported comments to source revisions and both recorded states."""
     from .project import read
     from .trace import recorded
     data = read(path)
+    if media is not None:
+        require(isinstance(data,dict) and data.get("kind")=="reel" and reel is not None and against is not None,
+                "Use --media with a reel note, --reel and --against")
+        require(not media.resolve().is_relative_to(reel.resolve()),"Choose an output outside the original reel")
+        require(not media.resolve().is_relative_to(game.root),"Use an output directory outside the project")
+        require(not media.exists() and not media.is_symlink(),"Choose a new folder for the media comparison")
     context=context or request is not None or history is not None
     if isinstance(data,dict) and data.get("kind")=="reel":
-        return reel_note(game,data,reel,context=context,request=request,history=history,against=against)
+        return reel_note(game,data,reel,context=context,request=request,history=history,against=against,media=media)
     require(not context or isinstance(data,dict) and data.get("kind")!="layout",
             "--context requires paired review notes or a reel note")
     require(reel is None,"--reel requires a reel note")

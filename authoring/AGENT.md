@@ -156,6 +156,19 @@ Look at `context.history.entries`. Each entry identifies a change or an initial,
 
 Choose an exact game value name. The query follows the selected recording from the start to the chosen picture, regardless of shot order. It retains the latest eight observations. Check `total` and `truncated` before drawing conclusions. For a longer list, use `./game trace --case lantern --event value:lamps`. For paired comments, choose a name present on both sides. Each distinct picture on each side requires its own replay. The `--history` option implies context and collects the full prefix trace on disk.
 
+### Revisit a reel comment after an edit
+
+Save the version used for filming or start an experiment from that version. In an experiment with a saved version called `base`, keep the case and recording intact while editing the game. Use the original reel and a comment saved from it.
+
+```sh
+./game notes ../feedback.json --reel ../lantern-cut --against base --history lamps
+./game notes ../feedback.json --reel ../lantern-cut --against base --media ../lamp-check
+```
+
+The first command is headless. Check `revision.first_state_change` and `states_different` across the recording through the selected picture. Compare `context` with `revision.context` for the two outcomes. Inspect `revision.fields` and `revision.values` for differences at that picture. The result lists up to 16 changed values and 32 changed files. Check `value_count` and `file_count` for the totals. A changed material can preserve all simulation states.
+
+For the second command, use a machine with a working renderer. It renders the exact picture on each revision at the reel resolution. It checks the original state, PNG digest and 800 stereo samples per channel against the reel. This works even if the reel dropped the PNGs. A rendering environment that produces a different original picture fails the check. Open the new index.html to see both pictures. **Highlight differences** displays color differences in the second view. Black marks matching areas. Click an image to pin another note and use the paired review workflow for the new export. This checks only one picture and 1/60 second of sound. Use `review` with a wider radius to judge timing or acting.
+
 ### Send feedback from the reel
 
 Select a frame and choose **Pin a note**. The draft stays on that frame even if you jump to another shot. **Show pinned frame** returns to the selection. With a retained master you can open the original PNG to check details under the video controls. **Save note** downloads one JSON file. Save it before closing the page and keep it outside the game.

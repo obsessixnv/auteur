@@ -433,6 +433,7 @@ def parser():
                                 help="Follow a value through the recording up to the selected picture, including omitted shots")
         inspection.add_argument("--request",metavar="OP[:TARGET]",
                                 help="Include context and up to eight matching rule commands, e.g. motor:63 or set:lamps")
+    notes.add_argument("--media",type=Path,help="Render a single image and audio comparison into a new folder with --against and --reel")
     notes.add_argument("--against",help="Verify a layout or reel note on a saved version and compare the current replay")
     takes = command("review-takes","Render a comparison of two recordings on the current game")
     takes.add_argument("case")
@@ -645,7 +646,7 @@ def execute(args):
         print(json.dumps(report,indent=2))
         return
     if action=="notes":
-        print(json.dumps(read_notes(game,args.file,against=args.against,reel=args.reel,context=args.context,request=args.request,history=args.history),indent=2))
+        print(json.dumps(read_notes(game,args.file,against=args.against,reel=args.reel,context=args.context,request=args.request,history=args.history,media=args.media),indent=2))
         return
     if action=="build":
         build(game,args.out,args.size)

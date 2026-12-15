@@ -106,6 +106,77 @@ class RenderedEvidence(unittest.TestCase):
                     reel(game,shots[-1:],folder/"bad","320x180")
             self.assertFalse((folder/"bad").exists())
 
+    def test_reel_note_sound_edit(self):
+        import hashlib
+        import wave
+        from .project import digest, write_json
+        from .reel import reel
+        with tempfile.TemporaryDirectory() as work:
+            folder=Path(work)
+            create(folder/"game","switchback")
+            game=Project(folder/"game")
+            save(game,"original")
+            film=folder/"film"
+            report=reel(game,[dict(case="win",start=207,end=209)],film,"320x180")
+            self.assertFalse(any(film.rglob("*.png")))
+            path=folder/"note.json"
+            note=dict(kind="reel",format=1,frame=1,shot=1,picture=208,case="win",text="Compare the bell",
+                      source=report["source"],engine=report["engine"],receipt=digest(film/"report.json"))
+            write_json(path,note)
+            shutil.copyfile(game.root/"sounds/stamp.wav",game.root/"sounds/bell.wav")
+            out=folder/"review"
+            result=read_notes(game,path,reel=film,against="original",media=out)
+            revision=result["revision"]
+            self.assertTrue(revision["pixels_checked"])
+            self.assertTrue(revision["audio_checked"])
+            media=revision["media"]
+            self.assertEqual((media["picture"],media["page"]),(208,"index.html"))
+            self.assertFalse(media["image_changed"])
+            self.assertTrue(media["sound_changed"])
+            page=(out/"index.html").read_text()
+            info=json.loads(page.split('id="data">',1)[1].split('</script>',1)[0])
+            self.assertEqual(info["review"],json.loads((out/"review.json").read_text()))
+            self.assertEqual(info["review"]["pictures"],1)
+            sample,=info["samples"]
+            self.assertEqual(sample["tick"],208)
+            self.assertFalse(sample["image"])
+            self.assertTrue(sample["audio"])
+            table=film/"frames.tsv"
+            rows=table.read_bytes().splitlines(keepends=True)
+            proof=rows[2].split()[-1]
+            for side in ("before","after"):
+                self.assertEqual(digest(out/side/"tick_000208.png").encode(),proof)
+                self.assertTrue((out/side/"timeline.wav").is_file())
+
+            # Reseal each change so only the fresh render disproves the pin.
+            def reject(reason):
+                for name in ("frames.tsv","timeline.wav"):
+                    report["files"][name]["sha256"]=digest(film/name)
+                write_json(film/"report.json",report)
+                write_json(path,dict(note,receipt=digest(film/"report.json")))
+                rejected=folder/"rejected"
+                with self.assertRaisesRegex(ValueError,reason):
+                    read_notes(game,path,reel=film,against="original",media=rejected)
+                self.assertFalse(rejected.exists())
+
+            original=rows[2]
+            rows[2]=rows[2].replace(proof,b"0"*64)
+            table.write_bytes(b"".join(rows))
+            reject("Original PNG differs")
+            rows[2]=original
+            table.write_bytes(b"".join(rows))
+
+            track=film/"timeline.wav"
+            with wave.open(str(track),"rb") as wav:
+                params=wav.getparams()
+                pcm=bytearray(wav.readframes(wav.getnframes()))
+            pcm[3200]^=1  # First left sample in reel frame 1.
+            with wave.open(str(track),"wb") as wav:
+                wav.setparams(params)
+                wav.writeframes(pcm)
+            report["shots"][0]["pcm_sha256"]=hashlib.sha256(pcm).hexdigest()
+            reject("Original audio differs")
+
     def test_recut(self):
         from .reel import reel
         from .project import ROOT, digest, write_json
