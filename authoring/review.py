@@ -167,7 +167,7 @@ def page(folder, title, result, earlier, later, images, a, b):
 
 def reel_note(game, data, folder, *, context=False, request=None, history=None, against=None, media=None):
     """Treat a comment as feedback. Verify its frame against the original local reel."""
-    from .jump import observe_reel, observe_revision
+    from .jump import locate_picture, observe_reel, observe_revision
     require(folder is not None, "Use --reel with the original reel directory")
     text=data.get("text")
     require(type(data.get("format")) is int and data["format"]==1 and
@@ -183,7 +183,7 @@ def reel_note(game, data, folder, *, context=False, request=None, history=None, 
         except FileNotFoundError as e:
             raise ValueError("Choose an existing saved version for --against") from e
         prior_states=[]
-    result,before=observe_reel(original,folder,data["frame"],context=context,request=request,
+    result,before,shots=observe_reel(original,folder,data["frame"],context=context,request=request,
                                history=history,states=prior_states)
     require(all(result[key]==data.get(key) for key in
                 ("receipt","engine","source","frame","shot","case","picture")),
@@ -203,6 +203,15 @@ def reel_note(game, data, folder, *, context=False, request=None, history=None, 
         # Visual assets and recorded samples can change without altering a hash.
         delta=differences(before["values"],after["values"])
         changed=differences(files,current)
+        # A note belongs to the filmed version even when the tool is running
+        # inside an edited checkout. Name both sides before showing details.
+        def summary(row):
+            return dict(outcome=row.get("outcome"),level=row["level"],local=row["local"],
+                        values={k:row["values"].get(k) for k in delta[:16]})
+        first=locate_picture(shots,key,changed_states[0]) if changed_states else None
+        comparison=dict(picture=at,original_film=dict(summary(before),saved_version=against,frame=result["frame"]),
+                        edited_game=summary(after),first_state_difference=first)
+        result=dict(comparison=comparison,**result)
         result["revision"]=dict(
             baseline=against,source=fingerprint(current),input_sha256=files[spec["inputs"]],
             state=after["hash"],context=detail,fields=differences(before,after),
@@ -218,7 +227,7 @@ def reel_note(game, data, folder, *, context=False, request=None, history=None, 
                 scope="Compared lossless PNG and one 60 Hz block of stereo audio at the selected picture.",
                 media=dict(picture=at,page=pair["page"],image_changed=bool(pair["different_images"]),
                            sound_changed=pair["first_pcm_frame"] is not None,first_pcm_frame=pair["first_pcm_frame"]))
-    return dict(result,kind="reel",text=text.strip(),states_verified=True)
+    return dict(kind="reel",text=text.strip(),states_verified=True,**result)
 
 
 def pinned_controls(pin, left, right):

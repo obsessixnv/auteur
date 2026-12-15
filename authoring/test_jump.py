@@ -48,6 +48,16 @@ class Jump(unittest.TestCase):
                               for name in ("film.mp4","timeline.wav","frames.tsv")}
         write_json(self.reel/"report.json",self.report)
 
+    def test_locate_a_missing_picture_across_reordered_shots(self):
+        from .jump import locate_picture
+        shots=[dict(case="a",start=80,end=99,offset=0),dict(case="b",start=30,end=79,offset=20),
+               dict(case="a",start=10,end=29,offset=70),dict(case="a",start=29,end=29,offset=90)]
+        self.assertEqual(locate_picture(shots,"a",40),dict(picture=40,in_original_reel=False,frames=[],
+            earlier=dict(picture=29,frames=[89,90]),later=dict(picture=80,frames=[0])))
+        self.assertEqual(locate_picture(shots,"a",29)["frames"],[89,90])
+        self.assertNotIn("earlier",locate_picture(shots,"a",0))
+        self.assertNotIn("later",locate_picture(shots,"a",100))
+
     def test_seek_and_launch(self):
         cmd=["jump",self.game.root,self.reel,"--frame","2"]
         result=json.loads(subprocess.check_output([ROOT/"auteur",*cmd],text=True,timeout=30))
@@ -185,7 +195,7 @@ rule("quiet", w => {});
         def entry(picture,level,local,before,after):
             frames={0:[2],1:[0,3],2:[1],60:[4]}.get(picture,[])
             return dict(picture=picture,level=level,local=local,before=before,after=after,
-                        boundary=local==0,frames=frames)
+                        boundary=local==0,frames=frames,in_original_reel=bool(frames))
 
         # Reel frame 1 is source picture 2. A restart is a new visit even
         # when both the level and the carried value stay the same.
@@ -320,6 +330,10 @@ rule("quiet", w => {});
         self.assertEqual(revision["states_compared"],61)
         self.assertEqual(revision["states_different"],1)
         self.assertEqual(revision["first_state_change"],60)
+        comparison=result["comparison"]
+        self.assertEqual(comparison["original_film"]["values"],{"lamps":"4"})
+        self.assertEqual(comparison["edited_game"]["values"],{"lamps":"5"})
+        self.assertEqual(comparison["first_state_difference"],dict(picture=60,in_original_reel=True,frames=[4]))
         self.assertEqual(revision["fields"],["hash","state","values"])
         self.assertEqual(revision["values"],{"lamps":["4","5"]})
         self.assertIs(revision["pixels_checked"],False)

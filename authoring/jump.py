@@ -185,8 +185,26 @@ def replay_picture(game, key, at, expected, *, context=True, request=None, histo
             return result
 
 
+def reel_positions(shots, case, picture):
+    return [s["offset"]+picture-s["start"] for s in shots
+            if s["case"]==case and s["start"]<=picture<=s["end"]]
+
+
+def locate_picture(shots, case, picture):
+    """Report source neighbours independently of the editor's shot order."""
+    frames=reel_positions(shots,case,picture)
+    location=dict(picture=picture,in_original_reel=bool(frames),frames=frames)
+    if not frames:
+        earlier=max((s["end"] for s in shots if s["case"]==case and s["end"]<picture),default=None)
+        later=min((s["start"] for s in shots if s["case"]==case and s["start"]>picture),default=None)
+        for label,t in (("earlier",earlier),("later",later)):
+            if t is not None:
+                location[label]=dict(picture=t,frames=reel_positions(shots,case,t))
+    return location
+
+
 def resolve(game, folder, frame, *, context=False, request=None, history=None):
-    result,_=observe_reel(game,folder,frame,context=context,request=request,history=history)
+    result,_,_=observe_reel(game,folder,frame,context=context,request=request,history=history)
     return result
 
 
@@ -241,8 +259,8 @@ def observe_reel(game, folder, frame, *, context=False, request=None, history=No
     if history is not None:
         for entry in result["context"]["history"]["entries"]:
             t=entry["picture"]
-            entry["frames"]=[s["offset"]+t-s["start"] for s in expected["shots"]
-                             if s["case"]==key and s["start"]<=t<=s["end"]]
+            entry["frames"]=reel_positions(expected["shots"],key,t)
+            entry["in_original_reel"]=bool(entry["frames"])
     require(report["source"]==fingerprint(inventory(game.root)) and report["engine"]==digest(game.engine)
             and receipt==digest(file("report.json")) and shots==read(file("shots.json"))
             and all(stamp(file(name))==before for name,before in media.items()),
@@ -255,4 +273,4 @@ def observe_reel(game, folder, frame, *, context=False, request=None, history=No
         result["reason"]="Missing play.keys for takeover"
     else:
         result["takeover_tick"]=at
-    return result,detail[1] if detail is not None else None
+    return result,detail[1] if detail is not None else None,expected["shots"]
