@@ -12,7 +12,7 @@ The default template builds its Alpine scenery locally. A first run can take a m
 
 ## Play Two Bells Home
 
-Run `./game play --fresh` in the generated project. The first window can take a little while to appear. Use **Esc** to quit. For a silent window that closes itself after one second of game time, run `./game play --fresh --audio off --for 60`. Use `./game demo --audio off` to watch a full recording quietly.
+Run `./game play --fresh` in the generated project. The first window can take a little while to appear. Use **Esc** to quit. For a silent window that closes itself after one second of game time, run `./game play --fresh --audio off --for 60`. Use `./game demo --audio off` to watch a full recording quietly. On a busy PC, try `./game play --fresh --size 640x360`. Add `--render judge` to inspect the simulation with simpler graphics. Both play and demo use PBR by default.
 
 **Playing alone** — After the opening, tap **B** until the label reads SOLO. Tap **Space** in the yard for a guided walk. At the rack hold **E** to lift and add **W** to walk. At zero steps release W, then E. Use **R** to retry. At the tower tap **E**, **Enter**, or both during RING. Listen for the two bells after the score appears.
 

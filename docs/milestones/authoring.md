@@ -503,3 +503,9 @@ Eight tests passed for pose import, including a recorded partner, a replacement 
 The Clocktower checker had assumed a fixed three-element result before the addition of the award row. It now checks the named measurements and requires the extra observation for sources with the new row. The 36-case run on the latest hints, source `f55a03c5fc1c`, passed the campaign, counterstep, sound, attachment and camera checks. The earlier 35-case walk source passed separately.
 
 The extracted Clocktower-Score archives from before the extra row matched 31,521 states across eight journeys, with 26,890 resume comparisons. A packaging setup for another game reused a directory and overwrote four local run logs before the existing-output guard stopped it. Subsequent independent checks matched both original ZIP hashes, the file inventories and all 36 input hashes. The local incident record and reconstruction are separate from the surviving evidence.
+
+### Window pacing
+
+A virtual X11 window playing the packaged Night Crossing pair under heavy concurrent CPU load ran at 23.74 simulation ticks per second between ticks 120 and 2,460. It still finished with 300. Under lighter load an independent 720-tick run at each of 640×360, 960×540 and 1280×720 reached approximately 60 ticks per second at all three sizes. The observed window title changes per second were 35.8, 26.3 and 15.1. The 640×360 judge view measured 53.1 and also ended at hash `dc47185187979495`. Title changes are an indirect measure of window updates, not a graphics benchmark. The tests differed in background activity. One discarded trial automatically resumed a previous save. The fresh package trials used `--from 0`.
+
+The CLI options test passed. Native judge windows on the empty demo and live Night Crossing reached tick 60 at the same hashes as their PBR equivalents.

@@ -384,6 +384,8 @@ def parser():
         if key in ("build","film"):
             sub.add_argument("out",type=Path)
         if key in ("play","demo"):
+            sub.add_argument("--render",choices=("pbr","judge"),default="pbr",
+                             help="Choose the regular view or a simpler inspection view")
             sub.add_argument("--audio",choices=("on","off"),help="Enable or mute the game window")
         if key=="play":
             sub.add_argument("--for",dest="duration",type=int,help="Close the window after this many ticks")
@@ -512,7 +514,8 @@ def execute(args):
     elif action in ("live","world-mcp"):
         game.run("live" if action=="live" else "mcp",["--render","pbr"],args.stage or game.first)
     else:
-        common = ["--render","pbr","--size",args.size]
+        renderer = args.render if action in ("play","demo") else "pbr"
+        common = ["--render",renderer,"--size",args.size]
         if action in ("play","demo") and args.audio is not None:
             common += ["--audio",args.audio]
         if action in ("film","build"):

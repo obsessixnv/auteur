@@ -61,3 +61,7 @@ Provisional, chosen unattended. An apparent sliver of empty space appeared only 
 Provisional, chosen unattended. An agent may sample a running sequence too sparsely to receive an entire warning. Intersect consecutive matching pictures with the requested picture numbers in the original playtest. Compute totals before truncating the detailed match list. Count groups outside the participant's time separately. Refuse to align after an input change.
 
 This measures timing. A match for a named control establishes that the control was present on that replay. Changes in its wording do not split the group. A revised game can put a different control at the original observation times. Even a matching PNG does not prove that the player noticed it.
+
+## Choose a lighter window
+
+Provisional, chosen unattended. Expose the native judge view through project play and demo for inspecting a simulation on a busy machine. PBR remains the default. Keep the renderer for packaged games and films unchanged. A change of viewing mode must preserve the state trace. Do not infer frame timing from simulation speed.
