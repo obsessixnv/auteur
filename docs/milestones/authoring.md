@@ -787,3 +787,9 @@ The [reel player](../decisions/0133-gameplay-reels.md#return-from-a-cut-to-the-c
 ### Take over from a verified film
 
 [Jump](../decisions/0133-gameplay-reels.md#verify-a-reel-before-a-live-jump) located the original Clocktower mini reel's frame zero at `hoist` picture 77. A subsequent source edit stopped the jump. Ten tests passed for live dispatch, stale media and source, changed inputs, a falsified state, cuts and retained footage. On the Night Service master at `8c593f175c43`, a real X11 takeover at frame 4,000 with no keys held generated a fresh input log and reached picture 4,040 at `9693a202b785382d`, matching the original ride. The 21 display tests at `8889b44` passed separately.
+
+### A note survives a cut
+
+The [frame note](../decisions/0133-gameplay-reels.md#pin-feedback-to-one-reel-frame) stayed pinned to shot four, frame 928, after an offline Chromium reviewer selected shot five. The CLI verified the exported JSON against `hoist` picture 4,427 at `9200d1369217d908`. A 320-pixel layout, the exact 1280×720 PNG link, final picture and invalid input checks passed. Fourteen tests passed across jumps, notes, footage and reel planning.
+
+Night Service source `8c593f175c43` exported 7,395 PNGs in one retained batch in 408.011 seconds under shared load. The five shots reused all 2,100 original selections in 47.140 seconds with no display. All PNGs matched the map. Both stereo WAVs matched their earlier exports. A fresh screen-only Claude run with time to think took 86 observations, won 460 from the opening and reimported with all 6,864 states intact. The participant had the goal of returning three lamps but did not know where they came from. This is a single run, with no human rating.

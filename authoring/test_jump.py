@@ -78,3 +78,22 @@ class Jump(unittest.TestCase):
         self.seal()
         with self.assertRaisesRegex(ValueError,"Replay differs"):
             resolve(self.game,self.reel,0)
+
+    def test_pinned_comment(self):
+        from .review import read_notes
+        path=self.reel.parent/"comment.json"
+        note=dict(kind="reel",format=1,frame=2,shot=2,picture=0,case="smoke",text="Hold this cut",
+                  source=self.report["source"],engine=self.report["engine"],receipt=digest(self.reel/"report.json"))
+        write_json(path,note)
+        output=json.loads(subprocess.check_output([ROOT/"auteur","notes",self.game.root,path,"--reel",self.reel],
+                                                  text=True,timeout=30))
+        self.assertEqual((output["text"],output["takeover_tick"],output["shot"]),("Hold this cut",0,2))
+        with self.assertRaisesRegex(ValueError,"--reel"):
+            read_notes(self.game,path)
+        with self.assertRaisesRegex(ValueError,"--against"):
+            read_notes(self.game,path,reel=self.reel,against="old")
+        for change in (dict(shot=1),dict(picture=1),dict(picture=False),dict(text=" "),dict(case="other"),
+                       dict(receipt="wrong"),dict(text="a"*2001),dict(source="previous")):
+            with self.subTest(change=change),self.assertRaises(ValueError):
+                write_json(path,dict(note,**change))
+                read_notes(self.game,path,reel=self.reel)

@@ -123,6 +123,16 @@ From the matching source project, use the number printed beside **Frame** in the
 
 The first command checks the reel against this build and replays to the selected picture without opening a window. The second performs those checks and hands you every player's controls. Add `--player 2` to play one part while the recording supplies the others. Choose a new log path. You can trace the last picture but there is no further recorded input to replace. Restore the original revision if files changed.
 
+### Send feedback from the reel
+
+Select a frame and choose **Pin a note**. The draft stays on that frame even if you jump to another shot. **Show pinned frame** returns to the selection. With a retained master you can open the original PNG to check details under the video controls. **Save note** downloads one JSON file. Save it before closing the page and keep it outside the game.
+
+```sh
+./game notes ../feedback.json --reel ../cut
+```
+
+Supply the exact reel used to write the note. The answer includes the text, original recording, picture, state and a trace command. The comment is a request for review. It does not change the game or count as approval.
+
 ## Take a player's controls
 
 `./game takeover --case lift-00-slip --at 700 --player 1 --record takes/rescue.log` replays the prefix, opens at picture 700 and lets you control the selected player from input tick 700 onward. The other players follow the recording. Hold the controls you need as the window opens. Esc ends the new recording. Use `--for 240` to play exactly four seconds after the seek. This uses no checkpoint and refuses an existing output. Add a new case to test the saved take.

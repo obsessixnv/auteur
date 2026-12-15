@@ -37,3 +37,9 @@ Provisional. Zero-based frame numbers match the first column of `frames.tsv`. An
 Provisional. Use the same frame numbers in the offline player and `jump`. Resolve the full edit against the current recorded cases, project inventory, engine digest and media checksums. Read the ordered frame map, replay to the selected picture and compare its state. This works even after the temporary PNGs have been discarded. A note or command can refer to an earlier revision. Stop on mismatch. The report is local evidence and has no external signature.
 
 By default return the source picture, state, trace command and takeover boundary. With `--play` and a fresh recording destination, use the normal takeover route at the original resolution. The last picture remains available for inspection. With `--player` a recorded partner continues on the same clock. A later source edit during live playback is outside this check.
+
+## Pin feedback to one reel frame
+
+Provisional. Capture the selected frame when the reviewer starts a note. Keep the anchor fixed while navigating. Keep the text in the page until discarded or closed. A local download carries the reel report digest, engine and project digests, frame, shot, case and source picture. No executable path is taken from the note. The caller supplies the original reel. Verify the note against the same jump check, then return the comment as text. This verifies the referenced gameplay state. It cannot authenticate the writer, the accuracy of their observation or an approval. A modified comment can still reference a valid frame.
+
+For retained exports, offer the exact source PNG by output index when a frame is selected manually. The browser link alone does not check the PNG digest. Recutting retained footage verifies its bytes.

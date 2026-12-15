@@ -127,6 +127,8 @@ def render_part(game, case, start, end, size, work):
 
 def page(folder, report):
     template = Path(__file__).with_suffix(".html").read_text(encoding="utf-8")
+    receipt = folder/"report.json"
+    template = template.replace("__RECEIPT__",digest(receipt) if receipt.is_file() else "")
     payload = json.dumps(report,allow_nan=False,separators=(",",":")).replace("<","\\u003c")
     (folder/"index.html").write_text(template.replace("__REPORT__",payload),encoding="utf-8",newline="\n")
 

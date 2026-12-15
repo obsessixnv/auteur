@@ -52,6 +52,13 @@ code{overflow-wrap:anywhere;user-select:all;flex:1 1 200px;color:var(--mint)}
 #steps button:enabled:hover{border-color:var(--mint)}
 #frame{font:16px var(--mono);color:var(--mint);width:73px;text-align:center}
 #frame[aria-invalid=true]{border-color:var(--gold)}
+#tools{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;margin:0 12px 14px}
+#tools button,#draft button{padding:7px 12px;border-color:var(--line)}
+#tools button,#download{color:var(--mint)}
+#draft{margin:0 18px 16px}
+#draft label{display:block;color:var(--gold);overflow-wrap:anywhere}
+#note{display:block;width:100%;margin:8px 0;padding:10px;resize:vertical;font:inherit;color:inherit;background:var(--page);border:1px solid var(--line);border-radius:8px}
+#download:enabled{background:var(--mint);color:var(--page)}
 #last{color:var(--muted);font:13px var(--mono)}
 button:disabled{opacity:.42;cursor:default}
 .row+.row{margin-top:8px}
@@ -94,6 +101,18 @@ nav{gap:12px 22px}
 <span id="last"></span>
 <button id="next" aria-label="Next frame">+1</button>
 </div>
+<div id="tools">
+<button id="pin" hidden>Pin a note</button>
+<a id="original" hidden target="_blank" rel="noopener">Open original PNG ↗</a>
+</div>
+<div id="draft" hidden>
+<label id="anchor" for="note"></label>
+<textarea id="note" rows="3" maxlength="2000" placeholder="What should change here?"></textarea>
+<button id="download" disabled>Save note · JSON</button>
+<button id="return">Show pinned frame</button>
+<button id="discard">Discard</button>
+<p id="saved" role="status"></p>
+</div>
 </section>
 <section id="trace">
 <h2 id="mode">Playback estimate</h2>
@@ -121,7 +140,8 @@ nav{gap:12px 22px}
 <script type="application/json" id="report">__REPORT__</script>
 <script>
 const $=id=>document.getElementById(id)
-const {title,width,height,fps,seconds,pictures,shots,source,engine}=JSON.parse($("report").textContent)
+const receipt="__RECEIPT__"
+const {title,width,height,fps,seconds,pictures,shots,source,engine,kept_frames}=JSON.parse($("report").textContent)
 const film=$("film"),list=$("shots"),bar=$("bar"),command=$("command")
 const pad=n=>String(n).padStart(2,"0")
 const stamp=s=>{
@@ -156,9 +176,53 @@ const rows=shots.map((shot,i)=>{
  bar.insertBefore(segment,$("head"))
  return {button,segment}
 })
+const pin=$("pin"),draft=$("draft"),note=$("note"),download=$("download")
+let anchor=null
+function selectionTools(){
+ const invalid=field.hasAttribute("aria-invalid")
+ pin.hidden=!receipt||!!anchor
+ pin.disabled=invalid||!command.textContent
+ const original=$("original")
+ original.hidden=!kept_frames||invalid||!selected
+ if(!original.hidden)original.href="frames/"+String(frame).padStart(6,"0")+".png"
+ else original.removeAttribute("href")
+}
+pin.onclick=()=>{
+ selectFrame(frame)
+ const i=current,s=shots[i],picture=s.start+frame-s.offset
+ anchor={format:1,kind:"reel",receipt,source,engine,frame,shot:i+1,case:s.case,picture}
+ $("anchor").textContent="Pinned to frame "+frame+" · "+s.case+" · Picture "+picture
+ draft.hidden=false
+ selectionTools()
+ note.focus()
+}
+$("return").onclick=()=>selectFrame(anchor.frame)
+$("discard").onclick=()=>{
+ anchor=null
+ draft.hidden=true
+ note.value=""
+ download.disabled=true
+ $("saved").textContent=""
+ selectionTools()
+ pin.focus()
+}
+note.oninput=()=>{
+ download.disabled=!note.value.trim()
+ $("saved").textContent=""
+}
+download.onclick=()=>{
+ if(!anchor||!note.value.trim())return
+ const data=JSON.stringify({...anchor,text:note.value.trim()},null,2)
+ const link=document.createElement("a")
+ link.href=URL.createObjectURL(new Blob([data],{type:"application/json"}))
+ link.download="reel-"+receipt.slice(0,12)+"-frame-"+anchor.frame+".json"
+ link.click()
+ setTimeout(()=>URL.revokeObjectURL(link.href),30000)
+ $("saved").textContent="Keep the JSON with this reel. The draft stays here until discarded or the page closes."
+}
 function show(n,force=false){
  $("mode").textContent=selected?"Selected reel frame":"Playback estimate"
- if(!force&&n===frame)return
+ if(!force&&n===frame){selectionTools();return}
  frame=n
  field.value=n
  field.removeAttribute("aria-invalid")
@@ -196,6 +260,7 @@ function show(n,force=false){
  $("take").hidden=$("copyTake").disabled=!!reason
  takeover.textContent=reason?"":"./game takeover"+args+" --player all --record ../take-"+key+"-"+picture+".log"
  $("status").textContent=""
+ selectionTools()
 }
 function seek(){
  if(!selected||film.error||!film.readyState)return
@@ -219,6 +284,7 @@ field.oninput=()=>{
    selectFrame(Number(field.value))
  }else{
    field.setAttribute("aria-invalid","true")
+   selectionTools()
    $("copy").disabled=$("copyTake").disabled=true
    $("status").textContent="Enter a whole frame from 0 to "+(pictures-1)+"."
  }

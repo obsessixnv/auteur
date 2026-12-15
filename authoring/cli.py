@@ -375,6 +375,7 @@ def parser():
     hand.add_argument("--audio",choices=["off","on"])
     notes = command("notes","Verify exported review notes against recorded states")
     notes.add_argument("file",type=Path)
+    notes.add_argument("--reel",type=Path,help="Verify a pinned frame against this local reel directory")
     notes.add_argument("--against",help="Verify a layout note on this saved version and follow its control on the current replay")
     takes = command("review-takes","Render a comparison of two recordings on the current game")
     takes.add_argument("case")
@@ -548,7 +549,7 @@ def execute(args):
         print(json.dumps(report,indent=2))
         return
     if action=="notes":
-        print(json.dumps(read_notes(game,args.file,against=args.against),indent=2))
+        print(json.dumps(read_notes(game,args.file,against=args.against,reel=args.reel),indent=2))
         return
     if action=="build":
         build(game,args.out,args.size)
