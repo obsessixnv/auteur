@@ -31,3 +31,9 @@ Provisional. When the director opts into keeping every picture, render under the
 ## Return from a cut to the controls
 
 Provisional. Zero-based frame numbers match the first column of `frames.tsv`. An explicit selection keeps its integer across a video seek. Playing the film again resumes clock estimates. Step across a cut using the new shot’s case and absolute picture. Expose a trace and an all-player takeover with a suggested fresh log. Suppress takeover without a known recording bound and play keys, or at the last picture where no subsequent input exists. Gameplay can have stopped earlier. The offline page cannot inspect the current game files. Copied commands assume the matching project revision.
+
+## Verify a reel before a live jump
+
+Provisional. Use the same frame numbers in the offline player and `jump`. Resolve the full edit against the current recorded cases, project inventory, engine digest and media checksums. Read the ordered frame map, replay to the selected picture and compare its state. This works even after the temporary PNGs have been discarded. A note or command can refer to an earlier revision. Stop on mismatch. The report is local evidence and has no external signature.
+
+By default return the source picture, state, trace command and takeover boundary. With `--play` and a fresh recording destination, use the normal takeover route at the original resolution. The last picture remains available for inspection. With `--player` a recorded partner continues on the same clock. A later source edit during live playback is outside this check.

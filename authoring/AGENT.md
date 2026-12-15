@@ -112,6 +112,17 @@ To try several edits, render a longer selection once. Put only ranges covered by
 
 The second export uses the original PNG and 800 stereo frames for each picture. It still needs FFmpeg, ffprobe and the same project, engine and resolution. It does not open a display or run gameplay. A missing picture or changed source stops the export. Choose a new output directory outside both the game and master. Reuse an export again by keeping its frames as well. Allow several GB of space for a few minutes of HD pictures. The default export discards temporary pictures as it goes. Use `--dry-run` only for planning fresh renders. Add `--keep-frames` to both commands when estimating and exporting a retained master. Longer batches avoid replaying the opening every 300 pictures.
 
+### Verify a frame before playing
+
+From the matching source project, use the number printed beside **Frame** in the reel. The first frame is zero. A cut can jump to another recording or back in time.
+
+```sh
+./game jump ../cut --frame 0
+./game jump ../cut --frame 0 --play --record ../new-route.log
+```
+
+The first command checks the reel against this build and replays to the selected picture without opening a window. The second performs those checks and hands you every player's controls. Add `--player 2` to play one part while the recording supplies the others. Choose a new log path. You can trace the last picture but there is no further recorded input to replace. Restore the original revision if files changed.
+
 ## Take a player's controls
 
 `./game takeover --case lift-00-slip --at 700 --player 1 --record takes/rescue.log` replays the prefix, opens at picture 700 and lets you control the selected player from input tick 700 onward. The other players follow the recording. Hold the controls you need as the window opens. Esc ends the new recording. Use `--for 240` to play exactly four seconds after the seek. This uses no checkpoint and refuses an existing output. Add a new case to test the saved take.

@@ -9,6 +9,14 @@ from .project import digest, read, require
 from .soundcheck import BLOCK, RATE
 
 
+def checked_row(rows,n,number,key,picture):
+    row=next(rows,None)
+    require(row and len(row)==6 and row[:4]==[str(n),str(number),key,str(picture)] and
+            re.fullmatch("[a-f0-9]{64}",row[5]) and
+            re.fullmatch("[a-f0-9]{16}",row[4]),"Invalid reel frame map")
+    return row
+
+
 class Footage:
     def __init__(self, path, game, report):
         self.root=Path(path).resolve()
@@ -52,10 +60,7 @@ class Footage:
                         shot["pictures"]==shot["end"]-shot["start"]+1 and n+shot["pictures"]<=old["pictures"],
                         "Invalid reel shot range")
                 for picture in range(shot["start"],shot["end"]+1):
-                    row=next(rows,None)
-                    require(row and len(row)==6 and row[:4]==[str(n),str(number),key,str(picture)] and
-                            re.fullmatch("[a-f0-9]{64}",row[5]) and
-                            re.fullmatch("[a-f0-9]{16}",row[4]),"Invalid reel frame map")
+                    row=checked_row(rows,n,number,key,picture)
                     # Reuse selects by case and picture. Repeated shots must agree on
                     # the state, picture bytes and corresponding stereo sample block.
                     prev,state,png=self.table.setdefault((key,picture),(n,row[4],row[5]))

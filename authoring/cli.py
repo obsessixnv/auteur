@@ -357,6 +357,14 @@ def parser():
     tool = command("tool","Run a game check from an enabled extension")
     tool.add_argument("key")
     tool.add_argument("--case")
+    jump = command("jump","Verify a reel frame and optionally take control")
+    jump.add_argument("reel",type=Path,help="Directory exported by reel")
+    jump.add_argument("--frame",type=int,required=True,help="Zero-based frame in the player and frames.tsv")
+    jump.add_argument("--play",action="store_true",help="After verification, open the game and record new input")
+    jump.add_argument("--record",type=Path,help="New recording file, required with --play")
+    jump.add_argument("--player",choices=("1","2","3","4","all"),help="With --play, control one player or all (default)")
+    jump.add_argument("--for",dest="duration",type=int,help="Limit live playback to this many ticks")
+    jump.add_argument("--audio",choices=["off","on"])
     hand = command("takeover","Replay to a picture, then take control of one player or everyone")
     hand.add_argument("--case",required=True)
     hand.add_argument("--player",required=True,choices=("1","2","3","4","all"))
@@ -561,7 +569,20 @@ def execute(args):
         report = toolkit.run_tool(game,args.key,args.case)
         print(json.dumps(report,indent=2))
         return 0 if report["passed"] else 1
-    if action=="takeover":
+    if action=="jump":
+        from .jump import resolve
+        require(args.play==(args.record is not None) and
+                (args.play or args.player is args.duration is args.audio is None),
+                "Use --play with --record FILE and optionally --player, --for or --audio")
+        result = resolve(game,args.reel,args.frame)
+        if args.play:
+            require(result["takeover_tick"] is not None,result.get("reason"))
+            seat = "all" if args.player in (None,"all") else int(args.player)
+            takeover(game,result["case"],seat,result["takeover_tick"],args.record,result["size"],
+                     args.duration,args.audio)
+        else:
+            print(json.dumps(result,indent=2))
+    elif action=="takeover":
         seat = "all" if args.player=="all" else int(args.player)
         takeover(game,args.case,seat,args.at,args.record,args.size,args.duration,args.audio)
     elif action=="review-takes":
