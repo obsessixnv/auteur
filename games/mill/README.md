@@ -50,3 +50,18 @@ cd projects/lantern-line
 ./game visits --case reset --stage mill --values rail_score,lights,dawn
 ./game takeover --case win90 --at 3304 --player all --record ../wheel.log
 ```
+
+## Brake with a synthetic wrist lift
+
+In Lantern Line, replace player 2’s Enter key for the mill chapter. The train and player 1’s A/D turns still use the recorded keys. This offline example generates two simulated joint positions at 30 Hz. Lifting the wrist above the shoulder presses the brake. Lowering it releases the brake.
+
+From the repository root, use the Lantern Line project above and fresh output names.
+
+~~~sh
+python3 -B games/mill/gesture.py projects/lift.json --variant late
+./auteur calibrate projects/lantern-line projects/lift.json --case win90 --at 3304 --for 565
+./auteur gestures projects/lantern-line projects/lift.json --case win90 --player 2 --at 3304 --for 565 --out projects/lift-review
+python3 -B games/mill/gesture_check.py
+~~~
+
+Open `projects/lift-review/index.html` and step through the presses. The test compares three performances with the original replay. `steady` matches every input. `late` shifts the first lift by one video frame and still wins. In `report.json`, expect `seat.changed_ticks` of 4 and `seat.first_changed_picture` of 3391. With `dropout`, low wrist confidence ends the first hold early. Calibration flags a timeout at clip tick 114. Both commands exit 1 and the replay inspector shows the unfinished route.
