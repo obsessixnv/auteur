@@ -811,3 +811,9 @@ The [brake forecast](../decisions/0135-willow-mill.md#forecast-a-stop-before-a-p
 ### Lantern Line
 
 The [connected starter](../../games/mill/README.md#ride-the-train-to-the-mill) test passed in 48.754 seconds on Linux, including all three recordings. The train banks 60 at picture 3,184. The wheel starts at 3,304. A clean run wins 90. Missing the final catch loses with 80. The retry at 6,045 keeps 60 and clears the first two catches, then wins 90. A separate checkpoint comparison on the generated campaign matched all 3,427 continuation states for the original, resumed and reconstructed saves.
+
+### Follow the player through a full-speed replay
+
+The [reel player](../decisions/0133-gameplay-reels.md#find-the-pictures-a-participant-actually-received) visited 86 matching Night Service observations in offline Chromium, including both sides of a three-tick interruption at the end of the opening. The desktop and 320-pixel checks covered exact PNG display, adjacent views and resuming the video. All 6,864 replay states matched the input session. The source film preceded this feature, so a separate offline page used its original frame map and report.
+
+An integrated 960×540 export from the new Lantern Line playtest matched all 4,679 states and all 60 participant PNGs. The agent reversed at a station, reached the mill and scored 90. Its Enter tap coincided with the automatic transition. Eight focused tests passed for reel planning, observation matching and retained footage. Earlier separate suites at `8889b44` passed 137 headless and 21 display tests. These figures predate this change.

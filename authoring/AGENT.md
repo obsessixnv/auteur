@@ -112,6 +112,8 @@ To try several edits, render a longer selection once. Put only ranges covered by
 
 The second export uses the original PNG and 800 stereo frames for each picture. It still needs FFmpeg, ffprobe and the same project, engine and resolution. It does not open a display or run gameplay. A missing picture or changed source stops the export. Choose a new output directory outside both the game and master. Reuse an export again by keeping its frames as well. Allow several GB of space for a few minutes of HD pictures. The default export discards temporary pictures as it goes. Use `--dry-run` only for planning fresh renders. Add `--keep-frames` to both commands when estimating and exporting a retained master. Longer batches avoid replaying the opening every 300 pictures.
 
+When cutting an imported playtest, choose the original resolution to compare pictures. **Next view** and **Previous view** step through the pictures returned to the participant. These can be far apart. Check whether each PNG matches and whether the engine changed. A repeated shot repeats its views. A change to the recording's input file disables that mapping. Choose a retained frame to see the PNG without video controls over it, then use **Resume film** to continue.
+
 ### Verify a frame before playing
 
 From the matching source project, use the number printed beside **Frame** in the reel. The first frame is zero. A cut can jump to another recording or back in time.

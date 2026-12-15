@@ -1,5 +1,6 @@
 """Cut a local MP4 from recorded gameplay and retain the source of every frame."""
 from contextlib import contextmanager, suppress
+import csv
 from fractions import Fraction
 import hashlib
 import json
@@ -125,6 +126,38 @@ def render_part(game, case, start, end, size, work):
     return states,audio,movie
 
 
+def player_views(game, folder, report):
+    """Match historic player observations to each appearance in the edit."""
+    from .observations import context
+    if not any("observations" in game.cases[s["case"]] for s in report["shots"]):
+        return
+    with (folder/"frames.tsv").open(encoding="utf-8",newline="") as stream:
+        table=csv.DictReader(stream,delimiter="\t")
+        for shot in report["shots"]:
+            spec=game.cases[shot["case"]]
+            samples=[]
+            for picture in range(shot["start"],shot["end"]+1):
+                row=next(table,None)
+                require(row and row["case"]==shot["case"] and int(row["picture"])==picture and
+                        int(row["frame"])==shot["offset"]+picture-shot["start"],
+                        "Unexpected frame in observation map")
+                if "observations" in spec:
+                    samples.append(dict(picture=picture,sha256=row["png_sha256"]))
+            if not samples:
+                continue
+            stamp=dict(inputs=shot["inputs"],engine=report["engine"])
+            info=context(game,spec,stamp,samples)["playtest"]
+            views=[]
+            for sample in samples:
+                obs=sample.get("observation",{})
+                if obs.get("status")=="shown":
+                    views.append(dict(picture=sample["picture"],action=obs["action"],
+                                      ticks=obs["end"]-obs["start"],same_png=obs["same_png"]))
+            shot["playtest"]=dict(same_engine=info["same_engine"],same_inputs=info["same_inputs"],
+                                  views=views)
+        require(next(table,None) is None,"Extra frames in observation map")
+
+
 def page(folder, report):
     template = Path(__file__).with_suffix(".html").read_text(encoding="utf-8")
     receipt = folder/"report.json"
@@ -192,6 +225,7 @@ def reel(project, shots, out, size="960x540", *, keep_frames=False, reuse=None):
                                 emit(picture,state,sound[pos:pos+BLOCK*4],image.read_bytes(),image)
                 shot["pcm_sha256"] = pcm.hexdigest()
         report["files"] = mux(work,folder,report)
+        player_views(game,folder,report)
         if source is not None:
             source.verify()
         require(inventory(project.root)==files==inventory(game.root) and digest(project.engine)==engine,

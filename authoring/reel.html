@@ -21,6 +21,10 @@ h2{font-size:17px;letter-spacing:-.02em;margin:0}
 article{display:grid;grid-template-columns:minmax(0,1fr) clamp(260px,25%,310px);grid-template-areas:"screen list" "trace list";gap:16px}
 section,aside{border-radius:15px;background:var(--panel);border:1px solid var(--line);overflow:hidden;min-width:0}
 #screen{grid-area:screen}
+#media{position:relative;background:black}
+#still{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#media[data-preview] video{visibility:hidden}
+#tools #resume{background:var(--mint);color:var(--page);font-weight:650}
 video{display:block;width:100%;max-height:68vh;background:black}
 #bar{height:8px;display:flex;position:relative;margin:18px 18px 10px;border-radius:4px;background:var(--page)}
 #bar span{background:#465968;box-shadow:inset -2px 0 var(--page)}
@@ -55,6 +59,12 @@ code{overflow-wrap:anywhere;user-select:all;flex:1 1 200px;color:var(--mint)}
 #tools{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;margin:0 12px 14px}
 #tools button,#draft button{padding:7px 12px;border-color:var(--line)}
 #tools button,#download{color:var(--mint)}
+#views{margin:0 18px 15px;padding:12px;background:var(--page);border-radius:10px}
+#viewnav{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px}
+#viewnav button{padding:7px 10px;border-color:var(--line)}
+#viewnav strong{font-size:14px;color:var(--mint)}
+#viewstate{margin:6px 0 0;text-align:center;color:var(--muted)}
+#viewstate[data-shown=yes]{color:var(--gold)}
 #draft{margin:0 18px 16px}
 #draft label{display:block;color:var(--gold);overflow-wrap:anywhere}
 #note{display:block;width:100%;margin:8px 0;padding:10px;resize:vertical;font:inherit;color:inherit;background:var(--page);border:1px solid var(--line);border-radius:8px}
@@ -90,7 +100,10 @@ nav{gap:12px 22px}
 <h1 id="game"></h1>
 <article>
 <section id="screen" aria-label="Reel playback">
+<div id="media">
 <video id="film" controls playsinline preload="auto" aria-label="Gameplay reel"></video>
+<img id="still" hidden alt="">
+</div>
 <p id="failure" role="alert" hidden>Video unavailable. Open <a href="film.mp4">film.mp4</a> in a player with H.264 and AAC support. You can still select any frame below.</p>
 <div id="bar" aria-hidden="true"><i id="head"></i></div>
 <div class="time"><span id="position"></span><span id="clock"></span></div>
@@ -101,7 +114,12 @@ nav{gap:12px 22px}
 <span id="last"></span>
 <button id="next" aria-label="Next frame">+1</button>
 </div>
+<div id="views" hidden>
+<div id="viewnav"><button id="backView">← Previous view</button><strong id="viewcount"></strong><button id="nextView">Next view →</button></div>
+<p id="viewstate"></p>
+</div>
 <div id="tools">
+<button id="resume" hidden>Resume film</button>
 <button id="pin" hidden>Pin a note</button>
 <a id="original" hidden target="_blank" rel="noopener">Open original PNG ↗</a>
 </div>
@@ -176,8 +194,60 @@ const rows=shots.map((shot,i)=>{
  bar.insertBefore(segment,$("head"))
  return {button,segment}
 })
+// Only the returned pictures were sent to the player. Preserve repeated cuts.
+const viewList=shots.flatMap(s=>(s.playtest?.views||[]).map(v=>({...v,frame:s.offset+v.picture-s.start})))
+$("views").hidden=!shots.some(s=>s.playtest)
+function showViews(shot,n){
+ if($("views").hidden)return
+ let lo=0,hi=viewList.length
+ while(lo<hi){
+   const mid=(lo+hi)>>1
+   if(viewList[mid].frame<n)lo=mid+1
+   else hi=mid
+ }
+ const v=viewList[lo],shown=v?.frame===n
+ const next=shown?lo+1:lo
+ $("backView").disabled=lo===0
+ $("nextView").disabled=next===viewList.length
+ $("backView").onclick=()=>selectFrame(viewList[lo-1].frame)
+ $("nextView").onclick=()=>selectFrame(viewList[next].frame)
+ const info=shot.playtest
+ $("viewcount").textContent=shown?"Player view "+(lo+1)+" / "+viewList.length:viewList.length+" player views in edit"
+ const line=$("viewstate")
+ line.dataset.shown=shown?"yes":"no"
+ if(!info)line.textContent="No player observations for this recording."
+ else if(!info.same_inputs)line.textContent="Recording inputs changed. Original views are unavailable."
+ else if(!shown)line.textContent="This picture was not sent to the player."
+ else {
+   const move=v.action==="observe"?"Control handoff":v.action+" · "+v.ticks+" ticks"
+   line.textContent=move+" · "+(v.same_png?"PNG matches the original view":"PNG differs from the original view")+(info.same_engine?"":" · Engine changed")
+ }
+}
 const pin=$("pin"),draft=$("draft"),note=$("note"),download=$("download")
 let anchor=null
+const still=$("still"),resume=$("resume")
+function preview(url){
+ if(still.getAttribute("src")===url)return
+ still.hidden=resume.hidden=true
+ $("media").removeAttribute("data-preview")
+ if(url===null){still.removeAttribute("src");return}
+ const target=frame
+ // Ignore obsolete load events after the user steps or resumes.
+ still.onload=()=>{
+   if(!selected||frame!==target||!still.naturalWidth)return
+   still.alt="Original PNG for reel frame "+target
+   still.hidden=false
+   resume.hidden=!!film.error
+   $("media").setAttribute("data-preview","")
+ }
+ still.src=url
+}
+resume.onclick=()=>{
+ selected=false
+ preview(null)
+ film.focus()
+ film.play().catch(()=>{$("status").textContent="Press Play in the video to resume."})
+}
 function selectionTools(){
  const invalid=field.hasAttribute("aria-invalid")
  pin.hidden=!receipt||!!anchor
@@ -186,6 +256,7 @@ function selectionTools(){
  original.hidden=!kept_frames||invalid||!selected
  if(!original.hidden)original.href="frames/"+String(frame).padStart(6,"0")+".png"
  else original.removeAttribute("href")
+ preview(original.getAttribute("href"))
 }
 pin.onclick=()=>{
  selectFrame(frame)
@@ -244,6 +315,7 @@ function show(n,force=false){
  }
  $("head").style.left=(100*n/pictures)+"%"
  $("clock").textContent=stamp(n/fps)+" / "+stamp(seconds)
+ showViews(shot,n)
  const picture=shot.start+n-shot.offset
  $("source").textContent="Frame "+n+" → "+shot.case+" · Picture "+picture
  const key=shot.case,last=shot.last_playable

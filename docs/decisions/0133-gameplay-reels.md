@@ -43,3 +43,9 @@ By default return the source picture, state, trace command and takeover boundary
 Provisional. Capture the selected frame when the reviewer starts a note. Keep the anchor fixed while navigating. Keep the text in the page until discarded or closed. A local download carries the reel report digest, engine and project digests, frame, shot, case and source picture. No executable path is taken from the note. The caller supplies the original reel. Verify the note against the same jump check, then return the comment as text. This verifies the referenced gameplay state. It cannot authenticate the writer, the accuracy of their observation or an approval. A modified comment can still reference a valid frame.
 
 For retained exports, offer the exact source PNG by output index when a frame is selected manually. The browser link alone does not check the PNG digest. Recutting retained footage verifies its bytes.
+
+## Find the pictures a participant actually received
+
+Provisional. A continuous playback can give the reviewer information the player never saw. For an imported take containing observations, match the input digest first. Walk the exported frame map in shot order. Locate returned pictures by case and source picture, including repeated cuts. Preserve just the action type, elapsed ticks and whether the PNG bytes match the historic observation. Flag a different engine or different PNG separately. A difference may be as simple as changing the resolution. A player can receive sound between pictures.
+
+Skip the observation controls for ordinary recordings. A selected retained frame displays its lossless PNG without the browser controls covering the bottom of the picture. Resuming returns to the compressed movie and estimated playback position. The local report describes export time. An untrusted HTML page cannot verify its own contents.

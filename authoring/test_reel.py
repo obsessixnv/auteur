@@ -52,6 +52,34 @@ class Shots(unittest.TestCase):
         (self.game.root/"play.keys").unlink()
         self.assertIsNone(plan(self.game,[ending],"320x180")["shots"][0]["last_playable"])
 
+    def test_returned_pictures_across_cuts(self):
+        from .reel import player_views
+        report=plan(self.game,[dict(self.shot,start=4,end=6),dict(self.shot,start=4,end=4)],"320x180")
+        report.update(engine="engine")
+        path=self.game.root/"takes/win.views.json"
+        spec=self.game.cases["win"]
+        source=report["shots"][0]["inputs"]
+        write_json(path,dict(ticks=6,engine="engine",inputs=source,actions=[
+            dict(action="wait",ticks=4,picture=4,png="b"*64),
+            dict(action="hold",ticks=2,picture=6,png="c"*64)]))
+        spec["observations"]=dict(file="takes/win.views.json",sha256=digest(path))
+        (self.folder/"frames.tsv").write_text("frame\tshot\tcase\tpicture\tstate\tpng_sha256\n"+
+            "".join(f"{n}\t{1+(n==3)}\twin\t{t}\t{'a'*16}\t{'b'*64}\n"
+                    for n,t in enumerate((4,5,6,4))))
+        player_views(self.game,self.folder,report)
+        a,b=[s["playtest"] for s in report["shots"]]
+        self.assertEqual([(v["picture"],v["same_png"]) for v in a["views"]],[(4,True),(6,False)])
+        self.assertEqual(b["views"],a["views"][:1])
+        self.assertTrue(a["same_engine"] and b["same_inputs"])
+        report["shots"][0]["inputs"]="new"
+        report["engine"]="different"
+        player_views(self.game,self.folder,report)
+        self.assertEqual(report["shots"][0]["playtest"],dict(same_engine=False,same_inputs=False,views=[]))
+        self.assertFalse(report["shots"][1]["playtest"]["same_engine"])
+        path.write_text("{}")
+        with self.assertRaisesRegex(ValueError,"Observation file changed"):
+            player_views(self.game,self.folder,report)
+
     def test_invalid_edits(self):
         for change in (dict(start=True),dict(start=-1),dict(end=4.2),dict(start=21),dict(case="missing"),
                        dict(extra=0),dict(end=self.game.cases["win"]["ticks"]+1)):
