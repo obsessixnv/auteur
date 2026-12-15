@@ -9,7 +9,8 @@ from .player import WIDTH, HEIGHT
 from .project import destination, require, version, write_json
 from .requests import requests
 from .screens import screens
-from .sightline import project as project_point
+from .sightline import screen_center
+from .spatial import camera
 from .trace import media_replay, position, recorded
 
 
@@ -47,10 +48,8 @@ def center(row, body):
         target = position(row["bodies"],body)
         require(target is not None,f"Body {body} missing at picture {row['tick']}")
         xyz = target["position"]
-    _,*view = row["view"].split()
-    camera = dict(position=list(map(float,view[:3])),target=" ".join(view[3:6]),fov=float(view[6]))
-    uv = project_point(camera,xyz)
-    return [uv[0]*640,uv[1]*360] if uv and all(0<=v<1 for v in uv) else None
+    uv = screen_center(camera(row["view"]),xyz)
+    return [uv[0]*640,uv[1]*360] if uv else None
 
 
 def contains(box, xy):

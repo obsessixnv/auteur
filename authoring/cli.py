@@ -80,7 +80,7 @@ TOOLS = {
     "visits": ("Summarize each level visit and retry, with picture ranges, initial camera motion, comma-separated values and optional "
                "contact samples between body and contact IDs.", ("case",),
                ("baseline","stage","values","body","contact","limit")),
-    "motion": ("Measure a recorded body's path, axis excursions and optional contact samples.",
+    "motion": ("Measure a recorded body's path, screen framing, axis excursions and optional contact samples.",
                ("case","body","start","end"), ("baseline","contact")),
     "emitters": ("Compare positional cue origins against a dynamic body on each rule decision tick.",
                  ("case","body","sounds"), ("tolerance_mm","stage","baseline","limit")),

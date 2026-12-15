@@ -325,6 +325,21 @@ rule("hud", w => {const warning = "BELL DROPPED";});
         self.run_cli(*args[:6],"1000000",status=2)
         self.run_cli("visits","--values","absent",status=2)
 
+    def test_framing(self):
+        from .motion import framing
+        absent = framing([None,None],8)
+        self.assertEqual(absent["longest_outside"],dict(start=8,end=9))
+        self.assertIsNone(absent["nearest_edge"])
+        self.assertIsNone(absent["peak_step"])
+        report = framing([[.25,.25],[.5,.25],None,None,[.98,.5],None,None],40)
+        self.assertEqual(report["longest_outside"],dict(start=42,end=43))
+        self.assertEqual(report["nearest_edge"]["picture"],44)
+        self.assertAlmostEqual(report["nearest_edge"]["pixels"],19.2)
+        self.assertEqual(report["peak_step"],dict(start=40,end=41,pixels=240))
+        self.assertEqual(report["on_screen"],3)
+        self.assertEqual(report["outside"],4)
+        self.assertIsNone(framing([[.5,.5],None,[.2,.7]],0)["peak_step"])
+
     def test_motion(self):
         from .motion import excursions
         values = excursions([5,1,7,6,2,7],20)
@@ -334,6 +349,12 @@ rule("hud", w => {const warning = "BELL DROPPED";});
         args = ["--case","win","--start","0","--end","160","--body","1","--contact","16"]
         result = json.loads(self.run_cli("motion", *args))
         self.assertEqual(result["samples"],161)
+        screen = result["framing"]
+        self.assertEqual(screen["on_screen"]+screen["outside"],161)
+        edge = screen["nearest_edge"]
+        frame = json.loads(self.run_cli("moment","--case","win","--at",str(edge["picture"]),"--query","1"))
+        for coord,pixel,dimension in zip(frame["bodies"][0]["screen_center"],edge["center"],screen["canvas"],strict=True):
+            self.assertAlmostEqual(coord*dimension,pixel)
         self.assertEqual(result["stage"],"pines")
         self.assertEqual(result["contact"]["first"],1)
         self.assertGreater(result["contact"]["samples"],10)

@@ -91,6 +91,11 @@ def project(camera,point):
     return [.5+dot(delta,right)*9/(16*height),.5-dot(delta,cross(right,forward))/height]
 
 
+def screen_center(camera,point):
+    uv=project(camera,point)
+    return uv if uv and all(0<=v<1 for v in uv) else None
+
+
 def sightline(game,case,at,body,radius=0):
     files=inventory(game.root)
     clip=spatial.window(game,case,at,radius,files)
