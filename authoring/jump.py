@@ -76,7 +76,7 @@ def _context(game, spec, path, log, start, hashes, request, history):
                       key=lambda b:not (b["active"] or b["hovered"] or b["clipped"]))
 
     result=dict(level=current["level"],local=current["local"],event=current["event"],
-                controls=boxes(current),sounds=current["sounds"],decision=None)
+                outcome=current.get("outcome"),controls=boxes(current),sounds=current["sounds"],decision=None)
     observed,index=[],None
     if at:
         before=rows[0]
@@ -137,7 +137,16 @@ def _context(game, spec, path, log, start, hashes, request, history):
     return dict(output,truncated=truncated or output.get("requests",{}).get("truncated",False)),current
 
 
-def replay_picture(game, key, at, expected, *, context=True, request=None, history=None, prefix=None):
+# Only an unfilmed revision lacks a reference state. A missing or malformed
+# digest in a supplied note must never disable the comparison.
+_UNFILMED=object()
+
+
+def observe_revision(game, key, at, *, request=None, history=None, states=None):
+    return replay_picture(game,key,at,_UNFILMED,request=request,history=history,collect=states)
+
+
+def replay_picture(game, key, at, expected, *, context=True, request=None, history=None, prefix=None, collect=None):
     """Check one picture and optionally explain its preceding step in the same replay."""
     if request is not None:
         from .requests import check_query
@@ -152,7 +161,7 @@ def replay_picture(game, key, at, expected, *, context=True, request=None, histo
     with tempfile.TemporaryDirectory() as work:
         states=Path(work)/"state"
         start=max(0,at-1) if context else at
-        if history is not None:
+        if history is not None or collect is not None:
             start=0
         args=["--inputs",game.local(spec["inputs"]),"--from",str(start),"--ticks",str(at-start),"--hashes",states]
         if context:
@@ -164,16 +173,24 @@ def replay_picture(game, key, at, expected, *, context=True, request=None, histo
             args.extend(["--levels",game.local(stage+".levels")])
         log=game.run("run",args,stage,capture_output=True,text=True,timeout=300).stdout
         hashes=[s.split() for s in states.read_text().splitlines()]
-        require(len(hashes)==at-start+1 and hashes[-1]==[str(at),expected],
+        require(len(hashes)==at-start+1 and (expected is _UNFILMED or hashes[-1]==[str(at),expected]),
                 f"Replay differs at {key} picture {at}")
         if prefix is not None:
             for picture,state in prefix.items():
                 require(hashes[picture]==[str(picture),state],f"Reel differs from history at {key} picture {picture}")
         if context:
-            return _context(game,spec,trace,log,start,hashes,request,history)
+            result=_context(game,spec,trace,log,start,hashes,request,history)
+            if collect is not None:
+                collect.extend(state for tick,state in hashes)
+            return result
 
 
 def resolve(game, folder, frame, *, context=False, request=None, history=None):
+    result,_=observe_reel(game,folder,frame,context=context,request=request,history=history)
+    return result
+
+
+def observe_reel(game, folder, frame, *, context=False, request=None, history=None, states=None):
     root=folder.resolve()
     def file(name):
         path=root/name
@@ -210,14 +227,15 @@ def resolve(game, folder, frame, *, context=False, request=None, history=None):
             media[name]=stamp(path)
             require(path.stat().st_size==proof["bytes"] and digest(path)==proof["sha256"],
                     f"Reel {name} changed")
-        prefix={} if history is not None else None
+        prefix={} if history is not None or states is not None else None
         result=_frame(file("frames.tsv"),expected["shots"],frame,prefix)
     except (KeyError,TypeError,csv.Error) as exc:
         raise ValueError(f"Invalid reel report or frame map: {exc}") from exc
 
     key,at=result["case"],result["picture"]
     spec=game.cases[key]
-    detail=replay_picture(game,key,at,result["state"],context=context,request=request,history=history,prefix=prefix)
+    detail=replay_picture(game,key,at,result["state"],context=context or states is not None,
+                          request=request,history=history,prefix=prefix,collect=states)
     if detail is not None:
         result["context"]=detail[0]
     if history is not None:
@@ -237,4 +255,4 @@ def resolve(game, folder, frame, *, context=False, request=None, history=None):
         result["reason"]="Missing play.keys for takeover"
     else:
         result["takeover_tick"]=at
-    return result
+    return result,detail[1] if detail is not None else None

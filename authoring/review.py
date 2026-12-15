@@ -138,9 +138,9 @@ def page(folder, title, result, earlier, later, images, a, b):
     (folder/"index.html").write_text(template.replace("__REVIEW_DATA__",payload.replace("<","\\u003c")))
 
 
-def reel_note(game, data, folder, *, context=False, request=None, history=None):
+def reel_note(game, data, folder, *, context=False, request=None, history=None, against=None):
     """Treat a comment as feedback. Verify its frame against the original local reel."""
-    from .jump import resolve
+    from .jump import observe_reel, observe_revision
     require(folder is not None, "Use --reel with the original reel directory")
     text=data.get("text")
     require(type(data.get("format")) is int and data["format"]==1 and
@@ -148,10 +148,43 @@ def reel_note(game, data, folder, *, context=False, request=None, history=None):
             all(type(data.get(k)) is int for k in ("frame","shot","picture")),
             "Invalid reel note")
     require(data.get("receipt")==digest(folder/"report.json"),"Note belongs to a different reel")
-    result=resolve(game,folder,data["frame"],context=context,request=request,history=history)
+    original=game
+    prior_states=None
+    if against is not None:
+        try:
+            original,files=version(game.root,against,engine=game.engine)
+        except FileNotFoundError as e:
+            raise ValueError("Choose an existing saved version for --against") from e
+        prior_states=[]
+    result,before=observe_reel(original,folder,data["frame"],context=context,request=request,
+                               history=history,states=prior_states)
     require(all(result[key]==data.get(key) for key in
                 ("receipt","engine","source","frame","shot","case","picture")),
             "Note does not match the recorded frame")
+    if against is not None:
+        key,at=result["case"],result["picture"]
+        current=inventory(game.root)
+        game=Project(game.root,engine=game.engine)
+        require(key in game.cases,"Restore the original case in the current project")
+        spec=shared_case(original,files,game,key,against)
+        states=[]
+        detail,after=observe_revision(game,key,at,request=request,history=history,states=states)
+        changed_states=[i for i,(a,b) in enumerate(zip(prior_states,states,strict=True)) if a!=b]
+        require(current==inventory(game.root) and files==inventory(original.root)
+                and digest(game.engine)==result["engine"],"Source or engine changed during reel comparison")
+        # Compare whole trace fields before the compact reply clips long lists.
+        # Visual assets and recorded samples can change without altering a hash.
+        delta=differences(before["values"],after["values"])
+        changed=differences(files,current)
+        result["revision"]=dict(
+            baseline=against,source=fingerprint(current),input_sha256=files[spec["inputs"]],
+            state=after["hash"],context=detail,fields=differences(before,after),
+            states_compared=len(states),states_different=len(changed_states),
+            first_state_change=changed_states[0] if changed_states else None,
+            changed_files=changed[:32],file_count=len(changed),
+            values={k:[before["values"].get(k),after["values"].get(k)] for k in delta[:16]},
+            value_count=len(delta),pixels_checked=False,audio_checked=False,
+            scope="Same recording and picture. Fields compare trace rows. No new images or audio were rendered.")
     return dict(result,kind="reel",text=text.strip(),states_verified=True)
 
 
@@ -177,13 +210,12 @@ def read_notes(game, path, *, against=None, reel=None, context=False, request=No
     data = read(path)
     context=context or request is not None or history is not None
     if isinstance(data,dict) and data.get("kind")=="reel":
-        require(against is None,"--against requires a layout note")
-        return reel_note(game,data,reel,context=context,request=request,history=history)
+        return reel_note(game,data,reel,context=context,request=request,history=history,against=against)
     require(not context or isinstance(data,dict) and data.get("kind")!="layout",
             "--context requires paired review notes or a reel note")
     require(reel is None,"--reel requires a reel note")
     if against is not None:
-        require(isinstance(data,dict) and data.get("kind")=="layout","--against requires a layout note")
+        require(isinstance(data,dict) and data.get("kind")=="layout","--against requires a layout or reel note")
         from .note_revision import compare_note
         return compare_note(game,data,against)
     if isinstance(data,dict) and data.get("kind")=="layout":

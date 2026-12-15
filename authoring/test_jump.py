@@ -282,6 +282,59 @@ rule("quiet", w => {});
         with self.assertRaisesRegex(ValueError,"Replay differs"):
             read_notes(self.game,path,context=True)
 
+    def test_reel_note_after_rule_edit(self):
+        from .project import save
+        from .review import read_notes
+        root=self.game.root
+        world=root/"scene.world"
+        world.write_text(world.read_text().split("world.complete")[0]+"value.lamps 3\nworld.complete\n")
+        rule=root/"rules/main.ts"
+        rule.write_text('rule("award",w=>{if(w.tick===59) w.set("lamps",4);});\n')
+        self.make_reel()
+        save(self.game,"old")
+        path=self.reel.parent/"comment.json"
+        note=dict(kind="reel",format=1,frame=4,shot=3,picture=60,case="smoke",text="Why four lamps?",
+                  source=self.report["source"],engine=self.report["engine"],receipt=digest(self.reel/"report.json"))
+        write_json(path,note)
+        before=(self.reel/"frames.tsv").read_text().splitlines()[-1].split()[4]
+        rule.write_text(rule.read_text().replace('"lamps",4','"lamps",5'))
+        self.game=Project(root)
+        take=root/"takes/smoke.log"
+        hashes=self.reel.parent/"revised.hashes"
+        self.game.run("run",["--inputs",take,"--ticks","60","--hashes",hashes],
+                      capture_output=True,text=True,timeout=30)
+        after=hashes.read_text().splitlines()[-1].split()[1]
+        self.assertNotEqual(before,after)
+
+        def follow():
+            return read_notes(self.game,path,reel=self.reel,against="old",history="lamps")
+
+        result=follow()
+        self.assertTrue(result["states_verified"])
+        self.assertEqual((result["text"],result["picture"],result["state"]),(note["text"],60,before))
+        self.assertEqual(result["context"]["history"]["value"],"4")
+        revision=result["revision"]
+        self.assertEqual((revision["baseline"],revision["state"]),("old",after))
+        self.assertEqual(revision["context"]["history"]["value"],"5")
+        self.assertEqual(revision["changed_files"],["rules/main.ts"])
+        self.assertEqual(revision["states_compared"],61)
+        self.assertEqual(revision["states_different"],1)
+        self.assertEqual(revision["first_state_change"],60)
+        self.assertEqual(revision["fields"],["hash","state","values"])
+        self.assertEqual(revision["values"],{"lamps":["4","5"]})
+        self.assertIs(revision["pixels_checked"],False)
+        self.assertIs(revision["audio_checked"],False)
+        cmd=[ROOT/"auteur","notes",root,path,"--reel",self.reel,"--against","old","--history","lamps"]
+        self.assertEqual(json.loads(subprocess.check_output(cmd,text=True,timeout=30)),result)
+
+        write_json(path,dict(note,receipt="0"*64))
+        with self.assertRaisesRegex(ValueError,"different reel"):
+            follow()
+        write_json(path,note)
+        take.write_text("1 1 +grab\n2 1 -grab\n")
+        with self.assertRaisesRegex(ValueError,"input changed"):
+            follow()
+
     def test_pinned_comment(self):
         from .review import read_notes
         path=self.reel.parent/"comment.json"

@@ -433,7 +433,7 @@ def parser():
                                 help="Follow a value through the recording up to the selected picture, including omitted shots")
         inspection.add_argument("--request",metavar="OP[:TARGET]",
                                 help="Include context and up to eight matching rule commands, e.g. motor:63 or set:lamps")
-    notes.add_argument("--against",help="Verify a layout note on this saved version and follow its control on the current replay")
+    notes.add_argument("--against",help="Verify a layout or reel note on a saved version and compare the current replay")
     takes = command("review-takes","Render a comparison of two recordings on the current game")
     takes.add_argument("case")
     takes.add_argument("other_case")
