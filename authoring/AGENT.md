@@ -245,6 +245,18 @@ Read `differences` for trial numbers, `presentation` for the first changed pictu
 
 When the selected recordings and checks give identical observations, rehearsal suggests this follow-up in `next_test`. Choose actions that are meaningful alternatives. The default budget tests an early part of a long recording. To investigate a later choice in Line Twelve, use `./game trace --case midnight --event input --start 1600 --end 1700`. Use the reported input tick, not the following picture. If the original is saved as `original`, try `./game challenge 1:down,1:up,1:ok --baseline original --case midnight --start 1678 --end 1678`.
 
+### Inspect one alternative as an editable game
+
+On the CLI add `--keep 9` to the 30-trial Slipstream command above when using a fresh `--out ../choices` folder. Choose a trial number from that exact search. Changing the controls or range can renumber the alternatives.
+
+```sh
+cd ../choices/game
+./game compare earlier --case choice-9
+./game review earlier ../../turn --case choice-9 --at 645 --radius 100 --size 960x540
+```
+
+The new game and its saved version `earlier` both keep all original recordings. The extra case repeats the parent requirements with the substituted inputs. It leaves out participant observations. Both sides must reproduce their respective ordered state logs before the folder is kept. Expect a failed assertion if the changed choice misses the parent's goal. The comparison and review still work. Check `kept.compare` for the command in the new game folder.
+
 ## Find a timing window
 
 Use `./game sweep 2:brace --case miss-00 --start 719 --end 746 --duration 2 --goal delivered --jobs 3 --out ../trials` on Relay, or choose any action from your own play.keys. The engine repeats one recording, replacing only the selected controls during each chosen interval. A trial starts on every input tick from start through end, inclusive, unless you give a larger `--step`. Use `--value 0` to release or a signed integer for an axis. The defaults are one tick at value 1, two workers and the case's normal expectation. The limit is 32 alternatives with up to four workers.

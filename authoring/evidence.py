@@ -198,6 +198,8 @@ def pair(old, candidate, key, *, observe=None, inputs=None):
         a, ha, ca = replay(old, key, tmp, details=observe is not None, layout=True, inputs=inputs)
         # Keep each side's trace long enough to show the first changed values.
         (tmp/"trace").rename(tmp/"before")
+        if inputs is not None:
+            earlier_states = digest(tmp/"states")
         (tmp/"states").unlink()
         b, hb, cb = replay(candidate, key, tmp, details=observe is not None, layout=True, inputs=inputs)
         changed = [i for i,(l,r) in enumerate(zip(ha,hb,strict=True)) if l!=r]
@@ -265,6 +267,8 @@ def pair(old, candidate, key, *, observe=None, inputs=None):
                     preceding_input=preceding, first_values=delta, before=a, after=b,
                     first_presentation=first_presentation,layout_checked=layout is not None,
                     cues_before=unmatched(ca,cb), cues_after=unmatched(cb,ca))
+        if inputs is not None:
+            report["states_sha256"] = dict(before=earlier_states,after=digest(tmp/"states"))
         # A rehearsal can test these private traces before this pair expires.
         if observe is not None:
             report["observations"] = observe(tmp/"before",tmp/"trace")

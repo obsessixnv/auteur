@@ -44,7 +44,7 @@ class Challenge(unittest.TestCase):
             before=inventory(folder)
             out=folder.parent/"proof"
             args=["1:red,1:blue,1:amber","--baseline","base","--case","smoke"]
-            row=json.loads(run("challenge",*args,"--out",out))
+            row=json.loads(run("challenge",*args,"--out",out,"--keep","2"))
             self.assertEqual(row["differences"],[2])
             self.assertEqual(row["candidates"],2)
             self.assertEqual(row["untested"],0)
@@ -54,6 +54,21 @@ class Challenge(unittest.TestCase):
             pair=json.loads((out/"trial-2.json").read_text())
             self.assertEqual(pair["preceding_input"],"4 1 +amber=1")
             self.assertEqual(pair["first_presentation"]["layout"]["after"]["hint"]["caption"],"TWO")
+            self.assertEqual(row["kept"]["case"],"choice-2")
+            kept=out/"game"
+            self.assertEqual((kept/"takes/smoke.log").read_bytes(),inputs.read_bytes())
+            self.assertEqual((kept/"takes/choice-2.log").read_bytes(),(out/"trial-2.log").read_bytes())
+            comparison=json.loads(subprocess.check_output([ROOT/"auteur","compare",kept,"earlier",
+                                                          "--case","choice-2"],text=True,timeout=60))
+            self.assertEqual(comparison["first_presentation"],pair["first_presentation"])
+            self.assertEqual(comparison["different_states"],pair["different_states"])
+            self.assertEqual(comparison["changed_files"],["rules/main.ts"])
+            for side in ("before","after"):
+                self.assertEqual(comparison[side]["hash"],pair[side]["hash"])
+            run("challenge",*args,"--keep","1",status=2)
+            missing=out.parent/"bad"
+            run("challenge",*args,"--keep","3","--out",missing,status=2)
+            self.assertFalse(missing.exists())
             query=dict(baseline="base",case="smoke",control=args[0],budget=1)
             req=dict(id=1,method="tools/call",params=dict(name="challenge",arguments=query))
             mcp=json.loads(run("mcp",stdin=json.dumps(req)+"\n"))
@@ -69,6 +84,10 @@ class Challenge(unittest.TestCase):
             self.assertEqual(inventory(folder),before)
             # A connected agent can try an edit directly without saving files.
             proposal=dict(source=row["source"],edits=[dict(file="rules/main.ts",before="TWO",after="ONE")])
+            query["keep"]=1
+            invalid=json.loads(run("mcp",stdin=json.dumps(req)+"\n"))
+            self.assertTrue(invalid["result"]["isError"])
+            query.pop("keep")
             query.pop("baseline")
             query.update(proposal=proposal,budget=2)
             mcp=json.loads(run("mcp",stdin=json.dumps(req)+"\n"))

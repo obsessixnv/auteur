@@ -73,3 +73,7 @@ The [Slipstream example](../../games/deck/README.md#find-a-rule-change-the-exist
 ## Prompt a follow-up when no change was observed
 
 Provisional. If every selected recording has identical states, compared signals, outcomes and checks, offer a further test in `next_test`. Include up to 32 actions from play.keys that the search accepts. A game may bind actions that make no sense as alternatives. Leave the choice to the caller. Report a failed check observation normally and do not infer unchanged behavior from an error. Applying this hint adds no native replay.
+
+## Keep both sides of a choice
+
+Provisional. A local `challenge --out` can keep one selected trial in a new editable project with a saved earlier version. Give the added case its own name, copy the same trial inputs on both sides and preserve the original assertions. Never attach a participant's observed pictures to those altered inputs. Verify the input digest, compare the complete state log digests to the trial and recheck its observed results before exporting. A different outcome from the parent's expectation remains visible. Reuse normal comparison, rendering and notes commands. Project MCP cannot request local exports.

@@ -309,6 +309,8 @@ def parser():
             sub.add_argument("--out",type=Path,help="Export WAV, measurements and an offline listening page")
         if action=="overlay":
             sub.add_argument("--out",type=Path,help="Export a local interactive map outside the game")
+        if action=="challenge":
+            sub.add_argument("--keep",type=int,help="Keep a numbered trial in a paired editable game under --out")
         if action in ("sweep","alternatives","retime","challenge"):
             sub.add_argument("--out",type=Path,help="Keep logs and report in a new directory outside the game")
     annotator = command("annotate","Mark joint positions on a local video for digital controls")
@@ -502,6 +504,9 @@ def execute(args):
         params = {k:getattr(args,k) for k in required+optional if getattr(args,k) is not None}
         if "case" in required and "case" not in params:
             params["case"] = next(iter(Project(path).cases), "")
+        if action=="challenge" and args.keep is not None:
+            require(args.out is not None,"Use --keep with --out")
+            params["keep"] = args.keep
         if "proposal" in params:
             params["proposal"] = read(Path(params["proposal"]))
         exports = {"challenge":challenge, "layout":inspect_layout, "screens":screens, "soundcheck":soundcheck,

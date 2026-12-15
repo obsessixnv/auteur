@@ -55,9 +55,20 @@ From a fresh Slipstream project run `./game experiment ../wider`. In the new pro
 ```sh
 cd ../wider
 ./game batch --baseline base
-./game challenge 1:slot0,1:slot1,1:slot2,1:slot3 --baseline base --case photo --budget 30 --jobs 3 --out ../choices
+./game challenge 1:slot0,1:slot1,1:slot2,1:slot3 --baseline base --case photo --budget 30 --jobs 3 --out ../choices --keep 9
 ```
 
 The eight original races give the same states. Of 30 individual substitutions on `photo`, trial 9 changes the result between versions. It presses F instead of D at 244. Both versions fall four behind at 565. At 566 the new preview offers an extra point for Nitro. Playing it ties Blue, which removes the next Tow bonus. At 725 the sound and lead change. Both races lose, with scores of 99 and 97 respectively. The original route normally wins, so both altered runs fail its win check.
 
 Inspect `../choices/trial-9.json` for the compared controls. The original project and its recordings stay intact. The game guide still says one to three behind. If the wider draft becomes a design choice, update the player instructions and record a route that exercises the new boundary.
+
+
+To inspect both revisions with the new recording, use the generated project in `../choices/game`. This short review includes the card preview and both plays.
+
+```sh
+cd ../choices/game
+./game compare earlier --case choice-9
+./game review earlier ../../turn --case choice-9 --at 645 --radius 100 --size 960x540
+```
+
+Open `../../turn/index.html`. Step from picture 565 to 566 to see the revised previews. Jump to 725 and switch audio tracks to hear what happened to Tow.
