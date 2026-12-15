@@ -611,3 +611,13 @@ Source `4b1fdd9c2fe9` passed the generator test and ten Linux release cases, 27,
 The [participant server](../decisions/0127-playtest.md#send-continuous-audio-with-sampled-pictures) now offers opt-in stereo. On Linux engine `bbff2c045734`, a local script received 14 WAVs through the same MCP stdio interface as a player. It used the expected phrase lengths and stereo energy to solve the harbor’s three calls, without examining the images or game state. The imported win scored 300 at tick 652. A separate process reproduced all 831 states. A soundcheck for pictures 3 through 182 reproduced the first call byte for byte. Offline Chromium played it and switched between adjacent clips. This measures delivery and a task-specific decoder. No human listening or model comprehension was tested.
 
 All 17 display-dependent Python tests passed with a virtual X display. They include a bell tail across a handoff, exact and partial clip comparisons, changes to the game, altered PCM with an updated checksum and missing evidence at finish. The native player integration test also passed.
+
+### Fogline
+
+[Generate a harbor](../../games/fogline/README.md) with a tug, two buoys, a music puzzle and optional written clues. On source `478a99e12a77`, the eight cases matched all 7,056 states between editable project and Linux distribution. This one-room game has no resume point. The headless test identified 12 notes by stereo position and by pitch in a mono downmix. Each caption appeared on the onset picture. Removing the low bell left just the high notes.
+
+The [standalone listener](../../games/fogline/listener.py) detected note counts and side from MCP WAV data. Starting after 2, 10, 18 and 26 ticks it matched the winning input files and scored 300 on all four tides. Swapping the channels in the client after receipt turned the same first recording into three incorrect attempts and zero points. The opening picture and clip were identical on the wire. This client is tuned to Fogline’s audio levels.
+
+### Test discovery on Linux
+
+The automatic headless run on a frozen checkout passed 104 tests without a display. The display-dependent group passed 17 separately. Both counts predate the Fogline module. A prior full Python run before participant audio passed 118 tests. Hosted CI remains unverified. In a release workspace run with engine `f2e6920da356`, 499 native tests passed and the script benchmark exceeded its 250 ms budget on rule `r067`. Two independent invocations of the very same benchmark binary then passed. Keep the deadline unchanged.
