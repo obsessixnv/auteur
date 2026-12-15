@@ -167,7 +167,7 @@ def generate(original, root, performance=False, hints=False, gallery=False, nigh
     dial=(.26,.37,.13)
     mass=1
     fields=dict(line.split(maxsplit=1) for line in (root/"freight.world").read_text().splitlines()
-                if line.startswith("4."))
+                if line.startswith(("4.","90.")))
     total=int(fields["4.mass"])
     tick(root/"audio/tick.wav",1530)
     tick(root/"audio/tock.wav",1030)
@@ -195,9 +195,17 @@ value.beats 0
         patch(root/(name+".world"),("4.shape box 2.23 0.23 0.256","4.shape box "+" ".join(map(str,size))),
               (f"4.mass {total}\n",f"4.mass {total-mass}\n"),
               ("world.complete",block+"world.complete"))
-    patch(root/"freight.world",("8181.position 1.07 ","8181.position 1.155 "))
+    # A room's first picture precedes the first rule update. Rotate the
+    # inherited eye around the box by the same angle the new shot starts at.
+    opening=-.32
+    eye_x,eye_y,eye_z=map(float,fields["90.position"].split())
+    box_z=float(fields["4.position"].split()[2])
+    radius=math.hypot(eye_x,eye_z-box_z)
+    entry=f"{radius*math.sin(opening):.8f} {eye_y} {box_z+radius*math.cos(opening):.8f}"
+    patch(root/"freight.world",("8181.position 1.07 ","8181.position 1.155 "),
+          ("90.position "+fields["90.position"],"90.position "+entry))
     (root/"rules/clock.ts").write_text((HERE/"clock.ts").read_text())
-    patch(root/"rules/freight.ts",("const angle=.57-.46*f+.27*walk;","const angle=-.32+.43*f+.27*walk;"),
+    patch(root/"rules/freight.ts",("const angle=.57-.46*f+.27*walk;",f"const angle={opening}+.43*f+.27*walk;"),
           ("COUNTERSTEP  20 KG  R RETRY",f"CLOCKTOWER  {total} KG  R RETRY"))
     patch(root/"dawn.strings",("Today his old bell came down.","His clock still keeps time."))
     path=root/"extensions/bypass/extension.json"

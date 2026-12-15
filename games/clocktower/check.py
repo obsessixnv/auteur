@@ -8,6 +8,13 @@ import sys
 CLI=Path(__file__).resolve().parents[2]/"auteur"
 
 
+def check_entry(run,case):
+    visit,=run("visits","--case",case,"--stage","freight")["visits"]
+    camera=visit["entry_camera"]
+    assert camera and camera["distance"]<.0001 and camera["turn_degrees"]<.001,camera
+    assert camera["fov_change_degrees"]==0,camera
+
+
 def additional(project, data):
     if not __debug__:
         raise RuntimeError("Enable assertions for this check")
@@ -17,6 +24,7 @@ def additional(project, data):
         assert result["stamp"]["source"]==data["source"]
         return result
 
+    check_entry(run,"duo")
     cases={row["case"]:row for row in data["reports"]}
     for name in ("early90","early54","early30","swerve","late30","late54","late90"):
         row=cases[name]

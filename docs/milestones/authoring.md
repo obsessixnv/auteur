@@ -673,3 +673,7 @@ Two paused Claude players received only pictures and keyboard actions. One took 
 ### Test the frozen controller on fresh inputs
 
 [Summit on 80 fresh starts](summit-generalization/README.md) recovered 19 of the original 20 misses and retained all 60 passes. The two programs agreed on 94,870 states. All four original falls recovered, but the left stance on interruption 164294 still slid 67.216 mm. Fifteen recordings slid farther while remaining inside the limit. The strict comparison returns 1 for the remaining miss. Its complete output reproduced byte for byte. The controller stays experimental.
+
+### Fix the freight entrance
+
+All 49 recordings and the additional movement, sound and layout checks passed on the first Night Service build. On a regenerated copy (`c51a747566b8`), both direct and gallery entries passed the new [camera check](../decisions/0123-coop-steering.md#stage-the-first-freight-picture). The first freight update moved 0.00152 mm and turned 0.000019° on the gallery route. The camera at 1,498 was the only change among shared trace fields over 7,395 pictures. Of four fresh 720p PNGs from 1,497 to 1,500, only 1,498 changed. Both characters and the clock are visible immediately. All hashes and stereo samples matched the original.

@@ -43,3 +43,7 @@ Provisional, chosen unattended. Make [The Night Service](../../games/clocktower/
 On arrival save the number of surviving lamps in the world. The levels file carries that count into the tower. Compute the bonus there, after the last call. A failed ride ends the game before the tower. A direct delivery carries zero lamps and retains the original score limit. The crew keeps its roles and colours in the car. The seated riders use the cabin model with helmets, so articulated poses do not persist across that cut.
 
 The recording proves a two-minute route through six stages. Further playable situations, the feel of the controls in real time and the ten-minute target remain open.
+
+## Stage the first freight picture
+
+Provisional, chosen unattended. Clocktower changed the controller's starting angle but inherited Counterstep's old world view for one picture. Generate the incoming eye and the controller's initial angle together, using the inherited radius and height. Check the first freight update against 0.1 mm travel, 0.001° turn and unchanged field of view. Leave the post and the movement logic intact.
