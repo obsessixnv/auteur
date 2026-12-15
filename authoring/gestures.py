@@ -122,12 +122,31 @@ def calibrate(game,case,poses,*,at=None,duration=None):
                 passed=all(not s["issues"] for s in summary["controls"].values()),**summary)
 
 
-def _recognize(data,ticks,bindings,*,track=None,check=False):
+def pose_frames(data):
     require(isinstance(data,dict) and data.keys()=={"format","controls","frames"} and
             type(data["format"]) is int and data["format"]==1,
             "Expected pose format 1 with controls and frames")
-    controls,frames = data["controls"],data["frames"]
+    frames = data["frames"]
     require(isinstance(frames,list) and 1<=len(frames)<=72000,"Use 1–72000 timestamped frames")
+    previous = -1
+    for frame in frames:
+        require(isinstance(frame,dict) and frame.keys()=={"ms","joints"},
+                "A frame needs an integer ms timestamp and joints")
+        ms,points = frame["ms"],frame["joints"]
+        require(type(ms) is int and ms>previous,"Use nonnegative, strictly increasing integer milliseconds")
+        previous = ms
+        require(isinstance(points,dict) and len(points)<=128,"Use up to 128 joints per frame")
+        for key,p in points.items():
+            joint(key)
+            require(isinstance(p,list) and len(p)==3 and
+                    all(type(n) in (int,float) and 0<=n<=1 for n in p),
+                    f"Expected normalized [x, y, confidence] for {key} at {ms} ms")
+    return frames
+
+
+def _recognize(data,ticks,bindings,*,track=None,check=False):
+    frames = pose_frames(data)
+    controls = data["controls"]
     stats = mappings(controls,bindings)
     pairs = []
     for key,spec in controls.items():
@@ -140,22 +159,10 @@ def _recognize(data,ticks,bindings,*,track=None,check=False):
         last = {}
         for stat in stats.values():
             stat.update(missing_point=0,missing_reference=0,neither=0,weak=0,review=[])
-    previous = -1
     poses = {}
     for frame in frames:
-        require(isinstance(frame,dict) and frame.keys()=={"ms","joints"},
-                "A frame needs an integer ms timestamp and joints")
-        ms,points = frame["ms"],frame["joints"]
-        require(type(ms) is int and ms>previous,"Use nonnegative, strictly increasing integer milliseconds")
-        previous = ms
-        tick = (ms*60+999)//1000  # Never read a pose before its observation time.
+        tick = (frame["ms"]*60+999)//1000  # Never read a pose before its observation time.
         require(tick<ticks,"Pose falls outside the case's input ticks")
-        require(isinstance(points,dict) and len(points)<=128,"Use up to 128 joints per frame")
-        for key,p in points.items():
-            joint(key)
-            require(isinstance(p,list) and len(p)==3 and
-                    all(type(n) in (int,float) and 0<=n<=1 for n in p),
-                    f"Expected normalized [x, y, confidence] for {key} at {ms} ms")
         poses[tick] = frame  # Most recent frame available at this tick wins.
 
     held,expires,raw = {},{},[]

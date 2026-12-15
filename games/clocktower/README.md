@@ -45,6 +45,20 @@ Run `python3 -B games/clocktower/check.py projects/clocktower --jobs 3` from the
 
 The last command deliberately reports incompatibility. An old Counterstep save cannot be loaded directly into Clocktower. The command separately tests reaching the lift again on the same recorded inputs, saving in the new revision and resuming. It leaves player saves alone.
 
+## Act out the opening wave
+
+Try this from the checkout root with a fresh Lantern Run project. Preserve the existing wave in the saved base. The rehearsal contains an editable game and the measured targets in arm.json.
+
+```sh
+demo=docs/milestones/arm-capture
+python3 -B games/clocktower/act.py projects/night-run "$demo/tracked.json" projects/rehearsal \
+  --size 720x960 --facing right
+./auteur review projects/rehearsal/game base ../wave-review --case lantern --at 430 --radius 95 --size 960x540
+./auteur check projects/rehearsal/game --case lantern
+```
+
+Open the review at picture 401. Compare the elbow after the first lift, then look for the second greeting about a second later. [Make a marker video](../../docs/milestones/arm-capture/README.md), [check the actual arm](../../docs/milestones/arm-capture/measurements.md) or [fit your own clip](../../docs/decisions/0137-arm-capture.md). The example uses a side view of a synthetic figure and assumes the trunk stays upright.
+
 ## Record a two-minute performance
 
 After creating Counterstep, use a new project for the longer recording. This take lets the opening finish. It changes the grip release on two additional attempts before using the existing recovery and duet.

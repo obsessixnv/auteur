@@ -325,6 +325,14 @@ def parser():
     annotator.add_argument("config",type=Path,help="Pose format 1 mappings. Any existing frames are ignored.")
     annotator.add_argument("--case",required=True)
     annotator.add_argument("--out",type=Path,required=True,help="New folder for an offline annotation page")
+    arm = command("arm-clip","Fit side-view shoulder, elbow and wrist observations to two physical hinges")
+    arm.add_argument("poses",type=Path)
+    arm.add_argument("--stage",required=True)
+    arm.add_argument("--joints",required=True,metavar="SHOULDER,ELBOW",help="Revolute joint IDs, in order")
+    arm.add_argument("--size",required=True,help="Source video dimensions, e.g. 720x960")
+    arm.add_argument("--facing",required=True,choices=["left","right"],help="Direction the actor faces in the image")
+    arm.add_argument("--for",dest="duration",type=int,required=True,help="Length in 60 Hz ticks")
+    arm.add_argument("--out",type=Path,help="Export the clip as a TypeScript motor helper and an angle table")
     calibration = command("calibrate","Rehearse mapped gestures and check for timeouts without replaying the game")
     calibration.add_argument("poses",type=Path)
     calibration.add_argument("--case",required=True)
@@ -585,6 +593,10 @@ def execute(args):
         return 0 if report["passed"] else 1
     if action=="annotate":
         print(annotate(game,args.case,args.config,args.out))
+        return
+    if action=="arm-clip":
+        from .arm import clip
+        print(json.dumps(clip(game,args.poses,args.stage,args.joints,args.size,args.facing,args.duration,args.out),indent=2))
         return
     if action=="calibrate":
         report = calibrate(game,args.case,args.poses,at=args.at,duration=args.duration)

@@ -1,0 +1,13 @@
+{
+  "format": 1,
+  "controls": {
+    "1:wave": {
+      "point": "wrist",
+      "above": "shoulder"
+    },
+    "1:reach": {
+      "point": "elbow",
+      "right_of": "shoulder"
+    }
+  }
+}
