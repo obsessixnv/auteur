@@ -146,6 +146,7 @@ Finish the [checkout setup](BUILD.md#quick-start) through the engine build. Nigh
 | `night-service` | [Six connected stages](games/clocktower/NIGHT.md) | Diagnose a [dropped clock](games/clocktower/README.md#reproduce-the-off-center-drop) or drive the last tram |
 | `night-crossing` | [A mountain tram](games/crossing/README.md) | Change wind strength and check the last safe braking tick |
 | `firefly-junction` | [A tabletop railway](games/signal/README.md) | Set a switch, time the brake and reverse out of a wrong turn |
+| `willow-mill` | [A waterwheel at dusk](games/mill/README.md) | Pulse the sluices, brake the axle and carry a firefly to three lanterns |
 | `comet-cafe` | [A rooftop kitchen](games/comet/README.md) | Catch stars and block peppers |
 | `fogline` | [A listening puzzle](games/fogline/README.md) | Follow the sound of the harbor |
 | `slipstream` | [A card race](games/deck/README.md) | Change a card and replay the race |

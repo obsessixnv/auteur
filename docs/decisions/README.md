@@ -139,3 +139,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0132](0132-control-layout.md) | Find a runtime caption or control under a screen point and relate it to recorded player observations. |
 | [0133](0133-gameplay-reels.md) | Cut verified gameplay into a local film and map every output frame to the recorded case and source picture. |
 | [0134](0134-firefly-junction.md) | Build a co-op railway from an empty project and keep both players’ recoveries playable. |
+| [0135](0135-willow-mill.md) | Catch three lanterns with a torque-limited wheel, measured braking and a recoverable miss. |

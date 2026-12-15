@@ -797,3 +797,9 @@ Night Service source `8c593f175c43` exported 7,395 PNGs in one retained batch in
 ### Explicit engine selection in trace queries
 
 [Trace provenance](../decisions/0117-trace.md#keep-an-explicit-binary-through-replay) now follows an explicitly supplied Project engine. Three tests reproduced the previous mismatch and now pass. Three existing trace, history and rule-request tests also passed. A native baseline replay using `c698ad42d635` verified a miss and a cache hit, five media pictures with a 16,044-byte WAV, and requests for picture five. This covers the trace path. Other standalone version comparisons need a separate audit.
+
+### Willow Mill
+
+[Willow Mill](../../games/mill/README.md) generated from the public starter. All eight scripted tests passed in the generator test on Linux. An independent check used 66 samples of the wheel's orientation and velocity for the three catches. The short approach stopped one tick before the first transfer. The uncorrected final miss lost with 20, and reversing to the bracket won 30.
+
+A fresh screen-only Claude participant on `4dda3381e120` won 30 in 13 observations. Reimport matched all 551 states. It learned which key applied the brake only when it had to use it. It asked where the wheel would actually stop. The test allowed time to think between moves.

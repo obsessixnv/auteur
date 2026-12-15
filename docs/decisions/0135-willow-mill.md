@@ -1,0 +1,7 @@
+# 0135 · Catch a moving firefly on a waterwheel
+
+Provisional, chosen unattended. Give both players a task with a measurable physical consequence. Reuse Firefly Junction's toy workshop, sounds and key bindings. Build a standalone game from the empty starter so the axle can be played, measured and edited separately from the train.
+
+A water pulse commands a torque-limited hinge. The other player brakes. Count a catch only while holding the brake within the target angle at low measured speed for the full dwell. Use the actual rotor orientation and rate even if a prompt predicted success. Keep lit lamps while the players correct a missed approach. The game has a time limit and a local restart. The motor stands in for water pressure. The stream mesh illustrates the pilot’s input.
+
+Keep a one-tick-short case, a timed loss, its recovery and each player acting alone. Cross-check the rule's qualifying samples against the previous recorded body pose and check the prompts against the rotor. Controls and reproduction instructions are in [Willow Mill](../../games/mill/README.md).
