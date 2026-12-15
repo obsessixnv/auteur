@@ -191,8 +191,11 @@ def compare(game, baseline, key):
                     input_sha256=files[spec["inputs"]])
 
 
-def pair(old, candidate, key, *, observe=None, inputs=None):
-    spec = candidate.cases[key]
+def pair(old, candidate, key, *, observe=None, inputs=None, other_case=None):
+    spec = candidate.cases[other_case or key]
+    if other_case is not None:
+        require(inputs is None and spec["ticks"]==old.cases[key]["ticks"] and
+                spec.get("stage")==old.cases[key].get("stage"),"Use equal-length takes from the same start")
     with tempfile.TemporaryDirectory() as temp:
         tmp = Path(temp)
         a, ha, ca = replay(old, key, tmp, details=observe is not None, layout=True, inputs=inputs)
@@ -201,7 +204,7 @@ def pair(old, candidate, key, *, observe=None, inputs=None):
         if inputs is not None:
             earlier_states = digest(tmp/"states")
         (tmp/"states").unlink()
-        b, hb, cb = replay(candidate, key, tmp, details=observe is not None, layout=True, inputs=inputs)
+        b, hb, cb = replay(candidate, other_case or key, tmp, details=observe is not None, layout=True, inputs=inputs)
         changed = [i for i,(l,r) in enumerate(zip(ha,hb,strict=True)) if l!=r]
         delta = {}
         preceding = None

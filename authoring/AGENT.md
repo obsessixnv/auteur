@@ -253,6 +253,20 @@ AUTEUR_ENGINE=/path/to/engines/SHA256/eng ./game compare original --case duo
 
 Check the directory and digest yourself before running a binary. A matching digest identifies bytes. It does not certify their origin.
 
+## What if I had pressed the other key?
+
+In The Night Service, try a different lean at the first wind gust. The input tick can be anywhere inside the hold.
+
+```sh
+./game substitute 2:left 2:right --case hoist --at 4540 --out ../other-way
+```
+
+Look at `edit` for the start and duration. Under `comparison`, check `first_values`, `first_presentation`, `cues_after` and both results. Only the direction changes. The test replays the original steering and all later decisions on their original ticks. Another real player might adapt.
+
+Run the returned `review` command from the new game folder to compare the pictures and audio. The project keeps the original case alongside the alternate, with the original requirements and a saved base. The alternate omits any player screenshots. Its checks can fail. The command succeeds when it verifies the substitution. Use `./game check --case NAME` for the gameplay verdict.
+
+Omit `--out` for the report alone. Project MCP exposes `substitute` with `case`, `control`, `replacement` and `at`. Use two bound actions for one player. The original press needs a clear beginning, a value of one and a recorded release. If the two choices overlap or switch without a neutral tick, choose a different press.
+
 ## Find a choice that exposes an edit
 
 If an edit leaves a recording unchanged, try a different decision on both revisions. For Slipstream, change the draft rule on a copy and keep the original as `base`. From the edited game run

@@ -77,3 +77,9 @@ Provisional. If every selected recording has identical states, compared signals,
 ## Keep both sides of a choice
 
 Provisional. A local `challenge --out` can keep one selected trial in a new editable project with a saved earlier version. Give the added case its own name, copy the same trial inputs on both sides and preserve the original assertions. Never attach a participant's observed pictures to those altered inputs. Verify the input digest, compare the complete state log digests to the trial and recheck its observed results before exporting. A different outcome from the parent's expectation remains visible. Reuse normal comparison, rendering and notes commands. Project MCP cannot request local exports.
+
+## Test a different choice on one revision
+
+Provisional, chosen unattended. Two real attempts can differ in timing as well as action. Given one input tick, find the complete isolated digital press containing it. Replace it with another bound action for that player, using the existing choice search and input encoder. Read back both raw input streams from native simulation and require exact equality to the intended samples at every input tick. Compare simulation and presentation on the same game.
+
+Keep the alternate in an independent editable project on request. Preserve the parent case, its checks and expected outcome. Omit participant observations from the alternate. The alternate's cues and prompts come from replay. The original player did not see them. A simulated response with all later inputs frozen can establish consequences in this run. It cannot establish how a player would respond to the change.

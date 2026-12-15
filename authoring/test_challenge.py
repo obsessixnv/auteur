@@ -107,3 +107,45 @@ class Challenge(unittest.TestCase):
             self.assertFalse(rejected.exists())
             inputs.write_text("")
             run("challenge",*args,status=2)
+
+    def test_substitute_one_press(self):
+        from .cli import operate
+        from .project import Project, create, read, version, write_json
+        with tempfile.TemporaryDirectory() as work:
+            folder = Path(work)/"my game"
+            out = folder.parent/"new choice"
+            create(folder,"empty")
+            (folder/"play.keys").write_text("w forward\na left 2\nd right 2\n")
+            take = folder/"takes/smoke.log"
+            take.write_text("0 1 +forward\n1 2 +left\n6 2 -left\n7 1 -forward\n10 2 +left\n")
+            (folder/"rules/main.ts").write_text("""rule("gate",w=>{
+  if(w.player(2).held("right"))w.report("won",12);
+});""")
+            data = read(folder/"auteur.json")
+            data["cases"]["smoke"]["require"] = ["never happened"]
+            write_json(folder/"auteur.json",data)
+            files = inventory(folder)
+            args = dict(case="smoke",control="2:left",replacement="2:right",at=4)
+            row = operate(folder,"substitute",**args)
+            self.assertEqual(row["edit"],dict(start=1,duration=5,original="2:left",replacement="2:right"))
+            pair = row["comparison"]
+            self.assertEqual((pair["first"],pair["before"]["result"],pair["after"]["score"]),(2,"unfinished",12))
+            self.assertFalse(pair["after"]["passed"])
+            self.assertEqual(pair["after"]["missing"],["never happened"])
+            cmd = [ROOT/"auteur","substitute",folder,"2:left","2:right","--case","smoke","--at","1","--out",out]
+            result = json.loads(subprocess.check_output(cmd,text=True,timeout=60))
+            self.assertEqual(result["edit"],row["edit"])
+            self.assertEqual(result["verified_ticks"],60)
+            self.assertEqual(read(out/".auteur/substitution.json"),result)
+            old,_ = version(out,"base")
+            self.assertEqual(inventory(old.root),inventory(out))
+            self.assertEqual((out/"takes/smoke.log").read_bytes(),take.read_bytes())
+            spec = Project(out).cases["instead-1"]
+            self.assertEqual(spec["require"],["never happened"])
+            self.assertEqual((out/spec["inputs"]).read_text(),
+                             "0 1 +forward=1\n1 2 +right=1\n6 2 -right\n7 1 -forward\n10 2 +left=1\n")
+            for bad in [dict(at=0),dict(at=6),dict(at=10),dict(at=60),dict(replacement="1:forward"),
+                        dict(replacement="2:missing"),dict(replacement="2:left")]:
+                with self.assertRaises(ValueError):
+                    operate(folder,"substitute",**(args|bad))
+            self.assertEqual(inventory(folder),files)

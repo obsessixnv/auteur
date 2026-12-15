@@ -10,7 +10,7 @@ from .alignment import align
 from .alternatives import alternatives
 from .assets import audit
 from .checkpoint import checkpoint
-from .challenge import challenge
+from .challenge import challenge, substitute
 from .delivery import build, verify
 from .release import release
 from .emitters import emitters
@@ -113,6 +113,9 @@ TOOLS = {
                      ("key",), ("depth","limit")),
     "align": ("Compare values at successive events between two cases or against a baseline.",
               ("case","event","values"), ("other","baseline","limit")),
+    "substitute": ("Compare a recording with one complete digital press changed to another action for the same player. "
+                   "Use PLAYER:ACTION for control and replacement, and an input tick inside the press for at.",
+                   ("case","control","replacement","at"), ()),
     "challenge": ("Try one isolated press substitution at a time on two revisions. Supply baseline or a rehearse proposal. "
                   "Provide 2–8 comma-separated PLAYER:ACTION alternatives for one player. "
                   "Use an inclusive input range and a budget of 1–32 substitutions.",
@@ -193,6 +196,8 @@ def operate(path, action, **args):
     if action == "batch":
         return batch(project,**args)
     require(args["case"] in project.cases, f"Choose a case from {list(project.cases)}")
+    if action == "substitute":
+        return substitute(project,**args)
     if action == "challenge":
         return challenge(project,**args)
     if action == "screens":
@@ -290,7 +295,7 @@ def parser():
     for action, (desc, required, optional) in TOOLS.items():
         sub = command(action,desc)
         for key in required+optional:
-            required_flag = key in {"requests":("at",), "alternatives":("answers",), "moment":("at",), "checkpoint":("at",),
+            required_flag = key in {"substitute":("at",), "requests":("at",), "alternatives":("answers",), "moment":("at",), "checkpoint":("at",),
                                     "retime":("at",), "sightline":("at","body"),
                                     "emitters":("body","sounds"), "soundcheck":("start","end"),
                                     "motion":("body","start","end"),
@@ -310,6 +315,8 @@ def parser():
             sub.add_argument("--out",type=Path,help="Export WAV, measurements and an offline listening page")
         if action=="overlay":
             sub.add_argument("--out",type=Path,help="Export a local interactive map outside the game")
+        if action=="substitute":
+            sub.add_argument("--out",type=Path,help="Keep both cases in a new editable project")
         if action=="challenge":
             sub.add_argument("--keep",type=int,help="Keep a numbered trial in a paired editable game under --out")
         if action in ("sweep","alternatives","retime","challenge"):
@@ -526,7 +533,7 @@ def execute(args):
             params["keep"] = args.keep
         if "proposal" in params:
             params["proposal"] = read(Path(params["proposal"]))
-        exports = {"challenge":challenge, "layout":inspect_layout, "screens":screens, "soundcheck":soundcheck,
+        exports = {"substitute":substitute, "challenge":challenge, "layout":inspect_layout, "screens":screens, "soundcheck":soundcheck,
                    "rehearse":rehearse, "overlay":overlay.overlay, "sweep":sweep,
                    "alternatives":alternatives, "retime":retime}
         if action=="assets" and args.against is not None:
