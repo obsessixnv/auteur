@@ -101,6 +101,38 @@ pub fn compile(dir: &Path, work: &Path) -> Result<Vec<(String, String)>> {
     compile_sources(dir, work, &sources(dir)?)
 }
 
+// Native tsc treats a verbatim Windows path as a UNC name starting
+// with "//?/". Only use a shorter spelling if it names the same workspace.
+#[cfg(windows)]
+fn compiler_workspace(work: &Path) -> Result<PathBuf> {
+    use std::path::{Component, Prefix};
+
+    let mut parts = work.components();
+    let Some(Component::Prefix(prefix)) = parts.next() else {
+        return Ok(work.to_owned());
+    };
+    let mut ordinary = match prefix.kind() {
+        Prefix::VerbatimDisk(letter) => PathBuf::from(format!("{}:\\", char::from(letter))),
+        Prefix::VerbatimUNC(server, share) => {
+            let mut unc = std::ffi::OsString::from(r"\\");
+            unc.push(server);
+            unc.push(r"\");
+            unc.push(share);
+            PathBuf::from(unc)
+        }
+        _ => return Ok(work.to_owned()),
+    };
+    for part in parts {
+        if let Component::Normal(name) = part {
+            ordinary.push(name);
+        }
+    }
+    if ordinary.canonicalize()? != work.canonicalize()? {
+        return Err(format!("ambiguous TypeScript workspace: {}", work.display()).into());
+    }
+    Ok(ordinary)
+}
+
 fn compile_sources(
     dir: &Path,
     work: &Path,
@@ -111,6 +143,9 @@ fn compile_sources(
     }
     let _ = std::fs::remove_dir_all(work);
     std::fs::create_dir_all(work).map_err(|e| format!("{}: {e}", work.display()))?;
+
+    #[cfg(windows)]
+    let work = &compiler_workspace(work)?;
 
     // The compiler is given copies, side by side in one directory, so that
     // files taken in from elsewhere are compiled like the others. A reference

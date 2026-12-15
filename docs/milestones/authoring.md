@@ -1145,3 +1145,7 @@ All 54 Lantern Run cases matched the earlier engine except elapsed time. The Sli
 ### Linux authoring prerequisites
 
 The [Ubuntu release job](https://github.com/obsessixnv/auteur/actions/runs/49508306351/job/152416153024) lacked FFmpeg. Removing `ffmpeg` and `ffprobe` from the local search path reproduced all three Alpine scenery errors and three skipped film reply tests. Restoring those two commands let all six pass in 114.6 seconds. The Linux release job now requests Ubuntu’s `ffmpeg` package for the headless authoring suite.
+
+### Windows rule compiler paths
+
+The [Windows M3 run](https://github.com/obsessixnv/auteur/actions/runs/49508306351/job/152416152333) failed before the cleanup assertion. TypeScript interpreted a canonical temporary path as `//?/D:/...` and reported missing source files. For an extended drive or network share the compiler now receives the ordinary Windows path after checking that both spellings resolve to the same directory. The private workspace lifetime and its success and refusal test stay unchanged. Local Linux checks exercise the compiler and diagnostics. The path conversion needs the Windows runner.
