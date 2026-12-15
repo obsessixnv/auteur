@@ -80,7 +80,7 @@ def sweep(game, case, control, start=None, end=None, step=1, duration=1, value=1
             matched = result["result"]==goal if goal is not None else result["passed"]
             record = dict(start=tick,changed_samples=len(edits),changed_by_control=counts,first=first,matched=matched,
                           first_input=edits[0] if edits else None,
-                          input_sha256=digest(take),result=result)
+                          input_sha256=digest(take),states_sha256=digest(folder/"states"),result=result)
             if exported:
                 record["file"]=f"tick-{tick}.log"
                 shutil.copyfile(take,exported/record["file"])
@@ -99,3 +99,68 @@ def sweep(game, case, control, start=None, end=None, step=1, duration=1, value=1
         if exported:
             write_json(exported/"report.json",result)
         return result
+
+
+def import_trial(game, recording, out, case, at):
+    """Reconstruct one exported substitution, then verify it under its own name."""
+    from .project import name, read, save
+    name(case)
+    require(case not in game.cases,"Choose a new case name")
+    require(not out.resolve().is_relative_to(game.root) and not out.resolve().is_relative_to(recording.resolve()),
+            "Export outside the project and sweep")
+    files=inventory(game.root)
+    engine=digest(game.engine)
+    metadata=recording/"report.json"
+    require(metadata.is_file() and not metadata.is_symlink(),"Missing local sweep report")
+    report=read(metadata)
+    require(report["source"]==fingerprint(files) and report["engine"]==engine,
+            "Sweep belongs to another project revision or engine")
+    parent=report["case"]
+    spec=game.cases[parent]
+    require(report["input_sha256"]==files[spec["inputs"]],"Parent inputs changed")
+    matches=[r for r in report["trials"] if r["start"]==at]
+    require(len(matches)==1 and at in range(report["start"],report["end"]+1,report["step"]),
+            "Choose a tested start tick")
+    row=matches[0]
+    take=recording/f"tick-{at}.log"
+    require(take.is_file() and not take.is_symlink() and row["file"]==take.name and
+            digest(take)==row["input_sha256"],"Trial inputs changed")
+    require(row["changed_samples"]>0,"This trial did not change any inputs")
+    with destination(out) as dest, tempfile.TemporaryDirectory() as work:
+        # Regenerate an isolated trial to check the substitution even when
+        # an unrelated action has no effect on the simulation hash.
+        tmp=Path(work)
+        options={k:report[k] for k in ("duration","value","goal","then_value","then_duration") if k in report}
+        proof=sweep(game,parent,report["control"],start=at,end=at,jobs=1,out=tmp/"proof",**options)
+        fresh=proof["trials"][0]
+        require(proof["source"]==report["source"] and fresh["input_sha256"]==row["input_sha256"]
+                and fresh["result"]["result"]==row["result"]["result"] and
+                fresh["result"]["hash"]==row["result"]["hash"],"Trial failed to reproduce")
+        states=fresh["states_sha256"]
+        require(row.get("states_sha256",states)==states,"Trial state hashes changed")
+        copy_source(game.root,dest)
+        require(inventory(dest)==files,"Source changed while copying")
+        relative=f"takes/{case}.log"
+        target=dest/relative
+        target.parent.mkdir(exist_ok=True)
+        with target.open("xb") as f:
+            f.write((tmp/"proof"/take.name).read_bytes())
+        data=read(dest/"auteur.json")
+        # The old goal, required events and observed player replies apply
+        # only to the original recording. Keep the same simulation scope.
+        added={k:spec[k] for k in ("ticks","stage","measure","outcomes") if k in spec}
+        added.update(inputs=relative,expect=fresh["result"]["result"])
+        data["cases"][case]=added
+        write_json(dest/"auteur.json",data)
+        candidate=Project(dest)
+        result,hashes,_=evidence.replay(candidate,case,tmp)
+        require(result["passed"] and digest(tmp/"states")==states and
+                result["score"]==fresh["result"]["score"],"New case failed to reproduce the trial")
+        require(inventory(game.root)==files and digest(game.engine)==engine and read(metadata)==report and
+                digest(take)==digest(target)==row["input_sha256"],"Source, engine or trial changed during import")
+        save(candidate,"base")
+        receipt=dict(case=case,parent=parent,start=at,engine=engine,source=report["source"],
+                     inputs=row["input_sha256"],states=len(hashes),states_sha256=states,
+                     matched=fresh["matched"],goal=report.get("goal"),result=result,passed=True)
+        write_json(dest/".auteur"/"trial.json",receipt)
+    return dict(**receipt,project=str(out.absolute()))

@@ -1183,6 +1183,54 @@ world.complete
             self.run_cli("sweep",bad,*args,status=2)
         self.assertEqual(before,inventory(self.game))
 
+    def test_import_trial(self):
+        from .project import inventory, digest
+        self.game=self.game.parent/"trial"
+        self.run_cli("new","--template","empty")
+        (self.game/"play.keys").write_text("g done 1\n")
+        (self.game/"rules/main.ts").write_text('rule("finish",w=>{if(!w.outcome && w.player(1).pressed("done"))w.report("won");});\n')
+        parent=inventory(self.game)
+        folder=self.game.parent/"logs"
+        data=json.loads(self.run_cli("sweep","1:done","--start","4","--end","5",
+                                     "--duration","2","--goal","won","--out",folder))
+        copy=self.game.parent/"candidate"
+        def promote(at=4,case="timed",status=2):
+            return self.run_cli("import-trial",folder,copy,"--case",case,"--at",str(at),status=status)
+        promote(at=8)
+        promote(case="smoke")
+        promote(case="../late")
+        take=folder/"tick-4.log"
+        original=take.read_bytes()
+        take.write_bytes(original+b"40 1 +done\n")
+        promote()
+        altered=read(folder/"report.json")
+        altered["trials"][0]["input_sha256"]=digest(take)
+        write_json(folder/"report.json",altered)
+        promote()
+        take.write_bytes(original)
+        altered["trials"][0]["input_sha256"]=digest(take)
+        altered["trials"][0]["states_sha256"]="0"*64
+        write_json(folder/"report.json",altered)
+        promote()
+        write_json(folder/"report.json",data)
+        game_rule=self.game/"rules/main.ts"
+        rule=game_rule.read_bytes()
+        game_rule.write_bytes(rule+b"\n")
+        promote()
+        game_rule.write_bytes(rule)
+        self.assertFalse(copy.exists())
+        receipt=json.loads(promote(status=0))
+        self.assertEqual(receipt["states"],61)
+        self.assertEqual(receipt["result"]["hash"],data["trials"][0]["result"]["hash"])
+        self.assertEqual(receipt["states_sha256"],data["trials"][0]["states_sha256"])
+        self.assertEqual(receipt["case"],"timed")
+        self.assertEqual(receipt["parent"],"smoke")
+        self.assertEqual((copy/"takes/timed.log").read_bytes(),original)
+        self.assertEqual(read(copy/"auteur.json")["cases"]["smoke"],read(self.game/"auteur.json")["cases"]["smoke"])
+        self.assertTrue((copy/".auteur/trial.json").is_file())
+        self.assertEqual(parent,inventory(self.game))
+        promote()
+
     def test_caption_capacity(self):
         self.game=self.game.parent/"screen"
         self.run_cli("new","--template","empty")

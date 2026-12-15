@@ -387,6 +387,11 @@ def parser():
     copy.add_argument("label")
     copy.add_argument("out",type=Path)
     command("extend","Create and enable a TypeScript extension").add_argument("label")
+    trial = command("import-trial","Verify one exported sweep trial as a case in a new editable project")
+    trial.add_argument("recording",type=Path)
+    trial.add_argument("out",type=Path)
+    trial.add_argument("--case",required=True)
+    trial.add_argument("--at",type=int,required=True,help="Tested start tick")
     take = command("import-playtest","Verify a player recording and add it as a case in a new project")
     take.add_argument("recording",type=Path)
     take.add_argument("out",type=Path)
@@ -483,6 +488,10 @@ def execute(args):
         shots = read(args.shots)
         report = plan(game,shots,args.size) if args.dry_run else reel(game,shots,args.out,args.size)
         print(json.dumps(report,indent=2))
+        return
+    if action=="import-trial":
+        from .sweep import import_trial
+        print(json.dumps(import_trial(game,args.recording,args.out,args.case,args.at),indent=2))
         return
     if action=="import-playtest":
         from .player import import_playtest

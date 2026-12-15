@@ -187,3 +187,14 @@ In a new gallery or Night Service build, try the first approach from a keyboard 
 ```
 
 This changes both forward controls together. Every other action stays recorded, including the grips and rightward turn. The original drops at 3,693. The new take enters the gallery at 4,010. The trial reports a goal match and a failed original expectation because the original case expressly requires a drop.
+
+Keep the result as a new recording and watch the same game with different inputs. The first command uses the original project and engine. It creates a separate project with both approaches.
+
+```sh
+./game import-trial ../sidesteps ../rescue --case right-first --at 3421
+cd ../rescue
+./game demo --case right-first
+./game review-takes off-center right-first ../dock-review --at 3700 --radius 300 --size 960x540
+```
+
+Open `../dock-review/index.html`. Jump to the input change, then step forward to picture 3,448 to see the first changed movement.

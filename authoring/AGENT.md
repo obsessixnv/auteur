@@ -195,6 +195,8 @@ CLI export saves all tested logs and report.json in a new directory outside the 
 
 To test a coordinated action, give `sweep` up to eight comma-separated controls. For example, in the Clocktower gallery project, try `./game sweep 1:forward,2:forward --case off-center --start 3421 --end 3421 --duration 115 --value 0 --then-duration 135 --then-value 1 --goal posted`. This releases both forward actions while the crew keeps moving right. It restores forward for 135 ticks, then returns to the original recording. Use both optional flags together for that second interval. In MCP pass the same comma-separated string as `control` and integers for `then_duration` and `then_value`. Each trial counts changed ticks once under `changed_samples` and separately for each action under `changed_by_control`.
 
+To keep a result, add `--out ../sidesteps` to the sweep. Then run `./game import-trial ../sidesteps ../rescue --at 3421 --case right-first` on the same project and engine. Choose a new case name and a new destination. This local CLI command checks the proposed inputs, repeats the trial and replays the result as its own recording. A verified trial can miss its search goal. Check `matched`, the result and the score. The new project includes the original case and a fresh baseline. Review the new take and add any extra assertions it needs.
+
 ## Retime an existing take
 
 After lengthening an opening, use `./game trace --case duo --baseline base --event exit` to find where control used to pass to the player. Run `./game retime base --case duo --at 660 --out ../longer-opening`. Project MCP exposes the same `retime` test without the output path. Use identical input files and case settings on both revisions.
