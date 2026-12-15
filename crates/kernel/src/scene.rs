@@ -113,6 +113,7 @@ pub struct Scene {
     pub substeps: crate::Substeps,
     pub contacts: crate::ContactMode,
     pub impacts: crate::ImpactMode,
+    pub joint_inertia: crate::JointInertia,
     /// Sorted by stable ID.
     pub bodies: Vec<SceneBody>,
     /// Sorted by stable ID.
@@ -136,6 +137,7 @@ impl Default for Scene {
             substeps: crate::Substeps::default(),
             contacts: crate::ContactMode::default(),
             impacts: crate::ImpactMode::default(),
+            joint_inertia: crate::JointInertia::default(),
             bodies: Vec::new(),
             joints: Vec::new(),
             values: BTreeMap::new(),
@@ -253,6 +255,7 @@ impl Scene {
         let mut scene = Scene::default();
         let mut contacts_declared = false;
         let mut impacts_declared = false;
+        let mut joint_inertia_declared = false;
         for (n, line) in text.lines().enumerate() {
             let mut t = Tokens::new(line, n + 1);
             let Some(head) = t.it.next() else { continue };
@@ -265,6 +268,13 @@ impl Scene {
                     }
                     scene.impacts = crate::ImpactMode::parse(&mut t)?;
                     impacts_declared = true;
+                }
+                "joint_inertia" => {
+                    if joint_inertia_declared {
+                        return Err(t.err("joint_inertia given twice"));
+                    }
+                    scene.joint_inertia = crate::JointInertia::parse(&mut t)?;
+                    joint_inertia_declared = true;
                 }
                 "contacts" => {
                     // A scene has one initial mode. Ordered edits to it in a
@@ -378,6 +388,9 @@ impl Scene {
         }
         if self.impacts != crate::ImpactMode::default() {
             writeln!(o, "impacts {}", self.impacts.word()).unwrap();
+        }
+        if self.joint_inertia != crate::JointInertia::default() {
+            writeln!(o, "joint_inertia {}", self.joint_inertia.word()).unwrap();
         }
         if self.contacts != crate::ContactMode::default() {
             writeln!(o, "contacts {}", self.contacts.word()).unwrap();

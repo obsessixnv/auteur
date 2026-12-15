@@ -107,18 +107,24 @@ pub(crate) fn add_systems(app: &mut App) {
         SubstepSchedule,
         clear_drive.before(SubstepSolverSystems::WarmStart),
     );
+    use crate::joint_inertia::{Prepared, active, align, restore};
+    app.init_resource::<Prepared>();
     app.add_systems(
         SubstepSchedule,
-        drive
+        (drive, align.run_if(active))
+            .chain()
             .after(SubstepSolverSystems::Relax)
             .before(XpbdSolverSystems::SolveConstraints),
     );
     app.add_systems(
         SubstepSchedule,
-        relax
+        (
+            restore.run_if(active),
+            relax.run_if(resource_equals(Articulated(true))),
+        )
+            .chain()
             .after(XpbdSolverSystems::VelocityProjection)
-            .before(SubstepSolverSystems::Damping)
-            .run_if(resource_equals(Articulated(true))),
+            .before(SubstepSolverSystems::Damping),
     );
 }
 

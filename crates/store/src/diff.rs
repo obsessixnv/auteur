@@ -180,6 +180,9 @@ pub fn edits(old: &Scene, new: &Scene) -> Vec<Edit> {
     if old.impacts != new.impacts {
         out.push(Edit::Impacts(new.impacts));
     }
+    if old.joint_inertia != new.joint_inertia {
+        out.push(Edit::JointInertia(new.joint_inertia));
+    }
     if old.contacts != new.contacts {
         out.push(Edit::Contacts(new.contacts));
     }

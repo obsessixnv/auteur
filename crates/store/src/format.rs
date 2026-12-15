@@ -137,6 +137,12 @@ pub(crate) fn records(world: &World) -> Vec<(String, String)> {
     if scene.impacts != kernel::ImpactMode::default() {
         out.push(("world.impacts".into(), scene.impacts.word().into()));
     }
+    if scene.joint_inertia != kernel::JointInertia::default() {
+        out.push((
+            "world.joint_inertia".into(),
+            scene.joint_inertia.word().into(),
+        ));
+    }
     if scene.contacts != kernel::ContactMode::default() {
         out.push(("world.contacts".into(), scene.contacts.word().into()));
     }
@@ -434,6 +440,7 @@ pub fn parse_in(dir: &std::path::Path, text: &str, director: &str) -> Result<Wor
     let mut substeps = None;
     let mut contacts = None;
     let mut impacts = None;
+    let mut joint_inertia = None;
     let mut values = BTreeMap::new();
     let mut sounds = crate::sound::Sounds::new();
     let mut owners: BTreeMap<u64, Fields> = BTreeMap::new();
@@ -484,6 +491,7 @@ pub fn parse_in(dir: &std::path::Path, text: &str, director: &str) -> Result<Wor
                 "substeps" => &mut substeps,
                 "contacts" => &mut contacts,
                 "impacts" => &mut impacts,
+                "joint_inertia" => &mut joint_inertia,
                 _ => return Err(format!("line {n}: unknown world value `{field}`").into()),
             };
             if setting.replace((value, n)).is_some() {
@@ -523,6 +531,9 @@ pub fn parse_in(dir: &std::path::Path, text: &str, director: &str) -> Result<Wor
     }
     if let Some((value, n)) = impacts {
         scene.apply(&Edit::parse(&format!("impacts {value}"), n)?)?;
+    }
+    if let Some((value, n)) = joint_inertia {
+        scene.apply(&Edit::parse(&format!("joint_inertia {value}"), n)?)?;
     }
     if let Some((value, n)) = contacts {
         scene.apply(&Edit::parse(&format!("contacts {value}"), n)?)?;
@@ -728,6 +739,7 @@ pub fn parse_in(dir: &std::path::Path, text: &str, director: &str) -> Result<Wor
                         | "substeps"
                         | "contacts"
                         | "impacts"
+                        | "joint_inertia"
                         | "ambient"
                         | "sun"
                         | "fog"

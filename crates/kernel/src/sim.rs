@@ -271,6 +271,7 @@ impl Kernel {
         }
         if !edits.iter().all(Edit::leaves_bodies_in_place) {
             crate::motor::configure(world, &scene);
+            crate::joint_inertia::configure(world, &scene);
         }
         self.structure = scene;
         if let Some(kept) = &mut self.kept_edits {
@@ -352,6 +353,7 @@ fn build_app(scene: &Scene) -> App {
     );
     scene.contacts.configure(app.world_mut());
     app.insert_resource(scene.impacts);
+    crate::joint_inertia::configure(app.world_mut(), scene);
     crate::motor::add_systems(&mut app);
     crate::ball_motor::install(&mut app);
     crate::sleep::install(&mut app);
@@ -500,6 +502,7 @@ fn apply_edit(world: &mut World, edit: &Edit, scene: &Scene) {
     match edit {
         Edit::Gravity(g) => world.resource_mut::<Gravity>().0 = Vec3::from_array(*g),
         Edit::Contacts(mode) => mode.configure(world),
+        Edit::JointInertia(_) => {} // Recompute eligible links after the transaction.
         Edit::Impacts(mode) => world.insert_resource(*mode),
         Edit::Substeps(n) => {
             world.resource_mut::<SubstepCount>().0 = n.count();

@@ -2,6 +2,10 @@
 
 Follow the [engine plan](../plan.md). This log records evidence and unfinished work. The initial local base was `a7e335b` on 14 December 2026.
 
+## Handover · 16 December
+
+- [Axial capsule links](../decisions/0142-axial-links.md) passed 30 perturbed drives at twelve substeps on a copy. The relay loss changed, so the released Breakwater world stays at eighteen standard substeps. The regression fixture runs without game assets or a renderer.
+
 ## Handover · 15 December
 
 - [Breakwater](../../games/breakwater/README.md) runs 62 dynamic bodies including a jointed hoist. The Linux package matched 6,357 states. Thirty perturbed drives passed the final motion limits. [0141](../decisions/0141-breakwater.md) records runaway speeds in earlier setups. The cost of the 18-substep setup and the 18.56 ms offscreen p95 at 1080p leave frame pacing open.

@@ -172,6 +172,8 @@ highlight remains legible at small sizes where a thin border vanishes.
 
 When a chain of joints jitters on the ground, `world.substeps 24` gives the physics solver more steps inside each 60 Hz tick. The default is 6. The accepted range is 1–48. Measure the extra work with `eng profile game.world --ticks 600 --frames 60 --rules rules`.
 
+For a chain of slender capsules, try `world.joint_inertia axial` on a copy. Place each distance anchor on its capsule’s local Y axis, for example `50.anchor2 0 1.125 0`. One off-axis anchor, hinge or spherical joint on the capsule keeps its full tensor. All other shapes use the normal solver. The default is `standard`. Check repeated reversals and replay the original recordings. A [stable swing](decisions/0142-axial-links.md) can still change which player wins. The director can lock the choice with `80.fixed world.joint_inertia`.
+
 If a heavily loaded part sinks through a support as it turns, try `world.contacts fresh`. The solver then recomputes contact points on each tick. The default `cached` lets it reuse nearby points. This changes motion and can cost more time. Keep the same setting when replaying a session. The [two-person carry](../scenes/body/tandem.world) uses fresh contacts. The director can lock the choice with `80.fixed world.contacts`.
 
 If part of a falling character stops short of an impact and pulls

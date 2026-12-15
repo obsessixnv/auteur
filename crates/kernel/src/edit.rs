@@ -90,6 +90,7 @@ pub enum Edit {
     Substeps(crate::Substeps),
     Contacts(crate::ContactMode),
     Impacts(crate::ImpactMode),
+    JointInertia(crate::JointInertia),
     /// Adds a body. Its ID must be unused.
     Body(SceneBody),
     /// Changes values of the body with this ID.
@@ -151,6 +152,7 @@ impl Edit {
             Edit::Gravity(g) => format!("gravity{}", scene::nums(g)),
             Edit::Substeps(n) => format!("substeps {}", n.count()),
             Edit::Impacts(mode) => format!("impacts {}", mode.word()),
+            Edit::JointInertia(mode) => format!("joint_inertia {}", mode.word()),
             Edit::Contacts(mode) => format!("contacts {}", mode.word()),
             Edit::Body(b) => format!("body {}", scene::body_line(b)),
             Edit::BallMotor(id, q, v) => {
@@ -216,6 +218,7 @@ impl Edit {
             "gravity" => Edit::Gravity(t.arr()?),
             "substeps" => Edit::Substeps(crate::Substeps::parse(&mut t)?),
             "impacts" => Edit::Impacts(crate::ImpactMode::parse(&mut t)?),
+            "joint_inertia" => Edit::JointInertia(crate::JointInertia::parse(&mut t)?),
             "contacts" => Edit::Contacts(crate::ContactMode::parse(&mut t)?),
             "body" => Edit::Body(scene::parse_body(&mut t)?),
             "ball_motor" => Edit::BallMotor(t.u64()?, scene::parse_rotation(&mut t)?, t.arr()?),
@@ -273,6 +276,7 @@ impl Scene {
             Edit::Substeps(n) => self.substeps = *n,
             Edit::Contacts(mode) => self.contacts = *mode,
             Edit::Impacts(mode) => self.impacts = *mode,
+            Edit::JointInertia(mode) => self.joint_inertia = *mode,
             Edit::Body(b) => match (body_at(self, b.id), joint_at(self, b.id)) {
                 (Err(at), Err(_)) if view_at(self, b.id).is_err() => {
                     self.bodies.insert(at, b.clone())

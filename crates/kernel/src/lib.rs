@@ -10,6 +10,7 @@ mod hash;
 mod impact;
 mod input;
 pub mod interface;
+mod joint_inertia;
 mod motor;
 mod scene;
 mod sim;
@@ -25,6 +26,7 @@ pub use hash::Fnv64;
 pub use impact::ImpactMode;
 pub use input::{Input, InputLog};
 pub use interface::Control;
+pub use joint_inertia::JointInertia;
 pub use motor::Motor;
 pub use scene::{
     BodyKind, Outcome, Scene, SceneBody, SceneJoint, SceneJointKind, Shape, View, is_name,
