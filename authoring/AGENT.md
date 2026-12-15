@@ -165,6 +165,21 @@ Read `matched_states` in the output or .auteur/recording.json. With just the log
 
 The default expectation is the observed replay outcome. To preserve a bug, supply the intended result, for example `--expect won`. A different outcome leaves a failing case in the new project and exits 1. No previous case requirements are inherited. Use `import-playtest` for player MCP observations.
 
+## Play a part with a WAV file
+
+Use a local 16-bit PCM recording of distinct taps. In The Night Service, map the left and right channels to the two bell players.
+
+```sh
+./game taps ../duet.wav 1:fire,2:fire --case hoist --at 6618 --preview
+./game taps ../duet.wav 1:fire,2:fire --case hoist --at 6618 --out ../duet
+```
+
+A mono track replaces one digital control. A stereo track replaces two. The clip begins on the specified input tick and lasts through its last sample, including silence. Every other control continues unchanged. Keep recordings outside the game source. No microphone, external service or additional package is needed.
+
+Check each detected tap's zero-based sample and offset in the preview. Add the offset to `--at` for the input tick. The game first shows the effect on the following picture. A peak at 40 percent of full scale triggers a one-tick press. The channel must then spend four ticks below half that threshold to rearm. Adjust with `--threshold` and `--quiet`. The two channels fire independently. A loud voice, background music or channel bleed can count as a tap. Use separate tracks with a quiet background.
+
+Use 8–96 kHz, at most 60 seconds and 24 MiB. Keep the entire clip within the selected case. Leave a gap between a tap and any hold outside the clip. Without `--preview`, inspect `comparison.after` for the alternate result and failed checks. A successful command verifies the controls. Both cases in the new project retain the original requirements. The report in .auteur/substitution.json includes the source WAV digest, tap times and measured changes. The command keeps the audio file on your machine outside the project when supplied from there.
+
 ## Game-specific tools
 
 Use `./game tools` to discover checks supplied by enabled extensions, their replay length, thresholds and source. Run `./game tool EXTENSION.NAME` with an optional `--case NAME`. A project MCP client lists these as `game.EXTENSION.NAME`. Each check reports its sample count and relevant pictures. Missing evidence is a failure. The project manual in the engine checkout is docs/extension-tools.md.

@@ -926,3 +926,7 @@ A separate [full campaign substitution](../../games/clocktower/README.md#change-
 ### Support in the last step
 
 The [support study](summit-handoff/README.md) measured boot geometry and total momentum during the last braking step. A change responding to the landing impulse preserved 159 of 161 original passes and reduced full runs from 94 to 92. In the two new failures, the intervention began a tick after departure and disturbed the next restart. Both experiments remain isolated. Forty-one selected native replays matched 24,971 observer states. Independent reconstruction verified the 24 and 161 historical inputs for the two patches.
+
+### The bell duet from a stereo track
+
+Generate the two [synthetic 44.1 kHz recordings](../../games/clocktower/rhythm.py) with `python3 games/clocktower/rhythm.py /tmp/bell-tracks` using a fresh folder. In a Night Service project run `./game taps /tmp/bell-tracks/duet.wav 1:fire,2:fire --case hoist --at 6618`. Repeat with retry.wav. The [peak detector](../decisions/0125-gestures.md#use-sound-peaks-as-digital-input) replaced both fire buttons for 690 ticks. It checked all 7,394 inputs for each player on each replay. Eight taps won 460 at 7,145. The second track played the last chord early and tried again, winning 459 at 7,235. It correctly failed the original time and score requirements. Four audio tests and three key substitution tests passed, including rearming, fractional blocks, simultaneous channels, malformed input and a held control resuming after a clip. No real microphone recording was tested.

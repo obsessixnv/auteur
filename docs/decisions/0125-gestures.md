@@ -69,3 +69,9 @@ See the [two-frame example and report fields](../../authoring/AGENT.md#rehearse-
 ## Rehearse a bounded handoff
 
 Provisional. A gesture segment can end while the next recorded sample keeps a button down. Limit calibration to the replacement interval with `--at` and `--for`. Timestamps remain relative to the beginning of the segment. Report held actions and whether recorded inputs resume. Keep a hold at the end of the entire case as an error. Distinguish a missing sample inside the clip from a timeout beyond the handoff. Calibration works without native playback and cannot certify the continuation in the game. Replay the combined input to check that.
+
+## Use sound peaks as digital input
+
+Provisional, chosen unattended. A short mono or stereo PCM track can trigger one button per channel. Preview the threshold crossings without starting a game. Map sample indices to the 60 Hz simulation using integer arithmetic, even at fractional samples per tick. Trigger on the first above-threshold sample in a block. Require a quiet interval to separate peaks on that channel. A sustained loud note should produce a single press. Stereo can express a chord.
+
+Keep the clip short, offline and optional. Reuse the [one-choice comparison](0118-trials.md#test-a-different-choice-on-one-revision) for every verified take. Substitute only named digital controls inside the clip. Preserve the recorded keyboard or controller input elsewhere. Save the input digest, exact detection parameters, source sample positions and applied press times. Exclude the external audio file from the generated game. No live microphone input or speech recognition is involved.

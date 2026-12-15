@@ -331,6 +331,15 @@ def parser():
     calibration.add_argument("--at",type=int,help="Start of the clip in input ticks, with --for (default 0)")
     calibration.add_argument("--for",dest="duration",type=int,
                              help="Rehearse this many input ticks. A hold may continue into a recorded suffix.")
+    taps = command("taps","Use isolated sounds in a mono or stereo WAV as recorded button taps")
+    taps.add_argument("audio",type=Path)
+    taps.add_argument("control",help="PLAYER:ACTION per channel, left then right separated by a comma")
+    taps.add_argument("--case",required=True)
+    taps.add_argument("--at",type=int,default=0,help="First input tick of the clip")
+    taps.add_argument("--threshold",type=int,default=40,help="Minimum peak amplitude in percent of full scale")
+    taps.add_argument("--quiet",type=int,default=4,help="Ticks below half the threshold to rearm each channel")
+    taps.add_argument("--preview",action="store_true",help="Check tap times without replaying the game")
+    taps.add_argument("--out",type=Path,help="Keep a separate editable project with both takes")
     gesture = command("gestures","Replay a local JSON pose recording as digital controls")
     gesture.add_argument("poses",type=Path)
     gesture.add_argument("--case",required=True)
@@ -577,6 +586,11 @@ def execute(args):
         report = calibrate(game,args.case,args.poses,at=args.at,duration=args.duration)
         print(json.dumps(report,indent=2))
         return 0 if report["passed"] else 1
+    if action=="taps":
+        from .taps import taps
+        report = taps(game,args.case,args.audio,args.control,args.at,args.threshold,args.quiet,args.out,args.preview)
+        print(json.dumps(report,indent=2))
+        return
     if action=="gestures":
         report = gestures(game,args.case,args.poses,args.out,player=args.player,
                           at=args.at,duration=args.duration)

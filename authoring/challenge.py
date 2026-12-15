@@ -186,12 +186,25 @@ def challenge(game, case, control, baseline=None, proposal=None, start=0, end=No
 
 def substitute(game, case, control, replacement, at, out=None):
     """Ask what changing one complete digital press does on the current revision."""
-    from .trace import actions, recorded
     controls = [control,replacement]
     evidence.bound_controls(game,controls)
     require(control.split(":")[0]==replacement.split(":")[0],"Choose actions for the same player")
     ticks = game.cases[case]["ticks"]
     require(0<=at<ticks,"Choose an input tick within the recording")
+
+    def replace_one(samples):
+        edit = next((e for e in choices(samples,controls,0,ticks-1)
+                     if e["original"]==control and e["start"]<=at<e["start"]+e["duration"]),None)
+        require(edit is not None,"Choose a tick inside an isolated digital press with a recorded release")
+        return f"instead-{edit['start']}",edit,list(change(samples,edit))
+
+    return variation(game,case,replace_one,out)
+
+
+def variation(game, case, alter, out):
+    """Replay two matched cases on the same source, then verify both input streams."""
+    from .trace import actions, recorded
+    ticks = game.cases[case]["ticks"]
     if out is not None:
         require(not out.resolve().is_relative_to(game.root),"Export outside this game")
     files,engine = inventory(game.root),digest(game.engine)
@@ -200,11 +213,7 @@ def substitute(game, case, control, replacement, at, out=None):
                 "Recording source or engine changed")
         samples = [actions(row["raw"]) for row in evidence.frames(stream,{}) if row["tick"]]
         require(len(samples)==ticks,"Incomplete recorded controls")
-    edit = next((e for e in choices(samples,controls,0,ticks-1)
-                 if e["original"]==control and e["start"]<=at<e["start"]+e["duration"]),None)
-    require(edit is not None,"Choose a tick inside an isolated digital press with a recorded release")
-    changed = list(change(samples,edit))
-    key = f"instead-{edit['start']}"
+    key,edit,changed = alter(samples)
     require(key not in game.cases,f"Case {key} already exists. Start from the original project.")
     with tempfile.TemporaryDirectory() as work, (destination(out) if out is not None else nullcontext()) as export:
         folder = export or Path(work)/"game"
