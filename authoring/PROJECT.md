@@ -1,6 +1,6 @@
 # Work on this game
 
-Read PLAY.md for the player's goal. Run `./game inspect --view brief` for the levels, rule files, default recording and replay budget. The project MCP tool is `inspect` with `view` set to `brief`. Read GUIDE.md by heading for longer examples. Use names from this game in place of example names.
+Read PLAY.md for the player's goal. Run `./game inspect --view brief` for the levels, rule files, default recording and replay budget. If the brief includes `imported_case`, use that name to investigate the imported recording. The project MCP tool is `inspect` with `view` set to `brief`. Read GUIDE.md by heading for longer examples. Use names from this game in place of example names.
 
 ## Make one change
 

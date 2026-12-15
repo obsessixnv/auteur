@@ -49,6 +49,39 @@ class WindowRecording(unittest.TestCase):
         self.assertEqual(inventory(old.root),inventory(self.out))
         self.assertIn("private",self.log.read_text())
 
+    def test_brief_finds_the_imported_recording_on_a_later_page(self):
+        from .cli import operate
+        data = self.run_import()
+        moved = self.root/"relocated"
+        self.out.rename(moved)
+        def brief():
+            return operate(moved,"inspect",view="brief",limit=1)
+        result = brief()
+        self.assertEqual(list(result["cases"]),["smoke"])
+        self.assertEqual(result["default"],"smoke")
+        self.assertEqual(result["imported_case"],"visitor")
+        self.assertEqual(result,json.loads(subprocess.check_output(
+            [ROOT/"auteur","inspect",moved,"--view","brief","--limit","1"],text=True,timeout=10)))
+        receipt = moved/".auteur/recording.json"
+        original = receipt.read_bytes()
+        manifest = moved/"auteur.json"
+        saved = manifest.read_bytes()
+        changed = read(manifest)
+        changed["cases"]["visitor"]["ticks"] += 1
+        manifest.write_text(json.dumps(changed))
+        self.assertNotIn("imported_case",brief())
+        manifest.write_bytes(saved)
+        receipt.write_text(json.dumps(dict(data,case="smoke")))
+        self.assertNotIn("imported_case",brief())
+        receipt.write_text("invalid")
+        self.assertNotIn("imported_case",brief())
+        receipt.unlink()
+        self.assertNotIn("imported_case",brief())
+        receipt.write_bytes(original)
+        self.assertEqual(brief()["imported_case"],"visitor")
+        (moved/"takes/visitor.log").write_text("0 1 +left\n")
+        self.assertNotIn("imported_case",brief())
+
     def test_independent_states(self):
         hashes = self.root/"run.states"
         Project(self.game).run("run",["--inputs",self.log,"--ticks","33","--hashes",hashes],capture_output=True)

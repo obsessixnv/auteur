@@ -151,6 +151,27 @@ class Project:
                 self.components[key] = meta
                 self.sources.append(self.local(f"{sub}/{key}.ts"))
 
+    def _imported_case(self):
+        # A local receipt can identify a take outside the current page. It
+        # cannot certify the current engine, rules or outcome after edits.
+        path = self.root/".auteur/recording.json"
+        try:
+            if path.parent.is_symlink() or path.is_symlink() or not path.is_file() or path.stat().st_size>4*1024*1024:
+                return None
+            receipt = read(path)
+            case = receipt["case"]
+            result = receipt["result"]
+            expected = dict(inputs=f"takes/{case}.log",ticks=result["ticks"],expect=receipt["expect"])
+            if receipt["stage"] is not None:
+                expected["stage"] = receipt["stage"]
+            if (case==result["case"] and self.cases.get(case)==expected and
+                    digest(self.local(expected["inputs"]))==receipt["inputs"]):
+                return case
+        except (OSError,ValueError,TypeError,KeyError,RecursionError):
+            # A missing or unreadable local receipt must not block inspection.
+            pass
+        return None
+
     def describe(self, view=None, start=None, limit=None, case=None):
         sources = [str(p.relative_to(self.root)) for p in self.sources]
         if view is None:
@@ -171,11 +192,14 @@ class Project:
             spec = self.cases[key]
             routes[key] = dict(ticks=spec["ticks"], stage=spec.get("stage"), expect=spec["expect"],
                                events=len(spec.get("require",[])), checks=list(spec.get("checks",{})))
-        return dict(title=self.data["title"], levels={k:str(p.relative_to(self.root)) for k,p in self.worlds.items()},
-                    sources=sources, extensions=self.data["extensions"], default=next(iter(names),None),
-                    total=len(names), campaigns=sum("stage" not in v for v in self.cases.values()),
-                    ticks=sum(v["ticks"] for v in self.cases.values()), cases=routes,
-                    next=start+limit if start+limit<len(names) else None)
+        brief = dict(title=self.data["title"], levels={k:str(p.relative_to(self.root)) for k,p in self.worlds.items()},
+                     sources=sources, extensions=self.data["extensions"], default=next(iter(names),None),
+                     total=len(names), campaigns=sum("stage" not in v for v in self.cases.values()),
+                     ticks=sum(v["ticks"] for v in self.cases.values()), cases=routes,
+                     next=start+limit if start+limit<len(names) else None)
+        if imported := self._imported_case():
+            brief["imported_case"] = imported
+        return brief
 
     @contextmanager
     def command(self, action, stage=None):

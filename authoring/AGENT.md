@@ -4,6 +4,8 @@ Read PLAY.md and the checklist in AGENTS.md first. The examples below use severa
 
 ## Choose a recording
 
+For a project created by `--capture` or `import-recording`, check `imported_case` in `./game inspect --view brief`. It can name a case on a later page. Use that exact name with `--case`. This local hint requires a matching case and input digest in .auteur/recording.json. Recheck the recording after editing rules or changing engines.
+
 `./game inspect --view brief` lists the level files, enabled extensions, rules and up to twelve recordings. The default is the first case in auteur.json. The totals cover all cases. Ticks are the sum of their recorded lengths, independent of the computer's replay speed. A null stage means a campaign from the opening. Other cases start in a single stage. The first page starts at zero. Pass `next` as `--start` until null. Use `--limit` for 1–64 rows. Run `./game inspect --case NAME` to see the recording's input file, expected outcome, required events and reasons for its checks. The unfiltered `./game inspect` includes the full extension definitions. Project MCP accepts the same fields.
 
 To add a reusable capability use `./game extend name` then edit extensions/name/name.ts. Each extension declares an API, an integer version and exact dependency versions.
