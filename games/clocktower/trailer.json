@@ -1,0 +1,10 @@
+[
+  {"case":"hoist","start":77,"end":226},
+  {"case":"hoist","start":922,"end":1071},
+  {"case":"hoist","start":1700,"end":1939},
+  {"case":"hoist","start":2430,"end":2699},
+  {"case":"hoist","start":3235,"end":3414},
+  {"case":"hoist-slip","start":766,"end":1050},
+  {"case":"hoist","start":3820,"end":4059},
+  {"case":"hoist","start":4375,"end":4569}
+]

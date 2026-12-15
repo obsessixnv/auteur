@@ -77,6 +77,24 @@ Run `./game experiment ../variant` and edit the new project. It includes a saved
 
 Use `./game review base ../review-cut --case win --at 208 --radius 60` on a machine with graphics support. Choose an output folder outside the project. This renders the same inclusive window twice from the start of the take. The output keeps original frames, stereo WAVs, state hashes and review.json. If ffmpeg is installed, open comparison.mp4. The saved version is on the left and the candidate on the right. Select the Before or After stereo track in your player. The default is After. The reported first difference applies to the selected window only.
 
+## Cut a short film from gameplay
+
+Create `../shots.json` with the cases you want to show. Start and end are inclusive global pictures. Use your own case names and keep the ranges inside the corresponding takes.
+
+```json
+[
+  {"case":"hoist","start":3235,"end":3414},
+  {"case":"hoist-slip","start":766,"end":1050}
+]
+```
+
+```sh
+./game reel ../shots.json ../my-cut --dry-run
+./game reel ../shots.json ../my-cut --size 1280x720
+```
+
+Open `../my-cut/index.html` to jump between shots and copy a trace command. Use `frames.tsv` for the exact picture map. Keep `timeline.wav` for listening comparisons. `film.mp4` uses lossy compression. Change the shot list to edit the sequence. Export to a fresh directory outside the project. Allow up to 64 shots and 36,000 pictures. Rendering requires graphics support, FFmpeg and ffprobe. Use `film` when you also need all original PNGs.
+
 ## Take a player's controls
 
 `./game takeover --case lift-00-slip --at 700 --player 1 --record takes/rescue.log` replays the prefix, opens at picture 700 and lets you control the selected player from input tick 700 onward. The other players follow the recording. Hold the controls you need as the window opens. Esc ends the new recording. Use `--for 240` to play exactly four seconds after the seek. This uses no checkpoint and refuses an existing output. Add a new case to test the saved take.

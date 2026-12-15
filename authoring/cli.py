@@ -365,6 +365,11 @@ def parser():
     takes.add_argument("--at",required=True,type=int)
     takes.add_argument("--radius",type=int,default=60)
     takes.add_argument("--size",default="640x360")
+    movie = command("reel","Edit a local gameplay film from a JSON list of recorded shots")
+    movie.add_argument("shots",type=Path)
+    movie.add_argument("out",type=Path)
+    movie.add_argument("--size",default="960x540")
+    movie.add_argument("--dry-run",action="store_true",help="Check shot ranges and estimate duration without rendering")
     film = command("review","Render both versions around one picture, with separate soundtracks")
     film.add_argument("baseline")
     film.add_argument("out",type=Path)
@@ -465,6 +470,12 @@ def execute(args):
         print(json.dumps(result,indent=2))
         return 0 if result.get("passed",True) else 1
     game = Project(path)
+    if action=="reel":
+        from .reel import plan, reel
+        shots = read(args.shots)
+        report = plan(game,shots,args.size) if args.dry_run else reel(game,shots,args.out,args.size)
+        print(json.dumps(report,indent=2))
+        return
     if action=="import-playtest":
         from .player import import_playtest
         report = import_playtest(game,args.recording,args.out,args.case,args.expect,args.after)

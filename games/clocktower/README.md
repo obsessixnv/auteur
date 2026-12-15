@@ -132,3 +132,14 @@ The four boots must touch their assigned plates with both workers upright and ne
 - `hoist-alone`, `hoist-straight` and `hoist-wrong` leave at least one plate unstaffed. The motor stays idle. The seven gallery-only takes report `unfinished` because they omit the tower. Inspect `latched` and the required checks for their results.
 
 The focused check also runs the original two victories and the visitor's failed lift. It measures the fall and recovery of the actual case, compares the four displayed steering suggestions to the recorded keys and checks that controls leave the case center visible. The full `check.py` runs the same checks when this branch is present.
+
+## Cut a trailer
+
+The [eight-shot edit](trailer.json) uses the campaign and a separate release of the counterweight. The sixth shot shows a slip. The seventh returns to the successful route. The final score belongs to that successful recording. From the repository root, use a project generated with `--gallery`.
+
+```sh
+./auteur reel projects/clocktower-gallery games/clocktower/trailer.json ../tower-cut --dry-run
+./auteur reel projects/clocktower-gallery games/clocktower/trailer.json ../tower-cut --size 1280x720
+```
+
+Open `../tower-cut/index.html`. Jump to shot six and pause at the slipping lever. Copy the trace command and run it inside the editable project. Change the shot ranges or order and export to a new folder. The original cut contains 1,710 pictures and lasts 28.5 seconds.

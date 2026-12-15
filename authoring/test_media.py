@@ -66,6 +66,46 @@ class RenderedEvidence(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,"new folder"):
                 review(game,"original","win",out,208,5,"320x180")
 
+    def test_reel(self):
+        from .reel import reel
+        from .project import digest
+        from unittest.mock import patch
+        import wave
+        with tempfile.TemporaryDirectory() as work:
+            folder = Path(work)
+            create(folder/"game","switchback")
+            game = Project(folder/"game")
+            shots = [dict(case="win",start=207,end=213),dict(case="win",start=208,end=208)]
+            out = folder/"export"
+            # End the first chunk on a bell. Start the next in its decay.
+            with patch("authoring.reel.CHUNK",2):
+                result = reel(game,shots,out,"320x180")
+            self.assertEqual((result["pictures"],result["chunks"]),(8,5))
+            self.assertEqual([s["offset"] for s in result["shots"]],[0,7])
+            table = [line.split("\t") for line in (out/"frames.tsv").read_text().splitlines()[1:]]
+            self.assertEqual([int(row[0]) for row in table],list(range(8)))
+            self.assertEqual([int(row[3]) for row in table],list(range(207,214))+[208])
+            self.assertEqual(table[1][3:],table[-1][3:])
+            self.assertEqual(json.loads((out/"shots.json").read_text()),shots)
+            html = (out/"index.html").read_text()
+            embedded = html.split('id="report">',1)[1].split('</script>',1)[0]
+            self.assertEqual(json.loads(embedded),result)
+            self.assertFalse(any(out.rglob("*.png")))
+            for name,info in result["files"].items():
+                self.assertEqual(digest(out/name),info["sha256"])
+            def samples(path):
+                with wave.open(str(path),"rb") as wav:
+                    return wav.readframes(wav.getnframes())
+            soundcheck(game,"win",207,213,out=folder/"sound")
+            original = samples(folder/"sound/full.wav")
+            self.assertEqual(samples(out/"timeline.wav"),original+original[3200:6400])
+            with self.assertRaisesRegex(ValueError,"new folder"):
+                reel(game,shots,out)
+            with patch("authoring.reel.mux",side_effect=ValueError("broken encode")):
+                with self.assertRaisesRegex(ValueError,"broken encode"):
+                    reel(game,shots[-1:],folder/"bad","320x180")
+            self.assertFalse((folder/"bad").exists())
+
     def test_two_recordings(self):
         with tempfile.TemporaryDirectory() as work:
             folder = Path(work)

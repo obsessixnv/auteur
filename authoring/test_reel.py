@@ -1,0 +1,42 @@
+"""Plan edits against recorded pictures without requiring a graphics device."""
+import json
+from pathlib import Path
+import subprocess
+import tempfile
+import unittest
+
+from .project import ROOT, Project, create, digest, write_json
+from .reel import plan
+
+
+class Shots(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.folder = Path(tmp.name)
+        create(self.folder/"game","switchback")
+        self.game = Project(self.folder/"game")
+        self.shot = dict(case="win",start=0,end=20)
+
+    def test_dry_run(self):
+        path = self.folder/"shots.json"
+        out = self.folder/"edit"
+        write_json(path,[self.shot,dict(self.shot,start=4,end=4)])
+        report = json.loads(subprocess.check_output([ROOT/"auteur","reel",self.game.root,path,out,
+                                                     "--dry-run"],text=True,timeout=30))
+        self.assertEqual((report["pictures"],report["chunks"]),(22,2))
+        self.assertEqual(report["shots"][1]["offset"],21)
+        self.assertEqual(report["shots"][0]["inputs"],digest(self.game.local(self.game.cases["win"]["inputs"])))
+        self.assertFalse(out.exists())
+
+    def test_invalid_edits(self):
+        for change in (dict(start=True),dict(start=-1),dict(end=4.2),dict(start=21),dict(case="missing"),
+                       dict(extra=0),dict(end=self.game.cases["win"]["ticks"]+1)):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                plan(self.game,[dict(self.shot,**change)],"320x180")
+        for size in ("641x360","0x540","3840x2162","foo"):
+            with self.assertRaises(ValueError):
+                plan(self.game,[self.shot],size)
+        for shots in ([],None,[self.shot]*65):
+            with self.assertRaises(ValueError):
+                plan(self.game,shots,"960x540")

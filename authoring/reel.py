@@ -1,0 +1,153 @@
+"""Cut a local MP4 from recorded gameplay and retain the source of every frame."""
+from contextlib import contextmanager
+from fractions import Fraction
+import hashlib
+import json
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import tempfile
+import wave
+
+from .project import Project, copy_source, destination, digest, inventory, require, write_json
+from .review import cut
+from .soundcheck import BLOCK, RATE
+from .trace import fingerprint
+
+
+# Bound the simultaneous PNGs independently of the duration of a reel.
+CHUNK = 300
+FPS = RATE//BLOCK
+
+
+def plan(game, shots, size):
+    require(isinstance(shots,list) and 1<=len(shots)<=64, "Use a list of 1–64 shots")
+    require(isinstance(size,str) and re.fullmatch(r"[1-9][0-9]{0,3}x[1-9][0-9]{0,3}",size),
+            "Use a size like 960x540")
+    width,height = map(int,size.split("x"))
+    require(width%2==height%2==0 and width*height<=3840*2160,
+            "H.264 needs even dimensions. Use at most 3840×2160 pixels")
+    sequence = []
+    position = 0
+    for shot in shots:
+        require(isinstance(shot,dict) and shot.keys()=={"case","start","end"},
+                "A shot needs exactly case, start and end")
+        key,start,end = shot["case"],shot["start"],shot["end"]
+        require(isinstance(key,str) and key in game.cases,"Choose a recorded case")
+        spec = game.cases[key]
+        require(type(start) is int and type(end) is int and 0<=start<=end<=spec["ticks"],
+                f"Choose pictures in 0–{spec['ticks']} for {key}")
+        count = end-start+1
+        sequence.append(dict(**shot,offset=position,pictures=count,inputs=digest(game.local(spec["inputs"]))))
+        position+=count
+    require(position<=36000,"One reel supports up to 36,000 pictures")
+    return dict(width=width,height=height,fps=FPS,pictures=position,seconds=position/FPS,
+                shots=sequence,chunks=sum((s["pictures"]+CHUNK-1)//CHUNK for s in sequence))
+
+
+@contextmanager
+def encoder(work):
+    # Feed the exact numbered PNG bytes into one continuous sequence. Ordering
+    # never depends on filenames, directory iteration or the MP4 time base.
+    args = ["ffmpeg","-v","error","-nostdin","-f","image2pipe","-framerate",str(FPS),
+            "-c:v","png","-threads","2","-i","pipe:0","-an","-c:v","libx264",
+            "-pix_fmt","yuv420p","-threads","3","-crf","18","silent.mp4"]
+    with tempfile.TemporaryFile() as log, subprocess.Popen(
+            args,cwd=work,stdin=subprocess.PIPE,stderr=log) as process:
+        try:
+            yield process.stdin
+            process.stdin.close()
+            process.wait(timeout=180)
+        except BrokenPipeError:
+            process.wait(timeout=30)
+        except BaseException:
+            process.kill()
+            raise
+        if process.returncode:
+            log.seek(0)
+            raise ValueError("Video encoding failed. "+log.read(2000).decode(errors="replace"))
+
+
+def mux(work, folder, report):
+    movie = folder/"film.mp4"
+    track = folder/"timeline.wav"
+    subprocess.run(["ffmpeg","-v","error","-nostdin","-i",work/"silent.mp4","-i",track,
+                    "-map","0:v","-map","1:a","-c:v","copy","-c:a","aac","-b:a","192k",
+                    "-movflags","+faststart",movie],check=True,capture_output=True,text=True,timeout=300)
+    result = subprocess.run(["ffprobe","-v","error","-count_frames","-show_streams","-of","json",movie],
+                            check=True,capture_output=True,text=True,timeout=300)
+    video,audio = json.loads(result.stdout)["streams"]
+    require(video["codec_name"]=="h264" and video["width"]==report["width"] and
+            video["height"]==report["height"] and int(video["nb_read_frames"])==report["pictures"]
+            and Fraction(video["avg_frame_rate"])==FPS, "Video length, dimensions or frame rate changed")
+    require(audio["codec_name"]=="aac" and int(audio["sample_rate"])==RATE and audio["channels"]==2,
+            "Expected stereo AAC")
+    for stream in (video,audio):
+        require(float(stream["start_time"])==0 and abs(float(stream["duration"])-report["seconds"])<=.001,
+                "Encoded picture and sound durations disagree")
+    return {f.name:dict(bytes=f.stat().st_size,sha256=digest(f)) for f in (movie,track,folder/"frames.tsv")}
+
+
+def render_part(game, case, start, end, size, work):
+    """Check both the states and original PCM against a second process without a renderer."""
+    spec = game.cases[case]
+    stage = spec.get("stage")
+    movie = work/"native"
+    states,audio,_ = cut(game,case,movie,start,end,size,frames_only=True)
+    reference = work/"reference"
+    args = ["--inputs",game.local(spec["inputs"]),"--from",str(start),"--ticks",str(end-start),
+            "--mix",reference,"--hashes",work/"hashes"]
+    if stage:
+        args += ["--levels", game.local(stage+".levels")]
+    game.run("run",args,stage,capture_output=True,text=True,timeout=300)
+    require((movie/"hashes").read_bytes()==(work/"hashes").read_bytes(),"Film diverged from replay")
+    require(digest(movie/"timeline.wav")==digest(reference/"timeline.wav"),"Film mix diverged from replay")
+    return states,audio,movie
+
+
+def page(folder, report):
+    template = Path(__file__).with_suffix(".html").read_text(encoding="utf-8")
+    payload = json.dumps(report,allow_nan=False,separators=(",",":")).replace("<","\\u003c")
+    (folder/"index.html").write_text(template.replace("__REPORT__",payload),encoding="utf-8",newline="\n")
+
+
+def reel(project, shots, out, size="960x540"):
+    require(not out.resolve().is_relative_to(project.root),"Choose a folder outside the game")
+    require(shutil.which("ffmpeg") and shutil.which("ffprobe"),"A reel requires ffmpeg and ffprobe")
+    files = inventory(project.root)
+    engine = digest(project.engine)
+    report = plan(project,shots,size)
+    report.update(title=project.data["title"],source=fingerprint(files),engine=engine,page="index.html")
+    with destination(out) as folder, tempfile.TemporaryDirectory() as work:
+        work = Path(work)
+        copy_source(project.root,work/"source")
+        game = Project(work/"source")
+        require(inventory(game.root)==files,"Source changed while making a private copy")
+        with encoder(work) as video, wave.open(str(folder/"timeline.wav"),"wb") as track, (
+                folder/"frames.tsv").open("w",encoding="utf-8",newline="\n") as table:
+            track.setparams((2,2,RATE,report["pictures"]*BLOCK,"NONE","not compressed"))
+            table.write("frame\tshot\tcase\tpicture\tstate\tpng_sha256\n")
+            for number,shot in enumerate(report["shots"],1):
+                key = shot["case"]
+                pcm = hashlib.sha256()
+                for start in range(shot["start"],shot["end"]+1,CHUNK):
+                    end = min(start+CHUNK-1,shot["end"])
+                    with tempfile.TemporaryDirectory(dir=work) as part:
+                        states,sound,images = render_part(game,key,start,end,size,Path(part))
+                        track.writeframesraw(sound)
+                        pcm.update(sound)
+                        for picture,state in states.items():
+                            index = shot["offset"]+picture-shot["start"]
+                            data = (images/f"tick_{picture:06}.png").read_bytes()
+                            video.write(data)
+                            proof = hashlib.sha256(data).hexdigest()
+                            table.write(f"{index}\t{number}\t{key}\t{picture}\t{state}\t{proof}\n")
+                shot["pcm_sha256"] = pcm.hexdigest()
+        report["files"] = mux(work,folder,report)
+        require(inventory(project.root)==files==inventory(game.root) and digest(project.engine)==engine,
+                "Source or engine changed during export")
+        write_json(folder/"shots.json",shots)
+        write_json(folder/"report.json",report)
+        page(folder,report)
+    return report

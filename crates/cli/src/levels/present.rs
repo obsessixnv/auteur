@@ -47,7 +47,10 @@ pub(crate) fn present(args: &Args, draw: bool) -> Result<()> {
         "levels", "progress", "inputs", "rules", "ticks", "from", "trace", "hashes",
     ];
     if draw {
-        allowed.extend(["size", "render", "out"]);
+        allowed.extend(["size", "render", "out", "movie"]);
+        if !matches!(args.opt("movie"), None | Some("on" | "off")) {
+            return Err("--movie expects on or off".into());
+        }
     } else {
         args.req("hashes")?;
         if args.opt("pictures").is_some() {
@@ -214,7 +217,9 @@ pub(crate) fn present(args: &Args, draw: bool) -> Result<()> {
     };
     if let Some(film) = film {
         let audio = track(Path::new(args.req("out")?), &game.sounds)?;
-        crate::write_movie(&film, audio.as_deref())?;
+        if args.opt("movie") != Some("off") {
+            crate::write_movie(&film, audio.as_deref())?;
+        }
     } else if let Some(dir) = mix {
         track(dir, &game.sounds)?;
         if let Some(bank) = without {

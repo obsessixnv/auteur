@@ -73,6 +73,7 @@ inside the level list. With --progress <save> play, run and film resume
 a checkpoint and write each new one. An input log then starts at the
 restored picture. In a standalone game the default play save is next to
 the executable. Without --progress, --from T replays from the start.
+For film with --levels, --movie off keeps PNGs and WAV without invoking ffmpeg.
 For run with --levels, --pictures 0,48,93 writes only the selected PNGs to a
 new --out directory. Choose 1–6 increasing absolute picture numbers from
 the replay, including the initial and final pictures if wanted.

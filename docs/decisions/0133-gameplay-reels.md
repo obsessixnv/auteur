@@ -1,0 +1,17 @@
+# 0133 · Edit a film from recorded gameplay
+
+Provisional, chosen unattended. A director wants to try a shorter opening, show a missed recovery and cut to a different outcome without changing the game. Store the edit as an ordered JSON list of cases and inclusive picture ranges. [Clocktower’s example](../../games/clocktower/trailer.json) mixes two recordings. Show the cuts in a local player. Identify the source of each picture so a coding agent can inspect the move behind it.
+
+## Time and evidence
+
+Use the recording’s global clock. An exit changes the local level clock but keeps the next picture consecutive. Each output frame lasts one sixtieth of a second and has exactly 800 stereo frames at 48 kHz. A hard cut starts on the selected picture including any sound tails from the same run’s earlier history. Do not mix the previous shot across the boundary. An authored cut can produce an audible discontinuity.
+
+Run the native film on a private project copy. Render at most 300 pictures per temporary directory. Reconstruct the approach for each chunk. Compare every selected state hash and every byte of the WAV with a separate replay before encoding. The film trace must match the film’s hash log. A second simulation cannot judge the appearance of a frame. Preserve each PNG digest in the output map so a later capture can test it. This keeps only one chunk of temporary PNGs at a time. Replaying a long approach repeatedly costs CPU.
+
+Send ordered PNGs into a single video encoder. Mux one continuous stereo track to avoid introducing AAC priming at each cut. Keep the uncompressed track. Require the selected resolution, decoded frame count, 60 fps, zero start times, stereo AAC at 48 kHz and both stream durations within 1 ms of the intended length. Discard partial exports on failure. The project and engine must still match at publication.
+
+## Boundaries
+
+Allow 1–64 shots and at most 36,000 pictures per edit. Check the plan with `--dry-run` before drawing. The renderer and FFmpeg run locally. A build supporting `film --levels … --movie off` avoids a redundant per-chunk encode. Older engines supporting film and headless mix can still produce reels. The caller chooses whether to share a video externally. Reels are a local CLI export. The player MCP does not gain access to case names, the edit list or the source.
+
+The MP4 is compressed and its playback clock is approximate. Use `frames.tsv` for the precise output frame, case, absolute picture, state hash and uncompressed PNG digest. The offline page links the film to a trace command. Keep the matching editable project and recorded inputs alongside a published film when reproduction matters.

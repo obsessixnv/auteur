@@ -637,3 +637,9 @@ A fresh screen-only Claude client took the controls at picture 3,045 and scored 
 ### Scale the recovery after a short interruption
 
 The [revised experiment](summit-balance/README.md) scales the restart correction by lost step length. Compared with the first patch in `45ffc8d`, nine of 161 traces changed. Two earlier regressions recovered and no pass was lost. Six of those nine skidded farther within the 50 mm limit. The new tally is 157/161 with all 20 additional interruptions passing. Both smoke and all eight extended-rest replays matched 13,041 expected states. The four remaining failures include a fall. The original controller and judges stay in place.
+
+### Gallery distribution and the first cut
+
+The gallery release on engine `bbff2c045734` reproduced 45,599 states across all 11 campaign recordings and 38,988 states from their first saved points. The other 35 recordings exercise individual stages in the editable project. Both ZIPs and the report passed checksum verification. The extracted Linux game launched with an empty executable search path. The editable game reproduced its picture 38 hash after a failed virtual display startup was retried with a separate display.
+
+The continuous 23-second gallery cut at 1280×720 matched all 1,380 recorded states, the original stereo PCM and three independently rendered PNGs. The RTX 3060 averaged 44.6 ms per picture under heavy competing load, above the 40 ms target. The worst frame was 7,945.5 ms. This measures offline drawing and saving. The [eight-shot edit](../../games/clocktower/trailer.json) then joined the campaign with a separate slip. Its 1,710 output frames mapped back to the requested sources. All eight PCM digests matched their slices and picture 3,984 matched the independent native capture. The portable folder occupied about 15 MiB. Chromium verified playback, copying and all eight jump destinations. The viewer was added after the initial export.

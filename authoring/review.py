@@ -11,15 +11,25 @@ from .trace import fingerprint
 from .project import ENGINE, Project, copy_source, destination, digest, inventory, require, version, write_json
 
 
-def cut(game, case, folder, start, end, size):
+def cut(game, case, folder, start, end, size, *, frames_only=False):
     spec = game.cases[case]
     stage = spec.get("stage")
     args = ["--inputs",game.local(spec["inputs"]), "--from",str(start), "--ticks",str(end-start),
             "--render","pbr", "--size",size, "--out",folder, "--hashes",folder/"hashes","--trace",folder/"trace.tsv"]
     if stage:
         args += ["--levels", game.local(stage+".levels")]
+    if frames_only:
+        args += ["--movie","off"]
     folder.mkdir()
-    proc = game.run("film",args,stage,capture_output=True,text=True,timeout=600)
+    def render(options):
+        return game.run("film",options,stage,capture_output=True,text=True,timeout=600)
+    try:
+        proc = render(args)
+    except subprocess.CalledProcessError as exc:
+        # Keep older archived engines usable. They encode an extra movie in scratch.
+        if not frames_only or exc.stderr.strip()!="eng: unknown option --movie":
+            raise
+        proc = render(args[:-2])
     (folder/"run.txt").write_text(proc.stdout+proc.stderr)
     states = {}
     for line in (folder/"hashes").read_text().splitlines():

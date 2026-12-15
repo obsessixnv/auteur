@@ -137,3 +137,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0130](0130-gesture-clips.md) | Try a short gesture in one player's recorded route and resume the original controls. |
 | [0131](0131-local-release.md) | Build from an editable ZIP and qualify the extracted native game before local handoff. |
 | [0132](0132-control-layout.md) | Find a runtime caption or control under a screen point and relate it to recorded player observations. |
+| [0133](0133-gameplay-reels.md) | Cut verified gameplay into a local film and map every output frame to the recorded case and source picture. |
