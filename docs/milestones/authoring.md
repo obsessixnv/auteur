@@ -497,3 +497,9 @@ A separate replay on the late player's original inputs isolated a countdown cont
 ### Rehearse one player's gestures
 
 Eight tests passed for pose import, including a recorded partner, a replacement that changes the outcome, horizontal and vertical thresholds, and the original Moonwell example. Browser tests marked points on a local synthetic video and checked chart labels and timing. In Night Crossing the synthetic passenger fixture replayed 130 observations, three left leans and two right leans. With the driver on the original take, all 2,620 input ticks and 2,621 states agreed. The pair won 300. These are synthetic inputs. Real motion capture, camera reliability and ergonomics still need separate evaluation.
+
+### Check the score breakdown by name
+
+The Clocktower checker had assumed a fixed three-element result before the addition of the award row. It now checks the named measurements and requires the extra observation for sources with the new row. The 36-case run on the latest hints, source `f55a03c5fc1c`, passed the campaign, counterstep, sound, attachment and camera checks. The earlier 35-case walk source passed separately.
+
+The extracted Clocktower-Score archives from before the extra row matched 31,521 states across eight journeys, with 26,890 resume comparisons. A packaging setup for another game reused a directory and overwrote four local run logs before the existing-output guard stopped it. Subsequent independent checks matched both original ZIP hashes, the file inventories and all 36 input hashes. The local incident record and reconstruction are separate from the surviving evidence.

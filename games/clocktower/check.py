@@ -27,7 +27,11 @@ def additional(project, data):
         assert handover["score"]==158
         chimes,=handover["required"]
         assert chimes["tool"]=="bypass.chimes" and chimes["passed"]
-        assert [row["observed"] for row in chimes["checks"]]==[6,2,0]
+        counts={r["check"].get("value",r["check"].get("event")):r["observed"]
+                for r in chimes["checks"]}
+        assert counts["played"]==6 and counts["errors"]==2 and counts["clipped"]==0
+        if 'w.button("award"' in (project/"rules/tower.ts").read_text():
+            assert counts["control:award"]>=1
     if "manual" in cases:
         manual=cases["manual"]
         assert manual["peaks"]["guided"]==0 and manual["peaks"]["walk_gate"]==1
