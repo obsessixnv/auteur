@@ -15,3 +15,9 @@ Send ordered PNGs into a single video encoder. Mux one continuous stereo track t
 Allow 1–64 shots and at most 36,000 pictures per edit. Check the plan with `--dry-run` before drawing. The renderer and FFmpeg run locally. A build supporting `film --levels … --movie off` avoids a redundant per-chunk encode. Older engines supporting film and headless mix can still produce reels. The caller chooses whether to share a video externally. Reels are a local CLI export. The player MCP does not gain access to case names, the edit list or the source.
 
 The MP4 is compressed and its playback clock is approximate. Use `frames.tsv` for the precise output frame, case, absolute picture, state hash and uncompressed PNG digest. The offline page links the film to a trace command. Keep the matching editable project and recorded inputs alongside a published film when reproduction matters.
+
+## Recut saved pictures without replay
+
+With `--keep-frames`, publish a numbered lossless PNG for every output frame. With `--reuse PATH`, take selections only from a prior local export at the same resolution. Match the project inventory, engine digest, input digests and 60 Hz clock. Check the original frame map and WAV against the report, including each shot’s range and PCM hash. Verify the selected PNG bytes before sending them to FFmpeg. Use the exact 800 stereo frames indexed by the same source frame. Recheck the report, map and track before publication. Record the parent report digest and zero rendered chunks.
+
+A missing source picture fails the edit. Avoid a hidden GPU fallback or a second generation of lossy media. The retained material can cost gigabytes, so it remains optional. These checks detect local changes against a trusted receipt. Someone who can rewrite the receipt and its contents can manufacture matching hashes.

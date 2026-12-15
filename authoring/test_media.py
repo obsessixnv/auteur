@@ -106,6 +106,49 @@ class RenderedEvidence(unittest.TestCase):
                     reel(game,shots[-1:],folder/"bad","320x180")
             self.assertFalse((folder/"bad").exists())
 
+    def test_recut(self):
+        from .reel import reel
+        from .project import ROOT, digest, write_json
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as work:
+            folder=Path(work)
+            create(folder/"game","switchback")
+            game=Project(folder/"game")
+            original=folder/"original"
+            size="320x180"
+            shots=[dict(case="win",start=207,end=213),dict(case="fail",start=0,end=1)]
+            reel(game,shots,original,size,keep_frames=True)
+            edit=[dict(case="fail",start=1,end=1),dict(case="win",start=208,end=212),
+                  dict(case="win",start=208,end=208)]
+            normal=folder/"normal"
+            reel(game,edit,normal,size)
+            write_json(folder/"edit.json",edit)
+            output=folder/"edited"
+            command=[ROOT/"auteur","reel",game.root,folder/"edit.json",output,"--size",size,"--reuse",original]
+            report=json.loads(subprocess.check_output(command,text=True,timeout=90))
+            self.assertEqual(report["chunks"],0)
+            self.assertEqual(report["reused_report"],digest(original/"report.json"))
+            for key in ("timeline.wav","frames.tsv"):
+                self.assertEqual(digest(normal/key),digest(output/key))
+            self.assertFalse((output/"frames").exists())
+            bad=folder/"rejected"
+            with patch("authoring.reel.render_part",side_effect=AssertionError("rendered during recut")):
+                with self.assertRaisesRegex(ValueError,"width"):
+                    reel(game,edit,bad,"640x360",reuse=original)
+                with self.assertRaisesRegex(ValueError,"does not contain"):
+                    reel(game,[dict(case="win",start=206,end=208)],bad,size,reuse=original)
+                for key in ("timeline.wav","frames.tsv","frames/000001.png"):
+                    path=original/key
+                    data=path.read_bytes()
+                    path.write_bytes(data+b"changed")
+                    with self.assertRaisesRegex(ValueError,"changed"):
+                        reel(game,edit,bad,size,reuse=original)
+                    path.write_bytes(data)
+                    self.assertFalse(bad.exists())
+                (game.root/"PLAY.md").write_text("different revision")
+                with self.assertRaisesRegex(ValueError,"source changed"):
+                    reel(game,edit,bad,size,reuse=original)
+
     def test_two_recordings(self):
         with tempfile.TemporaryDirectory() as work:
             folder = Path(work)

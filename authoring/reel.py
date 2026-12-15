@@ -1,5 +1,5 @@
 """Cut a local MP4 from recorded gameplay and retain the source of every frame."""
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from fractions import Fraction
 import hashlib
 import json
@@ -60,9 +60,16 @@ def encoder(work):
             process.stdin.close()
             process.wait(timeout=180)
         except BrokenPipeError:
+            with suppress(BrokenPipeError):
+                process.stdin.close()
             process.wait(timeout=30)
+            if not process.returncode:
+                raise ValueError("Video encoder closed before receiving every picture")
         except BaseException:
             process.kill()
+            # A buffered write on close must not mask a failed frame check.
+            with suppress(BrokenPipeError):
+                process.stdin.close()
             raise
         if process.returncode:
             log.seek(0)
@@ -112,18 +119,30 @@ def page(folder, report):
     (folder/"index.html").write_text(template.replace("__REPORT__",payload),encoding="utf-8",newline="\n")
 
 
-def reel(project, shots, out, size="960x540"):
+def reel(project, shots, out, size="960x540", *, keep_frames=False, reuse=None):
     require(not out.resolve().is_relative_to(project.root),"Choose a folder outside the game")
     require(shutil.which("ffmpeg") and shutil.which("ffprobe"),"A reel requires ffmpeg and ffprobe")
     files = inventory(project.root)
     engine = digest(project.engine)
     report = plan(project,shots,size)
     report.update(title=project.data["title"],source=fingerprint(files),engine=engine,page="index.html")
+    source=None
+    if reuse is not None:
+        from .footage import Footage
+        require(not out.resolve().is_relative_to(reuse.resolve()),"Choose a new folder outside the source reel")
+        source=Footage(reuse,project,report)
+        report.update(reused_report=source.receipt,chunks=0)
+    if keep_frames:
+        report["kept_frames"]=True
     with destination(out) as folder, tempfile.TemporaryDirectory() as work:
         work = Path(work)
-        copy_source(project.root,work/"source")
-        game = Project(work/"source")
-        require(inventory(game.root)==files,"Source changed while making a private copy")
+        game=project
+        if source is None:
+            copy_source(project.root,work/"source")
+            game = Project(work/"source")
+            require(inventory(game.root)==files,"Source changed while making a private copy")
+        if keep_frames:
+            (folder/"frames").mkdir()
         with encoder(work) as video, wave.open(str(folder/"timeline.wav"),"wb") as track, (
                 folder/"frames.tsv").open("w",encoding="utf-8",newline="\n") as table:
             track.setparams((2,2,RATE,report["pictures"]*BLOCK,"NONE","not compressed"))
@@ -131,20 +150,31 @@ def reel(project, shots, out, size="960x540"):
             for number,shot in enumerate(report["shots"],1):
                 key = shot["case"]
                 pcm = hashlib.sha256()
-                for start in range(shot["start"],shot["end"]+1,CHUNK):
-                    end = min(start+CHUNK-1,shot["end"])
-                    with tempfile.TemporaryDirectory(dir=work) as part:
-                        states,sound,images = render_part(game,key,start,end,size,Path(part))
-                        track.writeframesraw(sound)
-                        pcm.update(sound)
-                        for picture,state in states.items():
-                            index = shot["offset"]+picture-shot["start"]
-                            data = (images/f"tick_{picture:06}.png").read_bytes()
-                            video.write(data)
-                            proof = hashlib.sha256(data).hexdigest()
-                            table.write(f"{index}\t{number}\t{key}\t{picture}\t{state}\t{proof}\n")
+                def emit(picture,state,sound,data):
+                    index = shot["offset"]+picture-shot["start"]
+                    track.writeframesraw(sound)
+                    pcm.update(sound)
+                    video.write(data)
+                    proof = hashlib.sha256(data).hexdigest()
+                    table.write(f"{index}\t{number}\t{key}\t{picture}\t{state}\t{proof}\n")
+                    if keep_frames:
+                        (folder/"frames"/f"{index:06}.png").write_bytes(data)
+                if source is not None:
+                    for tick in range(shot["start"],shot["end"]+1):
+                        emit(tick,*source.get(key,tick))
+                else:
+                    for start in range(shot["start"],shot["end"]+1,CHUNK):
+                        end = min(start+CHUNK-1,shot["end"])
+                        with tempfile.TemporaryDirectory(dir=work) as part:
+                            states,sound,images = render_part(game,key,start,end,size,Path(part))
+                            for picture,state in states.items():
+                                pos=(picture-start)*BLOCK*4
+                                data = (images/f"tick_{picture:06}.png").read_bytes()
+                                emit(picture,state,sound[pos:pos+BLOCK*4],data)
                 shot["pcm_sha256"] = pcm.hexdigest()
         report["files"] = mux(work,folder,report)
+        if source is not None:
+            source.verify()
         require(inventory(project.root)==files==inventory(game.root) and digest(project.engine)==engine,
                 "Source or engine changed during export")
         write_json(folder/"shots.json",shots)

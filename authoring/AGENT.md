@@ -95,7 +95,16 @@ Create `../shots.json` with the cases you want to show. Start and end are inclus
 ./game reel ../shots.json ../my-cut --size 1280x720
 ```
 
-Open `../my-cut/index.html` to jump between shots and copy a trace command. Use `frames.tsv` for the exact picture map. Keep `timeline.wav` for listening comparisons. `film.mp4` uses lossy compression. Change the shot list to edit the sequence. Export to a fresh directory outside the project. Allow up to 64 shots and 36,000 pictures. Rendering requires graphics support, FFmpeg and ffprobe. Use `film` when you also need all original PNGs.
+Open `../my-cut/index.html` to jump between shots and copy a trace command. Use `frames.tsv` for the exact picture map. Keep `timeline.wav` for listening comparisons. `film.mp4` uses lossy compression. Change the shot list to edit the sequence. Export to a fresh directory outside the project. Allow up to 64 shots and 36,000 pictures. Rendering requires graphics support, FFmpeg and ffprobe. Use `--keep-frames` to retain the original PNGs in output order.
+
+To try several edits, render a longer selection once. Put only ranges covered by that selection in the second shot list. You can shorten, reorder and repeat shots across recordings.
+
+```sh
+./game reel ../long.json ../master --size 1280x720 --keep-frames
+./game reel ../short.json ../cut --size 1280x720 --reuse ../master
+```
+
+The second export uses the original PNG and 800 stereo frames for each picture. It still needs FFmpeg, ffprobe and the same project, engine and resolution. It does not open a display or run gameplay. A missing picture or changed source stops the export. Choose a new output directory outside both the game and master. Reuse an export again by keeping its frames as well. Allow several GB of space for a few minutes of HD pictures. The default export discards temporary pictures as it goes. Use `--dry-run` only for planning fresh renders.
 
 ## Take a player's controls
 

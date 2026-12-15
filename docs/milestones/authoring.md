@@ -713,3 +713,9 @@ The [eight starter choices](../../START.md#create-another-game) include five new
 ### Locate an abrupt change in the soundtrack
 
 [Soundcheck](../decisions/0128-soundcheck.md#find-a-change-at-a-cut) found steps of 1,474 and 2,101 PCM units in the left and right channels at picture 3,999 of the Night Service hoist run. At 6,619 they were 512 and 1,845. To inspect just the second boundary, run `./game soundcheck --case hoist --start 6618 --end 6619`. Its right channel went from 1,527 to −318 at absolute frame 5,295,200. Among the 1,598 other right-channel steps in those two pictures, the 99th percentile was 483. Seven tests passed, including CLI and MCP checks. Audibility and any change to the score remain open.
+
+### Recut the revised ending
+
+The Night Service revision `eeab59b2ef4b` passed all 50 Linux cases. The relocated Linux package replayed 15 full routes over 75,615 states and 66,372 states after save restoration. The other 35 were stage tests run separately. All archive checksums passed. With an empty PATH, the package opened and reached state `e4a37f3f7e6b24c5` at 38. The tram shortcut reached `9693a202b785382d` at 4,040.
+
+The full film took 164.653 seconds to draw on an RTX 3060 under shared load. Three independent runs matched all 7,395 states, the entire stereo track and 16 sampled PNGs in total. The [recut](../decisions/0133-gameplay-reels.md#recut-saved-pictures-without-replay) took 46.594 seconds locally with no display. It used the full film’s verified PNGs, linked into a retained master with the film’s original map. All 2,100 picture references, states and PNG digests matched their original rows. The edited WAV matched the earlier five-shot cut byte for byte. Offline Chromium exercised every trailer shot, all five full-film chapter jumps and the paired approach review. The separate rendered test compared fresh and reused edits with two reordered takes and a repeated picture.

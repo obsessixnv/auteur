@@ -371,6 +371,8 @@ def parser():
     movie.add_argument("shots",type=Path)
     movie.add_argument("out",type=Path)
     movie.add_argument("--size",default="960x540")
+    movie.add_argument("--keep-frames",action="store_true",help="Retain original PNGs for future edits")
+    movie.add_argument("--reuse",type=Path,help="Re-cut from a previous reel with retained PNGs")
     movie.add_argument("--dry-run",action="store_true",help="Check shot ranges and estimate duration without rendering")
     film = command("review","Render both versions around one picture, with separate soundtracks")
     film.add_argument("baseline")
@@ -486,7 +488,9 @@ def execute(args):
     if action=="reel":
         from .reel import plan, reel
         shots = read(args.shots)
-        report = plan(game,shots,args.size) if args.dry_run else reel(game,shots,args.out,args.size)
+        require(not (args.reuse and args.dry_run),"Use --dry-run for rendering estimates without --reuse")
+        report = plan(game,shots,args.size) if args.dry_run else reel(
+            game,shots,args.out,args.size,keep_frames=args.keep_frames,reuse=args.reuse)
         print(json.dumps(report,indent=2))
         return
     if action=="import-trial":
