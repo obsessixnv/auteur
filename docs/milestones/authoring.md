@@ -549,3 +549,9 @@ On the revised Night Crossing, point (480, 441) on a 960×540 picture at 2,208 m
 ### Find a counter hiding an ingredient
 
 A second screen-only Comet Café player understood the six-of-eight goal, scored 65 and reported items falling behind the score bar. Import reproduced 1,142 states. On source `cb37bbbb1cc8`, the perfect route's star center crossed the controls for 120 pictures and the pepper center for 105. Each crossing lasted 15 pictures. The verified [layout query](../decisions/0132-control-layout.md#test-a-projected-body-center) found every one. Five integration tests cover the query including moving static bodies, a dynamic body, an off-camera point and a missing ID.
+
+### A stop inside the bay
+
+[Brake feedback](../../games/crossing/README.md#find-the-brake-prompt) fixes a misleading one-metre display at 143.9999999999974 m and removes the jump from the countdown to another row. The UI trial preserved inputs, contacts, camera, physical motion, cues and outcomes on all ten cases, plus an early-stop recovery. A screen-only player took over the late route at 1,935 and braked at 2,220 after seeing the cue. The player reached the station for 200, but did not know why one lamp was already missing at handoff.
+
+On release source `4551c52747dc` all 27,216 states and 25,766 resume states matched. The revised film changes exactly 324 pictures from 2,208 to 2,531 on the earlier 960×540 run. The two mixes are byte-identical. The new 540p and 720p films averaged 21.0 and 22.0 ms per picture respectively on the RTX 3060. The sample checks matched at 18 and 6 pictures. Both films include the arrival bell through picture 2,668.

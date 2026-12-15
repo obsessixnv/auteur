@@ -103,3 +103,12 @@ The second player started braking at tick 2,262. On that run the last safe start
 ```
 
 Open `../at-the-platform/index.html`. Jump to input 2,250, then inspect picture 2,251 and the two endings. The `late` take includes extra settling time after the last input. The sweep replaces one control and preserves the other keys. The first three starts succeed. A different approach speed or weight distribution may change the result.
+
+## Find the brake prompt
+
+```sh
+./game layout --case duo --at 2208 --x 480 --y 441
+./game requests --case duo --at 2208 --query control:brake_hold
+```
+
+The position is on a 960×540 picture. The first command finds the control that replaced the countdown. The second identifies the crossing rule that requested it. While S is held, the timer estimates time until the car stops. A stop inside the target shows IN BAY while the car settles. If you stop short, release S before holding W to close the gap.

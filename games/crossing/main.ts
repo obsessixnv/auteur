@@ -94,7 +94,8 @@ rule("crossing",w=>{
   const damage=w.value("damage")+(excursion?1:0);
   if(excursion)w.set("damage",damage);
   const stopped=next<.0001;
-  const parked=stopped && Math.abs(dock)<=w.value("bay") && Math.abs(roll)<5;
+  const inBay=stopped && Math.abs(dock)<=w.value("bay");
+  const parked=inBay && Math.abs(roll)<5;
   const secure=parked?w.value("secure")+1:0;
   w.set("secure",secure);
   if(damage>=3 || dock < -w.value("bay")){
@@ -108,29 +109,37 @@ rule("crossing",w=>{
   const distance=next*next/(2*w.value("braking"));
   const atBrake=dock-distance;
   const lean=gap.direction>0?"A OR LEFT":"D OR RIGHT";
+  let braking=false;
   let cue="HOLD W   DRIVE TO SONNENPASS";
   if(band)cue="GUST "+gap.number+"   HOLD W + "+lean+"   "+(9+gap.distance).toFixed(1)+" M";
   else if(approaching)cue="GUST IN "+gap.distance.toFixed(1)+" M   THEN W + "+lean;
   else if(dock<22){
-    if(parked)cue="HOLD STILL   DOCKING";
-    else if(stopped && dock>w.value("bay"))cue="HOLD W   MOVE CLOSER";
-    else if(atBrake<.85 || brake)cue="HOLD S   BRAKE TO A STOP";
-    else cue="W   BRAKE IN "+atBrake.toFixed(1)+" M";
+    if(inBay)cue=parked?"HOLD STILL   DOCKING":"HOLD STILL   LET THE CAR SETTLE";
+    else if(stopped && dock>w.value("bay"))cue=brake?"RELEASE S   HOLD W TO MOVE CLOSER":"HOLD W   MOVE CLOSER";
+    else if(atBrake<.85 || brake){
+      braking=!stopped;
+      cue=brake?"KEEP HOLDING S":"RELEASE W   STOP WITHIN "+w.value("bay")+" M";
+    }else cue="W   BRAKE IN "+atBrake.toFixed(1)+" M";
   }else if(meters>1)cue="HOLD W ONLY   RELEASE LEAN";
   const countdown=run && next===limit && atBrake>=.85 && atBrake<=3*next;
   if(countdown){
     w.button("brake_plan","BRAKE WITH S IN "+(atBrake/next).toFixed(1)+" SEC",
              {x:146,y:282,width:348,height:24});
     if(!band&&!approaching)cue="HOLD W ONLY   RELEASE LEAN";
+  }else if(braking){
+    // Leave the action where the driver was watching the countdown.
+    const seconds=Math.ceil(10*next/w.value("braking"))/10;
+    w.button("brake_hold",brake?"BRAKING   "+seconds.toFixed(1)+" SEC TO STOP":"BRAKE NOW   HOLD S",
+             {x:146,y:282,width:348,height:24});
   }
   if(w.value("struck") && w.tick-w.value("struck")<=210){
     const who=w.value("squall");
     w.button("warning",(who?"GUST "+who+"   ":"")+"TILT HIT "+w.value("danger")+" DEG   -1 LAMP",
-             {x:94,y:countdown?250:282,width:452,height:24});
+             {x:94,y:countdown||braking?250:282,width:452,height:24});
   }
   const tilt=Math.floor(Math.abs(roll));
   w.button("lights","LAMPS "+(3-damage)+"/3",{x:12,y:10,width:124,height:24});
-  w.button("distance",Math.max(0,Math.ceil(dock))+" M   "+next.toFixed(1)+" M/S",
+  w.button("distance",(inBay?"IN BAY":Math.max(0,Math.ceil(dock))+" M")+"   "+next.toFixed(1)+" M/S",
     {x:192,y:10,width:256,height:24});
   w.button("lean",tilt+" / "+w.value("danger")+" DEG",{x:470,y:10,width:158,height:24});
   w.button("crew",cue,{x:86,y:317,width:468,height:29});

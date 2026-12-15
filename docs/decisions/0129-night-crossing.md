@@ -15,3 +15,7 @@ A previous camera sweep exposed empty space on the left. Reduce the pan and meas
 Keep the approach speed, brake strength and station tolerance. A missed stop by a screen-only player occurred after advancing through the entire brake countdown in one observation. Give the countdown its own named control alongside the last gust. At full speed compute the time to the nominal braking point from remaining distance and stopping distance. Below full speed retain a distance cue because continued acceleration would invalidate a simple time estimate.
 
 Preserve the late input log and two adjacent four-second brake holds as cases. The native sweep generates both boundary inputs by changing a single action. There is a state difference on the first input after the pause even before there is an outcome difference.
+
+## Make the end of the brake countdown actionable
+
+Keep the immediate brake cue in the countdown's location. Show the remaining braking time there while S is down. Reuse the game's existing bay tolerance for the parked display. A stopped car can be inside the bay while still rolling too far to complete docking. Show the difference. When the car stops short, explain that the brake overrides the drive input. This changes presentation only.
