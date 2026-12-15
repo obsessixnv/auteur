@@ -24,6 +24,12 @@ rule("check", w => {
   function expect(actual:string, text:string) {
     if(actual!==text)throw new Error(actual+" instead of "+text);
   }
+  expect(ringScore(0), "ONE TAP PER KEY ON GO  MISS -1 POINT");
+  expect(ringScore(1), "ONE TAP PER KEY ON GO  1 MISS -1");
+  expect(ringScore(1,159), "HOME  159/160   1 MISS -1 PT");
+  expect(ringScore(2,158), "HOME  158/160   2 MISSES -2 PTS");
+  expect(ringScore(0,160), "HOME  160/160   PERFECT");
+  expect(ringCue(0,1,76,0,0,0), "1/6   NO TAP   WAIT TO RETRY");
   expect(ringCue(0,1,2,0,0,0), "1/6   E IN 0.7 S");
   expect(ringCue(0,1,3,2,0,0), "1/6   TOO EARLY   WAIT");
   expect(ringCue(0,1,48,2,0,0), "1/6   MISS   WAIT TO RETRY");

@@ -41,3 +41,7 @@ Import verifies all raw partner inputs from tick zero through the participant's 
 ## Keep observation times with the playtest
 
 Provisional, chosen unattended. Native replays can explain a lost point even when the participant never saw the judgment picture. Import the original request types, durations, picture numbers and image hashes as case data. Verify the observation order, interval boundaries and image files at import. Pin the resulting file to its case. Do not copy the screenshot collection into each project revision. A modified input log breaks the historical alignment. An edited game may still be replayed against the original timing. Compare simulation hashes only through the observed interval, including the approach and excluding additional settling ticks. A fresh rendering can check the exact PNG on a shown picture. These checks do not prove that a person noticed a prompt or authenticate the original recording.
+
+## Score feedback in Clocktower
+
+Provisional, chosen unattended. The participant who took over at the dock could recall one early strike and could not explain two missing points. A separate missed call occurred entirely between observations. Persist the number of misses and their point cost through the next prompts. Distinguish silence from an early press. At the ending display the score actually awarded and the missed points. Keep the existing judgment times and scoring rule. The game has its own prompts and score. Only the observation timings and case requirements are reusable engine features.

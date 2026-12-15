@@ -1,5 +1,6 @@
 """Rehearse a wider delivery with a separate moving load in the depot and on the lift."""
 import argparse
+import hashlib
 import json
 import math
 import struct
@@ -72,7 +73,8 @@ def ringing(root):
         raise ValueError("Unexpected tower cues")
     patch(path,(signal,""),
           (caption,'    prompt=ringCue(played,side,tick,first,second,w.value("last_bar"));\n'),
-          ('"RING TO SEND THE BELL HOME"','"ON GO   TAP EACH KEY ONCE"'))
+          ('"RING TO SEND THE BELL HOME"','ringScore(w.value("errors"))'),
+          ('"HOME   "+w.outcome.score+" / 160"','ringScore(w.value("errors"),w.outcome.score)'))
 
 
 def approach(root):
@@ -112,6 +114,19 @@ def visitor(root,config):
     (root/path).write_bytes((HERE/"manual.log").read_bytes())
     cases["manual"]=dict(inputs=path,ticks=1625,expect="unfinished",measure=["guided","walk_gate"],
                          require=["exit yard arrived freight tick 1600"])
+    # Keep the original observation times, including the two deductions
+    # that happened while the participant was waiting for another picture.
+    views=(HERE/"handover.views.json").read_bytes()
+    record=json.loads(views)
+    take=(HERE/"handover.log").read_bytes()
+    if hashlib.sha256(take).hexdigest()!=record["inputs"]:
+        raise ValueError("The handover take and observations disagree")
+    (root/"takes/handover.log").write_bytes(take)
+    (root/"takes/handover.views.json").write_bytes(views)
+    cases["handover"]=dict(inputs="takes/handover.log",ticks=record["ticks"],expect="won",
+        observations=dict(file="takes/handover.views.json",sha256=hashlib.sha256(views).hexdigest()),
+        require=["exit freight delivered tower tick 3146","outcome won 158"],
+        checks={"bypass.chimes":"Show six successful calls after two misses and keep the score legible."})
     path="takes/newcomer.log"
     (root/path).write_bytes((HERE/"newcomer.log").read_bytes())
     cases["newcomer"]=dict(cases["duo"],inputs=path,ticks=4180,
@@ -198,6 +213,13 @@ value.beats 0
         "stage":"freight","visit":1,"case":"solo","checks":[
             {"value":"bump","reduce":"max","max":0},
             {"value":"dropped","reduce":"max","min":1}]}
+    if hints:
+        ext["tools"]["chimes"]={
+            "description":"Inspect the tower calls, misses and caption widths on the handover route",
+            "stage":"tower","case":"handover","checks":[
+                {"value":"played","reduce":"max","min":6,"max":6},
+                {"value":"errors","reduce":"max","min":2,"max":2},
+                {"event":"clipped","max":0}]}
     path.write_text(json.dumps(ext,indent=2)+"\n")
     with (root/"PLAY.md").open("a") as f:
         f.write("\n## Clocktower\n\nThe case carries a working clock. Listen for its swing. "

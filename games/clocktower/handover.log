@@ -1,0 +1,39 @@
+660 2 +forward
+720 2 -forward
+721 1 +skip
+722 1 -skip
+930 1 +left
+1020 1 -left +forward
+1180 1 -forward +right
+1480 1 -right +left
+1500 1 -left
+1590 1 +fire +grab
+1590 2 +fire +grab
+1650 1 +forward +left
+1650 2 +forward +left
+2490 1 -left +right
+2490 2 -left +right
+2730 1 -forward
+2730 2 -forward
+2820 1 -right
+2820 2 -right
+2880 1 -fire -grab
+2880 2 -fire -grab
+3279 1 +fire +grab
+3280 1 -fire -grab
+3374 1 +fire +grab
+3375 1 -fire -grab
+3466 2 +fire +grab
+3467 2 -fire -grab
+3556 1 +fire +grab
+3556 2 +fire +grab
+3557 1 -fire -grab
+3557 2 -fire -grab
+3646 2 +fire +grab
+3647 2 -fire -grab
+3736 1 +fire +grab
+3737 1 -fire -grab
+3826 1 +fire +grab
+3826 2 +fire +grab
+3827 1 -fire -grab
+3827 2 -fire -grab

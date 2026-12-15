@@ -59,7 +59,7 @@ The check requires delivery at 6,423 and a win at 6,950. Picture zero through 7,
 
 ## Follow a new player's route
 
-Use `--hints` to show the keys for the next turn, the time until a direction change, the remaining keys of a chord and confirmation after a hit. It also adds four recordings. You can combine this option with `--performance`. Start in the repository root with the Counterstep project from above.
+Use `--hints` to show the keys for the next turn, the time until a direction change, the remaining keys of a chord and confirmation after a hit. It also adds five recordings. You can combine this option with `--performance`. Start in the repository root with the Counterstep project from above.
 
 ```sh
 python3 -B games/clocktower/make.py projects/counterstep projects/clocktower-live --hints --performance
@@ -68,7 +68,7 @@ cd projects/clocktower-live
 ./game play --fresh
 ```
 
-In the yard, follow the suggested turn duration, let go and check the next cue. The walker finishes the step already in motion. Aim between the flags, then face the box and release the keys. Space starts an automatic walk. R cancels it. During delivery, keep both grips down. When the crew reaches the dock off-center, let go of forward and finish moving sideways. Stop walking before releasing the grips. At the tower tap each indicated key once on **GO**. **HIT** means the game heard you. A second press can invalidate that bar.
+In the yard, follow the suggested turn duration, let go and check the next cue. The walker finishes the step already in motion. Aim between the flags, then face the box and release the keys. Space starts an automatic walk. R cancels it. During delivery, keep both grips down. When the crew reaches the dock off-center, let go of forward and finish moving sideways. Stop walking before releasing the grips. At the tower tap each indicated key once on **GO**. **HIT** means the game heard you. A second press can invalidate that bar. Each missed bar costs one point. The running total remains visible through the next call.
 
 Watch `./game demo --case manual` for one keyboard player's run from the station to the lift. The flags register at picture 1,134 and the lift scene opens at 1,600. This take stops there.
 
@@ -83,5 +83,18 @@ A keyboard player following an earlier prompt kept both grips and still dropped 
 
 Open ../compare-dock/index.html. The first changed input is at 2,730. The next forward step is booked at 2,759 on the left. Look at the first state, picture and audio differences. Follow the corrected take to the delivery at 3,146 with `./game visits --case dock --stage freight --values dropped,bump`.
 
-
 To test another player's response at this decision, connect a separate client to `./game player-mcp ../recover --case visitor --at 2490 --ticks 4800 --keyboard`. Give the player the objective and have them call `observe` first. The [participant guide](../../authoring/AGENT.md#test-a-decision-halfway-through-a-game) also covers taking one role while a recorded partner plays the other.
+
+## Explain a missing point
+
+The `handover` route records the player who took over at picture 2,490. The game scored 158 out of 160. To locate both deductions, run the following in a project generated with `--hints`.
+
+```sh
+./game check --case handover
+./game trace --case handover --event value:errors --values played,errors
+./game screens --case handover 2490,3223,3240,3313,3331,3888 --out ../score-review
+```
+
+The tower judges the first unanswered call at 3,223. A press on the next attempt lands two ticks early. The second deduction occurs at 3,313. Look at `observation` on these pictures. Both judgments fell between requests. The original player saw neither judgment, but could see the early press. The revised display keeps both deductions visible.
+
+The recordings include the original request times and image hashes. The updated prompts change simulation hashes, so expect `playtest.same_states` to be false. At a shown picture, `same_png` compares the current render with the exact picture originally returned to the player. The [case requirement](../../docs/extension-tools.md#make-a-tool-part-of-a-recordings-verdict) checks six calls, two misses and zero clipped captions. It cannot judge how understandable the text is.

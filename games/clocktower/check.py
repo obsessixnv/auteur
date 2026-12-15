@@ -22,6 +22,12 @@ def additional(project, data):
         row=cases[name]
         assert row["result"]=="delivered" and row["peaks"]["bump"]==0
         assert row["peaks"]["walked"]>=750 and row["peaks"]["supported"]>=1000
+    if "handover" in cases:
+        handover=cases["handover"]
+        assert handover["score"]==158
+        chimes,=handover["required"]
+        assert chimes["tool"]=="bypass.chimes" and chimes["passed"]
+        assert [row["observed"] for row in chimes["checks"]]==[6,2,0]
     if "manual" in cases:
         manual=cases["manual"]
         assert manual["peaks"]["guided"]==0 and manual["peaks"]["walk_gate"]==1

@@ -1,8 +1,17 @@
+// Misses can fall between two pictures a player sees. Keep the deduction
+// visible through the next attempt and use the awarded score at the finish.
+function ringScore(misses:number,score?:number) {
+  const cost=misses+(misses===1?" MISS -":" MISSES -")+misses;
+  if(score!==undefined)return "HOME  "+score+"/160   "+(misses?cost+(misses===1?" PT":" PTS"):"PERFECT");
+  return "ONE TAP PER KEY ON GO  "+(misses?cost:"MISS -1 POINT");
+}
+
 function ringCue(played:number,side:number,tick:number,left:number,right:number,last:number) {
   // At 76 the bar is judged. After that, played already includes the hit.
   if(tick>76 && last>0)return played+"/6   GOOD   WAIT";
   const bar=(played+1)+"/6   ";
   const hits=left+2*right;
+  if(tick>=75 && !hits)return bar+"NO TAP   WAIT TO RETRY";
   if(tick>76 || left===2 || right===2 || hits>side || (side===2 && left)){
     return bar+(tick<45?"TOO EARLY   WAIT":"MISS   WAIT TO RETRY");
   }
