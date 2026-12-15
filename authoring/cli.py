@@ -107,7 +107,8 @@ TOOLS = {
                  "such as sound:gong, set:score or push:4. Checks every state through the selected picture.",
                  ("case","at"), ("query","limit","baseline")),
     "source": ("Read the actual definition and direct uses of an indexed game symbol such as sound:gong, "
-               "value:tide or function:survey. Use find for names. Start is a zero-based result offset.",
+               "value:tide or function:survey. Use find for names. Or use an enabled TypeScript path (rules/main.ts) "
+               "or a one-based line (rules/main.ts:12). Start is a zero-based result offset.",
                ("key",), ("baseline","radius","start","limit")),
     "dependencies": ("Follow references to and from an exact key returned by find.",
                      ("key",), ("depth","limit")),

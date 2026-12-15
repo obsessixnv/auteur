@@ -35,3 +35,7 @@ Index an initialized top-level TypeScript `const` with a simple name as `const:N
 Link each direct use by compiler symbol identity, resolving the value of shorthand object properties separately. This keeps local shadows and unrelated property names out of the result. Skip type queries. A read identifies a possible dependency. Use a recorded run to check execution.
 
 Run `python3 -B -m unittest authoring.test_project.Workflow.test_constant_index` for CLI and MCP coverage.
+
+## Read a referenced rule line
+
+Provisional, chosen unattended. A fresh agent passed the file name straight from a reel comparison to the source tool. An indexed symbol lookup could return only the declaration, with the referenced line on a later page. Accept exact project-relative paths from the inventory of enabled TypeScript sources. A path followed by a colon and one-based line number selects just that line by default. Keep the existing symbol lookups, context limits, result offsets and saved-version checks.

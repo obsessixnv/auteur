@@ -22,7 +22,7 @@ To find a screen prompt, search for fixed words with `./game find "BELL DROPPED"
 
 Source links show possible relationships. The index follows direct calls and simple local readers. Computed arguments appear under `dynamic`. Aliases and callbacks may be missed. Reproduce the event before assigning cause. The same operations are available on the project MCP server. The index rebuilds from disk on every query.
 
-Use `./game source sound:gong` to see the actual source for a symbol, including nearby conditions. Follow a caller with `./game source function:survey --radius 0` for its full TypeScript declaration and direct uses. Include `--baseline LABEL` for a saved revision. `--radius` selects 0–8 context lines. `--limit` selects up to 160 result lines. Pass `next` back as `--start` to continue, checking that the source digest is unchanged. Long lines are shortened at 400 characters. Only locations found by the project index are available. The project MCP tool is `source`.
+Use `./game source sound:gong` to see the actual source for a symbol, including nearby conditions. Follow a caller with `./game source function:survey --radius 0` for its full TypeScript declaration and direct uses. Include `--baseline LABEL` for a saved revision. `--radius` selects 0–8 context lines. `--limit` selects up to 160 result lines. Pass `next` back as `--start` to continue, checking that the source digest is unchanged. Long lines are shortened at 400 characters. For a reference in an enabled TypeScript file, use `./game source rules/main.ts:12` to read line 12. Omit the line to page through the file. Direct locations default to zero context lines and indexed symbols default to two. The project MCP tool is `source`.
 
 ## Inspect a recorded scene
 

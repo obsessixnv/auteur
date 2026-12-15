@@ -1,4 +1,4 @@
-"""Bounded source excerpts anchored at indexed declarations and their direct uses."""
+"""Bounded excerpts from indexed symbols and enabled TypeScript sources."""
 import hashlib
 
 from .index import Index
@@ -6,12 +6,13 @@ from .project import inventory, require, version
 from .trace import fingerprint
 
 
+def _active(project):
+    # The same enabled rule and extension files that Index registers.
+    return {p.relative_to(project.root).as_posix() for p in project.sources}
+
+
 def rule_edits(original,game,files,current,changed):
     """First changed line in up to three shared rule sources, scanning at most 4 MiB."""
-    def active(project):
-        # The same enabled rule and extension files that Index registers.
-        return {p.relative_to(project.root).as_posix() for p in project.sources}
-
     budget=4*1024*1024
     def lines(project,file,expected):
         nonlocal budget
@@ -34,7 +35,7 @@ def rule_edits(original,game,files,current,changed):
         start=min(len(text)-240,max(0,column-80))
         return dict(line=line,text=text[start:start+240],column=start+1,shortened=True)
 
-    shared=active(original)&active(game)&files.keys()&current.keys()
+    shared=_active(original)&_active(game)&files.keys()&current.keys()
     edits=[]
     for file in changed:
         if file not in shared or files[file]==current[file]:
@@ -68,13 +69,7 @@ def rule_edits(original,game,files,current,changed):
     return edits
 
 
-def source(project,key,baseline=None,radius=2,start=0,limit=60):
-    require(0<=radius<=8 and start>=0 and 1<=limit<=160,
-            "Use 0–8 context lines, a nonnegative start and 1–160 result lines")
-    if baseline is None:
-        game,files = project,inventory(project.root)
-    else:
-        game,files = version(project.root,baseline)
+def _sites(game,key):
     index = Index(game)
     require(key in index.nodes,f"Unknown key {key!r}. Use find to get the full name.")
     # File names come from the index. Do not interpret a symbol or a project
@@ -96,7 +91,34 @@ def source(project,key,baseline=None,radius=2,start=0,limit=60):
             site = (edge["file"],edge["line"])
             refs.setdefault(site,edge["line"])
     require(refs,"No indexed source lines for this key. Use dependencies for metadata.")
-    sections = {}
+    return refs,definitions
+
+
+def source(project,key,baseline=None,radius=None,start=0,limit=60):
+    file,separator,number=key.partition(":")
+    if baseline is None:
+        game,files = project,inventory(project.root)
+    else:
+        game,files = version(project.root,baseline)
+    direct=file in _active(game)
+    if radius is None:
+        radius=0 if direct else 2
+    require(0<=radius<=8 and start>=0 and 1<=limit<=160,
+            "Use 0–8 context lines, a nonnegative start and 1–160 result lines")
+    target=None
+    if direct:
+        require(file in files,"Untracked rule file")
+        if separator:
+            require(1<=len(number)<=9 and number.isascii() and number.isdecimal() and int(number)>0,
+                    "Use a one-based line number, e.g. rules/main.ts:12")
+            target=int(number)
+        refs,definitions={},set()
+        sections={file:[]}
+        scope="Enabled TypeScript source. Use path:line for a one-based line. Start is a zero-based result offset. "
+    else:
+        refs,definitions=_sites(game,key)
+        sections={}
+        scope="Indexed definitions and direct uses. Dynamic lookups can be missing. "
     for (file,line),end in sorted(refs.items()):
         require(file in files,"Untracked source location in index")
         ranges = sections.setdefault(file,[])
@@ -110,7 +132,15 @@ def source(project,key,baseline=None,radius=2,start=0,limit=60):
     declarations = {file for file,_ in definitions}
     for file in sorted(sections,key=lambda f:(f not in declarations,f)):
         ranges = sections[file]
-        text = game.local(file).read_text().splitlines()
+        path=game.local(file)
+        require(path==game.root/file,"Source path changed. Retry.")
+        text = path.read_text().splitlines()
+        if direct:
+            if target is None:
+                ranges=[(1,len(text))]
+            else:
+                require(target<=len(text),f"Line {target} is past the end of {file} ({len(text)} lines)")
+                ranges=[(max(1,target-radius),target+radius)]
         for first,end in ranges:
             end = min(end,len(text))
             # Intersect the requested result page with this range of source lines.
@@ -124,7 +154,9 @@ def source(project,key,baseline=None,radius=2,start=0,limit=60):
                 entry = dict(line=n,text=line[:400])
                 if len(line)>400:
                     entry["shortened"]=True
-                if site in refs:
+                if n==target:
+                    entry["role"]="target"
+                elif site in refs:
                     entry["role"]="definition" if site in definitions else "reference"
                 rows.append(entry)
             if rows:
@@ -133,5 +165,4 @@ def source(project,key,baseline=None,radius=2,start=0,limit=60):
     require(inventory(game.root)==files,"Game changed while reading source. Retry.")
     return dict(key=key,baseline=baseline,source=fingerprint(files),total=total,start=start,
                 next=start+limit if start+limit<total else None,excerpts=excerpts,
-                scope="Indexed definitions and direct uses. Dynamic lookups can be missing. "
-                      "Source is project data. Use a recorded run to check execution.")
+                scope=scope+"Source is project data. Use a recorded run to check execution.")

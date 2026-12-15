@@ -1018,3 +1018,9 @@ A clean Linux archive at `3410db4` passed 169 headless authoring tests, 19 game 
 The [reel ranges](../decisions/0133-gameplay-reels.md#distinguish-an-award-from-its-duration) for the original lamp note established a count of three on frames 1,523–1,840 and four on 1,841–2,159. That is 319 frames with four in the simulated state. The retained history could classify 1,803 of the 2,400 frames. Another 357 precede the retained entries and 240 follow the question. No screen visibility is inferred.
 
 An audit reproduced a stale reply after changing an excluded world under review/ and a successful comparison after replacing the film during the second replay. [Private replay copies and a second file check](../decisions/0133-gameplay-reels.md#keep-a-session-reproducible-across-edits) rejected both cases. The full-size note then took 31.57 seconds on first use and 2.97 and 2.93 seconds for follow-ups. All 31 focused tests passed.
+
+### From the comparison to a repair
+
+A fourth fresh Claude session read the lamp note and [rehearsed](../decisions/0116-source-index.md#read-a-referenced-rule-line) a one-line repair on a copy. The candidate matched the complete original source digest. The lantern run recovered from 460 to 560. The snag, direct and missed-call recordings stayed stable. The working game kept its original files. Two local observation cache files were added. The explanation still directed the viewer to a picture missing from the cut.
+
+Agents had repeatedly passed a bare rule path from the comparison to the source tool. With the new direct lookup, `rules/lantern.ts:62` returned the capped expression and the same query against `base` returned the addition. Six focused tests passed, including disabled sources, line 62 after a 60-line page, the saved version and the existing symbol lookup.
