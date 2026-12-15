@@ -43,3 +43,9 @@ If a detailed replay fails, repeat the ordinary comparison and run the affected 
 ## Making an audio change legible
 
 Provisional, chosen unattended. Retain the compact presentation map used by existing clients. A fresh reviewer read its first differing picture as a count. Include the first changed ordered cue sequences in the proposal report, bounded to eight items per side. Include up to four examples of unmatched events per side so a cue moved to a different picture can be located. The sequence check also covers identical events in a different order. Use the same comparison data as batch. Do not mix or render extra footage during source rehearsal.
+
+## Change a group of controls on the same ticks
+
+Provisional, chosen unattended. Removing just one worker's forward input tests a different situation from a coordinated stop. Allow 1–8 distinct bound controls in one sweep. Apply the same value to each for the same interval. Keep the 32-trial budget and the limit of four workers. Preserve each unselected input exactly and verify every raw sample of the replay against the proposed input stream. Report both the count of distinct changed ticks and each control's own count.
+
+The first experiment suppressed forward for 115 ticks and returned to the failing recording. That left just 15 ticks before the original release, and the crew dropped the clock. Support a second, contiguous interval on the same controls. Use one setting per interval, with the original recording resuming after the last interval. Keep the existing single-control syntax valid for both CLI and MCP. Use an edited recording for independent timings on each seat.

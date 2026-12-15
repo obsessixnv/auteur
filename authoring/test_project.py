@@ -1138,6 +1138,51 @@ world.complete
         self.assertEqual(release["matches"],[9])
         self.assertEqual(release["trials"][0]["result"]["hash"],report["original"]["hash"])
 
+    def test_joint_sweep(self):
+        from .project import inventory
+        self.game=self.game.parent/"together"
+        self.run_cli("new","--template","empty")
+        (self.game/"rules/main.ts").write_text("""rule("together",w=>{
+  if(w.outcome || w.tick!==9)return;
+  const ready= !w.player(1).held("go") && !w.player(2).held("go") && w.player(1).held("grab");
+  w.report(ready?"won":"lost");
+});""")
+        (self.game/"play.keys").write_text("w go 1\nup go 2\ne grab 1\n")
+        (self.game/"takes/smoke.log").write_text("0 1 +go +grab\n9 2 +go\n12 1 -go -grab\n12 2 -go\n")
+        before=inventory(self.game)
+        args=("--start","8","--end","8","--duration","2","--value","0","--goal","won")
+        for single in ("1:go","2:go"):
+            self.assertEqual(json.loads(self.run_cli("sweep",single,*args))["matches"],[])
+        group="1:go,2:go"
+        out=self.game.parent/"joint"
+        report=json.loads(self.run_cli("sweep",group,*args,"--out",out))
+        self.assertEqual(report["matches"],[8])
+        trial,=report["trials"]
+        self.assertEqual(trial["changed_samples"],2)
+        self.assertEqual(trial["changed_by_control"],{"1:go":2,"2:go":1})
+        self.assertEqual(trial["first_input"],8)
+        self.assertEqual(trial["first"],10)
+        req=dict(jsonrpc="2.0",id=4,method="tools/call",params=dict(name="sweep",
+            arguments=dict(case="smoke",control=group,start=8,end=8,duration=2,value=0,goal="won")))
+        reply=json.loads(self.run_cli("mcp",stdin=json.dumps(req)+"\n"))
+        self.assertEqual(json.loads(reply["result"]["content"][0]["text"])["matches"],[8])
+        # Release only at tick 9. Extending the hold instead cannot win.
+        first=("--start","8","--end","8","--goal","won","--value","1","--duration","1")
+        self.assertEqual(json.loads(self.run_cli("sweep",group,*first))["matches"],[])
+        second=("--then-value","0","--then-duration","1")
+        fixed=json.loads(self.run_cli("sweep",group,*first,*second))
+        self.assertEqual(fixed["matches"],[8])
+        self.assertEqual(fixed["trials"][0]["changed_by_control"],{"1:go":1,"2:go":2})
+        req["params"]["arguments"].update(value=1,duration=1,then_value=0,then_duration=1)
+        reply=json.loads(self.run_cli("mcp",stdin=json.dumps(req)+"\n"))
+        self.assertEqual(json.loads(reply["result"]["content"][0]["text"])["matches"],[8])
+        for options in (second[:2],second[2:],second[:-1]+("0",),second[:-1]+("60",),
+                        ("--then-value",str(2**31),"--then-duration","1")):
+            self.run_cli("sweep",group,*first,*options,status=2)
+        for bad in ("1:go,","1:go,1:go","1:go,3:go",",".join(f"1:g{i}" for i in range(9))):
+            self.run_cli("sweep",bad,*args,status=2)
+        self.assertEqual(before,inventory(self.game))
+
     def test_caption_capacity(self):
         self.game=self.game.parent/"screen"
         self.run_cli("new","--template","empty")

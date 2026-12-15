@@ -187,11 +187,13 @@ Check the directory and digest yourself before running a binary. A matching dige
 
 ## Find a timing window
 
-Use `./game sweep 2:brace --case miss-00 --start 719 --end 746 --duration 2 --goal delivered --jobs 3 --out ../trials` on Relay, or choose any action from your own play.keys. The engine repeats one recording, replacing only that player's action value during each chosen interval. A trial starts on every input tick from start through end, inclusive, unless you give a larger `--step`. Use `--value 0` to release or a signed integer for an axis. The defaults are one tick at value 1, two workers and the case's normal expectation. The limit is 32 alternatives with up to four workers.
+Use `./game sweep 2:brace --case miss-00 --start 719 --end 746 --duration 2 --goal delivered --jobs 3 --out ../trials` on Relay, or choose any action from your own play.keys. The engine repeats one recording, replacing only the selected controls during each chosen interval. A trial starts on every input tick from start through end, inclusive, unless you give a larger `--step`. Use `--value 0` to release or a signed integer for an axis. The defaults are one tick at value 1, two workers and the case's normal expectation. The limit is 32 alternatives with up to four workers.
 
 Check original_matched before drawing conclusions. With a goal, matches count the requested result even if the case normally expects something else. Each row keeps the original test verdict, the first changed input, the number of substituted samples and the first changed state. A trial can match without changing a sample. An input may change without affecting the state. No match only excludes the settings tested.
 
 CLI export saves all tested logs and report.json in a new directory outside the project. The project MCP tool takes the same search parameters without the output path. Use a new case to play a successful log. Keep the original recording and its expectation intact.
+
+To test a coordinated action, give `sweep` up to eight comma-separated controls. For example, in the Clocktower gallery project, try `./game sweep 1:forward,2:forward --case off-center --start 3421 --end 3421 --duration 115 --value 0 --then-duration 135 --then-value 1 --goal posted`. This releases both forward actions while the crew keeps moving right. It restores forward for 135 ticks, then returns to the original recording. Use both optional flags together for that second interval. In MCP pass the same comma-separated string as `control` and integers for `then_duration` and `then_value`. Each trial counts changed ticks once under `changed_samples` and separately for each action under `changed_by_control`.
 
 ## Retime an existing take
 

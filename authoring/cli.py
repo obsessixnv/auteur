@@ -101,8 +101,8 @@ TOOLS = {
                      ("key",), ("depth","limit")),
     "align": ("Compare values at successive events between two cases or against a baseline.",
               ("case","event","values"), ("other","baseline","limit")),
-    "sweep": ("Test a single PLAYER:ACTION at up to 32 start times. Start and end are inclusive.",
-              ("case","control","start","end"), ("step","duration","value","goal","jobs")),
+    "sweep": ("Set 1–8 comma-separated PLAYER:ACTION controls at up to 32 inclusive start times. Optionally add a second value and duration immediately after the first.",
+              ("case","control","start","end"), ("step","duration","value","then_value","then_duration","goal","jobs")),
     "probe": ("Find brief releases, then replay each held action separately on a copy.",
               ("case",), ("baseline","control","max_gap","budget","start","end")),
     "rehearse": ("Test 1–8 unique literal replacements in enabled TypeScript or dialogue .strings on a copy. "
@@ -119,7 +119,7 @@ TOOLS = {
     "compare": ("Replay a saved version and current sources on the same take.",
                 ("baseline","case"), ()),
 }
-NUMBERS = {"x","y","tolerance_mm","contact","minimum","step","duration","value","depth","limit","at","radius","body","start","end","jobs","max_gap","budget"}
+NUMBERS = {"then_value","then_duration","x","y","tolerance_mm","contact","minimum","step","duration","value","depth","limit","at","radius","body","start","end","jobs","max_gap","budget"}
 
 
 def schema(action):
