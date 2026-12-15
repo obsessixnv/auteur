@@ -861,3 +861,5 @@ A Claude author used 14 project tool calls to extend drafting to four points beh
 ### Inspect a direction cue
 
 The [missing pose hint](../decisions/0117-trace.md#find-a-moving-static-prop) led from a null sample to the measured hub arrow in Willow Mill. Body 27 starts below the stage. At 44 its center is at (0, 2.06, 0.81) and at 245 the orientation reverses. Picture 111 shows the hidden pose during braking. Six focused tests passed. A cached trace still issued zero native calls.
+
+The [starter walkthrough](../../START.md#give-your-agent-the-project) now asks for an intentional retry. On a new default project both duo and solo won 160. Solo retried the yard at 31 and freight at 2,069. A fresh standalone startup of each tabletop game matched the editable source at picture 38 with sound disabled and no executable search path in the packaged process.

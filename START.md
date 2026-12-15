@@ -14,7 +14,7 @@ The default template builds its Alpine scenery locally. A first run can take a m
 
 Open the generated game directory in your coding tool. New projects include a short [editing checklist](authoring/PROJECT.md) in AGENTS.md and a [reference](authoring/AGENT.md) in GUIDE.md. The same commands work by hand. Try this first request in the default project.
 
-> Read PLAY.md. Run `./game inspect --view brief` and `./game inspect --case duo`. Explain what the players have to do together, how the game checks success and which recordings test a failure. Verify one of those failures before suggesting a change.
+> Read PLAY.md and run `./game inspect --view brief`. Compare `./game inspect --case duo` with `./game inspect --case solo`. Which recording includes two retries? Run that case and report the retry ticks and the final score.
 
 ## Play Two Bells Home
 
@@ -139,6 +139,10 @@ An old take can fail after an intentional rule change. Keep it as evidence. Run 
 ## Make a playable ZIP
 
 Run `./game release ../first-release` from the editable project. Auteur builds from a fresh extraction of source.zip, then unpacks the game and compares every recorded campaign against that copy. On Linux, open linux.zip and follow the enclosed README. Check report.json for omitted stage tests. Keep source.zip for editing. [Check what goes into each archive](authoring/AGENT.md) before sharing.
+
+### Reopen a game from its source ZIP
+
+Use a trusted copy of report.json. Extract source.zip beside it and inspect the supplied files. From your engine checkout run `./auteur verify-source /path/to/source /path/to/report.json` with your own trusted engine. Review `untested` before editing. The [release guide](authoring/AGENT.md#verify-a-shipped-game) explains which results this checks. With an older release you may see `missing_hashes`. Keep that limitation with your test results.
 
 ## Create another game
 
