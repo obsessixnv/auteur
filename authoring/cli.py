@@ -80,8 +80,9 @@ TOOLS = {
     "find": ("Search symbols, assets, dialogue and TypeScript strings. Try a fixed phrase from a screen without counters. Literal sites indicate possible sources.", ("query",), ("limit",)),
     "screens": ("Render 1–6 native game pictures in one replay. Use increasing picture numbers like 0,326,645. "
                 "Returns metadata and 960×540 PNGs in order. Picture N follows input N−1. "
-                "Check next_input_edits for commands after the picture. For text only use trace.",
-                ("case","pictures"), ("baseline",)),
+                "Check next_input_edits for commands after the picture. For text only use trace. "
+                "Optional edge left, right or both measures narrow vertical strips for review.",
+                ("case","pictures"), ("baseline","edge")),
     "soundcheck": ("Measure the film mix over 1–600 pictures inclusive. Name a sound to compare with it "
                    "muted. Optionally request a WAV audio block with track full or without (1–300 pictures).",
                    ("case","start","end"), ("sound","baseline","track")),

@@ -6,7 +6,7 @@ import re
 import shutil
 import tempfile
 
-from . import observations
+from . import margins, observations
 from .project import destination, digest, require, write_json
 from .trace import captures, media_replay, recorded
 
@@ -20,8 +20,9 @@ def selection(pictures):
     return times
 
 
-def screens(project,case,pictures,baseline=None,out=None):
+def screens(project,case,pictures,baseline=None,out=None,edge=None):
     times = selection(pictures)
+    thresholds = margins.thresholds(edge) if edge is not None else None
     if out is not None:
         require(not out.resolve().is_relative_to(project.root),"Export outside this game")
     export = destination(out) if out is not None else nullcontext()
@@ -39,6 +40,8 @@ def screens(project,case,pictures,baseline=None,out=None):
             require(png[:8]==b"\x89PNG\r\n\x1a\n" and len(png)<=4*1024*1024 and
                     int.from_bytes(png[16:20],"big")==960 and int.from_bytes(png[20:24],"big")==540,
                     f"Missing or invalid picture {t}")
+            if thresholds:
+                details["margins"] = margins.margins(png,edge)
             del details["match"]
             rows.append(dict(details,file=path.name,sha256=digest(path)))
             if folder:
@@ -48,6 +51,8 @@ def screens(project,case,pictures,baseline=None,out=None):
         require(len(rows)==len(times),"Incomplete picture selection")
         report = dict(case=case,baseline=baseline,stamp=info["stamp"],verified_states=times[-1]+1,
                       width=960,height=540,pictures=rows)
+        if thresholds:
+            report["margin_thresholds"] = thresholds
         report.update(observations.context(game,game.cases[case],info["stamp"],rows))
         if folder:
             write_json(folder/"report.json",report)

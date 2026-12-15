@@ -473,3 +473,9 @@ The revised Clocktower hints show the gross award on the last screen. The native
 ### A win can still miss a target
 
 With Night Crossing's first illustrated route the two-player run kept 300 points at wind 5 instead of 4.25. Its peak tilt increased from 7.039° to 11.250°, outside the 9° target. The tuning panel now names the failing check and picture even when the outcome and points match. Fifteen real replays covered five settings and three cases. Chromium checks at six widths verified the failed row, its explanation, exported patch and reset. Two native tests passed, including a separate example with identical 100-point wins and a reason containing markup.
+
+### Diagnose the edge of a camera pan
+
+The old Night Crossing camera exposed a strip at the left of picture 585. The optional edge measurement found 496 aligned rows out of 540, with widths of 12–18 pixels. The same picture had 31 after reducing the pan. Six final two-player pictures were below the candidate threshold on both sides. A separate control scan found no candidates on 41 selected pictures from other scenes. These samples do not establish an error rate. A deliberately painted sidebar also triggered the measurement.
+
+Four PNG and measurement tests passed. Two sparse-picture tests passed, including a native CLI export compared against the annotated MCP result. The image bytes and existing metadata matched.

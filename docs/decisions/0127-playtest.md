@@ -51,3 +51,7 @@ Provisional, chosen unattended. The participant who took over at the dock could 
 Provisional, chosen unattended. Expose the native window's existing audio switch in project play and demo. Let an author close a live game after a positive number of ticks for an unattended launch test. The demo keeps the duration of its case. Launching with no options still uses the local save and normal sound. A bounded play session can write progress. Use `--fresh` when testing a distribution.
 
 A follow-up participant could explain the three deductions but did not know the source of the 160 points. Have the hints variant compute the gross award and the caption together from delivered items and completed calls. Keep the final score on its own row. Require the breakdown on the handover case, in addition to the miss and width checks.
+
+## Inspect a picture's side margins
+
+Provisional, chosen unattended. An apparent sliver of empty space appeared only during a camera pan. Add an optional measurement to sparse pictures. Count rows in which a short strip at the edge ends abruptly, and group similar widths. This reuses the native PNG, so both a client and a reviewer can check the same pixels. Leave it off by default. Decoding the right edge requires reconstructing all preceding pixels on each filtered row. The count is a reason to look at the frame. An intentional sidebar can produce exactly this result. A gradual transition or a very small gap can escape it. A general image classifier would cost more and still need examples of intentional art direction.

@@ -47,12 +47,18 @@ class Pictures(unittest.TestCase):
             self.assertEqual(pictures[2]["raw_state"]["held_since_tick"],{})
             self.assertEqual(pictures[1]["sounds"][0]["name"],"bell")
             self.assertEqual(len(list(out.iterdir())),4)
-            params = dict(name="screens",arguments=dict(pictures="0,208,508",case="win"))
+            self.assertNotIn("margin_thresholds",report)
+            params = dict(name="screens",arguments=dict(pictures="0,208,508",case="win",edge="left"))
             request = dict(id=1,jsonrpc="2.0",method="tools/call",params=params)
             lines = subprocess.check_output([ROOT/"auteur","mcp",game],
                 input=json.dumps(request)+"\n",text=True,timeout=140)
             info,*images = json.loads(lines)["result"]["content"]
-            self.assertEqual(json.loads(info["text"]),report)
+            from .margins import margins
+            annotated=json.loads(info["text"])
+            self.assertEqual(annotated.pop("margin_thresholds")["edge"],"left")
+            for frame in annotated["pictures"]:
+                self.assertEqual(frame.pop("margins"),margins((out/frame["file"]).read_bytes(),"left"))
+            self.assertEqual(annotated,report)
             for meta,image in zip(pictures,images,strict=True):
                 path = out/meta["file"]
                 self.assertEqual(meta["sha256"],digest(path))
