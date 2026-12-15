@@ -109,7 +109,7 @@ def sweep(game, case, control, start=None, end=None, step=1, duration=1, value=1
         return result
 
 
-def import_trial(game, recording, out, case, at):
+def import_trial(game, recording, out, case, at, *, keep_checks=False):
     """Reconstruct one exported substitution, then verify it under its own name."""
     from .project import name, read, save
     name(case)
@@ -126,6 +126,10 @@ def import_trial(game, recording, out, case, at):
     parent=report["case"]
     spec=game.cases[parent]
     require(report["input_sha256"]==files[spec["inputs"]],"Parent inputs changed")
+    guards={key:spec[key] for key in ("expect","require","checks") if key in spec}
+    if keep_checks:
+        require(report.get("goal") in (None,spec["expect"]),
+                "--keep-checks requires a sweep goal matching the parent expectation")
     matches=[r for r in report["trials"] if r["start"]==at]
     require(len(matches)==1 and at in range(report["start"],report["end"]+1,report["step"]),
             "Choose a tested start tick")
@@ -147,6 +151,13 @@ def import_trial(game, recording, out, case, at):
                 fresh["result"]["hash"]==row["result"]["hash"],"Trial failed to reproduce")
         states=fresh["states_sha256"]
         require(row.get("states_sha256",states)==states,"Trial state hashes changed")
+        if keep_checks:
+            # A goal match alone can ignore every assertion on the parent case.
+            verdict=fresh["result"]
+            require(verdict["result"]==spec["expect"],"--keep-checks requires the parent outcome")
+            failed=[r["tool"] for r in verdict.get("required",[]) if not r["passed"]]
+            require(verdict["passed"],f"Parent checks failed: {verdict['missing'] + failed}")
+            require(fresh["matched"],"--keep-checks requires a trial matching the search goal and score")
         copy_source(game.root,dest)
         require(inventory(dest)==files,"Source changed while copying")
         relative=f"takes/{case}.log"
@@ -155,10 +166,11 @@ def import_trial(game, recording, out, case, at):
         with target.open("xb") as f:
             f.write((tmp/"proof"/take.name).read_bytes())
         data=read(dest/"auteur.json")
-        # The old goal, required events and observed player replies apply
-        # only to the original recording. Keep the same simulation scope.
+        # Retain simulation scope. Player observations belong to the old take.
         added={k:spec[k] for k in ("ticks","stage","measure","outcomes") if k in spec}
         added.update(inputs=relative,expect=fresh["result"]["result"])
+        if keep_checks:
+            added.update(guards)
         data["cases"][case]=added
         write_json(dest/"auteur.json",data)
         candidate=Project(dest,engine=game.engine)
@@ -171,7 +183,11 @@ def import_trial(game, recording, out, case, at):
         receipt=dict(case=case,parent=parent,start=at,engine=engine,source=report["source"],
                      inputs=row["input_sha256"],states=len(hashes),states_sha256=states,
                      matched=fresh["matched"],goal=report.get("goal"),result=result,passed=True)
+        receipt["retained"]={k:v for k,v in guards.items() if k in added and added[k]==v}
+        receipt["omitted"]={k:v for k,v in guards.items() if k not in receipt["retained"]}
+        receipt["search_only"]={}
         if "min_score" in proof:
             receipt["min_score"]=proof["min_score"]
+            receipt["search_only"]["min_score"]=proof["min_score"]
         write_json(dest/".auteur"/"trial.json",receipt)
     return dict(**receipt,project=str(out.absolute()))

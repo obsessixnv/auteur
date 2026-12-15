@@ -835,3 +835,9 @@ With the original guest's inputs, [Firefly Junction](../decisions/0134-firefly-j
 On [Willow Mill](../decisions/0135-willow-mill.md#tell-both-players-when-to-act), fresh replays from each original approach caught all three lights with delays of 0, 6, 12, 18 and 24 ticks after green. At 30 only east succeeded. The warning now counts to green. Early releases and late brakes can still fail.
 
 A second Claude participant on Lantern Line source `122d923280d6` saw 55 pictures and earned 90 at tick 4,679 without reversing or tapping Enter at the automatic transition. Import matched 4,736 states with engine `c698ad42d635`. The two players made different decisions and paused between inputs. These trials cannot measure a human's response in real time.
+
+### Keep the promises made by a recording
+
+An agent opened the standalone Lantern Line source in a folder with spaces and doubled the final brake dwell. Two routes failed. The timed loss replayed unchanged over 6,225 states. Five extra ticks of braking fell short. Six restored a score of 90 at 3,844. The default import kept the win but omitted the checkpoint, level exit, exact score and five tool checks.
+
+[Import with the original requirements](../decisions/0118-trials.md#keep-a-cases-requirements-on-a-new-take) retained all three events and five tools, reproduced 3,870 states and passed a separate filtered batch. The last hash was `d7ad371a94fee392`. Inspect the retained and omitted fields even when a take matches a search. The other cases in the edited game still need review.

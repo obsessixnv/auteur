@@ -413,6 +413,8 @@ def parser():
     trial.add_argument("out",type=Path)
     trial.add_argument("--case",required=True)
     trial.add_argument("--at",type=int,required=True,help="Tested start tick")
+    trial.add_argument("--keep-checks",action="store_true",
+                       help="Require a matching goal and preserve the parent case's events and tool checks")
     take = command("import-playtest","Verify a player recording and add it as a case in a new project")
     take.add_argument("recording",type=Path)
     take.add_argument("out",type=Path)
@@ -514,7 +516,7 @@ def execute(args):
         return
     if action=="import-trial":
         from .sweep import import_trial
-        print(json.dumps(import_trial(game,args.recording,args.out,args.case,args.at),indent=2))
+        print(json.dumps(import_trial(game,args.recording,args.out,args.case,args.at,keep_checks=args.keep_checks),indent=2))
         return
     if action=="import-playtest":
         from .player import import_playtest
