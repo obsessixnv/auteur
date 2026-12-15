@@ -159,8 +159,9 @@ def guidance(root):
           '    if(stage===2) deliveryMode(w);\n    else w.button("partner", solo ?'))
 
 
-def generate(original, root, performance=False, hints=False):
+def generate(original, root, performance=False, hints=False, gallery=False):
     subprocess.run([CLI,"experiment",original,root],check=True)
+    hints = hints or gallery
     size=(2.4,.23,.256)
     dial=(.26,.37,.13)
     mass=1
@@ -247,6 +248,9 @@ value.beats 0
         visitor(root,config)
     if performance:
         long_take(root,config)
+    if gallery:
+        from gallery import install
+        install(root,config,patch)
     (root/"auteur.json").write_text(json.dumps(config,indent=2)+"\n")
 
 
@@ -256,5 +260,6 @@ if __name__=="__main__":
     parser.add_argument("dest",type=Path)
     parser.add_argument("--performance",action="store_true",help="Include the two-minute game recording")
     parser.add_argument("--hints",action="store_true",help="Show approach, lift and bell cues and include newcomer recordings")
+    parser.add_argument("--gallery",action="store_true",help="Add a voluntary two-person clock hoist and enable hints")
     args=parser.parse_args()
-    generate(args.counterstep,args.dest,args.performance,args.hints)
+    generate(args.counterstep,args.dest,args.performance,args.hints,args.gallery)

@@ -6,7 +6,7 @@
 
 The goal is for a small team to work with agents such as Codex or Claude Code from the first prototype through release. Developers can edit the same project by hand, define what the game must preserve and review playable changes. The agent runs outside the game. A shipped build needs no model or AI service.
 
-[Engine plan](docs/plan.md) · [Build Auteur](BUILD.md#quick-start) · [Night Crossing](games/crossing/README.md) · [Sunwake](games/sunwake/README.md) · [Moonwell](games/moonwell/README.md) · [Connect an agent](BUILD.md#connect-an-agent) · [Author a game](docs/game-author.md) · [Design decisions](docs/decisions/README.md)
+[Engine plan](docs/plan.md) · [Build Auteur](BUILD.md#quick-start) · [Night Crossing](games/crossing/README.md) · [Clocktower](games/clocktower/README.md#take-the-counterweight-gallery) · [Fogline](games/fogline/README.md) · [Comet Café](games/comet/README.md) · [Sunwake](games/sunwake/README.md) · [Moonwell](games/moonwell/README.md) · [Connect an agent](BUILD.md#connect-an-agent) · [Author a game](docs/game-author.md) · [Design decisions](docs/decisions/README.md)
 
 ## What belongs in a game project?
 

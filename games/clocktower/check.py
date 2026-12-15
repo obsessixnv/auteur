@@ -22,6 +22,9 @@ def additional(project, data):
         row=cases[name]
         assert row["result"]=="delivered" and row["peaks"]["bump"]==0
         assert row["peaks"]["walked"]>=750 and row["peaks"]["supported"]>=1000
+    if "hoist" in cases:
+        from check_gallery import audit
+        audit(project,data)
     if "handover" in cases:
         handover=cases["handover"]
         assert handover["score"]==158

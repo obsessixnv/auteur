@@ -621,3 +621,9 @@ The [standalone listener](../../games/fogline/listener.py) detected note counts 
 ### Test discovery on Linux
 
 The automatic headless run on a frozen checkout passed 104 tests without a display. The display-dependent group passed 17 separately. Both counts predate the Fogline module. A prior full Python run before participant audio passed 118 tests. Hosted CI remains unverified. In a release workspace run with engine `f2e6920da356`, 499 native tests passed and the script benchmark exceeded its 250 ms budget on rule `r067`. Two independent invocations of the very same benchmark binary then passed. Keep the deadline unchanged.
+
+### Clocktower above the valley
+
+All 46 recordings passed with `--gallery --performance` on source `c730ea5c9cb0` and engine `f2e6920da356`. The quickest detour adds 954 ticks. The load rose 1.086 m together. It rose less than 0.01 mm with only Amber and fell 1.025 m after release. The checkpoint at 3,882 reproduced 3,883 prefix states and all 893 continuation states. Generating without the branch matched all 631 original files on the same base.
+
+A fresh screen-only Claude client took the controls at picture 3,045 and scored 158 from 34 observations. It described six successful calls and could not explain two deductions. The imported replay confirmed both strikes went unanswered, on pictures 4,116 and 4,206. The preceding picture at 3,985 still said to hold both keys. A 300-tick hold crossed the exit at 4,039. Both judgments occurred before the next observation at 4,285. The score feedback was accurate but arrived too late for that participant to act.

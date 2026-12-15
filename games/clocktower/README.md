@@ -98,3 +98,37 @@ The `handover` route records the player who took over at picture 2,490. The game
 The tower judges the first unanswered call at 3,223. A press on the next attempt lands two ticks early. The second deduction occurs at 3,313. Look at `observation` on these pictures. Both judgments fell between requests. The original player saw neither judgment, but could see the early press. The revised display keeps both deductions visible.
 
 The recordings include the original request times and image hashes. The updated prompts change simulation hashes, so expect `playtest.same_states` to be false. At a shown picture, `same_png` compares the current render with the exact picture originally returned to the player. The [case requirement](../../docs/extension-tools.md#make-a-tool-part-of-a-recordings-verdict) checks six calls, two misses and zero clipped captions. It cannot judge how understandable the text is.
+
+## Take the counterweight gallery
+
+Generate a separate game with `--gallery`. This includes the approach and ringing hints. The flag also works alongside `--performance`. Older projects and the direct route remain available.
+
+```sh
+python3 -B games/clocktower/make.py projects/counterstep projects/clocktower-gallery --gallery
+python3 -B games/clocktower/check_gallery.py projects/clocktower-gallery --jobs 1
+cd projects/clocktower-gallery
+./game play --fresh
+```
+
+At the rack in duo mode, tap **G** before lifting. The invitation changes to **HOIST ON**. Another tap cancels the detour. The choice lasts for this delivery attempt and clears on a switch to solo. Carry the case to the dock as usual.
+
+In the gallery, guide Amber and Red separately onto switches **1** and **2**. Each lower caption suggests one key and an approximate duration. Amber turns in place with **A/D** and walks with **W/S**. Red turns with **Left/Right** and walks with **Up/Down**. Try the suggested turn, release the key, then walk. You can move one person at a time. Stop on the plate and wait for both feet to land. Hold **E** on 1 and **Enter** on 2 until the tower appears. **R** restarts the gallery.
+
+The four boots must touch their assigned plates with both workers upright and nearly still. Holding the grips powers a hinge motor under the 20 kg load. The first rise earns a checkpoint. To latch, the case must stay high and nearly still for 20 consecutive ticks with both grips down. Letting go early lets it fall. Regrip to recover. The delivery still earns 100 points and the six tower calls can bring the total to 160.
+
+### Inspect the ten gallery recordings
+
+```sh
+./game demo --case hoist
+./game tool bypass.hoist --case hoist-retry
+./game demo --case hoist-cues
+./game layout --case hoist-cues --at 90
+./game motion --case hoist-slip --body 4 --start 780 --end 1320
+./game tool bypass.idle --case hoist-wrong
+```
+
+- `hoist` enters at 3,044, earns the checkpoint at 3,882 and reaches the tower at 3,998. `hoist-retry` repeats the gallery once. `hoist-cancel` takes the direct route after two G taps.
+- `hoist-plates` steers the two workers on different schedules. `hoist-cues` follows the prompted turns and walks. `hoist-late` delays Red's grip by 130 ticks. `hoist-slip` releases Red after the checkpoint and recovers without earning a second checkpoint.
+- `hoist-alone`, `hoist-straight` and `hoist-wrong` leave at least one plate unstaffed. The motor stays idle. The seven gallery-only takes report `unfinished` because they omit the tower. Inspect `latched` and the required checks for their results.
+
+The focused check also runs the original two victories and the visitor's failed lift. It measures the fall and recovery of the actual case, compares the four displayed steering suggestions to the recorded keys and checks that controls leave the case center visible. The full `check.py` runs the same checks when this branch is present.
