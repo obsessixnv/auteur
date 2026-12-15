@@ -25,3 +25,9 @@ The local page lets a reviewer select controls and save a comment. A note has no
 A moved static body generates a position update. A removed one can leave no further updates, indistinguishable in a sparse trace from remaining still. Following the last known position can then invent an obstruction. The optional native `--details coverage` trace extends layout with all current static IDs and centers. Moving bodies already have full positions. Read both on the same picture. A missing target fails inspection immediately. This mode increases output on large scenes, so keep ordinary layout and spatial traces unchanged. Inspect at most 256 MiB of layout trace per request.
 
 The single-picture report includes the level and local tick even when there are no controls. Use the same binary for the original and revised recordings. Rebuild before using `--body` with an earlier engine.
+
+## Keep a screen clear across revisions
+
+An intentionally crowded Comet Café passed the original seven cases. Control overlap and projected-center coverage are now opt-in extension checks. Keep policy with the game. A panel can intentionally cover the scene. Require samples, choose controls by ID and bodies by level, and count distinct pictures so hitting several rectangles at once has one meaning. Report up to eight hit pictures and leave each failing verdict intact.
+
+Share an extra trace between required screen checks on one case. A separate trace preserves earlier reference columns including dialogue answers. Pass the input file used by the trial, which may be an edited probe. Check every state, raw input, camera, clock, stage, control inventory and clipping report before reading the layout. Calling the public layout query inside a required check would recurse through the case cache and could substitute the wrong recording.

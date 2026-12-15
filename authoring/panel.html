@@ -127,7 +127,7 @@ function measurements(entry,block){
     }
     for(const row of [...failed,...tool.checks.filter(row=>row.passed)]){
       const {check:c,observed,samples,pictures}=row;
-      const label=c.event??(c.value?c.reduce+" "+c.value:"Body "+c.body+" Δ"+c.delta);
+      const label=c.event??(c.covered?"Covered body "+c.covered:c.value?c.reduce+" "+c.value:"Body "+c.body+" Δ"+c.delta);
       let value=quantity(observed);
       if(c.on_increase)value+=" of "+samples+" rises in "+c.on_increase;
       else {

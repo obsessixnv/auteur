@@ -94,7 +94,27 @@ The body ID must be declared in that stage. A missing visit, a single picture or
 
 ## Interface checks
 
-Use `{"event":"control:hint","min":1}` to require the hint to appear, and `{"event":"clipped","max":0}` to require that every visible control caption fits. For a generated button name, `{"event":"clipped:pick2","max":0}` samples only pictures containing that control. A missing control cannot satisfy this check. Counts are pictures, so several clipped buttons on the same picture count once. Inspect individual controls with `./game trace --case orchid --event clipped`. This measures text capacity in the renderer's button and text field rectangles. It cannot detect poor contrast, overlapping controls or obscured world labels.
+Use `{"event":"control:hint","min":1}` to require the hint to appear, and `{"event":"clipped","max":0}` to require that every visible control caption fits. For a generated button name, `{"event":"clipped:pick2","max":0}` samples only pictures containing that control. A missing control cannot satisfy this check. Counts are pictures, so several clipped buttons on the same picture count once. Inspect individual controls with `./game trace --case orchid --event clipped`. This measures text capacity in the renderer's button and text field rectangles. Inspect the rendered picture for contrast and obscured world labels.
+
+A control can hide another button or a moving object even when the captions fit. A tool in [Comet Café](../games/comet/README.md#check-the-closing-receipt) measures both problems on each route.
+
+```json
+{
+  "screen": {
+    "case": "perfect",
+    "stage": "scene",
+    "description": "Keep the counters separate and the star center clear",
+    "checks": [
+      {"event": "overlap", "max": 0},
+      {"covered": 20, "max": 0}
+    ]
+  }
+}
+```
+
+- `overlap` samples pictures with rule controls. `overlap:hint` samples only pictures with that exact ID. An intersection with positive area counts once per picture, even when three controls overlap. Shared edges are safe. Choose a bound for intentional layering. Use numeric limits here. Use `./game layout --case perfect --issue overlap` to see the rectangles.
+- `covered` takes the positive ID of a body declared in the named stage. It samples pictures where the projected center is inside the 16:9 view. A hit means at least one control covers the center. A missing body raises an error. No on-screen samples, no matching controls for an overlap check, or a missing visit fails even with a zero limit. Add a separate control check to require a particular button. Use `./game layout --case perfect --body 20` to inspect the hits.
+- The check uses logical rectangles, including their top and left edges, excluding bottom and right. Transparent controls still count. Check silhouettes, depth, dialog panels and subtitles separately. All required screen checks share one additional headless replay per case with a 300-second timeout, 128 controls per picture and a 256 MiB trace read limit. Rebuild the native engine for coverage support.
 
 ## Balance panels
 

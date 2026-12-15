@@ -1,9 +1,13 @@
 """Small game-defined checks. Manifests describe observations, never commands."""
+from contextlib import contextmanager
 import math
+from pathlib import Path
 import re
+import tempfile
 
 from .evidence import frames, timeline_cues
 from .index import Index
+from .layout import center, contains, controls, verified_layout
 from .project import inventory, name, require
 from .spatial import verified_samples
 from .trace import matching, recorded
@@ -15,6 +19,9 @@ def validate(check):
         key=check["on_increase"]
         require(set(check)=={"event","on_increase"} and isinstance(key,str) and re.fullmatch(r"[a-z0-9_]+",key),
                 "Use on_increase with one value name and one event")
+    elif "covered" in check:
+        require(set(check)<={"covered","min","max"} and type(check["covered"]) is int and
+                check["covered"]>0,"Use a positive body ID for covered")
     elif "body" in check:
         require(set(check)<={"body","delta","min","max"} and type(check["body"]) is int and
                 check["body"]>=0 and check.get("delta") in ("x","y","z"),
@@ -26,10 +33,11 @@ def validate(check):
         event = check["event"]
         require(isinstance(event,str) and event and "reduce" not in check,
                 "Event checks count occurrences")
-        require(event in ("won","lost","exit","checkpoint","subtitle","sound","input","control","clipped")
-                or re.fullmatch(r"(?:sound|value|clipped|control|input(?::[1-4])?):[a-z0-9_]+|contact:[0-9]+(?::[0-9]+)?",event),
+        require(event in ("won","lost","exit","checkpoint","subtitle","sound","input","control","clipped","overlap")
+                or re.fullmatch(r"(?:sound|value|clipped|overlap|control|input(?::[1-4])?):[a-z0-9_]+|contact:[0-9]+(?::[0-9]+)?",event),
                 f"Unknown event {event!r}")
         if "on_increase" in check:
+            require(event.partition(":")[0]!="overlap","Use numeric bounds for overlap")
             return
     elif "value" in check:
         require(isinstance(check["value"],str) and check["value"] and
@@ -60,6 +68,7 @@ def definitions(game):
                     f"Use 1–24 checks in {ident}")
             for check in spec["checks"]:
                 validate(check)
+                require("covered" not in check or "stage" in spec,f"Choose a stage for covered in {ident}")
                 require("body" not in check or "visit" in spec,f"Choose a stage and visit for body checks in {ident}")
             yield ident, dict(**spec, file=f"extensions/{extension}/extension.json",
                               version=meta["version"], requires=meta["requires"],
@@ -86,7 +95,7 @@ def symbol(check):
     kind, _, key = event.partition(":")
     if kind=="input":
         return "action:"+key.split(":")[-1]
-    if kind=="clipped":
+    if kind in ("clipped","overlap"):
         # Dynamic control IDs are resolved by observing the named control in the trace.
         return None
     if kind=="contact":
@@ -112,7 +121,8 @@ def run_tool(game, key, case=None):
 def prepare(index,key,spec):
     data = []
     for check in spec["checks"]:
-        target = f"body:{spec['stage']}:{check['body']}" if "body" in check else symbol(check)
+        body = check.get("body",check.get("covered"))
+        target = f"body:{spec['stage']}:{body}" if body is not None else symbol(check)
         targets = [target] if target else []
         if check.get("event","").startswith("contact:"):
             targets = ["body:"+body for body in check["event"].split(":")[1:]]
@@ -120,19 +130,49 @@ def prepare(index,key,spec):
             targets.append("value:"+check["on_increase"])
         for ref in targets:
             require(ref in index.nodes, f"Undeclared symbol {ref} in {key}")
-        data.append(dict(check=check,observed=0 if "event" in check else None,
+        data.append(dict(check=check,observed=0 if "event" in check or "covered" in check else None,
                          samples=0,pictures=[]))
     return data
+
+
+def screen_check(check):
+    return "covered" in check or check.get("event","").partition(":")[0]=="overlap"
+
+
+@contextmanager
+def screen_trace(game,case,stream,inputs,specs):
+    """One optional replay shared by all layout checks on the actual input."""
+    checks = [c for spec in specs for c in spec["checks"] if screen_check(c)]
+    if not checks:
+        yield stream
+        return
+    body = any("covered" in c for c in checks)
+    spec = game.cases[case]
+    stage = spec.get("stage")
+    with tempfile.TemporaryDirectory() as work:
+        path = Path(work)/"layout.tsv"
+        args = ["--inputs",inputs if inputs is not None else game.local(spec["inputs"]),
+                "--ticks",str(spec["ticks"]),"--details","coverage" if body else "layout",
+                "--trace",path,"--hashes",Path(work)/"states"]
+        if stage:
+            args.extend(["--levels",game.local(stage+".levels")])
+        game.run("run",args,stage,capture_output=True,text=True,timeout=300)
+        n = sum(1 for _ in verified_layout(frames(stream,{}),path,body))
+        require(n==spec["ticks"]+1,"Incomplete layout replay")
+        with path.open() as verified:
+            yield verified
 
 
 def required_checks(game,case,stream,inputs):
     """Use this replay, even when the tool defaults to a different case."""
     index = Index(game)
     reports = []
-    for key,spec in game.required[case].items():
-        data = prepare(index,key,spec)
-        result = measure(game,case,spec,data,stream,inputs)
-        reports.append(dict(tool=key,reason=game.cases[case]["checks"][key],**result))
+    tools = game.required[case]
+    with screen_trace(game,case,stream,inputs,tools.values()) as verified:
+        for key,spec in tools.items():
+            data = prepare(index,key,spec)
+            result = measure_trace(game,case,spec,data,verified,inputs)
+            reports.append(dict(tool=key,reason=game.cases[case]["checks"][key],**result))
     return reports
 
 
@@ -157,6 +197,22 @@ def displacement(game,case,ends,checks,cues,inputs):
 
 
 def measure(game,case,spec,data,stream,inputs=None):
+    with screen_trace(game,case,stream,inputs,[spec]) as verified:
+        return measure_trace(game,case,spec,data,verified,inputs)
+
+
+def screen_hit(check,row,boxes):
+    """None means the requested control or on-screen sample was absent."""
+    if "covered" in check:
+        xy = center(row,check["covered"])
+        return None if xy is None else any(contains(box,xy) for box in boxes.values())
+    key = check["event"].partition(":")[2]
+    if not boxes or key and key not in boxes:
+        return None
+    return bool(boxes[key]["overlaps"]) if key else any(b["overlaps"] for b in boxes.values())
+
+
+def measure_trace(game,case,spec,data,stream,inputs):
     stage = spec.get("stage")
     previous = None
     timeline = timeline_cues(game,game.cases[case])
@@ -177,6 +233,7 @@ def measure(game,case,spec,data,stream,inputs=None):
                 visit["end"]=row["tick"]
                 if movements:
                     ends["origin" if row["local"]==0 else "destination"]=row
+            boxes = None
             for result in data:
                 check = result["check"]
                 if "on_increase" in check:
@@ -190,14 +247,21 @@ def measure(game,case,spec,data,stream,inputs=None):
                         result["observed"]+=1
                     elif len(result["pictures"])<8:
                         result["pictures"].append(row["tick"])
-                elif "event" in check:
-                    event=check["event"]
-                    hit=matching(row,previous,event)
-                    if event.partition(":")[0]=="clipped":
-                        target=event.partition(":")[2]
-                        present=row["controls"].split()
-                        if not present or (target and target not in present):
+                elif "event" in check or "covered" in check:
+                    if screen_check(check):
+                        if boxes is None:
+                            boxes = controls(row)
+                        hit = screen_hit(check,row,boxes)
+                        if hit is None:
                             continue
+                    else:
+                        event=check["event"]
+                        hit=matching(row,previous,event)
+                        if event.partition(":")[0]=="clipped":
+                            target=event.partition(":")[2]
+                            present=row["controls"].split()
+                            if not present or (target and target not in present):
+                                continue
                     result["samples"]+=1
                     if hit:
                         result["observed"]+=1
