@@ -155,6 +155,21 @@ def reel_note(game, data, folder, *, context=False):
     return dict(result,kind="reel",text=text.strip(),states_verified=True)
 
 
+def pinned_controls(pin, left, right):
+    """Match the controls under the pin by ID, even when the edited control moved."""
+    from .layout import contains, controls
+    xy = (pin["x"]*640,pin["y"]*360)
+    boxes = dict(before=controls(left),after=controls(right))
+    names = [k for k,v in boxes[pin["side"]].items() if contains(v,xy)]
+    def describe(item):
+        if item is not None:
+            return dict(bounds=item["bounds"],kind=item["kind"],player=item["player"],
+                        caption=item["caption"],contains_pin=contains(item,xy))
+    return dict(matches=[dict(control=k,before=describe(boxes["before"].get(k)),
+                              after=describe(boxes["after"].get(k))) for k in names[:8]],
+                truncated=len(names)>8)
+
+
 def read_notes(game, path, *, against=None, reel=None, context=False):
     """Match exported comments to source revisions and both recorded states."""
     from .project import read
@@ -163,7 +178,8 @@ def read_notes(game, path, *, against=None, reel=None, context=False):
     if isinstance(data,dict) and data.get("kind")=="reel":
         require(against is None,"--against requires a layout note")
         return reel_note(game,data,reel,context=context)
-    require(not context,"--context requires a reel note with --reel")
+    require(not context or isinstance(data,dict) and data.get("kind")!="layout",
+            "--context requires paired review notes or a reel note")
     require(reel is None,"--reel requires a reel note")
     if against is not None:
         require(isinstance(data,dict) and data.get("kind")=="layout","--against requires a layout note")
@@ -177,11 +193,11 @@ def read_notes(game, path, *, against=None, reel=None, context=False):
     case, baseline = data["case"],data["baseline"]
     other_case = data.get("other_case")
     require(case in game.cases, "Unknown review case")
-    require(digest(ENGINE)==data["engine"] and fingerprint(inventory(game.root))==data["source"],
+    require(digest(game.engine)==data["engine"] and fingerprint(inventory(game.root))==data["source"],
             "Review does not match the current engine or working files")
     if other_case is None:
         require(isinstance(baseline,str) and baseline, "Missing baseline")
-        previous, files = version(game.root,baseline)
+        previous, files = version(game.root,baseline,engine=game.engine)
         spec = shared_case(previous,files,game,case,baseline)
         length = spec["ticks"]
     else:
@@ -211,7 +227,21 @@ def read_notes(game, path, *, against=None, reel=None, context=False):
             require(stamp["source"]==data["previous" if label else "source"] and
                     stamp["engine"]==data["engine"],"Review revision changed")
             return {r["tick"]:r for r in frames(stream,timeline_cues(source,source.cases[key])) if r["tick"] in ticks}
-    before, after = samples(case,baseline),samples(other_case or case,None)
+    if context:
+        from .jump import replay_picture
+        require(len(data["notes"])<=6,"Use at most six notes with --context")
+        before,after,details = {},{},{}
+        for note in data["notes"]:
+            t = note["picture"]
+            if t not in details:
+                a,before[t] = replay_picture(previous if baseline else game,case,t,note["before"])
+                b,after[t] = replay_picture(game,other_case or case,t,note["after"])
+                details[t] = dict(before=a,after=b)
+        require(fingerprint(inventory(game.root))==data["source"] and
+                (not baseline or inventory(previous.root)==files) and digest(game.engine)==data["engine"],
+                "Review revision changed during inspection")
+    else:
+        before, after = samples(case,baseline),samples(other_case or case,None)
     notes = []
     for note in data["notes"]:
         t = note["picture"]
@@ -225,4 +255,8 @@ def read_notes(game, path, *, against=None, reel=None, context=False):
                           levels=[left["level"],right["level"]],
                           sounds=[left["sounds"],right["sounds"]],
                           values={k:[a.get(k),b.get(k)] for k in diff[:16]},differences=len(diff)))
+        if context:
+            notes[-1]["context"]=details[t]
+            if note.get("point") is not None:
+                notes[-1]["pinned_controls"]=pinned_controls(note["point"],left,right)
     return dict(case=case,baseline=baseline,other_case=other_case,states_verified=True,notes=notes)

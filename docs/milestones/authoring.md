@@ -885,3 +885,9 @@ A saved Line Twelve dialogue choice from the [alternate recording tool](../decis
 A synthetic 30 Hz wrist track for the second seat on Lantern Line reproduced the recorded brake with zero changed samples. Moving one lift a frame later changed four sampled inputs, delayed the brake click from 3,391 to 3,393 and still scored 90. The two-tick delay was 1,600 stereo frames. A confidence dropout timed out at clip tick 114 and the run remained unfinished. [Bounded calibration](../decisions/0125-gestures.md#rehearse-a-bounded-handoff) accepted a valid 125-tick handoff at 3,429 and rejected the same held ending at the final tick of the case. All 15 focused tests passed. This used synthetic coordinates and recorded keys. Live recognition and camera accuracy remain unmeasured.
 
 [Line Twelve's proposal generator](../../games/twelve/README.md#find-a-change-with-one-different-key) now reproduces both alternate routes using public source anchors. The focused test passed from a fresh game and checked that the input project stayed unchanged.
+
+### What changed under the reviewer's pin?
+
+Three [comparison comments](../decisions/0121-film-notes.md#trace-both-sides-of-a-pinned-comparison) on two pictures in the generated alternative returned Nitro +8 → +9 and Tow +3 → +7 at 566. At 725 the earlier rule played whoosh and passby, the proposed version rev. Seven jump tests and the two-take rendered test passed. Two pins on the same frame used exactly two native replays. A pin on a button outside the first eight controls still located its moved counterpart.
+
+The new Night Service release reproduced byte-identical native and source ZIPs. Its updated report verified all 75,615 source states again after extraction, alongside the 66,372 resumed states tested during packaging. The 35 stage-only runs remain outside the packaged campaign check.

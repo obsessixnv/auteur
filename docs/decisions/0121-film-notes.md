@@ -15,3 +15,7 @@ Provisional, chosen unattended. The participant and the author need the same cam
 The [project tool](../../authoring/AGENT.md#see-selected-replay-pictures) draws at 960×540 and verifies every state through the last selected picture on an isolated source copy. A saved project can supply the reference. Expose JSON plus image blocks to a connected client only on explicit request. An isolated picture can show clipping, framing or a stale prompt. It cannot establish how the action between pictures felt.
 
 Run `python3 -B -m unittest -v authoring.test_screens authoring.test_media` with a graphics adapter and FFmpeg for the separate film test.
+
+## Trace both sides of a pinned comparison
+
+Provisional. A person can ask why a card preview or sound changed on one picture. Share the verified frame replay with the reel inspector. With `notes --context`, replay each unique picture once per side, check its state against the note and show the preceding decision. Limit the expanded query to six notes. Test the selected point against every UI rectangle before shortening the report. List matching controls and use their IDs to look up corresponding rectangles in the other revision. IDs can be reused in different stages. A match does not establish that the object is the cause of the change. Control content follows the existing redaction rules for text entry fields. An asset-only edit can change the mix without changing any issued sound command.

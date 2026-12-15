@@ -53,9 +53,12 @@ def _context(game, spec, path, log, start, hashes):
         issued=[]
         for rule,commands in observed:
             if commands:
-                issued.append(dict(rule=rule,definitions=index.nodes.get("rule:"+rule,[]),requests=len(commands),
-                                   targets=[":".join(c.split()[:2]) for c in commands
-                                            if c.startswith(("control ","sound "))]))
+                targets=[":".join(c.split()[:2]) for c in commands if c.startswith(("control ","sound "))]
+                if len(targets)>8:
+                    # Late cues would otherwise be hidden by a long list of HUD buttons.
+                    targets.sort(key=lambda t:not t.startswith("sound:"))
+                issued.append(dict(rule=rule,definitions=index.nodes.get("rule:"+rule,[]),
+                                   requests=len(commands),targets=targets))
         # Only adjacent pictures are available. Hold duration would require the whole prefix.
         sample,=captures(rows,game,spec,{at},())
         state=sample["raw_state"]
@@ -79,7 +82,30 @@ def _context(game, spec, path, log, start, hashes):
             truncated=True
             return value[:127]+"…"
         return value
-    return dict(compact(result),truncated=truncated)
+    return dict(compact(result),truncated=truncated),current
+
+
+def replay_picture(game, key, at, expected, *, context=True):
+    """Check one picture and optionally explain its preceding step in the same replay."""
+    spec=game.cases[key]
+    stage=spec.get("stage")
+    with tempfile.TemporaryDirectory() as work:
+        states=Path(work)/"state"
+        start=at-1 if at and context else at
+        args=["--inputs",game.local(spec["inputs"]),"--from",str(start),"--ticks",str(at-start),"--hashes",states]
+        if context:
+            trace=Path(work)/"trace"
+            args.extend(["--trace",trace,"--details","layout"])
+            if at:
+                args.extend(["--requests",str(at)])
+        if stage:
+            args.extend(["--levels",game.local(stage+".levels")])
+        log=game.run("run",args,stage,capture_output=True,text=True,timeout=300).stdout
+        hashes=[s.split() for s in states.read_text().splitlines()]
+        require(len(hashes)==at-start+1 and hashes[-1]==[str(at),expected],
+                f"Replay differs at {key} picture {at}")
+        if context:
+            return _context(game,spec,trace,log,start,hashes)
 
 
 def resolve(game, folder, frame, *, context=False):
@@ -125,24 +151,9 @@ def resolve(game, folder, frame, *, context=False):
 
     key,at=result["case"],result["picture"]
     spec=game.cases[key]
-    stage=spec.get("stage")
-    with tempfile.TemporaryDirectory() as work:
-        states=Path(work)/"state"
-        start=at-1 if at and context else at
-        args=["--inputs",game.local(spec["inputs"]),"--from",str(start),"--ticks",str(at-start),"--hashes",states]
-        if context:
-            trace=Path(work)/"trace"
-            args.extend(["--trace",trace,"--details","layout"])
-            if at:
-                args.extend(["--requests",str(at)])
-        if stage:
-            args.extend(["--levels",game.local(stage+".levels")])
-        log=game.run("run",args,stage,capture_output=True,text=True,timeout=300).stdout
-        hashes=[s.split() for s in states.read_text().splitlines()]
-        require(len(hashes)==at-start+1 and hashes[-1]==[str(at),result["state"]],
-                f"Replay differs from reel frame {frame} at {key} picture {at}")
-        if context:
-            result["context"]=_context(game,spec,trace,log,start,hashes)
+    detail=replay_picture(game,key,at,result["state"],context=context)
+    if context:
+        result["context"]=detail[0]
     require(report["source"]==fingerprint(inventory(game.root)) and report["engine"]==digest(game.engine)
             and receipt==digest(file("report.json")) and shots==read(file("shots.json"))
             and all(stamp(file(name))==before for name,before in media.items()),

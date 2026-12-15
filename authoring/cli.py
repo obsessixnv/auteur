@@ -394,7 +394,7 @@ def parser():
     notes = command("notes","Verify exported review notes against recorded states")
     notes.add_argument("file",type=Path)
     notes.add_argument("--reel",type=Path,help="Verify a pinned frame against this local reel directory")
-    notes.add_argument("--context",action="store_true",help="With --reel, include verified frame context as in jump")
+    notes.add_argument("--context",action="store_true",help="Show the preceding input, rules and controls for a reel note or up to six paired notes")
     notes.add_argument("--against",help="Verify a layout note on this saved version and follow its control on the current replay")
     takes = command("review-takes","Render a comparison of two recordings on the current game")
     takes.add_argument("case")

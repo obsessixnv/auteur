@@ -175,6 +175,9 @@ class RenderedEvidence(unittest.TestCase):
             self.assertTrue(reply["states_verified"])
             self.assertEqual(reply["notes"][0]["before_raw"],"1:up")
             self.assertEqual(reply["notes"][0]["raw"],"1:left")
+            detail=read_notes(game,file,context=True)["notes"][0]["context"]
+            self.assertEqual(detail["before"]["decision"]["raw"],"1:up")
+            self.assertEqual(detail["after"]["decision"]["raw"],"1:left")
             data["other_input_sha256"]=data["input_sha256"]
             file.write_text(json.dumps(data))
             with self.assertRaisesRegex(ValueError,"second recording"):

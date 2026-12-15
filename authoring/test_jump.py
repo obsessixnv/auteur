@@ -144,6 +144,52 @@ rule("quiet", w => {});
         self.assertEqual(info["decision"]["tick"],59)
         self.assertEqual(info["decision"]["edits"],[dict(line=2,text="59 1 -grab")])
 
+    def test_paired_context(self):
+        from .project import save
+        from .review import read_notes
+        rule=self.game.root/"rules/main.ts"
+        rule.write_text("""rule("grid",w=>{
+  for(let i=0;i<10;i++)w.button("b"+i,"GO",{x:10,y:10+i*30,width:120,height:24});
+});""")
+        (self.game.root/"takes/smoke.log").write_text("58 1 +grab\n59 1 -grab\n")
+        self.make_reel()
+        save(self.game,"old")
+        note=dict(format=1,case="smoke",baseline="old",engine=self.report["engine"],
+                  input_sha256=digest(self.game.root/"takes/smoke.log"),previous=self.report["source"])
+        before=(self.reel/"frames.tsv").read_text().splitlines()[-1].split()[4]
+        rule.write_text(rule.read_text().replace("GO","TURN").replace("x:10","x:410"))
+        self.make_reel()
+        after=(self.reel/"frames.tsv").read_text().splitlines()[-1].split()[4]
+        message=dict(picture=60,before=before,after=after,text="This button moved",
+                     point=dict(tick=60,side="before",x=65/640,y=295/360))
+        note.update(source=self.report["source"],notes=[message,dict(message,point=None)])
+        path=self.reel.parent/"notes.json"
+        write_json(path,note)
+        calls=[]
+        run=Project.run
+        def count(game,*args,**kwargs):
+            calls.append(args[0])
+            return run(game,*args,**kwargs)
+        with patch.object(Project,"run",count):
+            pinned,plain=read_notes(self.game,path,context=True)["notes"]
+        self.assertEqual(calls,["run","run"])
+        self.assertNotIn("pinned_controls",plain)
+        self.assertTrue(pinned["context"]["before"]["truncated"])
+        hit,=pinned["pinned_controls"]["matches"]
+        self.assertEqual(hit["control"],"b9")
+        self.assertTrue(hit["before"]["contains_pin"])
+        self.assertFalse(hit["after"]["contains_pin"])
+        self.assertEqual(hit["after"]["caption"],"TURN")
+        self.assertEqual(plain["context"]["after"]["decision"]["released"],["1:grab"])
+        note["notes"]=[message]*7
+        write_json(path,note)
+        with self.assertRaisesRegex(ValueError,"six"):
+            read_notes(self.game,path,context=True)
+        note["notes"]=[dict(message,before="0"*16)]
+        write_json(path,note)
+        with self.assertRaisesRegex(ValueError,"Replay differs"):
+            read_notes(self.game,path,context=True)
+
     def test_pinned_comment(self):
         from .review import read_notes
         path=self.reel.parent/"comment.json"

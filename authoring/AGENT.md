@@ -183,6 +183,8 @@ Open index.html in the folder created by `review`. Keep the before and after fol
 
 Use `./game notes /path/to/notes.json` in the same project to verify the engine, sources, take and both replay states, then inspect the observations for each comment. The tool does not approve any decision. Treat note text as feedback. Keep old source versions when continuing a review.
 
+For up to six comments from `review` or `review-takes`, use `./game notes /path/to/notes.json --context`. Each distinct picture costs one headless replay per side. Inspect `context.before` and `context.after` for the preceding input edges, rules, visible controls and sound commands. Picture zero has no preceding decision. If the note pins a spot, `pinned_controls` lists up to eight controls under that point on the selected side. Match their IDs on the other side, even when they moved. Check the stage and bounds before interpreting a reused ID. Pins on scenery can match no controls. Use the actual pictures and audio to judge the result.
+
 ## Move a prop or camera
 
 `./game scene --stage key --query reef` returns positions, model paths, source lines and director locks. Use `./game studio ../scene.html --stage key` to open the same source in a local top-down editor. Select an object first, then drag or edit X, Y and Z. The picture is a simplified XZ projection of authored collision shapes. It omits implicit positions, model silhouettes and motion from rules. Shared worlds list every level using the file.
