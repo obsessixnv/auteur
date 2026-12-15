@@ -49,3 +49,5 @@ Provisional, chosen unattended. The participant who took over at the dock could 
 ## Bound a local window check
 
 Provisional, chosen unattended. Expose the native window's existing audio switch in project play and demo. Let an author close a live game after a positive number of ticks for an unattended launch test. The demo keeps the duration of its case. Launching with no options still uses the local save and normal sound. A bounded play session can write progress. Use `--fresh` when testing a distribution.
+
+A follow-up participant could explain the three deductions but did not know the source of the 160 points. Have the hints variant compute the gross award and the caption together from delivered items and completed calls. Keep the final score on its own row. Require the breakdown on the handover case, in addition to the miss and width checks.

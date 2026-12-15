@@ -1,3 +1,8 @@
+function ringAward(posted:number,played:number) {
+  const freight=100*posted, bells=10*played;
+  return {total:freight+bells,caption:"DELIVERY +"+freight+"   "+played+" CALLS +"+bells};
+}
+
 // Misses can fall between two pictures a player sees. Keep the deduction
 // visible through the next attempt and use the awarded score at the finish.
 function ringScore(misses:number,score?:number) {

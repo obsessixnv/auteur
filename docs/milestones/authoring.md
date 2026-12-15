@@ -463,3 +463,9 @@ A test forced the second author's platform move between validation and publicati
 ### Window checks on a shared machine
 
 A new CLI test covered muted play, the default local save, a complete muted demo and invalid options. With a virtual X11 display the Clocktower launcher reached platform tick 28 with sound off and no progress file. A new empty project played its entire 60-tick smoke demo the same way. These runs used Linux engine `ea32baf92c57`.
+
+### What earned the other points
+
+A tenth Claude session took over the visitor run at 2,490. The player reached the tower and scored 157. Importing the keyboard take reproduced all 4,007 states. The player correctly explained three misses but could not tell how the 160 available points were earned. The review opened and played at six Chromium widths. This exercise used paused picture-by-picture play.
+
+The revised Clocktower hints show the gross award on the last screen. The native cue test passed. The two-player and handover cases retained scores 160 and 158. At picture 3,888 the game showed 100 for delivery, 60 for six calls and two missed points together. The required handover tool checked the new row and caption sizes. The previously packaged Clocktower-Score build predates this extra row.

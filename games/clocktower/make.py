@@ -72,6 +72,8 @@ def ringing(root):
     if signal.count("\n")!=1 or caption.count("\n")!=3:
         raise ValueError("Unexpected tower cues")
     patch(path,(signal,""),
+          ('100*w.value("posted")+10*n','ringAward(w.value("posted"),n).total'),
+          ('  if(w.outcome) {', '  if(w.outcome) {\n    w.button("award",ringAward(w.value("posted"),played).caption,{x:117,y:40,width:406,height:24});'),
           (caption,'    prompt=ringCue(played,side,tick,first,second,w.value("last_bar"));\n'),
           ('"RING TO SEND THE BELL HOME"','ringScore(w.value("errors"))'),
           ('"HOME   "+w.outcome.score+" / 160"','ringScore(w.value("errors"),w.outcome.score)'))
@@ -219,6 +221,7 @@ value.beats 0
             "stage":"tower","case":"handover","checks":[
                 {"value":"played","reduce":"max","min":6,"max":6},
                 {"value":"errors","reduce":"max","min":2,"max":2},
+                {"event":"control:award","min":1},
                 {"event":"clipped","max":0}]}
     path.write_text(json.dumps(ext,indent=2)+"\n")
     with (root/"PLAY.md").open("a") as f:

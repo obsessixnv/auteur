@@ -24,6 +24,8 @@ rule("check", w => {
   function expect(actual:string, text:string) {
     if(actual!==text)throw new Error(actual+" instead of "+text);
   }
+  expect(ringAward(1,6).caption,"DELIVERY +100   6 CALLS +60");
+  expect(String(ringAward(1,6).total-3),"157");
   expect(ringScore(0), "ONE TAP PER KEY ON GO  MISS -1 POINT");
   expect(ringScore(1), "ONE TAP PER KEY ON GO  1 MISS -1");
   expect(ringScore(1,159), "HOME  159/160   1 MISS -1 PT");
