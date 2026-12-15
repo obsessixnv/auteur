@@ -1050,3 +1050,11 @@ Two headless takes on the actual packaged runtime used Space to skip the opening
 Three [parallel verification tests](../decisions/0131-local-release.md#verify-multiple-campaigns-at-once) passed, including a real two-campaign Linux release. Serial and parallel reports, both archives and the checksum list matched byte for byte. Restarts carried held inputs through both checkpoints. Concurrent failures preserved the case, phase and anchor. The 13 existing release and relocation tests passed. Five guide tests passed, including a 65,536-byte UTF-8 file, a changed guide and an unchanged editable archive.
 
 An audit tightened the [package integrity checks](../decisions/0131-local-release.md#verify-all-package-data-and-portable-archive-names). Four tests caught changed engine and package data, linked replacements and conflicting names. The local gallery's 42 existing native and source ZIPs passed the new name check and an independent CRC scan on Linux. No files were extracted over an existing directory.
+
+### A complete four-key recording
+
+The [synchronized script](../../games/clocktower/LANTERN.md#practise-the-long-route-with-four-keys) runs for 11,017 ticks. It pauses for 44 ticks at turns and holds both grips for one second after the last direction. No bumps, drops, snags or missed calls. It wins 560 at 10,824 and the final two sounds start at 10,892 and 10,922. The packaged game with the recorded wave and the editable version matched all 11,018 hashes. The stock template correctly rejected that external hash list at 350. An independent native replay on the stock project found only 310 different states, pictures 350–659. Import against its own hashes passed and the final hash on both versions was `7b7a402262ac1004`.
+
+This tests a scripted key sequence. A human player's timing and keyboard hardware remain untested. The screen still suggests diagonal movement during some of the axial moves. The dock countdown tracks forward distance.
+
+A clean Linux archive at `ce03fe7` passed 194 headless authoring and 25 rendered tests. The 19 game tests at `69492ad` passed. The two versions have the same game sources.

@@ -5,3 +5,23 @@ For an extra lamp, **hold G while braking and through the stop**. Release it whe
 Amber holds **D** to travel right or **A** to travel left. Red uses **Up / Down** to raise or lower the lantern between the gold tips. After the chime aim for the next opening. If the trolley snags, keep driving and change the height. At the basket hold **E + Enter** together until the delivery registers, then release both keys. Deliver three times, changing direction after each handoff. **B** with both grips released returns to the bells without the bonus.
 
 Watch `./game demo --case lantern-snag` for a recovery or take over at the stop with `./game takeover --case lantern --at 6528 --player all --record ../lantern.log`.
+
+## Practise the long route with four keys
+
+The [player guide](PLAYER.md) uses two grips plus one direction per player. The [scripted recording](four-keys.log) follows this route with both characters starting and stopping each move together. It waits at each turn for 44 ticks, about three quarters of a second. Follow the table for directions. The original prompts sometimes suggest diagonals that use six keys.
+
+From the checkout, choose a new project and a separate practice folder. The import verifies the input log on two replays. The original project stays untouched.
+
+```sh
+./auteur new projects/night-run --template lantern-run
+./auteur import-recording projects/night-run games/clocktower/four-keys.log projects/practice --case four-keys --expect won
+./auteur demo projects/practice --case four-keys
+```
+
+The recording plays the full opening, books the hoist, delivers the lantern three times and rings all six calls. To try the carry yourself, take over as the crew reaches the rack. Choose a new folder for your attempt.
+
+```sh
+./auteur takeover projects/practice --case four-keys --at 1619 --player all --capture ../my-carry
+```
+
+The guided route uses left at 17 dock steps remaining and right at eight. The counter tracks forward distance. On the roof, turn Amber left and Red right first, then walk both forward to the plates. For the recorded route the tram starts at picture 5,215, the winch at 7,897 and the bells at 10,297. Each picture is a separate place to take control.
