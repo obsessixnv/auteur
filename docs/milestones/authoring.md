@@ -1141,3 +1141,7 @@ On Linux the one-tick Red rescue and missed brace reproduced all 4,140 input sam
 The seven-second lesson kept identical MP4, stereo audio and 420-row frame mapping after the engine update. A 768-picture edit of the failed and rescued runs reproduced every PNG and 614,400 stereo sample frames from the paired cuts. Frame 457 selects Red’s last possible brace at input 3,413. The next picture shows the first differing state.
 
 All 54 Lantern Run cases matched the earlier engine except elapsed time. The Slipstream and Line Twelve qualification runs matched 15,104 states across 14 cases. All 27 additional checks passed. Eight chained restarts in Line Twelve reproduced 4,002 resumed observations per engine. Under concurrent packaging the earlier build timed out after 250.075 ms on midnight at global tick 913. Serial verification passed for both builds with the same limits. The cause is still open.
+
+### Linux authoring prerequisites
+
+The [Ubuntu release job](https://github.com/obsessixnv/auteur/actions/runs/49508306351/job/152416153024) lacked FFmpeg. Removing `ffmpeg` and `ffprobe` from the local search path reproduced all three Alpine scenery errors and three skipped film reply tests. Restoring those two commands let all six pass in 114.6 seconds. The Linux release job now requests Ubuntu’s `ffmpeg` package for the headless authoring suite.

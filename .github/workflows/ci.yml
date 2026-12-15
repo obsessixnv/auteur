@@ -119,9 +119,10 @@ jobs:
         with:
           persist-credentials: false
       - run: rustup show
-      - name: Window and audio libraries
+      # Headless authoring generates Alpine textures and tests film edits.
+      - name: Window and audio libraries, FFmpeg and ffprobe
         if: runner.os == 'Linux'
-        run: bash .github/linux-libraries.sh
+        run: bash .github/linux-libraries.sh ffmpeg
       - run: cargo build --locked --release -p cli --bin eng
       - uses: actions/setup-node@v4
         with:
