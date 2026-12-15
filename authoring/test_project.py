@@ -1091,7 +1091,7 @@ world.complete
         (self.game/"rules/main.ts").write_text("""rule("gate",w=>{
   if(w.outcome) return;
   if(w.tick>=9 && w.tick<11 && w.player(2).pressed("brace") &&
-      w.player(1).value("axis")===-11) w.report("won");
+      w.player(1).value("axis")===-11) w.report("won",w.tick);
   else if(w.tick>14) w.report("lost");
 });
 """)
@@ -1116,6 +1116,16 @@ world.complete
             self.assertEqual(digest(out/r["file"]),r["input_sha256"])
             self.assertEqual(r["changed_samples"],2)
         self.assertEqual(inventory(self.game),saved)
+        scored=self.game.parent/"points"
+        best=json.loads(self.run_cli("sweep",*args,"--min-score","10","--out",scored))
+        self.assertEqual(best["matches"],[10])
+        self.assertFalse(best["original_matched"])
+        self.assertEqual([r["result"]["score"] for r in best["trials"]],[0,9,10,0])
+        score_copy=self.game.parent/"score-copy"
+        receipt=json.loads(self.run_cli("import-trial",scored,score_copy,"--case","best","--at","10"))
+        self.assertEqual(receipt["min_score"],10)
+        self.assertTrue(receipt["matched"])
+        self.assertEqual(receipt["result"]["score"],10)
         self.run_cli("sweep",*args,"--out",out,status=2)
         self.run_cli("sweep",*args,"--out",self.game/"results",status=2)
         self.run_cli("sweep","2:typo","--start","0","--end","0",status=2)
@@ -1125,6 +1135,9 @@ world.complete
                  arguments=dict(case="smoke",control="2:brace",start=9,end=9,goal="won")))
         reply=json.loads(self.run_cli("mcp",stdin=json.dumps(req)+"\n"))
         self.assertEqual(json.loads(reply["result"]["content"][0]["text"])["matches"],[9])
+        req["params"]["arguments"]["min_score"]=10
+        reply=json.loads(self.run_cli("mcp",stdin=json.dumps(req)+"\n"))
+        self.assertEqual(json.loads(reply["result"]["content"][0]["text"])["matches"],[])
         req["params"]["arguments"]["out"]=str(self.game.parent/"outside")
         reply=json.loads(self.run_cli("mcp",stdin=json.dumps(req)+"\n"))
         self.assertTrue(reply["result"]["isError"])

@@ -735,3 +735,9 @@ The player mistook the second wide shot for a loop and tapped Space at 600. The 
 ### Open a new project from another directory
 
 [Starter checks](../decisions/authoring-mvp.md#find-a-working-starter) passed on Linux for a relocated launcher, an unavailable engine, and both mountain games. A bare demo selects `hoist` in Night Service and `duo` in Night Crossing. A repeat of the full Night Service packaging run on the earlier starter with updated guides stopped on a 250.063 ms counterweights call at local tick 256. The guard was 250 ms. The cause remains unconfirmed. Keep the previously verified archives until a fresh candidate passes.
+
+### Save the first lamp without changing any other control
+
+The fifth keyboard player started leaning left at input 4,648. Eleven trials at six-tick intervals from 4,588 through 4,648 all won. Six scored 460. [Filtering for a minimum of 460](../decisions/0118-trials.md#find-a-score-within-a-timing-window) on every tick from 4,618 through 4,624 returned 4,618, 4,619 and 4,620. Starting at 4,621 left the score at 360. This tests that one recorded crossing and a 60-tick substitution, with the original input restored afterward.
+
+The 4,620 trial advanced the start of the passenger's left hold by 28 ticks. Its first changed state was 4,621. Importing it as a new recording reproduced all 7,395 states and the 460 score. The three focused tests passed for a single action, coordinated changes and trial import. The CLI and project MCP accepted the same threshold.

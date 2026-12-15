@@ -9,12 +9,12 @@ import tempfile
 from . import evidence
 from .index import lines
 from .probe import observed
-from .project import ENGINE, Project, copy_source, destination, digest, inventory, require, write_json
+from .project import Project, copy_source, destination, digest, inventory, require, write_json
 from .trace import fingerprint
 
 
 def sweep(game, case, control, start=None, end=None, step=1, duration=1, value=1,
-          goal=None, jobs=2, out=None, then_value=None, then_duration=None):
+          goal=None, jobs=2, out=None, then_value=None, then_duration=None, min_score=None):
     spec = game.cases[case]
     controls=control.split(",")
     require(1<=len(controls)<=8 and len(set(controls))==len(controls)
@@ -31,17 +31,23 @@ def sweep(game, case, control, start=None, end=None, step=1, duration=1, value=1
     require(start is not None and end is not None and 0<=start<=end and
             duration>=1 and end+span<=spec["ticks"],"Choose a start, end and duration inside the take")
     require(step>=1 and 1<=jobs<=4 and -(2**31)<=value<2**31,"Invalid step, jobs or control value")
+    require(min_score is None or type(min_score) is int,"Use an integer score threshold")
+
+    def meets(result):
+        ok = result["result"]==goal if goal is not None else result["passed"]
+        return ok and (min_score is None or result["score"] is not None and result["score"]>=min_score)
+
     times = range(start,end+1,step)
     require(len(times)<=32,"At most 32 trials. Shorten the range or increase step.")
     require(goal is None or re.fullmatch(r"[a-z0-9_]+",goal),"Choose a result name")
     if out is not None:
         require(not out.resolve().is_relative_to(game.root),"Export outside this game")
-    binary, files = digest(ENGINE), inventory(game.root)
+    binary, files = digest(game.engine), inventory(game.root)
     with (destination(out) if out is not None else nullcontext()) as exported, tempfile.TemporaryDirectory() as work:
         tmp = Path(work)
         copy_source(game.root,tmp/"game")
         require(inventory(tmp/"game")==files,"Source changed before sweep")
-        reference = Project(tmp/"game")
+        reference = Project(tmp/"game",engine=game.engine)
         original, states, _ = evidence.replay(reference,case,tmp)
         rows = observed(tmp/"trace")
         def run(tick):
@@ -77,7 +83,7 @@ def sweep(game, case, control, start=None, end=None, step=1, duration=1, value=1
                     for name in changed:
                         counts[name]+=1
             require(first is None or (edits and first>edits[0]),"State changed before the first changed sample")
-            matched = result["result"]==goal if goal is not None else result["passed"]
+            matched = meets(result)
             record = dict(start=tick,changed_samples=len(edits),changed_by_control=counts,first=first,matched=matched,
                           first_input=edits[0] if edits else None,
                           input_sha256=digest(take),states_sha256=digest(folder/"states"),result=result)
@@ -87,13 +93,15 @@ def sweep(game, case, control, start=None, end=None, step=1, duration=1, value=1
             return record
         with ThreadPoolExecutor(max_workers=jobs) as pool:
             trials=list(pool.map(run,times))
-        require(inventory(game.root)==inventory(reference.root)==files and digest(ENGINE)==binary,
+        require(inventory(game.root)==inventory(reference.root)==files and digest(game.engine)==binary,
                 "Source or engine changed during sweep")
         result=dict(case=case,source=fingerprint(files),engine=binary,input_sha256=files[spec["inputs"]],
                     control=control,original=original,goal=goal,start=start,end=end,step=step,
                     duration=duration,value=value,jobs=jobs,trials=trials,
                     matches=[t["start"] for t in trials if t["matched"]],
-                    original_matched=original["result"]==goal if goal is not None else original["passed"])
+                    original_matched=meets(original))
+        if min_score is not None:
+            result["min_score"]=min_score
         if then_value is not None:
             result.update(then_value=then_value,then_duration=then_duration)
         if exported:
@@ -130,11 +138,12 @@ def import_trial(game, recording, out, case, at):
         # Regenerate an isolated trial to check the substitution even when
         # an unrelated action has no effect on the simulation hash.
         tmp=Path(work)
-        options={k:report[k] for k in ("duration","value","goal","then_value","then_duration") if k in report}
+        options={k:report[k] for k in ("duration","value","goal","then_value","then_duration","min_score") if k in report}
         proof=sweep(game,parent,report["control"],start=at,end=at,jobs=1,out=tmp/"proof",**options)
         fresh=proof["trials"][0]
         require(proof["source"]==report["source"] and fresh["input_sha256"]==row["input_sha256"]
                 and fresh["result"]["result"]==row["result"]["result"] and
+                fresh["result"]["score"]==row["result"]["score"] and fresh["matched"]==row["matched"] and
                 fresh["result"]["hash"]==row["result"]["hash"],"Trial failed to reproduce")
         states=fresh["states_sha256"]
         require(row.get("states_sha256",states)==states,"Trial state hashes changed")
@@ -152,7 +161,7 @@ def import_trial(game, recording, out, case, at):
         added.update(inputs=relative,expect=fresh["result"]["result"])
         data["cases"][case]=added
         write_json(dest/"auteur.json",data)
-        candidate=Project(dest)
+        candidate=Project(dest,engine=game.engine)
         result,hashes,_=evidence.replay(candidate,case,tmp)
         require(result["passed"] and digest(tmp/"states")==states and
                 result["score"]==fresh["result"]["score"],"New case failed to reproduce the trial")
@@ -162,5 +171,7 @@ def import_trial(game, recording, out, case, at):
         receipt=dict(case=case,parent=parent,start=at,engine=engine,source=report["source"],
                      inputs=row["input_sha256"],states=len(hashes),states_sha256=states,
                      matched=fresh["matched"],goal=report.get("goal"),result=result,passed=True)
+        if "min_score" in proof:
+            receipt["min_score"]=proof["min_score"]
         write_json(dest/".auteur"/"trial.json",receipt)
     return dict(**receipt,project=str(out.absolute()))
