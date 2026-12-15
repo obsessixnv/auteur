@@ -4,14 +4,14 @@
 
 | Test | Original | Candidate |
 | --- | ---: | ---: |
-| [161 starts](../night-5/round-4/sprint/README.md) | 109 | 155 |
+| [161 starts](../night-5/round-4/sprint/README.md) | 109 | 157 |
 | 20 additional interruptions | 11 | 20 |
 | 94633, worst scored stance | 50.452 mm | 25.934 mm |
 | 94633, through tick 690 | Fell at 620 | Upright, 16.30 mm rest drift |
 
-Compared with the `origin` rows in [measurements.tsv](../night-5/round-4/sprint/measurements.tsv), 48 starts recover and two regress (81247 and 72068). The other misses are 82038, 82049, 72063 and the held turn 94630. The 20 additional inputs are disjoint from the 161. They were used for validation across multiple experiments. Fresh blind validation requires new recordings.
+Compared with the `origin` rows in [measurements.tsv](../night-5/round-4/sprint/measurements.tsv), 48 starts recover and no previously passing input fails. The remaining misses are 82038, 82049, 72063 and the held turn 94630. The 20 additional inputs are disjoint from the 161. They were used for validation across multiple experiments. Fresh blind validation requires new recordings.
 
-The patch builds on [sprint-3](../night-5/merge/first/sprint-3.diff). It eases ankle and knee compensation as a moving shoe unloads, brakes the body during the final transfer, then filters horizontal centre-of-mass velocity. A bounded integral of the residual velocity adjusts leg motor targets during double support. Starting a new step clears the correction.
+The patch builds on [sprint-3](../night-5/merge/first/sprint-3.diff). It eases ankle and knee compensation as a moving shoe unloads, brakes the body during the final transfer, then filters horizontal centre-of-mass velocity. A bounded integral of the residual velocity adjusts leg motor targets during double support. Starting a new step clears the correction. When forward input resumes, the controller scales recovery by how much the committed step has shortened. That restores grip on two brief interruptions, 81247 and 72068.
 
 **Longer observation still matters.** The skid judge measures the lowest shoe material over each stance intersecting ticks 144 through 312, with a 50 mm limit. In 94633 the stance starting at 406 travels 51.177 mm. Over 30 seconds from the start of scored rest, body drift stays within 21.144 mm but the left shoe centre moves 73.84 mm. Resting posture and grip need separate checks.
 
