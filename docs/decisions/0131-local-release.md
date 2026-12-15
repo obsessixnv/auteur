@@ -9,3 +9,5 @@ A local export should never reuse an output folder. During a manual packaging ru
 The release appears in a new directory only after all selected checks pass and the engine, editable source and archive hashes still match. A failed gameplay expectation returns the case report without a release. Never update an earlier release in place. Use `build` separately to inspect a failing game.
 
 The report covers the native target on the build machine. Playback, accessibility, device support, visual and audio quality, other operating systems and redistribution rights need separate review. This operation never signs, uploads or publishes anything.
+
+Some tools extract every member without execute permission. Restore that bit on the editable ZIP's root game script only if its bytes match the installed launcher. A custom script without execute permission needs inspection before export. The source tree remains untouched.

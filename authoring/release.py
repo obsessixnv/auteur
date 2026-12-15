@@ -6,7 +6,7 @@ import tempfile
 import zipfile
 
 from . import delivery
-from .project import Project, destination, digest, inventory, require, write_json
+from .project import ROOT, Project, destination, digest, inventory, require, write_json
 from .trace import fingerprint
 
 
@@ -24,7 +24,13 @@ def pack(root, files, archive, unpacked):
             require(stat.S_ISREG(mode) and not path.is_symlink(),"Source changed while packing")
             entry = zipfile.ZipInfo(f"{unpacked.name}/{name}")
             entry.create_system = 3
-            entry.external_attr = (stat.S_IFREG | (0o755 if mode & 0o111 else 0o644)) << 16
+            executable = bool(mode & 0o111)
+            if unpacked.name=="source" and name=="game" and not executable:
+                # Some extractors drop the execute bits. Restore only our own launcher.
+                require(files[name]==digest(ROOT/"authoring/game"),
+                        "Inspect your custom game launcher and grant execute permission before release")
+                executable = True
+            entry.external_attr = (stat.S_IFREG | (0o755 if executable else 0o644)) << 16
             entry.compress_type = zipfile.ZIP_DEFLATED
             entry.file_size = path.stat().st_size
             with path.open("rb") as src, z.open(entry,"w") as dest:

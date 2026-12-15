@@ -533,3 +533,7 @@ On engine `ea32baf92c57`, the full Rust release suite reported 498 passes and tw
 ### First playable edit
 
 A creator trial found the empty project's initial instructions too sparse to show how the files work together. New empty projects now include the optional [Stop on mint walkthrough](../../authoring/FIRST.md) in PLAY.md. The test ran the shell blocks in sequence, preserved the no-input smoke check, lost with the early tap and won with the center tap. A separate pointer trial also won at picture 181. Pictures 120 and 190 showed the ball and verdict under Xvfb. The starter scene still contains no bodies.
+
+### Extract a release twice
+
+An independent Switchback run checked 3,602 states and a fresh Linux launch with an empty PATH. After unpacking source.zip and changing file timestamps, a second release reproduced both ZIPs, the report and checksums byte for byte. The win-only run resumed for 1,553 states and listed the omitted cases. A third trial exposed a missing execute bit on an extracted launcher. The exporter now restores only a recognized launcher in the archive and rejects a non-executable custom one. All five release tests passed again.

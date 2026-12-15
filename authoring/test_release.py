@@ -28,8 +28,11 @@ class Release(unittest.TestCase):
             folder.mkdir()
             return pack(self.root,files,folder/"source.zip",folder/"source")
         first = snapshot("first")
+        (self.root/"game").chmod(0o644)
         os.utime(self.root/"PLAY.md",(0,0))
         self.assertEqual(snapshot("second"),first)
+        self.assertTrue((self.root.parent/"second/source/game").stat().st_mode & 0o111)
+        self.assertFalse((self.root/"game").stat().st_mode & 0o111)
         (self.root/"PLAY.md").write_text("Changed")
         with self.assertRaisesRegex(ValueError,"changed"):
             snapshot("third")
@@ -93,6 +96,11 @@ class Release(unittest.TestCase):
             release(game,self.root/"out")
         with self.assertRaisesRegex(ValueError,"No cases"):
             release(game,self.out,cases="missing")
+        launcher = self.root/"game"
+        launcher.write_text("custom")
+        launcher.chmod(0o644)
+        with self.assertRaisesRegex(ValueError,"custom game launcher"):
+            release(game,self.out)
         (self.root/".env").write_text("local")
         with self.assertRaisesRegex(ValueError,"hidden"):
             release(game,self.out)
