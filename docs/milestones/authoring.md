@@ -529,3 +529,7 @@ Eleven tests cover the original importer, whole seats and clip boundaries. The b
 Clocktower's award build `f55a03c5fc1c` passed eight full campaigns with 31,521 states and 26,890 resume comparisons. Two preparation errors interrupted the manual verification. The live CLI changed during the first run, and the isolated copy needed its TypeScript parser and declarations to check handover. The same source and packages passed after supplying the pinned tools. Both normal and fresh standalone launches reached hash `b2c3d7afa6ebd0d0` at tick 28 with an empty PATH under Xvfb.
 
 On engine `ea32baf92c57`, the full Rust release suite reported 498 passes and two window failures during a GPU device loss. One passing pointer test logged a graphics skip. After memory freed up, both unchanged test binaries passed all four cases, then a targeted Cargo run passed all four again without skips. The full suite was not green in one run. The separate spread test agreed on all 17 scenarios in 34 processes.
+
+### First playable edit
+
+A creator trial found the empty project's initial instructions too sparse to show how the files work together. New empty projects now include the optional [Stop on mint walkthrough](../../authoring/FIRST.md) in PLAY.md. The test ran the shell blocks in sequence, preserved the no-input smoke check, lost with the early tap and won with the center tap. A separate pointer trial also won at picture 181. Pictures 120 and 190 showed the ball and verdict under Xvfb. The starter scene still contains no bodies.

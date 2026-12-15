@@ -43,7 +43,9 @@ def empty(dest):
     (dest/"PLAY.md").write_text(
         "# Untitled\n\nStart with scene.world and rules/main.ts. View 1 looks at the origin. "
         "Add bodies, controls and a goal. Run `./game check` to simulate one second. "
-        "Before shipping, replace the smoke test with real paths and expected results.\n")
+        "Before shipping, replace the smoke test with real paths and expected results.\n\n"
+        "Optional walkthrough · [Stop on mint](#stop-on-mint)\n\n"
+        + (ROOT/"authoring/FIRST.md").read_text())
     return "Untitled", {}, {"smoke":case("smoke",60,"unfinished")}
 
 
