@@ -61,6 +61,10 @@ jobs:
       - name: Verify author archive paths and replay the recorded bell course
         run: python3 -B docs/milestones/night-4-fanfare/test_build.py -v
       - run: cargo test --locked -- --nocapture
+        # Helm runs its own workers independently of RUST_TEST_THREADS.
+        # Keep every seed and the 250 ms rule deadline on shared macOS hosts.
+        env:
+          AUTEUR_HELM_JOBS: ${{ runner.os == 'macOS' && '1' || '2' }}
       # The Windows build job runs the same second rendering check.
       - name: Rendering
         if: runner.os != 'Windows'
