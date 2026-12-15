@@ -13,3 +13,9 @@ The [project tool](../../authoring/AGENT.md#listen-to-one-sound-in-context) chec
 Return numbers by default. A caller can explicitly request one WAV for a short segment. A developer can keep WAVs and a self-contained HTML comparison locally. This command never contacts a provider. The attached MCP client may transmit what it receives.
 
 Run `cargo test --release -p cli --test audio_mix` and `python3 -B -m unittest -v authoring.test_soundcheck`. The separate `authoring.test_media` suite compares against two real film soundtracks and needs a working graphics environment and FFmpeg.
+
+## Find a change at a cut
+
+A large change between adjacent samples can hide inside a quiet interval. Search each channel separately for the largest absolute step and for the largest step at the start of a picture. Report the first tied occurrence, its signed values and the position of the later sample. Ignore the first sample in the selection because its predecessor is unknown. A single picture has no internal picture boundary. A silent channel has no nonzero step.
+
+Use the nearest-rank 99th percentile of other absolute changes within 50 ms on either side as local context. Clip the comparison window at the ends of the selection. A short selection may leave very few neighbours. Return the comparison count. Preserve deliberate percussion and sudden attacks for listening review.

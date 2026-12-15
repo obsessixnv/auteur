@@ -37,8 +37,34 @@ def levels(samples):
     return dict(peak=peak,rms=rms)
 
 
-def measure(path, samples):
-    return dict(**levels(samples),rails=samples.count(32767)+samples.count(-32768),sha256=digest(path))
+def step_at(channel, start, i):
+    """Report the later frame of a same-channel step, in absolute stereo frames."""
+    # Compare against nearby steps within 50 ms either side, excluding this
+    # pair. A strong attack can be deliberate. No audibility test is implied.
+    require(0<i<len(channel),"A step needs two successive frames")
+    radius = RATE//20
+    nearby = sorted(abs(channel[j]-channel[j-1])
+                    for j in range(max(1,i-radius),min(len(channel),i+radius+1)) if j!=i)
+    frame = start*BLOCK+i
+    return dict(frame=frame,picture=frame//BLOCK,before=channel[i-1],after=channel[i],
+                magnitude=abs(channel[i]-channel[i-1]),nearby_count=len(nearby),
+                nearby_p99=nearby[(99*len(nearby)-1)//100] if nearby else None)
+
+
+def steps(samples, start):
+    """Strongest adjacent steps in L,R order. Never assume a sample before the selection."""
+    def strongest(channel, stride):
+        i = max(range(stride,len(channel),stride),key=lambda j:abs(channel[j]-channel[j-1]),
+                default=None)
+        return step_at(channel,start,i) if i is not None and channel[i]!=channel[i-1] else None
+    channels = samples[0::2],samples[1::2]
+    return dict(largest=[strongest(c,1) for c in channels],
+                picture_boundary=[strongest(c,BLOCK) for c in channels])
+
+
+def measure(path, samples, start=0):
+    return dict(**levels(samples),rails=samples.count(32767)+samples.count(-32768),
+                sha256=digest(path),steps=steps(samples,start))
 
 
 def difference(full, without, start):
@@ -95,8 +121,8 @@ def soundcheck(project,case,start,end,sound=None,baseline=None,out=None,track=No
         muted = pcm(muted_path,count) if sound is not None else None
         report = dict(case=case,baseline=baseline,stamp=info["stamp"],sound=sound,start=start,end=end,
                       rate=RATE,frames=count,verified_states=end-start+1,previous_onset=last,events=events,
-                      event_count=total,truncated=total>len(events),full=measure(full_path,full),
-                      without=measure(muted_path,muted) if muted is not None else None,
+                      event_count=total,truncated=total>len(events),full=measure(full_path,full,start),
+                      without=measure(muted_path,muted,start) if muted is not None else None,
                       difference=difference(full,muted,start) if muted is not None else None)
         report.update(observations.context(game,game.cases[case],info["stamp"],[],stream,
                                            mix=(start,end,report["full"]["sha256"])))

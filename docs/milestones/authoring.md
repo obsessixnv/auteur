@@ -709,3 +709,7 @@ The [35-second trailer](../../games/clocktower/README.md#cut-a-night-service-tra
 ### Start the campaign in one command
 
 The [eight starter choices](../../START.md#create-another-game) include five new public shortcuts. Slipstream, Fogline, Comet Café and Night Crossing generated 8, 8, 7 and 10 cases respectively. The Night Service produced 50 cases across six stages in a new directory containing a space. The first generation matched the staged build on all 698 files except the separate agent guide, which came from the current checkout. The new [player guide](../../games/clocktower/NIGHT.md) replaces the inherited directions that still sent riders straight to the tower. The public starter test passed in 57.55 seconds under load, including the refusal to replace an existing project. On the earlier camera revision `1dfc67e`, all 114 headless authoring workflows passed.
+
+### Locate an abrupt change in the soundtrack
+
+[Soundcheck](../decisions/0128-soundcheck.md#find-a-change-at-a-cut) found steps of 1,474 and 2,101 PCM units in the left and right channels at picture 3,999 of the Night Service hoist run. At 6,619 they were 512 and 1,845. To inspect just the second boundary, run `./game soundcheck --case hoist --start 6618 --end 6619`. Its right channel went from 1,527 to −318 at absolute frame 5,295,200. Among the 1,598 other right-channel steps in those two pictures, the 99th percentile was 483. Seven tests passed, including CLI and MCP checks. Audibility and any change to the score remain open.

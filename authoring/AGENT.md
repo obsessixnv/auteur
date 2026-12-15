@@ -347,6 +347,8 @@ Run `./game soundcheck --case east --start 165 --end 524 --sound gong --out ../w
 
 Choose 1–600 pictures inclusive. Picture zero is valid. The difference counts stereo frames at 48 kHz, with 800 frames per picture. An earlier cue may still be playing even if this interval has no new onsets. The tool lists the first 64 onsets, measures the whole interval and checks the selected states. Follow up with `requests` for rule commands or `trace` for the event history. Only listening can settle whether the warning is clear.
 
+To locate an abrupt change, inspect `full.steps` and, when requested, `without.steps`. In left, right order, `largest` gives the strongest change between consecutive samples of each channel and `picture_boundary` restricts the search to changes between pictures. Both samples must be inside the selection. To measure a specific boundary such as the start of picture 208, select `--start 207 --end 208`. The later sample supplies the absolute stereo `frame` and `picture`. Ties choose the first change. Null means no nonzero change of that kind. Compare `magnitude` with `nearby_p99`, the 99th percentile of absolute changes in that channel up to 50 ms either side, excluding this change and clipped to the selected interval. `nearby_count` gives the number compared. An intentional attack can also stand out. Listen before treating it as a defect.
+
 Project MCP returns the same JSON. If the client accepts audio and you need to hear it, select at most 300 pictures and pass `track` as `full` or `without` to receive one additional WAV audio block. Leave it out to keep the reply small. The CLI includes that block as `audio` in JSON when you request `--track`.
 
 ## See selected replay pictures

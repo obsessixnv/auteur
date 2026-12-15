@@ -9,7 +9,43 @@ import unittest
 
 from .cli import project_call
 from .project import ROOT, Project, create, read, save
-from .soundcheck import BLOCK, difference, pcm, soundcheck
+from .soundcheck import BLOCK, difference, pcm, soundcheck, steps
+
+
+class Steps(unittest.TestCase):
+    def test_silence_and_short_selection(self):
+        no_steps = dict(largest=[None,None],picture_boundary=[None,None])
+        self.assertEqual(steps([15,-7]*BLOCK,12),no_steps)
+        self.assertEqual(steps([0,0]*(2*BLOCK),0),no_steps)
+        result = steps([7,3,7,-4],2)
+        self.assertIsNone(result["largest"][0])
+        self.assertEqual(result["largest"][1],dict(frame=2*BLOCK+1,picture=2,
+                         before=3,after=-4,magnitude=7,nearby_count=0,nearby_p99=None))
+        self.assertEqual(result["picture_boundary"],[None,None])
+
+    def test_local_reference_excludes_the_jump(self):
+        # A step should not set its own local reference, even in a short clip.
+        edge = steps([7,0,9,0,109,0,112,0],77)["largest"][0]
+        self.assertEqual((edge["nearby_count"],edge["nearby_p99"]),(2,3))
+        samples = [v for i in range(10*BLOCK) for v in (i+100*(i>=4*BLOCK),0)]
+        edge = steps(samples,1)["picture_boundary"][0]
+        self.assertEqual((edge["frame"],edge["magnitude"]),(5*BLOCK,101))
+        self.assertEqual((edge["nearby_count"],edge["nearby_p99"]),(6*BLOCK,1))
+
+    def test_boundary_and_isolated_attack(self):
+        samples = [0,0]*(7*BLOCK)
+        i = 3*BLOCK
+        samples[2*i:2*i+2] = [-32768,17]
+        samples[2*i+2] = 32767
+        result = steps(samples,41)
+        left,right = result["largest"]
+        self.assertEqual((left["frame"],left["magnitude"]),(44*BLOCK+1,65535))
+        # Equal rising and falling magnitudes choose the earlier frame.
+        self.assertEqual((right["frame"],right["nearby_p99"]),(44*BLOCK,0))
+        left,right = result["picture_boundary"]
+        self.assertEqual(left,dict(frame=44*BLOCK,picture=44,before=0,after=-32768,
+                         magnitude=32768,nearby_count=6*BLOCK-1,nearby_p99=0))
+        self.assertEqual(right["magnitude"],17)
 
 
 class Listening(unittest.TestCase):
@@ -33,6 +69,8 @@ class Listening(unittest.TestCase):
         self.assertEqual(result["difference"]["first_picture"],208)
         self.assertGreater(result["difference"]["changed_frames"],0)
         self.assertEqual(result["without"]["peak"],[0,0])
+        self.assertEqual(result["without"]["steps"]["largest"],[None,None])
+        self.assertEqual(result["full"]["steps"],steps(pcm(out/"full.wav",41*BLOCK),188))
         request = dict(case="win",start=188,end=228,sound="bell")
         for track in ("full","without"):
             info,audio = project_call(self.game.root,"soundcheck",dict(request,track=track))
