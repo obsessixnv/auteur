@@ -128,11 +128,15 @@ def page(folder, title, result, earlier, later, images, a, b):
     (folder/"index.html").write_text(template.replace("__REVIEW_DATA__",payload.replace("<","\\u003c")))
 
 
-def read_notes(game, path):
+def read_notes(game, path, *, against=None):
     """Match exported comments to source revisions and both recorded states."""
     from .project import read
     from .trace import recorded
     data = read(path)
+    if against is not None:
+        require(isinstance(data,dict) and data.get("kind")=="layout","--against requires a layout note")
+        from .note_revision import compare_note
+        return compare_note(game,data,against)
     if isinstance(data,dict) and data.get("kind")=="layout":
         from .layout import read_note
         return read_note(game,data)

@@ -356,3 +356,15 @@ To test whether a counter covers a moving target, use `./game layout --case perf
 Open `../brake-screen/index.html` between the commands. Click a control or use the arrow keys. Click again to cycle through overlapping controls. The inspector shows the issuing rule and file range when available. Write a comment and save the JSON where the second command can find it. The CLI checks the source, engine, recording, selected control, point and state. It ignores suggested commands from the file. It reports `image_verified: false` because reading a comment does not redraw the picture.
 
 The screenshot can contain visible player text. Review it before sharing. The note omits the screenshot. The CLI can write a local page, while project MCP returns structured data without writing an output folder.
+
+### Follow the same comment after an edit
+
+Save the original project with `./game save opening` before editing the game. Keep the downloaded layout note, the engine and the original recording. After an edit, run the following command with the actual filename.
+
+```sh
+./game notes ../layout-2208.json --against opening
+```
+
+The command verifies the note against the saved source, then inspects the same picture on the current game. The case definition, input log and required checks must still match. Compare `revision.changed_fields`, `current_control`, the original and revised controls at the chosen pixel, and `other_captions`. A renamed ID is missing even if the new button occupies the old rectangle. A change of level, control type or player is reported separately. A matching ID can still serve a different purpose. Check the issuing rule before drawing conclusions.
+
+To prevent a recurrence, add an [extension check](../docs/extension-tools.md#interface-checks) for clipping, overlapping controls or coverage of a body center. To check a visual change, render both revisions again. The old note records a comment on the earlier version. Only a new playtest can show how a player reacts to the change.

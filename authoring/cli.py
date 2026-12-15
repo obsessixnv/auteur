@@ -352,7 +352,9 @@ def parser():
     hand.add_argument("--size",default="1280x720")
     hand.add_argument("--for",dest="duration",type=int)
     hand.add_argument("--audio",choices=["off","on"])
-    command("notes","Verify exported review notes against both replays").add_argument("file",type=Path)
+    notes = command("notes","Verify exported review notes against recorded states")
+    notes.add_argument("file",type=Path)
+    notes.add_argument("--against",help="Verify a layout note on this saved version and follow its control on the current replay")
     takes = command("review-takes","Render a comparison of two recordings on the current game")
     takes.add_argument("case")
     takes.add_argument("other_case")
@@ -490,7 +492,7 @@ def execute(args):
         print(json.dumps(report,indent=2))
         return
     if action=="notes":
-        print(json.dumps(read_notes(game,args.file),indent=2))
+        print(json.dumps(read_notes(game,args.file,against=args.against),indent=2))
         return
     if action=="build":
         build(game,args.out,args.size)
