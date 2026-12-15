@@ -98,6 +98,8 @@ Use `{"event":"control:hint","min":1}` to require the hint to appear, and `{"eve
 
 ## Balance panels
 
+Select a setting to see the required checks for each case. A cell marked **Check failed** can still show a win. Expand the tool name to see the reason, observed values and bounds. Picture numbers identify measured events or selected values. For `on_increase` the listed pictures are missed events. The page marks rounded measurements with ≈. Hover for the original value or use `tune` for JSON.
+
 An extension can add a `parameters` map alongside its tools. For example, Moonwell's deck extension declares a card's strength.
 
 ```json

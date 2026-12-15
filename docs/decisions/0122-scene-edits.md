@@ -17,3 +17,7 @@ The dialogue editor can change referenced display strings in one declared bank. 
 ## Two scene edits from one starting point
 
 Provisional, chosen unattended. Different fields can be edited in sequence. A source change while the native validator runs invalidates the candidate, even if the other writer chose a different field. Preserve both undo records and request a retry. If another writer already holds the publication lock, explain the contention without removing its lock. Explicit retry revalidates the proposed field against the latest source.
+
+## Explain a failed tuning trial
+
+Provisional, chosen unattended. A change can preserve the ending and points but fail a requirement attached to the case. Show that difference in the grid and open the failed tool in the selected row. Include the author's reason, bounds, counts, event misses and example pictures from the same replay. Keep the underlying measurements in the JSON at full precision. A rounded readout has an approximation sign. Keep export separate from applying a change. Experiments may intentionally fail.

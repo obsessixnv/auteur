@@ -469,3 +469,7 @@ A new CLI test covered muted play, the default local save, a complete muted demo
 A tenth Claude session took over the visitor run at 2,490. The player reached the tower and scored 157. Importing the keyboard take reproduced all 4,007 states. The player correctly explained three misses but could not tell how the 160 available points were earned. The review opened and played at six Chromium widths. This exercise used paused picture-by-picture play.
 
 The revised Clocktower hints show the gross award on the last screen. The native cue test passed. The two-player and handover cases retained scores 160 and 158. At picture 3,888 the game showed 100 for delivery, 60 for six calls and two missed points together. The required handover tool checked the new row and caption sizes. The previously packaged Clocktower-Score build predates this extra row.
+
+### A win can still miss a target
+
+With Night Crossing's first illustrated route the two-player run kept 300 points at wind 5 instead of 4.25. Its peak tilt increased from 7.039° to 11.250°, outside the 9° target. The tuning panel now names the failing check and picture even when the outcome and points match. Fifteen real replays covered five settings and three cases. Chromium checks at six widths verified the failed row, its explanation, exported patch and reset. Two native tests passed, including a separate example with identical 100-point wins and a reason containing markup.

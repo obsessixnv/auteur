@@ -1192,6 +1192,36 @@ world.complete
         (self.game/"takes/smoke.log").write_text("2 1 +eat\n")
         self.run_cli("align",*options,"--baseline","early",status=2)
 
+    def test_panel_detects_a_win_outside_the_required_limits(self):
+        self.game=self.game.parent/"gust"
+        self.run_cli("new","--template","empty")
+        self.run_cli("extend","weather")
+        world=self.game/"scene.world"
+        world.write_text(world.read_text().replace("world.complete","value.wind 1\nworld.complete"))
+        (self.game/"rules/main.ts").write_text('rule("test",w=>{if(w.tick===4)w.report("won",100);});')
+        cfg=read(self.game/"auteur.json")
+        reason="Watch gusts </script> before delivery"
+        cfg["cases"]["smoke"].update(expect="won",checks={"weather.safe":reason})
+        write_json(self.game/"auteur.json",cfg)
+        meta=self.game/"extensions/weather/extension.json"
+        setting=dict(label="Wind",stage="scene",value="wind",options=[1,2],cases=["smoke"])
+        check=dict(description="Check the wind",case="smoke",
+                   checks=[dict(value="wind",reduce="max",max=1)])
+        write_json(meta,dict(read(meta),parameters=dict(gust=setting),tools=dict(safe=check)))
+        page=self.game.parent/"wind.html"
+        self.run_cli("panel","weather.gust",page)
+        payload=page.read_text().split('id="data">',1)[1].split('</script>',1)[0]
+        self.assertNotIn("<",payload)
+        rows=json.loads(payload)["rows"]
+        self.assertEqual([row["passed"] for row in rows],[True,False])
+        for row in rows:
+            case,=row["checks"]
+            self.assertEqual((case["result"],case["score"]),("won",100))
+            report,=case["required"]
+            self.assertEqual(report["reason"],reason)
+            self.assertEqual(report["checks"][0]["observed"],row["option"])
+            self.assertEqual(report["passed"],row["passed"])
+
     def test_balance_panel(self):
         from .project import inventory
         folder=self.game.parent

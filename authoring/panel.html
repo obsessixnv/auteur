@@ -45,6 +45,11 @@ pre{background:var(--bg);padding:13px;border-radius:7px;white-space:pre-wrap;ove
 code{overflow-wrap:anywhere}
 details{padding-top:12px}
 summary{cursor:pointer}
+#checks details{padding:7px 0;overflow-wrap:anywhere}
+#checks li{font-size:13px;margin:6px 0}
+#checks ul{padding-left:16px}
+#checks small{display:block;color:var(--muted)}
+td.miss span:last-child{color:inherit}
 @media(max-width:850px){main{grid-template-columns:100%}aside,section{padding:14px}}
 @media(max-width:500px){.desktop{display:none}th{min-width:56px}th button{padding:5px 3px}td{padding:7px 3px}}
 </style>
@@ -92,11 +97,50 @@ const elements=rows.map(row=>{
     const cell=node("td","",tr);
     if(!entry.passed) cell.className="miss";
     node("b",entry.score??"—",cell);node("span",entry.result,cell);
-    cell.title=entry.passed?"Expected result":"Expectation missed";
+    const failures=(entry.required??[]).filter(tool=>!tool.passed);
+    if(failures.length)node("span","Check failed",cell);
+    cell.title=entry.passed?"Expected result":failures.map(t=>t.tool).join(", ")||"Expectation missed";
   }
   tr.onclick=()=>select(row);
   return {row,tr,button};
 });
+function quantity(x){
+  if(x==null)return "unavailable";
+  const rounded=Number(x.toPrecision(6));
+  return x===rounded?String(x):"≈"+rounded;
+}
+function measurements(entry,block){
+  for(const tool of entry.required??[]){
+    const list=node("details","",block);
+    list.open=!tool.passed;
+    const failed=tool.checks.filter(row=>!row.passed);
+    const text=failed.length?failed.length+" failed":tool.checks.length+" passed";
+    node("summary",tool.tool+" · "+text,list).className=tool.passed?"good":"bad";
+    node("p",tool.reason,list).className="dim";
+    const misses=node("ul","",list);
+    const passed=tool.checks.length-failed.length;
+    let rest=misses;
+    if(failed.length&&passed){
+      const drawer=node("details","",list);
+      node("summary",passed+" passed",drawer).className="dim";
+      rest=node("ul","",drawer);
+    }
+    for(const row of [...failed,...tool.checks.filter(row=>row.passed)]){
+      const {check:c,observed,samples,pictures}=row;
+      const label=c.event??(c.value?c.reduce+" "+c.value:"Body "+c.body+" Δ"+c.delta);
+      let value=quantity(observed);
+      if(c.on_increase)value+=" of "+samples+" rises in "+c.on_increase;
+      else {
+        if(c.min!==undefined)value+=" · min "+c.min;
+        if(c.max!==undefined)value+=" · max "+c.max;
+      }
+      const line=node("li",label+" · "+(samples?value:"No samples"),row.passed?rest:misses);
+      if(observed!=null)line.title="Observed "+observed;
+      if(!row.passed)line.className="bad";
+      if(pictures.length)node("small",(c.on_increase?"Missed at ":"Picture ")+pictures.join(", "),line);
+    }
+  }
+}
 function select(row){
   selected=row;
   for(const item of elements){
@@ -111,9 +155,10 @@ function select(row){
     const change=entry.score!==null && original.score!==null?entry.score-original.score:null;
     const desc=row.current?entry.result:original.result+" → "+entry.result;
     node("p",desc+(change===null||row.current?"":"  ·  "+(change>0?"+":"")+change+" points"),block).className=entry.passed?"good":"bad";
+    measurements(entry,block);
     if(entry.missing.length)node("p","Missing "+entry.missing.join(", "),block).className="dim";
     const peaks=Object.entries(entry.peaks).filter(([name,v])=>v!==original.peaks[name]);
-    if(peaks.length)node("p","Peak changes · "+peaks.map(([name,v])=>name+" "+original.peaks[name]+" → "+v).join(" / "),block).className="dim";
+    if(peaks.length)node("p","Peak changes · "+peaks.map(([name,v])=>name+" "+quantity(original.peaks[name])+" → "+quantity(v)).join(" / "),block).className="dim";
   }
   $("diff").textContent=row.current?spec.field+" "+spec.original:"- "+spec.field+" "+row.patch.from+"\n+ "+spec.field+" "+row.patch.to;
   $("export").disabled=row.current;
