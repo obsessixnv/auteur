@@ -65,6 +65,9 @@ class Jump(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,"read-only"):
                 args=[*cmd,"--request","motor:63","--play","--record",record]
                 cli.execute(cli.parser().parse_args(list(map(str,args))))
+            with self.assertRaisesRegex(ValueError,"read-only"):
+                args=[*cmd,"--history","lamps","--play","--record",record]
+                cli.execute(cli.parser().parse_args(list(map(str,args))))
             play(3)
             self.assertEqual(takeover.call_args.args[1:],("smoke","all",1,record,"320x180",None,None))
             self.assertEqual(takeover.call_args.kwargs,dict(hashes=record.with_suffix(".states"),stdout=None))
@@ -92,6 +95,9 @@ class Jump(unittest.TestCase):
         for context in (False,True):
             with self.assertRaisesRegex(ValueError,"Replay differs"):
                 resolve(self.game,self.reel,0,context=context)
+        # The selected last picture still matches. Its earlier frames must also verify.
+        with self.assertRaisesRegex(ValueError,"history at smoke picture 1"):
+            resolve(self.game,self.reel,4,history="lamps")
 
     def test_context_across_exit(self):
         import wave
@@ -158,6 +164,50 @@ rule("quiet", w => {});
         with self.assertRaisesRegex(ValueError,"command"):
             resolve(self.game,self.reel,1,request="set:")
 
+    def test_value_history_through_restart_and_transfer(self):
+        game=self.game.root
+        world=(game/"scene.world").read_text().split("world.complete")[0]
+        (game/"scene.world").write_text(world+"value.stage 0\nvalue.lamps 3\nvalue.retry 0\nvalue.cut 0\nworld.complete\n")
+        (game/"loft.world").write_text(world+"value.stage 1\nvalue.lamps 0\nvalue.bell 1\nworld.complete\n")
+        (game/"game.levels").write_text("levels 1\nlevel scene scene.world\nlevel loft loft.world\n"
+                                        "carry lamps\nexit scene retry scene\nexit scene cut loft\nlevels.complete\n")
+        (game/"takes/smoke.log").write_text("1 1 +retry\n2 1 -retry\n3 1 +up\n4 1 -up\n")
+        (game/"rules/main.ts").write_text("""rule("lift",w=>{
+  if (!w.value("stage")) {
+    if (w.tick===0) w.set("lamps",w.value("lamps")+1);
+    if (w.player(1).pressed("retry")) w.set("retry",1);
+    if (w.player(1).pressed("up")) w.set("cut",1);
+  } else if (w.tick>=49) w.set("lamps",w.value("lamps")+1);
+});
+""")
+        self.make_reel()
+
+        def entry(picture,level,local,before,after):
+            frames={0:[2],1:[0,3],2:[1],60:[4]}.get(picture,[])
+            return dict(picture=picture,level=level,local=local,before=before,after=after,
+                        boundary=local==0,frames=frames)
+
+        # Reel frame 1 is source picture 2. A restart is a new visit even
+        # when both the level and the carried value stay the same.
+        early=resolve(self.game,self.reel,1,history="lamps")["context"]
+        self.assertEqual(early["event"],"exit scene retry scene")
+        self.assertEqual(early["history"],dict(key="lamps",value="4",total=3,truncated=False,entries=[
+            entry(0,"scene",0,None,"3"),entry(1,"scene",1,"3","4"),entry(2,"scene",0,"4","4")]))
+        with self.assertRaisesRegex(ValueError,"Unknown value"):
+            resolve(self.game,self.reel,1,history="bell")
+
+        # Reel frame 4 is source picture 60. The transfer at picture 4 is
+        # outside every shot, but it belongs to the source recording.
+        gone=resolve(self.game,self.reel,4,history="retry")["context"]["history"]
+        self.assertEqual(gone,dict(key="retry",value=None,total=3,truncated=False,entries=[
+            entry(0,"scene",0,None,"0"),entry(2,"scene",0,"0","0"),entry(4,"loft",0,"0",None)]))
+        cmd=[ROOT/"auteur","jump",game,self.reel,"--frame","4","--history","lamps"]
+        final=json.loads(subprocess.check_output(cmd,text=True,timeout=30))["context"]
+        expected=[entry(4,"loft",0,"5","5")]
+        expected.extend(entry(54+i,"loft",50+i,str(5+i),str(6+i)) for i in range(7))
+        self.assertEqual(final["history"],dict(key="lamps",value="12",total=12,truncated=True,entries=expected))
+        self.assertEqual(final["decision"]["tick"],59)
+
     def test_context_late_controls(self):
         (self.game.root/"rules/main.ts").write_text("""rule("grid", w => {
   for (let i=0;i<10;i++) w.button("b"+i,"GO",{x:10,y:10+i*30,width:120,height:24});
@@ -182,8 +232,11 @@ rule("quiet", w => {});
     def test_paired_context(self):
         from .project import save
         from .review import read_notes
+        world=self.game.root/"scene.world"
+        world.write_text(world.read_text().split("world.complete")[0]+"value.visits 0\nworld.complete\n")
         rule=self.game.root/"rules/main.ts"
         rule.write_text("""rule("grid",w=>{
+  if (w.tick===1) w.set("visits",1);
   for(let i=0;i<10;i++)w.button("b"+i,"GO",{x:10,y:10+i*30,width:120,height:24});
 });""")
         (self.game.root/"takes/smoke.log").write_text("58 1 +grab\n59 1 -grab\n")
@@ -192,7 +245,7 @@ rule("quiet", w => {});
         note=dict(format=1,case="smoke",baseline="old",engine=self.report["engine"],
                   input_sha256=digest(self.game.root/"takes/smoke.log"),previous=self.report["source"])
         before=(self.reel/"frames.tsv").read_text().splitlines()[-1].split()[4]
-        rule.write_text(rule.read_text().replace("GO","TURN").replace("x:10","x:410"))
+        rule.write_text(rule.read_text().replace("GO","TURN").replace("x:10","x:410").replace('"visits",1','"visits",2'))
         self.make_reel()
         after=(self.reel/"frames.tsv").read_text().splitlines()[-1].split()[4]
         message=dict(picture=60,before=before,after=after,text="This button moved",
@@ -206,10 +259,12 @@ rule("quiet", w => {});
             calls.append(args[0])
             return run(game,*args,**kwargs)
         with patch.object(Project,"run",count):
-            pinned,plain=read_notes(self.game,path,request="control:b9")["notes"]
+            pinned,plain=read_notes(self.game,path,request="control:b9",history="visits")["notes"]
         self.assertEqual(calls,["run","run"])
         for side in ("before","after"):
             self.assertEqual(pinned["context"][side]["requests"]["matches"],1)
+        self.assertEqual(pinned["context"]["before"]["history"]["value"],"1")
+        self.assertEqual(pinned["context"]["after"]["history"]["value"],"2")
         self.assertNotIn("pinned_controls",plain)
         self.assertTrue(pinned["context"]["before"]["truncated"])
         hit,=pinned["pinned_controls"]["matches"]

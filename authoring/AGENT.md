@@ -143,6 +143,19 @@ Use the zero-based frame number shown by the reel. In the Lantern Run six-shot e
 
 For paired notes, the same filter runs on both sides. Inspect `context.before.requests` and `context.after.requests`. Omit `--reel` for a paired review. Use `requests --case NAME --at PICTURE --query OP:TARGET` for longer lists and a comparison of every state in the replay prefix.
 
+### Follow a value through a cut
+
+A shot can show a reward earned outside the film. In the Lantern Run trailer, pin a note to frame 2159 and save the JSON. Inspect either the frame or the comment.
+
+```sh
+./game jump ../lantern-cut --frame 2159 --history lamps
+./game notes ../feedback.json --reel ../lantern-cut --history lamps
+```
+
+Look at `context.history.entries`. Each entry identifies a change or an initial, restarted or transferred world with that value. `boundary` marks a world entrance. A missing value appears as null. `picture` belongs to the source recording. `frames` lists all appearances of that picture in this reel. An empty list means the edit left it out. At picture 8,625 the count changes from three to four. Inspect that picture in the full recording with `./game requests --case lantern --at 8625 --query set:lamps`.
+
+Choose an exact game value name. The query follows the selected recording from the start to the chosen picture, regardless of shot order. It retains the latest eight observations. Check `total` and `truncated` before drawing conclusions. For a longer list, use `./game trace --case lantern --event value:lamps`. For paired comments, choose a name present on both sides. Each distinct picture on each side requires its own replay. The `--history` option implies context and collects the full prefix trace on disk.
+
 ### Send feedback from the reel
 
 Select a frame and choose **Pin a note**. The draft stays on that frame even if you jump to another shot. **Show pinned frame** returns to the selection. With a retained master you can open the original PNG to check details under the video controls. **Save note** downloads one JSON file. Save it before closing the page and keep it outside the game.

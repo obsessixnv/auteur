@@ -1,4 +1,5 @@
 """Connect a local movie frame to a verified input boundary, without decoding video."""
+from collections import deque
 import csv
 from pathlib import Path
 import tempfile
@@ -9,7 +10,9 @@ from .reel import plan
 from .trace import fingerprint
 
 
-def _frame(path, shots, frame):
+def _frame(path, shots, frame, prefix=None):
+    target=next(s for s in shots if s["offset"]<=frame<s["offset"]+s["pictures"])
+    end=target["start"]+frame-target["offset"]
     with path.open(encoding="utf-8",newline="") as stream:
         rows=csv.reader(stream,delimiter="\t",strict=True)
         require(next(rows,None)==["frame","shot","case","picture","state","png_sha256"],
@@ -18,23 +21,52 @@ def _frame(path, shots, frame):
             for picture in range(shot["start"],shot["end"]+1):
                 n=shot["offset"]+picture-shot["start"]
                 row=checked_row(rows,n,number,shot["case"],picture)
+                if prefix is not None and shot["case"]==target["case"] and picture<=end:
+                    require(prefix.setdefault(picture,row[4])==row[4],"Repeated reel picture has different states")
                 if n==frame:
                     result=dict(frame=n,shot=number,case=shot["case"],picture=picture,state=row[4])
         require(next(rows,None) is None,"Extra rows in reel frame map")
         return result
 
 
-def _context(game, spec, path, log, start, hashes, request):
+def _observations(stream, timeline, start, hashes, history):
+    """Stream the recording in picture order, independent of the order of the cuts."""
+    from .evidence import frames
+    rows=deque(maxlen=2)
+    entries=deque(maxlen=8)
+    total=0
+    value=None
+    for row in frames(stream,timeline,start):
+        i=row["tick"]-start
+        require(i<len(hashes) and hashes[i]==[str(row["tick"]),row["hash"]],
+                "Context trace differs from replay")
+        rows.append(row)
+        if history is None:
+            continue
+        before,value=value,row["values"].get(history)
+        boundary=row["local"]==0
+        if before!=value or (boundary and value is not None):
+            total+=1
+            entries.append(dict(picture=row["tick"],level=row["level"],local=row["local"],
+                                boundary=boundary,before=before,after=value))
+    require(rows and rows[-1]["tick"]-start+1==len(hashes),"Incomplete context trace")
+    if history is not None:
+        require(total,f"Unknown value {history} through picture {rows[-1]['tick']}")
+        return rows,dict(key=history,value=value,total=total,truncated=total>len(entries),
+                         entries=list(entries))
+    return rows,None
+
+
+def _context(game, spec, path, log, start, hashes, request, history):
     """Describe the selected picture separately from the step that led to it."""
-    from .evidence import frames, timeline_cues
+    from .evidence import timeline_cues
     from .index import Index
     from .layout import controls
     from .requests import groups, select_requests
     from .trace import captures
 
     with path.open() as stream:
-        rows=list(frames(stream,timeline_cues(game,spec),start))
-    require([[str(d["tick"]),d["hash"]] for d in rows]==hashes,"Context trace differs from replay")
+        rows,changes=_observations(stream,timeline_cues(game,spec),start,hashes,history)
     current=rows[-1]
     at=current["tick"]
 
@@ -82,12 +114,14 @@ def _context(game, spec, path, log, start, hashes, request):
                     if old!=new:
                         writes.append(dict(rule=rule,key=key,requested=value,before=old,after=new))
             decision["writes"]=writes
-        result.update(decision=decision,scope="Requests precede merging and physics. Targets list controls and sounds. "
-                      "Writes show requests for values that changed within a stage. A match does not establish cause.")
+        result.update(decision=decision,scope="Requests precede merging and physics. Targets cover UI and sound. "
+                      "Writes list requests for changed values within a stage.")
     if request is not None:
         result["requests"]=select_requests(observed,index,request,8)
 
-    truncated=False
+    if changes is not None:
+        result["history"]=changes
+    truncated=bool(changes and changes["truncated"])
     def compact(value):
         nonlocal truncated
         if isinstance(value,dict):
@@ -99,24 +133,27 @@ def _context(game, spec, path, log, start, hashes, request):
             truncated=True
             return value[:127]+"…"
         return value
-    scope=result.pop("scope",None)
     output=compact(result)
-    if scope is not None:
-        output["scope"]=scope
     return dict(output,truncated=truncated or output.get("requests",{}).get("truncated",False)),current
 
 
-def replay_picture(game, key, at, expected, *, context=True, request=None):
+def replay_picture(game, key, at, expected, *, context=True, request=None, history=None, prefix=None):
     """Check one picture and optionally explain its preceding step in the same replay."""
     if request is not None:
         from .requests import check_query
         check_query(request)
         context=True
+    if history is not None:
+        require(isinstance(history,str) and 0<len(history)<=128 and not any(c.isspace() for c in history),
+                "Use one value name for --history")
+        context=True
     spec=game.cases[key]
     stage=spec.get("stage")
     with tempfile.TemporaryDirectory() as work:
         states=Path(work)/"state"
-        start=at-1 if at and context else at
+        start=max(0,at-1) if context else at
+        if history is not None:
+            start=0
         args=["--inputs",game.local(spec["inputs"]),"--from",str(start),"--ticks",str(at-start),"--hashes",states]
         if context:
             trace=Path(work)/"trace"
@@ -129,11 +166,14 @@ def replay_picture(game, key, at, expected, *, context=True, request=None):
         hashes=[s.split() for s in states.read_text().splitlines()]
         require(len(hashes)==at-start+1 and hashes[-1]==[str(at),expected],
                 f"Replay differs at {key} picture {at}")
+        if prefix is not None:
+            for picture,state in prefix.items():
+                require(hashes[picture]==[str(picture),state],f"Reel differs from history at {key} picture {picture}")
         if context:
-            return _context(game,spec,trace,log,start,hashes,request)
+            return _context(game,spec,trace,log,start,hashes,request,history)
 
 
-def resolve(game, folder, frame, *, context=False, request=None):
+def resolve(game, folder, frame, *, context=False, request=None, history=None):
     root=folder.resolve()
     def file(name):
         path=root/name
@@ -170,15 +210,21 @@ def resolve(game, folder, frame, *, context=False, request=None):
             media[name]=stamp(path)
             require(path.stat().st_size==proof["bytes"] and digest(path)==proof["sha256"],
                     f"Reel {name} changed")
-        result=_frame(file("frames.tsv"),expected["shots"],frame)
+        prefix={} if history is not None else None
+        result=_frame(file("frames.tsv"),expected["shots"],frame,prefix)
     except (KeyError,TypeError,csv.Error) as exc:
         raise ValueError(f"Invalid reel report or frame map: {exc}") from exc
 
     key,at=result["case"],result["picture"]
     spec=game.cases[key]
-    detail=replay_picture(game,key,at,result["state"],context=context,request=request)
+    detail=replay_picture(game,key,at,result["state"],context=context,request=request,history=history,prefix=prefix)
     if detail is not None:
         result["context"]=detail[0]
+    if history is not None:
+        for entry in result["context"]["history"]["entries"]:
+            t=entry["picture"]
+            entry["frames"]=[s["offset"]+t-s["start"] for s in expected["shots"]
+                             if s["case"]==key and s["start"]<=t<=s["end"]]
     require(report["source"]==fingerprint(inventory(game.root)) and report["engine"]==digest(game.engine)
             and receipt==digest(file("report.json")) and shots==read(file("shots.json"))
             and all(stamp(file(name))==before for name,before in media.items()),
