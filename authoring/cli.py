@@ -14,6 +14,7 @@ from .delivery import build, verify
 from .release import release
 from .emitters import emitters
 from .index import Index
+from .layout import layout
 from .gestures import annotate, gestures
 from .review import read_notes, review
 from .retime import retime
@@ -70,6 +71,9 @@ TOOLS = {
                ("case","body","start","end"), ("baseline","contact")),
     "emitters": ("Compare positional cue origins against a dynamic body on each rule decision tick.",
                  ("case","body","sounds"), ("tolerance_mm","stage","baseline","limit")),
+    "layout": ("Find controls by ID or caption and inspect overlap and clipping. Use at or start/end pictures, "
+               "optional x,y on the 960×540 screenshot, issue clipped or overlap.",
+               ("case",), ("at","start","end","x","y","query","issue","limit","baseline")),
     "sightline": ("Check the camera ray to a body center against recorded collider poses in a 16:9 shot.",
                   ("case","body","at"), ("radius",)),
     "moment": ("Inspect actual body poses, contacts and camera on one replay picture.",
@@ -115,7 +119,7 @@ TOOLS = {
     "compare": ("Replay a saved version and current sources on the same take.",
                 ("baseline","case"), ()),
 }
-NUMBERS = {"tolerance_mm","contact","minimum","step","duration","value","depth","limit","at","radius","body","start","end","jobs","max_gap","budget"}
+NUMBERS = {"x","y","tolerance_mm","contact","minimum","step","duration","value","depth","limit","at","radius","body","start","end","jobs","max_gap","budget"}
 
 
 def schema(action):
@@ -150,6 +154,8 @@ def operate(path, action, **args):
         return alternatives(project,**args)
     if action == "branches":
         return branches(project,**args)
+    if action == "layout":
+        return layout(project,**args)
     if action == "sightline":
         return sightline(project,**args)
     if action == "moment":

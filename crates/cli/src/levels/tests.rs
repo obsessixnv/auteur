@@ -169,6 +169,21 @@ fn optional_contact_trace_preserves_the_original_frames_and_hashes() {
     assert!(ui.lines().nth(2).unwrap().ends_with("\tpick\t"));
     assert!(ui.lines().nth(3).unwrap().ends_with("\tpick\tpick:6:5"));
     assert!(ui.lines().nth(4).unwrap().ends_with("\tpick\t"));
+    *args.last_mut().unwrap() = "layout".into();
+    let (layout, layout_hashes) = run(&args);
+    assert_eq!(observed, layout_hashes);
+    assert_eq!(ui.lines().count(), layout.lines().count());
+    for (a, b) in ui.lines().zip(layout.lines()) {
+        assert_eq!(a, b.rsplit_once('\t').unwrap().0);
+    }
+    assert!(layout.lines().next().unwrap().ends_with("\tlayout"));
+    assert!(
+        layout
+            .lines()
+            .nth(3)
+            .unwrap()
+            .ends_with(":31,32,33,34,35,36")
+    );
     *args.last_mut().unwrap() = "spatial".into();
     let (spatial, spatial_hashes) = run(&args);
     assert_eq!(observed, spatial_hashes);

@@ -1,0 +1,11 @@
+# 0132. Inspect controls on the recorded picture
+
+Status is provisional, chosen unattended.
+
+A player reported a confusing counter after serving a sixth star. A search for the full caption could not locate it in source. Rules assemble numbers and words at runtime. Observe the actual controls on the resulting picture before searching for the issuing rule.
+
+Add an opt-in `--details layout` campaign trace. Preserve earlier trace formats byte for byte. Extend the interface trace with logical rectangles, seat, hover, active state and encoded button captions. Omit field prompts and values. A button can still contain arbitrary player-provided text, so treat recordings and reports as private input.
+
+The CLI and project MCP tool repeat the input prefix without drawing a frame. Compare every state, control ID and clipping warning against the normal trace. Search by substring or position. Group consecutive identical observations per control, splitting them on stage or local-clock discontinuity. Intersect returned intervals with the observation times from an imported playtest if its input digest still matches. Time alignment alone cannot prove identical pixels or where a person looked.
+
+Check at most 128 simultaneous controls and return 24 intervals by default, up to 100. Count all matches even when the response is truncated. The player server never receives these data. World meshes, projected text, subtitle placement, dialogue panels and unregistered art still need visual inspection.

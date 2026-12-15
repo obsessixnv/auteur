@@ -10,6 +10,7 @@ pub(crate) struct Trace {
     file: File,
     details: bool,
     interface: bool,
+    layout: bool,
     story: bool,
     // Output compression only. The first frame of a window or level is complete.
     statics: Option<std::collections::BTreeMap<u64, Pose>>,
@@ -48,7 +49,8 @@ impl Trace {
         let details = mode.is_some();
         let spatial = mode == Some("spatial");
         let story = mode == Some("story");
-        let interface = spatial || story || mode == Some("interface");
+        let layout = mode == Some("layout");
+        let interface = spatial || story || layout || mode == Some("interface");
         let suffix = if interface {
             "\tcontacts\toutcome\tcontrols\tclipped"
         } else if details {
@@ -58,6 +60,8 @@ impl Trace {
         };
         let poses = if spatial {
             "\tstatic_updates"
+        } else if layout {
+            "\tlayout"
         } else if story {
             "\tanswer"
         } else {
@@ -71,6 +75,7 @@ impl Trace {
             file,
             details,
             interface,
+            layout,
             story,
             statics: spatial.then(Default::default),
         })
@@ -197,6 +202,27 @@ impl Trace {
                     write!(line, "{separator}{name}:{length}:{fits}")?;
                     separator = " ";
                 }
+            }
+        }
+        if self.layout {
+            line.push('\t');
+            let mut separator = "";
+            for (name, control) in &kernel.structure().controls {
+                let [x, y, w, h] = control.rect;
+                // Observe button captions only. Never copy a field's text or prompt.
+                let caption = if control.text.is_some() {
+                    "field".to_string()
+                } else {
+                    kernel::interface::encode(&control.label)
+                };
+                write!(
+                    line,
+                    "{separator}{name}:{}:{x}:{y}:{w}:{h}:{}:{}:{caption}",
+                    control.player,
+                    u8::from(control.hovered),
+                    u8::from(control.active)
+                )?;
+                separator = " ";
             }
         }
         if self.statics.is_some() {

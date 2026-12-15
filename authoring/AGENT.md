@@ -332,3 +332,14 @@ These are historical observation times. The report distinguishes changes to the 
 Run `./game trace --case visitor --event control:warning --limit 4` after importing a playtest. Substitute a real case and control ID. When the input digest matches, `playtest.event_windows` groups consecutive matching pictures inside the query range. Each interval lists the requested pictures that fall inside it, plus the closest previous and next requests. Use the same query on revisions to test cue timing.
 
 The interval count, unseen count and outside count cover the entire range. The limit caps the returned intervals separately from the returned pictures. An interval is unseen if it intersects the playtest and contains no observation. A group entirely before handoff or after finish counts as outside. Times describe the recorded requests. Check the actual images with `screens` before making a claim about their contents.
+
+## Find a button or a changing counter
+
+Use `./game layout --case duo --query "BRAKE NOW"` on Night Crossing to locate a phrase assembled by a rule. The query searches control IDs and full button captions without case sensitivity. Each interval includes its first and last picture, logical rectangle, player, pointer state, overlapping controls and any clipping warning. Follow the control ID with `./game requests --case duo --at 2208 --query control:brake_hold` to locate the issuing rule. A helper may receive the ID as an argument.
+
+* Use `--at 2208` or `--start 2190 --end 2240`. Picture numbers include both endpoints. Without a range the entire case is searched.
+* Use `--x 480 --y 441` to pick a point on a 960×540 picture from `screens`. Bounds are left, top, width and height in 640×360 units. A matching point includes the left and top edges and excludes the right and bottom edges.
+* Filter with `--issue overlap` or `--issue clipped`. Overlaps can be deliberate. Add `--baseline LABEL` for a saved revision. If `truncated` is true, narrow the interval or raise `--limit` to at most 100.
+* For an imported playtest, `observations` lists which requested pictures fell in each interval. Check `playtest.same_states` before interpreting a changed project. Use `screens` at a shown picture for an image digest comparison.
+
+Project MCP exposes the same `layout` query. It needs the native layout trace, with a limit of 128 controls per picture. This report covers rule controls. Field values and prompts are omitted. Treat button text as potentially private. Check the actual image for artwork, dialogue, subtitles, occlusion and contrast.

@@ -537,3 +537,11 @@ A creator trial found the empty project's initial instructions too sparse to sho
 ### Extract a release twice
 
 An independent Switchback run checked 3,602 states and a fresh Linux launch with an empty PATH. After unpacking source.zip and changing file timestamps, a second release reproduced both ZIPs, the report and checksums byte for byte. The win-only run resumed for 1,553 states and listed the omitted cases. A third trial exposed a missing execute bit on an extracted launcher. The exporter now restores only a recognized launcher in the archive and rejects a non-executable custom one. All five release tests passed again.
+
+### From a runtime caption to a rule
+
+[Control layout](../decisions/0132-control-layout.md) passed 72 CLI unit tests on engine `eca786ee621f`, four layout tests and the existing trace query workflow. Tests include CLI and MCP parity, Unicode labels, text field privacy, edge-touching rectangles, hover and active state, truncation, saved revisions and changing playtest inputs. The earlier authoring snapshot at `6e3e1cd` passed 93 tests under Xvfb on engine `ea32baf92c57`.
+
+A screen-only Claude session on the first Comet Cafe version reported a confusing 7/6. Import verified 1,148 states. The text assembled at runtime appeared for 166 pictures from 982 through 1,147. Three of the player's 35 observations landed there at 1,077, 1,087 and 1,147. All states matched. The geometry scan found neither clipping nor overlapping controls on the limit recording. This was a problem with the meaning of the counter.
+
+On the revised Night Crossing, point (480, 441) on a 960×540 picture at 2,208 matched brake_hold. The corresponding request identified the crossing rule in rules/main.ts. A handoff at 1,935 observed BRAKE NOW at 2,220 and IN BAY at 2,475. All 2,566 states matched the playtest.

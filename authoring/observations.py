@@ -73,7 +73,7 @@ def windows(matches,times,first,last,limit):
                 truncated=len(groups)>limit,intervals=results)
 
 
-def context(game,spec,stamp,rows,stream=None,*,matches=None,limit=12):
+def context(game,spec,stamp,rows,stream=None,*,matches=None,limit=12,spans=()):
     """Describe historical observations. Current art may differ even at equal hashes."""
     entry = spec.get("observations")
     if entry is None:
@@ -99,6 +99,10 @@ def context(game,spec,stamp,rows,stream=None,*,matches=None,limit=12):
     if matches is not None:
         first=times[0] if "handoff" in record else 0
         summary["event_windows"]=windows(matches,times,first,times[-1],limit)
+    for span in spans:
+        left = bisect_left(times,span["first"])
+        right = bisect_left(times,span["last"]+1)
+        span["observations"] = times[left:right]
     for row in rows:
         t = row["picture"]
         i = bisect_left(times,t)
