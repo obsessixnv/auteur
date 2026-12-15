@@ -10,7 +10,7 @@ import zipfile
 
 from . import delivery
 from .project import ROOT, Project, create, digest, inventory, read, write_json
-from .release import pack, release
+from .release import pack, release, verify_source
 
 
 class Release(unittest.TestCase):
@@ -71,6 +71,56 @@ class Release(unittest.TestCase):
             release(Project(self.root),self.out)
         self.assertEqual(read(self.out/"report.json"),report)
 
+    def test_verify_source(self):
+        manifest=read(self.root/"auteur.json")
+        manifest["cases"]["other"]=manifest["cases"]["smoke"]
+        write_json(self.root/"auteur.json",manifest)
+        # A recipient uses the trusted CLI, even when the archive has a custom launcher.
+        (self.root/"game").write_text("#!/bin/sh\nexit 99\n")
+        report=release(Project(self.root),self.out,cases="smoke")
+        receipt=self.out/"report.json"
+        with zipfile.ZipFile(self.out/"source.zip") as z:
+            z.extractall(self.out)
+        source=self.out/"source"
+        game=Project(source)
+        cmd=[ROOT/"auteur","verify-source",source,receipt]
+        checked=json.loads(subprocess.check_output(cmd,text=True,timeout=60))
+        self.assertTrue(checked["passed"])
+        self.assertEqual(checked["receipt"],digest(receipt))
+        self.assertEqual(checked["untested"],["other"])
+        self.assertEqual(checked["missing_hashes"],[])
+        self.assertEqual(checked["reports"][0]["states_sha256"],report["reports"][0]["states_sha256"])
+        self.assertFalse((source/".auteur").exists())
+        with patch.object(delivery.evidence,"replay",side_effect=AssertionError("unexpected replay")):
+            with self.assertRaisesRegex(ValueError,"only cases"):
+                verify_source(game,receipt,"*")
+            other=self.out/"fake-engine"
+            other.write_bytes(b"engine")
+            with self.assertRaisesRegex(ValueError,"Engine mismatch"):
+                verify_source(Project(source,engine=other),receipt)
+            write_json(receipt,dict(report,reports=report["reports"]*2))
+            with self.assertRaisesRegex(ValueError,"duplicate"):
+                verify_source(game,receipt)
+            write_json(receipt,report)
+            path=source/"PLAY.md"
+            original=path.read_bytes()
+            path.write_bytes(original+b" ")
+            with self.assertRaisesRegex(ValueError,"Editable files"):
+                verify_source(game,receipt)
+            path.write_bytes(original)
+        row=report["reports"][0]
+        row.update(states_sha256="0"*64,result="won",score=7,required=[{}])
+        write_json(receipt,report)
+        proc=subprocess.run([*cmd,"--cases","sm*"],capture_output=True,text=True,timeout=60)
+        self.assertEqual(proc.returncode,1,proc.stderr)
+        self.assertCountEqual(json.loads(proc.stdout)["reports"][0]["differences"],
+                              ["states_sha256","result","score","required"])
+        del row["states_sha256"]
+        write_json(receipt,report)
+        legacy=verify_source(game,receipt)
+        self.assertFalse(legacy["passed"])
+        self.assertEqual(legacy["missing_hashes"],["smoke"])
+
     def runner_fixture(self):
         runner = self.root.parent/"game"
         runner.write_bytes(b"fixture")
@@ -112,6 +162,7 @@ class Release(unittest.TestCase):
                 "2\tscene\t2\t\t0 0 0\t\t\n"+("3\tscene\t" if phase=="source" else ""))
             if phase=="source":
                 raise failure
+            (work/"states").write_text("".join(f"{n} hash\n" for n in range(61)))
             return dict(passed=True,result="unfinished",score=None),["hash"]*61,None
 
         def shipped(binary,work,ticks,inputs,label,slot=None):

@@ -155,6 +155,10 @@ Use `./game release ../handoff` for a local handoff. Choose a new folder. It bui
 
 Players need the native ZIP, such as linux.zip. Unpack it and read the enclosed README. The separate source.zip contains all regular project files except the local .auteur, .git, node_modules and review directories at the project root. Extra hidden files block the export except the root .gitignore. Check the contents before sharing. An ordinary file can contain private material even if Git ignores it. Verify the two ZIPs and report on Linux with `sha256sum -c SHA256SUMS` from the handoff folder.
 
+Before editing extracted source, use a trusted checkout and release report. From that checkout run `AUTEUR_ENGINE=/path/to/trusted/eng ./auteur verify-source /path/to/source /path/to/report.json`. This checks the extracted files and engine, then replays the project rules on a private copy. It never starts the ZIP's launcher or native game. Use only projects and receipts you trust. This check cannot authenticate the publisher or verify the ZIP bytes, native package or saves.
+
+The default covers every campaign in the report. Choose a subset with `--cases 'win*'`. Check `untested` for all omitted recordings. Each replay compares its input digest, result, score, required checks and SHA-256 of every state hash in order. A replay difference exits 1. Older reports without state digests also exit 1 and list `missing_hashes`. A changed project, wrong engine or invalid selection exits 2 before replay.
+
 Run `./game verify-build ../release-1/linux/game` on a trusted local executable. It copies only the executable and data into a fresh directory, replays full campaign cases and compares each state hash against a fresh run of the editable game. Select cases with `--cases 'win,fail'`. Add `--resume` to stop at the first saved checkpoint or level exit and verify the continuation in a second process. Every selected route must reach a save point. A stage-only recording cannot start a full package. The tool uses a temporary save. It leaves the player's progress alone. Sound, frame quality and real-time controls still need separate tests.
 
 ## Check saves after an edit

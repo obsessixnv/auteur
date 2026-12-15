@@ -15,3 +15,9 @@ Some tools extract every member without execute permission. Restore that bit on 
 ## Locate a failed verification run
 
 Provisional. A native deadline can expire in a long release run. Preserve the subprocess exception and report the case and phase on the CLI. Use the resume anchor for prefix and resumed playback. On a failed source replay, read only the trace header and last MiB. Report the last complete, valid row when available. It tells us what was observed before the failure. It cannot establish when a rule caused it. Shipped playback has no corresponding source trace in progress, so never report an earlier phase's picture. Keep the existing deadlines.
+
+## Reopen the editable source
+
+Provisional. Save SHA-256 of the entire ordered source state log for each campaign. A collaborator can use a trusted checkout, engine and release report to run `verify-source` on an extracted project without invoking either archive's launcher. Recheck the file inventory, engine digest, recorded inputs and case selection before replay. Compare the result, score, required tool observations, count and digest of all states. A report without state digests gives incomplete evidence and a nonzero exit. List untested cases even on a successful subset.
+
+Use SHA256SUMS to check archive bytes and the report against a trusted copy. Neither the file nor the report authenticates its own origin. Inspect the game before running its rules. Source replay uses a temporary copy. It does not certify the shipped executable or its save handling. For those checks qualify a trusted native package with `verify-build`.

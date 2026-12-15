@@ -1,4 +1,5 @@
 """Make a local pair of ZIPs and qualify the exact bytes that leave the project."""
+import json
 from pathlib import Path
 import shutil
 import stat
@@ -6,7 +7,7 @@ import tempfile
 import zipfile
 
 from . import delivery
-from .project import ROOT, Project, destination, digest, inventory, require, write_json
+from .project import ROOT, Project, copy_source, destination, digest, inventory, read, require, write_json
 from .trace import fingerprint
 
 
@@ -46,6 +47,55 @@ def pack(root, files, archive, unpacked):
                 path.chmod(0o755)
     require(inventory(unpacked)==files, f"Files changed during export of {archive.name}")
     return dict(sha256=proof,bytes=archive.stat().st_size,files=len(files),fingerprint=fingerprint(files))
+
+
+def verify_source(game, path, cases=None):
+    """Match the editable source to a trusted receipt. Never run the package or its launcher."""
+    require(not path.resolve().is_relative_to(game.root),"Use the original release report outside this game")
+    require(not game.engine.resolve().is_relative_to(game.root),"Choose a trusted AUTEUR_ENGINE outside this game")
+    receipt=digest(path)
+    report=read(path)
+    files=inventory(game.root)
+    source,engine=fingerprint(files),digest(game.engine)
+    require(report["passed"] is True,"Expected a successful release report")
+    archive=report["archives"]["source.zip"]
+    require(report["source"]==source==archive["fingerprint"] and archive["files"]==len(files),
+            "Editable files differ from the release")
+    require(report["engine"]==engine,f"Engine mismatch. Select a trusted AUTEUR_ENGINE with SHA-256 {report['engine']}")
+    recorded={}
+    for row in report["reports"]:
+        key=row["case"]
+        require(key in game.cases and key not in recorded and not game.cases[key].get("stage"),
+                "Invalid or duplicate campaign in release report")
+        spec=game.cases[key]
+        require(row["passed"] is True and row["source_passed"] is True and row["first"] is None
+                and row["input_sha256"]==files[spec["inputs"]] and row["states"]==spec["ticks"]+1,
+                f"Invalid release evidence for {key}")
+        recorded[key]=row
+    require(recorded and report["untested"]==[key for key in game.cases if key not in recorded],
+            "Incomplete release case coverage")
+    keys=list(recorded) if cases is None else delivery.campaigns(game,cases)
+    require(all(key in recorded for key in keys),"Choose only cases verified in this release")
+    rows=[]
+    missing=[]
+    with tempfile.TemporaryDirectory() as temp:
+        tmp=Path(temp)
+        copy_source(game.root,tmp/"source")
+        require(inventory(tmp/"source")==files,"Source changed while copying")
+        candidate=Project(tmp/"source",engine=game.engine)
+        for key in keys:
+            old=recorded[key]
+            actual=delivery.test_case(candidate,None,key,tmp/("case-"+key),False)
+            if "states_sha256" not in old:
+                missing.append(key)
+            # JSON type matters. A substituted true must not compare equal to score 1.
+            changed=[k for k,v in actual.items() if k not in old or
+                     json.dumps(old[k],sort_keys=True)!=json.dumps(v,sort_keys=True)]
+            rows.append(dict(actual,passed=not changed,differences=changed))
+        require(inventory(candidate.root)==files==inventory(game.root) and digest(game.engine)==engine
+                and digest(path)==receipt,"Source, engine or report changed during verification")
+    return dict(passed=all(r["passed"] for r in rows),source=source,engine=engine,receipt=receipt,
+                reports=rows,untested=[key for key in game.cases if key not in keys],missing_hashes=missing)
 
 
 def instructions(folder, runner):

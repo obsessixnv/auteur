@@ -349,6 +349,9 @@ def parser():
     ship.add_argument("--size",default="1280x720")
     ship.add_argument("--cases",help="Campaign names or patterns, defaults to every full recording")
     ship.add_argument("--resume",action="store_true",help="Also verify the first checkpoint or exit in each recording")
+    reopen = command("verify-source","Replay extracted source against a trusted release report with the local engine")
+    reopen.add_argument("report",type=Path,help="Original report.json outside the extracted game")
+    reopen.add_argument("--cases",help="Names or patterns, defaults to all cases in the report")
     package = command("verify-build","Relocate a trusted standalone game and check it against project recordings")
     package.add_argument("runner",type=Path)
     package.add_argument("--cases")
@@ -562,6 +565,11 @@ def execute(args):
         return
     if action=="release":
         report = release(game,args.out,args.size,args.cases,args.resume)
+        print(json.dumps(report,indent=2))
+        return 0 if report["passed"] else 1
+    if action=="verify-source":
+        from .release import verify_source
+        report = verify_source(game,args.report,args.cases)
         print(json.dumps(report,indent=2))
         return 0 if report["passed"] else 1
     if action=="verify-build":

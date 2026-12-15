@@ -849,3 +849,7 @@ Six starter tests passed, including an [inspection](../decisions/authoring-mvp.m
 ### Reading the wheel
 
 A narrow [direction arrow](../decisions/0135-willow-mill.md#show-the-direction-of-rotation) around the hub left a minimum 2.52 pixel gap to the forecast glyph across 3,081 pictures where both appeared at 640×360. The arrow appeared on 3,522 pictures. Comparing the eight mill and three linked routes preserved the recorded controls, sounds, contacts, scores, events and measured physics over 22,979 pictures. Static props change the state hashes. The stage opens for one picture with no HUD. The previous false target at the crown no longer appears at that cut.
+
+### Reopen an exported project
+
+All 11 local release tests passed. [Source verification](../decisions/0131-local-release.md#reopen-the-editable-source) matched 16,706 states in three Lantern Line recordings, including a failed route and a retry. The native package independently matched another 7,154 resumed states. Eight Willow Mill recordings matched 6,273 states. An older Lantern Line report reproduced the win and its checks but had no state digest. The new verifier returned incomplete evidence. Tests rejected an altered file, a different engine and a duplicate recording in the report.

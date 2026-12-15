@@ -87,6 +87,11 @@ def test_case(game, binary, case, work, resume):
 
     with phase("source"):
         report, hashes, _ = evidence.replay(game,case,work)
+    source = dict(case=case,input_sha256=digest(inputs),result=report["result"],score=report["score"],
+                 states=len(hashes),states_sha256=digest(work/"states"),source_passed=report["passed"],
+                 required=report.get("required",[]))
+    if binary is None:
+        return source
     expected = list(enumerate(hashes))
     with phase("full"):
         actual = shipped(binary,work,ticks,inputs,"full")
@@ -108,10 +113,8 @@ def test_case(game, binary, case, work, resume):
             remaining = shipped(binary,work,ticks-anchor,rest,"resume",slot)
         save = dict(picture=anchor,sha256=proof,states=len(remaining),
                     first=divergence(expected[:anchor+1],prefix) or divergence(expected[anchor:],remaining))
-    return dict(case=case,passed=report["passed"] and first is None and (not save or save["first"] is None),
-                input_sha256=digest(inputs),result=report["result"],score=report["score"],
-                states=len(actual),first=first,resume=save,source_passed=report["passed"],
-                required=report.get("required",[]))
+    return dict(source,states=len(actual),passed=report["passed"] and first is None and (not save or save["first"] is None),
+                first=first,resume=save)
 
 
 def campaigns(game, cases):
