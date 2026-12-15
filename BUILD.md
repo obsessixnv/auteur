@@ -121,10 +121,10 @@ Distribute the whole `linux` or `windows` folder. Keep `data` beside `game` or `
 
 ```sh
 cargo test --locked --workspace --no-fail-fast
-python3 -B -m unittest -v authoring.test_project games.sunwake.test_game games.moonwell.test_game
+python3 -B -m authoring.tests
 # With graphics support and FFmpeg
-python3 -B -m unittest -v authoring.test_media
+python3 -B -m authoring.tests --rendered
 ENG=target/release/eng python3 -B games/spread2.py
 ```
 
-The authoring tests use the release engine. For more examples, explore [local multiplayer](games/PARTY.md), [a game built from one sentence](docs/milestones/night-4-authors/first/README.md), [offline asset recipes](scenes/recipes/) and the [engineering guide](AGENTS.md).
+The authoring tests use the release engine. Run both groups at once with `python3 -B -m authoring.tests --all`. To repeat an individual workflow use its full name, for example `python3 -B -m unittest -v authoring.test_layout`. For more examples, explore [local multiplayer](games/PARTY.md), [a game built from one sentence](docs/milestones/night-4-authors/first/README.md), [offline asset recipes](scenes/recipes/) and the [engineering guide](AGENTS.md).
