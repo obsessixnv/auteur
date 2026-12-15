@@ -37,3 +37,16 @@ python3 games/clocktower/lesson.py projects/practice ../carry-lesson
 Open `../carry-lesson/index.html`. Use **Next change** to see how to turn while holding the clock. The eight stops jump to booking the hoist, lifting, each new direction and lowering. A key change at input tick 1,978 first shows on picture 1,979. The film starts at picture 1,619, so that press lights up at frame 360.
 
 The export includes the film, audio and exact stills. Allow roughly 1 GiB for the lesson plus working space. To cut it from an existing 960×540 reel of this project with retained pictures, add `--reuse PATH_TO_REEL`. Keep the published folder together when moving it.
+
+### Practise one move with a recorded partner
+
+Use the imported project from above. Pick a stop and a fresh destination for each attempt.
+
+```sh
+python3 games/clocktower/practice.py projects/practice --seat amber --list
+python3 games/clocktower/practice.py projects/practice --seat amber --stop 7 --capture ../last-stretch
+```
+
+This opens the game with eight steps left. Hold **E** and **W** to begin. Red follows the recording. Keep both keys down until the counter reaches zero, then release **W**. Keep **E** down until the prompt to lower the clock. Press **Esc** when finished. Auteur checks the recorded states and writes an editable copy in the new folder.
+
+Use `--seat red` for the other worker or `--seat both` to play both. The eight stops correspond to the eight buttons in the lesson. At stop 1 Red can watch Amber tap **G**. At stop 8 the game waits for a grip half a second before the recorded release. A recorded partner follows the original timing even if you get out of step.

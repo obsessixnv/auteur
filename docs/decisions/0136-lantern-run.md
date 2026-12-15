@@ -19,3 +19,7 @@ Provisional, chosen unattended. A keyboard can miss six simultaneous key presses
 ## Derive the keyboard lesson from the take
 
 Provisional, chosen unattended. Publish the carry as an offline reel with an adjacent keyboard. Derive the displayed keys and the stops from the recorded changes and the actual bindings. Show the result of an input on the next picture. A key already held before the cut starts down. Reject partial chords, a different take or altered bindings. Keep the lesson in the game example because the paired actions and the meanings of the stops belong to this particular game.
+
+## Practise the move a lesson button shows
+
+Provisional, chosen unattended. Use the same input changes and bindings as the lesson to offer eight practice stops. Start each move one picture before its result, while the player can still produce it. For the last stop, wait for the grips half a second before the release so the player has time to let go. Let the recording keep one worker or let the player take both. Pass the chosen actions to the general takeover command.
