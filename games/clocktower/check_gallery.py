@@ -49,6 +49,15 @@ def audit(project,data):
         assert result["stamp"]["source"]==data["source"]
         return result
 
+    if "off-center" in cases:
+        lost=cases["off-center"]
+        assert lost["result"]=="dropped" and lost["peaks"]["bump"]==0
+        advice=observe("layout","off-center","--at","3421")
+        keys={box["control"]:box for box in advice["intervals"]}
+        assert keys["keys"]["caption"]=="HOLD E + ENTER + D + RIGHT"
+        assert keys["hint"]["caption"].startswith("RIGHT ONLY  3 STEPS")
+        assert all(not box["clipped"] and not box["overlaps"] for box in keys.values())
+
     # A running motor alone doesn't establish that anything actually moved.
     def lift(case):
         row=cases[case]
@@ -77,6 +86,8 @@ if __name__=="__main__":
     parser.add_argument("--jobs",type=int,default=1)
     args=parser.parse_args()
     names="hoist*,duo,solo,visitor"
+    if (args.project/"takes/off-center.log").is_file():
+        names+=",off-center"
     if (args.project/"crossing.world").is_file():
         names+=",pass-*"
     batch=json.loads(subprocess.check_output([CLI,"batch",args.project,"--jobs",str(args.jobs),

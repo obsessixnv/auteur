@@ -175,3 +175,15 @@ From the game folder, take control of both riders at the station or inspect why 
 ```
 
 The `hoist` recording delivers all three lamps. The first unopposed gust in `pass-miss` costs one lamp. Compare the lamp counts at the station checkpoint (6,528) and after entering the tower (6,618). In `pass-still` all three fall, and in `pass-late` the car passes the platform. Neither reaches the bells.
+
+## Reproduce the off-center drop
+
+In a new gallery or Night Service build, try the first approach from a keyboard playtest. Both workers held the grips. They arrived at the dock three steps too far left and caught their arms on the stands. The revised cue asks them to walk sideways first, then diagonally.
+
+```sh
+./game demo --case off-center
+./game layout --case off-center --at 3421
+./game sweep 1:forward,2:forward --case off-center --start 3421 --end 3421 --duration 115 --value 0 --then-duration 135 --then-value 1 --goal posted --out ../sidesteps
+```
+
+This changes both forward controls together. Every other action stays recorded, including the grips and rightward turn. The original drops at 3,693. The new take enters the gallery at 4,010. The trial reports a goal match and a failed original expectation because the original case expressly requires a drop.

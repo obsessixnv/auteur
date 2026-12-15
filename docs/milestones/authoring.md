@@ -687,3 +687,9 @@ The [lean indicator](../decisions/0129-night-crossing.md#show-the-accepted-lean-
 ### Rehearse a shared movement
 
 Two focused [sweep](../decisions/0118-trials.md#change-a-group-of-controls-on-the-same-ticks) tests passed on Linux including CLI, MCP, rejected combinations, exports and unchanged source. For the new `off-center` recording, releasing both forward controls for 115 ticks from 3,421 still dropped the clock. Holding them again for 135 ticks before resuming the recording changed 235 input ticks and reached the gallery at 4,010. The runner verified every raw input on both trials.
+
+### The dock and the stands
+
+The 358-point visitor dropped the clock at 3,693 and 5,035, both with zero post impacts. The forearms touched the stands while the load was still offset. Amber's torso fell below the upright threshold. Holding both grips longer on the second attempt still failed on the same tick. The [revised cue](../decisions/0123-coop-steering.md#finish-the-lateral-correction-before-reaching-the-dock) appeared at 3,421 and 4,694. Correcting both approaches independently reached the gallery at 4,010 and 5,310. Rejoining the original player's recording at the first successful transfer reproduced all 4,526 later states and the 358 score, saving 2,555 ticks.
+
+Six scripted delays of 0–30 ticks after the displayed two seconds reached the gallery at 3,966 with the same 4,051 hashes. Delaying both release prompts by 30 ticks as well reached it at 4,010. Both players began the turn together. The side-by-side cut compares pictures 3,400–4,000. First input difference at 3,421, first state, image and audio differences at 3,448. Only the two forward actions changed.

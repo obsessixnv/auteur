@@ -157,6 +157,13 @@ def takes(root,cases):
             "bypass.idle":"One missing pair of boots must keep the load parked."}
         cases[name]=spec
 
+    # End the first approach before the visitor's retry. Leave enough
+    # time for a successful alternative to arrive in the gallery.
+    path="takes/off-center.log"
+    (root/path).write_bytes((HERE/"off-center.log").read_bytes())
+    cases["off-center"]=dict(inputs=path,ticks=4050,expect="dropped",outcomes=["dropped","posted"],
+                             require=["exit yard arrived freight tick 2321"],
+                             measure=["bump","dropped","posted"])
     route=(HERE/"hoist.log").read_text().splitlines()
     add("hoist-plates",route,1050)
     # First-time players can take the suggested turn in place (0.9 s),

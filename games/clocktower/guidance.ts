@@ -110,8 +110,12 @@ function directions(w:World,delta:number,gap:number,lane:number) {
   const turn=delta>.5 && lane>-5 ? -5-lane : delta>-.48 ? 0 : -lane;
   const solo=w.value("solo");
   const grip=solo?"E":"E + ENTER";
-  const walk=gap===0?"":gap>0?(solo?" + W":" + W + UP"):(solo?" + S":" + S + DOWN");
   const side=turn===0?"":turn<0?(solo?" + A":" + A + LEFT"):(solo?" + D":" + D + RIGHT");
+  // Catch up sideways before the last diagonal. At the dock an arm
+  // can catch on a stand if the load is still well left of center.
+  if(delta<=-.48 && gap>0 && turn>gap)
+    return {grip,keys:grip+side,aim:"RIGHT ONLY",count:turn-gap};
+  const walk=gap===0?"":gap>0?(solo?" + W":" + W + UP"):(solo?" + S":" + S + DOWN");
   // Stop a diagonal at the first axis to reach its target. The physical
   // post clearance depends on the load, so it has no fixed deadline.
   const count=turn ? (gap ? Math.min(Math.abs(turn),Math.abs(gap)) : Math.abs(turn)):
