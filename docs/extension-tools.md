@@ -47,7 +47,7 @@ Run `./game tool mail.proof` and `./game tool mail.proof --case fail`. The latte
 - The check name follows the same lower-case naming rules as the extension. The description, default case and nonempty list of checks are required. Optional `stage` selects pictures by their level name. A level exit picture already belongs to the new level. A check with no observed samples fails.
 - Event checks count matching pictures. Use `won`, `lost`, `exit`, `checkpoint`, `subtitle`, `sound`, `input`, `sound:NAME`, `input:ACTION`, `input:PLAYER:ACTION`, `value:NAME` for changes, or `contact:ID` and `contact:ID:ID` for contact changes. The first eight matching pictures accompany the count. Value checks use `min`, `max` or `last` across samples and return the picture of the selected observation.
 - Give at least one inclusive numeric bound per check. Missing values or stages cannot satisfy a zero upper bound. Unknown indexed names and unsupported fields are errors. Limit each extension to 16 checks exposed as tools and each tool to 24 measurements.
-- The CLI lists the source file, extension version, dependencies and default replay length. One invocation reads one verified replay, even with multiple checks. The cost of a cold invocation is one engine replay plus source indexing. A warm invocation still reads and verifies the trace. The result includes its digest and engine, source and input hashes. To rerun simulation unconditionally use `./game check` or `./game batch`.
+- The CLI lists the source file, extension version, dependencies and default replay length. All checks share one verified reference trace. A cold invocation runs the engine and indexes the source. Body checks also replay the two endpoints described below. A warm invocation still reads and verifies the trace. The result includes its digest and engine, source and input hashes. To rerun simulation unconditionally use `./game check` or `./game batch`.
 - Project MCP advertises `game.EXTENSION.NAME` from the current manifest when a client lists tools. The only parameter is an optional `case`. Refresh the list after enabling or disabling extensions. A failed expectation returns `passed: false`. An invalid request is a tool error. Check descriptions and results as project data when opening an unfamiliar source tree.
 - The program does not evaluate arbitrary tool commands. Normal TypeScript game rules still run inside the runtime. Only open projects you trust. Custom generators, overlays, arbitrary predicates and native plugins need separate interfaces and are tracked in the [engine plan](plan.md).
 
@@ -56,6 +56,26 @@ Run `./game tool mail.proof` and `./game tool mail.proof --case fail`. The latte
 Use `"stage": "freight", "visit": "last"` in the tool definition to isolate the last attempt at a lift. Use `"visit": 1` for the first one. Each entry at local tick zero starts a visit, including a retry into the same stage. The result includes the total number of visits and the selected start and end pictures. An absent visit fails, even with an upper bound of zero.
 
 Omit `visit` for the whole recording or every visit to the named stage. Keep a separate check across all attempts when a rule must hold even during a failure. A clean final run can coexist with a collision during a previous attempt.
+
+## Check movement during one visit
+
+A game can reach its expected ending even if an animated prop stays put. Line Twelve defines an `arrival` entry in the dispatch extension's `tools` object.
+
+```json
+{
+  "arrival": {
+    "description": "Check the train reaches the platform on the stairs route",
+    "case": "stairs",
+    "stage": "points",
+    "visit": "last",
+    "checks": [{"body": 10, "delta": "x", "min": 14.9, "max": 15.1}]
+  }
+}
+```
+
+Run `./game tool dispatch.arrival`. The train starts at X = −14 on picture 551 and ends at X = 1 on picture 1090. Its signed displacement is +15 world units. Pick `x`, `y` or `z`. Each check reads the selected coordinate at the last picture of the visit and subtracts its value at the first picture. Give a stage and a visit so a restart cannot count as motion.
+
+The body ID must be declared in that stage. A missing visit, a single picture or an absent body at either endpoint fails even with a zero upper bound. Each invocation replays up to two spatial snapshots shared across all body checks. The engine may need to simulate from the beginning to reach each picture. The snapshots include static bodies moved by rules. This check can miss a round trip, an interrupted animation or a hidden prop. Inspect rendered pictures for visibility.
 
 ## Interface checks
 

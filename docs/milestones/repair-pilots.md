@@ -34,6 +34,8 @@ To reproduce, [generate Line Twelve](../../games/twelve/README.md) in a fresh fo
 
 All six regular verdicts still pass. The train moves only for a win even though the choir also arrives on a 100-point loss. The earliest different state on stairs is at picture 882. The diverging run has 209 different states. The empty and midnight controls keep the same results. The accepted project retains the original guard based on the live line. A score threshold or a cue name might change independently later.
 
+After the trial, the [movement check](../extension-tools.md#check-movement-during-one-visit) became available in newly generated Line Twelve projects. Use `./game tool dispatch.arrival` to reproduce the failure. The faulty train moves zero units across pictures 551–1,090. With the original guard it travels +15 along X.
+
 The independent check included a second Hall ending with pointer input and an alternate empty platform. The faulty build diverged on those same stairs inputs and the private Hall route, first at picture 687 for the latter. Grading compared every state, verdict, cue and story trace. This is a strict restoration test. A different but equally appealing animation would require visual review.
 
 ## Slipstream

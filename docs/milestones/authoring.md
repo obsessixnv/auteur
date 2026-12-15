@@ -402,7 +402,7 @@ On the revised yard and lift, a fifth player completed the game with 156/160 in 
 
 The [original failed input](../../games/clocktower/visitor.log) held both grips from 1,590. At picture 2,715 the crew reached the forward target, two steps left of center. At 2,803 they were centered but two steps past the dock. Body 112 fell below the 0.64 m upright threshold at 2,931. The dropped flag followed at 2,932. Releasing forward at 2,730, right at 2,820 and both grips at 2,860 delivered at 3,146. In the 325-picture comparison the first state, picture and sound differences all occurred at 2,759.
 
-The generated game passed all 34 recordings, the inherited camera, post, sound and recovery checks, and 14 native cue assertions. The [newcomer's take](../../games/clocktower/newcomer.log) reproduced the 156-point win after the tower prompt edit. The Linux package launched on an isolated X11 display with sound disabled and no development tools on PATH. Four relocated recordings reproduced 17,793 states and 15,153 after resuming from picture 660. The only source change for packaging corrected the PLAY.md cue from RING to GO.
+The generated game passed all 34 recordings, the inherited camera, post, sound and recovery checks, and 14 native cue assertions. The [newcomer's take](../../games/clocktower/newcomer.log) reproduced the 156-point win after the tower prompt edit. The Linux package launched on an isolated X11 display with sound disabled and no development tools on PATH. All six relocated campaign recordings reproduced 26,006 states and 22,695 after resuming from their first transition. The other 28 checks start inside a stage and run against the source project. The only source change for packaging corrected the PLAY.md cue from RING to GO.
 
 ### Release and film checks
 
@@ -413,3 +413,7 @@ In the complete release workspace suite including ignored tests, 499 passed and 
 ### What project tools added to two repairs
 
 In [two seeded trials](repair-pilots.md), fresh Claude sessions could propose the small fixes from the provided source. Even with project tools available, both sessions answered without calling them. A separate project investigation located the missing train at picture 882. An ambiguous sound summary led the other reviewer to report 165 sounds. After the summary included the changed cues, a fresh investigation located the rev and wind swap at pictures 165 and 245. All ten sound and rehearsal tests passed. The two examples give no speed estimate for real game development.
+
+### Catch a stationary train with a project check
+
+The [extension guide](../extension-tools.md#check-movement-during-one-visit) now includes two spatial samples per movement check. Line Twelve’s generated `dispatch.arrival` check passed for the stairs route at +15 units and rejected the empty platform at zero. In a separate replay of the seeded fault the stairs route also measured zero despite the unchanged 100-point result. Slipstream’s car moved +19.102041 along X in its second visit. The body, visit, spatial window and extension workflow tests passed. The Line Twelve ending test passed separately on Linux release `d0120c316a91`.

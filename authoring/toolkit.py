@@ -4,14 +4,20 @@ import re
 
 from .evidence import frames, timeline_cues
 from .index import Index
-from .project import name, require
+from .project import inventory, name, require
+from .spatial import verified_samples
 from .trace import matching, recorded
 
 
 def validate(check):
-    require(isinstance(check,dict) and set(check)<={"event","value","reduce","min","max"},
-            "A check accepts event or value, reduce, min and max")
-    require(("event" in check) != ("value" in check), "Choose exactly one event or value")
+    require(isinstance(check,dict),"Expected a check object")
+    if "body" in check:
+        require(set(check)<={"body","delta","min","max"} and type(check["body"]) is int and
+                check["body"]>=0 and check.get("delta") in ("x","y","z"),
+                "Choose a nonnegative body ID and a delta axis x, y or z")
+    else:
+        require(set(check)<={"event","value","reduce","min","max"} and
+                ("event" in check)!=("value" in check),"Choose one event, value or body delta")
     if "event" in check:
         event = check["event"]
         require(isinstance(event,str) and event and "reduce" not in check,
@@ -19,7 +25,7 @@ def validate(check):
         require(event in ("won","lost","exit","checkpoint","subtitle","sound","input","control","clipped")
                 or re.fullmatch(r"(?:sound|value|clipped|control|input(?::[1-4])?):[a-z0-9_]+|contact:[0-9]+(?::[0-9]+)?",event),
                 f"Unknown event {event!r}")
-    else:
+    elif "value" in check:
         require(isinstance(check["value"],str) and check["value"] and
                 check.get("reduce") in ("min","max","last"), "Reduce a value with min, max or last")
     bounds = [check[k] for k in ("min","max") if k in check]
@@ -48,6 +54,7 @@ def definitions(game):
                     f"Use 1–24 checks in {ident}")
             for check in spec["checks"]:
                 validate(check)
+                require("body" not in check or "visit" in spec,f"Choose a stage and visit for body checks in {ident}")
             yield ident, dict(**spec, file=f"extensions/{extension}/extension.json",
                               version=meta["version"], requires=meta["requires"],
                               ticks=game.cases[spec["case"]]["ticks"])
@@ -99,7 +106,7 @@ def run_tool(game, key, case=None):
 def prepare(index,key,spec):
     data = []
     for check in spec["checks"]:
-        target = symbol(check)
+        target = f"body:{spec['stage']}:{check['body']}" if "body" in check else symbol(check)
         targets = [target] if target else []
         if check.get("event","").startswith("contact:"):
             targets = ["body:"+body for body in check["event"].split(":")[1:]]
@@ -110,10 +117,32 @@ def prepare(index,key,spec):
     return data
 
 
+def displacement(game,case,ends,checks,cues):
+    # A fresh spatial snapshot includes static bodies, even if they did not move.
+    # Read each endpoint once for all checks. Never infer a pose after removal.
+    files = inventory(game.root)
+    for role,row in ends.items():
+        tick = row["tick"]
+        expected = {tick:(row["level"],row["local"],row["hash"],row["view"])}
+        frame, = verified_samples(game,case,tick,tick,files,expected,cues)
+        poses = {int(key):xyz for key,*xyz in frame["updates"]}
+        for result in checks:
+            check = result["check"]
+            if check["body"] in poses:
+                value = poses[check["body"]]["xyz".index(check["delta"])]
+                result["pictures"].append(tick)
+                result["samples"]+=1
+                result[role]=value
+                if result["samples"]==2:
+                    result["observed"]=result["destination"]-result["origin"]
+
+
 def measure(game,case,spec,data,stream):
     stage = spec.get("stage")
     previous = None
     timeline = timeline_cues(game,game.cases[case])
+    movements = [item for item in data if "body" in item["check"]]
+    ends = {}
     requested = spec.get("visit")
     visit = None
     if requested is not None:
@@ -127,6 +156,8 @@ def measure(game,case,spec,data,stream):
                 visit is None or row["tick"]-row["local"]==visit["start"]):
             if visit is not None:
                 visit["end"]=row["tick"]
+                if movements:
+                    ends["origin" if row["local"]==0 else "destination"]=row
             for result in data:
                 check = result["check"]
                 if "event" in check:
@@ -142,7 +173,7 @@ def measure(game,case,spec,data,stream):
                         result["observed"]+=1
                         if len(result["pictures"])<8:
                             result["pictures"].append(row["tick"])
-                elif check["value"] in row["values"]:
+                elif "value" in check and check["value"] in row["values"]:
                     result["samples"]+=1
                     v = float(row["values"][check["value"]])
                     old = result["observed"]
@@ -151,6 +182,8 @@ def measure(game,case,spec,data,stream):
                         result["observed"]=v
                         result["pictures"]=[row["tick"]]
         previous = row
+    if ends:
+        displacement(game,case,ends,movements,timeline)
     for result in data:
         check, v = result["check"],result["observed"]
         result["passed"] = (result["samples"]>0 and v is not None and

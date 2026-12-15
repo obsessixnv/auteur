@@ -65,6 +65,11 @@ class LineTwelve(unittest.TestCase):
             self.assertEqual(sum(r["answers"] for r in coverage["cases"]),51)
             partial=run("branches","--cases","midnight",status=1)
             self.assertGreater(partial["unseen"],0)
+            arrival=run("tool","dispatch.arrival")
+            self.assertTrue(arrival["passed"])
+            self.assertEqual(arrival["checks"][0]["observed"],15)
+            empty=run("tool","dispatch.arrival","--case","empty",status=1)
+            self.assertEqual(empty["checks"][0]["observed"],0)
             self.assertTrue(run("tool","dispatch.duet")["passed"])
             self.assertFalse(run("tool","dispatch.duet","--case","pointer",status=1)["passed"])
             for key in results:

@@ -34,34 +34,42 @@ def window(game,case,at,radius,files):
         first=max(first,at-local)
         while end>at and expected[end][:2]!=(stage,local+end-at):
             end-=1
-        with tempfile.TemporaryDirectory() as work:
-            tmp=Path(work)
-            copy_source(game.root,tmp/"game")
-            copy=Project(tmp/"game")
-            require(inventory(copy.root)==files,"Source changed before spatial run")
-            start=spec.get("stage")
-            args=["--inputs",copy.local(spec["inputs"]),"--from",str(first),"--ticks",str(end-first),
-                  "--details","spatial","--hashes",tmp/"states","--trace",tmp/"frames"]
-            if start:
-                args.extend(["--levels",copy.local(start+".levels")])
-            copy.run("run",args,start,timeout=300,capture_output=True,text=True)
-            require((tmp/"frames").stat().st_size<=64*1024*1024,
-                    "Spatial window exceeds 64 MiB. Reduce the radius.")
-            samples=[]
-            with (tmp/"frames").open() as stream:
-                for row in frames(stream,cues,first):
-                    tick=row["tick"]
-                    require(expected[tick]==(row["level"],row["local"],row["hash"],row["view"]),
-                            f"Replay differs at picture {tick}")
-                    camera,*view=row["view"].split()
-                    samples.append(dict(picture=tick,local=row["local"],hash=row["hash"],
-                        updates=poses(row),contacts=row["contacts"].split(),
-                        camera=dict(id=camera,position=list(map(float,view[:3])),target=" ".join(view[3:6]),
-                                    fov=float(view[6])),
-                        event=row["event"],sounds=[s["name"] for s in row["sounds"]],
-                        controls=row["controls"].split()))
-            require(len(samples)==end-first+1,"Missing pictures in spatial replay")
+        samples=verified_samples(game,case,first,end,files,expected,cues)
     return dict(case=case,at=at,stage=stage,stamp=stamp,frames=samples)
+
+
+def verified_samples(game,case,first,end,files,expected,cues):
+    """Replay a bounded spatial span against already verified campaign observations."""
+    spec=game.cases[case]
+    require(0<=first<=end<=spec["ticks"] and end-first<=240,"Invalid spatial span")
+    with tempfile.TemporaryDirectory() as work:
+        tmp=Path(work)
+        copy_source(game.root,tmp/"game")
+        copy=Project(tmp/"game")
+        require(inventory(copy.root)==files,"Source changed before spatial run")
+        start=spec.get("stage")
+        args=["--inputs",copy.local(spec["inputs"]),"--from",str(first),"--ticks",str(end-first),
+              "--details","spatial","--hashes",tmp/"states","--trace",tmp/"frames"]
+        if start:
+            args.extend(["--levels",copy.local(start+".levels")])
+        copy.run("run",args,start,timeout=300,capture_output=True,text=True)
+        require((tmp/"frames").stat().st_size<=64*1024*1024,
+                "Spatial window exceeds 64 MiB. Reduce the radius.")
+        samples=[]
+        with (tmp/"frames").open() as stream:
+            for row in frames(stream,cues,first):
+                tick=row["tick"]
+                require(expected[tick]==(row["level"],row["local"],row["hash"],row["view"]),
+                        f"Replay differs at picture {tick}")
+                camera,*view=row["view"].split()
+                samples.append(dict(picture=tick,local=row["local"],hash=row["hash"],
+                    updates=poses(row),contacts=row["contacts"].split(),
+                    camera=dict(id=camera,position=list(map(float,view[:3])),target=" ".join(view[3:6]),
+                                fov=float(view[6])),
+                    event=row["event"],sounds=[s["name"] for s in row["sounds"]],
+                    controls=row["controls"].split()))
+        require(len(samples)==end-first+1,"Missing pictures in spatial replay")
+    return samples
 
 
 def moment(game,case,at,query="",limit=20):

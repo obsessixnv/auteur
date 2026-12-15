@@ -83,6 +83,9 @@ def generate(root):
         "description":"Score the evening train and choose its musical ending",
         "tools":{"readable":{"description":"Require an ending without clipped captions","case":"midnight",
                   "checks":[{"event":"control:epilogue","min":1},{"event":"clipped","max":0}]},
+                 "arrival":{"description":"Require the train to pull in even when the piano stays on board",
+                    "case":"stairs","stage":"points","visit":"last",
+                    "checks":[{"body":10,"delta":"x","min":14.9,"max":15.1}]},
                  "duet":{"description":"Hear both signals, check the ramp and bring the choir home",
             "case":"midnight","checks":[{"event":"sound:"+k,"min":1,"max":1} for k in ["bells","horn","chorus"]]+[
                 {"value":"checked_map","reduce":"max","min":1},{"event":"won","min":1,"max":1}]}}})

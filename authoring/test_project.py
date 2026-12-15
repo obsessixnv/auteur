@@ -348,6 +348,52 @@ rule("hud", w => {const warning = "BELL DROPPED";});
         write_json(path,config)
         self.run_cli("tools",status=2)
 
+    def test_body_checks(self):
+        self.game=self.game.parent/"retry"
+        self.run_cli("new","--template","empty")
+        self.run_cli("extend","attempt")
+        path=self.game/"extensions/attempt/extension.json"
+        config=read(path)
+        spec=dict(description="Check movement",stage="scene",case="smoke",visit=1,checks=[
+            dict(body=10,delta="x",min=-4,max=-4),dict(body=11,delta="y",max=0)])
+        config["tools"]={"motion":spec}
+        world=self.game/"scene.world"
+        world.write_text("value.again 0\n10.body static\n10.shape box 1 1 1\n10.position 2 0 0\n"
+                         "11.body static\n11.shape box 1 1 1\n11.position 0 -3 0\n"+world.read_text())
+        levels=self.game/"game.levels"
+        levels.write_text(levels.read_text().replace("levels.complete","exit scene again scene\nlevels.complete"))
+        (self.game/"rules/main.ts").write_text("""rule("round",w=>{
+  if(w.player(1).pressed("retry"))w.set("again",1);
+  if(w.player(1).pressed("move"))w.body(10)!.place(-2,0,0);
+  if(w.player(1).pressed("drop"))w.remove(11);
+});""")
+        (self.game/"takes/smoke.log").write_text("3 1 +move\n4 1 -move\n12 1 +retry\n13 1 -retry\n"
+                                                "18 1 +drop\n19 1 -drop\n59 1 +retry\n")
+        def run(visit,status):
+            spec["visit"]=visit
+            write_json(path,config)
+            return json.loads(self.run_cli("tool","attempt.motion",status=status))["checks"]
+        moved,still=run(1,0)
+        self.assertEqual((moved["pictures"],moved["observed"]),([0,12],-4))
+        self.assertEqual(still["observed"],0)
+        reset,removed=run(2,1)
+        self.assertEqual((reset["pictures"],reset["observed"]),([13,59],0))
+        self.assertEqual((removed["pictures"],removed["observed"],removed["passed"]),([13],None,False))
+        only=run("last",1)[1]
+        self.assertEqual((only["pictures"],only["observed"],only["passed"]),([60],None,False))
+        self.assertEqual(run(4,1)[0]["samples"],0)
+        del spec["visit"]
+        write_json(path,config)
+        self.run_cli("tools",status=2)
+        spec["visit"]=1
+        spec["checks"]=[dict(body=12,delta="z",max=0)]
+        write_json(path,config)
+        self.run_cli("tool","attempt.motion",status=2)
+        for bad in (dict(body=True),dict(delta="w"),dict(event="won")):
+            spec["checks"]=[dict(body=10,delta="x",min=0)|bad]
+            write_json(path,config)
+            self.run_cli("tools",status=2)
+
     def test_game_tools(self):
         self.run_cli("extend","mail")
         path = self.game/"extensions/mail/extension.json"

@@ -22,10 +22,11 @@ The generator starts with an empty project and enables a dispatch extension. It 
 ./game trace --case midnight --event answer --values checked,checked_load,line,station,mix
 ./game dependencies reply:points:signal:blue
 ./game tool dispatch.duet
+./game tool dispatch.arrival
 ./game batch
 ```
 
-The first command deliberately fails. The winning route leaves untested replies. All six recordings together exercise every answer, including a return to the first location. A player can win by guessing. The duet check also expects the clues and the musical payoff. Checkpoint tests use the published package from the project folder.
+The first command deliberately fails. The winning route leaves untested replies. All six recordings together exercise every answer, including a return to the first location. A player can win by guessing. The duet check also expects the clues and the musical payoff. The arrival check watches the train travel 15 world units to the station on the 100-point stairs ending. The empty platform should fail that check. Checkpoint tests use the published package from the project folder.
 
 ```sh
 ./game build ../night-release
