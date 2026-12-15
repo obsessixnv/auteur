@@ -143,3 +143,35 @@ The [eight-shot edit](trailer.json) uses the campaign and a separate release of 
 ```
 
 Open `../tower-cut/index.html`. Jump to shot six and pause at the slipping lever. Copy the trace command and run it inside the editable project. Change the shot ranges or order and export to a new folder. The original cut contains 1,710 pictures and lasts 28.5 seconds.
+
+## Ride The Night Service
+
+Generate [Night Crossing](../crossing/README.md) in a separate folder. Give Clocktower that project and the Counterstep project from the first section. This version includes hints and the gallery.
+
+```sh
+python3 -B games/crossing/make.py projects/night-crossing-lantern
+python3 -B games/clocktower/make.py projects/counterstep projects/night-service --night-service projects/night-crossing-lantern --performance
+python3 -B games/clocktower/check.py projects/night-service --jobs 2
+cd projects/night-service
+./game play --fresh
+```
+
+Tap **G** in duo mode before lifting. If you retry the delivery, choose the route again. Follow the [gallery controls](#take-the-counterweight-gallery) and keep both grips down until you board the tram.
+
+- Amber holds **W** to drive. When prompted, switch to **S** and keep braking until the car stops.
+- Red leans against the five gusts with **Left** and **Right**. Amber can use **A** and **D** if Red releases the arrows. The car can keep swinging after you change direction.
+- **R** retries the ride. Miss the platform or lose all three lamps and the trip ends early.
+- At the tower, tap **E**, **Enter** or both once per **GO**. Each lamp adds 100 to the delivery and calls. The long route can earn 460. The direct route still earns up to 160.
+
+From the game folder, take control of both riders at the station or inspect why two deliveries score differently. Choose a new recording filename for each takeover.
+
+```sh
+./game takeover --case hoist --at 4000 --player all --record ../tram.log
+./game visits --case hoist --values damage,lamps,played
+./game visits --case pass-miss --values damage,lamps,played
+./game trace --case pass-miss --event value:damage --values damage,tilt
+./game tool balance.saved
+./game tool balance.perfect
+```
+
+The `hoist` recording delivers all three lamps. The first unopposed gust in `pass-miss` costs one lamp. Compare the lamp counts at the station checkpoint (6,528) and after entering the tower (6,618). In `pass-still` all three fall, and in `pass-late` the car passes the platform. Neither reaches the bells.

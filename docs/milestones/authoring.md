@@ -661,3 +661,11 @@ The [pair check](../decisions/0120-assets.md#compare-sounds-before-joining-stage
 ### Detect a second camera cut
 
 All three visit checks passed on Linux including CLI and MCP agreement. On an imported 11,091-state campaign, [initial camera motion](../decisions/0117-trace.md#initial-camera-motion-for-each-visit) found a 3.615841 m jump and 55.174° turn on all three freight entries. No other visit moved more than 0.00017 m on the first update. The first freight picture used an older camera behind the post. The next picture switched to the rule's new angle.
+
+### The Night Service
+
+[The connected route](../../games/clocktower/README.md#ride-the-night-service) was generated again from the local Counterstep and Night Crossing projects. Its 698 source files matched the prototype (`8e6a81392612`). Sixteen focused recordings passed, including retries, a lost lamp, a missed stop and an empty car. Three and two lamps earned 460 and 360. A separate one-lamp trial earned 260. The two successful checkpoint trials each matched 6,529 prefix states and 867 states from the station onward.
+
+The uncut 720p60 film lasts 123.25 seconds. Engine `c698ad42d635` produced 7,395 PNGs in 146.53 seconds on RTX 3060 Vulkan under shared load, about 19.8 ms per picture including startup. Encoding took another 198.58 seconds. An independent run reproduced every state hash, the full stereo mix and six sampled PNGs. The original film retains a one-frame camera jump on entering freight. Two loop changes produced abrupt sample steps without clipping. Their audibility is unconfirmed.
+
+Two paused Claude players received only pictures and keyboard actions. One took over at picture 3,045 and earned 460. It leaned correctly before switching keys, although it thought the first command had failed. Another started at the opening, retried the yard once and the delivery twice, then won with 358. Its lamp broke at 8,273 during a forward hold from 8,035 to 8,335. The first two errors registered at 10,460 and 10,550. Import reproduced all 7,335 and 11,091 states respectively. Human play and real-time reaction windows still need review.

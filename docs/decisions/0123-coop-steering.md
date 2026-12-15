@@ -35,3 +35,11 @@ This projection depends on how the controller stores its two stances, preview in
 Provisional, chosen unattended. Add a [counterweight gallery](../../games/clocktower/README.md#take-the-counterweight-gallery) as an optional route after delivery. Use the existing footwork on both sides. A switch reads contact from both boots on the assigned worker, torso orientation, chest height and pelvis speed. Each worker can arrive, stop and wait independently. Map the two grips to one motor. Progress comes from the actual load height, speed and time settled. A release lets gravity take the load back down. A checkpoint records the first rise.
 
 Use a separate generation option. The author can remove the room and retain the original campaign. In the new build a player can cancel the detour before lifting, take the direct route in solo mode or retry the room without repeating the full approach. Keep the final score comparable across routes. Human assessment of the overhead camera, cues and effort is open.
+
+## Connect the gallery, crossing and bells
+
+Provisional, chosen unattended. Make [The Night Service](../../games/clocktower/README.md#ride-the-night-service) an optional build. Generate it from two editable projects. Import the crossing assets and balance extension, bind the driver to the existing keys and give the cabin ambience its own sound name. Keep the two original games independently playable. This is a deliberate game-specific adaptation. It relies on the current rule text and recordings.
+
+On arrival save the number of surviving lamps in the world. The levels file carries that count into the tower. Compute the bonus there, after the last call. A failed ride ends the game before the tower. A direct delivery carries zero lamps and retains the original score limit. The crew keeps its roles and colours in the car. The seated riders use the cabin model with helmets, so articulated poses do not persist across that cut.
+
+The recording proves a two-minute route through six stages. Further playable situations, the feel of the controls in real time and the ten-minute target remain open.

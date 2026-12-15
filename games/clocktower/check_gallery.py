@@ -12,7 +12,15 @@ def audit(project,data):
         raise RuntimeError("Enable assertions for this check")
     assert data["passed"],data["failed"]
     cases={row["case"]:row for row in data["reports"]}
-    for name in ("duo","solo","hoist-cancel","hoist","hoist-retry"):
+    service=(project/"crossing.world").is_file()
+    if service:
+        assert cases["pass-miss"]["score"]==360
+        assert cases["pass-miss"]["peaks"]["lamps"]==2
+        for failure in ("pass-still","pass-late"):
+            row=cases[failure]
+            assert row["result"]=="lost" and "played" not in row["peaks"]
+            assert not any(" tower " in event for event in row["events"])
+    for name in ("duo","solo","hoist-cancel"):
         assert cases[name]["score"]==160,name
     assert cases["visitor"]["result"]=="dropped"
     assert cases["duo"]["events"]==cases["hoist-cancel"]["events"]
@@ -20,8 +28,12 @@ def audit(project,data):
         assert all("gallery" not in event for event in cases[name]["events"])
     for name,visits in [("hoist",1),("hoist-retry",2)]:
         row=cases[name]
-        tool,=row["required"]
-        assert tool["tool"]=="bypass.hoist" and tool["passed"]
+        assert row["score"]==(460 if service else 160)
+        if service:
+            assert row["peaks"]["lamps"]==3
+            assert sum(event.startswith("checkpoint berthed ") for event in row["events"])==1
+        tool,=[r for r in row["required"] if r["tool"]=="bypass.hoist"]
+        assert tool["passed"]
         assert tool["visit"]["number"]==tool["visit"]["total"]==visits
         assert sum(event.startswith("checkpoint raised ") for event in row["events"])==1
     for name,at in [("hoist-plates",838),("hoist-cues",988),("hoist-late",968),("hoist-slip",838)]:
@@ -64,7 +76,10 @@ if __name__=="__main__":
     parser.add_argument("project",type=Path)
     parser.add_argument("--jobs",type=int,default=1)
     args=parser.parse_args()
+    names="hoist*,duo,solo,visitor"
+    if (args.project/"crossing.world").is_file():
+        names+=",pass-*"
     batch=json.loads(subprocess.check_output([CLI,"batch",args.project,"--jobs",str(args.jobs),
-                                              "--cases","hoist*,duo,solo,visitor"]))
+                                              "--cases",names]))
     audit(args.project,batch)
     print(json.dumps(batch,indent=2))
