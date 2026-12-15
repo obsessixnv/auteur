@@ -167,7 +167,7 @@ def page(folder, title, result, earlier, later, images, a, b):
 
 def reel_note(game, data, folder, *, context=False, request=None, history=None, against=None, media=None, cache=None):
     """Treat a comment as feedback. Verify its frame against the original local reel."""
-    from .jump import locate_picture, observe_reel, observe_revision
+    from .jump import file_stamp, locate_picture, observe_reel, observe_revision
     require(folder is not None, "Use --reel with the original reel directory")
     text=data.get("text")
     require(type(data.get("format")) is int and data["format"]==1 and
@@ -183,6 +183,10 @@ def reel_note(game, data, folder, *, context=False, request=None, history=None, 
         except FileNotFoundError as e:
             raise ValueError("Choose an existing saved version for --against") from e
         prior_states=[]
+        def reel_stamp():
+            return (folder.resolve(),*[file_stamp(folder/f) for f in
+                                      ("report.json","shots.json","film.mp4","timeline.wav","frames.tsv")])
+        original_reel=reel_stamp()
     result,before,shots=observe_reel(original,folder,data["frame"],context=context,request=request,
                                history=history,states=prior_states,cache=cache)
     require(all(result[key]==data.get(key) for key in
@@ -198,7 +202,8 @@ def reel_note(game, data, folder, *, context=False, request=None, history=None, 
         detail,after=observe_revision(game,key,at,request=request,history=history,states=states,cache=cache)
         changed_states=[i for i,(a,b) in enumerate(zip(prior_states,states,strict=True)) if a!=b]
         require(current==inventory(game.root) and files==inventory(original.root)
-                and digest(game.engine)==result["engine"],"Source or engine changed during reel comparison")
+                and digest(game.engine)==result["engine"] and original_reel==reel_stamp(),
+                "Source, engine or reel changed during reel comparison")
         # Compare whole trace fields before the compact reply clips long lists.
         # Visual assets and recorded samples can change without altering a hash.
         delta=differences(before["values"],after["values"])

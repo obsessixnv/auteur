@@ -1012,3 +1012,9 @@ The first two-sided query took 37.31 seconds. A history query took 3.26 seconds 
 The Linux archive for game `7f43aca72ba4` with engine `77af5b17dd5c` reproduced all 101,999 states across 18 campaigns. Chained resumes from 106 saves matched 90,864 states and the remaining save events. The independent source export reproduced all 101,999 states. The three release checksums matched. A standalone launch with an empty executable search path matched the opening through 550 and a later start at 8,640 through 8,660. The launcher replayed the first 40 pictures from a fresh start.
 
 A clean Linux archive at `3410db4` passed 169 headless authoring tests, 19 game tests and 25 tests using a renderer.
+
+### Follow an award through the cut
+
+The [reel ranges](../decisions/0133-gameplay-reels.md#distinguish-an-award-from-its-duration) for the original lamp note established a count of three on frames 1,523–1,840 and four on 1,841–2,159. That is 319 frames with four in the simulated state. The retained history could classify 1,803 of the 2,400 frames. Another 357 precede the retained entries and 240 follow the question. No screen visibility is inferred.
+
+An audit reproduced a stale reply after changing an excluded world under review/ and a successful comparison after replacing the film during the second replay. [Private replay copies and a second file check](../decisions/0133-gameplay-reels.md#keep-a-session-reproducible-across-edits) rejected both cases. The full-size note then took 31.57 seconds on first use and 2.97 and 2.93 seconds for follow-ups. All 31 focused tests passed.

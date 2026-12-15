@@ -6,7 +6,7 @@ from pathlib import Path
 import tempfile
 
 from .footage import checked_row
-from .project import digest, inventory, read, require
+from .project import Project, copy_source, digest, inventory, read, require
 from .reel import plan
 from .trace import fingerprint
 
@@ -183,10 +183,21 @@ def replay_picture(game, key, at, expected, *, context=True, request=None, histo
         stamp=fingerprint(inventory(game.root)),digest(game.engine),key,at
         hit=cache.get(side)
         if hit and hit[0]==stamp:
-            _,data,log,hashes=hit
+            _,data,raw_log,raw_states=hit
+            hashes=[s.split() for s in raw_states.decode().splitlines()]
             with io.TextIOWrapper(io.BytesIO(data),encoding="utf-8") as stream:
-                return inspect(stream,log,hashes)
+                return inspect(stream,raw_log.decode(),hashes)
     with tempfile.TemporaryDirectory() as work:
+        if cache is not None:
+            # Cache only what can be reconstructed from inventoried source.
+            # A local dependency in review/ or .auteur/ would otherwise remain
+            # usable without contributing to the cache key.
+            source=Path(work)/"source"
+            copy_source(game.root,source)
+            require(fingerprint(inventory(source))==stamp[0],"Source changed during replay copy")
+            game=Project(source,engine=game.engine)
+            spec=game.cases[key]
+            stage=spec.get("stage")
         states=Path(work)/"state"
         args=["--inputs",game.local(spec["inputs"]),"--from",str(start),"--ticks",str(at-start),"--hashes",states]
         if context:
@@ -197,15 +208,17 @@ def replay_picture(game, key, at, expected, *, context=True, request=None, histo
         if stage:
             args.extend(["--levels",game.local(stage+".levels")])
         log=game.run("run",args,stage,capture_output=True,text=True,timeout=300).stdout
-        hashes=[s.split() for s in states.read_text().splitlines()]
+        raw_states=states.read_bytes()
+        hashes=[s.split() for s in raw_states.decode().splitlines()]
         if not context:
             return inspect(None,log,hashes)
         with trace.open(encoding="utf-8") as stream:
             result=inspect(stream,log,hashes)
         if cache is not None:
             cache.pop(side,None)
-            if trace.stat().st_size+states.stat().st_size+len(log.encode())<=32*1024*1024:
-                cache[side]=stamp,trace.read_bytes(),log,hashes
+            raw_log=log.encode()
+            if trace.stat().st_size+len(raw_states)+len(raw_log)<=32*1024*1024:
+                cache[side]=stamp,trace.read_bytes(),raw_log,raw_states
         return result
 
 
@@ -232,16 +245,17 @@ def resolve(game, folder, frame, *, context=False, request=None, history=None):
     return result
 
 
+def file_stamp(path):
+    status=path.lstat()
+    return status.st_dev,status.st_ino,status.st_size,status.st_mtime_ns,status.st_ctime_ns
+
+
 def observe_reel(game, folder, frame, *, context=False, request=None, history=None, states=None, cache=None):
     root=folder.resolve()
     def file(name):
         path=root/name
         require(path.resolve()==path and path.is_file(),f"Missing or linked reel file {name}")
         return path
-
-    def stamp(path):
-        status=path.stat()
-        return status.st_dev,status.st_ino,status.st_size,status.st_mtime_ns,status.st_ctime_ns
 
     receipt=digest(file("report.json"))
     report=read(file("report.json"))
@@ -266,7 +280,7 @@ def observe_reel(game, folder, frame, *, context=False, request=None, history=No
         for name in ("film.mp4","timeline.wav","frames.tsv"):
             proof=report["files"][name]
             path=file(name)
-            media[name]=stamp(path)
+            media[name]=file_stamp(path)
             require(path.stat().st_size==proof["bytes"] and digest(path)==proof["sha256"],
                     f"Reel {name} changed")
         prefix={} if history is not None or states is not None or cache is not None else None
@@ -281,13 +295,16 @@ def observe_reel(game, folder, frame, *, context=False, request=None, history=No
     if detail is not None:
         result["context"]=detail[0]
     if history is not None:
-        for entry in result["context"]["history"]["entries"]:
+        from .note_spans import value_spans
+        observed=result["context"]["history"]
+        result["context"]["reel_values"]=value_spans(expected["shots"],key,at,observed)
+        for entry in observed["entries"]:
             t=entry["picture"]
             entry["frames"]=reel_positions(expected["shots"],key,t)
             entry["in_original_reel"]=bool(entry["frames"])
     require(report["source"]==fingerprint(inventory(game.root)) and report["engine"]==digest(game.engine)
             and receipt==digest(file("report.json")) and shots==read(file("shots.json"))
-            and all(stamp(file(name))==before for name,before in media.items()),
+            and all(file_stamp(file(name))==before for name,before in media.items()),
             "Project, engine or reel changed during verification")
     result.update(receipt=receipt,source=report["source"],engine=report["engine"],
                   size=size,takeover_tick=None,trace=f"./game trace --case {key} --at {at}")

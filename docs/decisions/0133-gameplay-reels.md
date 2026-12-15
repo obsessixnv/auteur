@@ -93,3 +93,11 @@ Provisional, chosen unattended. In a blind trial a model reversed the scores des
 Provisional, chosen unattended. A model that asks for a value history after reading a note needs the same recording. Keep the two raw observations in memory for that note, one per side, if the trace, state list and log together fit within 32 MiB of input per side. Key them by project digest, engine digest, recording name and source picture. On every call check the reel files and mapped states again, parse the trace and compute the requested answer. Discard both observations if replay verification fails. Closing the server drops the cache.
 
 Include the first differing line from each of up to three shared enabled TypeScript sources. Limit the combined source read to 4 MiB and each excerpt to 240 characters. Label each side and include its own line number. An edit is a lead for the investigation. The replay and command history establish which behavior changed.
+
+## Keep a session reproducible across edits
+
+Provisional, chosen unattended. A level can reference a world under an excluded directory. Its content would change without changing the source digest. Run each cache miss from a private copy of the inventoried source so such references fail before populating the cache. Retain the state list and log as bytes to bound retained payloads. Check the original reel stamps across both replays so that replacing the movie during the edited run invalidates the comparison.
+
+## Distinguish an award from its duration
+
+Provisional, chosen unattended. Show where the selected value occurs in a reel separately from the frames containing the change itself. Intersect the known intervals with each shot of the same recording. Count repeated pictures every time they appear. Keep the last eight ranges in edit order. Mark how much footage precedes the retained history or follows the verified picture. A value in the world may be invisible on screen.

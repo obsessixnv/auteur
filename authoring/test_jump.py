@@ -456,6 +456,44 @@ rule("quiet", w => {});
                 verify("6")
             self.assertEqual(len(runs),3)
 
+    def bind_saved_reel(self):
+        from .director_note import DirectorNote
+        from .project import save
+        save(self.game,"old")
+        path=self.reel.parent/"comment.json"
+        write_json(path,dict(kind="reel",format=1,frame=4,shot=3,picture=60,case="smoke",text="Check this ending",
+                             source=self.report["source"],engine=self.report["engine"],receipt=digest(self.reel/"report.json")))
+        return DirectorNote(path,self.reel,"old")
+
+    def test_bound_note_rejects_untracked_world_on_first_call(self):
+        session=self.bind_saved_reel()
+        root=self.game.root
+        # A world inside review/ could change without changing the source fingerprint.
+        (root/"review").mkdir()
+        world=(root/"scene.world").read_text().replace("world.complete","value.enter 0\nworld.complete")
+        (root/"scene.world").write_text(world)
+        (root/"review/scene.world").write_text(world.replace("world.complete","value.lamps 5\nworld.complete"))
+        (root/"game.levels").write_text("levels 1\nlevel scene scene.world\nlevel tower review/scene.world\n"
+                                        "exit scene enter tower\nlevels.complete\n")
+        (root/"rules/main.ts").write_text('rule("enter",w=>{if(!w.tick) w.set("enter",1);});\n')
+        with self.assertRaisesRegex(ValueError,"Missing or nonlocal file: review/scene[.]world"):
+            session.call(root,{})
+
+    def test_bound_note_rejects_movie_changed_during_revision(self):
+        session=self.bind_saved_reel()
+        root=self.game.root
+        (root/"rules/main.ts").write_text('rule("edited",w=>{});\n')
+        run=Project.run
+        calls=[]
+        def replace_movie(game,action,*args,**kwargs):
+            calls.append(action)
+            if len(calls)==2:
+                (self.reel/"film.mp4").write_bytes(b"FIXTURE")
+            return run(game,action,*args,**kwargs)
+        with patch.object(Project,"run",replace_movie),self.assertRaisesRegex(ValueError,"changed"):
+            session.call(root,{})
+        self.assertEqual(calls,["run","run"])
+
     def test_pinned_comment(self):
         from .review import read_notes
         path=self.reel.parent/"comment.json"
