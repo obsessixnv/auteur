@@ -1,0 +1,223 @@
+--- a/scenes/body/summit/sprint/game.world
++++ b/scenes/body/summit/sprint/game.world
+@@ -202,6 +202,11 @@
+ value.release 0.97
+ value.predict_stop 0.54
+ value.stage_lag 0.16
++value.shift_rate 3.2
++value.recovering 0
++value.capture_x 0
++value.capture_z 0
++value.preview_mix 0.65
+
+ # Vertical motion and timing of the handoff.
+ value.leg 0.75168
+@@ -276,9 +281,11 @@
+ value.hip_bias 0.557052
+ value.ankle_bias 0.867278
+ value.solepitch 0.108803
++value.leveling 0.43
+
+ # Shorter strides and final stance on release.
+ value.stopoffset -0.045727
++value.through 0.5
+ value.stoprate 0.157555
+ value.home 0.686216
+ value.hold 0.910081
+@@ -344,4 +351,12 @@
+ 90.view 39
+ 90.position 3.42 1.36 -1.72
+ 90.target 0 .99 .28
++value.rise 0.012
++value.arc_scale 0.45
++value.toe_brake 0.002
++value.last_vy 0
++value.sense_x 0
++value.sense_z 0
++value.balance_ix 0
++value.balance_iz 0
+ world.complete
+--- a/scenes/body/summit/sprint/rules/run.ts
++++ b/scenes/body/summit/sprint/rules/run.ts
+@@ -83,12 +83,12 @@
+     if(n+j<0)points.push(points[points.length-1]);
+     else advance((j-f)*period);
+   }
+-  return {points,n,f};
++  return {points,n,f,braking};
+ }
+
+ rule("run",w=>{
+   const val=(name:string)=>w.value(name);
+-  const {points,n,f}=course(w);
++  const {points,n,f,braking}=course(w);
+   const period=val("period");
+   const mark=(j:number)=>points[7+j];
+   const distance=(j:number)=>Math.hypot(mark(j)[0]-mark(j-1)[0],mark(j)[1]-mark(j-1)[1]);
+@@ -109,6 +109,28 @@
+     ref=sum(ref,times(delta,d<0?e:1-e));
+     vel=sum(vel,times(delta,e*val("omega")));
+   }
++  // Keep the unstable component of the inverted pendulum continuous
++  // through a corrected forecast. Integrate the previous component
++  // about the actual two planned supports if a transfer splits a tick.
++  const omegaHz=val("omega");
++  const raw=sum(ref,times(vel,1/omegaHz));
++  const stop=braking&&val("launched");
++  const memory=val("recovering");
++  const changing=stop?1:Math.max(0,memory-1/(2*period));
++  if(changing!==memory)w.set("recovering",changing);
++  if(changing) {
++    const shift=(point:Vec3,axis:Vec3,t:number)=>
++        sum(axis,times(minus(point,axis),Math.exp(omegaHz*t/60)));
++    const from=v(val("capture_x"),0,val("capture_z"));
++    const part=Math.min(1,f*period);
++    const previous=part<1?shift(from,support(-1),1-part):from;
++    const estimate=shift(previous,support(0),part);
++    const delta=times(minus(estimate,raw),.5*val("preview_mix")*ease(changing*2));
++    ref=sum(ref,delta);
++    vel=sum(vel,times(delta,omegaHz));
++  }
++  w.set("capture_x",ref.x+vel.x/omegaHz);
++  w.set("capture_z",ref.z+vel.z/omegaHz);
+   const pace=cap(Math.hypot(vel.x,vel.z)*period/(60*val("travel")),0,1);
+   const run=ease((pace-.18)/.77);
+
+@@ -119,7 +141,10 @@
+   const yaw=mix(mark(-1)[2],mark(0)[2],f);
+   const face=qy(yaw);
+   const settling=reducing?cap(val("early")*decel+ease((.89-pace)/val("window")),0,1):0;
+-  const walk=mix(settling,val("walk"),val("stage_lag"));
++  // A renewed throttle request can reverse the forecast on a single
++  // tick. Carry the balance gains through the loaded half of that step.
++  const walk=Math.max(val("walk")-val("shift_rate")/period,
++                   mix(settling,val("walk"),val("stage_lag")));
+   w.set("walk",walk);
+   const lean=mix(.02,val("lean"),run)*crouch+val("stop_lean")*decel;
+   const q=mul(face,qx(lean));
+@@ -137,6 +162,14 @@
+   if(!parked(0)&&val("launched")===0)w.set("launched",1);
+   const closing=parked(0)&&val("launched")?ease((.32-pace)/.32):0;
+   const midpoint=along(w.body(22)!.position,w.body(32)!.position,.5);
++  // Both planned footholds have settled. Bring in a short velocity
++  // filter over the following step to reject alternating contact impulses.
++  const steady=val("braking")&&val("launched")&&parked(1)&&parked(0)&&parked(-1)
++     ?(parked(-2)?1:ease(f)):0;
++  speed.x=mix(speed.x,val("sense_x"),steady*.6);
++  speed.z=mix(speed.z,val("sense_z"),steady*.6);
++  w.set("sense_x",speed.x);
++  w.set("sense_z",speed.z);
+   ref.x=mix(ref.x,midpoint.x,closing*val("home"));
+   ref.z=mix(ref.z,midpoint.z,closing*val("home"));
+   const err=minus(com,ref),dv=minus(speed,vel);
+@@ -204,7 +237,15 @@
+     const toe=val("toe")*run*Math.sin(2*Math.PI*phase)*ease((1-phase)/.45);
+     const surface=mul(yaw,qx(toe));
+     const pressure=run*val("bias");
+-    const goal=sum(v(mix(a[0],b[0],r),val("lift")*lift+soften,mix(a[1],b[1],r)),
++    // Leave the swinging boot clear through the fastest part of a braking
++    // step. Lower it only as it slows toward the planned foothold.
++    const drop=ease((1-val("drive"))/.16);
++    const arc=changing*mix(1,drop,val("arc_scale"))*ease((distance(swing-2)+distance(swing-1)+distance(swing))/.12);
++    const clearanceLift=parked(swing)?0:arc*ease((phase-.52)/.19)*ease((1-phase)/.24);
++    // Peel the trailing toe clear as the pelvis slows over the new leg.
++    const peel=parked(swing)?0:changing*ease((phase-.025)/.16)*ease((.39-phase)/.14);
++    const rise=clearanceLift*val("rise")+peel*val("toe_brake");
++    const goal=sum(v(mix(a[0],b[0],r),val("lift")*lift+soften+rise,mix(a[1],b[1],r)),
+                    rotate(yaw,v(sign*(val("sole")+(run*val("spread")+walk*val("room"))*lift),0,-pressure)));
+     const foot=w.body(22+10*side)!;
+     const actual=minus(foot.position,rotate(foot.rotation,v(0,.045,0)));
+@@ -217,7 +258,14 @@
+     const carry=parked(swing)?0:(1-grip)*ease(phase/.65)*transition;
+     const dx=grip*(actual.x-goal.x)+carry*cap(catchPoint.x,-.075,.075);
+     const dz=grip*(actual.z-goal.z)+carry*cap(catchPoint.z,-.12,.12);
+-    const plan=sum(sum(goal,v(dx,0,dz)),rotate(yaw,v(0,0,brake*carry)));
++    // Braking refers to this landing. The incoming arc can span the
++    // step boundary. Retain part of its offset through the weight
++    // transfer so the first contact does not pull the sole forward.
++    const short=ease((distance(swing-1)-distance(swing+1))/.25);
++    const landingBrake=cap(val("stopoffset")+val("stoprate")*dot(dv,forwardAxis),-.1,.14);
++    const fade=parked(swing)?0:ease(phase/.65)*transition;
++    const finalBrake=mix(brake*carry,landingBrake*fade,val("through")*short);
++    const plan=sum(sum(goal,v(dx,0,dz)),rotate(yaw,v(0,0,finalBrake)));
+     const landing=parked(swing)?0:ease((phase-.22)/.42)*transition;
+     const across=times(acrossAxis,walk*val("tread")*Math.max(0,sign*capture)*sign);
+     const requested=sum(plan,times(sum(next,across),landing));
+@@ -258,7 +306,7 @@
+     const estimated=planted?val("reaction")*ease(transferTime/.16):0;
+     const load=mix(planted?stance:1-stance,estimated,run);
+     const cop=sum(ground,rotate(yaw,v(-sign*val("inward"),0,pressure)));
+-    return {side,sign,load,hip,hinge,ankle,qt,qs,knee,moment,cop,mid,shin,shoe,surface,transit};
++    return {side,sign,load,hip,hinge,ankle,qt,qs,knee,moment,cop,mid,shin,shoe,surface,transit,phase:parked(swing)?0:phase};
+   }
+
+   // Offset the pelvis by the moments of the limbs about the desired COM.
+@@ -272,7 +320,36 @@
+   const track=mix(mix(val("track"),val("stop_track"),walk),1,closing);
+   centre.x+=track*err.x;
+   centre.z+=track*err.z;
++  // Decelerate during the final swing. After landing, damp residual
++  // velocity and permit quiet standing away from the midpoint.
++  if(val("braking")&&val("launched")&&parked(1)){
++    const handoff=parked(0)?1:ease(f/.85);
++    const target=along(ref,midpoint,closing);
++    const offset=minus(com,target);
++    const damp=along(dv,speed,closing);
++    const delta=sum(times(damp,0.18),times(offset,0.35));
++    const quiet=sum(times(acrossAxis,cap(dot(acrossAxis,offset),-0.04,0.04)),
++                    times(forwardAxis,cap(dot(forwardAxis,offset),-0.06,0.06)));
++    centre.x-=handoff*cap(delta.x-closing*quiet.x*0.35,-.035,.035);
++    centre.z-=handoff*cap(delta.z-closing*quiet.z*0.35,-.035,.035);
++  }
++  // Integrate residual horizontal COM velocity only on two feet.
++  // Limit the postural correction to 28 mm. Let go on the next step.
++  const planted=steady&&w.touching(22,1)&&w.touching(32,1);
++  const gain=planted?steady*.75/60:0;
++  const ix=steady?cap(val("balance_ix")+gain*speed.x,-.028,.028):0;
++  const iz=steady?cap(val("balance_iz")+gain*speed.z,-.028,.028):0;
++  if(ix!==val("balance_ix"))w.set("balance_ix",ix);
++  if(iz!==val("balance_iz"))w.set("balance_iz",iz);
++  centre.x-=ix;
++  centre.z-=iz;
+   const group=[leg(0),leg(1)];
++
++  // Net vertical momentum reveals when a landing has rebounded
++  // enough that a nominal body-weight moment overloads the sole.
++  const dvY = speed.y-val("last_vy");
++  w.set("last_vy",speed.y);
++  const reliefRatio=cap(-dvY*60/9.81,0,.8)*changing*(1-closing);
+
+   // Estimate the moment of ground reaction about the ankle, knee and
+   // hip. This only biases the angle requests to the capped joint motors.
+@@ -281,10 +358,15 @@
+   for(const l of group){
+     const joint=50+10*l.side;
+     const contact=sum(l.cop,v(cap(correction.x,-.09,.09),0,cap(correction.z,-.12,.12)));
++    const foot=w.body(22+10*l.side)!;
++    const floor=w.touching(foot.id,1);
++    const speedError=Math.hypot(foot.velocity.x,foot.velocity.z);
++    const yieldLoad=floor?0.6*reliefRatio*ease(speedError/.3):0;
+     const force=times(reaction,70*9.81*l.load);
+     const gravity=(r:Vec3,m:number)=>cross(r,v(0,-9.81*m,0));
+     function oppose(point:Vec3,level:number){
+-      let moment=sum(cross(minus(contact,point),force),gravity(minus(l.shoe,point),1.2));
++      const pressure=1-(level<2?yieldLoad:0);
++      let moment=sum(cross(minus(contact,point),times(force,pressure)),gravity(minus(l.shoe,point),1.2));
+       if(level>0)moment=sum(moment,gravity(minus(l.shin,point),3.4));
+       if(level>1)moment=sum(moment,gravity(minus(l.mid,point),7.4));
+       return times(moment,-1);
+@@ -297,7 +379,13 @@
+     const projected=mul(small(times(shin.angularVelocity,.009)),shin.rotation);
+     const keep=mul(projected,inv(l.qs));
+     const local=rotate(inv(face),keep);
+-    const flat=small(rotate(face,times(v(local.x*val("solepitch"),0,0),-2*Math.sign(keep.w)*l.load*run)));
++    // A tilted toe can touch while the rest of the shoe is still
++    // above the ground. Ease out the predicted pitch and roll error
++    // during the descent, then leave the original pressure response.
++    const leveling=ease((l.phase-.62)/.16)*ease((1-l.phase)/.125);
++    const level=(d:number)=>cap(2*val("leveling")*d,-.06,.06)*leveling;
++    const flat=small(rotate(face,times(v(2*local.x*val("solepitch")*l.load*run+level(local.x),
++      0,level(local.z)),-Math.sign(keep.w))));
+     const ankle=mul(inv(l.qs),mul(flat,mul(small(times(footTorque,mix(val("ankle_bias"),1.09,walk)/3000)),l.surface)));
+     const aim=mul(inv(pelvis.rotation),q);
+     const swingError=v(aim.x*mix(val("aim"),val("stop_aim"),walk),
