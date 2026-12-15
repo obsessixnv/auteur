@@ -1,0 +1,34 @@
+verified states including tick zero 94870
+endpoint family n original candidate gained lost both_pass both_fail
+sprint pause 48 32 47 15 0 32 1
+sprint hold 16 13 16 3 0 13 0
+sprint pad 16 15 16 1 0 15 0
+sprint all 80 60 79 19 0 60 1
+movement pause 48 44 48 4 0 44 0
+movement hold 16 16 16 0 0 16 0
+movement pad 16 16 16 0 0 16 0
+movement all 80 76 80 4 0 76 0
+combined pause 48 32 47 15 0 32 1
+combined hold 16 13 16 3 0 13 0
+combined pad 16 15 16 1 0 15 0
+combined all 80 60 79 19 0 60 1
+pause 164293 gained | 87.025674 mm, slide | 41.935208 mm
+pause 164294 both failed | 75.073128 mm, slide, FAIL fall 556, FAIL fall 556 judges 1 | 67.215656 mm, slide
+pause 164299 gained | 116.647828 mm, slide | 43.505286 mm
+pause 164300 gained | 51.314310 mm, slide | 32.114086 mm
+pause 164302 gained | 59.270795 mm, slide | 39.787286 mm
+pause 164304 gained | 53.096023 mm, slide | 28.235838 mm
+pause 164307 gained | 62.607881 mm, slide, FAIL fall 578, FAIL fall 578 judges 0 | 31.762921 mm
+pause 164310 gained | 51.551376 mm, slide | 43.006364 mm
+pause 164311 gained | 134.326320 mm, slide | 36.497457 mm
+pause 164313 gained | 72.206752 mm, slide, FAIL fall 593, FAIL fall 593 judges 0 | 49.765972 mm
+pause 164315 gained | 109.857899 mm, slide | 34.534320 mm
+pause 164317 gained | 62.401364 mm, slide | 35.479535 mm
+pause 164320 gained | 122.635563 mm, slide | 31.871748 mm
+pause 164321 gained | 68.224729 mm, slide, FAIL fall 466, FAIL fall 466 judges 0 | 29.855881 mm
+pause 164323 gained | 62.139590 mm, slide | 44.009100 mm
+pause 164337 gained | 99.005466 mm, slide | 42.751855 mm
+hold 165300 gained | 62.741575 mm, slide | 37.888331 mm
+hold 165301 gained | 51.429195 mm, slide | 45.495378 mm
+hold 165303 gained | 57.256653 mm, slide | 42.170360 mm
+pad 166301 gained | 58.153702 mm, slide | 42.159124 mm
