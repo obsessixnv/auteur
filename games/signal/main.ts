@@ -84,25 +84,32 @@ rule("main",w=>{
   // The travelling light hovers over the next empty socket.
   const slot=next<0?sun:moon;
   w.body(40)!.place(2.75*next+.58*(slot-1)+.086*Math.sin(w.tick*.074),.95+.13*Math.cos(w.tick*.14),1.02);
-  const aim=next<0?"A FOR SUN":"D FOR MOON";
+  const repeat=done>0 && stops[done-1]===next;
+  const aim=(next<0?"A":"D")+(repeat?" AGAIN":"")+(next<0?" FOR SUN":" FOR MOON");
   let left=choice===next ? ready===choice ? (choice<0?"SUN READY":"MOON READY") : "TURNING   WAIT" : "TAP "+aim;
   if(outbound){
     if(wrong)left=choice===wanted?"BACK TO FORK":"TAP "+aim;
     else left=ride.parked?"READY TO LIGHT":"ON "+(wanted<0?"SUN":"MOON")+" LINE";
   }
+  const landing=ride.gap-ride.coast;
+  const cruising=throttle>0 && ride.speed>0 && ride.speed===w.value("limit");
+  // Round to the nearest input tick first. Two decimal places preserve that
+  // same tick across pictures, including the wrap back onto the shared stem.
+  const ticks=cruising?Math.round(60*landing/ride.speed):0;
+  const timing=ticks>0?"UP   RELEASE IN "+(ticks/60).toFixed(2)+" S":"";
   let drive="HOLD UP TO DRIVE";
   if(outbound){
-    const landing=ride.gap-ride.coast;
     const stripe=w.value("stripe");
     if(wrong)drive="WRONG WAY   HOLD DOWN";
     else if(ride.parked)drive="TAP ENTER TO LIGHT";
     else if(Math.abs(landing)<stripe-.06)drive=throttle?"RELEASE ARROWS":"BRAKING";
     else if(landing<0)drive="DOWN TO BACK UP";
-    else if(throttle>0 && ride.speed>2.45)drive="UP   RELEASE IN "+(landing/ride.speed).toFixed(1)+" S";
+    else if(timing)drive=timing;
     else drive="HOLD UP TO STRIPES";
   }else if(throttle<0 && !delivered)drive="RELEASE DOWN";
   else if(!ready && !delivered)drive="WAIT FOR TURN";
   else if(ready!==next && !delivered)drive="WAIT FOR "+(next<0?"SUN":"MOON");
+  else if(timing && ready===next && choice===next)drive=timing;
   else if(throttle>0)drive="KEEP HOLDING UP";
   display(w,left,drive,done,sun,moon);
 });

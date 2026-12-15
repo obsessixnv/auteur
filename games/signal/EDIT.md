@@ -34,7 +34,7 @@ Keep the original input for the diagnosis. An old win should now fail.
 ./game trace --case light --event sound:oops --body 10 --values lights,sun,moon,side,choice
 ```
 
-Compare reports the first change at picture **938**, after the driver delivered light two. The scalar values still match. Read `first_presentation.layout` and confirm with both layout reports. The next instruction switches from **TAP D FOR MOON** to **TAP A FOR SUN**. Tick 953 still presses right. The driver stops at X = 5.4 and taps Enter at tick 1498. Picture 1499 plays the rejection cue. The run loses with 20 points.
+Compare reports the first change at picture **938**, after the driver delivered light two. The scalar values still match. Read `first_presentation.layout` and confirm with both layout reports. The next instruction switches from **TAP D AGAIN FOR MOON** to **TAP A FOR SUN**. Tick 953 still presses right. The driver stops at X = 5.4 and taps Enter at tick 1498. Picture 1499 plays the rejection cue. The run loses with 20 points.
 
 ## 3. Repair the operator's recording
 

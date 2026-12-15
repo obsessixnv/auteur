@@ -71,7 +71,8 @@ def rules(root,mill):
   if(w.value("mill"))return;
   if(w.value("rail_score")){
     w.button("fare","SIX LIGHTS   "+w.value("rail_score")+" POINTS SAVED",{x:100,y:8,width:440,height:25});
-    w.button("next","NEXT   WILLOW MILL",{x:165,y:284,width:310,height:25});
+    const remaining=Math.ceil((w.value("depart_at")-w.tick)/60);
+    w.button("next","WILLOW MILL STARTS IN "+remaining+" S",{x:115,y:284,width:410,height:25});
     w.button("turn","1  TAP A OR D TO TURN",{x:7,y:319,width:289,height:29});
     w.button("brake","2  HOLD ENTER TO BRAKE",{x:302,y:319,width:331,height:29},2);
     if(w.tick>=w.value("depart_at"))w.set("depart",1);

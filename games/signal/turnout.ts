@@ -68,7 +68,9 @@ function driveToy(w:World,throttle:number,ready:number,delivered:boolean) {
   w.set("rail",s);
   w.set("speed",speed);
   w.set("side",side);
-  const gap=pad-s;
+  // Once served the cart must finish this loop before reaching the next pad.
+  // On the wrap picture s already measures progress on the common stem.
+  const gap=pad-s+(delivered && !crossed?loop:0);
   const stopped=Math.hypot(u.x,u.y,u.z)<.06 && throttle===0;
   const parked=stopped && Math.abs(p.y-w.value("height"))<.02 && Math.abs(p.x-width*side)<.15 && side!==0 && Math.abs(p.z)<w.value("stripe");
   const coast=speed*Math.abs(speed)/(2*brake);

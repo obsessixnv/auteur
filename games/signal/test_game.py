@@ -56,6 +56,16 @@ class Firefly(unittest.TestCase):
             self.assertEqual(int(sample[231]["values"]["side"]),-1)
             self.assertAlmostEqual(float(sample[231]["values"]["pointer"]),1,delta=.05)
             self.assertEqual({s["name"] for s in sample[231]["sounds"]},{"roll","click"})
+            # The cart wraps onto the stem at 657. Every countdown picture
+            # around that transition should point to the same release input.
+            lead=run("layout","--case","light","--query","driver","--start","640","--end","680","--limit","50")
+            self.assertEqual(len(lead["intervals"]),41)
+            for box in lead["intervals"]:
+                self.assertTrue(box["caption"].startswith("2  UP   RELEASE IN "),box)
+                seconds=float(box["caption"].split()[-2])
+                self.assertEqual(box["first"]+round(60*seconds),889)
+            repeat=run("layout","--case","light","--query","keeper","--at","938")
+            self.assertEqual(repeat["intervals"][0]["caption"],"1  TAP D AGAIN FOR MOON")
             # Verify actual stop position, height and stillness at each handoff.
             for sound,x in [("sun",-5.4),("moon",5.4)]:
                 stops=run("trace","--case","light","--event","sound:"+sound,"--body","10",

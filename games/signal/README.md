@@ -29,6 +29,8 @@ The generator calls `auteur new --template empty` and `auteur extend`. It writes
 
 [turnout.ts](turnout.ts) drives a torque-limited hinge. The route locks when the carriage reaches the fork and the arrow has settled within 0.05 radians of its target at less than 0.22 radians per second. An unset switch holds the engine at the fork.
 
+At full speed with the correct switch ready, the driver's countdown includes the rest of the return loop, the shared stem and the next approach. It subtracts the coasting distance. Convert the seconds to the next release input by rounding to the nearest tick at 60 Hz and adding the picture number. The estimate assumes continued full throttle and an unchanged turnout.
+
 The miniature is a dynamic body. The extension follows two rounded loops using velocity impulses and orients the model along the track. The rails are scenery. [main.ts](main.ts) checks the engine's physical position, height and speed before accepting a light. Edit the destination order there. [make.py](make.py) writes the world, controls, recordings and extension checks. [art.py](art.py) and [sound.py](sound.py) build the pieces and tones.
 
 Inspect the short delayed-switch recording from inside the project.

@@ -76,7 +76,8 @@ rule("mill",w=>{
   // Predict only the cue. Catching still requires the measured angle and rate.
   const landing=millStop(w,ride.angle,ride.speed);
   const stop=angle-landing;
-  const near=(ok && slow) || Math.abs(stop)<w.value("width")-.025;
+  const margin=w.value("width")-.025;
+  const near=(ok && slow) || Math.abs(stop)<margin;
   const steady=!ride.jet || (ride.speed*ride.jet>0 && Math.abs(ride.speed)>.94);
   millPointer(w,landing,steady && !brake && !slow,near);
   const dir=gap>0?"A":"D";
@@ -92,7 +93,11 @@ rule("mill",w=>{
     keeper="HOLD ENTER NOW";
   }else if(ride.speed*gap>0 && !slow){
     pilot="COAST TO "+names[n];
-    if(steady)keeper="ENTER IN "+Math.max(0,stop/ride.speed).toFixed(1)+" S";
+    if(steady){
+      // Count to the first green cue. Round up so zero never invites an early brake.
+      const seconds=(Math.abs(stop)-margin)/Math.abs(ride.speed);
+      keeper="ENTER IN "+(Math.max(1,Math.ceil(10*seconds))/10).toFixed(1)+" S";
+    }
   }else if(ride.speed*gap<0 && !slow){pilot="REVERSE   TAP "+dir;}
   w.button("pilot","1  "+pilot,{x:8,y:319,width:300,height:29});
   w.button("keeper","2  "+keeper,{x:316,y:319,width:316,height:29},2);

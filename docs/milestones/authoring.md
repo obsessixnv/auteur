@@ -825,3 +825,13 @@ The [reel context](../decisions/0133-gameplay-reels.md#inspect-the-decision-lead
 ### The lamps arrive at the tower
 
 Night Service source `f31accbf7b0a` passed all 50 cases in 347.29 seconds with two jobs. The [mesh audit](../../games/clocktower/check_lamps.py) checked 2,294 active tower pictures and found a minimum horizontal gap of 2.807 pixels at 960×540. Three lamps, two lamps and the direct route with none gave 460, 360 and 158 on the selected takes. The first tower picture precedes the first placement rule. The 7,395-picture master and 2,100-picture recut passed their frame checks and kept the earlier stereo tracks. Shot four still maps to the correct gust note. The preceding `8c593f175c43` Linux package passed 75,615 full states and 66,372 resumed states over 15 campaigns. Its standalone launcher with an empty PATH matched the opening.
+
+The same sunset build passed 75,615 packaged states and 66,372 states from resumed saves over 15 full campaigns. The 35 stage-only cases ran separately in the source batch. Empty-PATH startup matched at 38. The crossing launcher matched at 4,040. Chromium played all five trailer shots and followed the chapter links offline.
+
+### Acting on the driver's missed instruction
+
+With the original guest's inputs, [Firefly Junction](../decisions/0134-firefly-junction.md#forecast-the-drivers-release) displayed its release instruction at pictures 2,412–2,448. The guest saw 2,240 and 2,450. On the new build 2,240 forecasts 3.17 seconds. Releasing at 2,430 after holding full speed left the carriage 10.2 mm from the center. Separate trials hit at 2,410 and 2,449 and missed at 2,409 and 2,450. All 1,942 countdown pictures on the six approaches identified the same tick per approach. Six independent stops from the guest's observation prefixes transferred a light within 21 mm of center.
+
+On [Willow Mill](../decisions/0135-willow-mill.md#tell-both-players-when-to-act), fresh replays from each original approach caught all three lights with delays of 0, 6, 12, 18 and 24 ticks after green. At 30 only east succeeded. The warning now counts to green. Early releases and late brakes can still fail.
+
+A second Claude participant on Lantern Line source `122d923280d6` saw 55 pictures and earned 90 at tick 4,679 without reversing or tapping Enter at the automatic transition. Import matched 4,736 states with engine `c698ad42d635`. The two players made different decisions and paused between inputs. These trials cannot measure a human's response in real time.

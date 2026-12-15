@@ -8,7 +8,7 @@ Six fireflies ride the night train. Deliver them to the two stations, then turn 
 - Player 2 holds **Up** to drive. Release it to coast to a stop inside the stripes. Use **Down** to back up. Tap **Enter** at rest to deliver.
 - Press **R** to restart the train. If you unload at the wrong station, you have three seconds to retry.
 
-After all six deliveries the game saves 60 points and takes you to the mill. Release the train controls.
+After all six deliveries the game saves 60 points and starts a two-second countdown. Release the train controls. The wheel starts automatically.
 
 ## At Willow Mill
 

@@ -37,6 +37,12 @@ class LanternLine(unittest.TestCase):
                     self.assertEqual(check["observed"],60)
                     self.assertEqual(check["samples"],row["ticks"]-3304+1)
 
+            handoff=run("layout","--case","win90","--query","next","--start","3184","--end","3304")
+            self.assertEqual([(i["first"],i["last"],i["caption"]) for i in handoff["intervals"]],
+                             [(3185,3243,"WILLOW MILL STARTS IN 2 S"),
+                              (3244,3303,"WILLOW MILL STARTS IN 1 S")])
+            self.assertTrue(all(not (i["overlaps"] or i["clipped"]) for i in handoff["intervals"]))
+
             visits=run("visits","--case","reset","--stage","mill","--values","rail_score,lights,dawn")
             first,second=visits["visits"]
             self.assertEqual(first["exit"],"exit mill restart mill")

@@ -35,6 +35,11 @@ class WillowMill(unittest.TestCase):
                     self.assertGreater(check["samples"],0)
                     self.assertEqual(check["observed"],0)
 
+            cue=run("layout","--case","light","--query","keeper","--start","60","--end","80")
+            self.assertEqual([(i["first"],i["last"],i["caption"]) for i in cue["intervals"]],
+                             [(60,65,"2  ENTER IN 0.2 S"),(66,72,"2  ENTER IN 0.1 S"),
+                              (73,80,"2  HOLD ENTER NOW")])
+
             # A catch reads the angle on the previous picture. Every sample
             # of the full hold must be braked, settled and inside the bracket.
             trace=run("trace","--case","light","--event","value:lights","--radius","22",
