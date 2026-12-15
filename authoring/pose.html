@@ -304,8 +304,11 @@ function showFlags(){
  $("flags").hidden=!count
  $("flagTitle").textContent="Review last scan · "+count+" point"+(count===1?"":"s")
 }
+function firstMissing(joints){
+ return names.findIndex(name=>!Object.hasOwn(joints||{},name))
+}
 function completeArm(joints){
- return names.every(name=>Object.hasOwn(joints,name))
+ return firstMissing(joints)<0
 }
 function saved(){
  showFlags()
@@ -347,7 +350,12 @@ function saved(){
      const middle=Math.round((full[gap-1]+full[gap])/2)
      $("inspectGap").textContent="Inspect gap at "+middle+" ms"
      $("inspectGap").hidden=false
-     $("inspectGap").onclick=()=>seek(middle)
+     $("inspectGap").onclick=()=>{
+       $("picker").checked=false
+       seek(middle)
+       clickJoint(firstMissing(marks.get(middle)))
+       box.scrollIntoView({block:"nearest"})
+     }
    }
    if(full.length&&(ticks-1)*1000>60*(full[full.length-1]+maxGapMs))warn.push("Missing arm poses before the end of the clip.")
  }
@@ -434,7 +442,11 @@ box.onpointerup=e=>{
  const row=marks.get(time)||{},key=names[selected]
  if($("picker").checked){captureColor(point);return}
  update({...row,[key]:point})
- if($("advance").checked&&!Object.hasOwn(row,key))$("skip").click()
+ if($("advance").checked&&!Object.hasOwn(row,key)){
+   const missing=arm?firstMissing(marks.get(time)):-1
+   if(missing>=0)clickJoint(missing)
+   else $("skip").click()
+ }
 }
 $("videoFile").onchange=e=>{
  const file=e.target.files[0]
