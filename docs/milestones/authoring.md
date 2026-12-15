@@ -583,3 +583,9 @@ The Linux release suite on engine `eca786ee621f` passed all 500 Rust tests inclu
 ### Require a clear screen on a recorded route
 
 Three [screen check tests](../../authoring/test_screen_checks.py) cover two required tools sharing one extra run, alternate inputs, two visits, exact edge contact, absent controls and off-camera targets. On the alternate take, three intersecting controls counted once on picture 2. A static target placed behind the camera reappeared on a retry. The missing second visit failed the same zero limit that a clean visible visit may satisfy. [Author a check](../extension-tools.md#interface-checks).
+
+### Close the kitchen with a receipt
+
+[Comet Café](../../games/comet/README.md#check-the-closing-receipt) now shows stars served and peppers blocked on the result screen. The text, verdict and score on the early burn and last-safe press were inspected on the rendered pictures. Moving the result card down by 44 logical pixels did not affect the score. It passed the perfect route but failed on 94 pictures of the early loss, first at 387. An earlier crowded version also widened the counter, intersecting both neighbors in all 1,328 ending pictures.
+
+Version `b6d783bd648d` passed seven cases and the one-tick rescue test. The two required screen measurements found no overlaps on 7,769 pictures with controls and no covered star centers in 5,817 on-screen samples. This checks centers only. Both ZIPs and the delivery report passed their checksums. The native Linux game reproduced 7,777 full and 7,560 resumed states. With an empty PATH it launched and reached hash `bfee5162aea23785` at 28, matching the editable game. The 1,171-picture film averaged 14.8 ms per picture on RTX 3060 Vulkan, with a worst of 647.4 ms. Chromium verified video playback, the lid comparison with both mixes, the receipt inspector and the 20-trial panel.

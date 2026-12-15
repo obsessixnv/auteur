@@ -90,8 +90,14 @@ def timing(case, active):
 
 
 def kitchen():
+    tools = {case: timing(case, active) for case, active in ROUTES.items()}
+    tools["screen"] = {
+        "case": "perfect", "stage": "scene",
+        "description": "Check that the counters stay separate and leave the star center visible.",
+        "checks": [{"event": "overlap", "max": 0}, {"covered": 20, "max": 0}],
+    }
     return {
-        "name": "kitchen", "api": 2, "version": 1, "requires": {},
+        "name": "kitchen", "api": 2, "version": 2, "requires": {},
         "description": "Move the tray and deliver ingredients to its lip.",
         "parameters": {
             "lead": {
@@ -100,7 +106,7 @@ def kitchen():
                 "cases": ["perfect", "limit", "late", "sidestep"],
             }
         },
-        "tools": {case: timing(case, active) for case, active in ROUTES.items()}
+        "tools": tools,
     }
 
 
@@ -113,7 +119,8 @@ def generate(root):
         subprocess.run([CLI, *args], check=True, stdout=subprocess.DEVNULL)
     ext = root/"extensions/kitchen"
     shutil.copyfile(HERE/"kitchen.ts", ext/"kitchen.ts")
-    write_json(ext/"extension.json", kitchen())
+    extension = kitchen()
+    write_json(ext/"extension.json", extension)
     shutil.copyfile(HERE/"main.ts", root/"rules/main.ts")
     shutil.copyfile(HERE/"PLAY.md", root/"PLAY.md")
     (root/"play.keys").write_text(KEYS)
@@ -123,6 +130,7 @@ def generate(root):
     (root/"scene.world").write_text(SCENE+values+sound.build(root/"audio")+"world.complete\n")
 
     data = json.loads((root/"auteur.json").read_text())
+    data["extensions"]["kitchen"] = extension["version"]
     data["title"] = "Comet Cafe"
     (root/"takes/smoke.log").unlink()
     data["cases"] = {}
@@ -136,7 +144,10 @@ def generate(root):
         data["cases"][name] = {
             "inputs": "takes/"+path.name, "ticks": int(ticks), "expect": result,
             "require": required, "measure": ["stars", "blocks", "burns"],
-            "checks": {"kitchen."+LIKE.get(name, name): "The cue must explain the tray decision on the same picture."},
+            "checks": {
+                "kitchen."+LIKE.get(name, name): "The cue must explain the tray decision on the same picture.",
+                "kitchen.screen": "Keep the counters separate and the star clear, even when the kitchen closes early.",
+            },
         }
     write_json(root/"auteur.json", data)
 

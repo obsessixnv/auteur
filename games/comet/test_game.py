@@ -32,6 +32,9 @@ class Comet(unittest.TestCase):
                 return json.loads(subprocess.check_output(
                     [CLI, action, game, *args], text=True, timeout=240))
 
+            def screen(row):
+                return next(r for r in row["required"] if r["tool"] == "kitchen.screen")
+
             data = run("batch", "--jobs", "2")
             self.assertTrue(data["passed"], data["failed"])
             rows = {r["case"]: r for r in data["reports"]}
@@ -41,7 +44,13 @@ class Comet(unittest.TestCase):
                     peaks = row["peaks"]
                     self.assertEqual((row["result"], row["score"], peaks["stars"],
                                       peaks["blocks"], peaks["burns"]), EXPECTED[name])
-                    self.assertEqual([r["passed"] for r in row["required"]], [True])
+                    self.assertEqual([r["passed"] for r in row["required"]], [True, True])
+                    overlap, covered = screen(row)["checks"]
+                    self.assertEqual(overlap["check"], {"event": "overlap", "max": 0})
+                    self.assertEqual(covered["check"], {"covered": 20, "max": 0})
+                    for measurement in (overlap, covered):
+                        self.assertGreater(measurement["samples"], 0)
+                        self.assertEqual(measurement["observed"], 0)
             self.assertEqual(rows["retry"]["events"], [
                 "checkpoint opened tick 31 local 31",
                 "exit scene again scene tick 271 local 0",
@@ -68,6 +77,17 @@ class Comet(unittest.TestCase):
             self.assertEqual(loss["input_tick"], 386)
             self.assertEqual(loss["next_input_edits"]["lines"][0]["text"], "387 1 +lid")
 
+            # The receipt must include the last catch immediately and persist after closing.
+            for case, first, caption in (("perfect", 1081, "8 STARS   7 BLOCKS"),
+                                         ("burn", 387, "2 STARS   0 BLOCKS"),
+                                         ("shut", 1081, "0 STARS   1 BLOCK")):
+                with self.subTest(receipt=case):
+                    report = run("layout", "--case", case, "--query", "title", "--start", str(first-1))
+                    live, receipt = report["intervals"]
+                    self.assertIn("LEFT", live["caption"])
+                    self.assertEqual((receipt["first"], receipt["last"], receipt["caption"]),
+                                     (first, rows[case]["ticks"], caption))
+
             trial = run("sweep", "1:lid", "--case", "late", "--start", "385", "--end", "387",
                         "--duration", "1", "--goal", "won", "--jobs", "1")
             self.assertFalse(trial["original_matched"])
@@ -75,8 +95,23 @@ class Comet(unittest.TestCase):
             winner = trial["trials"][1]
             self.assertEqual(winner["first"], 387)
             self.assertEqual(winner["result"]["hash"], rows["limit"]["hash"])
+            self.assertEqual(screen(winner["result"])["checks"], screen(rows["limit"])["checks"])
             # This alternate input wins, which violates the original case's loss requirement.
             self.assertFalse(winner["result"]["passed"])
+
+            # A wider counter and a lower result card fit their text but obscure other elements.
+            source = game/"rules/main.ts"
+            crowded = source.read_text().replace("box(193, 7, 276)", "box(179, 7, 304)")
+            source.write_text(crowded.replace("box(114, 60, 412)", "box(114, 104, 412)"))
+            check = subprocess.run([CLI, "check", game, "--case", "burn"],
+                                   text=True, stdout=subprocess.PIPE, timeout=240)
+            self.assertEqual(check.returncode, 1)
+            row = json.loads(check.stdout)
+            self.assertEqual((row["result"], row["score"]), EXPECTED["burn"][:2])
+            self.assertTrue(next(r["passed"] for r in row["required"] if r["tool"] == "kitchen.burn"))
+            overlap, covered = screen(row)["checks"]
+            self.assertGreater(overlap["observed"], 0)
+            self.assertEqual((covered["pictures"][0], covered["observed"]), (387, 94))
 
 
 if __name__ == "__main__":

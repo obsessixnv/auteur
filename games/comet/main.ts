@@ -2,21 +2,24 @@ function box(x: number, y: number, width: number) {
   return {x, y, width, height:24};
 }
 
-function service(w: World, clock: number, stars: number, burns: number, score: number) {
+function service(w: World, clock: number, stars: number, burns: number, score: number, blocks?: number) {
   const need = w.value("need") - stars;
   const goal = need > 0 ? "NEED "+need+(need === 1 ? " STAR" : " STARS")
     : need === 0 ? "GOAL MET" : -need+(need === -1 ? " BONUS STAR" : " BONUS STARS");
   // An order ends when the star lands, even if the chef misses it.
   const served = Math.max(0, 1 + Math.floor((clock - firstStar)/interval));
   const left = orders.length - served;
+  const counter = blocks === undefined
+    ? left+(left === 1 ? " STAR LEFT  " : " STARS LEFT  ")+score+" PTS"
+    : stars+(stars === 1 ? " STAR   " : " STARS   ")+blocks+(blocks === 1 ? " BLOCK" : " BLOCKS");
   w.button("left", goal, box(12, 7, 174));
-  w.button("title", left+(left === 1 ? " STAR LEFT  " : " STARS LEFT  ")+score+" PTS", box(193, 7, 276));
+  w.button("title", counter, box(193, 7, 276));
   w.button("right", "BURNS "+burns+"/"+w.value("limit"), box(476, 7, 152));
 }
 
 function result(w: World, won: boolean, score: number, burns: number) {
   const title = won ? "STARS SERVED" : burns >= w.value("limit") ? "KITCHEN ON FIRE" : "NOT ENOUGH STARS";
-  w.button("result", title+"   "+score+" POINTS", box(114, 127, 412));
+  w.button("result", title+"   "+score+" POINTS", box(114, 60, 412));
   w.button("leave", "ESC TO CLOSE", box(206, 321, 228));
 }
 
@@ -38,7 +41,7 @@ rule("main", w => {
   const p = w.player(1);
   let stars = w.value("stars"), burns = w.value("burns"), blocks = w.value("blocks");
   if (w.outcome) {
-    service(w, w.value("clock"), stars, burns, w.outcome.score);
+    service(w, w.value("clock"), stars, burns, w.outcome.score, blocks);
     result(w, w.outcome.result === "won", w.outcome.score, burns);
     return;
   }
@@ -104,8 +107,9 @@ rule("main", w => {
   w.set("message", message);
   w.set("ttl", ttl);
   const points = stars*10 + blocks*5;
-  service(w, clock, stars, burns, points);
-  if (burns >= w.value("limit") || clock === firstStar + interval*(orders.length-1)) {
+  const closed = burns >= w.value("limit") || clock === firstStar + interval*(orders.length-1);
+  service(w, clock, stars, burns, points, closed ? blocks : undefined);
+  if (closed) {
     const won = stars >= w.value("need") && burns < w.value("limit");
     w.report(won ? "won" : "lost", points);
     w.sound(won ? "served" : "closed");
