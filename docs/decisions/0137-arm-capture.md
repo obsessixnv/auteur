@@ -2,6 +2,12 @@
 
 Provisional, chosen unattended. A joint observation can mean a button press, or describe a performance. Keep the two paths separate. Use the existing [local tracking page](0125-gestures.md) for either. For the performance, keep the physical character controller and feed its shoulder and elbow new angles. Do not prescribe world positions for the bones. The motor can lag behind the target and the actor can still lose balance. [Measure the actual result](../milestones/arm-capture/measurements.md).
 
+## Collect three points
+
+Run `./game annotate --arm --for 162 --out ../wave-page` for a 2.7-second clip. This page needs only the game title and duration. Export an empty controls object. Keep exact milliseconds for manual corrections and skip already marked times when adding a scan. Two different observations can occupy the same input tick. The digital page retains its tick stepping and collision warnings.
+
+Count complete, partial and empty results separately. An occluded wrist can leave the other markers visible throughout a shot. After adding a scan, show the first excessive gap and offer its midpoint for inspection. Pass the fitter’s maximum gap into the page. A marker hidden at both 30 Hz samples may be visible on a video frame in between. Allow one-millisecond adjustments and leave the observation to the artist.
+
 ## Fit a clip
 
 From a Lantern Run project, run this with actual source dimensions and a new export folder. Omit the output option to check the fit alone.

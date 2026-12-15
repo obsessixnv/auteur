@@ -33,6 +33,22 @@ class Arm(unittest.TestCase):
     def bake(self, facing="right", joints="2,3", out=None):
         return clip(self.game,self.poses,"scene",joints,"200x100",facing,25,out)
 
+    def test_annotate_without_controls(self):
+        before = inventory(self.root)
+        def run(*options):
+            return subprocess.run([ROOT/"auteur","annotate",self.root,*options,"--out",self.out],
+                                  capture_output=True,text=True,timeout=10)
+        for opts in [[],["--arm"],["--arm","--for","12"],["--arm","--case","smoke","--for","20"],
+                     [self.poses,"--arm","--for","162"],[self.poses,"--for","162","--case","smoke"]]:
+            self.assertEqual(run(*opts).returncode,2)
+            self.assertFalse(self.out.exists())
+        proc = run("--arm","--for","162")
+        self.assertEqual(proc.returncode,0,proc.stderr)
+        page = (self.out/"index.html").read_text()
+        info = json.loads(page.split('id="config">',1)[1].split('</script>',1)[0])
+        self.assertEqual(info,dict(format=1,title="Untitled",case="Arm",arm=True,maxGapMs=100,controls={},ticks=162))
+        self.assertEqual(inventory(self.root),before)
+
     def test_command_and_reflection(self):
         before = inventory(self.root)
         report = json.loads(subprocess.check_output([ROOT/"auteur","arm-clip",self.root,self.poses,
@@ -67,9 +83,23 @@ class Arm(unittest.TestCase):
         self.assertAlmostEqual(report["ranges"][1][0],-math.atan(.5)-math.atan(2/9))
         del f[2]["joints"]["wrist"]
         write_json(self.poses,self.data)
-        with self.assertRaisesRegex(ValueError,"gaps"):
+        with self.assertRaisesRegex(ValueError,"between 0 and 150 ms"):
             self.bake(out=self.out)
         self.assertFalse(self.out.exists())
+
+    def test_start_and_end_coverage(self):
+        frames = self.data["frames"]
+        self.data["frames"] = frames[1:]
+        write_json(self.poses,self.data)
+        with self.assertRaisesRegex(ValueError,"at 0 ms"):
+            self.bake()
+        self.data["frames"] = frames[:-2]
+        write_json(self.poses,self.data)
+        self.assertEqual(self.bake()["last_ms"],300)
+        frames[-3]["ms"] = 299
+        write_json(self.poses,self.data)
+        with self.assertRaisesRegex(ValueError,"Last complete pose at 299 ms"):
+            self.bake()
 
     def test_detect_rest_axis_before_writing_a_motor(self):
         original = self.world.read_text()

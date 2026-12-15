@@ -109,6 +109,7 @@ dialog::backdrop{background:#0e161fcc}
 </div>
 <p id="status" role="status">Mark only what you can see. Missing joints can stay blank.</p>
 <p id="warning" role="alert"></p>
+<button id="inspectGap" hidden></button>
 <details id="track" hidden>
 <summary>Track colored markers · Experimental</summary>
 <p>Enable the picker, choose a joint and click its sticker. Use a distinct bright color for each of up to 8 markers on one person. Small stickers, shadows or similar colors may give false or missing points.</p>
@@ -131,7 +132,7 @@ dialog::backdrop{background:#0e161fcc}
 <div class="tools"><button id="skip">Skip</button><button id="remove" disabled>Delete point</button><button id="undo" disabled>Undo</button></div>
 <label id="autoLabel"><input id="advance" type="checkbox" checked> Select next joint after placing</label>
 <p id="tip"></p>
-<p style="margin-top:12px">Mark each visible pair at least once. To hold a control, mark its pair every 100 ms or sooner. Return to neutral before the end.</p>
+<p id="instructions" style="margin-top:12px">Mark each visible pair at least once. To hold a control, mark its pair every 100 ms or sooner. Return to neutral before the end.</p>
 <details id="flags" hidden>
 <summary id="flagTitle"></summary>
 <p>Check ambiguous samples and matches directly after them. A different object may have the same color. Select a row to correct or delete a point.</p>
@@ -146,18 +147,30 @@ dialog::backdrop{background:#0e161fcc}
 </div></div>
 <div id="samples"></div>
 </section>
-<footer>Times are in milliseconds. One input tick is 1/60 second. Export includes marked points and control mappings. <span id="keys"><kbd>←</kbd> <kbd>→</kbd> Tick &nbsp; <kbd>[</kbd> <kbd>]</kbd> Sample &nbsp; <kbd>Delete</kbd> Point</span></footer>
+<footer>Times are in milliseconds. One input tick is 1/60 second. <span id="format">Export includes marked points and control mappings.</span> <span id="keys"><kbd>←</kbd> <kbd>→</kbd> <span id="stride">Tick</span> &nbsp; <kbd>[</kbd> <kbd>]</kbd> Sample &nbsp; <kbd>Delete</kbd> Point</span></footer>
 <script type="application/json" id="config">__DATA__</script>
 <script>
 "use strict"
 const $=id=>document.getElementById(id)
-const {format,controls,title,case:take,ticks}=JSON.parse($("config").textContent)
+const {format,controls,title,case:take,ticks,arm=false,maxGapMs}=JSON.parse($("config").textContent)
 const limit=Math.floor(((ticks||36000)-1)*1000/60)
 const tick=ms=>Math.ceil(ms*60/1000)
 const pairs=Object.entries(controls).map(([key,{point,...relation}])=>{
  const [direction]=Object.keys(relation)
  return [key,{point,reference:relation[direction],label:direction.replace("_"," ")}]
 })
+if(arm){
+ document.querySelector("h1").textContent="Track an arm"
+ $("instructions").textContent="Use an upright side view. Mark all three joints at 0 ms and at least every "+maxGapMs+" ms through the end. Skip points that are hidden."
+ $("format").textContent="Export includes the observed joints. Fit the angles with arm-clip."
+ $("stride").textContent="1 ms"
+ for(const [id,label,description] of [["back","−1 ms","Previous millisecond"],["step","+1 ms","Next millisecond"]]){
+   $(id).textContent=label
+   $(id).setAttribute("aria-label",description)
+ }
+ pairs.push(["Upper arm",{point:"shoulder",reference:"elbow",label:"to"}],
+            ["Forearm",{point:"elbow",reference:"wrist",label:"to"}])
+}
 const names=[...new Set(pairs.flatMap(([,pair])=>[pair.point,pair.reference]))]
 const palette=["#83ebc7","#ffcb84","#91beff","#e2a2ff","#f9a3ba","#b9ed94"]
 const color=i=>palette[i%palette.length]
@@ -238,7 +251,7 @@ function render(){
  if(busy)return
  const here=marks.get(time),ok=editable()
  $("target").textContent=ready?(video.paused?"Mark "+names[selected]:"Pause to mark a joint"):"Choose a video to begin"
- $("clock").textContent=ready?"Tick "+tick(time)+"  ·  "+time+" ms":""
+ $("clock").textContent=ready?(arm?"":"Tick "+tick(time)+"  ·  ")+time+" ms":""
  $("play").textContent=video.paused?"Play":"Pause"
  $("seek").value=time
  if(!typing)$("ms").value=time
@@ -291,6 +304,9 @@ function showFlags(){
  $("flags").hidden=!count
  $("flagTitle").textContent="Review last scan · "+count+" point"+(count===1?"":"s")
 }
+function completeArm(joints){
+ return names.every(name=>Object.hasOwn(joints,name))
+}
 function saved(){
  showFlags()
  times=[...marks.keys()].sort((a,b)=>a-b)
@@ -308,7 +324,7 @@ function saved(){
    button.onclick=()=>seek(ms)
    const mark=add(timeline,"i","")
    mark.style.left=100*ms/Math.max(1,last)+"%"
-   if(i+1<times.length&&tick(ms)===tick(times[i+1])){
+   if(!arm&&i+1<times.length&&tick(ms)===tick(times[i+1])){
      shared=true
      mark.className=button.className="partial"
      return
@@ -320,7 +336,22 @@ function saved(){
  const missing=pairs.map(([name])=>name).filter(name=>!seen.has(name))
  const warn=[]
  if(shared)warn.push("Samples share an input tick. The later one replaces the amber sample.")
- if(missing.length&&times.length)warn.push("Still need both joints together for "+missing.join(", ")+".")
+ $("inspectGap").hidden=true
+ if(arm&&times.length){
+   const full=times.filter(ms=>completeArm(marks.get(ms)))
+   if(full[0]!==0)warn.push("Mark shoulder, elbow and wrist together at 0 ms.")
+   if(full.length<2)warn.push("At least two complete poses are needed.")
+   const gap=full.findIndex((ms,i)=>i>0&&ms-full[i-1]>maxGapMs)
+   if(gap>0){
+     warn.push("Missing arm poses between "+full[gap-1]+" and "+full[gap]+" ms.")
+     const middle=Math.round((full[gap-1]+full[gap])/2)
+     $("inspectGap").textContent="Inspect gap at "+middle+" ms"
+     $("inspectGap").hidden=false
+     $("inspectGap").onclick=()=>seek(middle)
+   }
+   if(full.length&&(ticks-1)*1000>60*(full[full.length-1]+maxGapMs))warn.push("Missing arm poses before the end of the clip.")
+ }
+ if(!arm&&missing.length&&times.length)warn.push("Still need both joints together for "+missing.join(", ")+".")
  $("warning").textContent=warn.join(" ")
  render()
 }
@@ -353,8 +384,8 @@ $("ms").oninput=()=>{typing=true}
 $("ms").onkeydown=e=>{if(e.key==="Enter")go()}
 $("go").onclick=go
 $("seek").oninput=e=>seek(+e.target.value)
-$("back").onclick=()=>seek(Math.floor((tick(time)-1)*1000/60))
-$("step").onclick=()=>seek(Math.floor((tick(time)+1)*1000/60))
+$("back").onclick=()=>seek(arm?time-1:Math.floor((tick(time)-1)*1000/60))
+$("step").onclick=()=>seek(arm?time+1:Math.floor((tick(time)+1)*1000/60))
 $("prev").onclick=()=>seek(times.findLast(t=>t<time))
 $("next").onclick=()=>seek(times.find(t=>t>time))
 $("skip").onclick=()=>clickJoint((selected+1)%names.length)
@@ -483,7 +514,7 @@ $("export").onclick=()=>{
  a.click()
  setTimeout(()=>URL.revokeObjectURL(a.href),30000)
  dirty=false
- $("status").textContent="Export requested. Check the recording with the gestures command."
+ $("status").textContent=arm?"Export requested. Run arm-clip with --size "+video.videoWidth+"x"+video.videoHeight+" --for "+ticks+" and the actor’s facing direction.":"Export requested. Check the recording with the gestures command."
 }
 const colors=new Map(),sample=document.createElement("canvas")
 const ctx=sample.getContext("2d",{willReadFrequently:true})
@@ -606,7 +637,9 @@ $("scan").onclick=async()=>{
    }
    review=rows
    const count=rows.filter(row=>Object.keys(row.joints).length).length
-   $("analysis").textContent=count+" of "+rows.length+" samples have points. Adding skips all occupied input ticks. Undo removes the batch."
+   const full=arm?rows.filter(row=>completeArm(row.joints)).length:0
+   const summary=arm?full+" of "+rows.length+" complete poses · "+(count-full)+" partial · "+(rows.length-count)+" empty.":count+" of "+rows.length+" samples have points."
+   $("analysis").textContent=summary+(arm?" Adding skips marked times.":" Adding skips all occupied input ticks.")+" Undo removes the batch."
    $("apply").hidden=!count
  }catch{
    $("analysis").textContent="Scan interrupted. Try a shorter clip or mark points manually."
@@ -617,9 +650,9 @@ $("scan").onclick=async()=>{
  }
 }
 $("apply").onclick=()=>{
- const locked=new Set(times.map(tick)),added=[],flags=[]
+ const locked=new Set(arm?times:times.map(tick)),added=[],flags=[]
  for(const [i,{ms,joints,unclear}] of review.entries()){
-   if(locked.has(tick(ms)))continue
+   if(locked.has(arm?ms:tick(ms)))continue
    for(const key of unclear)flags.push({ms,key})
    for(const key of review[i-1]?.unclear||[]){
      if(Object.hasOwn(joints,key))flags.push({ms,key,point:joints[key]})
@@ -627,7 +660,8 @@ $("apply").onclick=()=>{
    if(Object.keys(joints).length){marks.set(ms,joints);added.push(ms)}
  }
  if(added.length){changes.push({time,selected,added,flags});dirty=true;saved()}
- $("analysis").textContent="Added "+added.length+" new samples. Existing input ticks were skipped."
+ const complete=arm?" ("+added.filter(ms=>completeArm(marks.get(ms))).length+" complete)":""
+ $("analysis").textContent="Added "+added.length+" new samples"+complete+(arm?". Existing times were skipped.":". Existing input ticks were skipped.")
  $("apply").hidden=true
 }
 saved()

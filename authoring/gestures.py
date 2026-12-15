@@ -54,7 +54,6 @@ def mappings(controls,bindings):
 
 def annotate(game,case,config,out):
     """Prepare a local video annotation page. Never embed source observations."""
-    require(not out.resolve().is_relative_to(game.root),"Export outside this game")
     require(config.is_file() and config.stat().st_size<=16*1024*1024,"Use a local pose JSON file up to 16 MiB")
     data = read(config)
     require(isinstance(data,dict) and set(data) in ({"format","controls"},{"format","controls","frames"})
@@ -64,6 +63,11 @@ def annotate(game,case,config,out):
     ticks = game.cases[case]["ticks"]
     require(ticks>0,"Choose a case with input ticks")
     view = dict(format=1,title=game.data["title"],case=case,ticks=ticks,controls=data["controls"])
+    return annotation_page(game,view,out)
+
+
+def annotation_page(game,view,out):
+    require(not out.resolve().is_relative_to(game.root),"Export outside this game")
     page = Path(__file__).with_name("pose.html").read_text()
     encoded = json.dumps(view,allow_nan=False,separators=(",",":")).replace("<","\\u003c")
     with destination(out) as folder:

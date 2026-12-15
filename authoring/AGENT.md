@@ -392,6 +392,17 @@ Only the CLI can keep a candidate, using a new external folder. An assertion fai
 
 To find a line you saw in play, search for a distinctive phrase with `./game find "Ada can wait"`. The search includes dialogue bank text and ignores case. For a particular recording, look at `panel_sources` beside each visible panel in `trace` or the map history. It gives the file and line for the speaker, message and ordered replies. Pass `source_key` to `source` to inspect nearby lines. Stage-specific dialogue outside the main index gives only its file and line.
 
+## Fit a side view to arm motors
+
+For a 162-tick performance, run `./game annotate --arm --for 162 --out ../mark`. Open the local page, select the video and mark the shoulder, elbow and wrist. Keep all three visible at 0 ms and at intervals of at most 100 ms. The page can track three colored stickers. Review incomplete poses and correct observations before exporting. Use the actual video dimensions, duration, facing direction and joint IDs when fitting.
+
+```sh
+./game arm-clip ../poses.json --stage platform --joints 63,64 \
+    --size 720x960 --facing right --for 162 --out ../wave
+```
+
+This Lantern Run example exports a TypeScript motor helper and the measurements used to build it. It leaves the game untouched. See the hinge requirements and integration steps in `docs/decisions/0137-arm-capture.md` in the engine checkout. For a new rig, check the measured pose after applying the targets.
+
 ## Convert poses to controls
 
 The annotation page also has an experimental color tracker. Choose distinct, bright markers on a plain background. Pick a color for each of up to eight joints, then scan the first 15 seconds at 30 samples per second. Inspect gaps and ambiguous matches. Add samples explicitly. Previously marked ticks are preserved. Scan results can be edited by hand or undone together. Accepted points get full confidence even if a different object of the same color was detected. Review every important movement.

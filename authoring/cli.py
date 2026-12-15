@@ -321,9 +321,11 @@ def parser():
             sub.add_argument("--keep",type=int,help="Keep a numbered trial in a paired editable game under --out")
         if action in ("sweep","alternatives","retime","challenge"):
             sub.add_argument("--out",type=Path,help="Keep logs and report in a new directory outside the game")
-    annotator = command("annotate","Mark joint positions on a local video for digital controls")
-    annotator.add_argument("config",type=Path,help="Pose format 1 mappings. Any existing frames are ignored.")
-    annotator.add_argument("--case",required=True)
+    annotator = command("annotate","Mark joint positions on a local video for digital controls or an arm performance")
+    annotator.add_argument("config",nargs="?",type=Path,help="Pose format 1 mappings for digital controls")
+    annotator.add_argument("--case",help="Recording for digital controls")
+    annotator.add_argument("--arm",action="store_true",help="Collect shoulder, elbow and wrist points without key bindings")
+    annotator.add_argument("--for",dest="duration",type=int,help="Length of the arm performance in 60 Hz ticks")
     annotator.add_argument("--out",type=Path,required=True,help="New folder for an offline annotation page")
     arm = command("arm-clip","Fit side-view shoulder, elbow and wrist observations to two physical hinges")
     arm.add_argument("poses",type=Path)
@@ -592,7 +594,15 @@ def execute(args):
         print(json.dumps(report,indent=2))
         return 0 if report["passed"] else 1
     if action=="annotate":
-        print(annotate(game,args.case,args.config,args.out))
+        if args.arm:
+            require(args.case is None and args.config is None and args.duration is not None,
+                    "Use annotate --arm --for TICKS --out FOLDER without a case or mappings")
+            from .arm import annotate_arm
+            print(annotate_arm(game,args.duration,args.out))
+        else:
+            require(args.case is not None and args.config is not None and args.duration is None,
+                    "Supply mappings and --case for digital controls, or --arm with --for")
+            print(annotate(game,args.case,args.config,args.out))
         return
     if action=="arm-clip":
         from .arm import clip

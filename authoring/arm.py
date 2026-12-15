@@ -3,9 +3,22 @@ import json
 import math
 import re
 
-from .gestures import CONFIDENCE, pose_frames
+from .gestures import CONFIDENCE, annotation_page, pose_frames
 from .index import lines
 from .project import destination, digest, read, require, write_json
+
+
+MAX_GAP_MS = 100
+
+
+def duration(ticks):
+    require(13<=ticks<=3600,"Use 13–3600 ticks for the arm performance")
+
+
+def annotate_arm(game,ticks,out):
+    duration(ticks)
+    return annotation_page(game,dict(format=1,title=game.data["title"],case="Arm",ticks=ticks,
+                                     arm=True,maxGapMs=MAX_GAP_MS,controls={}),out)
 
 
 def hinges(world, joints):
@@ -66,8 +79,12 @@ def fit(frames, width, height, facing, ticks, limits):
         samples.append((ms,upper,relative))
     require(len(samples)>=2,"Need at least two confident shoulder, elbow and wrist observations")
     gaps = [b[0]-a[0] for a,b in zip(samples,samples[1:])]
-    require(samples[0][0]==0 and max(gaps)<=100 and (ticks-1)*1000<=60*(samples[-1][0]+100),
-            "Start at 0 ms and keep gaps between confident poses and the last tick within 100 ms")
+    require(samples[0][0]==0,"Mark shoulder, elbow and wrist together at 0 ms")
+    for (start,*_),gap in zip(samples,gaps):
+        require(gap<=MAX_GAP_MS,
+                f"Missing arm poses between {start} and {start+gap} ms. Keep gaps within {MAX_GAP_MS} ms")
+    require((ticks-1)*1000<=60*(samples[-1][0]+MAX_GAP_MS),
+            f"Last complete pose at {samples[-1][0]} ms. Mark all three joints within {MAX_GAP_MS} ms of the last tick")
 
     # Interpolate motor angles, preserving bone lengths. Offline playback can
     # use observations on both sides of a picture, unlike live controls.
@@ -103,7 +120,8 @@ def clip(game, poses, stage, joints, size, facing, ticks, out=None):
     keys = joints.split(",")
     require(keys[0]!=keys[1],"Choose different joints for shoulder and elbow")
     require(re.fullmatch(r"[1-9][0-9]{0,4}x[1-9][0-9]{0,4}",size),"Supply source dimensions as WIDTHxHEIGHT")
-    require(facing in ("left","right") and 13<=ticks<=3600,"Use left or right and 13–3600 ticks")
+    duration(ticks)
+    require(facing in ("left","right"),"Use left or right for the facing direction")
     require(poses.is_file() and poses.stat().st_size<=16*1024*1024,"Use a local pose JSON file up to 16 MiB")
     world = game.worlds[stage]
     source,scene = digest(poses),digest(world)
