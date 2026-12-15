@@ -141,13 +141,16 @@ def differences(old, new):
     return sorted(k for k in set(old)|set(new) if old.get(k)!=new.get(k))
 
 
+def bound_actions(game):
+    return {(row[2] if len(row)>2 else "1")+":"+row[1] for _,row in lines(game.local("play.keys"))
+            if len(row)>=2 and re.fullmatch(r"[a-z0-9_]+",row[1])}
+
+
 def bound_controls(game, controls):
     require(1<=len(controls)<=8 and len(set(controls))==len(controls)
             and all(re.fullmatch(r"[1-4]:[a-z0-9_]+",c) for c in controls),
             "Use 1–8 distinct PLAYER:ACTION controls, for example 1:forward,2:forward")
-    bindings = {(row[2] if len(row)>2 else "1",row[1]) for _,row in lines(game.local("play.keys"))
-                if len(row)>=2}
-    require(all(tuple(c.split(":")) in bindings for c in controls),"Choose controls bound in play.keys")
+    require(set(controls)<=bound_actions(game),"Choose controls bound in play.keys")
 
 
 def input_changes(samples):

@@ -243,6 +243,8 @@ Choose 2–8 actions bound to one player. The tool replaces one isolated press w
 
 Read `differences` for trial numbers, `presentation` for the first changed picture per channel and `untested` for the number of skipped alternatives beyond the budget. The before and after results still use the original route's expectations. A paired loss can reveal a meaningful score or prompt change. Compare the unmodified recording first if it already distinguishes the revisions. Identical results only describe the inputs and signals tested.
 
+When the selected recordings and checks give identical observations, rehearsal suggests this follow-up in `next_test`. Choose actions that are meaningful alternatives. The default budget tests an early part of a long recording. To investigate a later choice in Line Twelve, use `./game trace --case midnight --event input --start 1600 --end 1700`. Use the reported input tick, not the following picture. If the original is saved as `original`, try `./game challenge 1:down,1:up,1:ok --baseline original --case midnight --start 1678 --end 1678`.
+
 ## Find a timing window
 
 Use `./game sweep 2:brace --case miss-00 --start 719 --end 746 --duration 2 --goal delivered --jobs 3 --out ../trials` on Relay, or choose any action from your own play.keys. The engine repeats one recording, replacing only the selected controls during each chosen interval. A trial starts on every input tick from start through end, inclusive, unless you give a larger `--step`. Use `--value 0` to release or a signed integer for an axis. The defaults are one tick at value 1, two workers and the case's normal expectation. The limit is 32 alternatives with up to four workers.

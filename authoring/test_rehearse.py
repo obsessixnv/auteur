@@ -52,6 +52,7 @@ class Rehearsal(unittest.TestCase):
         self.assertEqual(read(self.out/".auteur/rehearsal.json"),result)
         self.assertEqual(read(self.out/".auteur/proposal.json"),proposal)
         self.assertEqual(result["failed"],["smoke","lost"])
+        self.assertNotIn("next_test",result)
         self.assertEqual([r["verdict"] for r in result["cases"]],["regressed","repaired","still_failing"])
         self.assertEqual(result["cases"][1]["after"]["score"],7)
         self.assertEqual(result["changed_files"],[self.edit["file"]])
@@ -94,12 +95,15 @@ class Rehearsal(unittest.TestCase):
         self.assertEqual(self.files(),original)
 
     def test_stable_replacements_against_original(self):
+        (self.game/"play.keys").write_text("a red\ns blue\nd red\n")
         one = dict(self.edit,after="// main")
         two = dict(self.edit,before="main",after="different_name")
         report = rehearse(Project(self.game),self.propose(one,two),out=self.out)
         self.assertTrue(report["passed"])
         self.assertEqual(report["cases"][0]["verdict"],"stable")
         self.assertIn("// main",(self.out/one["file"]).read_text())
+        self.assertEqual(report["next_test"]["controls"],["1:blue","1:red"])
+        self.assertIn("challenge",report["next_test"]["suggestion"])
 
     def add_checks(self):
         def tool(event,case="smoke"):

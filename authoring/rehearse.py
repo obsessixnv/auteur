@@ -168,6 +168,15 @@ def rehearse(game, proposal, cases="*", checks=None, jobs=2, out=None):
         failures = [r.get("check",r["case"]) for r in routes+tests if r["verdict"] not in ("stable","repaired")]
         result = dict(passed=not failures, failed=failures, engine=engine, source=batch["previous"],
                       untested=batch["untested"],candidate=batch["source"], changed_files=batch["changed_files"], cases=routes, checks=tests)
+        if all(r.get("different_states")==0 and not r["presentation"] and r["before"]==r["after"]
+               for r in routes) and all("before" in t and t["before"]==t["after"] for t in tests):
+            result["next_test"] = dict(
+                reason="No change observed on the selected recordings. They may miss the edited behavior.",
+                suggestion="Try challenge with the same proposal, one case and 2–8 alternative actions "
+                           "for one player. It compares both versions with the same single press changed.")
+            if "play.keys" in files:
+                bindings = sorted(evidence.bound_actions(candidate))
+                result["next_test"].update(controls=bindings[:32],truncated=len(bindings)>32)
         require(inventory(game.root)==files==inventory(original.root) and
                 fingerprint(inventory(path))==batch["source"] and digest(game.engine)==engine==batch["engine"],
                 "Source or engine changed during rehearsal")
