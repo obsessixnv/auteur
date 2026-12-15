@@ -296,6 +296,7 @@ rule("again", w => {
         self.assertEqual(project.cases[case]["ticks"],7)
         data = read(project.root/".auteur/recording.json")
         self.assertEqual(data["matched_states"],8)
+        self.assertEqual(data["window"],{k:data["result"][k] for k in ("ticks","hash","score","result")})
         self.assertEqual(data["recording"],digest(self.out/"take.log"))
         self.assertEqual(data["hashes"],digest(self.out/"take.states"))
         self.assertTrue((project.root/".auteur/versions/base/lock.json").is_file())

@@ -7,7 +7,7 @@ import tempfile
 import unittest
 
 from .project import Project, ROOT, create, inventory, read, version
-from .recording import parse_recording, window_files
+from .recording import parse_recording, window_files, window_status
 
 
 HEADER = "# played with `eng play /private/scene.world`: 33 ticks\n"
@@ -74,7 +74,7 @@ class WindowRecording(unittest.TestCase):
     def test_capture_preserves_failed_visit(self):
         args = Namespace(capture=self.out,record=None,hashes=None)
         with self.assertRaisesRegex(ValueError,"Source or engine changed"):
-            with window_files(Project(self.game),args) as (log,hashes):
+            with window_files(Project(self.game),args) as (log,hashes,output):
                 log.write_bytes(self.log.read_bytes())
                 hashes.write_text("0 invalid\n")
                 (self.game/"PLAY.md").write_text("Updated during play")
@@ -92,6 +92,20 @@ class WindowRecording(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"alone"):
             with window_files(Project(self.game),args):
                 self.fail("Mixed output modes")
+
+    def test_live_ending(self):
+        text = "outcome lost -9\r\nlevel scene local 33\r\nok tick 33 hash 0000abcde1234567\r\n"
+        self.assertEqual(window_status(text),dict(ticks=33,hash="0000abcde1234567",result="lost",score=-9))
+        for bad in ["","ok tick 13 hash 00","outcome won 9\n"+text,text+"other"]:
+            with self.assertRaises(ValueError):
+                window_status(bad)
+        args = Namespace(capture=self.out,record=None,hashes=None)
+        with self.assertRaisesRegex(ValueError,"window ending"):
+            with window_files(Project(self.game),args) as (log,hashes,output):
+                log.write_bytes(self.log.read_bytes())
+                Project(self.game).run("run",["--inputs",log,"--ticks","33","--hashes",hashes],capture_output=True)
+                output.write(text.encode())
+        self.assertFalse((self.out/"project").exists())
 
     def test_output_conflicts(self):
         from .takeover import record_args

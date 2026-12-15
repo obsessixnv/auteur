@@ -629,16 +629,16 @@ def execute(args):
         if args.play:
             require(result["takeover_tick"] is not None,result.get("reason"))
             seat = "all" if args.player in (None,"all") else int(args.player)
-            with window_files(game,args,result["case"]) as (log,hashes):
+            with window_files(game,args,result["case"]) as (log,hashes,output):
                 takeover(game,result["case"],seat,result["takeover_tick"],log,result["size"],
-                         args.duration,args.audio,hashes=hashes)
+                         args.duration,args.audio,hashes=hashes,stdout=output)
         else:
             print(json.dumps(result,indent=2))
     elif action=="takeover":
         seat = "all" if args.player=="all" else int(args.player)
         require(args.record or args.capture,"Choose --capture DIR or --record FILE")
-        with window_files(game,args,args.case) as (log,hashes):
-            takeover(game,args.case,seat,args.at,log,args.size,args.duration,args.audio,hashes=hashes)
+        with window_files(game,args,args.case) as (log,hashes,output):
+            takeover(game,args.case,seat,args.at,log,args.size,args.duration,args.audio,hashes=hashes,stdout=output)
     elif action=="review-takes":
         print(json.dumps(review(game,None,args.case,args.out.absolute(),args.at,args.radius,args.size,
                                 other_case=args.other_case),indent=2))
@@ -680,8 +680,8 @@ def execute(args):
                 common += ["--for",str(args.duration)]
             if not args.fresh:
                 common += ["--progress",path/".auteur/progress.save"]
-            with window_files(game,args) as (log,hashes):
-                game.run("play",common+record_args(log,hashes)+["--keys","play.keys"])
+            with window_files(game,args) as (log,hashes,output):
+                game.run("play",common+record_args(log,hashes)+["--keys","play.keys"],stdout=output)
         else:
             spec = game.cases[args.case or next(iter(game.cases))]
             stage = spec.get("stage")

@@ -25,7 +25,7 @@ def record_args(record, hashes):
     return args
 
 
-def takeover(game, case, player, at, record, size, duration=None, audio=None, *, hashes=None):
+def takeover(game, case, player, at, record, size, duration=None, audio=None, *, hashes=None, stdout=None):
     spec = game.cases[case]
     require(0<=at<spec["ticks"],"Choose a picture before the end of the recording")
     require(duration is None or 1<=duration<=36000, "Use a duration of 1–36000 ticks")
@@ -47,7 +47,7 @@ def takeover(game, case, player, at, record, size, duration=None, audio=None, *,
             args += ["--for",str(duration)]
         if audio:
             args += ["--audio",audio]
-        game.run("play",args,stage)
+        game.run("play",args,stage,stdout=stdout)
         if hashes is None:
             data = (tmp/"played.log").read_bytes()
             with record.open("xb") as f:

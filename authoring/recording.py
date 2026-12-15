@@ -40,7 +40,18 @@ def parse_recording(raw):
     return ticks, "\n".join([f"# played with Auteur: {ticks} ticks",*commands,""]).encode()
 
 
-def import_recording(game, recording, out, case, *, stage=None, expect=None, final_hash=None, hashes=None):
+def window_status(text):
+    """Read the status emitted by this process, never an imported claim."""
+    end = re.search(r"^ok tick ([0-9]+) hash ([a-f0-9]{16})\s*\Z",text,re.MULTILINE)
+    require(end,"Missing final window state")
+    outcomes = [line.split() for line in text.splitlines() if line.startswith("outcome ")]
+    require(not outcomes or len(outcomes)==1 and len(outcomes[0])==3,"Ambiguous window outcome")
+    return dict(ticks=int(end[1]),hash=end[2],result=outcomes[0][1] if outcomes else "unfinished",
+                score=int(outcomes[0][2]) if outcomes else None)
+
+
+def import_recording(game, recording, out, case, *, stage=None, expect=None, final_hash=None, hashes=None,
+                     window=None):
     name(case)
     require(case not in game.cases,"Choose a new case name")
     require(not out.resolve().is_relative_to(game.root),"Export outside the project")
@@ -52,6 +63,9 @@ def import_recording(game, recording, out, case, *, stage=None, expect=None, fin
     raw = recording_file(recording)
     ticks, inputs = parse_recording(raw)
     reference = recording_file(hashes) if hashes is not None else None
+    if window is not None:
+        require(reference is not None and ticks==window["ticks"] and expect is None,
+                "Capture needs the complete window recording and state log")
     files, engine = inventory(game.root), digest(game.engine)
     with destination(out) as dest:
         copy_source(game.root,dest)
@@ -62,7 +76,7 @@ def import_recording(game, recording, out, case, *, stage=None, expect=None, fin
         with target.open("xb") as stream:
             stream.write(inputs)
         data = read(dest/"auteur.json")
-        spec = dict(inputs=relative,ticks=ticks,expect=expect or "unfinished")
+        spec = dict(inputs=relative,ticks=ticks,expect=window["result"] if window else expect or "unfinished")
         if stage is not None:
             spec["stage"] = stage
         data["cases"][case] = spec
@@ -74,19 +88,25 @@ def import_recording(game, recording, out, case, *, stage=None, expect=None, fin
                 result,states,_ = evidence.replay(candidate,case,Path(work))
                 return candidate,result,states,digest(Path(work)/"states")
 
-        _,first,states,checksum = replay()
+        candidate,result,states,checksum = replay()
         if reference is not None:
             rows = reference.decode().splitlines()
             require(len(rows)==len(states),f"Expected {ticks+1} state hashes including tick zero")
             for i,state in enumerate(states):
                 require(rows[i]==f"{i} {state}",f"Recording state mismatch at tick {i}")
         require(final_hash is None or states[-1]==final_hash,"Recording final hash mismatch")
-        if expect is None:
-            spec["expect"] = first["result"]
-            write_json(dest/"auteur.json",data)
-        candidate,result,_,again = replay()
-        require(checksum==again and first["result"]==result["result"] and first["score"]==result["score"],
-                "Replay changed while verifying the imported case")
+        if window is not None:
+            # The live window already provides an independent complete run.
+            require(all(result[key]==value for key,value in window.items()),
+                    "The replay did not reproduce the window ending")
+        else:
+            if expect is None:
+                spec["expect"] = result["result"]
+                write_json(dest/"auteur.json",data)
+            first = result
+            candidate,result,_,again = replay()
+            require(checksum==again and first["result"]==result["result"] and first["score"]==result["score"],
+                    "Replay changed while verifying the imported case")
         require(inventory(game.root)==files and digest(game.engine)==engine and recording_file(recording)==raw
                 and (hashes is None or recording_file(hashes)==reference),"Recording, source or engine changed")
         save(candidate,"base")
@@ -94,6 +114,8 @@ def import_recording(game, recording, out, case, *, stage=None, expect=None, fin
                       recording=hashlib.sha256(raw).hexdigest(),inputs=digest(target),hashes=checksum,
                       replayed_states=len(states),matched_states=len(states) if hashes else int(final_hash is not None),
                       expect=spec["expect"],inferred=expect is None,result=result,passed=result["passed"])
+        if window is not None:
+            report["window"] = window
         write_json(dest/".auteur/recording.json",report)
     return dict(report,project=str(out.absolute()))
 
@@ -102,7 +124,7 @@ def import_recording(game, recording, out, case, *, stage=None, expect=None, fin
 def window_files(game, args, parent=None):
     """Keep the original window outputs even if replay later fails."""
     if args.capture is None:
-        yield args.record,args.hashes
+        yield args.record,args.hashes,None
         return
     require(args.record is None and args.hashes is None,"Use --capture alone or --record with optional --hashes")
     folder = args.capture.absolute()
@@ -117,11 +139,14 @@ def window_files(game, args, parent=None):
     folder.mkdir(parents=True)
     log,states = folder/"take.log",folder/"take.states"
     print(f"Session files: {folder}",file=sys.stderr,flush=True)
-    yield log,states
+    with tempfile.TemporaryFile() as output:
+        yield log,states,output
+        output.seek(0)
+        status = output.read().decode()
     print("Checking the recorded states before creating an editable copy…",file=sys.stderr,flush=True)
     require(inventory(game.root)==files and digest(game.engine)==engine,
             "Source or engine changed during play. Keep the session files for manual import.")
-    report = import_recording(game,log,folder/"project",case,stage=stage,hashes=states)
+    report = import_recording(game,log,folder/"project",case,stage=stage,hashes=states,window=window_status(status))
     print(json.dumps(dict(project=report["project"],case=case,matched_states=report["matched_states"],
                           result=report["result"]["result"],score=report["result"]["score"],
                           replay=f"./game check --case {case}",compare=f"./game compare base --case {case}"),indent=2))

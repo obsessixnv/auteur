@@ -99,3 +99,5 @@ Keep capture opt-in for project and packaged windows. Use the existing campaign 
 ## Capture a visit in one command
 
 Provisional, chosen unattended. A player should be able to give an agent the attempt they just played without editing a manifest. Let a fresh or resumed window, a takeover and a playable reel jump share the same capture option. Require a new folder outside the game. Reserve a fresh case name even if an unreferenced log already occupies the preferred path. Preserve the two raw files when verification fails. Check the source inventory and engine digest around play and replay. Publish the editable project with its baseline only after every recorded state agrees.
+
+For direct captures, the running game already gives us one observation of every state and an independent final status. Read that status from this child process. Replay once from a clean start and compare every hash, tick count, result and score. This removes one full simulation after closing the window. Keep two independent replays for logs imported from disk, even when the owner supplied hashes. A file alone cannot replace the original window process.

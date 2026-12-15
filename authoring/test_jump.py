@@ -64,7 +64,7 @@ class Jump(unittest.TestCase):
                 cli.execute(cli.parser().parse_args(list(map(str,args))))
             play(3)
             self.assertEqual(takeover.call_args.args[1:],("smoke","all",1,record,"320x180",None,None))
-            self.assertEqual(takeover.call_args.kwargs,dict(hashes=record.with_suffix(".states")))
+            self.assertEqual(takeover.call_args.kwargs,dict(hashes=record.with_suffix(".states"),stdout=None))
             with self.assertRaisesRegex(ValueError,"Final picture"):
                 play(4)
             self.assertEqual(takeover.call_count,1)

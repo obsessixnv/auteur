@@ -913,3 +913,5 @@ The [full-episode study](summit-landing/README.md) preserved the original 50 mm 
 ### One command to share an attempt
 
 A [window capture](../decisions/0127-playtest.md#capture-a-visit-in-one-command) on the Night Service hoist case took both seats at picture 4,000. After 38 ticks the new case matched all 4,039 states, ending at `2ddf59fe12bf8c6d`. The project already had a visitor, so the new case was visitor-2. Thirteen focused headless tests and two Xvfb window tests passed including a source edit during play, an occupied filename and a preserved save.
+
+The direct capture now checks a fresh headless run against the live process. A repeat of the 4,038-tick Night Service attempt matched all 4,039 hashes again. All 14 focused headless tests and both Xvfb checks passed. An inconsistent final status prevents publication of the editable copy even if the state list agrees. Imported log files still use two headless runs.
