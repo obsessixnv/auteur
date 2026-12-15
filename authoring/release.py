@@ -2,9 +2,11 @@
 import hashlib
 import json
 from pathlib import Path
+import re
 import shutil
 import stat
 import tempfile
+import unicodedata
 import zipfile
 
 from . import delivery
@@ -12,12 +14,29 @@ from .project import ROOT, Project, copy_source, destination, digest, inventory,
 from .trace import fingerprint
 
 
+def archive_names(files):
+    """Check each directory as well as each file, before opening the ZIP."""
+    seen={}
+    for name in files:
+        parts=name.split("/")
+        require(name==".gitignore" or all(not p.startswith(".") for p in parts),
+                f"Review hidden file before exporting source: {name}")
+        parent=()
+        for i,part in enumerate(parts):
+            stem=part.partition(".")[0].rstrip().upper()
+            device=re.fullmatch(r"CON|PRN|AUX|NUL|CONIN\$|CONOUT\$|(?:COM|LPT)[1-9¹²³]",stem)
+            require(part and not device and not part.endswith((".", " "))
+                    and not any(c in '\\<>:"|?*' or unicodedata.category(c) in ("Cc","Cs") for c in part),
+                    f"Unsafe ZIP path: {name}")
+            key=parent+(unicodedata.normalize("NFC",part.casefold()),)
+            kind=(part,i==len(parts)-1)
+            require(seen.setdefault(key,kind)==kind,f"Colliding ZIP path: {name}")
+            parent=key
+
+
 def pack(root, files, archive, unpacked):
     """Write from an inventory, then reopen our own ZIP in a separate folder."""
-    for name in files:
-        require(not any(p.startswith(".") for p in Path(name).parts) or name==".gitignore",
-                f"Review hidden file before exporting source: {name}")
-        require(not any(c in name for c in "\\:\n\r"),f"Unsafe ZIP path: {name}")
+    archive_names(files)
     with zipfile.ZipFile(archive,"x") as z:
         for name in sorted(files):
             # A checkout's timestamps, umask and ownership are not release inputs.

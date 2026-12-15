@@ -37,3 +37,9 @@ Provisional, chosen unattended. Release, verify-build and verify-source can run 
 ## Include a player guide
 
 Provisional, chosen unattended. A binding list alone did not explain how to choose the long route with one person at the keyboard. An optional local UTF-8 Markdown file can travel in the native ZIP as PLAYER.md. Preserve the original bytes, link it from the standalone README, and record its digest. Require a regular file up to 64 KiB with text, no NUL and no symlink. Verify it again before publication. Leave development-only instructions in the editable project.
+
+## Verify all package data and portable archive names
+
+Provisional, chosen unattended. A test added a file in data/review during verification and the earlier verifier skipped it. The game runtime checks every supplied data file. Use the same complete file set for both the original and the relocated package and repeat the engine, executable and data checks at the end. Keep the existing local exclusions for editable projects only.
+
+Check paths before creating the ZIP. Reject reserved device names, unsafe characters, invalid endings, and conflicting spellings of a file or directory under case folding and canonical Unicode normalization. An archive can be valid on Linux and still lose one of two files on extraction to a case-insensitive volume. This check is a compatibility guard. It cannot certify a game on a second operating system.

@@ -201,16 +201,24 @@ def campaigns_in_order(game, keys, jobs, run):
                 task.cancel()
 
 
+def package_files(runner):
+    assets = runner.parent/"data"
+    require(runner.is_file() and not runner.is_symlink() and assets.is_dir() and not assets.is_symlink(),
+            "Choose a trusted native game executable beside its data folder")
+    # All runtime files count. The editable project's local directory
+    # exceptions have no meaning in the native data folder.
+    return digest(runner),inventory(assets,skip=())
+
+
 def verify(game, runner, cases=None, resume=False, jobs=1):
     check_jobs(jobs)
     runner = runner.absolute()
     assets = runner.parent/"data"
-    require(runner.is_file() and not runner.is_symlink() and assets.is_dir() and not assets.is_symlink(),
-            "Choose a trusted native game executable beside its data folder")
+    program,bundle=package_files(runner)
     keys = campaigns(game,cases)
     if resume=="all":
         require(len(keys)<=64,"Choose at most 64 campaigns with --resume-all")
-    source, bundle, program = inventory(game.root),inventory(assets),digest(runner)
+    source, engine = inventory(game.root),digest(game.engine)
     with tempfile.TemporaryDirectory() as temp:
         tmp = Path(temp)
         copy_source(game.root,tmp/"source")
@@ -219,12 +227,13 @@ def verify(game, runner, cases=None, resume=False, jobs=1):
         relocated = tmp/"relocated"/runner.name
         shutil.copytree(assets,relocated.parent/"data",symlinks=True)
         shutil.copy2(runner,relocated)
-        require(digest(relocated)==program and inventory(relocated.parent/"data")==bundle,
+        require(package_files(relocated)==(program,bundle),
                 "Package changed while relocating")
         def run(key):
             return test_case(copy,relocated,key,tmp/("case-"+key),resume)
         results=campaigns_in_order(copy,keys,jobs,run)
         require(inventory(copy.root)==source and inventory(game.root)==source and
-                digest(runner)==program and inventory(assets)==bundle,"Source or package changed")
+                digest(game.engine)==engine and package_files(runner)==package_files(relocated)==(program,bundle),
+                "Source, engine or package changed")
     return dict(passed=all(r["passed"] for r in results),source=fingerprint(source),
                 binary=program,data=fingerprint(bundle),reports=results)
