@@ -142,7 +142,7 @@ def bells(dest):
 BASIC = {"empty":empty, "bells":bells, "switchback":switchback}
 EXAMPLES = {"comet-cafe":"comet", "firefly-junction":"signal", "fogline":"fogline",
             "night-crossing":"crossing", "slipstream":"deck", "willow-mill":"mill"}
-TEMPLATES = (*BASIC,*EXAMPLES,"night-service")
+TEMPLATES = (*BASIC,*EXAMPLES,"night-service","lantern-line")
 
 
 def example(dest, template):
@@ -166,7 +166,7 @@ def example(dest, template):
             build("clocktower/make.py",root/"counterstep",result,
                   "--night-service",root/"crossing","--performance")
         else:
-            build(EXAMPLES[template]+"/make.py",result)
+            build("mill/line.py" if template=="lantern-line" else EXAMPLES[template]+"/make.py",result)
         files=inventory(result)
         copy_source(result,dest)
         require(inventory(dest)==files,"Incomplete starter project")

@@ -38,3 +38,15 @@ The trace reports each rule sample on the picture after the input. The test reco
 When tuning the hinge, adjust the axle parameters at the top of [make.py](make.py) and regenerate. These set both the physical box and the prediction inputs. In a hand-edited project, changing the motor alone will invalidate the estimate. Rerun the three stopping checks after any change.
 
 The lantern mounts and radial guide are handbuilt for the three angles and this bracket width. Update the geometry along with the rule when moving a target or changing its tolerance. The game has no dependency on generated art services or a running model.
+
+## Ride the train to the mill
+
+[Lantern Line](LINE.md) joins both games and gives each a local retry. The six fireflies on the train are worth 60 points. Only the score crosses from the train to the mill. Inspect the two visits to see what the wheel carries through a restart.
+
+```sh
+./auteur new projects/lantern-line --template lantern-line
+cd projects/lantern-line
+./game demo --case win90
+./game visits --case reset --stage mill --values rail_score,lights,dawn
+./game takeover --case win90 --at 3304 --player all --record ../wheel.log
+```

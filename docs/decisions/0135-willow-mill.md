@@ -9,3 +9,7 @@ Keep a one-tick-short case, a timed loss, its recovery and each player acting al
 ## Forecast a stop before a player brakes
 
 Provisional. Show the brake key as soon as the wheel appears. Use a second, smaller marker on the inner rim while coasting or turning steadily. Integrate the box inertia against the motor’s torque limit and linear damping, allowing one tick before the press can take effect. Keep the badge upright. Hide it while braking or reversing the jet. Generate the forecast constants from the same parameters as the axle. A green check is a prediction for pressing now. Only the measured hold completes a transfer. Recheck the estimate if tuning the motor.
+
+## Ride from the junction to the mill
+
+Provisional. [Lantern Line](../../games/mill/LINE.md) combines the two starters without changing either original project. Bank the train score on the sixth delivery and take a checkpoint before the two-second handoff. The score is the only value carried into the mill. At dawn allow three seconds to restart that chapter. A restart discards the wheel's catches and keeps the banked score. Commit the loss after that grace period so an outcome is still terminal. Test a clean win, a failed wheel and a successful retry after the same miss.

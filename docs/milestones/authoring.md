@@ -807,3 +807,7 @@ A fresh screen-only Claude participant on `4dda3381e120` won 30 in 13 observatio
 ### Show where the wheel will stop
 
 The [brake forecast](../decisions/0135-willow-mill.md#forecast-a-stop-before-a-player-brakes) now appears before the first transfer. Comparing the initial display prototype with its predecessor across 6,273 picture pairs preserved the recorded physical motion and scores. The largest observed error at the three scripted brake presses was 0.134°. The integrated generator shares the motor constants and inertia with the estimate. The public starter test passed again, including all eight outcomes and three independent checks of the requested marker position within 0.012 rad of the settled rotor.
+
+### Lantern Line
+
+The [connected starter](../../games/mill/README.md#ride-the-train-to-the-mill) test passed in 48.754 seconds on Linux, including all three recordings. The train banks 60 at picture 3,184. The wheel starts at 3,304. A clean run wins 90. Missing the final catch loses with 80. The retry at 6,045 keeps 60 and clears the first two catches, then wins 90. A separate checkpoint comparison on the generated campaign matched all 3,427 continuation states for the original, resumed and reconstructed saves.
