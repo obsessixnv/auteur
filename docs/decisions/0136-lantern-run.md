@@ -15,3 +15,7 @@ Provisional. On the tram arrival the game checks G on the step that leaves the t
 ## Keep a four-key route as a separate recording
 
 Provisional, chosen unattended. A keyboard can miss six simultaneous key presses during diagonal movement. Test axial moves separated by short pauses, with the two hands starting each direction together. Retain the complete input log as an optional import so it can also serve as a takeover exercise. Keep the existing default input and control rules. The same take can be imported on games with different performances in the opening. Only compare every state against the corresponding game.
+
+## Derive the keyboard lesson from the take
+
+Provisional, chosen unattended. Publish the carry as an offline reel with an adjacent keyboard. Derive the displayed keys and the stops from the recorded changes and the actual bindings. Show the result of an input on the next picture. A key already held before the cut starts down. Reject partial chords, a different take or altered bindings. Keep the lesson in the game example because the paired actions and the meanings of the stops belong to this particular game.

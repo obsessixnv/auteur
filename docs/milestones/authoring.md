@@ -1062,3 +1062,9 @@ A clean Linux archive at `ce03fe7` passed 194 headless authoring and 25 rendered
 The same four-job repaired project passed all 54 recordings in 192.06 seconds. A separate paired batch took 387.63 seconds. Only the clean lantern run differed, with 791 changed states from 8,625 through 9,415. The recovery route stayed unchanged. All 54 comparisons passed the revised requirements.
 
 The first four-worker standalone qualification on this machine timed out in `board` at 46 during the full lantern phase, 250.062 ms. The next isolated run timed out in `greet` at zero, 250.080 ms. Three further isolated runs using the original packaged runtime and recording reproduced all 181 expected hashes through 180. No deadline was changed. The cause remains open.
+
+### Keyboard lesson and live handoff
+
+The [offline lesson](../../games/clocktower/LANTERN.md#watch-the-keys-alongside-the-film) uses 2,491 pictures from 1,619 through 4,109. Every still, state, held chord and all 1,992,800 stereo sample frames matched the four-key take or its retained film. Five browser sizes from 320 to 1,366 pixels passed the 14 changes and eight stops. Five generator tests passed.
+
+Taking over from picture 1,619 in a virtual display for 400 ticks produced three checked recordings of 2,020 states each. With no player keys pressed, taking both seats removed all later scripted keys. Taking Amber retained Red’s grip at 1,978. Taking Red retained Amber’s hoist press at 1,799, release at 1,811 and grip at 1,978. This tests input ownership and recording, leaving actual co-operation with a human open.

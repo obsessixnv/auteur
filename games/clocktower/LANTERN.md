@@ -25,3 +25,15 @@ The recording plays the full opening, books the hoist, delivers the lantern thre
 ```
 
 The guided route uses left at 17 dock steps remaining and right at eight. The counter tracks forward distance. On the roof, turn Amber left and Red right first, then walk both forward to the plates. For the recorded route the tram starts at picture 5,215, the winch at 7,897 and the bells at 10,297. Each picture is a separate place to take control.
+
+### Watch the keys alongside the film
+
+After importing the recording above, publish an offline lesson to a fresh folder.
+
+```sh
+python3 games/clocktower/lesson.py projects/practice ../carry-lesson
+```
+
+Open `../carry-lesson/index.html`. Use **Next change** to see how to turn while holding the clock. The eight stops jump to booking the hoist, lifting, each new direction and lowering. A key change at input tick 1,978 first shows on picture 1,979. The film starts at picture 1,619, so that press lights up at frame 360.
+
+The export includes the film, audio and exact stills. Allow roughly 1 GiB for the lesson plus working space. To cut it from an existing 960×540 reel of this project with retained pictures, add `--reuse PATH_TO_REEL`. Keep the published folder together when moving it.
