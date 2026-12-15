@@ -78,8 +78,19 @@ code{overflow-wrap:anywhere;user-select:all;flex:1 1 200px;color:var(--mint)}
 #download:enabled{background:var(--mint);color:var(--page)}
 #last{color:var(--muted);font:13px var(--mono)}
 button:disabled{opacity:.42;cursor:default}
-.row+.row{margin-top:8px}
+#take{margin-top:8px}
 [hidden]{display:none}
+#handoff{margin:18px 0 12px}
+#handoff header{justify-content:flex-start;gap:8px 12px}
+#handoff label,#startKeys,#options{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+#handoff label{cursor:pointer;min-height:36px;font-size:14px}
+#role{font:600 16px system-ui;color:var(--ink);background:var(--page);border:1px solid var(--line);border-radius:8px;padding:8px;min-height:42px}
+#partner,#tick{color:var(--muted);font-size:14px}
+#startKeys{margin:10px 0 6px;min-height:30px}
+#startKeys kbd{font:650 14px var(--mono);color:var(--gold);background:var(--page);border:1px solid #554838;border-bottom-width:3px;border-radius:6px;padding:3px 8px;overflow-wrap:anywhere}
+#options{gap:4px 20px}
+#options input{accent-color:var(--mint);width:18px;height:18px;margin:0}
+#options label:has(:disabled){color:var(--muted);cursor:default}
 #reason{color:var(--gold)}
 .row button{color:#08241d;background:var(--mint);padding:9px 16px;font-weight:650;font-size:14px}
 .row button:enabled:hover{background:#c2f9e9}
@@ -149,11 +160,19 @@ nav{gap:12px 22px}
 <h2 id="mode">Playback estimate</h2>
 <div id="source"></div>
 <div class="row"><code id="command"></code><button id="copy">Copy trace</button></div>
+<div id="handoff" role="group" aria-label="Takeover controls" hidden>
+<header><label>You play <select id="role" autocomplete="off"><option value="all">All players</option></select></label><span id="partner"></span></header>
+<div id="startKeys"><span id="tick"></span></div>
+<div id="options">
+<label><input id="waitFor" type="checkbox" autocomplete="off" aria-describedby="startKeys">Wait for these actions</label>
+<label><input id="capture" type="checkbox" autocomplete="off">Save a verified project</label>
+</div>
+</div>
 <div class="row" id="take"><code id="takeover"></code><button id="copyTake">Copy takeover</button></div>
 <p id="reason"></p>
 <div role="status" id="status"></div>
 <p>Type a frame or step by one for the exact <a href="frames.tsv">source mapping</a>. Video playback and seeking are approximate.</p>
-<p>Run commands in the original project. Takeover gives you all controls. Choose a new log name each time. Cutscenes and endings may ignore input.</p>
+<p>Run commands in the original project. <span id="instructions">Takeover gives you all controls. Choose a new log name each time.</span> Cutscenes and endings may ignore input.</p>
 </section>
 <aside aria-labelledby="heading">
 <h2 id="heading">Shots<span id="count"></span></h2>
@@ -172,7 +191,7 @@ nav{gap:12px 22px}
 <script>
 const $=id=>document.getElementById(id)
 const receipt="__RECEIPT__"
-const {title,width,height,fps,seconds,pictures,shots,source,engine,kept_frames,reply}=JSON.parse($("report").textContent)
+const {title,width,height,fps,seconds,pictures,shots,source,engine,kept_frames,reply,handoff}=JSON.parse($("report").textContent)
 const film=$("film"),list=$("shots"),bar=$("bar"),command=$("command")
 const pad=n=>String(n).padStart(2,"0")
 const stamp=s=>{
@@ -304,6 +323,60 @@ download.onclick=()=>{
  setTimeout(()=>URL.revokeObjectURL(link.href),30000)
  $("saved").textContent="Keep the JSON with this reel. The draft stays here until discarded or the page closes."
 }
+// A reel can jump back to the same source picture. Only the edit's frame
+// number indexes these changes. Never put a keyboard label in the shell.
+function validHandoff(data){
+ const {players,changes}=data||{}
+ return Array.isArray(players)&&players.length>0&&players.length<=4&&
+   players.every(p=>Number.isInteger(p)&&p>=1&&p<=4)&&new Set(players).size===players.length&&
+   Array.isArray(changes)&&changes.every((entry,i)=>
+     Array.isArray(entry)&&entry.length===2&&Number.isInteger(entry[0])&&
+     entry[0]>=0&&entry[0]<pictures&&(!i||entry[0]>changes[i-1][0])&&
+     Array.isArray(entry[1])&&entry[1].every(a=>Array.isArray(a)&&a.length===3&&
+       players.includes(a[0])&&typeof a[1]==="string"&&/^[a-z0-9_]{1,63}$/.test(a[1])&&
+       typeof a[2]==="string"&&/^[A-Z0-9_]{1,63}$/.test(a[2])))
+}
+const picker=validHandoff(handoff),role=$("role"),wait=$("waitFor"),capture=$("capture")
+if(picker){
+ for(const p of handoff.players)role.add(new Option("Player "+p,String(p)))
+ $("instructions").textContent="Key suggestions cover the next input tick only. Some controls may be missing. Choose a new log name or project folder each time."
+ for(const control of [role,wait,capture])control.onchange=()=>{
+   if(!field.hasAttribute("aria-invalid"))selectFrame(frame)
+ }
+}
+function takeoverOptions(n,picture,key){
+ const base="../take-"+key+"-"+picture
+ if(!picker)return " --player all --record "+base+".log"
+ const seat=handoff.players.find(p=>String(p)===role.value)
+ $("partner").textContent=seat&&handoff.players.length>1?"Other players follow the recording.":"All players use live input."
+ const {changes}=handoff
+ let lo=0,hi=changes.length
+ while(lo<hi){
+   const mid=(lo+hi)>>1
+   if(changes[mid][0]<=n)lo=mid+1
+   else hi=mid
+ }
+ const keys=new Set(),actions=new Set()
+ for(const [player,action,label] of lo?changes[lo-1][1]:[]){
+   if(seat&&player!==seat)continue
+   keys.add(label)
+   actions.add(player+":"+action)
+ }
+ const line=$("startKeys"),tick=$("tick")
+ tick.textContent="Next input · tick "+picture
+ line.replaceChildren(tick)
+ if(!keys.size)line.append("No start keys listed")
+ for(const label of keys){
+   const k=document.createElement("kbd")
+   k.textContent=label
+   if(line.childElementCount>1)line.append("+")
+   line.append(k)
+ }
+ wait.disabled=!actions.size
+ if(wait.disabled)wait.checked=false
+ return " --player "+(seat||"all")+(wait.checked?" --wait-for "+[...actions].join(","):"")+
+   (capture.checked?" --capture "+base:" --record "+base+".log")
+}
 function show(n,force=false){
  $("mode").textContent=selected?"Selected reel frame":"Playback estimate"
  if(!force&&n===frame){selectionTools();return}
@@ -343,7 +416,8 @@ function show(n,force=false){
  else if(picture>last)reason="Final picture of the recording. Choose an earlier picture to take over."
  $("reason").textContent=reason
  $("take").hidden=$("copyTake").disabled=!!reason
- takeover.textContent=reason?"":"./game takeover"+args+" --player all --record ../take-"+key+"-"+picture+".log"
+ $("handoff").hidden=!picker||!!reason
+ takeover.textContent=reason?"":"./game takeover"+args+takeoverOptions(n,picture,key)
  $("status").textContent=""
  selectionTools()
 }
@@ -384,6 +458,7 @@ field.oninput=()=>{
    selectFrame(Number(field.value))
  }else{
    field.setAttribute("aria-invalid","true")
+   $("handoff").hidden=true
    selectionTools()
    $("copy").disabled=$("copyTake").disabled=true
    $("status").textContent="Enter a whole frame from 0 to "+(pictures-1)+"."

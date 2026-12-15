@@ -50,3 +50,15 @@ python3 games/clocktower/practice.py projects/practice --seat amber --stop 7 --c
 This opens the game with eight steps left. Hold **E** and **W** to begin. Red follows the recording. Keep both keys down until the counter reaches zero, then release **W**. Keep **E** down until the prompt to lower the clock. Press **Esc** when finished. Auteur checks the recorded states and writes an editable copy in the new folder.
 
 Use `--seat red` for the other worker or `--seat both` to play both. The eight stops correspond to the eight buttons in the lesson. At stop 1 Red can watch Amber tap **G**. At stop 8 the game waits for a grip half a second before the recorded release. A recorded partner follows the original timing even if you get out of step.
+
+### Pick a player from a film
+
+The same controls work in a reel of another game. To try the last turn, use the imported four-key project and make a short edit.
+
+```sh
+cd projects/practice
+printf '%s\n' '[{"case":"four-keys","start":3312,"end":3551},{"case":"four-keys","start":3690,"end":3869}]' > ../turn.json
+./game reel ../turn.json ../turn --controls
+```
+
+Open `../turn/index.html`. At frame **76**, choose **Player 2**, **Wait for these actions** and **Save a verified project**. Copy the takeover command and run it inside the same project. Hold **Enter + Up** to start with Red. Press **Esc** when done. A second attempt needs a new folder name.

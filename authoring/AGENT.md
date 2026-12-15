@@ -105,6 +105,10 @@ Create `../shots.json` with the cases you want to show. Start and end are inclus
 
 Open `../my-cut/index.html` and type a reel frame (starting at zero) or step across cuts one frame at a time. The selected frame maps exactly to a case and picture. Browser playback and seeking are approximate. Copy a trace or all-player takeover command and run it inside the same source revision. Pick a fresh recording filename each time. The last picture of the case has no next input. Choose an earlier moment if the game has already ended or a cutscene holds the controls.
 
+To try one player's part, add `--controls` to the reel export. The page and report include seat numbers and suggested keyboard actions for the input starting at the selected picture. This may include a key change just outside the cut. Only publish these hints if the controls may be shared. A key can activate multiple actions. The player can choose **Wait for these actions** and **Save a verified project**. A recorded partner continues on the original schedule. For a held key that does not register after switching windows, release and press it again.
+
+The suggestions cover digital keyboard actions. They omit pointer positions, text and unsupported combinations. They do not identify the original physical keys. The editor generates the suggestions by replaying each included recording headlessly and checking its pictured states. This adds a replay even with `--reuse`. Without `--controls`, recutting retained footage needs no gameplay run.
+
 Use `frames.tsv` for the exact picture map. Keep `timeline.wav` for listening comparisons. `film.mp4` uses lossy compression. Change the shot list to edit the sequence. Export to a fresh directory outside the project. Allow up to 64 shots and 36,000 pictures. Rendering requires graphics support, FFmpeg and ffprobe. Use `--keep-frames` to retain the original PNGs in output order.
 
 To try several edits, render a longer selection once. Put only ranges covered by that selection in the second shot list. You can shorten, reorder and repeat shots across recordings.

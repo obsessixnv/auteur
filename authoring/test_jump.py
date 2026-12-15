@@ -80,10 +80,14 @@ class Jump(unittest.TestCase):
                 cli.execute(cli.parser().parse_args(list(map(str,args))))
             play(3)
             self.assertEqual(takeover.call_args.args[1:],("smoke","all",1,record,"320x180",None,None))
-            self.assertEqual(takeover.call_args.kwargs,dict(hashes=record.with_suffix(".states"),stdout=None))
+            self.assertEqual(takeover.call_args.kwargs,dict(hashes=record.with_suffix(".states"),stdout=None,wait_for=None))
             with self.assertRaisesRegex(ValueError,"Final picture"):
                 play(4)
             self.assertEqual(takeover.call_count,1)
+            args=[*cmd,"--play","--player","1","--wait-for","1:forward,1:grab","--record",record]
+            cli.execute(cli.parser().parse_args(list(map(str,args))))
+            self.assertEqual(takeover.call_args.args[1:4],("smoke",1,0))
+            self.assertEqual(takeover.call_args.kwargs,dict(hashes=None,stdout=None,wait_for="1:forward,1:grab"))
 
     def test_reject_stale_project_and_changed_movie(self):
         with patch.object(self.game,"run",side_effect=AssertionError("unexpected replay")):

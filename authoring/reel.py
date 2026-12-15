@@ -166,7 +166,7 @@ def page(folder, report):
     (folder/"index.html").write_text(template.replace("__REPORT__",payload),encoding="utf-8",newline="\n")
 
 
-def reel(project, shots, out, size="960x540", *, keep_frames=False, reuse=None, answer=None):
+def reel(project, shots, out, size="960x540", *, keep_frames=False, reuse=None, answer=None, controls=False):
     require(not out.resolve().is_relative_to(project.root),"Choose a folder outside the game")
     require(shutil.which("ffmpeg") and shutil.which("ffprobe"),"A reel requires ffmpeg and ffprobe")
     files = inventory(project.root)
@@ -235,6 +235,9 @@ def reel(project, shots, out, size="960x540", *, keep_frames=False, reuse=None, 
                 shot["pcm_sha256"] = pcm.hexdigest()
         report["files"] = mux(work,folder,report)
         player_views(game,folder,report)
+        if controls:
+            from .handoff import handoff
+            report["handoff"]=handoff(game,report,folder/"frames.tsv")
         if source is not None:
             source.verify()
         require(inventory(project.root)==files==inventory(game.root) and digest(project.engine)==engine,

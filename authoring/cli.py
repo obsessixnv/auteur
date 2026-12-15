@@ -486,6 +486,7 @@ def parser():
     movie.add_argument("shots",type=Path)
     movie.add_argument("out",type=Path)
     movie.add_argument("--size",default="960x540")
+    movie.add_argument("--controls",action="store_true",help="Replay each case for live handoffs. Include players and suggested next keyboard actions in the film page and report.")
     movie.add_argument("--keep-frames",action="store_true",help="Retain original PNGs for future edits")
     movie.add_argument("--reuse",type=Path,help="Re-cut from a previous reel with retained PNGs")
     movie.add_argument("--dry-run",action="store_true",help="Check shot ranges and estimate duration without rendering")
@@ -633,8 +634,11 @@ def execute(args):
         from .reel import plan, reel
         shots = read(args.shots)
         require(not (args.reuse and args.dry_run),"Use --dry-run for rendering estimates without --reuse")
+        if args.controls:
+            from .handoff import keyboard
+            keyboard(game.local("play.keys"))
         report = plan(game,shots,args.size,keep_frames=args.keep_frames) if args.dry_run else reel(
-            game,shots,args.out,args.size,keep_frames=args.keep_frames,reuse=args.reuse)
+            game,shots,args.out,args.size,keep_frames=args.keep_frames,reuse=args.reuse,controls=args.controls)
         print(json.dumps(report,indent=2))
         return
     if action=="import-trial":

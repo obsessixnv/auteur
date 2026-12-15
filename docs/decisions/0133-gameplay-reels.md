@@ -123,3 +123,9 @@ A suggestion says what the game author required. It provides no evidence that th
 Provisional, chosen unattended. A takeover in the middle of a hold can fail before the player reaches the keyboard. Let a player specify a set of live actions to hold together on the first input tick. Keep the opening picture, incoming audio and replay clocks still until the entire set is present. Consume the matching live sample as the first tick and restart the pacing clock there. Record physical input only. Presses made while waiting do not become earlier game actions.
 
 Validate each numbered action against the actual bindings and live seats. Any nonzero value satisfies a requested action. The prompt shows keyboard names where available. Devices bound to the same actions still work. Leave ordinary takeovers unchanged. An unplayed recorded seat cannot satisfy the wait.
+
+## Choose a live player in a reel
+
+Provisional, chosen unattended. Publish controls on request. Only the edit's frame number identifies the displayed shot. At source picture T a takeover begins with input T, whose result first appears in the native trace at T+1. Replaying a new cut with control hints costs one extra headless replay per distinct recording, even when reusing the pictures. Match every depicted hash before publishing a suggestion. The first input after a picture can fall beyond the shot.
+
+Keep a short list of changes in edit order. Include digital bindings that account for the entire set of named actions on one seat. A physical key can trigger two actions and a player can have alternative bindings. Show a possible chord. The original hardware is unknown. Leave out analog magnitudes, unbound actions, pointer position and text events. Keep the final picture unplayable. Limit the list to 2 MiB. Keep the default all-player recording command, with the option to select a seat, wait for the listed actions or save a verified project.
