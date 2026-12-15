@@ -1,0 +1,59 @@
+# Rift Courier
+
+Two people are calling from a failing refinery. The courier has one empty seat. Bank past oil towers, dive under the pipe crossings and get through the blast door in 75 seconds.
+
+[![The two pickup collars, captured in the engine at picture 2520](../../docs/showcase/rift-courier.jpg)](../../docs/showcase/rift-courier.mp4)
+
+[Gameplay clip](../../docs/showcase/rift-courier.mp4) · [Flight manual](PLAY.md) · [Test design](../../docs/decisions/0139-rift-courier.md)
+
+## Fly it
+
+Follow the [build guide](../../BUILD.md#quick-start) once. Run these commands from the repository root with a fresh project name.
+
+```sh
+python3 -B games/rift/make.py projects/rift
+./auteur play projects/rift --fresh
+```
+
+Press Enter to launch. Steer with WASD, hold Space for short bursts and press X to brake. Aim low left to pick up the pump operator for seven extra seconds or high right for a medic who restores one hull segment. Press R to retry before filing the final report.
+
+## Reproduce the test
+
+```sh
+python3 -B games/rift/test_game.py
+./auteur batch projects/rift --jobs 3
+./auteur release projects/rift dist/rift-build --guide games/rift/PLAY.md --size 1920x1080 --jobs 3
+./auteur reel projects/rift games/rift/film.json dist/rift-film --size 1280x720 --controls
+python3 -B games/rift/latency.py projects/rift > dist/rift-steering.json
+node games/rift/browser.mjs projects/rift dist/rift-webgl.html
+```
+
+Open the HTML file locally in a WebGL 2 browser. It contains its own renderer, timer and keyboard handler, the same flight function and a subset of the generated assets. No browser library or running Auteur process is needed. The comparison shares the level data and art pipeline. It cannot measure the time an independent team would need to make the game from scratch.
+
+### What the flight exposed
+
+The first thermal model rewarded holding boost through a trip. In the revised model a trip caps target speed at 6 m/s until the turbine cools. The continuous boost recording now fails at the deadline. The two successful pilots use short bursts. A packaged window test also caught a held R resetting the level ten times. The restart rule now requires an active flight. The 30-tick hold in `held.log` must produce exactly one exit and a playable second launch.
+
+The final Linux build reproduced **28,352 states across eight cases**. These include the starting pictures. The pump route finished in 68.7 seconds with 2,298 points. The medic route took a deliberate hit, recovered one hull segment and finished in 68.9 seconds with 1,866 points. The other cases exercise a retry, held restart, hull failure, a missed pickup, cruise-only flight and thermal shutdown. The browser test drove the same eight input streams through its keyboard update function. End reasons, passenger choices and elapsed flight ticks matched. The browser has no equivalent package verification or audio mix.
+
+The steering experiment shifts every directional press and release by a fixed interval while preserving the original boost and brake schedule. Of 40 trials, 31 still won. At a 60-tick offset both survived. At 120 ticks only the pump route survived. At 132 both crashed. This tests the margin in two planned trajectories. It says little about whether a new pilot will read an approaching gap in time.
+
+### Rendering sample
+
+The level places 373 bodies and 51 distinct meshes. Instancing expands 62,370 source triangles to 1,685,976 across the course before culling. The ship uses 9,654. The cockpit instruments count toward these totals.
+
+| RTX 3060, Vulkan | Mean render time | 95th percentile |
+| --- | ---: | ---: |
+| 1920 × 1080 | 9.38 ms | 9.73 ms |
+| 2560 × 1440 | 11.40 ms | 11.56 ms |
+| 3840 × 2160 | 19.68 ms | 21.82 ms |
+
+Auteur sampled 240 offscreen PBR frames evenly over 4,401 ticks on the pump route before the held-R fix. The render budget for 60 Hz is 16.67 ms. 4K exceeded that budget. Simulation ran separately at 1,677–1,922 median ticks/s across the three profiles. These figures exclude display presentation and do not guarantee live frame rates. All recordings were scripted. First-time human play and other GPUs remain untested.
+
+The 27-second clip contains cuts from the 73-second continuous pump flight. It was captured before the held-R change. The full pump replay state digest and six sampled PNGs matched the final build.
+
+## Edit the game
+
+The generated project is self-contained. To change it directly edit `rules/main.ts` and `scene.world`. For a repeatable rebuild edit the files here and generate a new directory. The generator starts with the empty template. `make.py` supplies the route and world placement. `flight.ts` defines motion, heat, contact, rescue and the deadline. `main.ts` controls the camera, falling trusses, cockpit, audio and campaign exits.
+
+The two generated still textures are the distant cloud front and the basalt surface. All nearby structures and the ship are meshes. The turbine sound, score and cues are synthesized locally. Radio messages are captions with effects. The cockpit uses an opaque atlas on camera-relative geometry, so its brightness changes in shadow. The optional lettering rebuild in `displays.py` used the local SVG renderer and Liberation fonts. The checked-in sheet keeps this tool out of the build.

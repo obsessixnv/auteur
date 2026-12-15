@@ -1,0 +1,91 @@
+# 4569 won
+30 1 +launch
+31 1 -launch
+254 1 +retry
+255 1 -retry
+300 1 +launch +left +down +boost
+301 1 -launch
+304 1 -down
+326 1 -left
+421 1 -boost
+579 1 +up
+604 1 -up
+690 1 +boost
+794 1 +right +down
+810 1 -down
+811 1 -boost
+820 1 -right
+989 1 +down
+1009 1 -down
+1080 1 +boost
+1172 1 +up
+1201 1 -boost
+1207 1 -up
+1325 1 +left +down
+1328 1 -down
+1361 1 -left
+1470 1 +boost
+1521 1 +right +down
+1540 1 -down
+1591 1 -boost
+1593 1 -right
+1763 1 +left +down
+1773 1 -left
+1781 1 -down
+1860 1 +boost
+1946 1 +left +up
+1949 1 -up
+1950 1 +up
+1951 1 -up
+1981 1 -boost
+2004 1 -left
+2187 1 +right +up
+2193 1 -right
+2222 1 -up
+2250 1 +boost
+2353 1 +down
+2371 1 -boost
+2372 1 -down
+2532 1 +left +down
+2536 1 -left
+2545 1 -down
+2640 1 +boost
+2656 1 +brake
+2761 1 -boost
+2804 1 -brake
+2879 1 +right +down
+2883 1 -right
+2887 1 -down
+3030 1 +boost
+3088 1 +left +up
+3094 1 -left
+3095 1 -up
+3151 1 -boost
+3211 1 +right +down
+3218 1 -down
+3223 1 -right
+3409 1 +right +up
+3416 1 -right
+3420 1 +boost
+3451 1 -up
+3539 1 +right +down
+3541 1 -boost
+3546 1 -down
+3552 1 -right
+3741 1 +right +down
+3750 1 -down
+3773 1 -right
+3810 1 +boost
+3901 1 +down
+3925 1 -down
+3931 1 -boost
+4132 1 +left +up
+4138 1 -left
+4146 1 -up
+4200 1 +boost
+4279 1 +left +up
+4297 1 -up
+4305 1 -left
+4321 1 -boost
+4539 1 +launch
+4540 1 -launch

@@ -1,0 +1,8 @@
+# 150 unfinished
+5 1 +launch
+6 1 -launch
+60 1 +retry
+90 1 -retry
+95 1 +launch +left
+96 1 -launch
+120 1 -left

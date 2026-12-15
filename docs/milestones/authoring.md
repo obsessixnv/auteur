@@ -4,6 +4,8 @@ Follow the [engine plan](../plan.md). This log records evidence and unfinished w
 
 ## Handover · 15 December
 
+- [Rift Courier](../../games/rift/README.md) starts from the empty template. The Linux package matched eight recordings and 28,352 states. A separate window test caught repeated restarts while R was held. The corrected build passed the window retest and a new 30-tick hold. The standalone WebGL comparison reproduced the same flight decisions. See [0139](../decisions/0139-rift-courier.md) for what the comparison isolates.
+
 - Start with the [walkthrough](../../START.md) or generate [Slipstream](../../games/deck/README.md) to try a card edit. The [project guide](../../authoring/AGENT.md) covers the CLI and agent tools. Use an up-to-date release engine for the player, command observations and audio.
 - [Last Ferry](../../games/ferry/README.md) follows a tide change across navigation, the project map, dialogue and warning audio. [Moonwell](../../games/moonwell/README.md) shows video input, [Line Twelve](../../games/twelve/README.md) tests dialogue changes and [Clocktower](../../games/clocktower/README.md) exercises the wider moving load and recovery.
 - On Linux, the clean archive at `17d0b78` passed 210 headless authoring and 25 rendered tests. The 24 game tests at `6e9e0fe` passed. Later changes have separate results below. See [release and film checks](#release-and-film-checks) for the benchmark timeout and separate rerun. The [hosted run](https://github.com/obsessixnv/auteur/actions/runs/49342291694) covered the starting revision. Local changes still need hosted testing on all platforms.

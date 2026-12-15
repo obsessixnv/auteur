@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>Rift Courier · WebGL control</title>
+<style>
+body{margin:0;background:#030609;color:#fff;font:bold 1.4cqw system-ui}
+main{width:min(100vw,177.777vh);position:absolute;inset:0;margin:auto;aspect-ratio:16/9;container-type:inline-size}
+canvas{width:100%;height:100%}output,aside{position:absolute;background:#060b12ef;padding:1cqw 1.5cqw;letter-spacing:.04em}
+output{left:3%;top:5%}aside{bottom:5%;left:50%;transform:translateX(-50%);white-space:nowrap;color:#ffa874}
+</style>
+<main><canvas width="1280" height="720"></canvas><output>Loading flight deck</output><aside>WebGL 2</aside></main>
+<script>
+"use strict"
+/* FLIGHT */
+/* DATA */
+const gl=document.querySelector("canvas").getContext("webgl2",{antialias:true})
+const topLine=document.querySelector("output"), caption=document.querySelector("aside")
+if(!gl) { topLine.textContent="This build requires WebGL 2"; throw Error("No WebGL 2") }
+const program=gl.createProgram()
+function shader(type, source) {
+  const sh=gl.createShader(type)
+  gl.shaderSource(sh,"#version 300 es\n"+source)
+  gl.compileShader(sh)
+  if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh))
+  gl.attachShader(program,sh)
+}
+shader(gl.VERTEX_SHADER,`
+  layout(location=0) in vec3 p;
+  layout(location=1) in vec3 n;
+  layout(location=2) in vec2 uv;
+  uniform vec3 delta;
+  uniform float bank;
+  out vec2 coords;
+  out float light;
+  void main(){
+    mat2 roll=mat2(cos(bank),sin(bank),-sin(bank),cos(bank));
+    vec3 q=vec3(roll*p.xy,p.z)+delta;
+    float z=-.995*q.z-.0995*q.y;
+    gl_Position=vec4(q.x*1.104,(.995*q.y-.0995*q.z)*1.963,z-.05,z);
+    light=.53+.59*max(0.,dot(vec3(roll*n.xy,n.z),normalize(vec3(.5,1.,.35))));
+    coords=uv;
+  }`)
+shader(gl.FRAGMENT_SHADER,`
+  precision highp float;
+  in vec2 coords;
+  in float light;
+  uniform sampler2D diffuse;
+  out vec4 pixel;
+  void main(){ pixel=vec4(texture(diffuse,coords).rgb*light,1.); }`)
+gl.linkProgram(program)
+if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program))
+gl.useProgram(program)
+gl.enable(gl.DEPTH_TEST)
+const delta=gl.getUniformLocation(program,"delta"),bank=gl.getUniformLocation(program,"bank")
+const models={},maps={}
+async function setup(){
+  await Promise.all(Object.entries(textures).map(async ([name,encoded])=>{
+    const img=new Image()
+    img.src="data:image/png;base64,"+encoded
+    await img.decode()
+    gl.bindTexture(gl.TEXTURE_2D,maps[name]=gl.createTexture())
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img)
+    gl.generateMipmap(gl.TEXTURE_2D)
+  }))
+  for(const [name,[encoded,tex]] of Object.entries(assets)){
+    const va=gl.createVertexArray()
+    gl.bindVertexArray(va)
+    const data=Uint8Array.from(atob(encoded),c=>c.charCodeAt(0))
+    gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer())
+    gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW)
+    for(let i=0;i<3;i++){
+      gl.enableVertexAttribArray(i)
+      gl.vertexAttribPointer(i,i===2?2:3,gl.FLOAT,false,32,i*12)
+    }
+    models[name]=[va,maps[tex],data.length/32]
+  }
+}
+function draw(name,x,y,z,angle=0) {
+  const [va,tex,n]=models[name]
+  gl.bindVertexArray(va)
+  gl.bindTexture(gl.TEXTURE_2D,tex)
+  gl.uniform3f(delta,x,y,z)
+  gl.uniform1f(bank,angle)
+  gl.drawArrays(gl.TRIANGLES,0,n)
+}
+let f=initial(), launchQueued=false
+function render(){
+  gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
+  const k=unit(), cx=f.x*k*.87, cy=(f.y+1.6)*k, cz=(5.65-f.range)*k
+  draw("front",0,18*k,-105*k)
+  for(const [name,x,y,z] of scenery){
+    if(cz-z>110*k || z-cz>48*k)continue
+    if((name==="pier" || name==="truss" || name==="collar") && z-cz>-4*k)continue
+    draw(name,x-cx,y-cy,z-cz)
+  }
+  const a=-.058*f.vx, x=k*f.x-cx,y=k*f.y-cy,z=-k*f.range-cz
+  draw("kestrel",x,y,z,a)
+  for(const side of [-1,1]){
+    const dx=k*nozzle()*side
+    draw(f.boost?"burn":"idle",x+dx*Math.cos(a),y+dx*Math.sin(a),z+k*jetDepth(),a)
+  }
+  const left=Math.max(0,Math.ceil(timeLeft(f)/60))
+  topLine.textContent=f.elapsed ? 'HULL '+f.hull+'   /   HEAT '+Math.floor(f.heat)+'%   /   '+left+' s   /   '+Math.max(0,Math.ceil(distance()-f.range))+' m' : 'RIFT COURIER   /   ENTER TO LAUNCH'
+  caption.textContent=f.end ? ['','Extracted','Hull failure','No pickup','Overtaken'][f.end]+'   /   R to restart' :
+    f.locked ? 'Overheated. Brake to vent.' :
+    f.crew ? (f.crew===1 ? 'Pump operator' : 'Medic')+' aboard. Reach the lock.' :
+    f.range>443 ? 'Blue collar   /   Low left +7s    ·    High right +1 hull' :
+    'WASD steer    ·    Space boost    ·    X brake    ·    R retry'
+}
+const keys=new Set()
+function advance(){
+  f=step(f,{launch:launchQueued || keys.has("Enter"),brake:keys.has("KeyX"),boost:keys.has("Space"),
+    steer:Number(keys.has("KeyD"))-Number(keys.has("KeyA")),
+    climb:Number(keys.has("KeyW"))-Number(keys.has("KeyS"))})
+  launchQueued=false
+}
+let last,owed=0
+function frame(now){
+  owed+=Math.min(.2,(now-(last??now))*.001)
+  last=now
+  while(owed>=1/60){advance();owed-=1/60}
+  render()
+  requestAnimationFrame(frame)
+}
+onkeydown=e=>{
+  keys.add(e.code)
+  if(e.code==="Enter" && !e.repeat) launchQueued=true
+  if(e.code==="KeyR" && !e.repeat) { f=initial();launchQueued=false }
+}
+onkeyup=e=>keys.delete(e.code)
+onblur=()=>{ keys.clear();launchQueued=false }
+setup().then(()=>requestAnimationFrame(frame))
+</script>
+</html>

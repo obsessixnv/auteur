@@ -16,6 +16,8 @@ For example, a character might hesitate before jumping to give a second player t
 
 In [Slipstream](games/deck/README.md), for example, the wind should play on the turn a car earns a Tow bonus. Playing it one turn late leaves the score unchanged. The author can [attach that timing check](docs/extension-tools.md#make-a-tool-part-of-a-recordings-verdict) and the reason for it to each race recording. A new agent running the usual tests gets the exact pictures where the wind was missing.
 
+In [Rift Courier](games/rift/README.md), two pilots try different rescue routes through a collapsing refinery. A third recording holds boost until the engines overheat. Changing the cooling curve should preserve both rescues and keep the third pilot from beating the deadline. The same recordings check the packaged game.
+
 ## How the engine works
 
 | Component | Responsibility |
