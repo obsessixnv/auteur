@@ -27,3 +27,11 @@ Run `python3 -B -m unittest authoring.test_project.Workflow.test_repeated_symbol
 Provisional, chosen unattended. Collect string literals and individual template fragments from the TypeScript syntax tree. Associate each with its enclosing indexed rule, function or file. Search within each fragment, ignoring letter case and repeated space. Return up to three source locations per owner, with 160 characters of text each. Keep these out of dependency edges. Include top-level strings when requesting source for their file.
 
 A syntax tree excludes comments. It cannot establish that a string was displayed. It also cannot match a complete label assembled from several expressions. Use a short fixed phrase to find a candidate and inspect the surrounding source alongside the observed picture.
+
+## Follow a rule to its data
+
+Index an initialized top-level TypeScript `const` with a simple name as `const:NAME`. Give directly assigned arrows and function expressions `function:` keys so calls remain separate from data reads. Keep literal searches in top-level data anchored to the file. Destructuring and indirect function aliases remain outside this check.
+
+Link each direct use by compiler symbol identity, resolving the value of shorthand object properties separately. This keeps local shadows and unrelated property names out of the result. Skip type queries. A read identifies a possible dependency. Use a recorded run to check execution.
+
+Run `python3 -B -m unittest authoring.test_project.Workflow.test_constant_index` for CLI and MCP coverage.

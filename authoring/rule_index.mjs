@@ -4,7 +4,7 @@
 import { readFileSync } from "node:fs";
 import { API } from "typescript/unstable/sync";
 import { createVirtualFileSystem } from "typescript/unstable/fs";
-import { SyntaxKind as K } from "typescript/unstable/ast";
+import { SyntaxKind as K, NodeFlags } from "typescript/unstable/ast";
 
 const input = JSON.parse(readFileSync(0, "utf8"));
 const root = process.cwd().replaceAll("\\", "/") + "/index/";
@@ -46,7 +46,7 @@ function callee(call) {
 }
 
 function index(project) {
-  const identifiers = [], top = [], calls = [], aliases = [];
+  const identifiers = [], owners = [], top = [], calls = [], aliases = [];
   const defs = [], links = [], dynamic = [], strings = [];
   function at(node) {
     const file = node.getSourceFile();
@@ -57,29 +57,38 @@ function index(project) {
     return node.getSourceFile().getLineAndCharacterOfPosition(node.getEnd()).line+1;
   }
   function visit(n, owner, topLevel = false) {
-    if (n.kind === K.Identifier) identifiers.push(n);
+    if (n.kind === K.TypeQuery) return; // A type like typeof stops does not read the value.
+    if (n.kind === K.Identifier) {
+      identifiers.push(n);
+      owners.push(owner);
+    }
     // Keep literal fragments separate from dependency edges. A button can
     // assemble text in helpers, or take an entirely different runtime path.
     if ([K.StringLiteral, K.NoSubstitutionTemplateLiteral, K.TemplateHead,
          K.TemplateMiddle, K.TemplateTail].includes(n.kind) && n.text?.trim()) {
-      strings.push({owner, text:n.text, ...at(n)});
+      // Keep top-level literal searches anchored to their file as before.
+      const site = at(n);
+      const scope = owner.startsWith("const:") ? "file:" + site.file : owner;
+      strings.push({owner:scope, text:n.text, ...site});
     }
     if (topLevel && n.kind === K.FunctionDeclaration && n.name) {
       owner = "function:" + n.name.text;
       top.push([owner,n.name,endLine(n)]);
     }
-    if (n.kind === K.VariableDeclaration && n.name.kind === K.Identifier &&
-        n.initializer?.kind === K.ArrowFunction) {
-      const arrow = n.initializer;
-      if (topLevel) {
-        owner = "function:" + n.name.text;
+    if (n.kind === K.VariableDeclaration && n.name.kind === K.Identifier && n.initializer) {
+      let init = n.initializer;
+      while ([K.ParenthesizedExpression, K.AsExpression, K.TypeAssertionExpression,
+              K.NonNullExpression, K.SatisfiesExpression].includes(init.kind)) init = init.expression;
+      const fn = init.kind === K.ArrowFunction || init.kind === K.FunctionExpression;
+      if (topLevel && (fn || (n.parent.flags & NodeFlags.Constant) === NodeFlags.Const)) {
+        owner = (fn ? "function:" : "const:") + n.name.text;
         top.push([owner,n.name,endLine(n)]);
       }
       // A common accessor is const read = key => w.value(key).
-      if (arrow.body.kind === K.CallExpression && arrow.parameters.length === 1 &&
-          arrow.body.arguments[0]?.kind === K.Identifier &&
-          arrow.body.arguments[0].text === arrow.parameters[0].name.text) {
-        aliases.push([n.name, arrow.body]);
+      if (init.kind === K.ArrowFunction && init.body.kind === K.CallExpression &&
+          init.parameters.length === 1 && init.body.arguments[0]?.kind === K.Identifier &&
+          init.body.arguments[0].text === init.parameters[0].name.text) {
+        aliases.push([n.name, init.body]);
       }
     }
     if (n.kind === K.CallExpression) {
@@ -102,7 +111,7 @@ function index(project) {
   }
   const symbols = project.checker.getSymbolAtLocation(identifiers);
   const byNode = new Map(identifiers.map((n,i) => [n,symbols[i]]));
-  const declarations = new Map(), forwards = new Map();
+  const declarations = new Map(), constants = new Map(), forwards = new Map();
   function apiMethod(identifier) {
     const s = byNode.get(identifier);
     const type = kinds[s?.getParent()?.name];
@@ -111,7 +120,9 @@ function index(project) {
   for (const [key,node,endLine] of top) {
     defs.push({key,...at(node),endLine});
     const sym = byNode.get(node);
-    if (sym) declarations.set(sym.id,key);
+    if (!sym) continue;
+    if (key.startsWith("const:")) constants.set(sym.id,{key,node});
+    else declarations.set(sym.id,key);
   }
   const forwarded = new Set();
   for (const [name,call] of aliases) {
@@ -135,6 +146,15 @@ function index(project) {
       const key = literal(arg);
       if (key !== undefined) links.push({from,relation,to:kind+":"+key,method:fn.text,...at(call)});
       else dynamic.push({from,relation,kind,expression:arg.getText().slice(0,100),...at(call)});
+    }
+  }
+  for (const [i,node] of identifiers.entries()) {
+    // In {stops} the identifier names a property. Resolve its value separately.
+    const sym = constants.size && node.parent.kind === K.ShorthandPropertyAssignment
+      ? project.checker.getShorthandAssignmentValueSymbol(node.parent) : symbols[i];
+    const target = constants.get(sym?.id);
+    if (target && node !== target.node) {
+      links.push({from:owners[i],relation:"reads",to:target.key,...at(node)});
     }
   }
   return {defs,links,dynamic,strings};

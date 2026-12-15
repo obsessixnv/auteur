@@ -154,6 +154,45 @@ rule("special", w => {
         self.assertEqual(json.loads(self.run_cli("find","value:points"))["total"],0)
         self.assertEqual(links("value:balance")[0]["line"],4)
 
+    def test_constant_index(self):
+        path = self.game/"rules/post.ts"
+        path.write_text("""const stops = [
+  -1, 1
+], count=stops.length;
+const route = {stops};
+const next = ((stops:number[]) => stops[0]) as (a:number[]) => number;
+const first = function() { return stops[0]; };
+let changeable = 0;
+rule("train", w => {
+  const town = {stops: 2}; type Route = typeof stops;
+  { const stops = [0]; w.set("local", stops[0]); }
+  w.set("route", town.stops + stops[0] + first() + next(stops));
+});
+""")
+        found = json.loads(self.run_cli("find","stops"))
+        hit, = found["matches"]
+        self.assertEqual(hit["key"],"const:stops")
+        self.assertEqual(hit["definitions"],[dict(file="rules/post.ts",line=1,end=3)])
+        refs = json.loads(self.run_cli("dependencies",hit["key"]))
+        reads = [(e["from"],e["line"],e["column"]) for e in refs["links"] if e["relation"]=="reads"]
+        self.assertEqual(reads,[("const:count",3,10),("const:route",4,16),("function:first",6,35),
+                                ("rule:train",11,31),("rule:train",11,57)])
+        calls = json.loads(self.run_cli("dependencies","rule:train"))["links"]
+        self.assertEqual([e["to"] for e in calls if e["relation"]=="calls"],["function:first","function:next"])
+        self.assertEqual(json.loads(self.run_cli("find","changeable"))["total"],0)
+        excerpt = json.loads(self.run_cli("source",hit["key"],"--radius","0"))
+        self.assertEqual([row["line"] for part in excerpt["excerpts"] for row in part["lines"]],
+                         [1,2,3,4,6,11])
+        queries = [dict(name="find",arguments=dict(query="stops")),
+                   dict(name="dependencies",arguments=dict(key="const:stops")),
+                   dict(name="dependencies",arguments=dict(key="const:stops",limit=2))]
+        stdin = "".join(json.dumps(dict(id=i,method="tools/call",params=p))+"\n" for i,p in enumerate(queries))
+        a,b,short = [json.loads(json.loads(row)["result"]["content"][0]["text"])
+                     for row in self.run_cli("mcp",stdin=stdin).splitlines()]
+        self.assertEqual((a,b),(found,refs))
+        self.assertTrue(short["truncated"])
+        self.assertEqual(short["links"],refs["links"][:2])
+
     def test_repeated_symbol_queries(self):
         import os
         from unittest.mock import patch

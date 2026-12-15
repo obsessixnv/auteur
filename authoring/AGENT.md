@@ -14,6 +14,8 @@ For the project MCP server use this directory's absolute game executable with ar
 
 Use `./game find grab` to discover exact keys. Follow a key with `./game dependencies action:grab`. Inspect the file and line, then follow a function or sound name. Increase `--depth` to 2 or 3 for nearby links. Check `truncated` and use a narrower key if needed. Numeric IDs can recur in other levels. A rule refers to `body:4`, while `body:freight:4` identifies the freight instance.
 
+In Firefly Junction, use `./game find stops` to locate the route array. Run `./game dependencies const:stops` to see which rules and functions read it, then `./game source const:stops --radius 0` to inspect the declaration and its uses. A named top-level data constant has a `const:` key. A direct arrow function has a `function:` key.
+
 To find a screen prompt, search for fixed words with `./game find "BELL DROPPED"`. It searches dialogue and TypeScript strings, including template fragments, and returns up to three `literal_sites` per symbol. Follow the key with `source`. Matching ignores case and repeated whitespace inside a literal. For a changing step count try the text on just one side of the number. Helpers, debug strings and unused branches can also match.
 
 Source links show possible relationships. The index follows direct calls and simple local readers. Computed arguments appear under `dynamic`. Aliases and callbacks may be missed. Reproduce the event before assigning cause. The same operations are available on the project MCP server. The index rebuilds from disk on every query.
