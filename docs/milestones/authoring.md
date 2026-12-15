@@ -944,3 +944,7 @@ One fresh Claude screen-only visit inherited the recorded tram arrival and three
 ### Go straight to a stage
 
 The [stage window](../decisions/0127-playtest.md#start-a-visit-at-a-specific-stage) matched the existing Lantern Run takeover from picture zero on all 41 states through tick 40, ending at `ea142f163f77f3c7`. A separate two-level fixture left a deliberately invalid campaign save untouched and matched all eight captured states. Two window tests initially lost their X display after rapid reuse of a display number. With distinct Xvfb displays all 11 window and recording tests passed.
+
+### Slower short strides
+
+The [glide experiment](summit-glide/README.md) held the old grade fixed and improved whole runs from 94 to 107 of 161 historical starts, 25 to 27 of 48 regressions and 55 to 58 of 80 archived starts. The 30-second trials exposed an exchange of one previous pass for a new one and more body drift in all three trials. An independent reproduction of pad-94629 and pad-94638 gave two passes on the original grip window and one whole pass. The latter case measured 72.994 mm in a later stance against the unchanged 50 mm limit. Keep both changes in the experiment directory. The shipped Sprint controller stays unchanged.

@@ -1,0 +1,10 @@
+run	n	primary	before_whole	whole	lost_primary	lost_whole	gained_whole	travel_before	travel_after	brake_before	brake_after	terminal_before	terminal_after
+arc-analogue	36	36	22	23	-	-	pad-94638	0	0	14	13	0	0
+arc-pilot	24	24	5	5	-	pause-81241	pause-82049	3	3	20	20	10	12
+glide-all	161	161	94	107	-	-	pad-72068 pad-81249 pad-91781 pad-94627 pad-94629 pad-94630 pad-94633 pad-94636 pad-94639 pad560 pad570 pad600 pad670	8	8	66	52	20	21
+glide-analogue	36	36	22	35	-	-	pad-72068 pad-81249 pad-91781 pad-94627 pad-94629 pad-94630 pad-94633 pad-94636 pad-94639 pad560 pad570 pad600 pad670	0	0	14	0	0	1
+land-pilot	24	23	5	7	pause-82031	pause-81241 pause-82031	pause-81232 pause-82049 pause-91783 pause-91797	3	3	20	15	10	9
+mark-pilot	24	23	5	4	pause-82046	pause-81241 pause-82046	pause-82049	3	3	20	22	10	10
+pivot-departures	36	35	10	9	pause-82049	pause-81241 pause-91782	pad-94636	3	4	27	24	10	11
+release-departures	36	36	10	13	-	pause-81241 pause-82031	pad-94636 pad-94638 pause-72063 pause-82049 pause-91797	3	2	27	25	10	10
+torque-all	161	161	94	95	-	-	pause-81230	8	8	66	66	20	17
