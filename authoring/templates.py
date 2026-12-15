@@ -140,7 +140,8 @@ def bells(dest):
 
 
 BASIC = {"empty":empty, "bells":bells, "switchback":switchback}
-EXAMPLES = {"comet-cafe":"comet", "fogline":"fogline", "night-crossing":"crossing", "slipstream":"deck"}
+EXAMPLES = {"comet-cafe":"comet", "firefly-junction":"signal", "fogline":"fogline",
+            "night-crossing":"crossing", "slipstream":"deck"}
 TEMPLATES = (*BASIC,*EXAMPLES,"night-service")
 
 
