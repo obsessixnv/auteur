@@ -165,7 +165,7 @@ def page(folder, title, result, earlier, later, images, a, b):
     (folder/"index.html").write_text(template.replace("__REVIEW_DATA__",payload.replace("<","\\u003c")))
 
 
-def reel_note(game, data, folder, *, context=False, request=None, history=None, against=None, media=None, cache=None):
+def reel_note(game, data, folder, *, context=False, request=None, history=None, against=None, media=None, cache=None, collect=None):
     """Treat a comment as feedback. Verify its frame against the original local reel."""
     from .jump import file_stamp, locate_picture, observe_reel, observe_revision
     require(folder is not None, "Use --reel with the original reel directory")
@@ -176,7 +176,7 @@ def reel_note(game, data, folder, *, context=False, request=None, history=None, 
             "Invalid reel note")
     require(data.get("receipt")==digest(folder/"report.json"),"Note belongs to a different reel")
     original=game
-    prior_states=None
+    prior_states=collect
     if against is not None:
         try:
             original,files=version(game.root,against,engine=game.engine)

@@ -101,3 +101,9 @@ Provisional, chosen unattended. A level can reference a world under an excluded 
 ## Distinguish an award from its duration
 
 Provisional, chosen unattended. Show where the selected value occurs in a reel separately from the frames containing the change itself. Intersect the known intervals with each shot of the same recording. Count repeated pictures every time they appear. Keep the last eight ranges in edit order. Mark how much footage precedes the retained history or follows the verified picture. A value in the world may be invisible on screen.
+
+## Cut a reply from retained footage
+
+Provisional, chosen unattended. A fresh agent located a change outside the edit but directed the reviewer to seek to it in that edit. Provide a local command that can make the missing shot available. Require a pinned comment and a retained reel of the same version. Use the existing note replay, select a change from its retained history, and compare every requested state in the master to the replay through the pin. Reuse the reel encoder and all its checks. The original receipt, pin, question, value transition, source picture and position in the reply stay together. The original pin remains unchanged.
+
+Use only frames between the start of the recording and the question. Skip initial observations and unchanged transfers. Default to the latest retained change. A specific picture can be requested for an earlier change. The caller chooses both local paths and the destination. No write operation is exposed by the MCP note tool.

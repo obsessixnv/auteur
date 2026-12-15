@@ -156,6 +156,19 @@ Look at `context.history.entries`. Each entry identifies a change or an initial,
 
 Choose an exact game value name. The query follows the selected recording from the start to the chosen picture, regardless of shot order. It retains the latest eight observations. Check `total` and `truncated` before drawing conclusions. For a longer list, use `./game trace --case lantern --event value:lamps`. For paired comments, choose a name present on both sides. Each distinct picture on each side requires its own replay. The `--history` option implies context and collects the full prefix trace on disk.
 
+### Show the missing shot
+
+A reel can omit the event that explains a note. With a retained full recording, cut a reply from the same project and engine. This includes the text of the comment on the local page and in the report. Review the text before sharing either file.
+
+```sh
+./game reply ../feedback.json ../answer --reel ../lantern-cut --reuse ../lantern-film --history lamps
+./game reply ../feedback.json ../arrival --reel ../lantern-cut --reuse ../lantern-film --history lamps --at 6528 --radius 180
+```
+
+Open the new index.html. **Show change** jumps to the change in the reply. The original film frame stays with the question. By default the command chooses the latest entry among the eight retained observations where the value changed after picture zero. It skips transfers with identical values. Choose a specific change with `--at` and its source picture number. The clip spans up to 240 pictures on each side, bounded by the recording start and the pin. Set `--radius` from 1 to 600. Every picture in the requested interval must be in the retained footage at the same resolution. Missing footage fails the command before publication. No renderer or AI service is needed. The local encoder uses FFmpeg.
+
+In an edited project add `--against base` when `base` made both films. The reply shows the filmed version only. To compare it to current behavior, use `notes` below.
+
 ### Revisit a reel comment after an edit
 
 Save the version used for filming or start an experiment from that version. In an experiment with a saved version called `base`, keep the case and recording intact while editing the game. Use the original reel and a comment saved from it.

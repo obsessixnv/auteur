@@ -451,6 +451,15 @@ def parser():
     takes.add_argument("--at",required=True,type=int)
     takes.add_argument("--radius",type=int,default=60)
     takes.add_argument("--size",default="640x360")
+    reply = command("reply","Cut a film of a value change from a retained recording")
+    reply.add_argument("file",type=Path,help="A pinned reel note")
+    reply.add_argument("out",type=Path,help="A new folder for the reply")
+    reply.add_argument("--reel",type=Path,required=True,help="The film on which the question was pinned")
+    reply.add_argument("--reuse",type=Path,required=True,help="Original footage with retained PNGs")
+    reply.add_argument("--history",required=True,help="Name of the value to follow")
+    reply.add_argument("--at",type=int,help="Source picture of a change, defaulting to the last change in the retained history")
+    reply.add_argument("--radius",type=int,default=240,help="Pictures either side of the change, up to 600, ending by the pin")
+    reply.add_argument("--against",help="Saved version used for both films")
     movie = command("reel","Edit a local gameplay film from a JSON list of recorded shots")
     movie.add_argument("shots",type=Path)
     movie.add_argument("out",type=Path)
@@ -592,6 +601,12 @@ def execute(args):
         print(json.dumps(result,indent=2))
         return 0 if result.get("passed",True) else 1
     game = Project(path)
+    if action=="reply":
+        from .reply import reply
+        report=reply(game,args.file,args.out,trailer=args.reel,reuse=args.reuse,history=args.history,
+                     at=args.at,radius=args.radius,against=args.against)
+        print(json.dumps(report,indent=2))
+        return
     if action=="reel":
         from .reel import plan, reel
         shots = read(args.shots)

@@ -166,7 +166,7 @@ def page(folder, report):
     (folder/"index.html").write_text(template.replace("__REPORT__",payload),encoding="utf-8",newline="\n")
 
 
-def reel(project, shots, out, size="960x540", *, keep_frames=False, reuse=None):
+def reel(project, shots, out, size="960x540", *, keep_frames=False, reuse=None, answer=None):
     require(not out.resolve().is_relative_to(project.root),"Choose a folder outside the game")
     require(shutil.which("ffmpeg") and shutil.which("ffprobe"),"A reel requires ffmpeg and ffprobe")
     files = inventory(project.root)
@@ -180,6 +180,15 @@ def reel(project, shots, out, size="960x540", *, keep_frames=False, reuse=None):
         require(not out.resolve().is_relative_to(reuse.resolve()),"Choose a new folder outside the source reel")
         source=Footage(reuse,project,report)
         report.update(reused_report=source.receipt,chunks=0)
+    if answer is not None:
+        note,details,states=answer
+        require(source is not None and report["source"]==note["source"] and engine==note["engine"],
+                "Game changed after reading the note")
+        shot,=shots
+        for picture in range(shot["start"],shot["end"]+1):
+            require(source.table[shot["case"],picture][1]==states[picture],
+                    f"Retained state differs from replay at picture {picture}")
+        report["reply"]=details
     if keep_frames:
         report["kept_frames"]=True
     with destination(out) as folder, tempfile.TemporaryDirectory() as work:

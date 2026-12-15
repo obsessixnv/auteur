@@ -54,6 +54,12 @@ From the game directory, use the actual paths to the note and reel. The command 
 
 The note points to picture 9166. The count reached four at picture 8625, between two shots. The history shows `in_original_reel: false` for that event. A retained [full film](games/clocktower/README.md#follow-a-lantern-run-performance) lets you cut a reply without rendering the game again.
 
+To show the missing moment, cut a short reply from the original footage. The command includes your question on the local page. Open `../answer/index.html` and choose **Show change**. The frame number there belongs to the reply.
+
+```sh
+./game reply ../feedback.json ../answer --reel ../lantern-cut --reuse ../lantern-film --history lamps
+```
+
 To let a coding agent investigate, use this command as the local MCP server in your client. Start it in the game directory. The host chooses the note and the reel.
 
 ```sh

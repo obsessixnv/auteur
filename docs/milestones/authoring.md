@@ -1024,3 +1024,9 @@ An audit reproduced a stale reply after changing an excluded world under review/
 A fourth fresh Claude session read the lamp note and [rehearsed](../decisions/0116-source-index.md#read-a-referenced-rule-line) a one-line repair on a copy. The candidate matched the complete original source digest. The lantern run recovered from 460 to 560. The snag, direct and missed-call recordings stayed stable. The working game kept its original files. Two local observation cache files were added. The explanation still directed the viewer to a picture missing from the cut.
 
 Agents had repeatedly passed a bare rule path from the comparison to the source tool. With the new direct lookup, `rules/lantern.ts:62` returned the capped expression and the same query against `base` returned the addition. Six focused tests passed, including disabled sources, line 62 after a 60-line page, the saved version and the existing symbol lookup.
+
+### A watchable answer
+
+The [reply command](../decisions/0133-gameplay-reels.md#cut-a-reply-from-retained-footage) cut two answers using the saved original of the capped game. For the default selection the lamp count reached four at reply frame 240, picture 8,625. For the earlier change it reached three at frame 180, picture 6,528. Both moments were absent from the source trailer. All 481 and 361 state hashes, PNG digests and uncompressed stereo blocks matched the retained master. The two exports ran concurrently in 23.43 and 22.87 seconds with no renderer. Offline Chromium at 390 and 1,440 px selected each exact frame and stepped back one.
+
+Three CLI tests passed in 12.87 seconds, including an altered state at picture 57 with a regenerated map digest, a wrong pin, an unchanged value, an existing destination, a change included in the edit and a saved version. Those small fixtures use synthetic images, native traces and native PCM.
