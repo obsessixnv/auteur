@@ -250,6 +250,17 @@ rule("hud", w => {const warning = "BELL DROPPED";});
         self.assertNotEqual(moved["stamp"]["source"],again["stamp"]["source"])
         self.assertEqual(moved["markers"],[50])
 
+    def test_visit_camera(self):
+        from .visits import entry_motion
+        left="90 1 0 0 0 0 0 52"
+        right="90 0 0 1 0 0 0 60"
+        delta=entry_motion(left,right)
+        self.assertAlmostEqual(delta["distance"],2**.5)
+        self.assertAlmostEqual(delta["turn_degrees"],90)
+        self.assertEqual(delta["fov_change_degrees"],8)
+        self.assertIsNone(entry_motion("-",right))
+        self.assertIsNone(entry_motion(left,"90 0 0 0 0 0 0 60"))
+
     def test_visits(self):
         args=["visits","--case","win","--body","1","--contact","16","--limit","1"]
         result=json.loads(self.run_cli(*args))
@@ -257,6 +268,7 @@ rule("hud", w => {const warning = "BELL DROPPED";});
         self.assertEqual(result["total"],3)
         visit=result["visits"][0]
         self.assertEqual(visit["stage"],"pines")
+        self.assertGreaterEqual(visit["entry_camera"]["distance"],0)
         self.assertEqual(visit["start"],0)
         self.assertEqual(visit["contact"]["first"],1)
         self.assertGreater(visit["contact"]["samples"],1)

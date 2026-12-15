@@ -657,3 +657,7 @@ The native window also accepted `--player all` at 3,044. Starting twice under Xv
 ### Find a conflicting sound before combining games
 
 The [pair check](../decisions/0120-assets.md#compare-sounds-before-joining-stages) found one conflict among 27 names. The depot's `platform.world` line 5 and the cable car's `scene.world` line 132 both declare `air` with different WAV files. After changing the cabin's cue and caller to `car_air`, the combined project agreed on all 28 names across two copies. Four tests passed for the CLI, shared assets, repeated spaces in WAV paths, inaccessible files, internal conflicts and the project MCP boundary.
+
+### Detect a second camera cut
+
+All three visit checks passed on Linux including CLI and MCP agreement. On an imported 11,091-state campaign, [initial camera motion](../decisions/0117-trace.md#initial-camera-motion-for-each-visit) found a 3.615841 m jump and 55.174° turn on all three freight entries. No other visit moved more than 0.00017 m on the first update. The first freight picture used an older camera behind the post. The next picture switched to the rule's new angle.

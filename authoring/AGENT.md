@@ -43,6 +43,8 @@ Use `./game visits --case solo --stage freight --body 4 --contact 8181 --values 
 
 The result gives global picture ranges even if a stage repeats. Picture N is the state after input N−1. The exit picture starts the next visit. Contact samples count touching pictures. A single interval may contain hundreds. A scripted counter can lag by one tick, miss the final picture on a retry or omit contacts deliberately. Follow up with `trace --event contact:4:8181` for the changes or `motion` for the path over one visit. Check earlier events before attributing a failure to a collision.
 
+Check `entry_camera` for unexpected movement between the first two pictures of each visit. It reports eye travel in world units, the turn in degrees, and the change in field of view in degrees. A null result means the pair could not be measured. Look at `start` and `start + 1` with `screens` to see what the player saw. This comparison excludes the cut from the preceding room.
+
 ## Find a moment
 
 `./game trace --case duo --event input:grab --values lower_at --body 4` shows input changes and measured body poses. Use `--event input:2:grab` for one player, `--event value:lower_at` for changes, `--event contact:4` for a contact beginning or ending, or `--event sound:stamp` for a cue. You can also use `exit`, `checkpoint`, `won`, `lost` or `subtitle`. Use `--at 721 --radius 2` instead of an event for a specific moment. Bound searches with `--start`, `--end` and `--limit`. Add `--baseline LABEL` to query saved sources and their own recording.

@@ -49,3 +49,9 @@ The script prelude is part of the revision fingerprint. Existing progress and pi
 ## The decision after a picture
 
 Provisional, chosen unattended. Analyse the entire raw input prefix for both trace and screen queries, including skipped pictures. For each selected picture give press and release transitions, nonzero value changes and the first tick of each uninterrupted hold. Preserve raw controls across level boundaries. Report lines scheduled on the next input tick separately. They have not yet affected the picture, and multiple lines can cancel one another. Only the author inspecting a recording can see scheduled changes. The participant server exposes neither this history nor the next instruction.
+
+## Initial camera motion for each visit
+
+Provisional, chosen unattended. A cut into another room can be intentional. The next picture can reveal an accidental second cut when the first rule overrides an old camera. For each `visits` result compare the camera at local zero with the camera one picture later. Report travel, the angle between viewing directions, and signed field-of-view change. Do not compare across the stage boundary. Give no measurement for an incomplete pair or a missing direction. No global maximum applies to every game. Each game sets its own tolerance for an intentional opening.
+
+This uses the camera column of the ordinary replay. The simulation hash can stay identical while the initial camera changes.

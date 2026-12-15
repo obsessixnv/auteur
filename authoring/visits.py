@@ -1,10 +1,32 @@
 """Summarize measured values and contact spans on each distinct level visit."""
 from collections import Counter
+import math
 
 from .evidence import frames, timeline_cues
 from .index import lines
 from .project import require
 from .trace import recorded
+
+
+def entry_motion(first,second):
+    """Compare the incoming world view with the first update inside that world."""
+    def camera(text):
+        parts=text.split()
+        if len(parts)!=8:
+            return None
+        eye=tuple(map(float,parts[1:4]))
+        direction=tuple(float(n)-e for n,e in zip(parts[4:7],eye))
+        length=math.hypot(*direction)
+        if not length:
+            return None
+        return eye,tuple(x/length for x in direction),float(parts[7])
+    a,b=camera(first),camera(second)
+    if a is None or b is None:
+        return None
+    # Unit vectors give a stable angle even when the change is tiny.
+    return dict(distance=math.dist(a[0],b[0]),
+                turn_degrees=math.degrees(2*math.asin(min(1,math.dist(a[1],b[1])/2))),
+                fov_change_degrees=b[2]-a[2])
 
 
 def summarize_flags(attempt, flags):
@@ -50,7 +72,8 @@ def visits(project,case,stage=None,values="",body=None,contact=None,baseline=Non
                     total+=1
                     flags={k:dict(initial=int(v),last=int(v),first=None,changes=0)
                            for k,v in row["values"].items() if v in ("0","1")}
-                    attempt=dict(stage=level,visit=order[level],start=t,entry=row["event"],exit=None,exit_picture=None,
+                    opening=row["view"]
+                    attempt=dict(entry_camera=None,stage=level,visit=order[level],start=t,entry=row["event"],exit=None,exit_picture=None,
                                  values={k:None for k in fields})
                     if len(selected)<limit:
                         selected.append(attempt)
@@ -60,6 +83,8 @@ def visits(project,case,stage=None,values="",body=None,contact=None,baseline=Non
                             attempt["contact"]=dict(samples=0,first=None,last=None,intervals=0)
             if attempt is None:
                 continue
+            if t==attempt["start"]+1:
+                attempt["entry_camera"]=entry_motion(opening,row["view"])
             attempt.update(end=t,pictures=t-attempt["start"]+1,last_hash=row["hash"])
             for k in list(flags):
                 v=row["values"].get(k)
