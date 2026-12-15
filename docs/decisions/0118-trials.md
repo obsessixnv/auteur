@@ -105,3 +105,9 @@ Read held actions from a fresh native replay of the donor. Verify both full cont
 ## Test hold lengths independently
 
 Provisional, chosen unattended. A longer hold can miss an exact release. Enumerate at most 32 settings without assuming a single transition from failure to success. Vary one quantity per sweep. Keep the old start-time format. For a duration sweep record the fixed start, each length and the inclusive bounds. Apply any second action immediately after each tested length. Import by start and duration, regenerate the controls and verify the full state sequence before saving a new case.
+
+## Keep the timing search readable
+
+Provisional, chosen unattended. Show every tested setting in order. Separate the search goal from the verdict on the original recording. A winning trial can fail an intentional loss case. A match can leave all inputs unchanged. A missing score is distinct from zero.
+
+Optionally retain a named value and its last eight changes during the existing trace scan. Export a local chart with the full report. Keep inputs and state digests on disk. A compact response still shows the first differing input and state, changed tick count, final hash, requested history, missing requirements and each failed tool by name. Apply the same size threshold as rehearsal for automatic MCP summaries. An explicit full reply always preserves every measurement.

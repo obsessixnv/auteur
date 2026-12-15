@@ -131,8 +131,10 @@ TOOLS = {
     "sweep": ("Try up to 32 settings for 1–8 comma-separated PLAYER:ACTION controls. "
               "Use end to vary the start tick. Or use through_duration to vary the hold length "
               "from duration (default 1) at a fixed start. Step and matches use the varied quantity. "
-              "Both ranges are inclusive. Optionally add a second value and duration or require a minimum score.",
-              ("case","control","start"), ("end","step","duration","through_duration","value","then_value","then_duration","goal","min_score","jobs")),
+              "Both ranges are inclusive. Optionally add a second value and duration or require a minimum score. "
+              "Use history with one value name to see its last eight changes per trial. "
+              "Large MCP replies default to brief trial verdicts. Use view=full for measurements and digests.",
+              ("case","control","start"), ("end","step","duration","through_duration","value","then_value","then_duration","goal","min_score","jobs","history","view")),
     "probe": ("Find brief releases, then replay each held action separately on a copy.",
               ("case",), ("baseline","control","max_gap","budget","start","end")),
     "rehearse": ("Test 1–8 unique literal replacements in enabled TypeScript or dialogue .strings on a copy. "
@@ -163,7 +165,7 @@ def schema(action):
         props["proposal"] = SCHEMA
     if action=="splice":
         props["player"].update(enum=["all","1","2","3","4"])
-    if action=="rehearse":
+    if action in ("rehearse","sweep"):
         props["view"].update(enum=["brief","full"])
     if action=="source":
         props["key"].update(description="Indexed symbol, enabled TypeScript path or path:line (one-based).",
@@ -270,9 +272,11 @@ def project_call(path,action,args):
         data = operate(path,action,**args)
     audio = data.pop("audio",None) if action=="soundcheck" else None
     images = data.pop("images") if action=="screens" else []
-    if action=="rehearse":
-        from .rehearsal_view import mcp_text
-        return [dict(type="text",text=mcp_text(data,args.get("view")))]
+    if action in ("rehearse","sweep"):
+        from .rehearsal_view import brief_report, mcp_text
+        from .sweep import brief_trials
+        compact = brief_trials if action=="sweep" else brief_report
+        return [dict(type="text",text=mcp_text(data,args.get("view"),compact))]
     return [dict(type="text",text=json.dumps(data))]+images+([audio] if audio else [])
 
 

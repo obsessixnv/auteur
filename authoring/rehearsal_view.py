@@ -33,10 +33,10 @@ def brief_report(report):
                 "Changed and failed requirements are shown in full. Request view=full for all measurements.")
 
 
-def mcp_text(report,view):
+def mcp_text(report,view,compact=brief_report):
     text=json.dumps(report)
     if view is None and len(text)>MCP_SUMMARY_AT:
-        summary=brief_report(report)
+        summary=compact(report)
         if summary is not report:
             shorter=json.dumps(summary)
             if len(shorter)<len(text):

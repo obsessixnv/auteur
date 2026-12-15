@@ -85,9 +85,9 @@ Open `../review/index.html#tick=486`. Only input 485 differs. The short tap last
 From the original project, test all 60 lengths of the winning brake press in two batches. Keep the start fixed. Each trial ends the borrowed hold and resumes the original inputs at that point.
 
 ~~~sh
-./game sweep 2:grab --case late --start 474 --duration 1 --through-duration 32 --goal won --jobs 4 --out ../short
-./game sweep 2:grab --case late --start 474 --duration 33 --through-duration 60 --goal won --jobs 4 --out ../long
+./game sweep 2:grab --case late --start 474 --duration 1 --through-duration 32 --history lights --goal won --jobs 4 --out ../short
+./game sweep 2:grab --case late --start 474 --duration 33 --through-duration 60 --history lights --goal won --jobs 4 --out ../long
 ./game import-trial ../short ../rescue --case rescue --at 474 --duration 12
 ~~~
 
-Lengths 12–60 win. With 23–43 ticks, the first catch starts but breaks before completion. At 44 the first catch completes at picture 518. The imported `rescue` case expects a win. The original `late` still expects a loss.
+Open `../short/index.html` or `../long/index.html` to see which taps worked. Select a bar to see when the lanterns lit. Lengths 12–60 win. With 23–43 ticks, the first catch starts but breaks before completion. At 44 the first catch completes at picture 518. The imported `rescue` case expects a win. The original `late` still expects a loss.

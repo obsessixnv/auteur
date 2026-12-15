@@ -1125,3 +1125,11 @@ The Willow Mill starter reproduced the same 386 PNGs and two stereo tracks as th
 ### How short can the brake tap be?
 
 Two four-worker sweeps over 1–32 and 33–60 ticks at 474 agreed with an independent test borrowing the keeper’s brake from the winning recording. All 60 normalized input digests and complete state log digests matched. Durations 12–60 won. The first catch completed without retrying for lengths 44–60. Those 17 lengths produced the same final hash despite different histories. Importing 12 as a new case reproduced 2,741 states and won 30. A separate exact-release fixture won only at length two among lengths one to four.
+
+### Inspect a timing search offline
+
+Both 60 Hz Willow Mill batches with light history reproduced all 60 earlier input and state digests. The 32-trial report shrank from 62,438 to 16,440 JSON characters in brief form. All 66 selections in the two mill plots and six rescue timings matched their source reports at five browser widths down to 320 pixels. The plot uses the full report even when the terminal gets a summary.
+
+In Lantern Run, Amber missed grip for two ticks as the pair began the final walk. Red’s brace at input 3,413 saved the run. At 3,414 it was too late. In the exported six-trial search the catches value rose from zero to one on picture 3,414 for the last successful response. It disappeared at the gallery entrance at 4,062. The rescued recording retained the original requirements and won 560. The first changed state, image and stereo block all came at picture 3,414. A later clip showed the unassisted drop at 3,740.
+
+Moving the two-tick grip gap later found one failure at 3,692 and 22 wins from 3,695 through 3,758 in steps of three. Testing the two intervening inputs gave a failure at 3,693 and a win at 3,694. Another 17 consecutive starts from 3,762 to 3,778 all won. A gap at the initial lift can delay the gallery by two ticks and still earn 560. A short gap alone does not determine the outcome.

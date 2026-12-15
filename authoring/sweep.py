@@ -2,6 +2,7 @@
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import nullcontext
 from pathlib import Path
+import json
 import re
 import shutil
 import tempfile
@@ -10,6 +11,32 @@ from . import evidence
 from .probe import observed
 from .project import Project, copy_source, destination, digest, inventory, require, write_json
 from .trace import fingerprint
+
+
+def page(folder, report):
+    template=Path(__file__).with_suffix(".html").read_text(encoding="utf-8")
+    payload=json.dumps(report,allow_nan=False,separators=(",",":")).replace("<","\\u003c")
+    (folder/"index.html").write_text(template.replace("__SWEEP_DATA__",payload),encoding="utf-8")
+
+
+def brief_trials(report):
+    """Keep search decisions distinct from inherited requirements on every trial."""
+    def verdict(result):
+        data={k:result[k] for k in ("passed","result","score","hash","history") if k in result}
+        if result.get("missing"):
+            data["missing"]=result["missing"]
+        if "required" in result:
+            data["failed_tools"]=[r["tool"] for r in result["required"] if not r["passed"]]
+        return data
+
+    trials=[]
+    for trial in report["trials"]:
+        row={k:trial[k] for k in ("start","duration","matched","changed_samples","first_input","first","file")
+             if k in trial}
+        trials.append(dict(row,result=verdict(trial["result"])))
+    return dict(report,original=verdict(report["original"]),trials=trials,
+                summary="Matched uses the search goal. Passed uses the original requirements. "
+                        "Use view=full for measurements, events, per-control counts and trial digests.")
 
 
 def _series(ticks,start,end,step,duration,through_duration,then_duration):
@@ -29,8 +56,12 @@ def _series(ticks,start,end,step,duration,through_duration,then_duration):
 
 def sweep(game, case, control, start=None, end=None, step=1, duration=1, value=1,
           goal=None, jobs=2, out=None, then_value=None, then_duration=None, min_score=None,
-          through_duration=None):
+          through_duration=None, history=None, view="full"):
+    require(view in ("brief","full"),"Use view brief or full")
     spec = game.cases[case]
+    if history is not None:
+        require(isinstance(history,str) and 0<len(history)<=128 and not any(c.isspace() for c in history),
+                "Use one value name for --history")
     controls=control.split(",")
     evidence.bound_controls(game,controls)
     require((then_value is None and then_duration is None) or
@@ -55,7 +86,7 @@ def sweep(game, case, control, start=None, end=None, step=1, duration=1, value=1
         copy_source(game.root,tmp/"game")
         require(inventory(tmp/"game")==files,"Source changed before sweep")
         reference = Project(tmp/"game",engine=game.engine)
-        original, states, _ = evidence.replay(reference,case,tmp)
+        original, states, _ = evidence.replay(reference,case,tmp,history=history)
         rows = observed(tmp/"trace")
         def run(choice):
             tick,length=(start,choice) if varying else (choice,duration)
@@ -77,7 +108,7 @@ def sweep(game, case, control, start=None, end=None, step=1, duration=1, value=1
                                 raw.pop(name,None)
                     yield raw
             take.write_text("".join(evidence.input_changes(substitute())))
-            result, trial, _ = evidence.replay(reference,case,folder,inputs=take)
+            result, trial, _ = evidence.replay(reference,case,folder,inputs=take,history=history)
             captured = observed(folder/"trace")
             require(all(sample==row[2] for sample,row in zip(substitute(),captured[1:],strict=True)),
                     "Recorded actions differ outside the substitution")
@@ -113,13 +144,16 @@ def sweep(game, case, control, start=None, end=None, step=1, duration=1, value=1
                     original_matched=meets(original))
         if varying:
             result.update(axis="duration",through_duration=through_duration)
+        if history is not None:
+            result["history"]=history
         if min_score is not None:
             result["min_score"]=min_score
         if then_value is not None:
             result.update(then_value=then_value,then_duration=then_duration)
         if exported:
             write_json(exported/"report.json",result)
-        return result
+            page(exported,result)
+        return brief_trials(result) if view=="brief" else result
 
 
 def import_trial(game, recording, out, case, at, *, keep_checks=False, duration=None):
