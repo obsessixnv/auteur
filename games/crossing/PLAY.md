@@ -8,3 +8,9 @@ Bring the last two riders across the pass with at least one lamp burning.
 * Tap **R** to return to the start during a crossing. After the result, press **Esc** and launch again to start fresh.
 
 At 18 degrees of tilt you lose a lamp. Each lamp you bring to Sonnenpass earns 100 points.
+
+During a gust, **LEAN OK** means the active rider is pressing against the
+wind. **WRONG WAY** means the rider is leaning with it. **NO LEAN** means
+the rider is neutral. The car can keep tipping after a correct press.
+Watch for **TILT EASING** as it starts to swing back. Holding both riders'
+keys adds no force. The passenger has priority when using the arrows.

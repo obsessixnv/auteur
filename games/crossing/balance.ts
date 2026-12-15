@@ -9,6 +9,14 @@ function balance(w:World, acceleration:number, wind:number) {
   const car=w.body(10)!;
   car.push((wind+shift*w.value("leverage")-acceleration-w.value("damper")*car.velocity.x)/60,0,0);
   const angle=2*Math.atan2(car.rotation.z,car.rotation.w)*180/Math.PI;
+  // A correct lean can arrive while the cabin is still swinging out.
+  // Show the accepted direction separately from the measured tilt trend.
+  if(wind){
+    const effort=!input?"NO LEAN":input*wind<0?"LEAN OK":"WRONG WAY";
+    const change=Math.abs(angle)-w.value("tilt");
+    const trend=change<-.01?"EASING":change>.01?"RISING":"STEADY";
+    w.button("response",effort+"   TILT "+trend,{x:318,y:38,width:310,height:22});
+  }
   w.set("weight",shift);
   w.set("angle",angle);
   w.set("tilt",Math.abs(angle));

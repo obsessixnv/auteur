@@ -25,3 +25,7 @@ Keep the immediate brake cue in the countdown's location. Show the remaining bra
 Provisional, chosen unattended. A playtest that began at picture 1,935 missed the original 210-tick warning. Keep the warning, then show a small reminder under the lamp count using the stored gust number from the impact. A tilt outside a gust gets its own wording. Retire the reminder on another strike or at the ending. Leave the input, movement, score and brake cues intact. Check the latest reminder for overlap during recovery, and require it to be absent on the clean duet.
 
 A separate wording trial told the player to release lean during braking. That player's second loss occurred before braking. The trial does not establish that the alternative prompt helps. Leave the braking instructions unchanged. Test a clearer distinction between the last impact and a new one.
+
+## Show the accepted lean and the tilt trend separately
+
+Provisional, chosen unattended. The cabin still has momentum when the player starts leaning. A change to a second key can coincide with a recovery that was already under way. During wind, show whether the active command opposes the gust and whether the absolute angle increased or decreased since the preceding sample. Label changes within 0.01° steady. A correct command can still be too late to save a lamp. Keep the existing physics, driver fallback and passenger priority.

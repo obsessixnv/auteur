@@ -51,6 +51,14 @@ class Crossing(unittest.TestCase):
             def captions(at):
                 frame=run("layout","--case","late","--at",str(at))
                 return {box["control"]:box["caption"] for box in frame["intervals"]}
+            # The first command is correct even while momentum increases tilt.
+            response=run("layout","--case","late","--start","545","--end","632","--query","TILT")
+            for picture,expected in [(545,"NO LEAN   TILT RISING"),(608,"LEAN OK   TILT RISING"),
+                                     (632,"LEAN OK   TILT EASING")]:
+                box,=[row for row in response["intervals"] if row["control"]=="response"
+                      and row["first"]<=picture<=row["last"]]
+                self.assertEqual(box["caption"],expected)
+                self.assertFalse(box["clipped"] or box["overlaps"])
             warning=captions(808)
             self.assertIn("GUST 1",warning["warning"])
             self.assertNotIn("lamp_loss",warning)

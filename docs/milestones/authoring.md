@@ -677,3 +677,9 @@ Two paused Claude players received only pictures and keyboard actions. One took 
 ### Fix the freight entrance
 
 All 49 recordings and the additional movement, sound and layout checks passed on the first Night Service build. On a regenerated copy (`c51a747566b8`), both direct and gallery entries passed the new [camera check](../decisions/0123-coop-steering.md#stage-the-first-freight-picture). The first freight update moved 0.00152 mm and turned 0.000019° on the gallery route. The camera at 1,498 was the only change among shared trace fields over 7,395 pictures. Of four fresh 720p PNGs from 1,497 to 1,500, only 1,498 changed. Both characters and the clock are visible immediately. All hashes and stereo samples matched the original.
+
+### Isolate a lean from the swing
+
+The first player pressed A at 4,659 and switched to Left at 4,719. Tilt peaked at 14.806° at 4,707 and was already falling when the passenger took over. Assigning every lean to either seat produced identical cabin motion across 2,729 pictures. Skipping the first lean raised the peak to 27.725° and cost a lamp. Reversing it reached 37.878°. The car arrived 17 ticks earlier and the old calls no longer finished. Moving the six taps by the same 17 ticks produced a one-lamp win.
+
+The [lean indicator](../decisions/0129-night-crossing.md#show-the-accepted-lean-and-the-tilt-trend-separately) preserved all 14,670 measured gameplay states across the two input variants. The ten-game batch and generation test passed, including three checks on the direction and trend. A new picture-only Claude player took over both seats at 4,000. It retained every lamp, singled out the two new indicators as helpful and lost three points on bell timing. It still found the lean before the first gust unclear.
