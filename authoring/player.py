@@ -1,15 +1,18 @@
-"""One persistent, picture-only player with an independently verified take."""
+"""One persistent player with optional sound and an independently verified take."""
 from base64 import b64encode
 from contextlib import ExitStack
+import hashlib
 from pathlib import Path
 from queue import Empty, Queue
 import json
 import subprocess
 import tempfile
 from threading import Thread
+import wave
 
 from .project import Project, copy_source, destination, digest, inventory, require, write_json
 from .observations import MAX_STEPS, attach
+from .soundcheck import BLOCK, RATE
 from .takeover import require_binding
 from .trace import actions, fingerprint
 
@@ -26,7 +29,7 @@ KEYS = list("abcdefghijklmnopqrstuvwxyz0123456789") + [
     "shift_left","shift_right","control_left","control_right","alt_left","alt_right"]
 
 
-def catalog(keyboard=False, handoff=False, player=None):
+def catalog(keyboard=False, handoff=False, player=None, audio=False):
     def integer(low,high):
         return dict(type="integer",minimum=low,maximum=high)
     def tool(name,description,**fields):
@@ -57,7 +60,36 @@ def catalog(keyboard=False, handoff=False, player=None):
         if player!=1:
             tools = [t for t in tools if t["name"]!="click"]
         tools[0]["description"] += f" You control player {player} only. Other players follow the recording."
+    if audio:
+        for entry in tools:
+            if entry["name"] not in ("observe","finish"):
+                entry["description"] += " Includes the stereo sound during this move, ending with the returned picture."
     return tools
+
+
+def verify_audio(folder, steps, first, track, after=0):
+    """Compare every sent WAV to the independent replay, excluding pre-handoff audio."""
+    try:
+        with wave.open(str(track),"rb") as full:
+            length = (steps[-1]["picture"]+after+1)*BLOCK
+            require(full.getparams()[:4]==(2,2,RATE,length),"Incomplete player soundtrack")
+            full.setpos(first*BLOCK)
+            for step in steps:
+                if step["action"]=="observe":
+                    continue
+                end = step["picture"]
+                count = (end-first+1)*BLOCK
+                path = folder/f"tick_{end:06}.wav"
+                require(path.is_file() and not path.is_symlink() and path.stat().st_size==44+count*4 and
+                        digest(path)==step["wav"],f"Player audio ending at {end} changed or missing")
+                with wave.open(str(path),"rb") as clip:
+                    block = full.readframes(count)
+                    require(clip.getparams()[:4]==(2,2,RATE,count) and len(block)==count*4 and
+                            clip.readframes(count)==block,
+                            f"Player audio differs from replay at pictures {first}–{end}")
+                first=end+1
+    except (wave.Error,EOFError) as exc:
+        raise ValueError("Invalid player audio") from exc
 
 
 def review_page(folder, report):
@@ -76,10 +108,11 @@ def handoff_case(game,case,at,limit):
 
 
 class Player:
-    def __init__(self, path, out, ticks, keyboard=False, *, case=None, at=None, player=None):
+    def __init__(self, path, out, ticks, keyboard=False, *, case=None, at=None, player=None, audio=False):
         self.player = player
         self.keyboard = keyboard or player is not None
-        self.tools = catalog(self.keyboard,case is not None,player)
+        self.audio = audio
+        self.tools = catalog(self.keyboard,case is not None,player,audio)
         self.game = Project(path)
         require(1<=ticks<=LIMIT,f"Use a budget between 1 and {LIMIT} ticks")
         require(not out.exists() and not out.is_symlink() and not out.resolve().is_relative_to(self.game.root),
@@ -96,6 +129,7 @@ class Player:
             if player is not None:
                 self.limit = min(ticks,parent["ticks"])
                 require(at<self.limit,"Choose a picture with recorded partner input remaining")
+        require(not audio or self.limit<LIMIT,"Audio supports up to 35,999 ticks plus picture zero")
         self.case, self.first = case, at or 0
         self.now = self.first
         self.closed = False
@@ -128,6 +162,8 @@ class Player:
         if self.player is not None:
             require_binding(self.copy,self.player)
             cmd.extend(["--takeover",str(self.player)])
+        if self.audio:
+            cmd.extend(["--audio","on"])
         if self.keyboard:
             cmd.extend(["--keys",self.copy.local("play.keys")])
         self.process = self.session.enter_context(subprocess.Popen(
@@ -163,7 +199,9 @@ class Player:
         require(len(rows)==self.now+1 and all(line.split()[0]==str(i) for i,line in enumerate(rows)),
                 "Incomplete player trace")
         check = self.work.parent/"replay"
-        result = self.copy.run("run",["--inputs",take,"--ticks",str(self.now),"--hashes",check],
+        mix = self.work.parent/"mix"
+        extra = ["--mix",mix] if self.audio else []
+        result = self.copy.run("run",["--inputs",take,"--ticks",str(self.now),"--hashes",check,*extra],
                                capture_output=True,text=True,timeout=REPLAY_TIMEOUT)
         require(check.read_text().splitlines()==rows,"Player and independent replay disagree")
         require(inventory(self.game.root)==self.files==inventory(self.copy.root) and
@@ -179,6 +217,9 @@ class Player:
                 report["handoff"]["player"] = self.player
         with destination(self.out) as temp:
             copy_source(self.work,temp)
+            if self.audio:
+                report["audio"] = True
+                verify_audio(temp,self.actions,self.first,mix/"timeline.wav")
             for step in self.actions:
                 require(digest(temp/f"tick_{step['picture']:06}.png")==step["png"],"A player picture changed")
             write_json(temp/"report.json",report)
@@ -226,10 +267,18 @@ class Player:
             path = self.work/f"tick_{self.now:06}.png"
             png = path.read_bytes()
             require(png.startswith(b"\x89PNG\r\n\x1a\n") and len(png)<=4*1024*1024,"Invalid picture")
-            self.actions.append(dict(action=name,**args,picture=self.now,png=digest(path)))
-            return [dict(type="text",text=f"Picture {self.now}. {self.limit-self.now} ticks and "
-                         f"{MAX_STEPS-len(self.actions)} moves remaining. Call finish when done."),
-                    dict(type="image",data=b64encode(png).decode("ascii"),mimeType="image/png")]
+            step = dict(action=name,**args,picture=self.now,png=hashlib.sha256(png).hexdigest())
+            self.actions.append(step)
+            reply = [dict(type="text",text=f"Picture {self.now}. {self.limit-self.now} ticks and "
+                          f"{MAX_STEPS-len(self.actions)} moves remaining. Call finish when done."),
+                     dict(type="image",data=b64encode(png).decode("ascii"),mimeType="image/png")]
+            if self.audio and name!="observe":
+                wav = path.with_suffix(".wav")
+                require(wav.stat().st_size<=44+601*BLOCK*4,"Player audio exceeds one move")
+                payload = wav.read_bytes()
+                step["wav"] = hashlib.sha256(payload).hexdigest()
+                reply.append(dict(type="audio",data=b64encode(payload).decode("ascii"),mimeType="audio/wav"))
+            return reply
         except Exception as exc:
             self.close()
             # Diagnostics belong to the launcher. Keep internal state and paths
@@ -271,6 +320,7 @@ def import_playtest(game, recording, out, case, expect, after=0):
     ticks = metadata["ticks"]
     require(type(ticks) is int and ticks>0 and 0<=after<=600 and ticks+after<=LIMIT,
             "Use 0–600 additional ticks within a 36,000-tick recording")
+    require(not metadata.get("audio") or ticks+after<LIMIT,"Audio replay exceeds 36,000 pictures")
     take = recording/"take.log"
     hashes = recording/"hashes"
     require(digest(take)==metadata["inputs"] and digest(hashes)==metadata["hashes"],
@@ -320,7 +370,11 @@ def import_playtest(game, recording, out, case, expect, after=0):
         data["cases"][case] = spec
         write_json(dest/"auteur.json",data)
         candidate = Project(dest)
-        result,states,_ = evidence.replay(candidate,case,Path(work))
+        mix = Path(work)/"mix" if metadata.get("audio") else None
+        result,states,_ = evidence.replay(candidate,case,Path(work),mix=mix)
+        if mix is not None:
+            verify_audio(recording,metadata["actions"],metadata.get("handoff",{}).get("picture",0),
+                         mix/"timeline.wav",after)
         if player is not None:
             check_partners(Path(work),player,ticks)
         original = hashes.read_text().splitlines()

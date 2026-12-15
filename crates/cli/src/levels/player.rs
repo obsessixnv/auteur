@@ -1,7 +1,12 @@
-//! A campaign driven by pointer and optional keyboard. Only the displayed picture
-//! crosses the player boundary. Save the input and replay evidence on finish.
+//! A campaign driven by pointer and optional keyboard. Return the picture
+//! and optionally the stereo mix since the previous move. Save the input and replay evidence on finish.
 use super::Journey;
-use crate::{Args, play::Keys, size_of};
+use crate::{
+    Args,
+    mix::{Mixer, wav},
+    play::Keys,
+    size_of,
+};
 use kernel::{
     Input, Result,
     interface::{HEIGHT, WIDTH},
@@ -115,13 +120,19 @@ pub(super) fn picture(game: &mut Journey, renderer: &mut Renderer, out: &Path) -
 pub(crate) fn player(args: &Args) -> Result<()> {
     args.allow(&[
         "levels", "rules", "size", "render", "out", "ticks", "keys", "inputs", "handoff",
-        "takeover",
+        "takeover", "audio",
     ])?;
     args.unique()?;
     let limit = number(args.req("ticks")?)?;
     if limit == 0 || args.req("render")? != "pbr" {
         return Err("player needs a positive --ticks budget and --render pbr".into());
     }
+    let audio = match args.opt("audio") {
+        None | Some("off") => false,
+        Some("on") if limit < 36_000 => true,
+        Some("on") => return Err("include picture zero in the 36000-picture audio budget".into()),
+        _ => return Err("--audio expects on or off".into()),
+    };
     let handoff = args.opt("handoff").map(number).transpose()?;
     if handoff.is_some() != args.opt("inputs").is_some() || handoff.is_some_and(|at| at >= limit) {
         return Err("use --inputs with --handoff at a picture before the tick limit".into());
@@ -144,7 +155,9 @@ pub(crate) fn player(args: &Args) -> Result<()> {
         .opt("keys")
         .map(|path| Keys::parse(&fs::read_to_string(path)?))
         .transpose()?;
-    let (mut game, _) = Journey::open(args)?;
+    let (mut game, mut history) = Journey::open(args)?;
+    let mut mixer = Mixer::default();
+    let mut pcm = Vec::new();
     let mut renderer =
         Renderer::with_mode(size, args.render_mode()?)?.ok_or("no graphics adapter for player")?;
     let mut hashes = format!("0 {:016x}\n", game.hash);
@@ -154,7 +167,10 @@ pub(crate) fn player(args: &Args) -> Result<()> {
         // and held controls become part of the new recording. Never apply
         // the replaced player's commands at or beyond the handoff.
         for _ in 0..at {
-            game.step(game.input())?;
+            let cues = game.step(game.input())?;
+            if audio {
+                history.extend(cues);
+            }
             writeln!(hashes, "{} {:016x}", game.now, game.hash)?;
         }
         if game.raw.held(1, "pointer_inside") {
@@ -165,6 +181,18 @@ pub(crate) fn player(args: &Args) -> Result<()> {
         }
         picture(&mut game, &mut renderer, out)?;
     }
+    // Start the first clip on the initial picture, including the phase of
+    // earlier loops and tails at a handoff. Never return the approach audio.
+    if audio {
+        mixer.block(
+            game.now,
+            &history,
+            &game.sounds,
+            (&game.view()?).into(),
+            &mut pcm,
+        )?;
+    }
+    drop(history);
     let mut output = io::stdout().lock();
     writeln!(output, "ready {}", game.now)?;
     output.flush()?;
@@ -211,10 +239,25 @@ pub(crate) fn player(args: &Args) -> Result<()> {
             }
             // step records every raw sample without printing level exits or
             // touching progress, even when a campaign crosses a checkpoint.
-            game.step(input)?;
+            let cues = game.step(input)?;
+            if audio {
+                mixer.block(
+                    game.now,
+                    &cues,
+                    &game.sounds,
+                    (&game.view()?).into(),
+                    &mut pcm,
+                )?;
+            }
             writeln!(hashes, "{} {:016x}", game.now, game.hash)?;
         }
         picture(&mut game, &mut renderer, out)?;
+        if audio {
+            let mut bytes = wav::header((pcm.len() / 2) as u64)?;
+            wav::samples(&mut bytes, &pcm)?;
+            save(&out.join(format!("tick_{:06}.wav", game.now)), &bytes)?;
+            pcm.clear();
+        }
         writeln!(output, "picture {}", game.now)?;
         output.flush()?;
     }

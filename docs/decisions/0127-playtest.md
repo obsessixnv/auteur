@@ -65,3 +65,11 @@ This measures timing. A match for a named control establishes that the control w
 ## Choose a lighter window
 
 Provisional, chosen unattended. Expose the native judge view through project play and demo for inspecting a simulation on a busy machine. PBR remains the default. Keep the renderer for packaged games and films unchanged. A change of viewing mode must preserve the state trace. Do not infer frame timing from simulation speed.
+
+## Send continuous audio with sampled pictures
+
+Provisional, chosen unattended. A buoy may ring and fade before the participant asks for the next picture. With explicit `player-mcp --audio`, include a stereo WAV with each move. Keep the default silent. A camera sample, a continuous soundtrack and the list of internal cue names provide different information. Only the first two belong on the participant server.
+
+Use the native mixer at 48 kHz, with 800 stereo frames per simulation picture. Start at picture zero or the handoff picture, including tails from earlier cues. The first movement includes that starting block. Each later movement begins after the previous picture. Neither `observe` nor `finish` consumes or repeats sound. Bound the soundtrack to 36,000 pictures, including the approach and any extra ticks requested at import. At most 601 blocks fit in a single reply, before base64 encoding.
+
+On finish and import, compare every WAV digest, format, length and sample to an independent replay. Publish only verified recordings. Keep the audio alongside the pictures and a digest per move in the imported observation file. Match a fresh soundcheck to an exact historical clip only when the input digest agrees. The report can establish which audio the server sent and whether it changed. Playback, comprehension and hardware settings remain unknown.

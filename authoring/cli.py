@@ -383,8 +383,9 @@ def parser():
     take.add_argument("--case",required=True)
     take.add_argument("--expect",required=True)
     take.add_argument("--after",type=int,default=0,help="Continue for 0–600 ticks with no further input changes")
-    participant = command("player-mcp","Run one picture-only playthrough via MCP stdio")
+    participant = command("player-mcp","Play through pictures and optional sound via MCP stdio")
     participant.add_argument("out",type=Path,help="New external folder for the verified take")
+    participant.add_argument("--audio",action="store_true",help="Include 48 kHz stereo WAV clips in movement replies")
     participant.add_argument("--keyboard",action="store_true",help="Allow held keys using the shared play.keys table")
     participant.add_argument("--case",help="Campaign recording for a handoff, requires --at")
     participant.add_argument("--at",type=int,help="Show this picture before handing over all controls")
@@ -435,7 +436,7 @@ def execute(args):
         return
     if action=="player-mcp":
         from .player import Player
-        participant = Player(path,args.out,args.ticks,args.keyboard,case=args.case,at=args.at,player=args.player)
+        participant = Player(path,args.out,args.ticks,args.keyboard,case=args.case,at=args.at,player=args.player,audio=args.audio)
         try:
             serve(path,participant)
         finally:

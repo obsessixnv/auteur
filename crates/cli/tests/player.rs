@@ -64,6 +64,7 @@ rule("corners", w => {
     write("progress.save", "private");
     for extra in [
         ["--progress", "progress.save"],
+        ["--audio", "muted"],
         ["--trace", "trace"],
         ["--ticks", "999"],
     ] {
@@ -92,6 +93,7 @@ rule("corners", w => {
         let png = fs::read(dir.join(format!("trial/tick_{tick:06}.png"))).unwrap();
         assert_eq!(&png[..8], b"\x89PNG\r\n\x1a\n");
     }
+    assert!(!dir.join("trial/tick_000001.wav").exists());
     let rejected = play(&dir, "trial", &[], "finish\n");
     assert!(!rejected.status.success() && rejected.stdout.is_empty());
     assert_eq!(
@@ -187,7 +189,14 @@ rule("corners", w => {
     let branch = play(
         &dir,
         "branch",
-        &["--inputs", "trial/take.log", "--handoff", "4"],
+        &[
+            "--inputs",
+            "trial/take.log",
+            "--handoff",
+            "4",
+            "--audio",
+            "on",
+        ],
         "wait 4\nfinish\n",
     );
     assert!(
@@ -200,6 +209,11 @@ rule("corners", w => {
         fs::read(dir.join("branch/tick_000004.png")).unwrap(),
         fs::read(dir.join("trial/tick_000004.png")).unwrap()
     );
+    assert!(!dir.join("branch/tick_000004.wav").exists());
+    let silence = fs::read(dir.join("branch/tick_000008.wav")).unwrap();
+    assert_eq!(&silence[..4], b"RIFF");
+    assert_eq!(silence.len(), 44 + 5 * 800 * 4);
+    assert!(silence[44..].iter().all(|byte| *byte == 0));
     let prefix = fs::read_to_string(dir.join("branch/hashes")).unwrap();
     assert!(prefix.lines().take(5).eq(hashes.lines().take(5)));
     assert_eq!(prefix.lines().count(), 9);

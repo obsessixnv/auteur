@@ -24,6 +24,7 @@ aside{padding:clamp(15px,2vw,26px);display:flex;flex-direction:column;justify-co
 small{display:block;color:var(--low);font-size:11px;letter-spacing:.11em;text-transform:uppercase;font-weight:bold}
 h2{font-size:23px;margin:6px 0;letter-spacing:-.03em;line-height:1.2}
 #received,#when,.quiet{color:var(--low);font-size:14px}
+audio{width:100%;height:40px}
 #action{border-top:1px solid var(--line);padding-top:16px}
 #action small{color:var(--orange)}
 #move{overflow-wrap:anywhere;font:600 19px/1.4 ui-monospace,monospace;margin:7px 0}
@@ -55,6 +56,7 @@ a{color:var(--sea);margin-right:15px}
 <div id="picture"><img id="frame" alt="Game picture"><div id="mark" hidden></div></div>
 <aside aria-live="polite">
 <div><small id="count"></small><h2 id="tick"></h2><div id="received"></div></div>
+<div id="sound" hidden><small id="range"></small><audio id="clip" controls preload="metadata" aria-label="Sound sent with this picture"></audio></div>
 <div id="action"><small id="phase"></small><div id="move"></div><div id="when"></div></div>
 <label id="show"><input type="checkbox" id="cursor" checked>Show next click</label>
 </aside>
@@ -95,6 +97,16 @@ function show(i){
  set('phase',row.action==='observe'?(report.handoff.player?'Player '+report.handoff.player+' takes control':'First action after handoff'):next?'Next action':'End of play');
  set('move',next?describe(next):report.outcome?.replace(/^outcome /,'').toUpperCase()||'No verdict yet');
  set('when',next?'Advance '+countTicks(next.ticks)+' · '+secs(next.ticks):'The player ended the session here.');
+ const audio=byId('clip');
+ audio.pause();
+ byId('sound').hidden=!row.wav;
+ if(row.wav){
+   const start=index===0?0:frames[index-1].picture+(frames[index-1].action==='observe'?0:1);
+   set('range','Sound · pictures '+start+'–'+row.picture);
+   audio.src=file(row).replace('.png','.wav');
+ }else{
+   audio.removeAttribute('src');
+ }
  cursor.disabled=!click;
  mark.hidden=!click||!cursor.checked;
  if(click){mark.style.left=(100*next.x/960)+'%';mark.style.top=(100*next.y/540)+'%'}
@@ -113,7 +125,7 @@ frames.forEach((row,i)=>{
 });
 cursor.onchange=()=>show(index);byId('back').onclick=()=>show(index-1);byId('next').onclick=()=>show(index+1);
 document.addEventListener('keydown',e=>{
- if(e.altKey||e.ctrlKey||e.metaKey)return;
+ if(e.altKey||e.ctrlKey||e.metaKey||e.target===byId('clip'))return;
  if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();show(index+(e.key==='ArrowRight'?1:-1))}
 });
 show(0);

@@ -268,11 +268,13 @@ The example alone will fail a full race or match. The importer keeps a losing ta
 
 Give a separate client access only to `./game player-mcp ../attempt --ticks 2400`. Use a new output directory. Set an objective like “Finish ahead of blue in the red car.” Do not supply the winning moves. A connected client receives game pictures, so choose one you trust with those images.
 
-The participant can call `wait` with `{"ticks":60}` to see the first second, then `click` with pixel coordinates and a duration like `{"x":366,"y":400,"ticks":60}`. A click includes hover, press and release. The picture is 960×540 with its origin at the top left. The clock stops between requests. Wait 1–600 ticks or click for 3–600. Sound is unavailable. Use `finish` to verify the recording before disconnecting. Only a successful verification publishes files. Leaving early discards the attempt.
+The participant can call `wait` with `{"ticks":60}` to see the first second, then `click` with pixel coordinates and a duration like `{"x":366,"y":400,"ticks":60}`. A click includes hover, press and release. The picture is 960×540 with its origin at the top left. The clock stops between requests. Wait 1–600 ticks or click for 3–600. The default session is silent. Use `finish` to verify the recording before disconnecting. Only a successful verification publishes files. Leaving early discards the attempt.
 
 Add `--keyboard` to the launcher to enable the project's shared keyboard. The player can `tap` with `{"keys":["s"],"ticks":60}` to choose a card once, or `hold` with `{"keys":["w","e","up","enter"],"ticks":12}` to move both players. Hold supplies the complete key set for 1–600 ticks. Repeating a hold keeps the same keys down. Tap takes 3–600 ticks and supplies a fresh press on the second tick. A wait or click releases all keys. The participant gets standard keyboard names without the game's bindings.
 
-Open `../attempt/index.html` to step through the pictures. The ring marks the next requested click. The report and `take.log` sit alongside the page. To replay the discovery as part of the project, create a new copy.
+For a client that accepts MCP audio, add `--audio`. Every move returns a 48 kHz stereo WAV alongside the picture. The first move includes picture zero or the handoff picture. Following clips start one picture after the previous reply. The handoff observation is silent. The client can hear a bell that starts and ends between pictures. Choose a client you trust with the soundtrack. Set the tick limit to at most 35,999, including any extra playback on import.
+
+Open `../attempt/index.html` to step through the pictures. Play the sound that came with a picture using its audio control. The ring marks the next requested click. The report and `take.log` sit alongside the page. To replay the discovery as part of the project, create a new copy.
 
 ```sh
 ./game import-playtest ../attempt ../with-visitor --case visitor --expect won
@@ -326,6 +328,10 @@ When you import a playtest, the new case keeps a small list of observations in `
 Look at `observation` on each picture. A picture marked `shown` was sent to the player. A change marked `between` happened during the named command, after its start and before its end. Other pictures may come before the first request, before the handoff or after finish. A missed intermediate picture does not tell you how long a message remained visible. Check the picture at the end of the move.
 
 These are historical observation times. The report distinguishes changes to the engine, inputs and simulation. Changed inputs suppress the annotations. Use `screens` to check `same_png` at a shown picture. Art and text can change even when all states match. Treat observation times as data supplied by the recording's owner.
+
+### Did the player receive this sound?
+
+On an imported audio recording, `playtest.audio` gives the first and last pictures and clip count. Use `./game soundcheck --case visitor --start 3 --end 182` with the actual case and range. For identical input, `playtest.audio_clips` lists the overlapping replies. Request one exact range to get `same_wav`. A partial overlap cannot prove a match. Keep the first move under 600 ticks if you want to compare its entire WAV in a single 600-picture soundcheck. The server verifies all clips at finish and import regardless of length.
 
 ### Did a playtest include the warning?
 

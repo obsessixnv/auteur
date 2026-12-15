@@ -10,6 +10,7 @@ import sys
 import tempfile
 import wave
 
+from . import observations
 from .project import destination, digest, require, write_json
 from .trace import media_replay, recorded
 
@@ -97,6 +98,8 @@ def soundcheck(project,case,start,end,sound=None,baseline=None,out=None,track=No
                       event_count=total,truncated=total>len(events),full=measure(full_path,full),
                       without=measure(muted_path,muted) if muted is not None else None,
                       difference=difference(full,muted,start) if muted is not None else None)
+        report.update(observations.context(game,game.cases[case],info["stamp"],[],stream,
+                                           mix=(start,end,report["full"]["sha256"])))
         def audio(path):
             return b64encode(path.read_bytes()).decode("ascii")
         if folder:

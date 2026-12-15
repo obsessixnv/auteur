@@ -605,3 +605,9 @@ Source `4b1fdd9c2fe9` passed the generator test and ten Linux release cases, 27,
 ### Summit balance experiment
 
 [Replay the controller comparison](summit-balance/README.md) in a temporary scene. The candidate passes 155 of 161 starts, including 48 earlier failures, and regresses two. It passes 20 additional interruptions, versus 11 on the original. The observer and a separate CLI run matched all 38,115 recorded states for the supplementary tests. A longer hold exposed 73.84 mm of shoe travel. Keep the production controller unchanged while examining the six misses, both regressions and long-term slip.
+
+### Play a game through sound
+
+The [participant server](../decisions/0127-playtest.md#send-continuous-audio-with-sampled-pictures) now offers opt-in stereo. On Linux engine `bbff2c045734`, a local script received 14 WAVs through the same MCP stdio interface as a player. It used the expected phrase lengths and stereo energy to solve the harbor’s three calls, without examining the images or game state. The imported win scored 300 at tick 652. A separate process reproduced all 831 states. A soundcheck for pictures 3 through 182 reproduced the first call byte for byte. Offline Chromium played it and switched between adjacent clips. This measures delivery and a task-specific decoder. No human listening or model comprehension was tested.
+
+All 17 display-dependent Python tests passed with a virtual X display. They include a bell tail across a handoff, exact and partial clip comparisons, changes to the game, altered PCM with an updated checksum and missing evidence at finish. The native player integration test also passed.

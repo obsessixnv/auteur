@@ -50,9 +50,9 @@ The [project guide](authoring/AGENT.md) describes the commands available locally
 ### Playable history
 
 - **Take control inside a replay.** Use `takeover` to choose a player and starting frame. Resume a few seconds before a mistake, hand one player’s controls to a human and let the other follow the recording. Keep the alternative run alongside the original.
-- **[Test with a fresh agent](authoring/AGENT.md#watch-a-fresh-player).** Give a separate client the screen and controls. Start from the opening or hand over one role at a recorded moment. Compare an event with the pictures the player actually received, including changes between two requests.
+- **[Test with a fresh agent](authoring/AGENT.md#watch-a-fresh-player).** Give a separate client the screen, controls and optionally stereo sound. Start at the opening or hand over one role mid-game. Save the attempt as a regression test.
 - **Test a suspected cause.** The `probe` command finds brief releases and repeats the recording with one button held through one gap. Each trial reports the first affected state and final outcome. A broader search over partner inputs and movement is planned.
-- **[Test from a player’s point of view](docs/decisions/0127-playtest.md).** Give an agent a goal and a screen. It can click, tap a key, hold several keys together or wait. Turn its playthrough into a regression test and try the same objective with a fresh agent after an edit. Each step returns one rendered picture. The screen-only player gets no internal state or audio.
+- **[Find what a player missed](docs/decisions/0127-playtest.md).** Compare a warning’s lifetime with the pictures a player requested. A bell can ring between pictures. Replay the exact audio sent with the next move and check whether an edit changed it.
 
 ### Scene, animation and sound tools
 

@@ -14,6 +14,8 @@ def validate(record):
     require(isinstance(steps,list) and 1<=len(steps)<=MAX_STEPS,"Invalid observation count")
     start = record.get("handoff",{}).get("picture",0)
     require(type(start) is int and start>=0,"Invalid starting picture")
+    audio = record.get("audio",False)
+    require(type(audio) is bool,"Invalid audio mode")
     now = start
     for i,step in enumerate(steps):
         require(isinstance(step,dict),"Invalid observation")
@@ -26,6 +28,11 @@ def validate(record):
             require(kind in ("click","tap","hold","wait") and type(n) is int and minimum<=n<=600,
                     "Invalid recorded action")
             now+=n
+        if audio and step["action"]!="observe":
+            require(isinstance(step.get("wav"),str) and re.fullmatch("[0-9a-f]{64}",step["wav"]),
+                    "Missing observation audio")
+        else:
+            require("wav" not in step,"Unexpected observation audio")
         require(type(step.get("picture")) is int and step["picture"]==now and
                 isinstance(step.get("png"),str) and re.fullmatch("[0-9a-f]{64}",step.get("png","")),"Invalid observation sequence")
     require(now==record["ticks"] and now>start,"Incomplete observation sequence")
@@ -41,8 +48,8 @@ def attach(dest,case,spec,folder,record):
     relative = f"takes/{case}.views.json"
     target = dest/relative
     require(not target.exists(),"Observation file already exists")
-    data = {k:record[k] for k in ("engine","source","inputs","hashes","ticks","handoff") if k in record}
-    data["actions"] = [{k:step[k] for k in ("action","ticks","picture","png") if k in step}
+    data = {k:record[k] for k in ("engine","source","inputs","hashes","ticks","handoff","audio") if k in record}
+    data["actions"] = [{k:step[k] for k in ("action","ticks","picture","png","wav") if k in step}
                        for step in record["actions"]]
     write_json(target,data)
     spec["observations"] = dict(file=relative,sha256=digest(target))
@@ -73,7 +80,7 @@ def windows(matches,times,first,last,limit):
                 truncated=len(groups)>limit,intervals=results)
 
 
-def context(game,spec,stamp,rows,stream=None,*,matches=None,limit=12,spans=()):
+def context(game,spec,stamp,rows,stream=None,*,matches=None,limit=12,spans=(),mix=None):
     """Describe historical observations. Current art may differ even at equal hashes."""
     entry = spec.get("observations")
     if entry is None:
@@ -86,8 +93,26 @@ def context(game,spec,stamp,rows,stream=None,*,matches=None,limit=12,spans=()):
     times = [s["picture"] for s in steps]
     summary = dict(count=len(steps),first=times[0],last=times[-1],
                    same_inputs=record["inputs"]==stamp["inputs"],same_engine=record["engine"]==stamp["engine"])
+    if record.get("audio"):
+        summary["audio"] = dict(first=record.get("handoff",{}).get("picture",0),last=steps[-1]["picture"],
+                                clips=sum("wav" in step for step in steps))
     if not summary["same_inputs"]:
         return dict(playtest=summary)
+    if mix is not None:
+        first,last,sha256 = mix
+        segments = []
+        start = record.get("handoff",{}).get("picture",0)
+        for step in steps:
+            if "wav" not in step:
+                continue
+            end = step["picture"]
+            if first<=end and start<=last:
+                clip = dict(start=start,end=end,sha256=step["wav"])
+                if (start,end)==(first,last):
+                    clip["same_wav"] = step["wav"]==sha256
+                segments.append(clip)
+            start=end+1
+        summary["audio_clips"] = segments
     if stream is not None:
         from .evidence import frames
         h = hashlib.sha256()
