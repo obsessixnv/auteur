@@ -49,6 +49,8 @@ The [project guide](authoring/AGENT.md) describes the commands available locally
 
 ### Playable history
 
+- **[Hand a session to your agent](START.md#give-your-agent-a-bug-you-just-played).** Run `./game play --fresh --capture ../visit`. After you close the window, Auteur replays the inputs, checks every state against the session and creates an editable copy with a named test and a baseline.
+- **[Change one decision](games/clocktower/README.md#change-one-lean).** In The Night Service, swap the direction of one lean and replay every other input at its original time. Both attempts win. One arrives eight ticks earlier and earns 100 fewer points.
 - **Take control inside a replay.** Use `takeover` to choose a player and starting frame. Resume a few seconds before a mistake, hand one player’s controls to a human and let the other follow the recording. Keep the alternative run alongside the original.
 - **[Test with a fresh agent](authoring/AGENT.md#watch-a-fresh-player).** Give a separate client the screen, controls and optionally stereo sound. Start at the opening or hand over one role mid-game. Save the attempt as a regression test.
 - **Test a suspected cause.** The `probe` command finds brief releases and repeats the recording with one button held through one gap. Each trial reports the first affected state and final outcome. A broader search over partner inputs and movement is planned.
