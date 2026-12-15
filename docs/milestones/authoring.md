@@ -845,3 +845,7 @@ An agent opened the standalone Lantern Line source in a folder with spaces and d
 ### A new agent opens a game
 
 Six starter tests passed, including an [inspection](../decisions/authoring-mvp.md#opening-an-unfamiliar-game) from a moved project without an engine. The CLI and MCP second pages agreed. The generated checklist is 2,242 bytes. On Night Service the first page used 2,743 bytes of formatted JSON versus 37,321 for the full listing. It reported 15 campaigns among 50 recordings and 141,502 ticks. Lantern Line used 1,189 versus 6,860 bytes. These measurements describe the tool output, independent of model-specific token counts.
+
+### Reading the wheel
+
+A narrow [direction arrow](../decisions/0135-willow-mill.md#show-the-direction-of-rotation) around the hub left a minimum 2.52 pixel gap to the forecast glyph across 3,081 pictures where both appeared at 640×360. The arrow appeared on 3,522 pictures. Comparing the eight mill and three linked routes preserved the recorded controls, sounds, contacts, scores, events and measured physics over 22,979 pictures. Static props change the state hashes. The stage opens for one picture with no HUD. The previous false target at the crown no longer appears at that cut.

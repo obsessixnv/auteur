@@ -17,3 +17,7 @@ Provisional. [Lantern Line](../../games/mill/LINE.md) combines the two starters 
 ## Tell both players when to act
 
 Provisional. Count down to the leading edge of the green marker. Round tenths upward until the actual prompt appears. The previous countdown aimed at the center of the target and sometimes jumped from 0.3 seconds to an immediate press. Keep the two-second automatic chapter transition and show the time left. A player saw the old chapter card and tried Enter to continue just as the timer expired.
+
+## Show the direction of rotation
+
+Provisional. A second keyboard visitor could follow the prompts but could not read the wheel's direction. Show a curved gold arrow around the hub while turning. A jet can oppose the spin before the wheel reverses. Read the measured rate to orient the arrow. Leave the hub clear for the brake and keep the forecast badge on the rim. Hide the guide on the stage cut until the first rule evaluation places it on the correct lantern.

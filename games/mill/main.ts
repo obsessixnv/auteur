@@ -40,6 +40,7 @@ rule("mill",w=>{
   jet.place(0,ride.jet ? .029*Math.sin(w.tick*.47):-8,.55);
   let n=w.value("lights");
   if(w.outcome){
+    w.body(27)!.place(0,-8,0);
     millPointer(w,0,false,false);
     w.body(22)!.place(0,-8,0);
     w.button("end",n===3?"WILLOW MILL   ALL LANTERNS LIT":"DAWN   "+n+"/3 LIT   R RETRY",{x:94,y:319,width:452,height:29});
@@ -49,12 +50,18 @@ rule("mill",w=>{
   const gap=angle-ride.angle;
   const ok=Math.abs(gap)<=w.value("width");
   const slow=Math.abs(ride.speed)<=w.value("still");
+  // Follow the measured spin, even while coasting or reversing the drive.
+  // Leave the hub to the red brake as soon as the keeper presses Enter.
+  const arrow=w.body(27)!;
+  arrow.turn(0,ride.speed<0?1:0,0,ride.speed<0?0:1);
+  arrow.place(0,brake || slow?-8:2.06,.81);
   const lock=ok && slow && brake ? w.value("lock")+1 : 0;
   w.set("gap",gap);
   w.set("lock",lock);
   const beam=onRim(angle,1.57+.83*lock/w.value("dwell"));
   w.body(22)!.place(beam.x,lock?beam.y:-8,.9);
   const mark=w.body(20)!;
+  mark.place(0,2.06,.74);
   mark.turn(0,0,Math.sin(angle/2),Math.cos(angle/2));
   if(lock>=w.value("dwell")){
     const pos=onRim(angle,2.4);

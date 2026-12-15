@@ -12,7 +12,7 @@ After all six deliveries the game saves 60 points and starts a two-second countd
 
 ## At Willow Mill
 
-- Player 1 taps **A** or **D** to turn the wheel toward the turquoise bracket. Let it coast.
+- Player 1 taps **A** or **D** to turn the wheel toward the turquoise bracket. Let it coast. The gold arrow shows which way it is turning.
 - Player 2 holds **Enter** to brake when the stop indicator becomes a mint check. Keep holding until the spark reaches the lantern. Release before the next turn.
 - If you go too far, release the brake and reverse. Light the west, east and crown lanterns in 45 seconds.
 - Press **R** during the attempt or within three seconds of dawn to reset just the wheel. The 60 points from the junction stay safe. Light all nine for **90 points**.

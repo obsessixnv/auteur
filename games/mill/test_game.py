@@ -40,6 +40,14 @@ class WillowMill(unittest.TestCase):
                              [(60,65,"2  ENTER IN 0.2 S"),(66,72,"2  ENTER IN 0.1 S"),
                               (73,80,"2  HOLD ENTER NOW")])
 
+            # The hub shows motion in either direction and yields to the brake.
+            self.assertIn("20.position 0 -8 0",(folder/"scene.world").read_text().splitlines())
+            for at,y,turn in ((44,2.06,"0 0 0 1"),(87,-8,"0 0 0 1"),(245,2.06,"0 1 0 0")):
+                issued=run("requests","--case","light","--at",str(at))
+                commands=[c["command"] for g in issued["groups"] for c in g["commands"]]
+                self.assertIn("turn 27 "+turn,commands)
+                self.assertIn(f"place 27 0 {y} 0.81",commands)
+
             # A catch reads the angle on the previous picture. Every sample
             # of the full hold must be braked, settled and inside the bracket.
             trace=run("trace","--case","light","--event","value:lights","--radius","22",

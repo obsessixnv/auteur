@@ -54,10 +54,9 @@ def world(root):
         fields.extend([f"{i}.body static",f"{i}.shape ball .01",f"{i}.position {x} {y} .48",f"{i}.model toys/port.gltf"])
     for i,model,x in ((50,"sun",-4.016),(51,"moon",4.016)):
         fields.extend([f"{i}.body static",f"{i}.shape ball .02",f"{i}.position {x} .455 1.116",f"{i}.model toys/{model}.gltf"])
-    for ident in (20,21,22,23,24,25,26,30,31,32):
-        pos="0 2.06 .74" if ident==20 else "0 -8 0"
-        fields.extend([f"{ident}.body static",f"{ident}.shape ball .02",f"{ident}.position {pos}"])
-        model={20:"guide",21:"brake",22:"sparkle",23:"foam",24:"jet",25:"ghost",26:"aligned"}.get(ident,"lit")
+    for ident in (20,21,22,23,24,25,26,27,30,31,32):
+        fields.extend([f"{ident}.body static",f"{ident}.shape ball .02",f"{ident}.position 0 -8 0"])
+        model={20:"guide",21:"brake",22:"sparkle",23:"foam",24:"jet",25:"ghost",26:"aligned",27:"arrow"}.get(ident,"lit")
         fields.append(f"{ident}.model toys/{model}.gltf")
     fields.extend(f"value.{k} {v}" for k,v in FIELDS.items())
     fields.extend(sound.build(root/"soundbox"))

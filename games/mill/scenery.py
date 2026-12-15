@@ -89,6 +89,14 @@ def fittings(dest):
     disc(m,RED,0,0,.039,.221)
     for s in (-1,1):m.box(CREAM,.069*s,0,.074,.07,.217,.048)
     m.save(dest/'brake')
+    # A two-sided curved arrow. Flip it about Y to show clockwise motion.
+    m=Toy()
+    for c,h,d in ((INK,.148,.03),(HONEY,.082,.061)):
+        for i in range(18):
+            radial(m,c,-1.47+.14*i,.539,0,.102,h,d)
+        for t in (.24,1.94):
+            m.box(c,-.485+.094*cos(t),.24+.094*sin(t),0,.261,h,d,roll=t)
+    m.save(dest/'arrow')
     # Upright brake symbol inside the rim. Use both colour and shape.
     for name,c in (('ghost','fa4545'),('aligned',MINT)):
         m=Toy()
