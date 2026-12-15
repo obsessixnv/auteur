@@ -1,0 +1,26 @@
+--- a/scenes/body/summit/sprint/rules/run.ts
++++ b/scenes/body/summit/sprint/rules/run.ts
+@@ -314,6 +314,23 @@
+       const hold=ease((dot(shear,forwardAxis)-.3)/.1);
+       ground.x-=hold*cap(shear.x*2/60,-.015,.015);
+       ground.z-=hold*cap(shear.z*2/60,-.015,.015);
++    }
++    // Keep the planted span fixed in the world while the pelvis unwinds
++    // above two loaded feet. Rotate the opposing offsets about their
++    // midpoint so the common centre-of-mass correction remains unchanged.
++    if(closing>0&&w.touching(foot.id,1)&&w.touching(other.id,1)){
++      const radius=minus(foot.position,midpoint);
++      const heading=rotate(turn,v(0,0,1));
++      const local=rotate(qy(-Math.atan2(heading.x,heading.z)),radius);
++      // Counter only twist which has begun to slip under load. Budget
++      // two ticks of relative motion, divided between the two shoes.
++      const offset=minus(local,radius);
++      const slip=minus(foot.velocity,other.velocity);
++      const length=Math.hypot(offset.x,offset.z);
++      const along=-dot(offset,slip)/Math.max(1e-8,length);
++      const weight=closing*(1-steady)*cap((along-9.81/60)/(60*Math.max(length,1e-8)),0,1);
++      ground.x+=weight*(local.x-radius.x);
++      ground.z+=weight*(local.z-radius.z);
+     }
+     const ankle=sum(ground,rotate(surface,v(0,.09,0)));
+     const hip=sum(centre,rotate(q,v(sign*.108,-.085,0)));

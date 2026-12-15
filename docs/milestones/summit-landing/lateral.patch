@@ -1,0 +1,21 @@
+--- a/scenes/body/summit/sprint/rules/run.ts
++++ b/scenes/body/summit/sprint/rules/run.ts
+@@ -314,6 +314,18 @@
+       const hold=ease((dot(shear,forwardAxis)-.3)/.1);
+       ground.x-=hold*cap(shear.x*2/60,-.015,.015);
+       ground.z-=hold*cap(shear.z*2/60,-.015,.015);
++    }
++    // When the loaded shoe starts sliding outwards during braking, the
++    // tilted pelvis can still be asking for a wider stance. Retract only
++    // that request by the slip distance left after a tick of deceleration.
++    if(braking&&planted&&!parked(0)&&w.touching(foot.id,1)){
++      const shear=sum(foot.velocity,cross(foot.angularVelocity,rotate(foot.rotation,v(0,-.045,0))));
++      const outward=dot(shear,axis);
++      const remaining=Math.max(0,outward-9.81/60);
++      const demand=dot(minus(predicted,actual),axis);
++      const retract=cap(remaining*remaining/(2*9.81),0,cap(demand,0,.045));
++      ground.x-=axis.x*retract;
++      ground.z-=axis.z*retract;
+     }
+     const ankle=sum(ground,rotate(surface,v(0,.09,0)));
+     const hip=sum(centre,rotate(q,v(sign*.108,-.085,0)));

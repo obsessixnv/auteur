@@ -905,3 +905,7 @@ An overnight audit found more than 10,000 compiler workspaces after short-lived 
 ### Window state comparison
 
 The [optional state history](../decisions/0127-playtest.md#compare-the-played-states-to-replay) passed Linux release tests for play (5), relocation and resume (1), and the [authoring commands](../../authoring/test_player.py) with a fresh window and a one-seat takeover. The two imports matched all 5 and 9 states respectively. All 11 import and reel jump tests passed. A separate X11 test of the CLI patch held one key through Escape. All 70 states matched, and replacing that input at 51 changed 18 hashes starting at 52. This used synthetic keys. Two earlier attempts missed inputs while the renderer was opening.
+
+### Landing after the measured sprint
+
+The [full-episode study](summit-landing/README.md) preserved the original 50 mm limit and extended observation through the stop. The frozen transfer candidate passed 161/161 original starts and 94/161 whole runs. Of 94 failing stances, 66 occurred under moving braking. Two yaw adjustments improved whole-run passes to 96 and 95, with regressions in individual runs or other measures. All 507 archived scores matched independent checks. The four isolated reconstruction checks verified all inputs and patched rule files. The experiments remain in the report. No new controller was adopted.
