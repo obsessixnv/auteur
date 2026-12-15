@@ -14,6 +14,7 @@ mod controller;
 mod notes;
 mod together;
 
+pub(crate) use campaign::handoff;
 pub use together::{host, join};
 
 use crate::{Args, Session, mix::Mixer, story::Playback};

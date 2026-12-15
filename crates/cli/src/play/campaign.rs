@@ -5,7 +5,11 @@ use crate::levels::Journey;
 
 // Replace exactly one input stream. Even unbound live controls (mouse
 // coordinates and text entry) must not leak into a recorded partner.
-fn handoff(recorded: &kernel::Input, live: &kernel::Input, player: u32) -> kernel::Input {
+pub(crate) fn handoff(
+    recorded: &kernel::Input,
+    live: &kernel::Input,
+    player: u32,
+) -> kernel::Input {
     let mut result = live.of(player);
     for (seat, key, value) in recorded.iter() {
         if seat != player {

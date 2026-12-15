@@ -219,6 +219,47 @@ rule("secret_name", w => {
         with self.assertRaisesRegex(ValueError,"diverges before the handoff"):
             import_playtest(Project(self.game),self.out,self.game.parent/"bad","visitor","latched")
 
+    def test_one_seat(self):
+        (self.game/"play.keys").write_text("w push\nenter lift 2\n")
+        take = self.game/"takes/smoke.log"
+        take.write_text("0 1 +push\n0 2 +lift\n4 1 -push\n6 1 +push\n6 2 -lift\n")
+        manifest = self.game/"auteur.json"
+        data = read(manifest)
+        data["cases"]["smoke"]["ticks"] = 8
+        write_json(manifest,data)
+        for seat,at in [(0,4),(2,8),(3,4),(True,1)]:
+            with self.assertRaises(ValueError):
+                Player(self.game,self.out,60,case="smoke",at=at,player=seat)
+        with self.assertRaises(ValueError):
+            Player(self.game,self.out,60,player=1)
+
+        for seat in (2,1):
+            with self.subTest(player=seat):
+                out = self.game.parent/f"seat-{seat}"
+                player = Player(self.game,out,60,case="smoke",at=4,player=seat)
+                self.addCleanup(player.close)
+                self.assertEqual(player.limit,8)
+                self.assertEqual("click" in [tool["name"] for tool in player.tools],seat==1)
+                player.call("observe",{})
+                if seat==2:
+                    with self.assertRaises(ValueError):
+                        player.call("click",dict(x=0,y=0,ticks=3))
+                player.call("hold",dict(keys=["w","enter"],ticks=1))
+                player.call("wait",dict(ticks=3))
+                player.call("finish",{})
+                partner = "4 1 -push\n5 2 -lift\n6 1 +push\n" if seat==2 else "5 1 -push\n6 2 -lift\n"
+                self.assertEqual((out/"take.log").read_text(),"0 1 +push\n0 2 +lift\n"+partner)
+                result = import_playtest(Project(self.game),out,self.game.parent/f"copy-{seat}",
+                                         "partner","unfinished",after=2)
+                self.assertTrue(result["passed"])
+                self.assertEqual(result["handoff"]["player"],seat)
+                # Same hashes, changed assertion of who was recorded.
+                meta = read(out/"report.json")
+                meta["handoff"]["player"] = 3-seat
+                write_json(out/"report.json",meta)
+                with self.assertRaisesRegex(ValueError,"Recorded partner changed"):
+                    import_playtest(Project(self.game),out,self.game.parent/"wrong","bad","unfinished")
+
     def test_import_held_finish(self):
         # Projects can store their existing input logs outside takes/.
         (self.game/"takes").rename(self.game/"replays")

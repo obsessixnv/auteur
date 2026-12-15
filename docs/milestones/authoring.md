@@ -427,3 +427,7 @@ The native checkpoint and pointer handoff test passed on `d0120c316a91`. The two
 ### Catch a late racing cue
 
 In the [Slipstream repair exercise](repair-pilots.md) a sound moved one card later while the result stayed green. The [event timing check](../extension-tools.md#match-an-event-to-a-value-increase) now catches the missing wind at pictures 325 on photo and 154 on rush. Every pass chime matched. The retry recording has four overtakes, including one before the restart. The first test expected three. Inspection confirmed the earlier pass and the corrected native test passed. The extension workflow test also passed. Nine separate probes covered a missing trigger, same-level resets, visit filters and an actual miss. A private route with no Tow bonus failed as intended.
+
+### Take either seat alongside a recording
+
+The [participant server](../decisions/0127-playtest.md#replay-one-partner) now shares the window's seat selection. The release integration test on Linux engine `ea32baf92c57` preserved seat one's pointer click while seat two used the keyboard. It rejected a direct click from the second seat. Both public handoff tests passed, including swapping the claimed seat on an otherwise valid recording. The importer caught the changed partner in both directions. The original observation and every partner input survived in the valid imports. Recorded partners cannot react to a changed route.

@@ -115,6 +115,7 @@ pub(super) fn picture(game: &mut Journey, renderer: &mut Renderer, out: &Path) -
 pub(crate) fn player(args: &Args) -> Result<()> {
     args.allow(&[
         "levels", "rules", "size", "render", "out", "ticks", "keys", "inputs", "handoff",
+        "takeover",
     ])?;
     args.unique()?;
     let limit = number(args.req("ticks")?)?;
@@ -125,6 +126,11 @@ pub(crate) fn player(args: &Args) -> Result<()> {
     if handoff.is_some() != args.opt("inputs").is_some() || handoff.is_some_and(|at| at >= limit) {
         return Err("use --inputs with --handoff at a picture before the tick limit".into());
     }
+    let seat = match args.opt("takeover").map(number).transpose()? {
+        Some(n @ 1..=4) if handoff.is_some() && args.opt("keys").is_some() => Some(n as u32),
+        Some(_) => return Err("--takeover needs a seat from 1 to 4, --handoff and --keys".into()),
+        None => None,
+    };
     args.req("size")?;
     let size = size_of(args)?;
     let out = Path::new(args.req("out")?);
@@ -146,7 +152,7 @@ pub(crate) fn player(args: &Args) -> Result<()> {
     if let Some(at) = handoff {
         // Use the ordinary campaign step so the prefix, checkpoint crossings
         // and held controls become part of the new recording. Never apply
-        // a command at or beyond the decision the player is taking over.
+        // the replaced player's commands at or beyond the handoff.
         for _ in 0..at {
             game.step(game.input())?;
             writeln!(hashes, "{} {:016x}", game.now, game.hash)?;
@@ -179,6 +185,9 @@ pub(crate) fn player(args: &Args) -> Result<()> {
                 (ticks, false, table.input(&keys))
             }
             Command::Click(x, y, ticks) => {
+                if seat.is_some_and(|player| player != 1) {
+                    return Err("only player one controls the pointer".into());
+                }
                 pointer = Some((x, y));
                 (ticks, true, Input::default())
             }
@@ -196,6 +205,9 @@ pub(crate) fn player(args: &Args) -> Result<()> {
                 input.hold(1, "pointer_x", x);
                 input.hold(1, "pointer_y", y);
                 input.hold(1, "pointer_click", i32::from(click && offset == 1));
+            }
+            if let Some(player) = seat {
+                input = crate::play::handoff(&game.input(), &input, player);
             }
             // step records every raw sample without printing level exits or
             // touching progress, even when a campaign crosses a checkpoint.

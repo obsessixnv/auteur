@@ -9,7 +9,8 @@ import tempfile
 from threading import Thread
 
 from .project import Project, copy_source, destination, digest, inventory, require, write_json
-from .trace import fingerprint
+from .takeover import require_binding
+from .trace import actions, fingerprint
 
 
 WIDTH, HEIGHT = 960, 540
@@ -25,7 +26,7 @@ KEYS = list("abcdefghijklmnopqrstuvwxyz0123456789") + [
     "shift_left","shift_right","control_left","control_right","alt_left","alt_right"]
 
 
-def catalog(keyboard=False, handoff=False):
+def catalog(keyboard=False, handoff=False, player=None):
     def integer(low,high):
         return dict(type="integer",minimum=low,maximum=high)
     def tool(name,description,**fields):
@@ -52,6 +53,10 @@ def catalog(keyboard=False, handoff=False):
         tools[0]["description"] = tools[0]["description"].removeprefix("Start here. ")
         tools.insert(0,tool("observe","Start here. See the current picture once, without releasing "
                             "controls or advancing time. Your next move replaces all held keys."))
+    if player is not None:
+        if player!=1:
+            tools = [t for t in tools if t["name"]!="click"]
+        tools[0]["description"] += f" You control player {player} only. Other players follow the recording."
     return tools
 
 
@@ -71,9 +76,10 @@ def handoff_case(game,case,at,limit):
 
 
 class Player:
-    def __init__(self, path, out, ticks, keyboard=False, *, case=None, at=None):
-        self.tools = catalog(keyboard, case is not None)
-        self.keyboard = keyboard
+    def __init__(self, path, out, ticks, keyboard=False, *, case=None, at=None, player=None):
+        self.player = player
+        self.keyboard = keyboard or player is not None
+        self.tools = catalog(self.keyboard,case is not None,player)
         self.game = Project(path)
         require(1<=ticks<=LIMIT,f"Use a budget between 1 and {LIMIT} ticks")
         require(not out.exists() and not out.is_symlink() and not out.resolve().is_relative_to(self.game.root),
@@ -81,8 +87,15 @@ class Player:
         self.out, self.limit = out,ticks
         self.actions = []
         require((case is None)==(at is None),"Supply both --case and --at for a handoff")
+        if player is not None:
+            require(type(player) is int and 1<=player<=4 and case is not None,
+                    "Use --player 1–4 with a campaign handoff")
+            require_binding(self.game,player)
         if case is not None:
-            handoff_case(self.game,case,at,ticks)
+            parent = handoff_case(self.game,case,at,ticks)
+            if player is not None:
+                self.limit = min(ticks,parent["ticks"])
+                require(at<self.limit,"Choose a picture with recorded partner input remaining")
         self.case, self.first = case, at or 0
         self.now = self.first
         self.closed = False
@@ -112,6 +125,9 @@ class Player:
             require(spec==self.game.cases[self.case],"Handoff case changed before launch")
             self.original = self.copy.local(spec["inputs"])
             cmd.extend(["--inputs",self.original,"--handoff",str(self.first)])
+        if self.player is not None:
+            require_binding(self.copy,self.player)
+            cmd.extend(["--takeover",str(self.player)])
         if self.keyboard:
             cmd.extend(["--keys",self.copy.local("play.keys")])
         self.process = self.session.enter_context(subprocess.Popen(
@@ -159,6 +175,8 @@ class Player:
                                     if line.startswith("outcome ")),None))
         if self.case is not None:
             report["handoff"] = dict(case=self.case,picture=self.first,inputs=digest(self.original))
+            if self.player is not None:
+                report["handoff"]["player"] = self.player
         with destination(self.out) as temp:
             copy_source(self.work,temp)
             for step in self.actions:
@@ -221,6 +239,20 @@ class Player:
             raise ValueError("Playthrough stopped. The recording could not be verified.") from None
 
 
+def check_partners(work,player,ticks):
+    """Compare every other seat's raw controls, before gameplay filters."""
+    from .evidence import frames
+    def partners(row):
+        return {key:v for key,v in actions(row["raw"]).items() if not key.startswith(f"{player}:")}
+    with (work/"parent").open() as old, (work/"trace").open() as new:
+        observed = frames(new,{})
+        count = 0
+        for row in frames(old,{}):
+            require(partners(row)==partners(next(observed)),f"Recorded partner changed at picture {row['tick']}")
+            count+=1
+        require(count==ticks+1,"Incomplete partner replay")
+
+
 def import_playtest(game, recording, out, case, expect, after=0):
     """Turn a verified participant run into a new case on an independent project."""
     from . import evidence
@@ -256,6 +288,7 @@ def import_playtest(game, recording, out, case, expect, after=0):
         require(all(0<=int(fields[0])<ticks for _,fields in lines(target)),
                 "Recording contains inputs outside the observed ticks")
         data = read(dest/"auteur.json")
+        player = None
         spec = dict(inputs=relative,ticks=ticks+after,expect=expect)
         if "handoff" in metadata:
             handoff = metadata["handoff"]
@@ -266,10 +299,18 @@ def import_playtest(game, recording, out, case, expect, after=0):
             inputs = source.local(parent["inputs"])
             require(handoff.get("inputs")==digest(inputs),"The original handoff inputs changed")
             prefix = Path(work)/"prefix"
-            source.run("run",["--inputs",inputs,"--ticks",str(at),"--hashes",prefix],
+            extra = []
+            if "player" in handoff:
+                player = handoff["player"]
+                require(type(player) is int and 1<=player<=4 and ticks<=parent["ticks"],
+                        "Invalid recorded partner interval or seat")
+                require_binding(source,player)
+                extra = ["--trace",Path(work)/"parent"]
+            end = ticks if player is not None else at
+            source.run("run",["--inputs",inputs,"--ticks",str(end),"--hashes",prefix,*extra],
                        capture_output=True,text=True,timeout=REPLAY_TIMEOUT)
             before = prefix.read_text().splitlines()
-            require(len(before)==at+1 and hashes.read_text().splitlines()[:at+1]==before,
+            require(len(before)==end+1 and hashes.read_text().splitlines()[:at+1]==before[:at+1],
                     "The imported take diverges before the handoff")
             # Preserve game-defined result names, without requiring the previous
             # player's score, events or destination.
@@ -279,6 +320,8 @@ def import_playtest(game, recording, out, case, expect, after=0):
         write_json(dest/"auteur.json",data)
         candidate = Project(dest)
         result,states,_ = evidence.replay(candidate,case,Path(work))
+        if player is not None:
+            check_partners(Path(work),player,ticks)
         original = hashes.read_text().splitlines()
         require(len(original)==ticks+1 and all(line==f"{i} {states[i]}" for i,line in enumerate(original)),
                 "Recording failed to reproduce every observed state")

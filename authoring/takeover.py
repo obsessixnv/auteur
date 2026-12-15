@@ -6,14 +6,18 @@ from .index import lines
 from .project import require
 
 
+def require_binding(game, player):
+    bound = {int(row[2]) if len(row)>2 else 1 for _,row in lines(game.local("play.keys"))}
+    require(player in bound, f"No keys bound for player {player}")
+
+
 def takeover(game, case, player, at, record, size, duration=None, audio=None):
     spec = game.cases[case]
     require(0<=at<spec["ticks"],"Choose a picture before the end of the recording")
     require(duration is None or 1<=duration<=36000, "Use a duration of 1–36000 ticks")
     require(not record.exists() and not record.is_symlink() and record.parent.is_dir(),
             "Choose a new recording in an existing folder")
-    bound = {int(row[2]) if len(row)>2 else 1 for _,row in lines(game.local("play.keys"))}
-    require(player in bound, f"No keys bound for player {player}")
+    require_binding(game,player)
     stage = spec.get("stage")
     with tempfile.TemporaryDirectory() as temp:
         tmp = Path(temp)

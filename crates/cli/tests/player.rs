@@ -165,6 +165,17 @@ rule("corners", w => {
     // Take over just after the checkpoint, with the pointer at the first
     // corner. The old recording clicks the other corner at input tick 6.
     for extra in [
+        vec!["--takeover", "2"],
+        vec![
+            "--inputs",
+            "trial/take.log",
+            "--handoff",
+            "4",
+            "--keys",
+            "play.keys",
+            "--takeover",
+            "5",
+        ],
         vec!["--inputs", "trial/take.log"],
         vec!["--handoff", "4"],
         vec!["--inputs", "trial/take.log", "--handoff", "608"],
@@ -201,6 +212,34 @@ rule("corners", w => {
         fs::read_to_string(dir.join("progress.save")).unwrap(),
         "private"
     );
+
+    // Player one still clicks at tick 6. Player two presses a keyboard
+    // chord including keys for both seats. Only their own binding survives.
+    write("play.keys", "w push\nenter lift 2\n");
+    let seat = [
+        "--inputs",
+        "trial/take.log",
+        "--handoff",
+        "4",
+        "--keys",
+        "play.keys",
+        "--takeover",
+        "2",
+    ];
+    let paired = play(&dir, "paired", &seat, "hold 3 w enter\nwait 1\nfinish\n");
+    assert!(
+        paired.status.success(),
+        "{}",
+        String::from_utf8_lossy(&paired.stderr)
+    );
+    assert_eq!(
+        fs::read_to_string(dir.join("paired/take.log")).unwrap(),
+        "1 1 +pointer_inside +pointer_x=639 +pointer_y=359\n2 1 +pointer_click\n3 1 -pointer_click\n4 2 +lift\n5 1 -pointer_x -pointer_y\n6 1 +pointer_click\n7 1 -pointer_click\n7 2 -lift\n"
+    );
+    let forbidden = play(&dir, "forbidden", &seat, "click 1 1 3\n");
+    assert!(!forbidden.status.success());
+    assert_eq!(forbidden.stdout, b"ready 4\n");
+    assert!(!dir.join("forbidden/take.log").exists());
 
     let interrupted = play(&dir, "invalid", &[], "wait 10\nwait 599\nfinish\n");
     assert!(!interrupted.status.success());

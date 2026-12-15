@@ -282,6 +282,8 @@ In Clocktower generated with `--hints`, start a separate client with the followi
 
 Ask it to call `observe` with `{}` once, then try to deliver the clock and finish. The player sees picture 2,490 with 2,310 ticks remaining. The next move replaces all held keys. Waiting lets go of both grips. The original visitor's move at input tick 2,490 and all later decisions are excluded. Pick a campaign case and a picture from zero through its final picture. The limit must leave at least one tick to play.
 
+To work on a single role, use `./game player-mcp ../red --case dock --at 2490 --player 2`. This enables the keyboard for Red and lets the recording play Yellow. Controls for other seats are ignored. Only the first player can click. A single-seat session ends at the earlier of the case's final picture or the tick budget. The recorded partner follows the original timing even if the new route changes.
+
 Open `../at-dock/index.html` to review only what the player saw. Import the run under a new case name to replay the whole approach and the player's continuation from the opening.
 
 ## Listen to one sound in context
