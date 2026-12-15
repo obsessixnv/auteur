@@ -71,6 +71,82 @@ class Release(unittest.TestCase):
             release(Project(self.root),self.out)
         self.assertEqual(read(self.out/"report.json"),report)
 
+    def runner_fixture(self):
+        runner = self.root.parent/"game"
+        runner.write_bytes(b"fixture")
+        (runner.parent/"data").mkdir()
+        return runner
+
+    def test_source_error_keeps_evidence(self):
+        (self.root/"rules/main.ts").write_text(
+            'rule("main",w=>{if(w.tick===4)throw new Error("release probe");});\n')
+        proc = subprocess.run([ROOT/"auteur","verify-build",self.root,self.runner_fixture()],
+                              capture_output=True,text=True,timeout=120)
+        self.assertEqual(proc.returncode,2,proc.stderr)
+        self.assertIn("case smoke, phase source",proc.stderr)
+        self.assertIn("last observed source picture 4 (stage scene, local 4)",proc.stderr)
+        self.assertIn("exit status 1",proc.stderr)
+        self.assertIn('rule "main": release probe',proc.stderr)
+        self.assertFalse((self.root/".auteur").exists())
+
+    def test_runner_launch_error(self):
+        from .cli import error
+        runner = self.runner_fixture()
+        with self.assertRaises(OSError) as caught:
+            delivery.verify(Project(self.root),runner)
+        text = error(caught.exception)
+        self.assertIn("case smoke, phase full",text)
+        self.assertIn(str(caught.exception),text)
+        self.assertNotIn("source picture",text)
+
+    def test_verification_subprocess_context(self):
+        from .cli import error
+        runner = self.runner_fixture()
+        game = Project(self.root)
+        folders = []
+
+        def replay(project,case,work):
+            folders.append(work)
+            (work/"trace").write_text("tick\tlevel\tlocal\tevent\traw\tvalues\tsounds\n"
+                "0\tscene\t0\t\t0 0 0\t\t\n1\tscene\t1\tcheckpoint save\t0 0 0\t\t\n"
+                "2\tscene\t2\t\t0 0 0\t\t\n"+("3\tscene\t" if phase=="source" else ""))
+            if phase=="source":
+                raise failure
+            return dict(passed=True,result="unfinished",score=None),["hash"]*61,None
+
+        def shipped(binary,work,ticks,inputs,label,slot=None):
+            if label==phase:
+                raise failure
+            if slot:
+                slot.write_bytes(b"save")
+            return [(t,"hash") for t in range(ticks+1)]
+
+        with patch.object(delivery.evidence,"replay",replay), patch.object(delivery,"shipped",shipped):
+            for phase in ("source","full","prefix","resume"):
+                for failure in (subprocess.CalledProcessError(19,["game"],stderr="native message\n"),
+                                subprocess.TimeoutExpired(["game"],300,stderr=b"native message\n")):
+                    with self.subTest(phase=phase,failure=type(failure)):
+                        stderr = failure.stderr
+                        with self.assertRaises(type(failure)) as caught:
+                            delivery.verify(game,runner,resume=True)
+                        self.assertIs(caught.exception,failure)
+                        self.assertEqual(failure.stderr,stderr)
+                        text = error(failure)
+                        self.assertIn(f"case smoke, phase {phase}",text)
+                        self.assertIn("native message\n",text)
+                        self.assertIn("exit status 19" if isinstance(stderr,str) else "timed out after 300",text)
+                        self.assertEqual("resume anchor 1" in text,phase in ("prefix","resume"))
+                        self.assertEqual("last observed source picture 2" in text,phase=="source")
+                        self.assertFalse(folders[-1].exists())
+
+    def test_unreliable_trace_does_not_guess_a_picture(self):
+        trace = self.root.parent/"trace"
+        for row in (None,b"4\tscene\t3",b"4\tunknown\t3\n",b"4\tscene\t9\n",
+                    b"4\t\xff\t3\n",b"4\tscene\t3\n"+b"x"*(1<<20)):
+            if row is not None:
+                trace.write_bytes(b"tick\tlevel\tlocal\n"+row)
+            self.assertEqual(delivery._last_picture(trace,{"scene"},60),"")
+
     def test_failed_checks_leave_no_output(self):
         manifest = read(self.root/"auteur.json")
         manifest["cases"]["smoke"]["expect"] = "won"

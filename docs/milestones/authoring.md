@@ -775,3 +775,7 @@ At the tower, a 90-tick wait skipped all of call five's first GO interval. On ca
 ### Retain a long gameplay take
 
 The [retained export](../decisions/0133-gameplay-reels.md#retain-a-long-approach-in-one-pass) plans one native run for a 7,395-picture 720p master, eight at 4K and 25 for a normal temporary export. Six headless tests and both rendered tests passed, including a recut from two recordings. The updated Night Service game at `8c593f175c43` passed all 50 replay cases in 354.13 seconds with two jobs on Linux.
+
+### Explain an interrupted release
+
+[Verification diagnostics](../decisions/0131-local-release.md#locate-a-failed-verification-run) identified case `smoke`, source, stage `scene`, local picture 4 and the original native message for a real rule exception. All ten release tests passed on Linux. Tests simulated timeout and nonzero status at each of four subprocess phases. A real launch error and malformed or incomplete tails exercised the fallback. The earlier deadline incident on the counterweight case remains unexplained. No timing threshold changed.

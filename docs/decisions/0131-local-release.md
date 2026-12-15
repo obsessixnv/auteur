@@ -11,3 +11,7 @@ The release appears in a new directory only after all selected checks pass and t
 The report covers the native target on the build machine. Playback, accessibility, device support, visual and audio quality, other operating systems and redistribution rights need separate review. This operation never signs, uploads or publishes anything.
 
 Some tools extract every member without execute permission. Restore that bit on the editable ZIP's root game script only if its bytes match the installed launcher. A custom script without execute permission needs inspection before export. The source tree remains untouched.
+
+## Locate a failed verification run
+
+Provisional. A native deadline can expire in a long release run. Preserve the subprocess exception and report the case and phase on the CLI. Use the resume anchor for prefix and resumed playback. On a failed source replay, read only the trace header and last MiB. Report the last complete, valid row when available. It tells us what was observed before the failure. It cannot establish when a rule caused it. Shipped playback has no corresponding source trace in progress, so never report an earlier phase's picture. Keep the existing deadlines.

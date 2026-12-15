@@ -39,6 +39,14 @@ from .templates import TEMPLATES, extension
 
 
 def error(e):
+    if context := getattr(e,"verification_context",None):
+        if isinstance(e,OSError):
+            return f"{context}\n{e}"
+        reason = (f"exit status {e.returncode}" if isinstance(e,subprocess.CalledProcessError)
+                  else f"timed out after {e.timeout} seconds")
+        # TimeoutExpired can carry raw bytes even with text=True.
+        stderr = e.stderr.decode(errors="replace") if isinstance(e.stderr,bytes) else e.stderr
+        return f"{context}, {reason}" + ("\n"+stderr if stderr else "")
     if isinstance(e, subprocess.CalledProcessError):
         return e.stderr or f"Engine exited with status {e.returncode}"
     if isinstance(e, KeyError):

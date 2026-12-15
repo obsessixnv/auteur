@@ -1,4 +1,5 @@
 """Qualify a relocated native game against a fresh replay of its source."""
+from contextlib import contextmanager
 from pathlib import Path
 import shutil
 import subprocess
@@ -41,13 +42,54 @@ def divergence(expected, got):
             return dict(picture=t,expected=a,actual=b,actual_picture=picture)
 
 
+def _last_picture(trace, levels, ticks):
+    """Best effort only. A timeout can leave the final source row half written."""
+    try:
+        with trace.open("rb") as stream:
+            header = stream.readline(4096)
+            if not header.endswith(b"\n"):
+                return ""
+            first = stream.tell()
+            limit = 1 << 20
+            start = max(first,stream.seek(0,2)-limit)
+            stream.seek(start)
+            complete = stream.read(limit).rpartition(b"\n")[0]
+        _, boundary, row = complete.rpartition(b"\n")
+        if not boundary and start>first:
+            return ""  # The bounded tail may begin inside this row.
+        keys = header.rstrip(b"\r\n").split(b"\t")
+        fields = dict(zip(keys,row.rstrip(b"\r").split(b"\t"),strict=True))
+        tick, level, local = int(fields[b"tick"]), fields[b"level"].decode(), int(fields[b"local"])
+        if len(keys)==len(fields) and level in levels and 0<=local<=tick<=ticks:
+            return f", last observed source picture {tick} (stage {level}, local {local})"
+    except (OSError,ValueError,KeyError):
+        pass
+    return ""
+
+
 def test_case(game, binary, case, work, resume):
     work.mkdir()
     spec = game.cases[case]
     inputs, ticks = game.local(spec["inputs"]),spec["ticks"]
-    report, hashes, _ = evidence.replay(game,case,work)
+
+    @contextmanager
+    def phase(label,anchor=None):
+        try:
+            yield
+        except (subprocess.CalledProcessError,subprocess.TimeoutExpired,OSError) as exc:
+            context = f"Verification case {case}, phase {label}"
+            if anchor is not None:
+                context += f", resume anchor {anchor}"
+            if label=="source":
+                context += _last_picture(work/"trace",game.worlds,ticks)
+            exc.verification_context = context
+            raise
+
+    with phase("source"):
+        report, hashes, _ = evidence.replay(game,case,work)
     expected = list(enumerate(hashes))
-    actual = shipped(binary,work,ticks,inputs,"full")
+    with phase("full"):
+        actual = shipped(binary,work,ticks,inputs,"full")
     first = divergence(expected,actual)
     save = None
     if resume:
@@ -58,10 +100,12 @@ def test_case(game, binary, case, work, resume):
             rest = work/"rest.log"
             rest.write_text("".join(suffix(stream,anchor)))
         slot = work/"progress.save"
-        prefix = shipped(binary,work,anchor,inputs,"prefix",slot)
+        with phase("prefix",anchor):
+            prefix = shipped(binary,work,anchor,inputs,"prefix",slot)
         require(slot.is_file(),"Standalone game did not save")
         proof = digest(slot)
-        remaining = shipped(binary,work,ticks-anchor,rest,"resume",slot)
+        with phase("resume",anchor):
+            remaining = shipped(binary,work,ticks-anchor,rest,"resume",slot)
         save = dict(picture=anchor,sha256=proof,states=len(remaining),
                     first=divergence(expected[:anchor+1],prefix) or divergence(expected[anchor:],remaining))
     return dict(case=case,passed=report["passed"] and first is None and (not save or save["first"] is None),
