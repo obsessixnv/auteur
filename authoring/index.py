@@ -28,9 +28,15 @@ def _symbols(payload, indexer):
     return proc.stdout
 
 
-def lines(path):
+def lines(path, *, world=False):
     for line, text in enumerate(path.read_text().splitlines(), 1):
-        fields = text.partition("#")[0].split()
+        body = text.partition("#")[0].strip()
+        # The world reader keeps spaces inside a sound's filename.
+        if world and body.startswith("sound."):
+            fields = body.split(None,1)
+            require(len(fields)==2,f"{path.name}:{line}: expected a sound file")
+        else:
+            fields = body.split()
         if len(fields) >= 2:
             yield line, fields
 
@@ -137,7 +143,7 @@ class Index:
     def world(self, stage, path):
         file = path.relative_to(self.game.root).as_posix()
         level = "level:"+stage
-        for line, (field, first, *rest) in lines(path):
+        for line, (field, first, *rest) in lines(path,world=True):
             key, _, attr = field.partition(".")
             if key in ("value","sound"):
                 node = key+":"+attr

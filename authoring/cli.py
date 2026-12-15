@@ -286,6 +286,8 @@ def parser():
             sub.add_argument("--out",type=Path,help="Inspect one picture with linked controls and rules in a local page")
         if action=="screens":
             sub.add_argument("--out",type=Path,help="Export PNGs and a verified report instead of inline images")
+        if action=="assets":
+            sub.add_argument("--against",type=Path,help="Check global sound IDs against another local project")
         if action=="soundcheck":
             sub.add_argument("--out",type=Path,help="Export WAV, measurements and an offline listening page")
         if action=="overlay":
@@ -465,7 +467,11 @@ def execute(args):
         exports = {"layout":inspect_layout, "screens":screens, "soundcheck":soundcheck,
                    "rehearse":rehearse, "overlay":overlay.overlay, "sweep":sweep,
                    "alternatives":alternatives, "retime":retime}
-        if action in exports and args.out is not None:
+        if action=="assets" and args.against is not None:
+            from .assets import sound_pair
+            require(not params,"Use --against without --query, --baseline or --limit")
+            result = sound_pair(Project(path),Project(args.against))
+        elif action in exports and args.out is not None:
             result = exports[action](Project(path),out=args.out,**params)
         else:
             result = operate(path,action,**params)

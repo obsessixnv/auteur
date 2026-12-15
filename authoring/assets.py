@@ -1,7 +1,9 @@
 """Follow model inputs and shared media. Inspect bytes without executing providers."""
-from collections import Counter
+from collections import Counter, defaultdict
+import hashlib
 import json
 from pathlib import Path
+import re
 import wave
 
 from .project import digest, require, version
@@ -45,6 +47,12 @@ def expand(index):
             index.issues[file] = str(exc)
 
 
+def audio(path):
+    with wave.open(str(path)) as clip:
+        return dict(rate=clip.getframerate(),channels=clip.getnchannels(),
+                    frames=clip.getnframes(),bits=clip.getsampwidth()*8)
+
+
 def describe(index, key):
     file = key[6:]
     if file in index.issues:
@@ -53,9 +61,7 @@ def describe(index, key):
     item = dict(file=file,bytes=path.stat().st_size,sha256=digest(path))
     try:
         if path.suffix==".wav":
-            with wave.open(str(path)) as clip:
-                item["audio"] = dict(rate=clip.getframerate(),channels=clip.getnchannels(),
-                                     frames=clip.getnframes(),bits=clip.getsampwidth()*8)
+            item["audio"] = audio(path)
         elif path.suffix==".recipe":
             recipe = {}
             for line in path.read_text().splitlines():
@@ -119,3 +125,65 @@ def audit(game, query="", limit=20, baseline=None):
                 bytes=sum(obj.get("bytes",0) for obj in now.values()),
                 types=dict(Counter(Path(k).suffix for k in now)),matches=len(hits),
                 assets=rows,issues=errors[:limit],issue_count=len(errors),truncated=len(hits)>limit)
+
+
+WAV_LIMIT = 16*1024*1024
+
+
+def sound_pair(left,right):
+    """Check the shared mixer namespace before combining two editable projects."""
+    from .index import lines
+    projects = {"left":left,"right":right}
+    by_name = defaultdict(list)
+    hashes = {}
+    for side,game in projects.items():
+        for stage,world in game.worlds.items():
+            file = world.relative_to(game.root).as_posix()
+            seen = set()
+            for line,(field,ref,*_) in lines(world,world=True):
+                if not field.startswith("sound."):
+                    continue
+                key = field[6:]
+                where = f"{side} {file}:{line} {field}"
+                require(re.fullmatch("[a-z_][a-z0-9_]*",key),f"{where}: invalid sound name")
+                require(key not in seen,f"{where}: duplicate sound in one world")
+                seen.add(key)
+                require(ref.endswith(".wav") and not re.search(r"[\\\x00-\x1f\x7f-\x9f]",ref),
+                        f"{where}: invalid WAV path")
+                wav = asset_name(file,ref)[6:]
+                path = game.local(wav)
+                require(path==game.root/wav,f"{where}: asset path crosses a link")
+                if path not in hashes:
+                    require(path.stat().st_size<=WAV_LIMIT,f"{where}: WAV exceeds 16 MiB")
+                    try:
+                        audio(path)
+                    except (EOFError,wave.Error) as exc:
+                        raise ValueError(f"{where}: unreadable WAV {wav}") from exc
+                    hashes[path] = digest(path)
+                by_name[key].append(dict(project=side,stage=stage,file=file,line=line,
+                                         wav=wav,sha256=hashes[path]))
+
+    # Manifest compares FNV-1a on the entire WAV, including ancillary chunks.
+    # Run the Python loop only for IDs with differing files. Cache aliases.
+    revisions = {}
+    def revision(row):
+        sha = row["sha256"]
+        if sha not in revisions:
+            with projects[row["project"]].local(row["wav"]).open("rb") as f:
+                data = f.read(WAV_LIMIT+1)
+            require(hashlib.sha256(data).hexdigest()==sha,"Sound changed during comparison")
+            value = 0xcbf29ce484222325
+            for byte in data:
+                value = (value^byte)*0x100000001b3 & 0xffffffffffffffff
+            revisions[sha] = value
+        return revisions[sha]
+
+    conflicts,shared = [],[]
+    for key,rows in sorted(by_name.items()):
+        if len({r["sha256"] for r in rows})>1 and len({revision(r) for r in rows})>1:
+            conflicts.append(dict(id=key,definitions=rows))
+        elif len({r["project"] for r in rows})==2:
+            shared.append(dict(id=key,definitions=rows))
+    return dict(passed=not conflicts,scope="Sound IDs in declared stages only",
+                projects={side:g.data.get("title",side) for side,g in projects.items()},
+                names=len(by_name),conflicts=conflicts,shared=shared)

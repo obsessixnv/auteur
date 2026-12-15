@@ -696,6 +696,8 @@ See the [menu game](../games/menu/rules/menu.ts) and its [pointer recording](../
 
 ### Sound
 
+Before combining two editable projects, run `./game assets --against ../other` from the first project. Look under `conflicts` for different WAV revisions using the same sound name. The report lists each definition by stage, world and line. Rename a conflicting sound in its declaration and its callers. Return codes are 0 for compatible sound names, 1 for conflicts and 2 for invalid arguments or unreadable inputs. This local CLI check covers sound names only. Check the combined game with the native loader.
+
 Put `sound.bell bell.wav` in the world and put the WAV beside the file. Use a local 16-bit PCM WAV, mono or stereo, 8,000 to 96,000 Hz, up to 16 MiB. Names use the same alphabet as actions. To play a bell on a press, use a rule like this.
 
 ```ts
