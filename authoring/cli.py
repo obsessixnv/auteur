@@ -15,7 +15,7 @@ from .release import release
 from .emitters import emitters
 from .index import Index
 from .layout import inspect_layout, layout
-from .gestures import annotate, gestures
+from .gestures import annotate, calibrate, gestures
 from .review import read_notes, review
 from .retime import retime
 from .probe import probe
@@ -296,6 +296,9 @@ def parser():
     annotator.add_argument("config",type=Path,help="Pose format 1 mappings. Any existing frames are ignored.")
     annotator.add_argument("--case",required=True)
     annotator.add_argument("--out",type=Path,required=True,help="New folder for an offline annotation page")
+    calibration = command("calibrate","Check that every mapped gesture presses and releases without timeout")
+    calibration.add_argument("poses",type=Path)
+    calibration.add_argument("--case",required=True)
     gesture = command("gestures","Replay a local JSON pose recording as digital controls")
     gesture.add_argument("poses",type=Path)
     gesture.add_argument("--case",required=True)
@@ -470,6 +473,10 @@ def execute(args):
     if action=="annotate":
         print(annotate(game,args.case,args.config,args.out))
         return
+    if action=="calibrate":
+        report = calibrate(game,args.case,args.poses)
+        print(json.dumps(report,indent=2))
+        return 0 if report["passed"] else 1
     if action=="gestures":
         report = gestures(game,args.case,args.poses,args.out,player=args.player,
                           at=args.at,duration=args.duration)

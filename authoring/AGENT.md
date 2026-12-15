@@ -264,6 +264,21 @@ For Night Crossing use `{"point":"head","left_of":"hips"}` for `2:left` and `{"p
 
 The example alone will fail a full race or match. The importer keeps a losing take. Inspect `take.log`, `report.json` and `index.html`. Use the arrow keys to step and the bracket keys to visit presses. The exported page contains the selected joint coordinates. Review them before sharing it. The game itself needs only the input log.
 
+### Rehearse the camera setup
+
+Before recording a full performance, try every mapped control and return to neutral after each press. Keep both joints visible and mark them every 100 ms or sooner while holding. In the generated Moonwell folder, save the two-frame example above as `../poses.json` and run the optional check.
+
+```sh
+./game calibrate ../poses.json --case orchid
+```
+
+Expect one press of `1:slot0` lasting three input ticks. Exit 0 means every mapped control pressed and released without a timeout. Exit 1 prints the report with a problem in at least one control. Exit 2 indicates a command, file or validation error. Calibration uses the case's tick budget and bindings. It needs no game engine and changes no inputs. Use `gestures` separately to test the outcome.
+
+- `frames` counts supplied observations. When several land on the same input tick, only the last counts toward the check. `coalesced` counts discarded observations.
+- `peak` gives the first time in milliseconds of the largest reliable signed separation along the requested direction. A negative value points the other way. `shortfall` is the extra fraction of image width or height needed to reach the press threshold there. A peak of 0.09 is 0.01 short and produces `below_press`. Check orientation and framing. A zero shortfall says nothing about release. Use `issues` for the verdict because displayed distances may round.
+- `no_confident_pair` has no peak. Check the named points and their confidence. `review` lists up to eight times with a weak pair or just one joint present. `neither` counts effective observations with both absent.
+- `timeout` reports the first affected tick in `first_timeout`, with the last reliable sample and latest millisecond to refresh the hold or show a release. For `held_at_end`, show a neutral pair before the case ends. Check the press counts against your intentions. Even a passing rehearsal can miss a movement.
+
 ## Watch a fresh player
 
 Give a separate client access only to `./game player-mcp ../attempt --ticks 2400`. Use a new output directory. Set an objective like “Finish ahead of blue in the red car.” Do not supply the winning moves. A connected client receives game pictures, so choose one you trust with those images.

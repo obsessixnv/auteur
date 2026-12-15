@@ -72,6 +72,43 @@ def annotate(game,case,config,out):
 
 
 def samples(data,ticks,bindings,*,track=None,resumes=False):
+    raw,summary = _recognize(data,ticks,bindings,track=track)
+    stats = summary["controls"]
+    require(resumes or not raw[-1],"Return active joints to neutral or leave time for release before the final input tick")
+    for key,stat in stats.items():
+        require(stat["reliable"],f"No confident joint pair for {key}")
+    require(any(s["presses"] for s in stats.values()),"No gesture activated a control")
+    return raw,summary
+
+
+def calibrate(game,case,poses):
+    """Rehearse every mapping. Keep rejected controls inspectable, never replay or change the take."""
+    require(poses.is_file() and poses.stat().st_size<=16*1024*1024,"Use a local pose JSON file up to 16 MiB")
+    ticks = game.cases[case]["ticks"]
+    sha = digest(poses)
+    raw,summary = _recognize(read(poses),ticks,digital_keys(game),check=True)
+    require(digest(poses)==sha,"Poses changed during calibration")
+    for key,stat in summary["controls"].items():
+        peak = stat.pop("peak",None)
+        if peak is not None:
+            stat["peak"] = dict(ms=stat["peak_ms"],distance=float(peak),shortfall=float(max(0,PRESS-peak)))
+            del stat["peak_ms"]
+        issues = []
+        if not stat["reliable"]:
+            issues.append("no_confident_pair")
+        elif not stat["presses"]:
+            issues.append("below_press")
+        if stat["timeouts"]:
+            issues.append("timeout")
+        if key in raw[-1]:
+            issues.append("held_at_end")
+        stat["issues"] = issues
+    return dict(case=case,ticks=ticks,pose_sha256=sha,press=float(PRESS),release=float(RELEASE),
+                confidence=CONFIDENCE,timeout_ticks=TIMEOUT,
+                passed=all(not s["issues"] for s in summary["controls"].values()),**summary)
+
+
+def _recognize(data,ticks,bindings,*,track=None,check=False):
     require(isinstance(data,dict) and data.keys()=={"format","controls","frames"} and
             type(data["format"]) is int and data["format"]==1,
             "Expected pose format 1 with controls and frames")
@@ -85,6 +122,10 @@ def samples(data,ticks,bindings,*,track=None,resumes=False):
         sign = 1 if direction in ("left_of","above") else -1
         pairs.append((key,stats[key],spec[direction],axis,sign))
 
+    if check:
+        last = {}
+        for stat in stats.values():
+            stat.update(missing_point=0,missing_reference=0,neither=0,weak=0,review=[])
     previous = -1
     poses = {}
     for frame in frames:
@@ -117,16 +158,28 @@ def samples(data,ticks,bindings,*,track=None,resumes=False):
                 stat["reliable"]+=1
                 expires[key]=tick+TIMEOUT
                 distance = sign*(Decimal(str(b[axis]))-Decimal(str(a[axis])))
+                if check:
+                    last[key] = frame["ms"]
+                    if "peak" not in stat or distance>stat["peak"]:
+                        stat.update(peak=distance,peak_ms=frame["ms"])
                 if distance>=PRESS and key not in held:
                     held[key]=1
                     stat["presses"]+=1
                 elif distance<=RELEASE:
                     held.pop(key,None)
             else:
+                if check and frame:
+                    kind = "weak" if a and b else "missing_reference" if a else "missing_point" if b else "neither"
+                    stat[kind]+=1
+                    if kind!="neither" and len(stat["review"])<8:
+                        stat["review"].append(dict(ms=frame["ms"],issue=kind))
                 if a and b:
                     weak |= 1<<index
                 if key in held and tick>=expires[key]:
                     del held[key]
+                    if check and not stat["timeouts"]:
+                        stat["first_timeout"] = dict(tick=tick,last_reliable_ms=last[key],
+                                                     deadline_ms=tick*1000//60)
                     stat["timeouts"]+=1
                     timeout |= 1<<index
             if key in held:
@@ -141,10 +194,6 @@ def samples(data,ticks,bindings,*,track=None,resumes=False):
             if timeout:
                 track["timeouts"][tick] = timeout
             track["held"].append(mask)
-    require(resumes or not held,"Return active joints to neutral or leave time for release before the final input tick")
-    for key,stat in stats.items():
-        require(stat["reliable"],f"No confident joint pair for {key}")
-    require(any(s["presses"] for s in stats.values()),"No gesture activated a control")
     return raw,dict(controls=stats,frames=len(frames),coalesced=len(frames)-len(poses))
 
 

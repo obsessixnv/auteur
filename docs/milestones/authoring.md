@@ -498,6 +498,12 @@ A separate replay on the late player's original inputs isolated a countdown cont
 
 Eight tests passed for pose import, including a recorded partner, a replacement that changes the outcome, horizontal and vertical thresholds, and the original Moonwell example. Browser tests marked points on a local synthetic video and checked chart labels and timing. In Night Crossing the synthetic passenger fixture replayed 130 observations, three left leans and two right leans. With the driver on the original take, all 2,620 input ticks and 2,621 states agreed. The pair won 300. These are synthetic inputs. Real motion capture, camera reliability and ergonomics still need separate evaluation.
 
+### Rehearse camera framing
+
+The [calibration check](../decisions/0125-gestures.md#rehearse-mapped-controls) worked with the engine unavailable. Fourteen tests passed across calibration, gesture import, recorded partners and clips. In the written Moonwell example, scaling every joint toward the image center by a factor of 0.5 left all three controls 0.01 short of the 0.10 press threshold. A factor of 0.6 preserved the original input digest `97396fea22cb` and scored 302 on Linux engine `bbff2c045734`.
+
+A previous [synthetic marker scan](../../games/moonwell/README.md#test-the-browser-workflow) with a distractor and an occlusion had seven missing wrist observations and one missing shoulder. Substituting clean observations only at 900–1000 ms resolved the timeout at tick 59. Calibration passed, but the game still stopped after 12 decisions. Restoring only the later window at 3500–3600 ms won 302 with the timeout still present. Restoring both matched the original input digest. These are controlled substitutions from a second synthetic recording. Real camera performance remains untested.
+
 ### Check the score breakdown by name
 
 The Clocktower checker had assumed a fixed three-element result before the addition of the award row. It now checks the named measurements and requires the extra observation for sources with the new row. The 36-case run on the latest hints, source `f55a03c5fc1c`, passed the campaign, counterstep, sound, attachment and camera checks. The earlier 35-case walk source passed separately.
