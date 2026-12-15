@@ -95,3 +95,7 @@ Add the take to an independent project with a new case and a saved baseline. Lea
 Provisional, chosen unattended. A window can simulate several ticks between drawings. Capture the state at zero, at each step of a reconstructed checkpoint or seek, and after every new input tick. Check that the last state is the one the game prints. Write the ordered history in the same format as a headless run. Require a matching input log and distinct new files, including any optional trace. A trace can cover just the live portion. Progress may point to a prior save.
 
 Keep capture opt-in for project and packaged windows. Use the existing campaign hashes. In a single world, avoid the extra hash calculation when the option is absent. A match says which states the game reached. It cannot verify missed physical key taps, displayed pixels, audible samples or the identity of the participant.
+
+## Capture a visit in one command
+
+Provisional, chosen unattended. A player should be able to give an agent the attempt they just played without editing a manifest. Let a fresh or resumed window, a takeover and a playable reel jump share the same capture option. Require a new folder outside the game. Reserve a fresh case name even if an unreferenced log already occupies the preferred path. Preserve the two raw files when verification fails. Check the source inventory and engine digest around play and replay. Publish the editable project with its baseline only after every recorded state agrees.

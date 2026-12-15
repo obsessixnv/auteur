@@ -909,3 +909,7 @@ The [optional state history](../decisions/0127-playtest.md#compare-the-played-st
 ### Landing after the measured sprint
 
 The [full-episode study](summit-landing/README.md) preserved the original 50 mm limit and extended observation through the stop. The frozen transfer candidate passed 161/161 original starts and 94/161 whole runs. Of 94 failing stances, 66 occurred under moving braking. Two yaw adjustments improved whole-run passes to 96 and 95, with regressions in individual runs or other measures. All 507 archived scores matched independent checks. The four isolated reconstruction checks verified all inputs and patched rule files. The experiments remain in the report. No new controller was adopted.
+
+### One command to share an attempt
+
+A [window capture](../decisions/0127-playtest.md#capture-a-visit-in-one-command) on the Night Service hoist case took both seats at picture 4,000. After 38 ticks the new case matched all 4,039 states, ending at `2ddf59fe12bf8c6d`. The project already had a visitor, so the new case was visitor-2. Thirteen focused headless tests and two Xvfb window tests passed including a source edit during play, an occupied filename and a preserved save.

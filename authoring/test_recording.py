@@ -1,4 +1,5 @@
 """Reproduce the whole game window take, including quiet tails and checkpoints."""
+from argparse import Namespace
 import json
 from pathlib import Path
 import subprocess
@@ -6,7 +7,7 @@ import tempfile
 import unittest
 
 from .project import Project, ROOT, create, inventory, read, version
-from .recording import parse_recording
+from .recording import parse_recording, window_files
 
 
 HEADER = "# played with `eng play /private/scene.world`: 33 ticks\n"
@@ -69,6 +70,35 @@ class WindowRecording(unittest.TestCase):
         self.assertEqual(data["result"]["result"],"unfinished")
         case = Project(self.out).cases["visitor"]
         self.assertEqual((case["stage"],case["expect"]),("scene","won"))
+
+    def test_capture_preserves_failed_visit(self):
+        args = Namespace(capture=self.out,record=None,hashes=None)
+        with self.assertRaisesRegex(ValueError,"Source or engine changed"):
+            with window_files(Project(self.game),args) as (log,hashes):
+                log.write_bytes(self.log.read_bytes())
+                hashes.write_text("0 invalid\n")
+                (self.game/"PLAY.md").write_text("Updated during play")
+        self.assertEqual(log.read_bytes(),self.log.read_bytes())
+        self.assertTrue(hashes.exists())
+        self.assertFalse((self.out/"project").exists())
+        with self.assertRaises(FileExistsError):
+            with window_files(Project(self.game),args):
+                self.fail("Opened a window over existing evidence")
+        args.capture = self.game/"recordings"
+        with self.assertRaisesRegex(ValueError,"outside"):
+            with window_files(Project(self.game),args):
+                self.fail("Capturing into source")
+        args.record = self.log
+        with self.assertRaisesRegex(ValueError,"alone"):
+            with window_files(Project(self.game),args):
+                self.fail("Mixed output modes")
+
+    def test_output_conflicts(self):
+        from .takeover import record_args
+        hashes = self.root/"hashes"
+        for log,states in [(None,hashes),(hashes,hashes),(self.log,hashes),(hashes,self.log)]:
+            with self.assertRaises(ValueError):
+                record_args(log,states)
 
     def test_invalid_take(self):
         for log in ["",HEADER*2,HEADER.replace("33","0"),HEADER.replace("33","36001"),

@@ -145,6 +145,10 @@ Use `--player all` for two friends on a shared keyboard or a solo player who wan
 
 ## Turn a window recording into a test
 
+For a single command, run `./game play --fresh --capture ../visit`. Play at least one tick and close the window. Wait for verification. The new folder holds take.log, take.states and an editable project with a saved base. Read the case name in the output, usually `visitor`. If that name is taken, the tool uses the first available numbered one. The new case expects the observed outcome, including an unfinished game.
+
+Use `--capture ../visit` in place of `--record FILE` with `takeover` or `jump --play` too. A takeover from a single level keeps the level selection. Choose a new folder for each attempt. If the source changes, the game runs beyond 36,000 ticks or a state disagrees, inspect the raw files in the folder. They may include local paths. Share the verified project separately.
+
 Record outside the project. After closing the window, use the same source and engine to replay the entire visit in a new editable copy.
 
 ```sh

@@ -1,7 +1,10 @@
 """Promote a native window recording to an editable regression case."""
+from contextlib import contextmanager
 import hashlib
+import json
 from pathlib import Path
 import re
+import sys
 import tempfile
 
 from . import evidence
@@ -93,3 +96,32 @@ def import_recording(game, recording, out, case, *, stage=None, expect=None, fin
                       expect=spec["expect"],inferred=expect is None,result=result,passed=result["passed"])
         write_json(dest/".auteur/recording.json",report)
     return dict(report,project=str(out.absolute()))
+
+
+@contextmanager
+def window_files(game, args, parent=None):
+    """Keep the original window outputs even if replay later fails."""
+    if args.capture is None:
+        yield args.record,args.hashes
+        return
+    require(args.record is None and args.hashes is None,"Use --capture alone or --record with optional --hashes")
+    folder = args.capture.absolute()
+    require(not folder.resolve().is_relative_to(game.root),"Capture outside the source project")
+    stage = game.cases[parent].get("stage") if parent is not None else None
+    files,engine = inventory(game.root),digest(game.engine)
+    case = "visitor"
+    serial = 1
+    while case in game.cases or f"takes/{case}.log" in files:
+        serial += 1
+        case = f"visitor-{serial}"
+    folder.mkdir(parents=True)
+    log,states = folder/"take.log",folder/"take.states"
+    print(f"Session files: {folder}",file=sys.stderr,flush=True)
+    yield log,states
+    print("Checking the recorded states before creating an editable copy…",file=sys.stderr,flush=True)
+    require(inventory(game.root)==files and digest(game.engine)==engine,
+            "Source or engine changed during play. Keep the session files for manual import.")
+    report = import_recording(game,log,folder/"project",case,stage=stage,hashes=states)
+    print(json.dumps(dict(project=report["project"],case=case,matched_states=report["matched_states"],
+                          result=report["result"]["result"],score=report["result"]["score"],
+                          replay=f"./game check --case {case}",compare=f"./game compare base --case {case}"),indent=2))

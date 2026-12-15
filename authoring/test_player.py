@@ -280,6 +280,26 @@ rule("again", w => {
                 self.assertEqual((report["matched_states"],report["replayed_states"]),(count,count))
                 self.assertEqual((self.game/".auteur/progress.save").read_bytes(),b"untouched")
 
+    def test_editable_window_capture(self):
+        (self.game/"play.keys").write_text("w push\n")
+        (self.game/"takes/visitor.log").write_text("# existing file\n")
+        files = inventory(self.game)
+        proc = subprocess.run([ROOT/"auteur","play",self.game,"--fresh","--capture",self.out,
+                               "--audio","off","--for","7","--size","320x180"],
+                              text=True,capture_output=True,timeout=140)
+        self.assertEqual(proc.returncode,0,proc.stderr)
+        case = "visitor-2"
+        self.assertIn(f"./game compare base --case {case}",proc.stdout)
+        self.assertEqual(files,inventory(self.game))
+        self.assertEqual((self.game/".auteur/progress.save").read_bytes(),b"untouched")
+        project = Project(self.out/"project")
+        self.assertEqual(project.cases[case]["ticks"],7)
+        data = read(project.root/".auteur/recording.json")
+        self.assertEqual(data["matched_states"],8)
+        self.assertEqual(data["recording"],digest(self.out/"take.log"))
+        self.assertEqual(data["hashes"],digest(self.out/"take.states"))
+        self.assertTrue((project.root/".auteur/versions/base/lock.json").is_file())
+
     def test_window_replaces_all_controls(self):
         # Both replay seats hold through 4 and press again at 6. No physical
         # keys are down in the test window. The projected prefix must survive.

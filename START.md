@@ -26,6 +26,16 @@ Run `./game play --fresh` in the generated project. The first window can take a 
 
 For a more demanding route, try [Clocktower](games/clocktower/README.md). Carry a swinging clock around a post, rescue a slipping partner and inspect the same attempt through the camera, contact and sound tools.
 
+## Give your agent a bug you just played
+
+Start a fresh visit with `./game play --fresh --capture ../visit`. Play until the problem occurs and press **Esc**. Wait for Auteur to check the recording. It reports the number of matching states and a new project directory. Keep the original game open for comparison.
+
+Open `../visit/project` in your coding tool. Use the actual case name in place of `visitor` if it was already taken. For example, after dropping the parcel, try this request.
+
+> Check the visitor recording. Find the first input where either player let go during the carry. Show me what each player was holding. Try a fix on this copy, compare it with base on the same inputs, and check the other cases for regressions.
+
+See [recording controls](authoring/AGENT.md#turn-a-window-recording-into-a-test) to start partway through a route or import an existing log.
+
 ## Follow a mechanic through the game
 
 From the project directory, find the shared parcel and follow the grip action through the helper, the lowering decision and the missed delivery sound.

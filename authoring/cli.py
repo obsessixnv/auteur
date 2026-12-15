@@ -32,6 +32,7 @@ from .motion import motion
 from .sightline import sightline
 from .spatial import moment
 from .story import branches
+from .recording import window_files
 from .takeover import record_args, takeover
 from .trials import batch, experiment, qualify
 from .project import (Project, copy_source, create, destination, name, read, require,
@@ -379,7 +380,7 @@ def parser():
     jump.add_argument("--frame",type=int,required=True,help="Zero-based frame in the player and frames.tsv")
     jump.add_argument("--context",action="store_true",help="Include controls, preceding inputs, issuing rules and sound onsets")
     jump.add_argument("--play",action="store_true",help="After verification, open the game and record new input")
-    jump.add_argument("--record",type=Path,help="New recording file, required with --play")
+    jump.add_argument("--record",type=Path,help="New recording file for --play")
     jump.add_argument("--player",choices=("1","2","3","4","all"),help="With --play, control one player or all (default)")
     jump.add_argument("--for",dest="duration",type=int,help="Limit live playback to this many ticks")
     jump.add_argument("--audio",choices=["off","on"])
@@ -387,9 +388,10 @@ def parser():
     hand.add_argument("--case",required=True)
     hand.add_argument("--player",required=True,choices=("1","2","3","4","all"))
     hand.add_argument("--at",required=True,type=int)
-    hand.add_argument("--record",required=True,type=Path)
+    hand.add_argument("--record",type=Path)
     for window in (jump,hand):
         window.add_argument("--hashes",type=Path,help="Also record every state from tick zero in a new file")
+        window.add_argument("--capture",type=Path,help="Save logs and a verified editable project in a new folder")
     hand.add_argument("--size",default="1280x720")
     hand.add_argument("--for",dest="duration",type=int)
     hand.add_argument("--audio",choices=["off","on"])
@@ -476,6 +478,7 @@ def parser():
             sub.add_argument("--for",dest="duration",type=int,help="Close the window after this many ticks")
             sub.add_argument("--fresh",action="store_true",help="Ignore saves for this session")
             sub.add_argument("--record",type=Path)
+            sub.add_argument("--capture",type=Path,help="Save logs and a verified editable project in a new folder")
             sub.add_argument("--hashes",type=Path,help="With --record, save every state from tick zero")
         if key not in ("play","build"):
             sub.add_argument("--case")
@@ -618,21 +621,24 @@ def execute(args):
         return 0 if report["passed"] else 1
     if action=="jump":
         from .jump import resolve
-        require(args.play==(args.record is not None) and
+        require(args.play==(args.record is not None or args.capture is not None) and
                 (args.play or args.player is args.duration is args.audio is args.hashes is None),
-                "Use --play with --record FILE and optionally --player, --for, --audio or --hashes")
+                "Use --play with --capture DIR or --record FILE and optional --hashes FILE")
         require(not (args.context and args.play),"--context is read-only. Omit --play.")
         result = resolve(game,args.reel,args.frame,context=args.context)
         if args.play:
             require(result["takeover_tick"] is not None,result.get("reason"))
             seat = "all" if args.player in (None,"all") else int(args.player)
-            takeover(game,result["case"],seat,result["takeover_tick"],args.record,result["size"],
-                     args.duration,args.audio,hashes=args.hashes)
+            with window_files(game,args,result["case"]) as (log,hashes):
+                takeover(game,result["case"],seat,result["takeover_tick"],log,result["size"],
+                         args.duration,args.audio,hashes=hashes)
         else:
             print(json.dumps(result,indent=2))
     elif action=="takeover":
         seat = "all" if args.player=="all" else int(args.player)
-        takeover(game,args.case,seat,args.at,args.record,args.size,args.duration,args.audio,hashes=args.hashes)
+        require(args.record or args.capture,"Choose --capture DIR or --record FILE")
+        with window_files(game,args,args.case) as (log,hashes):
+            takeover(game,args.case,seat,args.at,log,args.size,args.duration,args.audio,hashes=hashes)
     elif action=="review-takes":
         print(json.dumps(review(game,None,args.case,args.out.absolute(),args.at,args.radius,args.size,
                                 other_case=args.other_case),indent=2))
@@ -674,8 +680,8 @@ def execute(args):
                 common += ["--for",str(args.duration)]
             if not args.fresh:
                 common += ["--progress",path/".auteur/progress.save"]
-            common += record_args(args.record,args.hashes)
-            game.run("play",common+["--keys","play.keys"])
+            with window_files(game,args) as (log,hashes):
+                game.run("play",common+record_args(log,hashes)+["--keys","play.keys"])
         else:
             spec = game.cases[args.case or next(iter(game.cases))]
             stage = spec.get("stage")
