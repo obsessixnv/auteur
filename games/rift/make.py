@@ -7,6 +7,7 @@ import sys
 from random import Random
 
 import displays
+import districts
 import foundry
 import score
 import ship
@@ -22,7 +23,7 @@ DISTANCE = 1080
 PICKUP = 656
 DEADLINE = 75*60
 INITIAL = dict(x=0,y=4.5,vx=0,vy=0,speed=0,range=0,elapsed=0,after=0,boost=0,heat=0,
-               locked=0,hull=3,stun=0,crew=0,end=0)
+               locked=0,hull=3,broken=0,stun=0,crew=0,end=0)
 COURSE = [
     (72,0,0,0),(129,0,3.2,1),(182,-5,0,0),(182,5,0,0),
     (234,0,4.85,1),(234,0,7,1),(272,0,0,1),(272,0,2.1,1),(320,0,0,0),(320,5,0,0),
@@ -72,7 +73,10 @@ pad_north retry
 """)
     (root/'game.levels').write_text('levels 1\nlevel scene scene.world\nexit scene reset scene\nlevels.complete\n')
     lines = ['world.gravity 0 0 0','90.view 54','90.position 0 1.98 1.65','90.target 0 1.88 .65']
-    for k,v in dict(INITIAL,reset=0).items():
+    lines.extend(['world.reflections on','world.skylight .43','world.particles soft',
+                  'world.sun .2 .29 -1 1 .56 .26 5550',
+                  'world.ambient .61 .82 1 270','world.fog .68 .36 .235 .029'])
+    for k,v in dict(INITIAL,reset=0,fractures=0,strike=0,strike_x=0,strike_y=0).items():
         lines.append(f'value.{k} {v}')
     score.build(root/'sounds')
     for wav in sorted((root/'sounds').glob('*.wav')):
@@ -88,12 +92,33 @@ pad_north retry
     foundry.build(art)
     terrain.build(art)
     terrain.airlock(art)
+    districts.build(art)
     art.palette()
     def place(i,model,x,y,d):
         lines.extend([f'{i}.body static',f'{i}.shape ball .02',
                       f'{i}.position {x*SCALE:.6f} {y*SCALE:.6f} {-d*SCALE:.6f}',
                       f'{i}.model models/{model}.gltf'])
+        if 500<=i<700 or model=='front':
+            lines.append(f'{i}.unlit on')
+        if model=='inlet':
+            lines.append(f'{i}.flow 0 -.034')
+        if model in ('pier','stack','gallery','truss','bulkhead','bay','column','panel','rib','cooler','vent'):
+            lines.append(f'{i}.emission 5.2 2.4 1.2 mask')
+        if model=='kestrel':
+            lines.append(f'{i}.emission 1 2.5 3 mask')
+        if model in ('idle','burn'):
+            power=540 if model=='burn' else 145
+            lines.extend([f'{i}.emission .24 1.65 4.7',f'{i}.light .16 .62 1 {power} 1.8'])
+        if model=='cinder':
+            lines.append(f'{i}.emission 12 4 1')
+        if model=='collar':
+            lines.extend([f'{i}.emission .04 .95 1.6',f'{i}.light .12 .93 1 3600 3'])
+        if model=='gallery':
+            lines.append(f'{i}.light 1 .42 .16 13800 4')
+        if model=='vent':
+            lines.append(f'{i}.light 1 .19 .025 16200 3.8')
     displays.build(art,place)
+    districts.populate(place)
     place(1,'kestrel',0,INITIAL['y'],0)
     place(2,'front',0,19,98)
     for i in range(4):
@@ -103,10 +128,14 @@ pad_north retry
     rng = Random(87)
     for i,d in enumerate(range(-30,DISTANCE+130,48)):
         base = 200+10*i
-        for j,name in enumerate(['inlet','west','east']):
+        low=1 if i<7 or 10<=i<=14 else 2
+        for j,name in enumerate(['inlet','west'+str(low if i%3 else 0),
+                                 'east'+str(low if i%3!=1 else 0)]):
             place(base+j,name,0,0,d)
         for j,side in enumerate([-1,1]):
-            place(base+3+j,'stack',side*rng.uniform(11.9,14),rng.uniform(-9,0),d+rng.uniform(7,33))
+            x,y,z=side*rng.uniform(11.9,14),rng.uniform(-9,0),d+rng.uniform(7,33)
+            if i<2 or i%4!=j:
+                place(base+3+j,'stack',x,y,z)
             if i%4==0 or i%3==j:
                 place(base+5+j,'pier',side*10,-rng.uniform(0,6),d+37)
         if i%3==0 and not 260<d<430:
@@ -119,8 +148,10 @@ pad_north retry
         place(720+i,'lines',0,0,d)
     for i in range(52):
         place(750+i,'cinder',0,-12,0)
+    for i,part in enumerate(['bay']*5+['column']*5+['panel']*7):
+        place(850+i,part,0,-12,0)
     (root/'scene.world').write_text('\n'.join(lines)+'\nworld.complete\n')
-    (root/'rules/main.ts').write_text(dynamics()+(HERE/'main.ts').read_text())
+    (root/'rules/main.ts').write_text(dynamics()+(HERE/'main.ts').read_text()+(HERE/'collapse.ts').read_text())
     manifest=json.loads((root/'auteur.json').read_text())
     manifest['title']='Rift Courier'
     (root/'takes/smoke.log').unlink()
@@ -129,7 +160,7 @@ pad_north retry
         ticks,result=path.read_text().splitlines()[0].split()[1:]
         shutil.copy(path,root/'takes')
         manifest['cases'][path.stem]=dict(inputs='takes/'+path.name,ticks=int(ticks),expect=result,
-            measure=['elapsed','crew','hull','end','heat','range'])
+            measure=['elapsed','crew','hull','end','heat','range','fractures'])
     manifest['cases']['retry']['require']=['exit scene reset scene']
     manifest['cases']['held']['require']=['exit scene reset scene']
     if (HERE/'PLAY.md').is_file():

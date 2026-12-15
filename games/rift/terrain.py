@@ -7,19 +7,23 @@ def quad(m, points, uv, normal=None):
     m.face(points, uv=uv, normals=[normal]*4 if normal else None)
 
 
-def cliffs(art, side):
-    rng = Random(107 + side)
+def cliffs(art, side,variant):
+    rng = Random(107 + side+variant*33)
     mesh = art.Mesh('basalt')
     # Join at a repeating coastline, leave the inner 20 m clear for the pilot.
     for i in range(65):
         z = -i*.75
         col = []
         relief = 1.45*sin(i*tau/32+side) + 1.1*sin(i*tau/16-side) + rng.uniform(-.75, .75)
+        # A low shoreline opens out under the cooling towers. The spillway
+        # has tall side walls. Both profiles meet at the same seam.
+        shift=sin(i*tau/128)**2
+        rise=(-8 if variant==1 else 12 if variant==2 else 0)*shift
         for j in range(13):
             h = j/12
             edge = i in (0, 64)
             x = 14 + 1.8*sin(i*tau/32) + h*(4 + sin(i*tau/8))
-            y = -1 + h*(13 + 1.9*relief)
+            y = -1 + h*(max(3,13 + 1.75*relief + rise))
             if edge:
                 y = -1 + h*13
             else:
@@ -40,7 +44,7 @@ def cliffs(art, side):
                     face = [points[t] for t in idx]
                     mesh.face(face, uv=[uv[t] for t in idx])
         last = col
-    mesh.export('east' if side == 1 else 'west', 'Eroded basalt column walls above the intake')
+    mesh.export(('east' if side == 1 else 'west')+str(variant), 'Eroded basalt column walls above the intake')
 
 
 def tide(art):
@@ -49,22 +53,20 @@ def tide(art):
     normals = []
     for j in range(512):
         row, normal = bytearray(), bytearray()
-        shift = rng.gauss(0, .56)
         for i in range(256):
             x = (i-128)*.16
             wave = sin(4*x + .37*j) + sin(1.7*x-.19*j)
-            fire = max(0, 1 - abs(x-1.6-shift*1.35+wave)/(3+rng.random()*2))
-            fire *= max(0, min(1, shift+.32+.17*wave+rng.random()*.32))
-            s = int(13 + rng.random()*11 + 4*wave)
-            row.extend((int(s+214*fire),int(s+9+77*fire),int(s+12+14*fire)))
-            normal.extend((128+int(5*wave),128+int(25*sin(j*.99+wave*1.3)+rng.uniform(-13,13)),235))
+            s = int(14 + rng.random()*6 + 3*wave)
+            row.extend((s,s+10,s+15))
+            normal.extend((128+int(4*wave),128+int(6*sin(j*.99+wave*1.3)+rng.uniform(-5,5)),254))
         rows.append(row)
         normals.append(normal)
     art.png('brine',256,512,rows)
     art.png('ripples',256,512,normals)
+    art.png('oil',2,2,[bytes((0,34,113))*2]*2)
     m = art.Mesh('brine')
     quad(m,[(-20,0,0),(20,0,0),(20,0,-48),(-20,0,-48)],[(0,1),(1,1),(1,0),(0,0)])
-    m.export('inlet','Oil streaks in the cooling water',normal_map='ripples',finish_map='matte')
+    m.export('inlet','Oil streaks in the cooling water',normal_map='ripples',finish_map='oil')
 
 
 def hardware(art):
@@ -99,7 +101,8 @@ def hardware(art):
 
 def build(art):
     for side in (-1,1):
-        cliffs(art,side)
+        for variant in range(3):
+            cliffs(art,side,variant)
     tide(art)
     hardware(art)
     gallery(art)

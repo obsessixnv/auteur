@@ -106,7 +106,7 @@ def paint(art):
                     tint, rim, wear = print_plate(name, x, y, base, rng, damage[name][y][x])
                     colour.extend(max(0, min(255, round(v))) for v in tint)
                     normal.extend((128+rim*((x>90)-(x<6)), 128+rim*((y<6)-(y>90)), 255))
-                    finish.extend((0, max(0, min(255, roughness+wear)), metal))
+                    finish.extend((255 if name in ('ice','amber','cyan','blue','signal') else 0, max(0, min(255, roughness+wear)), metal))
             for rows, line in zip(lists, (colour, normal, finish)):
                 rows.append(line)
     for name, rows in zip(('plate', 'normal', 'finish'), lists):
@@ -132,11 +132,7 @@ class Kestrel:
         if self.side < 0:
             points = [(-x, y, z) for x, y, z in reversed(points)]
             uv.reverse()
-        # A continuous bright ceramic diffuser covers the hot core. The
-        # fixture material has no emission, so keep its normal facing skylight.
-        if name == 'ice' and min(p[2] for p in points) > .94:
-            self.mesh.face(points, uv=uv, normals=[self.art.unit((.25,.78,1))]*len(points))
-        elif len(points) == 4:
+        if len(points) == 4:
             # Even mildly twisted panels on a tapered wing need their own normals.
             self.mesh.face(points[:3], uv=uv[:3])
             self.mesh.face([points[i] for i in (0, 2, 3)], uv=[uv[i] for i in (0, 2, 3)])

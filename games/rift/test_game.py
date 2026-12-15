@@ -28,6 +28,8 @@ class Courier(unittest.TestCase):
             ]:
                 peaks = results[name]["peaks"]
                 self.assertEqual((peaks["end"],peaks["crew"]),(end,crew),name)
+            for name,count in [("pumps",0),("medic",1),("wreck",3)]:
+                self.assertEqual(results[name]["peaks"]["fractures"],count,name)
             self.assertEqual(results["retry"]["score"],results["pumps"]["score"])
             self.assertGreater(results["pumps"]["score"],results["medic"]["score"])
             self.assertEqual(results["held"]["events"],["exit scene reset scene tick 61 local 0"])

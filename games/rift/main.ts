@@ -40,7 +40,8 @@ function chase(w:World,f:Flight) {
   // Retract passed obstacles before they can mask the chase camera.
   let id=100
   for(const [d,x,h,kind] of course()) {
-    if(f.range>d+(kind===2 ? .3 : f.stun ? -1.9 : 1.75) && f.range<d+3)
+    if(id===99+f.broken) {id++;continue}
+    if(f.range>d+(kind===2 ? .3 : 1.75) && f.range<d+3)
       w.body(id)!.place(x*unit(),-10,-d*unit())
     if(kind===1 && d>700 && d-f.range>0 && d-f.range<110) {
       // The released suspension drops the beam to its collision height
@@ -55,6 +56,16 @@ function chase(w:World,f:Flight) {
     id++
   }
   if(win) w.body(821)!.place(0,unit()*(12-win*11),-unit()*(distance()-10))
+  // Only nearby vents release visible spray. Vary their phase along the cut.
+  for(let i=0;i<15;i++) {
+    if((t+i*7)%21!==0) continue
+    const p=w.body(940+i)!.position
+    const ahead=-p.z/unit()-f.range
+    if(ahead>0 && ahead<54) {
+      w.effect("dust",p,{x:-Math.sign(p.x)*.18,y:1,z:.08})
+      if((t+i*7)%63===0) w.effect("sparks",p,{x:0,y:1,z:.14})
+    }
+  }
   for(let i=0;i<52;i++) {
     const z=(i*17.112-t*.073-f.range)%36
     const x=10*Math.sin(i*53.21)+Math.sin(t*.013+i)
@@ -98,6 +109,7 @@ rule("flight",w=>{
   // An Auteur campaign result is final. Let the pilot retry until debrief.
   if(s.end && p.pressed("launch") && !w.outcome)
     w.report(f.end===1 ? "won":"lost",f.end===1 ? timeLeft(f)+f.hull*500 : 0)
+  wreckage(w,s,f)
   const eye=chase(w,f)
   display(w,s,f,eye)
 })

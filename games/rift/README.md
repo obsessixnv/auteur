@@ -23,7 +23,7 @@ Press Enter to launch. Steer with WASD, hold Space for short bursts and press X 
 python3 -B games/rift/test_game.py
 ./auteur batch projects/rift --jobs 3
 ./auteur release projects/rift dist/rift-build --guide games/rift/PLAY.md --size 1920x1080 --jobs 3
-./auteur reel projects/rift games/rift/film.json dist/rift-film --size 1280x720 --controls
+./auteur reel projects/rift games/rift/trailer.json dist/rift-film --size 1280x720 --controls
 python3 -B games/rift/latency.py projects/rift > dist/rift-steering.json
 node games/rift/browser.mjs projects/rift dist/rift-webgl.html
 ```
@@ -40,20 +40,19 @@ The steering experiment shifts every directional press and release by a fixed in
 
 ### Rendering sample
 
-The level places 373 bodies and 51 distinct meshes. Instancing expands 62,370 source triangles to 1,685,976 across the course before culling. The ship uses 9,654. The cockpit instruments count toward these totals.
+The revised course places 415 bodies and 61 meshes. Instances expand 78,354 source triangles to 1,591,048 across the course before culling. The ship uses 9,654. Pylons and pipe crossings separate into prebuilt pieces on impact. The wreck recording breaks three obstacles, the medic breaks one and the pump route breaks none. The fragment trajectories are scripted.
 
-| RTX 3060, Vulkan | Mean render time | 95th percentile |
+| RTX 3060, Vulkan | Original mean / p95 | New mean / p95 |
 | --- | ---: | ---: |
-| 1920 × 1080 | 9.38 ms | 9.73 ms |
-| 2560 × 1440 | 11.40 ms | 11.56 ms |
-| 3840 × 2160 | 19.68 ms | 21.82 ms |
+| 1920 × 1080 | 9.38 / 9.73 ms | 11.85 / 12.71 ms |
+| 2560 × 1440 | 11.40 / 11.56 ms | 15.83 / 17.39 ms |
 
-Auteur sampled 240 offscreen PBR frames evenly over 4,401 ticks on the pump route before the held-R fix. The render budget for 60 Hz is 16.67 ms. 4K exceeded that budget. Simulation ran separately at 1,677–1,922 median ticks/s across the three profiles. These figures exclude display presentation and do not guarantee live frame rates. All recordings were scripted. First-time human play and other GPUs remain untested.
+Each profile sampled 240 offscreen PBR draws over 4,401 ticks on the pump route. The revised 1440p p95 exceeds the 16.67 ms budget for 60 Hz. Both new profiles reproduced the same simulation hash, with median rates of 1,757–1,779 ticks/s measured separately. Display presentation and input latency are outside these timings. First-time human play and other GPUs remain untested.
 
-The 27-second clip contains cuts from the 73-second continuous pump flight. It was captured before the held-R change. The full pump replay state digest and six sampled PNGs matched the final build.
+The 25-second clip cuts between the pump and wreck recordings. Use `film.json` for the continuous pump flight.
 
 ## Edit the game
 
 The generated project is self-contained. To change it directly edit `rules/main.ts` and `scene.world`. For a repeatable rebuild edit the files here and generate a new directory. The generator starts with the empty template. `make.py` supplies the route and world placement. `flight.ts` defines motion, heat, contact, rescue and the deadline. `main.ts` controls the camera, falling trusses, cockpit, audio and campaign exits.
 
-The two generated still textures are the distant cloud front and the basalt surface. All nearby structures and the ship are meshes. The turbine sound, score and cues are synthesized locally. Radio messages are captions with effects. The cockpit uses an opaque atlas on camera-relative geometry, so its brightness changes in shadow. The optional lettering rebuild in `displays.py` used the local SVG renderer and Liberation fonts. The checked-in sheet keeps this tool out of the build.
+The two generated still textures are the distant cloud front and the basalt surface. All nearby structures and the ship are meshes. The turbine sound, score and cues are synthesized locally. Radio messages are captions with effects. The cockpit uses an opaque atlas on camera-relative geometry, with unlit lettering. The [lighting settings](../../docs/decisions/0140-lighting.md) control the haze, lamps, glowing engine nozzles, reflections and moving water. The screen trace can lose the reflection of a structure once it leaves the camera view. The optional lettering rebuild in `displays.py` used the local SVG renderer and Liberation fonts. The checked-in sheet keeps this tool out of the build.

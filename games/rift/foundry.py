@@ -85,7 +85,7 @@ def plate_maps(art):
                 colour.extend(max(0, min(255, int(c*fade+grain))) for c in rgb)
                 scale = 127.5/(dx*dx + dy*dy + 127*127)**.5
                 normals.extend(round(127.5+scale*c) for c in (dx, dy, 127))
-                finish.extend((0, rough, metal))
+                finish.extend((255 if tile in (LAMP, RED) else 0, rough, metal))
     for name, sheet in zip(('foundry', 'scale', 'slag'), sheets):
         art.png(name, size*4, size*3, sheet)
 
@@ -301,24 +301,24 @@ def refinery(art):
     m.export('stack', 'Distillation battery with corroded walking galleries, pressure drums and oil lines')
 
 
-def crossing(art):
+def crossing(art, bays=10):
     m = Fabricator(art)
-    for i in range(11):
-        x = -15+i*3
+    for i in range(bays+1):
+        x = (i-bays/2)*3
         a, b = .14, 1.57
         m.bar((x, a, -.84), (x, a, .84), .23, TAR)
         m.bar((x, b, -.84), (x, b, .84), .18, IRON)
-        if i < 10:
+        if i < bays:
             m.bar((x, a, -.84), (x+3, a, .84), .13)
         for z in (-.84, .84):
             m.bar((x, a, z), (x, b, z), .174, RUST)
-            if i < 10:
+            if i < bays:
                 m.bar((x, a, z), (x+3, a, z), .28, IRON, .235)
                 m.bar((x, b, z), (x+3, b, z), .16, ZINC, .195)
                 m.bar((x, a, z), (x+1.5, b, z), .16, PIPE, .12)
                 m.bar((x+1.5, b, z), (x+3, a, z), .16, PIPE, .12)
                 m.bar((x+1.5, b, z), (x+1.5, a, z), .08, IRON)
-            if 0 < i < 10:
+            if 0 < i < bays:
                 # Clamped gussets at each truss node and zinc bolt heads.
                 for anchor, rise in ((a, .37), (b, -.37)):
                     p = (x, anchor, z)
@@ -329,7 +329,7 @@ def crossing(art):
                 p = (x, 1.77, z)
                 m.bar((x, b, z), p, .26, TAR)
                 beacon(m, p)
-            if i < 10 and i % 3 == 0:
+            if i < bays and i % 3 == 0:
                 # Broad panels identify the obstacle from a distance.
                 p = (x, a, z*1.215)
                 m.bar((x, a, z), p, .14)
@@ -340,7 +340,7 @@ def crossing(art):
                     m.bar((end, b, z), (end, b, p[2]), .083, RUST)
                     m.bar((end, b, p[2]), (end+offset*1.5, b, p[2]), .1, IRON, .17)
                     m.bar((end, a, p[2]), (end+offset*1.5, a, p[2]), .09, IRON, .167)
-            if i < 10 and i % 3 == 1:
+            if i+2 <= bays and i % 3 == 1:
                 # Flexible conduits in the gaps.
                 for k, tile in enumerate((TAR, PIPE)):
                     def cable(j):
@@ -348,14 +348,14 @@ def crossing(art):
                         return (x+6*f, b-(.61+k*.2)*4*f*(1-f), z*(1.2+.08*k))
                     m.line([(x, b, z), *(cable(j) for j in range(7)), (x+6, b, z)], .033-.009*k, tile, 5)
     for z, h, r, tile in ((-.41, .58, .24, RUST), (.18, .5, .15, TAR), (.49, .85, .115, PAINT)):
-        for i in range(10):
-            x = -15+i*3
+        for i in range(bays):
+            x = (i-bays/2)*3
             p = (x, h, z)
             q = (x+.18, h, z)
             m.pipe(p, q, r*1.24, IRON, 12)
             m.pipe(q, (x+3, h, z), r, tile, 12)
             m.bar((x, .14, .84), p, .08, PIPE)
-    m.export('truss', 'Ten-bay gas main crossing with steel Warren trusses and ochre clearance boards')
+    m.export('truss' if bays==10 else 'bay', 'Gas main crossing with steel Warren trusses and ochre clearance boards')
 
 
 def support(art):
@@ -443,3 +443,25 @@ def build(art):
     refinery(art)
     crossing(art)
     support(art)
+    crossing(art,2)
+    fragments(art)
+
+
+def fragments(art):
+    m=Fabricator(art)
+    m.bar((0,0,0),(0,1.9,0),1.97,DUCT)
+    for y in (0,1.9):
+        for s in (-1,1):
+            m.bar((0,y,0),(0,y,s*1.21),.16,TAR)
+            for x in (-1.21,1.21):
+                p=(x,y,s*1.21)
+                m.bar((0,y,s*1.21),p,.17,RUST)
+                if y==0:
+                    m.bar(p,(x,1.9,s*1.21),.31,RUST)
+                    m.bar(p,(-x,1.9,s*1.21),.128,ZINC)
+                    m.pipe(p,(x,.48,s*1.21),.22,IRON)
+    m.export('column','Separated steel pylon jacket')
+    m=Fabricator(art)
+    m.bar((-.47,0,0),(.47,0,0),.38,STRIPES,.09)
+    m.bar((.47,0,0),(.55,.16,0),.31,IRON,.08)
+    m.export('panel','Torn clearance marker')

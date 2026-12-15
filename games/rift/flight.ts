@@ -22,7 +22,9 @@ function step(s:Flight, cmd:Command) {
   if(Math.abs(f.x)===7.42) f.vx=0
   if(f.y===1.15 || f.y===8.35) f.vy=0
   f.range += f.speed/60
+  let index=0
   for(const [d,x,y,kind] of course()) {
+    index++
     // At most .384 m travel per step. Sweep through the whole depth of a solid.
     if(kind===2) {
       if(s.range<d && f.range>=d && ((f.x-x)/2.55)**2+((f.y-y)/2)**2<=1)
@@ -30,6 +32,7 @@ function step(s:Flight, cmd:Command) {
       if(!s.crew && f.crew===2 && x>0) f.hull=Math.min(3,f.hull+1)
     } else if(!f.stun && f.range>=d-1.9 && s.range<=d+1.9 &&
        (kind===0 ? Math.abs(f.x-x)<2.57 : f.y>y-.35 && f.y<y+2.55)) {
+      f.broken=index
       f.hull--
       f.stun=65
       f.speed=5

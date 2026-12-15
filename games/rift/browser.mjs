@@ -8,7 +8,7 @@ const assets={}, textures={}, locations={}, scenery=[]
 for (const line of read("scene.world").toString().split("\n")){
   const [key,...v]=line.split(" "), [id,kind]=key.split(".")
   if(kind==="position") locations[id]=v.map(Number)
-  if(kind!=="model" || (id>=500 && id<700) || (id>=750 && id<820)) continue
+  if(kind!=="model" || (id>=500 && id<700) || (id>=750 && id<820) || (id>=850 && id<867)) continue
   const path=v[0],name=path.slice(7,-5)
   if(!assets[name]) {
     const mesh=JSON.parse(read(path)),tex=mesh.images[0].uri
