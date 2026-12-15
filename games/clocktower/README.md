@@ -198,3 +198,14 @@ cd ../rescue
 ```
 
 Open `../dock-review/index.html`. Jump to the input change, then step forward to picture 3,448 to see the first changed movement.
+
+## Cut a Night Service trailer
+
+From the repository root, render the [five-shot edit](night-trailer.json) using a Night Service project. It follows a single `hoist` recording through the opening, the carry, the counterweight, a gust and the final climb. All six calls and the two replies from the summit play in sequence.
+
+```sh
+./auteur reel projects/night-service games/clocktower/night-trailer.json ../night-cut --size 1280x720 --dry-run
+./auteur reel projects/night-service games/clocktower/night-trailer.json ../night-cut --size 1280x720
+```
+
+Open `../night-cut/index.html`. Jump to the gust in shot four and copy the command to trace that picture in the project. The full edit is 2,100 pictures at 60 Hz. The uncut recording includes the yard approach and the entire crossing.

@@ -701,3 +701,7 @@ Six scripted delays of 0–30 ticks after the displayed two seconds reached the 
 ### Five misses on the second call
 
 Every tower penalty across the 358 and 457 playtests was an Enter press one to six ticks early on the second call. The [WAIT and GO cues](../decisions/0123-coop-steering.md#keep-early-strikes-understandable) preserved the original gameplay, scores and sound cues over 18,538 recorded pictures. The revised text explained all five errors at the player's next observation. Changing only the timing and redundant retries recovered 360 and 460 with two and three lamps respectively. The native cue test passed. A fresh keyboard agent took over both seats at 6,619 and completed all six calls without an error, finishing with 460 in 28 observations. The player could wait a single tick to inspect the next picture.
+
+### Review the five shots
+
+The [35-second trailer](../../games/clocktower/README.md#cut-a-night-service-trailer) rendered in ten chunks at 720p60 from the revised dock and lean build (`da5905a5607a`). All 2,100 frame references matched the intended shot ranges. The five individual PCM hashes and the full edited soundtrack matched the cut assembled from the original stereo master. The film predates the new bell cue. An offline browser test opened the five shots, four separate keyboard playtests, the paired approach review and chapter controls. This does not constitute a director review.
