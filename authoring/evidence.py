@@ -1,4 +1,5 @@
 """Small reports over deterministic replays, with no rendering or model calls."""
+from collections import deque
 from pathlib import Path
 import re
 import subprocess
@@ -62,7 +63,7 @@ def frames(stream, timeline, start=0):
         yield d
 
 
-def replay(game, key, work, details=False, *, inputs=None, mix=None, layout=False):
+def replay(game, key, work, details=False, *, inputs=None, mix=None, layout=False, history=None):
     spec = game.cases[key]
     ticks = spec["ticks"]
     details = details or key in game.required
@@ -89,7 +90,7 @@ def replay(game, key, work, details=False, *, inputs=None, mix=None, layout=Fals
         if layout and re.fullmatch(r"eng: (?:unknown option --details|use --details [a-z, ]+ with --trace)",
                                    exc_message := e.stderr.strip()) and "layout" not in exc_message:
             # Replay in the caller's original mode on engines without control rectangles.
-            return replay(game,key,work,details,inputs=inputs,mix=mix)
+            return replay(game,key,work,details,inputs=inputs,mix=mix,history=history)
         if not details or layout:
             raise
         if mode=="story" and e.stderr.strip() in ("eng: use --details full or interface with --trace",
@@ -104,10 +105,22 @@ def replay(game, key, work, details=False, *, inputs=None, mix=None, layout=Fals
     states = [line.split()[1] for line in hashes.read_text().splitlines()]
     require(len(states)==ticks+1, "Incomplete replay")
     emitted = []
+    if history is not None:
+        changes=deque(maxlen=8)
+        total=0
+        first=last=None
     with trace.open() as f:
         peak = {}
         for row in frames(f,timeline_cues(game,spec)):
             fields = row["values"]
+            if history is not None:
+                value=fields.get(history)
+                if row["tick"]==0:
+                    first=value
+                elif last!=value:
+                    total+=1
+                    changes.append(dict(picture=row["tick"],before=last,after=value))
+                last=value
             for sound in row["sounds"]:
                 emitted.append(dict(picture=row["tick"], cue=sound["name"], params=sound["params"],
                                     decision_tick=sound["decision_tick"]))
@@ -123,6 +136,8 @@ def replay(game, key, work, details=False, *, inputs=None, mix=None, layout=Fals
     result = dict(case=key, passed=verdict==expect and not missing, result=verdict,
                   score=int(terminal[1]) if terminal else None, missing=missing,
                   ticks=ticks, hash=states[-1], events=events(log), peaks=peak)
+    if history is not None:
+        result["history"]=dict(initial=first,final=last,changes=list(changes),total=total,truncated=total>len(changes))
     if key in game.required:
         from .toolkit import required_checks
         with trace.open() as stream:
@@ -191,20 +206,20 @@ def compare(game, baseline, key):
                     input_sha256=files[spec["inputs"]])
 
 
-def pair(old, candidate, key, *, observe=None, inputs=None, other_case=None):
+def pair(old, candidate, key, *, observe=None, inputs=None, other_case=None, history=None):
     spec = candidate.cases[other_case or key]
     if other_case is not None:
         require(inputs is None and spec["ticks"]==old.cases[key]["ticks"] and
                 spec.get("stage")==old.cases[key].get("stage"),"Use equal-length takes from the same start")
     with tempfile.TemporaryDirectory() as temp:
         tmp = Path(temp)
-        a, ha, ca = replay(old, key, tmp, details=observe is not None, layout=True, inputs=inputs)
+        a, ha, ca = replay(old, key, tmp, details=observe is not None, layout=True, inputs=inputs, history=history)
         # Keep each side's trace long enough to show the first changed values.
         (tmp/"trace").rename(tmp/"before")
         if inputs is not None:
             earlier_states = digest(tmp/"states")
         (tmp/"states").unlink()
-        b, hb, cb = replay(candidate, other_case or key, tmp, details=observe is not None, layout=True, inputs=inputs)
+        b, hb, cb = replay(candidate, other_case or key, tmp, details=observe is not None, layout=True, inputs=inputs, history=history)
         changed = [i for i,(l,r) in enumerate(zip(ha,hb,strict=True)) if l!=r]
         delta = {}
         preceding = None

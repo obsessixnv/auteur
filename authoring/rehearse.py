@@ -107,9 +107,9 @@ def check_summary(previous, candidate, key, paths=None):
     return dict(check=key,case=case,verdict="error",error=error)
 
 
-def checked_batch(candidate, cases, jobs, tools):
+def checked_batch(candidate, cases, jobs, tools, history=None):
     """Observe checks on the batch's verified copies. Keep no traces across proposals."""
-    if not tools:
+    if not tools and history is None:
         return trials.batch(candidate,cases,jobs,baseline="base")
     catalog = toolkit.catalog(candidate)
     by_case = {}
@@ -119,16 +119,16 @@ def checked_batch(candidate, cases, jobs, tools):
 
     def compare(before,after,case):
         if case not in by_case:
-            return evidence.pair(before,after,case)
+            return evidence.pair(before,after,case,history=history)
         def observe(left,right):
             paths = {before:(index(before),left),after:(index(after),right)}
             return [check_summary(before,after,key,paths) for key in by_case[case]]
         try:
-            return evidence.pair(before,after,case,observe=observe)
+            return evidence.pair(before,after,case,observe=observe,history=history)
         except (OSError,ValueError,KeyError,subprocess.SubprocessError):
             # A failed detailed trace must not fail the ordinary comparison.
             # Unobserved tools, including checks on unselected cases, run separately.
-            return evidence.pair(before,after,case)
+            return evidence.pair(before,after,case,history=history)
 
     return trials._batch(candidate,cases,jobs,"base",compare)
 
@@ -141,7 +141,7 @@ def validated_edits(proposal, files):
     return proposal["edits"]
 
 
-def rehearse(game, proposal, cases="*", checks=None, jobs=2, out=None):
+def rehearse(game, proposal, cases="*", checks=None, jobs=2, out=None, history=None):
     engine = digest(game.engine)
     files = inventory(game.root)
     edits = validated_edits(proposal,files)
@@ -151,7 +151,10 @@ def rehearse(game, proposal, cases="*", checks=None, jobs=2, out=None):
     tools = [] if checks is None else [k.strip() for k in checks.split(",")]
     require(len(tools)<=8 and len(set(tools))==len(tools) and set(tools)<=toolkit.catalog(game).keys(),
             "Choose up to eight distinct checks from tools, e.g. tides.warning")
-    trials.select(game,cases)
+    if history is not None:
+        require(isinstance(history,str) and 0<len(history)<=128 and not any(c.isspace() for c in history),
+                "Use one value name for --history")
+    selected=trials.select(game,cases)
     with tempfile.TemporaryDirectory() as temp:
         path = Path(temp)/"candidate"
         copy_source(game.root,path)
@@ -160,14 +163,27 @@ def rehearse(game, proposal, cases="*", checks=None, jobs=2, out=None):
         save(candidate,"base")
         replace(candidate,edits)
         candidate = Project(path)
-        batch = checked_batch(candidate,cases,jobs,tools)
+        batch = checked_batch(candidate,cases,jobs,tools,history)
         original, _ = version(path,"base")
         routes = [case_summary(row) for row in batch["reports"]]
         reports = {r["check"]:r for row in batch["reports"] for r in row.get("observations",[])}
         tests = [reports[k] if k in reports else check_summary(original,candidate,k) for k in tools]
         failures = [r.get("check",r["case"]) for r in routes+tests if r["verdict"] not in ("stable","repaired")]
         result = dict(passed=not failures, failed=failures, engine=engine, source=batch["previous"],
-                      untested=batch["untested"],candidate=batch["source"], changed_files=batch["changed_files"], cases=routes, checks=tests)
+                      untested=batch["untested"],candidate=batch["source"], changed_files=batch["changed_files"])
+        if history is not None:
+            results=[]
+            for row in batch["reports"]:
+                if "error" in row:
+                    results.append(dict(case=row["case"],error=row["error"]))
+                else:
+                    results.append(dict(case=row["case"],before=row["before"]["history"],after=row["after"]["history"]))
+            result["history"]=dict(key=history,cases=results,
+                scope="Before is the current project. After is the proposal. Latest eight changes per side. "
+                      "Null means absent. Pictures refer to each recording.")
+        omitted=[k for k in game.cases if k not in selected]
+        result["unselected_cases"]=dict(count=len(omitted),names=omitted[:64],truncated=len(omitted)>64)
+        result.update(cases=routes,checks=tests)
         if all(r.get("different_states")==0 and not r["presentation"] and r["before"]==r["after"]
                for r in routes) and all("before" in t and t["before"]==t["after"] for t in tests):
             result["next_test"] = dict(

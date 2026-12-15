@@ -1030,3 +1030,9 @@ Agents had repeatedly passed a bare rule path from the comparison to the source 
 The [reply command](../decisions/0133-gameplay-reels.md#cut-a-reply-from-retained-footage) cut two answers using the saved original of the capped game. For the default selection the lamp count reached four at reply frame 240, picture 8,625. For the earlier change it reached three at frame 180, picture 6,528. Both moments were absent from the source trailer. All 481 and 361 state hashes, PNG digests and uncompressed stereo blocks matched the retained master. The two exports ran concurrently in 23.43 and 22.87 seconds with no renderer. Offline Chromium at 390 and 1,440 px selected each exact frame and stepped back one.
 
 Three CLI tests passed in 12.87 seconds, including an altered state at picture 57 with a regenerated map digest, a wrong pin, an unchanged value, an existing destination, a change included in the edit and a saved version. Those small fixtures use synthetic images, native traces and native PCM.
+
+### Which paths did the repair cover?
+
+The fourth session incorrectly concluded that no recording combined a lost lamp with a replacement. A trace of `lantern-snag` confirmed a gust at 4,596 raised damage to one. The crew reached the berth with two lamps at 6,528 and earned a third at 8,699, then won 460 at 9,240.
+
+Replaying its exact proposal with [value history](../decisions/0118-trials.md#trace-a-value-during-rehearsal) and four jobs took 113.14 seconds. All previously reported fields matched, including the candidate digest. Only `lantern` changed its lamp history, adding the fourth at 8,625. Both sides of `lantern-snag` showed the recovery. Fifty of the 54 cases were outside this paired selection. Two history tests passed and the 15 existing rehearsal, challenge and reply cases passed. The history test with a tool on a selected recording used four native replays for two paired cases.

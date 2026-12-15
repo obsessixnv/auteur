@@ -127,8 +127,10 @@ TOOLS = {
               ("case",), ("baseline","control","max_gap","budget","start","end")),
     "rehearse": ("Test 1–8 unique literal replacements in enabled TypeScript or dialogue .strings on a copy. "
                  "Use the current source digest from source. Cases are comma-separated patterns, checks are optional "
-                 "extension check names like tides.warning,tides.shortcut. Presentation numbers are first changed pictures. Check first_sound_change even if the state and outcome are stable.",
-                 ("proposal",), ("cases","checks","jobs")),
+                 "extension check names like tides.warning,tides.shortcut. Use history with one value name to see "
+                 "its changes on each route before and after the proposal. Presentation numbers are first changed "
+                 "pictures. Check first_sound_change even if the state and outcome are stable.",
+                 ("proposal",), ("cases","checks","jobs","history")),
     "batch": ("Run up to 64 recorded cases. Select comma-separated patterns, optionally compare a baseline.",
               (), ("cases","baseline","jobs")),
     "trace": ("Find pictures by event such as sound:NAME, value:NAME, input:ACTION or contact:ID:ID (contact starts and ends). "

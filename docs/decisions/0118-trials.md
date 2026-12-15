@@ -83,3 +83,9 @@ Provisional. A local `challenge --out` can keep one selected trial in a new edit
 Provisional, chosen unattended. Two real attempts can differ in timing as well as action. Given one input tick, find the complete isolated digital press containing it. Replace it with another bound action for that player, using the existing choice search and input encoder. Read back both raw input streams from native simulation and require exact equality to the intended samples at every input tick. Compare simulation and presentation on the same game.
 
 Keep the alternate in an independent editable project on request. Preserve the parent case, its checks and expected outcome. Omit participant observations from the alternate. The alternate's cues and prompts come from replay. The original player did not see them. A simulated response with all later inputs frozen can establish consequences in this run. It cannot establish how a player would respond to the change.
+
+## Trace a value during rehearsal
+
+Provisional, chosen unattended. A fresh agent executed a recovery test but reported that the game had no such recording. Offer the same single value name used with a film note as a rehearsal option. Collect the initial and final values and last eight actual changes during the existing trace scan on each side. Missing values appear as null. Ignore unchanged writes and count transfers only if they change the observed value. Retain the timing and count of changes even if the outcome and final value stay the same.
+
+Keep the existing list of untested mandatory cases. Also report how many cases were outside the paired selection and list up to 64 names. An unselected route may still support a separately requested extension check.

@@ -447,9 +447,13 @@ Read the current symbol with `./game source KEY`. Copy the top-level `source` di
 ./game rehearse ../proposal.json --out ../rehearsal
 ```
 
-Project MCP accepts the same **object** in `proposal`, plus optional `cases`, `jobs` and `checks`. The client cannot request a file or output directory over MCP. Use 1–8 literal replacements of up to 4,096 characters each. Use exact, unique, non-overlapping text from the original enabled TypeScript or dialogue string bank. All edits use the same starting source. Re-read it after any other change.
+Project MCP accepts the same **object** in `proposal`, plus optional `cases`, `jobs`, `history` and `checks`. The client cannot request a file or output directory over MCP. Use 1–8 literal replacements of up to 4,096 characters each. Use exact, unique, non-overlapping text from the original enabled TypeScript or dialogue string bank. All edits use the same starting source. Re-read it after any other change.
 
 Every selected recording plays on both versions. Default to all cases or use patterns like `--cases 'east,st*'`. Select at most eight extension checks with names from `./game tools`. They run on their own declared cases. A verdict describes the test assertion. A stable case can have a different score, sound or state. Look at those fields before deciding whether a change is desirable. A previously failing recording remains visible.
+
+To see which routes exercise a change, track a game value. For example, run `./game rehearse ../proposal.json --cases lantern,lantern-snag --history lamps`. Look at `history.cases`. Each side shows the initial and final values and up to eight latest changes with their source pictures. A missing value is null. A request to set a value to its old value produces no transition. Here `before` refers to the current project and `after` to the proposed edit. Those roles matter if a proposal restores a rule from an earlier film.
+
+Read `unselected_cases` for the total and the first 64 cases outside the paired rehearsal. The older `untested` field lists the subset with required checks. A separately requested extension check may use a recording outside the selected pairs.
 
 Only the CLI can keep a candidate, using a new external folder. An assertion failure exits 1 but keeps the project. A replay error prevents export. In the new folder, use `./game compare base --case east` or `./game play --fresh`. The proposal and evidence are in `.auteur/proposal.json` and `.auteur/rehearsal.json`. No original saves are copied. The project still uses the normal local compiler and game runtime. Limit access to trusted clients.
 
