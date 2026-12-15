@@ -59,3 +59,7 @@ This uses the camera column of the ordinary replay. The simulation hash can stay
 ## Keep an explicit binary through replay
 
 Provisional. A caller constructing a Project with a trusted engine path expects its observations to come from that engine. Use its digest in the trace stamp, validate the baseline against it and keep the path on private source copies for traces, media and rule requests. Recheck the binary, files and trace before publishing a new cache entry. The CLI still selects the default through the environment. The project and snapshot can supply an expected digest only.
+
+## Find a moving static prop
+
+Provisional. A rule can place and turn a static model on each tick. The ordinary trace omits those poses. When the requested body is missing, count the affected pictures once and give a `moment` query for the current project. A baseline can be a different world, so skip the current-project shortcut there. Resolve the world file, measured pose and projected center from the detailed replay when requested. A point inside the frame can be occluded. Check the rendered picture for visibility.

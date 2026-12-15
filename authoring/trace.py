@@ -261,6 +261,15 @@ def trace(project, case, baseline=None, event=None, at=None, radius=0, values=""
         require(prev is not None and prev["tick"]==spec["ticks"], "Incomplete trace")
         require(len(selected)<=240, "Narrow the window or lower the limit to return at most 240 pictures")
         rows = list(captures(frames(stream,timeline),game,spec,selected,markers,wanted,body))
+        # Ordinary traces omit static poses even when a rule moves them.
+        missing = [row for row in rows if body is not None and row["body"] is None]
+        if missing:
+            focus = next((r for r in missing if r["match"]),missing[0])
+            hint = dict(body=body,missing=len(missing),picture=focus["picture"],stage=focus["level"],
+                        scope="A null pose can mean a static prop or an absent body. Trace omits static poses.")
+            if baseline is None:
+                hint["moment"] = dict(case=case,at=focus["picture"],query=str(body))
+            info["body_hint"] = hint
         if any("dialogue" in row for row in rows):
             from .story import panels
             locations = {}

@@ -75,11 +75,13 @@ def verified_samples(game,case,first,end,files,expected,cues,inputs=None):
 def moment(game,case,at,query="",limit=20):
     """Report source and observed positions for a stable ID, model or body kind."""
     from .scene import source
+    from .sightline import project
     require(1<=limit<=100,"Use limit 1–100")
     files=inventory(game.root)
     clip=window(game,case,at,0,files)
     row=clip["frames"][0]
-    lookup={o["id"]:o for o in source(game,clip["stage"])["objects"]}
+    world=source(game,clip["stage"])
+    lookup={o["id"]:o for o in world["objects"]}
     contacts={}
     for pair in row["contacts"]:
         a,b=pair.split(":")
@@ -94,7 +96,11 @@ def moment(game,case,at,query="",limit=20):
             continue
         results.append(dict(id=key,authored=obj or None,position=v[:3],quaternion=v[3:],touching=contacts.get(key,[])))
     results.sort(key=lambda o:(o["id"]!=query,int(o["id"])))
+    for body in results[:limit]:
+        uv=project(row["camera"],body["position"])
+        body["screen_center"]=uv if uv and all(0<=v<1 for v in uv) else None
     require(inventory(game.root)==files and digest(game.engine)==clip["stamp"]["engine"],
             "Source or engine changed during inspection")
     return dict(case=case,stage=clip["stage"],stamp=clip["stamp"],total=len(results),bodies=results[:limit],
+                file=world["file"],projection="16:9 center, normalized from top left. Null outside. No occlusion test.",
                 **{k:v for k,v in row.items() if k not in ("updates","contacts")})

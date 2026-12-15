@@ -857,3 +857,7 @@ All 11 local release tests passed. [Source verification](../decisions/0131-local
 ### A proposal with eight unchanged recordings
 
 A Claude author used 14 project tool calls to extend drafting to four points behind. It spotted the outdated player guide. A separate CLI rehearsal of its proposal confirmed eight unchanged recordings and four passing extension checks. [Challenge](../decisions/0118-trials.md#challenge-an-edit-with-another-player-choice) found exactly one difference in 30 substitutions on the photo finish. Running against the saved baseline and running directly from the proposal gave identical trial records. The proposal run took 24.212 seconds with three jobs. The replacement press at 244 changed 415 states beginning at 566. The scores were 99 and 97. The other neighboring choice at the same tick scored 93 on both sides. A separate native replay verified the timings. Nine rehearsal tests, two challenge tests and both sweep tests passed.
+
+### Inspect a direction cue
+
+The [missing pose hint](../decisions/0117-trace.md#find-a-moving-static-prop) led from a null sample to the measured hub arrow in Willow Mill. Body 27 starts below the stage. At 44 its center is at (0, 2.06, 0.81) and at 245 the orientation reverses. Picture 111 shows the hidden pose during braking. Six focused tests passed. A cached trace still issued zero native calls.
