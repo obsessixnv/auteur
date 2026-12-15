@@ -234,7 +234,8 @@ def reel_note(game, data, folder, *, context=False, request=None, history=None, 
                 scope="Compared lossless PNG and one 60 Hz block of stereo audio at the selected picture.",
                 media=dict(picture=at,page=pair["page"],image_changed=bool(pair["different_images"]),
                            sound_changed=pair["first_pcm_frame"] is not None,first_pcm_frame=pair["first_pcm_frame"]))
-    return dict(kind="reel",text=text.strip(),states_verified=True,**result)
+    from .note_location import orientation
+    return dict(kind="reel",text=text.strip(),where_to_look=orientation(result,shots),states_verified=True,**result)
 
 
 def pinned_controls(pin, left, right):

@@ -15,7 +15,8 @@ OPTIONS = {
 TOOL = dict(name="director_note",
             description="Read the selected reel comment, verify its source and replay the recorded picture. "
                         "Start with no arguments for text. A saved version selected at launch adds a comparison "
-                        "with the edited project. Any image or audio comes from the original shot.",
+                        "with the edited project. Use where_to_look for trailer frames and omitted source pictures. "
+                        "Use history for a value change. Any image or audio comes from the original shot.",
             inputSchema=dict(type="object",properties=OPTIONS,required=[],additionalProperties=False))
 
 

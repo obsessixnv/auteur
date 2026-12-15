@@ -1036,3 +1036,7 @@ Three CLI tests passed in 12.87 seconds, including an altered state at picture 5
 The fourth session incorrectly concluded that no recording combined a lost lamp with a replacement. A trace of `lantern-snag` confirmed a gust at 4,596 raised damage to one. The crew reached the berth with two lamps at 6,528 and earned a third at 8,699, then won 460 at 9,240.
 
 Replaying its exact proposal with [value history](../decisions/0118-trials.md#trace-a-value-during-rehearsal) and four jobs took 113.14 seconds. All previously reported fields matched, including the candidate digest. Only `lantern` changed its lamp history, adding the fourth at 8,625. Both sides of `lantern-snag` showed the recovery. Fifty of the 54 cases were outside this paired selection. Two history tests passed and the 15 existing rehearsal, challenge and reply cases passed. The history test with a tool on a selected recording used four native replays for two paired cases.
+
+### Film and source clocks
+
+The [viewing guide](../decisions/0133-gameplay-reels.md#locate-a-moment-in-the-film) places the lamp pin at 00:35.983 in the trailer. The handoff at 02:23.750 of the complete recording is omitted. The cut is between 1,840 and 1,841, entering shot six at 00:30.683. Twenty focused tests passed, including repeated frames and shots in reverse order.
