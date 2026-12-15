@@ -1,6 +1,6 @@
 # Editing this game with Auteur
 
-Start with PLAY.md and `./game inspect`. Use the project's own rules, assets and controls. Keep the native runtime outside this project. The available API is in engine.d.ts. There are no model or network calls in the game. If the launcher cannot find the engine, set AUTEUR to the absolute path of the auteur executable.
+Start with PLAY.md and `./game inspect`. Use the project's own rules, assets and controls. Keep the native runtime outside this project. The available API is in engine.d.ts. There are no model or network calls in the game. If the launcher cannot find Auteur, set `AUTEUR` to the absolute path of the checkout’s `auteur` executable. For a fresh checkout, follow Quick start in its `BUILD.md` through `npm ci` and the engine build. Use `AUTEUR_ENGINE` to point to a prebuilt `eng` outside `target/release/`.
 
 1. Save a version with `./game save before-change`. Use a new label each time.
 2. Edit the game. The level graph is game.levels. Worlds hold entities, assets and initial state. Rules run before physics at 60 Hz. Persist state through w.set, which becomes visible on the next tick. To add a reusable capability use `./game extend name` then edit extensions/name/name.ts. Each extension declares an API, an integer version and exact dependency versions.
@@ -427,4 +427,4 @@ Save the original project with `./game save opening` before editing the game. Ke
 
 The command verifies the note against the saved source, then inspects the same picture on the current game. The case definition, input log and required checks must still match. Compare `revision.changed_fields`, `current_control`, the original and revised controls at the chosen pixel, and `other_captions`. A renamed ID is missing even if the new button occupies the old rectangle. A change of level, control type or player is reported separately. A matching ID can still serve a different purpose. Check the issuing rule before drawing conclusions.
 
-To prevent a recurrence, add an [extension check](../docs/extension-tools.md#interface-checks) for clipping, overlapping controls or coverage of a body center. To check a visual change, render both revisions again. The old note records a comment on the earlier version. Only a new playtest can show how a player reacts to the change.
+To prevent a recurrence, add an extension check for clipping, overlapping controls or coverage of a body center. See “Interface checks” in the Auteur checkout’s `docs/extension-tools.md`. To check a visual change, render both revisions again. The old note records a comment on the earlier version. Only a new playtest can show how a player reacts to the change.

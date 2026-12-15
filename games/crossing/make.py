@@ -148,7 +148,8 @@ levels.complete
                         members=["action:brake","value:bay","value:secure","sound:arrival"])
     }
     manifest["cases"]={}
-    for path in sorted(HERE.glob("*.log")):
+    # A bare "./game demo" should show the complete two-player crossing.
+    for path in sorted(HERE.glob("*.log"),key=lambda f:(f.stem!="duo",f.name)):
         ticks,expect=path.read_text().splitlines()[0].split()[1:]
         shutil.copyfile(path,root/"takes"/path.name)
         case=dict(inputs="takes/"+path.name,ticks=int(ticks),expect=expect,measure=MEASURE)

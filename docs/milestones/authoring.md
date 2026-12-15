@@ -731,3 +731,7 @@ The [contact study](summit-standing/README.md) found two late departures, a fast
 An independent keyboard player on starter `b45fc50d9fe5` finished with 360 in 91 observations. The import reproduced all 7,395 states. The delivery reached the roof without a restart and all six bell calls scored. The first gust cost one lamp at picture 4,646 between observations 4,588 and 4,648.
 
 The player mistook the second wide shot for a loop and tapped Space at 600. The [opening cue](../decisions/0123-coop-steering.md#explain-the-opening) now shows the countdown and skip key. No clipped or overlapping rule controls appeared across pictures 0–660. Inspected six native pictures around the introduction and transition. The automatic exit still fired at 660 and finished with 460. The solo skip at input 10 still entered the yard at 11 and finished with 160. The earlier player's run predates this cue.
+
+### Open a new project from another directory
+
+[Starter checks](../decisions/authoring-mvp.md#find-a-working-starter) passed on Linux for a relocated launcher, an unavailable engine, and both mountain games. A bare demo selects `hoist` in Night Service and `duo` in Night Crossing. A repeat of the full Night Service packaging run on the earlier starter with updated guides stopped on a 250.063 ms counterweights call at local tick 256. The guard was 250 ms. The cause remains unconfirmed. Keep the previously verified archives until a fresh candidate passes.

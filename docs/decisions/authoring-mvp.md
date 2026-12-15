@@ -34,3 +34,7 @@ Provisional, chosen unattended. `versions` checks the saved sources independentl
 Provisional, chosen unattended. Expose a short list of original games via `new --template`. Run each existing generator in a private directory. Keep the composition of the connected campaign explicit, sharing the same intermediate builds as the step-by-step guide. Copy only editable project files. Check the inventory, validate the manifest and publish into a fresh destination. The CLI accepts only registered names. A game cannot supply the generator executable.
 
 The original scenery builder requires an output under its working directory's `target`. Launch it with an isolated working directory under the configured temporary volume. Preserve that check. Generating a complete campaign costs more than starting from an empty world. Keep the smaller games and original default available.
+
+## Find a working starter
+
+Provisional, chosen unattended. Check the engine path before generating Night Service because its intermediate games record engine digests. Continue to allow an empty project and source inspection without a binary. A relocated launcher explains how to set AUTEUR. Use the first manifest recording for a bare demo. Put the complete hoist journey first in Night Service and the full two-rider route first in Night Crossing. The standalone failures and shorter tests remain available by name.

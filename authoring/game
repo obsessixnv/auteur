@@ -5,8 +5,11 @@ if [ -n "${AUTEUR:-}" ]; then
     cli=$AUTEUR
 elif [ -x "$project/../../auteur" ] && [ -f "$project/../../auteur" ]; then
     cli=$project/../../auteur
-else
+elif command -v auteur >/dev/null 2>&1; then
     cli=auteur
+else
+    echo "Cannot find Auteur. Set AUTEUR to the absolute path of the auteur executable in your checkout." >&2
+    exit 127
 fi
 action=${1:-play}
 if [ "$#" -gt 0 ]; then shift; fi

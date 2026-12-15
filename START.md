@@ -1,6 +1,6 @@
 # Make your first Auteur game
 
-Start with the [build instructions](BUILD.md#build-the-command-line-program). The walkthrough uses Linux and the release engine. From the repository root, create a game in a new directory.
+On Linux, follow [Quick start](BUILD.md#quick-start) through `npm ci` and the release engine build. From the repository root, create a game in a new directory. If Quick start already created this project, continue from its directory with `./game demo`.
 
 ```sh
 ./auteur new projects/two-bells-home
@@ -136,7 +136,7 @@ Run `./game release ../first-release` from the editable project. Auteur builds f
 
 ## Create another game
 
-Choose a starter and a new folder name from the repository root. Each produces a complete editable project. The scripts run locally. The agent can inspect the same rules, levels, media and recorded inputs you can edit by hand.
+Finish the [checkout setup](BUILD.md#quick-start) through the engine build. Night Service needs the engine during generation. Choose a starter and a new folder name from the repository root. Each produces a complete editable project. The scripts run locally. The agent can inspect the same rules, levels, media and recorded inputs you can edit by hand.
 
 | Template | Start with | What to try |
 | --- | --- | --- |

@@ -67,8 +67,16 @@ def destination(path):
         folder.rename(path)
 
 
+def require_engine(engine):
+    require(engine.is_file(), f"Missing engine at {engine}. Follow Quick start in {ROOT/'BUILD.md'} "
+            "or set AUTEUR_ENGINE to the absolute path of a release eng binary.")
+
+
 def create(path, template):
     with destination(path) as tmp:
+        if template == "night-service":
+            # Intermediate experiments save a baseline with the engine digest.
+            require_engine(ENGINE)
         generate(tmp, template)
         Project(tmp)
 
@@ -149,7 +157,7 @@ class Project:
 
     @contextmanager
     def command(self, action, stage=None):
-        require(self.engine.is_file(), "Build the release eng binary first (see README.md)")
+        require_engine(self.engine)
         folder = self.root/".auteur"
         folder.mkdir(exist_ok=True)
         with tempfile.TemporaryDirectory(dir=folder) as temp:
@@ -180,6 +188,7 @@ def copy_source(source, dest):
 
 def save(project, key):
     dest = project.root/".auteur/versions"/name(key)
+    require_engine(project.engine)
     files = inventory(project.root)
     with destination(dest) as tmp:
         copy_source(project.root, tmp/"game")

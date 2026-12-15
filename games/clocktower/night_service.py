@@ -177,4 +177,6 @@ def install(folder,meta,crossing,patch):
     rules(folder,crossing,patch)
     extension(folder,meta,crossing)
     cases(folder,meta,crossing)
+    # The first recording is also the default demo. Show the full campaign.
+    meta["cases"]={"hoist":meta["cases"]["hoist"],**meta["cases"]}
     shutil.copyfile(Path(__file__).with_name("NIGHT.md"),folder/"PLAY.md")
