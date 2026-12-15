@@ -13,7 +13,10 @@ rule("shift", w => {
   const stage = w.value("stage"), p = w.player(1);
   if (stage === 0) {
     w.button("film", "TWO BELLS HOME", {x: 196,y: 14,width: 248,height: 30});
-    if (w.tick >= 659 || p.pressed("skip")) w.set("depart",1);
+    const remaining = 660 - w.tick;
+    w.button("start", "START IN "+Math.ceil(remaining/60)+" S", {x: 12,y: 14,width: 172,height: 30});
+    w.button("skip", "SPACE   SKIP", {x: 456,y: 14,width: 172,height: 30});
+    if (remaining <= 1 || p.pressed("skip")) w.set("depart",1);
   }
   if (stage === 1 || stage === 2) {
     const solo = w.value("solo");

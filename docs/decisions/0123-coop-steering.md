@@ -57,3 +57,7 @@ Keep the first failed approach as `off-center`. It includes the earlier yard ret
 ## Keep early strikes understandable
 
 Provisional, chosen unattended. A displayed 0.1 seconds to go could mean any of six ticks. Two players using that number hit Enter early. Use WAIT with the next key until a new strike is playable. GO announces the same timing window as before. Use the existing strike timestamps to keep TOO EARLY visible as the window opens, so a player checking the next picture can still tell why a key failed. The decimal pacing cue is gone. Check human rhythm and readability separately.
+
+## Explain the opening
+
+Provisional, chosen unattended. The platform returns to a wide shot after the character waves. A player mistook that shot for the beginning of a loop. Show a countdown beside the title and name Space as the skip key. Use the same remaining ticks for the countdown and the automatic departure. Change the shared opening once, so the short game and its longer routes give the same instructions.

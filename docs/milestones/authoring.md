@@ -725,3 +725,9 @@ Five display-free reel tests passed with stricter handling of ambiguous source f
 ### Isolate the last four sprint misses
 
 The [contact study](summit-standing/README.md) found two late departures, a fast touchdown followed by a fall, and a turn with slip throughout the stance. Reproduced each archived trace and the separate standing experiment on the Linux release. All 55,582 states in the paired standing trials matched independent replays. The pressure variant cut median shoe travel from 39.622 to 33.373 mm and increased peak body drift in eleven of twelve trials. Both passed the twelve standing checks. Neither the fixture nor the experimental sprint controller changed.
+
+### Play the revised route from the opening
+
+An independent keyboard player on starter `b45fc50d9fe5` finished with 360 in 91 observations. The import reproduced all 7,395 states. The delivery reached the roof without a restart and all six bell calls scored. The first gust cost one lamp at picture 4,646 between observations 4,588 and 4,648.
+
+The player mistook the second wide shot for a loop and tapped Space at 600. The [opening cue](../decisions/0123-coop-steering.md#explain-the-opening) now shows the countdown and skip key. No clipped or overlapping rule controls appeared across pictures 0–660. Inspected six native pictures around the introduction and transition. The automatic exit still fired at 660 and finished with 460. The solo skip at input 10 still entered the yard at 11 and finished with 160. The earlier player's run predates this cue.
