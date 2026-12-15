@@ -54,6 +54,12 @@ rule("check", w => {
   expect(ringCue(2,3,50,0,0,1), "3/6   GO   E + ENTER");
   expect(ringCue(2,3,52,1,0,1), "3/6   GO   ENTER");
   expect(ringCue(2,3,52,0,1,1), "3/6   GO   E");
+  expect(ringCue(5,3,73,0,0,1), "6/6   GO   E + ENTER");
+  expect(ringCue(5,3,74,0,0,1), "6/6   GO  HOLD E + ENTER  1 TICK");
+  expect(ringCue(5,3,74,1,0,1), "6/6   GO  HOLD ENTER  1 TICK");
+  expect(ringCue(5,3,75,0,0,1), "6/6   NO TAP   WAIT TO RETRY");
+  expect(ringCue(5,3,76,2,2,1,false,true), "6/6   LATE TAP   WAIT TO RETRY");
+  expect(ringCue(5,3,77,2,2,-1,false,true), "6/6   LATE TAP   WAIT TO RETRY");
   expect(ringCue(2,3,75,1,1,1), "3/6   HIT   WAIT");
   expect(ringCue(2,3,76,1,0,1), "3/6   MISS   WAIT TO RETRY");
 });

@@ -74,8 +74,11 @@ def ringing(root):
     patch(path,(signal,""),
           ('100*w.value("posted")+10*n','ringAward(w.value("posted"),n).total'),
           ('  if(w.outcome) {', '  if(w.outcome) {\n    w.button("award",ringAward(w.value("posted"),played).caption,{x:117,y:40,width:406,height:24});'),
-          (caption,'''    const early=ringEarly(w.tick,w.value("west_last"),w.value("east_last"));
-    prompt=ringCue(played,side,tick,first,second,w.value("last_bar"),early);
+          (caption,'''    const west=w.value("west_last"), east=w.value("east_last");
+    const early=ringEarly(w.tick,west,east);
+    // Current strikes commit after this rule. Keep late feedback through the bar.
+    const late=tick>=76 && (a || b || Math.max(west,east)>=w.tick-tick+76);
+    prompt=ringCue(played,side,tick,first,second,w.value("last_bar"),early,late);
 '''),
           ('"RING TO SEND THE BELL HOME"','ringScore(w.value("errors"))'),
           ('"HOME   "+w.outcome.score+" / 160"','ringScore(w.value("errors"),w.outcome.score)'))

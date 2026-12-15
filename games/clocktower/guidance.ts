@@ -18,12 +18,13 @@ function ringEarly(now:number,west:number,east:number) {
   return (west>=start && west<start+45) || (east>=start && east<start+45);
 }
 
-function ringCue(played:number,side:number,tick:number,left:number,right:number,last:number,early=false) {
+function ringCue(played:number,side:number,tick:number,left:number,right:number,last:number,early=false,late=false) {
   // At 76 the bar is judged. After that, played already includes the hit.
   if(tick>76 && last>0)return played+"/6   GOOD   WAIT";
   const bar=(played+1)+"/6   ";
   const hits=left+2*right;
   if(tick>=75 && !hits)return bar+"NO TAP   WAIT TO RETRY";
+  if(late)return bar+"LATE TAP   WAIT TO RETRY";
   if(tick>76 || left===2 || right===2 || hits>side || (side===2 && left)){
     return bar+(tick<45 || early?"TOO EARLY   WAIT":"MISS   WAIT TO RETRY");
   }
@@ -33,6 +34,8 @@ function ringCue(played:number,side:number,tick:number,left:number,right:number,
   const remaining=side-hits;
   const keys=remaining===1?"E":remaining===2?"ENTER":"E + ENTER";
   if(tick<44)return bar+"WAIT   NEXT "+keys;
+  // A tap releases first. Only an immediate key down fits the final tick.
+  if(tick===74)return bar+"GO  HOLD "+keys+"  1 TICK";
   return bar+"GO   "+keys;
 }
 

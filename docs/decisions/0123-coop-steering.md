@@ -67,3 +67,9 @@ Provisional, chosen unattended. The platform returns to a wide shot after the ch
 Provisional, chosen unattended. Show how long the driver has before the first gust and when the other rider should release. Calculate the estimate from current speed, acceleration to the limit and distance to the wind band. It assumes W stays down. Display tenths rounded up from the nearest tick. Keep the existing press response and lamp warning. The second player gets the arrow direction and a solo player gets the alternate key.
 
 The pressure ramp and both displays use the same distance to the end of the wind. Preserve the existing five gusts, pressure, tilt limit and permitted controls. Long holds between later warnings remain a separate test.
+
+## Keep the timing visible through all five gusts
+
+Provisional, chosen unattended. A fresh player handled the first gust but held W through the next one between observations. Show the same forecast across the rest of the pass. At the final gust the braking countdown occupies the planning row. Leave braking there and include the remaining lean time in the action row. Preserve all physical limits and wind ramps.
+
+The last visible GO picture accepts an immediate key down. A player tool tap starts with a release, so its press can arrive too late. Identify that last chance with a one-tick hold cue. Show LATE TAP through the rest of the bar when a strike lands at judgement. Keep NO TAP for an empty bar. The keyboard protocol and the scoring rules remain unchanged.
