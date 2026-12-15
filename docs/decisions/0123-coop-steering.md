@@ -73,3 +73,9 @@ The pressure ramp and both displays use the same distance to the end of the wind
 Provisional, chosen unattended. A fresh player handled the first gust but held W through the next one between observations. Show the same forecast across the rest of the pass. At the final gust the braking countdown occupies the planning row. Leave braking there and include the remaining lean time in the action row. Preserve all physical limits and wind ramps.
 
 The last visible GO picture accepts an immediate key down. A player tool tap starts with a release, so its press can arrive too late. Identify that last chance with a one-tick hold cue. Show LATE TAP through the rest of the bar when a strike lands at judgement. Keep NO TAP for an empty bar. The keyboard protocol and the scoring rules remain unchanged.
+
+## Carry the lamps into the tower
+
+Provisional. A successful player could not tell where the lamps came from. Name the task while boarding. Keep the existing five gusts and threshold. Reuse the tram's sunset in the tower and show the actual number of lamps that arrived. Three sockets are static visual bodies. The lamp count remains the carried value. The swinging motion is a damped response to arrival and the most recent strike. These are decorative poses and have no scoring role. The direct route shows no lamps. Other Clocktower starters retain their daytime backgrounds.
+
+The new bodies affect tower hashes. Use a geometry audit for placement and separation. Check actual retained pictures separately, since projection alone cannot establish lighting or occlusion.

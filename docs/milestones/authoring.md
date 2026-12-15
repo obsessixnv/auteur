@@ -821,3 +821,7 @@ An integrated 960×540 export from the new Lantern Line playtest matched all 4,6
 ### Inspect a recorded decision without a second run
 
 The [reel context](../decisions/0133-gameplay-reels.md#inspect-the-decision-leading-to-a-frame) identified the crossing rule and the 1.6 second gust forecast from the pinned note at trailer frame 928. For the new Lantern Line playtest it confirmed the last cue the driver saw before missing a release window. At picture 2,240 the message was KEEP HOLDING UP and the next observation at 2,450 said DOWN TO BACK UP. Eighteen tests passed for jumps, layout and note revisions, including the boundary between two levels.
+
+### The lamps arrive at the tower
+
+Night Service source `f31accbf7b0a` passed all 50 cases in 347.29 seconds with two jobs. The [mesh audit](../../games/clocktower/check_lamps.py) checked 2,294 active tower pictures and found a minimum horizontal gap of 2.807 pixels at 960×540. Three lamps, two lamps and the direct route with none gave 460, 360 and 158 on the selected takes. The first tower picture precedes the first placement rule. The 7,395-picture master and 2,100-picture recut passed their frame checks and kept the earlier stereo tracks. Shot four still maps to the correct gust note. The preceding `8c593f175c43` Linux package passed 75,615 full states and 66,372 resumed states over 15 campaigns. Its standalone launcher with an empty PATH matched the opening.

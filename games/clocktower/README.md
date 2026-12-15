@@ -211,3 +211,13 @@ From the repository root, render the [five-shot edit](night-trailer.json) using 
 ```
 
 Open `../night-cut/index.html`. Jump to the gust in shot four and copy the command to trace that picture in the project. The full edit is 2,100 pictures at 60 Hz. The uncut recording includes the yard approach and the entire crossing.
+
+### Check the earned lamps
+
+When the tram departs, the crew already has all three lamps. The ones still lit after the crossing hang beside the tower bells. The same number determines the bonus. Use a Night Service project to check three lamps, two lamps and the direct route with none.
+
+```sh
+python3 -B games/clocktower/check_lamps.py projects/night-service
+```
+
+The check loads the original prop through the engine and projects the actual mesh on each active tower picture. It verifies separation at 960×540, keeps unused lamps off camera and checks the score. Inspect the film for occlusion and contrast.

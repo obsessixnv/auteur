@@ -29,7 +29,7 @@ On the roof, get Amber to plate 1 and Red to plate 2. Turn in place, release the
 
 ## Cross the pass
 
-Amber drives with **W**. Red leans against each gust with **Left** or **Right**. If Red releases the arrows, Amber can lean with **A/D**. Pressing both riders' keys adds no force. **LEAN OK** means you are pushing against the wind. The cabin may still swing outward before the tilt eases.
+You start the crossing with three lamps. Deliver them to the tower, where each surviving lamp hangs beside the bells. Amber drives with **W**. Red leans against each gust with **Left** or **Right**. If Red releases the arrows, Amber can lean with **A/D**. Pressing both riders' keys adds no force. **LEAN OK** means you are pushing against the wind. The cabin may still swing outward before the tilt eases.
 
 At 18° you risk losing a lamp. Each surviving lamp adds 100 points. When **BRAKE NOW** appears, switch from **W** to **S** and keep braking until the car stops. Lose every lamp or miss the platform and the trip ends early.
 

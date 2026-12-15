@@ -34,12 +34,60 @@ def passengers(folder):
                                         f"seed 735\nscale 1\ntriangles {triangles}\ncost 0\n")
 
 
+def dusk(folder,patch):
+    # Look back across the tram's own valley between the bells. Keep this
+    # print behind the car's shadows and just in front of the distant peaks.
+    from valley import art
+    previous=art.MODELS
+    art.MODELS=folder/"valley"
+    try:
+        sky=art.Mesh("sunset")
+        sky.face([(-23.04,12.96,-24.7),(-23.04,-12.96,-24.7),
+                  (23.04,-12.96,-24.7),(23.04,12.96,-24.7)],
+                 normals=[art.unit((.45,.88,.62))]*4,
+                 uv=[(.4,.046),(.4,.64),(.994,.64),(.994,.046)])
+        sky.export("belfry","The last glow over Sonnenpass from the bell tower")
+    finally:
+        art.MODELS=previous
+    # Cool the lake, banks and firs without tinting bell enamel or passing car.
+    shade="118.colour .72 .31 .64\n"
+    shade+="".join(f"{i}.colour .83 .47 .73\n" for i in range(119,241))
+    patch(folder/"tower.world",("117.model tower/shoulder.gltf","117.model valley/belfry.gltf"),
+          ("world.complete",shade+"world.complete"))
+
+
+def lanterns(folder,patch):
+    # Three sockets under the left cornice. Reuse the carriage's enamel,
+    # brass and warm headlamp glass, with the origin at the hanging pin.
+    lamp=cabin.Cabin()
+    lamp.disc("brass",(0,0,0),.043,.18,axis="z",n=12)
+    lamp.disc("black",(0,-.093,0),.021,.19,n=8)
+    lamp.lathe("red",(0,0,0),[(-.232,.129),(-.203,.123),(-.148,.048),(-.13,.027)],n=12)
+    lamp.disc("brass",(0,-.238,0),.133,.026,n=12)
+    lamp.lathe("lamp",(0,0,0),[(-.457,.074),(-.402,.104),(-.268,.104),(-.231,.087)],n=12)
+    lamp.disc("brass",(0,-.457,0),.111,.036,n=12)
+    lamp.disc("gold",(0,-.405,0),.109,.02,n=12)
+    lamp.disc("brass",(0,-.282,0),.109,.015,n=12)
+    lamp.lathe("rail",(0,0,0),[(-.521,.047),(-.485,.104),(-.468,.108)],n=12)
+    lamp.ball("gold",(0,-.534,0),(.032,.042,.032),n=10)
+    triangles=cabin.save(folder/"cabin",lamp,"lantern")
+    (folder/"cabin/lantern.recipe").write_text("provider fixture\nprompt A hanging Sonnenpass lamp\n"
+                                             f"seed 735\nscale 1\ntriangles {triangles}\ncost 0\n")
+    first=249
+    fields=f"value.first_lamp {first}\n"
+    for i in range(first,first+3):
+        fields+=f"{i}.body static\n{i}.shape box .27 .62 .27\n{i}.position 0 -9 0\n{i}.model cabin/lantern.gltf\n"
+    patch(folder/"tower.world",("world.complete",fields+"world.complete"))
+
+
 def levels(folder,crossing,patch):
     for path in folder.glob("*.world"):
         patch(path,("world.complete","value.lamps 0\nworld.complete"))
     for name in ("valley","cabin"):
         shutil.copytree(crossing/name,folder/name)
     passengers(folder/"cabin")
+    dusk(folder,patch)
+    lanterns(folder,patch)
     for clip in (crossing/"audio").glob("*.wav"):
         target=folder/"audio"/clip.name
         if target.exists():
@@ -72,6 +120,8 @@ def rules(folder,crossing,patch):
     # Map the incoming control actions onto the existing physical keys.
     # This avoids making a W key drive two actions everywhere in the game.
     patch(path,('w.ambience("air",','w.ambience("car_air",'),('rule("crossing",w=>{','rule("crossing",w=>{\n  if(w.value("stage")!==5)return;'),
+          ('let cue="HOLD W   DRIVE TO SONNENPASS";',
+           'let cue=boarding?"HOLD W   KEEP ALL THREE LAMPS":"HOLD W   DRIVE TO SONNENPASS";'),
           ('driver.held("drive")','driver.held("forward")'),
           ('driver.held("brake")','driver.held("back")'),
           ('driver.pressed("brake")','driver.pressed("back")'),
@@ -87,7 +137,7 @@ def rules(folder,crossing,patch):
     w.set("berthed",w.tick+1);'''),
           ('  const struck=w.value("struck"),who=w.value("squall");','''  // Forecast the next gust while W stays down. Account
   // for the part of the trip spent accelerating before reaching full speed.
-  const forecast=run && gap.number>0 && w.tick>=120 && next>0 && w.value("accel")>0;
+  const forecast=run && gap.number>0 && !boarding && next>0 && w.value("accel")>0;
   if(forecast){
     const now=band || gap.distance<next/60;
     const remaining=now?gap.untilClear:gap.distance;
@@ -108,12 +158,21 @@ def rules(folder,crossing,patch):
   }
   const struck=w.value("struck"),who=w.value("squall");'''),
           ('y:countdown||braking?','y:countdown||braking||forecast?'),
-          ('  const driver=w.player(1);','''  if(w.tick<120)w.button("riders","AMBER   DRIVE      RED   LEAN",{x:119,y:281,width:402,height:24});
+          ('  const driver=w.player(1);','''  const boarding=w.tick<120;
+  if(boarding)w.button("riders","AMBER   DRIVE      RED   LEAN",{x:119,y:281,width:402,height:24});
   const driver=w.player(1);'''))
     # The direct route carries zero. It retains its original 160-point cap.
     patch(folder/"rules/tower.ts",
           ('  refrain(w);','''  refrain(w);
   const lamps=w.value("lamps");
+  // The saved lamps settle on arrival and swing gently with each strike.
+  const age=w.tick-Math.max(0,w.value("west_last"),w.value("east_last"));
+  for(let i=0;i<lamps;i++){
+    const lamp=w.body(w.value("first_lamp")+i)!;
+    const half=.052*Math.exp(-age/29)*Math.sin((.174+.007*i)*age);
+    lamp.place(-3.69+.364*i,1.86,-4.31);
+    lamp.turn(0,0,Math.sin(half),Math.cos(half));
+  }
   if(lamps)w.button("lamps",lamps+(lamps===1?" LAMP":" LAMPS")+"   +"+100*lamps+" PTS",
                     {x:188,y:68,width:264,height:24});'''),
           ('ringScore(w.value("errors"),w.outcome.score)','ringScore(w.value("errors"),w.outcome.score,lamps?460:160)'),
