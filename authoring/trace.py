@@ -18,7 +18,7 @@ def fingerprint(files):
 
 
 @contextmanager
-def recorded(project, case, baseline=None):
+def recorded(project, case, baseline=None, *, refresh=False):
     """Reuse a single verified trace per case. Checks and comparisons always replay."""
     if baseline:
         game, files = version(project.root, baseline, engine=project.engine)
@@ -36,7 +36,7 @@ def recorded(project, case, baseline=None):
     with tempfile.TemporaryDirectory(dir=cache) as folder:
         tmp = Path(folder)
         hit = False
-        if all(p.is_file() and not p.is_symlink() for p in (info,table)):
+        if not refresh and all(p.is_file() and not p.is_symlink() for p in (info,table)):
             try:
                 meta = read(info)
                 hit = isinstance(meta,dict) and meta.get("stamp")==stamp and digest(table)==meta.get("sha256")

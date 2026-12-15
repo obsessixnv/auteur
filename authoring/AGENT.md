@@ -359,6 +359,20 @@ Run the returned `review` command from the new game folder to compare the pictur
 
 Omit `--out` for the report alone. Project MCP exposes `substitute` with `case`, `control`, `replacement` and `at`. Use two bound actions for one player. The original press needs a clear beginning, a value of one and a recorded release. If the two choices overlap or switch without a neutral tick, choose a different press.
 
+## Would the rest of the run still work?
+
+End a short takeover with Esc. If the verified capture is shorter than its parent recording, run the printed `simulate_rest` command inside the new project. It borrows the entire recorded attempt, then resumes the parent’s controls on the original clock. This is a simulation. A player might react differently.
+
+To isolate a smaller change, choose two recordings starting in the same scope. In Willow Mill, borrow just the keeper’s brake from a winning attempt.
+
+```sh
+./game splice --case late --other light --player 2 --start 474 --end 485 --out ../earlier
+```
+
+The interval includes both ends. Input 485 first appears at picture 486. The pilot follows the original recording throughout. At 486 the keeper resumes the original controls, including any held keys. Omit the player to borrow all controls, including the pointer. The default interval starts at zero and ends with the shorter recording’s last input.
+
+Check `edit.matched_other_states` for the verified common prefix starting with picture zero. If the recordings had already diverged, later borrowed inputs can play out differently. Inspect `changed_ticks`, `changed_players`, `resume_tick` and `comparison.after`. The alternate inherits the parent’s requirements. Winning a case that expects a loss will fail its test. A successful export keeps the alternate alongside both recordings and suggests a review when input files differ. Project MCP exposes `splice` without `out`. Pass `player` as a string.
+
 ## Find a choice that exposes an edit
 
 If an edit leaves a recording unchanged, try a different decision on both revisions. For Slipstream, change the draft rule on a copy and keep the original as `base`. From the edited game run

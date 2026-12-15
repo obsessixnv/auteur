@@ -320,6 +320,20 @@ rule("again", w => {
         self.assertEqual(data["hashes"],digest(self.out/"take.states"))
         self.assertTrue((project.root/".auteur/versions/base/lock.json").is_file())
 
+    def test_takeover_can_simulate_the_remaining_inputs(self):
+        (self.game/"play.keys").write_text("w push\n")
+        (self.game/"takes/smoke.log").write_text("0 1 +push\n8 1 -push\n")
+        cmd = [ROOT/"auteur","takeover",self.game,"--case","smoke","--player","1","--at","2","--capture",self.out,
+               "--audio","off","--for","4","--size","320x180"]
+        summary = json.loads(subprocess.check_output(cmd,text=True,timeout=140))
+        self.assertEqual(summary["simulate_rest"],"./game splice --case smoke --other visitor")
+        project = Path(summary["project"])
+        replay = subprocess.check_output(summary["simulate_rest"].split(),cwd=project,text=True,timeout=60)
+        proof = json.loads(replay)
+        self.assertEqual(proof["edit"]["resume_tick"],6)
+        self.assertEqual(proof["edit"]["matched_other_states"],summary["matched_states"])
+        self.assertEqual(proof["verified_ticks"],Project(project).cases["smoke"]["ticks"])
+
     def test_window_replaces_all_controls(self):
         # Both replay seats hold through 4 and press again at 6. No physical
         # keys are down in the test window. The projected prefix must survive.

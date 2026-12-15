@@ -1113,3 +1113,11 @@ The dock prompt already reads AT THE DOCK RELEASE ALL KEYS on picture 3,770. A h
 ### Paused links to a decision
 
 The seven-second co-op reel opened at frame 76 with Red selected, Enter and Up visible and both options off. Offline Chromium tests on desktop and phone widths rejected 32 malformed fragments. In a 193-picture Willow Mill comparison starting at 438, picture 486 showed the correct pair of PNGs. Playback began at 0.8 seconds in the cut. The first changed stereo sample was 456,801 on the original timeline at picture 571. Checks at four widths included 26 invalid fragments, navigating browser history, switching soundtracks and copying without clipboard access.
+
+### Continue a short attempt
+
+A virtual keyboard takeover on the final walk in Lantern Run left 90 ticks without Amber’s grip or forward input. Resuming the original recording left the game unfinished. Replacing just tick 3,388 or just 3,389 still earned 560. Replacing both changed the rest of the run. Returning the second tick to the original controls restored the winning input file byte for byte. Comparing the one-tick and two-tick attempts, the first different state, picture and audio block were all at 3,390.
+
+Separate synthetic edits removed two ticks of forward motion alone, grip alone for either player, or both for Amber without pointer input. Missing movement alone still earned 560. Each missed grip pair ended unfinished. A different early release at the dock changed 290 states before both runs reached the gallery at picture 4,062 and won 560. These observations apply to the tested timings.
+
+The Willow Mill starter reproduced the same 386 PNGs and two stereo tracks as the earlier generated project for pictures 438–630. The only input difference between 11 and 12 borrowed ticks was at 485. Both the state and image first changed at 486. A second review covered the deadline at picture 2,700.

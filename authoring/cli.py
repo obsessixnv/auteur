@@ -11,6 +11,7 @@ from .alternatives import alternatives
 from .assets import audit
 from .checkpoint import checkpoint
 from .challenge import challenge, substitute
+from .splice import splice
 from .delivery import build, verify
 from .release import release
 from .emitters import emitters
@@ -115,6 +116,11 @@ TOOLS = {
                      ("key",), ("depth","limit")),
     "align": ("Compare values at successive events between two cases or against a baseline.",
               ("case","event","values"), ("other","baseline","limit")),
+    "splice": ("Borrow controls from the other recording on the same ticks, then resume the original. "
+               "Start and end are inclusive input ticks. Default to the entire shared interval. "
+               "Use player 1–4 as a string to replace just one seat or all for everyone. "
+               "Compare the complete synthetic run against the original. No timing adjustment.",
+               ("case","other"), ("start","end","player")),
     "substitute": ("Compare a recording with one complete digital press changed to another action for the same player. "
                    "Use PLAYER:ACTION for control and replacement, and an input tick inside the press for at.",
                    ("case","control","replacement","at"), ()),
@@ -152,6 +158,8 @@ def schema(action):
     props = {k:dict(type="integer" if k in NUMBERS else "string") for k in required+optional}
     if "proposal" in props:
         props["proposal"] = SCHEMA
+    if action=="splice":
+        props["player"].update(enum=["all","1","2","3","4"])
     if action=="rehearse":
         props["view"].update(enum=["brief","full"])
     if action=="source":
@@ -211,6 +219,8 @@ def operate(path, action, **args):
     if action == "batch":
         return batch(project,**args)
     require(args["case"] in project.cases, f"Choose a case from {list(project.cases)}")
+    if action == "splice":
+        return splice(project,**args)
     if action == "substitute":
         return substitute(project,**args)
     if action == "challenge":
@@ -321,7 +331,7 @@ def parser():
     for action, (desc, required, optional) in TOOLS.items():
         sub = command(action,desc)
         for key in required+optional:
-            required_flag = key in {"substitute":("at",), "requests":("at",), "alternatives":("answers",), "moment":("at",), "checkpoint":("at",),
+            required_flag = key in {"splice":("case","other"),"substitute":("at",), "requests":("at",), "alternatives":("answers",), "moment":("at",), "checkpoint":("at",),
                                     "retime":("at",), "sightline":("at","body"),
                                     "emitters":("body","sounds"), "soundcheck":("start","end"),
                                     "motion":("body","start","end"),
@@ -341,7 +351,7 @@ def parser():
             sub.add_argument("--out",type=Path,help="Export WAV, measurements and an offline listening page")
         if action=="overlay":
             sub.add_argument("--out",type=Path,help="Export a local interactive map outside the game")
-        if action=="substitute":
+        if action in ("substitute","splice"):
             sub.add_argument("--out",type=Path,help="Keep both cases in a new editable project")
         if action=="challenge":
             sub.add_argument("--keep",type=int,help="Keep a numbered trial in a paired editable game under --out")
@@ -610,7 +620,7 @@ def execute(args):
             params["keep"] = args.keep
         if "proposal" in params:
             params["proposal"] = read(Path(params["proposal"]))
-        exports = {"substitute":substitute, "challenge":challenge, "layout":inspect_layout, "screens":screens, "soundcheck":soundcheck,
+        exports = {"splice":splice, "substitute":substitute, "challenge":challenge, "layout":inspect_layout, "screens":screens, "soundcheck":soundcheck,
                    "rehearse":rehearse, "overlay":overlay.overlay, "sweep":sweep,
                    "alternatives":alternatives, "retime":retime}
         if action=="assets" and args.against is not None:

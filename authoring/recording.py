@@ -157,6 +157,9 @@ def window_files(game, args, parent=None):
     require(inventory(game.root)==files and digest(game.engine)==engine,
             "Source or engine changed during play. Keep the session files for manual import.")
     report = import_recording(game,log,folder/"project",case,stage=stage,hashes=states,window=window_status(status))
-    print(json.dumps(dict(project=report["project"],case=case,matched_states=report["matched_states"],
-                          result=report["result"]["result"],score=report["result"]["score"],
-                          replay=f"./game check --case {case}",compare=f"./game compare base --case {case}"),indent=2))
+    summary = dict(project=report["project"],case=case,matched_states=report["matched_states"],
+                   result=report["result"]["result"],score=report["result"]["score"],
+                   replay=f"./game check --case {case}",compare=f"./game compare base --case {case}")
+    if parent is not None and report["window"]["ticks"] < game.cases[parent]["ticks"]:
+        summary["simulate_rest"] = f"./game splice --case {parent} --other {case}"
+    print(json.dumps(summary,indent=2))

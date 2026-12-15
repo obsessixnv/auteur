@@ -93,7 +93,7 @@ class Workflow(unittest.TestCase):
                         for i,(m,p) in enumerate(requests))
         replies = [json.loads(row)["result"] for row in self.run_cli("mcp",stdin=stdin).splitlines()]
         self.assertEqual({t["name"] for t in replies[1]["tools"]},
-                         {"inspect","check","compare","find","dependencies","trace","batch","tools","sweep","align","parameters","tune","probe","assets","scene","timeline","moment","motion","checkpoint","retime","visits","sightline","overlay","source","requests","screens","layout","soundcheck","rehearse","emitters","branches","alternatives","challenge","substitute"})
+                         {"inspect","check","compare","find","dependencies","trace","batch","tools","sweep","align","parameters","tune","probe","assets","scene","timeline","moment","motion","checkpoint","retime","visits","sightline","overlay","source","requests","screens","layout","soundcheck","rehearse","emitters","branches","alternatives","challenge","substitute","splice"})
         schema=next(t["inputSchema"] for t in replies[1]["tools"] if t["name"]=="challenge")
         self.assertEqual(schema["required"],["case","control"])
         self.assertNotIn("keep",schema["properties"])

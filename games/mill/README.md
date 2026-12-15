@@ -65,3 +65,17 @@ python3 -B games/mill/gesture_check.py
 ~~~
 
 Open `projects/lift-review/index.html` and step through the presses. The test compares three performances with the original replay. `steady` matches every input. `late` shifts the first lift by one video frame and still wins. In `report.json`, expect `seat.changed_ticks` of 4 and `seat.first_changed_picture` of 3391. With `dropout`, low wrist confidence ends the first hold early. Calibration flags a timeout at clip tick 114. Both commands exit 1 and the replay inspector shows the unfinished route.
+
+## One tick on the brake
+
+Start in a new Willow Mill project. Borrow the beginning of the keeper’s winning brake press from `light`. The pilot keeps following `late`. Run each export once into a fresh folder.
+
+~~~sh
+./game splice --case late --other light --player 2 --start 474 --end 484 --out ../eleven
+cd ../eleven
+./game splice --case late --other light --player 2 --start 474 --end 485 --out ../both
+cd ../both
+./game review-takes splice-474-484-2 splice-474-485-2 ../review --at 534 --radius 96 --size 960x540
+~~~
+
+Open `../review/index.html#tick=486`. Only input 485 differs. The short tap lasts 11 ticks on the left and 12 on the right. After the longer tap the wheel coasts for 54 ticks. Both keepers press Enter again at 540. At picture 550 the left firefly is 0.252 radians off target, beyond the allowed 0.245. The right is 0.225 radians off and starts a 22-picture hold. At 571 the last lantern rings on the right, winning 30 points. The left reaches dawn with 20. Both alternates retain the test that expects a loss in `late`, so the win is a test failure.

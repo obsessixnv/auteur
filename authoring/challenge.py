@@ -201,7 +201,7 @@ def substitute(game, case, control, replacement, at, out=None):
     return variation(game,case,replace_one,out)
 
 
-def variation(game, case, alter, out):
+def variation(game, case, alter, out, *, inspect_pair=None):
     """Replay two matched cases on the same source, then verify both input streams."""
     from .trace import actions, recorded
     ticks = game.cases[case]["ticks"]
@@ -235,6 +235,8 @@ def variation(game, case, alter, out):
             for trace,expected in [(first,samples),(second,changed)]:
                 require([r[2] for r in observed(trace)[1:]]==expected,
                         "Replayed controls differ from the requested inputs")
+            if inspect_pair is not None:
+                inspect_pair(first,second)
             return ticks
         pair = evidence.pair(candidate,candidate,case,other_case=key,observe=verify)
         require(inventory(game.root)==files and digest(game.engine)==engine,"Source or engine changed")
@@ -243,7 +245,11 @@ def variation(game, case, alter, out):
                       alternate_inputs=digest(target),comparison=pair)
         if export:
             save(candidate,"base")
-            picture = pair["first"] if pair["first"] is not None else edit["start"]+1
-            report["review"] = f"./game review-takes {case} {key} ../review --at {picture} --radius 100"
+            if report["original_inputs"] != report["alternate_inputs"]:
+                changed_at = edit.get("first_changed_input")
+                picture = pair["first"]
+                if picture is None:
+                    picture = (changed_at if changed_at is not None else edit["start"])+1
+                report["review"] = f"./game review-takes {case} {key} ../review --at {picture} --radius 100"
             write_json(folder/".auteur/substitution.json",report)
     return report
