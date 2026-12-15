@@ -79,10 +79,13 @@ def hit(origin,delta,pose,shape,dims):
 def project(camera,point):
     eye=camera["position"]
     forward=unit(sub(tuple(map(float,camera["target"].split())),eye))
-    right=unit(cross(forward,(0,1,0)))
+    side=cross(forward,(0,1,0))
+    # Bevy 0.20.1 falls back to Y.any_orthonormal_vector() for vertical views.
+    right=unit(side) if any(side) else (0,0,-1)
     delta=sub(point,eye)
     depth=dot(delta,forward)
-    if depth<=0:
+    # The native camera uses the default Bevy 0.20.1 perspective near plane.
+    if depth<.1:
         return None
     height=2*depth*tan(radians(camera["fov"])/2)
     return [.5+dot(delta,right)*9/(16*height),.5-dot(delta,cross(right,forward))/height]

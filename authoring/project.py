@@ -38,8 +38,11 @@ def digest(path):
 
 
 def inventory(folder):
+    # os.walk otherwise skips unreadable directories, silently losing source.
+    def failed(error):
+        raise error
     result = {}
-    for parent, dirs, files in os.walk(folder):
+    for parent, dirs, files in os.walk(folder,onerror=failed):
         if Path(parent) == folder:
             dirs[:] = [d for d in dirs if d not in SKIP]
         for item in dirs + files:

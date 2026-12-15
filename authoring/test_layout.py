@@ -108,6 +108,18 @@ class Layout(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"missing"):
             layout(self.project,"smoke",at=2,body=42)
 
+    def test_vertical_view(self):
+        from .sightline import project
+        for eye in (8,-8):
+            camera = dict(position=(0,eye,0),target="0 0 0",fov=48)
+            self.assertEqual(project(camera,(0,0,0)),[.5,.5])
+            u,v = project(camera,(1,0,-1))
+            self.assertGreater(u,.5)
+            self.assertEqual(v>.5,eye>0)
+        camera = dict(position=(0,0,0),target="0 0 -1",fov=48)
+        self.assertIsNone(project(camera,(0,0,-.05)))
+        self.assertEqual(project(camera,(0,0,-.1)),[.5,.5])
+
     def test_arguments(self):
         for args in [dict(at=0,end=0),dict(at=-1),dict(end=61),dict(start=4,end=1),
                      dict(body=0),dict(x=1,y=2,body=3),dict(x=0),dict(x=960,y=5),dict(x=2,y=540),dict(query=" "),

@@ -90,6 +90,17 @@ class Release(unittest.TestCase):
         self.assertFalse(self.out.exists())
         self.assertEqual((self.root/"PLAY.md").read_text(),"Edited while running")
 
+    def test_failed_inventory_scan(self):
+        missing = self.root/"rules"
+        scan = os.scandir
+        def unreadable(path):
+            if Path(path)==missing:
+                raise PermissionError("Unable to read game rules")
+            return scan(path)
+        with patch.object(os,"scandir",unreadable), self.assertRaises(PermissionError):
+            release(Project(self.root),self.out)
+        self.assertFalse(self.out.exists())
+
     def test_invalid_export(self):
         game = Project(self.root)
         with self.assertRaisesRegex(ValueError,"outside"):
