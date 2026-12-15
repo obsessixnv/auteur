@@ -1101,3 +1101,11 @@ The [takeover picker](../../games/clocktower/LANTERN.md#pick-a-player-from-a-fil
 A clean archive at `28570ce` passed 25 rendered tests. A headless test expected an exact call signature from before the optional wait argument. The updated assertion checks both omission and a selected seat with explicit actions. The 31 focused jump and rehearsal tests passed. A separate batch on engine `987a6453cb9e` reproduced every field other than timing of the 54 individual case reports from `77af5b17dd5c`.
 
 A seventh independent Claude trial on the same brief used the file paging instructions successfully, requested a brief rehearsal with lamp history and identified the original line, missing shot and 460→560 repair. It correctly distinguished a route ending with two lamps from a recovery ending with three. It requested two tools outside that trial’s allowed list. It described the displayed labels from trace evidence without inspecting images or listening. The project files retained their hashes. This is one qualitative trial.
+
+### Handoff timing on a virtual display
+
+All 24 stop and seat combinations reproduced the reference keys and 65,427 states counting repeated prefixes. These tests included 1,182 ticks of live input and ended before the next change. Eighteen of the 23 starts with a wait worked on the first attempt. Five needed a repeated press. In those five, a second trial after confirming focus and waiting 1.5 seconds worked first time. The focus check and delay changed together. The minimum delay and cause remain unknown.
+
+The revised prompt showed which key was still missing in all three roles at the last forward stretch. Releasing all partial keys restored the full prompt. Completing the chord reproduced all 3,479 states in each run. Nine lesson tests and 24 picker combinations at six browser widths passed.
+
+The dock prompt already reads AT THE DOCK RELEASE ALL KEYS on picture 3,770. A half-second pulse at the start of the lowering exercise produced one, 23 or 26 live ticks. All three reached the gallery at 4,062. Another three runs waited for a title change before timing the release. All three held for one live tick and reached the gallery. The six recordings reproduced their own 4,131 states each. Their timings differ from the script. Follow the visible cue after the start prompt clears.

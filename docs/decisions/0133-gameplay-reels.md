@@ -129,3 +129,7 @@ Validate each numbered action against the actual bindings and live seats. Any no
 Provisional, chosen unattended. Publish controls on request. Only the edit's frame number identifies the displayed shot. At source picture T a takeover begins with input T, whose result first appears in the native trace at T+1. Replaying a new cut with control hints costs one extra headless replay per distinct recording, even when reusing the pictures. Match every depicted hash before publishing a suggestion. The first input after a picture can fall beyond the shot.
 
 Keep a short list of changes in edit order. Include digital bindings that account for the entire set of named actions on one seat. A physical key can trigger two actions and a player can have alternative bindings. Show a possible chord. The original hardware is unknown. Leave out analog magnitudes, unbound actions, pointer position and text events. Keep the final picture unplayable. Limit the list to 2 MiB. Keep the default all-player recording command, with the option to select a seat, wait for the listed actions or save a verified project.
+
+## Show the remaining controls
+
+Provisional, chosen unattended. A physical key pressed while the window gains focus can fail to appear in the sampled input. While waiting, show only the actions still missing. Recompute the prompt from the current sample. A key held earlier and then released does not make the next sample ready. Keep the prompt out of the replay and the saved input.

@@ -50,7 +50,7 @@ class Practice(unittest.TestCase):
                         expected["--wait-for"]=wait
                     self.assertEqual(options,expected)
                     if i==8:
-                        self.assertIn("half a second",info.getvalue())
+                        self.assertIn("RELEASE ALL KEYS",info.getvalue())
         self.assertEqual(inventory(self.game),before)
         self.assertFalse(self.capture.exists())
 

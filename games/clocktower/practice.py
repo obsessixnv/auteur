@@ -103,7 +103,7 @@ def main(argv=None):
         print("Release G after the tap." if stop["wait"] else "Amber taps G automatically.",
               "The recorded lift starts about three seconds later.",file=sys.stderr)
     elif stop["move"]=="Lower":
-        print("Keep still. Release your grip at the dock after half a second.",file=sys.stderr)
+        print("Hold until the start prompt clears. At RELEASE ALL KEYS let go and wait.",file=sys.stderr)
     else:
         print("Hold your grip through turns. Move on one axis at a time.",file=sys.stderr)
     print("Esc ends the attempt and starts replay verification.",file=sys.stderr,flush=True)

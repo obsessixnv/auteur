@@ -6,14 +6,12 @@ use crate::levels::Journey;
 /// A precondition on the first *live* sample. No wall time or partial
 /// attempts enter the recording, and a recorded partner cannot satisfy it.
 struct StartChord {
-    actions: Input,
-    prompt: String,
+    controls: Vec<(u32, String, String)>,
 }
 
 impl StartChord {
     fn parse(text: &str, seat: Option<u32>, keys: &Keys) -> Result<Self> {
-        let mut actions = Input::default();
-        let mut labels = Vec::new();
+        let mut controls = Vec::new();
         for token in text.split(',') {
             let (who, action) = token
                 .trim()
@@ -25,7 +23,7 @@ impl StartChord {
             if seat.is_some_and(|p| p != player) {
                 return Err(format!("--wait-for {token} belongs to a recorded player").into());
             }
-            if actions.held(player, action) {
+            if controls.iter().any(|(p, a, _)| *p == player && a == action) {
                 return Err(format!("duplicate --wait-for action {token}").into());
             }
             let mut names: Vec<_> = keys
@@ -41,25 +39,30 @@ impl StartChord {
             if names.is_empty() {
                 return Err(format!("no binding for --wait-for {token}").into());
             }
-            actions.hold(player, action, 1);
             // Show keyboard hints when available. Bound controllers still
             // work, including games with controller-only actions.
             if names.iter().any(|name| !name.starts_with("PAD_")) {
                 names.retain(|name| !name.starts_with("PAD_"));
             }
-            let label = names.join("/");
-            if !labels.contains(&label) {
-                labels.push(label);
-            }
+            controls.push((player, action.to_owned(), names.join("/")));
         }
-        Ok(Self {
-            actions,
-            prompt: format!("Hold {} to start", labels.join(" + ")),
-        })
+        Ok(Self { controls })
     }
 
-    fn ready(&self, live: &Input) -> bool {
-        self.actions.iter().all(|(p, name, _)| live.held(p, name))
+    /// Show what still needs to register, including a key pressed while
+    /// the window was gaining focus. A single key may supply many actions.
+    fn prompt(&self, live: &Input) -> Option<String> {
+        let mut missing = Vec::new();
+        let mut started = false;
+        for (seat, action, label) in &self.controls {
+            if live.held(*seat, action) {
+                started = true;
+            } else if !missing.contains(&label.as_str()) {
+                missing.push(label.as_str());
+            }
+        }
+        let verb = if started { "Also hold" } else { "Hold" };
+        (!missing.is_empty()).then(|| format!("{verb} {} to start", missing.join(" + ")))
     }
 }
 
@@ -155,6 +158,7 @@ pub(super) fn play(args: &Args) -> Result<()> {
             return Ok(None);
         }
         let starting = waiting.is_some();
+        let mut prompt = None;
         let mut pcm = if frozen || starting {
             Vec::new()
         } else {
@@ -177,7 +181,8 @@ pub(super) fn play(args: &Args) -> Result<()> {
                 input.merge(&pad.input(&keys, window_input.shortcuts(typing)));
                 window_input.tick(&mut input, typing);
                 if let Some(chord) = &waiting {
-                    if !chord.ready(&input) {
+                    prompt = chord.prompt(&input);
+                    if prompt.is_some() {
                         break;
                     }
                     // Use this exact sample even for a very short press.
@@ -224,10 +229,10 @@ pub(super) fn play(args: &Args) -> Result<()> {
             &game.local_record,
             frozen,
         )?;
-        if !frozen && let Some(chord) = &waiting {
+        if let Some(hint) = prompt {
             frame.title.push_str(" · ");
-            frame.title.push_str(&chord.prompt);
-            frame.subtitle = Some(chord.prompt.clone());
+            frame.title.push_str(&hint);
+            frame.subtitle = Some(hint);
         }
         frame.pcm = pcm;
         Ok(Some(frame))
@@ -253,9 +258,19 @@ mod tests {
     fn start_chord_checks_live_seats_and_nonzero_bindings() {
         let keys = Keys::parse("e grab\nw forward=-50\nenter grab 2\npad_south grab 2").unwrap();
         let both = StartChord::parse("1:forward,2:grab", None, &keys).unwrap();
-        assert_eq!(both.prompt, "Hold W + ENTER to start");
-        assert!(!both.ready(&Input::parse("1:forward 1:grab").unwrap()));
-        assert!(both.ready(&keys.input(&["w".into(), "enter".into()])));
+        assert_eq!(
+            both.prompt(&Input::default()).unwrap(),
+            "Hold W + ENTER to start"
+        );
+        assert_eq!(
+            both.prompt(&Input::parse("1:forward 1:grab").unwrap())
+                .unwrap(),
+            "Also hold ENTER to start"
+        );
+        assert!(
+            both.prompt(&keys.input(&["w".into(), "enter".into()]))
+                .is_none()
+        );
         assert!(StartChord::parse("2:grab", Some(2), &keys).is_ok());
         for invalid in [
             "",
@@ -267,6 +282,25 @@ mod tests {
         ] {
             assert!(StartChord::parse(invalid, Some(1), &keys).is_err());
         }
+    }
+
+    #[test]
+    fn start_prompt_tracks_partial_holds_without_advancing_or_latching_them() {
+        let keys = Keys::parse("e grab\ne fire\nw forward").unwrap();
+        let chord = StartChord::parse("1:grab,1:fire,1:forward", Some(1), &keys).unwrap();
+        for (raw, expected) in [
+            ("1:pointer_inside", "Hold E + W to start"),
+            ("1:grab 1:fire", "Also hold W to start"),
+            ("1:forward", "Also hold E to start"),
+            ("", "Hold E + W to start"),
+        ] {
+            assert_eq!(chord.prompt(&Input::parse(raw).unwrap()).unwrap(), expected);
+        }
+        assert!(
+            chord
+                .prompt(&keys.input(&["e".into(), "w".into()]))
+                .is_none()
+        );
     }
 
     #[test]

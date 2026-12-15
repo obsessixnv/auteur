@@ -49,7 +49,7 @@ python3 games/clocktower/practice.py projects/practice --seat amber --stop 7 --c
 
 This opens the game with eight steps left. Hold **E** and **W** to begin. Red follows the recording. Keep both keys down until the counter reaches zero, then release **W**. Keep **E** down until the prompt to lower the clock. Press **Esc** when finished. Auteur checks the recorded states and writes an editable copy in the new folder.
 
-Use `--seat red` for the other worker or `--seat both` to play both. The eight stops correspond to the eight buttons in the lesson. At stop 1 Red can watch Amber tap **G**. At stop 8 the game waits for a grip half a second before the recorded release. A recorded partner follows the original timing even if you get out of step.
+Use `--seat red` for the other worker or `--seat both` to play both. The eight stops correspond to the eight buttons in the lesson. At stop 1 Red can watch Amber tap **G**. At stop 8 hold your grip until the start prompt clears. Let go on **AT THE DOCK · RELEASE ALL KEYS** and wait for the next scene. If a key does not register after switching windows, release it and press it again. A recorded partner follows the original timing even if you get out of step.
 
 ### Pick a player from a film
 
