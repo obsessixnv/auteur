@@ -151,6 +151,47 @@ class Project:
                 self.components[key] = meta
                 self.sources.append(self.local(f"{sub}/{key}.ts"))
 
+    def _stage_start(self, key, world):
+        # Discovery only. The native loader checks the graph, worlds and rules.
+        path = self.root / (key+".levels")
+        try:
+            if world.parent!=self.root or path.is_symlink() or not path.is_file() or path.stat().st_size>1024*1024:
+                return False
+            text = path.read_text(encoding="utf-8").rstrip().splitlines()
+            if not text or text[-1].strip()!="levels.complete":
+                return False
+            rows = [line.split() for line in text[:-1] if line.strip() and not line.lstrip().startswith("#")]
+            if len(rows)<2 or rows[0]!=["levels","1"] or rows[1][:1]!=["level"]:
+                return False
+            sizes = dict(level=3,carry=2,checkpoint=3,exit=4,view=3,timeline=3,dialogue=3)
+            declared = set()
+            configured = False
+            for fields in rows[1:]:
+                kind = fields[0]
+                if sizes.get(kind)!=len(fields):
+                    return False
+                target = fields[1]
+                if kind in ("level","timeline","dialogue"):
+                    file = fields[2]
+                    ref = Path(file)
+                    suffix = ".world" if kind=="level" else "."+kind
+                    if (ref.is_absolute() or ".." in ref.parts or ":" in file or "\\" in file or
+                            not file.endswith(suffix) or ref.suffix!=suffix or not file.isprintable() or
+                            self.local(ref)!=self.root/ref or (not declared and self.root/ref!=world)):
+                        return False
+                if kind=="level":
+                    if configured or target in declared or not re.fullmatch(r"[a-z][a-z0-9]*(?:_[a-z0-9]+)*",target):
+                        return False
+                    declared.add(target)
+                else:
+                    configured = True
+                    if (kind!="carry" and target not in declared) or (kind=="exit" and fields[3] not in declared):
+                        return False
+            return True
+        except (OSError,ValueError,RuntimeError):
+            # One broken optional start must not hide the rest of the project.
+            return False
+
     def _imported_case(self):
         # A local receipt can identify a take outside the current page. It
         # cannot certify the current engine, rules or outcome after edits.
@@ -193,6 +234,7 @@ class Project:
             routes[key] = dict(ticks=spec["ticks"], stage=spec.get("stage"), expect=spec["expect"],
                                events=len(spec.get("require",[])), checks=list(spec.get("checks",{})))
         brief = dict(title=self.data["title"], levels={k:str(p.relative_to(self.root)) for k,p in self.worlds.items()},
+                     stage_starts={k:k+".levels" for k,p in self.worlds.items() if self._stage_start(k,p)},
                      sources=sources, extensions=self.data["extensions"], default=next(iter(names),None),
                      total=len(names), campaigns=sum("stage" not in v for v in self.cases.values()),
                      ticks=sum(v["ticks"] for v in self.cases.values()), cases=routes,

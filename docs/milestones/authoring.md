@@ -948,3 +948,5 @@ The [stage window](../decisions/0127-playtest.md#start-a-visit-at-a-specific-sta
 ### Slower short strides
 
 The [glide experiment](summit-glide/README.md) held the old grade fixed and improved whole runs from 94 to 107 of 161 historical starts, 25 to 27 of 48 regressions and 55 to 58 of 80 archived starts. The 30-second trials exposed an exchange of one previous pass for a new one and more body drift in all three trials. An independent reproduction of pad-94629 and pad-94638 gave two passes on the original grip window and one whole pass. The latter case measured 72.994 mm in a later stance against the unchanged 50 mm limit. Keep both changes in the experiment directory. The shipped Sprint controller stays unchanged.
+
+The CLI and MCP brief now expose the direct starts without requiring an engine or a matching recording on the current page. Thirteen focused tests passed. On Lantern Run, a one-case page found freight, gallery and lantern across seven levels and 54 recordings. Each reached tick one in a separate native check.

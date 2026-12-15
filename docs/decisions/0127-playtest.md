@@ -107,3 +107,5 @@ Show the latest native import's case name in the project brief even when its rec
 ## Start a visit at a specific stage
 
 Provisional, chosen unattended. Use `./game play --stage NAME` to open a project's NAME.levels at tick zero with the ordinary play keys. It has its own initial values and can include later stages. Omit the campaign save entirely. Do not silently fall back to the full campaign if the named level list is missing. A capture from this start must retain its stage on the new case. Use takeover instead when the exact journey into that stage matters, including earlier choices or a partner's recorded inputs.
+
+Show the available stage names and entry files in `stage_starts` on every page of the brief. Discovery must work before the engine is installed. Ignore optional level lists over 1 MiB, linked assets, missing files, bad record shapes and lists that start with a different world. This is a list of candidate starts. Loading a stage still checks the graph, world data and rules. A stage may have a different local label in its own list.
