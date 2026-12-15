@@ -178,6 +178,18 @@ From the game folder, take control of both riders at the station or inspect why 
 
 The `hoist` recording delivers all three lamps. The first unopposed gust in `pass-miss` costs one lamp. Compare the lamp counts at the station checkpoint (6,528) and after entering the tower (6,618). In `pass-still` all three fall, and in `pass-late` the car passes the platform. Neither reaches the bells.
 
+### Change one lean
+
+In the Night Service project, test what would happen if Red leaned the other way during the first gust. Keep Amber's steering, both players' later actions and the exact timing of the lean.
+
+```sh
+./game substitute 2:left 2:right --case hoist --at 4540 --out ../other-way
+cd ../other-way
+./game review-takes hoist instead-4523 ../wind --at 4575 --radius 100
+```
+
+Open `../wind/index.html`. The original hold starts on input 4,523 and lasts 124 ticks. The weight changes on picture 4,524. A different sound plays at 4,575. Red loses a lamp and the car berths eight ticks earlier. The same bell inputs still win. The score falls from 460 to 360, so the alternate fails the original score and timing checks. Run `./game check --case instead-4523` to see which expectations it missed. To try the keys yourself, use `./game takeover --case hoist --at 4450 --player 2 --capture ../my-visit`.
+
 ## Reproduce the off-center drop
 
 In a new gallery or Night Service build, try the first approach from a keyboard playtest. Both workers held the grips. They arrived at the dock three steps too far left and caught their arms on the stands. The revised cue asks them to walk sideways first, then diagonally.
