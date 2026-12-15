@@ -6,7 +6,7 @@ import tempfile
 
 from . import evidence, observations
 from .player import WIDTH, HEIGHT
-from .project import Project, destination, require, version, write_json
+from .project import destination, require, version, write_json
 from .requests import requests
 from .screens import screens
 from .sightline import project as project_point
@@ -37,36 +37,36 @@ def controls(row):
     return boxes
 
 
-def track(game, case, tmp, body, start, end):
-    """Project one stable ID. A spatial trace starts with all static positions."""
-    candidate = Project(tmp/"game",engine=game.engine)
-    spec = candidate.cases[case]
-    path = tmp/"spatial"
-    args = ["--inputs",candidate.local(spec["inputs"]),"--from",str(start),"--ticks",str(end-start),
-            "--details","spatial","--hashes",tmp/"poses","--trace",path]
-    stage = spec.get("stage")
-    if stage:
-        args += ["--levels",candidate.local(stage+".levels")]
-    candidate.run("run",args,stage,capture_output=True,text=True,timeout=300)
-    result = {}
-    level = None
-    static = None
+def center(row, body):
+    """The coverage trace gives every static center, even on a removal tick."""
+    words = row["static_centers"].split()
+    require(len(words)%4==0,"Incomplete static center trace")
+    xyz = next((list(map(float,words[i+1:i+4])) for i in range(0,len(words),4)
+                if words[i]==str(body)),None)
+    if xyz is None:
+        target = position(row["bodies"],body)
+        require(target is not None,f"Body {body} missing at picture {row['tick']}")
+        xyz = target["position"]
+    _,*view = row["view"].split()
+    camera = dict(position=list(map(float,view[:3])),target=" ".join(view[3:6]),fov=float(view[6]))
+    uv = project_point(camera,xyz)
+    return [uv[0]*640,uv[1]*360] if uv and all(0<=v<1 for v in uv) else None
+
+
+def contains(box, xy):
+    a,b,w,h = box["bounds"]
+    return a<=xy[0]<a+w and b<=xy[1]<b+h
+
+
+def verified_layout(reference, path, body=False):
+    require(path.stat().st_size<=256*1024*1024,"Layout observations exceed 256 MiB")
     with path.open() as file:
-        for row in evidence.frames(file,{},start):
-            level = level or row["level"]
-            require(row["level"]==level,"Select pictures in one level to follow a body ID")
-            if not row["local"]:
-                static = None
-            static = position(row["static_updates"],body) or static
-            target = static or position(row["bodies"],body)
-            require(target is not None,f"Body {body} missing at picture {row['tick']}")
-            _,*view = row["view"].split()
-            camera = dict(position=list(map(float,view[:3])),target=" ".join(view[3:6]),fov=float(view[6]))
-            uv = project_point(camera,target["position"])
-            xy = [uv[0]*640,uv[1]*360] if uv and all(0<=v<1 for v in uv) else None
-            result[row["tick"]] = (row["hash"],row["level"],row["local"],row["view"],xy)
-    require(len(result)==end-start+1,"Incomplete body trace")
-    return result
+        for expected,row in zip(reference,evidence.frames(file,{}),strict=True):
+            require("layout" in row and (not body or "static_centers" in row) and
+                    all(expected[k]==row[k] for k in
+                        ("hash","tick","level","local","view","raw","controls","clipped")),
+                    f"Layout differs from recorded interface at picture {row['tick']}")
+            yield expected,row
 
 
 def layout(project,case,at=None,start=None,end=None,x=None,y=None,body=None,query=None,issue=None,limit=24,baseline=None):
@@ -88,61 +88,56 @@ def layout(project,case,at=None,start=None,end=None,x=None,y=None,body=None,quer
         require(0<=start<=end<=game.cases[case]["ticks"],"Choose pictures within the case")
         tmp = Path(work)
         path = tmp/"layout.tsv"
+        mode = "coverage" if body is not None else "layout"
         replay = media_replay(game,case,stream,info["stamp"],tmp,0,end,
-                              ["--trace",path,"--details","layout"])
-        # The first reference row is yielded after the native trace is complete.
+                              ["--trace",path,"--details",mode])
+        # Advance the generator once to finish the native run before opening its trace.
         first = next(replay)
-        path_points = track(game,case,tmp,body,start,end) if body is not None else None
+        level = None
         on_screen = 0
         previous = {}
         intervals = []
         matches = pictures = 0
-        with path.open() as file:
-            for reference,row in zip(chain([first],replay),evidence.frames(file,{}),strict=True):
-                tick = row["tick"]
-                require("layout" in row and all(reference[k]==row[k] for k in
-                        ("hash","tick","level","local","controls","clipped")),
-                        f"Layout differs from recorded interface at picture {tick}")
-                if tick<start:
+        for reference,row in verified_layout(chain([first],replay),path,body is not None):
+            tick = row["tick"]
+            if tick<start:
+                continue
+            xy = point
+            if body is not None:
+                level = level or row["level"]
+                require(row["level"]==level,"Select pictures in one level to follow a body ID")
+                xy = center(row,body)
+                if xy is None:
+                    previous = {}
                     continue
-                xy = point
-                if path_points is not None:
-                    *stamp,xy = path_points[tick]
-                    require(stamp==[reference[k] for k in ("hash","level","local","view")],
-                            f"Body trace differs at picture {tick}")
-                    if xy is None:
-                        previous = {}
-                        continue
-                    on_screen += 1
-                current = {}
-                for key,box in controls(row).items():
-                    if query and not any(query.casefold() in s.casefold() for s in (key,box["caption"] or "")):
-                        continue
-                    if xy is not None:
-                        a,b,w,h = box["bounds"]
-                        if not (a<=xy[0]<a+w and b<=xy[1]<b+h):
-                            continue
-                    if (issue=="overlap" and not box["overlaps"]) or (issue=="clipped" and not box["clipped"]):
-                        continue
-                    state = (row["level"],box)
-                    prior = previous.get(key)
-                    if prior and prior[0]==state and prior[1]+1==row["local"]:
-                        span = prior[2]
-                        span["last"] = tick
-                    else:
-                        matches += 1
-                        span = dict(first=tick,last=tick,level=row["level"],**box)
-                        if path_points is not None:
-                            span["first_center"] = xy
-                        if matches<=limit:
-                            intervals.append(span)
-                    current[key] = (state,row["local"],span)
-                pictures += bool(current)
-                previous = current
+                on_screen += 1
+            current = {}
+            for key,box in controls(row).items():
+                if query and not any(query.casefold() in s.casefold() for s in (key,box["caption"] or "")):
+                    continue
+                if xy is not None and not contains(box,xy):
+                    continue
+                if (issue=="overlap" and not box["overlaps"]) or (issue=="clipped" and not box["clipped"]):
+                    continue
+                state = (row["level"],box)
+                prior = previous.get(key)
+                if prior and prior[0]==state and prior[1]+1==row["local"]:
+                    span = prior[2]
+                    span["last"] = tick
+                else:
+                    matches += 1
+                    span = dict(first=tick,last=tick,level=row["level"],**box)
+                    if body is not None:
+                        span["first_center"] = xy
+                    if matches<=limit:
+                        intervals.append(span)
+                current[key] = (state,row["local"],span)
+            pictures += bool(current)
+            previous = current
         context = observations.context(game,game.cases[case],info["stamp"],[],stream,spans=intervals)
         if at is not None:
-            context["hash"] = row["hash"]
-        if path_points is not None:
+            context.update(hash=row["hash"],level=row["level"],local=row["local"])
+        if body is not None:
             context["projection"] = dict(body=body,on_screen=on_screen,outside=end-start+1-on_screen,
                                          method="16:9 body center against logical rectangles")
         return dict(case=case,baseline=baseline,stamp=info["stamp"],start=start,end=end,verified_states=end+1,

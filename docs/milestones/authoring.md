@@ -575,3 +575,7 @@ The [layout inspector](../../authoring/AGENT.md#share-feedback-about-one-control
 ### Verify the layout engine
 
 The Linux release suite on engine `eca786ee621f` passed all 500 Rust tests including the ignored cases under Xvfb. No graphics skips were logged. The separate public workflow run at `cd27e22` caught an obsolete expected MCP inventory. Adding the missing `layout` entry restored the exact tool list check. Its one-seat player test lost the graphics adapter during the first run and passed in the unchanged checkout on rerun.
+
+### Follow an object through removal
+
+[Coverage traces](../decisions/0132-control-layout.md#removed-bodies-and-control-bounds) preserve all earlier layout columns and state hashes on the native campaign fixture. On Linux engine `f2e6920da356` the 72 CLI tests passed. Seven Python layout tests passed, including a static object removed by the rule at tick 3. Asking for its position over pictures 1–8 now fails at picture 4.

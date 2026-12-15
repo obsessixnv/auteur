@@ -19,3 +19,9 @@ The second player trial of Comet Café identified a star entering behind a count
 The optional CLI export joins the rule request trace, layout and actual screenshot on the same project stamp and picture. Only name a rule when it issued the matching request in the same stage. Show the definition range. Helper calls can be deeper than this issuing rule. Keep the command available for users who prefer the terminal.
 
 The local page lets a reviewer select controls and save a comment. A note has no authority to alter source or expectations. Reconstruct the selected control from the project, check its issuer and any clicked point, and verify the recorded state. Ignore the suggested shell command in a downloaded file. The note reader does not render pixels. To verify the original screenshot separately, compare its digest with an image exported by `screens` for the same picture. A live text field is still visible in a screenshot even though the text report omits its contents.
+
+## Removed bodies and control bounds
+
+A moved static body generates a position update. A removed one can leave no further updates, indistinguishable in a sparse trace from remaining still. Following the last known position can then invent an obstruction. The optional native `--details coverage` trace extends layout with all current static IDs and centers. Moving bodies already have full positions. Read both on the same picture. A missing target fails inspection immediately. This mode increases output on large scenes, so keep ordinary layout and spatial traces unchanged. Inspect at most 256 MiB of layout trace per request.
+
+The single-picture report includes the level and local tick even when there are no controls. Use the same binary for the original and revised recordings. Rebuild before using `--body` with an earlier engine.

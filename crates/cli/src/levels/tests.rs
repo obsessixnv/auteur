@@ -184,6 +184,15 @@ fn optional_contact_trace_preserves_the_original_frames_and_hashes() {
             .unwrap()
             .ends_with(":31,32,33,34,35,36")
     );
+    *args.last_mut().unwrap() = "coverage".into();
+    let (coverage, coverage_hashes) = run(&args);
+    assert_eq!(observed, coverage_hashes);
+    assert_eq!(layout.lines().count(), coverage.lines().count());
+    for (i, (a, b)) in layout.lines().zip(coverage.lines()).enumerate() {
+        let (prefix, centers) = b.rsplit_once('\t').unwrap();
+        assert_eq!(a, prefix);
+        assert_eq!(centers, if i == 0 { "static_centers" } else { "1 0 0 0" });
+    }
     *args.last_mut().unwrap() = "spatial".into();
     let (spatial, spatial_hashes) = run(&args);
     assert_eq!(observed, spatial_hashes);

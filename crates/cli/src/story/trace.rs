@@ -11,6 +11,7 @@ pub(crate) struct Trace {
     details: bool,
     interface: bool,
     layout: bool,
+    coverage: bool,
     story: bool,
     // Output compression only. The first frame of a window or level is complete.
     statics: Option<std::collections::BTreeMap<u64, Pose>>,
@@ -49,7 +50,8 @@ impl Trace {
         let details = mode.is_some();
         let spatial = mode == Some("spatial");
         let story = mode == Some("story");
-        let layout = mode == Some("layout");
+        let coverage = mode == Some("coverage");
+        let layout = coverage || mode == Some("layout");
         let interface = spatial || story || layout || mode == Some("interface");
         let suffix = if interface {
             "\tcontacts\toutcome\tcontrols\tclipped"
@@ -60,6 +62,8 @@ impl Trace {
         };
         let poses = if spatial {
             "\tstatic_updates"
+        } else if coverage {
+            "\tlayout\tstatic_centers"
         } else if layout {
             "\tlayout"
         } else if story {
@@ -76,6 +80,7 @@ impl Trace {
             details,
             interface,
             layout,
+            coverage,
             story,
             statics: spatial.then(Default::default),
         })
@@ -136,6 +141,11 @@ impl Trace {
                 .binary_search_by_key(&body.id, |b| b.id)
                 .map_err(|_| format!("missing body {} in trace", body.id))?;
             if scene.bodies[i].kind == BodyKind::Static {
+                if self.coverage {
+                    // A removed static must disappear on that same picture.
+                    let [x, y, z] = body.position;
+                    write!(updates, " {} {x} {y} {z}", body.id)?;
+                }
                 if let Some(previous) = &mut self.statics {
                     let pose = (body.position, body.rotation);
                     if previous.insert(body.id, pose) != Some(pose) {
@@ -225,7 +235,7 @@ impl Trace {
                 separator = " ";
             }
         }
-        if self.statics.is_some() {
+        if self.statics.is_some() || self.coverage {
             line.push('\t');
             line.push_str(updates.trim_start());
         }

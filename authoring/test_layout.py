@@ -126,3 +126,11 @@ class Layout(unittest.TestCase):
                      dict(issue="missing"),dict(limit=0)]:
             with self.subTest(**args), self.assertRaises(ValueError):
                 layout(self.project,"smoke",**args)
+
+    def test_removed_static_disappears(self):
+        (self.root/"scene.world").write_text(
+            "1.view 48\n1.position 0 0 8\n1.target 0 0 0\n"
+            "2.body static\n2.shape ball .2\n2.position 0 0 0\nworld.complete\n")
+        self.rule.write_text('rule("remove",w=>{if(w.tick===3) w.remove(2);});')
+        with self.assertRaisesRegex(ValueError,"Body 2 missing at picture 4"):
+            layout(self.project,"smoke",start=1,end=8,body=2)
