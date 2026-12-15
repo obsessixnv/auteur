@@ -173,12 +173,73 @@ impl Coats {
     }
 }
 
+/// A surface can share GPU resources only if all material parameters agree.
+/// Position and lamp power belong to the entity, outside this key.
+#[derive(PartialOrd, Ord, PartialEq, Eq)]
+struct PaintKey {
+    revision: Option<u64>,
+    base: [u32; 4],
+    unlit: bool,
+    deferred: bool,
+    emission: Option<[u32; 3]>,
+    masked: bool,
+    flow: Option<[u32; 2]>,
+}
+
+fn emission_map(world: &mut World, surface: &Surface, maps: &Maps, masked: bool) -> Handle<Image> {
+    if !masked {
+        return maps.colour.clone();
+    }
+    let mut pixels = surface.colour.rgba.to_vec();
+    for (p, mask) in pixels
+        .chunks_exact_mut(4)
+        .zip(surface.roughness.rgba.chunks_exact(4))
+    {
+        for c in &mut p[..3] {
+            *c = ((u16::from(*c) * u16::from(mask[0]) + 127) / 255) as u8;
+        }
+    }
+    Maps::load(
+        world,
+        surface,
+        Some(pixels),
+        Some(maps),
+        &mut Uploads::new(),
+    )
+    .colour
+}
+
+/// Reconstruct the UV translation from the absolute local tick, including
+/// the first draw after a seek. Never accumulate per-render-frame deltas.
+pub(super) fn animate(world: &mut World, drawn: &BTreeMap<u64, (Entity, Drawn)>, tick: u64) {
+    let mut moving = BTreeMap::new();
+    for (entity, body) in drawn.values() {
+        if let Some(rate) = body.appearance.finish.flow {
+            let paint = world
+                .get::<MeshMaterial3d<StandardMaterial>>(*entity)
+                .unwrap();
+            moving.insert(paint.0.id(), rate);
+        }
+    }
+    if moving.is_empty() {
+        return;
+    }
+    let mut paints = world.resource_mut::<Assets<StandardMaterial>>();
+    for (id, rate) in moving {
+        let uv = rate.map(|r| {
+            (f64::from(r) * tick as f64 / f64::from(kernel::TICKS_PER_SECOND)).rem_euclid(1.) as f32
+        });
+        paints.get_mut(id).unwrap().uv_transform =
+            bevy::math::Affine2::from_translation(Vec2::from_array(uv));
+    }
+}
+
 #[derive(Default)]
 pub(super) struct Batch {
     meshes: BTreeMap<Geometry, Handle<Mesh>>,
     maps: BTreeMap<u64, Maps>,
     uploads: Uploads,
-    finishes: BTreeMap<(Option<u64>, [u32; 4]), Handle<StandardMaterial>>,
+    finishes: BTreeMap<PaintKey, Handle<StandardMaterial>>,
 }
 
 impl Batch {
@@ -208,26 +269,58 @@ impl Batch {
             .clone();
         let surface = model.and_then(|m| m.material.as_ref().map(|s| (m.revision, s)));
         let [r, g, b] = drawn.colour;
-        let key = [r, g, b, drawn.roughness].map(f32::to_bits);
+        let f = drawn.appearance.finish;
+        let physical = style::pbr(world).is_some();
+        let key = PaintKey {
+            revision: surface.map(|(revision, _)| revision),
+            base: [r, g, b, drawn.roughness].map(f32::to_bits),
+            unlit: f.unlit,
+            deferred: drawn.deferred,
+            masked: f.masked,
+            emission: f.emission.map(|rgb| rgb.map(f32::to_bits)),
+            flow: f.flow.map(|rate| rate.map(f32::to_bits)),
+        };
         let material = self
             .finishes
-            .entry((surface.map(|(revision, _)| revision), key))
+            .entry(key)
             .or_insert_with(|| {
                 let mut paint = style::material(drawn.colour, drawn.roughness);
                 if let Some((revision, surface)) = surface {
-                    self.maps
-                        .entry(revision)
-                        .or_insert_with(|| {
-                            Maps::load(world, surface, None, None, &mut self.uploads)
-                        })
-                        .apply(&mut paint, surface, style::pbr(world).is_some());
+                    let maps = self.maps.entry(revision).or_insert_with(|| {
+                        Maps::load(world, surface, None, None, &mut self.uploads)
+                    });
+                    maps.apply(&mut paint, surface, physical);
+                    if physical && f.emission.is_some() {
+                        paint.emissive_texture = Some(emission_map(world, surface, maps, f.masked));
+                    }
+                }
+                paint.unlit = f.unlit;
+                paint.fog_enabled = !f.unlit;
+                if physical {
+                    if let Some([r, g, b]) = f.emission {
+                        paint.emissive = LinearRgba::rgb(r, g, b);
+                    }
+                    if drawn.deferred {
+                        paint.opaque_render_method = bevy::material::OpaqueRendererMethod::Deferred;
+                    }
                 }
                 world.resource_mut::<Assets<StandardMaterial>>().add(paint)
             })
             .clone();
-        world
-            .spawn((Mesh3d(mesh), MeshMaterial3d(material), transform))
-            .id()
+        let mut entity = world.spawn((Mesh3d(mesh), MeshMaterial3d(material), transform));
+        if f.unlit {
+            entity.insert(bevy::light::NotShadowCaster);
+        }
+        if physical && let Some([r, g, b, intensity, range]) = drawn.appearance.light {
+            entity.insert(PointLight {
+                color: Color::srgb(r, g, b),
+                intensity,
+                range,
+                shadow_maps_enabled: false,
+                ..default()
+            });
+        }
+        entity.id()
     }
 }
 
@@ -455,6 +548,42 @@ mod tests {
     }
 
     #[test]
+    fn scrolling_one_instance_preserves_a_stationary_copy_across_seeks() {
+        let mut world = World::new();
+        world.init_resource::<Assets<Mesh>>();
+        world.init_resource::<Assets<StandardMaterial>>();
+        world.init_resource::<Assets<Image>>();
+        let mut batch = Batch::default();
+        let tile = swatch(1);
+        let mut d = Drawn {
+            shape: Shape::Ball(1.),
+            colour: [1.; 3],
+            roughness: 0.5,
+            model: Some(tile.revision),
+            appearance: default(),
+            deferred: false,
+        };
+        let mut drawn = BTreeMap::new();
+        for id in 0..3 {
+            if id != 0 {
+                d.appearance.finish.flow = Some([0.25, -0.5]);
+            }
+            let entity = batch.spawn(&mut world, d, Some(&tile), Transform::IDENTITY);
+            drawn.insert(id, (entity, d));
+        }
+        for (tick, offset) in [(60, [0.25, 0.5]), (240, [0., 0.]), (60, [0.25, 0.5])] {
+            animate(&mut world, &drawn, tick);
+            let paints = world.resource::<Assets<StandardMaterial>>();
+            assert_eq!(paints.len(), 2);
+            for (id, (e, _)) in &drawn {
+                let key = world.get::<MeshMaterial3d<StandardMaterial>>(*e).unwrap();
+                let uv = paints.get(key).unwrap().uv_transform.translation;
+                assert_eq!(uv.to_array(), if *id == 0 { [0.; 2] } else { offset });
+            }
+        }
+    }
+
+    #[test]
     fn share_only_the_dimensions_and_finishes_that_match() {
         let mut world = World::new();
         world.init_resource::<Assets<Mesh>>();
@@ -465,6 +594,8 @@ mod tests {
             colour: [0.2, 0.5, 0.9],
             roughness: 0.65,
             model: None,
+            appearance: default(),
+            deferred: false,
         };
         let make = |batch: &mut Batch, w: &mut World, d| {
             let e = batch.spawn(w, d, None, Transform::IDENTITY);

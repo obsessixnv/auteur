@@ -122,12 +122,7 @@ pub(super) fn camera(world: &mut World, camera: Entity) {
         view.insert(ScreenSpaceAmbientOcclusion::default());
     }
     if settings.fog {
-        view.insert(DistanceFog {
-            color: Color::srgba_u8(196, 215, 226, 230),
-            directional_light_color: Color::NONE,
-            falloff: FogFalloff::ExponentialSquared { density: 0.008 },
-            ..default()
-        });
+        view.insert(haze(None));
     }
 }
 
@@ -149,32 +144,33 @@ pub(super) fn device_settings() -> WgpuSettings {
     }
 }
 
-pub(super) fn light(world: &mut World) -> Skybox {
+pub(super) fn light(world: &mut World) -> (Skybox, Rig) {
     let physical = pbr(world).is_some();
     let [r, g, b] = HAZE;
     world.insert_resource(ClearColor(Color::srgb_u8(r, g, b)));
-    world.insert_resource(GlobalAmbientLight {
-        color: Color::srgb_u8(235, 245, 255),
-        brightness: if physical { 75.0 } else { 990.0 },
-        ..default()
-    });
-    world.spawn((
-        DirectionalLight {
-            color: Color::srgb_u8(255, 244, 227),
-            illuminance: if physical { LUX } else { 2720.0 },
-            shadow_maps_enabled: true,
-            ..default()
+    world.insert_resource(fill(physical, None));
+    let (key, transform) = sun(physical, None);
+    let lamp = world
+        .spawn((
+            key,
+            CascadeShadowConfigBuilder {
+                num_cascades: 3,
+                first_cascade_far_bound: 9.,
+                maximum_distance: 100.,
+                ..default()
+            }
+            .build(),
+            transform,
+        ))
+        .id();
+    (
+        sky::skybox(world),
+        Rig {
+            lamp,
+            environment: default(),
+            reflections: false,
         },
-        CascadeShadowConfigBuilder {
-            num_cascades: 3,
-            first_cascade_far_bound: 9.,
-            maximum_distance: 100.,
-            ..default()
-        }
-        .build(),
-        Transform::default().looking_to(-SUN, Vec3::Y),
-    ));
-    sky::skybox(world)
+    )
 }
 
 pub(super) fn material([r, g, b]: [f32; 3], roughness: f32) -> StandardMaterial {
@@ -183,6 +179,101 @@ pub(super) fn material([r, g, b]: [f32; 3], roughness: f32) -> StandardMaterial 
         perceptual_roughness: roughness,
         reflectance: 0.18,
         ..default()
+    }
+}
+
+fn fill(physical: bool, setting: Option<[f32; 4]>) -> GlobalAmbientLight {
+    let (color, brightness) = match setting {
+        Some([r, g, b, v]) => (Color::srgb(r, g, b), v),
+        None => (
+            Color::srgb_u8(235, 245, 255),
+            if physical { 75. } else { 990. },
+        ),
+    };
+    GlobalAmbientLight {
+        color,
+        brightness,
+        ..default()
+    }
+}
+
+fn sun(physical: bool, setting: Option<[f32; 7]>) -> (DirectionalLight, Transform) {
+    let (from, color, illuminance) = match setting {
+        Some([x, y, z, r, g, b, v]) => (Vec3::new(x, y, z), Color::srgb(r, g, b), v),
+        None => (
+            SUN,
+            Color::srgb_u8(255, 244, 227),
+            if physical { LUX } else { 2720. },
+        ),
+    };
+    (
+        DirectionalLight {
+            color,
+            illuminance,
+            shadow_maps_enabled: true,
+            ..default()
+        },
+        Transform::default().looking_to(-from, Vec3::Y),
+    )
+}
+
+fn haze(setting: Option<[f32; 4]>) -> DistanceFog {
+    let (color, density) = match setting {
+        Some([r, g, b, v]) => (Color::srgb(r, g, b), v),
+        None => (Color::srgba_u8(196, 215, 226, 230), 0.008),
+    };
+    DistanceFog {
+        color,
+        directional_light_color: Color::NONE,
+        falloff: FogFalloff::ExponentialSquared { density },
+        ..default()
+    }
+}
+
+pub(super) struct Rig {
+    lamp: Entity,
+    environment: store::lighting::Environment,
+    pub(super) reflections: bool,
+}
+
+impl Rig {
+    pub fn apply(
+        &mut self,
+        world: &mut World,
+        camera: Entity,
+        look: Option<&store::lighting::Lighting>,
+    ) {
+        let Some(settings) = pbr(world) else { return };
+        let env = look.map(|l| l.environment).unwrap_or_default();
+        if self.environment != env {
+            world.insert_resource(fill(true, env.ambient));
+            world.entity_mut(self.lamp).insert(sun(true, env.sun));
+            if settings.fog {
+                world.entity_mut(camera).insert(haze(env.fog));
+            }
+            if let Some(mut map) = world.get_mut::<bevy::light::EnvironmentMapLight>(camera) {
+                map.intensity = sky::brightness() * env.skylight.unwrap_or(1.);
+            }
+            self.environment = env;
+        }
+        let reflective = env.reflections;
+        if self.reflections != reflective {
+            use bevy::pbr::ScreenSpaceReflections;
+            if reflective {
+                world.entity_mut(camera).insert(ScreenSpaceReflections {
+                    edge_fadeout: 0.01..0.09,
+                    min_perceptual_roughness: 0.0..0.06,
+                    max_perceptual_roughness: 0.26..0.36,
+                    ..default()
+                });
+            } else {
+                use bevy::core_pipeline::prepass::DeferredPrepass;
+                world
+                    .entity_mut(camera)
+                    .remove::<(ScreenSpaceReflections, DeferredPrepass)>();
+            }
+            self.reflections = reflective;
+        }
     }
 }
 

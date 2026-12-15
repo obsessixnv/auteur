@@ -15,6 +15,7 @@ pub mod dialogue;
 mod diff;
 mod drive;
 mod format;
+pub mod lighting;
 pub mod model;
 pub mod package;
 pub mod skin;
@@ -151,6 +152,7 @@ pub struct World {
     pub labels: Vec<Label>,
     /// The colour of a body that the file gives one (`N.colour r g b`, each
     /// part from 0 to 1). Other bodies get a colour from their ID.
+    pub lighting: lighting::Lighting,
     pub colours: Colours,
     pub roughness: Roughness,
     /// Optional visual meshes, separate from collision shapes.
@@ -169,6 +171,7 @@ impl World {
             joint_tolerance: DEFAULT_JOINT_TOLERANCE,
             fixed: Vec::new(),
             labels: Vec::new(),
+            lighting: lighting::Lighting::default(),
             colours: Colours::new(),
             roughness: Roughness::new(),
             models: model::Models::new(),

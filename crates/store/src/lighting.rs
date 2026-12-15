@@ -1,0 +1,254 @@
+//! Optional, render-only properties. Keep them out of the kernel scene.
+use crate::format::{Fields, nums};
+use kernel::Result;
+use std::collections::BTreeMap;
+
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Environment {
+    pub soft_particles: bool,
+    pub reflections: bool,
+    pub skylight: Option<f32>,
+    /// Direction toward the light, sRGB, lux.
+    pub sun: Option<[f32; 7]>,
+    /// sRGB followed by brightness.
+    pub ambient: Option<[f32; 4]>,
+    /// sRGB followed by exponential-squared density.
+    pub fog: Option<[f32; 4]>,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Finish {
+    pub unlit: bool,
+    pub emission: Option<[f32; 3]>,
+    pub masked: bool,
+    pub flow: Option<[f32; 2]>,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Appearance {
+    pub finish: Finish,
+    /// sRGB followed by luminous flux and range in metres.
+    pub light: Option<[f32; 5]>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Lighting {
+    pub environment: Environment,
+    pub bodies: BTreeMap<u64, Appearance>,
+}
+
+fn read<const N: usize>(
+    text: &str,
+    n: usize,
+    key: &str,
+    bounds: [(f32, f32); N],
+) -> Result<[f32; N]> {
+    let mut values = text.split_whitespace();
+    let mut out = [0.; N];
+    for (i, (lo, hi)) in bounds.into_iter().enumerate() {
+        out[i] = values
+            .next()
+            .and_then(|v| v.parse::<f32>().ok())
+            .filter(|v| (lo..=hi).contains(v))
+            .ok_or_else(|| {
+                format!(
+                    "line {n}: {key} needs {N} numbers, component {} must be in {lo}..{hi}",
+                    i + 1
+                )
+            })?;
+    }
+    if values.next().is_some() {
+        return Err(format!("line {n}: {key} needs exactly {N} numbers").into());
+    }
+    Ok(out)
+}
+
+const RGB: (f32, f32) = (0., 1.);
+const POWER: (f32, f32) = (0., 200_000.);
+const AXIS: (f32, f32) = (-1., 1.);
+
+impl Environment {
+    pub(crate) fn set(&mut self, field: &str, v: &str, n: usize) -> Result<bool> {
+        let duplicate = || format!("line {n}: `world.{field}` is given twice");
+        match field {
+            "reflections" => {
+                if v != "on" {
+                    return Err(format!("line {n}: expected world.reflections on").into());
+                }
+                if self.reflections {
+                    return Err(duplicate().into());
+                }
+                self.reflections = true;
+            }
+            "skylight" => {
+                let [v] = read(v, n, field, [(0., 10.)])?;
+                if self.skylight.replace(v).is_some() {
+                    return Err(duplicate().into());
+                }
+            }
+            "particles" => {
+                if v != "soft" {
+                    return Err(format!("line {n}: expected world.particles soft").into());
+                }
+                if self.soft_particles {
+                    return Err(duplicate().into());
+                }
+                self.soft_particles = true;
+            }
+            "sun" => {
+                let sun = read(v, n, field, [AXIS, AXIS, AXIS, RGB, RGB, RGB, POWER])?;
+                if sun[..3].iter().all(|v| v.abs() < 1e-5) {
+                    return Err(format!("line {n}: world.sun needs a nonzero direction").into());
+                }
+                if self.sun.replace(sun).is_some() {
+                    return Err(duplicate().into());
+                }
+            }
+            "ambient" => {
+                let lamp = read(v, n, field, [RGB, RGB, RGB, POWER])?;
+                if self.ambient.replace(lamp).is_some() {
+                    return Err(duplicate().into());
+                }
+            }
+            "fog" => {
+                let fog = read(v, n, field, [RGB, RGB, RGB, (0., 10.)])?;
+                if self.fog.replace(fog).is_some() {
+                    return Err(duplicate().into());
+                }
+            }
+            _ => return Ok(false),
+        }
+        Ok(true)
+    }
+    pub(crate) fn records(&self, out: &mut Vec<(String, String)>) {
+        if self.reflections {
+            out.push(("world.reflections".into(), "on".into()))
+        }
+        if let Some(v) = self.skylight {
+            out.push(("world.skylight".into(), v.to_string()))
+        }
+        if self.soft_particles {
+            out.push(("world.particles".into(), "soft".into()))
+        }
+        if let Some(v) = self.sun {
+            out.push(("world.sun".into(), nums(&v)))
+        }
+        if let Some(v) = self.ambient {
+            out.push(("world.ambient".into(), nums(&v)))
+        }
+        if let Some(v) = self.fog {
+            out.push(("world.fog".into(), nums(&v)))
+        }
+    }
+}
+
+impl Lighting {
+    pub(crate) fn body(
+        &mut self,
+        id: u64,
+        fields: &mut Fields,
+        surface: Option<&crate::model::Surface>,
+    ) -> Result<()> {
+        let mut a = Appearance::default();
+        if let Some((v, n)) = fields.remove("light") {
+            a.light = Some(read(v, n, "light", [RGB, RGB, RGB, POWER, (0.01, 1000.)])?);
+        }
+        let f = &mut a.finish;
+        if let Some((v, n)) = fields.remove("unlit") {
+            if v != "on" {
+                return Err(format!("line {n}: expected {id}.unlit on").into());
+            }
+            f.unlit = true;
+        }
+        if let Some((v, n)) = fields.remove("emission") {
+            let text = if let Some(rgb) = v.strip_suffix(" mask") {
+                if !surface.is_some_and(|s| {
+                    (s.colour.width, s.colour.height) == (s.roughness.width, s.roughness.height)
+                }) {
+                    return Err(format!(
+                        "line {n}: {id}.emission mask needs matching colour and finish maps"
+                    )
+                    .into());
+                }
+                f.masked = true;
+                rgb
+            } else {
+                v
+            };
+            f.emission = Some(read(text, n, "emission", [(0., 65504.); 3])?);
+        }
+        if let Some((v, n)) = fields.remove("flow") {
+            if surface.is_none() {
+                return Err(format!("line {n}: {id}.flow needs a textured model").into());
+            }
+            f.flow = Some(read(v, n, "flow", [(-100., 100.); 2])?);
+        }
+        if f.unlit && f.emission.is_some() {
+            return Err(format!("{id}.unlit excludes emission").into());
+        }
+        if a != Appearance::default() {
+            self.bodies.insert(id, a);
+        }
+        Ok(())
+    }
+}
+
+impl Appearance {
+    pub(crate) fn records(&self, id: u64, put: &mut impl FnMut(u64, &str, String)) {
+        let f = &self.finish;
+        if let Some(v) = self.light {
+            put(id, "light", nums(&v))
+        }
+        if f.unlit {
+            put(id, "unlit", "on".into())
+        }
+        if let Some(v) = f.emission {
+            let mut s = nums(&v);
+            if f.masked {
+                s.push_str(" mask")
+            }
+            put(id, "emission", s)
+        }
+        if let Some(v) = f.flow {
+            put(id, "flow", nums(&v))
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::{changes, parse, parse_files, to_text};
+    const BODY: &str = "1.body static\n1.shape ball 1\n1.position 0 0 0\n";
+    #[test]
+    fn presentation_round_trip_and_fixed_keys() {
+        let text = format!(
+            "{BODY}world.sun .3 .5 -1 1 .8 .3 8000\nworld.fog .7 .2 .1 .05\nworld.ambient 0 0 1 4\n1.light 1 .5 0 12 3\n1.emission 4 2 .3\nworld.reflections on\nworld.complete\n"
+        );
+        let a = parse(&text).unwrap();
+        let b = parse(&format!("{BODY}world.complete\n")).unwrap();
+        assert_eq!(a.scene, b.scene);
+        assert_eq!(a, parse(&to_text(&a)).unwrap());
+        assert_eq!(changes(&a, &b).len(), 6);
+        parse_files(&text, "10.fixed 1.light world.fog 1.emission\n").unwrap();
+    }
+    #[test]
+    fn invalid_appearance_never_silently_falls_back() {
+        for line in [
+            "world.sun 0 0 0 1 1 1 99",
+            "world.fog 1 1 1 -1",
+            "world.ambient 1 1 1 NaN",
+            "world.fog 1 1 1 0\nworld.fog 1 1 1 1",
+            "1.light 1 1 1 4 0",
+            "1.emission -1 1 0",
+            "1.emission 1 2 3 mask",
+            "1.unlit on\n1.emission 1 1 1",
+            "1.flow 1 1",
+            "1.light 1 1 1 1 1 1",
+        ] {
+            assert!(
+                parse(&format!("{BODY}{line}\nworld.complete\n")).is_err(),
+                "{line}"
+            );
+        }
+    }
+}

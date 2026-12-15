@@ -270,6 +270,7 @@ fn shown(
         subtitle: None,
         dialogue: None,
         director_note: None,
+        lighting: world.lighting.clone(),
         colours: world.colours.clone(),
         roughness: world.roughness.clone(),
         models: world.models.clone(),

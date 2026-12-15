@@ -124,6 +124,29 @@ world.complete
 
 Light from above and to the side casts shadows on other bodies. Colour and roughness apply to primitives and imported models. They affect the picture only. A shiny surface does not slide any further. See [the same colour in three finishes](../scenes/materials.world).
 
+#### Lighting and motion
+
+The PBR player and film renderer share these optional fields. Omit a field to restore its default. Each body example assumes the corresponding body exists. Use separate bodies for the display, lamp and moving surface.
+
+```text
+world.sun .2 .29 -1 1 .56 .26 5550
+world.ambient .61 .82 1 270
+world.skylight .43
+world.fog .68 .36 .235 .029
+world.reflections on
+world.particles soft
+20.unlit on
+21.emission 4 2 .3 mask
+21.light 1 .42 .16 13800 4
+22.flow 0 -.034
+```
+
+* Sun takes a nonzero direction **toward** the source (each component from −1 to 1), sRGB colour and lux. Ambient takes sRGB and brightness. Skylight scales the environment map from 0 to 10. Fog takes sRGB and exponential-squared density from 0 to 10. Colour channels run from 0 to 1. Brightness, lux and lumens run from 0 to 200,000.
+* Light follows the body centre. Give sRGB, lumens and range in metres (0.01 to 1,000). Point lights cast no shadows. Emission only changes the surface. Its three linear multipliers run from 0 to 65,504. Append `mask` to multiply the colour texture by the finish texture's red channel. Both textures must have the same dimensions. Unlit bypasses lighting and fog, casts no shadows and excludes emission.
+* Flow translates UVs on textured models in wraps per second (−100 to 100 per axis). The local tick sets the offset even on a backward seek. Soft particles replace solid dust and sparks with fading dust and tapered streaks.
+* Reflections switch to a more expensive deferred pass. Use a smooth surface and check the actual camera. Only visible geometry can appear in the screen trace. Profile the result at your target resolution. These properties apply to ordinary bodies. Character skins use their own materials.
+
+
 A **static** body stays where it is until a rule or file edit moves
 it. Both `place(x,y,z)` and `turn(x,y,z,w)` work on static bodies.
 They change the collider too. These are absolute transforms, with no

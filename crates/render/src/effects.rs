@@ -1,4 +1,4 @@
-//! A single opaque particle mesh, entirely rebuilt from launch data.
+//! A single particle mesh, entirely rebuilt from launch data.
 //! No render frame count, wall clock, alpha sorting or mutable RNG.
 use bevy::{
     asset::RenderAssetUsages, camera::visibility::NoFrustumCulling, light::NotShadowCaster,
@@ -10,11 +10,19 @@ use kernel::{Effect, EffectKind, TICKS_PER_SECOND};
 pub(super) struct Layer {
     drawn: Option<(Entity, Handle<Mesh>)>,
     material: Option<Handle<StandardMaterial>>,
+    soft: bool,
 }
 
 impl Layer {
-    pub fn draw(&mut self, world: &mut World, bursts: &[Effect], tick: u64) {
-        let mut batch = Batch::default();
+    pub fn draw(&mut self, world: &mut World, bursts: &[Effect], tick: u64, eye: Option<Quat>) {
+        if self.soft != eye.is_some() {
+            if let Some((entity, _)) = self.drawn.take() {
+                world.despawn(entity);
+            }
+            self.material = None;
+            self.soft = eye.is_some();
+        }
+        let mut batch = Batch { eye, ..default() };
         for e in bursts {
             if let Some(age) = e.age(tick) {
                 batch.add(e, age);
@@ -44,6 +52,11 @@ impl Layer {
                 .resource_mut::<Assets<StandardMaterial>>()
                 .add(StandardMaterial {
                     unlit: true,
+                    alpha_mode: if self.soft {
+                        AlphaMode::Blend
+                    } else {
+                        AlphaMode::Opaque
+                    },
                     cull_mode: None,
                     ..default()
                 })
@@ -65,6 +78,7 @@ type Ink = [f32; 4];
 
 #[derive(Default)]
 struct Batch {
+    eye: Option<Quat>,
     xyz: Vec<[f32; 3]>,
     colours: Vec<Ink>,
 }
@@ -115,7 +129,11 @@ impl Batch {
                     let radius = (0.135 + 0.175 * r(2)) * (0.6 + 1.6 * progress) * fade;
                     let travel = 0.14 + (2.6 + 2.9 * r(3)) * t / (1. + 2.6 * t);
                     let p = centre + out * travel + n * (0.045 + t * (0.45 + 0.92 * r(4)));
-                    self.puff(p, n, out, tangent, radius);
+                    if let Some(eye) = self.eye {
+                        self.haze(p, eye, radius * 1.72, fade, r(5));
+                    } else {
+                        self.puff(p, n, out, tangent, radius);
+                    }
                 }
                 EffectKind::Sparks => {
                     // Shards trail their ballistic paths, with the brightest
@@ -125,6 +143,13 @@ impl Batch {
                     let path = |a: f32| centre + velocity * a - Vec3::Y * (4.905 * a * a);
                     let tip = path(t);
                     let tail = path((t - 0.066 * fade).max(0.));
+                    if let Some(eye) = self.eye {
+                        let cross = (tip - tail).cross(eye * Vec3::Z).normalize_or_zero();
+                        let w = cross * (0.0025 + 0.006 * r(4)) * fade;
+                        let hot = [7., 1.45, 0.24, fade];
+                        self.face([tail, tip + w, tip - w], [[1., 0.045, 0.003, 0.], hot, hot]);
+                        continue;
+                    }
                     let width = (0.018 + 0.041 * r(4)) * fade;
                     self.shard(
                         tail,
@@ -135,6 +160,25 @@ impl Batch {
                     );
                 }
             }
+        }
+    }
+
+    // Camera-facing radial gradients in stable simulation order. Vary the
+    // perimeter per puff, keeping the outer vertices fully transparent.
+    fn haze(&mut self, p: Vec3, eye: Quat, r: f32, fade: f32, phase: f32) {
+        let ring = |i: u32| {
+            let a = std::f32::consts::TAU * ((i % 12) as f32 / 12. + phase);
+            let (s, c) = sin_cos(a);
+            let ripple = 1. + 0.14 * sin_cos(3. * a + phase).0;
+            eye * Vec3::new(c, s * 0.83, 0.) * (r * ripple)
+        };
+        let ink = |alpha| [0.52, 0.37, 0.25, alpha * fade];
+        for i in 0..12 {
+            let (a, b) = (ring(i), ring(i + 1));
+            let (u, v) = (p + a * 0.48, p + b * 0.48);
+            self.face([p, u, v], [ink(0.32), ink(0.115), ink(0.115)]);
+            self.face([u, p + a, v], [ink(0.115), ink(0.), ink(0.115)]);
+            self.face([v, p + a, p + b], [ink(0.115), ink(0.), ink(0.)]);
         }
     }
 
@@ -177,6 +221,29 @@ impl Batch {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn soft_dust_fades_to_a_transparent_edge_at_a_repeatable_position() {
+        let dust = Effect {
+            tick: 20,
+            kind: EffectKind::Dust,
+            origin: [0.; 3],
+            normal: [0., 1., 0.],
+        };
+        let sample = |age| {
+            let mut mesh = Batch {
+                eye: Some(Quat::IDENTITY),
+                ..default()
+            };
+            mesh.add(&dust, age);
+            assert!(mesh.colours.iter().any(|rgba| rgba[3] == 0.));
+            assert!(mesh.colours.iter().any(|rgba| rgba[3] > 0. && rgba[3] < 1.));
+            (mesh.xyz, mesh.colours)
+        };
+        let first = sample(6);
+        assert_ne!(first, sample(13));
+        assert_eq!(first, sample(6));
+    }
 
     #[test]
     fn both_emitters_follow_a_side_wall_and_leave_the_surface() {

@@ -29,6 +29,7 @@ pub struct Shown {
     pub dialogue: Option<store::dialogue::Panel>,
     /// A director's unsaved draft while play is paused.
     pub director_note: Option<String>,
+    pub lighting: store::lighting::Lighting,
     pub colours: Colours,
     pub roughness: store::Roughness,
     pub models: store::model::Models,
@@ -109,6 +110,7 @@ fn frame(world: &mut World) {
             dialogue: shown.dialogue.as_ref(),
             director_note: shown.director_note.as_deref(),
             colours: &shown.colours,
+            lighting: Some(&shown.lighting),
             roughness: Some(&shown.roughness),
             models: Some(&shown.models),
             skins: Some(&shown.skins),

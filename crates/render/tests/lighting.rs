@@ -1,0 +1,91 @@
+//! Exercise the real GPU through an edit, cut and seek.
+use kernel::Kernel;
+use render::{Looks, RenderMode, Renderer, Size, View};
+
+const SET: &str = "world.gravity 0 0 0
+1.body static
+1.shape box 14 .2 15
+1.position 0 -.1 0
+1.colour .13 .17 .2
+1.roughness .13
+2.body static
+2.shape box 1 1 1
+2.position 0 .76 0
+2.colour 1 .23 .07
+3.body static
+3.shape box .55 .55 .55
+3.colour .4 .7 .8
+3.position 1 .55 1
+3.unlit on
+4.body static
+4.shape box .3 3 3
+4.position -1.6 1.5 0
+4.colour .8 .8 .8
+";
+const NIGHT: &str = "world.reflections on
+world.sun .3 .4 -1 1 .55 .22 5000
+world.skylight .4
+world.ambient .45 .64 1 120
+world.fog .6 .24 .03 .08
+world.particles soft
+2.emission 4 .6 .1
+2.light 1 .3 .07 38000 4
+";
+
+#[test]
+fn the_same_reflection_after_a_cut_in_both_directions() {
+    let Some(mut renderer) = Renderer::with_mode(
+        Size {
+            width: 400,
+            height: 225,
+        },
+        RenderMode::Pbr(Default::default()),
+    )
+    .unwrap() else {
+        println!("SKIPPED: no graphics adapter for the lighting check");
+        return;
+    };
+    let load = |settings: &str| store::parse(&format!("{SET}{settings}world.complete\n")).unwrap();
+    let plain = load("");
+    let lit = load(NIGHT);
+    let no_lamp = load(&NIGHT.replace("2.light 1 .3 .07 38000 4\n", ""));
+    let no_reflection = load(&NIGHT.replace("world.reflections on\n", ""));
+    let mut k = Kernel::new(&plain.scene);
+    let bodies = k.bodies();
+    let view = View {
+        id: 7,
+        position: [0., 2.1, 5.],
+        target: [0., 0.25, 0.],
+        fov: 51.,
+    };
+    let mut draw = |world: &store::World, tick| {
+        renderer
+            .frame(
+                &world.scene,
+                &bodies,
+                &view,
+                &[],
+                Looks::from(world).at_tick(tick),
+            )
+            .unwrap()
+            .rgba
+    };
+    let original = draw(&plain, 0);
+    let image = draw(&lit, 45);
+    let changed = |other: &[u8]| {
+        image
+            .chunks_exact(4)
+            .zip(other.chunks_exact(4))
+            .filter(|(p, q)| p[..3].iter().zip(&q[..3]).any(|(x, y)| x.abs_diff(*y) > 6))
+            .count()
+    };
+    assert!(changed(&original) > 5000);
+    let lamp_delta = changed(&draw(&no_lamp, 57));
+    assert!(lamp_delta > 150, "lamp changed {lamp_delta} pixels");
+    assert!(changed(&draw(&no_reflection, 60)) > 80);
+    assert!(draw(&lit, 45) == image, "reflection changed on seek");
+    assert!(
+        draw(&plain, 0) == original,
+        "previous lighting leaked across a cut"
+    );
+}

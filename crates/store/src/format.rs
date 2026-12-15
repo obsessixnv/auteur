@@ -85,7 +85,11 @@ const JOINT_FIELDS: [&str; 8] = [
     "twist",
 ];
 /// Every field a `fixed` line may name, by what the owner is.
-const BODY_VALUES: [&str; 14] = [
+const BODY_VALUES: [&str; 18] = [
+    "light",
+    "emission",
+    "unlit",
+    "flow",
     "skin",
     "roughness",
     "mass",
@@ -126,6 +130,7 @@ pub(crate) fn nums(vs: &[f32]) -> String {
 pub(crate) fn records(world: &World) -> Vec<(String, String)> {
     let scene = &world.scene;
     let mut out = vec![("world.gravity".to_string(), nums(&scene.gravity))];
+    world.lighting.environment.records(&mut out);
     if scene.substeps != kernel::Substeps::default() {
         out.push(("world.substeps".into(), scene.substeps.count().to_string()));
     }
@@ -182,6 +187,9 @@ pub(crate) fn records(world: &World) -> Vec<(String, String)> {
         }
         if let Some(model) = world.models.get(&b.id) {
             put(b.id, "model", model.file.clone());
+        }
+        if let Some(a) = world.lighting.bodies.get(&b.id) {
+            a.records(b.id, &mut put)
         }
         if let Some(colour) = world.colours.get(&b.id) {
             put(b.id, "colour", nums(colour));
@@ -421,6 +429,7 @@ pub fn parse_in(dir: &std::path::Path, text: &str, director: &str) -> Result<Wor
     for (id, fields) in intent_fields {
         intents.push(parse_intent(id, fields).map_err(|e| format!("director's file, {e}"))?);
     }
+    let mut lighting = crate::lighting::Lighting::default();
     let mut gravity = None;
     let mut substeps = None;
     let mut contacts = None;
@@ -467,6 +476,9 @@ pub fn parse_in(dir: &std::path::Path, text: &str, director: &str) -> Result<Wor
             continue;
         }
         if owner == "world" {
+            if lighting.environment.set(field, value, n)? {
+                continue;
+            }
             let setting = match field {
                 "gravity" => &mut gravity,
                 "substeps" => &mut substeps,
@@ -626,6 +638,11 @@ pub fn parse_in(dir: &std::path::Path, text: &str, director: &str) -> Result<Wor
                     })?;
                 roughness.insert(id, v);
             }
+            lighting.body(
+                id,
+                &mut fields,
+                models.get(&id).and_then(|m| m.material.as_ref()),
+            )?;
             let mut line = format!("body {id} {kind} {shape}");
             for (field, word) in BODY_FIELDS {
                 if let Some((value, _)) = fields.remove(field) {
@@ -705,7 +722,19 @@ pub fn parse_in(dir: &std::path::Path, text: &str, director: &str) -> Result<Wor
         for key in &f.keys {
             let (owner, field) = key.split_once('.').unwrap_or((key.as_str(), ""));
             let known = if owner == "world" {
-                matches!(field, "gravity" | "substeps" | "contacts" | "impacts")
+                matches!(
+                    field,
+                    "gravity"
+                        | "substeps"
+                        | "contacts"
+                        | "impacts"
+                        | "ambient"
+                        | "sun"
+                        | "fog"
+                        | "particles"
+                        | "reflections"
+                        | "skylight"
+                )
             } else if owner == "sound" {
                 sounds.contains_key(field)
             } else if owner == "value" {
@@ -745,6 +774,7 @@ pub fn parse_in(dir: &std::path::Path, text: &str, director: &str) -> Result<Wor
         fixed,
         labels,
         colours,
+        lighting,
         roughness,
         models,
         sounds,

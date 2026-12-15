@@ -6,11 +6,12 @@ use bevy::{
     render::{
         Render, RenderApp, RenderStartup, RenderSystems,
         extract_component::{ExtractComponent, ExtractComponentPlugin},
+        globals::{GlobalsBuffer, GlobalsUniform},
         render_resource::{
             binding_types::{sampler, texture_2d},
             *,
         },
-        renderer::{RenderContext, RenderDevice, ViewQuery},
+        renderer::{RenderContext, RenderDevice, RenderQueue, ViewQuery},
         view::ViewTarget,
     },
     shader::Shader,
@@ -41,6 +42,10 @@ impl Plugin for LensPlugin {
         app.sub_app_mut(RenderApp)
             .insert_resource(Source(shader))
             .add_systems(RenderStartup, pipelines)
+            .add_systems(
+                Render,
+                spatial_samples.in_set(RenderSystems::PrepareResourcesFlush),
+            )
             .add_systems(Render, prepare.in_set(RenderSystems::PrepareBindGroups))
             .add_systems(
                 Core3d,
@@ -289,4 +294,21 @@ fn edges(
         .input(pair.source)
         .expect("camera target was prepared");
     draw(&mut ctx, aa, input, pair.destination, false);
+}
+
+// Bevy's reflection raymarch seeds its spatial samples with globals.frame_count.
+// A repeated camera picture must get the same rays, even on a seek. Overwrite
+// only the shader globals in reflective views after PrepareResources. The app
+// clock, CPU frame counter, mesh collection and depth buffers keep advancing.
+// Auteur material motion is sampled separately from the local simulation tick.
+fn spatial_samples(
+    cameras: Query<(), With<bevy::pbr::ScreenSpaceReflectionsUniform>>,
+    mut globals: ResMut<GlobalsBuffer>,
+    device: Res<RenderDevice>,
+    queue: Res<RenderQueue>,
+) {
+    if !cameras.is_empty() {
+        globals.buffer.set(GlobalsUniform::default());
+        globals.buffer.write_buffer(&device, &queue);
+    }
 }

@@ -40,6 +40,7 @@ pub struct Looks<'a> {
     dialogue: Option<&'a store::dialogue::Panel>,
     director_note: Option<&'a str>,
     colours: &'a Colours,
+    lighting: Option<&'a store::lighting::Lighting>,
     roughness: Option<&'a store::Roughness>,
     models: Option<&'a Models>,
     skins: Option<&'a store::skin::Skins>,
@@ -93,6 +94,7 @@ impl<'a> From<&'a Colours> for Looks<'a> {
             dialogue: None,
             director_note: None,
             colours,
+            lighting: None,
             roughness: None,
             models: None,
             skins: None,
@@ -108,6 +110,7 @@ impl<'a> From<&'a store::World> for Looks<'a> {
             dialogue: None,
             director_note: None,
             colours: &w.colours,
+            lighting: Some(&w.lighting),
             roughness: Some(&w.roughness),
             models: Some(&w.models),
             skins: Some(&w.skins),
@@ -137,6 +140,8 @@ struct Drawn {
     colour: [f32; 3],
     roughness: f32,
     model: Option<u64>,
+    appearance: store::lighting::Appearance,
+    deferred: bool,
 }
 
 mod controls;
@@ -269,6 +274,7 @@ pub struct Renderer {
 #[derive(Resource)]
 pub(crate) struct Stage {
     camera: Entity,
+    lights: style::Rig,
     /// The drawn bodies by stable ID, each with the shape and colour it was
     /// made for.
     drawn: BTreeMap<u64, (Entity, Drawn)>,
@@ -584,7 +590,7 @@ impl Stage {
     /// Makes the camera, the light and the ink in a Bevy world. The camera
     /// draws into `target`, or into the window if there is none.
     pub(crate) fn new(world: &mut World, target: Option<Handle<Image>>) -> Self {
-        let sky = style::light(world);
+        let (sky, lights) = style::light(world);
         let mut camera = world.spawn((
             Camera3d::default(),
             // Indirect instance compaction uses an atomic counter. Draw
@@ -612,6 +618,7 @@ impl Stage {
             });
         Self {
             camera,
+            lights,
             drawn: BTreeMap::new(),
             written: BTreeMap::new(),
             ink,
@@ -640,8 +647,15 @@ impl Stage {
             ..default()
         });
 
-        self.effects
-            .draw(world, &scene.effects, looks.tick.unwrap_or_default());
+        self.lights.apply(world, self.camera, looks.lighting);
+        let soft = looks.lighting.is_some_and(|l| l.environment.soft_particles);
+        let eye = world.get::<Transform>(self.camera).unwrap().rotation;
+        self.effects.draw(
+            world,
+            &scene.effects,
+            looks.tick.unwrap_or_default(),
+            soft.then_some(eye),
+        );
         let covered = self.skins.draw(world, bodies, &looks);
         let mut seen = Vec::with_capacity(scene.bodies.len());
         let mut batch = surfaces::Batch::default();
@@ -681,6 +695,12 @@ impl Stage {
                     .copied()
                     .unwrap_or(default_roughness),
                 model: model.map(|m| m.revision),
+                deferred: self.lights.reflections,
+                appearance: looks
+                    .lighting
+                    .and_then(|l| l.bodies.get(&body.id))
+                    .copied()
+                    .unwrap_or_default(),
             };
             if let Some(&(entity, drawn)) = self.drawn.get(&body.id) {
                 if drawn == desired {
@@ -704,6 +724,7 @@ impl Stage {
             self.detail.remove(id);
             world.despawn(entity);
         }
+        surfaces::animate(world, &self.drawn, looks.tick.unwrap_or_default());
         self.detail.apply(world, self.camera);
     }
 
