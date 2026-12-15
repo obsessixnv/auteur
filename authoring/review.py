@@ -235,7 +235,11 @@ def reel_note(game, data, folder, *, context=False, request=None, history=None, 
                 media=dict(picture=at,page=pair["page"],image_changed=bool(pair["different_images"]),
                            sound_changed=pair["first_pcm_frame"] is not None,first_pcm_frame=pair["first_pcm_frame"]))
     from .note_location import orientation
-    return dict(kind="reel",text=text.strip(),where_to_look=orientation(result,shots),states_verified=True,**result)
+    from .related_cases import related_cases
+    guide=dict(kind="reel",text=text.strip(),where_to_look=orientation(result,shots))
+    if alternatives:=related_cases(game,result["case"]):
+        guide["related_cases"]=alternatives
+    return dict(guide,states_verified=True,**result)
 
 
 def pinned_controls(pin, left, right):

@@ -1068,3 +1068,9 @@ The first four-worker standalone qualification on this machine timed out in `boa
 The [offline lesson](../../games/clocktower/LANTERN.md#watch-the-keys-alongside-the-film) uses 2,491 pictures from 1,619 through 4,109. Every still, state, held chord and all 1,992,800 stereo sample frames matched the four-key take or its retained film. Five browser sizes from 320 to 1,366 pixels passed the 14 changes and eight stops. Five generator tests passed.
 
 Taking over from picture 1,619 in a virtual display for 400 ticks produced three checked recordings of 2,020 states each. With no player keys pressed, taking both seats removed all later scripted keys. Taking Amber retained Red’s grip at 1,978. Taking Red retained Amber’s hoist press at 1,799, release at 1,811 and grip at 1,978. This tests input ownership and recording, leaving actual co-operation with a human open.
+
+### From a pinned note to alternate recordings
+
+An unattended Claude trial asked to repair a lamp reward chose the clean run plus three suggested recordings and one additional case. On Lantern Run, eight of 54 cases have related requirements. Seven other projects yielded alternatives for 28 of 52 cases. Willow Mill’s `short` and `slip` name one another first. Three games shared no qualifying checks. These are counts of declared requirements.
+
+Two trials requested 25 or 30 context lines from a tool limited to eight on each side. The MCP schema now publishes that range, the direct `rules/main.ts:12` syntax and how to page a whole file. Seven source tests passed, including live MCP calls.

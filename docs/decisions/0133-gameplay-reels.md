@@ -111,3 +111,9 @@ Use only frames between the start of the recording and the question. Skip initia
 ## Locate a moment in the film
 
 Provisional, chosen unattended. Put a short viewing guide directly after the question on a reel note. Show the pin in film time and the associated source picture in recording time. For a history request, label the last observed change. In comparisons, label a first state difference separately if it falls elsewhere. When a moment is missing, name the cut only if both neighbouring pictures actually occur on adjacent frames in that order. Reordered shots can have the same neighbours in source time without such a cut. The frame numbers are authoritative. Times are rounded to the nearest millisecond.
+
+## Find a second recording to challenge a repair
+
+Provisional, chosen unattended. An agent asked to check a clean delivery and a recovery selected only the clean case. Offer up to three related cases on an edited film note. Look for shared required checks in the current project, within the same level or campaign scope. Distinguish sets of checks, expected outcomes and required exit routes. Ignore transition times. Prefer less common shared checks and choose the closest duration for otherwise equivalent requirements.
+
+A suggestion says what the game author required. It provides no evidence that the route lost a lamp or that a proposed repair works. Rehearse the same change on those cases and inspect the value history. Where the cases share no checks, omit the suggestions.
