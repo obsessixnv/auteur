@@ -24,7 +24,65 @@ def _frame(path, shots, frame):
         return result
 
 
-def resolve(game, folder, frame):
+def _context(game, spec, path, log, start, hashes):
+    """Describe the selected picture separately from the step that led to it."""
+    from .evidence import frames, timeline_cues
+    from .index import Index
+    from .layout import controls
+    from .requests import groups
+    from .trace import captures
+
+    with path.open() as stream:
+        rows=list(frames(stream,timeline_cues(game,spec),start))
+    require([[str(d["tick"]),d["hash"]] for d in rows]==hashes,"Context trace differs from replay")
+    current=rows[-1]
+    at=current["tick"]
+
+    def boxes(row):
+        items=controls(row).values()
+        return sorted(({k:v for k,v in item.items() if k!="overlaps"} for item in items),
+                      key=lambda b:not (b["active"] or b["hovered"] or b["clipped"]))
+
+    result=dict(level=current["level"],local=current["local"],event=current["event"],
+                controls=boxes(current),sounds=current["sounds"],decision=None)
+    if at:
+        before=rows[0]
+        origin,local,observed=groups(log,at)
+        require((origin,local)==(before["level"],before["local"]),"Wrong stage for observed commands")
+        index=Index(game)
+        issued=[]
+        for rule,commands in observed:
+            if commands:
+                issued.append(dict(rule=rule,definitions=index.nodes.get("rule:"+rule,[]),requests=len(commands),
+                                   targets=[":".join(c.split()[:2]) for c in commands
+                                            if c.startswith(("control ","sound "))]))
+        # Only adjacent pictures are available. Hold duration would require the whole prefix.
+        sample,=captures(rows,game,spec,{at},())
+        state=sample["raw_state"]
+        decision=dict(tick=at-1,level=origin,local=local,rules=issued,inputs=spec["inputs"],
+                      edits=sample["input_edits"],raw=sample["raw"],applied=sample["applied"],
+                      pressed=state["pressed"],released=state["released"])
+        if current["local"]==0:
+            # Even a same-level restart replaces last_input and the interface.
+            decision.update(applied=None,prior_controls=boxes(before))
+        result.update(decision=decision,scope="Rules issued requests before physics. Targets show control and sound requests only.")
+
+    truncated=False
+    def compact(value):
+        nonlocal truncated
+        if isinstance(value,dict):
+            return {k:compact(v) for k,v in value.items()}
+        if isinstance(value,list):
+            truncated |= len(value)>8
+            return [compact(v) for v in value[:8]]
+        if isinstance(value,str) and len(value)>128:
+            truncated=True
+            return value[:127]+"…"
+        return value
+    return dict(compact(result),truncated=truncated)
+
+
+def resolve(game, folder, frame, *, context=False):
     root=folder.resolve()
     def file(name):
         path=root/name
@@ -70,12 +128,21 @@ def resolve(game, folder, frame):
     stage=spec.get("stage")
     with tempfile.TemporaryDirectory() as work:
         states=Path(work)/"state"
-        args=["--inputs",game.local(spec["inputs"]),"--from",str(at),"--ticks","0","--hashes",states]
+        start=at-1 if at and context else at
+        args=["--inputs",game.local(spec["inputs"]),"--from",str(start),"--ticks",str(at-start),"--hashes",states]
+        if context:
+            trace=Path(work)/"trace"
+            args.extend(["--trace",trace,"--details","layout"])
+            if at:
+                args.extend(["--requests",str(at)])
         if stage:
             args.extend(["--levels",game.local(stage+".levels")])
-        game.run("run",args,stage,capture_output=True,text=True,timeout=300)
-        require(states.read_text().split()==[str(at),result["state"]],
+        log=game.run("run",args,stage,capture_output=True,text=True,timeout=300).stdout
+        hashes=[s.split() for s in states.read_text().splitlines()]
+        require(len(hashes)==at-start+1 and hashes[-1]==[str(at),result["state"]],
                 f"Replay differs from reel frame {frame} at {key} picture {at}")
+        if context:
+            result["context"]=_context(game,spec,trace,log,start,hashes)
     require(report["source"]==fingerprint(inventory(game.root)) and report["engine"]==digest(game.engine)
             and receipt==digest(file("report.json")) and shots==read(file("shots.json"))
             and all(stamp(file(name))==before for name,before in media.items()),

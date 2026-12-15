@@ -130,10 +130,10 @@ The first command checks the reel against this build and replays to the selected
 Select a frame and choose **Pin a note**. The draft stays on that frame even if you jump to another shot. **Show pinned frame** returns to the selection. With a retained master you can open the original PNG to check details under the video controls. **Save note** downloads one JSON file. Save it before closing the page and keep it outside the game.
 
 ```sh
-./game notes ../feedback.json --reel ../cut
+./game notes ../feedback.json --reel ../cut --context
 ```
 
-Supply the exact reel used to write the note. The answer includes the text, original recording, picture, state and a trace command. The comment is a request for review. It does not change the game or count as approval.
+Supply the exact reel used to write the note. With `--context`, either this command or `./game jump ../cut --frame 0 --context` returns the displayed controls, sound onsets, input and rule requests when available. Check `truncated` before assuming the lists are complete. The answer includes the text, original recording, picture, state and a trace command. The comment is a request for review. It does not change the game or count as approval.
 
 ## Take a player's controls
 

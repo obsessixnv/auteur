@@ -138,7 +138,7 @@ def page(folder, title, result, earlier, later, images, a, b):
     (folder/"index.html").write_text(template.replace("__REVIEW_DATA__",payload.replace("<","\\u003c")))
 
 
-def reel_note(game, data, folder):
+def reel_note(game, data, folder, *, context=False):
     """Treat a comment as feedback. Verify its frame against the original local reel."""
     from .jump import resolve
     require(folder is not None, "Use --reel with the original reel directory")
@@ -148,21 +148,22 @@ def reel_note(game, data, folder):
             all(type(data.get(k)) is int for k in ("frame","shot","picture")),
             "Invalid reel note")
     require(data.get("receipt")==digest(folder/"report.json"),"Note belongs to a different reel")
-    result=resolve(game,folder,data["frame"])
+    result=resolve(game,folder,data["frame"],context=context)
     require(all(result[key]==data.get(key) for key in
                 ("receipt","engine","source","frame","shot","case","picture")),
             "Note does not match the recorded frame")
     return dict(result,kind="reel",text=text.strip(),states_verified=True)
 
 
-def read_notes(game, path, *, against=None, reel=None):
+def read_notes(game, path, *, against=None, reel=None, context=False):
     """Match exported comments to source revisions and both recorded states."""
     from .project import read
     from .trace import recorded
     data = read(path)
     if isinstance(data,dict) and data.get("kind")=="reel":
         require(against is None,"--against requires a layout note")
-        return reel_note(game,data,reel)
+        return reel_note(game,data,reel,context=context)
+    require(not context,"--context requires a reel note with --reel")
     require(reel is None,"--reel requires a reel note")
     if against is not None:
         require(isinstance(data,dict) and data.get("kind")=="layout","--against requires a layout note")

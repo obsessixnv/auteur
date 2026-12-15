@@ -19,9 +19,14 @@ class Jump(unittest.TestCase):
         self.addCleanup(work.cleanup)
         root=Path(work.name)
         create(root/"game","empty")
+        self.reel=root/"my cut"
+        self.reel.mkdir()
+        self.make_reel()
+
+    def make_reel(self):
+        folder=self.reel
+        root=folder.parent
         self.game=game=Project(root/"game")
-        self.reel=folder=root/"my cut"
-        folder.mkdir()
         shots=[dict(case="smoke",start=1,end=2),dict(case="smoke",start=0,end=1),
                dict(case="smoke",start=60,end=60)]
         write_json(folder/"shots.json",shots)
@@ -48,11 +53,15 @@ class Jump(unittest.TestCase):
         result=json.loads(subprocess.check_output([ROOT/"auteur",*cmd],text=True,timeout=30))
         self.assertEqual((result["shot"],result["picture"],result["takeover_tick"]),(2,0,0))
         self.assertEqual(result["receipt"],digest(self.reel/"report.json"))
+        self.assertNotIn("context",result)
         record=self.reel.parent/"new.log"
         def play(n):
             args=[*cmd[:-1],str(n),"--play","--record",record]
             cli.execute(cli.parser().parse_args(list(map(str,args))))
         with patch.object(cli,"takeover") as takeover:
+            with self.assertRaisesRegex(ValueError,"read-only"):
+                args=[*cmd,"--context","--play","--record",record]
+                cli.execute(cli.parser().parse_args(list(map(str,args))))
             play(3)
             self.assertEqual(takeover.call_args.args[1:],("smoke","all",1,record,"320x180",None,None))
             with self.assertRaisesRegex(ValueError,"Final picture"):
@@ -76,8 +85,64 @@ class Jump(unittest.TestCase):
         table=self.reel/"frames.tsv"
         table.write_text(table.read_text().replace(table.read_text().splitlines()[1].split("\t")[4],"f"*16))
         self.seal()
-        with self.assertRaisesRegex(ValueError,"Replay differs"):
-            resolve(self.game,self.reel,0)
+        for context in (False,True):
+            with self.assertRaisesRegex(ValueError,"Replay differs"):
+                resolve(self.game,self.reel,0,context=context)
+
+    def test_context_across_exit(self):
+        import wave
+        game=self.game.root
+        world=(game/"scene.world").read_text().split("world.complete")[0]
+        for stage,name in enumerate(("scene","loft")):
+            (game/f"{name}.world").write_text(world+f"value.stage {stage}\nvalue.cut 0\nsound.ping ping.wav\nworld.complete\n")
+        (game/"game.levels").write_text("levels 1\nlevel scene scene.world\nlevel loft loft.world\n"
+                                         "timeline loft bell.timeline\nexit scene cut loft\nlevels.complete\n")
+        (game/"bell.timeline").write_text("timeline 1\nsound 0 ping\ntimeline.complete\n")
+        with wave.open(str(game/"ping.wav"),"wb") as w:
+            w.setparams((1,2,24000,0,"NONE",""))
+            w.writeframes(bytes(1600))
+        (game/"takes/smoke.log").write_text("1 1 +grab\n2 1 -grab\n")
+        (game/"rules/main.ts").write_text("""rule("door", w => {
+  w.button("open","UPSTAIRS",{x:10,y:15,width:120,height:24});
+  if (!w.value("stage") && w.player(1).pressed("grab")) {w.sound("ping"); w.set("cut",1);}
+});
+rule("quiet", w => {});
+""")
+        self.make_reel()
+        with patch.object(self.game,"run",wraps=self.game.run) as run:
+            info=resolve(self.game,self.reel,1,context=True)["context"]
+            self.assertEqual(run.call_count,1)
+        self.assertEqual((info["level"],info["local"],info["event"]),("loft",0,"exit scene cut loft"))
+        self.assertEqual(info["controls"],[])
+        self.assertEqual([s["decision_tick"] for s in info["sounds"]],[1,None])
+        self.assertEqual(info["sounds"][-1]["timeline"]["file"],"bell.timeline")
+        step=info["decision"]
+        self.assertEqual((step["level"],step["local"],step["tick"]),("scene",1,1))
+        self.assertEqual(step["prior_controls"][0]["caption"],"UPSTAIRS")
+        self.assertEqual((step["raw"],step["applied"],step["pressed"]),("1:grab",None,["1:grab"]))
+        self.assertEqual(step["edits"],[dict(line=1,text="1 1 +grab")])
+        rule,=step["rules"]
+        self.assertEqual((rule["rule"],rule["targets"]),("door",["control:open","sound:ping"]))
+        self.assertEqual(rule["definitions"][0]["file"],"rules/main.ts")
+        self.assertFalse(info["truncated"])
+
+    def test_context_late_controls(self):
+        (self.game.root/"rules/main.ts").write_text("""rule("grid", w => {
+  for (let i=0;i<10;i++) w.button("b"+i,"GO",{x:10,y:10+i*30,width:120,height:24});
+});
+""")
+        (self.game.root/"takes/smoke.log").write_text("58 1 +grab\n59 1 -grab\n")
+        self.make_reel()
+        cmd=[ROOT/"auteur","jump",self.game.root,self.reel,"--frame","4","--context"]
+        result=json.loads(subprocess.check_output(cmd,text=True,timeout=30))
+        info=result["context"]
+        self.assertEqual(result["picture"],60)
+        self.assertTrue(info["truncated"])
+        self.assertEqual(len(info["controls"]),8)
+        self.assertEqual(info["controls"][0]["bounds"],[10,10,120,24])
+        self.assertEqual(info["decision"]["released"],["1:grab"])
+        self.assertEqual(info["decision"]["tick"],59)
+        self.assertEqual(info["decision"]["edits"],[dict(line=2,text="59 1 -grab")])
 
     def test_pinned_comment(self):
         from .review import read_notes
@@ -85,13 +150,17 @@ class Jump(unittest.TestCase):
         note=dict(kind="reel",format=1,frame=2,shot=2,picture=0,case="smoke",text="Hold this cut",
                   source=self.report["source"],engine=self.report["engine"],receipt=digest(self.reel/"report.json"))
         write_json(path,note)
-        output=json.loads(subprocess.check_output([ROOT/"auteur","notes",self.game.root,path,"--reel",self.reel],
+        output=json.loads(subprocess.check_output([ROOT/"auteur","notes",self.game.root,path,"--reel",self.reel,"--context"],
                                                   text=True,timeout=30))
         self.assertEqual((output["text"],output["takeover_tick"],output["shot"]),("Hold this cut",0,2))
+        self.assertIsNone(output["context"]["decision"])
         with self.assertRaisesRegex(ValueError,"--reel"):
             read_notes(self.game,path)
         with self.assertRaisesRegex(ValueError,"--against"):
             read_notes(self.game,path,reel=self.reel,against="old")
+        write_json(path,dict(kind="layout"))
+        with self.assertRaisesRegex(ValueError,"--context"):
+            read_notes(self.game,path,context=True)
         for change in (dict(shot=1),dict(picture=1),dict(picture=False),dict(text=" "),dict(case="other"),
                        dict(receipt="wrong"),dict(text="a"*2001),dict(source="previous")):
             with self.subTest(change=change),self.assertRaises(ValueError):

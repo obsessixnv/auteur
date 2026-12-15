@@ -360,6 +360,7 @@ def parser():
     jump = command("jump","Verify a reel frame and optionally take control")
     jump.add_argument("reel",type=Path,help="Directory exported by reel")
     jump.add_argument("--frame",type=int,required=True,help="Zero-based frame in the player and frames.tsv")
+    jump.add_argument("--context",action="store_true",help="Include controls, preceding inputs, issuing rules and sound onsets")
     jump.add_argument("--play",action="store_true",help="After verification, open the game and record new input")
     jump.add_argument("--record",type=Path,help="New recording file, required with --play")
     jump.add_argument("--player",choices=("1","2","3","4","all"),help="With --play, control one player or all (default)")
@@ -376,6 +377,7 @@ def parser():
     notes = command("notes","Verify exported review notes against recorded states")
     notes.add_argument("file",type=Path)
     notes.add_argument("--reel",type=Path,help="Verify a pinned frame against this local reel directory")
+    notes.add_argument("--context",action="store_true",help="With --reel, include verified frame context as in jump")
     notes.add_argument("--against",help="Verify a layout note on this saved version and follow its control on the current replay")
     takes = command("review-takes","Render a comparison of two recordings on the current game")
     takes.add_argument("case")
@@ -549,7 +551,7 @@ def execute(args):
         print(json.dumps(report,indent=2))
         return
     if action=="notes":
-        print(json.dumps(read_notes(game,args.file,against=args.against,reel=args.reel),indent=2))
+        print(json.dumps(read_notes(game,args.file,against=args.against,reel=args.reel,context=args.context),indent=2))
         return
     if action=="build":
         build(game,args.out,args.size)
@@ -575,7 +577,8 @@ def execute(args):
         require(args.play==(args.record is not None) and
                 (args.play or args.player is args.duration is args.audio is None),
                 "Use --play with --record FILE and optionally --player, --for or --audio")
-        result = resolve(game,args.reel,args.frame)
+        require(not (args.context and args.play),"--context is read-only. Omit --play.")
+        result = resolve(game,args.reel,args.frame,context=args.context)
         if args.play:
             require(result["takeover_tick"] is not None,result.get("reason"))
             seat = "all" if args.player in (None,"all") else int(args.player)
