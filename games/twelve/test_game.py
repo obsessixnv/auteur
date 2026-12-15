@@ -47,6 +47,32 @@ class LineTwelve(unittest.TestCase):
             self.assertEqual(divergent["trials"][0]["mismatch"]["ordinal"],10)
             self.assertTrue(divergent["trials"][1]["followed"])
 
+    def test_choice_proposals(self):
+        with tempfile.TemporaryDirectory() as work:
+            root=Path(work)
+            game=root/"Line Twelve"
+            subprocess.run([sys.executable,"-B",HERE/"make.py",game],check=True)
+            before={p.relative_to(game):p.read_bytes() for p in game.rglob("*") if p.is_file()}
+            proposals=root/"proposals"
+            subprocess.run([sys.executable,"-B",HERE/"choices.py",game,proposals],check=True)
+            def witness(name,case,controls,tick,keep):
+                out=root/name
+                def run(*cmd):
+                    return json.loads(subprocess.check_output([CLI,*cmd],text=True,timeout=120))
+                report=run("challenge",game,controls,"--case",case,"--proposal",proposals/(name+".json"),
+                           "--start",tick,"--end",tick,"--jobs","1","--out",out,"--keep",keep)
+                self.assertEqual(report["differences"],[int(keep)])
+                trial=run("compare",out/"game","earlier","--case","choice-"+keep)
+                self.assertFalse(trial["after"]["passed"])
+                return trial
+            words=witness("words","empty","1:ok,1:down,1:up","110","1")
+            self.assertEqual(words["different_states"],0)
+            self.assertEqual(words["first_presentation"]["dialogue_text"]["picture"],221)
+            ending=witness("ending","midnight","1:down,1:up,1:ok","1678","2")
+            self.assertEqual(ending["first"],1701)
+            self.assertEqual([ending[k]["score"] for k in ("before","after")],[100,225])
+            self.assertEqual(before,{p.relative_to(game):p.read_bytes() for p in game.rglob("*") if p.is_file()})
+
     def test_midnight(self):
         with tempfile.TemporaryDirectory() as work:
             folder=Path(work)/"Line Twelve"

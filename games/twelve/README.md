@@ -34,3 +34,30 @@ The first command deliberately fails. The winning route leaves untested replies.
 ```
 
 The scripts, text and endings are editable in the generated project. The entry points are `wire.dialogue`, `wire.strings`, `points.dialogue`, `points.strings`, `rules/main.ts` and `extensions/dispatch/dispatch.ts`. Preserve the old recordings when changing reply order. An input picks a row on screen, so moving a reply can change its outcome.
+
+## Find a change with one different key
+
+From the repository root, use the unedited project above. Write two independent proposals outside the game. Choose new output folders.
+
+```sh
+python3 -B games/twelve/choices.py projects/twelve projects/proposals
+./auteur challenge projects/twelve 1:ok,1:down,1:up --case empty \
+  --proposal projects/proposals/words.json --start 110 --end 110 \
+  --out projects/word-test --keep 1
+./auteur compare projects/word-test/game earlier --case choice-1
+```
+
+The original route calls Copper. Trial 1 replaces Enter with Down at input tick 110. The next Enter calls Blue. Look under `first_presentation.dialogue_text` for the new clue at picture 221. Every state hash stays identical.
+
+The second proposal lets the choir at Glass Hall sing with yesterday's recorded pianist if the player checked the baggage slip and chose a duet. All six existing recordings miss this combination.
+
+```sh
+./auteur challenge projects/twelve 1:down,1:up,1:ok --case midnight \
+  --proposal projects/proposals/ending.json --start 1678 --end 1678 \
+  --out projects/ending-test --keep 2
+./auteur compare projects/ending-test/game earlier --case choice-2
+```
+
+At tick 1678, trial 2 replaces Down with Enter to accept Glass Hall early. The next Enter chooses the duet. At picture 1701 the 100-point loss becomes a 225-point win, and the footsteps give way to a chorus.
+
+Each `--keep` creates a separate editable game with a saved version named `earlier`. Both versions replay the same changed input. The new cases inherit the original requirements. The first stops mid-story and the second misses the original 300-point goal, so both new cases deliberately fail their checks. The original game stays intact.
