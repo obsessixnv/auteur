@@ -224,10 +224,7 @@ pub fn page(o: &Options, old: &World, new: &World) -> Result<Page> {
         .ok_or("this machine cannot draw: no review page was made")?;
 
     let mut rules = match o.rules {
-        Some(dir) => {
-            let work = std::env::temp_dir().join(format!("eng-review-{}", std::process::id()));
-            Some(RuleDir::open(dir, &work)?)
-        }
+        Some(dir) => Some(RuleDir::temporary(dir)?),
         None => None,
     };
     let (before, left) = side("Before", o.old, old, view, &mut renderer, o, &mut rules)?;

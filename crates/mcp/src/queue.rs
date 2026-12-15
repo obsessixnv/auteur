@@ -169,10 +169,7 @@ pub(crate) fn file(session: &mut Session, text: &str, out: &mut String) -> Resul
             .options
             .rules
             .as_ref()
-            .map(|dir| {
-                let work = std::env::temp_dir().join(format!("eng-options-{}", std::process::id()));
-                script::RuleDir::open(dir, &work)
-            })
+            .map(|dir| script::RuleDir::temporary(dir))
             .transpose()?,
     };
     writeln!(out, "baseline tick {}", session.kernel.tick())?;

@@ -897,3 +897,7 @@ The [gesture example](../../games/mill/README.md#brake-with-a-synthetic-wrist-li
 ### From the keyboard to a test case
 
 The [native recording import](../decisions/0127-playtest.md#keep-a-keyboard-visit-as-a-regression-case) reproduced a synthetic X11 Slipstream session resumed from tick 88. It won 101 at tick 282 and ended at 340. Both fresh headless runs matched each other on 341 states and the window's final hash `cfc24ba9e952769f`. An all-player Night Service takeover from tick 4,000 repeated all 4,041 states between runs and matched the window's ending `72e0d8fb8e3f079e`. Only the last hash came from each window. Four [workflow tests](../../authoring/test_recording.py) passed, including a changed intermediate state with the correct ending, invalid durations and an editable failed expectation.
+
+### Compiler workspace lifetime
+
+An overnight audit found more than 10,000 compiler workspaces after short-lived game processes exited. Retiring 9,230 verified complete sets from inactive runs freed 5,040,103,424 allocated bytes on the scratch SSD. The [temporary compile path](../decisions/0007-rules.md#release-private-compiler-output) passed all five [M3 tests](../../crates/cli/tests/m3.rs), including the one-second reload check, two 601-state reference comparisons and an isolated scratch folder checked after both a successful compile and a TypeScript error.

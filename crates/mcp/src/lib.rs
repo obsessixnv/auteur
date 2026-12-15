@@ -155,11 +155,7 @@ impl Session {
             script.install(&mut kernel)?;
         }
         let rules = match &options.rules {
-            Some(dir) => {
-                // The compiler's output goes to a directory of this process.
-                let work = std::env::temp_dir().join(format!("eng-rules-{}", std::process::id()));
-                Some(RuleDir::open(dir, &work)?)
-            }
+            Some(dir) => Some(RuleDir::temporary(dir)?),
             None => None,
         };
         Ok(Self {

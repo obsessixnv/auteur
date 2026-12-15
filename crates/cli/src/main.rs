@@ -314,16 +314,7 @@ impl Session {
     ) -> Result<Self> {
         let rules = match args.opt("rules") {
             _ if args.packaged => Some(script::package::embedded_rules()?),
-            Some(dir) => {
-                // A compile clears its work tree. Concurrent sessions in the
-                // same process must never share it, including during reload.
-                use std::sync::atomic::{AtomicU64, Ordering};
-                static NEXT: AtomicU64 = AtomicU64::new(0);
-                let serial = NEXT.fetch_add(1, Ordering::Relaxed);
-                let work =
-                    std::env::temp_dir().join(format!("eng-rules-{}-{serial}", std::process::id()));
-                Some(RuleDir::open(dir.as_ref(), &work)?)
-            }
+            Some(dir) => Some(RuleDir::temporary(dir.as_ref())?),
             None => None,
         };
         Ok(Session {

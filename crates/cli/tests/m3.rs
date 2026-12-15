@@ -282,3 +282,38 @@ fn m3_refused_files_preserve_both_rules_and_world_in_the_running_session() {
     assert!(live.ask("status").iter().any(|l| l == "rules new sway"));
     live.quit();
 }
+
+#[test]
+fn successful_and_refused_compiles_release_private_workspaces() {
+    let rules = rules_dir("m3_temporary_rules");
+    let scratch = rules.join("scratch");
+    std::fs::create_dir(&scratch).unwrap();
+    let scratch = scratch.canonicalize().unwrap();
+    for success in [true, false] {
+        if !success {
+            std::fs::write(rules.join("bad.ts"), "const invalid: number = false;").unwrap();
+        }
+        let output = Command::new(env!("CARGO_BIN_EXE_eng"))
+            .args(["run", SCENE, "--ticks", "1", "--rules"])
+            .arg(&rules)
+            .arg("--hashes")
+            .arg(tmp("m3_temporary_hashes"))
+            .env("TMPDIR", &scratch)
+            .env("TEMP", &scratch)
+            .env("TMP", &scratch)
+            .output()
+            .unwrap();
+        let err = String::from_utf8_lossy(&output.stderr);
+        assert_eq!(output.status.success(), success, "{err}");
+        if !success {
+            assert!(err.contains("bad.ts"), "{err}");
+        }
+        for item in std::fs::read_dir(&scratch).unwrap() {
+            let item = item.unwrap();
+            assert!(
+                !item.file_name().to_string_lossy().starts_with("eng-rules-"),
+                "{item:?}"
+            );
+        }
+    }
+}

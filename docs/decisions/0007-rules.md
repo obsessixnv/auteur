@@ -31,3 +31,7 @@ Status: decided for M3 (the runtime itself is decision 0006, open). Date: 2026-1
 - The only command is `push`. More are added when a test needs them.
 - Intents (section 5: "a stated constraint such as hands hold the handles, stored as data") are not built. No M3 test asks for them; M4's first judges are the natural place, since a judge is what reads an intent.
 - The kernel's M1 `driven` value does the same job as a rule now. It stays until the M1 scene is converted (decision 0004).
+
+## Release private compiler output
+
+Provisional, chosen unattended. A fresh game process can compile the same rules thousands of times during a search. CLI and MCP sessions use a private temporary directory for each compile, including a proposed reload. Create that directory exclusively. If a previous process left one behind, choose a new serial number. Release the copies and generated JavaScript when the check and load return, including after an error. Keep source and running rules available for change detection. Callers explicitly requesting compiler output at their own path retain the previous behavior. Killing the process can still leave temporary files.

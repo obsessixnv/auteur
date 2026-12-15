@@ -177,9 +177,56 @@ fn compile_sources(
     Ok(files)
 }
 
+/// A short-lived workspace for one compile, including a failed live reload.
+/// Never clear a path left by another process, even after PID reuse.
+struct Scratch(PathBuf);
+
+impl Scratch {
+    fn new() -> Result<Self> {
+        use std::sync::atomic::{AtomicU64, Ordering};
+        static NEXT: AtomicU64 = AtomicU64::new(0);
+        let mut builder = std::fs::DirBuilder::new();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::DirBuilderExt;
+            builder.mode(0o700);
+        }
+        loop {
+            let serial = NEXT.fetch_add(1, Ordering::Relaxed);
+            let dir =
+                std::env::temp_dir().join(format!("eng-rules-{}-{serial}", std::process::id()));
+            match builder.create(&dir) {
+                Ok(()) => return Ok(Self(dir)),
+                Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
+                Err(e) => return Err(format!("{}: {e}", dir.display()).into()),
+            }
+        }
+    }
+}
+
+impl Drop for Scratch {
+    fn drop(&mut self) {
+        if let Err(e) = std::fs::remove_dir_all(&self.0) {
+            eprintln!("cannot remove compiler output {}: {e}", self.0.display());
+        }
+    }
+}
+
+fn load(dir: &Path, work: Option<&Path>, sources: &[(String, String)]) -> Result<Rules> {
+    let scratch;
+    let work = match work {
+        Some(path) => path,
+        None => {
+            scratch = Scratch::new()?;
+            &scratch.0.join("compile")
+        }
+    };
+    Rules::load(&compile_sources(dir, work, sources)?)
+}
+
 struct Project {
     dir: PathBuf,
-    work: PathBuf,
+    work: Option<PathBuf>,
     /// The files as they were when last loaded. Only used to see a change.
     loaded: Vec<(String, String)>,
 }
@@ -192,12 +239,21 @@ pub struct RuleDir {
 
 impl RuleDir {
     pub fn open(dir: &Path, work: &Path) -> Result<Self> {
+        Self::open_with(dir, Some(work))
+    }
+
+    /// Check and load rules without keeping compiler output on disk.
+    pub fn temporary(dir: &Path) -> Result<Self> {
+        Self::open_with(dir, None)
+    }
+
+    fn open_with(dir: &Path, work: Option<&Path>) -> Result<Self> {
         let loaded = sources(dir)?;
-        let rules = Rules::load(&compile_sources(dir, work, &loaded)?)?;
+        let rules = load(dir, work, &loaded)?;
         Ok(Self {
             project: Some(Project {
                 dir: dir.to_path_buf(),
-                work: work.to_path_buf(),
+                work: work.map(Path::to_path_buf),
                 loaded,
             }),
             rules,
@@ -236,7 +292,7 @@ impl RuleDir {
         if now == project.loaded {
             return Ok(None);
         }
-        let rules = Rules::load(&compile_sources(&project.dir, &project.work, &now)?)?;
+        let rules = load(&project.dir, project.work.as_deref(), &now)?;
         let old = |name: &str| project.loaded.iter().find(|(n, _)| n == name);
         let mut changed: Vec<String> = (now.iter())
             .filter(|(name, text)| old(name).map(|(_, t)| t) != Some(text))
