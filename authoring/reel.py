@@ -139,7 +139,7 @@ def reel(project, shots, out, size="960x540", *, keep_frames=False, reuse=None):
         game=project
         if source is None:
             copy_source(project.root,work/"source")
-            game = Project(work/"source")
+            game = Project(work/"source",engine=project.engine)
             require(inventory(game.root)==files,"Source changed while making a private copy")
         if keep_frames:
             (folder/"frames").mkdir()
