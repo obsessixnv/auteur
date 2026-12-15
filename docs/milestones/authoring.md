@@ -1058,3 +1058,7 @@ The [synchronized script](../../games/clocktower/LANTERN.md#practise-the-long-ro
 This tests a scripted key sequence. A human player's timing and keyboard hardware remain untested. The screen still suggests diagonal movement during some of the axial moves. The dock countdown tracks forward distance.
 
 A clean Linux archive at `ce03fe7` passed 194 headless authoring and 25 rendered tests. The 19 game tests at `69492ad` passed. The two versions have the same game sources.
+
+The same four-job repaired project passed all 54 recordings in 192.06 seconds. A separate paired batch took 387.63 seconds. Only the clean lantern run differed, with 791 changed states from 8,625 through 9,415. The recovery route stayed unchanged. All 54 comparisons passed the revised requirements.
+
+The first four-worker standalone qualification on this machine timed out in `board` at 46 during the full lantern phase, 250.062 ms. The next isolated run timed out in `greet` at zero, 250.080 ms. Three further isolated runs using the original packaged runtime and recording reproduced all 181 expected hashes through 180. No deadline was changed. The cause remains open.

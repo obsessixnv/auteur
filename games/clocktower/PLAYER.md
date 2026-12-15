@@ -19,9 +19,10 @@ Without the hoist, the dock leads straight to the bells.
 
 ## Carry the clock
 
-Hold **E + Enter** throughout the carry. This path around the striped post
-uses at most four keys at once. Pause briefly between directions with
-both grips down.
+Hold **E + Enter** throughout the carry. The on-screen prompts suggest
+diagonal moves that use six keys. For a four-key path around the post,
+follow this table. Start forward as **LIFTING** counts down to zero.
+Pause briefly between directions with both grips down.
 
 | Direction | Hold together | Steps |
 | --- | --- | --- |
@@ -31,7 +32,8 @@ both grips down.
 | Right | D + → | 5 |
 | Forward | W + ↑ | 8 |
 
-Each step takes about three quarters of a second. At the dock, stop moving
+Turn left at 17 dock steps remaining and right at 8. The counter tracks
+forward distance. Each step takes about 0.73 seconds. At the dock, stop moving
 first. Release both grips when prompted. Press **R** to retry the lift,
 then tap **G** again at the rack.
 
@@ -55,6 +57,6 @@ both grips and tap **B**.
 ## Ring six calls
 
 Read the next keys during **WAIT**. On **GO**, tap **E**, **Enter** or
-both once, even when playing alone. After **HIT**, wait for **COUNTED**.
-A miss costs one point and repeats the call. After the sixth call, listen
-for the summit's reply. **Esc** quits.
+both once, even when playing alone. After **HIT**, wait for **COUNTED**
+on the first five calls. A miss costs one point and repeats the call.
+The sixth call leads to **HOME**. Listen for the summit's reply. **Esc** quits.
