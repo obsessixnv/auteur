@@ -159,18 +159,19 @@ class Release(unittest.TestCase):
             folders.append(work)
             (work/"trace").write_text("tick\tlevel\tlocal\tevent\traw\tvalues\tsounds\n"
                 "0\tscene\t0\t\t0 0 0\t\t\n1\tscene\t1\tcheckpoint save\t0 0 0\t\t\n"
-                "2\tscene\t2\t\t0 0 0\t\t\n"+("3\tscene\t" if phase=="source" else ""))
+                "2\tscene\t2\t\t0 0 0\t\t\n"+("3\tscene\t" if phase=="source" else
+                "".join(f"{n}\tscene\t{n}\t\t0 0 0\t\t\n" for n in range(3,61))))
             if phase=="source":
                 raise failure
             (work/"states").write_text("".join(f"{n} hash\n" for n in range(61)))
-            return dict(passed=True,result="unfinished",score=None),["hash"]*61,None
+            return dict(passed=True,result="unfinished",score=None,events=["checkpoint save tick 1 local 1"]),["hash"]*61,None
 
         def shipped(binary,work,ticks,inputs,label,slot=None):
             if label==phase:
                 raise failure
             if slot:
                 slot.write_bytes(b"save")
-            return [(t,"hash") for t in range(ticks+1)]
+            return [(t,"hash") for t in range(ticks+1)],["checkpoint save tick 1 local 1"]
 
         with patch.object(delivery.evidence,"replay",replay), patch.object(delivery,"shipped",shipped):
             for phase in ("source","full","prefix","resume"):
@@ -189,6 +190,28 @@ class Release(unittest.TestCase):
                         self.assertEqual("resume anchor 1" in text,phase in ("prefix","resume"))
                         self.assertEqual("last observed source picture 2" in text,phase=="source")
                         self.assertFalse(folders[-1].exists())
+
+    def test_restart_chain_requires_complete_matching_evidence(self):
+        from io import StringIO
+        def trace(n,stops):
+            rows = ["tick\tlevel\tlocal\tevent\traw\tvalues\tsounds\n"]
+            for t in range(n+1):
+                event = "checkpoint saved" if t in stops else ""
+                rows.append(f"{t}\tscene\t{t}\t{event}\t2:grab 1:up=120\t\t\n")
+            return StringIO("".join(rows))
+        events = [f"checkpoint saved tick {t} local {t}" for t in (1,3,4)]
+        def split(stream):
+            return list(delivery.continuations(stream,4,True,self.root,events))
+        with self.assertRaisesRegex(ValueError,"Incomplete campaign trace"):
+            split(trace(2,[1]))
+        with self.assertRaisesRegex(ValueError,"save events disagree"):
+            split(trace(4,[1,4]))
+        with self.assertRaisesRegex(ValueError,"32 restarts"):
+            list(delivery.continuations(trace(34,range(1,34)),34,True,self.root,[]))
+        chain = split(trace(4,[1,3,4]))
+        self.assertEqual([(a,b) for a,_,b,_ in chain],[(1,3),(3,4)])
+        for _,_,_,path in chain:
+            self.assertCountEqual(path.read_text().splitlines(),["0 1 +up=120","0 2 +grab=1"])
 
     def test_unreliable_trace_does_not_guess_a_picture(self):
         trace = self.root.parent/"trace"

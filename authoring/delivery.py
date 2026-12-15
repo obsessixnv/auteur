@@ -1,5 +1,6 @@
 """Qualify a relocated native game against a fresh replay of its source."""
 from contextlib import contextmanager
+from itertools import zip_longest
 from pathlib import Path
 import shutil
 import subprocess
@@ -25,15 +26,54 @@ def suffix(stream, tick):
                                       if row["tick"]>tick)
 
 
+def save_events(events):
+    return [s for s in events if s.startswith(("checkpoint ","exit "))]
+
+
+def event_difference(expected, actual, phase):
+    for left,right in zip_longest(expected,actual):
+        if left!=right:
+            return dict(phase=phase,expected=left,actual=right)
+
+
+def continuations(stream, ticks, every, work, events):
+    """Split after each save. Picture N contains the controls for step N−1."""
+    stops = []
+    observed = []
+    last = -1
+    for row in evidence.frames(stream,{}):
+        last,event = row["tick"],row["event"]
+        if event.startswith(("checkpoint ","exit ")):
+            observed.append(f"{event} tick {last} local {row['local']}")
+            if 0<last<ticks and (every or not stops):
+                stops.append((last,event))
+                require(len(stops)<=32,"At most 32 restarts per case. Use a shorter recording or --resume")
+    require(last==ticks,"Incomplete campaign trace")
+    require(observed==events,
+            "Campaign trace and save events disagree")
+    if not stops:
+        return
+    rows = evidence.frames(stream,{})
+    for _ in range(stops[0][0]+1):
+        next(rows)
+    for i,(start,event) in enumerate(stops):
+        end = stops[i+1][0] if i+1<len(stops) else ticks
+        rest = work/f"rest-{start}.log"
+        with rest.open("w") as log:
+            # Reset input_changes at each start so a held action is reasserted.
+            log.writelines(evidence.input_changes(actions(next(rows)["raw"]) for _ in range(end-start)))
+        yield start, event, end, rest
+
+
 def shipped(binary, work, ticks, inputs, label, slot=None):
     hashes = work/(label+".hashes")
     args = [binary,"--verify",str(ticks),"--inputs",inputs,"--hashes",hashes]
     if slot:
         args += ["--progress",slot]
-    subprocess.run(args,cwd=work,capture_output=True,text=True,check=True,timeout=300)
+    proc = subprocess.run(args,cwd=work,capture_output=True,text=True,check=True,timeout=300)
     records = [row.split() for row in hashes.read_text().splitlines()]
     require(len(records)==ticks+1, "Incomplete package verification")
-    return [(int(t),state) for t,state in records]
+    return [(int(t),state) for t,state in records],save_events(evidence.events(proc.stdout))
 
 
 def divergence(expected, got):
@@ -94,27 +134,42 @@ def test_case(game, binary, case, work, resume):
         return source
     expected = list(enumerate(hashes))
     with phase("full"):
-        actual = shipped(binary,work,ticks,inputs,"full")
+        actual,events = shipped(binary,work,ticks,inputs,"full")
     first = divergence(expected,actual)
     save = None
-    if resume:
-        with (work/"trace").open() as stream:
-            anchor = next((d["tick"] for d in evidence.frames(stream,{})
-                           if d["event"].startswith(("checkpoint ","exit ")) and d["tick"]<ticks),None)
-            require(anchor is not None, f"Case {case} never reached a resumable save point")
-            rest = work/"rest.log"
-            rest.write_text("".join(suffix(stream,anchor)))
+    # Checkpoints need not alter the state hash. Compare the package's own
+    # event stream, even when it would have saved more often than the source.
+    planned = save_events(report["events"])
+    changed = event_difference(planned,events,"full")
+    if resume and not changed:
         slot = work/"progress.save"
-        with phase("prefix",anchor):
-            prefix = shipped(binary,work,anchor,inputs,"prefix",slot)
-        require(slot.is_file(),"Standalone game did not save")
-        proof = digest(slot)
-        with phase("resume",anchor):
-            remaining = shipped(binary,work,ticks-anchor,rest,"resume",slot)
-        save = dict(picture=anchor,sha256=proof,states=len(remaining),
-                    first=divergence(expected[:anchor+1],prefix) or divergence(expected[anchor:],remaining))
-    return dict(source,states=len(actual),passed=report["passed"] and first is None and (not save or save["first"] is None),
-                first=first,resume=save)
+        chain = []
+        with (work/"trace").open() as stream:
+            for start,event,end,rest in continuations(stream,ticks,resume=="all",work,planned):
+                if not chain:
+                    with phase("prefix",start):
+                        prefix,restarted = shipped(binary,work,start,inputs,"prefix",slot)
+                    mismatch = divergence(expected[:start+1],prefix)
+                require(slot.is_file(),"Standalone game did not save")
+                proof = digest(slot)
+                with phase("resume",start):
+                    remaining,segment = shipped(binary,work,end-start,rest,"resume",slot)
+                restarted.extend(segment)
+                error = divergence(expected[start:end+1],remaining)
+                chain.append(dict(picture=start,event=event,end=end,sha256=proof,
+                                  states=len(remaining),first=error))
+                mismatch = mismatch or error
+                if mismatch:
+                    break
+        require(chain,f"Case {case} never reached a resumable save point")
+        save = dict(picture=chain[0]["picture"],sha256=chain[0]["sha256"],
+                    states=sum(item["states"] for item in chain),first=mismatch)
+        if resume=="all":
+            save["chain"] = chain
+        if mismatch is None:
+            changed = event_difference(planned,restarted,"restarts")
+    passed = report["passed"] and first is None and changed is None and (not save or save["first"] is None)
+    return dict(source,states=len(actual),passed=passed,first=first,resume=save,event_difference=changed)
 
 
 def campaigns(game, cases):
@@ -130,6 +185,8 @@ def verify(game, runner, cases=None, resume=False):
     require(runner.is_file() and not runner.is_symlink() and assets.is_dir() and not assets.is_symlink(),
             "Choose a trusted native game executable beside its data folder")
     keys = campaigns(game,cases)
+    if resume=="all":
+        require(len(keys)<=64,"Choose at most 64 campaigns with --resume-all")
     source, bundle, program = inventory(game.root),inventory(assets),digest(runner)
     with tempfile.TemporaryDirectory() as temp:
         tmp = Path(temp)

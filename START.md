@@ -152,6 +152,8 @@ An old take can fail after an intentional rule change. Keep it as evidence. Run 
 
 Run `./game release ../first-release` from the editable project. Auteur builds from a fresh extraction of source.zip, then unpacks the game and compares every recorded campaign against that copy. On Linux, open linux.zip and follow the enclosed README. Check report.json for omitted stage tests. Keep source.zip for editing. [Check what goes into each archive](authoring/AGENT.md) before sharing.
 
+To test every save in one campaign, run `./game release ../relay --cases lantern --resume-all` in a Lantern Run project. To check a trusted extracted build, run `./game verify-build ../linux/game --cases lantern --resume-all`. The [restart report](docs/decisions/0131-local-release.md#restart-a-package-at-every-save) lists the exact stops in `reports[0].resume.chain`. A changed checkpoint can appear in `event_difference` even if every state matches.
+
 ### Reopen a game from its source ZIP
 
 Use a trusted copy of report.json. Extract source.zip beside it and inspect the supplied files. From your engine checkout run `./auteur verify-source /path/to/source /path/to/report.json` with your own trusted engine. Review `untested` before editing. The [release guide](authoring/AGENT.md#verify-a-shipped-game) explains which results this checks. With an older release you may see `missing_hashes`. Keep that limitation with your test results.

@@ -584,6 +584,41 @@ rule("hud", w => {const warning = "BELL DROPPED";});
         self.assertEqual(changed["first"],0)
         self.assertEqual(changed["changed_files"],["scene.world"])
 
+    def test_packaged_checkpoint_chain(self):
+        folder = self.game.parent/"release"
+        self.run_cli("build",folder)
+        binary = folder/"linux/game"
+        save = binary.parent/"progress.save"
+        save.write_bytes(b"existing player save")
+        args = ["verify-build",binary,"--cases","win","--resume-all"]
+        self.run_cli(*args,"--resume",status=2)
+        report = json.loads(self.run_cli(*args))
+        self.assertTrue(report["passed"])
+        run, = report["reports"]
+        chain = run["resume"]["chain"]
+        self.assertEqual(len(chain),5)
+        self.assertEqual(chain[0]["picture"],248)
+        self.assertEqual([x["event"].split()[0] for x in chain],["checkpoint","exit","checkpoint","exit","checkpoint"])
+        self.assertEqual([x["end"] for x in chain],[x["picture"] for x in chain[1:]]+[1800])
+        self.assertEqual(len({x["sha256"] for x in chain}),len(chain))
+        self.assertEqual(run["resume"]["states"],1800-248+len(chain))
+        for item in chain:
+            self.assertIsNone(item["first"])
+            self.assertEqual(item["states"],item["end"]-item["picture"]+1)
+        self.assertEqual(save.read_bytes(),b"existing player save")
+
+        # The old executable still earns this save. Neither the score nor
+        # any state hash reflects the extra checkpoint.
+        graph = self.game/"game.levels"
+        graph.write_text(graph.read_text().replace("checkpoint gorge stamped\n",""))
+        changed = json.loads(self.run_cli(*args,status=1))["reports"][0]
+        self.assertEqual(changed["states_sha256"],run["states_sha256"])
+        self.assertIsNone(changed["first"])
+        self.assertFalse(changed["passed"])
+        self.assertEqual(changed["event_difference"]["phase"],"full")
+        self.assertIn("checkpoint stamped",changed["event_difference"]["actual"])
+        self.assertEqual(save.read_bytes(),b"existing player save")
+
     def test_relocated_package(self):
         folder = self.game.parent/"release"
         self.run_cli("build",folder)
