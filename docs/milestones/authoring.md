@@ -705,3 +705,7 @@ Every tower penalty across the 358 and 457 playtests was an Enter press one to s
 ### Review the five shots
 
 The [35-second trailer](../../games/clocktower/README.md#cut-a-night-service-trailer) rendered in ten chunks at 720p60 from the revised dock and lean build (`da5905a5607a`). All 2,100 frame references matched the intended shot ranges. The five individual PCM hashes and the full edited soundtrack matched the cut assembled from the original stereo master. The film predates the new bell cue. An offline browser test opened the five shots, four separate keyboard playtests, the paired approach review and chapter controls. This does not constitute a director review.
+
+### Start the campaign in one command
+
+The [eight starter choices](../../START.md#create-another-game) include five new public shortcuts. Slipstream, Fogline, Comet Café and Night Crossing generated 8, 8, 7 and 10 cases respectively. The Night Service produced 50 cases across six stages in a new directory containing a space. The first generation matched the staged build on all 698 files except the separate agent guide, which came from the current checkout. The new [player guide](../../games/clocktower/NIGHT.md) replaces the inherited directions that still sent riders straight to the tower. The public starter test passed in 57.55 seconds under load, including the refusal to replace an existing project. On the earlier camera revision `1dfc67e`, all 114 headless authoring workflows passed.

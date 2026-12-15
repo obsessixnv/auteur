@@ -146,7 +146,9 @@ Open `../tower-cut/index.html`. Jump to shot six and pause at the slipping lever
 
 ## Ride The Night Service
 
-Generate [Night Crossing](../crossing/README.md) in a separate folder. Give Clocktower that project and the Counterstep project from the first section. This version includes hints and the gallery.
+After the [local build](../../BUILD.md), create the whole game from the repository root with `./auteur new projects/night-service --template night-service`. In that folder, run `./game demo --case hoist` to watch or `./game play --fresh` to play. See [the complete controls](NIGHT.md).
+
+To work on each source game separately, use the following steps instead. Generate [Night Crossing](../crossing/README.md) in a separate folder. Give Clocktower that project and the Counterstep project from the first section. This version includes hints and the gallery.
 
 ```sh
 python3 -B games/crossing/make.py projects/night-crossing-lantern

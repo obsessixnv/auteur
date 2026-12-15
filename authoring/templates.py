@@ -63,12 +63,13 @@ def switchback(dest):
 
 
 def scenery(dest):
-    target = ROOT / "target"
-    target.mkdir(exist_ok=True)
-    with tempfile.TemporaryDirectory(dir=target) as tmp:
-        base = Path(tmp) / "post"
-        subprocess.run([sys.executable, "-B", "scenes/last-post/dispatch.py", "--out", base],
-                       cwd=ROOT, check=True, stdout=sys.stderr)
+    # dispatch checks its output against the working directory's target.
+    # Give each generation a private target on the configured temp volume.
+    with tempfile.TemporaryDirectory() as tmp:
+        base = Path(tmp).resolve()/"target"/"post"
+        base.parent.mkdir()
+        subprocess.run([sys.executable, "-B", SCENES/"last-post/dispatch.py", "--out", base],
+                       cwd=tmp, check=True, stdout=sys.stderr)
         copy_scene(base, dest)
 
 
@@ -135,9 +136,43 @@ def bells(dest):
     return "Two Bells Home", dict(steer=1, porters=1, belfry=1, grip=1), cases
 
 
+BASIC = {"empty":empty, "bells":bells, "switchback":switchback}
+EXAMPLES = {"comet-cafe":"comet", "fogline":"fogline", "night-crossing":"crossing", "slipstream":"deck"}
+TEMPLATES = (*BASIC,*EXAMPLES,"night-service")
+
+
+def example(dest, template):
+    """Run the same game authors' generators as the step-by-step guides."""
+    from .project import copy_source, inventory, require
+    def build(script,*args):
+        subprocess.run([sys.executable,"-B",ROOT/"games"/script,*args],check=True,
+                       stdout=subprocess.DEVNULL,timeout=300)
+    with tempfile.TemporaryDirectory() as temp:
+        root=Path(temp).resolve()
+        result=root/"game"
+        if template=="night-service":
+            # Keep all intermediate games private, including their histories.
+            base=root/"base"
+            base.mkdir()
+            generate(base,"bells")
+            build("relay/make.py",base,root/"relay")
+            build("switchyard/make.py",root/"relay",root/"yard")
+            build("switchyard/counterstep.py",root/"yard",root/"counterstep")
+            build("crossing/make.py",root/"crossing")
+            build("clocktower/make.py",root/"counterstep",result,
+                  "--night-service",root/"crossing","--performance")
+        else:
+            build(EXAMPLES[template]+"/make.py",result)
+        files=inventory(result)
+        copy_source(result,dest)
+        require(inventory(dest)==files,"Incomplete starter project")
+
+
 def generate(dest, template):
+    if template not in BASIC:
+        return example(dest, template)
     (dest/"takes").mkdir()
-    title, extensions, cases = {"empty":empty, "bells":bells, "switchback":switchback}[template](dest)
+    title, extensions, cases = BASIC[template](dest)
     manifest = dict(format=1, title=title, extensions=extensions, cases=cases)
     if template == "bells":
         manifest["groups"] = {

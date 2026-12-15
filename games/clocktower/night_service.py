@@ -177,13 +177,4 @@ def install(folder,meta,crossing,patch):
     rules(folder,crossing,patch)
     extension(folder,meta,crossing)
     cases(folder,meta,crossing)
-    with (folder/"PLAY.md").open("a") as f:
-        f.write("""
-## The Night Service
-
-Choose the hoist with G in duo mode. The gallery opens onto the last tram.
-Amber holds W to drive and S to brake. Red leans with Left and Right.
-Watch the gust cues, brake when prompted and let the car settle. R retries
-the crossing. Bring at least one of the three lamps to the other side.
-Every lamp adds 100 to the delivery and six tower calls for up to 460.
-""")
+    shutil.copyfile(Path(__file__).with_name("NIGHT.md"),folder/"PLAY.md")

@@ -35,7 +35,7 @@ from .takeover import takeover
 from .trials import batch, experiment, qualify
 from .project import (Project, copy_source, create, destination, name, read, require,
                       archive_engine, save, version, versions, write_json)
-from .templates import extension
+from .templates import TEMPLATES, extension
 
 
 def error(e):
@@ -268,7 +268,7 @@ def parser():
         sub = commands.add_parser(key, help=help)
         sub.add_argument("project", type=Path)
         return sub
-    command("new","Create a self-contained editable project").add_argument("--template",choices=["empty","bells","switchback"],default="bells")
+    command("new","Create a self-contained editable project").add_argument("--template",choices=TEMPLATES,default="bells")
     for action, (desc, required, optional) in TOOLS.items():
         sub = command(action,desc)
         for key in required+optional:

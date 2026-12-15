@@ -136,13 +136,29 @@ Run `./game release ../first-release` from the editable project. Auteur builds f
 
 ## Create another game
 
-From the repository root, run one of these commands with a new folder name.
+Choose a starter and a new folder name from the repository root. Each produces a complete editable project. The scripts run locally. The agent can inspect the same rules, levels, media and recorded inputs you can edit by hand.
+
+| Template | Start with | What to try |
+| --- | --- | --- |
+| `empty` | A camera, a rule and a smoke test | Define your first world and actions |
+| `switchback` | A rolling mail capsule | Compare a win and a fall |
+| `bells` (default) | Two workers carrying a parcel | Change grip forgiveness |
+| `night-service` | [Six connected stages](games/clocktower/NIGHT.md) | Diagnose a [dropped clock](games/clocktower/README.md#reproduce-the-off-center-drop) or drive the last tram |
+| `night-crossing` | [A mountain tram](games/crossing/README.md) | Change wind strength and check the last safe braking tick |
+| `comet-cafe` | [A rooftop kitchen](games/comet/README.md) | Catch stars and block peppers |
+| `fogline` | [A listening puzzle](games/fogline/README.md) | Follow the sound of the harbor |
+| `slipstream` | [A card race](games/deck/README.md) | Change a card and replay the race |
+
+For example, to watch the full co-op route and take control at the tram, run these commands in order. The first command generates both source games and their connecting stages. It can take a minute.
 
 ```sh
-./auteur new projects/my-game
-./auteur new projects/my-original --template empty
-./auteur new projects/my-racer --template switchback
+./auteur new projects/night-service --template night-service
+cd projects/night-service
+./game demo --case hoist
+./game takeover --case hoist --at 4000 --player all --record ../ride.log
 ```
+
+To start from an empty world, use `./auteur new projects/my-original --template empty` at the repository root. See `./auteur new --help` for the template names available in your checkout.
 
 Projects under `projects/` are ignored by the engine's Git repo. Keep a separate backup or repository for your own game. If you move a project outside this directory, set `AUTEUR` to the absolute path of this checkout's `auteur` executable. Players only need the packaged executable and data directory on a machine with compatible graphics and audio support.
 
