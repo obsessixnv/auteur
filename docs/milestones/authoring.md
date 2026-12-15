@@ -958,3 +958,11 @@ The new [restart chain](../decisions/0131-local-release.md#restart-a-package-at-
 ### Support width at the last landing
 
 A [paired contact study](summit-width/README.md) measured the ten steps immediately after the second boot landed. On analogue case 183001 the first boot travelled 12.85 mm with the transfer controller, 25.78 with shorter strides and 13.31 with the correction for stance width. The correction won the small comparison and brought pad-94638 from 72.99 mm to 48.86, confirmed in a fresh replay. On the extended trial 183001 it still reached 51.38 mm and failed. All three long trials showed less drift than the short-stride experiment and more than the transfer controller. Leave both patches in the report.
+
+### The last tram input
+
+All 50 shared routes between Night Service and the first Lantern Run kept their original inputs, expectations, outcomes, event times, scores and required checks. Twelve ending hashes changed. The hoist route retained identical audio over all 7,395 pictures. The new G prompt appeared during braking and the stop.
+
+In two synthetic continuations the player released G on input 6,617 or pressed it on that input alone. The following picture was respectively the tower or the lantern. The [updated captions](../decisions/0136-lantern-run.md#say-when-a-choice-is-still-open) in project `f873d1d33ccd` changed just the crossing and guidance rules. Against `6567c062406e`, 946 and 3,618 compared states kept the same scores of 460 and 560 and ending hashes of `b3d94f183cff48d4` and `ca4a7555fb337051`. In each comparison 89 arrival and 65 bell labels changed. No clipping or overlaps were reported. The new copy still needs a human reading test.
+
+The original Lantern Run release checked 101,999 states and 90,776 observations after first-save restarts in 18 campaigns. A separate chain of 11 restarts on each of the 560 and 460 routes used the identical binary, data and source and matched 8,766 and 8,840 resumed observations. Eight short campaigns in three other games passed both modes on 6,207 state rows per mode. A held retry with two other input streams passed 32 restarts. A 33rd usable stop correctly exceeded the budget.

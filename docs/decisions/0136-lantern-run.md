@@ -7,3 +7,7 @@ Amber drives and Red raises the lamp. The distance and height live in world valu
 Require 24 continuous ticks together at the basket and save after each of the first two deliveries. The last delivery earns a lamp even if the tram has already lost one. Originally the final handoff fed held keys into the next level and caused seven unwanted strikes. Wait for both players to release before advancing. During the release prompt B is inactive, including the input that releases the last grip. Press B after the skip prompt returns to leave without the extra lamp.
 
 Check the two handoffs in a relocated game with the keys still held at the saves. Replay the original and a snag recovery, compare each resumed state and earn the second save from the first. Compare the save bytes with the same point on the uninterrupted trip. The ordinary first-save release check alone misses both of these stops.
+
+## Say when a choice is still open
+
+Provisional. On the tram arrival the game checks G on the step that leaves the tram. A player can release on that step even after seeing NEXT LANTERN RUN. A press on that same step can still take the detour. Keep the decision open and show how to hold the route through the transition. On the bells HIT marks a strike. COUNTED appears only when the bar is judged. A participant read GOOD and HIT as separate ratings, and extending HIT through the end of the bar hid the distinction between an input and the final award.

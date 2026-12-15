@@ -145,7 +145,8 @@ carry lamps
       if(w.tick+1-berthed>=90)w.set(extra?"dispatch":"unloaded",1);
       w.button("detour",extra?"G HELD   LANTERN RUN   +1 LAMP":"HOLD G FOR LANTERN RUN   +1 LAMP",
         {x:104,y:272,width:432,height:26});'''),
-          ('w.button("result",result,','w.button("result",berthed && w.player(1).held("hoist")?"NEXT   LANTERN RUN":result,'),
+          ('"SONNENPASS   NEXT   SIX CALLS"','"SIX CALLS IF G IS UP"'),
+          ('w.button("result",result,','w.button("result",berthed && w.player(1).held("hoist")?"KEEP G DOWN UNTIL NEXT SCENE":result,'),
           ('  const tilt=Math.floor(Math.abs(roll));','''  if(!wind && dock<15 && (brake || inBay)){
     w.button("detour",driver.held("hoist")?"G HELD   LANTERN RUN":"HOLD G FOR LANTERN RUN",
        {x:321,y:38,width:307,height:22});
@@ -158,6 +159,8 @@ carry lamps
 world.complete"""))
     patch(folder/"rules/tower.ts",("lamps?460:160","lamps>3?560:lamps?460:160"),
           ("lamp.place(-3.69+.364*i,","lamp.place(i===3?3.69:-3.69+.364*i,"))
+    # Separate the input from the judgment at the end of the bar.
+    patch(folder/"rules/guidance.ts",("/6   GOOD   WAIT","/6   COUNTED   WAIT"))
     patch(folder/"PLAY.md",("## Ring the bells",(HERE/"LANTERN.md").read_text()+"\n## Ring the bells"))
     cases=meta["cases"]
     route(folder,cases,"lantern","hoist",560)
