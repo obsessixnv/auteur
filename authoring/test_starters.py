@@ -3,6 +3,7 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -10,6 +11,17 @@ from .project import Project, ROOT, digest, inventory
 
 
 class Starter(unittest.TestCase):
+    def test_missing_scenery_tools(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path=Path(temp)/"Bells"
+            result=subprocess.run([sys.executable,ROOT/"auteur","new",path],env=dict(os.environ,PATH=temp),
+                                  capture_output=True,text=True,timeout=10)
+            self.assertEqual(result.returncode,2)
+            self.assertFalse(path.exists())
+            self.assertIn("node",result.stderr)
+            self.assertIn("ffmpeg",result.stderr)
+            self.assertNotIn("Traceback",result.stderr)
+
     def test_missing_engine(self):
         with tempfile.TemporaryDirectory() as temp:
             path=Path(temp)/"Last tram"

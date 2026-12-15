@@ -63,6 +63,9 @@ def switchback(dest):
 
 
 def scenery(dest):
+    missing = [tool for tool in ("node", "ffmpeg") if not shutil.which(tool)]
+    if missing:
+        raise ValueError(f"Alpine scenery needs {', '.join(missing)} on PATH. See {ROOT/'BUILD.md'}.")
     # dispatch checks its output against the working directory's target.
     # Give each generation a private target on the configured temp volume.
     with tempfile.TemporaryDirectory() as tmp:

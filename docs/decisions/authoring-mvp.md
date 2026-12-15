@@ -38,3 +38,5 @@ The original scenery builder requires an output under its working directory's `t
 ## Find a working starter
 
 Provisional, chosen unattended. Check the engine path before generating Night Service because its intermediate games record engine digests. Continue to allow an empty project and source inspection without a binary. A relocated launcher explains how to set AUTEUR. Use the first manifest recording for a bare demo. Put the complete hoist journey first in Night Service and the full two-rider route first in Night Crossing. The standalone failures and shorter tests remain available by name.
+
+The Alpine scenery scripts call Node and FFmpeg while building textures. Check for both before launching the builder. Other templates can still generate their own artwork without this path.

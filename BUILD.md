@@ -4,7 +4,7 @@
 
 ## Quick start
 
-The commands below use the Linux project tools. See the [walkthrough](START.md) for a complete first session and the [engineering report](docs/milestones/night-5-report.md) for test results. Start with **Python 3.11+**, **Node.js with npm**, **Rust via rustup** and a C/C++ toolchain. See [platform requirements](#build-the-command-line-program) before the first build.
+The commands below use the Linux project tools. See the [walkthrough](START.md) for a complete first session and the [engineering report](docs/milestones/night-5-report.md) for test results. Start with **Python 3.11+**, **Node.js with npm**, **FFmpeg**, **Rust via rustup** and a C/C++ toolchain. See [platform requirements](#build-the-command-line-program) before the first build.
 
 ```sh
 git clone https://github.com/obsessixnv/auteur.git
@@ -95,12 +95,12 @@ For a smaller example of the engine API, [replay Topple, film a highlight and re
 
 ## Build the command-line program
 
-Rustup reads the [pinned toolchain](rust-toolchain.toml). CI uses Node 24. A first build downloads the locked packages and the V8 library. Allow space for a full Bevy build. The TypeScript compiler is required for source rules. FFmpeg is optional for MP4 export.
+Rustup reads the [pinned toolchain](rust-toolchain.toml). CI uses Node 24. A first build downloads the locked packages and the V8 library. Allow space for a full Bevy build. The TypeScript compiler is required for source rules. The `bells` and `night-service` starters use Node.js and FFmpeg to generate deck textures. MP4 export also requires FFmpeg.
 
-On Ubuntu, install the window and audio development packages first.
+On Ubuntu, install the window and audio development packages and FFmpeg first.
 
 ```sh
-sudo apt install build-essential pkg-config libwayland-dev libxkbcommon-dev libasound2-dev
+sudo apt install build-essential pkg-config libwayland-dev libxkbcommon-dev libasound2-dev ffmpeg
 ```
 
 Windows uses the MSVC toolchain. The native CLI is `target/release/eng` on Linux and macOS, or `target\release\eng.exe` on Windows. The project launchers in this guide use a POSIX shell.
