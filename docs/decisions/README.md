@@ -135,3 +135,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0128](0128-soundcheck.md) | Compare a replay's film soundtrack with the same mix minus one named sound. |
 | [0129](0129-night-crossing.md) | Build and test a hinged cable car, a shared physical task with scored recovery. |
 | [0130](0130-gesture-clips.md) | Try a short gesture in one player's recorded route and resume the original controls. |
+| [0131](0131-local-release.md) | Build from an editable ZIP and qualify the extracted native game before local handoff. |

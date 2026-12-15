@@ -130,6 +130,10 @@ Run these in the editable project with or without an agent.
 
 An old take can fail after an intentional rule change. Keep it as evidence. Run `./game play --fresh --record takes/my-run.log` and press Esc to finish. Add an entry under `cases` in `auteur.json` with the relative input filename, number of ticks and expected outcome. You can also edit worlds, levels, music, story and TypeScript directly. Read [the project guide](authoring/AGENT.md) for rollback and MCP. Add [your own checks](docs/extension-tools.md) to an extension for future agents.
 
+## Make a playable ZIP
+
+Run `./game release ../first-release` from the editable project. Auteur builds from a fresh extraction of source.zip, then unpacks the game and compares every recorded campaign against that copy. On Linux, open linux.zip and follow the enclosed README. Check report.json for omitted stage tests. Keep source.zip for editing. [Check what goes into each archive](authoring/AGENT.md) before sharing.
+
 ## Create another game
 
 From the repository root, run one of these commands with a new folder name.

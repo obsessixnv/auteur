@@ -10,7 +10,8 @@ from .alignment import align
 from .alternatives import alternatives
 from .assets import audit
 from .checkpoint import checkpoint
-from .delivery import verify
+from .delivery import build, verify
+from .release import release
 from .emitters import emitters
 from .index import Index
 from .gestures import annotate, gestures
@@ -320,6 +321,11 @@ def parser():
         else:
             patch.add_argument("token")
         patch.add_argument("--dry-run",action="store_true")
+    ship = command("release","Build, unzip and verify local native and editable archives in a new folder")
+    ship.add_argument("out",type=Path)
+    ship.add_argument("--size",default="1280x720")
+    ship.add_argument("--cases",help="Campaign names or patterns, defaults to every full recording")
+    ship.add_argument("--resume",action="store_true",help="Also verify the first checkpoint or exit in each recording")
     package = command("verify-build","Relocate a trusted standalone game and check it against project recordings")
     package.add_argument("runner",type=Path)
     package.add_argument("--cases")
@@ -476,6 +482,13 @@ def execute(args):
     if action=="notes":
         print(json.dumps(read_notes(game,args.file),indent=2))
         return
+    if action=="build":
+        build(game,args.out,args.size)
+        return
+    if action=="release":
+        report = release(game,args.out,args.size,args.cases,args.resume)
+        print(json.dumps(report,indent=2))
+        return 0 if report["passed"] else 1
     if action=="verify-build":
         report = verify(game,args.runner,args.cases,args.resume)
         print(json.dumps(report,indent=2))
@@ -521,13 +534,11 @@ def execute(args):
         common = ["--render",renderer,"--size",args.size]
         if action in ("play","demo") and args.audio is not None:
             common += ["--audio",args.audio]
-        if action in ("film","build"):
+        if action=="film":
             out = args.out.absolute()
             require(not out.exists() and not out.resolve().is_relative_to(game.root),"Use a new folder outside the game source")
             common += ["--out",out]
-        if action=="build":
-            game.run("build",common+["--target","native","--keys","play.keys"])
-        elif action=="play":
+        if action=="play":
             if args.duration is not None:
                 require(args.duration>0,"--for needs a positive tick count")
                 common += ["--for",str(args.duration)]

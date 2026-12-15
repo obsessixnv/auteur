@@ -6,7 +6,7 @@ Start with PLAY.md and `./game inspect`. Use the project's own rules, assets and
 2. Edit the game. The level graph is game.levels. Worlds hold entities, assets and initial state. Rules run before physics at 60 Hz. Persist state through w.set, which becomes visible on the next tick. To add a reusable capability use `./game extend name` then edit extensions/name/name.ts. Each extension declares an API, an integer version and exact dependency versions.
 3. Run `./game check` and `./game compare before-change`. Use `--case NAME` to select another recorded route. Use `./game demo` to watch the replay or `./game play --fresh` to test by hand. Keep the originals and explain any changes to expected behavior.
 4. Tell the creator which files changed, the first observed difference and which checks you ran. Ask for their judgment on feel and appearance. To recover, run `./game restore before-change ../recovered` into a fresh folder.
-5. Use `./game build ../release-1` for a native playable package. Outputs must be outside the source.
+5. Use `./game build ../release-1` for a playable folder or `./game release ../handoff` for verified local ZIPs. Outputs must be outside the source.
 
 For the project MCP server use this directory's absolute game executable with argument mcp. For one live stage use world-mcp --stage NAME. The equivalent line-based command is live --stage NAME. Restart a live session after changing the list of sources. Existing source edits reload on sync. Checkpoint files, local versions and generated imports stay in .auteur. Use version control for long-term storage.
 
@@ -90,6 +90,10 @@ Use `./game tools` to discover checks supplied by enabled extensions, their repl
 Use `./game qualify /absolute/path/to/trusted/eng --cases 'win,fail'` to compare a second native executable on independent copies of the game. This local CLI command executes the supplied program with your account's permissions. It never accepts an executable from a project manifest or MCP request. Use only builds you trust. Both runs must pass their expectations, every state hash must agree, and recorded camera, event, caption, dialogue and sound data must match. A match covers only those takes. Test real saves, rendering, networking and timings separately before adoption.
 
 ## Verify a shipped game
+
+Use `./game release ../handoff` for a local handoff. Choose a new folder. It builds from the extracted editable project and checks the extracted native game on all complete campaign recordings. Add `--resume` to test checkpoints or `--cases 'win,fail'` to select a subset. Check `untested` in report.json for omitted cases, including stage recordings. A gameplay mismatch exits 1 with a report on stdout. Errors exit 2. Neither produces a release.
+
+Players need the native ZIP, such as linux.zip. Unpack it and read the enclosed README. The separate source.zip contains all regular project files except the local .auteur, .git, node_modules and review directories at the project root. Extra hidden files block the export except the root .gitignore. Check the contents before sharing. An ordinary file can contain private material even if Git ignores it. Verify the two ZIPs and report on Linux with `sha256sum -c SHA256SUMS` from the handoff folder.
 
 Run `./game verify-build ../release-1/linux/game` on a trusted local executable. It copies only the executable and data into a fresh directory, replays full campaign cases and compares each state hash against a fresh run of the editable game. Select cases with `--cases 'win,fail'`. Add `--resume` to stop at the first saved checkpoint or level exit and verify the continuation in a second process. Every selected route must reach a save point. A stage-only recording cannot start a full package. The tool uses a temporary save. It leaves the player's progress alone. Sound, frame quality and real-time controls still need separate tests.
 

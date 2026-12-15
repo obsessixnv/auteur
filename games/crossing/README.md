@@ -42,8 +42,10 @@ Select 5 in the panel. The recorded pair can still earn 300 points while exceedi
 ```sh
 ./game batch --jobs 2
 ./game film ../pass-film --case duo
-./game build ../pass-release
+./game release ../pass-release --resume
 ```
+
+The last command checks the two extracted ZIPs across all ten routes, including the first checkpoint on each. On Linux, unzip `../pass-release/linux.zip` and launch `./linux/game --from 0` for a fresh crossing. The editable game is in `source.zip`.
 
 | Take | Expected behavior |
 | --- | --- |

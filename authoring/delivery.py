@@ -10,6 +10,14 @@ from .trace import actions, fingerprint
 from .trials import select
 
 
+def build(game, out, size, **kwargs):
+    out = out.absolute()
+    require(not out.exists() and not out.is_symlink() and not out.resolve().is_relative_to(game.root),
+            "Use a new folder outside the game source")
+    game.run("build",["--render","pbr","--size",size,"--out",out,
+                      "--target","native","--keys","play.keys"],**kwargs)
+
+
 def suffix(stream, tick):
     """Regenerate held inputs from the first resumed step, including held keys."""
     yield from evidence.input_changes(actions(row["raw"]) for row in evidence.frames(stream,{})
@@ -62,20 +70,25 @@ def test_case(game, binary, case, work, resume):
                 required=report.get("required",[]))
 
 
+def campaigns(game, cases):
+    keys = select(game,cases) if cases is not None else [k for k,s in game.cases.items() if not s.get("stage")]
+    require(keys and all(not game.cases[k].get("stage") for k in keys),
+            "Only complete campaign recordings can verify a standalone game")
+    return keys
+
+
 def verify(game, runner, cases=None, resume=False):
     runner = runner.absolute()
     assets = runner.parent/"data"
     require(runner.is_file() and not runner.is_symlink() and assets.is_dir() and not assets.is_symlink(),
             "Choose a trusted native game executable beside its data folder")
-    keys = select(game,cases) if cases is not None else [k for k,s in game.cases.items() if not s.get("stage")]
-    require(keys and all(not game.cases[k].get("stage") for k in keys),
-            "Only complete campaign recordings can verify a standalone game")
+    keys = campaigns(game,cases)
     source, bundle, program = inventory(game.root),inventory(assets),digest(runner)
     with tempfile.TemporaryDirectory() as temp:
         tmp = Path(temp)
         copy_source(game.root,tmp/"source")
         require(inventory(tmp/"source")==source, "Project changed during copy")
-        copy = Project(tmp/"source")
+        copy = Project(tmp/"source",engine=game.engine)
         relocated = tmp/"relocated"/runner.name
         shutil.copytree(assets,relocated.parent/"data",symlinks=True)
         shutil.copy2(runner,relocated)

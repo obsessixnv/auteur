@@ -521,3 +521,11 @@ In the 521-picture comparison of beyond and limit, only the brake start and rele
 [Reproduce the two-second rescue](../../games/crossing/README.md#save-one-lamp-with-a-two-second-clip). On Night Crossing source `95a56c68a4db`, player two's synthetic clip changed exactly 124 inputs. The first state change was picture 526. The driver and later controls remained intact. The score improved from 200 to 300. The recovery requirement correctly failed with zero damage. Repeating the proposal over the perfect route left every state unchanged. Both merged input logs were identical and ended at hash `18e03456c7140680`.
 
 Eleven tests cover the original importer, whole seats and clip boundaries. The browser check at widths 390 and 1380 verified entry, the final held tick and the return to recorded controls. This exercises the mapping and playback of synthetic coordinates. Real camera performance remains unmeasured.
+
+### Verify editable and playable archives together
+
+[Local release](../decisions/0131-local-release.md) passed six tests on Linux including changed source during verification, an unmet outcome, ZIP timestamps, private files, destination reuse and the previous standalone workflow. A release of Night Crossing `95a56c68a4db` with `--size 960x540 --resume` reproduced 27,216 states plus 25,766 resumed states on all ten routes. Both ZIPs and report passed `sha256sum -c SHA256SUMS`. Linux was the only release platform exercised here.
+
+Clocktower's award build `f55a03c5fc1c` passed eight full campaigns with 31,521 states and 26,890 resume comparisons. Two preparation errors interrupted the manual verification. The live CLI changed during the first run, and the isolated copy needed its TypeScript parser and declarations to check handover. The same source and packages passed after supplying the pinned tools. Both normal and fresh standalone launches reached hash `b2c3d7afa6ebd0d0` at tick 28 with an empty PATH under Xvfb.
+
+On engine `ea32baf92c57`, the full Rust release suite reported 498 passes and two window failures during a GPU device loss. One passing pointer test logged a graphics skip. After memory freed up, both unchanged test binaries passed all four cases, then a targeted Cargo run passed all four again without skips. The full suite was not green in one run. The separate spread test agreed on all 17 scenarios in 34 processes.

@@ -1,0 +1,11 @@
+# 0131. Verify the archives a creator hands off
+
+Status is provisional, chosen unattended.
+
+A local export should never reuse an output folder. During a manual packaging run, a reused path let one game's preparation overwrite another game's local logs. The archives survived. A creator should also be able to check the extracted files without maintaining a private script.
+
+`release` snapshots the same source inventory as `save`. It refuses hidden files except the root .gitignore after the usual local directories have been excluded. Each ZIP uses normalized permissions and timestamps and is read back in full. Compile the extracted source, then relocate the extracted standalone runner and data. Compare fresh reference and shipped states for each full campaign by default. A caller can narrow that set. Report every omitted case including stage fixtures. Optional resume testing requires a save along every selected route.
+
+The release appears in a new directory only after all selected checks pass and the engine, editable source and archive hashes still match. A failed gameplay expectation returns the case report without a release. Never update an earlier release in place. Use `build` separately to inspect a failing game.
+
+The report covers the native target on the build machine. Playback, accessibility, device support, visual and audio quality, other operating systems and redistribution rights need separate review. This operation never signs, uploads or publishes anything.
