@@ -254,6 +254,8 @@ A sample contains X, Y and confidence, each between zero and one. Use increasing
 
 The default replaces the entire input recording and checks every sample on a copy. To replace just one player's controls, use `./game gestures ../poses.json --case duo --player 2 --out ../passenger`. Map only that player's actions. Unmapped actions on that seat stay neutral. Other seats replay their original actions even if the new route changes. The report compares the merged take with the original. The inspector plots only the mapped poses.
 
+For a short replacement, add `--player 2 --at 525 --for 124`. Sample time zero maps to input tick 525. The selected seat starts neutral and its original inputs resume at tick 649, including held keys. Supply only samples inside this interval. At the end of the entire case, release all controls or leave six ticks for timeout. Inspect `seat.first_changed_picture` and the required checks. A successful rescue may fail a test that deliberately exercises damage.
+
 For Night Crossing use `{"point":"head","left_of":"hips"}` for `2:left` and `{"point":"head","right_of":"hips"}` for `2:right`. Move toward the corresponding side of the picture. Check mirroring before relying on an anatomical label.
 
 The example alone will fail a full race or match. The importer keeps a losing take. Inspect `take.log`, `report.json` and `index.html`. Use the arrow keys to step and the bracket keys to visit presses. The exported page contains the selected joint coordinates. Review them before sharing it. The game itself needs only the input log.

@@ -71,7 +71,7 @@ def annotate(game,case,config,out):
     return out/"index.html"
 
 
-def samples(data,ticks,bindings,*,track=None):
+def samples(data,ticks,bindings,*,track=None,resumes=False):
     require(isinstance(data,dict) and data.keys()=={"format","controls","frames"} and
             type(data["format"]) is int and data["format"]==1,
             "Expected pose format 1 with controls and frames")
@@ -141,17 +141,28 @@ def samples(data,ticks,bindings,*,track=None):
             if timeout:
                 track["timeouts"][tick] = timeout
             track["held"].append(mask)
-    require(not held,"Return active joints to neutral or leave time for release before the final input tick")
+    require(resumes or not held,"Return active joints to neutral or leave time for release before the final input tick")
     for key,stat in stats.items():
         require(stat["reliable"],f"No confident joint pair for {key}")
     require(any(s["presses"] for s in stats.values()),"No gesture activated a control")
     return raw,dict(controls=stats,frames=len(frames),coalesced=len(frames)-len(poses))
 
 
-def gestures(game,case,poses,out=None,*,player=None):
-    """Replace all inputs or one seat on a private replay. Never edit player files."""
+def gestures(game,case,poses,out=None,*,player=None,at=None,duration=None):
+    """Replace all inputs or one seat on a private replay.
+
+    With at and duration, replace that seat on input ticks [at, at+duration).
+    Start neutral, with pose time zero at tick at. The first excluded tick
+    resumes the recorded controls, even across a hold. A clip reaching the
+    end of the case must release every gesture by the final input tick.
+    """
     require(player is None or (type(player) is int and 1<=player<=4),
             "Choose a player from 1 to 4")
+    clipped = at is not None or duration is not None
+    if clipped:
+        require(player is not None,"Choose --player for a gesture clip")
+        require(type(at) is int and at>=0 and type(duration) is int and duration>0,
+                "Use --at with a nonnegative input tick and --for with a positive tick count")
     if out is not None:
         require(not out.resolve().is_relative_to(game.root),"Export outside this game")
     require(poses.is_file() and poses.stat().st_size<=16*1024*1024,"Use a local pose JSON file up to 16 MiB")
@@ -164,8 +175,10 @@ def gestures(game,case,poses,out=None,*,player=None):
         trial = Project(root/"game")
         require(inventory(trial.root)==files,"Source changed while preparing gesture replay")
         ticks = trial.cases[case]["ticks"]
+        start,end = (at,at+duration) if clipped else (0,ticks)
+        require(end<=ticks,f"Gesture clip extends past the case's {ticks} input ticks")
         track = {} if exported else None
-        raw,summary = samples(data,ticks,digital_keys(trial),track=track)
+        raw,summary = samples(data,end-start,digital_keys(trial),track=track,resumes=end<ticks)
         if player is not None:
             prefix = f"{player}:"
             require(all(key.startswith(prefix) for key in summary["controls"]),
@@ -177,18 +190,30 @@ def gestures(game,case,poses,out=None,*,player=None):
             original,states,_ = evidence.replay(trial,case,before)
             rows = observed(before/"trace")
             require(len(rows)==ticks+1,"Incomplete reference for recorded players")
+            proposal = raw
+            raw = [previous for _,_,previous in rows[1:]]
             changed = 0
-            for sample,(_,_,previous) in zip(raw,rows[1:],strict=True):
+            for tick,sample in enumerate(proposal,start):
+                previous = raw[tick]
                 sample.update((k,v) for k,v in previous.items() if not k.startswith(prefix))
                 changed += sample!=previous
+                raw[tick] = sample
             summary["seat"] = dict(player=player,changed_ticks=changed,
                 inputs=files[trial.cases[case]["inputs"]],result=original["result"],score=original["score"])
+            if clipped:
+                summary["seat"]["clip"] = dict(at=start,ticks=duration)
+                if track is not None:
+                    # The review follows the full replay. Highlight only gesture inputs.
+                    for field in ("frames","timeouts"):
+                        track[field] = {start+i:v for i,v in track[field].items()}
+                    track["held"] = [0]*start+track["held"]+[0]*(ticks-end)
         take = root/"take.log"
         take.write_text("".join(evidence.input_changes(raw)),newline="\n")
         result,actual,_ = evidence.replay(trial,case,root,inputs=take)
         if player is not None:
             first = next((i for i,(a,b) in enumerate(zip(states,actual,strict=True)) if a!=b),None)
             require(changed or first is None,"Unchanged controls produced different states")
+            require(first is None or first>start,"Replay changed before the gesture could affect it")
             summary["seat"]["first_changed_picture"] = first
         captured = observed(root/"trace")
         require(len(captured)==ticks+1 and all(row[2]==sample for row,sample in zip(captured[1:],raw,strict=True)),

@@ -84,6 +84,8 @@ details p{margin:9px 0}
 const $=id=>document.getElementById(id)
 const {title,report,frames,timeouts,held}=JSON.parse($("data").textContent)
 const {ticks,result,controls}=report, names=Object.keys(controls)
+const clip=report.seat?.clip
+const recorded=t=>clip&&(t<clip.at||t>=clip.at+clip.ticks)
 const inks=["#83ebc7","#fdc778","#baa6ff","#72d4ff","#ff94af","#d4eb85"]
 const color=i=>inks[i%inks.length]
 const count=(n,label,plural=label+"s")=>n+" "+(n===1?label:plural)
@@ -112,10 +114,20 @@ for(const [label,digest] of Object.entries({"Pose file":report.pose_sha256,"Take
 if(report.seat){
  const seat=report.seat
  $("info").textContent+="  /  Player "+seat.player+" with recorded partners"
+ if(clip){
+   $("info").textContent+="  /  Gesture ticks "+clip.at+"–"+(clip.at+clip.ticks-1)
+   element($("transport"),"p","The shaded interval uses the gesture clip. Sample times start at zero there. Outside it, the original recording controls all players.")
+ }
  element($("records"),"p","Original take  "+seat.inputs,"mono")
  element($("records"),"p","Original result  "+seat.result+(seat.score==null?"":" · "+seat.score)+
    "  /  "+count(seat.changed_ticks,"changed input tick")+
    (seat.first_changed_picture==null?"  /  Identical states":"  /  First changed picture "+seat.first_changed_picture),"mono")
+}
+for(const check of result.required||[]){
+ if(!check.passed){
+   const note=element($("head"),"p",check.tool+" · "+check.reason)
+   note.style.flexBasis="100%"
+ }
 }
 const pairs=names.map(name=>{
  const data=controls[name]
@@ -142,7 +154,7 @@ function shape(tag,attrs,label){
 }
 function plot(t){
  const spec=pairs[selected],ink=color(selected)
- const obs=samples.findLast(v=>v<=t),frame=frames[obs]
+ const obs=recorded(t)?undefined:samples.findLast(v=>v<=t),frame=frames[obs]
  const pair=[spec.point,spec.reference].map(k=>frame&&Object.hasOwn(frame.joints,k)?frame.joints[k]:null)
  chart.replaceChildren()
  const scale=302,X=x=>54+x*scale,Y=y=>30+y*scale
@@ -166,6 +178,12 @@ function plot(t){
    const dy=upper?(y<54?26:-18):(y>315?-18:26)
    shape("text",{x:Math.min(285,Math.max(125,x)),y:y+dy,class:"joint","text-anchor":"middle"},label.length<=24?label:label.slice(0,22)+"…")
  })
+ if(recorded(t)){
+   $("coords").textContent=""
+   $("stamp").textContent="Outside clip"
+   $("note").textContent="The original recording controls this tick."
+   return
+ }
  $("coords").textContent=xy.join("   /   ")
  $("stamp").textContent=frame?(obs===t?"Sample":"Last sample")+" · "+frame.ms+" ms":"No sample yet"
  const waiting=!frame||obs!==t
@@ -178,10 +196,10 @@ function render(){
  buttons.forEach(({b,state},i)=>{
    const mask=1<<i
    b.setAttribute("aria-pressed",i===selected)
-   state.textContent=presses[t]&mask?"Pressed":held[t]&mask?"Held":timeouts[t]&mask?"Timed out":held[t-1]&mask?"Released":"Off"
+   state.textContent=recorded(t)?"Recorded":presses[t]&mask?"Pressed":held[t]&mask?"Held":timeouts[t]&mask?"Timed out":held[t-1]&mask?"Released":"Off"
    state.className=held[t]&mask?"lit":"mono"
  })
- $("marker").style.left=100*t/(ticks-1)+"%"
+ $("marker").style.left=100*t/Math.max(1,ticks-1)+"%"
  document.querySelector("output").textContent="Tick "+t+"  /  "+(ticks-1)+"   ·   "+(t/60).toFixed(3)+" s"
  $("prev").disabled=t<=stops[0]
  $("next").disabled=t>=stops.at(-1)
@@ -221,6 +239,10 @@ canvas.style.height=names.length*12+"px"
 names.forEach((name,i)=>{
  ctx.fillStyle="#0d1720"
  ctx.fillRect(0,i*20,2400,16)
+ if(clip){
+   ctx.fillStyle="#3d5267"
+   ctx.fillRect(clip.at*2400/ticks,i*20,Math.max(3,clip.ticks*2400/ticks),16)
+ }
  ctx.fillStyle=color(i)
  held.forEach((value,t)=>{if(value&(1<<i))ctx.fillRect(t*2400/ticks,i*20,Math.max(3,2400/ticks),16)})
 })

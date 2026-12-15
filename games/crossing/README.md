@@ -79,6 +79,17 @@ python3 games/crossing/lean.py > projects/passenger.json
 
 Open `projects/lean/index.html`. The reference point is the hips. Move the head to the left or right of that point in the image. The driver still follows the original recording. This fixture derives both points from the passenger's control timing to check the round trip. It contains no observations of a real person. To try footage, [mark a local clip or supply timestamped poses](../../authoring/AGENT.md#convert-poses-to-controls).
 
+### Save one lamp with a two-second clip
+
+The `miss` recording lacks the first left lean. Try just that movement on the passenger's seat.
+
+```sh
+python3 games/crossing/lean.py --first > projects/first-lean.json
+./auteur gestures projects/night-crossing projects/first-lean.json --case miss --player 2 --at 525 --for 124 --out projects/rescue
+```
+
+This command deliberately exits 1. Open `projects/rescue/index.html`. The score improves from 200 to 300 and the first changed picture is 526. The original check still requires a lost lamp. At tick 649 the recording controls both seats again. Run the same command with `--case duo` and a new output directory. It passes with zero changed inputs and produces the same merged recording.
+
 ## Inspect the last possible stop
 
 The second player started braking at tick 2,262. On that run the last safe start was 2,250. The two boundary takes hold the brake for exactly 240 ticks each. Their press and release times both differ by one tick. No other input differs between those takes.
