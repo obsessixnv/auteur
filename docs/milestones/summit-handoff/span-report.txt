@@ -1,0 +1,19 @@
+Totals on matching inputs
+base tags 24 distinct contacts 639 over50 33
+span tags 24 distinct contacts 639 over50 37
+Pairs as base/new cases above 50, improved, unchanged, worsened, gained and lost passing cases
+travel 3 5 3 18 3 0 2
+brake 16 14 17 2 5 2 0
+terminal 10 11 11 0 13 1 2
+original 24 21 wins [] losses ['pause-81241', 'pause-82046', 'pause-82049']
+full 5 2 wins [] losses ['pause-81241', 'pause-82031', 'pause-82046']
+changed traces 24
+score median 37.3397 37.3397 down 3 up 3 largest change min/max pause-72063:47.0535->44.158 pause-82046:44.1568->66.5171
+worst median 81.2503 72.606 down 16 up 7 largest change min/max pad-91781:81.3769->62.0224 pause-82046:44.1568->66.5171
+up median 0.9784 0.9792 down 3 up 3 largest change min/max pause-72063:0.9746->0.9715 pause-72056:0.9754->0.9819
+height median 1.185 1.1856 down 2 up 4 largest change min/max pause-72063:1.1856->1.1842 pause-72056:1.1844->1.1877
+anchor median 0.0031 0.0031 down 1 up 2 largest change min/max pause-81232:0.0002->0.0002 pause-82049:0.0034->0.0042
+terminal_x median 0.0115 0.0132 down 11 up 13 largest change min/max pause-81241:0.025->0.015 pause-82031:0.0176->0.0267
+terminal_z median 9.1741 9.1712 down 12 up 12 largest change min/max pause-81241:8.7884->8.779 pause-82031:8.3064->8.3248
+speed3 median 35.59 35.915 down 14 up 10 largest change min/max pause-82031:39.29->21.18 pause-72056:29.44->42.78
+drift3 median 4.065 4.445 down 14 up 10 largest change min/max pause-82049:8.81->6.06 pause-72056:3.32->5.08
