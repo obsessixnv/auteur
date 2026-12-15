@@ -1,0 +1,24 @@
+--- a/scenes/body/summit/sprint/rules/run.ts
++++ b/scenes/body/summit/sprint/rules/run.ts
+@@ -328,6 +328,21 @@
+       ground.x+=weight*(target.x-ground.x);
+       ground.z+=weight*(target.z-ground.z);
+     }
++    // On the handoff from a short final swing, keep the planted span
++    // from rotating with the pelvis as the rear boot sheds its load.
++    if(braking&&closing>0&&!parked(-2)&&
++       w.touching(foot.id,1)&&w.touching(other.id,1)){
++      const approach=distance(parked(-1)?-6:-5);
++      const short=ease(period*(1-approach/val("travel")));
++      const span=minus(foot.position,other.position);
++      const stagger=ease(Math.abs(dot(span,forwardAxis))/val("sole"));
++      const weight=short*stagger*closing*(1-steady);
++      const heading=rotate(turn,v(0,0,1));
++      const angle=Math.atan2(heading.x,heading.z);
++      const fix=minus(rotate(qy(-angle),span),span);
++      ground.x+=weight*.5*fix.x;
++      ground.z+=weight*.5*fix.z;
++    }
+     const ankle=sum(ground,rotate(surface,v(0,.09,0)));
+     const hip=sum(centre,rotate(q,v(sign*.108,-.085,0)));
+     const d=rotate(inv(yaw),minus(ankle,hip));

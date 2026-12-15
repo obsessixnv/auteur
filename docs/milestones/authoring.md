@@ -954,3 +954,7 @@ The CLI and MCP brief now expose the direct starts without requiring an engine o
 ### Verify the saves a game actually earns
 
 The new [restart chain](../decisions/0131-local-release.md#restart-a-package-at-every-save) passed 15 delivery and upgrade tests. Switchback reopened at three stamps and two level transitions, starting at picture 248. Removing the middle stamp from the editable project left every state hash equal. The shipped extra checkpoint now failed verification. A separate Night Crossing retry still matched all 3,421 states when the source omitted the departure checkpoints. Verification identified the first unexpected save at 145. With the original project it restarted at 145, 757 and 945 and won. Truncating a trace after the first save now fails. Two adjacent stops, reasserting digital and analogue holds and a stop on the final picture were tested separately.
+
+### Support width at the last landing
+
+A [paired contact study](summit-width/README.md) measured the ten steps immediately after the second boot landed. On analogue case 183001 the first boot travelled 12.85 mm with the transfer controller, 25.78 with shorter strides and 13.31 with the correction for stance width. The correction won the small comparison and brought pad-94638 from 72.99 mm to 48.86, confirmed in a fresh replay. On the extended trial 183001 it still reached 51.38 mm and failed. All three long trials showed less drift than the short-stride experiment and more than the transfer controller. Leave both patches in the report.
