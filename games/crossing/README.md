@@ -1,0 +1,66 @@
+# Night Crossing
+
+Guide the last cable car across a mountain pass. A driver controls speed and braking. A second rider can lean against five gusts, or the driver can do both jobs. A good run lasts about 42 seconds.
+
+## Play
+
+After [building Auteur](../../BUILD.md), run these commands from the repository root. Generation uses Python's standard library and local modelling tools. Use a new destination each time.
+
+```sh
+python3 games/crossing/make.py projects/night-crossing
+cd projects/night-crossing
+./game play --fresh
+```
+
+[Controls and scoring](PLAY.md) are also in the generated project. To watch a recorded attempt, use `./game demo --case newcomer`. Add `--audio off` to mute the window.
+
+## Investigate a lost lamp
+
+The first player saw the cabin lean 1° at picture 870. The next picture they requested was 1,170. By then the cabin was already swinging back. They thought a pylon might have cost them a lamp.
+
+```sh
+./game trace --case newcomer --event value:damage --values travel,angle,force,weight --radius 2
+./game screens 870,990,1065,1170 --case newcomer --out ../lost-lamp
+./game soundcheck --case newcomer --start 865 --end 1290 --sound distress --out ../horn
+```
+
+At picture 1,065 the route has reached 59 m. The second gust is pushing left, the passenger counterweight is neutral and the measured angle has passed −18°. The lamp goes out. Open `../horn/index.html` to compare the soundtrack with and without the horn. The revised game keeps a written warning on screen for 210 ticks. The original player's log is unchanged. The new pictures show the revised feedback.
+
+## Change the wind
+
+```sh
+./game tools
+./game tool balance.crossing
+./game tool balance.recovery --case newcomer
+./game panel balance.wind ../crosswind.html --jobs 2
+```
+
+Select 5 in the panel. The recorded pair can still earn 300 points while exceeding the authored 9° target. The actual lamp cutoff is 18°. The panel explains both the failed check and its picture. Export a patch from the page to try a different setting. Inspect it with `./game apply FILE --dry-run` and preserve the original takes.
+
+## Replay coverage
+
+```sh
+./game batch --jobs 2
+./game film ../pass-film --case duo
+./game build ../pass-release
+```
+
+| Take | Expected behavior |
+| --- | --- |
+| duo | The passenger counters every gust. Check five warnings, five gusts, five clear bells, brake and arrival. |
+| solo | The driver performs the same corrections with the same score. |
+| still | Driving straight without leaning costs all three lamps. |
+| fast | The riders keep all three lamps and miss the stop. |
+| miss | The first gust takes a lamp. Two reach the station. |
+| newcomer | Replay a screen-only player's first crossing, including the missed second gust. |
+| retry | Restart during the trip and finish with three lamps. |
+
+The score on a win counts lamps in hundreds. A failed run records distance travelled in whole metres for comparison. These numbers have different units.
+
+## How it works
+
+The physical simulation uses a frame moving with the trolley. Body 10 hangs from body 1 on revolute joint 11. Gravity and the joint determine the swing. The balance extension adds lateral velocity from wind, shifting weight, damping and trolley acceleration each tick. The driver changes the trolley's velocity along the route. Supports and platforms move through the view. Their decorative meshes do not decide whether the car docks.
+
+The initial values in `scene.world` set the route length, braking, acceleration, gust strength and safety limits. The game rules own the gust locations and result. The station accepts a stopped car within two metres of the target after 45 consecutive ticks below 5° of roll. A lamp cannot go out again until the cabin swings back inside 7°.
+
+The build scripts generate the cabin, stations, cable hardware, layered valley art, music and sound effects. The generated game runs offline. No special cable-car code lives in the engine.

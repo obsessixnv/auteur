@@ -1,0 +1,16 @@
+# 3420 won
+60 1 +drive
+756 1 -drive +retry
+757 1 -retry
+860 1 +drive
+1325 1 +left
+1449 1 -left
+1790 1 +right
+1914 1 -right
+2120 1 +left
+2244 1 -left
+2600 1 +left
+2724 1 -left
+2840 1 +right
+2964 1 -right
+3020 1 -drive +brake

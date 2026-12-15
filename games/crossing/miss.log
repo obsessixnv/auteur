@@ -1,0 +1,11 @@
+# 2620 won
+60 1 +drive
+990 2 +right
+1114 2 -right
+1320 2 +left
+1444 2 -left
+1800 2 +left
+1924 2 -left
+2040 2 +right
+2164 2 -right
+2220 1 -drive +brake
