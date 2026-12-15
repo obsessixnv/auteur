@@ -10,6 +10,7 @@ from .alignment import align
 from .alternatives import alternatives
 from .assets import audit
 from .checkpoint import checkpoint
+from .challenge import challenge
 from .delivery import build, verify
 from .release import release
 from .emitters import emitters
@@ -111,6 +112,10 @@ TOOLS = {
                      ("key",), ("depth","limit")),
     "align": ("Compare values at successive events between two cases or against a baseline.",
               ("case","event","values"), ("other","baseline","limit")),
+    "challenge": ("Try one isolated press substitution at a time on two revisions. Supply baseline or a rehearse proposal. "
+                  "Provide 2–8 comma-separated PLAYER:ACTION alternatives for one player. "
+                  "Use an inclusive input range and a budget of 1–32 substitutions.",
+                  ("case","control"), ("baseline","proposal","start","end","budget","jobs")),
     "sweep": ("Set 1–8 comma-separated PLAYER:ACTION controls at up to 32 inclusive start times. Optionally add a second value and duration and require a minimum final score.",
               ("case","control","start","end"), ("step","duration","value","then_value","then_duration","goal","min_score","jobs")),
     "probe": ("Find brief releases, then replay each held action separately on a copy.",
@@ -187,6 +192,8 @@ def operate(path, action, **args):
     if action == "batch":
         return batch(project,**args)
     require(args["case"] in project.cases, f"Choose a case from {list(project.cases)}")
+    if action == "challenge":
+        return challenge(project,**args)
     if action == "screens":
         return screens(project,**args)
     if action == "soundcheck":
@@ -302,7 +309,7 @@ def parser():
             sub.add_argument("--out",type=Path,help="Export WAV, measurements and an offline listening page")
         if action=="overlay":
             sub.add_argument("--out",type=Path,help="Export a local interactive map outside the game")
-        if action in ("sweep","alternatives","retime"):
+        if action in ("sweep","alternatives","retime","challenge"):
             sub.add_argument("--out",type=Path,help="Keep logs and report in a new directory outside the game")
     annotator = command("annotate","Mark joint positions on a local video for digital controls")
     annotator.add_argument("config",type=Path,help="Pose format 1 mappings. Any existing frames are ignored.")
@@ -495,9 +502,9 @@ def execute(args):
         params = {k:getattr(args,k) for k in required+optional if getattr(args,k) is not None}
         if "case" in required and "case" not in params:
             params["case"] = next(iter(Project(path).cases), "")
-        if action=="rehearse":
+        if "proposal" in params:
             params["proposal"] = read(Path(params["proposal"]))
-        exports = {"layout":inspect_layout, "screens":screens, "soundcheck":soundcheck,
+        exports = {"challenge":challenge, "layout":inspect_layout, "screens":screens, "soundcheck":soundcheck,
                    "rehearse":rehearse, "overlay":overlay.overlay, "sweep":sweep,
                    "alternatives":alternatives, "retime":retime}
         if action=="assets" and args.against is not None:

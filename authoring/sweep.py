@@ -7,7 +7,6 @@ import shutil
 import tempfile
 
 from . import evidence
-from .index import lines
 from .probe import observed
 from .project import Project, copy_source, destination, digest, inventory, require, write_json
 from .trace import fingerprint
@@ -17,12 +16,7 @@ def sweep(game, case, control, start=None, end=None, step=1, duration=1, value=1
           goal=None, jobs=2, out=None, then_value=None, then_duration=None, min_score=None):
     spec = game.cases[case]
     controls=control.split(",")
-    require(1<=len(controls)<=8 and len(set(controls))==len(controls)
-            and all(re.fullmatch(r"[1-4]:[a-z0-9_]+",c) for c in controls),
-            "Use 1–8 distinct PLAYER:ACTION controls, for example 1:forward,2:forward")
-    bindings = {(row[2] if len(row)>2 else "1",row[1]) for _,row in lines(game.local("play.keys"))
-                if len(row)>=2}
-    require(all(tuple(c.split(":")) in bindings for c in controls),"Choose controls bound in play.keys")
+    evidence.bound_controls(game,controls)
     require((then_value is None and then_duration is None) or
             (then_value is not None and then_duration is not None and
              -(2**31)<=then_value<2**31 and then_duration>0),

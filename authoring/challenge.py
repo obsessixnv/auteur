@@ -1,0 +1,136 @@
+"""Look for a recorded choice that exposes a difference between two revisions."""
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import nullcontext
+from pathlib import Path
+import tempfile
+
+from . import evidence
+from .probe import observed
+from .project import Project, copy_source, destination, digest, inventory, require, version, write_json
+from .rehearse import replace, validated_edits
+from .trace import fingerprint
+
+
+def choices(samples, controls, start, end):
+    """Only replace complete, isolated digital presses of one of the specified actions."""
+    active = None
+    for tick, raw in enumerate(samples):
+        selected = [k for k in controls if k in raw]
+        if not selected:
+            if active and start<=begin and tick-1<=end:
+                for other in controls:
+                    if other!=active:
+                        yield dict(start=begin, duration=tick-begin, original=active, replacement=other)
+            active = None
+        elif active is None:
+            begin = tick
+            active = selected[0] if len(selected)==1 and raw[selected[0]]==1 else False
+        elif active and (selected!=[active] or raw[active]!=1):
+            active = False
+
+
+def change(samples, edit):
+    for tick, raw in enumerate(samples):
+        if edit["start"]<=tick<edit["start"]+edit["duration"]:
+            raw = raw.copy()
+            raw[edit["replacement"]] = raw.pop(edit["original"])
+        yield raw
+
+
+def summary(pair):
+    def result(row):
+        return {key:row[key] for key in ("result","score","passed","hash")}
+    return dict(first=pair["first"], different_states=pair["different_states"],
+                presentation={k:v["picture"] for k,v in pair["first_presentation"].items()},
+                layout_checked=pair["layout_checked"], before=result(pair["before"]), after=result(pair["after"]))
+
+
+def challenge(game, case, control, baseline=None, proposal=None, start=0, end=None, budget=8, jobs=2, out=None):
+    """Verify the original pair first, then compare identical altered inputs on private copies."""
+    controls = control.split(",")
+    require(2<=len(controls)<=8 and len(set(controls))==len(controls),
+            "Choose 2–8 distinct PLAYER:ACTION alternatives")
+    require(len({c.split(":")[0] for c in controls})==1,"Choose alternatives for a single player")
+    require(1<=budget<=32 and 1<=jobs<=4, "Choose budget 1–32 and jobs 1–4")
+    require((baseline is None)!=(proposal is None), "Choose either a saved baseline or a proposal")
+    current = inventory(game.root)
+    binary = digest(game.engine)
+    if proposal is None:
+        prior, previous = version(game.root,baseline,engine=game.engine)
+    else:
+        prior, previous = game, current
+    spec = evidence.shared_case(prior,previous,game,case,baseline)
+    end = spec["ticks"]-1 if end is None else end
+    require(0<=start<=end<spec["ticks"],"Choose a range inside the recorded input ticks")
+    if out is not None:
+        require(not out.resolve().is_relative_to(game.root),"Export outside this game")
+    with tempfile.TemporaryDirectory() as work, (destination(out) if out is not None else nullcontext()) as export:
+        tmp = Path(work)
+        def private(src, files, name):
+            folder = tmp/name
+            copy_source(src.root,folder)
+            require(inventory(folder)==files,"Source changed while copying")
+            copy = Project(folder,engine=game.engine)
+            evidence.bound_controls(copy,controls)
+            return copy
+        old, new = private(prior,previous,"old"), private(game,current,"new")
+
+        if proposal is not None:
+            replace(new,validated_edits(proposal,current))
+            new = Project(new.root,engine=game.engine)
+        candidate = inventory(new.root)
+
+        def verify(left, right, expected=None):
+            def raw(table):
+                return [r[2] for r in observed(table)[1:]]
+            before = raw(left)
+            require(before==raw(right) and (expected is None or before==expected),
+                    "Replayed controls differ from the requested inputs")
+            return before
+        control_pair = evidence.pair(old,new,case,observe=verify)
+        samples = control_pair.pop("observations")
+        original = summary(control_pair)
+        require(original["first"] is None and not original["presentation"] and original["before"]==original["after"],
+                "The original recording already distinguishes these revisions. Use compare or rehearse first.")
+        edits = []
+        total = 0
+        for edit in choices(samples,controls,start,end):
+            total += 1
+            if total<=budget:
+                edits.append(edit)
+
+        def run(item):
+            number,edit = item
+            expected = list(change(samples,edit))
+            take = tmp/f"trial-{number}.log"
+            take.write_text("".join(evidence.input_changes(expected)))
+            pair = evidence.pair(old,new,case,inputs=take,observe=lambda a,b:verify(a,b,expected))
+            pair.pop("observations")
+            result = summary(pair)
+            differences = list(result["presentation"].values())
+            if result["first"] is not None:
+                differences.append(result["first"])
+            require(not differences or min(differences)>edit["start"],"Difference precedes the changed input")
+            result.update(change=edit, trial=number, input_sha256=digest(take),
+                          different=bool(differences or result["before"]!=result["after"]))
+            if export:
+                result["file"] = take.name
+                take.rename(export/take.name)
+                write_json(export/f"trial-{number}.json",pair)
+            return result
+        with ThreadPoolExecutor(max_workers=jobs) as pool:
+            trials = list(pool.map(run,enumerate(edits,1)))
+        require(inventory(old.root)==inventory(prior.root)==previous and
+                inventory(new.root)==candidate and inventory(game.root)==current and digest(game.engine)==binary,
+                "Source or engine changed during challenge")
+        report = dict(case=case,baseline=baseline,source=fingerprint(current),previous=fingerprint(previous),
+                      candidate=fingerprint(candidate), changed_files=evidence.differences(previous,candidate),
+                      engine=binary, input_sha256=current[spec["inputs"]], original=original,
+                      controls=controls,start=start,end=end,budget=budget,jobs=jobs,
+                      candidates=total,untested=total-len(trials),trials=trials,
+                      differences=[r["trial"] for r in trials if r["different"]])
+        if export:
+            if proposal is not None:
+                write_json(export/"proposal.json",proposal)
+            write_json(export/"report.json",report)
+    return report

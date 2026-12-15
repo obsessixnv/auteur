@@ -141,6 +141,15 @@ def differences(old, new):
     return sorted(k for k in set(old)|set(new) if old.get(k)!=new.get(k))
 
 
+def bound_controls(game, controls):
+    require(1<=len(controls)<=8 and len(set(controls))==len(controls)
+            and all(re.fullmatch(r"[1-4]:[a-z0-9_]+",c) for c in controls),
+            "Use 1–8 distinct PLAYER:ACTION controls, for example 1:forward,2:forward")
+    bindings = {(row[2] if len(row)>2 else "1",row[1]) for _,row in lines(game.local("play.keys"))
+                if len(row)>=2}
+    require(all(tuple(c.split(":")) in bindings for c in controls),"Choose controls bound in play.keys")
+
+
 def input_changes(samples):
     """Encode raw per-player actions as a canonical log starting at tick zero."""
     previous = {}
@@ -179,15 +188,15 @@ def compare(game, baseline, key):
                     input_sha256=files[spec["inputs"]])
 
 
-def pair(old, candidate, key, *, observe=None):
+def pair(old, candidate, key, *, observe=None, inputs=None):
     spec = candidate.cases[key]
     with tempfile.TemporaryDirectory() as temp:
         tmp = Path(temp)
-        a, ha, ca = replay(old, key, tmp, details=observe is not None, layout=True)
+        a, ha, ca = replay(old, key, tmp, details=observe is not None, layout=True, inputs=inputs)
         # Keep each side's trace long enough to show the first changed values.
         (tmp/"trace").rename(tmp/"before")
         (tmp/"states").unlink()
-        b, hb, cb = replay(candidate, key, tmp, details=observe is not None, layout=True)
+        b, hb, cb = replay(candidate, key, tmp, details=observe is not None, layout=True, inputs=inputs)
         changed = [i for i,(l,r) in enumerate(zip(ha,hb,strict=True)) if l!=r]
         delta = {}
         preceding = None
@@ -198,7 +207,7 @@ def pair(old, candidate, key, *, observe=None):
                     return values(next(row for row in f if row.startswith(f"{tick}\t")))
             l,r = sample(tmp/"before"), sample(tmp/"trace")
             delta = {k:[l.get(k),r.get(k)] for k in differences(l,r)[:12]}
-            for _, tokens in lines(candidate.local(spec["inputs"])):
+            for _, tokens in lines(inputs if inputs is not None else candidate.local(spec["inputs"])):
                 if int(tokens[0]) < tick:
                     preceding = " ".join(tokens)
         # Camera, subtitle, and audio differences can leave physics hashes

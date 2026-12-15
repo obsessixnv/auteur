@@ -63,3 +63,9 @@ Provisional, chosen unattended. A lost lamp still permits a win. Let an optional
 ## Keep a case's requirements on a new take
 
 Provisional. Show the actual retained and omitted expectations, events and tools in the import receipt. A take that still aims for the original outcome can request `import-trial --keep-checks`. Reconstruct the changed inputs and require the original outcome, every required event, every required tool and a successful search match before copying the assertions and reasons. Recheck all of them under the new name. Reject a conflicting goal and leave no partial project on failure. A minimum score used during search stays in `search_only`. It becomes a permanent requirement only if the case explicitly requires it.
+
+## Challenge an edit with another player choice
+
+Provisional. An author widened Slipstream's drafting rule. All recorded inputs and results stayed identical. Search nearby decisions on both revisions, using a saved baseline or the same proposal object as rehearsal. Check the original pair first. Then swap one complete, isolated digital press for another action bound to the same seat. Require the exact intended raw samples on both sides. Bound the number of trials, report the untested count, and expose the same presentation comparisons as ordinary replay. The CLI can save both the new logs and the comparisons. A trial carries the parent assertions for context. It has no authority to redefine them.
+
+The [Slipstream example](../../games/deck/README.md#find-a-rule-change-the-existing-races-miss) concerns a game that makes decisions through distinct keys. Choosing another card can change which cards are available later. Keep the remaining keys fixed so the consequences can propagate. This search does not simulate an adaptive player or compare final pixels.

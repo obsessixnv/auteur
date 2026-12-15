@@ -227,6 +227,20 @@ AUTEUR_ENGINE=/path/to/engines/SHA256/eng ./game compare original --case duo
 
 Check the directory and digest yourself before running a binary. A matching digest identifies bytes. It does not certify their origin.
 
+## Find a choice that exposes an edit
+
+If an edit leaves a recording unchanged, try a different decision on both revisions. For Slipstream, change the draft rule on a copy and keep the original as `base`. From the edited game run
+
+```sh
+./game challenge 1:slot0,1:slot1,1:slot2,1:slot3 --case photo --baseline base --budget 30 --out ../choices
+```
+
+Alternatively use the original project and replace `--baseline base` with `--proposal ../edit.json` for the same JSON accepted by `rehearse`. Project MCP takes the proposal object directly. Only the CLI can export. The new folder contains the report, each input log and a full comparison per trial. Trial numbers start at one.
+
+Choose 2–8 actions bound to one player. The tool replaces one isolated press with one other action from that group and preserves its timing, duration and every other input. It skips overlapping or adjoining choices, analog values other than 1 and holds without a release. It checks the raw inputs in both replays. Use `--start` and `--end` for an inclusive range of input ticks. A press must fit completely within that range. Set the budget to 1–32 trials (default 8), in press order then the listed replacement order. Cost is two original replays plus two per trial. Choose 1–4 jobs.
+
+Read `differences` for trial numbers, `presentation` for the first changed picture per channel and `untested` for the number of skipped alternatives beyond the budget. The before and after results still use the original route's expectations. A paired loss can reveal a meaningful score or prompt change. Compare the unmodified recording first if it already distinguishes the revisions. Identical results only describe the inputs and signals tested.
+
 ## Find a timing window
 
 Use `./game sweep 2:brace --case miss-00 --start 719 --end 746 --duration 2 --goal delivered --jobs 3 --out ../trials` on Relay, or choose any action from your own play.keys. The engine repeats one recording, replacing only the selected controls during each chosen interval. A trial starts on every input tick from start through end, inclusive, unless you give a larger `--step`. Use `--value 0` to release or a signed integer for an axis. The defaults are one tick at value 1, two workers and the case's normal expectation. The limit is 32 alternatives with up to four workers.

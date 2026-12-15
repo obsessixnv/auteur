@@ -133,13 +133,18 @@ def checked_batch(candidate, cases, jobs, tools):
     return trials._batch(candidate,cases,jobs,"base",compare)
 
 
-def rehearse(game, proposal, cases="*", checks=None, jobs=2, out=None):
+def validated_edits(proposal, files):
     require(isinstance(proposal,dict) and set(proposal)=={"source","edits"} and
             isinstance(proposal["edits"],list) and 1<=len(proposal["edits"])<=MAX_EDITS,
             f"Supply a source digest and 1–{MAX_EDITS} edits")
+    require(fingerprint(files)==proposal["source"], "Stale proposal. Read the current source and retry.")
+    return proposal["edits"]
+
+
+def rehearse(game, proposal, cases="*", checks=None, jobs=2, out=None):
     engine = digest(game.engine)
     files = inventory(game.root)
-    require(fingerprint(files)==proposal["source"], "Stale proposal. Read the current source and retry.")
+    edits = validated_edits(proposal,files)
     if out is not None:
         require(not out.exists() and not out.resolve().is_relative_to(game.root),
                 "Choose a new directory outside the project")
@@ -153,7 +158,7 @@ def rehearse(game, proposal, cases="*", checks=None, jobs=2, out=None):
         require(inventory(path)==files, "Source changed while copying")
         candidate = Project(path)
         save(candidate,"base")
-        replace(candidate,proposal["edits"])
+        replace(candidate,edits)
         candidate = Project(path)
         batch = checked_batch(candidate,cases,jobs,tools)
         original, _ = version(path,"base")

@@ -47,3 +47,17 @@ Run `python3 -B -m unittest -v games.deck.test_game` from the repository root. E
 ## Check the sound of a pass
 
 Run `./game tool motor.sounds`. Each increase in Red's Tow bonus count should coincide with the wind. Every increase in Red's pass count should coincide with a chime. Use `--case retry` for one overtake before the restart and three afterwards. The [extension guide](../../docs/extension-tools.md#match-an-event-to-a-value-increase) explains how to check the timing even when a score stays the same.
+
+## Find a rule change the existing races miss
+
+From a fresh Slipstream project run `./game experiment ../wider`. In the new project's `extensions/motor/motor.ts`, change `lead>=-3` to `lead>=-4`. Let Red draft even when four behind. Leave the recordings alone.
+
+```sh
+cd ../wider
+./game batch --baseline base
+./game challenge 1:slot0,1:slot1,1:slot2,1:slot3 --baseline base --case photo --budget 30 --jobs 3 --out ../choices
+```
+
+The eight original races give the same states. Of 30 individual substitutions on `photo`, trial 9 changes the result between versions. It presses F instead of D at 244. Both versions fall four behind at 565. At 566 the new preview offers an extra point for Nitro. Playing it ties Blue, which removes the next Tow bonus. At 725 the sound and lead change. Both races lose, with scores of 99 and 97 respectively. The original route normally wins, so both altered runs fail its win check.
+
+Inspect `../choices/trial-9.json` for the compared controls. The original project and its recordings stay intact. The game guide still says one to three behind. If the wider draft becomes a design choice, update the player instructions and record a route that exercises the new boundary.
