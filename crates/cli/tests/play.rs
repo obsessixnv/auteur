@@ -92,6 +92,11 @@ fn campaign_hashes_cover_the_seek_and_live_ticks_across_a_level_change() {
     }
     let dir = std::env::temp_dir().join(format!("eng-handoff-{}", std::process::id()));
     fs::create_dir(&dir).unwrap();
+    let source = dir.join("source.log");
+    let win = fs::read_to_string("../../scenes/story/switchback/win.log").unwrap();
+    // This unbound signal is held across the seek, takeover and level exit.
+    // No event in the source log turns it back on when live control ends.
+    fs::write(&source, format!("0 2 +signal=-41\n{win}")).unwrap();
     let record = dir.join("inputs.log");
     let hashes = dir.join("play.hashes");
     let replay = dir.join("run.hashes");
@@ -113,11 +118,13 @@ fn campaign_hashes_cover_the_seek_and_live_ticks_across_a_level_change() {
         "play",
         &[
             "--inputs",
-            "../../scenes/story/switchback/win.log",
+            source.to_str().unwrap(),
             "--from",
             "502",
             "--takeover",
             "2",
+            "--live-ticks",
+            "7",
             "--for",
             "14",
             "--audio",
@@ -129,6 +136,18 @@ fn campaign_hashes_cover_the_seek_and_live_ticks_across_a_level_change() {
         ],
     );
     assert!(result.contains("exit pines delivered gorge"), "{result}");
+    let original = kernel::InputLog::load(&source).unwrap();
+    let played = kernel::InputLog::load(&record).unwrap();
+    for tick in 0..516 {
+        let expected = original.at(tick);
+        let actual = played.at(tick);
+        if (502..509).contains(&tick) {
+            assert_eq!(actual.value(2, "signal"), 0, "tick {tick}");
+            assert_eq!(actual.of(1), expected.of(1), "tick {tick}");
+        } else {
+            assert_eq!(actual, expected, "tick {tick}");
+        }
+    }
     drive(
         "run",
         &[
@@ -144,6 +163,36 @@ fn campaign_hashes_cover_the_seek_and_live_ticks_across_a_level_change() {
     assert_eq!(trace.lines().count(), 517);
     assert_eq!(trace, fs::read_to_string(replay).unwrap());
     fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn live_ticks_require_a_bounded_takeover() {
+    let reject = |extra: &[&str], reason: &str| {
+        let mut args = vec![
+            "play",
+            "../../scenes/story/switchback/pines.world",
+            "--levels",
+            "../../scenes/story/switchback/game.levels",
+            "--inputs",
+            "../../scenes/story/switchback/win.log",
+            "--from",
+            "502",
+        ];
+        args.extend(extra);
+        let (ok, text) = eng(&args, "").unwrap();
+        assert!(!ok && text.contains(reason), "{text}");
+    };
+    reject(&["--live-ticks", "1", "--for", "2"], "requires --takeover");
+    reject(
+        &["--takeover", "all", "--live-ticks", "1"],
+        "requires --for",
+    );
+    for invalid in ["0", "3"] {
+        reject(
+            &["--takeover", "2", "--live-ticks", invalid, "--for", "2"],
+            "must be positive and no greater than --for",
+        );
+    }
 }
 
 #[test]

@@ -214,6 +214,10 @@ Supply the exact reel used to write the note. With `--context`, either this comm
 
 `./game takeover --case lift-00-slip --at 700 --player 1 --record ../rescue.log` replays the prefix, opens at picture 700 and lets you control the selected player from input tick 700 onward. The other players follow the recording. Hold the controls you need as the window opens. Esc ends the new recording. Use `--for 240` to play exactly four seconds after the seek. This uses no checkpoint and refuses an existing output.
 
+Use `--live-ticks 60` to play one second and watch the recording resume. This works with `takeover` and `jump --play`. Input T through T+59 comes from the live player. T+60 uses the whole original input at that instant, including any key already held there. Earlier events remain changed. The restored controls can now lead somewhere else.
+
+With a live interval, playback ends at the original case length. Add `--for 240` to stop four seconds after starting. The duration includes the live interval and must fit inside the remaining case. The **Limit live control** option on supported reels uses the remaining case length, even when the edited shot ends sooner.
+
 To take over a hold, pass `--wait-for 1:grab,1:forward` to `takeover` or `jump --play`. The opening picture stays still until every listed action is down. Use the names and numbered players in `play.keys`. Each must belong to a live player. A nonzero value counts in either direction. The first matching sample is also the first recorded live tick. Additional keys and the mouse are live too. Move the pointer off buttons if you want to compare with a keyboard-only recording.
 
 Use `--player all` for two friends on a shared keyboard or a solo player who wants every control. For example, in a Clocktower gallery build, run `./game takeover --case hoist --at 3044 --player all --record ../roof.log`. Wait for the recorded approach to finish loading. The window opens at the chosen picture and all subsequent input is live.

@@ -120,6 +120,20 @@ class WindowRecording(unittest.TestCase):
                 raise RuntimeError("interrupted")
         self.assertEqual(log.read_text(),"partial")
 
+    def test_reject_invalid_live_intervals_before_play(self):
+        ticks=Project(self.game).cases["smoke"]["ticks"]
+        cmd=[ROOT/"auteur","takeover",self.game,"--case","smoke","--capture",self.out,
+             "--player","all","--at",str(ticks-3)]
+        for args in (["0"],["4"],["2","--for","1"],["1","--for","4"]):
+            result=subprocess.run([*cmd,"--live-ticks",*args],text=True,capture_output=True,timeout=10)
+            self.assertEqual(result.returncode,2)
+            self.assertIn("3 remaining ticks",result.stderr)
+            self.assertFalse(self.out.exists())
+        cmd=[ROOT/"auteur","jump",self.game,self.out,"--frame","1","--live-ticks","1"]
+        result=subprocess.run(cmd,text=True,capture_output=True,timeout=10)
+        self.assertEqual(result.returncode,2)
+        self.assertIn("Use --play",result.stderr)
+
     def test_wait_for_is_bound_to_live_play(self):
         cmd = [ROOT/"auteur","takeover",self.game,"--case","smoke","--capture",self.out,
                "--player","all","--at","0","--wait-for","1:unbound"]

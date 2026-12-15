@@ -36,7 +36,7 @@ usage:
   eng bench <scene> --ticks N
   eng profile <scene> --ticks N [--frames N] [--inputs <log>] [--rules <dir>]
   eng play <world> [--rules <dir>] [--keys <file>] [--record <log> [--hashes <new-file>]] [--inputs <log>] [--for N]
-      [--levels <file> --inputs <log> --from N --takeover all|1..4 [--wait-for 1:action,2:action]]
+      [--levels <file> --inputs <log> --from N --takeover all|1..4 [--wait-for 1:action,2:action] [--live-ticks N]]
   eng player <world> --levels <file> --rules <dir> [--keys <file>] [--inputs <log> --handoff N [--takeover 1..4]] --size WxH --render pbr --out <empty-dir> --ticks N
       [--audio on|off] [--pause exit]
   eng host <world> [--players N] [--port N] [--rules <dir>] [--inputs <log>] [--record <log>] [--for N]
@@ -142,6 +142,9 @@ With --record, --hashes writes every state from tick zero through the final
 tick, including the replayed prefix after a seek or resume. Use new paths
 for --record, --hashes and any --trace when recording hashes.
 --inputs plays a log together with the keys. --for N ends after N ticks.
+With --takeover, --live-ticks L gives you the first L ticks after --from.
+All players then follow the recording at the current tick. This requires
+--for N with 1 <= L <= N. Waiting for the starting keys consumes no ticks.
 
 A <scene> is a world file if its name ends in `.world`, else an M1 scene.
 

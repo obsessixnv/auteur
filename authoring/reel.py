@@ -238,6 +238,10 @@ def reel(project, shots, out, size="960x540", *, keep_frames=False, reuse=None, 
         if controls:
             from .handoff import handoff
             report["handoff"]=handoff(game,report,folder/"frames.tsv")
+            # Older pinned builds can still produce reels with keyboard hints.
+            usage=subprocess.run([game.engine,"--help"],capture_output=True,timeout=10)
+            if b"--live-ticks" in usage.stdout+usage.stderr:
+                report["live_intervals"]=True
         if source is not None:
             source.verify()
         require(inventory(project.root)==files==inventory(game.root) and digest(project.engine)==engine,

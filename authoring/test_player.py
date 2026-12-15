@@ -355,6 +355,45 @@ rule("again", w => {
             self.assertEqual(second,["4 2 -lift"] if seat=="all" else ["5 2 -lift","6 2 +lift"])
             self.assertEqual((self.game/".auteur/progress.save").read_bytes(),b"untouched")
 
+    def test_live_ticks_return_to_recorded_holds(self):
+        from .evidence import frames
+        from .trace import actions, recorded
+        (self.game/"play.keys").write_text("w push\na lean\ns skip\nenter lift 2\nb brace 2\n")
+        # Both seats hold across the live interval. A tap inside it ends
+        # before the return, lean survives it and brace ends exactly at it.
+        (self.game/"takes/smoke.log").write_text(
+            "0 1 +push\n0 2 +lift +brace\n4 1 +lean=9 +skip\n5 1 -skip\n"
+            "6 2 -brace\n7 1 -lean\n8 1 -push\n9 2 -lift\n")
+        manifest = self.game/"auteur.json"
+        data = read(manifest)
+        data["cases"]["smoke"]["ticks"] = 10
+        write_json(manifest,data)
+        for seat,start in [("all",3),("2",5)]:
+            with self.subTest(player=seat):
+                proc = subprocess.run([ROOT/"auteur","takeover",self.game,"--case","smoke",
+                                       "--player",seat,"--at",str(start),"--live-ticks",str(6-start),
+                                       "--capture",self.out/seat,"--audio","off","--size","320x180"],
+                                      text=True,capture_output=True,timeout=140)
+                self.assertEqual(proc.returncode,0,proc.stderr)
+                summary = json.loads(proc.stdout)
+                self.assertEqual(summary["matched_states"],11)
+                self.assertNotIn("simulate_rest",summary)
+                captured = Project(Path(summary["project"]))
+                with recorded(captured,summary["case"]) as (_,stream,_):
+                    samples = [actions(row["raw"]) for row in frames(stream,{}) if row["tick"]]
+                both = {"1:push":1,"2:lift":1}
+                prefix = both | {"2:brace":1}
+                expected = [prefix]*4 + [prefix | {"1:lean":9,"1:skip":1},prefix | {"1:lean":9}]
+                expected += [both | {"1:lean":9},both,{"2:lift":1},{}]
+                for tick in range(start,6):
+                    # Permit cursor position while live, but never a click.
+                    if seat=="all":
+                        for key in ("1:pointer_x","1:pointer_y","1:pointer_inside"):
+                            samples[tick].pop(key,None)
+                    expected[tick] = {} if seat=="all" else {"1:push":1,"1:lean":9}
+                self.assertEqual(samples,expected)
+                self.assertEqual((self.game/".auteur/progress.save").read_bytes(),b"untouched")
+
     def test_one_seat(self):
         (self.game/"play.keys").write_text("w push\nenter lift 2\n")
         take = self.game/"takes/smoke.log"

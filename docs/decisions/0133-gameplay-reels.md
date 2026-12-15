@@ -139,3 +139,9 @@ Provisional, chosen unattended. A physical key pressed while the window gains fo
 Provisional, chosen unattended. An editor can share a paused selection on a reel with `#frame=76&player=2`. The number is a zero-based position in the edit. The player is optional and must be listed on that reel. A comparison uses `#tick=486` for the absolute simulation picture, even when the displayed movie begins at picture 438. Keep both audio tracks on the clock of the cut.
 
 Only copy the fragment on request. Leave the local path, query, notes, wait and capture settings out. Visiting a valid reel reference clears the two optional settings. Reject invalid selections as a whole. A reference helps another person find a frame in the same file. The report and replay checks still establish which source produced it.
+
+## Return control while the game keeps running
+
+Provisional, chosen unattended. Let a player try a single action or a few seconds of one role. Resume every recorded control at the specified global input tick, even across a level exit. Keep the world reached through the intervention. Do not seek to a saved state or insert a neutral tick. A single render frame can include both kinds of input. Decide on each simulation step. While replaying the suffix ignore physical gameplay input. Keep the window controls for exit and notes.
+
+A wait prompt consumes no ticks. The first accepted sample counts as live. The native engine requires an explicit playback length in this mode because input logs can end in a hold. The project command can derive the limit from the case. Show the option only on control-enabled reels whose pinned engine advertises it. Keep the interval off by default. Share only the paused picture and role.

@@ -62,3 +62,32 @@ printf '%s\n' '[{"case":"four-keys","start":3312,"end":3551},{"case":"four-keys"
 ```
 
 Open `../turn/index.html`. At frame **76**, choose **Player 2**, **Wait for these actions** and **Save a verified project**. Copy the takeover command and run it inside the same project. Hold **Enter + Up** to start with Red. Press **Esc** when done. A second attempt needs a new folder name.
+
+### Play a single decision
+
+In the reel at frame 76, select **Player 2**, **Limit live control** and **Wait for these actions**. Choose 60 ticks. Hold **Enter + Up** at the start. After one second the recorded controls resume, even if the player is still holding keys. Use Esc to end the session early.
+
+From the imported four-key project, make Amber miss two ticks of grip and test Red’s response.
+
+~~~sh
+./game sweep 1:grab,1:fire --case four-keys --start 3388 --end 3388 --duration 2 --value 0 --goal unfinished --out ../gap
+./game import-trial ../gap ../rescue --at 3388 --case slip
+cd ../rescue
+./game sweep 2:brace --case slip --start 3411 --end 3416 --goal won --min-score 560 --history catches --jobs 3 --out ../timing
+~~~
+
+Open `../timing/index.html`. The six responses start one tick apart. The first three catch the bell and win 560 points. The next three let the clock drop. The imported `slip` case expects an unfinished run. A save changes that outcome.
+
+To play Red, start with the guided catch. Hold **Enter + Up + Right Shift**. You supply one tick. Watch the recording take both characters to the gallery. Use a new folder for each attempt.
+
+~~~sh
+./game takeover --case slip --player 2 --at 3390 --live-ticks 1 --for 750 --wait-for 2:grab,2:fire,2:forward,2:brace --capture ../guided
+~~~
+
+For the timed catch, hold **Enter + Up**, then tap **Right Shift** when Red’s prompt appears. Keep both walking keys down. Starting the brace before Amber slips leaves no fresh press for Red.
+
+~~~sh
+./game takeover --case slip --player 2 --at 3390 --live-ticks 24 --for 750 --wait-for 2:grab,2:fire,2:forward --capture ../timed
+~~~
+
+The rule allows a response on inputs 3,390 through 3,413. The warning sound begins at picture 3,390 and the words appear at 3,391. That leaves 23 ticks after the first visible instruction. Down catches the bell too, but the pair steps back. Finishing that route requires changing later inputs. The recording continues on the original schedule.

@@ -89,8 +89,14 @@ button:disabled{opacity:.42;cursor:default}
 #startKeys{margin:10px 0 6px;min-height:30px}
 #startKeys kbd{font:650 14px var(--mono);color:var(--gold);background:var(--page);border:1px solid #554838;border-bottom-width:3px;border-radius:6px;padding:3px 8px;overflow-wrap:anywhere}
 #options{gap:4px 20px}
-#options input{accent-color:var(--mint);width:18px;height:18px;margin:0}
-#options label:has(:disabled){color:var(--muted);cursor:default}
+#handoff input[type=checkbox]{accent-color:var(--mint);width:18px;height:18px;margin:0}
+#handoff label:has(:disabled){color:var(--muted);cursor:default}
+#interval:not([hidden]){display:flex;align-items:center;gap:4px 8px;flex-wrap:wrap;margin-top:8px}
+#liveTicks{font:16px var(--mono);color:var(--mint);background:var(--page);border:1px solid var(--line);border-radius:8px;padding:8px;width:92px}
+#liveTicks:disabled{color:var(--muted)}
+#liveTicks[aria-invalid=true]{border-color:var(--gold)}
+#interval p{flex-basis:100%;margin:0}
+#interval:has([aria-invalid=true]) p{color:var(--gold)}
 #reason{color:var(--gold)}
 #reference:not([hidden]){display:flex;align-items:center;gap:4px 10px;flex-wrap:wrap;margin-top:12px}
 #reference button{border-color:var(--line);font-size:14px;padding:8px 10px}
@@ -171,6 +177,11 @@ nav{gap:12px 22px}
 <label><input id="waitFor" type="checkbox" autocomplete="off" aria-describedby="startKeys">Wait for these actions</label>
 <label><input id="capture" type="checkbox" autocomplete="off">Save a verified project</label>
 </div>
+<div id="interval" hidden>
+<label><input id="limitLive" type="checkbox" autocomplete="off" disabled>Limit live control to</label>
+<label><input id="liveTicks" type="number" inputmode="numeric" min="1" step="1" autocomplete="off" aria-label="Live ticks" aria-describedby="intervalHelp" disabled><span id="liveUnit">ticks</span></label>
+<p id="intervalHelp"></p>
+</div>
 </div>
 <div class="row" id="take"><code id="takeover"></code><button id="copyTake">Copy takeover</button></div>
 <p id="reason"></p>
@@ -196,7 +207,7 @@ nav{gap:12px 22px}
 <script>
 const $=id=>document.getElementById(id)
 const receipt="__RECEIPT__"
-const {title,width,height,fps,seconds,pictures,shots,source,engine,kept_frames,reply,handoff}=JSON.parse($("report").textContent)
+const {title,width,height,fps,seconds,pictures,shots,source,engine,kept_frames,reply,handoff,live_intervals}=JSON.parse($("report").textContent)
 const film=$("film"),list=$("shots"),bar=$("bar"),command=$("command")
 const pad=n=>String(n).padStart(2,"0")
 const stamp=s=>{
@@ -348,14 +359,48 @@ function validHandoff(data){
        typeof a[2]==="string"&&/^[A-Z0-9_]{1,63}$/.test(a[2])))
 }
 const picker=validHandoff(handoff),role=$("role"),wait=$("waitFor"),capture=$("capture")
+const intervals=picker&&live_intervals===true,limit=$("limitLive"),live=$("liveTicks")
+let editedLength=false
 if(picker){
  for(const p of handoff.players)role.add(new Option("Player "+p,String(p)))
  $("instructions").textContent="Key suggestions cover the next input tick only. Some controls may be missing. Choose a new log name or project folder each time."
- for(const control of [role,wait,capture])control.onchange=()=>{
+ function refresh(){
    if(!field.hasAttribute("aria-invalid"))selectFrame(frame)
  }
+ for(const control of [role,wait,capture])control.onchange=refresh
+ if(intervals){
+   $("interval").hidden=false
+   limit.onchange=()=>{editedLength=false;refresh()}
+   live.oninput=()=>{editedLength=true;refresh()}
+ }
 }
-function takeoverOptions(n,picture,key){
+// The limit runs against the original case clock, even across a reel cut.
+// Only the default follows the remaining time. Never shorten a typed value.
+function liveOption(picture,remaining){
+ if(!intervals)return ""
+ limit.disabled=remaining===0
+ live.disabled=limit.disabled||!limit.checked
+ live.removeAttribute("aria-invalid")
+ if(limit.disabled)return ""
+ live.max=remaining
+ if(!editedLength)live.value=Math.min(60,remaining)
+ $("liveUnit").textContent=Number(live.value)===1?"tick":"ticks"
+ const hint=$("intervalHelp")
+ if(!limit.checked){
+   hint.textContent="With a limit, recorded controls resume automatically and play to the end of the case. 60 ticks = 1 second."
+   return ""
+ }
+ const count=Number(live.value)
+ if(!/^[0-9]{1,5}$/.test(live.value)||count<1||count>remaining){
+   live.setAttribute("aria-invalid","true")
+   hint.textContent=remaining===1?"Only 1 live tick remains. Enter 1.":"Enter a whole number of ticks from 1 to "+remaining+"."
+   return null
+ }
+ hint.textContent=count===remaining?"You control all remaining ticks through the end of the case.":
+   "Recorded controls resume at tick "+(picture+count)+" and continue to the end of the case."
+ return " --live-ticks "+count
+}
+function takeoverOptions(n,picture,key,interval){
  const base="../take-"+key+"-"+picture
  if(!picker)return " --player all --record "+base+".log"
  const seat=handoff.players.find(p=>String(p)===role.value)
@@ -385,7 +430,7 @@ function takeoverOptions(n,picture,key){
  }
  wait.disabled=!actions.size
  if(wait.disabled)wait.checked=false
- return " --player "+(seat||"all")+(wait.checked?" --wait-for "+[...actions].join(","):"")+
+ return " --player "+(seat||"all")+interval+(wait.checked?" --wait-for "+[...actions].join(","):"")+
    (capture.checked?" --capture "+base:" --record "+base+".log")
 }
 function show(n,force=false){
@@ -426,9 +471,11 @@ function show(n,force=false){
  else if(!Number.isInteger(last)||last<0||last>=36000)reason="Takeover unavailable for this recording."
  else if(picture>last)reason="Final picture of the recording. Choose an earlier picture to take over."
  $("reason").textContent=reason
- $("take").hidden=$("copyTake").disabled=!!reason
+ const interval=liveOption(picture,reason?0:last-picture+1)
  $("handoff").hidden=!picker||!!reason
- takeover.textContent=reason?"":"./game takeover"+args+takeoverOptions(n,picture,key)
+ const options=reason?"":takeoverOptions(n,picture,key,interval??"")
+ $("take").hidden=$("copyTake").disabled=!!reason||interval===null
+ takeover.textContent=$("take").hidden?"":"./game takeover"+args+options
  $("status").textContent=""
  selectionTools()
 }
@@ -453,7 +500,7 @@ function openReference(){
  const n=Number(match[1]),seat=match[2]
  if(n>=pictures||seat&&(!picker||!handoff.players.includes(Number(seat))))return
  role.value=seat||"all"
- wait.checked=capture.checked=false
+ wait.checked=capture.checked=limit.checked=editedLength=false
  selectFrame(n)
 }
 if(reply && Number.isInteger(reply.frame)){

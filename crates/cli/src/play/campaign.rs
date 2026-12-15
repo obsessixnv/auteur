@@ -89,6 +89,7 @@ pub(super) fn play(args: &Args) -> Result<()> {
         "rules",
         "inputs",
         "takeover",
+        "live-ticks",
         "wait-for",
         "keys",
         "record",
@@ -121,6 +122,19 @@ pub(super) fn play(args: &Args) -> Result<()> {
     let size = crate::size_of(args)?;
     let mode = args.render_mode()?;
     let limit = args.opt("for").map(|_| args.num("for")).transpose()?;
+    let live_ticks = if args.opt("live-ticks").is_some() {
+        if takeover.is_none() {
+            return Err("--live-ticks requires --takeover".into());
+        }
+        let total = limit.ok_or("--live-ticks requires --for")?;
+        let count = args.num("live-ticks")?;
+        if !(1..=total).contains(&count) {
+            return Err("--live-ticks must be positive and no greater than --for".into());
+        }
+        Some(count)
+    } else {
+        None
+    };
     let keys = Keys::parse(&key_table(args, &file)?)?;
     let mut waiting = match args.opt("wait-for") {
         Some(text) if live_only => Some(StartChord::parse(text, seat, &keys)?),
@@ -170,30 +184,35 @@ pub(super) fn play(args: &Args) -> Result<()> {
             let due = if starting { 1 } else { pace.due(done, limit) };
             for _ in 0..due.min(notes.until(now)) {
                 let recorded = game.input();
-                // A takeover starts from physical controls. Only a single-seat
-                // handoff adds the other recorded streams back after polling.
-                let mut input = if live_only {
-                    kernel::Input::default()
+                // A frame can straddle the handoff. Resume the entire recorded
+                // sample on the global clock, including holds begun while live.
+                let input = if live_ticks.is_some_and(|n| game.now - game.first >= n) {
+                    recorded
                 } else {
-                    recorded.clone()
-                };
-                let typing = !game.answering() && game.session.kernel.structure().typing(1);
-                input.merge(&pad.input(&keys, window_input.shortcuts(typing)));
-                window_input.tick(&mut input, typing);
-                if let Some(chord) = &waiting {
-                    prompt = chord.prompt(&input);
-                    if prompt.is_some() {
-                        break;
+                    let mut input = if live_only {
+                        kernel::Input::default()
+                    } else {
+                        recorded.clone()
+                    };
+                    let typing = !game.answering() && game.session.kernel.structure().typing(1);
+                    input.merge(&pad.input(&keys, window_input.shortcuts(typing)));
+                    window_input.tick(&mut input, typing);
+                    if let Some(chord) = &waiting {
+                        prompt = chord.prompt(&input);
+                        if prompt.is_some() {
+                            break;
+                        }
+                        // Use this exact sample even for a very short press.
+                        // The next frame gets a fresh clock, without catch-up.
+                        waiting = None;
+                        pace.hold(done + 1);
+                        pcm = std::mem::take(&mut first);
                     }
-                    // Use this exact sample even for a very short press.
-                    // The next frame gets a fresh clock, without catch-up.
-                    waiting = None;
-                    pace.hold(done + 1);
-                    pcm = std::mem::take(&mut first);
-                }
-                if let Some(player) = seat {
-                    input = handoff(&recorded, &input, player);
-                }
+                    if let Some(player) = seat {
+                        input = handoff(&recorded, &input, player);
+                    }
+                    input
+                };
                 let cues = game.advance(input)?;
                 hashes.push(|| game.hash);
                 if audio {
