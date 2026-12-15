@@ -28,6 +28,8 @@ For a more demanding route, try [Clocktower](games/clocktower/README.md). Carry 
 
 ## Give your agent a bug you just played
 
+In projects with a separate stage entry, use `./game play --stage NAME` to start there and leave your campaign save untouched. For example, the Lantern Run starter has `lantern.levels`. Run `./game play --stage lantern --capture ../winch` to record a visit from the winch straight through the bells.
+
 Start a fresh visit with `./game play --fresh --capture ../visit`. Play until the problem occurs and press **Esc**. Wait for Auteur to check the recording. It reports the number of matching states and a new project directory. Keep the original game open for comparison.
 
 Open `../visit/project` in your coding tool. Use the actual case name in place of `visitor` if it was already taken. For example, after dropping the parcel, try this request.

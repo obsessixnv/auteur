@@ -203,6 +203,8 @@ python3 -B games/clocktower/check_lamps.py projects/night-run
 
 [Carry a lamp through six gates](LANTERN.md) on three trips. One player drives and the other adjusts height. A snag stops the trolley until they line up. Deliveries one and two leave checkpoints. The third adds one lamp to the tower, for a possible 560 points.
 
+For a quick rehearsal, open the winch directly with `./auteur play projects/night-run --stage lantern`. Append `--capture ../winch-visit` to turn your attempt into a test. It starts with three lamps and keeps campaign saves untouched. Use takeover from the tram to keep a particular approach or lamp loss.
+
 ## Reproduce the off-center drop
 
 In a new gallery or Night Service build, try the first approach from a keyboard playtest. Both workers held the grips. They arrived at the dock three steps too far left and caught their arms on the stands. The revised cue asks them to walk sideways first, then diagonally.

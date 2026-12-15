@@ -103,3 +103,7 @@ Provisional, chosen unattended. A player should be able to give an agent the att
 For direct captures, the running game already gives us one observation of every state and an independent final status. Read that status from this child process. Replay once from a clean start and compare every hash, tick count, result and score. This removes one full simulation after closing the window. Keep two independent replays for logs imported from disk, even when the owner supplied hashes. A file alone cannot replace the original window process.
 
 Show the latest native import's case name in the project brief even when its recording lies beyond the current page. Require a matching manifest entry and input digest. Keep the default case unchanged. Treat the local receipt solely as a navigation hint. A source change can still change gameplay. Release an empty capture folder after a failed launch when the original reservation is still in place. Preserve partial recording files.
+
+## Start a visit at a specific stage
+
+Provisional, chosen unattended. Use `./game play --stage NAME` to open a project's NAME.levels at tick zero with the ordinary play keys. It has its own initial values and can include later stages. Omit the campaign save entirely. Do not silently fall back to the full campaign if the named level list is missing. A capture from this start must retain its stage on the new case. Use takeover instead when the exact journey into that stage matters, including earlier choices or a partner's recorded inputs.

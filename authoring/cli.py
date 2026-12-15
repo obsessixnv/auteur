@@ -492,6 +492,7 @@ def parser():
             sub.add_argument("--audio",choices=("on","off"),help="Enable or mute the game window")
         if key=="play":
             sub.add_argument("--for",dest="duration",type=int,help="Close the window after this many ticks")
+            sub.add_argument("--stage",help="Start with STAGE.levels and leave campaign progress alone")
             sub.add_argument("--fresh",action="store_true",help="Ignore saves for this session")
             sub.add_argument("--record",type=Path)
             sub.add_argument("--capture",type=Path,help="Save logs and a verified editable project in a new folder")
@@ -699,10 +700,13 @@ def execute(args):
             if args.duration is not None:
                 require(args.duration>0,"--for needs a positive tick count")
                 common += ["--for",str(args.duration)]
-            if not args.fresh:
+            if args.stage is not None:
+                require(args.stage in game.worlds,"Unknown stage")
+                common += ["--levels",game.local(args.stage+".levels")]
+            elif not args.fresh:
                 common += ["--progress",path/".auteur/progress.save"]
             with window_files(game,args) as (log,hashes,output):
-                game.run("play",common+record_args(log,hashes)+["--keys","play.keys"],stdout=output)
+                game.run("play",common+record_args(log,hashes)+["--keys","play.keys"],args.stage,stdout=output)
         else:
             spec = game.cases[args.case or next(iter(game.cases))]
             stage = spec.get("stage")

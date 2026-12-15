@@ -130,7 +130,7 @@ def window_files(game, args, parent=None):
     require(args.record is None and args.hashes is None,"Use --capture alone or --record with optional --hashes")
     folder = args.capture.absolute()
     require(not folder.resolve().is_relative_to(game.root),"Capture outside the source project")
-    stage = game.cases[parent].get("stage") if parent is not None else None
+    stage = game.cases[parent].get("stage") if parent is not None else getattr(args,"stage",None)
     files,engine = inventory(game.root),digest(game.engine)
     case = "visitor"
     serial = 1

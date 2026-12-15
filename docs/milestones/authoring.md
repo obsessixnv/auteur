@@ -940,3 +940,7 @@ Generate [Lantern Run](../../games/clocktower/README.md#add-the-optional-lantern
 Fourteen independent headless Linux processes tested [both delivery saves](../decisions/0136-lantern-run.md) in a private game build with empty PATH. On the clean route the saves at 7,287 and 7,956 matched 2,129 and 1,460 states through the end. On a trip with a previous lamp loss, the corresponding anchors at 7,361 and 8,030 matched the same counts through a 460 win. Both 670-row chains earned the second save byte for byte from the first. The grip release step ignores a simultaneous skip.
 
 One fresh Claude screen-only visit inherited the recorded tram arrival and three lamps at 6,618. The first arrow key had no effect. After the prompts appeared the player made three deliveries, reached the tower at 9,506 and won 560 at 10,033. Import matched all 10,067 states. Play paused between observations. The participant interpreted HIT and GOOD as different ratings for the same bell. Human readability and real-time difficulty remain open.
+
+### Go straight to a stage
+
+The [stage window](../decisions/0127-playtest.md#start-a-visit-at-a-specific-stage) matched the existing Lantern Run takeover from picture zero on all 41 states through tick 40, ending at `ea142f163f77f3c7`. A separate two-level fixture left a deliberately invalid campaign save untouched and matched all eight captured states. Two window tests initially lost their X display after rapid reuse of a display number. With distinct Xvfb displays all 11 window and recording tests passed.

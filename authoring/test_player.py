@@ -280,6 +280,25 @@ rule("again", w => {
                 self.assertEqual((report["matched_states"],report["replayed_states"]),(count,count))
                 self.assertEqual((self.game/".auteur/progress.save").read_bytes(),b"untouched")
 
+    def test_stage_window_has_its_own_start(self):
+        # The campaign has a separate opening, and a deliberately invalid save.
+        # Neither should affect a capture from scene.levels.
+        (self.game/"play.keys").write_text("w push\n")
+        (self.game/"scene.levels").write_bytes((self.game/"game.levels").read_bytes())
+        (self.game/"opening.world").write_text("1.view 32\n1.position 0 0 7\n1.target 0 0 0\nworld.complete\n")
+        (self.game/"game.levels").write_text(
+            "levels 1\nlevel opening opening.world\nlevel scene scene.world\nlevels.complete\n")
+        cmd = [ROOT/"auteur","play",self.game,"--capture",self.out,"--audio","off","--for","7","--size","320x180"]
+        for stage in ["unknown","opening"]:
+            refused = subprocess.run([*cmd,"--stage",stage],capture_output=True,timeout=10)
+            self.assertEqual(refused.returncode,2)
+            self.assertFalse(self.out.exists())
+        proc = subprocess.run([*cmd,"--stage","scene"],text=True,capture_output=True,timeout=140)
+        self.assertEqual(proc.returncode,0,proc.stderr)
+        self.assertEqual(json.loads(proc.stdout)["matched_states"],8)
+        self.assertEqual(Project(self.out/"project").cases["visitor"]["stage"],"scene")
+        self.assertEqual((self.game/".auteur/progress.save").read_bytes(),b"untouched")
+
     def test_editable_window_capture(self):
         (self.game/"play.keys").write_text("w push\n")
         (self.game/"takes/visitor.log").write_text("# existing file\n")
