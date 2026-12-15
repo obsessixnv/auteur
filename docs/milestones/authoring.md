@@ -493,3 +493,7 @@ A second screen-only session recognized all five gusts but braked at tick 2,262.
 A new player took over the late run at picture 1,935 and braked at tick 2,230. The player reached the platform and explained the two lamps and 200 points. Import reproduced 2,651 states. The player saw pictures 2,170 and 2,230 and did not need to see the short countdown. That win alone could not show that the countdown had helped.
 
 A separate replay on the late player's original inputs isolated a countdown control. Its 32 pictures from 2,176 through 2,207 were all between observations. Showing it during the final gust expanded the interval to 167 pictures, including the player's requests at 2,097 and 2,172. The new trace query found both times with a one-picture result limit. Two tests passed, including a handoff, a wholly skipped prompt, and groups outside the observed period.
+
+### Rehearse one player's gestures
+
+Eight tests passed for pose import, including a recorded partner, a replacement that changes the outcome, horizontal and vertical thresholds, and the original Moonwell example. Browser tests marked points on a local synthetic video and checked chart labels and timing. In Night Crossing the synthetic passenger fixture replayed 130 observations, three left leans and two right leans. With the driver on the original take, all 2,620 input ticks and 2,621 states agreed. The pair won 300. These are synthetic inputs. Real motion capture, camera reliability and ergonomics still need separate evaluation.

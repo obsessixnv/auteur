@@ -290,6 +290,8 @@ def parser():
     gesture = command("gestures","Replay a local JSON pose recording as digital controls")
     gesture.add_argument("poses",type=Path)
     gesture.add_argument("--case",required=True)
+    gesture.add_argument("--player",type=int,choices=range(1,5),
+                         help="Replace one seat and replay all other players' recorded inputs")
     gesture.add_argument("--out",type=Path,help="Export take, report and inspector in a new directory")
     panel = command("panel","Measure a game setting and export a local balance panel")
     panel.add_argument("key")
@@ -446,7 +448,7 @@ def execute(args):
         print(annotate(game,args.case,args.config,args.out))
         return
     if action=="gestures":
-        report = gestures(game,args.case,args.poses,args.out)
+        report = gestures(game,args.case,args.poses,args.out,player=args.player)
         print(json.dumps(report,indent=2))
         return 0 if report["passed"] else 1
     if action=="dialogue":

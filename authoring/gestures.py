@@ -41,10 +41,13 @@ def mappings(controls,bindings):
     for key,spec in controls.items():
         require(re.fullmatch(r"[1-4]:[a-z_][a-z0-9_]*",key) and key in bindings,
                 f"Choose a digital PLAYER:ACTION bound in play.keys, got {key!r}")
-        require(isinstance(spec,dict) and spec.keys()=={"point","above"} and spec["point"]!=spec["above"],
-                "Use two different joints for point and above")
+        require(isinstance(spec,dict) and len(spec)==2 and "point" in spec and
+                bool(spec.keys() & {"above","below","left_of","right_of"}),
+                "Use point and exactly one of above, below, left_of or right_of")
+        direction, = spec.keys()-{"point"}
         joint(spec["point"])
-        joint(spec["above"])
+        joint(spec[direction])
+        require(spec["point"]!=spec[direction],"Use two different joints for each control")
         stats[key] = dict(spec,reliable=0,presses=0,timeouts=0,held_ticks=0)
     return stats
 
@@ -75,6 +78,12 @@ def samples(data,ticks,bindings,*,track=None):
     controls,frames = data["controls"],data["frames"]
     require(isinstance(frames,list) and 1<=len(frames)<=72000,"Use 1–72000 timestamped frames")
     stats = mappings(controls,bindings)
+    pairs = []
+    for key,spec in controls.items():
+        direction, = spec.keys()-{"point"}
+        axis = 0 if direction in ("left_of","right_of") else 1
+        sign = 1 if direction in ("left_of","above") else -1
+        pairs.append((key,stats[key],spec[direction],axis,sign))
 
     previous = -1
     poses = {}
@@ -102,16 +111,16 @@ def samples(data,ticks,bindings,*,track=None):
         frame = poses.get(tick)
         points = frame["joints"] if frame else {}
         weak = timeout = mask = 0
-        for index,(key,stat) in enumerate(stats.items()):
-            a,b = points.get(stat["point"]),points.get(stat["above"])
+        for index,(key,stat,reference,axis,sign) in enumerate(pairs):
+            a,b = points.get(stat["point"]),points.get(reference)
             if a and b and min(a[2],b[2])>=CONFIDENCE:
                 stat["reliable"]+=1
                 expires[key]=tick+TIMEOUT
-                elevation = Decimal(str(b[1]))-Decimal(str(a[1]))
-                if elevation>=PRESS and key not in held:
+                distance = sign*(Decimal(str(b[axis]))-Decimal(str(a[axis])))
+                if distance>=PRESS and key not in held:
                     held[key]=1
                     stat["presses"]+=1
-                elif elevation<=RELEASE:
+                elif distance<=RELEASE:
                     held.pop(key,None)
             else:
                 if a and b:
@@ -132,15 +141,17 @@ def samples(data,ticks,bindings,*,track=None):
             if timeout:
                 track["timeouts"][tick] = timeout
             track["held"].append(mask)
-    require(not held,"Lower the active joints or leave time for release before the final input tick")
+    require(not held,"Return active joints to neutral or leave time for release before the final input tick")
     for key,stat in stats.items():
         require(stat["reliable"],f"No confident joint pair for {key}")
     require(any(s["presses"] for s in stats.values()),"No gesture activated a control")
     return raw,dict(controls=stats,frames=len(frames),coalesced=len(frames)-len(poses))
 
 
-def gestures(game,case,poses,out=None):
-    """Replace the entire input stream on an isolated replay. Never edit player files."""
+def gestures(game,case,poses,out=None,*,player=None):
+    """Replace all inputs or one seat on a private replay. Never edit player files."""
+    require(player is None or (type(player) is int and 1<=player<=4),
+            "Choose a player from 1 to 4")
     if out is not None:
         require(not out.resolve().is_relative_to(game.root),"Export outside this game")
     require(poses.is_file() and poses.stat().st_size<=16*1024*1024,"Use a local pose JSON file up to 16 MiB")
@@ -155,9 +166,30 @@ def gestures(game,case,poses,out=None):
         ticks = trial.cases[case]["ticks"]
         track = {} if exported else None
         raw,summary = samples(data,ticks,digital_keys(trial),track=track)
+        if player is not None:
+            prefix = f"{player}:"
+            require(all(key.startswith(prefix) for key in summary["controls"]),
+                    f"Map gestures only to player {player}")
+            # Replay first. Text logs can encode several changes at a tick and
+            # held controls can span levels. Preserve the observed raw stream.
+            before = root/"original"
+            before.mkdir()
+            original,states,_ = evidence.replay(trial,case,before)
+            rows = observed(before/"trace")
+            require(len(rows)==ticks+1,"Incomplete reference for recorded players")
+            changed = 0
+            for sample,(_,_,previous) in zip(raw,rows[1:],strict=True):
+                sample.update((k,v) for k,v in previous.items() if not k.startswith(prefix))
+                changed += sample!=previous
+            summary["seat"] = dict(player=player,changed_ticks=changed,
+                inputs=files[trial.cases[case]["inputs"]],result=original["result"],score=original["score"])
         take = root/"take.log"
         take.write_text("".join(evidence.input_changes(raw)),newline="\n")
-        result,_,_ = evidence.replay(trial,case,root,inputs=take)
+        result,actual,_ = evidence.replay(trial,case,root,inputs=take)
+        if player is not None:
+            first = next((i for i,(a,b) in enumerate(zip(states,actual,strict=True)) if a!=b),None)
+            require(changed or first is None,"Unchanged controls produced different states")
+            summary["seat"]["first_changed_picture"] = first
         captured = observed(root/"trace")
         require(len(captured)==ticks+1 and all(row[2]==sample for row,sample in zip(captured[1:],raw,strict=True)),
                 "Replay did not reproduce every pose-derived input")

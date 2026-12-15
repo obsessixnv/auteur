@@ -43,3 +43,9 @@ Use the optional [browser test](../../games/moonwell/README.md#test-the-browser-
 Provisional, chosen unattended. A color can belong to a second object. After adding a scan, show unresolved ambiguous samples for all joints and any accepted point immediately following ambiguity for that joint. Selecting a flag seeks to the sample, selects the joint and leaves the exported data unchanged. A manual correction removes the flag and undo restores it. A false match with no preceding ambiguity can still go unflagged.
 
 Allow a browser rendering opportunity between the seeked event and canvas readback. The paused decoder can expose the previous frame at the event itself. This reduces stale reads in Chromium. It does not provide exact timestamps for every decoder or rate.
+
+## A recorded partner and horizontal movement
+
+Provisional, chosen unattended. A passenger may lean while the other player drives. Permit a pose file to replace one seat using `--player`. Preserve the other players' raw controls at every input tick of the recorded case. The selected seat starts neutral and receives only mapped controls. Reject mixed seat mappings. Keep the existing whole-input replacement when the switch is absent. Report the original input digest, outcome, number of changed input ticks and first changed picture. Verify the complete proposed stream and still run the case's own requirements.
+
+Allow a point to move above, below, left or right of a second joint, using the existing thresholds along the selected normalized image axis. Left and right refer to the displayed image. This is a relative pose test. It does not identify a person, infer mirrored anatomy, or retarget animation. Keep the annotation and inspection pages on the same mapping contract.

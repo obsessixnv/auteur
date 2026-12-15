@@ -109,13 +109,27 @@ function element(parent,tag,text,cls){
 for(const [label,digest] of Object.entries({"Pose file":report.pose_sha256,"Take":report.proposed_sha256,"Source":report.source,"Engine":report.engine,"Final state":result.hash})){
  element($("records"),"p",label+"  "+digest,"mono")
 }
+if(report.seat){
+ const seat=report.seat
+ $("info").textContent+="  /  Player "+seat.player+" with recorded partners"
+ element($("records"),"p","Original take  "+seat.inputs,"mono")
+ element($("records"),"p","Original result  "+seat.result+(seat.score==null?"":" · "+seat.score)+
+   "  /  "+count(seat.changed_ticks,"changed input tick")+
+   (seat.first_changed_picture==null?"  /  Identical states":"  /  First changed picture "+seat.first_changed_picture),"mono")
+}
+const pairs=names.map(name=>{
+ const data=controls[name]
+ const direction=["above","below","left_of","right_of"].find(key=>Object.hasOwn(data,key))
+ return {point:data.point,reference:data[direction],label:direction.replace("_"," ")}
+})
 const buttons=names.map((name,i)=>{
  const b=element($("actions"),"button",""), data=controls[name]
  b.style.setProperty("--ink",color(i))
  const row=element(b,"div","","row")
  element(row,"strong",name)
  const state=element(row,"b","")
- element(b,"small",data.point+" above "+data.above)
+ const pair=pairs[i]
+ element(b,"small",pair.point+" "+pair.label+" "+pair.reference)
  element(b,"small",count(data.presses,"press","presses")+"  ·  "+count(data.held_ticks,"tick")+" held  ·  "+count(data.timeouts,"timeout"))
  b.onclick=()=>{selected=i;render()}
  return {b,state}
@@ -127,9 +141,9 @@ function shape(tag,attrs,label){
  chart.append(node)
 }
 function plot(t){
- const key=names[selected],spec=controls[key],ink=color(selected)
+ const spec=pairs[selected],ink=color(selected)
  const obs=samples.findLast(v=>v<=t),frame=frames[obs]
- const pair=[spec.point,spec.above].map(k=>frame&&Object.hasOwn(frame.joints,k)?frame.joints[k]:null)
+ const pair=[spec.point,spec.reference].map(k=>frame&&Object.hasOwn(frame.joints,k)?frame.joints[k]:null)
  chart.replaceChildren()
  const scale=302,X=x=>54+x*scale,Y=y=>30+y*scale
  shape("rect",{x:X(0),y:Y(0),width:scale,height:scale,rx:4,fill:"#0f1b27"})
@@ -142,7 +156,7 @@ function plot(t){
  if(pair.every(Boolean))shape("line",{x1:X(pair[0][0]),y1:Y(pair[0][1]),x2:X(pair[1][0]),y2:Y(pair[1][1]),stroke:ink,"stroke-width":2,"stroke-dasharray":"5 5"})
  const xy=[]
  pair.forEach((point,i)=>{
-   const label=i?spec.above:spec.point
+   const label=i?spec.reference:spec.point
    xy.push((i?"Reference":"Point")+" "+(point?point.slice(0,2).map(v=>v.toFixed(2)).join(", ")+" · "+Math.round(point[2]*100)+"%":"missing"))
    if(!point)return
    const x=X(point[0]),y=Y(point[1])

@@ -235,9 +235,9 @@ To find a line you saw in play, search for a distinctive phrase with `./game fin
 
 The annotation page also has an experimental color tracker. Choose distinct, bright markers on a plain background. Pick a color for each of up to eight joints, then scan the first 15 seconds at 30 samples per second. Inspect gaps and ambiguous matches. Add samples explicitly. Previously marked ticks are preserved. Scan results can be edited by hand or undone together. Accepted points get full confidence even if a different object of the same color was detected. Review every important movement.
 
-To collect points by hand, run `./game annotate ../mapping.json --case orchid --out ../mark`. Use the format below. The page needs only `format` and `controls` and ignores any `frames` in the file. Open ../mark/index.html and choose a local video. Seek to each instant, select a joint and click its position. Mark both points of a control at the same time. Mark a lowered pose for release. Leave uncertain joints unmarked. Use the arrow keys to advance by game ticks. Export poses.json, then use that file with `gestures`. This offline page stores edits in memory until you export. Only the chosen coordinates, times and mappings go into the JSON.
+To collect points by hand, run `./game annotate ../mapping.json --case orchid --out ../mark`. Use the format below. The page needs only `format` and `controls` and ignores any `frames` in the file. Open ../mark/index.html and choose a local video. Seek to each instant, select a joint and click its position. Mark both points of a control at the same time. Mark a neutral pose for release. Leave uncertain joints unmarked. Use the arrow keys to advance by game ticks. Export poses.json, then use that file with `gestures`. This offline page stores edits in memory until you export. Only the chosen coordinates, times and mappings go into the JSON.
 
-Run `./game gestures ../poses.json --case orchid --out ../inspection` in Moonwell. The input is a local JSON file of timestamped 2D joints. Each control names a joint to raise and its reference. Coordinates are normalized and Y increases downward. This minimal example presses a card for three ticks.
+Run `./game gestures ../poses.json --case orchid --out ../inspection` in Moonwell. The input is a local JSON file of timestamped 2D joints. Each control names a point and a reference joint. Choose exactly one direction from `above`, `below`, `left_of` and `right_of`. Coordinates are normalized. X increases to the right of the displayed image and Y increases downward. This minimal example presses a card for three ticks.
 
 ```json
 {
@@ -250,9 +250,13 @@ Run `./game gestures ../poses.json --case orchid --out ../inspection` in Moonwel
 }
 ```
 
-A sample contains X, Y and confidence, each between zero and one. Use increasing integer milliseconds. Both joints must reach confidence 0.70. Raise the point at least 0.10 above its reference to press. Lower it to 0.04 or less above the reference to release. Six ticks without a reliable pair release the action.
+A sample contains X, Y and confidence, each between zero and one. Use increasing integer milliseconds. Both joints must reach confidence 0.70. Move the point at least 0.10 beyond its reference along the chosen direction to press. Return to 0.04 or less to release. Six ticks without a reliable pair release the action.
 
-This creates a complete replacement input recording for the selected case, then checks every sample on a copy. The example alone will fail a full race or match. The importer keeps a losing take. Inspect `take.log`, `report.json` and `index.html`. Use the arrow keys to step and the bracket keys to visit presses. The exported page contains the selected joint coordinates. Review them before sharing it. The game itself needs only the input log.
+The default replaces the entire input recording and checks every sample on a copy. To replace just one player's controls, use `./game gestures ../poses.json --case duo --player 2 --out ../passenger`. Map only that player's actions. Unmapped actions on that seat stay neutral. Other seats replay their original actions even if the new route changes. The report compares the merged take with the original. The inspector plots only the mapped poses.
+
+For Night Crossing use `{"point":"head","left_of":"hips"}` for `2:left` and `{"point":"head","right_of":"hips"}` for `2:right`. Move toward the corresponding side of the picture. Check mirroring before relying on an anatomical label.
+
+The example alone will fail a full race or match. The importer keeps a losing take. Inspect `take.log`, `report.json` and `index.html`. Use the arrow keys to step and the bracket keys to visit presses. The exported page contains the selected joint coordinates. Review them before sharing it. The game itself needs only the input log.
 
 ## Watch a fresh player
 

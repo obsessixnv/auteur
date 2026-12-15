@@ -131,7 +131,7 @@ dialog::backdrop{background:#0e161fcc}
 <div class="tools"><button id="skip">Skip</button><button id="remove" disabled>Delete point</button><button id="undo" disabled>Undo</button></div>
 <label id="autoLabel"><input id="advance" type="checkbox" checked> Select next joint after placing</label>
 <p id="tip"></p>
-<p style="margin-top:12px">Mark each visible pair at least once. To hold a control, mark its pair every 100 ms or sooner. Lower it before the end.</p>
+<p style="margin-top:12px">Mark each visible pair at least once. To hold a control, mark its pair every 100 ms or sooner. Return to neutral before the end.</p>
 <details id="flags" hidden>
 <summary id="flagTitle"></summary>
 <p>Check ambiguous samples and matches directly after them. A different object may have the same color. Select a row to correct or delete a point.</p>
@@ -154,7 +154,11 @@ const $=id=>document.getElementById(id)
 const {format,controls,title,case:take,ticks}=JSON.parse($("config").textContent)
 const limit=Math.floor(((ticks||36000)-1)*1000/60)
 const tick=ms=>Math.ceil(ms*60/1000)
-const pairs=Object.entries(controls),names=[...new Set(pairs.flatMap(([,pair])=>[pair.point,pair.above]))]
+const pairs=Object.entries(controls).map(([key,{point,...relation}])=>{
+ const [direction]=Object.keys(relation)
+ return [key,{point,reference:relation[direction],label:direction.replace("_"," ")}]
+})
+const names=[...new Set(pairs.flatMap(([,pair])=>[pair.point,pair.reference]))]
 const palette=["#83ebc7","#ffcb84","#91beff","#e2a2ff","#f9a3ba","#b9ed94"]
 const color=i=>palette[i%palette.length]
 const video=document.querySelector("video"),canvas=document.querySelector("canvas"),box=$("picture")
@@ -194,8 +198,8 @@ function paint(preview){
  if(!editable())return
  const points=preview||marks.get(time)||{}
  for(const [,pair] of pairs){
-   if(!Object.hasOwn(points,pair.point)||!Object.hasOwn(points,pair.above))continue
-   const a=points[pair.point],b=points[pair.above]
+   if(!Object.hasOwn(points,pair.point)||!Object.hasOwn(points,pair.reference))continue
+   const a=points[pair.point],b=points[pair.reference]
    g.beginPath()
    g.moveTo(a[0]*w,a[1]*h)
    g.lineTo(b[0]*w,b[1]*h)
@@ -255,8 +259,8 @@ function render(){
    node.setAttribute("aria-pressed",i===selected)
    note.textContent=marked?here[names[i]].slice(0,2).map(n=>n.toFixed(3)).join(", "):"Unmarked"
  })
- const rules=pairs.filter(([,p])=>p.point===names[selected]||p.above===names[selected])
- $("tip").textContent=rules.map(([key,p])=>key+"  ·  "+p.point+" above "+p.above).join("   /   ")
+ const rules=pairs.filter(([,p])=>p.point===names[selected]||p.reference===names[selected])
+ $("tip").textContent=rules.map(([key,p])=>key+"  ·  "+p.point+" "+p.label+" "+p.reference).join("   /   ")
  if(ready)$("status").textContent=!video.paused?"Playback pauses when you seek.":!ok?"Seeking…":
    "Click or drag to set the selected joint. Skip leaves it unchanged."
  showReview()
@@ -310,7 +314,7 @@ function saved(){
      return
    }
    for(const [key,p] of pairs){
-     if(Object.hasOwn(joints,p.point)&&Object.hasOwn(joints,p.above))seen.add(key)
+     if(Object.hasOwn(joints,p.point)&&Object.hasOwn(joints,p.reference))seen.add(key)
    }
  })
  const missing=pairs.map(([name])=>name).filter(name=>!seen.has(name))

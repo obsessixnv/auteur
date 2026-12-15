@@ -64,3 +64,14 @@ The physical simulation uses a frame moving with the trolley. Body 10 hangs from
 The initial values in `scene.world` set the route length, braking, acceleration, gust strength and safety limits. The game rules own the gust locations and result. The station accepts a stopped car within two metres of the target after 45 consecutive ticks below 5° of roll. A lamp cannot go out again until the cabin swings back inside 7°.
 
 The build scripts generate the cabin, stations, cable hardware, layered valley art, music and sound effects. The generated game runs offline. No special cable-car code lives in the engine.
+
+## Control just the passenger with poses
+
+From the repository root, export a synthetic pose recording and check it against the original two-player run.
+
+```sh
+python3 games/crossing/lean.py > projects/passenger.json
+./auteur gestures projects/night-crossing projects/passenger.json --case duo --player 2 --out projects/lean
+```
+
+Open `projects/lean/index.html`. The reference point is the hips. Move the head to the left or right of that point in the image. The driver still follows the original recording. This fixture derives both points from the passenger's control timing to check the round trip. It contains no observations of a real person. To try footage, [mark a local clip or supply timestamped poses](../../authoring/AGENT.md#convert-poses-to-controls).

@@ -53,6 +53,39 @@ class Gestures(unittest.TestCase):
         self.assertEqual(info["controls"]["2:jump"]["timeouts"],1)
         self.assertEqual(info["controls"]["1:tap"]["timeouts"],0)
 
+    def test_directional_pairs(self):
+        controls = {"2:left":{"left_of":"hips","point":"head"},
+                    "2:right":dict(point="head",right_of="hips"),
+                    "1:up":dict(point="head",above="hips"),
+                    "1:down":dict(point="head",below="hips")}
+
+        def lean(ms,x,y):
+            return dict(ms=ms,joints=dict(head=[x,y,.70],hips=[.5,.5,1]))
+
+        # Positive x means screen right. Positive y means down. Exact 0.10
+        # and 0.04 boundaries apply independently on each axis.
+        data = dict(format=1,controls=controls,frames=[
+            lean(0,.4,.5),lean(1,.43,.6),lean(17,.46,.57),lean(34,.6,.54),
+            lean(51,.57,.4),lean(67,.54,.43),lean(84,.5,.46)])
+        track = {}
+        raw,info = samples(data,8,set(controls),track=track)
+        self.assertEqual(raw,[{"2:left":1},{"2:left":1,"1:down":1},{"1:down":1},
+                              {"2:right":1},{"2:right":1,"1:up":1},{"1:up":1},{},{}])
+        self.assertEqual(track["held"],[1,9,8,2,6,4,0,0])
+        for key,spec in controls.items():
+            self.assertEqual(info["controls"][key],
+                             dict(spec,reliable=7,presses=1,held_ticks=2,timeouts=0))
+
+    def test_direction_requires_one_distinct_reference(self):
+        for spec in (dict(point="wrist"),dict(point="wrist",near="shoulder"),
+                     dict(point="wrist",left_of="shoulder",above="shoulder"),
+                     dict(left_of="wrist",below="shoulder"),
+                     dict(point="wrist",right_of="wrist"),dict(point="wrist",below=None)):
+            data = poses(frame(0,.1))
+            data["controls"]["2:jump"] = spec
+            with self.subTest(spec=spec), self.assertRaisesRegex(ValueError,"point|joint"):
+                samples(data,10,{"2:jump"})
+
     def test_bad_evidence(self):
         bad = [
             poses(),poses(frame(-1,0.1)),poses(frame(True,0.1)),poses(frame(0.5,0.1)),
