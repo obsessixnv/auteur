@@ -1,0 +1,15 @@
+# 2712 lost
+60 1 +drive=1
+600 1 +left=1
+690 1 -left
+975 1 +right=1
+1125 1 -right
+1315 1 +left=1
+1455 1 -left
+1790 1 +left=1
+1935 1 -left
+2037 1 +right=1
+2172 1 -right
+2251 1 +brake=1
+2262 1 -drive
+2491 1 -brake

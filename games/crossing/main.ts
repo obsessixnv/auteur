@@ -36,6 +36,10 @@ rule("crossing",w=>{
       w.button("award",lamps+(lamps===1?" LAMP":" LAMPS")+" X 100 POINTS",
         {x:188,y:10,width:264,height:24});
     }
+    if(w.outcome.result==="lost"&&w.value("damage")<3){
+      w.button("braking","BRAKE EARLIER   HOLD S UNTIL STILL",
+        {x:90,y:10,width:460,height:24});
+    }
     w.button("result",result,{x:141,y:307,width:358,height:30});
     return;
   }
@@ -113,10 +117,16 @@ rule("crossing",w=>{
     else if(atBrake<.85 || brake)cue="HOLD S   BRAKE TO A STOP";
     else cue="W   BRAKE IN "+atBrake.toFixed(1)+" M";
   }else if(meters>1)cue="HOLD W ONLY   RELEASE LEAN";
+  const countdown=run && next===limit && atBrake>=.85 && atBrake<=3*next;
+  if(countdown){
+    w.button("brake_plan","BRAKE WITH S IN "+(atBrake/next).toFixed(1)+" SEC",
+             {x:146,y:282,width:348,height:24});
+    if(!band&&!approaching)cue="HOLD W ONLY   RELEASE LEAN";
+  }
   if(w.value("struck") && w.tick-w.value("struck")<=210){
     const who=w.value("squall");
     w.button("warning",(who?"GUST "+who+"   ":"")+"TILT HIT "+w.value("danger")+" DEG   -1 LAMP",
-             {x:94,y:282,width:452,height:24});
+             {x:94,y:countdown?250:282,width:452,height:24});
   }
   const tilt=Math.floor(Math.abs(roll));
   w.button("lights","LAMPS "+(3-damage)+"/3",{x:12,y:10,width:124,height:24});

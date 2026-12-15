@@ -9,3 +9,9 @@ The game's physical state is measured relative to the moving trolley. This keeps
 Preserve a scored recovery, two distinct losses, a retry, a clean solo run and a clean pair. A player can succeed without meeting a stricter authored check on cabin tilt. Distinguish the engineering target from the in-game penalty. A visual observation can skip the entire swing. Leave the reason visible after the lamp has gone out and show what the surviving lamps count for.
 
 A previous camera sweep exposed empty space on the left. Reduce the pan and measure the edges of selected pictures. Preserve real perspective and parallax. Keep the two-player movement and every gust in simulation. The music, mountain print and miniature geometry are generated locally. A model subscription is optional for the separate picture-only player trials.
+
+## The stop
+
+Keep the approach speed, brake strength and station tolerance. A missed stop by a screen-only player occurred after advancing through the entire brake countdown in one observation. Give the countdown its own named control alongside the last gust. At full speed compute the time to the nominal braking point from remaining distance and stopping distance. Below full speed retain a distance cue because continued acceleration would invalidate a simple time estimate.
+
+Preserve the late input log and two adjacent four-second brake holds as cases. The native sweep generates both boundary inputs by changing a single action. There is a state difference on the first input after the pause even before there is an outcome difference.

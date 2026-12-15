@@ -65,6 +65,17 @@ def tools():
                 {"event":"won","min":1}
             ]
         },
+        "approach": {
+            "description": "Check the full-speed brake countdown and platform feedback fit",
+            "case": "late",
+            "checks": [
+                {"event":"clipped","max":0},
+                {"event":"control:braking","min":1},
+                {"event":"control:brake_plan","min":120},
+                {"event":"sound:brake","min":1,"max":1},
+                {"event":"lost","min":1}
+            ]
+        },
         "recovery": {
             "description": "Check a missed gust extinguishes one lamp and the riders still arrive",
             "case": "miss",
@@ -144,6 +155,10 @@ levels.complete
             case["checks"]={"balance.recovery":"A first mistake must still allow a two-lamp arrival."}
         if path.stem=="newcomer":
             case["checks"]={"balance.recovery":"Explain the missed gust to the next rider."}
+            case["require"]=["outcome won 200"]
+        if path.stem in ("late","beyond"):
+            case["checks"]={"balance.approach":"Explain why the platform was missed."}
+        if path.stem=="limit":
             case["require"]=["outcome won 200"]
         if path.stem=="retry":
             case["require"]=["exit scene reset scene"]

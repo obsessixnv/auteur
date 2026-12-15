@@ -54,6 +54,9 @@ Select 5 in the panel. The recorded pair can still earn 300 points while exceedi
 | miss | The first gust takes a lamp. Two reach the station. |
 | newcomer | Replay a screen-only player's first crossing, including the missed second gust. |
 | retry | Restart during the trip and finish with three lamps. |
+| late | A second player recovers from a gust and brakes too late. |
+| limit | Start a four-second brake at the last successful tick. |
+| beyond | Shift the same four-second brake one tick later. The cabin misses the platform. |
 
 The score on a win counts lamps in hundreds. A failed run records distance travelled in whole metres for comparison. These numbers have different units.
 
@@ -75,3 +78,15 @@ python3 games/crossing/lean.py > projects/passenger.json
 ```
 
 Open `projects/lean/index.html`. The reference point is the hips. Move the head to the left or right of that point in the image. The driver still follows the original recording. This fixture derives both points from the passenger's control timing to check the round trip. It contains no observations of a real person. To try footage, [mark a local clip or supply timestamped poses](../../authoring/AGENT.md#convert-poses-to-controls).
+
+## Inspect the last possible stop
+
+The second player started braking at tick 2,262. On that run the last safe start was 2,250. The two boundary takes hold the brake for exactly 240 ticks each. Their press and release times both differ by one tick. No other input differs between those takes.
+
+```sh
+./game align --case beyond --other limit --event sound:brake --values speed,travel,angle
+./game review-takes beyond limit ../at-the-platform --at 2370 --radius 260
+./game sweep 1:brake --case late --start 2248 --end 2252 --duration 240 --goal won --out ../braking
+```
+
+Open `../at-the-platform/index.html`. Jump to input 2,250, then inspect picture 2,251 and the two endings. The `late` take includes extra settling time after the last input. The sweep replaces one control and preserves the other keys. The first three starts succeed. A different approach speed or weight distribution may change the result.
