@@ -10,7 +10,7 @@ from . import evidence
 from .index import Index, lines
 from . import observations
 from .evidence import frames, timeline_cues
-from .project import ENGINE, Project, copy_source, digest, inventory, read, require, version, write_json
+from .project import Project, copy_source, digest, inventory, read, require, version, write_json
 
 
 def fingerprint(files):
@@ -21,11 +21,11 @@ def fingerprint(files):
 def recorded(project, case, baseline=None):
     """Reuse a single verified trace per case. Checks and comparisons always replay."""
     if baseline:
-        game, files = version(project.root, baseline)
+        game, files = version(project.root, baseline, engine=project.engine)
     else:
         game, files = project, inventory(project.root)
     spec = game.cases[case]
-    stamp = dict(format=1, case=case, source=fingerprint(files), engine=digest(ENGINE),
+    stamp = dict(format=1, case=case, source=fingerprint(files), engine=digest(game.engine),
                  inputs=digest(game.local(spec["inputs"])))
     cache = project.root/".auteur"/"observations"
     require(cache.resolve().is_relative_to(project.root) and not cache.is_symlink(),
@@ -45,15 +45,18 @@ def recorded(project, case, baseline=None):
         if not hit:
             copy_source(game.root, tmp/"source")
             require(inventory(tmp/"source")==files, "Source changed while recording. Retry.")
-            report, _, _ = evidence.replay(Project(tmp/"source"), case, tmp, details=True)
+            report, _, _ = evidence.replay(Project(tmp/"source",engine=game.engine), case, tmp, details=True)
             meta = dict(stamp=stamp, sha256=digest(tmp/"trace"), result=report)
             write_json(tmp/"meta", meta)
-            (tmp/"trace").replace(table)
-            (tmp/"meta").replace(info)
-        with table.open() as stream:
+        # A failed integrity check must not leave a cache under the old digest.
+        active = table if hit else tmp/"trace"
+        with active.open() as stream:
             yield game, stream, dict(**meta, cached=hit, baseline=baseline)
-        require(digest(table)==meta["sha256"] and inventory(game.root)==files and
-                digest(ENGINE)==stamp["engine"], "Source, binary or trace changed during query. Retry.")
+        require(digest(active)==meta["sha256"] and inventory(game.root)==files and
+                digest(game.engine)==stamp["engine"], "Source, binary or trace changed during query. Retry.")
+        if not hit:
+            active.replace(table)
+            (tmp/"meta").replace(info)
 
 
 def media_replay(game,case,stream,stamp,tmp,start,end,options):
@@ -64,8 +67,9 @@ def media_replay(game,case,stream,stamp,tmp,start,end,options):
     """
     spec = game.cases[case]
     require(0<=start<=end<=spec["ticks"],"Requested interval exceeds the recording")
+    require(digest(game.engine)==stamp["engine"],"Media replay engine differs from the reference trace")
     copy_source(game.root,tmp/"game")
-    candidate = Project(tmp/"game")
+    candidate = Project(tmp/"game",engine=game.engine)
     require(fingerprint(inventory(candidate.root))==stamp["source"],"Source changed while copying")
     stage = spec.get("stage")
     args = ["--inputs",candidate.local(spec["inputs"]),"--from",str(start),"--ticks",str(end-start),

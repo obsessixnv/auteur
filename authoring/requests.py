@@ -38,7 +38,7 @@ def requests(project,case,at,query=None,limit=32,baseline=None):
         tmp = Path(work)
         copy_source(game.root,tmp/"game")
         require(fingerprint(inventory(tmp/"game"))==info["stamp"]["source"],"Source changed while copying")
-        candidate = Project(tmp/"game")
+        candidate = Project(tmp/"game",engine=game.engine)
         args = ["--inputs",candidate.local(spec["inputs"]),"--ticks",str(at),"--hashes",tmp/"states",
                 "--requests",str(at)]
         stage = spec.get("stage")

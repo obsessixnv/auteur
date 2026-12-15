@@ -55,3 +55,7 @@ Provisional, chosen unattended. Analyse the entire raw input prefix for both tra
 Provisional, chosen unattended. A cut into another room can be intentional. The next picture can reveal an accidental second cut when the first rule overrides an old camera. For each `visits` result compare the camera at local zero with the camera one picture later. Report travel, the angle between viewing directions, and signed field-of-view change. Do not compare across the stage boundary. Give no measurement for an incomplete pair or a missing direction. No global maximum applies to every game. Each game sets its own tolerance for an intentional opening.
 
 This uses the camera column of the ordinary replay. The simulation hash can stay identical while the initial camera changes.
+
+## Keep an explicit binary through replay
+
+Provisional. A caller constructing a Project with a trusted engine path expects its observations to come from that engine. Use its digest in the trace stamp, validate the baseline against it and keep the path on private source copies for traces, media and rule requests. Recheck the binary, files and trace before publishing a new cache entry. The CLI still selects the default through the environment. The project and snapshot can supply an expected digest only.

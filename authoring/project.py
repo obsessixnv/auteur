@@ -197,13 +197,14 @@ def save(project, key):
     return {"version": key, "files":len(files)}
 
 
-def version(root, key):
+def version(root, key, *, engine=ENGINE):
+    """The caller selects the trusted binary. A lock records its digest only."""
     folder = root/".auteur/versions"/name(key)
     lock = read(folder/"lock.json")
-    require(ENGINE.is_file() and lock["engine"] == digest(ENGINE),
+    require(engine.is_file() and lock["engine"] == digest(engine),
             f"Engine mismatch. Set AUTEUR_ENGINE to a trusted build with SHA-256 {lock['engine']}")
     require(inventory(folder/"game") == lock["files"], "Saved files changed or missing")
-    return Project(folder/"game"), lock["files"]
+    return Project(folder/"game",engine=engine), lock["files"]
 
 
 def versions(root):
