@@ -455,3 +455,7 @@ A ninth Claude session took seat two at 2,490 with seat one replaying dock. The 
 ### A removed case cannot pass silently
 
 Deleting a required case after saving a reference previously let a wildcard batch pass. A comparison now considers the union of both revisions' required cases. A matching deleted case fails. An explicitly excluded case stays visible in `untested`. The native test covered three wildcard patterns, filtering, a removed binding and a length change on the tool's unrelated default case.
+
+### Two authors editing one scene
+
+A test forced the second author's platform move between validation and publication of the first author's undo. The original undo was refused. Both records survived the interference, a stale write and a busy lock. Retrying the first undo kept the other author's platform position. Undoing the second move restored the exact original bytes. The scene and timeline tests also passed on the isolated copy.

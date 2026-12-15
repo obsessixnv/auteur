@@ -934,6 +934,49 @@ world.complete
             self.run_cli("apply",patch,status=2)
             self.assertEqual(world.read_bytes(),before)
 
+    def test_independent_scene_edits(self):
+        from unittest.mock import patch
+        from .scene import undo
+        world=self.game/"pines.world"
+        original=world.read_bytes()
+        first=self.game.parent/"player.json"
+        second=self.game.parent/"platform.json"
+        def proposal(path,field,before,after):
+            move={"field":field,"from":before,"to":after}
+            write_json(path,dict(format=1,stage="pines",file="pines.world",moves=[move]))
+        proposal(first,"1.position","0 0.5 0","1 0.5 0")
+        proposal(second,"14.position","0 -0.275 4","2 -0.275 4")
+        a=json.loads(self.run_cli("apply",first))["undo"]
+        # The second editor publishes after the first editor's undo has been
+        # validated on an older copy. Force the order without a timing race.
+        run=Project.run
+        def intervening(candidate,*args,**kwargs):
+            result=run(candidate,*args,**kwargs)
+            self.other_undo=json.loads(self.run_cli("apply",second))["undo"]
+            return result
+        with patch.object(Project,"run",intervening):
+            with self.assertRaisesRegex(ValueError,"Source changed during validation"):
+                undo(Project(self.game),a)
+        platform=original.replace(b"14.position 0 -0.275 4",b"14.position 2 -0.275 4")
+        both=platform.replace(b"1.position 0 0.5 0",b"1.position 1 0.5 0")
+        self.assertEqual(world.read_bytes(),both)
+        edits=self.game/".auteur/edits"
+        tokens=sorted(edits.iterdir())
+        self.assertEqual(len(tokens),2)
+        proposal(first,"1.position","0 0.5 0","-1 0.5 0")
+        self.run_cli("apply",first,status=2)
+        lock=edits/"publishing"
+        lock.mkdir()
+        with self.assertRaisesRegex(ValueError,"Retry"):
+            undo(Project(self.game),a)
+        lock.rmdir()
+        self.assertEqual(world.read_bytes(),both)
+        self.assertEqual(sorted(edits.iterdir()),tokens)
+        self.run_cli("undo",a)
+        self.assertEqual(world.read_bytes(),platform)
+        self.run_cli("undo",self.other_undo)
+        self.assertEqual(world.read_bytes(),original)
+
     def test_timing_edits(self):
         levels = self.game/"game.levels"
         levels.write_text(levels.read_text().replace("levels.complete","timeline pines start.timeline\nlevels.complete"))

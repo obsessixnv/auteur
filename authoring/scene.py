@@ -162,7 +162,10 @@ def apply(game, patch, dry_run=False):
         # Cooperating writers use one lock. External edits are checked again
         # immediately before publication.
         lock = edits/"publishing"
-        lock.mkdir()
+        try:
+            lock.mkdir()
+        except FileExistsError:
+            raise ValueError(f"Editor lock busy at {lock}. Retry when publication finishes.") from None
         try:
             require(inventory(root)==files,"Source changed during validation. Retry.")
             if not dry_run:
