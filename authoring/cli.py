@@ -128,8 +128,11 @@ TOOLS = {
                   "Provide 2–8 comma-separated PLAYER:ACTION alternatives for one player. "
                   "Use an inclusive input range and a budget of 1–32 substitutions.",
                   ("case","control"), ("baseline","proposal","start","end","budget","jobs")),
-    "sweep": ("Set 1–8 comma-separated PLAYER:ACTION controls at up to 32 inclusive start times. Optionally add a second value and duration and require a minimum final score.",
-              ("case","control","start","end"), ("step","duration","value","then_value","then_duration","goal","min_score","jobs")),
+    "sweep": ("Try up to 32 settings for 1–8 comma-separated PLAYER:ACTION controls. "
+              "Use end to vary the start tick. Or use through_duration to vary the hold length "
+              "from duration (default 1) at a fixed start. Step and matches use the varied quantity. "
+              "Both ranges are inclusive. Optionally add a second value and duration or require a minimum score.",
+              ("case","control","start"), ("end","step","duration","through_duration","value","then_value","then_duration","goal","min_score","jobs")),
     "probe": ("Find brief releases, then replay each held action separately on a copy.",
               ("case",), ("baseline","control","max_gap","budget","start","end")),
     "rehearse": ("Test 1–8 unique literal replacements in enabled TypeScript or dialogue .strings on a copy. "
@@ -150,7 +153,7 @@ TOOLS = {
     "compare": ("Replay a saved version and current sources on the same take.",
                 ("baseline","case"), ()),
 }
-NUMBERS = {"min_score","then_value","then_duration","x","y","tolerance_mm","contact","minimum","step","duration","value","depth","limit","at","radius","body","start","end","jobs","max_gap","budget"}
+NUMBERS = {"through_duration","min_score","then_value","then_duration","x","y","tolerance_mm","contact","minimum","step","duration","value","depth","limit","at","radius","body","start","end","jobs","max_gap","budget"}
 
 
 def schema(action):
@@ -335,7 +338,7 @@ def parser():
                                     "retime":("at",), "sightline":("at","body"),
                                     "emitters":("body","sounds"), "soundcheck":("start","end"),
                                     "motion":("body","start","end"),
-                                    "sweep":("start","end"), "align":("event","values")}.get(action,())
+                                    "sweep":("start",), "align":("event","values")}.get(action,())
             flag = key in optional or key == "case" or required_flag
             sub.add_argument("--"+key.replace("_","-") if flag else key,
                              type=int if key in NUMBERS else str,**({"required":True} if required_flag else {}))
@@ -520,6 +523,7 @@ def parser():
     trial.add_argument("out",type=Path)
     trial.add_argument("--case",required=True)
     trial.add_argument("--at",type=int,required=True,help="Tested start tick")
+    trial.add_argument("--duration",type=int,help="Tested hold length for a duration sweep")
     trial.add_argument("--keep-checks",action="store_true",
                        help="Require a matching goal and preserve the parent case's events and tool checks")
     window = command("import-recording","Replay a native --record log as a case in a new editable project")
@@ -653,7 +657,7 @@ def execute(args):
         return
     if action=="import-trial":
         from .sweep import import_trial
-        print(json.dumps(import_trial(game,args.recording,args.out,args.case,args.at,keep_checks=args.keep_checks),indent=2))
+        print(json.dumps(import_trial(game,args.recording,args.out,args.case,args.at,duration=args.duration,keep_checks=args.keep_checks),indent=2))
         return
     if action=="import-recording":
         from .recording import import_recording

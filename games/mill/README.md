@@ -79,3 +79,15 @@ cd ../both
 ~~~
 
 Open `../review/index.html#tick=486`. Only input 485 differs. The short tap lasts 11 ticks on the left and 12 on the right. After the longer tap the wheel coasts for 54 ticks. Both keepers press Enter again at 540. At picture 550 the left firefly is 0.252 radians off target, beyond the allowed 0.245. The right is 0.225 radians off and starts a 22-picture hold. At 571 the last lantern rings on the right, winning 30 points. The left reaches dawn with 20. Both alternates retain the test that expects a loss in `late`, so the win is a test failure.
+
+### Find the shortest successful tap
+
+From the original project, test all 60 lengths of the winning brake press in two batches. Keep the start fixed. Each trial ends the borrowed hold and resumes the original inputs at that point.
+
+~~~sh
+./game sweep 2:grab --case late --start 474 --duration 1 --through-duration 32 --goal won --jobs 4 --out ../short
+./game sweep 2:grab --case late --start 474 --duration 33 --through-duration 60 --goal won --jobs 4 --out ../long
+./game import-trial ../short ../rescue --case rescue --at 474 --duration 12
+~~~
+
+Lengths 12–60 win. With 23–43 ticks, the first catch starts but breaks before completion. At 44 the first catch completes at picture 518. The imported `rescue` case expects a win. The original `late` still expects a loss.

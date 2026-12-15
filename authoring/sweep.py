@@ -12,8 +12,24 @@ from .project import Project, copy_source, destination, digest, inventory, requi
 from .trace import fingerprint
 
 
+def _series(ticks,start,end,step,duration,through_duration,then_duration):
+    varying=through_duration is not None
+    if varying:
+        require(end in (None,start),"For a duration sweep omit end or use the same tick as start")
+        end=start
+    longest=through_duration if varying else duration
+    require(all(type(n) is int for n in (start,end,duration,longest)) and
+            0<=start<=end and 1<=duration<=longest and end+longest+(then_duration or 0)<=ticks,
+            "Choose a start, end and duration inside the take")
+    require(type(step) is int and step>=1,"Invalid step, jobs or control value")
+    choices=range(duration,longest+1,step) if varying else range(start,end+1,step)
+    require(len(choices)<=32,"At most 32 trials. Shorten the range or increase step.")
+    return choices
+
+
 def sweep(game, case, control, start=None, end=None, step=1, duration=1, value=1,
-          goal=None, jobs=2, out=None, then_value=None, then_duration=None, min_score=None):
+          goal=None, jobs=2, out=None, then_value=None, then_duration=None, min_score=None,
+          through_duration=None):
     spec = game.cases[case]
     controls=control.split(",")
     evidence.bound_controls(game,controls)
@@ -21,18 +37,15 @@ def sweep(game, case, control, start=None, end=None, step=1, duration=1, value=1
             (then_value is not None and then_duration is not None and
              -(2**31)<=then_value<2**31 and then_duration>0),
             "Use then-value and then-duration together with a positive duration")
-    span=duration+(then_duration or 0)
-    require(start is not None and end is not None and 0<=start<=end and
-            duration>=1 and end+span<=spec["ticks"],"Choose a start, end and duration inside the take")
-    require(step>=1 and 1<=jobs<=4 and -(2**31)<=value<2**31,"Invalid step, jobs or control value")
+    choices=_series(spec["ticks"],start,end,step,duration,through_duration,then_duration)
+    varying=through_duration is not None
+    require(1<=jobs<=4 and -(2**31)<=value<2**31,"Invalid step, jobs or control value")
     require(min_score is None or type(min_score) is int,"Use an integer score threshold")
 
     def meets(result):
         ok = result["result"]==goal if goal is not None else result["passed"]
         return ok and (min_score is None or result["score"] is not None and result["score"]>=min_score)
 
-    times = range(start,end+1,step)
-    require(len(times)<=32,"At most 32 trials. Shorten the range or increase step.")
     require(goal is None or re.fullmatch(r"[a-z0-9_]+",goal),"Choose a result name")
     if out is not None:
         require(not out.resolve().is_relative_to(game.root),"Export outside this game")
@@ -44,12 +57,14 @@ def sweep(game, case, control, start=None, end=None, step=1, duration=1, value=1
         reference = Project(tmp/"game",engine=game.engine)
         original, states, _ = evidence.replay(reference,case,tmp)
         rows = observed(tmp/"trace")
-        def run(tick):
-            folder = tmp/str(tick)
+        def run(choice):
+            tick,length=(start,choice) if varying else (choice,duration)
+            span=length+(then_duration or 0)
+            folder = tmp/str(choice)
             folder.mkdir()
             take = folder/"trial.log"
             def target(index):
-                return value if index<tick+duration else then_value
+                return value if index<tick+length else then_value
             def substitute():
                 for index, (_,_,raw) in enumerate(rows[1:]):
                     if tick<=index<tick+span:
@@ -81,19 +96,23 @@ def sweep(game, case, control, start=None, end=None, step=1, duration=1, value=1
             record = dict(start=tick,changed_samples=len(edits),changed_by_control=counts,first=first,matched=matched,
                           first_input=edits[0] if edits else None,
                           input_sha256=digest(take),states_sha256=digest(folder/"states"),result=result)
+            if varying:
+                record["duration"]=length
             if exported:
-                record["file"]=f"tick-{tick}.log"
+                record["file"]=f"duration-{length}.log" if varying else f"tick-{tick}.log"
                 shutil.copyfile(take,exported/record["file"])
             return record
         with ThreadPoolExecutor(max_workers=jobs) as pool:
-            trials=list(pool.map(run,times))
+            trials=list(pool.map(run,choices))
         require(inventory(game.root)==inventory(reference.root)==files and digest(game.engine)==binary,
                 "Source or engine changed during sweep")
         result=dict(case=case,source=fingerprint(files),engine=binary,input_sha256=files[spec["inputs"]],
-                    control=control,original=original,goal=goal,start=start,end=end,step=step,
+                    control=control,original=original,goal=goal,start=start,end=start if varying else end,step=step,
                     duration=duration,value=value,jobs=jobs,trials=trials,
-                    matches=[t["start"] for t in trials if t["matched"]],
+                    matches=[t["duration" if varying else "start"] for t in trials if t["matched"]],
                     original_matched=meets(original))
+        if varying:
+            result.update(axis="duration",through_duration=through_duration)
         if min_score is not None:
             result["min_score"]=min_score
         if then_value is not None:
@@ -103,7 +122,7 @@ def sweep(game, case, control, start=None, end=None, step=1, duration=1, value=1
         return result
 
 
-def import_trial(game, recording, out, case, at, *, keep_checks=False):
+def import_trial(game, recording, out, case, at, *, keep_checks=False, duration=None):
     """Reconstruct one exported substitution, then verify it under its own name."""
     from .project import name, read, save
     name(case)
@@ -124,11 +143,20 @@ def import_trial(game, recording, out, case, at, *, keep_checks=False):
     if keep_checks:
         require(report.get("goal") in (None,spec["expect"]),
                 "--keep-checks requires a sweep goal matching the parent expectation")
-    matches=[r for r in report["trials"] if r["start"]==at]
-    require(len(matches)==1 and at in range(report["start"],report["end"]+1,report["step"]),
-            "Choose a tested start tick")
+    varying="through_duration" in report
+    require(not varying or (report.get("axis")=="duration" and report["through_duration"] is not None
+                            and report["start"]==report["end"]),
+            "Invalid duration sweep")
+    require(not varying or at==report["start"],"Choose the tested start tick for this duration sweep")
+    require(type(duration) is int if varying else duration is None,
+            "Use --duration only for a duration sweep and select a tested duration")
+    choices=_series(spec["ticks"],report["start"],report["end"],report["step"],report["duration"],
+                    report.get("through_duration"),report.get("then_duration"))
+    matches=[r for r in report["trials"] if r["start"]==at and r.get("duration")==duration]
+    require(len(matches)==1 and (duration if varying else at) in choices,
+            "Choose a tested start tick and duration" if varying else "Choose a tested start tick")
     row=matches[0]
-    take=recording/f"tick-{at}.log"
+    take=recording/(f"duration-{duration}.log" if varying else f"tick-{at}.log")
     require(take.is_file() and not take.is_symlink() and row["file"]==take.name and
             digest(take)==row["input_sha256"],"Trial inputs changed")
     require(row["changed_samples"]>0,"This trial did not change any inputs")
@@ -137,6 +165,8 @@ def import_trial(game, recording, out, case, at, *, keep_checks=False):
         # an unrelated action has no effect on the simulation hash.
         tmp=Path(work)
         options={k:report[k] for k in ("duration","value","goal","then_value","then_duration","min_score") if k in report}
+        if varying:
+            options.update(duration=duration,through_duration=duration)
         proof=sweep(game,parent,report["control"],start=at,end=at,jobs=1,out=tmp/"proof",**options)
         fresh=proof["trials"][0]
         require(proof["source"]==report["source"] and fresh["input_sha256"]==row["input_sha256"]
@@ -177,6 +207,8 @@ def import_trial(game, recording, out, case, at, *, keep_checks=False):
         receipt=dict(case=case,parent=parent,start=at,engine=engine,source=report["source"],
                      inputs=row["input_sha256"],states=len(hashes),states_sha256=states,
                      matched=fresh["matched"],goal=report.get("goal"),result=result,passed=True)
+        if varying:
+            receipt["duration"]=duration
         receipt["retained"]={k:v for k,v in guards.items() if k in added and added[k]==v}
         receipt["omitted"]={k:v for k,v in guards.items() if k not in receipt["retained"]}
         receipt["search_only"]={}

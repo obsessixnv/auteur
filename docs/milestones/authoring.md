@@ -1121,3 +1121,7 @@ A virtual keyboard takeover on the final walk in Lantern Run left 90 ticks witho
 Separate synthetic edits removed two ticks of forward motion alone, grip alone for either player, or both for Amber without pointer input. Missing movement alone still earned 560. Each missed grip pair ended unfinished. A different early release at the dock changed 290 states before both runs reached the gallery at picture 4,062 and won 560. These observations apply to the tested timings.
 
 The Willow Mill starter reproduced the same 386 PNGs and two stereo tracks as the earlier generated project for pictures 438–630. The only input difference between 11 and 12 borrowed ticks was at 485. Both the state and image first changed at 486. A second review covered the deadline at picture 2,700.
+
+### How short can the brake tap be?
+
+Two four-worker sweeps over 1–32 and 33–60 ticks at 474 agreed with an independent test borrowing the keeper’s brake from the winning recording. All 60 normalized input digests and complete state log digests matched. Durations 12–60 won. The first catch completed without retrying for lengths 44–60. Those 17 lengths produced the same final hash despite different histories. Importing 12 as a new case reproduced 2,741 states and won 30. A separate exact-release fixture won only at length two among lengths one to four.

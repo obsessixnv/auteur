@@ -101,3 +101,7 @@ When a requested check is already mandatory on its own default recording, both m
 Provisional, chosen unattended. A short attempt can end before the consequences appear. Let the author replay a common time interval from another case, optionally for one player. Use the same input clock, with inclusive endpoints. The untouched seats and the rest of the run keep their original samples even when the new route reaches a different scene. Do not infer how a person would respond.
 
 Read held actions from a fresh native replay of the donor. Verify both full control streams against the requested edit and compare every donor state until the controls first diverge or the borrowed interval ends. Keep the parent’s checks, remove observations from the synthetic case and choose an unused case and file name. Preserve changes that affect only the controls. If those changes have no state effect, point review at the first changed sample. Omit the shortcut for identical files.
+
+## Test hold lengths independently
+
+Provisional, chosen unattended. A longer hold can miss an exact release. Enumerate at most 32 settings without assuming a single transition from failure to success. Vary one quantity per sweep. Keep the old start-time format. For a duration sweep record the fixed start, each length and the inclusive bounds. Apply any second action immediately after each tested length. Import by start and duration, regenerate the controls and verify the full state sequence before saving a new case.
