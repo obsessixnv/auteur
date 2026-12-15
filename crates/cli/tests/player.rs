@@ -65,6 +65,7 @@ rule("corners", w => {
     for extra in [
         ["--progress", "progress.save"],
         ["--audio", "muted"],
+        ["--pause", "unknown"],
         ["--trace", "trace"],
         ["--ticks", "999"],
     ] {
@@ -261,5 +262,38 @@ rule("corners", w => {
     for name in ["take.log", "hashes", "tick_000609.png"] {
         assert!(!dir.join("invalid").join(name).exists());
     }
+    // A six-tick room resets itself. A click stays atomic and its audio
+    // covers actual time only, even when the press straddles the reset.
+    write(
+        "game.levels",
+        "levels 1\nlevel dock play.world\nexit dock mark dock\nlevels.complete\n",
+    );
+    write(
+        "rules/test.ts",
+        r#"rule("again", w => { if(w.tick === 5) w.set("mark",1); });"#,
+    );
+    let stops = play(
+        &dir,
+        "stops",
+        &["--pause", "exit", "--audio", "on"],
+        "wait 200\nwait 4\nclick 0 0 100\nwait 40\nfinish\n",
+    );
+    assert!(
+        stops.status.success(),
+        "{}",
+        String::from_utf8_lossy(&stops.stderr)
+    );
+    assert_eq!(
+        stops.stdout,
+        b"ready 0\npicture 6\npicture 10\npicture 13\npicture 18\ndone 18\n"
+    );
+    assert_eq!(
+        fs::metadata(dir.join("stops/tick_000013.wav"))
+            .unwrap()
+            .len(),
+        44 + 3 * 800 * 4
+    );
+    let continuous = play(&dir, "continuous", &[], "wait 18\nfinish\n");
+    assert_eq!(continuous.stdout, b"ready 0\npicture 18\ndone 18\n");
     fs::remove_dir_all(dir).unwrap();
 }

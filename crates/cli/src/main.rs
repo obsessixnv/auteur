@@ -36,7 +36,9 @@ usage:
   eng bench <scene> --ticks N
   eng profile <scene> --ticks N [--frames N] [--inputs <log>] [--rules <dir>]
   eng play <world> [--rules <dir>] [--keys <file>] [--record <log>] [--inputs <log>] [--for N]
+      [--levels <file> --inputs <log> --from N --takeover all|1..4]
   eng player <world> --levels <file> --rules <dir> [--keys <file>] [--inputs <log> --handoff N [--takeover 1..4]] --size WxH --render pbr --out <empty-dir> --ticks N
+      [--audio on|off] [--pause exit]
   eng host <world> [--players N] [--port N] [--rules <dir>] [--inputs <log>] [--record <log>] [--for N]
   eng join [--port N] [--inputs <log>] [--keys <file>]
   eng live <world> [--inputs <log>] [--rules <dir>] [--timings <file>]

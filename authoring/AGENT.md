@@ -99,6 +99,8 @@ Open `../my-cut/index.html` to jump between shots and copy a trace command. Use 
 
 `./game takeover --case lift-00-slip --at 700 --player 1 --record takes/rescue.log` replays the prefix, opens at picture 700 and lets you control the selected player from input tick 700 onward. The other players follow the recording. Hold the controls you need as the window opens. Esc ends the new recording. Use `--for 240` to play exactly four seconds after the seek. This uses no checkpoint and refuses an existing output. Add a new case to test the saved take.
 
+Use `--player all` for two friends on a shared keyboard or a solo player who wants every control. For example, in a Clocktower gallery build, run `./game takeover --case hoist --at 3044 --player all --record ../roof.log`. Wait for the recorded approach to finish loading. The window opens at the chosen picture and all subsequent input is live.
+
 ## Game-specific tools
 
 Use `./game tools` to discover checks supplied by enabled extensions, their replay length, thresholds and source. Run `./game tool EXTENSION.NAME` with an optional `--case NAME`. A project MCP client lists these as `game.EXTENSION.NAME`. Each check reports its sample count and relevant pictures. Missing evidence is a failure. The project manual in the engine checkout is docs/extension-tools.md.
@@ -304,6 +306,8 @@ Give a separate client access only to `./game player-mcp ../attempt --ticks 2400
 The participant can call `wait` with `{"ticks":60}` to see the first second, then `click` with pixel coordinates and a duration like `{"x":366,"y":400,"ticks":60}`. A click includes hover, press and release. The picture is 960×540 with its origin at the top left. The clock stops between requests. Wait 1–600 ticks or click for 3–600. The default session is silent. Use `finish` to verify the recording before disconnecting. Only a successful verification publishes files. Leaving early discards the attempt.
 
 Add `--keyboard` to the launcher to enable the project's shared keyboard. The player can `tap` with `{"keys":["s"],"ticks":60}` to choose a card once, or `hold` with `{"keys":["w","e","up","enter"],"ticks":12}` to move both players. Hold supplies the complete key set for 1–600 ticks. Repeating a hold keeps the same keys down. Tap takes 3–600 ticks and supplies a fresh press on the second tick. A wait or click releases all keys. The participant gets standard keyboard names without the game's bindings.
+
+Add `--pause-at-exit` for a coached run. A long move stops when a level changes or restarts, including a retry of the current room. A tap or click always completes at least three ticks. A checkpoint alone keeps the move running. Follow the returned picture number. The first picture of a new room can precede its prompts. Wait a tick to see them. Import keeps `playtest.shortened_moves` with the requested duration, elapsed ticks and picture. Leave the option off to measure how often the participant samples the unassisted game.
 
 For a client that accepts MCP audio, add `--audio`. Every move returns a 48 kHz stereo WAV alongside the picture. The first move includes picture zero or the handoff picture. Following clips start one picture after the previous reply. The handoff observation is silent. The client can hear a bell that starts and ends between pictures. Choose a client you trust with the soundtrack. Set the tick limit to at most 35,999, including any extra playback on import.
 

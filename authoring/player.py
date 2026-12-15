@@ -29,7 +29,7 @@ KEYS = list("abcdefghijklmnopqrstuvwxyz0123456789") + [
     "shift_left","shift_right","control_left","control_right","alt_left","alt_right"]
 
 
-def catalog(keyboard=False, handoff=False, player=None, audio=False):
+def catalog(keyboard=False, handoff=False, player=None, audio=False, pause_at_exit=False):
     def integer(low,high):
         return dict(type="integer",minimum=low,maximum=high)
     def tool(name,description,**fields):
@@ -64,7 +64,26 @@ def catalog(keyboard=False, handoff=False, player=None, audio=False):
         for entry in tools:
             if entry["name"] not in ("observe","finish"):
                 entry["description"] += " Includes the stereo sound during this move, ending with the returned picture."
+    if pause_at_exit:
+        for entry in tools:
+            if entry["name"] not in ("observe","finish"):
+                entry["description"] += (" Stops early at a level exit. Taps and clicks always finish their first"
+                                         " three ticks. Check the returned picture number before continuing.")
     return tools
+
+
+def verify_pauses(steps, events, start):
+    """Match the actual number of ticks run to the first exit in each move."""
+    exits = [int(line.split()[-3]) for line in events if line.startswith("exit ")]
+    for step in steps:
+        if step["action"]=="observe":
+            continue
+        minimum = 3 if step["action"] in ("tap","click") else 1
+        end = start+step.get("requested",step["ticks"])
+        first = next((tick for tick in exits if tick>start),end)
+        require(step["picture"]==min(end,max(start+minimum,first)),
+                "Player pause differs from replay")
+        start = step["picture"]
 
 
 def verify_audio(folder, steps, first, track, after=0):
@@ -108,11 +127,12 @@ def handoff_case(game,case,at,limit):
 
 
 class Player:
-    def __init__(self, path, out, ticks, keyboard=False, *, case=None, at=None, player=None, audio=False):
+    def __init__(self, path, out, ticks, keyboard=False, *, case=None, at=None, player=None, audio=False, pause_at_exit=False):
         self.player = player
         self.keyboard = keyboard or player is not None
         self.audio = audio
-        self.tools = catalog(self.keyboard,case is not None,player,audio)
+        self.pause_at_exit = pause_at_exit
+        self.tools = catalog(self.keyboard,case is not None,player,audio,pause_at_exit)
         self.game = Project(path)
         require(1<=ticks<=LIMIT,f"Use a budget between 1 and {LIMIT} ticks")
         require(not out.exists() and not out.is_symlink() and not out.resolve().is_relative_to(self.game.root),
@@ -162,6 +182,8 @@ class Player:
         if self.player is not None:
             require_binding(self.copy,self.player)
             cmd.extend(["--takeover",str(self.player)])
+        if self.pause_at_exit:
+            cmd.extend(["--pause","exit"])
         if self.audio:
             cmd.extend(["--audio","on"])
         if self.keyboard:
@@ -177,21 +199,22 @@ class Player:
             finally:
                 self.inbox.put(None)
         Thread(target=listen,daemon=True).start()
-        self.reply(f"ready {self.first}",REPLAY_TIMEOUT if self.first else MOVE_TIMEOUT)
+        require(self.read_reply(REPLAY_TIMEOUT if self.first else MOVE_TIMEOUT)==f"ready {self.first}",
+                "Unexpected player response")
 
-    def reply(self, expected, timeout=MOVE_TIMEOUT):
+    def read_reply(self,timeout=MOVE_TIMEOUT):
         try:
-            require(self.inbox.get(timeout=timeout)==expected,"Unexpected player response")
+            return self.inbox.get(timeout=timeout)
         except Empty:
             raise TimeoutError("Player timeout") from None
 
-    def send(self, line, expected):
+    def send(self, line):
         self.process.stdin.write(line+"\n")
         self.process.stdin.flush()
-        self.reply(expected)
+        return self.read_reply()
 
     def verify(self):
-        self.send("finish",f"done {self.now}")
+        require(self.send("finish")==f"done {self.now}","Unexpected player response")
         require(self.process.wait(timeout=30)==0, "Player did not close cleanly")
         take = self.work/"take.log"
         hashes = self.work/"hashes"
@@ -211,6 +234,10 @@ class Player:
                       inputs=digest(take),hashes=digest(hashes),actions=self.actions,
                       outcome=next((line for line in reversed(result.stdout.splitlines())
                                     if line.startswith("outcome ")),None))
+        if self.pause_at_exit:
+            from .evidence import events
+            verify_pauses(self.actions,events(result.stdout),self.first)
+            report["pause_at_exit"] = True
         if self.case is not None:
             report["handoff"] = dict(case=self.case,picture=self.first,inputs=digest(self.original))
             if self.player is not None:
@@ -253,6 +280,7 @@ class Player:
                 return [dict(type="text",text="Recording verified. Playthrough ended.")]
             if self.process is None:
                 self.start()
+            elapsed = None
             if name!="observe":
                 n = args["ticks"]
                 if name=="click":
@@ -262,14 +290,23 @@ class Player:
                     command = f"{name} {n} "+" ".join(args["keys"])
                 else:
                     command = f"wait {n}"
-                self.send(command,f"picture {self.now+n}")
-                self.now+=n
+                response = self.send(command)
+                require(response and response.startswith("picture "),"Expected a picture")
+                elapsed = int(response.removeprefix("picture "))-self.now
+                minimum = spec["properties"]["ticks"]["minimum"]
+                require(elapsed==n or (self.pause_at_exit and minimum<=elapsed<n),
+                        "Unexpected player duration")
+                self.now+=elapsed
             path = self.work/f"tick_{self.now:06}.png"
             png = path.read_bytes()
             require(png.startswith(b"\x89PNG\r\n\x1a\n") and len(png)<=4*1024*1024,"Invalid picture")
             step = dict(action=name,**args,picture=self.now,png=hashlib.sha256(png).hexdigest())
+            notice = ""
+            if elapsed is not None and elapsed!=args["ticks"]:
+                step["requested"],step["ticks"] = args["ticks"],elapsed
+                notice = f"Stopped after {elapsed} of {step['requested']} ticks at a level change. "
             self.actions.append(step)
-            reply = [dict(type="text",text=f"Picture {self.now}. {self.limit-self.now} ticks and "
+            reply = [dict(type="text",text=f"Picture {self.now}. {notice}{self.limit-self.now} ticks and "
                           f"{MAX_STEPS-len(self.actions)} moves remaining. Call finish when done."),
                      dict(type="image",data=b64encode(png).decode("ascii"),mimeType="image/png")]
             if self.audio and name!="observe":
@@ -372,6 +409,8 @@ def import_playtest(game, recording, out, case, expect, after=0):
         candidate = Project(dest)
         mix = Path(work)/"mix" if metadata.get("audio") else None
         result,states,_ = evidence.replay(candidate,case,Path(work),mix=mix)
+        if metadata.get("pause_at_exit"):
+            verify_pauses(metadata["actions"],result["events"],metadata.get("handoff",{}).get("picture",0))
         if mix is not None:
             verify_audio(recording,metadata["actions"],metadata.get("handoff",{}).get("picture",0),
                          mix/"timeline.wav",after)

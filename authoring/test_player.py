@@ -219,6 +219,72 @@ rule("secret_name", w => {
         with self.assertRaisesRegex(ValueError,"diverges before the handoff"):
             import_playtest(Project(self.game),self.out,self.game.parent/"bad","visitor","latched")
 
+    def test_pause_at_exit(self):
+        (self.game/"game.levels").write_text(
+            "levels 1\nlevel scene scene.world\ncheckpoint scene mark\n"
+            "exit scene again scene\nlevels.complete\n")
+        world = self.game/"scene.world"
+        world.write_text("value.again 0\nvalue.mark 0\n"+world.read_text())
+        (self.game/"play.keys").write_text("w forward\n")
+        (self.game/"rules/main.ts").write_text("""
+rule("again", w => {
+  if(w.tick===2)w.set("mark",1);
+  if(w.tick===5)w.set("again",1);
+});
+""")
+        player = Player(self.game,self.out,60,keyboard=True,pause_at_exit=True,audio=True)
+        self.addCleanup(player.close)
+        self.assertIn("Stops early",player.tools[0]["description"])
+        text,_,_ = player.call("hold",dict(keys=["w"],ticks=45))
+        self.assertIn("Stopped after 6 of 45",text["text"])
+        self.assertNotIn("scene",text["text"])
+        self.assertEqual(player.now,6)
+        player.call("wait",dict(ticks=5))
+        # The exit at 12 falls during a tap. It still sends press and release.
+        player.call("tap",dict(keys=["w"],ticks=36))
+        self.assertEqual(player.now,14)
+        player.call("wait",dict(ticks=4))
+        player.call("finish",{})
+        record = read(self.out/"report.json")
+        self.assertTrue(record["pause_at_exit"])
+        self.assertEqual([(a["ticks"],a.get("requested")) for a in record["actions"]],
+                         [(6,45),(5,None),(3,36),(4,None)])
+        dest = self.out.parent/"saved"
+        report = import_playtest(Project(self.game),self.out,dest,"loop","unfinished",after=7)
+        self.assertTrue(report["passed"])
+        from .trace import trace
+        actual = trace(Project(dest),"loop",at=12)["playtest"]
+        self.assertEqual(actual["shortened_moves"],[dict(picture=6,requested=45,ticks=6),
+                                                    dict(picture=14,requested=36,ticks=3)])
+        self.assertEqual(actual["audio"],dict(first=0,last=18,clips=4))
+        # Claiming the next wait ran short with no exit must still be rejected.
+        record["actions"][1]["requested"]=7
+        write_json(self.out/"report.json",record)
+        with self.assertRaisesRegex(ValueError,"pause differs"):
+            import_playtest(Project(self.game),self.out,self.out.parent/"bad","loop","unfinished")
+        self.assertFalse((self.out.parent/"bad").exists())
+
+    def test_window_replaces_all_controls(self):
+        # Both replay seats hold through 4 and press again at 6. No physical
+        # keys are down in the test window. The projected prefix must survive.
+        (self.game/"play.keys").write_text("w push\nenter lift 2\n")
+        (self.game/"takes/smoke.log").write_text(
+            "0 1 +push\n0 2 +lift\n5 1 -push\n5 2 -lift\n6 1 +push\n6 2 +lift\n")
+        for seat in ("all","1"):
+            record = self.game.parent/f"live-{seat}.log"
+            subprocess.run([ROOT/"auteur","takeover",self.game,"--case","smoke","--at","4",
+                            "--player",seat,"--record",record,"--audio","off","--for","4",
+                            "--size","320x180"],check=True,capture_output=True,timeout=140)
+            rows = [r for r in record.read_text().splitlines() if not r.startswith("#")]
+            self.assertEqual(rows[:2],["0 1 +push","0 2 +lift"])
+            # A real window can report a pointer alongside the key changes.
+            push = [(r.split()[0],key) for r in rows[2:] if r.split()[1]=="1"
+                    for key in r.split()[2:] if key in ("+push","-push")]
+            self.assertEqual(push,[("4","-push")])
+            second = [r for r in rows[2:] if r.split()[1]=="2"]
+            self.assertEqual(second,["4 2 -lift"] if seat=="all" else ["5 2 -lift","6 2 +lift"])
+            self.assertEqual((self.game/".auteur/progress.save").read_bytes(),b"untouched")
+
     def test_one_seat(self):
         (self.game/"play.keys").write_text("w push\nenter lift 2\n")
         take = self.game/"takes/smoke.log"

@@ -38,17 +38,19 @@ pub(super) fn play(args: &Args) -> Result<()> {
         "rehearse-notes",
         "note-frames",
     ])?;
-    let seat = if args.opt("takeover").is_some() {
+    let takeover = args.opt("takeover");
+    if takeover.is_some() {
         args.req("inputs")?;
         args.req("from")?;
-        let player = args.num("takeover")?;
-        if !(1..=4).contains(&player) {
-            return Err("--takeover expects a player from 1 to 4".into());
-        }
-        Some(player as u32)
-    } else {
-        None
+    }
+    let seat = match takeover {
+        None | Some("all") => None,
+        Some(_) => match args.num("takeover")? {
+            n @ 1..=4 => Some(n as u32),
+            _ => return Err("--takeover expects all or a player from 1 to 4".into()),
+        },
     };
+    let live_only = takeover.is_some();
     let file = args.file()?;
     let size = crate::size_of(args)?;
     let mode = args.render_mode()?;
@@ -94,7 +96,9 @@ pub(super) fn play(args: &Args) -> Result<()> {
         } else {
             for _ in 0..pace.due(done, limit).min(notes.until(now)) {
                 let recorded = game.input();
-                let mut input = if seat.is_some() {
+                // A takeover starts from physical controls. Only a single-seat
+                // handoff adds the other recorded streams back after polling.
+                let mut input = if live_only {
                     kernel::Input::default()
                 } else {
                     recorded.clone()

@@ -16,6 +16,8 @@ def validate(record):
     require(type(start) is int and start>=0,"Invalid starting picture")
     audio = record.get("audio",False)
     require(type(audio) is bool,"Invalid audio mode")
+    pause = record.get("pause_at_exit",False)
+    require(type(pause) is bool,"Invalid pause mode")
     now = start
     for i,step in enumerate(steps):
         require(isinstance(step,dict),"Invalid observation")
@@ -28,6 +30,9 @@ def validate(record):
             require(kind in ("click","tap","hold","wait") and type(n) is int and minimum<=n<=600,
                     "Invalid recorded action")
             now+=n
+        if "requested" in step:
+            require(pause and step["action"]!="observe" and type(step["requested"]) is int and
+                    step["ticks"]<step["requested"]<=600,"Invalid shortened move")
         if audio and step["action"]!="observe":
             require(isinstance(step.get("wav"),str) and re.fullmatch("[0-9a-f]{64}",step["wav"]),
                     "Missing observation audio")
@@ -48,8 +53,8 @@ def attach(dest,case,spec,folder,record):
     relative = f"takes/{case}.views.json"
     target = dest/relative
     require(not target.exists(),"Observation file already exists")
-    data = {k:record[k] for k in ("engine","source","inputs","hashes","ticks","handoff","audio") if k in record}
-    data["actions"] = [{k:step[k] for k in ("action","ticks","picture","png","wav") if k in step}
+    data = {k:record[k] for k in ("engine","source","inputs","hashes","ticks","handoff","audio","pause_at_exit") if k in record}
+    data["actions"] = [{k:step[k] for k in ("action","ticks","picture","png","wav","requested") if k in step}
                        for step in record["actions"]]
     write_json(target,data)
     spec["observations"] = dict(file=relative,sha256=digest(target))
@@ -93,6 +98,9 @@ def context(game,spec,stamp,rows,stream=None,*,matches=None,limit=12,spans=(),mi
     times = [s["picture"] for s in steps]
     summary = dict(count=len(steps),first=times[0],last=times[-1],
                    same_inputs=record["inputs"]==stamp["inputs"],same_engine=record["engine"]==stamp["engine"])
+    if record.get("pause_at_exit"):
+        summary["shortened_moves"] = [dict(picture=s["picture"],requested=s["requested"],ticks=s["ticks"])
+                                      for s in steps if "requested" in s]
     if record.get("audio"):
         summary["audio"] = dict(first=record.get("handoff",{}).get("picture",0),last=steps[-1]["picture"],
                                 clips=sum("wav" in step for step in steps))

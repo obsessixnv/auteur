@@ -347,9 +347,9 @@ def parser():
     tool = command("tool","Run a game check from an enabled extension")
     tool.add_argument("key")
     tool.add_argument("--case")
-    hand = command("takeover","Replay to a picture, then take one player’s controls and record a new take")
+    hand = command("takeover","Replay to a picture, then take control of one player or everyone")
     hand.add_argument("--case",required=True)
-    hand.add_argument("--player",required=True,type=int,choices=range(1,5))
+    hand.add_argument("--player",required=True,choices=("1","2","3","4","all"))
     hand.add_argument("--at",required=True,type=int)
     hand.add_argument("--record",required=True,type=Path)
     hand.add_argument("--size",default="1280x720")
@@ -394,6 +394,7 @@ def parser():
     participant = command("player-mcp","Play through pictures and optional sound via MCP stdio")
     participant.add_argument("out",type=Path,help="New external folder for the verified take")
     participant.add_argument("--audio",action="store_true",help="Include 48 kHz stereo WAV clips in movement replies")
+    participant.add_argument("--pause-at-exit",action="store_true",help="Stop a move early when the game changes levels")
     participant.add_argument("--keyboard",action="store_true",help="Allow held keys using the shared play.keys table")
     participant.add_argument("--case",help="Campaign recording for a handoff, requires --at")
     participant.add_argument("--at",type=int,help="Show this picture before handing over all controls")
@@ -444,7 +445,8 @@ def execute(args):
         return
     if action=="player-mcp":
         from .player import Player
-        participant = Player(path,args.out,args.ticks,args.keyboard,case=args.case,at=args.at,player=args.player,audio=args.audio)
+        participant = Player(path,args.out,args.ticks,args.keyboard,case=args.case,at=args.at,player=args.player,
+                             audio=args.audio,pause_at_exit=args.pause_at_exit)
         try:
             serve(path,participant)
         finally:
@@ -533,7 +535,8 @@ def execute(args):
         print(json.dumps(report,indent=2))
         return 0 if report["passed"] else 1
     if action=="takeover":
-        takeover(game,args.case,args.player,args.at,args.record,args.size,args.duration,args.audio)
+        seat = "all" if args.player=="all" else int(args.player)
+        takeover(game,args.case,seat,args.at,args.record,args.size,args.duration,args.audio)
     elif action=="review-takes":
         print(json.dumps(review(game,None,args.case,args.out.absolute(),args.at,args.radius,args.size,
                                 other_case=args.other_case),indent=2))

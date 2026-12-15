@@ -78,12 +78,13 @@ const set=(key,text)=>{byId(key).textContent=text};
 const describe=row=>row.action==='click'?'Click '+row.x+', '+row.y:
  row.keys?(row.action==='tap'?'Tap ':'Hold ')+row.keys.join(' + '):'Wait';
 const countTicks=n=>n+(n===1?' tick':' ticks');
+const duration=row=>countTicks(row.ticks)+(row.requested?' of '+row.requested+' requested · Level change':'');
 const secs=ticks=>(ticks/60).toFixed(2)+' s';
 const track=byId('track'), mark=byId('mark'), cursor=byId('cursor');
 set('proof','✓ '+report.states.toLocaleString('en')+' verified states');
 set('game',report.title);set('source',report.source);set('engine',report.engine);
 if(report.handoff)set('first','Recorded approach · '+report.handoff.case+' · Control handed over at picture '+report.handoff.picture);
-else set('first','First request · '+describe(frames[0])+' · '+countTicks(frames[0].ticks));
+else set('first','First request · '+describe(frames[0])+' · '+duration(frames[0]));
 document.title=report.title+' · Player review';
 let index=0;
 function show(i){
@@ -96,7 +97,7 @@ function show(i){
  set('received',secs(row.picture)+' elapsed');
  set('phase',row.action==='observe'?(report.handoff.player?'Player '+report.handoff.player+' takes control':'First action after handoff'):next?'Next action':'End of play');
  set('move',next?describe(next):report.outcome?.replace(/^outcome /,'').toUpperCase()||'No verdict yet');
- set('when',next?'Advance '+countTicks(next.ticks)+' · '+secs(next.ticks):'The player ended the session here.');
+ set('when',next?'Advance '+duration(next)+' · '+secs(next.ticks):'The player ended the session here.');
  const audio=byId('clip');
  audio.pause();
  byId('sound').hidden=!row.wav;

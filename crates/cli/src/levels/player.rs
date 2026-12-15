@@ -120,7 +120,7 @@ pub(super) fn picture(game: &mut Journey, renderer: &mut Renderer, out: &Path) -
 pub(crate) fn player(args: &Args) -> Result<()> {
     args.allow(&[
         "levels", "rules", "size", "render", "out", "ticks", "keys", "inputs", "handoff",
-        "takeover", "audio",
+        "takeover", "audio", "pause",
     ])?;
     args.unique()?;
     let limit = number(args.req("ticks")?)?;
@@ -132,6 +132,11 @@ pub(crate) fn player(args: &Args) -> Result<()> {
         Some("on") if limit < 36_000 => true,
         Some("on") => return Err("include picture zero in the 36000-picture audio budget".into()),
         _ => return Err("--audio expects on or off".into()),
+    };
+    let pause = match args.opt("pause") {
+        None => false,
+        Some("exit") => true,
+        _ => return Err("--pause expects exit".into()),
     };
     let handoff = args.opt("handoff").map(number).transpose()?;
     if handoff.is_some() != args.opt("inputs").is_some() || handoff.is_some_and(|at| at >= limit) {
@@ -220,6 +225,10 @@ pub(crate) fn player(args: &Args) -> Result<()> {
                 (ticks, true, Input::default())
             }
         };
+        // Preserve the entire press and release of a tap or click even
+        // when an exit occurs during its first two ticks.
+        let minimum = if tap || click { 3 } else { 1 };
+        let mut crossed = false;
         for offset in 0..ticks {
             // A tap begins with a release even if the previous move held
             // this same key. At offset 1 it supplies a fresh press.
@@ -250,6 +259,11 @@ pub(crate) fn player(args: &Args) -> Result<()> {
                 )?;
             }
             writeln!(hashes, "{} {:016x}", game.now, game.hash)?;
+            // Entering a level resets local time, including on self exits.
+            crossed |= game.local() == 0;
+            if pause && crossed && offset + 1 >= minimum {
+                break;
+            }
         }
         picture(&mut game, &mut renderer, out)?;
         if audio {

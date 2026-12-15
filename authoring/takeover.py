@@ -1,4 +1,4 @@
-"""Rehearse one player's part of a recorded journey without touching a save."""
+"""Rehearse a recorded journey alone or with a partner without touching a save."""
 from pathlib import Path
 import tempfile
 
@@ -17,7 +17,8 @@ def takeover(game, case, player, at, record, size, duration=None, audio=None):
     require(duration is None or 1<=duration<=36000, "Use a duration of 1–36000 ticks")
     require(not record.exists() and not record.is_symlink() and record.parent.is_dir(),
             "Choose a new recording in an existing folder")
-    require_binding(game,player)
+    if player!="all":
+        require_binding(game,player)
     stage = spec.get("stage")
     with tempfile.TemporaryDirectory() as temp:
         tmp = Path(temp)

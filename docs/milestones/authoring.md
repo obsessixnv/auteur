@@ -647,3 +647,9 @@ The continuous 23-second gallery cut at 1280×720 matched all 1,380 recorded sta
 ### Compare lateral pressure and grip
 
 The [lateral pressure experiment](summit-balance/README.md) recovered 82049 and kept every other passing start for 158/161. It reproduced 25,578 independent states across 20 additional interruptions, two smoke tests and eight longer rests. Compared with the previous candidate in `6c6d030`, the later 94633 stance travelled 44.599 mm versus 51.177 mm. However, the left shoe centre moved 92.41 mm over 30 seconds, up from 73.84 mm. A fall, braking slip and held turn still fail the original tests. This remains a separate experiment.
+
+### Stop at the first new room
+
+Engine `c698ad42d635` repeated the original five-second hold at 3,985 with `--pause-at-exit` and stopped after 54 ticks at picture 4,039. All 4,040 prefix states and the initial PNG matched. The first clip included 55 blocks of stereo audio. A fresh screen-only client in a different run reached the same tower transition in 18 observations, stopped there as requested and reproduced all 4,135 states. Its own final hold also shortened from 300 ticks to 54. This demonstrates that the player could see the tower in time. The participant stopped before the bells, so there is no new final score.
+
+The native window also accepted `--player all` at 3,044. Starting twice under Xvfb with no further key presses reached gallery local tick 48 with hash `2ef3e52bf5372477`. A separate two-seat test kept the other player’s recording during single-player takeover, released both during full takeover and left a private save untouched. The full release workspace on the preceding audio build passed all 500 tests, including the benchmark which exceeded its deadline in the earlier run.

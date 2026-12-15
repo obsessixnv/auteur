@@ -73,3 +73,13 @@ Provisional, chosen unattended. A buoy may ring and fade before the participant 
 Use the native mixer at 48 kHz, with 800 stereo frames per simulation picture. Start at picture zero or the handoff picture, including tails from earlier cues. The first movement includes that starting block. Each later movement begins after the previous picture. Neither `observe` nor `finish` consumes or repeats sound. Bound the soundtrack to 36,000 pictures, including the approach and any extra ticks requested at import. At most 601 blocks fit in a single reply, before base64 encoding.
 
 On finish and import, compare every WAV digest, format, length and sample to an independent replay. Publish only verified recordings. Keep the audio alongside the pictures and a digest per move in the imported observation file. Match a fresh soundcheck to an exact historical clip only when the input digest agrees. The report can establish which audio the server sent and whether it changed. Playback, comprehension and hardware settings remain unknown.
+
+## Pause a participant at a room change
+
+Provisional, chosen unattended. A fresh player kept a key held as instructed. A room change and two missed calls occurred before the next observation. Offer `--pause-at-exit` when coaching a player through a campaign. Without this option, keep the original sampling behavior. Record the choice because a participant can now infer when a level boundary occurs.
+
+An exit resets local time, including a retry of the current level. A checkpoint leaves the clock running. Advance only through the first exit in a move, with a minimum of three ticks for a tap or click to complete the release. Preserve the requested length on shortened moves. Count the ticks actually played against the session budget, audio and input log. Verify the stopping point against independent campaign events at finish and on import. Do not send level names or internal controls to the player. A first picture of a new level may precede the first authored prompt.
+
+## Take every local seat
+
+Provisional, chosen unattended. A pair of players may want to rehearse the same room from a recorded start. With `takeover --player all`, run the recorded approach up to the handoff picture and use live controls for every seat from there. A numbered takeover still keeps the other seats recorded. An ordinary demo continues to use its original recording. Share the existing recording path and leave regular progress alone.
