@@ -1,0 +1,90 @@
+"""Line up a recorded participant's requests with a simulation replay."""
+from bisect import bisect_left
+import hashlib
+import re
+
+from .project import digest, read, require, write_json
+
+
+MAX_STEPS = 120
+
+
+def validate(record):
+    steps = record["actions"]
+    require(isinstance(steps,list) and 1<=len(steps)<=MAX_STEPS,"Invalid observation count")
+    start = record.get("handoff",{}).get("picture",0)
+    require(type(start) is int and start>=0,"Invalid starting picture")
+    now = start
+    for i,step in enumerate(steps):
+        require(isinstance(step,dict),"Invalid observation")
+        if i==0 and "handoff" in record:
+            require(step.get("action")=="observe" and "ticks" not in step,"Missing handoff observation")
+        else:
+            n = step.get("ticks")
+            kind = step.get("action")
+            minimum = 3 if kind in ("click","tap") else 1
+            require(kind in ("click","tap","hold","wait") and type(n) is int and minimum<=n<=600,
+                    "Invalid recorded action")
+            now+=n
+        require(type(step.get("picture")) is int and step["picture"]==now and
+                isinstance(step.get("png"),str) and re.fullmatch("[0-9a-f]{64}",step.get("png","")),"Invalid observation sequence")
+    require(now==record["ticks"] and now>start,"Incomplete observation sequence")
+
+
+def attach(dest,case,spec,folder,record):
+    """Preserve timings and digests only. Keep the actual images with their owner."""
+    validate(record)
+    for step in record["actions"]:
+        path = folder/f"tick_{step['picture']:06}.png"
+        require(path.is_file() and not path.is_symlink() and digest(path)==step["png"],
+                f"Player picture {step['picture']} changed or missing")
+    relative = f"takes/{case}.views.json"
+    target = dest/relative
+    require(not target.exists(),"Observation file already exists")
+    data = {k:record[k] for k in ("engine","source","inputs","hashes","ticks","handoff") if k in record}
+    data["actions"] = [{k:step[k] for k in ("action","ticks","picture","png") if k in step}
+                       for step in record["actions"]]
+    write_json(target,data)
+    spec["observations"] = dict(file=relative,sha256=digest(target))
+
+
+def context(game,spec,stamp,rows,stream=None):
+    """Describe historical observations. Current art may differ even at equal hashes."""
+    entry = spec.get("observations")
+    if entry is None:
+        return {}
+    path = game.local(entry["file"])
+    require(digest(path)==entry["sha256"],"Observation file changed")
+    record = read(path)
+    validate(record)
+    steps = record["actions"]
+    times = [s["picture"] for s in steps]
+    summary = dict(count=len(steps),first=times[0],last=times[-1],
+                   same_inputs=record["inputs"]==stamp["inputs"],same_engine=record["engine"]==stamp["engine"])
+    if not summary["same_inputs"]:
+        return dict(playtest=summary)
+    if stream is not None:
+        from .evidence import frames
+        h = hashlib.sha256()
+        for d in frames(stream,{}):
+            h.update(f"{d['tick']} {d['hash']}\n".encode())
+            if d["tick"]==times[-1]:
+                break
+        summary["same_states"] = h.hexdigest()==record["hashes"]
+    for row in rows:
+        t = row["picture"]
+        i = bisect_left(times,t)
+        if i==len(times):
+            observation = dict(status="after_finish",previous=times[-1])
+        elif not i and "handoff" in record and t<times[0]:
+            observation = dict(status="before_handoff",next=times[0])
+        else:
+            step = steps[i]
+            observation = dict(status="shown" if times[i]==t else "between" if i else "before_first",
+                               action=step["action"],start=times[i]-step.get("ticks",0),end=times[i])
+            if times[i]==t:
+                observation["png"] = step["png"]
+                if "sha256" in row:
+                    observation["same_png"] = row["sha256"]==step["png"]
+        row["observation"] = observation
+    return dict(playtest=summary)

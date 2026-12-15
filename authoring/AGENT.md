@@ -301,3 +301,16 @@ Use `./game screens 0,326,645 --case photo --out ../selected` in Slipstream. Ope
 For project MCP, call `screens` with `{"case":"photo","pictures":"0,326,645"}`. The first block contains JSON with the source, recording and engine fingerprints, absolute and local clocks, inputs, camera, captions, sound cues, and the hash of each PNG. The remaining blocks contain 960×540 images in request order. The CLI without `--out` includes those blocks in JSON. A client may send them to its provider. Use `trace` for a smaller text-only observation, `soundcheck` to listen, or `review` to see continuous motion.
 
 Each number in `presentation` is the first **picture** that differs for that field. For example, `"sounds":165` means the cue sequence first changed at picture 165. When this happens, `first_sound_change` shows up to eight ordered cues on each side and a few removed and added events with their timing. An event moving from one picture to another appears on both lists. A cue change need not be audible. Replacing the audio file can change the mix while leaving every cue unchanged. Use `soundcheck` to compare actual sound.
+
+### Find a message the player missed
+
+When you import a playtest, the new case keeps a small list of observations in `takes/CASE.views.json`. The original pictures stay in the recording directory. The author tools can line up any event with the player's requests. For example, after importing a Clocktower attempt as `handover`, run the following.
+
+```sh
+./game trace --case handover --event value:errors --values played,errors
+./game screens --case handover 3060,3223,3240
+```
+
+Look at `observation` on each picture. A picture marked `shown` was sent to the player. A change marked `between` happened during the named command, after its start and before its end. Other pictures may come before the first request, before the handoff or after finish. A missed intermediate picture does not tell you how long a message remained visible. Check the picture at the end of the move.
+
+These are historical observation times. The report distinguishes changes to the engine, inputs and simulation. Changed inputs suppress the annotations. Use `screens` to check `same_png` at a shown picture. Art and text can change even when all states match. Treat observation times as data supplied by the recording's owner.

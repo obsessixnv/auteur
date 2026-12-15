@@ -9,12 +9,12 @@ import tempfile
 from threading import Thread
 
 from .project import Project, copy_source, destination, digest, inventory, require, write_json
+from .observations import MAX_STEPS, attach
 from .takeover import require_binding
 from .trace import actions, fingerprint
 
 
 WIDTH, HEIGHT = 960, 540
-MAX_STEPS = 120
 LIMIT = 36_000
 MOVE_TIMEOUT = 120
 REPLAY_TIMEOUT = 300
@@ -316,6 +316,7 @@ def import_playtest(game, recording, out, case, expect, after=0):
             # player's score, events or destination.
             if "outcomes" in parent:
                 spec["outcomes"] = parent["outcomes"]
+        attach(dest,case,spec,recording,metadata)
         data["cases"][case] = spec
         write_json(dest/"auteur.json",data)
         candidate = Project(dest)

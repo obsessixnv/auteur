@@ -6,6 +6,7 @@ import re
 import shutil
 import tempfile
 
+from . import observations
 from .project import destination, digest, require, write_json
 from .trace import captures, media_replay, recorded
 
@@ -47,6 +48,7 @@ def screens(project,case,pictures,baseline=None,out=None):
         require(len(rows)==len(times),"Incomplete picture selection")
         report = dict(case=case,baseline=baseline,stamp=info["stamp"],verified_states=times[-1]+1,
                       width=960,height=540,pictures=rows)
+        report.update(observations.context(game,game.cases[case],info["stamp"],rows))
         if folder:
             write_json(folder/"report.json",report)
         else:

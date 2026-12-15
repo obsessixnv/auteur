@@ -260,6 +260,39 @@ rule("secret_name", w => {
                 with self.assertRaisesRegex(ValueError,"Recorded partner changed"):
                     import_playtest(Project(self.game),out,self.game.parent/"wrong","bad","unfinished")
 
+    def test_observation_intervals(self):
+        from .screens import screens
+        from .trace import trace
+        player = Player(self.game,self.out,12,case="smoke",at=3)
+        self.addCleanup(player.close)
+        player.call("observe",{})
+        player.call("wait",dict(ticks=6))
+        player.call("finish",{})
+        folder = self.game.parent/"review"
+        import_playtest(Project(self.game),self.out,folder,"visitor","unfinished",after=2)
+        game = Project(folder)
+        report = trace(game,"visitor",at=4,radius=7)
+        self.assertEqual(report["playtest"],dict(count=2,first=3,last=9,same_inputs=True,
+                                                  same_engine=True,same_states=True))
+        items = [row["observation"] for row in report["pictures"]]
+        self.assertEqual(items[1],dict(status="before_handoff",next=3))
+        self.assertEqual(items[3]["status"],"shown")
+        self.assertEqual(items[4],dict(status="between",action="wait",start=3,end=9))
+        self.assertEqual(items[10],dict(status="after_finish",previous=9))
+        views = screens(game,"visitor","3,4,9")
+        self.assertEqual([row["observation"].get("same_png") for row in views["pictures"]],[True,None,True])
+        self.assertNotIn("playtest",trace(game,"smoke",at=3))
+        (folder/"takes/visitor.log").write_text("1 1 +forward\n")
+        changed = trace(game,"visitor",at=4)
+        self.assertFalse(changed["playtest"]["same_inputs"])
+        self.assertNotIn("observation",changed["pictures"][0])
+        (folder/"takes/visitor.views.json").write_text("{}")
+        with self.assertRaisesRegex(ValueError,"Observation file changed"):
+            trace(game,"visitor",at=4)
+        (self.out/"tick_000009.png").write_bytes(b"edited")
+        with self.assertRaisesRegex(ValueError,"picture 9 changed"):
+            import_playtest(Project(self.game),self.out,self.game.parent/"bad","visitor","unfinished")
+
     def test_import_held_finish(self):
         # Projects can store their existing input logs outside takes/.
         (self.game/"takes").rename(self.game/"replays")

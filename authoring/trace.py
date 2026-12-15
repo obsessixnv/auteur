@@ -8,6 +8,7 @@ import tempfile
 
 from . import evidence
 from .index import Index, lines
+from . import observations
 from .evidence import frames, timeline_cues
 from .project import ENGINE, Project, copy_source, digest, inventory, read, require, version, write_json
 
@@ -266,5 +267,6 @@ def trace(project, case, baseline=None, event=None, at=None, radius=0, values=""
         if event and event.startswith("input:"):
             keys.add("action:"+event.split(":")[-1])
         keys.update("sound:"+s["name"] for r in rows for s in r["sounds"] if s["name"]!="-")
-        return dict(case=case, **info, detailed="contacts" in prev, markers=markers, matches=total,
+        playtest = observations.context(game,spec,info["stamp"],rows,stream)
+        return dict(case=case, **info, **playtest, detailed="contacts" in prev, markers=markers, matches=total,
                     truncated=total>len(markers), pictures=rows, possible_sources=references(game,keys))

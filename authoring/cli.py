@@ -107,7 +107,7 @@ TOOLS = {
               (), ("cases","baseline","jobs")),
     "trace": ("Find pictures by event such as sound:NAME, value:NAME, input:ACTION or contact:ID:ID (contact starts and ends). "
               "Use event=input with start and end pictures for all raw changes. raw_state shows presses, "
-              "releases, value changes and hold start ticks. Use visits for duration.",
+              "releases, value changes and hold start ticks. On imported playtests observation locates each picture relative to the player’s requests. Use visits for duration.",
               ("case",), ("baseline","event","at","radius","values","body","limit","start","end")),
     "check": ("Play one case headlessly and return its outcome, events and measurements.", ("case",), ()),
     "compare": ("Replay a saved version and current sources on the same take.",
