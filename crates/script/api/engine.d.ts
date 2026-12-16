@@ -178,8 +178,12 @@ interface World {
   motor(joint: number, angle: number, speed?: number): void;
   // Both the target rotation and rate (rad/s) are relative to the first body.
   ballMotor(joint: number, target: Quat, rate?: Vec3): void;
-  /** Launch a short burst at a world position. The surface normal defaults to up. At most eight per tick. */
-  effect(kind: "dust" | "sparks", position: Vec3, normal?: Vec3): void;
+  /**
+   * Launch a short burst at a world position. At most eight per tick.
+   * The surface normal defaults to up. For spray its length controls
+   * launch speed, clamped to 0.125 through 2 times the default.
+   */
+  effect(kind: "dust" | "sparks" | "spray", position: Vec3, normal?: Vec3): void;
   /** Play a named sound once, when this tick succeeds. */
   sound(name: string): void;
   /** Play once at a world position in metres, rounded to millimetres. Gain is 0 to 1, default 1. */

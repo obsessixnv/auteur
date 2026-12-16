@@ -16,6 +16,32 @@ function bound(x:number,limit:number) { return Math.min(limit,Math.max(-limit,x)
 function project(v:Vec3,n:Vec3) { return along(v,n,-dot(v,n)) }
 function nose(b:Body) { return rotate(b.rotation,{x:0,y:0,z:-1}) }
 
+function swell(x:number,z:number,rig=setup()) {
+  let level=rig.sea
+  for(const [a,b,h,phase] of rig.waves)
+    level+=h*Math.sin(2*Math.PI*(a*(x/96+.5)+b*((z-160)/96+.5))+phase)
+  return level
+}
+
+// An incoming wave sweeps across one basalt ledge.
+function breakers(w:World,at:Vec3) {
+  for(const [x,z,dx,dz,period,phase] of [
+    [-16.1,-32.8,.48,.42,139,15],
+    [-25.6,-86.4,.4,.32,193,111],
+    [28.8,-116.7,-.6,.33,137,72],
+    [16,-160.9,-.54,.22,181,70],
+    [-19.9,-146.9,.45,.5,151,108],
+    [-18.3,-239.7,.45,.5,127,11],
+    [100.7,-238.2,-.54,.45,173,140],
+  ]) {
+    const age=(w.tick+phase)%period
+    if(age>10 || age%2 || z>at.z+10 || z<at.z-76) continue
+    const a=age*.44-2.2, px=x+a*dz, pz=z-a*dx
+    w.effect("spray",{x:px,y:swell(px,pz)+.12,z:pz},{x:dx,y:1.9-.22*Math.abs(a),z:dz})
+    break
+  }
+}
+
 function eyelet(b:Body) {
   if(b.shape.kind!=="box") throw Error("the tow frame needs a box")
   const [x,y,z]=(b.id===2 ? setup().truck : setup().van).hitch
@@ -70,12 +96,19 @@ function wheels(w:World, b:Body, gas:number, wheel:number, brake:boolean, cable:
       const lever=rotate(q,{x:x*width*.25,y:y*height*.25,z:z*length/3})
       const p=add(at,lever)
       if(p.y-radius>rig.sea+.55) continue
-      let level=rig.sea
-      for(const [a,b,h,phase] of rig.waves)
-        level+=h*Math.sin(2*Math.PI*(a*(p.x/96+.5)+b*((p.z-160)/96+.5))+phase)
+      const level=swell(p.x,p.z,rig)
       const immersed=Math.max(0,Math.min(1,.5+(level-p.y)/(2*radius)))/12
       if(!immersed) continue
       const v=add(b.velocity,cross(spin,lever))
+      // Two near-surface hull cells can throw spray on each tick.
+      // Sample the lower face even if the truck enters upside down.
+      if(towing && y===(up.y<0 ? 1 : -1) && level-p.y<.5*radius && v.y<-2 && w.tick%3===z+1) {
+        const d=rotate(q,{x:x*.72,y:0,z:z*.55})
+        const px=p.x+d.x*.69, pz=p.z+d.z*.69
+        const hit={x:px,y:swell(px,pz,rig)+.16,z:pz}
+        const aim={x:.76*d.x+.018*v.x,y:1,z:.76*d.z+.018*v.z}
+        w.effect("spray",hit,scale(aim,Math.min(1.8,-v.y*.155)))
+      }
       const drag=scale(v,-.92-.43*norm(v))
       const push=scale(add(drag,{x:0,y:lift,z:0}),immersed)
       force=add(force,push)
@@ -102,6 +135,19 @@ function wheels(w:World, b:Body, gas:number, wheel:number, brake:boolean, cable:
     const path=unit(project(add(scale(forward,Math.cos(steering)),scale(right,Math.sin(steering))),n))
     const across=cross(path,n)
     const lon=dot(v,path), lat=dot(v,across)
+    // Alternate front contact patches so the wake trails the passing truck.
+    if(towing && z<0 && lon>4 && w.tick%4===2*(id%2)) {
+      const wake=along(along(h.point,across,.18*x),n,.028)
+      const aim=along(along(n,across,.86*x),path,-.58)
+      w.effect("spray",wake,scale(aim,Math.min(.56,.14+.028*lon)))
+    }
+    // On the slip, throw water only while the moving tyre is submerged.
+    if(!towing && Math.abs(lon)>.2 && h.point.y<rig.sea+.55 && w.tick%5===id%5) {
+      const edge=along(h.point,across,.17*x)
+      const y=swell(edge.x,edge.z,rig)+.08
+      if(y>h.point.y)
+        w.effect("spray",{x:edge.x,y,z:edge.z},along(along(scale(n,.38),across,.50*x),path,-.31))
+    }
     // Parking adds a static hold, still limited by the wet tyre's grip.
     const drive=brake ? 9.81*path.y+dot(hold,path)-23*lon :
         towing ? (gas<0 ? 3.65 : 4.65)*gas-.15*lon-.009*lon*Math.abs(lon) : -.36*lon

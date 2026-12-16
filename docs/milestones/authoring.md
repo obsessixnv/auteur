@@ -4,6 +4,8 @@ Follow the [engine plan](../plan.md). This log records evidence and unfinished w
 
 ## Handover · 16 December
 
+- [Directional spray](../decisions/0158-spray.md) keeps the common eight launches per tick. The previous eight Saltline recordings matched every hash on the new engine. With spray enabled, all 21,448 observations agreed on bodies, contacts, controls, sounds and outcomes. Only hashes with active effects changed. The new script revision can reject older saves. Keep their player.
+
 - [Reaction time](../decisions/0157-reaction-time.md) can be tested from the CLI or project MCP. In Saltline, braking on ten of sixteen sampled delays reached the hook range. Four also won when the original controls resumed. Optional native previews include a same-picture comparison with holding the previous inputs.
 - [Saltline driving tests](../../games/saltline/README.md#test-a-drivers-reaction-time) preserve four screen-only playthroughs. The driver could pause between decisions. Timing trials now brake on the cue, wait up to 600 ms to respond and pull for a second. All 43 passed. The alternate view shows both vehicles and the cable, the tow-point distance matches the hook check, and hiding the dashboard leaves the result visible.
 - [Window checkpoints](../decisions/0156-window-checkpoints.md) reduced 12 skipped poses to zero over three paired Saltline runs with a deliberate 350 ms storage delay. All six runs had identical saves and states. The delay reproduced a risk at the same tick as the earlier stall. Its original cause remains open.

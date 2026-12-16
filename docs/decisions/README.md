@@ -162,3 +162,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0155](0155-screen-artwork.md) | Draw transparent screen artwork from a checked PNG and inspect value-driven gauges on replay. |
 | [0156](0156-window-checkpoints.md) | Let a campaign window present the checkpoint frame while one writer flushes the file. |
 | [0157](0157-reaction-time.md) | Replay a response at different delays after a cue and compare with holding the previous inputs. |
+| [0158](0158-spray.md) | Replay short bursts of directional spray with both opaque and translucent particles. |

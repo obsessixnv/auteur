@@ -50,6 +50,7 @@ rule("recovery",w=>{
   const strain=tension>21000 ? w.value("strain")+1 : Math.max(0,w.value("strain")-1)
   const failed=strain>=7 || (hooked && distance>length+2.3)
   const force=scale(dir,failed ? 0 : tension)
+  if(active) breakers(w,car.position)
   const truck=wheels(w,car,active ? gas : 0,active ? wheel : 0,brake,force,a.arm)
   const ashore=-van.position.z<c.safe && van.position.y>3
   const crewBrake=!hooked || failed || !active || (brake && ashore)

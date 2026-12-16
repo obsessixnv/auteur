@@ -344,7 +344,7 @@
       out.push(`motor ${joint} ${angle} ${speed}`);
     },
     effect(kind, position, normal = {x: 0, y: 1, z: 0}) {
-      if (kind !== "dust" && kind !== "sparks") throw new TypeError("effect: expected dust or sparks");
+      if (kind !== "dust" && kind !== "sparks" && kind !== "spray") throw new TypeError("effect: expected dust, sparks or spray");
       out.push(`effect ${kind} ${words3("effect position", position)} ${words3("effect normal", normal)}`);
     },
     sound(name) {

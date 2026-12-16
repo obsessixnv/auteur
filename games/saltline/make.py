@@ -128,7 +128,7 @@ pad_right right
     shutil.copy(HERE/"dawn.png", art.MODELS)
     lines += ["world.horizon models/dawn.png 180 .783 0","world.sun -.27 .23 -1 1 .705 .39 6250",
               "world.skylight .73", "world.ambient .65 .79 1 1010", "world.fog .156 .20 .245 .009",
-              "world.reflections on"]
+              "world.reflections on", "world.particles soft"]
     vehicles(lines)
     sea.build(lines,body,RIG["sea"])
     causeway.build(lines,body)

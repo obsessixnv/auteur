@@ -98,14 +98,48 @@ fn the_impact_triggers_once_and_particles_never_touch_the_solver() {
 }
 
 #[test]
+fn spray_keeps_its_launch_vector_through_save_and_restore() {
+    let code = "rule('foam', w => {
+        const p = {x: 1, y: 0, z: 2};
+        w.effect('spray', p);
+        w.effect('spray', p, {x: 0, y: 0.5, z: -0.75});
+    });";
+    let mut rules = script::Rules::load(&[("foam.js".into(), code.into())]).unwrap();
+    let scene = Scene::parse("body 7 dynamic ball 0.3").unwrap();
+    let mut live = Kernel::new(&scene);
+    let mut plain = Kernel::new(&scene);
+    rules.run(&mut live, &Input::default()).unwrap();
+    for age in 1..=43 {
+        live.step(Input::default());
+        plain.step(Input::default());
+        assert_eq!(live.bodies(), plain.bodies());
+        assert_eq!(live.state_hash() != plain.state_hash(), age <= 42);
+        if age == 10 {
+            let snap = Snapshot::parse(&live.snapshot().to_text()).unwrap();
+            live = Kernel::restore(&snap).unwrap();
+            let launches = &live.structure().effects;
+            assert_eq!(launches.len(), 2);
+            assert!(launches.iter().all(|e| e.kind == EffectKind::Spray));
+            assert_eq!(launches[0].normal, [0., 1., 0.]);
+            assert_eq!(launches[1].normal, [0., 0.5, -0.75]);
+        }
+    }
+}
+
+#[test]
 fn an_invalid_effect_aborts_every_command_in_the_tick() {
     let scene = Scene::parse("value score 0").unwrap();
     for (line, why) in [
-        ("w.effect('rain',p)", "expected dust or sparks"),
+        ("w.effect('rain',p)", "expected dust, sparks or spray"),
         ("w.effect('dust',p,p)", "non-zero surface normal"),
+        ("w.effect('spray',p,p)", "non-zero surface normal"),
         ("w.effect('sparks',{x:1e90,y:0,z:0})", "not finite"),
         (
             "for (let i=0;i<8;i++) w.effect('dust',p)",
+            "at most 8 effects",
+        ),
+        (
+            "for (let i=0;i<8;i++) w.effect('spray',p)",
             "at most 8 effects",
         ),
         ("w.set('missing',42)", "no value"),
@@ -133,7 +167,7 @@ fn guests_see_the_launch_at_the_shown_tick_even_if_they_join_in_the_middle() {
     let mut host = Host::new(Kernel::new(&scene));
     host.keep_record();
     let mut guests = Vec::new();
-    let mut seen = [[false; 2]; 2];
+    let mut seen = [[false; 3]; 2];
     let mut retired = [false; 2];
     for t in 0..100 {
         if t == 0 || t == 31 {
@@ -142,12 +176,12 @@ fn guests_see_the_launch_at_the_shown_tick_even_if_they_join_in_the_middle() {
             guests.push(Client::new(Line::new(c, Conditions::none())));
         }
         host.frame(t, &Input::default(), |k, _| {
-            if t == 22 || t == 43 {
+            if t == 22 || t == 28 || t == 43 {
                 k.apply(&[Edit::Effect(Effect {
-                    kind: if t == 22 {
-                        EffectKind::Dust
-                    } else {
-                        EffectKind::Sparks
+                    kind: match t {
+                        22 => EffectKind::Dust,
+                        28 => EffectKind::Spray,
+                        _ => EffectKind::Sparks,
                     },
                     tick: t,
                     origin: [3., 1., -2.],
@@ -167,7 +201,7 @@ fn guests_see_the_launch_at_the_shown_tick_even_if_they_join_in_the_middle() {
                     .filter_map(|e| e.age(now).map(|a| (e.tick, a)))
                     .collect();
                 let mut expected = Vec::new();
-                for (j, (start, life)) in [(22, 42), (43, 27)].into_iter().enumerate() {
+                for (j, (start, life)) in [(22, 42), (28, 42), (43, 27)].into_iter().enumerate() {
                     if now > start && now <= start + life {
                         expected.push((start, now - start));
                         seen[i][j] = true;
@@ -181,7 +215,7 @@ fn guests_see_the_launch_at_the_shown_tick_even_if_they_join_in_the_middle() {
             }
         }
     }
-    assert_eq!(seen, [[true; 2]; 2]);
+    assert_eq!(seen, [[true; 3]; 2]);
     assert_eq!(retired, [true; 2]);
     net::check(&scene, host.record()).unwrap();
 }

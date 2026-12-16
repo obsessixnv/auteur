@@ -10,12 +10,13 @@ use crate::{
 pub enum EffectKind {
     Dust,
     Sparks,
+    Spray,
 }
 
 impl EffectKind {
     pub fn ticks(self) -> u64 {
         match self {
-            Self::Dust => 42,
+            Self::Dust | Self::Spray => 42,
             Self::Sparks => 27,
         }
     }
@@ -24,6 +25,7 @@ impl EffectKind {
         match self {
             Self::Dust => "dust",
             Self::Sparks => "sparks",
+            Self::Spray => "spray",
         }
     }
 }
@@ -58,7 +60,8 @@ impl Effect {
         let kind = match t.word()? {
             "dust" => EffectKind::Dust,
             "sparks" => EffectKind::Sparks,
-            _ => return Err(t.err("unknown effect, expected dust or sparks")),
+            "spray" => EffectKind::Spray,
+            _ => return Err(t.err("unknown effect, expected dust, sparks or spray")),
         };
         let event = Self {
             tick,

@@ -179,7 +179,7 @@ world.particles soft
 
 * Sun takes a nonzero direction **toward** the source (each component from −1 to 1), sRGB colour and lux. Ambient takes sRGB and brightness. Skylight scales the environment map from 0 to 10. Fog takes sRGB and exponential-squared density from 0 to 10. Colour channels run from 0 to 1. Brightness, lux and lumens run from 0 to 200,000.
 * Light follows the body centre. Give sRGB, lumens and range in metres (0.01 to 1,000). Point lights cast no shadows. Emission only changes the surface. Its three linear multipliers run from 0 to 65,504. Append `mask` to multiply the colour texture by the finish texture's red channel. Both textures must have the same dimensions. Unlit bypasses lighting and fog, casts no shadows and excludes emission.
-* Flow translates UVs on textured models in wraps per second (−100 to 100 per axis). The local tick sets the offset even on a backward seek. Soft particles replace solid dust and sparks with fading dust and tapered streaks.
+* Flow translates UVs on textured models in wraps per second (−100 to 100 per axis). The local tick sets the offset even on a backward seek. Soft particles add fading dust, tapered sparks and translucent sheets of spray.
 * Reflections switch to a more expensive deferred pass. Use a smooth surface and check the actual camera. Only visible geometry can appear in the screen trace. Profile the result at your target resolution. These properties apply to ordinary bodies. Character skins use their own materials.
 
 #### Distant landscape and reflected light
@@ -671,7 +671,7 @@ interface World {
   textField(name: string, prompt: string, bounds: Bounds, player?: number): TextField;
   motor(joint: number, angle: number, speed?: number): void; // hinge target
   ballMotor(joint: number, target: Quat, rate?: Vec3): void;
-  effect(kind: "dust" | "sparks", position: Vec3, normal?: Vec3): void;
+  effect(kind: "dust" | "sparks" | "spray", position: Vec3, normal?: Vec3): void;
   sound(name: string): void;         // play once if this tick succeeds
   soundAt(name: string, position: Vec3, gain?: number): void;
   music(name: string | null, gain?: number): void;
@@ -872,6 +872,14 @@ use `{x:-1, y:0, z:0}`. Each call starts a burst on the next frame.
 Dust lasts up to 42 ticks and sparks up to 27. No particle can push
 a body. More than eight calls across all rules in one tick or a zero
 direction fails that tick.
+
+Use `w.effect("spray", point, {x:0, y:1.2, z:.5})` for a splash.
+Its direction also sets the strength. The engine clamps the length
+to 0.125–2 and keeps the burst for 42 ticks. Add `world.particles soft`
+to see mist and droplets. Otherwise the droplets are solid facets.
+The [Saltline suspension](../games/saltline/chassis.ts) uses wheel
+contact speeds and the height of the water to choose where and when
+to launch spray. The water and tyres belong to the game.
 
 A resting body stays in contact for many ticks. Save the previous
 contact in a world value such as `value.down 0` so one landing

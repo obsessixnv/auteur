@@ -1,5 +1,7 @@
 //! A single particle mesh, entirely rebuilt from launch data.
 //! No render frame count, wall clock, alpha sorting or mutable RNG.
+mod spray;
+
 use bevy::{
     asset::RenderAssetUsages, camera::visibility::NoFrustumCulling, light::NotShadowCaster,
     math::ops::sin_cos, prelude::*,
@@ -46,23 +48,30 @@ impl Layer {
             return;
         }
         let count = batch.xyz.len();
-        let data = Mesh::new(
+        let mut data = Mesh::new(
             bevy::mesh::PrimitiveTopology::TriangleList,
             RenderAssetUsages::default(),
         )
         .with_inserted_attribute(Mesh::ATTRIBUTE_POSITION, batch.xyz)
         .with_inserted_attribute(Mesh::ATTRIBUTE_NORMAL, vec![[0., 1., 0.]; count])
         .with_inserted_attribute(Mesh::ATTRIBUTE_COLOR, batch.colours);
+        if self.soft {
+            data.insert_attribute(Mesh::ATTRIBUTE_UV_0, batch.uv);
+        }
         if let Some((_, mesh)) = &self.drawn {
             *world.resource_mut::<Assets<Mesh>>().get_mut(mesh).unwrap() = data;
             return;
         }
         let mesh = world.resource_mut::<Assets<Mesh>>().add(data);
         let ink = self.material.get_or_insert_with(|| {
+            let texture = self
+                .soft
+                .then(|| world.resource_mut::<Assets<Image>>().add(spray::brushes()));
             world
                 .resource_mut::<Assets<StandardMaterial>>()
                 .add(StandardMaterial {
                     unlit: true,
+                    base_color_texture: texture,
                     alpha_mode: if self.soft {
                         AlphaMode::Blend
                     } else {
@@ -92,6 +101,7 @@ struct Batch {
     eye: Option<Quat>,
     xyz: Vec<[f32; 3]>,
     colours: Vec<Ink>,
+    uv: Vec<[f32; 2]>,
 }
 
 // A separate deterministic sample for each property of each particle.
@@ -106,11 +116,15 @@ impl Batch {
     fn face(&mut self, vertices: [Vec3; 3], colours: [Ink; 3]) {
         self.xyz.extend(vertices.map(|v| v.to_array()));
         self.colours.extend(colours);
+        if self.eye.is_some() {
+            self.uv.extend([[0.; 2]; 3]);
+        }
     }
 
     fn add(&mut self, e: &Effect, age: u64) {
         let centre = Vec3::from_array(e.origin);
-        let n = Vec3::from_array(e.normal).normalize();
+        let axis = Vec3::from_array(e.normal);
+        let n = axis.normalize();
         let u = n.any_orthonormal_vector();
         let v = n.cross(u);
         let seed = e
@@ -122,6 +136,7 @@ impl Batch {
         let count: u32 = match e.kind {
             EffectKind::Dust => 18,
             EffectKind::Sparks => 28,
+            EffectKind::Spray => 12,
         };
         for i in 0..count {
             let r = |index: u32| sample(seed, i * 6 + index);
@@ -145,6 +160,18 @@ impl Batch {
                     } else {
                         self.puff(p, n, out, tangent, radius);
                     }
+                }
+                EffectKind::Spray => {
+                    let size = axis.length().clamp(0.125, 2.);
+                    let jet = n * (2.55 + 3.28 * r(2)) + out * (1.75 + 3.1 * r(3));
+                    self.spray(
+                        centre,
+                        jet * size,
+                        size,
+                        t,
+                        fade,
+                        seed.wrapping_add(i).rotate_left(17),
+                    );
                 }
                 EffectKind::Sparks => {
                     // Shards trail their ballistic paths, with the brightest
@@ -237,6 +264,7 @@ mod tests {
     fn only_a_preparing_window_requests_an_empty_soft_particle_mesh() {
         let mut world = World::new();
         world.init_resource::<Assets<Mesh>>();
+        world.init_resource::<Assets<Image>>();
         world.init_resource::<Assets<StandardMaterial>>();
         let mut layer = Layer::default();
         let eye = Some(Quat::IDENTITY);
@@ -305,8 +333,51 @@ mod tests {
     }
 
     #[test]
-    fn both_emitters_follow_a_side_wall_and_leave_the_surface() {
-        for kind in [EffectKind::Dust, EffectKind::Sparks] {
+    fn spray_has_bounded_speed_gravity_and_repeatable_fading() {
+        let draw = |eye, axis: f32, age| {
+            let mut mesh = Batch { eye, ..default() };
+            mesh.add(
+                &Effect {
+                    kind: EffectKind::Spray,
+                    tick: 140,
+                    origin: [0.; 3],
+                    normal: [0., axis, 0.],
+                },
+                age,
+            );
+            let budget = if eye.is_some() { 456 } else { 720 };
+            assert!(mesh.xyz.len() <= budget * 3);
+            assert_eq!(
+                mesh.uv.len(),
+                if eye.is_some() { mesh.xyz.len() } else { 0 }
+            );
+            assert_eq!(mesh.xyz.len(), mesh.colours.len());
+            assert!(mesh.xyz.iter().flatten().all(|n| n.is_finite()));
+            assert!(mesh.colours.iter().all(|c| (0.0..=1.0).contains(&c[3])));
+            (mesh.xyz, mesh.colours)
+        };
+        for eye in [
+            None,
+            Some(Quat::IDENTITY),
+            Some(Quat::from_rotation_x(std::f32::consts::FRAC_PI_2)),
+        ] {
+            assert_eq!(draw(eye, 0.125, 3), draw(eye, 1. / 1024., 3));
+            assert_eq!(draw(eye, 2., 3), draw(eye, 128., 3));
+            let (early, colours) = draw(eye, 0.5, 6);
+            let (late, _) = draw(eye, 0.5, 27);
+            let mean_y = |v: &[[f32; 3]]| v.iter().map(|p| p[1]).sum::<f32>() / v.len() as f32;
+            assert!(mean_y(&early) > 0.05 && mean_y(&late) < -0.1);
+            if eye.is_some() {
+                assert!(colours.iter().any(|c| c[3] > 0. && c[3] < 1.));
+            }
+            assert_eq!((early, colours), draw(eye, 0.5, 6));
+            assert!(draw(eye, 1., 42).0.is_empty());
+        }
+    }
+
+    #[test]
+    fn emitters_follow_a_side_wall_and_leave_the_surface() {
+        for kind in [EffectKind::Dust, EffectKind::Sparks, EffectKind::Spray] {
             let effect = Effect {
                 tick: 67,
                 kind,
