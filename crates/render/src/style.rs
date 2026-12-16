@@ -261,6 +261,7 @@ enum Sky {
         full: bool,
         row: f32,
         yaw: f32,
+        blend: f32,
     },
 }
 
@@ -287,6 +288,7 @@ impl Rig {
             full: h.full,
             row: h.row,
             yaw: h.yaw,
+            blend: h.blend,
         });
         let env = look.map(|l| l.environment).unwrap_or_default();
         if self.sky.as_ref() != Some(&key) {

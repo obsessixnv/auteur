@@ -73,11 +73,13 @@ pub struct Horizon {
     pub row: f32,
     /// Heading of the centre in degrees, from -Z toward +X.
     pub yaw: f32,
+    /// Width to overlap on each side of a full panorama's join, in degrees.
+    pub blend: f32,
 }
 
 impl Horizon {
     pub(crate) fn load(dir: &Path, value: &str) -> Result<Self> {
-        let usage = "expected world.horizon file.png 180|360 eye_row yaw_degrees";
+        let usage = "expected world.horizon file.png 180|360 eye_row yaw_degrees [blend degrees]";
         let mut words = value.split_whitespace();
         let file = words.next().filter(|s| s.ends_with(".png")).ok_or(usage)?;
         let full = match words.next() {
@@ -95,6 +97,15 @@ impl Horizon {
             .and_then(|v| v.parse().ok())
             .filter(|v| (-360.0..=360.0).contains(v))
             .ok_or("yaw_degrees must be in -360..360")?;
+        let blend = match words.next() {
+            None => 0.,
+            Some("blend") if full => words
+                .next()
+                .and_then(|v| v.parse::<f32>().ok())
+                .filter(|v| *v > 0. && *v <= 30.)
+                .ok_or("panorama blend must be positive and at most 30 degrees")?,
+            _ => return Err(usage.into()),
+        };
         if words.next().is_some() {
             return Err(usage.into());
         }
@@ -108,12 +119,18 @@ impl Horizon {
             full,
             row,
             yaw,
+            blend,
         })
     }
 
     pub(crate) fn record(&self) -> String {
         let arc = if self.full { 360 } else { 180 };
-        format!("{} {arc} {} {}", self.file, self.row, self.yaw)
+        let base = format!("{} {arc} {} {}", self.file, self.row, self.yaw);
+        if self.blend > 0. {
+            format!("{base} blend {}", self.blend)
+        } else {
+            base
+        }
     }
 }
 

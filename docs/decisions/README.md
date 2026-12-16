@@ -172,3 +172,5 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0165](0165-look.md) | Record relative mouse motion, a second stick and additional controller buttons as named player actions. |
 | [0166](0166-campaign-models.md) | Reuse a validated model across worlds during one campaign load. |
 | [0167](0167-whole-recordings.md) | Compare a full playthrough with its standalone game and optional original state log. |
+| [0168](0168-emissive-maps.md) | Prepare a masked emission image once for each pair of colour and finish maps in a batch. |
+| [0169](0169-panorama-overlap.md) | Blend the rear join of a full sky across an optional angular band. |

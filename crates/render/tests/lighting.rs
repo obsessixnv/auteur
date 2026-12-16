@@ -80,6 +80,7 @@ world.complete",
         full: true,
         row: 0.5,
         yaw: 0.,
+        blend: 0.,
         texture: store::model::Texture {
             width: 8,
             height: 4,

@@ -368,6 +368,13 @@ fn a_panorama_needs_a_local_still_png_and_bounded_projection() {
     let flag = Flag::new("projection");
     let load =
         |spec: &str| store::parse_in(&flag.dir, &format!("world.horizon {spec}\n{WORLD}"), "");
+    let sharp = load("art/flag.png 360 0 360").unwrap();
+    let soft = load("art/flag.png 360 0 360 blend 7.5").unwrap();
+    assert_eq!(sharp.lighting.horizon.as_ref().unwrap().blend, 0.);
+    assert_eq!(soft.lighting.horizon.as_ref().unwrap().blend, 7.5);
+    let diff = store::changes(&sharp, &soft);
+    assert_eq!(diff.len(), 1);
+    assert_eq!(diff[0].key, "world.horizon");
     assert!(
         load("art/flag.png 360 0 360")
             .unwrap()
@@ -388,6 +395,13 @@ fn a_panorama_needs_a_local_still_png_and_bounded_projection() {
         "art/flag.png 360 .5 -361",
         "art/flag.png 360 .5",
         "art/flag.png 360 .5 0 extra",
+        "art/flag.png 180 .5 0 blend 4",
+        "art/flag.png 360 .5 0 blend 1 4",
+        "art/flag.png 360 .5 0 blend",
+        "art/flag.png 360 .5 0 blend 0",
+        "art/flag.png 360 .5 0 blend -2",
+        "art/flag.png 360 .5 0 blend NaN",
+        "art/flag.png 360 .5 0 blend 30.1",
         "art/flag.png 180 .5 0\nworld.horizon art/flag.png 360 .5 0",
     ] {
         assert!(load(spec).is_err(), "{spec}");

@@ -186,9 +186,23 @@ struct PaintKey {
     flow: Option<[u32; 2]>,
 }
 
-fn emission_map(world: &mut World, surface: &Surface, maps: &Maps, masked: bool) -> Handle<Image> {
+// The upload table already distinguishes the pixels, dimensions and mip
+// policy of each source. Tint and emission strength belong to the paint.
+type EmissiveMaps = BTreeMap<(AssetId<Image>, AssetId<Image>), Handle<Image>>;
+
+fn emission_map(
+    world: &mut World,
+    surface: &Surface,
+    maps: &Maps,
+    masked: bool,
+    shared: &mut EmissiveMaps,
+) -> Handle<Image> {
     if !masked {
         return maps.colour.clone();
+    }
+    let key = (maps.colour.id(), maps.roughness.id());
+    if let Some(image) = shared.get(&key) {
+        return image.clone();
     }
     let mut pixels = surface.colour.rgba.to_vec();
     for (p, mask) in pixels
@@ -199,14 +213,16 @@ fn emission_map(world: &mut World, surface: &Surface, maps: &Maps, masked: bool)
             *c = ((u16::from(*c) * u16::from(mask[0]) + 127) / 255) as u8;
         }
     }
-    Maps::load(
+    let image = Maps::load(
         world,
         surface,
         Some(pixels),
         Some(maps),
         &mut Uploads::new(),
     )
-    .colour
+    .colour;
+    shared.insert(key, image.clone());
+    image
 }
 
 /// Reconstruct the UV translation from the absolute local tick, including
@@ -239,6 +255,7 @@ pub(super) struct Batch {
     meshes: BTreeMap<Geometry, Handle<Mesh>>,
     maps: BTreeMap<u64, Maps>,
     uploads: Uploads,
+    emissive: EmissiveMaps,
     finishes: BTreeMap<PaintKey, Handle<StandardMaterial>>,
 }
 
@@ -291,7 +308,13 @@ impl Batch {
                     });
                     maps.apply(&mut paint, surface, physical);
                     if physical && f.emission.is_some() {
-                        paint.emissive_texture = Some(emission_map(world, surface, maps, f.masked));
+                        paint.emissive_texture = Some(emission_map(
+                            world,
+                            surface,
+                            maps,
+                            f.masked,
+                            &mut self.emissive,
+                        ));
                     }
                 }
                 paint.unlit = f.unlit;
@@ -411,6 +434,87 @@ mod tests {
         assert_ne!(a.colour, c.colour);
         assert_eq!(a.roughness, c.roughness);
         assert_eq!(uploads.len(), 4);
+    }
+
+    #[test]
+    fn masked_emitters_reuse_the_same_pair_of_images_within_one_batch() {
+        let mut world = World::new();
+        world.insert_resource(style::RenderMode::Pbr(Default::default()));
+        world.init_resource::<Assets<Mesh>>();
+        world.init_resource::<Assets<StandardMaterial>>();
+        world.init_resource::<Assets<Image>>();
+        let mut batch = Batch::default();
+        let mut model = swatch(1);
+        let source = model.material.as_mut().unwrap();
+        source.colour.rgba = [20, 40, 60, 255, 80, 100, 120, 255].into();
+        source.roughness.rgba = [0, 0, 0, 255, 128, 255, 0, 255].into();
+
+        let show = |world: &mut World, batch: &mut Batch, model: &Model, strength, masked| {
+            let mut appearance = store::lighting::Appearance::default();
+            appearance.finish.emission = Some([strength, 2., 1.]);
+            appearance.finish.masked = masked;
+            let body = Drawn {
+                shape: Shape::Ball(1.),
+                colour: [1.; 3],
+                roughness: 1.,
+                model: Some(model.revision),
+                deferred: false,
+                appearance,
+            };
+            let id = batch.spawn(world, body, Some(model), Transform::default());
+            let handle = world.get::<MeshMaterial3d<StandardMaterial>>(id).unwrap();
+            let paint = world
+                .resource::<Assets<StandardMaterial>>()
+                .get(handle)
+                .unwrap();
+            assert_eq!(paint.emissive, LinearRgba::rgb(strength, 2., 1.));
+            assert_eq!(paint.emissive_texture == paint.base_color_texture, !masked);
+            paint.emissive_texture.clone().unwrap()
+        };
+        let first = show(&mut world, &mut batch, &model, 3., true);
+        let image = world.resource::<Assets<Image>>().get(&first).unwrap();
+        assert_eq!(image.texture_descriptor.mip_level_count, 2);
+        assert_eq!(
+            &image.data.as_ref().unwrap()[..8],
+            &[0, 0, 0, 255, 40, 50, 60, 255]
+        );
+
+        // Distinct meshes, material tints and light strengths can use the
+        // same two uploaded sources, even with separate CPU allocations.
+        let mut other = model.clone();
+        other.revision = 2;
+        let surface = other.material.as_mut().unwrap();
+        surface.tint = [0.25; 3];
+        surface.colour.rgba = surface.colour.rgba.to_vec().into();
+        surface.roughness.rgba = surface.roughness.rgba.to_vec().into();
+        assert_eq!(show(&mut world, &mut batch, &other, 7., true), first);
+        show(&mut world, &mut batch, &other, 7., false);
+        assert_eq!(batch.emissive.len(), 1);
+
+        for variant in 0..3 {
+            let mut other = model.clone();
+            other.revision = 3 + variant;
+            let surface = other.material.as_mut().unwrap();
+            match variant {
+                0 => std::sync::Arc::make_mut(&mut surface.colour.rgba)[4] = 220,
+                1 => std::sync::Arc::make_mut(&mut surface.roughness.rgba)[0] = 255,
+                _ => surface.colour.base_level_only = true,
+            }
+            let changed = show(&mut world, &mut batch, &other, 3., true);
+            assert_ne!(changed, first);
+            let image = world.resource::<Assets<Image>>().get(&changed).unwrap();
+            let data = image.data.as_ref().unwrap();
+            match variant {
+                0 => assert_eq!(data[4], 110),
+                1 => assert_eq!(data[0], 20),
+                _ => assert_eq!(image.texture_descriptor.mip_level_count, 1),
+            }
+        }
+        assert_eq!(batch.emissive.len(), 4);
+        assert_ne!(
+            show(&mut world, &mut Batch::default(), &model, 3., true),
+            first
+        );
     }
 
     #[test]

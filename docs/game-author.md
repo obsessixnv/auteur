@@ -194,6 +194,8 @@ world.horizon models/dawn.png 180 .821 0
 
 Use `360` for an equirectangular image whose horizontal edges join. Use `180` for a half turn with the rear view mirrored. The next number places eye level as a fraction from the top, from 0 to 1. The last number turns the centre of the image in degrees, from −360 to 360. Zero faces −Z and 90 faces +X. Use the same angle per pixel horizontally and vertically. A complete sphere is twice as wide as it is high. A cropped strip fades into a solid colour above and below the picture.
 
+Look behind the starting camera. If the two ends of a full sky have slightly different cloud cover, try `world.horizon models/dawn.png 360 .668 0 blend 8`. The renderer [overlaps the edges](decisions/0169-panorama-overlap.md) by eight degrees on each side. Use a width greater than zero and at most 30 degrees. Omit the option for a seamless source or a half turn.
+
 Choose `world.sun` separately to line up the shadows with the light in the image. `world.skylight` changes how strongly the sky lights objects. The horizon has no depth or collider. Use geometry for nearby ground and water. The fixed `judge` renderer keeps its original sky. See [the projection and lighting checks](decisions/0151-panorama.md).
 
 

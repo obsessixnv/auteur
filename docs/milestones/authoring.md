@@ -4,6 +4,10 @@ Follow the [engine plan](../plan.md). This log records evidence and unfinished w
 
 ## Handover · 16 December
 
+- [Sky overlap](../decisions/0169-panorama-overlap.md) removes a vertical cloud edge in the rear view. In a portrait test the strongest seam dropped from 634 to 40 summed RGB levels. Ordinary panoramas retained identical pixels.
+
+- [Masked emission](../decisions/0168-emissive-maps.md) now shares the prepared image when the same colour and finish appear in a batch. The Vesper Keep test prepared 339.2 MiB of image data across six districts, down from 934.8 MiB. All 350 distinct images matched their original pixels.
+
 - [Full window recordings](../decisions/0167-whole-recordings.md) can be checked against a trusted game with `verify-journey`. The two paths through Vesper Keep lasted 59,820 and 60,625 ticks. Both matched the original player and the relocated package on all 120,447 states, events, cues and scores. The first parallel verification also exposed a load limit. During a film export, several compiles and four simultaneous campaign replays one process exceeded the 250 ms rule deadline on entry to the summit at tick 52,437. The original standalone run and a second verification with the temporary copies on tmpfs both passed with the same deadline. Use sequential verification on a busy machine.
 
 - [Campaign imports](../decisions/0166-campaign-models.md) reduced median time to the first player command from 15.94 to 8.03 seconds on six districts in Vesper Keep. Three alternating pairs matched all 143 states each. The same geometry appeared in 36 of 36 matching pictures across five district entries. The stopwatch here excludes the cost of opening a window and drawing its first frame.
