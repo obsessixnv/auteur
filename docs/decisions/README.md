@@ -156,3 +156,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0149](0149-instrumented-player.md) | Drive one running game from selected values and dynamic poses, then check every reading against a replay. |
 | [0150](0150-rigid-parts.md) | Declare an exact number of connected pieces in one rigid glTF primitive. |
 | [0151](0151-panorama.md) | Project a distant landscape into the sky and filter the same image for ambient light and reflections. |
+| [0152](0152-offscreen-lifetime.md) | Preserve the first Linux graphics instance while concurrent offscreen views draw and exit. |

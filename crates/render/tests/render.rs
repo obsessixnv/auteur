@@ -112,6 +112,49 @@ fn a_picture_shows_the_bodies_where_they_are() {
 }
 
 #[test]
+#[cfg(target_os = "linux")]
+fn simultaneous_offscreen_views_draw_and_exit_independently() {
+    use std::{sync::mpsc, thread};
+    let draw = |send: mpsc::Sender<()>, receive: mpsc::Receiver<()>, height: f32| {
+        let Some(mut view) = Renderer::new(Size {
+            width: 193,
+            height: 109,
+        })
+        .unwrap() else {
+            println!("SKIPPED: no graphics adapter for concurrent views");
+            return None;
+        };
+        // Both views must be alive before the first frame compiles pipelines.
+        // A dropped channel releases the other worker if a probe fails.
+        send.send(()).unwrap();
+        receive.recv().unwrap();
+        let scene = scene();
+        let mut bodies = Kernel::new(&scene).bodies();
+        let mut shot = |poses: &[kernel::BodyState]| {
+            view.frame(&scene, poses, &VIEW, &[], &Colours::new())
+                .unwrap()
+                .rgba
+        };
+        let before = shot(&bodies);
+        bodies[2].position[1] += height;
+        let after = shot(&bodies);
+        Some((before, after))
+    };
+    let (a, ready_a) = mpsc::channel();
+    let (b, ready_b) = mpsc::channel();
+    let first = thread::spawn(move || draw(a, ready_b, 0.));
+    let second = thread::spawn(move || draw(b, ready_a, 1.));
+    match (first.join().unwrap(), second.join().unwrap()) {
+        (None, None) => (),
+        (Some((a, b)), Some((c, d))) => {
+            assert!(a == c && a == b, "a view changed its neighbour's pixels");
+            assert!(c != d, "the second view did not move its ball");
+        }
+        _ => panic!("only one renderer found the graphics adapter"),
+    }
+}
+
+#[test]
 fn the_same_world_gives_the_same_pictures_twice() {
     let scene = scene();
     let film = || -> Option<Vec<Vec<u8>>> {

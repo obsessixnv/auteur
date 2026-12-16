@@ -4,6 +4,8 @@ Follow the [engine plan](../plan.md). This log records evidence and unfinished w
 
 ## Handover · 16 December
 
+- [Concurrent offscreen views](../decisions/0152-offscreen-lifetime.md) retain one graphics instance on Linux. A repeated renderer crash during thread exit did not recur across ten parallel runs. Devices and their validation scopes remain separate.
+
 - [Panoramas](../decisions/0151-panorama.md) supply a moving camera and its environment lighting from one local PNG. Verified a rotated sky, an illuminated sphere, repeated cuts, packaged paths, asset usage and pinned pixels. Check the first view and cut cost when introducing a large new landscape.
 
 - [Rigid assemblies](../decisions/0150-rigid-parts.md) support an exact `parts` count in a model recipe. The first rescue truck body and bed used 343 pieces in one model. Four rendered views matched the simpler model’s simulation. Wheel motion and the game still need a separate check on the road.
