@@ -26,6 +26,28 @@ fn delta(a: Point, b: Point) -> Point {
     std::array::from_fn(|i| round(a[i] - b[i]))
 }
 
+// Rotate the fitted centres about the pelvis. Body orientations carry this
+// same yaw, so both local anchors and the skin's bind data stay in rig space.
+fn facing(value: &str, line: usize) -> Result<[f32; 4]> {
+    let bad = || format!("line {line}: a fitted pelvis needs an upright yaw quaternion 0 y 0 w");
+    let mut parts = value.split_whitespace();
+    let mut q = [0f32; 4];
+    for v in &mut q {
+        *v = parts.next().ok_or_else(bad)?.parse().map_err(|_| bad())?;
+    }
+    if parts.next().is_some() || !q.iter().all(|v| v.is_finite()) || q[0] != 0. || q[2] != 0. {
+        return Err(bad().into());
+    }
+    // The usual kernel rotation reader also checks unit length.
+    Ok(q)
+}
+
+fn turn([x, y, z]: Point, [_, q, _, w]: [f32; 4]) -> Point {
+    let cos = 1. - 2. * q * q;
+    let sin = 2. * w * q;
+    [cos * x + sin * z, y, cos * z - sin * x]
+}
+
 struct Body {
     centre: Point,
     shape: String,
@@ -122,6 +144,13 @@ impl Fitted {
                 .copied()
                 .map(|(s, line)| vec3(s, line))
                 .transpose()?;
+            let yaw = owners
+                .get(&ids[2])
+                .and_then(|f| f.get("rotation"))
+                .copied()
+                .map(|(s, line)| facing(s, line))
+                .transpose()?
+                .filter(|q| *q != [0., 0., 0., 1.]);
             for (i, &id) in ids.iter().enumerate() {
                 let b = owners
                     .get(&id)
@@ -142,8 +171,28 @@ impl Fitted {
                     )
                     .into());
                 }
+                if i != 2 && b.contains_key("rotation") {
+                    let (value, line) = b["rotation"];
+                    // A redundant identity used to be legal in upright rigs.
+                    if yaw.is_some() || facing(value, line)? != [0., 0., 0., 1.] {
+                        return Err(format!(
+                            "{field} supplies {id}.rotation, turn the figure with {}.rotation",
+                            ids[2]
+                        )
+                        .into());
+                    }
+                }
+                if let Some(q) = yaw
+                    && i != 2
+                {
+                    row.insert("rotation", (nums(&q), n));
+                }
                 if i != 2 || base.is_none() {
-                    let pos = if let Some(root) = base {
+                    let pos = if let Some(q) = yaw {
+                        let root = base.unwrap_or(rest[2]);
+                        let offset = turn(std::array::from_fn(|j| rest[i][j] - rest[2][j]), q);
+                        std::array::from_fn(|j| round(root[j] + offset[j]))
+                    } else if let Some(root) = base {
                         std::array::from_fn(|j| round(root[j] + (rest[i][j] - rest[2][j])))
                     } else {
                         rest[i]
@@ -221,6 +270,7 @@ pub(crate) fn authored(world: &World, records: &mut Vec<(String, String)>) {
     let mut parts = BTreeSet::new();
     let mut links = BTreeSet::new();
     let mut origins = BTreeSet::new();
+    let mut pelves = BTreeSet::new();
     for (&chest, rig) in &world.rigs {
         if rig.mesh.file == "hiker" {
             continue;
@@ -229,6 +279,7 @@ pub(crate) fn authored(world: &World, records: &mut Vec<(String, String)>) {
             continue;
         };
         parts.extend(skin.parts);
+        pelves.insert(skin.parts[2]);
         if skin.placed {
             origins.insert(skin.parts[2]);
         }
@@ -263,6 +314,9 @@ pub(crate) fn authored(world: &World, records: &mut Vec<(String, String)>) {
                 *value = "bone".to_string()
             }
             if part == "position" && !origins.contains(&id) {
+                return false;
+            }
+            if part == "rotation" && !pelves.contains(&id) {
                 return false;
             }
         }

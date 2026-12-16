@@ -56,6 +56,7 @@ pub(crate) fn bindings(
     for (chest, value, n) in lines {
         let field = format!("line {n}: {chest}.skin");
         let (source, parts) = parts(chest, value, &field)?;
+        let mut facing = None;
         for id in parts {
             if models.contains_key(&id) {
                 return Err(format!("{field} conflicts with {id}.model").into());
@@ -67,9 +68,9 @@ pub(crate) fn bindings(
             else {
                 return Err(format!("{field} needs dynamic body {id}").into());
             };
-            if source != "hiker" && b.rotation != [0., 0., 0., 1.] {
+            if source != "hiker" && *facing.get_or_insert(b.rotation) != b.rotation {
                 return Err(
-                    format!("{field} uses an upright rest pose, remove {id}.rotation").into(),
+                    format!("{field} needs the same starting rotation on the whole rig").into(),
                 );
             }
         }

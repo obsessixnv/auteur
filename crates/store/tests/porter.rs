@@ -83,6 +83,88 @@ fn close(a: [f32; 3], b: [f32; 3]) {
 }
 
 #[test]
+fn pelvis_yaw_turns_a_fitted_skeleton_about_its_root() {
+    let dir = asset_fixture("heading");
+    for (i, (y, w)) in [(1., 0.), (0.6, 0.8), (-0.8, 0.6), (-1., 0.)]
+        .into_iter()
+        .enumerate()
+    {
+        scale(&dir, 0.87 + i as f32 * 0.08);
+        let positioned = if i % 2 == 0 {
+            SOURCE.to_owned()
+        } else {
+            format!("12.position 4 1.23 -7\n{SOURCE}")
+        };
+        let rest = parse_in(&dir, &positioned, "").unwrap();
+        let source = format!("12.rotation 0 {y} 0 {w}\n{positioned}");
+        let turned = parse_in(&dir, &source, "").unwrap();
+        round_trip(&dir, &turned);
+        assert_eq!(to_text(&turned).matches(".rotation ").count(), 1);
+        assert_eq!(turned.skins, rest.skins);
+        assert_eq!(turned.scene.joints, rest.scene.joints);
+        let root = rest
+            .scene
+            .bodies
+            .iter()
+            .find(|b| b.id == 12)
+            .unwrap()
+            .position;
+        let (cos, sin) = (w * w - y * y, 2. * w * y);
+        for (now, before) in turned.scene.bodies.iter().zip(&rest.scene.bodies) {
+            if !turned.skins[&10].parts.contains(&now.id) {
+                assert_eq!(now, before);
+                continue;
+            }
+            assert_eq!(now.rotation, [0., y, 0., w]);
+            let [x, h, z] = before.position;
+            let (dx, dz) = (x - root[0], z - root[2]);
+            close(
+                now.position,
+                [
+                    root[0] + cos * dx + sin * dz,
+                    h,
+                    root[2] + cos * dz - sin * dx,
+                ],
+            );
+        }
+        let mut a = Kernel::new(&turned.scene);
+        let mut b = Kernel::new(&parse_in(&dir, &to_text(&turned), "").unwrap().scene);
+        for _ in 0..30 {
+            a.step(Default::default());
+            b.step(Default::default());
+            assert_eq!(a.state_hash(), b.state_hash());
+        }
+    }
+}
+
+#[test]
+fn only_the_pelvis_may_author_a_whole_figure_yaw() {
+    let dir = Path::new(DIR);
+    for extra in [
+        "12.rotation 1 0 0 0",
+        "12.rotation 0 0 1 0",
+        "12.rotation 0 2 0 0",
+        "12.rotation 0 NaN 0 1",
+        "12.rotation 0 1 0",
+        "12.rotation 0 1 0 0 at 1 2 3",
+        "20.rotation 0 1 0 0",
+        "12.rotation 0 1 0 0\n11.rotation 0 0 0 1",
+    ] {
+        assert!(
+            parse_in(dir, &format!("{extra}\n{SOURCE}"), "").is_err(),
+            "{extra}"
+        );
+    }
+    let explicit = parse_in(
+        dir,
+        &format!("12.rotation 0 0 0 1\n10.rotation 0 0 0 1\n{SOURCE}"),
+        "",
+    )
+    .unwrap();
+    assert_eq!(explicit.scene, parse_in(dir, SOURCE, "").unwrap().scene);
+}
+
+#[test]
 fn twenty_sizes_and_placements_reach_every_shape_and_joint() {
     let dir = asset_fixture("sized");
     let base = load(Path::new("../../scenes/body/helm/game.world")).unwrap();

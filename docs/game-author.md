@@ -550,10 +550,13 @@ one of the thirteen bodies.
 ```
 
 All thirteen shapes must say `bone`. Leave out the twelve pairs of
-joint anchors, all rotations and all body positions. To place the
-figure elsewhere write only the pelvis position, for example
+joint anchors. Only the pelvis accepts a starting position and
+heading. To place the figure elsewhere, use a line such as
 `12.position 4 0.985 -1`. Its height is measured to the centre of
 the hips. Omitting that line lets the model set its own height.
+Use `12.rotation 0 1 0 0` to face the opposite way. A unit yaw
+quaternion `0 y 0 w` turns the whole figure around the hips.
+Match any world-space controller targets to the new heading.
 A change to the skeleton can change the physics on reload.
 Fixed shapes, positions, anchors and skins still apply.
 
