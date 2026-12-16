@@ -88,9 +88,9 @@ def usage(index, key):
             if source.startswith("asset:") and source not in keys:
                 keys.add(source)
                 queue.append(source)
-            if source.startswith(("body:","sound:","level:")):
+            if source.startswith(("body:","sound:","level:","mount:")):
                 users.add(source)
-                if source.startswith(("body:","level:")):
+                if source.startswith(("body:","level:","mount:")):
                     levels.add(source.split(":")[1])
                 else:
                     levels.update(d["stage"] for d in index.nodes[source] if "stage" in d)

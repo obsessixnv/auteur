@@ -212,6 +212,9 @@ pub(crate) fn records(world: &World) -> Vec<(String, String)> {
             put(b.id, "roughness", value.to_string());
         }
     }
+    for (&id, mount) in &world.lighting.mounts {
+        mount.records(id, &mut put);
+    }
     for j in &scene.joints {
         // The approved intent is the only authored copy of this joint.
         if world.intents.iter().any(|i| i.drive == Some(j.id)) {
@@ -562,9 +565,33 @@ pub fn parse_in(dir: &std::path::Path, text: &str, director: &str) -> Result<Wor
     let fitted_skins = crate::skin::fit::Fitted::read(dir, &owners)?;
     let mut skins = Vec::new();
     let mut models = crate::model::Models::new();
-    let mut loaded = BTreeMap::<(&str, bool), std::sync::Arc<crate::model::Model>>::new();
+    let mut loaded = BTreeMap::<(String, bool), std::sync::Arc<crate::model::Model>>::new();
+    let mut model_for =
+        |id: u64, file: &str, n: usize, fit: bool| -> Result<std::sync::Arc<crate::model::Model>> {
+            let key = (file.to_string(), fit);
+            if let std::collections::btree_map::Entry::Vacant(slot) = loaded.entry(key.clone()) {
+                let mut model = crate::model::load(dir, file)
+                    .map_err(|e| format!("line {n}: {id}.model {file}: {e}"))?;
+                if fit {
+                    model
+                        .fit_box()
+                        .map_err(|e| format!("line {n}: {id}.model {file}: {e}"))?;
+                }
+                slot.insert(model.into());
+            }
+            Ok(loaded[&key].clone())
+        };
     for (id, mut fields) in owners {
         fitted_skins.expand(id, &mut fields)?;
+        if let Some(parent) = fields.remove("mount") {
+            let (file, n) = fields
+                .remove("model")
+                .ok_or_else(|| format!("line {}: {id}.mount needs {id}.model", parent.1))?;
+            let model = model_for(id, file, n, false)?;
+            let mount = crate::mount::Mount::parse(id, parent, fields, model, &scene.values)?;
+            lighting.mounts.insert(id, mount.into());
+            continue;
+        }
         if let Some((fov, n)) = fields.remove("view") {
             let mut point = |name: &str| match fields.remove(name) {
                 Some((value, n)) => vec3(value, n),
@@ -624,18 +651,7 @@ pub fn parse_in(dir: &std::path::Path, text: &str, director: &str) -> Result<Wor
             }
             let fit = shape == "fit";
             if let Some((file, n)) = fields.remove("model") {
-                let key = (file, fit);
-                if let std::collections::btree_map::Entry::Vacant(slot) = loaded.entry(key) {
-                    let mut model = crate::model::load(dir, file)
-                        .map_err(|e| format!("line {n}: {id}.model {file}: {e}"))?;
-                    if fit {
-                        model
-                            .fit_box()
-                            .map_err(|e| format!("line {n}: {id}.model {file}: {e}"))?;
-                    }
-                    slot.insert(model.into());
-                }
-                models.insert(id, loaded[&key].clone());
+                models.insert(id, model_for(id, file, n, fit)?);
             }
             let fitted;
             let shape = if fit {
@@ -689,7 +705,7 @@ pub fn parse_in(dir: &std::path::Path, text: &str, director: &str) -> Result<Wor
             (line, "a joint")
         } else {
             return Err(format!(
-                "line {first_line}: {id} has no `{id}.body`, `{id}.joint`, `{id}.view` or `{id}.label`"
+                "line {first_line}: {id} has no `{id}.body`, `{id}.joint`, `{id}.view` or `{id}.label` and no `{id}.mount`"
             )
             .into());
         };
@@ -704,11 +720,19 @@ pub fn parse_in(dir: &std::path::Path, text: &str, director: &str) -> Result<Wor
     }
     crate::drive::install(&mut scene, &intents)?;
     scene.validate()?;
+    for (id, mount) in &lighting.mounts {
+        if !scene.bodies.iter().any(|b| b.id == mount.parent) {
+            return Err(
+                format!("{id}.mount needs a physical body, missing {}", mount.parent).into(),
+            );
+        }
+    }
 
     // An ID belongs to one thing. The kernel has checked bodies, joints and
     // views among themselves.
     let mut others: Vec<u64> = (intents.iter().map(|i| i.id))
         .chain(labels.iter().map(|l| l.id))
+        .chain(lighting.mounts.keys().copied())
         .collect();
     others.sort_unstable();
     let taken = |id: u64| {
@@ -743,6 +767,7 @@ pub fn parse_in(dir: &std::path::Path, text: &str, director: &str) -> Result<Wor
             || intents.iter().any(|i| i.id == id)
             || scene.views.iter().any(|v| v.id == id)
             || labels.iter().any(|l| l.id == id)
+            || lighting.mounts.contains_key(&id)
     };
     for (f, n) in fixed.iter().zip(fixed_lines) {
         if used(f.id) || fixed.iter().filter(|g| g.id == f.id).count() > 1 {
@@ -777,6 +802,7 @@ pub fn parse_in(dir: &std::path::Path, text: &str, director: &str) -> Result<Wor
                     Ok(id) if intents.iter().any(|i| i.id == id) => &INTENT_VALUES,
                     Ok(id) if scene.views.iter().any(|v| v.id == id) => &VIEW_VALUES,
                     Ok(id) if labels.iter().any(|l| l.id == id) => &LABEL_VALUES,
+                    Ok(id) if lighting.mounts.contains_key(&id) => crate::mount::FIELDS,
                     _ => &[],
                 };
                 (field.is_empty() && !fields.is_empty() && !key.ends_with('.'))

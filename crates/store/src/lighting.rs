@@ -39,6 +39,7 @@ pub struct Appearance {
 pub struct Lighting {
     pub environment: Environment,
     pub horizon: Option<Horizon>,
+    pub mounts: BTreeMap<u64, std::sync::Arc<crate::mount::Mount>>,
     pub bodies: BTreeMap<u64, Appearance>,
 }
 
@@ -210,6 +211,20 @@ impl Lighting {
         fields: &mut Fields,
         surface: Option<&crate::model::Surface>,
     ) -> Result<()> {
+        let a = Appearance::parse(id, fields, surface)?;
+        if a != Appearance::default() {
+            self.bodies.insert(id, a);
+        }
+        Ok(())
+    }
+}
+
+impl Appearance {
+    pub(crate) fn parse(
+        id: u64,
+        fields: &mut Fields,
+        surface: Option<&crate::model::Surface>,
+    ) -> Result<Self> {
         let mut a = Appearance::default();
         if let Some((v, n)) = fields.remove("light") {
             a.light = Some(read(v, n, "light", [RGB, RGB, RGB, POWER, (0.01, 1000.)])?);
@@ -247,14 +262,8 @@ impl Lighting {
         if f.unlit && f.emission.is_some() {
             return Err(format!("{id}.unlit excludes emission").into());
         }
-        if a != Appearance::default() {
-            self.bodies.insert(id, a);
-        }
-        Ok(())
+        Ok(a)
     }
-}
-
-impl Appearance {
     pub(crate) fn records(&self, id: u64, put: &mut impl FnMut(u64, &str, String)) {
         let f = &self.finish;
         if let Some(v) = self.light {

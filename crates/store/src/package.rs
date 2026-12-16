@@ -125,6 +125,7 @@ pub fn load_with_files(path: &Path) -> Result<(crate::World, Vec<PathBuf>)> {
         .values()
         .map(|s| &s.file)
         .chain(world.lighting.horizon.iter().map(|h| &h.file))
+        .chain(world.lighting.mounts.values().map(|m| &m.model.file))
         .chain(world.models.values().map(|m| &m.file))
         .chain(world.rigs.values().map(|r| &r.mesh.file));
     for name in sources {

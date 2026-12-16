@@ -151,6 +151,8 @@ mod dialogue;
 mod effects;
 mod film;
 mod letters;
+mod mount;
+pub use mount::mount_pose;
 mod play;
 mod skin;
 mod style;
@@ -286,6 +288,7 @@ pub(crate) struct Stage {
     ink: Handle<StandardMaterial>,
     controls: controls::Layer,
     skins: skin::Layer,
+    mounts: mount::Layer,
     detail: detail::Layer,
     effects: effects::Layer,
 }
@@ -639,6 +642,7 @@ impl Stage {
             ink,
             controls: controls::Layer::new(world, target),
             skins: skin::Layer::default(),
+            mounts: mount::Layer::default(),
             detail: detail::Layer::default(),
             effects: effects::Layer::default(),
         }
@@ -744,6 +748,7 @@ impl Stage {
         }
         surfaces::animate(world, &self.drawn, looks.tick.unwrap_or_default());
         self.detail.apply(world, self.camera);
+        self.place_mounts(world, scene, bodies, &looks, &mut batch);
     }
 
     /// Place screen text and turn world labels to face the view.

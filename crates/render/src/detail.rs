@@ -18,7 +18,10 @@ impl Renderer {
     /// Geometry of models that opted into a second level, for the last
     /// placement. A visibility test still needs the actual picture.
     pub fn model_levels(&self) -> Vec<ModelLevel> {
-        self.stage.detail.usage(self.app.world())
+        let mut usage = self.stage.detail.usage(self.app.world());
+        usage.extend(self.stage.mounts.detail.usage(self.app.world()));
+        usage.sort_by_key(|row| row.body);
+        usage
     }
 }
 

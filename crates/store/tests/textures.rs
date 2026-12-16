@@ -212,6 +212,69 @@ fn refused_sync(store: &mut store::Store, kernel: &mut Kernel, reasons: &[&str])
 }
 
 #[test]
+fn mounted_meshes_share_art_without_adding_a_body_or_collider() {
+    let flag = Flag::new("mounted");
+    let base = "1.body dynamic\n1.shape box 1 1 2\nvalue.spin 0\nvalue.lift .1\nvalue.visible 1\nworld.complete\n";
+    let src = format!(
+        "3.mount 1
+3.position -.4 -.1 .5
+3.slide y lift
+3.rotate -y lift x spin
+3.model art/flag.gltf
+3.emission 1 2 3
+3.show visible
+2.model art/flag.gltf
+2.mount 1
+{base}"
+    );
+    fs::write(flag.file(), &src).unwrap();
+    let (a, paths) = store::package::load_with_files(&flag.file()).unwrap();
+    assert!(paths.contains(&PathBuf::from("art/flag.png")));
+    assert_eq!(a.scene, store::parse(base).unwrap().scene);
+    assert!(a.models.is_empty());
+    let m = &a.lighting.mounts;
+    assert!(Arc::ptr_eq(&m[&2].model, &m[&3].model));
+    assert_eq!(m[&3].rotate[0].axis, [0., -1., 0.]);
+    assert_eq!(
+        store::parse_in(&flag.dir, &store::to_text(&a), "").unwrap(),
+        a
+    );
+    for (field, replacement) in [
+        ("3.mount 1", "3.mount 2"),
+        ("3.mount 1", "3.mount 99"),
+        ("y lift", "w lift"),
+        ("y lift", "y missing"),
+        ("x spin", "x"),
+        ("x spin", "x spin y spin z spin"),
+        ("3.show visible", "3.show gone"),
+        ("3.emission 1 2 3", "3.emission 1 2 3 mask"),
+        ("3.model art/flag.gltf", ""),
+        ("2.mount 1", "2.mount 1\n2.shape box 1 2 3"),
+    ] {
+        assert!(
+            store::parse_in(&flag.dir, &src.replace(field, replacement), "").is_err(),
+            "{replacement}"
+        );
+    }
+    let director = flag.dir.join("flag.director");
+    fs::write(&director, "76.fixed 3.model 3.slide 3.rotate\n").unwrap();
+    let mut store = store::Store::open(&flag.file()).unwrap();
+    let mut k = Kernel::new(&a.scene);
+    k.step(Input::default());
+    fs::write(flag.file(), src.replace("x spin", "-x spin")).unwrap();
+    refused_sync(&mut store, &mut k, &["3.rotate", "fixed by 76"]);
+    fs::write(flag.file(), src).unwrap();
+    let mut changed = COLOUR;
+    changed[0] -= 2;
+    fs::write(
+        flag.dir.join("art/flag.png"),
+        png(2, 2, ColorType::Rgb, &changed),
+    )
+    .unwrap();
+    refused_sync(&mut store, &mut k, &["3.model", "fixed by 76"]);
+}
+
+#[test]
 fn distant_art_is_packaged_fixed_and_independent_of_physics() {
     let flag = Flag::new("sky");
     let sky = flag.dir.join("art/dawn.png");

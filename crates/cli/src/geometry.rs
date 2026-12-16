@@ -10,7 +10,13 @@ const LIMIT: usize = 128 * 1024 * 1024;
 fn encode(world: &store::World, meshes: bool) -> Result<Vec<u8>> {
     let mut models = Vec::new();
     let mut refs = BTreeMap::new();
-    for model in world.models.values().filter(|_| meshes) {
+    let parts = &world.lighting.mounts;
+    for model in world
+        .models
+        .values()
+        .chain(parts.values().map(|m| &m.model))
+        .filter(|_| meshes)
+    {
         refs.entry((&model.file, model.revision))
             .or_insert_with(|| {
                 models.push(model);
@@ -18,12 +24,20 @@ fn encode(world: &store::World, meshes: bool) -> Result<Vec<u8>> {
             });
     }
     let bodies = &world.scene.bodies;
-    if bodies.len() > 100_000 {
+    let part_count = if meshes { parts.len() } else { 0 };
+    if bodies.len() + part_count > 100_000 {
         return Err("the 3D preview supports up to 100000 bodies".into());
     }
-    let mut out = b"AUT3D001".to_vec();
+    let mut out = if part_count > 0 {
+        b"AUT3D002".to_vec()
+    } else {
+        b"AUT3D001".to_vec()
+    };
     out.extend((bodies.len() as u32).to_le_bytes());
     out.extend((models.len() as u32).to_le_bytes());
+    if part_count > 0 {
+        out.extend((part_count as u32).to_le_bytes());
+    }
     for b in bodies {
         let model = world.models.get(&b.id);
         let mesh = model
@@ -55,6 +69,28 @@ fn encode(world: &store::World, meshes: bool) -> Result<Vec<u8>> {
             .chain(tint)
         {
             out.extend(v.to_le_bytes());
+        }
+    }
+    // Export the rest pose in the parent's frame. The editor can then
+    // move the whole assembly without modifying the source of each part.
+    for (id, mount) in parts.iter().take(part_count) {
+        let origin = kernel::BodyState {
+            id: mount.parent,
+            position: [0.; 3],
+            rotation: [0., 0., 0., 1.],
+            linear_velocity: [0.; 3],
+            angular_velocity: [0.; 3],
+        };
+        let pose = render::mount_pose(mount, &origin, &world.scene.values);
+        let (position, rotation) = pose.unwrap_or(([0.; 3], [0., 0., 0., 1.]));
+        let model = &mount.model;
+        out.extend(id.to_le_bytes());
+        out.extend(mount.parent.to_le_bytes());
+        out.extend(refs[&(&model.file, model.revision)].to_le_bytes());
+        out.extend(u32::from(pose.is_some()).to_le_bytes());
+        let tint = model.material.as_ref().map_or([1.; 3], |m| m.tint);
+        for value in position.into_iter().chain(rotation).chain(tint) {
+            out.extend(value.to_le_bytes());
         }
     }
     for model in models {

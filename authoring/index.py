@@ -143,7 +143,9 @@ class Index:
     def world(self, stage, path):
         file = path.relative_to(self.game.root).as_posix()
         level = "level:"+stage
-        for line, (field, first, *rest) in lines(path,world=True):
+        rows = list(lines(path,world=True))
+        mounts = {field.partition(".")[0] for _, (field, *_) in rows if field.endswith(".mount")}
+        for line, (field, first, *rest) in rows:
             key, _, attr = field.partition(".")
             if field == "world.horizon":
                 self.link(level, "horizon", asset_name(file,first), file, line)
@@ -155,7 +157,7 @@ class Index:
                 if key == "sound":
                     self.link(node, "uses", asset_name(file,first), file, line)
             elif key.isdigit():
-                if attr in ("body","joint","view"):
+                if attr in ("body","joint","view","mount"):
                     node = f"{attr}:{stage}:{key}"
                     self.define(node, file, line, kind=first)
                     self.link(f"{attr}:{key}", "instance", node, file, line)
@@ -163,9 +165,15 @@ class Index:
                     if attr == "joint":
                         for body in rest[:2]:
                             self.link(node, "joins", f"body:{stage}:{body}", file, line)
+                    if attr == "mount":
+                        self.link(node, "follows", f"body:{stage}:{first}", file, line)
+                elif key in mounts and attr in ("show","slide","rotate"):
+                    for value in ([first] if attr == "show" else rest[::2]):
+                        self.link(f"mount:{stage}:{key}",attr,"value:"+value,file,line)
                 elif attr in ("model","skin"):
                     target = asset_name(file,first) if attr=="model" or first.endswith(".gltf") else "skin:"+first
-                    self.link(f"body:{stage}:{key}", attr, target, file, line)
+                    owner = "mount" if key in mounts else "body"
+                    self.link(f"{owner}:{stage}:{key}", attr, target, file, line)
                     if attr == "skin":
                         for body in rest:
                             self.link(f"body:{stage}:{key}", "follows", f"body:{stage}:{body}", file, line)

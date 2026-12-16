@@ -4,6 +4,7 @@ import tempfile
 
 from . import physics
 from .evidence import frames, timeline_cues
+from .index import lines
 from .project import Project, copy_source, digest, inventory, require
 from .trace import fingerprint, recorded
 
@@ -17,7 +18,11 @@ def camera(text):
 
 
 def poses(row):
-    words=(row["bodies"]+" "+row["static_updates"]).split()
+    return _poses(row["bodies"]+" "+row["static_updates"])
+
+
+def _poses(text):
+    words=text.split()
     require(len(words)%8==0,"Incomplete spatial observation")
     return [[words[i],*map(float,words[i+1:i+8])] for i in range(0,len(words),8)]
 
@@ -64,8 +69,10 @@ def verified_samples(game,case,first,end,files,expected,cues,inputs=None):
         copy=Project(tmp/"game",engine=game.engine)
         require(inventory(copy.root)==files,"Source changed before spatial run")
         start=spec.get("stage")
+        mounted=any(field.endswith(".mount") for path in copy.worlds.values()
+                    for _,(field,*_) in lines(path,world=True))
         args=["--inputs",inputs if inputs is not None else copy.local(spec["inputs"]),"--from",str(first),"--ticks",str(end-first),
-              "--details","spatial","--hashes",tmp/"states","--trace",tmp/"frames"]
+              "--details","mounted" if mounted else "spatial","--hashes",tmp/"states","--trace",tmp/"frames"]
         if start:
             args.extend(["--levels",copy.local(start+".levels")])
         copy.run("run",args,start,timeout=300,capture_output=True,text=True)
@@ -82,6 +89,9 @@ def verified_samples(game,case,first,end,files,expected,cues,inputs=None):
                     camera=camera(row["view"]),
                     event=row["event"],sounds=[s["name"] for s in row["sounds"]],
                     controls=row["controls"].split()))
+                if mounted:
+                    require("mounts" in row,"Missing mounted poses in spatial observation")
+                    samples[-1]["mounts"]=_poses(row["mounts"])
         require(len(samples)==end-first+1,"Missing pictures in spatial replay")
     return samples
 
@@ -112,6 +122,20 @@ def moment(game,case,at,query="",limit=20):
     results.sort(key=lambda o:(o["id"]!=query,int(o["id"])))
     for body in results[:limit]:
         body["screen_center"]=screen_center(row["camera"],body["position"])
+    if "mounts" in row:
+        fields=dict((key,args[0]) for _,(key,*args) in lines(game.worlds[clip["stage"]],world=True)
+                    if key.endswith((".model",".mount")))
+        visible=[]
+        for key,*v in row["mounts"]:
+            model=fields[key+".model"]
+            if query.isdigit() and key!=query:
+                continue
+            if query not in key and query.casefold() not in ("mount "+model).casefold():
+                continue
+            visible.append(dict(id=key,parent=fields[key+".mount"],model=model,position=v[:3],
+                                quaternion=v[3:],screen_center=screen_center(row["camera"],v[:3])))
+        row["mounts"]=visible[:limit]
+        row["total_mounts"]=len(visible)
     require(inventory(game.root)==files and digest(game.engine)==clip["stamp"]["engine"],
             "Source or engine changed during inspection")
     return dict(case=case,stage=clip["stage"],stamp=clip["stamp"],total=len(results),bodies=results[:limit],

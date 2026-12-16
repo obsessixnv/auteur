@@ -2,6 +2,7 @@
 playback=(()=>{
   const {frames,at,case:take}=scene.replay, slider=$("seek");
   const lookup=new Map([...objects,...scene.preview.implicit].map(o=>[o.id,o]));
+  const mounts=new Map((scene.preview.mounts||[]).map(o=>[o.id,o]));
   const first=frames[0].picture,last=frames.at(-1).picture;
   let index=-1,following=true,request=0;
   const camera={},exceeded=new Set();
@@ -71,6 +72,14 @@ playback=(()=>{
     if(target<index)index=-1;
     while(index<target){
       const sample=frames[++index];
+      for(const o of mounts.values())o.shown=false;
+      for(const row of sample.mounts||[]){
+        const o=mounts.get(row[0]);
+        if(!o)continue;
+        o.shown=true;
+        o.position=row.slice(1,4);
+        o.quaternion=row.slice(4,8);
+      }
       for(const row of sample.updates){
         const o=lookup.get(row[0]);
         if(!o)continue;

@@ -789,6 +789,25 @@ rule("hud", w => {const warning = "BELL DROPPED";});
         self.assertEqual(inventory(self.game/".auteur/versions/broken/game"),before)
         self.assertEqual(take.read_text(),"5 2 +grip +axis=-80\n")
 
+    def test_mount_dependencies(self):
+        world = self.game/"pines.world"
+        world.write_text("""790.model models/courier.gltf
+790.mount 1
+790.rotate -y steer x roll
+790.slide y lift
+790.show awake
+value.awake 1
+value.lift .1
+value.steer 0
+value.roll 0
+""" + world.read_text())
+        links = json.loads(self.run_cli("dependencies","mount:pines:790"))["links"]
+        refs = {e["to"] for e in links if e["from"] == "mount:pines:790"}
+        self.assertEqual(refs, {"body:pines:1","asset:models/courier.gltf",
+                                 "value:steer","value:roll","value:lift","value:awake"})
+        report = json.loads(self.run_cli("assets","--query","courier.gltf"))
+        self.assertIn("mount:pines:790",report["assets"][0]["usage"]["users"])
+
     def test_panorama_dependencies(self):
         sky = self.game/"models/dawn.png"
         sky.write_bytes((self.game/"models/matte.png").read_bytes())
@@ -830,6 +849,45 @@ rule("hud", w => {const warning = "BELL DROPPED";});
         obj["images"][0]["uri"] = "../../outside.png"
         write_json(src,obj)
         self.assertTrue(any("Nonlocal" in e["error"] for e in audit(status=1)["issues"]))
+
+    def test_mounted_preview_and_replay(self):
+        manifest=self.game/"auteur.json"
+        data=read(manifest)
+        data["cases"]["win"]["ticks"]=10
+        write_json(manifest,data)
+        world=self.game/"pines.world"
+        world.write_text("""790.model models/courier.gltf
+790.mount 14
+790.slide y lift
+790.show awake
+790.position 0 0 1
+value.lift .25
+value.awake 1
+""" + world.read_text())
+        (self.game/"rules/example.ts").write_text("""
+        rule("example", w => {
+            if(w.tick===1) w.body(14)!.place(8,0,4);
+            if(w.tick===3) w.set("lift",1.25);
+            if(w.tick===4) w.set("awake",0);
+            if(w.tick===5) w.set("awake",1);
+        });""")
+        out=self.game.parent/"mounted.html"
+        self.run_cli("studio",out,"--case","win","--at","4","--radius","2")
+        data=json.loads(out.read_text().split('id="data">',1)[1].split('</script>',1)[0])
+        part,=data["preview"]["mounts"]
+        self.assertEqual(part["parent"],"14")
+        self.assertEqual(part["offset"],[0,.25,1])
+        self.assertNotIn("790",[o["id"] for o in data["objects"]])
+        self.assertGreater(part["geometry"],0)
+        frames=data["replay"]["frames"]
+        self.assertEqual([len(s["mounts"]) for s in frames],[1,1,1,0,1])
+        first,second=frames[0]["mounts"][0],frames[2]["mounts"][0]
+        self.assertEqual(first,["790",8,.25,5,0,0,0,1])
+        self.assertEqual(second,["790",8,1.25,5,0,0,0,1])
+        report=json.loads(self.run_cli("moment","--case","win","--query","790","--at","4"))
+        self.assertEqual(report["bodies"],[])
+        self.assertEqual(report["mounts"][0]["position"],second[1:4])
+        self.assertEqual(report["hash"],frames[2]["hash"])
 
     def test_editor_geometry(self):
         import base64

@@ -14,11 +14,13 @@ pub(crate) struct Trace {
     layout: bool,
     coverage: bool,
     story: bool,
+    mounted: bool,
     // Output compression only. The first frame of a window or level is complete.
     statics: Option<std::collections::BTreeMap<u64, Pose>>,
 }
 
 pub(crate) struct LevelFrame<'a> {
+    pub lights: &'a store::lighting::Lighting,
     pub tick: u64,
     pub name: &'a str,
     pub hash: u64,
@@ -55,7 +57,8 @@ impl Trace {
             ""
         };
         let details = mode.is_some();
-        let spatial = mode == Some("spatial");
+        let mounted = mode == Some("mounted");
+        let spatial = mode == Some("spatial") || mounted;
         let story = mode == Some("story");
         let coverage = mode == Some("coverage");
         let layout = coverage || mode == Some("layout");
@@ -67,7 +70,9 @@ impl Trace {
         } else {
             ""
         };
-        let poses = if spatial {
+        let poses = if mounted {
+            "\tstatic_updates\tmounts"
+        } else if spatial {
             "\tstatic_updates"
         } else if coverage {
             "\tlayout\tstatic_centers"
@@ -91,6 +96,7 @@ impl Trace {
             layout,
             coverage,
             story,
+            mounted,
             statics: spatial.then(Default::default),
         })
     }
@@ -247,6 +253,26 @@ impl Trace {
         if self.statics.is_some() || self.coverage {
             line.push('\t');
             line.push_str(updates.trim_start());
+        }
+        if self.mounted {
+            line.push('\t');
+            let mut separator = "";
+            let values = &kernel.structure().values;
+            let lighting = level
+                .as_ref()
+                .ok_or("mounted parts require a level")?
+                .lights;
+            for (id, mount) in &lighting.mounts {
+                let Ok(index) = bodies.binary_search_by_key(&mount.parent, |body| body.id) else {
+                    continue;
+                };
+                if let Some(([x, y, z], [qx, qy, qz, qw])) =
+                    render::mount_pose(mount, &bodies[index], values)
+                {
+                    write!(line, "{separator}{id} {x} {y} {z} {qx} {qy} {qz} {qw}")?;
+                    separator = " ";
+                }
+            }
         }
         if self.story {
             line.push('\t');

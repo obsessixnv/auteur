@@ -118,6 +118,18 @@ pub fn changes(old: &World, new: &World) -> Vec<Change> {
             });
         }
     }
+    for (&id, mount) in &new.lighting.mounts {
+        if let Some(old_mount) = old.lighting.mounts.get(&id) {
+            let (was, now) = (&old_mount.model, &mount.model);
+            if was.file == now.file && was.revision != now.revision {
+                out.push(Change {
+                    key: format!("{id}.model"),
+                    old: Some(format!("{} @{:016x}", was.file, was.revision)),
+                    new: Some(format!("{} @{:016x}", now.file, now.revision)),
+                });
+            }
+        }
+    }
     for (&id, now) in &new.models {
         // Both records can still say "shape fit" while the box in the
         // kernel changes. Fixed shapes must veto this before sync.

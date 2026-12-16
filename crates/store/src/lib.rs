@@ -17,6 +17,7 @@ mod drive;
 mod format;
 pub mod lighting;
 pub mod model;
+pub mod mount;
 pub mod package;
 pub mod skin;
 pub mod sound;

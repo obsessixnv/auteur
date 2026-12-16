@@ -367,6 +367,7 @@ impl Journey {
         let subtitle = self.subtitle().unwrap_or("").to_string();
         let level = &self.map.levels[self.active];
         let frame = LevelFrame {
+            lights: &level.world.lighting,
             tick: self.now,
             name: &level.name,
             hash: self.hash,

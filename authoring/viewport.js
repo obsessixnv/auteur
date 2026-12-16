@@ -140,15 +140,33 @@ async function openViewport(){
     return result;
   }
   const all=[...objects,...scene.preview.implicit].filter(o=>o.collider!==undefined);
+  const bodies=new Map(all.map(o=>[o.id,o]));
+  const mounts=scene.preview.mounts||[];
+  for(const o of mounts)all.push(o);
   const camera=playback?.camera||objects.find(o=>o.kind==="camera"&&o.target);
   const mesh=o=>mode.value==="models"&&o.geometry?meshes[o.geometry-1]:primitive(o);
   const active=()=>mode.value!=="top";
-  const visible=o=>mode.value!=="colliders"||o.collision!=="off";
+  const visible=o=>o.kind==="mount"?mode.value==="models"&&o.shown:
+    mode.value!=="colliders"||o.collision!=="off";
   const add=(a,b,k=1)=>a.map((v,i)=>v+k*b[i]);
+  function placeParts(){
+    if(playback)return;
+    const multiply=([x,y,z,w],[a,b,c,d])=>[
+      w*a+x*d+y*c-z*b,w*b+y*d+z*a-x*c,w*c+z*d+x*b-y*a,w*d-x*a-y*b-z*c];
+    for(const o of mounts){
+      const parent=bodies.get(o.parent);
+      if(!parent){o.shown=false;continue}
+      const q=parent.quaternion,[x,y,z,w]=q;
+      const local=multiply(multiply(q,[...o.offset,0]),[-x,-y,-z,w]);
+      o.position=add(parent.position,local);
+      o.quaternion=multiply(q,o.rotation);
+    }
+  }
   const dot=(a,b)=>a.reduce((sum,v,i)=>sum+v*b[i],0);
   const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
   let yaw,pitch,center,distance,lens,eye,forward,right,up;
   function paint(picking=false){
+    placeParts();
     const ratio=Math.min(2,window.devicePixelRatio||1);
     const w=Math.round(width*ratio),h=Math.round(height*ratio);
     if(screen.width!==w||screen.height!==h){screen.width=w;screen.height=h}
@@ -178,7 +196,7 @@ async function openViewport(){
       gl.uniform3fv(u.tint,mode.value==="models"?o.tint:white);
       gl.uniform3fv(u.center,o.position);
       gl.uniform4fv(u.rotation,o.quaternion);
-      gl.uniform1i(u.selected,o===current);
+      gl.uniform1i(u.selected,o===current||o.kind==="mount"&&o.parent===current?.id);
       gl.bindTexture(gl.TEXTURE_2D,m.texture);
       gl.bindVertexArray(m.vao);
       if(m.length)gl.drawElements(gl.TRIANGLES,m.length,gl.UNSIGNED_INT,0);
@@ -196,6 +214,7 @@ async function openViewport(){
     paint();
   }
   function fit3(){
+    placeParts();
     const lo=[Infinity,Infinity,Infinity],hi=lo.map(v=>-v);
     for(const o of all.filter(visible))o.position.forEach((v,i)=>{
       lo[i]=Math.min(lo[i],v);hi[i]=Math.max(hi[i],v);
@@ -226,6 +245,7 @@ async function openViewport(){
     gl.readPixels(Math.floor(x*screen.width/width),screen.height-1-Math.floor(y*screen.height/height),
                   1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel);
     const o=all[pixel[0]+256*pixel[1]+65536*pixel[2]-1];
+    if(o?.kind==="mount")return bodies.get(o.parent)?.field?bodies.get(o.parent):null;
     return o?.field?o:null;
   }
   // Drag in the horizontal plane. Use the image plane for front-on stages.

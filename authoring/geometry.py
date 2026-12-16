@@ -11,12 +11,18 @@ from .trace import fingerprint
 
 
 BODY=struct.Struct("<QIII16f")
+MOUNT=struct.Struct("<QQII10f")
 
 
 def collect(data, blob, *, include_meshes=True):
-    require(len(blob)>=16 and blob[:8]==b"AUT3D001","Expected editor geometry version 1")
+    require(len(blob)>=16 and blob[:8] in (b"AUT3D001",b"AUT3D002"),"Expected editor geometry version 1 or 2")
     count,models=struct.unpack_from("<II",blob,8)
     offset=16
+    parts=0
+    if blob[:8]==b"AUT3D002":
+        require(len(blob)>=20,"Incomplete mounted geometry header")
+        parts=struct.unpack_from("<I",blob,16)[0]
+        offset=20
     lookup={o["id"]:o for o in data["objects"]}
     hidden=[]
     for _ in range(count):
@@ -31,6 +37,15 @@ def collect(data, blob, *, include_meshes=True):
             obj=dict(id=key,kind="dynamic" if kind else "static",position=v[3:6])
             hidden.append(obj)
         obj.update(geometry=mesh,collider=shape,dims=v[:3],quaternion=v[6:10],rgb=v[10:13],tint=v[13:16])
+    mounts=[]
+    for _ in range(parts):
+        require(offset+MOUNT.size<=len(blob),"Incomplete mounted mesh")
+        ident,parent,mesh,shown,*v=MOUNT.unpack_from(blob,offset)
+        offset+=MOUNT.size
+        require(0<mesh<=models and shown<=1,"Invalid mounted mesh")
+        if include_meshes:
+            mounts.append(dict(id=str(ident),parent=str(parent),kind="mount",geometry=mesh,
+                               offset=v[:3],rotation=v[3:7],rgb=[1,1,1],tint=v[7:],shown=bool(shown)))
     meshes=[]
     for _ in range(models):
         require(offset+16<=len(blob),"Incomplete editor mesh header")
@@ -43,7 +58,7 @@ def collect(data, blob, *, include_meshes=True):
                            deflate=b64encode(zlib.compress(blob[offset:end], 1)).decode("ascii")))
         offset=end
     require(offset==len(blob),"Unexpected editor data")
-    return dict(meshes=meshes,implicit=hidden)
+    return dict(meshes=meshes,implicit=hidden,mounts=mounts)
 
 
 def preview(game,data,files, *, meshes=True):

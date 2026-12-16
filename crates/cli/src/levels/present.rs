@@ -67,10 +67,10 @@ pub(crate) fn present(args: &Args, draw: bool) -> Result<()> {
             args.req("trace")?;
             if !matches!(
                 mode,
-                "full" | "interface" | "spatial" | "story" | "layout" | "coverage"
+                "full" | "interface" | "spatial" | "mounted" | "story" | "layout" | "coverage"
             ) {
                 return Err(
-                    "use --details full, interface, spatial, story, layout or coverage with --trace".into(),
+                    "use --details full, interface, spatial, mounted, story, layout or coverage with --trace".into(),
                 );
             }
         }

@@ -128,6 +128,25 @@ Light from above and to the side casts shadows on other bodies. Colour and rough
 
 Use `24.collision off` on a static body to make a decorative light, background or instrument visible without blocking moving bodies. Keep its shape, position and any model. The body still has a pose and can hold a joint anchor. It has no contact pairs or physical gap measurements. Remove the line or set `24.collision on` to use the current shape for collisions again. Only static bodies support `off`. See [the lamp experiment](decisions/0145-scenery-collision.md).
 
+#### Moving parts on a physical body
+
+Give each part a stable ID of its own. This front wheel follows body 2 and uses three values that a rule can change during play.
+
+```text
+value.lift 0
+value.steer 0
+value.spin 0
+10.mount 2
+10.model models/wheel.gltf
+10.position -.98 -.61 -1.63
+10.slide y lift
+10.rotate -y steer x spin
+```
+
+The renderer uses the parent's pose for the current picture, including the result of a landing or collision. `position` is local to the parent, in metres, and defaults to its centre. Optional `slide` adds offsets along the parent axes. Optional `rotate` turns around successive local axes in the listed order, in radians. Each line takes one to three axis and value pairs. Choose `x`, `y`, `z` or a negative axis. All values must be declared. Optional `10.show powered` hides the mesh and its light while `value.powered` is zero. Removing the parent hides its parts.
+
+A mount requires a model. It has no body, mass or contacts. Use the parent for forces and queries. The part can have its own `light`, `emission`, `flow` or `unlit` settings under the usual rules. The 3D editor selects the parent when you click a part. Inspect a frame with `./game moment --case rescue --at 510 --query 10`. Visible parts appear under `mounts`, separate from `bodies`. Read [mounted model checks](decisions/0153-mounted-models.md) for replay and dependency examples.
+
 #### Lighting and motion
 
 The PBR player and film renderer share these optional fields. Omit a field to restore its default. Each body example assumes the corresponding body exists. Use separate bodies for the display, lamp and moving surface.
