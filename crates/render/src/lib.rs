@@ -154,6 +154,7 @@ mod letters;
 mod mount;
 pub use mount::mount_pose;
 mod play;
+mod probe;
 mod skin;
 mod style;
 mod subtitle;
@@ -166,9 +167,7 @@ pub use controls::{MAX_NOTE_CHARS, clipped_caption};
 pub use film::Film;
 pub use play::{Game, Shown, key_name, local_window, play};
 pub use sound::stream::{Feed, Speaker, sound_pipe};
-use std::{
-    collections::BTreeMap, panic::AssertUnwindSafe, path::Path, sync::Mutex, time::Duration,
-};
+use std::{collections::BTreeMap, path::Path, time::Duration};
 pub use style::{PbrSettings, RenderMode};
 
 pub type Result<T> = std::result::Result<T, Box<dyn std::error::Error + Send + Sync>>;
@@ -307,20 +306,9 @@ impl Renderer {
             eprintln!("rendering is off: no graphics backend is built in");
             return Ok(None);
         };
-        // Bevy panics when it finds no adapter. Never overlap two probes
-        // while temporarily replacing the process-wide panic hook.
-        static PROBE: Mutex<()> = Mutex::new(());
-        let found = {
-            let _guard = PROBE.lock().unwrap();
-            let hook = std::panic::take_hook();
-            std::panic::set_hook(Box::new(|_| {}));
-            let found = std::panic::catch_unwind(AssertUnwindSafe(|| {
-                bevy::tasks::block_on(initialize_renderer(backends, None, &settings))
-            }));
-            std::panic::set_hook(hook);
-            found
-        };
-        let Ok(resources) = found else {
+        let Some(resources) = probe::adapter(|| {
+            bevy::tasks::block_on(initialize_renderer(backends, None, &settings))
+        }) else {
             eprintln!("rendering is off: no graphics adapter was found on this machine");
             return Ok(None);
         };

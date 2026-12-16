@@ -6,6 +6,8 @@ The parallel `render` test process crashed twice on an RTX 3060 using NVIDIA 610
 
 Each offscreen renderer continues to create its own device, queue and Bevy app. On Linux, retain one clone of the first successful graphics instance until the process exits. That keeps the driver available while worker threads finish. Serialize just the adapter probe, since it temporarily changes a process-wide panic hook. Running views still draw concurrently. The player window uses its own surface and initialization.
 
+An unrelated geometry assertion later failed while the probe was suppressing the expected missing-adapter panic. The failure count appeared without the assertion. The probe now suppresses only Bevy 0.20.1's specific missing-GPU message on its own thread. Unexpected failures propagate. A subprocess test checks that the original handler receives a concurrent panic, an unexpected probe failure and another panic after the probe. Review the missing-adapter message when updating Bevy.
+
 Keeping an instance costs process-lifetime loader state. Sharing a single device between concurrent apps instead failed nine of ten tests because their GPU error scopes interleaved. The retained instance has no game data or asset handles of its own.
 
 ## Reproduction
