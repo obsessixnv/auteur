@@ -1,0 +1,157 @@
+use super::*;
+
+const HUD: &str = "world.atlas art/hud.png
+value.visible 1
+value.gear 1
+value.rpm 18
+value.heat .25
+value.alpha .75
+4.panel 100 330 42 17
+4.crop 0 0 2 4
+4.show visible 1
+4.digits rpm 3
+4.opacity alpha
+5.panel 20 20 16 24
+5.crop 0 0 12 3
+5.fill heat y
+6.panel 230 20 32 40
+6.crop 1 1 5 2
+6.frame gear 3
+6.show visible
+7.panel 150 120 64 4
+7.crop 0 0 20 2
+7.fill heat x
+world.complete";
+
+fn draw(w: &store::World, id: u64) -> Vec<store::panel::Quad> {
+    let mut out = vec![];
+    w.lighting.panels[&id].draw(&w.scene.values, |q| out.push(q));
+    out
+}
+
+fn fixture(name: &str) -> Flag {
+    let flag = Flag::new(name);
+    fs::write(
+        flag.dir.join("art/hud.png"),
+        png(20, 4, ColorType::Rgba, &[10, 12, 16, 58].repeat(80)),
+    )
+    .unwrap();
+    fs::write(flag.file(), HUD).unwrap();
+    flag
+}
+
+#[test]
+fn crop_fill_digits_and_transparency_come_from_only_the_current_values() {
+    let flag = fixture("panel_values");
+    let (mut w, files) = store::package::load_with_files(&flag.file()).unwrap();
+    assert!(files.contains(&PathBuf::from("art/hud.png")));
+    assert_eq!(
+        store::parse_in(&flag.dir, &store::to_text(&w), "").unwrap(),
+        w
+    );
+    assert!(w.scene.bodies.is_empty() && w.scene.controls.is_empty());
+    assert_eq!(w.lighting.atlas.as_ref().unwrap().texture.rgba[3], 58);
+    let digits = draw(&w, 4);
+    assert_eq!(digits.len(), 3);
+    assert_eq!(digits[0].rect, [100., 330., 14., 17.]);
+    assert_eq!(digits[1].rect[0], 114.);
+    assert_eq!(digits[2].rect[0], 128.);
+    assert_eq!(
+        digits.iter().map(|d| d.crop[0]).collect::<Vec<_>>(),
+        [0., 2., 16.]
+    );
+    assert_eq!(digits[2].opacity, 0.75);
+    assert_eq!(draw(&w, 5)[0].rect, [20., 38., 16., 6.]);
+    assert_eq!(draw(&w, 5)[0].crop, [0., 2.25, 12., 0.75]);
+    assert_eq!(draw(&w, 6)[0].crop, [6., 1., 5., 2.]);
+    assert_eq!(draw(&w, 7)[0].rect, [150., 120., 16., 4.]);
+    assert_eq!(draw(&w, 7)[0].crop, [0., 0., 5., 2.]);
+    for (key, value) in [("gear", 1e20), ("rpm", 1e20), ("heat", -7.), ("alpha", 2.)] {
+        w.scene.values.insert(key.into(), value);
+    }
+    assert!(
+        draw(&w, 4)
+            .iter()
+            .all(|d| d.crop[0] == 18. && d.opacity == 1.)
+    );
+    assert!(draw(&w, 5).is_empty() && draw(&w, 7).is_empty());
+    assert_eq!(draw(&w, 6)[0].crop[0], 11.);
+    w.scene.values.insert("visible".into(), 2.);
+    assert!(draw(&w, 4).is_empty() && !draw(&w, 6).is_empty());
+    w.scene.values.insert("visible".into(), 0.);
+    assert!(draw(&w, 6).is_empty());
+    w.scene.values.remove("heat");
+    assert!(draw(&w, 7).is_empty());
+}
+
+#[test]
+fn an_atlas_cannot_reuse_an_opaque_decode_or_evade_a_director_lock() {
+    let flag = fixture("panel_change");
+    let src = format!("world.horizon art/hud.png 180 .8 0\n{HUD}");
+    let w = store::model::sharing_textures(|| store::parse_in(&flag.dir, &src, "")).unwrap();
+    assert_eq!(w.lighting.atlas.as_ref().unwrap().texture.rgba[3], 58);
+    assert_eq!(w.lighting.horizon.as_ref().unwrap().texture.rgba[3], 255);
+    fs::write(
+        flag.dir.join("flag.director"),
+        "75.fixed world.atlas 4.show 4.digits\n",
+    )
+    .unwrap();
+    let mut store = store::Store::open(&flag.file()).unwrap();
+    let mut kernel = Kernel::new(&w.scene);
+    fs::write(flag.file(), HUD.replace("4.digits rpm 3", "4.digits rpm 2")).unwrap();
+    refused_sync(&mut store, &mut kernel, &["4.digits", "fixed by 75"]);
+    fs::write(flag.file(), HUD).unwrap();
+    fs::write(
+        flag.dir.join("art/hud.png"),
+        png(20, 4, ColorType::GrayscaleAlpha, &[40, 0].repeat(80)),
+    )
+    .unwrap();
+    assert_eq!(
+        store::load(&flag.file())
+            .unwrap()
+            .lighting
+            .atlas
+            .as_ref()
+            .unwrap()
+            .texture
+            .rgba[3],
+        0
+    );
+    refused_sync(&mut store, &mut kernel, &["world.atlas", "fixed by 75"]);
+}
+
+#[test]
+fn reject_ambiguous_bindings_overflows_and_empty_cells() {
+    let flag = fixture("panel_validation");
+    for (old, new) in [
+        ("world.atlas art/hud.png", ""),
+        (
+            "world.atlas art/hud.png",
+            "world.atlas art/hud.png\nworld.atlas art/hud.png",
+        ),
+        ("100 330", "NaN 330"),
+        ("100 330", "100 -1"),
+        ("100 330", "599 330"),
+        ("42 17", "0 17"),
+        ("42 17", "11 44"),
+        ("4.crop 0 0 2 4", ""),
+        ("4.crop 0 0 2 4", "4.crop 1 0 2 4"),
+        ("4.crop 0 0 2 4", "4.crop 0 0 4294967295 4"),
+        ("6.crop 1 1 5 2", "6.crop 1 1 5 0"),
+        ("6.frame gear 3", "6.frame gear 0"),
+        ("6.frame gear 3", "6.frame gear 4"),
+        ("6.frame gear 3", "6.frame gear 4294967295"),
+        ("6.frame gear 3", "6.frame gear 3\n6.fill heat y"),
+        ("4.show visible 1", "4.show missing"),
+        ("4.show visible 1", "4.show visible NaN"),
+        ("4.digits rpm 3", "4.digits rpm 10"),
+        ("4.opacity alpha", "4.opacity unknown"),
+        ("5.fill heat y", "5.fill heat z"),
+        ("7.fill heat x", "7.body static"),
+    ] {
+        assert!(
+            store::parse_in(&flag.dir, &HUD.replace(old, new), "").is_err(),
+            "{new}"
+        );
+    }
+}

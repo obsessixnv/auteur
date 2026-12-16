@@ -136,6 +136,9 @@ pub(crate) fn records(world: &World) -> Vec<(String, String)> {
     if let Some(h) = &world.lighting.horizon {
         out.push(("world.horizon".into(), h.record()));
     }
+    if let Some(atlas) = &world.lighting.atlas {
+        out.push(("world.atlas".into(), atlas.file.clone()));
+    }
     if scene.substeps != kernel::Substeps::default() {
         out.push(("world.substeps".into(), scene.substeps.count().to_string()));
     }
@@ -214,6 +217,9 @@ pub(crate) fn records(world: &World) -> Vec<(String, String)> {
     }
     for (&id, mount) in &world.lighting.mounts {
         mount.records(id, &mut put);
+    }
+    for (&id, panel) in &world.lighting.panels {
+        panel.records(id, &mut put);
     }
     for j in &scene.joints {
         // The approved intent is the only authored copy of this joint.
@@ -494,6 +500,17 @@ pub fn parse_in(dir: &std::path::Path, text: &str, director: &str) -> Result<Wor
             continue;
         }
         if owner == "world" {
+            if field == "atlas" {
+                if lighting.atlas.is_some() {
+                    return Err(twice().into());
+                }
+                lighting.atlas = Some(
+                    crate::panel::Atlas::load(dir, value)
+                        .map_err(|e| format!("line {n}: world.atlas {value}: {e}"))?
+                        .into(),
+                );
+                continue;
+            }
             if field == "horizon" {
                 if lighting.horizon.is_some() {
                     return Err(twice().into());
@@ -583,6 +600,15 @@ pub fn parse_in(dir: &std::path::Path, text: &str, director: &str) -> Result<Wor
         };
     for (id, mut fields) in owners {
         fitted_skins.expand(id, &mut fields)?;
+        if let Some(rect) = fields.remove("panel") {
+            let atlas = lighting
+                .atlas
+                .as_deref()
+                .ok_or_else(|| format!("line {}: {id}.panel needs world.atlas", rect.1))?;
+            let panel = crate::panel::Panel::parse(id, rect, fields, atlas, &scene.values)?;
+            lighting.panels.insert(id, panel.into());
+            continue;
+        }
         if let Some(parent) = fields.remove("mount") {
             let (file, n) = fields
                 .remove("model")
@@ -738,6 +764,7 @@ pub fn parse_in(dir: &std::path::Path, text: &str, director: &str) -> Result<Wor
     let mut others: Vec<u64> = (intents.iter().map(|i| i.id))
         .chain(labels.iter().map(|l| l.id))
         .chain(lighting.mounts.keys().copied())
+        .chain(lighting.panels.keys().copied())
         .collect();
     others.sort_unstable();
     let taken = |id: u64| {
@@ -773,6 +800,7 @@ pub fn parse_in(dir: &std::path::Path, text: &str, director: &str) -> Result<Wor
             || scene.views.iter().any(|v| v.id == id)
             || labels.iter().any(|l| l.id == id)
             || lighting.mounts.contains_key(&id)
+            || lighting.panels.contains_key(&id)
     };
     for (f, n) in fixed.iter().zip(fixed_lines) {
         if used(f.id) || fixed.iter().filter(|g| g.id == f.id).count() > 1 {
@@ -795,6 +823,7 @@ pub fn parse_in(dir: &std::path::Path, text: &str, director: &str) -> Result<Wor
                         | "reflections"
                         | "skylight"
                         | "horizon"
+                        | "atlas"
                 )
             } else if owner == "sound" {
                 sounds.contains_key(field)
@@ -808,6 +837,7 @@ pub fn parse_in(dir: &std::path::Path, text: &str, director: &str) -> Result<Wor
                     Ok(id) if scene.views.iter().any(|v| v.id == id) => &VIEW_VALUES,
                     Ok(id) if labels.iter().any(|l| l.id == id) => &LABEL_VALUES,
                     Ok(id) if lighting.mounts.contains_key(&id) => crate::mount::FIELDS,
+                    Ok(id) if lighting.panels.contains_key(&id) => crate::panel::FIELDS,
                     _ => &[],
                 };
                 (field.is_empty() && !fields.is_empty() && !key.ends_with('.'))

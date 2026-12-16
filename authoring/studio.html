@@ -93,9 +93,11 @@ body.playback #position input:disabled{opacity:1}
 <section class="viewport">
 <canvas id="map" aria-label="Top view of authored shapes"></canvas>
 <canvas id="preview" hidden aria-label="3D preview of imported models"></canvas>
+<canvas id="artwork" hidden aria-hidden="true" style="position:absolute;inset:0;pointer-events:none"></canvas>
 <div class="dock"><span id="flat" class="pill">X Z · Top</span>
 <select id="mode" hidden aria-label="Viewport"><option value="models">3D · Models</option><option value="colliders">3D · Colliders</option><option value="top">X Z · Top</option></select>
 <button id="camera" hidden>Camera</button><button id="focus" hidden>Focus</button>
+<button id="panels" hidden aria-pressed="true">HUD</button>
 <select id="snap" aria-label="Snap grid"><option value="0">Free</option><option value=".1" selected>0.1 m</option><option value=".5">0.5 m</option><option value="1">1 m</option></select>
 <span class="spacer"></span><button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button><button id="fit">Fit</button></div>
 <div class="pill" id="legend"><span style="color:#94e6bd"><i class="dot"></i>Dynamic</span><span style="color:#8fb9d8"><i class="dot"></i>Static</span><span style="color:#b59bff"><i class="dot"></i>Camera</span><span style="color:#ffbf70"><i class="dot"></i>Moved</span></div>

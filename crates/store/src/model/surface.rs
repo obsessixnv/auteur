@@ -19,6 +19,7 @@ const MAX_RGBA: usize = 4 * MAX_PIXELS as usize;
 #[derive(Default)]
 struct Images {
     sources: BTreeMap<Vec<u8>, Texture>,
+    transparent: BTreeMap<Vec<u8>, Texture>,
     bytes: usize,
 }
 
@@ -43,26 +44,41 @@ pub fn sharing_textures<T>(load: impl FnOnce() -> T) -> T {
 }
 
 pub(crate) fn image(source: &[u8], base_level_only: bool) -> Result<Texture> {
+    load_image(source, base_level_only, false)
+}
+
+/// Keep authored alpha for screen artwork. Opaque material maps ignore it.
+pub(crate) fn sprite_sheet(source: &[u8]) -> Result<Texture> {
+    load_image(source, true, true)
+}
+
+fn load_image(source: &[u8], base_level_only: bool, keep_alpha: bool) -> Result<Texture> {
     IMAGES.with_borrow_mut(|current| {
         let Some(images) = current else {
-            return decode(source, base_level_only);
+            return decode(source, base_level_only, keep_alpha);
         };
-        if let Some(texture) = images.sources.get(source) {
+        let count = images.sources.len() + images.transparent.len();
+        let cache = if keep_alpha {
+            &mut images.transparent
+        } else {
+            &mut images.sources
+        };
+        if let Some(texture) = cache.get(source) {
             return Ok(Texture {
                 base_level_only,
                 ..texture.clone()
             });
         }
-        let texture = decode(source, base_level_only)?;
-        if images.bytes + source.len() <= 64 * 1024 * 1024 && images.sources.len() < 4096 {
+        let texture = decode(source, base_level_only, keep_alpha)?;
+        if images.bytes + source.len() <= 64 * 1024 * 1024 && count < 4096 {
             images.bytes += source.len();
-            images.sources.insert(source.to_vec(), texture.clone());
+            cache.insert(source.to_vec(), texture.clone());
         }
         Ok(texture)
     })
 }
 
-fn decode(source: &[u8], base_level_only: bool) -> Result<Texture> {
+fn decode(source: &[u8], base_level_only: bool, keep_alpha: bool) -> Result<Texture> {
     let mut decoder = png::Decoder::new_with_limits(
         Cursor::new(source),
         png::Limits {
@@ -98,13 +114,17 @@ fn decode(source: &[u8], base_level_only: bool) -> Result<Texture> {
     let mut rgba = Vec::with_capacity((4 * width * height) as usize);
     let channels = frame.color_type.samples();
     for p in src[..frame.buffer_size()].chunks_exact(channels) {
-        // The glTF material is opaque. The data maps do not use alpha.
         let [r, g, b] = if channels < 3 {
             [p[0]; 3]
         } else {
             [p[0], p[1], p[2]]
         };
-        rgba.extend_from_slice(&[r, g, b, 255]);
+        let alpha = if keep_alpha && matches!(channels, 2 | 4) {
+            p[channels - 1]
+        } else {
+            255
+        };
+        rgba.extend_from_slice(&[r, g, b, alpha]);
     }
     if rgba.len() != (4 * width * height) as usize {
         return Err("incomplete PNG rows".into());

@@ -4,6 +4,7 @@ Follow the [engine plan](../plan.md). This log records evidence and unfinished w
 
 ## Handover · 16 December
 
+- [Screen artwork](../decisions/0155-screen-artwork.md) uses a transparent PNG, conditioned panels, number strips and fill gauges. Inspect visible regions with `moment --query panel` and toggle the HUD in a camera-following browser replay. The artwork has no input handling of its own.
 - [Visual spans](../decisions/0154-visual-spans.md) fit a model to two moving attachments. A rescue winch uses ten visible sections. Frame queries measure the length of each one. The game supplies cable forces and the renderer supplies the shape.
 - [Mounted models](../decisions/0153-mounted-models.md) follow a body's current pose with value-driven travel, rotation and visibility. Eight vehicle wheels were verified in a live-rule drive, a native replay, a frame query, an editable preview and a scrubbed browser replay. The browser selects their parent. It has no separate editor for mount offsets.
 

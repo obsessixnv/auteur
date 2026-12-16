@@ -39,6 +39,8 @@ pub struct Appearance {
 pub struct Lighting {
     pub environment: Environment,
     pub horizon: Option<Horizon>,
+    pub atlas: Option<std::sync::Arc<crate::panel::Atlas>>,
+    pub panels: BTreeMap<u64, std::sync::Arc<crate::panel::Panel>>,
     pub mounts: BTreeMap<u64, std::sync::Arc<crate::mount::Mount>>,
     pub bodies: BTreeMap<u64, Appearance>,
 }

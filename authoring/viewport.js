@@ -8,6 +8,7 @@ async function openViewport(){
     tips.textContent="3D unavailable · Use the top view or enable WebGL 2 and reload.";
     $("legend").hidden=true;
     screen.hidden=mode.hidden=$("camera").hidden=$("focus").hidden=true;
+    $("artwork").hidden=$("panels").hidden=true;
     canvas.hidden=$("flat").hidden=false;
     mode.value="top";
     return null;
@@ -179,6 +180,34 @@ async function openViewport(){
   }
   const dot=(a,b)=>a.reduce((sum,v,i)=>sum+v*b[i],0);
   const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
+  const overlay=$("artwork"),hud=$("panels");
+  let sheet,show=true;
+  if(scene.replay?.atlas){
+    sheet=new Image();
+    sheet.src="data:image/png;base64,"+scene.replay.atlas;
+    await sheet.decode();
+    hud.onclick=()=>{
+      show=!show;
+      hud.setAttribute("aria-pressed",String(show));
+      hud.textContent=show?"HUD":"HUD off";
+      draw();
+    };
+  }
+  function panels(w,h,vw,vh,follow){
+    hud.hidden=!sheet||!follow||mode.value!=="models";
+    overlay.hidden=hud.hidden||!show;
+    if(overlay.hidden)return;
+    if(overlay.width!==w||overlay.height!==h){overlay.width=w;overlay.height=h}
+    const pen=overlay.getContext("2d");
+    pen.resetTransform();
+    pen.clearRect(0,0,w,h);
+    pen.translate(Math.floor((w-vw)/2),Math.ceil((h-vh)/2));
+    pen.scale(vw/640,vh/360);
+    for(const [,x,y,width,height,u,v,a,b,alpha] of playback.panels()){
+      pen.globalAlpha=alpha;
+      pen.drawImage(sheet,u,v,a,b,x,y,width,height);
+    }
+  }
   let yaw,pitch,center,distance,lens,eye,forward,right,up;
   function paint(picking=false){
     placeParts();
@@ -189,6 +218,7 @@ async function openViewport(){
     const follow=playback?.following();
     const vw=follow?Math.min(w,Math.round(h*16/9)):w;
     const vh=follow?Math.min(h,Math.round(w*9/16)):h;
+    if(!picking)panels(w,h,vw,vh,follow);
     gl.viewport(Math.floor((w-vw)/2),Math.floor((h-vh)/2),vw,vh);
     gl.clearColor(...(picking?[0,0,0,1]:[.084,.13,.177,1]));
     gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
@@ -320,6 +350,7 @@ async function openViewport(){
   };
   screen.onwheel=e=>{e.preventDefault();if(!gesture)zoom3(e.deltaY<0?1.17:1/1.17)};
   function controls(){
+    if(!active())overlay.hidden=hud.hidden=true;
     screen.hidden=tips.hidden=$("focus").hidden=!active();
     $("camera").hidden=!active()||!camera;
     $("focus").disabled=!current;

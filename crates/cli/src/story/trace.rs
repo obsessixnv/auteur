@@ -71,7 +71,7 @@ impl Trace {
             ""
         };
         let poses = if mounted {
-            "\tstatic_updates\tmounts\tstretch"
+            "\tstatic_updates\tmounts\tstretch\tpanels"
         } else if spatial {
             "\tstatic_updates"
         } else if coverage {
@@ -276,6 +276,22 @@ impl Trace {
             }
             line.push('\t');
             line.push_str(stretch.trim_start());
+            line.push('\t');
+            let mut quads = Vec::new();
+            let mut separator = "";
+            for (id, panel) in &lighting.panels {
+                panel.draw(values, |q| quads.push(q));
+                for q in quads.drain(..) {
+                    let [x, y, w, h] = q.rect;
+                    let [u, v, a, b] = q.crop;
+                    write!(
+                        line,
+                        "{separator}{id} {x} {y} {w} {h} {u} {v} {a} {b} {}",
+                        q.opacity
+                    )?;
+                    separator = " ";
+                }
+            }
         }
         if self.story {
             line.push('\t');

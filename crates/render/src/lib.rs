@@ -737,6 +737,9 @@ impl Stage {
         surfaces::animate(world, &self.drawn, looks.tick.unwrap_or_default());
         self.detail.apply(world, self.camera);
         self.place_mounts(world, scene, bodies, &looks, &mut batch);
+        self.controls
+            .panels
+            .prepare(world, looks.lighting, &scene.values);
     }
 
     /// Place screen text and turn world labels to face the view.

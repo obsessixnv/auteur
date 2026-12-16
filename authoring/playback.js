@@ -63,6 +63,7 @@ playback=(()=>{
     field("Event",sample.event);
     field("Sound cues",sample.sounds.join(", "));
     field("Controls",sample.controls.join(", "));
+    field("HUD panels",[...new Set((sample.panels||[]).map(row=>row[0]))].join(", "));
     $("notice").textContent="Recorded position · Read only";
     $("scale").textContent=take+" · "+sample.picture+" / "+last;
   }
@@ -122,5 +123,6 @@ playback=(()=>{
   $("prev").onclick=()=>{stop();seek(slider.valueAsNumber-1)};
   $("next").onclick=()=>{stop();seek(slider.valueAsNumber+1)};
   seek(at);
-  return {camera,inspect,exceeded,following:()=>following,follow(){following=true;draw()},detach(){following=false}};
+  return {camera,inspect,exceeded,panels:()=>frames[index].panels||[],
+    following:()=>following,follow(){following=true;draw()},detach(){following=false}};
 })();

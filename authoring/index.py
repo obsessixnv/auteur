@@ -145,10 +145,15 @@ class Index:
         level = "level:"+stage
         rows = list(lines(path,world=True))
         mounts = {field.partition(".")[0] for _, (field, *_) in rows if field.endswith(".mount")}
+        panels = {field.partition(".")[0] for _, (field, *_) in rows if field.endswith(".panel")}
+        atlas = next((" ".join(args) for _, (field,*args) in rows if field=="world.atlas"), None)
         for line, (field, first, *rest) in rows:
             key, _, attr = field.partition(".")
             if field == "world.horizon":
                 self.link(level, "horizon", asset_name(file,first), file, line)
+                continue
+            if field == "world.atlas":
+                self.link(level, "atlas", asset_name(file,atlas), file, line)
                 continue
             if key in ("value","sound"):
                 node = key+":"+attr
@@ -157,7 +162,7 @@ class Index:
                 if key == "sound":
                     self.link(node, "uses", asset_name(file,first), file, line)
             elif key.isdigit():
-                if attr in ("body","joint","view","mount"):
+                if attr in ("body","joint","view","mount","panel"):
                     node = f"{attr}:{stage}:{key}"
                     self.define(node, file, line, kind=first)
                     self.link(f"{attr}:{key}", "instance", node, file, line)
@@ -167,6 +172,10 @@ class Index:
                             self.link(node, "joins", f"body:{stage}:{body}", file, line)
                     if attr == "mount":
                         self.link(node, "follows", f"body:{stage}:{first}", file, line)
+                    if attr == "panel" and atlas:
+                        self.link(node,"draws",asset_name(file,atlas),file,line)
+                elif key in panels and attr in ("opacity","frame","fill","digits","show"):
+                    self.link(f"panel:{stage}:{key}",attr,"value:"+first,file,line)
                 elif key in mounts and attr == "span":
                     self.link(f"mount:{stage}:{key}",attr,f"body:{stage}:{first}",file,line)
                 elif key in mounts and attr in ("show","slide","rotate","sag"):

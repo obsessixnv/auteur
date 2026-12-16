@@ -159,3 +159,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0152](0152-offscreen-lifetime.md) | Preserve the first Linux graphics instance while concurrent offscreen views draw and exit. |
 | [0153](0153-mounted-models.md) | Draw articulated visual parts from a physical parent and inspect their exact poses on a recorded frame. |
 | [0154](0154-visual-spans.md) | Stretch a visual model between two moving attachments and measure each visible section. |
+| [0155](0155-screen-artwork.md) | Draw transparent screen artwork from a checked PNG and inspect value-driven gauges on replay. |

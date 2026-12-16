@@ -69,7 +69,7 @@ def verified_samples(game,case,first,end,files,expected,cues,inputs=None):
         copy=Project(tmp/"game",engine=game.engine)
         require(inventory(copy.root)==files,"Source changed before spatial run")
         start=spec.get("stage")
-        mounted=any(field.endswith(".mount") for path in copy.worlds.values()
+        mounted=any(field.endswith((".mount",".panel")) for path in copy.worlds.values()
                     for _,(field,*_) in lines(path,world=True))
         args=["--inputs",inputs if inputs is not None else copy.local(spec["inputs"]),"--from",str(first),"--ticks",str(end-first),
               "--details","mounted" if mounted else "spatial","--hashes",tmp/"states","--trace",tmp/"frames"]
@@ -95,6 +95,11 @@ def verified_samples(game,case,first,end,files,expected,cues,inputs=None):
                     if row.get("stretch"):
                         samples[-1]["stretch"]={k:float(v) for k,v in
                             (pair.split("=",1) for pair in row["stretch"].split())}
+                    if row.get("panels"):
+                        parts=row["panels"].split()
+                        require(len(parts)%10==0,"Incomplete screen artwork observation")
+                        samples[-1]["panels"]=[[parts[i],*map(float,parts[i+1:i+10])]
+                                               for i in range(0,len(parts),10)]
         require(len(samples)==end-first+1,"Missing pictures in spatial replay")
     return samples
 
@@ -142,6 +147,14 @@ def moment(game,case,at,query="",limit=20):
                 visible[-1].update(target=fields[key+".span"],length=stretch[key])
         row["mounts"]=visible[:limit]
         row["total_mounts"]=len(visible)
+    if "panels" in row:
+        panels={}
+        for key,*v in row["panels"]:
+            if query not in key and query.casefold()!="panel":
+                continue
+            panels.setdefault(key,[]).append(dict(rect=v[:4],crop=v[4:8],opacity=v[8]))
+        row["panels"]=[dict(id=k,quads=q) for k,q in list(panels.items())[:limit]]
+        row["total_panels"]=len(panels)
     require(inventory(game.root)==files and digest(game.engine)==clip["stamp"]["engine"],
             "Source or engine changed during inspection")
     return dict(case=case,stage=clip["stage"],stamp=clip["stamp"],total=len(results),bodies=results[:limit],

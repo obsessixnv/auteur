@@ -410,7 +410,38 @@ from a plane is half the label width times the absolute projection of
 camera right onto the plane normal, plus half the height times the
 absolute projection of camera up, plus a small gap. Use unit vectors.
 Check a PNG at 640 × 360 for visibility, contrast and obstructions.
-For fixed screen text, use a control in section 2.
+For interactive screen text, use a control in section 2.
+
+### Screen artwork
+
+Use panels for a title, map, gauges, icons and custom lettering. Provide one still PNG per level. Author the font and graphics in the PNG. The player keeps transparency and draws panels from low ID to high behind ordinary controls. Panels work in pictures, films and the game window. They have no bodies or hit areas.
+
+```text
+world.atlas models/dash.png
+value.driving 1
+value.speed 37
+value.charge .62
+810.panel 20 307 60 24
+810.crop 0 0 40 48
+810.digits speed 3
+810.show driving
+811.panel 20 335 92 5
+811.crop 0 52 184 10
+811.fill charge x
+811.show driving
+```
+
+`panel` is left, top, width, height on the 640 × 360 screen. Fractions are allowed. `crop` is the same rectangle in integer source pixels, measured from the PNG's top left. The example expects a horizontal strip of ten 40 × 48 digits in order from zero through nine and a 184 × 10 gauge below it. Provide a small transparent gutter around unrelated images to avoid filtering across their edges.
+
+Without a modifier, a panel draws one crop. Choose at most one of the following modifiers.
+
+| Record | Display |
+| --- | --- |
+| `810.digits speed 3` | Round to the nearest integer, clamp to 0–999 and show three digits including leading zeros. Each digit takes one third of the destination width. Choose 1–9 digits. |
+| `810.frame gear 5` | Select a zero-based frame in a horizontal strip of five equal crops. Round down and clamp to 0–4. |
+| `811.fill charge x` | Reveal the left fraction of both rectangles. Use `y` to fill from the bottom. Clamp the value to 0–1. |
+
+Use `810.show driving` for nonzero or `810.show gear 2` for an exact match, plus `810.opacity fade` for opacity from zero through one. Declare every named value. `./game dependencies panel:coast:810` traces artwork and inputs. `./game moment --case rescue --at 500 --query 810` reports the visible rectangles. In a recorded 3D view, follow the camera and use **HUD** to inspect what was under the graphics.
 
 To line up a world object with a button, start with a view at
 `0 0 24` looking at `0 0 0` with a vertical field of view of

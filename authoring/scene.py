@@ -86,6 +86,14 @@ def studio(game, out, stage, storyboard=False, view=None, case=None, at=None, ra
         data["preview"]=preview(game,data,files,meshes=view!="colliders")
         if clip:
             require(data["preview"]["engine"]==clip["stamp"]["engine"],"Engine changed after replay")
+            if view=="3d" and any(frame.get("panels") for frame in clip["frames"]):
+                from base64 import b64encode
+                level=game.worlds[stage]
+                atlas=next(" ".join(args) for _,(key,*args) in lines(level,world=True)
+                           if key=="world.atlas")
+                art=game.local(level.parent/atlas)
+                clip["atlas"]=b64encode(art.read_bytes()).decode("ascii")
+                require(inventory(game.root)==files,"Source changed during panel export")
             if "anchor_error" in clip.get("limits",{}):
                 clip["joints"]={key.split(".")[0]:values[1:3]
                                 for _,(key,*values) in lines(game.worlds[stage],world=True)

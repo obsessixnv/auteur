@@ -9,6 +9,7 @@ use std::{borrow::Cow, collections::BTreeMap};
 use store::dialogue::Panel;
 
 mod note;
+mod panels;
 pub use note::MAX_NOTE_CHARS;
 
 pub(super) type Controls = BTreeMap<String, Control>;
@@ -132,6 +133,7 @@ fn camera(world: &mut World, target: Option<Handle<Image>>) -> Entity {
 }
 
 pub(super) struct Layer {
+    pub(super) panels: panels::Layer,
     target: Option<Handle<Image>>,
     camera: Option<Entity>,
     material: Handle<StandardMaterial>,
@@ -148,6 +150,7 @@ impl Layer {
                 ..default()
             });
         Self {
+            panels: panels::Layer::default(),
             material,
             target,
             camera: None,
@@ -162,15 +165,15 @@ impl Layer {
         caption: impl Into<Caption<'a>>,
     ) {
         let caption = caption.into();
+        let art = self
+            .panels
+            .visible(world, !matches!(caption, Caption::Note(_)));
         let seen = if matches!(caption, Caption::Note(_)) {
             &Controls::new()
         } else {
             seen
         };
         let empty = seen.is_empty() && caption == Caption::Empty;
-        if self.drawn.is_none() && empty {
-            return;
-        }
         if let Some((entity, previous, text)) = &self.drawn {
             if previous == seen && *text == caption {
                 return;
@@ -178,7 +181,7 @@ impl Layer {
             world.despawn(*entity);
             self.drawn = None;
         }
-        if empty {
+        if empty && !art {
             if let Some(camera) = self.camera.take() {
                 world.despawn(camera);
             }
@@ -186,6 +189,9 @@ impl Layer {
         }
         self.camera
             .get_or_insert_with(|| camera(world, self.target.clone()));
+        if empty {
+            return;
+        }
         let mut canvas = Canvas::default();
         for part in seen.values() {
             canvas.control(part);

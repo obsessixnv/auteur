@@ -72,6 +72,16 @@ pub fn changes(old: &World, new: &World) -> Vec<Change> {
             new: Some(format!("{} @{:016x}", now.file, now.revision)),
         });
     }
+    if let (Some(was), Some(now)) = (&old.lighting.atlas, &new.lighting.atlas)
+        && was.revision != now.revision
+        && was.file == now.file
+    {
+        out.push(Change {
+            key: "world.atlas".into(),
+            old: Some(format!("{} @{:016x}", was.file, was.revision)),
+            new: Some(format!("{} @{:016x}", now.file, now.revision)),
+        });
+    }
     for (name, now) in &new.sounds {
         if let Some(was) = old.sounds.get(name)
             && was.file == now.file

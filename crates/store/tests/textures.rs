@@ -6,6 +6,8 @@ use std::{fs, path::PathBuf, sync::Arc};
 
 #[path = "textures/detail.rs"]
 mod detail;
+#[path = "textures/panels.rs"]
+mod panels;
 
 const WORLD: &str = "1.body dynamic
 1.shape fit

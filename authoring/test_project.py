@@ -927,6 +927,48 @@ value.drop .5
         self.assertEqual((item["target"],item["position"],item["length"]),("791",[11,-4,4],5.))
         self.assertEqual(report["hash"],frames[2]["hash"])
 
+    def test_screen_artwork_tracks_live_values_in_replay(self):
+        manifest=self.game/"auteur.json"
+        data=read(manifest)
+        data["cases"]["win"]["ticks"]=10
+        write_json(manifest,data)
+        atlas=self.game/"models/dial.png"
+        atlas.write_bytes((self.game/"models/matte.png").read_bytes())
+        level=self.game/"pines.world"
+        level.write_text("""world.atlas models/dial.png
+790.panel 14 27 90 12
+790.crop 0 0 2 2
+790.show gear 2
+790.fill fuel x
+790.opacity bright
+value.gear 1
+value.fuel .25
+value.bright .5
+""" + level.read_text())
+        (self.game/"rules/example.ts").write_text("""
+        rule("example", w => {
+            if(w.tick===2) w.set("gear",2);
+            if(w.tick===3) w.set("fuel",.75);
+            if(w.tick===4) w.set("gear",0);
+        });""")
+        links=json.loads(self.run_cli("dependencies","panel:pines:790"))["links"]
+        refs={e["to"] for e in links if e["from"]=="panel:pines:790"}
+        self.assertEqual(refs,{"asset:models/dial.png","value:fuel","value:gear","value:bright"})
+        report=json.loads(self.run_cli("assets","--query","dial.png"))
+        self.assertEqual(report["assets"][0]["usage"]["users"],["level:pines","panel:pines:790"])
+        clip=self.game.parent/"display.html"
+        self.run_cli("studio",clip,"--case","win","--at","4","--radius","2")
+        data=json.loads(clip.read_text().split('id="data">',1)[1].split('</script>',1)[0])
+        from base64 import b64decode
+        self.assertEqual(b64decode(data["replay"]["atlas"]),atlas.read_bytes())
+        frames=data["replay"]["frames"]
+        self.assertEqual([len(s.get("panels",[])) for s in frames],[0,1,1,0,0])
+        self.assertEqual(frames[1]["panels"][0],["790",14,27,22.5,12,0,0,.5,2,.5])
+        report=json.loads(self.run_cli("moment","--case","win","--query","790","--at","4"))
+        self.assertEqual(report["total_panels"],1)
+        self.assertEqual(report["panels"][0]["quads"],[dict(rect=[14,27,67.5,12],crop=[0,0,1.5,2],opacity=.5)])
+        self.assertEqual(report["hash"],frames[2]["hash"])
+
     def test_editor_geometry(self):
         import base64
         import zlib
