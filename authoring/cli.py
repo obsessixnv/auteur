@@ -462,6 +462,13 @@ def parser():
     reopen = command("verify-source","Replay extracted source against a trusted release report with the local engine")
     reopen.add_argument("report",type=Path,help="Original report.json outside the extracted game")
     reopen.add_argument("--cases",help="Names or patterns, defaults to all cases in the report")
+    migration = command("upgrade-save","Re-earn a real checkpoint and compare every picture with a previous version")
+    migration.add_argument("slot",type=Path,help="Existing progress.save to read without changing it")
+    previous=migration.add_mutually_exclusive_group(required=True)
+    previous.add_argument("--from-build",type=Path,help="Trusted original game executable beside its data folder")
+    previous.add_argument("--baseline",help="Saved version of this editable project")
+    migration.add_argument("--previous-engine",type=Path,help="Trusted old engine pinned by the baseline")
+    migration.add_argument("--out",type=Path,help="Export an editable project with progress only on an exact match")
     package = command("verify-build","Relocate a trusted standalone game and check it against project recordings")
     package.add_argument("runner",type=Path)
     package.add_argument("--cases")
@@ -768,6 +775,12 @@ def execute(args):
     if action=="verify-source":
         from .release import verify_source
         report = verify_source(game,args.report,args.cases,args.jobs)
+        print(json.dumps(report,indent=2))
+        return 0 if report["passed"] else 1
+    if action=="upgrade-save":
+        from .upgrade import upgrade
+        report=upgrade(game,args.slot,runner=args.from_build,baseline=args.baseline,
+                       previous_engine=args.previous_engine,out=args.out)
         print(json.dumps(report,indent=2))
         return 0 if report["passed"] else 1
     if action=="verify-build":

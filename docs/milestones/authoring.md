@@ -4,6 +4,8 @@ Follow the [engine plan](../plan.md). This log records evidence and unfinished w
 
 ## Handover · 16 December
 
+- [Save transfer](../decisions/0159-save-transfer.md) uses real checkpoints and a trusted prior release or saved source. It reopened the original Saltline win on the new engine after matching all 2,307 states. The revised game with the same score diverged at picture 1 and produced no copy.
+
 - [Reel context](../../authoring/AGENT.md#find-the-rule-behind-a-filmed-action) requests motion measurements when the selected take has physical limits. Saltline's picture 1,210 now resolves input 1,209, ambulance speed and truck spin. The [regression](../../authoring/test_jump.py) also checks picture zero before any input.
 
 - [Saltline cab](../../games/saltline/README.md#drive-from-the-cab) adds a ninth recording. Seven camera changes left both vehicles, contacts, cue timing and outcome unchanged. [The test](../../games/saltline/test_game.py) verifies six instrument transforms on each of 884 cab pictures. Head position differed by up to 4.07 mm from the target on this drive, within the 10 mm budget.

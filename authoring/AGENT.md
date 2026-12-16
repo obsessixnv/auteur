@@ -346,6 +346,20 @@ Use `./game trace --case win --baseline start --event checkpoint` or `--event ex
 
 The command earns an earlier save in a temporary game, checks it against its original continuation, then asks the new game to open a copy. Inspect `direct` for the actual result. A rejected save makes the command exit 1 even if replaying from scratch works. When the checkpoint event, stage, local clock and carried fields agree, `replayed` also tests a newly earned save on the revised source. Read `first` for the first changed state on the approach and compare final scores separately. These checks cover one recorded route. They never convert a player's save. Keep the matching game build for existing players.
 
+### Recover a player's own checkpoint
+
+When a game update rejects a real save, keep the old game and save together. Use a trusted copy of that old executable with its original `data` directory. From the **new** editable game, try
+
+```sh
+./game upgrade-save ../previous/linux/progress.save --from-build ../previous/linux/game
+```
+
+Only the CLI can run this check. If the original game was a saved version of this project, use `--baseline start` instead of `--from-build`. Add `--previous-engine /path/to/old/eng` if the saved version requires an earlier binary. The engine digest must match its lock.
+
+The old game must earn the exact file again and reopen it. The new game plays those same inputs from the beginning with a fresh save. Every state and campaign event through the checkpoint must match, and the new game must reopen its save. A difference exits 1. Check `first` and `event_difference`. Invalid evidence exits 2. A pass cannot predict the rest of the game.
+
+Add `--out ../recovered` to make a new editable game on success. Run `../recovered/game play` to resume. Keep `.auteur/upgrade.json` there as the [comparison record](../docs/decisions/0159-save-transfer.md). The source projects and original progress stay unchanged. Current limits are format 1, 16 MiB and 36,000 ticks. Save files include controls and can include player input text.
+
 ## Test a brief interruption
 
 Run `./game probe --case lift-00-slip --baseline strict` with a saved version or omit the baseline for the current source. It detects short releases between equal held samples, then holds one action through one gap per trial on a copy. No changes are made to your take. The report retains the original result, each changed input hash, the first observed state difference and every tested outcome. Use `--control 2:grab`, `--max-gap 3`, `--start 0 --end 900` and `--budget 4` to constrain the search. Times here are input ticks. A successful substitution is evidence about that route. It does not show whether the player intended the release or which design change to accept.

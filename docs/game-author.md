@@ -1334,8 +1334,9 @@ levels.complete
   stops play. Headless runs and films write each checkpoint inline.
 - The save stores the input history. The engine replays it and checks
   the game files, program, hashes and checkpoint before resuming.
-  Loading time grows with play time. Use a fresh save after changing
-  the game. A new `--inputs` file starts **at the restored tick**.
+  Loading time grows with play time. After changing the game, you can
+  [test whether the old inputs earn an equivalent save](../authoring/AGENT.md#recover-a-players-own-checkpoint).
+  A new `--inputs` file starts **at the restored tick**.
   Press any still-held controls at tick zero of this new file.
   A window's `--record` includes the old history. Replay the complete
   recording without `--progress`. To inspect a recording from an
