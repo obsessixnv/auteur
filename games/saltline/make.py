@@ -25,10 +25,11 @@ else:
 
 
 RIG = dict(truck=dict(mass=2300, size=(2.12,1.12,4.8), axle=1.63, track=.98,
-                     mount=.29, rest=.79, radius=.47, hitch=(0,-.056,-2.53), displacement=.24),
+                     mount=.29, rest=.79, radius=.47, hitch=(0,.186,-2.53), displacement=.24),
            van=dict(mass=1680, size=(1.96,1.34,4.36), axle=1.46, track=.88,
                     mount=.245, rest=.63, radius=.36, hitch=(0,.022,-2.31), displacement=.20),
-           limit=7200, safe=210, sea=sea.LEVEL, slip=213, deck=route.height(213), grade=.206, waves=sea.WAVES)
+           limit=7200, safe=210, sea=sea.LEVEL, slip=213, deck=route.height(213), grade=.206,
+           grip=.94, waves=sea.WAVES)
 METRICS = ("elapsed end route speed contact upright angle offset height vanrange vanspeed vanup "
            "tension length hooked rescued strain load truck_wet van_wet slack ready operator").split()
 VALUES = [name for name in METRICS if name not in dash.VALUES]+["retry","view","focus","camx","camz"]
@@ -46,7 +47,7 @@ def vehicles(lines):
     truck=Part()
     vehicle.undercarriage(truck,False)
     vehicle.cab(truck)
-    vehicle.nose(truck)
+    vehicle.nose(truck,RIG["truck"]["hitch"])
     vehicle.bed(truck)
     truck.export("rescue","North Reach 07 coastal recovery truck with a nose winch")
     vehicle.ambulance()

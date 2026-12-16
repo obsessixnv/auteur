@@ -1,0 +1,22 @@
+30 1 +gas +hud
+102 1 -hud +right
+114 1 -right
+457 1 +left
+469 1 -left
+572 1 +left
+594 1 -left
+642 1 +left
+651 1 -left
+723 1 +right
+748 1 -right
+800 1 +right
+817 1 -right
+970 1 -gas +brake
+1106 1 +reel
+1469 1 -brake +back
+1743 1 -back -reel +brake
+1914 1 -brake
+1969 1 +hud
+1970 1 -hud
+2005 1 +start
+2006 1 -start

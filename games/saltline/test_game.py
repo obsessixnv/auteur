@@ -12,31 +12,9 @@ ROOT=HERE.parents[1]
 sys.path.insert(0,str(ROOT))
 
 from authoring.project import Project
-
-
-def cable(row):
-    """Use the native poses of each visible section to reconstruct both ends."""
-    lengths={int(k):float(v) for k,v in (s.split("=") for s in row["stretch"].split())}
-    poses=row["mounts"].split()
-    for i in range(0,len(poses),8):
-        ident=int(poses[i])
-        if not 20<=ident<30:
-            continue
-        x,y,z,qx,qy,qz,qw=map(float,poses[i+1:i+8])
-        length=lengths[ident]
-        dx=-2*(qx*qz+qw*qy)*length
-        dy=2*(qw*qx-qy*qz)*length
-        dz=-(1-2*(qx*qx+qy*qy))*length
-        yield ident,(x,y,z),(x+dx,y+dy,z+dz)
-
-
-def clearance(a,b):
-    # The only change of grade on this part of the road is at station 213.
-    for t in (0,1,(-213-a[2])/(b[2]-a[2]) if b[2]!=a[2] else -1):
-        if 0<=t<=1:
-            y=a[1]+(b[1]-a[1])*t
-            z=a[2]+(b[2]-a[2])*t
-            yield y-.035-(2.6-.206*max(0,-z-213))
+from authoring.sightline import project
+from games.saltline import braking
+from games.saltline.line_check import cable, clearance
 
 
 class Saltline(unittest.TestCase):
@@ -77,6 +55,47 @@ class Saltline(unittest.TestCase):
             self.assertEqual(results["reset"]["score"],results["rescue"]["score"])
             self.assertEqual(results["reset"]["events"][0],"exit coast retry coast tick 750 local 0")
             self.check_line(folder,Path(work))
+            self.check_drivers(Project(folder),Path(work))
+
+    def check_drivers(self,game,work):
+        take=HERE/"drives/first.log"
+        cue=braking.warning(game,work,take)
+        for delay in (0,36):
+            report=braking.stop(game,work,take,cue,delay)
+            self.assertTrue(report["passed"],report)
+
+        def watch(name,start,end):
+            trace=work/f"{name}.tsv"
+            game.run("run",["--inputs",HERE/f"drives/{name}.log","--from",str(start),
+                            "--ticks",str(end-start),"--trace",trace,"--details","mounted",
+                            "--hashes",work/f"{name}.states"],capture_output=True,timeout=60)
+            with trace.open() as stream:
+                frames={int(r["tick"]):r for r in csv.DictReader(stream,delimiter="\t")}
+            self.assertEqual(set(frames),set(range(start,end+1)))
+            return frames
+
+        # The second driver chose the alternate camera. Both tow points and
+        # the two vehicle centres should have room above the instructions.
+        for frame in watch("partner",1110,1190).values():
+            view=frame["view"].split()
+            camera=dict(position=list(map(float,view[1:4])),target=" ".join(view[4:7]),fov=float(view[7]))
+            poses=frame["bodies"].split()
+            centres={poses[i]:list(map(float,poses[i+1:i+4])) for i in range(0,len(poses),8)}
+            points=[centres["2"],centres["3"]]
+            points.extend(end for _,a,b in cable(frame) for end in (a,b))
+            self.assertEqual(len(points),22)
+            for point in points:
+                uv=project(camera,point)
+                self.assertIsNotNone(uv)
+                self.assertTrue(.12<uv[0]<.88 and .16<uv[1]<.81,(frame["tick"],uv))
+            self.assertTrue({"829","850","854"}<=set(frame["panels"].split()[::10]))
+
+        # The fourth driver hid the instruments. The report still appears
+        # before they touch H again, then Enter changes its actual controls.
+        clean=watch("clean",1840,2020)
+        self.assertEqual(clean[1840]["panels"],"")
+        self.assertTrue({"861","867"}<=set(clean[1968]["panels"].split()[::10]))
+        self.assertIn("868",clean[2020]["panels"].split()[::10])
 
     def check_line(self,folder,work):
         game=Project(folder)

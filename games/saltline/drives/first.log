@@ -1,0 +1,26 @@
+15 1 +gas
+167 1 +right
+179 1 -right
+399 1 +left
+410 1 -left
+543 1 +left
+562 1 -left
+584 1 +left
+596 1 -left
+685 1 +right
+697 1 -right
+747 1 +right
+764 1 -right
+786 1 +right
+798 1 -right
+916 1 -gas +brake
+988 1 -brake +gas
+1039 1 -gas +brake
+1125 1 +reel
+1580 1 -brake +back
+1735 1 -back
+1771 1 +back
+1807 1 -back -reel +brake
+1948 1 -brake
+1949 1 +start
+1950 1 -start

@@ -67,7 +67,7 @@ PROMPTS=[
     ("A / D","Steer along the causeway",PAPER),
     ("W","Keep your speed across the break",SUN),
     ("W","Follow the road down to the pier",PAPER),
-    ("SPACE","Brake in the marked zone",SUN),
+    ("SPACE","Brake now and hold to stop",SUN),
     ("SPACE","Hold until you stop",SUN),
     ("W","Move closer to the ambulance",PAPER),
     ("S","Reverse to make room for the line",SUN),
@@ -83,6 +83,9 @@ PROMPTS=[
     ("SPACE","Hold steady",ICE),
     ("W","Approach the marked zone",PAPER),
     ("S","Reverse away from the water",ALERT),
+    ("SPACE + I","Stay on the brake and reel in",ICE),
+    ("S + I","Reverse slowly while reeling in",SUN),
+    ("K","Ease the load before the line snaps",ALERT),
 ]
 
 
@@ -98,7 +101,7 @@ def figures(size,w,h,ink=PAPER):
 def dial():
     return (box(0,0,324,106,NIGHT,.86)+box(0,0,6,106,RUST)+
             beacon(25,19,.58)+text(75,41,20,"NORTH REACH",ASH,3)+
-            text(27,85,29,"AMBULANCE",PAPER,0,NARROW)+
+            text(27,85,29,"TOW POINT",PAPER,0,NARROW)+
             text(285,84,21,"M",SUN))
 
 
@@ -159,7 +162,8 @@ def tiles():
                            key(206,4,111,"ENTER",NIGHT,PAPER)+text(333,35,27,"File report")+
                            text(0,103,23,"ESC    Exit",ASH,0,MONO))
     yield "filed",657,62,text(0,42,27,"REPORT FILED     /     ESC    EXIT",ICE,2)
-    yield "crew",354,46,box(0,0,354,46,NIGHT,.88)+text(25,31,20,"CREW 02    /    I + K",SUN,2,MONO)
+    yield "crew",354,46,box(0,0,354,46,NIGHT,.88)+text(25,31,20,"CREW 02    /    WINCH",SUN,2,MONO)
+    yield "second",108,42,box(0,0,108,42,NIGHT)+text(12,30,22,"I / K",SUN,1,MONO)
 
 
 def pack():
@@ -241,6 +245,7 @@ def build(path,lines):
     panel(829,"crew",1510,826,"operator")
     for i in range(len(PROMPTS)):
         panel(830+i,"prompt"+str(i),552,948,f"prompt {i+1}")
+    panel(854,"second",1737,966,"operator")
     panel(855,ICE,552,1026,"stable",816,4,"fill stable x")
     panel(860,"shade",0,0,"verdict",1230,1080)
     for i in range(1,5):

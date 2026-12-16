@@ -137,8 +137,9 @@ def cab(m):
     m.pipe((.68,1.27,.289),(.698,2.025,.354),.011,"frame",6,tip=.005)
 
 
-def nose(m):
+def nose(m,hitch):
     # Recessed grille, two LED running lights, skid plate and cable fairlead.
+    _,drum,lip=hitch
     m.box((0,.062,-2.279),(1.911,.47,.06),"frame")
     m.box((0,.133,-2.315),(1.006,.332,.03),"mesh")
     m.box((0,.142,-2.34),(.25,.189,.024),"ident")
@@ -166,13 +167,15 @@ def nose(m):
                .038,"frame",12)
         m.pipe((s*.351,-.226,-2.436),(s*.351,-.226,-2.555),.046,"hose",10)
         m.pipe((s*.286,-.248,-2.539),(s*.417,-.248,-2.539),.025,"orange",10)
-        m.box((s*.276,-.06,-2.444),(.05,.178,.114),"edge")
-        m.box((s*.279,-.064,-2.513),(.025,.143,.05),"pad")
+        # Supports from the bumper to the raised winch.
+        m.box((s*.276,(drum-.04)/2,lip+.086),(.05,drum+.23,.114),"edge")
+        m.box((s*.279,drum-.008,lip+.017),(.025,.143,.05),"pad")
+        m.pipe((s*.276,drum-.141,lip+.038),(s*.276,drum-.141,lip+.011),.017,"zinc",8)
     m.pipe((-.503,.326,-2.443),(.503,.326,-2.443),.034,"frame",12)
-    m.pipe((-.232,-.056,-2.438),(.232,-.056,-2.438),.088,"rope",14)
-    for y in (.019,-.128):
-        m.pipe((-.274,y,-2.499),(.274,y,-2.499),.026,"alum",12)
-    m.box((0,-.036,-2.519),(.106,.092,.073),"zinc")
+    m.pipe((-.248,drum,lip+.092),(.248,drum,lip+.092),.088,"rope",14)
+    for y in (drum+.075,drum-.072):
+        m.pipe((-.274,y,lip+.031),(.274,y,lip+.031),.026,"alum",12)
+    m.box((0,drum,lip+.011),(.106,.092,.073),"zinc")
 
 
 def bed(m):

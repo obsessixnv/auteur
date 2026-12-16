@@ -39,26 +39,28 @@ function shot(w:World,car:Body,van:Body,playing:boolean,active:boolean,brake:boo
   w.set("camz",axis.z)
   const a=eyelet(car).point, b=eyelet(van).point
   const gap=along(b,a,-1), span=norm(gap)
-  // Hold a three-quarter view while the rope is under load. A manual
-  // switch restores the chase view for steering back across the road.
+  // Both rescue views need to show the ambulance. Lift the chase camera
+  // over the roof so the driver can see the cable while reversing.
   const inside=span<27 && brake && speed<4.2
-  const frame=override===0 && (hooked || inside || (!active && span<28))
+  const frame=hooked || inside || (!active && span<28)
   const old=w.value("focus")
   const focus=old+bound((frame ? 1 : 0)-old,1/41)
   w.set("focus",focus)
   const action=ramp(focus,0,1)
   const airborne=ramp(-at.z,44,74)*(1-ramp(-at.z,88,107))
-  const shift=override>0 && span>29 ? 1 : 0
+  const shift=override>0 ? ramp(span,27,34) : 0
   const back=7.5+.058*speed-1.6*shift
   const lift=2.59+.032*speed+airborne*1.25-1.11*shift
   const side=rightOf(axis)
   let eye=along(along(along(at,axis,-back),up,lift),side,1.67*shift)
   let aim=along(along(at,axis,4.6),up,.24+bound(facing.y*3,.45)-airborne*.66)
   if(action>0) {
-    const mid=mix(a,b,.47)
+    const mid=mix(a,b,override===1 ? .33 : .47)
     const look=levelAxis(gap)
     const extent=10.6+span*.85
-    const rig=along(along(along(mid,rightOf(look),-.824*extent),look,-.46*extent),up,.348*extent)
+    const rig=override===1
+      ? along(along(along(mid,rightOf(look),.41*extent),look,-.91*extent),up,.88*extent)
+      : along(along(along(mid,rightOf(look),-.824*extent),look,-.46*extent),up,.348*extent)
     eye=mix(eye,rig,action)
     aim=mix(aim,along(mid,up,.21),action)
   }

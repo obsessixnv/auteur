@@ -51,13 +51,29 @@ The first command exercises your editable copy. The second rebuilds the project 
 | `idle` | The opening shot leaves the mission timer untouched. |
 | `timeout` | The clock runs out after 7,200 active ticks. |
 
+### Test a driver's reaction time
+
+The [four additional drives](drives/) came from a playtester agent that could read the controls and see the screen. It had no access to the code, recorded solutions or engine readings. The agent could pause between decisions. It finished all four drives, but twice the brake warning led to a stop short of the working range. Choosing the other camera also hid the ambulance behind the truck.
+
+Run the timing experiment against an editable project with
+
+```sh
+python3 -B games/saltline/braking.py projects/causeway --jobs 3
+```
+
+The test replays each approach, finds the first brake warning and varies the delay before pressing Space. It holds the brake, attaches the winch and checks every visible section for a full second. The warning uses closing speed and tyre grip. A raised winch keeps the line clear of the ramp when the driver reacts immediately.
+
+The original warning passed 9 of 21 stopping checks. The revision passed all 21 plus 22 trials on two more approaches. Across the 43 pulls the smallest gap between the cable and the road was 5.9 cm. The test requires more than 3 cm. It covers five paths and delays from zero to 600 ms. It cannot tell us how a person will steer under pressure.
+
+### Record the rescue
+
 To make the full 38.5-second film from the recorded controls, install FFmpeg and run
 
 ```sh
 ./auteur reel projects/causeway games/saltline/rescue.json causeway-film --controls --size 1920x1080
 ```
 
-The film folder includes the video, stereo mix and a frame-by-frame list of simulation hashes. [The copy in this repository](../../docs/showcase/saltline.mp4) is a smaller encode of the same continuous drive.
+The film folder includes the video, stereo mix and a frame-by-frame list of simulation hashes. [The copy in this repository](../../docs/showcase/saltline.mp4) shows the original continuous drive at `3513639`, before the braking and camera changes.
 
 ## Where the behaviour lives
 

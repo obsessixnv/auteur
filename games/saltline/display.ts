@@ -17,15 +17,17 @@ function guidance(car:Body,van:Body,distance:number,dir:Vec3,brake:boolean,ready
   if(ready) return 11
   if(distance<=3 || approach>222) return 8
   if(approach>214) return 20
-  // Leave the driver about 0.4 seconds between seeing the warning and
-  // pressing the brake. The last approach is at walking speed.
-  const stopping=speed*speed/17+speed*.4+.5
-  if(approach+stopping>=206 && speed>1.3) return brake ? 6 : 5
+  // Use the distance between the tow points. Braking immediately must
+  // reach the hook, while a later stop still needs room above the ramp.
+  const closing=Math.max(0,dot(car.velocity,dir))
+  const stopping=closing*closing/(2*setup().grip*9.81)
+  if(brake && speed>=.65 && approach>183) return 6
+  if(!brake && distance-stopping<=21.2 && closing>1.3) return 5
   if(distance>=22) return approach>196 ? 7 : 19
   const facing=nose(car)
   if(dot(facing,dir)<=.88) return dot(rightOf(facing),dir)<0 ? 9 : 10
   if(!brake) return 17
-  return speed>=.65 ? 6 : 16
+  return speed>=.65 ? 6 : approach<205 ? 7 : 16
 }
 
 function dashboard(w:World,elapsed:number,end:number,car:Body,van:Body,distance:number,dir:Vec3,
@@ -33,7 +35,7 @@ function dashboard(w:World,elapsed:number,end:number,car:Body,van:Body,distance:
                    safe:number,ashore:boolean,filing:boolean) {
   const p=w.player(1)
   const hidden=p.pressed("hud") ? 1-w.value("hud") : w.value("hud")
-  const display=hidden ? 3 : end ? 2 : elapsed>0 ? 1 : 0
+  const display=end ? 2 : hidden ? 3 : elapsed>0 ? 1 : 0
   const age=end ? Math.min(120,w.value("report_age")+1) : 0
   const fade=end===2 ? ramp(age,69,101) : ramp(age,8,37)
   w.set("report_age",age)
@@ -47,13 +49,14 @@ function dashboard(w:World,elapsed:number,end:number,car:Body,van:Body,distance:
   const deci=Math.round(tension/100)
   const extent=Math.round(length*10)
   const operator=w.player(2)
+  const crew=active && (operator.held("reel") || operator.held("pay"))
   w.set("hud",hidden)
   w.set("display",display)
-  w.set("prompt",move)
+  w.set("prompt",!crew ? move : move===12 ? 21 : move===13 ? 22 : move===15 ? 23 : move)
   w.set("kph",3.6*Math.abs(speed))
   w.set("reverse",speed<-.05 || p.held("back") ? 1 : 0)
   w.set("revs",(w.value("audio_rpm") || 724)/2500)
-  w.set("range",norm(along(van.position,car.position,-1)))
+  w.set("range",distance)
   w.set("clock_min",Math.floor(seconds/60))
   w.set("clock_sec",seconds%60)
   w.set("clock_bar",remaining/setup().limit)
@@ -63,10 +66,10 @@ function dashboard(w:World,elapsed:number,end:number,car:Body,van:Body,distance:
   w.set("line_whole",Math.floor(extent/10))
   w.set("line_frac",extent%10)
   w.set("line_bar",tension/25960)
-  w.set("operator",active && (operator.held("reel") || operator.held("pay")) ? 1 : 0)
+  w.set("operator",crew ? 1 : 0)
   w.set("danger",active && tension>16700 ? 1 : 0)
   w.set("stable",active ? safe/90 : 0)
-  w.set("verdict",hidden ? 0 : end)
-  w.set("buttons",!hidden && end ? filing || w.outcome ? 2 : 1 : 0)
+  w.set("verdict",end)
+  w.set("buttons",end ? filing || w.outcome ? 2 : 1 : 0)
   w.set("points",remaining+1000)
 }

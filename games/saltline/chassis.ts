@@ -44,7 +44,7 @@ function parking(w:World,b:Body,brake:boolean):Vec3 {
 }
 
 function wheels(w:World, b:Body, gas:number, wheel:number, brake:boolean, cable:Vec3, mount:Vec3) {
-  const towing=b.id===2, c=towing ? setup().truck : setup().van
+  const rig=setup(), towing=b.id===2, c=towing ? rig.truck : rig.van
   const q=b.rotation, at=b.position, spin=b.angularVelocity
   const forward=nose(b)
   const up=rotate(q,{x:0,y:1,z:0})
@@ -63,16 +63,15 @@ function wheels(w:World, b:Body, gas:number, wheel:number, brake:boolean, cable:
   const {x:width,y:height,z:length}=b.shape.size
   // Integrate the displaced hull in twelve cells. Each cell samples the
   // swell used by the water mesh, including when a vehicle rolls over.
-  const ocean=setup()
-  if(at.y<ocean.sea+3.45) {
+  if(at.y<rig.sea+3.45) {
     const lift=9.81*1025*width*height*length*c.displacement/c.mass
     const radius=.5*(Math.abs(right.y)*width/2+Math.abs(up.y)*height/2+Math.abs(forward.y)*length/3)
     for(const z of [-1,0,1]) for(const x of [-1,1]) for(const y of [-1,1]) {
       const lever=rotate(q,{x:x*width*.25,y:y*height*.25,z:z*length/3})
       const p=add(at,lever)
-      if(p.y-radius>ocean.sea+.55) continue
-      let level=ocean.sea
-      for(const [a,b,h,phase] of ocean.waves)
+      if(p.y-radius>rig.sea+.55) continue
+      let level=rig.sea
+      for(const [a,b,h,phase] of rig.waves)
         level+=h*Math.sin(2*Math.PI*(a*(p.x/96+.5)+b*((p.z-160)/96+.5))+phase)
       const immersed=Math.max(0,Math.min(1,.5+(level-p.y)/(2*radius)))/12
       if(!immersed) continue
@@ -108,7 +107,7 @@ function wheels(w:World, b:Body, gas:number, wheel:number, brake:boolean, cable:
         towing ? (gas<0 ? 3.65 : 4.65)*gas-.15*lon-.009*lon*Math.abs(lon) : -.36*lon
     const lateral=brake ? 9.81*across.y+dot(hold,across)-19*lat : -11*lat
     const tire=add(scale(path,drive),scale(across,lateral))
-    const traction=Math.min(1,.94*load/Math.max(.00001,norm(tire)))
+    const traction=Math.min(1,rig.grip*load/Math.max(.00001,norm(tire)))
     const push=scale(along(scale(n,load),tire,traction),.25)
     force=add(force,push)
     torque=add(torque,cross(arm,push))
