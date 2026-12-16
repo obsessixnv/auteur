@@ -4,6 +4,8 @@ Follow the [engine plan](../plan.md). This log records evidence and unfinished w
 
 ## Handover · 16 December
 
+- [Full window recordings](../decisions/0167-whole-recordings.md) can be checked against a trusted game with `verify-journey`. The two paths through Vesper Keep lasted 59,820 and 60,625 ticks. Both matched the original player and the relocated package on all 120,447 states, events, cues and scores. The first parallel verification also exposed a load limit. During a film export, several compiles and four simultaneous campaign replays one process exceeded the 250 ms rule deadline on entry to the summit at tick 52,437. The original standalone run and a second verification with the temporary copies on tmpfs both passed with the same deadline. Use sequential verification on a busy machine.
+
 - [Campaign imports](../decisions/0166-campaign-models.md) reduced median time to the first player command from 15.94 to 8.03 seconds on six districts in Vesper Keep. Three alternating pairs matched all 143 states each. The same geometry appeared in 36 of 36 matching pictures across five district entries. The stopwatch here excludes the cost of opening a window and drawing its first frame.
 
 - [Mouse look and a second stick](../decisions/0165-look.md) give the camera its own controls. An X11 grab doubled a physical move from 63 to 126 on the horizontal axis. A hidden, recentered X11 cursor restored the original counts with and without a held button. An isolated Vesper Keep window recorded keyboard movement, both camera axes and all three buttons. A new process replayed all 493 states exactly. The right stick and five extra buttons passed both platform decoders on 352 sampled combinations. Windows hardware remains untested.

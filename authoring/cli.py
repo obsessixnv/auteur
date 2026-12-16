@@ -484,6 +484,12 @@ def parser():
     package = command("verify-build","Relocate a trusted standalone game and check it against project recordings")
     package.add_argument("runner",type=Path)
     package.add_argument("--cases")
+    journey = command("verify-journey","Replay one long recording in the project and a trusted standalone game")
+    journey.add_argument("runner",type=Path,help="Trusted native executable beside its data folder")
+    journey.add_argument("recording",type=Path,help="Full window recording, up to 216,000 ticks")
+    journey.add_argument("--expect",required=True,help="Required result at the recorded duration")
+    journey.add_argument("--hashes",type=Path,help="Also match the original window's states including tick zero")
+    journey.add_argument("--jobs",type=int,choices=(1,2),default=1,help="Use 2 to run both replays together")
     ship.add_argument("--guide",type=Path,help="Bundle a UTF-8 Markdown player guide in the standalone ZIP")
     for target in (ship,package,reopen):
         target.add_argument("--jobs",type=int,default=1,help="Verify 1–4 campaigns concurrently, default 1")
@@ -797,6 +803,11 @@ def execute(args):
         return 0 if report["passed"] else 1
     if action=="verify-build":
         report = verify(game,args.runner,args.cases,args.resume,args.jobs)
+        print(json.dumps(report,indent=2))
+        return 0 if report["passed"] else 1
+    if action=="verify-journey":
+        from .journey import verify_journey
+        report = verify_journey(game,args.runner,args.recording,args.expect,hashes=args.hashes,jobs=args.jobs)
         print(json.dumps(report,indent=2))
         return 0 if report["passed"] else 1
     if action=="qualify":

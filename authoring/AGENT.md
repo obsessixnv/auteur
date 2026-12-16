@@ -344,6 +344,8 @@ The default covers every campaign in the report. Choose a subset with `--cases '
 
 Run `./game verify-build ../release-1/linux/game` on a trusted local executable. It copies only the executable and data into a fresh directory, replays full campaign cases and compares each state hash against a fresh run of the editable game. Select cases with `--cases 'win,fail'`. Add `--resume` to stop at the first saved checkpoint or level exit and verify the continuation in a second process. Every selected route must reach a save point. A stage-only recording cannot start a full package. The tool uses a temporary save. It leaves the player's progress alone. Sound, frame quality and real-time controls still need separate tests.
 
+For a complete playthrough of up to an hour, run `./game verify-journey ../release-1/linux/game ../take.log --expect won --hashes ../take.hashes`. Use a trusted local executable and a recording made from the campaign start with a fresh save. The command checks every tick against both replays, including quiet stretches, and reports the first disagreement. Omit `--hashes` if the original window has only a recording. The two replays then check each other. Use `--jobs 2` to run them together. Keep smaller regression cases for detailed checks, editing and releases.
+
 ## Check saves after an edit
 
 Use `./game trace --case win --baseline start --event checkpoint` or `--event exit` to locate a save point. Run `./game checkpoint start --case win --at 248` on Switchback. Project MCP exposes `checkpoint` with `baseline`, `case` and integer `at`. Both versions must use the active engine and a full campaign. The game can change its later controls. The inputs through the selected picture must match.

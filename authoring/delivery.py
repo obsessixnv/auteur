@@ -212,14 +212,12 @@ def package_files(runner):
     return digest(runner),inventory(assets,skip=())
 
 
-def verify(game, runner, cases=None, resume=False, jobs=1):
-    check_jobs(jobs)
+@contextmanager
+def relocated_game(game, runner):
+    """Keep local progress out of verification and check both copies on return."""
     runner = runner.absolute()
     assets = runner.parent/"data"
     program,bundle=package_files(runner)
-    keys = campaigns(game,cases)
-    if resume=="all":
-        require(len(keys)<=64,"Choose at most 64 campaigns with --resume-all")
     source, engine = inventory(game.root),digest(game.engine)
     with tempfile.TemporaryDirectory() as temp:
         tmp = Path(temp)
@@ -231,11 +229,21 @@ def verify(game, runner, cases=None, resume=False, jobs=1):
         shutil.copy2(runner,relocated)
         require(package_files(relocated)==(program,bundle),
                 "Package changed while relocating")
-        def run(key):
-            return test_case(copy,relocated,key,tmp/("case-"+key),resume)
-        results=campaigns_in_order(copy,keys,jobs,run)
+        proof = dict(source=fingerprint(source),engine=engine,binary=program,data=fingerprint(bundle))
+        yield copy,relocated,tmp,proof
         require(inventory(copy.root)==source and inventory(game.root)==source and
                 digest(game.engine)==engine and package_files(runner)==package_files(relocated)==(program,bundle),
                 "Source, engine or package changed")
-    return dict(passed=all(r["passed"] for r in results),source=fingerprint(source),
-                binary=program,data=fingerprint(bundle),reports=results)
+
+
+def verify(game, runner, cases=None, resume=False, jobs=1):
+    check_jobs(jobs)
+    keys = campaigns(game,cases)
+    if resume=="all":
+        require(len(keys)<=64,"Choose at most 64 campaigns with --resume-all")
+    with relocated_game(game,runner) as (copy,relocated,tmp,proof):
+        def run(key):
+            return test_case(copy,relocated,key,tmp/("case-"+key),resume)
+        results=campaigns_in_order(copy,keys,jobs,run)
+    return dict(passed=all(r["passed"] for r in results),source=proof["source"],
+                binary=proof["binary"],data=proof["data"],reports=results)

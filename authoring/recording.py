@@ -20,7 +20,7 @@ def recording_file(path):
     return path.read_bytes()
 
 
-def parse_recording(raw):
+def parse_recording(raw, *, limit=36_000):
     # The window records an absolute world path in the duration header. Keep
     # timing and input only. Native replay remains the authority on actions.
     ticks = None
@@ -35,7 +35,7 @@ def parse_recording(raw):
         body = line.partition("#")[0].strip()
         if body:
             commands.append(body)
-    require(ticks is not None and 1<=ticks<=36_000,"Expected a recorded duration of 1–36,000 ticks")
+    require(ticks is not None and 1<=ticks<=limit,f"Expected a recorded duration of 1–{limit:,} ticks")
     require(all(0<=int(row.split()[0])<ticks for row in commands),
             "Recording contains inputs outside the recorded ticks")
     return ticks, "\n".join([f"# played with Auteur: {ticks} ticks",*commands,""]).encode()

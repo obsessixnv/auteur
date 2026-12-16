@@ -1654,6 +1654,26 @@ For a film, run `game --film 600 --out shots` with FFmpeg on the
 path. Ordinary play and verification need no FFmpeg, TypeScript,
 Rust, author files or server. This build opens a single local window.
 
+### Checking a whole playthrough
+
+Start a new game with a fresh progress path. Record from the first
+screen through an ending. These commands use the Linux paths of a
+local release and a separate editable project.
+
+```sh
+dist/my-game/linux/game --record my-route.log --hashes my-route.hashes --progress my-route.save
+./auteur verify-journey projects/my-game dist/my-game/linux/game my-route.log \
+  --expect won --hashes my-route.hashes
+```
+
+Use only a trusted local executable. Auteur checks the controls against
+fresh copies of the game and project. The JSON report includes the first
+divergent tick and both final results. Without `--hashes` it compares only
+the two new replays. Use `--jobs 2` to run them together. A one-hour
+recording can include 216,001 states counting tick zero. The [verification
+limits](decisions/0167-whole-recordings.md) leave project cases and their
+physics checks unchanged.
+
 ## 5. Judges and the director's file
 
 `judge N` measures every intent and every joint for N ticks and compares the worst number with a tolerance:
