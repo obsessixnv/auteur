@@ -1,6 +1,7 @@
 """Opt-in native player transport tests. Requires a working PBR renderer."""
 from base64 import b64decode
 import json
+import os
 from pathlib import Path
 import subprocess
 import tempfile
@@ -328,7 +329,9 @@ rule("again", w => {
         summary = json.loads(subprocess.check_output(cmd,text=True,timeout=140))
         self.assertEqual(summary["simulate_rest"],"./game splice --case smoke --other visitor")
         project = Path(summary["project"])
-        replay = subprocess.check_output(summary["simulate_rest"].split(),cwd=project,text=True,timeout=60)
+        # Temporary captures live outside the checkout. Use the same CLI that made the capture.
+        replay = subprocess.check_output(summary["simulate_rest"].split(),cwd=project,text=True,timeout=60,
+                                         env={**os.environ,"AUTEUR":str(ROOT/"auteur")})
         proof = json.loads(replay)
         self.assertEqual(proof["edit"]["resume_tick"],6)
         self.assertEqual(proof["edit"]["matched_other_states"],summary["matched_states"])
