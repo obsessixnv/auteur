@@ -3,6 +3,7 @@ mod ibl;
 mod lens;
 pub(super) mod rays;
 mod sky;
+pub(super) mod weather;
 use bevy::{
     camera::Hdr,
     light::{
@@ -57,6 +58,7 @@ impl Default for PbrSettings {
 impl RenderMode {
     pub(crate) fn install(self, app: &mut App) {
         app.insert_resource(self);
+        weather::install(app);
         if self == Self::Balanced {
             app.insert_resource(bevy::light::DirectionalLightShadowMap { size: 1024 });
         }

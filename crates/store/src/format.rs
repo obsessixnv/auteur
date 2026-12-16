@@ -819,6 +819,7 @@ pub fn parse_in(dir: &std::path::Path, text: &str, director: &str) -> Result<Wor
                         | "ambient"
                         | "sun"
                         | "fog"
+                        | "weather"
                         | "particles"
                         | "reflections"
                         | "skylight"

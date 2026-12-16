@@ -7,8 +7,24 @@ use crate::{
 use kernel::{Fnv64, Result};
 use std::{collections::BTreeMap, path::Path};
 
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Precipitation {
+    Rain,
+    Ash,
+}
+
+/// A presentation field evaluated at the current local tick.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Weather {
+    pub kind: Precipitation,
+    pub intensity: f32,
+    /// Horizontal drift along X and Z in metres per second.
+    pub wind: [f32; 2],
+}
+
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Environment {
+    pub weather: Option<Weather>,
     pub soft_particles: bool,
     pub reflections: bool,
     pub skylight: Option<f32>,
@@ -150,6 +166,28 @@ impl Environment {
                     return Err(duplicate().into());
                 }
             }
+            "weather" => {
+                let usage =
+                    || format!("line {n}: expected world.weather rain|ash intensity wind_x wind_z");
+                let (kind, values) = v.split_once(char::is_whitespace).ok_or_else(usage)?;
+                let kind = match kind {
+                    "rain" => Precipitation::Rain,
+                    "ash" => Precipitation::Ash,
+                    _ => return Err(usage().into()),
+                };
+                let [intensity, x, z] = read(values, n, field, [RGB, (-20., 20.), (-20., 20.)])?;
+                if intensity == 0. {
+                    return Err(format!("line {n}: weather intensity must be positive").into());
+                }
+                if self.weather.is_some() {
+                    return Err(duplicate().into());
+                }
+                self.weather = Some(Weather {
+                    kind,
+                    intensity,
+                    wind: [x, z],
+                });
+            }
             "particles" => {
                 if v != "soft" {
                     return Err(format!("line {n}: expected world.particles soft").into());
@@ -190,6 +228,17 @@ impl Environment {
         }
         if let Some(v) = self.skylight {
             out.push(("world.skylight".into(), v.to_string()))
+        }
+        if let Some(weather) = self.weather {
+            let name = match weather.kind {
+                Precipitation::Rain => "rain",
+                Precipitation::Ash => "ash",
+            };
+            let [x, z] = weather.wind;
+            out.push((
+                "world.weather".into(),
+                format!("{name} {}", nums(&[weather.intensity, x, z])),
+            ))
         }
         if self.soft_particles {
             out.push(("world.particles".into(), "soft".into()))
@@ -304,10 +353,37 @@ mod tests {
         parse_files(&text, "10.fixed 1.light world.fog 1.emission\n").unwrap();
     }
     #[test]
+    fn weather_is_a_single_presentation_edit() {
+        let dry = parse(&format!("{BODY}world.complete\n")).unwrap();
+        assert!(dry.lighting.environment.weather.is_none());
+        for v in ["rain .56 2.4 -.8", "ash 1 -20 20"] {
+            let text = format!("{BODY}world.weather {v}\nworld.complete\n");
+            let wet = parse(&text).unwrap();
+            assert_eq!(dry.scene, wet.scene);
+            assert_eq!(wet, parse(&to_text(&wet)).unwrap());
+            let edits = changes(&dry, &wet);
+            assert_eq!(edits.len(), 1);
+            assert_eq!(edits[0].key, "world.weather");
+            parse_files(&text, "10.fixed world.weather\n").unwrap();
+        }
+    }
+
+    #[test]
     fn invalid_appearance_never_silently_falls_back() {
         for line in [
             "world.sun 0 0 0 1 1 1 99",
             "world.fog 1 1 1 -1",
+            "world.weather rain 0 0 0",
+            "world.weather rain -1 0 0",
+            "world.weather rain 1.01 0 0",
+            "world.weather rain .5 20.1 0",
+            "world.weather ash .5 0 -21",
+            "world.weather ash .5 NaN 0",
+            "world.weather ash .5 0",
+            "world.weather ash .5 0 1 extra",
+            "world.weather rain",
+            "world.weather haze 1 0 0",
+            "world.weather rain .1 2 3\nworld.weather ash .4 5 6",
             "world.ambient 1 1 1 NaN",
             "world.fog 1 1 1 0\nworld.fog 1 1 1 1",
             "1.light 1 1 1 4 0",
