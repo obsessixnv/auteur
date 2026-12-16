@@ -721,6 +721,11 @@ pub fn parse_in(dir: &std::path::Path, text: &str, director: &str) -> Result<Wor
     crate::drive::install(&mut scene, &intents)?;
     scene.validate()?;
     for (id, mount) in &lighting.mounts {
+        if let Some(span) = &mount.span
+            && !scene.bodies.iter().any(|b| b.id == span.target)
+        {
+            return Err(format!("{id}.span needs a physical body, missing {}", span.target).into());
+        }
         if !scene.bodies.iter().any(|b| b.id == mount.parent) {
             return Err(
                 format!("{id}.mount needs a physical body, missing {}", mount.parent).into(),

@@ -71,7 +71,7 @@ impl Trace {
             ""
         };
         let poses = if mounted {
-            "\tstatic_updates\tmounts"
+            "\tstatic_updates\tmounts\tstretch"
         } else if spatial {
             "\tstatic_updates"
         } else if coverage {
@@ -257,22 +257,25 @@ impl Trace {
         if self.mounted {
             line.push('\t');
             let mut separator = "";
+            let mut stretch = String::new();
             let values = &kernel.structure().values;
             let lighting = level
                 .as_ref()
                 .ok_or("mounted parts require a level")?
                 .lights;
             for (id, mount) in &lighting.mounts {
-                let Ok(index) = bodies.binary_search_by_key(&mount.parent, |body| body.id) else {
-                    continue;
-                };
-                if let Some(([x, y, z], [qx, qy, qz, qw])) =
-                    render::mount_pose(mount, &bodies[index], values)
-                {
+                if let Some(pose) = render::part_pose(mount, &bodies, values) {
+                    let [x, y, z] = pose.position;
+                    let [qx, qy, qz, qw] = pose.rotation;
                     write!(line, "{separator}{id} {x} {y} {z} {qx} {qy} {qz} {qw}")?;
                     separator = " ";
+                    if mount.span.is_some() {
+                        write!(stretch, " {id}={}", pose.scale_z)?;
+                    }
                 }
             }
+            line.push('\t');
+            line.push_str(stretch.trim_start());
         }
         if self.story {
             line.push('\t');

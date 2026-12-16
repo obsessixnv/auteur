@@ -92,6 +92,9 @@ def verified_samples(game,case,first,end,files,expected,cues,inputs=None):
                 if mounted:
                     require("mounts" in row,"Missing mounted poses in spatial observation")
                     samples[-1]["mounts"]=_poses(row["mounts"])
+                    if row.get("stretch"):
+                        samples[-1]["stretch"]={k:float(v) for k,v in
+                            (pair.split("=",1) for pair in row["stretch"].split())}
         require(len(samples)==end-first+1,"Missing pictures in spatial replay")
     return samples
 
@@ -124,8 +127,9 @@ def moment(game,case,at,query="",limit=20):
         body["screen_center"]=screen_center(row["camera"],body["position"])
     if "mounts" in row:
         fields=dict((key,args[0]) for _,(key,*args) in lines(game.worlds[clip["stage"]],world=True)
-                    if key.endswith((".model",".mount")))
+                    if key.endswith((".model",".mount",".span")))
         visible=[]
+        stretch=row.pop("stretch",{})
         for key,*v in row["mounts"]:
             model=fields[key+".model"]
             if query.isdigit() and key!=query:
@@ -134,6 +138,8 @@ def moment(game,case,at,query="",limit=20):
                 continue
             visible.append(dict(id=key,parent=fields[key+".mount"],model=model,position=v[:3],
                                 quaternion=v[3:],screen_center=screen_center(row["camera"],v[:3])))
+            if key in stretch:
+                visible[-1].update(target=fields[key+".span"],length=stretch[key])
         row["mounts"]=visible[:limit]
         row["total_mounts"]=len(visible)
     require(inventory(game.root)==files and digest(game.engine)==clip["stamp"]["engine"],

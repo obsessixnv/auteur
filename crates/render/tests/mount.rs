@@ -1,3 +1,4 @@
+use bevy::math::{Quat, Vec3};
 use kernel::{Input, Kernel};
 use render::{Renderer, Size};
 
@@ -22,6 +23,50 @@ world.complete";
 
 fn stage() -> store::World {
     store::parse_in("../../scenes".as_ref(), STAGE, "").unwrap()
+}
+
+#[test]
+fn two_sections_meet_between_current_anchors() {
+    let text=STAGE.replace("2.rotate -y steer x spin",
+        "2.span 3 0 0 -2\n2.section 0 .5\n2.sag spin\n3.body static\n3.shape ball .2\n3.position 9 2 -4");
+    let mut world = store::parse_in("../../scenes".as_ref(), &text, "").unwrap();
+    let mut poses = Kernel::new(&world.scene).bodies();
+    poses[1].rotation = Quat::from_rotation_y(std::f32::consts::FRAC_PI_2).to_array();
+    let mut line = world.lighting.mounts[&2].as_ref().clone();
+    let values = &mut world.scene.values;
+    let segment = |part: &store::mount::Mount,
+                   poses: &[kernel::BodyState],
+                   values: &std::collections::BTreeMap<String, f64>| {
+        let pose = render::part_pose(part, poses, values).unwrap();
+        let start = Vec3::from_array(pose.position);
+        (
+            start,
+            start + Quat::from_array(pose.rotation) * Vec3::NEG_Z * pose.scale_z,
+        )
+    };
+    values.insert("spin".into(), 1.25);
+    let (a, b) = segment(&line, &poses, values);
+    assert!(a.distance(Vec3::new(1., 0.25, 0.)) < 1e-5);
+    assert!(b.distance(Vec3::new(4., -0.125, -2.)) < 1e-5);
+    line.span.as_mut().unwrap().section = [0.5, 1.];
+    let (c, d) = segment(&line, &poses, values);
+    assert!(c.distance(b) < 1e-5);
+    assert!(d.distance(Vec3::new(7., 2., -4.)) < 1e-5);
+    values.insert("spin".into(), -2.);
+    assert!(segment(&line, &poses, values).0.distance((a + d) / 2.) < 1e-5);
+    assert!(render::part_pose(&line, &poses[..1], values).is_none());
+    assert!(render::part_pose(&line, &poses[1..], values).is_none());
+    poses[1].rotation = Quat::IDENTITY.to_array();
+    poses[1].position = [1., 4., 2.];
+    assert!(
+        segment(&line, &poses, values)
+            .1
+            .distance(Vec3::new(1., 4., 0.))
+            < 1e-5
+    );
+    poses[1].position = [1., 0.25, 2.];
+    values.insert("spin".into(), 1.);
+    assert!(render::part_pose(&line, &poses, values).is_none());
 }
 
 #[test]

@@ -5,7 +5,7 @@ use bevy::prelude::*;
 use std::collections::BTreeMap;
 use store::mount::Mount;
 
-/// Return a visible mount's world-space origin and XYZW orientation from
+/// Return a visible mount's first anchor and XYZW orientation from
 /// one picture. Unknown controls, a hidden part or a missing parent omit it.
 pub fn mount_pose(
     mount: &Mount,
@@ -34,6 +34,66 @@ pub fn mount_pose(
         return None;
     }
     Some((origin.to_array(), rotation.to_array()))
+}
+
+/// Placement of a visible mesh, including any extension between two bodies.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct PartPose {
+    pub position: [f32; 3],
+    pub rotation: [f32; 4],
+    pub scale_z: f32,
+}
+
+/// Use the same sorted body states and named values as the rendered frame.
+pub fn part_pose(
+    mount: &Mount,
+    bodies: &[BodyState],
+    values: &BTreeMap<String, f64>,
+) -> Option<PartPose> {
+    let find = |id| {
+        bodies
+            .binary_search_by_key(&id, |body| body.id)
+            .ok()
+            .map(|i| &bodies[i])
+    };
+    let (position, rotation) = mount_pose(mount, find(mount.parent)?, values)?;
+    let Some(span) = &mount.span else {
+        return Some(PartPose {
+            position,
+            rotation,
+            scale_z: 1.,
+        });
+    };
+    let other = find(span.target)?;
+    let start = Vec3::from_array(position);
+    let end = Vec3::from_array(other.position)
+        + Quat::from_array(other.rotation) * Vec3::from_array(span.offset);
+    let sag = match &span.sag {
+        Some(key) => (*values.get(key)? as f32).max(0.),
+        None => 0.,
+    };
+    if !sag.is_finite() || start.distance_squared(end) < 1e-10 {
+        return None;
+    }
+    let point = |u: f32| start.lerp(end, u) - Vec3::Y * (4. * u * (1. - u) * sag);
+    let [a, b] = span.section.map(point);
+    let d = b - a;
+    let scale_z = d.length();
+    if !scale_z.is_finite() || scale_z < 1e-5 {
+        return None;
+    }
+    let horizontal = d.x.hypot(d.z);
+    let yaw = if horizontal > 0. {
+        (-d.x).atan2(-d.z)
+    } else {
+        0.
+    };
+    let rot = Quat::from_rotation_y(yaw) * Quat::from_rotation_x(d.y.atan2(horizontal));
+    Some(PartPose {
+        position: a.to_array(),
+        rotation: rot.to_array(),
+        scale_z,
+    })
 }
 
 #[derive(Default)]
@@ -65,20 +125,17 @@ impl Stage {
             return;
         };
         for (&id, part) in mounts {
-            let pose = bodies
-                .binary_search_by_key(&part.parent, |b| b.id)
-                .ok()
-                .and_then(|i| mount_pose(part, &bodies[i], &scene.values));
+            let pose = part_pose(part, bodies, &scene.values);
             let visibility = if pose.is_some() {
                 Visibility::Inherited
             } else {
                 Visibility::Hidden
             };
             let transform = pose
-                .map(|(position, rotation)| Transform {
-                    translation: Vec3::from_array(position),
-                    rotation: Quat::from_array(rotation),
-                    scale: Vec3::ONE,
+                .map(|pose| Transform {
+                    translation: Vec3::from_array(pose.position),
+                    rotation: Quat::from_array(pose.rotation),
+                    scale: Vec3::new(1., 1., pose.scale_z),
                 })
                 .unwrap_or_default();
             let desired = Drawn {

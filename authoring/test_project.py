@@ -889,6 +889,44 @@ value.awake 1
         self.assertEqual(report["mounts"][0]["position"],second[1:4])
         self.assertEqual(report["hash"],frames[2]["hash"])
 
+    def test_span_preview_dependencies_and_measured_length(self):
+        manifest=self.game/"auteur.json"
+        data=read(manifest)
+        data["cases"]["win"]["ticks"]=10
+        write_json(manifest,data)
+        world=self.game/"pines.world"
+        world.write_text("""790.model models/courier.gltf
+790.mount 14
+790.span 791 0 0 -1
+790.section .5 1
+790.sag drop
+value.drop .5
+791.body static
+791.shape ball .2
+791.position 14 0 5
+""" + world.read_text())
+        (self.game/"rules/example.ts").write_text("""
+        rule("example", w => {
+            if(w.tick===1) w.body(14)!.place(8,0,4);
+            if(w.tick===3) w.set("drop",4);
+        });""")
+        links=json.loads(self.run_cli("dependencies","mount:pines:790"))["links"]
+        refs={e["to"] for e in links if e["from"]=="mount:pines:790"}
+        self.assertEqual(refs,{"body:pines:14","body:pines:791","asset:models/courier.gltf","value:drop"})
+        out=self.game.parent/"line.html"
+        self.run_cli("studio",out,"--case","win","--at","4","--radius","2")
+        data=json.loads(out.read_text().split('id="data">',1)[1].split('</script>',1)[0])
+        part,=data["preview"]["mounts"]
+        self.assertEqual((part["parent"],part["target"],part["end"]),("14","791",[0,0,-1]))
+        self.assertEqual((part["sag"],part["section"]),(.5,[.5,1]))
+        frames=data["replay"]["frames"]
+        self.assertAlmostEqual(frames[0]["stretch"]["790"],9.25**.5,places=5)
+        self.assertEqual(frames[2]["stretch"],{"790":5.})
+        report=json.loads(self.run_cli("moment","--case","win","--query","790","--at","4"))
+        item,=report["mounts"]
+        self.assertEqual((item["target"],item["position"],item["length"]),("791",[11,-4,4],5.))
+        self.assertEqual(report["hash"],frames[2]["hash"])
+
     def test_editor_geometry(self):
         import base64
         import zlib

@@ -147,6 +147,19 @@ The renderer uses the parent's pose for the current picture, including the resul
 
 A mount requires a model. It has no body, mass or contacts. Use the parent for forces and queries. The part can have its own `light`, `emission`, `flow` or `unlit` settings under the usual rules. The 3D editor selects the parent when you click a part. Inspect a frame with `./game moment --case rescue --at 510 --query 10`. Visible parts appear under `mounts`, separate from `bodies`. Read [mounted model checks](decisions/0153-mounted-models.md) for replay and dependency examples.
 
+For a cable, hose or strut, model one metre from the origin to local −Z. `span` points the mesh at a second body and scales its length to fit. Give both offsets in the respective body's local frame. Omit `rotate`. A missing end or coincident anchors hide the model.
+
+```text
+20.mount 2
+20.position 0 -.056 -2.53
+20.span 3 0 .022 -2.31
+20.model models/towline.gltf
+20.show hooked
+value.hooked 1
+```
+
+To draw slack, repeat the mount under different IDs with adjacent `section` intervals such as `0 .5` and `.5 1`. Add `sag slack` to each and declare `value.slack .3` for a 30 cm drop at the middle. One straight section only uses the two ends. Supply any tension and collision rules separately. [Span checks](decisions/0154-visual-spans.md) cover the geometry and measurements.
+
 #### Lighting and motion
 
 The PBR player and film renderer share these optional fields. Omit a field to restore its default. Each body example assumes the corresponding body exists. Use separate bodies for the display, lamp and moving surface.

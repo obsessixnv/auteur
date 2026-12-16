@@ -77,6 +77,7 @@ playback=(()=>{
         const o=mounts.get(row[0]);
         if(!o)continue;
         o.shown=true;
+        o.stretch=sample.stretch?.[o.id]??1;
         o.position=row.slice(1,4);
         o.quaternion=row.slice(4,8);
       }

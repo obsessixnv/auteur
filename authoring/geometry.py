@@ -75,6 +75,17 @@ def preview(game,data,files, *, meshes=True):
                 raise
             subprocess.run(cmd,check=True,capture_output=True,text=True,timeout=120)
         result=collect(data,path.read_bytes(),include_meshes=meshes)
+        if result["mounts"]:
+            from .index import lines
+            records={key:args for _,(key,*args) in lines(game.worlds[data["stage"]],world=True)}
+            for mount in result["mounts"]:
+                key=mount["id"]
+                if key+".span" in records:
+                    target,*offset=records[key+".span"]
+                    sag=records.get(key+".sag")
+                    mount.update(target=target,end=list(map(float,offset)),
+                                 section=list(map(float,records.get(key+".section",(0,1)))),
+                                 sag=max(0.,float(records["value."+sag[0]][0])) if sag else 0.)
         if result["implicit"]:
             # Bodies with implicit positions have no editable line in the inspector.
             from .index import lines

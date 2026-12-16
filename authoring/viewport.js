@@ -29,6 +29,7 @@ async function openViewport(){
     layout(location=1) in vec3 normal;
     layout(location=2) in vec2 uv;
     uniform vec3 eye, right, up, forward, center;
+    uniform float stretch;
     uniform vec4 rotation, projection;
     out vec3 n, view;
     out vec2 tex;
@@ -36,11 +37,11 @@ async function openViewport(){
       return v+2.*cross(rotation.xyz,cross(rotation.xyz,v)+rotation.w*v);
     }
     void main(){
-      vec3 d=center+rotate(point)-eye;
+      vec3 d=center+rotate(vec3(point.xy,point.z*stretch))-eye;
       float z=dot(d,forward);
       gl_Position=vec4(dot(d,right)*projection.x,dot(d,up)*projection.y,
                        projection.z*z-projection.w,z);
-      n=rotate(normal);
+      n=rotate(vec3(normal.xy,normal.z/stretch));
       view=-d;
       tex=uv;
     }
@@ -71,7 +72,7 @@ async function openViewport(){
   gl.enable(gl.DEPTH_TEST);
   gl.disable(gl.DITHER);
   const u={};
-  for(const key of "eye right up forward center rotation projection base tint picking selected".split(" "))
+  for(const key of "eye right up forward center rotation projection base tint picking selected stretch".split(" "))
     u[key]=gl.getUniformLocation(program,key);
   const white=[1,1,1],cache=new Map();
   function upload(vertices,indices,rgba,w,h){
@@ -146,20 +147,34 @@ async function openViewport(){
   const camera=playback?.camera||objects.find(o=>o.kind==="camera"&&o.target);
   const mesh=o=>mode.value==="models"&&o.geometry?meshes[o.geometry-1]:primitive(o);
   const active=()=>mode.value!=="top";
-  const visible=o=>o.kind==="mount"?mode.value==="models"&&o.shown:
+  const visible=o=>o.kind==="mount"?mode.value==="models"&&o.shown&&o.stretch!==0:
     mode.value!=="colliders"||o.collision!=="off";
   const add=(a,b,k=1)=>a.map((v,i)=>v+k*b[i]);
   function placeParts(){
     if(playback)return;
     const multiply=([x,y,z,w],[a,b,c,d])=>[
       w*a+x*d+y*c-z*b,w*b+y*d+z*a-x*c,w*c+z*d+x*b-y*a,w*d-x*a-y*b-z*c];
+    const anchor=(parent,offset)=>{
+      const q=parent.quaternion,[x,y,z,w]=q;
+      return add(parent.position,multiply(multiply(q,[...offset,0]),[-x,-y,-z,w]));
+    };
     for(const o of mounts){
       const parent=bodies.get(o.parent);
       if(!parent){o.shown=false;continue}
-      const q=parent.quaternion,[x,y,z,w]=q;
-      const local=multiply(multiply(q,[...o.offset,0]),[-x,-y,-z,w]);
-      o.position=add(parent.position,local);
-      o.quaternion=multiply(q,o.rotation);
+      o.position=anchor(parent,o.offset);
+      o.quaternion=multiply(parent.quaternion,o.rotation);
+      if(o.target){
+        const target=bodies.get(o.target);
+        if(!target){o.shown=false;continue}
+        const delta=add(anchor(target,o.end),o.position,-1);
+        const [a,b]=o.section.map(t=>add(add(o.position,delta,t),[0,-4*t*(1-t)*o.sag,0]));
+        const [x,y,z]=add(b,a,-1),run=Math.hypot(x,z);
+        const yaw=run?Math.atan2(-x,-z)/2:0,pitch=Math.atan2(y,run)/2;
+        o.position=a;
+        o.quaternion=multiply([0,Math.sin(yaw),0,Math.cos(yaw)],[Math.sin(pitch),0,0,Math.cos(pitch)]);
+        const distance=Math.hypot(x,y,z);
+        o.stretch=Math.hypot(...delta)<1e-5||distance<1e-5?0:distance;
+      }
     }
   }
   const dot=(a,b)=>a.reduce((sum,v,i)=>sum+v*b[i],0);
@@ -196,6 +211,7 @@ async function openViewport(){
       gl.uniform3fv(u.tint,mode.value==="models"?o.tint:white);
       gl.uniform3fv(u.center,o.position);
       gl.uniform4fv(u.rotation,o.quaternion);
+      gl.uniform1f(u.stretch,o.stretch??1);
       gl.uniform1i(u.selected,o===current||o.kind==="mount"&&o.parent===current?.id);
       gl.bindTexture(gl.TEXTURE_2D,m.texture);
       gl.bindVertexArray(m.vao);

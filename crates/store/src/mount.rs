@@ -9,6 +9,7 @@ use std::{collections::BTreeMap, sync::Arc};
 
 pub(crate) const FIELDS: &[&str] = &[
     "mount", "position", "slide", "rotate", "show", "model", "light", "emission", "unlit", "flow",
+    "span", "section", "sag",
 ];
 
 #[derive(Clone, Debug, PartialEq)]
@@ -24,8 +25,18 @@ pub struct Mount {
     pub slide: Vec<Drive>,
     pub rotate: Vec<Drive>,
     pub show: Option<String>,
+    pub span: Option<Span>,
     pub model: Arc<Model>,
     pub appearance: Appearance,
+}
+
+/// Stretch local -Z from zero to one metre between two attachment points.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Span {
+    pub target: u64,
+    pub offset: [f32; 3],
+    pub section: [f32; 2],
+    pub sag: Option<String>,
 }
 
 const AXES: [(&str, [f32; 3]); 6] = [
@@ -90,6 +101,41 @@ impl Mount {
         let slide = read("slide")?;
         let rotate = read("rotate")?;
         let show = fields.remove("show").map(|(v, n)| name(v, n)).transpose()?;
+        let span = if let Some((v, n)) = fields.remove("span") {
+            if !rotate.is_empty() {
+                return Err(
+                    format!("line {n}: {id}.span sets the direction and excludes rotate").into(),
+                );
+            }
+            let usage =
+                || format!("line {n}: {id}.span expects a body ID and three local coordinates");
+            let (target, offset) = v.split_once(char::is_whitespace).ok_or_else(usage)?;
+            let target = target.parse().map_err(|_| usage())?;
+            let offset = vec3(offset, n)?;
+            let sag = fields.remove("sag").map(|(v, n)| name(v, n)).transpose()?;
+            let section = if let Some((v, n)) = fields.remove("section") {
+                let mut vals = v.split_whitespace();
+                let mut next = || vals.next().and_then(|s| s.parse::<f32>().ok());
+                match (next(), next(), vals.next()) {
+                    (Some(a), Some(b), None) if a >= 0. && a < b && b <= 1. => [a, b],
+                    _ => {
+                        return Err(
+                            format!("line {n}: {id}.section needs 0 <= start < end <= 1").into(),
+                        );
+                    }
+                }
+            } else {
+                [0., 1.]
+            };
+            Some(Span {
+                target,
+                offset,
+                section,
+                sag,
+            })
+        } else {
+            None
+        };
         let appearance = Appearance::parse(id, &mut fields, model.material.as_ref())?;
         if let Some((key, (_, n))) = fields.first_key_value() {
             return Err(format!("line {n}: {id}.{key} is not a value of a mount").into());
@@ -100,6 +146,7 @@ impl Mount {
             slide,
             rotate,
             show,
+            span,
             model,
             appearance,
         })
@@ -123,6 +170,19 @@ impl Mount {
         }
         if let Some(value) = &self.show {
             put(id, "show", value.clone());
+        }
+        if let Some(span) = &self.span {
+            put(
+                id,
+                "span",
+                format!("{} {}", span.target, nums(&span.offset)),
+            );
+            if span.section != [0., 1.] {
+                put(id, "section", nums(&span.section));
+            }
+            if let Some(key) = &span.sag {
+                put(id, "sag", key.clone());
+            }
         }
         self.appearance.records(id, put);
     }

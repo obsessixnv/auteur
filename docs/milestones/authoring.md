@@ -4,6 +4,7 @@ Follow the [engine plan](../plan.md). This log records evidence and unfinished w
 
 ## Handover · 16 December
 
+- [Visual spans](../decisions/0154-visual-spans.md) fit a model to two moving attachments. A rescue winch uses ten visible sections. Frame queries measure the length of each one. The game supplies cable forces and the renderer supplies the shape.
 - [Mounted models](../decisions/0153-mounted-models.md) follow a body's current pose with value-driven travel, rotation and visibility. Eight vehicle wheels were verified in a live-rule drive, a native replay, a frame query, an editable preview and a scrubbed browser replay. The browser selects their parent. It has no separate editor for mount offsets.
 
 - [Concurrent offscreen views](../decisions/0152-offscreen-lifetime.md) retain one graphics instance on Linux. A repeated renderer crash during thread exit did not recur across ten parallel runs. Devices and their validation scopes remain separate.

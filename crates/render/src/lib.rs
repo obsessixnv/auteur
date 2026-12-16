@@ -152,7 +152,7 @@ mod effects;
 mod film;
 mod letters;
 mod mount;
-pub use mount::mount_pose;
+pub use mount::{PartPose, mount_pose, part_pose};
 mod play;
 mod probe;
 mod skin;

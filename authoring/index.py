@@ -167,8 +167,10 @@ class Index:
                             self.link(node, "joins", f"body:{stage}:{body}", file, line)
                     if attr == "mount":
                         self.link(node, "follows", f"body:{stage}:{first}", file, line)
-                elif key in mounts and attr in ("show","slide","rotate"):
-                    for value in ([first] if attr == "show" else rest[::2]):
+                elif key in mounts and attr == "span":
+                    self.link(f"mount:{stage}:{key}",attr,f"body:{stage}:{first}",file,line)
+                elif key in mounts and attr in ("show","slide","rotate","sag"):
+                    for value in ([first] if attr in ("show","sag") else rest[::2]):
                         self.link(f"mount:{stage}:{key}",attr,"value:"+value,file,line)
                 elif attr in ("model","skin"):
                     target = asset_name(file,first) if attr=="model" or first.endswith(".gltf") else "skin:"+first

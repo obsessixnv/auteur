@@ -212,6 +212,52 @@ fn refused_sync(store: &mut store::Store, kernel: &mut Kernel, reasons: &[&str])
 }
 
 #[test]
+fn spanning_meshes_require_a_known_end_and_an_ordered_interval() {
+    let flag = Flag::new("span");
+    let src = "1.body static
+1.shape ball .1
+2.body dynamic
+2.shape box 1 1 1
+3.mount 1
+3.span 2 -.4 .9 0
+3.sag drop
+3.section .4 .8
+3.model art/flag.gltf
+value.drop .5
+world.complete";
+    let a = store::parse_in(&flag.dir, src, "").unwrap();
+    let span = a.lighting.mounts[&3].span.as_ref().unwrap();
+    assert_eq!(span.section, [0.4, 0.8]);
+    assert_eq!(span.target, 2);
+    assert_eq!(span.offset, [-0.4, 0.9, 0.]);
+    assert_eq!(
+        store::parse_in(&flag.dir, &store::to_text(&a), "").unwrap(),
+        a
+    );
+    for (field, replacement) in [
+        ("3.span 2 -.4 .9 0", ""),
+        ("span 2", "span 3"),
+        ("span 2", "span 91"),
+        ("span 2", "span other"),
+        ("-.4 .9 0", "-.4 .9"),
+        ("-.4 .9 0", "-.4 .9 0 1"),
+        ("sag drop", "sag missing"),
+        ("sag drop", "rotate x drop"),
+        (".4 .8", "0 1 2"),
+        (".4 .8", "-1 0"),
+        (".4 .8", "1 0"),
+        (".4 .8", "0 0"),
+        (".4 .8", ".4 1.1"),
+        (".4 .8", "NaN 1"),
+    ] {
+        assert!(
+            store::parse_in(&flag.dir, &src.replace(field, replacement), "").is_err(),
+            "{replacement}"
+        );
+    }
+}
+
+#[test]
 fn mounted_meshes_share_art_without_adding_a_body_or_collider() {
     let flag = Flag::new("mounted");
     let base = "1.body dynamic\n1.shape box 1 1 2\nvalue.spin 0\nvalue.lift .1\nvalue.visible 1\nworld.complete\n";
