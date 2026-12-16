@@ -531,7 +531,7 @@ def parser():
     trial.add_argument("--at",type=int,required=True,help="Tested start tick")
     trial.add_argument("--duration",type=int,help="Tested hold length for a duration sweep")
     trial.add_argument("--keep-checks",action="store_true",
-                       help="Require a matching goal and preserve the parent case's events and tool checks")
+                       help="Require a matching goal and preserve the parent case's events, tool checks and physics limits")
     window = command("import-recording","Replay a native --record log as a case in a new editable project")
     window.add_argument("recording",type=Path)
     window.add_argument("out",type=Path)

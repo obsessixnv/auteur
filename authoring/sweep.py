@@ -175,7 +175,7 @@ def import_trial(game, recording, out, case, at, *, keep_checks=False, duration=
     parent=report["case"]
     spec=game.cases[parent]
     require(report["input_sha256"]==files[spec["inputs"]],"Parent inputs changed")
-    guards={key:spec[key] for key in ("expect","require","checks") if key in spec}
+    guards={key:spec[key] for key in ("expect","require","checks","physics") if key in spec}
     if keep_checks:
         require(report.get("goal") in (None,spec["expect"]),
                 "--keep-checks requires a sweep goal matching the parent expectation")
@@ -216,6 +216,7 @@ def import_trial(game, recording, out, case, at, *, keep_checks=False, duration=
             verdict=fresh["result"]
             require(verdict["result"]==spec["expect"],"--keep-checks requires the parent outcome")
             failed=[r["tool"] for r in verdict.get("required",[]) if not r["passed"]]
+            failed.extend("physics:"+key for key, row in verdict.get("physics",{}).items() if not row["passed"])
             require(verdict["passed"],f"Parent checks failed: {verdict['missing'] + failed}")
             require(fresh["matched"],"--keep-checks requires a trial matching the search goal and score")
         copy_source(game.root,dest)

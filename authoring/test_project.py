@@ -1369,9 +1369,10 @@ world.complete
         self.run_cli("extend","signal")
         (self.game/"play.keys").write_text("f skip\n")
         world=self.game/"scene.world"
-        world.write_text(world.read_text().replace("world.complete","value.lit 1\nworld.complete"))
+        world.write_text("2.body dynamic\n2.shape ball .2\n2.position 0 2 0\n"+world.read_text().replace("world.complete","value.lit 1\nworld.complete"))
         (self.game/"rules/main.ts").write_text("""rule("gate",w=>{
   const skip=w.player(1).held("skip");
+  if(w.tick===2 && skip)w.body(2)!.push(40,0,0);
   if(w.tick===4 && skip)w.set("lit",0);
   if(w.tick===5)w.report("won",skip?8:9);
 });""")
@@ -1379,30 +1380,34 @@ world.complete
         lamp=dict(description="Check the lamp",case="smoke",checks=[dict(value="lit",reduce="last",min=1)])
         write_json(meta,dict(read(meta),tools=dict(lamp=lamp)))
         cfg=read(self.game/"auteur.json")
-        guards=dict(expect="won",require=["outcome won 9"],checks={"signal.lamp":"Keep the lamp on."})
+        guards=dict(expect="won",physics={"speed":20},require=["outcome won 9"],checks={"signal.lamp":"Keep the lamp on."})
         cfg["cases"]["smoke"].update(guards)
         write_json(self.game/"auteur.json",cfg)
         logs=folder/"logs"
-        data=json.loads(self.run_cli("sweep","1:skip","--start","3","--end","5","--jobs","1",
+        data=json.loads(self.run_cli("sweep","1:skip","--start","2","--end","5","--jobs","1",
                                      "--goal","won","--min-score","8","--out",logs))
-        self.assertEqual(data["matches"],[3,4,5])
-        self.assertEqual([t["result"]["passed"] for t in data["trials"]],[True,False,False])
+        self.assertEqual(data["matches"],[2,3,4,5])
+        self.assertEqual([t["result"]["passed"] for t in data["trials"]],[False,True,False,False])
         dest=folder/"kept"
         def promote(out,at,*flags,status=0):
             return self.run_cli("import-trial",logs,out,"--case","skip","--at",str(at),*flags,status=status)
-        # Both the missed lamp and missed score must block the copy, even with a matching goal.
+        # A speed breach, missed lamp or missed score must block the copy even with a matching goal.
+        self.assertFalse(data["trials"][0]["result"]["physics"]["speed"]["passed"])
+        promote(dest,2,"--keep-checks",status=2)
+        self.assertFalse(dest.exists())
         for at in (4,5):
             promote(dest,at,"--keep-checks",status=2)
             self.assertFalse(dest.exists())
         loose=json.loads(promote(folder/"loose",5))
         self.assertEqual(loose["retained"],dict(expect="won"))
-        self.assertEqual(loose["omitted"],dict(require=guards["require"],checks=guards["checks"]))
+        self.assertEqual(loose["omitted"],dict(require=guards["require"],checks=guards["checks"],physics=guards["physics"]))
         strict=json.loads(promote(dest,3,"--keep-checks"))
         self.assertEqual(strict["retained"],guards)
         self.assertEqual(strict["omitted"],{})
         self.assertEqual(strict["search_only"],dict(min_score=8))
         self.assertEqual(read(dest/".auteur/trial.json")["retained"],guards)
         self.assertEqual(strict["result"]["required"][0]["tool"],"signal.lamp")
+        self.assertTrue(strict["result"]["physics"]["speed"]["passed"])
         kept=read(dest/"auteur.json")["cases"]["skip"]
         self.assertEqual(kept,dict(cfg["cases"]["smoke"],inputs="takes/skip.log"))
 

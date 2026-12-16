@@ -214,6 +214,15 @@ function showFailures(name,result){
  const panel=$("failures")
  const heading=add(panel,"h3",name+" · Case failed","gold")
  for(const missing of result.missing||[])add(panel,"p","Missing · "+missing)
+ for(const key of result.failed_physics||[])add(panel,"p","Motion limit · "+key)
+ for(const [key,metric] of Object.entries(result.physics||{})){
+   if(metric.passed)continue
+   const first=metric.first_failure
+   const kind=key==="anchor_error"?"joint":"body"
+   add(panel,"code",key+" · limit "+metric.limit+" "+metric.unit)
+   add(panel,"p",first?"Picture "+first.tick+" · "+first.level+" · "+kind+" "+first.subject+
+     " · measured "+first.value+" "+metric.unit:"No samples recorded")
+ }
  for(const tool of result.failed_tools||[])add(panel,"p","Required check · "+tool)
  for(const tool of result.required||[]){
    if(tool.passed)continue
