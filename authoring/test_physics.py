@@ -74,6 +74,10 @@ class Physics(unittest.TestCase):
         self.assertEqual(context["bodies"][0]["pose"]["position"], [0,2,0])
         self.assertIsNone(context["bodies"][1]["pose"])
         self.assertNotIn("motion_context",trace["pictures"][1])
+        both = json.loads(self.cli("trace","--case","smoke","--event","physics:anchor_error",
+                                  "--body","3","--limit","1"))
+        self.assertEqual(both["pictures"][0]["motion_context"],context)
+        self.assertEqual(both["body_hint"]["moment"],dict(case="smoke",at=0,query="3"))
         self.case["physics"] = {name: row["peak"]["value"] for name,row in report["physics"].items()}
         write_json(self.path, self.data)
         self.assertTrue(json.loads(self.cli("check"))["passed"])

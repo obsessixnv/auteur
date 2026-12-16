@@ -298,11 +298,11 @@ def trace(project, case, baseline=None, event=None, at=None, radius=0, values=""
         # Ordinary traces omit static poses even when a rule moves them.
         missing = [row for row in rows if body is not None and row["body"] is None]
         if missing:
-            focus = next((r for r in missing if r["match"]),missing[0])
-            hint = dict(body=body,missing=len(missing),picture=focus["picture"],stage=focus["level"],
+            absent = next((r for r in missing if r["match"]),missing[0])
+            hint = dict(body=body,missing=len(missing),picture=absent["picture"],stage=absent["level"],
                         scope="A null pose can mean a static prop or an absent body. Trace omits static poses.")
             if baseline is None:
-                hint["moment"] = dict(case=case,at=focus["picture"],query=str(body))
+                hint["moment"] = dict(case=case,at=absent["picture"],query=str(body))
             info["body_hint"] = hint
         if any("dialogue" in row for row in rows):
             from .story import panels
