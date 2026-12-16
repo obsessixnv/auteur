@@ -208,10 +208,15 @@ fn read_world(path: &Path) -> Result<String> {
 
 /// Reads a world file and the director's file beside it.
 pub fn load(path: &Path) -> Result<World> {
-    parse_in(
+    load_in(path, None)
+}
+
+fn load_in(path: &Path, campaign: Option<&mut package::Campaign>) -> Result<World> {
+    format::parse_import(
         path.parent().unwrap_or(Path::new(".")),
         &read_world(path)?,
         &read_director(path)?,
+        campaign,
     )
     .map_err(|e| format!("{}: {e}", path.display()).into())
 }

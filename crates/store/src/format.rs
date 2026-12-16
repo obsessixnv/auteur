@@ -413,6 +413,24 @@ pub fn parse_files(text: &str, director: &str) -> Result<World> {
 /// Parse world text in its asset directory. All the referenced files
 /// must import successfully before a new World is available to a session.
 pub fn parse_in(dir: &std::path::Path, text: &str, director: &str) -> Result<World> {
+    parse_import(dir, text, director, None)
+}
+
+pub(crate) fn parse_import(
+    dir: &std::path::Path,
+    text: &str,
+    director: &str,
+    campaign: Option<&mut crate::package::Campaign>,
+) -> Result<World> {
+    crate::model::sharing_textures(|| read(dir, text, director, campaign))
+}
+
+fn read(
+    dir: &std::path::Path,
+    text: &str,
+    director: &str,
+    mut campaign: Option<&mut crate::package::Campaign>,
+) -> Result<World> {
     let text = text.trim_end();
     let (body, end) = text.rsplit_once('\n').unwrap_or(("", text));
     if end.trim() != "world.complete" {
@@ -587,14 +605,18 @@ pub fn parse_in(dir: &std::path::Path, text: &str, director: &str) -> Result<Wor
         |id: u64, file: &str, n: usize, fit: bool| -> Result<std::sync::Arc<crate::model::Model>> {
             let key = (file.to_string(), fit);
             if let std::collections::btree_map::Entry::Vacant(slot) = loaded.entry(key.clone()) {
-                let mut model = crate::model::load(dir, file)
-                    .map_err(|e| format!("line {n}: {id}.model {file}: {e}"))?;
-                if fit {
-                    model
-                        .fit_box()
-                        .map_err(|e| format!("line {n}: {id}.model {file}: {e}"))?;
-                }
-                slot.insert(model.into());
+                let read = || {
+                    let mut model = crate::model::load(dir, file)?;
+                    if fit {
+                        model.fit_box()?;
+                    }
+                    Ok(model.into())
+                };
+                let model = match campaign.as_deref_mut() {
+                    Some(batch) => batch.model(dir, file, fit, read),
+                    None => read(),
+                };
+                slot.insert(model.map_err(|e| format!("line {n}: {id}.model {file}: {e}"))?);
             }
             Ok(loaded[&key].clone())
         };

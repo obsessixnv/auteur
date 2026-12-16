@@ -108,7 +108,7 @@ impl Manifest {
             sounds: Sounds::new(),
             files: BTreeSet::from([file]),
         };
-        store::model::sharing_textures(|| manifest.parse(&root, first, &text))
+        store::package::campaign(|batch| manifest.parse(&root, first, &text, batch))
             .map_err(|e| format!("{}: {e}", levels_path.display()))?;
         Ok(manifest)
     }
@@ -118,7 +118,13 @@ impl Manifest {
         Ok(self.files.iter().cloned().collect())
     }
 
-    fn parse(&mut self, root: &Path, first: &Path, text: &str) -> Result<()> {
+    fn parse(
+        &mut self,
+        root: &Path,
+        first: &Path,
+        text: &str,
+        batch: &mut store::package::Campaign,
+    ) -> Result<()> {
         let mut rows = text.trim_end().lines();
         if let Some(marker) = rows.next_back()
             && marker.trim() != "levels.complete"
@@ -170,7 +176,8 @@ impl Manifest {
                 // The normal package importer checks the director, buffers,
                 // maps and sounds relative to this particular world's folder.
                 let dir = file.parent().ok_or("missing world directory")?;
-                let (world, assets) = store::package::load_with_files(&source)
+                let (world, assets) = batch
+                    .load_with_files(&source)
                     .map_err(|e| format!("line {n}: {e}"))?;
                 self.files
                     .extend(assets.into_iter().map(|name| dir.join(name)));

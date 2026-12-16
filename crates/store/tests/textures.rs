@@ -189,6 +189,9 @@ world.complete",
         (0.75, 0.5)
     );
     assert_eq!(original.material, model.material);
+    let before_fit = original.material.as_ref().unwrap();
+    assert!(Arc::ptr_eq(&before_fit.colour.rgba, &material.colour.rgba));
+    assert!(Arc::ptr_eq(&before_fit.normal.rgba, &material.normal.rgba));
     let text = store::to_text(&world);
     assert!(text.contains("1.shape fit\n") && text.contains("3.shape fit\n"));
     assert_eq!(store::parse_in(&flag.dir, &text, "").unwrap(), world);
@@ -815,4 +818,30 @@ fn shared_images_still_check_references_samplers_and_replacements() {
     let next = &fresh.models[&1].material.as_ref().unwrap().colour.rgba;
     assert_eq!(&first, next);
     assert!(!Arc::ptr_eq(&first, next));
+}
+
+#[test]
+fn shared_models_replay_every_dependency_in_the_next_package_inventory() {
+    let flag = Flag::new("batch");
+    let later = flag.dir.join("later.world");
+    fs::write(&later, WORLD).unwrap();
+    // Load the unfitted mesh first, so every dependency is already in
+    // this world's inventory by the time the fitted version is imported.
+    let both = format!("0.body static\n0.shape ball 1\n0.model art/flag.gltf\n{WORLD}");
+    fs::write(flag.file(), both).unwrap();
+    let expected = store::package::load_with_files(&later).unwrap();
+    store::package::campaign(|batch| {
+        let (first, _) = batch.load_with_files(&flag.file()).unwrap();
+        let (world, files) = batch.load_with_files(&later).unwrap();
+        assert_eq!(files, expected.1);
+        assert_eq!(world, expected.0);
+        let mesh = &world.models[&1];
+        assert!(!Arc::ptr_eq(mesh, &first.models[&0]));
+        assert!(Arc::ptr_eq(mesh, &first.models[&1]));
+
+        // The entire dependency chain still undergoes package path checks.
+        fs::remove_file(flag.dir.join("art/flag.png")).unwrap();
+        let err = batch.load_with_files(&later).unwrap_err().to_string();
+        assert!(err.contains("flag.png"), "{err}");
+    });
 }

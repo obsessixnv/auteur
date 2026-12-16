@@ -170,3 +170,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0163](0163-proximity.md) | Measure current signed separation and the two surface points from an immutable pose snapshot. |
 | [0164](0164-weather.md) | Draw windblown rain and ash that follow the scene clock in live play and at any film cut. |
 | [0165](0165-look.md) | Record relative mouse motion, a second stick and additional controller buttons as named player actions. |
+| [0166](0166-campaign-models.md) | Reuse a validated model across worlds during one campaign load. |

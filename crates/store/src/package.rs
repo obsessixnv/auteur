@@ -4,10 +4,11 @@
 use kernel::Result;
 use std::{
     cell::RefCell,
-    collections::BTreeSet,
+    collections::{BTreeMap, BTreeSet},
     fs,
     io::ErrorKind,
     path::{Component, Path, PathBuf},
+    sync::Arc,
 };
 
 // Loading a world is synchronous. Scope the collector to that one load,
@@ -26,6 +27,67 @@ impl Drop for Scope {
 struct Inventory {
     root: PathBuf,
     names: BTreeSet<PathBuf>,
+    model_files: Option<Vec<PathBuf>>,
+}
+
+/// One pass through a set of packaged worlds. Only the caller of
+/// `campaign` owns the pass. No editor reload can retrieve a previous mesh.
+pub struct Campaign {
+    models: BTreeMap<(PathBuf, String, bool), Imported>,
+}
+
+struct Imported {
+    model: Arc<crate::model::Model>,
+    files: Vec<PathBuf>,
+}
+
+/// Share checked static models and exact PNG decodes until this read ends.
+pub fn campaign<T>(read: impl FnOnce(&mut Campaign) -> T) -> T {
+    crate::model::sharing_textures(|| {
+        read(&mut Campaign {
+            models: BTreeMap::new(),
+        })
+    })
+}
+
+impl Campaign {
+    /// Each world still has its own complete inventory, including shared files.
+    pub fn load_with_files(&mut self, path: &Path) -> Result<(crate::World, Vec<PathBuf>)> {
+        load(path, Some(self))
+    }
+
+    pub(crate) fn model(
+        &mut self,
+        dir: &Path,
+        file: &str,
+        fit: bool,
+        read: impl FnOnce() -> Result<Arc<crate::model::Model>>,
+    ) -> Result<Arc<crate::model::Model>> {
+        // Keep the author's exact spelling. Two sibling folders can each
+        // have a flag.gltf, and a fitted collider moves its mesh origin.
+        let key = (dir.to_path_buf(), file.to_owned(), fit);
+        if let Some(imported) = self.models.get(&key) {
+            for name in &imported.files {
+                asset(dir, name)?;
+            }
+            return Ok(imported.model.clone());
+        }
+
+        // Record even reads that were already made for another mesh.
+        // On error the enclosing world drops its entire inventory.
+        IMPORT.with_borrow_mut(|list| list.as_mut().unwrap().model_files = Some(Vec::new()));
+        let model = read()?;
+        let files =
+            IMPORT.with_borrow_mut(|list| list.as_mut().unwrap().model_files.take().unwrap());
+        self.models.insert(
+            key,
+            Imported {
+                model: model.clone(),
+                files,
+            },
+        );
+        Ok(model)
+    }
 }
 
 fn linked(meta: &fs::Metadata) -> bool {
@@ -74,6 +136,9 @@ impl Inventory {
         if relative.as_os_str().is_empty() {
             return Err("empty package path".into());
         }
+        if let Some(files) = &mut self.model_files {
+            files.push(relative.clone());
+        }
         self.names.insert(relative);
         Ok(())
     }
@@ -101,12 +166,17 @@ pub fn files(path: &Path) -> Result<Vec<PathBuf>> {
 /// Keep the validated world together with the inventory collected during
 /// that same import. Campaigns can use it without reopening every asset.
 pub fn load_with_files(path: &Path) -> Result<(crate::World, Vec<PathBuf>)> {
+    load(path, None)
+}
+
+fn load(path: &Path, campaign: Option<&mut Campaign>) -> Result<(crate::World, Vec<PathBuf>)> {
     if path.extension().is_none_or(|ext| ext != "world") {
         return Err("a game build needs a .world file".into());
     }
     let mut list = Inventory {
         root: path.parent().ok_or("missing world directory")?.to_owned(),
         names: BTreeSet::new(),
+        model_files: None,
     };
     let name = Path::new(path.file_name().ok_or("missing world filename")?);
     list.add(name, false)?;
@@ -116,7 +186,7 @@ pub fn load_with_files(path: &Path) -> Result<(crate::World, Vec<PathBuf>)> {
     }
     IMPORT.set(Some(list));
     let _scope = Scope;
-    let world = crate::load(path)?;
+    let world = crate::load_in(path, campaign)?;
     // Windows splits backslashes into components. A Linux player would
     // instead read them literally in the original, unchanged world file.
     // Only check authored names. Derived buffer paths use native separators.

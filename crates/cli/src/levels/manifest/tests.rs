@@ -588,3 +588,50 @@ fn the_shared_mixer_accepts_copies_of_a_clip_but_rejects_a_changed_sample() -> R
     game.rejects(TWO, "different sounds share the name bell");
     Ok(())
 }
+
+#[test]
+fn repeated_meshes_share_only_within_one_directory_and_one_load() -> Result<()> {
+    use std::sync::Arc;
+    const ROUTE: &str = "level first game.world\nlevel next next.world\nlevel hill b/hill.world\nexit first go next\nexit next go hill";
+    let mesh = include_bytes!("../../../../../scenes/models/star.gltf");
+    let recipe = include_str!("../../../../../scenes/models/star.recipe");
+    let game = Game::new();
+    let world = format!("10.body static\n10.shape ball 1\n10.model star.gltf\n{WORLD}");
+    for name in ["game.world", "next.world", "b/hill.world"] {
+        game.write(name, &world);
+    }
+    game.write("star.gltf", mesh);
+    game.write("star.recipe", recipe);
+    game.write("b/star.recipe", recipe);
+    game.write("b/star.gltf", "invalid");
+    game.rejects(ROUTE, "invalid glTF JSON");
+    game.write("b/star.gltf", mesh);
+    game.write("b/star.recipe", recipe.replace("scale 1", "scale 2"));
+    let old = game.load(ROUTE)?;
+    let first = &old.levels[0].world.models[&10];
+    assert!(Arc::ptr_eq(first, &old.levels[1].world.models[&10]));
+    assert_ne!(first.size(), old.levels[2].world.models[&10].size());
+
+    // A one-byte edit must change the fingerprint even at the same path.
+    game.write("star.recipe", recipe.replace("seed 0", "seed 1"));
+    let fresh = game.load(ROUTE)?;
+    let changed = &fresh.levels[0].world.models[&10];
+    assert_ne!(first.revision, changed.revision);
+    assert!(Arc::ptr_eq(changed, &fresh.levels[1].world.models[&10]));
+
+    game.write("next.world", world.replace("star.gltf", "other.gltf"));
+    game.rejects(ROUTE, "other.recipe");
+    game.write("other.recipe", recipe);
+    game.write("other.gltf", mesh);
+    let relinked = game.load(ROUTE)?;
+    assert_eq!(relinked.levels[1].world.models[&10].file, "other.gltf");
+    assert_eq!(
+        relinked.levels[1].world.models[&10].revision,
+        first.revision
+    );
+    assert_eq!(
+        relinked.levels[0].world.models[&10].revision,
+        changed.revision
+    );
+    Ok(())
+}
