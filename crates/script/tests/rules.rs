@@ -673,6 +673,44 @@ fn outside_state_is_refused_when_the_set_loads_including_shared_files() {
 }
 
 #[test]
+fn writing_a_shadowed_local_does_not_change_the_shared_binding() {
+    let globals = js(
+        "library.js",
+        "function turn(a) { return a * 2; } const pose = { x: 3 };",
+    );
+    let mut files = globals.clone();
+    files.extend(js(
+        "game.js",
+        "function bone(turn) { turn -= 1; return turn; }
+         rule('move', w => {
+           let turn = bone(5);
+           { const pose = { x: 6 }; pose.x++; turn += pose.x; }
+           w.set('turns', turn + pose.x);
+         });",
+    ));
+    let mut rules = Rules::load(&files).unwrap();
+    let mut kernel = yard();
+    for _ in 0..3 {
+        rules.run(&mut kernel, &Input::default()).unwrap();
+        kernel.step(Input::default());
+        assert_eq!(kernel.structure().values["turns"], 14.);
+    }
+    for source in [
+        "rule('a', w => { { let turn = 3; turn++; } turn = w.tick; });",
+        "rule('a', w => { { const pose = { x: 1 }; pose.x++; } pose.x = w.tick; });",
+        "rule('a', w => { const turn = pose; turn.x = w.tick; });",
+        "rule('a', w => { const turn = pose; { let turn = 2; turn++; } turn.x++; });",
+    ] {
+        let mut files = globals.clone();
+        files.extend(js("game.js", source));
+        let Err(error) = Rules::load(&files) else {
+            panic!("loaded {source}")
+        };
+        assert!(error.to_string().contains("outside state"), "{error}");
+    }
+}
+
+#[test]
 fn a_rule_reads_linear_and_angular_velocity_separately() {
     let mut kernel = yard();
     kernel

@@ -62,6 +62,7 @@ function data(n) {
   }
 }
 const bindings = new Set();
+const declarations = new Set();
 function declare(s) {
   if (s.kind === K.VariableStatement) {
     if (!(s.declarationList.flags & NodeFlags.Const)) reject(s, "mutable outside state");
@@ -70,11 +71,13 @@ function declare(s) {
         reject(d, "only constant data and functions can live outside a rule");
       }
       bindings.add(d.name.text);
+      declarations.add(d.name);
     }
     return;
   }
   if (s.kind === K.FunctionDeclaration && s.name) {
     bindings.add(s.name.text);
+    declarations.add(s.name);
     return;
   }
   if (s.kind === K.EmptyStatement) return;
@@ -94,9 +97,39 @@ function declare(s) {
 const forbidden = new Set(["globalThis", "eval", "Function", "Reflect", "Proxy", "WebAssembly", "Atomics", "SharedArrayBuffer"]);
 const mutators = new Set(["push", "pop", "shift", "unshift", "splice", "reverse", "sort", "fill", "copyWithin", "add", "delete", "clear", "set"]);
 const shared = new Set(["rule", "Object", "Array", "Math", "Number", "String", "Map", "Set", "JSON", "RegExp", "Error", "Promise", "Symbol"]);
+// A rig can declare a local 'turn' even when a different script defines
+// a global helper with the same spelling. Resolve only ambiguous names in
+// one checker call. Unknown references keep the conservative name check.
+const localIds = new Map();
+function identifyLocals(files, checker) {
+  const locals = new Set(), candidates = [], names = new Set();
+  function collect(n) {
+    if ((n.kind === K.VariableDeclaration || n.kind === K.Parameter) &&
+        n.name.kind === K.Identifier && bindings.has(n.name.text) && !declarations.has(n.name)) {
+      locals.add(n.name);
+      names.add(n.name.text);
+    }
+    if (n.kind === K.Identifier && bindings.has(n.text)) candidates.push(n);
+    n.forEachChild(collect);
+  }
+  files.forEach(collect);
+  if (!locals.size) return;
+  const refs = candidates.filter(n => names.has(n.text));
+  const symbols = checker.getSymbolAtLocation(refs);
+  const ids = new Set(), globalIds = new Set();
+  refs.forEach((n, i) => {
+    if (!symbols[i]) return;
+    if (locals.has(n)) ids.add(symbols[i].id);
+    if (declarations.has(n)) globalIds.add(symbols[i].id);
+  });
+  refs.forEach((n, i) => {
+    const id = symbols[i]?.id;
+    if (ids.has(id) && !globalIds.has(id) && !shared.has(n.text)) localIds.set(n, id);
+  });
+}
 function root(n) {
   while ([K.ElementAccessExpression, K.PropertyAccessExpression, K.ParenthesizedExpression].includes(n.kind)) n = n.expression;
-  return n.kind === K.Identifier ? n.text : undefined;
+  return n.kind === K.Identifier ? localIds.get(n) ?? n.text : undefined;
 }
 function check(n, aliases) {
   // Follow simple aliases of a shared array or record, including nested
@@ -104,8 +137,8 @@ function check(n, aliases) {
   if (callable(n) || n.kind === K.FunctionDeclaration || n.kind === K.Block) aliases = new Set(aliases);
   if (n.kind === K.VariableDeclaration && n.initializer && n.name.kind === K.Identifier) {
     const source = root(n.initializer);
-    if (bindings.has(source) || shared.has(source) || aliases.has(source)) aliases.add(n.name.text);
-    else aliases.delete(n.name.text);
+    if (bindings.has(source) || shared.has(source) || aliases.has(source)) aliases.add(root(n.name));
+    else aliases.delete(root(n.name));
   }
   if (n.kind === K.ThisKeyword || (n.kind === K.Identifier &&
       (forbidden.has(n.text) || n.text.startsWith("__") || n.text === "prototype" || n.text === "constructor"))) {
@@ -140,6 +173,7 @@ try {
   const project = snapshot.getProject(config);
   const sources = [...names.keys()].map(path => project.program.getSourceFile(path));
   for (const file of sources) file.statements.forEach(declare);
+  identifyLocals(sources, project.checker);
   sources.forEach(file => check(file, new Set()));
   // Only parser-verified identifiers are returned. The host freezes these
   // objects before any callback can reach them, including through aliases.

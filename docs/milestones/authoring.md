@@ -4,6 +4,8 @@ Follow the [engine plan](../plan.md). This log records evidence and unfinished w
 
 ## Handover · 16 December
 
+- The rule checker now uses TypeScript's lexical bindings to distinguish a local variable from a shared name. The Vesper Keep rig originally failed on a local arm angle called `turn`. Both the road and nave recordings reproduced all 976 states with the local spelling restored. Negative tests still reject writes to the original binding and to its aliases, including across source files.
+
 - The [normal map preparation example](../game-author.md) handles filtered linear tangent vectors before import. Rebuilding the 1,024 by 1,024 pavement map with relief 0.82 reproduced its PNG bytes. Production glTF validation remains unchanged.
 
 - [Surface proximity](../decisions/0163-proximity.md) gives the Rust host a fresh pair of surface points on the recorded pose. A pump-like departure case still reports a contact after the separation reaches 29.5 mm. The measurement agrees with the restored world and leaves all 60 reference states intact. Local release tests passed across 555 cases. An author-facing inspection command is still open.
