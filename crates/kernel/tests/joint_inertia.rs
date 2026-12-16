@@ -1,4 +1,6 @@
 use kernel::{Edit, Input, JointInertia, Kernel, Scene, Snapshot};
+use std::{fmt::Write as _, fs, path::Path};
+
 const CABLE: &str = "
 body 1 static ball .12 at 0 7.8 0
 body 2 dynamic capsule .084 1.81 at 0 6.675 0 mass 270
@@ -15,14 +17,18 @@ joint 9 distance 4 5 anchor1 0 -1.125 0 anchor2 0 1.05 0 limits 0 .002
 // a link in the .084 m case reaches over 500 km/s within ten seconds.
 #[test]
 fn thin_links_swing_without_runaway_energy() {
-    for radius in [".084", ".05", ".015"] {
+    let output = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/scale");
+    fs::create_dir_all(&output).unwrap();
+    for radius in [".084", ".050", ".015"] {
         let scene = Scene::parse(&CABLE.replace(".084", radius)).unwrap();
         let mut k = Kernel::new(&scene);
         k.apply(&[Edit::JointInertia(JointInertia::Axial)]).unwrap();
+        let mut trace = format!("0 {:016x}\n", k.state_hash());
         let mut replay = None;
         let mut travel = 0f32;
         for tick in 1..=600 {
             k.step(Input::default());
+            writeln!(trace, "{tick} {:016x}", k.state_hash()).unwrap();
             for b in k.bodies() {
                 let speed = b.linear_velocity.iter().map(|x| x * x).sum::<f32>().sqrt();
                 assert!(
@@ -55,6 +61,7 @@ fn thin_links_swing_without_runaway_energy() {
             }
         }
         assert!(travel > 4., "load did not swing across the pivot");
+        fs::write(output.join(format!("axial-{}.txt", &radius[1..])), trace).unwrap();
     }
 }
 

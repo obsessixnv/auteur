@@ -44,6 +44,8 @@ jobs:
       # Retain determinism evidence even if a different integration test fails.
       - name: Run moving worlds at three scales
         run: cargo test --workspace --locked --test scale -- --nocapture
+      - name: Record three axial link trials
+        run: cargo test --workspace --locked --test joint_inertia -- --nocapture
       - name: Record both pushes on the standing character
         run: cargo test --workspace --locked --test brace -- --nocapture
       - uses: actions/upload-artifact@v4
@@ -99,6 +101,8 @@ jobs:
           path: target/scale-ci
       - name: Compare all ticks on Linux, Windows and macOS
         run: python3 scenes/compare_scale.py target/scale-ci
+      - name: Compare every tick of the three suspended loads
+        run: python3 scenes/compare_scale.py --axial target/scale-ci
       - name: Compare both 30 second motor traces
         run: python3 scenes/compare_scale.py --brace target/scale-ci
 

@@ -41,6 +41,9 @@ if __name__ == "__main__":
     if len(sys.argv) == 3 and sys.argv[1] == "--brace":
         compare([Path(sys.argv[2]) / f"scale-{system}" for system in SYSTEMS],
                 ("brace-left", "brace-right"), 1801, "")
+    elif len(sys.argv) == 3 and sys.argv[1] == "--axial":
+        compare([Path(sys.argv[2]) / f"scale-{system}" for system in SYSTEMS],
+                ("axial-084", "axial-050", "axial-015"), 601, "")
     elif len(sys.argv) == 2:
         # actions/download-artifact keeps one directory per matrix leg.
         compare([Path(sys.argv[1]) / f"scale-{system}" for system in SYSTEMS])
