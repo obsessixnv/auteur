@@ -15,6 +15,7 @@ from .observations import MAX_STEPS, attach
 from .soundcheck import BLOCK, RATE
 from .takeover import require_binding
 from .trace import actions, fingerprint
+from . import telemetry
 
 
 WIDTH, HEIGHT = 960, 540
@@ -29,17 +30,21 @@ KEYS = list("abcdefghijklmnopqrstuvwxyz0123456789") + [
     "shift_left","shift_right","control_left","control_right","alt_left","alt_right"]
 
 
-def catalog(keyboard=False, handoff=False, player=None, audio=False, pause_at_exit=False):
+def catalog(keyboard=False, handoff=False, player=None, audio=False, pause_at_exit=False, watch=None):
     def integer(low,high):
         return dict(type="integer",minimum=low,maximum=high)
     def tool(name,description,**fields):
+        if watch and name!="finish":
+            description += f" Instrumented test. Returns text readings for {watch}. Missing fields are null."
         return dict(name=name,description=description,inputSchema=dict(type="object",properties=fields,
                     additionalProperties=False,required=list(fields)))
+    picture = "" if watch else " Return the resulting 960×540 picture."
+    screen = "logical 960×540 screen" if watch else "960×540 picture"
     tools = [
-        tool("wait","Start here. Advance the game by ticks at 60 Hz. Return the resulting 960×540 picture. "
-             "The game pauses between requests.", ticks=integer(1,600)),
-        tool("click","Click once at pixel (x,y) of the 960×540 picture, measured from its top left. "
-             "Advance ticks at 60 Hz including hover, press and release. Return the resulting picture.",
+        tool("wait","Start here. Advance the game by ticks at 60 Hz. "
+             "The game pauses between requests."+picture, ticks=integer(1,600)),
+        tool("click",f"Click once at pixel (x,y) of the {screen}, measured from its top left. "
+             "Advance ticks at 60 Hz including hover, press and release."+picture,
              x=integer(0,WIDTH-1),y=integer(0,HEIGHT-1),ticks=integer(3,600)),
         tool("finish","End this playthrough and verify the input recording. No further moves are possible.")]
     if keyboard:
@@ -51,10 +56,11 @@ def catalog(keyboard=False, handoff=False, player=None, audio=False, pause_at_ex
                  "resulting picture. 60 ticks per second.",keys=keys,ticks=integer(3,600)),
             tool("hold","Hold keyboard keys together for continuous movement at 60 ticks per second. "
                  "Consecutive holds of the same key are one long press. Each move replaces the entire set. "
-                 "Wait or click releases all keys. Returns the resulting picture.",keys=keys,ticks=integer(1,600))]
-    if handoff:
+                 "Wait or click releases all keys."+picture,keys=keys,ticks=integer(1,600))]
+    if handoff or watch:
         tools[0]["description"] = tools[0]["description"].removeprefix("Start here. ")
-        tools.insert(0,tool("observe","Start here. See the current picture once, without releasing "
+        action = "Read the initial measurements" if watch else "See the current picture"
+        tools.insert(0,tool("observe",f"Start here. {action} once, without releasing "
                             "controls or advancing time. Your next move replaces all held keys."))
     if player is not None:
         if player!=1:
@@ -127,12 +133,15 @@ def handoff_case(game,case,at,limit):
 
 
 class Player:
-    def __init__(self, path, out, ticks, keyboard=False, *, case=None, at=None, player=None, audio=False, pause_at_exit=False):
+    def __init__(self, path, out, ticks, keyboard=False, *, case=None, at=None, player=None, audio=False,
+                 pause_at_exit=False, watch=None):
         self.player = player
         self.keyboard = keyboard or player is not None
         self.audio = audio
         self.pause_at_exit = pause_at_exit
-        self.tools = catalog(self.keyboard,case is not None,player,audio,pause_at_exit)
+        self.watch = watch
+        self.keys = telemetry.selection(watch) if watch is not None else []
+        self.tools = catalog(self.keyboard,case is not None,player,audio,pause_at_exit,watch)
         self.game = Project(path)
         require(1<=ticks<=LIMIT,f"Use a budget between 1 and {LIMIT} ticks")
         require(not out.exists() and not out.is_symlink() and not out.resolve().is_relative_to(self.game.root),
@@ -151,6 +160,7 @@ class Player:
                 require(at<self.limit,"Choose a picture with recorded partner input remaining")
         require(not audio or self.limit<LIMIT,"Audio supports up to 35,999 ticks plus picture zero")
         self.case, self.first = case, at or 0
+        self.move_limit = self.limit-self.first+1 if watch else MAX_STEPS
         self.now = self.first
         self.closed = False
         self.session = ExitStack()
@@ -172,8 +182,11 @@ class Player:
         self.copy = Project(temp/"source")
         require(inventory(self.copy.root)==self.files,"Source changed during copy")
         cmd = self.session.enter_context(self.copy.command("player"))
-        cmd.extend(["--size",f"{WIDTH}x{HEIGHT}","--render","pbr",
-                    "--out",self.work,"--ticks",str(self.limit)])
+        cmd.extend(["--out",self.work,"--ticks",str(self.limit)])
+        if self.watch:
+            cmd.extend(["--render","state"])
+        else:
+            cmd.extend(["--size",f"{WIDTH}x{HEIGHT}","--render","pbr"])
         if self.case is not None:
             spec = self.copy.cases[self.case]
             require(spec==self.game.cases[self.case],"Handoff case changed before launch")
@@ -201,6 +214,9 @@ class Player:
         Thread(target=listen,daemon=True).start()
         require(self.read_reply(REPLAY_TIMEOUT if self.first else MOVE_TIMEOUT)==f"ready {self.first}",
                 "Unexpected player response")
+        if self.watch:
+            self.samples = self.session.enter_context((self.work/"samples.tsv").open())
+            telemetry.start(self.samples)
 
     def read_reply(self,timeout=MOVE_TIMEOUT):
         try:
@@ -224,6 +240,9 @@ class Player:
         check = self.work.parent/"replay"
         mix = self.work.parent/"mix"
         extra = ["--mix",mix] if self.audio else []
+        if self.watch:
+            trace = self.work.parent/"trace"
+            extra += ["--trace",trace,"--details","full"]
         result = self.copy.run("run",["--inputs",take,"--ticks",str(self.now),"--hashes",check,*extra],
                                capture_output=True,text=True,timeout=REPLAY_TIMEOUT)
         require(check.read_text().splitlines()==rows,"Player and independent replay disagree")
@@ -247,10 +266,15 @@ class Player:
             if self.audio:
                 report["audio"] = True
                 verify_audio(temp,self.actions,self.first,mix/"timeline.wav")
-            for step in self.actions:
-                require(digest(temp/f"tick_{step['picture']:06}.png")==step["png"],"A player picture changed")
+            if self.watch:
+                report["instrumented"] = dict(watch=self.watch,sha256=digest(temp/"samples.tsv"))
+                telemetry.verify(temp,report,trace)
+                telemetry.review_page(temp,report)
+            else:
+                for step in self.actions:
+                    require(digest(temp/f"tick_{step['picture']:06}.png")==step["png"],"A player picture changed")
+                review_page(temp,report)
             write_json(temp/"report.json",report)
-            review_page(temp,report)
         self.close()
 
     def call(self, name, args):
@@ -267,12 +291,12 @@ class Player:
                 continue
             require(type(args[key]) is int and bounds["minimum"]<=args[key]<=bounds["maximum"],
                     f"Choose an integer {key} from {bounds['minimum']} to {bounds['maximum']}")
-        if self.case is not None:
+        if self.case is not None or self.watch:
             require((name=="observe")==(not self.actions),"Call observe once before your first move")
         if name=="finish":
             require(self.now>self.first,"Take at least one step before finishing")
         elif name!="observe":
-            require(len(self.actions)<MAX_STEPS, "Action budget reached. Call finish.")
+            require(len(self.actions)<self.move_limit, "Action budget reached. Call finish.")
             require(self.now+args["ticks"]<=self.limit, f"{self.limit-self.now} ticks left. Shorten the move or finish.")
         try:
             if name=="finish":
@@ -297,20 +321,26 @@ class Player:
                 require(elapsed==n or (self.pause_at_exit and minimum<=elapsed<n),
                         "Unexpected player duration")
                 self.now+=elapsed
-            path = self.work/f"tick_{self.now:06}.png"
-            png = path.read_bytes()
-            require(png.startswith(b"\x89PNG\r\n\x1a\n") and len(png)<=4*1024*1024,"Invalid picture")
-            step = dict(action=name,**args,picture=self.now,png=hashlib.sha256(png).hexdigest())
+            step = dict(action=name,**args,picture=self.now)
             notice = ""
             if elapsed is not None and elapsed!=args["ticks"]:
                 step["requested"],step["ticks"] = args["ticks"],elapsed
                 notice = f"Stopped after {elapsed} of {step['requested']} ticks at a level change. "
             self.actions.append(step)
-            reply = [dict(type="text",text=f"Picture {self.now}. {notice}{self.limit-self.now} ticks and "
-                          f"{MAX_STEPS-len(self.actions)} moves remaining. Call finish when done."),
-                     dict(type="image",data=b64encode(png).decode("ascii"),mimeType="image/png")]
+            if self.watch:
+                sample = telemetry.decode(telemetry.fields(self.samples),self.keys,self.now)
+                step["sample"] = sample
+                reply = [dict(type="text", text=json.dumps(dict(**sample,remaining=self.limit-self.now,
+                                                                advanced=elapsed,notice=notice.strip())))]
+            else:
+                png = (self.work/f"tick_{self.now:06}.png").read_bytes()
+                require(png.startswith(b"\x89PNG\r\n\x1a\n") and len(png)<=4*1024*1024,"Invalid picture")
+                step["png"] = hashlib.sha256(png).hexdigest()
+                reply = [dict(type="text",text=f"Picture {self.now}. {notice}{self.limit-self.now} ticks and "
+                              f"{self.move_limit-len(self.actions)} moves remaining. Call finish when done."),
+                         dict(type="image",data=b64encode(png).decode("ascii"),mimeType="image/png")]
             if self.audio and name!="observe":
-                wav = path.with_suffix(".wav")
+                wav = self.work/f"tick_{self.now:06}.wav"
                 require(wav.stat().st_size<=44+601*BLOCK*4,"Player audio exceeds one move")
                 payload = wav.read_bytes()
                 step["wav"] = hashlib.sha256(payload).hexdigest()
@@ -403,12 +433,16 @@ def import_playtest(game, recording, out, case, expect, after=0):
             # player's score, events or destination.
             if "outcomes" in parent:
                 spec["outcomes"] = parent["outcomes"]
-        attach(dest,case,spec,recording,metadata)
+        instrumented = "instrumented" in metadata
+        if not instrumented:
+            attach(dest,case,spec,recording,metadata)
         data["cases"][case] = spec
         write_json(dest/"auteur.json",data)
         candidate = Project(dest)
         mix = Path(work)/"mix" if metadata.get("audio") else None
-        result,states,_ = evidence.replay(candidate,case,Path(work),mix=mix)
+        result,states,_ = evidence.replay(candidate,case,Path(work),mix=mix,details=instrumented)
+        if instrumented:
+            telemetry.verify(recording,metadata,Path(work)/"trace")
         if metadata.get("pause_at_exit"):
             verify_pauses(metadata["actions"],result["events"],metadata.get("handoff",{}).get("picture",0))
         if mix is not None:
@@ -428,5 +462,7 @@ def import_playtest(game, recording, out, case, expect, after=0):
                       expect=expect,result=result,passed=result["passed"])
         if "handoff" in metadata:
             report["handoff"] = metadata["handoff"]
+        if instrumented:
+            report["instrumented"] = metadata["instrumented"]
         write_json(dest/".auteur/playtest.json",report)
     return dict(report,project=str(out.absolute()))

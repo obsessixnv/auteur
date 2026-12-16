@@ -41,7 +41,8 @@ usage:
   eng profile <scene> --ticks N [--frames N] [--inputs <log>] [--rules <dir>]
   eng play <world> [--rules <dir>] [--keys <file>] [--record <log> [--hashes <new-file>]] [--inputs <log>] [--for N] [--pacing summary]
       [--levels <file> --inputs <log> --from N --takeover all|1..4 [--wait-for 1:action,2:action] [--live-ticks N]]
-  eng player <world> --levels <file> --rules <dir> [--keys <file>] [--inputs <log> --handoff N [--takeover 1..4]] --size WxH --render pbr --out <empty-dir> --ticks N
+  eng player <world> --levels <file> --rules <dir> [--keys <file>] [--inputs <log> --handoff N [--takeover 1..4]]
+      (--size WxH --render pbr | --render state) --out <empty-dir> --ticks N
       [--audio on|off] [--pause exit]
   eng host <world> [--players N] [--port N] [--rules <dir>] [--inputs <log>] [--record <log>] [--for N]
   eng join [--port N] [--inputs <log>] [--keys <file>]

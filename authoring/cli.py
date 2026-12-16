@@ -566,6 +566,7 @@ def parser():
     participant.add_argument("--audio",action="store_true",help="Include 48 kHz stereo WAV clips in movement replies")
     participant.add_argument("--pause-at-exit",action="store_true",help="Stop a move early when the game changes levels")
     participant.add_argument("--keyboard",action="store_true",help="Allow held keys using the shared play.keys table")
+    participant.add_argument("--watch",help="Instrumented text test without images. List values or dynamic bodies, e.g. speed,body:2")
     participant.add_argument("--case",help="Campaign recording for a handoff, requires --at")
     participant.add_argument("--at",type=int,help="Show this picture before handing over all controls")
     participant.add_argument("--player",type=int,choices=range(1,5),
@@ -623,7 +624,7 @@ def execute(args):
     if action=="player-mcp":
         from .player import Player
         participant = Player(path,args.out,args.ticks,args.keyboard,case=args.case,at=args.at,player=args.player,
-                             audio=args.audio,pause_at_exit=args.pause_at_exit)
+                             audio=args.audio,pause_at_exit=args.pause_at_exit,watch=args.watch)
         try:
             serve(path,participant)
         finally:

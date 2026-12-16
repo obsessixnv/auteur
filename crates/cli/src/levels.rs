@@ -356,30 +356,34 @@ impl Journey {
 
     fn observe(&mut self, cues: &[Sound]) -> Result<()> {
         if let Some(mut trace) = self.trace.take() {
-            let view = self.view()?;
-            let subtitle = self.subtitle().unwrap_or("").to_string();
-            let level = &self.map.levels[self.active];
-            let frame = LevelFrame {
-                tick: self.now,
-                name: &level.name,
-                hash: self.hash,
-                event: &self.event,
-                raw: &self.raw,
-                answer: self
-                    .answer
-                    .map(|(i, line)| (self.map.levels[i].name.as_str(), line)),
-            };
-            trace.frame(
-                &mut self.session.kernel,
-                &view,
-                &subtitle,
-                cues,
-                level.dialogue.as_ref(),
-                Some(frame),
-            )?;
+            self.write_frame(&mut trace, cues)?;
             self.trace = Some(trace);
         }
         Ok(())
+    }
+
+    fn write_frame(&mut self, trace: &mut Trace, cues: &[Sound]) -> Result<()> {
+        let view = self.view()?;
+        let subtitle = self.subtitle().unwrap_or("").to_string();
+        let level = &self.map.levels[self.active];
+        let frame = LevelFrame {
+            tick: self.now,
+            name: &level.name,
+            hash: self.hash,
+            event: &self.event,
+            raw: &self.raw,
+            answer: self
+                .answer
+                .map(|(i, line)| (self.map.levels[i].name.as_str(), line)),
+        };
+        trace.frame(
+            &mut self.session.kernel,
+            &view,
+            &subtitle,
+            cues,
+            level.dialogue.as_ref(),
+            Some(frame),
+        )
     }
 
     pub fn status(&self) -> String {

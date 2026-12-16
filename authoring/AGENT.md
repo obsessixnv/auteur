@@ -51,6 +51,12 @@ Start with `control.physics`. A missing measurement fails a check without identi
 
 Run `./game studio ../failure.html --case clean --at 575 --radius 60 --view colliders` with the case and picture from the report. The compact 3D replay omits meshes, textures and disabled colliders. Each measurement shows the largest value in the displayed picture and its limit. A breach highlights the body or both joint endpoints in orange. Click a measurement to focus on a body with an editable position line. Click a joint measurement again to cycle through its endpoints. Use **Follow camera** to return to the recorded view. Replays are read-only.
 
+## Drive a test by measurements
+
+Use `./game player-mcp ../drive --keyboard --ticks 3600 --watch speed,body:2` for a text-only test with access to internal state. Choose 1–24 comma-separated value names or dynamic body IDs prefixed with `body:`. Start with `observe`. Send `hold` with keys and ticks, `tap`, `click` or `wait`. Each response gives `picture`, `stage`, `local`, `remaining`, `advanced`, `hash`, `event`, `outcome` and `readings`. Missing fields are null. Call `finish` to verify all states and readings independently. The new external directory includes a local `samples.tsv` with all values at move boundaries, the input log, an HTML table and a report marked `instrumented`. Import the verified take as a case with `import-playtest`.
+
+Leave off `--watch` for a visual playtest. Only the screen and optional audio are available to that player. Both modes support `--case NAME --at PICTURE` to take over, `--player N` for a single seat during takeover, `--pause-at-exit` and `--audio`.
+
 ## Measure the window
 
 Use `./game demo --case clean --render balanced --size 1920x1080 --pacing` to replay a take and print update intervals on exit. Use `./game play --fresh --pacing` for a live run. Full `pbr` is the default. `balanced` reduces shadow resolution and the number of ambient occlusion and reflection samples. `judge` gives a simple inspection view.

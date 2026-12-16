@@ -1,6 +1,6 @@
 //! A campaign driven by pointer and optional keyboard. Return the picture
 //! and optionally the stereo mix since the previous move. Save the input and replay evidence on finish.
-use super::Journey;
+use super::{Journey, Trace};
 use crate::{
     Args,
     mix::{Mixer, wav},
@@ -117,6 +117,20 @@ pub(super) fn picture(game: &mut Journey, renderer: &mut Renderer, out: &Path) -
     Ok(())
 }
 
+enum Feedback {
+    Pictures(Box<Renderer>),
+    State(Trace),
+}
+
+impl Feedback {
+    fn send(&mut self, game: &mut Journey, out: &Path, cues: &[script::Sound]) -> Result<()> {
+        match self {
+            Self::Pictures(renderer) => picture(game, renderer, out),
+            Self::State(trace) => game.write_frame(trace, cues),
+        }
+    }
+}
+
 pub(crate) fn player(args: &Args) -> Result<()> {
     args.allow(&[
         "levels", "rules", "size", "render", "out", "ticks", "keys", "inputs", "handoff",
@@ -124,9 +138,18 @@ pub(crate) fn player(args: &Args) -> Result<()> {
     ])?;
     args.unique()?;
     let limit = number(args.req("ticks")?)?;
-    if limit == 0 || args.req("render")? != "pbr" {
-        return Err("player needs a positive --ticks budget and --render pbr".into());
+    if limit == 0 {
+        return Err("player needs a positive --ticks budget".into());
     }
+    let size = match args.req("render")? {
+        "pbr" => {
+            args.req("size")?;
+            Some(size_of(args)?)
+        }
+        "state" if args.opt("size").is_none() => None,
+        "state" => return Err("omit --size when requesting state".into()),
+        _ => return Err("player needs --render pbr or state".into()),
+    };
     let audio = match args.opt("audio") {
         None | Some("off") => false,
         Some("on") if limit < 36_000 => true,
@@ -147,8 +170,6 @@ pub(crate) fn player(args: &Args) -> Result<()> {
         Some(_) => return Err("--takeover needs a seat from 1 to 4, --handoff and --keys".into()),
         None => None,
     };
-    args.req("size")?;
-    let size = size_of(args)?;
     let out = Path::new(args.req("out")?);
     if !out.try_exists()? {
         fs::create_dir(out)?;
@@ -163,8 +184,18 @@ pub(crate) fn player(args: &Args) -> Result<()> {
     let (mut game, mut history) = Journey::open(args)?;
     let mut mixer = Mixer::default();
     let mut pcm = Vec::new();
-    let mut renderer =
-        Renderer::with_mode(size, args.render_mode()?)?.ok_or("no graphics adapter for player")?;
+    let mut feedback = if let Some(size) = size {
+        let renderer = Renderer::with_mode(size, args.render_mode()?)?
+            .ok_or("no graphics adapter for player")?;
+        Feedback::Pictures(Box::new(renderer))
+    } else {
+        let table = out.join("samples.tsv");
+        Feedback::State(Trace::levels(
+            table.to_str().ok_or("expected a UTF-8 output path")?,
+            Some("full"),
+            false,
+        )?)
+    };
     let mut hashes = format!("0 {:016x}\n", game.hash);
     let mut pointer = None;
     if let Some(at) = handoff {
@@ -175,6 +206,8 @@ pub(crate) fn player(args: &Args) -> Result<()> {
             let cues = game.step(game.input())?;
             if audio {
                 history.extend(cues);
+            } else if game.now == at {
+                history = cues;
             }
             writeln!(hashes, "{} {:016x}", game.now, game.hash)?;
         }
@@ -184,7 +217,10 @@ pub(crate) fn player(args: &Args) -> Result<()> {
                 game.raw.value(1, "pointer_y"),
             ));
         }
-        picture(&mut game, &mut renderer, out)?;
+    }
+    if handoff.is_some() || matches!(feedback, Feedback::State(_)) {
+        let mark = history.partition_point(|c| c.tick < game.now);
+        feedback.send(&mut game, out, &history[mark..])?;
     }
     // Start the first clip on the initial picture, including the phase of
     // earlier loops and tails at a handoff. Never return the approach audio.
@@ -261,11 +297,11 @@ pub(crate) fn player(args: &Args) -> Result<()> {
             writeln!(hashes, "{} {:016x}", game.now, game.hash)?;
             // Entering a level resets local time, including on self exits.
             crossed |= game.local() == 0;
-            if pause && crossed && offset + 1 >= minimum {
+            if offset + 1 == ticks || (pause && crossed && offset + 1 >= minimum) {
+                feedback.send(&mut game, out, &cues)?;
                 break;
             }
         }
-        picture(&mut game, &mut renderer, out)?;
         if audio {
             let mut bytes = wav::header((pcm.len() / 2) as u64)?;
             wav::samples(&mut bytes, &pcm)?;
