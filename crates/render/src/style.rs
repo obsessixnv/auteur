@@ -5,7 +5,10 @@ pub(super) mod rays;
 mod sky;
 use bevy::{
     camera::Hdr,
-    light::CascadeShadowConfigBuilder,
+    light::{
+        CascadeShadowConfigBuilder,
+        cluster::{ClusterConfig, ClusterFarZMode},
+    },
     pbr::{DistanceFog, FogFalloff, ScreenSpaceAmbientOcclusion},
     prelude::*,
     render::settings::{WgpuFeatures, WgpuSettings},
@@ -116,7 +119,15 @@ pub(super) fn camera(world: &mut World, camera: Entity) {
         use bevy::core_pipeline::prepass::{DepthPrepass, NormalPrepass};
         view.insert((DepthPrepass, NormalPrepass));
     }
+    // Bevy normally sizes the light grid from the previous frame. A cold
+    // shot can settle before the GPU reports distant lamps. Cover the
+    // camera's full depth on every draw, including the first after a cut.
+    let mut clusters = ClusterConfig::default();
+    if let ClusterConfig::FixedZ { z_config, .. } = &mut clusters {
+        z_config.far_z_mode = ClusterFarZMode::Constant(PerspectiveProjection::default().far);
+    }
     view.insert((
+        clusters,
         Hdr,
         lens::Lens {
             bloom: settings.bloom,

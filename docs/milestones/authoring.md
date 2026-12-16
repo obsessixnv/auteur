@@ -4,6 +4,8 @@ Follow the [engine plan](../plan.md). This log records evidence and unfinished w
 
 ## Handover · 16 December
 
+- [Local lighting after a cut](../decisions/0160-lamp-depth.md) now uses the camera depth from the first draw. At 1080p, isolated and sequential captures of Saltline picture 493 differed in 721 pixels before the change and zero after. All state hashes matched.
+
 - [Save transfer](../decisions/0159-save-transfer.md) uses real checkpoints and a trusted prior release or saved source. It reopened the original Saltline win on the new engine after matching all 2,307 states. The revised game with the same score diverged at picture 1 and produced no copy.
 
 - [Reel context](../../authoring/AGENT.md#find-the-rule-behind-a-filmed-action) requests motion measurements when the selected take has physical limits. Saltline's picture 1,210 now resolves input 1,209, ambulance speed and truck spin. The [regression](../../authoring/test_jump.py) also checks picture zero before any input.

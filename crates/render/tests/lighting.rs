@@ -174,3 +174,59 @@ fn verify(mode: RenderMode) {
         "previous lighting leaked across a cut"
     );
 }
+
+#[test]
+fn distant_lamp_is_lit_on_the_first_frame_and_after_a_cut() {
+    let Some(mut renderer) = Renderer::with_mode(
+        Size {
+            width: 256,
+            height: 144,
+        },
+        RenderMode::Pbr(Default::default()),
+    )
+    .unwrap() else {
+        println!("SKIPPED: no graphics adapter for the distant lamp check");
+        return;
+    };
+    let lit = store::parse(
+        "world.gravity 0 0 0
+world.sun 0 1 0 1 1 1 0
+world.skylight 0
+world.ambient 0 0 0 0
+1.body static
+1.shape box 24 16 .2
+1.colour .8 .8 .8
+2.body static
+2.shape box .1 .1 .1
+2.position 0 0 3
+2.light 1 .58 .23 63000 8
+world.complete",
+    )
+    .unwrap();
+    let mut dark = lit.clone();
+    dark.lighting.bodies.get_mut(&2).unwrap().light = None;
+    let bodies = Kernel::new(&lit.scene).bodies();
+    let mut draw = |world: &store::World, distance| {
+        let view = View {
+            id: 7,
+            position: [0., 0., distance],
+            target: [0., 0., 0.],
+            fov: 25.,
+        };
+        renderer
+            .frame(&world.scene, &bodies, &view, &[], world)
+            .unwrap()
+            .rgba
+    };
+    let first = draw(&lit, 40.);
+    let _ = draw(&lit, 60.);
+    let seek = draw(&lit, 40.);
+    let off = draw(&dark, 40.);
+    let brighter = first
+        .chunks_exact(4)
+        .zip(off.chunks_exact(4))
+        .filter(|(p, q)| p[0] > q[0].saturating_add(20))
+        .count();
+    assert!(brighter > 500, "lamp brightened {brighter} pixels");
+    assert!(first == seek, "distant light changed on seek");
+}
