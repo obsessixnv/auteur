@@ -655,6 +655,14 @@ impl Stage {
         });
 
         self.lights.apply(world, self.camera, looks.lighting);
+        style::mist::place(
+            world,
+            self.camera,
+            looks.lighting,
+            view.position,
+            bodies,
+            looks.tick.unwrap_or_default(),
+        );
         style::weather::place(
             world,
             self.camera,

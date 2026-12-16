@@ -842,6 +842,8 @@ fn read(
                         | "sun"
                         | "fog"
                         | "weather"
+                        | "mist"
+                        | "halos"
                         | "particles"
                         | "reflections"
                         | "skylight"

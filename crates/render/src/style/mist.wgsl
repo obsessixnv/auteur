@@ -1,0 +1,106 @@
+// The depth attachment stores near / view distance. Reconstruct the
+// unjittered world ray here, before translucent effects, weather and UI.
+struct Field {
+    world_from_view: mat4x4<f32>,
+    clip: vec4<f32>,
+    air: vec4<f32>,   // linear scattering colour and extinction per metre
+    band: vec4<f32>,  // base level, scale height, wind displacement XZ
+    centres: array<vec4<f32>, 64>,
+    tints: array<vec4<f32>, 64>,
+}
+@group(0) @binding(0) var<uniform> field: Field;
+@group(0) @binding(1) var depth_map: texture_depth_2d;
+
+struct Vertex {
+    @builtin(position) clip: vec4<f32>,
+    @location(0) sight: vec3<f32>,
+    @location(1) @interpolate(flat) lamp: vec4<f32>,
+    @location(2) @interpolate(flat) tint: vec4<f32>,
+}
+
+@vertex
+fn volume(@builtin(vertex_index) corner:u32, @builtin(instance_index) index:u32) -> Vertex {
+    let edge = 2.0 * vec2<f32>(f32(corner & 1u),f32(corner >> 1u)) - 1.0;
+    var p = edge;
+    var lamp = vec4<f32>(0.0);
+    var tint = vec4<f32>(0.0);
+    if index > 0u {
+        let c = field.centres[index - 1u];
+        let delta = c.xyz - field.world_from_view[3].xyz;
+        let v = (vec4<f32>(delta,0.0) * field.world_from_view).xyz;
+        lamp = vec4<f32>(delta,c.w);
+        tint = field.tints[index - 1u];
+        if -v.z < -c.w {
+            p = vec2<f32>(-3.0);
+        } else if -v.z > c.w + field.clip.z {
+            // A conservative projection of the bounding cube. The fragment
+            // stage rejects everything outside the sphere itself.
+            let uv = v.xy / (-v.z);
+            let half_span = (1.0 + abs(uv)) * c.w / (-v.z - c.w);
+            p = (uv + half_span * edge) * field.clip.xy;
+        }
+    }
+    let dir = field.world_from_view * vec4<f32>(p / field.clip.xy,-1.0,0.0);
+    return Vertex(vec4<f32>(p,0.0,1.0),dir.xyz,lamp,tint);
+}
+
+// Periodic value noise. Both scale lengths divide the 512 metre wrap.
+fn noise(p:vec2<f32>, period:u32) -> f32 {
+    let lo = vec2<u32>(vec2<i32>(floor(p))) & vec2<u32>(period-1u);
+    let hi = (lo + 1u) & vec2<u32>(period-1u);
+    var h = vec4<u32>(lo.x,hi.x,lo.x,hi.x) + 211u * vec4<u32>(lo.yy,hi.yy);
+    h = (h ^ (h >> vec4<u32>(13u))) * 0x7feb352du;
+    h = (h ^ (h >> vec4<u32>(15u))) * 0x846ca68bu;
+    let v = vec4<f32>(h >> vec4<u32>(8u)) * (1.0 / 16777216.0);
+    let f = fract(p);
+    let t = f*f*(3.0 - 2.0*f);
+    return mix(mix(v.x,v.y,t.x),mix(v.z,v.w,t.x),t.y);
+}
+
+fn layer(origin:vec3<f32>, ray:vec3<f32>, d:f32)->vec4<f32> {
+    let extent = min(d,96.0);
+    // Quadratic spacing samples the ground near the camera more heavily.
+    // Wind and structure vary along the path, including against open sky.
+    var optical = 0.0;
+    for (var i = 0; i < 6; i++) {
+        let a = f32(i)/6.0;
+        let b = f32(i+1)/6.0;
+        let along = (a*a+b*b)*0.5*extent;
+        let w = origin + ray*along;
+        let level = (w.y-field.band.x)/field.band.y;
+        let xz = w.xz - field.band.zw;
+        let bank = noise(xz * 0.0625,32u);
+        let detail = noise(xz*0.25 + vec2<f32>(level*0.2,0.0),128u);
+        let mass = 0.78*bank+0.22*detail;
+        let height = max(0.0,level + (0.53-mass)*2.65);
+        let density = exp(-height) * (0.19 + 2.9*mass*mass);
+        optical += density*(b*b-a*a);
+    }
+    let alpha = 1.0-exp(-field.air.w * optical * extent);
+    return vec4<f32>(field.air.rgb*alpha,alpha);
+}
+
+@fragment
+fn scatter(v:Vertex)->@location(0) vec4<f32> {
+    let z = textureLoad(depth_map,vec2<i32>(v.clip.xy),0);
+    let scale = length(v.sight);
+    let d = scale*field.clip.z / max(z,0.000001);
+    let ray = v.sight / scale;
+    if v.lamp.w == 0.0 {
+        return layer(field.world_from_view[3].xyz,ray,d);
+    }
+    let r = v.lamp.w;
+    let p = dot(ray,v.lamp.xyz);
+    let delta = (v.lamp.xyz - p*ray)/r;
+    let b2 = dot(delta,delta);
+    if p <= 0.0 || b2>=1.0 || d<=p-r {
+        discard;
+    }
+    // Finite chord through a source, clipped by the first visible surface.
+    // Fade as the camera passes the light to avoid a full-screen flash.
+    let half_chord = sqrt(1.0-b2);
+    let visible = clamp((d-p)/r+half_chord,0.0,2.0*half_chord);
+    let attenuation = smoothstep(0.0,0.67*r,p)*(1.0-smoothstep(64.0,100.0,p/r));
+    let glow = visible*attenuation*(1.0-b2)*(1.0-b2) / (1.0+78.0*b2);
+    return vec4<f32>(v.tint.rgb*(0.39*v.tint.w*glow),0.0);
+}

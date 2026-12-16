@@ -22,9 +22,22 @@ pub struct Weather {
     pub wind: [f32; 2],
 }
 
+/// Height-dependent extinction in world metres. Local drift follows the scene clock.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Mist {
+    pub colour: [f32; 3],
+    pub density: f32,
+    pub base: f32,
+    pub height: f32,
+    pub wind: [f32; 2],
+}
+
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Environment {
     pub weather: Option<Weather>,
+    pub mist: Option<Mist>,
+    /// Scale of the visible scattering close to a local light.
+    pub halos: Option<f32>,
     pub soft_particles: bool,
     pub reflections: bool,
     pub skylight: Option<f32>,
@@ -168,6 +181,39 @@ impl Environment {
     pub(crate) fn set(&mut self, field: &str, v: &str, n: usize) -> Result<bool> {
         let duplicate = || format!("line {n}: `world.{field}` is given twice");
         match field {
+            "mist" => {
+                let [r, g, b, density, base, height, x, z] = read(
+                    v,
+                    n,
+                    field,
+                    [
+                        RGB,
+                        RGB,
+                        RGB,
+                        (0.0001, 0.5),
+                        (-10_000., 10_000.),
+                        (0.1, 120.),
+                        (-20., 20.),
+                        (-20., 20.),
+                    ],
+                )?;
+                if self.mist.is_some() {
+                    return Err(duplicate().into());
+                }
+                self.mist = Some(Mist {
+                    colour: [r, g, b],
+                    density,
+                    base,
+                    height,
+                    wind: [x, z],
+                });
+            }
+            "halos" => {
+                let [scale] = read(v, n, field, [(0.01, 4.)])?;
+                if self.halos.replace(scale).is_some() {
+                    return Err(duplicate().into());
+                }
+            }
             "reflections" => {
                 if v != "on" {
                     return Err(format!("line {n}: expected world.reflections on").into());
@@ -240,6 +286,17 @@ impl Environment {
         Ok(true)
     }
     pub(crate) fn records(&self, out: &mut Vec<(String, String)>) {
+        if let Some(m) = self.mist {
+            let [r, g, b] = m.colour;
+            let [x, z] = m.wind;
+            out.push((
+                "world.mist".into(),
+                nums(&[r, g, b, m.density, m.base, m.height, x, z]),
+            ));
+        }
+        if let Some(scale) = self.halos {
+            out.push(("world.halos".into(), scale.to_string()));
+        }
         if self.reflections {
             out.push(("world.reflections".into(), "on".into()))
         }
@@ -370,6 +427,22 @@ mod tests {
         parse_files(&text, "10.fixed 1.light world.fog 1.emission\n").unwrap();
     }
     #[test]
+    fn layers_of_air_are_visual_and_independently_editable() {
+        let dry = parse(&format!("{BODY}world.complete\n")).unwrap();
+        let text = format!(
+            "{BODY}world.mist .4 .5 .6 .03 -4 1.7 .21 -.8\nworld.halos 1.3\nworld.complete\n"
+        );
+        let sky = parse_files(&text, "3.fixed world.mist world.halos\n").unwrap();
+        assert_eq!(dry.scene, sky.scene);
+        let env = sky.lighting.environment;
+        assert_eq!(env.halos, Some(1.3));
+        assert_eq!(env.mist.unwrap().wind, [0.21, -0.8]);
+        let a = parse(&text).unwrap();
+        assert_eq!(a, parse(&to_text(&a)).unwrap());
+        assert_eq!(changes(&dry, &a).len(), 2);
+    }
+
+    #[test]
     fn weather_is_a_single_presentation_edit() {
         let dry = parse(&format!("{BODY}world.complete\n")).unwrap();
         assert!(dry.lighting.environment.weather.is_none());
@@ -396,6 +469,16 @@ mod tests {
             "world.weather rain .5 20.1 0",
             "world.weather ash .5 0 -21",
             "world.weather ash .5 NaN 0",
+            "world.mist 0 .4 .5 .01 -3 0 0 0",
+            "world.mist 0 .4 .5 .01 -3 1 0",
+            "world.mist 0 .4 .5 .01 -3 1 0 NaN",
+            "world.mist 0 .4 .5 .01 -3 1 0 21",
+            "world.mist 0 .4 .5 .01 -3 1 0 0 0",
+            "world.mist 0 .4 .5 0 -3 1 0 0",
+            "world.mist 0 .4 .5 .1 0 1 0 0\nworld.mist 0 0 1 .01 0 1 0 0",
+            "world.halos 0",
+            "world.halos 4.1",
+            "world.halos 1\nworld.halos 2",
             "world.weather ash .5 0",
             "world.weather ash .5 0 1 extra",
             "world.weather rain",

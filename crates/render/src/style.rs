@@ -1,6 +1,7 @@
 //! Shared, deterministic lighting and materials for all views.
 mod ibl;
 mod lens;
+pub(super) mod mist;
 pub(super) mod rays;
 mod sky;
 pub(super) mod weather;
@@ -64,6 +65,7 @@ impl RenderMode {
         }
         if self != Self::Judge {
             app.add_plugins(lens::LensPlugin);
+            mist::install(app);
         }
         if self == Self::Rays {
             rays::install(app);

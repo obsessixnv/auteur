@@ -169,6 +169,8 @@ world.sun .2 .29 -1 1 .56 .26 5550
 world.ambient .61 .82 1 270
 world.skylight .43
 world.fog .68 .36 .235 .029
+world.mist .35 .39 .47 .032 -2.72 1.38 .48 -.16
+world.halos 1.22
 world.reflections on
 world.particles soft
 world.weather rain .56 2.4 -.8
@@ -179,7 +181,9 @@ world.weather rain .56 2.4 -.8
 ```
 
 * Sun takes a nonzero direction **toward** the source (each component from −1 to 1), sRGB colour and lux. Ambient takes sRGB and brightness. Skylight scales the environment map from 0 to 10. Fog takes sRGB and exponential-squared density from 0 to 10. Colour channels run from 0 to 1. Brightness, lux and lumens run from 0 to 200,000.
-* Light follows the body centre. Give sRGB, lumens and range in metres (0.01 to 1,000). Point lights cast no shadows. Emission only changes the surface. Its three linear multipliers run from 0 to 65,504. Append `mask` to multiply the colour texture by the finish texture's red channel. Both textures must have the same dimensions. Unlit bypasses lighting and fog, casts no shadows and excludes emission.
+* Mist collects near the ground and thins as you climb. Give sRGB, density per metre (0.0001 to 0.5), the base elevation (−10,000 to 10,000 m), the height over which density drops by a factor of e (0.1 to 120 m) and the wind along X and Z (−20 to 20 m/s each). Keep the base below a character’s eyes. Use ordinary fog for the distant skyline. The layer samples the nearest 96 m of the view.
+* Halos show light scattered around local sources. The strength ranges from 0.01 to 4. Mist and halos can be used separately. Both stop at opaque surfaces and run before transparent effects and the interface. Check a lamp behind a door and from a camera close to the source. A lamp just behind a thin door can still have part of its volume on the near side.
+* Light follows the body centre. Give sRGB, lumens and range in metres (0.01 to 1,000). Point lights cast no shadows. Emission only changes the surface. Its three linear multipliers run from 0 to 65,504. Append `mask` to multiply the colour texture by the finish texture's red channel. Both textures must have the same dimensions. Unlit bypasses surface lighting and distance fog, casts no shadows and excludes emission. Mist still fills the air in front of an unlit object.
 * Flow translates UVs on textured models in wraps per second (−100 to 100 per axis). The local tick sets the offset even on a backward seek. Soft particles add fading dust, tapered sparks and translucent sheets of spray.
 * Weather draws fine slanted rain or drifting ash with occasional glowing motes. Give the kind (`rain` or `ash`), intensity above 0 through 1, then wind along X and Z in metres per second (−20 through 20 each). For slow embers try `world.weather ash .56 .45 -.23`. Omit the line for clear air. Weather follows the local tick, works independently of soft particles and has no collision or game-state cost. Opaque geometry hides the particles behind it. The field extends indoors, so leave it off in covered levels.
 * Reflections switch to a more expensive deferred pass. Use a smooth surface and check the actual camera. Only visible geometry can appear in the screen trace. Profile the result at your target resolution. These properties apply to ordinary bodies. Character skins use their own materials.
