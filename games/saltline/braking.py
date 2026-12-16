@@ -11,7 +11,8 @@ import tempfile
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1]))
 from authoring.project import Project
-from games.saltline.line_check import cable, clearance
+from games.saltline.line_check import SECTIONS, cable, clearance
+from games.saltline.route import SLIP
 
 APPROACHES = [HERE/"rescue.log", HERE/"drives/first.log", HERE/"drives/partner.log"]
 REACTIONS = (0, 6, 12, 18, 24, 30, 36)
@@ -48,7 +49,7 @@ def measure(game, root, inputs, ticks, first=0):
             values = {k:float(data[k]) for k in ("prompt","ready","route","end","contact","hooked")}
             if first and values["hooked"]:
                 spans = list(cable(row))
-                if [s[0] for s in spans] != list(range(20,30)):
+                if [s[0] for s in spans] != SECTIONS:
                     raise ValueError(f"{root.name} missing cable at tick {row['tick']}")
                 values["clearance"] = min(min(clearance(a,b)) for _,a,b in spans)
             yield int(row["tick"]), values
@@ -75,7 +76,7 @@ def stop(game, root, take, warning_tick, lag):
     ready = next((t for t, d in rows.items() if d["ready"]), None)
     gaps = [v["clearance"] for t,v in rows.items() if t > brake+SETTLE and "clearance" in v]
     passed = (last["ready"] == 1 and last["contact"] == 4 and last["end"] == 0
-              and last["route"] <= 213 and not wrong and rows[warning_tick]["prompt"] == 5
+              and last["route"] <= SLIP and not wrong and rows[warning_tick]["prompt"] == 5
               and len(gaps) == PULL and min(gaps) > .03)
     return dict(approach=take.stem, warning=warning_tick, delay=lag, brake=brake,
                 ready=ready, stop=last["route"], conflict=wrong[0] if wrong else None,

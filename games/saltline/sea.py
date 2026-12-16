@@ -2,8 +2,7 @@
 from math import cos, sin, sqrt, tau
 from random import Random
 
-from workshop import art
-
+GRID=56
 LEVEL=-.14
 WAVES=[(1,4,.162,.6),(-3,6,.083,1.9),(5,5,.049,2.1),(8,-3,.04,.3),(2,13,.044,2.5),
        (-7,10,.041,.86),(9,17,.025,.8),(4,-11,.033,.69),(11,5,.026,-2.)]
@@ -34,6 +33,7 @@ def field(rng,nx,nz):
 
 
 def surface():
+    from workshop import art
     # The long fetch, interference from the headland and wind tearing off
     # each crest share one periodic height field. Use its actual slopes
     # for the normal map so the breaking water follows the highlights.
@@ -84,9 +84,10 @@ def surface():
 
 
 def swell():
+    from workshop import art
     # The long swells join exactly around a 96 m patch. The derivatives
     # give one continuous normal on both sides of each seam.
-    n=56
+    n=GRID
     def sample(i,j):
         x,z=96*(i/n-.5),96*(j/n-.5)
         height=dx=dz=0

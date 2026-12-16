@@ -20,17 +20,17 @@ import headlands
 import score
 
 if __package__:
-    from . import route
+    from . import route, towline
 else:
-    import route
+    import route, towline
 
 
 RIG = dict(truck=dict(mass=2300, size=(2.12,1.12,4.8), axle=1.63, track=.98,
-                     mount=.29, rest=.79, radius=.47, hitch=(0,.186,-2.53), displacement=.24),
+                     mount=.29, rest=.79, radius=.47, hitch=towline.HITCH[2], displacement=.24),
            van=dict(mass=1680, size=(1.96,1.34,4.36), axle=1.46, track=.88,
-                    mount=.245, rest=.63, radius=.36, hitch=(0,.022,-2.31), displacement=.20),
-           limit=7200, safe=210, sea=sea.LEVEL, slip=213, deck=route.height(213), grade=.206,
-           grip=.94, waves=sea.WAVES)
+                    mount=.245, rest=.63, radius=.36, hitch=towline.HITCH[3], displacement=.20),
+           limit=7200, safe=210, sea=sea.LEVEL, slip=route.SLIP, deck=route.DECK, grade=route.GRADE,
+           grip=.94, waves=sea.WAVES, seaGrid=sea.GRID, line=towline.LINE)
 METRICS = ("elapsed end route speed contact upright angle offset height vanrange vanspeed vanup "
            "tension length hooked rescued strain load truck_wet van_wet slack ready operator loose").split()
 VALUES = [name for name in METRICS if name not in dash.VALUES]+["retry","view","focus","camx","camz"]
@@ -63,17 +63,7 @@ def vehicles(lines):
             lines += [f"{part}.mount {parent}",f"{part}.model models/{tire}.gltf",
                       f"{part}.position "+vec(hub),f"{part}.slide y travel{part}",
                       f"{part}.rotate {steer}x roll{part}"]
-    rope=Part()
-    rope.pipe((0,0,.001),(0,0,-1.001),.032,"rope",10)
-    rope.pipe((0,0,-.052),(0,0,-.20),.034,"orange",10)
-    for z in (-.05,-.2):
-        rope.pipe((0,0,z),(0,0,z-.033),.035,"stripe",10)
-    rope.export("towline","Braided rescue line with high visibility witness bands")
-    for i in range(10):
-        part=20+i
-        lines += [f"{part}.mount 2",f"{part}.position "+vec(RIG["truck"]["hitch"]),
-                  f"{part}.span 3 "+vec(RIG["van"]["hitch"]),f"{part}.model models/towline.gltf",
-                  f"{part}.section "+vec((i/10,(i+1)/10)),f"{part}.sag slack",f"{part}.show hooked"]
+    towline.build(lines,vec)
 
 
 def cab_drive(path):
@@ -162,7 +152,7 @@ pad_right right
     cockpit.build(lines)
     (path/"scene.world").write_text("\n".join(lines)+"\nworld.complete\n")
     rules = [f"function setup() {{return {json.dumps(RIG)}}}"]
-    rules.extend((HERE/(name+".ts")).read_text() for name in ("chassis","camera","display","recovery","radio","interior"))
+    rules.extend((HERE/(name+".ts")).read_text() for name in ("chassis","camera","display","cable","recovery","radio","interior"))
     (path/"rules/main.ts").write_text("\n".join(rules))
     manifest=json.loads((path/"auteur.json").read_text())
     manifest["title"]="Saltline"

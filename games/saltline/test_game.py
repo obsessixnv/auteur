@@ -1,4 +1,5 @@
 """Build from an empty project and check the recorded driving and winching."""
+from concurrent.futures import ThreadPoolExecutor
 import csv
 import json
 import math
@@ -14,8 +15,8 @@ sys.path.insert(0,str(ROOT))
 
 from authoring.project import Project
 from authoring.sightline import project
-from games.saltline import braking
-from games.saltline.line_check import cable, clearance
+from games.saltline import braking, line_check
+from games.saltline.line_check import SECTIONS, cable, clearance
 
 
 class Saltline(unittest.TestCase):
@@ -63,18 +64,67 @@ class Saltline(unittest.TestCase):
             self.assertEqual(results["reset"]["score"],results["rescue"]["score"])
             self.assertEqual(results["reset"]["events"][0],"exit coast retry coast tick 750 local 0")
             self.assertEqual(results["cab"]["score"],results["rescue"]["score"])
-            self.check_alarm(Project(folder),Path(work))
-            self.check_cab(Project(folder),Path(work))
+            game=Project(folder)
+            traces=self.check_deployment(game,Path(work))
+            self.check_alarm(game,traces)
+            self.check_cab(traces)
             self.check_line(folder,Path(work))
-            self.check_drivers(Project(folder),Path(work))
+            self.check_drivers(game,Path(work))
 
-    def check_alarm(self,game,work):
+    def check_deployment(self,game,work):
         def replay(name):
+            case=game.cases[name]
             trace=work/f"{name}.tsv"
-            game.run("run",["--inputs",game.root/game.cases[name]["inputs"],"--ticks",
-                            str(game.cases[name]["ticks"]),"--trace",trace,
-                            "--details","mounted","--hashes",work/f"{name}.states"],
+            game.run("run",["--inputs",game.root/case["inputs"],"--ticks",str(case["ticks"]),
+                            "--trace",trace,"--details","mounted","--hashes",work/f"{name}.states"],
                      capture_output=True,timeout=120)
+            return name,trace
+
+        with ThreadPoolExecutor(3) as pool:
+            traces=dict(pool.map(replay,game.cases))
+        fronts=line_check.noses(game.root)
+        for name,trace in traces.items():
+            count=hooked=0
+            stretch=0
+            with trace.open() as stream:
+                for row in csv.DictReader(stream,delimiter="\t"):
+                    tick=int(row["tick"])
+                    where=(name,tick)
+                    self.assertEqual(tick,count,where)
+                    count+=1
+                    values=dict(pair.split("=") for pair in row["values"].split())
+                    parts=list(cable(row))
+                    if values["hooked"]=="0":
+                        self.assertFalse(parts,where)
+                        continue
+                    hooked+=1
+                    self.assertEqual([k for k,_,_ in parts],SECTIONS,where)
+                    m=line_check.measure(row,parts,fronts)
+                    paid=float(values["length"])
+                    # Above the rest length the spring stretches between the
+                    # sockets. A loose line has to show every metre paid out.
+                    extension=max(0,m["chord"]-paid)
+                    stretch=max(stretch,extension)
+                    self.assertLess(abs(m["drawn"]-paid-extension),.01,(where,m,paid))
+                    self.assertLess(m["joins"],.00005,where)
+                    self.assertLess(m["ends"],.00005,where)
+                    self.assertGreater(m["turn"],0,where)
+                    self.assertGreater(m["deck"],.03,where)
+                    self.assertGreater(m["roller"],-.00005,where)
+                    self.assertGreater(m["metal"],.02,where)
+                    self.assertLess(m["unsupported"],.002,where)
+                    if tick==3117 and name in ("recover","overrun"):
+                        self.assertGreater(paid-m["chord"],15.5,where)
+                        self.assertGreater(m["width"],2,where)
+            self.assertEqual(count,game.cases[name]["ticks"]+1,name)
+            self.assertEqual(bool(hooked),name not in ("idle","timeout","wash"),name)
+            if name=="crew":
+                self.assertGreater(stretch,.75)
+        return traces
+
+    def check_alarm(self,game,traces):
+        def replay(name):
+            trace=traces[name]
             states,alarms=[],[]
             with trace.open() as stream:
                 for row in csv.DictReader(stream,delimiter="\t"):
@@ -95,7 +145,7 @@ class Saltline(unittest.TestCase):
                         self.assertLess(float(fields["tension"]),7000,t)
                         self.assertEqual(fields["hooked"],"1")
                         parts=list(cable(row))
-                        self.assertEqual(len(parts),10,t)
+                        self.assertEqual([k for k,_,_ in parts],SECTIONS,t)
                         for k,a,b in parts:
                             self.assertGreater(min(clearance(a,b)),.03,(t,k))
             self.assertEqual(alarms,[1712,3117])
@@ -106,14 +156,9 @@ class Saltline(unittest.TestCase):
         self.assertEqual(saved[:3154],missed[:3154])
         self.assertNotEqual(saved[3154],missed[3154])
 
-    def check_cab(self,game,work):
+    def check_cab(self,traces):
         def replay(name):
-            trace=work/f"{name}.tsv"
-            game.run("run",["--inputs",game.root/f"takes/{name}.log",
-                            "--ticks",str(game.cases[name]["ticks"]),"--trace",trace,
-                            "--details","mounted","--hashes",work/f"{name}.states"],
-                     capture_output=True,timeout=90)
-            with trace.open() as stream:
+            with traces[name].open() as stream:
                 yield from csv.DictReader(stream,delimiter="\t")
 
         def poses(raw):
@@ -139,7 +184,10 @@ class Saltline(unittest.TestCase):
                 changes.append((tick,mode))
                 view=mode
             parts=poses(row["mounts"])
-            self.assertEqual({k for k in parts if k>=31},set(range(31,38)) if mode else set(),tick)
+            expected=set(range(31,38)) if mode else set()
+            if values["hooked"]=="1":
+                expected.update(k for k in SECTIONS if k>=31)
+            self.assertEqual({k for k in parts if k>=31},expected,tick)
             if mode!=2:
                 continue
             cab_ticks+=1
@@ -183,7 +231,7 @@ class Saltline(unittest.TestCase):
             centres={poses[i]:list(map(float,poses[i+1:i+4])) for i in range(0,len(poses),8)}
             points=[centres["2"],centres["3"]]
             points.extend(end for _,a,b in cable(frame) for end in (a,b))
-            self.assertEqual(len(points),22)
+            self.assertEqual(len(points),2+2*len(SECTIONS))
             for point in points:
                 uv=project(camera,point)
                 self.assertIsNotNone(uv)
@@ -211,7 +259,7 @@ class Saltline(unittest.TestCase):
             for row in csv.DictReader(stream,delimiter="\t"):
                 count+=1
                 sections=list(cable(row))
-                self.assertEqual([s[0] for s in sections],list(range(20,30)))
+                self.assertEqual([s[0] for s in sections],SECTIONS)
                 last=None
                 for ident,a,b in sections:
                     if last is not None:

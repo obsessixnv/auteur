@@ -1,21 +1,3 @@
-// The cable can rest against the lip of the ramp. The deck is flat
-// above that point and has a constant grade below it. Check the bend
-// itself as well as each sample along the suspended section.
-function drop(a:Vec3,b:Vec3,distance:number,length:number) {
-  const c=setup()
-  let sag=Math.min(.48,.02+Math.sqrt(.375*Math.max(0,length*length-distance*distance)))
-  const limit=(t:number)=>{
-    if(t<=0 || t>=1) return
-    const p=mix(a,b,t)
-    if(Math.abs(p.x)>8) return
-    const floor=c.deck-Math.max(0,-p.z-c.slip)*c.grade
-    sag=Math.min(sag,(p.y-floor-.095)/(4*t*(1-t)))
-  }
-  if(Math.abs(a.z-b.z)>.001) limit((a.z+c.slip)/(a.z-b.z))
-  for(let i=1;i<20;i++) limit(i/20)
-  return Math.max(0,sag)
-}
-
 rule("recovery",w=>{
   const c=setup(), p=w.player(1), mate=w.player(2)
   const t=w.value("elapsed"), result=w.value("end")
@@ -56,7 +38,11 @@ rule("recovery",w=>{
   const crewBrake=!hooked || failed || !active || (brake && ashore)
   const patient=wheels(w,van,0,0,crewBrake,scale(force,-1),b.arm)
   w.set("length",length)
-  w.set("slack",hooked && !failed ? drop(a.point,b.point,distance,length) : 0)
+  const connected=hooked && !failed
+  if(attached && !connected)
+    for(let i=0;i<c.line.sections-1;i++) w.body(c.line.first+i)!.place(0,c.line.park,0)
+  w.set("slack",connected ? layLine(w,along(a.point,a.velocity,1/60),
+                                   along(b.point,b.velocity,1/60),length) : 0)
   w.set("tension",tension)
   w.set("strain",strain)
   w.set("load",Math.max(w.value("load"),tension))

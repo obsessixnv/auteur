@@ -35,15 +35,17 @@ The [camera](interior.ts) follows the driver's position and velocity, including 
 
 ## Follow the line
 
-Try asking an agent to make the cable hang lower when you pay out. Watch what happens at the top of the ramp. The cable can clear both ends and still pass through the concrete in the middle.
+Watch the van at the second brake warning in `recover`. The two sockets are only 8.36 m apart, but the driver has paid out 23.94 m. The loose cable drapes onto the ramp and folds back and forth. Its orange rollers rest on the concrete or float partly submerged in the swell. Switch to the outside camera with **C** to see all four bends.
 
 ```sh
-./auteur studio projects/causeway causeway.html --case ease --at 1380 --radius 85
+./auteur screens projects/causeway 3117,3319,3470,3620 --case recover --out line-pictures
 ./auteur moment projects/causeway --case ease --at 1380 --query 25
 ./auteur moment projects/causeway --case rescue --at 1320 --query panel
 ```
 
-Open `causeway.html` and scrub the recording. The first query examines one of the ten sections between the two tow points. The second shows the instruments the player saw during a pull. In [recovery.ts](recovery.ts), `drop` limits sag against the ramp, including the point where its slope changes. [The test](test_game.py) reconstructs the ends of the sections from their recorded poses, checks for gaps and measures clearance across 571 consecutive frames.
+Open the four PNGs in `line-pictures` to follow the recovery as the winch reels in. The first query examines one of the 30 sections between the two tow points. The second shows the instruments the player saw during a pull. [The cable solver](cable.ts) adds the lengths of those sections and adjusts the sag, then the width of the bends, to match the amount paid out. Under load it allows the line to stretch to the distance between the sockets. The recorded `slack` value measures vertical drop in metres.
+
+[The test](test_game.py) reconstructs the visible sections from their recorded poses across all 11 cases. It checks the sockets, joins, ramp lip, water contact and clearance from the vehicle meshes. The drawn length must agree within 1 cm on every attached frame. The `ease` case also checks 571 consecutive frames across the change of grade.
 
 ## Check a change
 
@@ -80,7 +82,7 @@ python3 -B games/saltline/braking.py projects/causeway --jobs 3
 
 The test replays each approach, finds the first brake warning and varies the delay before pressing Space. It holds the brake, attaches the winch and checks every visible section for a full second. The warning uses closing speed and tyre grip. A raised winch keeps the line clear of the ramp when the driver reacts immediately.
 
-The original warning passed 9 of 21 stopping checks. The revision passed all 21 plus 22 trials on two more approaches. Across the 43 pulls the smallest gap between the cable and the road was 5.9 cm. The test requires more than 3 cm. It covers five paths and delays from zero to 600 ms. It cannot tell us how a person will steer under pressure.
+The original warning passed 9 of 21 stopping checks. The revision passed all 21 plus 22 trials on two more approaches. Across the 43 pulls the smallest gap between the cable and the road was 6.8 cm. The test requires more than 3 cm. It covers five paths and delays from zero to 600 ms. It cannot tell us how a person will steer under pressure.
 
 To inspect one approach in the browser, use the engine's [reaction test](../../docs/decisions/0157-reaction-time.md). Panel 834 is the braking warning.
 
@@ -129,7 +131,7 @@ The film folder includes the video, stereo mix and a frame-by-frame list of simu
 ## Where the behaviour lives
 
 - [Chassis](chassis.ts) casts four rays per vehicle to find the road. Springs, tyre forces, braking, drag and buoyancy act on rigid bodies. The wheels follow those contact measurements. Each vehicle has a box collider.
-- [Recovery](recovery.ts) checks the approach and line of sight. Extension and relative speed set the pull on the tow points. The line can stall or fail. Its [visible sections](../../docs/decisions/0154-visual-spans.md) follow the two vehicles after physics. The cable has no independent mass or wrapping around obstacles.
+- [Recovery](recovery.ts) checks the approach and line of sight. Extension and relative speed set the pull on the tow points. The line can stall or fail. Its [visible sections](../../docs/decisions/0154-visual-spans.md) follow the two vehicles after physics. The [guides and rollers](towline.py) are visual. The cable has no independent mass, friction or wrapping around obstacles.
 - [Display](display.ts), [camera](camera.ts) and [sound](radio.ts) read the run as it unfolds. The distance warning changes with speed, the camera swings out at the slipway and the winch sound changes under load.
 
 This is one short mission. The waves are a shared height field, the yard and islands are scenery, and the second operator shares the driver's view. The recordings exercise timing and physics. Difficulty and steering feel still need human playtesting.

@@ -1,6 +1,10 @@
 """Shared survey for the road slabs, edge markers and slipway."""
 from math import atan2, cos, hypot, sin
 
+SLIP = 213
+DECK = 2.6
+GRADE = .206
+
 
 def blend(x, a, b):
     t = min(1., max(0., (x-a)/(b-a)))
@@ -12,8 +16,8 @@ def centre(s):
 
 
 def height(s):
-    if s >= 213:
-        return 2.6-.206*(s-213)
+    if s >= SLIP:
+        return DECK-GRADE*(s-SLIP)
     if s >= 88:
         return 5.3-2.7*blend(s, 96, 155)
     return 3+3.2*blend(s, 30, 73)
@@ -25,7 +29,7 @@ def station(s):
 
 def surveys():
     """Each local -Z axis points down the road. The break has no hidden floor."""
-    for chain in ([-22,0,*range(6,79,6),84], [88,*range(94,191,6),195,205,213,220,229,240]):
+    for chain in ([-22,0,*range(6,79,6),84], [88,*range(94,191,6),195,205,SLIP,220,229,240]):
         for a,b in zip(chain, chain[1:]):
             x,y,z = station(a)
             X,Y,Z = station(b)
