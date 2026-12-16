@@ -133,6 +133,9 @@ pub(crate) fn records(world: &World) -> Vec<(String, String)> {
     let scene = &world.scene;
     let mut out = vec![("world.gravity".to_string(), nums(&scene.gravity))];
     world.lighting.environment.records(&mut out);
+    if let Some(h) = &world.lighting.horizon {
+        out.push(("world.horizon".into(), h.record()));
+    }
     if scene.substeps != kernel::Substeps::default() {
         out.push(("world.substeps".into(), scene.substeps.count().to_string()));
     }
@@ -488,6 +491,16 @@ pub fn parse_in(dir: &std::path::Path, text: &str, director: &str) -> Result<Wor
             continue;
         }
         if owner == "world" {
+            if field == "horizon" {
+                if lighting.horizon.is_some() {
+                    return Err(twice().into());
+                }
+                lighting.horizon = Some(
+                    crate::lighting::Horizon::load(dir, value)
+                        .map_err(|e| format!("line {n}: world.horizon {value}: {e}"))?,
+                );
+                continue;
+            }
             if lighting.environment.set(field, value, n)? {
                 continue;
             }
@@ -751,6 +764,7 @@ pub fn parse_in(dir: &std::path::Path, text: &str, director: &str) -> Result<Wor
                         | "particles"
                         | "reflections"
                         | "skylight"
+                        | "horizon"
                 )
             } else if owner == "sound" {
                 sounds.contains_key(field)

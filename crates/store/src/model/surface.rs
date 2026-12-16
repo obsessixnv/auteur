@@ -42,7 +42,7 @@ pub fn sharing_textures<T>(load: impl FnOnce() -> T) -> T {
     load()
 }
 
-fn image(source: &[u8], base_level_only: bool) -> Result<Texture> {
+pub(crate) fn image(source: &[u8], base_level_only: bool) -> Result<Texture> {
     IMAGES.with_borrow_mut(|current| {
         let Some(images) = current else {
             return decode(source, base_level_only);

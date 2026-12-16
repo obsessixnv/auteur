@@ -5,7 +5,7 @@ pub(super) mod rays;
 mod sky;
 use bevy::{
     camera::Hdr,
-    light::{CascadeShadowConfigBuilder, Skybox},
+    light::CascadeShadowConfigBuilder,
     pbr::{DistanceFog, FogFalloff, ScreenSpaceAmbientOcclusion},
     prelude::*,
     render::settings::{WgpuFeatures, WgpuSettings},
@@ -101,10 +101,14 @@ pub(super) fn check(world: &World) -> crate::Result<()> {
 }
 
 pub(super) fn camera(world: &mut World, camera: Entity) {
-    let Some(settings) = pbr(world) else { return };
+    let Some(settings) = pbr(world) else {
+        // The comparison renderer always uses its original fixed sky.
+        let sky = sky::skybox(world);
+        world.entity_mut(camera).insert(sky);
+        return;
+    };
     // With no TemporalJitter on this view, SSAO uses a fixed spatial
     // sequence. No previous frame or simulation clock supplies samples.
-    let environment = settings.sky_light.then(|| ibl::environment(world));
     let balanced = world.get_resource::<RenderMode>() == Some(&RenderMode::Balanced);
     let traced = world.get_resource::<RenderMode>() == Some(&RenderMode::Rays);
     let mut view = world.entity_mut(camera);
@@ -121,9 +125,6 @@ pub(super) fn camera(world: &mut World, camera: Entity) {
     ));
     if settings.tone_mapping {
         view.insert(Tonemapping::AcesFitted);
-    }
-    if let Some(environment) = environment {
-        view.insert(environment);
     }
     if settings.occlusion {
         let mut occlusion = ScreenSpaceAmbientOcclusion::default();
@@ -155,7 +156,7 @@ pub(super) fn device_settings() -> WgpuSettings {
     }
 }
 
-pub(super) fn light(world: &mut World) -> (Skybox, Rig) {
+pub(super) fn light(world: &mut World) -> Rig {
     let physical = pbr(world).is_some();
     let [r, g, b] = HAZE;
     world.insert_resource(ClearColor(Color::srgb_u8(r, g, b)));
@@ -174,14 +175,12 @@ pub(super) fn light(world: &mut World) -> (Skybox, Rig) {
             transform,
         ))
         .id();
-    (
-        sky::skybox(world),
-        Rig {
-            lamp,
-            environment: default(),
-            reflections: false,
-        },
-    )
+    Rig {
+        lamp,
+        sky: None,
+        environment: default(),
+        reflections: false,
+    }
 }
 
 pub(super) fn material([r, g, b]: [f32; 3], roughness: f32) -> StandardMaterial {
@@ -241,8 +240,20 @@ fn haze(setting: Option<[f32; 4]>) -> DistanceFog {
     }
 }
 
+#[derive(PartialEq)]
+enum Sky {
+    Painted,
+    Panorama {
+        revision: u64,
+        full: bool,
+        row: f32,
+        yaw: f32,
+    },
+}
+
 pub(super) struct Rig {
     lamp: Entity,
+    sky: Option<Sky>,
     environment: store::lighting::Environment,
     pub(super) reflections: bool,
 }
@@ -254,8 +265,34 @@ impl Rig {
         camera: Entity,
         look: Option<&store::lighting::Lighting>,
     ) {
+        // Wait for the first look before filtering any sky. A horizon
+        // change invalidates both the visible cube and all its light maps.
         let Some(settings) = pbr(world) else { return };
+        let source = look.and_then(|l| l.horizon.as_ref());
+        let key = source.map_or(Sky::Painted, |h| Sky::Panorama {
+            revision: h.revision,
+            full: h.full,
+            row: h.row,
+            yaw: h.yaw,
+        });
         let env = look.map(|l| l.environment).unwrap_or_default();
+        if self.sky.as_ref() != Some(&key) {
+            let panorama = source.map(sky::Panorama::new);
+            let backdrop = match &panorama {
+                Some(p) => p.skybox(world),
+                None => sky::skybox(world),
+            };
+            world.entity_mut(camera).insert(backdrop);
+            if settings.sky_light {
+                let mut map = match &panorama {
+                    Some(p) => ibl::panorama(world, p),
+                    None => ibl::environment(world),
+                };
+                map.intensity *= env.skylight.unwrap_or(1.);
+                world.entity_mut(camera).insert(map);
+            }
+            self.sky = Some(key);
+        }
         if self.environment != env {
             world.insert_resource(fill(true, env.ambient));
             world.entity_mut(self.lamp).insert(sun(true, env.sun));

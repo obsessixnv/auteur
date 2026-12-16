@@ -1,5 +1,6 @@
 //! A panorama painted by direction. Only the viewpoint's rotation
 //! matters. The six faces use one function, including at the edges.
+mod panorama;
 use super::{HAZE, SUN};
 use bevy::{
     asset::RenderAssetUsages,
@@ -10,6 +11,7 @@ use bevy::{
         Extent3d, TextureDimension, TextureFormat, TextureViewDescriptor, TextureViewDimension,
     },
 };
+pub(super) use panorama::Panorama;
 use std::sync::OnceLock;
 
 // Small, flat banks of cumulus. Use angle measured east from north (-Z).
@@ -147,14 +149,18 @@ pub(super) fn skybox(world: &mut World) -> Skybox {
         }
         data
     });
+    cube(world, SIDE, data.clone())
+}
+
+fn cube(world: &mut World, side: u32, data: Vec<u8>) -> Skybox {
     let mut image = Image::new(
         Extent3d {
-            width: SIDE,
-            height: SIDE,
+            width: side,
+            height: side,
             depth_or_array_layers: 6,
         },
         TextureDimension::D2,
-        data.clone(),
+        data,
         TextureFormat::Rgba8UnormSrgb,
         RenderAssetUsages::RENDER_WORLD,
     );

@@ -212,6 +212,75 @@ fn refused_sync(store: &mut store::Store, kernel: &mut Kernel, reasons: &[&str])
 }
 
 #[test]
+fn distant_art_is_packaged_fixed_and_independent_of_physics() {
+    let flag = Flag::new("sky");
+    let sky = flag.dir.join("art/dawn.png");
+    let paint = |colour: &[u8]| fs::write(&sky, png(2, 2, ColorType::Rgb, colour)).unwrap();
+    paint(&COLOUR);
+    let base = store::load(&flag.file()).unwrap();
+    let text = format!("world.horizon art/dawn.png 180 .8 -35\n{WORLD}");
+    fs::write(flag.file(), &text).unwrap();
+    let (a, paths) = store::package::load_with_files(&flag.file()).unwrap();
+    assert!(paths.contains(&PathBuf::from("art/dawn.png")));
+    assert_eq!(a.scene, base.scene);
+    assert_eq!(store::changes(&base, &a)[0].key, "world.horizon");
+    assert_eq!(
+        store::parse_in(&flag.dir, &store::to_text(&a), "").unwrap(),
+        a
+    );
+    let mut store = store::Store::open(&flag.file()).unwrap();
+    let mut kernel = Kernel::new(&a.scene);
+    kernel.step(Input::default());
+    let hash = kernel.state_hash();
+    let mut changed = COLOUR;
+    changed[5] += 1;
+    paint(&changed);
+    let diff = store.sync(&mut kernel).unwrap();
+    assert_eq!(diff.len(), 1);
+    assert_eq!(diff[0].key, "world.horizon");
+    assert_ne!(diff[0].old, diff[0].new);
+    assert_eq!(kernel.state_hash(), hash);
+    fs::write(flag.dir.join("flag.director"), "73.fixed world.horizon\n").unwrap();
+    let mut store = store::Store::open(&flag.file()).unwrap();
+    paint(&COLOUR);
+    refused_sync(&mut store, &mut kernel, &["world.horizon", "fixed by 73"]);
+    fs::write(&sky, b"broken").unwrap();
+    fs::write(flag.file(), text.replace("3 6 1", "3 12 1")).unwrap();
+    refused_sync(&mut store, &mut kernel, &["world.horizon", "invalid PNG"]);
+}
+
+#[test]
+fn a_panorama_needs_a_local_still_png_and_bounded_projection() {
+    let flag = Flag::new("projection");
+    let load =
+        |spec: &str| store::parse_in(&flag.dir, &format!("world.horizon {spec}\n{WORLD}"), "");
+    assert!(
+        load("art/flag.png 360 0 360")
+            .unwrap()
+            .lighting
+            .horizon
+            .unwrap()
+            .full
+    );
+    for spec in [
+        "../flag.png 360 .5 0",
+        "art/not-present.png 360 .5 0",
+        "art/flag.gltf 360 .5 0",
+        "art/flag.png 200 .5 0",
+        "art/flag.png 180 -.1 0",
+        "art/flag.png 180 1.1 0",
+        "art/flag.png 180 .5 NaN",
+        "art/flag.png 180 NaN 0",
+        "art/flag.png 360 .5 -361",
+        "art/flag.png 360 .5",
+        "art/flag.png 360 .5 0 extra",
+        "art/flag.png 180 .5 0\nworld.horizon art/flag.png 360 .5 0",
+    ] {
+        assert!(load(spec).is_err(), "{spec}");
+    }
+}
+
+#[test]
 fn fixed_looks_protect_external_pixels_and_a_bad_map_vetoes_a_pose_edit() {
     let flag = Flag::new("live");
     let director = flag.dir.join("flag.director");

@@ -11,6 +11,7 @@ mod reduce;
 mod surface;
 pub use gltf::rig::{Clip, Rig, load_rig, porter};
 pub use provider::{Built, rebuild};
+pub(crate) use surface::image;
 pub use surface::sharing_textures;
 
 use crate::asset;

@@ -590,13 +590,12 @@ impl Stage {
     /// Makes the camera, the light and the ink in a Bevy world. The camera
     /// draws into `target`, or into the window if there is none.
     pub(crate) fn new(world: &mut World, target: Option<Handle<Image>>) -> Self {
-        let (sky, lights) = style::light(world);
+        let lights = style::light(world);
         let mut camera = world.spawn((
             Camera3d::default(),
             // Indirect instance compaction uses an atomic counter. Draw
             // identical meshes in their preassigned slots even on ties.
             bevy::render::view::NoIndirectDrawing,
-            sky,
             bevy::light::ShadowFilteringMethod::Gaussian,
             // Nothing that adds noise or needs a table of colours.
             Msaa::Off,

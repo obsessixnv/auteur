@@ -19,28 +19,37 @@ const SPECULAR: u32 = 128;
 pub(super) fn environment(world: &mut World) -> EnvironmentMapLight {
     // Cache only pixels and descriptors. Handles belong to an individual app.
     static MAPS: OnceLock<(Image, Image)> = OnceLock::new();
-    let (diffuse, specular) = MAPS.get_or_init(filter_sky);
+    let (diffuse, specular) = MAPS.get_or_init(|| filter_sky(&sky::paint));
+    maps(world, diffuse.clone(), specular.clone())
+}
+
+pub(super) fn panorama(world: &mut World, sky: &sky::Panorama<'_>) -> EnvironmentMapLight {
+    let (diffuse, specular) = filter_sky(&|ray| sky.sample(ray));
+    maps(world, diffuse, specular)
+}
+
+fn maps(world: &mut World, diffuse: Image, specular: Image) -> EnvironmentMapLight {
     let mut images = world.resource_mut::<Assets<Image>>();
     EnvironmentMapLight {
-        diffuse_map: images.add(diffuse.clone()),
-        specular_map: images.add(specular.clone()),
+        diffuse_map: images.add(diffuse),
+        specular_map: images.add(specular),
         intensity: sky::brightness(),
         ..default()
     }
 }
 
-fn filter_sky() -> (Image, Image) {
+fn filter_sky(paint: &impl Fn(Vec3) -> [u8; 3]) -> (Image, Image) {
     // Decode before averaging. A lookup table covers all possible paint values.
     let linear = std::array::from_fn(|i| Srgba::gamma_function(i as f32 / 255.));
-    let diffuse = level(DIFFUSE, &hemisphere(512, None), &linear);
-    let mut specular = level(SPECULAR, &[], &linear);
+    let diffuse = level(DIFFUSE, &hemisphere(512, None), &linear, paint);
+    let mut specular = level(SPECULAR, &[], &linear, paint);
     let last = SPECULAR.ilog2();
     for mip in 1..=last {
         // Bevy samples the level at perceptual roughness times the last index.
         // Wider lobes need more directions as their images get smaller.
         let roughness = mip as f32 / last as f32;
         let rays = hemisphere((32 << mip).min(1024), Some(roughness));
-        let next = level(SPECULAR >> mip, &rays, &linear);
+        let next = level(SPECULAR >> mip, &rays, &linear, paint);
         specular.data.as_mut().unwrap().extend(next.data.unwrap());
     }
     specular.texture_descriptor.mip_level_count = last + 1;
@@ -85,7 +94,12 @@ fn hemisphere(count: u32, perceptual: Option<f32>) -> Vec<(Vec3, f32)> {
 }
 
 /// All six faces of one mip. Empty directions request the original mirror.
-fn level(side: u32, rays: &[(Vec3, f32)], linear: &[f32; 256]) -> Image {
+fn level(
+    side: u32,
+    rays: &[(Vec3, f32)],
+    linear: &[f32; 256],
+    paint: &impl Fn(Vec3) -> [u8; 3],
+) -> Image {
     let mut image = Image::new_fill(
         Extent3d {
             width: side,
@@ -103,7 +117,7 @@ fn level(side: u32, rays: &[(Vec3, f32)], linear: &[f32; 256]) -> Image {
         dimension: Some(TextureViewDimension::Cube),
         ..default()
     });
-    let light = |ray| Vec3::from_array(sky::paint(ray).map(|c| linear[c as usize]));
+    let light = |ray| Vec3::from_array(paint(ray).map(|c| linear[c as usize]));
     let uv = |p: u32| (2 * p + 1) as f32 / side as f32 - 1.;
     for face in 0..6 {
         for y in 0..side {

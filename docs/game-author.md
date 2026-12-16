@@ -150,6 +150,18 @@ world.particles soft
 * Flow translates UVs on textured models in wraps per second (−100 to 100 per axis). The local tick sets the offset even on a backward seek. Soft particles replace solid dust and sparks with fading dust and tapered streaks.
 * Reflections switch to a more expensive deferred pass. Use a smooth surface and check the actual camera. Only visible geometry can appear in the screen trace. Profile the result at your target resolution. These properties apply to ordinary bodies. Character skins use their own materials.
 
+#### Distant landscape and reflected light
+
+Put a still PNG beside the scene or in a subdirectory. A single line supplies both the PBR sky and the image used to light diffuse and glossy surfaces.
+
+```text
+world.horizon models/dawn.png 180 .821 0
+```
+
+Use `360` for an equirectangular image whose horizontal edges join. Use `180` for a half turn with the rear view mirrored. The next number places eye level as a fraction from the top, from 0 to 1. The last number turns the centre of the image in degrees, from −360 to 360. Zero faces −Z and 90 faces +X. Use the same angle per pixel horizontally and vertically. A complete sphere is twice as wide as it is high. A cropped strip fades into a solid colour above and below the picture.
+
+Choose `world.sun` separately to line up the shadows with the light in the image. `world.skylight` changes how strongly the sky lights objects. The horizon has no depth or collider. Use geometry for nearby ground and water. The fixed `judge` renderer keeps its original sky. See [the projection and lighting checks](decisions/0151-panorama.md).
+
 
 A **static** body stays where it is until a rule or file edit moves
 it. Both `place(x,y,z)` and `turn(x,y,z,w)` work on static bodies.

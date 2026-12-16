@@ -145,6 +145,9 @@ class Index:
         level = "level:"+stage
         for line, (field, first, *rest) in lines(path,world=True):
             key, _, attr = field.partition(".")
+            if field == "world.horizon":
+                self.link(level, "horizon", asset_name(file,first), file, line)
+                continue
             if key in ("value","sound"):
                 node = key+":"+attr
                 self.define(node, file, line, stage=stage, initial=first)

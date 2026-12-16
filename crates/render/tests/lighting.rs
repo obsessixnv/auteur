@@ -39,6 +39,85 @@ fn the_same_reflection_after_a_cut_in_both_directions() {
     }
 }
 
+#[test]
+fn a_panorama_turns_with_the_world_and_relights_the_same_solid() {
+    let Some(mut renderer) = Renderer::with_mode(
+        Size {
+            width: 256,
+            height: 144,
+        },
+        RenderMode::Balanced,
+    )
+    .unwrap() else {
+        println!("SKIPPED: no graphics adapter for the panorama check");
+        return;
+    };
+    let original = store::parse(
+        "world.gravity 0 0 0
+world.skylight 0.8
+world.ambient 0 0 0 0
+world.sun 0 1 0 1 1 1 0
+1.body static
+1.shape ball 1
+1.roughness .35
+1.colour .8 .8 .8
+world.complete",
+    )
+    .unwrap();
+    let mut red = original.clone();
+    let pixels = (0..32)
+        .flat_map(|i| {
+            if (2..6).contains(&(i % 8)) {
+                [250, 12, 12, 255]
+            } else {
+                [12, 12, 250, 255]
+            }
+        })
+        .collect::<Vec<_>>();
+    red.lighting.horizon = Some(store::lighting::Horizon {
+        file: "test.png".into(),
+        revision: 1,
+        full: true,
+        row: 0.5,
+        yaw: 0.,
+        texture: store::model::Texture {
+            width: 8,
+            height: 4,
+            rgba: pixels.into(),
+            base_level_only: false,
+        },
+    });
+    let mut blue = red.clone();
+    blue.lighting.horizon.as_mut().unwrap().yaw = 180.;
+    let bodies = Kernel::new(&original.scene).bodies();
+    let mut draw = |world: &store::World, offset: f32| {
+        let view = View {
+            id: 7,
+            position: [offset, 0., 4.],
+            target: [offset, 0., 0.],
+            fov: 50.,
+        };
+        renderer
+            .frame(&world.scene, &bodies, &view, &[], world)
+            .unwrap()
+            .rgba
+    };
+    let base = draw(&original, 0.);
+    let a = draw(&red, 0.);
+    let b = draw(&blue, 0.);
+    let c = draw(&blue, 50.);
+    let edge = (72 * 256 + 15) * 4;
+    let ball = (72 * 256 + 128) * 4;
+    assert!(a[edge] > a[edge + 2].saturating_add(100));
+    assert!(b[edge + 2] > b[edge].saturating_add(100));
+    assert_eq!(&b[edge..edge + 3], &c[edge..edge + 3]);
+    // The front of the sphere faces the half of the sky behind the viewer.
+    assert!(a[ball + 2] > a[ball].saturating_add(40));
+    assert!(b[ball] > b[ball + 2].saturating_add(40));
+    assert!(draw(&red, 0.) == a, "panorama changed on seek");
+    assert!(draw(&original, 0.) == base, "panorama leaked across cut");
+}
+
 fn verify(mode: RenderMode) {
     let Some(mut renderer) = Renderer::with_mode(
         Size {

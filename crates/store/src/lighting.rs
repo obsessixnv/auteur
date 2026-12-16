@@ -1,7 +1,11 @@
 //! Optional, render-only properties. Keep them out of the kernel scene.
-use crate::format::{Fields, nums};
-use kernel::Result;
-use std::collections::BTreeMap;
+use crate::{
+    asset,
+    format::{Fields, nums},
+    model,
+};
+use kernel::{Fnv64, Result};
+use std::{collections::BTreeMap, path::Path};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Environment {
@@ -34,7 +38,64 @@ pub struct Appearance {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Lighting {
     pub environment: Environment,
+    pub horizon: Option<Horizon>,
     pub bodies: BTreeMap<u64, Appearance>,
+}
+
+/// A distant environment, shared by the sky and its lighting. No scene body.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Horizon {
+    pub file: String,
+    pub texture: model::Texture,
+    pub revision: u64,
+    /// Full turn for a seamless panorama. Otherwise mirror the front half.
+    pub full: bool,
+    /// Fraction from the top of the image that sits at eye level.
+    pub row: f32,
+    /// Heading of the centre in degrees, from -Z toward +X.
+    pub yaw: f32,
+}
+
+impl Horizon {
+    pub(crate) fn load(dir: &Path, value: &str) -> Result<Self> {
+        let usage = "expected world.horizon file.png 180|360 eye_row yaw_degrees";
+        let mut words = value.split_whitespace();
+        let file = words.next().filter(|s| s.ends_with(".png")).ok_or(usage)?;
+        let full = match words.next() {
+            Some("180") => false,
+            Some("360") => true,
+            _ => return Err(usage.into()),
+        };
+        let row = words
+            .next()
+            .and_then(|v| v.parse().ok())
+            .filter(|v| (0.0..=1.0).contains(v))
+            .ok_or("eye_row must be in 0..1")?;
+        let yaw = words
+            .next()
+            .and_then(|v| v.parse().ok())
+            .filter(|v| (-360.0..=360.0).contains(v))
+            .ok_or("yaw_degrees must be in -360..360")?;
+        if words.next().is_some() {
+            return Err(usage.into());
+        }
+        let bytes = asset::bytes(dir, Path::new(file), model::ASSET_BYTES)?;
+        let mut revision = Fnv64::new();
+        revision.write(&bytes);
+        Ok(Self {
+            file: file.into(),
+            texture: model::image(&bytes, false).map_err(|e| format!("invalid PNG: {e}"))?,
+            revision: revision.finish(),
+            full,
+            row,
+            yaw,
+        })
+    }
+
+    pub(crate) fn record(&self) -> String {
+        let arc = if self.full { 360 } else { 180 };
+        format!("{} {arc} {} {}", self.file, self.row, self.yaw)
+    }
 }
 
 fn read<const N: usize>(

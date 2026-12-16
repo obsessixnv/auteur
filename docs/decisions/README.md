@@ -155,3 +155,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0148](0148-surface-queries.md) | Measure the nearest solid along a segment from a rule using the physics poses at the start of the tick. |
 | [0149](0149-instrumented-player.md) | Drive one running game from selected values and dynamic poses, then check every reading against a replay. |
 | [0150](0150-rigid-parts.md) | Declare an exact number of connected pieces in one rigid glTF primitive. |
+| [0151](0151-panorama.md) | Project a distant landscape into the sky and filter the same image for ambient light and reflections. |
