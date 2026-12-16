@@ -67,6 +67,8 @@ The summary covers the most recent 3,600 active intervals. `total` includes earl
 
 The second line covers the entire run. `opening_ms` sums measured intervals while the window holds its initial pose for graphics setup. It excludes process startup and loading before the first pose. `worst_play_ms` keeps the longest subsequent interval, even if it falls outside the latest 3,600 samples. Use `from_tick` and `to_tick` to inspect that stretch of the recording. A repeated tick can still have a long interval. If no play interval was measured, the worst time and tick range are absent.
 
+The third line counts gameplay across the entire run. `play_submissions` includes the first pose after setup and each pause. `play_over_budget`, `play_repeated` and `play_skipped_poses` count only intervals within uninterrupted play. If any poses were skipped, `worst_skip_poses` gives the largest number missed in one update. `skip_from_tick` and `skip_to_tick` identify the first such gap. For example, an update from tick 40 to 45 missed poses 41 through 44. The slowest update may fall elsewhere.
+
 ## Find code and content
 
 Use `./game find grab` to discover exact keys. Follow a key with `./game dependencies action:grab`. Inspect the file and line, then follow a function or sound name. Increase `--depth` to 2 or 3 for nearby links. Check `truncated` and use a narrower key if needed. Numeric IDs can recur in other levels. A rule refers to `body:4`, while `body:freight:4` identifies the freight instance.

@@ -10,6 +10,7 @@ use std::{
 };
 
 const WINDOW: usize = 3600;
+const BUDGET_MS: f64 = 1000. / kernel::TICKS_PER_SECOND as f64;
 
 #[derive(Clone, Default)]
 pub(super) struct Pacing(Option<Rc<RefCell<Samples>>>);
@@ -21,7 +22,33 @@ struct Samples {
     total: u64,
     opening: Duration,
     opening_intervals: u64,
-    worst_play: Option<(Duration, u64, u64)>,
+    play_submissions: u64,
+    play: Intervals,
+}
+
+// Use the same definitions for the rolling window and the entire game.
+#[derive(Default)]
+struct Intervals {
+    over_budget: u64,
+    repeated: u64,
+    skipped: u64,
+    worst: Option<(Duration, u64, u64)>,
+    worst_skip: Option<(u64, u64, u64)>,
+}
+
+impl Intervals {
+    fn add(&mut self, gap: Duration, from: u64, to: u64) {
+        let skipped = (to - from).saturating_sub(1);
+        self.over_budget += u64::from(gap.as_secs_f64() * 1000. > BUDGET_MS);
+        self.repeated += u64::from(to == from);
+        self.skipped += skipped;
+        if self.worst.is_none_or(|(worst, ..)| gap > worst) {
+            self.worst = Some((gap, from, to));
+        }
+        if skipped > 0 && self.worst_skip.is_none_or(|(worst, ..)| skipped > worst) {
+            self.worst_skip = Some((skipped, from, to));
+        }
+    }
 }
 
 impl Pacing {
@@ -46,6 +73,7 @@ impl Pacing {
             let samples = samples.borrow();
             println!("{}", samples.summary());
             println!("{}", samples.phases());
+            println!("{}", samples.play_totals());
         }
     }
 }
@@ -56,6 +84,8 @@ impl Samples {
             self.last = None;
             return;
         }
+        // A first or resumed pose is a submission even without a preceding interval.
+        self.play_submissions += u64::from(!preparing);
         if let Some((before, prior, held)) = self.last.replace((time, tick, preparing)) {
             // The interval belongs to the pose just handed to the renderer,
             // including the last held pose before the clock starts.
@@ -63,14 +93,14 @@ impl Samples {
             if held {
                 self.opening += gap;
                 self.opening_intervals += 1;
-            } else if self.worst_play.is_none_or(|(worst, ..)| gap > worst) {
-                self.worst_play = Some((gap, prior, tick));
+            } else {
+                self.play.add(gap, prior, tick);
             }
             if self.gaps.len() == WINDOW {
                 self.gaps.pop_front();
             }
             self.total += 1;
-            self.gaps.push_back((gap, tick - prior, tick));
+            self.gaps.push_back((gap, prior, tick));
         }
     }
 
@@ -81,10 +111,23 @@ impl Samples {
             self.opening.as_secs_f64() * 1000.,
             self.total - self.opening_intervals,
         );
-        if let Some((gap, from, to)) = self.worst_play {
+        if let Some((gap, from, to)) = self.play.worst {
             line.push_str(&format!(
                 " worst_play_ms {:.3} from_tick {from} to_tick {to}",
                 gap.as_secs_f64() * 1000.
+            ));
+        }
+        line
+    }
+
+    fn play_totals(&self) -> String {
+        let mut line = format!(
+            "pacing play_submissions {} play_over_budget {} play_repeated {} play_skipped_poses {}",
+            self.play_submissions, self.play.over_budget, self.play.repeated, self.play.skipped
+        );
+        if let Some((skipped, from, to)) = self.play.worst_skip {
+            line.push_str(&format!(
+                " worst_skip_poses {skipped} skip_from_tick {from} skip_to_tick {to}"
             ));
         }
         line
@@ -95,20 +138,23 @@ impl Samples {
         if n == 0 {
             return "pacing intervals 0".into();
         }
-        let mut elapsed: Vec<_> = self.gaps.iter().map(|g| g.0).collect();
+        let mut recent = Intervals::default();
+        let mut elapsed = Vec::with_capacity(n);
+        for &(gap, from, to) in &self.gaps {
+            recent.add(gap, from, to);
+            elapsed.push(gap);
+        }
         elapsed.sort_unstable();
         let ms = |t: Duration| t.as_secs_f64() * 1000.;
         let p95 = ms(elapsed[(n * 95).div_ceil(100) - 1]);
-        let budget = 1000. / f64::from(kernel::TICKS_PER_SECOND);
-        let late = elapsed.iter().filter(|&&d| ms(d) > budget).count();
-        let worst = self.gaps.iter().find(|g| g.0 == elapsed[n - 1]).unwrap();
-        let repeats = self.gaps.iter().filter(|g| g.1 == 0).count();
-        let skipped: u64 = self.gaps.iter().map(|g| g.1.saturating_sub(1)).sum();
+        let (worst, _, at) = recent.worst.unwrap();
         format!(
-            "pacing intervals {n} total {} p95_ms {p95:.3} worst_ms {:.3} at_tick {} budget_ms {budget:.3} over_budget {late} repeated {repeats} skipped_poses {skipped}",
+            "pacing intervals {n} total {} p95_ms {p95:.3} worst_ms {:.3} at_tick {at} budget_ms {BUDGET_MS:.3} over_budget {} repeated {} skipped_poses {}",
             self.total,
-            ms(worst.0),
-            worst.2
+            ms(worst),
+            recent.over_budget,
+            recent.repeated,
+            recent.skipped
         )
     }
 }
@@ -116,6 +162,80 @@ impl Samples {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn play_totals_and_biggest_skip_survive_multiple_windows() {
+        let mut s = Samples::default();
+        let start = Instant::now();
+        for (ms, tick, paused, preparing) in [
+            (0, 40, false, true),
+            (500, 40, false, false),
+            (600, 40, false, false), // longest play interval, but no skip
+            (650, 45, false, false), // four skipped poses
+            (660, 47, false, false), // another skip inside the time budget
+            (665, 47, true, false),
+            (5000, 47, false, false),
+        ] {
+            s.observe(start + Duration::from_millis(ms), tick, paused, preparing);
+        }
+        let mut capacity = 0;
+        let count = 4 * WINDOW as u64;
+        for i in 1..=count {
+            s.observe(
+                start + Duration::from_millis(5000 + i * 14),
+                47 + i,
+                false,
+                false,
+            );
+            if i == WINDOW as u64 {
+                capacity = s.gaps.capacity();
+            }
+        }
+        assert_eq!(s.gaps.len(), WINDOW);
+        assert_eq!(s.gaps.capacity(), capacity);
+        assert_eq!(
+            s.summary(),
+            "pacing intervals 3600 total 14404 p95_ms 14.000 worst_ms 14.000 at_tick 10848 budget_ms 16.667 over_budget 0 repeated 0 skipped_poses 0"
+        );
+        assert_eq!(
+            s.phases(),
+            "pacing opening_intervals 1 opening_ms 500.000 play_intervals 14403 worst_play_ms 100.000 from_tick 40 to_tick 40"
+        );
+        assert_eq!(
+            s.play_totals(),
+            "pacing play_submissions 14405 play_over_budget 2 play_repeated 1 play_skipped_poses 5 worst_skip_poses 4 skip_from_tick 40 skip_to_tick 45"
+        );
+        // A later tie contributes to the total without moving the first maximum.
+        s.observe(
+            start + Duration::from_millis(5050 + count * 14),
+            52 + count,
+            false,
+            false,
+        );
+        assert_eq!(
+            s.play_totals(),
+            "pacing play_submissions 14406 play_over_budget 3 play_repeated 1 play_skipped_poses 9 worst_skip_poses 4 skip_from_tick 40 skip_to_tick 45"
+        );
+    }
+
+    #[test]
+    fn count_only_gameplay_submissions_and_use_the_unrounded_budget() {
+        let mut s = Samples::default();
+        let start = Instant::now();
+        s.observe(start, 0, false, true);
+        assert_eq!(
+            s.play_totals(),
+            "pacing play_submissions 0 play_over_budget 0 play_repeated 0 play_skipped_poses 0"
+        );
+        for (tick, ns) in [(0, 0), (1, 16_666_666), (2, 33_333_333)] {
+            s.observe(start + Duration::from_nanos(ns), tick, false, false);
+        }
+        assert_eq!(
+            s.play_totals(),
+            "pacing play_submissions 3 play_over_budget 1 play_repeated 0 play_skipped_poses 0"
+        );
+    }
+
     #[test]
     fn time_the_opening_and_keep_the_worst_play_interval_across_pauses_and_rollover() {
         let mut s = Samples::default();

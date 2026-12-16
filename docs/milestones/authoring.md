@@ -4,6 +4,8 @@ Follow the [engine plan](../plan.md). This log records evidence and unfinished w
 
 ## Handover · 16 December
 
+- [Window pacing](../../authoring/AGENT.md#measure-the-window) retains whole-run play counts in constant space. During a loaded 5,000-tick recovery the last 3,600 intervals showed no misses. The full run logged eight over budget and two skipped poses between ticks 2,898 and 2,901. All 5,001 simulation states still matched. This measures submissions on the development machine. It cannot establish display timing.
+
 - [Cab visibility](../../games/saltline/README.md#drive-from-the-cab) now uses distance boards, marked lips and higher-contrast wet lane paint. A recorded approach shows the four-metre gap marked 59 ticks before the truck reaches it. Every state matched the previous road in 11 comparisons. The unpacked Linux and editable releases matched all 32,244 states. Readability in live play still needs a driver.
 
 - [Loose-line recovery](../../games/saltline/README.md#recover-from-a-loose-line) keeps a second screen-only driver's failed pull. A new sound and panel warn on picture 3,117. A reaction test kept the line intact at 13 sampled delays. A separate continuation, changing input at 3,153, won for 3,353 points and kept post-change tension below 7 kN.
