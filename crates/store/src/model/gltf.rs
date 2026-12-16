@@ -298,6 +298,9 @@ fn geometry(
     budget: usize,
     skinned: bool,
 ) -> Result<Model> {
+    if skinned && spec.parts != 1 {
+        return Err("a skinned model needs one connected mesh".into());
+    }
     let mesh = one(&root["meshes"], "connected mesh")?;
     fields(mesh, "mesh", &["primitives"])?;
     let triangle = one(&mesh["primitives"], "triangle primitive")?;
@@ -426,13 +429,13 @@ fn geometry(
         uvs,
         ..Model::default()
     };
-    model.validate(budget)?;
+    model.validate_parts(budget, spec.parts)?;
     if !model.uvs.is_empty() {
         super::basis::check(&model)?;
     }
     if let Some(metres) = spec.longest {
         model.set_longest(metres, size)?;
-        model.validate(budget)?;
+        model.validate_parts(budget, spec.parts)?;
     }
     Ok(model)
 }

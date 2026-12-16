@@ -126,7 +126,7 @@ fn checked(
     };
     model.material = sources.material(primitive)?;
     let textured = model.material.is_some();
-    model.finish_mesh(recipe.triangles, textured)?;
+    model.finish_mesh(recipe.triangles, textured, recipe.parts)?;
     if let Some((target, pixels)) = recipe.lod {
         let accepted = model.indices.len() / 3;
         if target >= accepted {
@@ -145,7 +145,7 @@ fn checked(
             ..Model::default()
         };
         reduced
-            .finish_mesh(target, textured)
+            .finish_mesh(target, textured, recipe.parts)
             .map_err(|e| format!("recipe lod: {e}"))?;
         model.detail = Some(Box::new(Detail { pixels, reduced }));
     }
@@ -168,28 +168,32 @@ fn check_normal(normal: &[f32; 3]) -> Result<()> {
 }
 
 impl Model {
-    fn finish_mesh(&mut self, budget: usize, textured: bool) -> Result<()> {
+    fn finish_mesh(&mut self, budget: usize, textured: bool, parts: usize) -> Result<()> {
         if self.indices.len() / 3 > budget {
             let before = self.bounds();
             reduce::reduce(self, budget)?;
             if self.bounds() != before {
                 return Err("mesh simplification changed its physical size".into());
             }
-            self.validate(budget)?;
+            self.validate_parts(budget, parts)?;
         }
         if textured || !self.uvs.is_empty() {
             basis::check(self)?;
         }
         if textured {
             basis::build(self)?;
-            self.validate(budget)?;
+            self.validate_parts(budget, parts)?;
         }
         Ok(())
     }
 
-    /// Require one connected surface. Weld duplicate vertex positions, so
-    /// splitting a vertex at a normal seam does not create an island.
     fn validate(&self, budget: usize) -> Result<()> {
+        self.validate_parts(budget, 1)
+    }
+
+    /// Count connected components after welding identical positions. A
+    /// normal or texture seam must never be counted as a separate part.
+    fn validate_parts(&self, budget: usize, parts: usize) -> Result<()> {
         let n = self.indices.len() / 3;
         if n == 0 || !self.indices.len().is_multiple_of(3) {
             return Err("model needs a nonempty triangle list".into());
@@ -257,17 +261,29 @@ impl Model {
             adjacent[b as usize].push(c);
             adjacent[c as usize].push(a);
         }
-        let mut stack = vec![self.indices[0]];
-        let mut reached = 0;
-        while let Some(i) = stack.pop() {
-            let next = &mut adjacent[i as usize];
-            if !next.is_empty() {
-                reached += 1;
-                stack.append(next);
+        let mut stack = Vec::new();
+        let mut count = 0;
+        for &root in points.values() {
+            if adjacent[root as usize].is_empty() {
+                continue;
+            }
+            count += 1;
+            stack.push(root);
+            while let Some(i) = stack.pop() {
+                stack.append(&mut adjacent[i as usize]);
             }
         }
-        if reached != points.len() || !used.iter().all(|u| *u) {
-            return Err(format!("expected one connected mesh, reached {reached} of {} welded vertices, {} unused vertices",points.len(),used.iter().filter(|x|!**x).count()).into());
+        let unused = used.iter().filter(|x| !**x).count();
+        if count != parts || unused != 0 {
+            let expected = if parts == 1 {
+                "one connected mesh".to_string()
+            } else {
+                format!("{parts} rigid parts")
+            };
+            return Err(format!(
+                "expected {expected}, found {count} connected parts, {unused} unused vertices"
+            )
+            .into());
         }
         orientation.finish()
     }

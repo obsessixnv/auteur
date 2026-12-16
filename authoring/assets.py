@@ -66,7 +66,7 @@ def describe(index, key):
             recipe = {}
             for line in path.read_text().splitlines():
                 word, _, value = line.partition("#")[0].strip().partition(" ")
-                if word in ("provider","seed","scale","triangles","cost","prompt"):
+                if word in ("provider","seed","scale","triangles","parts","cost","prompt"):
                     recipe[word]=value[:320]
             item["recipe"] = recipe
         elif path.suffix==".gltf":

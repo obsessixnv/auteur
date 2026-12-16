@@ -14,6 +14,8 @@ pub struct Recipe {
     pub simplify: bool,
     pub cost: Option<String>,
     pub triangles: usize,
+    /// Exact number of connected pieces in one rigid triangle primitive.
+    pub parts: usize,
     /// Optional distant mesh triangle budget and switch size in pixels.
     pub lod: Option<(usize, u32)>,
 }
@@ -37,6 +39,7 @@ impl Recipe {
                     | "scale"
                     | "longest"
                     | "triangles"
+                    | "parts"
                     | "simplify"
                     | "lod"
                     | "cost"
@@ -90,6 +93,13 @@ impl Recipe {
         if !(1..=MAX_TRIANGLES).contains(&triangles) {
             return Err(format!("recipe triangle budget must be 1..{MAX_TRIANGLES}").into());
         }
+        let parts = entries
+            .get("parts")
+            .map_or(Ok(1), |s| s.parse::<usize>())
+            .map_err(|_| "invalid rigid part count")?;
+        if !(1..=triangles).contains(&parts) {
+            return Err(format!("recipe parts must be in 1..={triangles}").into());
+        }
         let lod = entries
             .get("lod")
             .map(|s| -> Result<_> {
@@ -115,6 +125,7 @@ impl Recipe {
             seed,
             scale,
             triangles,
+            parts,
             longest,
             simplify,
             lod,

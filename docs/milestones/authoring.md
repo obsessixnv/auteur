@@ -4,6 +4,8 @@ Follow the [engine plan](../plan.md). This log records evidence and unfinished w
 
 ## Handover · 16 December
 
+- [Rigid assemblies](../decisions/0150-rigid-parts.md) support an exact `parts` count in a model recipe. The first rescue truck body and bed used 343 pieces in one model. Four rendered views matched the simpler model’s simulation. Wheel motion and the game still need a separate check on the road.
+
 - [Instrumented play](../decisions/0149-instrumented-player.md) accepts `player-mcp --watch speed,body:2` for a feedback loop without graphics. A long keyboard handoff reproduced all 133 states and its audio. An intentionally altered reading failed import at the exact sample despite matching gameplay hashes. Visual trials remain separate.
 
 - [Raycast on a replay](../decisions/0148-surface-queries.md#inspect-a-recorded-picture) reads a moving mount, a camera or a world point through the CLI and project MCP. At picture 574 of the original crane incident the load-to-lamp segment hit cable link 42. Excluding that link located the lamp and its source declaration. Turning off the lamp's collider produced a miss at the same pose hash.

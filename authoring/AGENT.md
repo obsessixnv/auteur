@@ -14,6 +14,8 @@ For the project MCP server use this directory's absolute game executable with ar
 
 ## Keep decorations out of the simulation
 
+For a rigid assembly with several disconnected pieces in one glTF primitive, put the exact count in the recipe, for example `parts 5`. The default is one. Identical vertex positions join pieces. Independent motion needs separate bodies.
+
 Use `24.collision off` for a static prop such as an instrument or a lamp that should never block motion. It keeps its ID, shape, pose, model and lighting. It has no collider, contacts or physical gap measurement. Omit the line to restore collisions. Dynamic bodies always need a collider.
 
 ## Measure ground or camera clearance

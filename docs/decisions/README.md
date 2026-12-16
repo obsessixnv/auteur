@@ -154,3 +154,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0147](0147-opening.md) | Wait for the opening shaders, prepare soft particles and report slow gameplay separately from startup. |
 | [0148](0148-surface-queries.md) | Measure the nearest solid along a segment from a rule using the physics poses at the start of the tick. |
 | [0149](0149-instrumented-player.md) | Drive one running game from selected values and dynamic poses, then check every reading against a replay. |
+| [0150](0150-rigid-parts.md) | Declare an exact number of connected pieces in one rigid glTF primitive. |

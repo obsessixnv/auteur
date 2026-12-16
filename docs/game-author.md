@@ -206,7 +206,9 @@ scale 1
 triangles 20
 ```
 
-Use one connected static glTF 2.0 triangle mesh with normals. Bake rotation and translation into the vertices. Use a single embedded data buffer or a sibling `.bin` file. Untextured meshes use the body colour. Scale and the longest side in metres must each be between 0.01 and 100. A recipe may lower the 20,000 triangle limit. See [the full import checks](decisions/0023-models.md) and [the sample world](../scenes/models.world).
+Use one static glTF 2.0 triangle mesh with normals. Bake rotation and translation into the vertices. Use a single embedded data buffer or a sibling `.bin` file. Untextured meshes use the body colour. Scale and the longest side in metres must each be between 0.01 and 100. A recipe may lower the 20,000 triangle limit. See [the full import checks](decisions/0023-models.md) and [the sample world](../scenes/models.world).
+
+By default all triangles must be connected. For a rigid assembly such as a vehicle body with mirrors, add `parts 3` to its recipe for exactly three connected pieces. Vertices at identical positions count as joined. All parts move together and share the same collider. Keep any independently moving pieces separate. See [rigid parts](decisions/0150-rigid-parts.md).
 
 #### Model scale
 

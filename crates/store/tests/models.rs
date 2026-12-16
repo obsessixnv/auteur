@@ -52,6 +52,53 @@ fn write(dir: &Path, data: &Value, bin: &[u8], recipe: &str) {
 }
 
 #[test]
+fn rigid_parts_are_exact_and_do_not_change_the_collider() {
+    let dir = project("assembly");
+    let file = dir.join("test.world");
+    let (separate, points) = triangle_pair(2.);
+    let joined = triangle_pair(0.);
+    let recipe = format!("{RECIPE}parts 2\n");
+    write(&dir, &separate, &points, &recipe);
+    let loaded = store::load(&file).unwrap();
+    assert_eq!(loaded.models[&1].indices.len(), 6);
+    assert_eq!(loaded.scene.bodies.len(), 1);
+    assert_eq!(loaded.scene.bodies[0].shape, kernel::Shape::Ball(0.1));
+    let refuses = |data: &Value, bytes: &[u8], spec: &str, reason: &str| {
+        write(&dir, data, bytes, spec);
+        let error = store::load(&file).unwrap_err().to_string();
+        assert!(error.contains(reason), "{error}");
+    };
+    refuses(&separate, &points, RECIPE, "one connected mesh");
+    refuses(
+        &joined.0,
+        &joined.1,
+        &recipe,
+        "expected 2 rigid parts, found 1",
+    );
+    refuses(
+        &separate,
+        &points,
+        &format!("{RECIPE}parts 0\n"),
+        "recipe parts",
+    );
+    refuses(
+        &separate,
+        &points,
+        &format!("{RECIPE}parts 3\n"),
+        "recipe parts",
+    );
+    refuses(
+        &separate,
+        &points,
+        &format!("{recipe}parts 2\n"),
+        "duplicate key",
+    );
+    let mut broken = points.clone();
+    broken[3 * 24..3 * 24 + 12].copy_from_slice(&points[4 * 24..4 * 24 + 12]);
+    refuses(&separate, &broken, &recipe, "degenerate triangle");
+}
+
+#[test]
 fn broken_models_are_refused_with_the_specific_import_check() {
     let dir = project("invalid");
     let file = dir.join("test.world");

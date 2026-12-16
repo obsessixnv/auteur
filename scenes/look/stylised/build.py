@@ -131,18 +131,33 @@ class Mesh:
                 self.vertices.append((*vertex,*normals[j],*uv[j]))
                 self.edges.setdefault(vertex,set()).add(tuple(round(x,6) for x in points[(j+1)%len(points)]))
 
-    def export(self,name,description,*,normal_map='normal',finish_map=None):
+    def components(self):
+        # Match the importer's welded positions after encoding to float32.
+        def encoded(point):
+            return struct.unpack('<3f',struct.pack('<3f',*point))
+        graph={}
+        for origin,neighbours in self.edges.items():
+            graph.setdefault(encoded(origin),set()).update(map(encoded,neighbours))
+        found=set()
+        count=0
+        for root in graph:
+            if root in found:
+                continue
+            count+=1
+            todo=[root]
+            while todo:
+                p=todo.pop()
+                if p not in found:
+                    found.add(p)
+                    todo.extend(graph[p])
+        return count
+
+    def export(self,name,description,*,normal_map='normal',finish_map=None,assembly=False):
         n = len(self.vertices)
         assert 0 < n <= 60000
         # The importer welds exact seams. Check this and the extents before writing.
-        found=set()
-        todo=[next(iter(self.edges))]
-        while todo:
-            p=todo.pop()
-            if p not in found:
-                found.add(p)
-                todo.extend(self.edges[p])
-        assert len(found)==len(self.edges),name
+        parts=self.components()
+        assert assembly or parts==1,(name,parts)
         low=[min(axis) for axis in zip(*self.edges)]
         high=[max(axis) for axis in zip(*self.edges)]
         assert max(sub(high,low))<100 and max(map(abs,low+high))<=100,(name,low,high)
@@ -167,6 +182,8 @@ class Mesh:
         gltf['accessors'][0].update(min=low,max=high)
         (MODELS/f'{name}.gltf').write_text(json.dumps(gltf,separators=(',',':'))+'\n')
         recipe = f'provider fixture\nprompt {description}\nseed {SEED}\nscale 1\ntriangles {n//3}\ncost 0\n'
+        if assembly:
+            recipe += f'parts {parts}\n'
         (MODELS/f'{name}.recipe').write_text(recipe)
 
     def put(self,name,description,at=(0,0,0),rotation=None):
