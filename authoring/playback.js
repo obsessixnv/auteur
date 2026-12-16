@@ -4,7 +4,10 @@ playback=(()=>{
   const lookup=new Map([...objects,...scene.preview.implicit].map(o=>[o.id,o]));
   const first=frames[0].picture,last=frames.at(-1).picture;
   let index=-1,following=true,request=0;
-  const camera={};
+  const camera={},exceeded=new Set();
+  function bodies(name,reading){
+    return name==="anchor_error"?scene.replay.joints[reading.subject]||[]:[String(reading.subject)];
+  }
   document.body.classList.add("playback");
   document.querySelector("header .small").textContent="/ Replay";
   document.querySelector("footer .desktop").textContent="Read-only replay";
@@ -23,6 +26,31 @@ playback=(()=>{
       if(a===current?.id||b===current?.id)others.push(a===current.id?b:a);
     }
     details.replaceChildren();
+    const motion=$("motion"),labels={speed:"Speed",spin:"Spin",anchor_error:"Error"};
+    motion.replaceChildren();
+    for(const key of Object.keys(scene.replay.limits||{})){
+      const reading=sample.physics[key];
+      const targets=reading?bodies(key,reading).map(id=>lookup.get(id)).filter(o=>o?.field):[];
+      const badge=samplePhysics(key);
+      const el=node(targets.length?"button":"span",badge.label,motion);
+      el.className=badge.warn?"pill over":"pill";
+      if(targets.length){
+        el.title="Focus on "+targets.map(o=>title(o)+" "+o.id).join(" or ");
+        el.onclick=()=>{
+          stop();
+          pick(targets[(targets.indexOf(current)+1)%targets.length],true);
+        };
+      }
+    }
+    function samplePhysics(key){
+      const m=sample.physics[key];
+      if(!m)return {label:labels[key]+" · No sample",warn:true};
+      const who=(key==="anchor_error"?"Joint ":"Body ")+m.subject;
+      const format=x=>Number(x.toPrecision(4));
+      const value=format(m.value)===format(m.limit)?m.value:format(m.value);
+      return {label:who+" · "+labels[key]+" "+value+" / "+m.limit+" "+m.unit+
+                    (m.exceeded?" · Over limit":""),warn:m.exceeded};
+    }
     function field(name,value){
       if(!value)return;
       node("dt",name,details);node("dd",value,details).className="mono";
@@ -55,6 +83,10 @@ playback=(()=>{
       const view=lookup.get(camera.id);
       if(view?.kind==="camera")Object.assign(view,camera);
     }
+    exceeded.clear();
+    for(const [name,reading] of Object.entries(frames[index].physics||{})){
+      if(reading.exceeded)for(const id of bodies(name,reading))exceeded.add(id);
+    }
     const now=frames[index].picture;
     slider.value=now;$("picture").textContent=now;
     $("prev").disabled=now===first;$("next").disabled=now===last;
@@ -80,5 +112,5 @@ playback=(()=>{
   $("prev").onclick=()=>{stop();seek(slider.valueAsNumber-1)};
   $("next").onclick=()=>{stop();seek(slider.valueAsNumber+1)};
   seek(at);
-  return {camera,inspect,following:()=>following,follow(){following=true;draw()},detach(){following=false}};
+  return {camera,inspect,exceeded,following:()=>following,follow(){following=true;draw()},detach(){following=false}};
 })();

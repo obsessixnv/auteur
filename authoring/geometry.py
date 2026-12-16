@@ -60,6 +60,14 @@ def preview(game,data,files, *, meshes=True):
                 raise
             subprocess.run(cmd,check=True,capture_output=True,text=True,timeout=120)
         result=collect(data,path.read_bytes(),include_meshes=meshes)
+        if result["implicit"]:
+            # Bodies with implicit positions have no editable line in the inspector.
+            from .index import lines
+            disabled={key.split(".")[0] for _,(key,*v) in lines(game.worlds[data["stage"]],world=True)
+                      if key.endswith(".collision") and v==["off"]}
+            for obj in result["implicit"]:
+                if obj["id"] in disabled:
+                    obj["collision"]="off"
         require(inventory(game.root)==files and digest(game.engine)==binary,
                 "Source or engine changed during scene export")
-    return dict(**result,source=fingerprint(files),engine=binary)
+    return dict(**result,colliders_only=not meshes,source=fingerprint(files),engine=binary)

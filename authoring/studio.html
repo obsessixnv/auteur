@@ -67,6 +67,11 @@ footer{padding:8px 20px;height:38px;border-top:1px solid var(--line);background:
 #guide{margin-top:12px}
 #transport{position:absolute;bottom:15px;left:15px;right:15px;display:flex;align-items:center;gap:6px;background:#141c23ed;border:1px solid #36434d;padding:8px;border-radius:8px}
 #transport[hidden]{display:none}
+#motion{position:absolute;left:15px;right:15px;bottom:78px;display:flex;gap:6px;flex-wrap:wrap;pointer-events:none}
+#motion button{pointer-events:auto}
+#motion button:hover{border-color:var(--mint)}
+#motion .over{color:#ffd5c1;background:#572820f2;border-color:#cf6553}
+#motion .pill{line-height:1.4}
 #transport button{padding:5px 9px}
 #transport input{padding:0;accent-color:var(--mint)}
 #picture{min-width:5ch;text-align:right}
@@ -86,7 +91,7 @@ body.playback #position input:disabled{opacity:1}
 <select id="kind" aria-label="Object type"><option value="">All objects</option><option>dynamic</option><option>static</option><option>camera</option><option value="changed">changed</option></select>
 </div><div id="list"></div></nav>
 <section class="viewport">
-<canvas id="map" aria-label="Top view of the authored collision shapes"></canvas>
+<canvas id="map" aria-label="Top view of authored shapes"></canvas>
 <canvas id="preview" hidden aria-label="3D preview of imported models"></canvas>
 <div class="dock"><span id="flat" class="pill">X Z · Top</span>
 <select id="mode" hidden aria-label="Viewport"><option value="models">3D · Models</option><option value="colliders">3D · Colliders</option><option value="top">X Z · Top</option></select>
@@ -95,6 +100,7 @@ body.playback #position input:disabled{opacity:1}
 <span class="spacer"></span><button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button><button id="fit">Fit</button></div>
 <div class="pill" id="legend"><span style="color:#94e6bd"><i class="dot"></i>Dynamic</span><span style="color:#8fb9d8"><i class="dot"></i>Static</span><span style="color:#b59bff"><i class="dot"></i>Camera</span><span style="color:#ffbf70"><i class="dot"></i>Moved</span></div>
 <div id="tips" hidden class="pill"></div>
+<div id="motion" aria-label="Measured motion"></div>
 <div id="transport" hidden>
 <button id="play">Play</button><button id="prev" aria-label="Previous picture">−1</button>
 <input id="seek" aria-label="Picture" type="range"><button id="next" aria-label="Next picture">+1</button>
@@ -224,7 +230,7 @@ function list(){
     const btn=node("button","",$("list"));btn.className=o===current?"active":"";
     btn.dataset.id=o.id;
     node("b","",btn).style.background=tint(o);
-    node("span",title(o)+(o.lock?" · fixed":""),btn).className="label";
+    node("span",title(o)+(o.lock?" · fixed":"")+(o.collision==="off"?" · visual":""),btn).className="label";
     node("span",o.id,btn).className="id";btn.onclick=()=>pick(o,true);
   }
 }
@@ -236,7 +242,7 @@ function refresh(){
     $("name").textContent=title(o)+" · "+o.id;
     $("field").textContent=o.field+" · line "+o.line;
     $("details").replaceChildren();
-    for(const [key,val] of [["Type",o.kind],["Collider",o.shape],["Model",o.model||o.skin],["Target",o.target]]){
+    for(const [key,val] of [["Type",o.kind],["Shape",o.shape],["Collision",o.shape?(o.collision||"on"):null],["Model",o.model||o.skin],["Target",o.target]]){
       if(val){node("dt",key,$("details"));node("dd",val,$("details")).className="mono"}
     }
     inputs.forEach((field,i)=>{field.value=o.position[i];field.disabled=!!o.lock||!!scene.replay});

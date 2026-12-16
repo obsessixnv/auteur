@@ -43,6 +43,8 @@ If a replay exceeds a motion limit, run `./game collisions --case clean --budget
 
 Start with `control.physics`. A missing measurement fails a check without identifying a breach. Proximity ranks possible explanations. In each trial, compare the first changed state (`first`), the observation at the original picture (`at_breach`) and the whole run (`result`). A null `first` means all compared state hashes matched. Check the level, subject, score and other limits even if `restored_check` is true. An earlier change elsewhere can prevent a later failure. Never disable a load-bearing part solely to pass this check.
 
+Run `./game studio ../failure.html --case clean --at 575 --radius 60 --view colliders` with the case and picture from the report. The compact 3D replay omits meshes, textures and disabled colliders. Each measurement shows the largest value in the displayed picture and its limit. A breach highlights the body or both joint endpoints in orange. Click a measurement to focus on a body with an editable position line. Click a joint measurement again to cycle through its endpoints. Use **Follow camera** to return to the recorded view. Replays are read-only.
+
 ## Measure the window
 
 Use `./game demo --case clean --render balanced --size 1920x1080 --pacing` to replay a take and print update intervals on exit. Use `./game play --fresh --pacing` for a live run. Full `pbr` is the default. `balanced` reduces shadow resolution and the number of ambient occlusion and reflection samples. `judge` gives a simple inspection view.

@@ -78,6 +78,17 @@ class Collisions(unittest.TestCase):
         self.assertFalse(control["restored_check"])
         self.assertEqual(control["result"]["physics"],d["control"]["physics"])
 
+    def test_colliders_keep_explicit_and_implicit_visibility(self):
+        self.world.write_text(SCENE.replace("5.position 0 0 0\n","").replace("3.collision on","3.collision off"))
+        out=self.path.parent/"shapes.html"
+        subprocess.run([ROOT/"auteur","studio",self.path,out,"--view","colliders"],
+                       check=True,capture_output=True,timeout=25)
+        data=json.loads(out.read_text().split('id="data">',1)[1].split('</script>',1)[0])
+        bodies={o["id"]:o for o in data["objects"]+data["preview"]["implicit"]}
+        self.assertEqual([k for k in ("3","5") if bodies[k]["collision"]=="off"],["3","5"])
+        self.assertTrue(data["preview"]["colliders_only"])
+        self.assertNotIn("replay",data)
+
     def test_divergence_before_and_after(self):
         from .collisions import divergence
         self.assertEqual(divergence("abcd","abxy",3),

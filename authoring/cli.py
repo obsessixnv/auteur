@@ -423,7 +423,7 @@ def parser():
     studio = command("studio","Export a local top-down or 3D editor for a level")
     studio.add_argument("out",type=Path)
     studio.add_argument("--stage")
-    studio.add_argument("--view",choices=("top","3d"))
+    studio.add_argument("--view",choices=("top","3d","colliders"),help="Use colliders to omit models and textures")
     studio.add_argument("--case",help="Inspect a replay in 3D, without editing the world")
     studio.add_argument("--at",type=int,help="Initial replay picture")
     studio.add_argument("--radius",type=int,help="Up to 120 pictures each side within this level visit")

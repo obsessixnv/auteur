@@ -74,8 +74,8 @@ def studio(game, out, stage, storyboard=False, view=None, case=None, at=None, ra
         from .spatial import window
         require(case is not None and at is not None and stage is None and view!="top",
                 "Replay mode needs --case and --at. The recording selects the stage and 3D view.")
-        view="3d"
-    files=inventory(game.root) if view=="3d" else None
+        view=view or "3d"
+    files=inventory(game.root) if view in ("3d","colliders") else None
     if case is not None:
         clip=window(game,case,at,60 if radius is None else radius,files)
         stage=clip["stage"]
@@ -83,9 +83,14 @@ def studio(game, out, stage, storyboard=False, view=None, case=None, at=None, ra
     template = Path(__file__).with_name("storyboard.html" if storyboard else "studio.html").read_text()
     if files is not None:
         from .geometry import preview
-        data["preview"]=preview(game,data,files)
+        data["preview"]=preview(game,data,files,meshes=view!="colliders")
         if clip:
             require(data["preview"]["engine"]==clip["stamp"]["engine"],"Engine changed after replay")
+            if "anchor_error" in clip.get("limits",{}):
+                clip["joints"]={key.split(".")[0]:values[1:3]
+                                for _,(key,*values) in lines(game.worlds[stage],world=True)
+                                if key.endswith(".joint")}
+                require(inventory(game.root)==files,"Source changed during joint inspection")
             data["replay"]=clip
             template=template.replace("/*__PLAYBACK__*/",Path(__file__).with_name("playback.js").read_text())
         template=template.replace("/*__VIEWPORT__*/",Path(__file__).with_name("viewport.js").read_text())

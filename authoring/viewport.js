@@ -96,6 +96,11 @@ async function openViewport(){
       radius=Math.max(radius,Math.hypot(vertices[i],vertices[i+1],vertices[i+2]));
     return {vao,texture,length:indices.length,count:vertices.length/8,radius};
   }
+  if(scene.preview.colliders_only){
+    mode.querySelector('[value="models"]').remove();
+    mode.value="colliders";
+    screen.setAttribute("aria-label","3D collision shapes");
+  }
   const meshes=[];
   for(const m of scene.preview.meshes){
     const compressed=Uint8Array.fromBase64?Uint8Array.fromBase64(m.deflate):
@@ -138,6 +143,7 @@ async function openViewport(){
   const camera=playback?.camera||objects.find(o=>o.kind==="camera"&&o.target);
   const mesh=o=>mode.value==="models"&&o.geometry?meshes[o.geometry-1]:primitive(o);
   const active=()=>mode.value!=="top";
+  const visible=o=>mode.value!=="colliders"||o.collision!=="off";
   const add=(a,b,k=1)=>a.map((v,i)=>v+k*b[i]);
   const dot=(a,b)=>a.reduce((sum,v,i)=>sum+v*b[i],0);
   const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
@@ -164,8 +170,10 @@ async function openViewport(){
     gl.uniform3fv(u.up,up);
     gl.uniform1i(u.picking,picking);
     for(const [index,o] of all.entries()){
+      if(!visible(o))continue;
       const m=mesh(o),id=index+1;
-      const colour=mode.value==="models"?o.rgb:o.kind==="dynamic"?[.52,.98,.79]:[.48,.68,.85];
+      const colour=mode.value==="models"?o.rgb:playback?.exceeded.has(o.id)?[1,.39,.25]:
+        o.kind==="dynamic"?[.52,.98,.79]:[.48,.68,.85];
       gl.uniform3fv(u.base,picking?[(id&255)/255,((id>>8)&255)/255,(id>>16)/255]:colour);
       gl.uniform3fv(u.tint,mode.value==="models"?o.tint:white);
       gl.uniform3fv(u.center,o.position);
@@ -189,10 +197,10 @@ async function openViewport(){
   }
   function fit3(){
     const lo=[Infinity,Infinity,Infinity],hi=lo.map(v=>-v);
-    for(const o of all)o.position.forEach((v,i)=>{
+    for(const o of all.filter(visible))o.position.forEach((v,i)=>{
       lo[i]=Math.min(lo[i],v);hi[i]=Math.max(hi[i],v);
     });
-    if(!all.length)lo.fill(0),hi.fill(0);
+    if(!all.some(visible))lo.fill(0),hi.fill(0);
     center=lo.map((v,i)=>(v+hi[i])/2);
     const span=add(hi,lo,-1);
     yaw=-.16;pitch=.95;lens=.46;
@@ -204,7 +212,7 @@ async function openViewport(){
   }
   function focus(o){
     if(o.kind==="camera")return cameraView(o);
-    if(o.collider===undefined)return;
+    if(o.collider===undefined||!visible(o))return;
     center=[...o.position];lens=.46;
     distance=Math.max(.5,mesh(o).radius*4*Math.max(1,height/width));
   }

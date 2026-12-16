@@ -34,6 +34,7 @@ ln -s "$PWD/games/rift" "$lab/games/"
 python3 -B "$lab/games/breakwater/make.py" "$lab/quay"
 python3 -B games/breakwater/stress.py "$lab/quay" --rough 13 --count 1 --out "$lab/incident"
 ./auteur collisions "$lab/incident" --case rough13 --budget 4
+./auteur studio "$lab/incident" "$lab/incident.html" --case rough13 --at 575 --radius 60 --view colliders
 ```
 
 The compact export measured 9,760 bytes for 116 bodies. The command ranked 54 static objects without a supplied suspect ID. Control joint 53 measured 130.54 mm at tick 575 against a 120 mm limit. The largest number of cleared modules in the control was 10.
@@ -46,3 +47,6 @@ The compact export measured 9,760 bytes for 116 bodies. The command ranked 54 st
 | 33 · edge | None | 130.54 mm | 10 |
 
 The `divergence` field labels the lamp trial `at_breach` and the deck trial `before_breach`. The latter also changes the end state and clearance count in `changed_peaks`. The post and edge trials give `none` across 1,081 pictures. Only the lamp trial both removes the breach and preserves the entire preceding sequence. These conclusions apply to this recording and controller.
+
+
+The offline 3D replay above covers 121 pictures and occupies about 1.1 MB. The motion badges read the control trace and the spatial replay verifies the matching hashes, levels, local ticks and views. The orange bodies at picture 575 are cable 42 and ball 3. Clicking the joint measurement cycles between them. Stepping back one picture clears the warning. The colliders view hides static bodies with collision disabled. They remain available in the top view and the model view of a full export.

@@ -78,6 +78,16 @@ class Physics(unittest.TestCase):
                                   "--body","3","--limit","1"))
         self.assertEqual(both["pictures"][0]["motion_context"],context)
         self.assertEqual(both["body_hint"]["moment"],dict(case="smoke",at=0,query="3"))
+        out=self.root.parent/"motion.html"
+        self.cli("studio",out,"--view","colliders","--case","smoke","--at","0","--radius","1")
+        data=json.loads(out.read_text().split('id="data">',1)[1].split('</script>',1)[0])
+        self.assertTrue(data["preview"]["colliders_only"])
+        self.assertEqual(data["preview"]["meshes"],[])
+        self.assertEqual(data["replay"]["joints"],{"4":["2","3"]})
+        self.assertEqual(data["replay"]["limits"],self.case["physics"])
+        for row,frame in zip(trace["pictures"],data["replay"]["frames"],strict=True):
+            self.assertEqual(frame["physics"],row["physics"])
+            self.assertEqual(frame["hash"],row["hash"])
         self.case["physics"] = {name: row["peak"]["value"] for name,row in report["physics"].items()}
         write_json(self.path, self.data)
         self.assertTrue(json.loads(self.cli("check"))["passed"])

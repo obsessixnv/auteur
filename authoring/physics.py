@@ -32,6 +32,11 @@ def samples(row):
             yield name, dict(subject=subject, value=value, samples=count, unit=UNITS[name])
 
 
+def measurements(row, limits):
+    return {name:dict(sample,limit=limits[name],exceeded=sample["value"]>limits[name])
+            for name,sample in samples(row) if name in limits}
+
+
 def crossing(row, previous, metric, limits):
     require(metric in limits, f"Set the {metric} physics limit on this case first")
     def exceeds(frame):

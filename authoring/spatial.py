@@ -2,6 +2,7 @@
 from pathlib import Path
 import tempfile
 
+from . import physics
 from .evidence import frames, timeline_cues
 from .project import Project, copy_source, digest, inventory, require
 from .trace import fingerprint, recorded
@@ -32,18 +33,25 @@ def window(game,case,at,radius,files):
     with recorded(game,case) as (_,stream,report):
         stamp=report["stamp"]
         require(stamp["source"]==fingerprint(files),"Source changed before replay")
-        expected={}
+        expected, motion = {}, {}
         for row in frames(stream,cues):
             if row["tick"]>end:
                 break
             if row["tick"]>=first:
                 expected[row["tick"]]=(row["level"],row["local"],row["hash"],row["view"])
+                if "physics" in spec:
+                    motion[row["tick"]]=physics.measurements(row,spec["physics"])
         stage,local,_,_=expected[at]
         first=max(first,at-local)
         while end>at and expected[end][:2]!=(stage,local+end-at):
             end-=1
         samples=verified_samples(game,case,first,end,files,expected,cues)
-    return dict(case=case,at=at,stage=stage,stamp=stamp,frames=samples)
+    clip=dict(case=case,at=at,stage=stage,stamp=stamp,frames=samples)
+    if motion:
+        clip["limits"]=spec["physics"]
+        for sample in samples:
+            sample["physics"]=motion[sample["picture"]]
+    return clip
 
 
 def verified_samples(game,case,first,end,files,expected,cues,inputs=None):

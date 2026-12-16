@@ -207,11 +207,7 @@ def captures(rows, game, spec, selected, markers, wanted=(), body=None, *, focus
         if t in selected:
             item = capture(d,wanted,body,edits,markers)
             if "physics" in spec:
-                item["physics"] = {}
-                for name, sample in physics.samples(d):
-                    if name in spec["physics"]:
-                        bound = spec["physics"][name]
-                        item["physics"][name] = dict(sample, limit=bound, exceeded=sample["value"] > bound)
+                item["physics"] = physics.measurements(d,spec["physics"])
             if focus and item["match"]:
                 index, metric = focus
                 subject = item["physics"][metric]["subject"]
