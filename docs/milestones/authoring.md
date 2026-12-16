@@ -4,6 +4,8 @@ Follow the [engine plan](../plan.md). This log records evidence and unfinished w
 
 ## Handover · 16 December
 
+- The [normal map preparation example](../game-author.md) handles filtered linear tangent vectors before import. Rebuilding the 1,024 by 1,024 pavement map with relief 0.82 reproduced its PNG bytes. Production glTF validation remains unchanged.
+
 - [Surface proximity](../decisions/0163-proximity.md) gives the Rust host a fresh pair of surface points on the recorded pose. A pump-like departure case still reports a contact after the separation reaches 29.5 mm. The measurement agrees with the restored world and leaves all 60 reference states intact. Local release tests passed across 555 cases. An author-facing inspection command is still open.
 
 - [North Reach](../../games/northreach/README.md) puts a free walker under live controls. A two-joint pump counts three strokes from the grip height and two contacts. Three recordings charged the pump and two short presses in the fourth produced no pressure. The unpacked game and source reproduced 5,954 states. All 1,400 film pictures matched a separate simulation. The pump and walkable pier form a standalone interaction study. The truck mission remains separate.

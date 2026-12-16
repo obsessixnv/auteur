@@ -368,6 +368,19 @@ and the [film](milestones/night-5/films/enamel.mp4) shows the imported
 flask. Use `flask ember` or `flask lagoon` for two other finishes. A
 recipe's `cost` field is a record only.
 
+A scanned normal map can contain short vectors after filtering. Prepare its
+linear RGB data offline before assigning `normalTexture`.
+
+```sh
+cargo run --release --locked -p store --example tangent_field -- scan_nor_gl.png unit.png 0.82
+```
+
+The last argument multiplies the X and Y components before normalizing
+each vector. Use 1 for the original slope. The tool accepts values from
+0.01 to 4, requires positive Z and rejects unreliable near-zero vectors.
+It writes a new RGB PNG and refuses to overwrite an existing path. Keep
+the glTF normal scale at 1. The usual import checks still apply.
+
 A world needs a view only if you want pictures of it. A rule can move a view (section 2).
 
 **Values** are numbers with a name: the state of your game that is not a body. A score, whose turn it is, a setting, how many shots are left. Rules read and set them. Value names, action names and result words match `[a-z_][a-z0-9_]*`.
