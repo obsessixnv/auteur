@@ -1,0 +1,20 @@
+# 1480 lost
+0 1 +gas
+115 1 +right
+120 1 -right
+145 1 +right
+150 1 -right
+165 1 +right
+170 1 -right
+190 1 +right
+195 1 -right
+220 1 +right
+225 1 -right
+265 1 +right
+270 1 -right
+295 1 +left
+300 1 -left
+420 1 +right
+538 1 -gas -right
+1468 1 +start
+1469 1 -start

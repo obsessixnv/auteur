@@ -1,0 +1,68 @@
+# Saltline · The Causeway
+
+[![Recovery 07 approaching the bend on a storm-lit, flooded causeway](../../docs/showcase/saltline.png)](../../docs/showcase/saltline.mp4)
+
+[Watch a complete rescue](../../docs/showcase/saltline.mp4) · [Controls and driving tips](PLAY.md) · [Art and sound sources](ART.md)
+
+An ambulance has slid down the slipway. Cross the broken road, stop above the water, hook the ambulance and pull it onto the flat. You have two minutes. The driver can work the winch alone, or a second person can control it on the same keyboard.
+
+**Start with W.** Steer with A and D. Hold Space when the braking warning appears. Keep the brake down and hold E to attach and reel. When prompted, release Space and back up with S. Try Q to pay out if the tension rises. A second operator can use I and K. Press R to retry before filing the report with Enter.
+
+## Play or edit
+
+[Build Auteur](../../BUILD.md#quick-start) first. Run these commands at the checkout root with a fresh project name.
+
+```sh
+python3 -B games/saltline/make.py projects/causeway
+./projects/causeway/game play --fresh
+```
+
+The builder starts from the empty template. You can edit the resulting `scene.world`, `rules/main.ts`, `play.keys`, models and takes directly. Changes to the generators in this directory apply to the **next** build. Use another project name to keep your edits.
+
+## Follow the line
+
+Try asking an agent to make the cable hang lower when you pay out. Watch what happens at the top of the ramp. The cable can clear both ends and still pass through the concrete in the middle.
+
+```sh
+./auteur studio projects/causeway causeway.html --case ease --at 1380 --radius 85
+./auteur moment projects/causeway --case ease --at 1380 --query 25
+./auteur moment projects/causeway --case rescue --at 1320 --query panel
+```
+
+Open `causeway.html` and scrub the recording. The first query examines one of the ten sections between the two tow points. The second shows the instruments the player saw during a pull. In [recovery.ts](recovery.ts), `drop` limits sag against the ramp, including the point where its slope changes. [The test](test_game.py) reconstructs the ends of the sections from their recorded poses, checks for gaps and measures clearance across 571 consecutive frames.
+
+## Check a change
+
+```sh
+./auteur batch projects/causeway --jobs 3
+python3 -B -m unittest -v games.saltline.test_game
+```
+
+The first command exercises your editable copy. The second rebuilds the project from this directory. Each case checks both vehicles every tick against 36 m/s linear speed and 10 rad/s angular speed limits.
+
+| Recording | What to look for |
+| --- | --- |
+| `rescue` | One driver crosses the gap and secures the ambulance. |
+| `crew` | The second input stream operates the winch. |
+| `ease` | The operator pays out slack and recovers the load. |
+| `snap` | A hard reverse under load breaks the line. |
+| `wash` | The truck leaves the road and enters the water. |
+| `reset` | Retry after the crash and match the solo score. |
+| `idle` | The opening shot leaves the mission timer untouched. |
+| `timeout` | The clock runs out after 7,200 active ticks. |
+
+To make the full 38.5-second film from the recorded controls, install FFmpeg and run
+
+```sh
+./auteur reel projects/causeway games/saltline/rescue.json causeway-film --controls --size 1920x1080
+```
+
+The film folder includes the video, stereo mix and a frame-by-frame list of simulation hashes. [The copy in this repository](../../docs/showcase/saltline.mp4) is a smaller encode of the same continuous drive.
+
+## Where the behaviour lives
+
+- [Chassis](chassis.ts) casts four rays per vehicle to find the road. Springs, tyre forces, braking, drag and buoyancy act on rigid bodies. The wheels follow those contact measurements. Each vehicle has a box collider.
+- [Recovery](recovery.ts) checks the approach and line of sight. Extension and relative speed set the pull on the tow points. The line can stall or fail. Its [visible sections](../../docs/decisions/0154-visual-spans.md) follow the two vehicles after physics. The cable has no independent mass or wrapping around obstacles.
+- [Display](display.ts), [camera](camera.ts) and [sound](radio.ts) read the run as it unfolds. The distance warning changes with speed, the camera swings out at the slipway and the winch sound changes under load.
+
+This is one short mission. The waves are a shared height field, the yard and islands are scenery, and the second operator shares the driver's view. The recordings exercise timing and physics. Difficulty and steering feel still need human playtesting.

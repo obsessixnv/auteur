@@ -6,12 +6,18 @@
 
 [Build Auteur](BUILD.md#quick-start) · [Connect an agent](BUILD.md#connect-an-agent) · [Start a game](START.md#create-another-game) · [Authoring guide](docs/game-author.md) · [Engine plan](docs/plan.md)
 
+[![Saltline. A recovery truck climbs a flooded causeway at dawn](docs/showcase/saltline.png)](docs/showcase/saltline.mp4)
+
+**[Saltline](games/saltline/README.md)** · [Watch the rescue](docs/showcase/saltline.mp4) · [Play or edit](games/saltline/README.md#play-or-edit)
+
+Drive across a broken causeway and winch an ambulance out of the tide. One person can drive while another handles the line. The agent can replay the same pull, inspect the load and [check that the cable clears the concrete](games/saltline/README.md#follow-the-line) even when you let it go slack.
+
 | [Breakwater](games/breakwater/README.md) | [Rift Courier](games/rift/README.md) |
 | --- | --- |
 | [![A suspended ball brings down the upper floors of a tower on a wet dock](docs/showcase/breakwater.jpg)](docs/showcase/breakwater.mp4) | [![A rescue ship approaches two pickup rings in a flooded refinery](docs/showcase/rift-courier.jpg)](docs/showcase/rift-courier.mp4) |
 | **Precision demolition.** Swing a 3,600 kg ball into a tower of 56 modules. Bring down the upper floors and keep the power relay online. [Watch the crane from two angles](docs/showcase/breakwater.mp4) | **Rescue flight.** Two people need evacuation. You have one seat and 75 seconds. Choose a route and manage engine heat on the way out. [Watch the flight](docs/showcase/rift-courier.mp4) |
 
-Both games started from the empty template. In Breakwater, rigid bodies and joints determine what falls. In Rift Courier, flight rules check clearance and scripted fragments show a collision. They share the same replay, camera, audio and packaging tools.
+All three games started from the empty template. In Saltline, wheel contacts and cable forces act on two rigid bodies. In Breakwater, joints determine what falls. In Rift Courier, flight rules check clearance and scripted fragments show a collision. They share the same replay, camera, audio and packaging tools.
 
 ## What Auteur adds to a coding agent
 
