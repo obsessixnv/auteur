@@ -4,6 +4,8 @@ Follow the [engine plan](../plan.md). This log records evidence and unfinished w
 
 ## Handover · 16 December
 
+- [Loose-line recovery](../../games/saltline/README.md#recover-from-a-loose-line) keeps a second screen-only driver's failed pull. A new sound and panel warn on picture 3,117. A reaction test kept the line intact at 13 sampled delays. A separate continuation, changing input at 3,153, won for 3,353 points and kept post-change tension below 7 kN.
+
 - [Local lighting after a cut](../decisions/0160-lamp-depth.md) now uses the camera depth from the first draw. At 1080p, isolated and sequential captures of Saltline picture 493 differed in 721 pixels before the change and zero after. All state hashes matched.
 
 - [Save transfer](../decisions/0159-save-transfer.md) uses real checkpoints and a trusted prior release or saved source. It reopened the original Saltline win on the new engine after matching all 2,307 states. The revised game with the same score diverged at picture 1 and produced no copy.

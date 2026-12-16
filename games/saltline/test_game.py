@@ -29,12 +29,14 @@ class Saltline(unittest.TestCase):
             check=json.loads(checked.stdout)
             self.assertTrue(check["passed"])
             results={r["case"]:r for r in check["reports"]}
-            expected=dict(rescue=1,cab=1,crew=1,ease=1,snap=3,wash=2,reset=2,idle=0,timeout=4)
+            expected=dict(rescue=1,cab=1,crew=1,ease=1,snap=3,wash=2,reset=2,idle=0,timeout=4,
+                          overrun=3,recover=1)
             self.assertEqual(set(results),set(expected))
             for name,end in expected.items():
                 case=results[name]
                 peaks=case["peaks"]
                 self.assertEqual(peaks["end"],end,name)
+                self.assertEqual(peaks["loose"],int(name in ("overrun","recover","snap")),name)
                 self.assertEqual(set(case["physics"]),{"speed","spin"})
                 for key,limit in (("speed",36),("spin",10)):
                     metric=case["physics"][key]
@@ -43,7 +45,12 @@ class Saltline(unittest.TestCase):
                     self.assertEqual(metric["samples"],2*(case["ticks"]+1))
                 if case["result"]=="won":
                     self.assertEqual(peaks["rescued"],90)
-                    self.assertLess(peaks["load"],21000)
+                    if name=="recover":
+                        # The previous driver already survived one overload.
+                        self.assertGreater(peaks["load"],21000)
+                        self.assertLess(peaks["strain"],7)
+                    else:
+                        self.assertLess(peaks["load"],21000)
                     self.assertGreater(case["score"],1000)
             self.assertEqual(results["idle"]["peaks"]["elapsed"],0)
             self.assertEqual(results["timeout"]["peaks"]["elapsed"],7200)
@@ -56,9 +63,48 @@ class Saltline(unittest.TestCase):
             self.assertEqual(results["reset"]["score"],results["rescue"]["score"])
             self.assertEqual(results["reset"]["events"][0],"exit coast retry coast tick 750 local 0")
             self.assertEqual(results["cab"]["score"],results["rescue"]["score"])
+            self.check_alarm(Project(folder),Path(work))
             self.check_cab(Project(folder),Path(work))
             self.check_line(folder,Path(work))
             self.check_drivers(Project(folder),Path(work))
+
+    def check_alarm(self,game,work):
+        def replay(name):
+            trace=work/f"{name}.tsv"
+            game.run("run",["--inputs",game.root/game.cases[name]["inputs"],"--ticks",
+                            str(game.cases[name]["ticks"]),"--trace",trace,
+                            "--details","mounted","--hashes",work/f"{name}.states"],
+                     capture_output=True,timeout=120)
+            states,alarms=[],[]
+            with trace.open() as stream:
+                for row in csv.DictReader(stream,delimiter="\t"):
+                    t=int(row["tick"])
+                    states.append(row["hash"])
+                    fields=dict(s.split("=") for s in row["values"].split())
+                    panels=row["panels"].split()[::10]
+                    if "loose" in row["sounds"].split():
+                        alarms.append(t)
+                        self.assertIn("853",panels)
+                        self.assertEqual(float(fields["tension"]),0)
+                    if name=="overrun" and t==3370:
+                        self.assertIn("844",panels)
+                        self.assertGreater(float(fields["tension"]),21000)
+                    if name=="overrun" and t==3376:
+                        self.assertEqual(fields["end"],"3")
+                    if name=="recover" and t>=3154:
+                        self.assertLess(float(fields["tension"]),7000,t)
+                        self.assertEqual(fields["hooked"],"1")
+                        parts=list(cable(row))
+                        self.assertEqual(len(parts),10,t)
+                        for k,a,b in parts:
+                            self.assertGreater(min(clearance(a,b)),.03,(t,k))
+            self.assertEqual(alarms,[1712,3117])
+            self.assertEqual(len(states),game.cases[name]["ticks"]+1)
+            return states
+        missed=replay("overrun")
+        saved=replay("recover")
+        self.assertEqual(saved[:3154],missed[:3154])
+        self.assertNotEqual(saved[3154],missed[3154])
 
     def check_cab(self,game,work):
         def replay(name):
@@ -150,6 +196,9 @@ class Saltline(unittest.TestCase):
         self.assertEqual(clean[1840]["panels"],"")
         self.assertTrue({"861","867"}<=set(clean[1968]["panels"].split()[::10]))
         self.assertIn("868",clean[2020]["panels"].split()[::10])
+        # A player with only the camera and keyboard filed this entire drive.
+        inside=watch("inside",1938,1949)
+        self.assertEqual(inside[1949]["outcome"],"won 6294")
 
     def check_line(self,folder,work):
         game=Project(folder)

@@ -32,7 +32,7 @@ RIG = dict(truck=dict(mass=2300, size=(2.12,1.12,4.8), axle=1.63, track=.98,
            limit=7200, safe=210, sea=sea.LEVEL, slip=213, deck=route.height(213), grade=.206,
            grip=.94, waves=sea.WAVES)
 METRICS = ("elapsed end route speed contact upright angle offset height vanrange vanspeed vanup "
-           "tension length hooked rescued strain load truck_wet van_wet slack ready operator").split()
+           "tension length hooked rescued strain load truck_wet van_wet slack ready operator loose").split()
 VALUES = [name for name in METRICS if name not in dash.VALUES]+["retry","view","focus","camx","camz"]
 VALUES += [prefix+"_"+name for prefix in ("truck","van") for name in ("parked","x","y","z")]
 VALUES += [prefix+str(index) for index in range(10,18) for prefix in ("travel","roll")]
@@ -86,6 +86,15 @@ def cab_drive(path):
             events[t]=events.get(t,"1")+" "+change+key
     lines=[header]+[f"{t} {keys}" for t,keys in sorted(events.items())]
     (path/"takes/cab.log").write_text("\n".join(lines)+"\n")
+
+
+def recover_drive(path):
+    """Keep the second cab driver's entire approach through the loose-line alarm."""
+    events=(path/"takes/overrun.log").read_text().splitlines()[1:]
+    result,*changes=(HERE/"drives/recover.log").read_text().splitlines()
+    start=int(changes[0].split()[0])
+    prefix=[line for line in events if int(line.split()[0])<start]
+    (path/"takes/recover.log").write_text("\n".join([result,*prefix,*changes])+"\n")
 
 
 def build(path):
@@ -167,6 +176,10 @@ pad_right right
     manifest["cases"]["reset"]["require"]=["exit coast retry coast"]
     cab_drive(path)
     manifest["cases"]["cab"]=dict(manifest["cases"]["rescue"],inputs="takes/cab.log")
+    recover_drive(path)
+    ticks,result=(path/"takes/recover.log").read_text().splitlines()[0].split()[1:]
+    manifest["cases"]["recover"]=dict(manifest["cases"]["overrun"],inputs="takes/recover.log",
+                                     ticks=int(ticks),expect=result)
     if (HERE/"PLAY.md").is_file():
         shutil.copy(HERE/"PLAY.md",path)
     (path/"auteur.json").write_text(json.dumps(manifest,indent=2)+"\n")

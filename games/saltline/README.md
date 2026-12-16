@@ -59,6 +59,8 @@ The first command exercises your editable copy. The second rebuilds the project 
 | `crew` | The second input stream operates the winch. |
 | `ease` | The operator pays out slack and recovers the load. |
 | `snap` | A hard reverse under load breaks the line. |
+| `overrun` | A cab driver survives a first overload, pays out more line and reverses until the cable breaks. |
+| `recover` | Keep the same inputs through the second warning, then brake, reel in slack and rescue the ambulance. |
 | `wash` | The truck leaves the road and enters the water. |
 | `reset` | Retry after the crash and match the solo score. |
 | `idle` | The opening shot leaves the mission timer untouched. |
@@ -86,6 +88,22 @@ To inspect one approach in the browser, use the engine's [reaction test](../../d
 ```
 
 Open `brakes/index.html` and use the arrow keys. Each pair shows the result of braking and continuing on the previous controls at the same instant. Look at `ready` first. The win or loss also depends on what happens when the original driver takes over again. Drop `--preview` for a quicker test with no pictures.
+
+### Recover from a loose line
+
+Another screen-only playtester used the cab to [win a rescue](drives/inside.log) and then deliberately [break the line](overrun.log). On the second run it backed up with 15.6 m of slack and a gauge still showing zero. The first red warning came at picture 3,370. The cable broke six ticks later, leaving 100 ms to react.
+
+Now two falling notes and a brake prompt signal when the driver reverses on a loose line. Test the second warning with
+
+```sh
+./auteur soundcheck projects/causeway --case overrun --start 3088 --end 3184 --sound loose --out listen
+./auteur react projects/causeway 1:brake --case overrun --cue sound:loose --occurrence 2 \
+  --expect hooked=1 --duration 285 --end 72 --step 6 --out loose-line
+```
+
+Open `listen/index.html` to hear the mix with and without the cue. On this approach, braking at all 13 sampled delays from 0 to 1.2 seconds kept the line attached through the check. Holding reverse broke it. The player still needs to finish the job.
+
+The [recovery inputs](drives/recover.log) start 600 ms after the alarm. They brake, reel in the excess, reverse gently and file a successful rescue. The two drives have identical states through picture 3,153. The recovered pull peaks at 6.29 kN after that point. Both drives share an earlier 28 kN spike that lasted too briefly to snap the cable.
 
 ### Record the rescue
 

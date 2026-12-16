@@ -42,8 +42,20 @@ function dashboard(w:World,elapsed:number,end:number,car:Body,van:Body,distance:
   w.set("report_fade",filing || w.outcome ? 1 : fade)
   const live=display===1
   const active=live && hooked
-  const move=live ? guidance(car,van,distance,dir,brake,ready,hooked,length,tension,safe,ashore) : 0
   const speed=dot(nose(car),car.velocity)
+  // The gauge can still read zero when reversing into a loose line. Signal
+  // that risk on the pedal press and keep it visible through the coast.
+  const prior=w.value("loose")!==0, free=length-distance
+  const loose=hooked && !end && !brake && (p.held("back") || speed<-.45) &&
+              free>(prior ? 0 : .65)
+  w.set("loose",Number(loose))
+  const quiet=w.value("audio_warn")
+  if(loose && !prior && !quiet) {
+    w.sound("loose")
+    w.set("audio_warn",45)
+  } else if(quiet) w.set("audio_warn",quiet-1)
+  const move=!live ? 0 : loose ? 24 :
+      guidance(car,van,distance,dir,brake,ready,hooked,length,tension,safe,ashore)
   const remaining=Math.max(0,setup().limit-elapsed)
   const seconds=Math.ceil(remaining/60)
   const deci=Math.round(tension/100)

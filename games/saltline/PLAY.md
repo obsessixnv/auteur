@@ -27,4 +27,6 @@ The arrows also drive. On a controller use the left stick for steering, south fo
 4. **Back onto dry road.** When prompted, release Space and ease into reverse with S. Keep reeling. A hard pull on slack line can snap it. Release the throttle and pay out a little line with Q or K if the gauge turns red.
 5. **Secure both vehicles.** When the ambulance is on the flat, brake for a second and a half. Wait for the report. Every unused sixtieth of a second adds one point to a successful rescue's 1,000 points.
 
+If you hear two falling notes while backing up, **brake with Space**. The cable is loose. The gauge can jump from zero to breaking strain when the line goes tight. Keep the brake down and reel in the slack. Reverse gently when prompted.
+
 The first time you load a view, give the player a moment to prepare the graphics. The clock starts on your input. H hides the driving instruments. The report still appears at the end. Retry as often as you like before filing it.

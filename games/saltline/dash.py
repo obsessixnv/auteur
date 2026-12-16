@@ -86,6 +86,7 @@ PROMPTS=[
     ("SPACE + I","Stay on the brake and reel in",ICE),
     ("S + I","Reverse slowly while reeling in",SUN),
     ("K","Ease the load before the line snaps",ALERT),
+    ("SPACE","Brake before the slack runs out",SUN),
 ]
 
 
@@ -242,7 +243,7 @@ def build(path,lines):
     digits(826,"small",1671,962,"winch","line_frac",1)
     panel(827,ICE,1534,942,"winch",306,8,"fill line_bar x")
     panel(828,ALERT,1534,942,"danger",306,8,"fill line_bar x")
-    panel(829,"crew",1510,826,"operator")
+    panel(829,"crew",1510,156,"operator")
     for i in range(len(PROMPTS)):
         panel(830+i,"prompt"+str(i),552,948,f"prompt {i+1}")
     panel(854,"second",1737,966,"operator")

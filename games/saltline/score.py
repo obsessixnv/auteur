@@ -253,6 +253,12 @@ def effects():
             .58+.42*cos(93*t+16*t*t)) * min(1.,t*31,(.84-t)*6)
     yield 'strain', strain, .090, .285
 
+    loose = track(.41)
+    for when,hz in ((0,972),(.176,734)):
+        put(loose, when, ring(hz,.157,7),.76)
+        put(loose, when, ring(2*hz,.118,15),.19)
+    yield 'loose', loose, .079, .24
+
     snap = burst(rng, 1.22, 234, 6700, 17)
     put(snap, .012, ring(59, .87, 7, 243), .7)
     put(snap, .026, ring(109, .83, 6, 483), .43)
@@ -336,5 +342,5 @@ def build(path, lines):
     for name, cue, rms, peak in effects():
         save(name, [cue], rms, peak)
     for key in ('rpm', 'phase', 'gear', 'contact', 'shock', 'touch', 'impact',
-                'length', 'drum', 'next', 'strain', 'water', 'music', 'end'):
+                'length', 'drum', 'next', 'strain', 'water', 'music', 'end', 'warn'):
         lines.append(f'value.audio_{key} 0')
