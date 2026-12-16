@@ -37,6 +37,12 @@ Run `./game check --case clean` or `./game batch`. Measurements include the star
 
 To find the first breach, run `./game trace --case clean --event physics:anchor_error --radius 2 --limit 1`. Each selected picture includes measured peaks, limits and subject IDs alongside the controls. At a crossing, `motion_context` also gives the level-specific source declaration, body poses and contacts. A joint lists both endpoints. A null pose can mean a static body. Contacts describe the sampled picture and cannot establish the cause of the breach. Use `physics:spin` or `physics:speed` for the other limits. The event fires once per continuous breach, including one already present at the start of a level or retry. You can also use these events with `align`. Set the corresponding limit on both cases before comparing them.
 
+### Try one collider at a time
+
+If a replay exceeds a motion limit, run `./game collisions --case clean --budget 3`. The project MCP tool has the same name. Omit `--metric` for the earliest breach or select a configured `speed`, `spin` or `anchor_error`. Add `--baseline NAME` for a pinned version. The tool replays the case, verifies nearby poses, then replays the same inputs with one static collider disabled per temporary copy. It skips disabled and director-fixed colliders. Budget 1–8 trials. A shared world changes in every level that uses it.
+
+Start with `control.physics`. A missing measurement fails a check without identifying a breach. Proximity ranks possible explanations. In each trial, compare the first changed state (`first`), the observation at the original picture (`at_breach`) and the whole run (`result`). A null `first` means all compared state hashes matched. Check the level, subject, score and other limits even if `restored_check` is true. An earlier change elsewhere can prevent a later failure. Never disable a load-bearing part solely to pass this check.
+
 ## Measure the window
 
 Use `./game demo --case clean --render balanced --size 1920x1080 --pacing` to replay a take and print update intervals on exit. Use `./game play --fresh --pacing` for a live run. Full `pbr` is the default. `balanced` reduces shadow resolution and the number of ambient occlusion and reflection samples. `judge` gives a simple inspection view.

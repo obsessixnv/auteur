@@ -17,12 +17,12 @@ Both games started from the empty template. In Breakwater, rigid bodies and join
 
 Codex or Claude Code can write a game. The harder question comes after a change. **Did the new rule fix the moment you saw, and what else did it change?**
 
-An early Breakwater build awarded a win even though the ball reached 302 m/s. A test that checked only the score would have passed. On that replay, [a motion check](docs/decisions/0143-motion-limits.md) flagged joint 51 at tick 673. With [axial links](docs/decisions/0142-axial-links.md), the worst joint error fell from 77 m to 6.2 cm on the same inputs. The [stress test](games/breakwater/stress.py) now varies braking, depth and reversals across 30 drives.
+An early Breakwater build awarded a win even though the ball reached 302 m/s. A test that checked only the score would have passed. On that replay, [a motion check](docs/decisions/0143-motion-limits.md) flagged joint 51 at tick 673. With [axial links](docs/decisions/0142-axial-links.md), the worst joint error fell from 77 m to 6.2 cm on the same inputs. The [stress test](games/breakwater/README.md#replay-an-irregular-drive) varies braking, depth and reversals, including [64 drives through the shift deadline](games/breakwater/README.md#carry-a-drive-through-the-deadline).
 
 Auteur gives the agent three ways to investigate a change.
 
 - **Find the moment.** Press **F8** during play to [leave a note](docs/game-author.md#leaving-a-note-in-play) with a picture, simulation snapshot and input history. The agent can follow a sound, contact or value change back to the relevant rule.
-- **Test an explanation.** [Replay the same controls](START.md#replay-the-grip-experiment) on two revisions to find the first difference. Then vary one input to see whether it explains the result. In [Willow Mill](games/mill/README.md#one-tick-on-the-brake), eleven ticks on the brake lose and twelve win.
+- **Test an explanation.** [Replay the same controls](START.md#replay-the-grip-experiment) on two revisions to find the first difference. Then vary [one collider](docs/decisions/0146-collision-trials.md#reproduce-the-crane-incident) or one input to see whether it explains the result. In [Willow Mill](games/mill/README.md#one-tick-on-the-brake), eleven ticks on the brake lose and twelve win.
 - **Review the result.** Compare frames and stereo sound, take over one player before a mistake or [jump from a trailer shot to the playable scene](docs/decisions/0133-gameplay-reels.md#return-from-a-cut-to-the-controls). You decide whether the change feels right. A [game-specific check](docs/extension-tools.md) can preserve the timing you chose.
 
 ## Try it on a real scene

@@ -21,6 +21,7 @@ from .gestures import annotate, calibrate, gestures
 from .review import read_notes, review
 from .retime import retime
 from .probe import probe
+from .collisions import collisions
 from .rehearse import SCHEMA, rehearse
 from .sweep import sweep
 from .visits import visits
@@ -135,6 +136,10 @@ TOOLS = {
               "Use history with one value name to see its last eight changes per trial. "
               "Large MCP replies default to brief trial verdicts. Use view=full for measurements and digests.",
               ("case","control","start"), ("end","step","duration","through_duration","value","then_value","then_duration","goal","min_score","jobs","history","view")),
+    "collisions": ("Test the first physics limit breach by disabling nearby static colliders one at a time "
+                   "on copies. Choose a configured metric or default to the earliest breach. Budget 1–8. "
+                   "Proximity ranks hypotheses. Compare the first changed state and the full trial verdict.",
+                   ("case",), ("baseline","metric","budget")),
     "probe": ("Find brief releases, then replay each held action separately on a copy.",
               ("case",), ("baseline","control","max_gap","budget","start","end")),
     "rehearse": ("Test 1–8 unique literal replacements in enabled TypeScript or dialogue .strings on a copy. "
@@ -249,6 +254,8 @@ def operate(path, action, **args):
         return align(project,**args)
     if action == "sweep":
         return sweep(project,**args)
+    if action == "collisions":
+        return collisions(project,**args)
     if action == "probe":
         return probe(project,**args)
     if action == "trace":

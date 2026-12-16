@@ -50,7 +50,7 @@ def source(game, stage):
         elif field=="position":
             obj.update(field=key,position=vector(" ".join(tokens)),line=number,
                        original=" ".join(tokens),lock=fixed.get(key) or fixed.get(owner))
-        elif field in ("model","shape","skin","colour","rotation","target"):
+        elif field in ("model","shape","skin","colour","rotation","target","collision"):
             obj[field]=" ".join(tokens)
     return dict(format=1,title=game.data["title"],stage=stage,file=file,
                 levels=[key for key,path in game.worlds.items() if path==world],
