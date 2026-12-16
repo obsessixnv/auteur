@@ -7,9 +7,9 @@ import tempfile
 import unittest
 
 if __package__:
-    from .stress import CLI, LIMITS, PHYSICS
+    from .stress import CLI, LIMITS, PHYSICS, irregular, stress
 else:
-    from stress import CLI, LIMITS, PHYSICS
+    from stress import CLI, LIMITS, PHYSICS, irregular, stress
 
 
 class Breakwater(unittest.TestCase):
@@ -51,6 +51,23 @@ class Breakwater(unittest.TestCase):
             self.assertEqual(runs['timeout']['peaks']['elapsed'],1800)
             self.assertEqual(runs['timeout']['peaks']['cleared'],0)
             self.assertGreater(runs['overrun']['peaks']['danger'],.42)
+
+            # Irregular reversals can exceed a single joint limit with zero overall stretch.
+            source=(game/'auteur.json').read_bytes()
+            out=game.parent/'stress replay'
+            routes={f'rough{i}':irregular(i) for i in (7,13,42,43,46,49,69,70,100,113,172)}
+            with self.assertRaises(ValueError):
+                stress(game,routes,game/'nested')
+            trials=stress(game,routes,out)
+            self.assertEqual(trials.keys(),routes.keys())
+            self.assertEqual((game/'auteur.json').read_bytes(),source)
+            self.assertFalse((game/'takes/rough13.log').exists())
+            self.assertTrue((out/'.auteur/versions/base/lock.json').is_file())
+            for key,trial in trials.items():
+                self.assertEqual((out/'takes'/f'{key}.log').read_text().splitlines(),routes[key])
+                self.assertTrue(trial['passed'],(key,trial['physics']))
+                for metric,bound in LIMITS.items():
+                    self.assertLessEqual(trial['peaks'][metric],bound,(key,metric))
 
 
 if __name__=='__main__':

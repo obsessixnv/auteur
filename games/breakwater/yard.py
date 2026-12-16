@@ -156,6 +156,7 @@ def make(path,lines,body,c):
                   '2.emission 6 3 1 mask','4.light 1 .04 .01 30000 6','4.emission 5 1 .7 mask'])
     def prop(i,x,y,z,model):
         body(i,'ball .01',x,y,z,model)
+        lines.append(f'{i}.collision off')
     prop(6,0,13.2,-42,'fjordview')
     lines.append('6.unlit on')
     prop(8,0,12.1,0,'bridge')

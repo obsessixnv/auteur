@@ -14,4 +14,6 @@ The default is `on`. The canonical writer omits the default. Changing the field 
 
 During the braking experiment, seed 69 at 18 substeps and an energy height threshold of 7.9 m exceeded the 120 mm joint budget at picture 721. With all props solid the worst separation beyond the allowed range was 124.63 mm. Switching off only lamp 24 reduced that peak to 13.03 mm. Switching off only lamp 22 left the peak at 124.63 mm. The three runs used the same controls, controller, lamp positions, meshes, lights and engine. This isolates an effect of lamp 24 on that drive. It cannot establish the cause of every cable failure.
 
+A separate experiment used the earlier yard and controller at `9f79c3b`. On seed 13 the control and the variant without lamp 24's collider had identical simulation hashes up to picture 574. The first changed state was the same picture that breached the budget, 575. The largest error fell from 130.54 to 16.65 mm. Turning off lamp 22 instead kept all 1,081 states identical to the control.
+
 [The integration tests](../../crates/store/tests/scenery.rs) compare the default serialization, forward and reverse edits, a fast crossing in one tick, a sleeping load released by a live edit, restoring from a snapshot and putting the floor back. Run `cargo test --locked --release -p store --test scenery`.

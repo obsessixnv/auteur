@@ -10,10 +10,14 @@ rule("shift",w=>{
   const a=carriage.position, b=ball.position, v=ball.velocity
   const speed=Math.hypot(v.x,v.y,v.z)
   const active=!end && (t>0 || p.pressed("start"))
+  // Estimate the height reached if the load trades its speed for height.
+  // Further work by the trolley and the moving cable can still raise it.
+  const energyHeight=b.y+speed*speed/(2*c.gravity)
+  // After a fast swing, keep the energy check active until the shift resets.
+  const highSwing=energyHeight>7.5 && Math.max(speed,w.value("peak"))>7.8
+  const brake=p.held("brake") || !active || speed>9.8 || b.y>7.1 || highSwing
   const drive=(plus:string, minus:string,key:string,at:number,bound:number)=>{
     const dir=active ? Number(p.held(plus))-Number(p.held(minus)) : 0
-    // Brake the drive if a reversal starts pumping energy into the swing.
-    const brake=p.held("brake") || !active || speed>9.8 || b.y>7.1
     const old=w.value(key)
     const vel=old+clamp((brake ? 0 : dir*(key==="vx" ? 6.2 : 2.45))-old,brake ? .62 : dir ? .23 : .12)
     const next=clamp(at+vel/60,bound)

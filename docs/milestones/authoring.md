@@ -4,6 +4,8 @@ Follow the [engine plan](../plan.md). This log records evidence and unfinished w
 
 ## Handover · 16 December
 
+- [Breakwater](../../games/breakwater/README.md#replay-an-irregular-drive) now brakes high-energy swings and uses [noncolliding scenery](../decisions/0145-scenery-collision.md). On a failing take, removing only the lamp 24 collider reduced the largest joint error from 131 mm to 17 mm. The new yard passed 30 scheduled drives, 192 development drives and 64 previously untried drives at the original limits. The seven mission replays still matched all 6,357 states. The next stress test should extend the duration and vary the starting load.
+
 - [Window pacing](../decisions/0144-window-pacing.md) separates startup, repeated poses and skipped poses from simulation speed. Test with `./game demo --case clean --pacing --render balanced`. The first draw still has a visible delay. The game now holds the opening pose through it.
 
 - [Axial capsule links](../decisions/0142-axial-links.md) passed 30 perturbed drives at twelve substeps on a copy. The relay loss changed at twelve. The new builder uses eighteen axial substeps, preserves all seven mission outcomes and passes 30 perturbed drives. The [per-case checks](../decisions/0143-motion-limits.md) report speed, spin and local anchor errors separately from the game score. A relocated Linux package matched all 6,357 states. The regression fixture runs without game assets or a renderer.

@@ -82,7 +82,7 @@ The goal is to let a small team build and ship an ambitious PC game with its own
 
 | Area | Next test |
 | --- | --- |
-| Physics and performance | Stabilize jointed loads across different solver settings. Breakwater passed all 30 drives at 18 substeps. At 12, [a recorded loss became a win](docs/decisions/0142-axial-links.md). The [balanced 1080p preset](games/breakwater/README.md#timing) met the 16.67 ms offscreen budget at the 95th percentile in two local trials. First-frame loading and performance on other GPUs remain open. |
+| Physics and performance | Stabilize jointed loads across different solver settings. Breakwater passed [30 scheduled and 256 irregular drives](games/breakwater/README.md#replay-an-irregular-drive) at 18 substeps. At 12, [a recorded loss became a win](docs/decisions/0142-axial-links.md). The [balanced 1080p preset](games/breakwater/README.md#timing) met the 16.67 ms offscreen budget at the 95th percentile in two local trials. First-frame loading and performance on other GPUs remain open. |
 | Game production | Build a ten-minute original co-op sequence with an acted opening, shared physical interaction, recovery, a second location and consequences that survive a save. |
 | Animation and tools | Fit full-body performances to a rig, edit keyframes by hand and check foot contacts against sound. Give people and agents shared scene, asset and animation tools with undo. |
 | Engine changes | Try a replacement solver or renderer in isolation. Compare behavior, frame time and save compatibility across games, with the old executable available for rollback. |

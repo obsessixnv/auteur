@@ -14,7 +14,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path[:0] = [str(ROOT/'scenes'),str(HERE.parent/'rift')]
 RIG = dict(height=10.4,length=7.8,start=-7.2,guard_z=-3.3,limit=1800,guard=9.7,rows=7,width=4,depth=2,
-           goal=14)
+           goal=14,gravity=9.81)
 METRICS = ['elapsed','cleared','danger','speed','hits','stretch','end','load','peak','impact','snags','altitude','drift']
 
 
@@ -41,7 +41,8 @@ pad_east brake
 pad_north retry
 """)
     (path/'game.levels').write_text('levels 1\nlevel scene scene.world\nexit scene reset scene\nlevels.complete\n')
-    lines=['world.gravity 0 -9.81 0','world.substeps 18','world.joint_inertia axial','90.view 40','90.position 0 5.95 20','90.target 0 4.95 0']
+    c=RIG
+    lines=[f"world.gravity 0 -{c['gravity']} 0",'world.substeps 18','world.joint_inertia axial','90.view 40','90.position 0 5.95 20','90.target 0 4.95 0']
     for k in METRICS+['reset','side','vx','vz','grit','rumble','settle','shake','last']:
         lines.append('value.'+k+' 0')
     def body(i,shape,x,y,z,model,mass=None):
@@ -51,7 +52,6 @@ pad_north retry
             lines.append(f'{i}.mass {mass}')
         if model:
             lines.append(f'{i}.model models/{model}.gltf')
-    c=RIG
     body(1,'box 35 .6 16',0,-.3,0,'deck')
     body(2,'ball .12',c['start'],c['height'],0,'trolley',72000)
     body(3,'ball 1.04',c['start'],c['height']-c['length'],0,'iron',3600)
