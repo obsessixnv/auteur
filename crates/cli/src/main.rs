@@ -6,6 +6,7 @@ mod highlight;
 mod levels;
 mod look;
 mod profile;
+mod raycast;
 mod story;
 
 use kernel::{InputLog, Kernel, Result, Scene, Snapshot};
@@ -33,6 +34,9 @@ usage:
   eng look <film> --out <dir> [--against <folder>] [--review <assessment>]
   eng rebuild <file.recipe>
   eng geometry <game.world> --out <new-file> [--meshes on|off]
+  eng raycast <scene> --origin P --target P [--from T] [--ignore ID,ID]
+      [--inputs <log>] [--rules <dir>] [--levels <file>]
+      P is camera, look, x,y,z, body:ID or body:ID@x,y,z for a local offset in metres.
   eng bench <scene> --ticks N
   eng profile <scene> --ticks N [--frames N] [--inputs <log>] [--rules <dir>]
   eng play <world> [--rules <dir>] [--keys <file>] [--record <log> [--hashes <new-file>]] [--inputs <log>] [--for N] [--pacing summary]
@@ -505,6 +509,7 @@ fn main_inner() -> Result<()> {
     match cmd.as_str() {
         "build" => build::game(&args),
         "geometry" => geometry::export(&args),
+        "raycast" => raycast::run(&args),
         "film" | "run"
             if args.opt("timeline").is_some()
                 || args.opt("dialogue").is_some()

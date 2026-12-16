@@ -4,6 +4,8 @@ Follow the [engine plan](../plan.md). This log records evidence and unfinished w
 
 ## Handover · 16 December
 
+- [Raycast on a replay](../decisions/0148-surface-queries.md#inspect-a-recorded-picture) reads a moving mount, a camera or a world point through the CLI and project MCP. At picture 574 of the original crane incident the load-to-lamp segment hit cable link 42. Excluding that link located the lamp and its source declaration. Turning off the lamp's collider produced a miss at the same pose hash.
+
 - [Surface queries](../decisions/0148-surface-queries.md) let rules measure a slope, suspension travel or camera clearance with `world.raycast`. A typechecked four-spring test settled within 5 mm of the predicted height and matched all 181 states on restart. All seven Breakwater recordings still matched. A previous Switchback progress slot needs its original player because the rule runtime revision changed.
 
 - [Local playback](../decisions/0147-opening.md#release-comparison) now waits for the opening shaders and prepares soft particles before the first impact. Eight paired Breakwater trials reproduced every state. The earlier windows missed 146 poses and the revised windows missed zero. Cold startup still took 4.60 s. The 60 Hz p95 remained above budget. Use `--pacing` to locate the slowest gameplay interval after graphics setup.

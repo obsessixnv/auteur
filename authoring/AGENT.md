@@ -20,6 +20,8 @@ Use `24.collision off` for a static prop such as an instrument or a lamp that sh
 
 Use `const p = car.position; const road = w.raycast(p, {...p, y: p.y - 2}, [car.id])` to look two metres down while excluding the car. A hit gives `id`, `point`, `normal` and `distance` in metres. A miss returns `undefined`. All rules see the same start-of-tick colliders. Both ends count and ties use the smaller stable ID. A start inside the shape gives zero distance and a zero normal. Use distinct finite endpoints. Leave decorative bodies out of the query with `collision off`.
 
+To reproduce a measurement use `./game raycast --case clean --at 168 --origin camera --target body:3`. The project MCP tool `raycast` takes the same fields. Endpoints accept `camera`, `look`, `x,y,z`, `body:ID` or `body:ID@x,y,z` for a point in the body's local frame. With a negative first coordinate use `--origin=-2,5,0`. Starting inside a body counts, so pass `--ignore 3,42` to look past both parts. Add `--baseline NAME` for a pinned version. The query checks the replay hash and returns the first solid or `hit: null`. Use `hit.authored` to find the original source lines. Rules can replace an ID or create one with no corresponding declaration. Use `sightline` for approximate screen framing over a range and a film for visible obstructions.
+
 ## Catch impossible motion in a winning replay
 
 Add a `physics` object to a case in auteur.json. Choose the limits that matter for that game. The following example checks a cable and its load for 750 ticks.

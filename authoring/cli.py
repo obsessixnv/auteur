@@ -22,6 +22,7 @@ from .review import read_notes, review
 from .retime import retime
 from .probe import probe
 from .collisions import collisions
+from .raycast import raycast
 from .rehearse import SCHEMA, rehearse
 from .sweep import sweep
 from .visits import visits
@@ -136,6 +137,10 @@ TOOLS = {
               "Use history with one value name to see its last eight changes per trial. "
               "Large MCP replies default to brief trial verdicts. Use view=full for measurements and digests.",
               ("case","control","start"), ("end","step","duration","through_duration","value","then_value","then_duration","goal","min_score","jobs","history","view")),
+    "raycast": ("Measure the first solid along a segment on a verified replay picture. Endpoints are "
+                "camera, look, x,y,z in world metres, body:ID or body:ID@x,y,z for a local offset. "
+                "Ignore a comma-separated list of IDs, including the origin body when needed.",
+                ("case","at","origin","target"), ("ignore","baseline")),
     "collisions": ("Test the first physics limit breach by disabling nearby static colliders one at a time "
                    "on copies. Choose a configured metric or default to the earliest breach. Budget 1–8. "
                    "Proximity ranks hypotheses. Compare the first changed state and the full trial verdict.",
@@ -256,6 +261,8 @@ def operate(path, action, **args):
         return sweep(project,**args)
     if action == "collisions":
         return collisions(project,**args)
+    if action == "raycast":
+        return raycast(project,**args)
     if action == "probe":
         return probe(project,**args)
     if action == "trace":
@@ -348,6 +355,7 @@ def parser():
         for key in required+optional:
             required_flag = key in {"splice":("case","other"),"substitute":("at",), "requests":("at",), "alternatives":("answers",), "moment":("at",), "checkpoint":("at",),
                                     "retime":("at",), "sightline":("at","body"),
+                                    "raycast":("at","origin","target"),
                                     "emitters":("body","sounds"), "soundcheck":("start","end"),
                                     "motion":("body","start","end"),
                                     "sweep":("start",), "align":("event","values")}.get(action,())

@@ -25,6 +25,25 @@ On the reference Ryzen 7 PRO 2700, a 64 by 64 grid of 1.2 × 1 × 1.2 m static b
 
 This still scans the pose list once per ray and allocates shape information for games without probes. A large number of rays or many oversized colliders may justify a spatial index. The test measures simulation only.
 
+## Inspect a recorded picture
+
+The project CLI and MCP tool `raycast` open the chosen case and apply the original inputs to a fresh engine. They compare the native picture number and hash with the recorded trace. A saved baseline must also match its pinned engine and source bytes. This matters when an ID remains unchanged but an edit disables its collider. A pose hash alone can still match in that case.
+
+Use `camera` and `look` for the active view and its aim, `x,y,z` for metres in the world, `body:ID` for a centre, or `body:ID@x,y,z` for a local point that rotates and moves with the body. The latter makes it possible to measure a particular wheel from a recording without reconstructing the vehicle rotation in a separate script. `--ignore` accepts a comma-separated list. A body at the start is included unless excluded explicitly.
+
+For example, after generating the [crane incident](0146-collision-trials.md#reproduce-the-crane-incident), run these measurements from the repository root.
+
+```sh
+./auteur raycast "$lab/incident" --case rough13 --at 574 --origin body:3 --target body:24 --ignore 3
+./auteur raycast "$lab/incident" --case rough13 --at 574 --origin body:3 --target body:24 --ignore 3,42
+```
+
+The first segment met cable link 42 at 1.2814 m. Looking past that link found lamp 24 at 1.5060 m. The hit pointed to its 0.01 m sphere in `scene.world`. After switching only the lamp's collision off on a copy, the same segment missed. Both pictures still had hash `e913e1c66d0d9260` at 574. The [controlled trials](0146-collision-trials.md) establish which edit changed motion at 575.
+
+`hit.authored` is a location in the original stage file, if available. A shape and its dimensions come from the active simulation even when rules added or replaced a body. The command measures solid geometry only. For a potential framing problem use `sightline` over a range, then inspect the rendered picture.
+
+Run `cargo test --locked --release -p cli --test raycast` and `python3 -B -m unittest authoring.test_raycast`. These checks cover a scene without a camera, local offsets on a moving body, a rule-controlled camera, creation and removal, a saved take, a stage-only case and a deliberately wrong reference hash.
+
 ## Verification and compatibility
 
 `cargo test --locked --release -p kernel -p script --lib --test surfaces --test raycast` covers 1,105 segments against the live Avian colliders, exact ties, endpoint hits, rotated shapes, edited and restored worlds, interleaved rules and rollback. A strict TypeScript rule holds a falling box on four springs. Measuring the vertical velocity at the end of each tick left an 11 mm bias because gravity acts over six substeps after the single push. Damping the measured change in height instead brought the settled height within 5 mm of 1.2019 m. Both runs matched at all 181 states.

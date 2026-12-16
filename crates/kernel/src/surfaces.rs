@@ -21,6 +21,14 @@ pub struct RayHit {
     pub normal: [f32; 3],
 }
 
+impl BodyState {
+    /// Convert a point in the body's local coordinates to world metres.
+    pub fn world_point(&self, local: [f32; 3]) -> [f32; 3] {
+        let offset = Quat::from_array(self.rotation).mul_vec3(Vec3::from_array(local));
+        (Vec3::from_array(self.position) + offset).to_array()
+    }
+}
+
 impl Kernel {
     /// Snapshot current collider poses. Edits applied after this call first
     /// appear in a later snapshot, just as they do for the rules' body data.
