@@ -22,16 +22,30 @@ def begin(limits):
             for name, limit in limits.items()}
 
 
-def observe(budgets, row):
+def samples(row):
     require("physics" in row, "This case requires an engine with --physics peaks")
     for name, column in zip(UNITS, row["physics"].split(), strict=True):
-        if name not in budgets:
-            continue
         count, subject, value = column.split(":")
         count, subject, value = int(count), int(subject), float(value)
         require(count >= 0 and math.isfinite(value) and value >= 0, "Invalid physics measurement")
-        if not count:
+        if count:
+            yield name, dict(subject=subject, value=value, samples=count, unit=UNITS[name])
+
+
+def crossing(row, previous, metric, limits):
+    require(metric in limits, f"Set the {metric} physics limit on this case first")
+    def exceeds(frame):
+        sample = dict(samples(frame)).get(metric)
+        return sample is not None and sample["value"] > limits[metric]
+    return exceeds(row) and (not previous or row["local"] == 0 or
+                             row["level"] != previous["level"] or not exceeds(previous))
+
+
+def observe(budgets, row):
+    for name, sample in samples(row):
+        if name not in budgets:
             continue
+        count, subject, value = sample["samples"], sample["subject"], sample["value"]
         result = budgets[name]
         result["samples"] += count
         failed = value > result["limit"]

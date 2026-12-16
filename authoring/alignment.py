@@ -10,7 +10,7 @@ from .trace import matching, recorded
 def observations(game, key, stream, event, selected):
     previous=None
     for row in frames(stream,timeline_cues(game,game.cases[key])):
-        if matching(row,previous,event):
+        if matching(row,previous,event,game.cases[key].get("physics")):
             missing=[name for name in selected if name not in row["values"]]
             require(not missing,f"Missing values {missing} at picture {row['tick']} of {key}")
             yield dict(picture=row["tick"],level=row["level"],

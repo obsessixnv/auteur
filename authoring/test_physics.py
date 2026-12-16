@@ -61,9 +61,16 @@ class Physics(unittest.TestCase):
             self.assertEqual(row["samples"], 7)
             self.assertEqual(row["first_failure"],dict(subject=subject, tick=0, local=0,
                                                        level="scene", value=value))
+        trace = json.loads(self.cli("trace","--case","smoke","--event","physics:anchor_error",
+                                    "--radius","1","--limit","1"))
+        self.assertEqual(trace["markers"], [0])
+        self.assertEqual([r["picture"] for r in trace["pictures"]], [0,1])
+        self.assertEqual(trace["pictures"][0]["physics"]["anchor_error"],
+                         dict(subject=4, value=.25, exceeded=True, limit=.24, samples=1, unit="m"))
         self.case["physics"] = {name: row["peak"]["value"] for name,row in report["physics"].items()}
         write_json(self.path, self.data)
         self.assertTrue(json.loads(self.cli("check"))["passed"])
+        self.assertEqual(json.loads(self.cli("trace","--case","smoke","--event","physics:spin"))["markers"],[])
         self.data["cases"]["other"] = {k:v for k,v in self.case.items() if k != "physics"}
         write_json(self.path, self.data)
         game = Project(self.root)
@@ -73,6 +80,19 @@ class Physics(unittest.TestCase):
         self.assertIsNone(comparison["first"])
         self.assertNotIn("physics", comparison["before"])
         self.assertTrue(comparison["after"]["physics"]["spin"]["passed"])
+
+    def test_crossings_distinguish_retries_and_repeated_breaches(self):
+        from .physics import crossing
+        previous = None
+        found = []
+        for tick,(local,spin) in enumerate([(0,3),(1,5),(2,6),(3,4),(4,7),(0,8),(1,8)]):
+            row=dict(level="dock", local=local, physics=f"1:2:0 1:2:{spin} 0:0:0")
+            if crossing(row,previous,"spin",dict(spin=4)):
+                found.append(tick)
+            previous=row
+        self.assertEqual(found,[1,4,5])
+        with self.assertRaisesRegex(ValueError,"physics limit"):
+            crossing(row,previous,"anchor_error",dict(spin=4))
 
     def test_removed_physics_case_cannot_drop_out_of_a_baseline_batch(self):
         self.data["cases"]["guarded"] = dict(self.case,physics=dict(speed=10))

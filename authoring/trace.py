@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 import tempfile
 
-from . import evidence
+from . import evidence, physics
 from .index import Index, lines
 from . import observations
 from .evidence import frames, timeline_cues
@@ -106,7 +106,7 @@ def contact_key(action):
     return set(parts)
 
 
-def matching(d, prev, event):
+def matching(d, prev, event, limits=None):
     marker = d["event"]
     outcome = d.get("outcome","").split()
     if outcome and outcome[0] in ("lost","won") and (not prev or d["outcome"]!=prev["outcome"]):
@@ -114,6 +114,8 @@ def matching(d, prev, event):
     if not event:
         return bool(marker or d["sounds"])
     kind, _, key = event.partition(":")
+    if kind == "physics":
+        return physics.crossing(d, prev, key, limits or {})
     if kind == "answer":
         require("answer" in d, "This recording lacks dialogue answer observations")
         return bool(d["answer"]) and (not key or key==d["answer"])
@@ -185,6 +187,12 @@ def captures(rows, game, spec, selected, markers, wanted=(), body=None):
         since = {key:since.get(key,t-1) for key in raw}
         if t in selected:
             item = capture(d,wanted,body,edits,markers)
+            if "physics" in spec:
+                item["physics"] = {}
+                for name, sample in physics.samples(d):
+                    if name in spec["physics"]:
+                        bound = spec["physics"][name]
+                        item["physics"][name] = dict(sample, limit=bound, exceeded=sample["value"] > bound)
             item["raw_state"] = dict(held_since_tick=since,
                                      pressed=sorted(raw.keys()-before.keys()),
                                      released=sorted(before.keys()-raw.keys()),
@@ -250,7 +258,7 @@ def trace(project, case, baseline=None, event=None, at=None, radius=0, values=""
         total = 0
         for d in frames(stream,timeline):
             t = d["tick"]
-            if start<=t<=end and (t==at if at is not None else matching(d,prev,event)):
+            if start<=t<=end and (t==at if at is not None else matching(d,prev,event,spec.get("physics"))):
                 total += 1
                 if matches is not None:
                     matches.append(t)

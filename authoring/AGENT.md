@@ -31,6 +31,8 @@ Add a `physics` object to a case in auteur.json. Choose the limits that matter f
 
 Run `./game check --case clean` or `./game batch`. Measurements include the starting picture and each recorded picture. Values equal to the limit pass. A requested measurement with no samples fails. Each report gives the sample count, the peak and the first failure if there is one. Use the level, picture tick and stable subject ID to inspect a failure with `./game moment --case clean --at 330`. For an anchor error look up the joint ID in that level’s world and inspect its two bodies. No movie or model call is needed. Earlier engines without physics tracing cannot verify these cases.
 
+To find the first breach, run `./game trace --case clean --event physics:anchor_error --radius 2 --limit 1`. Each selected picture includes measured peaks, limits and subject IDs alongside the controls. Use `physics:spin` or `physics:speed` for the other limits. The event fires once per continuous breach, including one already present at the start of a level or retry. You can also use these events with `align`. Set the corresponding limit on both cases before comparing them.
+
 ## Measure the window
 
 Use `./game demo --case clean --render balanced --size 1920x1080 --pacing` to replay a take and print update intervals on exit. Use `./game play --fresh --pacing` for a live run. Full `pbr` is the default. `balanced` reduces shadow resolution and the number of ambient occlusion and reflection samples. `judge` gives a simple inspection view.

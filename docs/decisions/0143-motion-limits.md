@@ -10,6 +10,10 @@ Use `run --levels … --trace … --physics peaks` for direct access. This appen
 
 This check measures the state visible at each recorded picture. A level transition can replace the source world before that picture. These observations cannot rule out a spike within a substep or in a discarded world. No new columns are emitted for older cases. The source check and package hash comparison use the same recording.
 
+## Finding a failure
+
+The `trace` and `align` event `physics:anchor_error` selects the first picture over the configured limit in each continuous breach. A change of subject while still above the threshold continues the same breach. A restart starts a new observation. In the earlier crane trial, a two-picture radius around the first crossing shows 83, 98, 211, 446 and 2,111 mm of error. The same search on the axial replay yields no crossings. Inspect the case report for missing samples before treating an empty search as a pass.
+
 ## Regression
 
 Run `python3 -B -m unittest authoring.test_physics`. A six-tick scored win has a 5 m/s launch, 10 rad/s spin and 250 mm of excess anchor separation on its first picture. A smaller limit rejects the win without changing a state hash. A limit equal to the peak passes. The test also compares two recordings with different budgets and rejects missing evidence.

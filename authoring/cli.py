@@ -148,6 +148,7 @@ TOOLS = {
     "batch": ("Run up to 64 recorded cases. Select comma-separated patterns, optionally compare a baseline.",
               (), ("cases","baseline","jobs")),
     "trace": ("Find pictures by event such as sound:NAME, value:NAME, input:ACTION or contact:ID:ID (contact starts and ends). "
+              "Use physics:spin, physics:speed or physics:anchor_error to find when a case limit is exceeded. "
               "Use event=input with start and end pictures for all raw changes. raw_state shows presses, "
               "releases, value changes and hold start ticks. On imported playtests observation locates each picture relative to the player’s requests. Use visits for duration. Trace omits static poses. Use moment for a static prop.",
               ("case",), ("baseline","event","at","radius","values","body","limit","start","end")),
