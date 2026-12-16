@@ -257,7 +257,9 @@ def references(game, keys, index=None):
 
 def trace(project, case, baseline=None, event=None, at=None, radius=0, values="", body=None,
           limit=12, start=0, end=None):
-    require(1<=limit<=100 and 0<=radius<=60, "Use limit 1–100 and radius 0–60")
+    index_only = limit==0 and event=="sound" and not radius and not values and body is None
+    require((1<=limit<=100 or index_only) and 0<=radius<=60,
+            "Use limit 1–100 and radius 0–60. For a cue index alone use event sound and limit 0.")
     require(at is None or not event, "Choose one anchor, either at or event")
     wanted = list(dict.fromkeys(k.strip() for k in values.split(",") if k.strip()))
     if event and event.startswith("value:") and event[6:] not in wanted:
@@ -275,10 +277,14 @@ def trace(project, case, baseline=None, event=None, at=None, radius=0, values=""
         markers, selected, prev = [], set(), None
         matches = [] if event and "observations" in spec else None
         total = 0
+        sounds = evidence.SoundIndex() if event=="sound" else None
         for d in frames(stream,timeline):
             t = d["tick"]
             if start<=t<=end and (t==at if at is not None else matching(d,prev,event,spec.get("physics"))):
                 total += 1
+                if sounds is not None:
+                    for cue in d["sounds"]:
+                        sounds.add(cue["name"],t,cue["decision_tick"])
                 if matches is not None:
                     matches.append(t)
                 if len(markers)<limit:
@@ -286,6 +292,10 @@ def trace(project, case, baseline=None, event=None, at=None, radius=0, values=""
                     selected.update(range(max(start,t-radius),min(end,t+radius)+1))
             prev = d
         require(prev is not None and prev["tick"]==spec["ticks"], "Incomplete trace")
+        if sounds is not None:
+            info["sound_index"] = sounds.summary()
+        if index_only:
+            return dict(case=case,stamp=info["stamp"],matches=total,sound_index=info["sound_index"])
         require(len(selected)<=240, "Narrow the window or lower the limit to return at most 240 pictures")
         focus = None
         if markers and event and event.startswith("physics:"):

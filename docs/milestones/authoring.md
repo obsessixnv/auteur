@@ -4,6 +4,8 @@ Follow the [engine plan](../plan.md). This log records evidence and unfinished w
 
 ## Handover · 16 December
 
+- [Replay comparison](../decisions/0162-replay-diff.md) verifies the common history of two cases and lines up a film, selected values and audio around the first input difference. The Saltline comparison matched 3,154 states from the start. Both 451-frame reels matched full replays and a browser test reached the cue, decision and first tension difference. A fresh Claude Code session through MCP found the driver, warning and 36-tick delay in three calls. A prior test counted from the rule tick and was off by one. Two trials establish a working integration, with no general speed claim.
+
 - [Watch 07](../../scenes/look/rescue/README.md) dresses two existing physical performances with a rescue suit and equipment. All 1,717 control poses kept their state hashes. The [12-second motion study](../showcase/watch-07.mp4) matched all 720 states on an independent run. The truck is parked for this shot. The worker's equipment is visual, the fingers are fixed and the underarm fabric stretches during a wave.
 
 - [Spawn heading](../decisions/0161-fitted-heading.md) rotates a fitted character through a single pelvis setting. Four resized rigs round-tripped with matching physical states over 30 ticks each. All eight Porter import and reload tests passed.

@@ -24,6 +24,7 @@ from .probe import probe
 from .collisions import collisions
 from .raycast import raycast
 from .reaction import react
+from .replay_diff import replay_diff
 from .rehearse import SCHEMA, rehearse
 from .sweep import sweep
 from .visits import visits
@@ -131,6 +132,10 @@ TOOLS = {
                   "Provide 2–8 comma-separated PLAYER:ACTION alternatives for one player. "
                   "Use an inclusive input range and a budget of 1–32 substitutions.",
                   ("case","control"), ("baseline","proposal","start","end","budget","jobs")),
+    "replay-diff": ("Find the first changed input in two recordings on the same game clock. "
+                    "Verify common history, locate earlier sound cues and compare results. Optionally compare 1–8 comma-separated "
+                    "values around that decision. Defaults to 120 ticks before and 330 after, up to 900 total.",
+                    ("case","other"), ("values","before","after")),
     "react": ("Vary reaction time after a replay cue. Use panel:ID, control:NAME, sound:NAME, "
               "subtitle:TEXT or value:NAME=NUMBER. Hold the selected seats' last inputs for "
               "each delay from start (default 0) to end, then replace those seats with only "
@@ -166,6 +171,8 @@ TOOLS = {
     "batch": ("Run up to 64 recorded cases. Select comma-separated patterns, optionally compare a baseline.",
               (), ("cases","baseline","jobs")),
     "trace": ("Find pictures by event such as sound:NAME, value:NAME, input:ACTION or contact:ID:ID (contact starts and ends). "
+              "Use event=sound and limit=0 alone with a picture range for a compact cue index. "
+              "Use values to select game fields. A rule cue at picture N follows rule tick N-1. "
               "Use physics:spin, physics:speed or physics:anchor_error to find when a case limit is exceeded. "
               "Use event=input with start and end pictures for all raw changes. raw_state shows presses, "
               "releases, value changes and hold start ticks. On imported playtests observation locates each picture relative to the player’s requests. Use visits for duration. Trace omits static poses. Use moment for a static prop.",
@@ -174,7 +181,7 @@ TOOLS = {
     "compare": ("Replay a saved version and current sources on the same take.",
                 ("baseline","case"), ()),
 }
-NUMBERS = {"through_duration","min_score","then_value","then_duration","x","y","tolerance_mm","contact","minimum","step","duration","value","depth","limit","at","radius","body","start","end","jobs","max_gap","budget","occurrence"}
+NUMBERS = {"before","after","through_duration","min_score","then_value","then_duration","x","y","tolerance_mm","contact","minimum","step","duration","value","depth","limit","at","radius","body","start","end","jobs","max_gap","budget","occurrence"}
 
 
 def schema(action):
@@ -267,6 +274,8 @@ def operate(path, action, **args):
         return align(project,**args)
     if action == "react":
         return react(project,**args)
+    if action == "replay-diff":
+        return replay_diff(project,**args)
     if action == "sweep":
         return sweep(project,**args)
     if action == "collisions":
@@ -369,6 +378,7 @@ def parser():
                                     "emitters":("body","sounds"), "soundcheck":("start","end"),
                                     "motion":("body","start","end"),
                                     "react":("cue","expect","duration","end"),
+                                    "replay-diff":("case","other"),
                                     "sweep":("start",), "align":("event","values")}.get(action,())
             flag = key in optional or key == "case" or required_flag
             sub.add_argument("--"+key.replace("_","-") if flag else key,
@@ -393,6 +403,8 @@ def parser():
             sub.add_argument("--out",type=Path,help="Keep logs and report in a new directory outside the game")
         if action=="react":
             sub.add_argument("--preview",action="store_true",help="Render the cue and each pair of checks in --out")
+        if action=="replay-diff":
+            sub.add_argument("--out",type=Path,help="Film the decision and export an offline side-by-side comparison")
     annotator = command("annotate","Mark joint positions on a local video for digital controls or an arm performance")
     annotator.add_argument("config",nargs="?",type=Path,help="Pose format 1 mappings for digital controls")
     annotator.add_argument("--case",help="Recording for digital controls")
@@ -672,7 +684,7 @@ def execute(args):
             params["proposal"] = read(Path(params["proposal"]))
         exports = {"splice":splice, "substitute":substitute, "challenge":challenge, "layout":inspect_layout, "screens":screens, "soundcheck":soundcheck,
                    "rehearse":rehearse, "overlay":overlay.overlay, "sweep":sweep, "react":react,
-                   "alternatives":alternatives, "retime":retime}
+                   "alternatives":alternatives, "retime":retime, "replay-diff":replay_diff}
         if action=="assets" and args.against is not None:
             from .assets import sound_pair
             require(not params,"Use --against without --query, --baseline or --limit")

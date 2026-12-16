@@ -108,6 +108,8 @@ Check `entry_camera` for unexpected movement between the first two pictures of e
 
 ## Find a moment
 
+When a soundtrack repeats, use `./game trace --case duo --event sound --limit 0` to list cues without the full pictures. Add `--start` and `--end` to narrow the range. The index puts rare sounds first and lists up to 32 names. Follow with `--event sound:bell` to inspect a particular onset. Use `--values` for game variables. A rule at tick N can start audio with picture N+1, at PCM frame (N+1) × 800.
+
 `./game trace --case duo --event input:grab --values lower_at --body 4` shows input changes and measured body poses. Use `--event input:2:grab` for one player, `--event value:lower_at` for changes, `--event contact:4` for a contact beginning or ending, or `--event sound:stamp` for a cue. You can also use `exit`, `checkpoint`, `won`, `lost` or `subtitle`. Use `--at 721 --radius 2` instead of an event for a specific moment. Bound searches with `--start`, `--end` and `--limit`. Add `--baseline LABEL` to query saved sources and their own recording.
 
 Picture zero is the initial state. Input tick 720 leads to picture 721. Local clocks reset at level boundaries. On exit, the raw controls belong to the previous level and the pose and applied input describe the new world. Trace positions omit static bodies. An absent value or pose is null. A timeline onset has no rule decision tick. PCM frames are zero-based stereo sample pairs at 48 kHz on a film starting at zero. Physical output latency is separate.
@@ -532,6 +534,19 @@ After lengthening an opening, use `./game trace --case duo --baseline base --eve
 Compare the original result, the unchanged recording on this revision and the proposed one. The tool holds the previous controls longer or shortens an unchanged hold. It refuses to delete an action, jump to a different exit or move controls when the transition time has not changed. The CLI writes a proposed take and report in a new directory. Add it as a new case with the reported tick count after checking the route and controls. Keep the old recording as a regression case.
 
 ## Compare different player choices
+
+Find the very first change on a shared clock, extract controls and follow a value through the split. From a [Saltline](../games/saltline/README.md) project, run
+
+```sh
+./game replay-diff --case overrun --other recover --values tension,range,length,hooked \
+  --before 120 --after 330 --out ../decision
+```
+
+The CLI and project MCP return a compact report without `--out`. Check `decision.tick` and `first_state_change` separately. The former names the raw input tick. The picture at that tick still has the same state on both sides. Check `later_input_changes` before assigning credit for an outcome. The recordings can differ in many ways. `report_picture` records when a result was filed. `recording_ticks` includes the rest of the take.
+
+`shared_lead_in_sounds` lists up to 16 cue names in the shared part of the window. `ticks_from_last_onset_to_input` starts on the last picture carrying that cue. View up to eight game variables over at most 900 ticks around the decision. For each variable the report shows sample counts, extrema, the first recorded difference and the two readings there. The cases must start in the same scope and have at least one differing input on the shared clock.
+
+The CLI export needs ffmpeg, ffprobe and a working renderer. Open `index.html` in the exported folder, press D and use the arrow keys to step. Pick a sound to see the picture it started on. Each side links to the matching reel frame, where you can take control or inspect the source. Keep all files together.
 
 Use `./game review-takes miss-00 rescue-00 ../rescue-review --at 924 --radius 240` to see two different recordings on today's source. Choose two cases starting at the same stage. The cut is limited to the shorter recording. The input shortcut jumps to the picture after the first differing input in the cut. For a comparison of code revisions on identical inputs, use `review` instead. Both support `notes` verification.
 

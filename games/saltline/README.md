@@ -107,6 +107,15 @@ Open `listen/index.html` to hear the mix with and without the cue. On this appro
 
 The [recovery inputs](drives/recover.log) start 600 ms after the alarm. They brake, reel in the excess, reverse gently and file a successful rescue. The two drives have identical states through picture 3,153. The recovered pull peaks at 6.29 kN after that point. Both drives share an earlier 28 kN spike that lasted too briefly to snap the cable.
 
+Watch the split and inspect the first changed inputs.
+
+```sh
+./auteur replay-diff projects/causeway --case overrun --other recover \
+  --values tension,range,length,hooked,strain --out decision
+```
+
+Open `decision/index.html` and choose the `loose` sound. It starts at picture 3,117. Press **D** to jump to the decision at 3,153. One driver holds reverse while the other brakes. Select `tension` and jump to the first difference. At 3,370 one cable reaches 31,000 N and the other is still slack. Both drivers also change controls later. Use `react` to isolate the effect of braking. Omit `--out` for the measurements alone.
+
 ### Record the rescue
 
 To make the full 38.5-second film from the recorded controls, install FFmpeg and run

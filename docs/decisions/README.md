@@ -166,3 +166,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0159](0159-save-transfer.md) | Carry progress to a separate project only after both versions earn and reopen the same checkpoint. |
 | [0160](0160-lamp-depth.md) | Keep the local light grid independent of previous frames when seeking to a picture. |
 | [0161](0161-fitted-heading.md) | Turn all thirteen fitted colliders about the pelvis at spawn. |
+| [0162](0162-replay-diff.md) | Find the first change in player input, trace its timing and watch two runs together. |

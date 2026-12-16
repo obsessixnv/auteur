@@ -12,6 +12,26 @@ from .soundcheck import soundcheck
 
 
 class RenderedEvidence(unittest.TestCase):
+    def test_compare_inputs(self):
+        from .project import digest, read
+        from .replay_diff import replay_diff
+        from .test_replay_diff import fixture
+        with tempfile.TemporaryDirectory() as work:
+            path = Path(work)
+            game = fixture(path/"same clock")
+            out = path/"comparison"
+            report = replay_diff(game,"smoke","save",before=2,after=6,values="wheels",out=out)
+            self.assertEqual(read(out/"report.json"),report)
+            self.assertEqual(report["pictures"],9)
+            self.assertEqual(report["videos"],{f:digest(out/f) for f in ("pair.mp4","pair-b.mp4")})
+            for side in ("left","right"):
+                self.assertEqual(report[side]["reel_sha256"],digest(out/side/"report.json"))
+                self.assertTrue((out/side/"index.html").is_file())
+            text = (out/"index.html").read_text()
+            self.assertNotIn("<script>window.injected",text)
+            self.assertIn('id="scrub"',text)
+            self.assertNotIn("__REPLAY__",text)
+
     def test_asset_only_change(self):
         with tempfile.TemporaryDirectory() as work:
             folder = Path(work)

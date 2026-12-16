@@ -27,6 +27,25 @@ def cues(text):
         yield dict(name=name, params=params)
 
 
+class SoundIndex:
+    """Keep rare onsets visible even on a continuous music or engine channel."""
+    def __init__(self):
+        self.cues = {}
+
+    def add(self, name, picture, decision):
+        item = self.cues.setdefault(name,dict(cue=name,count=0,first_picture=picture))
+        item.update(count=item["count"]+1,last_picture=picture,
+                    last_pcm_frame=picture*800,last_rule_tick=decision)
+
+    def summary(self, limit=32, *, response=None):
+        ordered = sorted(self.cues.values(),key=lambda d:(d["count"], -d["last_picture"],d["cue"]))
+        shown = [dict(d) for d in ordered[:limit]]
+        if response is not None:
+            for item in shown:
+                item["ticks_from_last_onset_to_input"] = response-item["last_picture"]
+        return dict(distinct=len(ordered),truncated=len(ordered)>limit,cues=shown)
+
+
 def timeline_cues(game, spec):
     tracks = {}
     manifest = game.local(spec.get("stage","game")+".levels")
@@ -65,7 +84,7 @@ def frames(stream, timeline, start=0):
 
 
 def replay(game, key, work, details=False, *, inputs=None, mix=None, layout=False, history=None,
-           motion_trace=False, mounted=False):
+           motion_trace=False, mounted=False, report_time=False):
     spec = game.cases[key]
     ticks = spec["ticks"]
     details = details or key in game.required
@@ -118,9 +137,13 @@ def replay(game, key, work, details=False, *, inputs=None, mix=None, layout=Fals
         changes=deque(maxlen=8)
         total=0
         first=last=None
+    previous_outcome = reported_at = None
     with trace.open() as f:
         peak = {}
         for row in frames(f,timeline_cues(game,spec)):
+            if report_time and row.get("outcome") != previous_outcome:
+                previous_outcome = row.get("outcome")
+                reported_at = row["tick"] if previous_outcome else None
             if budgets:
                 physics.observe(budgets, row)
             fields = row["values"]
@@ -147,6 +170,8 @@ def replay(game, key, work, details=False, *, inputs=None, mix=None, layout=Fals
     result = dict(case=key, passed=verdict==expect and not missing, result=verdict,
                   score=int(terminal[1]) if terminal else None, missing=missing,
                   ticks=ticks, hash=states[-1], events=events(log), peaks=peak)
+    if report_time:
+        result["report_picture"] = reported_at
     if budgets:
         result["physics"] = budgets
         result["passed"] = result["passed"] and all(r["passed"] for r in budgets.values())

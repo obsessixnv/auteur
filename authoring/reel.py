@@ -95,6 +95,11 @@ def mux(work, folder, report):
     subprocess.run(["ffmpeg","-v","error","-nostdin","-i",work/"silent.mp4","-i",track,
                     "-map","0:v","-map","1:a","-c:v","copy","-c:a","aac","-b:a","192k",
                     "-movflags","+faststart",movie],check=True,capture_output=True,text=True,timeout=300)
+    verify_movie(movie, report)
+    return {f.name:dict(bytes=f.stat().st_size,sha256=digest(f)) for f in (movie,track,folder/"frames.tsv")}
+
+
+def verify_movie(movie, report):
     result = subprocess.run(["ffprobe","-v","error","-count_frames","-show_streams","-of","json",movie],
                             check=True,capture_output=True,text=True,timeout=300)
     video,audio = json.loads(result.stdout)["streams"]
@@ -106,7 +111,6 @@ def mux(work, folder, report):
     for stream in (video,audio):
         require(float(stream["start_time"])==0 and abs(float(stream["duration"])-report["seconds"])<=.001,
                 "Encoded picture and sound durations disagree")
-    return {f.name:dict(bytes=f.stat().st_size,sha256=digest(f)) for f in (movie,track,folder/"frames.tsv")}
 
 
 def render_part(game, case, start, end, size, work):
