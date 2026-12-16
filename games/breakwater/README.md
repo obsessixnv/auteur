@@ -77,6 +77,14 @@ done
 
 Each measurement is the largest observed in the batch. The last batch came within 36 cm of the height limit. These runs cover 18 seconds each. Longer swings and different starting layouts could still exceed the limits.
 
+### Carry a drive through the deadline
+
+```sh
+python3 -B games/breakwater/stress.py projects/breakwater --rough 256 --full-shift
+```
+
+With `--full-shift`, each take lasts 1,920 ticks. The first second precedes the shift, the next 30 seconds cover the entire shift and the last second checks residual motion. A missing end state fails the test. The first 64 extended drives (seeds 256–319) produced 52 clearances, seven relay trips and five timeouts. All passed the six motion checks. Maximum stretch reached 89.16 mm, with a worst individual joint error of 55.76 mm. The controller stops accepting movement after the first result. Early wins therefore spend less time under active operator control.
+
 ## Timing
 
 Run the same take in each view. The window reports its update intervals when it closes. The separate profiler measures offscreen drawing with readback.

@@ -13,6 +13,13 @@ else:
 
 
 class Breakwater(unittest.TestCase):
+    def test_long_drives_keep_the_opening(self):
+        for seed in range(256,320):
+            long=irregular(seed,full_shift=True)
+            self.assertEqual(irregular(seed),[r for r in long if int(r.split()[0])<1030])
+            self.assertTrue(1030<=int(long[-1].split()[0])<1859)
+
+
     def test_from_empty(self):
         with tempfile.TemporaryDirectory() as tmp:
             game=Path(tmp)/'storm shift'

@@ -4,7 +4,7 @@ Follow the [engine plan](../plan.md). This log records evidence and unfinished w
 
 ## Handover · 16 December
 
-- [Breakwater](../../games/breakwater/README.md#replay-an-irregular-drive) now brakes high-energy swings and uses [noncolliding scenery](../decisions/0145-scenery-collision.md). On a failing take, removing only the lamp 24 collider reduced the largest joint error from 131 mm to 17 mm. The new yard passed 30 scheduled drives, 192 development drives and 64 previously untried drives at the original limits. The seven mission replays still matched all 6,357 states. The next stress test should extend the duration and vary the starting load.
+- [Breakwater](../../games/breakwater/README.md#replay-an-irregular-drive) now brakes high-energy swings and uses [noncolliding scenery](../decisions/0145-scenery-collision.md). On a failing take, removing only the lamp 24 collider reduced the largest joint error from 131 mm to 17 mm. The new yard passed 30 scheduled drives, 192 development drives and 64 previously untried drives at the original limits. The seven mission replays still matched all 6,357 states. A further 64 [full shifts](../../games/breakwater/README.md#carry-a-drive-through-the-deadline) passed through the 30-second deadline and one more second of motion. Varying the starting load remains open.
 
 - [Window pacing](../decisions/0144-window-pacing.md) separates startup, repeated poses and skipped poses from simulation speed. Test with `./game demo --case clean --pacing --render balanced`. The first draw still has a visible delay. The game now holds the opening pose through it.
 
