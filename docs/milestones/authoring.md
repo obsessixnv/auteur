@@ -4,6 +4,8 @@ Follow the [engine plan](../plan.md). This log records evidence and unfinished w
 
 ## Handover · 16 December
 
+- [Surface proximity](../decisions/0163-proximity.md) gives the Rust host a fresh pair of surface points on the recorded pose. A pump-like departure case still reports a contact after the separation reaches 29.5 mm. The measurement agrees with the restored world and leaves all 60 reference states intact. Local release tests passed across 555 cases. An author-facing inspection command is still open.
+
 - [North Reach](../../games/northreach/README.md) puts a free walker under live controls. A two-joint pump counts three strokes from the grip height and two contacts. Three recordings charged the pump and two short presses in the fourth produced no pressure. The unpacked game and source reproduced 5,954 states. All 1,400 film pictures matched a separate simulation. The pump and walkable pier form a standalone interaction study. The truck mission remains separate.
 
 - [Paying out the line](../../games/saltline/README.md#where-the-behaviour-lives) drew only 8.43 m of the 23.94 m paid out in the failed cab run. The new guide points and 30 spans account for that slack. The maximum length error across 12,439 attached frames was 4.12 mm. All 43 braking trials and 32,244 states across eleven unpacked release cases passed. This is a geometric reconstruction over the slipway. It has no rope inertia or obstacle wrapping.

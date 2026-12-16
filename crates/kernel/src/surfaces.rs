@@ -1,6 +1,10 @@
 //! Read-only surface queries against the same colliders as the next physics step.
 //! Reuse the poses already read by the rules. Only construct Avian geometry
-//! for shapes near the segment being tested.
+//! for the requested pair or shapes near the segment being tested.
+#[path = "proximity.rs"]
+mod proximity;
+pub use proximity::Proximity;
+
 use super::collider;
 use crate::{BodyState, Kernel, Result, Shape};
 use bevy::prelude::{Quat, Vec3};

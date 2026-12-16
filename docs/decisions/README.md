@@ -167,3 +167,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0160](0160-lamp-depth.md) | Keep the local light grid independent of previous frames when seeking to a picture. |
 | [0161](0161-fitted-heading.md) | Turn all thirteen fitted colliders about the pelvis at spawn. |
 | [0162](0162-replay-diff.md) | Find the first change in player input, trace its timing and watch two runs together. |
+| [0163](0163-proximity.md) | Measure current signed separation and the two surface points from an immutable pose snapshot. |

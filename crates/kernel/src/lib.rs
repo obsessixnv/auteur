@@ -31,7 +31,7 @@ pub use motor::Motor;
 pub use scene::{
     BodyKind, Outcome, Scene, SceneBody, SceneJoint, SceneJointKind, Shape, View, is_name,
 };
-pub use sim::surfaces::{RayHit, Surfaces};
+pub use sim::surfaces::{Proximity, RayHit, Surfaces};
 pub use sim::{BodyState, Checkpoint, Kernel, StableId, TICKS_PER_SECOND};
 pub use snapshot::Snapshot;
 pub use substeps::Substeps;
