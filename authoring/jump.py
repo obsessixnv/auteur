@@ -77,6 +77,9 @@ def _context(game, spec, stream, log, start, hashes, request, history):
 
     result=dict(level=current["level"],local=current["local"],event=current["event"],
                 outcome=current.get("outcome"),controls=boxes(current),sounds=current["sounds"],decision=None)
+    if "physics" in spec:
+        from .physics import measurements
+        result["physics"]=measurements(current,spec["physics"])
     observed,index=[],None
     if at:
         before=rows[0]
@@ -203,6 +206,8 @@ def replay_picture(game, key, at, expected, *, context=True, request=None, histo
         if context:
             trace=Path(work)/"trace"
             args.extend(["--trace",trace,"--details","layout"])
+            if "physics" in spec:
+                args.extend(["--physics","peaks"])
             if at:
                 args.extend(["--requests",str(at)])
         if stage:

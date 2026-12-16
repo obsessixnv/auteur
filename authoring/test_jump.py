@@ -48,6 +48,21 @@ class Jump(unittest.TestCase):
                               for name in ("film.mp4","timeline.wav","frames.tsv")}
         write_json(self.reel/"report.json",self.report)
 
+    def test_motion_budgets_in_context(self):
+        scene=self.game.root/"scene.world"
+        scene.write_text("2.body dynamic\n2.shape box 1 1 1\n2.mass 1\n"+scene.read_text())
+        self.game.data["cases"]["smoke"]["physics"]={"speed":.1,"spin":10}
+        write_json(self.game.root/"auteur.json",self.game.data)
+        self.make_reel()
+        start=resolve(self.game,self.reel,2,context=True)["context"]
+        self.assertIsNone(start["decision"])
+        self.assertFalse(start["physics"]["speed"]["exceeded"])
+        sample=resolve(self.game,self.reel,1,context=True)["context"]
+        self.assertTrue(sample["physics"]["speed"]["exceeded"])
+        self.assertEqual(sample["physics"]["speed"]["subject"],2)
+        self.assertFalse(sample["physics"]["spin"]["exceeded"])
+        self.assertEqual(sample["decision"]["tick"],1)
+
     def test_locate_a_missing_picture_across_reordered_shots(self):
         from .jump import locate_picture
         shots=[dict(case="a",start=80,end=99,offset=0),dict(case="b",start=30,end=79,offset=20),

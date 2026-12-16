@@ -194,6 +194,8 @@ The first command checks the reel against this build and replays to the selected
 
 ### Find the rule behind a filmed action
 
+Use `./game jump ../cut --frame 120 --context` to check what the rules did on the preceding input. For cases with motion limits, `context.physics` also identifies the body or joint with the highest measurement on that picture, its value, units and limit. A picture with no samples for a metric has no reading for it. To find the worst picture over the whole recording, use `./game check`.
+
 Use the zero-based frame number shown by the reel. In the Lantern Run six-shot edit, frame 99 maps to picture 401. In the full run starting at picture zero, frame 8,625 shows the last handoff.
 
 ```sh
