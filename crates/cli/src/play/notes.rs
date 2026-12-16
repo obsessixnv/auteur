@@ -167,6 +167,7 @@ impl Notebook {
             mode: match self.mode {
                 RenderMode::Judge => "judge",
                 RenderMode::Pbr(_) => "pbr",
+                RenderMode::Balanced => "balanced",
                 RenderMode::Rays => "rays",
             },
             rehearsal: self.rehearsal.is_some(),

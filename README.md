@@ -36,7 +36,7 @@ cd projects/quay
 ./game trace --case clean --event sound:crash --body 3 --values speed,hits --limit 1
 ```
 
-The first command inside the project checks the outcome. The second finds the first crash sound and inspects the ball, body 3. In the reference run, **picture 168** shows contact with modules 132 and 136. The trace also points to the lines in `rules/main.ts` that play the cue and update the hit count.
+The first command checks the outcome, the spin of every dynamic body and the error at each cable joint. The second finds the first crash sound and inspects the ball, body 3. In the reference run, **picture 168** shows contact with modules 132 and 136. The trace also points to the lines in `rules/main.ts` that play the cue and update the hit count.
 
 [Take over the drive](authoring/AGENT.md#take-a-players-controls) 18 ticks before that sound. Hold **D** to resume, then release it and press **Space** to try a different braking point. **C** switches cameras.
 
@@ -82,7 +82,7 @@ The goal is to let a small team build and ship an ambitious PC game with its own
 
 | Area | Next test |
 | --- | --- |
-| Physics and performance | Stabilize jointed loads across different solver settings. Breakwater passed all 30 drives at 18 substeps. At 12, [a recorded loss became a win](docs/decisions/0142-axial-links.md). Its [1080p offscreen draw time](games/breakwater/README.md#timing) reached 18.56 ms at the 95th percentile on an RTX 3060, above the 16.67 ms budget for 60 Hz. |
+| Physics and performance | Stabilize jointed loads across different solver settings. Breakwater passed all 30 drives at 18 substeps. At 12, [a recorded loss became a win](docs/decisions/0142-axial-links.md). The [balanced 1080p preset](games/breakwater/README.md#timing) met the 16.67 ms offscreen budget at the 95th percentile in two local trials. First-frame loading and performance on other GPUs remain open. |
 | Game production | Build a ten-minute original co-op sequence with an acted opening, shared physical interaction, recovery, a second location and consequences that survive a save. |
 | Animation and tools | Fit full-body performances to a rig, edit keyframes by hand and check foot contacts against sound. Give people and agents shared scene, asset and animation tools with undo. |
 | Engine changes | Try a replacement solver or renderer in isolation. Compare behavior, frame time and save compatibility across games, with the old executable available for rollback. |

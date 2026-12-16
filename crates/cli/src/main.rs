@@ -21,10 +21,10 @@ const USAGE: &str = "\
 usage:
   eng build <game.world> --out <new-folder> [--rules <dir>] [--linux <eng>] [--windows <eng.exe>]
       [--levels <file>] [--target both|native] [--keys <file>] [--timeline <file>] [--dialogue <file>] [--strings <file>]
-      [--view ID] [--size WxH] [--render judge|pbr|rays]
+      [--view ID] [--size WxH] [--render judge|pbr|balanced|rays]
   eng run <scene> --ticks N [--inputs <log>] --hashes <out>
       [--levels <file> --rules <dir> [--requests <picture>]
-       [--pictures <list> --out <new-dir> [--size WxH] [--render judge|pbr|rays]]]
+       [--pictures <list> --out <new-dir> [--size WxH] [--render judge|pbr|balanced|rays]]]
   eng snapshot <scene> --at-tick T [--inputs <log>] --out <file>
   eng fork <scene> --at-tick T [--inputs <log>] --out <file>
   eng resume <snapshot> --ticks N [--inputs <log>] --hashes <out>
@@ -35,7 +35,7 @@ usage:
   eng geometry <game.world> --out <new-file>
   eng bench <scene> --ticks N
   eng profile <scene> --ticks N [--frames N] [--inputs <log>] [--rules <dir>]
-  eng play <world> [--rules <dir>] [--keys <file>] [--record <log> [--hashes <new-file>]] [--inputs <log>] [--for N]
+  eng play <world> [--rules <dir>] [--keys <file>] [--record <log> [--hashes <new-file>]] [--inputs <log>] [--for N] [--pacing summary]
       [--levels <file> --inputs <log> --from N --takeover all|1..4 [--wait-for 1:action,2:action] [--live-ticks N]]
   eng player <world> --levels <file> --rules <dir> [--keys <file>] [--inputs <log> --handoff N [--takeover 1..4]] --size WxH --render pbr --out <empty-dir> --ticks N
       [--audio on|off] [--pause exit]
@@ -61,10 +61,11 @@ world as the file gives it, tick_00000N.png the world after N ticks. If ffmpeg
 is on the machine it also writes film.mp4. Pictures are 640x360 unless --size
 says otherwise. It prints the paths, and the cost per picture to standard error.
 
-Use --render judge, --render pbr or --render rays with film, highlight, profile, review,
+Use --render judge, pbr, balanced or rays with film, highlight, profile, review,
 play, host, join, live and mcp.
 Judge is the original fixed light and the default. PBR adds sky reflections,
-ambient occlusion, fog, bloom, tone mapping and edge smoothing. Rays uses
+ambient occlusion, fog, bloom, tone mapping and edge smoothing. Balanced
+reduces PBR shadow resolution and screen-space sample counts. Rays uses
 hardware ray queries for sky occlusion and one diffuse bounce. Different
 views of a local game may choose different settings. Both films check each
 picture for stability before saving it.
@@ -143,6 +144,7 @@ the world again with --inputs <log> and it is the same world, tick for tick.
 With --record, --hashes writes every state from tick zero through the final
 tick, including the replayed prefix after a seek or resume. Use new paths
 for --record, --hashes and any --trace when recording hashes.
+Use --pacing summary to report the last 3600 active window update intervals.
 --inputs plays a log together with the keys. --for N ends after N ticks.
 With --takeover, --live-ticks L gives you the first L ticks after --from.
 All players then follow the recording at the current tick. This requires
@@ -284,8 +286,11 @@ impl Args {
         match value {
             None | Some("judge") => Ok(render::RenderMode::Judge),
             Some("pbr") => Ok(render::RenderMode::Pbr(Default::default())),
+            Some("balanced") => Ok(render::RenderMode::Balanced),
             Some("rays") => Ok(render::RenderMode::Rays),
-            Some(v) => Err(format!("--render expects judge or pbr or rays, found '{v}'").into()),
+            Some(v) => {
+                Err(format!("--render expects judge, pbr, balanced or rays, found '{v}'").into())
+            }
         }
     }
 

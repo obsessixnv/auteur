@@ -13,6 +13,7 @@ mod clock;
 mod controller;
 mod evidence;
 mod notes;
+mod pacing;
 mod together;
 
 pub(crate) use campaign::handoff;
@@ -219,21 +220,37 @@ fn check_display() -> Result<()> {
 /// Only the window reads the clock. Drop excess wall time, never a tick.
 #[derive(Default)]
 struct Pace {
+    opening: bool,
     start: Option<Instant>,
     origin: u64,
     dropped: u64,
 }
 
 impl Pace {
+    // The local game supplies the opening pose before Bevy has submitted
+    // the first frame. Shader setup can take hundreds of milliseconds.
+    // Start the clock on the next callback. Network play already waits
+    // for the window's initial preview before starting the host.
+    fn local() -> Self {
+        Self {
+            opening: true,
+            ..Self::default()
+        }
+    }
+
     // Resume with a new wall-clock origin. A minute spent typing contributes
     // zero ticks, even on the first frame back or after a slow save.
     fn hold(&mut self, done: u64) {
+        self.opening = false;
         self.start = None;
         self.origin = done;
         self.dropped = 0;
     }
 
     fn due(&mut self, done: u64, limit: Option<u64>) -> u64 {
+        if std::mem::take(&mut self.opening) {
+            return 0;
+        }
         let start = *self.start.get_or_insert_with(Instant::now);
         let due = (start.elapsed().as_secs_f64() * kernel::TICKS_PER_SECOND as f64) as u64;
         let behind = due.saturating_sub(done - self.origin + self.dropped);
@@ -303,6 +320,7 @@ pub fn play(args: &Args) -> Result<()> {
         "render",
         "dialogue",
         "strings",
+        "pacing",
         "rehearse-notes",
         "note-frames",
     ])?;
@@ -343,7 +361,9 @@ pub fn play(args: &Args) -> Result<()> {
             &mut first,
         )?;
     }
-    let mut pace = Pace::default();
+    let report = pacing::Pacing::new(args)?;
+    let intervals = report.clone();
+    let mut pace = Pace::local();
 
     let window = name.clone();
     let game = move |window_input: &mut render::WindowInput| -> Result<Option<render::Shown>> {
@@ -405,6 +425,7 @@ pub fn play(args: &Args) -> Result<()> {
             frozen,
         )?;
         frame.pcm = pcm;
+        intervals.frame(show.session.kernel.tick(), frozen);
         Ok(Some(frame))
     };
     let run = mode.play(size, &name, Box::new(game), audio);
@@ -416,6 +437,7 @@ pub fn play(args: &Args) -> Result<()> {
         hashes.record(path, &format!("{head}{}", played.record))?;
     }
     run?;
+    report.report();
     hashes.write(args, played.tick, played.hash)?;
     if let Some(o) = &played.outcome {
         println!("outcome {} {}", o.result, o.score);
@@ -428,6 +450,19 @@ pub fn play(args: &Args) -> Result<()> {
 mod tests {
     use super::*;
     use kernel::InputLog;
+
+    #[test]
+    fn opening_the_local_window_spends_no_ticks() {
+        let mut pace = Pace::local();
+        assert_eq!(pace.due(0, Some(300)), 0);
+        assert!(pace.start.is_none());
+        assert_eq!(pace.due(0, Some(300)), 0);
+        assert!(pace.start.is_some());
+        assert_eq!(pace.dropped, 0);
+        let mut connected = Pace::default();
+        assert_eq!(connected.due(0, Some(300)), 0);
+        assert!(connected.start.is_some());
+    }
 
     fn held(keys: &[&str]) -> Vec<String> {
         keys.iter().map(|k| k.to_string()).collect()

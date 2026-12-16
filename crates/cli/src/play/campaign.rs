@@ -101,6 +101,7 @@ pub(super) fn play(args: &Args) -> Result<()> {
         "from",
         "audio",
         "render",
+        "pacing",
         "rehearse-notes",
         "note-frames",
     ])?;
@@ -158,7 +159,9 @@ pub(super) fn play(args: &Args) -> Result<()> {
             &mut first,
         )?;
     }
-    let mut pace = Pace::default();
+    let report = pacing::Pacing::new(args)?;
+    let intervals = report.clone();
+    let mut pace = Pace::local();
     let name = file.display().to_string();
     let window = name.clone();
     let played = Rc::new(RefCell::new((game, hashes)));
@@ -254,6 +257,7 @@ pub(super) fn play(args: &Args) -> Result<()> {
             frame.subtitle = Some(hint);
         }
         frame.pcm = pcm;
+        intervals.frame(game.now, frozen || starting);
         Ok(Some(frame))
     };
     let run = mode.play(size, &name, Box::new(play), audio);
@@ -263,6 +267,7 @@ pub(super) fn play(args: &Args) -> Result<()> {
         hashes.record(path, &format!("{head}{}", game.record))?;
     }
     run?;
+    report.report();
     hashes.write(args, game.now, game.hash)?;
     println!("{}", game.status());
     Ok(())

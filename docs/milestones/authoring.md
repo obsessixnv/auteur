@@ -4,6 +4,8 @@ Follow the [engine plan](../plan.md). This log records evidence and unfinished w
 
 ## Handover · 16 December
 
+- [Window pacing](../decisions/0144-window-pacing.md) separates startup, repeated poses and skipped poses from simulation speed. Test with `./game demo --case clean --pacing --render balanced`. The first draw still has a visible delay. The game now holds the opening pose through it.
+
 - [Axial capsule links](../decisions/0142-axial-links.md) passed 30 perturbed drives at twelve substeps on a copy. The relay loss changed at twelve. The new builder uses eighteen axial substeps, preserves all seven mission outcomes and passes 30 perturbed drives. The [per-case checks](../decisions/0143-motion-limits.md) report speed, spin and local anchor errors separately from the game score. A relocated Linux package matched all 6,357 states. The regression fixture runs without game assets or a renderer.
 
 ## Handover · 15 December

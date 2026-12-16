@@ -127,6 +127,7 @@ pub(super) fn launch(manifest: &[u8], raw: &[String]) -> Result<()> {
     } else {
         vec![
             "inputs", "for", "record", "hashes", "audio", "pad", "trace", "from", "size", "render",
+            "pacing",
         ]
     };
     if !film && !check && request.opt("hashes").is_some() {

@@ -31,6 +31,12 @@ Add a `physics` object to a case in auteur.json. Choose the limits that matter f
 
 Run `./game check --case clean` or `./game batch`. Measurements include the starting picture and each recorded picture. Values equal to the limit pass. A requested measurement with no samples fails. Each report gives the sample count, the peak and the first failure if there is one. Use the level, picture tick and stable subject ID to inspect a failure with `./game moment --case clean --at 330`. For an anchor error look up the joint ID in that level’s world and inspect its two bodies. No movie or model call is needed. Earlier engines without physics tracing cannot verify these cases.
 
+## Measure the window
+
+Use `./game demo --case clean --render balanced --size 1920x1080 --pacing` to replay a take and print update intervals on exit. Use `./game play --fresh --pacing` for a live run. Full `pbr` is the default. `balanced` reduces shadow resolution and the number of ambient occlusion and reflection samples. `judge` gives a simple inspection view.
+
+The summary covers the most recent 3,600 active intervals. `total` includes earlier intervals. Pauses for notes and time waiting for a start chord break the series. `at_tick` is the global tick at the end of the worst interval. `repeated` counts consecutive updates showing the same tick. `skipped_poses` counts intermediate simulation poses when one update had to advance several ticks. Both can occur during a successful replay. The 16.67 ms budget comes from the 60 Hz simulation. These are intervals between submissions to the window, including time spent waiting for the next update. They cannot measure when pixels reach the monitor.
+
 ## Find code and content
 
 Use `./game find grab` to discover exact keys. Follow a key with `./game dependencies action:grab`. Inspect the file and line, then follow a function or sound name. Increase `--depth` to 2 or 3 for nearby links. Check `truncated` and use a narrower key if needed. Numeric IDs can recur in other levels. A rule refers to `body:4`, while `body:freight:4` identifies the freight instance.

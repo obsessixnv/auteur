@@ -50,7 +50,28 @@ The [axial solver](../../docs/decisions/0142-axial-links.md) keeps the 18-subste
 
 ## Timing
 
-The film and timing table below are from the original yard with standard joint inertia. Newly generated projects use axial links and replay a different trajectory.
+Run the same take in each view. The window reports its update intervals when it closes. The separate profiler measures offscreen drawing with readback.
+
+```sh
+./auteur demo projects/breakwater --case clean --size 1920x1080 --render balanced --audio off --pacing
+python3 -B games/breakwater/measure.py projects/breakwater 1920x1080 --render balanced
+```
+
+With axial links, the clean recording produced single-level hash `32f146d07b162602` in all three profiles. Each sampled 240 frames at 1920 × 1080 on an RTX 3060 using Vulkan. Median simulation throughput ranged from 148 to 151 ticks/s. All times below are milliseconds.
+
+| Profile in run order | Mean draw | 95th percentile |
+| --- | ---: | ---: |
+| Balanced | 13.79 | 16.27 |
+| Full PBR | 15.03 | 16.79 |
+| Balanced | 14.55 | 16.49 |
+
+The [balanced preset](../../docs/decisions/0144-window-pacing.md) reduced the shadow resolution and sample counts. Across four matched frames at ticks 30, 125, 225 and 370 the largest mean absolute pixel difference was 0.28% of the channel range. A still cannot show shimmer during motion.
+
+A separate run in headless Gamescope at 120 Hz with audio off measured window update intervals of 14.94 ms at the 95th percentile for balanced and 14.80 ms for full PBR. During startup the worst intervals were 638 and 606 ms respectively, both at tick zero. Both windows won at tick 741 and ended with campaign hash `1c3bbdebdf4e7ead`. The two profiles do not establish a sustained frame rate on a player’s display.
+
+### Original release
+
+The film and the table below are from the original yard with standard joint inertia. Newly generated projects replay a different trajectory.
 
 | RTX 3060, Vulkan | Mean draw | 95th percentile |
 | --- | ---: | ---: |

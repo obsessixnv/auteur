@@ -20,6 +20,8 @@ pub enum RenderMode {
     Judge,
     /// Linear HDR shading with sky reflections, contact shadows and lens effects.
     Pbr(PbrSettings),
+    /// PBR with smaller shadow maps and fewer samples per screen-space effect.
+    Balanced,
     /// Hardware ray queries for sky visibility and indirect diffuse light.
     Rays,
 }
@@ -52,6 +54,9 @@ impl Default for PbrSettings {
 impl RenderMode {
     pub(crate) fn install(self, app: &mut App) {
         app.insert_resource(self);
+        if self == Self::Balanced {
+            app.insert_resource(bevy::light::DirectionalLightShadowMap { size: 1024 });
+        }
         if self != Self::Judge {
             app.add_plugins(lens::LensPlugin);
         }
@@ -64,6 +69,7 @@ impl RenderMode {
 pub(super) fn pbr(world: &World) -> Option<PbrSettings> {
     match world.get_resource::<RenderMode>()? {
         RenderMode::Pbr(settings) => Some(*settings),
+        RenderMode::Balanced => Some(PbrSettings::default()),
         RenderMode::Judge => None,
         RenderMode::Rays => Some(PbrSettings {
             occlusion: false,
@@ -99,6 +105,7 @@ pub(super) fn camera(world: &mut World, camera: Entity) {
     // With no TemporalJitter on this view, SSAO uses a fixed spatial
     // sequence. No previous frame or simulation clock supplies samples.
     let environment = settings.sky_light.then(|| ibl::environment(world));
+    let balanced = world.get_resource::<RenderMode>() == Some(&RenderMode::Balanced);
     let traced = world.get_resource::<RenderMode>() == Some(&RenderMode::Rays);
     let mut view = world.entity_mut(camera);
     if traced {
@@ -119,7 +126,11 @@ pub(super) fn camera(world: &mut World, camera: Entity) {
         view.insert(environment);
     }
     if settings.occlusion {
-        view.insert(ScreenSpaceAmbientOcclusion::default());
+        let mut occlusion = ScreenSpaceAmbientOcclusion::default();
+        if balanced {
+            occlusion.quality_level = bevy::pbr::ScreenSpaceAmbientOcclusionQualityLevel::Low;
+        }
+        view.insert(occlusion);
     }
     if settings.fog {
         view.insert(haze(None));
@@ -260,12 +271,17 @@ impl Rig {
         if self.reflections != reflective {
             use bevy::pbr::ScreenSpaceReflections;
             if reflective {
-                world.entity_mut(camera).insert(ScreenSpaceReflections {
+                let mut reflections = ScreenSpaceReflections {
                     edge_fadeout: 0.01..0.09,
                     min_perceptual_roughness: 0.0..0.06,
                     max_perceptual_roughness: 0.26..0.36,
                     ..default()
-                });
+                };
+                if world.get_resource::<RenderMode>() == Some(&RenderMode::Balanced) {
+                    reflections.linear_steps = 4;
+                    reflections.bisection_steps = 2;
+                }
+                world.entity_mut(camera).insert(reflections);
             } else {
                 use bevy::core_pipeline::prepass::DeferredPrepass;
                 world

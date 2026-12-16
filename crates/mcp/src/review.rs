@@ -251,6 +251,7 @@ pub fn page(o: &Options, old: &World, new: &World) -> Result<Page> {
     match o.mode {
         render::RenderMode::Judge => (),
         render::RenderMode::Pbr(_) => seen_from.push_str(", PBR lighting"),
+        render::RenderMode::Balanced => seen_from.push_str(", balanced PBR lighting"),
         render::RenderMode::Rays => seen_from.push_str(", ray-traced indirect lighting"),
     }
     let facts = json!({

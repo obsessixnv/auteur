@@ -34,12 +34,18 @@ world.particles soft
 
 #[test]
 fn the_same_reflection_after_a_cut_in_both_directions() {
+    for mode in [RenderMode::Pbr(Default::default()), RenderMode::Balanced] {
+        verify(mode);
+    }
+}
+
+fn verify(mode: RenderMode) {
     let Some(mut renderer) = Renderer::with_mode(
         Size {
             width: 400,
             height: 225,
         },
-        RenderMode::Pbr(Default::default()),
+        mode,
     )
     .unwrap() else {
         println!("SKIPPED: no graphics adapter for the lighting check");

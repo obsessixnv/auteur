@@ -43,8 +43,8 @@ fn validate(text: &str, mode: &str) -> Result<()> {
         )
         .into());
     }
-    if !matches!(mode, "judge" | "pbr" | "rays") {
-        return Err("a note needs judge, pbr or rays lighting".into());
+    if !matches!(mode, "judge" | "pbr" | "balanced" | "rays") {
+        return Err("a note needs judge, pbr, balanced or rays lighting".into());
     }
     Ok(())
 }
