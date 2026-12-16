@@ -19,6 +19,18 @@ python3 -B games/saltline/make.py projects/causeway
 
 The builder starts from the empty template. You can edit the resulting `scene.world`, `rules/main.ts`, `play.keys`, models and takes directly. Changes to the generators in this directory apply to the **next** build. Use another project name to keep your edits.
 
+## Drive from the cab
+
+![Recovery 07 approaching the summit from the driver's seat](../../docs/showcase/saltline-cab.png)
+
+Press **V** once you're moving. The left needle reads engine revs and the right one reads cable tension in kilonewtons. **C** switches to an exterior view. **H** hides the on-screen instruments. The dials in the cab keep working.
+
+The [camera](interior.ts) follows the driver's position and velocity, including the motion of the body as it pitches. The [steering wheel, gauges and indicator lamps](cockpit.py) attach to the same chassis. To inspect the tension needle after the driver attaches, run
+
+```sh
+./auteur moment projects/causeway --case cab --at 1210 --query 34
+```
+
 ## Follow the line
 
 Try asking an agent to make the cable hang lower when you pay out. Watch what happens at the top of the ramp. The cable can clear both ends and still pass through the concrete in the middle.
@@ -43,6 +55,7 @@ The first command exercises your editable copy. The second rebuilds the project 
 | Recording | What to look for |
 | --- | --- |
 | `rescue` | One driver crosses the gap and secures the ambulance. |
+| `cab` | The same drive switches cameras seven times. Neither vehicle should change its path. |
 | `crew` | The second input stream operates the winch. |
 | `ease` | The operator pays out slack and recovers the load. |
 | `snap` | A hard reverse under load breaks the line. |
@@ -79,10 +92,10 @@ Open `brakes/index.html` and use the arrow keys. Each pair shows the result of b
 To make the full 38.5-second film from the recorded controls, install FFmpeg and run
 
 ```sh
-./auteur reel projects/causeway games/saltline/rescue.json causeway-film --controls --size 1920x1080
+./auteur reel projects/causeway games/saltline/cab.json causeway-film --controls --size 1920x1080
 ```
 
-The film folder includes the video, stereo mix and a frame-by-frame list of simulation hashes. [The copy in this repository](../../docs/showcase/saltline.mp4) shows the original continuous drive at `3513639`, before the braking and camera changes.
+The film folder includes the video, stereo mix and a frame-by-frame list of simulation hashes. Use [rescue.json](rescue.json) for the exterior drive. [The original film](../../docs/showcase/saltline.mp4) shows revision `3513639`, before the braking, camera and spray changes.
 
 ## Where the behaviour lives
 

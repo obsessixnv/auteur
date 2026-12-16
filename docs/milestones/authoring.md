@@ -4,6 +4,8 @@ Follow the [engine plan](../plan.md). This log records evidence and unfinished w
 
 ## Handover · 16 December
 
+- [Saltline cab](../../games/saltline/README.md#drive-from-the-cab) adds a ninth recording. Seven camera changes left both vehicles, contacts, cue timing and outcome unchanged. [The test](../../games/saltline/test_game.py) verifies six instrument transforms on each of 884 cab pictures. Head position differed by up to 4.07 mm from the target on this drive, within the 10 mm budget.
+
 - [Directional spray](../decisions/0158-spray.md) keeps the common eight launches per tick. The previous eight Saltline recordings matched every hash on the new engine. With spray enabled, all 21,448 observations agreed on bodies, contacts, controls, sounds and outcomes. Only hashes with active effects changed. The new script revision can reject older saves. Keep their player.
 
 - [Reaction time](../decisions/0157-reaction-time.md) can be tested from the CLI or project MCP. In Saltline, braking on ten of sixteen sampled delays reached the hook range. Four also won when the original controls resumed. Optional native previews include a same-picture comparison with holding the previous inputs.

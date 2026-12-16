@@ -8,7 +8,7 @@
 
 [![Saltline. A recovery truck climbs a flooded causeway at dawn](docs/showcase/saltline.png)](docs/showcase/saltline.mp4)
 
-**[Saltline](games/saltline/README.md)** · [Watch the rescue](docs/showcase/saltline.mp4) · [Play or edit](games/saltline/README.md#play-or-edit)
+**[Saltline](games/saltline/README.md)** · [Watch the rescue](docs/showcase/saltline.mp4) · [Drive from the cab](games/saltline/README.md#drive-from-the-cab) · [Play or edit](games/saltline/README.md#play-or-edit)
 
 Drive across a broken causeway and winch an ambulance out of the tide. One person can drive while another handles the line. The agent can replay the same pull, inspect the load and [check that the cable clears the concrete](games/saltline/README.md#follow-the-line) even when you let it go slack.
 

@@ -8,6 +8,8 @@ The project builds the [vehicles](vehicle.py), [road](causeway.py), [boatyard](b
 
 [The dashboard](dash.png) is a packed sheet of text and instrument artwork. The project copies it directly. To redraw it, run `python3 -B games/saltline/dash.py` with `rsvg-convert`, Nimbus Sans, Nimbus Sans Narrow and Noto Sans Mono available. The project distributes rasterized labels, with no bundled fonts.
 
+[Cabin geometry and print](cockpit.py) use the same local mesh and texture builder as the truck. The windscreen beads are fixed geometry. The moving spray outside the windows comes from [contact and wave rules](chassis.ts) and the [engine's particle layer](../../docs/decisions/0158-spray.md).
+
 ## Distant weather
 
 The built-in image generation tool produced [dawn.png](dawn.png) on 16 December 2026. This is the original 2,172 × 724 PNG for the distant horizon. The prompt was

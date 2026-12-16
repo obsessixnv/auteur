@@ -31,7 +31,7 @@ function shot(w:World,car:Body,van:Body,playing:boolean,active:boolean,brake:boo
     view.look(eye,along(aim,rightOf(sight),-1.11))
     return
   }
-  const override=w.player(1).pressed("camera") ? 1-w.value("view") : w.value("view")
+  const override=chooseCamera(w,active)
   w.set("view",override)
   const prev={x:w.value("camx"),y:0,z:w.value("camz")}
   const axis=norm(prev)<.5 ? forward : levelAxis(mix(prev,forward,.125))
@@ -46,6 +46,11 @@ function shot(w:World,car:Body,van:Body,playing:boolean,active:boolean,brake:boo
   const old=w.value("focus")
   const focus=old+bound((frame ? 1 : 0)-old,1/41)
   w.set("focus",focus)
+  // Keep the outside camera tracking while the driver looks through the glass.
+  if(override===2) {
+    driverEye(w,car)
+    return
+  }
   const action=ramp(focus,0,1)
   const airborne=ramp(-at.z,44,74)*(1-ramp(-at.z,88,107))
   const shift=override>0 ? ramp(span,27,34) : 0

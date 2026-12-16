@@ -1,6 +1,7 @@
 """Build from an empty project and check the recorded driving and winching."""
 import csv
 import json
+import math
 from pathlib import Path
 import subprocess
 import sys
@@ -28,7 +29,7 @@ class Saltline(unittest.TestCase):
             check=json.loads(checked.stdout)
             self.assertTrue(check["passed"])
             results={r["case"]:r for r in check["reports"]}
-            expected=dict(rescue=1,crew=1,ease=1,snap=3,wash=2,reset=2,idle=0,timeout=4)
+            expected=dict(rescue=1,cab=1,crew=1,ease=1,snap=3,wash=2,reset=2,idle=0,timeout=4)
             self.assertEqual(set(results),set(expected))
             for name,end in expected.items():
                 case=results[name]
@@ -54,8 +55,61 @@ class Saltline(unittest.TestCase):
             self.assertGreater(results["wash"]["peaks"]["truck_wet"],.95)
             self.assertEqual(results["reset"]["score"],results["rescue"]["score"])
             self.assertEqual(results["reset"]["events"][0],"exit coast retry coast tick 750 local 0")
+            self.assertEqual(results["cab"]["score"],results["rescue"]["score"])
+            self.check_cab(Project(folder),Path(work))
             self.check_line(folder,Path(work))
             self.check_drivers(Project(folder),Path(work))
+
+    def check_cab(self,game,work):
+        def replay(name):
+            trace=work/f"{name}.tsv"
+            game.run("run",["--inputs",game.root/f"takes/{name}.log",
+                            "--ticks",str(game.cases[name]["ticks"]),"--trace",trace,
+                            "--details","mounted","--hashes",work/f"{name}.states"],
+                     capture_output=True,timeout=90)
+            with trace.open() as stream:
+                yield from csv.DictReader(stream,delimiter="\t")
+
+        def poses(raw):
+            p=raw.split()
+            return {int(p[i]):list(map(float,p[i+1:i+8])) for i in range(0,len(p),8)}
+
+        def local(q,p):
+            # Rotate a world-space direction back into the truck's frame.
+            x,y,z,w=q
+            a,b,c=p
+            i,j,k=2*(z*b-y*c),2*(x*c-z*a),2*(y*a-x*b)
+            return (a+w*i+z*j-y*k,b+w*j+x*k-z*i,c+w*k+y*i-x*j)
+
+        changes=[]
+        view=cab_ticks=0
+        for ref,row in zip(replay("rescue"),replay("cab"),strict=True):
+            tick=int(row["tick"])
+            for key in ("tick","bodies","contacts","sounds","outcome","panels"):
+                self.assertEqual(row[key],ref[key],(tick,key))
+            values=dict(s.split("=") for s in row["values"].split())
+            mode=int(values["view"])
+            if view!=mode:
+                changes.append((tick,mode))
+                view=mode
+            parts=poses(row["mounts"])
+            self.assertEqual({k for k in parts if k>=31},set(range(31,38)) if mode else set(),tick)
+            if mode!=2:
+                continue
+            cab_ticks+=1
+            body=poses(row["bodies"])[2]
+            eye=map(float,row["view"].split()[1:4])
+            head=local(body[3:],[a-b for a,b in zip(eye,body[:3],strict=True)])
+            self.assertLess(math.dist(head,(-.43,.926,-.104)),.01,tick)
+            for i,key in enumerate(("angle","revs","line_bar","reverse","truck_parked","hooked")):
+                x,y,z,w=parts[32+i][3:]
+                axis=local(body[3:],(1-2*(y*y+z*z),2*(x*y+w*z),2*(x*z-w*y)))
+                angle=3*float(values[key])
+                sine=-math.sin(angle)
+                target=(math.cos(angle),sine,0) if i<3 else (math.cos(angle),0,sine)
+                self.assertLess(math.dist(axis,target),1e-5,(tick,key))
+        self.assertEqual(changes,[(304,2),(551,0),(773,2),(1231,1),(1468,0),(1669,2),(1848,0)])
+        self.assertEqual(cab_ticks,884)
 
     def check_drivers(self,game,work):
         take=HERE/"drives/first.log"

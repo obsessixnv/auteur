@@ -11,6 +11,7 @@ ROOT = HERE.parents[1]
 sys.path[:0] = [str(ROOT/"scenes"), str(HERE)]
 from workshop import Part, art, paints
 import vehicle
+import cockpit
 import sea
 import causeway
 import dash
@@ -75,6 +76,18 @@ def vehicles(lines):
                   f"{part}.section "+vec((i/10,(i+1)/10)),f"{part}.sag slack",f"{part}.show hooked"]
 
 
+def cab_drive(path):
+    """Keep the original driver inputs and work the two camera buttons."""
+    header,*source=(path/"takes/rescue.log").read_text().splitlines()
+    events={int(t):keys for t,keys in (line.split(" ",1) for line in source)}
+    for tick,key in ((303,"cab"), (550,"cab"), (772,"cab"), (1230,"camera"),
+                     (1467,"camera"), (1668,"cab"), (1847,"cab")):
+        for t,change in ((tick,"+"),(tick+1,"-")):
+            events[t]=events.get(t,"1")+" "+change+key
+    lines=[header]+[f"{t} {keys}" for t,keys in sorted(events.items())]
+    (path/"takes/cab.log").write_text("\n".join(lines)+"\n")
+
+
 def build(path):
     subprocess.run([ROOT/"auteur","new",path,"--template","empty"],check=True)
     (path/"play.keys").write_text("""enter start
@@ -86,6 +99,7 @@ space brake
 e reel
 q pay
 c camera
+v cab
 h hud
 r reset
 up gas
@@ -136,9 +150,10 @@ pad_right right
     boatyard.build(lines,body)
     dash.build(path,lines)
     score.build(path,lines)
+    cockpit.build(lines)
     (path/"scene.world").write_text("\n".join(lines)+"\nworld.complete\n")
     rules = [f"function setup() {{return {json.dumps(RIG)}}}"]
-    rules.extend((HERE/(name+".ts")).read_text() for name in ("chassis","camera","display","recovery","radio"))
+    rules.extend((HERE/(name+".ts")).read_text() for name in ("chassis","camera","display","recovery","radio","interior"))
     (path/"rules/main.ts").write_text("\n".join(rules))
     manifest=json.loads((path/"auteur.json").read_text())
     manifest["title"]="Saltline"
@@ -150,6 +165,8 @@ pad_right right
         manifest["cases"][take.stem]=dict(inputs="takes/"+take.name,ticks=int(ticks),expect=result,
                                            measure=METRICS,physics={"speed":36,"spin":10})
     manifest["cases"]["reset"]["require"]=["exit coast retry coast"]
+    cab_drive(path)
+    manifest["cases"]["cab"]=dict(manifest["cases"]["rescue"],inputs="takes/cab.log")
     if (HERE/"PLAY.md").is_file():
         shutil.copy(HERE/"PLAY.md",path)
     (path/"auteur.json").write_text(json.dumps(manifest,indent=2)+"\n")

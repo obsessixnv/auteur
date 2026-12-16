@@ -58,7 +58,7 @@ def intro():
             text(330,772,26,"SPACE",PAPER,2)+text(468,772,26,"Brake",ASH)+
             text(2,821,26,"E  /  Q",PAPER,2)+text(151,821,26,"Winch",ASH)+
             text(330,821,26,"I  /  K",PAPER,2)+text(468,821,26,"Crew winch",ASH)+
-            text(2,889,22,"C  Camera       R  Retry       H  HUD",ASH,0,MONO))
+            text(2,889,22,"C  Camera    V  Cab    R  Retry    H  HUD",ASH,0,MONO))
 
 
 # World value 'prompt' selects one row. The key is part of the prompt.
