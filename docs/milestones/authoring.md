@@ -4,6 +4,8 @@ Follow the [engine plan](../plan.md). This log records evidence and unfinished w
 
 ## Handover · 16 December
 
+- [Watch 07](../../scenes/look/rescue/README.md) dresses two existing physical performances with a rescue suit and equipment. All 1,717 control poses kept their state hashes. The [12-second motion study](../showcase/watch-07.mp4) matched all 720 states on an independent run. The truck is parked for this shot. The worker's equipment is visual, the fingers are fixed and the underarm fabric stretches during a wave.
+
 - [Spawn heading](../decisions/0161-fitted-heading.md) rotates a fitted character through a single pelvis setting. Four resized rigs round-tripped with matching physical states over 30 ticks each. All eight Porter import and reload tests passed.
 
 - [Window pacing](../../authoring/AGENT.md#measure-the-window) retains whole-run play counts in constant space. During a loaded 5,000-tick recovery the last 3,600 intervals showed no misses. The full run logged eight over budget and two skipped poses between ticks 2,898 and 2,901. All 5,001 simulation states still matched. This measures submissions on the development machine. It cannot establish display timing.
