@@ -123,13 +123,14 @@ fn draw(
     };
     let bodies = game.kernel.bodies();
     let scene = game.kernel.structure();
-    renderer.frame(
+    let warmup = renderer.frame(
         scene,
         &bodies,
         scene.views.first().unwrap_or(&fallback),
         &world.labels,
         render::Looks::from(&world).at_tick(game.kernel.tick()),
     )?;
+    renderer.recycle(warmup);
     let mut sample = Vec::new();
     for t in 0..ticks {
         let input = game.inputs.at(t);
@@ -141,13 +142,14 @@ fn draw(
         let start = Instant::now();
         let bodies = game.kernel.bodies();
         let scene = game.kernel.structure();
-        renderer.single_frame(
+        let picture = renderer.single_frame(
             scene,
             &bodies,
             scene.views.first().unwrap_or(&fallback),
             &world.labels,
             render::Looks::from(&world).at_tick(game.kernel.tick()),
         )?;
+        renderer.recycle(picture);
         sample.push(start.elapsed());
     }
     same(&mut game, hash)?;

@@ -704,7 +704,10 @@ impl Stage {
             };
             if let Some(&(entity, drawn)) = self.drawn.get(&body.id) {
                 if drawn == desired {
-                    *world.get_mut::<Transform>(entity).unwrap() = transform;
+                    world
+                        .get_mut::<Transform>(entity)
+                        .unwrap()
+                        .set_if_neq(transform);
                     continue;
                 }
                 self.detail.remove(body.id);
@@ -750,7 +753,10 @@ impl Stage {
             };
             if let Some((entity, old, size)) = self.written.get(&label.id) {
                 if *old == text && *size == label.size {
-                    *world.get_mut::<Transform>(*entity).unwrap() = transform;
+                    world
+                        .get_mut::<Transform>(*entity)
+                        .unwrap()
+                        .set_if_neq(transform);
                     continue;
                 }
                 world.despawn(*entity);
