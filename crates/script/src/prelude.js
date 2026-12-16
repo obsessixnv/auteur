@@ -24,6 +24,8 @@
 (() => {
   const enter = globalThis.__enter;
   delete globalThis.__enter;
+  const cast = globalThis.__raycast;
+  delete globalThis.__raycast;
   const STRIDE = 19;
   const rules = new Map();
   let order = null;
@@ -247,6 +249,22 @@
     body(id) {
       const at = find(id);
       return at < 0 ? undefined : new Body(at);
+    },
+    raycast(from, to, ignore = NONE) {
+      const segment = [from.x, from.y, from.z, to.x, to.y, to.z];
+      finite("raycast endpoints", ...segment);
+      if (!Array.isArray(ignore)) throw new TypeError("raycast: ignore must be a list of body IDs");
+      for (const id of ignore) {
+        if (!isId(id)) throw new TypeError("raycast: ignore must contain stable body IDs");
+      }
+      const hit = cast(...segment, ...ignore);
+      if (hit === null) throw new RangeError("raycast needs distinct finite endpoints at physics precision");
+      if (hit === undefined) return undefined;
+      const [id, distance, x, y, z, nx, ny, nz] = hit;
+      return Object.freeze({
+        id, distance, point: Object.freeze({ x, y, z }),
+        normal: Object.freeze({ x: nx, y: ny, z: nz }),
+      });
     },
     get bodies() {
       const all = [];

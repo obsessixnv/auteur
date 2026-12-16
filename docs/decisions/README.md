@@ -152,3 +152,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0145](0145-scenery-collision.md) | Keep a static prop visible while excluding it from collisions and gap measurements. |
 | [0146](0146-collision-trials.md) | Investigate a motion failure by replaying the same input with one nearby static collider disabled per trial. |
 | [0147](0147-opening.md) | Wait for the opening shaders, prepare soft particles and report slow gameplay separately from startup. |
+| [0148](0148-surface-queries.md) | Measure the nearest solid along a segment from a rule using the physics poses at the start of the tick. |

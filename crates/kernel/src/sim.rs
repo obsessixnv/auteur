@@ -60,6 +60,8 @@ pub struct BodyState {
 mod contact_meter;
 #[path = "rolling.rs"]
 mod rolling;
+#[path = "surfaces.rs"]
+pub(crate) mod surfaces;
 
 pub struct Kernel {
     app: App,

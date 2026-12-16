@@ -231,6 +231,7 @@ fn interrupt_each_of_twenty_rules_and_reuse_the_same_context_after_every_hang() 
     use crate::v8_runtime::V8;
 
     let mut runtime = V8::new();
+    let surfaces = std::rc::Rc::new(kernel::Kernel::new(&kernel::Scene::default()).surfaces());
     runtime.eval("prelude.js", crate::PRELUDE).unwrap();
     let mut expected = Vec::new();
     for i in 1..=20 {
@@ -255,10 +256,15 @@ fn interrupt_each_of_twenty_rules_and_reuse_the_same_context_after_every_hang() 
     }
     let mut longest = Duration::ZERO;
     for tick in ticks {
-        assert_eq!(runtime.tick(&[], 0, [0.; 3], "", false).unwrap(), expected);
+        assert_eq!(
+            runtime
+                .tick(&[], 0, [0.; 3], "", false, surfaces.clone())
+                .unwrap(),
+            expected
+        );
         let start = Instant::now();
         let err = runtime
-            .tick(&[], tick, [0.; 3], "", false)
+            .tick(&[], tick, [0.; 3], "", false, surfaces.clone())
             .unwrap_err()
             .to_string();
         let elapsed = start.elapsed();
@@ -279,7 +285,9 @@ fn interrupt_each_of_twenty_rules_and_reuse_the_same_context_after_every_hang() 
         let (_, detected) = err.split_once(&marker).expect("missing expiry stamp");
         assert!(detected.parse::<i128>().is_ok(), "{err}");
         assert_eq!(
-            runtime.tick(&[], tick + 20, [0.; 3], "", false).unwrap(),
+            runtime
+                .tick(&[], tick + 20, [0.; 3], "", false, surfaces.clone())
+                .unwrap(),
             expected
         );
     }
@@ -300,7 +308,10 @@ fn interrupt_each_of_twenty_rules_and_reuse_the_same_context_after_every_hang() 
         "{err}"
     );
     assert!(err.contains("detected by worker"), "{err}");
-    assert_eq!(runtime.tick(&[], 0, [0.; 3], "", false).unwrap(), expected);
+    assert_eq!(
+        runtime.tick(&[], 0, [0.; 3], "", false, surfaces).unwrap(),
+        expected
+    );
     println!("{err}, then recovered");
 }
 

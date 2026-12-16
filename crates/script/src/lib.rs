@@ -120,7 +120,8 @@ impl Rules {
             }
             return Ok(Vec::new());
         }
-        let bodies = kernel.bodies();
+        let surfaces = std::rc::Rc::new(kernel.surfaces());
+        let bodies = surfaces.bodies();
         let touching = kernel.touching();
         let scene = kernel.structure();
         let mut state = Vec::with_capacity(bodies.len() * STATE_STRIDE);
@@ -187,9 +188,14 @@ impl Rules {
             }
         }
         let legacy = input.axes(1).map(|v| v as f64);
-        let result = self
-            .runtime
-            .tick(&state, kernel.tick(), legacy, &extras, observe)?;
+        let result = self.runtime.tick(
+            &state,
+            kernel.tick(),
+            legacy,
+            &extras,
+            observe,
+            surfaces.clone(),
+        )?;
         let (commands, requests) = if observe {
             let (counts, commands) = result.split_once('\n').ok_or("missing rule boundaries")?;
             (
@@ -200,7 +206,7 @@ impl Rules {
             (result.as_str(), None)
         };
         let mut sounds = Vec::new();
-        let edits = edits_of(commands, kernel, &bodies, &mut sounds)?;
+        let edits = edits_of(commands, kernel, bodies, &mut sounds)?;
         for cue in &sounds {
             if !cue.name.is_empty() && !known(&cue.name) {
                 return Err(format!(

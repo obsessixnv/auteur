@@ -16,6 +16,10 @@ For the project MCP server use this directory's absolute game executable with ar
 
 Use `24.collision off` for a static prop such as an instrument or a lamp that should never block motion. It keeps its ID, shape, pose, model and lighting. It has no collider, contacts or physical gap measurement. Omit the line to restore collisions. Dynamic bodies always need a collider.
 
+## Measure ground or camera clearance
+
+Use `const p = car.position; const road = w.raycast(p, {...p, y: p.y - 2}, [car.id])` to look two metres down while excluding the car. A hit gives `id`, `point`, `normal` and `distance` in metres. A miss returns `undefined`. All rules see the same start-of-tick colliders. Both ends count and ties use the smaller stable ID. A start inside the shape gives zero distance and a zero normal. Use distinct finite endpoints. Leave decorative bodies out of the query with `collision off`.
+
 ## Catch impossible motion in a winning replay
 
 Add a `physics` object to a case in auteur.json. Choose the limits that matter for that game. The following example checks a cable and its load for 750 ticks.

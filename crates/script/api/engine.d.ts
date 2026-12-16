@@ -32,6 +32,16 @@ type Shape =
   /** Local Y axis. Length excludes the two hemispheres. */
   | { readonly kind: "capsule"; readonly radius: number; readonly length: number };
 
+/** First solid along a segment. Ties use the smaller stable body ID. */
+interface RayHit {
+  readonly id: number;
+  /** Metres from the start. Zero when starting inside a solid. */
+  readonly distance: number;
+  readonly point: Vec3;
+  /** World-space surface normal. Zero at distance zero. */
+  readonly normal: Vec3;
+}
+
 interface Body {
   /** The stable ID of the body. */
   readonly id: number;
@@ -133,6 +143,11 @@ interface World {
   readonly players: readonly number[];
   /** The body with this stable ID, if there is one. */
   body(id: number): Body | undefined;
+  /** First collider from one world point to another, including the end.
+   * Supply the IDs of any bodies to ignore, for example the caller.
+   * Uses the same start-of-tick poses as body(). Scenery with collision
+   * off is invisible to this query. The two endpoints must be distinct. */
+  raycast(from: Vec3, to: Vec3, ignore?: readonly number[]): RayHit | undefined;
   /** Every body, in the order of their stable IDs. */
   readonly bodies: readonly Body[];
   /** True if the two bodies touch. See `Body.touching`. */

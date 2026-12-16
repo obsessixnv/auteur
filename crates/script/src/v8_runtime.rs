@@ -59,6 +59,9 @@ impl V8 {
                 let name = v8::String::new(scope, "__enter").unwrap();
                 let enter = v8::Function::new(scope, crate::budget::enter).unwrap();
                 context.global(scope).set(scope, name.into(), enter.into());
+                let name = v8::String::new(scope, "__raycast").unwrap();
+                let cast = v8::Function::new(scope, raycast).unwrap();
+                context.global(scope).set(scope, name.into(), cast.into());
             }
             v8::Global::new(scope, context)
         };
@@ -108,16 +111,17 @@ impl V8 {
         input: [f64; 3],
         extras: &str,
         observe: bool,
+        surfaces: Rc<kernel::Surfaces>,
     ) -> Result<String> {
         self.watchdog.run("script host", || {
-            self.tick_in(
-                &mut self.isolate.borrow_mut(),
-                state,
-                tick,
-                input,
-                extras,
-                observe,
-            )
+            // Contexts on this thread share one isolate. Limit access to
+            // this immutable collision frame to the active tick, including
+            // the error path when a rule throws.
+            let mut active = self.isolate.borrow_mut();
+            active.set_slot(surfaces);
+            let result = self.tick_in(&mut active, state, tick, input, extras, observe);
+            active.remove_slot::<Rc<kernel::Surfaces>>();
+            result
         })
     }
 
@@ -191,6 +195,41 @@ impl V8 {
         };
         Ok(result.to_rust_string_lossy(tc))
     }
+}
+
+/// The prelude validates the six coordinates and any excluded IDs.
+/// A miss returns undefined. Null signals invalid physics coordinates.
+fn raycast(
+    scope: &mut v8::PinScope<'_, '_>,
+    args: v8::FunctionCallbackArguments,
+    mut rv: v8::ReturnValue,
+) {
+    let n = |i| args.get(i).number_value(scope).unwrap_or(f64::NAN);
+    let from = [n(0) as f32, n(1) as f32, n(2) as f32];
+    let to = [n(3) as f32, n(4) as f32, n(5) as f32];
+    let ignore: Vec<_> = (6..args.length()).map(|i| n(i) as u64).collect();
+    let Some(surfaces) = scope.get_slot::<Rc<kernel::Surfaces>>() else {
+        return rv.set_null();
+    };
+    let hit = match surfaces.raycast(from, to, &ignore) {
+        Ok(Some(hit)) => hit,
+        Ok(None) => return rv.set_undefined(),
+        Err(_) => return rv.set_null(),
+    };
+    let [x, y, z] = hit.point;
+    let [nx, ny, nz] = hit.normal;
+    let values = [
+        hit.id as f64,
+        hit.distance as f64,
+        x as f64,
+        y as f64,
+        z as f64,
+        nx as f64,
+        ny as f64,
+        nz as f64,
+    ]
+    .map(|v| v8::Number::new(scope, v).into());
+    rv.set(v8::Array::new_with_elements(scope, &values).into());
 }
 
 /// One host function per math function, from the `libm` crate.

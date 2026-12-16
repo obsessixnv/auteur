@@ -4,6 +4,8 @@ Follow the [engine plan](../plan.md). This log records evidence and unfinished w
 
 ## Handover · 16 December
 
+- [Surface queries](../decisions/0148-surface-queries.md) let rules measure a slope, suspension travel or camera clearance with `world.raycast`. A typechecked four-spring test settled within 5 mm of the predicted height and matched all 181 states on restart. All seven Breakwater recordings still matched. A previous Switchback progress slot needs its original player because the rule runtime revision changed.
+
 - [Local playback](../decisions/0147-opening.md#release-comparison) now waits for the opening shaders and prepares soft particles before the first impact. Eight paired Breakwater trials reproduced every state. The earlier windows missed 146 poses and the revised windows missed zero. Cold startup still took 4.60 s. The 60 Hz p95 remained above budget. Use `--pacing` to locate the slowest gameplay interval after graphics setup.
 
 - [Collision trials](../decisions/0146-collision-trials.md) are available through the project CLI and MCP. A fresh replay of the failed crane drive ranked lamp 24 first out of 54 static shapes. Disabling it changed the first failing picture. Removing the deck also cleared the joint check but changed picture one and the mission result. The compact geometry export lets this check and the offline 3D replay run on yards that exceed the full preview limit. In Chromium, selecting joint 53 in the replay focused bodies 42 and 3. Stepping back to picture 574 cleared the warning and stepping forward restored it.
