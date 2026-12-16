@@ -7,10 +7,10 @@ use std::io::Write;
 const LIMIT: usize = 128 * 1024 * 1024;
 
 // This is an exchange format for the local editor, never a playable asset.
-fn encode(world: &store::World) -> Result<Vec<u8>> {
+fn encode(world: &store::World, meshes: bool) -> Result<Vec<u8>> {
     let mut models = Vec::new();
     let mut refs = BTreeMap::new();
-    for model in world.models.values() {
+    for model in world.models.values().filter(|_| meshes) {
         refs.entry((&model.file, model.revision))
             .or_insert_with(|| {
                 models.push(model);
@@ -26,7 +26,9 @@ fn encode(world: &store::World) -> Result<Vec<u8>> {
     out.extend((models.len() as u32).to_le_bytes());
     for b in bodies {
         let model = world.models.get(&b.id);
-        let mesh = model.map_or(0, |m| refs[&(&m.file, m.revision)]);
+        let mesh = model
+            .filter(|_| meshes)
+            .map_or(0, |m| refs[&(&m.file, m.revision)]);
         let material = model.and_then(|m| m.material.as_ref());
         let colour = world.colours.get(&b.id).copied().unwrap_or_else(|| {
             if material.is_some() {
@@ -85,10 +87,15 @@ fn encode(world: &store::World) -> Result<Vec<u8>> {
 }
 
 pub(crate) fn export(args: &Args) -> Result<()> {
-    args.allow(&["out"])?;
+    args.allow(&["out", "meshes"])?;
+    let meshes = match args.opt("meshes") {
+        None | Some("on") => true,
+        Some("off") => false,
+        _ => return Err("use --meshes on or off".into()),
+    };
     let path = args.req("out")?;
     let world = store::load(&args.file()?)?;
-    let bytes = encode(&world)?;
+    let bytes = encode(&world, meshes)?;
     let mut target = std::fs::File::create_new(path)?;
     target.write_all(&bytes)?;
     Ok(())
@@ -100,7 +107,8 @@ mod tests {
     #[test]
     fn stable_ids_and_shapes_round_trip_in_source_order_independent_bytes() {
         let scene=store::parse("8.body dynamic\n8.shape ball 0.125\n8.position 3 2 1\n3.body static\n3.shape box 1 4 2\nworld.complete\n").unwrap();
-        let data = encode(&scene).unwrap();
+        let data = encode(&scene, true).unwrap();
+        assert_eq!(encode(&scene, false).unwrap(), data);
         assert_eq!(&data[0..8], b"AUT3D001");
         let u = |i: usize| u32::from_le_bytes(data[i..i + 4].try_into().unwrap());
         assert_eq!((u(8), u(12)), (2, 0));

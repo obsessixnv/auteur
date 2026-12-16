@@ -50,8 +50,15 @@ def preview(game,data,files, *, meshes=True):
     binary=digest(game.engine)
     with tempfile.TemporaryDirectory() as work:
         path=Path(work)/"geometry.bin"
-        subprocess.run([game.engine,"geometry",game.worlds[data["stage"]],"--out",path],
-                       check=True,capture_output=True,text=True,timeout=120)
+        cmd=[game.engine,"geometry",game.worlds[data["stage"]],"--out",path]
+        try:
+            subprocess.run(cmd if meshes else cmd+["--meshes","off"],
+                           check=True,capture_output=True,text=True,timeout=120)
+        except subprocess.CalledProcessError as e:
+            # Saved baselines can still pin an engine without the compact export.
+            if meshes or e.stderr.strip()!="eng: unknown option --meshes":
+                raise
+            subprocess.run(cmd,check=True,capture_output=True,text=True,timeout=120)
         result=collect(data,path.read_bytes(),include_meshes=meshes)
         require(inventory(game.root)==files and digest(game.engine)==binary,
                 "Source or engine changed during scene export")

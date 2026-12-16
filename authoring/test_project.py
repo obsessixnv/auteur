@@ -839,6 +839,19 @@ rule("hud", w => {const warning = "BELL DROPPED";});
         obj=objects["1"]
         self.assertEqual((obj["collider"],obj["dims"],obj["position"]),(1,[.5,0,0],[0,.5,0]))
         self.assertGreater(obj["geometry"],0)
+        compact=self.game.parent/"shapes.bin"
+        subprocess.run([Project(self.game).engine,"geometry",world,"--meshes","off","--out",compact],
+                       check=True,capture_output=True,timeout=30)
+        blob=compact.read_bytes()
+        count=int.from_bytes(blob[8:12],"little")
+        self.assertEqual(len(blob),16+count*84)
+        self.assertEqual(blob[12:16],bytes(4))
+        shapes={"objects":[{"id":"1"}]}
+        self.assertEqual(collect(shapes,blob)["meshes"],[])
+        shape=shapes["objects"][0]
+        self.assertEqual(shape["geometry"],0)
+        for key in ("collider","dims","quaternion","rgb","tint"):
+            self.assertEqual(shape[key],obj[key])
         model=preview["meshes"][obj["geometry"]-1]
         self.assertGreater(model["width"]*model["height"],0)
         for mesh in preview["meshes"]:
