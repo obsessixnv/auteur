@@ -71,6 +71,26 @@ class Release(unittest.TestCase):
             release(Project(self.root),self.out)
         self.assertEqual(read(self.out/"report.json"),report)
 
+    def test_physics_evidence_in_source_receipt(self):
+        manifest = read(self.root/"auteur.json")
+        manifest["cases"]["smoke"]["physics"] = {"speed": 20}
+        write_json(self.root/"auteur.json",manifest)
+        scene = self.root/"scene.world"
+        scene.write_text("2.body dynamic\n2.shape ball .2\n2.position 0 2 0\n" + scene.read_text())
+        game = Project(self.root)
+        report = release(game,self.out)
+        row = report["reports"][0]["physics"]["speed"]
+        self.assertTrue(row["passed"])
+        self.assertEqual(row["samples"],61)
+        path = self.out/"report.json"
+        self.assertTrue(verify_source(game,path)["passed"])
+        row["samples"] -= 1
+        altered = self.out/"altered.json"
+        write_json(altered,report)
+        checked = verify_source(game,altered)
+        self.assertFalse(checked["passed"])
+        self.assertEqual(checked["reports"][0]["differences"],["physics"])
+
     def test_verify_source(self):
         manifest=read(self.root/"auteur.json")
         manifest["cases"]["other"]=manifest["cases"]["smoke"]

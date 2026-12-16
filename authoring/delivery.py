@@ -131,6 +131,8 @@ def test_case(game, binary, case, work, resume):
     source = dict(case=case,input_sha256=digest(inputs),result=report["result"],score=report["score"],
                  states=len(hashes),states_sha256=digest(work/"states"),source_passed=report["passed"],
                  required=report.get("required",[]))
+    if "physics" in report:
+        source["physics"] = report["physics"]
     if binary is None:
         return source
     expected = list(enumerate(hashes))
