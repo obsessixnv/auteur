@@ -6,6 +6,7 @@ import subprocess
 import tempfile
 import time
 
+from . import physics
 from .index import lines
 from .project import Project, copy_source, digest, inventory, require, version
 
@@ -63,7 +64,7 @@ def frames(stream, timeline, start=0):
         yield d
 
 
-def replay(game, key, work, details=False, *, inputs=None, mix=None, layout=False, history=None):
+def replay(game, key, work, details=False, *, inputs=None, mix=None, layout=False, history=None, motion_trace=False):
     spec = game.cases[key]
     ticks = spec["ticks"]
     details = details or key in game.required
@@ -76,6 +77,9 @@ def replay(game, key, work, details=False, *, inputs=None, mix=None, layout=Fals
         args += ["--levels", game.local(stage+".levels")]
     if mix is not None:
         args += ["--mix",mix]
+    budgets = physics.begin(spec.get("physics", {}))
+    if budgets or motion_trace:
+        args += ["--physics", "peaks"]
     def run(extra):
         return game.run("run", args+extra, stage, capture_output=True, text=True, timeout=300).stdout
     mode="interface"
@@ -90,7 +94,7 @@ def replay(game, key, work, details=False, *, inputs=None, mix=None, layout=Fals
         if layout and re.fullmatch(r"eng: (?:unknown option --details|use --details [a-z, ]+ with --trace)",
                                    exc_message := e.stderr.strip()) and "layout" not in exc_message:
             # Replay in the caller's original mode on engines without control rectangles.
-            return replay(game,key,work,details,inputs=inputs,mix=mix,history=history)
+            return replay(game,key,work,details,inputs=inputs,mix=mix,history=history,motion_trace=motion_trace)
         if not details or layout:
             raise
         if mode=="story" and e.stderr.strip() in ("eng: use --details full or interface with --trace",
@@ -112,6 +116,8 @@ def replay(game, key, work, details=False, *, inputs=None, mix=None, layout=Fals
     with trace.open() as f:
         peak = {}
         for row in frames(f,timeline_cues(game,spec)):
+            if budgets:
+                physics.observe(budgets, row)
             fields = row["values"]
             if history is not None:
                 value=fields.get(history)
@@ -136,6 +142,9 @@ def replay(game, key, work, details=False, *, inputs=None, mix=None, layout=Fals
     result = dict(case=key, passed=verdict==expect and not missing, result=verdict,
                   score=int(terminal[1]) if terminal else None, missing=missing,
                   ticks=ticks, hash=states[-1], events=events(log), peaks=peak)
+    if budgets:
+        result["physics"] = budgets
+        result["passed"] = result["passed"] and all(r["passed"] for r in budgets.values())
     if history is not None:
         result["history"]=dict(initial=first,final=last,changes=list(changes),total=total,truncated=total>len(changes))
     if key in game.required:
@@ -213,13 +222,17 @@ def pair(old, candidate, key, *, observe=None, inputs=None, other_case=None, his
                 spec.get("stage")==old.cases[key].get("stage"),"Use equal-length takes from the same start")
     with tempfile.TemporaryDirectory() as temp:
         tmp = Path(temp)
-        a, ha, ca = replay(old, key, tmp, details=observe is not None, layout=True, inputs=inputs, history=history)
+        # Comparing two takes can involve different case requirements.
+        # Keep trace columns aligned without applying either budget to its peer.
+        options = dict(details=observe is not None, layout=True, inputs=inputs, history=history,
+                       motion_trace="physics" in spec or "physics" in old.cases[key])
+        a, ha, ca = replay(old, key, tmp, **options)
         # Keep each side's trace long enough to show the first changed values.
         (tmp/"trace").rename(tmp/"before")
         if inputs is not None:
             earlier_states = digest(tmp/"states")
         (tmp/"states").unlink()
-        b, hb, cb = replay(candidate, other_case or key, tmp, details=observe is not None, layout=True, inputs=inputs, history=history)
+        b, hb, cb = replay(candidate, other_case or key, tmp, **options)
         changed = [i for i,(l,r) in enumerate(zip(ha,hb,strict=True)) if l!=r]
         delta = {}
         preceding = None

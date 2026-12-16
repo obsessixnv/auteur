@@ -151,7 +151,7 @@ TOOLS = {
               "Use event=input with start and end pictures for all raw changes. raw_state shows presses, "
               "releases, value changes and hold start ticks. On imported playtests observation locates each picture relative to the player’s requests. Use visits for duration. Trace omits static poses. Use moment for a static prop.",
               ("case",), ("baseline","event","at","radius","values","body","limit","start","end")),
-    "check": ("Play one case headlessly and return its outcome, events and measurements.", ("case",), ()),
+    "check": ("Play one case headlessly and return its outcome, events and measurements. Optional case physics limits report the first failing tick and worst body or joint.", ("case",), ()),
     "compare": ("Replay a saved version and current sources on the same take.",
                 ("baseline","case"), ()),
 }

@@ -12,6 +12,25 @@ To add a reusable capability use `./game extend name` then edit extensions/name/
 
 For the project MCP server use this directory's absolute game executable with argument mcp. For one live stage use world-mcp --stage NAME. The equivalent line-based command is live --stage NAME. Restart a live session after changing the list of sources. Existing source edits reload on sync. Checkpoint files, local versions and generated imports stay in .auteur. Use version control for long-term storage.
 
+## Catch impossible motion in a winning replay
+
+Add a `physics` object to a case in auteur.json. Choose the limits that matter for that game. The following example checks a cable and its load for 750 ticks.
+
+```json
+{
+  "inputs": "takes/clean.log",
+  "ticks": 750,
+  "expect": "won",
+  "physics": {"spin": 90, "anchor_error": 0.12}
+}
+```
+
+- `speed` measures linear speed in m/s for **every** dynamic body, including debris falling off the map. A load-specific speed limit belongs in the rules or a project check.
+- `spin` measures angular speed in radians per second for each dynamic body.
+- `anchor_error` measures the distance in metres outside a distance joint’s allowed interval. For a hinge or spherical joint it measures how far its two anchors separate. It ignores angle limits.
+
+Run `./game check --case clean` or `./game batch`. Measurements include the starting picture and each recorded picture. Values equal to the limit pass. A requested measurement with no samples fails. Each report gives the sample count, the peak and the first failure if there is one. Use the level, picture tick and stable subject ID to inspect a failure with `./game moment --case clean --at 330`. For an anchor error look up the joint ID in that level’s world and inspect its two bodies. No movie or model call is needed. Earlier engines without physics tracing cannot verify these cases.
+
 ## Find code and content
 
 Use `./game find grab` to discover exact keys. Follow a key with `./game dependencies action:grab`. Inspect the file and line, then follow a function or sound name. Increase `--depth` to 2 or 3 for nearby links. Check `truncated` and use a narrower key if needed. Numeric IDs can recur in other levels. A rule refers to `body:4`, while `body:freight:4` identifies the freight instance.

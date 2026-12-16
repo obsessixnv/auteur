@@ -133,7 +133,7 @@ impl Journey {
         }
         j.trace = args
             .opt("trace")
-            .map(|path| Trace::levels(path, args.opt("details")))
+            .map(|path| Trace::levels(path, args.opt("details"), args.opt("physics").is_some()))
             .transpose()?;
         let mark = cues.partition_point(|c| c.tick < first);
         j.observe(&cues[mark..])?;

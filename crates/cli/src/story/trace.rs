@@ -8,6 +8,7 @@ type Pose = ([f32; 3], [f32; 4]);
 
 pub(crate) struct Trace {
     file: File,
+    physics: bool,
     details: bool,
     interface: bool,
     layout: bool,
@@ -28,14 +29,20 @@ pub(crate) struct LevelFrame<'a> {
 
 impl Trace {
     pub fn create(path: &str, dialogue: bool) -> Result<Self> {
-        Self::open(path, dialogue, false, None)
+        Self::open(path, dialogue, false, None, false)
     }
 
-    pub fn levels(path: &str, details: Option<&str>) -> Result<Self> {
-        Self::open(path, true, true, details)
+    pub fn levels(path: &str, details: Option<&str>, physics: bool) -> Result<Self> {
+        Self::open(path, true, true, details, physics)
     }
 
-    fn open(path: &str, dialogue: bool, levels: bool, mode: Option<&str>) -> Result<Self> {
+    fn open(
+        path: &str,
+        dialogue: bool,
+        levels: bool,
+        mode: Option<&str>,
+        physics: bool,
+    ) -> Result<Self> {
         let mut file = File::create(path)?;
         let extra = if dialogue {
             "\tdialogue\tselected\tvalues"
@@ -71,12 +78,14 @@ impl Trace {
         } else {
             ""
         };
+        let metrics = if physics { "\tphysics" } else { "" };
         writeln!(
             file,
-            "tick\thash\tview\tsubtitle\tsounds\tinput\tbodies{extra}{campaign}{suffix}{poses}"
+            "tick\thash\tview\tsubtitle\tsounds\tinput\tbodies{extra}{campaign}{suffix}{poses}{metrics}"
         )?;
         Ok(Self {
             file,
+            physics,
             details,
             interface,
             layout,
@@ -135,7 +144,7 @@ impl Trace {
         {
             previous.clear();
         }
-        for body in bodies {
+        for body in &bodies {
             let i = scene
                 .bodies
                 .binary_search_by_key(&body.id, |b| b.id)
@@ -243,6 +252,18 @@ impl Trace {
             line.push('\t');
             if let Some((stage, source)) = level.and_then(|frame| frame.answer) {
                 write!(line, "{stage}:{source}")?;
+            }
+        }
+        if self.physics {
+            line.push('\t');
+            let mut separator = "";
+            for peak in judges::physics::peaks(kernel.structure(), &bodies)? {
+                write!(
+                    line,
+                    "{separator}{}:{}:{}",
+                    peak.count, peak.subject, peak.value
+                )?;
+                separator = " ";
             }
         }
         writeln!(self.file, "{line}")?;

@@ -16,6 +16,7 @@
 
 pub mod look;
 mod math;
+pub mod physics;
 
 use kernel::{BodyState, Kernel, SceneJoint, SceneJointKind};
 use math::*;

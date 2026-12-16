@@ -93,6 +93,8 @@ Use --dialogue <file> [--strings <translation>] for branching choices,
 alone or with a timeline. Up and Down select, Enter answers, or click a
 reply. By default <name>.dialogue reads <name>.strings. Use --dialogue
 again when replaying a recording. --from and --trace work here too.
+For run with levels and a trace, --physics peaks appends speed (m/s),
+spin (rad/s) and joint error (m) as count:subject:value for each picture.
 review, live and mcp also accept --dialogue and --strings with --inputs.
 Each session keeps the conversation and translation it opened. Restart
 to change either. Reviews use one conversation for both sides.

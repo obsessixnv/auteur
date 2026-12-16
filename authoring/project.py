@@ -96,6 +96,9 @@ class Project:
         self.cases = self.data["cases"]
         for key, spec in self.cases.items():
             name(key)
+            if "physics" in spec:
+                from .physics import validate
+                validate(spec["physics"], key)
             self.local(spec["inputs"])
             require(spec.get("stage", self.first) in self.worlds, f"Unknown stage in {key}")
             require(type(spec["ticks"]) is int and 0 < spec["ticks"] <= 36000, f"Bad tick count in {key}")
@@ -233,6 +236,8 @@ class Project:
             spec = self.cases[key]
             routes[key] = dict(ticks=spec["ticks"], stage=spec.get("stage"), expect=spec["expect"],
                                events=len(spec.get("require",[])), checks=list(spec.get("checks",{})))
+            if "physics" in spec:
+                routes[key]["physics"] = spec["physics"]
         brief = dict(title=self.data["title"], levels={k:str(p.relative_to(self.root)) for k,p in self.worlds.items()},
                      stage_starts={k:k+".levels" for k,p in self.worlds.items() if self._stage_start(k,p)},
                      sources=sources, extensions=self.data["extensions"], default=next(iter(names),None),

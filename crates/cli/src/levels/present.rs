@@ -56,7 +56,13 @@ pub(crate) fn present(args: &Args, draw: bool) -> Result<()> {
         if args.opt("pictures").is_some() {
             allowed.extend(["pictures", "out", "size", "render"]);
         }
-        allowed.extend(["details", "requests", "mix", "without"]);
+        allowed.extend(["details", "requests", "mix", "without", "physics"]);
+        if let Some(mode) = args.opt("physics") {
+            args.req("trace")?;
+            if mode != "peaks" {
+                return Err("use --physics peaks with --trace".into());
+            }
+        }
         if let Some(mode) = args.opt("details") {
             args.req("trace")?;
             if !matches!(

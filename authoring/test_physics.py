@@ -1,0 +1,89 @@
+"""Public physics limits must survive decisions based on the game's own score."""
+from pathlib import Path
+import json
+import subprocess
+import tempfile
+import unittest
+
+from .project import ROOT, Project, read, write_json
+from .evidence import pair, replay
+
+
+class Physics(unittest.TestCase):
+    def setUp(self):
+        work = tempfile.TemporaryDirectory()
+        self.addCleanup(work.cleanup)
+        self.root = Path(work.name)/"yard"
+        self.cli("new", "--template", "empty")
+        self.path = self.root/"auteur.json"
+        self.data = read(self.path)
+        self.case = self.data["cases"]["smoke"]
+        self.case.update(ticks=6, expect="won")
+        (self.root/"rules/main.ts").write_text('rule("main", w => { if (w.tick === 2) w.report("won", 17); });\n')
+        write_json(self.path, self.data)
+
+    def cli(self, cmd, *args, status=0):
+        proc = subprocess.run([ROOT/"auteur", cmd, self.root, *args], text=True,
+                              capture_output=True, timeout=40)
+        self.assertEqual(proc.returncode, status, proc.stderr+proc.stdout[:450])
+        return proc.stdout
+
+    def test_motion_can_reject_a_win_without_changing_the_replay(self):
+        path = self.root/"scene.world"
+        path.write_text("""2.body dynamic
+2.shape ball .2
+2.position 0 2 0
+2.velocity 3 0 4
+2.angular_velocity 0 6 8
+3.body static
+3.shape ball .2
+3.position 0 0 0
+4.joint distance 2 3
+4.anchor1 0 -.5 0
+4.anchor2 0 .25 0
+4.limits .5 1
+""" + path.read_text())
+        def run():
+            return replay(Project(self.root), "smoke", self.root.parent, layout=True)
+        plain, states, _ = run()
+        self.assertTrue(plain["passed"])
+        self.assertNotIn("physics", plain)
+        self.case["physics"] = dict(speed=4, spin=9, anchor_error=.24)
+        write_json(self.path, self.data)
+        checked, observed, _ = run()
+        self.assertEqual(states, observed)
+        self.assertEqual(checked["result"], "won")
+        self.assertFalse(checked["passed"])
+        report = json.loads(self.cli("batch",status=1))["reports"][0]
+        self.assertEqual(checked["physics"],report["physics"])
+        for name, value, subject in [("speed",5,2),("spin",10,2),("anchor_error",.25,4)]:
+            row = report["physics"][name]
+            self.assertEqual(row["samples"], 7)
+            self.assertEqual(row["first_failure"],dict(subject=subject, tick=0, local=0,
+                                                       level="scene", value=value))
+        self.case["physics"] = {name: row["peak"]["value"] for name,row in report["physics"].items()}
+        write_json(self.path, self.data)
+        self.assertTrue(json.loads(self.cli("check"))["passed"])
+        self.data["cases"]["other"] = {k:v for k,v in self.case.items() if k != "physics"}
+        write_json(self.path, self.data)
+        game = Project(self.root)
+        brief = json.loads(self.cli("inspect", "--view", "brief"))
+        self.assertEqual(brief["cases"]["smoke"]["physics"], self.case["physics"])
+        comparison = pair(game, game, "other", other_case="smoke")
+        self.assertIsNone(comparison["first"])
+        self.assertNotIn("physics", comparison["before"])
+        self.assertTrue(comparison["after"]["physics"]["spin"]["passed"])
+
+    def test_no_samples_and_bad_budgets(self):
+        self.case["physics"] = dict(anchor_error=0, speed=0)
+        write_json(self.path, self.data)
+        row = json.loads(self.cli("check",status=1))["physics"]["anchor_error"]
+        self.assertEqual(row["samples"], 0)
+        self.assertIsNone(row["peak"])
+        self.assertFalse(row["passed"])
+        for invalid in [[], {}, None, {"angular": 1}, {"speed": -1}, {"spin": True},
+                        {"speed": "12"}, {"anchor_error": float("inf")}]:
+            self.case["physics"] = invalid
+            write_json(self.path, self.data)
+            with self.assertRaisesRegex(ValueError, "physics"):
+                Project(self.root)
