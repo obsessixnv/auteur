@@ -12,6 +12,10 @@ To add a reusable capability use `./game extend name` then edit extensions/name/
 
 For the project MCP server use this directory's absolute game executable with argument mcp. For one live stage use world-mcp --stage NAME. The equivalent line-based command is live --stage NAME. Restart a live session after changing the list of sources. Existing source edits reload on sync. Checkpoint files, local versions and generated imports stay in .auteur. Use version control for long-term storage.
 
+## Keep decorations out of the simulation
+
+Use `24.collision off` for a static prop such as an instrument or a lamp that should never block motion. It keeps its ID, shape, pose, model and lighting. It has no collider, contacts or physical gap measurement. Omit the line to restore collisions. Dynamic bodies always need a collider.
+
 ## Catch impossible motion in a winning replay
 
 Add a `physics` object to a case in auteur.json. Choose the limits that matter for that game. The following example checks a cable and its load for 750 ticks.

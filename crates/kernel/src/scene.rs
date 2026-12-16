@@ -58,6 +58,8 @@ pub struct SceneBody {
     pub id: u64,
     pub kind: BodyKind,
     pub shape: Shape,
+    /// Static scenery can keep its shape for display without a collider.
+    pub collision: bool,
     pub position: [f32; 3],
     pub rotation: [f32; 4],
     pub linear_velocity: [f32; 3],
@@ -341,6 +343,9 @@ impl Scene {
             return Err(format!("stable ID {} is used twice", w[0]).into());
         }
         for b in &self.bodies {
+            if !b.collision && b.kind != BodyKind::Static {
+                return Err(format!("body {}: collision off requires a static body", b.id).into());
+            }
             if b.mass.is_some_and(|m| !m.is_finite() || m <= 0.) || b.load == Some(0) {
                 return Err(format!("body {}: mass and load stream must be positive", b.id).into());
             }
@@ -447,6 +452,9 @@ pub(crate) fn body_line(b: &SceneBody) -> String {
         nums(&b.linear_velocity),
         nums(&b.angular_velocity)
     );
+    if !b.collision {
+        o.push_str(" collision off");
+    }
     if let Some(m) = b.mass {
         write!(o, " mass {m}").unwrap();
     }
@@ -550,6 +558,7 @@ pub(crate) fn parse_body(t: &mut Tokens) -> Result<SceneBody> {
         driven: None,
         load: None,
         mass: None,
+        collision: true,
         player: 1,
     };
     while let Some(key) = t.it.next() {
@@ -558,6 +567,7 @@ pub(crate) fn parse_body(t: &mut Tokens) -> Result<SceneBody> {
             "rot" => body.rotation = parse_rotation(t)?,
             "vel" => body.linear_velocity = t.arr()?,
             "angvel" => body.angular_velocity = t.arr()?,
+            "collision" => body.collision = parse_collision(t)?,
             "mass" => body.mass = Some(t.f32()?),
             "load" => body.load = Some(parse_player(t)?),
             "driven" => body.driven = Some(t.f32()?),
@@ -566,6 +576,14 @@ pub(crate) fn parse_body(t: &mut Tokens) -> Result<SceneBody> {
         }
     }
     Ok(body)
+}
+
+pub(crate) fn parse_collision(t: &mut Tokens) -> Result<bool> {
+    match t.word()? {
+        "on" => Ok(true),
+        "off" => Ok(false),
+        _ => Err(t.err("collision must be on or off")),
+    }
 }
 
 pub(crate) fn parse_player(t: &mut Tokens) -> Result<u32> {

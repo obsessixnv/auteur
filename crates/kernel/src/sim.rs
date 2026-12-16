@@ -423,15 +423,17 @@ fn rigid_body(kind: BodyKind) -> RigidBody {
 }
 
 fn spawn_body(world: &mut World, b: &SceneBody) {
-    let mut e = world.spawn((
-        StableId(b.id),
-        rigid_body(b.kind),
-        collider(b.shape),
+    let pose = (
         Position(Vec3::from_array(b.position)),
         Rotation(Quat::from_array(b.rotation)),
         LinearVelocity(Vec3::from_array(b.linear_velocity)),
         AngularVelocity(Vec3::from_array(b.angular_velocity)),
-    ));
+    );
+    let mut e = if b.collision {
+        world.spawn((StableId(b.id), rigid_body(b.kind), collider(b.shape), pose))
+    } else {
+        world.spawn((StableId(b.id), rigid_body(b.kind), pose))
+    };
     if let Some(mass) = b.mass {
         e.insert(Mass(mass));
     }
@@ -549,12 +551,14 @@ fn apply_edit(world: &mut World, edit: &Edit, scene: &Scene) {
             if let Some(k) = p.kind {
                 e.insert(rigid_body(k));
             }
-            if let Some(s) = p.shape {
+            if p.shape.is_some() || p.collision.is_some() {
                 // Avian reuses the contacts of two bodies that have not moved,
                 // whatever their shapes are now. Taking the collider off first
                 // drops those contacts, so the new shape is used at once.
                 e.remove::<Collider>();
-                e.insert(collider(s));
+                if made.collision {
+                    e.insert(collider(made.shape));
+                }
             }
             // The transform is given the same place and turn. Before the
             // first step of a world, Avian takes a body's position from its
@@ -755,7 +759,7 @@ impl Kernel {
     }
 
     /// The distance between the surfaces of two bodies, in metres. 0 if they
-    /// touch or overlap. `None` if either ID is not a body.
+    /// touch or overlap. `None` if either ID has no collider.
     pub fn gap(&mut self, a: u64, b: u64) -> Option<f32> {
         let world = self.app.world_mut();
         let (a, b) = (entity_of(world, a)?, entity_of(world, b)?);

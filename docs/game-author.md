@@ -124,6 +124,10 @@ world.complete
 
 Light from above and to the side casts shadows on other bodies. Colour and roughness apply to primitives and imported models. They affect the picture only. A shiny surface does not slide any further. See [the same colour in three finishes](../scenes/materials.world).
 
+#### Static scenery
+
+Use `24.collision off` on a static body to make a decorative light, background or instrument visible without blocking moving bodies. Keep its shape, position and any model. The body still has a pose and can hold a joint anchor. It has no contact pairs or physical gap measurements. Remove the line or set `24.collision on` to use the current shape for collisions again. Only static bodies support `off`. See [the lamp experiment](decisions/0145-scenery-collision.md).
+
 #### Lighting and motion
 
 The PBR player and film renderer share these optional fields. Omit a field to restore its default. Each body example assumes the corresponding body exists. Use separate bodies for the display, lamp and moving surface.

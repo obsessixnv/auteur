@@ -64,7 +64,8 @@ use kernel::{BodyKind, Edit, Result, Scene, SceneJointKind, Shape};
 use std::collections::BTreeMap;
 
 /// Body fields and the word each has in a kernel scene line.
-const BODY_FIELDS: [(&str, &str); 8] = [
+const BODY_FIELDS: [(&str, &str); 9] = [
+    ("collision", "collision"),
     ("mass", "mass"),
     ("load", "load"),
     ("player", "player"),
@@ -85,7 +86,8 @@ const JOINT_FIELDS: [&str; 8] = [
     "twist",
 ];
 /// Every field a `fixed` line may name, by what the owner is.
-const BODY_VALUES: [&str; 18] = [
+const BODY_VALUES: [&str; 19] = [
+    "collision",
     "light",
     "emission",
     "unlit",
@@ -171,6 +173,9 @@ pub(crate) fn records(world: &World) -> Vec<(String, String)> {
         }
         if b.angular_velocity != [0.0; 3] {
             put(b.id, "angular_velocity", nums(&b.angular_velocity));
+        }
+        if !b.collision {
+            put(b.id, "collision", "off".into());
         }
         if let Some(m) = b.mass {
             put(b.id, "mass", m.to_string());

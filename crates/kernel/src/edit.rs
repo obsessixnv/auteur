@@ -29,6 +29,7 @@ use std::fmt::Write as _;
 pub struct BodyPatch {
     pub kind: Option<BodyKind>,
     pub shape: Option<Shape>,
+    pub collision: Option<bool>,
     pub position: Option<[f32; 3]>,
     pub rotation: Option<[f32; 4]>,
     pub linear_velocity: Option<[f32; 3]>,
@@ -54,6 +55,7 @@ impl BodyPatch {
         Self {
             kind: changed(old.kind, new.kind),
             shape: changed(old.shape, new.shape),
+            collision: changed(old.collision, new.collision),
             position: changed(old.position, new.position),
             rotation: changed(old.rotation, new.rotation),
             linear_velocity: changed(old.linear_velocity, new.linear_velocity),
@@ -73,6 +75,7 @@ impl BodyPatch {
         }
         set(&mut b.kind, self.kind);
         set(&mut b.shape, self.shape);
+        set(&mut b.collision, self.collision);
         set(&mut b.position, self.position);
         set(&mut b.rotation, self.rotation);
         set(&mut b.linear_velocity, self.linear_velocity);
@@ -130,6 +133,7 @@ impl Edit {
                     && p.load.is_none()
                     && p.player.is_none()
                     && p.shape.is_none()
+                    && p.collision.is_none()
                     && p.position.is_none()
                     && p.rotation.is_none()
             }
@@ -187,6 +191,13 @@ impl Edit {
                     if let Some(v) = v {
                         write!(o, " {name}{}", scene::nums(v)).unwrap();
                     }
+                }
+                if let Some(on) = p.collision {
+                    o.push_str(if on {
+                        " collision on"
+                    } else {
+                        " collision off"
+                    });
                 }
                 match p.mass {
                     Some(Some(m)) => write!(o, " mass {m}").unwrap(),
@@ -248,6 +259,7 @@ impl Edit {
                         "angvel" => p.angular_velocity = Some(t.arr()?),
                         "driven" => p.driven = Some(Some(t.f32()?)),
                         "undriven" => p.driven = Some(None),
+                        "collision" => p.collision = Some(scene::parse_collision(&mut t)?),
                         "mass" => p.mass = Some(Some(t.f32()?)),
                         "automass" => p.mass = Some(None),
                         "load" => p.load = Some(Some(scene::parse_player(&mut t)?)),

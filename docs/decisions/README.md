@@ -149,3 +149,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0142](0142-axial-links.md) | Use the transverse moment for capsule links with axial distance anchors. |
 | [0143](0143-motion-limits.md) | Report the first failing tick and worst body or joint when a replay exceeds a case’s motion limits. |
 | [0144](0144-window-pacing.md) | Hold the opening pose while the window starts, measure update intervals and offer balanced PBR. |
+| [0145](0145-scenery-collision.md) | Keep a static prop visible while excluding it from collisions and gap measurements. |
