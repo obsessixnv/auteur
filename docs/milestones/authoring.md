@@ -4,6 +4,8 @@ Follow the [engine plan](../plan.md). This log records evidence and unfinished w
 
 ## Handover · 16 December
 
+- [Vesper Keep](../../games/vesper/README.md) connects six districts, ten bells, a two-phase final encounter and two endings. In a screen-only trial, focus selected a distant idle hound after the player ran past a nearby Votary. Replaying those keys after the fix brought the first hit forward from tick 523 to 418. A project check now requires that Votary to fall by tick 600. Four short recordings matched 5,419 states in the release. Both full endings matched the extracted source, the original keyboard visitor and the relocated Linux build across 126,252 states. A slower two-death visitor reached the first ending and matched the package over a further 67,801 states. Automated play took 16m 50s to 18m 50s with scenes included. Human pacing, character motion and the clarity of the first road remain under review.
+
 - [Sky overlap](../decisions/0169-panorama-overlap.md) removes a vertical cloud edge in the rear view. In a portrait test the strongest seam dropped from 634 to 40 summed RGB levels. Ordinary panoramas retained identical pixels.
 
 - [Masked emission](../decisions/0168-emissive-maps.md) now shares the prepared image when the same colour and finish appear in a batch. The Vesper Keep test prepared 339.2 MiB of image data across six districts, down from 934.8 MiB. All 350 distinct images matched their original pixels.

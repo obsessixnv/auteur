@@ -1,0 +1,83 @@
+function playerPose(g:Frame) {
+  const {s,w,hero:h}=g;
+  let speed=length2(h.vx,h.vz);
+  let pose=h.mode===STOP?(speed>.17?"run":"idle"):duties[h.mode];
+  let t=sat(h.age/Math.max(1,durations[h.mode]));
+  if(s.film===INTRO && s.stage===0 && s.elapsed<1164){
+    pose=s.elapsed<875?"kneel":"rise";
+    t=sat((s.elapsed-875)/289);
+  } else if(s.film===RETURN) {
+    pose="rise";
+    t=sat(s.elapsed/chapterLength(g));
+  } else if(s.film===DAWN) {
+    pose="channel"; t=sat(s.elapsed/145);
+  }
+  const sin=Math.sin(h.yaw),cos=Math.cos(h.yaw),d=Math.max(speed,.01);
+  pilgrim(w,h,h.yaw,s.clock/60,h.phase,speed,(cos*h.vx-sin*h.vz)/d,
+    (-sin*h.vx-cos*h.vz)/d,pose,t,h.combo%2===0?-1:1,h.hp/maxHealth(s));
+}
+function enemyPose(g:Frame,i:number) {
+  const {s,w}=g,f=g.foes[i],kind=g.area.enemies[i].kind;
+  const speed=length2(f.vx,f.vz);
+  const card=moves[f.move];
+  let pose=f.mode===FADING?"die":f.mode===STUN?"hurt":f.mode===RITE?card.name:
+    speed>.13?"move":"idle";
+  let t=sat(f.age/(f.mode===RITE?card.length:f.mode===STUN?Math.max(f.delay,17):90));
+  if(kind==="cantor") {
+    if(s.film===BEGIN_BOSS||s.film===REVEAL||s.film===LAMENT) {
+      pose=s.film===BEGIN_BOSS?"awaken":s.film===REVEAL?"change":"die";
+      t=sat(s.elapsed/chapterLength(g));
+    }
+    cantor(w,f,f.yaw,s.clock/60,f.phase,speed,pose,t,Math.min(s.awoken,1),f.hp/foeVital[kind]);
+  } else {
+    host(w,i,kind,f,f.yaw,s.clock/60,f.phase,speed,
+      pose==="die"?"fade":pose==="move"?"run":pose,t,sat(f.flash/10));
+  }
+}
+function landmarks(g:Frame) {
+  const {s,w,area}=g;
+  if(s.stage===4) {
+    const p=area.props;
+    for(let i=0;i<p.trains;i++) {
+      const rate=p["spin"+i],phase=p["zero"+i];
+      const yaw=p["yaw"+i]*.5;
+      const turn=(rate===0?.361*Math.sin(.792*s.clock/60+phase):rate*s.clock/60+phase)*.5;
+      const u=Math.sin(yaw),v=Math.cos(yaw),a=Math.sin(turn),b=Math.cos(turn);
+      w.body(p["train"+i])!.turn(u*a,u*b,v*a,v*b);
+    }
+  }
+  for(let i=0;i<area.doors.length;i++){
+    const door=area.doors[i],p=s["open"+i];
+    if(p>0)w.body(6200+i)!.place(door.x,door.y-ease(p)*(door.width<6?8.21:4.83),door.z);
+  }
+  for(let i=0;i<(s.stage===5?1:area.memories.length);i++){
+    const memory=area.memories[i];
+    const o=s.stage===5?vec(area.exit[0],0,area.exit[1]):memory;
+    const bell=s.stage===5||memory.kind==="bell";
+    const done=s.stage===5?s.film===DAWN:has(s.read,1<<i);
+    const active=s.stage===5?s.awoken===2:!done;
+    const prop=w.body(6000+i)!,fire=w.body(6100+i)!;
+    const now=s.clock*.041+i*1.73;
+    const bounce=.084*Math.sin(now);
+    const arc=done?.067*Math.sin(now*1.44):.023*Math.cos(now);
+    if(bell){
+      prop.turn(Math.sin(arc),0,0,Math.cos(arc));
+    }else{
+      prop.place(o.x,o.y+(done?-15:1.393+bounce),o.z);
+      prop.turn(0,Math.sin(.26*now),0,Math.cos(.26*now));
+    }
+    fire.place(o.x,o.y+(active?(bell?.759:1.865)+bounce:-19),o.z);
+    fire.turn(0,Math.sin(now),0,Math.cos(now));
+  }
+}
+function present(g:Frame) {
+  panel(g);
+  soundscape(g);
+  if(g.s.paused)return;
+  landmarks(g);
+  playerPose(g);
+  if(!g.s.stage)overturePose(g);
+  for(let i=0;i<g.foes.length;i++)enemyPose(g,i);
+  if(g.s.stage===5)codaCast(g);
+  rites(g);
+}

@@ -1,0 +1,54 @@
+"""Finite pools of posed, collision-free combat effects."""
+from functools import lru_cache
+
+from rite_art import art, geometry
+
+
+@lru_cache(None)
+def _make(directory):
+    art.MODELS=directory
+    geometry()
+
+
+def build(site):
+    directory=(site.root/"models").resolve()
+    directory.mkdir(exist_ok=True,parents=True)
+    _make(directory)
+    boss=site.index==5
+    # At most two household attacks overlap. The Cantor can mark six rain
+    # circles, or advance a wave with two edges all the way to nine metres.
+    banks=[
+        ("rim",96 if boss else 32,8), ("arrow",20,7),
+        ("crest",16 if boss else 0,11), ("charge",2 if boss else 4,10),
+        ("sigil",6 if boss else 2,7), ("lock",6 if boss else 2,12),
+        ("shower",6 if boss else 2,11), ("pillar",5 if boss else 2,13),
+        ("quick",1,15), ("final",1,16), ("heavy",1,17), ("chorus",1,16),
+        ("small",0 if boss else 2,11), ("large",0 if boss else 2,11), ("great",1 if boss else 0,12),
+        ("hand",2,15), ("pulse",1,4), ("grace",4,9), ("swell",6,8),
+        ("gold",8,15), ("scar",6,13), ("frost",3,11), ("ash",12,5),
+    ]
+    lights={
+        "pillar":(1,.133,.079,7600,4.7), "hand":(1,.698,.26,950,2.1),
+        "chorus":(1,.71,.24,9200,5.6), "grace":(.18,.84,1,1180,2.1),
+        "charge":(1,.15,.082,1530,2.4), "swell":(1,.105,.034,2400,3.8), "gold":(1,.615,.25,2480,3.2),
+        "scar":(1,.111,.057,1830,2.4), "pulse":(1,.18,.07,510,1.42),
+    }
+    start=13000
+    ident=start
+    for name,count,emission in banks:
+        site.lines += [f"value.rite_{name} {ident}",f"value.rite_{name}_end {ident+count}"]
+        for j in range(count):
+            site.emit("rite_"+name,(0,-97,0),key=ident,size=(.01,.01,.01),
+                      glow=(emission,)*3,light=lights.get(name) if j<2 else None)
+            ident+=1
+    words=(ident-start+23)//24
+    site.lines.append(f"value.rite_words {words}")
+    for i in range(words):
+        site.lines.append(f"value.rite_mask{i} 0")
+    # Keep the last few contacts in the world. Hit stop, pause and replay
+    # then all see the same flash without relaunching the particle burst.
+    capacity=12
+    site.lines.extend(["value.rite_next 0",f"value.rite_capacity {capacity}"])
+    for i in range(capacity):
+        for suffix in ("start","type","x","y","z","yaw","power"):
+            site.lines.append(f"value.rite_{i}_{suffix} 0")

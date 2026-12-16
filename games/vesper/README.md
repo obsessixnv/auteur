@@ -1,0 +1,79 @@
+# Vesper Keep
+
+Elian has lost her voice. It comes back every time a bell rings. Her father must follow the sound from the funeral road to the last belfry before dawn.
+
+A third-person action game for one player. Cross the viaduct, search the foundry and the chapel, descend into the drowned court and climb to the Cantor. Ten bells open the way. Each has a keeper. The last scene has two endings.
+
+## Play
+
+[Build Auteur](../../BUILD.md#quick-start) first. From the repository root, choose an unused project directory.
+
+```sh
+python3 -B games/vesper/make.py projects/vesper-keep
+cd projects/vesper-keep
+./game play
+```
+
+**Enter** starts the opening. Use **WASD** and the mouse, **E** at the blue flame, **F** to focus, **Space** to evade and **J** to strike. Press **P** to pause and see the controls. [Player guide and controller layout](PLAY.md)
+
+## Change a fight
+
+On the bridge, sprint just beyond the first Votary and try to focus. The first version selected an idle hound farther up the road. A playtester using the screen and keyboard caught this. Replaying the same keys after the change brought the first hit forward from tick 523 to 418. The Votary fell at 571 instead of 735.
+
+Run these in the new project. The first check requires the right target and one kill by tick 600. The next checks two checkpoints, the scarf and the first victory. Play the recording to see the camera turn.
+
+```sh
+./game check --case overtaken
+./game check --case pilgrimage
+./game demo --case overtaken
+```
+
+Edit `rules/main.ts` in your project to experiment. To keep a change in future builds, edit the corresponding source here and generate a new project.
+
+| Files | What to change |
+| --- | --- |
+| [sites.py](sites.py), [stone.py](stone.py), [scenery.py](scenery.py) | Walkable slopes, walls, streets, shrines, bells, guards and exits |
+| [movement.ts](movement.ts), [pilgrimage.ts](pilgrimage.ts), [view.ts](view.ts) | Footwork, focus, stamina, evasion and the camera |
+| [choir.ts](choir.ts), [cantor.ts](cantor.ts), [story.ts](story.ts) | Enemy decisions, the last encounter, deaths and the choice |
+| [stagecraft.py](stagecraft.py), [overture.ts](overture.ts), [coda.ts](coda.ts) | Character parts, stage cues and camera cuts |
+| [music.py](music.py), [organ.rs](organ.rs), [sound.ts](sound.ts) | Score, synthesizer and playback cues |
+| [ART.md](ART.md) | Source images, credits and surface preparation |
+
+The builder connects six worlds with `game.levels`. A checkpoint records the district and its game state. At a crossing only the campaign values listed in [make.py](make.py) travel on. A guard’s health, the current target and the open doors belong to one district.
+
+For a short iteration, add `--chapter summit` to the build command with a fresh project name. Other choices are `road`, `ward`, `nave`, `flood` and `stair`. The `--measure` option builds a simulation fixture without staging. Its obstacles and visible actors can differ from the complete game. Use the complete build for timing, collision and presentation review.
+
+## Replay the campaign
+
+The two [journeys](journeys) contain input changes through the final scene. The test player in [rehearse.py](rehearse.py) knows the landmarks and reads state after each move. It steers by sending keys through the native player interface. The timings below describe those runs at 60 ticks per second. A first human playthrough may take longer.
+
+| Recording | Game clock | Active play | Deaths | Final score |
+| --- | ---: | ---: | ---: | ---: |
+| [Return](journeys/return.log) | 16m 50s | 15m 19s | 0 | 15,687 |
+| [Keep](journeys/keep.log) | 18m 15s | 16m 41s | 1 | 15,565 |
+
+To build and test a standalone copy on Linux, run these from the repository root after building the full project.
+
+```sh
+python3 -B games/vesper/test_game.py
+p=projects/vesper-keep
+d=dist/vesper-test
+./auteur release "$p" "$d" --size 1600x900 --guide "$p/PLAY.md"
+(cd "$d" && sha256sum --check SHA256SUMS && unzip -q source.zip && unzip -q linux.zip)
+./auteur verify-build "$d/source" "$d/linux/game" --cases pilgrimage --resume
+for take in games/vesper/journeys/*.log
+do
+  ./auteur verify-journey "$d/source" "$d/linux/game" "$take" --expect won || exit 1
+done
+```
+
+The long checks compare the extracted project with a relocated copy of the game. Both must win and agree on every state, cue and event. To test your own traversal, run the visitor in an unused directory, then add `--hashes dist/visitor/hashes` to the matching journey check. [How to check a window recording](../../docs/decisions/0167-whole-recordings.md)
+
+```sh
+python3 -B games/vesper/rehearse.py projects/vesper-keep dist/visitor \
+  --engine "$PWD/target/release/eng" --study --reaction 9
+./auteur verify-journey dist/vesper-test/source dist/vesper-test/linux/game \
+  dist/visitor/recorded.log --hashes dist/visitor/hashes --expect won
+```
+
+The recordings cover successful routes. Human reviews of readability, timing, comfort and difficulty are still needed.

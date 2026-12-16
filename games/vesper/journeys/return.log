@@ -1,0 +1,1521 @@
+# played with Auteur: 60577 ticks
+0 1 +accept
+6 1 -accept
+1471 1 +orbit_right
+1480 1 -orbit_right +forward
+1586 1 -forward +use
+1591 1 -use
+1639 1 +orbit_left
+1663 1 -orbit_left +forward
+1699 1 -forward +orbit_right
+1716 1 -orbit_right +forward
+1829 1 -forward +use
+1834 1 -use
+1882 1 +forward
+1930 1 -forward +lock
+1934 1 -lock +forward
+2042 1 -forward +light
+2096 1 -light
+2110 1 +evade +right
+2116 1 -evade -right +light
+2134 1 -light +forward
+2161 1 -forward +light
+2206 1 -light
+2222 1 +orbit_right
+2251 1 -orbit_right +forward
+2491 1 -forward +lock
+2495 1 -lock +forward
+2576 1 -forward
+2583 1 +evade +right
+2589 1 -evade -right +light
+2598 1 -light +forward +left
+2607 1 -left
+2625 1 -forward +light
+2679 1 -light
+2686 1 +evade +right
+2692 1 -evade -right +lock
+2695 1 -lock
+2727 1 +forward
+2799 1 -forward +lock
+2803 1 -lock +forward +right
+2812 1 -right
+2911 1 -forward +heavy
+2920 1 -heavy +light
+2992 1 -light
+3008 1 +orbit_left
+3026 1 -orbit_left +forward
+3132 1 -forward +use
+3137 1 -use
+3185 1 +orbit_right
+3196 1 -orbit_right +forward
+3316 1 +right
+3340 1 -right
+3364 1 +right
+3388 1 -right
+3412 1 -forward +orbit_right
+3422 1 -orbit_right +forward
+3460 1 +left
+3484 1 -forward -left +evade +right
+3490 1 -evade -right +lock
+3494 1 -lock +light
+3503 1 -light +forward
+3530 1 -forward +light
+3584 1 -light
+3591 1 +evade +right
+3597 1 -evade -right +lock
+3600 1 -lock
+3632 1 +orbit_right
+3644 1 -orbit_right +forward
+3836 1 -forward +lock
+3840 1 -lock +forward
+3957 1 -forward +heavy
+3966 1 -heavy +light
+4038 1 -light
+4054 1 +orbit_right
+4070 1 -orbit_right +forward
+4186 1 +left
+4190 1 -forward -left +use
+4195 1 -use
+4243 1 +orbit_right
+4302 1 -orbit_right +forward
+4369 1 -forward +orbit_left
+4378 1 -orbit_left +forward
+4546 1 +right
+4565 1 -right
+4829 1 +left
+4877 1 -left
+4925 1 +left
+4973 1 -left
+4997 1 -forward +lock
+5001 1 -lock +forward
+5136 1 -forward +light
+5190 1 -light
+5204 1 +evade +right
+5210 1 -evade -right +light
+5264 1 -light
+5309 1 +light
+5318 1 -light
+5325 1 +lock
+5328 1 -lock +forward +right
+5337 1 -right
+5436 1 -forward
+5443 1 +forward
+5542 1 -forward +heavy
+5551 1 -heavy +light
+5578 1 -light +forward
+5623 1 -forward +light
+5668 1 -light
+5684 1 +orbit_left
+5703 1 -orbit_left +forward
+5822 1 -forward +use
+5827 1 -use
+5875 1 +orbit_left
+5923 1 -orbit_left +forward
+6259 1 -forward +orbit_right
+6273 1 -orbit_right +forward
+6561 1 +left
+6585 1 -left
+6609 1 -forward +use
+6614 1 -use
+6662 1 +orbit_right
+6710 1 -orbit_right +forward
+6722 1 -forward +orbit_left
+6747 1 -orbit_left +forward
+6843 1 -forward +lock
+6847 1 -lock +forward
+6928 1 -forward
+6935 1 +evade +right
+6941 1 -evade -right +light
+6950 1 -light +forward +left
+6959 1 -left
+6977 1 -forward +light
+7031 1 -light
+7038 1 +evade +right
+7044 1 -evade -right +lock
+7047 1 -lock
+7054 1 +lock
+7058 1 -lock +light
+7085 1 -light
+7112 1 +light
+7121 1 -light
+7178 1 +evade +right
+7184 1 -evade -right
+7229 1 +light
+7238 1 -light
+7290 1 +evade +right
+7296 1 -evade -right
+7332 1 +light
+7341 1 -light
+7386 1 +light
+7395 1 -light
+7445 1 +evade +right
+7451 1 -evade -right
+7496 1 +light
+7505 1 -light
+7550 1 +light
+7559 1 -light
+7566 1 +lock
+7569 1 -lock
+7585 1 +forward
+7609 1 -forward +orbit_right
+7619 1 -orbit_right +forward
+8027 1 +right
+8051 1 -right
+8132 1 -forward +lock
+8136 1 -lock +forward
+8253 1 -forward +heavy
+8262 1 -heavy +light
+8289 1 -light +forward
+8316 1 -forward
+8330 1 +evade +right
+8336 1 -evade -right +light
+8345 1 -light +forward
+8381 1 -forward +light
+8453 1 -light
+8467 1 +evade +right
+8473 1 -evade -right
+8482 1 +light
+8527 1 -light
+8581 1 +light
+8590 1 -light
+8640 1 +evade +right
+8646 1 -evade -right
+8691 1 +light
+8700 1 -light
+8745 1 +light
+8754 1 -light
+8800 1 +light
+8809 1 -light
+8854 1 +light
+8863 1 -light
+8908 1 +light
+8917 1 -light
+8965 1 +light
+8983 1 -light
+9019 1 +light
+9028 1 -light
+9073 1 +light
+9082 1 -light
+9128 1 +light
+9146 1 -light
+9180 1 +heal
+9187 1 -heal
+9283 1 +orbit_left
+9314 1 -orbit_left +forward
+9554 1 -forward +orbit_right
+9565 1 -orbit_right +forward
+9587 1 -forward +use
+9592 1 -use
+9640 1 +orbit_left
+9691 1 -orbit_left +forward
+9859 1 -forward +orbit_right
+9870 1 -orbit_right +forward
+9965 1 -forward +orbit_right
+9975 1 -orbit_right +forward
+9996 1 -forward +use
+10001 1 -use
+10269 1 +orbit_left
+10289 1 -orbit_left +forward
+10345 1 -forward +use
+10350 1 -use
+10398 1 +orbit_right
+10441 1 -orbit_right +forward
+10465 1 -forward +lock
+10469 1 -lock +forward +left
+10478 1 -left
+10586 1 -forward +light
+10640 1 -light
+10654 1 +evade +right
+10660 1 -evade -right +light
+10678 1 -light +forward
+10705 1 -forward +light
+10750 1 -light
+10766 1 +orbit_left
+10828 1 -orbit_left +forward
+10999 1 -forward +use
+11004 1 -use
+11052 1 +orbit_left
+11105 1 -orbit_left +forward
+11225 1 -forward +lock
+11229 1 -lock +forward +right
+11238 1 -right
+11301 1 -forward
+11315 1 +evade +right
+11321 1 -evade -right +light
+11330 1 -light +forward
+11357 1 -forward +light
+11411 1 -light
+11418 1 +evade +right
+11424 1 -evade -right +lock
+11427 1 -lock
+11459 1 +forward
+11699 1 +left
+11747 1 -left
+11795 1 +left
+11819 1 -left
+11867 1 -forward +orbit_left
+11889 1 -orbit_left +orbit_right
+11900 1 -orbit_right +forward
+11972 1 -forward +orbit_right
+11986 1 -orbit_right +forward
+12034 1 -forward +lock
+12038 1 -lock +forward
+12056 1 -forward
+12070 1 +evade +right
+12076 1 -evade -right +forward
+12193 1 -forward +heavy
+12202 1 -heavy +light
+12229 1 -light +forward
+12274 1 -forward +light
+12319 1 -light
+12335 1 +forward
+12359 1 +right
+12455 1 -right
+12527 1 -forward +orbit_right
+12537 1 -orbit_right +forward
+12585 1 -forward +orbit_left
+12596 1 -orbit_left +forward
+12620 1 -forward +lock
+12624 1 -lock +forward
+12669 1 -forward
+12683 1 +evade +right
+12689 1 -evade -right +light
+12698 1 -light +forward +left
+12707 1 -left
+12725 1 -forward +light
+12779 1 -light
+12786 1 +evade +right
+12792 1 -evade -right +lock
+12795 1 -lock
+12827 1 +orbit_right
+12856 1 -orbit_right +forward
+13072 1 +left
+13081 1 -left
+13093 1 -forward +orbit_right
+13108 1 -orbit_right +forward
+13132 1 -forward +lock
+13136 1 -lock +forward
+13235 1 -forward +heavy
+13244 1 -heavy +light
+13316 1 -light
+13332 1 +orbit_right
+13353 1 -orbit_right +forward
+13377 1 -forward +orbit_left
+13389 1 -orbit_left +forward
+13605 1 -forward +lock
+13609 1 -lock +forward
+13744 1 -forward +light
+13780 1 -light
+13794 1 +evade +right
+13800 1 -evade -right +light
+13809 1 -light +forward
+13836 1 -forward +light
+13917 1 -light
+13965 1 +light
+13974 1 -light
+14024 1 +light
+14033 1 -light
+14078 1 +light
+14087 1 -light
+14115 1 +lock
+14118 1 -lock
+14127 1 +lock
+14131 1 -lock
+14134 1 +lock
+14137 1 -lock +light
+14146 1 -light +lock
+14150 1 -lock
+14153 1 +lock
+14156 1 -lock
+14165 1 +lock
+14169 1 -lock
+14172 1 +lock
+14175 1 -lock
+14184 1 +lock
+14188 1 -lock
+14191 1 +lock
+14194 1 -lock +light
+14203 1 -light +lock
+14207 1 -lock
+14210 1 +lock
+14213 1 -lock
+14250 1 +lock
+14254 1 -lock
+14257 1 +lock
+14260 1 -lock +light
+14269 1 -light +lock
+14273 1 -lock
+14276 1 +lock
+14279 1 -lock
+14288 1 +lock
+14292 1 -lock
+14295 1 +lock
+14298 1 -lock
+14307 1 +light
+14316 1 -light
+14375 1 +evade +right
+14381 1 -evade -right +lock
+14385 1 -lock
+14388 1 +lock
+14391 1 -lock +light
+14400 1 -light +lock
+14404 1 -lock +evade +right
+14410 1 -evade -right
+14419 1 +forward
+14428 1 -forward +lock
+14431 1 -lock +forward
+14440 1 -forward +lock
+14444 1 -lock
+14447 1 +lock
+14450 1 -lock +forward
+14459 1 -forward +lock
+14463 1 -lock +light
+14472 1 -light
+14479 1 +evade +right
+14485 1 -evade -right
+14503 1 +lock
+14506 1 -lock
+14515 1 +lock
+14519 1 -lock
+14522 1 +lock
+14525 1 -lock
+14539 1 +evade +right
+14545 1 -evade -right +lock
+14549 1 -lock +light
+14576 1 -light
+14617 1 +evade +right
+14623 1 -evade -right
+14668 1 +light
+14677 1 -light
+14727 1 +evade +right
+14733 1 -evade -right +light
+14760 1 -light +lock
+14763 1 -lock
+14772 1 +lock
+14776 1 -lock
+14803 1 +light
+14812 1 -light
+14869 1 +light
+14923 1 -light
+14950 1 +heal
+14957 1 -heal
+14966 1 +light
+15056 1 -light +heavy
+15083 1 -heavy +light
+15119 1 -light +lock
+15122 1 -lock
+15146 1 +orbit_right
+15171 1 -orbit_right +forward
+15243 1 +left
+15267 1 -left
+15291 1 -forward +orbit_left
+15301 1 -orbit_left +forward
+15356 1 -forward +use
+15361 1 -use
+15409 1 +orbit_right
+15454 1 -orbit_right +forward
+15814 1 +left
+15838 1 -left
+15862 1 -forward +lock
+15866 1 -lock +forward
+15947 1 -forward
+15961 1 +evade +right
+15967 1 -evade -right +forward
+16093 1 -forward +light
+16129 1 -light
+16143 1 +evade +right
+16149 1 -evade -right +light
+16176 1 -light +heavy
+16203 1 -heavy
+16263 1 +orbit_right
+16326 1 -orbit_right +forward
+16566 1 -forward +lock
+16570 1 -lock +forward +right
+16579 1 -right
+16642 1 -forward
+16649 1 +evade +right
+16655 1 -evade -right +light
+16664 1 -light +forward +left
+16673 1 -left
+16691 1 -forward +light
+16745 1 -light
+16752 1 +evade +right
+16758 1 -evade -right +lock
+16761 1 -lock
+16793 1 +forward
+16937 1 +left
+16961 1 -left
+16985 1 +left
+17009 1 -left
+17033 1 +left
+17057 1 -left
+17247 1 -forward +use
+17252 1 -use
+17300 1 +orbit_left
+17313 1 -orbit_left +forward
+17328 1 -forward +orbit_right
+17341 1 -orbit_right +forward
+17459 1 -forward +use
+17464 1 -use
+17512 1 +orbit_left
+17567 1 -orbit_left +forward
+17807 1 -forward +orbit_right
+17817 1 -orbit_right +forward
+17913 1 -forward +lock
+17917 1 -lock +forward +right
+17926 1 -right
+17989 1 -forward
+17996 1 +evade +right
+18002 1 -evade -right +light
+18011 1 -light +forward +left
+18020 1 -left
+18038 1 -forward +light
+18092 1 -light
+18099 1 +evade +right
+18105 1 -evade -right +lock
+18108 1 -lock
+18140 1 +orbit_right
+18162 1 -orbit_right +forward
+18186 1 -forward +orbit_left
+18200 1 -orbit_left +forward
+18206 1 -forward +orbit_right
+18221 1 -orbit_right +forward
+18317 1 +right
+18341 1 -right
+18365 1 +right
+18437 1 -right
+18509 1 -forward +orbit_right
+18519 1 -orbit_right +forward
+18737 1 -forward +lock
+18741 1 -lock +forward +right
+18750 1 -right
+18840 1 -forward +heavy
+18849 1 -heavy +light
+18921 1 -light
+18937 1 +orbit_left
+18969 1 -orbit_left +forward +left
+19017 1 -forward -left +orbit_left
+19027 1 -orbit_left +forward
+19075 1 -forward +lock
+19079 1 -lock +forward
+19142 1 -forward
+19156 1 +evade +right
+19162 1 -evade -right +forward
+19306 1 -forward +light
+19324 1 -light
+19331 1 +evade +right
+19337 1 -evade -right +light
+19346 1 -light +forward
+19382 1 -forward +light
+19445 1 -light
+19459 1 +evade +right
+19465 1 -evade -right +light
+19474 1 -light +lock
+19477 1 -lock +light
+19486 1 -light +lock
+19490 1 -lock
+19549 1 +evade +right
+19555 1 -evade -right
+19591 1 +light
+19600 1 -light
+19645 1 +light
+19654 1 -light
+19700 1 +light
+19718 1 -light
+19754 1 +light
+19763 1 -light
+19772 1 +lock
+19776 1 -lock +forward
+19794 1 -forward
+19812 1 +light
+19821 1 -light
+19869 1 +evade +right
+19875 1 -evade -right
+19920 1 +light
+19929 1 -light
+19974 1 +light
+19983 1 -light
+20016 1 +orbit_left
+20060 1 -orbit_left +forward
+20138 1 -forward +use
+20143 1 -use
+20191 1 +orbit_left
+20237 1 -orbit_left +forward
+20621 1 -forward +lock
+20625 1 -lock +forward
+20724 1 -forward +heavy
+20733 1 -heavy +light
+20805 1 -light
+20821 1 +forward
+20869 1 +right
+20893 1 -right
+20917 1 +right
+20941 1 -right
+20965 1 -forward +orbit_right
+20986 1 -orbit_right +forward
+21010 1 -forward +lock
+21014 1 -lock +forward
+21149 1 -forward +light
+21185 1 -light
+21199 1 +evade +right
+21205 1 -evade -right +light
+21214 1 -light +forward
+21241 1 -forward +light
+21322 1 -light
+21379 1 +light
+21388 1 -light
+21433 1 +light
+21442 1 -light
+21487 1 +light
+21496 1 -light
+21542 1 +light
+21551 1 -light
+21596 1 +light
+21605 1 -light
+21653 1 +light
+21698 1 -light
+21752 1 +light
+21761 1 -light
+21818 1 +light
+21872 1 -light
+21917 1 +light
+21926 1 -light
+21972 1 +light
+21981 1 -light
+22008 1 +heal
+22015 1 -heal
+22024 1 +light
+22114 1 -light
+22128 1 +evade +right
+22134 1 -evade -right +light
+22188 1 -light
+22221 1 +orbit_left
+22272 1 -orbit_left +forward
+22488 1 -forward +use
+22493 1 -use
+22761 1 +orbit_right
+22770 1 -orbit_right +forward
+22838 1 -forward +use
+22843 1 -use
+22891 1 +orbit_left
+22910 1 -orbit_left +forward
+22934 1 +right
+22943 1 -forward -right +lock
+22947 1 -lock +forward
+23019 1 -forward
+23033 1 +evade +right
+23039 1 -evade -right +forward
+23192 1 -forward +light
+23201 1 -light
+23208 1 +light
+23316 1 -light +lock
+23320 1 -lock +forward
+23383 1 -forward +light
+23437 1 -light
+23465 1 +light
+23501 1 -light +lock
+23505 1 -lock +forward
+23541 1 -forward +light
+23568 1 -light
+23623 1 +light
+23641 1 -light
+23677 1 +light
+23686 1 -light
+23745 1 +evade +right
+23751 1 -evade -right
+23787 1 +light
+23796 1 -light
+23841 1 +light
+23850 1 -light
+23857 1 +lock
+23860 1 -lock
+23876 1 +orbit_left
+23893 1 -orbit_left +forward
+24079 1 -forward +orbit_right
+24091 1 -orbit_right +forward
+24112 1 -forward +use
+24117 1 -use
+24165 1 +orbit_right
+24192 1 -orbit_right +forward
+24408 1 +right
+24504 1 -forward -right +orbit_right
+24513 1 -orbit_right +forward
+24537 1 -forward +lock
+24541 1 -lock +forward
+24622 1 -forward +light
+24631 1 -light
+24645 1 +evade +right
+24651 1 -evade -right +light
+24678 1 -light +heavy
+24705 1 -heavy +light
+24741 1 -light
+24765 1 +orbit_right
+24787 1 -orbit_right +forward
+24906 1 -forward +lock
+24910 1 -lock +forward
+25036 1 -forward +light
+25090 1 -light
+25104 1 +evade +right
+25110 1 -evade -right +light
+25128 1 -light +forward
+25155 1 -forward +light
+25173 1 -light
+25197 1 +forward
+25221 1 +right
+25245 1 -right
+25269 1 -forward +orbit_right
+25279 1 -orbit_right +forward
+25324 1 -forward +lock
+25328 1 -lock +forward
+25355 1 -forward
+25362 1 +evade +right
+25368 1 -evade -right +forward
+25485 1 -forward +heavy
+25494 1 -heavy +light
+25521 1 -light +forward
+25557 1 -forward +light
+25602 1 -light
+25618 1 +forward
+25641 1 -forward +orbit_left
+25653 1 -orbit_left +forward
+25685 1 -forward +use
+25690 1 -use
+25738 1 +orbit_left
+25786 1 -orbit_left +forward
+25974 1 -forward +orbit_right
+25991 1 -orbit_right +forward
+26231 1 +right
+26255 1 -right
+26279 1 +right
+26303 1 -right
+26327 1 +right
+26351 1 -right
+26399 1 -forward +orbit_right
+26414 1 -orbit_right +forward
+26454 1 +left
+26478 1 -forward -left +orbit_left
+26488 1 -orbit_left +forward
+26632 1 +right
+26656 1 -right
+26680 1 -forward +lock
+26684 1 -lock +forward
+26765 1 -forward
+26779 1 +evade +right
+26785 1 -evade -right +light
+26794 1 -light +forward
+26821 1 -forward +light
+26875 1 -light
+26882 1 +evade +right
+26888 1 -evade -right +lock
+26891 1 -lock
+26923 1 +orbit_right
+26951 1 -orbit_right +forward
+27119 1 -forward +lock
+27123 1 -lock +forward
+27231 1 -forward +heavy
+27240 1 -heavy +light
+27312 1 -light
+27328 1 +orbit_right
+27345 1 -orbit_right +forward
+27457 1 -forward +lock
+27461 1 -lock +forward
+27542 1 -forward +light
+27587 1 -light
+27594 1 +evade +right
+27600 1 -evade -right +light
+27609 1 -light +forward
+27636 1 -forward +light
+27717 1 -light
+27772 1 +light
+27781 1 -light
+27826 1 +light
+27835 1 -light
+27880 1 +light
+27889 1 -light
+27937 1 +light
+27946 1 -light
+27991 1 +light
+28000 1 -light
+28055 1 +light
+28100 1 -light
+28154 1 +light
+28163 1 -light
+28213 1 +evade +right
+28219 1 -evade -right +light
+28246 1 -light
+28291 1 +light
+28300 1 -light
+28348 1 +evade +right
+28354 1 -evade -right +light
+28381 1 -light
+28426 1 +light
+28435 1 -light
+28480 1 +light
+28489 1 -light
+28535 1 +light
+28544 1 -light
+28580 1 +heal
+28587 1 -heal
+28596 1 +light
+28686 1 -light +evade +right
+28692 1 -evade -right +light
+28710 1 -light +heavy
+28728 1 -heavy
+28744 1 +orbit_left
+28774 1 -orbit_left +forward
+28856 1 -forward +use
+28861 1 -use
+28909 1 +orbit_right
+28956 1 -orbit_right +forward
+29148 1 +left
+29172 1 -forward -left +orbit_left
+29182 1 -orbit_left +forward
+29374 1 +left
+29398 1 -left
+29638 1 -forward +lock
+29642 1 -lock +heavy
+29651 1 -heavy +light
+29669 1 -light
+29676 1 +evade +right
+29682 1 -evade -right +light
+29718 1 -light +lock
+29721 1 -lock +orbit_left
+29732 1 -orbit_left +lock
+29736 1 -lock +forward
+29862 1 -forward +light
+29916 1 -light
+29930 1 +evade +right
+29936 1 -evade -right +light
+29990 1 -light
+30024 1 +orbit_right
+30069 1 -orbit_right +forward
+30237 1 -forward +lock
+30241 1 -lock +forward
+30367 1 -forward +heavy
+30376 1 -heavy +light
+30403 1 -light +forward
+30421 1 -forward
+30435 1 +evade +right
+30441 1 -evade -right +light
+30450 1 -light +forward
+30486 1 -forward +light
+30558 1 -light
+30572 1 +evade +right
+30578 1 -evade -right
+30587 1 +light
+30605 1 -light
+30641 1 +light
+30650 1 -light
+30696 1 +light
+30705 1 -light
+30760 1 +light
+30805 1 -light
+30860 1 +light
+30878 1 -light
+30892 1 +light
+30910 1 -light
+30964 1 +light
+30973 1 -light
+30982 1 +orbit_left
+31014 1 -orbit_left
+31028 1 +evade +right
+31034 1 -evade -right +lock
+31038 1 -lock +forward +left
+31047 1 -left
+31191 1 -forward
+31205 1 +evade +right
+31211 1 -evade -right +forward
+31310 1 -forward +heavy
+31319 1 -heavy +light
+31346 1 -light +forward
+31391 1 -forward +light
+31436 1 -light
+31452 1 +heal
+31459 1 -heal
+31555 1 +orbit_left
+31611 1 -orbit_left +forward
+31850 1 -forward +use
+31855 1 -use
+31903 1 +forward
+31927 1 -forward +orbit_left
+31944 1 -orbit_left +forward
+31953 1 -forward +orbit_right
+31969 1 -orbit_right +forward
+32110 1 -forward +use
+32115 1 -use
+32163 1 +orbit_right
+32217 1 -orbit_right +forward
+32409 1 +right
+32433 1 -right
+32457 1 +right
+32481 1 -right
+32505 1 -forward +orbit_right
+32514 1 -orbit_right +forward
+32602 1 +right
+32606 1 -forward -right +use
+32611 1 -use
+32659 1 +orbit_left
+32671 1 -orbit_left +forward
+32863 1 +left
+32887 1 -left
+32909 1 -forward +use
+32914 1 -use
+33182 1 +orbit_left
+33193 1 -orbit_left +forward
+33282 1 -forward +use
+33287 1 -use
+33335 1 +orbit_right
+33391 1 -orbit_right +forward
+33597 1 -forward +orbit_right
+33607 1 -orbit_right +forward
+33620 1 -forward +use
+33625 1 -use
+33673 1 +orbit_left
+33732 1 -orbit_left +forward
+33996 1 -forward +lock
+34000 1 -lock +forward
+34108 1 -forward +light
+34162 1 -light
+34176 1 +evade +right
+34182 1 -evade -right +light
+34200 1 -light +forward
+34227 1 -forward +light
+34245 1 -light
+34269 1 +orbit_right
+34301 1 -orbit_right +forward
+34565 1 -forward +orbit_right
+34575 1 -orbit_right +forward
+34835 1 -forward +orbit_left
+34846 1 -orbit_left +use
+34851 1 -use
+34899 1 +orbit_left
+34910 1 -orbit_left +forward
+34982 1 -forward +lock
+34986 1 -lock +forward
+35067 1 -forward
+35081 1 +evade +right
+35087 1 -evade -right +light
+35096 1 -light +forward
+35123 1 -forward +light
+35177 1 -light
+35184 1 +evade +right
+35190 1 -evade -right +lock
+35193 1 -lock
+35225 1 +orbit_right
+35257 1 -orbit_right +forward
+35329 1 -forward +lock
+35333 1 -lock +forward
+35405 1 -forward
+35419 1 +evade +right
+35425 1 -evade -right +forward
+35551 1 -forward +heavy
+35560 1 -heavy +light
+35587 1 -light +forward
+35632 1 -forward +light
+35677 1 -light
+35693 1 +orbit_right
+35711 1 -orbit_right +forward
+35783 1 -forward +lock
+35787 1 -lock +forward
+35850 1 -forward
+35857 1 +evade +right
+35863 1 -evade -right +light
+35935 1 -light
+35949 1 +evade +right
+35955 1 -evade -right +light
+35964 1 -light +lock
+35967 1 -lock
+35983 1 +orbit_left
+36021 1 -orbit_left +forward
+36045 1 -forward +orbit_right
+36077 1 -orbit_right +lock
+36081 1 -lock +light
+36117 1 -light
+36133 1 +orbit_left
+36175 1 -orbit_left +forward
+36256 1 -forward +lock
+36260 1 -lock +forward
+36377 1 -forward +heavy
+36386 1 -heavy +light
+36413 1 -light +forward
+36440 1 -forward
+36447 1 +evade +right
+36453 1 -evade -right +light
+36462 1 -light +forward
+36498 1 -forward +light
+36579 1 -light
+36616 1 +light
+36625 1 -light
+36670 1 +light
+36679 1 -light
+36724 1 +light
+36733 1 -light
+36779 1 +light
+36797 1 -light
+36845 1 +light
+36863 1 -light
+36877 1 +lock
+36880 1 -lock
+36894 1 +light
+36939 1 -light
+37000 1 +evade +right
+37006 1 -evade -right
+37042 1 +light
+37051 1 -light
+37096 1 +light
+37105 1 -light
+37157 1 +evade +right
+37163 1 -evade -right
+37172 1 +orbit_left
+37204 1 -orbit_left +lock
+37208 1 -lock +forward
+37235 1 -forward +heavy
+37244 1 -heavy
+37316 1 +light
+37325 1 -light
+37332 1 +lock
+37335 1 -lock
+37351 1 +heal
+37358 1 -heal
+37454 1 +orbit_right
+37485 1 -orbit_right +forward
+37564 1 -forward +use
+37569 1 -use
+37617 1 +orbit_right
+37668 1 -orbit_right +forward
+38172 1 -forward +lock
+38176 1 -lock +forward
+38266 1 -forward +light
+38302 1 -light
+38316 1 +evade +right
+38322 1 -evade -right +light
+38331 1 -light +forward
+38358 1 -forward +light
+38439 1 -light
+38494 1 +light
+38503 1 -light
+38548 1 +light
+38557 1 -light
+38602 1 +light
+38611 1 -light
+38657 1 +light
+38666 1 -light
+38720 1 +light
+38729 1 -light
+38775 1 +light
+38793 1 -light
+38829 1 +light
+38838 1 -light
+38883 1 +light
+38892 1 -light
+38938 1 +light
+38965 1 -light
+38992 1 +light
+39001 1 -light
+39053 1 +evade +right
+39059 1 -evade -right
+39068 1 +light
+39086 1 -light
+39131 1 +light
+39140 1 -light
+39185 1 +light
+39194 1 -light
+39227 1 +heal
+39234 1 -heal
+39330 1 +orbit_left
+39385 1 -orbit_left +forward
+39658 1 -forward +lock
+39662 1 -lock +forward
+39770 1 -forward +heavy
+39779 1 -heavy +light
+39851 1 -light +forward
+39878 1 -forward +lock
+39882 1 -lock +forward
+40026 1 -forward +light
+40062 1 -light
+40076 1 +evade +right
+40082 1 -evade -right +light
+40091 1 -light +forward
+40118 1 -forward +light
+40199 1 -light
+40256 1 +light
+40265 1 -light
+40310 1 +light
+40319 1 -light
+40364 1 +light
+40373 1 -light
+40419 1 +light
+40428 1 -light
+40473 1 +light
+40482 1 -light
+40530 1 +light
+40575 1 -light
+40629 1 +light
+40638 1 -light
+40695 1 +light
+40749 1 -light
+40794 1 +light
+40803 1 -light
+40849 1 +light
+40858 1 -light
+40867 1 +orbit_right
+40899 1 -orbit_right +heal
+40906 1 -heal +orbit_right
+40921 1 -orbit_right +forward
+41236 1 -forward +lock
+41240 1 -lock +forward
+41357 1 -forward +light
+41366 1 -light
+41373 1 +evade +right
+41379 1 -evade -right +light
+41406 1 -light +heavy
+41433 1 -heavy +light
+41469 1 -light
+41493 1 +orbit_left
+41516 1 -orbit_left +forward
+41802 1 -forward +orbit_left
+41815 1 -orbit_left +forward
+41844 1 -forward +use
+41849 1 -use
+41897 1 +orbit_left
+41944 1 -orbit_left +orbit_right
+41961 1 -orbit_right +forward
+42201 1 +right
+42225 1 -right
+42273 1 -forward +orbit_right
+42282 1 -orbit_right +forward
+42445 1 +left
+42469 1 -left
+42493 1 -forward +orbit_left
+42504 1 -orbit_left +forward
+42569 1 -forward +orbit_left
+42582 1 -orbit_left +forward
+42768 1 -forward +orbit_right
+42781 1 -orbit_right +forward
+42798 1 -forward +use
+42803 1 -use
+42851 1 +orbit_right
+42883 1 -orbit_right +forward +right
+43027 1 -right
+43075 1 +right
+43123 1 -right
+43171 1 +right
+43195 1 -right
+43219 1 +right
+43243 1 -right
+43267 1 +right
+43291 1 -right
+43315 1 +right
+43339 1 -right
+43363 1 +right
+43387 1 -right
+43411 1 +right
+43435 1 -right
+43459 1 +right
+43483 1 -right
+43507 1 +right
+43531 1 -right
+43555 1 +right
+43579 1 -right
+43603 1 -forward +orbit_right
+43613 1 -orbit_right +forward
+43656 1 -forward +use
+43661 1 -use
+43929 1 +forward
+43999 1 -forward +orbit_right
+44010 1 -orbit_right +forward
+44023 1 -forward +use
+44028 1 -use
+44076 1 +orbit_left
+44098 1 -orbit_left +forward
+44242 1 -forward +lock
+44246 1 -lock +forward +right
+44255 1 -right
+44363 1 -forward +light
+44417 1 -light
+44431 1 +evade +right
+44437 1 -evade -right +light
+44455 1 -light +forward
+44482 1 -forward +light
+44500 1 -light
+44524 1 +orbit_right
+44536 1 -orbit_right +forward
+44708 1 -forward +orbit_left
+44727 1 -orbit_left +forward
+44751 1 -forward +lock
+44755 1 -lock +forward
+44881 1 -forward +light
+44926 1 -light
+44933 1 +evade +right
+44939 1 -evade -right +light
+44948 1 -light +forward
+44975 1 -forward +light
+45056 1 -light
+45111 1 +light
+45120 1 -light
+45165 1 +light
+45174 1 -light
+45219 1 +light
+45228 1 -light
+45276 1 +light
+45285 1 -light
+45330 1 +light
+45339 1 -light
+45394 1 +light
+45439 1 -light
+45493 1 +light
+45502 1 -light
+45552 1 +evade +right
+45558 1 -evade -right +light
+45585 1 -light
+45630 1 +light
+45639 1 -light
+45687 1 +evade +right
+45693 1 -evade -right +light
+45720 1 -light
+45765 1 +light
+45774 1 -light
+45819 1 +light
+45828 1 -light
+45874 1 +light
+45883 1 -light
+45928 1 +light
+45937 1 -light
+45970 1 +heal
+45977 1 -heal
+46073 1 +orbit_right
+46136 1 -orbit_right +forward
+46280 1 +left
+46304 1 -left
+46328 1 +left
+46352 1 -left
+46376 1 +left
+46390 1 -left
+46403 1 -forward +orbit_left
+46415 1 -orbit_left +forward
+46419 1 -forward +use
+46424 1 -use
+46472 1 +orbit_right
+46524 1 -orbit_right +forward
+46716 1 -forward +lock
+46720 1 -lock +forward
+46792 1 -forward +light
+46801 1 -light
+46815 1 +evade +right
+46821 1 -evade -right +light
+46848 1 -light +heavy
+46875 1 -heavy +light
+46911 1 -light
+46935 1 +orbit_right
+46967 1 -orbit_right +forward +right
+46991 1 -right
+47039 1 +right
+47063 1 -right
+47183 1 +right
+47207 1 -right
+47231 1 -forward +lock
+47235 1 -lock +forward
+47307 1 -forward
+47321 1 +evade +right
+47327 1 -evade -right +forward
+47471 1 -forward +light
+47489 1 -light
+47503 1 +evade +right
+47509 1 -evade -right +light
+47518 1 -light +forward
+47554 1 -forward +light
+47653 1 -light
+47669 1 +orbit_right
+47730 1 -orbit_right +forward
+47898 1 -forward +lock
+47902 1 -lock +forward
+47974 1 -forward +light
+47983 1 -light
+47990 1 +evade +right
+47996 1 -evade -right +light
+48023 1 -light +heavy
+48050 1 -heavy +light
+48086 1 -light +lock
+48089 1 -lock
+48113 1 +orbit_right
+48135 1 -orbit_right +forward
+48327 1 -forward +orbit_right
+48336 1 -orbit_right +forward
+48360 1 -forward +lock
+48364 1 -lock +forward
+48508 1 -forward +light
+48544 1 -light
+48558 1 +evade +right
+48564 1 -evade -right +light
+48573 1 -light +forward
+48600 1 -forward +light
+48681 1 -light
+48729 1 +light
+48738 1 -light
+48792 1 +light
+48801 1 -light
+48846 1 +light
+48855 1 -light
+48901 1 +light
+48910 1 -light
+48955 1 +light
+48964 1 -light
+49012 1 +light
+49057 1 -light
+49111 1 +light
+49120 1 -light
+49170 1 +evade +right
+49176 1 -evade -right
+49221 1 +light
+49230 1 -light
+49275 1 +light
+49284 1 -light
+49332 1 +light
+49341 1 -light
+49368 1 +heal
+49375 1 -heal
+49384 1 +light
+49474 1 -light +evade +right
+49480 1 -evade -right +light
+49498 1 -light +heavy
+49525 1 -heavy
+49561 1 +lock
+49564 1 -lock
+49588 1 +orbit_left
+49610 1 -orbit_left +forward
+49634 1 -forward +use
+49639 1 -use
+49687 1 +orbit_left
+49745 1 -orbit_left +forward
+49913 1 -forward +orbit_left
+49925 1 -orbit_left +forward +right
+49942 1 -forward -right +orbit_right
+49953 1 -orbit_right +forward
+49973 1 -forward +orbit_right
+49986 1 -orbit_right +forward
+50090 1 -forward +use
+50095 1 -use
+50143 1 +orbit_left
+50158 1 -orbit_left +forward
+50174 1 -forward +orbit_right
+50186 1 -orbit_right +forward
+50282 1 -forward +orbit_right
+50292 1 -orbit_right +forward
+50394 1 -forward +use
+50399 1 -use
+50447 1 +orbit_left
+50506 1 -orbit_left +forward
+50792 1 -forward +orbit_right
+50803 1 -orbit_right +forward
+50827 1 -forward +lock
+50831 1 -lock +forward
+50948 1 -forward +light
+51002 1 -light
+51016 1 +evade +right
+51022 1 -evade -right +light
+51076 1 -light
+51110 1 +orbit_right
+51126 1 -orbit_right +forward
+51246 1 -forward +lock
+51250 1 -lock +forward
+51421 1 -forward +heavy
+51430 1 -heavy +light
+51457 1 -light +forward
+51493 1 -forward +light
+51538 1 -light
+51554 1 +orbit_left
+51581 1 -orbit_left +forward
+51773 1 -forward +lock
+51777 1 -lock +forward
+51858 1 -forward
+51872 1 +evade +right
+51878 1 -evade -right +light
+51887 1 -light +forward
+51914 1 -forward +light
+51968 1 -light
+51975 1 +evade +right
+51981 1 -evade -right +lock
+51984 1 -lock
+52016 1 +orbit_right
+52048 1 -orbit_right +forward
+52312 1 -forward +lock
+52316 1 -lock +forward +left
+52325 1 -left
+52352 1 -forward +heavy
+52361 1 -heavy +light
+52388 1 -light +forward
+52406 1 -forward
+52420 1 +evade +right
+52426 1 -evade -right +light
+52435 1 -light +forward
+52471 1 -forward +light
+52552 1 -light
+52591 1 +light
+52600 1 -light
+52645 1 +light
+52654 1 -light
+52699 1 +light
+52708 1 -light
+52754 1 +light
+52763 1 -light
+52817 1 +light
+52826 1 -light
+52871 1 +light
+52880 1 -light
+52913 1 +orbit_right
+52977 1 -orbit_right +forward
+53193 1 -forward +use
+53198 1 -use
+53914 1 +forward
+54103 1 -forward
+54117 1 +evade +forward
+54123 1 -evade -forward +light
+54240 1 -light +heavy
+54258 1 -heavy
+54355 1 +evade +right
+54361 1 -evade -right
+54415 1 +light
+54424 1 -light
+54469 1 +light
+54478 1 -light
+54537 1 +evade +right
+54543 1 -evade -right
+54552 1 +light
+54570 1 -light
+54606 1 +light
+54615 1 -light
+54660 1 +heavy
+54669 1 -heavy
+54746 1 +evade +right
+54752 1 -evade -right
+54770 1 +forward
+54779 1 -forward
+54797 1 +light
+54806 1 -light
+54851 1 +light
+54860 1 -light
+54869 1 +light
+54878 1 -light
+54932 1 +light
+54941 1 -light
+55013 1 +heavy
+55022 1 -heavy
+55122 1 +light
+55131 1 -light
+55176 1 +light
+55185 1 -light
+55230 1 +light
+55239 1 -light
+55264 1 +evade +right
+55270 1 -evade -right
+55288 1 +forward
+55297 1 -forward
+55315 1 +light
+55324 1 -light
+55369 1 +light
+55378 1 -light
+55423 1 +heavy
+55432 1 -heavy
+55509 1 +evade +right
+55515 1 -evade -right
+55560 1 +light
+55569 1 -light
+55623 1 +light
+55632 1 -light
+55691 1 +evade +right
+55697 1 -evade -right
+55706 1 +light
+55724 1 -light +heavy
+55751 1 -heavy
+55832 1 +light
+55841 1 -light
+56386 1 +light
+56494 1 -light
+56517 1 +evade +right
+56523 1 -evade -right
+56541 1 +forward
+56550 1 -forward
+56595 1 +light
+56604 1 -light
+56649 1 +light
+56658 1 -light
+56708 1 +evade +forward
+56714 1 -evade -forward
+56759 1 +light
+56768 1 -light
+56813 1 +light
+56822 1 -light
+56867 1 +light
+56876 1 -light
+56908 1 +evade +right
+56914 1 -evade -right
+56950 1 +light
+56959 1 -light
+56995 1 +heal
+57002 1 -heal +light
+57092 1 -light +heavy
+57119 1 -heavy +light
+57182 1 -light
+57196 1 +evade +right
+57202 1 -evade -right
+57229 1 +forward
+57256 1 -forward +light
+57274 1 -light +heavy
+57283 1 -heavy
+57387 1 +evade +right
+57393 1 -evade -right
+57411 1 +forward
+57420 1 -forward +light
+57429 1 -light
+57474 1 +light
+57483 1 -light
+57492 1 +light
+57501 1 -light
+57546 1 +light
+57555 1 -light
+57636 1 +light
+57645 1 -light
+57661 1 +evade +right
+57667 1 -evade -right
+57730 1 +heavy
+57739 1 -heavy
+57823 1 +evade +forward
+57829 1 -evade -forward
+57874 1 +light
+57883 1 -light
+57928 1 +light
+57937 1 -light
+57982 1 +heavy
+57991 1 -heavy
+58091 1 +light
+58100 1 -light
+58154 1 +light
+58163 1 -light
+58215 1 +evade +right
+58221 1 -evade -right
+58230 1 +light
+58248 1 -light
+58284 1 +light
+58293 1 -light
+58347 1 +light
+58356 1 -light
+58370 1 +evade +right
+58376 1 -evade -right
+58412 1 +forward
+58421 1 -forward +heal
+58428 1 -heal +forward
+58518 1 -forward +light
+58527 1 -light +evade +forward
+58533 1 -evade -forward +light
+58569 1 -light +heavy
+58578 1 -heavy
+58614 1 +light
+58659 1 -light
+59396 1 +orbit_right
+59408 1 -orbit_right +forward
+59600 1 +left
+59624 1 -left
+59652 1 -forward +orbit_left
+59662 1 -orbit_left +forward
+59676 1 -forward +use
+59681 1 -use
