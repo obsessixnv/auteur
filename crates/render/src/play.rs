@@ -10,9 +10,15 @@ use bevy::{
     app::{PanicHandlerPlugin, TerminalCtrlCHandlerPlugin},
     log::LogPlugin,
     prelude::*,
+    render::{Render, RenderApp, RenderSystems, render_resource::PipelineCache},
     window::{PrimaryWindow, WindowResolution},
 };
 use kernel::{BodyState, Scene};
+use std::sync::{
+    Arc,
+    atomic::{AtomicBool, Ordering},
+};
+use std::time::{Duration, Instant};
 
 /// What the window shows in a frame.
 pub struct Shown {
@@ -51,6 +57,55 @@ pub type Game = Box<dyn FnMut(&mut WindowInput) -> Result<Option<Shown>>>;
 /// What the game said last, kept so the caller of [`play`] can have it.
 struct Ended(Option<String>);
 
+// Some drivers still stall after the queue empties. Prefer two clear draws
+// within 1.5 simulation ticks of each other. Limit the extra wait on slow
+// hardware, and also bound updates if the render pass never reports back.
+const MAX_OPENING_UPDATES: u8 = 16;
+const SETTLE_LIMIT: Duration = Duration::from_millis(400);
+
+#[derive(Default)]
+struct Settling {
+    first: Option<Instant>,
+    last: Option<Instant>,
+}
+
+#[derive(Clone, Default, Resource)]
+struct Opening(Arc<AtomicBool>);
+
+impl Opening {
+    fn observe(&self, pending: bool, clear: &mut Settling, now: Instant) {
+        if pending {
+            clear.last = None;
+            return;
+        }
+        let first = *clear.first.get_or_insert(now);
+        let budget = Duration::from_secs_f64(1.5 / f64::from(kernel::TICKS_PER_SECOND));
+        if let Some(last) = clear.last.replace(now)
+            && (now - last <= budget || now - first >= SETTLE_LIMIT)
+        {
+            self.0.store(true, Ordering::Release);
+        }
+    }
+
+    fn holding(&self, updates: &mut u8) -> bool {
+        if *updates >= MAX_OPENING_UPDATES || self.0.load(Ordering::Acquire) {
+            return false;
+        }
+        *updates += 1;
+        true
+    }
+}
+
+fn after_draw(opening: Res<Opening>, cache: Res<PipelineCache>, mut clear: Local<Settling>) {
+    if !opening.0.load(Ordering::Acquire) {
+        opening.observe(
+            cache.waiting_pipelines().next().is_some(),
+            &mut clear,
+            Instant::now(),
+        );
+    }
+}
+
 /// The name of a key: `KeyA` is `a`, `ArrowLeft` is `left`, `Digit1` is `1`,
 /// and every other key is its name in lower-case letters with `_` between
 /// the words (`Space` is `space`, `ShiftLeft` is `shift_left`).
@@ -77,7 +132,7 @@ fn finish(world: &mut World) {
 }
 
 /// One frame: the keys to the game, and the game's world onto the stage.
-fn frame(world: &mut World) {
+fn frame(world: &mut World, mut updates: Local<u8>) {
     if let Err(e) = crate::style::check(world) {
         world.non_send_mut::<Ended>().0 = Some(e.to_string());
         world.write_message(AppExit::Success);
@@ -90,6 +145,7 @@ fn frame(world: &mut World) {
     }
     let mut input = world.remove_non_send::<WindowInput>().unwrap();
     input.read(world);
+    input.preparing = world.resource::<Opening>().holding(&mut updates);
     let mut game = world.remove_non_send::<Game>().expect("the game is there");
     let shown = game(&mut input);
     world.insert_non_send(input);
@@ -207,6 +263,11 @@ fn open(
         app.add_plugins(plugins.disable::<bevy::audio::AudioPlugin>());
     }
     mode.install(&mut app);
+    let opening = Opening::default();
+    app.sub_app_mut(RenderApp)
+        .insert_resource(opening.clone())
+        .add_systems(Render, after_draw.in_set(RenderSystems::Cleanup));
+    app.insert_resource(opening);
     let stage = Stage::new(app.world_mut(), None);
     app.insert_resource(stage);
     app.insert_non_send(game);
@@ -217,5 +278,47 @@ fn open(
     match app.world_mut().remove_non_send::<Ended>() {
         Some(Ended(Some(error))) => Err(error.into()),
         _ => Ok(()),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn opening_waits_for_two_clear_draws_once_and_has_an_update_limit() {
+        let window = Opening::default();
+        let renderer = window.clone();
+        let mut updates = 0;
+        let mut clear = Settling::default();
+        let start = Instant::now();
+        for (ms, pending) in [
+            (0, true),
+            (20, false),
+            (30, true),
+            (40, false),
+            (110, false),
+            (126, false),
+        ] {
+            assert!(window.holding(&mut updates));
+            renderer.observe(pending, &mut clear, start + Duration::from_millis(ms));
+        }
+        assert!(!window.holding(&mut updates));
+        renderer.observe(true, &mut clear, start + Duration::from_millis(140));
+        assert!(!window.holding(&mut updates));
+
+        let slow = Opening::default();
+        clear = Settling::default();
+        slow.observe(false, &mut clear, start);
+        assert!(slow.holding(&mut updates));
+        slow.observe(false, &mut clear, start + SETTLE_LIMIT);
+        assert!(!slow.holding(&mut updates));
+
+        let stalled = Opening::default();
+        updates = 0;
+        for _ in 0..MAX_OPENING_UPDATES {
+            assert!(stalled.holding(&mut updates));
+        }
+        assert!(!stalled.holding(&mut updates));
     }
 }

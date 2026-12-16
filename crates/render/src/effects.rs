@@ -28,6 +28,17 @@ impl Layer {
                 batch.add(e, age);
             }
         }
+        // Request the transparent pipeline while the window holds its
+        // opening pose. A triangle with no area writes no pixels. Keep
+        // the mesh present until the material reaches the render app.
+        if batch.xyz.is_empty()
+            && self.soft
+            && world
+                .get_non_send::<crate::WindowInput>()
+                .is_some_and(crate::WindowInput::preparing)
+        {
+            batch.face([Vec3::ZERO; 3], [[0.; 4]; 3]);
+        }
         if batch.xyz.is_empty() {
             if let Some((entity, _)) = self.drawn.take() {
                 world.despawn(entity);
@@ -221,6 +232,54 @@ impl Batch {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_a_preparing_window_requests_an_empty_soft_particle_mesh() {
+        let mut world = World::new();
+        world.init_resource::<Assets<Mesh>>();
+        world.init_resource::<Assets<StandardMaterial>>();
+        let mut layer = Layer::default();
+        let eye = Some(Quat::IDENTITY);
+        layer.draw(&mut world, &[], 80, eye);
+        assert!(layer.drawn.is_none(), "offscreen frames need no warmup");
+
+        let mut input = crate::WindowInput::default();
+        input.preparing = true;
+        world.insert_non_send(input);
+        layer.draw(&mut world, &[], 80, None);
+        assert!(layer.drawn.is_none());
+        layer.draw(&mut world, &[], 80, eye);
+        let mesh = &layer.drawn.as_ref().unwrap().1;
+        let mesh = world.resource::<Assets<Mesh>>().get(mesh).unwrap();
+        let positions = mesh
+            .attribute(Mesh::ATTRIBUTE_POSITION)
+            .unwrap()
+            .as_float3()
+            .unwrap();
+        assert_eq!(positions, &[[0.; 3]; 3]);
+        let material = layer.material.clone();
+
+        world.non_send_mut::<crate::WindowInput>().preparing = false;
+        layer.draw(&mut world, &[], 80, eye);
+        assert!(layer.drawn.is_none());
+        let dust = Effect {
+            tick: 81,
+            kind: EffectKind::Dust,
+            origin: [0.; 3],
+            normal: [0., 1., 0.],
+        };
+        layer.draw(&mut world, &[dust], 82, eye);
+        let mesh = &layer.drawn.as_ref().unwrap().1;
+        assert!(
+            world
+                .resource::<Assets<Mesh>>()
+                .get(mesh)
+                .unwrap()
+                .count_vertices()
+                > 3
+        );
+        assert_eq!(layer.material, material);
+    }
 
     #[test]
     fn soft_dust_fades_to_a_transparent_edge_at_a_repeatable_position() {

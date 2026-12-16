@@ -144,7 +144,8 @@ the world again with --inputs <log> and it is the same world, tick for tick.
 With --record, --hashes writes every state from tick zero through the final
 tick, including the replayed prefix after a seek or resume. Use new paths
 for --record, --hashes and any --trace when recording hashes.
-Use --pacing summary to report the last 3600 active window update intervals.
+Use --pacing summary for the latest 3600 window update intervals, total
+opening time after the first pose and the worst play interval of the run.
 --inputs plays a log together with the keys. --for N ends after N ticks.
 With --takeover, --live-ticks L gives you the first L ticks after --from.
 All players then follow the recording at the current tick. This requires

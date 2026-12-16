@@ -84,6 +84,21 @@ fn play_hashes_need_their_own_new_file_and_input_record() {
     fs::remove_dir_all(dir).unwrap();
 }
 
+fn check_pacing(output: &str, first: u64, last: u64) {
+    let field = |key: &str| {
+        let mut words = output.split_whitespace();
+        words.find(|&word| word == key).expect(output);
+        words.next().unwrap().parse::<u64>().unwrap()
+    };
+    let opening = field("opening_intervals");
+    let playing = field("play_intervals");
+    assert!(opening > 0 && playing > 0, "{output}");
+    assert_eq!(opening + playing, field("total"), "{output}");
+    let from = field("from_tick");
+    let to = field("to_tick");
+    assert!(first <= from && from <= to && to <= last, "{output}");
+}
+
 #[test]
 fn campaign_hashes_cover_the_seek_and_live_ticks_across_a_level_change() {
     if !has_display() {
@@ -129,6 +144,8 @@ fn campaign_hashes_cover_the_seek_and_live_ticks_across_a_level_change() {
             "14",
             "--audio",
             "off",
+            "--pacing",
+            "summary",
             "--record",
             record.to_str().unwrap(),
             "--hashes",
@@ -136,6 +153,7 @@ fn campaign_hashes_cover_the_seek_and_live_ticks_across_a_level_change() {
         ],
     );
     assert!(result.contains("exit pines delivered gorge"), "{result}");
+    check_pacing(&result, 502, 516);
     let original = kernel::InputLog::load(&source).unwrap();
     let played = kernel::InputLog::load(&record).unwrap();
     for tick in 0..516 {
@@ -218,6 +236,8 @@ fn a_played_session_is_recorded_and_runs_again_to_the_same_world() {
         "../../games/chase/win.log",
         "--for",
         "200",
+        "--pacing",
+        "summary",
         "--record",
         record,
         "--hashes",
@@ -227,6 +247,7 @@ fn a_played_session_is_recorded_and_runs_again_to_the_same_world() {
     println!("play: {:?}", started.elapsed());
     assert!(ok, "{played}");
     assert!(played.contains("outcome won 153"), "{played}");
+    check_pacing(&played, 0, 200);
     let last = played
         .lines()
         .rfind(|l| l.starts_with("ok tick 200 hash "))

@@ -220,43 +220,58 @@ fn check_display() -> Result<()> {
 /// Only the window reads the clock. Drop excess wall time, never a tick.
 #[derive(Default)]
 struct Pace {
-    opening: bool,
     start: Option<Instant>,
     origin: u64,
     dropped: u64,
+    previous: f64,
 }
 
 impl Pace {
-    // The local game supplies the opening pose before Bevy has submitted
-    // the first frame. Shader setup can take hundreds of milliseconds.
-    // Start the clock on the next callback. Network play already waits
-    // for the window's initial preview before starting the host.
-    fn local() -> Self {
-        Self {
-            opening: true,
-            ..Self::default()
+    // Keep handing the opening pose to the window while it prepares
+    // shaders. The network host owns a separate clock and calls due directly.
+    fn local_due(&mut self, preparing: bool, done: u64, limit: Option<u64>) -> u64 {
+        if preparing {
+            return 0;
         }
+        self.grant(Instant::now(), done, limit, true)
     }
 
     // Resume with a new wall-clock origin. A minute spent typing contributes
     // zero ticks, even on the first frame back or after a slow save.
     fn hold(&mut self, done: u64) {
-        self.opening = false;
         self.start = None;
         self.origin = done;
         self.dropped = 0;
+        self.previous = 0.;
     }
 
     fn due(&mut self, done: u64, limit: Option<u64>) -> u64 {
-        if std::mem::take(&mut self.opening) {
-            return 0;
+        self.grant(Instant::now(), done, limit, false)
+    }
+
+    fn grant(&mut self, now: Instant, done: u64, limit: Option<u64>, local: bool) -> u64 {
+        // The first step can pay for physics and rule setup. Present it
+        // once before starting the normal clock, even after a slow launch.
+        if local && done == 1 && self.origin == 0 {
+            self.hold(done);
         }
-        let start = *self.start.get_or_insert_with(Instant::now);
-        let due = (start.elapsed().as_secs_f64() * kernel::TICKS_PER_SECOND as f64) as u64;
+        let start = *self.start.get_or_insert(now);
+        let ticks = (now - start).as_secs_f64() * f64::from(kernel::TICKS_PER_SECOND);
+        let gap = ticks - self.previous;
+        self.previous = ticks;
+        let due = ticks as u64;
         let behind = due.saturating_sub(done - self.origin + self.dropped);
-        let run = behind
-            .min(TICKS_PER_FRAME)
-            .min(limit.map_or(u64::MAX, |l| l.saturating_sub(done)));
+        let remaining = limit.map_or(u64::MAX, |l| l.saturating_sub(done));
+        if local && done == 0 {
+            return behind.min(1).min(remaining);
+        }
+        // A little jitter near 60 Hz can turn two single updates into a
+        // double step and a repeat. Defer a just-due second tick without
+        // discarding its debt. Slower displays still get full catch-up.
+        if local && behind == 2 && gap < 1.5 && ticks.fract() < 0.25 {
+            return 1.min(remaining);
+        }
+        let run = behind.min(TICKS_PER_FRAME).min(remaining);
         self.dropped += behind - run;
         run
     }
@@ -363,7 +378,7 @@ pub fn play(args: &Args) -> Result<()> {
     }
     let report = pacing::Pacing::new(args)?;
     let intervals = report.clone();
-    let mut pace = Pace::local();
+    let mut pace = Pace::default();
 
     let window = name.clone();
     let game = move |window_input: &mut render::WindowInput| -> Result<Option<render::Shown>> {
@@ -372,7 +387,7 @@ pub fn play(args: &Args) -> Result<()> {
         let done = now - show.first;
         let frozen = notes.read(window_input, now);
         let ended = !frozen && (window_input.escape() || limit.is_some_and(|l| done >= l));
-        let mut pcm = if frozen {
+        let mut pcm = if frozen || window_input.preparing() {
             Vec::new()
         } else {
             std::mem::take(&mut first)
@@ -380,7 +395,9 @@ pub fn play(args: &Args) -> Result<()> {
         if frozen {
             pace.hold(done);
         } else if !ended {
-            let run = pace.due(done, limit).min(notes.until(now));
+            let run = pace
+                .local_due(window_input.preparing(), done, limit)
+                .min(notes.until(now));
             for _ in 0..run {
                 let tick = show.session.kernel.tick();
                 let mut input = show.session.inputs.at(tick);
@@ -425,7 +442,7 @@ pub fn play(args: &Args) -> Result<()> {
             frozen,
         )?;
         frame.pcm = pcm;
-        intervals.frame(show.session.kernel.tick(), frozen);
+        intervals.frame(show.session.kernel.tick(), frozen, window_input.preparing());
         Ok(Some(frame))
     };
     let run = mode.play(size, &name, Box::new(game), audio);
@@ -453,15 +470,60 @@ mod tests {
 
     #[test]
     fn opening_the_local_window_spends_no_ticks() {
-        let mut pace = Pace::local();
-        assert_eq!(pace.due(0, Some(300)), 0);
-        assert!(pace.start.is_none());
-        assert_eq!(pace.due(0, Some(300)), 0);
+        let mut pace = Pace::default();
+        for _ in 0..5 {
+            assert_eq!(pace.local_due(true, 0, Some(300)), 0);
+            assert!(pace.start.is_none());
+        }
+        assert_eq!(pace.local_due(false, 0, Some(300)), 0);
         assert!(pace.start.is_some());
         assert_eq!(pace.dropped, 0);
+        pace.hold(7);
+        assert_eq!(pace.local_due(false, 7, Some(300)), 0);
+        assert!(pace.start.is_some());
         let mut connected = Pace::default();
         assert_eq!(connected.due(0, Some(300)), 0);
         assert!(connected.start.is_some());
+    }
+
+    #[test]
+    fn local_clock_shows_the_first_step_and_defers_only_small_jitter() {
+        let start = Instant::now();
+        let at = |ms| start + std::time::Duration::from_millis(ms);
+        let mut pace = Pace::default();
+        assert_eq!(pace.grant(at(0), 0, None, true), 0);
+        assert_eq!(pace.grant(at(16), 0, None, true), 0);
+        assert_eq!(pace.grant(at(70), 0, None, true), 1);
+        assert_eq!(pace.grant(at(130), 1, None, true), 0);
+        assert_eq!(pace.grant(at(147), 1, None, true), 1);
+        // Two ticks due after a small boundary crossing. Preserve both.
+        assert_eq!(pace.grant(at(163), 2, None, true), 0);
+        assert_eq!(pace.grant(at(181), 2, None, true), 1);
+        assert_eq!(pace.grant(at(185), 3, None, true), 1);
+        assert_eq!(pace.dropped, 0);
+        // A slow frame, a long stall and the final limit retain their caps.
+        assert_eq!(pace.grant(at(215), 4, None, true), 2);
+        assert_eq!(pace.grant(at(415), 6, None, true), TICKS_PER_FRAME);
+        assert_eq!(pace.dropped, 12 - TICKS_PER_FRAME);
+        assert_eq!(pace.grant(at(475), 11, Some(12), true), 1);
+    }
+
+    #[test]
+    fn host_clock_never_waits_for_the_window() {
+        let start = Instant::now();
+        let mut pace = Pace::default();
+        let mut advance = |ms, done| {
+            pace.grant(
+                start + std::time::Duration::from_millis(ms),
+                done,
+                None,
+                false,
+            )
+        };
+        assert_eq!(advance(0, 0), 0);
+        assert_eq!(advance(17, 0), 1);
+        assert_eq!(advance(33, 1), 0);
+        assert_eq!(advance(51, 1), 2);
     }
 
     fn held(keys: &[&str]) -> Vec<String> {

@@ -51,6 +51,8 @@ Use `./game demo --case clean --render balanced --size 1920x1080 --pacing` to re
 
 The summary covers the most recent 3,600 active intervals. `total` includes earlier intervals. Pauses for notes and time waiting for a start chord break the series. `at_tick` is the global tick at the end of the worst interval. `repeated` counts consecutive updates showing the same tick. `skipped_poses` counts intermediate simulation poses when one update had to advance several ticks. Both can occur during a successful replay. The 16.67 ms budget comes from the 60 Hz simulation. These are intervals between submissions to the window, including time spent waiting for the next update. They cannot measure when pixels reach the monitor.
 
+The second line covers the entire run. `opening_ms` sums measured intervals while the window holds its initial pose for graphics setup. It excludes process startup and loading before the first pose. `worst_play_ms` keeps the longest subsequent interval, even if it falls outside the latest 3,600 samples. Use `from_tick` and `to_tick` to inspect that stretch of the recording. A repeated tick can still have a long interval. If no play interval was measured, the worst time and tick range are absent.
+
 ## Find code and content
 
 Use `./game find grab` to discover exact keys. Follow a key with `./game dependencies action:grab`. Inspect the file and line, then follow a function or sound name. Increase `--depth` to 2 or 3 for nearby links. Check `truncated` and use a narrower key if needed. Numeric IDs can recur in other levels. A rule refers to `body:4`, while `body:freight:4` identifies the freight instance.

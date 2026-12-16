@@ -108,6 +108,8 @@ A separate run in headless Gamescope at 120 Hz with audio off measured window up
 
 After the scenery and brake edits, the packaged balanced build repeated all 751 recorded states under the same window test. The 95th percentile was 14.49 ms. Sixteen of 1,397 intervals exceeded 16.67 ms, with a 640 ms startup interval and 20 skipped poses across the run.
 
+The [opening and particle update](../../docs/decisions/0147-opening.md#release-comparison) reduced skipped poses from 146 to zero over eight matched window replays. Every run reproduced all 751 states. The 60 Hz trials still exceeded 16.67 ms at the 95th percentile. Use the second pacing line to distinguish the opening wait from the slowest stretch of play.
+
 ### Original release
 
 The film and the table below are from the original yard with standard joint inertia. Newly generated projects replay a different trajectory.

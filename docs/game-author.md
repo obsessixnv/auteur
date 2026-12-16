@@ -1323,6 +1323,8 @@ opens a window and runs the world at 60 ticks a second. The keyboard gives named
 | enter | `ok` |
 | E, Q | `on`, `off` |
 
+Use `--pacing summary` to check a recording in the window. Local play holds the opening pose while shaders prepare. The first line includes the opening delay in the latest 3,600 intervals. The second keeps the opening time and the worst gameplay interval over the entire run. See the [timing guide](../authoring/AGENT.md#measure-the-window) for what the counters mean.
+
 If your game names its actions differently or needs values, put a file `play.keys` beside the world file, one `key action` or `key action=value` per line (`space power=110`). A key's name is `a` to `z`, `0` to `9`, `left`, `right`, `up`, `down`, `space`, `enter`, `shift_left` and so on. Escape ends the game. Your table replaces the whole built-in table. Repeat a key on several lines to give it more than one action. `--keys other.keys` selects a different table.
 
 For two people at one window, add a third column giving a player

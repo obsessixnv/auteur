@@ -161,7 +161,7 @@ pub(super) fn play(args: &Args) -> Result<()> {
     }
     let report = pacing::Pacing::new(args)?;
     let intervals = report.clone();
-    let mut pace = Pace::local();
+    let mut pace = Pace::default();
     let name = file.display().to_string();
     let window = name.clone();
     let played = Rc::new(RefCell::new((game, hashes)));
@@ -176,7 +176,7 @@ pub(super) fn play(args: &Args) -> Result<()> {
         }
         let starting = waiting.is_some();
         let mut prompt = None;
-        let mut pcm = if frozen || starting {
+        let mut pcm = if frozen || starting || window_input.preparing() {
             Vec::new()
         } else {
             std::mem::take(&mut first)
@@ -184,7 +184,11 @@ pub(super) fn play(args: &Args) -> Result<()> {
         if frozen {
             pace.hold(done);
         } else {
-            let due = if starting { 1 } else { pace.due(done, limit) };
+            let due = if starting {
+                1
+            } else {
+                pace.local_due(window_input.preparing(), done, limit)
+            };
             for _ in 0..due.min(notes.until(now)) {
                 let recorded = game.input();
                 // A frame can straddle the handoff. Resume the entire recorded
@@ -257,7 +261,7 @@ pub(super) fn play(args: &Args) -> Result<()> {
             frame.subtitle = Some(hint);
         }
         frame.pcm = pcm;
-        intervals.frame(game.now, frozen || starting);
+        intervals.frame(game.now, frozen || starting, window_input.preparing());
         Ok(Some(frame))
     };
     let run = mode.play(size, &name, Box::new(play), audio);

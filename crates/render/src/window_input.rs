@@ -31,6 +31,7 @@ pub enum NoteKey {
 
 #[derive(Default)]
 pub struct WindowInput {
+    pub(crate) preparing: bool,
     reader: MessageCursor<WindowEvent>,
     keys: Vec<String>,
     muted: BTreeSet<String>,
@@ -53,6 +54,12 @@ fn point(pos: Vec2, w: f32, h: f32) -> Option<[i32; 2]> {
 }
 
 impl WindowInput {
+    /// The window is still preparing its opening picture. A local game
+    /// can keep this pose on screen before it starts its clock.
+    pub fn preparing(&self) -> bool {
+        self.preparing
+    }
+
     pub(crate) fn read(&mut self, world: &mut World) {
         // Network windows do not poll the editor. Its frame must never
         // accumulate across reads like the game's zero-tick input queue.
