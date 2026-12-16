@@ -64,7 +64,8 @@ def frames(stream, timeline, start=0):
         yield d
 
 
-def replay(game, key, work, details=False, *, inputs=None, mix=None, layout=False, history=None, motion_trace=False):
+def replay(game, key, work, details=False, *, inputs=None, mix=None, layout=False, history=None,
+           motion_trace=False, mounted=False):
     spec = game.cases[key]
     ticks = spec["ticks"]
     details = details or key in game.required
@@ -87,10 +88,14 @@ def replay(game, key, work, details=False, *, inputs=None, mix=None, layout=Fals
         mode="story"
     if layout:
         mode="layout"
+    if mounted:
+        mode="mounted"
     try:
-        log = run(["--details",mode] if details or layout else [])
+        log = run(["--details",mode] if details or layout or mounted else [])
     except subprocess.CalledProcessError as e:
         # A saved project may deliberately pin the previous engine binary.
+        if mounted:
+            raise
         if layout and re.fullmatch(r"eng: (?:unknown option --details|use --details [a-z, ]+ with --trace)",
                                    exc_message := e.stderr.strip()) and "layout" not in exc_message:
             # Replay in the caller's original mode on engines without control rectangles.

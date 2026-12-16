@@ -23,6 +23,7 @@ from .retime import retime
 from .probe import probe
 from .collisions import collisions
 from .raycast import raycast
+from .reaction import react
 from .rehearse import SCHEMA, rehearse
 from .sweep import sweep
 from .visits import visits
@@ -130,6 +131,13 @@ TOOLS = {
                   "Provide 2–8 comma-separated PLAYER:ACTION alternatives for one player. "
                   "Use an inclusive input range and a budget of 1–32 substitutions.",
                   ("case","control"), ("baseline","proposal","start","end","budget","jobs")),
+    "react": ("Vary reaction time after a replay cue. Use panel:ID, control:NAME, sound:NAME, "
+              "subtitle:TEXT or value:NAME=NUMBER. Hold the selected seats' last inputs for "
+              "each delay from start (default 0) to end, then replace those seats with only "
+              "the named PLAYER:ACTION controls for duration ticks. A zero value releases them. "
+              "Check expect NAME=NUMBER at the end of each hold. Compare up to 32 delays "
+              "with continuing to hold the pre-cue inputs. Original case checks stay separate.",
+              ("case","control","cue","expect","duration","end"), ("start","step","value","occurrence","jobs")),
     "sweep": ("Try up to 32 settings for 1–8 comma-separated PLAYER:ACTION controls. "
               "Use end to vary the start tick. Or use through_duration to vary the hold length "
               "from duration (default 1) at a fixed start. Step and matches use the varied quantity. "
@@ -166,7 +174,7 @@ TOOLS = {
     "compare": ("Replay a saved version and current sources on the same take.",
                 ("baseline","case"), ()),
 }
-NUMBERS = {"through_duration","min_score","then_value","then_duration","x","y","tolerance_mm","contact","minimum","step","duration","value","depth","limit","at","radius","body","start","end","jobs","max_gap","budget"}
+NUMBERS = {"through_duration","min_score","then_value","then_duration","x","y","tolerance_mm","contact","minimum","step","duration","value","depth","limit","at","radius","body","start","end","jobs","max_gap","budget","occurrence"}
 
 
 def schema(action):
@@ -257,6 +265,8 @@ def operate(path, action, **args):
         return motion(project,**args)
     if action == "align":
         return align(project,**args)
+    if action == "react":
+        return react(project,**args)
     if action == "sweep":
         return sweep(project,**args)
     if action == "collisions":
@@ -358,6 +368,7 @@ def parser():
                                     "raycast":("at","origin","target"),
                                     "emitters":("body","sounds"), "soundcheck":("start","end"),
                                     "motion":("body","start","end"),
+                                    "react":("cue","expect","duration","end"),
                                     "sweep":("start",), "align":("event","values")}.get(action,())
             flag = key in optional or key == "case" or required_flag
             sub.add_argument("--"+key.replace("_","-") if flag else key,
@@ -378,8 +389,10 @@ def parser():
             sub.add_argument("--out",type=Path,help="Keep both cases in a new editable project")
         if action=="challenge":
             sub.add_argument("--keep",type=int,help="Keep a numbered trial in a paired editable game under --out")
-        if action in ("sweep","alternatives","retime","challenge"):
+        if action in ("react","sweep","alternatives","retime","challenge"):
             sub.add_argument("--out",type=Path,help="Keep logs and report in a new directory outside the game")
+        if action=="react":
+            sub.add_argument("--preview",action="store_true",help="Render the cue and each pair of checks in --out")
     annotator = command("annotate","Mark joint positions on a local video for digital controls or an arm performance")
     annotator.add_argument("config",nargs="?",type=Path,help="Pose format 1 mappings for digital controls")
     annotator.add_argument("--case",help="Recording for digital controls")
@@ -645,10 +658,13 @@ def execute(args):
         if action=="challenge" and args.keep is not None:
             require(args.out is not None,"Use --keep with --out")
             params["keep"] = args.keep
+        if action=="react" and args.preview:
+            require(args.out is not None,"Use --preview with --out")
+            params["preview"] = True
         if "proposal" in params:
             params["proposal"] = read(Path(params["proposal"]))
         exports = {"splice":splice, "substitute":substitute, "challenge":challenge, "layout":inspect_layout, "screens":screens, "soundcheck":soundcheck,
-                   "rehearse":rehearse, "overlay":overlay.overlay, "sweep":sweep,
+                   "rehearse":rehearse, "overlay":overlay.overlay, "sweep":sweep, "react":react,
                    "alternatives":alternatives, "retime":retime}
         if action=="assets" and args.against is not None:
             from .assets import sound_pair

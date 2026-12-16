@@ -65,6 +65,15 @@ The test replays each approach, finds the first brake warning and varies the del
 
 The original warning passed 9 of 21 stopping checks. The revision passed all 21 plus 22 trials on two more approaches. Across the 43 pulls the smallest gap between the cable and the road was 5.9 cm. The test requires more than 3 cm. It covers five paths and delays from zero to 600 ms. It cannot tell us how a person will steer under pressure.
 
+To inspect one approach in the browser, use the engine's [reaction test](../../docs/decisions/0157-reaction-time.md). Panel 834 is the braking warning.
+
+```sh
+./auteur react projects/causeway 1:brake --case rescue --cue panel:834 --expect ready=1 \
+  --duration 155 --end 90 --step 6 --jobs 3 --out brakes --preview
+```
+
+Open `brakes/index.html` and use the arrow keys. Each pair shows the result of braking and continuing on the previous controls at the same instant. Look at `ready` first. The win or loss also depends on what happens when the original driver takes over again. Drop `--preview` for a quicker test with no pictures.
+
 ### Record the rescue
 
 To make the full 38.5-second film from the recorded controls, install FFmpeg and run

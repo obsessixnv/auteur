@@ -462,6 +462,31 @@ cd ../choices/game
 
 The new game and its saved version `earlier` both keep all original recordings. The extra case repeats the parent requirements with the substituted inputs. It leaves out participant observations. Both sides must reproduce their respective ordered state logs before the folder is kept. Expect a failed assertion if the changed choice misses the parent's goal. The comparison and review still work. Check `kept.compare` for the command in the new game folder.
 
+## Respond to a cue
+
+Use `react` when a player should act on something they see or hear. In [Saltline](../games/saltline/README.md), try
+
+```sh
+./game react 1:brake --case rescue --cue panel:834 --expect ready=1 \
+  --duration 155 --end 90 --step 6 --jobs 3 --out ../brakes --preview
+```
+
+This tries the brake every six ticks of delay from 0 to 90 after the warning first appears. It continues the player's last inputs until the response. For the next 155 ticks it uses only the requested controls for that player, then resumes the whole recording. The comparison keeps the last inputs through the largest requested delay plus the hold. Each pair is measured at the same picture. Other players keep their recorded inputs throughout.
+
+- Use `--cue panel:ID`, `control:NAME`, `sound:NAME`, `subtitle:TEXT` or `value:NAME=NUMBER`. Quote subtitles with spaces. Choose a later appearance with `--occurrence 2`. A panel rectangle does not guarantee legibility. A value can be entirely internal.
+- Give one to eight comma-separated `PLAYER:ACTION` controls. They replace each named seat's whole input. Use `--value 0` to release all inputs on those seats, or a signed integer for an axis. The first possible response to picture T is input T.
+- `--start` defaults to zero. Test up to 32 delays with one to four jobs. `matches` lists delays where the value equals the target at the end of the hold. `first_hit` can precede a miss. `gained` and `lost` compare the response against holding the previous inputs. `result.passed` describes the full recording and its original checks. A later loss may mean the player needs a different follow-up.
+- The project MCP tool `react` accepts the same timing parameters. Use the local CLI for `--out`. Add `--preview` to draw the cue and every pair of checks. It requires the native renderer. Without that flag the test works headlessly.
+
+Open `../brakes/index.html` to select delays with the keyboard. To replay a trial as a case in a fresh copy, run
+
+```sh
+./game import-recording ../brakes/delay-6.log ../new-drive --case reaction6 \
+  --hashes ../brakes/delay-6.hashes
+```
+
+For an isolated level, include `--stage` with the report's stage name. The new case checks the observed outcome. The timing target and the parent case's additional requirements stay in the reaction report.
+
 ## Find a timing window
 
 Use `./game sweep 2:brace --case miss-00 --start 719 --end 746 --duration 2 --goal delivered --jobs 3 --out ../trials` on Relay, or choose any action from your own play.keys. The engine repeats one recording, replacing only the selected controls during each chosen interval. A trial starts on every input tick from start through end, inclusive, unless you give a larger `--step`. Use `--value 0` to release or a signed integer for an axis. The defaults are one tick at value 1, two workers and the case's normal expectation. The limit is 32 alternatives with up to four workers.

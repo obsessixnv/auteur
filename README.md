@@ -75,6 +75,7 @@ A project has one editable representation. A developer, a visual tool and an age
 ### Human and agent workflows
 
 - **[Co-op playtesting](authoring/AGENT.md#watch-a-fresh-player).** Give a fresh agent the screen, controls and optional stereo sound. Hand over one role mid-game while a recording drives the other. Try it in [Two Bells Home](docs/showcase/two-bells-home.mp4), where two players carry a parcel on their forearms.
+- **[Reaction time](docs/decisions/0157-reaction-time.md).** Find the first picture that shows a warning, vary the player's response time and compare the results side by side. [Saltline](games/saltline/README.md#test-a-drivers-reaction-time) uses this to see whether a driver who brakes at the prompt can reach the ambulance.
 - **[Visual editing](START.md#edit-a-scene-or-a-shot).** The top-down scene editor and timeline export changes an agent can also write. Auteur validates the original values and returns undo data.
 - **[Sound review](docs/decisions/0128-soundcheck.md).** Listen to a warning in context, mute just that cue and compare the two mixes. [Check what a player received](docs/decisions/0127-playtest.md) when a cue falls between requested pictures.
 - **[Gesture input](docs/decisions/0125-gestures.md) and [experimental arm capture](docs/decisions/0137-arm-capture.md).** Map time-stamped joint positions to controller actions or use shoulder, elbow and wrist markers to drive two physical joints. The [arm trial](docs/milestones/arm-capture/measurements.md) uses synthetic footage.
