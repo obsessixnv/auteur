@@ -86,12 +86,13 @@ const JOINT_FIELDS: [&str; 8] = [
     "twist",
 ];
 /// Every field a `fixed` line may name, by what the owner is.
-const BODY_VALUES: [&str; 19] = [
+const BODY_VALUES: [&str; 20] = [
     "collision",
     "light",
     "emission",
     "unlit",
     "flow",
+    "relief",
     "skin",
     "roughness",
     "mass",

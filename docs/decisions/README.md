@@ -175,3 +175,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0168](0168-emissive-maps.md) | Prepare a masked emission image once for each pair of colour and finish maps in a batch. |
 | [0169](0169-panorama-overlap.md) | Blend the rear join of a full sky across an optional angular band. |
 | [0170](0170-mist.md) | Integrate windblown mist and nearby light volumes up to the nearest opaque surface. |
+| [0172](0172-relief.md) | Read surface depth from the red finish channel for view-dependent parallax. |

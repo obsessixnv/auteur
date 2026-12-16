@@ -55,6 +55,8 @@ pub struct Finish {
     pub emission: Option<[f32; 3]>,
     pub masked: bool,
     pub flow: Option<[f32; 2]>,
+    /// Depth as a fraction of a tile. The red finish channel stores depth.
+    pub relief: Option<f32>,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -384,6 +386,17 @@ impl Appearance {
             }
             f.flow = Some(read(v, n, "flow", [(-100., 100.); 2])?);
         }
+        if let Some((v, n)) = fields.remove("relief") {
+            if surface.is_none() {
+                return Err(format!("line {n}: {id}.relief needs a textured model").into());
+            }
+            if f.masked || f.unlit {
+                return Err(
+                    format!("line {n}: {id}.relief excludes unlit and masked emission").into(),
+                );
+            }
+            f.relief = Some(read(v, n, "relief", [(0.0001, 0.05)])?[0]);
+        }
         if f.unlit && f.emission.is_some() {
             return Err(format!("{id}.unlit excludes emission").into());
         }
@@ -406,6 +419,9 @@ impl Appearance {
         }
         if let Some(v) = f.flow {
             put(id, "flow", nums(&v))
+        }
+        if let Some(v) = f.relief {
+            put(id, "relief", v.to_string())
         }
     }
 }
@@ -491,6 +507,7 @@ mod tests {
             "1.emission 1 2 3 mask",
             "1.unlit on\n1.emission 1 1 1",
             "1.flow 1 1",
+            "1.relief .006",
             "1.light 1 1 1 1 1 1",
         ] {
             assert!(

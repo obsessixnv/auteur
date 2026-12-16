@@ -4,6 +4,8 @@ Follow the [engine plan](../plan.md). This log records evidence and unfinished w
 
 ## Handover · 16 December
 
+- [Surface relief](../decisions/0172-relief.md) gave the stones and joints of the bridge a different apparent depth without changing the walkway. The PBR test changed 5,623 pixels on the chosen panel and zero on an adjacent copy sharing its original textures. Both restored the original pixels when the effect was removed.
+
 - [Low mist and halos](../decisions/0170-mist.md) use the camera's opaque depth before transparent effects and the interface. In the native camera checks, a visible light changed 2,920 pixels, a light behind the test wall changed none, and returning to a previous tick restored the original image exactly. The new lighting and the earlier version agree on all 601 states in the first Vesper Keep fight.
 
 - [Vesper Keep](../../games/vesper/README.md) connects six districts, ten bells, a two-phase final encounter and two endings. In a screen-only trial, focus selected a distant idle hound after the player ran past a nearby Votary. Replaying those keys after the fix brought the first hit forward from tick 523 to 418. A project check now requires that Votary to fall by tick 600. Four short recordings matched 5,419 states in the release. Both full endings matched the extracted source, the original keyboard visitor and the relocated Linux build across 126,252 states. A slower two-death visitor reached the first ending and matched the package over a further 67,801 states. Automated play took 16m 50s to 18m 50s with scenes included. Human pacing, character motion and the clarity of the first road remain under review.

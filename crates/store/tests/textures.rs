@@ -263,6 +263,37 @@ world.complete";
 }
 
 #[test]
+fn relief_and_its_scale_are_optional_per_copy_and_independent_of_fitting() {
+    let flag = Flag::new("relief");
+    let base = store::parse_in(&flag.dir, WORLD, "").unwrap();
+    let src = format!("1.relief .009\n2.mount 1\n2.model art/flag.gltf\n2.relief .018\n{WORLD}");
+    let a = store::parse_in(&flag.dir, &src, "7.fixed 1.relief 2.relief\n").unwrap();
+    assert_eq!(a.scene, base.scene);
+    assert_eq!(a.lighting.bodies[&1].finish.relief, Some(0.009));
+    let b = store::parse_in(
+        &flag.dir,
+        &store::to_text(&a),
+        "7.fixed 1.relief 2.relief\n",
+    )
+    .unwrap();
+    assert_eq!(a, b);
+    for bad in [
+        "0",
+        ".051",
+        "-1",
+        "NaN",
+        "1 0",
+        ".01\n1.unlit on",
+        ".01\n1.relief .02",
+    ] {
+        assert!(
+            store::parse_in(&flag.dir, &src.replace(".009", bad), "").is_err(),
+            "{bad}"
+        );
+    }
+}
+
+#[test]
 fn mounted_meshes_share_art_without_adding_a_body_or_collider() {
     let flag = Flag::new("mounted");
     let base = "1.body dynamic\n1.shape box 1 1 2\nvalue.spin 0\nvalue.lift .1\nvalue.visible 1\nworld.complete\n";

@@ -184,6 +184,7 @@ struct PaintKey {
     emission: Option<[u32; 3]>,
     masked: bool,
     flow: Option<[u32; 2]>,
+    relief: Option<u32>,
 }
 
 // The upload table already distinguishes the pixels, dimensions and mip
@@ -296,6 +297,7 @@ impl Batch {
             masked: f.masked,
             emission: f.emission.map(|rgb| rgb.map(f32::to_bits)),
             flow: f.flow.map(|rate| rate.map(f32::to_bits)),
+            relief: f.relief.map(f32::to_bits),
         };
         let material = self
             .finishes
@@ -307,6 +309,17 @@ impl Batch {
                         Maps::load(world, surface, None, None, &mut self.uploads)
                     });
                     maps.apply(&mut paint, surface, physical);
+                    if physical && let Some(scale) = f.relief {
+                        // The PBR depth lookup reads R. This reuses the same
+                        // linear image as the roughness and metallic lookup.
+                        paint.depth_map = Some(maps.roughness.clone());
+                        paint.parallax_depth_scale = scale;
+                        if world.get_resource::<style::RenderMode>()
+                            == Some(&style::RenderMode::Balanced)
+                        {
+                            paint.max_parallax_layer_count = 8.;
+                        }
+                    }
                     if physical && f.emission.is_some() {
                         paint.emissive_texture = Some(emission_map(
                             world,
