@@ -11,7 +11,7 @@ use bevy::{
     log::LogPlugin,
     prelude::*,
     render::{Render, RenderApp, RenderSystems, render_resource::PipelineCache},
-    window::{PrimaryWindow, WindowResolution},
+    window::{CursorGrabMode, CursorOptions, PrimaryWindow, WindowResolution},
 };
 use kernel::{BodyState, Scene};
 use std::sync::{
@@ -131,6 +131,33 @@ fn finish(world: &mut World) {
     }
 }
 
+// winit 0.30 chooses Wayland when either Wayland variable is set. Its X11
+// fallback turns a locked cursor into an X pointer grab, which can deliver
+// every raw device displacement twice. Recentering creates cursor events,
+// never raw device motion. Keep native locking on the other backends.
+#[derive(Resource)]
+struct Recenter(bool);
+
+fn pointer(window: &mut Window, cursor: &mut CursorOptions, requested: bool, recenter: bool) {
+    let active = requested && window.focused;
+    let mode = if active && !recenter {
+        CursorGrabMode::Locked
+    } else {
+        CursorGrabMode::None
+    };
+    cursor.visible = !active;
+    cursor.grab_mode = mode;
+    if recenter && active {
+        let centre = Vec2::new(window.width() * 0.5, window.height() * 0.5);
+        if window
+            .cursor_position()
+            .is_none_or(|p| p.distance_squared(centre) > 1.)
+        {
+            window.set_cursor_position(Some(centre));
+        }
+    }
+}
+
 /// One frame: the keys to the game, and the game's world onto the stage.
 fn frame(world: &mut World, mut updates: Local<u8>) {
     if let Err(e) = crate::style::check(world) {
@@ -148,8 +175,17 @@ fn frame(world: &mut World, mut updates: Local<u8>) {
     input.preparing = world.resource::<Opening>().holding(&mut updates);
     let mut game = world.remove_non_send::<Game>().expect("the game is there");
     let shown = game(&mut input);
+    let captured = input.capturing() && matches!(shown, Ok(Some(_)));
     world.insert_non_send(input);
     world.insert_non_send(game);
+    let recenter = world.resource::<Recenter>().0;
+    let mut pointers =
+        world.query_filtered::<(&mut Window, &mut CursorOptions), With<PrimaryWindow>>();
+    if let Ok((mut window, mut cursor)) = pointers.single_mut(world)
+        && (captured || !cursor.visible)
+    {
+        pointer(&mut window, &mut cursor, captured, recenter);
+    }
     let shown = match shown {
         Ok(Some(shown)) => shown,
         Ok(None) => return finish(world),
@@ -271,6 +307,10 @@ fn open(
     let stage = Stage::new(app.world_mut(), None);
     app.insert_resource(stage);
     app.insert_non_send(game);
+    let wayland = ["WAYLAND_DISPLAY", "WAYLAND_SOCKET"]
+        .iter()
+        .any(|key| std::env::var(key).is_ok_and(|value| !value.is_empty()));
+    app.insert_resource(Recenter(cfg!(target_os = "linux") && !wayland));
     app.insert_non_send(WindowInput::default());
     app.insert_non_send(Ended(None));
     app.add_systems(Update, frame);
@@ -284,6 +324,29 @@ fn open(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn relative_cursor_uses_one_backend_and_releases_on_focus_loss() {
+        for recenter in [false, true] {
+            let mut window = Window {
+                focused: true,
+                ..default()
+            };
+            let mut cursor = CursorOptions::default();
+            pointer(&mut window, &mut cursor, true, recenter);
+            assert!(!cursor.visible);
+            assert_eq!(cursor.grab_mode == CursorGrabMode::Locked, !recenter);
+            assert_eq!(window.cursor_position().is_some(), recenter);
+            window.focused = false;
+            pointer(&mut window, &mut cursor, true, recenter);
+            assert!(cursor.visible);
+            assert_eq!(cursor.grab_mode, CursorGrabMode::None);
+            window.focused = true;
+            pointer(&mut window, &mut cursor, true, recenter);
+            pointer(&mut window, &mut cursor, false, recenter);
+            assert!(cursor.visible);
+        }
+    }
 
     #[test]
     fn opening_waits_for_two_clear_draws_once_and_has_an_update_limit() {

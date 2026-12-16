@@ -19,8 +19,10 @@ fn stick_value(raw: i16) -> i32 {
 #[derive(Default)]
 struct State {
     stick: [i16; 2],
+    view: [i16; 2],
     hat: [i16; 2],
     buttons: [bool; 5],
+    extra: [bool; 5],
 }
 
 impl State {
@@ -37,7 +39,8 @@ impl State {
         };
         // Each axis can opt into a continuous value instead of arrows.
         // The hat still gives digital directions on both axes.
-        let axes = ["pad_axis_x", "pad_axis_y"].map(|key| keys.bindings.get(key));
+        let axes = ["pad_axis_x", "pad_axis_y", "pad_view_x", "pad_view_y"]
+            .map(|key| keys.bindings.get(key));
         let [x, y] = std::array::from_fn(|i| if axes[i].is_some() { 0 } else { self.stick[i] });
         // A little over a third of the stick's range. D-pad events can
         // supply either +/-1 or full-scale deflections.
@@ -54,9 +57,18 @@ impl State {
         ]) {
             give(down, name, fallback);
         }
+        for (down, name) in self
+            .extra
+            .into_iter()
+            .zip(["pad_l1", "pad_r1", "pad_back", "pad_ls", "pad_rs"])
+        {
+            if down && keys.bindings.contains_key(name) {
+                held.push(name.into());
+            }
+        }
         held.sort_unstable();
         let mut input = keys.input(&held);
-        for (raw, bindings) in self.stick.into_iter().zip(axes) {
+        for (raw, bindings) in self.stick.into_iter().chain(self.view).zip(axes) {
             let Some(bindings) = bindings else { continue };
             let value = stick_value(raw);
             if value != 0 {
@@ -73,13 +85,20 @@ impl State {
         input
     }
 
-    #[cfg(any(windows, test))]
+    #[cfg(test)]
     fn xinput(left: [i16; 2], buttons: u16) -> Self {
+        Self::xinput_gamepad(left, [0; 2], buttons)
+    }
+
+    #[cfg(any(windows, test))]
+    fn xinput_gamepad(left: [i16; 2], right: [i16; 2], buttons: u16) -> Self {
         let button = |mask: u16| (buttons & mask != 0) as i16;
         Self {
             stick: [left[0], left[1].saturating_neg()],
+            view: [right[0], right[1].saturating_neg()],
             hat: [button(8) - button(4), button(2) - button(1)],
             buttons: [4096, 8192, 16384, 32768, 16].map(|b| button(b) != 0),
+            extra: [256, 512, 32, 64, 128].map(|b| button(b) != 0),
         }
     }
 
@@ -90,8 +109,11 @@ impl State {
         let n = event[7] as usize;
         match (event[6] & !0x80, n) {
             (1, 0..=3) => self.buttons[n] = v != 0,
+            (1, 4..=6) => self.extra[n - 4] = v != 0,
             (1, 7) => self.buttons[4] = v != 0,
+            (1, 9..=10) => self.extra[n - 6] = v != 0,
             (2, 0..=1) => self.stick[n] = v,
+            (2, 3..=4) => self.view[n - 3] = v,
             (2, 6..=7) => self.hat[n - 6] = v,
             _ => {}
         }
@@ -210,7 +232,7 @@ impl Pad {
             self.state = State::default();
             return;
         }
-        self.state = State::xinput(pad.left, pad.buttons);
+        self.state = State::xinput_gamepad(pad.left, pad.right, pad.buttons);
     }
 
     #[cfg(not(any(target_os = "linux", windows)))]
@@ -252,6 +274,10 @@ mod party_controls;
 #[cfg(test)]
 #[path = "../../tests/support/helm_controls.rs"]
 mod helm_controls;
+
+#[cfg(test)]
+#[path = "../../tests/support/look_controls.rs"]
+mod look_controls;
 
 #[test]
 fn separate_local_windows_do_not_share_the_first_controller_by_default() {

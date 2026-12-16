@@ -172,6 +172,7 @@ pub(super) fn play(args: &Args) -> Result<()> {
         game.progress.poll()?;
         let now = game.now;
         let done = now - game.first;
+        window_input.relative_mouse(keys.relative_mouse() && live_ticks.is_none_or(|n| done < n));
         let frozen = notes.read(window_input, now);
         if !frozen && (window_input.escape() || limit.is_some_and(|l| done >= l)) {
             return Ok(None);
@@ -204,8 +205,7 @@ pub(super) fn play(args: &Args) -> Result<()> {
                         recorded.clone()
                     };
                     let typing = !game.answering() && game.session.kernel.structure().typing(1);
-                    input.merge(&pad.input(&keys, window_input.shortcuts(typing)));
-                    window_input.tick(&mut input, typing);
+                    keys.sample(window_input, &mut pad, &mut input, typing);
                     if let Some(chord) = &waiting {
                         prompt = chord.prompt(&input);
                         if prompt.is_some() {

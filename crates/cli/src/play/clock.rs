@@ -15,6 +15,7 @@ use std::{
 
 struct Opening {
     size: Size,
+    relative_mouse: bool,
     title: String,
     speaker: Option<render::Speaker>,
     initial: Shown,
@@ -40,6 +41,7 @@ impl Screen {
         size: Size,
         initial: Shown,
         audio: bool,
+        relative_mouse: bool,
         mut update: impl FnMut(&mut WindowInput, &mut bool) -> Result<Option<Shown>>,
     ) -> Result<()> {
         let swap = Arc::new(Mutex::new(Swap::default()));
@@ -50,6 +52,7 @@ impl Screen {
         self.0
             .send(Opening {
                 size,
+                relative_mouse,
                 title: initial.title.clone(),
                 speaker,
                 initial,
@@ -92,6 +95,7 @@ impl Opening {
     fn draw(self, mode: render::RenderMode) -> Result<()> {
         let Self {
             size,
+            relative_mouse,
             title,
             speaker,
             initial,
@@ -104,6 +108,7 @@ impl Opening {
         let mut starting = true;
         let mut confirm = false;
         let game = move |input: &mut WindowInput| {
+            input.relative_mouse(relative_mouse);
             if confirm {
                 // Bevy ran the preceding update with the exact final frame.
                 confirm = false;

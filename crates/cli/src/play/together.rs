@@ -137,6 +137,7 @@ fn host_session(args: &Args, screen: clock::Screen) -> Result<()> {
     let log = record.clone();
     let recording = args.opt("record").is_some();
     let initial = preview(&world, view, "Host · player 1")?;
+    let relative_mouse = keys.relative_mouse();
     let game = move |window_input: &mut render::WindowInput,
                      last: &mut bool|
           -> Result<Option<render::Shown>> {
@@ -202,8 +203,7 @@ fn host_session(args: &Args, screen: clock::Screen) -> Result<()> {
                 let tick = host.tick();
                 let mut own = inputs.at(tick).of(1);
                 let typing = host.world().structure().typing(1);
-                own.merge(&pad.input(&keys, window_input.shortcuts(typing)));
-                window_input.tick(&mut own, typing);
+                keys.sample(window_input, &mut pad, &mut own, typing);
                 own.hold(1, "session_players", players as i32);
                 let mut cues = Vec::new();
                 host.frame(tick, &own, |kernel, input| {
@@ -278,7 +278,7 @@ fn host_session(args: &Args, screen: clock::Screen) -> Result<()> {
         frame.pcm = pcm;
         Ok(Some(frame))
     };
-    let run = screen.play(size, initial, audio, game);
+    let run = screen.play(size, initial, audio, relative_mouse, game);
     if let Some(path) = args.opt("record") {
         let (ticks, actions) = &*record.borrow();
         let log = format!(
@@ -342,6 +342,7 @@ fn join_session(args: &Args, screen: clock::Screen) -> Result<()> {
     let mut quitting = false;
     let mut received = None::<(u64, u64)>;
     let initial = preview(&world, view, &name)?;
+    let relative_mouse = keys.relative_mouse();
     let game = move |window_input: &mut render::WindowInput,
                      last: &mut bool|
           -> Result<Option<render::Shown>> {
@@ -397,8 +398,7 @@ fn join_session(args: &Args, screen: clock::Screen) -> Result<()> {
         while next < until {
             let mut input = inputs.at(next).of(1);
             let typing = client.world().is_some_and(|s| s.typing(seat));
-            input.merge(&pad.input(&keys, window_input.shortcuts(typing)));
-            window_input.tick(&mut input, typing);
+            keys.sample(window_input, &mut pad, &mut input, typing);
             client.frame(next, &input)?;
             next += 1;
         }
@@ -412,5 +412,5 @@ fn join_session(args: &Args, screen: clock::Screen) -> Result<()> {
         frame.pcm = pcm;
         Ok(Some(frame))
     };
-    screen.play(size, initial, audio, game)
+    screen.play(size, initial, audio, relative_mouse, game)
 }

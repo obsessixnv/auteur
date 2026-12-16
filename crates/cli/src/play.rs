@@ -152,6 +152,44 @@ impl Keys {
         }
         input
     }
+
+    fn relative_mouse(&self) -> bool {
+        self.bindings.contains_key("mouse_dx") || self.bindings.contains_key("mouse_dy")
+    }
+
+    fn mouse_input(&self, input: &mut Input, (delta, buttons): ([i32; 2], [bool; 3])) {
+        for (down, key) in buttons
+            .into_iter()
+            .zip(["mouse_left", "mouse_right", "mouse_middle"])
+        {
+            if down && let Some(bindings) = self.bindings.get(key) {
+                for b in bindings {
+                    input.hold(b.player, &b.action, b.value);
+                }
+            }
+        }
+        for (d, key) in delta.into_iter().zip(["mouse_dx", "mouse_dy"]) {
+            if d != 0
+                && let Some(bindings) = self.bindings.get(key)
+            {
+                for b in bindings {
+                    input.hold(b.player, &b.action, d.saturating_mul(b.value.signum()));
+                }
+            }
+        }
+    }
+
+    fn sample(
+        &self,
+        window: &mut render::WindowInput,
+        pad: &mut controller::Pad,
+        input: &mut Input,
+        typing: bool,
+    ) {
+        input.merge(&pad.input(self, window.shortcuts(typing)));
+        self.mouse_input(input, window.mouse_sample(typing));
+        window.tick(input, typing);
+    }
 }
 
 /// The lines of an input log that take a world from one tick's input to the
@@ -382,6 +420,7 @@ pub fn play(args: &Args) -> Result<()> {
 
     let window = name.clone();
     let game = move |window_input: &mut render::WindowInput| -> Result<Option<render::Shown>> {
+        window_input.relative_mouse(keys.relative_mouse());
         let name = &window;
         let now = show.session.kernel.tick();
         let done = now - show.first;
@@ -402,8 +441,7 @@ pub fn play(args: &Args) -> Result<()> {
                 let tick = show.session.kernel.tick();
                 let mut input = show.session.inputs.at(tick);
                 let typing = !show.answering(1) && show.session.kernel.structure().typing(1);
-                input.merge(&pad.input(&keys, window_input.shortcuts(typing)));
-                window_input.tick(&mut input, typing);
+                keys.sample(window_input, &mut pad, &mut input, typing);
                 let (played, hashes) = &mut *result.borrow_mut();
                 let cues = show.advance(input, Some(&mut played.record))?;
                 hashes.push(|| show.session.kernel.state_hash());

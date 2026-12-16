@@ -1483,6 +1483,23 @@ to change the port from 43179. The host records every player. For a fixed length
 
 On Linux and Windows, `--pad 0` to `--pad 3` choose a controller. Play uses pad 0 by default. Guests default to pads 0, 1 and 2 in order. Host defaults to `--pad off`. The stick and D-pad map to the arrows. South, east, west, north and start use Space, Q, E, 1 and Enter. Override individual mappings with `pad_left`, `pad_right`, `pad_up`, `pad_down`, `pad_south`, `pad_east`, `pad_west`, `pad_north` or `pad_start` in the key table.
 
+For a free camera, bind one or both relative mouse axes in `play.keys`. This hides the cursor while focused and replaces the automatic absolute pointer controls. A game with only button bindings keeps its ordinary cursor.
+
+```text
+mouse_dx turn
+mouse_dy look
+mouse_left use
+mouse_right examine
+mouse_middle focus
+pad_view_x pan
+pad_view_y tilt
+pad_rs focus
+```
+
+Read `w.player(1).value("turn")` as a signed displacement since the previous tick. Positive is right or down. Apply sensitivity once per sample. The right stick gives signed thousandths every tick and centres in a dead zone. Give it a separate name and apply a turn rate, for example `.002 * p.value("turn") + .00004 * p.value("pan")` radians per tick. The sign of a numeric binding can invert either axis. Relative input works with a player number and follows the ordinary input log. See [the input decision](decisions/0165-look.md) for focus, recording and platform details.
+
+The other optional buttons are `pad_l1` and `pad_r1` for the shoulders, `pad_ls` and `pad_rs` for stick clicks and `pad_back` for Back. These and the right stick have no keyboard fallback. Linux uses Xbox-style joystick axes 3 and 4 and buttons 4, 5, 6, 9 and 10. Windows uses XInput.
+
 For a continuous left stick, add either or both bindings to `play.keys`.
 
 ```text

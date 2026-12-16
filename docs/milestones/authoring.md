@@ -4,6 +4,8 @@ Follow the [engine plan](../plan.md). This log records evidence and unfinished w
 
 ## Handover · 16 December
 
+- [Mouse look and a second stick](../decisions/0165-look.md) give the camera its own controls. An X11 grab doubled a physical move from 63 to 126 on the horizontal axis. A hidden, recentered X11 cursor restored the original counts with and without a held button. An isolated Vesper Keep window recorded keyboard movement, both camera axes and all three buttons. A new process replayed all 493 states exactly. The right stick and five extra buttons passed both platform decoders on 352 sampled combinations. Windows hardware remains untested.
+
 - [Rain and ash](../decisions/0164-weather.md) now follow camera cuts and the local scene clock. The first implementation let a second camera for the controls replace the scene projection. Coverage in the upper third, an opaque wall and a return to the same tick catch that fault. The Ward and summit each retained all 266 gameplay states with weather on. Four interleaved offscreen tests at 720p on an RTX 3060 stayed within the 1.7 ms p95 increase budget. Covered walkways still need a separate shelter model.
 
 - The rule checker now uses TypeScript's lexical bindings to distinguish a local variable from a shared name. The Vesper Keep rig originally failed on a local arm angle called `turn`. Both the road and nave recordings reproduced all 976 states with the local spelling restored. Negative tests still reject writes to the original binding and to its aliases, including across source files.

@@ -12,6 +12,8 @@ use kernel::{
 };
 use std::collections::{BTreeSet, VecDeque};
 
+mod motion;
+
 #[derive(Debug)]
 enum Edge {
     Click([i32; 2]),
@@ -42,6 +44,8 @@ pub struct WindowInput {
     note_held: BTreeSet<String>,
     note_mouse: bool,
     toggle_down: bool,
+    motion: motion::Motion,
+    relative: bool,
 }
 
 fn point(pos: Vec2, w: f32, h: f32) -> Option<[i32; 2]> {
@@ -58,6 +62,23 @@ impl WindowInput {
     /// can keep this pose on screen before it starts its clock.
     pub fn preparing(&self) -> bool {
         self.preparing
+    }
+
+    /// Ask for raw motion instead of the absolute cursor in this window.
+    pub fn relative_mouse(&mut self, active: bool) {
+        self.relative = active;
+    }
+
+    pub(crate) fn capturing(&self) -> bool {
+        self.relative
+    }
+
+    /// Take one tick's displacement, then left, right and middle buttons.
+    pub fn mouse_sample(&mut self, typing: bool) -> ([i32; 2], [bool; 3]) {
+        if typing {
+            self.motion.mute();
+        }
+        self.motion.take()
     }
 
     pub(crate) fn read(&mut self, world: &mut World) {
@@ -81,6 +102,9 @@ impl WindowInput {
             self.event(event, w, h);
         }
         self.reader = reader;
+        if !win.focused {
+            self.motion.unfocus();
+        }
         self.toggle_down &= self.keys.iter().any(|key| key == "f8");
         self.note_held.retain(|key| self.keys.contains(key));
         self.keys.retain(|key| !self.note_held.contains(key));
@@ -93,6 +117,7 @@ impl WindowInput {
     }
 
     fn event(&mut self, event: &WindowEvent, w: f32, h: f32) {
+        self.motion.event(event);
         match event {
             WindowEvent::CursorMoved(e) => self.cursor = point(e.position, w, h),
             WindowEvent::CursorLeft(_) => self.cursor = None,
@@ -174,6 +199,8 @@ impl WindowInput {
     /// Call on every editor frame, including opening and closing. Discard
     /// pending game edges and silence held keys and clicks until release.
     pub fn consume_note_keys(&mut self) {
+        self.motion.mute();
+        self.relative = false;
         self.note_keys.clear();
         self.edges.clear();
         self.note_held.extend(self.keys.drain(..));
@@ -184,6 +211,8 @@ impl WindowInput {
     /// Transfer the latest held state and move all unread edges to the
     /// session thread. The OS message cursor stays with its own window.
     pub fn hand_over(&mut self, to: &mut Self) {
+        self.motion.hand_over(&mut to.motion);
+        to.relative = self.relative;
         to.keys.clone_from(&self.keys);
         to.muted.retain(|key| to.keys.contains(key));
         to.cursor = self.cursor;
@@ -231,9 +260,10 @@ impl WindowInput {
                 }
             }
         }
-        if input
-            .iter()
-            .any(|(p, name, _)| p == 1 && name.starts_with("pointer_"))
+        if self.relative
+            || input
+                .iter()
+                .any(|(p, name, _)| p == 1 && name.starts_with("pointer_"))
         {
             return;
         }
