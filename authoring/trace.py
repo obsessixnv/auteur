@@ -148,6 +148,27 @@ def position(bodies, body):
             return dict(position=list(map(float,words[i+1:i+4])),rotation=list(map(float,words[i+4:i+8])))
 
 
+def touching(row, body):
+    if "contacts" not in row:
+        return None
+    return sorted(int(k) for pair in row["contacts"].split()
+                  if str(body) in pair.split(":") for k in pair.split(":") if k!=str(body))
+
+
+def motion_context(index, row, metric, subject):
+    """Keep authored endpoints separate from contacts observed in this picture."""
+    kind = "joint" if metric == "anchor_error" else "body"
+    key = f"{kind}:{row['level']}:{subject}"
+    bodies = [key] if kind=="body" else [edge["to"] for edge in index.edges.get(key,())
+                                         if edge["relation"]=="joins" and edge["from"]==key]
+    def details(node):
+        ident = int(node.rsplit(":",1)[1])
+        return dict(id=ident, definitions=index.nodes.get(node,[]),
+                    pose=position(row["bodies"],ident), touching=touching(row,ident))
+    return dict(source_key=key, definitions=index.nodes.get(key,[]),
+                bodies=[details(node) for node in bodies])
+
+
 def capture(d, wanted, body, edits, markers):
     tick = d["tick"]
     result = dict(picture=tick, level=d["level"], local=d["local"], hash=d["hash"],
@@ -165,13 +186,11 @@ def capture(d, wanted, body, edits, markers):
         result["values"] = {name:d["values"].get(name) for name in wanted}
     if body is not None:
         result["body"] = position(d["bodies"],body)
-        result["touching"] = sorted(int(k) for pair in d.get("contacts","").split()
-                                    if str(body) in pair.split(":") for k in pair.split(":") if k!=str(body)
-                                    ) if "contacts" in d else None
+        result["touching"] = touching(d,body)
     return result
 
 
-def captures(rows, game, spec, selected, markers, wanted=(), body=None):
+def captures(rows, game, spec, selected, markers, wanted=(), body=None, *, focus=None):
     """Read the whole prefix, even when returning sparse pictures or a late window."""
     edits = defaultdict(list)
     for n, fields in lines(game.local(spec["inputs"])):
@@ -193,6 +212,10 @@ def captures(rows, game, spec, selected, markers, wanted=(), body=None):
                     if name in spec["physics"]:
                         bound = spec["physics"][name]
                         item["physics"][name] = dict(sample, limit=bound, exceeded=sample["value"] > bound)
+            if focus and item["match"]:
+                index, metric = focus
+                subject = item["physics"][metric]["subject"]
+                item["motion_context"] = motion_context(index,d,metric,subject)
             item["raw_state"] = dict(held_since_tick=since,
                                      pressed=sorted(raw.keys()-before.keys()),
                                      released=sorted(before.keys()-raw.keys()),
@@ -206,10 +229,10 @@ def captures(rows, game, spec, selected, markers, wanted=(), body=None):
         before = raw
 
 
-def references(game, keys):
+def references(game, keys, index=None):
     if not keys:
         return {}
-    index = Index(game)
+    index = index or Index(game)
     result = {}
     remaining = 12
     files = {}
@@ -268,7 +291,10 @@ def trace(project, case, baseline=None, event=None, at=None, radius=0, values=""
             prev = d
         require(prev is not None and prev["tick"]==spec["ticks"], "Incomplete trace")
         require(len(selected)<=240, "Narrow the window or lower the limit to return at most 240 pictures")
-        rows = list(captures(frames(stream,timeline),game,spec,selected,markers,wanted,body))
+        focus = None
+        if markers and event and event.startswith("physics:"):
+            focus = Index(game), event.split(":",1)[1]
+        rows = list(captures(frames(stream,timeline),game,spec,selected,markers,wanted,body,focus=focus))
         # Ordinary traces omit static poses even when a rule moves them.
         missing = [row for row in rows if body is not None and row["body"] is None]
         if missing:
@@ -293,4 +319,4 @@ def trace(project, case, baseline=None, event=None, at=None, radius=0, values=""
         keys.update("sound:"+s["name"] for r in rows for s in r["sounds"] if s["name"]!="-")
         playtest = observations.context(game,spec,info["stamp"],rows,stream,matches=matches,limit=limit)
         return dict(case=case, **info, **playtest, detailed="contacts" in prev, markers=markers, matches=total,
-                    truncated=total>len(markers), pictures=rows, possible_sources=references(game,keys))
+                    truncated=total>len(markers), pictures=rows, possible_sources=references(game,keys,focus[0] if focus else None))

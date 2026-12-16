@@ -67,6 +67,13 @@ class Physics(unittest.TestCase):
         self.assertEqual([r["picture"] for r in trace["pictures"]], [0,1])
         self.assertEqual(trace["pictures"][0]["physics"]["anchor_error"],
                          dict(subject=4, value=.25, exceeded=True, limit=.24, samples=1, unit="m"))
+        context = trace["pictures"][0]["motion_context"]
+        self.assertEqual(context["source_key"], "joint:scene:4")
+        self.assertEqual(context["definitions"], [dict(file="scene.world",line=9,kind="distance")])
+        self.assertEqual([body["id"] for body in context["bodies"]], [2,3])
+        self.assertEqual(context["bodies"][0]["pose"]["position"], [0,2,0])
+        self.assertIsNone(context["bodies"][1]["pose"])
+        self.assertNotIn("motion_context",trace["pictures"][1])
         self.case["physics"] = {name: row["peak"]["value"] for name,row in report["physics"].items()}
         write_json(self.path, self.data)
         self.assertTrue(json.loads(self.cli("check"))["passed"])
