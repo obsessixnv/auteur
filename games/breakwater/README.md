@@ -48,6 +48,18 @@ The separate sweep ran 30 input sequences of 1,080 ticks each. Nine brake timing
 
 The [axial solver](../../docs/decisions/0142-axial-links.md) keeps the 18-substep setting. With the previous solver, two of the 37 recordings exceeded the new spin budget. The first cable link reached 124.67 rad/s during the relay loss. The [motion limits](../../docs/decisions/0143-motion-limits.md) check individual joints even when the cable is folded. The ball speed limit applies only to the load. A loose module can fall off the quay and continue accelerating.
 
+## Replay an irregular drive
+
+An irregular drive combines short taps, sustained diagonals, changes of direction and braking. The generator uses a local seed. Its input log drives the normal 60 Hz simulation. A batch covers up to 64 consecutive seeds and each take lasts 1,080 ticks. The program returns a nonzero status and prints the exact inputs for any failures. Use a fresh output directory to keep the tested takes and an editable baseline.
+
+```sh
+python3 -B games/breakwater/stress.py projects/breakwater --rough 13 --count 1 --out projects/rough-yard
+./auteur trace projects/rough-yard --case rough13 --event physics:anchor_error --radius 2 --limit 1
+./auteur demo projects/rough-yard --case rough13 --render balanced
+```
+
+With the original axial controller at `9f79c3b`, seed 13 first exceeded 120 mm at picture 575. The trace identifies joint 53, bodies 42 and 3, their source lines, poses and contacts. Check the report for the maximum across the whole run even if a newer controller has no crossing. The stress script checks ball speed, height, total stretch and carriage drift in addition to the project's joint and spin checks. These takes never file the end report. The game records a clearance or relay loss in `end` while the case outcome stays `unfinished`.
+
 ## Timing
 
 Run the same take in each view. The window reports its update intervals when it closes. The separate profiler measures offscreen drawing with readback.
