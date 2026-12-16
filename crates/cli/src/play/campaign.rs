@@ -144,7 +144,8 @@ pub(super) fn play(args: &Args) -> Result<()> {
     };
     let mut pad = Pad::new(args.opt("pad"), Some(0))?;
     check_display()?;
-    let (game, history) = Journey::open_observed(args, |hash| hashes.push(|| hash))?;
+    let (mut game, history) = Journey::open_observed(args, |hash| hashes.push(|| hash))?;
+    game.progress.play();
     let end = limit.map(|n| game.end(n)).transpose()?;
     let audio = audio::enabled(args, &game.sounds)?;
     let mut notes = notes::Notebook::new(args, game.first, end, size, mode)?;
@@ -168,6 +169,7 @@ pub(super) fn play(args: &Args) -> Result<()> {
     let state = played.clone();
     let play = move |window_input: &mut render::WindowInput| -> Result<Option<render::Shown>> {
         let (game, hashes) = &mut *state.borrow_mut();
+        game.progress.poll()?;
         let now = game.now;
         let done = now - game.first;
         let frozen = notes.read(window_input, now);
@@ -265,12 +267,14 @@ pub(super) fn play(args: &Args) -> Result<()> {
         Ok(Some(frame))
     };
     let run = mode.play(size, &name, Box::new(play), audio);
+    let saved = played.borrow_mut().0.progress.finish();
     let (game, hashes) = &*played.borrow();
     if let Some(path) = args.opt("record") {
         let head = format!("# played with `eng play {name}`: {} ticks\n", game.now);
         hashes.record(path, &format!("{head}{}", game.record))?;
     }
     run?;
+    saved?;
     report.report();
     hashes.write(args, game.now, game.hash)?;
     println!("{}", game.status());

@@ -8,12 +8,78 @@ use std::{
     fs::{self, File, OpenOptions},
     io::{ErrorKind, Read, Write},
     path::{Path, PathBuf},
+    thread::{self, JoinHandle},
 };
 
 pub(super) struct Slot {
     path: PathBuf,
     previous: Option<String>,
     game: u64,
+}
+
+/// During window play the only copy of a slot belongs either to the game
+/// or to its writer. Never let a second checkpoint overtake the first one.
+#[derive(Default)]
+pub(crate) struct Progress {
+    idle: Option<Slot>,
+    pending: Option<JoinHandle<Result<Slot>>>,
+    window: bool,
+}
+
+impl Progress {
+    pub(super) fn new(slot: Option<Slot>) -> Self {
+        Self {
+            idle: slot,
+            pending: None,
+            window: false,
+        }
+    }
+
+    pub(crate) fn play(&mut self) {
+        self.window = true;
+    }
+
+    pub(crate) fn poll(&mut self) -> Result<()> {
+        if self.pending.as_ref().is_some_and(JoinHandle::is_finished) {
+            self.finish()?;
+        }
+        Ok(())
+    }
+
+    pub(crate) fn finish(&mut self) -> Result<()> {
+        if let Some(task) = self.pending.take() {
+            self.idle = Some(task.join().map_err(|_| "progress writer panicked")??);
+        }
+        Ok(())
+    }
+
+    pub(super) fn commit(&mut self, r: Record<'_>) -> Result<()> {
+        self.finish()?;
+        if !self.window {
+            if let Some(slot) = &mut self.idle {
+                slot.commit(r)?;
+            }
+        } else if let Some(mut slot) = self.idle.take() {
+            // Freeze the exact bytes while this tick's inputs are still
+            // borrowed. Only filesystem work crosses the thread boundary.
+            let data = slot.encode(r);
+            let tick = r.tick;
+            self.pending = Some(thread::Builder::new().name("checkpoint".into()).spawn(
+                move || {
+                    slot.publish(tick, data)?;
+                    Ok(slot)
+                },
+            )?);
+        }
+        Ok(())
+    }
+}
+
+impl Drop for Progress {
+    fn drop(&mut self) {
+        // Also join on exceptional paths, including a panic during drawing.
+        let _ = self.finish();
+    }
 }
 
 pub(super) struct Resume {
@@ -248,12 +314,15 @@ impl Slot {
     }
 
     pub fn commit(&mut self, r: Record<'_>) -> Result<()> {
-        let data = self.encode(r);
+        self.publish(r.tick, self.encode(r))
+    }
+
+    fn publish(&mut self, tick: u64, data: String) -> Result<()> {
         // Keep the staging file on the same volume. Only an existing
         // checkpoint we successfully replayed may be replaced.
-        let scratch =
-            self.path
-                .with_file_name(format!(".auteur-{}-{}.saving", std::process::id(), r.tick));
+        let scratch = self
+            .path
+            .with_file_name(format!(".auteur-{}-{tick}.saving", std::process::id()));
         if scratch == self.path {
             return Err("invalid progress staging name".into());
         }

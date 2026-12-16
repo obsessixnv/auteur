@@ -160,3 +160,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0153](0153-mounted-models.md) | Draw articulated visual parts from a physical parent and inspect their exact poses on a recorded frame. |
 | [0154](0154-visual-spans.md) | Stretch a visual model between two moving attachments and measure each visible section. |
 | [0155](0155-screen-artwork.md) | Draw transparent screen artwork from a checked PNG and inspect value-driven gauges on replay. |
+| [0156](0156-window-checkpoints.md) | Let a campaign window present the checkpoint frame while one writer flushes the file. |

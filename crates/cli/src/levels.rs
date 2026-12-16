@@ -18,7 +18,7 @@ use crate::{
 };
 use kernel::{Edit, Fnv64, Input, Kernel, Result, View};
 use manifest::Level;
-use save::{Record, Slot};
+use save::{Progress, Record, Slot};
 use script::Sound;
 use std::{fmt::Write as _, path::Path};
 use store::{dialogue::Panel, sound::Sounds};
@@ -44,7 +44,7 @@ pub(crate) struct Journey {
     pub local_record: String,
     raw: Input,
     offset: u64,
-    progress: Option<Slot>,
+    pub(crate) progress: Progress,
     event: String,
     evidence: String,
     trace: Option<Trace>,
@@ -99,7 +99,7 @@ impl Journey {
             local_record: String::new(),
             raw: Input::default(),
             offset,
-            progress,
+            progress: Progress::default(),
             event: String::new(),
             evidence: String::new(),
             trace: None,
@@ -123,7 +123,7 @@ impl Journey {
             }
         }
         if resume.is_some() {
-            j.progress.as_ref().unwrap().verify(j.checkpoint())?;
+            progress.as_ref().unwrap().verify(j.checkpoint())?;
             println!(
                 "resumed {} tick {} local {}",
                 j.level().name,
@@ -131,6 +131,7 @@ impl Journey {
                 j.local()
             );
         }
+        j.progress = Progress::new(progress);
         j.trace = args
             .opt("trace")
             .map(|path| Trace::levels(path, args.opt("details"), args.opt("physics").is_some()))
@@ -346,10 +347,9 @@ impl Journey {
         self.observe(&cues)?;
         if !self.event.is_empty() {
             println!("{} tick {} local {}", self.event, self.now, self.local());
-            if let Some(mut slot) = self.progress.take() {
-                slot.commit(self.checkpoint())?;
-                self.progress = Some(slot);
-            }
+            let mut progress = std::mem::take(&mut self.progress);
+            progress.commit(self.checkpoint())?;
+            self.progress = progress;
         }
         Ok(cues)
     }

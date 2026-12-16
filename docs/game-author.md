@@ -1319,6 +1319,11 @@ levels.complete
   Use another file for a new run. Standalone games default to
   `progress.save` beside the executable for normal play. Verification,
   seeking and filming use the original start unless given a save.
+- During window play, [one background writer](decisions/0156-window-checkpoints.md)
+  saves the inputs earned at the checkpoint. The next checkpoint and
+  normal exit wait for that write. If the process is killed mid-write,
+  the last completed save may be the one that loads. A file error
+  stops play. Headless runs and films write each checkpoint inline.
 - The save stores the input history. The engine replays it and checks
   the game files, program, hashes and checkpoint before resuming.
   Loading time grows with play time. Use a fresh save after changing

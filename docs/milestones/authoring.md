@@ -4,6 +4,7 @@ Follow the [engine plan](../plan.md). This log records evidence and unfinished w
 
 ## Handover · 16 December
 
+- [Window checkpoints](../decisions/0156-window-checkpoints.md) reduced 12 skipped poses to zero over three paired Saltline runs with a deliberate 350 ms storage delay. All six runs had identical saves and states. The delay reproduced a risk at the same tick as the earlier stall. Its original cause remains open.
 - [Saltline](../../games/saltline/README.md) builds a two-vehicle recovery mission from the empty template. The Linux package matched 21,448 simulation states across eight recordings. The retry case also resumed at tick 750. The [full rescue](../showcase/saltline.mp4) uses 2,310 consecutive frames, all matching the packaged window run. On that run the transition into the filed result stalled for 2.89 seconds. Human steering and pacing review remain open.
 - [Screen artwork](../decisions/0155-screen-artwork.md) uses a transparent PNG, conditioned panels, number strips and fill gauges. Inspect visible regions with `moment --query panel` and toggle the HUD in a camera-following browser replay. The artwork has no input handling of its own.
 - [Visual spans](../decisions/0154-visual-spans.md) fit a model to two moving attachments. A rescue winch uses ten visible sections. Frame queries measure the length of each one. The game supplies cable forces and the renderer supplies the shape.
