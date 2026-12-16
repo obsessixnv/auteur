@@ -4,6 +4,8 @@ Follow the [engine plan](../plan.md). This log records evidence and unfinished w
 
 ## Handover · 16 December
 
+- [Cab visibility](../../games/saltline/README.md#drive-from-the-cab) now uses distance boards, marked lips and higher-contrast wet lane paint. A recorded approach shows the four-metre gap marked 59 ticks before the truck reaches it. Every state matched the previous road in 11 comparisons. The unpacked Linux and editable releases matched all 32,244 states. Readability in live play still needs a driver.
+
 - [Loose-line recovery](../../games/saltline/README.md#recover-from-a-loose-line) keeps a second screen-only driver's failed pull. A new sound and panel warn on picture 3,117. A reaction test kept the line intact at 13 sampled delays. A separate continuation, changing input at 3,153, won for 3,353 points and kept post-change tension below 7 kN.
 
 - [Local lighting after a cut](../decisions/0160-lamp-depth.md) now uses the camera depth from the first draw. At 1080p, isolated and sequential captures of Saltline picture 493 differed in 721 pixels before the change and zero after. All state hashes matched.

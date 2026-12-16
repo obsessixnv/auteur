@@ -1,9 +1,12 @@
 """Surveyed bridge deck with salt stains, expansion joints and galvanized rails."""
-from math import atan2, cos, sin, sqrt, tau
+from math import atan2, cos, hypot, sin, tau
 from random import Random
 
 import route
-from workshop import Part, X, Y, Z, art, shift
+from workshop import Part, art, shift
+
+
+DASH_LENGTH, HALF_STRIPE = 4.1, .25
 
 
 def asphalt():
@@ -29,15 +32,23 @@ def asphalt():
             tire=max(0.,1-tracks*3.1)
             light=round(4*hair+5*cloud+12*grain+23*chip-10*tire-12*puddle)
             rim=abs(across-4.45)
+            # Grit in the lane paint and its dark primer breaks up the
+            # sun's reflection. Leave the wheel tracks and puddles glossy.
+            stripe=across<HALF_STRIPE and s%6<DASH_LENGTH
+            paint=stripe or rim<.146
             if across>5.04:
                 rgb=(85,85,81)
                 rough=142
-            elif .06<across<.215 and s%6<3.9 and grain+.18*hair>-.79:
-                rgb=(230,165,57)
-                rough=100
-            elif rim<.095 and grain+.16*hair>-.84:
-                rgb=(204,205,182)
-                rough=102
+            elif paint:
+                rgb=(40,41,40)
+                rough=225
+                if grain+.128*hair>-.823:
+                    if stripe and .06<across<.218:
+                        rgb=(241,171,54)
+                    elif rim<.097:
+                        rgb=(225,223,202)
+                light=round(light*.63+8*grain)
+                puddle*=.18
             elif s%6<.082 or abs(across-5.04)<.032:
                 rgb=(20,21,23)
                 rough=105
@@ -50,7 +61,7 @@ def asphalt():
             n=1-.91*puddle
             bump.extend((128+round(n*(15*chip+4*grain)),
                          128+round(n*rng.uniform(-13,13)),252))
-            wear.extend((0,max(34,min(192,round(rough+20*grain-53*puddle-12*tire))),19))
+            wear.extend((0,max(34,min(248,round(rough+20*grain-53*puddle-12*tire))),19))
         colour.append(row)
         relief.append(bump)
         finish.append(wear)
@@ -63,6 +74,39 @@ def section(s):
     dx=(route.centre(s+.02)-route.centre(s-.02))/.04
     width=11+5*route.blend(s,164,196)
     return art.unit((1,0,dx)),width*.5
+
+
+def paint_deck(mesh,top,a,b):
+    # A thin stripe seen along its length gets filtered into the road's
+    # reflection. Cut the dashes into the surface, and sample the gritty
+    # paint at a shorter repeat so it retains contrast at shallow angles.
+    ha,hb=section(a)[1],section(b)[1]
+    def row(s):
+        t=(s-a)/(b-a)
+        edge=ha+(hb-ha)*t
+        # The two original deck triangles meet along the 0--2 diagonal.
+        origin=art.lerp(top[0],top[2],t)
+        axis=(ha+hb)*t-ha
+        cells=[]
+        for x in (-edge,-HALF_STRIPE,HALF_STRIPE,edge):
+            tangent=art.sub(top[1],top[0]) if x>axis else art.sub(top[2],top[3])
+            scale=2*(ha if x>axis else hb)
+            point=shift(origin,(tangent,(x-axis)/scale))
+            cells.append((point,.5+x/16))
+        return cells
+    cuts={a,(a+b)*.5,b}
+    for start in range(a-a%6,b,6):
+        cuts.update(s for s in (start,start+DASH_LENGTH) if a<s<b)
+    ordered=sorted(cuts)
+    for lo,hi in zip(ordered,ordered[1:]):
+        front,back=row(lo),row(hi)
+        for i in range(3):
+            s,t=lo,hi
+            if i==1 and (lo+hi)*.5%6<DASH_LENGTH:
+                s=.39+(lo%6)*.24
+                t=s+.24*(hi-lo)
+            corners=[front[i],front[i+1],back[i+1],back[i]]
+            mesh.face([p for p,u in corners],uv=[(u,1-v/12) for (_,u),v in zip(corners,(s,s,t,t))])
 
 
 def deck(name,a,b,mid,cross,normal):
@@ -79,7 +123,10 @@ def deck(name,a,b,mid,cross,normal):
         top.append(local(route.offset(route.station(s),across,side*half)))
         uv.append((.5+side*half/16,1-s/12))
     foot=[art.sub(p,(0,.54,0)) for p in top]
-    mesh.face(top,uv=uv)
+    if 0<=a<195:
+        paint_deck(mesh,top,a,b)
+    else:
+        mesh.face(top,uv=uv)
     mesh.face(foot[::-1],uv=uv[::-1])
     for k in range(4):
         mesh.face([top[k],top[k-1],foot[k-1],foot[k]],
@@ -125,16 +172,66 @@ def pier():
     m.export("bent","Salt stained concrete bridge piers with splayed shoulders")
 
 
-def marker(name,positive):
+def foil(m,points,thickness,mat):
+    # Mitre adjoining strokes so every chevron has a single sharp tip.
+    z=.103
+    normals=[]
+    for (x,y),(u,v) in zip(points,points[1:]):
+        scale=1/hypot(u-x,v-y)
+        normals.append(((v-y)*scale,(x-u)*scale))
+    previous=None
+    for (x,y),a,b in zip(points,normals[:1]+normals,normals+normals[-1:]):
+        w=.5*thickness/(1+a[0]*b[0]+a[1]*b[1])
+        dx,dy=(a[0]+b[0])*w,(a[1]+b[1])*w
+        edge=((x+dx,y+dy,z),(x-dx,y-dy,z))
+        if previous:
+            m.face([previous[0],edge[0],edge[1],previous[1]],mat)
+        previous=edge
+
+
+def gap_plate(m):
+    # A traffic stencil in metres cut into reflective foil.
+    m.box((0,1.748,.087),(1.095,.546,.021),"lamp")
+    for path in [
+        [(-.254,1.832),(-.254,1.88),(-.304,1.923),(-.393,1.923),(-.457,1.868),(-.457,1.621),
+         (-.407,1.57),(-.293,1.57),(-.254,1.617),(-.254,1.71),(-.351,1.71)],
+        [(-.126,1.532),(-.028,1.921),(.028,1.921),(.126,1.532)],
+        [(-.077,1.679),(.077,1.679)],
+        [(.237,1.535),(.237,1.922),(.389,1.922),(.447,1.876),(.447,1.781),(.401,1.725),(.245,1.725)],
+    ]:
+        foil(m,path,.071,"dark")
+    for path in [
+        [(-.133,.944),(-.133,1.31),(-.206,1.31),(-.401,1.06),(-.035,1.06)],
+        [(.07,.944),(.07,1.19),(.201,1.19),(.237,1.157),(.237,.944)],
+        [(.237,1.157),(.288,1.19),(.369,1.19),(.412,1.148),(.412,.944)],
+    ]:
+        foil(m,path,.073,"lamp")
+
+
+def marker(name,direction,landing=False):
     m=Part()
     m.box((0,.49,0),(.096,.98,.096),"zinc")
     m.box((0,1.46,0),(1.22,1.27,.1),"edge")
     m.box((0,1.46,.06),(1.149,1.199,.045),"frame")
-    for i in (-1,1):
-        m.span((-.304*positive,1.46+i*.496,.099),(.248*positive,1.46,.099),.04,.151,"lamp")
+    if landing:
+        for x,mat in ((-.454,"head"),(-.026,"lamp")):
+            foil(m,[(x*direction,1.025),((x+.406)*direction,1.46),(x*direction,1.895)],.131,mat)
+        m.box((0,.445,0),(.282,.825,.151),"tire")
+        for y in (.178,.437,.696):
+            m.box((0,y,.079),(.264,.128,.045),"head")
+    elif direction:
+        foil(m,[(-.304*direction,.964),(.248*direction,1.46),(-.304*direction,1.956)],.151,"lamp")
+    else:
+        gap_plate(m)
+    for x in (-.526,.526):
+        for y in (.918,1.995):
+            m.pipe((x,y,.081),(x,y,.119),.022,"zinc",6)
     m.box((0,2.18,0),(.33,.145,.213),"frame")
     m.pipe((0,2.25,0),(0,2.44,0),.116,"lamp",12,tip=.088)
-    m.export(name,"Amber recovery marker directing approaching traffic toward the intact deck")
+    for x in (-.105,.105):
+        m.span((x,2.211,.064),(x,2.432,.064),.02,.024,"frame")
+    m.box((0,2.426,0),(.231,.027,.221),"frame")
+    m.export(name,"Reflective warning board with a caged amber beacon")
 
 
 def termini(lines):
@@ -227,9 +324,17 @@ def fracture(lines,body):
                   (width,.26,rng.uniform(.114,.27)),rng.choice(("concrete","stone","zinc")))
             m.pipe((a,-.27,.09),(a+.07,rng.uniform(-.64,-.14),rng.uniform(-.69,-.32)),.032,"rust",7)
             x+=width
+        # A gritty black bed under the amber takeoff and ivory landing tape.
         for sign in (-1,1):
+            m.box((sign*2.85,.005,.5),(4.34,.006,.96),"tire")
             for i in range(6):
-                m.span((sign*(1.17+.623*i),.013,.92),(sign*(1.61+.623*i),.013,.205),.238,.012,"yellow")
+                x=.88+.632*i
+                m.span((sign*(x+.44),.014,.92),(sign*x,.014,.205),.238,.01,
+                       "head" if k else "lamp")
+            for i in range(3):
+                x=sign*(.39+2.18*i)
+                m.box((x,.01,.095),(.206,.012,.111),"frame")
+                m.box((x,.017,.089),(.147,.004,.064),"head")
         name="fracture"+str(k)
         m.export(name,"Exposed aggregate and torn steel beneath a severed roadway")
         across,_=section(s)
@@ -237,7 +342,8 @@ def fracture(lines,body):
         if k:
             a+=tau*.5
         body(575+k,(11,.45,.6),route.station(s),(0,sin(.5*a),0,cos(.5*a)))
-        lines.extend([f"{575+k}.collision off",f"{575+k}.model models/{name}.gltf"])
+        lines.extend([f"{575+k}.collision off",f"{575+k}.model models/{name}.gltf",
+                      f"{575+k}.emission .91 .53 .12 mask"])
 
 
 def build(lines,body):
@@ -248,6 +354,9 @@ def build(lines,body):
     pier()
     marker("right",1)
     marker("left",-1)
+    marker("gap",0)
+    marker("landright",1,True)
+    marker("landleft",-1,True)
     rails={}
     for index,(a,b,mid,cross,normal,q,width,length) in enumerate(route.surveys()):
         key=f"slab{index:02}"
@@ -275,6 +384,10 @@ def build(lines,body):
         for side in (-1,1):
             key=550+j*2+(side==1)
             target="right" if side<0 else "left"
+            if s==78:
+                target="gap"
+            elif s==91:
+                target="land"+target
             body(key,(1.2,2,.2),route.offset(route.station(s),across,side*(half-.17)))
             lines.extend([f"{key}.collision off",f"{key}.model models/{target}.gltf",
                           f"{key}.emission 2.8 2.3 1 mask"])

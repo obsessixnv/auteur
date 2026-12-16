@@ -25,6 +25,8 @@ The builder starts from the empty template. You can edit the resulting `scene.wo
 
 Press **V** once you're moving. The left needle reads engine revs and the right one reads cable tension in kilonewtons. **C** switches to an exterior view. **H** hides the on-screen instruments. The dials in the cab keep working.
 
+Look for the **GAP 4 m** boards on the climb. Amber stripes mark takeoff. Aim between the double chevrons on the other side. The bonnet hides the near edge in the last moments, so read the boards before reaching the crest. The dark edge on the centre stripe helps it stay visible in the reflected sunlight.
+
 The [camera](interior.ts) follows the driver's position and velocity, including the motion of the body as it pitches. The [steering wheel, gauges and indicator lamps](cockpit.py) attach to the same chassis. To inspect the tension needle after the driver attaches, run
 
 ```sh
