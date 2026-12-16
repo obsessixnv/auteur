@@ -27,6 +27,8 @@ def brief_trials(report):
             data["missing"]=result["missing"]
         if "required" in result:
             data["failed_tools"]=[r["tool"] for r in result["required"] if not r["passed"]]
+        if "physics" in result:
+            data["failed_physics"] = [name for name, row in result["physics"].items() if not row["passed"]]
         return data
 
     trials=[]

@@ -30,6 +30,7 @@ class SweepView(unittest.TestCase):
         original=dict(result="lost",passed=True,score=0,hash="0"*16)
         checks=[dict(tool="board",passed=True),dict(tool="miss",passed=False,checks=[])]
         row=dict(result="won",passed=False,required=checks,score=10,missing=["outcome lost 0"],hash="1"*16)
+        row["physics"] = {"speed":{"passed":True}, "spin":{"passed":False}}
         trial=dict(start=5,changed_samples=3,first_input=5,first=6,matched=True,result=row)
         report=dict(original=original,trials=[trial],matches=[5])
         self.assertEqual(call(report),report)
@@ -40,6 +41,7 @@ class SweepView(unittest.TestCase):
         self.assertTrue(short["matched"])
         self.assertFalse(short["result"]["passed"])
         self.assertEqual(short["result"]["failed_tools"],["miss"])
+        self.assertEqual(short["result"]["failed_physics"],["spin"])
         self.assertEqual(short["result"]["missing"],row["missing"])
         self.assertEqual(call(report,view="full"),report)
         self.assertEqual(len(row["required"][1]["checks"]),1500)

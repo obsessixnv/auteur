@@ -74,6 +74,16 @@ class Physics(unittest.TestCase):
         self.assertNotIn("physics", comparison["before"])
         self.assertTrue(comparison["after"]["physics"]["spin"]["passed"])
 
+    def test_removed_physics_case_cannot_drop_out_of_a_baseline_batch(self):
+        self.data["cases"]["guarded"] = dict(self.case,physics=dict(speed=10))
+        write_json(self.path,self.data)
+        self.cli("save","with-motion")
+        del self.data["cases"]["guarded"]
+        write_json(self.path,self.data)
+        from .trials import batch
+        with self.assertRaisesRegex(ValueError,"Required baseline case guarded"):
+            batch(Project(self.root),baseline="with-motion")
+
     def test_no_samples_and_bad_budgets(self):
         self.case["physics"] = dict(anchor_error=0, speed=0)
         write_json(self.path, self.data)

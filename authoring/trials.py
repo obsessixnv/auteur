@@ -46,7 +46,11 @@ def _batch(game, cases, jobs, baseline, pair):
     started = time.monotonic()
     files, engine = inventory(game.root), digest(ENGINE)
     original = version(game.root,baseline) if baseline else None
-    required = game.required | original[0].required if original else game.required
+    required = dict(game.required)
+    if original:
+        baseline_game = original[0]
+        required.update(baseline_game.required)
+        required.update((key, None) for key, spec in baseline_game.cases.items() if "physics" in spec)
     keys = select(game,cases,required)
     if original:
         for key in keys:
