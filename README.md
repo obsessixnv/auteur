@@ -17,7 +17,7 @@ Both games started from the empty template. In Breakwater, rigid bodies and join
 
 Codex or Claude Code can write a game. The harder question comes after a change. **Did the new rule fix the moment you saw, and what else did it change?**
 
-An early Breakwater build awarded a win even though the ball reached 302 m/s. A test that checked only the score would have passed. With the same controls recorded, the agent could change the cable joints, replay the swing and measure speed, height and cable length. The [stress test](games/breakwater/stress.py) now varies braking, depth and reversals across 30 drives.
+An early Breakwater build awarded a win even though the ball reached 302 m/s. A test that checked only the score would have passed. On that replay, [a motion check](docs/decisions/0143-motion-limits.md) flagged joint 51 at tick 673. With [axial links](docs/decisions/0142-axial-links.md), the worst joint error fell from 77 m to 6.2 cm on the same inputs. The [stress test](games/breakwater/stress.py) now varies braking, depth and reversals across 30 drives.
 
 Auteur gives the agent three ways to investigate a change.
 
@@ -82,7 +82,7 @@ The goal is to let a small team build and ship an ambitious PC game with its own
 
 | Area | Next test |
 | --- | --- |
-| Physics and performance | Stabilize jointed loads across different solver settings. Breakwater passed its 30 drives at 18 substeps, but [other setups produced runaway speeds](docs/decisions/0141-breakwater.md). Its [1080p offscreen draw time](games/breakwater/README.md#timing) reached 18.56 ms at the 95th percentile on an RTX 3060, above the 16.67 ms budget for 60 Hz. |
+| Physics and performance | Stabilize jointed loads across different solver settings. Breakwater passed all 30 drives at 18 substeps. At 12, [a recorded loss became a win](docs/decisions/0142-axial-links.md). Its [1080p offscreen draw time](games/breakwater/README.md#timing) reached 18.56 ms at the 95th percentile on an RTX 3060, above the 16.67 ms budget for 60 Hz. |
 | Game production | Build a ten-minute original co-op sequence with an acted opening, shared physical interaction, recovery, a second location and consequences that survive a save. |
 | Animation and tools | Fit full-body performances to a rig, edit keyframes by hand and check foot contacts against sound. Give people and agents shared scene, asset and animation tools with undo. |
 | Engine changes | Try a replacement solver or renderer in isolation. Compare behavior, frame time and save compatibility across games, with the old executable available for rollback. |

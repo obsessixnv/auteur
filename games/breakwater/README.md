@@ -33,18 +33,24 @@ python3 -B games/breakwater/measure.py projects/breakwater 1280x720 1920x1080 25
 ./auteur reel projects/breakwater games/breakwater/film.json dist/yard-film --size 1280x720 --controls
 ```
 
-The packaged Linux build matched 6,357 states in seven recordings, including each initial state. The same drive scored 4,137 from both cameras and after a held restart. A second approach scored 4,039. The remaining cases cover idle, a relay trip and running out of time.
+The packaged Linux build matched 6,357 states in seven recordings, including each initial state. The same drive scored 4,246 from both cameras and after a held restart. A second approach scored 4,033. The remaining cases cover idle, a relay trip and running out of time.
 
-The separate sweep ran 30 input sequences of 1,080 ticks each. Nine brake timings paired with three depth inputs give 27 trials. Three more alternate direction every 80, 100 or 135 ticks. At the 18-second cutoff, eight had cleared the yard, ten had tripped the relay and twelve were still active. The sweep checks motion in all three situations.
+The separate sweep ran 30 input sequences of 1,080 ticks each. Nine brake timings paired with three depth inputs give 27 trials. Three more alternate direction every 80, 100 or 135 ticks. At the 18-second cutoff, eleven had cleared the yard, ten had tripped the relay and nine were still active. The sweep checks motion in all three situations.
 
 | Measurement | Largest observation | Test limit |
 | --- | ---: | ---: |
-| Ball speed | 11.67 m/s | 18 m/s |
-| Ball centre above deck | 8.86 m | 10.4 m |
-| Excess distance from carriage to ball centre | 14.53 mm | 120 mm |
-| Carriage height error | 2.57 mm | 20 mm |
+| Ball speed | 11.63 m/s | 18 m/s |
+| Ball centre above deck | 8.85 m | 10.4 m |
+| Excess distance from carriage to ball centre | 30.01 mm | 120 mm |
+| Carriage height error | 3.79 mm | 20 mm |
+| Largest individual joint error | 38.04 mm | 120 mm |
+| Fastest spin of any dynamic body | 37.05 rad/s | 90 rad/s |
+
+The [axial solver](../../docs/decisions/0142-axial-links.md) keeps the 18-substep setting. With the previous solver, two of the 37 recordings exceeded the new spin budget. The first cable link reached 124.67 rad/s during the relay loss. The [motion limits](../../docs/decisions/0143-motion-limits.md) check individual joints even when the cable is folded. The ball speed limit applies only to the load. A loose module can fall off the quay and continue accelerating.
 
 ## Timing
+
+The film and timing table below are from the original yard with standard joint inertia. Newly generated projects use axial links and replay a different trajectory.
 
 | RTX 3060, Vulkan | Mean draw | 95th percentile |
 | --- | ---: | ---: |

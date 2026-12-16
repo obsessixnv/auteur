@@ -7,9 +7,9 @@ import tempfile
 import unittest
 
 if __package__:
-    from .stress import CLI, LIMITS
+    from .stress import CLI, LIMITS, PHYSICS
 else:
-    from stress import CLI, LIMITS
+    from stress import CLI, LIMITS, PHYSICS
 
 
 class Breakwater(unittest.TestCase):
@@ -27,6 +27,14 @@ class Breakwater(unittest.TestCase):
             expected=dict(clean=1,oblique=1,strike=1,reset=1,idle=0,overrun=2,timeout=3)
             self.assertEqual(set(runs),set(expected))
             for name,end in expected.items():
+                physics=runs[name]['physics']
+                self.assertEqual(set(physics),set(PHYSICS))
+                for metric,bound in PHYSICS.items():
+                    row=physics[metric]
+                    self.assertTrue(row['passed'],(name,metric))
+                    self.assertLessEqual(row['peak']['value'],bound)
+                    subjects=4 if metric=='anchor_error' else 62
+                    self.assertEqual(row['samples'],subjects*(runs[name]['ticks']+1))
                 peaks=runs[name]['peaks']
                 self.assertEqual(peaks['end'],end,name)
                 for k,limit in LIMITS.items():

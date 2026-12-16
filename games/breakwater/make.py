@@ -5,6 +5,11 @@ import shutil
 import subprocess
 import sys
 
+if __package__:
+    from .stress import PHYSICS
+else:
+    from stress import PHYSICS
+
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path[:0] = [str(ROOT/'scenes'),str(HERE.parent/'rift')]
@@ -36,7 +41,7 @@ pad_east brake
 pad_north retry
 """)
     (path/'game.levels').write_text('levels 1\nlevel scene scene.world\nexit scene reset scene\nlevels.complete\n')
-    lines=['world.gravity 0 -9.81 0','world.substeps 18','90.view 40','90.position 0 5.95 20','90.target 0 4.95 0']
+    lines=['world.gravity 0 -9.81 0','world.substeps 18','world.joint_inertia axial','90.view 40','90.position 0 5.95 20','90.target 0 4.95 0']
     for k in METRICS+['reset','side','vx','vz','grit','rumble','settle','shake','last']:
         lines.append('value.'+k+' 0')
     def body(i,shape,x,y,z,model,mass=None):
@@ -80,7 +85,7 @@ pad_north retry
     for take in sorted(HERE.glob('*.log')):
         ticks,result=take.read_text().splitlines()[0].split()[1:]
         shutil.copy(take,path/'takes')
-        manifest['cases'][take.stem]=dict(inputs='takes/'+take.name,ticks=int(ticks),expect=result,measure=METRICS)
+        manifest['cases'][take.stem]=dict(inputs='takes/'+take.name,ticks=int(ticks),expect=result,measure=METRICS,physics=PHYSICS)
     manifest['cases']['reset']['require']=['exit scene reset scene']
     if (HERE/'PLAY.md').exists():
         shutil.copy(HERE/'PLAY.md',path)
