@@ -1531,6 +1531,8 @@ Read `w.player(1).value("turn")` as a signed displacement since the previous tic
 
 The other optional buttons are `pad_l1` and `pad_r1` for the shoulders, `pad_ls` and `pad_rs` for stick clicks and `pad_back` for Back. These and the right stick have no keyboard fallback. Linux uses Xbox-style joystick axes 3 and 4 and buttons 4, 5, 6, 9 and 10. Windows uses XInput.
 
+Bind `pad_l2 ward` and `pad_r2 draw` for [independent trigger pressure](decisions/0198-triggers.md). Read `w.player(1).value("ward")` for a value from 0 to 1000 after the dead zone. Use a negative binding such as `pad_r2 brake=-1` to reverse the sign. Linux assumes separate axes 2 and 5, released at their negative endpoints. Leave these unbound for devices with a different layout.
+
 For a continuous left stick, add either or both bindings to `play.keys`.
 
 ```text

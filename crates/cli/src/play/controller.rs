@@ -16,10 +16,18 @@ fn stick_value(raw: i16) -> i32 {
     raw.signum() * value.clamp(1, 1000)
 }
 
+// Both platforms use the same byte scale before removing the soft stop.
+fn trigger_value(raw: u8) -> i32 {
+    const DEAD: i32 = 30;
+    const RANGE: i32 = u8::MAX as i32 - DEAD;
+    ((i32::from(raw) - DEAD).max(0) * 1000 + RANGE / 2) / RANGE
+}
+
 #[derive(Default)]
 struct State {
     stick: [i16; 2],
     view: [i16; 2],
+    triggers: [u8; 2],
     hat: [i16; 2],
     buttons: [bool; 5],
     extra: [bool; 5],
@@ -68,12 +76,22 @@ impl State {
         }
         held.sort_unstable();
         let mut input = keys.input(&held);
-        for (raw, bindings) in self.stick.into_iter().chain(self.view).zip(axes) {
+        let sticks = self
+            .stick
+            .into_iter()
+            .chain(self.view)
+            .map(stick_value)
+            .zip(axes);
+        let triggers = self
+            .triggers
+            .into_iter()
+            .map(trigger_value)
+            .zip(["pad_l2", "pad_r2"].map(|key| keys.bindings.get(key)));
+        for (value, bindings) in sticks.chain(triggers) {
             let Some(bindings) = bindings else { continue };
-            let value = stick_value(raw);
             if value != 0 {
                 for binding in bindings {
-                    // The stick supplies the magnitude, a negative binding inverts it.
+                    // The axis supplies the magnitude. A negative binding inverts it.
                     input.hold(
                         binding.player,
                         &binding.action,
@@ -87,15 +105,16 @@ impl State {
 
     #[cfg(test)]
     fn xinput(left: [i16; 2], buttons: u16) -> Self {
-        Self::xinput_gamepad(left, [0; 2], buttons)
+        Self::xinput_gamepad(left, [0; 2], [0; 2], buttons)
     }
 
     #[cfg(any(windows, test))]
-    fn xinput_gamepad(left: [i16; 2], right: [i16; 2], buttons: u16) -> Self {
+    fn xinput_gamepad(left: [i16; 2], right: [i16; 2], triggers: [u8; 2], buttons: u16) -> Self {
         let button = |mask: u16| (buttons & mask != 0) as i16;
         Self {
             stick: [left[0], left[1].saturating_neg()],
             view: [right[0], right[1].saturating_neg()],
+            triggers,
             hat: [button(8) - button(4), button(2) - button(1)],
             buttons: [4096, 8192, 16384, 32768, 16].map(|b| button(b) != 0),
             extra: [256, 512, 32, 64, 128].map(|b| button(b) != 0),
@@ -113,6 +132,11 @@ impl State {
             (1, 7) => self.buttons[4] = v != 0,
             (1, 9..=10) => self.extra[n - 6] = v != 0,
             (2, 0..=1) => self.stick[n] = v,
+            (2, 2 | 5) => {
+                // Xbox layout. Released is -32767. Also accept i16::MIN.
+                let offset = (i32::from(v) + 32767).max(0);
+                self.triggers[(n - 2) / 3] = ((offset * 255 + 32767) / 65534) as u8;
+            }
             (2, 3..=4) => self.view[n - 3] = v,
             (2, 6..=7) => self.hat[n - 6] = v,
             _ => {}
@@ -232,7 +256,7 @@ impl Pad {
             self.state = State::default();
             return;
         }
-        self.state = State::xinput_gamepad(pad.left, pad.right, pad.buttons);
+        self.state = State::xinput_gamepad(pad.left, pad.right, pad.triggers, pad.buttons);
     }
 
     #[cfg(not(any(target_os = "linux", windows)))]
