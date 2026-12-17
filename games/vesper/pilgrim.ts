@@ -175,6 +175,25 @@ function pilStride(phase:number,side:number,speed:number,run:number,slope:number
     return {s,lift,pitch,stance};
 }
 
+// The outer face of the sleeve sits 68 mm from the forearm axis.
+// Both gauntlets fit within 64 mm of the wrist along every normal at
+// least 92 degrees from this line through the fingers. Keep the wrist
+// free to roll, bending it away only as it approaches the mechanism.
+function pilGrip(lower:Quat,hand:Quat,side:number){
+    const outside=pilRotate(lower,pilV(side,0,0));
+    const fingers=pilRotate(hand,pilV(0,-.927183855,-.374606593));
+    const along=pilDot(fingers,outside);
+    if(along<=-.035)return hand;
+    const arm=pilRotate(lower,pilV(0,-1,0));
+    const span=pilSub(fingers,pilMul(outside,along));
+    const lead=Math.max(0,.35-pilDot(span,arm))*pilS(.76,.985,along);
+    const tangent=pilUnit(pilSum(span,pilMul(arm,lead)));
+    const wanted=pilSub(pilMul(tangent,.999387312),pilMul(outside,.035));
+    const axis=pilCross(fingers,wanted);
+    const turn=pilUnitQ({...axis,w:1+pilDot(fingers,wanted)});
+    return pilQ(turn,hand);
+}
+
 function pilgrim(w:World,p:Vec3,yaw:number,time:number,phase:number,speed:number,
                  strafe:number,advance:number,action:string,t:number,hand:number,vitality:number,
                  floorAt?:(x:number,z:number)=>number):void{
@@ -635,8 +654,10 @@ function pilgrim(w:World,p:Vec3,yaw:number,time:number,phase:number,speed:number
         if(adjacent){
             const rate=.289+.078*run+.288*impact+.157*evade+.141*engage;
             lower=pilLimit(pilQ(inv,w.body(id+4)!.rotation),lower,rate);
-            arm.tip=sum(arm.mid,rot(lower,v(0,-.267,0)));
         }
+        // The elbow can move away from the ribs on the very first pose
+        // after a cut. Reattach the wrist even without a previous arm.
+        arm.tip=sum(arm.mid,rot(lower,v(0,-.267,0)));
         if(action==="hurt"){
             // A blow can interrupt a cross-body sweep. Move both ends
             // of the forearm around the ribs together, keeping its length
@@ -661,8 +682,24 @@ function pilgrim(w:World,p:Vec3,yaw:number,time:number,phase:number,speed:number
         }
         draw(id+3,shoulder,upper);
         draw(id+4,arm.mid,lower);
+        // The attacking arm draws three telescoping reeds in sequence.
+        // Keep the last 34 mm of each inside the preceding runner, even
+        // at full reach. If interrupted, the springs still take time to close.
+        const drawn=heavy?smooth(.045,.449,t)*(1-smooth(.685,.905,t)):
+                    light && s===hand?smooth(.031,.305,t)*(1-smooth(.523,.809,t)):0;
+        const last=adjacent?w.value(name+"_reed"):0;
+        const travel=Math.max(last-.195,Math.min(last+.192,drawn));
+        const slide=.196*smooth(0,.61,travel);
+        const pipe=slide+.196*smooth(.195,.805,travel);
+        const fork=pipe+.196*smooth(.39,1,travel);
+        w.set(name+"_reed",travel);
+        w.set(name+"_reed_slide",slide);
+        w.set(name+"_reed_pipe",pipe);
+        w.set(name+"_reed_fork",fork);
         let glove=pilTurn(pilQ(chest,palm),e(.08,-s*.59),slump);
+        glove=pilGrip(lower,glove,s);
         if(adjacent)glove=pilLimit(pilQ(inv,w.body(id+5)!.rotation),glove,.435);
+        glove=pilGrip(lower,glove,s);
         draw(id+5,arm.tip,glove);
         const mark=scene(arm.tip);
         w.set(name+"x",mark.x);w.set(name+"y",mark.y);w.set(name+"z",mark.z);
@@ -677,6 +714,16 @@ function pilgrim(w:World,p:Vec3,yaw:number,time:number,phase:number,speed:number
                 const radius=pilLength(out);
                 const gap=Math.min(.042,.127+.012*along-radius);
                 if(gap>0)offset=sum(offset,pilMul(pilUnit(out),gap*smooth(.035,.249,along)));
+            }
+            // The light has a 50 mm radius. Guide its centre around the
+            // inside of the new brass box, preserving its orbit radius.
+            const away=rot(lower,v(1,0,0));
+            const across=pilDot(offset,away);
+            if(across>.014){
+                const lateral=pilSub(offset,pilMul(away,across));
+                const height=Math.sqrt(pilDot(offset,offset)-.014*.014);
+                const tangent=pilLength(lateral)>.0001?pilUnit(lateral):rot(lower,v(0,-1,0));
+                offset=sum(pilMul(tangent,height),pilMul(away,.014));
             }
             const centre=sum(arm.tip,offset);
             const orb=e(.24*sin(2*time),time*1.31+impact*1.7,.34*cos(1.4*time));

@@ -9,6 +9,7 @@ import pilgrim_coat as coat
 import pilgrim_limbs as limbs
 import pilgrim_mask as mask
 import pilgrim_paint as dye
+import pilgrim_reed as reed
 import pilgrim_weave as weave
 
 HERE=Path(__file__).resolve().parent
@@ -43,6 +44,7 @@ def geometry():
     limbs.greave()
     limbs.sleeve()
     limbs.vessel()
+    reed.geometry()
     for side in (-1,1):
         coat.tails(side)
         limbs.boot(side)
@@ -99,6 +101,7 @@ def fields(lines,initial,yaw):
         lines.extend([f"{i}.mount {parent}",f"{i}.model models/pil_{name}.gltf"])
     for i,mask_value in MASKS.items():
         lines.append(f"{i}.emission {mask_value} mask")
+    reed.fields(lines)
     lines.extend(["130.colour .96 .39 .11","130.emission 6 3.9 1.8",
                   "130.light 1 .64 .44 1640 1.7","131.light 1 .617 .299 5860 4.65 shadow .106"])
 

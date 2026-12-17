@@ -2,6 +2,7 @@
 from math import cos, exp, pi, sin, tau
 
 from pilgrim_mesh import Garment, X, Y, Z, add, arc, lerp, mul, oval, sample, unit, cross
+import pilgrim_reed
 
 
 def folds(p,t,j):
@@ -258,7 +259,8 @@ def bracer(side):
     g.gem(guard(0,.543,8),17,32,5,"bronze",-1,10)
     g.gem(guard(0,.543,13),11,23,4,"pewter" if lamp else "enamel",-1,10)
     g.gem(guard(0,.543,17),4,13,2,"brass",-1,6)
-    g.save("bracer_"+("r" if lamp else "l"),"Laced leather vambrace with turned edges and rubbed flutes")
+    pilgrim_reed.housing(g,side)
+    g.save("bracer_"+("r" if lamp else "l"),"Laced leather vambrace with a garnet slide box")
 
 def gauntlet(s):
     g=Garment()

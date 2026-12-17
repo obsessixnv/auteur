@@ -50,6 +50,21 @@ python3 -B games/vesper/keep_march_course.py
 python3 -B games/vesper/pilgrim_weave.py
 ```
 
+### The pilgrim’s reeds
+
+Each wrist carries a [sliding fork](pilgrim_reed.py) with two unequal tines. The three sections run along the outside of the forearm. A quick strike opens one fork. A heavy strike opens both. The light continues past the steel to the outer reach of the rite. The [attack rules](pilgrimage.ts) determine damage, so the visual mechanism can change without altering reach or timing.
+
+The [wrist solver](pilgrim.ts) keeps the fingertips and lantern clear of the brass housing. It uses the outermost points of both gloves to set a limit on the direction of the fingers while leaving the palm free to roll. On interruption the slides retract over several ticks.
+
+Set `game` to an exported directory. The [mechanism check](check_reeds.py) reads its actual glove, lantern and runner meshes. It measures the stroke and wrist attachment at every replay tick and checks full extension on the left, right and heavy blows. It covers the mechanism on each arm. Contacts with the scenery or the other arm need separate checks.
+
+```sh
+eng run "$game/scene.world" --levels "$game/game.levels" --rules "$game/rules" \
+  --inputs games/vesper/takes/crossroads.log --ticks 2410 --details spatial \
+  --trace reeds.tsv --hashes reeds.hashes
+python3 -B games/vesper/check_reeds.py "$game" reeds.tsv
+```
+
 ### The Widow’s Ward
 
 The [foundry](keep_foundry.py) frames a cracked [bronze bell](keep_ward_bronze.py). Chains and flues in [the hearth](keep_ward_hearth.py) show how the bell was made. [Storefronts and roof joints](keep_ward_timber.py) come from the same material sheet. The chapter camera follows the eclipse over the bell, cuts to the round window over the gate, then descends behind the pilgrim at the fork. Use the same `PYTHONPATH` as above and run `python3 -B games/vesper/keep_ward_finish.py` to rebuild the three [lacquer maps](keep_ward_finish.py).
