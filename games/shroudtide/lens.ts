@@ -1,0 +1,128 @@
+function lookInput(g:Deck){
+  const {d,pad:p}=g
+  function key(s:string){return Number(p.held(s))}
+  const dx=p.value("pan")*.00281+p.value("view_x")*.000047+
+        (key("pan_r")-key("pan_l"))*.039
+  const dy=p.value("tilt")*.00244+p.value("view_y")*.000032+
+        (key("tilt_down")-key("tilt_up"))*.028
+  if(d.lock<0){
+    d.azimuth=wrapAngle(d.azimuth-bounded(dx,-1,1))
+    d.slope=bounded(d.slope+bounded(dy,-.54,.54),-.69,1.09)
+  }
+}
+function compose(g:Deck,eye:Place,at:Place,iris=0,focus=at){
+  const d=g.d,v=g.world.view(1)!
+  g.eye=eye;g.target=at
+  d.camera_x=eye.x;d.camera_y=eye.y;d.camera_z=eye.z
+  d.iris=iris
+  d.focus=Math.max(.31,Math.hypot(eye.x-focus.x,eye.y-focus.y,eye.z-focus.z))
+  v.look(eye,at)
+}
+function follow(g:Deck){
+  const {d,map}=g
+  const f=g.enemy[d.lock]
+  const big=!!f&&d.chapter===3
+  const fallen=d.action===FALL
+  const close=big?4.7:3.86
+  const radius=close+.396*bounded(Math.hypot(d.vx,d.vz)/7.46)+
+    (d.action===FLY?.57:0)+(fallen?curve(d.age/123)*1.06:0)
+  if(f){
+    const toward=bearing(d,f)
+    const gap=planGap(f,d)
+    const delta=wrapAngle(toward-d.azimuth)
+    d.azimuth=wrapAngle(d.azimuth+bounded(delta*.16,-.116,.116))
+    const v=f.y-d.y+(big?1.16:.02)
+    d.slope+=.088*(bounded((big?.167:.283)-Math.atan2(v,gap+radius),-.27,.66)-d.slope)
+  }
+  if(fallen){d.slope+=.008*(1.17-d.slope);d.azimuth=wrapAngle(d.azimuth+.0036)}
+  const dip=fallen?.78*curve(d.age/70):0
+  const anchor=up(d,1.34-dip)
+  const offsetX=f?.53:.404
+  const rise=Math.sin(d.slope)*radius
+  const ideal=offset(anchor,d.azimuth,offsetX,rise,-Math.cos(d.slope)*radius)
+  const gap=clip(g,anchor,ideal,.234)
+  const cover=Math.max(.055,gap-.007)
+  const blend=d.scope&&d.scope<cover?.094:1
+  d.scope+=blend*(cover-d.scope)
+  const eye=towards(anchor,ideal,d.scope)
+  const floor=ground(map,eye.x,eye.z)
+  if(eye.y<floor+.31)eye.y=floor+.31
+  // At close quarters raise the lens over the near shoulder.
+  eye.y+=.36*curve((.63-d.scope)/.4)
+  const look=offset(anchor,d.azimuth,offsetX*d.scope,-.6*Math.sin(d.slope),.6*Math.cos(d.slope))
+  if(f){
+    const a=up(f,big?2.16:1.04)
+    const mid=towards(look,a,.32)
+    mid.y=bounded(mid.y,d.y+1.07,d.y+(big?1.72:1.42))
+    look.x=mid.x;look.y=mid.y;look.z=mid.z
+  }
+  if(d.shudder){
+    const r=d.shudder*.0043
+    eye.x+=r*Math.cos(1.796*d.clock);eye.y+=r*.83*Math.sin(d.clock*2.35)
+  }
+  compose(g,eye,look)
+}
+function projection(g:Deck){
+  const {d}=g
+  if(d.paused)return
+  const f=g.enemy[0]
+  const t=d.elapsed,k=d.film
+  const shot=(subject:Place,yaw:number,side:number,y:number,distance:number,
+     targetY:number,ahead:number,aperture=0)=>{
+    const eye=offset(subject,yaw,side,y,distance)
+    const aim=offset(subject,yaw,0,targetY,ahead)
+    compose(g,eye,aim,aperture,up(subject,targetY))
+  }
+  if(!d.started){
+    const a=.5+.5*Math.sin(d.clock*.005)
+    compose(g,offset(d,0,1.42+.3*a,1.3,-4.76),offset(d,0,.36,2.29,6.12))
+  }else if(k===1){
+    if(t<168){
+      const u=curve(t/176)
+      compose(g,pt(-6.9+3.1*u,1.52+1.87*u,6.1+u),pt(-.5,6.62+u,0))
+    }else if(t<332){
+      const u=curve((t-168)/171)
+      shot(d,0,1.26-u*.82,1.06+u*.14,1.22-u*.45,.918+u*.124,.01,.34)
+    }else{
+      const u=curve((t-332)/212)
+      compose(g,offset(d,0,2.63-2.23*u,1.6+.34*u,-.76-3.04*u),
+        offset(d,0,.42,1.34+.85*Math.sin(pi*u),.6+(1-u)*7))
+    }
+  }else if(k===2){
+    const a=curve(t/158)
+    shot(d,0,1.91-1.5*a,1.35+.59*a,-5.57+1.8*a,2.62-1.37*a,5.3-4.7*a)
+  }else if(k===3){
+    if(t<126){
+      const u=curve(t/126)
+      compose(g,offset(d,d.yaw,1.15,1.06+.21*u,-1.7),up(f,.25+u*1.14))
+    }else if(t<259){
+      const u=curve((t-126)/133)
+      shot(f,f.yaw,1.92-u,1.52+u*1.81,4.24-u*1.95,2.13+1.97*u,0,.29)
+    }else{
+      const u=curve((t-259)/108)
+      compose(g,offset(d,d.yaw,1.32-.8*u,1.06+.66*u,-2.74-2*u),up(f,3.98-1.29*u))
+    }
+  }else if(k===4||k===5||d.decision){
+    const turn=bearing(f,d)
+    if(k===4){
+      if(t<134){
+        const u=curve(t/134)
+        shot(f,turn,-1.56+u*1.54,2.78+u*.37,2.22,3.12,.41,.26)
+      }else{
+        const u=curve((t-134)/168)
+        shot(f,turn,-6.7+u*4.2,1.07+u*4.86,6.62,2.71,0)
+      }
+    }else{
+      const u=d.decision?1:curve(t/282)
+      shot(f,turn,-4.8+1.79*u,2.2-.71*u,4.3,3.34-2.53*u,0,.06)
+    }
+  }else if(k===6||k===7||d.win){
+    const flood=d.choice===1
+    if(t<102&&!d.win)shot(d,d.yaw,.92,1.42,-.8,1.17,.73,.11)
+    else{
+      const u=d.win?1:curve((t-102)/(lengthOf[k]-102))
+      shot(d,d.yaw,3.43+u*4.2,1.97+u*(flood?7.46:4.03),-5.31-u*6,
+        .93+u*(flood?4.42:.18),1.08+u*5.87)
+    }
+  }else follow(g)
+}
