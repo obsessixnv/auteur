@@ -81,3 +81,15 @@ To change it, install `rsvg-convert` and the P052 and Nimbus Sans fonts from URW
 python3 -B games/vesper/illuminations.py
 python3 -B games/vesper/check_panels.py
 ```
+
+### The Cantor
+
+Fired porcelain covers the front of a black instrument. Two uneven brass eyelids hold small flames. When the [mask](cantor_visage.py) parts, two banks of ivory keys pull apart. Each [hand](cantor_hands.py) has five strings of bone links with a silver leaf on the nail and a red stone on the pad. The [brocade](cantor_cloth.py) carries rows of gold organ arches around the folds.
+
+[The builder](cantor.py) places 100 visible parts from 36 models. [The poses](cantor.ts) keep a sole on the stone while the other recovers. Suspended bells and split cuffs trail the wrists. The cloth is posed, and folds can intersect in quick gestures. The cutscenes use the same parts as the fight.
+
+The project reads the checked-in colour, relief and finish maps. This command runs the original [surface painter](cantor_glaze.py) and replaces all three `can_enamel` maps.
+
+```sh
+PYTHONPATH="$PWD:$PWD/scenes:$PWD/games/saltline" python3 -B games/vesper/cantor_glaze.py
+```
