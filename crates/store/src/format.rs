@@ -86,9 +86,10 @@ const JOINT_FIELDS: [&str; 8] = [
     "twist",
 ];
 /// Every field a `fixed` line may name, by what the owner is.
-const BODY_VALUES: [&str; 23] = [
+const BODY_VALUES: [&str; 24] = [
     "collision",
     "capsule_shadow",
+    "projector",
     "light",
     "emission",
     "unlit",
@@ -142,6 +143,9 @@ pub(crate) fn records(world: &World) -> Vec<(String, String)> {
     }
     if let Some(atlas) = &world.lighting.atlas {
         out.push(("world.atlas".into(), atlas.file.clone()));
+    }
+    if let Some(sheet) = &world.lighting.projections {
+        out.push(("world.projections".into(), sheet.file.clone()));
     }
     if scene.substeps != kernel::Substeps::default() {
         out.push(("world.substeps".into(), scene.substeps.count().to_string()));
@@ -214,6 +218,9 @@ pub(crate) fn records(world: &World) -> Vec<(String, String)> {
         }
         if let Some(shadow) = world.lighting.capsule_shadows.get(&b.id) {
             put(b.id, "capsule_shadow", shadow.record())
+        }
+        if let Some(projector) = world.lighting.projectors.get(&b.id) {
+            put(b.id, "projector", projector.record())
         }
         if let Some(colour) = world.colours.get(&b.id) {
             put(b.id, "colour", nums(colour));
@@ -528,13 +535,18 @@ fn read(
             continue;
         }
         if owner == "world" {
-            if field == "atlas" {
-                if lighting.atlas.is_some() {
+            if matches!(field, "atlas" | "projections") {
+                let slot = if field == "atlas" {
+                    &mut lighting.atlas
+                } else {
+                    &mut lighting.projections
+                };
+                if slot.is_some() {
                     return Err(twice().into());
                 }
-                lighting.atlas = Some(
+                *slot = Some(
                     crate::panel::Atlas::load(dir, value)
-                        .map_err(|e| format!("line {n}: world.atlas {value}: {e}"))?
+                        .map_err(|e| format!("line {n}: world.{field} {value}: {e}"))?
                         .into(),
                 );
                 continue;
@@ -881,6 +893,7 @@ fn read(
                         | "skylight"
                         | "horizon"
                         | "atlas"
+                        | "projections"
                 )
             } else if owner == "sound" {
                 sounds.contains_key(field)

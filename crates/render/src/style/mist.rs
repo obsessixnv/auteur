@@ -20,6 +20,8 @@ use bevy::{
 use kernel::BodyState;
 use store::lighting::{Lighting, Mist};
 
+mod projector;
+
 const LIGHTS: usize = 64;
 const SHADOWS: usize = 64;
 const REPEAT: f64 = 512.;
@@ -44,6 +46,7 @@ struct Air {
     drift: [f32; 2],
     lamps: Vec<Lamp>,
     shadows: Vec<Shadow>,
+    projected: Option<projector::Slides>,
 }
 
 pub(super) fn install(app: &mut App) {
@@ -89,6 +92,7 @@ pub(crate) fn place(
         let env = l.environment;
         ((env.mist.is_some() || env.halos.is_some()) && fog)
             || (occlusion && !l.capsule_shadows.is_empty())
+            || (style.is_some() && !l.projectors.is_empty())
     }) else {
         if let Some(mut old) = world.get_resource_mut::<Air>()
             && old.camera.is_some()
@@ -100,6 +104,12 @@ pub(crate) fn place(
     let env = lighting.environment;
     let mut next = Air {
         camera: Some(camera),
+        projected: projector::slides(
+            lighting,
+            bodies,
+            fog,
+            world.get_resource::<super::RenderMode>() == Some(&super::RenderMode::Balanced),
+        ),
         ..Default::default()
     };
     if fog && let Some(mist) = env.mist {
@@ -273,6 +283,7 @@ fn draw(
     device: Res<RenderDevice>,
     queue: Res<RenderQueue>,
     mut saved: Local<Option<Pass>>,
+    mut projectors: Local<Option<projector::Pass>>,
     mut ctx: RenderContext,
 ) {
     let Some(air) = air else { return };
@@ -299,6 +310,22 @@ fn draw(
         origins: [Vec4::ZERO; SHADOWS],
         axes: [Vec4::ZERO; SHADOWS],
     };
+    if let Some(slides) = &air.projected {
+        let frame = projector::Frame {
+            device: &device,
+            queue: &queue,
+            camera: data.world_from_view,
+            clip: data.clip,
+            target,
+            depth,
+        };
+        frame.draw(&mut projectors, slides, &mut ctx);
+    } else {
+        *projectors = None;
+    }
+    if air.layer.is_none() && air.lamps.is_empty() && air.shadows.is_empty() {
+        return;
+    }
     if let Some(m) = air.layer {
         data.air = linear(m.colour, m.density);
         data.band = Vec4::new(m.base, m.height, air.drift[0], air.drift[1]);

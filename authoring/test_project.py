@@ -823,6 +823,20 @@ value.roll 0
         report = json.loads(self.run_cli("assets","--query","dawn.png",status=1))
         self.assertEqual(report["issues"][0]["file"], "models/dawn.png")
 
+    def test_projection_dependencies(self):
+        slide = self.game/"models/window.png"
+        slide.write_bytes((self.game/"models/matte.png").read_bytes())
+        world = self.game/"pines.world"
+        world.write_text("world.projections models/window.png\n1.projector 3 2 4 2 .3\n" + world.read_text())
+        report = json.loads(self.run_cli("assets","--query","window.png"))
+        self.assertTrue(report["passed"])
+        usage = report["assets"][0]["usage"]
+        self.assertEqual(sorted(usage["users"]), ["body:pines:1","level:pines"])
+        self.assertEqual(usage["levels"], ["pines"])
+        slide.unlink()
+        report = json.loads(self.run_cli("assets","--query","window.png",status=1))
+        self.assertEqual(report["issues"][0]["file"], "models/window.png")
+
     def test_asset_dependencies(self):
         def audit(*args, status=0):
             return json.loads(self.run_cli("assets",*args,status=status))

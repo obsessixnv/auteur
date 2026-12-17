@@ -185,3 +185,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0178](0178-window-errors.md) | Return the first failed rule or drawing error after a play window closes. |
 | [0179](0179-light-order.md) | Accumulate clustered lights in stable authoring order on the GPU. |
 | [0180](0180-edit-lookup.md) | Resolve stable IDs once during a large nonstructural group of body edits. |
+| [0181](0181-projectors.md) | Project a coloured pattern across opaque surfaces and intervening air. |

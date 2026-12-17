@@ -147,6 +147,7 @@ class Index:
         mounts = {field.partition(".")[0] for _, (field, *_) in rows if field.endswith(".mount")}
         panels = {field.partition(".")[0] for _, (field, *_) in rows if field.endswith(".panel")}
         atlas = next((" ".join(args) for _, (field,*args) in rows if field=="world.atlas"), None)
+        projections = next((" ".join(args) for _, (field,*args) in rows if field=="world.projections"), None)
         for line, (field, first, *rest) in rows:
             key, _, attr = field.partition(".")
             if field == "world.horizon":
@@ -154,6 +155,9 @@ class Index:
                 continue
             if field == "world.atlas":
                 self.link(level, "atlas", asset_name(file,atlas), file, line)
+                continue
+            if field == "world.projections":
+                self.link(level, "projections", asset_name(file,projections), file, line)
                 continue
             if key in ("value","sound"):
                 node = key+":"+attr
@@ -174,6 +178,8 @@ class Index:
                         self.link(node, "follows", f"body:{stage}:{first}", file, line)
                     if attr == "panel" and atlas:
                         self.link(node,"draws",asset_name(file,atlas),file,line)
+                elif attr == "projector" and projections:
+                    self.link(f"body:{stage}:{key}","projects",asset_name(file,projections),file,line)
                 elif key in panels and attr in ("opacity","frame","fill","digits","show"):
                     self.link(f"panel:{stage}:{key}",attr,"value:"+first,file,line)
                 elif key in mounts and attr == "span":

@@ -8,6 +8,8 @@ use std::{fs, path::PathBuf, sync::Arc};
 mod detail;
 #[path = "textures/panels.rs"]
 mod panels;
+#[path = "textures/projectors.rs"]
+mod projectors;
 
 const WORLD: &str = "1.body dynamic
 1.shape fit

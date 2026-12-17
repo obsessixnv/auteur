@@ -171,6 +171,7 @@ world.skylight .43
 world.fog .68 .36 .235 .029
 world.mist .35 .39 .47 .032 -2.72 1.38 .48 -.16
 world.halos 1.22
+world.projections models/windows.png
 world.reflections on
 world.particles soft
 world.weather rain .56 2.4 -.8
@@ -184,8 +185,10 @@ world.weather rain .56 2.4 -.8
 25.additive on
 25.fade flare
 value.flare .625
+26.projector 4 3 10 2 .018 0 0 448 336
 ```
 
+* [Projectors](decisions/0181-projectors.md) cast a coloured pattern along local −Z. Give the aperture width and height in metres, reach in metres, surface gain and scattering per metre. The optional final four integers select a pixel rectangle in the PNG, measured from the top left. The light follows the body. The camera's depth buffer limits the visible shaft. Choose the reach to end inside the intended room because other objects do not cast new shadows from this light. Up to 16 projectors share one sheet.
 * [Contact shadows](decisions/0173-capsule-shadows.md) follow a body's pose. Specify a radius, peak opacity and two local XYZ positions in metres. Fit the segment inside a boot or a wheel. Check the shadow fades as the part leaves the ground. PBR and balanced use up to 64 nearby capsules when occlusion is enabled.
 * Sun takes a nonzero direction **toward** the source (each component from −1 to 1), sRGB colour and lux. Ambient takes sRGB and brightness. Skylight scales the environment map from 0 to 10. Fog takes sRGB and exponential-squared density from 0 to 10. Colour channels run from 0 to 1. Brightness, lux and lumens run from 0 to 200,000.
 * Mist collects near the ground and thins as you climb. Give sRGB, density per metre (0.0001 to 0.5), the base elevation (−10,000 to 10,000 m), the height over which density drops by a factor of e (0.1 to 120 m) and the wind along X and Z (−20 to 20 m/s each). Keep the base below a character’s eyes. Use ordinary fog for the distant skyline. The layer samples the nearest 96 m of the view.

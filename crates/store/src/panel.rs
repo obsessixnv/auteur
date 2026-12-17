@@ -24,7 +24,7 @@ pub struct Atlas {
 impl Atlas {
     pub(crate) fn load(dir: &Path, file: &str) -> Result<Self> {
         if !file.ends_with(".png") {
-            return Err("expected world.atlas file.png".into());
+            return Err("expected a PNG file ending in .png".into());
         }
         let bytes = asset::bytes(dir, Path::new(file), model::ASSET_BYTES)?;
         let mut revision = Fnv64::new();

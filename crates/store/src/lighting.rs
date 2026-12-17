@@ -7,6 +7,9 @@ use crate::{
 use kernel::{Fnv64, Result};
 use std::{collections::BTreeMap, path::Path};
 
+mod projector;
+pub use projector::{MAX_PROJECTORS, Projector};
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Precipitation {
     Rain,
@@ -90,6 +93,9 @@ pub struct Lighting {
     pub environment: Environment,
     pub horizon: Option<Horizon>,
     pub atlas: Option<std::sync::Arc<crate::panel::Atlas>>,
+    /// Full-colour patterns, independent of the screen interface.
+    pub projections: Option<std::sync::Arc<crate::panel::Atlas>>,
+    pub projectors: BTreeMap<u64, Projector>,
     pub panels: BTreeMap<u64, std::sync::Arc<crate::panel::Panel>>,
     pub mounts: BTreeMap<u64, std::sync::Arc<crate::mount::Mount>>,
     pub bodies: BTreeMap<u64, Appearance>,
@@ -360,6 +366,18 @@ impl Lighting {
         fields: &mut Fields,
         surface: Option<&crate::model::Surface>,
     ) -> Result<()> {
+        if let Some((v, n)) = fields.remove("projector") {
+            let sheet = self
+                .projections
+                .as_deref()
+                .ok_or_else(|| format!("line {n}: {id}.projector needs world.projections"))?;
+            if self.projectors.len() >= MAX_PROJECTORS {
+                return Err(
+                    format!("line {n}: at most {MAX_PROJECTORS} projectors in a world").into(),
+                );
+            }
+            self.projectors.insert(id, Projector::parse(v, n, sheet)?);
+        }
         if let Some((v, n)) = fields.remove("capsule_shadow") {
             let offset = (-100., 100.);
             let [radius, opacity, x, y, z, u, v, w] = read(
