@@ -36,7 +36,9 @@ The pavement meshes, worn wheel paths and cast iron details are built by [stone.
 
 The pilgrim wears a stamped mask, chased metal cuffs and a frayed travelling coat. [The cloth generator](pilgrim_weave.py) paints the original colour, relief and finish maps. [The costume](pilgrim_coat.py) and [the mask](pilgrim_mask.py) build the shapes and place the seams and fittings. [The pose rules](pilgrim.ts) drive them from the stride, the slope, the wind and the character’s actions.
 
-The gate, processional arches and the stonework along the approach share two sets of original maps. [Cut masonry](keep_march_stone.py) gives the ashlar and rubble their courses. [Patina](keep_march_patina.py) gives the metalwork its oxidation and scars. [The road assembly](keep_march.py) places the architecture.
+[Cut masonry](keep_march_stone.py) gives the approach walls their courses. [Patina](keep_march_patina.py) gives the metalwork its oxidation and scars. [The road assembly](keep_march.py) places the architecture.
+
+At the gate, look for the gilt wings of the nightingale on the [chapel grilles](keep_march_grille.py) and a tiny model of the sanctuary in the [mourners’ hands](keep_march_clock.py). The [stone and metal sheet](keep_march_course.py) supplies dressed stone, mortar, rain stains and hammered copper to the [gate](keep_march_porch.py), [street houses](keep_march_eaves.py) and [parapets](keep_march_iron.py). The [stone cutter](keep_march_quarry.py) lays out joints in metres and bevels the individual blocks.
 
 Ordinary project builds copy the baked PNGs here. To edit a material, run its generator from the repository root in a clean checkout. Each command replaces that set of three PNGs. Rebuild the project to use the result.
 
@@ -44,6 +46,7 @@ Ordinary project builds copy the baked PNGs here. To edit a material, run its ge
 export PYTHONPATH="$PWD:$PWD/scenes:$PWD/games/saltline:$PWD/games/vesper"
 python3 -B games/vesper/keep_march_stone.py
 python3 -B games/vesper/keep_march_patina.py
+python3 -B games/vesper/keep_march_course.py
 python3 -B games/vesper/pilgrim_weave.py
 ```
 

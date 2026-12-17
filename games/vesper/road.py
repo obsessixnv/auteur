@@ -7,6 +7,7 @@ from keep_districts import boundary
 from reliquaries import candle, ring
 from workshop import art
 from keep_march_elms import ironwood, pollard
+from keep_march_iron import coping
 from keep_march_vigils import carriage, detritus, pall, tablet
 
 
@@ -37,65 +38,6 @@ def pier(width,slope):
         m.box(((.5*width-.388)*sign,-8.156,-.47),(.74,1.16,1.67))
     m.arch(0,-39,width*.5-.53,-8.7,-2.16,
            [(0,-1.39,'stone'),(0,.22,'lead'),(.123,.3,'stone'),(.451,.17,'stone')])
-    return m
-
-
-def coping(width,slope,style):
-    m=Batter(slope)
-    n=max(1,round(width/.78))
-    rng=Random(238+style)
-    step=width/n
-    for i in range(n):
-        x=-width*.5+step*(.5+i)
-        m.box((x,.198,-.212),(step-.016,.232,.687),'moss' if i%3==0 else 'shadow')
-        m.box((x,.331,-.194),(step-.01,.076,.731),'stone' if i%2 else 'lead')
-    for y,h,d in ((-.37,.194,.832),(-.21,.1,.76),(.008,.113,.84)):
-        m.box((0,y,-.261),(width-.002,h,d),'shadow' if y<0 else 'stone')
-    if style==2:
-        for i in range(n):
-            x=-width*.5+step*(.5+i)
-            if i%4!=3:
-                m.box((x,.606,-.255),(step-.012,.573,.564),'shadow')
-                m.box((x,.918,-.269),(step-.016,.134,.662),'stone')
-                m.box((x,.995,-.253),(step-.039,.062,.589),'moss')
-                m.arch(x,.4,.144,.579,.841,[(0,.04,'lead'),(.032,.086,'iron'),
-                  (.078,.07,'shadow'),(.097,.024,'ivory')],5)
-                m.pane(x,.031,.391,.139,.584,.824,'black',6)
-        return m
-    count=max(1,round(width/.234))
-    gap=width/count
-    # The outer handrail slumps where the procession's cart broke through.
-    damaged=style==1
-    for i in range(count):
-        x=-width*.5+gap*(.5+i)
-        if damaged and .27*count<i<.72*count:
-            if i%3:
-                continue
-            p=(x,.348,-.215)
-            m.pipe(p,(x-.089,.543,-.416),.028,'iron',6)
-            continue
-        top=1.199+(.238 if i%5==0 else .044*sin(i*1.651))
-        if damaged:
-            top-=.41*sin(pi*i/count)**2
-        m.lathe(x,-.183,[(.279,.044,'shadow'),(.443,.048,'iron'),(.532,.021,'lead'),
-                (top-.168,.028,'iron'),(top-.142,.041,'gold' if i%5==0 else 'lead'),
-                (top-.101,.021,'iron'),(top-.06,.043,'lead'),(top+.098,.004,'iron')],5)
-        if i%5==0:
-            m.box((x,.381,-.154),(.116,.151,.093),'iron')
-            for side in (-1,1):
-                m.pipe((x,.431,-.207),(x+side*.189,.834,-.211),.018,'iron',6)
-        elif not damaged and i%2 and i<count-1:
-            m.pipe((x,.493,-.152),(x+gap,.831,-.16),.015,'iron',5)
-            m.pipe((x+gap,.496,-.148),(x,.824,-.158),.015,'iron',5)
-    for i in range(2 if damaged else 1):
-        dx=width*(.23 if damaged else 1.)
-        x=(width-dx)*(i-.5)
-        m.box((x,.49,-.231),(dx,.055,.086),'iron')
-        if damaged:
-            m.span((x-.504*dx,.9+i*.12,-.175),
-                   (x+.504*dx,1.02-i*.12,-.198),.092,.086,'lead')
-        else:
-            m.box((x,1.024,-.162),(dx,.056,.076),'iron')
     return m
 
 

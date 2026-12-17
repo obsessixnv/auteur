@@ -4,6 +4,7 @@ from random import Random
 
 from keep_mesh import fleche,lancet,pointed,radial
 from keep_march_stone import Ashlar
+from keep_march_quarry import Quarry,stretchers
 from keep_march_patina import Patina
 from keep_march_vigils import halo,cloth
 from keep_march_ranges import window
@@ -25,7 +26,7 @@ def reveal(m,z,w,foot,half,spring,apex,top):
 
 
 def plinth():
-    m=Ashlar()
+    m=Quarry(119)
     radius=FACE/cos(pi/8)
     m.lathe(0,0,[(-29.811,5.121,''),(-2.861,4.927,''),(.923,4.812,''),
         (2.016,radius,''),(6.449,radius,'')])
@@ -46,10 +47,30 @@ def plinth():
     m.lathe(0,0,[(18.226,4.386,''),(19.131,4.777,''),(19.801,4.855,'')])
     m.box((0,-.013,5.035),(2.914,1.581,2.561))
     m.box((0,3.234,4.381),(2.431,5.174,.841))
+    # Salt at the outer angles and stained beds below the water tables.
+    for i in range(-2,2):
+        with m.at(0,0,0,tau*(i+.5)/8):
+            for j in range(5):
+                mat=m.rng.choice(('sill','slate','moss','stain','stone'))
+                stretchers(m,-.708,.708,.181+.368*j,5.628,.355,.175,1+j%2,(mat,))
+            m.stone(0,1.998,5.735,1.581,.294,.237,'sill',.024,chip=.079)
+            for x in (-.371,.371):
+                m.stone(x,2.176,5.681,.664,.142,.289,'stain',.011)
+    for i in (-2,-1,1,2):
+        with m.at(0,0,0,tau*i/8):
+            for sign in (-1,1):
+                m.stone(sign*.652,2.548,4.43,1.069,.168,.218,'sill',.019)
+                m.stone(sign*.652,2.39,4.272,1.004,.172,.31,'stain',.014)
+    # The plinth is already solid. These weatherings cover its straight returns.
+    for y,h,front,d,n in ((.172,.237,6.432,.139,3),(.72,.128,6.464,.143,2)):
+        stretchers(m,-1.538,1.538,y,front,h,d,n,('stain','moss','sill'),bevel=.014)
+        for side in (-1,1):
+            with m.at(1.471*side,0,5.041,side*pi/2):
+                stretchers(m,-1.301,1.301,y,.103,h,.18,2,('moss','sill','stone'))
     return m
 
 
-def quatrefoil(m,x,y,z,r,glow='black'):
+def quatrefoil(m,x,y,z,r,glow='black',*,raised=False):
     """A four-lobed piercing set into a cusped light."""
     m.disk(x,y,z,r,'black',20)
     halo(m,x,y,z+.036,r,'stone',18)
@@ -59,10 +80,13 @@ def quatrefoil(m,x,y,z,r,glow='black'):
         dy=y+r*.431*cos(a)
         m.disk(dx,dy,z+.027,r*.326,glow,10)
         halo(m,dx,dy,z+.049,r*.349,'copper',9)
-    m.disk(x,y,z+.077,r*.173,'gold',8)
+    if raised:
+        m.pipe((x,y,z-.011),(x,y,z+.077),r*.178,'gold',8,tip=r*.153)
+    else:
+        m.disk(x,y,z+.077,r*.173,'gold',8)
 
 
-def lancets(m,pair):
+def lancets(m,pair,*,raised=False):
     """Two stories of leaded panes per light keep the quarry size physical."""
     z=FACE-.443
     m.pane(0,z-.03,6.447,1.269,13.411,15.916,'black',9)
@@ -77,7 +101,7 @@ def lancets(m,pair):
         m.arch(x,6.473,.523,12.451,13.493,[(0,z,'black'),(.044,z+.229,'stone'),
             (.104,z+.201,'shadow'),(.127,z-.039,'moss')],6)
         m.box((x,9.662,z+.109),(.047,6.259,.094),'copper')
-    quatrefoil(m,0,13.898,z+.037,.763,pair[0])
+    quatrefoil(m,0,13.898,z+.037,.763,pair[0],raised=raised)
     m.arch(0,6.447,1.241,13.418,15.872,[(0,FACE-.502,'shadow'),
         (0,FACE+.039,'shadow'),(.058,FACE+.101,'stone'),(.146,FACE+.076,'ivory'),
         (.201,FACE+.146,'shadow'),(.287,FACE+.172,'stone'),(.331,FACE-.052,'moss')],8)
@@ -94,7 +118,7 @@ def lancets(m,pair):
 
 def mourner(m):
     """A weathered tomb effigy carrying a miniature model of the lost sanctuary."""
-    rings=[(.963,1.011,.517,.046),(1.124,.942,.531,.031),
+    rings=[(.877,1.011,.517,.046),(1.124,.942,.531,.031),
            (1.285,.836,.442,-.05),(1.863,.761,.371,-.132),
            (2.394,.642,.337,-.162),(2.918,.511,.322,-.131),
            (3.413,.639,.396,-.098),(3.821,.751,.402,-.054),
@@ -118,6 +142,7 @@ def mourner(m):
     m.pane(0,5.876,4.177,.273,4.521,4.883,'black',8)
     m.arch(0,4.117,.274,4.523,4.887,[(0,5.881,'black'),(.08,5.982,'shadow'),
         (.135,6.011,'ivory'),(.227,5.762,'stone'),(.267,5.203,'moss')],7)
+    m.box((0,4.471,5.889),(.44,.043,.152),'shadow')
     for j in range(-2,3):
         m.pipe((j*.079,4.614-.044*abs(j),5.918),
                (j*.067,4.189,5.951),.035,'shadow',5,tip=.021)
@@ -146,15 +171,22 @@ def mourner(m):
         m.span((s*.481,2.528,5.616),(s*.651,3.206,5.682),.043,.061,'lead')
     halo(m,0,2.143,5.689,.147,'gold',12)
     m.pipe((0,2.151,5.68),(0,1.817,5.689),.027,'copper',6)
-    m.disk(0,1.859,5.722,.067,'ivory',8)
+    m.pipe((0,1.859,5.623),(0,1.859,5.722),.075,'ivory',8,tip=.063)
     for j in range(7):
         x=(j-3)*.131
         m.box((x,3.181,6.244),(.106,.092,.057),'shadow')
-        m.disk(x,3.181,6.286,.029,'gold',6)
+        m.pipe((x,3.181,6.231),(x,3.181,6.286),.033,'gold',6,tip=.024)
     m.box((0,3.143,5.889),(.931,.167,.691),'ivory')
     m.box((0,3.618,6.109),(.631,.044,.057),'lead')
     m.box((0,3.486,5.894),(.548,.592,.412),'stone')
     m.pane(0,6.105,3.236,.107,3.491,3.687,'black',4)
+    # The sanctuary in the effigy's hands has a tiny copy of the portal.
+    m.arch(0,3.235,.108,3.491,3.687,[(0,6.093,'shadow'),(.013,6.136,'ivory'),
+           (.043,6.138,'gold'),(.065,6.081,'copper')],4)
+    for s in (-1,1):
+        m.box((s*.208,3.437,6.092),(.043,.431,.091),'ivory')
+        m.span((s*.268,3.534,6.03),(0,3.756,6.03),.187,.036,'copper')
+        m.box((s*.068,3.387,6.121),(.012,.311,.031),'gold')
     for s in (-1,1):
         m.lathe(s*.336,5.899,[(3.233,.131,'stone'),(3.736,.116,'ivory'),
                 (3.766,.158,'gold'),(4.311,.018,'copper')],6)
@@ -178,7 +210,7 @@ def plinth_trim():
     panes=(('red','red'),('black','amber'),('red','black'),('amber','black'),('black','black'))
     for i in range(-2,3):
         with m.at(0,0,0,tau*i/8):
-            lancets(m,panes[i])
+            lancets(m,panes[i],raised=True)
             if i:
                 for s in (-1,1):
                     window(m,s*.652,2.644,FACE,.317,2.331,'amber' if i==s else 'black',1)
@@ -219,7 +251,9 @@ def plinth_trim():
         for j in range(4):
             m.span(pts[j-1],pts[j],.031,.043,'copper' if i%2 else 'ivory')
         if i%2==0:
-            m.disk(x,.451,6.466,.052,'gold',9)
+            m.pipe((x,.451,6.38),(x,.451,6.466),.063,'copper',8,tip=.045)
+            m.ring(x,.451,[(.046,6.434,'iron'),(.051,6.46,'gold'),
+                   (.068,6.448,'gold'),(.078,6.39,'iron')],8)
     for sign in (-1,1):
         m.box((sign*1.424,.452,5.063),(.139,.36,2.391),'moss')
         for j in range(7):

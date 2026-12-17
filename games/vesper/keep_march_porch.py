@@ -3,14 +3,15 @@ from math import cos,pi,sin,tau
 
 import keep_portal
 from keep_mesh import fleche,lancet,pointed
-from keep_march_stone import Ashlar
-from keep_march_patina import Patina,quarries
-from keep_march_ranges import vault,window
+from keep_march_quarry import Quarry,stretchers
+from keep_march_grille import archivolts,pin
+from keep_march_patina import quarries
+from keep_march_ranges import vault
 
 
 def narthex():
     """Coursed stone continuous through the tunnel and onto the rising street."""
-    m=Ashlar()
+    m=Quarry(916)
     # The outer jambs surround the full five-metre opening of the grille.
     arc=[(2.5,-.32)]+pointed(2.5,4,8,n=14)
     for sign in (-1,1):
@@ -23,11 +24,7 @@ def narthex():
     for sign in (-1,1):
         with m.at(sign*2.5,0,-2,-sign*pi/2):
             # Leave each panel recessed behind the unobstructed five-metre reveal.
-            m.box((0,.176,-.352),(4,.992,.704))
-            m.box((0,3.763,-.352),(4,.474,.704))
-            for j in (-1,1):
-                m.box((j*1.791,2.078,-.352),(.418,2.962,.704))
-            m.box((0,2.077,-.528),(3.274,3.062,.484))
+            reveal(m)
     m.box((0,11.67,-2),(12.8,7.34,4))
     for z,side in ((0,1),(-4,-1)):
         m.face([(-6.4,15.34,z),(6.4,15.34,z),(0,19.5,z)][::side])
@@ -36,9 +33,7 @@ def narthex():
                 (0,19.5,-4),(0,19.5,0)][::sign])
     # The choked street beyond the chapter boundary is seen through the grille.
     # The first slab abuts the far end of the actual walkable floor at -4.
-    m.box((0,-.42,-6.11),(11,.84,4.22))
-    for j in range(13):
-        m.box((0,.069+j*.138,-8.411-j*.388),(8.44,.138,.419))
+    stair(m)
     m.box((0,1.121,-16.9),(9.287,1.346,7.32))
     m.box((0,7.291,-20.47),(12.211,14.993,1.763))
     for sign in (-1,1):
@@ -46,7 +41,10 @@ def narthex():
         for j in range(5):
             z=-4.57-j*3.59
             m.box((sign*4.242,5.977,z),(.932,12.511,.721))
-            m.box((sign*4.172,3.239,z),(.976,.376,.861))
+            m.box((sign*4.172,3.239,z),(.976,.376,.861),'sill')
+            if j<4:
+                with m.at(sign*3.776,0,z,-sign*pi/2):
+                    stanchion(m,j,sign)
         for y in (6.636,11.313):
             m.box((sign*4.102,y,-11.474),(.868,.323,15.216))
     vault(m,0,-13.751,8.925,1.15,5.72,10.717,1.139)
@@ -111,62 +109,27 @@ def court(m):
 
 def screen():
     m=keep_portal.gable()
-    court(m)
-    return m
-
-
-def archivolts():
-    """Ventilation grilles and a procession of engraved leaves around the key."""
-    m=keep_portal.passage()
+    # Seat the twelve bars of the wheel in the surround. Short horizontal
+    # bonds tie the shallow ribs on the gable face back into the masonry.
+    for j in range(12):
+        a=tau*j/12
+        h=13.07
+        m.span((2.974*sin(a),h+2.974*cos(a),.19),
+               (3.116*sin(a),h+3.116*cos(a),.19),.184,.149,'iron')
     for sign in (-1,1):
-        with m.at(sign*2.5,0,-2,-sign*pi/2):
-            for i in (-1,0,1):
-                x=.954*i
-                m.pane(x,-.275,.78,.342,2.38,3.051,'black')
-                m.arch(x,.79,.346,2.388,3.053,[(0,-.274,'shadow'),
-                       (.022,-.145,'gold'),(.061,-.136,'lead'),(.086,-.094,'stone'),
-                       (.131,-.127,'ivory'),(.148,-.311,'moss')],7)
-                for j in range(5):
-                    a=x+(j-2)*.124
-                    m.pipe((a,.893,-.193),(a,2.752-.046*(j-2)**2,-.191),.019,'iron',5)
-                for j in range(5):
-                    m.box((x,1.121+j*.303,-.193),(.682,.037,.051),'lead')
-                halo_y=1.896 if i else 1.666
-                m.ring(x,halo_y,[(.197,-.143,'iron'),(.197,-.051,'gold'),
-                       (.246,-.05,'gold'),(.25,-.138,'iron')],16)
-                for s in (-1,1):
-                    m.span((x+.181*s,halo_y+.146,-.081),(x,halo_y-.36,-.082),.036,.039,'stone')
-                for j in (-1,1):
-                    x0=x+.448*j
-                    m.lathe(x0,-.129,[(.794,.086,'shadow'),(.922,.089,'ivory'),
-                        (1.016,.053,'stone'),(2.248,.053,'stone'),
-                        (2.329,.078,'ivory'),(2.436,.071,'shadow')],6)
-            for y,h,mat in ((.681,.098,'shadow'),(.778,.09,'ivory'),
-                            (3.381,.134,'stone'),(3.488,.127,'moss')):
-                m.box((0,y,-.149),(3.245,h,.27),mat)
-            m.box((0,.743,-.066),(3.373,.071,.103),'gold')
-        # Hood crockets are stone forms with a dark copper stem and gilt bud.
-        for j,(u,v) in enumerate(pointed(2.5,4,8,1.724,14)[:-1]):
-            if j<2:continue
-            base=(sign*u,v,1.168)
-            a=sign*(u+.191)
-            tip=(a,v+.442,1.412)
-            m.pipe(base,tip,.079,'moss',5,tip=.041)
-            m.pipe((sign*u,v+.104,1.23),(a,v+.178,1.488),.078,'stone',5,tip=.019)
-            m.pipe((sign*u,v+.194,1.233),(a-sign*.227,v+.374,1.512),.077,'ivory',5,tip=.016)
-            if j%2:m.disk(a,v+.443,1.452,.053,'gold',6)
-        for j in range(4):
-            x=sign*(2.792+.394*j)
-            y=3.538+.034*j
-            z=.634+.249*j
-            for k in (-1,0,1):
-                m.pipe((x,y,z),(x+.078*k,y+.189,z+.183),.042,'stone',5,tip=.013)
-            m.disk(x,y+.094,z+.172,.054,'gold',7)
+        for i,y in enumerate((9.733,11.377,14.618,15.158)):
+            m.box((sign*4.456,y,.169),(1.159,.168 if i in (0,3) else .079,.509),
+                  'stone' if i in (0,3) else 'lead')
+    court(m)
+    tapers(m)
     return m
 
 
 def reliquary():
     m=keep_portal.pier()
+    # Recess the ferrule below the small gilded clasp in the mantle.
+    m.ring(0,3.294,[(.071,2.38,'iron'),(.071,2.599,'lead'),
+           (.107,2.609,'iron'),(.118,2.387,'shadow')],12)
     # Hanging stone baldachin with a pierced frontal arcade.
     for y,h,d,mat in ((5.314,.198,1.333,'shadow'),(5.487,.134,1.541,'stone'),
                       (5.583,.079,1.674,'ivory'),(5.704,.159,1.532,'lead')):
@@ -189,3 +152,100 @@ def reliquary():
         (.214,3.155,'gold'),(.256,3.033,'moss')],16)
     fleche(m,0,6.771,3.061,.203,1.524,'stone',6)
     return m
+
+
+def reveal(m):
+    """Side chapel behind the door line. The masons returned its jambs in quoins."""
+    m.box((0,.174,-.448),(3.987,1.002,.689),'shadow')
+    m.box((0,3.74,-.448),(3.987,.519,.695),'shadow')
+    # A stone tie runs through the pier just under each spring.
+    m.box((0,3.713,-.191),(4.044,.154,.263),'slate')
+    m.box((0,2.088,-.955),(3.299,3.211,.494),'black')
+    for s in (-1,1):
+        m.box((s*1.782,2.072,-.456),(.422,2.964,.713),'shadow')
+        seams=(.656,.987,1.287,1.788,2.141,2.663,2.922,3.268,3.525)
+        for i,(a,b) in enumerate(zip(seams,seams[1:])):
+            u=.496 if i in (0,7) else .391
+            mat=m.rng.choice(('sill','stone','stone','moss','stain'))
+            m.stone(s*(1.998-u/2),(a+b)*.5,-.008-m.rng.random()*.025,
+                    u,b-a-.013,.203,mat,.012,chip=.054)
+    for i,(a,b) in enumerate(((-.091,.173),(.178,.384),(.39,.653),(3.534,3.983))):
+        mats=('slate','moss','shadow') if i==0 else ('stone','stain','sill','moss')
+        stretchers(m,-1.993,1.993,.5*(a+b),-.007,b-a-.005,.168,4+i%2,mats)
+    # The upper joints and spandrels can be seen over the lancets.
+    m.box((0,3.367,-.496),(3.449,.437,.472))
+    for j in range(4):
+        m.box(((j-1.5)*.995,2.927,-.549),(.317,.627,.582),'slate')
+
+
+def stanchion(m,index,sign):
+    """Masonry returns around an iron fork. Its oil lantern hangs below."""
+    for y,h,mat in ((.187,.318,'moss'),(.436,.155,'sill'),(.674,.294,'stone'),
+                    (1.121,.58,'stain'),(1.612,.349,'sill'),(2.139,.656,'stone'),
+                    (2.727,.453,'moss'),(3.486,.111,'slate'),(3.852,.591,'stain'),
+                    (4.382,.443,'stone'),(4.784,.332,'sill'),(5.302,.648,'stone')):
+        m.stone(0,y,.051,.716,h,.142,mat)
+    v=-sign*(.447+.003*index)
+    m.stone(v,4.104,.038,.291,1.179,.542,'stain',.022,chip=.031)
+    m.stone(v,4.104,.094,.186,.984,.21,'iron',.016,chip=.046,edge='lead')
+    for y in (3.716,4.511):
+        m.box((v,y,.12),(.146,.159,.178),'iron')
+        pin(m,v,y,.218,.048)
+    for y in (3.972,4.255):
+        pin(m,v,y,.094,.041,'lead')
+
+
+def stair(m):
+    """Beyond the walk surface a raised drain meets the first broken flagstones."""
+    m.box((0,-.441,-6.11),(11,.778,4.22),'shadow')
+    # A grate straddles the change from setts to flags, clear of the moving doors.
+    for d,stone in ((4.073,'slate'),(4.368,'sill')):
+        stretchers(m,-4.21,4.21,d,.004,.142,.133,10,(stone,),
+                   flat=True,bevel=.009,gap=.008,chip=.022)
+    m.box((0,-.031,-4.219),(8.44,.038,.158),'black')
+    for j in range(-48,49):
+        m.box((j*.086,-.013,-4.219),(.034,.031,.16),'iron')
+    for d in (4.144,4.293):
+        m.box((0,-.011,-d),(8.395,.031,.023),'lead')
+    for j,n in enumerate((7,9,8,7,9,7)):
+        d=4.439+(j+.5)*.628
+        stretchers(m,-4.223,4.223,d,.002,.618,.14,n,
+                   ('slate','moss','moss','stone','sill'),flat=True,bevel=.015)
+    # Worn nosings, separate risers and cut joints continue round the corner.
+    for j in range(13):
+        d=8.404+j*.388
+        h=.138*(j+1)
+        m.box((0,h-.107,-d-.019),(8.44,.144,.386),'slate')
+        stretchers(m,-4.21,4.21,d,h,.381,.142,8+j%3,
+                   ('slate','sill','moss','slate','stone'),flat=True,
+                   gap=.009,bevel=.014,chip=.037)
+    for sign in (-1,1):
+        x=sign*2.651
+        m.span((x,-.011,-8.139),(x,1.796,-13.251),.454,.36,'moss')
+        m.span((x,.123,-8.139),(x,1.93,-13.251),.484,.117,'sill')
+        # A split weathering over the balustrade.
+        for j in range(6):
+            z=-8.105-j*.854
+            y=1.261+j*.287
+            m.span((x,y,z),(x,y+.28,z-.839),.439,.069,'sill' if j%3 else 'stain')
+        m.lathe(x,-8.284,[(-.23,.366,'slate'),(.102,.366,'moss'),
+                (.166,.305,'sill'),(.21,.247,'stone')],8)
+        m.lathe(x,-8.284,[(1.263,.255,'slate'),(1.364,.247,'sill'),
+                (1.424,.171,'iron')],8)
+
+
+def tapers(m):
+    """A few shielded tallow lights left behind the ironwork."""
+    for side in (-1,1):
+        with m.at(side*2.5,0,-2,-side*pi/2):
+            for i,num in enumerate((2,0,3) if side<0 else (1,3,0)):
+                x=(i-1)*1.003
+                for j in range(num):
+                    u=x+(.097,-.086,-.201)[j]
+                    z=(-.407,-.374,-.48)[j]
+                    h=(1.017,.969,.924)[j]+.039*i+.018*side
+                    m.lathe(u,z,[(.831,.052,'shadow'),(.869,.051,'ivory'),
+                            (.881,.034,'stone'),(h,.033,'ivory'),(h+.011,.024,'lead')],6)
+                    m.pipe((u,h-.003,z),(u,h+.063,z),.004,'iron',4)
+                    if j!=2:
+                        m.pipe((u,h+.019,z),(u,h+.126,z+.014),.022,'ember',6,tip=.002)

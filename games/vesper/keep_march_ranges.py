@@ -3,6 +3,7 @@ from math import cos,hypot,pi,sin,tau
 from random import Random
 
 from keep_mesh import fleche,pointed
+from keep_march_eaves import window_x
 
 
 WIDTH=11.4
@@ -72,7 +73,7 @@ def window(m,x,y,z,half,height,pane,divisions=1):
                        [(0,z+.066,'iron'),(.067,z+.133,'stone')],4)
 
 
-def market(m,variant,start=False):
+def market(m,variant,start=False,close=False):
     """A narrow gallery with a loading jib overlooking the slope."""
     rng=Random(344+variant+19*int(start))
     w,d=WIDTH,DEPTH
@@ -81,7 +82,11 @@ def market(m,variant,start=False):
     for end in (-1,1):
         with m.at(0,0,0,0 if end>0 else pi):
             for j in range(5):
-                x=(j-2)*2.039
+                # Give the projecting centre bay enough room for both jambs.
+                if close and end>0:
+                    x=window_x(variant,j)
+                else:
+                    x=(j-2)*2.039
                 y=h-3.006
                 depth=z+(1.085 if variant in (0,3) and not j-2 and end>0 else 0)
                 pane=rng.choice(('black','amber','black','black','red' if variant==2 else 'moon'))

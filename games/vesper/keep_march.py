@@ -7,6 +7,8 @@ import keep_walls
 import keep_march_porch as porch
 from keep_castle import Keep
 from keep_march_stone import Ashlar,install
+from keep_march_quarry import Quarry
+import keep_march_eaves as eaves
 from keep_march_patina import Patina
 import keep_march_ranges as ranges
 import keep_march_citadel as citadel
@@ -15,7 +17,7 @@ import keep_march_citadel as citadel
 class RoadKeep(Keep):
     def __init__(self,root,lines):
         super().__init__(root,lines)
-        for sheet in ('stone','patina'):
+        for sheet in ('stone','patina','course'):
             install(self.models,sheet)
 
     def gate(self,x,y,z,yaw=0):
@@ -75,16 +77,19 @@ class RoadKeep(Keep):
         setback=-1.42 if z>126 and abs(x)<20 else 0
         def part(label,h,wall,fn,*args,spin=0,glow=0):
             def model():
-                m=Ashlar() if wall else Patina()
+                close=wall and h==0 and bool(setback)
+                m=Quarry(244+variant) if close else Ashlar() if wall else Patina()
                 with m.at(0,0,0,turn-spin):
                     with m.at(0,0,setback):
                         fn(m,*args)
+                        if close:
+                            eaves.frontage(m,variant)
                 return m
             phase=round((turn-spin)*4/pi)%8
             self._emit(group,(0,h,0),f'march_{label}_{phase}'+('_outer' if setback else ''),model,spin,glow)
         kind=0 if variant in (0,3) else 1
         part('court'+str(kind),0,True,ranges.masonry,kind,True)
-        part('balcony'+str(variant),0,False,ranges.market,variant,True,glow=.62)
+        part('balcony'+str(variant),0,False,ranges.market,variant,True,bool(setback),glow=.62)
         h=19.8
         for i in range(floors):
             part('clerestory',h,True,ranges.masonry,1)
