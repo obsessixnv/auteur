@@ -21,8 +21,8 @@ pub const TICKS_PER_SECOND: u32 = 60;
 /// Length of one tick. Chosen once, in nanoseconds, so no float division decides it.
 const TICK: Duration = Duration::from_nanos(1_000_000_000 / TICKS_PER_SECOND as u64);
 
-/// Our own identifier on every simulated entity. Bevy `Entity` values are never
-/// stored, hashed or compared.
+/// Our own identifier on every simulated entity. A Bevy `Entity` handle
+/// is local to the operation using it, never saved, hashed or compared.
 #[derive(Component, Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct StableId(pub u64);
 
@@ -267,9 +267,10 @@ impl Kernel {
         let mut after = self.structure.clone();
         let world = self.app.world_mut();
         rolling::invalidate(world, edits);
+        let targets = patch_targets(world, edits);
         for e in edits {
             after.apply(e).expect("checked above");
-            apply_edit(world, e, &after);
+            apply_edit(world, e, &after, &targets);
         }
         if !edits.iter().all(Edit::leaves_bodies_in_place) {
             crate::motor::configure(world, &scene);
@@ -449,8 +450,36 @@ fn spawn_body(world: &mut World, b: &SceneBody) {
     }
 }
 
-/// The entity that carries a stable ID. Found by search each time, so no
-/// `Entity` value is ever kept.
+/// Resolve body handles once for a large transaction that cannot replace
+/// entities. The scratch list has the same stable-ID order as scene bodies.
+/// Small batches cost less to scan directly. A removal and recreation can
+/// give the same ID a new handle halfway through a transaction.
+fn patch_targets(world: &mut World, edits: &[Edit]) -> Vec<(u64, Entity)> {
+    const MIN_PATCHES: usize = 64;
+    if edits.len() < MIN_PATCHES {
+        return Vec::new();
+    }
+    let mut patches = 0;
+    for edit in edits {
+        match edit {
+            Edit::Body(_) | Edit::Joint(_) | Edit::Remove(_) => return Vec::new(),
+            Edit::Set(..) => patches += 1,
+            _ => {}
+        }
+    }
+    if patches < MIN_PATCHES {
+        return Vec::new();
+    }
+    let mut query = world.query_filtered::<(Entity, &StableId), With<RigidBody>>();
+    let mut targets: Vec<_> = query
+        .iter(world)
+        .map(|(entity, id)| (id.0, entity))
+        .collect();
+    targets.sort_unstable_by_key(|row| row.0);
+    targets
+}
+
+/// Resolve a stable ID against the world as it is now.
 fn entity_of(world: &mut World, id: u64) -> Option<Entity> {
     let mut q = world.query::<(Entity, &StableId)>();
     q.iter(world).find(|(_, s)| s.0 == id).map(|(e, _)| e)
@@ -502,7 +531,7 @@ fn wake(world: &mut World, body: Entity) {
 
 /// Changes the running world. The edit was checked against the scene first,
 /// so every ID it names is there.
-fn apply_edit(world: &mut World, edit: &Edit, scene: &Scene) {
+fn apply_edit(world: &mut World, edit: &Edit, scene: &Scene, targets: &[(u64, Entity)]) {
     match edit {
         Edit::Gravity(g) => world.resource_mut::<Gravity>().0 = Vec3::from_array(*g),
         Edit::Contacts(mode) => mode.configure(world),
@@ -547,8 +576,15 @@ fn apply_edit(world: &mut World, edit: &Edit, scene: &Scene) {
         Edit::Body(b) => spawn_body(world, b),
         Edit::Set(id, p) => {
             // The body as the edit leaves it.
-            let made = (scene.bodies.iter().find(|b| b.id == *id)).expect("edited body exists");
-            let e = entity_of(world, *id).expect("edited body exists");
+            let at = scene
+                .bodies
+                .binary_search_by_key(id, |body| body.id)
+                .expect("edited body exists");
+            let made = &scene.bodies[at];
+            let e = match targets.get(at) {
+                Some((owner, entity)) if owner == id => *entity,
+                _ => entity_of(world, *id).expect("edited body exists"),
+            };
             let mut e = world.entity_mut(e);
             if let Some(k) = p.kind {
                 e.insert(rigid_body(k));

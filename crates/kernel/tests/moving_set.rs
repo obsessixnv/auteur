@@ -1,6 +1,6 @@
 //! Compare a compact replay of moving scenery against individual edits,
 //! including sleeping contacts, dynamic bodies and a change of epoch.
-use kernel::{BodyPatch, Edit, Input, Kernel, Scene, Snapshot};
+use kernel::{BodyPatch, Edit, Input, Kernel, Scene, Shape, Snapshot};
 
 #[test]
 fn moving_sets_restore_exactly_without_hiding_invalid_edits() {
@@ -117,4 +117,81 @@ fn moving_sets_restore_exactly_without_hiding_invalid_edits() {
     println!(
         "24 moving sets matched individual edits at {cases} ticks. All 48 malformed replays refused."
     );
+}
+
+#[test]
+fn large_transactions_follow_stable_ids_through_replacement_and_rejection() {
+    // Sparse IDs and mixed archetypes force a different query order.
+    let id = |i: u64| 1 + (i << 33);
+    let mut text = "gravity 0 0 0\nvalue cursor 0\n".to_string();
+    for i in 0..96 {
+        let kind = if i % 3 == 0 { "dynamic" } else { "static" };
+        text += &format!("body {} {kind} ball .2 at {} 0 0\n", id(i), i * 2);
+    }
+    let scene = Scene::parse(&text).unwrap();
+    let mut batch = Kernel::new(&scene);
+    let mut individual = Kernel::new(&scene);
+    let set = |i, height| {
+        Edit::Set(
+            id(i),
+            BodyPatch {
+                position: Some([(i * 2) as f32, height, 0.]),
+                ..Default::default()
+            },
+        )
+    };
+    let patches = |height| (0..96).rev().map(|i| set(i, height)).collect::<Vec<_>>();
+    let before = batch.snapshot().to_text();
+    for invalid in [
+        set(106, 0.),
+        Edit::Set(
+            id(9),
+            BodyPatch {
+                mass: Some(Some(-1.)),
+                ..Default::default()
+            },
+        ),
+        Edit::Body(scene.bodies[2].clone()),
+    ] {
+        let mut edits = patches(2.);
+        edits.push(invalid);
+        assert!(batch.apply(&edits).is_err());
+        assert_eq!(batch.snapshot().to_text(), before);
+        assert_eq!(batch.bodies(), individual.bodies());
+    }
+
+    let mut mixed = patches(1.);
+    mixed.insert(7, Edit::Value("cursor".into(), 9.));
+    mixed.insert(
+        18,
+        Edit::Set(
+            id(5),
+            BodyPatch {
+                shape: Some(Shape::Box([0.6; 3])),
+                ..Default::default()
+            },
+        ),
+    );
+    mixed.push(set(5, 2.));
+    mixed.push(set(5, 3.));
+    let mut changes = patches(4.);
+    changes.push(Edit::Remove(id(5)));
+    changes.push(Edit::Body(scene.bodies[5].clone()));
+    changes.push(set(5, 5.));
+    for edits in [mixed, changes, patches(6.)] {
+        batch.apply(&edits).unwrap();
+        for edit in &edits {
+            individual.apply(std::slice::from_ref(edit)).unwrap();
+        }
+        let snapshot = Snapshot::parse(&batch.snapshot().to_text()).unwrap();
+        let mut restored = Kernel::restore(&snapshot).unwrap();
+        for _ in 0..4 {
+            assert_eq!(batch.bodies(), individual.bodies());
+            assert_eq!(batch.state_hash(), individual.state_hash());
+            assert_eq!(batch.state_hash(), restored.state_hash());
+            batch.step(Input::default());
+            individual.step(Input::default());
+            restored.step(Input::default());
+        }
+    }
 }

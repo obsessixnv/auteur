@@ -183,3 +183,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0176](0176-sampling.md) | Preserve surface detail at grazing angles in PBR mode. |
 | [0177](0177-framing.md) | Check whether a moving target stays in frame and which visible meshes obstruct it. |
 | [0178](0178-window-errors.md) | Return the first failed rule or drawing error after a play window closes. |
+| [0180](0180-edit-lookup.md) | Resolve stable IDs once during a large nonstructural group of body edits. |
