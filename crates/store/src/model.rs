@@ -182,8 +182,14 @@ impl Model {
             basis::check(self)?;
         }
         if textured {
+            // The input topology was checked on import or immediately
+            // after reduction. Tangent generation changes an index only
+            // when it appends a vertex for a seam.
+            let previous = self.positions.len();
             basis::build(self)?;
-            self.validate_parts(budget, parts)?;
+            if self.positions.len() != previous {
+                self.validate_parts(budget, parts)?;
+            }
         }
         Ok(())
     }

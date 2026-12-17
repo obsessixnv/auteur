@@ -22,10 +22,12 @@ const MAX_RGBA: usize = 4 * MAX_PIXELS as usize;
 // Check paths, lengths, revisions and sampler for each use. Share decoded
 // pixels and their normal validation only for an exact match. Bound retained
 // PNG keys independently of the world's own assets.
+type Slot = Arc<Mutex<Option<Decoded>>>;
+
 #[derive(Default)]
 struct Images {
-    sources: BTreeMap<Vec<u8>, Decoded>,
-    transparent: BTreeMap<Vec<u8>, Decoded>,
+    sources: BTreeMap<Vec<u8>, Slot>,
+    transparent: BTreeMap<Vec<u8>, Slot>,
     bytes: usize,
 }
 
@@ -37,8 +39,8 @@ struct Decoded {
     valid_normal: Arc<OnceLock<bool>>,
 }
 
-// Only workers in this import share the bounded decode table. A worker
-// holds its lock for one lookup or decode, never for mesh processing.
+// Only workers in this import share the bounded decode table. Release
+// its lock before decoding or waiting on the slot for one image.
 #[derive(Clone, Default)]
 pub(crate) struct Decodes(Arc<Mutex<Images>>);
 
@@ -93,23 +95,38 @@ fn load_image(source: &[u8], base_level_only: bool, keep_alpha: bool) -> Result<
         let Some(images) = current else {
             return read();
         };
-        let images = &mut *images.0.lock().unwrap();
-        let count = images.sources.len() + images.transparent.len();
-        let cache = if keep_alpha {
-            &mut images.transparent
-        } else {
-            &mut images.sources
+        let slot = {
+            let images = &mut *images.0.lock().unwrap();
+            let count = images.sources.len() + images.transparent.len();
+            let cache = if keep_alpha {
+                &mut images.transparent
+            } else {
+                &mut images.sources
+            };
+            if let Some(cached) = cache.get(source) {
+                Some(cached.clone())
+            } else if images.bytes + source.len() <= 64 * 1024 * 1024 && count < 4096 {
+                images.bytes += source.len();
+                let slot = Slot::default();
+                cache.insert(source.to_vec(), slot.clone());
+                Some(slot)
+            } else {
+                None
+            }
         };
-        if let Some(cached) = cache.get(source) {
-            let mut decoded = cached.clone();
+        let Some(slot) = slot else {
+            return read();
+        };
+        // One independent decoder per compressed source. A failed
+        // validation never publishes an image.
+        let mut cached = slot.lock().unwrap();
+        if let Some(decoded) = &*cached {
+            let mut decoded = decoded.clone();
             decoded.texture.base_level_only = base_level_only;
             return Ok(decoded);
         }
         let texture = read()?;
-        if images.bytes + source.len() <= 64 * 1024 * 1024 && count < 4096 {
-            images.bytes += source.len();
-            cache.insert(source.to_vec(), texture.clone());
-        }
+        *cached = Some(texture.clone());
         Ok(texture)
     })
 }

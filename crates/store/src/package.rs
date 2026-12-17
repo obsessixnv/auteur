@@ -69,7 +69,7 @@ impl Campaign {
         read: impl Fn(&str, bool) -> Result<Arc<crate::model::Model>> + Sync,
     ) -> Prepared {
         let mut seen = BTreeSet::new();
-        let mut jobs: Vec<_> = references
+        let jobs: Vec<_> = references
             .filter(|&(file, fit)| {
                 seen.insert((file, fit))
                     && !self
@@ -85,15 +85,17 @@ impl Campaign {
             return Prepared::default();
         };
 
-        // Take jobs in owner order. Once a mesh fails, earlier jobs are
-        // either complete or running. The parser will report the first error.
-        jobs.reverse();
+        // Neighbouring meshes often use the same maps. Interleave blocks
+        // of owners so workers can decode distinct images concurrently.
+        let chunk = jobs.len().div_ceil(workers);
+        let mut jobs = jobs.into_iter().enumerate().collect::<Vec<_>>();
+        jobs.sort_unstable_by_key(|&(i, _)| std::cmp::Reverse((i % chunk, i)));
         let jobs = Mutex::new(jobs);
         let done = Mutex::new(Prepared::default());
         let work = || {
             decodes.enter(|| {
                 loop {
-                    let Some((file, fit)) = jobs.lock().unwrap().pop() else {
+                    let Some((ordinal, (file, fit))) = jobs.lock().unwrap().pop() else {
                         break;
                     };
                     // Asset reads use the normal package gate on this thread.
@@ -109,7 +111,9 @@ impl Campaign {
                         files: IMPORT.take().unwrap().names.into_iter().collect(),
                     });
                     if result.is_err() {
-                        jobs.lock().unwrap().clear();
+                        // Earlier owners may still be queued. Complete those
+                        // so the parser can report the same first failure.
+                        jobs.lock().unwrap().retain(|(i, _)| *i < ordinal);
                     }
                     done.lock()
                         .unwrap()

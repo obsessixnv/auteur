@@ -938,6 +938,9 @@ fn campaign_workers_keep_exact_maps_inventory_and_authored_error_order() {
     broken["materials"][0]["normalTexture"]["index"] = json!(0);
     fs::write(art.join("m2.gltf"), broken.to_string()).unwrap();
     fs::remove_file(art.join("m3.recipe")).unwrap();
+    // Interleaving four blocks schedules owner five before owner two.
+    // A faster failure in a later block must never mask the earlier one.
+    fs::remove_file(art.join("m5.recipe")).unwrap();
     let serial = store::package::load_with_files(&flag.file())
         .unwrap_err()
         .to_string();
