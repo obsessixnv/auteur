@@ -57,9 +57,13 @@ def code(data, modules):
 
 
 def produce(job):
-    name,models=job
-    print("Preparing",name,flush=True)
-    importlib.import_module(name).art(models)
+    name,models,part=job
+    builder=importlib.import_module(name)
+    if part is None:
+        print("Preparing",name,flush=True)
+        builder.art(models)
+    else:
+        builder.bake(models,part)
 
 
 def world(root,entries,mode,only=None,jobs=1):
@@ -76,7 +80,8 @@ def world(root,entries,mode,only=None,jobs=1):
                 if not only and not (HERE/(name+".py")).exists():
                     continue
             art.append(importlib.import_module(name))
-        work=[(module.__name__,models) for module in art]
+        work=[(module.__name__,models,part) for module in art
+              for part in (module.jobs() if module.__name__=="music" else [None])]
         if jobs==1:
             for job in work:
                 produce(job)
