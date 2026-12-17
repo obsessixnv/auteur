@@ -367,6 +367,7 @@ fn open(
         crate::RenderMode::Pbr(_) | crate::RenderMode::Balanced
     ) {
         prefilter::install(&mut app);
+        crate::assembly::install(&mut app);
     }
     app.sub_app_mut(RenderApp)
         .insert_resource(opening.clone())

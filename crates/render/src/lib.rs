@@ -149,6 +149,7 @@ struct Drawn {
     deferred: bool,
 }
 
+mod assembly;
 mod controls;
 mod detail;
 pub use detail::ModelLevel;
