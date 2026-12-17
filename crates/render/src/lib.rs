@@ -154,6 +154,7 @@ pub use detail::ModelLevel;
 mod dialogue;
 mod effects;
 mod film;
+pub mod framing;
 mod letters;
 mod mount;
 pub use mount::{PartPose, mount_pose, part_pose};

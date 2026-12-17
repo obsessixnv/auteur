@@ -2,7 +2,7 @@
 use crate::{Args, levels::Journey};
 use kernel::{BodyKind, Kernel, Result, Shape, Surfaces, View};
 
-fn point(value: &str) -> Result<[f32; 3]> {
+pub(super) fn point(value: &str) -> Result<[f32; 3]> {
     let mut parts = value.split(',');
     let mut p = [0.; 3];
     for v in &mut p {

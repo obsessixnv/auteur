@@ -8,7 +8,7 @@ Looking down the Funeral Road, the gaps between cobblestones vanished well befor
 
 Check a fixed street view on the RTX 3060 in the Vulkan backend. One process per variant renders a 1280 × 720 picture with a camera at (0.22, −3.04, 164.6), looking at (0.15, −3.53, 158.7), with a 49 degree vertical field of view. Render tick 91, then 256 single-frame submissions with readback, discard the first 32 measurements and seek back to 91. Require identical first and last RGBA. Repeat in reverse order. No shader compilation, stage creation or file loading is timed. In the stone patch [445,725) by [535,635), measure mean absolute adjacent differences of encoded luma (0.2126 R + 0.7152 G + 0.0722 B) along rows and columns. Require at least 3% more detail along each axis and under 17 ms at the 95th percentile on this fixture. A sharper patch by itself cannot rule out shimmer in movement.
 
-| Clamp | Across rows | Across columns | 95th percentile, first pass | Return pass |
+| Clamp | Horizontal difference | Vertical difference | 95th percentile, first pass | Return pass |
 | --- | ---: | ---: | ---: | ---: |
 | 1 | 4.469 | 6.366 | 15.56 ms | 16.36 ms |
 | 2 | 4.787 | 6.668 | 16.50 ms | 15.95 ms |

@@ -1,6 +1,7 @@
 //! `eng`: command-line front end of the kernel.
 
 mod build;
+mod framing;
 mod geometry;
 mod highlight;
 mod levels;
@@ -37,6 +38,9 @@ usage:
   eng raycast <scene> --origin P --target P [--from T] [--ignore ID,ID]
       [--inputs <log>] [--rules <dir>] [--levels <file>]
       P is camera, look, x,y,z, body:ID or body:ID@x,y,z for a local offset in metres.
+  eng framing <world> --ticks N --out <new.tsv> [--target look|body:ID@x,y,z]
+      [--reach M] [--margin M] [--only LOW:HIGH] [--when-zero VALUE] [--stride S]
+      [--from T] [--levels <file>] [--inputs <log>] [--rules <dir>]
   eng bench <scene> --ticks N
   eng profile <scene> --ticks N [--frames N] [--inputs <log>] [--rules <dir>]
   eng play <world> [--rules <dir>] [--keys <file>] [--record <log> [--hashes <new-file>]] [--inputs <log>] [--for N] [--pacing summary]
@@ -512,6 +516,7 @@ fn main_inner() -> Result<()> {
         "build" => build::game(&args),
         "geometry" => geometry::export(&args),
         "raycast" => raycast::run(&args),
+        "framing" => framing::run(&args),
         "film" | "run"
             if args.opt("timeline").is_some()
                 || args.opt("dialogue").is_some()

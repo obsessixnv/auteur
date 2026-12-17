@@ -1,0 +1,185 @@
+//! Windowless foreground checks for camera paths. Ray endpoints and hit
+//! depths refer to one presentation snapshot, never to collision shapes.
+mod mesh;
+#[cfg(test)]
+mod tests;
+
+use bevy::{
+    math::{Quat, Vec3},
+    transform::components::Transform,
+};
+use kernel::{BodyState, View};
+use mesh::{Mesh, Ray};
+use std::{collections::BTreeMap, sync::Arc};
+use store::{model::Model, mount::Mount};
+
+/// First mesh crossing in front of one sample, in world metres from the eye.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Crossing {
+    pub id: u64,
+    pub distance: f32,
+}
+
+/// Five columns of three rays. The central ray is number 7. A bit of
+/// `sampled` is set only when this ray falls on screen in front of the lens.
+#[derive(Debug, PartialEq)]
+pub struct Coverage {
+    pub sampled: u16,
+    pub hits: [Option<Crossing>; 15],
+    pub screen: Option<[f32; 2]>,
+}
+
+struct Part {
+    id: u64,
+    model: usize,
+    mount: Option<Arc<Mount>>,
+}
+
+/// The full rigid meshes of one authored world, including visible mounts.
+/// Excludes additive effects. Primitive shapes, skinning, lower detail
+/// levels, screen overlays and particles are outside this measurement.
+pub struct Framing {
+    parts: Vec<Part>,
+    models: Vec<Mesh>,
+}
+
+impl Framing {
+    pub fn new(world: &store::World, include: impl Fn(u64) -> bool) -> Self {
+        let mut parts = Vec::new();
+        let mut models = Vec::new();
+        // Pointer equality deduplicates shared allocations. Neither the
+        // traversal order nor the reported owner depends on an address.
+        let mut loaded = BTreeMap::new();
+        let mut add = |id, asset: &Arc<Model>, mount| {
+            if include(id) {
+                let model = *loaded.entry(Arc::as_ptr(asset)).or_insert_with(|| {
+                    models.push(Mesh::new(asset.clone()));
+                    models.len() - 1
+                });
+                parts.push(Part { id, model, mount });
+            }
+        };
+        for (&id, model) in &world.models {
+            if !world
+                .lighting
+                .bodies
+                .get(&id)
+                .is_some_and(|a| a.finish.additive)
+            {
+                add(id, model, None);
+            }
+        }
+        for (&id, mount) in &world.lighting.mounts {
+            if !mount.appearance.finish.additive {
+                add(id, &mount.model, Some(mount.clone()));
+            }
+        }
+        parts.sort_unstable_by_key(|p| p.id);
+        Self { parts, models }
+    }
+
+    pub fn parts(&self) -> usize {
+        self.parts.len()
+    }
+
+    /// Sample a central patch of the 16:9 picture around the target. Stop
+    /// short of its forward depth by `margin` and never beyond `reach`.
+    /// As in a frame draw, poses must be sorted by body ID.
+    pub fn sample(
+        &self,
+        view: &View,
+        bodies: &[BodyState],
+        values: &BTreeMap<String, f64>,
+        target: [f32; 3],
+        reach: f32,
+        margin: f32,
+    ) -> Coverage {
+        let mut out = Coverage {
+            sampled: 0,
+            hits: [None; 15],
+            screen: None,
+        };
+        let eye = Vec3::from_array(view.position);
+        let camera =
+            Transform::from_translation(eye).looking_at(Vec3::from_array(view.target), Vec3::Y);
+        let offset = Vec3::from_array(target) - eye;
+        let local = camera.rotation.conjugate() * offset;
+        let depth = -local.z;
+        let half = (view.fov.to_radians() * 0.5).tan();
+        let stop = reach.min(depth - margin);
+        const NEAR: f32 = 0.1;
+        if depth < NEAR || !local.is_finite() || !(half > 0. && half.is_finite()) {
+            return out;
+        }
+        let x = local.x / (depth * half);
+        let y = local.y / (depth * half);
+        out.screen = Some([0.5 + 0.5 * x * 9. / 16., 0.5 - 0.5 * y]);
+        if stop < NEAR || x.abs() > 16. / 9. || y.abs() > 1. {
+            return out;
+        }
+        let mut rays = [Vec3::ZERO; 15];
+        let mut far = 0_f32;
+        for (i, direction) in rays.iter_mut().enumerate() {
+            let u = x + (i / 3) as f32 * 0.325 - 0.65;
+            let v = y + (i % 3) as f32 * 0.28 - 0.28;
+            if u.abs() > 16. / 9. || v.abs() > 1. {
+                continue;
+            }
+            out.sampled |= 1 << i;
+            *direction = camera.rotation * Vec3::new(u * half, v * half, -1.);
+            far = far.max(direction.length() * stop);
+        }
+        let mut nearest = [stop; 15];
+        for part in &self.parts {
+            let pose = if let Some(mount) = &part.mount {
+                let Some(pose) = super::part_pose(mount, bodies, values) else {
+                    continue;
+                };
+                pose
+            } else {
+                let Ok(i) = bodies.binary_search_by_key(&part.id, |b| b.id) else {
+                    continue;
+                };
+                super::PartPose {
+                    position: bodies[i].position,
+                    rotation: bodies[i].rotation,
+                    scale_z: 1.,
+                }
+            };
+            let mesh = &self.models[part.model];
+            let from = eye - Vec3::from_array(pose.position);
+            let limit = far + mesh.radius * pose.scale_z.max(1.);
+            if from.length_squared() > limit * limit || pose.scale_z <= 0. {
+                continue;
+            }
+            let rotation = Quat::from_array(pose.rotation).conjugate();
+            let inverse = |p: Vec3| {
+                let mut v: Vec3 = rotation * p;
+                v.z /= pose.scale_z;
+                v
+            };
+            let origin = inverse(from);
+            for (i, &direction) in rays.iter().enumerate() {
+                if out.sampled & (1 << i) == 0 {
+                    continue;
+                }
+                let ray = Ray {
+                    eye: origin,
+                    direction: inverse(direction),
+                    start: NEAR,
+                };
+                if let Some(depth) = mesh.hit(&ray, nearest[i]) {
+                    // Equal depths keep the earlier (smaller) owner ID.
+                    if out.hits[i].is_none() || depth < nearest[i] {
+                        nearest[i] = depth;
+                        out.hits[i] = Some(Crossing {
+                            id: part.id,
+                            distance: depth * direction.length(),
+                        });
+                    }
+                }
+            }
+        }
+        out
+    }
+}

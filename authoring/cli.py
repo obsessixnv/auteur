@@ -23,6 +23,7 @@ from .retime import retime
 from .probe import probe
 from .collisions import collisions
 from .raycast import raycast
+from .framing import framing, journey_framing
 from .reaction import react
 from .replay_diff import replay_diff
 from .rehearse import SCHEMA, rehearse
@@ -150,6 +151,12 @@ TOOLS = {
               "Use history with one value name to see its last eight changes per trial. "
               "Large MCP replies default to brief trial verdicts. Use view=full for measurements and digests.",
               ("case","control","start"), ("end","step","duration","through_duration","value","then_value","then_duration","goal","min_score","jobs","history","view")),
+    "framing": ("Check the 16:9 camera against rigid meshes at every recorded tick. Target look "
+                "or body:ID@x,y,z, optionally select mesh IDs LOW:HIGH with only. Skip frames where "
+                "a named value is nonzero with when_zero. Default reach 5000 mm and margin 240 mm. "
+                "Fails on any blocked centre or out-of-frame target by default. Camera step limit is optional.",
+                ("case",), ("target","only","when_zero","reach_mm","margin_mm","start","end","max_blocked",
+                            "max_outside","max_step_mm","baseline")),
     "raycast": ("Measure the first solid along a segment on a verified replay picture. Endpoints are "
                 "camera, look, x,y,z in world metres, body:ID or body:ID@x,y,z for a local offset. "
                 "Ignore a comma-separated list of IDs, including the origin body when needed.",
@@ -182,6 +189,7 @@ TOOLS = {
                 ("baseline","case"), ()),
 }
 NUMBERS = {"before","after","through_duration","min_score","then_value","then_duration","x","y","tolerance_mm","contact","minimum","step","duration","value","depth","limit","at","radius","body","start","end","jobs","max_gap","budget","occurrence"}
+NUMBERS.update(("reach_mm","margin_mm","max_blocked","max_outside","max_step_mm"))
 
 
 def schema(action):
@@ -282,6 +290,8 @@ def operate(path, action, **args):
         return collisions(project,**args)
     if action == "raycast":
         return raycast(project,**args)
+    if action == "framing":
+        return framing(project,**args)
     if action == "probe":
         return probe(project,**args)
     if action == "trace":
@@ -383,6 +393,9 @@ def parser():
             flag = key in optional or key == "case" or required_flag
             sub.add_argument("--"+key.replace("_","-") if flag else key,
                              type=int if key in NUMBERS else str,**({"required":True} if required_flag else {}))
+        if action=="framing":
+            sub.add_argument("--recording",type=Path,help="Complete native campaign recording, up to 216000 ticks")
+            sub.add_argument("--hashes",type=Path,help="Required with --recording for comparison at every tick")
         if action=="rehearse":
             sub.add_argument("--out",type=Path,help="Keep a separate editable project and its base snapshot")
         if action=="layout":
@@ -678,6 +691,12 @@ def execute(args):
     if action in TOOLS:
         _, required, optional = TOOLS[action]
         params = {k:getattr(args,k) for k in required+optional if getattr(args,k) is not None}
+        if action=="framing" and (args.recording is not None or args.hashes is not None):
+            require(args.recording is not None and args.hashes is not None and "case" not in params,
+                    "Use --recording and --hashes together, without --case")
+            result = journey_framing(Project(path),args.recording,args.hashes,**params)
+            print(json.dumps(result,indent=2))
+            return 0 if result["passed"] else 1
         if "case" in required and "case" not in params:
             params["case"] = next(iter(Project(path).cases), "")
         if action=="challenge" and args.keep is not None:

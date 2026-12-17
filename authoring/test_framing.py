@@ -1,0 +1,123 @@
+"""Run the same visual checks through the local command, MCP and a native log."""
+import json
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+import unittest
+
+from .cli import operate
+from .project import ROOT, Project, create, digest, inventory, read, save, write_json
+
+
+WORLD = """20.view 47
+20.position -2 1 0
+20.target 2 1 0
+value.film 0
+1.body static
+1.shape ball .001
+1.position 2 0 0
+2.body static
+2.shape ball .001
+2.position 0 0 0
+2.collision off
+2.model art/gable.gltf
+world.complete
+"""
+
+
+class Framing(unittest.TestCase):
+    def setUp(self):
+        work = tempfile.TemporaryDirectory()
+        self.addCleanup(work.cleanup)
+        self.root = Path(work.name)
+        self.game = self.root/"test road"
+        create(self.game, "empty")
+        self.world = self.game/"scene.world"
+        self.world.write_text(WORLD)
+        art = self.game/"art"
+        art.mkdir(exist_ok=True)
+        for name in ("gable.gltf", "gable.recipe", "inks.png", "normal.png", "matte.png"):
+            shutil.copyfile(ROOT/"scenes/look/stylised/models"/name, art/name)
+        spec = read(self.game/"auteur.json")
+        spec["cases"]["smoke"]["ticks"] = 6
+        write_json(self.game/"auteur.json", spec)
+
+    def test_strict_limit_names_owner_and_mcp_sees_the_saved_scene(self):
+        before = inventory(self.game)
+        cmd = [ROOT/"auteur", "framing", self.game, "--case", "smoke", "--target", "body:1@0,1,0"]
+        check = subprocess.run(cmd, capture_output=True, timeout=40)
+        self.assertEqual(check.returncode, 1, check.stderr)
+        failed = json.loads(check.stdout)
+        self.assertFalse(failed["passed"])
+        self.assertEqual(failed["blocked"], 7)
+        self.assertEqual(failed["first"]["blocked"]["owner"], 2)
+        source = failed["obstacles"][0]["authored"]
+        self.assertEqual(source["fields"]["model"], dict(line=12, value="art/gable.gltf"))
+        self.assertEqual(inventory(self.game), before)
+        save(Project(self.game), "before")
+        self.world.write_text(WORLD.replace("2.position 0 0 0", "2.position 20 0 0"))
+        current = operate(self.game, "framing", case="smoke", target="body:1@0,1,0", only="2:2")
+        self.assertTrue(current["passed"])
+        self.assertEqual(current["blocked"], 0)
+        args = dict(case="smoke", start=1, end=4, max_blocked=4, baseline="before", when_zero="film")
+        call = dict(id=1, jsonrpc="2.0", method="tools/call", params=dict(name="framing", arguments=args))
+        raw = subprocess.run([ROOT/"auteur", "mcp", self.game], text=True, timeout=45,
+                             input=json.dumps(call)+"\n", check=True, capture_output=True)
+        result = json.loads(raw.stdout)["result"]
+        self.assertFalse(result.get("isError"), result)
+        report = json.loads(result["content"][0]["text"])
+        self.assertEqual(report["stamp"], failed["stamp"])
+        self.assertEqual((report["matched"], report["blocked"], report["passed"]), (4, 4, True))
+
+    def test_coverage_outside_frame_and_changed_reference(self):
+        data = read(self.game/"auteur.json")
+        data["cases"]["smoke"]["stage"] = "scene"
+        write_json(self.game/"auteur.json", data)
+        (self.game/"scene.levels").write_bytes((self.game/"game.levels").read_bytes())
+        q = dict(case="smoke", start=1, end=3)
+        missing = operate(self.game, "framing", **q, only="90:99")
+        self.assertFalse(missing["passed"] or missing["coverage"])
+        lost = operate(self.game, "framing", **q, target="body:1@0,100,0")
+        self.assertEqual((lost["outside"], lost["passed"]), (3, False))
+        found = operate(self.game, "framing", **q, reach_mm=1000, max_step_mm=0)
+        self.assertTrue(found["passed"])
+        folder = self.game/".auteur"/"observations"
+        table, meta = folder/"smoke.tsv", folder/"smoke.json"
+        lines = table.read_text().splitlines()
+        field = lines[0].split("\t").index("hash")
+        row = lines[3].split("\t")
+        row[field] = "0123456789abcdef"
+        lines[3] = "\t".join(row)
+        table.write_text("\n".join(lines)+"\n")
+        write_json(meta, dict(read(meta), sha256=digest(table)))
+        with self.assertRaisesRegex(ValueError, "diverged at tick 2"):
+            operate(self.game, "framing", **q)
+        row = lines[2].split("\t")
+        # A camera edit alone leaves the state hash intact.
+        original = lines[2]
+        row[lines[0].split("\t").index("view")] = "20 -2 1 0 2 1 0 83"
+        table.write_text(table.read_text().replace(original, "\t".join(row)))
+        write_json(meta, dict(read(meta), sha256=digest(table)))
+        with self.assertRaisesRegex(ValueError, "camera diverged at tick 1"):
+            operate(self.game, "framing", **q)
+
+    def test_long_form_recording_requires_all_hashes_including_skipped_ticks(self):
+        code = 'rule("titles",w=>w.set("film", w.tick<3 ? 1 : 0));\n'
+        (self.game/"rules"/"main.ts").write_text(code)
+        game = Project(self.game)
+        recording = self.root/"take.log"
+        recording.write_text("# played with Auteur: 6 ticks\n")
+        hashes = self.root/"states"
+        game.run("run", ["--ticks", "6", "--hashes", hashes], capture_output=True, timeout=35)
+        cmd = [ROOT/"auteur", "framing", self.game, "--recording", recording, "--hashes", hashes,
+               "--when-zero", "film", "--max-blocked", "4"]
+        report = subprocess.run(cmd, check=True, capture_output=True, timeout=35)
+        d = json.loads(report.stdout)
+        self.assertEqual((d["matched"], d["frames"], d["skipped"], d["blocked"]), (7, 4, 3, 4))
+        lines = hashes.read_text().splitlines()
+        lines[1] = "1 0000000000000000"
+        hashes.write_text("\n".join(lines)+"\n")
+        bad = subprocess.run(cmd, capture_output=True, timeout=35)
+        self.assertNotEqual(bad.returncode, 0)
+        self.assertIn(b"diverged at tick 1", bad.stderr)

@@ -1691,6 +1691,21 @@ recording can include 216,001 states counting tick zero. The [verification
 limits](decisions/0167-whole-recordings.md) leave project cases and their
 physics checks unchanged.
 
+### Checking camera framing
+
+Use `framing` when a prop hides the player or a tight turn pushes them off screen. A lamp post can have visible detail outside its collision shape. This check traces the selected drawing meshes at each tick of a recording.
+
+In a generated [Vesper Keep](../games/vesper/README.md) project, check a point 22 cm above the coat origin. Include scenery with mesh IDs 1000 through 5999 and skip the authored cutscenes.
+
+```sh
+./game framing --case overtaken --target body:100@0,.22,0 --only 1000:5999 \
+  --when-zero film --reach-mm 6000 --margin-mm 240 --max-step-mm 1000
+```
+
+By default the target is `look`, the centre of the view. A single obstructed centre or off-screen target fails the check. Set `--max-blocked` and `--max-outside` to allow a specific number of frames. The optional step budget measures the distance between adjacent eye positions in the same shot. The report includes the first obstruction, its level and tick, the most frequent obstacles and the largest step. Inspect the picture at that tick. Transparent holes in a texture, reduced meshes, characters with skins and overlays can all change what the player sees.
+
+For cases, the CLI and the `framing` MCP tool compare the camera and state against a verified trace. Use `--start`, `--end` or `--baseline` to narrow the investigation. In MCP use underscore names such as `max_step_mm`. For a long playthrough use `--recording play.log --hashes play.hashes` in place of `--case` on the CLI. This measures the current camera over the entire journey and checks the recorded simulation states. See [measurements and limitations](decisions/0177-framing.md).
+
 ## 5. Judges and the director's file
 
 `judge N` measures every intent and every joint for N ticks and compares the worst number with a tolerance:

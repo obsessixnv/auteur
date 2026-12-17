@@ -1,0 +1,164 @@
+//! A visible wall can have no collision at all. The camera test must
+//! still report that wall, match every sampled hash, and follow exits.
+use std::{fs, path::PathBuf, process::Command};
+
+struct Fixture(PathBuf);
+impl Drop for Fixture {
+    fn drop(&mut self) {
+        fs::remove_dir_all(&self.0).unwrap();
+    }
+}
+impl Fixture {
+    fn new(name: &str) -> Self {
+        let path = PathBuf::from(env!("CARGO_TARGET_TMPDIR"))
+            .join(format!("framing-{name}-{}", std::process::id()));
+        fs::create_dir(&path).unwrap();
+        let f = Self(path);
+        let art = f.0.join("art");
+        fs::create_dir(&art).unwrap();
+        for file in [
+            "gable.gltf",
+            "gable.recipe",
+            "inks.png",
+            "normal.png",
+            "matte.png",
+        ] {
+            fs::copy(
+                format!("../../scenes/look/stylised/models/{file}"),
+                art.join(file),
+            )
+            .unwrap();
+        }
+        let scene = "20.view 47\n20.position -2 1 0\n20.target 2 1 0\nvalue.film 0\nvalue.leave 0\n1.body static\n1.shape ball .001\n1.position 2 0 0\n";
+        fs::write(f.0.join("start.world"),format!("{scene}2.body static\n2.position 0 0 0\n2.shape ball .001\n2.collision off\n2.model art/gable.gltf\nworld.complete\n")).unwrap();
+        fs::write(f.0.join("end.world"), format!("{scene}world.complete\n")).unwrap();
+        f
+    }
+    fn execute(&self, command: &str, args: &[&str], ok: bool) {
+        let out = Command::new(env!("CARGO_BIN_EXE_eng"))
+            .current_dir(&self.0)
+            .args([command, "start.world"])
+            .args(args)
+            .output()
+            .unwrap();
+        assert_eq!(
+            out.status.success(),
+            ok,
+            "{args:?} {}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+    }
+    fn check(&self, common: &[&str]) -> Vec<Vec<String>> {
+        fn join<'a>(common: &[&'a str], opts: &[&'a str]) -> Vec<&'a str> {
+            [common, opts].concat()
+        }
+        self.execute("run", &join(common, &["--hashes", "ref"]), true);
+        self.execute(
+            "framing",
+            &join(
+                common,
+                &[
+                    "--target",
+                    "body:1@0,1,0",
+                    "--stride",
+                    "3",
+                    "--when-zero",
+                    "film",
+                    "--out",
+                    "beam",
+                ],
+            ),
+            true,
+        );
+        let expected = fs::read_to_string(self.0.join("ref")).unwrap();
+        let rows = fs::read_to_string(self.0.join("beam")).unwrap();
+        let mut result = vec![];
+        for line in rows.lines().skip(1) {
+            let row = line.split('\t').map(String::from).collect::<Vec<_>>();
+            assert_eq!(row.len(), 17);
+            assert!(
+                expected
+                    .lines()
+                    .any(|e| e == format!("{} {}", row[0], row[1]))
+            );
+            result.push(row);
+        }
+        result
+    }
+}
+
+#[test]
+fn rigid_mesh_follows_replay_and_refuses_a_bad_probe() {
+    let f = Fixture::new("basic");
+    let rows = f.check(&["--ticks", "7"]);
+    assert_eq!(
+        rows.iter().map(|r| r[0].as_str()).collect::<Vec<_>>(),
+        ["0", "3", "6", "7"]
+    );
+    for row in rows {
+        assert_eq!(&row[4..12], ["20", "-2", "1", "0", "2", "1", "0", "47"]);
+        assert_eq!(&row[12..16], ["1", "sample", "0.5", "0.5"]);
+        let centre = row[16]
+            .split(',')
+            .nth(7)
+            .unwrap()
+            .strip_prefix("2:")
+            .unwrap();
+        assert!((centre.parse::<f32>().unwrap() - 1.737).abs() < 0.0001);
+    }
+    let old = fs::read(f.0.join("beam")).unwrap();
+    f.execute("framing", &["--ticks", "0", "--out", "beam"], false);
+    assert_eq!(fs::read(f.0.join("beam")).unwrap(), old);
+    for (i, pair) in [
+        ["--target", "body:1@1,2"],
+        ["--target", "body:4"],
+        ["--reach", "inf"],
+        ["--only", "9:2"],
+        ["--when-zero", "missing"],
+        ["--margin", "NaN"],
+        ["--from", "216001"],
+        ["--stride", "0"],
+    ]
+    .iter()
+    .enumerate()
+    {
+        f.execute(
+            "framing",
+            &[
+                "--ticks",
+                "0",
+                "--out",
+                &format!("error{i}"),
+                pair[0],
+                pair[1],
+            ],
+            false,
+        );
+    }
+}
+
+#[test]
+fn level_exit_replaces_the_geometry_at_the_first_new_picture() {
+    let f = Fixture::new("campaign");
+    fs::write(f.0.join("game.levels"),"levels 1\nlevel lane start.world\nlevel room end.world\nexit lane leave room\nlevels.complete\n").unwrap();
+    fs::create_dir(f.0.join("rules")).unwrap();
+    fs::write(
+        f.0.join("rules/walk.ts"),
+        r#"rule("walk", w=>{ if (w.tick===4) w.set("leave",1); });"#,
+    )
+    .unwrap();
+    let rows = f.check(&[
+        "--ticks",
+        "7",
+        "--levels",
+        "game.levels",
+        "--rules",
+        "rules",
+    ]);
+    assert_eq!(rows.len(), 4);
+    assert_eq!(rows[1][2], "lane");
+    assert_eq!(rows[1][12], "1");
+    assert_eq!(rows[2][2], "room");
+    assert_eq!(rows[2][12], "0");
+    assert_eq!(rows[2][16].split(',').filter(|s| *s == ".").count(), 15);
+}

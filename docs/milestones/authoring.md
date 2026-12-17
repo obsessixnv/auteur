@@ -4,6 +4,8 @@ Follow the [engine plan](../plan.md). This log records evidence and unfinished w
 
 ## Handover · 17 December
 
+- The [framing check](../decisions/0177-framing.md) matched the camera and state for 601 ticks of `overtaken`. It cast 8,475 rays across 565 gameplay views. The two campaign runs compared 126,252 state hashes and cast 1,727,565 rays. The recording path checks current views against the current meshes. Use a project trace to compare a lens with an earlier one.
+
 - On the return route, a street light, stonework and other foreground objects crossed the traveller's chest in 461 gameplay frames. Shortening the boom alone left 605 frames out of view. Lowering the lens on retraction recovered those frames. The keep route then exposed a 5.75 m step during death. Applying the rise before the travel limit removed the accumulated offset. The two final replays kept a clear centre and a visible target in 55,138 and 60,033 gameplay frames respectively. The largest adjacent camera steps were 0.661 m and 0.680 m rounded up. Both full logs matched every reference state, including the cutscenes. These measurements cover the two recorded paths and the selected scenery.
 
 - [Luminous strokes](../decisions/0175-additive.md) retained the changing background in PBR and balanced. The red level rose from 0 to 112 while blue moved from 144 to 145. A solid surface in front still hid the stroke. Seeking away from a half-gain view and back reproduced it exactly. All six levels with the new trails reproduced both recorded victories, 15,687 points for return and 15,565 for keep.

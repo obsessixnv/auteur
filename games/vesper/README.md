@@ -28,6 +28,19 @@ Run these in the new project. The first check requires the right target and one 
 ./game demo --case overtaken
 ```
 
+## Check the camera
+
+The traveller could disappear behind a lamp post even when the camera had a clear path through the physics shapes. Retracting the camera at the corner sometimes pushed the traveller below the picture. [Check both problems](../../docs/decisions/0177-framing.md) during the turn with the same keys.
+
+```sh
+./game framing --case overtaken --target body:100@0,.22,0 --only 1000:5999 \
+  --when-zero film --reach-mm 6000 --margin-mm 240 --max-step-mm 1000
+```
+
+The target is the chest. The ID range selects scenery. Require a clear centre, a visible target and at most one metre of camera travel between consecutive gameplay frames. For a longer run substitute `--recording play.log --hashes play.hashes` for `--case overtaken`.
+
+## Edit the source
+
 Edit `rules/main.ts` in your project to experiment. To keep a change in future builds, edit the corresponding source here and generate a new project.
 
 | Files | What to change |

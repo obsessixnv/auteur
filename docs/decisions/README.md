@@ -181,3 +181,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0174](0174-prewarm.md) | Prepare texture levels for later chapters while the play window opens. |
 | [0175](0175-additive.md) | Draw luminous strokes over the scene with a replayable brightness envelope. |
 | [0176](0176-sampling.md) | Preserve surface detail at grazing angles in PBR mode. |
+| [0177](0177-framing.md) | Check whether a moving target stays in frame and which visible meshes obstruct it. |

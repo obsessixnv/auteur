@@ -27,6 +27,8 @@ Codex or Claude Code can write a game. The harder question comes after a change.
 
 An early Breakwater build awarded a win even though the ball reached 302 m/s. A test that checked only the score would have passed. On that replay, [a motion check](docs/decisions/0143-motion-limits.md) flagged joint 51 at tick 673. With [axial links](docs/decisions/0142-axial-links.md), the worst joint error fell from 77 m to 6.2 cm on the same inputs. The [stress test](games/breakwater/README.md#replay-an-irregular-drive) varies braking, depth and reversals, including [64 drives through the shift deadline](games/breakwater/README.md#carry-a-drive-through-the-deadline).
 
+In [Vesper Keep](games/vesper/README.md#check-the-camera), a lamp post blocked the view of the player despite a clear physics path. An agent can trace the camera against visible scenery across an entire playthrough, find the first obstruction and check the same turn after moving the camera.
+
 Auteur gives the agent three ways to investigate a change.
 
 - **Find the moment.** Press **F8** during play to [leave a note](docs/game-author.md#leaving-a-note-in-play) with a picture, simulation snapshot and input history. The agent can follow a sound, contact or value change back to the relevant rule.
