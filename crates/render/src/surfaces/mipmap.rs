@@ -2,15 +2,69 @@
 //! and one pending row per level avoid a full-size floating-point texture.
 use bevy::{
     math::DVec3,
-    prelude::{Image, Srgba},
+    prelude::{AssetId, Assets, Handle, Image, Srgba},
 };
-use std::sync::LazyLock;
+use std::{
+    sync::{LazyLock, Mutex},
+    thread,
+};
 
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub(super) enum Map {
     Colour,
     Normal,
     Finish,
+}
+
+// Reserve IDs in spawn order. Workers only touch their own CPU pixels,
+// and every image is committed in order before the stage can be drawn.
+#[derive(Default)]
+pub(super) struct Pending(Vec<(AssetId<Image>, Map, Image)>);
+
+impl Pending {
+    pub(super) fn reserve(
+        &mut self,
+        images: &Assets<Image>,
+        kind: Map,
+        image: Image,
+    ) -> Handle<Image> {
+        let handle = images.reserve_handle();
+        self.0.push((handle.id(), kind, image));
+        handle
+    }
+
+    pub(super) fn finish(mut self, images: &mut Assets<Image>) {
+        if self.0.len() > 1 {
+            let workers =
+                thread::available_parallelism().map_or(1, |n| n.get().min(4).min(self.0.len()));
+            let mut queue: Vec<_> = self.0.iter_mut().collect();
+            queue.sort_unstable_by_key(|(_, _, image)| image.data.as_ref().unwrap().len());
+            // Start the biggest images first. Always work on the calling
+            // thread too, including when the OS cannot create another.
+            let queue = Mutex::new(queue);
+            let work = || loop {
+                let Some((_, kind, image)) = queue.lock().unwrap().pop() else {
+                    break;
+                };
+                kind.add_mips(image);
+            };
+            thread::scope(|scope| {
+                for _ in 1..workers {
+                    if thread::Builder::new().spawn_scoped(scope, work).is_err() {
+                        break;
+                    }
+                }
+                work();
+            });
+        } else if let Some((_, kind, image)) = self.0.first_mut() {
+            kind.add_mips(image);
+        }
+        for (id, _, image) in self.0 {
+            images
+                .insert(id, image)
+                .expect("a reserved image ID is live");
+        }
+    }
 }
 
 impl Map {

@@ -1,16 +1,20 @@
 //! Build identical meshes, images and paint just once per batch of new bodies.
-//! The stage retains no pointers to removed assets across frames.
+//! Only weak references to live sources and images can cross a batch boundary.
 mod mipmap;
 
 use super::{Drawn, Model, Shape, model_mesh, style};
 use bevy::{
-    asset::RenderAssetUsages,
+    asset::{RenderAssetUsages, StrongHandle},
     image::{ImageAddressMode, ImageSampler, ImageSamplerDescriptor},
     prelude::*,
     render::render_resource::{Extent3d, TextureDimension, TextureFormat},
 };
 use mipmap::Map;
-use std::collections::BTreeMap;
+use std::{
+    cmp::Ordering,
+    collections::BTreeMap,
+    sync::{Arc, Weak},
+};
 use store::model::{Surface, Texture};
 
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -37,14 +41,94 @@ struct Maps {
     roughness: Handle<Image>,
 }
 
-// Keep only this batch alive. The same source bytes can require distinct
-// colour spaces, mip filters or dimensions. Dyed skins have a separate cache.
-type Uploads = BTreeMap<(Map, bool, u32, u32, std::sync::Arc<[u8]>), Handle<Image>>;
+// A shared allocation is an exact match and can be several megabytes.
+// Independent allocations still compare by their full pixel contents.
+#[derive(PartialEq, Eq)]
+struct Pixels(Arc<[u8]>);
+
+impl Ord for Pixels {
+    fn cmp(&self, other: &Self) -> Ordering {
+        if Arc::ptr_eq(&self.0, &other.0) {
+            Ordering::Equal
+        } else {
+            self.0.cmp(&other.0)
+        }
+    }
+}
+
+impl PartialOrd for Pixels {
+    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
+        Some(self.cmp(other))
+    }
+}
+
+// The same source bytes can require distinct colour spaces, mip filters
+// or dimensions. Dyed skins have a separate cache.
+#[derive(Default)]
+struct Uploads {
+    images: BTreeMap<(Map, bool, u32, u32, Pixels), Handle<Image>>,
+    pending: Option<mipmap::Pending>,
+}
+
+struct Source {
+    kind: Map,
+    mips: bool,
+    width: u32,
+    height: u32,
+    pixels: Weak<[u8]>,
+    image: Weak<StrongHandle>,
+}
+
+/// A cut often replaces the meshes but keeps the same material library.
+/// Keep neither the authored pixels nor their GPU resources alive here.
+#[derive(Default)]
+pub(super) struct LiveImages {
+    sources: Vec<Source>,
+    masked: Vec<((AssetId<Image>, AssetId<Image>), Weak<StrongHandle>)>,
+}
+
+impl LiveImages {
+    pub(super) fn batch(&mut self) -> Batch {
+        // Drop dead weak references even in an empty scene. An unsized
+        // Arc's allocation can otherwise outlive the last source owner.
+        self.sources
+            .retain(|s| s.pixels.strong_count() > 0 && s.image.strong_count() > 0);
+        self.masked.retain(|(_, image)| image.strong_count() > 0);
+        Batch {
+            previous: Some(std::mem::take(self)),
+            uploads: Uploads {
+                pending: Some(mipmap::Pending::default()),
+                ..default()
+            },
+            ..Batch::default()
+        }
+    }
+
+    fn seed(self, uploads: &mut Uploads, emissive: &mut EmissiveMaps) {
+        for source in self.sources {
+            if let (Some(pixels), Some(image)) = (source.pixels.upgrade(), source.image.upgrade()) {
+                let key = (
+                    source.kind,
+                    source.mips,
+                    source.width,
+                    source.height,
+                    Pixels(pixels),
+                );
+                uploads.images.insert(key, Handle::Strong(image));
+            }
+        }
+        for (pair, image) in self.masked {
+            if let Some(image) = image.upgrade() {
+                emissive.insert(pair, Handle::Strong(image));
+            }
+        }
+    }
+}
 
 impl Maps {
     #[cfg(test)]
     fn new(world: &mut World, surface: &Surface) -> Self {
-        Self::load(world, surface, None, None, &mut Uploads::new())
+        Self::load(world, surface, None, None, &mut Uploads::default())
     }
 
     fn load(
@@ -58,9 +142,9 @@ impl Maps {
         let mut images = world.resource_mut::<Assets<Image>>();
         let mut upload = |map: &Texture, kind: Map, override_pixels: Option<Vec<u8>>| {
             let mips = physical && !map.base_level_only;
-            let key = (kind, mips, map.width, map.height, map.rgba.clone());
+            let key = (kind, mips, map.width, map.height, Pixels(map.rgba.clone()));
             let cache = override_pixels.is_none();
-            if cache && let Some(image) = uploads.get(&key) {
+            if cache && let Some(image) = uploads.images.get(&key) {
                 return image.clone();
             }
             let data = override_pixels.unwrap_or_else(|| map.rgba.to_vec());
@@ -78,18 +162,25 @@ impl Maps {
                 },
                 RenderAssetUsages::RENDER_WORLD,
             );
-            if mips {
-                kind.add_mips(&mut image);
-            }
             // glTF defaults to repeat on both axes, including across UV seams.
             image.sampler = ImageSampler::Descriptor(ImageSamplerDescriptor {
                 address_mode_u: ImageAddressMode::Repeat,
                 address_mode_v: ImageAddressMode::Repeat,
                 ..ImageSamplerDescriptor::linear()
             });
-            let handle = images.add(image);
+            let handle = if mips
+                && map.width * map.height >= 128 * 128
+                && let Some(pending) = &mut uploads.pending
+            {
+                pending.reserve(&images, kind, image)
+            } else {
+                if mips {
+                    kind.add_mips(&mut image);
+                }
+                images.add(image)
+            };
             if cache {
-                uploads.insert(key, handle.clone());
+                uploads.images.insert(key, handle.clone());
             }
             handle
         };
@@ -163,7 +254,7 @@ impl Coats {
                 surface,
                 Some(pixels),
                 self.0.values().next(),
-                &mut Uploads::new(),
+                &mut Uploads::default(),
             );
             self.0.insert(key, maps);
         }
@@ -197,6 +288,7 @@ fn emission_map(
     maps: &Maps,
     masked: bool,
     shared: &mut EmissiveMaps,
+    uploads: &mut Uploads,
 ) -> Handle<Image> {
     if !masked {
         return maps.colour.clone();
@@ -214,14 +306,7 @@ fn emission_map(
             *c = ((u16::from(*c) * u16::from(mask[0]) + 127) / 255) as u8;
         }
     }
-    let image = Maps::load(
-        world,
-        surface,
-        Some(pixels),
-        Some(maps),
-        &mut Uploads::new(),
-    )
-    .colour;
+    let image = Maps::load(world, surface, Some(pixels), Some(maps), uploads).colour;
     shared.insert(key, image.clone());
     image
 }
@@ -253,6 +338,7 @@ pub(super) fn animate(world: &mut World, drawn: &BTreeMap<u64, (Entity, Drawn)>,
 
 #[derive(Default)]
 pub(super) struct Batch {
+    previous: Option<LiveImages>,
     meshes: BTreeMap<Geometry, Handle<Mesh>>,
     maps: BTreeMap<u64, Maps>,
     uploads: Uploads,
@@ -261,6 +347,36 @@ pub(super) struct Batch {
 }
 
 impl Batch {
+    pub(super) fn finish(self, world: &mut World) -> LiveImages {
+        // No new textured body or mount. Ordinary movement never rebuilds
+        // the upload tables or touches a GPU handle.
+        if let Some(previous) = self.previous {
+            return previous;
+        }
+        if let Some(pending) = self.uploads.pending {
+            pending.finish(&mut world.resource_mut::<Assets<Image>>());
+        }
+        let mut live = LiveImages::default();
+        for ((kind, mips, width, height, pixels), image) in self.uploads.images {
+            if let Handle::Strong(handle) = image {
+                live.sources.push(Source {
+                    kind,
+                    mips,
+                    width,
+                    height,
+                    pixels: Arc::downgrade(&pixels.0),
+                    image: Arc::downgrade(&handle),
+                });
+            }
+        }
+        for (pair, image) in self.emissive {
+            if let Handle::Strong(handle) = image {
+                live.masked.push((pair, Arc::downgrade(&handle)));
+            }
+        }
+        live
+    }
+
     pub fn spawn(
         &mut self,
         world: &mut World,
@@ -286,6 +402,11 @@ impl Batch {
             })
             .clone();
         let surface = model.and_then(|m| m.material.as_ref().map(|s| (m.revision, s)));
+        if surface.is_some()
+            && let Some(previous) = self.previous.take()
+        {
+            previous.seed(&mut self.uploads, &mut self.emissive);
+        }
         let [r, g, b] = drawn.colour;
         let f = drawn.appearance.finish;
         let physical = style::pbr(world).is_some();
@@ -327,6 +448,7 @@ impl Batch {
                             maps,
                             f.masked,
                             &mut self.emissive,
+                            &mut self.uploads,
                         ));
                     }
                 }
@@ -431,7 +553,7 @@ mod tests {
     fn upload_keys_use_pixels_role_and_dimensions_across_models() {
         let mut world = World::new();
         world.init_resource::<Assets<Image>>();
-        let mut uploads = Uploads::new();
+        let mut uploads = Uploads::default();
         let mut surface = swatch(1).material.unwrap();
         surface.normal = surface.colour.clone();
         let a = Maps::load(&mut world, &surface, None, None, &mut uploads);
@@ -440,17 +562,17 @@ mod tests {
         surface.tint = [0.2; 3];
         let b = Maps::load(&mut world, &surface, None, None, &mut uploads);
         assert_eq!(a.colour, b.colour);
-        assert_eq!(uploads.len(), 3);
+        assert_eq!(uploads.images.len(), 3);
         surface.colour.width = 1;
         surface.colour.height = 2;
         let c = Maps::load(&mut world, &surface, None, None, &mut uploads);
         assert_ne!(a.colour, c.colour);
         assert_eq!(a.roughness, c.roughness);
-        assert_eq!(uploads.len(), 4);
+        assert_eq!(uploads.images.len(), 4);
     }
 
     #[test]
-    fn masked_emitters_reuse_the_same_pair_of_images_within_one_batch() {
+    fn masked_emitters_reuse_only_identical_live_images_within_one_stage() {
         let mut world = World::new();
         world.insert_resource(style::RenderMode::Pbr(Default::default()));
         world.init_resource::<Assets<Mesh>>();
@@ -504,6 +626,15 @@ mod tests {
         show(&mut world, &mut batch, &other, 7., false);
         assert_eq!(batch.emissive.len(), 1);
 
+        // A later batch in the same stage gets the masked and all three
+        // source maps without keeping any strong reference between batches.
+        let mut live = batch.finish(&mut world);
+        assert_eq!(live.sources.len(), 3);
+        assert_eq!(live.masked.len(), 1);
+        let mut batch = live.batch().finish(&mut world).batch();
+        assert_eq!(show(&mut world, &mut batch, &other, 2., true), first);
+        assert_eq!(world.resource::<Assets<Image>>().len(), 4);
+
         for variant in 0..3 {
             let mut other = model.clone();
             other.revision = 3 + variant;
@@ -524,10 +655,18 @@ mod tests {
             }
         }
         assert_eq!(batch.emissive.len(), 4);
+        // A separate stage must not inherit these asset IDs.
         assert_ne!(
             show(&mut world, &mut Batch::default(), &model, 3., true),
             first
         );
+        let mut live = batch.finish(&mut world);
+        drop(first);
+        world.remove_resource::<Assets<StandardMaterial>>();
+        let mut live = live.batch().finish(&mut world);
+        assert!(live.sources.is_empty());
+        assert!(live.masked.is_empty());
+        assert!(live.batch().finish(&mut world).sources.is_empty());
     }
 
     #[test]
@@ -630,6 +769,8 @@ mod tests {
         assert_eq!(stage.drawn[&2].0, old[&2].0);
         let paints = world.resource::<Assets<StandardMaterial>>();
         let images = world.resource::<Assets<Image>>();
+        // The reused normal and finish textures each have a live owner.
+        assert_eq!(images.len() - initial_images, 61);
         for id in [1, 2] {
             let handle = world
                 .get::<MeshMaterial3d<StandardMaterial>>(stage.drawn[&id].0)

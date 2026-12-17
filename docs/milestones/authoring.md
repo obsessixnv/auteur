@@ -2,6 +2,10 @@
 
 Follow the [engine plan](../plan.md). This log records evidence and unfinished work. The initial local base was `a7e335b` on 14 December 2026.
 
+## Handover · 17 December
+
+- [Campaign loading and live texture reuse](../decisions/0171-ready.md) reduced median time to the first player command from 7.913 s to 2.878 s. On three alternating 1080p trials the combined time to request a picture at each of five transitions fell from 3.151 s to 0.755 s. All state hashes agreed. Three frames differed by one red level at the same pixel in the original build itself. A separate diagnostic variant hit the 250 ms rule guard at Road tick 14 under I/O pressure. Both issues remain open.
+
 ## Handover · 16 December
 
 - [Surface relief](../decisions/0172-relief.md) gave the stones and joints of the bridge a different apparent depth without changing the walkway. The PBR test changed 5,623 pixels on the chosen panel and zero on an adjacent copy sharing its original textures. Both restored the original pixels when the effect was removed.

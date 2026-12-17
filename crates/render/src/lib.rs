@@ -290,6 +290,7 @@ pub(crate) struct Stage {
     mounts: mount::Layer,
     detail: detail::Layer,
     effects: effects::Layer,
+    images: surfaces::LiveImages,
 }
 
 impl Renderer {
@@ -633,6 +634,7 @@ impl Stage {
             mounts: mount::Layer::default(),
             detail: detail::Layer::default(),
             effects: effects::Layer::default(),
+            images: surfaces::LiveImages::default(),
         }
     }
 
@@ -679,7 +681,7 @@ impl Stage {
         );
         let covered = self.skins.draw(world, bodies, &looks);
         let mut seen = Vec::with_capacity(scene.bodies.len());
-        let mut batch = surfaces::Batch::default();
+        let mut batch = self.images.batch();
         for (body, state) in scene.bodies.iter().zip(bodies) {
             assert_eq!(body.id, state.id, "bodies are in stable-ID order");
             if covered.contains(&body.id) {
@@ -751,6 +753,7 @@ impl Stage {
         surfaces::animate(world, &self.drawn, looks.tick.unwrap_or_default());
         self.detail.apply(world, self.camera);
         self.place_mounts(world, scene, bodies, &looks, &mut batch);
+        self.images = batch.finish(world);
         self.controls
             .panels
             .prepare(world, looks.lighting, &scene.values);

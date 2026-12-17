@@ -252,3 +252,44 @@ fn black_white_opposed_normals_and_mixed_polish_have_different_midpoints() {
         );
     }
 }
+
+#[test]
+fn batched_maps_match_the_sequential_upload_byte_for_byte_before_draw() {
+    use super::super::LiveImages;
+    let mut world = World::new();
+    world.insert_resource(RenderMode::Pbr(Default::default()));
+    world.init_resource::<Assets<Image>>();
+    let mut stage = LiveImages::default();
+    let mut batch = stage.batch();
+    let mut pairs = Vec::new();
+    for (width, height) in [(321, 235), (512, 128), (407, 133)] {
+        let surface = sample(width, height, 86903 + width);
+        let reference = Maps::new(&mut world, &surface);
+        // Load directly to isolate the upload table from mesh and paint.
+        if let Some(previous) = batch.previous.take() {
+            previous.seed(&mut batch.uploads, &mut batch.emissive);
+        }
+        let test = Maps::load(&mut world, &surface, None, None, &mut batch.uploads);
+        pairs.extend([
+            (test.colour, reference.colour),
+            (test.normal, reference.normal),
+            (test.roughness, reference.roughness),
+        ]);
+    }
+    assert_eq!(world.resource::<Assets<Image>>().len(), 9);
+    batch.finish(&mut world);
+    let images = world.resource::<Assets<Image>>();
+    assert_eq!(images.len(), 18);
+    for (test, reference) in pairs {
+        assert_ne!(test, reference);
+        let a = images.get(&test).unwrap();
+        let b = images.get(&reference).unwrap();
+        assert_eq!(
+            a.texture_descriptor.mip_level_count,
+            b.texture_descriptor.mip_level_count
+        );
+        assert_eq!(a.texture_descriptor.format, b.texture_descriptor.format);
+        assert_eq!(a.texture_descriptor.size, b.texture_descriptor.size);
+        assert_eq!(a.data, b.data);
+    }
+}

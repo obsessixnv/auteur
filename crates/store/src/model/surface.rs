@@ -6,25 +6,63 @@ use super::{
 };
 use kernel::{Fnv64, Result};
 use rmcp::serde_json::Value;
-use std::{cell::RefCell, collections::BTreeMap, io::Cursor, path::Path};
+use std::{
+    cell::RefCell,
+    collections::BTreeMap,
+    io::Cursor,
+    path::Path,
+    sync::{Arc, Mutex, OnceLock},
+};
 
 const MAX_SIDE: u32 = 4096;
 const MAX_PIXELS: u64 = 4 * 1024 * 1024;
 const MAX_RGBA: usize = 4 * MAX_PIXELS as usize;
 
 // A campaign may use the same few images in hundreds of different meshes.
-// Check paths, lengths, revisions, sampler and normal validity for each use.
-// Share only the decoded pixels of an exact match, scoped to this synchronous
-// import. Bound retained PNG keys independently of the world's own assets.
+// Check paths, lengths, revisions and sampler for each use. Share decoded
+// pixels and their normal validation only for an exact match. Bound retained
+// PNG keys independently of the world's own assets.
 #[derive(Default)]
 struct Images {
-    sources: BTreeMap<Vec<u8>, Texture>,
-    transparent: BTreeMap<Vec<u8>, Texture>,
+    sources: BTreeMap<Vec<u8>, Decoded>,
+    transparent: BTreeMap<Vec<u8>, Decoded>,
     bytes: usize,
 }
 
+#[derive(Clone)]
+struct Decoded {
+    texture: Texture,
+    // Loading a colour or finish map says nothing about normal validity.
+    // The first normal use must still check every pixel.
+    valid_normal: Arc<OnceLock<bool>>,
+}
+
+// Only workers in this import share the bounded decode table. A worker
+// holds its lock for one lookup or decode, never for mesh processing.
+#[derive(Clone, Default)]
+pub(crate) struct Decodes(Arc<Mutex<Images>>);
+
 thread_local! {
-    static IMAGES: RefCell<Option<Images>> = const { RefCell::new(None) };
+    static IMAGES: RefCell<Option<Decodes>> = const { RefCell::new(None) };
+}
+
+impl Decodes {
+    pub(crate) fn current() -> Option<Self> {
+        IMAGES.with_borrow(Clone::clone)
+    }
+
+    pub(crate) fn enter<T>(&self, load: impl FnOnce() -> T) -> T {
+        struct Scope;
+        impl Drop for Scope {
+            fn drop(&mut self) {
+                IMAGES.take();
+            }
+        }
+        debug_assert!(IMAGES.with_borrow(Option::is_none));
+        IMAGES.set(Some(self.clone()));
+        let _scope = Scope;
+        load()
+    }
 }
 
 /// Share exact PNG decodes across worlds loaded in the same import.
@@ -32,44 +70,42 @@ pub fn sharing_textures<T>(load: impl FnOnce() -> T) -> T {
     if IMAGES.with_borrow(Option::is_some) {
         return load();
     }
-    struct Scope;
-    impl Drop for Scope {
-        fn drop(&mut self) {
-            IMAGES.take();
-        }
-    }
-    IMAGES.set(Some(Images::default()));
-    let _scope = Scope;
-    load()
+    Decodes::default().enter(load)
 }
 
 pub(crate) fn image(source: &[u8], base_level_only: bool) -> Result<Texture> {
-    load_image(source, base_level_only, false)
+    load_image(source, base_level_only, false).map(|d| d.texture)
 }
 
 /// Keep authored alpha for screen artwork. Opaque material maps ignore it.
 pub(crate) fn sprite_sheet(source: &[u8]) -> Result<Texture> {
-    load_image(source, true, true)
+    load_image(source, true, true).map(|d| d.texture)
 }
 
-fn load_image(source: &[u8], base_level_only: bool, keep_alpha: bool) -> Result<Texture> {
-    IMAGES.with_borrow_mut(|current| {
+fn load_image(source: &[u8], base_level_only: bool, keep_alpha: bool) -> Result<Decoded> {
+    let read = || -> Result<Decoded> {
+        Ok(Decoded {
+            texture: decode(source, base_level_only, keep_alpha)?,
+            valid_normal: Arc::default(),
+        })
+    };
+    IMAGES.with_borrow(|current| {
         let Some(images) = current else {
-            return decode(source, base_level_only, keep_alpha);
+            return read();
         };
+        let images = &mut *images.0.lock().unwrap();
         let count = images.sources.len() + images.transparent.len();
         let cache = if keep_alpha {
             &mut images.transparent
         } else {
             &mut images.sources
         };
-        if let Some(texture) = cache.get(source) {
-            return Ok(Texture {
-                base_level_only,
-                ..texture.clone()
-            });
+        if let Some(cached) = cache.get(source) {
+            let mut decoded = cached.clone();
+            decoded.texture.base_level_only = base_level_only;
+            return Ok(decoded);
         }
-        let texture = decode(source, base_level_only, keep_alpha)?;
+        let texture = read()?;
         if images.bytes + source.len() <= 64 * 1024 * 1024 && count < 4096 {
             images.bytes += source.len();
             cache.insert(source.to_vec(), texture.clone());
@@ -205,7 +241,7 @@ impl Sources<'_> {
         }
     }
 
-    fn map(&mut self, reference: &Value, name: &str) -> Result<Texture> {
+    fn map(&mut self, reference: &Value, name: &str) -> Result<Decoded> {
         let get = || -> Result<(Vec<u8>, bool)> {
             if reference.is_null() {
                 return Err("missing texture".into());
@@ -252,8 +288,8 @@ impl Sources<'_> {
             Ok((self.bytes(image)?, base_level_only))
         };
         let (bytes, base_level_only) = get().map_err(|e| format!("{name} map: {e}"))?;
-        let image =
-            image(&bytes, base_level_only).map_err(|e| format!("{name} map: invalid PNG: {e}"))?;
+        let image = load_image(&bytes, base_level_only, false)
+            .map_err(|e| format!("{name} map: invalid PNG: {e}"))?;
         self.revision.write_u64(bytes.len() as u64);
         self.revision.write(&bytes);
         Ok(image)
@@ -315,23 +351,27 @@ impl Sources<'_> {
         } else {
             [1.; 3]
         };
-        let colour = self.map(&pbr["baseColorTexture"], "colour")?;
+        let colour = self.map(&pbr["baseColorTexture"], "colour")?.texture;
         let normal = self.map(&mat["normalTexture"], "normal")?;
-        let roughness = self.map(&pbr["metallicRoughnessTexture"], "roughness")?;
-        for p in normal.rgba.as_chunks::<4>().0 {
-            let squared = p[..3]
-                .iter()
-                .map(|&x| {
-                    let v = f32::from(x) / 127.5 - 1.;
-                    v * v
-                })
-                .sum::<f32>();
-            if !(0.5..=1.5).contains(&squared) || p[2] < 128 {
-                return Err(
-                    "normal map has a zero, inverted or invalid tangent-space normal".into(),
-                );
-            }
+        let roughness = self
+            .map(&pbr["metallicRoughnessTexture"], "roughness")?
+            .texture;
+        let valid = normal.valid_normal.get_or_init(|| {
+            normal.texture.rgba.as_chunks::<4>().0.iter().all(|p| {
+                let squared = p[..3]
+                    .iter()
+                    .map(|&x| {
+                        let v = f32::from(x) / 127.5 - 1.;
+                        v * v
+                    })
+                    .sum::<f32>();
+                (0.5..=1.5).contains(&squared) && p[2] >= 128
+            })
+        });
+        if !valid {
+            return Err("normal map has a zero, inverted or invalid tangent-space normal".into());
         }
+        let normal = normal.texture;
         Ok(Some(Surface {
             colour,
             normal,

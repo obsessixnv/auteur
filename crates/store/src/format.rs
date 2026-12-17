@@ -602,20 +602,31 @@ fn read(
     let mut skins = Vec::new();
     let mut models = crate::model::Models::new();
     let mut loaded = BTreeMap::<(String, bool), std::sync::Arc<crate::model::Model>>::new();
+    let read = |file: &str, fit: bool| -> Result<std::sync::Arc<crate::model::Model>> {
+        let mut model = crate::model::load(dir, file)?;
+        if fit {
+            model.fit_box()?;
+        }
+        Ok(model.into())
+    };
+    let mut prepared = campaign.as_ref().map_or_else(Default::default, |batch| {
+        let references = owners.values().filter_map(|fields| {
+            let &(file, _) = fields.get("model")?;
+            if fields.contains_key("mount") {
+                return Some((file, false));
+            }
+            fields.get("body")?;
+            Some((file, fields.get("shape")?.0 == "fit"))
+        });
+        batch.prepare(dir, references, read)
+    });
     let mut model_for =
         |id: u64, file: &str, n: usize, fit: bool| -> Result<std::sync::Arc<crate::model::Model>> {
             let key = (file.to_string(), fit);
             if let std::collections::btree_map::Entry::Vacant(slot) = loaded.entry(key.clone()) {
-                let read = || {
-                    let mut model = crate::model::load(dir, file)?;
-                    if fit {
-                        model.fit_box()?;
-                    }
-                    Ok(model.into())
-                };
                 let model = match campaign.as_deref_mut() {
-                    Some(batch) => batch.model(dir, file, fit, read),
-                    None => read(),
+                    Some(batch) => batch.model(&mut prepared, dir, file, fit, || read(file, fit)),
+                    None => read(file, fit),
                 };
                 slot.insert(model.map_err(|e| format!("line {n}: {id}.model {file}: {e}"))?);
             }

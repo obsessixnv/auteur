@@ -8,7 +8,8 @@ use std::{
     fs,
     io::ErrorKind,
     path::{Component, Path, PathBuf},
-    sync::Arc,
+    sync::{Arc, Mutex},
+    thread,
 };
 
 // Loading a world is synchronous. Scope the collector to that one load,
@@ -50,14 +51,87 @@ pub fn campaign<T>(read: impl FnOnce(&mut Campaign) -> T) -> T {
     })
 }
 
+// This world's speculative work is committed only at the corresponding
+// authored reference. Errors still surface in stable owner order.
+#[derive(Default)]
+pub(crate) struct Prepared(BTreeMap<(String, bool), Result<Imported>>);
+
 impl Campaign {
     /// Each world still has its own complete inventory, including shared files.
     pub fn load_with_files(&mut self, path: &Path) -> Result<(crate::World, Vec<PathBuf>)> {
         load(path, Some(self))
     }
 
+    pub(crate) fn prepare<'a>(
+        &self,
+        dir: &Path,
+        references: impl Iterator<Item = (&'a str, bool)>,
+        read: impl Fn(&str, bool) -> Result<Arc<crate::model::Model>> + Sync,
+    ) -> Prepared {
+        let mut seen = BTreeSet::new();
+        let mut jobs: Vec<_> = references
+            .filter(|&(file, fit)| {
+                seen.insert((file, fit))
+                    && !self
+                        .models
+                        .contains_key(&(dir.to_owned(), file.to_owned(), fit))
+            })
+            .collect();
+        if jobs.len() < 8 {
+            return Prepared::default();
+        }
+        let workers = thread::available_parallelism().map_or(1, |n| n.get().min(4));
+        let Some(decodes) = crate::model::Decodes::current().filter(|_| workers > 1) else {
+            return Prepared::default();
+        };
+
+        // Take jobs in owner order. Once a mesh fails, earlier jobs are
+        // either complete or running. The parser will report the first error.
+        jobs.reverse();
+        let jobs = Mutex::new(jobs);
+        let done = Mutex::new(Prepared::default());
+        let work = || {
+            decodes.enter(|| {
+                loop {
+                    let Some((file, fit)) = jobs.lock().unwrap().pop() else {
+                        break;
+                    };
+                    // Asset reads use the normal package gate on this thread.
+                    // Keep its inventory separate from every other mesh.
+                    IMPORT.set(Some(Inventory {
+                        root: dir.to_owned(),
+                        names: BTreeSet::new(),
+                        model_files: None,
+                    }));
+                    let _scope = Scope;
+                    let result = read(file, fit).map(|model| Imported {
+                        model,
+                        files: IMPORT.take().unwrap().names.into_iter().collect(),
+                    });
+                    if result.is_err() {
+                        jobs.lock().unwrap().clear();
+                    }
+                    done.lock()
+                        .unwrap()
+                        .0
+                        .insert((file.to_owned(), fit), result);
+                }
+            });
+        };
+        thread::scope(|scope| {
+            for _ in 0..workers {
+                if thread::Builder::new().spawn_scoped(scope, work).is_err() {
+                    // Any unclaimed work falls back to the synchronous reader.
+                    break;
+                }
+            }
+        });
+        done.into_inner().unwrap()
+    }
+
     pub(crate) fn model(
         &mut self,
+        prepared: &mut Prepared,
         dir: &Path,
         file: &str,
         fit: bool,
@@ -66,6 +140,9 @@ impl Campaign {
         // Keep the author's exact spelling. Two sibling folders can each
         // have a flag.gltf, and a fitted collider moves its mesh origin.
         let key = (dir.to_path_buf(), file.to_owned(), fit);
+        if let Some(result) = prepared.0.remove(&(file.to_owned(), fit)) {
+            self.models.insert(key.clone(), result?);
+        }
         if let Some(imported) = self.models.get(&key) {
             for name in &imported.files {
                 asset(dir, name)?;

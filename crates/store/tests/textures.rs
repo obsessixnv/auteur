@@ -890,3 +890,64 @@ fn shared_models_replay_every_dependency_in_the_next_package_inventory() {
         assert!(err.contains("flag.png"), "{err}");
     });
 }
+
+#[test]
+fn campaign_workers_keep_exact_maps_inventory_and_authored_error_order() {
+    let flag = Flag::new("workers");
+    let art = flag.dir.join("art");
+    let mut text = String::new();
+    for i in 1..=16 {
+        let fit = if i % 2 == 0 { "fit" } else { "ball 1" };
+        text.push_str(&format!(
+            "{i}.body static\n{i}.shape {fit}\n{i}.model art/m{i}.gltf\n"
+        ));
+        fs::write(art.join(format!("m{i}.recipe")), RECIPE).unwrap();
+        let mut gltf = flag.data.clone();
+        if i % 3 == 0 {
+            gltf["samplers"][0]["minFilter"] = json!(9729);
+        }
+        fs::write(art.join(format!("m{i}.gltf")), gltf.to_string()).unwrap();
+    }
+    text.push_str("world.complete\n");
+    fs::write(flag.file(), &text).unwrap();
+    let later = flag.dir.join("later.world");
+    fs::write(&later, &text).unwrap();
+    let expected = store::package::load_with_files(&flag.file()).unwrap();
+    let next = store::package::load_with_files(&later).unwrap();
+    store::package::campaign(|batch| {
+        let first = batch.load_with_files(&flag.file()).unwrap();
+        let second = batch.load_with_files(&later).unwrap();
+        assert_eq!(first, expected);
+        assert_eq!(second, next);
+        let pixels = &first.0.models[&1].material.as_ref().unwrap().colour.rgba;
+        for (i, model) in &first.0.models {
+            let colour = &model.material.as_ref().unwrap().colour;
+            assert_eq!(colour.base_level_only, i % 3 == 0);
+            assert!(Arc::ptr_eq(&colour.rgba, pixels));
+            assert!(Arc::ptr_eq(model, &second.0.models[i]));
+        }
+        fs::remove_file(art.join("flag.bin")).unwrap();
+        let error = batch.load_with_files(&later).unwrap_err().to_string();
+        assert!(error.contains("flag.bin"), "{error}");
+    });
+
+    // A cached colour is still invalid as a normal. Its owner precedes an
+    // unrelated missing recipe, regardless of which worker finishes first.
+    flag.write();
+    let mut broken = flag.data.clone();
+    broken["materials"][0]["normalTexture"]["index"] = json!(0);
+    fs::write(art.join("m2.gltf"), broken.to_string()).unwrap();
+    fs::remove_file(art.join("m3.recipe")).unwrap();
+    let serial = store::package::load_with_files(&flag.file())
+        .unwrap_err()
+        .to_string();
+    assert!(
+        serial.contains("2.model art/m2.gltf") && serial.contains("invalid tangent-space normal"),
+        "{serial}"
+    );
+    for _ in 0..4 {
+        let error =
+            store::package::campaign(|batch| batch.load_with_files(&flag.file())).unwrap_err();
+        assert_eq!(error.to_string(), serial);
+    }
+}

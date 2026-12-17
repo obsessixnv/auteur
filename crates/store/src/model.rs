@@ -12,7 +12,7 @@ mod surface;
 pub use gltf::rig::{Clip, Rig, load_rig, porter};
 pub use provider::{Built, rebuild};
 pub use surface::sharing_textures;
-pub(crate) use surface::{image, sprite_sheet};
+pub(crate) use surface::{Decodes, image, sprite_sheet};
 
 use crate::asset;
 use kernel::{Fnv64, Result};
