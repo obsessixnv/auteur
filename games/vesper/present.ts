@@ -49,7 +49,10 @@ function focusCantor(g:Frame,eyes:Place) {
     }
     if(aperture>0) {
       const axis=canUnit(canAdd(shot.focus,shot.eye,-1));
-      depth=Math.max(.2,canDot(canAdd(subject,shot.eye,-1),axis)-.034);
+      // The Cantor's sockets are measured at the centres of the glass.
+      // The reverse shot already aims at the outer surface of the mask.
+      const glass=subject===eyes ? .034 : 0;
+      depth=Math.max(.2,canDot(canAdd(subject,shot.eye,-1),axis)-glass);
     }
   }
   if(w.value("rack")!==depth)w.set("rack",depth);
