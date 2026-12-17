@@ -100,7 +100,12 @@ def preview(game,data,files, *, meshes=True):
                 if key+".span" in records:
                     target,*offset=records[key+".span"]
                     sag=records.get(key+".sag")
-                    mount.update(target=target,end=list(map(float,offset)),
+                    end=list(map(float,offset))
+                    drives=records.get(key+".end_slide",())
+                    for axis,name in zip(drives[::2],drives[1::2],strict=True):
+                        value=float(records["value."+name][0])
+                        end["xyz".index(axis[-1])] += -value if axis.startswith("-") else value
+                    mount.update(target=target,end=end,
                                  section=list(map(float,records.get(key+".section",(0,1)))),
                                  sag=max(0.,float(records["value."+sag[0]][0])) if sag else 0.)
         if result["implicit"]:

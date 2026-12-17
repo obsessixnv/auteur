@@ -160,6 +160,8 @@ value.hooked 1
 
 To draw slack, repeat the mount under different IDs with adjacent `section` intervals such as `0 .5` and `.5 1`. Add `sag slack` to each and declare `value.slack .3` for a 30 cm drop at the middle. One straight section only uses the two ends. Supply any tension and collision rules separately. [Span checks](decisions/0154-visual-spans.md) cover the geometry and measurements.
 
+Use [`end_slide`](decisions/0203-span-travel.md) when the second anchor also moves on its support. In the example above, `20.end_slide -z boom` and `value.boom .4` extend the far end another 40 cm along body 3’s local negative Z axis. The near end can still have its own `slide` along the axes of body 2. Each accepts up to three axis and value pairs. To draw a light trail, record past points in game values and use the same point as the end of one section and the start of the next. Hide or collapse the links after a teleport.
+
 #### Lighting and motion
 
 The PBR player and film renderer share these optional fields. Omit a field to restore its default. Each body example assumes the corresponding body exists. Use separate bodies for the display, lamp and moving surface.

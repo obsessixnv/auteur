@@ -930,10 +930,12 @@ value.awake 1
         world=self.game/"pines.world"
         world.write_text("""790.model models/courier.gltf
 790.mount 14
-790.span 791 0 0 -1
+790.span 791 2 0 -1
+790.end_slide -x pull
 790.section .5 1
 790.sag drop
 value.drop .5
+value.pull 1
 791.body static
 791.shape ball .2
 791.position 14 0 5
@@ -941,19 +943,19 @@ value.drop .5
         (self.game/"rules/example.ts").write_text("""
         rule("example", w => {
             if(w.tick===1) w.body(14)!.place(8,0,4);
-            if(w.tick===3) w.set("drop",4);
+            if(w.tick===3){w.set("drop",4); w.set("pull",2);}
         });""")
         links=json.loads(self.run_cli("dependencies","mount:pines:790"))["links"]
         refs={e["to"] for e in links if e["from"]=="mount:pines:790"}
-        self.assertEqual(refs,{"body:pines:14","body:pines:791","asset:models/courier.gltf","value:drop"})
+        self.assertEqual(refs,{"body:pines:14","body:pines:791","asset:models/courier.gltf","value:drop","value:pull"})
         out=self.game.parent/"line.html"
         self.run_cli("studio",out,"--case","win","--at","4","--radius","2")
         data=json.loads(out.read_text().split('id="data">',1)[1].split('</script>',1)[0])
         part,=data["preview"]["mounts"]
-        self.assertEqual((part["parent"],part["target"],part["end"]),("14","791",[0,0,-1]))
+        self.assertEqual((part["parent"],part["target"],part["end"]),("14","791",[1,0,-1]))
         self.assertEqual((part["sag"],part["section"]),(.5,[.5,1]))
         frames=data["replay"]["frames"]
-        self.assertAlmostEqual(frames[0]["stretch"]["790"],9.25**.5,places=5)
+        self.assertAlmostEqual(frames[0]["stretch"]["790"],12.5**.5,places=5)
         self.assertEqual(frames[2]["stretch"],{"790":5.})
         report=json.loads(self.run_cli("moment","--case","win","--query","790","--at","4"))
         item,=report["mounts"]

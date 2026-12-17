@@ -26,6 +26,32 @@ fn stage() -> store::World {
 }
 
 #[test]
+fn span_drives_apply_in_each_body_frame_before_sampling_the_curve() {
+    let text=STAGE.replace("2.rotate -y steer x spin",
+        "2.span 3 0 0 -2\n2.end_slide -x steer z spin\n2.section .5 1\n2.sag lift\n3.body static\n3.shape ball .2\n3.position 9 2 -4");
+    let mut world = store::parse_in("../../scenes".as_ref(), &text, "").unwrap();
+    let mut poses = Kernel::new(&world.scene).bodies();
+    poses[1].rotation = Quat::from_rotation_y(std::f32::consts::FRAC_PI_2).to_array();
+    let line = &world.lighting.mounts[&2];
+    let values = &mut world.scene.values;
+    let rest = render::part_pose(line, &poses, values).unwrap();
+    values.insert("spin".into(), 1.);
+    values.insert("steer".into(), 3.);
+    let moved = render::part_pose(line, &poses, values).unwrap();
+    let start = Vec3::from_array(moved.position);
+    let end = start + Quat::from_array(moved.rotation) * Vec3::NEG_Z * moved.scale_z;
+    assert!(start.distance(Vec3::new(4.5, 0.875, -0.5)) < 1e-5);
+    assert!(end.distance(Vec3::new(8., 2., -1.)) < 1e-5);
+    values.remove("steer");
+    assert!(render::part_pose(line, &poses, values).is_none());
+    values.insert("steer".into(), f64::MAX);
+    assert!(render::part_pose(line, &poses, values).is_none());
+    values.insert("spin".into(), 0.);
+    values.insert("steer".into(), 0.);
+    assert_eq!(render::part_pose(line, &poses, values).unwrap(), rest);
+}
+
+#[test]
 fn two_sections_meet_between_current_anchors() {
     let text=STAGE.replace("2.rotate -y steer x spin",
         "2.span 3 0 0 -2\n2.section 0 .5\n2.sag spin\n3.body static\n3.shape ball .2\n3.position 9 2 -4");

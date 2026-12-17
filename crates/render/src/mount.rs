@@ -3,7 +3,15 @@
 use crate::{BodyState, Drawn, Looks, Scene, Shape, Stage, detail, surfaces};
 use bevy::prelude::*;
 use std::collections::BTreeMap;
-use store::mount::Mount;
+use store::mount::{Drive, Mount};
+
+fn slide(origin: [f32; 3], drives: &[Drive], values: &BTreeMap<String, f64>) -> Option<Vec3> {
+    let mut offset = Vec3::from_array(origin);
+    for drive in drives {
+        offset += Vec3::from_array(drive.axis) * (*values.get(&drive.value)? as f32);
+    }
+    Some(offset)
+}
 
 /// Return a visible mount's first anchor and XYZW orientation from
 /// one picture. Unknown controls, a hidden part or a missing parent omit it.
@@ -20,10 +28,7 @@ pub fn mount_pose(
     {
         return None;
     }
-    let mut offset = Vec3::from_array(mount.position);
-    for drive in &mount.slide {
-        offset += Vec3::from_array(drive.axis) * (*values.get(&drive.value)? as f32);
-    }
+    let offset = slide(mount.position, &mount.slide, values)?;
     let mut rotation = Quat::from_array(parent.rotation);
     let origin = Vec3::from_array(parent.position) + rotation * offset;
     for drive in &mount.rotate {
@@ -67,7 +72,7 @@ pub fn part_pose(
     let other = find(span.target)?;
     let start = Vec3::from_array(position);
     let end = Vec3::from_array(other.position)
-        + Quat::from_array(other.rotation) * Vec3::from_array(span.offset);
+        + Quat::from_array(other.rotation) * slide(span.offset, &span.slide, values)?;
     let sag = match &span.sag {
         Some(key) => (*values.get(key)? as f32).max(0.),
         None => 0.,

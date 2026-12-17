@@ -229,22 +229,39 @@ fn spanning_meshes_require_a_known_end_and_an_ordered_interval() {
 2.shape box 1 1 1
 3.mount 1
 3.span 2 -.4 .9 0
+3.end_slide x lift -z drop
 3.sag drop
 3.section .4 .8
 3.model art/flag.gltf
 value.drop .5
+value.lift .1
 world.complete";
     let a = store::parse_in(&flag.dir, src, "").unwrap();
     let span = a.lighting.mounts[&3].span.as_ref().unwrap();
     assert_eq!(span.section, [0.4, 0.8]);
     assert_eq!(span.target, 2);
     assert_eq!(span.offset, [-0.4, 0.9, 0.]);
+    assert_eq!(span.slide.len(), 2);
+    assert_eq!(span.slide[0].value, "lift");
+    assert_eq!(span.slide[1].axis, [0., 0., -1.]);
     assert_eq!(
         store::parse_in(&flag.dir, &store::to_text(&a), "").unwrap(),
         a
     );
     for (field, replacement) in [
         ("3.span 2 -.4 .9 0", ""),
+        ("3.span 2 -.4 .9 0\n3.end_slide x lift -z drop", ""),
+        (
+            "3.span 2 -.4 .9 0\n3.end_slide x lift -z drop\n3.sag drop\n3.section .4 .8",
+            "3.end_slide x lift",
+        ),
+        ("end_slide x lift -z drop", "end_slide x lift y absent"),
+        ("end_slide x lift -z drop", "end_slide v lift"),
+        ("end_slide x lift -z drop", "end_slide x lift -z"),
+        (
+            "end_slide x lift -z drop",
+            "end_slide x lift y lift z lift x drop",
+        ),
         ("span 2", "span 3"),
         ("span 2", "span 91"),
         ("span 2", "span other"),

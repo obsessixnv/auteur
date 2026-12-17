@@ -8,8 +8,23 @@ use kernel::Result;
 use std::{collections::BTreeMap, sync::Arc};
 
 pub(crate) const FIELDS: &[&str] = &[
-    "mount", "position", "slide", "rotate", "show", "model", "light", "emission", "unlit", "flow",
-    "relief", "additive", "fade", "span", "section", "sag",
+    "mount",
+    "position",
+    "slide",
+    "rotate",
+    "show",
+    "model",
+    "light",
+    "emission",
+    "unlit",
+    "flow",
+    "relief",
+    "additive",
+    "fade",
+    "span",
+    "end_slide",
+    "section",
+    "sag",
 ];
 
 #[derive(Clone, Debug, PartialEq)]
@@ -35,6 +50,7 @@ pub struct Mount {
 pub struct Span {
     pub target: u64,
     pub offset: [f32; 3],
+    pub slide: Vec<Drive>,
     pub section: [f32; 2],
     pub sag: Option<String>,
 }
@@ -100,6 +116,7 @@ impl Mount {
         };
         let slide = read("slide")?;
         let rotate = read("rotate")?;
+        let end_slide = read("end_slide")?;
         let show = fields.remove("show").map(|(v, n)| name(v, n)).transpose()?;
         let span = if let Some((v, n)) = fields.remove("span") {
             if !rotate.is_empty() {
@@ -130,10 +147,14 @@ impl Mount {
             Some(Span {
                 target,
                 offset,
+                slide: end_slide,
                 section,
                 sag,
             })
         } else {
+            if !end_slide.is_empty() {
+                return Err(format!("{id}.end_slide needs {id}.span").into());
+            }
             None
         };
         let appearance = Appearance::parse(id, &mut fields, model.material.as_ref())?;
@@ -156,7 +177,11 @@ impl Mount {
         put(id, "mount", self.parent.to_string());
         put(id, "position", nums(&self.position));
         put(id, "model", self.model.file.clone());
-        for (key, drives) in [("slide", &self.slide), ("rotate", &self.rotate)] {
+        let end_slide = self.span.as_ref().map(|span| ("end_slide", &span.slide));
+        for (key, drives) in [("slide", &self.slide), ("rotate", &self.rotate)]
+            .into_iter()
+            .chain(end_slide)
+        {
             if !drives.is_empty() {
                 let words = drives
                     .iter()

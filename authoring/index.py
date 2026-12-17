@@ -197,7 +197,7 @@ class Index:
                     self.link(f"panel:{stage}:{key}",attr,"value:"+first,file,line)
                 elif key in mounts and attr == "span":
                     self.link(f"mount:{stage}:{key}",attr,f"body:{stage}:{first}",file,line)
-                elif key in mounts and attr in ("show","slide","rotate","sag"):
+                elif key in mounts and attr in ("show","slide","end_slide","rotate","sag"):
                     for value in ([first] if attr in ("show","sag") else rest[::2]):
                         self.link(f"mount:{stage}:{key}",attr,"value:"+value,file,line)
                 elif attr in ("model","skin"):
