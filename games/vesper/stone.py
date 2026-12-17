@@ -42,6 +42,7 @@ class Plan:
                            "world.fog .27 .245 .29 .012"])
         self.next=4000
         self.ground=[]
+        self.treads={}
         self.block=[]
         self.entities=[]
         self.lamps=[]
@@ -81,15 +82,18 @@ class Plan:
         self.lines.extend(f"{key}.{k} {v}" for k,v in rec)
         return key
 
-    def floor(self,x0,z0,x1,z1,y=0,end=None,*,mat="pave",wet=.58,depth=.68,treads=0):
+    def floor(self,x0,z0,x1,z1,y=0,end=None,*,mat="pave",wet=None,depth=.68,treads=0):
         """One traversable rectangle sloping in Z, from y at z0 to end at z1."""
         assert x1>x0 and z1>z0
+        if wet is None:
+            wet=.55 if self.index==0 else .58
         end=y if end is None else end
         self.ground.append([x0,z0,x1,z1,y,end])
         steps=max(1,ceil(hypot(z1-z0,end-y)/64))
         across=max(1,ceil((x1-x0)/64))
         if treads:
             assert y>end and steps==across==1
+            self.treads[len(self.ground)-1]=treads
         for i in range(steps):
             for j in range(across):
                 x=x0+(x1-x0)*(j+.5)/across
@@ -103,7 +107,12 @@ class Plan:
                 else:
                     name=slab(mat,*size)
                 mid=(x,h-cos(theta)*depth*.5,z-sin(theta)*depth*.5)
-                self.emit(name,mid,size=size,rotation=pitch(theta),solid=True,rough=wet)
+                outdoor = not treads and self.index in (0,1)
+                shade = (.77,.759,.745) if self.index==0 else None
+                key=self.emit(name,mid,size=size,rotation=pitch(theta),solid=True,rough=wet,tint=shade)
+                if outdoor:
+                    from causeway import DEPTH
+                    self.lines.append(f"{key}.relief {DEPTH}")
 
     def elevation(self,x,z):
         for x0,z0,x1,z1,y,end in self.ground:
@@ -118,9 +127,13 @@ class Plan:
         self.block.append([x-w*.5,z-d*.5,x+w*.5,z+d*.5,y,y+height])
 
     def scene(self):
-        return dict(name=self.title,spawn=self.spawn,ground=self.ground,block=self.block,
+        from clearance import posts
+        # Pose the feet on individual stair treads. Gameplay, the camera
+        # and the masonry generators still walk the continuous six-value ramp.
+        slopes=[a+[self.treads[i]] if i in self.treads else a for i,a in enumerate(self.ground)]
+        return dict(name=self.title,spawn=self.spawn,ground=slopes,block=self.block,
                     enemies=self.enemies,shrines=self.lamps,memories=self.memories,doors=self.doors,
-                    props=self.props,exit=self.exit)
+                    props=self.props,exit=self.exit,posts=posts(self.lines))
 
 
 class Mapped(Part):
@@ -128,7 +141,8 @@ class Mapped(Part):
         self.base,self.scale=SURFACES[material]
         self.bump=material+"_unit"
         self.mesh=art.Mesh(self.base+"_diff_1k")
-        for file in (self.base+"_diff_1k.png",self.base+"_arm_1k.png",self.bump+".png"):
+        self.finish=material+"_relief"
+        for file in (self.base+"_diff_1k.png",self.finish+".png",self.bump+".png"):
             out=art.MODELS/file
             if not out.exists():
                 shutil.copyfile(HERE/"materials"/file,out)
@@ -141,7 +155,7 @@ class Mapped(Part):
 
     def save(self,name,desc):
         self.mesh.export(name,desc,normal_map=self.bump,
-                         finish_map=self.base+"_arm_1k",assembly=True)
+                         finish_map=self.finish,assembly=True)
 
 
 def slab(material,w,h,d):

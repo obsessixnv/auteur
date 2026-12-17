@@ -97,6 +97,8 @@ def content(site):
     dress(site)
     from stagecraft import cast
     cast(site)
+    from lamplight import drift
+    drift(site)
 
 
 def write_rules(root,areas,measure=False):

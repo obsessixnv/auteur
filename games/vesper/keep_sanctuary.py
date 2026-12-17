@@ -39,9 +39,11 @@ def ledger(s):
         assert (w,d)==(x1-x0,z1-z0) and y==end==0 and w%6==d%6==0
         cx,cz=(x0+x1)/2,(z0+z1)/2
         m=art.Mesh('keep_sanctuary')
+        lit=False
         for x in range(x0+3,x1,6):
             for z in range(z0+3,z1,6):
                 tile,u,v=_GLASS.get((x,z),(rng.randrange(2),rng.choice((-1,1)),0))
+                lit|=tile>=2
                 corners=[(-3,-3),(-3,3),(3,3),(3,-3)]
                 pts=[(x-cx+a,h/2,z-cz+b) for a,b in corners]
                 uv=[((tile%2+(3+u*a+v*b)/6)/2,(tile//2+(3+u*b-v*a)/6)/2)
@@ -58,6 +60,8 @@ def ledger(s):
         m.export(name,'Worn ledger stones under stained glass',
                  normal_map='keep_sanctuary_normal',finish_map='keep_sanctuary_finish')
         s.lines[i]=f'{key}.model models/{name}.gltf'
+        if lit:
+            s.lines.append(f'{key}.emission .69 .69 .69 mask')
 
 
 def water():

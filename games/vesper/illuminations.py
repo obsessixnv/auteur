@@ -401,6 +401,16 @@ def build(s):
         rect=[x,y,width or w/n,height or h]
         if x is None:
             rect[0]=640-rect[2]*.5
+        # Leave the centre over the road and the upper skyline visible.
+        # Scale the artwork around fixed corners, including the fill masks.
+        key = show.split()[0]
+        if key in ("player","ready","compass","objective"):
+            top = y<360
+            sign = key in ("compass","objective")
+            anchor = (1268 if sign else 12, 8 if top else 712)
+            scale = .94 if sign else .847
+            rect = [anchor[i]+(rect[i]-anchor[i])*scale for i in range(2)]+[
+                rect[2]*scale,rect[3]*scale]
         assert rect[0]+rect[2]<=1280 and rect[1]+rect[3]<=720,(crop,rect)
         s.lines.extend([f"{index}.panel "+" ".join(f"{p/2:.4f}" for p in rect),
                         f"{index}.crop {a} {b} {w//n} {h}",
@@ -450,9 +460,9 @@ def build(s):
             if label=="story" and i>=60 and (i-60)//8!=s.index:
                 continue
             draw(label+str(i),None,narrative_y+9,value+" "+str(i),fade="textfade")
-    draw("dark",None,103,"area",972,139,fade="hazy")
-    draw("chapter"+str(s.index),None,130,"area",fade="hazy")
-    draw("line",None,189,"area",fade="hazy")
+    draw("tint",None,8,"area",544,74,fade="hazy")
+    draw("chapter"+str(s.index),None,21,"area",508,41,fade="hazy")
+    draw("line",None,60,"area",428,11,fade="hazy")
     # Keep bars as physical crops. Only their opacity changes at a cut.
     draw("black",0,0,"strips",1280,59,fade="fold")
     draw("black",0,661,"strips",1280,59,fade="fold")

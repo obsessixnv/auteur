@@ -9,6 +9,7 @@ import pilgrim_coat as coat
 import pilgrim_limbs as limbs
 import pilgrim_mask as mask
 import pilgrim_paint as dye
+import pilgrim_weave as weave
 
 HERE=Path(__file__).resolve().parent
 
@@ -22,7 +23,7 @@ PARTS={
 MOUNTS={103:(102,"visage"),104:(100,"mantle"),105:(100,"cowl"),106:(100,"relic")}
 for base,s in ((110,"l"),(120,"r")):
     PARTS.update({base:"breeches",base+1:"greave",base+2:"boot_"+s,
-                  base+3:"sleeve",base+4:"bracer",base+5:"hand_"+s})
+                  base+3:"sleeve",base+4:"bracer_"+s,base+5:"hand_"+s})
     MOUNTS[base+6]=(base+3,"scale_"+s)
 MASKS={103:"1.2 .88 .55",105:".9 .8 .6",106:"4 2.8 1.8",
        125:"2 1.4 .6",131:"5 3.8 2.5",142:".9 .65 .42",143:".9 .65 .42"}
@@ -41,11 +42,11 @@ def geometry():
     limbs.breeches()
     limbs.greave()
     limbs.sleeve()
-    limbs.bracer()
     limbs.vessel()
     for side in (-1,1):
         coat.tails(side)
         limbs.boot(side)
+        limbs.bracer(side)
         limbs.pauldron(side)
         limbs.gauntlet(side)
     for i in range(len(coat.STREAMERS)):
@@ -57,6 +58,7 @@ def generate(directory):
     directory.mkdir(exist_ok=True,parents=True)
     art.MODELS=directory
     dye.paint()
+    weave.install()
     geometry()
 
 

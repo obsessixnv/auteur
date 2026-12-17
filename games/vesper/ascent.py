@@ -223,12 +223,12 @@ def furnish(s):
                               (-41,20),(-20,21),(23,22),(11,83))):
         s.keep.tower(x,-14 if z>27 else -9,z,floors=i%2)
 
-    # At eye level, a few torn standards and silt left in the stair drains.
+    # Keep the trailing edges clear of the stairway camera.
     for i,(x,z,a) in enumerate(((-11.82,98,pi/2),(-.32,96,pi/2),(-44.7,89,pi/2),(-44.7,78,pi/2),
                                (-33.38,68,-pi/2),(-33.34,44,pi/2),(-24,30.36,pi),(-20,30.36,pi),
                                (10.4,64.2,-pi/2),(21.72,64.2,-pi/2),(35,30.4,pi),(44.67,18,-pi/2),
                                (28,6.23,pi),(24,6.23,pi),(-13.2,17.64,0))):
-        s.emit(bake(s,"rag_"+str(i%3),rags,i%3),(x,s.elevation(x,z),z),yaw=a)
+        s.emit(bake(s,"rag_"+str(i%3),rags,i%3,3.75),(x,s.elevation(x,z),z),yaw=a)
     for i in range(4):
         for j,(x,z,a) in enumerate(((-8+2.06*i,117.36,pi),(-41.94+2.06*i,91.46,pi),
                                     (33.95+2.86*i,6.48,0),(-14.246,6.9+i*2.7,pi/2))):

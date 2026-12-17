@@ -56,7 +56,7 @@ class Route:
                     self.navigation.setdefault((x,z),[]).append((lo,z0,hi,z1))
 
     def support(self,x,z):
-        return any(a<=x<=c and b<=z<=d for a,b,c,d,_,_ in self.ground)
+        return any(a<=x<=c and b<=z<=d for a,b,c,d,*_ in self.ground)
 
     def legal(self,x,z,r=.64):
         if self.stage==5 and hypot(x,z)>18.4:

@@ -1,3 +1,14 @@
+// The gameplay controller follows the ramp. The shoes settle on the
+// individual horizontal stones, centred half a riser either side of it.
+function pilFloor(area:District,x:number,z:number){
+  for(const a of area.ground) {
+    if(x<a[0]||z<a[1]||x>a[2]||z>a[3])continue;
+    const t=(z-a[1])/(a[3]-a[1]), count=a[6];
+    const u=count?(Math.min(count-1,Math.floor(t*count))+.5)/count:t;
+    return lerp(a[4],a[5],u);
+  }
+  return -1000;
+}
 function playerPose(g:Frame) {
   const {s,w,hero:h}=g;
   let speed=length2(h.vx,h.vz);
@@ -14,7 +25,8 @@ function playerPose(g:Frame) {
   }
   const sin=Math.sin(h.yaw),cos=Math.cos(h.yaw),d=Math.max(speed,.01);
   pilgrim(w,h,h.yaw,s.clock/60,h.phase,speed,(cos*h.vx-sin*h.vz)/d,
-    (-sin*h.vx-cos*h.vz)/d,pose,t,h.combo%2===0?-1:1,h.hp/maxHealth(s));
+    (-sin*h.vx-cos*h.vz)/d,pose,t,h.combo%2===0?-1:1,h.hp/maxHealth(s),
+    (x,z)=>pilFloor(g.area,x,z));
 }
 function enemyPose(g:Frame,i:number) {
   const {s,w}=g,f=g.foes[i],kind=g.area.enemies[i].kind;

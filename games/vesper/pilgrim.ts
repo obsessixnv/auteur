@@ -62,16 +62,86 @@ function pilLimb(start:Vec3,end:Vec3,pole:Vec3,upper:number,lower:number){
 function pilSole(pitch:number) {
     const c=Math.cos(pitch),s=Math.sin(pitch);
     return Math.max(.0915*c-.1815*s,.089*c-.204*s,.085*c-.208*s,.07*c-.211*s,
-                    .0915*c+.0675*s,.089*c+.074*s,.07*c+.081*s);
+                    .0915*c+.0515*s,.089*c+.074*s,.07*c+.081*s);
+}
+
+// Sample the heel, welt, tread and outer toe where the sole meets the
+// scenery. These distances are in the same local frame as the boot last.
+// A slab below the edge of a bridge is not a foothold.
+function pilSupport(root:Vec3, x:number,z:number, heading:number, side:number,
+                    pitch:number,lift:number,oldGrade:number,oldRoll:number,held:boolean,
+                    probe?: (x:number,z:number)=>number){
+    const c=Math.cos(heading),s=Math.sin(heading);
+    function levelAt(u:number,v:number){
+        if(!probe)return 0;
+        const h=probe(x+u*c+v*s,z-u*s+v*c)-root.y;
+        return Math.abs(h)<.379?h:0;
+    }
+    const flat={pitch,roll:0,grade:0,base:pilSole(pitch)};
+    if(!probe)return flat;
+    const a=levelAt(-.073,-.236), b=levelAt(.073,-.236);
+    const d=levelAt(-.073,.117), f=levelAt(.073,.117);
+    const support=levelAt(0,0);
+    if(a===b&&b===d&&d===f&&f===support&&(Math.abs(oldGrade)+Math.abs(oldRoll)<.11)){
+        flat.base+=support;
+        return flat;
+    }
+    // The leg swings freely above the ground. As it lands, turn the toe
+    // up the grade and bank just enough to catch an off-centre step.
+    const weight=1-pilS(.013,.145,lift);
+    const toe=levelAt(0,-.196),heel=levelAt(0,.068);
+    const rise=toe-heel;
+    const tilt=(b+f-a-d)*.5;
+    function settle(previous:number,next:number){
+        return held?previous:previous+Math.max(-.128,Math.min(.128,next-previous));
+    }
+    const grade=settle(oldGrade,weight*Math.max(-.49,Math.min(.49,Math.atan(rise/.264))));
+    const roll=settle(oldRoll,weight*Math.max(-.33,Math.min(.33,Math.atan(tilt/.146))));
+    pitch+=grade;
+    const cp=Math.cos(pitch),sp=Math.sin(pitch),cr=Math.cos(roll),sr=Math.sin(roll);
+    let base=-1;
+    function tread(u:number,v:number,depth:number){
+        const y=-depth*cp-v*sp;
+        const level=levelAt(u*cr-y*sr,v*cp-depth*sp)-u*sr-y*cr;
+        base=Math.max(base,level);
+    }
+    // The heel is narrow and the toe box is rounded. Include the
+    // edges of the toe cap for pivots across a stair nosing.
+    for(const k of [-1,1]){
+        for(let lug=0;lug<7;lug++){
+            const l=k*(lug<4?.043:.0355)-.003*side;
+            const y=-.173+.036*lug;
+            tread(l,y-.0085,.0915);
+            tread(l,y+.0085,.0915);
+        }
+        tread(k*.061-.004*side,-.075,.089);
+        tread(k*.048-.002*side,.032,.089);
+        tread(k*.041-.002*side,.059,.089);
+        tread(k*.052-.005*side,-.158,.089);
+        tread(k*.042-.005*side,-.185,.089);
+        tread(k*.032-.005*side,-.198,.085);
+        tread(k*.022-.005*side,-.206,.085);
+        tread(k*.023-.002*side,.075,.085);
+        tread(k*.021-.006*side,-.204,.089);
+        tread(k*.021-.006*side,-.209,.076);
+        tread(k*.021-.001*side,.079,.077);
+    }
+    tread(-.006*side,-.204,.089);
+    tread(-.006*side,-.211,.078);
+    tread(-.006*side,-.211,.058);
+    tread(0,.074,.089);
+    tread(0,.08,.085);
+    tread(0,.081,.058);
+    return {pitch,roll,grade,base};
 }
 
 // The stance advances in metres per two steps. The return curve matches
 // ground velocity at both ends, with a much faster rise off the rear toe.
-function pilStride(phase:number,side:number,speed:number,run:number) {
+function pilStride(phase:number,side:number,speed:number,run:number,slope:number) {
     const cycle=phase/(2*Math.PI)+(side>0?.5:0);
     const u=cycle-Math.floor(cycle+.5);
     const stride=Math.min(3.35,1.37+.32*speed);
-    const span=.306+.031*run;
+    const span=(.366-.041*run)*(1-(.134+.164*run)*slope);
     const support=2*span/stride;
     const stance=Math.abs(u)<=.5*support;
     if(stance)return {s:-stride*u,lift:0,pitch:0,stance};
@@ -80,12 +150,13 @@ function pilStride(phase:number,side:number,speed:number,run:number) {
     const swing=pilBlend(-span,span,t*t*(3-2*t))-
         stride*(1-support)*f*(1-2*t)*Math.exp(-f*(2.9+3.1*t));
     const h=Math.sin(t*Math.PI);
-    return {s:swing,lift:(.082+.113*run+.039*pilCap((speed-3.75)/2.35))*h*h*(1.09-.29*t),
+    return {s:swing,lift:(.082+.113*run+.039*pilCap((speed-3.75)/2.35)+.054*slope)*h*h*(1.09-.29*t),
             pitch:h*h*(-2.9+3.95*t+.48*h)*(.36+.64*run),stance};
 }
 
 function pilgrim(w:World,p:Vec3,yaw:number,time:number,phase:number,speed:number,
-                 strafe:number,advance:number,action:string,t:number,hand:number,vitality:number):void{
+                 strafe:number,advance:number,action:string,t:number,hand:number,vitality:number,
+                 floorAt?:(x:number,z:number)=>number):void{
     const v=pilV, sum=pilSum, rot=pilRotate, e=pilE, blend=pilBlend, lerp=pilLerp, smooth=pilS;
     const sin=Math.sin, cos=Math.cos, pi=Math.PI;
     const base=e(0,yaw), inv=e(0,-yaw);
@@ -96,6 +167,15 @@ function pilgrim(w:World,p:Vec3,yaw:number,time:number,phase:number,speed:number
         body.place(u.x,u.y,u.z);
         body.turn(r.x,r.y,r.z,r.w);
     }
+    const previousX=w.value("pil_origin_x"),previousZ=w.value("pil_origin_z");
+    const previousYaw=w.value("pil_yaw"), deltaYaw=yaw-previousYaw;
+    const adjacent=w.tick>0 && Math.hypot(p.x-previousX,p.z-previousZ)<.43;
+    const spin=adjacent?Math.atan2(sin(deltaYaw),cos(deltaYaw)):0;
+    const rise=adjacent?Math.abs(p.y-w.value("pil_origin_y"))*60/Math.max(.17,speed):0;
+    const slope=blend(w.value("pil_grade"),smooth(.131,.418,rise),.37);
+    w.set("pil_grade",slope);
+    w.set("pil_origin_y",p.y);
+    w.set("pil_origin_x",p.x);w.set("pil_origin_z",p.z);w.set("pil_yaw",yaw);
     const moving=action==="idle"||action==="run";
     const light=action==="light", heavy=action==="heavy", heal=action==="heal";
     const channel=action==="channel"?1:0;
@@ -141,49 +221,74 @@ function pilgrim(w:World,p:Vec3,yaw:number,time:number,phase:number,speed:number
     w.set("pil_track",track);
     const across=cos(track), rail=sin(track);
     const along=dx*rail-dz*across;
-    const beat=cos(phase*2), step=sin(phase);
-    const duck=.086*run+.034*Math.abs(rail)+.032*sprint+.116*impact+.042*gather+.054*prayer+
+    const beat=cos(phase*2-.21), step=sin(phase);
+    const oldRest=w.value("pil_rest");
+    const restWeight=adjacent?oldRest+Math.max(-.136,Math.min(.139,(moving?1-going:0)-oldRest)):
+                              (moving?1-going:0);
+    w.set("pil_rest",restWeight);
+    const pivot=restWeight>.25 && Math.abs(spin)>.038;
+    const pivotPhase=pivot?(w.value("pil_pivot")+Math.abs(spin)*3.6)%(2*pi):0;
+    w.set("pil_pivot",pivotPhase);
+    const shift=restWeight*(.75+.17*breath+.08*sin(time*.89));
+    const stridePitch=going*(.032*sin(phase*2-.74)+.016*cos(phase-.2));
+    const duck=.078*run+.034*Math.abs(rail)+.022*sprint+.012*shift+.116*impact+.042*gather+.054*prayer+
                .324*evade-.055*air+.048*hurt;
-    const y=blend(.955-duck+.004*breath-(.019+.013*run)*beat*going,.546,low);
-    const sway=-.021*cos(phase)*going;
+    const y=blend(.955-duck+.006*breath-(.021+.019*run+.008*sprint)*beat*going,.546,low);
+    const sway=-.032*cos(phase-.19)*going-.042*shift;
     const hips=v(sway*across-.018*hand*impact,y,sway*rail+.023*low-.039*impact);
-    const waist=e(-.04*run,.097*step*going-.17*hand*impact-.513*track,-.033*cos(phase)*going);
-    const twist=-.143*step*going-.13*rail+hand*(-.46*winding+.88*sweep*engage)+.17*hurt-.32*evade;
-    let chest=e(-.059+.207*run*dz+.102*sprint*dz-.19*impact+.14*gather-
+    const waist=e(-.06*run,.149*step*going-.17*hand*impact-.513*track-.129*shift,
+                  -.049*cos(phase-.16)*going-.063*shift);
+    const twist=-.192*sin(phase-.107)*going-.13*rail+.127*shift+hand*(-.46*winding+.88*sweep*engage)+.17*hurt-.32*evade;
+    let chest=e(-.077-.045*shift+.166*run*dz+.088*sprint*dz+stridePitch-.19*impact+.14*gather-
                   .12*prayer+(.55*dz-.214)*evade+.31*hurt-.15*low-.91*slump+.012*breath,
-                  twist,-.16*run*dx-.59*evade*dx+.126*hurt+.043*cos(phase)*going);
+                  twist,-.16*run*dx-.59*evade*dx+.126*hurt+.065*cos(phase-.24)*going-.044*shift);
 
-    if(w.tick>0)chest=pilLimit(pilQ(inv,w.body(100)!.rotation),chest,.405);
+    if(adjacent)chest=pilLimit(pilQ(inv,w.body(100)!.rotation),chest,.405);
 
     // Determine both foot targets before solving the pelvis. A longer step
     // shortens the vertical reach available to the articulated leg.
     function sole(s:number) {
         const id=s<0?110:120, name=s<0?"pil_l":"pil_r";
-        const shoe=pilStride(phase,s,speed,run);
+        const shoe=pilStride(phase,s,speed,run,slope);
         const reach=shoe.s*going*along;
-        const width=s*(.114+.018*engage+.039*hurt+.034*Math.abs(rail));
+        const settle=heal||channel?1:s>0?smooth(.09,.71,restWeight):smooth(.341,.969,restWeight);
+        const width=s*(.106+.056*settle+.018*engage+.039*hurt+.036*Math.abs(rail));
         let x=width*across+reach*rail;
-        let z=width*rail-reach*across+s*.041*(1-going);
+        let z=width*rail-reach*across+s*(.041*(1-going)+.091*settle);
         let pitch=shoe.pitch*going, lift=shoe.lift*going;
-        let turn=-s*.104-.927*track;
+        let supportGesture=false;
+        if(pivot){
+            const sweep=s*sin(pivotPhase);
+            lift+=.075*Math.max(0,sweep);
+            supportGesture=sweep<0;
+        }
+        let turn=-s*(.087+.205*settle)-.927*track;
         if(light||heavy){
             // The forward foot lands just before the ritual impact. The
             // trailing heel rolls up as the body crosses its planted toe.
-            const begin=light?.067:.401, land=light?.34:.553, end=light?.51:.672;
-            const finish=1-smooth(light?.565:.71,light?.858:.99,t);
+            const begin=light?.022:.371,land=light?10/32:32/58,end=light?16/32:38/58;
+            const finish=1-smooth(light?.693:.821,light?.933:.99,t);
             const toe=pilCap((t-begin)/(land-begin));
             const plant=smooth(0,1,toe)*finish;
             if(s===(heavy?-1:-hand)){
-                const front=(light?-.411:-.458)+.286*pilCap((t-land)/(end-land));
+                const front=(light?-.411:-.458)+(light?.334:.435)*pilCap((t-land)/(end-land));
                 z=blend(z,front,plant);
-                lift+=.109*sin(pi*toe)**2;
-                pitch+=.115*plant*(1-smooth(land-.025,land+.055,t));
+                lift+=.105*sin(pi*toe)**2;
+                pitch+=.127*plant*(1-smooth(land-.081,land-.009,t));
+                supportGesture=t>=land-.006&&finish>.995;
+                lift+=.063*sin(pi*finish)**2;
             }else{
-                const trail=pilCap((t-begin)/(end-begin));
-                z+=.36*finish*Math.min(1,trail*1.65);
-                pitch-=.65*finish*smooth(.11,.82,trail);
-                lift+=.046*sin(pi*trail)**2;
-                turn-=s*.36*plant;
+                const load=light?2/32:24/58;
+                const push=light?8/32:29/58;
+                const collect=light?20/32:45/58;
+                const trail=pilCap((t-push)/(collect-push));
+                const ground=pilCap((t-load)/(push-load));
+                const release=smooth(.41,1,trail);
+                z+=((light?.334:.3625)*ground+.09*sin(pi*trail))*(1-release);
+                pitch-=.69*sin(pi*trail);
+                lift+=.079*sin(pi*trail)**2;
+                supportGesture=t>=.031&&t<=push||t>=collect;
+                turn-=s*.312*sin(pi*trail);
             }
         }
         if(evade>0){
@@ -191,52 +296,75 @@ function pilgrim(w:World,p:Vec3,yaw:number,time:number,phase:number,speed:number
             const along=lead?.183+.26*air:-.396-.14*air;
             x=blend(x,s*.177+along*dx,evade);
             z=blend(z,s*.127*dx+along*dz,evade);
-            lift=blend(lift,lead?.196*air:.05+.127*air,evade);
+            lift=blend(lift,lead?.196*air:.034+.127*air,evade);
+            if(lead&&t>=17/28){
+                const land=smooth(17/28,22/28,t);
+                x=blend(x,s*.177+dx*(.285-.264*land),evade);
+                z=blend(z,s*.127*dx+dz*(.285-.264*land),evade);
+                lift*=1-smooth(15/28,18/28,t);
+                supportGesture=t>=18/28&&t<=25/28;
+            }
             pitch=blend(pitch,lead?.07:-.65,evade);
             turn=blend(turn,-s*.134-.51*dx,evade);
         }
         const rear=s>0;
+        if(hurt>0){
+            const response=pilCap(t*(rear?2.45:1.55));
+            lift+=(rear?.081:.059)*sin(pi*response)**2;
+            pitch-=(rear?.24:.101)*sin(pi*response)**2;
+            supportGesture=!rear&&t<.14;
+        }
         x=blend(x,s*.14,low);
         z=blend(z+(rear?.193:0)*hurt,rear?.431:-.34,low);
         pitch=blend(pitch,rear?-1.078:0,low);
         let foot=v(x,pilSole(pitch)+lift*(1-low),z);
         const want=scene(foot);
-        const fixed=shoe.stance && going>.92 && moving;
+        const fixed=lift<.0005 && ((shoe.stance && going>.92 && moving)||supportGesture);
         const lock=w.value(name+"_plant")!==0;
         const ax=w.value(name+"_ax"), az=w.value(name+"_az");
         const anchor=rot(inv,v(ax-p.x,foot.y,az-p.z));
-        const hold=fixed && lock && Math.hypot(want.x-ax,want.z-az)<.11 &&
+        const hold=adjacent && fixed && (lock||supportGesture) &&
+                   Math.hypot(want.x-ax,want.z-az)<(supportGesture&&lock?.183:.121) &&
                    s*(anchor.x*across+anchor.z*rail)>.091;
         if(hold)foot=anchor;
         // A reversal can put the next target on the far side of the
         // stance. Pick up the boot for a shortened step on those cuts.
-        if(w.tick>0 && (moving || (light||heavy) && t<.16)) {
+        if(adjacent) {
             const boot=w.body(id+2)!;
             const prev=rot(inv,pilSub(boot.position,p));
             const delta=Math.hypot(prev.x-foot.x,prev.z-foot.z);
-            const maxStep=.082+.019*speed;
+            const maxStep=.072+.015*speed+.088*evade+.031*impact;
             if(delta<1.6){
-                const toe=rot(pilQ(inv,boot.rotation),v(0,0,-1));
-                const from=Math.atan2(-toe.x,-toe.z);
+                const from=w.value(name+"_yaw")-yaw;
                 const angle=Math.atan2(sin(turn-from),cos(turn-from));
                 turn=hold?from:from+Math.max(-.285,Math.min(.285,angle));
                 const blendStep=Math.min(1,maxStep/Math.max(.0001,delta));
-                const liftStep=moving?smooth(.012,.076,delta)*.048:0;
+                const travel=Math.max(delta,.169*Math.abs(angle));
+                const liftStep=smooth(.003,.04,travel)*(.027+.012*run)*(1-low);
+                if(!hold&&(!supportGesture||travel>.011))lift=Math.max(lift,liftStep);
                 const x=blend(prev.x,foot.x,blendStep), z=blend(prev.z,foot.z,blendStep);
                 const push=moving?s*Math.max(0,.091-s*(x*across+z*rail)):0;
-                foot=v(x+push*across,Math.max(foot.y,prev.y-.072,pilSole(pitch)+liftStep),
+                foot=v(x+push*across,foot.y,
                        z+push*rail);
             }
         }
-        const planted=fixed && (hold||!lock) && foot.y<=.09151;
         const worldFoot=scene(foot);
+        const terrain=pilSupport(p,worldFoot.x,worldFoot.z,yaw+turn,s,pitch,lift,
+                            w.value(name+"_slope"),w.value(name+"_bank"),hold,floorAt);
+        w.set(name+"_slope",terrain.grade);
+        w.set(name+"_bank",terrain.roll);
+        const floor=terrain.base+lift*(1-low);
+        const above=adjacent?w.body(id+2)!.position.y-p.y-.077:-1;
+        foot=v(foot.x,Math.max(floor,above),foot.z);
+        const planted=fixed && (hold||!lock) && lift<.0005 && foot.y<=terrain.base+.00001;
         w.set(name+"_plant",Number(planted));
+        w.set(name+"_yaw",yaw+turn);
         w.set(name+"_ax",worldFoot.x);
         w.set(name+"_az",worldFoot.z);
         const start=rot(waist,v(.098*s,-.01,0));
         const maxY=foot.y-start.y+Math.sqrt(Math.max(.04,
             .866**2-(foot.x-hips.x-start.x)**2-(foot.z-hips.z-start.z)**2));
-        return {s,id,name,foot,start,maxY,shoeQ:e(pitch,turn,0)};
+        return {s,id,name,foot,start,maxY,shoeQ:e(terrain.pitch,turn,terrain.roll)};
     }
     const legs=[sole(-1),sole(1)];
     const limit=Math.min(legs[0].maxY,legs[1].maxY);
@@ -244,15 +372,46 @@ function pilgrim(w:World,p:Vec3,yaw:number,time:number,phase:number,speed:number
     const hip=v(hips.x,Math.min(y,limit)-soften*soften/.176,hips.z);
     const torso=(q:Vec3)=>sum(hip,rot(chest,q));
     const neck=torso(v(0,.58,0));
-    const head=e(-.043-.108*exhausted-.27*prayer-.14*hurt-.21*low-.89*slump-
+    const head=e(-.061-.089*shift-.086*sprint-.108*exhausted-.27*prayer-.14*hurt-.21*low-.89*slump-
                  .21*evade+.015*sin(time*2.2)+.032*beat*going,
-                 .21*twist+.091*sin(.93*time)*(1-going),
-                 -.035*run*dx-.02*sin(.69*time)-.075*hurt-.15*dx*evade);
+                 .17*twist+.11*sin(.93*time)*(1-going)-.052*shift,
+                 -.035*run*dx-.024*sin(.69*time)-.075*hurt-.15*dx*evade+.05*shift);
     draw(100,hip,chest);
     draw(101,hip,pilTurn(waist,chest,.34));
-    draw(102,neck,head);
+    draw(102,neck,adjacent?pilLimit(pilQ(inv,w.body(102)!.rotation),head,.267):head);
     draw(130,torso(v(0,.366,.224)),chest);
 
+    // The hem lags a turn. On the descent, the uphill side gathers
+    // against the stair before the next tread can swallow the lining.
+    function train(id:number,s:number,goal:Quat) {
+        let q=goal;
+        if(adjacent){
+            const prior=pilQ(inv,w.body(id)!.rotation);
+            q=pilLimit(prior,pilTurn(prior,goal,.438+.114*impact+.187*evade),.243);
+        }
+        if(floorAt){
+            for(let pass=0;pass<2;pass++){
+                let depth=0;
+                function sample(x:number,y:number,z:number){
+                    const h=scene(sum(hip,rot(q,v(x,y,z))));
+                    const top=floorAt!(h.x,h.z);
+                    if(Math.abs(top-p.y)<.585)depth=Math.max(depth,top+.024-h.y);
+                }
+                if(s===0)sample(-.026,-.565,.386);
+                else {
+                    sample(.064*s,-.759,.381);
+                    sample(.129*s,s>0?-.801:-.766,.394);
+                    sample(.216*s,-.745,.358);
+                    sample(.264*s,-.745,.244);
+                    sample(.348*s,-.72,.143);
+                }
+                if(depth<=0)break;
+                q=pilQ(q,e(-Math.min(.655,.013+2.42*depth)));
+            }
+        }
+        draw(id,hip,q);
+    }
+    let lap=0;
     for(const leg of legs){
         const {id,s,name,foot,shoeQ}=leg;
         const start=sum(hip,leg.start);
@@ -262,22 +421,39 @@ function pilgrim(w:World,p:Vec3,yaw:number,time:number,phase:number,speed:number
         draw(id,start,pilDown(pilSub(bend.mid,start)));
         draw(id+1,bend.mid,pilDown(pilSub(foot,bend.mid)));
         draw(id+2,foot,shoeQ);
+        // The narrow stole rides up over the leading knee. A bent leg
+        // can lift it during a prayer even while both feet are still.
+        const lateral=bend.mid.x-hip.x;
+        const underCloth=1-smooth(.139,.252,Math.abs(lateral+.02));
+        const forward=Math.atan2(hip.z-bend.mid.z+.096,Math.max(.037,hip.y-bend.mid.y));
+        lap=Math.max(lap,(forward-.302)*underCloth);
 
 
         // Counter-swing is tied to the opposite leg. The wrist follows a
         // spatial arc through the impact fraction of each ritual gesture.
         const shoulder=torso(v(.213*s,.503,0));
-        const armPhase=s*step;
+        const armPhase=s*sin(phase-.19);
         const open=s>0;
-        const rest=v(s*(open?.102:.096),open?-.454:-.564,open?-.205:-.073);
-        const jog=v(s*(.097+.048*armPhase),-.268-.087*armPhase,-.147+.301*armPhase);
+        const swing=armPhase+.084*s*cos(phase*2-.46);
+        const balance=sin(time*2.7+.23*s);
+        const rest=v(s*(open?.093+.011*balance:.109+.014*balance),
+                     open?-.381-.021*balance:-.551+.008*balance,
+                     open?-.312+.014*breath:-.103-.027*balance);
+        // Keep the vessel level on the faster backswing and curl the
+        // empty hand slightly inboard as it rises in front of the chest.
+        const pump=run*.056+.047*sprint;
+        const jog=open?v(.092+.043*swing,-.309-.114*swing-.041*beat,-.239+(.123+pump)*swing):
+                       v(-.076-.115*swing,-.283-.157*swing-.025*beat,-.142+(.249+pump)*swing);
         let wrist=lerp(rest,jog,going);
-        let palm=e(open?1.38:.16,open?-.32:-1.28,s*.08);
-        palm=pilTurn(palm,e(open?1.31-.38*armPhase:1.04-.62*armPhase,open?-.28:-1.17,.04*s),going);
+        let palm=e(open?1.406:.241,open?-.49:-1.38,s*.118);
+        palm=pilTurn(palm,e(open?1.45-.188*armPhase:1.13-.49*armPhase,
+                   open?-.31-.14*armPhase:-.425-.184*armPhase,open?.11:.97-.366*armPhase),going);
         let guard=0;
         if(light){
             if(s===hand){
-                const a=s*(1.36-2.44*sweep);
+                // Follow through across the breastplate, keeping the
+                // elbow in front of the ribs as the hand comes back.
+                const a=s*(1.36-2.44*sweep+.468*smooth(.415,.631,t));
                 const reach=.522+.073*impact;
                 wrist=lerp(wrist,v(reach*sin(a),.097-.32*sweep+.048*sin(sweep*pi),-reach*cos(a)),engage);
                 palm=pilTurn(palm,e(.16,-a,s*2.83),engage);
@@ -307,19 +483,55 @@ function pilgrim(w:World,p:Vec3,yaw:number,time:number,phase:number,speed:number
         wrist=lerp(wrist,v(-s*.10,-.312,-.269),low);
         let pilArmAim=lerp(sum(shoulder,rot(chest,wrist)),
                         sum(shoulder,v(.048*s,-.56,-.119)),slump);
-        if(w.tick>0){
+        if(adjacent){
             const before=rot(inv,pilSub(w.body(id+5)!.position,w.body(id+3)!.position));
             const wanted=pilSub(pilArmAim,shoulder);
-            const limit=.12+.158*impact+.102*evade+.031*run;
+            const limit=.087+.154*impact+.087*evade+.014*run;
             const length=pilLength(pilSub(wanted,before));
             if(length>limit)pilArmAim=sum(shoulder,lerp(before,wanted,limit/length));
         }
-        const pole=rot(chest,v((.58+.91*guard)*s,-.71,1.08-.75*guard));
+        let pole=rot(chest,v((.58+.91*guard)*s,-.71,1.08-.75*guard));
+        if(adjacent){
+            // Preserve the elbow plane through abrupt changes of course.
+            // A fast turn can leave the old and new poles on opposite
+            // sides of the forearm even while the wrist hardly moves.
+            const dir=pilUnit(pilSub(pilArmAim,shoulder));
+            const plane=(q:Vec3)=>pilUnit(pilSub(q,pilMul(dir,pilDot(q,dir))));
+            const previous=rot(inv,pilSub(w.body(id+4)!.position,w.body(id+3)!.position));
+            const a=plane(previous),b=plane(pole);
+            const reach=.274+.359*impact+.15*evade;
+            const angle=Math.atan2(pilDot(dir,pilCross(a,b)),pilDot(a,b));
+            if(Math.abs(angle)>reach){
+                const arc=reach*Math.sign(angle);
+                pole=sum(pilMul(a,cos(arc)),pilMul(pilCross(dir,a),sin(arc)));
+            }
+        }
         const arm=pilLimb(shoulder,pilArmAim,pole,.325,.267);
-        draw(id+3,shoulder,pilDown(pilSub(arm.mid,shoulder)));
-        draw(id+4,arm.mid,pilDown(pilSub(arm.tip,arm.mid)));
+        // Carry the elbow around the chest on a crossing gesture.
+        // Pulling straight back to the side would pass through the ribs.
+        const torsoQ={x:-chest.x,y:-chest.y,z:-chest.z,w:chest.w};
+        const elbow=rot(torsoQ,pilSub(arm.mid,shoulder));
+        const wall=.056-.214*smooth(.107,.219,Math.abs(elbow.z));
+        if(elbow.x*s<wall){
+            const r=Math.sqrt(.325*.325-wall*wall)/Math.max(.0001,Math.hypot(elbow.y,elbow.z));
+            arm.mid=sum(shoulder,rot(chest,v(s*wall,elbow.y*r,elbow.z*r)));
+        }
+        let upper=pilDown(pilSub(arm.mid,shoulder));
+        if(adjacent){
+            const rate=.239+.066*run+.277*impact+.195*evade+.139*engage;
+            upper=pilLimit(pilQ(inv,w.body(id+3)!.rotation),upper,rate);
+            arm.mid=sum(shoulder,rot(upper,v(0,-.325,0)));
+        }
+        let lower=pilDown(pilSub(arm.tip,arm.mid));
+        if(adjacent){
+            const rate=.289+.078*run+.288*impact+.157*evade+.141*engage;
+            lower=pilLimit(pilQ(inv,w.body(id+4)!.rotation),lower,rate);
+            arm.tip=sum(arm.mid,rot(lower,v(0,-.267,0)));
+        }
+        draw(id+3,shoulder,upper);
+        draw(id+4,arm.mid,lower);
         let glove=pilTurn(pilQ(chest,palm),e(.08,-s*.59),slump);
-        if(w.tick>0)glove=pilLimit(pilQ(inv,w.body(id+5)!.rotation),glove,.435);
+        if(adjacent)glove=pilLimit(pilQ(inv,w.body(id+5)!.rotation),glove,.435);
         draw(id+5,arm.tip,glove);
         const mark=scene(arm.tip);
         w.set(name+"x",mark.x);w.set(name+"y",mark.y);w.set(name+"z",mark.z);
@@ -329,28 +541,44 @@ function pilgrim(w:World,p:Vec3,yaw:number,time:number,phase:number,speed:number
         }
 
         // Separate coat leaves sweep around each moving thigh.
-        const wind=.036*sin(2.7*time+s)+.025*sin(4.4*time+phase);
-        const trail=.063+.347*run+.14*sprint+.64*evade+.183*impact;
-        draw(s<0?140:141,hip,e(-trail+.093*armPhase*going-.49*low+wind,
-             -s*(.23*going+.095*evade)+.14*twist,.028*s+.077*s*going-.10*dx*run-.33*dx*evade));
+        const wind=.047*sin(2.7*time+s)+.035*sin(4.4*time+phase+.22*s);
+        const trail=.119+.365*run+.093*sprint+.68*evade+.239*impact;
+        const outside=smooth(.155,.404,lateral*s);
+        train(s<0?140:141,s,e(-trail+.184*s*sin(phase-.68)*going-.558*low+wind,
+             -s*(.159*going+.095*evade)+.19*twist,.072*s+.165*s*going-.10*dx*run-.33*dx*evade+.34*s*outside));
     }
-    draw(142,hip,e(.142+.36*run+.10*step*going+.65*low+.57*evade+.28*impact,
-                   .18*twist,.053*sin(time*2.4)));
-    draw(143,hip,e(-.128-.38*run-.52*low-.73*evade-.22*impact+.039*sin(time*2.8),
+    const bow=.142+.36*run+.10*step*going+.65*low+.57*evade+.28*impact;
+    const stole=e(Math.max(bow,lap),
+                   .18*twist,.053*sin(time*2.4));
+    const priorStole=adjacent?pilQ(inv,w.body(142)!.rotation):stole;
+    draw(142,hip,pilLimit(priorStole,pilTurn(priorStole,stole,lap>bow?.785:.451),.288));
+    train(143,0,e(-.112-.485*run-.514*low-.73*evade-.22*impact+.055*sin(time*2.8)+.09*step*going,
                    .12*twist,-.07*step*going-.038*dx*run-.3*dx*evade));
-    // Two independently phased strips share the same moving scarf knot.
+    // Integrate the gust phase. Multiplying the clock by the current
+    // speed would make the cloth jump when the pilgrim starts or stops.
+    const gust=w.value("pil_gust")+(.068+.029*run+.018*evade);
+    const driftYaw=blend(w.value("pil_drift"),spin,.31);
+    w.set("pil_gust",gust);w.set("pil_drift",driftYaw);
     for(let strip=0;strip<2;strip++){
         let silkAt=torso(v(-.128,.544,.171));
-        const lengths=strip?[.186,.244]:[.21,.21,.258];
+        const lengths=strip?[.125,.145,.182]:[.143,.163,.182,.209];
+        let last=e();
         for(let i=0;i<lengths.length;i++){
-            const ripple=time*(4+run)+.72*phase-1.28*i+2*strip;
-            const lift=run*.65+.16*impact+.93*evade;
-            const drift=v(-.63+.27*strip+.19*sin(ripple)+.10*i-.25*dx*run-.94*dx*evade,
-                -.49-.26*i+lift+.18*cos(.73*ripple),.56+.21*strip+run+.21*cos(ripple)+.73*evade);
-            const tangent=pilUnit(drift);
-            const id=(strip?153:150)+i;
-            let silk=pilQ(pilDown(tangent),e(0,.21*sin(ripple*.9)-.22*strip,0));
-            if(w.tick>0)silk=pilLimit(pilQ(inv,w.body(id)!.rotation),silk,.315);
+            const ripple=gust-.947*i+2.18*strip;
+            const lift=run*.427+.162*impact+.695*evade;
+            const slipstream=.943*run*(.562-.438*dz);
+            const drift=v(-.623+.263*strip+.197*sin(ripple)+.061*i-.386*dx*run-
+                .924*dx*evade-1.93*driftYaw+.092*sin(time*.89),
+                -.573-.205*i+lift+.347*cos(.76*ripple)+.071*going*sin(phase-i*.527),
+                .548+.138*strip+slipstream+.169*cos(ripple)+.73*evade);
+            const id=(strip?154:150)+i;
+            let silk=pilQ(pilDown(drift),e(0,.282*sin(ripple*.895)-.263*strip,0));
+            if(adjacent){
+                const prior=pilQ(inv,w.body(id)!.rotation);
+                silk=pilLimit(prior,pilTurn(prior,silk,.485-.043*i+.093*evade),.225);
+            }
+            if(i)silk=pilLimit(last,silk,.441);
+            last=silk;
             draw(id,silkAt,silk);
             silkAt=sum(silkAt,rot(silk,v(0,-lengths[i],0)));
         }

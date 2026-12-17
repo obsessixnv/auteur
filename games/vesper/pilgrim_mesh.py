@@ -5,6 +5,7 @@ from collections import defaultdict
 from math import cos, copysign, dist, hypot, pi, sin, tau
 
 from pilgrim_paint import ATLAS, art, uv
+import pilgrim_weave
 from scenes.look.rescue.model import export
 from scenes.look.rescue.parts import Gear, rounded
 
@@ -43,6 +44,9 @@ def centre(points):
 
 class Piece(Gear):
     """Reuse the indexed topology and tube sweep of the equipment builder."""
+    sheet=ATLAS
+    coord=staticmethod(uv)
+
     def __init__(self):
         self.offset=(0,0,0)
         self.vertices={}
@@ -77,11 +81,14 @@ class Piece(Gear):
                         stack.append(q)
         count=len(self.indices)//3
         assert 0<count<=20000,(name,count)
-        export(art.MODELS,"pil_"+name,description,ATLAS,list(zip(*self.vertices)),self.indices,parts=parts)
+        export(art.MODELS,"pil_"+name,description,self.sheet,list(zip(*self.vertices)),self.indices,parts=parts)
 
-    def grid(self,rows,mat,*,closed=False,flip=False,flat=False,loop=False,back=None,st=None):
+    def grid(self,rows,mat,*,closed=False,flip=False,flat=False,loop=False,back=None,st=None,repeat=(1,1)):
         height=len(rows)-1
         width=len(rows[0])-int(not closed)
+        cols,levels=repeat
+        assert width%cols==0 and height%levels==0
+        span,depth=width//cols,height//levels
         normals=[]
         if not flat:
             for j,row in enumerate(rows):
@@ -98,19 +105,22 @@ class Piece(Gear):
                 order=((i,j),(i+1,j),(i+1,j+1),(i,j+1))
                 points=[rows[y][x%len(rows[y])] for x,y in order]
                 ns=None if flat else [normals[y][x%len(rows[y])] for x,y in order]
-                coords=[st(x/width,y/height) if st else (x/width,y/height) for x,y in order]
-                self.face(points,[uv(mat,*t) for t in coords],ns,flip)
+                # Split UVs where the same weave crosses a chart boundary,
+                # retaining the smooth geometric normals at the seam.
+                coords=[((x-i+i%span)/span,(y-j+j%depth)/depth)for x,y in order]
+                if st:coords=[st(*t)for t in coords]
+                self.face(points,[self.coord(mat,*t)for t in coords],ns,flip)
                 if back:
-                    self.face(points,[uv(back,*t) for t in coords],ns,not flip)
+                    self.face(points,[self.coord(back,*t)for t in coords],ns,not flip)
 
     def cap(self,origin,rim,mat,flip=False,coords=None):
         if coords is None:
             coords=[(.5+.475*cos(tau*i/len(rim)),.5+.475*sin(tau*i/len(rim))) for i in range(len(rim))]
         for j in range(len(rim)):
             self.face([origin,rim[j-1],rim[j]],
-                      [uv(mat,.5,.5),uv(mat,*coords[j-1]),uv(mat,*coords[j])],flip=flip)
+                      [self.coord(mat,.5,.5),self.coord(mat,*coords[j-1]),self.coord(mat,*coords[j])],flip=flip)
 
-    def loft(self,cuts,mat,n=24,*,power=1,warp=None,ends=True,offset=pi):
+    def loft(self,cuts,mat,n=24,*,power=1,warp=None,ends=True,offset=pi,repeat=(1,1)):
         """Ascending height, radii, optional X and Z offsets."""
         rows=[]
         for j,profile in enumerate(cuts):
@@ -121,7 +131,7 @@ class Piece(Gear):
                 p=oval((cx,y,cz),rx,rz,t,power)
                 row.append(warp(p,t,j) if warp else p)
             rows.append(row)
-        self.grid(rows,mat,closed=True,flip=True)
+        self.grid(rows,mat,closed=True,flip=True,repeat=repeat)
         if ends:
             self.cap(centre(rows[0]),rows[0],mat)
             self.cap(centre(rows[-1]),rows[-1],mat,True)
@@ -181,3 +191,10 @@ class Piece(Gear):
         rows=[row(i,p) for i,p in enumerate(points)]
         self.grid(rows,mat,back=back,flip=flip)
         return rows
+
+
+
+class Garment(Piece):
+    """The pilgrim has its own cloth, worn metal and relief maps."""
+    sheet=pilgrim_weave.NAME
+    coord=staticmethod(pilgrim_weave.uv)

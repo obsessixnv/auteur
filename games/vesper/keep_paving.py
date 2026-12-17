@@ -70,9 +70,11 @@ class Street:
         self.face(mat,h,[(x-a,z-b),(u-a,v-b),(u+a,v+b),(x+a,z+b)])
 
     def build(self):
+        from causeway import DEPTH
         for (i,j),m in sorted(self.wet.items()):
             k = fixture(self.site,f'paving_damp_{i}_{j}',lambda:m,36*i,0,36*j)
-            self.site.lines += [f'{k}.colour .617 .581 .514',f'{k}.roughness .401']
+            self.site.lines += [f'{k}.colour .617 .581 .514',f'{k}.roughness .401',
+                                f'{k}.relief {DEPTH}']
         for (i,j),m in sorted(self.parts.items()):
             fixture(self.site,f'paving_{i}_{j}',lambda:m,36*i,0,36*j)
 

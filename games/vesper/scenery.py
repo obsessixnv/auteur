@@ -25,6 +25,9 @@ def dress(s):
             "rain .784 -3.1 .76","ash .34 1.57 .22","ash .56 .45 -.23")
     if fields[s.index]:
         s.lines.append("world.weather "+fields[s.index])
+    if s.index==0:
+        from keep_march import RoadKeep
+        s.keep=RoadKeep(s.root,s.lines)
     reliquaries.furnish(s)
     if s.index in (0,4):
         s.keep.gate(0,s.elevation(0,0),0)
@@ -38,6 +41,8 @@ def dress(s):
             keep_districts.nave(s)
     if s.index==0:
         district(s)
+        import causeway
+        causeway.surface(s.lines,s.keep.models)
     elif s.index==3:
         import inundation
         inundation.flood(s)

@@ -1,11 +1,13 @@
 """The ash causeway. The funeral procession stopped halfway to the city."""
-from math import ceil, cos, sin, sqrt, pi, tau
+from math import ceil, cos, sin, pi, tau
 from random import Random
 
 from keep_mesh import Mason, fleche
 from keep_districts import boundary
 from reliquaries import candle, ring
 from workshop import art
+from keep_march_elms import ironwood, pollard
+from keep_march_vigils import carriage, pall, tablet
 
 
 def bake(s,name,fn,*args):
@@ -138,6 +140,8 @@ def curb_post():
 
 def surround(s,*,lit=True,skip=None,style=None):
     """Split exposed edges at changes of grade. Keep connections open."""
+    from lamplight import STREET_LAMP, GALLERY_LAMP
+    emission,lamp=STREET_LAMP if s.index==0 else GALLERY_LAMP
     seq=0
     for axis,line,side,a,b in boundary(s):
         if skip and skip(axis,line,side,a,b):
@@ -170,81 +174,17 @@ def surround(s,*,lit=True,skip=None,style=None):
                        (x,y,z),yaw=facing)
                 if width<2.8:
                     continue
-                x,y,z=xyz(mid-.5*width)
+                # Set each post back along its parapet. Where two runs
+                # meet at right angles the lantern arms need room to turn.
+                x,y,z=xyz(mid-.5*width+min(.38*width,1.87))
                 x-=.221*sin(facing)
                 z-=.221*cos(facing)
                 if lit and seq%3==1:
-                    s.emit(bake(s,"lamplighter",brazier),(x,y,z),yaw=facing,glow=(9.2,5.3,2.41))
+                    s.emit(bake(s,"lamplighter",brazier),(x,y,z),yaw=facing,glow=emission)
                     s.emit(None,(x,y+2.251,z),size=(.02,.02,.02),
-                           glow=(9,4,1,1),light=(1,.453,.137,19834,7.36))
+                           glow=(9,4,1,1),light=lamp)
                 else:
                     s.emit(bake(s,"finial",curb_post),(x,y,z),yaw=facing)
-
-def ironwood(seed):
-    """Leafless, wind-shaped wych elms over the burial walls."""
-    m=Mason()
-    rng=Random(seed+7718)
-    def member(a,d,r,n,depth):
-        side=art.unit(art.cross((.13,0,1),d))
-        back=art.unit(art.cross(art.unit(d),side))
-        last=[]
-        previous=None
-        count=9 if depth>2 else 6 if depth==2 else 4
-        drift=rng.uniform(-.45,.45)
-        for k in range(n+1):
-            t=k/n
-            p=art.add(a,art.mul(d,t))
-            u=sin(t*pi)
-            delta=art.add(art.mul(side,(.36*sin(7*t+depth)+drift)*r*1.17*u),
-                          art.mul(back,.73*sin(5*t-1.6*depth)*r*u))
-            p=art.add(p,delta)
-            rad=r*(1-(.905 if depth<2 else .511)*t)
-            ringpoints=[]
-            for j in range(count):
-                theta=tau*j/count+k*.072
-                w=rad*(1.12+.187*sin(16.7*j+2.7*t)+rng.uniform(-.09,.12))
-                v=art.add(art.mul(side,w*sin(theta)),art.mul(back,w*cos(theta)))
-                ringpoints.append(art.add(p,v))
-            if previous:
-                for j in range(count):
-                    tone='black' if j%4 else 'shadow' if depth>=2 else 'moss'
-                    m.face([previous[j-1],ringpoints[j-1],ringpoints[j]],tone)
-                    m.face([previous[j-1],ringpoints[j],previous[j]],tone)
-            else:
-                for j in range(count):
-                    m.face([p,ringpoints[j-1],ringpoints[j]],'black')
-            previous=ringpoints
-            last.append(p)
-        for j in range(count):
-            m.face([last[-1],previous[j],previous[j-1]],'black')
-        return last
-    def grow(a,d,r,depth):
-        n=6 if depth>2 else 4 if depth>0 else 2
-        limb=member(a,d,r,n,depth)
-        if depth==0:
-            return
-        length=sqrt(sum(t*t for t in d))
-        axis=art.unit(d)
-        angle=rng.uniform(-pi,pi)
-        for j in range(3 if depth>1 else 2):
-            k=n if j==0 else max(1,n-j)
-            p=limb[k]
-            q=angle+j*tau*.42
-            v=art.unit(art.add(art.mul(axis,.94 if j==0 else .44),
-                          (sin(q)+.178,rng.uniform(-.62,.55)+.35,cos(q))))
-            grow(p,art.mul(v,length*rng.uniform(.485,.78)),r*rng.uniform(.39,.66),depth-1)
-    trunk=member((0,-.52,0),(.27,5.9,.26),.537,10,5)
-    for i in range(8):
-        theta=.176+i*2.39
-        p=trunk[i+3 if i<7 else 10]
-        d=art.mul(art.unit((sin(theta)+.231,rng.uniform(.16,1.43),cos(theta))),rng.uniform(2.26,4.125))
-        grow(p,d,.178+.082*rng.random(),3)
-    for i in range(10):
-        theta=i*tau/10
-        a=(.039,1.64*rng.random(),0)
-        member(a,(.83*sin(theta),-.396-a[1],.82*cos(theta)),.217,4,0)
-    return m
-
 
 def urns():
     """Sunken plots around the trunk with offerings tied to their headstones."""
@@ -297,59 +237,6 @@ def bier():
         candle(m,.21*cos(i*2.4),.959,.86+.22*sin(i*2.4),.205+.095*cos(12*i),.032)
     return m
 
-
-def carriage():
-    """Regalia in transit. Broken axle, narrow iron wheels, carved coachwork."""
-    m=Mason()
-    for x in (-.591,.591):
-        for z in (-1.132,1.182):
-            with m.at(x,.574,z,pi*.5 if x>0 else -pi*.5):
-                ring(m,0,0,0,.568,'lead')
-                ring(m,0,0,-.061,.533,'iron')
-                for i in range(12):
-                    t=i*tau/12
-                    m.pipe((.041*cos(t),.042*sin(t),0),(.51*cos(t),.512*sin(t),-.026),.019,'shadow',6)
-                m.pipe((0,0,-.186),(0,0,.109),.092,'iron',8,tip=.068)
-                m.pipe((0,0,.096),(0,0,.134),.056,'gold',8)
-    for z in (-1.132,1.182):
-        m.pipe((-.653,.575,z),(.656,.576,z),.054,'shadow',7)
-        for x in (-.331,.331):
-            m.span((x,.567,z),(x,.881,z+.187),.087,.092,'lead')
-    m.box((0,.816,0),(1.032,.137,2.964),'black')
-    m.box((0,.909,.003),(.978,.098,2.909),'lead')
-    m.box((0,1.211,.062),(.912,.544,2.505),'black')
-    for x in (-.481,.481):
-        m.pipe((x,.936,-1.169),(x,-.1,-2.116),.041,'iron',7)
-        for i in range(7):
-            z=-1.145+.395*i
-            m.box((x,1.211,z),(.048,.413,.317),'shadow')
-            m.box((x,1.199,z),(.074,.329,.247),'black')
-            with m.at(x,1.191,z,pi*.5 if x>0 else -pi*.5):
-                ring(m,0,0,.06,.098)
-        for z in (-1.243,1.382):
-            m.lathe(x,z,[(.903,.098,'gold'),(1.035,.053,'iron'),(2.162,.041,'gold'),
-                         (2.205,.079,'lead'),(2.355,.058,'gold'),(2.689,.006,'lead')],6)
-    for r,y in ((1.06,1.543),(1.042,2.196)):
-        m.box((0,y,.031),(r,.124,2.839),'iron')
-        m.box((0,y+.056,.027),(r+.053,.025,2.868),'gold')
-    for y,h,mat in ((1.847,.516,'red'),(2.28,.157,'lead'),(2.381,.086,'shadow')):
-        m.box((0,y,.074),(.861,h,2.547),mat)
-    for side in (-1,1):
-        for j in range(15):
-            z=-1.136+j*.168
-            m.box((side*.451,1.836,z),(.042,.59,.027),'iron')
-        for z in (-1.253,1.381):
-            with m.at(side*.407,1.473,z,0 if z>0 else pi):
-                m.pipe((0,.099,0),(0,.488,.128),.022,'gold',6)
-                m.lathe(0,.122,[(.19,.041,'iron'),(.239,.114,'lead'),(.373,.102,'amber'),
-                    (.431,.114,'gold'),(.483,.011,'iron')],6)
-    for i in range(9):
-        x=.282*sin(i*tau/9)
-        z=.947*cos(i*tau/9)
-        with m.at(x,2.388,z,i*tau/9):
-            m.pipe((0,0,0),(0,.549,.203),.034,'iron',7,tip=.011)
-            m.pipe((0,.282,.1),(.104,.344,.202),.021,'lead',5)
-    return m
 
 def weeds(seed):
     m=Mason()
@@ -416,11 +303,12 @@ def epitaph():
     return m
 
 
-def rags(seed):
+def rags(seed,lift=0):
     """Serrated hem, scattered stitches and folded silk made of triangles."""
     m=Mason()
     rng=Random(seed*18+443)
-    m.lathe(0,0,[(-.61,.156,'iron'),(.201,.234,'lead'),(.474,.116,'iron'),(4.937,.077,'iron'),
+    m.offset=(0,lift,0)
+    m.lathe(0,0,[(-.61-lift,.156,'iron'),(.201-lift,.234,'lead'),(.474-lift,.116,'iron'),(4.937,.077,'iron'),
                 (5.192,.144,'gold'),(5.303,.086,'iron'),(5.675,.008,'gold')],8)
     m.pipe((-.437,4.59,0),(2.024,4.599,.01),.059,'lead',8)
     m.pipe((0,3.8,0),(1.356,4.618,.032),.026,'iron',6)
@@ -464,24 +352,31 @@ def procession(s):
         x=(x0+x1)*.5
         z=(z0+z1)*.5
         if z1-z0>3:
-            mood='coach' if z in (159,106,37) else 'bier'
-            s.emit(bake(s,mood,carriage if mood=='coach' else bier),
+            if z in (159,106,37):
+                variant=(159,106,37).index(z)
+                coach=bake(s,f"march_coach{variant}",carriage,variant)
+            else:
+                coach=bake(s,'bier',bier)
+            s.emit(coach,
                    (x,y,z),yaw=(pi if x<0 else 0)+.078*sin(x),glow=(3.91,1.88,.84))
             s.emit(bake(s,"wreckage",rubble,5),(x,y,z),yaw=1.256+z%3)
         else:
-            s.emit(bake(s,"cenotaph",urns),(x,y,z),yaw=1.03*x,glow=(4.63,2.26,.89))
+            s.emit(bake(s,"march_urns",urns),(x,y,z),yaw=1.03*x,glow=(4.63,2.26,.89))
             k=round(x+z)%3
-            s.emit(bake(s,f"elm{k}",ironwood,k),(x,y+.15,z),yaw=(z+x)*3.76)
+            tree=(bake(s,f"march_split{k}",pollard,k) if abs(x)==17 else
+                  bake(s,f"march_elm{k}",ironwood,k))
+            s.emit(tree,(x,y+.15,z),yaw=(z+x)*3.76)
         s.emit(bake(s,"undergrowth",weeds,3),(x,y+.004,z-.447),yaw=-x)
     for sign in (-1,1):
         for z in (155,163,169):
             x=sign*9.232
-            s.emit(bake(s,"tablet",epitaph),(x,-5,z),yaw=-sign*pi*.45,glow=(4.1,2.12,.87))
+            k=(z//2+2*sign)%6
+            s.emit(bake(s,f"march_marker{k}",tablet,k),(x,-5,z),yaw=-sign*pi*.45,glow=(4.1,2.12,.87))
             s.emit(bake(s,"scree",weeds,6),(x,-5,z+.203),yaw=sign*pi*.5)
         for z in (150,160,169):
             k=(z+sign)%3
             x=sign*(11.7+rng.random()*.92)
-            s.emit(bake(s,f"elm{k}",ironwood,k),(x,-6.324,z),yaw=sign*1.33+z)
+            s.emit(bake(s,f"march_elm{k}",ironwood,k),(x,-6.324,z),yaw=sign*1.33+z)
             s.keep.turret(x,-18.54,z)
         for i,z in enumerate([148,130,113,97,82,63,45,24,7]):
             x=sign*(9.6 if z>147 else 5.38 if z>115 else 15.9 if z>96 else 12.96 if z>70
@@ -491,16 +386,19 @@ def procession(s):
                    (x*.961,y-.004,z),yaw=sign*pi*.5)
             if z in (148,130,63,24,7) or z==113 and sign>0:
                 k=(i+sign)%3
-                s.emit(bake(s,f"pall{k}",rags,k),(x,y,z),yaw=(pi if sign>0 else 0)+sign*.394,
-                       tint=(.526,.124,.193),rough=.96)
+                bridge=z==24
+                s.emit(bake(s,f"march_pall{k}_{sign}_{int(bridge)}",pall,k,sign,bridge),(x,y,z),yaw=(pi if sign>0 else 0)+sign*.394,
+                       rough=.82)
         for z in (7.4,11.1,14.2,18.3,21.6):
             x=sign*18.6
-            s.emit(bake(s,"tablet",epitaph),(x,0,z),yaw=-sign*1.32+rng.uniform(-.32,.32),glow=(4,1.7,.74))
+            k=(round(2*z)+sign)%5
+            s.emit(bake(s,f"march_mount{k}",tablet,k,True),(x,0,z),yaw=-sign*1.32+rng.uniform(-.32,.32),glow=(4,1.7,.74))
             s.emit(bake(s,"rubble",rubble,3),(x,0,z-.3),yaw=.67*pi)
         for i in range(7):
             x=sign*(6.651+.58*rng.random())
             z=121+i*3.66
-            s.emit(bake(s,"tablet",epitaph),(x*.758,s.elevation(sign*5,z)-.057,z),
+            k=(0,5,3,1,2,4,0)[(i+sign)%7]
+            s.emit(bake(s,f"march_stele{k}",tablet,k,False,True),(x*.758,s.elevation(sign*5,z)-.057,z),
                    yaw=-sign*pi*.5+.147*rng.uniform(-1,1),glow=(3.81,1.62,.76))
         for j in range(6):
             z=128+j*8.6

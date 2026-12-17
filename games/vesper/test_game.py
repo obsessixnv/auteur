@@ -79,6 +79,16 @@ class Campaign(unittest.TestCase):
             self.assertIn(row, scene)
         self.assertEqual([e["kind"] for e in self.areas[5]["enemies"]], ["cantor"])
 
+    def test_only_real_steps_have_a_tread_count(self):
+        flights = []
+        for area in self.areas:
+            for floor in area["ground"]:
+                self.assertIn(len(floor), (6, 7))
+                if len(floor) == 7:
+                    self.assertGreater(floor[4], floor[5])
+                    flights.append(floor[6])
+        self.assertEqual(flights, [35, 42, 33])
+
     def test_recordings_use_bound_actions_and_choose_different_endings(self):
         keys = (self.root / "play.keys").read_text().splitlines()
         actions = {r.split()[1] for r in keys}

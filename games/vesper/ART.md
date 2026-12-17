@@ -15,15 +15,34 @@ Use case: photorealistic-natural, production sky texture for a cinematic dark-fa
 
 ## Street surface
 
-The streets use [Cobblestone Floor 001](https://polyhaven.com/a/cobblestone_floor_001) from Poly Haven, available under [CC0](https://polyhaven.com/en/license). The [materials](materials) directory contains the original 1K PNGs for colour, ambient occlusion / roughness / metalness and the OpenGL normal map. The original normal is a preparation input. Filtered pixels can fall outside the engine’s unit-vector tolerance.
+The streets use [Cobblestone Floor 001](https://polyhaven.com/a/cobblestone_floor_001) from Poly Haven, available under [CC0](https://polyhaven.com/en/license). The [materials](materials) directory contains the original 1K PNGs for colour, ambient occlusion / roughness / metalness, displacement and OpenGL normals. The original normal is a preparation input. Filtered pixels can fall outside the engine’s unit-vector tolerance.
 
-To reproduce the normal map used by the game, run this from the repository root with a fresh destination.
+Rebuild both runtime maps from the repository root. The finish map uses its red channel for depth below the stone surface. The green and blue channels keep the original roughness and metalness.
 
 ```sh
 mat=games/vesper/materials
+out=$(mktemp -d)
 cargo run --locked --release -p store --example tangent_field -- \
-  "$mat/cobblestone_floor_001_nor_gl_1k.png" /tmp/vesper-pave.png 0.82
-cmp "$mat/pave_unit.png" /tmp/vesper-pave.png
+  "$mat/cobblestone_floor_001_nor_gl_1k.png" "$out/unit.png" 0.82
+cargo run --locked --release -p store --example pack_relief -- \
+  "$mat/cobblestone_floor_001_disp_1k.png" "$mat/cobblestone_floor_001_arm_1k.png" "$out/finish.png"
+cmp "$mat/pave_unit.png" "$out/unit.png"
+cmp "$mat/pave_relief.png" "$out/finish.png"
 ```
 
-The pavement meshes, worn wheel paths and cast iron details are built by [stone.py](stone.py) and [keep_paving.py](keep_paving.py). Raised and recessed markings share the same texture coordinates as their surrounding stones.
+The pavement meshes, worn wheel paths and cast iron details are built by [stone.py](stone.py), [keep_paving.py](keep_paving.py) and [causeway.py](causeway.py). Raised and recessed markings share the same texture coordinates as their surrounding stones.
+
+## Costume and architecture
+
+The pilgrim wears a stamped mask, chased metal cuffs and a frayed travelling coat. [The cloth generator](pilgrim_weave.py) paints the original colour, relief and finish maps. [The costume](pilgrim_coat.py) and [the mask](pilgrim_mask.py) build the shapes and place the seams and fittings. [The pose rules](pilgrim.ts) drive them from the stride, the slope, the wind and the character’s actions.
+
+The gate, processional arches and the stonework along the approach share two sets of original maps. [Cut masonry](keep_march_stone.py) gives the ashlar and rubble their courses. [Patina](keep_march_patina.py) gives the metalwork its oxidation and scars. [The road assembly](keep_march.py) places the architecture.
+
+Ordinary project builds copy the baked PNGs here. To edit a material, run its generator from the repository root in a clean checkout. Each command replaces that set of three PNGs. Rebuild the project to use the result.
+
+```sh
+export PYTHONPATH="$PWD:$PWD/scenes:$PWD/games/saltline:$PWD/games/vesper"
+python3 -B games/vesper/keep_march_stone.py
+python3 -B games/vesper/keep_march_patina.py
+python3 -B games/vesper/pilgrim_weave.py
+```

@@ -36,6 +36,55 @@ function filmCamera(g:Frame) {
   if(s.film===DAWN)return codaCamera(g);
   return orbit(h,h.yaw,.47,2.01,-3.88,1.39);
 }
+// The camera has a narrower path than the character. Small posts can
+// stand on a low walk blocker, and a wall can pass within reach on a turn.
+// Ease inward before a corner crosses the boom and let it back out slowly.
+function followEye(g:Frame,shoulder:Place,end:Place) {
+  const x=end.x-shoulder.x,y=end.y-shoulder.y,z=end.z-shoulder.z;
+  const span=Math.max(.001,length2(x,z));
+  const size=length2(span,y);
+  let stop=1;
+  for(const a of g.blocks) {
+    // Reject far boxes before sampling the margin around a wall.
+    if(barrier(a,shoulder,end,1.94)===1)continue;
+    stop=Math.min(stop,barrier(a,shoulder,end,.26));
+    for(let i=1;i<12 && i/12<stop;i++){
+      const t=i/12;
+      const px=shoulder.x+x*t, py=shoulder.y+y*t, pz=shoulder.z+z*t;
+      const dx=Math.max(a[0]-px,px-a[2],0);
+      const dz=Math.max(a[1]-pz,pz-a[3],0);
+      const dy=Math.max(a[4]-py,py-a[5],0);
+      const d=Math.max(0,Math.sqrt(dx*dx+dy*dy+dz*dz)-.21);
+      stop=Math.min(stop,t+(1.33*d+2.6*d*d)/size);
+    }
+  }
+  for(const a of g.area.posts){
+    const dx=a[0]-shoulder.x,dz=a[1]-shoulder.z;
+    if(dx*dx+dz*dz>(span+2.9)*(span+2.9))continue;
+    const t=(dx*x+dz*z)/(span*span);
+    if(t<-.21)continue;
+    const u=sat(t),h=shoulder.y+y*u;
+    const margin=length2(dx-u*x,dz-u*z)-a[4];
+    const above=Math.max(a[2]-h,h-a[3]);
+    const weight=ease(Math.max((margin-.31)/1.63,(above-.33)/1.75,(-.015-t)*5));
+    const at=sat(t-(a[4]+.51)/span,.021,1);
+    stop=Math.min(stop,lerp(at,1,weight));
+  }
+  const last=g.w.view(90)!.position;
+  const arm=dist(last,shoulder);
+  if(arm<8)stop=Math.min(stop,(arm+.207)/span);
+  const eye=slide(shoulder,end,sat(stop-.012,.032,1));
+  if(stop<.74)eye.y+=2*(1-ease(stop/.74));
+  // Limit a large retract on a fast turn while the intermediate
+  // position is still clear. Solid surfaces always take priority.
+  const dx=eye.x-last.x,dy=eye.y-last.y,dz=eye.z-last.z;
+  const jump=Math.sqrt(dx*dx+dy*dy+dz*dz);
+  if(jump>.619 && jump<6.4) {
+    const next=slide(last,eye,.619/jump);
+    if(viewLimit(g,shoulder,next,.17)===1)return next;
+  }
+  return eye;
+}
 function gameplayCamera(g:Frame) {
   const {s,hero:h,key:k}=g;
   const x=Number(k.held("orbit_right"))-Number(k.held("orbit_left"))+.001*k.value("view_x");
@@ -76,13 +125,22 @@ function gameplayCamera(g:Frame) {
   const boom=(boss?7.46:4.29+1.04*s.zoom)+.3*sat((xz-4)*.5);
   const span=boom*Math.cos(tilt);
   const side=.55+(boss?-.32:.41)*s.zoom;
+  // A target crossing the shoulder can reverse the desired heading in
+  // a few ticks. Keep the view orbit continuous without delaying free look.
+  let yaw=s.cam_yaw;
+  if(boss) {
+    const prev=g.w.view(90)!.position;
+    const dx=prev.x-anchor.x,dz=prev.z-anchor.z;
+    if(length2(dx,dz)>.57) {
+      const was=Math.atan2(dx,dz)-Math.atan2(side,span);
+      yaw=turnHeading(was,yaw,.077);
+    }
+  }
   const shoulder=above(anchor,1.46);
-  const end=relative(anchor,s.cam_yaw,side,height+.48+boom*Math.sin(tilt),-span);
-  const reach=viewLimit(g,shoulder,end,.26);
-  const eye=slide(shoulder,end,sat(reach-.012,.048,1));
-  if(reach<.6)eye.y+=1.02*(1-ease(reach/.6));
+  const end=relative(anchor,yaw,side,height+.48+boom*Math.sin(tilt),-span);
+  const eye=followEye(g,shoulder,end);
   eye.y=Math.max(ground(g.area,eye.x,eye.z)+.38,eye.y,h.y+.38);
-  const focus=relative(anchor,s.cam_yaw,side*.56,height-.22-1.82*Math.sin(tilt),1.82*Math.cos(tilt));
+  const focus=relative(anchor,yaw,side*.56,height-.22-1.82*Math.sin(tilt),1.82*Math.cos(tilt));
   if(look) {
     const f=g.foes[h.lock],a=boss?3.14:1.15;
     focus.y+=sat((a+f.y-h.y-height)*.53,-1.18,1.26)*s.zoom;

@@ -1,7 +1,7 @@
 """The house of the closed sun. A bound coat, mantlet and portable shrine."""
 from math import cos, exp, pi, sin, sqrt, tau
 
-from pilgrim_mesh import Piece, X, Y, Z, add, arc, lerp, mul, oval, polar, sample
+from pilgrim_mesh import Garment, X, Y, Z, add, arc, lerp, mul, oval, polar, sample
 
 CHEST=[
     (25,164,108,0,1),(57,172,111,0,0),(95,161,111,0,-1),
@@ -22,22 +22,30 @@ def dress(x,y,bias=0,side=-1):
     raise ValueError(y)
 
 
-def fastener(g,p,scale=1,side=-1):
-    def at(z=0):return add(p,(0,0,z*side*scale))
-    g.gem(at(),23*scale,29*scale,4*scale,"bronze",side)
-    g.gem(at(4),18*scale,24*scale,5*scale,"gold",side)
-    g.gem(at(9),11*scale,15*scale,4*scale,"gem",side)
-    g.gem(at(13),3*scale,9*scale,1*scale,"opal",side,6)
-
+def fastener(g,p,scale=1,side=-1,*,ruby=False):
+    """A low oval setting, riveted in eight places to a pierced back plate."""
+    def at(x=0,y=0,z=0):return add(p,(x*scale,y*scale,z*side*scale))
+    g.gem(at(),22*scale,29*scale,4*scale,"bronze",side,16)
+    g.gem(at(z=4),17*scale,24*scale,3*scale,"enamel",side,14)
+    g.ellipse(at(z=6),19*scale,25*scale,1.9*scale,"brass",20,5)
+    g.ellipse(at(z=8),11*scale,16*scale,1.47*scale,"gold",18,5)
+    g.gem(at(z=8),10*scale,14*scale,4*scale,"gem" if ruby else "iron",side,12)
+    if ruby:
+        g.line([at(x,8-.6*x,12)for x in (-5,-2,2)],[.4,1.21,.38],"silver",5)
+    else:
+        g.line([at(0,y,12)for y in (-10,-4,4,10)],[.65,2.77,2.43,.67],"brass",6)
+    for k in range(8):
+        a=tau*k/8
+        g.bead(at(14.5*cos(a),20*sin(a),7),2.02*scale,"brass",6,4)
 
 def body():
-    g=Piece()
+    g=Garment()
     def gathered(p,t,j):
         a,b,c=p
         d=4*sin(11*t+.24*j)+1.5*sin(19*t-.16*j)
         d*=.32+.68*abs(sin(t))
         return (a+d*sin(t),b+4*sin(4*t+.3*j)*sin(j*.32),c-d*cos(t))
-    g.loft(CHEST,"brocade",40,warp=gathered)
+    g.loft(CHEST,"brocade",40,warp=gathered,repeat=(2,1))
     levels=[110,130,146,164,190,210,239,271,310,345,376,410,435,458,491,514]
     def panel(x,y,h):
         w=34+(y-90)*.14
@@ -80,77 +88,112 @@ def body():
 
 
 def mantle():
-    g=Piece()
+    g=Garment()
+    # A shoulder-weighted riding mantle. On the left the lappet is
+    # gathered up under the chain, leaving the casting arm free.
     def cape(a,t,pad=0):
         c,s=cos(a),sin(a)
-        fold=(9*sin(a*13+t)+6*sin(a*7-t*.7)+3*sin(a*22-.5*t))*t
-        reach=1-(1-t)**3
-        w=106+166*reach+fold+pad
-        d=98+69*reach+fold+pad
-        y=553-35*t-(124+38*max(0,-c)-18*max(0,c))*t*t
-        y+=20*t*t*cos(4*a+.24)-57*t*t*max(0,-c)**10
-        y-=22*t*t*abs(s)**6
-        return (s*w,y,-c*d+8)
+        hang=max(0,-s)
+        pull=max(0,cos(a-4.1))
+        pleat=9*sin(13*a+t)+5*sin(7*a-1.6*t)+3.6*sin(27*a+1.9*t)
+        pleat+=6*sin(20*a+t+sin(4*a))+4*sin(8*a-3*t)
+        reach=1-(1-t)**3.5
+        w=99+(192+36*hang)*reach+pleat*t+pad
+        d=95+(72+24*hang)*reach+pleat*t+pad
+        y=556-26*t-(119+12*max(0,-c)-32*max(0,c))*t*t
+        y+=20*t*t*cos(4*a+.24)-46*t*t*max(0,-c)**10
+        y+=22*(s*s)**3*sin(pi*t)**1.37
+        y-=19*max(0,c)**2*sin(pi*t)
+        y-=t*t*(128*hang**4+64*pull**5-22*s)
+        y+=t*t*(8*cos(a*14)+3*sin(a*22))
+        return (s*w,y,-c*d+7+27*t*t*hang)
     def row(t,pad=0):
-        gap=.13+.39*t*t
-        return [cape(gap+(tau-2*gap)*i/84,t,pad)for i in range(85)]
-    g.grid([row(j/10)for j in range(11)],"garnet",back="flock")
-    g.grid([row(t,2)for t in (.865,.888,.914,.94,.96,.976)],"hem",st=lambda u,v:(v,u))
-    for t,r,m in [(1,3.1,"welt"),(.974,1.4,"gold"),(.865,1.7,"brass")]:
+        gap=.12+.48*t*t
+        return [cape(gap+(tau-2*gap)*i/112,t,pad)for i in range(113)]
+    g.grid([row(j/15)for j in range(16)],"garnet",back="flock",repeat=(4,1))
+    g.grid([row(t,2)for t in (.814,.856,.893,.932,.953,.976)],"hem",st=lambda u,v:(v,u),repeat=(4,1))
+    for t,r,m in [(1,3.8,"leather"),(.974,1.3,"brass"),(.816,1.4,"welt")]:
         g.line(row(t,3),r,m,6)
     for i in [0,-1]:
-        g.line([row(t/16,2)[i]for t in range(17)],3.8,"brass",6)
-    for s in (-1,1):
-        for j in range(5):
-            a=s*(.76+j*.31)
-            pts=[cape(a,t/13,4)for t in range(4,12)]
-            g.line(pts,1.35,"bronze",5)
-            g.bead(cape(a,.91,4),4.6,"gold",6,4)
-        g.line(arc((102*s,410,-158),(s*58,355,-197),(s*4,349,-168),9),2.7,"brass",6)
-        fastener(g,(108*s,411,-159),.85)
-    g.save("mantle","Scalloped shoulder mantle embroidered in dark gold")
+        g.line([row(t/16,2)[i]for t in range(17)],3.8,"welt",6)
+    for j in range(10):
+        a=3.63+.192*j
+        def leaf(s,t):
+            return cape(a+s*.074*sin(pi*t),.614+.28*t,3)
+        for s in (-1,1):
+            g.line(sample(7,lambda t:leaf(s,t)),[.65+.78*abs(sin(pi*k/7)) for k in range(8)],
+                   "brass" if j%3==0 else "welt",5)
+        g.bead(cape(a,.919,3.8),3.7,"bronze",7,4)
+        if j%2==0:
+            p=cape(a,.99,4)
+            g.line([p,add(p,(0,-11,0)),add(p,(3,-23,2))],[1,1.7,3],"brass",5)
+    left=add(cape(-.621,.78,9),(0,0,-4))
+    right=add(cape(.615,.83,9),(0,0,-4))
+    for k in range(2):
+        pts=arc(left,(-38,290-k*52,-249),right,26)
+        g.line(pts,1.76,"bronze",5)
+        for p in pts[1::3]:g.bead(p,3.9,"brass",6,4)
+    fastener(g,right,.69)
+    fastener(g,left,1.06)
+    g.save("mantle","One-sided gathered mantle, scalloped and worked with drooping brass leaves")
 
 
 def cowl():
-    g=Piece()
-    # Successive rolls run diagonally around the collar.
-    g.loft([(474,122,133),(497,160,164),(540,147,160),(584,126,133),(602,111,125)],
-           "silk",40)
-    for j,(y,w,d,m) in enumerate([(506,162,168,"silk"),(528,161,173,"scarf"),
-                                  (548,157,166,"blood"),(567,148,160,"scarf"),
-                                  (584,133,145,"silk")]):
-        def loop(a,b):
-            r=10*cos(b)+4*sin(5*a+j)+1.5*sin(13*a+.3*j)
-            return ((w+r)*sin(a),y+14*sin(b)-17*cos(a-.48*j)-8*sin(a*2+.81*j),
-                    -(d+r)*cos(a)+3)
-        rows=[[loop(i*tau/44,k*tau/8)for i in range(44)]for k in range(9)]
-        g.grid(rows,m,closed=True,flip=True,loop=True)
-        if j in (0,3):
-            g.line([loop(i*tau/44,.23)for i in range(44)],1.2,"thread",5,True)
+    g=Garment()
+    # The scarf is one bias-cut sheet. Its warp runs continuously around
+    # the neck. The outer fold travels down over the gathered front.
+    def wrap(a,t,pad=0):
+        c,s=cos(a),sin(a)
+        front=max(0,c)
+        back=max(0,-c)
+        side=s*s
+        tight=sin(a+1.07)
+        top=597+11*sin(a-.53)-16*front**6+4*sin(5*a+1.2)
+        low=466+94*side+78*back-36*front**3+8*tight+4*cos(a*3+1.5)
+        bias=sin(2*a+.41+.8*t)+.64*sin(3*a-.7)
+        k=t*19.7+2.67*sin(a-.85+1.19*t)+1.62*cos(2*a+.85*t)
+        pleat=5.56*sin(k)+2.57*sin(2*k-.72)+1.67*cos(3*k+.91*t)
+        wander=2.7*sin(6*a-.74*t)+2.1*sin(9*a+2.83*t)+1.6*cos(14*a-.481*t)
+        fold=pleat*(.56+.31*sin(a*2-t)+.18*front)+wander
+        w=132+66*t**.674+19*t**2*side+fold+pad
+        d=137+59*t**.674+20*front*t-12*back*t+fold+pad
+        d+=13*exp(-((s+.721)/.334)**2)*front*t
+        h=top+(low-top)*t+4.8*bias*sin(pi*t)+1.7*cos(k)
+        return w*s,h,-d*c+1.8
+    def row(t,pad=0):
+        return [wrap(i*tau/72,t,pad)for i in range(72)]
+    rows=[row(j/26)for j in range(27)]
+    for m,lo,hi in [("silk",0,10),("scarf",10,18),("silk",18,26)]:
+        g.grid(rows[lo:hi+1],m,back="satin",closed=True,repeat=(4 if m=="silk"else 6,1))
+    # Turned-in edge and narrow gold thread across the upper binding.
+    g.grid([row(0,-19),row(0,-6),rows[0]],"satin",closed=True)
+    for t,r,m in [(0,2.9,"silk"),(.049,.89,"piping"),(.993,2.31,"blood")]:
+        g.line(row(t,1.1),r,m,6,True)
     g.bead((-118,548,140),(53,44,55),"scarf",16,9)
     g.line(arc((-160,552,160),(-132,517,231),(-93,571,173)),5,"silk",8)
     g.line(arc((-160,559,158),(-132,526,231),(-98,577,172)),2,"piping",5)
-    # A broad diagonal fold tips and gathers under the pin. Its loose
-    # point falls separately from the tight coils of the wrapped silk.
+
     def drape(u,t):
         x=2*u-1
-        a=.94*x*(1-.76*t)+.21*t
-        crest=sin(14*u+1.6*t)+.46*cos(21*u-1.6*t)
-        y=542-106*t+14*x-11*cos(a)+32*x*x*t+7*crest*(1-t)
-        r=184+7*crest+3*sin(24*u-6*t)-9*t+18*sin(pi*t)
-        return r*sin(a),y,-r*cos(a)
-    g.grid([[drape(i/26,k/10)for i in range(27)]for k in range(11)],
+        a=x*(1.21-.49*t)+.26*t
+        start=.074+.211*u+.044*cos(x*3)
+        end=.971-.044*u+.027*sin(6*u)
+        k=start+(end-start)*t
+        crest=sin(17*u+2.6*t)+.55*cos(33*u-1.6*t)
+        lift=5.9+3.1*crest+3.22*sin(pi*u)*sin(pi*t)
+        return wrap(a,k,lift)
+    g.grid([[drape(i/33,k/17)for i in range(34)]for k in range(18)],
            "blood",back="silk")
     for s in (0,1):
-        g.line(sample(12,lambda t:drape(s,t)),2.4,"silk",6)
-        g.line(sample(12,lambda t:drape(abs(s-.05),t)),1.2,"piping",5)
-    g.line(sample(24,lambda u:drape(u,1)),2.2,"thread",5)
-    fastener(g,(28,469,-205),1.06)
-    g.save("cowl","Wrapped crimson silk cowl with ridged folds and a garnet pin")
-
+        g.line(sample(17,lambda t:drape(s,t)),1.9,"silk",6)
+        g.line(sample(17,lambda t:drape(abs(s-.05),t)),.94,"piping",5)
+    g.line(sample(33,lambda u:drape(u,1)),2.2,"silk",5)
+    g.line(sample(33,lambda u:drape(u,0)),1.96,"blood",5)
+    fastener(g,add(drape(.497,.748),(0,0,-6)),.86,ruby=True)
+    g.save("cowl","Bias-cut scarlet scarf with gathered wet folds and a garnet pin")
 
 def shrine():
-    g=Piece()
+    g=Garment()
     centre=(0,366,187)
     def at(x=0,y=0,z=0):return add(centre,(x,y,z))
     for s in (-1,1):
@@ -193,11 +236,34 @@ def shrine():
         a=k*tau/6
         g.line([at(r*cos(a),1.25*r*sin(a),d)for r,d in [(24,10),(18,20),(11,32),(8,36)]],
                [2.4,2.1,1.9,1.45],"brass",5)
+    # The tabernacle hinges open along two vertical pins. The paired
+    # wings mirror the tiny brass bird in the chapel.
+    for s in (-1,1):
+        for j in range(4):
+            high=68+9*j
+            tip=122+4*j
+            def vane(k):
+                return arc(at(s*59,high-35,-7),at(s*(99+k*4),high-47,-6),
+                           at(s*tip,high+k*5,-39),11)
+            g.line(vane(0),[1.2+3.3*sin(pi*i/11)for i in range(12)],
+                   "bronze" if j%2 else "iron",6)
+            g.line(vane(1),[.86+.84*sin(pi*i/11)for i in range(12)],"brass",5)
+        for z in (-6,-1):
+            g.line([at(s*94,y,z)for y in (-37,-14,7,23,37)],2.6,"bronze",6)
+        for j in range(4):
+            p=at(s*94,-31+19*j,-4)
+            g.line([add(p,(0,-7,0)),add(p,(0,7,0))],5.14,"brass",8)
+            g.bead(p,5.47,"bronze",7,4)
+        for j in (0,1):
+            pts=arc(at(s*88,-31-j*24,-6),at(s*111,-166,-39),
+                    at(s*44,-155-j*24,-41),16)
+            g.line(pts,1.44,"bronze",5)
+            for p in pts[::2]:g.bead(p,3.11,"brass",6,4)
     g.save("relic","Portable brass reliquary with twelve stained glass lancets and linked plaques")
 
 
 def belt():
-    g=Piece()
+    g=Garment()
     g.loft([(-40,125,94),(-18,171,117),(10,184,126),(45,183,124),
             (68,177,119),(100,168,113),(113,164,109)],"wrap",28)
     for y,h,w,d,m in [(44,46,192,137,"hide"),(85,33,181,125,"stitch"),
@@ -215,12 +281,39 @@ def belt():
     g.buckle((0,59,-166),80,54,5,"brass",radius=8)
     fastener(g,(0,59,-168),1.04)
     for s in (-1,1):
-        p=(183*s,24,18)
-        g.box(p,(62,115,91),"leather",radius=12,bevel=9)
-        g.box(add(p,(9*s,19,-41)),(61,61,24),"welt",radius=10,bevel=6)
-        g.gem(add(p,(9*s,7,-54)),8,12,4,"brass",-1)
-        g.box((191*s,57,9),(65,19,104),"hide",radius=7,bevel=4)
-        g.ellipse((185*s,-42,-31),17,19,3.5,"brass",14)
+        # The low purse contains the travelling tokens. Its partner is
+        # shorter, so the pilgrim can turn the lamp hand without catching.
+        short=s>0
+        x=181*s
+        y=17 if short else -7
+        h=56 if short else 79
+        w=29 if short else 37
+        d=49 if short else 63
+        def purse(p,a,k):
+            q=2.1*sin(6*a-.67*k)+1.4*cos(11*a+.571*k)
+            return p[0]+q*sin(a),p[1]+2.5*sin(2*a+.13*k),p[2]-q*cos(a)
+        cuts=[(y+t*h,r*w,r*d,x+4*s*(1-t),16+10*t)for t,r in [
+              (-1,.66),(-.95,.81),(-.82,.91),(-.73,.98),(-.62,.94),
+              (-.41,.99),(-.12,1.03),(.22,.96),(.51,.89),(.59,.94),
+              (.72,.86),(.89,.71),(1,.57)]]
+        g.loft(cuts,"leather",24,power=.72,warp=purse)
+        def flap(u,t):
+            z=2*u-1
+            crest=sin(u*9+t)
+            return (x+s*(w+4.4-9*z*z+2.7*crest-18*(1-t)**3),
+                    y+h*(1.053-t*(1.16-.24*z*z))+3*sin(6*u+t),
+                    18+d*.94*z+12*(1-t))
+        g.grid([[flap(i/12,j/9)for i in range(13)]for j in range(10)],
+               "stitch",back="hide",flip=s<0)
+        g.line(sample(12,lambda t:flap(t,.99)),2.35,"welt",5)
+        for k in (0,1):
+            g.line(sample(9,lambda t:flap(k,t)),1.92,"welt",5)
+        g.bead(add(flap(.5,.91),(s*2,0,0)),(4.62,8.15,8.15),"brass",10,5)
+        p=(x+s*7,y+.379*h,15-d)
+        g.line(arc(add(p,(-11,24,10)),add(p,(8,0,-12)),add(p,(7,-37,-4))),
+               5.32,"welt",7)
+        g.gem(add(p,(3,-11,-7)),7,11,4,"bronze",-1)
+        g.ellipse((x+s*7,y-h-5,26-d),12,16,2.4,"bronze",14)
     # Polished black beads and a small devotional locket.
     chain=arc((-177,54,-75),(-206,-283,-200),(-49,53,-161),30)
     g.line(chain,1.6,"gold",5)
@@ -234,35 +327,36 @@ def belt():
 
 
 def tails(side):
-    g=Piece()
+    g=Garment()
     def sample_coat(u,t,pad=0):
         # A long folded back seam and high cutaway in front. The facing
         # and undercoat share a radius at the waist, then part in motion.
         flare=max(0,min(1,(t-.13)/.37))
         start=.36+.55*t**.95+.49*flare*flare*(3-2*flare)
+        start+=.575*exp(-((t-.258)/.143)**2)+.624*exp(-(t/.149)**2)
         end=pi+.065-.18*t
         a=start+(end-start)*u
         fold=(sin(12*a+1.6*t)+.47*sin(21*a-t)+.3*sin(30*a+t*3))*t
         sweep=23*t*t*sin(6*a+side)
         bias=(1-exp(-11*t))*exp(-1.85*t)
-        w=185+111*t**.8+35*bias+17*fold+sweep+pad
-        d=130+126*t**1.3+105*bias+18*fold+sweep+pad
-        drop=422+248*u+42*sin(4*pi*u-.64)+32*sin(2*pi*u)
+        w=185+149*t**.82+92*bias+19*fold+sweep+pad
+        d=130+147*t**1.3+105*bias+18*fold+sweep+pad
+        drop=493+187*u+48*sin(4*pi*u-.64)+32*sin(2*pi*u)+37*side*(u-1)
         drop+=35*u**2+22*sin(u*8+side)+7*cos(13*pi*u)
         y=36-t*drop-26*t*t*sin(5*a+side*.4)-58*t**3*abs(sin(pi*u))**2
-        y+=5*t**5*(sin(41*a)+cos(23*a+3*side))
+        y+=t**6*(5*sin(41*a)+4*cos(23*a+3*side)+5*sin(31*pi*u))
         return (side*w*sin(a),y,-d*cos(a)+124*t**1.52-6)
     def row(t,pad=0):return sample(38,lambda u:sample_coat(u,t,pad))
     rings=[row(i/16)for i in range(17)]
-    g.grid(rings,"brocade",flip=side<0,back="flock")
+    g.grid(rings,"brocade",flip=side<0,back="flock",repeat=(2,2))
     # The frayed wine-red facing sits above the first layer.
     under=[]
     for i in range(10):
         t=i/9
         under.append([add(sample_coat(j/38,t,-13*t-4),
-                     (0,-t**3*(24+31*cos(j*.57+side)+7*sin(j*2.7)),13*t))
+                     (0,-t**3*(39+38*cos(j*.57+side)+18*sin(j*2.7)),13*t))
                      for j in range(39)])
-    g.grid(under,"blood",flip=side<0,back="satin")
+    g.grid(under,"blood",flip=side<0,back="satin",repeat=(2,3))
     g.line(under[-1],1.9,"silk",5)
     for edge in (0,1):
         for offset,mat,r in [(.002,"welt",3),(.019,"brass",1.9),(.057,"thread",1.3)]:
@@ -270,12 +364,29 @@ def tails(side):
             g.line(sample(20,lambda t:sample_coat(u,t,4)),r,mat,6)
         g.grid([[sample_coat(abs(edge-.005-i*.012),t/20,3.8)for i in range(5)]for t in range(21)],
                "hem",flip=(side<0)!=(edge==1))
-    g.grid([row(.921+i*.013,4)for i in range(6)],"hem",flip=side<0,st=lambda u,v:(v,u))
+    g.grid([row(.921+i*.013,4)for i in range(6)],"hem",flip=side<0,st=lambda u,v:(v,u),repeat=(2,1))
     for t,r,m in [(.915,1.3,"brass"),(.984,1.8,"brass"),(1,2.4,"welt")]:
         g.line(row(t,4),r,m,6)
     # A row of pressed-in pleats and a small hanging finial at each cut.
     for u in (.15,.38,.63,.84):
         g.line(sample(16,lambda t:sample_coat(u,.025+.85*t,2)),1.6,"garnet",5)
+    # The thread follows the gathered cloth to its hem. At eye level
+    # these alternating split leaves almost vanish into the worn silk.
+    for j in range(7):
+        a=.104+j*.126
+        for sign in (-1,1):
+            def gilt(t):
+                return sample_coat(a+sign*.042*sin(pi*t),.689+.217*t,4)
+            g.line(sample(10,gilt),[.48+.92*sin(pi*t/10)for t in range(11)],
+                   "brass" if j%2==0 else "welt",5)
+        g.line(sample(7,lambda t:sample_coat(a,.748+.133*t,4.2)),1.18,"welt",5)
+        if j%2==0:g.bead(sample_coat(a,.709,6),3.6,"brass",6,4)
+    for j in range(1,38):
+        if j%4==0:continue
+        p=under[-1][j]
+        drop=16+14*sin(j*3.1+side)
+        g.line([p,add(p,(2,-9,4)),add(p,(3,-11-drop,3)),add(p,(8,-19-drop,9))],
+               [1.71,1.35,.86,.46],"satin" if j%3 else "silk",5)
     for u in (.025,.37,.64,.975):
         p=sample_coat(u,.95,6)
         g.bead(p,4.2,"gold",7,4)
@@ -284,18 +395,18 @@ def tails(side):
 
 
 def tabard(back):
-    g=Piece()
+    g=Garment()
     sign=1 if back else -1
     def point(u,t,h=0):
         x=(u-.5)*2
-        w=(72-13*t) if not back else (85-17*t)
+        w=(87-17*t) if not back else (92-11*t)
         d=130+(233 if back else 94)*t**1.27+12*sin(pi*t)
         if back:d+=8+143*(1-exp(-11*t))*exp(-1.85*t)
-        d+=9*t*sin(7*u+t)-4*abs(x)+h
-        drop=(480 if back else 358)+(86 if back else 61)*(1-abs(x))**1.35
-        return (w*x+14*t*t,44-drop*t,sign*d)
+        d+=16*t*sin(7*u+t)+7*sin(13*u+.7*t)-4*abs(x)+h
+        drop=(513 if back else 397)+(94 if back else 70)*(1-abs(x))**1.35+6*sin(8*u)
+        return (w*x-26*t*t,44-drop*t,sign*d)
     g.grid([[point(i/12,j/16)for i in range(13)]for j in range(17)],"damask" if back else "garnet",
-           flip=back,back="flock")
+           flip=back,back="flock",repeat=(1,2))
     def medallion(u,t):return point(u,t,7)
     for edge in (0,1):
         g.grid([[point(abs(edge-u*.035),j/16,2)for u in range(4)]for j in range(17)],
@@ -312,25 +423,25 @@ def tabard(back):
     g.save("stole_"+("b" if back else "f"),"Narrow embroidered hanging stole with a pointed end")
 
 
-STREAMERS=[(210,104,90),(210,90,81),(258,81,68),
-           (186,74,63),(244,63,50)]
+STREAMERS=[(143,111,100),(163,100,91),(182,91,78),(209,78,67),
+           (125,83,70),(145,70,62),(182,62,47)]
 
 
 def streamer(index):
     length,start,end=STREAMERS[index]
-    g=Piece()
-    torn=index in (2,4)
+    g=Garment()
+    torn=index in (3,6)
     def point(u,t,h=0):
         f=2*u-1
-        width=(start+(end-start)*t)*(.5+.045*sin(t*5+index))
-        x=f*width+6*sin(4*t+index)*sin(pi*t)
-        y=9-t*(length+18)
+        width=(start+(end-start)*t)*(.5+.039*sin((index+t)*3.94))
+        x=f*width+5.4*sin(4*t+index)*sin(pi*t)
+        y=11-t*(length+22)
         if torn:
             y+=t**2.3*(56*(1-abs(f))+19*sin(14*u)+9*cos(37*u)-13*f)
-        z=7*sin(t*5+index)*sin(pi*t)+sin(8*u+.67*t)*7+cos(21*u-2*t)*2.1+h
+        z=6*sin(t*5+index)*sin(pi*t)+sin(8*u+.67*(index+t))*7+cos(21*u-2*(index+t))*2.1+h
         return x,y,z
     g.grid([[point(i/14,j/15) for i in range(15)]for j in range(16)],
-           "scarf" if index<3 else "figured",flip=True,back="silk")
+           "scarf" if index<4 else "figured",flip=True,back="silk")
     for e in (0,1):
         g.line(sample(15,lambda t:point(e,t)),1.5,"piping",5)
         g.line(sample(15,lambda t:point(abs(e-.087),t,1)),.86,"thread",4)

@@ -1,7 +1,7 @@
 """A cast votive face inside a lined, hand-bound leather hood."""
 from math import asin, cos, exp, pi, sin, sqrt, tau
 
-from pilgrim_mesh import Piece, add, arc, centre, lerp, sample
+from pilgrim_mesh import Garment, add, arc, centre, lerp, sample
 
 # Measured from the neck pivot. Each horizontal section gives height,
 # width each side of the centre, temple depth and depth at the midline.
@@ -53,14 +53,15 @@ def point(x,y,bias=0):
 
 
 def face():
-    g=Piece()
+    g=Garment()
     levels=sorted(set([y for y,*_ in FACE]+list(range(31,259,5))+
                       list(range(74,101,2))+list(range(110,129,2))+list(range(150,181,2))))
     rows=[]
     for y in levels:
         w=plane(y)[0]
         rows.append([point(w*sin(a*1.52),y) for a in (i/32 for i in range(-32,33))])
-    g.grid(rows,"mask",flip=True)
+    g.grid(rows,"mask",flip=True,st=lambda u,v:(
+        .5+.483*sin((u-.5)*3.04),(levels[round(v*(len(levels)-1))]-28)/233))
     for s in (-1,1):
         # Pierced eye sockets with a hammered lip and an ember behind the slit.
         def eye(t,h):
@@ -100,34 +101,59 @@ def face():
     g.line(sample(13,lambda t:point(0,178+56*t,1.8)),1.85,"brass",6)
     g.gem(point(0,199,3),8.6,15,3.8,"gold",-1)
     g.gem(point(0,199,7),5.2,9,2.5,"gem",-1)
+    # A fern beaten into the sides of each cheekbone. The tip is
+    # hair-thin and runs out before the small raised tear can touch it.
+    for s in (-1,1):
+        def vein(u,v):
+            x=48+9*u+4*cos(pi*v)
+            y=149-42*v-4*u
+            return point(x*s,y,1.27)
+        g.line(sample(14,lambda t:vein(0,t)),
+               [.53+.41*sin(pi*j/14)for j in range(15)],"bronze",5)
+        for k in range(4):
+            v=.07+.209*k
+            for sign in (-1,1):
+                g.line(sample(7,lambda t:vein(.82*sin(t*pi*.6)+sign*.16*sin(pi*t),
+                       v+.19*t)),[.47,.66,.82,.83,.68,.44,.28,.19],"brass" if sign>0 else "bronze",5)
+        for k in range(6):
+            a=.124+.149*k
+            g.bead(point(s*(45+9*cos(pi*a)),146-41*a,1.1),(1.2,1.8,.89),
+                   "pewter",6,4)
+        g.line(sample(12,lambda t:point(s*(14+38*t),150-2.7*sin(pi*t)+5*t,1.6)),
+               [.22+.63*sin(pi*i/12)for i in range(13)],"bronze",5)
     g.save("visage","Chased and tarnished votive face with garnet and pierced eyes")
 
 
 def hood():
-    g=Piece()
+    g=Garment()
     def rim(t,k):
         # Width, centre height, height, depth and gathering. A low side
         # opening gives way to a peak above the brow and a loose nape.
-        w,y,h,z,r=[
+        cuts=[
             (75,140,109,-41,1),(82,139,112,-78,2),(87,138,116,-95,2),
-            (93,135,125,-92,2),(101,135,131,-89,3),(111,137,142,-70,5),
-            (119,137,148,-38,5),(123,138,150,-11,6),(123,138,148,19,6),
-            (118,141,142,54,7),(109,143,129,86,6),(89,150,108,115,5),
-            (63,163,75,134,3),(34,176,41,144,2),(10,181,14,147,1)
-        ][k]
+            (95,135,127,-103,3),(104,135,133,-101,4),(117,134,144,-86,5),
+            (128,134,153,-52,7),(130,135,155,-14,8),(128,131,151,24,9),
+            (123,129,149,58,8),(114,128,134,91,9),(98,133,109,117,6),
+            (71,145,82,135,4),(39,159,47,146,2),(13,176,17,149,1)
+        ]
+        i=int(k)
+        w,y,h,z,r=lerp(cuts[i],cuts[min(i+1,14)],k-i)
         top=max(0,cos(t))
         low=max(0,-cos(t))
         crease=r*(.48*sin(6*t+.38*k)+.49*sin(11*t-.3*k)+.31*sin(17*t+.36*k))
         wave=sin(2*t+.45*k)*r
-        x=(w+crease+23*low*low*min(1,w/83))*sin(t)+2*sin(t*3)*r*.23
-        height=y+(h+crease)*cos(t)+wave
-        depth=z-max(0,1-k*.10)*(top**4*54+low**3*16)+wave
+        nape=low**1.73*min(1,w/83)
+        dart=r*(.48*cos(12*t+.89*k)+.33*sin(8*t-.76*k))
+        x=(w+crease+dart+36*nape)*sin(t)+r*.46*sin(t*3)+.79*wave
+        height=y+(h+crease)*cos(t)+wave+top**8*max(0,12-k)*.62
+        depth=z-max(0,1-k*.10)*(top**6*69+low**3*18)+wave+dart
         return (x,height,depth)
-    def row(k):return [rim(tau*i/52,k)for i in range(52)]
+    def row(k):return [rim(tau*i/72,k)for i in range(72)]
     rows=[row(k)for k in range(15)]
-    for lo,hi,mat in [(0,2,"flock"),(2,3,"welt"),(3,4,"hem"),(4,14,"hood")]:
+    for lo,hi,mat in [(0,2,"flock"),(2,3,"welt"),(3,4,"hem")]:
         g.grid(rows[lo:hi+1],mat,closed=True,flip=True,st=(lambda u,v:(v,u)) if hi-lo==1 else None)
-    g.cap((0,179,148),rows[-1],"hood",True)
+    g.grid([row(4+.5*k)for k in range(21)],"hood",closed=True,flip=True,repeat=(2,1))
+    g.cap((0,177,150),rows[-1],"hood",True)
     # The dark lining visible behind the metal cheeks.
     g.bead((0,127,-6),(98,127,81),"void",28,16)
     for k,r,mat in [(2,2.3,"brass"),(3,1.4,"gold"),(4,2.4,"hide"),(5,1.7,"welt")]:
@@ -139,6 +165,31 @@ def hood():
             p=rim(a*(1.06+i*.29),3)
             g.bead(add(p,(0,0,-2)),3.2,"gold",7,4)
         g.line([rim(a*2.35,k) for k in range(5,14)],1.9,"leather",6)
+    # A matched line of saddle stitch above the black velvet facing.
+    for s in (-1,1):
+        for j in range(23):
+            a=s*(.082+j*.103)
+            line=[add(rim(a+s*i*.033,4),(s*.9,0,-1.7)) for i in range(3)]
+            g.line(line,[.53,.91,.53],"thread",5)
+        for j in range(6):
+            def wy(t):
+                p=rim(s*(1.56-.185*j+.21*t),5+round(t*6))
+                return add(p,(s*1.6,.4,0))
+            g.line(sample(6,wy),[1.1,1.43,1.67,1.53,1.4,1.07,.6],"hide",5)
+    # Reinforcement at the crown. Each arch follows the same leather
+    # surface as the stitched binding, even where it folds over itself.
+    for s in (-1,1):
+        for j in range(2):
+            def binding(t):
+                k=5+7*t
+                a=s*(.39+j*.078+.71*sin(pi*t*.741))
+                p=rim(a,k)
+                return add(p,(1.83*s,1.63,1.42*t))
+            g.line(sample(18,binding),1.31 if j else 2.48,"welt" if j else "hide",5)
+            if j:
+                for i in range(12):
+                    t=.037+.08*i
+                    g.line([binding(t),binding(t+.038)],.74,"bronze",5)
     # Folded centre seam on the back of the hood.
     g.line([rim(0,k) for k in range(3,15)]+[(0,186,149)]+[rim(pi,k) for k in range(14,8,-1)],
            2.4,"hide",6)
@@ -150,6 +201,11 @@ def hood():
         g.line([add(p,(0,1.8,1.7))for p in path],1.15,"brass",5)
         for t in (1,2,3,4,5,6):
             g.bead(add(path[t],(0,0,2.4)),3.1,"bronze",6,4)
+    for s in (-1,1):
+        for j in range(4):
+            p=rim(s*(1.93+.16*j),11.5+.33*j)
+            g.bead(add(p,(0,.6,1.6)),3.53,"bronze",7,4)
+        g.line(arc((s*5,127,148),(s*18,102,151),(s*43,106,135),13),1.76,"brass",6)
     g.gem((0,142,143),17,31,7,"bronze",1)
     g.gem((0,142,150),10,23,4,"brass",1)
     g.gem((0,143,154),5,12,2,"gem",1)

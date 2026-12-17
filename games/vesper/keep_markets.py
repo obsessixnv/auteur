@@ -51,6 +51,9 @@ def device(m,trade):
 def sign(trade):
     """One wrought bracket with braces, twin short chains and two-sided emblem."""
     m=Joiner()
+    # Hang the shield from the next rail up. At street height it swept over
+    # the lens when circling a keeper in the two narrow foundry approaches.
+    m.offset=(0,2.18,0)
     m.box((0,3.911,.267),(.183,1.317,.538),'iron')
     m.box((0,4.533,1.394),(.157,.176,2.964),'ash')
     m.span((0,3.313,.323),(0,4.532,1.214),.102,.122,'iron')

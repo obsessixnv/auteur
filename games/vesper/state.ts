@@ -8,7 +8,7 @@ interface Memory extends Place {
 }
 interface Door extends Place { width:number; depth:number; side:boolean; need:number }
 interface District {
-  name:string; spawn:number[]; ground:number[][]; block:number[][]; enemies:FoeHome[];
+  name:string; spawn:number[]; ground:number[][]; block:number[][]; posts:number[][]; enemies:FoeHome[];
   shrines:number[][]; memories:Memory[]; doors:Door[]; exit:number[]; props:Record<string,number>
 }
 interface State { [k:string]:number }
