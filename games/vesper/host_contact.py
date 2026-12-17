@@ -9,11 +9,12 @@ from pathlib import Path
 import base64,json,math,struct
 
 samples={
-    "pilgrim":42,"hood":37,"writ_l":16,"relic":24,"shoe":18,
+    "pilgrim":68,"hood":52,"writ_l":23,"writ_r":18,"relic":42,"shoe":27,
+    "thurible":43,"maniple":31,
     "lattice":38,"veil":38,"psalm_l":16,"gate":48,"visor":38,"crown":21,
     "fist":36,"sabat":31,"carillon":42,"ribs":45,"snout":24,"jaw":14,
     "pelvis":18,"collar":24,"pad":34,"switch":16,
-    "stole":22,"caul":24,"pennant":18,"train":22,"fringe":17,"tatters":15,"tabard":19,
+    "stole":22,"caul":24,"pennant":18,"train":39,"fringe":24,"tatters":15,"tabard":19,
 }
 
 def coordinates(model):
@@ -71,7 +72,8 @@ def cover(cloud,points,radius):
         gaps=[min(g,sq(p,q))for p,g in zip(cloud,gaps)]
     return points
 
-radii={"ribs":109,"snout":116,"switch":39,"pelvis":101}
+radii={"ribs":109,"snout":116,"switch":39,"pelvis":101,"thurible":43,"shoe":47,
+       "maniple":73,"pilgrim":125}
 def chart(models):
     lines=["const hostContact={"]
     for key,n in samples.items():

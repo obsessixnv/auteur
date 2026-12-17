@@ -70,7 +70,9 @@ python3 -B games/vesper/inundation_mosaic.py
 
 ### The four keepers
 
-The [Votary](host_votary.py) carries a cracked porcelain likeness on a chain. Its jaw opens before the sweep and its forward knee lifts the hem. The [Beadle and Singer](host_art.py) wind the bells and open a cage of reeds during their respective calls. These three costumes share [one set of painted surfaces](host_loom.py) for the cloth, metal, porcelain and areas that glow. Use the same `PYTHONPATH` as above and run `python3 -B games/vesper/host_loom.py` to rebuild those three maps.
+The [Votary](host_votary.py) wears a fan of eleven broken pitch pipes. The square notes embroidered into its [vestments](host_choir.py) end where the left sleeve tears away. One hand shields a spare face. The other throws a [pierced censer](host_thurible.py) on sixteen chain links. Four moving sections carry the swing from the wrist to the burning basket. Use the same `PYTHONPATH` as above and run `python3 -B games/vesper/host_vestment.py` to rebuild the three 1536 × 1536 maps.
+
+The [Beadle and Singer](host_art.py) wind the bells and open a cage of reeds during their respective calls. They share [one set of painted surfaces](host_loom.py) for the cloth, metal, porcelain and areas that glow. Run `python3 -B games/vesper/host_loom.py` to rebuild those three maps.
 
 The [hound](host_hound.py) wears a collar around a fan of quills. Its [jaw](host_hound_muzzle.py), [wrists, hocks](host_hound_limb.py), ribs and two tail links move independently. Repaint its three separate maps with `python3 -B games/vesper/host_hound_skin.py`. A normal game export uses the supplied maps.
 
@@ -82,6 +84,16 @@ eng run "$game/scene.world" --levels "$game/game.levels" --rules "$game/rules" \
   --trace pursuit.tsv --hashes pursuit.hashes
 python3 -B games/vesper/check_hound.py "$game" pursuit.tsv 7 1150 1239
 python3 -B games/vesper/check_hound.py "$game" pursuit.tsv 8 1381 1421
+```
+
+The [Votary check](check_votary.py) follows two attacks, the interrupted recovery and the fall. It verifies the angle and height of each strike, the gaps between the chain eyelets and the stillness of the last pose. Both checks use the same [rigid poses and ground measurements](check_pose.py) from a native replay.
+
+```sh
+python3 -B games/vesper/host_contact.py "$game/models"
+eng run "$game/scene.world" --levels "$game/game.levels" --rules "$game/rules" \
+  --inputs games/vesper/takes/corner.log --ticks 993 --details spatial \
+  --trace votary.tsv --hashes votary.hashes
+python3 -B games/vesper/check_votary.py "$game" votary.tsv
 ```
 
 [Pose rules](host.ts) calculate joint positions from foot support, the district ground table, movement and attack progress. [The mesh builder](host.py) works with the same dimensions. Cloth panels and cuffs have a limited number of rigid links. Check the soles, hems and forearms in motion before changing their lengths.

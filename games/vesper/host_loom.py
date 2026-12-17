@@ -99,12 +99,12 @@ def border(name,u,v):
     return False
 
 
-def bake(directory):
-    rng=Random(423337)
+def bake(directory, *, atlas=NAME, palette=PIGMENT, stitch=None, seed=423337):
+    rng=Random(seed)
     color,relief,finish=[bytearray(SIZE*SIZE*3) for _ in range(3)]
     for name,chart in CHART.items():
         xo,yo,w,h=(v*128 for v in chart)
-        tone,rough,metal,glow=PIGMENT[name]
+        tone,rough,metal,glow=palette[name]
         weave=name in CLOTH
         fired=name in VITREOUS
         polished=metal>90
@@ -210,6 +210,12 @@ def bake(directory):
                         if .737<x<.844 and (v*37)%1<.69:
                             pigment=(161,119,74)
                             height+=.944
+                if stitch and weave:
+                    motif=stitch(name,u,v)
+                    if motif and .38*d+.18*fuzz+.39*b>-.56:
+                        pigment,raise_by,r,m=motif
+                        height+=raise_by+.18*twill
+                        value*=1+.17*twill-.11*wet
                 at=3*((yo+j)*SIZE+xo+i)
                 color[at]=byte(pigment[0]*value*(1+warmth))
                 color[at+1]=byte(pigment[1]*value)
@@ -237,7 +243,7 @@ def bake(directory):
     try:
         for suffix,pixels in zip(SUFFIX,(color,relief,finish)):
             row=SIZE*3
-            art.png(NAME+suffix,SIZE,SIZE,[pixels[i:i+row]for i in range(0,len(pixels),row)])
+            art.png(atlas+suffix,SIZE,SIZE,[pixels[i:i+row]for i in range(0,len(pixels),row)])
     finally:
         art.MODELS=previous
 

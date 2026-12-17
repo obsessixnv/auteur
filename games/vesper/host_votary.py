@@ -1,12 +1,15 @@
 """The Votary carries a sealed likeness of the voice it gave away."""
 from math import cos, exp, pi, sin, sqrt, tau
 
-from host_art import Host, add, path, bead, palm, bezier
+from host_art import add, path, bead, palm, bezier
+from host_vestment import Choir, paint
+from host_thurible import fittings
+from host_choir import pipes, cope, sleeves, seal
 from host_walk import legs
 
 
 def hood():
-    g=Host()
+    g=Choir()
     # The open front is cut on the bias. Pulling on the two buttons at
     # the collar gives the opening a long hollow fold on the right.
     levels=[
@@ -34,7 +37,7 @@ def hood():
         lift=.0087*sin(a*4+.314*k)+.012*sin(a+1.23*t)
         x=(w+r)*s-.036*t**3+.013*cos(k*.51)*edge
         return x,y+lift,z-(d+r)*c-.051*edge*sin(pi*t)
-    g.grid(hood_edge,32,n,"cowl",back=True)
+    g.grid(hood_edge,44,n,"cowl",back=True)
     for edge in (0,1):
         g.thread(path(20,lambda t:hood_edge(edge,t,.003)),.009,"pall",6)
         g.strip(lambda u,t:hood_edge(abs(u-edge),t,.0035),.004,.039,n,2,"selvedge",edge==1)
@@ -74,8 +77,8 @@ def hood():
     for s in (-1,1):
         p=(s*.054,.006,-.193)
         g.orb(p,(.038,.023,.023),"jet",13,6)
-        g.orb(add(p,(0,-.0007,-.021)),(.007,.0095 if s>0 else .0067,.005),"ember",9,6)
-        g.orb(add(p,(0,-.0004,-.025)),(.0022,.007,.0018),"fire",6,4)
+        g.orb(add(p,(0,-.0007,-.021)),(.011,.0135 if s>0 else .0097,.007),"ember",9,6)
+        g.orb(add(p,(0,-.0004,-.025)),(.0032,.009,.0038),"fire",6,4)
         g.thread([(s*.021,.002,-.192),(s*.039,-.012,-.207),(s*.059,-.014,-.209),
                   (s*.079,-.009,-.195),(s*.098,.003,-.169)],
                  [.0036,.0032,.005,.006,.003],"bone",6)
@@ -112,8 +115,8 @@ def hood():
     def tie(a,b,j):
         x=2*a-1
         tilt=.027*x*(1 if j==0 else -.76)
-        return (.126*x,.012+.028*j+.057*b+tilt+.006*sin(8*a+.41*j),
-                -.237+.074*x*x+.008*j-.004*sin(b*6.28+.914*j)+.052*abs(x)**6)
+        return (.115*x,.019+.026*j+.054*b+tilt+.006*sin(8*a+.41*j),
+                -.237+.074*x*x+.008*j-.004*sin(b*6.28+.914*j)+.071*abs(x)**6)
     for j in range(3):
         g.grid(lambda u,v:tie(u,v,j),14,3,"bound" if j==1 else "veil",back=True)
         g.thread(path(14,lambda u:tie(u,.041,j)),.0029,"night",4)
@@ -132,11 +135,12 @@ def hood():
         g.thread([(s*.061,-.053,-.214),(s*.058,-.085,-.214),
                   (s*.051,-.142,-.197),(s*.032,-.147,-.191)],
                  [.0021,.0031,.0032,.001],"brass",5)
-    g.save("hood","A stitched winding sheet over a sunken ceramic face with two burning eyes")
+    pipes(g)
+    g.save("hood","A torn velvet hood crowned by the broken rank of eleven pipes")
 
 
 def jaw():
-    g=Host()
+    g=Choir()
     # The joint is .064 m below and .112 m ahead of the eye line.
     for s in (-1,1):
         g.thread([(s*.084,.019,.012),(s*.085,-.037,-.004),(s*.063,-.059,-.049),
@@ -157,7 +161,7 @@ def jaw():
     g.save("mandible","Cracked porcelain jaw bound by two thin wires")
 
 def habit():
-    g=Host()
+    g=Choir()
     cuts=[(-.481,.257,.206,.047),(-.444,.249,.197,.038),(-.407,.236,.192,.032),
           (-.373,.219,.171,.025),(-.345,.191,.144,.012),(-.309,.192,.148,.014),
           (-.282,.211,.157,.021),(-.261,.197,.151,.02),(-.23,.209,.154,.012),
@@ -175,24 +179,8 @@ def habit():
             p=tau*a
             return .212*sin(p),-.341+.019*k+.021*sin(2*p+k),-.168*cos(p)+.01
         g.thread(path(21,cord),.012 if k else .018,"bound" if k else "leather",5)
-    # The crossed collar is a second layer over the coat. It slumps over
-    # one shoulder and ends in a weathered embroidered binding at the back.
-    def cape(u,v,lift=0):
-        a=.096+u*(tau-.192)
-        c,s=cos(a),sin(a)
-        r=1-(1-v)**3
-        f=lift+v*(.014*sin(13*a+.77*v)+.008*cos(23*a+1.617*v))
-        w=.119+.226*r+f
-        d=.131+.098*r+f
-        t=max(0,-c)**4
-        y=.374-v*(.097+.236*v)-.137*t*v-.034*s*v+.031*cos(6*a+.44)*v
-        return s*w,y,-.066+.095*v-c*d
-    g.grid(cape,36,9,"pall",back=True,uv=lambda u,v:(u,1-v))
-    g.grid(lambda u,v:cape(u,.828+.142*v,.006),36,2,"selvedge",back=True,
-           uv=lambda u,v:(v,u))
-    g.thread(path(36,lambda t:cape(t,1)),.005,"bound",4)
+    cope(g)
     for s in (-1,1):
-        a=.196*s
         # The shoulder harness retains the reliquary when the hands let go.
         g.thread([(s*.054,.14,-.209),(s*.139,.173,-.191),(s*.205,.206,-.146),
                   (s*.291,.177,.084),(s*.241,-.056,.174),
@@ -210,33 +198,41 @@ def habit():
         g.chain(chain,.0041)
         g.orb(anchor,(.028,.028,.014),"brass",9,4)
         g.gem(add(anchor,(0,0,-.013)),.014,.018,"patina")
-        for k in range(3):
-            p=cape(.5+a*.57+k*.017*s,.88)
-            g.thread([p,add(p,(0,-.076,.012)),add(p,(.031*s,-.113-.038*k,.015))],
-                     [.008,.006,.002],"braid",4)
         bead(g,(s*.194,.188,-.181),.021,"brass")
         g.gem((s*.194,.181,-.2),.011,.021,"patina")
+    # The leather cincture covers the seam where four panels divide.
+    g.ring(-.298,.228,.186,.078,"leather",z=.012,n=24,edge="gold")
+    g.ring(-.292,.232,.191,.031,"brocade",z=.012,n=24)
+    g.circlet((0,-.309,-.185),.059,.011,"brass",n=18,sides=5)
+    g.gem((0,-.309,-.193),.034,.061,"gold")
+    g.gem((0,-.309,-.216),.016,.031,"patina")
+    for s in (-1,1):
+        for i in range(5):
+            p=.287*i+.439
+            bead(g,(s*.234*sin(p),-.292-.007*cos(i),.013-.193*cos(p)),.007,"edge")
     g.save("pilgrim","Funeral habit with gathered waist, crossed harness and a second embroidered collar")
 
 
 def sleeve():
-    g=Host()
+    g=Choir()
     g.pleat([(-.429,.088,.087,0),(-.411,.118,.123,.007),(-.383,.116,.115,.005),
              (-.341,.123,.112,.012),(-.325,.109,.12,.021),(-.283,.122,.121,.011),
              (-.236,.091,.111,.003),(-.198,.111,.103,0),(-.171,.129,.114,0),
              (-.102,.135,.134,0),(-.047,.142,.133,.008),(.011,.13,.124,.006),
              (.064,.101,.112,.001),(.099,.06,.073,0)],
-            "habit",20,depth=.011,lobes=6,twist=.428)
+            "habit",20,depth=.009,lobes=6,twist=.428,
+            warp=lambda p,a,i:(.871*p[0],p[1],.871*p[2]))
     g.ring(-.35,.124,.129,.047,"selvedge",z=.012,n=18,edge="brass")
     g.ring(-.399,.13,.128,.021,"bound",z=.008,n=15)
     for k in range(4):
         a=tau*(k+.044)/4
         c,s=cos(a),sin(a)
         g.thread([(.127*s,-.397,-.129*c),(.125*s,-.452,-.123*c),
-                  (.118*s,-.476-.045*sin(k+.37),-.129*c)],
+                  (.118*s,-.464-.027*sin(k+.37),-.129*c)],
                  [.007,.005,.002],"bound",4)
+    sleeves(g)
     g.save("sleeve","Tapered folds on the upper arm, tacked to a woven cuff")
-    g=Host()
+    g=Choir()
     g.cut([(-.446,.035,.038,0),(-.39,.039,.037,.006),(-.351,.037,.035,.007),
            (-.274,.036,.034,.01),(-.168,.052,.042,.007),(-.103,.058,.053,.011),
            (-.051,.065,.063,.008),(.028,.071,.072,0)],"night",12)
@@ -251,12 +247,11 @@ def sleeve():
     for i in range(2):
         g.ring(-.367+.128*i,.057,.058,.038,"bound",n=12,edge="brass")
     g.save("gaunt","Paired exposed forearm bones, two turns of old cloth and a copper binding")
-    for s,k in ((-1,"l"),(1,"r")):
-        palm("writ_"+k,s)
+    palm("writ_l",-1)
 
 
 def relic():
-    g=Host()
+    g=Choir()
     # The mask has no mouth. Its seam catches the votive flame, making
     # the same red line visible as a distance cue throughout the district.
     g.orb((0,0,.007),(.136,.212,.119),"china",20,12)
@@ -291,33 +286,40 @@ def relic():
              .0027,"fire",4)
     g.gem((0,.218,-.044),.024,.049,"brass")
     g.circlet((0,.243,-.017),.029,.006,"brass",n=12,sides=4)
+    seal(g,front)
     g.save("relic","Fractured porcelain death mask sealed in a pierced brass ovoid")
 
 
 def tatters():
-    g=Host()
+    g=Choir()
     def fringe(u,t):
         x=2*u-1
-        width=.119+.027*t+.033*sin(t*pi)
+        width=.138+.029*t+.038*sin(t*pi)
         dent=.034*cos(16*u)+.021*sin(23*u)+.024*cos(53*u)
         end=t**5*(.052*x*x+dent)
-        fold=.018*cos(12*u+2.86*t)+.014*sin(21*u-.82*t)+.008*cos(34*u+1.8*t)
+        fold=.021*cos(12*u+2.86*t)+.015*sin(21*u-.82*t)+.011*cos(34*u+1.8*t)
         pz=.037-.064*t-.096*t*t+fold-.027*sin(pi*t)
         return x*width+.019*sin(5*t)*t,-.691*t+end,pz
     for distal in (False,True):
-        g=Host()
+        g=Choir()
         def hem(t):
             return .464+.536*t if distal else .55*t
         def piece(u,t):
             x,y,z=fringe(u,hem(t))
             return (x,y+.3455,z+.046) if distal else (x,y,z)
-        g.grid(piece,16,6,"shroud",back=True,reverse=True,uv=lambda u,v:(u,hem(1-v)))
+        g.grid(piece,27,9,"shroud",back=True,reverse=True,uv=lambda u,v:(u,hem(1-v)))
         for u in (0,1):
             g.thread(path(6,lambda t:piece(u,t)),.0043,"pall",4)
-        g.strip(lambda u,t:add(piece(u,t),(0,0,-.005)),.061,.192,6,3,"selvedge",True)
+        g.strip(lambda u,t:add(piece(u,t),(0,0,-.005)),.061,.235,9,4,"selvedge",True)
+        g.strip(lambda u,t:add(piece(u,t),(0,0,-.006)),.777,.922,9,3,"brocade",True)
         g.thread(path(6,lambda t:piece(.23,t)),.0032,"braid",4)
         if distal:
-            for k in (3,7,9,10,14):
+            def lappet(u,v):
+                return add(piece(u,.527+.32*v),(0,0,-.008))
+            g.grid(lappet,24,4,"silk",back=True,reverse=True,uv=lambda u,v:(u,1-v))
+            for v in (.04,.92):
+                g.thread(path(24,lambda u:lappet(u,v)),.0036,"gold",4)
+            for k in (1,3,4,7,9,10,12,13,14,15):
                 p=piece(k/16,1)
                 g.thread([p,add(p,(.006,-.029,.003)),add(p,(-.004,-.043-.014*sin(3*k),.011))],
                          [.004,.0024,.0008],"bound",4)
@@ -329,23 +331,32 @@ def tatters():
             for v in (.04,.911):
                 g.thread(path(16,lambda u:cuff(u,v)),.0039,"braid",4)
             g.save("tatters","Overlapping panels of a split dalmatic with a heavy braid over the knee")
-    g=Host()
+    g=Choir()
     def drape(u,t):
         a=(2*u-1)*(1.43+.139*t)
-        w=.222+.18*t
+        w=.25+.206*t
         z=.167+.207*t
         d=t**4*(.078*abs(sin(6*a+1.4))+.034*cos(13*a)+.019*sin(23*a))
         r=.014*sin(11*a+1.63*t)+.018*cos(16*a-.91*t)
         return (w+r)*sin(a),-.733*t+d,.039+(z+r)*cos(a)
-    g.grid(drape,28,10,"pall",back=True,uv=lambda u,v:(u,1-v))
-    for i in range(5):
-        u=(i+1)/6
+    g.grid(drape,46,13,"cowl",back=True,uv=lambda u,v:(u,1-v))
+    for i in range(2):
+        def orphrey(u,v):
+            t=.5*(u+i)
+            a=(2*t-1)*1.547
+            return add(drape(t,.641+.169*v),(.009*sin(a),0,.009*cos(a)))
+        g.grid(orphrey,23,4,"silk",back=True,uv=lambda u,v:(u,1-v))
+        g.thread(path(23,lambda u:orphrey(u,1)),.0052,"gold",5)
+    for i in range(7):
+        u=(i+1)/8
         g.thread(path(10,lambda t:drape(u,t)),.0048,"night",4)
         g.gem(drape(u,.89),.007,.019,"brass")
     g.save("train","Fluted and ragged return of the long habit")
 
 
 def votary():
+    paint()
+    fittings()
     legs(False)
     habit()
     hood()

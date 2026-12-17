@@ -15,7 +15,8 @@ def _pairs(*names):
 # The first four humanoid parts are chest, face and two palm anchors.
 _PARTS={
     "votary": ["pilgrim","hood","writ_l","writ_r",*_pairs("sleeve","gaunt","shoe","knee","shin"),
-               "relic","tatters","tatters","mandible","train","fringe","fringe"],
+               "relic","tatters","tatters","mandible","train","fringe","fringe",
+               *(["censer_chain"]*4),"thurible","maniple"],
     "singer": ["lattice","veil","psalm_l","psalm_r",*_pairs("arm","reed"),
                *(["stole"]*6),*_pairs("caul","pennant"),"corona"],
     "beadle": ["gate","visor",*_pairs("fist","mantle","cuff","sabat","stock","greave"),
@@ -25,7 +26,8 @@ _PARTS={
               "pastern_l","pastern_r","hock","hock","collar"],
 }
 _GLOW={
-    "hood":(6,.31,.033),"relic":(5,.24,.062),
+    "hood":(8,.46,.045),"relic":(5,.24,.062),
+    "censer_chain":(3.21,.586,.104),"thurible":(7.5,1.48,.24),
     "veil":(4,4.6,5.3),"psalm_l":(6,5,4),"psalm_r":(6,5,4),"lattice":(4,3.8,4),
     "snout":(10,.19,.037),"visor":(8,.69,.077),"gate":(4,.39,.042),
 }
