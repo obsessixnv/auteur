@@ -88,6 +88,10 @@ function swing(g:Deck,i:number,role:number){
     let hit=gap<=card.reach&&inFront(f,d,card.angle)
     if(slam)hit=near<2.32
     if(k===3)hit=false
+    if(k===6){
+      const delta=wrapAngle(bearing(f,d)-f.yaw)
+      hit=gap<=card.reach&&Math.cos(delta)>0&&Math.abs(gap*Math.sin(delta))<1.17
+    }
     if(k===2)hit=near<.875
     if(k===5)hit=near<3.32
     if(hit&&valid)wound(g,i,card.harm)

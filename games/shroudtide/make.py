@@ -30,12 +30,15 @@ def code(data, modules):
           f"const tags={encoded(tags)}",
           f"const health={encoded(VITALITY)}"]
     files=["logbook","channel","fencing","widow_arc","watch","voyage","lens"]
+    if modules:
+        files.append("rig")
     files.extend(modules)
     render=[]
     for name in modules:
         if name in ("cutter","widow"):
             files.append(name+"_view")
-        render.append("  "+name+"Frame(g)")
+        guard="" if name in ("instruments","music") else "if(!g.d.paused)"
+        render.append("  "+guard+name+"Frame(g)")
     rows.append("function display(g:Deck){\n"+"\n".join(render)+"\n}")
     files.append("helm")
     rows.extend((HERE/(f+".ts")).read_text()for f in files)

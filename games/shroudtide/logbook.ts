@@ -18,7 +18,8 @@ type Deck={
   world:World,pad:Player,d:Row,map:Port,enemy:Row[],solid:Pier[],cues:Cue[],
   eye:Place,target:Place,
   hero?:{grip:Vec3,tip:Vec3,nozzle:Vec3,eyes:Vec3},
-  widow?:{eyes:Vec3,tip:Vec3,hand:Vec3,core:Vec3}
+  widow?:{eyes:Vec3,tip:Vec3,hand:Vec3,core:Vec3},
+  crew?:({tip:Place,ring:Place,eyes:Place}|undefined)[]
 }
 const pi=3.141592653589793
 function bounded(n:number,a=0,b=1){return Math.max(a,Math.min(n,b))}

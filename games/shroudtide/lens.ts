@@ -82,7 +82,7 @@ function projection(g:Deck){
       compose(g,pt(-11.8+5.2*u,1.52+7.78*u,13-5.2*u),pt(0,6.17+1.24*u,1.8-3.6*u))
     }else if(t<332){
       const u=curve((t-168)/171)
-      shot(d,0,1.34-u*.98,1.22+u*.17,1.33-u*.55,1.063+u*.184,.03,12.5)
+      shot(d,0,1.34-u*.98,1.22+u*.17,1.33-u*.55,1.05+u*.13,.03,12.5)
       d.focus=Math.max(.31,d.focus-.15)
     }else{
       const u=curve((t-332)/212)
@@ -90,8 +90,13 @@ function projection(g:Deck){
         offset(d,0,.42,1.15+.28*Math.sin(pi*u),.6+u*(1-u)*3))
     }
   }else if(k===2){
-    const a=curve(t/158)
-    shot(d,0,1.91-1.5*a,1.35+.59*a,-5.57+1.8*a,2.62-1.37*a,5.3-4.7*a)
+    if(d.chapter===3&&t<173){
+      const a=curve(t/180)
+      compose(g,pt(-4.691+.26*a,31.722-.64*a,-18.439-1.44*a),pt(-39,6,-3.893))
+    }else{
+      const a=curve((t-(d.chapter===3?173:0))/(d.chapter===3?94:158))
+      shot(d,0,1.91-1.5*a,1.35+.59*a,-5.57+1.8*a,2.62-1.37*a,5.3-4.7*a)
+    }
   }else if(k===3){
     if(t<126){
       const u=curve(t/126)

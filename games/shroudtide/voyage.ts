@@ -12,7 +12,7 @@ function beginScene(g:Deck,film:number) {
   note(g,"reel"+film,d)
 }
 function project(g:Deck){
-  const d=g.d,k=d.film,n=lengthOf[k],f=g.enemy[0]
+  const d=g.d,k=d.film,n=k===2&&d.chapter===3?267:lengthOf[k],f=g.enemy[0]
   ++d.elapsed
   const t=d.elapsed
   if(k===1)d.age=Math.max(0,t-298)
