@@ -36,6 +36,29 @@ impl From<Shape> for Geometry {
     }
 }
 
+// Only rigid surfaces come through this batch. Ray tracing reads the
+// CPU geometry and the level-of-detail report reads both index buffers.
+fn rigid_mesh(model: &Model, mode: Option<&style::RenderMode>) -> Mesh {
+    let mut mesh = model_mesh(model);
+    if model.detail.is_none()
+        && !model.positions.is_empty()
+        && matches!(
+            mode,
+            Some(style::RenderMode::Pbr(_) | style::RenderMode::Balanced)
+        )
+    {
+        // Every instance of this upload shares these local extents.
+        // Leave Bevy the bounds when it moves the arrays to the renderer.
+        let (min, max) = model.bounds();
+        mesh.final_aabb = Some(bevy::shape::Aabb3d {
+            min: bevy::math::Vec3A::from_array(min),
+            max: bevy::math::Vec3A::from_array(max),
+        });
+        mesh.asset_usage = RenderAssetUsages::RENDER_WORLD;
+    }
+    mesh
+}
+
 struct Maps {
     colour: Handle<Image>,
     normal: Handle<Image>,
@@ -455,7 +478,7 @@ impl Batch {
             .entry(geometry)
             .or_insert_with(|| {
                 let mesh: Mesh = if let Some(model) = model {
-                    model_mesh(model)
+                    rigid_mesh(model, world.get_resource::<style::RenderMode>())
                 } else {
                     match drawn.shape {
                         Shape::Box([x, y, z]) => Cuboid::new(x, y, z).into(),
@@ -634,6 +657,67 @@ mod tests {
             assert_eq!(sampler.address_mode_u, ImageAddressMode::Repeat);
             assert_eq!(sampler.address_mode_v, ImageAddressMode::Repeat);
         }
+    }
+
+    #[test]
+    fn rigid_raster_meshes_move_the_original_arrays_and_keep_local_bounds() {
+        use bevy::camera::primitives::MeshAabb;
+
+        let mut model = swatch(9);
+        model.positions = vec![[3., -4., 1.], [-8.5, 6., 0.3], [0., 0., -7.]];
+        let original = model_mesh(&model);
+        let bounds = original.get_aabb().unwrap();
+        let check = |mesh: &Mesh| {
+            let actual = mesh.get_aabb().unwrap();
+            assert_eq!(actual.center, bounds.center);
+            assert_eq!(actual.half_extents, bounds.half_extents);
+        };
+        for mode in [
+            style::RenderMode::Pbr(Default::default()),
+            style::RenderMode::Balanced,
+        ] {
+            let mut mesh = rigid_mesh(&model, Some(&mode));
+            assert_eq!(mesh.asset_usage, RenderAssetUsages::RENDER_WORLD);
+            assert!(mesh.final_aabb.is_some());
+            check(&mesh);
+            let upload = mesh.take_gpu_data().unwrap();
+            check(&mesh);
+            check(&upload);
+            assert!(mesh.try_attribute(Mesh::ATTRIBUTE_POSITION).is_err());
+            for key in [
+                Mesh::ATTRIBUTE_POSITION,
+                Mesh::ATTRIBUTE_NORMAL,
+                Mesh::ATTRIBUTE_TANGENT,
+                Mesh::ATTRIBUTE_UV_0,
+            ] {
+                assert_eq!(upload.attribute(key), original.attribute(key));
+            }
+            assert_eq!(
+                upload.get_index_buffer_bytes(),
+                original.get_index_buffer_bytes()
+            );
+        }
+    }
+
+    #[test]
+    fn other_renderers_and_models_with_detail_retain_cpu_geometry() {
+        let mut model = swatch(9);
+        for mode in [
+            None,
+            Some(style::RenderMode::Judge),
+            Some(style::RenderMode::Rays),
+        ] {
+            let mesh = rigid_mesh(&model, mode.as_ref());
+            assert_eq!(mesh.asset_usage, RenderAssetUsages::default());
+        }
+        model.detail = Some(Box::new(store::model::Detail {
+            pixels: 25,
+            reduced: swatch(8),
+        }));
+        let mode = style::RenderMode::Pbr(Default::default());
+        let mesh = rigid_mesh(&model, Some(&mode));
+        assert_eq!(mesh.asset_usage, RenderAssetUsages::default());
+        assert_eq!(mesh.indices().unwrap().len(), model.indices.len());
     }
 
     #[test]
