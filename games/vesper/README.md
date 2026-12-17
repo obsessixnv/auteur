@@ -48,6 +48,15 @@ The [second screen-only playtest](takes/corner.log) caught a different problem. 
   --max-pitch-deg 35 --max-turn-deg 9
 ```
 
+## Test a missed turn
+
+The [third screen-only playtest](takes/crossroads.log) took the scarf, sprinted past the fork, fought two hounds and tried a heavy rite on the locked gate. It was still following the combat tutorial. The gold needle now points back along the bridge to the turn. Approaching the grille shows the missing condition and a landmark. The test stops at that same spot to check both messages, the compass heading and the two defeated hounds.
+
+```sh
+./game check --case crossroads
+./game demo --case crossroads
+```
+
 ## Edit the source
 
 Edit `rules/main.ts` in your project to experiment. To keep a change in future builds, edit the corresponding source here and generate a new project.
@@ -96,6 +105,13 @@ python3 -B games/vesper/rehearse.py projects/vesper-keep dist/visitor \
   --engine "$PWD/target/release/eng" --study --reaction 9
 ./auteur verify-journey dist/vesper-test/source dist/vesper-test/linux/game \
   dist/visitor/recorded.log --hashes dist/visitor/hashes --expect won
+```
+
+To see the submerged lock and the Cantor in the same recording, [cut a short film](../../docs/decisions/0185-journey-reel.md) from the return route. These picture ranges belong to this particular take. The film uses the original camera and stereo mix, including the resonance of earlier sounds.
+
+```sh
+./auteur journey-reel projects/vesper-keep --recording games/vesper/journeys/return.log \
+  --cuts 32911:33182,53195:53873,54014:54311 --size 1920x1080 --out dist/vesper-shots
 ```
 
 The recordings cover successful routes. Human reviews of readability, timing, comfort and difficulty are still needed.

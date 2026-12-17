@@ -140,6 +140,15 @@ def street_checks(root,manifest):
             dict(value="x",reduce="last",min=6.4),
             dict(value="z",reduce="last",max=105),
             dict(value="deaths",reduce="last",max=0)]),
+        "crossroads":("Take the scarf, bypass the fork and find the way back from the locked gate.",[
+            dict(value="read",reduce="last",min=1,max=1),
+            dict(value="kills",reduce="last",min=2,max=2),
+            dict(value="bells",reduce="last",max=0),
+            dict(value="z",reduce="last",min=3,max=5),
+            dict(value="ui_prompt",reduce="last",min=5,max=5),
+            dict(value="ui_tutorial",reduce="last",min=9,max=9),
+            dict(value="ui_needle",reduce="last",min=15,max=17),
+            dict(value="deaths",reduce="last",max=0)]),
     }
     tools={}
     for case,(description,checks) in goals.items():
@@ -185,6 +194,7 @@ def build(root,chapter=None,measure=False):
         cases["pilgrimage"]=(2260,(HERE/"takes/pilgrimage.log").read_text())
         cases["overtaken"]=(600,(HERE/"takes/overtaken.log").read_text())
         cases["corner"]=(1843,(HERE/"takes/corner.log").read_text())
+        cases["crossroads"]=(2423,(HERE/"takes/crossroads.log").read_text())
     cases["arrival"]=(975,"1 1 +accept\n3 1 -accept\n35 1 +accept\n37 1 -accept\n"+
                       "45 1 +forward\n430 1 +light\n721 1 -forward\n800 1 -light\n")
     for name,(ticks,log) in cases.items():

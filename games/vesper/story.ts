@@ -182,6 +182,10 @@ function interact(g:Frame) {
     const m=area.memories[focus];
     s.prompt=bound(g,m.watch)?4:!has(s.bits,m.requires)?5:m.kind==="bell"?3:6;
     if(h.mode===STOP && k.pressed("use"))takeMemory(g,focus);
+  } else if(s.stage===0 && next && sealed && dist(h,next)<14) {
+    // The trigger is beyond the grille. Show the lock while approaching
+    // its face, including when a player stops several steps short.
+    s.prompt=5;
   } else if(dist(h,exit)<6) {
     if(sealed)s.prompt=5;
     else if(s.stage===0 && bound(g,3))s.prompt=4;

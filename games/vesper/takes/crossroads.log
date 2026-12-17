@@ -1,0 +1,19 @@
+4 1 +accept
+5 1 -accept
+64 1 +accept
+65 1 -accept
+123 1 +forward +sprint
+303 1 -forward -sprint
+304 1 +use
+305 1 -use
+333 1 +forward +sprint
+1133 1 -forward -sprint +light
+1343 1 +forward
+1463 1 -forward
+1643 1 -light +forward +sprint
+2183 1 -sprint
+2273 1 -forward
+2274 1 +use
+2275 1 -use
+2334 1 +heavy
+2335 1 -heavy

@@ -23,11 +23,15 @@ function instruction(g:Frame) {
   if(s.stage===0) {
     if(h.z>154 && h.x<1.6)return s.active<110?1:6;
     if(h.z>146 && !has(s.read,1) && dist(h,g.area.memories[0])<9)return 18;
+    // A runner can reach the fork without fighting a single keeper.
+    // Teach the turn while both side roads are still visible.
+    if(!has(s.bits,3) && Math.abs(h.x)<14) {
+      if(h.z>=80 && h.z<108)return 5;
+      if(h.z<80)return 9;
+    }
     if(s.kills===0 && h.z>142)return 2;
     if(s.kills===0)return 3;
     if(s.kills===1 && h.z>114)return 4;
-    if(s.kills===2 && h.z>89)return 9;
-    if(!(s.bits&3)&&s.kills>=3 && h.z<=107)return 5;
     if(has(s.bits,3) && bound(g,3) && h.z>64)return 17;
   }
   if(s.stage===1 && h.z>97 && !s.bits)return 11;
@@ -68,6 +72,17 @@ function guidance(g:Frame) {
     title=8;
     p=g.foes[area.enemies.findIndex(e=>e.watch===3)];
   }
+  // From the gate the bells lie behind two walls. Route the needle
+  // down the bridge and around the actual corner of the crossing.
+  if(s.stage===0 && title!==9) {
+    const side=Math.sign(p.x);
+    if((title===1||title===10||title===11) && Math.abs(h.x)<14) {
+      if(h.z<74 || h.z>108)p=vec(side*2,h.y,90);
+      else p=vec(side*23,h.y,90);
+    }else if(Math.abs(h.x)>14 && (p.x*h.x<0 || p.z<70)) {
+      p=vec(0,h.y,90);
+    }
+  }
   const rel=wrap(headingTo(h,p)-s.cam_yaw);
   return [title,(32+Math.round(32*rel/TAU))%32];
 }
@@ -97,7 +112,8 @@ function panel(g:Frame) {
   const chapter=s.message===10+s.stage;
   const card=live && chapter && s.message_age>0 && !duel;
   const toast=live && s.message_age>0 && !chapter && !boss?s.message:0;
-  const tip=live && !toast && !s.prompt && !released?instruction(g):0;
+  const gate=s.stage===0 && s.prompt===5 && h.z<14;
+  const tip=live && !toast && !released?(gate?9:s.prompt?0:instruction(g)):0;
   const [objective,bearing]=guide?guidance(g):[0,0];
   const flash=.5+.5*Math.cos(s.clock*.115);
   show("start",title);
