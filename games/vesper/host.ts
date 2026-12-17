@@ -24,9 +24,9 @@ function hostRig(w:World,i:number,p:Vec3,yaw:number,rest=false,wide=false) {
   const angle=(id:number)=>canMul(inv,w.body(first+id)!.rotation)
   // Follow in the previous heading's frame so this tissue response
   // cannot slow the actor or pull a foot off its world-space support.
-  const trail=(id:number,q:Vec3,response:number,limit:number)=>{
+  const trail=(id:number,q:Vec3,response:number,limit:number,steady=false)=>{
     if(!nearby)return q
-    const a=canRot(unturn,canAdd(w.body(first+id)!.position,previous,-1))
+    const a=canRot(steady?inv:unturn,canAdd(w.body(first+id)!.position,previous,-1))
     const b=canAdd(q,a,-1)
     return canAdd(a,b,Math.min(response,limit/Math.max(.00001,canLength(b))))
   }
@@ -599,25 +599,124 @@ const hostContact={
     -123,-80,73,33,-338,-41,-45,-285,33,0,-114,3,10,-228,-18,-33,-396,-69,
     -106,-337,-38,-13,-82,78,-62,-171,-15,56,-171,-3],
   lattice:[
-    383,333,54,-239,-563,13,-381,354,14,239,-563,81,138,156,-207,0,-563,245,
-    83,-563,-139,0,437,148,-220,159,-189,0,437,-66,-156,-563,199,365,362,-28,
-    -83,-563,-139,-371,301,84,156,-563,199,210,-563,-52,-338,353,-64,277,198,-155,
-    -239,-563,81,-156,-563,-105,-324,206,-102,310,-106,-44,346,266,98,210,-563,146,
-    -71,437,94,-283,181,-153,239,-563,13,-210,-563,146,83,-563,233,305,330,-86,
-    -210,-563,-52,-83,-563,233,156,-563,-105,0,-563,-151,71,437,94,-135,169,-200,
-    -311,-108,-39,-53,437,-41],
+    410,215,-14,-163,-586,110,-408,284,24,162,-586,-78,61,490,77,0,310,-188,
+    -213,-454,-98,213,-454,132,0,-423,-222,-7,10,225,407,209,106,1,-586,206,
+    -290,203,-151,-1,-586,-172,-90,485,-5,228,198,-180,-407,209,106,52,489,-49,
+    162,-586,112,408,284,28,-162,-586,-78,312,-216,-84,-324,-191,-70,409,253,-52,
+    -407,250,-54,-345,303,113,-78,482,66,345,303,113,-137,289,-184,0,-455,236,
+    0,386,141,-213,-454,132,146,276,-192,-239,361,-78,-175,124,194,-32,477,-56,
+    0,479,95,343,305,-64,286,217,-153,-153,260,-193,189,137,188,-408,265,66,
+    224,-456,102,408,265,66,-343,305,-64,0,108,215,213,-454,-98,-235,329,130,
+    224,-456,-68,-86,490,29,-312,-216,-84,-224,-456,102,-224,-456,-68,-332,286,125,
+    10,487,-55,342,330,37,324,-191,-70,-279,230,-149,-410,215,-14,-239,361,111,
+    -342,330,37,-231,185,-179,26,-220,19,-108,-49,-141,139,-49,-152,-174,-114,103,
+    217,-55,73,-327,17,-30,72,175,18,0,-494,18,-118,-247,-130,332,19,-62,
+    -45,-225,196,110,-232,-144,-182,204,7,-55,24,53,109,-305,178,75,110,-171,
+    133,345,-2,125,-140,181,-46,297,-5,-119,-287,66,40,-364,-66,229,173,-12,
+    -88,250,139,-79,110,-171,73,236,155,-232,39,-158,-217,-95,-43,183,-153,-45,
+    118,49,96,-25,-105,111,-248,85,66,-106,-371,-60,227,60,-152,217,-315,-119,
+    167,-364,12,-34,-371,139,228,243,110,86,-429,142,-55,156,27,253,81,74,
+    -217,-327,-108,-8,189,-104,213,290,-81,-301,146,-42,-119,18,171,55,-512,-89,
+    237,377,73,250,-83,-120,-66,-470,-133,-133,377,50],
   veil:[
-    247,-481,117,-160,305,4,-231,-517,114,130,198,-209,91,185,220,-112,-71,-248,
-    78,-374,-150,165,302,4,-92,180,222,-118,221,-202,0,-316,229,-227,-139,-99,
-    112,-71,-248,227,-139,-99,-78,-374,-150,-191,127,115,-63,286,125,231,-517,113,
-    207,115,71,-37,325,-34,-215,164,-23,-247,-374,117,0,327,44,157,191,153,
-    215,163,-24,0,192,-229,117,221,-202,-176,67,-176,0,175,236,-180,191,111,
-    -247,-481,117,177,12,-182,-132,186,-210,-144,-269,-150,111,247,138,53,327,-17,
-    236,-206,-69,247,-374,117],
+    297,30,-50,-287,332,172,-199,-271,-77,0,281,-270,58,-209,241,270,343,179,
+    199,-271,-77,0,468,-57,0,-123,-264,-272,187,-101,-8,139,317,-123,-188,226,
+    253,238,-107,-73,-297,159,208,-213,112,-292,-40,18,215,134,-189,-11,424,121,
+    -208,132,-193,-208,-211,114,120,-298,79,-173,277,-179,0,-202,-224,11,-286,208,
+    -99,-133,-234,169,277,-186,185,172,252,-143,164,276,0,205,-295,95,-131,-237,
+    292,-40,18,293,309,172,122,-185,227,-297,79,-73,-54,-298,-27,288,138,-86,
+    -253,238,-107,-1,189,306,-64,-190,-224,65,-188,-225,-58,-212,239,-14,-25,-284,
+    -183,231,-198,-251,348,179,9,114,319,190,233,-194,287,332,172,0,318,-243,
+    143,182,276,-293,311,172,-272,347,172,184,315,-106,14,-25,-284,-11,-286,208,
+    -184,163,252,-81,224,36,113,255,79,178,-3,156,-93,-8,228,-146,-25,-99,
+    143,-48,-87,-222,122,92,-19,-111,-99,0,287,186,-107,361,-45,58,-13,241,
+    230,108,55,-38,113,-188,94,51,-189,-179,-146,-12,-185,-53,111,38,348,-116,
+    73,-227,-52,-159,241,149,216,-146,-48,120,358,-4,71,177,-179,-221,229,26,
+    -45,-8,-165,142,277,201,157,165,-88,-89,347,72,-101,-214,-113,-203,52,-7,
+    -157,165,-88,143,-174,-135,0,105,204,208,-88,80,216,36,-130,-20,-95,231,
+    166,167,127,-2,266,-51,-167,71,174,-123,-282,59,-60,285,-156,0,-290,69,
+    191,25,-23,66,349,102,-223,28,-151,203,240,24,-94,186,-240,136,-98,167,
+    200,302,107,148,-206,14,53,115,-258,-127,65,-185,-130,-122,-138,-232,-68,-56,
+    40,-33,-122,-47,415,14,-159,-53,9,87,-184,136,-87,-184,136,-170,296,-79,
+    119,-54,-185,-149,-104,183,-260,-127,33,245,-54,-61,28,354,-11,81,249,-233,
+    -62,45,-244,-8,-214,-135,75,121,251,-167,292,59,70,225,206,-185,80,-91,
+    167,-71,4,-28,50,267,-117,-51,-190,213,109,-50,24,-62,-205,-69,234,201,
+    84,-111,-123,86,286,-153,-166,-133,84,134,46,210,-115,-239,-30,-121,147,-164,
+    186,88,151,-28,376,-70],
   psalm_l:[
-    132,-65,-58,-111,-274,-85,-34,54,21,111,-245,-85,0,-105,28,52,31,27,
-    0,54,-35,-32,-291,-56,109,-195,-26,-109,-216,-26,-64,19,-10,104,-100,-91,
-    113,-3,-20,-36,-299,-85,0,-6,47,0,54,39],
+    132,-65,-58,-121,-287,-109,-34,54,21,120,-259,-109,0,-46,69,-32,-291,-56,
+    0,54,-35,52,31,27,109,-195,-26,-109,-216,-26,-39,-312,-109,-64,19,-10,
+    113,-3,-20,0,54,39,104,-100,-91,39,54,2,40,-277,-57,-112,-266,-57,
+    -54,-12,30,40,-298,-109,99,0,-40,-34,54,-16,112,-237,-57,120,-56,-72,
+    -20,-123,-28,70,-97,15,15,-46,-63,-84,-81,-7,-33,-218,-36,-78,-155,2,
+    35,-164,-4,46,-33,-4,-47,-45,-48,44,-215,-42,0,-102,39,29,-89,-25],
+  lip:[
+    194,-5,-27,-195,-19,-18,0,-220,-189,3,-52,-257,147,-11,33,-163,33,-20,
+    124,-95,-161,-116,-86,-169,-158,-24,30,151,35,-8,2,-198,-114,191,-30,-5,
+    -81,-55,-211,72,-119,-213,-72,-119,-213,81,-55,-211,-127,-104,-149,-143,30,7,
+    0,-182,-221,171,-33,22,-183,-35,10,176,24,-28,51,-189,-153,13,-68,-115,
+    120,-48,-93,-120,-41,-99,-64,-172,-152],
+  corona:[
+    515,-55,-7,-412,-289,-9,-131,501,-7,7,-507,-9,339,395,-7,-337,369,-9,
+    413,-280,-7,-233,-459,-7,-344,-42,30,460,182,-10,-345,-46,-44,112,482,-7,
+    -406,13,0,286,-197,30,231,265,-44,286,-202,-44,-230,260,30,-161,-307,30,
+    -231,265,-44,324,123,30,-366,139,17,6,-482,6,0,-352,-44,-286,-202,-44,
+    490,-49,7,107,457,6,435,175,7,-325,128,-44,-123,476,-20,-386,146,3,
+    -383,-286,5,320,377,7,-221,-435,-20,489,-41,-18,-316,353,5,-124,476,6,
+    -222,-436,6,162,-312,-44,396,-261,7,325,372,-19,107,456,-20,-320,347,-21,
+    399,-254,-19,-397,7,11,-386,-279,-21,461,181,-6,-234,-458,-10,-38,310,0,
+    317,-38,-12,122,322,16,-139,366,-7,94,-380,7,388,47,-7,-262,-296,0,
+    262,-296,0,322,222,-7,-95,-384,0,-369,-140,0,366,-139,-7,46,380,-7,
+    -322,222,-7,-310,38,0,-145,276,0,216,341,0,402,-51,-3,-41,395,-11,
+    -75,-303,0,-207,-234,0,207,-234,0,-292,-111,0,-216,341,0,75,-303,0,
+    -257,177,0,257,177,0,292,-111,0],
+  chime:[
+    74,-260,18,-18,30,-14,-1,-526,0,-2,-260,79,-44,-260,-65,20,17,47,
+    -75,-260,22,48,-260,-62,30,18,-14,-24,9,47,63,-340,22,41,-340,-53,
+    -35,0,-14,-13,23,47,-64,-340,19,-2,-340,66,0,35,-14,-38,-340,-55,
+    74,-260,26,5,26,47,-27,15,-20,15,27,-20,18,30,-14,-30,18,-14,
+    18,-483,3,0,31,-20,-3,-144,17,-2,-399,0,-1,-239,2,31,-185,-38,
+    -33,-186,-33],
+  harp_l:[
+    80,-2,-42,-408,983,0,-381,-133,0,-528,238,89,46,-54,89,-491,232,-87,
+    -106,610,0,-528,623,0,18,-78,-42,0,-6,-92,-273,880,0,68,20,89,
+    -537,238,-42,-483,778,18,-552,380,0,-483,778,-18,72,-35,-42,-283,866,-17,
+    10,-70,89,-283,866,17,68,-20,89,-517,622,-26,-530,199,0,-435,775,-32,
+    -111,608,-13,-501,195,89,46,-58,-51,-490,781,0,-111,608,13,50,-63,-42,
+    -481,232,-92,-521,213,89,-517,622,26,-276,876,-12,-276,876,12,-125,245,18,
+    -308,99,-7,-349,482,-12,-189,-89,0,-148,426,-11,-295,663,-7,-123,72,-17,
+    -319,254,-51,-228,541,-33,-209,758,0,-60,38,89,-421,135,10,-391,592,6,
+    -284,-16,0,-398,875,14,-410,243,13,-213,144,13,-18,78,-42,-54,398,0,
+    -284,-120,0,-220,51,-32,-381,-29,0,-113,512,15,-490,301,13,-417,690,6,
+    -57,3,2],
+  harp_r:[
+    552,380,0,-72,-35,-42,406,983,0,381,-133,0,-71,0,89,106,610,0,
+    526,225,89,481,232,-92,-29,-65,89,0,6,-92,273,880,0,531,214,-42,
+    490,781,0,-18,-78,-42,517,622,-26,-72,35,-42,294,732,-38,283,866,17,
+    528,623,0,-60,-38,89,483,778,-18,276,876,-12,483,778,18,-80,0,-42,
+    -46,-58,-51,0,-6,-92,111,608,-13,-50,-63,-42,10,-70,89,111,608,13,
+    276,876,12,541,381,-28,531,237,-51,517,622,26,443,777,-32,125,245,18,
+    308,99,-7,309,522,10,189,-89,0,137,422,-28,152,65,-31,371,217,13,
+    381,630,-33,46,54,89,178,713,0,284,-16,0,188,518,6,440,135,-23,
+    391,875,-10,55,115,-1,213,144,13,56,10,-3,490,301,13,284,-120,0,
+    381,-29,0,66,397,29],
+  fan_l:[
+    72,-3,0,-100,828,-19,-298,271,-13,-36,-62,0,22,656,-7,-30,79,-78,
+    -31,0,39,-249,533,-15,22,-68,0,-311,338,-22,-29,769,-11,29,-11,39,
+    -159,752,-4,-35,-45,-33,29,-11,-38,-5,-31,39,12,655,6,48,-54,0,
+    -293,274,-1,-36,765,0,-36,764,-23,-159,751,-18,-8,-72,0,-248,533,-23,
+    -311,340,-15,66,-29,0,-101,826,-13,-101,825,-25,15,-27,-38,12,653,-20,
+    -58,-42,0,-108,825,-23,15,-27,39,-11,345,21,-126,199,24,-66,510,0,
+    -164,387,-5,8,167,23,-179,631,1,-112,82,16,-225,172,-10,-190,292,12,
+    -84,612,-11,-87,289,6,19,552,2],
+  fan_r:[
+    332,361,-18,-58,-42,0,90,743,-17,48,-54,0,30,79,-78,-18,569,-15,
+    260,563,-17,-31,0,39,319,292,-6,26,684,-4,35,-45,-33,-8,-72,0,
+    15,-27,39,-70,15,0,-24,-20,-38,-18,570,1,265,487,1,26,683,-18,
+    316,293,-20,137,668,0,94,740,-25,-5,-31,39,258,561,-25,-31,-54,13,
+    22,-68,0,-70,-15,0,329,362,-24,-36,-62,0,308,298,1,247,193,-1,
+    -61,-13,-13,94,740,-13,-31,-54,-13,10,306,21,116,425,-15,102,170,16,
+    155,304,15,-17,147,17,134,548,-15,75,70,15,233,373,7,48,500,5],
   gate:[
     631,266,-11,-340,-826,269,-631,266,139,-350,-238,-416,340,-829,269,126,266,442,
     0,309,-413,385,-238,-402,0,-611,-341,-477,296,-265,535,266,278,-346,-430,418,
@@ -862,19 +961,41 @@ const hostContact={
     0,33,243,1,19,158,-5,-34,60,-24,-15,235,34,-13,181,38,-12,77,
     -38,-11,78,-9,21,197,17,8,115,0,-2,36,28,-5,279],
   stole:[
-    155,-540,-47,-126,-1081,-300,-116,0,11,116,0,53,148,-988,-248,-148,-671,-54,
-    51,-1133,-295,-204,-969,-237,-1,-1121,-226,64,0,-14,-119,-272,35,133,-273,38,
-    45,-1007,-303,-32,0,-25,-188,-896,-171,32,-1089,-312,121,-136,57,-123,-408,21,
-    21,-1134,-296,119,-1038,-247,144,-408,3,0,0,41],
+    210,-1184,-306,-56,11,0,-192,-794,-88,149,-284,8,86,-2,-4,-66,-1043,-239,
+    104,-971,-325,-94,-1023,-180,-189,-597,-40,-86,1,9,176,-990,-317,-10,6,25,
+    -148,-792,-157,155,-1141,-321,10,-3,-25,154,-387,-11,-203,-698,-63,124,-188,20,
+    70,-8,-22,-11,-805,-251,56,-301,17,-158,-882,-114,-40,12,-13,121,-1046,-330,
+    -126,-879,-189,-99,-1022,-187,-197,-699,-57,143,-285,14,-195,-595,-46,-164,-882,-120,
+    191,-1080,-321,-80,-1,15,85,-883,-302,-186,-795,-81,-60,-1047,-192,102,-95,14,
+    80,-3,2,88,-582,-141,-140,-388,-26,-110,-186,-19,-26,-501,-51,-31,-678,-150,
+    153,-699,-185,117,-483,-77,-54,-298,-32,-9,-939,-250,148,-804,-239,29,-401,-55,
+    -83,-599,-72,-146,-496,-38,9,-208,-12,-12,-100,21,62,-1107,-270,-103,-91,-1,
+    -114,-690,-108,71,-722,-224,0,-586,-121,-48,-763,-182],
+  shred:[
+    188,-969,-77,-60,11,0,-148,-790,-241,137,-160,25,-209,-604,-98,92,-2,-4,
+    -39,-855,-282,135,-811,-171,57,-949,-181,-92,1,9,-97,-771,-281,168,-942,-135,
+    -210,-679,-144,157,-333,27,-11,6,25,-106,-814,-284,11,-3,-25,56,-340,20,
+    -196,-517,-68,180,-818,-106,149,-245,36,75,-8,-22,-186,-744,-191,-43,12,-13,
+    -215,-601,-104,163,-332,21,-105,-80,5,-202,-514,-74,-87,-1,15,-59,-801,-282,
+    155,-244,30,86,-2,2,131,-161,31,-42,-858,-280,-205,-681,-138,59,-590,-93,
+    -132,-338,-29,18,-713,-178,109,-454,-38,-28,-435,-35,-12,-179,17,155,-684,-103,
+    -74,-592,-105,-4,-853,-180,-127,-433,-73,-73,-253,-43,-94,-700,-183,55,-97,16,
+    6,-506,-87,-22,-639,-210,13,-269,-13],
   caul:[
-    136,-772,145,-1,-1584,381,-102,0,10,102,0,51,-178,-1432,367,130,-1451,356,
-    -109,-1544,312,47,-1596,317,55,0,-8,56,-962,137,9,-1454,394,-28,0,-20,
-    130,-960,175,-102,-1346,255,18,-1597,315,-168,-1298,310,47,-1146,179,103,-1501,358,
-    127,-1305,283,-83,0,21,10,-1494,396,-55,-963,154,97,0,56,-137,-1395,372],
+    153,-1647,488,-35,12,-13,-147,-1313,190,120,-321,77,-41,-1510,240,76,-3,-4,
+    -179,-890,142,-76,1,9,92,-1215,221,139,-1539,489,-187,-1111,169,-9,6,25,
+    -101,-1212,151,149,-1604,429,-79,-1486,227,61,-8,-22,-91,-212,18,-14,-1507,241,
+    76,-1035,168,141,-1605,497,135,-543,133,14,-118,-14,-109,-1402,198,-120,-1047,127,
+    9,-3,-25,75,-113,-1,-73,-1485,221,-173,-1215,179,-76,-1312,172,-182,-1002,163,
+    -188,-1002,157,-88,-105,13,-127,-544,80,31,-764,171,126,-1418,335,13,-455,67,
+    124,-889,190,-66,-675,100,-42,-881,149,19,-1358,261,-29,-334,38,-4,-1130,218],
   pennant:[
-    121,-343,64,16,-739,68,-91,0,9,-159,-573,116,91,0,49,116,-593,106,
-    -1,-726,132,-98,-686,66,49,0,-4,9,-596,145,44,-737,73,-25,0,-16,
-    -96,-258,88,42,-502,27,117,-496,67,10,-636,147,92,-643,107,103,-173,70],
+    180,-789,72,-31,12,-13,-155,-508,120,119,-176,53,62,-561,-25,68,-2,-4,
+    -63,-623,157,-12,-649,33,-68,1,9,-123,-472,47,124,-577,-11,-157,-380,94,
+    -8,6,25,54,-8,-22,-128,-560,127,-45,-649,106,-103,-556,64,-165,-447,109,
+    -76,-57,5,8,-3,-25,-67,-629,152,-11,-615,14,-44,-610,155,98,-115,43,
+    47,-366,37,-78,-251,30,122,-680,54,-11,-481,15,35,-253,48,114,-448,5,
+    -7,-133,41,-52,-382,61],
   train:[
     467,-674,40,-243,0,107,-448,-735,192,257,0,100,33,-617,439,322,-757,309,
     -466,-636,40,0,1,229,-122,-746,395,447,-681,192,446,-747,142,-299,-728,344,
@@ -904,19 +1025,27 @@ const hostContact={
 
 // Sample a prop in its own local frame. Most of the time the whole
 // prop lies over one stone. On the stairs each point sees its own tread.
+function hostSilk(samples:number[]) {
+  const c=hostContact
+  return samples===c.stole||samples===c.shred||samples===c.pennant||samples===c.caul
+}
+
 function hostBed(r:HostRig,p:Vec3,q:Quat,samples:number[],mirror=1) {
   const x=canRot(q,canV(mirror*.001,0,0))
   const y=canRot(q,canV(0,.001,0))
   const z=canRot(q,canV(0,0,.001))
   const c=hostContact
+  const silk=hostSilk(samples)
   const gap=samples===c.thurible?.057:
             samples===c.sabat||samples===c.gate||samples===c.carillon||samples===c.snout?.126:
             samples===c.pad||samples===c.shoe?.043:
             samples===c.veil||samples===c.hood||samples===c.ribs?.124:
-            samples===c.stole||samples===c.caul||samples===c.pennant?.171:.089
+            silk?.171:.089
   const shell=samples===c.fist_l||samples===c.fist_r||samples===c.shoe||samples===c.ribs||
               samples===c.snout||samples===c.cuirass_l||samples===c.cuirass_r||
-              samples===c.pilgrim||samples===c.fringe||samples===c.pad||samples===c.pelvis
+              samples===c.pilgrim||samples===c.fringe||samples===c.pad||samples===c.pelvis||
+              samples===c.lattice||samples===c.veil||samples===c.harp_l||samples===c.harp_r||
+              samples===c.fan_l||samples===c.fan_r||samples===c.chime||samples===c.psalm_l
   let high=-3
   if(r.flat){
     for(let k=0;k<samples.length;k+=3){
@@ -927,7 +1056,10 @@ function hostBed(r:HostRig,p:Vec3,q:Quat,samples:number[],mirror=1) {
   for(let k=0;k<samples.length;k+=3){
     const u=samples[k],v=samples[k+1],w=samples[k+2]
     const a=p.x+x.x*u+y.x*v+z.x*w, b=p.z+x.z*u+y.z*v+z.z*w
-    let tile=r.shelf(a,b,gap)
+    // The top hem is gathered around a small pin. Keep the larger
+    // allowance for the full width of the free edge.
+    const width=silk?Math.min(gap,.046-.00067*v):gap
+    let tile=r.shelf(a,b,width)
     // Round the exposed edges of deep shells against a stair nose.
     if(shell)tile=Math.max(tile,r.shelf(a,b,gap+.081)-.066)
     high=Math.max(high,tile-x.y*u-y.y*v-z.y*w)
@@ -991,8 +1123,11 @@ function hostFold(r:HostRig,upper:number,lower:number,a:Vec3,b:Vec3,pole:Vec3,
       let level=r.shelf(mid.x,mid.z,pad*1.042)+pad
       if(!r.flat){
         for(const foot of [a,b]){
-          const reach=pad*(foot===a?.741:.567)+(first===.457?.024:0)
-          for(const d of [.274,.582,.789]){
+          const reed=first===.493
+          const reach=reed?(foot===a?.106:.093):pad*(foot===a?.741:.567)+(first===.457?.024:0)
+          // The two flared ends of the reed can lie on different
+          // treads with the braid just catching the edge in between.
+          for(const d of reed?[.139,.298,.459,.6,.741,.886]:[.274,.582,.789]){
             const x=pilBlend(foot.x,mid.x,d),z=pilBlend(foot.z,mid.z,d)
             const width=foot===a&&rootWidth?pilBlend(rootWidth,pad,d):reach
             const ground=r.shelf(x,z,width)+width
@@ -1021,7 +1156,8 @@ function hostSpread(r:HostRig,id:number,p:Vec3,samples:number[],yaw:number,
   const v=canEuler
   const rest=angle*(1-.941*fall)
   let ready=v(side*rest,yaw)
-  const need=(q:Quat)=>hostBed(r,p,q,samples)+.013-p.y
+  const silk=hostSilk(samples)
+  const need=(q:Quat)=>hostBed(r,p,q,samples)+(silk?.019:.013)-p.y
   let depth=need(ready)
   if(depth>0){
     let lo=rest,hi=2.133
@@ -1035,7 +1171,20 @@ function hostSpread(r:HostRig,id:number,p:Vec3,samples:number[],yaw:number,
   }
   const q=r.follow(id,ready,fall===1?1:.612,.301)
   const lift=need(q)
-  if(lift>.119)r.pose(id,p,ready)
+  if(silk){
+    // The thin silk is bound at the top. Only its free edge can rise.
+    if(lift>.0001){
+      // A stair may just catch the bottom of the hanging panel.
+      // Keep as much of the previous swing as the slope permits.
+      let lo=0,hi=1
+      for(let j=0;j<5;j++){
+        const mid=(lo+hi)*.5
+        if(need(pilTurn(q,ready,mid))>0)lo=mid
+        else hi=mid
+      }
+      r.pose(id,p,pilTurn(q,ready,hi))
+    }else r.pose(id,p,q)
+  }else if(lift>.119)r.pose(id,p,ready)
   else r.pose(id,hostSink(p,p.y+Math.max(0,lift)),q)
 }
 
@@ -1109,6 +1258,68 @@ function hostHammer(bell:Quat,side:number,swing:number) {
   return {peg,face}
 }
 
+// The Singer closes both hands towards the face while tracking. A
+// single opening stroke fixes the mark. The wings stay wide until
+// the second gesture brings the weight down onto that spot.
+function hostCall(f:Agent) {
+  if(f.mode!==RITE)return {draw:0,lock:0,fan:0,lift:0,gather:0,strike:0,echo:0,turn:0}
+  const skill=moves[f.move],age=f.age-skill.impact
+  const mark=-rainLock(false)
+  const ramp=(a:number,b:number)=>canRamp(age,a,b)
+  const draw=ramp(-skill.impact,mark-5)*(1-ramp(mark-7,mark+5))
+  const lock=ramp(mark-8,mark)*(1-ramp(mark,mark+12))
+  const fan=ramp(mark-8,mark)*(1-ramp(-6,13))
+  const lift=ramp(mark-18,mark+6)*(1-ramp(5,31))
+  const gather=ramp(mark+9,-11)*(1-ramp(-11,1))
+  const strike=ramp(-11,0)*(1-ramp(7,29))
+  const echo=ramp(0,6)*(1-ramp(6,21))
+  const turn=1.41*ramp(-skill.impact,mark)+1.826*ramp(mark,-5)+
+             1.674*ramp(-6,5)+(Math.PI*2-4.91)*ramp(5,skill.length-skill.impact)
+  return {draw,lock,fan,lift,gather,strike,echo,turn}
+}
+
+// Limit travel in the parent's frame. A blow can interrupt a gesture
+// at any point without pulling either pin out of its socket.
+function hostHinge(r:HostRig,parent:number,id:number,q:Quat,limit:number) {
+  if(!r.nearby)return q
+  const p=r.angle(parent)
+  return pilLimit(canMul({x:-p.x,y:-p.y,z:-p.z,w:p.w},r.angle(id)),q,limit)
+}
+
+function hostStrings(r:HostRig,spine:Quat,open:number,fan:number,wave:number,
+                     swing:number,tilt:number,stone?:Quat,fold=0) {
+  const c=hostContact,v=canV,turn=canEuler,mul=canMul,rot=canRot
+  const weight=hostHinge(r,0,24,turn(tilt,0,swing),.089)
+  const pieces=[{id:24,offset:rot(spine,v(0,.247,-.19)),face:mul(spine,weight),samples:c.chime}]
+  for(let j=0;j<2;j++){
+    const s=j?1:-1
+    const base=rot(spine,v(s*.188,.102,.141))
+    const roll=s*(.082-.537*open)+.053*wave
+    const harp=hostHinge(r,0,19+j,turn(.026,-s*.145,roll),r.rest?.086:.138)
+    let face=mul(spine,harp)
+    if(stone){
+      // As the yoke turns under the shoulders each hinge bends flat
+      // against the remaining load. Lay the two instruments apart.
+      const down=mul(stone,turn(1.556,0,-s*.773))
+      face=pilTurn(face,down,fold)
+    }
+    const offset=canAdd(base,rot(face,v(s*.481,.238,.079)))
+    const blade=hostHinge(r,19+j,21+j,turn(0,0,s*fan-.077*wave),r.rest?.136:.238)
+    pieces.push({id:19+j,offset:base,face,samples:j?c.harp_r:c.harp_l})
+    pieces.push({id:21+j,offset,face:mul(face,blade),samples:j?c.fan_r:c.fan_l})
+  }
+  return pieces
+}
+
+function hostVeil(r:HostRig,face:Quat,open:number,spin:number) {
+  const halo=hostHinge(r,1,18,canEuler(0,0,spin),.203)
+  const lip=hostHinge(r,1,23,canEuler(-open),.072)
+  return [
+    {id:18,offset:canRot(face,canV(0,.073,.164)),face:canMul(face,halo),samples:hostContact.corona},
+    {id:23,offset:canRot(face,canV(0,-.034,-.017)),face:canMul(face,lip),samples:hostContact.lip}
+  ]
+}
+
 // The last directed motion ends in the same frame as the gameplay
 // impulse. Its direction persists through the unforced part of the fall.
 function hostFall(w:World,r:HostRig,i:number,kind:string,yaw:number,time:number,
@@ -1117,10 +1328,10 @@ function hostFall(w:World,r:HostRig,i:number,kind:string,yaw:number,time:number,
   // During hit stop the committed pose and the impact clock stand
   // still together. Consume the incoming footfall only once.
   if(age===1 && r.nearby && w.value(key+"age")===1 && speed<.002)return
-  // Hold the figure once the mask or the heavy bells settle.
+  // Hold the figure once the mask, bells or long veils settle.
   // Re-solving a folded elbow across two adjacent treads can
   // otherwise lift it back and forth after the hand is still.
-  const still=kind==="votary"?54:kind==="beadle"?63:0
+  const still=kind==="votary"?54:kind==="beadle"?63:kind==="singer"?67:0
   if(still && age>=still && r.nearby && speed<.001 &&
      Math.abs(r.spin)<.0001 && w.value(key+"age")>=still-1)return
   const mark=age>1?canRot(canEuler(0,-yaw),canV(w.value(key+"mark_x"),0,w.value(key+"mark_z"))):canV(0,0,1)
@@ -1338,7 +1549,10 @@ function hostCollapse(o:HostStroke,kind:string) {
   // The leaves fly open, then fold back against the stones under the
   // weight of the chest. Until impact the tongue swings between them.
   const leaves=heavy?hostCuirass(spine,1.77+.767*curl-.127*bounce,2.528,
-                               side*(.393*flinch-.134*bounce+.102),r):[]
+                               side*(.393*flinch-.134*bounce+.102),r):
+               singer?hostStrings(r,spine,.313+.62*flinch+.439*curl,-.489-.39*flinch,
+                      side*(.237*flinch-.089*bounce),side*(.26*flinch-.096*bounce),
+                      .061+.107*flinch,axis,ramp(19,strike-2)):[]
   for(const piece of leaves){
     const support=hostBed(r,add(chest,piece.offset),piece.face,piece.samples)
     bed=Math.max(bed,support+.014-piece.offset.y)
@@ -1354,7 +1568,7 @@ function hostCollapse(o:HostStroke,kind:string) {
       const support=hostBed(r,add(p,hammer.peg),hammer.face,c.hammer)
       bed=Math.max(bed,hostBed(r,p,bell,c.carillon)+.019-shoulder.y,
                    support+.014-shoulder.y-hammer.peg.y)
-    }else bed=Math.max(bed,hostTile(r,p.x,p.z,.12,.12)+(singer?.091:.159)-shoulder.y)
+    }else bed=Math.max(bed,hostTile(r,p.x,p.z,.12,.12)+(singer?.151:.159)-shoulder.y)
     joints.push({s,j,shoulder,bell,hammer})
   }
   const rest=mix(chest.y,bed,settle)
@@ -1366,8 +1580,11 @@ function hostCollapse(o:HostStroke,kind:string) {
   const jaw=turn((heavy?-.046:singer?-.171:.121)*(1-curl)+.275*whiplash-
                 sign*.42*pulse(12,strike-2,strike+4)+sign*.151*nod,
                 side*(.453*flinch+.587*curl),-side*(.168+.187*curl))
-  const face=r.follow(1,mul(spine,jaw),.623,.251)
-  let head=stay(1,crown,.174)
+  const angle=singer?pilTurn(mul(spine,jaw),mul(axis,turn(1.537+.136*bounce,0,-side*.428)),
+                    ramp(23,strike+2)):mul(spine,jaw)
+  const face=r.follow(1,angle,.623,.251)
+  const suspension=.067*ramp(23,strike)-.043*bounce
+  let head=singer?hostSink(crown,crown.y-suspension):stay(1,crown,.174)
   let base=hostBed(r,head,face,heavy?c.visor:singer?c.veil:c.hood)+.013
   const winding=time-Math.max(0,age-14)/60
   const coronet=heavy?r.follow(15,mul(face,turn(.081,winding*.468)),.693,.234):face
@@ -1376,30 +1593,39 @@ function hostCollapse(o:HostStroke,kind:string) {
     const support=hostBed(r,add(head,lock),coronet,c.crown)
     base=Math.max(base,support+.013-lock.y)
   }
-  const faceY=mix(head.y,base,ramp(strike-2,strike+4))
-  head=hostSink(head,Math.max(base,faceY)+.056*pulse(strike+4,strike+7,strike+12))
+  const mask=singer?hostVeil(r,face,.062+.43*flinch+.223*curl-.173*settle,
+                             .223*winding+side*(.857*curl-.114*bounce)):[]
+  for(const piece of mask){
+    const support=hostBed(r,add(head,piece.offset),piece.face,piece.samples)
+    base=Math.max(base,support+.013-piece.offset.y)
+  }
+  if(singer){
+    // If the porcelain catches a higher step the yoke rests on it.
+    // Carry the shoulders along so the silk neck stays joined.
+    const lift=Math.max(0,base-head.y)
+    head=hostSink(head,head.y+lift)
+    chest=hostSink(chest,chest.y+lift)
+  }else{
+    const faceY=mix(head.y,base,ramp(strike-2,strike+4))
+    head=hostSink(head,Math.max(base,faceY)+.056*pulse(strike+4,strike+7,strike+12))
+  }
   r.pose(0,chest,spine)
   r.pose(1,head,face)
 
+  for(const piece of leaves)r.pose(piece.id,add(chest,piece.offset),piece.face)
   if(heavy){
-    for(const piece of leaves)r.pose(piece.id,add(chest,piece.offset),piece.face)
     const latch=mul(spine,mul(turn(1.376),turn(0,winding*.673+.42*flinch)))
     r.pose(14,rib(0,.032,.372),r.follow(14,latch,.67,.193))
     r.pose(15,add(head,lock),coronet)
   }else if(singer){
-    const halo=add(head,rot(face,v(0,.012,.163)))
-    const angle=r.follow(18,mul(face,turn(0,0,(time-Math.max(0,age-31)/60)*.163)),.613,.188)
-    const plane=rot(angle,v(0,0,1))
-    const rim=.023*Math.abs(plane.y)+.441*Math.hypot(plane.x,plane.z)
-    const level=hostTile(r,halo.x,halo.z,.41,.41)+rim+.011
-    r.pose(18,hostSink(halo,Math.max(halo.y,level)),angle)
+    for(const piece of mask)r.pose(piece.id,add(head,piece.offset),piece.face)
     for(let j=0;j<6;j++){
       const a=j*Math.PI/3
       const knot=rib(.167*Math.sin(a),-.443,-.137*Math.cos(a))
       const trail=ramp(19+j*2,53+j*2)
       const reach=(j-2.5)*.352+heading*.662
       const bank=-a+trail*Math.atan2(Math.sin(reach+a),Math.cos(reach+a))
-      hostSpread(r,8+j,knot,c.stole,bank,.113+1.076*trail,1,trail)
+      hostSpread(r,8+j,knot,j%2?c.shred:c.stole,bank,.113+1.076*trail,1,trail)
     }
   }else{
     hostDropMask(o,rib(0,-.018,-.338),swing,axis)
@@ -1461,7 +1687,7 @@ function hostCollapse(o:HostStroke,kind:string) {
       r.pose(16+j,shoulder,bell)
       r.pose(24+j,add(shoulder,arm.hammer.peg),arm.hammer.face)
     }else if(singer){
-      const knot=add(head,rot(face,v(s*.141,.204,.089)))
+      const knot=add(head,rot(face,v(s*.143,.173,.244)))
       const fold=ramp(28,66)
       hostSpread(r,14+j,knot,c.caul,s*.513+.78*heading*fold,.126+1.133*fold,-1,fold)
     }
@@ -1492,7 +1718,7 @@ function hostCollapse(o:HostStroke,kind:string) {
     const hand=r.follow(2+j,pilTurn(initial,mul(axis,out),ramp(3,hit)),.553,.128+.103*yieldToBlow)
     const centre=rot(hand,v(0,heavy?.138:.045,0))
     const wrist=add(palm,centre)
-    const pad=heavy?.199:singer?.086:.078
+    const pad=heavy?.199:singer?.114:.078
     const min=Math.max(hostBed(r,palm,hand,heavy?(j?c.fist_r:c.fist_l):
                       singer?c.psalm_l:j?c.writ_r:c.writ_l,
                       singer?-s:1)+(heavy?.015:.009),r.shelf(wrist.x,wrist.z,pad)+pad-centre.y)
@@ -1501,7 +1727,7 @@ function hostCollapse(o:HostStroke,kind:string) {
     const pole=rot(axis,v(s*(heavy?1.076:.875),-.56+.316*curl,1.214))
     const bone=hostFold(r,4+j,6+j,shoulder,add(palm,centre),pole,
                         heavy?.673:singer?.493:.408,heavy?.719:singer?.548:.405,
-                        heavy?.237:singer?.096:.185,settle,heavy||singer?0:.146)
+                        heavy?.237:singer?.117:.185,settle,heavy?0:singer?.143:.146)
     const grip=add(bone.tip,centre,-1)
     r.pose(2+j,grip,hand)
     if(!heavy&&!singer){
@@ -1705,9 +1931,15 @@ function host(w:World,i:number,kind:string,p:Agent,yaw:number,time:number,phase:
      w.value("e"+i+"_age")===Math.round(t*moves[0].length))return
   if(kind==="beadle"&&p.mode===STUN&&w.value("hush")>0&&
      w.value("e"+i+"_mode")===p.mode&&w.value("e"+i+"_age")===p.age)return
-  const r=hostRig(w,i,p,yaw,action==="fade",votary), pose=r.pose
+  // Another foe can take a blow while these shutters fold on the floor.
+  // Stop the whole figure whenever its attack or collapse clock is held.
+  if(kind==="singer"&&(action==="rain"||action==="hurt"||action==="fade")&&
+     w.value("hush")>0&&
+     w.value("e"+i+"_mode")===p.mode&&w.value("e"+i+"_age")===p.age&&
+     w.value("e"+i+"_x")===p.x&&w.value("e"+i+"_z")===p.z)return
+  const r=hostRig(w,i,p,yaw,action==="fade",votary||kind==="singer"), pose=r.pose
   if(action==="fade"){
-    hostFall(w,r,i,kind,yaw,time,speed,t)
+    hostFall(w,r,i,kind,yaw,kind==="singer"?time+1.379*i:time,speed,t)
     return
   }
   const v=canV,add=canAdd,rot=canRot,turn=canEuler,mul=canMul
@@ -1736,8 +1968,10 @@ function host(w:World,i:number,kind:string,p:Agent,yaw:number,time:number,phase:
               action==="sweep"?ramp(heavy?.394:.377,heavy?.737:.69):0
   const lift=action==="slam"?hold(.016,.403,.468,.636):0
   const smash=action==="slam"?hold(.462,.637,.739,.993):0
-  const rain=action==="rain"?hold(.009,.584,.711,.973):0
-  const release=action==="rain"?hold(.563,.673,.726,.891):0
+  const call=singer?hostCall(p):null
+  const rain=call?call.lift:0, release=call?call.strike:0
+  const bow=call?.123*call.draw-.063*call.lock+.291*release-.129*call.echo:0
+  const sting=call?flash*(1-flash)*4*(w.value("combo")===1?1:-1):0
   const beat=sin(clock*(heavy?1.536:2.13)),sway=sin(clock*1.331)
   const crosswalk=canRamp(Math.abs(r.strafe),.371,.894)*run
   const step=run*pilBlend(sin(phase),sin(phase*3),crosswalk)
@@ -1790,14 +2024,14 @@ function host(w:World,i:number,kind:string,p:Agent,yaw:number,time:number,phase:
   }
   const pitch=(heavy?-.079:singer?-.047:-.243)-.104*run+.023*beat-.154*sweep+
               .214*lift-.594*smash+.116*rain+(votary?.528:.338)*hurt+
-              .256*staggerHit-.123*stagger
+              .256*staggerHit-.123*stagger-bow
   const twist=.083*sway+.179*step-.782*wind+1.21*sweep*(2*cross-1)+(votary?.418*flinch:.188*hurt)
   const roll=.033*sway+.061*weight-(votary?.328*flinch:.18*hurt)+.121*wind-.174*sweep-.211*staggerHit
-  const spine=r.follow(0,turn(pitch,twist,roll),sweep+smash>.05?.878:.521,.157+.121*sweep)
+  const spine=r.follow(0,turn(pitch,twist+.186*sting,roll-.156*sting),sweep+smash>.05?.878:.521,.157+.121*sweep)
   // Rotate about the waist to keep the throat, collar, harness and
   // tassets joined when a deep gesture tips the whole torso forward.
-  const trunk=singer?v(.084*sway,1.782+.088*beat+.187*rain,
-                        .039-.156*run+.063*hurt):
+  const trunk=call?v(.071*sway-.047*sting,1.804+.064*beat+.227*rain-.637*bow,
+                       .039-.156*run+.063*hurt-.127*release):
         add(hip,add(rot(spine,v(0,heavy?.469:.297,0)),
               v(.031*sway-.072*wind+.061*sweep*(1-2*cross),
                 (heavy?.077:.053)+.067*lift+.031*hurt,
@@ -1805,10 +2039,25 @@ function host(w:World,i:number,kind:string,p:Agent,yaw:number,time:number,phase:
   const chest=r.trail(0,trunk,.503+.357*smash+.271*sweep,heavy?.087:.068)
   const rib=(x:number,y:number,z:number)=>add(chest,rot(spine,v(x,y,z)))
   const head=heavy?rib(0,.462,-.119):singer?rib(0,.545,-.047):rib(0,.421,-.106)
-  const cant=(singer?-.175:heavy?-.054:.126)+.165*rain+.329*release+.192*wind-
-              (votary?.12:.373)*hurt+.036*beat+.153*smash
+  const cant=call?-.196+.039*beat+.27*rain+.093*call.lock-.328*release+.141*hurt:
+              (heavy?-.054:.126)+.192*wind-(votary?.12:.373)*hurt+.036*beat+.153*smash
   const face=r.follow(1,mul(spine,turn(cant,-.737*twist+.086*sway+.463*flinch,
                  .086*beat+(votary?-.136*flinch:.246*hurt)+.109*sweep)),.538,.214)
+  if(call){
+    // Both shutters hit the sixty degree stops on the first frame
+    // of the fixed mark, then spring back slightly for the held note.
+    const free=.116+.034*sway+.314*hurt
+    const fan=pilBlend(free,-.917,call.fan)-(pi/3-.917)*call.lock
+    const tilt=.093+.053*beat+.169*call.gather-.127*release
+    const swing=.083*sway+.07*step+.183*sting+.169*call.lock-.21*call.echo
+    const wings=hostStrings(r,spine,.073+.056*beat+.751*call.fan+.186*rain,
+                            fan,beat*(1-call.lock),swing,tilt)
+    const open=.043+.017*beat+.136*rain+.239*call.lock+
+               .123*call.gather+.336*release+.274*hurt
+    for(const piece of wings)pose(piece.id,add(chest,piece.offset),piece.face)
+    for(const piece of hostVeil(r,face,Math.min(.496,open),.223*clock+call.turn))
+      pose(piece.id,add(head,piece.offset),piece.face)
+  }
   pose(0,chest,spine)
   pose(1,head,face)
 
@@ -1824,13 +2073,13 @@ function host(w:World,i:number,kind:string,p:Agent,yaw:number,time:number,phase:
          r.follow(15,mul(face,turn(.081,clock*.468-1.33*unwind)),.72,.218))
   }else if(singer){
     for(let k=0;k<6;k++){
-      const angle=k*pi/3, wave=.081*sin(clock*1.693+.818*k)
+      const angle=k*pi/3, wave=sin(clock*1.693+.818*k),short=k%2
       const knot=rib(.167*sin(angle),-.443,-.137*cos(angle))
-      hostHang(r,8+k,knot,1.158,.183,.182,.091+wave-.164*run*cos(angle)+.269*rain,
-                -angle+.073*sway,.076*beat,false)
+      const trail=.117+.096*wave-.164*run*cos(angle)+(short?.159:.297)*rain
+      const swing=.083*beat+.073*sin(2.917*clock+1.79*k)
+      hostHang(r,8+k,knot,short?.973:1.188,short?.16:.206,.217,trail,
+               -angle+.131*sway,swing,false,short?hostContact.shred:hostContact.stole)
     }
-    pose(18,add(head,rot(face,v(0,.012,.163))),
-         r.follow(18,mul(face,turn(0,0,.163*clock+1.027*rain)),.53,.168))
   }else{
     pose(14,relic,mul(spine,turn(.026*beat,0,.071*sway)))
     const open=.062+.471*wind+.362*sweep+.047*beat+.065*run+.527*hurt
@@ -1879,9 +2128,9 @@ function host(w:World,i:number,kind:string,p:Agent,yaw:number,time:number,phase:
       pose(16+side,shoulder,bell)
       pose(24+side,add(shoulder,hammer.peg),hammer.face)
     }else if(singer){
-      const knot=add(head,rot(face,v(s*.141,.204,.089)))
-      hostHang(r,14+side,knot,1.637,.296,.149,.173+.272*run+.077*wave+.154*rain,
-               s*.448,s*(.143+.034*wave+.217*rain),true)
+      const knot=add(head,rot(face,v(s*.143,.173,.244)))
+      hostHang(r,14+side,knot,1.651,.314,.189,.251+.272*run+.077*wave+.144*release,
+               s*.263,s*(.102+.057*wave+.138*rain),true,hostContact.caul)
     }
 
     // One arm guards the relic. The other crosses the target at mid-sweep.
@@ -1915,22 +2164,27 @@ function host(w:World,i:number,kind:string,p:Agent,yaw:number,time:number,phase:
       if(smash)aim(v(s*.491,.242+hostTile(r,s*.491,-1.134,.237,.239),-1.134),smash)
       palm=v(palm.x,palm.y,palm.z-4.047*lift*(1-lift))
     }
-    if(singer){
-      aim(v(s*.609,2.982+.051*wave,-.388),rain)
-      aim(v(s*.908,2.586,-.803),release)
-      palm=v(palm.x,palm.y,palm.z-2.21*rain*(1-rain))
+    if(call){
+      aim(v(s*.303,2.252+.049*s,-.617),call.draw)
+      aim(v(s*(.718+.369*call.lock),2.963+.051*wave-.318*call.lock,-.443),rain)
+      aim(v(s*.447,3.257+.043*s,-.324),call.gather)
+      aim(v(s*.593,1.627+.129*s+.323*call.echo,-.947),release)
+      palm=v(palm.x,palm.y,palm.z-.947*rain*(1-rain)-.582*release*(1-release))
     }
     const recoil=votary&&side&&hurt?1.291+Math.max(0,r.shelf(.797,-.291,.314)):1.049
     aim(v(s*(heavy?1.136:.778),heavy?1.37:singer?1.45:recoil,singer?-.048:-.212),hurt)
     palm=v(palm.x,palm.y,palm.z-.587*hurt*(1-hurt))
     const force=Math.max(smash,sweep,release)
-    palm=r.trail(2+side,palm,.543+.409*force,(heavy?.186:.119)+.137*force)
+    // When the Singer takes a new bearing the heavy palms need a
+    // few frames to catch up with the gaze.
+    palm=r.trail(2+side,palm,.543+.409*force,(heavy?.186:.119)+.137*force,singer)
     if(!r.flat && smash>.436){
       const plane=hostTile(r,palm.x,palm.z,heavy?.239:.26,.258)
       palm=v(palm.x,Math.max(palm.y,plane+(heavy?.244:.113)),palm.z)
     }
     const pitch=heavy?.184+.217*wave+1.594*lift+.42*sweep:
-                singer?.384+.236*wave+2.331*rain-.377*release:
+                call?.377+.169*wave+.842*call.draw+2.352*rain-
+                     1.561*release+.213*call.gather-.388*call.lock:
                 side?.826+.096*wave+.568*wind+.415*sweep:2.339+.064*wave-.976*wind-1.087*sweep
     const flat=1-(1-smash)**2
     const clasp=votary&&side===0?(1-hurt)*(1-Math.max(wind,sweep)):0
@@ -1947,7 +2201,7 @@ function host(w:World,i:number,kind:string,p:Agent,yaw:number,time:number,phase:
     const socket=rot(hand,v(0,heavy?.138:.045,0))
     const pole=v(s*(heavy?1.15:.92),singer?.079:-.483,1.177)
     const arm=hostChain(r,4+side,6+side,shoulder,add(palm,socket),pole,
-                        heavy?.673:singer?.493:.408,heavy?.719:singer?.548:.405,heavy)
+                        heavy?.673:singer?.493:.408,heavy?.719:singer?.548:.405,heavy||singer)
     const grip=add(arm.tip,socket,-1)
     pose(2+side,grip,hand)
     if(votary){
@@ -1958,8 +2212,8 @@ function host(w:World,i:number,kind:string,p:Agent,yaw:number,time:number,phase:
                  -.301-.317*step,.031*wave-.181-.29*sweep,false)
       }
     }else if(singer){
-      hostHang(r,16+side,arm.mid,.759,.093,.132,.193+.143*wave+.237*rain,
-               s*.394,s*.193,true)
+      hostHang(r,16+side,arm.mid,.795,.137,.183,.193+.143*wave+.237*rain,
+               s*.394,s*.193,true,hostContact.pennant)
     }
   }
 }

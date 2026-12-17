@@ -51,7 +51,7 @@ function riteRain(g:Frame,draw:RiteDraw,f:Agent,left:number,boss:boolean) {
     if(!free(g,p.x,p.z,p.y,0))continue;
     // A satellite can still turn with the Cantor after the centre has
     // stopped tracking the player. Reserve the lock for fixed targets.
-    const committed=left<=(j===0?(boss?69:52):31);
+    const committed=left<=(j===0?rainLock(boss):31);
     const beat=1-ease(until/44);
     const turn=.031*f.age+3.06*beat+j;
     riteRim(g,draw,p,r,.026*g.s.clock,Math.PI,.04);

@@ -114,6 +114,17 @@ python3 -B games/vesper/inundation_mosaic.py
 
 The [Votary](host_votary.py) wears a fan of eleven broken pitch pipes. The square notes embroidered into its [vestments](host_choir.py) end where the left sleeve tears away. One hand shields a spare face. The other throws a [pierced censer](host_thurible.py) on sixteen chain links. Four moving sections carry the swing from the wrist to the burning basket. Use the same `PYTHONPATH` as above and run `python3 -B games/vesper/host_vestment.py` to rebuild the three 1536 × 1536 maps.
 
+The Singer, **The Voiceless**, carries a [pair of hinged psalteries](host_psaltery.py) behind her [porcelain face](host_singer.py). Watch their brass shutters. The instant they reach sixty degrees, the point of impact stays fixed and the traveller can leave the circle. Her palms rise, then drop together as the spell lands. The [long veils](host_veil.py) fold over the steps as she falls.
+
+Use the complete east court input log in the exported game. The [check](check_singer.py) measures both calls from the meshes, follows all 25 parts through every hit stop and verifies the final rest. It checks 501 poses for joint gaps under half a millimetre and ground penetration up to 8 mm.
+
+```sh
+eng run "$game/scene.world" --levels "$game/game.levels" --rules "$game/rules" \
+  --inputs "$game/takes/east.log" --ticks 3125 --details spatial \
+  --trace singer.tsv --hashes singer.hashes
+python3 -B games/vesper/check_singer.py "$game" singer.tsv
+```
+
 The [Iron Beadle](host_beadle.py) carries a [carillon](host_belfry.py) above each shoulder. As the hammers strike, the two halves of its [breastplate](host_cuirass.py) swing apart to reveal a small burning bell. Hitting a closed plate from the front deals less damage. The [Singer](host.py) opens a cage of reeds during its call. Both use [painted surfaces](host_loom.py) for the cloth, metal, porcelain and areas that glow. Run `python3 -B games/vesper/host_loom.py` to rebuild those three maps.
 
 The [Beadle check](check_beadle.py) measures the closure, the hammer strikes and the articulated joints. In the [recorded duel](takes/seam.log), two frontal hits deal 32 damage while the bell is exposed and 5 after the plates meet. Set `game` to the exported directory and run these from the repository root.

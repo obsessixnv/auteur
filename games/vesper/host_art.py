@@ -137,10 +137,19 @@ def palm(name,side,veil=False):
                  [.005,.009,.006],"ivory",4)
         for j in (2,3):
             bead(g,joints[j],.015 if j==2 else .0135,"ivory")
+        if veil:
+            g.gem((s*x,-.096,-.027),.011,.027,"gold")
+            g.thread([add(p,(0,0,-.008))for p in joints[-3:]],
+                     [.011,.009,.004],"brass",5)
+            g.thread([joints[-1],add(joints[-1],(.17*s*x,-.013,-.024))],
+                     [.008,.002],"ember",5)
     g.thread([(-side*x,y,z)for x,y,z in [(.041,.01,0),(.093,-.018,-.024),
                (.112,-.067,-.057),(.099,-.103,-.081),(.074,-.117,-.092)]],
              [.024,.025,.02,.012,.003],"bone",6)
     if veil:
         g.circlet((0,-.041,-.044),.037,.007,"gold",n=9,sides=4)
         g.gem((0,-.041,-.054),.019,.043,"fire")
+        g.circlet((0,-.041,.031),.038,.009,"brass",n=12,sides=5)
+        g.gem((0,-.041,.041),.026,.061,"patina")
+        bead(g,(0,-.041,.059),.011,"ember")
     g.save(name,"Tapered bones of the hand with four articulated fingers and thumb")

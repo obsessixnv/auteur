@@ -13,6 +13,7 @@ const moves=[
   {name:"slam",length:110,impact:70,power:42,reach:5.25,angle:1.31,cool:36},
   {name:"rain",length:181,impact:91,power:25,reach:2.64,angle:0,cool:32}
 ];
+function rainLock(boss:boolean) { return boss?69:52 }
 function threatAt(f:Agent) { return vec(f.mark_x,f.mark_y,f.mark_z) }
 function mark(f:Agent,p:Place) { f.mark_x=p.x;f.mark_y=p.y;f.mark_z=p.z }
 function strikePoint(f:Agent,card:number) {
@@ -38,7 +39,7 @@ function announce(g:Frame,i:number,choice:number) {
 function rainCheck(g:Frame,i:number) {
   const f=g.foes[i],skill=moves[f.move];
   const boss=f.move>=5;
-  if(f.age<skill.impact-(boss?69:52))mark(f,g.hero);
+  if(f.age<skill.impact-rainLock(boss))mark(f,g.hero);
   const hits=boss?6:1;
   for(let j=0;j<hits;j++) {
     const trigger=skill.impact+(j===0?0:34+Math.floor((j-1)/2)*10);
