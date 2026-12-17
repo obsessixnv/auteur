@@ -189,9 +189,9 @@ function strike(g:Deck) {
     }
     contacts++
   }
-  if(contacts){
+  if(contacts&&!d.film){
     d.freeze=heavy?4:2;d.shudder=heavy?8:4
-  }else note(g,"miss",offset(d,d.yaw,0,1.24,1.42),d.yaw)
+  }else if(!contacts)note(g,"miss",offset(d,d.yaw,0,1.24,1.42),d.yaw)
 }
 function requestAction(g:Deck){
   const {d,pad}=g

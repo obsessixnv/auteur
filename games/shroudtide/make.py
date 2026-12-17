@@ -34,10 +34,21 @@ def code(data, modules):
         files.append("rig")
     files.extend(modules)
     render=[]
-    for name in modules:
+    order=list(modules)
+    if "widow" in order and "cutter" in order:
+        # The diver may fasten the line to the Widow's beating heart.
+        order.remove("widow")
+        order.insert(order.index("cutter"),"widow")
+    for name in order:
         if name in ("cutter","widow"):
             files.append(name+"_view")
-        guard="" if name in ("instruments","music") else "if(!g.d.paused)"
+        if name=="hoist":
+            files.append("spindrift")
+        guard="if(!g.d.paused)"
+        if name in ("cutter","widow","crew","hoist"):
+            guard='if(!g.d.paused&&!g.world.value("freeze"))'
+        if name in ("instruments","music"):
+            guard=""
         render.append("  "+guard+name+"Frame(g)")
     rows.append("function display(g:Deck){\n"+"\n".join(render)+"\n}")
     files.append("helm")

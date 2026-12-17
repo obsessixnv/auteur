@@ -9,6 +9,17 @@ const blows=[
   {name:"howl",span:132,impact:80,reach:20,angle:pi,harm:33},
   {name:"dive",span:90,impact:44,reach:4.39,angle:1.34,harm:30}
 ]
+const wellRadius=3.32,crushRadius=2.32
+function surgeReach(d:Row,f:Row){
+  if(d.phase!==2||f.mode!==ATTACK||f.stroke!==4)return 0
+  const age=f.age-blows[f.stroke].impact
+  return age>=8&&age<=44?1+(age-8)*.41:0
+}
+function powderPath(g:Deck,f:Row,origin=up(f,1.368)){
+  const target=pt(f.tx,f.ty+.947,f.tz)
+  const fraction=clip(g,origin,target,.034)
+  return {end:towards(origin,target,fraction),clear:fraction===1}
+}
 function foeAct(f:Row,mode:number){f.mode=mode;f.age=0}
 function wound(g:Deck,i:number,damage:number){
   const d=g.d,f=g.enemy[i]
@@ -83,17 +94,18 @@ function swing(g:Deck,i:number,role:number){
     const near=planGap(front,d)
     const y=ground(g.map,front.x,front.z)
     front.y=y< -100?f.y:y
-    const at=k===5?up(front,.18):up(front,k===2?.94:slam?.13:1.04)
+    const shot=k===2?powderPath(g,f):undefined
+    const at=shot?shot.end:up(front,k===5?.18:slam?.13:1.04)
     const valid=pathOpen(g,f,d)&&Math.abs(f.y-d.y)<(k===2?4:2.08)
     let hit=gap<=card.reach&&inFront(f,d,card.angle)
-    if(slam)hit=near<2.32
+    if(slam)hit=near<crushRadius
     if(k===3)hit=false
     if(k===6){
       const delta=wrapAngle(bearing(f,d)-f.yaw)
       hit=gap<=card.reach&&Math.cos(delta)>0&&Math.abs(gap*Math.sin(delta))<1.17
     }
-    if(k===2)hit=near<.875
-    if(k===5)hit=near<3.32
+    if(shot)hit=near<.875&&shot.clear
+    if(k===5)hit=near<wellRadius
     if(hit&&valid)wound(g,i,card.harm)
     if(k!==3)f.hit=1
     note(g,k===5?"plume":k===2?"shot":slam?"crash":"whip",at,f.yaw,1,i)
@@ -101,8 +113,8 @@ function swing(g:Deck,i:number,role:number){
   }
   // The second phase sends a ridge of brine out from the oar.
   // Once it reaches the opposite side the ground becomes safe again.
-  if(k===4&&d.phase===2&&until< -7&&until>=-44){
-    const wave=1+(-until-8)*.41
+  const wave=surgeReach(d,f)
+  if(wave){
     if(until===-8)note(g,"break",f,f.yaw)
     if(f.hit===1&&Math.abs(planGap(d,f)-wave)<.573&&pathOpen(g,f,d)){
       wound(g,i,19);f.hit=2

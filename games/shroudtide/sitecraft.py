@@ -26,7 +26,7 @@ def initial(layout, chapter):
     state=dict(CARRY)
     state.update(chapter=chapter,checkpoint=0,departure=0,started=int(chapter>0),
                  paused=0,hidden=0,clock=0,film=2 if chapter else 0,elapsed=0,flags=0,
-                 choice=0,win=0,ready=0,open_air=0,aspect=0,camera_x=x,camera_z=z+5.4,
+                 choice=0,win=0,ready=0,open_air=0,step_back=0,aspect=0,camera_x=x,camera_z=z+5.4,
                  camera_y=y+2.32,azimuth=0,slope=.154,shudder=0,fx=0,scope=0,
                  toast=0,notice=0,prompt=0,way=0,heading=0,game_over=0,
                  x=x,y=y,z=z,yaw=0,vx=0,vz=0,distance=0,hp=120,breath=100,

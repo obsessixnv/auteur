@@ -24,7 +24,24 @@ function project(g:Deck){
     d.tide=curve((t-62)/206)
     if(t===86)note(g,"surge",f)
   }
-  if(k===5&&t===84)note(g,"sink",f)
+  if(k===5){
+    f.yaw=slew(f.yaw,bearing(f,d),.028*curve(t/24))
+    if(g.pad.pressed("enter"))f.yaw=bearing(f,d)
+    if(t===84)note(g,"sink",f)
+    if(t===47||t<47&&g.pad.pressed("enter"))d.step_back=Math.max(0,2.67-planGap(f,d))
+    const skip=g.pad.pressed("enter")
+    if(t>=47&&t<=136||skip){
+      // Take one step away from the crown to make room for the choice.
+      // The step obeys the same footing and walls as voluntary movement.
+      const desired=skip?2.67:2.67-d.step_back*(1-curve((t-47)/88))
+      const before=pt(d.x,d.y,d.z)
+      const gap=planGap(f,d)
+      if(gap<desired)thrust(g,d,bearing(f,d),60*(desired-gap))
+      d.distance+=planGap(before,d)
+      d.vx=skip?0:60*(d.x-before.x);d.vz=skip?0:60*(d.z-before.z)
+      if(t>=136||skip)d.step_back=0
+    }
+  }
   if(k===6||k===7){
     const flood=k===6
     d.tide=1+(flood?5.4:-1)*curve((t-32)/(n*.71))

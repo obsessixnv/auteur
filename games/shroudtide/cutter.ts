@@ -2,7 +2,7 @@
 // Socket positions in the returned pose are from the current tick.
 type CutActor={
   p:Place, yaw:number, clock:number, step:number, vx:number, vz:number,
-  act:string, age:number, span:number, impact:number, aim:Place, contact?:Place
+  act:string, age:number, span:number, impact:number, aim:Place, contact?:Place, tether?:number
 }
 type CutPose={grip:Vec3,tip:Vec3,nozzle:Vec3,eyes:Vec3}
 
@@ -120,12 +120,22 @@ function cutChain(start:Vec3,goal:Vec3,pole:Vec3,upper:number,lower:number,last?
 
 const cutActions=["idle","move","dodge","slash","backhand","cleave","cast","haul","fly",
                   "heal","stagger","fall","kneel","rise","inspect"]
+// A pump stop includes the return to standing. At the floodgate
+// the diver stays down. A rise begins in the weight-bearing pose.
+function cutBow(a:CutActor) {
+  const phase=a.age/Math.max(1,a.span)
+  if(a.act==="rise")return cutClip(1-phase)
+  if(a.act!=="kneel")return 0
+  if(a.span>100)return cutClip(phase*2.7)
+  return cutClip(Math.min(phase,1-phase)*2.34)
+}
+
 function cutState(w:World,a:CutActor,ground:FloorAt) {
   const p=a.p, yaw=a.yaw, act=a.act
   let root=cutAngle(0,yaw),grade=1
   const posture=a.age/Math.max(1,a.span)
   const settle=act==="fall"?cutEase(a.age,12,52):
-               act==="kneel"?cutEase(posture,.29,.87):
+               act==="kneel"?cutEase(cutBow(a),.29,.87):
                act==="rise"?1-cutEase(posture,.16,.74):0
   if(settle>0){
     // When the knee or the shoulder takes weight the contact plane
@@ -150,7 +160,8 @@ function cutState(w:World,a:CutActor,ground:FloorAt) {
   const lastClock=w.value("cut_clock")
   const old=cutV(w.value("cut_x"),w.value("cut_y"),w.value("cut_z"))
   const moved=cutNorm(cutSub(p,old))
-  const previous=w.value("cut_live")===1 && moved<1.46 &&
+  const entering=act==="rise" && w.value("cut_action")!==cutActions.indexOf("rise")
+  const previous=!entering && w.value("cut_live")===1 && moved<1.46 &&
     a.clock>=lastClock && a.clock-lastClock<=5
   const action=cutActions.indexOf(act)
   const same=previous && w.value("cut_action")===action && w.value("cut_age")===a.age
@@ -290,11 +301,13 @@ function cutMotion(r:CutRig) {
   const flinch=act==="stagger"?wind(0,.16,.29,1):0
   const drink=act==="heal"?wind(.181,.427,.627,.834):0
   const inspect=act==="inspect"?wind(.03,.34,.77,.99):0
-  const kneel=act==="kneel"?cutEase(t,.024,.874):act==="rise"?1-cutEase(t,.15,.96):0
+  const bow=cutBow(a)
+  const kneel=act==="rise"?1-cutEase(t,.15,.96):cutEase(bow,.024,.874)
   const fallen=act==="fall"?cutEase(age,4,54):0
   const buckle=act==="fall"?wind(0,.137,.179,.374):0
   const rebound=act==="fall"?wind(.424,.482,.49,.575):0
   const cast=act==="cast", haul=act==="haul", fly=act==="fly"
+  const tether=a.tether||0
   const draw=cast?cutEase(age,0,Math.max(1,impact-2))*(1-cutEase(age,21,28)):
              haul?1-cutEase(t,.68,1):fly?1-cutEase(t,.862,1):0
   const kick=cast?cutEase(age,impact,impact+2)*(1-cutEase(age,impact+2,impact+7)):0
@@ -311,15 +324,15 @@ function cutMotion(r:CutRig) {
   const down=swing?cutEase(gap,-travelTime-1,0)*(1-cutEase(gap,2,span-impact))*(1-.777*close):0
   const before=hit*Math.max(0,-arc),after=hit*Math.max(0,arc)
   const slashYaw=heavy?.721+.316*arc:backhand?.592-1.026*arc:.503+1.036*arc
-  const turn=slashYaw*hit*(1-.369*close)-.441*draw+.647*pull+.279*flinch-.49*evade*heading.x
+  const turn=slashYaw*hit*(1-.369*close)-.441*draw-.223*tether*(1-draw)+.647*pull+.279*flinch-.49*evade*heading.x
   const lean=-.022-.016*breath-.106*pace-.071*run*pace-.141*inspect-.127*kneel
-             -.713*evade+.127*bound+.147*land+.331*flinch+.21*drink-.094*draw+.236*pull-.351*air-.384*buckle
+             -.713*evade+.127*bound+.147*land+.331*flinch+.21*drink-.094*draw+.236*pull+.093*tether-.351*air-.384*buckle
              -(heavy?.559:backhand?.218:.161)*down+.127*before-.058*after
   const roll=-.021-.028*travel-.412*evade*heading.x-.211*flinch-.16*pull+
              .134*before-.106*after-.196*buckle
   return {time,t,speed,moving,local,heading,pace,run,beat,travel,breath,
-          evade,bound,land,flinch,drink,inspect,kneel,fallen,buckle,rebound,cast,haul,fly,
-          draw,kick,air,pull,slash,backhand,heavy,swing,gap,arc,hit,down,before,
+          evade,bound,land,flinch,drink,inspect,bow,kneel,fallen,buckle,rebound,cast,haul,fly,
+          draw,kick,air,pull,tether,slash,backhand,heavy,swing,gap,arc,hit,down,before,
           after,turn,lean,roll,stepLength,support,mark,close}
 }
 function cutTau(turns:number) { return turns*2*cutPi }
@@ -415,8 +428,7 @@ function cutShoe(r:CutRig,m:CutMotion,side:number,id:number) {
   z+=dive*(lead?.097:.382)
   pitch-=dive*(lead?.65:1.07)
   lift+=dive*(lead?.399:.218)
-  const gettingUp=r.a.act==="rise"
-  const bow=gettingUp?1-m.t:r.a.act==="kneel"?m.t:0
+  const bow=m.bow
   if(bow>0){
     const travel=lead?cutEase(bow,.041,.354):cutEase(bow,.312,.799)
     z=cutMix(z,lead?-.397:.454,travel)
@@ -442,16 +454,21 @@ function cutShoe(r:CutRig,m:CutMotion,side:number,id:number) {
       const hold=cutSub(prior,station)
       const error=Math.hypot(hold.x-x,hold.z-z)
       const fresh=phase>1.003*m.speed/(60*m.stepLength)
-      const lock=fixed&&error<.473?1:fresh?
+      fixed=fixed&&error<.382
+      const lock=fixed?1:fresh?
         (1-cutEase(error,.191,.337))*(1-cutEase(Math.abs(r.spin),.096,.269)):0
       x=cutMix(x,hold.x,lock)
       z=cutMix(z,hold.z,lock)
     }
     // A forced stop need not finish a stride. Catch a lifted boot
     // without teleporting it through the planted one.
-    if(!m.fly&&!m.fallen&&m.evade<.01&&!fixed){
-      const error=Math.hypot(was.x-x,was.z-z)
-      const range=.076+.017*m.speed
+    if(!m.fly&&!m.fallen&&m.evade<.39&&!fixed){
+      // A hard shove can exceed running speed. Carry a loose boot
+      // along with the pelvis before limiting the next stride.
+      const speed=Math.hypot(r.travel.x,r.travel.z)
+      const drift=speed>8.7?(1-8.7/speed)/60:0
+      const origin=cutAdd(was,r.travel,drift)
+      const range=.076+.017*Math.min(m.speed,8.7)
       if(m.moving&&swing>0&&swing<.24&&m.pace>.16){
         const chase=cutEase(swing,.008,.176)
         const turnoff=cutClip(r.travel.z/60,-.157,.157)
@@ -459,9 +476,10 @@ function cutShoe(r:CutRig,m:CutMotion,side:number,id:number) {
         x=cutMix(was.x+r.travel.x/60,x,chase)
         z=cutMix(aft,z,chase)
       }
+      const error=Math.hypot(origin.x-x,origin.z-z)
       if(error>range){
-        x=cutMix(was.x,x,range/error)
-        z=cutMix(was.z,z,range/error)
+        x=cutMix(origin.x,x,range/error)
+        z=cutMix(origin.z,z,range/error)
         lift=Math.max(lift,Math.min(.091,(error-range)*.347))
       }
     }
@@ -521,7 +539,7 @@ function cutStance(r:CutRig,m:CutMotion) {
   function leg(k:number,s:number,b:CutShoe) {
     const start=socket(s)
     const pole=cutV(s*(.19+.23*m.evade+.14*m.fallen),.12+.92*m.fallen,-1)
-    const knee=cutChain(start,b.at,pole,.437,.428,r.prior(k))
+    const knee=cutChain(start,b.at,pole,.437,.428)
     const thigh=cutFrame(cutUnit(cutSub(start,knee.pivot)),cutSpin(pelvis,cutAcross),r.prior(k))
     const shank=cutFrame(cutUnit(cutSub(knee.pivot,knee.end)),cutSpin(b.heelQ,cutAcross),r.prior(k+1))
     r.put(k,start,thigh)
@@ -556,7 +574,7 @@ function cutChest(r:CutRig,m:CutMotion,stance:ReturnType<typeof cutStance>) {
   const gaze=r.local(r.a.aim)
   const pitch=cutClip(Math.atan2(gaze.y-neck.y-.186,Math.hypot(gaze.z-neck.z,gaze.x-neck.x)),-.41,.48)
   const tilt=-.031+.011*m.breath-.064*m.pace-(.213-.081*tide)*m.kneel-.237*m.inspect+
-             .298*m.drink+.148*m.flinch+m.draw*pitch+.17*m.before-.166*m.after
+             .298*m.drink+.148*m.flinch+Math.max(m.draw,m.tether*.69)*pitch+.17*m.before-.166*m.after
   const listen=m.kneel*(.129*Math.sin(m.time*1.367)-.091)
   const look=cutTurn(cutAngle(tilt,m.turn*.276+.084*Math.sin(m.time*.94)-.19*m.inspect+listen,
                               m.roll*.497-.062*m.inspect),cutAngle(1.97,-.29,-.174),m.fallen)
@@ -675,7 +693,12 @@ function cutSword(r:CutRig,m:CutMotion,body:CutChest) {
     grip=cutAdd(handBefore,cutUnit(difference),limit)
   }
   const exact=m.swing && Math.abs(m.gap)<=1
-  if(!exact)steel=r.follow(123,steel,.71+.29*hit,.323+.346*hit)
+  if(!exact){
+    // When evading out of a cut, lead with the point so the hilt can
+    // cross the near knee as the leading hip turns into the escape.
+    const escape=r.a.act==="dodge"?cutEase(Math.abs(r.spin),.052,.29):0
+    steel=r.follow(123,steel,.71+.29*hit,.323+.346*hit+.187*escape)
+  }
   const hand=cutWrist
   const pole=cutV(1.48,-.95,.783-1.462*m.close)
   function fit() {
@@ -738,7 +761,8 @@ function cutHarpoon(r:CutRig,m:CutMotion,body:CutChest) {
     elbow=cutPlace(shoulder,smooth,0,-.321,0)
   }
   let pipe=cutFrame(cutUnit(cutSub(elbow,arm.end)),cutAcross,r.prior(111))
-  if(m.draw>0){
+  const reach=Math.max(m.draw,m.tether)
+  if(reach>0){
     // Aim the guide rail, which is offset from the anatomical forearm.
     // The trigger hand stays on the lever even for a vertical crossing.
     const aim=r.local(r.a.aim)
@@ -746,7 +770,10 @@ function cutHarpoon(r:CutRig,m:CutMotion,body:CutChest) {
     const elbowGuide=cutAdd(line,cutV(-.127-.28*m.pull,-.368-.517*m.pull+.12*m.air,
                                       .18*m.kick+1.117*m.pull))
     const approach=cutUnit(cutSub(elbow,shoulder))
-    const upper=cutUnit(cutBetween(approach,cutUnit(elbowGuide),m.draw))
+    // When the line becomes a stay, tuck the elbow below the ribs
+    // and keep the muzzle trained on the ring as it rises and falls.
+    const live=cutBetween(cutUnit(elbowGuide),cutUnit(cutV(-.31,-.71,-.51)),m.tether)
+    const upper=cutUnit(cutBetween(approach,live,reach))
     elbow=cutAdd(shoulder,upper,.321)
     let direction=cutUnit(cutSub(aim,elbow))
     let raised=cutFrame(cutTimes(direction,-1),cutAcross)
@@ -756,10 +783,10 @@ function cutHarpoon(r:CutRig,m:CutMotion,body:CutChest) {
       raised=cutFrame(cutTimes(direction,-1),cutAcross)
     }
     if(m.kick)raised=cutProduct(raised,cutAngle(-.143*m.kick))
-    pipe=cutTurn(pipe,raised,m.draw)
+    pipe=cutTurn(pipe,raised,reach)
   }
   if(!(m.cast && m.gap>=-1 && m.gap<=1)){
-    pipe=r.follow(111,pipe,.774+.226*m.draw,.242+.124*m.hit+.136*m.draw)
+    pipe=r.follow(111,pipe,.774+.226*reach,.242+.124*m.hit+.136*reach)
   }
   if(take>0){
     // Grip the flask on the thumb side of the trigger mitt. Solve to
@@ -778,7 +805,7 @@ function cutHarpoon(r:CutRig,m:CutMotion,body:CutChest) {
   const muzzle=cutPlace(elbow,pipe,-.093,-.428,-.023)
   cutSleeve(r,body,110,shoulder,elbow,pipe)
   r.put(112,wrist,pipe)
-  if(m.fly || m.haul || (m.cast && m.gap>=0)){
+  if(m.fly || m.haul || m.tether>0 || (m.cast && m.gap>=0)){
     const dart=r.w.body(113)!
     dart.place(0,-55,0)
     dart.turn(0,0,0,1)

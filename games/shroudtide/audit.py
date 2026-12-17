@@ -2,7 +2,7 @@
 from argparse import ArgumentParser
 import csv
 import json
-from math import isfinite
+from math import dist, isfinite
 from pathlib import Path
 
 from shoal import chapters
@@ -35,6 +35,8 @@ def evidence(trace,route,comparison=None):
     worst_plant=0
     end_tick=None
     compared=0
+    counts=dict(tow=0,crossing=0,held=0,wave=0,sever=0)
+    span_error=0
     csv.field_size_limit(2**26)
     with trace.open() as stream:
         for row in csv.DictReader(stream,delimiter="\t"):
@@ -48,6 +50,7 @@ def evidence(trace,route,comparison=None):
             visited.add(stage)
             if d["film"]:
                 scenes.add(int(d["film"]))
+                require(d["freeze"]==0,f"hit-stop leaked into film at {tick}")
             if int(d["flags"]):
                 successes.add((stage,int(d["flags"])))
             require(all(isfinite(n) for n in d.values()),f"nonfinite state at {tick}")
@@ -57,9 +60,29 @@ def evidence(trace,route,comparison=None):
                 ground=height(scene,d["x"],d["z"])
                 require(abs(ground-d["y"])<.00001,f"stance at {tick}")
                 worst_plant=max(worst_plant,abs(ground-d["y"]))
-                for wall in scene["walls"]:
+                for wall in scene["walls"]+scene["fixtures"]:
                     require(not (wall["x0"]<d["x"]<wall["x1"] and wall["z0"]<d["z"]<wall["z1"]),
                             f"entered {wall['style']} at {tick}")
+            if "pay_show" in d:
+                if d.get("surf_show"):counts["wave"]+=1
+                if d["film"]==6 and d["elapsed"] in (25,26):
+                    require(d["pay_show"]==(d["elapsed"]==25),f"stay release at {tick}")
+                    counts["sever"]+=1
+                if d["pay_show"]:
+                    n=int(d["pay_count"])
+                    require(1<=n<=40,f"spans at {tick}")
+                    points=[tuple(d[f"pay{i}_{a}"]for a in "xyz")for i in range(n+1)]
+                    lengths=[dist(p,q)for p,q in zip(points,points[1:])]
+                    require(abs(sum(lengths)-d["chain_length"])<.00001,f"paid length at {tick}")
+                    require(0<min(lengths) and max(lengths)<.8,f"broken span at {tick}")
+                    if d["hooked"]==2:
+                        span_error=max(span_error,max(abs(v-sum(lengths)/n)for v in lengths))
+                        require(span_error<.025,f"uneven haul at {tick}")
+                        counts["crossing" if d["action"]==7 else "tow"]+=1
+                    if previous.get("freeze") and previous.get("pay_show"):
+                        require(all(d[f"pay{i}_{a}"]==previous[f"pay{i}_{a}"]
+                                    for i in range(n+1)for a in "xyz"),f"chain drift at {tick}")
+                        counts["held"]+=1
             if d["checkpoint"]:
                 require(not previous.get("checkpoint") and d["rest_index"]>=0,f"checkpoint at {tick}")
                 milestones.append([tick,"save",scene["level"]])
@@ -91,6 +114,10 @@ def evidence(trace,route,comparison=None):
         require(d["phase"]==2 and d["paralysed"]>=1 and d["spills"]>=1,"missing counter")
         require(d["crossed"]>=3 and d["carried"]==7 and d["escapes"]>=1,"missing action")
         require(d["rested"]>=6 and d["attempts"]==0,"missing rest or unexpected death")
+        if "pay_show" in d:
+            require(min(counts[k] for k in ("tow","crossing","held","wave"))>0,
+                    f"missing moving iron or brine evidence {counts}")
+            require(counts["sever"]==(2 if choice==1 else 0),"missing cut or release")
     elif route=="fall":
         require(not end_tick and d["attempts"]==1 and d["hp"]==120 and d["action"]==0,"recovery")
         require(any(tag=="recovered" for _,tag,*_ in milestones),"missing recovery")
@@ -99,7 +126,8 @@ def evidence(trace,route,comparison=None):
                 max_floor_error=round(worst_plant,8),
                 totals={key:int(d[key])for key in ("slain","wounds","attempts","escapes","spills",
                                                 "crossed","paralysed","hooks","rested","active")},
-                events=milestones)
+                events=milestones,spans=counts if "pay_show" in d else None,
+                max_haul_error=round(span_error,7) if "pay_show" in d else None)
 
 
 if __name__=="__main__":
