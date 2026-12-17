@@ -4,6 +4,8 @@ Follow the [engine plan](../plan.md). This log records evidence and unfinished w
 
 ## Handover · 17 December
 
+- [Contact shadows](../decisions/0173-capsule-shadows.md) followed a rotating foot and disappeared when it lifted. The native camera test changed 5,528 pixels on the floor in PBR and balanced, zero with occlusion off and zero in judge mode. The Vesper Keep street changed 38,797 pixels in a 1280 × 720 contact comparison. Alternating the effect over 224 pairs on an RTX 3060 moved the 95th percentile from 15.39 to 15.50 ms. This measures a fixed view with readback. The six campaign areas still reproduced every state of the 60,577-tick return recording.
+
 - [Campaign loading and live texture reuse](../decisions/0171-ready.md) reduced median time to the first player command from 7.913 s to 2.878 s. On three alternating 1080p trials the combined time to request a picture at each of five transitions fell from 3.151 s to 0.755 s. All state hashes agreed. Three frames differed by one red level at the same pixel in the original build itself. A separate diagnostic variant hit the 250 ms rule guard at Road tick 14 under I/O pressure. Both issues remain open.
 
 ## Handover · 16 December

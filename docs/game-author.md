@@ -179,8 +179,10 @@ world.weather rain .56 2.4 -.8
 21.light 1 .42 .16 13800 4
 22.flow 0 -.034
 23.relief .009
+24.capsule_shadow .081 .91 0 -.017 .014 0 -.042 -.157
 ```
 
+* [Contact shadows](decisions/0173-capsule-shadows.md) follow a body's pose. Specify a radius, peak opacity and two local XYZ positions in metres. Fit the segment inside a boot or a wheel. Check the shadow fades as the part leaves the ground. PBR and balanced use up to 64 nearby capsules when occlusion is enabled.
 * Sun takes a nonzero direction **toward** the source (each component from −1 to 1), sRGB colour and lux. Ambient takes sRGB and brightness. Skylight scales the environment map from 0 to 10. Fog takes sRGB and exponential-squared density from 0 to 10. Colour channels run from 0 to 1. Brightness, lux and lumens run from 0 to 200,000.
 * Mist collects near the ground and thins as you climb. Give sRGB, density per metre (0.0001 to 0.5), the base elevation (−10,000 to 10,000 m), the height over which density drops by a factor of e (0.1 to 120 m) and the wind along X and Z (−20 to 20 m/s each). Keep the base below a character’s eyes. Use ordinary fog for the distant skyline. The layer samples the nearest 96 m of the view.
 * Halos show light scattered around local sources. The strength ranges from 0.01 to 4. Mist and halos can be used separately. Both stop at opaque surfaces and run before transparent effects and the interface. Check a lamp behind a door and from a camera close to the source. A lamp just behind a thin door can still have part of its volume on the near side.

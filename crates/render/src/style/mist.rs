@@ -21,12 +21,19 @@ use kernel::BodyState;
 use store::lighting::{Lighting, Mist};
 
 const LIGHTS: usize = 64;
+const SHADOWS: usize = 64;
 const REPEAT: f64 = 512.;
 
 #[derive(Clone, Copy, PartialEq)]
 struct Lamp {
     centre: Vec4,
     tint: Vec4,
+}
+
+#[derive(Clone, Copy, PartialEq)]
+struct Shadow {
+    origin: Vec4,
+    axis: Vec4,
 }
 
 #[derive(Resource, Clone, Default, PartialEq, ExtractResource)]
@@ -36,6 +43,7 @@ struct Air {
     layer: Option<Mist>,
     drift: [f32; 2],
     lamps: Vec<Lamp>,
+    shadows: Vec<Shadow>,
 }
 
 pub(super) fn install(app: &mut App) {
@@ -74,9 +82,13 @@ pub(crate) fn place(
     bodies: &[BodyState],
     tick: u64,
 ) {
+    let style = super::pbr(world);
+    let fog = style.is_some_and(|s| s.fog);
+    let occlusion = style.is_some_and(|s| s.occlusion);
     let Some(lighting) = lighting.filter(|l| {
         let env = l.environment;
-        (env.mist.is_some() || env.halos.is_some()) && super::pbr(world).is_some_and(|p| p.fog)
+        ((env.mist.is_some() || env.halos.is_some()) && fog)
+            || (occlusion && !l.capsule_shadows.is_empty())
     }) else {
         if let Some(mut old) = world.get_resource_mut::<Air>()
             && old.camera.is_some()
@@ -88,11 +100,16 @@ pub(crate) fn place(
     let env = lighting.environment;
     let mut next = Air {
         camera: Some(camera),
-        layer: env.mist,
-        drift: env.mist.map_or([0.; 2], |m| drift(m.wind, tick)),
-        lamps: Vec::new(),
+        ..Default::default()
     };
-    if let Some(strength) = env.halos {
+    if fog && let Some(mist) = env.mist {
+        next.layer = Some(mist);
+        next.drift = drift(mist.wind, tick);
+    }
+    if occlusion && !lighting.capsule_shadows.is_empty() {
+        next.shadows = shadows(lighting, bodies, Vec3::from_array(eye));
+    }
+    if fog && let Some(strength) = env.halos {
         // IDs break ties at equal distances. Skip invisible sources and
         // small distant lights before filling the fixed uniform.
         let mut sources = Vec::new();
@@ -143,6 +160,38 @@ pub(crate) fn place(
     }
 }
 
+fn shadows(lighting: &Lighting, bodies: &[BodyState], eye: Vec3) -> Vec<Shadow> {
+    let mut list = Vec::new();
+    for (id, s) in &lighting.capsule_shadows {
+        let Ok(i) = bodies.binary_search_by_key(id, |state| state.id) else {
+            continue;
+        };
+        let body = &bodies[i];
+        let rotation = Quat::from_array(body.rotation);
+        let a = Vec3::from_array(s.a);
+        let origin = Vec3::from_array(body.position) + rotation * a;
+        let axis = rotation * (Vec3::from_array(s.b) - a);
+        let distance =
+            ((origin + 0.5 * axis).distance(eye) - 0.5 * axis.length()).max(0.) / s.radius;
+        if distance >= 142. {
+            continue;
+        }
+        let fade = ((142. - distance) / 54.).min(1.);
+        list.push((
+            distance,
+            *id,
+            Shadow {
+                origin: origin.extend(s.radius),
+                axis: axis.extend(s.opacity * fade),
+            },
+        ));
+    }
+    list.sort_unstable_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
+    list.truncate(SHADOWS);
+    list.sort_unstable_by_key(|s| s.1);
+    list.into_iter().map(|s| s.2).collect()
+}
+
 #[derive(ShaderType, PartialEq)]
 struct Field {
     world_from_view: Mat4,
@@ -151,6 +200,8 @@ struct Field {
     band: Vec4,
     centres: [Vec4; LIGHTS],
     tints: [Vec4; LIGHTS],
+    origins: [Vec4; SHADOWS],
+    axes: [Vec4; SHADOWS],
 }
 
 struct Pass {
@@ -245,6 +296,8 @@ fn draw(
         band: Vec4::ZERO,
         centres: [Vec4::ZERO; LIGHTS],
         tints: [Vec4::ZERO; LIGHTS],
+        origins: [Vec4::ZERO; SHADOWS],
+        axes: [Vec4::ZERO; SHADOWS],
     };
     if let Some(m) = air.layer {
         data.air = linear(m.colour, m.density);
@@ -253,6 +306,10 @@ fn draw(
     for (i, lamp) in air.lamps.iter().enumerate() {
         data.centres[i] = lamp.centre;
         data.tints[i] = lamp.tint;
+    }
+    for (i, shadow) in air.shadows.iter().enumerate() {
+        data.origins[i] = shadow.origin;
+        data.axes[i] = shadow.axis;
     }
     let pass = if let Some(pass) = saved.as_mut() {
         if *pass.field.get() != data {
@@ -285,8 +342,15 @@ fn draw(
         });
     render.set_pipeline(&pass.pipeline);
     render.set_bind_group(0, &group, &[]);
-    let start = u32::from(air.layer.is_none());
-    render.draw(0..4, start..1 + air.lamps.len() as u32);
+    // Occlude the surface first, then add air and local light in front of it.
+    if !air.shadows.is_empty() {
+        render.draw(0..4, 0..air.shadows.len() as u32);
+    }
+    let start = SHADOWS as u32 + u32::from(air.layer.is_none());
+    let end = SHADOWS as u32 + 1 + air.lamps.len() as u32;
+    if start < end {
+        render.draw(0..4, start..end);
+    }
 }
 
 #[cfg(test)]

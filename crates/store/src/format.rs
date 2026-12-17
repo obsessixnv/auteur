@@ -86,8 +86,9 @@ const JOINT_FIELDS: [&str; 8] = [
     "twist",
 ];
 /// Every field a `fixed` line may name, by what the owner is.
-const BODY_VALUES: [&str; 20] = [
+const BODY_VALUES: [&str; 21] = [
     "collision",
+    "capsule_shadow",
     "light",
     "emission",
     "unlit",
@@ -208,6 +209,9 @@ pub(crate) fn records(world: &World) -> Vec<(String, String)> {
         }
         if let Some(a) = world.lighting.bodies.get(&b.id) {
             a.records(b.id, &mut put)
+        }
+        if let Some(shadow) = world.lighting.capsule_shadows.get(&b.id) {
+            put(b.id, "capsule_shadow", shadow.record())
         }
         if let Some(colour) = world.colours.get(&b.id) {
             put(b.id, "colour", nums(colour));

@@ -66,6 +66,23 @@ pub struct Appearance {
     pub light: Option<[f32; 5]>,
 }
 
+/// Local-space volume for short-range occlusion on nearby visible surfaces.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct CapsuleShadow {
+    pub radius: f32,
+    pub opacity: f32,
+    pub a: [f32; 3],
+    pub b: [f32; 3],
+}
+
+impl CapsuleShadow {
+    pub(crate) fn record(self) -> String {
+        let [x, y, z] = self.a;
+        let [u, v, w] = self.b;
+        nums(&[self.radius, self.opacity, x, y, z, u, v, w])
+    }
+}
+
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Lighting {
     pub environment: Environment,
@@ -74,6 +91,7 @@ pub struct Lighting {
     pub panels: BTreeMap<u64, std::sync::Arc<crate::panel::Panel>>,
     pub mounts: BTreeMap<u64, std::sync::Arc<crate::mount::Mount>>,
     pub bodies: BTreeMap<u64, Appearance>,
+    pub capsule_shadows: BTreeMap<u64, CapsuleShadow>,
 }
 
 /// A distant environment, shared by the sky and its lighting. No scene body.
@@ -338,6 +356,33 @@ impl Lighting {
         fields: &mut Fields,
         surface: Option<&crate::model::Surface>,
     ) -> Result<()> {
+        if let Some((v, n)) = fields.remove("capsule_shadow") {
+            let offset = (-100., 100.);
+            let [radius, opacity, x, y, z, u, v, w] = read(
+                v,
+                n,
+                "capsule_shadow",
+                [
+                    (0.005, 8.),
+                    (0.01, 1.),
+                    offset,
+                    offset,
+                    offset,
+                    offset,
+                    offset,
+                    offset,
+                ],
+            )?;
+            self.capsule_shadows.insert(
+                id,
+                CapsuleShadow {
+                    radius,
+                    opacity,
+                    a: [x, y, z],
+                    b: [u, v, w],
+                },
+            );
+        }
         let a = Appearance::parse(id, fields, surface)?;
         if a != Appearance::default() {
             self.bodies.insert(id, a);
@@ -442,6 +487,28 @@ mod tests {
         assert_eq!(changes(&a, &b).len(), 6);
         parse_files(&text, "10.fixed 1.light world.fog 1.emission\n").unwrap();
     }
+    #[test]
+    fn local_volume_is_an_optional_visual_property() {
+        let a = parse(&format!("{BODY}world.complete\n")).unwrap();
+        let line = "1.capsule_shadow .08 .74 0 -.03 .04 0 -.03 -.13";
+        let src = format!("{BODY}{line}\nworld.complete\n");
+        let b = parse(&src).unwrap();
+        assert_eq!(a.scene, b.scene);
+        assert_eq!(b.lighting.capsule_shadows[&1].b, [0., -0.03, -0.13]);
+        assert_eq!(b, parse(&to_text(&b)).unwrap());
+        assert_eq!(changes(&a, &b).len(), 1);
+        parse_files(&src, "4.fixed 1.capsule_shadow\n").unwrap();
+        for bad in [
+            "0 .9 0 0 0 0 0 0",
+            "1 1.01 0 0 0 0 0 0",
+            ".9 1 0 0 101 0 0 0",
+            "1 1 0 0 0 0 0",
+            "1 1 0 0 0 0 NaN 0",
+        ] {
+            assert!(parse(&format!("{BODY}1.capsule_shadow {bad}\nworld.complete\n")).is_err());
+        }
+    }
+
     #[test]
     fn layers_of_air_are_visual_and_independently_editable() {
         let dry = parse(&format!("{BODY}world.complete\n")).unwrap();

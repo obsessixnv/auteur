@@ -7,6 +7,8 @@ struct Field {
     band: vec4<f32>,  // base level, scale height, wind displacement XZ
     centres: array<vec4<f32>, 64>,
     tints: array<vec4<f32>, 64>,
+    origins: array<vec4<f32>, 64>,
+    axes: array<vec4<f32>, 64>,
 }
 @group(0) @binding(0) var<uniform> field: Field;
 @group(0) @binding(1) var depth_map: texture_depth_2d;
@@ -24,12 +26,22 @@ fn volume(@builtin(vertex_index) corner:u32, @builtin(instance_index) index:u32)
     var p = edge;
     var lamp = vec4<f32>(0.0);
     var tint = vec4<f32>(0.0);
-    if index > 0u {
-        let c = field.centres[index - 1u];
+    if index != 64u {
+        var c = vec4<f32>(0.0);
+        if index < 64u {
+            // Bound the shadow's finite receiver region by a sphere.
+            let a = field.origins[index];
+            let axis = field.axes[index];
+            c = vec4<f32>(a.xyz+0.5*axis.xyz,0.5*length(axis.xyz)+4.0*a.w);
+            lamp = vec4<f32>(axis.xyz,-a.w);
+            tint = vec4<f32>(a.xyz-field.world_from_view[3].xyz,axis.w);
+        } else {
+            c = field.centres[index-65u];
+            lamp = vec4<f32>(c.xyz-field.world_from_view[3].xyz,c.w);
+            tint = field.tints[index-65u];
+        }
         let delta = c.xyz - field.world_from_view[3].xyz;
         let v = (vec4<f32>(delta,0.0) * field.world_from_view).xyz;
-        lamp = vec4<f32>(delta,c.w);
-        tint = field.tints[index - 1u];
         if -v.z < -c.w {
             p = vec2<f32>(-3.0);
         } else if -v.z > c.w + field.clip.z {
@@ -83,6 +95,25 @@ fn layer(origin:vec3<f32>, ray:vec3<f32>, d:f32)->vec4<f32> {
 @fragment
 fn scatter(v:Vertex)->@location(0) vec4<f32> {
     let z = textureLoad(depth_map,vec2<i32>(v.clip.xy),0);
+    let position = v.sight * (field.clip.z / max(z,0.000001));
+    let gradient = cross(dpdy(position),dpdx(position));
+    if v.lamp.w < 0.0 {
+        // Approximate the solid angle hidden by the nearest point of
+        // the capsule. The local surface normal rejects back-facing
+        // receivers, including the outer face of the caster itself.
+        let axis = v.lamp.xyz;
+        let a = v.tint.xyz-position;
+        let t = clamp(-dot(a,axis)/max(1e-8,dot(axis,axis)),0.0,1.0);
+        let to_axis = a+t*axis;
+        let radius = -v.lamp.w;
+        let h2 = dot(to_axis,to_axis)/(radius*radius);
+        if h2 >= 16.0 || h2 < 0.0001 || dot(gradient,gradient)<1e-18 {
+            discard;
+        }
+        let cosine = saturate(dot(normalize(gradient),normalize(to_axis)));
+        let amount = v.tint.w*cosine/max(1.0,h2) * (1.0-smoothstep(4.0,16.0,h2));
+        return vec4<f32>(0.0,0.0,0.0,amount);
+    }
     let scale = length(v.sight);
     let d = scale*field.clip.z / max(z,0.000001);
     let ray = v.sight / scale;
