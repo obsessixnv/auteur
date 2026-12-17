@@ -144,7 +144,7 @@ function hostFoot(r:HostRig,id:number,sole:number[][],side:number,x:number,z:num
     const oldDirection=canRot(old,canV(0,0,-1))
     const roll=Math.atan2(-oldDirection.x,-oldDirection.z)-turn
     const twist=Math.abs(Math.atan2(Math.sin(roll),Math.cos(roll)))
-    const stance=plant && length<.129 && twist<.493
+    const stance=plant && length<(sole===hostPad?.037+.063*canRamp(Math.abs(r.spin),.043,.114):.129) && twist<.493
     const bearing=brace && length<(sole===hostPad?.19:sole===hostSabat?.592:.519) &&
                    Math.abs(from.z)<(sole===hostShoe?.569:.729) && twist<.735
     held=(stance||bearing) && side*from.x>(sole===hostSabat?.143:.072) && (!r.flat || Math.abs(oldDirection.y)<.057)
@@ -155,6 +155,7 @@ function hostFoot(r:HostRig,id:number,sole:number[][],side:number,x:number,z:num
       x=side*Math.max(width,side*(from.x+(x-from.x)*t))
       z=from.z+(z-from.z)*t
       const travel=Math.max(length,.143*twist)
+      if(sole===hostPad&&length>.002)lift=Math.max(lift,.012)
       if(travel>.003)lift=Math.max(lift,.032*canRamp(travel,.002,.023))
     }
   }
@@ -163,8 +164,20 @@ function hostFoot(r:HostRig,id:number,sole:number[][],side:number,x:number,z:num
     // pass inside the leading foot. Leave room for both sets of toes.
     const gap=.151*Math.sqrt(1-((z-forward.z)/.212)**2)
     if(Math.abs(x-forward.x)<gap){
-      const outside=side*forward.x+gap, inside=side*forward.x-gap
-      x=side*(inside>.09 && (outside>.394 || side*(x-forward.x)<0)?inside:outside)
+      // Preserve the side on which a folded hind paw passed the
+      // wrist. Compare both routes and a short step behind the wrist
+      // in world space so a bank cannot swap them twice in one stride.
+      const last=r.nearby?r.last(id):canV(x,0,z)
+      let best=1e3,footX=x,footZ=z
+      function around(a:number,b:number) {
+        if(side*a<.087)return
+        const score=(a-x)**2+(b-z)**2+1.67*((a-last.x)**2+(b-last.z)**2)
+        if(score<best){best=score;footX=a;footZ=b}
+      }
+      around(forward.x+side*gap,z)
+      around(forward.x-side*gap,z)
+      around(x,forward.z+.212*Math.sqrt(1-((x-forward.x)/.151)**2))
+      x=footX;z=footZ
       lift=Math.max(lift,.031)
       held=false
       brace=false
@@ -197,6 +210,14 @@ function hostFoot(r:HostRig,id:number,sole:number[][],side:number,x:number,z:num
     }
   }
   const previous=r.nearby?r.last(id).y:-1
+  // At a high riser let a planted toe unfold vertically first. The
+  // previous world-space tread is safe until the paw is over the lip.
+  if(sole===hostPad&&!r.flat&&r.nearby&&!held&&y>previous+.092&&rate<.139){
+    const from=r.last(id)
+    if(side*from.x>.078&&Math.abs(from.z)<.67&&
+       (!forward||Math.hypot(forward.x-from.x,forward.z-from.z)>.193))
+      return {foot:canV(from.x,previous+.088,from.z),q:r.angle(id)}
+  }
   if(brace&&held)lift=0
   const h=r.nearby?Math.max(y+Math.min(lift,.027),previous-.069,Math.min(y+lift,previous+.065)):y+lift
   return {foot:canV(x,h,z),q}
@@ -237,67 +258,176 @@ function hostHang(r:HostRig,id:number,knot:Vec3,drop:number,far:number,width:num
   return q
 }
 
+// A slow paw cycle covers half the distance of a running one. Both
+// phases come from distance travelled, so neither clock can drift.
+function hostCanter(phase:number,fast:boolean,fore:boolean,s:number,trot:number) {
+  const centre=fast?(fore?.038:.534)+s*(fore?.069:.074):
+        (s>0?.5:0)-(fore?0:.25+.25*trot)
+  const cycle=phase*(fast?1:2)/(2*Math.PI)-centre
+  const u=cycle-Math.floor(cycle+.5)
+  const stride=fast?2.8:1.4
+  const span=fast?fore?.321:.318:.358-.069*trot
+  const duty=span/stride
+  if(Math.abs(u)<=duty)return {z:u*stride,lift:0,pitch:0,curl:0}
+  const t=((u<0?u+1:u)-duty)/(1-2*duty)
+  const a=t*(1-t), h=Math.sin(Math.PI*t)
+  const early=Math.sin(2*Math.PI*t)
+  const release=stride*(1-2*duty)*a*(1-2*t)*Math.exp(-a*(fast?2.07:4.7))
+  const z=span*(1-2*t*t*(3-2*t))+release+(fast?.093:.043)*early*h
+  const curl=h*h*(1+.443*early)
+  const lift=fast?(fore?.241:.179):.092+.048*trot
+  const pitch=h*h*((fore?-1.553:-1.314)+t*1.873-.476*early)*(fast?1:.571)
+  return {z,lift:lift*curl,pitch,curl}
+}
+
 function hostHound(r:HostRig,time:number,phase:number,speed:number,action:string,
-                   t:number,hurt:number) {
-  const v=canV, add=canAdd, turn=canEuler, rot=canRot, sin=Math.sin,cos=Math.cos
-  const pi=Math.PI, run=action==="run"?canRamp(speed,.096,.76):0
-  const race=run*canRamp(speed,1.31,3.8)
+                   t:number,hurt:number,lead:number) {
+  const v=canV,add=canAdd,rot=canRot,turn=canEuler,mul=canMul,blend=pilBlend
+  const pi=Math.PI,sin=Math.sin,cos=Math.cos,gate=canRamp
+  const pulse=(a:number,b:number,c:number)=>gate(t,a,b)*(1-gate(t,b,c))
+  const move=action==="run"?gate(speed,.087,.73):0
+  const trot=gate(speed,1.02,1.971)
+  const rush=gate(speed,2.13,3.54)*gate(r.ahead,.34,.86)*(1-gate(Math.abs(r.spin),.056,.103))
+  const race=move*rush,walk=move-race
   const jump=action==="leap"?1:0
-  const fold=jump*canRamp(t,.016,.246)*(1-canRamp(t,.246,.377))
-  const fly=jump*Math.sin(pi*canRamp(t,.229,.746))
-  const bite=jump*canRamp(t,.421,.577)*(1-canRamp(t,.581,.81))
-  const land=jump*canRamp(t,.619,.745)*(1-canRamp(t,.766,.996))
-  const breath=.014*cos(3.43*time)
+  const draw=jump*pulse(.006,.197,.318)
+  const vault=jump*gate(t,.204,.378)*(1-gate(t,.483,.715))
+  const flight=jump*Math.sin(pi*gate(t,.218,.728))
+  const snap=jump*gate(t,.456,.571)*(1-gate(t,.584,.796))
+  const land=jump*pulse(.594,.736,.916)
+  const rear=jump*pulse(.209,.334,.527)
+  const lag=jump*pulse(.58,.68,.855)
+  const recover=jump*pulse(.75,.828,.983)
+  const rest=1-Math.max(move,jump,hurt)
+  const sniff=rest*Math.max(0,cos(.972*time))**6
+  const breath=.013*sin(time*3.4+.24*sin(time))
   const grade=Math.atan2(r.floor(0,-.382)-r.floor(0,.382),.764)
-  // Diagonal pairs at a trot. At pursuit speed the second foot of
-  // each pair touches down a little later and the back flexes.
-  const beat=cos(phase*2+.536)
-  const gather=sin(phase-.73)*race
-  const yaw=.079*sin(phase)*run+.187*fold-.149*gather
-  const spine=r.follow(0,turn(grade*.86+.173*fly-.198*land+.22*hurt+
-                   .096*run*sin(phase*2)-.112*gather,yaw,
-                   .061*sin(2*time)+.068*run*sin(phase)),.711,.093)
-  const pelvisQ=r.follow(3,canMul(spine,turn(.118*gather-.133*fly,-.223*sin(phase)*run,.064*run*beat)),.73,.131)
-  const low=.133*fold+.162*land
-  const trunk=r.trail(0,v(.033*run*sin(phase),
-                    .713+.41*fly+.061*hurt+breath-low-run*(.033+.039*beat)+.033*gather,
-                    -.016+.069*fold-.091*fly+.038*hurt),.689,.072)
-  const x=trunk.x,z=trunk.z
+  const steering=Math.max(-1,Math.min(1,r.spin*7.9))
+  const bound=phase, pace=2*phase
+  const collect=-cos(bound+.942)*race
+  const foreBeat=race*cos(2*bound-.424)
+  const walking=walk*cos(pace)
+  const shift=.033*walking+.029*lead*race*sin(bound)+.031*lead*draw
+  const bank=.117*steering+.074*walking+.057*lead*race*sin(bound-.762)
+  const steer=-.122*steering-.073*walk*sin(pace+.296)+.091*race*lead*sin(bound)
+  // The chest takes the first landing. Its momentum carries through
+  // the shoulders while the hindquarters finish gathering for push-off.
+  const pitch=grade*.846+.039*walk*sin(2*pace-.57)-.169*race*cos(bound-.02)
+               +.052*race*sin(2*bound-.524)-.108*draw+.258*rear-.258*lag
+               -.129*land+.041*recover+.194*hurt-.067*sniff
+  const spine=r.follow(0,turn(pitch,steer+.106*lead*draw+.118*lead*hurt,
+          bank-.049*rest*sin(time*1.74)+lead*(.123*rear-.143*lag+.139*hurt)),.734,.118)
+  const curl=.206*collect-.067*race*sin(bound)-.281*rear+.213*lag+.229*draw
+  const pelvisQ=r.follow(3,mul(spine,turn(curl,
+      .16*walk*sin(pace)-.223*race*lead*sin(bound+.387)+.168*steering,
+      -.094*walking-.121*race*lead*cos(bound)-lead*.17*lag)),.627,.113)
+  const forward=race*(-.057*cos(bound+.741)-.018*sin(bound*2-.526))
+              -.019*walk*sin(2*pace)+.126*draw-.127*vault-.082*snap
+  const h=.713+breath-.024*move-(.023+.019*trot)*walk*cos(2*pace+.284)
+          -.054*foreBeat-.023*race*cos(bound-.441)-.047*sniff
+          +.354*flight-.188*draw-.136*land+.087*recover+.057*hurt
+  const trunk=r.trail(0,v(shift+.031*steering+.026*rest*sin(time*1.126),h,
+                       -.016+forward+.037*hurt-.032*sniff),.743,.083)
+  const {x,z}=trunk
   let y=trunk.y
-  const pelvisSite=rot(spine,v(0,.011+.042*gather,.368-.036*gather))
+  const pelvisSite=rot(spine,v(0,.011+.036*collect-.074*draw+.081*lag,
+                            .368-.067*collect+.039*vault-.046*draw))
   const feet=[]
   const fore:Vec3[]=[]
   for(let k=0;k<4;k++){
-    const s=k%2?1:-1, front=k<2, lead=front?-1:1
-    const delay=(k%2+Number(!front))*.5+(k%2?.324:0)*race
-    const step=hostStep(phase+2*pi*delay,2.8,.408-.064*race-.058*Math.abs(r.strafe))
-    const shoulder=front?rot(spine,v(.142*s,.047,-.278)):
-                   add(pelvisSite,rot(pelvisQ,v(.133*s,.018,0)))
+    const s=k%2?1:-1, front=k<2, sign=front?-1:1, closer=s===lead
+    const slow=hostCanter(phase,false,front,s,trot)
+    const fast=hostCanter(phase,true,front,s*lead,trot)
+    const drift=move*blend(slow.z,fast.z,rush)
+    const curl=move*blend(slow.curl,fast.curl,rush)
+    const swing=drift*r.ahead
+    const reach=gate(-swing,.053,.29)
+    const shoulder=front?rot(spine,v(.142*s,.047+.011*curl,-.278+.136*swing)):
+        add(pelvisSite,rot(pelvisQ,v(.133*s,.018+.009*curl,.123*swing)))
     const socket=add(v(x,0,z),shoulder)
-    // When the hind paw reaches past the elbow, its wider track keeps
-    // the two rows of toes from catching one another under the belly.
-    const drift=step.z*run
-    const pass=canRamp(-drift*r.ahead,.061,.302)
-    let side=s*(front?.142:.205+.114*pass)+s*(.049*fold+.089*land+.097*fly)
-    side=s*Math.max(.089,Math.min(.381,s*(side-drift*.697*r.strafe)))
-    const depth=(front?-.382:.447)+drift*r.ahead+lead*(.343*fly+.072*fold)
-    const pitch=(.927-.14*race)*step.pitch*run+lead*.157*fly
-    const lift=(.097+.088*race)*step.lift*run+fly*(front?.548:.394)
-    const bearing=!jump && (run<.73 || Math.abs(r.strafe)>.51 || Math.abs(r.spin)>.049) &&
-                  (front?-s:s)*cos(phase)>=0
-    const boot=hostFoot(r,12+k,hostPad,s,side,depth,bearing?0:pitch,-s*.138,
-                        lift,(step.stance||run===0)&&lift<.0005,.108+.111*fly,bearing,front?undefined:fore[k-2])
+    // The forepaws leave on successive beats. The last hind toe is
+    // still pushing when the jaw rises. The first paw catches the
+    // dive, then its partner, then the hind feet under the pelvis.
+    const liftOff=front?(closer?.194:.149):(closer?.279:.251)
+    const touch=front?(closer?.686:.641):(closer?.807:.746)
+    const loft=jump*gate(t,liftOff,liftOff+(front?.232:.204))*
+                          (1-gate(t,touch-(front?.194:.238),touch))
+    const pull=jump*pulse(liftOff,liftOff+.149,touch)
+    const gather=jump*pulse(.537,.687,.886)
+    const depth=front?-.371-(closer?.032:-.021)-(.111+(closer?.047:0))*draw
+                     +.108*pull-(closer?.429:.288)*flight-.067*land:
+                      .393+(closer?.023:-.016)-.121*draw+.087*pull
+                        +(closer?.302:.361)*vault-.369*gather+.121*recover
+    // A wide hind track passes outside the folded wrist under the ribs.
+    const lateral=front?.145+.029*curl:.173+.096*reach+.062*gather
+    const width=lateral+.043*draw+.091*land+.063*flight
+    let side=s*Math.max(.092,Math.min(.391,width-s*drift*.711*r.strafe))
+    let point=depth+swing, steerFoot=0
+    // Predict the support point at mid-stride along the turn. Advance
+    // it on the tangent arc in the animal's frame so a planted paw
+    // can remain fixed in the world when the chest banks over it.
+    if(move>.91&&Math.abs(r.spin)>.004&&r.ahead>.71){
+      const theta=-60*r.spin*swing/speed
+      steerFoot=Math.max(-.321,Math.min(.321,theta))
+      const half=.5*steerFoot, dz=swing*(1-half*half/6)
+      const mid=half+.5*r.spin
+      const x=side*cos(steerFoot)+depth*sin(steerFoot)+dz*sin(mid)
+      point=depth*cos(steerFoot)-side*sin(steerFoot)+dz*cos(mid)
+      side=s*Math.max(.089,Math.min(.407,s*x))
+    }
+    const tilt=move*blend(slow.pitch,fast.pitch,rush)
+           +(front?-.84*pull+.315*flight:-.714*pull+.183*flight)-.081*sniff
+    const lift=move*blend(slow.lift,fast.lift,rush)+
+             loft*(front?.478+.093*pull-.068*snap:.337+.114*pull+.127*gather)
+    const brace=!jump && (move<.65||Math.abs(r.strafe)>.51) &&
+                 (front?-s:s)*cos(pace)>=0
+    const rate=.079+.024*race+.036*jump+.046*flight+.091*vault+
+               .039*move*gate(Math.abs(r.spin),.026,.111)
+    const boot=hostFoot(r,12+k,hostPad,s,side,point,brace?0:tilt,
+                         steerFoot-s*(.113+.059*curl),lift,lift<.0005,
+                         rate,brace,front?undefined:fore[k-2])
     const ankle=boot.foot
     if(front)fore.push(ankle)
-    // High rear heels and low wrists. A pad can stay flat on the stone
-    // while the whole pastern rolls over it in the support phase.
-    const slant=front?.203-.997*drift*r.ahead+.434*step.lift*run-.46*fly:
-                      .662-.924*drift*r.ahead-.417*fly+.251*fold+
-                      1.058*Math.max(0,ankle.y-.159-.418*fly)
     const length=front?.155:.229
+    // The heel lifts first. Fore wrists fold forwards and high rear
+    // hocks fold backwards over the free toe during recovery.
+    let slant=front?.159-1.026*swing-.827*curl-.481*pull+.383*flight:
+                   .634-1.08*swing+.344*curl-.603*flight+.257*draw+.476*gather
+    if(r.nearby){
+      const old=rot(r.angle(18+k),v(0,1,0))
+      const a=Math.atan2(old.z,old.y)
+      slant=a+Math.max(-.221,Math.min(.221,slant-a))
+    }
+    // A long push should first open the ankle, then lower the body.
+    // The projected reach of the two upper links gives the limiting
+    // ankle angle while the toes are still fixed to the stone.
+    const dx=socket.x-ankle.x,dz=socket.z-ankle.z,dy=trunk.y+socket.y-ankle.y
+    const d=Math.max(.001,Math.hypot(dy,dz))
+    const limit=(d*d+dx*dx+length*length-.682*.682)/(2*d*length)
+    const centre=Math.atan2(dz,dy)
+    const span=Math.acos(Math.max(-1,Math.min(1,limit)))
+    slant=Math.max(centre-span,Math.min(centre+span,slant))
+    slant=Math.max(-1.22,Math.min(1.37,slant))
+    // A heel can catch on the next step even when all four toes clear.
+    // Bring it closer to the standing paw until the metacarpal clears.
+    if(!r.flat&&Math.abs(slant)>.186){
+      for(let j=0;j<4;j++){
+        let clipped=false
+        const rise=cos(slant),reach=sin(slant)
+        for(const portion of [.276,.504,.731,.98]){
+          const d=length*portion
+          if(r.shelf(ankle.x,ankle.z+d*reach,.037)+.043>ankle.y+d*rise){
+            clipped=true
+            break
+          }
+        }
+        if(!clipped)break
+        slant*=.641
+      }
+    }
     const wrist=add(ankle,v(0,length*cos(slant),length*sin(slant)))
     y=Math.min(y,hostReach(wrist,socket,.688))
-    feet.push({s,lead,k,socket,wrist,ankle,boot})
+    feet.push({s,sign,k,socket,wrist,ankle,boot,curl})
   }
   const body=v(x,Math.max(y,.257),z)
   const rib=(x:number,y:number,z:number)=>add(body,rot(spine,v(x,y,z)))
@@ -305,38 +435,52 @@ function hostHound(r:HostRig,time:number,phase:number,speed:number,action:string
   r.pose(0,body,spine)
   r.pose(3,pelvis,pelvisQ)
   for(const leg of feet){
-    const {s,lead,k,socket,wrist,ankle,boot}=leg
+    const {s,sign,k,socket,wrist,ankle,boot,curl}=leg
     const origin=add(socket,v(0,body.y,0))
     const axis=canUnit(add(wrist,origin,-1))
-    const knee=v(s*.299,-lead*axis.z-.14*fly,
-                 lead*Math.min(-.153,axis.y)*1.214)
+    const knee=v(s*(.228+.172*curl+.197*land),-sign*axis.z-.137*flight,
+                 sign*Math.min(-.153,axis.y)*1.214)
     hostChain(r,4+k,8+k,origin,wrist,knee,.354,.343)
     r.pose(18+k,wrist,canDown(add(ankle,wrist,-1)))
     r.pose(12+k,ankle,boot.q)
   }
-  const curious=.128*sin(time*1.42)*(1-run)*(1-jump)
-  const watch=-.117+.241*fold-.073*bite+.232*hurt+.223*land+.039*sin(time*3.1)
-  const face=r.follow(1,canMul(spine,turn(watch,.121*sin(time*1.61),
-                       curious+.223*hurt)),.647,.231)
-  let head=rib(0,.082+.021*sin(time*2.6)-.116*fold,-.531-.081*bite)
+
+  // Keep the muzzle trained on the mark while the back rises and
+  // falls. The gaze leads the animal into a turn.
+  const watch=-.121+.231*draw+.148*rear-.126*snap+.211*hurt+.121*land
+              -.292*sniff+.025*sin(3.127*time)+.037*race*sin(bound-.911)
+  const curious=.127*sin(time*1.37)*rest
+  const face=r.follow(1,turn(.719*grade+watch,.28*steering+.119*rest*sin(1.663*time)+
+              lead*(.098*draw-.11*snap+.135*hurt),curious+.228*hurt+.061*land),.719,.14)
+  let head=rib(0,.082+.021*sin(time*2.6)-.129*draw-.097*sniff-.333*move*pitch,
+                     -.531-.091*snap-.043*sniff+.055*draw+.058*collect)
+  head=v(head.x,blend(head.y,.78+.051*sin(bound-.371)+.536*grade,.661*move),head.z)
+  head=r.trail(1,head,.739,.126)
   const nose=add(head,rot(face,v(0,-.112,-.417)))
-  head=add(head,v(0,Math.max(0,.023+r.floor(nose.x,nose.z)-nose.y),0))
+  head=add(head,v(0,Math.max(0,.027+r.floor(nose.x,nose.z)-nose.y),0))
   r.pose(1,head,face)
   const collar=canLerp(rib(0,.061,-.271),head,.55)
   r.pose(22,collar,pilTurn(spine,face,.57))
   const hinge=add(head,rot(face,v(0,-.05,-.089)))
-  const open=.115+.141*run+.423*fly+.268*fold-.482*bite+.31*hurt
-  let jaw=canMul(face,turn(-Math.max(.018,open+.058*sin(3.67*time))))
+  const pant=.147+.071*sin(3.76*time)+.107*race*sin(2*phase+.202)
+  const gasp=.281*draw+.684*flight-.809*snap+.124*lag+.301*hurt
+  let jaw=mul(face,turn(-Math.max(.018,pant+.145*move+gasp-.109*sniff)))
   const chin=add(hinge,rot(jaw,v(0,-.084,-.293)))
-  jaw=canMul(jaw,turn(Math.min(.944,Math.max(0,.014+r.floor(chin.x,chin.z)-chin.y)*3.52)))
+  jaw=mul(jaw,turn(Math.min(.944,Math.max(0,.014+r.floor(chin.x,chin.z)-chin.y)*3.52)))
   r.pose(2,hinge,jaw)
+
   const knot=add(pelvis,rot(pelvisQ,v(0,.059,.139)))
-  const swish=.41*sin(2.34*time)-.311*run*sin(phase)
-  const tail=r.follow(16,turn(-.021-.43*fold+.245*fly+.106*sin(phase)*run,swish),.55,.18)
+  const swing=.391*rest*sin(2.28*time)-.312*walk*sin(pace-.113)
+             -.389*lead*race*sin(bound-.55)-.419*steering+lead*(.421*draw-.318*flight)
+  const lift=.119+.143*rest+.206*sniff-.467*draw-.264*rear+.197*flight
+             -.283*land+.112*walk*sin(pace)+.271*race*sin(bound-.661)
+  const tail=r.follow(16,turn(lift,swing),.413,.141)
   r.pose(16,knot,tail)
   const distal=add(knot,rot(tail,v(0,.031,.313)))
-  r.pose(17,distal,r.follow(17,turn(.269+.244*sin(2.7*time)-.396*fly,
-          swish+.445*sin(2.34*time-.716)),.4,.187))
+  const tip=r.follow(17,turn(.186+.211*rest*sin(2.77*time)+.519*race*sin(bound-1.417)
+                         -.481*flight+.266*lag-.418*land,
+          swing+.416*sin(2.34*time-.716)*rest-.361*lead*race*sin(bound-1.231)),.31,.155)
+  r.pose(17,distal,tip)
 }
 
 // Support points in millimetres. These are extrema of the actual
@@ -1100,7 +1244,7 @@ function host(w:World,i:number,kind:string,p:Vec3,yaw:number,time:number,phase:n
   const hold=(a:number,b:number,c:number,d:number)=>ramp(a,b)*(1-ramp(c,d))
   const hurt=action==="hurt"?hold(0,.331,.369,1):.144*flash
   if(kind==="hound"){
-    hostHound(r,clock,phase,speed,action,t,hurt)
+    hostHound(r,clock,phase,speed,action,t,hurt,i%2?1:-1)
     return
   }
 
