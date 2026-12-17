@@ -1,5 +1,8 @@
 //! Prepare mip tails for later views and replenish a bounded supply as
 //! they are consumed. Only checked source pixels cross the thread boundary.
+mod stream;
+pub(crate) use stream::install;
+
 use super::{Map, Pixels};
 use bevy::{
     prelude::{Image, Resource},
@@ -248,6 +251,7 @@ impl Plan {
             })
             .ok()?;
         Some(Ready {
+            stream: stream::Stream::default(),
             worker: Some(worker),
             opening,
             cancel,
@@ -266,6 +270,7 @@ enum Job {
 
 #[derive(Resource)]
 pub(crate) struct Ready {
+    stream: stream::Stream,
     worker: Option<JoinHandle<()>>,
     opening: Arc<AtomicBool>,
     cancel: Arc<AtomicBool>,
@@ -299,6 +304,10 @@ impl Ready {
         indices.pop_front();
         if indices.is_empty() {
             self.places.remove(&source);
+        }
+        if matches!(job, Job::Taken) {
+            // A staged image was discarded after returning its credit.
+            return;
         }
         let mut bytes = 0;
         if let Job::Ready { tail, packed } = job {

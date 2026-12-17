@@ -149,6 +149,36 @@ impl LiveImages {
     }
 }
 
+fn anisotropy(world: &World) -> u16 {
+    match world.get_resource::<style::RenderMode>() {
+        Some(style::RenderMode::Balanced) => 1,
+        _ => 2,
+    }
+}
+
+// Both an immediate upload and a texture filled by rows have the same
+// colour space, size, sampler, GPU usage and level layout.
+fn material_image(kind: Map, size: Extent3d, data: Option<Vec<u8>>, anisotropy: u16) -> Image {
+    let format = match kind {
+        Map::Colour => TextureFormat::Rgba8UnormSrgb,
+        Map::Normal | Map::Finish => TextureFormat::Rgba8Unorm,
+    };
+    let usage = RenderAssetUsages::RENDER_WORLD;
+    let dim = TextureDimension::D2;
+    let mut image = match data {
+        Some(data) => Image::new(size, dim, data, format, usage),
+        None => Image::new_uninit(size, dim, format, usage),
+    };
+    // glTF defaults to repeat on both axes, including across UV seams.
+    image.sampler = ImageSampler::Descriptor(ImageSamplerDescriptor {
+        address_mode_u: ImageAddressMode::Repeat,
+        address_mode_v: ImageAddressMode::Repeat,
+        anisotropy_clamp: anisotropy,
+        ..ImageSamplerDescriptor::linear()
+    });
+    image
+}
+
 impl Maps {
     #[cfg(test)]
     fn new(world: &mut World, surface: &Surface) -> Self {
@@ -163,10 +193,7 @@ impl Maps {
         uploads: &mut Uploads,
     ) -> Self {
         let physical = style::pbr(world).is_some();
-        let anisotropy = match world.get_resource::<style::RenderMode>() {
-            Some(style::RenderMode::Balanced) => 1,
-            _ => 2,
-        };
+        let anisotropy = anisotropy(world);
         let mut upload = |map: &Texture, kind: Map, override_pixels: Option<Vec<u8>>| {
             let mips = physical && !map.base_level_only;
             let key = (kind, mips, map.width, map.height, Pixels(map.rgba.clone()));
@@ -174,28 +201,26 @@ impl Maps {
             if cache && let Some(image) = uploads.images.get(&key) {
                 return image.clone();
             }
+            if cache
+                && mips
+                && uploads.pending.is_some()
+                && let Some(mut ready) = world.get_resource_mut::<prefilter::Ready>()
+                && let Some(image) = ready.uploaded(kind, map, None)
+            {
+                uploads.images.insert(key, image.clone());
+                return image;
+            }
             let data = override_pixels.unwrap_or_else(|| map.rgba.to_vec());
-            let mut image = Image::new(
+            let mut image = material_image(
+                kind,
                 Extent3d {
                     width: map.width,
                     height: map.height,
                     depth_or_array_layers: 1,
                 },
-                TextureDimension::D2,
-                data,
-                match kind {
-                    Map::Colour => TextureFormat::Rgba8UnormSrgb,
-                    Map::Normal | Map::Finish => TextureFormat::Rgba8Unorm,
-                },
-                RenderAssetUsages::RENDER_WORLD,
+                Some(data),
+                if mips { anisotropy } else { 1 },
             );
-            // glTF defaults to repeat on both axes, including across UV seams.
-            image.sampler = ImageSampler::Descriptor(ImageSamplerDescriptor {
-                address_mode_u: ImageAddressMode::Repeat,
-                address_mode_v: ImageAddressMode::Repeat,
-                anisotropy_clamp: if mips { anisotropy } else { 1 },
-                ..ImageSamplerDescriptor::linear()
-            });
             let handle = if mips
                 && mipmap::large(map)
                 && let Some(pending) = &mut uploads.pending
@@ -320,12 +345,16 @@ type EmissiveMaps = BTreeMap<(AssetId<Image>, AssetId<Image>), Handle<Image>>;
 
 fn masked_pixels(colour: &[u8], finish: &[u8]) -> Vec<u8> {
     let mut pixels = colour.to_vec();
+    apply_mask(&mut pixels, finish);
+    pixels
+}
+
+fn apply_mask(pixels: &mut [u8], finish: &[u8]) {
     for (p, mask) in pixels.chunks_exact_mut(4).zip(finish.chunks_exact(4)) {
         for c in &mut p[..3] {
             *c = ((u16::from(*c) * u16::from(mask[0]) + 127) / 255) as u8;
         }
     }
-    pixels
 }
 
 fn emission_map(
@@ -342,6 +371,13 @@ fn emission_map(
     let key = (maps.colour.id(), maps.roughness.id());
     if let Some(image) = shared.get(&key) {
         return image.clone();
+    }
+    if uploads.pending.is_some()
+        && let Some(mut ready) = world.get_resource_mut::<prefilter::Ready>()
+        && let Some(image) = ready.uploaded(Map::Colour, &surface.colour, Some(&surface.roughness))
+    {
+        shared.insert(key, image.clone());
+        return image;
     }
     let pixels = masked_pixels(&surface.colour.rgba, &surface.roughness.rgba);
     let image = Maps::load(world, surface, Some(pixels), Some(maps), uploads).colour;

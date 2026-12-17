@@ -362,6 +362,12 @@ fn open(
         app.add_plugins(plugins.disable::<bevy::audio::AudioPlugin>());
     }
     mode.install(&mut app);
+    if matches!(
+        mode,
+        crate::RenderMode::Pbr(_) | crate::RenderMode::Balanced
+    ) {
+        prefilter::install(&mut app);
+    }
     app.sub_app_mut(RenderApp)
         .insert_resource(opening.clone())
         .add_systems(Render, after_draw.in_set(RenderSystems::Cleanup));
