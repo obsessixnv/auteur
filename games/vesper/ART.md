@@ -40,6 +40,8 @@ The pilgrim wears a stamped mask, chased metal cuffs and a frayed travelling coa
 
 At the gate, look for the gilt wings of the nightingale on the [chapel grilles](keep_march_grille.py) and a tiny model of the sanctuary in the [mourners’ hands](keep_march_clock.py). The [stone and metal sheet](keep_march_course.py) supplies dressed stone, mortar, rain stains and hammered copper to the [gate](keep_march_porch.py), [street houses](keep_march_eaves.py) and [parapets](keep_march_iron.py). The [stone cutter](keep_march_quarry.py) lays out joints in metres and bevels the individual blocks.
 
+Each [rest lamp](reliquary_vigil.py) holds three twisting strands of blue glass under the wings of a clock. One wick among the candles has gone dark. The [bell stands and altars](reliquary_chime.py) share a ten-petalled rose for the ten voices. Look for its unlit twin in the hollow left after taking a keepsake. The [metalwork](reliquary_metal.py) uses a single [sheet of brass, enamel and glass](reliquary_gilt.py). The [moving bell](reliquaries.py) retains its shape so the final band still fits as it swings.
+
 Ordinary project builds copy the baked PNGs here. To edit a material, run its generator from the repository root in a clean checkout. Each command replaces that set of three PNGs. Rebuild the project to use the result.
 
 ```sh
@@ -47,6 +49,7 @@ export PYTHONPATH="$PWD:$PWD/scenes:$PWD/games/saltline:$PWD/games/vesper"
 python3 -B games/vesper/keep_march_stone.py
 python3 -B games/vesper/keep_march_patina.py
 python3 -B games/vesper/keep_march_course.py
+python3 -B games/vesper/reliquary_gilt.py
 python3 -B games/vesper/pilgrim_weave.py
 ```
 
