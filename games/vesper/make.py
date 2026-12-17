@@ -102,9 +102,11 @@ def content(site):
 
 
 def write_rules(root,areas,measure=False):
+    from illuminations import HEALTH_GAIN
     data=json.dumps(areas,separators=(",",":"),allow_nan=False)
     page=[f"const areas:District[]={data};",f"const ledger={json.dumps(LEDGER)};",
-          f"const foeVital:Record<string,number>={json.dumps(VITAL)};"]
+          f"const foeVital:Record<string,number>={json.dumps(VITAL)};",
+          f"const lifePerRemnant={HEALTH_GAIN};"]
     scripts=["state","movement","pilgrimage","choir","story","overture","coda","view"]
     if not measure:
         from stagecraft import scripts as more

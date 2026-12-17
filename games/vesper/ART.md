@@ -51,6 +51,8 @@ python3 -B games/vesper/pilgrim_weave.py
 
 The [foundry](keep_foundry.py) frames a cracked [bronze bell](keep_ward_bronze.py). Chains and flues in [the hearth](keep_ward_hearth.py) show how the bell was made. [Storefronts and roof joints](keep_ward_timber.py) come from the same material sheet. The chapter camera follows the eclipse over the bell, cuts to the round window over the gate, then descends behind the pilgrim at the fork. Use the same `PYTHONPATH` as above and run `python3 -B games/vesper/keep_ward_finish.py` to rebuild the three [lacquer maps](keep_ward_finish.py).
 
+Elian's [scarf](scarf.py) hangs above the first roadside plinth. The pleats, torn hem and brooch belong to one mesh. [The presentation rules](present.ts) move it within reach of a passing player, then draw it towards the hands when taken. The health increase on the message comes from the same value the builder writes into the rules.
+
 ### The Drowned Court
 
 Two fish chasing a pearl recur in the paving and the torn lantern silk. The bronze face above the grille belongs to the [Ferryman](inundation_mask.py). The missing canopy, exposed lifting wheel and remains of his shoulders trace the old water line. The film begins under his crown, follows the tear channels to the grille and cuts back along the same axis to the wharf. The player can walk to both sides of that lock.

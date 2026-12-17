@@ -77,7 +77,7 @@ function reduce(s:State,fields:string[]) {
 }
 function mode(a:Agent,n:number) { a.mode=n; a.age=0 }
 function blink(g:Frame,film:number) { g.s.film=film;g.s.elapsed=0;g.s.message_age=0 }
-function maxHealth(s:State) { return 120+8*s.graces }
+function maxHealth(s:State) { return 120+lifePerRemnant*s.graces }
 function heard(w:World,keys:string[],prefix="") {
   const result:State={};
   for(const k of keys)result[k]=w.value(prefix+k);

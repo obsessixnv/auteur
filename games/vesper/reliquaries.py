@@ -1,6 +1,7 @@
 """Places of rest, votive bells, relics and the grilles before the ascent."""
 from math import cos, sin, tau, pi, sqrt
 from keep_mesh import Mason, fleche
+from scarf import scarf
 
 
 def candle(m,x,y,z,h,r=.043):
@@ -186,7 +187,8 @@ def furnish(s):
             height=.76
         else:
             s.emit(model('altar',altar),a)
-            s.emit(model('token_'+name,token,name),(a[0],a[1]+1.315,a[2]),
+            relic=model('elians_scarf',scarf) if o["name"]=="remnant" else model('token_'+name,token,name)
+            s.emit(relic,(a[0],a[1]+1.315,a[2]),
                    key=6000+i,glow=(3.91,1.53,.71))
             height=1.53
         s.emit(model('relic_light',heart),(a[0],a[1]+height,a[2]),key=6100+i,

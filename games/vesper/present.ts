@@ -83,6 +83,32 @@ function enemyPose(g:Frame,i:number) {
       pose==="die"?"fade":pose==="move"?"run":pose,t,sat(f.flash/10));
   }
 }
+// A runner can pass the plinth while it is still within reach. The strip
+// lifts into the lane, waits for an outstretched hand, then joins the cloak.
+function carryScarf(g:Frame,home:Memory,i:number,done:boolean) {
+  const {s,hero:h,w}=g;
+  const cloth=w.body(6000+i)!, ember=w.body(6100+i)!;
+  if(done && (s.message!==60+i || h.mode!==TOUCH || h.age>=34)) {
+    cloth.place(home.x,home.y-15,home.z);
+    ember.place(home.x,home.y-19,home.z);
+    return;
+  }
+  const t=s.clock/60, d=dist(h,home);
+  const lift=ease((6.28-d)/2.03);
+  const take=done?ease((h.age-3)/26):0;
+  const rest=above(home,1.407+.068*Math.sin(t*2.35));
+  const reach=slide(above(h,1.26),rest,Math.min(1,1.19/Math.max(.01,d)));
+  const loose=slide(rest,reach,lift);
+  loose.y+=.21*Math.sin(Math.PI*lift)+.082*lift*Math.sin(t*3.86);
+  const point=slide(loose,relative(h,h.yaw,0,1.23,.093),take);
+  point.y+=.103*Math.sin(take*Math.PI);
+  const turn=.24*Math.sin(t*2.32)+.49*take;
+  cloth.place(point.x,point.y,point.z);
+  cloth.turn(0,Math.sin(turn),0,Math.cos(turn));
+  const arc=2.18*t;
+  ember.place(point.x,point.y+.596-.422*take,point.z);
+  ember.turn(0,Math.sin(arc),0,Math.cos(arc));
+}
 function landmarks(g:Frame) {
   const {s,w,area}=g;
   if(s.stage===0) {
@@ -113,6 +139,7 @@ function landmarks(g:Frame) {
     const o=s.stage===5?vec(area.exit[0],0,area.exit[1]):memory;
     const bell=s.stage===5||memory.kind==="bell";
     const done=s.stage===5?s.film===DAWN:has(s.read,1<<i);
+    if(!s.stage && memory.name==="remnant") {carryScarf(g,memory,i,done);continue}
     const active=s.stage===5?s.awoken===2:!done;
     const prop=w.body(6000+i)!,fire=w.body(6100+i)!;
     const now=s.clock*.041+i*1.73;

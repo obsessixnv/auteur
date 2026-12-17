@@ -11,6 +11,7 @@ import shutil
 import subprocess
 
 HERE=Path(__file__).resolve().parent
+HEALTH_GAIN=8
 GOLD="#d6b17b"
 IVORY="#fff1d2"
 DULL="#9b7955"
@@ -46,7 +47,7 @@ MESSAGES={
     20:"Press T again to return to the last flame.",
     22:"The breastplate turns your blows.  Circle behind or strike after it swings.",
     53:"At the last bell, choose whose voice will be heard.",
-    60:"A strip of Elian’s scarf.  Your life grows longer.",
+    60:f"Elian’s scarf     ·     +{HEALTH_GAIN} maximum health",
     61:"The west bell remembers her footsteps.",
     62:"The east bell remembers her laughter.",
     63:"A letter in your own hand.  Another draught, if you need it.",
@@ -55,12 +56,12 @@ MESSAGES={
     69:"From the bronze, a child calls your name.",
     70:"A sliver of living bronze hardens your skin and your touch.",
     71:"The names of the lost steady your pulse.",
-    76:"A shard of the choir window.  Your life grows longer.",
+    76:f"A shard of the choir window     ·     +{HEALTH_GAIN} maximum health",
     77:"Elian sang first.  The other children followed.",
     78:"You taught her every note.",
     79:"The Cantor kept the silence after the last word.",
     80:"A prayer for a homecoming.  The flask fills again.",
-    84:"Your reflection is a year older.  Your life grows longer.",
+    84:f"Your reflection is a year older.     +{HEALTH_GAIN} maximum health",
     85:"The ferryman’s gold hardens your skin and your touch.",
     86:"The sisters made a raft of the chapel doors.",
     87:"They pushed it out with one small passenger.",
@@ -71,9 +72,9 @@ MESSAGES={
 TIPS={
     1:"W A S D    Move      ·      Mouse    Look      ·      Shift    Run      ·      P    Pause",
     2:"F    Focus      ·      Left click    Quick rite      ·      Right click    Heavy rite      ·      Space    Evade",
-    3:"Hold J to chain three strikes.  Leave enough breath to evade.",
+    3:"F    Lock on      ·      Hold J    Chain strikes      ·      Space    Evade",
     4:"Evade through a red mark as it strikes to gather an echo.",
-    5:"Turn here.  A bell waits down each side road.",
+    5:"Turn left or right at the trees.  A bell waits on each side.",
     6:"Rest at the blue flame.  Look for gold just beyond it.",
     7:"Q    Drink a draught when the next attack is still far away.",
     8:"The echoes are full.  Use K to break a guard.",
@@ -421,7 +422,7 @@ def fit(width,sprites):
 @lru_cache(maxsize=1)
 def pack():
     sprites=sorted(samples(),key=lambda item:(-item[1]*item[2],-item[1],-item[2]))
-    widths=range(max(w for _,w,_,_ in sprites)+4,4097,64)
+    widths=range(max(w for _,w,_,_ in sprites)+4,4097,32)
     results=(fit(width,sprites) for width in widths)
     best=min(filter(None,results),key=lambda t:t[0]*t[1],default=None)
     if not best or best[0]*best[1]>4194304:
