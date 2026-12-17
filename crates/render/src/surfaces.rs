@@ -108,7 +108,7 @@ struct Source {
 #[derive(Default)]
 pub(super) struct LiveImages {
     sources: Vec<Source>,
-    masked: Vec<((AssetId<Image>, AssetId<Image>), Weak<StrongHandle>)>,
+    masked: Vec<(Mask<Weak<[u8]>>, Weak<StrongHandle>)>,
 }
 
 impl LiveImages {
@@ -117,7 +117,9 @@ impl LiveImages {
         // Arc's allocation can otherwise outlive the last source owner.
         self.sources
             .retain(|s| s.pixels.strong_count() > 0 && s.image.strong_count() > 0);
-        self.masked.retain(|(_, image)| image.strong_count() > 0);
+        self.masked.retain(|(source, image)| {
+            image.strong_count() > 0 && source.pixels.iter().all(|p| p.strong_count() > 0)
+        });
         Batch {
             previous: Some(std::mem::take(self)),
             uploads: Uploads {
@@ -141,9 +143,15 @@ impl LiveImages {
                 uploads.images.insert(key, Handle::Strong(image));
             }
         }
-        for (pair, image) in self.masked {
-            if let Some(image) = image.upgrade() {
-                emissive.insert(pair, Handle::Strong(image));
+        for (source, image) in self.masked {
+            if let Some(image) = image.upgrade()
+                && let [Some(colour), Some(finish)] = source.pixels.map(|p| p.upgrade())
+            {
+                let key = Mask {
+                    layout: source.layout,
+                    pixels: [Pixels(colour), Pixels(finish)],
+                };
+                emissive.insert(key, Handle::Strong(image));
             }
         }
     }
@@ -179,6 +187,81 @@ fn material_image(kind: Map, size: Extent3d, data: Option<Vec<u8>>, anisotropy: 
     image
 }
 
+enum PixelSource<'a> {
+    Original,
+    Dyed(Vec<u8>),
+    Masked(&'a Texture),
+}
+
+impl Uploads {
+    fn image(
+        &mut self,
+        world: &mut World,
+        map: &Texture,
+        kind: Map,
+        source: PixelSource<'_>,
+    ) -> Handle<Image> {
+        let mips = !map.base_level_only && style::pbr(world).is_some();
+        let key = (kind, mips, map.width, map.height, Pixels(map.rgba.clone()));
+        // Raw maps and masked results use separate tables. A skin dye
+        // belongs only to its rig and can never claim a prepared texture.
+        let cache = matches!(source, PixelSource::Original);
+        let prepare = !matches!(source, PixelSource::Dyed(_));
+        let mask = match &source {
+            PixelSource::Masked(finish) => Some(*finish),
+            _ => None,
+        };
+        if cache && let Some(image) = self.images.get(&key) {
+            return image.clone();
+        }
+        if prepare
+            && mips
+            && self.pending.is_some()
+            && let Some(mut ready) = world.get_resource_mut::<prefilter::Ready>()
+            && let Some(image) = ready.uploaded(kind, map, mask)
+        {
+            if cache {
+                self.images.insert(key, image.clone());
+            }
+            return image;
+        }
+        let data = match source {
+            PixelSource::Original => map.rgba.to_vec(),
+            PixelSource::Dyed(pixels) => pixels,
+            PixelSource::Masked(finish) => masked_pixels(&map.rgba, &finish.rgba),
+        };
+        let mut image = material_image(
+            kind,
+            Extent3d {
+                width: map.width,
+                height: map.height,
+                depth_or_array_layers: 1,
+            },
+            Some(data),
+            if mips { anisotropy(world) } else { 1 },
+        );
+        let handle = if prepare
+            && mips
+            && mipmap::large(map)
+            && let Some(pending) = &mut self.pending
+        {
+            if let Some(mut ready) = world.get_resource_mut::<prefilter::Ready>() {
+                ready.apply(kind, map, mask, &mut image);
+            }
+            pending.reserve(world.resource::<Assets<Image>>(), kind, image)
+        } else {
+            if mips {
+                kind.add_mips(&mut image);
+            }
+            world.resource_mut::<Assets<Image>>().add(image)
+        };
+        if cache {
+            self.images.insert(key, handle.clone());
+        }
+        handle
+    }
+}
+
 impl Maps {
     #[cfg(test)]
     fn new(world: &mut World, surface: &Surface) -> Self {
@@ -192,71 +275,25 @@ impl Maps {
         shared: Option<&Self>,
         uploads: &mut Uploads,
     ) -> Self {
-        let physical = style::pbr(world).is_some();
-        let anisotropy = anisotropy(world);
-        let mut upload = |map: &Texture, kind: Map, override_pixels: Option<Vec<u8>>| {
-            let mips = physical && !map.base_level_only;
-            let key = (kind, mips, map.width, map.height, Pixels(map.rgba.clone()));
-            let cache = override_pixels.is_none();
-            if cache && let Some(image) = uploads.images.get(&key) {
-                return image.clone();
-            }
-            if cache
-                && mips
-                && uploads.pending.is_some()
-                && let Some(mut ready) = world.get_resource_mut::<prefilter::Ready>()
-                && let Some(image) = ready.uploaded(kind, map, None)
-            {
-                uploads.images.insert(key, image.clone());
-                return image;
-            }
-            let data = override_pixels.unwrap_or_else(|| map.rgba.to_vec());
-            let mut image = material_image(
-                kind,
-                Extent3d {
-                    width: map.width,
-                    height: map.height,
-                    depth_or_array_layers: 1,
-                },
-                Some(data),
-                if mips { anisotropy } else { 1 },
-            );
-            let handle = if mips
-                && mipmap::large(map)
-                && let Some(pending) = &mut uploads.pending
-            {
-                if let Some(mut ready) = world.get_resource_mut::<prefilter::Ready>() {
-                    // In a static batch only masked emission overrides its
-                    // colour. Dyed skins never use this upload queue.
-                    let mask = (!cache).then_some(&surface.roughness);
-                    ready.apply(kind, map, mask, &mut image);
-                }
-                pending.reserve(world.resource::<Assets<Image>>(), kind, image)
-            } else {
-                if mips {
-                    kind.add_mips(&mut image);
-                }
-                world.resource_mut::<Assets<Image>>().add(image)
-            };
-            if cache {
-                uploads.images.insert(key, handle.clone());
-            }
-            handle
-        };
+        let mut upload = |map, kind, source| uploads.image(world, map, kind, source);
         Self {
-            colour: upload(&surface.colour, Map::Colour, colour),
+            colour: upload(
+                &surface.colour,
+                Map::Colour,
+                colour.map_or(PixelSource::Original, PixelSource::Dyed),
+            ),
             normal: shared.map_or_else(
-                || upload(&surface.normal, Map::Normal, None),
+                || upload(&surface.normal, Map::Normal, PixelSource::Original),
                 |m| m.normal.clone(),
             ),
             roughness: shared.map_or_else(
-                || upload(&surface.roughness, Map::Finish, None),
+                || upload(&surface.roughness, Map::Finish, PixelSource::Original),
                 |m| m.roughness.clone(),
             ),
         }
     }
 
-    fn apply(&self, paint: &mut StandardMaterial, surface: &Surface, physical: bool) {
+    fn factors(paint: &mut StandardMaterial, surface: &Surface, physical: bool) {
         if physical {
             // At zero metallic, glTF assumes a dielectric F0 of 4%.
             paint.reflectance = 0.5;
@@ -267,6 +304,10 @@ impl Maps {
         paint.base_color = Color::linear_rgb(c.red * r, c.green * g, c.blue * b);
         paint.perceptual_roughness *= surface.roughness_factor;
         paint.metallic = surface.metallic_factor;
+    }
+
+    fn apply(&self, paint: &mut StandardMaterial, surface: &Surface, physical: bool) {
+        Self::factors(paint, surface, physical);
         paint.base_color_texture = Some(self.colour.clone());
         paint.normal_map_texture = Some(self.normal.clone());
         // Bevy reads G for roughness and B for metallic on RGBA textures.
@@ -339,9 +380,26 @@ struct PaintKey {
     relief: Option<u32>,
 }
 
-// The upload table already distinguishes the pixels, dimensions and mip
-// policy of each source. Tint and emission strength belong to the paint.
-type EmissiveMaps = BTreeMap<(AssetId<Image>, AssetId<Image>), Handle<Image>>;
+// An additive material keeps the masked result but releases the input
+// images. Match the two immutable sources in colour, finish order. The
+// tint and emission strength still belong to each paint.
+#[derive(PartialEq, Eq, PartialOrd, Ord)]
+struct Mask<P> {
+    layout: [(u32, u32, bool); 2],
+    pixels: [P; 2],
+}
+
+impl Mask<Pixels> {
+    fn new(surface: &Surface) -> Self {
+        let maps = [&surface.colour, &surface.roughness];
+        Self {
+            layout: maps.map(|map| (map.width, map.height, map.base_level_only)),
+            pixels: maps.map(|map| Pixels(map.rgba.clone())),
+        }
+    }
+}
+
+type EmissiveMaps = BTreeMap<Mask<Pixels>, Handle<Image>>;
 
 fn masked_pixels(colour: &[u8], finish: &[u8]) -> Vec<u8> {
     let mut pixels = colour.to_vec();
@@ -357,32 +415,31 @@ fn apply_mask(pixels: &mut [u8], finish: &[u8]) {
     }
 }
 
+fn emission_only(finish: &store::lighting::Finish) -> bool {
+    finish.additive && finish.emission.is_some() && finish.relief.is_none()
+}
+
 fn emission_map(
     world: &mut World,
     surface: &Surface,
-    maps: &Maps,
     masked: bool,
     shared: &mut EmissiveMaps,
     uploads: &mut Uploads,
 ) -> Handle<Image> {
     if !masked {
-        return maps.colour.clone();
+        return uploads.image(world, &surface.colour, Map::Colour, PixelSource::Original);
     }
-    let key = (maps.colour.id(), maps.roughness.id());
-    if let Some(image) = shared.get(&key) {
-        return image.clone();
-    }
-    if uploads.pending.is_some()
-        && let Some(mut ready) = world.get_resource_mut::<prefilter::Ready>()
-        && let Some(image) = ready.uploaded(Map::Colour, &surface.colour, Some(&surface.roughness))
-    {
-        shared.insert(key, image.clone());
-        return image;
-    }
-    let pixels = masked_pixels(&surface.colour.rgba, &surface.roughness.rgba);
-    let image = Maps::load(world, surface, Some(pixels), Some(maps), uploads).colour;
-    shared.insert(key, image.clone());
-    image
+    shared
+        .entry(Mask::new(surface))
+        .or_insert_with(|| {
+            uploads.image(
+                world,
+                &surface.colour,
+                Map::Colour,
+                PixelSource::Masked(&surface.roughness),
+            )
+        })
+        .clone()
 }
 
 /// A gain is an absolute value in the displayed snapshot. Keep each
@@ -492,9 +549,13 @@ impl Batch {
                 });
             }
         }
-        for (pair, image) in self.emissive {
+        for (key, image) in self.emissive {
             if let Handle::Strong(handle) = image {
-                live.masked.push((pair, Arc::downgrade(&handle)));
+                let source = Mask {
+                    layout: key.layout,
+                    pixels: key.pixels.map(|p| Arc::downgrade(&p.0)),
+                };
+                live.masked.push((source, Arc::downgrade(&handle)));
             }
         }
         live
@@ -551,7 +612,21 @@ impl Batch {
             .entry(key)
             .or_insert_with(|| {
                 let mut paint = style::material(drawn.colour, drawn.roughness);
-                if let Some((revision, surface)) = surface {
+                if let Some((_, surface)) = surface
+                    && physical
+                    && emission_only(&f)
+                {
+                    // This material only samples its emission. The ordinary
+                    // surface textures would be discarded before drawing.
+                    Maps::factors(&mut paint, surface, physical);
+                    paint.emissive_texture = Some(emission_map(
+                        world,
+                        surface,
+                        f.masked,
+                        &mut self.emissive,
+                        &mut self.uploads,
+                    ));
+                } else if let Some((revision, surface)) = surface {
                     let maps = self.maps.entry(revision).or_insert_with(|| {
                         Maps::load(world, surface, None, None, &mut self.uploads)
                     });
@@ -568,14 +643,17 @@ impl Batch {
                         }
                     }
                     if physical && f.emission.is_some() {
-                        paint.emissive_texture = Some(emission_map(
-                            world,
-                            surface,
-                            maps,
-                            f.masked,
-                            &mut self.emissive,
-                            &mut self.uploads,
-                        ));
+                        paint.emissive_texture = Some(if f.masked {
+                            emission_map(
+                                world,
+                                surface,
+                                true,
+                                &mut self.emissive,
+                                &mut self.uploads,
+                            )
+                        } else {
+                            maps.colour.clone()
+                        });
                     }
                 }
                 paint.unlit = f.unlit;
@@ -875,6 +953,172 @@ mod tests {
         assert!(live.sources.is_empty());
         assert!(live.masked.is_empty());
         assert!(live.batch().finish(&mut world).sources.is_empty());
+    }
+
+    fn additive_mask(
+        world: &mut World,
+        batch: &mut Batch,
+        model: &Model,
+        id: u64,
+    ) -> Handle<Image> {
+        let mut appearance = store::lighting::Appearance::default();
+        appearance.finish.emission = Some([id as f32, 2., 1.]);
+        appearance.finish.masked = true;
+        appearance.finish.additive = true;
+        let body = Drawn {
+            shape: Shape::Ball(1.),
+            colour: [1.; 3],
+            roughness: 0.75,
+            model: Some(model.revision),
+            deferred: true,
+            fade_owner: Some(id),
+            appearance,
+        };
+        let entity = batch.spawn(world, id, body, Some(model), Transform::IDENTITY);
+        let handle = world
+            .get::<MeshMaterial3d<StandardMaterial>>(entity)
+            .unwrap();
+        let paint = world
+            .resource::<Assets<StandardMaterial>>()
+            .get(handle)
+            .unwrap();
+        let surface = model.material.as_ref().unwrap();
+        assert_eq!(paint.alpha_mode, AlphaMode::Add);
+        assert!(paint.unlit && !paint.fog_enabled);
+        assert_eq!(paint.base_color, Color::linear_rgb(id as f32, 2., 1.));
+        assert_eq!(paint.perceptual_roughness, 0.75 * surface.roughness_factor);
+        assert_eq!(paint.metallic, surface.metallic_factor);
+        assert_eq!(paint.reflectance, 0.5);
+        assert!(paint.emissive_texture.is_none());
+        assert!(paint.normal_map_texture.is_none());
+        assert!(paint.metallic_roughness_texture.is_none());
+        paint.base_color_texture.clone().unwrap()
+    }
+
+    #[test]
+    fn additive_masks_survive_their_input_images_and_reject_edits() {
+        for mode in [
+            style::RenderMode::Pbr(default()),
+            style::RenderMode::Balanced,
+        ] {
+            let mut world = World::new();
+            world.insert_resource(mode);
+            world.init_resource::<Assets<Mesh>>();
+            world.init_resource::<Assets<StandardMaterial>>();
+            world.init_resource::<Assets<Image>>();
+            let mut batch = LiveImages::default().batch();
+            let mut model = swatch(1);
+            let surface = model.material.as_mut().unwrap();
+            surface.colour.rgba = [20, 40, 60, 37, 80, 100, 120, 255].into();
+            surface.roughness.rgba = [0, 0, 0, 255, 128, 255, 0, 255].into();
+            let first = additive_mask(&mut world, &mut batch, &model, 1);
+            let mut live = batch.finish(&mut world).batch().finish(&mut world);
+            assert!(live.sources.is_empty());
+            assert_eq!(live.masked.len(), 1);
+            let images = world.resource::<Assets<Image>>();
+            let count = images.len();
+            assert_eq!(count, 1);
+            let image = images.get(&first).unwrap();
+            assert_eq!(
+                &image.data.as_ref().unwrap()[..8],
+                &[0, 0, 0, 37, 40, 50, 60, 255]
+            );
+
+            // Another mesh, normal map, paint and independent pixel buffers.
+            let mut other = model.clone();
+            other.revision = 2;
+            let surface = other.material.as_mut().unwrap();
+            surface.colour.rgba = surface.colour.rgba.to_vec().into();
+            surface.roughness.rgba = surface.roughness.rgba.to_vec().into();
+            Arc::make_mut(&mut surface.normal.rgba)[0] ^= 1;
+            surface.metallic_factor = 0.5;
+            let mut batch = live.batch();
+            assert_eq!(additive_mask(&mut world, &mut batch, &other, 2), first);
+            let mut live = batch.finish(&mut world);
+            assert_eq!(world.resource::<Assets<Image>>().len(), count);
+            assert!(live.sources.is_empty());
+
+            let mut batch = live.batch();
+            for edit in 0..6 {
+                let mut changed = model.clone();
+                changed.revision = 3 + edit;
+                let surface = changed.material.as_mut().unwrap();
+                match edit {
+                    0 => Arc::make_mut(&mut surface.colour.rgba)[7] ^= 1,
+                    1 => Arc::make_mut(&mut surface.roughness.rgba)[0] ^= 1,
+                    2 => Arc::make_mut(&mut surface.roughness.rgba)[1] ^= 1,
+                    3 => surface.colour.base_level_only = true,
+                    4 => surface.roughness.base_level_only = true,
+                    _ => {
+                        for map in [&mut surface.colour, &mut surface.roughness] {
+                            std::mem::swap(&mut map.width, &mut map.height);
+                        }
+                    }
+                }
+                assert_ne!(
+                    additive_mask(&mut world, &mut batch, &changed, 3 + edit),
+                    first
+                );
+            }
+            assert_eq!(batch.emissive.len(), 7);
+
+            // A live material alone cannot pin or resurrect its old pixels.
+            let mut live = batch.finish(&mut world);
+            drop(model);
+            drop(other);
+            assert!(live.batch().finish(&mut world).masked.is_empty());
+        }
+    }
+
+    #[test]
+    fn additive_and_solid_materials_share_only_the_images_they_sample() {
+        let mut world = World::new();
+        world.insert_resource(style::RenderMode::Pbr(default()));
+        world.init_resource::<Assets<Mesh>>();
+        world.init_resource::<Assets<StandardMaterial>>();
+        world.init_resource::<Assets<Image>>();
+        let mut live = LiveImages::default();
+        let tile = swatch(9);
+        let mut show = |additive, masked| {
+            let mut batch = live.batch();
+            let mut appearance = store::lighting::Appearance::default();
+            appearance.finish.emission = Some([3., 2., 1.]);
+            appearance.finish.masked = masked;
+            appearance.finish.additive = additive;
+            let body = Drawn {
+                shape: Shape::Ball(1.),
+                colour: [1.; 3],
+                roughness: 1.,
+                model: Some(tile.revision),
+                deferred: false,
+                fade_owner: None,
+                appearance,
+            };
+            let entity = batch.spawn(&mut world, 1, body, Some(&tile), Transform::IDENTITY);
+            live = batch.finish(&mut world);
+            let handle = world
+                .get::<MeshMaterial3d<StandardMaterial>>(entity)
+                .unwrap();
+            let paint = world
+                .resource::<Assets<StandardMaterial>>()
+                .get(handle)
+                .unwrap();
+            (paint.clone(), world.resource::<Assets<Image>>().len())
+        };
+        let (plain, count) = show(true, false);
+        assert_eq!(count, 1);
+        let (glow, count) = show(true, true);
+        assert_eq!(count, 2);
+        assert_ne!(glow.base_color_texture, plain.base_color_texture);
+        let (solid, count) = show(false, true);
+        assert_eq!(count, 4);
+        assert_eq!(solid.base_color_texture, plain.base_color_texture);
+        assert_eq!(solid.emissive_texture, glow.base_color_texture);
+        assert!(solid.normal_map_texture.is_some());
+        assert!(solid.metallic_roughness_texture.is_some());
+        let (lit, count) = show(false, false);
+        assert_eq!(count, 4);
+        assert_eq!(lit.emissive_texture, plain.base_color_texture);
     }
 
     #[test]

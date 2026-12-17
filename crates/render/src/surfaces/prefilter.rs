@@ -17,7 +17,10 @@ use std::{
     },
     thread::{self, JoinHandle},
 };
-use store::model::{Surface, Texture};
+use store::{
+    lighting::Finish,
+    model::{Surface, Texture},
+};
 
 const MAX_MAPS: usize = 256;
 const MAX_TAIL_BYTES: usize = 32 * 1024 * 1024;
@@ -85,30 +88,33 @@ impl Source {
     }
 }
 
-fn materials(world: &store::World) -> impl Iterator<Item = (&Surface, bool)> {
+fn materials(world: &store::World) -> impl Iterator<Item = (&Surface, Finish)> {
     let bodies = world.models.iter().map(|(id, model)| {
-        let masked = world
+        let finish = world
             .lighting
             .bodies
             .get(id)
-            .is_some_and(|look| look.finish.masked);
-        (model, masked)
+            .map(|look| look.finish)
+            .unwrap_or_default();
+        (model, finish)
     });
     let mounts = world
         .lighting
         .mounts
         .values()
-        .map(|part| (&part.model, part.appearance.finish.masked));
+        .map(|part| (&part.model, part.appearance.finish));
     bodies
         .chain(mounts)
-        .filter_map(|(model, mask)| Some((model.material.as_ref()?, mask)))
+        .filter_map(|(model, finish)| Some((model.material.as_ref()?, finish)))
 }
 
-fn maps((surface, masked): (&Surface, bool)) -> impl Iterator<Item = Source> {
+fn maps((surface, finish): (&Surface, Finish)) -> impl Iterator<Item = Source> {
+    let emission_only = super::emission_only(&finish);
+    let masked = finish.masked;
     [
-        Some((Map::Colour, &surface.colour, None)),
-        Some((Map::Normal, &surface.normal, None)),
-        Some((Map::Finish, &surface.roughness, None)),
+        (!emission_only || !masked).then_some((Map::Colour, &surface.colour, None)),
+        (!emission_only).then_some((Map::Normal, &surface.normal, None)),
+        (!emission_only).then_some((Map::Finish, &surface.roughness, None)),
         masked.then_some((Map::Colour, &surface.colour, Some(&surface.roughness))),
     ]
     .into_iter()
@@ -138,7 +144,7 @@ impl Plan {
         Self::collect(order.map(materials), MAX_TAIL_BYTES)
     }
 
-    fn collect<'a, I: IntoIterator<Item = (&'a Surface, bool)>>(
+    fn collect<'a, I: IntoIterator<Item = (&'a Surface, Finish)>>(
         worlds: impl IntoIterator<Item = I>,
         capacity: usize,
     ) -> Self {
@@ -373,6 +379,21 @@ mod tests {
         }
     }
 
+    fn solid(surface: &Surface) -> (&Surface, Finish) {
+        (surface, Finish::default())
+    }
+
+    fn masked(surface: &Surface) -> (&Surface, Finish) {
+        (
+            surface,
+            Finish {
+                masked: true,
+                emission: Some([1.; 3]),
+                ..Default::default()
+            },
+        )
+    }
+
     fn resident(ready: &Ready) -> (usize, usize) {
         let mut count = 0;
         let mut bytes = 0;
@@ -410,10 +431,10 @@ mod tests {
         let plan = Plan::collect(
             [
                 vec![],
-                vec![(&a, false), (&a, false)],
-                vec![(&b, false)],
-                vec![(&c, false)],
-                vec![(&a, false)],
+                vec![solid(&a), solid(&a)],
+                vec![solid(&b)],
+                vec![solid(&c)],
+                vec![solid(&a)],
             ],
             one,
         );
@@ -465,7 +486,7 @@ mod tests {
         let capacity = 3 * source.bytes(true);
         assert!(capacity < 3 * source.bytes(false));
         for (limit, packed) in [(capacity, true), (MAX_TAIL_BYTES, false)] {
-            let plan = Plan::collect([vec![], vec![(&item, false)]], limit);
+            let plan = Plan::collect([vec![], vec![solid(&item)]], limit);
             assert_eq!(plan.jobs.len(), 3);
             assert!(plan.jobs.iter().all(|task| task.packed == packed));
             let opening = Arc::new(AtomicBool::new(false));
@@ -497,6 +518,29 @@ mod tests {
     }
 
     #[test]
+    fn additive_only_requests_do_not_reserve_unused_images() {
+        let item = surface(92);
+        for use_mask in [true, false] {
+            let only_light = Finish {
+                emission: Some([1.; 3]),
+                additive: true,
+                masked: use_mask,
+                ..Default::default()
+            };
+            let additive = vec![(&item, only_light)];
+            let plan = Plan::collect(
+                [vec![], additive.clone(), vec![masked(&item)], additive],
+                MAX_TAIL_BYTES,
+            );
+            assert_eq!(plan.jobs.len(), 4);
+            let first = &plan.jobs[0].source;
+            assert!(first.kind == Map::Colour);
+            assert_eq!(first.mask.is_some(), use_mask);
+            assert!(plan.jobs.iter().skip(1).all(|task| task.source != *first));
+        }
+    }
+
+    #[test]
     fn one_allocation_can_need_several_filters_and_masks() {
         let base = surface(991);
         let mut edited = base.clone();
@@ -507,10 +551,10 @@ mod tests {
             [
                 vec![],
                 vec![
-                    (&base, true),
-                    (&base, true),
-                    (&edited, true),
-                    (&separate, true),
+                    masked(&base),
+                    masked(&base),
+                    masked(&edited),
+                    masked(&separate),
                 ],
             ],
             MAX_TAIL_BYTES,
@@ -533,12 +577,12 @@ mod tests {
         let plan = |bytes| {
             Plan::collect(
                 [
-                    vec![(&current, false)],
+                    vec![solid(&current)],
                     vec![
-                        (&current, false),
-                        (&changed, false),
-                        (&changed, false),
-                        (&other, false),
+                        solid(&current),
+                        solid(&changed),
+                        solid(&changed),
+                        solid(&other),
                     ],
                 ],
                 bytes,
@@ -560,10 +604,7 @@ mod tests {
             drop(ready);
         }
         let many = (0..100).map(surface).collect::<Vec<_>>();
-        let by_count = Plan::collect(
-            [vec![], many.iter().map(|s| (s, false)).collect()],
-            MAX_TAIL_BYTES,
-        );
+        let by_count = Plan::collect([vec![], many.iter().map(solid).collect()], MAX_TAIL_BYTES);
         assert_eq!(by_count.jobs.len(), MAX_MAPS);
         assert!(
             by_count
@@ -579,7 +620,7 @@ mod tests {
     fn masked_maps_after_a_gap_require_the_same_colour_and_finish() {
         let surface = surface(21);
         let plan = Plan::collect(
-            [vec![(&surface, true)], vec![], vec![(&surface, true)]],
+            [vec![masked(&surface)], vec![], vec![masked(&surface)]],
             MAX_TAIL_BYTES,
         );
         assert_eq!(plan.jobs.len(), 4);
@@ -612,11 +653,10 @@ mod tests {
             .colour;
             let mut batch = LiveImages::default().batch();
             batch.previous = None;
-            let maps = Maps::load(&mut world, input, None, None, &mut batch.uploads);
+            let _maps = Maps::load(&mut world, input, None, None, &mut batch.uploads);
             let result = super::super::emission_map(
                 &mut world,
                 input,
-                &maps,
                 true,
                 &mut batch.emissive,
                 &mut batch.uploads,
@@ -635,7 +675,7 @@ mod tests {
     fn every_mip_matches_an_ordinary_upload_through_changes_and_cancellation() {
         for cancelled in [false, true] {
             let item = surface(4243);
-            let plan = Plan::collect([vec![], vec![(&item, false)]], MAX_TAIL_BYTES);
+            let plan = Plan::collect([vec![], vec![solid(&item)]], MAX_TAIL_BYTES);
             let stop = Arc::new(AtomicBool::new(cancelled));
             let mut ready = plan.start(stop.clone()).unwrap();
             ready.worker.take().unwrap().join().unwrap();
