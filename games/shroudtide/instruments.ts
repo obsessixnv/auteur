@@ -1,57 +1,74 @@
-// The direction needle points to the next visible opening on the route.
-// It never steers or turns the player. A first visit works without it.
+// The guide points through reachable doors and turns around walls. It does
+// not steer the diver. Every length and position comes from the current decks.
+type Chart={blocks:number[][],routes:{task:number,flags:number,nodes:number[][]}[]}
+function sightLane(d:Row,blocks:number[][],x:number,z:number,r:number) {
+  const dx=x-d.x,dz=z-d.z
+  for(const w of blocks){
+    if(w[4]&&hasKey(d,w[4]))continue
+    let a=0,b=1
+    if(dx===0){if(d.x<w[0]-r||d.x>w[1]+r)continue}
+    else{
+      const k=(w[0]-r-d.x)/dx,l=(w[1]+r-d.x)/dx
+      a=Math.max(0,Math.min(k,l));b=Math.min(1,Math.max(k,l))
+      if(a>b)continue
+    }
+    if(dz===0){if(d.z<w[2]-r||d.z>w[3]+r)continue}
+    else{
+      const k=(w[2]-r-d.z)/dz,l=(w[3]+r-d.z)/dz
+      if(Math.max(a,Math.min(k,l))>Math.min(b,Math.max(k,l)))continue
+    }
+    return false
+  }
+  return true
+}
+function lineOfTravel(d:Row,task:number,flags:number){
+  const chart=charts[d.chapter]
+  const route=chart.routes.find(p=>p.task===task&&p.flags===flags)!
+  // Aiming farther down the same path keeps the pointer steady as the
+  // diver passes the corner. Near walls, allow the actual boot clearance.
+  const radius=sightLane(d,chart.blocks,d.x,d.z,.531)?.531:.344
+  let best=Infinity,point:number[]|undefined
+  for(const p of route.nodes){
+    if(p[2]>best)break
+    const total=p[2]*1.012+Math.hypot(p[0]-d.x,p[1]-d.z)
+    if(total>=best||!sightLane(d,chart.blocks,p[0],p[1],radius))continue
+    best=total;point=p
+    if(p[2]===0)break
+  }
+  return point
+}
 function plotCourse(g:Deck){
   const {map:m,d}=g
   function mark(task:number,p:number[]|Vec3){
     const target=Array.isArray(p)?pt(p[0],0,p[1]):p
     const a=wrapAngle(d.azimuth-bearing(d,target))
-    return {task,direction:(8+Math.round(a*4/pi))%8}
+    return {task,direction:(16+Math.round(a*8/pi))%16}
   }
-  function tool(name:string,key=0){
-    const item=m.tools.find(t=>t[2]===name&&(!key||t[3]===key))!
-    return [item[0],item[1]]
+  if(d.chapter===3){
+    const f=g.enemy[0]
+    if(!d.ready)return d.z> -9&&d.rest_index<0?mark(11,m.rests[0]):mark(12,[0,-39])
+    return mark(f.mode===CHANT?13:f.mode===DRAINED?14:15,f)
   }
-  function passage(){
-    return mark(3,d.z>m.gates[m.gates.length-1].z+4?
-         [m.exit[0],m.gates[m.gates.length-1].z]:m.exit)
+  let goal=0,flags=0
+  if(hasKey(d,1<<d.chapter)){
+    goal=3;flags=d.flags&((2<<d.chapter)-1)
+  }else if(d.chapter===0)goal=2
+  else if(d.chapter===1){
+    goal=hasKey(d,1)?7:6;flags=d.flags&1
+  }else if(hasKey(d,3)){goal=10;flags=3}
+  else if(hasKey(d,1))goal=9
+  else if(hasKey(d,2))goal=8
+  else goal=d.x>4?9:8
+  const p=lineOfTravel(d,goal,flags)
+  if(!p||d.action===FLY)return undefined
+  let task=goal
+  if(d.chapter===0&&d.z> -66)task=1
+  if(goal===6)task=d.z> -50?4:d.x< -16?5:6
+  if(p[3]&&Math.hypot(d.x-p[0],d.z-p[1])<4.1){
+    const link=m.links[0]
+    return mark(task,p[0]===link.a[0]&&p[1]===link.a[1]?link.b:link.a)
   }
-  if(d.chapter===0){
-    if(d.z> -65)return mark(1,d.z> -25?[0,-30]:m.links[0].b)
-    if(hasKey(d,1))return passage()
-    return mark(2,d.x>13?[6,-127]:d.z> -113?[0,-105]:d.z> -157?[0,-150]:tool("wheel"))
-  }
-  if(d.chapter===1){
-    if(d.z> -50){
-      if(hasKey(d,1))return mark(7,[0,-70])
-      if(d.z> -22)return mark(4,[0,-27])
-      return mark(4,d.x> -22?[-27,-27]:[-27,-58])
-    }
-    if(d.x< -16)return mark(5,d.z> -74?[-34,-70]:d.x< -30?[-31,-86]:m.links[0].b)
-    if(d.x>23)return mark(7,d.z> -83?[37,-88]:[15,-88])
-    if(!hasKey(d,1)&&d.z> -96)return mark(6,tool("shortcut"))
-    if(hasKey(d,2))return passage()
-    return mark(7,d.z> -116?[12,-110]:tool("wheel"))
-  }
-  if(d.chapter===2){
-    if(hasKey(d,4))return passage()
-    const lower=d.z> -42,upper=d.z< -103
-    if(!hasKey(d,3)){
-      const west=!hasKey(d,1)&&(hasKey(d,2)||d.x<5)
-      const task=west?8:9,side=west?-20:20
-      if(lower&&d.z> -21)return mark(task,[0,-26])
-      if(lower&&Math.abs(d.x-side)>4)return mark(task,[side,-32])
-      if(upper&&Math.abs(d.x-side)>4)return mark(task,[side,-109])
-      if(!upper&&!lower&&Math.abs(d.x-side)>9)return mark(task,d.z> -63?[d.x,-32]:[d.x,-109])
-      if(!west&&d.z> -65)return mark(task,m.links[0].b)
-      if(west&&d.z> -68)return mark(task,[-20,-71])
-      return mark(task,tool("chain",west?1:2))
-    }
-    return mark(10,d.z> -107?[d.x< -5?-19:d.x>5?20:0,-111]:Math.abs(d.x)>6?
-         [0,-116]:d.z> -145?[0,-145]:tool("wheel"))
-  }
-  const f=g.enemy[0]
-  if(!d.ready)return d.z> -9&&d.rest_index<0?mark(11,m.rests[0]):mark(12,[0,-39])
-  return mark(f.mode===CHANT?13:f.mode===DRAINED?14:15,f)
+  return mark(task,p)
 }
 function advice(g:Deck,stick:boolean){
   const {d,map,enemy}=g
@@ -158,7 +175,7 @@ function instrumentsFrame(g:Deck){
   write("enemy",duel||boss?bounded(g.enemy[boss?0:i].hp/health[role]):0)
   if(!d.paused)dialLock(g,play&&!d.view_lost?d.lock:-1)
   const directions=guide?plotCourse(g):undefined
-  write("guide",guide)
+  write("guide",!!directions)
   write("goal",directions?.task||0)
   write("direction",directions?.direction||0)
   const n=play&&!guide&&d.notice>0?d.toast:0

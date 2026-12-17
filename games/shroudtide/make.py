@@ -29,6 +29,9 @@ def code(data, modules):
           f"const names={encoded(fields)}",
           f"const tags={encoded(tags)}",
           f"const health={encoded(VITALITY)}"]
+    if "instruments" in modules:
+        from soundings import charts
+        rows.append(f"const charts:Chart[]={encoded(charts(data))}")
     files=["logbook","channel","fencing","widow_arc","watch","voyage","lens"]
     if modules:
         files.append("rig")

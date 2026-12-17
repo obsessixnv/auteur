@@ -112,11 +112,11 @@ def inscription(press):
     route+=group(48,24,tideclock(12))
     press.center("course",58,394,48,route,show="guide")
     arrows=""
-    for i in range(8):
+    for i in range(16):
         point=line("M0 -9L6 5L0 2L-6 5Z",GOLD,.73,"#dab775")
-        arrows+=group(i*28+14,14,point,angle=i*45)
-    press.die("bearing",224,28,arrows)
-    press.send("bearing",454,68,size=(28,28),show="guide",control="frame ui_direction 8")
+        arrows+=group(i*28+14,14,point,angle=i*22.5)
+    press.die("bearing",448,28,arrows)
+    press.send("bearing",454,68,size=(28,28),show="guide",control="frame ui_direction 16")
     for i,label in enumerate(TASKS,1):
         press.center("task"+str(i),78,319,19,type_line(159.5,13,label,9.51,PAPER,ROMAN),
                      scale=2,show=f"goal {i}")
