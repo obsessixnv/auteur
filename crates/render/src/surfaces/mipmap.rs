@@ -127,7 +127,7 @@ impl Map {
         data.reserve_exact(extra);
         data.resize(base + extra, 0);
         let (source, output) = data.split_at_mut(base);
-        self.filter(desc.size, source, output);
+        self.filter::<4>(desc.size, source, output);
     }
 
     pub(super) fn tail_size(size: Extent3d) -> usize {
@@ -139,7 +139,13 @@ impl Map {
             .sum()
     }
 
-    pub(super) fn filter(self, size: Extent3d, source: &[u8], output: &mut [u8]) {
+    pub(super) fn filter<const CHANNELS: usize>(
+        self,
+        size: Extent3d,
+        source: &[u8],
+        output: &mut [u8],
+    ) {
+        debug_assert!(matches!(CHANNELS, 3 | 4));
         let width = size.width as usize;
         let height = size.height as usize;
         let mut levels = Vec::new();
@@ -151,7 +157,7 @@ impl Map {
                 height: size.height as usize,
                 row: vec![DVec3::ZERO; size.width as usize],
             });
-            extra += 4 * (size.width * size.height) as usize;
+            extra += CHANNELS * (size.width * size.height) as usize;
         }
         debug_assert_eq!(output.len(), extra);
         let mut prefix = vec![DVec3::ZERO; width + 1];
@@ -160,7 +166,7 @@ impl Map {
                 prefix[x + 1] = prefix[x] + self.decode(*pixel);
             }
             for level in &mut levels {
-                level.integrate(self, &prefix, y, height, output);
+                level.integrate::<CHANNELS>(self, &prefix, y, height, output);
             }
         }
     }
@@ -173,7 +179,14 @@ struct Level {
 }
 
 impl Level {
-    fn integrate(&mut self, map: Map, prefix: &[DVec3], y: usize, height: usize, out: &mut [u8]) {
+    fn integrate<const CHANNELS: usize>(
+        &mut self,
+        map: Map,
+        prefix: &[DVec3],
+        y: usize,
+        height: usize,
+        out: &mut [u8],
+    ) {
         // Count horizontal distances in 1/w of a source texel and vertical
         // distances in 1/h. Every footprint then has area width * height,
         // including the fractional edges of odd and rectangular maps.
@@ -196,8 +209,9 @@ impl Level {
             if complete {
                 *sum += strip * (h - carry) as f64;
                 let rgba = map.encode(*sum / (width * height) as f64);
-                out[self.offset..self.offset + 4].copy_from_slice(&rgba);
-                self.offset += 4;
+                debug_assert!(CHANNELS == 4 || rgba[3] == 255);
+                out[self.offset..self.offset + CHANNELS].copy_from_slice(&rgba[..CHANNELS]);
+                self.offset += CHANNELS;
                 *sum = strip * carry as f64;
             } else {
                 *sum += strip * h as f64;

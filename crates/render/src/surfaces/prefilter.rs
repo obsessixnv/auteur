@@ -1,15 +1,16 @@
-//! Prepare a bounded set of mip tails for later views while the window
-//! opens. Only already-checked source pixels cross the thread boundary.
+//! Prepare mip tails for later views and replenish a bounded supply as
+//! they are consumed. Only checked source pixels cross the thread boundary.
 use super::{Map, Pixels};
 use bevy::{
     prelude::{Image, Resource},
     render::render_resource::Extent3d,
 };
 use std::{
-    collections::{BTreeMap, BTreeSet},
+    collections::{BTreeMap, BTreeSet, VecDeque},
     sync::{
         Arc, Mutex,
         atomic::{AtomicBool, Ordering},
+        mpsc,
     },
     thread::{self, JoinHandle},
 };
@@ -19,7 +20,16 @@ const MAX_MAPS: usize = 256;
 const MAX_TAIL_BYTES: usize = 32 * 1024 * 1024;
 
 #[derive(Default)]
-pub(crate) struct Plan(Vec<Source>);
+pub(crate) struct Plan {
+    jobs: Vec<Task>,
+    places: BTreeMap<Source, VecDeque<usize>>,
+    capacity: usize,
+}
+
+struct Task {
+    source: Source,
+    packed: bool,
+}
 
 #[derive(Clone, PartialEq, Eq, PartialOrd, Ord)]
 struct Source {
@@ -49,14 +59,25 @@ impl Source {
         }
     }
 
-    fn filter(&self) -> Vec<u8> {
+    // Every lower level is opaque by definition of Map::encode.
+    // Keep only RGB here. Neither the base level nor GPU images change.
+    fn bytes(&self, packed: bool) -> usize {
+        let rgba = Map::tail_size(self.size());
+        if packed { rgba / 4 * 3 } else { rgba }
+    }
+
+    fn filter(&self, packed: bool) -> Vec<u8> {
         let masked = self
             .mask
             .as_ref()
             .map(|mask| super::masked_pixels(&self.pixels.0, &mask.0));
         let source = masked.as_deref().unwrap_or(&self.pixels.0);
-        let mut tail = vec![0; Map::tail_size(self.size())];
-        self.kind.filter(self.size(), source, &mut tail);
+        let mut tail = vec![0; self.bytes(packed)];
+        if packed {
+            self.kind.filter::<3>(self.size(), source, &mut tail);
+        } else {
+            self.kind.filter::<4>(self.size(), source, &mut tail);
+        }
         tail
     }
 }
@@ -116,98 +137,200 @@ impl Plan {
 
     fn collect<'a, I: IntoIterator<Item = (&'a Surface, bool)>>(
         worlds: impl IntoIterator<Item = I>,
-        mut remaining: usize,
+        capacity: usize,
     ) -> Self {
-        let mut jobs = Vec::new();
-        let mut queued = BTreeSet::new();
+        let mut plan = Plan {
+            capacity,
+            ..Default::default()
+        };
         let mut previous = BTreeSet::new();
         for (i, world) in worlds.into_iter().enumerate() {
+            let start = plan.jobs.len();
             let mut here = BTreeSet::new();
+            let mut allocations = BTreeSet::new();
             for source in world.into_iter().flat_map(maps) {
-                if jobs.len() == MAX_MAPS {
-                    return Self(jobs);
+                // All source slices are immutable and live throughout this
+                // visit. Skip a repeated allocation only within this world.
+                // Independent allocations still compare by every byte.
+                if !allocations.insert((
+                    source.kind,
+                    source.width,
+                    source.height,
+                    Arc::as_ptr(&source.pixels.0),
+                    source.mask.as_ref().map(|pixels| Arc::as_ptr(&pixels.0)),
+                )) {
+                    continue;
                 }
                 // A material may disappear for a world and return later,
                 // even if its first use was on the opening frame.
                 if !here.insert(source.clone()) || i == 0 || previous.contains(&source) {
                     continue;
                 }
-                let bytes = Map::tail_size(source.size());
-                if bytes <= remaining && queued.insert(source.clone()) {
-                    jobs.push(source);
-                    remaining -= bytes;
+                if source.bytes(true) <= capacity {
+                    plan.jobs.push(Task {
+                        source,
+                        packed: false,
+                    });
+                    if plan.jobs.len() == MAX_MAPS {
+                        break;
+                    }
                 }
+            }
+            let batch = &mut plan.jobs[start..];
+            if batch
+                .iter()
+                .map(|task| task.source.bytes(false))
+                .sum::<usize>()
+                > capacity
+            {
+                // In a large change, prepare expensive sRGB and normal
+                // maps before finish maps. Keep ordinary upload order.
+                batch.sort_by_key(|task| task.source.kind);
+                for task in batch {
+                    task.packed = true;
+                }
+            }
+            if plan.jobs.len() == MAX_MAPS {
+                break;
             }
             previous = here;
         }
-        Self(jobs)
+        for (index, task) in plan.jobs.iter().enumerate() {
+            plan.places
+                .entry(task.source.clone())
+                .or_default()
+                .push_back(index);
+        }
+        plan
     }
 
-    pub(crate) fn start(self, stop: Arc<AtomicBool>) -> Option<Ready> {
-        if self.0.is_empty() {
+    pub(crate) fn start(self, opening: Arc<AtomicBool>) -> Option<Ready> {
+        if self.jobs.is_empty() {
             return None;
         }
-        let tails = Arc::new(Mutex::new(BTreeMap::new()));
-        let (done, results) = (stop.clone(), tails.clone());
+        let slots: Arc<[_]> = (0..self.jobs.len())
+            .map(|_| Mutex::new(Job::Waiting))
+            .collect();
+        // One nonblocking credit return per planned job, plus one
+        // wakeup for cancellation. Only the worker may wait for room.
+        let (release, credits) = mpsc::sync_channel(self.jobs.len() + 1);
+        let cancel = Arc::new(AtomicBool::new(opening.load(Ordering::Acquire)));
+        let (done, results) = (cancel.clone(), slots.clone());
         let worker = thread::Builder::new()
             .spawn(move || {
-                for source in self.0 {
-                    if done.load(Ordering::Acquire) {
-                        break;
+                let mut free = self.capacity;
+                'jobs: for (Task { source, packed }, slot) in
+                    self.jobs.into_iter().zip(results.iter())
+                {
+                    let bytes = source.bytes(packed);
+                    loop {
+                        if done.load(Ordering::Acquire) {
+                            return;
+                        }
+                        if !matches!(*slot.lock().unwrap(), Job::Waiting) {
+                            continue 'jobs;
+                        }
+                        if bytes <= free {
+                            break;
+                        }
+                        let Ok(returned) = credits.recv() else { return };
+                        free += returned;
                     }
-                    let tail = source.filter();
-                    results.lock().unwrap().insert(source, tail);
+                    // One producer. The reserved space covers the tail
+                    // while filtering as well as after publication.
+                    let tail = source.filter(packed);
+                    let mut state = slot.lock().unwrap();
+                    if matches!(*state, Job::Waiting) {
+                        free -= bytes;
+                        *state = Job::Ready { tail, packed };
+                    }
                 }
             })
             .ok()?;
         Some(Ready {
             worker: Some(worker),
-            stop,
-            tails,
+            opening,
+            cancel,
+            slots,
+            places: self.places,
+            release,
         })
     }
 }
 
-type Tails = Arc<Mutex<BTreeMap<Source, Vec<u8>>>>;
+enum Job {
+    Waiting,
+    Ready { tail: Vec<u8>, packed: bool },
+    Taken,
+}
 
 #[derive(Resource)]
 pub(crate) struct Ready {
     worker: Option<JoinHandle<()>>,
-    stop: Arc<AtomicBool>,
-    tails: Tails,
+    opening: Arc<AtomicBool>,
+    cancel: Arc<AtomicBool>,
+    slots: Arc<[Mutex<Job>]>,
+    places: BTreeMap<Source, VecDeque<usize>>,
+    release: mpsc::SyncSender<usize>,
 }
 
 impl Ready {
     /// Never wait for a preparation job. Missing and unfinished maps take
     /// the normal path, as does a later edit to any source byte.
     pub(super) fn apply(
-        &self,
+        &mut self,
         kind: Map,
         map: &Texture,
         mask: Option<&Texture>,
         image: &mut Image,
     ) {
-        if !self.stop.load(Ordering::Acquire) {
+        if !self.opening.load(Ordering::Acquire) {
             return;
         }
-        let Ok(mut tails) = self.tails.try_lock() else {
+        let source = Source::new(kind, map, mask);
+        let Some(indices) = self.places.get_mut(&source) else {
             return;
         };
-        let Some(tail) = tails.remove(&Source::new(kind, map, mask)) else {
+        let Ok(mut state) = self.slots[indices[0]].try_lock() else {
             return;
         };
-        drop(tails);
-        let desc = &mut image.texture_descriptor;
-        let data = image.data.as_mut().unwrap();
-        data.reserve_exact(tail.len());
-        data.extend_from_slice(&tail);
-        desc.mip_level_count = desc.size.max_mips(desc.dimension);
+        let job = std::mem::replace(&mut *state, Job::Taken);
+        drop(state);
+        indices.pop_front();
+        if indices.is_empty() {
+            self.places.remove(&source);
+        }
+        let mut bytes = 0;
+        if let Job::Ready { tail, packed } = job {
+            let desc = &mut image.texture_descriptor;
+            let data = image.data.as_mut().unwrap();
+            bytes = tail.len();
+            if packed {
+                // Expand directly into the final upload, with no second
+                // temporary chain. Preserve the existing base pixels.
+                data.reserve_exact(bytes / 3 * 4);
+                data.extend(
+                    tail.as_chunks::<3>()
+                        .0
+                        .iter()
+                        .flat_map(|&[r, g, b]| [r, g, b, 255]),
+                );
+            } else {
+                data.reserve_exact(bytes);
+                data.extend_from_slice(&tail);
+            }
+            desc.mip_level_count = desc.size.max_mips(desc.dimension);
+        }
+        // Release only after dropping the tail. A zero-byte return
+        // lets the worker skip an unfinished job already handled here.
+        let _ = self.release.try_send(bytes);
     }
 }
 
 impl Drop for Ready {
     fn drop(&mut self) {
-        self.stop.store(true, Ordering::Release);
+        self.cancel.store(true, Ordering::Release);
+        let _ = self.release.try_send(0);
         if let Some(worker) = self.worker.take() {
             let _ = worker.join();
         }
@@ -241,6 +364,154 @@ mod tests {
         }
     }
 
+    fn resident(ready: &Ready) -> (usize, usize) {
+        let mut count = 0;
+        let mut bytes = 0;
+        for slot in ready.slots.iter() {
+            if let Job::Ready { tail, .. } = &*slot.lock().unwrap() {
+                count += 1;
+                bytes += tail.len();
+            }
+        }
+        (count, bytes)
+    }
+
+    fn wait_for(ready: &Ready, count: usize) {
+        use std::time::{Duration, Instant};
+        let deadline = Instant::now() + Duration::from_secs(5);
+        while resident(ready).0 < count {
+            assert!(Instant::now() < deadline, "texture worker stalled");
+            thread::sleep(Duration::from_millis(1));
+        }
+    }
+
+    #[test]
+    fn one_slot_replenishes_after_consumption_and_skips_a_missed_job() {
+        let only_colour = |seed| {
+            let mut item = surface(seed);
+            item.normal.base_level_only = true;
+            item.roughness.base_level_only = true;
+            item
+        };
+        let a = only_colour(1);
+        let b = only_colour(2);
+        let c = only_colour(3);
+        let source = |item: &Surface| Source::new(Map::Colour, &item.colour, None);
+        let one = source(&a).bytes(true);
+        let plan = Plan::collect(
+            [
+                vec![],
+                vec![(&a, false), (&a, false)],
+                vec![(&b, false)],
+                vec![(&c, false)],
+                vec![(&a, false)],
+            ],
+            one,
+        );
+        assert_eq!(plan.jobs.len(), 4);
+        let opening = Arc::new(AtomicBool::new(false));
+        let mut ready = plan.start(opening.clone()).unwrap();
+        let take = |ready: &mut Ready, item: &Surface| {
+            let mut image = Image::default();
+            image.texture_descriptor.size = source(item).size();
+            image.data = Some(Vec::new());
+            ready.apply(Map::Colour, &item.colour, None, &mut image);
+            image.data.unwrap()
+        };
+        wait_for(&ready, 1);
+        assert!(take(&mut ready, &a).is_empty());
+        opening.store(true, Ordering::Release);
+        // Neither the unfinished map nor a busy slot may block the caller.
+        assert!(take(&mut ready, &c).is_empty());
+        let slots = ready.slots.clone();
+        let held = slots[0].lock().unwrap();
+        assert!(take(&mut ready, &a).is_empty());
+        drop(held);
+        for item in [&a, &b, &a] {
+            wait_for(&ready, 1);
+            assert_eq!(resident(&ready), (1, one));
+            let actual = take(&mut ready, item);
+            let source = source(item);
+            let mut expected = vec![0; Map::tail_size(source.size())];
+            source
+                .kind
+                .filter::<4>(source.size(), &source.pixels.0, &mut expected);
+            assert_eq!(actual, expected);
+        }
+        ready.worker.take().unwrap().join().unwrap();
+        assert!(ready.places.is_empty());
+        assert_eq!(resident(&ready), (0, 0));
+        assert!(take(&mut ready, &a).is_empty());
+    }
+
+    #[test]
+    fn only_oversized_batches_pack_and_preserve_every_base_alpha() {
+        let mut item = surface(23);
+        for map in [&mut item.colour, &mut item.normal, &mut item.roughness] {
+            for (index, pixel) in Arc::make_mut(&mut map.rgba).chunks_exact_mut(4).enumerate() {
+                pixel[3] = index as u8;
+            }
+        }
+        let source = Source::new(Map::Colour, &item.colour, None);
+        let capacity = 3 * source.bytes(true);
+        assert!(capacity < 3 * source.bytes(false));
+        for (limit, packed) in [(capacity, true), (MAX_TAIL_BYTES, false)] {
+            let plan = Plan::collect([vec![], vec![(&item, false)]], limit);
+            assert_eq!(plan.jobs.len(), 3);
+            assert!(plan.jobs.iter().all(|task| task.packed == packed));
+            let opening = Arc::new(AtomicBool::new(false));
+            let mut ready = plan.start(opening.clone()).unwrap();
+            ready.worker.take().unwrap().join().unwrap();
+            assert_eq!(resident(&ready), (3, 3 * source.bytes(packed)));
+            opening.store(true, Ordering::Release);
+            for (kind, map) in [
+                (Map::Colour, &item.colour),
+                (Map::Normal, &item.normal),
+                (Map::Finish, &item.roughness),
+            ] {
+                let mut image = Image::default();
+                image.texture_descriptor.size = source.size();
+                image.data = Some(map.rgba.to_vec());
+                let mut direct = image.clone();
+                kind.add_mips(&mut direct);
+                ready.apply(kind, map, None, &mut image);
+                assert_eq!(
+                    image.texture_descriptor.mip_level_count,
+                    direct.texture_descriptor.mip_level_count
+                );
+                let actual = image.data.unwrap();
+                assert_eq!(&actual[..map.rgba.len()], &*map.rgba);
+                assert_eq!(actual, direct.data.unwrap());
+            }
+            assert_eq!(resident(&ready), (0, 0));
+        }
+    }
+
+    #[test]
+    fn one_allocation_can_need_several_filters_and_masks() {
+        let base = surface(991);
+        let mut edited = base.clone();
+        Arc::make_mut(&mut edited.roughness.rgba)[72] ^= 1;
+        std::mem::swap(&mut edited.normal.width, &mut edited.normal.height);
+        let separate = surface(991);
+        let plan = Plan::collect(
+            [
+                vec![],
+                vec![
+                    (&base, true),
+                    (&base, true),
+                    (&edited, true),
+                    (&separate, true),
+                ],
+            ],
+            MAX_TAIL_BYTES,
+        );
+        // Four base maps, the exchanged dimensions, edited finish and
+        // new masked colour. The independent copy matches by contents.
+        assert_eq!(plan.jobs.len(), 7);
+        assert_eq!(plan.places.len(), 7);
+    }
+
     #[test]
     fn only_future_mipped_sources_fit_within_both_limits() {
         let current = surface(21);
@@ -265,23 +536,31 @@ mod tests {
             )
         };
         let all = plan(MAX_TAIL_BYTES);
-        assert_eq!(all.0.len(), 4);
-        assert!(all.0[0].kind == Map::Finish);
-        let one = Map::tail_size(all.0[0].size());
-        assert_eq!(plan(one - 1).0.len(), 0);
-        assert_eq!(plan(one).0.len(), 1);
-        assert_eq!(plan(one * 3 - 1).0.len(), 2);
+        assert_eq!(all.jobs.len(), 4);
+        assert!(all.jobs[0].source.kind == Map::Finish);
+        let one = all.jobs[0].source.bytes(true);
+        assert!(plan(one - 1).jobs.is_empty());
+        for (capacity, count) in [(one, 1), (one * 3 - 1, 2)] {
+            let ready = plan(capacity)
+                .start(Arc::new(AtomicBool::new(false)))
+                .unwrap();
+            wait_for(&ready, count);
+            assert_eq!(resident(&ready), (count, count * one));
+            assert!(!ready.worker.as_ref().unwrap().is_finished());
+            // Cancellation wakes and joins a worker waiting for space.
+            drop(ready);
+        }
         let many = (0..100).map(surface).collect::<Vec<_>>();
         let by_count = Plan::collect(
             [vec![], many.iter().map(|s| (s, false)).collect()],
             MAX_TAIL_BYTES,
         );
-        assert_eq!(by_count.0.len(), MAX_MAPS);
+        assert_eq!(by_count.jobs.len(), MAX_MAPS);
         assert!(
             by_count
-                .0
+                .jobs
                 .iter()
-                .map(|s| Map::tail_size(s.size()))
+                .map(|task| task.source.bytes(task.packed))
                 .sum::<usize>()
                 <= MAX_TAIL_BYTES
         );
@@ -294,7 +573,7 @@ mod tests {
             [vec![(&surface, true)], vec![], vec![(&surface, true)]],
             MAX_TAIL_BYTES,
         );
-        assert_eq!(plan.0.len(), 4);
+        assert_eq!(plan.jobs.len(), 4);
         let flag = Arc::new(AtomicBool::new(false));
         let mut ready = plan.start(flag.clone()).unwrap();
         ready.worker.take().unwrap().join().unwrap();
@@ -334,10 +613,7 @@ mod tests {
                 &mut batch.uploads,
             );
             batch.finish(&mut world);
-            assert_eq!(
-                world.resource::<Ready>().tails.lock().unwrap().len(),
-                remaining
-            );
+            assert_eq!(resident(world.resource::<Ready>()).0, remaining);
             let images = world.resource::<Assets<Image>>();
             assert_eq!(
                 images.get(&result).unwrap().data,
@@ -371,8 +647,10 @@ mod tests {
                 batch.previous = None;
                 let maps = Maps::load(&mut world, &input, None, None, &mut batch.uploads);
                 batch.finish(&mut world);
-                let tails = world.resource::<Ready>().tails.lock().unwrap();
-                assert_eq!(tails.len(), if cancelled { 0 } else { remaining });
+                assert_eq!(
+                    resident(world.resource::<Ready>()).0,
+                    if cancelled { 0 } else { remaining }
+                );
                 let images = world.resource::<Assets<Image>>();
                 for (id, reference) in [
                     (maps.colour, serial.colour),

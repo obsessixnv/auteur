@@ -192,3 +192,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0185](0185-journey-reel.md) | Film selected ranges of a full campaign while checking the entire recording. |
 | [0186](0186-additive-pipelines.md) | Prepare hidden additive materials while the game window opens. |
 | [0187](0187-solid-emission.md) | Let a lit solid go dark while the surface stays visible. |
+| [0188](0188-standby-mips.md) | Refill prepared texture levels during play within a 32 MiB allowance. |

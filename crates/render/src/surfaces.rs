@@ -177,7 +177,7 @@ impl Maps {
                 && mipmap::large(map)
                 && let Some(pending) = &mut uploads.pending
             {
-                if let Some(ready) = world.get_resource::<prefilter::Ready>() {
+                if let Some(mut ready) = world.get_resource_mut::<prefilter::Ready>() {
                     // In a static batch only masked emission overrides its
                     // colour. Dyed skins never use this upload queue.
                     let mask = (!cache).then_some(&surface.roughness);

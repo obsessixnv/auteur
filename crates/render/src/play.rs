@@ -272,7 +272,7 @@ pub fn local_window(
     crate::RenderMode::default().local_window(size, title, game, speaker)
 }
 
-/// A window with optional CPU work to perform while its shaders load.
+/// A window with optional background filtering for upcoming materials.
 pub struct PreparedPlay {
     mode: crate::RenderMode,
     materials: prefilter::Plan,
