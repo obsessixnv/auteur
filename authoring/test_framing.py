@@ -61,7 +61,7 @@ class Framing(unittest.TestCase):
         self.assertTrue(current["passed"])
         self.assertEqual(current["blocked"], 0)
         args = dict(case="smoke", start=1, end=4, max_blocked=4, baseline="before", when_zero="film",
-                    max_pitch_deg=0, max_turn_deg=0)
+                    max_pitch_deg=0, max_turn_deg=0, max_blur_px=0, lens_height=900)
         call = dict(id=1, jsonrpc="2.0", method="tools/call", params=dict(name="framing", arguments=args))
         raw = subprocess.run([ROOT/"auteur", "mcp", self.game], text=True, timeout=45,
                              input=json.dumps(call)+"\n", check=True, capture_output=True)
@@ -72,6 +72,36 @@ class Framing(unittest.TestCase):
         self.assertEqual((report["matched"], report["blocked"], report["passed"]), (4, 4, True))
         self.assertEqual(report["largest_turn"]["degrees"], 0)
         self.assertEqual(report["steepest_pitch"]["degrees"], 0)
+        self.assertEqual((report["optics"]["samples"],report["optics"]["open"]), (4,0))
+
+    def test_blur_even_when_the_aim_and_every_ray_are_correct(self):
+        self.world.write_text("world.focus rack iris\nvalue.rack 4\nvalue.iris 48\n"+WORLD)
+        (self.game/"rules"/"main.ts").write_text("""
+        rule("portrait",w=>{
+            const t=w.tick+1
+            w.set("rack",t===3?1.2:4)
+            w.set("film",t===3?1:0)
+            w.set("iris",t>4?0:48)
+        })
+        """)
+        q = dict(case="smoke",reach_mm=500,max_blur_px=1,target="body:1@0,1,0")
+        report = operate(self.game, "framing", **q)
+        self.assertFalse(report["passed"])
+        self.assertEqual((report["blocked"], report["outside"]), (0,0))
+        optical = report["optics"]
+        self.assertEqual((optical["samples"], optical["over"], optical["open"]), (7,1,5))
+        self.assertEqual(optical["height_px"],1080)
+        self.assertEqual(report["first"]["blur"],optical["worst"])
+        self.assertEqual(optical["worst"]["tick"],3)
+        self.assertEqual(optical["worst"]["depth_m"],4)
+        self.assertGreater(optical["worst"]["blur_px"],8)
+        clear = operate(self.game, "framing", **q, lens_height=720, when_zero="film")
+        self.assertTrue(clear["passed"])
+        self.assertEqual((clear["optics"]["samples"],clear["optics"]["open"]), (6,4))
+        self.assertEqual(clear["optics"]["worst"]["blur_px"],0)
+        for key, bound in (("lens_height",0),("lens_height",16385),("max_blur_px",23),("max_blur_px",-1)):
+            with self.assertRaisesRegex(ValueError,"pixels"):
+                operate(self.game, "framing", case="smoke", **{key:bound})
 
     def test_pitch_and_turn_find_a_bad_angle_even_when_the_eye_stays_still(self):
         (self.game/"rules"/"main.ts").write_text("""

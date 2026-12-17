@@ -45,6 +45,28 @@ world.complete\n",
 }
 
 #[test]
+fn lens_follows_a_plane_instead_of_the_distance_to_an_off_axis_point() {
+    let (mut w, b, v) = scene();
+    w.lighting.focus = Some(["rack".into(), "iris".into()]);
+    let f = Framing::new(&w, |_| true);
+    let mut values = BTreeMap::from([("rack".into(), 5.), ("iris".into(), 48.)]);
+    let off_axis = f.sample(&v, &b, &values, [1.55, 0., 0.], 10., 0.05);
+    assert_eq!(
+        f.optics(&v, &values, &off_axis, 900),
+        Some([5., 5., 48., 0.])
+    );
+    let near = f.sample(&v, &b, &values, [0., 0., 3.75], 10., 0.05);
+    let a = f.optics(&v, &values, &near, 900).unwrap();
+    let big = f.optics(&v, &values, &near, 1800).unwrap();
+    assert_eq!(a, [1.25, 5., 48., 11.25]);
+    assert_eq!(big[3], 22.);
+    values.insert("iris".into(), 0.);
+    assert_eq!(f.optics(&v, &values, &near, 900), Some([1.25, 5., 0., 0.]));
+    let behind = f.sample(&v, &b, &values, [0., 0., 7.], 10., 0.05);
+    assert_eq!(f.optics(&v, &values, &behind, 900), None);
+}
+
+#[test]
 fn the_nearest_mesh_wins_even_with_a_disabled_or_tiny_collider() {
     let (mut w, mut b, v) = scene();
     let f = Framing::new(&w, |_| true);

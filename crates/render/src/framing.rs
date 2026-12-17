@@ -27,6 +27,8 @@ pub struct Coverage {
     pub sampled: u16,
     pub hits: [Option<Crossing>; 15],
     pub screen: Option<[f32; 2]>,
+    /// Camera-axis distance to the chosen point, before margin or ray limits.
+    pub depth: Option<f32>,
 }
 
 struct Part {
@@ -41,6 +43,7 @@ struct Part {
 pub struct Framing {
     parts: Vec<Part>,
     models: Vec<Mesh>,
+    lens: Option<[String; 2]>,
 }
 
 impl Framing {
@@ -75,7 +78,36 @@ impl Framing {
             }
         }
         parts.sort_unstable_by_key(|p| p.id);
-        Self { parts, models }
+        Self {
+            parts,
+            models,
+            lens: world.lighting.focus.clone(),
+        }
+    }
+
+    /// Authored focus distance, pupil diameter and nominal blur radius in
+    /// pixels at the chosen point. A zero distance denotes an unbound lens.
+    /// Does not measure motion, softness in a source image or occlusion.
+    pub fn optics(
+        &self,
+        view: &View,
+        values: &BTreeMap<String, f64>,
+        coverage: &Coverage,
+        height: u32,
+    ) -> Option<[f32; 4]> {
+        let depth = coverage.depth.filter(|_| coverage.sampled != 0)?;
+        let Some((metres, pupil)) = crate::style::focus::controls(self.lens.as_ref(), values)
+        else {
+            return Some([depth, 0., 0., 0.]);
+        };
+        let scale = (view.fov.to_radians() * 0.5).tan().recip();
+        let (far, limit) = crate::style::focus::radii(scale, height, metres, pupil);
+        Some([
+            depth,
+            metres,
+            pupil,
+            (far * (1. - metres / depth)).abs().min(limit),
+        ])
     }
 
     pub fn parts(&self) -> usize {
@@ -98,6 +130,7 @@ impl Framing {
             sampled: 0,
             hits: [None; 15],
             screen: None,
+            depth: None,
         };
         let eye = Vec3::from_array(view.position);
         let camera =
@@ -112,6 +145,9 @@ impl Framing {
             return out;
         }
         let x = local.x / (depth * half);
+        // A look-at rotation can introduce a tiny nonzero blur on an
+        // exactly aligned subject. Measure depth along the original axis.
+        out.depth = Some(offset.dot((Vec3::from_array(view.target) - eye).normalize()));
         let y = local.y / (depth * half);
         out.screen = Some([0.5 + 0.5 * x * 9. / 16., 0.5 - 0.5 * y]);
         if stop < NEAR || x.abs() > 16. / 9. || y.abs() > 1. {

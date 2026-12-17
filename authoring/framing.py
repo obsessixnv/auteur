@@ -14,6 +14,27 @@ from .trace import fingerprint, recorded
 
 
 HEADER = "tick hash level local view x y z tx ty tz fov parts state u v rays".split()
+OPTICS = "depth_m focus_m pupil_mm blur_px".split()
+
+
+def check_focus(record, moment, optics, first):
+    cells = [record[k] for k in OPTICS]
+    if record["state"] != "sample":
+        require(cells == ["-"]*4, "Unexpected focus measurement without a target")
+        return
+    require(all(v not in (None, "-") for v in cells), "Missing optical sample")
+    depth, distance, pupil, blur = map(float, cells)
+    require(isfinite(depth) and depth > 0 and 0 <= distance <= 10000 and 0 <= pupil <= 64
+            and 0 <= blur <= 22 and (pupil > 0 or blur == 0) and (distance > 0 or pupil == 0),
+            "Invalid optical sample")
+    optics["samples"] += 1
+    optics["open"] += int(pupil > 0)
+    sample = dict(**moment, depth_m=depth, focus_m=distance, pupil_mm=pupil, blur_px=blur)
+    if optics["worst"] is None or blur > optics["worst"]["blur_px"]:
+        optics["worst"] = sample
+    if optics["max_blur_px"] is not None and blur > optics["max_blur_px"]:
+        first.setdefault("blur",sample)
+        optics["over"] += 1
 
 
 def location(game, level, owner):
@@ -54,7 +75,7 @@ def lens(row):
 
 
 def audit(game, path, reference, *, max_blocked, max_outside, max_step_mm,
-          max_pitch_deg=None, max_turn_deg=None):
+          max_pitch_deg=None, max_turn_deg=None, lens_height=None, max_blur_px=None):
     """Match the entire reference interval, including deliberately skipped views."""
     groups = {}
     counts, centres = Counter(), Counter()
@@ -62,9 +83,10 @@ def audit(game, path, reference, *, max_blocked, max_outside, max_step_mm,
     first = {}
     previous = largest = steepest = sharpest = None
     steep = abrupt = 0
+    optics = dict(height_px=lens_height,max_blur_px=max_blur_px,samples=0,open=0,over=0,worst=None)
     with path.open(newline="") as stream:
         table = csv.DictReader(stream, delimiter="\t")
-        require(table.fieldnames == HEADER, "Unexpected framing columns")
+        require(table.fieldnames == HEADER + (OPTICS if lens_height else []), "Unexpected framing columns")
         for record, (tick, expected, level, local, skip, view) in zip(table, reference, strict=True):
             require(None not in record and record["rays"] is not None, "Missing framing data")
             stage = record["level"]
@@ -79,6 +101,8 @@ def audit(game, path, reference, *, max_blocked, max_outside, max_step_mm,
                         f"Framing camera diverged at tick {tick}")
             moment = dict(tick=tick, level=stage, local=int(record["local"]), hash=expected)
             state = record["state"]
+            if lens_height:
+                check_focus(record,moment,optics,first)
             require(skip is None or (state == "skip") == skip, f"Wrong filter at tick {tick}")
             seen += 1
             if state == "skip":
@@ -140,24 +164,30 @@ def audit(game, path, reference, *, max_blocked, max_outside, max_step_mm,
                               authored=location(game, stage, owner)))
     coverage = any(g["parts"] for g in groups.values()) and sampled > 0
     passed = (coverage and blocked <= max_blocked and outside <= max_outside and not steep and not abrupt and
+              optics["over"] == 0 and
               (max_step_mm is None or largest["millimetres"] <= max_step_mm))
     return dict(passed=passed, coverage=coverage, matched=seen, frames=seen-skipped, skipped=skipped,
                 rays=sampled, hits=intersections, blocked=blocked, majority=major, outside=outside,
                 largest_step=largest, steepest_pitch=steepest, largest_turn=sharpest,
                 over_pitch=steep, over_turn=abrupt, first=first, obstacles=obstacles, levels=groups,
                 limits=dict(blocked=max_blocked, outside=max_outside, step_mm=max_step_mm,
-                            pitch_deg=max_pitch_deg, turn_deg=max_turn_deg))
+                            pitch_deg=max_pitch_deg, turn_deg=max_turn_deg),
+                **({"optics":optics} if lens_height else {}))
 
 
 def measure(game, controls, stage, ticks, reference, *, target="look", only=None, when_zero=None,
             reach_mm=5000, margin_mm=240, start=0, end=None, max_blocked=0, max_outside=0,
-            max_step_mm=None, max_pitch_deg=None, max_turn_deg=None):
+            max_step_mm=None, max_pitch_deg=None, max_turn_deg=None, lens_height=None, max_blur_px=None):
     end = ticks if end is None else end
     require(0 <= start <= end <= ticks, "Framing interval exceeds the recording")
     require(max_blocked >= 0 and max_outside >= 0 and (max_step_mm is None or max_step_mm >= 0),
             "Use nonnegative framing limits")
     require(max_pitch_deg is None or 0 <= max_pitch_deg <= 90, "Use a pitch limit of 0–90 degrees")
     require(max_turn_deg is None or 0 <= max_turn_deg <= 180, "Use a turn limit of 0–180 degrees")
+    require(max_blur_px is None or 0 <= max_blur_px <= 22, "Use a blur radius of 0–22 pixels")
+    if lens_height is None and max_blur_px is not None:
+        lens_height = 1080
+    require(lens_height is None or 1 <= lens_height <= 16384, "Use a lens height of 1–16384 pixels")
     require(100 <= reach_mm <= 10_000_000 and 0 <= margin_mm <= 10_000_000,
             "Use a reach of 100–10000000 mm and a margin of 0–10000000 mm")
     with tempfile.TemporaryDirectory() as work:
@@ -170,9 +200,12 @@ def measure(game, controls, stage, ticks, reference, *, target="look", only=None
             args += ["--only", only]
         if when_zero is not None:
             args += ["--when-zero", when_zero]
+        if lens_height is not None:
+            args += ["--lens-height", str(lens_height)]
         game.run("framing", args, stage, capture_output=True, text=True, timeout=300+end/60)
         result = audit(game, path, reference, max_blocked=max_blocked, max_outside=max_outside,
-                       max_step_mm=max_step_mm, max_pitch_deg=max_pitch_deg, max_turn_deg=max_turn_deg)
+                       max_step_mm=max_step_mm, max_pitch_deg=max_pitch_deg, max_turn_deg=max_turn_deg,
+                       lens_height=lens_height,max_blur_px=max_blur_px)
     return dict(**result, start=start, end=end, target=target, only=only, when_zero=when_zero,
                 reach_mm=reach_mm, margin_mm=margin_mm)
 

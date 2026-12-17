@@ -1721,6 +1721,8 @@ The [campaign reel](decisions/0185-journey-reel.md) writes `film.mp4`, `timeline
 
 ### Checking camera framing
 
+To check a close-up, point `--target` at the eye or prop you want sharp. [Focus measurements](decisions/0196-focal-plane.md) use the signed depth along the lens axis. Set `--lens-height 900` for a 1600 × 900 film. Add `--max-blur-px 1` to fail a shot if the nominal blur radius at the target ever exceeds one pixel. Without a height, this limit uses 1080 pixels tall. The report lists the worst frame, the first failure and how many samples had an open iris.
+
 Use `framing` when a prop hides the player or a tight turn pushes them off screen. A lamp post can have visible detail outside its collision shape. This check traces the selected drawing meshes at each tick of a recording.
 
 A clear sightline can still be uncomfortable to play through. Set `--max-pitch-deg` to limit how far the lens points above or below horizontal and `--max-turn-deg` to limit the change of direction between adjacent pictures. For instance, a shoulder camera can use 35 degrees for pitch and 9 degrees per tick for turns. A free camera that lets the player look straight up needs a different budget. Look at `steepest_pitch` and `largest_turn` before choosing the limits. Downward pitch is negative. The report includes the first breach and number of pictures over each specified limit. A skipped picture, camera change or level transition breaks the sequence used for steps and turns.

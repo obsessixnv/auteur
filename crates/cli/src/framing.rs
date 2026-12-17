@@ -19,6 +19,7 @@ struct Probe<'a> {
     owners: RangeInclusive<u64>,
     reach: f32,
     margin: f32,
+    lens_height: Option<u32>,
     when: Option<&'a str>,
 }
 
@@ -35,6 +36,7 @@ impl<'a> Probe<'a> {
             "target",
             "reach",
             "margin",
+            "lens-height",
             "only",
             "when-zero",
             "stride",
@@ -71,6 +73,10 @@ impl<'a> Probe<'a> {
             return Err("expected --reach 0.1..10000 and --margin 0..10000 metres".into());
         }
         let when = args.opt("when-zero");
+        let lens_height = args.opt("lens-height").map(str::parse::<u32>).transpose()?;
+        if lens_height.is_some_and(|h| !(1..=16384).contains(&h)) {
+            return Err("--lens-height requires a height of 1..16384 pixels".into());
+        }
         Ok(Self {
             first,
             last,
@@ -79,6 +85,7 @@ impl<'a> Probe<'a> {
             owners,
             reach,
             margin,
+            lens_height,
             when,
         })
     }
@@ -124,7 +131,15 @@ impl<'a> Probe<'a> {
                 .ok_or_else(|| format!("missing value {key} at tick {tick}"))?
                 != 0.
         {
-            writeln!(out, "\tskip\t-\t-\t-")?;
+            writeln!(
+                out,
+                "\tskip\t-\t-\t-{}",
+                if self.lens_height.is_some() {
+                    "\t-\t-\t-\t-"
+                } else {
+                    ""
+                }
+            )?;
             return Ok(false);
         }
         let poses = kernel.bodies();
@@ -166,6 +181,15 @@ impl<'a> Probe<'a> {
                 write!(out, ".")?;
             }
         }
+        if let Some(height) = self.lens_height {
+            if let Some([depth, focus, pupil, blur]) =
+                index.optics(&view, &kernel.structure().values, &coverage, height)
+            {
+                write!(out, "\t{depth}\t{focus}\t{pupil}\t{blur}")?;
+            } else {
+                write!(out, "\t-\t-\t-\t-")?;
+            }
+        }
         writeln!(out)?;
         Ok(true)
     }
@@ -184,7 +208,12 @@ pub(super) fn run(args: &Args) -> Result<()> {
     let mut out = BufWriter::new(File::create_new(args.req("out")?)?);
     writeln!(
         out,
-        "tick\thash\tlevel\tlocal\tview\tx\ty\tz\ttx\tty\ttz\tfov\tparts\tstate\tu\tv\trays"
+        "tick\thash\tlevel\tlocal\tview\tx\ty\tz\ttx\tty\ttz\tfov\tparts\tstate\tu\tv\trays{}",
+        if probe.lens_height.is_some() {
+            "\tdepth_m\tfocus_m\tpupil_mm\tblur_px"
+        } else {
+            ""
+        }
     )?;
     let mut seen = false;
     if args.opt("levels").is_some() {

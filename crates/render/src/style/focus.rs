@@ -39,17 +39,26 @@ pub(super) fn install(app: &mut App) {
     );
 }
 
+pub(crate) fn controls(
+    bindings: Option<&[String; 2]>,
+    values: &BTreeMap<String, f64>,
+) -> Option<(f32, f32)> {
+    let [target, stop] = bindings?;
+    let metres = values.get(target)?.clamp(0.05, 10000.) as f32;
+    let pupil = values.get(stop)?.clamp(0., 64.) as f32;
+    Some((metres, pupil))
+}
+
 pub(crate) fn place(
     world: &mut World,
     camera: Entity,
     bindings: Option<&[String; 2]>,
     values: &BTreeMap<String, f64>,
 ) {
-    let next = Focus(bindings.and_then(|[target, stop]| {
-        let metres = values.get(target)?.clamp(0.05, 10000.) as f32;
-        let pupil = values.get(stop)?.clamp(0., 64.) as f32;
-        (pupil > 0.).then_some((camera, metres, pupil))
-    }));
+    let next = Focus(
+        controls(bindings, values)
+            .and_then(|(metres, pupil)| (pupil > 0.).then_some((camera, metres, pupil))),
+    );
     if next.0.is_some() {
         super::sample_depth(world, camera);
     }
@@ -93,12 +102,18 @@ fn taps() -> [Vec4; 45] {
     samples
 }
 
-fn lens(projection: Mat4, height: u32, metres: f32, pupil: f32) -> Vec4 {
-    // The camera has a 24 mm virtual negative. Compute the circle radius
-    // at infinity in pixels. Reverse depth supplies the 1/z term per pixel.
-    let f = 12. * projection.y_axis.y.abs();
+// The camera has a 24 mm virtual negative. Keep the radius at infinity
+// and the maximum tap radius identical in the shader and framing probe.
+pub(crate) fn radii(y_scale: f32, height: u32, metres: f32, pupil: f32) -> (f32, f32) {
+    let f = 12. * y_scale.abs();
     let far = height as f32 * pupil * f / (48. * (metres * 1000. - f).max(1.));
     let limit = (height as f32 / 80.).clamp(4., 22.);
+    (far, limit)
+}
+
+fn lens(projection: Mat4, height: u32, metres: f32, pupil: f32) -> Vec4 {
+    // Reverse depth supplies the 1/z term per pixel.
+    let (far, limit) = radii(projection.y_axis.y, height, metres, pupil);
     Vec4::new(metres / projection.w_axis.z, far, limit, 0.)
 }
 
