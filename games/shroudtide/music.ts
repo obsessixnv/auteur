@@ -36,7 +36,7 @@ function musicFoot(g:Deck){
   const {d,map,world:w}=g
   const step=w.value("step_parity")
   const floor=map.floors.find(a=>a.x0<=d.x&&a.x1>=d.x&&a.z0<=d.z&&a.z1>=d.z)
-  const type=d.waterline>=d.y-.046?"wade":floor?.style==="deck"?"plank":"slab"
+  const type=floor?.style==="arena"&&d.waterline>=d.y-.046?"wade":floor?.style==="deck"?"plank":"slab"
   const p=offset(d,d.yaw,step?.184:-.184,.028,.151)
   w.soundAt(type+step,p,Math.hypot(d.vx,d.vz)>5?.452:.324)
   w.set("step_parity",1-step)

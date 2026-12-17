@@ -86,7 +86,7 @@ function driftBurst(g:Deck){
       emit("spray",p,pt(.11,.447,.11))
     }else if(c==="land"||c==="evade"){
       emit("spray",up(p,.06),scale3(back,c==="land"?.43:.27))
-    }else if(c==="boot"&&d.chapter===3&&d.waterline>=d.y-.046){
+    }else if(c==="boot"&&d.chapter===3&&d.z<=-36&&d.waterline>=d.y-.046){
       const step=Math.floor(d.distance/.89)
       const toe=offset(p,d.yaw,step%2?.17:-.17,.053,.16)
       emit("spray",toe,pt(.029,.24,.046))
