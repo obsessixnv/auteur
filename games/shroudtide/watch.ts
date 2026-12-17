@@ -65,21 +65,33 @@ function swing(g:Deck,i:number,role:number){
     thrust(g,f,f.yaw,k===1?2.36:3.72,radius(role))
   }
   if(until===13)note(g,"tell",up(f,targetHeight(g,i)),f.yaw,1,i)
+  if(k===3&&f.age>=41&&f.age<=63&&!f.hit){
+    const a=wrapAngle(bearing(f,d)-f.yaw-widSweepYaw(f.age))
+    const gap=planGap(f,d)
+    // The head and shaft move through the arc over 23 poses. Resolve
+    // contact once, even when a dodge carries the diver along with it.
+    if(gap<=card.reach&&Math.abs(a)<.14+Math.atan2(.336,gap)&&
+       pathOpen(g,f,d)&&Math.abs(f.y-d.y)<1.76){
+      wound(g,i,card.harm)
+      f.hit=1
+    }
+  }
   if(!until){
     const gap=planGap(f,d)
     const slam=k===4
-    const front=k===2||k===5?target:offset(f,f.yaw,0,0,slam?4:card.reach*.75)
+    const front=k===2||k===5?target:offset(f,f.yaw,0,0,slam?4.5:card.reach*.75)
     const near=planGap(front,d)
     const y=ground(g.map,front.x,front.z)
     front.y=y< -100?f.y:y
     const at=k===5?up(front,.18):up(front,k===2?.94:slam?.13:1.04)
     const valid=pathOpen(g,f,d)&&Math.abs(f.y-d.y)<(k===2?4:2.08)
     let hit=gap<=card.reach&&inFront(f,d,card.angle)
-    if(slam)hit=hit||near<2.32
+    if(slam)hit=near<2.32
+    if(k===3)hit=false
     if(k===2)hit=near<.875
     if(k===5)hit=near<3.32
     if(hit&&valid)wound(g,i,card.harm)
-    f.hit=1
+    if(k!==3)f.hit=1
     note(g,k===5?"plume":k===2?"shot":slam?"crash":"whip",at,f.yaw,1,i)
     if(role===3)d.shudder=Math.max(d.shudder,k===4?14:7)
   }

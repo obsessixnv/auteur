@@ -29,7 +29,7 @@ def code(data, modules):
           f"const names={encoded(fields)}",
           f"const tags={encoded(tags)}",
           f"const health={encoded(VITALITY)}"]
-    files=["logbook","channel","fencing","watch","voyage","lens"]
+    files=["logbook","channel","fencing","widow_arc","watch","voyage","lens"]
     files.extend(modules)
     render=[]
     for name in modules:
