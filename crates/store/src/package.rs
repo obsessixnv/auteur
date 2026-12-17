@@ -8,7 +8,7 @@ use std::{
     fs,
     io::ErrorKind,
     path::{Component, Path, PathBuf},
-    sync::{Arc, Mutex},
+    sync::{Arc, Mutex, Weak},
     thread,
 };
 
@@ -35,6 +35,7 @@ struct Inventory {
 /// `campaign` owns the pass. No editor reload can retrieve a previous mesh.
 pub struct Campaign {
     models: BTreeMap<(PathBuf, String, bool), Imported>,
+    panel: Weak<crate::panel::Atlas>,
 }
 
 struct Imported {
@@ -47,6 +48,7 @@ pub fn campaign<T>(read: impl FnOnce(&mut Campaign) -> T) -> T {
     crate::model::sharing_textures(|| {
         read(&mut Campaign {
             models: BTreeMap::new(),
+            panel: Weak::new(),
         })
     })
 }
@@ -59,7 +61,20 @@ pub(crate) struct Prepared(BTreeMap<(String, bool), Result<Imported>>);
 impl Campaign {
     /// Each world still has its own complete inventory, including shared files.
     pub fn load_with_files(&mut self, path: &Path) -> Result<(crate::World, Vec<PathBuf>)> {
-        load(path, Some(self))
+        let (mut world, files) = load(path, Some(self))?;
+        if let Some(panel) = &mut world.lighting.atlas {
+            // Mesh imports can evict a panel from the bounded PNG table.
+            // Still load and check every file. An earlier world may own
+            // the same sheet even after we have discarded its PNG key.
+            if let Some(previous) = self.panel.upgrade()
+                && previous.revision == panel.revision
+                && previous == *panel
+            {
+                *panel = previous;
+            }
+            self.panel = Arc::downgrade(panel);
+        }
+        Ok((world, files))
     }
 
     pub(crate) fn prepare<'a>(

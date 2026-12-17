@@ -85,6 +85,49 @@ fn crop_fill_digits_and_transparency_come_from_only_the_current_values() {
 }
 
 #[test]
+fn shared_panels_still_check_files_and_release_their_last_owner() {
+    let flag = fixture("campaign_panel");
+    let later = flag.dir.join("later.world");
+    let source = flag.dir.join("art/hud.png");
+    let alias = flag.dir.join("art/alias.png");
+    fs::copy(&source, &alias).unwrap();
+    fs::write(&later, HUD).unwrap();
+    store::package::campaign(|batch| {
+        let read = |batch: &mut store::package::Campaign, path: &std::path::Path| {
+            let (world, files) = batch.load_with_files(path).unwrap();
+            let sheet = world.lighting.atlas.unwrap();
+            assert!(files.contains(&PathBuf::from(&sheet.file)));
+            sheet
+        };
+        let first = read(batch, &flag.file());
+        // The PNG table is local to this thread. Reading on a fresh
+        // thread forces an independent decode, as after key eviction.
+        let next = std::thread::scope(|scope| scope.spawn(|| read(batch, &later)).join().unwrap());
+        assert!(Arc::ptr_eq(&first, &next));
+        let weak = Arc::downgrade(&first);
+        drop((first, next));
+        assert!(weak.upgrade().is_none());
+
+        let original = read(batch, &later);
+        fs::write(&later, HUD.replace("hud.png", "alias.png")).unwrap();
+        let other = read(batch, &later);
+        assert_eq!(other.file, "art/alias.png");
+        assert_eq!(original.revision, other.revision);
+        fs::write(
+            &alias,
+            png(20, 4, ColorType::Rgba, &[10, 12, 16, 59].repeat(80)),
+        )
+        .unwrap();
+        let changed = read(batch, &later);
+        assert_eq!(other.texture.rgba[3], 58);
+        assert_eq!(changed.texture.rgba[3], 59);
+        fs::remove_file(alias).unwrap();
+        let err = batch.load_with_files(&later).unwrap_err().to_string();
+        assert!(err.contains("alias.png"), "{err}");
+    });
+}
+
+#[test]
 fn a_large_panel_sheet_cannot_raise_the_projection_or_material_limit() {
     let flag = fixture("panel_limits");
     let file = flag.dir.join("art/hud.png");
