@@ -83,9 +83,12 @@ TIPS={
     12:"Find both side chapels, then ring the bell beneath the high window.",
     13:"Find a way round the iron floodgate.",
     14:"Take the western ascent.  Cross the high bridge to the east.",
-    15:"Let the blow pass.  Strike the exposed porcelain as the Cantor recovers.",
-    16:"When the ground burns, dodge through the expanding ring.",
     17:"Turn to the gold needle.  The last guardian waits beyond the bridge.",
+}
+COUNSEL={
+    7:("Q    DRINK","Wait for a lull in his song."),
+    15:("THE CANTOR","Strike as he recovers."),
+    16:("THE CHOIR","Evade through the ring."),
 }
 SPEECH={
     1:"The night my daughter stopped singing, every bell in Vesper rang.",
@@ -109,14 +112,14 @@ SPEECH={
     19:"No other voice was heard in Vesper again.",
 }
 DEFS="""<defs>
-<linearGradient id="veil"><stop stop-color="#07070c" stop-opacity="0"/>
-<stop offset=".18" stop-color="#07070c" stop-opacity=".88"/>
-<stop offset=".5" stop-color="#08070c" stop-opacity=".96"/>
-<stop offset=".82" stop-color="#07070c" stop-opacity=".88"/>
-<stop offset="1" stop-color="#07070c" stop-opacity="0"/></linearGradient>
-<linearGradient id="edge"><stop stop-color="#08060c" stop-opacity=".87"/>
-<stop offset=".61" stop-color="#08060c" stop-opacity=".72"/>
-<stop offset="1" stop-color="#08060c" stop-opacity="0"/></linearGradient>
+<radialGradient id="veil" r=".5"><stop stop-color="#07070c" stop-opacity=".91"/>
+<stop offset=".57" stop-color="#07070c" stop-opacity=".82"/>
+<stop offset=".81" stop-color="#08070c" stop-opacity=".55"/>
+<stop offset="1" stop-color="#07070c" stop-opacity="0"/></radialGradient>
+<radialGradient id="edge" cx=".1" cy=".02" r=".9">
+<stop stop-color="#08060c" stop-opacity=".82"/>
+<stop offset=".56" stop-color="#08060c" stop-opacity=".59"/>
+<stop offset="1" stop-color="#08060c" stop-opacity="0"/></radialGradient>
 <linearGradient id="metal" x2="0" y2="1">
 <stop stop-color="#997545"/><stop offset=".25" stop-color="#ffe4ae"/>
 <stop offset=".56" stop-color="#c39364"/><stop offset=".7" stop-color="#816148"/>
@@ -279,8 +282,18 @@ UI_KEYS=("start strips lead ease caption area footnote ambient alert damage echo
          "prompt scene gold heal sigil tooth hold meter corner shadow").split()
 
 
-def heading(line,width=752,h=52,size=36):
-    return text(width/2,h-11,size,line,IVORY,2)
+def heading(line,width,h,size):
+    return text(width/2,h-19,size,line,IVORY,2)
+
+
+def counsel(title,line):
+    # Leave all of the central half of the picture for the Cantor's face.
+    field='<g transform="translate(320 0) scale(-1 1)">'+rect(0,0,320,108,"url(#edge)")+'</g>'
+    field+=ink("M79 40H287L294 36L301 40L294 44L287 40",DULL,.84)
+    field+=gem(294,40,4,IVORY)
+    field+=text(301,32,14,title,GOLD,2,SMALL,"end")
+    field+=text(301,65,20,line,IVORY,.18,TYPE,"end")
+    return field
 
 
 def tiles():
@@ -292,29 +305,30 @@ def tiles():
     yield "blood",212,116,rect(0,0,212,116,"url(#blood)")
     yield "line",683,18,rule_line(683,9)
     yield "begin",482,54,(text(241,32,24,"ENTER     ·     BEGIN",IVORY,4)+rule_line(482,46))
-    yield "skip",212,23,text(106,17,14,"ENTER   /   SKIP",BONE,2,SMALL)
+    yield "skip",160,24,text(80,17,14,"ENTER   /   SKIP",BONE,2,SMALL)
     yield "vital",445,117,vital()
     yield "phial",92,92,flacon()
-    yield "drink",108,25,text(4,17,18,"Q    Drink",BONE,0,TYPE,"start")
+    yield "drink",94,26,text(4,17,18,"Q    Drink",BONE,0,TYPE,"start")
     yield "number",240,32,"".join(text(12+24*i,26,27,str(i),IVORY) for i in range(10))
     for label,tone,w,h in [("hp","#c63036",278,11),("recovery","#d89371",278,11),
             ("breath","#70ae9b",227,6),("echo","#ebac47",164,5),("runner","#d04638",676,9),
             ("foe","#cc5149",314,6),("fracture","#e7c889",314,3)]:
         yield label,w,h,level_bar(w,h,tone)
-    yield "ready",199,24,text(3,18,16,"K     Unleash echo",IVORY,1,TYPE,"start")
+    yield "ready",160,24,text(3,18,16,"K     Unleash echo",IVORY,1,TYPE,"start")
     yield "aureole",74,74,engraving(37,37,30,False)+gem(37,37,13,"#ffdf85")
     yield "bowl",74,74,engraving(37,37,29)
     yield "needle",1536,48,directions()
     yield "dial",344,91,'<g transform="translate(344 0) scale(-1 1)">'+rect(0,0,344,91,"url(#edge)")+'</g>'
     for i,sign in enumerate(SIGNS):
-        yield "sign"+str(i),298,33,text(294,25,20,sign,IVORY,.2,TYPE,"end")
+        yield "sign"+str(i),224,32,text(220,23,20,sign,IVORY,.2,TYPE,"end")
     for i,line in enumerate(AREAS):
-        yield "where"+str(i),299,26,text(295,19,15,line.upper(),GOLD,.9,SMALL,"end")
-        yield "chapter"+str(i),772,62,heading(line,772,62,43)
-    yield "death",752,71,heading("Your flame goes out",752,71,55)
-    yield "deathnote",710,34,text(355,24,20,"The last bell still waits.",BONE,1,TYPE,italic=True)
-    yield "choice1",752,73,heading("A City of Voices",752,73,54)
-    yield "choice2",752,73,heading("The Last Song",752,73,54)
+        yield "where"+str(i),258,24,text(254,19,15,line.upper(),GOLD,.9,SMALL,"end")
+        width=556 if i==4 else 444
+        yield "chapter"+str(i),width,58,heading(line,width,58,43)
+    yield "death",554,76,heading("Your flame goes out",554,76,55)
+    yield "deathnote",232,34,text(116,24,20,"The last bell still waits.",BONE,1,TYPE,italic=True)
+    yield "choice1",440,76,heading("A City of Voices",440,76,54)
+    yield "choice2",390,76,heading("The Last Song",390,76,54)
     yield "endnote",772,32,text(386,22,17,"VESPER KEEP       ·       END OF THE PILGRIMAGE",GOLD,3,SMALL)
     yield "leave",264,27,text(132,20,15,"ESC    /    LEAVE",IVORY,2,SMALL)
     yield "lock",390,84,(rect(0,0,390,84,"url(#dark)")+
@@ -324,46 +338,92 @@ def tiles():
         ink("M95 50L66 50L105 46M825 50L854 50L815 46",GOLD,.75)+
         gem(110,50,6)+gem(810,50,6))
     for i,line in enumerate(FOES):
-        w,h=(644,38) if i>=4 else (360,31)
-        yield "foe"+str(i),w,h,text(w/2,h-7,27 if i>=4 else 20,line,IVORY,1)
-    yield "warning",270,26,text(135,18,16,"GUARDED",GOLD,2.1,SMALL)
-    yield "stagger",270,26,text(135,18,16,"GUARD BROKEN",PEARL,2.1,SMALL)
-    yield "locked",104,23,text(52,17,15,"FOCUS",GOLD,2,SMALL)
+        w,h=(296,38) if i>=4 else (208,30)
+        yield "foe"+str(i),w,h,text(w/2,h-10,27 if i>=4 else 20,line,IVORY,1)
+    yield "warning",110,26,text(55,18,16,"GUARDED",GOLD,2.1,SMALL)
+    yield "stagger",170,26,text(85,18,16,"GUARD BROKEN",PEARL,2.1,SMALL)
+    yield "locked",76,24,text(38,17,15,"FOCUS",GOLD,2,SMALL)
     for i,(button,line) in PROMPT.items():
-        w=584
-        body=text(w/2,30,23,(button+"    ·    " if button else "")+line,
+        w=540 if i==9 else 320
+        body=text(w/2,25,23,(button+"    ·    " if button else "")+line,
                   IVORY if button or i==9 else BONE,.45)
-        yield "prompt"+str(i),w,40,body
+        yield "prompt"+str(i),w,36,body
+    for i,words in COUNSEL.items():
+        yield "counsel"+str(i),320,108,counsel(*words)
     for filename,collection in (("story",MESSAGES),("tip",TIPS),("caption",SPEECH)):
         for idn,line in collection.items():
-            w=min(818,32+len(line)*12)
+            w=min(818,28+len(line)*10)
             size=22 if filename=="caption" else 19 if len(line)>62 else 21
-            content=text(w/2,24,size,line,IVORY if filename!="tip" else BONE,.14,
+            content=text(w/2,22,size,line,IVORY if filename!="tip" else BONE,.14,
                          TYPE,italic=filename=="caption")
             yield filename+str(idn),w,32,content
 
 
+def density(name):
+    # More samples for the engraving and small type. The canvas stays in
+    # logical coordinates and each frame of an animated strip stays integral.
+    if name in ("vital","phial","drink","aureole","bowl","number"):
+        return 2
+    family=name.rstrip("0123456789")
+    if family in ("sign","where","foe","locked","stagger","warning","prompt",
+                  "ready","needle","skip","begin","counsel"):
+        return 1.5
+    return 1
+
+
+def samples():
+    for name,w,h,drawing in tiles():
+        d=density(name)
+        assert int(w*d)==w*d and int(h*d)==h*d
+        if d!=1:
+            drawing=f'<g transform="scale({d})">{drawing}</g>'
+        yield name,int(w*d),int(h*d),drawing
+
+
+def fit(width,sprites):
+    # Keep maximal empty rectangles. Occupying one corner often splits
+    # several overlapping candidates. Discard contained regions.
+    free=[(2,2,width,4096)]
+    min_w=min(s[1] for s in sprites)+2
+    min_h=min(s[2] for s in sprites)+2
+    out={}
+    for name,w,h,drawing in sprites:
+        dw,dh=w+2,h+2
+        ranks=[]
+        for x,y,r,b in free:
+            a,c=r-x-dw,b-y-dh
+            if a>=0 and c>=0:
+                ranks.append((min(a,c),max(a,c),y,x))
+        if not ranks:
+            return None
+        _,_,top,left=min(ranks)
+        bottom,right=top+dh,left+dw
+        remain=[]
+        for x,y,r,b in free:
+            if x>=right or r<=left or y>=bottom or b<=top:
+                remain.append((x,y,r,b))
+                continue
+            if y<top: remain.append((x,y,r,top))
+            if b>bottom: remain.append((x,bottom,r,b))
+            if x<left: remain.append((x,y,left,b))
+            if r>right: remain.append((right,y,r,b))
+        free=[]
+        for x,y,r,b in sorted(set(remain),key=lambda q: (q[0],q[1],-q[2],-q[3])):
+            if r-x>=min_w and b-y>=min_h and not any(l<=x and t<=y and a>=r and c>=b for l,t,a,c in free):
+                free.append((x,y,r,b))
+        out[name]=(left,top,w,h,drawing)
+    return width,max(y+h for _,y,_,h,_ in out.values())+2,out
+
+
 @lru_cache(maxsize=1)
 def pack():
-    sprites=sorted(tiles(),key=lambda item:(-item[2],-item[1]))
-    def fit(width):
-        # Rows are grouped by height. A short tile may finish any earlier row.
-        rows=[]
-        out={}
-        for name,w,h,drawing in sprites:
-            row=min((r for r in rows if r[0]+w+2<=width),
-                    key=lambda r:(r[2]-h,width-w-r[0]),default=None)
-            if row is None:
-                y=rows[-1][1]+rows[-1][2]+2 if rows else 2
-                row=[2,y,h]
-                rows.append(row)
-            out[name]=(row[0],row[1],w,h,drawing)
-            row[0]+=w+2
-        return width,rows[-1][1]+rows[-1][2]+2,out
-    w,h,layout=min((fit(size) for size in range(1552,4097,4)),key=lambda t:t[0]*t[1])
-    if w*h>4194304:
-        raise ValueError(f"Oversize sheet {w} × {h}, {w*h} pixels")
-    return w,h,layout
+    sprites=sorted(samples(),key=lambda item:(-item[1]*item[2],-item[1],-item[2]))
+    widths=range(max(w for _,w,_,_ in sprites)+4,4097,64)
+    results=(fit(width,sprites) for width in widths)
+    best=min(filter(None,results),key=lambda t:t[0]*t[1],default=None)
+    if not best or best[0]*best[1]>4194304:
+        raise ValueError(f"Oversize sheet with {len(sprites)} crops")
+    return best
 
 
 def bake():
@@ -398,7 +458,8 @@ def build(s):
         if crop=="black":
             a,b,w,h=a+2,b+2,4,4
         assert w%n==0
-        rect=[x,y,width or w/n,height or h]
+        d=density(crop)
+        rect=[x,y,width or w/(d*n),height or h/d]
         if x is None:
             rect[0]=640-rect[2]*.5
         # Leave the centre over the road and the upper skyline visible.
@@ -433,8 +494,8 @@ def build(s):
     draw("bowl",1192,9,"compass")
     draw("needle",1205,22,"compass",n=32,mode="frame ui_needle 32")
     for i,sign in enumerate(SIGNS):
-        draw("sign"+str(i),891,41,"objective "+str(i+1))
-    draw("where"+str(s.index),890,19,"compass")
+        draw("sign"+str(i),965,43,"objective "+str(i+1))
+    draw("where"+str(s.index),931,19,"compass")
     draw("lock",None,18,"enemies")
     draw("foe",483,60,"enemies",mode="fill ui_foe_hp x")
     draw("fracture",483,71,"enemies",mode="fill ui_stagger x")
@@ -452,21 +513,26 @@ def build(s):
         draw(key,None,678,"tooth "+str(j+1))
     draw("tint",None,595,"prompt",731,62)
     for i in PROMPT:
-        draw("prompt"+str(i),None,604,"prompt "+str(i))
-    narrative_y=93 if s.index==5 else 641
-    draw("tint",None,narrative_y,"quiet",1050,54,fade="textfade")
+        draw("prompt"+str(i),None,609,"prompt "+str(i))
+    if s.index==5:
+        for i in COUNSEL:
+            draw("counsel"+str(i),960,0,"tutorial "+str(i),fade="boss")
+    draw("tint",None,630,"toast" if s.index==5 else "quiet",1050,76,fade="textfade")
     for label,lines,value in (("story",MESSAGES,"toast"),("tip",TIPS,"tutorial")):
+        if s.index==5 and label=="tip":
+            continue
         for i in lines:
             if label=="story" and i>=60 and (i-60)//8!=s.index:
                 continue
-            draw(label+str(i),None,narrative_y+9,value+" "+str(i),fade="textfade")
+            draw(label+str(i),None,652,value+" "+str(i),fade="textfade")
     draw("tint",None,8,"area",544,74,fade="hazy")
-    draw("chapter"+str(s.index),None,21,"area",508,41,fade="hazy")
+    chapter="chapter"+str(s.index)
+    draw(chapter,None,26,"area",sheet[chapter][2]*.66,38,fade="hazy")
     draw("line",None,60,"area",428,11,fade="hazy")
     # Keep bars as physical crops. Only their opacity changes at a cut.
     draw("black",0,0,"strips",1280,59,fade="fold")
     draw("black",0,661,"strips",1280,59,fade="fold")
-    draw("skip",1051,21,"skip",fade="fold")
+    draw("skip",1090,21,"skip",fade="fold")
     for i in SPEECH:
         draw("caption"+str(i),None,674,"caption "+str(i),fade="ease")
     draw("black",0,0,"shadow",1280,720,fade="shadow")

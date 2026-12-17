@@ -64,3 +64,14 @@ python3 -B games/vesper/keep_glazier.py
 python3 -B games/vesper/keep_vesture.py
 python3 -B games/vesper/oculus_surface.py
 ```
+
+### Reading the fight
+
+The [interface source](illuminations.py) draws engraved gauges, emblems and lettering on one sheet. The game positions each crop independently. Advice for the last fight shares the objective corner so that the middle of the screen stays open for the Cantor's hands. The regular build uses the checked-in sheet.
+
+To change it, install `rsvg-convert` and the P052 and Nimbus Sans fonts from URW Base 35. The second command uses FFmpeg to check the sheet's bounds, gutters and alpha at the edge of each tile.
+
+```sh
+python3 -B games/vesper/illuminations.py
+python3 -B games/vesper/check_panels.py
+```
