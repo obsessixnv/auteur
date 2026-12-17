@@ -54,8 +54,28 @@ pub struct Shown {
 /// gives back what to draw, or `None` to close the window.
 pub type Game = Box<dyn FnMut(&mut WindowInput) -> Result<Option<Shown>>>;
 
-/// What the game said last, kept so the caller of [`play`] can have it.
-struct Ended(Option<String>);
+// App::run gives the runner ownership of its world and leaves an
+// empty app behind. Retain the first failure outside that world.
+#[derive(Clone, Default)]
+struct Ended(std::rc::Rc<std::cell::OnceCell<String>>);
+
+impl Ended {
+    fn fail(&self, error: String) {
+        let _ = self.0.set(error);
+    }
+
+    fn result(&self, exit: AppExit) -> Result<()> {
+        if let Some(error) = self.0.get() {
+            return Err(error.clone().into());
+        }
+        match exit {
+            AppExit::Success => Ok(()),
+            AppExit::Error(status) => {
+                Err(format!("window runner exited with status {status}").into())
+            }
+        }
+    }
+}
 
 // Some drivers still stall after the queue empties. Prefer two clear draws
 // within 1.5 simulation ticks of each other. Limit the extra wait on slow
@@ -165,7 +185,7 @@ fn pointer(window: &mut Window, cursor: &mut CursorOptions, requested: bool, rec
 /// One frame: the keys to the game, and the game's world onto the stage.
 fn frame(world: &mut World, mut updates: Local<u8>) {
     if let Err(e) = crate::style::check(world) {
-        world.non_send_mut::<Ended>().0 = Some(e.to_string());
+        world.non_send::<Ended>().fail(e.to_string());
         world.write_message(AppExit::Success);
         return;
     }
@@ -194,7 +214,7 @@ fn frame(world: &mut World, mut updates: Local<u8>) {
         Ok(Some(shown)) => shown,
         Ok(None) => return finish(world),
         Err(e) => {
-            world.non_send_mut::<Ended>().0 = Some(e.to_string());
+            world.non_send::<Ended>().fail(e.to_string());
             world.write_message(AppExit::Success);
             return;
         }
@@ -352,18 +372,31 @@ fn open(
         .any(|key| std::env::var(key).is_ok_and(|value| !value.is_empty()));
     app.insert_resource(Recenter(cfg!(target_os = "linux") && !wayland));
     app.insert_non_send(WindowInput::default());
-    app.insert_non_send(Ended(None));
+    let ended = Ended::default();
+    app.insert_non_send(ended.clone());
     app.add_systems(Update, frame);
-    app.run();
-    match app.world_mut().remove_non_send::<Ended>() {
-        Some(Ended(Some(error))) => Err(error.into()),
-        _ => Ok(()),
-    }
+    ended.result(app.run())
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn failure_survives_the_runner_consuming_the_world() {
+        let mut app = App::new();
+        let ended = Ended::default();
+        app.insert_non_send(ended.clone());
+        app.add_systems(Update, |world: &mut World| {
+            world.non_send::<Ended>().fail("rule stopped".into());
+            world.non_send::<Ended>().fail("later failure".into());
+            world.write_message(AppExit::Success);
+        });
+        let result = ended.result(app.run());
+        assert_eq!(result.unwrap_err().to_string(), "rule stopped");
+        assert!(Ended::default().result(AppExit::Success).is_ok());
+        assert!(Ended::default().result(AppExit::error()).is_err());
+    }
 
     #[test]
     fn relative_cursor_uses_one_backend_and_releases_on_focus_loss() {
