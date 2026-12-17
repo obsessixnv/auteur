@@ -364,13 +364,14 @@ def tiles():
 
 
 def density(name):
-    # More samples for the engraving and small type. The canvas stays in
-    # logical coordinates and each frame of an animated strip stays integral.
-    if name in ("vital","phial","drink","aureole","bowl","number"):
-        return 2
+    # Draw the small combat lettering and engravings at 1440p. The
+    # broader text lives on a 1080p grid. Panels still use logical units.
     family=name.rstrip("0123456789")
-    if family in ("sign","where","foe","locked","stagger","warning","prompt","released",
-                  "ready","needle","skip","begin","counsel"):
+    if family in ("vital","phial","drink","aureole","bowl","number","prompt","sign",
+                  "where","locked","stagger","warning","released","ready","skip","begin",
+                  "counsel","deathnote","leave","endnote") or (name!=family and family=="foe"):
+        return 2
+    if family in ("story","tip","caption","chapter","needle","choice","death","logo","hand"):
         return 1.5
     return 1
 
@@ -425,7 +426,7 @@ def pack():
     widths=range(max(w for _,w,_,_ in sprites)+4,4097,32)
     results=(fit(width,sprites) for width in widths)
     best=min(filter(None,results),key=lambda t:t[0]*t[1],default=None)
-    if not best or best[0]*best[1]>4194304:
+    if not best or best[0]*best[1]>8388608:
         raise ValueError(f"Oversize sheet with {len(sprites)} crops")
     return best
 
@@ -532,7 +533,7 @@ def build(s):
             draw(label+str(i),None,652,value+" "+str(i),fade="textfade")
     draw("tint",None,8,"area",544,74,fade="hazy")
     chapter="chapter"+str(s.index)
-    draw(chapter,None,26,"area",sheet[chapter][2]*.66,38,fade="hazy")
+    draw(chapter,None,26,"area",sheet[chapter][2]/density(chapter)*.66,38,fade="hazy")
     draw("line",None,60,"area",428,11,fade="hazy")
     # Keep bars as physical crops. Only their opacity changes at a cut.
     draw("black",0,0,"strips",1280,59,fade="fold")
