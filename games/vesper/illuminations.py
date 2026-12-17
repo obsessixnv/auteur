@@ -75,11 +75,11 @@ TIPS={
     2:"F    Focus      ·      Left click    Quick rite      ·      Right click    Heavy rite      ·      Space    Evade",
     3:"F    Lock on      ·      Hold J    Chain strikes      ·      Space    Evade",
     4:"Evade through a red mark as it strikes to gather an echo.",
-    5:"Turn left or right at the trees.  A bell waits on each side.",
+    5:"Turn onto either gold wing to reach a bell.",
     6:"Rest at the blue flame.  Look for gold just beyond it.",
     7:"Q    Drink a draught when the next attack is still far away.",
     8:"The echoes are full.  Use K to break a guard.",
-    9:"Follow the gold needle back to the fork by the bare trees.",
+    9:"Follow the gold needle back to the winged crossing.",
     10:"Step out of the marked circle before the voices descend.",
     11:"Follow the path around the foundry to reach the bell courts.",
     12:"Find both side chapels, then ring the bell beneath the high window.",
@@ -89,6 +89,9 @@ TIPS={
     18:"Walk up to the golden offering and press E to take it.",
     19:"When steel flashes silver, tap V or LT just before contact.",
     20:"Quick attack now   ·   Return the blow",
+    21:"Two gold wings mark the crossing ahead.",
+    22:"The crossing is behind you.  Turn back to the gold wings.",
+    23:"Follow the lit wing to the other bell.",
 }
 COUNSEL={
     7:("Q    DRINK","Wait for a lull in his song."),

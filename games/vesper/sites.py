@@ -35,6 +35,7 @@ def road(root):
     s.floor(-10,147,10,174,-5)
     s.floor(-5.4,116,5.4,147,-2,-5)
     s.floor(-16,96,16,116,-2)
+    s.props["crossing"]=len(s.ground)
     s.floor(-30,84,30,96,-2)
     s.floor(-42,78,-30,105,-2)
     s.floor(30,78,42,105,-2)

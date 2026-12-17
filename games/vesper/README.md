@@ -75,6 +75,21 @@ The [third screen-only playtest](takes/crossroads.log) took the scarf, sprinted 
 ./game demo --case crossroads
 ```
 
+Another player [caught the chain on the first attempt](takes/wings.log) and ran past the turn. At picture 1623 the screen still said to turn left or right, even though a wall blocked both directions. The prompts and the needle now use the edges of the walkable cross street. The camera lowers as the player approaches the inlay. Moving the mouse or locking onto an enemy takes priority.
+
+```sh
+./game check --case wings
+./game demo --case wings
+```
+
+The [next 1,100 ticks](takes/west.log) come from an instrumented playtest. Taking over at picture 1622, the player turns with the mouse, runs back through the opening, focuses with the middle button, defeats two guards and rings the west bell. A hound from the bridge follows. The generated `west` recording includes the approach from `wings`.
+
+```sh
+./game check --case west
+./game demo --case west
+./game player-mcp ../visitor --case wings --at 1622 --mouse --ticks 5300
+```
+
 ## Edit the source
 
 Edit `rules/main.ts` in your project to experiment. To keep a change in future builds, edit the corresponding source here and generate a new project.

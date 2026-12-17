@@ -1,0 +1,42 @@
+4 1 +accept
+5 1 -accept
+64 1 +accept
+65 1 -accept
+123 1 +forward +sprint
+243 1 -sprint +right
+303 1 -forward -right
+304 1 +use
+305 1 -use
+363 1 +forward +left
+453 1 -left +sprint
+543 1 -forward -sprint
+544 1 +evade
+545 1 -evade
+573 1 +pointer_inside +pointer_x=320 +pointer_y=180
+574 1 +pointer_click
+575 1 -pointer_click
+593 1 +lock
+633 1 -lock +sprint
+663 1 -sprint
+664 1 +parry
+665 1 -parry
+684 1 +parry
+685 1 -parry
+704 1 +pointer_click
+705 1 -pointer_click
+724 1 +pointer_click
+725 1 -pointer_click
+744 1 +pointer_click
+745 1 -pointer_click
+764 1 +pointer_click
+765 1 -pointer_click
+783 1 +forward +sprint
+1083 1 -forward -sprint
+1084 1 +evade
+1085 1 -evade
+1104 1 +pointer_click
+1105 1 -pointer_click
+1124 1 +pointer_click
+1125 1 -pointer_click
+1143 1 +forward +right +sprint
+1383 1 -right

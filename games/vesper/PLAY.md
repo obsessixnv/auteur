@@ -30,7 +30,7 @@ Walk toward the first blue flame and press **E** to rest. On the way to the brid
 | Return to the last flame before the second phase | T twice | |
 | Quit | Esc | |
 
-Focused movement circles the target. Without a direction, an evade goes backward. If the camera is facing away from the bell, tap R and turn toward the point of the gold needle.
+Focused movement circles the target. Without a direction, an evade goes backward. On the Funeral Road, look for a pair of golden wings set into the paving. Each wing leads along a side street to a bell. If the needle points down, the next turn is behind you. Turn with the mouse, arrow keys or right stick.
 
 ## Turn a blow
 

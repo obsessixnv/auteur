@@ -138,12 +138,14 @@ def wing(side):
 
 def build(s):
     from road import bake
+    _,near,_,far,y,_=s.ground[s.props["crossing"]]
+    center=(0,y,(near+far)/2)
     # Smaller than the combat rings' ground offset. None of the inlay
     # changes a walking surface, a keeper's path or the player's reach.
-    s.emit(bake(s,'waybird',dial),(0,-2,90),key=5080,glow=(.795,.44,.144))
+    s.emit(bake(s,'waybird',dial),center,key=5080,glow=(.795,.44,.144))
     for side in (-1,1):
         key=5081+int(side>0)
         code='east' if side>0 else 'west'
-        s.emit(bake(s,'wing_'+code,wing,side),(0,-2,90),key=key,glow=(7.1,3.126,.893))
+        s.emit(bake(s,'wing_'+code,wing,side),center,key=key,glow=(7.1,3.126,.893))
         s.lines.extend([f'value.{code}_wing 1',f'{key}.fade {code}_wing',
                         f'value.{code}_heard -600'])

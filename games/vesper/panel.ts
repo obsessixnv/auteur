@@ -24,11 +24,16 @@ function instruction(g:Frame) {
   if(s.stage===0) {
     if(h.z>154 && h.x<1.6)return s.active<110?1:6;
     if(h.z>146 && !has(s.read,1) && dist(h,g.area.memories[0])<9)return 18;
-    // A runner can reach the fork without fighting a single keeper.
-    // Teach the turn while both side roads are still visible.
+    // At sprint speed the player can cross this street in a second.
+    // Separate the approach, the opening and the return from the bridge.
     if(!has(s.bits,3) && Math.abs(h.x)<14) {
-      if(h.z>=80 && h.z<108)return 5;
-      if(h.z<80)return 9;
+      const {south,mid,before,past}=crossing(g);
+      if(past) {
+        const toward=headingTo(h,vec(0,h.y,mid));
+        return Math.abs(wrap(toward-s.cam_yaw))>1.91?22:9;
+      }
+      if(!before)return s.bits&3?23:5;
+      if(h.z<south+12)return 21;
     }
     if(s.kills===0 && h.z>142)return 2;
     if(s.kills===0 && !s.parries && h.lock>=0 && h.z>108)return 19;
@@ -78,11 +83,11 @@ function guidance(g:Frame) {
   // down the bridge and around the actual corner of the crossing.
   if(s.stage===0 && title!==9) {
     const side=Math.sign(p.x);
+    const {mid,past,before}=crossing(g);
     if((title===1||title===10||title===11) && Math.abs(h.x)<14) {
-      if(h.z<74 || h.z>108)p=vec(side*2,h.y,90);
-      else p=vec(side*23,h.y,90);
+      p=vec(side*(past||before?2:23),h.y,mid);
     }else if(Math.abs(h.x)>14 && (p.x*h.x<0 || p.z<70)) {
-      p=vec(0,h.y,90);
+      p=vec(0,h.y,mid);
     }
   }
   const rel=wrap(headingTo(h,p)-s.cam_yaw);

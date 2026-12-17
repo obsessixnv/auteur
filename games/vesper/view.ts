@@ -273,7 +273,14 @@ function gameplayCamera(g:Frame) {
     const grade=floor> -900?sat((floor-h.y)/8,-.4,.4):0;
     const flat=s.stage===0&&h.z>38&&Math.abs(s.cam_yaw)<.45?-.105:
       s.stage===4&&h.z>61&&Math.abs(s.cam_yaw)<.54?-.075:.087;
-    const desired=sat(flat-.75*grade,-.196,.397);
+    let desired=sat(flat-.75*grade,-.196,.397);
+    if(!s.stage && !has(s.bits,3) && Math.abs(h.x)<16) {
+      // Bring the inlaid directions into view before the runner passes
+      // the crossing. Leave the horizontal aiming and movement alone.
+      const {north,south}=crossing(g);
+      const reveal=ease((south+12-h.z)/8)*ease((h.z-north+3)/6)*ease((16-Math.abs(h.x))/6);
+      desired=lerp(desired,.118,reveal);
+    }
     s.tilt=lerp(s.tilt,desired,xz>.05?.017:.006);
   }
   s.cam_x=lerp(s.cam_x,h.x,.34);s.cam_y=lerp(s.cam_y,h.y,.23);s.cam_z=lerp(s.cam_z,h.z,.34);

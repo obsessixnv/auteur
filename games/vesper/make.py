@@ -135,6 +135,26 @@ def street_checks(root,manifest,*,measure=False):
         dict(value="ui_tutorial",reduce="last",min=9,max=9),
         dict(value="ui_needle",reduce="last",min=15,max=17)]
     goals={
+        "west":("Turn back, defeat both wardens and ring the west bell with a hound in pursuit.",[
+            dict(value="read",reduce="last",min=3,max=3),
+            dict(value="bells",reduce="last",min=1,max=1),
+            dict(value="e3_hp",reduce="last",max=0),
+            dict(value="e4_hp",reduce="last",max=0),
+            dict(value="e1_hp",reduce="last",min=1),
+            dict(value="kills",reduce="last",min=3,max=3),
+            dict(value="x",reduce="last",max=-32),
+            dict(value="deaths",reduce="last",max=0),
+            *([] if measure else [dict(event="sound:begin",on_increase="bells")])]),
+        "wings":("Pick up the scarf, turn the chain and see the way back just past the side street.",[
+            dict(value="read",reduce="last",min=1,max=1),
+            dict(value="parries",reduce="last",min=1,max=1),
+            dict(value="ripostes",reduce="last",min=1,max=1),
+            dict(value="kills",reduce="last",min=1,max=1),
+            dict(value="deaths",reduce="last",max=0),
+            dict(value="z",reduce="last",min=82,max=84),
+            *([] if measure else [
+                dict(value="ui_tutorial",reduce="last",min=22,max=22),
+                dict(value="ui_needle",reduce="last",min=11,max=21)])]),
         "reply":("Catch the Votary's sweep, return it and finish the duel without taking a hit.",[
             dict(value="hp",reduce="min",min=120),
             dict(value="parries",reduce="last",min=1,max=1),
@@ -220,6 +240,8 @@ def build(root,chapter=None,measure=False):
         cases["pilgrimage"]=(2260,(HERE/"takes/pilgrimage.log").read_text())
         cases["overtaken"]=(600,(HERE/"takes/overtaken.log").read_text())
         cases["reply"]=(675,(HERE/"takes/reply.log").read_text())
+        cases["wings"]=(1623,(HERE/"takes/wings.log").read_text())
+        cases["west"]=(2722,cases["wings"][1]+(HERE/"takes/west.log").read_text())
         cases["corner"]=(1843,(HERE/"takes/corner.log").read_text())
         cases["crossroads"]=(2423,(HERE/"takes/crossroads.log").read_text())
     cases["arrival"]=(975,"1 1 +accept\n3 1 -accept\n35 1 +accept\n37 1 -accept\n"+

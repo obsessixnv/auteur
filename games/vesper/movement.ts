@@ -43,6 +43,15 @@ function drive(g:Frame,p:Place,heading:number,speed:number,radius:number) {
   walkBy(g,p,-Math.sin(heading)*speed/60,-Math.cos(heading)*speed/60,radius);
 }
 
+// Use the width of the actual cross street. A traveller beside the
+// second row of trees has already passed the opening in the parapet.
+function crossing(g:Frame) {
+  const street=g.area.ground[g.area.props.crossing];
+  const north=street[1],south=street[3],mid=(north+south)/2;
+  const z=g.hero.z;
+  return {north,south,mid,past:z<north+.65,before:z>south-.65};
+}
+
 // Segment vs a padded architectural box. The interval is in fractions of
 // the query. A zero direction on an axis is a parallel slab test.
 function barrier(box:number[],from:Place,to:Place,pad:number) {

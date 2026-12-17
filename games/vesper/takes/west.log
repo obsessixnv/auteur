@@ -1,0 +1,48 @@
+1622 1 -forward -pointer_inside -pointer_x -pointer_y -sprint +look_x=-22
+1623 1 +look_y
+1624 1 +look_x=-23
+1625 1 +look_x=-22
+1627 1 +look_x=-23
+1628 1 +look_x=-22
+1630 1 +look_x=-23
+1631 1 +look_x=-22
+1633 1 +look_x=-23
+1634 1 +look_x=-22
+1635 1 +look_x=-23
+1636 1 +look_x=-22
+1638 1 +look_x=-23
+1639 1 +look_x=-22
+1641 1 +look_x=-23
+1642 1 +look_x=-22
+1644 1 +look_x=-23
+1645 1 +look_x=-22
+1646 1 +look_x=-23
+1647 1 +look_x=-22
+1649 1 +look_x=-23
+1650 1 +look_x=-22
+1652 1 +look_x=-23
+1653 1 +look_x=-22
+1655 1 +look_x=-23
+1656 1 +look_x=-22
+1657 1 +look_x=-23
+1658 1 -look_x -look_y +forward +sprint
+1891 1 -sprint +lock +look_x=3
+1911 1 -lock -look_x +light
+2201 1 -light +sprint
+2291 1 -sprint +lock
+2311 1 -lock +light
+2551 1 -forward -light
+2571 1 +forward +look_x=-5
+2572 1 +look_x=-6
+2575 1 +look_x=-5
+2576 1 +look_x=-6
+2579 1 +look_x=-5
+2580 1 +look_x=-6
+2583 1 +look_x=-5
+2584 1 +look_x=-6
+2587 1 +look_x=-5
+2588 1 +look_x=-6
+2591 1 -look_x
+2640 1 -forward
+2664 1 +use
+2665 1 -use
