@@ -68,12 +68,12 @@ function hostRig(w:World,i:number,p:Vec3,yaw:number,rest=false,wide=false) {
     const a=weight*.5*Math.atan(grade), k=Math.sin(a)
     return {x:-c*k,y:0,z:-s*k,w:Math.cos(a)}
   }
-  return {pose,last,angle,follow,trail,floor,shelf,bank,flat,nearby,strafe,ahead,spin}
+  return {pose,last,angle,follow,trail,floor,shelf,bank,flat,nearby,rest,strafe,ahead,spin}
 }
 type HostRig=ReturnType<typeof hostRig>
 
 function hostChain(r:HostRig,upper:number,lower:number,a:Vec3,wanted:Vec3,
-                   pole:Vec3,first:number,second:number) {
+                   pole:Vec3,first:number,second:number,armour=false) {
   // A wrist that passes the shoulder line must not flip the elbow
   // through the chest. Constrain twist about the reach direction, then
   // solve again at the actual joint lengths.
@@ -89,8 +89,13 @@ function hostChain(r:HostRig,upper:number,lower:number,a:Vec3,wanted:Vec3,
     }
   }
   const leg=pilLimb(a,wanted,pole,first,second)
-  r.pose(upper,a,canDown(canAdd(leg.mid,a,-1)))
-  r.pose(lower,leg.mid,canDown(canAdd(leg.tip,leg.mid,-1)))
+  if(armour){
+    hostBend(r,upper,a,leg.mid,true)
+    hostBend(r,lower,leg.mid,leg.tip,true)
+  }else{
+    r.pose(upper,a,canDown(canAdd(leg.mid,a,-1)))
+    r.pose(lower,leg.mid,canDown(canAdd(leg.tip,leg.mid,-1)))
+  }
   return leg
 }
 
@@ -121,6 +126,9 @@ const hostSabat=[
   [.002,.338,.168],[.002,-.156,.168],[.123,.145,.168],[0,0,.168],[.047,.352,.071],
   [.06,.313,.168],[.058,.309,.168],[.104,.245,.168],[.126,.263,.093],[.117,.036,.168],[.089,-.064,.168],[.048,-.132,.168],
   [.006,.349,.157],[.069,.323,.157],[.121,.252,.157],[.143,.148,.157],
+  [.052,-.174,.115],[.117,-.136,.107],[.135,-.083,.095],[.126,.223,.126],
+  [.149,.182,.098],[.126,.202,.122],[.08,.281,.124],[.036,.324,.126],
+  [.162,.169,.073],[.108,.313,.107],[.143,.253,.115],[.149,.222,.098],
   [.136,.034,.157],[.103,-.07,.157],[.056,-.141,.157],[.006,-.167,.157]
 ]
 const hostPad=[
@@ -209,7 +217,7 @@ function hostFoot(r:HostRig,id:number,sole:number[][],side:number,x:number,z:num
       const dx=u.x*width,dz=u.z*width
       // A sharp stair nose can pass between the sole samples and
       // catch the outer welt. Include both edges of that strip.
-      if(sole===hostShoe)
+      if(sole===hostShoe||sole===hostSabat)
         y=Math.max(y,up+Math.max(r.shelf(px-dx,pz-dz,.008)+tilt,r.shelf(px+dx,pz+dz,.008)-tilt))
       else
         y=Math.max(y,up+Math.max(r.floor(px-dx,pz-dz)+tilt,r.floor(px+dx,pz+dz)-tilt))
@@ -611,49 +619,195 @@ const hostContact={
     0,54,-35,-32,-291,-56,109,-195,-26,-109,-216,-26,-64,19,-10,104,-100,-91,
     113,-3,-20,-36,-299,-85,0,-6,47,0,54,39],
   gate:[
-    635,269,-21,-454,-615,16,-590,321,148,454,-615,16,-220,-155,-440,118,112,471,
-    0,-615,378,-443,304,-264,0,-615,-346,253,266,-341,117,321,428,539,269,278,
-    385,-293,-315,-327,48,425,321,-615,272,154,412,-151,-321,-615,-240,-321,-615,272,
-    -334,321,375,321,-615,-240,202,-152,-439,450,216,-283,341,42,423,454,301,-256,
-    -451,-189,-261,-539,269,-164,-635,269,135,-271,412,68,230,412,144,-207,109,-410,
-    500,321,276,-54,412,-183,590,321,8,153,-402,-408,54,412,235,-253,266,-341,
-    -153,-402,-408,-461,178,-278,219,109,-410,-360,269,388,-230,412,-92,-385,-293,-315,
-    264,-382,-374,-264,-382,-374,-207,-592,326,504,112,289,126,269,448,-154,412,203],
+    631,266,-11,-340,-826,269,-631,266,139,-350,-238,-416,340,-829,269,126,266,442,
+    0,309,-413,385,-238,-402,0,-611,-341,-477,296,-265,535,266,278,-346,-430,418,
+    55,412,236,385,177,-402,-357,266,384,12,-829,403,313,-611,-236,-313,-611,-236,
+    346,-430,418,400,323,-297,-443,-611,16,-350,177,-416,443,-611,16,-234,412,-93,
+    -522,-139,-179,276,412,-16,-228,-829,350,501,-274,217,-581,317,140,492,317,263,
+    477,296,-265,-156,412,204,228,-826,350,581,317,6,-55,412,-184,-400,323,-297,
+    -329,317,357,548,-158,-91,116,317,408,-385,-238,-402,-403,-385,380,0,-341,-413,
+    540,-226,113,-276,412,68,407,-388,377,243,-485,437,156,412,-152,-555,-187,8,
+    -449,326,-244,-118,214,438,-113,-829,391,-385,177,-402,350,-238,-416,350,177,-416,
+    522,-139,-179,135,-829,385,-243,-485,437,-535,266,-150,234,412,145,449,326,-244,
+    409,-292,386,-548,-158,-91,-409,-292,386,40,191,-424,-11,-167,377,0,-611,16,
+    299,18,327,-167,-13,-243,-417,-13,263,167,-13,-243,469,53,82,357,-368,-94,
+    -348,-351,-97,0,-565,361,-137,-426,-217,137,-426,-217,-484,62,19,-331,-426,144,
+    331,-426,144,-226,4,410,-403,65,-200,403,65,-200,81,39,400,0,-121,-386,
+    265,-622,263,0,412,26,-313,-611,268,-179,273,-287,-446,-249,182,61,-365,386,
+    -194,-219,-265,194,-219,-265,194,193,-265,-316,-33,-397,316,-33,-397,198,-140,418,
+    -134,-363,311,-437,180,186,476,-81,271,290,266,324,0,95,-236,-299,-155,327,
+    548,48,-91,439,114,260,-309,-535,-74,205,-426,274,476,212,-89,295,-436,-293,
+    -162,-667,345,309,-535,-74,471,232,115,-159,95,-376,0,-219,-247,-459,229,5,
+    354,-243,-213,-471,-77,115,-286,-414,-294,-367,-144,-240,231,142,418,-154,-232,424,
+    -137,-611,-251,137,-611,-251,54,273,-264,239,-243,303,-73,67,382,388,-80,-258,
+    -148,-272,-404,148,-272,-404,-301,121,340,-128,-535,273,-15,285,334,-284,135,-268,
+    0,-461,-306,459,-80,5,140,-651,345,332,-611,127,159,95,-376,-159,-121,-376,
+    159,-121,-376,-590,121,131,-449,-157,328,-246,295,182,-399,317,227,-423,-243,-18,
+    134,-463,-363,-280,-304,320,288,89,-311,-134,-471,-360,168,275,-381,-290,266,-196,
+    -281,-471,271,-332,-611,127,192,365,294,-426,-426,38,426,-426,38,-481,-24,-91,
+    -145,-127,334,-426,-31,-314,24,162,424,-417,-243,-159,-96,-438,419,-96,215,-384,
+    351,-92,384,112,-234,376,128,-535,273,518,-82,124,399,-243,-77,532,163,20,
+    291,-142,-327,-524,111,-97,-224,216,-413,362,-714,202,-11,-701,388,-464,166,-257,
+    464,166,-257,-86,-13,-386,86,-13,-386,399,317,-81,126,195,334,294,270,-347,
+    -60,327,-287,411,-157,191,-82,-121,-239,82,-121,-239,-176,142,334,82,-85,424,
+    -314,-254,-282,433,-43,-144,-60,-353,-287,-288,-13,-272,178,52,323,442,-194,-286,
+    92,-349,-324,206,317,-213,-219,266,381,246,295,182,-279,-135,-341,-271,-725,303,
+    -115,-50,424,-71,193,-249,367,-527,206,-296,254,-316,224,4,424,-410,101,297,
+    423,-243,104,122,-457,430,-385,82,-332,204,-357,-291,-297,-479,-197,426,72,-314,
+    205,-519,-290,-490,247,265,-475,71,198,235,181,-393,-532,-43,20,-434,-123,215,
+    -326,-52,396,315,-216,386,-364,-696,209,-433,163,-144,-515,-262,92,427,-164,336,
+    -378,317,-145,432,8,180,337,108,399,265,-725,308,272,-32,-294,308,-332,356,
+    -219,-565,332,477,-13,-249,329,317,-211,-518,227,124,-275,98,-394,0,95,-386,
+    405,15,295,-205,-519,-290,-216,-116,418,189,-69,334,-442,-54,-190,482,-223,-7,
+    -367,-599,-140,275,-510,269,281,-511,-207,-345,-532,201,-245,355,299,303,-253,-308,
+    -497,317,-46,-159,95,-246,-439,-212,-284,0,-13,-233],
   visor:[
-    264,161,0,-178,-234,83,-260,269,11,100,-76,-257,159,-234,127,0,213,237,
-    39,256,-209,-116,-76,-257,118,352,60,-48,-234,212,0,-234,-146,247,-88,-121,
-    -251,-93,-94,185,201,170,253,275,-1,-131,190,-208,-185,188,170,162,-215,-117,
-    -162,-215,-117,-118,352,63,185,201,-170,-253,93,-122,48,-234,212,-152,254,-149,
-    115,121,-241,-255,144,63,126,-202,-172,-130,-234,165,-122,-194,-182,184,-234,36,
-    240,109,-141,-68,150,235,-126,106,-245,229,160,122,68,155,235,215,-139,58,
-    0,273,192,-114,213,208],
+    313,172,148,-189,-185,-193,-274,325,109,-34,-237,192,0,161,-310,189,-185,-193,
+    247,378,198,-254,-91,103,161,-237,97,268,120,-143,-277,112,-130,-52,151,264,
+    -2,-123,-302,-304,159,160,-171,-237,67,300,274,20,73,-176,209,-85,-244,-153,
+    269,-85,69,-245,233,201,169,74,-248,-194,-70,-231,-298,276,19,-170,92,-251,
+    104,261,-149,83,-242,-161,227,-86,155,-227,-86,155,7,42,-329,52,151,264,
+    97,-237,168,-104,261,-149,-123,-237,148,194,-70,-231,-82,-116,222,-275,-70,52,
+    0,-116,239,171,-237,5,0,197,-283,166,108,-248,296,163,171,-236,-21,-192,
+    -12,306,-61,236,-21,-192,-313,177,139,0,12,-103,118,272,107,182,43,-13,
+    -79,272,145,-212,116,21,-150,54,181,150,54,181,0,-237,36,-139,272,4,
+    -198,-116,-64,198,-116,-64,-29,140,-150,-29,-116,-150,0,21,244,178,237,-38,
+    168,184,207,-196,21,-68,119,64,-126,-78,-11,-235,94,-85,-138,269,151,13,
+    78,-11,-235,-145,-237,-52,-186,174,-169,-146,174,201,-119,-40,-126,-227,23,94,
+    89,-144,-239,206,128,116,-178,237,100,-89,-144,-239,0,237,212,33,296,38,
+    74,140,-199,230,24,82,-290,60,-29,271,326,108,-91,182,-230,-119,64,-126,
+    -217,186,-71,-6,-207,-207,-213,118,129,290,60,-29,186,174,-169,-297,175,27,
+    0,237,-150,-49,93,-239,136,-176,-102,219,25,-111,-69,313,50,249,196,-97,
+    85,86,-284,0,-237,-123,189,237,66,0,21,-208,216,121,-69,-188,-176,-4,
+    0,-37,-298,155,-18,-167,-119,-116,-162,100,272,-66,-151,-116,175,151,-116,175,
+    253,-6,6,107,237,181,-81,21,227,81,21,227,-242,6,11,-170,-29,170,
+    170,-29,171,50,109,-128,214,-116,20,-216,106,-79,-100,272,-66,-136,-176,-102,
+    0,313,108,-163,23,-213,-274,106,82,276,99,98,182,64,-169,-86,97,222,
+    86,97,222,0,97,238,-121,104,-194,37,-176,-154],
   crown:[
-    190,246,0,-186,186,-1,20,0,25,-130,370,0,130,370,-1,-7,0,-31,
-    185,186,-2,-188,276,0,-29,0,14,167,294,18,167,294,-18,-175,273,-18,
-    -175,228,18,32,0,0,0,351,-18,178,301,0,-154,313,18,-7,0,31,
-    -1,362,15,20,0,-25,167,207,18],
-  fist:[
-    221,16,-171,-182,74,132,-166,-239,-69,95,-198,145,-167,45,-236,123,74,196,
-    188,-228,-69,106,184,-33,-95,-198,145,154,-101,-227,-106,184,-33,-44,74,230,
-    154,45,-244,-168,-149,-194,23,184,106,209,74,51,-214,21,-199,-190,-125,74,
-    174,-116,112,183,121,-131,-196,111,-118,0,184,-108,-96,146,147,42,-116,207,
-    142,146,98,-202,-210,-70,-163,146,36,197,-92,-209,-118,-116,173,-154,-101,-227,
-    -197,-93,-209,34,146,174,33,-198,172,182,74,132,44,74,230,-209,74,51],
+    216,260,-1,-216,260,-1,-5,0,-33,-1,478,0,155,419,1,-155,419,1,
+    -5,0,33,0,372,-42,34,0,0,5,385,39,-188,191,-7,-32,0,10,
+    188,191,7,156,247,-32,-156,247,-32,-171,245,23,171,245,23,-188,191,7,
+    188,191,-7,14,0,31,28,0,-18,-22,0,-26,14,0,-31,28,0,18,
+    -22,0,26,-32,0,-10,0,408,-32,154,419,-2,-154,419,-2,0,163,0,
+    -47,276,13,101,327,13,-129,328,11,-101,172,-21,101,172,-21,36,286,-13,
+    0,71,0,-65,347,-6],
+  fist_l:[
+    295,-79,29,-186,8,-209,-50,189,139,-168,-158,102,148,17,-246,49,-239,-122,
+    144,201,-7,-182,-216,-119,8,29,219,151,-209,100,-178,149,41,-50,189,-107,
+    182,-216,-119,116,170,128,-184,10,141,-49,28,-272,-176,139,-94,278,-77,86,
+    181,91,-162,265,37,39,-148,-218,13,-210,15,-143,50,196,-107,-180,-166,-168,
+    154,-177,135,-144,184,-7,61,-142,-202,-148,-5,-246,49,75,-244,-52,5,214,
+    265,-137,61,94,198,116,178,174,41,81,37,201,-196,-216,-83,186,-75,-196,
+    186,20,-209,185,-227,-83,49,-102,-5,-49,19,-111,0,-158,140,-86,-116,-73,
+    100,4,68,178,-83,-43,0,189,17,-203,-83,5,104,14,-101,-49,-86,-226,
+    -74,-88,78,-82,102,-189,-49,-239,-44,79,-76,160,-208,48,-5,-49,-193,-148,
+    167,-84,78,-117,94,128,177,2,145,157,104,-57,26,-36,-167,101,-142,-89,
+    49,98,-69,-189,-86,-95,117,-194,9,-114,-72,-152,0,103,162,-70,-83,171,
+    -136,48,-95,-49,99,-68,156,74,85,3,92,-161,3,-149,-89,21,-81,77,
+    -181,-63,89,192,14,-101,119,-64,-137,49,-228,-32,126,4,-19,-93,-152,4,
+    95,92,-161,223,-13,-16,87,-57,-222,21,-161,52,-186,-88,-196,195,-117,-117,
+    192,-163,5,7,-39,167,-3,-112,-162,160,-160,-176,-104,27,-185,-94,189,75,
+    177,17,39,-120,109,-48,73,-128,101,-111,-227,-83,111,-227,-83,-5,29,-199,
+    -82,-144,-194,-95,-158,110,69,4,134,-181,79,-162,116,170,-96,94,11,-172,
+    -49,-52,-107,118,-125,27,-148,-172,-56,-124,-172,-126,50,149,139,-18,-122,-3,
+    -102,6,166,172,-160,-68],
+  fist_r:[
+    210,15,-143,-295,-92,50,50,196,139,168,-158,102,-148,17,-246,-49,-239,-122,
+    182,-216,-119,-144,184,-7,-8,34,221,-151,-209,100,126,200,-49,148,-5,-246,
+    -182,-216,-119,184,3,142,178,174,41,-116,153,128,-49,75,-244,-265,37,39,
+    0,192,-115,148,-218,13,-176,140,-93,-49,25,-272,-234,3,113,61,-150,-202,
+    -154,-177,135,181,79,-162,116,170,128,-94,187,116,-186,20,-209,53,15,217,
+    49,28,-272,196,-216,-83,186,-87,-196,208,48,49,-81,24,205,126,200,82,
+    -265,-137,61,-185,-227,-83,-49,-102,-5,0,-158,140,49,19,-111,-189,-75,-95,
+    178,-83,-43,-100,4,68,0,189,17,-82,-136,-194,73,-149,-68,-72,48,-122,
+    74,-88,78,-159,39,-28,-8,-48,-193,-157,-89,33,49,109,-200,-70,-83,171,
+    -101,-142,-89,176,109,-48,18,-183,10,-172,-82,-193,49,-228,-134,-117,-194,9,
+    77,106,-76,-90,-52,-123,0,116,155,104,-45,156,203,-83,57,-147,-38,138,
+    -148,98,-173,90,-55,-193,-94,187,-84,-157,81,89,-74,-81,78,-22,105,-77,
+    195,-128,-117,148,-2,-83,-17,-136,-110,-49,-228,-32,-203,-96,105,-219,-130,-11,
+    157,104,89,49,-239,-44,-223,-13,-16,-192,14,-101,-87,-58,-222,104,27,-185,
+    61,-89,-121,5,29,-199,117,-145,-3,-120,108,-49,-180,-154,-168,49,-109,-5,
+    -7,-39,173,115,-181,-132,-22,-185,74,-111,-227,-83,122,-227,-55,95,-158,110,
+    -175,116,-2,156,-63,-134,-177,17,39,148,146,-104,-2,-125,-180,-104,40,-185,
+    -170,-145,-75,-8,-52,-123,-132,-112,101,-65,-7,127],
   sabat:[
-    146,-93,-179,-48,114,106,-120,-157,-251,0,-168,155,31,-40,-347,124,105,-22,
-    59,-168,-312,-124,112,-22,-135,-157,-34,55,92,120,102,-157,69,-85,-75,-315,
-    0,-157,-347,142,-157,-148,-55,-157,140,0,108,-110,-99,81,83,85,-72,-315,
-    99,95,83,120,-157,-251,55,-157,140,-146,-93,-178,-68,-157,-322,-31,-46,-346,
-    104,113,-68,89,114,74,-142,-157,-148,0,88,134,0,-138,165,-124,-82,-256,
-    135,-157,-34],
+    160,-69,-168,-130,-87,124,-107,-105,-312,89,114,74,55,-157,140,-124,112,-22,
+    59,-76,-350,59,-168,-312,-116,-168,-36,-48,114,106,128,-77,128,104,113,-68,
+    142,-157,-148,-31,-46,-346,-50,-93,176,-160,-69,-168,-59,-168,-312,-47,-168,131,
+    127,-111,-284,140,79,13,-142,-157,-148,52,-98,177,0,-157,-347,-60,110,-99,
+    0,-157,165,0,88,134,31,-40,-347,0,-78,-366,-140,79,13,102,-157,69,
+    -120,-157,-251],
   carillon:[
-    376,-297,0,-229,216,16,-338,-301,-163,-84,-300,366,0,-25,-358,148,289,19,
-    76,-324,-342,-51,216,247,-338,-301,163,234,-298,294,-6,307,-132,294,-297,-234,
-    -39,348,76,-163,-300,-338,143,216,201,164,188,-178,-175,188,-171,245,188,0,
-    -179,216,164,-376,-302,0,338,-297,163,-234,-301,294,84,-299,366,163,-298,-338,
-    60,348,17,0,-299,-376,-51,216,-215,-56,348,4,206,216,119,-76,-324,342,
-    213,-324,274,51,216,247,27,348,83,332,-324,-78,-233,-289,-292,338,-297,-163,
-    -213,-324,-274,206,216,-87,51,216,-215,213,-324,-274,-341,-324,0,-267,-324,219],
+    392,-319,0,-135,411,7,-364,-318,151,-51,-317,-391,51,-316,387,282,223,-91,
+    160,178,220,-340,-320,-196,275,-314,-275,134,411,-7,0,178,-272,-159,149,236,
+    313,-314,240,-274,235,-91,-196,-323,340,-7,286,207,-274,235,43,282,223,43,
+    148,-262,-359,-238,-289,-311,-7,286,-207,159,149,-236,363,-290,-150,-388,-312,0,
+    10,149,284,-188,-339,-326,-159,149,-236,349,-339,-145,102,-313,-379,194,-315,336,
+    -51,-288,389,-312,-286,239,364,-321,151,116,286,-172,-129,-345,312,-128,286,164,
+    -98,-339,365,116,286,172,-116,286,-172,-346,-335,-143,-313,-317,240,-150,-323,-362,
+    349,-336,145,380,-323,-102,340,-320,-196,-239,-321,-312,-374,-286,-100,-349,-333,145,
+    97,-332,360,-102,-323,380,49,-328,-375,-235,-47,-12,250,-71,67,-24,-84,-277,
+    77,-100,243,-157,-113,230,221,-68,-161,-201,-139,-201,-320,-158,93,-198,87,82,
+    252,52,-47,191,-211,191,270,-212,-35,0,316,0,-206,22,-151,163,-211,-212,
+    185,38,166,-77,22,243,77,22,-242,-309,-150,-100,-36,-212,271,36,-212,-270,
+    159,229,-21,-127,-199,-306,-64,49,-239,328,-201,88,-155,229,-20,-228,-23,154,
+    -217,-212,166,128,-201,309,-227,-263,-174,-238,122,-31,46,41,237,-279,-260,37,
+    170,87,-131,250,119,96,286,-199,-165,103,-116,-257,306,-113,-88,-170,-210,293,
+    108,310,45,184,-75,215,-115,309,48,195,234,113,-10,-113,314,-212,193,122,
+    -272,-262,-73,231,307,-14,93,309,-71,189,193,-145,-227,305,-23,-192,193,-147,
+    30,309,113,-96,309,-73,-280,-139,0,292,-219,206,248,-139,143,-129,-71,-224,
+    0,369,-84,0,-237,-363,166,13,-200,-63,193,235,-275,-73,78,-223,-71,-129,
+    -323,-225,163,357,-218,-77,218,-237,285,256,140,0,-176,52,186,197,-132,-254,
+    -349,-215,-10,0,393,56,0,269,-83,-131,87,-170,-67,-71,251,105,87,182,
+    -247,-213,-258,-263,14,-76,-261,42,30,217,-237,-282,264,-263,110,64,122,-238,
+    246,140,-91,46,-235,347,41,229,-153,-140,229,81,41,229,153,255,-47,-20,
+    238,48,42,-37,-262,-284,-142,-264,-246,-215,-133,124,190,-150,263,-100,-227,346,
+    126,-194,-305,-194,-302,253,-319,-238,-151,-270,140,77,-62,229,149,246,-133,0,
+    -154,14,-226,140,-261,242,265,-264,-110,317,-302,42,-40,-177,-305,-41,269,70,
+    -109,-264,263,62,193,230,-50,342,116,-28,87,215],
+  cuirass_l:[
+    381,131,-199,-26,-260,26,-20,263,11,347,-366,-173,240,368,-161,146,-126,-247,
+    150,-401,-125,343,318,-126,-7,196,-74,347,328,-168,128,354,-123,343,-356,-131,
+    362,-132,-224,0,250,37,-26,-260,-26,33,-307,10,243,-408,-146,200,267,-192,
+    -37,250,0,198,360,-111,129,234,-173,64,-352,-65,0,-260,37,170,-54,-253,
+    157,-390,-86,215,-398,-157,-14,89,-82,-26,250,26,177,371,-133,295,218,-207,
+    -37,-260,0,365,280,-167,170,-126,-256,173,358,-150,360,-318,-175,262,-401,-162,
+    168,-199,-234,286,358,-154,375,133,-208,45,-90,-92,152,69,-153,318,-2,-172,
+    -26,-46,26,107,-226,-97,281,-221,-163,26,129,26,251,87,-222,257,-103,-153,
+    74,305,-38,188,-280,-158,69,19,-90,140,-62,-135,100,208,-74,2,-163,-1,
+    196,158,-155],
+  cuirass_r:[
+    37,-260,0,-349,330,-162,-348,-368,-168,37,250,0,-178,-54,-253,-152,-403,-120,
+    -172,364,-149,-370,-19,-228,0,250,37,0,-260,37,-113,241,-169,-178,-199,-234,
+    -343,318,-126,-343,-356,-131,12,78,-82,-238,-401,-161,-198,360,-111,-242,370,-156,
+    -153,-126,-247,-178,-395,-96,-368,-209,-210,-33,-307,10,-130,357,-118,-66,-355,-60,
+    -271,218,-207,-196,275,-189,26,-260,26,5,207,-73,2,277,1,-178,-126,-256,
+    26,250,26,-219,-411,-146,-106,-377,-103,5,-243,-58,-282,351,-169,-168,-350,-167,
+    -197,373,-147,-260,-390,-120,-368,59,-221,6,-79,-1,-145,68,-141,-140,-162,-92,
+    -275,-104,-153,-70,-57,-117,-26,129,26,-257,24,-180,-264,-232,-154,-113,-266,-123,
+    -316,131,-166,-81,283,-65,-189,157,-193,-83,141,-107],
+  clasp:[
+    154,-23,-21,-61,424,-232,-154,-23,21,115,360,-232,0,274,-313,118,23,41,
+    -113,318,-247,0,362,-313,21,438,-232,-83,92,-177,118,-23,41,-118,23,41,
+    -118,-47,-3,94,96,-175,154,23,21,-115,360,-232,87,267,-263,-154,-23,-21,
+    121,-47,2,154,-23,21,-118,-23,41,-154,23,21,93,396,-232,81,319,-277,
+    0,312,-326,122,315,-232,-87,369,-263,-87,267,-263,-20,430,-217,7,104,-201,
+    87,369,-263,-20,430,-247,0,-18,11,10,288,-183,-6,201,-234,-20,153,-145,
+    -19,341,-243,-82,23,-21,82,23,-21,-63,293,-203],
+  sanctus:[
+    217,-364,0,-18,20,239,-212,-364,-22,-5,26,-29,-3,-489,-1,57,-358,-99,
+    -165,-375,61,92,-375,88,41,21,0,23,15,239,-92,-375,-88,100,-128,-45,
+    165,-375,-61,-41,21,0,10,46,0,-212,-364,22,196,-364,43,-38,-128,-72,
+    -47,-375,96,-4,-27,239,-163,-356,-66,0,-480,25,-123,-128,0,0,-480,-25,
+    196,-364,-43,-94,-128,-49,31,-128,-72],
+  hammer:[
+    68,-411,-187,-58,21,21,-48,-446,-108,-27,-418,-263,63,14,0,5,-488,-167,
+    48,-446,-108,-53,-36,-78,27,-458,-242,47,-384,-242,60,-38,-75,58,0,29,
+    -63,-411,-231,-48,29,-16,-32,-466,-231,18,-467,-108,0,-418,-273,39,29,-17,
+    63,-414,-231,-36,-476,-155,58,21,21,0,-469,-249,59,-448,-184,-58,0,29,
+    36,-476,-155,-59,-448,-148,58,29,0,-65,-41,-68,-12,-231,-121,0,-346,-129,
+    1,-149,-140,0,-80,-43,49,-190,-103,-6,-402,-175,-18,-355,-232],
   ribs:[
     246,78,-234,-41,24,427,-154,-167,-283,-20,370,-75,-16,143,-485,81,-278,-201,
     95,188,391,-245,87,-245,0,-190,-429,-122,-219,-37,-96,219,266,148,-163,16,
@@ -738,10 +892,14 @@ const hostContact={
     54,-363,-90,-73,0,-4,-46,-377,-15,-97,-380,-90,125,-365,-78,-163,-363,-75,
     180,-191,19,-170,-191,17,167,-378,-25],
   tabard:[
-    207,-361,-13,-170,-722,-230,-155,0,15,155,1,60,62,-774,-226,-200,-447,-8,
-    -273,-609,-146,198,-628,-159,86,0,-29,-161,-182,50,-43,0,-39,61,-648,-233,
-    180,-183,53,160,-679,-157,-254,-582,-97,43,-730,-243,-166,-273,45,-129,0,31,
-    28,-775,-223],
+    266,-195,9,-83,-783,-105,-236,0,31,234,1,-1,122,-725,-172,-194,-612,-173,
+    -108,0,-55,-238,-571,-90,201,-552,-61,192,0,-53,-200,-260,32,76,-770,-132,
+    231,-324,10,-204,0,48,202,-573,-93,110,-667,-185,14,-753,-91,-176,-667,-159,
+    265,-129,19,-224,-130,43,-202,-504,-35,225,0,12,-31,-789,-118,168,-645,-102,
+    256,-261,14,209,-450,-20,19,-250,-31,7,-469,-49,47,-77,3,-112,-344,-92,
+    -74,-592,-74,-95,-145,-57,101,-372,-18,51,-608,-57,-117,-478,-124,-183,-388,6,
+    136,-217,-11,121,-490,-123,180,-336,-89,197,-135,-66,-19,-366,-31,-36,0,23,
+    -19,-155,16,108,0,18],
 }
 
 // Sample a prop in its own local frame. Most of the time the whole
@@ -756,7 +914,8 @@ function hostBed(r:HostRig,p:Vec3,q:Quat,samples:number[],mirror=1) {
             samples===c.pad||samples===c.shoe?.043:
             samples===c.veil||samples===c.hood||samples===c.ribs?.124:
             samples===c.stole||samples===c.caul||samples===c.pennant?.171:.089
-  const shell=samples===c.fist||samples===c.shoe||samples===c.ribs||samples===c.snout||
+  const shell=samples===c.fist_l||samples===c.fist_r||samples===c.shoe||samples===c.ribs||
+              samples===c.snout||samples===c.cuirass_l||samples===c.cuirass_r||
               samples===c.pilgrim||samples===c.fringe||samples===c.pad||samples===c.pelvis
   let high=-3
   if(r.flat){
@@ -780,15 +939,22 @@ function hostSink(p:Vec3,y:number) { return canV(p.x,y,p.z) }
 
 // Orient a bone along its solved axis. Parallel transport its previous
 // roll across a bent knee or elbow instead of snapping at the zenith.
-function hostBend(r:HostRig,id:number,a:Vec3,b:Vec3) {
+function hostBend(r:HostRig,id:number,a:Vec3,b:Vec3,armour=false) {
   const d=canUnit(canAdd(b,a,-1))
   let q=canDown(d)
-  if(r.nearby){
+  // Keep the front of a walking greave facing the instep. Once
+  // the knee folds under the body, carry its existing roll.
+  if(r.nearby&&(r.rest||armour)){
     const old=r.angle(id)
     const dir=canRot(old,canV(0,-1,0))
     const axis=canCross(dir,d)
     const w=1+canDot(dir,d)
-    if(w>.00001)q=canMul(pilUnitQ({x:axis.x,y:axis.y,z:axis.z,w}),old)
+    if(w>.00001){
+      const carried=canMul(pilUnitQ({x:axis.x,y:axis.y,z:axis.z,w}),old)
+      // Let the cuff twist towards the fist over several frames as
+      // the arm passes overhead. The hand still follows its full arc.
+      q=armour?pilLimit(carried,q,.132):carried
+    }
   }
   r.pose(id,a,q)
 }
@@ -873,6 +1039,76 @@ function hostSpread(r:HostRig,id:number,p:Vec3,samples:number[],yaw:number,
   else r.pose(id,hostSink(p,p.y+Math.max(0,lift)),q)
 }
 
+// The ward moves with the fighter being drawn. The ledger in w still
+// contains the previous frame until writeFrame saves the whole group.
+function hostWard(r:HostRig,f:Agent,flash:number) {
+  const skill=moves[f.move], strike=f.age-skill.impact
+  const attacking=f.mode===RITE, recovering=f.mode===RECOVER
+  // The weight of an attack takes the two halves of the breastplate
+  // apart after impact. A guard break throws them wide on their stops.
+  const broken=f.broken>0
+  const past=attacking&&strike>0
+  const exposed=broken||past||recovering
+  const elapsed=broken?f.age:past?strike:recovering?f.age+skill.length-skill.impact:0
+  const left=broken?f.broken:recovering?f.delay-f.age:99
+  const ramp=(a:number,b:number)=>canRamp(elapsed,a,b)
+  const release=exposed?(.091+.909*ramp(0,broken?9:11)*canRamp(left,0,9)):0
+  // A blow can break the guard while the doors are already open.
+  // Keep the travel up to that point through hit stop and let the
+  // spring carry them the rest of the way.
+  const limit=1.638
+  let opening=release
+  if(broken&&elapsed<9){
+    const c=r.angle(0)
+    const door=canMul({x:-c.x,y:-c.y,z:-c.z,w:c.w},r.angle(20))
+    const previous=2*Math.atan2(Math.abs(door.y),Math.abs(door.w))
+    opening=Math.max(.227+.773*ramp(0,9),r.nearby?Math.min(1,previous/limit):0)
+  }
+  const rebound=broken?ramp(1,6)*(1-ramp(6,14)):0
+  const wear=Math.min(1,f.breakage/resistance("beadle"))
+  const jolts=flash*(1-flash)*4
+  const seal=exposed?(broken?2.16:1.393)*opening*(1.498-.498*opening):.056*wear
+  const split=exposed?(broken?limit:.942)*opening+.138*rebound:
+              .048*wear+.017*jolts
+  const draw=attacking?canRamp(strike,-18,-6)*(1-canRamp(strike,-5,0)):0
+  const ring=attacking?canRamp(strike,0,3)*(1-canRamp(strike,3,13)):0
+  const recoil=Math.max(rebound,jolts*(broken?.46:.29))
+  return {seal,split,release,broken,ring,draw,recoil}
+}
+
+// Hinge offsets are shared by the standing and fallen figures. The
+// brass catch goes first so the two leaves can swing past its rim.
+function hostCuirass(spine:Quat,split:number,seal:number,tongue:number,fall?:HostRig) {
+  const v=canV,turn=canEuler,c=hostContact
+  const back=fall&&fall.nearby?fall.angle(0):null
+  const undo=back?{x:-back.x,y:-back.y,z:-back.z,w:back.w}:null
+  // The sanctus slides out once its lip clears the doors. On death
+  // its spring retracts as the doors fold back under the shoulders.
+  let slide=-.416-.173*canRamp(split,.274,1.008)*(1-canRamp(split,1.878,2.38))
+  if(undo&&fall){
+    const from=canRot(undo,canAdd(fall.last(23),fall.last(0),-1)).z
+    slide=Math.min(from+.038,Math.max(from-.038,slide))
+  }
+  const piece=(id:number,p:Vec3,q:Quat,samples:number[])=>{
+    if(undo&&fall)q=pilLimit(canMul(undo,fall.angle(id)),q,id===22?.317:.237)
+    return {id,offset:canRot(spine,p),face:canMul(spine,q),samples}
+  }
+  return [
+    piece(20,v(-.35,-.018,-.367),turn(0,split),c.cuirass_l),
+    piece(21,v(.35,-.018,-.367),turn(0,-split),c.cuirass_r),
+    piece(22,v(0,-.366,-.401),turn(-seal),c.clasp),
+    piece(23,v(0,.202,slide),turn(0,0,tongue),c.sanctus)
+  ]
+}
+
+function hostHammer(bell:Quat,side:number,swing:number) {
+  // Both mallets hang on clevises, with their striking faces towards
+  // the bell. They trail the wind-up and come down onto its sound bow.
+  const peg=canRot(bell,canV(side*.243,.209,-.024))
+  const face=canMul(bell,canEuler(swing,-side*Math.PI*.5))
+  return {peg,face}
+}
+
 // The last directed motion ends in the same frame as the gameplay
 // impulse. Its direction persists through the unforced part of the fall.
 function hostFall(w:World,r:HostRig,i:number,kind:string,yaw:number,time:number,
@@ -881,11 +1117,12 @@ function hostFall(w:World,r:HostRig,i:number,kind:string,yaw:number,time:number,
   // During hit stop the committed pose and the impact clock stand
   // still together. Consume the incoming footfall only once.
   if(age===1 && r.nearby && w.value(key+"age")===1 && speed<.002)return
-  // Once the last bounce of the Votary's mask dies out, hold the
-  // whole pose. Re-solving a folded elbow across two adjacent treads
-  // can otherwise lift it back and forth after the hand is still.
-  if(kind==="votary" && age>=54 && r.nearby && speed<.001 &&
-     Math.abs(r.spin)<.0001 && w.value(key+"age")>=53)return
+  // Hold the figure once the mask or the heavy bells settle.
+  // Re-solving a folded elbow across two adjacent treads can
+  // otherwise lift it back and forth after the hand is still.
+  const still=kind==="votary"?54:kind==="beadle"?63:0
+  if(still && age>=still && r.nearby && speed<.001 &&
+     Math.abs(r.spin)<.0001 && w.value(key+"age")>=still-1)return
   const mark=age>1?canRot(canEuler(0,-yaw),canV(w.value(key+"mark_x"),0,w.value(key+"mark_z"))):canV(0,0,1)
   const side=mark.x<0?-1:1
   const heading=Math.max(-1.32,Math.min(1.32,Math.atan2(mark.x,mark.z)))
@@ -1091,15 +1328,27 @@ function hostCollapse(o:HostStroke,kind:string) {
   let chest=stay(0,place,.062+(heavy?.091:.085)*yieldToBlow)
   const trunk=heavy?c.gate:singer?c.lattice:c.pilgrim
   let bed=hostBed(r,chest,spine,trunk)+(heavy?.015:.011)
+  // The leaves fly open, then fold back against the stones under the
+  // weight of the chest. Until impact the tongue swings between them.
+  const leaves=heavy?hostCuirass(spine,1.77+.767*curl-.127*bounce,2.528,
+                               side*(.393*flinch-.134*bounce+.102),r):[]
+  for(const piece of leaves){
+    const support=hostBed(r,add(chest,piece.offset),piece.face,piece.samples)
+    bed=Math.max(bed,support+.014-piece.offset.y)
+  }
   const joints=[]
   for(let j=0;j<2;j++){
     const s=j?1:-1
     const shoulder=rot(spine,v(s*(heavy?.553:singer?.281:.237),heavy?.187:singer?.232:.212,.016))
     const bell=mul(spine,turn(.028+.35*bounce,.19*flinch,s*(.291+.494*curl)))
     const p=add(chest,shoulder)
-    if(heavy)bed=Math.max(bed,hostBed(r,p,bell,c.carillon)+.019-shoulder.y)
-    else bed=Math.max(bed,hostTile(r,p.x,p.z,.12,.12)+(singer?.091:.159)-shoulder.y)
-    joints.push({s,j,shoulder,bell})
+    const hammer=heavy?hostHammer(bell,s,.053+.24*flinch+.16*bounce+.051*recover):null
+    if(hammer){
+      const support=hostBed(r,add(p,hammer.peg),hammer.face,c.hammer)
+      bed=Math.max(bed,hostBed(r,p,bell,c.carillon)+.019-shoulder.y,
+                   support+.014-shoulder.y-hammer.peg.y)
+    }else bed=Math.max(bed,hostTile(r,p.x,p.z,.12,.12)+(singer?.091:.159)-shoulder.y)
+    joints.push({s,j,shoulder,bell,hammer})
   }
   const rest=mix(chest.y,bed,settle)
   chest=hostSink(chest,Math.max(bed,rest)+(heavy?.027:.069)*bounce+.015*recover)
@@ -1126,8 +1375,9 @@ function hostCollapse(o:HostStroke,kind:string) {
   r.pose(1,head,face)
 
   if(heavy){
-    const latch=mul(spine,turn(1.11,0,winding*.673+.42*flinch))
-    r.pose(14,rib(0,.137,.338),r.follow(14,latch,.67,.193))
+    for(const piece of leaves)r.pose(piece.id,add(chest,piece.offset),piece.face)
+    const latch=mul(spine,mul(turn(1.376),turn(0,winding*.673+.42*flinch)))
+    r.pose(14,rib(0,.032,.372),r.follow(14,latch,.67,.193))
     r.pose(15,add(head,lock),coronet)
   }else if(singer){
     const halo=add(head,rot(face,v(0,.012,.163)))
@@ -1164,8 +1414,8 @@ function hostCollapse(o:HostStroke,kind:string) {
     const socket=add(hip,rot(axis,v(s*legWidth,0,0)))
     const knee=rot(axis,v(s*(.313+1.075*curl),.131+(heavy?-.539:.887)*curl,-1.24+.986*curl))
     const limb=hostFold(r,10+j,12+j,socket,boot.p,knee,
-                     heavy?.602:.457,heavy?.581:.441,heavy?.217:.141,
-                     (s===side?.469:.921)*settle)
+                     heavy?.602:.457,heavy?.581:.441,heavy?.252:.141,
+                     (s===side?.469:.921)*settle,heavy?.235:0)
     r.pose(8+j,limb.tip,boot.q)
     const strap=add(hip,rot(axis,v(s*(heavy?.218:.118),heavy?.029:.056,heavy?-.251:-.159)))
     const knot=heavy?strap:canLerp(strap,rib(s*.102,-.338,-.175),ramp(11,38))
@@ -1200,8 +1450,10 @@ function hostCollapse(o:HostStroke,kind:string) {
   for(const arm of joints){
     const {s,j,bell}=arm, shoulder=add(chest,arm.shoulder)
     const near=side===s
-    if(heavy)r.pose(16+j,shoulder,bell)
-    else if(singer){
+    if(arm.hammer){
+      r.pose(16+j,shoulder,bell)
+      r.pose(24+j,add(shoulder,arm.hammer.peg),arm.hammer.face)
+    }else if(singer){
       const knot=add(head,rot(face,v(s*.141,.204,.089)))
       const fold=ramp(28,66)
       hostSpread(r,14+j,knot,c.caul,s*.513+.78*heading*fold,.126+1.133*fold,-1,fold)
@@ -1234,7 +1486,8 @@ function hostCollapse(o:HostStroke,kind:string) {
     const centre=rot(hand,v(0,heavy?.138:.045,0))
     const wrist=add(palm,centre)
     const pad=heavy?.199:singer?.086:.078
-    const min=Math.max(hostBed(r,palm,hand,heavy?c.fist:singer?c.psalm_l:j?c.writ_r:c.writ_l,
+    const min=Math.max(hostBed(r,palm,hand,heavy?(j?c.fist_r:c.fist_l):
+                      singer?c.psalm_l:j?c.writ_r:c.writ_l,
                       singer?-s:1)+(heavy?.015:.009),r.shelf(wrist.x,wrist.z,pad)+pad-centre.y)
     const arrival=mix(flight.y,min,land)+.083*pulse(hit,hit+3,hit+9)
     palm=hostSink(palm,Math.max(min,stay(2+j,hostSink(palm,arrival),.051+.11*yieldToBlow).y))
@@ -1422,7 +1675,7 @@ function hostTumble(o:HostStroke){
   r.pose(17,tip,flick)
 }
 
-function host(w:World,i:number,kind:string,p:Vec3,yaw:number,time:number,phase:number,
+function host(w:World,i:number,kind:string,p:Agent,yaw:number,time:number,phase:number,
               speed:number,action:string,t:number,flash:number):void {
   // A motionless figure beyond the next stretch of road has only a
   // fraction of a pixel of breathing motion each tick. Stagger those
@@ -1432,7 +1685,10 @@ function host(w:World,i:number,kind:string,p:Vec3,yaw:number,time:number,phase:n
     if(p.x===w.value(key+"x") && p.z===w.value(key+"z") && yaw===w.value(key+"yaw")){
       if(action==="fade" && w.value(key+"age")>72)return
       const d=Math.hypot(w.value("x")-p.x,w.value("z")-p.z)
-      if(d>28 && (Math.round(time*60)+i)%(d>54?4:2))return
+      // Even at distance, finish closing the breastplate on the
+      // exact frame when the Beadle can catch another sword stroke.
+      const moving=kind==="beadle" && (p.mode===RECOVER||w.value(key+"mode")===RECOVER)
+      if(!moving && d>28 && (Math.round(time*60)+i)%(d>54?4:2))return
     }
   }
   const votary=kind==="votary"
@@ -1440,6 +1696,8 @@ function host(w:World,i:number,kind:string,p:Vec3,yaw:number,time:number,phase:n
   // Hold the hand, chain and lantern together during those frames.
   if(votary&&action==="sweep"&&w.value("hush")>0&&
      w.value("e"+i+"_age")===Math.round(t*moves[0].length))return
+  if(kind==="beadle"&&p.mode===STUN&&w.value("hush")>0&&
+     w.value("e"+i+"_mode")===p.mode&&w.value("e"+i+"_age")===p.age)return
   const r=hostRig(w,i,p,yaw,action==="fade",votary), pose=r.pose
   if(action==="fade"){
     hostFall(w,r,i,kind,yaw,time,speed,t)
@@ -1457,6 +1715,11 @@ function host(w:World,i:number,kind:string,p:Vec3,yaw:number,time:number,phase:n
   }
 
   const heavy=kind==="beadle",singer=kind==="singer"
+  const ward=heavy?hostWard(r,p,flash):null
+  const stagger=ward&&ward.broken?ward.release:0
+  // A glancing hit jars the fittings. Only a broken guard throws
+  // the shoulders back, keeping the charge at the rising fists.
+  const shock=ward?ward.recoil:0, staggerHit=stagger?shock:0
   const run=action==="run"?canRamp(speed,.096,.76):0
   const cut=votary&&action==="sweep"?t*moves[0].length-moves[0].impact:-100
   const flinch=votary?hurt*(w.value("combo")===1?1:-1):0
@@ -1475,7 +1738,7 @@ function host(w:World,i:number,kind:string,p:Vec3,yaw:number,time:number,phase:n
   const irregular=(!r.flat && smash>0)?
                       canRamp(hostTile(r,0,0,.597,.918),.016,.138):0
   const crouch=(heavy?.074:.052)*run*(.46+.54*cos(2*phase-.51))+
-                .099*wind+(heavy?.472:.071)*smash+(heavy?.143:.109)*sweep
+                .099*wind+(heavy?.472:.071)*smash+(heavy?.143:.109)*sweep+.201*stagger
   let hip=v(-(heavy?.081:.051)*weight+.052*hurt-.041*wind+.054*sweep,
               (heavy?1.165:.883)+.009*beat-crouch+
               irregular*(.294*smash),
@@ -1519,9 +1782,10 @@ function host(w:World,i:number,kind:string,p:Vec3,yaw:number,time:number,phase:n
     }
   }
   const pitch=(heavy?-.079:singer?-.047:-.243)-.104*run+.023*beat-.154*sweep+
-              .214*lift-.594*smash+.116*rain+(votary?.528:.338)*hurt
+              .214*lift-.594*smash+.116*rain+(votary?.528:.338)*hurt+
+              .256*staggerHit-.123*stagger
   const twist=.083*sway+.179*step-.782*wind+1.21*sweep*(2*cross-1)+(votary?.418*flinch:.188*hurt)
-  const roll=.033*sway+.061*weight-(votary?.328*flinch:.18*hurt)+.121*wind-.174*sweep
+  const roll=.033*sway+.061*weight-(votary?.328*flinch:.18*hurt)+.121*wind-.174*sweep-.211*staggerHit
   const spine=r.follow(0,turn(pitch,twist,roll),sweep+smash>.05?.878:.521,.157+.121*sweep)
   // Rotate about the waist to keep the throat, collar, harness and
   // tassets joined when a deep gesture tips the whole torso forward.
@@ -1542,10 +1806,15 @@ function host(w:World,i:number,kind:string,p:Vec3,yaw:number,time:number,phase:n
   pose(1,head,face)
 
   const relic=rib(0,-.014+.009*beat,-.338)
-  if(heavy){
-    pose(14,rib(0,.137,.338),r.follow(14,mul(spine,turn(1.11,0,clock*.673+wind*.745+lift*.974)),.71,.211))
+  if(ward){
+    const swing=.037*sway+.106*step+.199*shock+.163*ward.ring+.166*stagger*sin(13*t)
+    for(const piece of hostCuirass(spine,ward.split,ward.seal,swing))
+      pose(piece.id,add(chest,piece.offset),piece.face)
+    const unwind=.745*wind+.974*lift-.714*stagger
+    const latch=mul(spine,mul(turn(1.376),turn(0,clock*.673+unwind)))
+    pose(14,rib(0,.032,.372),r.follow(14,latch,.71,.211))
     pose(15,add(head,rot(face,v(0,.213,.042))),
-         r.follow(15,mul(face,turn(.081,clock*.468-.976*wind-1.36*lift)),.72,.218))
+         r.follow(15,mul(face,turn(.081,clock*.468-1.33*unwind)),.72,.218))
   }else if(singer){
     for(let k=0;k<6;k++){
       const angle=k*pi/3, wave=.081*sin(clock*1.693+.818*k)
@@ -1567,17 +1836,20 @@ function host(w:World,i:number,kind:string,p:Vec3,yaw:number,time:number,phase:n
     const {s,side,boot,socket}=leg
     const origin=add(socket,v(0,hip.y,0))
     const knee=v(s*.226+.383*run*r.strafe,.15,-1.28)
-    const chain=hostChain(r,10+side,12+side,origin,boot.foot,knee,
-                          heavy?.602:.457,heavy?.581:.441)
+    // When the fists come down, the long greaves lie almost flat.
+    // Spread the knees just enough to keep their ridges above stone.
+    const chain=heavy?hostFold(r,10+side,12+side,origin,boot.foot,knee,
+                               .602,.581,.257,0):
+                      hostChain(r,10+side,12+side,origin,boot.foot,knee,.457,.441)
     pose(8+side,boot.foot,boot.q)
-    const knot=add(hip,v(s*(heavy?.217:.118),heavy?.019:.049,heavy?-.259:-.187))
+    const knot=add(hip,v(s*(heavy?.217:.118),heavy?.019:.049,heavy?-.287:-.187))
     const wave=sin(clock*2.53+side*2.3)
-    const kneeSweep=Math.atan2(Math.max(0,knot.z-chain.mid.z+(heavy?.234:.132)),
+    const kneeSweep=Math.atan2(Math.max(0,knot.z-chain.mid.z+(heavy?.257:.132)),
                                Math.max(.121,knot.y-chain.mid.y))
     const bow=.07+.051*wave+.091*run+.887*kneeSweep
     const turnHem=-s*(heavy?.332:.296)+.214*twist, rollHem=s*(.064+.058*wave)
     if(heavy){
-      hostHang(r,18+side,knot,.799,.097,.252,bow,turnHem,rollHem,false)
+      hostHang(r,18+side,knot,.799,.097,.252,bow,turnHem,rollHem,false,hostContact.tabard)
     }else{
       // The upper fold rests on a moving knee. Below the braid a
       // second weight swings from it and settles almost vertically.
@@ -1590,9 +1862,15 @@ function host(w:World,i:number,kind:string,p:Vec3,yaw:number,time:number,phase:n
   for(let side=0;side<2;side++){
     const s=side?1:-1, wave=sin(clock*2.816+side*2.2)
     const shoulder=rib(s*(heavy?.553:singer?.281:.237),heavy?.187:singer?.232:.212,.016)
-    if(heavy){
-      pose(16+side,shoulder,mul(spine,turn(.081*wave-.224*lift,.171*wave,
-                                    s*(.226+.232*lift+.094*wind))))
+    if(ward){
+      const toll=.164*ward.draw+.232*lift+.094*wind+.241*shock
+      const roll=s*(.226+.369*stagger+toll-.161*ward.ring)+.11*weight
+      const bell=mul(spine,turn(.081*wave-.224*lift+.177*ward.ring,.171*wave,roll))
+      const trail=.051+.314*ward.draw+.202*ward.ring+
+                  (.036+.028*wave+.062*run+.241*shock)*(1-Math.max(sweep,smash))
+      const hammer=hostHammer(bell,s,trail)
+      pose(16+side,shoulder,bell)
+      pose(24+side,add(shoulder,hammer.peg),hammer.face)
     }else if(singer){
       const knot=add(head,rot(face,v(s*.141,.204,.089)))
       hostHang(r,14+side,knot,1.637,.296,.149,.173+.272*run+.077*wave+.154*rain,
@@ -1656,7 +1934,7 @@ function host(w:World,i:number,kind:string,p:Vec3,yaw:number,time:number,phase:n
     const socket=rot(hand,v(0,heavy?.138:.045,0))
     const pole=v(s*(heavy?1.15:.92),singer?.079:-.483,1.177)
     const arm=hostChain(r,4+side,6+side,shoulder,add(palm,socket),pole,
-                        heavy?.673:singer?.493:.408,heavy?.719:singer?.548:.405)
+                        heavy?.673:singer?.493:.408,heavy?.719:singer?.548:.405,heavy)
     const grip=add(arm.tip,socket,-1)
     pose(2+side,grip,hand)
     if(votary){

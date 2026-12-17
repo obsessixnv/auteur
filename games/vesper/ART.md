@@ -109,7 +109,16 @@ python3 -B games/vesper/inundation_mosaic.py
 
 The [Votary](host_votary.py) wears a fan of eleven broken pitch pipes. The square notes embroidered into its [vestments](host_choir.py) end where the left sleeve tears away. One hand shields a spare face. The other throws a [pierced censer](host_thurible.py) on sixteen chain links. Four moving sections carry the swing from the wrist to the burning basket. Use the same `PYTHONPATH` as above and run `python3 -B games/vesper/host_vestment.py` to rebuild the three 1536 × 1536 maps.
 
-The [Beadle and Singer](host_art.py) wind the bells and open a cage of reeds during their respective calls. They share [one set of painted surfaces](host_loom.py) for the cloth, metal, porcelain and areas that glow. Run `python3 -B games/vesper/host_loom.py` to rebuild those three maps.
+The [Iron Beadle](host_beadle.py) carries a [carillon](host_belfry.py) above each shoulder. As the hammers strike, the two halves of its [breastplate](host_cuirass.py) swing apart to reveal a small burning bell. Hitting a closed plate from the front deals less damage. The [Singer](host.py) opens a cage of reeds during its call. Both use [painted surfaces](host_loom.py) for the cloth, metal, porcelain and areas that glow. Run `python3 -B games/vesper/host_loom.py` to rebuild those three maps.
+
+The [Beadle check](check_beadle.py) measures the closure, the hammer strikes and the articulated joints. In the [recorded duel](takes/seam.log), two frontal hits deal 32 damage while the bell is exposed and 5 after the plates meet. Set `game` to the exported directory and run these from the repository root.
+
+```sh
+eng run "$game/scene.world" --levels "$game/game.levels" --rules "$game/rules" \
+  --inputs games/vesper/takes/seam.log --ticks 2730 --details spatial \
+  --trace "$game/seam.tsv" --hashes "$game/seam.hashes"
+python3 -B games/vesper/check_beadle.py "$game" "$game/seam.tsv" --story
+```
 
 The [hound](host_hound.py) wears a collar around a fan of quills. Its [jaw](host_hound_muzzle.py), [wrists, hocks](host_hound_limb.py), ribs and two tail links move independently. Repaint its three separate maps with `python3 -B games/vesper/host_hound_skin.py`. A normal game export uses the supplied maps.
 

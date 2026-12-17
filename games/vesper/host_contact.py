@@ -11,10 +11,12 @@ import base64,json,math,struct
 samples={
     "pilgrim":68,"hood":52,"writ_l":23,"writ_r":18,"relic":42,"shoe":27,
     "thurible":43,"maniple":31,
-    "lattice":38,"veil":38,"psalm_l":16,"gate":48,"visor":38,"crown":21,
-    "fist":36,"sabat":31,"carillon":42,"ribs":45,"snout":24,"jaw":14,
+    "lattice":38,"veil":38,"psalm_l":16,"gate":64,"visor":45,"crown":32,
+    "fist_l":38,"fist_r":38,"sabat":31,"carillon":51,
+    "cuirass_l":39,"cuirass_r":39,"clasp":32,"sanctus":27,"hammer":28,
+    "ribs":45,"snout":24,"jaw":14,
     "pelvis":18,"collar":24,"pad":34,"switch":16,
-    "stole":22,"caul":24,"pennant":18,"train":39,"fringe":24,"tatters":15,"tabard":19,
+    "stole":22,"caul":24,"pennant":18,"train":39,"fringe":24,"tatters":15,"tabard":26,
 }
 
 def coordinates(model):
@@ -73,7 +75,9 @@ def cover(cloud,points,radius):
     return points
 
 radii={"ribs":109,"snout":116,"switch":39,"pelvis":101,"thurible":43,"shoe":47,
-       "maniple":73,"pilgrim":125}
+       "maniple":73,"pilgrim":125,"gate":108,"carillon":86,"cuirass_l":98,
+       "cuirass_r":98,"clasp":68,"hammer":68,"fist_l":69,"fist_r":69,"tabard":99,
+       "visor":74,"crown":69}
 def chart(models):
     lines=["const hostContact={"]
     for key,n in samples.items():

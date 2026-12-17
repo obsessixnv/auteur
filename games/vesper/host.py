@@ -3,7 +3,7 @@ from math import cos, pi, sin, tau
 from pathlib import Path
 
 from host_votary import votary as _votary
-from host_walk import legs as _legs
+from host_beadle import beadle as _beadle
 from host_hound import hound as _hound
 from host_art import Host, art, bezier, paint, palm, swing, bead
 
@@ -19,8 +19,9 @@ _PARTS={
                *(["censer_chain"]*4),"thurible","maniple"],
     "singer": ["lattice","veil","psalm_l","psalm_r",*_pairs("arm","reed"),
                *(["stole"]*6),*_pairs("caul","pennant"),"corona"],
-    "beadle": ["gate","visor",*_pairs("fist","mantle","cuff","sabat","stock","greave"),
-               "winder","crown",*_pairs("carillon","tabard")],
+    "beadle": ["gate","visor","fist_l","fist_r",*_pairs("mantle","cuff","sabat","stock","greave"),
+               "winder","crown",*_pairs("carillon","tabard"),
+               "cuirass_l","cuirass_r","clasp","sanctus","hammer","hammer"],
     "hound": ["ribs","snout","jaw","pelvis","hound_arm_l","hound_arm_r","haunch_l","haunch_r",
               *_pairs("radius","shank"),*(["pad"]*4),"tail","switch",
               "pastern_l","pastern_r","hock","hock","collar"],
@@ -29,7 +30,8 @@ _GLOW={
     "hood":(8,.46,.045),"relic":(5,.24,.062),
     "censer_chain":(3.21,.586,.104),"thurible":(7.5,1.48,.24),
     "veil":(4,4.6,5.3),"psalm_l":(6,5,4),"psalm_r":(6,5,4),"lattice":(4,3.8,4),
-    "snout":(10,.19,.037),"visor":(8,.69,.077),"gate":(4,.39,.042),
+    "snout":(10,.19,.037),"visor":(8,.69,.077),"gate":(5.3,.58,.087),
+    "sanctus":(9.74,1.43,.197),"clasp":(2.4,.42,.059),
 }
 
 
@@ -135,153 +137,6 @@ def _singer():
                  [.008,.023,.003],"ivory",5)
         bead(m,(.329*x,.329*y,-.013),.013,"edge")
     m.save("corona","Thirteen wicks in a narrow golden circlet")
-
-
-def _beadle():
-    _legs(True)
-    m=Host()
-    m.cut([(-.615,.411,.328,.016),(-.516,.371,.282,.037),(-.457,.373,.296,.043),
-           (-.406,.382,.318,.041),(-.218,.466,.329,.031),(.043,.521,.37,.036),
-           (.112,.552,.39,.051),(.269,.587,.361,.057),(.321,.544,.323,.078),(.412,.251,.193,.026)],
-          ["night","gold","brass","black","iron","brass","iron","brass","iron"],32,8)
-    # A ribbed portcullis with a banked furnace set behind it.
-    m.orb((0,-.034,-.311),(.259,.291,.073),"jet",16,7)
-    for k in range(5):
-        x=(k-2)*.064
-        m.gem((x,-.017,-.364),.042,.193-.032*abs(k-2),"ember")
-    for i in range(7):
-        x=(i-3)*.071
-        m.thread([(x,.22,-.324),(x,.105,-.392),(x,-.126,-.408),(x,-.254,-.349)],
-                 [.027,.019,.021,.029],"brass" if i%2 else "iron")
-    for s in (-1,1):
-        for j in range(4):
-            path=bezier((s*.201,.136-.099*j,-.346),(s*.316,.158-.09*j,-.355),
-                        (s*.434,.18-.091*j,-.268),(s*.49,.244-.085*j,-.074),5)
-            m.thread(path,.027,"gold" if j%2 else "brass")
-        m.thread([(s*.247,.283,.294),(s*.337,.067,.361),(s*.129,-.368,.352)],.049,"brass")
-    for s in (-1,1):
-        chain=bezier((s*.427,.06,-.194),(s*.53,-.351,-.223),
-                     (s*.169,-.432,-.466),(0,-.341,-.373),12)
-        m.thread(chain,.017,"brass")
-        for pos in chain[1::2]:
-            m.orb(pos,(.027,.041,.027),"gold",6,4)
-        m.thread([(s*.174,.208,-.338),(s*.211,-.157,-.412),(s*.081,-.297,-.394)],
-                 [.036,.029,.017],"iron")
-    m.circlet((0,-.335,-.368),.084,.019,"gold",n=13,sides=5)
-    m.gem((0,-.341,-.383),.043,.061,"iron")
-    for s in (-1,1):
-        # Paired lancets above the grate, scalloped below the boss.
-        for j in range(4):
-            w=.253+.061*j
-            m.thread([(s*w,.297,-.28+.012*j),(s*w,.211,-.33+.019*j),
-                      (s*(w+.023),.177,-.351+.027*j)],
-                     [.022,.018,.008],"patina",5)
-            bead(m,(s*w,.258,-.326+.021*j),.017,"gold")
-        m.thread([(s*.371,.166,.295),(s*.329,.042,.401),
-                  (s*.216,-.214,.379),(0,-.315,.382)],.025,"patina")
-    m.ring(-.459,.407,.343,.066,"braid",z=.032,n=24,edge="gold")
-    m.ring(-.566,.412,.341,.052,"leather",z=.028,n=24,edge="brass")
-    m.save("gate","The gate keeper's cage breastplate with embers behind a grille")
-    m=Host()
-    m.cut([(-.234,.184,.182,.036),(-.139,.223,.223,0),(.141,.221,.213,0),
-           (.171,.262,.241,0),(.213,.228,.218,.019),(.273,.136,.152,.04),(.297,.074,.079,.042)],
-          ["brass","iron","gold","patina","brass","edge"],24)
-    for s in (-1,1):
-        m.thread([(s*.018,.045,-.208),(s*.091,.052,-.214),(s*.177,.088,-.138)],
-                 [.023,.033,.013],"jet",6)
-        m.thread([(s*.039,.049,-.229),(s*.091,.048,-.239),(s*.151,.071,-.175)],
-                 [.009,.014,.004],"ember")
-        m.thread([(s*.051,.063,-.223),(s*.109,.099,-.22),(s*.209,.134,-.101)],
-                 [.019,.031,.014],"gold")
-    for k in range(5):
-        x=(k-2)*.054
-        m.thread([(x,.014,-.221),(x,-.071,-.233),(x,-.172,-.182)],
-                 [.014,.026,.014],"brass")
-    for s in (-1,1):
-        m.thread([(s*.126,.214,-.154),(s*.215,.104,-.049),
-                  (s*.226,-.083,-.116),(s*.111,-.19,-.163)],.022,"gold")
-        m.thread([(s*.209,.093,-.112),(s*.238,.261,.011),(s*.116,.349,.062)],
-                 [.045,.024,.004],"brass")
-        for j in range(3):
-            x=s*(.036+.059*j)
-            m.thread([(x,.133,-.238+.028*j),(x*.87,.238,-.192+.027*j),
-                      (x*.47,.304,-.067)],[.015,.026,.011],"iron")
-        for j in range(4):
-            bead(m,(s*(.212-.008*j),-.035-.026*j,-.087-.013*j),.011,"edge")
-        m.thread([(s*.221,.027,-.058),(s*.216,-.084,-.092),(s*.153,-.211,-.116)],
-                 [.026,.036,.01],"iron",6)
-    m.ring(.171,.261,.24,.047,"braid",n=24,edge="gold")
-    m.gem((0,.127,-.23),.029,.056,"patina")
-    m.save("visor","A low iron visor cut with two glowing slots")
-    m=Host()
-    m.cut([(-.198,.161,.156,.019),(-.116,.201,.198,.013),(.074,.21,.206,.029),
-           (.146,.164,.158,.019),(.184,.111,.108,0)],["brass","iron","brass","black"],15)
-    for i in range(4):
-        x=(i-1.5)*.103
-        m.thread([(x,.098,-.103),(x,.016,-.171),(x,-.124,-.142),(x,-.187,-.072),(x,-.11,.066)],
-                 [.046,.066,.059,.053,.039],"brass" if i%2 else "gold",7)
-        m.gem((x,-.027,-.219),.021,.046,"iron")
-        bead(m,(x,.037,-.229),.017,"patina")
-        m.thread([(x-.039,-.093,-.201),(x,-.101,-.218),
-                  (x+.039,-.093,-.201)],.009,"iron",4)
-    m.save("fist","A fist of four overlapping bronze knuckle plates")
-    for i,name in enumerate(("mantle","cuff")):
-        m=Host()
-        length=(.673,.719)[i]
-        m.cut([(v*length,w,w*.96,0) for v,w in
-               ((-1.04,.121),(-.917,.138),(-.821,.173),(-.78,.197),(-.657,.178),
-                (-.34,.138),(-.15,.161),(.051,.143))],
-              ["iron","brass","gold","iron","brass","night","iron"],20,5)
-        m.ring(-length*.783,.201,.194,.054,"braid",n=18,edge="brass")
-        for k in range(6):
-            x,z=swing(tau*k/6)
-            m.thread([(.168*x,-length*.21,.169*z),(.163*x,-length*.51,.164*z),
-                      (.203*x,-length*.745,.192*z)],.019,"patina" if i else "brass",5)
-        m.save(name,"Folded arm plates under the bell harness")
-    m=Host()
-    m.cut([(-.324,.341,.351,0),(-.287,.361,.364,0),(-.246,.359,.36,0),(-.203,.304,.301,0),
-           (.056,.247,.251,.014),(.216,.229,.237,.016),(.289,.148,.129,.019),(.348,.062,.059,.03)],
-          ["iron","edge","gold","patina","brass","gold","brass"],28)
-    for i in range(8):
-        x,z=swing(tau*i/8)
-        m.thread([(.317*x,-.228,.317*z),(.253*x,.037,.253*z),(.223*x,.184,.223*z)],
-                 [.023,.016,.022],"gold" if i%2 else "brass")
-        m.gem((.293*x,-.113,.293*z),.036,.073,"iron")
-    for s in (-1,1):
-        m.thread(bezier((0,.297,-.124),(s*.163,.206,-.184),
-                        (s*.168,-.28,-.306),(0,-.192,-.313),7),.014,"gold")
-    m.gem((0,-.092,-.304),.061,.132,"iron")
-    m.gem((0,-.092,-.357),.021,.067,"brass")
-    for y,r,h in ((-.202,.316,.034),(.167,.241,.029),(-.294,.374,.013)):
-        m.ring(y,r,r,h,"braid",n=28,edge="gold")
-    for k in range(10):
-        a,b=tau*k/10,tau*(k+1)/10
-        curve=[]
-        for j in range(7):
-            t=j/6
-            x,z=swing(a+(b-a)*t)
-            y=-.186+.232*sin(t*pi)
-            r=.315-.208*(y+.186)
-            curve.append((r*x,y,r*z))
-        m.thread(curve,.008,"iron",4)
-        bead(m,curve[3],.019,"gold")
-    m.save("carillon","A broad tolling bell with a frieze of pointed arches")
-    for i,name in enumerate(("winder","crown")):
-        m=Host()
-        r=.172 if i==0 else .088
-        m.thread([(0,0,0),(0,.82*r,0),(0,2.4*r,0)],[r*.36,r*.29,r*.31],"gold",7)
-        for s in (-1,1):
-            m.circlet((s*.947*r,2.849*r,0),r,r*.22,"brass",n=13,sides=5)
-        m.gem((0,1.091*r,0),.32*r,.62*r,"edge")
-        m.circlet((0,3.54*r,0),.554*r,.151*r,"gold",n=11,sides=4)
-        for s in (-1,1):
-            m.thread([(0,3.99*r,0),(s*1.47*r,3.844*r,0),(s*2.084*r,2.104*r,0)],
-                     [.21*r,.143*r,.035*r],"gold")
-            m.gem((s*1.46*r,3.816*r,0),.271*r,.394*r,"iron")
-        m.save(name,"A double-bowed winding key")
-    m=Host()
-    m.rag(.231,.728,-.144,"ruby")
-    m.save("tabard","A red silk tasset under the heavy gate")
 
 
 def build(root:Path,lines:list[str],enemies:list[dict]):
