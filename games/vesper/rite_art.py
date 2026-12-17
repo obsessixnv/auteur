@@ -53,18 +53,22 @@ def _at(a,r,y):
 
 
 def _boundary():
+    # Reflected light on the paving comes from the projected engraving.
+    # A few drifting cinders above it retain volume when seen edge-on.
+    rng=Random(16579)
     m=Flame()
-    # Each joint is on the specified radius, with the ends curved away
-    # from the tangent. The short inner stroke always points into danger.
-    m.tube([(-.62,0,.071),(-.13,0,.003),(.06,0,.002),(.62,0,.071)],
-           [.009,.028,.026,.008],"blood",4,True)
-    m.shard((.0,.008,-.017),(.0,.012,.205),.027,"hot")
-    m.save("rim","A curved scarlet edge and an inward-pointing drop")
+    for i in range(13):
+        x=rng.uniform(-.592,.592)
+        p=(x,rng.uniform(-.022,.071),.182*x*x+rng.uniform(-.056,.059))
+        q=(x+.014,p[1]+rng.uniform(.016,.052),p[2]-.014)
+        m.shard(p,q,rng.uniform(.002,.0066),"blood" if i%4 else "hot")
+    m.save("rim","Live points on the crown of thorns")
     m=Flame()
-    for s in (-1,1):
-        m.shard((s*.115,0,.162),(0,.018,-.203),.019,"blood")
-    m.shard((0,.019,.082),(0,.028,-.142),.018,"hot")
-    m.save("arrow","A marker along the edge of a committed attack")
+    for i in range(4):
+        x=rng.uniform(-.07,.07)
+        z=rng.uniform(-.122,.096)
+        m.shard((x,-.018,z),(x*.72,.024+.007*i,z-.017),.0042,"hot" if not i else "blood")
+    m.save("arrow","Cinders at the nib of a quill")
     m=Flame()
     for j in range(5):
         a=tau*j/5

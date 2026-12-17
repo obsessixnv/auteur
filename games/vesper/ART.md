@@ -91,6 +91,8 @@ python3 -B games/vesper/keep_prism.py
 
 ### Reading the fight
 
+The [seals](rite_seals.png) on the ground are original engravings. The thorn curves along the outer limit of a strike, the quills point down its sides and a rose sits inside a marked circle. The [body positions](rites.ts) still come from the attack clock and the floor slope. Each body carries both the [surface print](../../docs/decisions/0195-decals.md) and a few hot cinders above it. Regenerate the sheet with `python3 -B games/vesper/rite_seals.py` and `rsvg-convert` on the path.
+
 The [interface source](illuminations.py) draws engraved gauges, emblems and lettering on one sheet. The game positions each crop independently. Advice for the last fight shares the objective corner so that the middle of the screen stays open for the Cantor's hands. The regular build uses the checked-in sheet.
 
 To change it, install `rsvg-convert` and the P052 and Nimbus Sans fonts from URW Base 35. The second command uses FFmpeg to check the sheet's bounds, gutters and alpha at the edge of each tile.

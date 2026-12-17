@@ -1,5 +1,7 @@
 """Finite pools of posed, collision-free combat effects."""
 from functools import lru_cache
+from pathlib import Path
+import shutil
 
 from rite_art import art, geometry
 
@@ -10,18 +12,25 @@ LIGHT={**STROKES,"gold":3.4,"scar":3.4,"frost":2.28,"hand":2.82,
        "swell":3.15,"grace":1.79,"pulse":2.95,"charge":2.34,
        "chorus":4.78,"shower":3.85}
 FADES=set(STROKES)|{"gold","scar","frost","swell","grace","chorus"}
+SEALS={
+    "rim":"1.267 .646 .46 2.92 .96 0 0 1024 512",
+    "arrow":".449 .515 .53 3.26 .95 0 512 512 512",
+    "sigil":"1.737 1.737 .54 2.21 .834 512 512 512 512",
+}
 
 
 @lru_cache(None)
 def _make(directory):
     art.MODELS=directory
     geometry()
+    shutil.copyfile(Path(__file__).with_name("rite_seals.png"),directory/"rite_seals.png")
 
 
 def build(site):
     directory=(site.root/"models").resolve()
     directory.mkdir(exist_ok=True,parents=True)
     _make(directory)
+    site.lines.append("world.decals models/rite_seals.png")
     boss=site.index==5
     # At most two household attacks overlap. The Cantor can mark six rain
     # circles, or advance a wave with two edges all the way to nine metres.
@@ -48,6 +57,8 @@ def build(site):
         for j in range(count):
             site.emit("rite_"+name,(0,-97,0),key=ident,size=(.01,.01,.01),
                       glow=(LIGHT.get(name,emission),)*3,light=lights.get(name) if j<2 else None)
+            if name in SEALS:
+                site.lines.append(f"{ident}.decal {SEALS[name]}")
             if name in LIGHT:
                 site.lines.append(f"{ident}.additive on")
             if name in FADES:
