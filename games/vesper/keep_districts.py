@@ -33,7 +33,7 @@ def fixture(s, name, model, x, y, z, turn=0, glow=False, light=None):
 
 def candles(s, x, z, turn=0, *, variant=0):
     """Place a rack on the supplied floor, sharing a pool of warm light."""
-    from keep_reliquary import votives
+    from keep_lancet import votives
     y=s.elevation(x,z)
     fixture(s,'votives'+str(variant),lambda:votives(variant),
             x,y+.989,z,turn,3.8,(1,.474,.153,41900,6.6))
@@ -44,10 +44,12 @@ def candles(s, x, z, turn=0, *, variant=0):
 def nave(s):
     """The Reliquary of Names. Its two transepts overlook the twin chapels."""
     import keep_portal as portal
+    import keep_lancet as lancet
     import keep_reliquary as shrine
     import keep_sanctuary as sanctuary
     import keep_vault as vault
     k=s.keep
+    lancet.prepare(k)
     # Give the long central axis depth while preserving the dark side aisles.
     for i,line in enumerate(s.lines):
         if line.startswith("world.fog "):
@@ -82,7 +84,7 @@ def nave(s):
                 if abs(x)<32 and (int(z//6)%2 or not axis):
                     glass='red'
                 blind = (abs(x)<31 and int((z+x)//6)%4==2)
-                k.bay(x,0,z,turn,blind=blind,glass=glass)
+                lancet.bay(k,x,z,turn,blind,glass)
             a+=width
 
     # Higher clerestory down the central vault. Both ends are open arches.
@@ -101,7 +103,7 @@ def nave(s):
             x=9*sign
             # 61 cm on either end of the opening matches the plan's piers.
             fixture(s,'arcade',lambda:vault.arcade(2.39),x,0,z,turn)
-            fixture(s,'columns',lambda:vault.impost(2.39),x,0,z,turn)
+            fixture(s,'columns',lancet.pilasters,x,0,z,turn)
             fixture(s,'upper',shrine.gallery,x,12,z,turn,.74)
         for z in (30.305,89.695):
             s.exclude(9*sign,z,1.22,.61,10)

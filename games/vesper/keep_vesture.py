@@ -6,73 +6,129 @@ import shutil
 
 from workshop import art
 from keep_mesh import Mason
-from keep_surface import SIZE, noise, maps
+from keep_surface import clouds, maps
+
+
+BOLT=1152
+
+
+def knots(u,v):
+    """Double seam of gilt thread over a narrow stripe of black wool."""
+    if u>.941:
+        return (84,27,24),.83 if u<.969 or u>.982 else .12,0
+    if .621<u<.688:
+        return (56,22,32),.918 if u<.634 or .657<u<.677 else .196,0
+    phase=tau*9*v
+    a,b=sin(phase),cos(phase)
+    x=u-.808
+    place=abs(x)-.096*abs(a)
+    if abs(place)<.014:
+        return (31,16,24),.91 if abs(place)<.009 else .54,0
+    if abs(x)+.109*abs(b)<.041:
+        return (54,18,24),.874 if abs(x)+.109*abs(b)>.021 else .219,0
+    if abs(x)>.096*abs(a):
+        if abs(abs(x)-.081)+.068*abs(a)<.026:
+            return (34,23,29),.731,0
+        if abs(abs(x)-.087-.022*abs(a))<.011 and abs(b)>.711:
+            return (33,27,37),.42,.417
+        return (45,39,47),.091,.161
+    if abs(x)+.114*abs(b)<.077:
+        return (73,22,26),.314 if abs(x)>.052 else .032,0
+    return (35,23,27),.027,0
+
+
+def figure(x,v,banner):
+    u=abs(x)
+    if u>.621:
+        return knots(u,v)
+    y=(v-.463)*3.397 if banner else (v-.5)*2.874
+    d=hypot(u,y)
+    angle=atan2(x,y)
+    r=abs((angle*8/pi+1)%2-1)
+    if banner:
+        gold=0
+        if .284<d<.327 or .409<d<.427 or .149<d<.166:
+            gold=.956
+        if .346<d<.591 and r<(.6-d)*1.574:
+            gold=.891
+        if .363<abs(y)<1.186 and u<.013:
+            gold=.869
+        if abs(abs(y)-.792)+u<.084 or abs(abs(y)-.936)+u<.043:
+            gold=.977
+        if d<.151:
+            return (31,17,28),.92 if abs(x+.038)+abs(y)<.049 else .019,0
+        if .187<d<.273 and abs(r-.476)<.187:
+            gold=.573
+        for sign in (-1,1):
+            t=sign*y-.519
+            if .031<t<.571:
+                leaf=.544*sin(t*5.214)
+                if abs(leaf-u)<.021 or abs(t-.291-.473*u)<.019:
+                    gold=.954
+                elif .19<t<.36 and abs(leaf-.231-u)<.017:
+                    gold=.751
+        if gold:return (112,22,28),gold,0
+    else:
+        # A low-contrast damask centre keeps the combat rings clear.
+        if d<.523:
+            gold=0
+            if .466<d<.486 or .377<d<.392 or .138<d<.154:
+                gold=.43
+            elif .431<d<.509 and abs(r-.5)<.097:
+                gold=.31
+            elif .181<d<.362 and r<(.386-d)*2.37:
+                gold=.307
+            elif d<.124 and (u+.377*abs(y)<.042 or abs(y)+.377*u<.042):
+                gold=.59
+            return (87,18,29),gold,.12 if gold else .035
+        if abs(abs(y)-.612)+.651*u<.096:
+            return (64,19,23),.52 if abs(abs(y)-.612)+.651*u>.061 else .169,0
+        if .603<abs(y)<1.331 and u<.014:
+            return (59,21,32),.286,0
+        if abs(y)>.57:
+            t=(abs(y)-.573)*4.117
+            leaf=sin(t)
+            v1=abs(u-.362*leaf)
+            if v1<.014:
+                return (62,24,36),.284,.073
+            if leaf>.15 and abs(u-.213-.281*leaf)<.017 and t<2.867:
+                return (59,22,26),.318,.186
+    # Rows of leaf-shaped lozenges are woven into the velvet field.
+    a=abs((x*7)%2-1)
+    b=abs((v*20)%2-1)
+    if abs(a+b-1)<.083:
+        return (124,29,33),.069,0
+    if min(a+b,2-a-b)<.279:
+        return (87,28,37),.091,.055
+    return (103,19,31),0,0
 
 
 def brocade():
-    """Tile the walk down the warp. The second half of the bolt carries heraldry."""
+    """The warp repeats after six metres. Worn gold exposes the silk below."""
     rng=Random(7081)
-    for i,(a,b,c,d) in enumerate(noise(rng,SIZE)):
-        xx,yy=i%SIZE,i//SIZE
-        banner=xx>=SIZE//2
-        x=(xx%(SIZE//2)+.5)*4/SIZE-1
-        y=(yy+.5)/SIZE
-        t=tau*y
-        u=abs(x)
+    fields=(clouds(rng,BOLT,k) for k in (3,9,38,127,374))
+    for i,(bank,a,b,c,d) in enumerate(zip(*fields)):
+        xx,yy=i%BOLT,i//BOLT
+        banner=xx>=BOLT//2
+        x=(xx%(BOLT//2)+.5)*4/BOLT-1
+        v=(yy+.5)/BOLT
         fade=.52*a+.31*b+.33*c+.41*d
-        wear=min(.91,max(0,fade-.139))
+        wear=min(.91,max(0,fade-.139+.23*bank))
         fleck=rng.uniform(-1,1)
-        fibre=3*cos(xx*pi)+6*sin(yy*pi*.5)+d*7+fleck*5
-        hue=(131+27*b+18*a,27+7*b,35+11*c)
-        silk=(210,149,71) if banner else (208,149,74)
-        gold=0
-        # Narrow paired lines, then a linked vine with alternating thorns.
-        if .946<u<.979 or .688<u<.706 or .644<u<.654:
-            gold=1
-        elif .661<u<.93:
-            hue=(47,25,29)
-            v=sin(t*12)
-            if abs(abs(u-.821)-.065*abs(v))<.014:
-                gold=.85
-            elif abs(u-.821)+.048*abs(cos(t*12))<.027:
-                gold=.92
-        elif u<.634:
-            diamond=abs((x*6+y*17)%2-1)+abs((x*6-y*17)%2-1)
-            if abs(diamond-1)<.083:
-                gold=.17
-            ry=(y-.453)*3.36 if banner else (y-.5)*2.95
-            angle=atan2(x,ry)
-            r=hypot(x,ry)
-            ray=abs((angle*8/pi+1)%2-1)
-            if banner:
-                # A thorned corona enclosing the unlit face of the moon.
-                if abs(r-.326)<.031 or abs(r-.432)<.012 or abs(r-.214)<.009:
-                    gold=.98
-                if .344<r<.6 and ray<(.6-r)*1.6:
-                    gold=.95
-                if .402<abs(ry)<1.056 and u<.018:
-                    gold=.89
-                if abs(abs(ry)-.887)+u<.079 or abs(abs(ry)-.708)+u<.057:
-                    gold=.91
-                if r<.19:
-                    hue=(30,21,30)
-                for dy in (-.81,.81):
-                    if abs(abs(ry-dy)-u)<.026 and u<.143:
-                        gold=.96
-            else:
-                if abs(r-.466)<.014 or abs(r-.435)<.012 or (.139<r<.45 and ray<.25):
-                    gold=.23
-                if abs(r-.221)<.014 or abs(r-.137)<.02:
-                    gold=.34
-                if .472<abs(ry)<1.16 and u<.011:
-                    gold=.23
-            if r>.301 and abs(abs(ry)-.41-.75*u)<.022:
-                gold=.67 if banner else .22
-        shade=.94+.168*fade-.41*wear
-        gold*=1-wear
-        tone=tuple((u*(1-gold)+g*gold)*shade+fibre for u,g in zip(hue,silk))
-        relief=.246*gold+.039*cos(pi*xx)+.028*sin(pi*yy*.5)+.063*fleck+.121*d
-        yield tone, relief, 201-63*gold+17*d, 83*gold, (gold*32 if banner else 3.8+gold*14)
+        fibre=3*cos(xx*pi)+5*sin(yy*pi*.5)+d*7+fleck*6
+        hue,gold,jade=figure(x+.0034*c+.00171*d,v+.00074*c,banner)
+        leaf=(222,162,69)
+        braid=(41,99,87)
+        shade=1.073+.169*fade-.46*wear+.121*bank+.073*a
+        # The clergy used the centre of the web most, both going and returning.
+        polished=(1-abs(x))*(.327+.27*bank+.313*a+.183*b) if not banner else 0
+        shade+=.125*polished
+        gold*=1-.841*wear
+        gold*=1-.397*polished
+        tone=tuple(((u*(1-jade)+g*jade)*(1-gold)+q*gold)*shade+fibre for u,g,q in zip(hue,braid,leaf))
+        relief=.274*gold+.036*cos(pi*xx)+.023*sin(pi*yy*.5)+.058*fleck+.141*d+.079*a
+        mask=gold*31 if banner else 4.1+gold*17
+        yield tone,relief,192-69*gold+19*d-33*polished,101*gold,mask
 
 
 class Cloth(Mason):
@@ -146,4 +202,4 @@ def cornice():
 
 if __name__=='__main__':
     art.MODELS=Path(__file__).parent
-    maps('brocade',brocade())
+    maps('brocade',brocade(),BOLT)

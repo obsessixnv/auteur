@@ -52,3 +52,15 @@ python3 -B games/vesper/pilgrim_weave.py
 The [Votary](host_votary.py) carries a cracked porcelain likeness on a chain. Its jaw opens before the sweep and its forward knee lifts the hem. The [hound](host_hound.py) has independent wrists, hocks, jaw, ribs and two tail links. The [Beadle and Singer](host_art.py) wind the bells and open a cage of reeds during their respective calls. The four costumes share [one set of painted surfaces](host_loom.py) for the cloth, metal, porcelain and areas that glow. Use the same `PYTHONPATH` as above and run `python3 -B games/vesper/host_loom.py` to rebuild those three maps.
 
 [Pose rules](host.ts) calculate joint positions from foot support, the district ground table, movement and attack progress. [The mesh builder](host.py) works with the same dimensions. Cloth panels and cuffs have a limited number of rigid links. Check the soles, hems and forearms in motion before changing their lengths.
+
+### Choir and belfry
+
+The [glazier](keep_glazier.py) paints the windows from paths for figures, birds, bells and roses. [The wall assembly](keep_lancet.py) places each pane behind its stone frame. The banners and runners use [a separate woven pattern](keep_vesture.py). The summit has [an outer ring of buildings](oculus_abbey.py), [frames for the dials](oculus_frames.py) and [mechanical instruments](oculus_instruments.py) around the last bell.
+
+Regenerate the nine surface maps with the same `PYTHONPATH`.
+
+```sh
+python3 -B games/vesper/keep_glazier.py
+python3 -B games/vesper/keep_vesture.py
+python3 -B games/vesper/oculus_surface.py
+```

@@ -13,16 +13,73 @@ WEDGE=pi/6
 NAMES=("XII","I","II","III","IIII","V","VI","VII","VIII","IX","X","XI")
 
 
+def tessera(m,lo,hi,a,b,y,color,rng):
+    """Worn corners expose the dark grout. The grain spans the cut as one piece."""
+    def size():
+        return rng.uniform(.009,.058) if rng.random()>.105 else rng.uniform(.073,.159)
+    def p(u,v):
+        r=lo+u*(hi-lo)
+        angle=a+v*(b-a)
+        return r*sin(angle),y,r*cos(angle)
+    du=min(.892,.592*(hi-lo))
+    dv=min(.892,.596*(b-a)*(lo+hi)*.5)
+    u0=.054+(.892-du)*rng.random()
+    v0=.054+(.892-dv)*rng.random()
+    reverse=rng.random()<.54
+    def uv(u,v):
+        return u0+du*u,v0+dv*(1-v if reverse else v)
+    outline=[(size(),0),(1-size(),0),(1,size()),(1,.5),(1,1-size()),
+             (1-size(),1),(size(),1),(0,1-size()),(0,.5),(0,size())]
+    for i,corner in enumerate(outline):
+        tri=[(.5,.5),outline[i-1],corner]
+        m.face([p(*c) for c in tri],color,uvs=[uv(*c) for c in tri])
+    for i in (0,2,5,7):
+        start,end=outline[i-1],outline[i]
+        x,_,z=p(*start)
+        v,_,w=p(*end)
+        # One broken arris on the longest cuts, catching the low winter light.
+        if (x-v)**2+(z-w)**2>.013:
+            toe=p(round(start[0]),round(start[1]))
+            m.face([(x,y,z),(toe[0],.0032,toe[2]),(v,y,w)],'bone')
+
+
+def mend(m,seed):
+    """Iron staples across the widest faults and the stain below their sockets."""
+    rng=Random(53781+seed)
+    for begin,end,angle in ((3.83,6.712,-.199),(8.125,10.202,.146),(16.113,18.929,-.089)):
+        points=[]
+        cur=angle+.061*(seed-1)
+        for k in range(17):
+            cur+=rng.uniform(-.041,.039)
+            r=begin+k*(end-begin)/16
+            points.append((r*sin(cur),r*cos(cur)))
+        m.stroke(points,[rng.uniform(.016,.039) for _ in points],.0078,'shadow')
+        for k in (3,7,13):
+            x,z=points[k]
+            if k!=7 and rng.random()<.603:
+                continue
+            length=rng.uniform(.076,.124)
+            slope=rng.uniform(-.047,.048)
+            for s in (-1,1):
+                m.flatdisk(x+s*length,z+s*slope,.045,.0096,'iron',6)
+                m.flatdisk(x+s*length,z+s*slope,.028,.0112,'bronze',6)
+            m.stroke([(x-length,z-slope),(x+length,z+slope)],.047,.0103,'patina')
+
+
 def course(m,lo,hi,n,shift,palette,rng):
     step=WEDGE/n
     phase=-WEDGE/2+step*shift
     average=(lo+hi)/2
+    cuts=Random(int(2511*lo+131*hi+41*shift))
     for j in range(n):
         a,b=phase+j*step,phase+(j+1)*step
         color=rng.choice(palette)
         t=rng.uniform(.0051,.0065)
         gap=rng.uniform(.006,.015)/average
-        m.annulus(lo+.008,hi-.008,t,color,2,a+gap,b-gap)
+        if 3.49<lo<11 or 12.35<lo<13 or 16.19<lo<19.2:
+            tessera(m,lo+.008,hi-.008,a+gap,b-gap,t,color,cuts)
+        else:
+            m.annulus(lo+.008,hi-.008,t,color,2,a+gap,b-gap)
         if rng.random()<.14:
             # Hairline fractures through the pale diagonal veins.
             ripple=rng.uniform(-.45,.45)
@@ -59,6 +116,8 @@ def pavement(m,seed):
         (24.65,27.23,9,dark),(27.23,30.28,10,dark),
     )):
         course(m,lo,hi,n,.5 if j%2 else 0,mat,rng)
+
+    mend(m,seed)
 
     # Inlaid spokes and lancets around the central eight-metre wheel.
     for sign in (-1,1):
@@ -193,6 +252,38 @@ def chapters(m):
                         m.lozenge(s*(.55+j*.53),11.702,.145,.26,.0113,"brass")
 
 
+def automaton(m):
+    """The little singing automaton, inlaid on the axis of the stopped clock."""
+    for side in (-1,1):
+        for i in range(5):
+            root=side*(.053+.008*i)
+            shoulder=side*(.597-.084*i)
+            tip=side*(1.025-.068*i)
+            reach=.511-.201*i
+            m.slab([(root,.047+.073*i),(shoulder,-.341+.124*i),
+                    (tip,-reach),(shoulder,-.102+.136*i)],.0153,'bronze')
+            m.slab([(root+.03*side,.052+.073*i),(shoulder,-.311+.124*i),
+                    (tip-.048*side,-reach+.053),(shoulder,-.134+.136*i)],
+                   .0161,'pearl' if i in (0,3) else 'brass')
+        m.stroke(bezier((.057*side,-.053),(.479*side,-.574),(1.091*side,-.518),8),
+                 [.194,.186,.161,.136,.123,.119,.086,.051,.011],.0171,'gold')
+        m.flatdisk(.448*side,-.344,.095,.0177,'bronze',10)
+        m.flatdisk(.448*side,-.344,.058,.0189,'wine',10)
+        m.slab([(.094*side,.171),(.383*side,1.003),(.067*side,.842)],.0163,'brass')
+        m.slab([(.062*side,.406),(.312*side,.925),(.067*side,.781)],.0171,'gold')
+    m.lozenge(0,.089,.492,1.347,.0181,'bronze')
+    m.lozenge(0,.092,.366,1.237,.0193,'gold')
+    m.flatdisk(0,.09,.171,.0201,'wine',14)
+    m.flatdisk(0,.09,.099,.0209,'brass',14)
+    m.flatdisk(0,.09,.046,.0214,'pearl',10)
+    m.flatdisk(0,-.496,.226,.0184,'brass',16)
+    m.flatdisk(-.031,-.512,.166,.0197,'pearl',16)
+    m.flatdisk(-.087,-.536,.047,.0219,'enamel',10)
+    m.slab([(-.128,-.449),(-.143,-.587),(-.437,-.499)],.0213,'gold')
+    m.lozenge(0,-.971,.193,.426,.0162,'pearl')
+    m.lozenge(0,-.969,.339,.131,.0174,'brass')
+
+
 def pivot(m):
     for r,h,mat in ((3.48,.0079,"bronze"),(3.35,.009,"enamel"),
                     (1.672,.0105,"patina"),(1.48,.012,"gold"),
@@ -205,12 +296,13 @@ def pivot(m):
             m.flatdisk(0,1.78,.086,.0136,"bronze",8)
             m.flatdisk(0,1.78,.044,.0148,"pearl",8)
             if i%3==0:
-                m.lozenge(0,.82,.39,.83,.016,"brass")
-                m.flatdisk(0,.845,.087,.0174,"enamel",8)
-    for r,y,mat in ((.522,.0182,"bronze"),(.479,.0196,"gold"),
-                    (.423,.0207,"patina"),(.317,.0219,"iron")):
-        m.flatdisk(0,0,r,y,mat,40)
-    m.lozenge(0,0,.29,.49,.0234,"pearl")
+                for s in (-1,1):
+                    m.stroke(bezier((0,3.126),(.476*s,2.911),(.624*s,2.344),8),
+                             .042,.0128,'brass')
+                    m.flatdisk(.622*s,2.342,.057,.0137,'pearl',8)
+                m.flatdisk(0,3.116,.091,.0126,'bronze',8)
+                m.flatdisk(0,3.116,.054,.0139,'gold',8)
+    automaton(m)
 
 
 def hands(m):
