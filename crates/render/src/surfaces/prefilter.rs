@@ -286,6 +286,32 @@ pub(crate) struct Ready {
 }
 
 impl Ready {
+    // A live request can take a finished chain immediately. The CPU
+    // fallback can also retire unfinished work once its base is ready.
+    fn take(&mut self, source: &Source, ready_only: bool) -> Option<(Vec<u8>, bool)> {
+        let indices = self.places.get_mut(source)?;
+        let mut state = self.slots[indices[0]].try_lock().ok()?;
+        if ready_only && !matches!(*state, Job::Ready { .. }) {
+            return None;
+        }
+        let job = std::mem::replace(&mut *state, Job::Taken);
+        drop(state);
+        indices.pop_front();
+        if indices.is_empty() {
+            self.places.remove(source);
+        }
+        match job {
+            Job::Ready { tail, packed } => Some((tail, packed)),
+            Job::Waiting => {
+                // Wake the worker to skip the job handled here.
+                let _ = self.release.try_send(0);
+                None
+            }
+            // A staged image was discarded after returning its credit.
+            Job::Taken => None,
+        }
+    }
+
     /// Never wait for a preparation job. Missing and unfinished maps take
     /// the normal path, as does a later edit to any source byte.
     pub(super) fn apply(
@@ -299,45 +325,28 @@ impl Ready {
             return;
         }
         let source = Source::new(kind, map, mask);
-        let Some(indices) = self.places.get_mut(&source) else {
+        let Some((tail, packed)) = self.take(&source, false) else {
             return;
         };
-        let Ok(mut state) = self.slots[indices[0]].try_lock() else {
-            return;
-        };
-        let job = std::mem::replace(&mut *state, Job::Taken);
-        drop(state);
-        indices.pop_front();
-        if indices.is_empty() {
-            self.places.remove(&source);
+        let desc = &mut image.texture_descriptor;
+        let data = image.data.as_mut().unwrap();
+        let bytes = tail.len();
+        if packed {
+            // Expand directly into the final upload, with no second
+            // temporary chain. Preserve the existing base pixels.
+            data.reserve_exact(bytes / 3 * 4);
+            data.extend(
+                tail.as_chunks::<3>()
+                    .0
+                    .iter()
+                    .flat_map(|&[r, g, b]| [r, g, b, 255]),
+            );
+        } else {
+            data.reserve_exact(bytes);
+            data.extend_from_slice(&tail);
         }
-        if matches!(job, Job::Taken) {
-            // A staged image was discarded after returning its credit.
-            return;
-        }
-        let mut bytes = 0;
-        if let Job::Ready { tail, packed } = job {
-            let desc = &mut image.texture_descriptor;
-            let data = image.data.as_mut().unwrap();
-            bytes = tail.len();
-            if packed {
-                // Expand directly into the final upload, with no second
-                // temporary chain. Preserve the existing base pixels.
-                data.reserve_exact(bytes / 3 * 4);
-                data.extend(
-                    tail.as_chunks::<3>()
-                        .0
-                        .iter()
-                        .flat_map(|&[r, g, b]| [r, g, b, 255]),
-                );
-            } else {
-                data.reserve_exact(bytes);
-                data.extend_from_slice(&tail);
-            }
-            desc.mip_level_count = desc.size.max_mips(desc.dimension);
-        }
-        // Release only after dropping the tail. A zero-byte return
-        // lets the worker skip an unfinished job already handled here.
+        desc.mip_level_count = desc.size.max_mips(desc.dimension);
+        drop(tail);
         let _ = self.release.try_send(bytes);
     }
 }

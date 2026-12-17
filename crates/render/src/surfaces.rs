@@ -216,9 +216,11 @@ impl Uploads {
         }
         if prepare
             && mips
-            && self.pending.is_some()
-            && let Some(mut ready) = world.get_resource_mut::<prefilter::Ready>()
-            && let Some(image) = ready.uploaded(kind, map, mask)
+            && let Some(pending) = &mut self.pending
+            && world.contains_resource::<prefilter::Ready>()
+            && let Some(image) = world.resource_scope(|world, mut ready: Mut<prefilter::Ready>| {
+                ready.request(world, pending, kind, map, mask)
+            })
         {
             if cache {
                 self.images.insert(key, image.clone());

@@ -36,7 +36,12 @@ fn batch(source: &Source, packed: bool) -> (Ready, World) {
 
 fn step(ready: &mut Ready, world: &mut World) -> usize {
     let mut bytes = 0;
-    ready.step(world, |_| Some(()), |_, _, _, _, data| bytes += data.len());
+    ready.step(
+        world,
+        &mut Vec::new(),
+        |_| Some(()),
+        |_, _, _, _, data| bytes += data.len(),
+    );
     assert!(bytes <= PER_FRAME);
     bytes
 }
@@ -65,8 +70,10 @@ fn each_packed_or_plain_row_matches_an_immediate_image() {
             ready.opening.store(true, Ordering::Release);
             assert_eq!(step(&mut ready, &mut world), 0);
             assert_eq!(ready.stream.reserved, source.upload_size());
+            let mut scratch = Vec::new();
             ready.step(
                 &mut world,
+                &mut scratch,
                 |_| None::<()>,
                 |_, _, _, _, _| panic!("missing GPU image"),
             );
@@ -77,6 +84,7 @@ fn each_packed_or_plain_row_matches_an_immediate_image() {
                 let start = actual.len();
                 ready.step(
                     &mut world,
+                    &mut scratch,
                     |_| Some(()),
                     |_, mip, row, extent, data| {
                         let size = source.size().mip_level_size(mip, TextureDimension::D2);
@@ -96,7 +104,7 @@ fn each_packed_or_plain_row_matches_an_immediate_image() {
             assert_eq!((level, y), (direct.texture_descriptor.mip_level_count, 0));
             assert_eq!(actual.len(), source.upload_size());
             assert!(actual == *direct.data.as_ref().unwrap());
-            assert!(ready.stream.scratch.capacity() <= PER_FRAME);
+            assert!(scratch.capacity() <= PER_FRAME);
             let handle = ready.uploaded(kind, &colour, mask).unwrap();
             assert!(ready.uploaded(kind, &colour, mask).is_none());
             assert_eq!(ready.stream.reserved, 0);
@@ -174,4 +182,190 @@ fn an_edit_or_device_reset_cannot_reuse_old_pixels() {
     assert!(ready.places.is_empty());
     assert_eq!(fresh.data, before);
     assert_eq!(ready.stream.reserved, 0);
+}
+
+#[test]
+fn live_images_restart_a_partial_upload_and_return_credits_after_the_last_row() {
+    let colour = map(13);
+    let finish = map(29);
+    for (kind, mask) in [
+        (Map::Colour, None),
+        (Map::Colour, Some(&finish)),
+        (Map::Normal, None),
+        (Map::Finish, None),
+    ] {
+        let source = Source::new(kind, &colour, mask);
+        let base = mask.map_or_else(
+            || colour.rgba.to_vec(),
+            |m| masked_pixels(&colour.rgba, &m.rgba),
+        );
+        let mut direct = material_image(kind, source.size(), Some(base), 2);
+        kind.add_mips(&mut direct);
+        for packed in [false, true] {
+            let (mut ready, mut world) = batch(&source, packed);
+            let credits;
+            (ready.release, credits) = mpsc::sync_channel(2);
+            ready.stream.requests = Some(Vec::new());
+            ready.opening.store(true, Ordering::Release);
+            assert_eq!(step(&mut ready, &mut world), 0);
+            assert!(step(&mut ready, &mut world) > 0);
+            let partial = ready.stream.writing.as_ref().unwrap().0.id();
+            let mut pending = Default::default();
+            let mut edited = colour.clone();
+            Arc::make_mut(&mut edited.rgba)[31] ^= 1;
+            assert!(
+                ready
+                    .request(&world, &mut pending, kind, &edited, mask)
+                    .is_none()
+            );
+            let image = ready
+                .request(&world, &mut pending, kind, &colour, mask)
+                .unwrap();
+            assert_ne!(image.id(), partial);
+            assert!(ready.places.is_empty());
+            pending.finish(&mut world.resource_mut::<Assets<Image>>());
+            let descriptor = world.resource::<Assets<Image>>().get(&image).unwrap();
+            assert!(descriptor.data.is_none());
+            assert_eq!(descriptor.texture_descriptor, direct.texture_descriptor);
+            assert_eq!(descriptor.sampler, direct.sampler);
+            assert_eq!(step(&mut ready, &mut world), 0);
+            assert_eq!(ready.stream.reserved, 0);
+            assert!(ready.stream.writing.is_none());
+
+            let mut transfers = Transfers::default();
+            transfers
+                .requests
+                .append(ready.stream.requests.as_mut().unwrap());
+            transfers.submit(|_| None::<()>, |_, _, _, _, _| panic!("texture absent"));
+            assert_eq!(transfers.requests.len(), 1);
+            assert!(credits.try_recv().is_err());
+            let (mut level, mut y) = (0, 0);
+            let mut pixels = Vec::new();
+            transfers.submit(
+                |handle| Some(handle.id()),
+                |id, mip, row, extent, data| {
+                    let size = source.size().mip_level_size(mip, TextureDimension::D2);
+                    assert_eq!(*id, image.id());
+                    assert_eq!((mip, row, extent.width), (level, y, size.width));
+                    assert_eq!(data.len(), (extent.width * extent.height * 4) as usize);
+                    y += extent.height;
+                    assert!(y <= size.height);
+                    if y == size.height {
+                        level += 1;
+                        y = 0;
+                    }
+                    pixels.extend_from_slice(data);
+                    assert!(credits.try_recv().is_err());
+                },
+            );
+            assert_eq!((level, y), (direct.texture_descriptor.mip_level_count, 0));
+            assert!(pixels == *direct.data.as_ref().unwrap());
+            assert!(transfers.requests.is_empty());
+            assert!(transfers.scratch.capacity() <= PER_FRAME);
+            assert_eq!(credits.try_recv().unwrap(), source.bytes(packed));
+            assert!(credits.try_recv().is_err());
+        }
+    }
+}
+
+#[test]
+fn an_unavailable_transfer_keeps_the_worker_result_for_the_cpu_path() {
+    let colour = map(53);
+    let source = Source::new(Map::Colour, &colour, None);
+    let (mut ready, world) = batch(&source, true);
+    let mut pending = Default::default();
+    ready.opening.store(true, Ordering::Release);
+    assert!(
+        ready
+            .request(&world, &mut pending, Map::Colour, &colour, None)
+            .is_none()
+    );
+    ready.stream.requests = Some(Vec::new());
+    ready.opening.store(false, Ordering::Release);
+    assert!(
+        ready
+            .request(&world, &mut pending, Map::Colour, &colour, None)
+            .is_none()
+    );
+    ready.opening.store(true, Ordering::Release);
+    let credits;
+    (ready.release, credits) = mpsc::sync_channel(2);
+    let prepared = std::mem::replace(&mut *ready.slots[0].lock().unwrap(), Job::Waiting);
+    assert!(
+        ready
+            .request(&world, &mut pending, Map::Colour, &colour, None)
+            .is_none()
+    );
+    assert_eq!(ready.places.len(), 1);
+    assert!(credits.try_recv().is_err());
+    *ready.slots[0].lock().unwrap() = prepared;
+    let _image = ready
+        .request(&world, &mut pending, Map::Colour, &colour, None)
+        .unwrap();
+    assert!(credits.try_recv().is_err());
+    // Closing before the renderer receives the request also returns its space.
+    ready.stream.requests.take();
+    assert_eq!(credits.try_recv().unwrap(), source.bytes(true));
+    assert!(credits.try_recv().is_err());
+}
+
+#[test]
+fn requested_rows_outlive_their_world_and_release_both_sources_after_submission() {
+    // At the importer's maximum row width, 32 complete rows fill the
+    // scratch buffer. The last row crosses a second such boundary.
+    let map = |shift: usize| Texture {
+        width: 4096,
+        height: 65,
+        base_level_only: false,
+        rgba: (0..4096 * 65 * 4)
+            .map(|n| ((n >> shift) ^ n) as u8)
+            .collect::<Vec<_>>()
+            .into(),
+    };
+    let colour = map(4);
+    let finish = map(10);
+    let weak = [Arc::downgrade(&colour.rgba), Arc::downgrade(&finish.rgba)];
+    let source = Source::new(Map::Colour, &colour, Some(&finish));
+    let mut gold = material_image(
+        Map::Colour,
+        source.size(),
+        Some(masked_pixels(&colour.rgba, &finish.rgba)),
+        2,
+    );
+    Map::Colour.add_mips(&mut gold);
+    let (mut ready, world) = batch(&source, true);
+    ready.stream.requests = Some(Vec::new());
+    ready.opening.store(true, Ordering::Release);
+    let image = ready
+        .request(
+            &world,
+            &mut Default::default(),
+            Map::Colour,
+            &colour,
+            Some(&finish),
+        )
+        .unwrap();
+    let mut transfers = Transfers::default();
+    transfers
+        .requests
+        .append(ready.stream.requests.as_mut().unwrap());
+    drop((source, colour, finish, ready, world));
+    assert!(weak.iter().all(|w| w.strong_count() == 1));
+
+    let mut base_rows = Vec::new();
+    let mut bytes = Vec::new();
+    transfers.submit(
+        |handle| Some(handle.id()),
+        |id, level, y, extent, data| {
+            assert_eq!(*id, image.id());
+            if level == 0 {
+                base_rows.push((y, extent.height));
+            }
+            assert!(data.len() <= PER_FRAME);
+            bytes.extend_from_slice(data);
+        },
+    );
+    assert_eq!(base_rows, [(0, 32), (32, 32), (64, 1)]);
+    assert!(bytes == gold.data.unwrap());
+    assert!(weak.iter().all(|w| w.upgrade().is_none()));
 }

@@ -1,13 +1,13 @@
-//! Upload a bounded number of rows between campaign draws. An incomplete
-//! texture is private to this queue. Only the ordinary request for a fully
-//! matching material can attach the finished image to a scene.
+//! Upload a bounded number of rows between campaign draws. Incomplete
+//! predictions are private. If a live request needs the same pixels now,
+//! fill a fresh texture in the current draw using the prepared chain.
 use super::{Job, Map, Ready, Source, Texture};
 use crate::surfaces::{anisotropy, apply_mask, material_image};
 use bevy::{
     prelude::*,
     render::{
-        ExtractSchedule, MainWorld, RenderApp,
-        render_asset::RenderAssets,
+        ExtractSchedule, MainWorld, Render, RenderApp, RenderSystems,
+        render_asset::{RenderAssets, prepare_assets},
         render_resource::{Extent3d, TexelCopyBufferLayout, TextureDimension},
         renderer::{RenderDevice, RenderQueue},
         texture::GpuImage,
@@ -15,7 +15,7 @@ use bevy::{
 };
 use std::{
     collections::{BTreeMap, VecDeque},
-    sync::atomic::Ordering,
+    sync::{atomic::Ordering, mpsc},
 };
 
 const MAX_STAGED: usize = 128 * 1024 * 1024;
@@ -29,7 +29,69 @@ pub(super) struct Stream {
     // The full RGBA image including all lower levels is charged before
     // requesting a texture. Keep the charge until claimed or abandoned.
     reserved: usize,
+    // Present only when the render app can finish a live request
+    // after Bevy creates its texture, before that frame is drawn.
+    requests: Option<Vec<Request>>,
+}
+
+// Keep the charge for a live material's filtered chain until its last
+// row has been copied to the queue or the window has closed.
+struct Request {
+    image: Handle<Image>,
+    source: Source,
+    tail: Vec<u8>,
+    packed: bool,
+    release: mpsc::SyncSender<usize>,
+}
+
+impl Drop for Request {
+    fn drop(&mut self) {
+        let bytes = self.tail.len();
+        drop(std::mem::take(&mut self.tail));
+        let _ = self.release.try_send(bytes);
+    }
+}
+
+#[derive(Resource, Default)]
+struct Transfers {
+    requests: Vec<Request>,
+    // Extraction and rendering share one row buffer.
     scratch: Vec<u8>,
+}
+
+impl Transfers {
+    fn submit<T>(
+        &mut self,
+        lookup: impl Fn(&Handle<Image>) -> Option<T>,
+        mut write: impl FnMut(&T, u32, u32, Extent3d, &[u8]),
+    ) {
+        self.requests.retain(|request| {
+            let Some(image) = lookup(&request.image) else {
+                return true;
+            };
+            let mut rows = Rows::default();
+            // The ordinary Bevy path writes a contiguous base in one
+            // call. Keep doing that when it needs no masking.
+            if request.source.mask.is_none() {
+                write(
+                    &image,
+                    0,
+                    0,
+                    request.source.size(),
+                    &request.source.pixels.0,
+                );
+                rows.level = 1;
+            }
+            while !rows.send(
+                &request.source,
+                &request.tail,
+                request.packed,
+                &mut self.scratch,
+                |level, y, size, data| write(&image, level, y, size, data),
+            ) {}
+            false
+        });
+    }
 }
 
 impl Stream {
@@ -47,11 +109,26 @@ pub(crate) fn install(app: &mut App) {
         return;
     };
     ready.schedule();
+    ready.stream.requests = Some(Vec::new());
     app.sub_app_mut(RenderApp)
-        .add_systems(ExtractSchedule, advance);
+        .init_resource::<Transfers>()
+        .add_systems(ExtractSchedule, advance)
+        .add_systems(
+            Render,
+            submit
+                .in_set(RenderSystems::PrepareAssets)
+                .after(prepare_assets::<GpuImage>),
+        );
 }
 
 impl Source {
+    fn blank(&self, world: &World) -> Image {
+        let size = self.size();
+        let mut image = material_image(self.kind, size, None, anisotropy(world));
+        image.texture_descriptor.mip_level_count = size.max_mips(TextureDimension::D2);
+        image
+    }
+
     fn upload_size(&self) -> usize {
         self.pixels.0.len() + self.bytes(false)
     }
@@ -67,7 +144,40 @@ impl Ready {
         self.stream.order = order.into();
     }
 
-    pub(in crate::surfaces) fn uploaded(
+    pub(in crate::surfaces) fn request(
+        &mut self,
+        world: &World,
+        pending: &mut crate::surfaces::mipmap::Pending,
+        kind: Map,
+        map: &Texture,
+        mask: Option<&Texture>,
+    ) -> Option<Handle<Image>> {
+        if let Some(image) = self.uploaded(kind, map, mask) {
+            return Some(image);
+        }
+        self.stream.requests.as_ref()?;
+        if map.base_level_only
+            || map.width as usize > PER_FRAME / 4
+            || !self.opening.load(Ordering::Acquire)
+        {
+            return None;
+        }
+        let source = Source::new(kind, map, mask);
+        let (tail, packed) = self.take(&source, true)?;
+        // Reserve in the ordinary material order. No full-size copy of
+        // the base or expanded chain is needed for this upload.
+        let image = pending.reserve(world.resource::<Assets<Image>>(), kind, source.blank(world));
+        self.stream.requests.as_mut().unwrap().push(Request {
+            image: image.clone(),
+            source,
+            tail,
+            packed,
+            release: self.release.clone(),
+        });
+        Some(image)
+    }
+
+    fn uploaded(
         &mut self,
         kind: Map,
         map: &Texture,
@@ -93,6 +203,7 @@ impl Ready {
     fn step<T>(
         &mut self,
         world: &mut World,
+        scratch: &mut Vec<u8>,
         lookup: impl Fn(&Handle<Image>) -> Option<T>,
         mut write: impl FnMut(&T, u32, u32, Extent3d, &[u8]),
     ) {
@@ -121,9 +232,7 @@ impl Ready {
                 if bytes > MAX_STAGED - stream.reserved {
                     return;
                 }
-                let size = source.size();
-                let mut image = material_image(source.kind, size, None, anisotropy(world));
-                image.texture_descriptor.mip_level_count = size.max_mips(TextureDimension::D2);
+                let image = source.blank(world);
                 stream.reserved += bytes;
                 let handle = world.resource_mut::<Assets<Image>>().add(image);
                 stream.writing = Some((handle, Rows::default()));
@@ -132,13 +241,9 @@ impl Ready {
             let Some(image) = lookup(handle) else {
                 return;
             };
-            let finished = rows.send(
-                source,
-                tail,
-                *packed,
-                &mut stream.scratch,
-                |level, y, size, data| write(&image, level, y, size, data),
-            );
+            let finished = rows.send(source, tail, *packed, scratch, |level, y, size, data| {
+                write(&image, level, y, size, data)
+            });
             if finished {
                 // Bevy submits the writes before the next game callback
                 // can claim the image. No draw waits for a transfer.
@@ -160,39 +265,56 @@ fn advance(
     gpu: Res<RenderAssets<GpuImage>>,
     queue: Res<RenderQueue>,
     device: Res<RenderDevice>,
+    mut transfers: ResMut<Transfers>,
 ) {
     if device.is_changed()
         && let Some(mut ready) = main.get_resource_mut::<Ready>()
     {
         ready.stream.reset_device();
     }
-    if main
-        .get_resource::<Ready>()
-        .is_none_or(|ready| ready.stream.order.is_empty())
-    {
+    if main.get_resource::<Ready>().is_none_or(|ready| {
+        ready.stream.order.is_empty() && ready.stream.requests.as_ref().is_none_or(Vec::is_empty)
+    }) {
         return;
     }
     main.resource_scope(|world: &mut World, mut ready: Mut<Ready>| {
+        if let Some(requests) = &mut ready.stream.requests {
+            transfers.requests.append(requests);
+        }
         ready.step(
             world,
+            &mut transfers.scratch,
             |handle| gpu.get(handle),
-            |image, level, y, size, data| {
-                let mut dst = image.texture.as_image_copy();
-                dst.mip_level = level;
-                dst.origin.y = y;
-                queue.write_texture(
-                    dst,
-                    data,
-                    TexelCopyBufferLayout {
-                        offset: 0,
-                        bytes_per_row: Some(size.width * 4),
-                        rows_per_image: None,
-                    },
-                    size,
-                );
-            },
+            |image, level, y, size, data| write(&queue, image, level, y, size, data),
         );
     });
+}
+
+fn submit(
+    mut transfers: ResMut<Transfers>,
+    gpu: Res<RenderAssets<GpuImage>>,
+    queue: Res<RenderQueue>,
+) {
+    transfers.submit(
+        |handle| gpu.get(handle),
+        |image, level, y, size, data| write(&queue, image, level, y, size, data),
+    );
+}
+
+fn write(queue: &RenderQueue, image: &GpuImage, level: u32, y: u32, size: Extent3d, data: &[u8]) {
+    let mut dst = image.texture.as_image_copy();
+    dst.mip_level = level;
+    dst.origin.y = y;
+    queue.write_texture(
+        dst,
+        data,
+        TexelCopyBufferLayout {
+            offset: 0,
+            bytes_per_row: Some(size.width * 4),
+            rows_per_image: None,
+        },
+        size,
+    );
 }
 
 #[derive(Default)]
