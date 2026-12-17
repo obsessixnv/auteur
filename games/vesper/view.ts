@@ -127,7 +127,9 @@ function gameplayCamera(g:Frame) {
   const input=!!(x||y||mx||my);
   if(input) {s.camera_relax=116;s.center=0}
   const look=h.lock>=0;
-  const melee=g.foes.some(f=>f.hp>0 && dist(h,f)<5);
+  // Hold a fall in the frame until the player turns to leave. Dragging
+  // the wide fighting boom around a corner can put it inside a balcony.
+  const melee=g.foes.some(f=>(f.hp>0||!s.camera_relax && f.mode===FADING && f.age<78) && dist(h,f)<5);
   if(look && h.hp>0) {
     const desired=headingTo(h,g.foes[h.lock]);
     s.cam_yaw=turnHeading(s.cam_yaw,desired,sat(.16*Math.abs(wrap(desired-s.cam_yaw)),.018,.143));
