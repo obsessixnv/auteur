@@ -46,3 +46,9 @@ python3 -B games/vesper/keep_march_stone.py
 python3 -B games/vesper/keep_march_patina.py
 python3 -B games/vesper/pilgrim_weave.py
 ```
+
+### The four keepers
+
+The [Votary](host_votary.py) carries a cracked porcelain likeness on a chain. Its jaw opens before the sweep and its forward knee lifts the hem. The [hound](host_hound.py) has independent wrists, hocks, jaw, ribs and two tail links. The [Beadle and Singer](host_art.py) wind the bells and open a cage of reeds during their respective calls. The four costumes share [one set of painted surfaces](host_loom.py) for the cloth, metal, porcelain and areas that glow. Use the same `PYTHONPATH` as above and run `python3 -B games/vesper/host_loom.py` to rebuild those three maps.
+
+[Pose rules](host.ts) calculate joint positions from foot support, the district ground table, movement and attack progress. [The mesh builder](host.py) works with the same dimensions. Cloth panels and cuffs have a limited number of rigid links. Check the soles, hems and forearms in motion before changing their lengths.
