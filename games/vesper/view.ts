@@ -113,7 +113,7 @@ function filmCamera(g:Frame) {
 // The camera has a narrower path than the character. Small posts can
 // stand on a low walk blocker, and a wall can pass within reach on a turn.
 // Ease inward before a corner crosses the boom and let it back out slowly.
-function followEye(g:Frame,shoulder:Place,end:Place) {
+function walkLens(g:Frame,shoulder:Place,end:Place,pad=1) {
   const x=end.x-shoulder.x,y=end.y-shoulder.y,z=end.z-shoulder.z;
   const span=Math.max(.001,length2(x,z));
   const size=length2(span,y);
@@ -137,7 +137,7 @@ function followEye(g:Frame,shoulder:Place,end:Place) {
       // Narrow the comfort margin near the pivot. A wall alongside an
       // elbow can be well clear of the lens. The solid test above still
       // applies along the entire path, including the first few centimetres.
-      const d=Math.max(0,Math.sqrt(dx*dx+dy*dy+dz*dz)-.21)/lerp(1,Math.min(1,1.86*t),taper);
+      const d=Math.max(0,Math.sqrt(dx*dx+dy*dy+dz*dz)-.21)/(pad*lerp(1,Math.min(1,1.86*t),taper));
       stop=Math.min(stop,t+(1.33*d+2.6*d*d)/size);
     }
   }
@@ -152,12 +152,43 @@ function followEye(g:Frame,shoulder:Place,end:Place) {
     const margin=length2(dx-u*x,dz-u*z)-a[4];
     const above=Math.max(a[2]-h,h-a[3]);
     const cone=lerp(1,sat(1.86*t,.16,1),ease((.215-t)/.164));
-    const weight=ease(Math.max((margin-.31)/(1.63*cone),(above-.33)/(1.75*cone),(-.015-t)*5));
+    const weight=ease(Math.max((margin-.31)/(1.63*cone*pad),(above-.33)/(1.75*cone*pad),(-.015-t)*5));
     const at=sat(t-(a[4]+.51)/span,.021,1);
     stop=Math.min(stop,lerp(at,1,weight));
   }
+  return stop;
+}
+function followEye(g:Frame,shoulder:Place,end:Place) {
   const last=g.w.view(90)!.position;
   const arm=dist(last,shoulder);
+  let stop=walkLens(g,shoulder,end);
+  if(g.hero.hp>0 && arm<8 && !g.s.stage && !g.s.camera_relax) {
+    const radius=dist(shoulder,end);
+    const heading=headingTo(end,shoulder);
+    // Keep an eye on the side we are already using, even when the arm
+    // has shortened. Prefer rotating around a post to flying over it.
+    const prior=sat(wrap(headingTo(last,shoulder)-heading),-1.42,1.42);
+    if(stop<.9 || Math.abs(prior)>.115) {
+      const spacing=.212, momentum=.125, clearance=.23;
+      let best=stop-momentum*Math.abs(prior);
+      let offset=0;
+      const at=(u:number)=>relative(shoulder,heading+u,0,end.y-shoulder.y,-radius);
+      for(let d=spacing;d<1.48;d+=spacing) {
+        for(const u of [-d,d]) {
+          const cost=.2*Math.abs(u)+momentum*Math.abs(u-prior);
+          if(1-cost<best)continue;
+          const quality=walkLens(g,shoulder,at(u),clearance)-cost;
+          if(quality>best) {best=quality;offset=u}
+        }
+      }
+      const shift=prior+sat((offset-prior)*.53,-.084,.084);
+      const to=at(shift);
+      const next=walkLens(g,shoulder,to,clearance);
+      if(next>stop-.13 || next>.79) {end=to;stop=next}
+    }
+  }
+
+  const span=Math.max(.001,dist(shoulder,end));
   if(arm<8)stop=Math.min(stop,(arm+.207)/span);
   const eye=slide(shoulder,end,sat(stop-.012,.032,1));
   if(stop<.74)eye.y+=2*(1-ease(stop/.74));
@@ -168,9 +199,18 @@ function followEye(g:Frame,shoulder:Place,end:Place) {
   // position is still clear. Solid surfaces always take priority.
   const dx=eye.x-last.x,dy=eye.y-last.y,dz=eye.z-last.z;
   const jump=Math.sqrt(dx*dx+dy*dy+dz*dz);
-  if(jump>.619 && jump<6.4) {
-    const next=slide(last,eye,.619/jump);
-    if(viewLimit(g,shoulder,next,.17)===1)return next;
+  if(jump>.619 && arm<8.5) {
+    // If the shortest path would cut through a corner, first shorten
+    // the previous arm. This keeps the pivot in sight while the eye
+    // moves past the edge. A solid surface overrides the travel limit.
+    const advance=slide(last,eye,.619/jump);
+    if(viewLimit(g,shoulder,advance,.17)===1)return advance;
+    for(const u of [.55,.25,0]) {
+      const along=slide(last,advance,u);
+      const size=length2(dist(along,shoulder),along.y-shoulder.y);
+      const pull=slide(along,shoulder,Math.min(.83,(1-u)*.619/size));
+      if(viewLimit(g,shoulder,pull,.17)===1)return pull;
+    }
   }
   return eye;
 }
