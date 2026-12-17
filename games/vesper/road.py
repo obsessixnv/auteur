@@ -2,6 +2,12 @@
 from math import ceil, cos, sin, pi, tau
 from random import Random
 
+import keep_march_hoist as hoist
+import keep_march_offerings as offerings
+import keep_march_posies as flowers
+import keep_march_toll as toll
+from keep_march_biers import bier
+from keep_march_wake import Draper
 from keep_mesh import Mason, fleche
 from keep_districts import boundary
 from reliquaries import candle, ring
@@ -154,33 +160,6 @@ def urns():
     return m
 
 
-def bier():
-    m=Mason()
-    # Long tapering sides and a sloping lead lid.
-    outline=[(-.292,-1.37),(.292,-1.37),(.537,.53),(.421,1.25),(-.421,1.25),(-.537,.53)]
-    for i,(y,k,tone) in enumerate(((.042,1.,'shadow'),(.182,1.116,'stone'),(.223,1.04,'lead'),
-            (.676,1.016,'moss'),(.736,1.12,'shadow'),(.807,1.084,'ivory'),(.928,.898,'stone'))):
-        band=[(x*k,y,z*k) for x,z in outline]
-        if i:
-            for j in range(6):
-                m.face([last[j-1],band[j-1],band[j],last[j]],tone)
-        last=band
-    for j in range(6):
-        m.face([(0,.965,0),last[j],last[j-1]],'shadow')
-    m.box((0,.97,-.03),(.084,.057,1.81),'gold')
-    m.box((0,.977,.498),(.616,.068,.071),'lead')
-    for s in (-1,1):
-        m.pipe((s*.301,1.02,.52),(s*.289,1.014,.667),.016,'gold',5)
-        for z in (-.68,.176,.936):
-            x=s*(.492+.122*min(z,0))
-            with m.at(x,.461,z,pi*.5*s):
-                ring(m,0,0,.033,.125,'gold')
-                m.box((0,.085,.043),(.073,.086,.117),'lead')
-    for i in range(6):
-        candle(m,.21*cos(i*2.4),.959,.86+.22*sin(i*2.4),.205+.095*cos(12*i),.032)
-    return m
-
-
 def weeds(seed):
     m=Mason()
     rng=Random(8302+seed*3)
@@ -285,6 +264,15 @@ def rags(seed,lift=0):
     return m
 
 
+def mounting(s,name,position,yaw,build,*args,**props):
+    """Fit the procession to positions owned by the district."""
+    def model():
+        m=Draper(position,yaw)
+        build(m,*args)
+        return m
+    s.emit(bake(s,'march_'+name,model),position,yaw=yaw,**props)
+
+
 def procession(s):
     # Terrain to the left and right drops into the plague ward. The
     # single arch ahead is clear at eye height all the way to its door.
@@ -299,7 +287,8 @@ def procession(s):
                 variant=(159,106,37).index(z)
                 coach=bake(s,f"march_coach{variant}",carriage,variant)
             else:
-                coach=bake(s,'bier',bier)
+                name='march_bier_west' if x<0 else 'march_bier_east'
+                coach=bake(s,name,bier,-1 if x<0 else 1)
             s.emit(coach,
                    (x,y,z),yaw=(pi if x<0 else 0)+.078*sin(x),glow=(3.91,1.88,.84))
             s.emit(bake(s,"march_wreckage",detritus,5),(x,y,z),yaw=1.256+z%3)
@@ -309,8 +298,15 @@ def procession(s):
             tree=(bake(s,f"march_split{k}",pollard,k) if abs(x)==17 else
                   bake(s,f"march_elm{k}",ironwood,k))
             s.emit(tree,(x,y+.15,z),yaw=(z+x)*3.76)
-        s.emit(bake(s,"undergrowth",weeds,3),(x,y+.004,z-.447),yaw=-x)
+        pos=(x,y+.004,z-.447)
+        if z==151:
+            mounting(s,'wake_barrow',pos,-x,offerings.barrow)
+        elif z in (106,100):
+            mounting(s,'hoist_west' if x<0 else 'hoist_east',pos,-x,hoist.hoist,-1 if x<0 else 1)
+        else:
+            s.emit(bake(s,"undergrowth",weeds,3),pos,yaw=-x)
     for sign in (-1,1):
+        suffix='west' if sign<0 else 'east'
         for z in (155,163,169):
             x=sign*9.232
             k=(z//2+2*sign)%6
@@ -325,24 +321,46 @@ def procession(s):
             x=sign*(9.6 if z>147 else 5.38 if z>115 else 15.9 if z>96 else 12.96 if z>70
                     else 6.24 if z>=24 else 19.8)
             y=s.elevation(x,z)
-            s.emit(bake(s,"scree" if i%2 else "undergrowth",weeds,6 if i%2 else 3),
-                   (x*.961,y-.004,z),yaw=sign*pi*.5)
-            if z in (148,130,63,24,7) or z==113 and sign>0:
+            pos=(x*.961,y-.004,z)
+            yaw=sign*pi*.5
+            if z==148:
+                mounting(s,'rites_'+suffix,pos,yaw,flowers.turn,sign)
+            elif z in (130,113):
+                name,stone=('toll_pier_',toll.buttress) if z==130 else ('quay_',hoist.abutment)
+                s.emit(bake(s,'march_'+name+suffix,stone,sign,pos,yaw),pos,yaw=yaw)
+            else:
+                s.emit(bake(s,"scree" if i%2 else "undergrowth",weeds,6 if i%2 else 3),pos,yaw=yaw)
+            yaw=(pi if sign>0 else 0)+sign*.394
+            if z==130:
+                mounting(s,'toll_lines_'+suffix,(x,y,z),yaw,toll.washing,sign,rough=.82)
+            elif z in (148,63,24,7) or z==113 and sign>0:
                 k=(i+sign)%3
                 bridge=z==24
-                s.emit(bake(s,f"march_pall{k}_{sign}_{int(bridge)}",pall,k,sign,bridge),(x,y,z),yaw=(pi if sign>0 else 0)+sign*.394,
-                       rough=.82)
+                model=bake(s,f"march_pall{k}_{sign}_{int(bridge)}",pall,k,sign,bridge)
+                s.emit(model,(x,y,z),yaw=yaw,rough=.82)
         for z in (7.4,11.1,14.2,18.3,21.6):
             x=sign*18.6
             k=(round(2*z)+sign)%5
             s.emit(bake(s,f"march_mount{k}",tablet,k,True),(x,0,z),yaw=-sign*1.32+rng.uniform(-.32,.32),glow=(4,1.7,.74))
             s.emit(bake(s,"march_rubble",detritus,3),(x,0,z-.3),yaw=.67*pi)
+        memorials={(-1,5):('wake_stand',offerings.stand),(-1,0):('wake_wreath',offerings.wreath),
+                   (1,6):('wake_counter',offerings.counter),(1,3):('wake_discarded',offerings.discarded)}
         for i in range(7):
             x=sign*(6.651+.58*rng.random())
             z=121+i*3.66
             k=(0,5,3,1,2,4,0)[(i+sign)%7]
-            s.emit(bake(s,f"march_stele{k}",tablet,k,False,True),(x*.758,s.elevation(sign*5,z)-.057,z),
-                   yaw=-sign*pi*.5+.147*rng.uniform(-1,1),glow=(3.81,1.62,.76))
+            pos=(x*.758,s.elevation(sign*5,z)-.057,z)
+            yaw=-sign*pi*.5+.147*rng.uniform(-1,1)
+            glow=(3.81,1.62,.76)
+            if (sign,i) in ((-1,4),(1,1)):
+                mounting(s,'toll_house_'+suffix,pos,yaw,toll.office,sign,glow=glow)
+            elif (sign,i) in ((-1,3),(1,2)):
+                mounting(s,'petals_'+suffix,pos,yaw,flowers.fallen,sign,glow=glow)
+            elif (sign,i) in memorials:
+                name,make=memorials[sign,i]
+                mounting(s,name,pos,yaw,make,glow=glow)
+            else:
+                s.emit(bake(s,f"march_stele{k}",tablet,k,False,True),pos,yaw=yaw,glow=glow)
         for j in range(6):
             z=128+j*8.6
             x=sign*(29+9*j+6*rng.random())
