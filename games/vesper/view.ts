@@ -168,20 +168,35 @@ function followEye(g:Frame,shoulder:Place,end:Place) {
     // Keep an eye on the side we are already using, even when the arm
     // has shortened. Prefer rotating around a post to flying over it.
     const prior=sat(wrap(headingTo(last,shoulder)-heading),-1.42,1.42);
-    if(stop<.9 || Math.abs(prior)>.115) {
-      const spacing=.212, momentum=.125, clearance=.23;
-      let best=stop-momentum*Math.abs(prior);
+    // Make room for a threat that would vanish behind the head or cloak.
+    const {hero:h}=g;
+    const reach=3.54;
+    let gap=reach,bearing=0;
+    for(let i=0;i<g.foes.length;i++) {
+      const f=g.foes[i];
+      if(f.hp<=0 || g.area.enemies[i].kind==="cantor" || (h.lock>=0 && h.lock!==i))continue;
+      const d=dist(h,f);
+      if(d<gap) {
+        const a=wrap(headingTo(h,f)-heading);
+        if(Math.abs(a)<1.42) {bearing=a;gap=d}
+      }
+    }
+    const weight=.81*ease((reach-gap)/.83);
+    const penalty=(u:number)=>weight*ease(1-Math.abs(Math.sin(bearing-u))*gap/1.04);
+    if(stop<.9 || Math.abs(prior)>.115 || penalty(0)>0) {
+      const spacing=.218, momentum=.146, clearance=.23;
+      let best=stop-momentum*Math.abs(prior)-penalty(0);
       let offset=0;
       const at=(u:number)=>relative(shoulder,heading+u,0,end.y-shoulder.y,-radius);
-      for(let d=spacing;d<1.48;d+=spacing) {
+      for(let d=spacing;d<1.61;d+=spacing) {
         for(const u of [-d,d]) {
-          const cost=.2*Math.abs(u)+momentum*Math.abs(u-prior);
+          const cost=.185*Math.abs(u)+momentum*Math.abs(u-prior)+penalty(u);
           if(1-cost<best)continue;
           const quality=walkLens(g,shoulder,at(u),clearance)-cost;
           if(quality>best) {best=quality;offset=u}
         }
       }
-      const shift=prior+sat((offset-prior)*.53,-.084,.084);
+      const shift=prior+sat((offset-prior)*.31,-.051,.051);
       const to=at(shift);
       const next=walkLens(g,shoulder,to,clearance);
       if(next>stop-.13 || next>.79) {end=to;stop=next}
