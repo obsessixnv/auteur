@@ -5,10 +5,11 @@ type FloorAt=(x:number,z:number)=>number
 type Rect={x0:number,x1:number,z0:number,z1:number}
 type Slab=Rect & {y0:number,y1:number,style:string}
 type Pier=Rect & {h:number,style:string}
+type Fixture=Pier & {x:number,z:number,yaw:number,slot:number}
 type LockGate={x:number,z:number,w:number,key:number}
 type Port={
   world:string,
-  level:string,name:string,spawn:number[],exit:number[],floors:Slab[],walls:Pier[],
+  level:string,name:string,spawn:number[],exit:number[],floors:Slab[],walls:Pier[],fixtures:Fixture[],
   links:{a:number[],b:number[]}[],gates:LockGate[],rests:number[][],
   tools:[number,number,string,number][],spawnlist:number[][]
 }
@@ -49,7 +50,7 @@ function readDeck(world:World):Deck {
   }
   const d=values("",names),map=maps[d.chapter]
   const enemy=map.spawnlist.map((_,i)=>values("foe"+i+"_",tags))
-  const solid=map.walls.slice()
+  const solid=map.walls.concat(map.fixtures)
   for(let i=0;i<map.gates.length;i++){
     const gate=map.gates[i],k="lift"+i
     d[k]=world.value(k)

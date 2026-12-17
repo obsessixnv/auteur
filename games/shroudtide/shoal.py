@@ -3,7 +3,7 @@
 Floor edges and hard obstacles are the same in navigation, controller,
 AI and scenery. Points on the two lips of each break are landing marks.
 """
-from math import sqrt
+from math import atan2, cos, pi, sin, sqrt
 
 
 def stone(x0,x1,z0,z1,y0,y1=None,style="flag"):
@@ -144,5 +144,37 @@ def crown():
                 rests=[[2,-10]],tools=[],spawnlist=[[3,0,-61,0]])
 
 
+def fixtures(zone, seats, switches):
+    """Keep the brake, winding drum and mooring foot out of the landing.
+
+    The interaction coordinates mark a place to stand. The solid fitting
+    beside it is used by collision, sight tests and the brass workshop.
+    """
+    items=[]
+
+    def fit(kind,i,seat,direction,distance,r,h):
+        x,z=seat[:2]
+        a=direction*pi/4
+        dx,dz=round(distance*cos(a),6),round(distance*sin(a),6)
+        p,q=x+dx,z+dz
+        yaw=atan2(-dz,dx) if kind=="jib" else atan2(-dx,-dz)
+        item=knot(p,q,2*r,2*r,h,kind)
+        item.update(x=p,z=q,yaw=yaw,slot=i)
+        items.append(item)
+
+    for i,(seat,a) in enumerate(zip(zone["rests"],seats,strict=True)):
+        fit("pump",i,seat,a,1.24,.381,1.81)
+    for i,(switch,a) in enumerate(zip(zone["tools"],switches,strict=True)):
+        winch=switch[2] in ("wheel","chain","shortcut")
+        fit("winch" if winch else "relic",i,switch,a,1.14,.49 if winch else .33,1.76 if winch else 1.13)
+    for i,link in enumerate(zone["links"]):
+        along_x=link["a"][0]!=link["b"][0]
+        for side,seat in enumerate(link.values()):
+            fit("jib",2*i+side,seat,(2 if along_x else 0)+4*side,2.24,.286,4.32)
+    zone["fixtures"]=items
+    return zone
+
+
 def chapters():
-    return [wreck(),close(),dock(),crown()]
+    return [fixtures(wreck(),[4,6],[0,0]),fixtures(close(),[6,4],[1,0,0]),
+            fixtures(dock(),[2,4],[4,0,0,3]),fixtures(crown(),[0],[])]

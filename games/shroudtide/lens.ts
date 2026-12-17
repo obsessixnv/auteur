@@ -26,20 +26,26 @@ function follow(g:Deck){
   const close=big?4.7:3.86
   const radius=close+.396*bounded(Math.hypot(d.vx,d.vz)/7.46)+
     (d.action===FLY?.57:0)+(fallen?curve(d.age/123)*1.06:0)
+  // Open the angle on a tight duel, preserving the orbit radius. Ease
+  // back over the right shoulder on release or when the foe falls.
+  const tight=f&&!big?curve((4.83-planGap(f,d))/2.79):0
+  const arc=f?(big?.16:.456+1.052*tight):0
+  d.aspect+=bounded((arc-d.aspect)*.174,-.108,.129)
   if(f){
     const toward=bearing(d,f)
     const gap=planGap(f,d)
     const delta=wrapAngle(toward-d.azimuth)
     d.azimuth=wrapAngle(d.azimuth+bounded(delta*.16,-.116,.116))
     const v=f.y-d.y+(big?1.16:.02)
-    d.slope+=.088*(bounded((big?.167:.283)-Math.atan2(v,gap+radius),-.27,.66)-d.slope)
+    d.slope+=.088*(bounded((big?.167:.283+.124*tight)-Math.atan2(v,gap+radius),-.27,.66)-d.slope)
   }
   if(fallen){d.slope+=.008*(1.17-d.slope);d.azimuth=wrapAngle(d.azimuth+.0036)}
   const dip=fallen?.78*curve(d.age/70):0
   const anchor=up(d,1.34-dip)
-  const offsetX=f?.53:.404
+  const offsetX=.404+d.aspect
   const rise=Math.sin(d.slope)*radius
-  const ideal=offset(anchor,d.azimuth,offsetX,rise,-Math.cos(d.slope)*radius)
+  const depth=Math.sqrt(radius*radius-.82*d.aspect*(offsetX+.404))
+  const ideal=offset(anchor,d.azimuth,offsetX,rise,-Math.cos(d.slope)*depth)
   const gap=clip(g,anchor,ideal,.234)
   const cover=Math.max(.055,gap-.007)
   const blend=d.scope&&d.scope<cover?.094:1
@@ -52,7 +58,7 @@ function follow(g:Deck){
   const look=offset(anchor,d.azimuth,offsetX*d.scope,-.6*Math.sin(d.slope),.6*Math.cos(d.slope))
   if(f){
     const a=up(f,big?2.16:1.04)
-    const mid=towards(look,a,.32)
+    const mid=towards(look,a,.32+.391*curve((d.aspect-.175)/1.167))
     mid.y=bounded(mid.y,d.y+1.07,d.y+(big?1.72:1.42))
     look.x=mid.x;look.y=mid.y;look.z=mid.z
   }
@@ -103,7 +109,8 @@ function projection(g:Deck){
       compose(g,offset(d,d.yaw,1.15,1.06+.21*u,-1.7),up(f,.25+u*1.14))
     }else if(t<259){
       const u=curve((t-126)/133)
-      shot(f,f.yaw,1.92-u,1.52+u*1.81,4.24-u*1.95,2.13+1.97*u,0,21)
+      const crown=.93*(1-u)*curve((t-126)/40)
+      shot(f,f.yaw,1.92-u,1.52+u*1.81,4.24-u*1.95,2.13+1.97*u+crown,0,21)
     }else{
       const u=curve((t-259)/108)
       compose(g,offset(d,d.yaw,1.32-.8*u,1.06+.66*u,-2.74-2*u),up(f,3.98-1.29*u))
