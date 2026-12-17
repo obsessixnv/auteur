@@ -186,3 +186,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0179](0179-light-order.md) | Accumulate clustered lights in stable authoring order on the GPU. |
 | [0180](0180-edit-lookup.md) | Resolve stable IDs once during a large nonstructural group of body edits. |
 | [0181](0181-projectors.md) | Project a coloured pattern across opaque surfaces and intervening air. |
+| [0182](0182-texture-working-set.md) | Make room in the shared PNG table as a campaign introduces new scenery. |

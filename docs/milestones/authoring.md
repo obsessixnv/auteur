@@ -4,6 +4,12 @@ Follow the [engine plan](../plan.md). This log records evidence and unfinished w
 
 ## Handover · 17 December
 
+- The [texture importer](../decisions/0182-texture-working-set.md) used 793 MiB at peak in a six-district load that previously used 1,660 MiB. This measures a CPU import. The first gameplay cut in a live window can still hitch.
+
+- [Stable light order](../decisions/0179-light-order.md) stopped a stationary view changing by a few colour values between draws. The [window test](../decisions/0181-projectors.md) checks both moving surfaces and haze. The first composition with six illuminated panes had too much haze, so the final version uses half as much. The camera, stained glass and player stay in the same scene.
+
+- Both complete input logs in [Vesper Keep](../../games/vesper/journeys) replayed through the updated portraits, window lighting, interface and silver trails. The two endings won at ticks 60,577 and 65,673, with 15,687 and 15,565 points respectively. All 126,252 hashes matched the run before the last lighting and effects adjustment. This is replay evidence. A new player's response to the route and combat still needs checking.
+
 - The original cast, camera and level changes in the first Procession package passed four short cases and a checkpoint restore. Both native campaigns agreed with the Linux package and their reference logs over 60,578 and 65,674 states. One separate verification process stopped on SIGTERM without a report before the repeat passed. A later four-keeper costume change preserved all campaign events, including sound cues. After updating the chancel and belfry, the [stable ID lookup](../decisions/0180-edit-lookup.md) preserved all 126,252 state hashes on those new assets. Every time here comes from recorded controls. Human pacing and comfort still need review.
 
 - The [framing check](../decisions/0177-framing.md) matched the camera and state for 601 ticks of `overtaken`. It cast 8,475 rays across 565 gameplay views. The two campaign runs compared 126,252 state hashes and cast 1,727,565 rays. The recording path checks current views against the current meshes. Use a project trace to compare a lens with an earlier one.

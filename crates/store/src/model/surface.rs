@@ -24,11 +24,64 @@ const MAX_RGBA: usize = 4 * MAX_PIXELS as usize;
 // PNG keys independently of the world's own assets.
 type Slot = Arc<Mutex<Option<Decoded>>>;
 
+const MAX_KEYS: usize = 4096;
+const MAX_ENCODED: usize = 64 * 1024 * 1024;
+
+struct Cached {
+    slot: Slot,
+    touched: u64,
+}
+
 #[derive(Default)]
 struct Images {
-    sources: BTreeMap<Vec<u8>, Slot>,
-    transparent: BTreeMap<Vec<u8>, Slot>,
+    // Opaque maps and sprites keep distinct alpha semantics.
+    tables: [BTreeMap<Arc<[u8]>, Cached>; 2],
     bytes: usize,
+    clock: u64,
+}
+
+impl Images {
+    fn slot(&mut self, source: &[u8], keep_alpha: bool, budget: usize) -> Option<Slot> {
+        let table = usize::from(keep_alpha);
+        self.clock += 1;
+        if let Some(entry) = self.tables[table].get_mut(source) {
+            entry.touched = self.clock;
+            return Some(entry.slot.clone());
+        }
+        let remaining = budget.checked_sub(source.len())?;
+        while self.bytes > remaining
+            || self.tables.iter().map(BTreeMap::len).sum::<usize>() >= MAX_KEYS
+        {
+            self.evict()?;
+        }
+        self.bytes += source.len();
+        let slot = Slot::default();
+        self.tables[table].insert(
+            source.into(),
+            Cached {
+                slot: slot.clone(),
+                touched: self.clock,
+            },
+        );
+        Some(slot)
+    }
+
+    // Later levels bring their own sets of shared maps. Keep hot sources
+    // and never displace a decoder or a waiting reader. If every slot is
+    // busy, the caller decodes independently under the usual image limits.
+    fn evict(&mut self) -> Option<()> {
+        let (table, key, _) = self
+            .tables
+            .iter()
+            .enumerate()
+            .flat_map(|(i, table)| table.iter().map(move |(key, entry)| (i, key, entry)))
+            .filter(|(_, _, entry)| Arc::strong_count(&entry.slot) == 1)
+            .min_by_key(|(_, _, entry)| entry.touched)?;
+        let key = key.clone();
+        self.tables[table].remove(&key);
+        self.bytes -= key.len();
+        Some(())
+    }
 }
 
 #[derive(Clone)]
@@ -95,25 +148,11 @@ fn load_image(source: &[u8], base_level_only: bool, keep_alpha: bool) -> Result<
         let Some(images) = current else {
             return read();
         };
-        let slot = {
-            let images = &mut *images.0.lock().unwrap();
-            let count = images.sources.len() + images.transparent.len();
-            let cache = if keep_alpha {
-                &mut images.transparent
-            } else {
-                &mut images.sources
-            };
-            if let Some(cached) = cache.get(source) {
-                Some(cached.clone())
-            } else if images.bytes + source.len() <= 64 * 1024 * 1024 && count < 4096 {
-                images.bytes += source.len();
-                let slot = Slot::default();
-                cache.insert(source.to_vec(), slot.clone());
-                Some(slot)
-            } else {
-                None
-            }
-        };
+        let slot = images
+            .0
+            .lock()
+            .unwrap()
+            .slot(source, keep_alpha, MAX_ENCODED);
         let Some(slot) = slot else {
             return read();
         };
@@ -397,5 +436,85 @@ impl Sources<'_> {
             roughness_factor: pbr.get("roughnessFactor").map_or(Ok(1.), factor)?,
             metallic_factor: pbr.get("metallicFactor").map_or(Ok(1.), factor)?,
         }))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn new_maps_displace_the_least_recent_idle_sources_across_both_tables() {
+        let mut images = Images::default();
+        let hot = Arc::downgrade(&images.slot(b"aa", false, 6).unwrap());
+        let cold = Arc::downgrade(&images.slot(b"bb", true, 6).unwrap());
+        let busy = images.slot(b"cc", false, 6).unwrap();
+        assert!(Arc::ptr_eq(
+            &hot.upgrade().unwrap(),
+            &images.slot(b"aa", false, 6).unwrap()
+        ));
+
+        let incoming = images.slot(b"dd", false, 6).unwrap();
+        assert!(cold.upgrade().is_none());
+        assert!(hot.upgrade().is_some());
+        assert!(images.slot(b"oversize", true, 6).is_none());
+        assert!(hot.upgrade().is_some());
+
+        // The oldest slot still has a reader, so it must survive eviction.
+        let alpha = images.slot(b"dd", true, 6).unwrap();
+        assert!(!Arc::ptr_eq(&incoming, &alpha));
+        assert!(hot.upgrade().is_none());
+        assert!(images.slot(b"ee", false, 6).is_none());
+        assert!(Arc::ptr_eq(&busy, &images.slot(b"cc", false, 6).unwrap()));
+        assert_eq!(images.bytes, 6);
+
+        drop((busy, incoming, alpha));
+        let next = images.slot(b"large", false, 6).unwrap();
+        assert_eq!(images.bytes, 5);
+        assert!(Arc::ptr_eq(
+            &next,
+            &images.slot(b"large", false, 6).unwrap()
+        ));
+    }
+
+    #[test]
+    fn a_full_table_admits_new_images_and_keeps_real_pixels_alive() {
+        let mut bytes = vec![];
+        let mut encoder = png::Encoder::new(&mut bytes, 1, 1);
+        encoder.set_color(png::ColorType::Rgba);
+        let mut writer = encoder.write_header().unwrap();
+        writer.write_image_data(&[7, 42, 91, 64]).unwrap();
+        writer.finish().unwrap();
+
+        sharing_textures(|| {
+            let first = image(&bytes, false).unwrap();
+            let cache = Decodes::current().unwrap();
+            {
+                let mut images = cache.0.lock().unwrap();
+                for i in 0..MAX_KEYS {
+                    images
+                        .slot(&i.to_le_bytes(), i % 2 == 0, MAX_ENCODED)
+                        .unwrap();
+                }
+                assert_eq!(images.bytes, MAX_KEYS * size_of::<usize>());
+            }
+            let again = image(&bytes, true).unwrap();
+            assert!(again.base_level_only);
+            assert_eq!(first.rgba, again.rgba);
+            assert!(!Arc::ptr_eq(&first.rgba, &again.rgba));
+            assert!(Arc::ptr_eq(
+                &again.rgba,
+                &image(&bytes, false).unwrap().rgba
+            ));
+            assert_eq!(&*first.rgba, &[7, 42, 91, 255]);
+            assert_eq!(&*sprite_sheet(&bytes).unwrap().rgba, &[7, 42, 91, 64]);
+            assert!(image(&bytes[..bytes.len() - 3], false).is_err());
+            let images = cache.0.lock().unwrap();
+            assert_eq!(
+                images.tables.iter().map(BTreeMap::len).sum::<usize>(),
+                MAX_KEYS
+            );
+            assert!(images.bytes <= MAX_ENCODED);
+        });
     }
 }
