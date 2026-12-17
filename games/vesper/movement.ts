@@ -115,8 +115,14 @@ function separate(g:Frame,a:Agent,b:Agent,ra:number,rb:number,weight:number) {
 }
 function settle(g:Frame) {
   for(let i=0;i<g.foes.length;i++) {
-    const a=g.foes[i]; if(a.hp<=0)continue;
+    const a=g.foes[i];
     const kind=g.area.enemies[i].kind,r=foeSize[kind];
+    if(a.hp<=0) {
+      // The falling figure gives way. It cannot stop or push the player.
+      if(a.mode===FADING && a.age>=2 && a.age<53 && kind!=="cantor")
+        separate(g,g.hero,a,.38,r,0);
+      continue;
+    }
     const moving=g.hero.mode===DASH;
     if(!moving)separate(g,g.hero,a,.38,r,kind==="cantor"?1:.51);
     for(let j=0;j<i;j++) {

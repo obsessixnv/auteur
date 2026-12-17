@@ -136,7 +136,14 @@ function strike(g:Frame,heavy:boolean) {
     const light=home.kind==="hound"||home.kind==="votary"||home.kind==="singer";
     const interruptible=light && f.mode!==STUN && (f.mode!==RITE || f.age<18);
     if(f.hp<=0) {
-      mode(f,FADING);s.kills++;s.echo=sat(s.echo+13,0,100);
+      mode(f,FADING);
+      if(!boss) {
+        // The last sweep carries the keeper off the pilgrim's line. Reuse
+        // the finished attack's aim, so later camera turns cannot steer it.
+        const away=headingTo(h,f)+(h.combo===1?.69:-.69);
+        f.mark_x=-Math.sin(away);f.mark_z=-Math.cos(away);
+      }
+      s.kills++;s.echo=sat(s.echo+13,0,100);
       if(home.seal)s.bits|=home.seal;
       if(s.kills%8===0)h.flasks=Math.min(h.flasks+1,4+s.bottles);
       ding(g,boss?"crumble":"release",f);

@@ -116,6 +116,10 @@ function enemyStep(g:Frame,i:number) {
   ++f.age;
   reduce(f,aTimers);
   for(const key of ["alert","calm","broken","break_resist"])if(f[key]>0)--f[key];
+  if(f.mode===FADING && !boss && f.age>=2 && f.age<=25) {
+    const pace=(kind==="beadle"?.062:kind==="hound"?.128:.113)*(1-ease((f.age-2)/23));
+    walkBy(g,f,f.mark_x*pace,f.mark_z*pace,r);
+  }
   if(f.hp<=0||f.mode===MOLT||h.hp<=0)return;
   if(!f.calm)f.breakage=Math.max(0,f.breakage-.23);
   const d=dist(f,h);

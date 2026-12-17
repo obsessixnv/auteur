@@ -42,6 +42,12 @@ function enemyPose(g:Frame,i:number) {
     }
     cantor(w,f,f.yaw,s.clock/60,f.phase,speed,pose,t,Math.min(s.awoken,1),f.hp/foeVital[kind]);
   } else {
+    // Let the last ember ebb, catch once, then go dark as the figure falls.
+    // The porcelain and metal underneath keep reflecting their surroundings.
+    const key="e"+i+"_light";
+    const ember=f.mode===FADING?1-ease((f.age-5)/10)+
+      .43*ease((f.age-14)/4)*(1-ease((f.age-18)/11)):1;
+    if(w.value(key)!==ember)w.set(key,ember);
     host(w,i,kind,f,f.yaw,s.clock/60,f.phase,speed,
       pose==="die"?"fade":pose==="move"?"run":pose,t,sat(f.flash/10));
   }

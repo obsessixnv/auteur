@@ -294,9 +294,11 @@ def build(root:Path,lines:list[str],enemies:list[dict]):
             if not all((art.MODELS/("host_"+name+".gltf")).exists() for name in _PARTS[kind]):
                 sculpt()
     for i,e in enumerate(enemies):
+        lines.append(f"value.e{i}_light 1")
         for j,name in enumerate(_PARTS[e["kind"]]):
             ident=10000+100*i+j
             lines += [f"{ident}.body static",f"{ident}.collision off",f"{ident}.shape ball .035",
                       f"{ident}.position 0 -29 0",f"{ident}.model models/host_{name}.gltf"]
             if name in _GLOW:
                 lines.append(f"{ident}.emission {art.numbers(_GLOW[name])} mask")
+                lines.append(f"{ident}.fade e{i}_light")
