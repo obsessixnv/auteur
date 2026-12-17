@@ -148,6 +148,7 @@ class Index:
         panels = {field.partition(".")[0] for _, (field, *_) in rows if field.endswith(".panel")}
         atlas = next((" ".join(args) for _, (field,*args) in rows if field=="world.atlas"), None)
         projections = next((" ".join(args) for _, (field,*args) in rows if field=="world.projections"), None)
+        decals = next((" ".join(args) for _, (field,*args) in rows if field=="world.decals"), None)
         for line, (field, first, *rest) in rows:
             key, _, attr = field.partition(".")
             if field == "world.horizon":
@@ -158,6 +159,13 @@ class Index:
                 continue
             if field == "world.projections":
                 self.link(level, "projections", asset_name(file,projections), file, line)
+                continue
+            if field == "world.decals":
+                self.link(level, "decals", asset_name(file,decals), file, line)
+                continue
+            if field == "world.focus":
+                for role, value in zip(("distance","aperture"),(first,*rest)):
+                    self.link(level, role, "value:"+value, file, line)
                 continue
             if key in ("value","sound"):
                 node = key+":"+attr
@@ -180,6 +188,11 @@ class Index:
                         self.link(node,"draws",asset_name(file,atlas),file,line)
                 elif attr == "projector" and projections:
                     self.link(f"body:{stage}:{key}","projects",asset_name(file,projections),file,line)
+                elif attr == "decal" and decals:
+                    self.link(f"body:{stage}:{key}","paints",asset_name(file,decals),file,line)
+                elif attr == "fade":
+                    owner = "mount" if key in mounts else "body"
+                    self.link(f"{owner}:{stage}:{key}","fade","value:"+first,file,line)
                 elif key in panels and attr in ("opacity","frame","fill","digits","show"):
                     self.link(f"panel:{stage}:{key}",attr,"value:"+first,file,line)
                 elif key in mounts and attr == "span":

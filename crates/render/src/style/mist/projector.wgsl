@@ -10,7 +10,7 @@ struct Beam {
 struct Field {
     world_from_view: mat4x4<f32>,
     clip: vec4<f32>,
-    beams: array<Beam,16>,
+    beams: array<Beam,160>,
 }
 @group(0) @binding(0) var<uniform> field: Field;
 @group(0) @binding(1) var depth_map: texture_depth_2d;
@@ -32,11 +32,17 @@ fn prism(@builtin(vertex_index) corner:u32, @builtin(instance_index) index:u32) 
     var high = vec2<f32>(-1.0);
     var beyond = false;
     var crosses = false;
+    var extent = vec4<f32>(-1e30);
     for (var i = 0u; i < 8u; i++) {
         let q = beam.source.xyz - eye + beam.across.xyz*(f32(i & 1u) - 0.5)
             + beam.down.xyz*(f32((i >> 1u) & 1u) - 0.5)
             + beam.travel.xyz*(f32(i >> 2u)*beam.travel.w);
         let v = (vec4<f32>(q,0.0) * field.world_from_view).xyz;
+        // Test the side planes before dividing. A parked mark far below
+        // the floor can straddle near Z while remaining entirely offscreen.
+        // Bounding that case by the full frame costs one image per mark.
+        let xy = v.xy * field.clip.xy;
+        extent = max(extent, vec4<f32>(xy, -xy) - vec4<f32>(v.z));
         if -v.z < field.clip.z {
             crosses = true;
         } else {
@@ -49,7 +55,7 @@ fn prism(@builtin(vertex_index) corner:u32, @builtin(instance_index) index:u32) 
     // A conservative bound when the aperture straddles the near plane.
     var p = clamp(mix(low,high,edge),vec2<f32>(-1.0),vec2<f32>(1.0));
     if crosses { p = edge * 2.0 - 1.0; }
-    if !beyond { p = vec2<f32>(-2.0); }
+    if !beyond || any(extent < vec4<f32>(0.0)) { p = vec2<f32>(-2.0); }
     let dir = field.world_from_view * vec4<f32>(p / field.clip.xy,-1.0,0.0);
     return Vertex(vec4<f32>(p,0.0,1.0),dir.xyz,index);
 }
@@ -64,6 +70,29 @@ fn pattern(beam:Beam, uv:vec2<f32>) -> vec3<f32> {
     let point = beam.pixels.xy + clamp(uv,vec2<f32>(0.0),vec2<f32>(1.0))*beam.pixels.zw;
     let p = textureSampleLevel(sheet,linear_sampler,point/vec2<f32>(textureDimensions(sheet)),0.0);
     return p.rgb*p.a;
+}
+
+// A decal has an independently authored opacity and linear radiance.
+// The central slab keeps its full density. Fade at either end of the box
+// and on steep faces to avoid painting nearby risers and vertical boots.
+@fragment
+fn paint(i:Vertex) -> @location(0) vec4<f32> {
+    let beam = field.beams[i.index];
+    let depth = textureLoad(depth_map,vec2<i32>(i.clip.xy),0);
+    let delta = i.sight * (field.clip.z / max(0.000001,depth));
+    let n = cross(dpdy(delta),dpdx(delta));
+    let p = local(beam,field.world_from_view[3].xyz - beam.source.xyz + delta)
+            + vec3<f32>(0.5,0.5,0.0);
+    if depth <= 0.0 || any(p < vec3<f32>(0.0)) || any(p > vec3<f32>(1.0,1.0,beam.travel.w)) {
+        return vec4<f32>(0.0);
+    }
+    let cosine = -dot(n,beam.travel.xyz) * inverseSqrt(max(1e-27,dot(n,n)));
+    let face = smoothstep(0.42,0.76,cosine);
+    let slab = 1.0 - smoothstep(0.69,1.0,abs(2.0*p.z/beam.travel.w-1.0));
+    let at = beam.pixels.xy + p.xy * beam.pixels.zw;
+    let ink = textureSampleLevel(sheet,linear_sampler,at/vec2<f32>(textureDimensions(sheet)),0.0);
+    let alpha = ink.a*beam.across.w*face*slab;
+    return vec4<f32>(ink.rgb*(beam.source.w*alpha),alpha);
 }
 
 // The destination colour supplies the underlying texture and shade. Only

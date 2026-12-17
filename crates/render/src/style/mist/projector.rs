@@ -3,7 +3,12 @@
 use super::*;
 use bevy::render::render_resource::binding_types::{sampler, texture_2d};
 use std::sync::Arc;
-use store::{lighting::MAX_PROJECTORS, panel::Atlas};
+use store::{
+    lighting::{MAX_DECALS, MAX_PROJECTORS},
+    panel::Atlas,
+};
+
+const _: () = assert!(MAX_DECALS >= MAX_PROJECTORS);
 
 #[derive(Default, Clone, Copy, PartialEq, ShaderType)]
 struct Beam {
@@ -21,6 +26,66 @@ pub(super) struct Slides {
     samples: u32,
     receivers: bool,
     air: bool,
+    paint: bool,
+}
+
+// Keep the centres of the two outer pixels inside each crop. This also
+// covers a one-pixel-wide rule directly beside another colour.
+fn crop([x, y, w, h]: [u32; 4]) -> Vec4 {
+    Vec4::new(
+        x as f32 + 0.5,
+        y as f32 + 0.5,
+        (w - 1) as f32,
+        (h - 1) as f32,
+    )
+}
+
+pub(super) fn decals(
+    lighting: &Lighting,
+    bodies: &[BodyState],
+    values: &std::collections::BTreeMap<String, f64>,
+) -> Option<Slides> {
+    let sheet = lighting.decal_sheet.as_ref()?;
+    if lighting.decals.is_empty() {
+        return None;
+    }
+    let mut beams = Vec::with_capacity(lighting.decals.len());
+    // Ascending stable IDs give overlapping strokes a fixed painting order.
+    for (id, m) in &lighting.decals {
+        let fade = lighting.fades.get(id).map_or(1., |key| {
+            values.get(key).copied().unwrap_or_default().clamp(0., 1.)
+        }) as f32;
+        let coverage = m.opacity * fade;
+        if coverage == 0. {
+            continue;
+        }
+        let Ok(at) = bodies.binary_search_by_key(id, |b| b.id) else {
+            continue;
+        };
+        let body = &bodies[at];
+        let q = Quat::from_array(body.rotation);
+        let up = q * Vec3::Y;
+        let centre = Vec3::from_array(body.position);
+        beams.push(Beam {
+            source: (centre + up * (0.5 * m.thickness)).extend(m.intensity),
+            across: (q * Vec3::X * m.width).extend(coverage),
+            down: (q * Vec3::Z * m.length).extend(0.),
+            travel: (-up).extend(m.thickness),
+            pixels: crop(
+                m.crop
+                    .unwrap_or([0, 0, sheet.texture.width, sheet.texture.height]),
+            ),
+        });
+    }
+    // Keep a prepared sheet between attacks even if all marks fade out.
+    Some(Slides {
+        sheet: sheet.clone(),
+        beams,
+        samples: 0,
+        receivers: true,
+        air: false,
+        paint: true,
+    })
 }
 
 pub(super) fn slides(
@@ -44,15 +109,7 @@ pub(super) fn slides(
         if m.gain == 0. && scatter == 0. {
             continue;
         }
-        let [x, y, w, h] = m.crop.unwrap_or([0, 0, size.width, size.height]);
-        // Sample only between the centres of the outermost pixels. Adjacent
-        // images on the same sheet cannot leak in from the next region.
-        let pixels = Vec4::new(
-            x as f32 + 0.5,
-            y as f32 + 0.5,
-            (w - 1) as f32,
-            (h - 1) as f32,
-        );
+        let pixels = crop(m.crop.unwrap_or([0, 0, size.width, size.height]));
         beams.push(Beam {
             source: Vec3::from_array(body.position).extend(m.gain),
             across: (q * Vec3::X * m.width).extend(scatter),
@@ -69,6 +126,7 @@ pub(super) fn slides(
         samples: if balanced { 6 } else { 12 },
         receivers,
         air,
+        paint: false,
     })
 }
 
@@ -76,12 +134,12 @@ pub(super) fn slides(
 struct Field {
     world_from_view: Mat4,
     clip: Vec4,
-    beams: [Beam; MAX_PROJECTORS],
+    beams: [Beam; MAX_DECALS],
 }
 
 pub(super) struct Pass {
     surface: RenderPipeline,
-    scatter: RenderPipeline,
+    scatter: Option<RenderPipeline>,
     layout: BindGroupLayout,
     field: UniformBuffer<Field>,
     pattern: TextureView,
@@ -124,7 +182,7 @@ impl Frame<'_> {
             .create_view(&default())
     }
 
-    fn create(&self, sheet: &Atlas, data: Field) -> Pass {
+    fn create(&self, sheet: &Atlas, data: Field, paint: bool) -> Pass {
         let device = self.device;
         let module = device.create_and_validate_shader_module(ShaderModuleDescriptor {
             label: Some("projected light"),
@@ -147,7 +205,7 @@ impl Frame<'_> {
             bind_group_layouts: &[Some(&layout)],
             immediate_size: 0,
         });
-        let pipeline = |entry: &'static str, src_factor| {
+        let pipeline = |entry: &'static str, src_factor, dst_factor| {
             device.create_render_pipeline(&RawRenderPipelineDescriptor {
                 label: Some(entry),
                 layout: Some(&bindings),
@@ -166,7 +224,7 @@ impl Frame<'_> {
                         blend: Some(BlendState {
                             color: BlendComponent {
                                 src_factor,
-                                dst_factor: BlendFactor::One,
+                                dst_factor,
                                 ..BlendComponent::REPLACE
                             },
                             alpha: BlendComponent::REPLACE,
@@ -187,8 +245,12 @@ impl Frame<'_> {
         let mut field = UniformBuffer::from(data);
         field.write_buffer(device, self.queue);
         Pass {
-            surface: pipeline("illuminate", BlendFactor::Dst),
-            scatter: pipeline("scatter", BlendFactor::One),
+            surface: if paint {
+                pipeline("paint", BlendFactor::One, BlendFactor::OneMinusSrcAlpha)
+            } else {
+                pipeline("illuminate", BlendFactor::Dst, BlendFactor::One)
+            },
+            scatter: (!paint).then(|| pipeline("scatter", BlendFactor::One, BlendFactor::One)),
             layout,
             field,
             pattern: self.upload(sheet),
@@ -205,7 +267,7 @@ impl Frame<'_> {
         let mut data = Field {
             world_from_view: self.camera,
             clip: self.clip,
-            beams: [Beam::default(); MAX_PROJECTORS],
+            beams: [Beam::default(); MAX_DECALS],
         };
         data.clip.w = slides.samples as f32;
         data.beams[..slides.beams.len()].copy_from_slice(&slides.beams);
@@ -220,8 +282,11 @@ impl Frame<'_> {
             }
             pass
         } else {
-            saved.insert(self.create(&slides.sheet, data))
+            saved.insert(self.create(&slides.sheet, data, slides.paint))
         };
+        if slides.beams.is_empty() {
+            return;
+        }
         let group = self.device.create_bind_group(
             "projected light",
             &pass.layout,
@@ -239,10 +304,10 @@ impl Frame<'_> {
             });
         render.set_bind_group(0, &group, &[]);
         for (on, pipeline) in [
-            (slides.receivers, &pass.surface),
-            (slides.air, &pass.scatter),
+            (slides.receivers, Some(&pass.surface)),
+            (slides.air, pass.scatter.as_ref()),
         ] {
-            if on {
+            if on && let Some(pipeline) = pipeline {
                 render.set_pipeline(pipeline);
                 render.draw(0..4, 0..slides.beams.len() as u32);
             }

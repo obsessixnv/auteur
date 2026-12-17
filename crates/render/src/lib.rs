@@ -681,6 +681,7 @@ impl Stage {
             looks.lighting,
             view.position,
             bodies,
+            &scene.values,
             looks.tick.unwrap_or_default(),
         );
         style::weather::place(

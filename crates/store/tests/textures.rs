@@ -4,6 +4,8 @@ use png::ColorType;
 use rmcp::serde_json::{Value, json};
 use std::{fs, path::PathBuf, sync::Arc};
 
+#[path = "textures/decals.rs"]
+mod decals;
 #[path = "textures/detail.rs"]
 mod detail;
 #[path = "textures/panels.rs"]

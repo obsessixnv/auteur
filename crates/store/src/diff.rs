@@ -75,6 +75,11 @@ pub fn changes(old: &World, new: &World) -> Vec<Change> {
     for (field, was, now) in [
         ("world.atlas", &old.lighting.atlas, &new.lighting.atlas),
         (
+            "world.decals",
+            &old.lighting.decal_sheet,
+            &new.lighting.decal_sheet,
+        ),
+        (
             "world.projections",
             &old.lighting.projections,
             &new.lighting.projections,

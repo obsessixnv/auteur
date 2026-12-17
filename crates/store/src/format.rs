@@ -86,10 +86,11 @@ const JOINT_FIELDS: [&str; 8] = [
     "twist",
 ];
 /// Every field a `fixed` line may name, by what the owner is.
-const BODY_VALUES: [&str; 24] = [
+const BODY_VALUES: [&str; 25] = [
     "collision",
     "capsule_shadow",
     "projector",
+    "decal",
     "light",
     "emission",
     "unlit",
@@ -149,6 +150,9 @@ pub(crate) fn records(world: &World) -> Vec<(String, String)> {
     }
     if let Some(sheet) = &world.lighting.projections {
         out.push(("world.projections".into(), sheet.file.clone()));
+    }
+    if let Some(sheet) = &world.lighting.decal_sheet {
+        out.push(("world.decals".into(), sheet.file.clone()));
     }
     if scene.substeps != kernel::Substeps::default() {
         out.push(("world.substeps".into(), scene.substeps.count().to_string()));
@@ -224,6 +228,9 @@ pub(crate) fn records(world: &World) -> Vec<(String, String)> {
         }
         if let Some(projector) = world.lighting.projectors.get(&b.id) {
             put(b.id, "projector", projector.record())
+        }
+        if let Some(decal) = world.lighting.decals.get(&b.id) {
+            put(b.id, "decal", decal.record())
         }
         if let Some(colour) = world.colours.get(&b.id) {
             put(b.id, "colour", nums(colour));
@@ -538,11 +545,11 @@ fn read(
             continue;
         }
         if owner == "world" {
-            if matches!(field, "atlas" | "projections") {
-                let slot = if field == "atlas" {
-                    &mut lighting.atlas
-                } else {
-                    &mut lighting.projections
+            if matches!(field, "atlas" | "projections" | "decals") {
+                let slot = match field {
+                    "atlas" => &mut lighting.atlas,
+                    "decals" => &mut lighting.decal_sheet,
+                    _ => &mut lighting.projections,
                 };
                 if slot.is_some() {
                     return Err(twice().into());
@@ -676,8 +683,10 @@ fn read(
         if (fields.contains_key("body") || fields.contains_key("mount"))
             && let Some((name, n)) = fields.remove("fade")
         {
-            if !fields.contains_key("emission") {
-                return Err(format!("line {n}: {id}.fade requires {id}.emission").into());
+            if !fields.contains_key("emission") && !fields.contains_key("decal") {
+                return Err(
+                    format!("line {n}: {id}.fade requires {id}.emission or {id}.decal").into(),
+                );
             }
             if !scene.values.contains_key(name) {
                 return Err(format!("line {n}: {id}.fade needs value.{name}").into());
@@ -925,6 +934,7 @@ fn read(
                         | "focus"
                         | "atlas"
                         | "projections"
+                        | "decals"
                 )
             } else if owner == "sound" {
                 sounds.contains_key(field)

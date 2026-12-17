@@ -8,7 +8,7 @@ use kernel::{Fnv64, Result};
 use std::{collections::BTreeMap, path::Path};
 
 mod projector;
-pub use projector::{MAX_PROJECTORS, Projector};
+pub use projector::{Decal, MAX_DECALS, MAX_PROJECTORS, Projector};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Precipitation {
@@ -102,11 +102,14 @@ pub struct Lighting {
     /// Full-colour patterns, independent of the screen interface.
     pub projections: Option<std::sync::Arc<crate::panel::Atlas>>,
     pub projectors: BTreeMap<u64, Projector>,
+    /// Marks applied to visible surfaces before mist and translucent objects.
+    pub decal_sheet: Option<std::sync::Arc<crate::panel::Atlas>>,
+    pub decals: BTreeMap<u64, Decal>,
     pub panels: BTreeMap<u64, std::sync::Arc<crate::panel::Panel>>,
     pub mounts: BTreeMap<u64, std::sync::Arc<crate::mount::Mount>>,
     pub bodies: BTreeMap<u64, Appearance>,
     pub capsule_shadows: BTreeMap<u64, CapsuleShadow>,
-    /// Per-part emission intensity from a named value, clamped to 0..1 for display.
+    /// Per-part emission or decal coverage, clamped to 0..1 for display.
     pub fades: BTreeMap<u64, String>,
 }
 
@@ -393,6 +396,16 @@ impl Lighting {
         fields: &mut Fields,
         surface: Option<&crate::model::Surface>,
     ) -> Result<()> {
+        if let Some((v, n)) = fields.remove("decal") {
+            let sheet = self
+                .decal_sheet
+                .as_deref()
+                .ok_or_else(|| format!("line {n}: {id}.decal needs world.decals"))?;
+            if self.decals.len() >= MAX_DECALS {
+                return Err(format!("line {n}: at most {MAX_DECALS} decals in a world").into());
+            }
+            self.decals.insert(id, Decal::parse(v, n, sheet)?);
+        }
         if let Some((v, n)) = fields.remove("projector") {
             let sheet = self
                 .projections

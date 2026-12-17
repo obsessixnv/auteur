@@ -47,6 +47,7 @@ struct Air {
     lamps: Vec<Lamp>,
     shadows: Vec<Shadow>,
     projected: Option<projector::Slides>,
+    decals: Option<projector::Slides>,
 }
 
 pub(super) fn install(app: &mut App) {
@@ -83,6 +84,7 @@ pub(crate) fn place(
     lighting: Option<&Lighting>,
     eye: [f32; 3],
     bodies: &[BodyState],
+    values: &std::collections::BTreeMap<String, f64>,
     tick: u64,
 ) {
     let style = super::pbr(world);
@@ -92,7 +94,7 @@ pub(crate) fn place(
         let env = l.environment;
         ((env.mist.is_some() || env.halos.is_some()) && fog)
             || (occlusion && !l.capsule_shadows.is_empty())
-            || (style.is_some() && !l.projectors.is_empty())
+            || (style.is_some() && (!l.projectors.is_empty() || !l.decals.is_empty()))
     }) else {
         if let Some(mut old) = world.get_resource_mut::<Air>()
             && old.camera.is_some()
@@ -104,6 +106,7 @@ pub(crate) fn place(
     let env = lighting.environment;
     let mut next = Air {
         camera: Some(camera),
+        decals: projector::decals(lighting, bodies, values),
         projected: projector::slides(
             lighting,
             bodies,
@@ -282,9 +285,15 @@ fn draw(
     queue: Res<RenderQueue>,
     mut saved: Local<Option<Pass>>,
     mut projectors: Local<Option<projector::Pass>>,
+    mut decals: Local<Option<projector::Pass>>,
     mut ctx: RenderContext,
 ) {
     let Some(air) = air else { return };
+    if air.camera.is_none() {
+        *projectors = None;
+        *decals = None;
+        return;
+    }
     let (camera, target, depth) = view.into_inner();
     if Some(camera.retained_view_entity.main_entity.id()) != air.camera {
         return;
@@ -308,18 +317,25 @@ fn draw(
         origins: [Vec4::ZERO; SHADOWS],
         axes: [Vec4::ZERO; SHADOWS],
     };
-    if let Some(slides) = &air.projected {
-        let frame = projector::Frame {
-            device: &device,
-            queue: &queue,
-            camera: data.world_from_view,
-            clip: data.clip,
-            target,
-            depth,
-        };
-        frame.draw(&mut projectors, slides, &mut ctx);
-    } else {
-        *projectors = None;
+    let frame = projector::Frame {
+        device: &device,
+        queue: &queue,
+        camera: data.world_from_view,
+        clip: data.clip,
+        target,
+        depth,
+    };
+    // Surface paint is part of the receiver. The window light and haze
+    // can cross it, but never colour subtitles or transparent trails.
+    for (slides, slot) in [
+        (&air.decals, &mut *decals),
+        (&air.projected, &mut *projectors),
+    ] {
+        if let Some(slides) = slides {
+            frame.draw(slot, slides, &mut ctx);
+        } else {
+            *slot = None;
+        }
     }
     if air.layer.is_none() && air.lamps.is_empty() && air.shadows.is_empty() {
         return;

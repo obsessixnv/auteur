@@ -841,6 +841,21 @@ value.roll 0
         report = json.loads(self.run_cli("assets","--query","window.png",status=1))
         self.assertEqual(report["issues"][0]["file"], "models/window.png")
 
+    def test_decal_dependencies(self):
+        sheet = self.game/"models/marks.png"
+        sheet.write_bytes((self.game/"models/matte.png").read_bytes())
+        world = self.game/"pines.world"
+        world.write_text("1.decal 3 2 .3 2 .4\n1.fade alert\nvalue.alert 1\n"
+                         "world.decals models/marks.png\n"+world.read_text())
+        report = json.loads(self.run_cli("assets","--query","marks.png"))
+        self.assertTrue(report["passed"])
+        usage = report["assets"][0]["usage"]
+        self.assertEqual(sorted(usage["users"]), ["body:pines:1","level:pines"])
+        self.assertEqual(usage["levels"], ["pines"])
+        sheet.unlink()
+        report = json.loads(self.run_cli("assets","--query","marks.png",status=1))
+        self.assertEqual(report["issues"][0]["file"], "models/marks.png")
+
     def test_asset_dependencies(self):
         def audit(*args, status=0):
             return json.loads(self.run_cli("assets",*args,status=status))

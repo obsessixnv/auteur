@@ -172,6 +172,8 @@ world.fog .68 .36 .235 .029
 world.mist .35 .39 .47 .032 -2.72 1.38 .48 -.16
 world.halos 1.22
 world.projections models/windows.png
+world.decals models/seals.png
+26.decal 1.24 .62 .38 2.8 .92 0 0 512 256
 world.reflections on
 world.ripples 1.2 .34
 value.rack 2.1
@@ -206,6 +208,8 @@ value.flare .625
 * Reflections switch to a more expensive deferred pass. Use a smooth surface and check the actual camera. Only visible geometry can appear in the screen trace. Profile the result at your target resolution. These properties apply to ordinary bodies. Character skins use their own materials.
 * [Focus](decisions/0191-focus.md) binds two numeric values. Give the distance from the camera along its forward direction in metres and the pupil diameter in millimetres. Try 12–32 mm for a portrait. Restore zero diameter for play and when skipping the shot. Captions remain sharp.
 * [Rain impacts](decisions/0189-ripples.md) change the reflected light on smooth upward-facing surfaces. Use `world.reflections on` and give the wave strength (0.001 to 2) and the upper perceptual roughness (0.05 to 1). Omit the line for a dry surface. Check polished floors under cover, since this effect has no roof test. Rain in the air is independent.
+
+* [Decals](decisions/0195-decals.md) paint visible stone, steps or walls. Give a body the width, length and thickness of its printing volume in metres, then the colour intensity and opacity. An optional pixel crop selects a patch on the sheet. The body’s local +Y faces out and the top of the mark points towards local −Z. Drive opacity with `fade` for footprints or combat warnings.
 
 #### Distant landscape and reflected light
 
