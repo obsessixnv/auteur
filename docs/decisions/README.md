@@ -187,3 +187,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0180](0180-edit-lookup.md) | Resolve stable IDs once during a large nonstructural group of body edits. |
 | [0181](0181-projectors.md) | Project a coloured pattern across opaque surfaces and intervening air. |
 | [0182](0182-texture-working-set.md) | Make room in the shared PNG table as a campaign introduces new scenery. |
+| [0183](0183-shared-preview.md) | Share identical colour images across meshes in a local editor preview. |

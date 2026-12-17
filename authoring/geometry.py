@@ -15,11 +15,13 @@ MOUNT=struct.Struct("<QQII10f")
 
 
 def collect(data, blob, *, include_meshes=True):
-    require(len(blob)>=16 and blob[:8] in (b"AUT3D001",b"AUT3D002"),"Expected editor geometry version 1 or 2")
+    version=blob[:8]
+    require(len(blob)>=16 and version in (b"AUT3D001",b"AUT3D002",b"AUT3D003"),
+            "Expected editor geometry version 1, 2 or 3")
     count,models=struct.unpack_from("<II",blob,8)
     offset=16
     parts=0
-    if blob[:8]==b"AUT3D002":
+    if version!=b"AUT3D001":
         require(len(blob)>=20,"Incomplete mounted geometry header")
         parts=struct.unpack_from("<I",blob,16)[0]
         offset=20
@@ -47,15 +49,30 @@ def collect(data, blob, *, include_meshes=True):
             mounts.append(dict(id=str(ident),parent=str(parent),kind="mount",geometry=mesh,
                                offset=v[:3],rotation=v[3:7],rgb=[1,1,1],tint=v[7:],shown=bool(shown)))
     meshes=[]
-    for _ in range(models):
+    images=set()
+    payload=memoryview(blob)
+    for index in range(1,models+1):
         require(offset+16<=len(blob),"Incomplete editor mesh header")
         vertices,indices,width,height=struct.unpack_from("<4I",blob,offset)
         offset+=16
+        # In version 3 (0, n) reuses the inline colour image of mesh n.
+        # Track owners even when collecting only the collision shapes.
+        source=0
+        if version==b"AUT3D003":
+            if width:
+                require(height>0,"Missing editor image height")
+                images.add(index)
+            elif height:
+                require(height in images,"Expected an earlier editor mesh with an image")
+                source,height=height,0
         end=offset+vertices*32+indices*4+width*height*4
         require(end<=len(blob),"Incomplete editor mesh")
         if include_meshes:
-            meshes.append(dict(vertices=vertices,indices=indices,width=width,height=height,
-                           deflate=b64encode(zlib.compress(blob[offset:end], 1)).decode("ascii")))
+            mesh=dict(vertices=vertices,indices=indices,width=width,height=height,
+                      deflate=b64encode(zlib.compress(payload[offset:end],1)).decode("ascii"))
+            if source:
+                mesh["texture"]=source
+            meshes.append(mesh)
         offset=end
     require(offset==len(blob),"Unexpected editor data")
     return dict(meshes=meshes,implicit=hidden,mounts=mounts)

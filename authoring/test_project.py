@@ -1031,6 +1031,39 @@ value.bright .5
             with self.assertRaises(ValueError):
                 collect(data,blob)
 
+    def test_shared_editor_images(self):
+        import base64
+        import struct
+        import zlib
+        from .geometry import collect
+        data={"objects":[]}
+        pixel=bytes([17,71,180,255])
+        image=struct.pack("<4I",0,0,1,1)+pixel
+        vertices=struct.pack("<8f",1,2,3,0,1,0,.4,.7)
+        shared=struct.pack("<4I",1,0,0,1)+vertices
+        header=b"AUT3D003"+struct.pack("<3I",0,2,0)
+        blob=header+image+shared
+        meshes=collect(data,blob)["meshes"]
+        self.assertNotIn("texture",meshes[0])
+        self.assertEqual(meshes[1]["texture"],1)
+        self.assertEqual([zlib.decompress(base64.b64decode(m["deflate"])) for m in meshes],
+                         [pixel,vertices])
+        self.assertEqual(collect(data,blob,include_meshes=False)["meshes"],[])
+        for version in (1,2):
+            legacy=f"AUT3D00{version}".encode()+struct.pack("<2I",0,1)
+            if version==2:
+                legacy+=bytes(4)
+            self.assertEqual(collect(data,legacy+image)["meshes"],[meshes[0]])
+        # Reject self and forward references, missing images, indirection,
+        # truncated payloads and stray bytes, including in collider mode.
+        bad=[header+shared+image,header+bytes(16)+shared,blob[:-1],blob+pixel,
+             header+image+struct.pack("<4I",0,0,0,3),
+             b"AUT3D003"+struct.pack("<3I",0,3,0)+image+shared+struct.pack("<4I",0,0,0,2)]
+        for broken in bad:
+            for include in (True,False):
+                with self.assertRaises(ValueError):
+                    collect(data,broken,include_meshes=include)
+
     def test_dialogue_branches(self):
         manifest=self.game/"auteur.json"
         data=read(manifest)

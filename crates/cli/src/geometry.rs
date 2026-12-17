@@ -28,14 +28,32 @@ fn encode(world: &store::World, meshes: bool) -> Result<Vec<u8>> {
     if bodies.len() + part_count > 100_000 {
         return Err("the 3D preview supports up to 100000 bodies".into());
     }
-    let mut out = if part_count > 0 {
+    // Distinct meshes can share an atlas. Match dimensions and every byte
+    // of the decoded colour image. Keep the per-instance tint above the mesh.
+    // The owner is the first mesh in stable export order, numbered from one.
+    let mut images = BTreeMap::new();
+    let mut owners = Vec::with_capacity(models.len());
+    for (i, model) in models.iter().enumerate() {
+        let id = i as u32 + 1;
+        let owner = model.material.as_ref().map_or(id, |surface| {
+            let t = &surface.colour;
+            *images
+                .entry((t.width, t.height, t.rgba.as_ref()))
+                .or_insert(id)
+        });
+        owners.push(if owner == id { 0 } else { owner });
+    }
+    let shared = owners.iter().any(|&owner| owner != 0);
+    let mut out = if shared {
+        b"AUT3D003".to_vec()
+    } else if part_count > 0 {
         b"AUT3D002".to_vec()
     } else {
         b"AUT3D001".to_vec()
     };
     out.extend((bodies.len() as u32).to_le_bytes());
     out.extend((models.len() as u32).to_le_bytes());
-    if part_count > 0 {
+    if shared || part_count > 0 {
         out.extend((part_count as u32).to_le_bytes());
     }
     for b in bodies {
@@ -93,8 +111,14 @@ fn encode(world: &store::World, meshes: bool) -> Result<Vec<u8>> {
             out.extend(value.to_le_bytes());
         }
     }
-    for model in models {
-        let tex = model.material.as_ref().map(|m| &m.colour);
+    for (model, owner) in models.into_iter().zip(owners) {
+        // V3 stores (0, owner) in place of (width, height) for a shared
+        // image. (0, 0) still denotes an untextured mesh.
+        let tex = model
+            .material
+            .as_ref()
+            .filter(|_| owner == 0)
+            .map(|m| &m.colour);
         let size = 16
             + model.positions.len() * 32
             + model.indices.len() * 4
@@ -105,7 +129,7 @@ fn encode(world: &store::World, meshes: bool) -> Result<Vec<u8>> {
         out.extend((model.positions.len() as u32).to_le_bytes());
         out.extend((model.indices.len() as u32).to_le_bytes());
         out.extend(tex.map_or(0, |t| t.width).to_le_bytes());
-        out.extend(tex.map_or(0, |t| t.height).to_le_bytes());
+        out.extend(tex.map_or(owner, |t| t.height).to_le_bytes());
         for (i, p) in model.positions.iter().enumerate() {
             let uv = model.uvs.get(i).copied().unwrap_or_default();
             for v in p.iter().copied().chain(model.normals[i]).chain(uv) {
@@ -153,5 +177,50 @@ mod tests {
         assert_eq!((u(108), u(116)), (1, 1));
         assert_eq!(f32::from_bits(u(120)), 0.125);
         assert_eq!(f32::from_bits(u(132)), 3.0);
+    }
+
+    #[test]
+    fn only_equal_colour_images_share_the_first_mesh_in_export_order() {
+        use store::model::{Model, Surface, Texture};
+        let scene = (1..=5)
+            .map(|id| format!("{id}.body static\n{id}.shape box 1 1 1\n"))
+            .collect::<String>();
+        let mut world = store::parse(&(scene + "world.complete\n")).unwrap();
+        for id in (1..=5).rev() {
+            let mut pixels = vec![255; 8];
+            if id == 3 {
+                pixels[7] = 252;
+            }
+            world.models.insert(
+                id,
+                Model {
+                    file: format!("model-{id}.gltf"),
+                    material: Some(Surface {
+                        colour: Texture {
+                            width: if id == 2 { 2 } else { 1 },
+                            height: if id == 2 { 1 } else { 2 },
+                            rgba: pixels.into(),
+                            ..Default::default()
+                        },
+                        tint: [id as f32 / 5.; 3],
+                        ..Default::default()
+                    }),
+                    ..Default::default()
+                }
+                .into(),
+            );
+        }
+        let bytes = encode(&world, true).unwrap();
+        assert_eq!(&bytes[..8], b"AUT3D003");
+        let u = |i: usize| u32::from_le_bytes(bytes[i..i + 4].try_into().unwrap());
+        assert_eq!((u(8), u(12), u(16)), (5, 5, 0));
+        let mut offset = 20 + 84 * 5;
+        for (width, height) in [(1, 2), (2, 1), (1, 2), (0, 1), (0, 1)] {
+            assert_eq!((u(offset + 8), u(offset + 12)), (width, height));
+            offset += 16 + (4 * width * height) as usize;
+        }
+        assert_eq!(offset, bytes.len());
+        assert_eq!(bytes, encode(&world, true).unwrap());
+        assert_eq!(&encode(&world, false).unwrap()[..8], b"AUT3D001");
     }
 }

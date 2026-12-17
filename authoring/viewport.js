@@ -76,8 +76,8 @@ async function openViewport(){
   for(const key of "eye right up forward center rotation projection base tint picking selected stretch".split(" "))
     u[key]=gl.getUniformLocation(program,key);
   const white=[1,1,1],cache=new Map();
-  function upload(vertices,indices,rgba,w,h){
-    const vao=gl.createVertexArray(),texture=gl.createTexture();
+  function upload(vertices,indices,rgba,w,h,texture){
+    const vao=gl.createVertexArray();
     gl.bindVertexArray(vao);
     gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
     gl.bufferData(gl.ARRAY_BUFFER,vertices,gl.STATIC_DRAW);
@@ -89,10 +89,13 @@ async function openViewport(){
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());
       gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,indices,gl.STATIC_DRAW);
     }
-    gl.bindTexture(gl.TEXTURE_2D,texture);
-    if(!w){rgba=new Uint8Array([255,255,255,255]);w=h=1}
-    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,rgba);
-    gl.generateMipmap(gl.TEXTURE_2D);
+    if(!texture){
+      texture=gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D,texture);
+      if(!w){rgba=new Uint8Array([255,255,255,255]);w=h=1}
+      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,rgba);
+      gl.generateMipmap(gl.TEXTURE_2D);
+    }
     let radius=0;
     for(let i=0;i<vertices.length;i+=8)
       radius=Math.max(radius,Math.hypot(vertices[i],vertices[i+1],vertices[i+2]));
@@ -111,7 +114,9 @@ async function openViewport(){
     const bytes=new Uint8Array(await new Response(stream).arrayBuffer());
     const vertices=new Float32Array(bytes.buffer,0,m.vertices*8);
     const indices=new Uint32Array(bytes.buffer,vertices.byteLength,m.indices);
-    meshes.push(upload(vertices,indices,bytes.subarray(vertices.byteLength+indices.byteLength),m.width,m.height));
+    const texture=m.texture?meshes[m.texture-1].texture:null;
+    const rgba=bytes.subarray(vertices.byteLength+indices.byteLength);
+    meshes.push(upload(vertices,indices,rgba,m.width,m.height,texture));
   }
   function primitive(o){
     const key=[o.collider,...o.dims].join("/");
