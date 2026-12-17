@@ -48,6 +48,12 @@ function followEye(g:Frame,shoulder:Place,end:Place) {
     // Reject far boxes before sampling the margin around a wall.
     if(barrier(a,shoulder,end,1.94)===1)continue;
     stop=Math.min(stop,barrier(a,shoulder,end,.26));
+    // Keep the full safety margin when backing towards stone. The
+    // character can round a column several ticks before the eye does.
+    const rx=shoulder.x-sat(shoulder.x,a[0],a[2]);
+    const rz=shoulder.z-sat(shoulder.z,a[1],a[3]);
+    const away=(rx*x+rz*z)/(span*Math.max(.001,length2(rx,rz)));
+    const taper=ease((away+.45)/.57);
     for(let i=1;i<12 && i/12<stop;i++){
       const t=i/12;
       const px=shoulder.x+x*t, py=shoulder.y+y*t, pz=shoulder.z+z*t;
@@ -57,7 +63,7 @@ function followEye(g:Frame,shoulder:Place,end:Place) {
       // Narrow the comfort margin near the pivot. A wall alongside an
       // elbow can be well clear of the lens. The solid test above still
       // applies along the entire path, including the first few centimetres.
-      const d=Math.max(0,Math.sqrt(dx*dx+dy*dy+dz*dz)-.21)/Math.min(1,1.86*t);
+      const d=Math.max(0,Math.sqrt(dx*dx+dy*dy+dz*dz)-.21)/lerp(1,Math.min(1,1.86*t),taper);
       stop=Math.min(stop,t+(1.33*d+2.6*d*d)/size);
     }
   }
@@ -71,7 +77,7 @@ function followEye(g:Frame,shoulder:Place,end:Place) {
     const u=sat(t,.42/span,1),h=shoulder.y+y*u;
     const margin=length2(dx-u*x,dz-u*z)-a[4];
     const above=Math.max(a[2]-h,h-a[3]);
-    const cone=sat(1.86*t,.16,1);
+    const cone=lerp(1,sat(1.86*t,.16,1),ease((.215-t)/.164));
     const weight=ease(Math.max((margin-.31)/(1.63*cone),(above-.33)/(1.75*cone),(-.015-t)*5));
     const at=sat(t-(a[4]+.51)/span,.021,1);
     stop=Math.min(stop,lerp(at,1,weight));
