@@ -2,8 +2,12 @@
 from math import cos, pi, sin, sqrt, tau
 from random import Random
 
-from keep_houses import Joiner, gable
-from keep_mesh import Mason, pointed, radial, fleche, lancet
+from keep_houses import gable
+from keep_ward_finish import Dyer
+from keep_ward_bronze import roof
+from keep_march_stone import Ashlar
+import keep_ward_hearth as kiln
+from keep_mesh import pointed, fleche, lancet
 
 
 def opening(m,half,spring,apex,foot,w,front,back):
@@ -21,7 +25,8 @@ def opening(m,half,spring,apex,foot,w,front,back):
 
 def casting_hall():
     """Large missing roof so the eclipse is framed by the surviving north arch."""
-    m=Mason(True)
+    m=Ashlar()
+    kiln.plinth(m)
     with m.at(0,0,0):
         opening(m,2.38,2.56,5.48,-.611,8.107,0,-1.7)
     m.box((0,2.59,-5.511),(16.211,6.46,7.691))
@@ -39,7 +44,7 @@ def casting_hall():
 
 def lane_return():
     """The narrow end of the hearth overlooks a climb of 1 in 6⅔."""
-    m=Joiner()
+    m=Dyer()
     for x,mat in ((-3.239,'black'),(-1.154,'red'),(1.151,'amber'),(3.256,'black')):
         lancet(m,x,.014,2.067,.817,5.641,mat)
         m.box((x,4.163,.126),(1.682,.141,.227),'iron')
@@ -86,13 +91,19 @@ def hunt(m,x,y,z,r,pegs=16):
 def grate(m,rng):
     # A red-hot bed, a bleaker upper cavity, pierced slats and an iron drip rail.
     m.pane(0,-1.634,-.068,2.465,2.59,5.76,'black')
-    m.pane(0,-1.624,.038,2.267,1.051,2.532,'red')
+    m.pane(0,-1.624,.038,2.267,1.051,2.532,'flue')
+    m.box((0,2.431,-1.611),(4.235,1.186,.071),'coal')
+    for i in range(-5,6):
+        x=i*.377
+        h=rng.uniform(1.448,3.019)
+        m.pipe((x,.909,-1.201),(x+rng.uniform(-.292,.297),h,-1.431),
+               .192,'flue' if i%2 else 'coal',6,tip=.041)
     for j in range(4):
         for i in range(-6,7):
             x=.343*i+rng.uniform(-.094,.094)
             y=.642+.23*j+rng.uniform(-.126,.113)
             z=-.669-.249*j+rng.uniform(-.039,.044)
-            mat=rng.choice(('ember','ember','rust','red','gold'))
+            mat=rng.choice(('ember','flue','coal','coal','brass'))
             m.pipe((x-.229,y-.148,z),(x+.173,y+rng.uniform(-.17,.36),z-.137),
                    rng.uniform(.097,.229),mat,6,tip=rng.uniform(.082,.166))
             m.lathe(x,z,[(y-.18,.199,mat),(y,.243,'rust'),(y+.137,.145,mat)],5)
@@ -114,7 +125,7 @@ def grate(m,rng):
 
 def furnace():
     """Sightlines from both lanes pick out the wheel teeth and patterned grilles."""
-    m=Joiner()
+    m=Dyer()
     m.offset=(0,-1.424,-.964)
     grate(m,Random(11991))
     m.arch(0,-.303,2.381,2.561,5.482,
@@ -123,6 +134,7 @@ def furnace():
             (.762,.298,'soot'),(.847,.393,'stone'),(.983,-.027,'soot')],12)
     outside=pointed(2.381,2.561,5.482,.771,13)
     inside=pointed(2.381,2.561,5.482,.367,13)
+    kiln.tracery(m)
     for s in (-1,1):
         for i in range(13):
             def piece(e,d):
@@ -149,7 +161,7 @@ def furnace():
             fleche(m,x*s,13.428,-.193,.861,4.971,'tiles',6)
         for x in (9.67,11.815,13.992):
             lancet(m,x*s,-.257,.684,.791,4.131,
-                   'black' if (x==11.815)==(s<0) else ('amber' if s<0 else 'red'))
+                   'black' if (x==11.815)==(s<0) else ('moon' if s<0 else 'red'))
             m.box((x*s,1.942,-.106),(1.61,.088,.079),'iron')
         for y in (.542,5.513,10.894):
             m.box((12.211*s,y,-.193),(9.963,.277,.522),'ashlar')
@@ -158,12 +170,16 @@ def furnace():
             m.box((x*s,8.225,-.155),(.218,4.976,.294),'pitch')
         for x in (10.84,12.875):
             lancet(m,x*s,-.266,6.081,.808,3.957,'black',False)
-        hunt(m,11.831*s,8.19,.233,2.397,24)
-        hunt(m,13.916*s,6.232,.177,.909,12)
+        if s<0:
+            hunt(m,-11.831,8.19,.233,2.397,24)
+            hunt(m,-13.916,6.232,.177,.909,12)
+        else:
+            kiln.organ(m)
         m.box((11.868*s,5.834,.299),(6.734,.284,.89),'oak')
         for x in (9.385,11.868,14.326):
             m.span((x*s,5.975,.259),(x*s,8.316,.111),.339,.264,'oak')
             m.span((x*s,4.987,-.088),(x*s,5.893,.712),.186,.211,'pitch')
+    kiln.bridge(m)
     for y,w,d,mat in ((7.097,.203,.724,'soot'),(7.372,.346,.912,'ashlar'),
                       (7.611,.143,1.143,'stone')):
         m.box((0,y,.077),(16.812,w,d),mat)
@@ -195,81 +211,25 @@ def link(m,x,y,z,angle,r=.145):
 
 
 def bell(m,x,y,z,r):
-    """A hollow, rippling bronze skirt, clapper, shoulder fillets and suspension loops."""
-    if r<1:
-        profile=[(.287,.813,'iron'),(.186,1,'gold'),(.268,1.016,'gold'),
-                 (.362,.851,'rust'),(.956,.651,'gold'),(1.326,.599,'gold'),
-                 (1.405,.613,'iron'),(1.574,.512,'rust'),(1.747,.214,'gold')]
-        m.lathe(x,z,[(y+h*r,k*r,mat) for h,k,mat in profile],12)
-        m.pipe((x,y-.146*r,z),(x,y+.311*r,z),.135*r,'iron',6)
-        link(m,x,y+1.764*r,z,0,.104*r)
-        return
-    profile=[(.224,.719,'iron'),(1.386,.506,'iron'),(1.697,.273,'iron'),
-             (1.734,.083,'iron')]
-    m.lathe(x,z,[(y+h*r,k*r,mat) for h,k,mat in reversed(profile)],20,caps=False)
-    profile=[(.219,.724,'iron'),(.183,.865,'gold'),(.157,.959,'iron'),(.197,1,'gold'),
-             (.244,1.022,'gold'),(.296,.995,'rust'),(.346,.888,'gold'),(.382,.858,'iron'),
-             (.399,.873,'gold'),(.423,.858,'gold'),(.509,.807,'rust'),(.849,.687,'gold'),
-             (1.209,.607,'gold'),(1.316,.594,'iron'),(1.344,.606,'gold'),(1.366,.608,'gold'),
-             (1.399,.582,'iron'),(1.45,.579,'gold'),(1.632,.472,'rust'),(1.713,.278,'gold'),
-             (1.733,.094,'iron')]
-    m.lathe(x,z,[(y+h*r,k*r,mat) for h,k,mat in profile],24,caps=False)
-    for i in range(10):
-        with m.at(x,y,z,tau*i/10):
-            m.span((0,1.076*r,.63*r),(0,.698*r,.757*r),r*.156,r*.045,'rust')
-            m.span((0,1.223*r,.613*r),(-.109*r,.937*r,.682*r),r*.077,r*.04,'iron')
-            m.span((0,1.223*r,.613*r),(.109*r,.937*r,.682*r),r*.077,r*.04,'iron')
-            m.span((-.109*r,.937*r,.682*r),(0,.638*r,.799*r),r*.065,r*.04,'iron')
-            m.span((.109*r,.937*r,.682*r),(0,.638*r,.799*r),r*.065,r*.04,'iron')
-    m.pipe((x,y,z),(x,y+r*1.611,z),.063*r,'iron',8)
-    m.lathe(x,z,[(y-.171*r,.043*r,'gold'),(y-.023*r,.154*r,'iron'),
-            (y+.079*r,.142*r,'gold'),(y+.137*r,.069*r,'iron')],10)
-    for s in (-1,1):
-        link(m,x+s*.126*r,y+1.764*r,z,0,.115*r)
+    """The smaller bronze castings leave the kiln on a market cart."""
+    profile=[(.287,.813,'iron'),(.186,1,'bronze'),(.223,1.007,'gold'),
+             (.268,1.016,'brass'),(.362,.851,'bronze'),(.956,.651,'bronze'),
+             (1.326,.599,'engraved'),(1.405,.613,'gold'),(1.574,.512,'bronze'),
+             (1.747,.214,'brass')]
+    m.lathe(x,z,[(y+h*r,k*r,mat) for h,k,mat in profile],12)
+    m.pipe((x,y-.146*r,z),(x,y+.311*r,z),.135*r,'iron',6)
+    link(m,x,y+1.764*r,z,0,.104*r)
 
 
 def bellcote():
-    m=Joiner()
-    # The outer arch carries the broken trusses. The bell hangs from its own oak headstock.
-    m.arch(0,7.451,5.266,11.156,18.479,
-          [(0,-.371,'ashlar'),(0,.107,'iron'),(.088,.217,'lead'),(.162,.233,'stone'),
-           (.346,.041,'soot'),(.417,.236,'ashlar'),(.771,.283,'stone'),
-           (.852,.366,'lead'),(1.033,.136,'ashlar'),(1.061,-.224,'soot')],14)
-    m.box((0,18.681,-1.337),(16.429,.629,4.054),'ashlar')
-    for s in (-1,1):
-        m.box((6.19*s,11.234,.075),(2.049,.39,.961),'ashlar')
-        m.box((6.19*s,11.533,.134),(2.21,.233,1.114),'stone')
-        for i in range(5):
-            m.box((6.26*s,8.033+.669*i,.073),(.861,.624,.732),'ashlar')
-        m.box((4.144*s,9.624,-.996),(.47,4.381,.511),'pitch')
-        m.span((4.147*s,8.412,-.977),(2.006*s,11.885,-.986),.331,.366,'oak')
-        m.span((5.457*s,8.915,-.912),(4.115*s,10.349,-.909),.163,.226,'oak')
-        m.box((4.133*s,11.711,-.943),(.722,.453,.633),'rust')
-        for k in range(14):
-            link(m,s*2.844,11.985+.389*k,-1.016,.19+.5*pi*k,.133)
-    m.box((0,11.936,-.977),(10.812,.621,.558),'oak')
-    for x in (-2.844,-.633,.633,2.844):
-        m.box((x,11.973,-.973),(.264,.78,.712),'iron')
-        m.disk(x,11.996,-.614,.068,'gold',8)
-    bell(m,0,8.047,-.966,2.015)
-    # A jagged outline of missing crenels, scorched oak and weathered copper.
-    for i,h in enumerate((2.137,1.114,1.33,.526,.18,.241,.598,1.673,2.083,
-                          1.073,.579,.133,.507,1.16,.63,1.367,1.885)):
-        x=(i-8)*.955
-        m.box((x,18.919+h*.5,-.548),(.947,h,.994),'ashlar')
-        if h>1.3:
-            m.box((x,18.959+h,-.547),(1.096,.154,1.112),'stone')
-    for s in (-1,1):
-        m.span((s*7.656,17.985,-1.713),(s*4.68,22.857+s*1.194,-1.884),.356,.412,'pitch')
-        m.span((s*7.886,18.156,-2.841),(s*4.19,23.531-s*.972,-2.867),.326,.371,'oak')
-        fleche(m,s*7.097,18.213,.057,.816,5.839+s,'slate',6)
-    fleche(m,0,19.466,-.388,.715,4.022,'tiles',6)
+    m=roof(link)
+    kiln.hitch(m,link)
     return m
 
 
 def chimney(old):
     """A square plinth; octagonal flues and riveted reinforcement above."""
-    m=Joiner()
+    m=Dyer()
     h=23.668 if old else 30.341
     m.box((0,7.877,0),(5.219,12.994,5.217),'soot')
     m.box((0,14.714,0),(5.697,.786,5.593),'stone')
@@ -296,7 +256,7 @@ def chimney(old):
 
 def watch_hall(west):
     """The chainmaker has a closed hoist. The anvil yard is still drawing iron."""
-    m=Joiner()
+    m=Dyer()
     m.offset=(0,-1.632,-1.113)
     shade='blue' if west else 'cinnabar'
     hue='moon' if west else 'amber'
@@ -407,7 +367,7 @@ def watch_hall(west):
 
 def back_kiln():
     """Sand moulds for the bells and the failed castings left on their plinths."""
-    m=Joiner()
+    m=Dyer()
     m.box((0,6.018,-6.219),(10.296,13.937,12.598),'soot')
     m.box((0,12.591,-5.976),(10.278,.322,12.628),'ashlar')
     for h in (.549,1.161,6.696):
@@ -436,7 +396,7 @@ def back_kiln():
 
 def stair_end():
     """Rain-drenched steps continuing into the shadow beyond the player exit."""
-    m=Joiner()
+    m=Dyer()
     for i in range(22):
         m.box((0,i*.177-.182,-.185-i*.37),(19.992,.372,.398),'ashlar')
         m.box((0,i*.177-.031,-.052-i*.37),(19.984,.078,.164),'stone')

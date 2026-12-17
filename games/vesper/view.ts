@@ -7,6 +7,34 @@ function orbit(p:Place,yaw:number,side:number,y:number,d:number,h:number) {
 function introCamera(g:Frame) {
   const {s,hero:h}=g;
   const n=s.elapsed;
+  if(s.stage===1) {
+    // Match the eclipsed moon in the foundry arch to the glass of the far gate.
+    if(n<78) {
+      const t=n/78;
+      const u=.41*t+.59*ease(t);
+      return pair(vec(lerp(1.38,-.3,u),lerp(10.36,6.63,u),lerp(106.334,113.32,u)),
+                  vec(0,lerp(11.255,9.33,u),95.678));
+    }
+    if(n<147) {
+      const t=(n-78)/69;
+      const u=.43*t+.57*ease(t);
+      return pair(vec(lerp(-1.073,.58,u),lerp(7.914,5.48,u),lerp(31.52,40.86,u)),
+                  vec(0,lerp(11.271,9.373,u),0));
+    }
+    // Return to the pilgrim's street on the same axis.
+    const t=(n-147)/125;
+    const u=.29*t+.71*ease(t);
+    const start=vec(-1.865,14.028,131.388);
+    const end=relative(h,h.yaw,.5,2.1,-3.84);
+    const path=slide(start,end,u);
+    const j=ease(n/272);
+    const arm=relative(h,h.yaw,lerp(-3,.5,j),lerp(4.5,2.1,j),lerp(1,-3.84,j));
+    const eye=slide(path,arm,ease((n-232)/36));
+    const settle=ease((n-179)/90);
+    const offset=5.811/(eye.z-96);
+    return pair(eye,vec(eye.x+lerp(-eye.x*offset,-.205,settle),
+                        eye.y+lerp((6.41-eye.y)*offset,-1.06,settle),eye.z-5.811));
+  }
   if(s.stage===3) {
     // Drop from the Ferryman to his grille, then pull the same line back
     // across the landing until the pilgrim is in the playable frame.

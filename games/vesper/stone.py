@@ -34,6 +34,8 @@ class Plan:
                     "world.particles soft","world.reflections on"]
         if index==0:
             self.lines[2:4]=["90.position -1.28 1.6 53","90.target 0 12.25 0"]
+        elif index==1:
+            self.lines[2:4]=["90.position 1.38 10.36 106.334","90.target 0 11.255 95.678"]
         elif index==3:
             self.lines[2:4]=["90.position -2.279 5.561 46.676","90.target 0 7.952 36.28"]
         self.lines.extend(["world.sun -.36 .44 -.82 .87 .77 1 800",

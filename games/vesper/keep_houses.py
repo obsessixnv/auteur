@@ -47,34 +47,35 @@ def window(m,x,y,z,w,h,light,trim='oak',shutter=0):
     if y>3:
         m.strip(x-w*.5-.104,y+.5*h,z+.066,x+w*.5+.104,y+.5*h,h+.198,'pitch')
     else:
-        m.box((x,y+.5*h,z+.024),(w+.229,h+.21,.131),'pitch')
+        m.casing((x,y+.5*h,z+.024),(w+.229,h+.21,.131),'pitch',ends=False)
+    # Reserve the guild seal for a few windows along each row.
+    if light in ('amber','moon') and sin(7.43*x+5.81*y+47*m.lean)<.659:
+        light='rush' if light=='amber' else 'moonglass'
     m.face([(x-w/2,y,z+.094),(x+w/2,y,z+.094),(x+w/2,y+h,z+.094),
             (x-w/2,y+h,z+.094)],light)
     for side in (-1,1):
-        m.box((x+side*(w*.5+.047),y+h*.5,z+.105),(.109,h+.146,.128),trim)
+        m.casing((x+side*(w*.5+.047),y+h*.5,z+.094),(.109,h+.146,.151),trim,ends=False)
     m.strip(x,y,z+.119,x,y+h,.079,'pitch')
     m.strip(x-w/2,y+.657*h,z+.127,x+w/2,y+.657*h,.065,'iron')
-    m.box((x,y+h+.094,z+.148),(w+.337,.165,.283),trim)
-    m.box((x,y-.091,z+.136),(w+.391,.149,.335),'stone')
+    m.casing((x,y+h+.094,z+.14),(w+.337,.165,.299),trim)
+    m.casing((x,y-.091,z+.136),(w+.391,.149,.335),'stone')
     if shutter:
         with m.at(x+.49*w*shutter,y,z+.21,shutter*.42):
             m.box((.205*w*shutter,.514*h,.086),(.43*w,h,.066),'boards')
             for v in (.11,.87):
-                m.box((.205*w*shutter,v*h,.139),(.445*w,.073,.043),'iron')
+                m.strip(-.014*w*shutter,v*h,.136,.43*w*shutter,v*h,.073,'iron')
 
 
-def entry(m,x,offset,ruined):
+def entry(m,x,ruined):
     m.arch(x,.055,.698,2.284,3.126,[(0,.063,'pitch'),(0,.177,'pitch'),
             (.114,.239,'stone'),(.247,.154,'ashlar'),(.307,-.016,'soot')],6)
     m.pane(x,.06,.147,.695,2.284,3.12,'black')
     m.box((x,1.323,.074),(1.322,1.849,.072),'door')
     m.box((x,2.311,.121),(1.381,.138,.103),'oak')
     for y in (.728,1.907):
-        m.box((x,y,.131),(1.335,.104,.074),'iron')
+        m.strip(x-.667,y,.167,x+.667,y,.104,'iron')
         for s in (-1,1):
             m.disk(x+.573*s,y,.171,.037,'gold',6)
-    m.ring(x+offset*.436,1.233,[(.072,.106,'gold'),(.079,.193,'gold'),
-           (.119,.195,'iron'),(.124,.109,'rust')],12)
     m.box((x,.114,.132),(1.642,.569,.404),'stone')
     if ruined:
         for i in (-1,1):
@@ -113,7 +114,7 @@ def stack(m,x,y,z,offset):
     for s in (-1,1):
         h=y+1.481+s*offset
         m.lathe(x+.199*s,z,[(y+.991,.14,'iron'),(h-.068,.166,'rust'),
-                (h,.185,'iron'),(h+.12,.181,'rust')],6)
+                (h,.185,'iron'),(h+.12,.181,'rust')],5,caps=False)
 
 
 def gallery(m,w,front):
@@ -132,8 +133,10 @@ def gallery(m,w,front):
 
 def house(width,kind):
     """All elevation changes happen above the deep masonry foot of the house."""
+    from keep_ward_finish import Dyer
+    import keep_ward_timber as timber
     rng=Random(739*width+kind*619)
-    m=Joiner(rng.uniform(-.031,.031),rng.uniform(-.011,.019))
+    m=Dyer(rng.uniform(-.031,.031),rng.uniform(-.011,.019),shop=True)
     w=width-.048
     d=rng.uniform(3.75,4.672)
     plaster=('lime','grey','ochre','cinnabar','blue')[(width+2*kind)%5]
@@ -152,7 +155,7 @@ def house(width,kind):
     for i in range(count):
         x=(i-(count-1)*.5)*bay
         if i==door:
-            entry(m,x,1 if kind==1 else -1,kind==0)
+            entry(m,x,kind==0)
         else:
             window(m,x,1.137,.006,min(1.48,bay*.547),1.565,
                    rng.choice(('black','amber','moon')),'stone')
@@ -162,7 +165,10 @@ def house(width,kind):
     for i in range(count+1):
         x=bay*(i-count*.5)
         for k in (-1,1):
+            if i==0 and k<0 or i==count and k>0:
+                continue
             m.span((x,2.961,.11),(x+k*.489,3.392,.381),.162,.218,'pitch')
+    timber.shop(m,width,count,kind,bay,door)
     # Jettying upper stories. The slight lean is continuous over all the frames.
     front=0
     base=3.401
@@ -200,16 +206,21 @@ def house(width,kind):
                 m.strip(x+bay*.454*s,base+.741,front+.067,x+bay*.124*s,base+.19,.134,wood)
         for i in range(count+1):
             x=bay*(i-.5*count)
-            m.box((x,base+.5*h,front+.068),(.174,h,.184),wood)
+            m.casing((x,base+.5*h,front+.068),(.174,h,.184),wood,ends=False)
         m.box((0,base+h-.087,front+.037),(w+.073,.184,.307),wood)
+        timber.pins(m,w,front,base,count,j,kind,bay,h)
         if j==0 and kind==1:
             gallery(m,w,front)
         base+=h
+    timber.eaves(m,w,front,base,kind)
     # Copper downpipe and retaining bands, hung from the front eave.
     x=w*.5-.129
     m.pipe((x,.552,.273),(x,3.068,.273),.081,'lead',6)
-    m.pipe((x,3.067,.273),(x,3.567,front+.162),.083,'lead',6)
-    m.pipe((x,3.566,front+.162),(x,base,front+.162),.078,'lead',6)
+    # The first floor has the shortest jetty. The return bends over the second.
+    m.pipe((x,3.067,.273),(x,3.613,.438),.083,'lead',6)
+    m.pipe((x,3.612,.438),(x,5.742,.471),.081,'lead',6)
+    m.pipe((x,5.741,.471),(x,6.416,front+.152),.083,'lead',6)
+    m.pipe((x,6.415,front+.152),(x,base,front+.152),.078,'lead',6)
     for h in (1.318,2.764):
         m.lathe(x,.273,[(h,.113,'iron'),(h+.11,.113,'iron')],6,caps=False)
     if kind==1 or (kind==2 and width%2):
@@ -234,7 +245,8 @@ def house(width,kind):
 
 def return_wall(width):
     """The end of a shared wall on a narrow step in the street."""
-    m=Joiner()
+    from keep_ward_finish import Dyer
+    m=Dyer()
     m.box((0,5.138,-1.384),(width,11.947,2.77),'ashlar')
     for y in (.402,3.257,8.243,11.031):
         m.box((0,y,.041),(width,.186,.344),'stone')

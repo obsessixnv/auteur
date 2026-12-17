@@ -3,7 +3,8 @@ from math import cos, floor, pi, sin, tau
 from random import Random
 
 from keep_foundry import link, bell
-from keep_houses import Joiner, window
+from keep_houses import window
+from keep_ward_finish import Dyer
 from keep_mesh import radial, fleche
 
 
@@ -50,7 +51,7 @@ def device(m,trade):
 
 def sign(trade):
     """One wrought bracket with braces, twin short chains and two-sided emblem."""
-    m=Joiner()
+    m=Dyer()
     # Hang the shield from the next rail up. At street height it swept over
     # the lens when circling a keeper in the two narrow foundry approaches.
     m.offset=(0,2.18,0)
@@ -113,7 +114,7 @@ def coffers(m,x,y,z,w,h,d):
 
 
 def stack():
-    m=Joiner()
+    m=Dyer()
     with m.at(-.798,0,-.147,.096):
         coffers(m,0,.004,0,.968,.659,.864)
         coffers(m,-.022,.699,0,.902,.537,.651)
@@ -128,7 +129,7 @@ def stack():
 
 
 def cart(loaded):
-    m=Joiner()
+    m=Dyer()
     # The wheels are tire-bound with oak spokes and a protruding axle pin.
     for side in (-1,1):
         with m.at(-.441,.705,side*.772,0 if side>0 else pi):
@@ -157,7 +158,19 @@ def cart(loaded):
             if s>0:
                 m.disk(x,1.282,.698,.03,'gold',6)
     if loaded:
+        # The test casting bears the same pointed ribs as the big bell.
         bell(m,-.567,.897,0,.596)
+        for k in range(10):
+            with m.at(-.567,.897,0,k*tau/10):
+                for sign in (-1,1):
+                    edge=(sign*.063,.551,.401)
+                    m.span((0,.749,.363),edge,.026,.032,'brass')
+                    m.span(edge,(0,.339,.469),.024,.033,'bronze')
+                m.disk(0,.554,.408,.033,'gold',6)
+        for sign in (-1,1):
+            m.box((-.559,.976,.414*sign),(1.286,.124,.188),'ash')
+            m.span((-1.039,1.128,.656*sign),(-.594,1.863,.211*sign),.04,.046,'pitch')
+            m.span((-.021,1.118,.657*sign),(-.487,1.811,.235*sign),.039,.042,'oak')
         cask(m,.416,.937,.032,.285,.812)
     else:
         coffers(m,-.899,.945,0,.833,.726,.814)
@@ -170,7 +183,7 @@ def cart(loaded):
 
 
 def stall(dyed):
-    m=Joiner()
+    m=Dyer()
     # A rushlight under the canopy picks out the wares.
     m.offset=(0,-1.926,-.575)
     m.lathe(0,.575,[(1.679,.071,'iron'),(1.743,.146,'gold'),(1.808,.127,'rust'),
@@ -222,7 +235,7 @@ def stall(dyed):
 
 def crossing(warm):
     """A covered gallery tying two rows of houses above the lane."""
-    m=Joiner()
+    m=Dyer()
     tint='ochre' if warm else 'grey'
     m.box((0,.171,0),(12.343,.273,2.666),'boards')
     m.box((0,1.641,0),(12.539,2.771,2.327),tint)
@@ -251,7 +264,7 @@ def crossing(warm):
 
 def bunting(warm):
     """Under sagging house lines the dyer's marks are ragged at the hem."""
-    m=Joiner()
+    m=Dyer()
     def point(u):
         return 12.481*u,.396*u+3.173*u*u,.726*u+.139*cos(u*5)
     for i in range(-12,12):
@@ -279,7 +292,7 @@ def bunting(warm):
 
 def skyline(fort):
     """Beyond the street roofs, high stacks punctuate the ridge of the city."""
-    m=Joiner()
+    m=Dyer()
     for i,(x,z,h,r) in enumerate(((-8.97,-4.01,23.64,4.52),(0,0,35.81,5.396),
                                   (7.148,1.839,19.156,3.911))):
         with m.at(x,0,z):
@@ -324,7 +337,7 @@ def gutters(s,edges):
             x,z=(line,u) if axis else (u,line)
             key=(floor(x/39),floor(z/39))
             if key not in parts:
-                parts[key]=Joiner()
+                parts[key]=Dyer()
             m=parts[key]
             ox,oz=key[0]*39+19.5,key[1]*39+19.5
             m.offset=(-ox,0,-oz)

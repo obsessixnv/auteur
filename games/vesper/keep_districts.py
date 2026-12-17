@@ -191,9 +191,11 @@ def ward(s):
     from pathlib import Path
     from random import Random
     import shutil
+    from keep_ward_finish import install
     import keep_houses as house
     import keep_foundry as works
     import keep_markets as street
+    install(s.keep.models)
     rng=Random(31183)
     for ext in ('','_normal','_finish'):
         name='keep_joinery'+ext+'.png'
