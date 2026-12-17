@@ -69,21 +69,22 @@ MESSAGES={
     94:"Ten bells fall silent.  One voice remains.",
 }
 TIPS={
-    1:"W A S D    Move      ·      Mouse    Look      ·      Shift    Run      ·      P    Controls",
+    1:"W A S D    Move      ·      Mouse    Look      ·      Shift    Run      ·      P    Pause",
     2:"F    Focus      ·      Left click    Quick rite      ·      Right click    Heavy rite      ·      Space    Evade",
     3:"Hold J to chain three strikes.  Leave enough breath to evade.",
     4:"Evade through a red mark as it strikes to gather an echo.",
     5:"The gold needle points to a bell.  Follow the side roads.",
-    6:"The blue flame restores life and saves your journey.",
+    6:"Rest at the blue flame.  Look for gold just beyond it.",
     7:"Q    Drink a draught when the next attack is still far away.",
     8:"The echoes are full.  Use K to break a guard.",
-    9:"Two bells open the gate.  Their keepers must fall first.",
+    9:"Follow the gold needle to either bell.  Defeat its keepers.",
     10:"Step out of the marked circle before the voices descend.",
     11:"Follow the path around the foundry to reach the bell courts.",
     12:"Find both side chapels, then ring the bell beneath the high window.",
     13:"Find a way round the iron floodgate.",
     14:"Take the western ascent.  Cross the high bridge to the east.",
     17:"Turn to the gold needle.  The last guardian waits beyond the bridge.",
+    18:"Walk up to the golden offering and press E to take it.",
 }
 COUNSEL={
     7:("Q    DRINK","Wait for a lull in his song."),
@@ -243,7 +244,8 @@ def directions():
     for i in range(32):
         x=24+48*i
         out+=f'<g transform="translate({x} 24) rotate({-360*i/32})">'
-        out+=ink("M0 -21L5 2L0 0L-5 2Z","#efc479",1,IVORY)
+        out+=ink("M0 -22L8 3L0 -1L-8 3Z","#53250e",1.3,"#ffcc52")
+        out+=ink("M0 -19L0 -2L-5 1Z",IVORY,.8,IVORY)
         out+=ink("M0 19L-3 5L0 8L3 5Z",DULL,1,"#852832")
         out+=arc(0,0,2.6,GOLD,1,IRON)+"</g>"
     return out
@@ -252,7 +254,7 @@ def directions():
 def guide():
     out=rect(0,0,928,542,"#09090e",.94)
     out+=ink("M14 14H914V528H14Z",DULL,.96)+ink("M18 18H910V524H18Z",DULL,.53)
-    out+=text(464,76,41,"The Pilgrim’s Vow",IVORY,1.4)
+    out+=text(464,72,37,"Paused   ·   P to resume",IVORY,1.4)
     out+=rule_line(928,96)
     out+=text(464,134,22,"Return ten voices to the Keep.  The gold needle points to the next bell.",BONE)
     rows=[
@@ -279,7 +281,7 @@ UI_KEYS=("start strips lead ease caption area footnote ambient alert damage echo
          "recovery phial enemies target stagger foe_hp boss onslaught compass heading "
          "needle ready player glow counter flask total objective tutorial textfade toast "
          "hazy fallen fold controls win choice quiet risk skip menu lived marks glint "
-         "prompt scene gold heal sigil tooth hold meter corner shadow").split()
+         "prompt scene gold heal sigil tooth hold meter corner shadow release").split()
 
 
 def heading(line,width,h,size):
@@ -343,6 +345,7 @@ def tiles():
     yield "warning",110,26,text(55,18,16,"GUARDED",GOLD,2.1,SMALL)
     yield "stagger",170,26,text(85,18,16,"GUARD BROKEN",PEARL,2.1,SMALL)
     yield "locked",76,24,text(38,17,15,"FOCUS",GOLD,2,SMALL)
+    yield "released",206,26,text(103,18,16,"VOICE RELEASED",GOLD,2.1,SMALL)
     for i,(button,line) in PROMPT.items():
         w=540 if i==9 else 320
         body=text(w/2,25,23,(button+"    ·    " if button else "")+line,
@@ -365,7 +368,7 @@ def density(name):
     if name in ("vital","phial","drink","aureole","bowl","number"):
         return 2
     family=name.rstrip("0123456789")
-    if family in ("sign","where","foe","locked","stagger","warning","prompt",
+    if family in ("sign","where","foe","locked","stagger","warning","prompt","released",
                   "ready","needle","skip","begin","counsel"):
         return 1.5
     return 1
@@ -465,9 +468,9 @@ def build(s):
         # Leave the centre over the road and the upper skyline visible.
         # Scale the artwork around fixed corners, including the fill masks.
         key = show.split()[0]
-        if key in ("player","ready","compass","objective"):
+        if key in ("player","ready","meter","compass","objective","heading"):
             top = y<360
-            sign = key in ("compass","objective")
+            sign = key in ("compass","objective","heading")
             anchor = (1268 if sign else 12, 8 if top else 712)
             scale = .94 if sign else .847
             rect = [anchor[i]+(rect[i]-anchor[i])*scale for i in range(2)]+[
@@ -485,7 +488,7 @@ def build(s):
     for key,y in (("recovery",34),("hp",34),("breath",51),("echo",65)):
         draw(key,89,y,"player",mode="fill ui_"+key+" x")
     draw("aureole",17,15,"ready",fade="glint")
-    draw("ready",92,79,"ready")
+    draw("ready",92,79,"meter")
     draw("dark",0,573,"player",189,147)
     draw("phial",11,602,"player")
     draw("drink",99,650,"player")
@@ -495,13 +498,14 @@ def build(s):
     draw("needle",1205,22,"compass",n=32,mode="frame ui_needle 32")
     for i,sign in enumerate(SIGNS):
         draw("sign"+str(i),965,43,"objective "+str(i+1))
-    draw("where"+str(s.index),931,19,"compass")
+    draw("where"+str(s.index),931,19,"heading")
     draw("lock",None,18,"enemies")
     draw("foe",483,60,"enemies",mode="fill ui_foe_hp x")
     draw("fracture",483,71,"enemies",mode="fill ui_stagger x")
     for i in range(4):
         draw("foe"+str(i),None,25,"target "+str(i+1))
     draw("locked",None,105,"sigil 1")
+    draw("released",None,77,"release",fade="release")
     draw("locked",None,577,"sigil 2")
     draw("throne",None,607,"boss")
     draw("runner",302,653,"boss",mode="fill ui_foe_hp x")

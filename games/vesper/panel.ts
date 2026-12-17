@@ -21,7 +21,8 @@ function instruction(g:Frame) {
     return !s.awoken && s.phase_hits<3?15:0;
   }
   if(s.stage===0) {
-    if(h.z>154 && h.x<1.6)return s.active<317?1:6;
+    if(h.z>154 && h.x<1.6)return s.active<110?1:6;
+    if(h.z>146 && !has(s.read,1) && dist(h,g.area.memories[0])<9)return 18;
     if(s.kills===0 && h.z>142)return 2;
     if(s.kills===0)return 3;
     if(s.kills===1 && h.z>114)return 4;
@@ -85,7 +86,8 @@ function panel(g:Frame) {
   const f=enemy>=0?g.foes[enemy]:undefined;
   const kind=f?g.area.enemies[enemy].kind:"";
   const seen=live && f && f.hp>0;
-  const duel=!!seen && !boss;
+  const released=!!(live && !boss && f && f.mode===FADING && f.age<106);
+  const duel=(!!seen || released) && !boss;
   const danger=!!seen && (f!.broken>0?2:s.glance?1:0);
   const opening=s.film===INTRO && !s.stage;
   const age=s.elapsed;
@@ -95,7 +97,7 @@ function panel(g:Frame) {
   const chapter=s.message===10+s.stage;
   const card=live && chapter && s.message_age>0 && !duel;
   const toast=live && s.message_age>0 && !chapter && !boss?s.message:0;
-  const tip=live && !toast && !s.prompt?instruction(g):0;
+  const tip=live && !toast && !s.prompt && !released?instruction(g):0;
   const [objective,bearing]=guide?guidance(g):[0,0];
   const flash=.5+.5*Math.cos(s.clock*.115);
   show("start",title);
@@ -109,12 +111,15 @@ function panel(g:Frame) {
   show("breath",sat(h.energy/100));
   show("echo",sat(s.echo/75));
   show("ready",live&&s.echo>=75);
+  show("meter",live&&s.echo>=75&&h.mode===STOP);
   show("glint",.54+.4*flash);
   show("flask",h.flasks);
   show("compass",!!guide);
+  show("heading",guide&&!card);
   show("objective",objective);
   show("needle",bearing);
   show("enemies",duel);
+  show("release",released?ease((106-f!.age)/24)*ease(f!.age/8):0);
   show("sigil",seen&&h.lock>=0?(boss?2:1):0);
   show("marks",duel&&danger?danger:0);
   show("target",duel?["votary","hound","singer","beadle"].indexOf(kind)+1:0);

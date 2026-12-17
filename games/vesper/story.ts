@@ -136,7 +136,10 @@ function interact(g:Frame) {
   const {s,hero:h,area,key:k}=g;
   s.prompt=0;
   if(h.hp<=0)return;
-  let near=2.85,focus=-1,lamp=-1;
+  // Both opening shrines call across the centre of the road. Keep their
+  // stone plinths clear of the route from the blue flame to the first foe.
+  const approach=s.stage===0 && h.z>145;
+  let near=approach?4.25:2.85,focus=-1,lamp=-1;
   for(let i=0;i<area.memories.length;i++) {
     if(has(s.read,1<<i))continue;
     const o=area.memories[i],d=dist(h,o);
