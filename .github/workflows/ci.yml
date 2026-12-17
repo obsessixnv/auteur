@@ -62,7 +62,9 @@ jobs:
         run: python3 -B games/test_party_replay.py
       - name: Verify author archive paths and replay the recorded bell course
         run: python3 -B docs/milestones/night-4-fanfare/test_build.py -v
-      - run: cargo test --locked -- --nocapture
+      # On Windows the CLI's film and player tests alone take most of
+      # the hour. Run the other packages in windows-libraries below.
+      - run: cargo test --locked ${{ runner.os == 'Windows' && '-p cli' || '--workspace' }} -- --nocapture
         # Helm runs its own workers independently of RUST_TEST_THREADS.
         # Keep every seed and the 250 ms rule deadline on shared macOS hosts.
         env:
@@ -87,6 +89,29 @@ jobs:
         with:
           name: hashes-${{ matrix.os }}
           path: hashes-${{ matrix.os }}.txt
+
+  windows-libraries:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    env:
+      RUST_TEST_THREADS: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup show
+      - uses: Swatinem/rust-cache@v2
+      - name: V8 library
+        shell: bash
+        run: |
+          if ! ls target/debug/build/gn_out/obj/*rusty_v8* > /dev/null 2>&1; then
+            rm -rf target/debug/build/v8 target/debug/build/gn_out
+          fi
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      # This is the exact complement of -p cli, including new packages,
+      # integration tests and doc tests with the original debug profile.
+      - run: cargo test --locked --workspace --exclude cli -- --nocapture
 
   scale-match:
     needs: test
