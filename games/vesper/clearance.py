@@ -42,7 +42,18 @@ def posts(lines):
             continue
         model=Path(obj["model"]).stem
         if model.startswith("keep_rag_"):
-            strips=[(0,0,.31,9.23,.106)]
+            # At shoulder height only the pole is solid. Above it the brocade
+            # and spar project almost two metres over the lane.
+            strips=[(0,0,.26,9.43,.225),(.39,.17,4.2,9.35,.49),
+                    (1.11,.17,4.2,9.35,.61),(1.72,.1,8.35,9.43,.32)]
+        elif model.startswith("keep_march_elm"):
+            # A walk blocker stops at the stone planter. Include the
+            # trunk as far as the first fork, high above the kerb.
+            strips=[(0,0,.47,4.77,.524)]
+        elif model.startswith("keep_house") and model.endswith("_1"):
+            # Projecting gallery on houses with the deep upper storey.
+            width=int(model.removeprefix("keep_house").split("_")[0])
+            strips=[(j-(width-1)/2,1.02,3.33,5.29,.657)for j in range(width)]
         elif model in POSTS:
             strips=POSTS[model]
         else:

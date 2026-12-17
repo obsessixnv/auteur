@@ -128,6 +128,8 @@ function walkLens(g:Frame,shoulder:Place,end:Place,pad=1) {
     const rz=shoulder.z-sat(shoulder.z,a[1],a[3]);
     const away=(rx*x+rz*z)/(span*Math.max(.001,length2(rx,rz)));
     const taper=ease((away+.45)/.57);
+    // Give a column that reaches above the head more turning room.
+    const space=a[5]>shoulder.y+1.3?Math.max(pad,.61):pad;
     for(let i=1;i<12 && i/12<stop;i++){
       const t=i/12;
       const px=shoulder.x+x*t, py=shoulder.y+y*t, pz=shoulder.z+z*t;
@@ -137,7 +139,7 @@ function walkLens(g:Frame,shoulder:Place,end:Place,pad=1) {
       // Narrow the comfort margin near the pivot. A wall alongside an
       // elbow can be well clear of the lens. The solid test above still
       // applies along the entire path, including the first few centimetres.
-      const d=Math.max(0,Math.sqrt(dx*dx+dy*dy+dz*dz)-.21)/(pad*lerp(1,Math.min(1,1.86*t),taper));
+      const d=Math.max(0,Math.sqrt(dx*dx+dy*dy+dz*dz)-.21)/(space*lerp(1,Math.min(1,1.86*t),taper));
       stop=Math.min(stop,t+(1.33*d+2.6*d*d)/size);
     }
   }
@@ -162,7 +164,9 @@ function followEye(g:Frame,shoulder:Place,end:Place) {
   const last=g.w.view(90)!.position;
   const arm=dist(last,shoulder);
   let stop=walkLens(g,shoulder,end);
-  if(g.hero.hp>0 && arm<8 && !g.s.stage && !g.s.camera_relax) {
+  // Leave manual orbit alone unless the camera is pinned against a wall.
+  const manual=g.s.camera_relax && g.hero.lock<0;
+  if(g.hero.hp>0 && arm<8 && g.s.stage!==5 && (!manual || stop<.52)) {
     const radius=dist(shoulder,end);
     const heading=headingTo(end,shoulder);
     // Keep an eye on the side we are already using, even when the arm
@@ -181,22 +185,22 @@ function followEye(g:Frame,shoulder:Place,end:Place) {
         if(Math.abs(a)<1.42) {bearing=a;gap=d}
       }
     }
-    const weight=.81*ease((reach-gap)/.83);
-    const penalty=(u:number)=>weight*ease(1-Math.abs(Math.sin(bearing-u))*gap/1.04);
-    if(stop<.9 || Math.abs(prior)>.115 || penalty(0)>0) {
-      const spacing=.218, momentum=.146, clearance=.23;
+    const weight=manual?0:.81*ease((reach-gap)/.83);
+    const penalty=(u:number)=>weight*ease(1-Math.abs(Math.sin(bearing-u))*gap/.91);
+    if(stop<.92 || Math.abs(prior)>.008 || penalty(0)>0) {
+      const spacing=.218, momentum=.12, clearance=.23;
       let best=stop-momentum*Math.abs(prior)-penalty(0);
       let offset=0;
       const at=(u:number)=>relative(shoulder,heading+u,0,end.y-shoulder.y,-radius);
-      for(let d=spacing;d<1.61;d+=spacing) {
+      for(let d=spacing;d<1.55;d+=spacing) {
         for(const u of [-d,d]) {
-          const cost=.185*Math.abs(u)+momentum*Math.abs(u-prior)+penalty(u);
+          const cost=.197*Math.abs(u)+momentum*Math.abs(u-prior)+penalty(u);
           if(1-cost<best)continue;
           const quality=walkLens(g,shoulder,at(u),clearance)-cost;
           if(quality>best) {best=quality;offset=u}
         }
       }
-      const shift=prior+sat((offset-prior)*.31,-.051,.051);
+      const shift=prior+sat((offset-prior)*.123,-.04,.04);
       const to=at(shift);
       const next=walkLens(g,shoulder,to,clearance);
       if(next>stop-.13 || next>.79) {end=to;stop=next}
@@ -225,6 +229,16 @@ function followEye(g:Frame,shoulder:Place,end:Place) {
       const size=length2(dist(along,shoulder),along.y-shoulder.y);
       const pull=slide(along,shoulder,Math.min(.83,(1-u)*.619/size));
       if(viewLimit(g,shoulder,pull,.17)===1)return pull;
+    }
+    // When a dash clears a pillar, look along the tangent before pulling
+    // the whole boom in. The new sightline must still clear solid stone.
+    const heading=headingTo(last,eye);
+    for(const radius of [.619,.824]) {
+      for(let j=1;j<=12;j++) {
+        const d=(j%2?1:-1)*Math.ceil(j/2)*TAU/12;
+        const trial=relative(last,heading+d,0,0,radius);
+        if(viewLimit(g,shoulder,trial,.17)===1)return trial;
+      }
     }
   }
   return eye;
@@ -299,14 +313,51 @@ function gameplayCamera(g:Frame) {
 function lowerLens(eye:Place,focus:Place,h:Place) {
   const x=focus.x-eye.x,z=focus.z-eye.z;
   const span=Math.max(.001,length2(x,z));
-  const front=((h.x-eye.x)*x+(h.z-eye.z)*z)/span;
+  // A fast reversal can turn the focus before the camera clears stone.
+  // Limit the horizontal lead while the traveller is close to either edge.
+  const gap=dist(eye,h);
+  const a=headingTo(eye,focus);
+  const side=wrap(headingTo(eye,h)-a);
+  const limit=.375;
+  const excessYaw=Math.abs(side)-limit, band=.145;
+  const shiftYaw=excessYaw>band?excessYaw:excessYaw<=-band?0:(excessYaw+band)**2/(4*band);
+  const offset=a+Math.sign(side)*shiftYaw*ease((gap-.12)/.77);
+  if(offset!==a){
+    focus.x=eye.x-span*Math.sin(offset);
+    focus.z=eye.z-span*Math.cos(offset);
+  }
+  const front=((h.x-eye.x)*(focus.x-eye.x)+(h.z-eye.z)*(focus.z-eye.z))/span;
   const pitch=Math.atan2(focus.y-eye.y,span);
-  const ceiling=Math.atan2(h.y+1.16-eye.y,front)+.182;
+  const t=ease((gap-4.6)/2.3);
+  const ceiling=Math.atan2(h.y+lerp(1.215,1.16,t)-eye.y,front)+lerp(.176,.235,t);
   const excess=pitch-ceiling;
   if(excess>-.07) {
     const shift=excess>=.07?excess:(excess+.07)*(excess+.07)/.28;
     focus.y=eye.y+span*Math.tan(Math.max(-1.44,pitch-shift));
   }
+}
+// Limit a sudden change in direction even when a pillar has forced the
+// eye upward. Use the actual preceding view, including recoil and turns.
+// This changes the line of sight only, never the player's steering.
+function settleLook(g:Frame,from:Place,focus:Place) {
+  const prior=g.w.view(90)!;
+  const offset=(p:Place,q:Place)=>vec(p.x-q.x,p.y-q.y,p.z-q.z);
+  const unit=(p:Place)=>{
+    const d=Math.max(1e-8,Math.hypot(p.x,p.y,p.z));
+    return vec(p.x/d,p.y/d,p.z/d);
+  };
+  const was=unit(offset(prior.target,prior.position));
+  const lead=offset(focus,from);
+  const aim=unit(lead);
+  const angle=Math.acos(sat(was.x*aim.x+was.y*aim.y+was.z*aim.z,-1,1));
+  const limit=.151;
+  // With opposite views there is no preferred direction for the turn.
+  if(angle<limit || angle>3.14)return;
+  const eased=unit(slide(was,aim,limit/angle));
+  const distance=Math.hypot(lead.x,lead.y,lead.z);
+  focus.x=from.x+distance*eased.x;
+  focus.y=from.y+distance*eased.y;
+  focus.z=from.z+distance*eased.z;
 }
 function frameCamera(g:Frame) {
   const {s}=g;
@@ -315,7 +366,10 @@ function frameCamera(g:Frame) {
   const shake=Math.min(.098,s.shake*.0053);
   const {eye,focus}=shot;
   const from=vec(eye.x+shake*Math.sin(s.clock*2.7),eye.y+shake*Math.sin(s.clock*1.49),eye.z);
-  if(!s.film&&g.hero.hp>0)lowerLens(from,focus,g.hero);
+  if(!s.film && g.hero.hp>0) {
+    lowerLens(from,focus,g.hero);
+    settleLook(g,from,focus);
+  }
   g.w.view(90)!.look(from,focus);
   if(s.film)g.shot=pair(from,focus);
 }
