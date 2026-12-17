@@ -178,3 +178,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0171](0171-ready.md) | Check independent campaign meshes concurrently and reuse live textures through a scene cut. |
 | [0172](0172-relief.md) | Read surface depth from the red finish channel for view-dependent parallax. |
 | [0173](0173-capsule-shadows.md) | Anchor a local contact shadow to the pose of a moving body. |
+| [0174](0174-prewarm.md) | Prepare texture levels for later chapters while the play window opens. |

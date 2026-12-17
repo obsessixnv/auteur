@@ -3,11 +3,16 @@
 use bevy::{
     math::DVec3,
     prelude::{AssetId, Assets, Handle, Image, Srgba},
+    render::render_resource::{Extent3d, TextureDimension},
 };
 use std::{
     sync::{LazyLock, Mutex},
     thread,
 };
+
+pub(super) fn large(map: &store::model::Texture) -> bool {
+    map.width * map.height >= 128 * 128
+}
 
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub(super) enum Map {
@@ -34,10 +39,14 @@ impl Pending {
     }
 
     pub(super) fn finish(mut self, images: &mut Assets<Image>) {
-        if self.0.len() > 1 {
+        let mut queue: Vec<_> = self
+            .0
+            .iter_mut()
+            .filter(|(_, _, image)| image.texture_descriptor.mip_level_count == 1)
+            .collect();
+        if queue.len() > 1 {
             let workers =
-                thread::available_parallelism().map_or(1, |n| n.get().min(4).min(self.0.len()));
-            let mut queue: Vec<_> = self.0.iter_mut().collect();
+                thread::available_parallelism().map_or(1, |n| n.get().min(4).min(queue.len()));
             queue.sort_unstable_by_key(|(_, _, image)| image.data.as_ref().unwrap().len());
             // Start the biggest images first. Always work on the calling
             // thread too, including when the OS cannot create another.
@@ -56,7 +65,7 @@ impl Pending {
                 }
                 work();
             });
-        } else if let Some((_, kind, image)) = self.0.first_mut() {
+        } else if let Some((_, kind, image)) = queue.pop() {
             kind.add_mips(image);
         }
         for (id, _, image) in self.0 {
@@ -112,12 +121,31 @@ impl Map {
         if desc.mip_level_count <= 1 {
             return;
         }
-        let width = desc.size.width as usize;
-        let height = desc.size.height as usize;
+        let extra = Self::tail_size(desc.size);
+        let data = image.data.as_mut().unwrap();
+        let base = data.len();
+        data.reserve_exact(extra);
+        data.resize(base + extra, 0);
+        let (source, output) = data.split_at_mut(base);
+        self.filter(desc.size, source, output);
+    }
+
+    pub(super) fn tail_size(size: Extent3d) -> usize {
+        (1..size.max_mips(TextureDimension::D2))
+            .map(|i| {
+                let mip = size.mip_level_size(i, TextureDimension::D2);
+                4 * (mip.width * mip.height) as usize
+            })
+            .sum()
+    }
+
+    pub(super) fn filter(self, size: Extent3d, source: &[u8], output: &mut [u8]) {
+        let width = size.width as usize;
+        let height = size.height as usize;
         let mut levels = Vec::new();
         let mut extra = 0;
-        for i in 1..desc.mip_level_count {
-            let size = desc.size.mip_level_size(i, desc.dimension);
+        for i in 1..size.max_mips(TextureDimension::D2) {
+            let size = size.mip_level_size(i, TextureDimension::D2);
             levels.push(Level {
                 offset: extra,
                 height: size.height as usize,
@@ -125,11 +153,7 @@ impl Map {
             });
             extra += 4 * (size.width * size.height) as usize;
         }
-        // A single 2D layer stores its mips contiguously, largest first.
-        let data = image.data.as_mut().unwrap();
-        data.reserve_exact(extra);
-        data.resize(data.len() + extra, 0);
-        let (source, output) = data.split_at_mut(4 * width * height);
+        debug_assert_eq!(output.len(), extra);
         let mut prefix = vec![DVec3::ZERO; width + 1];
         for (y, line) in source.chunks_exact(4 * width).enumerate() {
             for (x, pixel) in line.as_chunks::<4>().0.iter().enumerate() {

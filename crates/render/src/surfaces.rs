@@ -1,6 +1,7 @@
 //! Build identical meshes, images and paint just once per batch of new bodies.
 //! Only weak references to live sources and images can cross a batch boundary.
 mod mipmap;
+pub(crate) mod prefilter;
 
 use super::{Drawn, Model, Shape, model_mesh, style};
 use bevy::{
@@ -43,7 +44,7 @@ struct Maps {
 
 // A shared allocation is an exact match and can be several megabytes.
 // Independent allocations still compare by their full pixel contents.
-#[derive(PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 struct Pixels(Arc<[u8]>);
 
 impl Ord for Pixels {
@@ -139,7 +140,6 @@ impl Maps {
         uploads: &mut Uploads,
     ) -> Self {
         let physical = style::pbr(world).is_some();
-        let mut images = world.resource_mut::<Assets<Image>>();
         let mut upload = |map: &Texture, kind: Map, override_pixels: Option<Vec<u8>>| {
             let mips = physical && !map.base_level_only;
             let key = (kind, mips, map.width, map.height, Pixels(map.rgba.clone()));
@@ -169,15 +169,21 @@ impl Maps {
                 ..ImageSamplerDescriptor::linear()
             });
             let handle = if mips
-                && map.width * map.height >= 128 * 128
+                && mipmap::large(map)
                 && let Some(pending) = &mut uploads.pending
             {
-                pending.reserve(&images, kind, image)
+                if let Some(ready) = world.get_resource::<prefilter::Ready>() {
+                    // In a static batch only masked emission overrides its
+                    // colour. Dyed skins never use this upload queue.
+                    let mask = (!cache).then_some(&surface.roughness);
+                    ready.apply(kind, map, mask, &mut image);
+                }
+                pending.reserve(world.resource::<Assets<Image>>(), kind, image)
             } else {
                 if mips {
                     kind.add_mips(&mut image);
                 }
-                images.add(image)
+                world.resource_mut::<Assets<Image>>().add(image)
             };
             if cache {
                 uploads.images.insert(key, handle.clone());
@@ -282,6 +288,16 @@ struct PaintKey {
 // policy of each source. Tint and emission strength belong to the paint.
 type EmissiveMaps = BTreeMap<(AssetId<Image>, AssetId<Image>), Handle<Image>>;
 
+fn masked_pixels(colour: &[u8], finish: &[u8]) -> Vec<u8> {
+    let mut pixels = colour.to_vec();
+    for (p, mask) in pixels.chunks_exact_mut(4).zip(finish.chunks_exact(4)) {
+        for c in &mut p[..3] {
+            *c = ((u16::from(*c) * u16::from(mask[0]) + 127) / 255) as u8;
+        }
+    }
+    pixels
+}
+
 fn emission_map(
     world: &mut World,
     surface: &Surface,
@@ -297,15 +313,7 @@ fn emission_map(
     if let Some(image) = shared.get(&key) {
         return image.clone();
     }
-    let mut pixels = surface.colour.rgba.to_vec();
-    for (p, mask) in pixels
-        .chunks_exact_mut(4)
-        .zip(surface.roughness.rgba.chunks_exact(4))
-    {
-        for c in &mut p[..3] {
-            *c = ((u16::from(*c) * u16::from(mask[0]) + 127) / 255) as u8;
-        }
-    }
+    let pixels = masked_pixels(&surface.colour.rgba, &surface.roughness.rgba);
     let image = Maps::load(world, surface, Some(pixels), Some(maps), uploads).colour;
     shared.insert(key, image.clone());
     image

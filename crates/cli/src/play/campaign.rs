@@ -165,6 +165,7 @@ pub(super) fn play(args: &Args) -> Result<()> {
     let mut pace = Pace::default();
     let name = file.display().to_string();
     let window = name.clone();
+    let prepared = mode.prepare_materials(game.worlds());
     let played = Rc::new(RefCell::new((game, hashes)));
     let state = played.clone();
     let play = move |window_input: &mut render::WindowInput| -> Result<Option<render::Shown>> {
@@ -266,7 +267,7 @@ pub(super) fn play(args: &Args) -> Result<()> {
         intervals.frame(game.now, frozen || starting, window_input.preparing());
         Ok(Some(frame))
     };
-    let run = mode.play(size, &name, Box::new(play), audio);
+    let run = prepared.play(size, &name, Box::new(play), audio);
     let saved = played.borrow_mut().0.progress.finish();
     let (game, hashes) = &*played.borrow();
     if let Some(path) = args.opt("record") {

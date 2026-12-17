@@ -5,7 +5,7 @@
 //! and draws what the game gives back. The
 //! game decides how many ticks have passed.
 
-use crate::{Colours, Label, Result, Size, Stage, View, WindowInput};
+use crate::{Colours, Label, Result, Size, Stage, View, WindowInput, surfaces::prefilter};
 use bevy::{
     app::{PanicHandlerPlugin, TerminalCtrlCHandlerPlugin},
     log::LogPlugin,
@@ -88,7 +88,11 @@ impl Opening {
     }
 
     fn holding(&self, updates: &mut u8) -> bool {
-        if *updates >= MAX_OPENING_UPDATES || self.0.load(Ordering::Acquire) {
+        if self.0.load(Ordering::Acquire) {
+            return false;
+        }
+        if *updates >= MAX_OPENING_UPDATES {
+            self.0.store(true, Ordering::Release);
             return false;
         }
         *updates += 1;
@@ -246,9 +250,33 @@ pub fn local_window(
     crate::RenderMode::default().local_window(size, title, game, speaker)
 }
 
-impl crate::RenderMode {
+/// A window with optional CPU work to perform while its shaders load.
+pub struct PreparedPlay {
+    mode: crate::RenderMode,
+    materials: prefilter::Plan,
+}
+
+impl PreparedPlay {
     pub fn play(self, size: Size, title: &str, game: Game, audio: bool) -> Result<()> {
-        open(self, size, title, game, audio, None)
+        open(self.mode, size, title, game, audio, None, self.materials)
+    }
+}
+
+impl crate::RenderMode {
+    /// Pass the current world first, followed by any other loaded worlds
+    /// that might appear later in the same window.
+    pub fn prepare_materials<'a>(
+        self,
+        worlds: impl Iterator<Item = &'a store::World>,
+    ) -> PreparedPlay {
+        PreparedPlay {
+            mode: self,
+            materials: prefilter::Plan::new(self, worlds),
+        }
+    }
+
+    pub fn play(self, size: Size, title: &str, game: Game, audio: bool) -> Result<()> {
+        open(self, size, title, game, audio, None, Default::default())
     }
 
     pub fn local_window(
@@ -258,7 +286,15 @@ impl crate::RenderMode {
         game: Game,
         speaker: Option<crate::Speaker>,
     ) -> Result<()> {
-        open(self, size, title, game, speaker.is_some(), speaker)
+        open(
+            self,
+            size,
+            title,
+            game,
+            speaker.is_some(),
+            speaker,
+            Default::default(),
+        )
     }
 }
 
@@ -269,8 +305,13 @@ fn open(
     game: Game,
     audio: bool,
     speaker: Option<crate::Speaker>,
+    materials: prefilter::Plan,
 ) -> Result<()> {
     let mut app = App::new();
+    let opening = Opening::default();
+    if let Some(worker) = materials.start(opening.0.clone()) {
+        app.insert_resource(worker);
+    }
     let plugins = DefaultPlugins
         .set(bevy::render::RenderPlugin {
             render_creation: crate::style::device_settings().into(),
@@ -299,7 +340,6 @@ fn open(
         app.add_plugins(plugins.disable::<bevy::audio::AudioPlugin>());
     }
     mode.install(&mut app);
-    let opening = Opening::default();
     app.sub_app_mut(RenderApp)
         .insert_resource(opening.clone())
         .add_systems(Render, after_draw.in_set(RenderSystems::Cleanup));

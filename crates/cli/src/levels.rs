@@ -149,6 +149,12 @@ impl Journey {
         &self.map.levels[self.active]
     }
 
+    /// Validated worlds in declaration order, starting at the current one.
+    pub fn worlds(&self) -> impl Iterator<Item = &store::World> {
+        let (before, rest) = self.map.levels.split_at(self.active);
+        rest.iter().chain(before).map(|level| &level.world)
+    }
+
     pub fn end(&self, steps: u64) -> Result<u64> {
         self.first
             .checked_add(steps)
