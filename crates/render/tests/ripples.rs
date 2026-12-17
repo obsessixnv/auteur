@@ -28,6 +28,7 @@ fn rain_catches_the_light_only_on_smooth_lit_surfaces() {
             println!("SKIPPED: no graphics adapter for rain impacts");
             return;
         };
+        println!("{mode:?} on {}", renderer.adapter());
         let mut draw = |effect: &str, surface: &str, tick| {
             let w = store::parse(&format!(
                 "1.body static
@@ -61,7 +62,9 @@ world.complete\n"
             };
             renderer
                 .frame(&w.scene, &bodies, &view, &[], Looks::from(&w).at_tick(tick))
-                .unwrap()
+                .unwrap_or_else(|error| {
+                    panic!("{mode:?} at tick {tick}, {surface:?}, {effect:?}: {error}")
+                })
                 .rgba
         };
 

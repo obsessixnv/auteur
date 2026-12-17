@@ -276,6 +276,7 @@ pub struct Renderer {
     size: Size,
     stage: Stage,
     adapter: String,
+    serial_readback: bool,
     // The target size is constant for the lifetime of this renderer.
     readback: [Option<Buffer>; 2],
     spare: Vec<Vec<u8>>,
@@ -382,12 +383,17 @@ impl Renderer {
         let target = world.resource_mut::<Assets<Image>>().add(image);
         let mut stage = Stage::new(world, Some(target.clone()));
         stage.detail.height = size.height;
-        let adapter = {
+        let (adapter, serial_readback) = {
             let info = app
                 .sub_app(RenderApp)
                 .world()
                 .resource::<RenderAdapterInfo>();
-            format!("{} ({:?}, {})", info.name, info.backend, info.driver_info)
+            // Same WARP identification as wgpu-hal's DX12 adapter. Keep
+            // at most one draw outstanding on the Windows software driver.
+            (
+                format!("{} ({:?}, {})", info.name, info.backend, info.driver_info),
+                info.name.contains("Microsoft Basic Render Driver"),
+            )
         };
         Ok(Some(Self {
             app,
@@ -395,6 +401,7 @@ impl Renderer {
             size,
             stage,
             adapter,
+            serial_readback,
             readback: [None, None],
             spare: Vec::new(),
         }))
@@ -427,9 +434,13 @@ impl Renderer {
         looks: impl Into<Looks<'a>>,
     ) -> Result<Picture> {
         self.prepare(scene, bodies, view, labels, looks)?;
-        // Both settling draws are mandatory. Queue their copies in order
-        // before waiting, so the GPU can draw while the next frame is built.
-        let [mut picture, second] = self.capture::<2>()?;
+        // Both settling draws are mandatory. Hardware can draw the first
+        // while we build the second. WARP completes each copy in turn.
+        let [mut picture, second] = if self.serial_readback {
+            [self.single_draw()?, self.single_draw()?]
+        } else {
+            self.capture::<2>()?
+        };
         let mut second = Some(second);
         // The first pictures of a renderer can lack shapes whose shaders are
         // still being loaded. Draw until nothing is waiting and two pictures
@@ -564,10 +575,10 @@ impl Renderer {
         let slots = std::mem::take(&mut self.readback);
         let buffers: [&Buffer; N] = std::array::from_fn(|i| slots[i].as_ref().unwrap());
         let (send, results) = std::sync::mpsc::sync_channel(N);
-        for buffer in buffers {
+        for (slot, buffer) in buffers.into_iter().enumerate() {
             let send = send.clone();
             buffer.slice(..).map_async(MapMode::Read, move |result| {
-                let _ = send.send(result);
+                let _ = send.send((slot, result));
             });
         }
         let device = self
@@ -579,10 +590,16 @@ impl Renderer {
             .poll(PollType::wait_indefinitely())
             .map_err(|e| format!("waiting for the picture: {e:?}"))?;
         for _ in 0..N {
-            results
+            let (slot, result) = results
                 .try_recv()
-                .map_err(|e| format!("waiting for a picture mapping: {e}"))?
-                .map_err(|e| format!("mapping the picture: {e}"))?;
+                .map_err(|e| format!("waiting for a picture mapping: {e}"))?;
+            result.map_err(|e| {
+                format!(
+                    "mapping the picture on {} (copy {} of {N}): {e}",
+                    self.adapter,
+                    slot + 1
+                )
+            })?;
         }
         let row = self.size.width as usize * 4;
         let padded = RenderDevice::align_copy_bytes_per_row(row);

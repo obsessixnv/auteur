@@ -91,6 +91,10 @@ jobs:
           path: hashes-${{ matrix.os }}.txt
 
   windows-libraries:
+    strategy:
+      fail-fast: false
+      matrix:
+        lane: [libraries, lighting]
     runs-on: windows-latest
     timeout-minutes: 60
     env:
@@ -109,9 +113,9 @@ jobs:
         with:
           node-version: 24
       - run: npm ci
-      # This is the exact complement of -p cli, including new packages,
-      # integration tests and doc tests with the original debug profile.
-      - run: cargo test --locked --workspace --exclude cli -- --nocapture
+      # Software DX12 can spend nearly the whole hour drawing the test
+      # pictures. Keep the two sets disjoint and the same debug profile.
+      - run: python -B .github/windows_libraries.py ${{ matrix.lane }}
 
   scale-match:
     needs: test
