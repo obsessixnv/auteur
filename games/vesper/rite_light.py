@@ -1,4 +1,4 @@
-"""Two colours of incandescent dust, painted and swept through local space."""
+"""Three colours of incandescent dust, painted and swept through local space."""
 from math import cos, exp, pi, sin, tau
 from random import Random
 
@@ -24,10 +24,10 @@ def maps():
                 if 0<=y<HEIGHT:
                     energy=peak*sin(pi*span)**.52*exp(-1.6*(height-y)**2)
                     dust[y][(k+i)%WIDTH]+=energy
-    tones=[[],[]]
+    tones=[[],[],[]]
     coverage=[]
     for j in range(HEIGHT):
-        scar,amber,mask=bytearray(),bytearray(),bytearray()
+        scar,amber,silver,mask=bytearray(),bytearray(),bytearray(),bytearray()
         for i in range(WIDTH):
             u,v=tau*(i+.5)/WIDTH,(j+.5)/HEIGHT
             wobble=.017*sin(6*u)+.009*sin(13*u+.75)+.006*sin(23*u+.13)
@@ -43,14 +43,50 @@ def maps():
             fire=min(1.,(core+flakes)*1.13)
             scar.extend((255,round(10+84*fire),round(28+37*fire)))
             amber.extend((255,round(83+127*fire),round(18+106*fire)))
+            silver.extend((round(37+154*fire),round(121+123*fire),255))
             mask.extend((round(255*energy),208,0))
         tones[0].append(scar)
         tones[1].append(amber)
+        tones[2].append(silver)
         coverage.append(mask)
     art.png("rite_carmine",WIDTH,HEIGHT,tones[0])
     art.png("rite_amber",WIDTH,HEIGHT,tones[1])
+    art.png("rite_silver",WIDTH,HEIGHT,tones[2])
     art.png("rite_dust",WIDTH,HEIGHT,coverage)
     art.png("rite_flat",2,2,[bytes((128,128,255))*2]*2)
+
+
+def strand(mesh,point,index,segments):
+    """Turn a curved brush stroke into a ribbon visible from either side."""
+    for k in range(segments):
+        for m in range(2):
+            uv=[(x/segments,y/2) for x,y in ((k,m),(k+1,m),(k+1,m+1),(k,m+1))]
+            pts=[point(u,v) for u,v in uv]
+            tex=[(.194*index+u*.88,v) for u,v in uv]
+            for ids in ((0,1,2),(0,2,3)):
+                p=[pts[i] for i in ids]
+                t=[tex[i] for i in ids]
+                mesh.face(p,uv=t)
+                mesh.face(p[::-1],uv=t[::-1])
+
+
+def halo(name,colour,radius):
+    """Wrap short, tapering filaments around a wrist or a passing foot."""
+    mesh=art.Mesh("rite_"+colour)
+    for j in range(5):
+        a=j*2.399963
+        span=2.16+.42*sin(a)
+        def point(u,v):
+            taper=sin(pi*u)**.66
+            width=(.018+(.41 if j%2 else .56)*taper)*(v-.46)
+            angle=a+span*u+.075*sin(tau*u+2*a)
+            twist=2.8*u+a
+            r=radius*(.71+.245*taper+.115*cos(tau*u+a)+width*sin(twist))
+            y=radius*(.27*sin(4.5*u+a)+.43*(u-.5)+.165*sin(a)+width*cos(twist))
+            return r*sin(angle),y,-r*cos(angle)
+        strand(mesh,point,j,24)
+    mesh.export("rite_"+name,"Five curling threads of light",normal_map="rite_flat",
+                finish_map="rite_dust",assembly=True)
 
 
 def release():
@@ -71,16 +107,7 @@ def release():
             y=height*(u-.47)+.153*curl+.253*sin(a)
             y+=(.88+.261*sin(9*u+a))*width*(v-.46)
             return r*sin(angle),y,-r*cos(angle)
-        for k in range(36):
-            for m in range(2):
-                uv=[(x/36,y/2) for x,y in ((k,m),(k+1,m),(k+1,m+1),(k,m+1))]
-                pts=[point(u,v) for u,v in uv]
-                tex=[(.194*j+u*.88,v) for u,v in uv]
-                for ids in ((0,1,2),(0,2,3)):
-                    p=[pts[i] for i in ids]
-                    t=[tex[i] for i in ids]
-                    mesh.face(p,uv=t)
-                    mesh.face(p[::-1],uv=t[::-1])
+        strand(mesh,point,j,36)
     mesh.export("rite_swell","Seven disintegrating trails of light",normal_map="rite_flat",
                 finish_map="rite_dust",assembly=True)
 

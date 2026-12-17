@@ -2,7 +2,7 @@
 from math import cos, pi, sin, tau
 from random import Random
 
-from cantor_art import Form, MATS, art, add
+from cantor_art import Form, MATS, art
 
 # The last channel scales the surface's emitted light. A dark rim preserves
 # depth and helps the brightest strokes read on pale stone.
@@ -141,16 +141,6 @@ def _flare(name,palette):
     m.save(name,"Needles of light radiating from the point of contact")
 
 
-def _halo(name,colors,r):
-    m=Flame()
-    for j in range(3):
-        a=j*tau/3
-        path=[_at(a+k*.2,r*(1+.11*sin(k*.77)),r*(.09+.39*sin(k*.5+j))) for k in range(10)]
-        m.tube(path,[r*(.011+.054*sin(pi*k/9)) for k in range(10)],colors[j],4)
-        m.shard(path[2],add(path[2],(0,.61*r,0)),r*.092,colors[0])
-    m.save(name,"A circling thread with three flares of light")
-
-
 def _burst():
     m=Flame()
     rng=Random(1837)
@@ -180,7 +170,7 @@ def _burst():
 
 
 def geometry():
-    from rite_light import maps,release,trail
+    from rite_light import maps,release,trail,halo
     maps()
     paint()
     _boundary()
@@ -192,8 +182,8 @@ def geometry():
     _flare("gold",("pearl","gold","bronze"))
     _flare("scar",("hot","blood","ember"))
     _flare("frost",("ice","blue","smoke"))
-    _halo("hand",("gold","pearl","bronze"),.167)
-    _halo("pulse",("blood","rubrum","hot"),.39)
-    _halo("grace",("ice","mint","blue"),.492)
+    halo("hand","amber",.167)
+    halo("pulse","carmine",.39)
+    halo("grace","silver",.492)
     release()
-    _halo("charge",("blood","hot","rubrum"),.258)
+    halo("charge","carmine",.258)
