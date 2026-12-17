@@ -27,6 +27,8 @@ usage:
   eng run <scene> --ticks N [--inputs <log>] --hashes <out>
       [--levels <file> --rules <dir> [--requests <picture>]
        [--pictures <list> --out <new-dir> [--size WxH] [--render judge|pbr|balanced|rays]]]
+  eng run <scene> --levels <file> --rules <dir> --ticks N [--inputs <log>] --hashes <out>
+      --cuts START:END,... --mix <new-dir> [--stream rgba [--size WxH] [--render judge|pbr|balanced|rays]]
   eng snapshot <scene> --at-tick T [--inputs <log>] --out <file>
   eng fork <scene> --at-tick T [--inputs <log>] --out <file>
   eng resume <snapshot> --ticks N [--inputs <log>] --hashes <out>

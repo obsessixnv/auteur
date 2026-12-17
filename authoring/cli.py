@@ -504,6 +504,13 @@ def parser():
     journey.add_argument("--expect",required=True,help="Required result at the recorded duration")
     journey.add_argument("--hashes",type=Path,help="Also match the original window's states including tick zero")
     journey.add_argument("--jobs",type=int,choices=(1,2),default=1,help="Use 2 to run both replays together")
+    edit = command("journey-reel","Film selected ranges of one full campaign recording with its original sound")
+    edit.add_argument("--recording",required=True,type=Path,help="Full window recording, up to 216,000 ticks")
+    edit.add_argument("--hashes",type=Path,help="Also match all original states, including unfilmed ticks")
+    edit.add_argument("--cuts",required=True,help="Ascending inclusive picture ranges, for example 0:119,48000:48239")
+    edit.add_argument("--out",required=True,type=Path,help="New directory for film, mix and replay evidence")
+    edit.add_argument("--size",default="1280x720")
+    edit.add_argument("--render",choices=("pbr","balanced","judge"),default="pbr")
     ship.add_argument("--guide",type=Path,help="Bundle a UTF-8 Markdown player guide in the standalone ZIP")
     for target in (ship,package,reopen):
         target.add_argument("--jobs",type=int,default=1,help="Verify 1–4 campaigns concurrently, default 1")
@@ -825,6 +832,12 @@ def execute(args):
         report = verify(game,args.runner,args.cases,args.resume,args.jobs)
         print(json.dumps(report,indent=2))
         return 0 if report["passed"] else 1
+    if action=="journey-reel":
+        from .journey_reel import journey_reel
+        report = journey_reel(game,args.recording,args.cuts,args.out,hashes=args.hashes,
+                              size=args.size,render=args.render)
+        print(json.dumps(report,indent=2))
+        return 0
     if action=="verify-journey":
         from .journey import verify_journey
         report = verify_journey(game,args.runner,args.recording,args.expect,hashes=args.hashes,jobs=args.jobs)

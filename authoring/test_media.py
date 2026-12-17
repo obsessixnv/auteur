@@ -12,6 +12,48 @@ from .soundcheck import soundcheck
 
 
 class RenderedEvidence(unittest.TestCase):
+    def test_journey_reel_keeps_exact_pixels_across_a_gap(self):
+        from hashlib import sha256
+        from .project import ROOT, inventory, read
+        from .journey_reel import journey_reel
+        with tempfile.TemporaryDirectory() as work:
+            path = Path(work)
+            create(path/"game","switchback")
+            game = Project(path/"game")
+            case = game.cases["win"]
+            original = inventory(game.root)
+            take = path/"play.log"
+            take.write_text(f"# played with a private filename: {case['ticks']} ticks\n"+
+                            game.local(case["inputs"]).read_text())
+            expected = path/"play.hashes"
+            game.run("run",["--inputs",take,"--hashes",expected,"--ticks",str(case["ticks"]),
+                            "--pictures","0,207,212","--render","pbr","--size","320x180",
+                            "--out",path/"still"],capture_output=True,timeout=120)
+            out = path/"sample"
+            result = subprocess.run([ROOT/"auteur","journey-reel",game.root,"--recording",take,
+                "--hashes",expected,"--cuts","0:0,206:207,212:214","--out",out,"--size","320x180"],
+                check=True,capture_output=True,text=True,timeout=180)
+            self.assertNotIn("private filename",result.stdout)
+            report = json.loads(result.stdout)
+            self.assertEqual(read(out/"journey-reel.json"),report)
+            self.assertEqual(report["pictures"],6)
+            self.assertEqual(report["states"],case["ticks"]+1)
+            rows = (out/"frames.tsv").read_text().splitlines()[1:]
+            self.assertEqual([int(row.split("\t")[1]) for row in rows],[0,206,207,212,213,214])
+            for index in (0,2,3):
+                row = rows[index].split("\t")
+                png = path/"still"/f"tick_{int(row[1]):06}.png"
+                raw = subprocess.check_output(["ffmpeg","-v","error","-nostdin","-i",png,
+                                               "-f","rawvideo","-pix_fmt","rgba","pipe:1"],timeout=30)
+                self.assertEqual(sha256(raw).hexdigest(),row[-2])
+            bad = expected.read_text().splitlines()
+            bad[-1] = f"{case['ticks']} {int(bad[-1].split()[1],16)^1:016x}"
+            expected.write_text("\n".join(bad)+"\n")
+            with self.assertRaisesRegex(ValueError,"Recorded state differs"):
+                journey_reel(game,take,"0:0",path/"wrong",hashes=expected,size="320x180")
+            self.assertFalse((path/"wrong").exists())
+            self.assertEqual(inventory(game.root),original)
+
     def test_compare_inputs(self):
         from .project import digest, read
         from .replay_diff import replay_diff

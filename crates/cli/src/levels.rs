@@ -1,6 +1,7 @@
 //! A directed graph of ordinary authored worlds. Each level keeps its own
 //! simulation clock. The player's input log and output movie share a single
 //! clock across the whole journey, including revisits.
+mod cuts;
 mod manifest;
 mod player;
 mod present;

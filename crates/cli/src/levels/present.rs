@@ -43,6 +43,9 @@ fn pictures(list: &str) -> Result<Vec<u64>> {
 }
 
 pub(crate) fn present(args: &Args, draw: bool) -> Result<()> {
+    if !draw && args.opt("cuts").is_some() {
+        return super::cuts::run(args);
+    }
     let mut allowed = vec![
         "levels", "progress", "inputs", "rules", "ticks", "from", "trace", "hashes",
     ];

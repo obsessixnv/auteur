@@ -1694,6 +1694,20 @@ recording can include 216,001 states counting tick zero. The [verification
 limits](decisions/0167-whole-recordings.md) leave project cases and their
 physics checks unchanged.
 
+### Film highlights from a long campaign
+
+Choose the absolute picture numbers from the recording. Each pair includes both endpoints. For example, take two seconds from the opening and four seconds from minute thirteen.
+
+```sh
+./auteur journey-reel projects/my-game --recording my-route.log \
+  --hashes my-route.hashes --cuts 0:119,46800:47039 \
+  --size 1920x1080 --render pbr --out dist/journey-highlights
+```
+
+Use 1–64 ascending, disjoint ranges with at most 36,000 pictures in total. Both passes run to the end of the recording, even if the last shot ends earlier. Supply `--hashes` to check the original playthrough before drawing. Without that file Auteur compares the two new runs. `--render` accepts `pbr`, `balanced` or `judge`. FFmpeg and ffprobe must be on the path.
+
+The [campaign reel](decisions/0185-journey-reel.md) writes `film.mp4`, `timeline.wav`, `frames.tsv` and `journey-reel.json` into a new folder. Each row points back to the original input tick, level, local clock, camera and state. A bell that rang in the trimmed gap can still be heard in the next shot. Sound cuts directly between the original sample blocks. The picture and sample hashes identify the uncompressed source. Use `reel` for repeated shots, different takes or retained frames.
+
 ### Checking camera framing
 
 Use `framing` when a prop hides the player or a tight turn pushes them off screen. A lamp post can have visible detail outside its collision shape. This check traces the selected drawing meshes at each tick of a recording.

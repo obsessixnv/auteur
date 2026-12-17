@@ -30,13 +30,18 @@ def batch_size(width, height, keep_frames):
     return min(9000, 9000*1280*720//(width*height))
 
 
-def plan(game, shots, size, *, keep_frames=False):
-    require(isinstance(shots,list) and 1<=len(shots)<=64, "Use a list of 1–64 shots")
+def movie_size(size):
     require(isinstance(size,str) and re.fullmatch(r"[1-9][0-9]{0,3}x[1-9][0-9]{0,3}",size),
             "Use a size like 960x540")
     width,height = map(int,size.split("x"))
     require(width%2==height%2==0 and width*height<=3840*2160,
             "H.264 needs even dimensions. Use at most 3840×2160 pixels")
+    return width,height
+
+
+def plan(game, shots, size, *, keep_frames=False):
+    require(isinstance(shots,list) and 1<=len(shots)<=64, "Use a list of 1–64 shots")
+    width,height = movie_size(size)
     sequence = []
     position = 0
     for shot in shots:
@@ -60,11 +65,12 @@ def plan(game, shots, size, *, keep_frames=False):
 
 
 @contextmanager
-def encoder(work):
-    # Feed the exact numbered PNG bytes into one continuous sequence. Ordering
-    # never depends on filenames, directory iteration or the MP4 time base.
-    args = ["ffmpeg","-v","error","-nostdin","-f","image2pipe","-framerate",str(FPS),
-            "-c:v","png","-threads","2","-i","pipe:0","-an","-c:v","libx264",
+def encoder(work,raw_size=None):
+    # One continuous sequence, independent of directory iteration or MP4 time base.
+    source = (["-f","rawvideo","-pixel_format","rgba","-video_size",raw_size] if raw_size else
+              ["-f","image2pipe","-c:v","png"])
+    args = ["ffmpeg","-v","error","-nostdin",*source,"-framerate",str(FPS),
+            "-threads","2","-i","pipe:0","-an","-c:v","libx264",
             "-pix_fmt","yuv420p","-threads","3","-crf","18","silent.mp4"]
     with tempfile.TemporaryFile() as log, subprocess.Popen(
             args,cwd=work,stdin=subprocess.PIPE,stderr=log) as process:

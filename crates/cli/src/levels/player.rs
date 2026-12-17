@@ -93,7 +93,7 @@ fn save(path: &Path, bytes: &[u8]) -> Result<()> {
     Ok(())
 }
 
-pub(super) fn picture(game: &mut Journey, renderer: &mut Renderer, out: &Path) -> Result<()> {
+pub(super) fn draw(game: &mut Journey, renderer: &mut Renderer) -> Result<render::Picture> {
     let view = game.view()?;
     let bodies = game.session.kernel.bodies();
     let world = &game.level().world;
@@ -102,13 +102,17 @@ pub(super) fn picture(game: &mut Journey, renderer: &mut Renderer, out: &Path) -
         .with_subtitle(game.subtitle())
         .with_dialogue(panel.as_ref())
         .at_tick(game.local());
-    let image = renderer.frame(
+    renderer.frame(
         game.session.kernel.structure(),
         &bodies,
         &view,
         &world.labels,
         looks,
-    )?;
+    )
+}
+
+pub(super) fn picture(game: &mut Journey, renderer: &mut Renderer, out: &Path) -> Result<()> {
+    let image = draw(game, renderer)?;
     save(
         &out.join(format!("tick_{:06}.png", game.now)),
         &image.png()?,

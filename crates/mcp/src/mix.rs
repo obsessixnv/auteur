@@ -134,7 +134,7 @@ impl Mixer {
 
     /// Keep only voices still active at the start of this tick. A live
     /// step or judge advances their absolute phase without mixing samples.
-    pub(super) fn observe(&mut self, tick: u64, cues: &[Sound], bank: &Sounds) -> Result<()> {
+    pub fn observe(&mut self, tick: u64, cues: &[Sound], bank: &Sounds) -> Result<()> {
         for cue in cues {
             if cue.tick > tick {
                 return Err("sound arrived before its tick".into());
