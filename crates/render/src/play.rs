@@ -5,6 +5,8 @@
 //! and draws what the game gives back. The
 //! game decides how many ticks have passed.
 
+mod additive;
+
 use crate::{Colours, Label, Result, Size, Stage, View, WindowInput, surfaces::prefilter};
 use bevy::{
     app::{PanicHandlerPlugin, TerminalCtrlCHandlerPlugin},
@@ -365,6 +367,7 @@ fn open(
         .add_systems(Render, after_draw.in_set(RenderSystems::Cleanup));
     app.insert_resource(opening);
     let stage = Stage::new(app.world_mut(), None);
+    additive::install(app.sub_app_mut(RenderApp), stage.camera);
     app.insert_resource(stage);
     app.insert_non_send(game);
     let wayland = ["WAYLAND_DISPLAY", "WAYLAND_SOCKET"]
