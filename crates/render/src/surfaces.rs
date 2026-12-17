@@ -140,6 +140,10 @@ impl Maps {
         uploads: &mut Uploads,
     ) -> Self {
         let physical = style::pbr(world).is_some();
+        let anisotropy = match world.get_resource::<style::RenderMode>() {
+            Some(style::RenderMode::Balanced) => 1,
+            _ => 2,
+        };
         let mut upload = |map: &Texture, kind: Map, override_pixels: Option<Vec<u8>>| {
             let mips = physical && !map.base_level_only;
             let key = (kind, mips, map.width, map.height, Pixels(map.rgba.clone()));
@@ -166,6 +170,7 @@ impl Maps {
             image.sampler = ImageSampler::Descriptor(ImageSamplerDescriptor {
                 address_mode_u: ImageAddressMode::Repeat,
                 address_mode_v: ImageAddressMode::Repeat,
+                anisotropy_clamp: if mips { anisotropy } else { 1 },
                 ..ImageSamplerDescriptor::linear()
             });
             let handle = if mips

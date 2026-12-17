@@ -180,3 +180,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0173](0173-capsule-shadows.md) | Anchor a local contact shadow to the pose of a moving body. |
 | [0174](0174-prewarm.md) | Prepare texture levels for later chapters while the play window opens. |
 | [0175](0175-additive.md) | Draw luminous strokes over the scene with a replayable brightness envelope. |
+| [0176](0176-sampling.md) | Preserve surface detail at grazing angles in PBR mode. |

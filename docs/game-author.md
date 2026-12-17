@@ -199,6 +199,8 @@ value.flare .625
 
 #### Distant landscape and reflected light
 
+For long surfaces like lanes and roofs, PBR uses [anisotropic filtering](decisions/0176-sampling.md) on textures with mip levels. The balanced profile keeps ordinary linear sampling. A material that explicitly requests only the base level keeps that setting.
+
 Put a still PNG beside the scene or in a subdirectory. A single line supplies both the PBR sky and the image used to light diffuse and glossy surfaces.
 
 ```text
