@@ -38,6 +38,8 @@ class Plan:
             self.lines[2:4]=["90.position 1.38 10.36 106.334","90.target 0 11.255 95.678"]
         elif index==3:
             self.lines[2:4]=["90.position -2.279 5.561 46.676","90.target 0 7.952 36.28"]
+        elif index==4:
+            self.lines[2:4]=["90.position -15.74 6.632 68.24","90.target -9.339 8.668 60.653"]
         self.lines.extend(["world.sun -.36 .44 -.82 .87 .77 1 800",
                            "world.skylight .31", "world.ambient .65 .68 .96 671",
                            "world.fog .105 .10 .152 .029"] if inside else

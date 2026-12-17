@@ -54,6 +54,33 @@ function introCamera(g:Frame) {
     return pair(eye,vec(eye.x+lerp(-.086,-.205,v),
                         eye.y+lerp(1.114,-1.06,v),eye.z-5.811));
   }
+  if(s.stage===4) {
+    // The broken hour hand, the eclipse, the first flight.
+    if(n<81) {
+      const t=n/81;
+      const u=0.47*t+0.53*ease(t);
+      return pair(vec(lerp(-15.74,-9.243,u),lerp(6.632,2.073,u),lerp(68.24,73.187,u)),
+                  vec(lerp(-9.339,-6.3,u),lerp(8.668,4.031,u),lerp(60.653,60.889,u)));
+    }
+    if(n<169) {
+      const t=(n-81)/88;
+      const u=0.38*t+0.62*ease(t);
+      return pair(vec(lerp(-26.48,-18.91,u),lerp(2.117,-.6,u),lerp(89.41,81.631,u)),
+                  vec(lerp(-11.831,-6.348,u),lerp(7.777,3.126,u),lerp(60.337,60.74,u)));
+    }
+    // Rise behind the traveller and match the moving shoulder camera.
+    const t=(n-169)/102;
+    const u=.29*t+.71*ease(t);
+    const j=ease(n/272);
+    const arm=relative(h,h.yaw,lerp(-3,.5,j),lerp(4.5,1.98,j),lerp(1,-3.84,j));
+    const a=t*t*t;
+    const eye=vec(lerp(-9.24,arm.x,u),lerp(-3.59,arm.y,ease(t)),
+                  lerp(111.368,arm.z,a*a*a));
+    const k=ease((n-198)/70);
+    const scale=5.811/(eye.z-60);
+    return pair(eye,vec(eye.x+lerp((-6-eye.x)*scale,-0.205,k),
+                        eye.y+lerp((2.26-eye.y)*scale,-1.055,k),eye.z-5.811));
+  }
   if(s.stage>0) {
     const u=ease(n/272);
     return pair(relative(h,h.yaw,lerp(-3,.5,u),lerp(4.5,2.1,u),lerp(1,-3.84,u)),

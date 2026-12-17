@@ -10,6 +10,20 @@ POSTS = {
     "keep_stand": [(-.61,0,.25,3.54,.212),(.61,0,.25,3.54,.212),(0,0,1.42,2.88,.515)],
     "keep_lamp": [(0,0,.21,2.71,.491)],
     "keep_lamplighter": [(0,0,.26,3.226,.218),(-.528,0,2.04,3.011,.218),(.528,0,1.87,3.011,.218)],
+    # Only the middle clock stands between two playable walks. The arm
+    # can enter its arches from either side. The two piers, the dial,
+    # the maintenance gallery and the moving weight have separate stops.
+    "keep_clock_masonry2": [
+        *((s*12.531,z,-39,23,1.81) for s in (-1,1) for z in (-2.482,-1.301,.163)),
+        *((s*10.79,-3.548,-6.8,5.11,.732) for s in (-1,1)),
+        *((s*14.29,-3.123,-32.,5.11,.949) for s in (-1,1)),
+        *((2*k,.464,-10.97,10.82,1.713) for k in range(-5,6)),
+        *((2*k,-2.047,-1.859,2.638,1.486) for k in range(-5,6)),
+        *((1.52*k,2.057,-11.682,1.177,.937) for k in range(-2,3)),
+    ],
+    # At full combat zoom the western pendulum can swing into the
+    # last few centimetres of the arm when the traveller hugs the rail.
+    "keep_clock_masonry1": [(x,2.411,-6.12,1.4,.74) for x in (-1.75,0,1.75)],
     "keep_cresset": [(0,0,-.982,.689,.389)],
     "keep_finial": [(0,0,.22,2.21,.244)],
 }

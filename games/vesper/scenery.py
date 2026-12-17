@@ -31,6 +31,9 @@ def dress(s):
     if s.index==0:
         from keep_march import RoadKeep
         s.keep=RoadKeep(s.root,s.lines)
+    elif s.index==4:
+        from ascent_gate import HighKeep
+        s.keep=HighKeep(s.root,s.lines)
     reliquaries.furnish(s)
     if s.index in (0,4):
         s.keep.gate(0,s.elevation(0,0),0)
@@ -58,3 +61,4 @@ def dress(s):
         import oculus
         s.lines.extend(("value.rack 4","value.iris 0","world.focus rack iris"))
         oculus.summit(s)
+    assert s.keep.lines is s.lines, f"{s.title} discarded its architecture"

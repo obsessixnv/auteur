@@ -138,10 +138,11 @@ def curb_post():
     return m
 
 
-def surround(s,*,lit=True,skip=None,style=None):
+def surround(s,*,lit=True,skip=None,style=None,railing=None):
     """Split exposed edges at changes of grade. Keep connections open."""
     from lamplight import STREET_LAMP, GALLERY_LAMP
     emission,lamp=STREET_LAMP if s.index==0 else GALLERY_LAMP
+    prefix,rail=railing or ("parapet_",coping)
     seq=0
     for axis,line,side,a,b in boundary(s):
         if skip and skip(axis,line,side,a,b):
@@ -170,7 +171,7 @@ def surround(s,*,lit=True,skip=None,style=None):
                     kind=2
                 if width>1.82:
                     s.emit(bake(s,"ledge_"+code,pier,width,slope),(x,y,z),yaw=facing)
-                s.emit(bake(s,"parapet_"+code+"_"+str(kind),coping,width,slope,kind),
+                s.emit(bake(s,prefix+code+"_"+str(kind),rail,width,slope,kind),
                        (x,y,z),yaw=facing)
                 if width<2.8:
                     continue
