@@ -1,4 +1,5 @@
 """Replay a fixed approach, vary response delay and preserve a held-input comparison."""
+from collections import namedtuple
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import nullcontext
 import json
@@ -11,6 +12,9 @@ import tempfile
 from . import evidence
 from .project import Project, copy_source, destination, digest, inventory, require, write_json
 from .trace import actions, fingerprint
+
+
+_Plan = namedtuple("_Plan", "delay name tick stop take inputs")
 
 
 def condition(text):
@@ -127,7 +131,7 @@ def react(game, case, control, cue, expect, duration, end, start=0, step=1,
         def matches(v):
             return v is not None and float(v) == target
 
-        def run(delay):
+        def prepare(delay):
             ref = delay is None
             name = "held" if ref else f"delay-{delay}"
             tick = picture + (end if ref else delay)
@@ -141,7 +145,14 @@ def react(game, case, control, cue, expect, duration, end, start=0, step=1,
 
             take.write_text(f"# played with Auteur react: {spec['ticks']} ticks\n"
                             + "".join(evidence.input_changes(inputs())))
-            verdict, replayed, _ = evidence.replay(copy, case, folder, inputs=take)
+            return _Plan(delay, name, tick, stop, take, inputs)
+
+        def run(item):
+            delay,name,tick,stop,take,inputs=item
+            ref=delay is None
+            folder=take.parent
+            verdict, replayed, _ = evidence.replay(copy, case, folder, inputs=take,
+                                                   prepared=prepared.get(take))
             first = next((i for i,(a,b) in enumerate(zip(states,replayed,strict=True)) if a!=b),None)
             changed = 0
             first_input = None
@@ -178,9 +189,11 @@ def react(game, case, control, cue, expect, duration, end, start=0, step=1,
                         held=without, original=baseline[stop], first_hit=first_hit,
                         matched=matches(check), held_matched=matches(without))
 
-        still, still_values, still_states = run(None)
+        plans = [prepare(delay) for delay in (None, *delays)]
+        prepared = evidence.prepare_trials(copy, case, tmp, [plan.take for plan in plans], jobs)
+        still, still_values, still_states = run(plans[0])
         with ThreadPoolExecutor(max_workers=jobs) as pool:
-            trials = list(pool.map(run, delays))
+            trials = list(pool.map(run, plans[1:]))
         require(any(row["observed"] is not None for row in trials), f"No tested endpoint contains {key}")
         if preview:
             from .reaction_view import illustrate

@@ -17,7 +17,7 @@ mod sound;
 mod standard_library;
 mod v8_runtime;
 
-pub use compile::{RuleDir, compile};
+pub use compile::{CompiledRules, RuleDir, compile};
 pub use requests::RuleRequests;
 pub use sound::{Output, Sound};
 

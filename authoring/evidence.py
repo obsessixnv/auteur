@@ -1,7 +1,9 @@
 """Small reports over deterministic replays, with no rendering or model calls."""
 from collections import deque
+import math
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import tempfile
 import time
@@ -83,8 +85,58 @@ def frames(stream, timeline, start=0):
         yield d
 
 
+def _detail_mode(game,stage,details):
+    if details and any(fields[0]=="dialogue" for _,fields in lines(game.local((stage or "game")+".levels"))):
+        return "story"
+    return "interface"
+
+
+def prepare_trials(game,key,work,takes,jobs):
+    """Run same-length edits in one process. Keep the ordinary evidence checks.
+
+    All folders here are private to the calling experiment. Engines pinned
+    before the trials command continue to run one take per process.
+    """
+    if len(takes)<2:
+        return {}
+    source,output=work/"inputs",work/"recordings"
+    source.mkdir()
+    for i,take in enumerate(takes):
+        shutil.copyfile(take,source/f"{i}.log")
+    spec=game.cases[key]
+    stage=spec.get("stage")
+    args=["--inputs",source,"--count",str(len(takes)),"--jobs",str(jobs),
+          "--ticks",str(spec["ticks"]),"--out",output]
+    if stage:
+        args+=["--levels",game.local(stage+".levels")]
+    if key in game.required:
+        args+=["--details",_detail_mode(game,stage,True)]
+    if spec.get("physics"):
+        args+=["--physics","peaks"]
+    try:
+        response=game.run("trials",args,stage,capture_output=True,text=True,
+                          timeout=300*math.ceil(len(takes)/jobs))
+    except subprocess.CalledProcessError as error:
+        if error.stderr.startswith("eng: usage:\n") and "  eng trials " not in error.stderr and not output.exists():
+            return {}
+        raise
+    times=response.stdout.splitlines()
+    require(len(times)==len(takes),"Incomplete set of trial timings")
+    prepared={}
+    for i,take in enumerate(takes):
+        fields=times[i].split()
+        require(len(fields)==3 and fields[:2]==["trial",str(i)],"Unexpected trial order")
+        elapsed=float(fields[2])
+        require(math.isfinite(elapsed) and elapsed>=0,"Invalid trial duration")
+        folder=output/str(i)
+        for name in ("states","trace"):
+            (folder/name).rename(take.parent/name)
+        prepared[take]=((folder/"events").read_text(),elapsed)
+    return prepared
+
+
 def replay(game, key, work, details=False, *, inputs=None, mix=None, layout=False, history=None,
-           motion_trace=False, mounted=False, report_time=False):
+           motion_trace=False, mounted=False, report_time=False, prepared=None):
     spec = game.cases[key]
     ticks = spec["ticks"]
     details = details or key in game.required
@@ -102,15 +154,17 @@ def replay(game, key, work, details=False, *, inputs=None, mix=None, layout=Fals
         args += ["--physics", "peaks"]
     def run(extra):
         return game.run("run", args+extra, stage, capture_output=True, text=True, timeout=300).stdout
-    mode="interface"
-    if details and any(fields[0]=="dialogue" for _,fields in lines(game.local((stage or "game")+".levels"))):
-        mode="story"
+    mode=_detail_mode(game,stage,details)
     if layout:
         mode="layout"
     if mounted:
         mode="mounted"
     try:
-        log = run(["--details",mode] if details or layout or mounted else [])
+        if prepared is not None:
+            log,seconds=prepared
+            started-=seconds
+        else:
+            log = run(["--details",mode] if details or layout or mounted else [])
     except subprocess.CalledProcessError as e:
         # A saved project may deliberately pin the previous engine binary.
         if mounted:

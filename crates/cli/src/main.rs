@@ -29,6 +29,8 @@ usage:
        [--pictures <list> --out <new-dir> [--size WxH] [--render judge|pbr|balanced|rays]]]
   eng run <scene> --levels <file> --rules <dir> --ticks N [--inputs <log>] --hashes <out>
       --cuts START:END,... --mix <new-dir> [--stream rgba [--size WxH] [--render judge|pbr|balanced|rays]]
+  eng trials <world> --levels <file> --rules <dir> --ticks N --inputs <directory>
+      --count 1..64 --jobs 1..4 --out <new-directory> [--details <mode>] [--physics peaks]
   eng snapshot <scene> --at-tick T [--inputs <log>] --out <file>
   eng fork <scene> --at-tick T [--inputs <log>] --out <file>
   eng resume <snapshot> --ticks N [--inputs <log>] --hashes <out>
@@ -95,6 +97,12 @@ the replay, including the initial and final pictures if wanted.
 For run with --levels, --mix <new-dir> writes the film's timeline.wav
 without drawing. --without <sound> also writes without/timeline.wav with
 that sound silenced. Each mix spans at most 36000 pictures including the first.
+
+trials reads 0.log, 1.log and so on from the input directory. Every take
+starts with new simulation and rule state. The numbered output folders
+contain states, trace and events as in separate runs. Use only a complete
+set after a successful exit. The last column of each trial line gives
+seconds for that replay, excluding shared loading and compilation.
 
 run, film and play accept --timeline <file> [--from T] [--trace <out>].
 Start at picture T by replaying the recorded prefix without drawing it.
@@ -520,6 +528,7 @@ fn main_inner() -> Result<()> {
         "geometry" => geometry::export(&args),
         "raycast" => raycast::run(&args),
         "framing" => framing::run(&args),
+        "trials" => levels::trials::run(&args),
         "film" | "run"
             if args.opt("timeline").is_some()
                 || args.opt("dialogue").is_some()

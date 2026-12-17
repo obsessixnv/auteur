@@ -259,6 +259,29 @@ fn load(dir: &Path, work: Option<&Path>, sources: &[(String, String)]) -> Result
     Rules::load(&compile_sources(dir, work, sources)?)
 }
 
+/// An immutable, checked program for independent simulations. Neither a
+/// live V8 context nor a directory watcher is shared between trials.
+pub struct CompiledRules {
+    files: Vec<(String, String)>,
+    bindings: String,
+}
+
+impl CompiledRules {
+    pub fn from_directory(dir: &Path) -> Result<Self> {
+        let scratch = Scratch::new()?;
+        let files = compile(dir, &scratch.0.join("compile"))?;
+        let bindings = crate::check::bindings(&files)?;
+        Ok(Self { files, bindings })
+    }
+
+    pub fn instantiate(&self) -> Result<RuleDir> {
+        Ok(RuleDir::embedded(Rules::checked(
+            &self.files,
+            &self.bindings,
+        )?))
+    }
+}
+
 struct Project {
     dir: PathBuf,
     work: Option<PathBuf>,

@@ -42,6 +42,27 @@ fn pictures(list: &str) -> Result<Vec<u64>> {
     Ok(ticks)
 }
 
+pub(super) fn validate_trace(args: &Args) -> Result<()> {
+    if let Some(mode) = args.opt("physics") {
+        args.req("trace")?;
+        if mode != "peaks" {
+            return Err("use --physics peaks with --trace".into());
+        }
+    }
+    if let Some(mode) = args.opt("details") {
+        args.req("trace")?;
+        if !matches!(
+            mode,
+            "full" | "interface" | "spatial" | "mounted" | "story" | "layout" | "coverage"
+        ) {
+            return Err(
+                "use --details full, interface, spatial, mounted, story, layout or coverage with --trace".into(),
+            );
+        }
+    }
+    Ok(())
+}
+
 pub(crate) fn present(args: &Args, draw: bool) -> Result<()> {
     if !draw && args.opt("cuts").is_some() {
         return super::cuts::run(args);
@@ -60,23 +81,7 @@ pub(crate) fn present(args: &Args, draw: bool) -> Result<()> {
             allowed.extend(["pictures", "out", "size", "render"]);
         }
         allowed.extend(["details", "requests", "mix", "without", "physics"]);
-        if let Some(mode) = args.opt("physics") {
-            args.req("trace")?;
-            if mode != "peaks" {
-                return Err("use --physics peaks with --trace".into());
-            }
-        }
-        if let Some(mode) = args.opt("details") {
-            args.req("trace")?;
-            if !matches!(
-                mode,
-                "full" | "interface" | "spatial" | "mounted" | "story" | "layout" | "coverage"
-            ) {
-                return Err(
-                    "use --details full, interface, spatial, mounted, story, layout or coverage with --trace".into(),
-                );
-            }
-        }
+        validate_trace(args)?;
     }
     args.allow(&allowed)?;
     let selected = args

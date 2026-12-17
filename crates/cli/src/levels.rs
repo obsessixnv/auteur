@@ -8,6 +8,7 @@ mod present;
 mod save;
 #[cfg(test)]
 mod tests;
+pub(crate) mod trials;
 pub(crate) use manifest::Manifest;
 pub(crate) use player::player;
 pub(crate) use present::present;
@@ -21,7 +22,7 @@ use kernel::{Edit, Fnv64, Input, Kernel, Result, View};
 use manifest::Level;
 use save::{Progress, Record, Slot};
 use script::Sound;
-use std::{fmt::Write as _, path::Path};
+use std::{fmt::Write as _, path::Path, sync::Arc};
 use store::{dialogue::Panel, sound::Sounds};
 
 // Check the literal argument before file_name() can turn "file/." or
@@ -34,7 +35,7 @@ fn require_file_argument(path: &Path) -> Result<()> {
 }
 
 pub(crate) struct Journey {
-    map: Manifest,
+    map: Arc<Manifest>,
     active: usize,
     pub session: Session,
     pub sounds: Sounds,
@@ -68,11 +69,20 @@ impl Journey {
         Self::open_observed(args, |_| {})
     }
 
-    pub fn open_observed(args: &Args, mut picture: impl FnMut(u64)) -> Result<(Self, Vec<Sound>)> {
+    pub fn open_observed(args: &Args, picture: impl FnMut(u64)) -> Result<(Self, Vec<Sound>)> {
         args.unique()?;
         let map = Manifest::load(&args.file()?, Path::new(args.req("levels")?))?;
+        let session = Session::new(enter(&map.levels[0], &[])?, args, None)?;
+        Self::start(args, Arc::new(map), session, picture)
+    }
+
+    fn start(
+        args: &Args,
+        map: Arc<Manifest>,
+        mut session: Session,
+        mut picture: impl FnMut(u64),
+    ) -> Result<(Self, Vec<Sound>)> {
         let sounds = map.sounds.clone();
-        let mut session = Session::new(enter(&map.levels[0], &[])?, args, None)?;
         let rules = session
             .rules
             .as_mut()
@@ -350,10 +360,19 @@ impl Journey {
     }
 
     pub fn advance(&mut self, input: Input) -> Result<Vec<Sound>> {
+        self.advance_with(input, |event| println!("{event}"))
+    }
+
+    fn advance_with(&mut self, input: Input, event: impl FnOnce(&str)) -> Result<Vec<Sound>> {
         let cues = self.step(input)?;
         self.observe(&cues)?;
         if !self.event.is_empty() {
-            println!("{} tick {} local {}", self.event, self.now, self.local());
+            event(&format!(
+                "{} tick {} local {}",
+                self.event,
+                self.now,
+                self.local()
+            ));
             let mut progress = std::mem::take(&mut self.progress);
             progress.commit(self.checkpoint())?;
             self.progress = progress;

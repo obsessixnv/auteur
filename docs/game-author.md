@@ -1691,6 +1691,29 @@ For a film, run `game --film 600 --out shots` with FFmpeg on the
 path. Ordinary play and verification need no FFmpeg, TypeScript,
 Rust, author files or server. This build opens a single local window.
 
+### Finding the timing of an action
+
+Start with a recording in which a player can see or hear a cue. In
+[Vesper Keep](../games/vesper/README.md#change-a-fight), the second
+warning comes just before a chain strikes the player. Run this in the
+generated project to test twenty response delays.
+
+```sh
+./game react 1:parry --case reply --cue sound:warning --occurrence 2 \
+  --expect parries=1 --duration 23 --end 19 --jobs 3 --out ../timing
+```
+
+Open `../timing/index.html`. At each delay the tool substitutes the
+response for that player's controls. It compares the result with
+keeping the previous input held. Other players keep their recorded
+controls. The response target and the requirements for the whole
+recording have separate verdicts. Add `--preview` and choose a new
+output folder to render both pictures for each delay.
+
+Use `./game sweep --help` to vary the starting tick or duration without
+a cue. Both tools can [load the game once](decisions/0205-shared-trials.md)
+and replay the edited takes in fresh worlds using one to four workers.
+
 ### Checking a whole playthrough
 
 Start a new game with a fresh progress path. Record from the first

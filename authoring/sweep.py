@@ -1,4 +1,5 @@
 """Rehearse a synchronized change to recorded controls at different times on an unchanged game."""
+from collections import namedtuple
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import nullcontext
 from pathlib import Path
@@ -11,6 +12,9 @@ from . import evidence
 from .probe import observed
 from .project import Project, copy_source, destination, digest, inventory, require, write_json
 from .trace import fingerprint
+
+
+_Plan = namedtuple("_Plan", "choice tick length span take substitute target")
 
 
 def page(folder, report):
@@ -90,7 +94,7 @@ def sweep(game, case, control, start=None, end=None, step=1, duration=1, value=1
         reference = Project(tmp/"game",engine=game.engine)
         original, states, _ = evidence.replay(reference,case,tmp,history=history)
         rows = observed(tmp/"trace")
-        def run(choice):
+        def prepare(choice):
             tick,length=(start,choice) if varying else (choice,duration)
             span=length+(then_duration or 0)
             folder = tmp/str(choice)
@@ -110,7 +114,13 @@ def sweep(game, case, control, start=None, end=None, step=1, duration=1, value=1
                                 raw.pop(name,None)
                     yield raw
             take.write_text("".join(evidence.input_changes(substitute())))
-            result, trial, _ = evidence.replay(reference,case,folder,inputs=take,history=history)
+            return _Plan(choice, tick, length, span, take, substitute, target)
+
+        def run(item):
+            choice,tick,length,span,take,substitute,target=item
+            folder=take.parent
+            result, trial, _ = evidence.replay(reference,case,folder,inputs=take,history=history,
+                                              prepared=prepared.get(take))
             captured = observed(folder/"trace")
             require(all(sample==row[2] for sample,row in zip(substitute(),captured[1:],strict=True)),
                     "Recorded actions differ outside the substitution")
@@ -135,8 +145,10 @@ def sweep(game, case, control, start=None, end=None, step=1, duration=1, value=1
                 record["file"]=f"duration-{length}.log" if varying else f"tick-{tick}.log"
                 shutil.copyfile(take,exported/record["file"])
             return record
+        plans = [prepare(choice) for choice in choices]
+        prepared = evidence.prepare_trials(reference, case, tmp, [plan.take for plan in plans], jobs)
         with ThreadPoolExecutor(max_workers=jobs) as pool:
-            trials=list(pool.map(run,choices))
+            trials=list(pool.map(run,plans))
         require(inventory(game.root)==inventory(reference.root)==files and digest(game.engine)==binary,
                 "Source or engine changed during sweep")
         result=dict(case=case,source=fingerprint(files),engine=binary,input_sha256=files[spec["inputs"]],

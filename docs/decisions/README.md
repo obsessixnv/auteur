@@ -209,3 +209,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0202](0202-panel-reuse.md) | Reuse the last campaign panel sheet while a level still owns it. |
 | [0203](0203-span-travel.md) | Move the two ends of a drawn span independently in their own local frames. |
 | [0204](0204-vertex-rows.md) | Write common mesh layouts one vertex at a time during district changes. |
+| [0205](0205-shared-trials.md) | Load a campaign and compile its rules once for independent input trials. |
