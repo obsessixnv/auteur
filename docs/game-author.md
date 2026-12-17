@@ -1533,6 +1533,8 @@ pad_rs focus
 
 Read `w.player(1).value("turn")` as a signed displacement since the previous tick. Positive is right or down. Apply sensitivity once per sample. The right stick gives signed thousandths every tick and centres in a dead zone. Give it a separate name and apply a turn rate, for example `.002 * p.value("turn") + .00004 * p.value("pan")` radians per tick. The sign of a numeric binding can invert either axis. Relative input works with a player number and follows the ordinary input log. See [the input decision](decisions/0165-look.md) for focus, recording and platform details.
 
+Use `./game player-mcp ../survey --mouse --ticks 3600` to let a [playtester](../authoring/AGENT.md#watch-a-fresh-player) use the same keyboard, mouse buttons and axes. The [mouse command](decisions/0207-player-mouse.md) spreads a signed displacement across the requested ticks. The playtester sees only the picture unless you enable sound or choose a measurement run.
+
 The other optional buttons are `pad_l1` and `pad_r1` for the shoulders, `pad_ls` and `pad_rs` for stick clicks and `pad_back` for Back. These and the right stick have no keyboard fallback. Linux uses Xbox-style joystick axes 3 and 4 and buttons 4, 5, 6, 9 and 10. Windows uses XInput.
 
 Bind `pad_l2 ward` and `pad_r2 draw` for [independent trigger pressure](decisions/0198-triggers.md). Read `w.player(1).value("ward")` for a value from 0 to 1000 after the dead zone. Use a negative binding such as `pad_r2 brake=-1` to reverse the sign. Linux assumes separate axes 2 and 5, released at their negative endpoints. Leave these unbound for devices with a different layout.

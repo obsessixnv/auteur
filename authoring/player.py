@@ -28,9 +28,10 @@ REPLAY_TIMEOUT = 300
 KEYS = list("abcdefghijklmnopqrstuvwxyz0123456789") + [
     "up","down","left","right","space","enter","backspace","tab",
     "shift_left","shift_right","control_left","control_right","alt_left","alt_right"]
+BUTTONS = ["left","right","middle"]
 
 
-def catalog(keyboard=False, handoff=False, player=None, audio=False, pause_at_exit=False, watch=None):
+def catalog(keyboard=False, handoff=False, player=None, audio=False, pause_at_exit=False, watch=None, mouse=False):
     def integer(low,high):
         return dict(type="integer",minimum=low,maximum=high)
     def tool(name,description,**fields):
@@ -47,7 +48,7 @@ def catalog(keyboard=False, handoff=False, player=None, audio=False, pause_at_ex
              "Advance ticks at 60 Hz including hover, press and release."+picture,
              x=integer(0,WIDTH-1),y=integer(0,HEIGHT-1),ticks=integer(3,600)),
         tool("finish","End this playthrough and verify the input recording. No further moves are possible.")]
-    if keyboard:
+    if keyboard or mouse:
         keys = dict(type="array",items=dict(type="string",enum=KEYS),minItems=1,maxItems=12,
                     uniqueItems=True)
         tools[2:2] = [
@@ -57,6 +58,17 @@ def catalog(keyboard=False, handoff=False, player=None, audio=False, pause_at_ex
             tool("hold","Hold keyboard keys together for continuous movement at 60 ticks per second. "
                  "Consecutive holds of the same key are one long press. Each move replaces the entire set. "
                  "Wait or click releases all keys."+picture,keys=keys,ticks=integer(1,600))]
+    if mouse:
+        tools[1]["description"] += " This uses the absolute pointer. For game controls use mouse with buttons."
+        counts = integer(-(2**31-1),2**31-1)
+        buttons = dict(type="array",items=dict(type="string",enum=BUTTONS),minItems=0,
+                       maxItems=len(BUTTONS),uniqueItems=True)
+        tools.insert(-1,tool("mouse","Move the mouse by dx and dy total counts, spread evenly over the ticks. "
+                  "Positive means right and down. Hold the listed keys and mouse buttons throughout. "
+                  "Use empty lists to release them. This replaces any absolute cursor. "
+                  "Try 120 horizontal counts in 12 ticks to turn the camera. "
+                  "Use zero counts to hold a button without turning."+picture,
+                  dx=counts,dy=counts,keys=dict(keys,minItems=0),buttons=buttons,ticks=integer(1,600)))
     if handoff or watch:
         tools[0]["description"] = tools[0]["description"].removeprefix("Start here. ")
         action = "Read the initial measurements" if watch else "See the current picture"
@@ -134,14 +146,14 @@ def handoff_case(game,case,at,limit):
 
 class Player:
     def __init__(self, path, out, ticks, keyboard=False, *, case=None, at=None, player=None, audio=False,
-                 pause_at_exit=False, watch=None):
+                 pause_at_exit=False, watch=None, mouse=False):
         self.player = player
-        self.keyboard = keyboard or player is not None
+        self.keyboard = keyboard or mouse or player is not None
         self.audio = audio
         self.pause_at_exit = pause_at_exit
         self.watch = watch
         self.keys = telemetry.selection(watch) if watch is not None else []
-        self.tools = catalog(self.keyboard,case is not None,player,audio,pause_at_exit,watch)
+        self.tools = catalog(self.keyboard,case is not None,player,audio,pause_at_exit,watch,mouse)
         self.game = Project(path)
         require(1<=ticks<=LIMIT,f"Use a budget between 1 and {LIMIT} ticks")
         require(not out.exists() and not out.is_symlink() and not out.resolve().is_relative_to(self.game.root),
@@ -283,11 +295,12 @@ class Player:
         require(spec is not None and isinstance(args,dict) and set(args)==set(spec["required"]),
                 "Choose a listed tool with exactly the required arguments")
         for key,bounds in spec["properties"].items():
-            if key=="keys":
+            if key in ("keys","buttons"):
                 held = args[key]
                 require(isinstance(held,list) and bounds["minItems"]<=len(held)<=bounds["maxItems"]
-                        and all(isinstance(k,str) and k in KEYS for k in held) and len(set(held))==len(held),
-                        "Choose 1–12 distinct keyboard keys from the listed names")
+                        and all(isinstance(k,str) and k in bounds["items"]["enum"] for k in held)
+                        and len(set(held))==len(held),
+                        f"Choose {bounds['minItems']}–{bounds['maxItems']} distinct {key} from the listed names")
                 continue
             require(type(args[key]) is int and bounds["minimum"]<=args[key]<=bounds["maximum"],
                     f"Choose an integer {key} from {bounds['minimum']} to {bounds['maximum']}")
@@ -310,6 +323,9 @@ class Player:
                 if name=="click":
                     x,y = args["x"]*640//WIDTH,args["y"]*360//HEIGHT
                     command = f"click {x} {y} {n}"
+                elif name=="mouse":
+                    mask = sum(1<<BUTTONS.index(key) for key in args["buttons"])
+                    command = " ".join([f"mouse {n} {args['dx']} {args['dy']} {mask}",*args["keys"]])
                 elif name in ("tap","hold"):
                     command = f"{name} {n} "+" ".join(args["keys"])
                 else:
@@ -326,6 +342,12 @@ class Player:
             if elapsed is not None and elapsed!=args["ticks"]:
                 step["requested"],step["ticks"] = args["ticks"],elapsed
                 notice = f"Stopped after {elapsed} of {step['requested']} ticks at a level change. "
+                if name=="mouse":
+                    # The engine truncates the signed cumulative distance toward zero.
+                    def travelled(d):
+                        return (-1 if d<0 else 1)*(abs(d)*elapsed//step["requested"])
+                    step["travel"] = [travelled(step[k]) for k in ("dx","dy")]
+                    notice += f"Mouse moved {step['travel'][0]}, {step['travel'][1]} counts. "
             self.actions.append(step)
             if self.watch:
                 sample = telemetry.decode(telemetry.fields(self.samples),self.keys,self.now)

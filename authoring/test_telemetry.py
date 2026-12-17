@@ -34,6 +34,83 @@ class Telemetry(unittest.TestCase):
             });
         """)
 
+    def test_relative_mouse_drives_the_game_with_keys_and_survives_an_early_exit(self):
+        (self.game/"play.keys").write_text(
+            "w forward\nr reset\nmouse_dx pan=-1\nmouse_dy tilt\nmouse_middle focus\n"
+            "mouse_left fast\nmouse_right heavy\n")
+        scene=self.game/"scene.world"
+        scene.write_text("value.yaw 0\nvalue.tilt 0\nvalue.score 0\n"+scene.read_text())
+        with (self.game/"rules/main.ts").open("a") as script:
+            script.write("""
+            rule("turn",w=>{
+                const p=w.player(1);
+                w.set("yaw",w.value("yaw")+p.value("pan"));
+                w.set("tilt",w.value("tilt")+p.value("tilt"));
+                if(p.held("forward") && p.held("fast") && p.held("heavy") && p.held("focus"))
+                    w.set("score",w.value("score")+1);
+            });
+            """)
+        def move(**changes):
+            return dict(method="tools/call",id=2,params=dict(name="mouse",arguments=dict(
+                dict(dx=17,dy=-3,ticks=7,keys=["w"],buttons=["left","right","middle"]),**changes)))
+        def act(name,**args):
+            return dict(method="tools/call",id=1,params=dict(name=name,arguments=args))
+        invalid=[move(dx=True),move(dy=2**31),move(dx=-(2**31)),move(keys=["mouse_dx"]),
+                 move(buttons=["left","left"]),move(keys=["w","w"]),move(keys=["escape"]),
+                 move(buttons=["fire"]),move(buttons="right"),move(ticks=0)]
+        steps=[dict(method="tools/list",id=0),act("observe"),*invalid,move(),
+               move(dx=-10,dy=2,ticks=3,keys=[],buttons=[]),act("wait",ticks=2),
+               move(dx=47,dy=-19,ticks=8,keys=["r"],buttons=[]),act("finish")]
+        proc=subprocess.run([ROOT/"auteur","player-mcp",self.game,self.out,"--mouse",
+                             "--watch","yaw,tilt,score,counter","--ticks","24","--pause-at-exit"],
+                            input="".join(json.dumps(dict(s,jsonrpc="2.0"))+"\n" for s in steps),
+                            text=True,capture_output=True,timeout=60)
+        self.assertEqual(proc.returncode,0,proc.stderr)
+        results=[json.loads(line)["result"] for line in proc.stdout.splitlines()]
+        self.assertEqual(len(results),len(steps))
+        schema=next(c["inputSchema"] for c in results[0]["tools"] if c["name"]=="mouse")
+        self.assertEqual(schema["properties"]["keys"]["minItems"],0)
+        self.assertNotIn("fast",json.dumps(schema))
+        self.assertTrue(all(r.get("isError") for r in results[2:-5]))
+        for r in results[-5:]:
+            self.assertFalse(r.get("isError"),r)
+        a,b,c,d=[json.loads(r["content"][0]["text"]) for r in results[-5:-1]]
+        self.assertEqual(a["readings"],dict(yaw=-17,tilt=-3,score=7,counter=7))
+        self.assertEqual(b["readings"],dict(yaw=-7,tilt=-1,score=7,counter=7))
+        self.assertEqual(c["readings"],b["readings"])
+        self.assertEqual(d["advanced"],1)
+        self.assertEqual(d["local"],0)
+        # A level exit takes the first eighth of the motion, without
+        # applying the remaining displacement on the last tick.
+        self.assertIn("12 1 +pan=-5 +reset +tilt=-2",(self.out/"take.log").read_text())
+        self.assertIn("17, -3",(self.out/"index.html").read_text())
+        self.assertIn("5, -2",(self.out/"index.html").read_text())
+        self.assertIn("Mouse moved 5, -2 counts",d["notice"])
+        last=read(self.out/"report.json")["actions"][-1]
+        self.assertEqual((last["requested"],last["travel"],last["dy"]),(8,[5,-2],-19))
+        import_playtest(Project(self.game),self.out,self.root/"export","look","unfinished")
+
+    def test_mouse_can_drive_a_second_seat_without_moving_the_partner(self):
+        (self.game/"play.keys").write_text(
+            "mouse_dx pan 1\nmouse_dx pan=-1 2\nmouse_left start 1\nmouse_left lift 2\nw push 1\n")
+        (self.game/"takes/smoke.log").write_text("0 1 +forward\n0 2 +lift\n4 1 -forward\n")
+        manifest=self.game/"auteur.json"
+        data=read(manifest)
+        data["cases"]["smoke"]["ticks"]=8
+        write_json(manifest,data)
+        player=Player(self.game,self.out,60,case="smoke",at=2,player=2,mouse=True,watch="counter")
+        self.addCleanup(player.close)
+        self.assertNotIn("click",[tool["name"] for tool in player.tools])
+        player.call("observe",{})
+        reply=player.call("mouse",dict(keys=["w"],buttons=["left"],dx=6,dy=-8,ticks=3))
+        self.assertEqual(json.loads(reply[0]["text"])["readings"]["counter"],4)
+        player.call("wait",dict(ticks=3))
+        player.call("finish",{})
+        self.assertEqual((self.out/"take.log").read_text(),
+                         "0 1 +forward\n0 2 +lift\n2 2 +pan=-2\n4 1 -forward\n5 2 -lift -pan\n")
+        result=import_playtest(Project(self.game),self.out,self.root/"replay","mouse","unfinished")
+        self.assertTrue(result["passed"])
+
     def test_text_tools_without_a_graphics_adapter_and_reimport(self):
         before = inventory(self.game)
         def call(name, **args):

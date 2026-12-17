@@ -157,7 +157,7 @@ impl Keys {
         self.bindings.contains_key("mouse_dx") || self.bindings.contains_key("mouse_dy")
     }
 
-    fn mouse_input(&self, input: &mut Input, (delta, buttons): ([i32; 2], [bool; 3])) {
+    pub(crate) fn mouse_input(&self, input: &mut Input, (delta, buttons): ([i32; 2], [bool; 3])) {
         for (down, key) in buttons
             .into_iter()
             .zip(["mouse_left", "mouse_right", "mouse_middle"])

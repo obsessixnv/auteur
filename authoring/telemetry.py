@@ -70,7 +70,7 @@ def verify(folder, report, replay):
             else:
                 n = step["ticks"]
                 minimum = 3 if step["action"] in ("tap", "click") else 1
-                require(step["action"] in ("hold","tap","click","wait") and
+                require(step["action"] in ("hold","tap","click","wait","mouse") and
                         type(n) is int and minimum <= n <= 600, "Invalid instrumented move")
                 tick += n
             require(step["picture"] == tick <= report["ticks"], "Invalid state sample sequence")
@@ -90,6 +90,9 @@ def review_page(folder, report):
     for action in report["actions"]:
         sample = action["sample"]
         keys = " ".join(action.get("keys", []))
+        if action["action"]=="mouse":
+            dx,dy = action.get("travel",(action["dx"],action["dy"]))
+            keys = f"{dx}, {dy} " + " ".join([*(b+" button" for b in action["buttons"]),keys])
         values = [sample["picture"], sample["stage"], sample["local"], action["action"]+" "+keys,
                   sample["event"] or sample["outcome"] or ""]
         for v in sample["readings"].values():

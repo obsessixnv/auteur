@@ -76,6 +76,7 @@ const report=JSON.parse(byId('record').textContent), frames=report.actions;
 const file=row=>'tick_'+String(row.picture).padStart(6,'0')+'.png';
 const set=(key,text)=>{byId(key).textContent=text};
 const describe=row=>row.action==='click'?'Click '+row.x+', '+row.y:
+ row.action==='mouse'?['Mouse '+(row.travel||[row.dx,row.dy]).join(', '),...row.buttons.map(k=>k+' button'),...row.keys].join(' + '):
  row.keys?(row.action==='tap'?'Tap ':'Hold ')+row.keys.join(' + '):'Wait';
 const countTicks=n=>n+(n===1?' tick':' ticks');
 const duration=row=>countTicks(row.ticks)+(row.requested?' of '+row.requested+' requested · Level change':'');

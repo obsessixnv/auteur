@@ -160,6 +160,35 @@ rule("private", w => {
         self.assertIn("16 1 -lean",rows)
         self.assertFalse(any("-pointer_inside" in row for row in rows))
 
+    def test_mouse_replaces_the_pointer_and_click_restores_it(self):
+        (self.game/"play.keys").write_text(
+            "mouse_dx turn\nmouse_dy look=-1\nmouse_left strike\nw stride\n")
+        player=Player(self.game,self.out,15,mouse=True)
+        self.addCleanup(player.close)
+        self.assertEqual([t["name"] for t in player.tools],
+                         ["wait","click","tap","hold","mouse","finish"])
+        player.call("click",dict(x=90,y=90,ticks=3))
+        update=player.call("mouse",dict(keys=["w"],buttons=["left"],dx=9,dy=-3,ticks=3))
+        self.assertEqual([v["type"] for v in update],["text","image"])
+        self.assertNotIn("strike",update[0]["text"])
+        player.call("hold",dict(keys=["w"],ticks=1))
+        player.call("wait",dict(ticks=1))
+        player.call("click",dict(x=635,y=350,ticks=4))
+        player.call("finish",{})
+        self.assertEqual(b64decode(update[1]["data"]),(self.out/"tick_000006.png").read_bytes())
+        rows=(self.out/"take.log").read_text().splitlines()
+        self.assertEqual(set(next(row for row in rows if row.startswith("3 1 ")).split()[2:]),
+                         {"-pointer_inside","-pointer_x","-pointer_y","+look","+turn=3","+strike","+stride"})
+        self.assertIn("6 1 -look -strike -turn",rows)
+        self.assertIn("7 1 -stride",rows)
+        self.assertIn("8 1 +pointer_inside +pointer_x=423 +pointer_y=233",rows)
+        report=read(self.out/"report.json")
+        self.assertEqual(report["outcome"],"outcome won 12")
+        self.assertEqual(report["actions"][1]["buttons"],["left"])
+        export=import_playtest(Project(self.game),self.out,self.game.parent/"copy","swing","won")
+        self.assertTrue(export["passed"])
+        self.assertEqual(read(self.game.parent/"copy/takes/swing.views.json")["actions"][1]["action"],"mouse")
+
     def test_handoff(self):
         (self.game/"play.keys").write_text("w push\nenter lift 2\n")
         manifest = self.game/"auteur.json"

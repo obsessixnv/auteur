@@ -1,4 +1,4 @@
-//! A campaign driven by pointer and optional keyboard. Return the picture
+//! A campaign driven by pointer, keyboard or relative mouse. Return the picture
 //! and optionally the stereo mix since the previous move. Save the input and replay evidence on finish.
 use super::{Journey, Trace};
 use crate::{
@@ -25,7 +25,43 @@ enum Command {
     Click(i32, i32, u64),
     Hold(Vec<String>, u64),
     Tap(Vec<String>, u64),
+    Mouse(Stroke, Vec<String>, u64),
     Finish,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct Stroke {
+    delta: [i32; 2],
+    buttons: [bool; 3],
+}
+
+impl Stroke {
+    fn new(dx: &str, dy: &str, buttons: &str) -> Result<Self> {
+        fn count(word: &str) -> Result<i32> {
+            let raw = number(word.strip_prefix('-').unwrap_or(word))?;
+            let value = i32::try_from(raw).map_err(|_| "mouse count outside signed range")?;
+            Ok(if word.starts_with('-') { -value } else { value })
+        }
+        let mask = number(buttons)?;
+        if mask > 7 {
+            return Err("mouse buttons must be a bit mask from 0 to 7".into());
+        }
+        Ok(Self {
+            delta: [count(dx)?, count(dy)?],
+            buttons: [1, 2, 4].map(|bit| mask & bit != 0),
+        })
+    }
+
+    fn sample(self, offset: u64, ticks: u64) -> ([i32; 2], [bool; 3]) {
+        // Difference the signed cumulative counts. Every prefix is within
+        // one count of the requested motion. An early exit takes just its
+        // share. The validated duration is at most 600 ticks.
+        let step = self.delta.map(|distance| {
+            let at = |i: u64| i64::from(distance) * i as i64 / ticks as i64;
+            (at(offset + 1) - at(offset)) as i32
+        });
+        (step, self.buttons)
+    }
 }
 
 fn number(word: &str) -> Result<u64> {
@@ -35,28 +71,46 @@ fn number(word: &str) -> Result<u64> {
     Ok(word.parse()?)
 }
 
+fn keyboard_keys(held: &[&str]) -> Result<Vec<String>> {
+    if held.len() > 12
+        || held.iter().any(|key| {
+            key.len() > 24
+                || key.starts_with("pad_")
+                || *key == "escape"
+                || !key
+                    .bytes()
+                    .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'_')
+        })
+    {
+        return Err("expected at most 12 keyboard keys".into());
+    }
+    let mut keys: Vec<String> = held.iter().map(|s| s.to_string()).collect();
+    // The window supplies keys in name order, independent of press order.
+    keys.sort_unstable();
+    keys.dedup();
+    Ok(keys)
+}
+
 fn parse(line: &str, left: u64) -> Result<Command> {
     let words: Vec<_> = line.split_ascii_whitespace().collect();
     let command = match words.as_slice() {
         ["finish"] => return Ok(Command::Finish),
         ["wait", ticks] => Command::Wait(number(ticks)?),
+        ["mouse", ticks, dx, dy, mask, held @ ..] => {
+            if held.iter().any(|name| name.starts_with("mouse_")) {
+                return Err("use the mouse counts and button mask for mouse controls".into());
+            }
+            Command::Mouse(
+                Stroke::new(dx, dy, mask)?,
+                keyboard_keys(held)?,
+                number(ticks)?,
+            )
+        }
         [kind @ ("hold" | "tap"), ticks, held @ ..] => {
-            if !(1..=12).contains(&held.len())
-                || held.iter().any(|key| {
-                    key.len() > 24
-                        || key.starts_with("pad_")
-                        || *key == "escape"
-                        || !key
-                            .bytes()
-                            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'_')
-                })
-            {
+            if held.is_empty() {
                 return Err("expected 1 to 12 keyboard keys".into());
             }
-            let mut keys: Vec<String> = held.iter().map(|s| s.to_string()).collect();
-            // The window supplies keys in name order, independent of press order.
-            keys.sort_unstable();
-            keys.dedup();
+            let keys = keyboard_keys(held)?;
             let n = number(ticks)?;
             if *kind == "tap" {
                 Command::Tap(keys, n)
@@ -73,13 +127,13 @@ fn parse(line: &str, left: u64) -> Result<Command> {
         }
         _ => {
             return Err(
-                "expected wait TICKS, click X Y TICKS, hold or tap TICKS KEY... or finish".into(),
+                "expected wait TICKS, click X Y TICKS, mouse TICKS DX DY MASK [KEY...], hold or tap TICKS KEY... or finish".into(),
             );
         }
     };
     let (ticks, minimum) = match command {
         Command::Click(_, _, n) | Command::Tap(_, n) => (n, 3),
-        Command::Wait(n) | Command::Hold(_, n) => (n, 1),
+        Command::Wait(n) | Command::Hold(_, n) | Command::Mouse(_, _, n) => (n, 1),
         Command::Finish => unreachable!(),
     };
     if ticks > left || ticks > 600 || ticks < minimum {
@@ -244,6 +298,7 @@ pub(crate) fn player(args: &Args) -> Result<()> {
     for line in io::stdin().lock().lines() {
         let command = parse(&line?, limit - game.now)?;
         let tap = matches!(command, Command::Tap(..));
+        let mut mouse = None;
         let (ticks, click, held) = match command {
             Command::Finish => {
                 save(&out.join("take.log"), game.record.as_bytes())?;
@@ -253,6 +308,13 @@ pub(crate) fn player(args: &Args) -> Result<()> {
                 return Ok(());
             }
             Command::Wait(ticks) => (ticks, false, Input::default()),
+            Command::Mouse(stroke, keys, ticks) => {
+                let table = keyboard.as_ref().ok_or("mouse requires --keys")?;
+                mouse = Some((table, stroke));
+                // A captured mouse has no simultaneous absolute cursor.
+                pointer = None;
+                (ticks, false, table.input(&keys))
+            }
             Command::Hold(keys, ticks) | Command::Tap(keys, ticks) => {
                 let table = keyboard.as_ref().ok_or("hold and tap require --keys")?;
                 (ticks, false, table.input(&keys))
@@ -277,7 +339,9 @@ pub(crate) fn player(args: &Args) -> Result<()> {
             } else {
                 held.clone()
             };
-            if let Some((x, y)) = pointer {
+            if let Some((table, stroke)) = mouse {
+                table.mouse_input(&mut input, stroke.sample(offset, ticks));
+            } else if let Some((x, y)) = pointer {
                 input.hold(1, "pointer_inside", 1);
                 input.hold(1, "pointer_x", x);
                 input.hold(1, "pointer_y", y);
@@ -323,9 +387,49 @@ mod tests {
     use super::*;
 
     #[test]
+    fn relative_input_matches_total_displacement_and_every_interrupted_prefix() {
+        for duration in [1, 2, 7, 31, 60, 599, 600] {
+            for dx in [0, 1, -1, 5, 901, -815, i32::MAX, -i32::MAX] {
+                for mask in 0..=7 {
+                    let stroke =
+                        Stroke::new(&dx.to_string(), &(-dx).to_string(), &mask.to_string())
+                            .unwrap();
+                    let mut sum = [0i64; 2];
+                    for i in 0..duration {
+                        let (movement, buttons) = stroke.sample(i, duration);
+                        assert_eq!(buttons, [mask & 1 != 0, mask & 2 != 0, mask & 4 != 0]);
+                        for k in 0..2 {
+                            sum[k] += i64::from(movement[k]);
+                            assert!(
+                                (sum[k] * duration as i64
+                                    - i64::from(stroke.delta[k]) * (i + 1) as i64)
+                                    .abs()
+                                    < duration as i64
+                            );
+                        }
+                    }
+                    assert_eq!(sum, stroke.delta.map(i64::from));
+                }
+            }
+        }
+    }
+
+    #[test]
     fn validate_entire_request_before_playing_any_ticks() {
         assert_eq!(parse("finish", 0).unwrap(), Command::Finish);
         assert_eq!(parse("wait 600", 600).unwrap(), Command::Wait(600));
+        assert_eq!(
+            parse("mouse 1 -12 7 0", 1).unwrap(),
+            Command::Mouse(Stroke::new("-12", "7", "0").unwrap(), vec![], 1)
+        );
+        assert_eq!(
+            parse("mouse 44 24 -13 3 w shift_left", 45).unwrap(),
+            Command::Mouse(
+                Stroke::new("24", "-13", "3").unwrap(),
+                vec!["shift_left".into(), "w".into()],
+                44
+            )
+        );
         assert_eq!(
             parse("click 639 359 3", 3).unwrap(),
             Command::Click(639, 359, 3)
@@ -352,6 +456,18 @@ mod tests {
             "wait 601",
             "wait -3",
             "wait +1",
+            "mouse 0 0 0 0",
+            "mouse 601 0 0 0",
+            "mouse 1 -2147483648 0 0",
+            "mouse 1 2147483648 0 0",
+            "mouse 1 +7 -3 0",
+            "mouse 1 --- 0 0",
+            "mouse 1 0 1.2 0",
+            "mouse 1 0 1 8",
+            "mouse 1 0 1 -1",
+            "mouse 1 0 1",
+            "mouse 1 0 1 1 mouse_dx",
+            "mouse 1 0 1 1 pad_view_x",
             "wait 18446744073709551616",
             "click 640 0 3",
             "click 0 360 3",
