@@ -74,21 +74,81 @@ def lens(row):
     return eye, tuple(v/span for v in aim), pitch
 
 
+class Subject:
+    """Accumulate one point's evidence. The view and replay clock are shared."""
+
+    def __init__(self, lens_height, max_blur_px):
+        self.groups = {}
+        self.counts = Counter()
+        self.centres = Counter()
+        self.first = {}
+        self.sampled = self.intersections = self.blocked = self.major = self.outside = 0
+        self.optics = dict(height_px=lens_height, max_blur_px=max_blur_px, samples=0,
+                           open=0, over=0, worst=None) if lens_height else None
+
+    def observe(self, record, moment, skip):
+        stage = moment["level"]
+        require((record["state"] == "skip") == skip, f"Wrong filter at tick {moment['tick']}")
+        if self.optics:
+            check_focus(record, moment, self.optics, self.first)
+        if skip:
+            require(record["rays"] == "-", "Unexpected samples on a skipped view")
+            return
+        group = self.groups.setdefault(stage, dict(parts=int(record["parts"]),
+                                                   frames=0, blocked=0, majority=0, outside=0))
+        group["frames"] += 1
+        hits, n = rays(record)
+        if not n:
+            self.first.setdefault("outside", moment)
+            self.outside += 1
+            group["outside"] += 1
+            return
+        cloud = [p for p in hits if p]
+        self.sampled += n
+        self.intersections += len(cloud)
+        self.counts.update((stage, p[0]) for p in cloud)
+        if hit := hits[7]:
+            self.blocked += 1
+            group["blocked"] += 1
+            self.centres[stage, hit[0]] += 1
+            self.first.setdefault("blocked", dict(**moment, owner=hit[0], distance=hit[1]))
+        if len(cloud)*2 > n:
+            self.major += 1
+            group["majority"] += 1
+            self.first.setdefault("majority", dict(**moment, hits=len(cloud), rays=n))
+
+    def result(self, game, max_blocked, max_outside):
+        # Keep agent replies bounded even on hour-long routes.
+        obstacles = []
+        order = sorted(self.counts, key=lambda k: (-self.centres[k], -self.counts[k], k))
+        for key in order[:8]:
+            stage, owner = key
+            obstacles.append(dict(level=stage, owner=owner, centre=self.centres[key], rays=self.counts[key],
+                                  authored=location(game, stage, owner)))
+        coverage = any(g["parts"] for g in self.groups.values()) and self.sampled > 0
+        passed = (coverage and self.blocked <= max_blocked and self.outside <= max_outside and
+                  (self.optics is None or self.optics["over"] == 0))
+        return dict(passed=passed, coverage=coverage, rays=self.sampled, hits=self.intersections,
+                    blocked=self.blocked, majority=self.major, outside=self.outside, first=self.first,
+                    obstacles=obstacles, levels=self.groups, **({"optics": self.optics} if self.optics else {}))
+
+
 def audit(game, path, reference, *, max_blocked, max_outside, max_step_mm,
-          max_pitch_deg=None, max_turn_deg=None, lens_height=None, max_blur_px=None):
+          max_pitch_deg=None, max_turn_deg=None, lens_height=None, max_blur_px=None, also=()):
     """Match the entire reference interval, including deliberately skipped views."""
-    groups = {}
-    counts, centres = Counter(), Counter()
-    seen = blocked = major = outside = skipped = sampled = intersections = 0
-    first = {}
+    seen = skipped = steep = abrupt = 0
     previous = largest = steepest = sharpest = None
-    steep = abrupt = 0
-    optics = dict(height_px=lens_height,max_blur_px=max_blur_px,samples=0,open=0,over=0,worst=None)
+    primary = Subject(lens_height, max_blur_px)
+    first = primary.first
+    fields = HEADER[12:] + (OPTICS if lens_height else [])
+    additional = [(target, Subject(lens_height, max_blur_px), [f"{key}_{i}" for key in fields])
+                  for i, target in enumerate(also, 1)]
+    columns = HEADER[:12] + fields + [key for _, _, names in additional for key in names]
     with path.open(newline="") as stream:
         table = csv.DictReader(stream, delimiter="\t")
-        require(table.fieldnames == HEADER + (OPTICS if lens_height else []), "Unexpected framing columns")
+        require(table.fieldnames == columns, "Unexpected framing columns")
         for record, (tick, expected, level, local, skip, view) in zip(table, reference, strict=True):
-            require(None not in record and record["rays"] is not None, "Missing framing data")
+            require(None not in record and record[columns[-1]] is not None, "Missing framing data")
             stage = record["level"]
             require(stage in game.worlds and (level is None or level == stage) and
                     (local is None or int(record["local"]) == local) and
@@ -100,19 +160,16 @@ def audit(game, path, reference, *, max_blocked, max_outside, max_step_mm,
                 require(" ".join(record[k] for k in HEADER[4:12]) == view,
                         f"Framing camera diverged at tick {tick}")
             moment = dict(tick=tick, level=stage, local=int(record["local"]), hash=expected)
-            state = record["state"]
-            if lens_height:
-                check_focus(record,moment,optics,first)
-            require(skip is None or (state == "skip") == skip, f"Wrong filter at tick {tick}")
+            filtered = record["state"] == "skip"
+            require(skip is None or filtered == skip, f"Wrong filter at tick {tick}")
+            primary.observe(record, moment, filtered)
+            for _, subject, names in additional:
+                subject.observe({k: record[name] for k, name in zip(fields, names)}, moment, filtered)
             seen += 1
-            if state == "skip":
-                require(record["rays"] == "-", "Unexpected samples on a skipped view")
+            if filtered:
                 skipped += 1
                 previous = None
                 continue
-            group = groups.setdefault(stage, dict(parts=int(record["parts"]),
-                                                  frames=0, blocked=0, majority=0, outside=0))
-            group["frames"] += 1
             pos, aim, pitch = lens(record)
             if steepest is None or abs(pitch) > abs(steepest["degrees"]):
                 steepest = dict(**moment, degrees=pitch)
@@ -134,51 +191,26 @@ def audit(game, path, reference, *, max_blocked, max_outside, max_step_mm,
                     first.setdefault("turn", dict(**moment, degrees=turn))
                     abrupt += 1
             previous = (stage, record["view"], pos, aim)
-            hits, n = rays(record)
-            if not n:
-                first.setdefault("outside", moment)
-                outside += 1
-                group["outside"] += 1
-                continue
-            cloud = [p for p in hits if p]
-            sampled += n
-            intersections += len(cloud)
-            counts.update((stage, p[0]) for p in cloud)
-            if hit := hits[7]:
-                blocked += 1
-                group["blocked"] += 1
-                centres[stage, hit[0]] += 1
-                first.setdefault("blocked", dict(**moment, owner=hit[0], distance=hit[1]))
-            if len(cloud)*2 > n:
-                major += 1
-                group["majority"] += 1
-                first.setdefault("majority", dict(**moment, hits=len(cloud), rays=n))
     require(seen > skipped, "No views qualified for this check")
     require(max_step_mm is None or largest, "Need adjacent views to measure a camera step")
     require(max_turn_deg is None or sharpest, "Need adjacent views to measure a camera turn")
-    # Keep agent replies bounded even on hour-long routes.
-    obstacles = []
-    for key in sorted(counts, key=lambda k: (-centres[k], -counts[k], k))[:8]:
-        stage, owner = key
-        obstacles.append(dict(level=stage, owner=owner, centre=centres[key], rays=counts[key],
-                              authored=location(game, stage, owner)))
-    coverage = any(g["parts"] for g in groups.values()) and sampled > 0
-    passed = (coverage and blocked <= max_blocked and outside <= max_outside and not steep and not abrupt and
-              optics["over"] == 0 and
-              (max_step_mm is None or largest["millimetres"] <= max_step_mm))
-    return dict(passed=passed, coverage=coverage, matched=seen, frames=seen-skipped, skipped=skipped,
-                rays=sampled, hits=intersections, blocked=blocked, majority=major, outside=outside,
-                largest_step=largest, steepest_pitch=steepest, largest_turn=sharpest,
-                over_pitch=steep, over_turn=abrupt, first=first, obstacles=obstacles, levels=groups,
+    report = primary.result(game, max_blocked, max_outside)
+    if additional:
+        report["primary_passed"] = report["passed"]
+        report["also"] = [dict(target=name, **subject.result(game, max_blocked, max_outside))
+                          for name, subject, _ in additional]
+        report["passed"] &= all(other["passed"] for other in report["also"])
+    report["passed"] &= not steep and not abrupt and (max_step_mm is None or largest["millimetres"] <= max_step_mm)
+    return dict(**report, matched=seen, frames=seen-skipped, skipped=skipped, largest_step=largest,
+                steepest_pitch=steepest, largest_turn=sharpest, over_pitch=steep, over_turn=abrupt,
                 limits=dict(blocked=max_blocked, outside=max_outside, step_mm=max_step_mm,
-                            pitch_deg=max_pitch_deg, turn_deg=max_turn_deg),
-                **({"optics":optics} if lens_height else {}))
+                            pitch_deg=max_pitch_deg, turn_deg=max_turn_deg))
 
 
 def measure(game, controls, stage, ticks, reference, *, target="look", only=None, when_zero=None,
             reach_mm=5000, margin_mm=240, start=0, end=None, max_blocked=0, max_outside=0,
             max_step_mm=None, max_pitch_deg=None, max_turn_deg=None, lens_height=None, max_blur_px=None,
-            verify_whole=False):
+            verify_whole=False, also=None):
     end = ticks if end is None else end
     require(0 <= start <= end <= ticks, "Framing interval exceeds the recording")
     require(max_blocked >= 0 and max_outside >= 0 and (max_step_mm is None or max_step_mm >= 0),
@@ -191,6 +223,9 @@ def measure(game, controls, stage, ticks, reference, *, target="look", only=None
     require(lens_height is None or 1 <= lens_height <= 16384, "Use a lens height of 1–16384 pixels")
     require(100 <= reach_mm <= 10_000_000 and 0 <= margin_mm <= 10_000_000,
             "Use a reach of 100–10000000 mm and a margin of 0–10000000 mm")
+    require(also is None or (isinstance(also, str) and 1 <= len(also.split()) <= 5),
+            "Use one to five space-separated additional subjects")
+    extra = also.split() if also is not None else []
     with tempfile.TemporaryDirectory() as work:
         path = Path(work)/"views.tsv"
         lower, upper = (0,ticks) if verify_whole else (start,end)
@@ -202,6 +237,8 @@ def measure(game, controls, stage, ticks, reference, *, target="look", only=None
             args += ["--levels", game.local(stage+".levels")]
         if only is not None:
             args += ["--only", only]
+        if extra:
+            args += ["--also", " ".join(extra)]
         if when_zero is not None:
             args += ["--when-zero", when_zero]
         if lens_height is not None:
@@ -209,7 +246,7 @@ def measure(game, controls, stage, ticks, reference, *, target="look", only=None
         game.run("framing", args, stage, capture_output=True, text=True, timeout=300+upper/60)
         result = audit(game, path, reference, max_blocked=max_blocked, max_outside=max_outside,
                        max_step_mm=max_step_mm, max_pitch_deg=max_pitch_deg, max_turn_deg=max_turn_deg,
-                       lens_height=lens_height,max_blur_px=max_blur_px)
+                       lens_height=lens_height, max_blur_px=max_blur_px, also=extra)
     return dict(**result, start=start, end=end, target=target, only=only, when_zero=when_zero,
                 reach_mm=reach_mm, margin_mm=margin_mm)
 

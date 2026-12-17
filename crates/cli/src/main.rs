@@ -42,7 +42,7 @@ usage:
       P is camera, look, x,y,z, body:ID or body:ID@x,y,z for a local offset in metres.
   eng framing <world> --ticks N --out <new.tsv> [--target look|body:ID@x,y,z]
       [--reach M] [--margin M] [--only LOW:HIGH] [--when-zero VALUE] [--stride S]
-      [--lens-height PIXELS] [--window FIRST:LAST]
+      [--lens-height PIXELS] [--window FIRST:LAST] [--also \"TARGET ...\"]
       [--from T] [--levels <file>] [--inputs <log>] [--rules <dir>]
   eng bench <scene> --ticks N
   eng profile <scene> --ticks N [--frames N] [--inputs <log>] [--rules <dir>]

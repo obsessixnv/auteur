@@ -202,3 +202,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0196](0196-focal-plane.md) | Measure the estimated blur of an actor or a prop at delivery resolution. |
 | [0197](0197-framing-window.md) | Inspect one shot of a continuous recording while checking every state. |
 | [0198](0198-triggers.md) | Read both analogue triggers as independent recorded actions. |
+| [0199](0199-framing-group.md) | Check up to six subjects in one verified camera replay. |

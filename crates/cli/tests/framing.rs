@@ -112,6 +112,15 @@ fn rigid_mesh_follows_replay_and_refuses_a_bad_probe() {
     for (i, pair) in [
         ["--target", "body:1@1,2"],
         ["--target", "body:4"],
+        ["--also", "  "],
+        ["--also", "look"],
+        ["--also", "body:1 body:1@0,0.0,0"],
+        ["--also", "body:1 garbage"],
+        ["--also", "body:1 body:999"],
+        [
+            "--also",
+            "body:1 body:2 body:1@0,0,1 body:1@0,0,2 body:1@0,0,3 body:1@0,0,4",
+        ],
         ["--reach", "inf"],
         ["--only", "9:2"],
         ["--when-zero", "missing"],
@@ -137,6 +146,51 @@ fn rigid_mesh_follows_replay_and_refuses_a_bad_probe() {
             ],
             false,
         );
+    }
+}
+
+#[test]
+fn shared_geometry_excludes_only_the_current_subject() {
+    let f = Fixture::new("group");
+    let targets = ["body:1@0,1,0", "body:2@0,1,0", "body:1@0,8,2", "look"];
+    let sample = |out: &str, target: &str, extra: &[&str]| {
+        let mut args = vec![
+            "--ticks",
+            "3",
+            "--target",
+            target,
+            "--lens-height",
+            "1080",
+            "--window",
+            "1:2",
+            "--out",
+            out,
+        ];
+        args.extend_from_slice(extra);
+        f.execute("framing", &args, true);
+        fs::read_to_string(f.0.join(out))
+            .unwrap()
+            .lines()
+            .map(|r| r.split('\t').map(String::from).collect::<Vec<_>>())
+            .collect::<Vec<_>>()
+    };
+    let group = sample("group", targets[0], &["--also", &targets[1..].join(" ")]);
+    assert_eq!(group.len(), 5);
+    assert_eq!(&group[0][21..23], ["parts_1", "state_1"]);
+    assert_eq!(&group[2][12..14], ["1", "sample"]);
+    assert_eq!(&group[2][21..23], ["0", "sample"]);
+    assert_eq!(&group[2][30..32], ["1", "outside"]);
+    assert!(group[2][16].contains("2:"));
+    assert!(!group[2][25].contains("2:"));
+    for (i, t) in targets.iter().enumerate() {
+        let start = 12 + i * 9;
+        let solo = sample(&format!("solo{i}"), t, &[]);
+        assert_eq!(group.len(), solo.len());
+        for (row, expected) in group.iter().zip(solo.iter()).skip(1) {
+            assert_eq!(row.len(), 12 + 9 * targets.len());
+            assert_eq!(row[..12], expected[..12]);
+            assert_eq!(row[start..start + 9], expected[12..]);
+        }
     }
 }
 
@@ -178,6 +232,8 @@ fn level_exit_replaces_the_geometry_at_the_first_new_picture() {
             "2:3",
             "--target",
             "body:2@0,1,0",
+            "--also",
+            "body:2@0,1.1,0 body:1@0,1,0",
             "--out",
             "segment",
         ],
@@ -189,6 +245,12 @@ fn level_exit_replaces_the_geometry_at_the_first_new_picture() {
     for (tick, line) in segment.lines().skip(1).enumerate() {
         let row: Vec<_> = line.split('\t').collect();
         assert_eq!(row[0], tick.to_string());
+        assert_eq!(row[13], row[18]);
+        assert_eq!(row[13], row[23]);
+        if (2..=3).contains(&tick) {
+            assert!(!row[21].contains("2:"));
+            assert!(row[26].contains("2:"));
+        }
         assert_eq!(
             row[13],
             if (2..=3).contains(&tick) {

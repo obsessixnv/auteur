@@ -11,11 +11,24 @@ use std::{
 
 const LIMIT: u64 = 216_000;
 
+type Target = Option<(u64, [f32; 3])>;
+
+fn target(text: &str) -> Result<Target> {
+    if text == "look" {
+        return Ok(None);
+    }
+    let body = text
+        .strip_prefix("body:")
+        .ok_or("expected look or body:ID@x,y,z")?;
+    let (id, offset) = body.split_once('@').unwrap_or((body, "0,0,0"));
+    Ok(Some((id.parse()?, point(offset)?)))
+}
+
 struct Probe<'a> {
     first: u64,
     last: u64,
     stride: u64,
-    focus: Option<(u64, [f32; 3])>,
+    targets: Vec<Target>,
     owners: RangeInclusive<u64>,
     reach: f32,
     margin: f32,
@@ -35,6 +48,7 @@ impl<'a> Probe<'a> {
             "ticks",
             "out",
             "target",
+            "also",
             "reach",
             "margin",
             "lens-height",
@@ -51,16 +65,22 @@ impl<'a> Probe<'a> {
                 "framing requires --from plus --ticks <=216000 and --stride 1..216000".into(),
             );
         }
-        let focus = match args.opt("target").unwrap_or("look") {
-            "look" => None,
-            s => {
-                let body = s
-                    .strip_prefix("body:")
-                    .ok_or("expected look or body:ID@x,y,z")?;
-                let (id, offset) = body.split_once('@').unwrap_or((body, "0,0,0"));
-                Some((id.parse()?, point(offset)?))
+        let mut targets = vec![target(args.opt("target").unwrap_or("look"))?];
+        if let Some(extra) = args.opt("also") {
+            for name in extra.split_whitespace() {
+                if targets.len() >= 6 {
+                    return Err("framing supports up to six subjects".into());
+                }
+                let focus = target(name)?;
+                if targets.contains(&focus) {
+                    return Err(format!("duplicate framing subject {name}").into());
+                }
+                targets.push(focus);
             }
-        };
+            if targets.len() == 1 {
+                return Err("--also expects one to five additional subjects".into());
+            }
+        }
         let mut owners = 0..=u64::MAX;
         if let Some(ids) = args.opt("only") {
             let (lo, hi) = ids.split_once(':').ok_or("--only takes LOW:HIGH")?;
@@ -94,7 +114,7 @@ impl<'a> Probe<'a> {
             first,
             last,
             stride,
-            focus,
+            targets,
             owners,
             reach,
             margin,
@@ -109,9 +129,7 @@ impl<'a> Probe<'a> {
     }
 
     fn index(&self, world: &store::World) -> Framing {
-        Framing::new(world, |id| {
-            self.owners.contains(&id) && self.focus.is_none_or(|(subject, _)| subject != id)
-        })
+        Framing::new(world, |id| self.owners.contains(&id))
     }
 
     fn sample(
@@ -131,11 +149,10 @@ impl<'a> Probe<'a> {
         let [a, b, c] = view.target;
         write!(
             out,
-            "{tick}\t{hash:016x}\t{level}\t{}\t{}\t{x}\t{y}\t{z}\t{a}\t{b}\t{c}\t{}\t{}",
+            "{tick}\t{hash:016x}\t{level}\t{}\t{}\t{x}\t{y}\t{z}\t{a}\t{b}\t{c}\t{}",
             kernel.tick(),
             view.id,
             view.fov,
-            index.parts()
         )?;
         // A campaign subject may only exist in one chapter. Outside the
         // requested shot still report the hash, without resolving the
@@ -152,68 +169,72 @@ impl<'a> Probe<'a> {
         } else {
             false
         };
-        if skip {
-            writeln!(
-                out,
-                "\tskip\t-\t-\t-{}",
-                if self.lens_height.is_some() {
-                    "\t-\t-\t-\t-"
-                } else {
-                    ""
+        let poses = if skip { Vec::new() } else { kernel.bodies() };
+        for &focus in &self.targets {
+            let subject = focus.map(|p| p.0);
+            write!(out, "\t{}", index.parts_except(subject))?;
+            if skip {
+                write!(
+                    out,
+                    "\tskip\t-\t-\t-{}",
+                    if self.lens_height.is_some() {
+                        "\t-\t-\t-\t-"
+                    } else {
+                        ""
+                    }
+                )?;
+                continue;
+            }
+            let target = match focus {
+                Some((id, local)) => poses
+                    .iter()
+                    .find(|p| p.id == id)
+                    .ok_or_else(|| format!("target body {id} absent at tick {tick}"))?
+                    .world_point(local),
+                None => view.target,
+            };
+            let coverage = index.subject(
+                &view,
+                &poses,
+                &kernel.structure().values,
+                (target, subject),
+                self.reach,
+                self.margin,
+            );
+            let state = if coverage.sampled != 0 {
+                "sample"
+            } else {
+                "outside"
+            };
+            if let Some([u, v]) = coverage.screen {
+                write!(out, "\t{state}\t{u}\t{v}\t")?;
+            } else {
+                write!(out, "\t{state}\t-\t-\t")?;
+            }
+            for (i, crossing) in coverage.hits.iter().enumerate() {
+                if i > 0 {
+                    write!(out, ",")?;
                 }
-            )?;
-            return Ok(false);
-        }
-        let poses = kernel.bodies();
-        let target = match self.focus {
-            Some((id, local)) => poses
-                .iter()
-                .find(|p| p.id == id)
-                .ok_or_else(|| format!("target body {id} absent at tick {tick}"))?
-                .world_point(local),
-            None => view.target,
-        };
-        let coverage = index.sample(
-            &view,
-            &poses,
-            &kernel.structure().values,
-            target,
-            self.reach,
-            self.margin,
-        );
-        let state = if coverage.sampled != 0 {
-            "sample"
-        } else {
-            "outside"
-        };
-        if let Some([u, v]) = coverage.screen {
-            write!(out, "\t{state}\t{u}\t{v}\t")?;
-        } else {
-            write!(out, "\t{state}\t-\t-\t")?;
-        }
-        for (i, crossing) in coverage.hits.iter().enumerate() {
-            if i > 0 {
-                write!(out, ",")?;
+                if let Some(hit) = crossing {
+                    write!(out, "{}:{}", hit.id, hit.distance)?;
+                } else if coverage.sampled & (1 << i) == 0 {
+                    write!(out, "-")?;
+                } else {
+                    write!(out, ".")?;
+                }
             }
-            if let Some(hit) = crossing {
-                write!(out, "{}:{}", hit.id, hit.distance)?;
-            } else if coverage.sampled & (1 << i) == 0 {
-                write!(out, "-")?;
-            } else {
-                write!(out, ".")?;
-            }
-        }
-        if let Some(height) = self.lens_height {
-            if let Some([depth, focus, pupil, blur]) =
-                index.optics(&view, &kernel.structure().values, &coverage, height)
-            {
-                write!(out, "\t{depth}\t{focus}\t{pupil}\t{blur}")?;
-            } else {
-                write!(out, "\t-\t-\t-\t-")?;
+            if let Some(height) = self.lens_height {
+                if let Some([depth, focus, pupil, blur]) =
+                    index.optics(&view, &kernel.structure().values, &coverage, height)
+                {
+                    write!(out, "\t{depth}\t{focus}\t{pupil}\t{blur}")?;
+                } else {
+                    write!(out, "\t-\t-\t-\t-")?;
+                }
             }
         }
         writeln!(out)?;
-        Ok(true)
+        Ok(!skip)
     }
 }
 
@@ -228,7 +249,7 @@ struct Snapshot<'a> {
 pub(super) fn run(args: &Args) -> Result<()> {
     let probe = Probe::new(args)?;
     let mut out = BufWriter::new(File::create_new(args.req("out")?)?);
-    writeln!(
+    write!(
         out,
         "tick\thash\tlevel\tlocal\tview\tx\ty\tz\ttx\tty\ttz\tfov\tparts\tstate\tu\tv\trays{}",
         if probe.lens_height.is_some() {
@@ -237,6 +258,17 @@ pub(super) fn run(args: &Args) -> Result<()> {
             ""
         }
     )?;
+    for i in 1..probe.targets.len() {
+        for field in ["parts", "state", "u", "v", "rays"] {
+            write!(out, "\t{field}_{i}")?;
+        }
+        if probe.lens_height.is_some() {
+            for field in ["depth_m", "focus_m", "pupil_mm", "blur_px"] {
+                write!(out, "\t{field}_{i}")?;
+            }
+        }
+    }
+    writeln!(out)?;
     let mut seen = false;
     if args.opt("levels").is_some() {
         let (mut game, _) = Journey::open(args)?;

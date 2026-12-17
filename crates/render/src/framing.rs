@@ -114,6 +114,13 @@ impl Framing {
         self.parts.len()
     }
 
+    /// Omit just the body under test. Other subjects may occlude it.
+    pub fn parts_except(&self, subject: Option<u64>) -> usize {
+        let hidden =
+            subject.is_some_and(|id| self.parts.binary_search_by_key(&id, |p| p.id).is_ok());
+        self.parts.len() - usize::from(hidden)
+    }
+
     /// Sample a central patch of the 16:9 picture around the target. Stop
     /// short of its forward depth by `margin` and never beyond `reach`.
     /// As in a frame draw, poses must be sorted by body ID.
@@ -123,6 +130,20 @@ impl Framing {
         bodies: &[BodyState],
         values: &BTreeMap<String, f64>,
         target: [f32; 3],
+        reach: f32,
+        margin: f32,
+    ) -> Coverage {
+        self.subject(view, bodies, values, (target, None), reach, margin)
+    }
+
+    /// Trace one subject of a group at a common pose. Reuse the same
+    /// scene index while excluding the tested body's own rigid mesh.
+    pub fn subject(
+        &self,
+        view: &View,
+        bodies: &[BodyState],
+        values: &BTreeMap<String, f64>,
+        (target, subject): ([f32; 3], Option<u64>),
         reach: f32,
         margin: f32,
     ) -> Coverage {
@@ -167,6 +188,9 @@ impl Framing {
         }
         let mut nearest = [stop; 15];
         for part in &self.parts {
+            if Some(part.id) == subject {
+                continue;
+            }
             let pose = if let Some(mount) = &part.mount {
                 let Some(pose) = super::part_pose(mount, bodies, values) else {
                     continue;

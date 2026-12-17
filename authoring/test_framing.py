@@ -61,7 +61,8 @@ class Framing(unittest.TestCase):
         self.assertTrue(current["passed"])
         self.assertEqual(current["blocked"], 0)
         args = dict(case="smoke", start=1, end=4, max_blocked=4, baseline="before", when_zero="film",
-                    max_pitch_deg=0, max_turn_deg=0, max_blur_px=0, lens_height=900)
+                    max_pitch_deg=0, max_turn_deg=0, max_blur_px=0, lens_height=900,
+                    also="body:1@0,1,2.4")
         call = dict(id=1, jsonrpc="2.0", method="tools/call", params=dict(name="framing", arguments=args))
         raw = subprocess.run([ROOT/"auteur", "mcp", self.game], text=True, timeout=45,
                              input=json.dumps(call)+"\n", check=True, capture_output=True)
@@ -73,6 +74,35 @@ class Framing(unittest.TestCase):
         self.assertEqual(report["largest_turn"]["degrees"], 0)
         self.assertEqual(report["steepest_pitch"]["degrees"], 0)
         self.assertEqual((report["optics"]["samples"],report["optics"]["open"]), (4,0))
+        self.assertTrue(report["primary_passed"])
+        self.assertEqual(report["also"][0]["optics"]["samples"], 4)
+
+    def test_multiple_subjects_match_independent_replays_and_fail_separately(self):
+        opts = dict(case="smoke", start=1, end=4, max_step_mm=0, lens_height=900)
+        # The first point sits between the eye and the gable. The second
+        # is beyond it, and the third is above the field of view.
+        targets = ["body:1@-3,1,0", "body:1@0,1,0", "body:1@0,8,2"]
+        report = operate(self.game, "framing", target=targets[0], also="  ".join(targets[1:]), **opts)
+        self.assertFalse(report["passed"])
+        self.assertTrue(report["primary_passed"])
+        self.assertEqual(report["frames"], 4)
+        blocked, outside = report["also"]
+        self.assertEqual([x["target"] for x in report["also"]], targets[1:])
+        self.assertEqual((blocked["blocked"], blocked["first"]["blocked"]["owner"]), (4, 2))
+        self.assertEqual((outside["outside"], outside["optics"]["samples"]), (4, 0))
+        for item in report["also"]:
+            solo = operate(self.game, "framing", target=item["target"], **opts)
+            self.assertEqual(item, {k: solo[k] for k in item})
+        ok = operate(self.game, "framing", target=targets[0], also=targets[1], max_blocked=4, **opts)
+        self.assertTrue(ok["passed"] and ok["also"][0]["passed"])
+        # A visible target has no usable occlusion evidence when the only
+        # mesh in the world is its own. Another subject cannot lend it coverage.
+        empty = operate(self.game, "framing", target=targets[0], also="body:2@0,1,0", **opts)
+        self.assertTrue(empty["primary_passed"])
+        self.assertFalse(empty["passed"] or empty["also"][0]["coverage"])
+        for extra in ("", " ", "body:1 "*6):
+            with self.assertRaisesRegex(ValueError, "additional subjects"):
+                operate(self.game, "framing", target=targets[0], also=extra, **opts)
 
     def test_blur_even_when_the_aim_and_every_ray_are_correct(self):
         self.world.write_text("world.focus rack iris\nvalue.rack 4\nvalue.iris 48\n"+WORLD)
@@ -178,11 +208,12 @@ class Framing(unittest.TestCase):
         report = subprocess.run(cmd, check=True, capture_output=True, timeout=35)
         d = json.loads(report.stdout)
         self.assertEqual((d["matched"], d["frames"], d["skipped"], d["blocked"]), (7, 4, 3, 4))
-        window = cmd + ["--start","3","--end","5","--max-blur-px","0"]
+        window = cmd + ["--start","3","--end","5","--max-blur-px","0","--also","body:1@0,1,2.4"]
         limited = subprocess.run(window, check=True, capture_output=True, timeout=35)
         d = json.loads(limited.stdout)
         self.assertEqual((d["start"],d["end"],d["matched"],d["frames"],d["skipped"]),(3,5,7,2,5))
         self.assertEqual(d["optics"]["samples"],2)
+        self.assertEqual(d["also"][0]["optics"]["samples"], 2)
         self.assertEqual(d["first"]["blocked"]["tick"],4)
         invalid = subprocess.run(cmd+["--start","5","--end","3"], capture_output=True,timeout=35)
         self.assertNotEqual(invalid.returncode,0)
