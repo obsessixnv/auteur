@@ -1,0 +1,8415 @@
+# ticks 28459
+76 1 +enter
+77 1 -enter
+621 1 +walk=-1000
+890 1 +lock
+891 1 -lock
+926 1 -walk
+940 1 +strafe=1000 +evade
+941 1 -strafe -evade
+970 1 +walk=-1000 +strafe=-25
+971 1 +strafe=-23
+973 1 +strafe=-22
+974 1 +strafe=-18
+975 1 +strafe=-15
+976 1 +strafe=-13
+977 1 +strafe=-11
+978 1 +light -walk -strafe
+979 1 -light
+1004 1 +light
+1005 1 -light
+1034 1 +strafe=1000 +evade
+1035 1 -strafe -evade
+1064 1 +walk=-999 +strafe=-38
+1065 1 +strafe=-33
+1066 1 +walk=-1000 +strafe=-30
+1067 1 +strafe=-27
+1068 1 +strafe=-23
+1069 1 +strafe=-19
+1070 1 +strafe=-16
+1071 1 +strafe=-14
+1072 1 +strafe=-11
+1073 1 +strafe=-10
+1074 1 +strafe=-8
+1075 1 +strafe=-7
+1076 1 +strafe=-6
+1077 1 +strafe=-5
+1078 1 +strafe=-4
+1079 1 +strafe=-3
+1081 1 +light -walk -strafe
+1082 1 -light
+1094 1 +pan=21 +walk=-588 +strafe=809
+1095 1 +walk=-635 +strafe=773
+1096 1 +walk=-679 +strafe=734
+1097 1 +walk=-721 +strafe=693
+1098 1 +walk=-761 +strafe=649
+1099 1 +walk=-798 +strafe=603
+1100 1 +walk=-832 +strafe=555
+1101 1 +walk=-863 +strafe=505
+1102 1 +walk=-892 +strafe=453
+1103 1 +walk=-917 +strafe=400
+1104 1 +walk=-939 +strafe=345
+1105 1 +walk=-957 +strafe=289
+1106 1 +walk=-973 +strafe=232
+1107 1 +walk=-985 +strafe=174
+1108 1 +walk=-993 +strafe=116
+1109 1 +walk=-998 +strafe=57
+1110 1 +pan=20 +walk=-1000 +strafe
+1111 1 -pan
+1118 1 +pan +strafe=-1
+1119 1 -pan
+1121 1 +pan=-1 +strafe
+1122 1 +pan +strafe=-1
+1123 1 +pan=-1 +strafe
+1124 1 +pan +strafe=-1
+1125 1 +pan=-1 +strafe
+1126 1 +pan +strafe=-1
+1127 1 +pan=-1 +walk=-972 +strafe
+1128 1 +pan=21 +walk=-178 +strafe=984
+1129 1 +walk=-234 +strafe=972
+1130 1 +walk=-289 +strafe=957
+1131 1 +walk=-345 +strafe=939
+1132 1 +walk=-399 +strafe=917
+1133 1 +walk=-453 +strafe=892
+1134 1 +walk=-505 +strafe=863
+1135 1 +walk=-555 +strafe=832
+1136 1 +walk=-603 +strafe=798
+1137 1 +walk=-649 +strafe=761
+1138 1 +walk=-692 +strafe=721
+1139 1 +walk=-734 +strafe=679
+1140 1 +walk=-773 +strafe=635
+1141 1 +walk=-809 +strafe=588
+1142 1 +walk=-842 +strafe=540
+1143 1 +walk=-872 +strafe=489
+1144 1 +walk=-900 +strafe=437
+1145 1 +walk=-924 +strafe=383
+1146 1 +walk=-945 +strafe=328
+1147 1 +walk=-962 +strafe=271
+1148 1 +walk=-977 +strafe=214
+1149 1 +walk=-988 +strafe=156
+1150 1 +walk=-995 +strafe=98
+1151 1 +walk=-999 +strafe=39
+1152 1 +pan=14 +walk=-1000 +strafe=-1
+1153 1 -pan
+1200 1 -strafe
+1201 1 +strafe=-1
+1202 1 -strafe
+1203 1 +strafe=-1
+1204 1 -strafe
+1205 1 +strafe=-1
+1206 1 -strafe
+1207 1 +strafe=-1
+1208 1 -strafe
+1209 1 +strafe=-1
+1210 1 -strafe
+1211 1 +strafe=-1
+1212 1 -strafe
+1213 1 +strafe=-1
+1214 1 -strafe
+1215 1 +strafe=-1
+1216 1 -strafe
+1217 1 +strafe=-1
+1218 1 -strafe
+1219 1 +strafe=-1
+1220 1 -strafe
+1221 1 +strafe=-1
+1222 1 -strafe
+1223 1 +strafe=-1
+1224 1 -strafe
+1225 1 +strafe=-1
+1226 1 -strafe
+1227 1 +strafe=-1
+1228 1 -strafe
+1229 1 +strafe=-1
+1230 1 -strafe
+1231 1 +strafe=-1
+1232 1 -strafe
+1233 1 +strafe=-1
+1234 1 -strafe
+1235 1 +strafe=-1
+1236 1 -strafe
+1237 1 +strafe=-1
+1238 1 -strafe
+1239 1 +strafe=-1
+1240 1 -strafe
+1241 1 +strafe=-1
+1242 1 -strafe
+1243 1 +strafe=-1
+1244 1 -strafe
+1245 1 +strafe=-1
+1246 1 -strafe
+1247 1 +strafe=-1
+1248 1 -strafe
+1249 1 +strafe=-1
+1250 1 -strafe
+1251 1 +strafe=-1
+1252 1 -strafe
+1253 1 +strafe=-1
+1254 1 -strafe
+1255 1 +strafe=-1
+1256 1 -strafe
+1257 1 +strafe=-1
+1258 1 -strafe
+1259 1 +strafe=-1
+1260 1 -strafe
+1261 1 +strafe=-1
+1262 1 -strafe
+1263 1 +strafe=-1
+1264 1 -strafe
+1265 1 +strafe=-1
+1266 1 -strafe
+1267 1 +strafe=-1
+1268 1 -strafe
+1269 1 +strafe=-1
+1270 1 -strafe
+1271 1 +strafe=-1
+1272 1 -strafe
+1273 1 +strafe=-1
+1274 1 -strafe
+1275 1 +strafe=-1
+1276 1 -strafe
+1277 1 +strafe=-1
+1278 1 -strafe
+1279 1 +strafe=-1
+1280 1 -strafe
+1281 1 +strafe=-1
+1282 1 -strafe
+1283 1 +strafe=-1
+1284 1 -strafe
+1285 1 +strafe=-1
+1286 1 -strafe
+1287 1 +strafe=-1
+1288 1 -strafe
+1289 1 +strafe=-1
+1290 1 -strafe
+1291 1 +strafe=-1
+1292 1 -strafe
+1293 1 +strafe=-1
+1294 1 -strafe
+1295 1 +strafe=-1
+1296 1 -strafe
+1297 1 +strafe=-1
+1298 1 -strafe
+1299 1 +strafe=-1
+1300 1 -strafe
+1301 1 +strafe=-1
+1302 1 -strafe
+1303 1 +strafe=-1
+1304 1 -strafe
+1305 1 +strafe=-1
+1306 1 -strafe
+1307 1 +strafe=-1
+1308 1 -strafe
+1309 1 +strafe=-1
+1310 1 -strafe
+1311 1 +strafe=-1
+1312 1 -strafe
+1313 1 +strafe=-1
+1314 1 -strafe
+1315 1 +strafe=-1
+1316 1 -strafe
+1317 1 +strafe=-1
+1318 1 -strafe
+1319 1 +strafe=-1
+1320 1 -strafe
+1321 1 +strafe=-1
+1322 1 -strafe
+1323 1 +strafe=-1
+1324 1 -strafe
+1325 1 +strafe=-1
+1326 1 -strafe
+1327 1 +strafe=-1
+1328 1 -strafe
+1329 1 +strafe=-1
+1330 1 -strafe
+1331 1 +strafe=-1
+1332 1 -strafe
+1333 1 +strafe=-1
+1334 1 -strafe
+1335 1 +strafe=-1
+1336 1 -strafe
+1337 1 +strafe=-1
+1338 1 -strafe
+1339 1 +strafe=-1
+1340 1 -strafe
+1341 1 +strafe=-1
+1342 1 -strafe
+1343 1 +strafe=-1
+1344 1 -strafe
+1345 1 +strafe=-1
+1346 1 -strafe
+1347 1 +strafe=-1
+1348 1 -strafe
+1349 1 +strafe=-1
+1350 1 -strafe
+1351 1 +strafe=-1
+1352 1 -strafe
+1353 1 +strafe=-1
+1354 1 -strafe
+1355 1 +strafe=-1
+1356 1 -strafe
+1357 1 +strafe=-1
+1358 1 -strafe
+1359 1 +strafe=-1
+1360 1 -strafe
+1361 1 +strafe=-1
+1362 1 -strafe
+1363 1 +strafe=-1
+1364 1 -strafe
+1365 1 +strafe=-1
+1366 1 -strafe
+1367 1 +strafe=-1
+1368 1 -strafe
+1369 1 +strafe=-1
+1370 1 -strafe
+1371 1 +strafe=-1
+1372 1 -strafe
+1373 1 +strafe=-1
+1374 1 -strafe
+1375 1 +strafe=-1
+1376 1 -strafe
+1377 1 +strafe=-1
+1378 1 -strafe
+1379 1 +strafe=-1
+1380 1 -strafe
+1381 1 +strafe=-1
+1382 1 -strafe
+1383 1 +strafe=-1
+1384 1 -strafe
+1385 1 +strafe=-1
+1386 1 -strafe
+1387 1 +strafe=-1
+1388 1 -strafe
+1389 1 +strafe=13 +lock
+1390 1 +strafe=11 -lock
+1391 1 +strafe=9
+1392 1 +strafe=7
+1393 1 +strafe=6
+1394 1 +strafe=5
+1395 1 +strafe=4
+1397 1 +strafe=3
+1399 1 +strafe=2
+1402 1 +strafe
+1408 1 -strafe
+1425 1 -walk
+1439 1 +strafe=1000 +evade
+1440 1 -strafe -evade
+1469 1 +walk=-999 +strafe=-41
+1470 1 +strafe=-37
+1471 1 +strafe=-33
+1472 1 +walk=-1000 +strafe=-29
+1473 1 +strafe=-25
+1474 1 +strafe=-21
+1475 1 +strafe=-18
+1476 1 +strafe=-15
+1477 1 +strafe=-12
+1478 1 +strafe=-10
+1479 1 +strafe=-9
+1480 1 +strafe=-7
+1481 1 +strafe=-6
+1482 1 +strafe=-5
+1483 1 +strafe=-4
+1485 1 +strafe=-3
+1487 1 +strafe=-2
+1490 1 +strafe=-1
+1491 1 +heavy -walk -strafe
+1492 1 -heavy
+1550 1 +pan=21 +walk=-620 +strafe=785
+1551 1 +walk=-664 +strafe=748
+1552 1 +walk=-705 +strafe=709
+1553 1 +walk=-745 +strafe=667
+1554 1 +walk=-783 +strafe=622
+1555 1 +walk=-818 +strafe=575
+1556 1 +walk=-851 +strafe=526
+1557 1 +walk=-880 +strafe=474
+1558 1 +walk=-907 +strafe=422
+1559 1 +walk=-930 +strafe=368
+1560 1 +walk=-950 +strafe=312
+1561 1 +walk=-967 +strafe=255
+1562 1 +walk=-980 +strafe=198
+1563 1 +walk=-990 +strafe=140
+1564 1 +walk=-997 +strafe=81
+1565 1 +walk=-1000 +strafe=22
+1566 1 +pan=8 -strafe
+1567 1 -pan
+1610 1 +strafe=-1
+1611 1 -strafe
+1612 1 +strafe=-1
+1613 1 -strafe
+1614 1 +strafe=-1
+1615 1 -strafe
+1616 1 +strafe=-1
+1617 1 -strafe
+1618 1 +strafe=-1
+1619 1 -strafe
+1620 1 +strafe=-1
+1621 1 +walk=-994 -strafe
+1622 1 +pan=-21 +walk=838 +strafe=-545
+1623 1 +walk=806 +strafe=-592
+1624 1 +walk=771 +strafe=-636
+1625 1 +walk=734 +strafe=-679
+1626 1 +walk=694 +strafe=-720
+1627 1 +walk=651 +strafe=-759
+1628 1 +walk=606 +strafe=-796
+1629 1 +walk=558 +strafe=-830
+1630 1 +walk=508 +strafe=-861
+1631 1 +walk=457 +strafe=-890
+1632 1 +walk=403 +strafe=-915
+1633 1 +walk=349 +strafe=-937
+1634 1 +walk=293 +strafe=-956
+1635 1 +walk=236 +strafe=-972
+1636 1 +walk=178 +strafe=-984
+1637 1 +walk=120 +strafe=-993
+1638 1 +walk=61 +strafe=-998
+1639 1 +walk=2 +strafe=-1000
+1640 1 +walk=-57 +strafe=-998
+1641 1 +walk=-116 +strafe=-993
+1642 1 +walk=-174 +strafe=-985
+1643 1 +walk=-232 +strafe=-973
+1644 1 +walk=-289 +strafe=-957
+1645 1 +walk=-345 +strafe=-939
+1646 1 +walk=-399 +strafe=-917
+1647 1 +walk=-453 +strafe=-892
+1648 1 +walk=-505 +strafe=-863
+1649 1 +walk=-555 +strafe=-832
+1650 1 +walk=-603 +strafe=-798
+1651 1 +walk=-649 +strafe=-761
+1652 1 +walk=-692 +strafe=-721
+1653 1 +walk=-734 +strafe=-679
+1654 1 +walk=-773 +strafe=-635
+1655 1 +walk=-809 +strafe=-588
+1656 1 +walk=-842 +strafe=-539
+1657 1 +walk=-872 +strafe=-489
+1658 1 +walk=-900 +strafe=-437
+1659 1 +walk=-924 +strafe=-383
+1660 1 +walk=-945 +strafe=-328
+1661 1 +walk=-962 +strafe=-271
+1662 1 +walk=-977 +strafe=-214
+1663 1 +walk=-988 +strafe=-156
+1664 1 +walk=-995 +strafe=-98
+1665 1 +walk=-999 +strafe=-39
+1666 1 +pan=-14 +walk=-1000 +strafe
+1667 1 -pan
+1680 1 -strafe
+1681 1 +strafe
+1682 1 -strafe
+1683 1 +strafe
+1684 1 -strafe
+1685 1 +strafe
+1686 1 -strafe
+1687 1 +strafe
+1688 1 -strafe
+1689 1 +strafe
+1690 1 -strafe
+1691 1 +strafe
+1692 1 -strafe
+1693 1 +strafe
+1694 1 -strafe
+1695 1 +strafe
+1696 1 -strafe
+1697 1 +strafe
+1698 1 -strafe
+1699 1 +strafe
+1700 1 -strafe
+1701 1 +strafe
+1702 1 -strafe
+1703 1 +strafe
+1704 1 -strafe
+1705 1 +strafe
+1706 1 -strafe
+1707 1 +strafe
+1708 1 -strafe
+1709 1 +strafe
+1710 1 -strafe
+1711 1 +strafe
+1712 1 -strafe
+1713 1 +strafe
+1714 1 -strafe
+1715 1 +strafe
+1716 1 -strafe
+1717 1 +strafe
+1718 1 -strafe
+1719 1 +strafe
+1720 1 -strafe
+1721 1 +strafe
+1722 1 -strafe
+1723 1 +walk=-979
+1724 1 +use -walk
+1725 1 -use
+1772 1 +pan=-21 +walk=988 +strafe=-153
+1773 1 +walk=978 +strafe=-210
+1774 1 +walk=964 +strafe=-267
+1775 1 +walk=946 +strafe=-323
+1776 1 +walk=926 +strafe=-378
+1777 1 +walk=902 +strafe=-432
+1778 1 +walk=875 +strafe=-485
+1779 1 +walk=845 +strafe=-535
+1780 1 +walk=812 +strafe=-584
+1781 1 +walk=776 +strafe=-631
+1782 1 +walk=737 +strafe=-676
+1783 1 +walk=696 +strafe=-718
+1784 1 +walk=652 +strafe=-758
+1785 1 +walk=607 +strafe=-795
+1786 1 +pan=-32 +walk=723 +strafe=-690
+1787 1 +walk=658 +strafe=-753
+1788 1 +walk=587 +strafe=-810
+1789 1 +walk=511 +strafe=-860
+1790 1 +walk=431 +strafe=-903
+1791 1 +walk=347 +strafe=-938
+1792 1 +walk=260 +strafe=-966
+1793 1 +walk=171 +strafe=-985
+1794 1 +walk=81 +strafe=-997
+1795 1 +walk=-10 +strafe=-1000
+1796 1 +walk=-101 +strafe=-995
+1797 1 +walk=-191 +strafe=-982
+1798 1 +walk=-280 +strafe=-960
+1799 1 +walk=-366 +strafe=-931
+1800 1 +walk=-449 +strafe=-893 +lock -pan
+1801 1 +walk=-550 +strafe=-835 -lock
+1802 1 +walk=-643 +strafe=-766
+1803 1 +walk=-727 +strafe=-687
+1804 1 +walk=-802 +strafe=-598
+1805 1 +walk=-859 +strafe=-513
+1806 1 +walk=-900 +strafe=-437
+1807 1 +walk=-929 +strafe=-371
+1808 1 +walk=-950 +strafe=-314
+1809 1 +walk=-964 +strafe=-265
+1810 1 +walk=-975 +strafe=-223
+1811 1 +walk=-982 +strafe=-188
+1812 1 +walk=-987 +strafe=-158
+1813 1 +walk=-991 +strafe=-133
+1814 1 +walk=-994 +strafe=-112
+1815 1 +walk=-996 +strafe=-94
+1816 1 +walk=-997 +strafe=-79
+1817 1 +walk=-998 +strafe=-66
+1818 1 +strafe=-56
+1819 1 +walk=-999 +strafe=-47
+1820 1 +strafe=-39
+1821 1 +strafe=-33
+1822 1 +walk=-1000 +strafe=-28
+1823 1 -walk -strafe
+1837 1 +strafe=1000 +evade
+1838 1 -strafe -evade
+1867 1 +walk=-999 +strafe=-41
+1868 1 +strafe=-36
+1869 1 +strafe=-33
+1870 1 +walk=-1000 +strafe=-30
+1871 1 +strafe=-25
+1872 1 +strafe=-21
+1873 1 +strafe=-18
+1874 1 +strafe=-15
+1875 1 +strafe=-13
+1876 1 +strafe=-10
+1877 1 +strafe=-9
+1878 1 +strafe=-7
+1879 1 +strafe=-6
+1880 1 +strafe=-5
+1881 1 +strafe=-4
+1883 1 +strafe=-3
+1885 1 +strafe=-2
+1888 1 +strafe=-1
+1889 1 +heavy -walk -strafe
+1890 1 -heavy
+1948 1 +pan=21 +walk=-328 +strafe=945
+1949 1 +walk=-384 +strafe=923
+1950 1 +walk=-438 +strafe=899
+1951 1 +walk=-491 +strafe=871
+1952 1 +walk=-542 +strafe=841
+1953 1 +walk=-590 +strafe=807
+1954 1 +walk=-637 +strafe=771
+1955 1 +walk=-681 +strafe=732
+1956 1 +walk=-723 +strafe=691
+1957 1 +walk=-763 +strafe=647
+1958 1 +walk=-799 +strafe=601
+1959 1 +walk=-833 +strafe=553
+1960 1 +walk=-865 +strafe=502
+1961 1 +walk=-893 +strafe=451
+1962 1 +walk=-918 +strafe=397
+1963 1 +walk=-940 +strafe=342
+1964 1 +walk=-958 +strafe=286
+1965 1 +walk=-973 +strafe=229
+1966 1 +walk=-985 +strafe=172
+1967 1 +walk=-994 +strafe=113
+1968 1 +walk=-999 +strafe=54
+1969 1 +pan=19 +walk=-1000 +strafe
+1970 1 -pan
+2092 1 -strafe
+2093 1 +strafe
+2094 1 -strafe
+2095 1 +strafe
+2096 1 -strafe
+2097 1 +walk=-958
+2098 1 +pan=-19 -walk
+2101 1 +chain -pan
+2102 1 -chain
+2161 1 +walk=-961 +strafe=275 +lock
+2162 1 +walk=-973 +strafe=232 -lock
+2163 1 +walk=-981 +strafe=195
+2164 1 +walk=-986 +strafe=164
+2165 1 +walk=-990 +strafe=138
+2166 1 +walk=-993 +strafe=116
+2167 1 +walk=-995 +strafe=98
+2168 1 +walk=-997 +strafe=82
+2169 1 +walk=-998 +strafe=69
+2170 1 +strafe=58
+2171 1 +walk=-999 +strafe=49
+2172 1 +strafe=41
+2173 1 +strafe=34
+2174 1 +walk=-1000 +strafe=29
+2175 1 +strafe=24
+2176 1 +strafe=20
+2177 1 +strafe=17
+2178 1 +strafe=14
+2179 1 +strafe=12
+2180 1 +strafe=10
+2181 1 +strafe=9
+2182 1 +strafe=7
+2183 1 +strafe=6
+2184 1 +strafe=5
+2185 1 +strafe=4
+2187 1 +strafe=3
+2189 1 +strafe=2
+2191 1 +strafe
+2194 1 -walk -strafe
+2207 1 +strafe=1000 +evade
+2208 1 -strafe -evade
+2237 1 +walk=-999 +strafe=-41
+2238 1 +strafe=-35
+2239 1 +walk=-1000 +strafe=-30
+2240 1 +strafe=-27
+2241 1 +strafe=-23
+2242 1 +strafe=-19
+2243 1 +strafe=-16
+2244 1 +strafe=-13
+2245 1 +strafe=-11
+2246 1 +strafe=-9
+2247 1 +strafe=-8
+2248 1 +strafe=-7
+2249 1 +strafe=-6
+2250 1 +strafe=-5
+2251 1 +strafe=-4
+2252 1 +strafe=-3
+2254 1 +strafe=-2
+2257 1 +strafe=-1
+2258 1 +heavy -walk -strafe
+2259 1 -heavy
+2317 1 +pan=21 +walk=-989 +strafe=147
+2318 1 +walk=-996 +strafe=89
+2319 1 +walk=-1000 +strafe=31
+2320 1 +pan=12 +strafe=-1
+2321 1 -pan
+2354 1 +pan=-1 +strafe
+2355 1 +pan +strafe=-1
+2356 1 +pan=-1 +strafe
+2357 1 +pan +walk=-979 +strafe=-1
+2358 1 +pan=21 +walk=-819 +strafe=573
+2359 1 +walk=-851 +strafe=525
+2360 1 +walk=-880 +strafe=475
+2361 1 +walk=-907 +strafe=422
+2362 1 +walk=-930 +strafe=368
+2363 1 +walk=-950 +strafe=312
+2364 1 +walk=-967 +strafe=256
+2365 1 +walk=-980 +strafe=198
+2366 1 +walk=-990 +strafe=140
+2367 1 +walk=-997 +strafe=81
+2368 1 +walk=-1000 +strafe=22
+2369 1 +pan=8 -strafe
+2370 1 -pan
+2589 1 +strafe=5 +lock
+2590 1 +chain -walk -strafe -lock
+2591 1 -chain
+2634 1 +walk=-1000
+2658 1 +heavy -walk
+2659 1 -heavy
+2717 1 +heavy
+2718 1 -heavy
+2776 1 +pan=-5 +walk=-1000 +strafe=-1
+2777 1 -pan
+2778 1 -strafe
+2795 1 +strafe
+2796 1 -strafe
+2797 1 +pan=8
+2798 1 -pan
+2907 1 +walk=-804 +strafe=595 +lock
+2908 1 +walk=-859 +strafe=513 -lock
+2909 1 +walk=-899 +strafe=438
+2910 1 +walk=-928 +strafe=372
+2911 1 +walk=-949 +strafe=314
+2912 1 +walk=-964 +strafe=266
+2913 1 +walk=-975 +strafe=224
+2914 1 +walk=-982 +strafe=188
+2915 1 +walk=-988 +strafe=154
+2916 1 +walk=-992 +strafe=130
+2917 1 +walk=-994 +strafe=109
+2918 1 +walk=-996 +strafe=92
+2919 1 +walk=-997 +strafe=77
+2920 1 +walk=-998 +strafe=65
+2921 1 +walk=-999 +strafe=54
+2922 1 +strafe=46
+2923 1 +strafe=38
+2924 1 +strafe=32
+2925 1 +walk=-1000 +strafe=27
+2926 1 +strafe=23
+2927 1 +strafe=19
+2928 1 +strafe=16
+2929 1 +strafe=13
+2930 1 +strafe=11
+2931 1 +strafe=10
+2932 1 +strafe=8
+2933 1 +strafe=7
+2934 1 +strafe=6
+2935 1 +strafe=5
+2936 1 +strafe=4
+2937 1 +strafe=3
+2939 1 +strafe=2
+2942 1 +strafe
+2943 1 +light -walk -strafe
+2944 1 -light
+2991 1 +light
+2992 1 -light
+3017 1 +light
+3018 1 -light
+3031 1 +pan=-21 +walk=-285 +strafe=-959
+3032 1 +walk=-341 +strafe=-940
+3033 1 +walk=-395 +strafe=-918
+3034 1 +walk=-449 +strafe=-894
+3035 1 +walk=-501 +strafe=-866
+3036 1 +walk=-551 +strafe=-834
+3037 1 +walk=-599 +strafe=-801
+3038 1 +walk=-645 +strafe=-764
+3039 1 +walk=-689 +strafe=-724
+3040 1 +walk=-731 +strafe=-682
+3041 1 +walk=-770 +strafe=-638
+3042 1 +walk=-806 +strafe=-592
+3043 1 +walk=-840 +strafe=-543
+3044 1 +walk=-870 +strafe=-493
+3045 1 +walk=-898 +strafe=-440
+3046 1 +walk=-922 +strafe=-387
+3047 1 +walk=-943 +strafe=-332
+3048 1 +walk=-961 +strafe=-275
+3049 1 +walk=-976 +strafe=-218
+3050 1 +walk=-987 +strafe=-160
+3051 1 +walk=-995 +strafe=-102
+3052 1 +walk=-999 +strafe=-42
+3053 1 +pan=-15 +walk=-1000 +strafe
+3054 1 +pan +strafe=-1
+3055 1 -pan
+3060 1 -strafe
+3061 1 +strafe=-1
+3062 1 -strafe
+3063 1 +strafe=-1
+3064 1 -strafe
+3065 1 +strafe=-1
+3066 1 -strafe
+3067 1 +strafe=-1
+3068 1 -strafe
+3069 1 +strafe=-1
+3070 1 -strafe
+3071 1 +strafe=-1
+3072 1 -strafe
+3073 1 +strafe=-1
+3074 1 -strafe
+3075 1 +strafe=-1
+3076 1 -strafe
+3077 1 +strafe=-1
+3078 1 -strafe
+3079 1 +strafe=-1
+3080 1 -strafe
+3081 1 +strafe=-1
+3082 1 -strafe
+3083 1 +strafe=-1
+3084 1 -strafe
+3085 1 +strafe=-1
+3086 1 -strafe
+3087 1 +strafe=-1
+3088 1 -strafe
+3089 1 +walk=-997 +strafe=-1
+3090 1 +pan=21 +walk=-3 +strafe=1000
+3091 1 +walk=-53 +strafe=999
+3092 1 +walk=-104 +strafe=995
+3093 1 +walk=-157 +strafe=988
+3094 1 +walk=-210 +strafe=978
+3095 1 +walk=-265 +strafe=964
+3096 1 +walk=-321 +strafe=947
+3097 1 +walk=-376 +strafe=927
+3098 1 +walk=-430 +strafe=903
+3099 1 +walk=-482 +strafe=876
+3100 1 +walk=-533 +strafe=846
+3101 1 +walk=-582 +strafe=813
+3102 1 +walk=-629 +strafe=777
+3103 1 +walk=-674 +strafe=739
+3104 1 +walk=-716 +strafe=698
+3105 1 +walk=-756 +strafe=654
+3106 1 +walk=-793 +strafe=609
+3107 1 +walk=-828 +strafe=561
+3108 1 +walk=-860 +strafe=511
+3109 1 +walk=-888 +strafe=459
+3110 1 +walk=-914 +strafe=406
+3111 1 +walk=-936 +strafe=352
+3112 1 +walk=-955 +strafe=296
+3113 1 +walk=-971 +strafe=239
+3114 1 +walk=-983 +strafe=181
+3115 1 +walk=-992 +strafe=123
+3116 1 +walk=-998 +strafe=64
+3117 1 +walk=-1000 +strafe=5
+3118 1 +pan=2 -strafe
+3119 1 -pan
+3138 1 +strafe=-1
+3139 1 -strafe
+3140 1 +strafe=-1
+3141 1 -strafe
+3142 1 +strafe=-1
+3143 1 -strafe
+3144 1 +strafe=-1
+3145 1 -strafe
+3146 1 +strafe=-1
+3147 1 -strafe
+3148 1 +strafe=-1
+3149 1 -strafe
+3150 1 +strafe=-1
+3151 1 -strafe
+3152 1 +strafe=-1
+3153 1 -strafe
+3154 1 +strafe=-1
+3155 1 -strafe
+3156 1 +strafe=-1
+3157 1 -strafe
+3158 1 +strafe=-1
+3159 1 -strafe
+3160 1 +strafe=-1
+3161 1 -strafe
+3162 1 +strafe=-1
+3163 1 +walk=-965 -strafe
+3164 1 +pan=-21 +walk=-821 +strafe=-571
+3165 1 +walk=-852 +strafe=-524
+3166 1 +walk=-881 +strafe=-474
+3167 1 +walk=-907 +strafe=-421
+3168 1 +walk=-930 +strafe=-367
+3169 1 +walk=-950 +strafe=-311
+3170 1 +walk=-967 +strafe=-255
+3171 1 +walk=-980 +strafe=-197
+3172 1 +walk=-990 +strafe=-139
+3173 1 +walk=-997 +strafe=-80
+3174 1 +walk=-1000 +strafe=-21
+3175 1 +pan=-8 +strafe
+3176 1 -pan
+3239 1 +pan +strafe=-1
+3240 1 +pan=-1 +strafe
+3241 1 +pan +strafe=-1
+3242 1 +pan=-1 +strafe
+3243 1 +pan +strafe=-1
+3244 1 +pan=-1 +strafe
+3245 1 +pan +strafe=-1
+3246 1 +pan=-1 +strafe
+3247 1 +pan +strafe=-1
+3248 1 +pan=-1 +strafe
+3249 1 +pan +strafe=-1
+3250 1 +pan=-1 +strafe
+3251 1 +pan +strafe=-1
+3252 1 +pan=-1 +strafe
+3253 1 +walk=-993 +strafe=120 +lock -pan
+3254 1 +chain -walk -strafe -lock
+3255 1 -chain
+3298 1 +walk=-1000
+3299 1 +strafe=-1
+3300 1 +strafe=-3
+3303 1 +strafe=-2
+3306 1 +strafe=-1
+3312 1 -strafe
+3358 1 +light -walk
+3359 1 -light
+3392 1 +strafe=1000 +evade
+3393 1 -strafe -evade
+3422 1 +chain
+3423 1 -chain
+3464 1 +walk=-1000
+3466 1 +strafe
+3467 1 +strafe=2
+3468 1 +strafe
+3474 1 -strafe
+3487 1 +light -walk
+3488 1 -light
+3513 1 +light
+3514 1 -light
+3527 1 +pan=-21 +walk=78 +strafe=-997
+3528 1 +walk=19 +strafe=-1000
+3529 1 +walk=-40 +strafe=-999
+3530 1 +walk=-99 +strafe=-995
+3531 1 +walk=-157 +strafe=-988
+3532 1 +walk=-215 +strafe=-977
+3533 1 +walk=-272 +strafe=-962
+3534 1 +walk=-328 +strafe=-945
+3535 1 +walk=-384 +strafe=-923
+3536 1 +walk=-437 +strafe=-899
+3537 1 +walk=-490 +strafe=-872
+3538 1 +walk=-540 +strafe=-842
+3539 1 +walk=-589 +strafe=-808
+3540 1 +walk=-636 +strafe=-772
+3541 1 +walk=-680 +strafe=-733
+3542 1 +walk=-722 +strafe=-692
+3543 1 +walk=-762 +strafe=-648
+3544 1 +walk=-799 +strafe=-602
+3545 1 +walk=-833 +strafe=-554
+3546 1 +walk=-864 +strafe=-504
+3547 1 +walk=-892 +strafe=-452
+3548 1 +walk=-917 +strafe=-399
+3549 1 +walk=-939 +strafe=-345
+3550 1 +walk=-957 +strafe=-290
+3551 1 +walk=-972 +strafe=-233
+3552 1 +walk=-984 +strafe=-175
+3553 1 +walk=-993 +strafe=-117
+3554 1 +walk=-998 +strafe=-58
+3555 1 +walk=-1000 +strafe
+3556 1 -pan
+3569 1 -strafe
+3570 1 +strafe
+3571 1 -strafe
+3572 1 +strafe
+3573 1 -strafe
+3574 1 +strafe
+3575 1 -strafe
+3576 1 +strafe
+3577 1 -strafe
+3578 1 +strafe
+3579 1 -strafe
+3580 1 +strafe
+3581 1 -strafe
+3582 1 +strafe
+3583 1 -strafe
+3584 1 +strafe
+3585 1 -strafe
+3586 1 +strafe
+3587 1 -strafe
+3588 1 +strafe
+3589 1 -strafe
+3590 1 +strafe
+3591 1 -strafe
+3592 1 +strafe
+3593 1 -strafe
+3594 1 +strafe
+3595 1 -strafe
+3596 1 +walk=-999 +strafe
+3597 1 +pan=-21 +walk=551 +strafe=-834
+3598 1 +walk=506 +strafe=-863
+3599 1 +walk=457 +strafe=-890
+3600 1 +walk=404 +strafe=-915
+3601 1 +walk=350 +strafe=-937
+3602 1 +walk=294 +strafe=-956
+3603 1 +walk=238 +strafe=-971
+3604 1 +walk=180 +strafe=-984
+3605 1 +walk=122 +strafe=-993
+3606 1 +walk=63 +strafe=-998
+3607 1 +walk=4 +strafe=-1000
+3608 1 +walk=-55 +strafe=-998
+3609 1 +walk=-114 +strafe=-994
+3610 1 +walk=-172 +strafe=-985
+3611 1 +walk=-230 +strafe=-973
+3612 1 +walk=-287 +strafe=-958
+3613 1 +walk=-343 +strafe=-939
+3614 1 +walk=-398 +strafe=-918
+3615 1 +walk=-451 +strafe=-892
+3616 1 +walk=-503 +strafe=-864
+3617 1 +walk=-553 +strafe=-833
+3618 1 +walk=-601 +strafe=-799
+3619 1 +walk=-647 +strafe=-762
+3620 1 +walk=-691 +strafe=-723
+3621 1 +walk=-733 +strafe=-681
+3622 1 +walk=-771 +strafe=-636
+3623 1 +walk=-808 +strafe=-590
+3624 1 +walk=-841 +strafe=-541
+3625 1 +walk=-871 +strafe=-491
+3626 1 +walk=-899 +strafe=-438
+3627 1 +walk=-923 +strafe=-385
+3628 1 +walk=-944 +strafe=-329
+3629 1 +walk=-962 +strafe=-273
+3630 1 +walk=-976 +strafe=-216
+3631 1 +walk=-987 +strafe=-158
+3632 1 +walk=-995 +strafe=-99
+3633 1 +walk=-999 +strafe=-41
+3634 1 +pan=-14 +walk=-1000 +strafe=-1
+3635 1 -pan
+3654 1 +pan=-1 +strafe
+3655 1 +pan +strafe=-1
+3656 1 +pan=-1 +strafe
+3657 1 +pan +strafe=-1
+3658 1 +pan=-1 +strafe
+3659 1 +pan +strafe=-1
+3660 1 +pan=-1 +strafe
+3661 1 +pan +strafe=-1
+3662 1 +pan=-1 +strafe
+3663 1 +pan +strafe=-1
+3664 1 +pan=-1 +strafe
+3665 1 +pan +strafe=-1
+3666 1 +pan=-1 +strafe
+3667 1 +pan +strafe=-1
+3668 1 +pan=-1 +strafe
+3669 1 +pan +strafe=-1
+3670 1 +pan=-1 +strafe
+3671 1 +pan +strafe=-1
+3672 1 +pan=-1 +strafe
+3673 1 +pan +strafe=-1
+3674 1 +pan=-1 +strafe
+3675 1 +pan +strafe=-1
+3676 1 +pan=-1 +strafe
+3677 1 +pan +strafe=-1
+3678 1 +pan=-1 +strafe
+3679 1 +pan +strafe=-1
+3680 1 +pan=-1 +strafe
+3681 1 +pan +strafe=-1
+3682 1 +pan=-1 +strafe
+3683 1 +pan +strafe=-1
+3684 1 +pan=-1 +strafe
+3685 1 +pan +strafe=-1
+3686 1 +pan=-1 +strafe
+3687 1 +pan +strafe=-1
+3688 1 +pan=-1 +strafe
+3689 1 +pan +strafe=-1
+3690 1 +pan=-1 +strafe
+3691 1 +pan +strafe=-1
+3692 1 +pan=-1 +strafe
+3693 1 +pan +strafe=-1
+3694 1 +pan=-1 +strafe
+3695 1 +pan +strafe=-1
+3696 1 +pan=-1 +strafe
+3697 1 +pan +walk=-996 +strafe=-1
+3698 1 +pan=-18 +walk=-1000 -strafe
+3699 1 -pan
+3822 1 +walk=-993 +strafe=-122 +lock
+3823 1 +chain -walk -strafe -lock
+3824 1 -chain
+3867 1 +walk=-1000
+3868 1 +strafe
+3869 1 +strafe=2
+3874 1 +strafe
+3880 1 -strafe
+3892 1 +heavy -walk
+3893 1 -heavy
+3951 1 +heavy
+3952 1 -heavy
+4010 1 +pan=21 +walk=-986 +strafe=169
+4011 1 +walk=-994 +strafe=109
+4012 1 +walk=-999 +strafe=49
+4013 1 +pan=17 +walk=-1000 -strafe
+4014 1 -pan
+4057 1 +walk=-985
+4058 1 +pan=21 +walk=-991 +strafe=135
+4059 1 +walk=-997 +strafe=76
+4060 1 +walk=-1000 +strafe=18
+4061 1 +pan=6 +strafe
+4062 1 -pan
+4095 1 -strafe
+4096 1 +strafe
+4097 1 -strafe
+4098 1 +strafe
+4099 1 -strafe
+4100 1 +strafe
+4101 1 -strafe
+4102 1 +strafe
+4103 1 -strafe
+4104 1 +strafe
+4105 1 -strafe
+4106 1 +strafe
+4107 1 -strafe
+4108 1 +strafe
+4109 1 -strafe
+4110 1 +strafe
+4111 1 -strafe
+4112 1 +strafe
+4113 1 -strafe
+4114 1 +strafe
+4115 1 -strafe
+4116 1 +strafe
+4117 1 -strafe
+4118 1 +strafe
+4119 1 -strafe
+4120 1 +strafe
+4121 1 -strafe
+4122 1 +strafe
+4123 1 -strafe
+4124 1 +strafe
+4125 1 -strafe
+4126 1 +strafe
+4127 1 -strafe
+4128 1 +strafe
+4129 1 -strafe
+4130 1 +strafe
+4131 1 -strafe
+4132 1 +strafe
+4133 1 -strafe
+4134 1 +strafe
+4135 1 -strafe
+4136 1 +strafe
+4137 1 -strafe
+4138 1 +strafe
+4139 1 -strafe
+4140 1 +strafe
+4141 1 -strafe
+4142 1 +strafe
+4143 1 -strafe
+4144 1 +use -walk
+4145 1 -use
+4192 1 +pan=21 +walk=984 +strafe=179
+4193 1 +walk=971 +strafe=239
+4194 1 +walk=955 +strafe=297
+4195 1 +walk=935 +strafe=354
+4196 1 +walk=913 +strafe=409
+4197 1 +walk=887 +strafe=462
+4198 1 +walk=858 +strafe=513
+4199 1 +walk=826 +strafe=563
+4200 1 +walk=792 +strafe=611
+4201 1 +walk=754 +strafe=656
+4202 1 +walk=714 +strafe=700
+4203 1 +walk=672 +strafe=741
+4204 1 +walk=627 +strafe=779
+4205 1 +walk=580 +strafe=815
+4206 1 +walk=531 +strafe=847
+4207 1 +walk=480 +strafe=877
+4208 1 +walk=428 +strafe=904
+4209 1 +walk=373 +strafe=928
+4210 1 +walk=318 +strafe=948
+4211 1 +walk=262 +strafe=965
+4212 1 +walk=204 +strafe=979
+4213 1 +walk=146 +strafe=989
+4214 1 +walk=88 +strafe=996
+4215 1 +walk=29 +strafe=1000
+4216 1 +walk=-30
+4217 1 +walk=-89 +strafe=996
+4218 1 +walk=-148 +strafe=989
+4219 1 +walk=-206 +strafe=979
+4220 1 +walk=-263 +strafe=965
+4221 1 +walk=-320 +strafe=948
+4222 1 +walk=-375 +strafe=927
+4223 1 +walk=-429 +strafe=903
+4224 1 +walk=-482 +strafe=876
+4225 1 +walk=-532 +strafe=847
+4226 1 +walk=-581 +strafe=814
+4227 1 +walk=-628 +strafe=778
+4228 1 +walk=-673 +strafe=740
+4229 1 +walk=-716 +strafe=699
+4230 1 +walk=-756 +strafe=655
+4231 1 +walk=-793 +strafe=609
+4232 1 +walk=-827 +strafe=562
+4233 1 +walk=-859 +strafe=512
+4234 1 +walk=-888 +strafe=460
+4235 1 +walk=-913 +strafe=407
+4236 1 +walk=-936 +strafe=353
+4237 1 +walk=-955 +strafe=297
+4238 1 +walk=-971 +strafe=240
+4239 1 +walk=-983 +strafe=182
+4240 1 +walk=-992 +strafe=124
+4241 1 +walk=-998 +strafe=65
+4242 1 +walk=-1000 +strafe=6
+4243 1 +pan=2 +strafe
+4244 1 -pan -strafe
+4245 1 +strafe
+4246 1 -strafe
+4247 1 +pan=-21 +walk=-994 +strafe=-111
+4248 1 +walk=-999 +strafe=-52
+4249 1 +pan=-19 +walk=-1000 +strafe
+4250 1 -pan
+4323 1 +pan +strafe=-1
+4324 1 +pan=-1 +strafe
+4325 1 +pan +strafe=-1
+4326 1 +pan=-1 +strafe
+4327 1 +pan +strafe=-1
+4328 1 +pan=-1 +strafe
+4329 1 +pan +strafe=-1
+4330 1 +pan=-1 +strafe
+4331 1 +pan +strafe=-1
+4332 1 +pan=-1 +strafe
+4333 1 +pan +strafe=-1
+4334 1 +pan=-1 +strafe
+4335 1 +pan +strafe=-1
+4336 1 +pan=-1 +strafe
+4337 1 +pan +strafe=-1
+4338 1 +pan=-1 +strafe
+4339 1 +pan +strafe=-1
+4340 1 +pan=-1 +strafe
+4341 1 +pan +strafe=-1
+4342 1 +pan=-1 +strafe
+4343 1 +pan +strafe=-1
+4344 1 +pan=-1 +strafe
+4345 1 +pan +strafe=-1
+4346 1 +pan=-1 +strafe
+4347 1 +pan +strafe=-1
+4348 1 +pan=-1 +strafe
+4349 1 +pan +strafe=-1
+4350 1 +pan=-1 +strafe
+4351 1 +pan +strafe=-1
+4352 1 +pan=-1 +strafe
+4353 1 +pan +strafe=-1
+4354 1 +pan=-1 +strafe
+4355 1 +pan +strafe=-1
+4356 1 +pan=-1 +strafe
+4357 1 +pan +strafe=-1
+4358 1 +pan=-1 +strafe
+4359 1 +pan +strafe=-1
+4360 1 +pan=-1 +strafe
+4361 1 +pan +strafe=-1
+4362 1 +pan=-1 +strafe
+4363 1 +pan +strafe=-1
+4364 1 +pan=-1 +strafe
+4365 1 +pan +strafe=-1
+4366 1 +pan=-1 +strafe
+4367 1 +pan +strafe=-1
+4368 1 +pan=-1 +strafe
+4369 1 +pan +strafe=-1
+4370 1 +pan=-1 +strafe
+4371 1 +pan +strafe=-1
+4372 1 +pan=-1 +strafe
+4373 1 +pan +strafe=-1
+4374 1 +pan=-1 +strafe
+4375 1 +pan +strafe=-1
+4376 1 +pan=-1 +strafe
+4377 1 +pan +strafe=-1
+4378 1 +pan=-1 +strafe
+4379 1 +pan +strafe=-1
+4380 1 +pan=-1 +strafe
+4381 1 +pan +strafe=-1
+4382 1 +pan=-1 +strafe
+4383 1 +pan +strafe=-1
+4384 1 +pan=-1 +strafe
+4385 1 +pan +strafe=-1
+4386 1 +pan=-1 +strafe
+4387 1 +pan +strafe=-1
+4388 1 +pan=-1 +strafe
+4389 1 +pan +strafe=-1
+4390 1 +pan=-1 +strafe
+4391 1 +pan +strafe=-1
+4392 1 +pan=-1 +strafe
+4393 1 +pan +strafe=-1
+4394 1 +pan=-1 +strafe
+4395 1 +pan +strafe=-1
+4396 1 +pan=-1 +strafe
+4397 1 +pan +strafe=-1
+4398 1 +pan=-1 +strafe
+4399 1 +pan +strafe=-1
+4400 1 +pan=-1 +strafe
+4401 1 +pan +strafe=-1
+4402 1 +pan=-1 +strafe
+4403 1 +pan +strafe=-1
+4404 1 +pan=-1 +strafe
+4405 1 +pan +strafe=-1
+4406 1 +pan=-1 +strafe
+4407 1 +pan +strafe=-1
+4408 1 +pan=-1 +strafe
+4409 1 +pan +strafe=-1
+4410 1 +pan=-1 +strafe
+4411 1 +pan +strafe=-1
+4412 1 +pan=-1 +strafe
+4413 1 +pan +strafe=-1
+4414 1 +pan=-1 +strafe
+4415 1 +pan +strafe=-1
+4416 1 +pan=-1 +strafe
+4417 1 +pan +strafe=-1
+4418 1 +pan=-1 +strafe
+4419 1 +pan +strafe=-1
+4420 1 +pan=-1 +strafe
+4421 1 +pan +strafe=-1
+4422 1 +pan=-1 +strafe
+4423 1 +pan +strafe=-1
+4424 1 +pan=-1 +strafe
+4425 1 +pan +strafe=-1
+4426 1 +pan=-1 +strafe
+4427 1 +pan +strafe=-1
+4428 1 +pan=-1 +strafe
+4429 1 +pan +strafe=-1
+4430 1 +pan=-1 +strafe
+4431 1 +pan +strafe=-1
+4432 1 +pan=-1 +strafe
+4433 1 +pan +strafe=-1
+4434 1 +pan=-1 +strafe
+4435 1 +pan +strafe=-1
+4436 1 +pan=-1 +strafe
+4437 1 +pan +strafe=-1
+4438 1 +pan=-1 +strafe
+4439 1 +pan +strafe=-1
+4440 1 +pan=-1 +strafe
+4441 1 +pan +strafe=-1
+4442 1 +pan=-1 +strafe
+4443 1 +pan +strafe=-1
+4444 1 +pan=-1 +strafe
+4445 1 +pan +strafe=-1
+4446 1 +pan=-1 +strafe
+4447 1 +pan +strafe=-1
+4448 1 +pan=-1 +strafe
+4449 1 +pan +strafe=-1
+4450 1 +pan=-1 +strafe
+4451 1 +pan +strafe=-1
+4452 1 +pan=-1 +strafe
+4453 1 +pan +strafe=-1
+4454 1 +pan=-1 +strafe
+4455 1 +pan +strafe=-1
+4456 1 +pan=-1 +strafe
+4457 1 +pan +strafe=-1
+4458 1 +pan=-1 +strafe
+4459 1 +pan +strafe=-1
+4460 1 +pan=-1 +strafe
+4461 1 +pan +strafe=-1
+4462 1 +pan=-1 +strafe
+4463 1 +pan +strafe=-1
+4464 1 +pan=-1 +strafe
+4465 1 +pan +strafe=-1
+4466 1 +pan=-1 +strafe
+4467 1 +pan +strafe=-1
+4468 1 +pan=-1 +strafe
+4469 1 +pan +strafe=-1
+4470 1 +pan=-1 +strafe
+4471 1 +pan +strafe=-1
+4472 1 +pan=-1 +strafe
+4473 1 +pan +strafe=-1
+4474 1 +pan=-1 +strafe
+4475 1 +pan +strafe=-1
+4476 1 +pan=-1 +strafe
+4477 1 +pan +strafe=-1
+4478 1 +pan=-1 +strafe
+4479 1 +pan +strafe=-1
+4480 1 +pan=-1 +strafe
+4481 1 +pan +strafe=-1
+4482 1 +pan=-1 +strafe
+4483 1 +pan +strafe=-1
+4484 1 +pan=-1 +strafe
+4485 1 +pan +strafe=-1
+4486 1 +pan=-1 +strafe
+4487 1 +pan +strafe=-1
+4488 1 +pan=-1 +strafe
+4489 1 +pan +strafe=-1
+4490 1 +pan=-1 +strafe
+4491 1 +pan +strafe=-1
+4492 1 +pan=-1 +strafe
+4493 1 +pan=-2
+4494 1 -pan
+4589 1 +pan +strafe=-1
+4590 1 +pan=-1 +strafe
+4591 1 +pan +strafe=-1
+4592 1 +pan=-1 +strafe
+4593 1 +pan +strafe=-1
+4594 1 +pan=-1 +strafe
+4595 1 +pan +strafe=-1
+4596 1 +pan=-1 +strafe
+4597 1 +pan +strafe=-1
+4598 1 +pan=-1 +strafe
+4599 1 +pan +strafe=-1
+4600 1 +pan=-1 +strafe
+4601 1 +pan +strafe=-1
+4602 1 +pan=-1 +strafe
+4603 1 +pan +strafe=-1
+4604 1 +pan=-1 +strafe
+4605 1 +pan +strafe=-1
+4606 1 +pan=-1 +strafe
+4607 1 +pan +strafe=-1
+4608 1 +pan=-1 +strafe
+4609 1 +pan +strafe=-1
+4610 1 +pan=-1 +strafe
+4611 1 +pan +strafe=-1
+4612 1 +pan=-1 +strafe
+4613 1 +pan +strafe=-1
+4614 1 +pan=-1 +strafe
+4615 1 +pan +strafe=-1
+4616 1 +pan=-1 +strafe
+4617 1 +pan +strafe=-1
+4618 1 +pan=-1 +strafe
+4619 1 +pan +strafe=-1
+4620 1 +pan=-1 +strafe
+4621 1 +pan +strafe=-1
+4622 1 +pan=-1 +strafe
+4623 1 +pan +strafe=-1
+4624 1 +pan=-1 +strafe
+4625 1 +pan +strafe=-1
+4626 1 +pan=-1 +strafe
+4627 1 +pan +strafe=-1
+4628 1 +pan=-1 +strafe
+4629 1 +pan +strafe=-1
+4630 1 +pan=-1 +strafe
+4631 1 +pan +strafe=-1
+4632 1 +pan=-1 +strafe
+4633 1 +pan +strafe=-1
+4634 1 +pan=-1 +strafe
+4635 1 +pan +strafe=-1
+4636 1 +pan=-1 +strafe
+4637 1 +pan +strafe=-1
+4638 1 +pan=-1 +strafe
+4639 1 +pan +strafe=-1
+4640 1 +pan=-1 +strafe
+4641 1 +pan +strafe=-1
+4642 1 +pan=-1 +strafe
+4643 1 +pan +strafe=-1
+4644 1 +pan=-1 +strafe
+4645 1 +pan +strafe=-1
+4646 1 +pan=-1 +strafe
+4647 1 +pan +strafe=-1
+4648 1 +pan=-1 +strafe
+4649 1 +pan +strafe=-1
+4650 1 +pan=-1 +strafe
+4651 1 +pan +strafe=-1
+4652 1 +pan=-1 +strafe
+4653 1 +pan +strafe=-1
+4654 1 +pan=-1 +strafe
+4655 1 +pan +strafe=-1
+4656 1 +pan=-1 +strafe
+4657 1 +pan +strafe=-1
+4658 1 +pan=-1 +strafe
+4659 1 +pan +strafe=-1
+4660 1 +pan=-1 +strafe
+4661 1 +pan +strafe=-1
+4662 1 +pan=-1 +strafe
+4663 1 +pan +strafe=-1
+4664 1 +pan=-1 +strafe
+4665 1 +pan +strafe=-1
+4666 1 +pan=-1 +strafe
+4667 1 +pan +strafe=-1
+4668 1 +pan=-1 +strafe
+4669 1 +pan +strafe=-1
+4670 1 +pan=-1 +strafe
+4671 1 +pan +strafe=-1
+4672 1 +pan=-1 +strafe
+4673 1 +pan +strafe=-1
+4674 1 +pan=-1 +strafe
+4675 1 +pan +strafe=-1
+4676 1 +pan=-1 +strafe
+4677 1 +pan +strafe=-1
+4678 1 +pan=-1 +strafe
+4679 1 +pan +strafe=-1
+4680 1 +pan=-1 +strafe
+4681 1 +pan +strafe=-1
+4682 1 +pan=-1 +strafe
+4683 1 +pan +strafe=-1
+4684 1 +pan=21 +walk=-977 +strafe=212
+4685 1 +walk=-988 +strafe=154
+4686 1 +walk=-995 +strafe=96
+4687 1 +walk=-999 +strafe=37
+4688 1 +pan=13 +walk=-1000 +strafe
+4689 1 -pan
+4701 1 -strafe
+4702 1 +strafe
+4703 1 -strafe
+4704 1 +strafe
+4705 1 -strafe
+4706 1 +strafe
+4707 1 -strafe
+4708 1 +strafe
+4709 1 -strafe
+4710 1 +strafe
+4711 1 -strafe
+4712 1 +strafe
+4713 1 -strafe
+4714 1 +strafe
+4715 1 -strafe
+4716 1 +strafe
+4717 1 -strafe
+4718 1 +strafe
+4719 1 -strafe
+4720 1 +strafe
+4721 1 -strafe
+4722 1 +strafe
+4723 1 -strafe
+4724 1 +strafe
+4725 1 -strafe
+4726 1 +strafe
+4727 1 -strafe
+4728 1 +strafe
+4729 1 -strafe
+4730 1 +strafe
+4731 1 -strafe
+4732 1 +strafe
+4733 1 -strafe
+4734 1 +strafe
+4735 1 -strafe
+4736 1 +strafe
+4737 1 -strafe
+4738 1 +strafe
+4739 1 -strafe
+4740 1 +strafe
+4741 1 -strafe
+4742 1 +strafe
+4743 1 -strafe
+4744 1 +strafe
+4745 1 -strafe
+4746 1 +strafe
+4747 1 -strafe
+4748 1 +strafe
+4749 1 -strafe
+4750 1 +strafe
+4751 1 -strafe
+4752 1 +strafe
+4753 1 -strafe
+4754 1 +strafe
+4755 1 -strafe
+4756 1 +strafe
+4757 1 -strafe
+4758 1 +strafe
+4759 1 -strafe
+4760 1 +strafe
+4761 1 -strafe
+4762 1 +strafe
+4763 1 -strafe
+4764 1 +strafe
+4765 1 -strafe
+4766 1 +strafe
+4767 1 -strafe
+4768 1 +strafe
+4769 1 -strafe
+4770 1 +strafe
+4771 1 -strafe
+4772 1 +strafe
+4773 1 -strafe
+4774 1 +strafe
+4775 1 -strafe
+4776 1 +strafe
+4777 1 -strafe
+4778 1 +strafe
+4779 1 -strafe
+4780 1 +strafe
+4781 1 -strafe
+4782 1 +strafe
+4783 1 -strafe
+4784 1 +strafe
+4785 1 -strafe
+4786 1 +strafe
+4787 1 -strafe
+4788 1 +strafe
+4789 1 -strafe
+4790 1 +strafe
+4791 1 -strafe
+4792 1 +strafe
+4793 1 -strafe
+4794 1 +strafe
+4795 1 -strafe
+4796 1 +strafe
+4797 1 -strafe
+4798 1 +strafe
+4799 1 -strafe
+4800 1 +strafe
+4801 1 -strafe
+4802 1 +strafe
+4803 1 -strafe
+4804 1 +strafe
+4805 1 -strafe
+4806 1 +strafe
+4807 1 -strafe
+4808 1 +strafe
+4809 1 -strafe
+4810 1 +strafe
+4811 1 -strafe
+4812 1 +strafe
+4813 1 -strafe
+4814 1 +strafe
+4815 1 -strafe
+4816 1 +strafe
+4817 1 -strafe
+4818 1 +strafe
+4819 1 -strafe
+4820 1 +strafe
+4821 1 -strafe
+4822 1 +strafe
+4823 1 -strafe
+4824 1 +strafe
+4825 1 -strafe
+4826 1 +walk=-977 +strafe
+4827 1 +use -walk -strafe
+4828 1 -use
+4875 1 +pan=21 +walk=898 +strafe=440
+4876 1 +walk=871 +strafe=491
+4877 1 +walk=841 +strafe=541
+4878 1 +walk=808 +strafe=590
+4879 1 +walk=772 +strafe=636
+4880 1 +walk=733 +strafe=681
+4881 1 +walk=691 +strafe=723
+4882 1 +walk=647 +strafe=762
+4883 1 +walk=601 +strafe=799
+4884 1 +walk=553 +strafe=833
+4885 1 +walk=503 +strafe=864
+4886 1 +walk=451 +strafe=892
+4887 1 +walk=398 +strafe=917
+4888 1 +walk=343 +strafe=939
+4889 1 +walk=287 +strafe=958
+4890 1 +walk=230 +strafe=973
+4891 1 +walk=172 +strafe=985
+4892 1 +walk=114 +strafe=993
+4893 1 +walk=55 +strafe=998
+4894 1 +walk=-4 +strafe=1000
+4895 1 +walk=-63 +strafe=998
+4896 1 +walk=-122 +strafe=993
+4897 1 +walk=-180 +strafe=984
+4898 1 +walk=-238 +strafe=971
+4899 1 +walk=-295 +strafe=956
+4900 1 +walk=-350 +strafe=937
+4901 1 +walk=-405 +strafe=914
+4902 1 +walk=-458 +strafe=889
+4903 1 +walk=-510 +strafe=860
+4904 1 +walk=-560 +strafe=829
+4905 1 +walk=-608 +strafe=794
+4906 1 +walk=-653 +strafe=757
+4907 1 +walk=-697 +strafe=717
+4908 1 +walk=-738 +strafe=675
+4909 1 +walk=-776 +strafe=630
+4910 1 +walk=-812 +strafe=583
+4911 1 +walk=-845 +strafe=534
+4912 1 +walk=-875 +strafe=484
+4913 1 +walk=-902 +strafe=431
+4914 1 +walk=-926 +strafe=377
+4915 1 +walk=-947 +strafe=322
+4916 1 +walk=-964 +strafe=265
+4917 1 +walk=-978 +strafe=208
+4918 1 +walk=-989 +strafe=150
+4919 1 +walk=-996 +strafe=91
+4920 1 +walk=-999 +strafe=33
+4921 1 +pan=12 +walk=-1000 +strafe=-1
+4922 1 -pan
+4985 1 +pan=-1 +strafe
+4986 1 +pan +strafe=-1
+4987 1 +pan=-1 +strafe
+4988 1 +pan +strafe=-1
+4989 1 +pan=-1 +strafe
+4990 1 +pan +strafe=-1
+4991 1 +pan=-1 +strafe
+4992 1 +pan +strafe=-1
+4993 1 +pan=-1 +strafe
+4994 1 +pan +strafe=-1
+4995 1 +pan=-1 +strafe
+4996 1 +pan +strafe=-1
+4997 1 +pan=-1 +strafe
+4998 1 +pan +walk=-979 +strafe=-1
+4999 1 +pan=-21 +walk=-155 +strafe=-988
+5000 1 +walk=-210 +strafe=-978
+5001 1 +walk=-265 +strafe=-964
+5002 1 +walk=-320 +strafe=-947
+5003 1 +walk=-375 +strafe=-927
+5004 1 +walk=-429 +strafe=-903
+5005 1 +walk=-481 +strafe=-876
+5006 1 +walk=-532 +strafe=-847
+5007 1 +walk=-581 +strafe=-814
+5008 1 +walk=-628 +strafe=-778
+5009 1 +walk=-673 +strafe=-740
+5010 1 +walk=-716 +strafe=-699
+5011 1 +walk=-755 +strafe=-655
+5012 1 +walk=-793 +strafe=-609
+5013 1 +walk=-827 +strafe=-562
+5014 1 +walk=-859 +strafe=-512
+5015 1 +walk=-888 +strafe=-460
+5016 1 +walk=-913 +strafe=-407
+5017 1 +walk=-936 +strafe=-353
+5018 1 +walk=-955 +strafe=-297
+5019 1 +walk=-971 +strafe=-240
+5020 1 +walk=-983 +strafe=-182
+5021 1 +walk=-992 +strafe=-124
+5022 1 +walk=-998 +strafe=-65
+5023 1 +walk=-1000 +strafe=-6
+5024 1 +pan=-2 +strafe=-1
+5025 1 -pan
+5098 1 -strafe
+5099 1 +strafe=-1
+5100 1 -strafe
+5101 1 +strafe=-1
+5102 1 -strafe
+5103 1 +strafe=-1
+5104 1 -strafe
+5105 1 +strafe=-1
+5106 1 -strafe
+5107 1 +strafe=-1
+5108 1 +lock -strafe
+5109 1 -lock
+5144 1 -walk
+5158 1 +strafe=1000 +evade
+5159 1 -strafe -evade
+5188 1 +walk=-999 +strafe=-41
+5189 1 +strafe=-37
+5190 1 +strafe=-33
+5191 1 +walk=-1000 +strafe=-30
+5192 1 +strafe=-25
+5193 1 +strafe=-21
+5194 1 +strafe=-18
+5195 1 +strafe=-15
+5196 1 +strafe=-13
+5197 1 +strafe=-11
+5198 1 +strafe=-9
+5199 1 +strafe=-7
+5200 1 +strafe=-6
+5201 1 +strafe=-5
+5202 1 +strafe=-4
+5204 1 +strafe=-3
+5206 1 +strafe=-2
+5209 1 +strafe=-1
+5210 1 +heavy -walk -strafe
+5211 1 -heavy
+5269 1 +pan=-32 +walk=448 +strafe=-894
+5270 1 +walk=363 +strafe=-932
+5271 1 +walk=275 +strafe=-961
+5272 1 +walk=185 +strafe=-983
+5273 1 +walk=95 +strafe=-996
+5274 1 +walk=3 +strafe=-1000
+5275 1 +walk=-88 +strafe=-996
+5276 1 +walk=-179 +strafe=-984
+5277 1 +walk=-269 +strafe=-963
+5278 1 +walk=-356 +strafe=-935
+5279 1 +walk=-440 +strafe=-898 +lock -pan
+5280 1 +walk=-541 +strafe=-841 -lock
+5281 1 +walk=-635 +strafe=-773
+5282 1 +walk=-720 +strafe=-694
+5283 1 +walk=-796 +strafe=-606
+5284 1 +walk=-854 +strafe=-520
+5285 1 +walk=-896 +strafe=-443
+5286 1 +walk=-926 +strafe=-376
+5287 1 +walk=-948 +strafe=-318
+5288 1 +walk=-963 +strafe=-269
+5289 1 +walk=-974 +strafe=-227
+5290 1 -walk -strafe
+5304 1 +strafe=1000 +evade
+5305 1 -strafe -evade
+5334 1 +walk=-999 +strafe=-40
+5335 1 +strafe=-37
+5336 1 +strafe=-33
+5337 1 +walk=-1000 +strafe=-29
+5338 1 +strafe=-25
+5339 1 +strafe=-21
+5340 1 +strafe=-17
+5341 1 +strafe=-15
+5342 1 +strafe=-12
+5343 1 +strafe=-10
+5344 1 +strafe=-9
+5345 1 +strafe=-7
+5346 1 +strafe=-6
+5347 1 +strafe=-5
+5348 1 +strafe=-4
+5350 1 +strafe=-3
+5352 1 +strafe=-2
+5354 1 +strafe=-1
+5356 1 +heavy -walk -strafe
+5357 1 -heavy
+5415 1 +pan=-21 +walk=241 +strafe=-971
+5416 1 +walk=183 +strafe=-983
+5417 1 +walk=124 +strafe=-992
+5418 1 +walk=65 +strafe=-998
+5419 1 +walk=6 +strafe=-1000
+5420 1 +walk=-53 +strafe=-999
+5421 1 +walk=-112 +strafe=-994
+5422 1 +walk=-170 +strafe=-985
+5423 1 +walk=-228 +strafe=-974
+5424 1 +walk=-285 +strafe=-959
+5425 1 +walk=-341 +strafe=-940
+5426 1 +walk=-396 +strafe=-918
+5427 1 +walk=-449 +strafe=-893
+5428 1 +walk=-501 +strafe=-865
+5429 1 +walk=-551 +strafe=-834
+5430 1 +walk=-599 +strafe=-800
+5431 1 +walk=-646 +strafe=-764
+5432 1 +walk=-690 +strafe=-724
+5433 1 +walk=-731 +strafe=-682
+5434 1 +walk=-770 +strafe=-638
+5435 1 +walk=-806 +strafe=-591
+5436 1 +walk=-840 +strafe=-543
+5437 1 +walk=-870 +strafe=-492
+5438 1 +walk=-898 +strafe=-440
+5439 1 +walk=-922 +strafe=-387
+5440 1 +walk=-943 +strafe=-331
+5441 1 +walk=-961 +strafe=-275
+5442 1 +walk=-976 +strafe=-218
+5443 1 +walk=-987 +strafe=-160
+5444 1 +walk=-995 +strafe=-102
+5445 1 +walk=-999 +strafe=-43
+5446 1 +pan=-15 +walk=-1000 +strafe=-1
+5447 1 -pan
+5471 1 -strafe
+5472 1 +strafe=-1
+5473 1 -strafe
+5474 1 +strafe=-1
+5475 1 -strafe
+5476 1 +strafe=-1
+5477 1 -strafe
+5478 1 +strafe=-1
+5479 1 -strafe
+5480 1 +strafe=-1
+5481 1 -strafe
+5482 1 +strafe=-1
+5483 1 -strafe
+5484 1 +strafe=-1
+5485 1 -strafe
+5486 1 +strafe=-1
+5487 1 -strafe
+5488 1 +strafe=-1
+5489 1 -strafe
+5490 1 +strafe=-1
+5491 1 -strafe
+5492 1 +strafe=-1
+5493 1 -strafe
+5494 1 +strafe=-1
+5495 1 -strafe
+5496 1 +strafe=-1
+5497 1 -strafe
+5498 1 +strafe=-1
+5499 1 -strafe
+5500 1 +strafe=-1
+5501 1 -strafe
+5502 1 +strafe=-1
+5503 1 -strafe
+5504 1 +strafe=-1
+5505 1 -strafe
+5506 1 +strafe=-1
+5507 1 -strafe
+5508 1 +strafe=-1
+5509 1 -strafe
+5510 1 +strafe=-1
+5511 1 -strafe
+5512 1 +strafe=-1
+5513 1 -strafe
+5514 1 +strafe=-1
+5515 1 -strafe
+5516 1 +strafe=-1
+5517 1 -strafe
+5518 1 +strafe=-1
+5519 1 -strafe
+5520 1 +strafe=-1
+5521 1 -strafe
+5522 1 +strafe=-1
+5523 1 -strafe
+5524 1 +strafe=-1
+5525 1 -strafe
+5526 1 +strafe=-1
+5527 1 -strafe
+5528 1 +strafe=-1
+5529 1 -strafe
+5530 1 +strafe=-1
+5531 1 -strafe
+5532 1 +pan=21 +walk=-999 +strafe=49
+5533 1 +pan=18 +walk=-1000 +strafe=-1
+5534 1 -pan
+5663 1 +pan=-1 +strafe
+5664 1 +pan +strafe=-1
+5665 1 +pan=-1 +strafe
+5666 1 +pan +strafe=-1
+5667 1 +pan=-1 +strafe
+5668 1 +pan +strafe=-1
+5669 1 +pan=-1 +strafe
+5670 1 +pan +strafe=-1
+5671 1 +pan=-1 +strafe
+5672 1 +pan +strafe=-1
+5673 1 +pan=-1 +strafe
+5674 1 +pan +strafe=-1
+5675 1 +pan=-1 +strafe
+5676 1 +pan +strafe=-1
+5677 1 +pan=-1 +strafe
+5678 1 +pan +strafe=-1
+5679 1 +pan=-1 +strafe
+5680 1 +pan +strafe=-1
+5681 1 +pan=-1 +strafe
+5682 1 +pan +strafe=-1
+5683 1 +pan=-1 +strafe
+5684 1 +pan +strafe=-1
+5685 1 +pan=-1 +strafe
+5686 1 +pan +strafe=-1
+5687 1 +pan=-1 +strafe
+5688 1 +pan +strafe=-1
+5689 1 +pan=-1 +strafe
+5690 1 +pan +strafe=-1
+5691 1 +pan=-1 +strafe
+5692 1 +pan +strafe=-1
+5693 1 +pan=-1 +strafe
+5694 1 +pan +strafe=-1
+5695 1 +walk=-905 +strafe=-425 +lock -pan
+5696 1 +walk=-932 +strafe=-362 -lock
+5697 1 +walk=-952 +strafe=-306
+5698 1 +walk=-966 +strafe=-259
+5699 1 +walk=-976 +strafe=-218
+5700 1 +walk=-983 +strafe=-183
+5701 1 +walk=-988 +strafe=-154
+5702 1 +walk=-992 +strafe=-130
+5703 1 +walk=-994 +strafe=-109
+5704 1 +walk=-996 +strafe=-92
+5705 1 +walk=-997 +strafe=-77
+5706 1 +walk=-998 +strafe=-65
+5707 1 +walk=-999 +strafe=-54
+5708 1 +strafe=-46
+5709 1 +strafe=-38
+5710 1 +strafe=-32
+5711 1 +walk=-1000 +strafe=-27
+5712 1 +strafe=-23
+5713 1 +strafe=-19
+5714 1 +strafe=-16
+5715 1 +strafe=-14
+5716 1 +strafe=-11
+5717 1 +strafe=-10
+5718 1 +strafe=-8
+5719 1 +strafe=-7
+5720 1 +strafe=-6
+5721 1 +strafe=-5
+5722 1 +strafe=-4
+5723 1 +strafe=-3
+5725 1 +strafe=-2
+5728 1 +strafe=-1
+5732 1 -walk -strafe
+5746 1 +strafe=1000 +evade
+5747 1 -strafe -evade
+5776 1 +walk=-999 +strafe=-41
+5777 1 +strafe=-34
+5778 1 +walk=-1000 +strafe=-28
+5779 1 +strafe=-23
+5780 1 +strafe=-20
+5781 1 +strafe=-16
+5782 1 +strafe=-14
+5783 1 +strafe=-12
+5784 1 +strafe=-10
+5785 1 +strafe=-8
+5786 1 +strafe=-7
+5787 1 +strafe=-6
+5788 1 +strafe=-5
+5789 1 +strafe=-4
+5790 1 +strafe=-3
+5792 1 +strafe=-2
+5795 1 +strafe=-1
+5798 1 +heavy -walk -strafe
+5799 1 -heavy
+5857 1 +pan=32 +walk=255 +strafe=967
+5858 1 +walk=164 +strafe=986
+5859 1 +walk=72 +strafe=997
+5860 1 +walk=-21 +strafe=1000
+5861 1 +walk=-112 +strafe=994
+5862 1 +walk=-202 +strafe=979
+5863 1 +walk=-291 +strafe=957
+5864 1 +walk=-377 +strafe=926
+5865 1 +walk=-461 +strafe=888 +lock -pan
+5866 1 +chain -walk -strafe -lock
+5867 1 -chain
+5908 1 +heavy
+5909 1 -heavy
+5967 1 +heavy
+5968 1 -heavy
+6026 1 +pan=-21 +walk=-996 +strafe=-84
+6027 1 +walk=-1000 +strafe=-27
+6028 1 +pan=-10 -strafe
+6029 1 +strafe=-1 -pan
+6049 1 +pan=21 +walk=-721 +strafe=693
+6050 1 +walk=-758 +strafe=652
+6051 1 +walk=-795 +strafe=607
+6052 1 +walk=-829 +strafe=559
+6053 1 +walk=-860 +strafe=510
+6054 1 +walk=-889 +strafe=458
+6055 1 +walk=-914 +strafe=405
+6056 1 +walk=-937 +strafe=350
+6057 1 +walk=-956 +strafe=294
+6058 1 +walk=-971 +strafe=237
+6059 1 +walk=-984 +strafe=180
+6060 1 +walk=-993 +strafe=121
+6061 1 +walk=-998 +strafe=62
+6062 1 +walk=-1000 +strafe=4
+6063 1 +pan +strafe
+6064 1 -pan
+6109 1 -strafe
+6110 1 +strafe
+6111 1 -strafe
+6112 1 +strafe
+6113 1 -strafe
+6114 1 +strafe
+6115 1 -strafe
+6116 1 +strafe
+6117 1 -strafe
+6118 1 +strafe
+6119 1 -strafe
+6120 1 +strafe
+6121 1 -strafe
+6122 1 +strafe
+6123 1 -strafe
+6124 1 +strafe
+6125 1 -strafe
+6126 1 +strafe
+6127 1 -strafe
+6128 1 +strafe
+6129 1 -strafe
+6130 1 +strafe
+6131 1 -strafe
+6132 1 +strafe
+6133 1 -strafe
+6134 1 +strafe
+6135 1 -strafe
+6136 1 +strafe
+6137 1 -strafe
+6138 1 +strafe
+6139 1 -strafe
+6140 1 +strafe
+6141 1 -strafe
+6142 1 +strafe
+6143 1 -strafe
+6144 1 +strafe
+6145 1 -strafe
+6146 1 +strafe
+6147 1 -strafe
+6148 1 +strafe
+6149 1 -strafe
+6150 1 +strafe
+6151 1 -strafe
+6152 1 +strafe
+6153 1 -strafe
+6154 1 +strafe
+6155 1 -strafe
+6156 1 +strafe
+6157 1 -strafe
+6158 1 +strafe
+6159 1 -strafe
+6160 1 +strafe
+6161 1 -strafe
+6162 1 +use -walk
+6163 1 -use
+6248 1 +pan=-21 +walk=126 +strafe=-992
+6249 1 +walk=67 +strafe=-998
+6250 1 +walk=9 +strafe=-1000
+6251 1 +walk=-50 +strafe=-999
+6252 1 +walk=-109 +strafe=-994
+6253 1 +walk=-167 +strafe=-986
+6254 1 +walk=-225 +strafe=-974
+6255 1 +walk=-282 +strafe=-959
+6256 1 +walk=-338 +strafe=-941
+6257 1 +walk=-393 +strafe=-920
+6258 1 +walk=-447 +strafe=-895
+6259 1 +walk=-499 +strafe=-867
+6260 1 +walk=-549 +strafe=-836
+6261 1 +walk=-597 +strafe=-802
+6262 1 +walk=-643 +strafe=-766
+6263 1 +walk=-687 +strafe=-726
+6264 1 +walk=-729 +strafe=-684
+6265 1 +walk=-768 +strafe=-640
+6266 1 +walk=-805 +strafe=-594
+6267 1 +walk=-838 +strafe=-545
+6268 1 +walk=-869 +strafe=-495
+6269 1 +walk=-897 +strafe=-443
+6270 1 +walk=-921 +strafe=-389
+6271 1 +walk=-942 +strafe=-334
+6272 1 +walk=-961 +strafe=-278
+6273 1 +walk=-975 +strafe=-221
+6274 1 +walk=-987 +strafe=-163
+6275 1 +walk=-995 +strafe=-105
+6276 1 +walk=-999 +strafe=-46
+6277 1 +pan=-16 +walk=-1000 +strafe=-1
+6278 1 -pan
+6320 1 -strafe
+6321 1 +strafe=-1
+6322 1 -strafe
+6323 1 +strafe=-1
+6324 1 -strafe
+6325 1 +strafe=-1
+6326 1 -strafe
+6327 1 +strafe=-1
+6328 1 -strafe
+6329 1 +strafe=-1
+6330 1 -strafe
+6331 1 +strafe=-1
+6332 1 -strafe
+6333 1 +strafe=-1
+6334 1 -strafe
+6335 1 +strafe=-1
+6336 1 -strafe
+6337 1 +strafe=-1
+6338 1 -strafe
+6339 1 +strafe=-1
+6340 1 -strafe
+6341 1 +strafe=-1
+6342 1 -strafe
+6343 1 +strafe=-1
+6344 1 -strafe
+6345 1 +strafe=-1
+6346 1 -strafe
+6347 1 +strafe=-1
+6348 1 -strafe
+6349 1 +strafe=-1
+6350 1 -strafe
+6351 1 +strafe=-1
+6352 1 -strafe
+6353 1 +strafe=-1
+6354 1 +pan=21 +walk=-705 +strafe=709
+6355 1 +walk=-745 +strafe=667
+6356 1 +walk=-782 +strafe=623
+6357 1 +walk=-817 +strafe=576
+6358 1 +walk=-850 +strafe=527
+6359 1 +walk=-880 +strafe=476
+6360 1 +walk=-906 +strafe=423
+6361 1 +walk=-929 +strafe=369
+6362 1 +walk=-950 +strafe=314
+6363 1 +walk=-966 +strafe=257
+6364 1 +walk=-980 +strafe=200
+6365 1 +walk=-990 +strafe=141
+6366 1 +walk=-997 +strafe=83
+6367 1 +walk=-1000 +strafe=24
+6368 1 +pan=8 +strafe
+6369 1 -pan
+6405 1 +pan +strafe=-1
+6406 1 +pan=-1 +strafe
+6407 1 +pan +strafe=-1
+6408 1 +pan=-1 +strafe
+6409 1 +pan +strafe=-1
+6410 1 +pan=-1 +strafe
+6411 1 +pan +strafe=-1
+6412 1 +pan=-1 +strafe
+6413 1 +pan +strafe=-1
+6414 1 +pan=-1 +strafe
+6415 1 +pan +strafe=-1
+6416 1 +pan=-1 +strafe
+6417 1 +pan +strafe=-1
+6418 1 +pan=-1 +strafe
+6419 1 +pan +strafe=-1
+6420 1 +pan=-1 +strafe
+6421 1 +pan +strafe=-1
+6422 1 +pan=-1 +strafe
+6423 1 +pan +strafe=-1
+6424 1 +pan=-1 +strafe
+6425 1 +pan +strafe=-1
+6426 1 +pan=-1 +strafe
+6427 1 +pan +strafe=-1
+6428 1 +pan=-1 +strafe
+6429 1 +pan +strafe=-1
+6430 1 +pan=-1 +strafe
+6431 1 +pan +strafe=-1
+6432 1 +pan=-1 +strafe
+6433 1 +pan +strafe=-1
+6434 1 +pan=-1 +strafe
+6435 1 +pan +strafe=-1
+6436 1 +pan=-1 +strafe
+6437 1 +pan +strafe=-1
+6438 1 +pan=-1 +strafe
+6439 1 +pan +strafe=-1
+6440 1 +pan=-1 +strafe
+6441 1 +pan +strafe=-1
+6442 1 +pan=-1 +strafe
+6443 1 +pan +strafe=-1
+6444 1 +pan=-1 +strafe
+6445 1 +pan +strafe=-1
+6446 1 +pan=-1 +strafe
+6447 1 +pan +strafe=-1
+6448 1 +pan=-1 +strafe
+6449 1 +pan +strafe=-1
+6450 1 +pan=-1 +strafe
+6451 1 +pan +strafe=-1
+6452 1 +pan=-1 +strafe
+6453 1 +pan +strafe=-1
+6454 1 +pan=-1 +strafe
+6455 1 +pan +strafe=-1
+6456 1 +pan=-1 +strafe
+6457 1 +pan +strafe=-1
+6458 1 +pan=-1 +strafe
+6459 1 +pan +strafe=-1
+6460 1 +pan=-1 +strafe
+6461 1 +pan +strafe=-1
+6462 1 +pan=-1 +strafe
+6463 1 +pan +strafe=-1
+6464 1 +pan=-1 +strafe
+6465 1 +pan +strafe=-1
+6466 1 +pan=-1 +strafe
+6467 1 +pan +strafe=-1
+6468 1 +pan=-1 +strafe
+6469 1 +pan +strafe=-1
+6470 1 +pan=-1 +strafe
+6471 1 +pan +strafe=-1
+6472 1 +pan=-1 +strafe
+6473 1 +pan +strafe=-1
+6474 1 +pan=-1 +strafe
+6475 1 +pan +strafe=-1
+6476 1 +pan=-1 +strafe
+6477 1 +pan +strafe=-1
+6478 1 +pan=-1 +strafe
+6479 1 +pan +strafe=-1
+6480 1 +pan=-1 +strafe
+6481 1 +pan +strafe=-1
+6482 1 +pan=-1 +strafe
+6483 1 +pan +strafe=-1
+6484 1 +pan=-1 +strafe
+6485 1 +pan +strafe=-1
+6486 1 +pan=-1 +strafe
+6487 1 +pan +strafe=-1
+6488 1 +pan=-1 +strafe
+6489 1 +pan +strafe=-1
+6490 1 +pan=-1 +strafe
+6491 1 +pan +strafe=-1
+6492 1 +pan=-1 +strafe
+6493 1 +pan +strafe=-1
+6494 1 +pan=-1 +strafe
+6495 1 +pan +strafe=-1
+6496 1 +pan=-1 +strafe
+6497 1 +pan +strafe=-1
+6498 1 +pan=-1 +strafe
+6499 1 +pan +strafe=-1
+6500 1 +pan=-1 +strafe
+6501 1 +pan +strafe=-1
+6502 1 +pan=-1 +strafe
+6503 1 +pan +strafe=-1
+6504 1 +pan=-1 +strafe
+6505 1 +pan +strafe=-1
+6506 1 +pan=-1 +strafe
+6507 1 +pan +strafe=-1
+6508 1 +pan=-1 +strafe
+6509 1 +pan +strafe=-1
+6510 1 +pan=-1 +strafe
+6511 1 +pan +strafe=-1
+6512 1 +pan=-1 +strafe
+6513 1 +pan +strafe=-1
+6514 1 +pan=-1 +strafe
+6515 1 +pan +strafe=-1
+6516 1 +pan=-1 +strafe
+6517 1 +pan +strafe=-1
+6518 1 +pan=-1 +strafe
+6519 1 +pan +strafe=-1
+6520 1 +pan=-1 +strafe
+6521 1 +pan +strafe=-1
+6522 1 +pan=-1 +strafe
+6523 1 +pan +strafe=-1
+6524 1 +pan=-1 +strafe
+6525 1 +pan +strafe=-1
+6526 1 +pan=-1 +strafe
+6527 1 +pan +strafe=-1
+6528 1 +pan=-1 +strafe
+6529 1 +pan +strafe=-1
+6530 1 +pan=-1 +strafe
+6531 1 +pan +strafe=-1
+6532 1 +pan=-1 +strafe
+6533 1 +pan +strafe=-1
+6534 1 +pan=-1 +strafe
+6535 1 +pan +strafe=-1
+6536 1 +pan=-1 +strafe
+6537 1 +pan +strafe=-1
+6538 1 +pan=-1 +strafe
+6539 1 +pan +strafe=-1
+6540 1 +pan=-1 +strafe
+6541 1 +pan +strafe=-1
+6542 1 +pan=-1 +strafe
+6543 1 +pan +strafe=-1
+6544 1 +pan=-1 +strafe
+6545 1 +pan +strafe=-1
+6546 1 +pan=-1 +strafe
+6547 1 +pan +strafe=-1
+6548 1 +pan=-1 +strafe
+6549 1 +pan +strafe=-1
+6550 1 +pan=-1 +strafe
+6551 1 +pan +strafe=-1
+6552 1 +pan=-1 +strafe
+6553 1 +pan +strafe=-1
+6554 1 +pan=-1 +strafe
+6555 1 +pan +strafe=-1
+6556 1 +pan=-1 +strafe
+6557 1 +pan +strafe=-1
+6558 1 +pan=-1 +strafe
+6559 1 +pan +strafe=-1
+6560 1 +pan=-1 +strafe
+6561 1 +pan +strafe=-1
+6562 1 +pan=-1 +strafe
+6563 1 +pan +strafe=-1
+6564 1 +pan=-1 +strafe
+6565 1 +pan +strafe=-1
+6566 1 +pan=-1 +strafe
+6567 1 +pan +strafe=-1
+6568 1 +pan=-1 +strafe
+6569 1 +pan +strafe=-1
+6570 1 +pan=-1 +strafe
+6571 1 +pan +strafe=-1
+6572 1 +pan=-1 +strafe
+6573 1 +pan +strafe=-1
+6574 1 +pan=-1 +strafe
+6575 1 +pan +strafe=-1
+6576 1 +pan=-1 +strafe
+6577 1 +pan +strafe=-1
+6578 1 +pan=-1 +strafe
+6579 1 +pan +strafe=-1
+6580 1 +pan=-1 +strafe
+6581 1 +pan +strafe=-1
+6582 1 +pan=-1 +strafe
+6583 1 +pan +strafe=-1
+6584 1 +pan=-1 +strafe
+6585 1 +pan +strafe=-1
+6586 1 +pan=-1 +strafe
+6587 1 +pan +strafe=-1
+6588 1 +pan=-1 +strafe
+6589 1 +pan +strafe=-1
+6590 1 +pan=-1 +strafe
+6591 1 +pan +strafe=-1
+6592 1 +pan=-1 +strafe
+6593 1 +pan +strafe=-1
+6594 1 +pan=-1 +strafe
+6595 1 +pan +strafe=-1
+6596 1 +pan=-1 +strafe
+6597 1 +pan +strafe=-1
+6598 1 +pan=-1 +strafe
+6599 1 +pan +strafe=-1
+6600 1 +pan=-1 +strafe
+6601 1 +pan +strafe=-1
+6602 1 +pan=-1 +strafe
+6603 1 +pan +strafe=-1
+6604 1 +pan=-1 +strafe
+6605 1 +pan +strafe=-1
+6606 1 +pan=-1 +strafe
+6607 1 +pan +strafe=-1
+6608 1 +pan=-1 +strafe
+6609 1 +pan +strafe=-1
+6610 1 +pan=-1 +strafe
+6611 1 +pan +strafe=-1
+6612 1 +pan=-1 +strafe
+6613 1 +pan +strafe=-1
+6614 1 +pan=-1 +strafe
+6615 1 +pan +strafe=-1
+6616 1 +pan=-1 +strafe
+6617 1 +pan +strafe=-1
+6618 1 +pan=-1 +strafe
+6619 1 +pan +strafe=-1
+6620 1 +pan=-1 +strafe
+6621 1 +pan +strafe=-1
+6622 1 +pan=-1 +strafe
+6623 1 +pan +strafe=-1
+6624 1 +pan=-1 +strafe
+6625 1 +pan +strafe=-1
+6626 1 +pan=-1 +strafe
+6627 1 +pan +strafe=-1
+6628 1 +pan=-1 +strafe
+6629 1 +pan +strafe=-1
+6630 1 +pan=-1 +strafe
+6631 1 +pan +strafe=-1
+6632 1 +pan=-1 +strafe
+6633 1 +pan +strafe=-1
+6634 1 +pan=-1 +strafe
+6635 1 +pan +strafe=-1
+6636 1 +pan=-1 +strafe
+6637 1 +pan +strafe=-1
+6638 1 +use -pan -walk -strafe
+6639 1 -use
+6797 1 +walk=-1000
+7043 1 +walk=-857 +strafe=-516 +lock
+7044 1 +walk=-897 +strafe=-442 -lock
+7045 1 +walk=-927 +strafe=-376
+7046 1 +walk=-948 +strafe=-318
+7047 1 +walk=-963 +strafe=-268
+7048 1 +walk=-974 +strafe=-226
+7049 1 +walk=-982 +strafe=-191
+7050 1 +walk=-987 +strafe=-160
+7051 1 +walk=-991 +strafe=-135
+7052 1 +walk=-994 +strafe=-113
+7053 1 +walk=-995 +strafe=-95
+7054 1 +walk=-997 +strafe=-80
+7055 1 +walk=-998 +strafe=-67
+7056 1 +strafe=-57
+7057 1 +walk=-999 +strafe=-48
+7058 1 +strafe=-40
+7059 1 +strafe=-34
+7060 1 +walk=-1000 +strafe=-28
+7061 1 +strafe=-24
+7062 1 +strafe=-20
+7063 1 +strafe=-17
+7064 1 +strafe=-14
+7065 1 +strafe=-12
+7066 1 +strafe=-10
+7067 1 +strafe=-8
+7068 1 +strafe=-7
+7069 1 +strafe=-6
+7070 1 +strafe=-5
+7071 1 +strafe=-4
+7072 1 +strafe=-3
+7074 1 +strafe=-2
+7077 1 +strafe=-1
+7079 1 +light -walk -strafe
+7080 1 -light
+7127 1 +light
+7128 1 -light
+7153 1 +light
+7154 1 -light
+7167 1 +pan=21 +walk=-489 +strafe=872
+7168 1 +walk=-540 +strafe=842
+7169 1 +walk=-589 +strafe=808
+7170 1 +walk=-635 +strafe=772
+7171 1 +walk=-680 +strafe=733
+7172 1 +walk=-722 +strafe=692
+7173 1 +walk=-761 +strafe=648
+7174 1 +walk=-798 +strafe=602
+7175 1 +walk=-832 +strafe=554
+7176 1 +walk=-864 +strafe=504
+7177 1 +walk=-892 +strafe=452
+7178 1 +walk=-917 +strafe=399
+7179 1 +walk=-939 +strafe=344
+7180 1 +walk=-958 +strafe=288
+7181 1 +walk=-973 +strafe=231
+7182 1 +walk=-985 +strafe=173
+7183 1 +walk=-993 +strafe=115
+7184 1 +walk=-998 +strafe=56
+7185 1 +pan=20 +walk=-1000 -strafe
+7186 1 -pan
+7188 1 +strafe=-1
+7189 1 +pan=-1
+7191 1 -pan
+7208 1 -strafe
+7209 1 +strafe=-1
+7210 1 -strafe
+7211 1 +strafe=-1
+7212 1 -strafe
+7213 1 +strafe=-1
+7214 1 -strafe
+7215 1 +strafe=-1
+7216 1 -strafe
+7217 1 +strafe=-1
+7218 1 -strafe
+7219 1 +strafe=-1
+7220 1 -strafe
+7221 1 +strafe=-1
+7222 1 -strafe
+7223 1 +strafe=-1
+7224 1 -strafe
+7225 1 +strafe=-1
+7226 1 -strafe
+7227 1 +walk=-982
+7228 1 +pan=21 +walk=-758 +strafe=652
+7229 1 +walk=-792 +strafe=610
+7230 1 +walk=-826 +strafe=564
+7231 1 +walk=-858 +strafe=514
+7232 1 +walk=-886 +strafe=463
+7233 1 +walk=-912 +strafe=410
+7234 1 +walk=-935 +strafe=355
+7235 1 +walk=-954 +strafe=300
+7236 1 +walk=-970 +strafe=243
+7237 1 +walk=-983 +strafe=185
+7238 1 +walk=-992 +strafe=127
+7239 1 +walk=-998 +strafe=68
+7240 1 +walk=-1000 +strafe=9
+7241 1 +pan=3 +strafe
+7242 1 -pan
+7290 1 -strafe
+7291 1 +strafe
+7292 1 -strafe
+7293 1 +strafe
+7294 1 -strafe
+7295 1 +strafe
+7296 1 -strafe
+7297 1 +strafe
+7298 1 -strafe
+7299 1 +strafe
+7300 1 -strafe
+7301 1 +strafe
+7302 1 -strafe
+7303 1 +strafe
+7304 1 -strafe
+7305 1 +strafe
+7306 1 -strafe
+7307 1 +strafe
+7308 1 +use -walk -strafe
+7309 1 -use
+7356 1 +pan=-21 +walk=897 +strafe=-443
+7357 1 +walk=869 +strafe=-494
+7358 1 +walk=839 +strafe=-544
+7359 1 +walk=806 +strafe=-592
+7360 1 +walk=769 +strafe=-639
+7361 1 +walk=730 +strafe=-683
+7362 1 +walk=689 +strafe=-725
+7363 1 +walk=645 +strafe=-764
+7364 1 +walk=599 +strafe=-801
+7365 1 +walk=550 +strafe=-835
+7366 1 +walk=500 +strafe=-866
+7367 1 +walk=448 +strafe=-894
+7368 1 +walk=395 +strafe=-919
+7369 1 +walk=340 +strafe=-940
+7370 1 +walk=284 +strafe=-959
+7371 1 +walk=227 +strafe=-974
+7372 1 +walk=169 +strafe=-986
+7373 1 +walk=111 +strafe=-994
+7374 1 +walk=52 +strafe=-999
+7375 1 +walk=-7 +strafe=-1000
+7376 1 +walk=-66 +strafe=-998
+7377 1 +walk=-125 +strafe=-992
+7378 1 +walk=-183 +strafe=-983
+7379 1 +walk=-241 +strafe=-971
+7380 1 +walk=-298 +strafe=-955
+7381 1 +walk=-353 +strafe=-935
+7382 1 +walk=-408 +strafe=-913
+7383 1 +walk=-461 +strafe=-887
+7384 1 +walk=-513 +strafe=-859
+7385 1 +walk=-562 +strafe=-827
+7386 1 +walk=-595 +strafe=-803 +lock -pan
+7387 1 +walk=-684 +strafe=-729 -lock
+7388 1 +walk=-764 +strafe=-645
+7389 1 +walk=-832 +strafe=-555
+7390 1 +walk=-880 +strafe=-475
+7391 1 +walk=-915 +strafe=-404
+7392 1 +walk=-940 +strafe=-342
+7393 1 +walk=-957 +strafe=-289
+7394 1 +walk=-970 +strafe=-244
+7395 1 +walk=-979 +strafe=-205
+7396 1 +walk=-985 +strafe=-173
+7397 1 +walk=-989 +strafe=-145
+7398 1 +walk=-992 +strafe=-122
+7399 1 +walk=-995 +strafe=-103
+7400 1 +walk=-996 +strafe=-86
+7401 1 +walk=-997 +strafe=-73
+7402 1 +walk=-998 +strafe=-61
+7403 1 +walk=-999 +strafe=-51
+7404 1 +strafe=-43
+7405 1 +strafe=-36
+7406 1 +walk=-1000 +strafe=-30
+7407 1 +strafe=-26
+7408 1 +strafe=-21
+7409 1 +strafe=-18
+7410 1 +strafe=-15
+7411 1 +strafe=-13
+7412 1 +strafe=-11
+7413 1 +strafe=-9
+7414 1 +strafe=-8
+7415 1 +strafe=-6
+7416 1 +strafe=-5
+7417 1 +strafe=-4
+7419 1 +strafe=-3
+7421 1 +strafe=-2
+7422 1 +light -walk -strafe
+7423 1 -light
+7470 1 +light
+7471 1 -light
+7496 1 +light
+7497 1 -light
+7510 1 +pan=-21 +walk=-1000 +strafe=-4
+7511 1 +pan=-1 +strafe=-1
+7512 1 -pan
+7531 1 +pan=-1 +strafe
+7532 1 -pan -strafe
+7533 1 +strafe=-1
+7596 1 -strafe
+7597 1 +strafe=-1
+7598 1 -strafe
+7599 1 +strafe=-1
+7600 1 -strafe
+7601 1 +strafe=-1
+7602 1 -strafe
+7603 1 +strafe=-1
+7604 1 -strafe
+7605 1 +strafe=-1
+7606 1 -strafe
+7607 1 +strafe=-1
+7608 1 -strafe
+7609 1 +strafe=-1
+7610 1 -strafe
+7611 1 +strafe=-1
+7612 1 -strafe
+7613 1 +strafe=-1
+7614 1 -strafe
+7615 1 +strafe=-1
+7616 1 +pan=21 +walk=-980 +strafe=197
+7617 1 +walk=-990 +strafe=139
+7618 1 +walk=-997 +strafe=81
+7619 1 +walk=-1000 +strafe=22
+7620 1 +pan=8 +strafe=-1
+7621 1 -pan
+7712 1 -strafe
+7713 1 +strafe=-1
+7714 1 -strafe
+7715 1 +strafe=-1
+7716 1 -strafe
+7717 1 +strafe=-1
+7718 1 -strafe
+7719 1 +strafe=-1
+7720 1 -strafe
+7721 1 +strafe=-1
+7722 1 -strafe
+7723 1 +strafe=-1
+7724 1 -strafe
+7725 1 +strafe=-1
+7726 1 -strafe
+7727 1 +strafe=-1
+7728 1 -strafe
+7729 1 +walk=-995 +strafe=96 +lock
+7730 1 +walk=-997 +strafe=81 -lock
+7731 1 +walk=-998 +strafe=68
+7732 1 +strafe=57
+7733 1 +walk=-999 +strafe=48
+7734 1 +strafe=40
+7735 1 +strafe=34
+7736 1 +walk=-1000 +strafe=28
+7737 1 +strafe=24
+7738 1 +strafe=20
+7739 1 +strafe=17
+7740 1 +strafe=14
+7741 1 +strafe=12
+7742 1 +strafe=10
+7743 1 +strafe=8
+7744 1 +strafe=7
+7745 1 +strafe=6
+7746 1 +strafe=5
+7747 1 +strafe=4
+7749 1 +strafe=3
+7750 1 +strafe=2
+7753 1 +strafe
+7760 1 -strafe
+7765 1 -walk
+7779 1 +strafe=1000 +evade
+7780 1 -strafe -evade
+7809 1 +walk=-999 +strafe=-41
+7810 1 +strafe=-34
+7811 1 +walk=-1000 +strafe=-28
+7812 1 +strafe=-22
+7813 1 +strafe=-18
+7814 1 +strafe=-15
+7815 1 +strafe=-13
+7816 1 +strafe=-11
+7817 1 +strafe=-9
+7818 1 +strafe=-8
+7819 1 +strafe=-6
+7820 1 +strafe=-5
+7822 1 +strafe=-4
+7823 1 +strafe=-3
+7825 1 +strafe=-2
+7828 1 +strafe=-1
+7831 1 +heavy -walk -strafe
+7832 1 -heavy
+7890 1 +pan=21 +walk=-718 +strafe=696
+7891 1 +walk=-759 +strafe=651
+7892 1 +walk=-796 +strafe=605
+7893 1 +walk=-831 +strafe=556
+7894 1 +walk=-862 +strafe=506
+7895 1 +walk=-891 +strafe=454
+7896 1 +walk=-916 +strafe=401
+7897 1 +walk=-938 +strafe=346
+7898 1 +walk=-957 +strafe=291
+7899 1 +walk=-972 +strafe=234
+7900 1 +walk=-984 +strafe=176
+7901 1 +walk=-993 +strafe=117
+7902 1 +walk=-998 +strafe=59
+7903 1 +walk=-1000 -strafe
+7904 1 -pan
+7938 1 +strafe=-1
+7939 1 -strafe
+7940 1 +strafe=-1
+7941 1 -strafe
+7942 1 +strafe=-1
+7943 1 -strafe
+7944 1 +strafe=-1
+7945 1 -strafe
+7946 1 +strafe=-1
+7947 1 -strafe
+7948 1 +strafe=-1
+7949 1 -strafe
+7950 1 +strafe=-1
+7951 1 -strafe
+7952 1 +strafe=-1
+7953 1 -strafe
+7954 1 +strafe=-1
+7955 1 -strafe
+7956 1 +strafe=-1
+7957 1 -strafe
+7958 1 +strafe=-1
+7959 1 -strafe
+7960 1 +strafe=-1
+7961 1 -strafe
+7962 1 +strafe=-1
+7963 1 -strafe
+7964 1 +strafe=-1
+7965 1 -strafe
+7966 1 +strafe=-1
+7967 1 -strafe
+7968 1 +strafe=-1
+7969 1 -strafe
+7970 1 +strafe=-1
+7971 1 -strafe
+7972 1 +pan=21 +walk=-712 +strafe=703
+7973 1 +walk=-749 +strafe=662
+7974 1 +walk=-786 +strafe=618
+7975 1 +walk=-821 +strafe=571
+7976 1 +walk=-853 +strafe=521
+7977 1 +walk=-883 +strafe=470
+7978 1 +walk=-909 +strafe=417
+7979 1 +walk=-932 +strafe=363
+7980 1 +walk=-952 +strafe=307
+7981 1 +walk=-968 +strafe=250
+7982 1 +walk=-981 +strafe=193
+7983 1 +walk=-991 +strafe=135
+7984 1 +walk=-997 +strafe=76
+7985 1 +walk=-1000 +strafe=17
+7986 1 +pan=6 -strafe
+7987 1 -pan
+8039 1 +strafe
+8040 1 -strafe
+8041 1 +strafe
+8042 1 -strafe
+8043 1 +strafe
+8044 1 -strafe
+8045 1 +strafe
+8046 1 -strafe
+8047 1 +strafe
+8048 1 -strafe
+8049 1 +strafe
+8050 1 -strafe
+8051 1 +strafe
+8052 1 -strafe
+8053 1 +strafe
+8054 1 -strafe
+8055 1 +strafe
+8056 1 -strafe
+8057 1 +strafe
+8058 1 -strafe
+8059 1 +strafe
+8060 1 -strafe
+8061 1 +strafe
+8062 1 -strafe
+8063 1 +strafe
+8064 1 -strafe
+8065 1 +strafe
+8066 1 -strafe
+8067 1 +strafe
+8068 1 -strafe
+8069 1 +strafe
+8070 1 -strafe
+8071 1 +strafe
+8072 1 -strafe
+8073 1 +strafe
+8074 1 -strafe
+8075 1 +strafe
+8076 1 -strafe
+8077 1 +strafe
+8078 1 -strafe
+8079 1 +strafe
+8080 1 +pan=21 +walk=-879 +strafe=477
+8081 1 +walk=-905 +strafe=426
+8082 1 +walk=-928 +strafe=372
+8083 1 +walk=-949 +strafe=317
+8084 1 +walk=-966 +strafe=260
+8085 1 +walk=-979 +strafe=203
+8086 1 +walk=-989 +strafe=145
+8087 1 +walk=-996 +strafe=86
+8088 1 +walk=-1000 +strafe=27
+8089 1 +pan=10 +strafe=-1
+8090 1 -pan
+8260 1 +walk=-953 +strafe=303 +lock
+8261 1 +chain -walk -strafe -lock
+8262 1 -chain
+8305 1 +light
+8306 1 -light
+8331 1 +light
+8332 1 -light
+8358 1 +light
+8359 1 -light
+8371 1 +pan=-21 +walk=-927 +strafe=-376
+8372 1 +walk=-947 +strafe=-321
+8373 1 +walk=-964 +strafe=-264
+8374 1 +walk=-978 +strafe=-207
+8375 1 +walk=-989 +strafe=-149
+8376 1 +walk=-996 +strafe=-90
+8377 1 +walk=-1000 +strafe=-31
+8378 1 +pan=-11 +strafe=-1
+8379 1 -pan
+8392 1 +pan
+8393 1 +strafe -pan
+8394 1 +pan +strafe=-1
+8395 1 -pan
+8435 1 +walk=-998
+8436 1 +pan=-21 +walk=-956 +strafe=-295
+8437 1 +walk=-971 +strafe=-239
+8438 1 +walk=-983 +strafe=-181
+8439 1 +walk=-992 +strafe=-123
+8440 1 +walk=-998 +strafe=-64
+8441 1 +walk=-1000 +strafe=-5
+8442 1 +pan=-2 -strafe
+8443 1 -pan
+8474 1 +walk=-983 +strafe=186 +lock
+8475 1 +chain -walk -strafe -lock
+8476 1 -chain
+8519 1 +walk=-1000
+8520 1 +strafe=2
+8521 1 +strafe=4
+8522 1 +strafe=5
+8523 1 +strafe=4
+8525 1 +strafe=3
+8527 1 +strafe=2
+8530 1 +strafe
+8536 1 -strafe
+8544 1 +heavy -walk
+8545 1 -heavy
+8603 1 +heavy
+8604 1 -heavy
+8662 1 +pan=-21 +walk=29 +strafe=-972
+8663 1 +pan=21 +walk=-1000 +strafe=22
+8664 1 +pan=8 +strafe
+8665 1 +pan -strafe
+8666 1 +strafe -pan
+8667 1 +pan +strafe=-1
+8668 1 -pan
+8685 1 -strafe
+8686 1 +strafe=-1
+8687 1 -strafe
+8688 1 +strafe=-1
+8689 1 -strafe
+8690 1 +strafe=-1
+8691 1 -strafe
+8692 1 +strafe=-1
+8693 1 -strafe
+8694 1 +strafe=-1
+8695 1 -strafe
+8696 1 +strafe=-1
+8697 1 -strafe
+8698 1 +strafe=-1
+8699 1 -strafe
+8700 1 +strafe=-1
+8701 1 -strafe
+8702 1 +strafe=-1
+8703 1 -strafe
+8704 1 +strafe=-1
+8705 1 -strafe
+8706 1 +strafe=-1
+8707 1 -strafe
+8708 1 +strafe=-1
+8709 1 -strafe
+8710 1 +strafe=-1
+8711 1 -strafe
+8712 1 +strafe=-1
+8713 1 -strafe
+8714 1 +strafe=-1
+8715 1 -strafe
+8716 1 +strafe=-1
+8717 1 -strafe
+8718 1 +strafe=-1
+8719 1 -strafe
+8720 1 +strafe=-1
+8721 1 -strafe
+8722 1 +strafe=-1
+8723 1 -strafe
+8724 1 +strafe=-1
+8725 1 -strafe
+8726 1 +strafe=-1
+8727 1 -strafe
+8728 1 +strafe=-1
+8729 1 -strafe
+8730 1 +strafe=-1
+8731 1 -strafe
+8732 1 +strafe=-1
+8733 1 -strafe
+8734 1 +strafe=-1
+8735 1 -strafe
+8736 1 +strafe=-1
+8737 1 -strafe
+8738 1 +strafe=-1
+8739 1 -strafe
+8740 1 +strafe=-1
+8741 1 -strafe
+8742 1 +strafe=-1
+8743 1 -strafe
+8744 1 +strafe=-1
+8745 1 -strafe
+8746 1 +strafe=-1
+8747 1 -strafe
+8748 1 +strafe=-1
+8749 1 -strafe
+8750 1 +strafe=-1
+8751 1 -strafe
+8752 1 +strafe=-1
+8753 1 -strafe
+8754 1 +strafe=-1
+8755 1 -strafe
+8756 1 +strafe=-1
+8757 1 -strafe
+8758 1 +strafe=-1
+8759 1 -strafe
+8760 1 +strafe=-1
+8761 1 -strafe
+8762 1 +strafe=-1
+8763 1 -strafe
+8764 1 +strafe=-1
+8765 1 -strafe
+8766 1 +strafe=-1
+8767 1 -strafe
+8768 1 +strafe=-1
+8769 1 -strafe
+8770 1 +strafe=-1
+8771 1 -strafe
+8772 1 +strafe=-1
+8773 1 -strafe
+8774 1 +strafe=-1
+8775 1 -strafe
+8776 1 +strafe=-1
+8777 1 -strafe
+8778 1 +strafe=-1
+8779 1 -strafe
+8780 1 +strafe=-1
+8781 1 +walk=-989 -strafe
+8782 1 +pan=-13 +walk=-1000
+8783 1 -pan
+8791 1 +strafe=-1
+8792 1 -strafe
+8793 1 +strafe=31 +lock
+8794 1 +strafe=26 -lock
+8795 1 +strafe=22
+8796 1 +strafe=18
+8797 1 +strafe=15
+8798 1 +strafe=13
+8799 1 +strafe=11
+8800 1 +strafe=9
+8801 1 +strafe=8
+8802 1 +strafe=6
+8803 1 +strafe=5
+8805 1 +strafe=4
+8806 1 +strafe=3
+8808 1 +strafe=2
+8811 1 +strafe
+8817 1 -strafe
+8829 1 -walk
+8843 1 +strafe=1000 +evade
+8844 1 -strafe -evade
+8873 1 +walk=-999 +strafe=-41
+8874 1 +strafe=-36
+8875 1 +walk=-1000 +strafe=-31
+8876 1 +strafe=-26
+8877 1 +strafe=-22
+8878 1 +strafe=-19
+8879 1 +strafe=-16
+8880 1 +strafe=-13
+8881 1 +strafe=-11
+8882 1 +strafe=-9
+8883 1 +strafe=-8
+8884 1 +strafe=-6
+8885 1 +strafe=-5
+8887 1 +strafe=-4
+8888 1 +strafe=-3
+8890 1 +strafe=-2
+8893 1 +strafe=-1
+8895 1 +heavy -walk -strafe
+8896 1 -heavy
+8954 1 +pan=21 +walk=-645 +strafe=764
+8955 1 +walk=-689 +strafe=725
+8956 1 +walk=-729 +strafe=685
+8957 1 +walk=-767 +strafe=641
+8958 1 +walk=-804 +strafe=595
+8959 1 +walk=-837 +strafe=546
+8960 1 +walk=-868 +strafe=496
+8961 1 +walk=-896 +strafe=444
+8962 1 +walk=-921 +strafe=390
+8963 1 +walk=-942 +strafe=335
+8964 1 +walk=-960 +strafe=279
+8965 1 +walk=-975 +strafe=222
+8966 1 +walk=-986 +strafe=164
+8967 1 +walk=-994 +strafe=106
+8968 1 +walk=-999 +strafe=47
+8969 1 +pan=17 +walk=-1000 +strafe=-1
+8970 1 -pan
+8994 1 -strafe
+8995 1 +strafe=-1
+8996 1 -strafe
+8997 1 +strafe=-1
+8998 1 -strafe
+8999 1 +strafe=-1
+9000 1 -strafe
+9001 1 +strafe=-1
+9002 1 -strafe
+9003 1 +strafe=-1
+9004 1 -strafe
+9005 1 +strafe=-1
+9006 1 -strafe
+9007 1 +strafe=-1
+9008 1 -strafe
+9009 1 +strafe=-1
+9010 1 -strafe
+9011 1 +strafe=-1
+9012 1 -strafe
+9013 1 +strafe=-1
+9014 1 -strafe
+9015 1 +strafe=-1
+9016 1 -strafe
+9017 1 +strafe=-1
+9018 1 -strafe
+9019 1 +strafe=-1
+9020 1 -strafe
+9021 1 +strafe=-1
+9022 1 -strafe
+9023 1 +strafe=-1
+9024 1 -strafe
+9025 1 +strafe=-1
+9026 1 +walk=-998 -strafe
+9027 1 +pan=21 +walk=-577 +strafe=817
+9028 1 +walk=-618 +strafe=786
+9029 1 +walk=-659 +strafe=752
+9030 1 +walk=-700 +strafe=715
+9031 1 +walk=-740 +strafe=673
+9032 1 +walk=-778 +strafe=628
+9033 1 +walk=-814 +strafe=581
+9034 1 +walk=-847 +strafe=532
+9035 1 +walk=-877 +strafe=481
+9036 1 +walk=-903 +strafe=429
+9037 1 +walk=-927 +strafe=375
+9038 1 +walk=-948 +strafe=319
+9039 1 +walk=-965 +strafe=263
+9040 1 +walk=-979 +strafe=206
+9041 1 +walk=-989 +strafe=147
+9042 1 +walk=-996 +strafe=89
+9043 1 +walk=-1000 +strafe=30
+9044 1 +pan=11 +strafe=-1
+9045 1 -pan
+9098 1 -strafe
+9099 1 +strafe=-1
+9100 1 -strafe
+9101 1 +strafe=-1
+9102 1 -strafe
+9103 1 +pan=21 +walk=-565 +strafe=825
+9104 1 +walk=-608 +strafe=794
+9105 1 +walk=-651 +strafe=759
+9106 1 +walk=-693 +strafe=721
+9107 1 +walk=-735 +strafe=679
+9108 1 +walk=-773 +strafe=634
+9109 1 +walk=-809 +strafe=587
+9110 1 +walk=-843 +strafe=539
+9111 1 +walk=-873 +strafe=488
+9112 1 +walk=-900 +strafe=436
+9113 1 +walk=-924 +strafe=382
+9114 1 +walk=-945 +strafe=327
+9115 1 +walk=-963 +strafe=270
+9116 1 +walk=-977 +strafe=213
+9117 1 +walk=-988 +strafe=155
+9118 1 +walk=-995 +strafe=97
+9119 1 +walk=-999 +strafe=38
+9120 1 +pan=13 +walk=-1000 +strafe
+9121 1 -pan
+9189 1 +pan +strafe=-1
+9190 1 +pan=-1 +strafe
+9191 1 +pan +strafe=-1
+9192 1 +pan=-1 +strafe
+9193 1 +pan +strafe=-1
+9194 1 +pan=-1 +strafe
+9195 1 +pan +strafe=-1
+9196 1 +pan=-1 +strafe
+9197 1 +pan +strafe=-1
+9198 1 +pan=-1 +strafe
+9199 1 +pan +strafe=-1
+9200 1 +pan=-1 +strafe
+9201 1 +pan +strafe=-1
+9202 1 +pan=-1 +walk=-994 +strafe
+9203 1 +pan=19 -walk -strafe
+9204 1 +chain -pan
+9205 1 -chain
+9253 1 +pan=3 +walk=-1000 +strafe=-1
+9254 1 -pan
+9336 1 +walk=-807 +strafe=590 +lock
+9337 1 +chain -walk -strafe -lock
+9338 1 -chain
+9381 1 +walk=-1000
+9383 1 +strafe=-2
+9384 1 +strafe=-3
+9385 1 +strafe=-2
+9388 1 +strafe=-1
+9394 1 -strafe
+9406 1 +heavy -walk
+9407 1 -heavy
+9465 1 +heavy
+9466 1 -heavy
+9524 1 +pan=-21 +walk=774 +strafe=-633
+9525 1 +walk=732 +strafe=-681
+9526 1 +walk=687 +strafe=-727
+9527 1 +walk=641 +strafe=-768
+9528 1 +walk=594 +strafe=-805
+9529 1 +walk=545 +strafe=-838
+9530 1 +walk=495 +strafe=-869
+9531 1 +walk=443 +strafe=-897
+9532 1 +walk=389 +strafe=-921
+9533 1 +walk=334 +strafe=-943
+9534 1 +walk=278 +strafe=-961
+9535 1 +walk=221 +strafe=-975
+9536 1 +walk=163 +strafe=-987
+9537 1 +walk=104 +strafe=-995
+9538 1 +walk=46 +strafe=-999
+9539 1 +walk=-13 +strafe=-1000
+9540 1 +walk=-72 +strafe=-997
+9541 1 +walk=-131 +strafe=-991
+9542 1 +walk=-189 +strafe=-982
+9543 1 +walk=-247 +strafe=-969
+9544 1 +walk=-304 +strafe=-953
+9545 1 +walk=-359 +strafe=-933
+9546 1 +walk=-414 +strafe=-910
+9547 1 +walk=-460 +strafe=-871
+9548 1 +walk=-816 +strafe=-577 +lock -pan
+9549 1 +chain -walk -strafe -lock
+9550 1 -chain
+9595 1 +walk=-1000
+9596 1 +strafe=-1
+9597 1 +strafe=-2
+9602 1 +strafe=-1
+9608 1 -strafe
+9648 1 +light -walk
+9649 1 -light
+9674 1 +light
+9675 1 -light
+9722 1 +light
+9723 1 -light
+9735 1 +pan=21 +walk=865 +strafe=502
+9736 1 +walk=834 +strafe=552
+9737 1 +walk=800 +strafe=600
+9738 1 +walk=763 +strafe=646
+9739 1 +walk=724 +strafe=690
+9740 1 +walk=682 +strafe=731
+9741 1 +walk=638 +strafe=770
+9742 1 +walk=591 +strafe=807
+9743 1 +walk=542 +strafe=840
+9744 1 +walk=492 +strafe=871
+9745 1 +walk=440 +strafe=898
+9746 1 +walk=386 +strafe=923
+9747 1 +walk=331 +strafe=944
+9748 1 +walk=275 +strafe=962
+9749 1 +walk=217 +strafe=976
+9750 1 +walk=160 +strafe=987
+9751 1 +walk=101 +strafe=995
+9752 1 +walk=42 +strafe=999
+9753 1 +walk=-17 +strafe=1000
+9754 1 +walk=-76 +strafe=997
+9755 1 +walk=-134 +strafe=991
+9756 1 +walk=-192 +strafe=981
+9757 1 +walk=-249 +strafe=969
+9758 1 +walk=-305 +strafe=952
+9759 1 +walk=-361 +strafe=933
+9760 1 +walk=-415 +strafe=910
+9761 1 +walk=-468 +strafe=884
+9762 1 +walk=-520 +strafe=854
+9763 1 +walk=-569 +strafe=822
+9764 1 +walk=-617 +strafe=787
+9765 1 +walk=-662 +strafe=750
+9766 1 +walk=-705 +strafe=709
+9767 1 +walk=-746 +strafe=666
+9768 1 +walk=-784 +strafe=621
+9769 1 +walk=-819 +strafe=574
+9770 1 +walk=-851 +strafe=525
+9771 1 +walk=-881 +strafe=474
+9772 1 +walk=-907 +strafe=421
+9773 1 +walk=-930 +strafe=367
+9774 1 +walk=-950 +strafe=311
+9775 1 +walk=-967 +strafe=255
+9776 1 +walk=-980 +strafe=197
+9777 1 +walk=-990 +strafe=139
+9778 1 +walk=-997 +strafe=80
+9779 1 +walk=-1000 +strafe=21
+9780 1 +pan=8 +strafe=-1
+9781 1 -pan
+9940 1 +pan=-1 +strafe
+9941 1 +pan +strafe=-1
+9942 1 +pan=-1 +strafe
+9943 1 +pan +strafe=-1
+9944 1 +pan=-1 +strafe
+9945 1 +pan +strafe=-1
+9946 1 +pan=-1 +strafe
+9947 1 +pan +strafe=-1
+9948 1 +pan=-1 +strafe
+9949 1 +pan +strafe=-1
+9950 1 +pan=-1 +strafe
+9951 1 +pan +strafe=-1
+9952 1 +pan=-1 +strafe
+9953 1 +pan +strafe=-1
+9954 1 +pan=-1 +strafe
+9955 1 +pan +strafe=-1
+9956 1 +pan=-1 +strafe
+9957 1 +pan +strafe=-1
+9958 1 +pan=-1 +strafe
+9959 1 +pan +strafe=-1
+9960 1 +pan=-1 +strafe
+9961 1 +pan +strafe=-1
+9962 1 +pan=-1 +strafe
+9963 1 +pan +strafe=-1
+9964 1 +pan=-1 +strafe
+9965 1 +pan +strafe=-1
+9966 1 +pan=-1 +strafe
+9967 1 +pan +strafe=-1
+9968 1 +pan=-1 +strafe
+9969 1 +pan +strafe=-1
+9970 1 +pan=-1 +strafe
+9971 1 +pan +strafe=-1
+9972 1 +pan=-1 +strafe
+9973 1 +pan +strafe=-1
+9974 1 +pan=-1 +strafe
+9975 1 +pan +strafe=-1
+9976 1 +pan=-1 +strafe
+9977 1 +pan +strafe=-1
+9978 1 +pan=-1 +strafe
+9979 1 +pan +strafe=-1
+9980 1 +pan=-1 +strafe
+9981 1 +pan +strafe=-1
+9982 1 +pan=-1 +strafe
+9983 1 +pan +strafe=-1
+9984 1 +pan=-1 +strafe
+9985 1 +pan +strafe=-1
+9986 1 +pan=-1 +strafe
+9987 1 +pan +strafe=-1
+9988 1 +pan=-1 +strafe
+9989 1 +pan +strafe=-1
+9990 1 +pan=-1 +strafe
+9991 1 +pan +strafe=-1
+9992 1 +pan=-1 +strafe
+9993 1 +pan +strafe=-1
+9994 1 +pan=-1 +strafe
+9995 1 +pan +strafe=-1
+9996 1 +pan=-1 +strafe
+9997 1 +pan +walk=-971 +strafe=-1
+9998 1 +use -pan -walk -strafe
+9999 1 -use
+10084 1 +pan=-21 +walk=682 +strafe=-731
+10085 1 +walk=638 +strafe=-770
+10086 1 +walk=593 +strafe=-805
+10087 1 +walk=545 +strafe=-838
+10088 1 +walk=495 +strafe=-869
+10089 1 +walk=442 +strafe=-897
+10090 1 +walk=389 +strafe=-921
+10091 1 +walk=334 +strafe=-943
+10092 1 +walk=278 +strafe=-961
+10093 1 +walk=220 +strafe=-975
+10094 1 +walk=163 +strafe=-987
+10095 1 +walk=104 +strafe=-995
+10096 1 +walk=45 +strafe=-999
+10097 1 +walk=-14 +strafe=-1000
+10098 1 +walk=-73 +strafe=-997
+10099 1 +walk=-131 +strafe=-991
+10100 1 +walk=-190 +strafe=-982
+10101 1 +walk=-247 +strafe=-969
+10102 1 +walk=-304 +strafe=-953
+10103 1 +walk=-360 +strafe=-933
+10104 1 +walk=-414 +strafe=-910
+10105 1 +walk=-467 +strafe=-884
+10106 1 +walk=-518 +strafe=-855
+10107 1 +walk=-568 +strafe=-823
+10108 1 +walk=-615 +strafe=-788
+10109 1 +walk=-661 +strafe=-751
+10110 1 +walk=-704 +strafe=-710
+10111 1 +walk=-745 +strafe=-668
+10112 1 +walk=-783 +strafe=-622
+10113 1 +walk=-818 +strafe=-575
+10114 1 +walk=-850 +strafe=-526
+10115 1 +walk=-880 +strafe=-475
+10116 1 +walk=-906 +strafe=-422
+10117 1 +walk=-930 +strafe=-368
+10118 1 +walk=-950 +strafe=-313
+10119 1 +walk=-967 +strafe=-256
+10120 1 +walk=-980 +strafe=-199
+10121 1 +walk=-990 +strafe=-140
+10122 1 +walk=-997 +strafe=-82
+10123 1 +walk=-1000 +strafe=-23
+10124 1 +pan=-8 -strafe
+10125 1 -pan
+10159 1 +strafe=-1
+10160 1 -strafe
+10161 1 +strafe=-1
+10162 1 -strafe
+10163 1 +strafe=-1
+10164 1 -strafe
+10165 1 +strafe=-1
+10166 1 -strafe
+10167 1 +strafe=-1
+10168 1 -strafe
+10169 1 +strafe=-1
+10170 1 -strafe
+10171 1 +strafe=-1
+10172 1 -strafe
+10173 1 +strafe=-1
+10174 1 -strafe
+10175 1 +strafe=-1
+10176 1 -strafe
+10177 1 +strafe=-1
+10178 1 -strafe
+10179 1 +strafe=-1
+10180 1 -strafe
+10181 1 +strafe=-1
+10182 1 -strafe
+10183 1 +strafe=-1
+10184 1 -strafe
+10185 1 +strafe=-1
+10186 1 -strafe
+10187 1 +strafe=-1
+10188 1 -strafe
+10189 1 +strafe=-1
+10190 1 -strafe
+10191 1 +strafe=-1
+10192 1 -strafe
+10193 1 +strafe=-1
+10194 1 -strafe
+10195 1 +strafe=-1
+10196 1 -strafe
+10197 1 +strafe=-1
+10198 1 -strafe
+10199 1 +strafe=-1
+10200 1 -strafe
+10201 1 +strafe=-1
+10202 1 -strafe
+10203 1 +strafe=-1
+10204 1 -strafe
+10205 1 +strafe=-1
+10206 1 -strafe
+10207 1 +strafe=-1
+10208 1 -strafe
+10209 1 +strafe=-1
+10210 1 -strafe
+10211 1 +strafe=-1
+10212 1 -strafe
+10213 1 +strafe=-1
+10214 1 -strafe
+10215 1 +strafe=-1
+10216 1 -strafe
+10217 1 +strafe=-1
+10218 1 -strafe
+10219 1 +strafe=-1
+10220 1 -strafe
+10221 1 +walk=-998 +strafe=-1
+10222 1 +pan=21 +walk=-711 +strafe=703
+10223 1 +walk=-749 +strafe=663
+10224 1 +walk=-786 +strafe=619
+10225 1 +walk=-821 +strafe=571
+10226 1 +walk=-853 +strafe=522
+10227 1 +walk=-954 +strafe=300 +lock -pan
+10228 1 +walk=-967 +strafe=253 -lock
+10229 1 +walk=-977 +strafe=213
+10230 1 +walk=-984 +strafe=180
+10231 1 +walk=-989 +strafe=151
+10232 1 +walk=-992 +strafe=127
+10233 1 +walk=-994 +strafe=107
+10234 1 +walk=-996 +strafe=90
+10235 1 +walk=-997 +strafe=75
+10236 1 +walk=-998 +strafe=63
+10237 1 +walk=-999 +strafe=53
+10238 1 +strafe=45
+10239 1 +strafe=38
+10240 1 +walk=-1000 +strafe=32
+10241 1 +strafe=27
+10242 1 +strafe=22
+10243 1 +strafe=19
+10244 1 +strafe=16
+10245 1 +strafe=13
+10246 1 +strafe=11
+10247 1 +strafe=9
+10248 1 +strafe=8
+10249 1 +strafe=7
+10250 1 +strafe=6
+10251 1 +strafe=5
+10252 1 +strafe=4
+10253 1 +strafe=3
+10255 1 +strafe=2
+10258 1 +strafe
+10263 1 -walk -strafe
+10277 1 +strafe=1000 +evade
+10278 1 -strafe -evade
+10307 1 +walk=-999 +strafe=-41
+10308 1 +strafe=-33
+10309 1 +walk=-1000 +strafe=-26
+10310 1 +strafe=-21
+10311 1 +strafe=-18
+10312 1 +strafe=-15
+10313 1 +strafe=-13
+10314 1 +strafe=-11
+10315 1 +strafe=-9
+10316 1 +strafe=-7
+10317 1 +strafe=-6
+10318 1 +strafe=-5
+10319 1 +strafe=-4
+10321 1 +strafe=-3
+10323 1 +strafe=-2
+10326 1 +strafe=-1
+10329 1 +heavy -walk -strafe
+10330 1 -heavy
+10388 1 +pan=21 +walk=-259 +strafe=966
+10389 1 +walk=-314 +strafe=949
+10390 1 +walk=-367 +strafe=930
+10391 1 +walk=-420 +strafe=907
+10392 1 +walk=-473 +strafe=881
+10393 1 +walk=-524 +strafe=852
+10394 1 +walk=-573 +strafe=819
+10395 1 +walk=-621 +strafe=784
+10396 1 +walk=-666 +strafe=746
+10397 1 +walk=-709 +strafe=705
+10398 1 +walk=-749 +strafe=662
+10399 1 +walk=-787 +strafe=617
+10400 1 +walk=-822 +strafe=570
+10401 1 +walk=-854 +strafe=520
+10402 1 +walk=-883 +strafe=469
+10403 1 +walk=-909 +strafe=416
+10404 1 +walk=-932 +strafe=362
+10405 1 +walk=-952 +strafe=306
+10406 1 +walk=-968 +strafe=249
+10407 1 +walk=-981 +strafe=192
+10408 1 +walk=-991 +strafe=134
+10409 1 +walk=-997 +strafe=75
+10410 1 +walk=-1000 +strafe=16
+10411 1 +pan=6 +strafe=-1
+10412 1 -pan
+10455 1 +pan=21 +walk=-168 +strafe=986
+10456 1 +walk=-221 +strafe=975
+10457 1 +walk=-275 +strafe=961
+10458 1 +walk=-330 +strafe=944
+10459 1 +walk=-384 +strafe=923
+10460 1 +walk=-438 +strafe=899
+10461 1 +walk=-490 +strafe=872
+10462 1 +walk=-541 +strafe=841
+10463 1 +walk=-589 +strafe=808
+10464 1 +walk=-636 +strafe=772
+10465 1 +walk=-680 +strafe=733
+10466 1 +walk=-722 +strafe=692
+10467 1 +walk=-762 +strafe=648
+10468 1 +walk=-799 +strafe=602
+10469 1 +walk=-833 +strafe=554
+10470 1 +walk=-864 +strafe=503
+10471 1 +walk=-892 +strafe=452
+10472 1 +walk=-917 +strafe=398
+10473 1 +walk=-939 +strafe=343
+10474 1 +walk=-958 +strafe=287
+10475 1 +walk=-973 +strafe=230
+10476 1 +walk=-985 +strafe=173
+10477 1 +walk=-993 +strafe=114
+10478 1 +walk=-998 +strafe=55
+10479 1 +pan=20 +walk=-1000 +strafe=-1
+10480 1 -pan
+10522 1 -strafe
+10523 1 +strafe=-1
+10524 1 -strafe
+10525 1 +strafe=-1
+10526 1 -strafe
+10527 1 +strafe=-1
+10528 1 -strafe
+10529 1 +strafe=-1
+10530 1 -strafe
+10531 1 +strafe=-1
+10532 1 -strafe
+10533 1 +strafe=-1
+10534 1 -strafe
+10535 1 +strafe=-1
+10536 1 -strafe
+10537 1 +strafe=-1
+10538 1 -strafe
+10539 1 +strafe=-1
+10540 1 -strafe
+10541 1 +strafe=-1
+10542 1 -strafe
+10543 1 +strafe=-1
+10544 1 -strafe
+10545 1 +strafe=-1
+10546 1 -strafe
+10547 1 +strafe=-1
+10548 1 -strafe
+10549 1 +strafe=-1
+10550 1 -strafe
+10551 1 +strafe=-1
+10552 1 -strafe
+10553 1 +strafe=-1
+10554 1 -strafe
+10555 1 +strafe=-1
+10556 1 -strafe
+10557 1 +strafe=-1
+10558 1 -strafe
+10559 1 +strafe=-1
+10560 1 -strafe
+10561 1 +strafe=-1
+10562 1 -strafe
+10563 1 +strafe=-1
+10564 1 -strafe
+10565 1 +strafe=-1
+10566 1 -strafe
+10567 1 +strafe=-1
+10568 1 -strafe
+10569 1 +strafe=-1
+10570 1 -strafe
+10571 1 +strafe=-1
+10572 1 -strafe
+10573 1 +strafe=-1
+10574 1 -strafe
+10575 1 +strafe=-1
+10576 1 -strafe
+10577 1 +strafe=-1
+10578 1 -strafe
+10579 1 +strafe=-1
+10580 1 -strafe
+10581 1 +strafe=-1
+10582 1 -strafe
+10583 1 +strafe=-1
+10584 1 -strafe
+10585 1 +strafe=-1
+10586 1 -strafe
+10587 1 +strafe=-1
+10588 1 -strafe
+10589 1 +strafe=-1
+10590 1 -strafe
+10591 1 +strafe=-1
+10592 1 -strafe
+10593 1 +strafe=-1
+10594 1 -strafe
+10595 1 +strafe=-1
+10596 1 +walk=-991 -strafe
+10597 1 +use -walk
+10598 1 -use
+10645 1 +pan=-21 +walk=836 +strafe=-549
+10646 1 +walk=802 +strafe=-597
+10647 1 +walk=766 +strafe=-643
+10648 1 +walk=727 +strafe=-687
+10649 1 +walk=685 +strafe=-728
+10650 1 +walk=641 +strafe=-767
+10651 1 +walk=595 +strafe=-804
+10652 1 +walk=546 +strafe=-838
+10653 1 +walk=496 +strafe=-868
+10654 1 +walk=444 +strafe=-896
+10655 1 +walk=390 +strafe=-921
+10656 1 +walk=335 +strafe=-942
+10657 1 +walk=279 +strafe=-960
+10658 1 +walk=222 +strafe=-975
+10659 1 +walk=164 +strafe=-986
+10660 1 +walk=106 +strafe=-994
+10661 1 +walk=47 +strafe=-999
+10662 1 +walk=-12 +strafe=-1000
+10663 1 +walk=-71 +strafe=-997
+10664 1 +walk=-130 +strafe=-992
+10665 1 +walk=-188 +strafe=-982
+10666 1 +walk=-246 +strafe=-969
+10667 1 +walk=-302 +strafe=-953
+10668 1 +walk=-358 +strafe=-934
+10669 1 +walk=-413 +strafe=-911
+10670 1 +walk=-466 +strafe=-885
+10671 1 +walk=-517 +strafe=-856
+10672 1 +walk=-567 +strafe=-824
+10673 1 +walk=-614 +strafe=-789
+10674 1 +walk=-660 +strafe=-752
+10675 1 +walk=-703 +strafe=-711
+10676 1 +walk=-744 +strafe=-669
+10677 1 +walk=-782 +strafe=-624
+10678 1 +walk=-817 +strafe=-577
+10679 1 +walk=-850 +strafe=-527
+10680 1 +walk=-879 +strafe=-476
+10681 1 +walk=-906 +strafe=-424
+10682 1 +walk=-929 +strafe=-369
+10683 1 +walk=-949 +strafe=-314
+10684 1 +walk=-966 +strafe=-257
+10685 1 +walk=-980 +strafe=-200
+10686 1 +walk=-990 +strafe=-142
+10687 1 +walk=-997 +strafe=-83
+10688 1 +walk=-1000 +strafe=-24
+10689 1 +pan=-9 +strafe
+10690 1 -pan
+10696 1 +walk=-850 +strafe=-526 +lock
+10697 1 +walk=-892 +strafe=-451 -lock
+10698 1 +walk=-923 +strafe=-384
+10699 1 +walk=-946 +strafe=-325
+10700 1 +walk=-962 +strafe=-274
+10701 1 +walk=-973 +strafe=-231
+10702 1 +walk=-981 +strafe=-195
+10703 1 +walk=-986 +strafe=-164
+10704 1 +walk=-990 +strafe=-138
+10705 1 +walk=-993 +strafe=-116
+10706 1 +walk=-995 +strafe=-98
+10707 1 +walk=-997 +strafe=-82
+10708 1 +walk=-998 +strafe=-69
+10709 1 +strafe=-58
+10710 1 +walk=-999 +strafe=-49
+10711 1 +strafe=-41
+10712 1 +strafe=-34
+10713 1 +walk=-1000 +strafe=-29
+10714 1 +strafe=-24
+10715 1 +strafe=-20
+10716 1 +strafe=-17
+10717 1 +strafe=-14
+10718 1 +strafe=-12
+10719 1 +strafe=-10
+10720 1 +strafe=-9
+10721 1 +strafe=-7
+10722 1 +strafe=-6
+10723 1 +strafe=-5
+10724 1 +strafe=-4
+10726 1 +strafe=-3
+10728 1 +strafe=-2
+10730 1 +strafe=-1
+10732 1 +light -walk -strafe
+10733 1 -light
+10780 1 +light
+10781 1 -light
+10806 1 +light
+10807 1 -light
+10820 1 +pan=21 +walk=-712 +strafe=703
+10821 1 +walk=-752 +strafe=659
+10822 1 +walk=-789 +strafe=614
+10823 1 +walk=-824 +strafe=566
+10824 1 +walk=-856 +strafe=517
+10825 1 +walk=-885 +strafe=465
+10826 1 +walk=-911 +strafe=412
+10827 1 +walk=-934 +strafe=358
+10828 1 +walk=-953 +strafe=302
+10829 1 +walk=-969 +strafe=245
+10830 1 +walk=-982 +strafe=188
+10831 1 +walk=-992 +strafe=129
+10832 1 +walk=-997 +strafe=71
+10833 1 +walk=-1000 +strafe=12
+10834 1 +pan=4 +strafe
+10835 1 -pan
+10841 1 +strafe=-1
+10842 1 +pan=-1 -strafe
+10843 1 +strafe=-1 -pan
+10929 1 +walk=-959
+10930 1 +pan=21 +walk=-387 +strafe=922
+10931 1 +walk=-438 +strafe=899
+10932 1 +walk=-488 +strafe=873
+10933 1 +walk=-538 +strafe=843
+10934 1 +walk=-586 +strafe=810
+10935 1 +walk=-633 +strafe=774
+10936 1 +walk=-678 +strafe=735
+10937 1 +walk=-720 +strafe=694
+10938 1 +walk=-759 +strafe=651
+10939 1 +walk=-796 +strafe=605
+10940 1 +walk=-831 +strafe=557
+10941 1 +walk=-862 +strafe=507
+10942 1 +walk=-891 +strafe=455
+10943 1 +walk=-916 +strafe=402
+10944 1 +walk=-938 +strafe=347
+10945 1 +walk=-957 +strafe=291
+10946 1 +walk=-972 +strafe=234
+10947 1 +walk=-984 +strafe=176
+10948 1 +walk=-993 +strafe=118
+10949 1 +walk=-998 +strafe=59
+10950 1 +walk=-1000 -strafe
+10951 1 -pan
+11069 1 +strafe
+11070 1 -strafe
+11071 1 +strafe
+11072 1 -strafe
+11073 1 +strafe
+11074 1 -strafe
+11075 1 +strafe
+11076 1 -strafe
+11077 1 +strafe
+11078 1 -strafe
+11079 1 +strafe
+11080 1 -strafe
+11081 1 +strafe
+11082 1 -strafe
+11083 1 +strafe
+11084 1 -strafe
+11085 1 +strafe
+11086 1 -strafe
+11087 1 +strafe
+11088 1 -strafe
+11089 1 +strafe
+11090 1 -strafe
+11091 1 +strafe
+11092 1 -strafe
+11093 1 +strafe
+11094 1 -strafe
+11095 1 +strafe
+11096 1 -strafe
+11097 1 +strafe
+11098 1 -strafe
+11099 1 +strafe
+11100 1 -strafe
+11101 1 +strafe
+11102 1 -strafe
+11103 1 +strafe
+11104 1 -strafe
+11105 1 +strafe
+11106 1 -strafe
+11107 1 +strafe
+11108 1 -strafe
+11109 1 +strafe
+11110 1 -strafe
+11111 1 +strafe
+11112 1 -strafe
+11113 1 +strafe
+11114 1 -strafe
+11115 1 +strafe
+11116 1 -strafe
+11117 1 +strafe
+11118 1 -strafe
+11119 1 +strafe
+11120 1 -strafe
+11121 1 +strafe
+11122 1 -strafe
+11123 1 +strafe
+11124 1 -strafe
+11125 1 +strafe
+11126 1 -strafe
+11127 1 +strafe
+11128 1 -strafe
+11129 1 +strafe
+11130 1 -strafe
+11131 1 +strafe
+11132 1 -strafe
+11133 1 +strafe
+11134 1 -strafe
+11135 1 +strafe
+11136 1 -strafe
+11137 1 +strafe
+11138 1 -strafe
+11139 1 +strafe
+11140 1 -strafe
+11141 1 +strafe
+11142 1 -strafe
+11143 1 +walk=-990 +strafe
+11144 1 +pan=21 +walk=-124 +strafe=992
+11145 1 +walk=-179 +strafe=984
+11146 1 +walk=-235 +strafe=972
+11147 1 +walk=-291 +strafe=957
+11148 1 +walk=-346 +strafe=938
+11149 1 +walk=-401 +strafe=916
+11150 1 +walk=-454 +strafe=891
+11151 1 +walk=-506 +strafe=862
+11152 1 +walk=-556 +strafe=831
+11153 1 +walk=-604 +strafe=797
+11154 1 +walk=-650 +strafe=760
+11155 1 +walk=-694 +strafe=720
+11156 1 +walk=-735 +strafe=678
+11157 1 +walk=-774 +strafe=633
+11158 1 +walk=-810 +strafe=587
+11159 1 +walk=-843 +strafe=538
+11160 1 +walk=-873 +strafe=487
+11161 1 +walk=-900 +strafe=435
+11162 1 +walk=-925 +strafe=381
+11163 1 +walk=-945 +strafe=326
+11164 1 +walk=-963 +strafe=270
+11165 1 +walk=-977 +strafe=212
+11166 1 +walk=-988 +strafe=154
+11167 1 +walk=-995 +strafe=96
+11168 1 +walk=-999 +strafe=37
+11169 1 +pan=13 +walk=-1000 -strafe
+11170 1 -pan
+11209 1 +strafe
+11210 1 -strafe
+11211 1 +strafe
+11212 1 -strafe
+11213 1 +strafe
+11214 1 -strafe
+11215 1 +strafe
+11216 1 -strafe
+11217 1 +strafe
+11218 1 -strafe
+11219 1 +strafe
+11220 1 -strafe
+11221 1 +strafe
+11222 1 -strafe
+11223 1 +strafe
+11224 1 -strafe
+11225 1 +strafe
+11226 1 -strafe
+11227 1 +strafe
+11228 1 -strafe
+11229 1 +strafe
+11230 1 -strafe
+11231 1 +strafe
+11232 1 -strafe
+11233 1 +strafe
+11234 1 -strafe
+11235 1 +strafe
+11236 1 -strafe
+11237 1 +strafe
+11238 1 -strafe
+11239 1 +strafe
+11240 1 -strafe
+11241 1 +strafe
+11242 1 -strafe
+11243 1 +strafe
+11244 1 -strafe
+11245 1 +strafe
+11246 1 -strafe
+11247 1 +strafe
+11248 1 -strafe
+11249 1 +strafe
+11250 1 -strafe
+11251 1 +strafe
+11252 1 -strafe
+11253 1 +strafe
+11254 1 -strafe
+11255 1 +strafe
+11256 1 -strafe
+11257 1 +strafe
+11258 1 -strafe
+11259 1 +strafe
+11260 1 -strafe
+11261 1 +strafe
+11262 1 -strafe
+11263 1 +strafe
+11264 1 -strafe
+11265 1 +strafe
+11266 1 -strafe
+11267 1 +strafe
+11268 1 -strafe
+11269 1 +strafe
+11270 1 -strafe
+11271 1 +strafe
+11272 1 -strafe
+11273 1 +strafe
+11274 1 -strafe
+11275 1 +strafe
+11276 1 -strafe
+11277 1 +strafe
+11278 1 -strafe
+11279 1 +strafe
+11280 1 -strafe
+11281 1 +strafe
+11282 1 -strafe
+11283 1 +strafe
+11284 1 -strafe
+11285 1 +strafe
+11286 1 -strafe
+11287 1 +strafe
+11288 1 -strafe
+11289 1 +strafe
+11290 1 -strafe
+11291 1 +strafe
+11292 1 -strafe
+11293 1 +strafe
+11294 1 -strafe
+11295 1 +strafe
+11296 1 -strafe
+11297 1 +strafe
+11298 1 -strafe
+11299 1 +strafe
+11300 1 -strafe
+11301 1 +strafe
+11302 1 +lock -strafe
+11303 1 +chain -walk -lock
+11304 1 -chain
+11347 1 +walk=-1000
+11372 1 +heavy -walk
+11373 1 -heavy
+11431 1 +heavy
+11432 1 -heavy
+11490 1 +walk=-1000 +strafe=-1
+11491 1 -strafe
+11546 1 +strafe=-1
+11547 1 -strafe
+11548 1 +strafe=-1
+11549 1 -strafe
+11550 1 +strafe=-1
+11551 1 +walk=-959 -strafe
+11552 1 +pan=-21 +walk=-993 +strafe=-121
+11553 1 +walk=-998 +strafe=-63
+11554 1 +walk=-1000 +strafe=-4
+11555 1 +pan=-1 +strafe=-1
+11556 1 -pan
+11646 1 -strafe
+11647 1 +strafe=-1
+11648 1 -strafe
+11649 1 +strafe=-1
+11650 1 -strafe
+11651 1 +strafe=-1
+11652 1 -strafe
+11653 1 +strafe=-1
+11654 1 -strafe
+11655 1 +strafe=-1
+11656 1 -strafe
+11657 1 +strafe=-1
+11658 1 -strafe
+11659 1 +strafe=-1
+11660 1 -strafe
+11661 1 +strafe=-1
+11662 1 -strafe
+11663 1 +strafe=-1
+11664 1 -strafe
+11665 1 +strafe=-1
+11666 1 -strafe
+11667 1 +strafe=-1
+11668 1 -strafe
+11669 1 +strafe=-1
+11670 1 -strafe
+11671 1 +strafe=-1
+11672 1 -strafe
+11673 1 +strafe=-1
+11674 1 -strafe
+11675 1 +strafe=-1
+11676 1 -strafe
+11677 1 +strafe=-1
+11678 1 -strafe
+11679 1 +strafe=-1
+11680 1 -strafe
+11681 1 +strafe=-1
+11682 1 -strafe
+11683 1 +strafe=-1
+11684 1 -strafe
+11685 1 +strafe=-1
+11686 1 -strafe
+11687 1 +strafe=-1
+11688 1 -strafe
+11689 1 +strafe=-1
+11690 1 -strafe
+11691 1 +strafe=-1
+11692 1 -strafe
+11693 1 +strafe=-1
+11694 1 -strafe
+11695 1 +strafe=-1
+11696 1 -strafe
+11697 1 +strafe=-1
+11698 1 -strafe
+11699 1 +strafe=-1
+11700 1 -strafe
+11701 1 +strafe=-1
+11702 1 -strafe
+11703 1 +strafe=-1
+11704 1 -strafe
+11705 1 +strafe=-1
+11706 1 -strafe
+11707 1 +strafe=-1
+11708 1 -strafe
+11709 1 +strafe=-1
+11710 1 -strafe
+11711 1 +strafe=-1
+11712 1 -strafe
+11713 1 +strafe=-1
+11714 1 -strafe
+11715 1 +strafe=-1
+11716 1 -strafe
+11717 1 +strafe=-1
+11718 1 -strafe
+11719 1 +strafe=-1
+11720 1 -strafe
+11721 1 +strafe=-1
+11722 1 -strafe
+11723 1 +strafe=-1
+11724 1 -strafe
+11725 1 +strafe=-1
+11726 1 -strafe
+11727 1 +strafe=-1
+11728 1 -strafe
+11729 1 +strafe=-1
+11730 1 -strafe
+11731 1 +strafe=-1
+11732 1 -strafe
+11733 1 +strafe=-1
+11734 1 -strafe
+11735 1 +strafe=-1
+11736 1 -strafe
+11737 1 +strafe=-1
+11738 1 -strafe
+11739 1 +strafe=-1
+11740 1 -strafe
+11741 1 +strafe=-1
+11742 1 -strafe
+11743 1 +strafe=-1
+11744 1 -strafe
+11745 1 +strafe=-1
+11746 1 -strafe
+11747 1 +pan=32 +walk=244 +strafe=970
+11748 1 +walk=162 +strafe=987
+11749 1 +walk=77 +strafe=997
+11750 1 +walk=-10 +strafe=1000
+11751 1 +walk=-99 +strafe=995
+11752 1 +walk=-188 +strafe=982
+11753 1 +walk=-276 +strafe=961
+11754 1 +walk=-362 +strafe=932
+11755 1 +walk=-445 +strafe=895 +lock -pan
+11756 1 +chain -walk -strafe -lock
+11757 1 -chain
+11793 1 +chain
+11794 1 -chain
+11838 1 +walk=-1000 +strafe=-2
+11844 1 +strafe=-1
+11850 1 -strafe
+11876 1 +strafe=-1
+11877 1 +strafe=-2
+11879 1 +strafe=-3
+11882 1 +strafe=-4
+11903 1 +strafe=-3
+11916 1 +strafe=-2
+11930 1 +strafe=1000 +evade -walk
+11931 1 -strafe -evade
+11960 1 +chain
+11961 1 -chain
+12003 1 +light
+12004 1 -light
+12029 1 +light
+12030 1 -light
+12056 1 +light
+12057 1 -light
+12069 1 +pan=-21 +walk=-127 +strafe=-992
+12070 1 +walk=-185 +strafe=-983
+12071 1 +walk=-243 +strafe=-970
+12072 1 +walk=-300 +strafe=-954
+12073 1 +walk=-355 +strafe=-935
+12074 1 +walk=-410 +strafe=-912
+12075 1 +walk=-463 +strafe=-886
+12076 1 +walk=-514 +strafe=-858
+12077 1 +walk=-564 +strafe=-826
+12078 1 +walk=-612 +strafe=-791
+12079 1 +walk=-657 +strafe=-754
+12080 1 +walk=-701 +strafe=-713
+12081 1 +walk=-742 +strafe=-671
+12082 1 +walk=-780 +strafe=-626
+12083 1 +walk=-815 +strafe=-579
+12084 1 +walk=-848 +strafe=-530
+12085 1 +walk=-878 +strafe=-479
+12086 1 +walk=-905 +strafe=-426
+12087 1 +walk=-928 +strafe=-372
+12088 1 +walk=-948 +strafe=-317
+12089 1 +walk=-966 +strafe=-260
+12090 1 +walk=-979 +strafe=-203
+12091 1 +walk=-989 +strafe=-145
+12092 1 +walk=-996 +strafe=-87
+12093 1 +walk=-1000 +strafe=-28
+12094 1 +pan=-10 -strafe
+12095 1 -pan
+12161 1 +strafe
+12162 1 -strafe
+12163 1 +strafe
+12164 1 -strafe
+12165 1 +use -walk
+12166 1 -use
+12213 1 +pan=-21 +walk=745 +strafe=-667
+12214 1 +walk=704 +strafe=-710
+12215 1 +walk=661 +strafe=-751
+12216 1 +walk=615 +strafe=-789
+12217 1 +walk=567 +strafe=-824
+12218 1 +walk=518 +strafe=-856
+12219 1 +walk=466 +strafe=-885
+12220 1 +walk=413 +strafe=-911
+12221 1 +walk=359 +strafe=-933
+12222 1 +walk=303 +strafe=-953
+12223 1 +walk=246 +strafe=-969
+12224 1 +walk=189 +strafe=-982
+12225 1 +walk=131 +strafe=-991
+12226 1 +walk=72 +strafe=-997
+12227 1 +walk=13 +strafe=-1000
+12228 1 +walk=-46 +strafe=-999
+12229 1 +walk=-105 +strafe=-994
+12230 1 +walk=-163 +strafe=-987
+12231 1 +walk=-221 +strafe=-975
+12232 1 +walk=-278 +strafe=-960
+12233 1 +walk=-334 +strafe=-942
+12234 1 +walk=-389 +strafe=-921
+12235 1 +walk=-443 +strafe=-896
+12236 1 +walk=-495 +strafe=-869
+12237 1 +walk=-546 +strafe=-838
+12238 1 +walk=-594 +strafe=-804
+12239 1 +walk=-640 +strafe=-768
+12240 1 +walk=-685 +strafe=-729
+12241 1 +walk=-726 +strafe=-687
+12242 1 +walk=-766 +strafe=-643
+12243 1 +walk=-802 +strafe=-597
+12244 1 +walk=-836 +strafe=-549
+12245 1 +walk=-867 +strafe=-498
+12246 1 +walk=-895 +strafe=-446
+12247 1 +walk=-920 +strafe=-393
+12248 1 +walk=-941 +strafe=-338
+12249 1 +walk=-959 +strafe=-282
+12250 1 +walk=-974 +strafe=-225
+12251 1 +walk=-986 +strafe=-167
+12252 1 +walk=-994 +strafe=-108
+12253 1 +walk=-999 +strafe=-50
+12254 1 +pan=-18 +walk=-1000 +strafe
+12255 1 -pan
+12346 1 +pan +strafe=-1
+12347 1 +pan=-1 +strafe
+12348 1 +pan +strafe=-1
+12349 1 +pan=-1 +strafe
+12350 1 +pan +strafe=-1
+12351 1 +pan=-1 +strafe
+12352 1 +pan=21 +strafe=8
+12353 1 +pan=3 -strafe
+12354 1 -pan
+12527 1 +strafe=-1
+12528 1 -strafe
+12529 1 +strafe=-1
+12530 1 -strafe
+12531 1 +strafe=-1
+12532 1 -strafe
+12533 1 +strafe=-1
+12534 1 -strafe
+12535 1 +strafe=-1
+12536 1 -strafe
+12537 1 +strafe=-1
+12538 1 -strafe
+12539 1 +strafe=-1
+12540 1 -strafe
+12541 1 +strafe=-1
+12542 1 -strafe
+12543 1 +strafe=-1
+12544 1 -strafe
+12545 1 +strafe=-1
+12546 1 -strafe
+12547 1 +strafe=-1
+12548 1 -strafe
+12549 1 +strafe=-1
+12550 1 -strafe
+12551 1 +strafe=-1
+12552 1 -strafe
+12553 1 +strafe=-1
+12554 1 -strafe
+12555 1 +strafe=-1
+12556 1 -strafe
+12557 1 +strafe=-1
+12558 1 -strafe
+12559 1 +strafe=-1
+12560 1 -strafe
+12561 1 +strafe=-1
+12562 1 -strafe
+12563 1 +strafe=-1
+12564 1 -strafe
+12565 1 +strafe=-1
+12566 1 -strafe
+12567 1 +strafe=-1
+12568 1 -strafe
+12569 1 +strafe=-1
+12570 1 -strafe
+12571 1 +strafe=-1
+12572 1 -strafe
+12573 1 +strafe=-1
+12574 1 -strafe
+12575 1 +strafe=-1
+12576 1 -strafe
+12577 1 +strafe=-1
+12578 1 -strafe
+12579 1 +strafe=-1
+12580 1 -strafe
+12581 1 +strafe=-1
+12582 1 -strafe
+12583 1 +strafe=-1
+12584 1 -strafe
+12585 1 +strafe=-1
+12586 1 -strafe
+12587 1 +strafe=-1
+12588 1 -strafe
+12589 1 +strafe=-1
+12590 1 -strafe
+12591 1 +strafe=-1
+12592 1 -strafe
+12593 1 +strafe=-1
+12594 1 -strafe
+12595 1 +strafe=-1
+12596 1 -strafe
+12597 1 +strafe=-1
+12598 1 -strafe
+12599 1 +strafe=-1
+12600 1 -strafe
+12601 1 +strafe=-1
+12602 1 -strafe
+12603 1 +strafe=-1
+12604 1 -strafe
+12605 1 +strafe=-1
+12606 1 -strafe
+12607 1 +strafe=-1
+12608 1 -strafe
+12609 1 +strafe=-1
+12610 1 -strafe
+12611 1 +strafe=-1
+12612 1 -strafe
+12613 1 +strafe=-1
+12614 1 -strafe
+12615 1 +strafe=-1
+12616 1 -strafe
+12617 1 +strafe=-1
+12618 1 -strafe
+12619 1 +strafe=-1
+12620 1 -strafe
+12621 1 +strafe=-1
+12622 1 -strafe
+12623 1 +strafe=-1
+12624 1 -strafe
+12625 1 +strafe=-1
+12626 1 -strafe
+12627 1 +strafe=-1
+12628 1 -strafe
+12629 1 +strafe=-1
+12630 1 -strafe
+12631 1 +strafe=-1
+12632 1 -strafe
+12633 1 +strafe=-1
+12634 1 -strafe
+12635 1 +strafe=-1
+12636 1 -strafe
+12637 1 +strafe=-1
+12638 1 -strafe
+12639 1 +strafe=-1
+12640 1 -strafe
+12641 1 +strafe=-1
+12642 1 -strafe
+12643 1 +strafe=-1
+12644 1 -strafe
+12645 1 +strafe=-1
+12646 1 -strafe
+12647 1 +strafe=-1
+12648 1 -strafe
+12649 1 +strafe=-1
+12650 1 -strafe
+12651 1 +strafe=-1
+12652 1 -strafe
+12653 1 +strafe=-1
+12654 1 -strafe
+12655 1 +strafe=-1
+12656 1 -strafe
+12657 1 +strafe=-1
+12658 1 -strafe
+12659 1 +strafe=-1
+12660 1 -strafe
+12661 1 +strafe=-1
+12662 1 -strafe
+12663 1 +strafe=-1
+12664 1 -strafe
+12665 1 +strafe=-1
+12666 1 -strafe
+12667 1 +strafe=-1
+12668 1 -strafe
+12669 1 +strafe=-1
+12670 1 -strafe
+12671 1 +strafe=-1
+12672 1 -strafe
+12673 1 +strafe=-1
+12674 1 -strafe
+12675 1 +strafe=-1
+12676 1 -strafe
+12677 1 +strafe=-1
+12678 1 -strafe
+12679 1 +strafe=-1
+12680 1 -strafe
+12681 1 +strafe=-1
+12682 1 -strafe
+12683 1 +strafe=-1
+12684 1 -strafe
+12685 1 +strafe=-1
+12686 1 -strafe
+12687 1 +strafe=-1
+12688 1 -strafe
+12689 1 +strafe=-1
+12690 1 -strafe
+12691 1 +strafe=-1
+12692 1 -strafe
+12693 1 +strafe=-1
+12694 1 -strafe
+12695 1 +strafe=-1
+12696 1 -strafe
+12697 1 +strafe=-1
+12698 1 -strafe
+12699 1 +strafe=-1
+12700 1 -strafe
+12701 1 +strafe=-1
+12702 1 -strafe
+12703 1 +strafe=-1
+12704 1 -strafe
+12705 1 +strafe=-1
+12706 1 -strafe
+12707 1 +strafe=-1
+12708 1 +walk=-993 -strafe
+12709 1 +pan=-21 +walk=-163 +strafe=-987
+12710 1 +walk=-218 +strafe=-976
+12711 1 +walk=-274 +strafe=-962
+12712 1 +walk=-329 +strafe=-944
+12713 1 +walk=-384 +strafe=-923
+12714 1 +walk=-438 +strafe=-899
+12715 1 +walk=-490 +strafe=-872
+12716 1 +walk=-541 +strafe=-841
+12717 1 +walk=-589 +strafe=-808
+12718 1 +walk=-636 +strafe=-772
+12719 1 +walk=-680 +strafe=-733
+12720 1 +walk=-722 +strafe=-691
+12721 1 +walk=-762 +strafe=-648
+12722 1 +walk=-799 +strafe=-602
+12723 1 +walk=-833 +strafe=-553
+12724 1 +walk=-864 +strafe=-503
+12725 1 +walk=-892 +strafe=-452
+12726 1 +walk=-917 +strafe=-398
+12727 1 +walk=-939 +strafe=-343
+12728 1 +walk=-958 +strafe=-287
+12729 1 +walk=-973 +strafe=-230
+12730 1 +walk=-985 +strafe=-173
+12731 1 +walk=-993 +strafe=-114
+12732 1 +walk=-998 +strafe=-55
+12733 1 +pan=-20 +walk=-1000 +strafe
+12734 1 -pan
+12888 1 -strafe
+12889 1 +strafe
+12890 1 -strafe
+12891 1 +strafe
+12892 1 -strafe
+12893 1 +strafe
+12894 1 -strafe
+12895 1 +strafe
+12896 1 -strafe
+12897 1 +strafe
+12898 1 -strafe
+12899 1 +strafe
+12900 1 -strafe
+12901 1 +strafe
+12902 1 -strafe
+12903 1 +strafe
+12904 1 -strafe
+12905 1 +strafe
+12906 1 -strafe
+12907 1 +strafe
+12908 1 -strafe
+12909 1 +strafe
+12910 1 -strafe
+12911 1 +strafe
+12912 1 -strafe
+12913 1 +strafe
+12914 1 -strafe
+12915 1 +strafe
+12916 1 -strafe
+12917 1 +strafe
+12918 1 -strafe
+12919 1 +strafe
+12920 1 -strafe
+12921 1 +strafe
+12922 1 -strafe
+12923 1 +strafe
+12924 1 -strafe
+12925 1 +strafe
+12926 1 -strafe
+12927 1 +strafe
+12928 1 -strafe
+12929 1 +strafe
+12930 1 -strafe
+12931 1 +strafe
+12932 1 -strafe
+12933 1 +strafe
+12934 1 -strafe
+12935 1 +strafe
+12936 1 -strafe
+12937 1 +strafe
+12938 1 -strafe
+12939 1 +strafe
+12940 1 -strafe
+12941 1 +strafe
+12942 1 -strafe
+12943 1 +strafe
+12944 1 -strafe
+12945 1 +strafe
+12946 1 -strafe
+12947 1 +strafe
+12948 1 -strafe
+12949 1 +strafe
+12950 1 -strafe
+12951 1 +strafe
+12952 1 -strafe
+12953 1 +strafe
+12954 1 -strafe
+12955 1 +strafe
+12956 1 -strafe
+12957 1 +strafe
+12958 1 -strafe
+12959 1 +strafe
+12960 1 -strafe
+12961 1 +strafe
+12962 1 -strafe
+12963 1 +strafe
+12964 1 -strafe
+12965 1 +strafe
+12966 1 -strafe
+12967 1 +strafe
+12968 1 -strafe
+12969 1 +strafe
+12970 1 -strafe
+12971 1 +strafe
+12972 1 -strafe
+12973 1 +strafe
+12974 1 -strafe
+12975 1 +strafe
+12976 1 -strafe
+12977 1 +strafe
+12978 1 -strafe
+12979 1 +strafe
+12980 1 -strafe
+12981 1 +strafe
+12982 1 -strafe
+12983 1 +strafe
+12984 1 -strafe
+12985 1 +strafe
+12986 1 -strafe
+12987 1 +strafe
+12988 1 -strafe
+12989 1 +strafe
+12990 1 -strafe
+12991 1 +strafe
+12992 1 -strafe
+12993 1 +strafe
+12994 1 -strafe
+12995 1 +strafe
+12996 1 -strafe
+12997 1 +strafe
+12998 1 -strafe
+12999 1 +strafe
+13000 1 -strafe
+13001 1 +strafe
+13002 1 -strafe
+13003 1 +strafe
+13004 1 -strafe
+13005 1 +strafe
+13006 1 -strafe
+13007 1 +strafe
+13008 1 -strafe
+13009 1 +strafe
+13010 1 -strafe
+13011 1 +strafe
+13012 1 -strafe
+13013 1 +strafe
+13014 1 -strafe
+13015 1 +strafe
+13016 1 -strafe
+13017 1 +pan=21 +walk=-238 +strafe=971
+13018 1 +walk=-290 +strafe=957
+13019 1 +walk=-342 +strafe=940
+13020 1 +walk=-396 +strafe=918
+13021 1 +walk=-449 +strafe=894
+13022 1 +walk=-501 +strafe=865
+13023 1 +walk=-551 +strafe=834
+13024 1 +walk=-599 +strafe=800
+13025 1 +walk=-646 +strafe=764
+13026 1 +walk=-689 +strafe=724
+13027 1 +walk=-731 +strafe=682
+13028 1 +walk=-770 +strafe=638
+13029 1 +walk=-806 +strafe=592
+13030 1 +walk=-840 +strafe=543
+13031 1 +walk=-870 +strafe=493
+13032 1 +walk=-898 +strafe=440
+13033 1 +walk=-922 +strafe=387
+13034 1 +walk=-943 +strafe=332
+13035 1 +walk=-961 +strafe=275
+13036 1 +walk=-976 +strafe=218
+13037 1 +walk=-987 +strafe=160
+13038 1 +walk=-995 +strafe=102
+13039 1 +walk=-999 +strafe=43
+13040 1 +pan=15 +walk=-1000 +strafe
+13041 1 -pan
+13105 1 -strafe
+13106 1 +strafe
+13107 1 -strafe
+13108 1 +strafe
+13109 1 -strafe
+13110 1 +strafe
+13111 1 -strafe
+13112 1 +strafe
+13113 1 -strafe
+13114 1 +strafe
+13115 1 -strafe
+13116 1 +strafe
+13117 1 -strafe
+13118 1 +strafe
+13119 1 -strafe
+13120 1 +strafe
+13121 1 -strafe
+13122 1 +strafe
+13123 1 -strafe
+13124 1 +strafe
+13125 1 -strafe
+13126 1 +strafe
+13127 1 -strafe
+13128 1 +strafe
+13129 1 -strafe
+13130 1 +strafe
+13131 1 -strafe
+13132 1 +strafe
+13133 1 -strafe
+13134 1 +strafe
+13135 1 -strafe
+13136 1 +strafe
+13137 1 -strafe
+13138 1 +strafe
+13139 1 -strafe
+13140 1 +strafe
+13141 1 -strafe
+13142 1 +strafe
+13143 1 -strafe
+13144 1 +strafe
+13145 1 -strafe
+13146 1 +strafe
+13147 1 -strafe
+13148 1 +walk=-966 +strafe
+13149 1 +pan=21 +walk=-1000 +strafe=12
+13150 1 +pan=4 +strafe
+13151 1 -pan
+13231 1 +strafe=11 +lock
+13232 1 +chain -walk -strafe -lock
+13233 1 -chain
+13276 1 +walk=-1000
+13277 1 +strafe
+13286 1 -strafe
+13301 1 +heavy -walk
+13302 1 -heavy
+13360 1 +heavy
+13361 1 -heavy
+13419 1 +pan=-7 +walk=-1000
+13420 1 +strafe -pan
+13421 1 +pan +strafe=-1
+13422 1 -pan
+13423 1 -strafe
+13432 1 +strafe=-1
+13433 1 -strafe
+13434 1 +strafe=-1
+13435 1 -strafe
+13436 1 +strafe=-1
+13437 1 -strafe
+13438 1 +strafe=-1
+13439 1 -strafe
+13440 1 +strafe=-1
+13441 1 -strafe
+13442 1 +strafe=-1
+13443 1 -strafe
+13444 1 +strafe=-1
+13445 1 -strafe
+13446 1 +strafe=-1
+13447 1 -strafe
+13448 1 +strafe=-1
+13449 1 -strafe
+13450 1 +strafe=-1
+13451 1 -strafe
+13452 1 +strafe=-1
+13453 1 -strafe
+13454 1 +strafe=-1
+13455 1 -strafe
+13456 1 +strafe=-1
+13457 1 -strafe
+13458 1 +strafe=-1
+13459 1 -strafe
+13460 1 +strafe=-1
+13461 1 -strafe
+13462 1 +strafe=-1
+13463 1 -strafe
+13464 1 +strafe=-1
+13465 1 -strafe
+13466 1 +strafe=-1
+13467 1 +pan=21 +strafe=22
+13468 1 +pan=8 -strafe
+13469 1 -pan
+13554 1 +strafe=-1
+13555 1 -strafe
+13556 1 +strafe=-1
+13557 1 -strafe
+13558 1 +strafe=-1
+13559 1 -strafe
+13560 1 +strafe=-1
+13561 1 -strafe
+13562 1 +strafe=-1
+13563 1 -strafe
+13564 1 +strafe=-1
+13565 1 -strafe
+13566 1 +strafe=-1
+13567 1 -strafe
+13568 1 +strafe=-1
+13569 1 -strafe
+13570 1 +walk=-978 +strafe=-208 +lock
+13571 1 +walk=-985 +strafe=-175 -lock
+13572 1 +walk=-989 +strafe=-147
+13573 1 +walk=-992 +strafe=-124
+13574 1 +walk=-995 +strafe=-104
+13575 1 +walk=-996 +strafe=-88
+13576 1 +walk=-997 +strafe=-74
+13577 1 +walk=-998 +strafe=-62
+13578 1 +walk=-999 +strafe=-52
+13579 1 +strafe=-44
+13580 1 +strafe=-37
+13581 1 +walk=-1000 +strafe=-31
+13582 1 +strafe=-26
+13583 1 +strafe=-22
+13584 1 +strafe=-18
+13585 1 +strafe=-15
+13586 1 +strafe=-13
+13587 1 +strafe=-11
+13588 1 +strafe=-9
+13589 1 +strafe=-8
+13590 1 +strafe=-6
+13591 1 +strafe=-5
+13593 1 +strafe=-4
+13594 1 +strafe=-3
+13596 1 +strafe=-2
+13599 1 +strafe=-1
+13605 1 -strafe
+13606 1 +light -walk
+13607 1 -light
+13654 1 +light
+13655 1 -light
+13680 1 +light
+13681 1 -light
+13694 1 +pan=21 +walk=-932 +strafe=363
+13695 1 +walk=-951 +strafe=308
+13696 1 +walk=-968 +strafe=251
+13697 1 +walk=-981 +strafe=194
+13698 1 +walk=-991 +strafe=135
+13699 1 +walk=-997 +strafe=77
+13700 1 +walk=-1000 +strafe=18
+13701 1 +pan=6 +strafe
+13702 1 -pan
+13715 1 +pan=-1 -strafe
+13716 1 +strafe
+13717 1 +strafe=-1 -pan
+13746 1 +pan=-1 +strafe
+13747 1 +pan +strafe=-1
+13748 1 +pan=-1 +strafe
+13749 1 +pan +strafe=-1
+13750 1 +pan=-1 +strafe
+13751 1 +pan +strafe=-1
+13752 1 +pan=-1 +strafe
+13753 1 +pan +strafe=-1
+13754 1 +pan=-1 +strafe
+13755 1 +walk=-954 +strafe=301 +lock -pan
+13756 1 +walk=-967 +strafe=254 -lock
+13757 1 +walk=-977 +strafe=214
+13758 1 +walk=-984 +strafe=180
+13759 1 +walk=-988 +strafe=152
+13760 1 +walk=-992 +strafe=128
+13761 1 +walk=-994 +strafe=107
+13762 1 +walk=-996 +strafe=90
+13763 1 +walk=-997 +strafe=76
+13764 1 +walk=-998 +strafe=64
+13765 1 +walk=-999 +strafe=53
+13766 1 +strafe=45
+13767 1 +chain -walk -strafe
+13768 1 -chain
+13815 1 +walk=-1000
+13817 1 +strafe=-1
+13818 1 +strafe=-2
+13819 1 +strafe=-1
+13825 1 -strafe
+13927 1 +heavy -walk
+13928 1 -heavy
+13986 1 +light
+13987 1 -light
+14012 1 +pan=-21 +walk=-38 +strafe=-999
+14013 1 +walk=-96 +strafe=-995
+14014 1 +walk=-155 +strafe=-988
+14015 1 +walk=-213 +strafe=-977
+14016 1 +walk=-270 +strafe=-963
+14017 1 +walk=-327 +strafe=-945
+14018 1 +walk=-382 +strafe=-924
+14019 1 +walk=-436 +strafe=-900
+14020 1 +walk=-488 +strafe=-873
+14021 1 +walk=-537 +strafe=-843
+14022 1 +walk=-586 +strafe=-810
+14023 1 +walk=-633 +strafe=-774
+14024 1 +walk=-677 +strafe=-736
+14025 1 +walk=-719 +strafe=-695
+14026 1 +walk=-759 +strafe=-651
+14027 1 +walk=-796 +strafe=-605
+14028 1 +walk=-830 +strafe=-557
+14029 1 +walk=-862 +strafe=-507
+14030 1 +walk=-890 +strafe=-455
+14031 1 +walk=-916 +strafe=-402
+14032 1 +walk=-938 +strafe=-347
+14033 1 +lock -pan
+14034 1 +walk=-956 +strafe=-294 -lock
+14035 1 +walk=-969 +strafe=-248
+14036 1 +walk=-978 +strafe=-209
+14037 1 +walk=-984 +strafe=-176
+14038 1 +walk=-989 +strafe=-148
+14039 1 +walk=-992 +strafe=-124
+14040 1 +walk=-995 +strafe=-104
+14041 1 +walk=-996 +strafe=-88
+14042 1 +walk=-997 +strafe=-74
+14043 1 +walk=-998 +strafe=-62
+14044 1 +walk=-999 +strafe=-52
+14045 1 +strafe=-44
+14046 1 +strafe=-37
+14047 1 +walk=-1000 +strafe=-31
+14048 1 +strafe=-26
+14049 1 +strafe=-22
+14050 1 +strafe=-18
+14051 1 +chain -walk -strafe
+14052 1 -chain
+14099 1 +walk=-1000
+14100 1 +strafe=-1
+14101 1 +strafe=-2
+14105 1 +strafe=-1
+14111 1 -strafe
+14156 1 +chain -walk
+14157 1 -chain
+14199 1 +light
+14200 1 -light
+14225 1 +light
+14226 1 -light
+14252 1 +light
+14253 1 -light
+14265 1 +pan=21 +walk=-204 +strafe=979
+14266 1 +walk=-262 +strafe=965
+14267 1 +walk=-318 +strafe=948
+14268 1 +walk=-373 +strafe=928
+14269 1 +walk=-428 +strafe=904
+14270 1 +walk=-480 +strafe=877
+14271 1 +walk=-531 +strafe=847
+14272 1 +walk=-580 +strafe=815
+14273 1 +walk=-627 +strafe=779
+14274 1 +walk=-672 +strafe=741
+14275 1 +walk=-714 +strafe=700
+14276 1 +walk=-754 +strafe=656
+14277 1 +walk=-792 +strafe=611
+14278 1 +walk=-826 +strafe=563
+14279 1 +walk=-858 +strafe=513
+14280 1 +walk=-887 +strafe=462
+14281 1 +walk=-913 +strafe=409
+14282 1 +walk=-935 +strafe=354
+14283 1 +walk=-954 +strafe=298
+14284 1 +walk=-970 +strafe=241
+14285 1 +walk=-983 +strafe=184
+14286 1 +walk=-992 +strafe=124
+14287 1 +walk=-998 +strafe=63
+14288 1 +walk=-1000 +strafe=2
+14289 1 +pan +strafe=-1
+14290 1 -pan
+14347 1 -strafe
+14348 1 +use -walk
+14349 1 -use
+14434 1 +pan=-21 +walk=-966 +strafe=-259
+14435 1 +walk=-980 +strafe=-201
+14436 1 +walk=-990 +strafe=-143
+14437 1 +walk=-996 +strafe=-85
+14438 1 +walk=-1000 +strafe=-26
+14439 1 +pan=-9 -strafe
+14440 1 -pan
+14443 1 +strafe=-1
+14444 1 -strafe
+14445 1 +strafe=-1
+14446 1 -strafe
+14447 1 +strafe=-1
+14448 1 -strafe
+14449 1 +strafe=-1
+14450 1 -strafe
+14451 1 +strafe=-1
+14452 1 -strafe
+14453 1 +strafe=-1
+14454 1 -strafe
+14455 1 +strafe=-1
+14456 1 -strafe
+14457 1 +strafe=-1
+14458 1 -strafe
+14459 1 +strafe=-1
+14460 1 -strafe
+14461 1 +strafe=-1
+14462 1 -strafe
+14463 1 +strafe=-1
+14464 1 -strafe
+14465 1 +strafe=-1
+14466 1 -strafe
+14467 1 +strafe=-1
+14468 1 -strafe
+14469 1 +strafe=-1
+14470 1 -strafe
+14471 1 +strafe=-1
+14472 1 -strafe
+14473 1 +strafe=-1
+14474 1 -strafe
+14475 1 +strafe=-1
+14476 1 -strafe
+14477 1 +strafe=-1
+14478 1 -strafe
+14479 1 +strafe=-1
+14480 1 -strafe
+14481 1 +strafe=-1
+14482 1 -strafe
+14483 1 +strafe=-1
+14484 1 -strafe
+14485 1 +strafe=-1
+14486 1 -strafe
+14487 1 +strafe=-1
+14488 1 -strafe
+14489 1 +strafe=-1
+14490 1 -strafe
+14491 1 +strafe=-1
+14492 1 -strafe
+14493 1 +strafe=-1
+14494 1 -strafe
+14495 1 +strafe=-1
+14496 1 -strafe
+14497 1 +strafe=-1
+14498 1 -strafe
+14499 1 +strafe=-1
+14500 1 -strafe
+14501 1 +strafe=-1
+14502 1 -strafe
+14503 1 +strafe=-1
+14504 1 -strafe
+14505 1 +strafe=-1
+14506 1 -strafe
+14507 1 +strafe=-1
+14508 1 -strafe
+14509 1 +strafe=-1
+14510 1 -strafe
+14511 1 +strafe=-1
+14512 1 -strafe
+14513 1 +strafe=-1
+14514 1 -strafe
+14515 1 +strafe=-1
+14516 1 -strafe
+14517 1 +strafe=-1
+14518 1 -strafe
+14519 1 +strafe=-1
+14520 1 -strafe
+14521 1 +strafe=-1
+14522 1 -strafe
+14523 1 +strafe=-1
+14524 1 -strafe
+14525 1 +strafe=-1
+14526 1 -strafe
+14527 1 +strafe=-1
+14528 1 -strafe
+14529 1 +strafe=-1
+14530 1 -strafe
+14531 1 +strafe=-1
+14532 1 -strafe
+14533 1 +strafe=-1
+14534 1 -strafe
+14535 1 +strafe=-1
+14536 1 -strafe
+14537 1 +strafe=-1
+14538 1 -strafe
+14539 1 +strafe=-1
+14540 1 -strafe
+14541 1 +strafe=-1
+14542 1 -strafe
+14543 1 +strafe=-1
+14544 1 -strafe
+14545 1 +strafe=-1
+14546 1 -strafe
+14547 1 +strafe=-1
+14548 1 -strafe
+14549 1 +strafe=-1
+14550 1 -strafe
+14551 1 +strafe=-1
+14552 1 -strafe
+14553 1 +strafe=-1
+14554 1 -strafe
+14555 1 +strafe=-1
+14556 1 -strafe
+14557 1 +strafe=-1
+14558 1 -strafe
+14559 1 +strafe=-1
+14560 1 -strafe
+14561 1 +strafe=-1
+14562 1 -strafe
+14563 1 +strafe=-1
+14564 1 -strafe
+14565 1 +strafe=-1
+14566 1 -strafe
+14567 1 +strafe=-1
+14568 1 -strafe
+14569 1 +strafe=-1
+14570 1 -strafe
+14571 1 +strafe=-1
+14572 1 -strafe
+14573 1 +strafe=-1
+14574 1 -strafe
+14575 1 +strafe=-1
+14576 1 -strafe
+14577 1 +strafe=-1
+14578 1 -strafe
+14579 1 +strafe=-1
+14580 1 -strafe
+14581 1 +strafe=-1
+14582 1 -strafe
+14583 1 +strafe=-1
+14584 1 -strafe
+14585 1 +strafe=-1
+14586 1 -strafe
+14587 1 +strafe=-1
+14588 1 -strafe
+14589 1 +strafe=-1
+14590 1 -strafe
+14591 1 +strafe=-1
+14592 1 -strafe
+14593 1 +strafe=-1
+14594 1 -strafe
+14595 1 +strafe=-1
+14596 1 -strafe
+14597 1 +strafe=-1
+14598 1 -strafe
+14599 1 +strafe=-1
+14600 1 -strafe
+14601 1 +strafe=-1
+14602 1 -strafe
+14603 1 +strafe=-1
+14604 1 -strafe
+14605 1 +strafe=-1
+14606 1 -strafe
+14607 1 +strafe=-1
+14608 1 -strafe
+14609 1 +strafe=-1
+14610 1 -strafe
+14611 1 +strafe=-1
+14612 1 -strafe
+14613 1 +strafe=-1
+14614 1 -strafe
+14615 1 +strafe=-1
+14616 1 -strafe
+14617 1 +strafe=-1
+14618 1 -strafe
+14619 1 +strafe=-1
+14620 1 -strafe
+14621 1 +strafe=-1
+14622 1 -strafe
+14623 1 +strafe=-1
+14624 1 -strafe
+14625 1 +strafe=-1
+14626 1 -strafe
+14627 1 +strafe=-1
+14628 1 -strafe
+14629 1 +strafe=-1
+14630 1 -strafe
+14631 1 +strafe=-1
+14632 1 -strafe
+14633 1 +strafe=-1
+14634 1 -strafe
+14635 1 +strafe=-1
+14636 1 -strafe
+14637 1 +strafe=-1
+14638 1 -strafe
+14639 1 +strafe=-1
+14640 1 +use -walk -strafe
+14641 1 -use
+14799 1 +walk=-1000
+15131 1 +walk=-949 +strafe=314 +lock
+15132 1 +walk=-964 +strafe=266 -lock
+15133 1 +walk=-975 +strafe=224
+15134 1 +walk=-982 +strafe=189
+15135 1 +walk=-987 +strafe=159
+15136 1 +walk=-991 +strafe=134
+15137 1 +walk=-994 +strafe=112
+15138 1 +walk=-996 +strafe=94
+15139 1 +walk=-997 +strafe=79
+15140 1 +walk=-998 +strafe=67
+15141 1 +strafe=56
+15142 1 +walk=-999 +strafe=47
+15143 1 +strafe=40
+15144 1 +strafe=33
+15145 1 +walk=-1000 +strafe=28
+15146 1 +strafe=23
+15147 1 +strafe=20
+15148 1 +strafe=17
+15149 1 +strafe=14
+15150 1 +strafe=12
+15151 1 +strafe=10
+15152 1 +strafe=8
+15153 1 +strafe=7
+15154 1 +strafe=6
+15155 1 +strafe=5
+15156 1 +strafe=4
+15157 1 +strafe=3
+15159 1 +strafe=2
+15162 1 +strafe
+15167 1 -walk -strafe
+15181 1 +strafe=1000 +evade
+15182 1 -strafe -evade
+15211 1 +walk=-999 +strafe=-41
+15212 1 +strafe=-35
+15213 1 +walk=-1000 +strafe=-30
+15214 1 +strafe=-26
+15215 1 +strafe=-22
+15216 1 +strafe=-19
+15217 1 +strafe=-16
+15218 1 +strafe=-13
+15219 1 +strafe=-11
+15220 1 +strafe=-9
+15221 1 +strafe=-8
+15222 1 +strafe=-7
+15223 1 +strafe=-6
+15224 1 +strafe=-5
+15225 1 +strafe=-4
+15226 1 +strafe=-3
+15228 1 +strafe=-2
+15231 1 +strafe=-1
+15233 1 +heavy -walk -strafe
+15234 1 -heavy
+15292 1 +pan=-21 +walk=-429 +strafe=-903
+15293 1 +walk=-484 +strafe=-875
+15294 1 +walk=-539 +strafe=-842
+15295 1 +walk=-590 +strafe=-807
+15296 1 +walk=-637 +strafe=-771
+15297 1 +walk=-681 +strafe=-732
+15298 1 +walk=-723 +strafe=-690
+15299 1 +walk=-763 +strafe=-647
+15300 1 +walk=-800 +strafe=-600
+15301 1 +walk=-834 +strafe=-552
+15302 1 +walk=-865 +strafe=-502
+15303 1 +walk=-893 +strafe=-450
+15304 1 +walk=-918 +strafe=-397
+15305 1 +walk=-940 +strafe=-342
+15306 1 +walk=-958 +strafe=-286
+15307 1 +walk=-973 +strafe=-229
+15308 1 +walk=-985 +strafe=-171
+15309 1 +walk=-994 +strafe=-113
+15310 1 +walk=-999 +strafe=-54
+15311 1 +pan=-19 +walk=-1000 +strafe=-1
+15312 1 -pan
+15314 1 -strafe
+15315 1 +strafe=-1
+15316 1 -strafe
+15317 1 +strafe=-1
+15318 1 -strafe
+15319 1 +strafe=-1
+15320 1 +walk=-967 -strafe
+15321 1 +pan=21 +walk=991 +strafe=133
+15322 1 +walk=982 +strafe=190
+15323 1 +walk=969 +strafe=247
+15324 1 +walk=953 +strafe=302
+15325 1 +walk=934 +strafe=356
+15326 1 +walk=912 +strafe=410
+15327 1 +walk=887 +strafe=462
+15328 1 +walk=858 +strafe=513
+15329 1 +walk=827 +strafe=563
+15330 1 +walk=792 +strafe=611
+15331 1 +walk=755 +strafe=656
+15332 1 +walk=715 +strafe=700
+15333 1 +walk=672 +strafe=740
+15334 1 +walk=627 +strafe=779
+15335 1 +walk=580 +strafe=814
+15336 1 +walk=531 +strafe=847
+15337 1 +walk=480 +strafe=877
+15338 1 +walk=428 +strafe=904
+15339 1 +walk=374 +strafe=928
+15340 1 +walk=318 +strafe=948
+15341 1 +walk=262 +strafe=965
+15342 1 +walk=204 +strafe=979
+15343 1 +walk=146 +strafe=989
+15344 1 +walk=88 +strafe=996
+15345 1 +walk=29 +strafe=1000
+15346 1 +walk=-30
+15347 1 +walk=-89 +strafe=996
+15348 1 +walk=-148 +strafe=989
+15349 1 +walk=-206 +strafe=979
+15350 1 +walk=-263 +strafe=965
+15351 1 +walk=-319 +strafe=948
+15352 1 +walk=-375 +strafe=927
+15353 1 +walk=-429 +strafe=903
+15354 1 +walk=-481 +strafe=877
+15355 1 +walk=-532 +strafe=847
+15356 1 +walk=-581 +strafe=814
+15357 1 +walk=-628 +strafe=778
+15358 1 +walk=-673 +strafe=740
+15359 1 +walk=-715 +strafe=699
+15360 1 +walk=-755 +strafe=655
+15361 1 +walk=-793 +strafe=610
+15362 1 +walk=-827 +strafe=562
+15363 1 +walk=-859 +strafe=512
+15364 1 +walk=-888 +strafe=460
+15365 1 +walk=-913 +strafe=407
+15366 1 +walk=-936 +strafe=353
+15367 1 +walk=-955 +strafe=297
+15368 1 +walk=-971 +strafe=240
+15369 1 +walk=-983 +strafe=182
+15370 1 +walk=-992 +strafe=124
+15371 1 +walk=-998 +strafe=65
+15372 1 +walk=-1000 +strafe=6
+15373 1 +pan=2 +strafe
+15374 1 -pan
+15484 1 +walk=-966 +strafe=-258 +lock
+15485 1 +chain -walk -strafe -lock
+15486 1 -chain
+15529 1 +light
+15530 1 -light
+15555 1 +light
+15556 1 -light
+15582 1 +light
+15583 1 -light
+15595 1 +pan=21 +walk=-950 +strafe=313
+15596 1 +walk=-967 +strafe=256
+15597 1 +walk=-980 +strafe=199
+15598 1 +walk=-990 +strafe=140
+15599 1 +walk=-997 +strafe=82
+15600 1 +walk=-1000 +strafe=23
+15601 1 +pan=8 -strafe
+15602 1 -pan
+15616 1 +pan
+15617 1 +strafe
+15618 1 -strafe
+15619 1 -pan
+15646 1 +strafe
+15647 1 -strafe
+15648 1 +strafe
+15649 1 -strafe
+15650 1 +strafe
+15651 1 -strafe
+15652 1 +strafe
+15653 1 -strafe
+15654 1 +strafe
+15655 1 -strafe
+15656 1 +strafe
+15657 1 -strafe
+15658 1 +strafe
+15659 1 +walk=-986 -strafe
+15660 1 +pan=-21 +walk=-984 +strafe=-180
+15661 1 +walk=-993 +strafe=-122
+15662 1 +walk=-998 +strafe=-63
+15663 1 +walk=-1000 +strafe=-4
+15664 1 +pan=-1 +strafe=-1
+15665 1 -pan
+15728 1 +pan=-1 +strafe
+15729 1 +pan +strafe=-1
+15730 1 +pan=-1 +strafe
+15731 1 +pan +strafe=-1
+15732 1 +pan=-1 +strafe
+15733 1 +pan +strafe=-1
+15734 1 +pan=-1 +strafe
+15735 1 +pan +strafe=-1
+15736 1 +pan=-1 +strafe
+15737 1 +pan +strafe=-1
+15738 1 +pan=-1 +strafe
+15739 1 +pan +strafe=-1
+15740 1 +pan=-1 +strafe
+15741 1 +pan +strafe=-1
+15742 1 +pan=-1 +strafe
+15743 1 +pan +strafe=-1
+15744 1 +pan=-1 +strafe
+15745 1 +pan +strafe=-1
+15746 1 +pan=-1 +strafe
+15747 1 +pan=-21 +walk=-675 +strafe=-737
+15748 1 +walk=-716 +strafe=-698
+15749 1 +walk=-755 +strafe=-656
+15750 1 +walk=-792 +strafe=-610
+15751 1 +walk=-827 +strafe=-563
+15752 1 +walk=-858 +strafe=-513
+15753 1 +walk=-887 +strafe=-461
+15754 1 +walk=-913 +strafe=-408
+15755 1 +walk=-935 +strafe=-354
+15756 1 +walk=-955 +strafe=-298
+15757 1 +walk=-971 +strafe=-241
+15758 1 +walk=-983 +strafe=-183
+15759 1 +walk=-992 +strafe=-125
+15760 1 +walk=-998 +strafe=-66
+15761 1 +walk=-1000 +strafe=-7
+15762 1 +pan=-3 +strafe
+15763 1 -pan
+15966 1 +pan +strafe=-1
+15967 1 +pan=-1 +strafe
+15968 1 +pan +strafe=-1
+15969 1 +pan=-1 +strafe
+15970 1 +pan +strafe=-1
+15971 1 +pan=-1 +strafe
+15972 1 +pan +strafe=-1
+15973 1 +pan=-1 +strafe
+15974 1 +pan +strafe=-1
+15975 1 +pan=-1 +strafe
+15976 1 +chain -pan -walk -strafe
+15977 1 -chain
+16038 1 +walk=-984 +strafe=-177 +lock
+16039 1 +chain -walk -strafe -lock
+16040 1 -chain
+16082 1 +walk=-1000
+16083 1 +strafe=2
+16084 1 +strafe=3
+16088 1 +strafe=2
+16091 1 +strafe
+16097 1 -strafe
+16100 1 +heavy -walk
+16101 1 -heavy
+16159 1 +heavy
+16160 1 -heavy
+16218 1 +pan=21 +walk=-919 +strafe=393
+16219 1 +walk=-943 +strafe=332
+16220 1 +walk=-963 +strafe=268
+16221 1 +walk=-978 +strafe=207
+16222 1 +walk=-989 +strafe=147
+16223 1 +walk=-996 +strafe=89
+16224 1 +walk=-1000 +strafe=30
+16225 1 +pan=11 +strafe=-1
+16226 1 -pan
+16232 1 +pan=21 +walk=-92 +strafe=996
+16233 1 +walk=-139 +strafe=990
+16234 1 +walk=-187 +strafe=982
+16235 1 +walk=-238 +strafe=971
+16236 1 +walk=-290 +strafe=957
+16237 1 +walk=-344 +strafe=939
+16238 1 +walk=-399 +strafe=917
+16239 1 +walk=-452 +strafe=892
+16240 1 +walk=-504 +strafe=864
+16241 1 +walk=-554 +strafe=833
+16242 1 +walk=-602 +strafe=798
+16243 1 +walk=-648 +strafe=762
+16244 1 +walk=-692 +strafe=722
+16245 1 +walk=-733 +strafe=680
+16246 1 +walk=-772 +strafe=636
+16247 1 +walk=-808 +strafe=589
+16248 1 +walk=-842 +strafe=540
+16249 1 +walk=-872 +strafe=490
+16250 1 +walk=-899 +strafe=437
+16251 1 +walk=-924 +strafe=384
+16252 1 +walk=-945 +strafe=328
+16253 1 +walk=-962 +strafe=272
+16254 1 +walk=-977 +strafe=215
+16255 1 +walk=-988 +strafe=157
+16256 1 +walk=-995 +strafe=98
+16257 1 +walk=-999 +strafe=40
+16258 1 +pan=14 +walk=-1000 -strafe
+16259 1 -pan
+16282 1 +strafe
+16283 1 -strafe
+16284 1 +strafe
+16285 1 -strafe
+16286 1 +strafe
+16287 1 -strafe
+16288 1 +strafe
+16289 1 -strafe
+16290 1 +strafe
+16291 1 -strafe
+16292 1 +strafe
+16293 1 -strafe
+16294 1 +strafe
+16295 1 -strafe
+16296 1 +strafe
+16297 1 -strafe
+16298 1 +use -walk
+16299 1 -use
+16384 1 +pan=-21 +walk=985 +strafe=-172
+16385 1 +walk=973 +strafe=-229
+16386 1 +walk=959 +strafe=-284
+16387 1 +walk=941 +strafe=-339
+16388 1 +walk=919 +strafe=-394
+16389 1 +walk=894 +strafe=-447
+16390 1 +walk=867 +strafe=-499
+16391 1 +walk=836 +strafe=-549
+16392 1 +walk=802 +strafe=-598
+16393 1 +walk=765 +strafe=-644
+16394 1 +walk=726 +strafe=-688
+16395 1 +walk=684 +strafe=-730
+16396 1 +walk=640 +strafe=-769
+16397 1 +walk=593 +strafe=-805
+16398 1 +walk=545 +strafe=-839
+16399 1 +walk=494 +strafe=-869
+16400 1 +walk=442 +strafe=-897
+16401 1 +walk=389 +strafe=-921
+16402 1 +walk=334 +strafe=-943
+16403 1 +walk=277 +strafe=-961
+16404 1 +walk=220 +strafe=-975
+16405 1 +walk=162 +strafe=-987
+16406 1 +walk=104 +strafe=-995
+16407 1 +walk=45 +strafe=-999
+16408 1 +walk=-14 +strafe=-1000
+16409 1 +walk=-73 +strafe=-997
+16410 1 +walk=-132 +strafe=-991
+16411 1 +walk=-190 +strafe=-982
+16412 1 +walk=-247 +strafe=-969
+16413 1 +walk=-304 +strafe=-953
+16414 1 +walk=-360 +strafe=-933
+16415 1 +walk=-414 +strafe=-910
+16416 1 +walk=-467 +strafe=-884
+16417 1 +walk=-518 +strafe=-855
+16418 1 +walk=-568 +strafe=-823
+16419 1 +walk=-616 +strafe=-788
+16420 1 +walk=-661 +strafe=-750
+16421 1 +walk=-704 +strafe=-710
+16422 1 +walk=-745 +strafe=-667
+16423 1 +walk=-783 +strafe=-622
+16424 1 +walk=-818 +strafe=-575
+16425 1 +walk=-851 +strafe=-526
+16426 1 +walk=-880 +strafe=-475
+16427 1 +walk=-907 +strafe=-422
+16428 1 +walk=-930 +strafe=-368
+16429 1 +walk=-950 +strafe=-312
+16430 1 +walk=-967 +strafe=-256
+16431 1 +walk=-980 +strafe=-198
+16432 1 +walk=-990 +strafe=-140
+16433 1 +walk=-997 +strafe=-82
+16434 1 +walk=-1000 +strafe=-23
+16435 1 +pan=-8 -strafe
+16436 1 -pan
+16471 1 +strafe=-1
+16472 1 -strafe
+16473 1 +pan=21 +walk=-428 +strafe=904
+16474 1 +walk=-478 +strafe=879
+16475 1 +walk=-527 +strafe=850
+16476 1 +walk=-575 +strafe=818
+16477 1 +walk=-622 +strafe=783
+16478 1 +walk=-667 +strafe=745
+16479 1 +walk=-710 +strafe=704
+16480 1 +walk=-750 +strafe=661
+16481 1 +walk=-788 +strafe=616
+16482 1 +walk=-823 +strafe=568
+16483 1 +walk=-855 +strafe=519
+16484 1 +walk=-884 +strafe=468
+16485 1 +walk=-910 +strafe=415
+16486 1 +walk=-933 +strafe=360
+16487 1 +walk=-952 +strafe=305
+16488 1 +walk=-969 +strafe=248
+16489 1 +walk=-982 +strafe=190
+16490 1 +walk=-991 +strafe=132
+16491 1 +walk=-997 +strafe=73
+16492 1 +walk=-1000 +strafe=14
+16493 1 +pan=5 -strafe
+16494 1 -pan
+16525 1 +strafe
+16526 1 -strafe
+16527 1 +strafe
+16528 1 -strafe
+16529 1 +strafe
+16530 1 -strafe
+16531 1 +strafe
+16532 1 -strafe
+16533 1 +strafe
+16534 1 -strafe
+16535 1 +strafe
+16536 1 -strafe
+16537 1 +strafe
+16538 1 -strafe
+16539 1 +strafe
+16540 1 -strafe
+16541 1 +strafe
+16542 1 -strafe
+16543 1 +strafe
+16544 1 -strafe
+16545 1 +strafe
+16546 1 -strafe
+16547 1 +strafe
+16548 1 -strafe
+16549 1 +strafe
+16550 1 -strafe
+16551 1 +strafe
+16552 1 -strafe
+16553 1 +strafe
+16554 1 -strafe
+16555 1 +strafe
+16556 1 -strafe
+16557 1 +strafe
+16558 1 -strafe
+16559 1 +strafe
+16560 1 -strafe
+16561 1 +strafe
+16562 1 -strafe
+16563 1 +strafe
+16564 1 -strafe
+16565 1 +strafe
+16566 1 -strafe
+16567 1 +strafe
+16568 1 -strafe
+16569 1 +strafe
+16570 1 -strafe
+16571 1 +strafe
+16572 1 +walk=-978 +strafe=209 +lock
+16573 1 +walk=-984 +strafe=176 -lock
+16574 1 +walk=-989 +strafe=148
+16575 1 +walk=-992 +strafe=125
+16576 1 +walk=-995 +strafe=105
+16577 1 +walk=-996 +strafe=88
+16578 1 +walk=-997 +strafe=74
+16579 1 +walk=-998 +strafe=62
+16580 1 +walk=-999 +strafe=52
+16581 1 +strafe=44
+16582 1 +strafe=37
+16583 1 +walk=-1000 +strafe=31
+16584 1 +strafe=26
+16585 1 +strafe=22
+16586 1 +strafe=18
+16587 1 +strafe=15
+16588 1 +strafe=13
+16589 1 +strafe=11
+16590 1 +strafe=9
+16591 1 +strafe=8
+16592 1 +strafe=6
+16593 1 +strafe=5
+16595 1 +strafe=4
+16596 1 +strafe=3
+16598 1 +strafe=2
+16601 1 +strafe
+16607 1 -strafe
+16608 1 +light -walk
+16609 1 -light
+16656 1 +light
+16657 1 -light
+16682 1 +light
+16683 1 -light
+16696 1 +pan=-21 +walk=-963 +strafe=-270
+16697 1 +walk=-977 +strafe=-212
+16698 1 +walk=-988 +strafe=-154
+16699 1 +walk=-995 +strafe=-96
+16700 1 +walk=-999 +strafe=-37
+16701 1 +pan=-13 +walk=-1000 -strafe
+16702 1 -pan
+16718 1 +strafe
+16720 1 +pan +strafe=-1
+16721 1 -pan
+16742 1 +pan=-1 +strafe
+16743 1 +pan +strafe=-1
+16744 1 +pan=-1 +strafe
+16745 1 +pan +strafe=-1
+16746 1 +pan=-1 +strafe
+16747 1 +pan +strafe=-1
+16748 1 +pan=-1 +strafe
+16749 1 +pan +strafe=-1
+16750 1 +pan=-1 +strafe
+16751 1 +pan +strafe=-1
+16752 1 +pan=-1 +strafe
+16753 1 +pan +strafe=-1
+16754 1 +pan=-1 +strafe
+16755 1 +pan +strafe=-1
+16756 1 +pan=-1 +strafe
+16757 1 +pan +strafe=-1
+16758 1 +pan=-1 +strafe
+16759 1 +pan +strafe=-1
+16760 1 +pan=-1 +strafe
+16761 1 +pan +strafe=-1
+16762 1 +pan=-1 +strafe
+16763 1 +pan +strafe=-1
+16764 1 +pan=-1 +strafe
+16765 1 +pan +strafe=-1
+16766 1 +pan=-1 +strafe
+16767 1 +pan +strafe=-1
+16768 1 +pan=-1 +strafe
+16769 1 +pan +strafe=-1
+16770 1 +pan=-1 +strafe
+16771 1 +pan +strafe=-1
+16772 1 +pan=-1 +strafe
+16773 1 +pan +strafe=-1
+16774 1 +pan=-1 +strafe
+16775 1 +pan +strafe=-1
+16776 1 +pan=-1 +strafe
+16777 1 +pan +strafe=-1
+16778 1 +pan=-1 +strafe
+16779 1 +pan +strafe=-1
+16780 1 +pan=-1 +strafe
+16781 1 +pan +strafe=-1
+16782 1 +pan=-1 +strafe
+16783 1 +pan +strafe=-1
+16784 1 +pan=-1 +strafe
+16785 1 +pan +strafe=-1
+16786 1 +pan=-1 +strafe
+16787 1 +pan +strafe=-1
+16788 1 +pan=-1 +strafe
+16789 1 +pan +strafe=-1
+16790 1 +pan=-1 +strafe
+16791 1 +pan +strafe=-1
+16792 1 +pan=-1 +strafe
+16793 1 +pan +strafe=-1
+16794 1 +pan=-1 +strafe
+16795 1 +pan +strafe=-1
+16796 1 +pan=-1 +strafe
+16797 1 +pan=21 +strafe=28
+16798 1 +pan=10 -strafe
+16799 1 -pan
+16803 1 +strafe=-1
+16804 1 -strafe
+16805 1 +strafe=-1
+16806 1 -strafe
+16807 1 +strafe=-1
+16808 1 -strafe
+16809 1 +strafe=-1
+16810 1 -strafe
+16811 1 +strafe=-1
+16812 1 -strafe
+16813 1 +strafe=-1
+16814 1 -strafe
+16815 1 +strafe=-1
+16816 1 -strafe
+16817 1 +strafe=-1
+16818 1 -strafe
+16819 1 +strafe=-1
+16820 1 -strafe
+16821 1 +strafe=-1
+16822 1 -strafe
+16823 1 +strafe=-1
+16824 1 -strafe
+16825 1 +strafe=-1
+16826 1 -strafe
+16827 1 +strafe=-1
+16828 1 -strafe
+16829 1 +strafe=-1
+16830 1 -strafe
+16831 1 +strafe=-1
+16832 1 -strafe
+16833 1 +strafe=-1
+16834 1 -strafe
+16835 1 +strafe=-1
+16836 1 -strafe
+16837 1 +strafe=-1
+16838 1 -strafe
+16839 1 +strafe=-1
+16840 1 -strafe
+16841 1 +strafe=-1
+16842 1 -strafe
+16843 1 +strafe=-1
+16844 1 -strafe
+16845 1 +strafe=-1
+16846 1 -strafe
+16847 1 +strafe=-1
+16848 1 -strafe
+16849 1 +strafe=-1
+16850 1 -strafe
+16851 1 +strafe=-1
+16852 1 -strafe
+16853 1 +strafe=-1
+16854 1 -strafe
+16855 1 +strafe=-1
+16856 1 -strafe
+16857 1 +strafe=-1
+16858 1 -strafe
+16859 1 +strafe=-1
+16860 1 -strafe
+16861 1 +strafe=-1
+16862 1 -strafe
+16863 1 +strafe=-1
+16864 1 -strafe
+16865 1 +strafe=-1
+16866 1 -strafe
+16867 1 +strafe=-1
+16868 1 -strafe
+16869 1 +strafe=-1
+16870 1 -strafe
+16871 1 +strafe=-1
+16872 1 -strafe
+16873 1 +strafe=-1
+16874 1 -strafe
+16875 1 +strafe=-1
+16876 1 -strafe
+16877 1 +strafe=-1
+16878 1 -strafe
+16879 1 +strafe=-1
+16880 1 -strafe
+16881 1 +strafe=-1
+16882 1 -strafe
+16883 1 +strafe=-1
+16884 1 -strafe
+16885 1 +strafe=-1
+16886 1 -strafe
+16887 1 +strafe=-1
+16888 1 -strafe
+16889 1 +strafe=-1
+16890 1 -strafe
+16891 1 +strafe=-1
+16892 1 -strafe
+16893 1 +strafe=-1
+16894 1 -strafe
+16895 1 +strafe=-1
+16896 1 -strafe
+16897 1 +strafe=-1
+16898 1 -strafe
+16899 1 +strafe=-1
+16900 1 -strafe
+16901 1 +strafe=-1
+16902 1 -strafe
+16903 1 +strafe=-1
+16904 1 -strafe
+16905 1 +strafe=-1
+16906 1 -strafe
+16907 1 +strafe=-1
+16908 1 -strafe
+16909 1 +strafe=-1
+16910 1 -strafe
+16911 1 +strafe=-1
+16912 1 -strafe
+16913 1 +strafe=-1
+16914 1 -strafe
+16915 1 +strafe=-1
+16916 1 -strafe
+16917 1 +strafe=-1
+16918 1 -strafe
+16919 1 +strafe=-1
+16920 1 -strafe
+16921 1 +strafe=-1
+16922 1 -strafe
+16923 1 +strafe=-1
+16924 1 -strafe
+16925 1 +strafe=-1
+16926 1 -strafe
+16927 1 +strafe=-1
+16928 1 -strafe
+16929 1 +strafe=-1
+16930 1 -strafe
+16931 1 +strafe=-1
+16932 1 -strafe
+16933 1 +strafe=-1
+16934 1 -strafe
+16935 1 +strafe=-1
+16936 1 -strafe
+16937 1 +strafe=-1
+16938 1 -strafe
+16939 1 +strafe=-1
+16940 1 -strafe
+16941 1 +strafe=-1
+16942 1 -strafe
+16943 1 +strafe=-1
+16944 1 -strafe
+16945 1 +strafe=-1
+16946 1 -strafe
+16947 1 +strafe=-1
+16948 1 -strafe
+16949 1 +strafe=-1
+16950 1 -strafe
+16951 1 +strafe=-1
+16952 1 -strafe
+16953 1 +strafe=-1
+16954 1 -strafe
+16955 1 +strafe=-1
+16956 1 -strafe
+16957 1 +strafe=-1
+16958 1 -strafe
+16959 1 +strafe=-1
+16960 1 -strafe
+16961 1 +strafe=-1
+16962 1 -strafe
+16963 1 +strafe=-1
+16964 1 -strafe
+16965 1 +strafe=-1
+16966 1 -strafe
+16967 1 +strafe=-1
+16968 1 -strafe
+16969 1 +strafe=-1
+16970 1 -strafe
+16971 1 +strafe=-1
+16972 1 -strafe
+16973 1 +strafe=-1
+16974 1 -strafe
+16975 1 +strafe=-1
+16976 1 -strafe
+16977 1 +strafe=-1
+16978 1 -strafe
+16979 1 +strafe=-1
+16980 1 -strafe
+16981 1 +strafe=-1
+16982 1 -strafe
+16983 1 +strafe=-1
+16984 1 -strafe
+16985 1 +strafe=-1
+16986 1 -strafe
+16987 1 +strafe=-1
+16988 1 -strafe
+16989 1 +strafe=-1
+16990 1 -strafe
+16991 1 +strafe=-1
+16992 1 -strafe
+16993 1 +strafe=-1
+16994 1 -strafe
+16995 1 +strafe=-1
+16996 1 -strafe
+16997 1 +strafe=-1
+16998 1 -strafe
+16999 1 +strafe=-1
+17000 1 -strafe
+17001 1 +strafe=-1
+17002 1 -strafe
+17003 1 +strafe=-1
+17004 1 -strafe
+17005 1 +strafe=-1
+17006 1 -strafe
+17007 1 +strafe=-1
+17008 1 -strafe
+17009 1 +strafe=-1
+17010 1 -strafe
+17011 1 +strafe=-1
+17012 1 -strafe
+17013 1 +strafe=-1
+17014 1 -strafe
+17015 1 +strafe=-1
+17016 1 -strafe
+17017 1 +strafe=-1
+17018 1 +walk=-665 +strafe=747 +lock
+17019 1 +chain -walk -strafe -lock
+17020 1 -chain
+17063 1 +light
+17064 1 -light
+17089 1 +light
+17090 1 -light
+17116 1 +light
+17117 1 -light
+17129 1 +pan=-21 +walk=-280 +strafe=-960
+17130 1 +walk=-336 +strafe=-942
+17131 1 +walk=-391 +strafe=-920
+17132 1 +walk=-445 +strafe=-896
+17133 1 +walk=-497 +strafe=-868
+17134 1 +walk=-547 +strafe=-837
+17135 1 +walk=-595 +strafe=-803
+17136 1 +walk=-642 +strafe=-767
+17137 1 +walk=-686 +strafe=-728
+17138 1 +walk=-728 +strafe=-686
+17139 1 +walk=-767 +strafe=-642
+17140 1 +walk=-803 +strafe=-596
+17141 1 +walk=-837 +strafe=-547
+17142 1 +walk=-868 +strafe=-497
+17143 1 +walk=-896 +strafe=-445
+17144 1 +walk=-920 +strafe=-391
+17145 1 +walk=-942 +strafe=-336
+17146 1 +walk=-960 +strafe=-280
+17147 1 +walk=-975 +strafe=-223
+17148 1 +walk=-986 +strafe=-165
+17149 1 +walk=-994 +strafe=-107
+17150 1 +walk=-999 +strafe=-45
+17151 1 +pan=-14 +walk=-1000 +strafe=-1
+17152 1 +pan
+17153 1 -pan
+17174 1 -strafe
+17175 1 +strafe=-1
+17176 1 -strafe
+17177 1 +walk=-987 +strafe=-1
+17178 1 +pan=21 +walk=-988 +strafe=152
+17179 1 +walk=-996 +strafe=94
+17180 1 +walk=-999 +strafe=35
+17181 1 +pan=12 +walk=-1000 +strafe
+17182 1 -pan
+17333 1 +pan=-21 +walk=-399 +strafe=-917
+17334 1 +walk=-451 +strafe=-893
+17335 1 +walk=-501 +strafe=-865
+17336 1 +walk=-551 +strafe=-835
+17337 1 +walk=-599 +strafe=-801
+17338 1 +walk=-645 +strafe=-764
+17339 1 +walk=-689 +strafe=-725
+17340 1 +walk=-731 +strafe=-683
+17341 1 +walk=-770 +strafe=-639
+17342 1 +walk=-806 +strafe=-592
+17343 1 +walk=-839 +strafe=-543
+17344 1 +walk=-870 +strafe=-493
+17345 1 +walk=-898 +strafe=-441
+17346 1 +walk=-922 +strafe=-387
+17347 1 +walk=-943 +strafe=-332
+17348 1 +walk=-961 +strafe=-276
+17349 1 +walk=-976 +strafe=-219
+17350 1 +walk=-987 +strafe=-161
+17351 1 +walk=-995 +strafe=-102
+17352 1 +walk=-999 +strafe=-43
+17353 1 +pan=-15 +walk=-1000 +strafe=-1
+17354 1 -pan
+17384 1 +pan=-1 +strafe
+17385 1 +pan +strafe=-1
+17386 1 +pan=-1 +strafe
+17387 1 +pan +strafe=-1
+17388 1 +pan=-1 +strafe
+17389 1 +pan +strafe=-1
+17390 1 +pan=-1 +strafe
+17391 1 +pan +strafe=-1
+17392 1 +pan=-1 +strafe
+17393 1 +pan +strafe=-1
+17394 1 +pan=-1 +strafe
+17395 1 +pan +strafe=-1
+17396 1 +pan=-1 +strafe
+17397 1 +pan +strafe=-1
+17398 1 +pan=-1 +strafe
+17399 1 +pan +strafe=-1
+17400 1 +pan=-1 +strafe
+17401 1 +pan +strafe=-1
+17402 1 +pan=-1 +strafe
+17403 1 +pan +strafe=-1
+17404 1 +pan=-1 +strafe
+17405 1 +pan +strafe=-1
+17406 1 +pan=-1 +strafe
+17407 1 +pan +strafe=-1
+17408 1 +pan=-1 +strafe
+17409 1 +pan +strafe=-1
+17410 1 +pan=-1 +strafe
+17411 1 +pan +strafe=-1
+17412 1 +pan=-1 +strafe
+17413 1 +pan +strafe=-1
+17414 1 +pan=-1 +strafe
+17415 1 +pan +strafe=-1
+17416 1 +pan=-1 +strafe
+17417 1 +pan +strafe=-1
+17418 1 +pan=-1 +strafe
+17419 1 +pan +strafe=-1
+17420 1 +pan=-1 +strafe
+17421 1 +pan +strafe=-1
+17422 1 +pan=-1 +strafe
+17423 1 +pan +strafe=-1
+17424 1 +pan=-1 +strafe
+17425 1 +pan +strafe=-1
+17426 1 +pan=-1 +strafe
+17427 1 +pan +strafe=-1
+17428 1 +pan=-1 +strafe
+17429 1 +pan +strafe=-1
+17430 1 +pan=-1 +strafe
+17431 1 +pan +strafe=-1
+17432 1 +pan=-1 +strafe
+17433 1 +pan +strafe=-1
+17434 1 +pan=-1 +strafe
+17435 1 +pan +strafe=-1
+17436 1 +pan=-1 +strafe
+17437 1 +pan +strafe=-1
+17438 1 +pan=-1 +strafe
+17439 1 +pan +strafe=-1
+17440 1 +pan=-1 +strafe
+17441 1 +pan +strafe=-1
+17442 1 +pan=-1 +strafe
+17443 1 +pan +strafe=-1
+17444 1 +pan=-1 +strafe
+17445 1 +pan +strafe=-1
+17446 1 +pan=-1 +strafe
+17447 1 +pan +strafe=-1
+17448 1 +pan=-1 +strafe
+17449 1 +pan +strafe=-1
+17450 1 +pan=-1 +strafe
+17451 1 +pan +strafe=-1
+17452 1 +pan=-1 +strafe
+17453 1 +pan +strafe=-1
+17454 1 +pan=-1 +strafe
+17455 1 +pan +strafe=-1
+17456 1 +pan=-1 +strafe
+17457 1 +pan +strafe=-1
+17458 1 +pan=-1 +strafe
+17459 1 +pan +strafe=-1
+17460 1 +pan=-1 +strafe
+17461 1 +pan +strafe=-1
+17462 1 +pan=-1 +strafe
+17463 1 +pan +strafe=-1
+17464 1 +pan=-1 +strafe
+17465 1 +pan +strafe=-1
+17466 1 +pan=-1 +strafe
+17467 1 +pan +strafe=-1
+17468 1 +pan=-1 +strafe
+17469 1 +pan +strafe=-1
+17470 1 +pan=-1 +strafe
+17471 1 +pan +strafe=-1
+17472 1 +pan=-1 +strafe
+17473 1 +pan +strafe=-1
+17474 1 +pan=-1 +strafe
+17475 1 +pan +strafe=-1
+17476 1 +pan=-1 +strafe
+17477 1 +pan +strafe=-1
+17478 1 +pan=-1 +strafe
+17479 1 +pan +strafe=-1
+17480 1 +pan=-1 +strafe
+17481 1 +pan +strafe=-1
+17482 1 +pan=-1 +strafe
+17483 1 +pan +strafe=-1
+17484 1 +pan=-1 +strafe
+17485 1 +pan +strafe=-1
+17486 1 +pan=-1 +strafe
+17487 1 +pan +strafe=-1
+17488 1 +pan=-1 +strafe
+17489 1 +pan +strafe=-1
+17490 1 +pan=-1 +strafe
+17491 1 +pan +strafe=-1
+17492 1 +pan=-1 +strafe
+17493 1 +pan +strafe=-1
+17494 1 +pan=-1 +strafe
+17495 1 +pan +strafe=-1
+17496 1 +pan=-1 +strafe
+17497 1 +pan +strafe=-1
+17498 1 +pan=-1 +strafe
+17499 1 +pan +strafe=-1
+17500 1 +pan=-1 +strafe
+17501 1 +pan +strafe=-1
+17502 1 +pan=-1 +strafe
+17503 1 +pan +strafe=-1
+17504 1 +pan=-1 +strafe
+17505 1 +pan +strafe=-1
+17506 1 +pan=-1 +strafe
+17507 1 +pan +strafe=-1
+17508 1 +pan=-1 +strafe
+17509 1 +pan +strafe=-1
+17510 1 +pan=-1 +strafe
+17511 1 +pan +strafe=-1
+17512 1 +pan=-1 +strafe
+17513 1 +pan +strafe=-1
+17514 1 +pan=-1 +strafe
+17515 1 +pan +strafe=-1
+17516 1 +pan=-1 +strafe
+17517 1 +pan +strafe=-1
+17518 1 +pan=-1 +strafe
+17519 1 +pan +strafe=-1
+17520 1 +pan=-1 +strafe
+17521 1 +pan +strafe=-1
+17522 1 +pan=-1 +strafe
+17523 1 +pan +strafe=-1
+17524 1 +pan=-1 +strafe
+17525 1 +pan +strafe=-1
+17526 1 +pan=-1 +strafe
+17527 1 +pan +strafe=-1
+17528 1 +pan=-1 +strafe
+17529 1 +pan +strafe=-1
+17530 1 +pan=-1 +strafe
+17531 1 +pan +strafe=-1
+17532 1 +pan=-1 +strafe
+17533 1 +pan +strafe=-1
+17534 1 +pan=-1 +strafe
+17535 1 +pan +strafe=-1
+17536 1 +pan=-1 +strafe
+17537 1 +pan +strafe=-1
+17538 1 +pan=-1 +strafe
+17539 1 +pan +strafe=-1
+17540 1 +pan=-1 +strafe
+17541 1 +pan +strafe=-1
+17542 1 +pan=-1 +strafe
+17543 1 +pan +strafe=-1
+17544 1 +pan=-1 +strafe
+17545 1 +pan +strafe=-1
+17546 1 +pan=-1 +strafe
+17547 1 +pan +strafe=-1
+17548 1 +pan=-1 +strafe
+17549 1 +pan +strafe=-1
+17550 1 +pan=-1 +strafe
+17551 1 +pan +strafe=-1
+17552 1 +pan=-1 +strafe
+17553 1 +pan +strafe=-1
+17554 1 +pan=-1 +strafe
+17555 1 +pan +strafe=-1
+17556 1 +pan=-1 +strafe
+17557 1 +pan +strafe=-1
+17558 1 +pan=-1 +strafe
+17559 1 +pan +strafe=-1
+17560 1 +pan=-1 +strafe
+17561 1 +pan +strafe=-1
+17562 1 +pan=-1 +strafe
+17563 1 +pan +strafe=-1
+17564 1 +pan=-1 +strafe
+17565 1 +pan +strafe=-1
+17566 1 +pan=-1 +strafe
+17567 1 +pan +strafe=-1
+17568 1 +pan=-1 +strafe
+17569 1 +pan +strafe=-1
+17570 1 +pan=-1 +strafe
+17571 1 +pan +strafe=-1
+17572 1 +pan=-1 +strafe
+17573 1 +pan +strafe=-1
+17574 1 +pan=-32 +walk=-243 +strafe=-970
+17575 1 +walk=-322 +strafe=-947
+17576 1 +walk=-401 +strafe=-916 +lock -pan
+17577 1 +chain -walk -strafe -lock
+17578 1 -chain
+17621 1 +walk=-1000 +strafe=-1
+17622 1 +strafe=-3
+17623 1 +strafe=-5
+17626 1 +strafe=-4
+17627 1 +strafe=-3
+17629 1 +strafe=-2
+17632 1 +strafe=-1
+17638 1 -strafe
+17644 1 +heavy -walk
+17645 1 -heavy
+17703 1 +heavy
+17704 1 -heavy
+17762 1 +pan=21 +walk=435 +strafe=900
+17763 1 +walk=382 +strafe=924
+17764 1 +walk=326 +strafe=945
+17765 1 +walk=270 +strafe=963
+17766 1 +walk=213 +strafe=977
+17767 1 +walk=155 +strafe=988
+17768 1 +walk=97 +strafe=995
+17769 1 +walk=38 +strafe=999
+17770 1 +walk=-21 +strafe=1000
+17771 1 +walk=-80 +strafe=997
+17772 1 +walk=-139 +strafe=990
+17773 1 +walk=-197 +strafe=980
+17774 1 +walk=-254 +strafe=967
+17775 1 +walk=-311 +strafe=950
+17776 1 +walk=-367 +strafe=930
+17777 1 +walk=-421 +strafe=907
+17778 1 +walk=-474 +strafe=881
+17779 1 +walk=-525 +strafe=851
+17780 1 +walk=-574 +strafe=819
+17781 1 +walk=-621 +strafe=784
+17782 1 +walk=-666 +strafe=746
+17783 1 +walk=-709 +strafe=705
+17784 1 +walk=-750 +strafe=662
+17785 1 +walk=-787 +strafe=617
+17786 1 +walk=-822 +strafe=569
+17787 1 +walk=-854 +strafe=520
+17788 1 +walk=-884 +strafe=468
+17789 1 +walk=-910 +strafe=415
+17790 1 +walk=-933 +strafe=361
+17791 1 +walk=-952 +strafe=305
+17792 1 +walk=-969 +strafe=249
+17793 1 +walk=-982 +strafe=191
+17794 1 +walk=-991 +strafe=133
+17795 1 +walk=-997 +strafe=74
+17796 1 +walk=-1000 +strafe=15
+17797 1 +pan=5 +strafe
+17798 1 -pan
+17804 1 +pan +strafe=-1
+17805 1 +pan=-1 +strafe
+17806 1 +pan +strafe=-1
+17807 1 +pan=-1 +strafe
+17808 1 +pan +strafe=-1
+17809 1 +pan=-1 +strafe
+17810 1 +pan +strafe=-1
+17811 1 +pan=-1 +strafe
+17812 1 +pan +strafe=-1
+17813 1 +pan=-1 +strafe
+17814 1 +pan +strafe=-1
+17815 1 +pan=-1 +strafe
+17816 1 +pan +strafe=-1
+17817 1 +pan=-1 +strafe
+17818 1 +pan +strafe=-1
+17819 1 +pan=-1 +strafe
+17820 1 +pan +strafe=-1
+17821 1 +pan=-1 +strafe
+17822 1 +pan +strafe=-1
+17823 1 +pan=-1 +walk=-988 +strafe
+17824 1 +pan=-21 +walk=-758 +strafe=-653
+17825 1 +walk=-793 +strafe=-609
+17826 1 +walk=-827 +strafe=-562
+17827 1 +walk=-859 +strafe=-513
+17828 1 +walk=-887 +strafe=-461
+17829 1 +walk=-913 +strafe=-408
+17830 1 +walk=-935 +strafe=-353
+17831 1 +walk=-955 +strafe=-298
+17832 1 +walk=-971 +strafe=-241
+17833 1 +walk=-983 +strafe=-183
+17834 1 +walk=-992 +strafe=-125
+17835 1 +walk=-998 +strafe=-66
+17836 1 +walk=-1000 +strafe=-7
+17837 1 +pan=-3 +strafe
+17838 1 -pan
+17896 1 +walk=-995 +strafe=101 +lock
+17897 1 +walk=-996 +strafe=85 -lock
+17898 1 +walk=-997 +strafe=71
+17899 1 +walk=-998 +strafe=60
+17900 1 +walk=-999 +strafe=50
+17901 1 +strafe=42
+17902 1 +strafe=35
+17903 1 +walk=-1000 +strafe=30
+17904 1 +strafe=25
+17905 1 +strafe=21
+17906 1 +strafe=18
+17907 1 +strafe=15
+17908 1 +strafe=12
+17909 1 +strafe=10
+17910 1 +strafe=9
+17911 1 +strafe=7
+17912 1 +strafe=6
+17913 1 +strafe=5
+17914 1 +strafe=4
+17916 1 +strafe=3
+17918 1 +strafe=2
+17921 1 +strafe
+17927 1 -strafe
+17932 1 -walk
+17946 1 +strafe=1000 +evade
+17947 1 -strafe -evade
+17976 1 +walk=-999 +strafe=-41
+17977 1 +strafe=-36
+17978 1 +strafe=-33
+17979 1 +walk=-1000 +strafe=-29
+17980 1 +strafe=-25
+17981 1 +strafe=-21
+17982 1 +strafe=-17
+17983 1 +strafe=-15
+17984 1 +strafe=-12
+17985 1 +strafe=-10
+17986 1 +strafe=-9
+17987 1 +strafe=-7
+17988 1 +strafe=-6
+17989 1 +strafe=-5
+17990 1 +strafe=-4
+17992 1 +strafe=-3
+17994 1 +strafe=-2
+17997 1 +strafe=-1
+17998 1 +heavy -walk -strafe
+17999 1 -heavy
+18057 1 +pan=21 +walk=-761 +strafe=649
+18058 1 +walk=-797 +strafe=604
+18059 1 +walk=-830 +strafe=558
+18060 1 +walk=-861 +strafe=509
+18061 1 +walk=-889 +strafe=458
+18062 1 +walk=-914 +strafe=405
+18063 1 +walk=-937 +strafe=350
+18064 1 +walk=-956 +strafe=294
+18065 1 +walk=-971 +strafe=237
+18066 1 +walk=-984 +strafe=180
+18067 1 +walk=-993 +strafe=121
+18068 1 +walk=-998 +strafe=63
+18069 1 +walk=-1000 +strafe=4
+18070 1 +pan +strafe
+18071 1 -pan
+18106 1 -strafe
+18107 1 +strafe
+18108 1 -strafe
+18109 1 +strafe
+18110 1 -strafe
+18111 1 +strafe
+18112 1 -strafe
+18113 1 +strafe
+18114 1 -strafe
+18115 1 +strafe
+18116 1 -strafe
+18117 1 +walk=-960
+18118 1 +pan=-21 +strafe=-280
+18119 1 +walk=-975 +strafe=-224
+18120 1 +walk=-986 +strafe=-166
+18121 1 +walk=-994 +strafe=-107
+18122 1 +walk=-999 +strafe=-49
+18123 1 +pan=-17 +walk=-1000 +strafe=-1
+18124 1 -pan
+18172 1 -strafe
+18173 1 +strafe=-1
+18174 1 -strafe
+18175 1 +strafe=-1
+18176 1 -strafe
+18177 1 +strafe=-1
+18178 1 -strafe
+18179 1 +strafe=-1
+18180 1 -strafe
+18181 1 +strafe=-1
+18182 1 -strafe
+18183 1 +strafe=-1
+18184 1 -strafe
+18185 1 +strafe=-1
+18186 1 -strafe
+18187 1 +strafe=-1
+18188 1 -strafe
+18189 1 +strafe=-1
+18190 1 -strafe
+18191 1 +strafe=-1
+18192 1 -strafe
+18193 1 +strafe=-1
+18194 1 -strafe
+18195 1 +strafe=-1
+18196 1 -strafe
+18197 1 +strafe=-1
+18198 1 -strafe
+18199 1 +strafe=-1
+18200 1 -strafe
+18201 1 +strafe=-1
+18202 1 -strafe
+18203 1 +strafe=-1
+18204 1 +walk=-968 -strafe
+18205 1 +use -walk
+18206 1 -use
+18253 1 +pan=-21 +walk=503 +strafe=-864
+18254 1 +walk=452 +strafe=-892
+18255 1 +walk=401 +strafe=-916
+18256 1 +walk=347 +strafe=-938
+18257 1 +walk=291 +strafe=-957
+18258 1 +walk=234 +strafe=-972
+18259 1 +walk=176 +strafe=-984
+18260 1 +walk=118 +strafe=-993
+18261 1 +walk=59 +strafe=-998
+18262 1 +strafe=-1000 -walk
+18263 1 +walk=-59 +strafe=-998
+18264 1 +walk=-117 +strafe=-993
+18265 1 +walk=-176 +strafe=-984
+18266 1 +walk=-233 +strafe=-972
+18267 1 +walk=-290 +strafe=-957
+18268 1 +walk=-346 +strafe=-938
+18269 1 +walk=-401 +strafe=-916
+18270 1 +walk=-454 +strafe=-891
+18271 1 +walk=-506 +strafe=-862
+18272 1 +walk=-556 +strafe=-831
+18273 1 +walk=-604 +strafe=-797
+18274 1 +walk=-650 +strafe=-760
+18275 1 +walk=-694 +strafe=-720
+18276 1 +walk=-735 +strafe=-678
+18277 1 +walk=-774 +strafe=-633
+18278 1 +walk=-810 +strafe=-587
+18279 1 +walk=-843 +strafe=-538
+18280 1 +walk=-873 +strafe=-487
+18281 1 +walk=-900 +strafe=-435
+18282 1 +walk=-925 +strafe=-381
+18283 1 +walk=-945 +strafe=-326
+18284 1 +walk=-963 +strafe=-270
+18285 1 +walk=-977 +strafe=-212
+18286 1 +walk=-988 +strafe=-154
+18287 1 +walk=-995 +strafe=-96
+18288 1 +walk=-999 +strafe=-37
+18289 1 +pan=-13 +walk=-1000 -strafe
+18290 1 -pan
+18304 1 +strafe=-1
+18305 1 -strafe
+18306 1 +strafe=-1
+18307 1 -strafe
+18308 1 +strafe=-1
+18309 1 -strafe
+18310 1 +strafe=-1
+18311 1 -strafe
+18312 1 +strafe=-1
+18313 1 -strafe
+18314 1 +strafe=-1
+18315 1 -strafe
+18316 1 +strafe=-1
+18317 1 -strafe
+18318 1 +strafe=-1
+18319 1 -strafe
+18320 1 +strafe=-1
+18321 1 -strafe
+18322 1 +strafe=-1
+18323 1 -strafe
+18324 1 +strafe=-1
+18325 1 -strafe
+18326 1 +strafe=-1
+18327 1 -strafe
+18328 1 +strafe=-1
+18329 1 -strafe
+18330 1 +strafe=-1
+18331 1 -strafe
+18332 1 +strafe=-1
+18333 1 -strafe
+18334 1 +strafe=-1
+18335 1 -strafe
+18336 1 +strafe=-1
+18337 1 -strafe
+18338 1 +strafe=-1
+18339 1 -strafe
+18340 1 +strafe=-1
+18341 1 +pan=21 +walk=-358 +strafe=934
+18342 1 +walk=-409 +strafe=913
+18343 1 +walk=-459 +strafe=888
+18344 1 +walk=-509 +strafe=861
+18345 1 +walk=-559 +strafe=829
+18346 1 +walk=-606 +strafe=795
+18347 1 +walk=-652 +strafe=758
+18348 1 +walk=-696 +strafe=718
+18349 1 +walk=-737 +strafe=676
+18350 1 +walk=-776 +strafe=631
+18351 1 +walk=-811 +strafe=584
+18352 1 +walk=-845 +strafe=535
+18353 1 +walk=-875 +strafe=485
+18354 1 +walk=-902 +strafe=432
+18355 1 +walk=-926 +strafe=378
+18356 1 +walk=-946 +strafe=323
+18357 1 +walk=-964 +strafe=267
+18358 1 +walk=-978 +strafe=209
+18359 1 +walk=-988 +strafe=151
+18360 1 +walk=-996 +strafe=93
+18361 1 +walk=-999 +strafe=34
+18362 1 +pan=12 +walk=-1000 -strafe
+18363 1 -pan
+18429 1 +strafe
+18430 1 -strafe
+18431 1 +strafe
+18432 1 -strafe
+18433 1 +strafe
+18434 1 -strafe
+18435 1 +strafe
+18436 1 -strafe
+18437 1 +strafe
+18438 1 -strafe
+18439 1 +strafe
+18440 1 -strafe
+18441 1 +strafe
+18442 1 -strafe
+18443 1 +strafe
+18444 1 -strafe
+18445 1 +strafe
+18446 1 -strafe
+18447 1 +strafe
+18448 1 -strafe
+18449 1 +strafe
+18450 1 -strafe
+18451 1 +strafe
+18452 1 -strafe
+18453 1 +strafe
+18454 1 -strafe
+18455 1 +strafe
+18456 1 -strafe
+18457 1 +strafe
+18458 1 -strafe
+18459 1 +strafe
+18460 1 -strafe
+18461 1 +strafe
+18462 1 -strafe
+18463 1 +strafe
+18464 1 -strafe
+18465 1 +strafe
+18466 1 -strafe
+18467 1 +strafe
+18468 1 -strafe
+18469 1 +strafe
+18470 1 -strafe
+18471 1 +strafe
+18472 1 -strafe
+18473 1 +strafe
+18474 1 -strafe
+18475 1 +strafe
+18476 1 -strafe
+18477 1 +strafe
+18478 1 -strafe
+18479 1 +strafe
+18480 1 -strafe
+18481 1 +strafe
+18482 1 -strafe
+18483 1 +strafe
+18484 1 -strafe
+18485 1 +strafe
+18486 1 -strafe
+18487 1 +strafe
+18488 1 -strafe
+18489 1 +strafe
+18490 1 -strafe
+18491 1 +strafe
+18492 1 -strafe
+18493 1 +strafe
+18494 1 -strafe
+18495 1 +strafe
+18496 1 -strafe
+18497 1 +strafe
+18498 1 -strafe
+18499 1 +strafe
+18500 1 -strafe
+18501 1 +strafe
+18502 1 -strafe
+18503 1 +strafe
+18504 1 -strafe
+18505 1 +strafe
+18506 1 -strafe
+18507 1 +strafe
+18508 1 -strafe
+18509 1 +strafe
+18510 1 -strafe
+18511 1 +strafe
+18512 1 -strafe
+18513 1 +walk=-996 +strafe
+18514 1 +pan=4 +walk=-1000 +strafe=-1
+18515 1 -pan
+18649 1 -strafe
+18650 1 +strafe=-1
+18651 1 -strafe
+18652 1 +strafe=-1
+18653 1 -strafe
+18654 1 +strafe=-1
+18655 1 -strafe
+18656 1 +strafe=-1
+18657 1 -strafe
+18658 1 +strafe=-1
+18659 1 -strafe
+18660 1 +strafe=-1
+18661 1 -strafe
+18662 1 +strafe=-1
+18663 1 -strafe
+18664 1 +strafe=-1
+18665 1 -strafe
+18666 1 +strafe=-1
+18667 1 -strafe
+18668 1 +strafe=-1
+18669 1 -strafe
+18670 1 +strafe=-1
+18671 1 -strafe
+18672 1 +strafe=-1
+18673 1 -strafe
+18674 1 +strafe=-1
+18675 1 -strafe
+18676 1 +strafe=-1
+18677 1 -strafe
+18678 1 +strafe=-1
+18679 1 -strafe
+18680 1 +strafe=-1
+18681 1 -strafe
+18682 1 +strafe=-1
+18683 1 -strafe
+18684 1 +strafe=-1
+18685 1 -strafe
+18686 1 +strafe=-1
+18687 1 -strafe
+18688 1 +strafe=-1
+18689 1 -strafe
+18690 1 +strafe=-1
+18691 1 -strafe
+18692 1 +strafe=-1
+18693 1 -strafe
+18694 1 +strafe=-1
+18695 1 -strafe
+18696 1 +strafe=-1
+18697 1 -strafe
+18698 1 +strafe=-1
+18699 1 -strafe
+18700 1 +strafe=-1
+18701 1 -strafe
+18702 1 +strafe=-1
+18703 1 -strafe
+18704 1 +strafe=-1
+18705 1 -strafe
+18706 1 +strafe=-1
+18707 1 -strafe
+18708 1 +strafe=-1
+18709 1 -strafe
+18710 1 +strafe=-1
+18711 1 -strafe
+18712 1 +strafe=-1
+18713 1 -strafe
+18714 1 +strafe=-1
+18715 1 -strafe
+18716 1 +strafe=-1
+18717 1 -strafe
+18718 1 +strafe=-1
+18719 1 -strafe
+18720 1 +strafe=-1
+18721 1 -strafe
+18722 1 +strafe=-1
+18723 1 -strafe
+18724 1 +strafe=-1
+18725 1 -strafe
+18726 1 +strafe=-1
+18727 1 -strafe
+18728 1 +strafe=-1
+18729 1 -strafe
+18730 1 +strafe=-1
+18731 1 -strafe
+18732 1 +strafe=-1
+18733 1 -strafe
+18734 1 +strafe=-1
+18735 1 -strafe
+18736 1 +strafe=-1
+18737 1 -strafe
+18738 1 +strafe=-1
+18739 1 -strafe
+18740 1 +strafe=-1
+18741 1 -strafe
+18742 1 +strafe=-1
+18743 1 -strafe
+18744 1 +strafe=-1
+18745 1 -strafe
+18746 1 +strafe=-1
+18747 1 -strafe
+18748 1 +strafe=-1
+18749 1 -strafe
+18750 1 +strafe=-1
+18751 1 -strafe
+18752 1 +strafe=-1
+18753 1 -strafe
+18754 1 +strafe=-1
+18755 1 -strafe
+18756 1 +strafe=-1
+18757 1 -strafe
+18758 1 +strafe=-1
+18759 1 -strafe
+18760 1 +strafe=-1
+18761 1 -strafe
+18762 1 +strafe=-1
+18763 1 -strafe
+18764 1 +strafe=-1
+18765 1 -strafe
+18766 1 +strafe=-1
+18767 1 -strafe
+18768 1 +strafe=-1
+18769 1 -strafe
+18770 1 +strafe=-1
+18771 1 -strafe
+18772 1 +strafe=-1
+18773 1 -strafe
+18774 1 +strafe=-1
+18775 1 -strafe
+18776 1 +strafe=-1
+18777 1 -strafe
+18778 1 +strafe=-1
+18779 1 -strafe
+18780 1 +strafe=-1
+18781 1 -strafe
+18782 1 +walk=-987 +strafe=163 +lock
+18783 1 +walk=-991 +strafe=137 -lock
+18784 1 +walk=-993 +strafe=115
+18785 1 +walk=-995 +strafe=97
+18786 1 +walk=-997 +strafe=81
+18787 1 +walk=-998 +strafe=68
+18788 1 +strafe=57
+18789 1 +walk=-999 +strafe=48
+18790 1 +strafe=40
+18791 1 +strafe=34
+18792 1 +walk=-1000 +strafe=29
+18793 1 +strafe=24
+18794 1 +strafe=20
+18795 1 +strafe=17
+18796 1 +strafe=14
+18797 1 +strafe=12
+18798 1 +strafe=10
+18799 1 +strafe=8
+18800 1 +strafe=7
+18801 1 +strafe=6
+18802 1 +strafe=5
+18803 1 +strafe=4
+18805 1 +strafe=3
+18806 1 +strafe=2
+18809 1 +strafe
+18816 1 -strafe
+18818 1 -walk
+18832 1 +strafe=1000 +evade
+18833 1 -strafe -evade
+18862 1 +walk=-999 +strafe=-41
+18863 1 +strafe=-36
+18864 1 +strafe=-32
+18865 1 +walk=-1000 +strafe=-28
+18866 1 +strafe=-24
+18867 1 +strafe=-20
+18868 1 +strafe=-17
+18869 1 +strafe=-14
+18870 1 +strafe=-12
+18871 1 +strafe=-10
+18872 1 +strafe=-8
+18873 1 +strafe=-7
+18874 1 +strafe=-6
+18875 1 +strafe=-5
+18876 1 +strafe=-4
+18877 1 +strafe=-3
+18879 1 +strafe=-2
+18881 1 +strafe=1000 +evade -walk
+18882 1 -strafe -evade
+18911 1 +walk=-999 +strafe=-42
+18912 1 +strafe=-33
+18913 1 +walk=-1000 +strafe=-25
+18914 1 +strafe=-20
+18915 1 +strafe=-16
+18916 1 +strafe=-14
+18917 1 +strafe=-11
+18918 1 +strafe=-10
+18919 1 +strafe=-8
+18920 1 +strafe=-7
+18921 1 +strafe=-6
+18922 1 +strafe=-5
+18923 1 +strafe=-4
+18924 1 +strafe=-3
+18926 1 +strafe=-2
+18929 1 +strafe=-1
+18930 1 -walk -strafe
+18944 1 +strafe=1000 +evade
+18945 1 -strafe -evade
+18974 1 +walk=-999 +strafe=-41
+18975 1 +strafe=-35
+18976 1 +walk=-1000 +strafe=-29
+18977 1 +strafe=-25
+18978 1 +strafe=-21
+18979 1 +strafe=-17
+18980 1 +strafe=-15
+18981 1 +strafe=-12
+18982 1 +strafe=-10
+18983 1 +strafe=-9
+18984 1 +strafe=-7
+18985 1 +strafe=-6
+18986 1 +strafe=-5
+18987 1 +strafe=-4
+18989 1 +strafe=-3
+18991 1 +strafe=-2
+18994 1 +strafe=-1
+18996 1 +heavy -walk -strafe
+18997 1 -heavy
+19073 1 +pan=21 +walk=-902 +strafe=433
+19074 1 +walk=-926 +strafe=378
+19075 1 +walk=-947 +strafe=320
+19076 1 +walk=-965 +strafe=263
+19077 1 +walk=-979 +strafe=205
+19078 1 +walk=-989 +strafe=147
+19079 1 +walk=-996 +strafe=89
+19080 1 +walk=-1000 +strafe=30
+19081 1 +pan=11 +strafe=-1
+19082 1 -pan
+19105 1 +pan=-1 +strafe
+19106 1 +pan +strafe=-1
+19107 1 +pan=-1 +strafe
+19108 1 +pan +strafe=-1
+19109 1 +pan=-1 +strafe
+19110 1 +pan +strafe=-1
+19111 1 +pan=-1 +strafe
+19112 1 +pan +strafe=-1
+19113 1 +pan=-1 +strafe
+19114 1 +pan +strafe=-1
+19115 1 +pan=-1 +strafe
+19116 1 +pan +strafe=-1
+19117 1 +pan=-1 +strafe
+19118 1 +pan +strafe=-1
+19119 1 +pan=-1 +strafe
+19120 1 +pan +strafe=-1
+19121 1 +pan=-1 +strafe
+19122 1 +pan +strafe=-1
+19123 1 +pan=-1 +strafe
+19124 1 +pan +strafe=-1
+19125 1 +pan=-1 +strafe
+19126 1 +pan +strafe=-1
+19127 1 +pan=-1 +strafe
+19128 1 +pan +strafe=-1
+19129 1 +pan=-1 +strafe
+19130 1 +pan +strafe=-1
+19131 1 +pan=-1 +strafe
+19132 1 +pan +strafe=-1
+19133 1 +pan=-1 +strafe
+19134 1 +pan +strafe=-1
+19135 1 +pan=-1 +strafe
+19136 1 +pan +strafe=-1
+19137 1 +pan=-1 +strafe
+19138 1 +pan +strafe=-1
+19139 1 +pan=-1 +strafe
+19140 1 +pan +strafe=-1
+19141 1 +pan=-1 +strafe
+19142 1 +pan +strafe=-1
+19143 1 +pan=-1 +strafe
+19144 1 +pan=32 +walk=187 +strafe=982
+19145 1 +walk=109 +strafe=994
+19146 1 +walk=27 +strafe=1000
+19147 1 +walk=-56 +strafe=998
+19148 1 +walk=-141 +strafe=990
+19149 1 +walk=-226 +strafe=974
+19150 1 +walk=-312 +strafe=950
+19151 1 +walk=-396 +strafe=918 +lock -pan
+19152 1 +chain -walk -strafe -lock
+19153 1 -chain
+19196 1 +light
+19197 1 -light
+19222 1 +light
+19223 1 -light
+19236 1 +pan=21 +walk=480 +strafe=877
+19237 1 +walk=427 +strafe=904
+19238 1 +walk=373 +strafe=928
+19239 1 +walk=318 +strafe=948
+19240 1 +walk=262 +strafe=965
+19241 1 +walk=204 +strafe=979
+19242 1 +walk=146 +strafe=989
+19243 1 +walk=88 +strafe=996
+19244 1 +walk=29 +strafe=1000
+19245 1 +walk=-30
+19246 1 +walk=-89 +strafe=996
+19247 1 +walk=-148 +strafe=989
+19248 1 +walk=-206 +strafe=979
+19249 1 +walk=-263 +strafe=965
+19250 1 +walk=-320 +strafe=948
+19251 1 +walk=-375 +strafe=927
+19252 1 +walk=-429 +strafe=903
+19253 1 +walk=-482 +strafe=876
+19254 1 +walk=-532 +strafe=846
+19255 1 +walk=-581 +strafe=814
+19256 1 +walk=-628 +strafe=778
+19257 1 +walk=-672 +strafe=740
+19258 1 +walk=-714 +strafe=700
+19259 1 +walk=-754 +strafe=657
+19260 1 +walk=-791 +strafe=612
+19261 1 +walk=-826 +strafe=564
+19262 1 +walk=-858 +strafe=514
+19263 1 +walk=-886 +strafe=463
+19264 1 +walk=-912 +strafe=410
+19265 1 +walk=-935 +strafe=355
+19266 1 +walk=-954 +strafe=300
+19267 1 +walk=-970 +strafe=243
+19268 1 +walk=-983 +strafe=185
+19269 1 +walk=-992 +strafe=127
+19270 1 +walk=-998 +strafe=68
+19271 1 +walk=-1000 +strafe=9
+19272 1 +pan=3 +strafe
+19273 1 -pan
+19358 1 -strafe
+19359 1 +strafe
+19360 1 -strafe
+19361 1 +strafe
+19362 1 -strafe
+19363 1 +strafe
+19364 1 -strafe
+19365 1 +strafe
+19366 1 -strafe
+19367 1 +strafe
+19368 1 -strafe
+19369 1 +strafe
+19370 1 -strafe
+19371 1 +strafe
+19372 1 -strafe
+19373 1 +strafe
+19374 1 -strafe
+19375 1 +strafe
+19376 1 -strafe
+19377 1 +use -walk
+19378 1 -use
+19463 1 +pan=-21 +walk=832 +strafe=-554
+19464 1 +walk=799 +strafe=-601
+19465 1 +walk=763 +strafe=-647
+19466 1 +walk=724 +strafe=-690
+19467 1 +walk=682 +strafe=-731
+19468 1 +walk=638 +strafe=-770
+19469 1 +walk=591 +strafe=-807
+19470 1 +walk=543 +strafe=-840
+19471 1 +walk=492 +strafe=-871
+19472 1 +walk=440 +strafe=-898
+19473 1 +walk=386 +strafe=-922
+19474 1 +walk=331 +strafe=-944
+19475 1 +walk=275 +strafe=-962
+19476 1 +walk=218 +strafe=-976
+19477 1 +walk=160 +strafe=-987
+19478 1 +walk=101 +strafe=-995
+19479 1 +walk=42 +strafe=-999
+19480 1 +walk=-17 +strafe=-1000
+19481 1 +walk=-76 +strafe=-997
+19482 1 +walk=-134 +strafe=-991
+19483 1 +walk=-192 +strafe=-981
+19484 1 +walk=-250 +strafe=-968
+19485 1 +walk=-307 +strafe=-952
+19486 1 +walk=-362 +strafe=-932
+19487 1 +walk=-417 +strafe=-909
+19488 1 +walk=-470 +strafe=-883
+19489 1 +walk=-521 +strafe=-854
+19490 1 +walk=-570 +strafe=-821
+19491 1 +walk=-618 +strafe=-786
+19492 1 +walk=-663 +strafe=-749
+19493 1 +walk=-706 +strafe=-708
+19494 1 +walk=-747 +strafe=-665
+19495 1 +walk=-784 +strafe=-620
+19496 1 +walk=-820 +strafe=-573
+19497 1 +walk=-852 +strafe=-524
+19498 1 +walk=-881 +strafe=-472
+19499 1 +walk=-908 +strafe=-420
+19500 1 +walk=-931 +strafe=-365
+19501 1 +walk=-951 +strafe=-310
+19502 1 +walk=-967 +strafe=-253
+19503 1 +walk=-981 +strafe=-196
+19504 1 +walk=-991 +strafe=-137
+19505 1 +walk=-997 +strafe=-79
+19506 1 +walk=-1000 +strafe=-20
+19507 1 +pan=-7 -strafe
+19508 1 -pan
+19552 1 +strafe=-1
+19553 1 -strafe
+19554 1 +strafe=-1
+19555 1 -strafe
+19556 1 +strafe=-1
+19557 1 -strafe
+19558 1 +strafe=-1
+19559 1 -strafe
+19560 1 +strafe=-1
+19561 1 -strafe
+19562 1 +strafe=-1
+19563 1 -strafe
+19564 1 +strafe=-1
+19565 1 -strafe
+19566 1 +strafe=-1
+19567 1 -strafe
+19568 1 +strafe=-1
+19569 1 -strafe
+19570 1 +strafe=-1
+19571 1 -strafe
+19572 1 +strafe=-1
+19573 1 -strafe
+19574 1 +strafe=-1
+19575 1 +pan=21 +walk=-339 +strafe=941
+19576 1 +walk=-391 +strafe=920
+19577 1 +walk=-442 +strafe=897
+19578 1 +walk=-493 +strafe=870
+19579 1 +walk=-544 +strafe=839
+19580 1 +walk=-592 +strafe=806
+19581 1 +walk=-639 +strafe=769
+19582 1 +walk=-683 +strafe=730
+19583 1 +walk=-725 +strafe=689
+19584 1 +walk=-764 +strafe=645
+19585 1 +walk=-801 +strafe=599
+19586 1 +walk=-835 +strafe=550
+19587 1 +walk=-866 +strafe=500
+19588 1 +walk=-894 +strafe=448
+19589 1 +walk=-919 +strafe=395
+19590 1 +walk=-940 +strafe=340
+19591 1 +walk=-959 +strafe=284
+19592 1 +walk=-974 +strafe=227
+19593 1 +walk=-986 +strafe=169
+19594 1 +walk=-994 +strafe=111
+19595 1 +walk=-999 +strafe=52
+19596 1 +pan=18 +walk=-1000 +strafe
+19597 1 -pan
+19696 1 +pan +strafe=-1
+19697 1 +pan=-1 +strafe
+19698 1 +pan +strafe=-1
+19699 1 +pan=-1 +strafe
+19700 1 +pan +strafe=-1
+19701 1 +pan=-1 +strafe
+19702 1 +pan +strafe=-1
+19703 1 +pan=-1 +strafe
+19704 1 +pan +strafe=-1
+19705 1 +pan=-1 +strafe
+19706 1 +pan +strafe=-1
+19707 1 +pan=-1 +strafe
+19708 1 +pan +strafe=-1
+19709 1 +pan=-1 +strafe
+19710 1 +pan +strafe=-1
+19711 1 +pan=-1 +strafe
+19712 1 +pan +strafe=-1
+19713 1 +pan=-1 +strafe
+19714 1 +pan +strafe=-1
+19715 1 +pan=-1 +strafe
+19716 1 +pan +strafe=-1
+19717 1 +pan=-1 +strafe
+19718 1 +pan +strafe=-1
+19719 1 +pan=-1 +strafe
+19720 1 +pan +strafe=-1
+19721 1 +pan=-1 +strafe
+19722 1 +pan +strafe=-1
+19723 1 +pan=-1 +strafe
+19724 1 +pan +strafe=-1
+19725 1 +pan=-1 +strafe
+19726 1 +pan +strafe=-1
+19727 1 +pan=-1 +strafe
+19728 1 +pan +strafe=-1
+19729 1 +pan=-1 +strafe
+19730 1 +pan +strafe=-1
+19731 1 +pan=-1 +strafe
+19732 1 +pan +strafe=-1
+19733 1 +pan=-1 +strafe
+19734 1 +pan +strafe=-1
+19735 1 +pan=-1 +strafe
+19736 1 +pan +strafe=-1
+19737 1 +pan=-1 +strafe
+19738 1 +pan +strafe=-1
+19739 1 +pan=-1 +strafe
+19740 1 +pan +strafe=-1
+19741 1 +pan=-1 +strafe
+19742 1 +pan +strafe=-1
+19743 1 +pan=-1 +strafe
+19744 1 +pan +strafe=-1
+19745 1 +pan=-1 +strafe
+19746 1 +pan +strafe=-1
+19747 1 +pan=-1 +strafe
+19748 1 +pan +strafe=-1
+19749 1 +pan=-1 +strafe
+19750 1 +pan +strafe=-1
+19751 1 +pan=-1 +strafe
+19752 1 +pan +strafe=-1
+19753 1 +pan=-1 +strafe
+19754 1 +pan +strafe=-1
+19755 1 +pan=-1 +strafe
+19756 1 +pan +strafe=-1
+19757 1 +pan=-1 +strafe
+19758 1 +pan +strafe=-1
+19759 1 +pan=-1 +strafe
+19760 1 +pan +strafe=-1
+19761 1 +pan=-1 +strafe
+19762 1 +pan +strafe=-1
+19763 1 +pan=-1 +strafe
+19764 1 +pan +strafe=-1
+19765 1 +pan=-1 +strafe
+19766 1 +pan +strafe=-1
+19767 1 +pan=-1 +strafe
+19768 1 +pan +strafe=-1
+19769 1 +pan=-1 +strafe
+19770 1 +pan +strafe=-1
+19771 1 +pan=-1 +strafe
+19772 1 +pan +strafe=-1
+19773 1 +pan=-1 +strafe
+19774 1 +pan +strafe=-1
+19775 1 +pan=-1 +strafe
+19776 1 +pan +strafe=-1
+19777 1 +pan=-1 +strafe
+19778 1 +pan +strafe=-1
+19779 1 +pan=-1 +strafe
+19780 1 +pan +strafe=-1
+19781 1 +pan=-1 +strafe
+19782 1 +pan +strafe=-1
+19783 1 +pan=-1 +strafe
+19784 1 +pan +strafe=-1
+19785 1 +pan=-1 +strafe
+19786 1 +pan +strafe=-1
+19787 1 +pan=-1 +strafe
+19788 1 +pan=11 -strafe
+19789 1 -pan
+19825 1 +lock
+19826 1 -lock
+19842 1 +chain -walk
+19843 1 -chain
+19890 1 +walk=-1000
+20003 1 +heavy -walk
+20004 1 -heavy
+20062 1 +light
+20063 1 -light
+20075 1 +pan=21 +walk=-997 +strafe=74
+20076 1 +walk=-1000 +strafe=15
+20077 1 +pan=5 +strafe
+20078 1 -pan
+20096 1 -strafe
+20238 1 +strafe=-1
+20239 1 -strafe
+20240 1 +strafe=-1
+20241 1 -strafe
+20242 1 +strafe=-1
+20243 1 -strafe
+20244 1 +strafe=-1
+20245 1 -strafe
+20246 1 +strafe=-1
+20247 1 -strafe
+20248 1 +strafe=-1
+20249 1 -strafe
+20250 1 +strafe=-1
+20251 1 -strafe
+20252 1 +strafe=-1
+20253 1 -strafe
+20254 1 +strafe=-1
+20255 1 -strafe
+20256 1 +strafe=-1
+20257 1 -strafe
+20258 1 +strafe=-1
+20259 1 -strafe
+20260 1 +strafe=-1
+20261 1 -strafe
+20262 1 +strafe=-1
+20263 1 -strafe
+20264 1 +strafe=-1
+20265 1 -strafe
+20266 1 +strafe=-1
+20267 1 -strafe
+20268 1 +strafe=-1
+20269 1 -strafe
+20270 1 +strafe=-1
+20271 1 -strafe
+20272 1 +strafe=-1
+20273 1 -strafe
+20274 1 +strafe=-1
+20275 1 -strafe
+20276 1 +strafe=-1
+20277 1 -strafe
+20278 1 +strafe=-1
+20279 1 -strafe
+20280 1 +strafe=-1
+20281 1 -strafe
+20282 1 +strafe=-1
+20283 1 -strafe
+20284 1 +strafe=-1
+20285 1 -strafe
+20286 1 +strafe=-1
+20287 1 -strafe
+20288 1 +strafe=-1
+20289 1 -strafe
+20290 1 +strafe=-1
+20291 1 -strafe
+20292 1 +strafe=-1
+20293 1 -strafe
+20294 1 +strafe=-1
+20295 1 +walk=-958 -strafe
+20296 1 +pan=-21 +walk=-57 +strafe=-998
+20297 1 +walk=-113 +strafe=-994
+20298 1 +walk=-170 +strafe=-985
+20299 1 +walk=-227 +strafe=-974
+20300 1 +walk=-284 +strafe=-959
+20301 1 +walk=-340 +strafe=-941
+20302 1 +walk=-395 +strafe=-919
+20303 1 +walk=-448 +strafe=-894
+20304 1 +walk=-500 +strafe=-866
+20305 1 +walk=-550 +strafe=-835
+20306 1 +walk=-599 +strafe=-801
+20307 1 +walk=-645 +strafe=-764
+20308 1 +walk=-689 +strafe=-725
+20309 1 +walk=-730 +strafe=-683
+20310 1 +walk=-769 +strafe=-639
+20311 1 +walk=-806 +strafe=-592
+20312 1 +walk=-839 +strafe=-544
+20313 1 +walk=-870 +strafe=-493
+20314 1 +walk=-897 +strafe=-441
+20315 1 +walk=-922 +strafe=-388
+20316 1 +walk=-943 +strafe=-333
+20317 1 +walk=-961 +strafe=-276
+20318 1 +walk=-976 +strafe=-219
+20319 1 +walk=-987 +strafe=-161
+20320 1 +walk=-995 +strafe=-103
+20321 1 +walk=-999 +strafe=-44
+20322 1 +pan=-16 +walk=-1000 +strafe
+20323 1 -pan
+20564 1 +pan=-21 +walk=-38 +strafe=-999
+20565 1 +walk=-94 +strafe=-996
+20566 1 +walk=-151 +strafe=-988
+20567 1 +walk=-209 +strafe=-978
+20568 1 +walk=-266 +strafe=-964
+20569 1 +walk=-322 +strafe=-947
+20570 1 +walk=-378 +strafe=-926
+20571 1 +walk=-432 +strafe=-902
+20572 1 +walk=-484 +strafe=-875
+20573 1 +walk=-535 +strafe=-845
+20574 1 +walk=-584 +strafe=-812
+20575 1 +walk=-631 +strafe=-776
+20576 1 +walk=-675 +strafe=-738
+20577 1 +walk=-718 +strafe=-697
+20578 1 +walk=-757 +strafe=-653
+20579 1 +walk=-795 +strafe=-607
+20580 1 +walk=-829 +strafe=-559
+20581 1 +walk=-861 +strafe=-509
+20582 1 +walk=-889 +strafe=-458
+20583 1 +walk=-915 +strafe=-405
+20584 1 +walk=-937 +strafe=-350
+20585 1 +walk=-956 +strafe=-294
+20586 1 +walk=-971 +strafe=-237
+20587 1 +walk=-984 +strafe=-179
+20588 1 +walk=-993 +strafe=-121
+20589 1 +walk=-998 +strafe=-62
+20590 1 +walk=-1000 +strafe=-3
+20591 1 +pan=-1 +strafe=-1
+20592 1 -pan
+20658 1 -strafe
+20659 1 +strafe=-1
+20660 1 -strafe
+20661 1 +strafe=-1
+20662 1 -strafe
+20663 1 +strafe=-1
+20664 1 -strafe
+20665 1 +strafe=-1
+20666 1 -strafe
+20667 1 +strafe=-1
+20668 1 -strafe
+20669 1 +strafe=-1
+20670 1 -strafe
+20671 1 +strafe=-1
+20672 1 -strafe
+20673 1 +strafe=-1
+20674 1 -strafe
+20675 1 +strafe=-1
+20676 1 -strafe
+20677 1 +strafe=-1
+20678 1 -strafe
+20679 1 +strafe=-1
+20680 1 -strafe
+20681 1 +strafe=-1
+20682 1 -strafe
+20683 1 +strafe=-1
+20684 1 -strafe
+20685 1 +strafe=-1
+20686 1 -strafe
+20687 1 +strafe=-1
+20688 1 -strafe
+20689 1 +strafe=-1
+20690 1 -strafe
+20691 1 +strafe=-1
+20692 1 -strafe
+20693 1 +strafe=-1
+20694 1 -strafe
+20695 1 +strafe=-1
+20696 1 -strafe
+20697 1 +strafe=-1
+20698 1 -strafe
+20699 1 +strafe=-1
+20700 1 -strafe
+20701 1 +strafe=-1
+20702 1 -strafe
+20703 1 +strafe=-1
+20704 1 -strafe
+20705 1 +strafe=-1
+20706 1 -strafe
+20707 1 +strafe=-1
+20708 1 -strafe
+20709 1 +strafe=-1
+20710 1 -strafe
+20711 1 +strafe=-1
+20712 1 -strafe
+20713 1 +strafe=-1
+20714 1 -strafe
+20715 1 +strafe=-1
+20716 1 -strafe
+20717 1 +strafe=-1
+20718 1 -strafe
+20719 1 +strafe=-1
+20720 1 -strafe
+20721 1 +strafe=-1
+20722 1 -strafe
+20723 1 +strafe=-1
+20724 1 -strafe
+20725 1 +strafe=-1
+20726 1 -strafe
+20727 1 +strafe=-1
+20728 1 -strafe
+20729 1 +strafe=-1
+20730 1 -strafe
+20731 1 +strafe=-1
+20732 1 -strafe
+20733 1 +strafe=-1
+20734 1 -strafe
+20735 1 +strafe=-1
+20736 1 -strafe
+20737 1 +strafe=-1
+20738 1 -strafe
+20739 1 +strafe=-1
+20740 1 -strafe
+20741 1 +strafe=-1
+20742 1 -strafe
+20743 1 +strafe=-1
+20744 1 -strafe
+20745 1 +strafe=-1
+20746 1 -strafe
+20747 1 +strafe=-1
+20748 1 -strafe
+20749 1 +strafe=-1
+20750 1 -strafe
+20751 1 +strafe=-1
+20752 1 -strafe
+20753 1 +strafe=-1
+20754 1 -strafe
+20755 1 +strafe=-1
+20756 1 -strafe
+20757 1 +strafe=-1
+20758 1 -strafe
+20759 1 +strafe=-1
+20760 1 -strafe
+20761 1 +strafe=-1
+20762 1 -strafe
+20763 1 +strafe=-1
+20764 1 -strafe
+20765 1 +strafe=-1
+20766 1 -strafe
+20767 1 +strafe=-1
+20768 1 -strafe
+20769 1 +strafe=-1
+20770 1 -strafe
+20771 1 +strafe=-1
+20772 1 -strafe
+20773 1 +strafe=-1
+20774 1 -strafe
+20775 1 +strafe=-1
+20776 1 -strafe
+20777 1 +strafe=-1
+20778 1 -strafe
+20779 1 +strafe=-1
+20780 1 -strafe
+20781 1 +strafe=-1
+20782 1 -strafe
+20783 1 +strafe=-1
+20784 1 -strafe
+20785 1 +strafe=-1
+20786 1 -strafe
+20787 1 +strafe=-1
+20788 1 -strafe
+20789 1 +strafe=-1
+20790 1 -strafe
+20791 1 +strafe=-1
+20792 1 -strafe
+20793 1 +strafe=-1
+20794 1 -strafe
+20795 1 +walk=-993 +strafe=-115 +lock
+20796 1 +walk=-995 +strafe=-97 -lock
+20797 1 +walk=-997 +strafe=-81
+20798 1 +walk=-998 +strafe=-68
+20799 1 +strafe=-57
+20800 1 +walk=-999 +strafe=-48
+20801 1 +strafe=-41
+20802 1 +strafe=-34
+20803 1 +walk=-1000 +strafe=-29
+20804 1 +strafe=-24
+20805 1 +strafe=-20
+20806 1 +strafe=-17
+20807 1 +strafe=-14
+20808 1 +strafe=-12
+20809 1 +strafe=-10
+20810 1 +strafe=-8
+20811 1 +strafe=-7
+20812 1 +strafe=-6
+20813 1 +strafe=-5
+20814 1 +strafe=-4
+20816 1 +strafe=-3
+20817 1 +strafe=-2
+20820 1 +strafe=-1
+20827 1 -strafe
+20831 1 +light -walk
+20832 1 -light
+20879 1 +light
+20880 1 -light
+20905 1 +light
+20906 1 -light
+20919 1 +pan=21 +walk=-991 +strafe=131
+20920 1 +walk=-997 +strafe=73
+20921 1 +walk=-1000 +strafe=14
+20922 1 +pan=5 -strafe
+20923 1 -pan
+20940 1 +pan=-1 +strafe
+20941 1 -pan -strafe
+20942 1 +strafe=-1
+20951 1 +pan=-1 +strafe
+20952 1 +pan +strafe=-1
+20953 1 +pan=-1 +strafe
+20954 1 +pan +strafe=-1
+20955 1 +pan=-1 +strafe
+20956 1 +pan +strafe=-1
+20957 1 +pan=-1 +strafe
+20958 1 +pan +strafe=-1
+20959 1 +pan=-1 +strafe
+20960 1 +pan +strafe=-1
+20961 1 +pan=-1 +strafe
+20962 1 +pan +strafe=-1
+20963 1 +pan=-1 +strafe
+20964 1 +pan +strafe=-1
+20965 1 +pan=-1 +strafe
+20966 1 +pan +strafe=-1
+20967 1 +pan=-1 +strafe
+20968 1 +pan +strafe=-1
+20969 1 +pan=-1 +strafe
+20970 1 +pan +strafe=-1
+20971 1 +pan=-1 +strafe
+20972 1 +pan +strafe=-1
+20973 1 +pan=-1 +strafe
+20974 1 +pan +strafe=-1
+20975 1 +pan=-1 +strafe
+20976 1 +pan +strafe=-1
+20977 1 +pan=-1 +strafe
+20978 1 +pan +strafe=-1
+20979 1 +pan=-1 +strafe
+20980 1 +pan +strafe=-1
+20981 1 +pan=-1 +strafe
+20982 1 +pan +strafe=-1
+20983 1 +pan=-1 +strafe
+20984 1 +pan +strafe=-1
+20985 1 +pan=-1 +strafe
+20986 1 +pan +strafe=-1
+20987 1 +pan=-1 +strafe
+20988 1 +pan +strafe=-1
+20989 1 +pan=-1 +strafe
+20990 1 +pan +strafe=-1
+20991 1 +pan=-1 +strafe
+20992 1 +pan +strafe=-1
+20993 1 +pan=-1 +strafe
+20994 1 +pan +strafe=-1
+20995 1 +pan=-1 +strafe
+20996 1 +pan +strafe=-1
+20997 1 +pan=-1 +strafe
+20998 1 +pan +strafe=-1
+20999 1 +pan=-1 +strafe
+21000 1 +pan +strafe=-1
+21001 1 +pan=-1 +strafe
+21002 1 +pan +strafe=-1
+21003 1 +pan=-1 +strafe
+21004 1 +pan +strafe=-1
+21005 1 +pan=-1 +strafe
+21006 1 +pan +strafe=-1
+21007 1 +pan=-1 +strafe
+21008 1 +pan +strafe=-1
+21009 1 +pan=-21 +strafe=-24
+21010 1 +pan=-8 +strafe=-1
+21011 1 -pan
+21073 1 +pan=-1 +strafe
+21074 1 +pan +strafe=-1
+21075 1 +pan=-1 +strafe
+21076 1 +pan +strafe=-1
+21077 1 +pan=-1 +strafe
+21078 1 +pan +strafe=-1
+21079 1 +pan=-1 +strafe
+21080 1 +pan +strafe=-1
+21081 1 +pan=-1 +strafe
+21082 1 +pan +strafe=-1
+21083 1 +pan=-1 +strafe
+21084 1 +pan +strafe=-1
+21085 1 +pan=-1 +strafe
+21086 1 +pan +strafe=-1
+21087 1 +pan=-1 +strafe
+21088 1 +pan +strafe=-1
+21089 1 +pan=-1 +strafe
+21090 1 +pan +strafe=-1
+21091 1 +pan=-1 +strafe
+21092 1 +pan +strafe=-1
+21093 1 +pan=-1 +strafe
+21094 1 +pan +strafe=-1
+21095 1 +pan=-1 +strafe
+21096 1 +pan +strafe=-1
+21097 1 +pan=-1 +strafe
+21098 1 +pan +strafe=-1
+21099 1 +pan=-1 +strafe
+21100 1 +pan +strafe=-1
+21101 1 +pan=-1 +strafe
+21102 1 +pan +strafe=-1
+21103 1 +pan=-1 +strafe
+21104 1 +pan +strafe=-1
+21105 1 +pan=-1 +strafe
+21106 1 +pan +strafe=-1
+21107 1 +pan=-1 +strafe
+21108 1 +pan +strafe=-1
+21109 1 +pan=-1 +strafe
+21110 1 +pan +strafe=-1
+21111 1 +pan=-1 +strafe
+21112 1 +pan +strafe=-1
+21113 1 +pan=-1 +strafe
+21114 1 +pan +strafe=-1
+21115 1 +pan=-1 +strafe
+21116 1 +pan +strafe=-1
+21117 1 +pan=-1 +strafe
+21118 1 +pan +strafe=-1
+21119 1 +pan=-1 +strafe
+21120 1 +pan +strafe=-1
+21121 1 +pan=-1 +strafe
+21122 1 +pan +strafe=-1
+21123 1 +pan=-1 +strafe
+21124 1 +pan +strafe=-1
+21125 1 +pan=-1 +strafe
+21126 1 +pan +strafe=-1
+21127 1 +pan=-1 +strafe
+21128 1 +pan +strafe=-1
+21129 1 +pan=-1 +strafe
+21130 1 +pan +strafe=-1
+21131 1 +pan=-1 +strafe
+21132 1 +pan +strafe=-1
+21133 1 +pan=-1 +strafe
+21134 1 +pan +strafe=-1
+21135 1 +pan=-1 +strafe
+21136 1 +pan +strafe=-1
+21137 1 +pan=-1 +strafe
+21138 1 +pan +strafe=-1
+21139 1 +pan=-1 +strafe
+21140 1 +pan +strafe=-1
+21141 1 +pan=-1 +strafe
+21142 1 +pan +strafe=-1
+21143 1 +pan=-1 +strafe
+21144 1 +pan +strafe=-1
+21145 1 +pan=-1 +strafe
+21146 1 +pan +strafe=-1
+21147 1 +pan=-1 +strafe
+21148 1 +pan +strafe=-1
+21149 1 +pan=-1 +strafe
+21150 1 +pan +strafe=-1
+21151 1 +pan=-1 +strafe
+21152 1 +pan +strafe=-1
+21153 1 +pan=-1 +strafe
+21154 1 +pan +strafe=-1
+21155 1 +pan=-1 +strafe
+21156 1 +pan +strafe=-1
+21157 1 +pan=-1 +strafe
+21158 1 +pan +strafe=-1
+21159 1 +pan=-1 +strafe
+21160 1 +pan +strafe=-1
+21161 1 +pan=-1 +strafe
+21162 1 +pan +strafe=-1
+21163 1 +pan=-1 +strafe
+21164 1 +pan +strafe=-1
+21165 1 +pan=-1 +strafe
+21166 1 +pan +strafe=-1
+21167 1 +pan=-1 +strafe
+21168 1 +pan +strafe=-1
+21169 1 +pan=-1 +strafe
+21170 1 +pan +strafe=-1
+21171 1 +pan=-1 +strafe
+21172 1 +pan +strafe=-1
+21173 1 +pan=-1 +walk=-974 +strafe
+21174 1 +pan=-21 +walk=-963 +strafe=-271
+21175 1 +walk=-977 +strafe=-214
+21176 1 +walk=-988 +strafe=-156
+21177 1 +walk=-995 +strafe=-97
+21178 1 +walk=-999 +strafe=-38
+21179 1 +pan=-14 +walk=-1000 +strafe
+21180 1 -pan
+21360 1 -strafe
+21361 1 +strafe
+21362 1 -strafe
+21363 1 +strafe
+21364 1 -strafe
+21365 1 +strafe
+21366 1 -strafe
+21367 1 +strafe
+21368 1 -strafe
+21369 1 +strafe
+21370 1 -strafe
+21371 1 +strafe
+21372 1 -strafe
+21373 1 +strafe
+21374 1 -strafe
+21375 1 +strafe
+21376 1 -strafe
+21377 1 +strafe
+21378 1 -strafe
+21379 1 +strafe
+21380 1 -strafe
+21381 1 +strafe
+21382 1 -strafe
+21383 1 +strafe
+21384 1 -strafe
+21385 1 +strafe
+21386 1 -strafe
+21387 1 +strafe
+21388 1 -strafe
+21389 1 +strafe
+21390 1 -strafe
+21391 1 +strafe
+21392 1 -strafe
+21393 1 +strafe
+21394 1 -strafe
+21395 1 +strafe
+21396 1 -strafe
+21397 1 +strafe
+21398 1 -strafe
+21399 1 +walk=-994 +strafe=110 +lock
+21400 1 +chain -walk -strafe -lock
+21401 1 -chain
+21444 1 +light
+21445 1 -light
+21470 1 +light
+21471 1 -light
+21484 1 +pan=-21 +walk=-994 +strafe=-109
+21485 1 +walk=-999 +strafe=-50
+21486 1 +pan=-18 +walk=-1000 +strafe
+21487 1 -pan
+21505 1 +pan=2 +strafe=-1
+21506 1 +pan +strafe
+21508 1 +strafe=-1
+21509 1 -pan
+21530 1 +walk=-984
+21531 1 +pan=21 +walk=-949 +strafe=316
+21532 1 +walk=-966 +strafe=260
+21533 1 +walk=-979 +strafe=203
+21534 1 +walk=-989 +strafe=145
+21535 1 +walk=-996 +strafe=86
+21536 1 +walk=-1000 +strafe=27
+21537 1 +pan=10 +strafe=-1
+21538 1 -pan
+21669 1 -strafe
+21670 1 +strafe=-1
+21671 1 -strafe
+21672 1 +strafe=-1
+21673 1 -strafe
+21674 1 +strafe=-1
+21675 1 -strafe
+21676 1 +strafe=-1
+21677 1 -strafe
+21678 1 +strafe=-1
+21679 1 -strafe
+21680 1 +strafe=-1
+21681 1 -strafe
+21682 1 +strafe=-1
+21683 1 -strafe
+21684 1 +strafe=-1
+21685 1 -strafe
+21686 1 +strafe=-1
+21687 1 -strafe
+21688 1 +strafe=-1
+21689 1 -strafe
+21690 1 +strafe=-1
+21691 1 -strafe
+21692 1 +strafe=-1
+21693 1 -strafe
+21694 1 +strafe=-1
+21695 1 -strafe
+21696 1 +strafe=-1
+21697 1 -strafe
+21698 1 +strafe=-1
+21699 1 -strafe
+21700 1 +strafe=-1
+21701 1 -strafe
+21702 1 +strafe=-1
+21703 1 -strafe
+21704 1 +strafe=-1
+21705 1 -strafe
+21706 1 +strafe=-1
+21707 1 -strafe
+21708 1 +strafe=-1
+21709 1 -strafe
+21710 1 +strafe=-1
+21711 1 -strafe
+21712 1 +strafe=-1
+21713 1 -strafe
+21714 1 +strafe=-1
+21715 1 -strafe
+21716 1 +strafe=-1
+21717 1 -strafe
+21718 1 +strafe=-1
+21719 1 -strafe
+21720 1 +strafe=-1
+21721 1 -strafe
+21722 1 +strafe=-1
+21723 1 -strafe
+21724 1 +strafe=-1
+21725 1 -strafe
+21726 1 +strafe=-1
+21727 1 -strafe
+21728 1 +strafe=-1
+21729 1 -strafe
+21730 1 +strafe=-1
+21731 1 -strafe
+21732 1 +strafe=-1
+21733 1 -strafe
+21734 1 +strafe=-1
+21735 1 -strafe
+21736 1 +strafe=-1
+21737 1 -strafe
+21738 1 +strafe=-1
+21739 1 -strafe
+21740 1 +strafe=-1
+21741 1 -strafe
+21742 1 +strafe=-1
+21743 1 -strafe
+21744 1 +strafe=-1
+21745 1 -strafe
+21746 1 +strafe=-1
+21747 1 -strafe
+21748 1 +strafe=-1
+21749 1 -strafe
+21750 1 +strafe=-1
+21751 1 -strafe
+21752 1 +strafe=-1
+21753 1 -strafe
+21754 1 +strafe=-1
+21755 1 -strafe
+21756 1 +strafe=-1
+21757 1 -strafe
+21758 1 +strafe=-1
+21759 1 -strafe
+21760 1 +strafe=-1
+21761 1 -strafe
+21762 1 +strafe=-1
+21763 1 -strafe
+21764 1 +strafe=-1
+21765 1 -strafe
+21766 1 +strafe=-1
+21767 1 -strafe
+21768 1 +strafe=-1
+21769 1 -strafe
+21770 1 +strafe=-1
+21771 1 -strafe
+21772 1 +strafe=-1
+21773 1 -strafe
+21774 1 +strafe=-1
+21775 1 -strafe
+21776 1 +strafe=-1
+21777 1 -strafe
+21778 1 +strafe=-1
+21779 1 -strafe
+21780 1 +strafe=-1
+21781 1 -strafe
+21782 1 +strafe=-1
+21783 1 -strafe
+21784 1 +strafe=-1
+21785 1 -strafe
+21786 1 +strafe=-1
+21787 1 -strafe
+21788 1 +strafe=-1
+21789 1 -strafe
+21790 1 +strafe=-1
+21791 1 -strafe
+21792 1 +strafe=-1
+21793 1 -strafe
+21794 1 +strafe=-1
+21795 1 -strafe
+21796 1 +strafe=-1
+21797 1 -strafe
+21798 1 +strafe=-1
+21799 1 -strafe
+21800 1 +strafe=-1
+21801 1 -strafe
+21802 1 +strafe=-1
+21803 1 -strafe
+21804 1 +walk=-996 +strafe=-1
+21805 1 +pan=-21 +walk=-910 +strafe=-414
+21806 1 +walk=-933 +strafe=-360
+21807 1 +walk=-952 +strafe=-305
+21808 1 +walk=-969 +strafe=-248
+21809 1 +walk=-982 +strafe=-191
+21810 1 +walk=-991 +strafe=-132
+21811 1 +walk=-997 +strafe=-74
+21812 1 +walk=-1000 +strafe=-15
+21813 1 +pan=-5 +strafe=-1
+21814 1 -pan
+21914 1 -strafe
+21915 1 +strafe=-1
+21916 1 -strafe
+21917 1 +strafe=-1
+21918 1 -strafe
+21919 1 +strafe=-1
+21920 1 -strafe
+21921 1 +strafe=-1
+21922 1 -strafe
+21923 1 +strafe=-1
+21924 1 -strafe
+21925 1 +strafe=-1
+21926 1 -strafe
+21927 1 +strafe=-1
+21928 1 -strafe
+21929 1 +strafe=-1
+21930 1 -strafe
+21931 1 +strafe=-1
+21932 1 -strafe
+21933 1 +strafe=-1
+21934 1 -strafe
+21935 1 +strafe=-1
+21936 1 -strafe
+21937 1 +strafe=-1
+21938 1 -strafe
+21939 1 +strafe=-1
+21940 1 -strafe
+21941 1 +strafe=-1
+21942 1 -strafe
+21943 1 +strafe=-1
+21944 1 -strafe
+21945 1 +strafe=-1
+21946 1 -strafe
+21947 1 +strafe=-1
+21948 1 -strafe
+21949 1 +strafe=-1
+21950 1 -strafe
+21951 1 +strafe=-1
+21952 1 -strafe
+21953 1 +strafe=-1
+21954 1 -strafe
+21955 1 +strafe=-1
+21956 1 -strafe
+21957 1 +strafe=-1
+21958 1 -strafe
+21959 1 +strafe=-1
+21960 1 -strafe
+21961 1 +strafe=-1
+21962 1 -strafe
+21963 1 +strafe=-1
+21964 1 -strafe
+21965 1 +strafe=-1
+21966 1 -strafe
+21967 1 +strafe=-1
+21968 1 -strafe
+21969 1 +strafe=-1
+21970 1 -strafe
+21971 1 +strafe=-1
+21972 1 -strafe
+21973 1 +strafe=-1
+21974 1 -strafe
+21975 1 +strafe=-1
+21976 1 -strafe
+21977 1 +strafe=-1
+21978 1 -strafe
+21979 1 +strafe=-1
+21980 1 -strafe
+21981 1 +strafe=-1
+21982 1 -strafe
+21983 1 +strafe=-1
+21984 1 -strafe
+21985 1 +strafe=-1
+21986 1 -strafe
+21987 1 +strafe=-1
+21988 1 -strafe
+21989 1 +strafe=-1
+21990 1 -strafe
+21991 1 +strafe=-1
+21992 1 -strafe
+21993 1 +strafe=-1
+21994 1 -strafe
+21995 1 +strafe=-1
+21996 1 -strafe
+21997 1 +strafe=-1
+21998 1 -strafe
+21999 1 +strafe=-1
+22000 1 -strafe
+22001 1 +strafe=-1
+22002 1 -strafe
+22003 1 +strafe=-1
+22004 1 -strafe
+22005 1 +strafe=-1
+22006 1 -strafe
+22007 1 +strafe=-1
+22008 1 -strafe
+22009 1 +strafe=-1
+22010 1 -strafe
+22011 1 +strafe=-1
+22012 1 -strafe
+22013 1 +strafe=-1
+22014 1 -strafe
+22015 1 +strafe=-1
+22016 1 -strafe
+22017 1 +strafe=-1
+22018 1 -strafe
+22019 1 +strafe=-1
+22020 1 -strafe
+22021 1 +strafe=-1
+22022 1 -strafe
+22023 1 +strafe=-1
+22024 1 -strafe
+22025 1 +strafe=-1
+22026 1 -strafe
+22027 1 +strafe=-1
+22028 1 -strafe
+22029 1 +strafe=-1
+22030 1 -strafe
+22031 1 +strafe=-1
+22032 1 -strafe
+22033 1 +strafe=-1
+22034 1 -strafe
+22035 1 +strafe=-1
+22036 1 -strafe
+22037 1 +strafe=-1
+22038 1 -strafe
+22039 1 +strafe=-1
+22040 1 -strafe
+22041 1 +strafe=-1
+22042 1 +walk=-975 -strafe
+22043 1 +use -walk
+22044 1 -use
+22091 1 +pan=21 +walk=-139 +strafe=990
+22092 1 +walk=-196 +strafe=981
+22093 1 +walk=-252 +strafe=968
+22094 1 +walk=-308 +strafe=952
+22095 1 +walk=-363 +strafe=932
+22096 1 +walk=-417 +strafe=909
+22097 1 +walk=-470 +strafe=883
+22098 1 +walk=-522 +strafe=853
+22099 1 +walk=-571 +strafe=821
+22100 1 +walk=-618 +strafe=786
+22101 1 +walk=-664 +strafe=748
+22102 1 +walk=-707 +strafe=708
+22103 1 +walk=-747 +strafe=665
+22104 1 +walk=-785 +strafe=620
+22105 1 +walk=-820 +strafe=572
+22106 1 +walk=-852 +strafe=523
+22107 1 +walk=-882 +strafe=472
+22108 1 +walk=-908 +strafe=419
+22109 1 +walk=-931 +strafe=364
+22110 1 +walk=-951 +strafe=309
+22111 1 +walk=-968 +strafe=252
+22112 1 +walk=-981 +strafe=195
+22113 1 +walk=-991 +strafe=137
+22114 1 +walk=-997 +strafe=78
+22115 1 +walk=-1000 +strafe=19
+22116 1 +pan=7 +strafe=-1
+22117 1 -pan
+22143 1 -strafe
+22144 1 +strafe=-1
+22145 1 -strafe
+22146 1 +strafe=-1
+22147 1 -strafe
+22148 1 +strafe=-1
+22149 1 -strafe
+22150 1 +strafe=-1
+22151 1 -strafe
+22152 1 +strafe=-1
+22153 1 -strafe
+22154 1 +strafe=-1
+22155 1 -strafe
+22156 1 +strafe=-1
+22157 1 -strafe
+22158 1 +strafe=-1
+22159 1 -strafe
+22160 1 +strafe=-1
+22161 1 -strafe
+22162 1 +strafe=-1
+22163 1 -strafe
+22164 1 +strafe=-1
+22165 1 -strafe
+22166 1 +strafe=-1
+22167 1 -strafe
+22168 1 +strafe=-1
+22169 1 -strafe
+22170 1 +strafe=-1
+22171 1 -strafe
+22172 1 +strafe=-1
+22173 1 -strafe
+22174 1 +strafe=-1
+22175 1 -strafe
+22176 1 +strafe=-1
+22177 1 -strafe
+22178 1 +strafe=-1
+22179 1 -strafe
+22180 1 +strafe=-1
+22181 1 -strafe
+22182 1 +strafe=-1
+22183 1 -strafe
+22184 1 +strafe=-1
+22185 1 -strafe
+22186 1 +strafe=-1
+22187 1 -strafe
+22188 1 +pan=-21 +walk=-530 +strafe=-848
+22189 1 +walk=-577 +strafe=-816
+22190 1 +walk=-623 +strafe=-782
+22191 1 +walk=-668 +strafe=-744
+22192 1 +walk=-711 +strafe=-704
+22193 1 +walk=-751 +strafe=-660
+22194 1 +walk=-788 +strafe=-615
+22195 1 +walk=-823 +strafe=-567
+22196 1 +walk=-855 +strafe=-518
+22197 1 +walk=-884 +strafe=-467
+22198 1 +walk=-910 +strafe=-414
+22199 1 +walk=-933 +strafe=-359
+22200 1 +walk=-953 +strafe=-304
+22201 1 +walk=-969 +strafe=-247
+22202 1 +walk=-982 +strafe=-189
+22203 1 +walk=-991 +strafe=-131
+22204 1 +walk=-997 +strafe=-72
+22205 1 +walk=-1000 +strafe=-13
+22206 1 +pan=-5 +strafe
+22207 1 -pan
+22325 1 -strafe
+22326 1 +strafe
+22327 1 -strafe
+22328 1 +strafe
+22329 1 -strafe
+22330 1 +strafe
+22331 1 -strafe
+22332 1 +strafe
+22333 1 -strafe
+22334 1 +strafe
+22335 1 -strafe
+22336 1 +strafe
+22337 1 -strafe
+22338 1 +strafe
+22339 1 -strafe
+22340 1 +strafe
+22341 1 -strafe
+22342 1 +strafe
+22343 1 -strafe
+22344 1 +strafe
+22345 1 -strafe
+22346 1 +strafe
+22347 1 -strafe
+22348 1 +strafe
+22349 1 -strafe
+22350 1 +strafe
+22351 1 -strafe
+22352 1 +strafe
+22353 1 -strafe
+22354 1 +strafe
+22355 1 -strafe
+22356 1 +strafe
+22357 1 -strafe
+22358 1 +strafe
+22359 1 -strafe
+22360 1 +strafe
+22361 1 -strafe
+22362 1 +strafe
+22363 1 -strafe
+22364 1 +strafe
+22365 1 -strafe
+22366 1 +strafe
+22367 1 -strafe
+22368 1 +strafe
+22369 1 -strafe
+22370 1 +strafe
+22371 1 -strafe
+22372 1 +strafe
+22373 1 -strafe
+22374 1 +strafe
+22375 1 -strafe
+22376 1 +strafe
+22377 1 -strafe
+22378 1 +strafe
+22379 1 -strafe
+22380 1 +strafe
+22381 1 -strafe
+22382 1 +strafe
+22383 1 -strafe
+22384 1 +strafe
+22385 1 -strafe
+22386 1 +strafe
+22387 1 -strafe
+22388 1 +strafe
+22389 1 -strafe
+22390 1 +strafe
+22391 1 -strafe
+22392 1 +strafe
+22393 1 -strafe
+22394 1 +strafe
+22395 1 -strafe
+22396 1 +strafe
+22397 1 -strafe
+22398 1 +strafe
+22399 1 -strafe
+22400 1 +strafe
+22401 1 -strafe
+22402 1 +strafe
+22403 1 -strafe
+22404 1 +strafe
+22405 1 -strafe
+22406 1 +strafe
+22407 1 -strafe
+22408 1 +strafe
+22409 1 -strafe
+22410 1 +strafe
+22411 1 -strafe
+22412 1 +strafe
+22413 1 -strafe
+22414 1 +strafe
+22415 1 -strafe
+22416 1 +strafe
+22417 1 -strafe
+22418 1 +strafe
+22419 1 -strafe
+22420 1 +strafe
+22421 1 -strafe
+22422 1 +strafe
+22423 1 -strafe
+22424 1 +strafe
+22425 1 -strafe
+22426 1 +strafe
+22427 1 -strafe
+22428 1 +strafe
+22429 1 -strafe
+22430 1 +strafe
+22431 1 -strafe
+22432 1 +strafe
+22433 1 -strafe
+22434 1 +strafe
+22435 1 -strafe
+22436 1 +strafe
+22437 1 -strafe
+22438 1 +strafe
+22439 1 -strafe
+22440 1 +strafe
+22441 1 -strafe
+22442 1 +strafe
+22443 1 -strafe
+22444 1 +strafe
+22445 1 -strafe
+22446 1 +strafe
+22447 1 -strafe
+22448 1 +strafe
+22449 1 -strafe
+22450 1 +strafe
+22451 1 -strafe
+22452 1 +strafe
+22453 1 -strafe
+22454 1 +strafe
+22455 1 -strafe
+22456 1 +strafe
+22457 1 +pan=-7 +strafe=-1
+22458 1 -pan
+22477 1 +walk=-561 +strafe=828 +lock
+22478 1 +walk=-648 +strafe=761 -lock
+22479 1 +walk=-730 +strafe=683
+22480 1 +walk=-804 +strafe=595
+22481 1 +walk=-860 +strafe=510
+22482 1 +walk=-901 +strafe=434
+22483 1 +walk=-930 +strafe=369
+22484 1 +walk=-950 +strafe=312
+22485 1 +walk=-965 +strafe=263
+22486 1 +walk=-975 +strafe=222
+22487 1 +walk=-982 +strafe=187
+22488 1 +walk=-988 +strafe=157
+22489 1 +walk=-991 +strafe=132
+22490 1 +walk=-994 +strafe=111
+22491 1 +walk=-996 +strafe=93
+22492 1 +walk=-997 +strafe=79
+22493 1 +walk=-998 +strafe=66
+22494 1 +strafe=55
+22495 1 +walk=-999 +strafe=47
+22496 1 +strafe=39
+22497 1 +strafe=33
+22498 1 +walk=-1000 +strafe=28
+22499 1 +strafe=23
+22500 1 +strafe=19
+22501 1 +strafe=16
+22502 1 +strafe=14
+22503 1 +strafe=12
+22504 1 +strafe=10
+22505 1 +strafe=8
+22506 1 +strafe=7
+22507 1 +strafe=6
+22508 1 +strafe=5
+22509 1 +strafe=4
+22510 1 +strafe=3
+22512 1 +strafe=2
+22513 1 +light -walk -strafe
+22514 1 -light
+22561 1 +light
+22562 1 -light
+22587 1 +light
+22588 1 -light
+22601 1 +pan=-21 +walk=-8 +strafe=-1000
+22602 1 +walk=-67 +strafe=-998
+22603 1 +walk=-125 +strafe=-992
+22604 1 +walk=-184 +strafe=-983
+22605 1 +walk=-241 +strafe=-970
+22606 1 +walk=-298 +strafe=-955
+22607 1 +walk=-354 +strafe=-935
+22608 1 +walk=-409 +strafe=-913
+22609 1 +walk=-462 +strafe=-887
+22610 1 +walk=-513 +strafe=-858
+22611 1 +walk=-563 +strafe=-827
+22612 1 +walk=-611 +strafe=-792
+22613 1 +walk=-656 +strafe=-755
+22614 1 +walk=-700 +strafe=-715
+22615 1 +walk=-741 +strafe=-672
+22616 1 +walk=-779 +strafe=-627
+22617 1 +walk=-815 +strafe=-580
+22618 1 +walk=-847 +strafe=-531
+22619 1 +walk=-877 +strafe=-480
+22620 1 +walk=-904 +strafe=-428
+22621 1 +walk=-928 +strafe=-374
+22622 1 +walk=-948 +strafe=-318
+22623 1 +walk=-966 +strafe=-260
+22624 1 +walk=-980 +strafe=-201
+22625 1 +walk=-990 +strafe=-143
+22626 1 +walk=-996 +strafe=-84
+22627 1 +walk=-1000 +strafe=-25
+22628 1 +pan=-9 -strafe
+22629 1 -pan
+22666 1 +strafe=-1
+22667 1 -strafe
+22668 1 +strafe=-1
+22669 1 -strafe
+22670 1 +strafe=-1
+22671 1 -strafe
+22672 1 +strafe=-1
+22673 1 -strafe
+22674 1 +strafe=-1
+22675 1 -strafe
+22676 1 +strafe=-1
+22677 1 -strafe
+22678 1 +strafe=-1
+22679 1 -strafe
+22680 1 +strafe=-1
+22681 1 -strafe
+22682 1 +strafe=-1
+22683 1 +walk=-976 +strafe=-217 +lock
+22684 1 +chain -walk -strafe -lock
+22685 1 -chain
+22729 1 +walk=-1000
+22731 1 +strafe=-1
+22737 1 -strafe
+22779 1 +heavy -walk
+22780 1 -heavy
+22838 1 +heavy
+22839 1 -heavy
+22864 1 +pan=-32
+22884 1 +lock -pan
+22885 1 -lock
+22897 1 +walk=-991 +strafe=-131
+22898 1 +walk=-994 +strafe=-109
+22899 1 +walk=524 +strafe=-852 +lock
+22900 1 +pan=-32 +walk=533 +strafe=-846 -lock
+22901 1 +walk=462 +strafe=-887
+22902 1 +walk=385 +strafe=-923
+22903 1 +walk=304 +strafe=-953
+22904 1 +walk=218 +strafe=-976
+22905 1 +walk=127 +strafe=-992
+22906 1 +walk=36 +strafe=-999
+22907 1 +walk=-57 +strafe=-998
+22908 1 +walk=-148 +strafe=-989
+22909 1 +walk=-239 +strafe=-971
+22910 1 +walk=-327 +strafe=-945
+22911 1 +walk=-413 +strafe=-911 +lock -pan
+22912 1 +chain -walk -strafe -lock
+22913 1 -chain
+22954 1 +heavy
+22955 1 -heavy
+23013 1 +heavy
+23014 1 -heavy
+23072 1 +pan=32 +walk=833 +strafe=553
+23073 1 +walk=780 +strafe=626
+23074 1 +walk=719 +strafe=695
+23075 1 +walk=653 +strafe=757
+23076 1 +walk=580 +strafe=814
+23077 1 +walk=503 +strafe=865
+23078 1 +strafe=1000 +evade -walk
+23079 1 -pan -strafe -evade
+23108 1 +pan=-32 +light
+23109 1 -light
+23119 1 +lock -pan
+23120 1 -lock
+23132 1 +walk=-990 +strafe=-144
+23133 1 +walk=-993 +strafe=-121
+23134 1 +walk=-995 +strafe=-102
+23135 1 +walk=-996 +strafe=-85
+23136 1 +walk=-997 +strafe=-72
+23137 1 +walk=-998 +strafe=-60
+23138 1 +walk=-999 +strafe=-51
+23139 1 +strafe=-43
+23140 1 +strafe=-38
+23141 1 +heavy -walk -strafe
+23142 1 -heavy
+23200 1 +pan=21 +walk=-458 +strafe=889
+23201 1 +walk=-510 +strafe=860
+23202 1 +walk=-560 +strafe=828
+23203 1 +walk=-608 +strafe=794
+23204 1 +walk=-654 +strafe=757
+23205 1 +walk=-697 +strafe=717
+23206 1 +walk=-738 +strafe=674
+23207 1 +walk=-777 +strafe=630
+23208 1 +walk=-813 +strafe=583
+23209 1 +walk=-846 +strafe=534
+23210 1 +walk=-876 +strafe=483
+23211 1 +walk=-903 +strafe=430
+23212 1 +walk=-926 +strafe=376
+23213 1 +walk=-947 +strafe=321
+23214 1 +walk=-964 +strafe=265
+23215 1 +walk=-978 +strafe=207
+23216 1 +walk=-989 +strafe=149
+23217 1 +walk=-996 +strafe=91
+23218 1 +walk=-999 +strafe=32
+23219 1 +pan=11 +walk=-1000 +strafe
+23220 1 -pan
+23341 1 -strafe
+23342 1 +strafe
+23343 1 -strafe
+23344 1 +strafe
+23345 1 -strafe
+23346 1 +strafe
+23347 1 +use -walk -strafe
+23348 1 -use
+23433 1 +pan=-21 +walk=-998 +strafe=-62
+23434 1 +walk=-1000 +strafe=-3
+23435 1 +pan=-1 +strafe=-1
+23436 1 -pan
+23482 1 -strafe
+23483 1 +strafe=-1
+23484 1 -strafe
+23485 1 +strafe=-1
+23486 1 -strafe
+23487 1 +strafe=-1
+23488 1 -strafe
+23489 1 +strafe=-1
+23490 1 -strafe
+23491 1 +strafe=-1
+23492 1 -strafe
+23493 1 +strafe=-1
+23494 1 -strafe
+23495 1 +strafe=-1
+23496 1 -strafe
+23497 1 +strafe=-1
+23498 1 -strafe
+23499 1 +strafe=-1
+23500 1 -strafe
+23501 1 +strafe=-1
+23502 1 -strafe
+23503 1 +strafe=-1
+23504 1 -strafe
+23505 1 +strafe=-1
+23506 1 -strafe
+23507 1 +strafe=-1
+23508 1 -strafe
+23509 1 +strafe=-1
+23510 1 -strafe
+23511 1 +strafe=-1
+23512 1 -strafe
+23513 1 +strafe=-1
+23514 1 -strafe
+23515 1 +strafe=-1
+23516 1 -strafe
+23517 1 +strafe=-1
+23518 1 -strafe
+23519 1 +strafe=-1
+23520 1 -strafe
+23521 1 +strafe=-1
+23522 1 -strafe
+23523 1 +strafe=-1
+23524 1 -strafe
+23525 1 +strafe=-1
+23526 1 -strafe
+23527 1 +strafe=-1
+23528 1 -strafe
+23529 1 +strafe=-1
+23530 1 -strafe
+23531 1 +strafe=-1
+23532 1 -strafe
+23533 1 +strafe=-1
+23534 1 -strafe
+23535 1 +strafe=-1
+23536 1 -strafe
+23537 1 +strafe=-1
+23538 1 -strafe
+23539 1 +strafe=-1
+23540 1 -strafe
+23541 1 +strafe=-1
+23542 1 -strafe
+23543 1 +strafe=-1
+23544 1 -strafe
+23545 1 +strafe=-1
+23546 1 -strafe
+23547 1 +strafe=-1
+23548 1 -strafe
+23549 1 +strafe=-1
+23550 1 -strafe
+23551 1 +strafe=-1
+23552 1 -strafe
+23553 1 +strafe=-1
+23554 1 -strafe
+23555 1 +strafe=-1
+23556 1 -strafe
+23557 1 +strafe=-1
+23558 1 -strafe
+23559 1 +strafe=-1
+23560 1 -strafe
+23561 1 +strafe=-1
+23562 1 -strafe
+23563 1 +strafe=-1
+23564 1 -strafe
+23565 1 +strafe=-1
+23566 1 -strafe
+23567 1 +strafe=-1
+23568 1 -strafe
+23569 1 +strafe=-1
+23570 1 -strafe
+23571 1 +strafe=-1
+23572 1 -strafe
+23573 1 +strafe=-1
+23574 1 -strafe
+23575 1 +strafe=-1
+23576 1 -strafe
+23577 1 +strafe=-1
+23578 1 -strafe
+23579 1 +strafe=-1
+23580 1 -strafe
+23581 1 +strafe=-1
+23582 1 -strafe
+23583 1 +strafe=-1
+23584 1 -strafe
+23585 1 +strafe=-1
+23586 1 -strafe
+23587 1 +strafe=-1
+23588 1 -strafe
+23589 1 +strafe=-1
+23590 1 -strafe
+23591 1 +strafe=-1
+23592 1 -strafe
+23593 1 +strafe=-1
+23594 1 -strafe
+23595 1 +strafe=-1
+23596 1 -strafe
+23597 1 +strafe=-1
+23598 1 -strafe
+23599 1 +strafe=-1
+23600 1 -strafe
+23601 1 +strafe=-1
+23602 1 -strafe
+23603 1 +strafe=-1
+23604 1 -strafe
+23605 1 +strafe=-1
+23606 1 -strafe
+23607 1 +strafe=-1
+23608 1 -strafe
+23609 1 +strafe=-1
+23610 1 -strafe
+23611 1 +walk=-982
+23612 1 +use -walk
+23613 1 -use
+23880 1 +pan=21 +walk=-993 +strafe=121
+23881 1 +walk=-998 +strafe=61
+23882 1 +walk=-1000 +strafe
+23883 1 -pan
+23972 1 -strafe
+23973 1 +strafe
+23974 1 -strafe
+23975 1 +strafe
+23976 1 -strafe
+23977 1 +strafe
+23978 1 -strafe
+23979 1 +strafe
+23980 1 -strafe
+23981 1 +strafe
+23982 1 -strafe
+23983 1 +strafe
+23984 1 -strafe
+23985 1 +strafe
+23986 1 -strafe
+23987 1 +strafe
+23988 1 -strafe
+23989 1 +strafe
+23990 1 -strafe
+23991 1 +strafe
+23992 1 -strafe
+23993 1 +strafe
+23994 1 -strafe
+23995 1 +strafe
+23996 1 -strafe
+23997 1 +strafe
+23998 1 -strafe
+23999 1 +strafe
+24000 1 -strafe
+24001 1 +strafe
+24002 1 -strafe
+24003 1 +strafe
+24004 1 -strafe
+24005 1 +strafe
+24006 1 -strafe
+24007 1 +strafe
+24008 1 -strafe
+24009 1 +strafe
+24010 1 -strafe
+24011 1 +strafe
+24012 1 -strafe
+24013 1 +strafe
+24014 1 -strafe
+24015 1 +strafe
+24016 1 -strafe
+24017 1 +strafe
+24018 1 -strafe
+24019 1 +strafe
+24020 1 -strafe
+24021 1 +strafe
+24022 1 -strafe
+24023 1 +strafe
+24024 1 -strafe
+24025 1 +strafe
+24026 1 +use -walk -strafe
+24027 1 -use
+24074 1 +pan=-21 +walk=-944 +strafe=-329
+24075 1 +walk=-962 +strafe=-272
+24076 1 +walk=-977 +strafe=-213
+24077 1 +walk=-988 +strafe=-155
+24078 1 +walk=-995 +strafe=-96
+24079 1 +walk=-999 +strafe=-37
+24080 1 +pan=-13 +walk=-1000 +strafe=-1
+24081 1 -pan
+24138 1 -strafe
+24139 1 +strafe=-1
+24140 1 -strafe
+24141 1 +strafe=-1
+24142 1 -strafe
+24143 1 +strafe=-1
+24144 1 -strafe
+24145 1 +strafe=-1
+24146 1 -strafe
+24147 1 +strafe=-1
+24148 1 -strafe
+24149 1 +strafe=-1
+24150 1 -strafe
+24151 1 +strafe=-1
+24152 1 -strafe
+24153 1 +strafe=-1
+24154 1 -strafe
+24155 1 +strafe=-1
+24156 1 -strafe
+24157 1 +strafe=-1
+24158 1 -strafe
+24159 1 +strafe=-1
+24160 1 -strafe
+24161 1 +strafe=-1
+24162 1 -strafe
+24163 1 +strafe=-1
+24164 1 -strafe
+24165 1 +strafe=-1
+24166 1 -strafe
+24167 1 +strafe=-1
+24168 1 -strafe
+24169 1 +strafe=-1
+24170 1 -strafe
+24171 1 +strafe=-1
+24172 1 -strafe
+24173 1 +strafe=-1
+24174 1 -strafe
+24175 1 +strafe=-1
+24176 1 -strafe
+24177 1 +strafe=-1
+24178 1 -strafe
+24179 1 +strafe=-1
+24180 1 -strafe
+24181 1 +strafe=-1
+24182 1 -strafe
+24183 1 +strafe=-1
+24184 1 -strafe
+24185 1 +strafe=-1
+24186 1 -strafe
+24187 1 +pan=21 +walk=-989 +strafe=147
+24188 1 +walk=-996 +strafe=88
+24189 1 +walk=-1000 +strafe=29
+24190 1 +pan=10 +strafe
+24191 1 -pan
+24417 1 -strafe
+24418 1 +strafe
+24419 1 +pan=3 +strafe=-1
+24420 1 -pan
+24423 1 +pan=-1 +strafe
+24424 1 +pan +strafe=-1
+24425 1 +pan=-1 +strafe
+24426 1 +pan +strafe=-1
+24427 1 +pan=-1 +strafe
+24428 1 +pan +strafe=-1
+24429 1 +pan=-1 +strafe
+24430 1 +pan +strafe=-1
+24431 1 +pan=-1 +strafe
+24432 1 +pan +strafe=-1
+24433 1 +pan=-1 +strafe
+24434 1 +pan +strafe=-1
+24435 1 +pan=-1 +strafe
+24436 1 +pan +strafe=-1
+24437 1 +pan=-1 +strafe
+24438 1 +pan +strafe=-1
+24439 1 +pan=-1 +strafe
+24440 1 +pan +strafe=-1
+24441 1 +pan=-1 +strafe
+24442 1 +pan +strafe=-1
+24443 1 +pan=-1 +strafe
+24444 1 +pan +strafe=-1
+24445 1 +pan=-1 +strafe
+24446 1 +pan +strafe=-1
+24447 1 +pan=-1 +strafe
+24448 1 +pan +strafe=-1
+24449 1 -pan -walk -strafe
+24815 1 +lock
+24816 1 +walk=-1000 +strafe=-1 -lock
+24826 1 +pan=-1 +strafe
+24827 1 +pan +strafe=-1
+24828 1 +pan=-1 +walk=-997 +strafe
+24829 1 +pan +walk=-1000 -strafe
+24830 1 -pan
+24891 1 +lock
+24892 1 -lock
+24942 1 +strafe=1000 +evade -walk
+24943 1 -strafe -evade
+24972 1 +walk=-999 +strafe=-40
+24973 1 +strafe=-34
+24974 1 +walk=-1000 +strafe=-29
+24975 1 +strafe=-25
+24976 1 +strafe=-21
+24977 1 +strafe=-18
+24978 1 +strafe=-15
+24979 1 +strafe=-12
+24980 1 +strafe=-10
+24981 1 +strafe=-9
+24982 1 +strafe=-7
+24983 1 +strafe=-6
+24984 1 +strafe=-5
+24985 1 +strafe=-4
+24987 1 +strafe=-3
+24989 1 +strafe=-2
+24992 1 +strafe=-1
+24996 1 +light -walk -strafe
+24997 1 -light
+25022 1 +light
+25023 1 -light
+25049 1 +light
+25050 1 -light
+25075 1 +light
+25076 1 -light
+25108 1 +strafe=1000 +evade
+25109 1 -strafe -evade
+25138 1 +walk=-999 +strafe=-40
+25139 1 +strafe=-32
+25140 1 +walk=-1000 +strafe=-24
+25141 1 +strafe=-18
+25142 1 +strafe=-15
+25143 1 +strafe=-13
+25144 1 +strafe=-11
+25145 1 +strafe=-9
+25146 1 +strafe=-8
+25147 1 +strafe=-6
+25148 1 +strafe=-5
+25149 1 +light -walk -strafe
+25150 1 -light
+25175 1 +light
+25176 1 -light
+25215 1 +light
+25216 1 -light
+25261 1 +chain
+25262 1 -chain
+25329 1 +light
+25330 1 -light
+25380 1 +light
+25381 1 -light
+25431 1 +light
+25432 1 -light
+25482 1 +light
+25483 1 -light
+25525 1 +strafe=1000 +evade
+25526 1 -strafe -evade
+25555 1 +walk=-999 +strafe=-41
+25556 1 +strafe=-34
+25557 1 +walk=-1000 +strafe=-27
+25558 1 +strafe=-23
+25559 1 +strafe=-19
+25560 1 +strafe=-16
+25561 1 +strafe=-13
+25562 1 +strafe=-11
+25563 1 +strafe=-9
+25564 1 +strafe=-8
+25565 1 +strafe=-7
+25566 1 +strafe=-6
+25567 1 +light -walk -strafe
+25568 1 -light
+25612 1 +light
+25613 1 -light
+25670 1 +strafe=1000 +evade
+25671 1 -strafe -evade
+25700 1 +light
+25701 1 -light
+25743 1 +light
+25744 1 -light
+25794 1 +light
+25795 1 -light
+25840 1 +strafe=1000 +evade
+25841 1 -strafe -evade
+25870 1 +walk=-999 +strafe=-39
+25871 1 +strafe=-33
+25872 1 +walk=-1000 +strafe=-28
+25873 1 +strafe=-25
+25874 1 +strafe=-21
+25875 1 +strafe=-17
+25876 1 +strafe=-15
+25877 1 +strafe=-12
+25878 1 +strafe=-10
+25879 1 +strafe=-9
+25880 1 +strafe=-7
+25881 1 -walk -strafe
+25898 1 +light
+25899 1 -light
+26249 1 +light
+26250 1 -light
+26295 1 +chain
+26296 1 -chain
+26364 1 +light
+26365 1 -light
+26415 1 +light
+26416 1 -light
+26466 1 +light
+26467 1 -light
+26517 1 +light
+26518 1 -light
+26576 1 +light
+26577 1 -light
+26619 1 +light
+26620 1 -light
+26669 1 +strafe=1000 +evade
+26670 1 -strafe -evade
+26699 1 +walk=-999 +strafe=-41
+26700 1 +strafe=-33
+26701 1 +walk=-1000 +strafe=-25
+26702 1 +strafe=-19
+26703 1 +strafe=-16
+26704 1 +strafe=-13
+26705 1 +strafe=-11
+26706 1 +strafe=-9
+26707 1 +strafe=-8
+26708 1 +strafe=-7
+26709 1 +strafe=-6
+26710 1 +strafe=-5
+26711 1 +light -walk -strafe
+26712 1 -light
+26749 1 +light
+26750 1 -light
+26795 1 +chain
+26796 1 -chain
+26864 1 +light
+26865 1 -light
+26915 1 +light
+26916 1 -light
+26966 1 +light
+26967 1 -light
+27016 1 +light
+27017 1 -light
+27070 1 +strafe=1000 +evade
+27071 1 -strafe -evade
+27115 1 +walk=-1000 +strafe=-3
+27116 1 +strafe=-2
+27117 1 +strafe=-1
+27120 1 -strafe
+27133 1 +light -walk
+27134 1 -light
+27172 1 +light
+27173 1 -light
+27216 1 +strafe=1000 +evade
+27217 1 -strafe -evade
+27246 1 +walk=-999 +strafe=-42
+27247 1 +strafe=-37
+27248 1 +strafe=-34
+27249 1 +walk=-1000 +strafe=-30
+27250 1 +strafe=-26
+27251 1 +strafe=-22
+27252 1 +strafe=-18
+27253 1 +strafe=-15
+27254 1 +strafe=-13
+27255 1 +strafe=-11
+27256 1 +strafe=-9
+27257 1 +strafe=-8
+27258 1 +strafe=-6
+27259 1 +strafe=-5
+27260 1 +light -walk -strafe
+27261 1 -light
+27302 1 +light
+27303 1 -light
+27350 1 +strafe=1000 +evade
+27351 1 -strafe -evade
+27407 1 +light
+27408 1 -light
+27458 1 +light
+27459 1 -light
+27504 1 +chain
+27505 1 -chain
+27573 1 +light
+27574 1 -light
+27868 1 +use
+27869 1 -use

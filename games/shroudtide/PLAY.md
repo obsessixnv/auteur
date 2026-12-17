@@ -18,7 +18,8 @@ Press Enter to begin. Enter also skips a scene. P pauses and Esc quits.
 | Drink | Q | LB |
 | Use or rest | E | North button |
 | Begin or skip | Enter | Start |
-| Pause | P | Back |
+| Hold for a direction | G | D-pad down |
+| Pause and see controls | P | Back |
 | Hide the interface | H | |
 
 A blue iron ring above a gap can bear your weight. Approach the lip, face the next landing and cast. In a fight, use the same move to haul a shield out of line. Move sideways when a marksman raises the barrel.

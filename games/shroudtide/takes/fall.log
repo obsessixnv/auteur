@@ -1,0 +1,7 @@
+# ticks 2077
+76 1 +enter
+77 1 -enter
+621 1 +walk=-1000 +run
+792 1 -run
+836 1 +walk=-989
+837 1 -walk

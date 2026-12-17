@@ -3,7 +3,8 @@ w north
 s south
 a west
 d east
-shift run
+shift_left run
+shift_right run
 space evade
 j light
 k heavy
@@ -14,6 +15,7 @@ r chain
 c change
 p pause
 h hide
+g guide
 enter enter
 left pan_l
 right pan_r
@@ -42,7 +44,7 @@ pad_ls run
 pad_rs lock
 pad_right change
 pad_left change_left
-pad_down drink
+pad_down guide
 pad_up chain
 pad_back pause
 pad_start enter
