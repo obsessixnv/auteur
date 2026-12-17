@@ -65,6 +65,12 @@ python3 -B games/vesper/keep_vesture.py
 python3 -B games/vesper/oculus_surface.py
 ```
 
+Six of the windows send light across the crossing. [The transmission sheet](keep_prism.py) uses the same nine combinations of story and frame as the glass. Its clear pixels follow each aperture. The shaft travels down at 25.5 degrees and crosses the player, carpet and candle stands. Changing an opening or its stained glass calls for rebuilding the checked-in sheet as well.
+
+```sh
+python3 -B games/vesper/keep_prism.py
+```
+
 ### Reading the fight
 
 The [interface source](illuminations.py) draws engraved gauges, emblems and lettering on one sheet. The game positions each crop independently. Advice for the last fight shares the objective corner so that the middle of the screen stays open for the Cantor's hands. The regular build uses the checked-in sheet.

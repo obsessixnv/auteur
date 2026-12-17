@@ -184,8 +184,12 @@ def bay(keep,x,z,yaw,blind,shade):
     if blind:
         keep._emit(group,(0,0,0),'lancet_screen',niche)
     else:
-        keep._emit(group,(0,0,0),'glass_'+shade+str(kind),
-                   lambda:glass(colour,kind),glow=.663 if kind<2 else .534)
+        key=keep._emit(group,(0,0,0),'glass_'+shade+str(kind),
+                       lambda:glass(colour,kind),glow=.663 if kind<2 else .534)
+        # Alternate sides so the two colours remain separate on the walk.
+        if (x,z) in {(-12,111),(12,105),(-36,54),(36,54),(-21,51),(21,69)}:
+            from keep_prism import project
+            project(keep,key,group,colour,kind)
 
 
 def pilasters():
