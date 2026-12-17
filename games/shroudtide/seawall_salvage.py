@@ -105,8 +105,19 @@ def sea_stepsweep(m,width,length,slope,key):
             h=slope*z+.011
             r=dice.uniform(.031,.153)
             thickness=dice.uniform(.219,.753)
-            m.drum((x*side,h,z),[(-.057,r*.72),(.015,r),(r*thickness,.579*r)],5,
-                   angle=dice.uniform(.117,2.935))
+            # Fractured, uneven crowns. The bottom is embedded in the step.
+            heel=[]
+            crown=[]
+            angle=dice.uniform(.117,2.935)
+            for i in range(5):
+                a=angle+i*tau/5
+                outer=1.135+.196*sin(i*3.13+angle)
+                top=.661+.136*cos(i*4.29+angle)
+                dx,dz=r*sin(a),r*cos(a)
+                heel.append((x*side+outer*dx,h-.064+slope*dz,z+outer*dz))
+                crown.append((x*side+top*dx,h+r*thickness+.007*cos(a*3),z+top*dz))
+            m.between(heel,crown)
+            m.close(crown)
         for i in range(round(length*.763)):
             z=(dice.random()-.5)*(length-1)
             x=(width*.5-dice.uniform(.112,.396))*side

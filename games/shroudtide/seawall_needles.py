@@ -23,7 +23,17 @@ def sea_arch(m, origin, r, h, edge, depth, coat=None, *, stones=7, seam=0):
                 rim.reverse()
             def end(delta):
                 return [(x+sign*a,y+b,z+delta) for a,b in rim]
-            m.hull(end(-depth*.5), end(depth*.5), coat, lids=True)
+            back,front=end(-depth*.5),end(depth*.5)
+            if seam:
+                m.hull(back,front,coat)
+            else:
+                # The two radial faces inside a continuous course coincide.
+                # Only expose the bottom cut at the foot of each half arch.
+                m.close(back[::-1],coat)
+                m.close(front,coat)
+                edges=(0,2,1 if sign>0 else 3) if i==0 else (0,2)
+                for k in edges:
+                    m.skin((back[k-1],back[k],front[k],front[k-1]),coat)
 
 
 def sea_pin(m, x,y,z, r,h, drift, coat=None):
@@ -153,7 +163,7 @@ def sea_bastion(m):
     sea_arch(m,(0,8.3,0),8.1,10.1,1,8.3)
 
 
-def sea_rock(m, key, w,h,d, lean):
+def sea_rock(m, key, w,h,d, lean, outer):
     """Bent columns cleave along sloping beds. Irregular scree fills the toe."""
     rng=Random(key)
     shelf=Random(key+1137)
@@ -172,6 +182,11 @@ def sea_rock(m, key, w,h,d, lean):
                 rim.append((x+u*s+dx*shift,
                             base+(top-base)*shift+.116*u-.22*v,
                             z+v*s+dz*shift))
+            # Keep the same random cuts all the way up the column.
+            # The low scree has fewer facets and the offshore version saves
+            # two more bands below the skyline.
+            if (outer or sides==5) and height in (.27,.84):
+                continue
             if prev:
                 m.between(prev,rim)
             prev=rim
@@ -180,7 +195,7 @@ def sea_rock(m, key, w,h,d, lean):
             m.skin((centre,rim[i-1],rim[i]))
         # Bedding planes split off flakes of slate, leaving shadowed notches
         # under the crest and a rough, fragmented wash line.
-        if sides==7:
+        if sides==7 and not outer:
             for j in (0,2,5):
                 x0,y0,z0=rim[j]
                 x1,y1,z1=rim[j+1]
@@ -211,6 +226,8 @@ def sea_rock(m, key, w,h,d, lean):
         height = rng.uniform(.536,.978)*h-.26*z
         cleave(x,z,-.11*h,height,w*rng.uniform(.049,.139),d*rng.uniform(.08,.168),
                lean*.83-.135*x+rng.uniform(-.02,.024)*w,-.132*z,7)
+    if outer:
+        return
     for i in range(27):
         ang=tau*i/27
         x,z=.466*w*sin(ang),.46*d*cos(ang)
@@ -218,30 +235,45 @@ def sea_rock(m, key, w,h,d, lean):
                rng.uniform(.047,.105)*d,lean*.31-x*.084,-z*.156,5)
 
 
-def sea_headland(yard, at, variant, yaw=0, colour=None):
+def sea_headland(yard, at, variant, yaw=0, *, outer=False):
     sizes = ((54,27,46,7.5),(24,17,28,5),(17,12,22,3.6),(10,9,8,2.6),
              (39,42,45,11),(28,8.4,16,5.2))
-    yard.set('headland_'+str(variant),'shale',at,sea_rock,123+variant,*sizes[variant],
-             yaw=yaw,colour=colour)
+    code=('offshore_' if outer else 'headland_')+str(variant)
+    yard.set(code,'shale',at,sea_rock,123+variant,*sizes[variant],outer,yaw=yaw)
+
+
+SEA_TOWERS=((24,4.6,7,13),(34,6.3,8,17),(17,3.7,6,9.4),(20,6.1,8,6.2))
 
 
 def sea_turret(yard, at, form, yaw=0):
-    towers = ((24,4.6,7,13),(34,6.3,8,17),(17,3.7,6,9.4),(20,6.1,8,6.2))
-    h,r,count,peak=towers[form]
+    h,r,count,peak=SEA_TOWERS[form]
     yard.set('keep_'+str(form),'lime',at,sea_keep,h,r,count,yaw=yaw)
     yard.set('tipped_'+str(form),'wreck',at,sea_chisel,h,r,count,peak,yaw=yaw)
+
+
+def sea_watch(m,slate):
+    """The six distant towers share a single skyline for each material."""
+    if slate:
+        sea_iris(m)
+    else:
+        sea_fork(m)
+        sea_bastion(m.frame((0,-5,13)))
+    for x,y,z,form,turn in ((-31,-8,8,1,-.28),(-20,-2,11,0,0),
+                            (27,-6,9,2,.34),(40,-7,4,0,.26),
+                            (18,-6,-2,3,.1),(-44,-11,-13,2,.11)):
+        local=m.frame((x,y,z),turn)
+        h,r,n,peak=SEA_TOWERS[form]
+        if slate:
+            sea_chisel(local,h,r,n,peak)
+        else:
+            sea_keep(local,h,r,n)
 
 
 def sea_distant(yard, position):
     """A single silhouette shared by the coast, gate court and inverted dock."""
     x,y,z=position
-    yard.set('fork','lime',position,sea_fork)
-    yard.set('iris','wreck',position,sea_iris)
-    yard.set('bastion','lime',(x,y-5,z+13),sea_bastion)
-    for dx,h,d,form,turn in ((-31,-8,8,1,-.28),(-20,-2,11,0,0),
-                            (27,-6,9,2,.34),(40,-7,4,0,.26),
-                            (18,-6,-2,3,.1),(-44,-11,-13,2,.11)):
-        sea_turret(yard,(x+dx,y+h,z+d),form,turn)
+    yard.set('distant_watch','lime',position,sea_watch,False)
+    yard.set('distant_roofs','wreck',position,sea_watch,True)
     for dx,d,k,turn in ((2,0,0,.07),(-34,4,0,-.19),(33,-5,0,.37),
                         (-63,-20,1,.61),(44,17,2,-.89)):
-        sea_headland(yard,(x+dx,y-14,z+d),k,turn)
+        sea_headland(yard,(x+dx,y-14,z+d),k,turn,outer=True)

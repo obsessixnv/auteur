@@ -1,6 +1,7 @@
 """The upper cistern. Open to the weather above the counting houses."""
 from math import cos, sin, tau, pi
 
+from seawall_catalogue import sea_batches
 from seawall_coast import sea_banks,sea_terrace
 from seawall_needles import sea_arch, sea_fork, sea_iris, sea_pin, sea_turret
 from seawall_ships import sea_chain, sea_line, sea_wreck, sea_spilt
@@ -101,7 +102,8 @@ def sea_crown(yard):
     sea_terrace(yard,(19,7,-93),.676)
     sea_banks(yard,[
         (0,-5,-112,0,.771),(39,-4,-81,0,.763),(-57,-9,-88,0,.168),
-        (16,-6,-16,1,.495),(41,-11,11,0,1.11),
+        (16,-6,-16,1,.495),(41,-11,11,0,1.11)])
+    sea_banks(yard,[
         (-92,-8,-58,1,-1.338),(-113,-7,-43,0,.451),(-33,-7,44,2,.084),
         (-58,-8,89,4,.637),(40,-4,103,4,.136),
         (114,-19,-9,4,-.54),(-102,-16,-188,4,.459),
@@ -109,11 +111,13 @@ def sea_crown(yard):
         (-153,-22,27,4,.373),(-149,-14,49,0,-.37),(-143,-8,85,0,1.386),
         (-148,-14,123,4,.437),(-119,-9,151,0,-1.45),(-93,-10,119,1,.846),
         (-76,-11,94,0,.91),(-61,-6,32,1,.084),(-48,-4,26,2,1.051),
-        (-53,-4.68,13,3,.747),(-78,-6.27,8,2,.699),(-51,-6,-16,3,.618)])
+        (-53,-4.68,13,3,.747),(-78,-6.27,8,2,.699),(-51,-6,-16,3,.618)],outer=True)
     for p,k,a in (((-39,6,-76),3,.14),((34,6,-71),2,.583),((28,2,-13),0,-.477),
                   ((44,3,13),2,.666),((-103,2,-43),2,.077)):
         sea_turret(yard,p,k,a)
     yard.set('north_return','lime',(0,40.453,-77.191),sea_release)
+    piers=[]
+    mouths=[]
     for i in range(18):
         a=tau*i/18
         mid=tau*(i+.5)/18
@@ -121,13 +125,20 @@ def sea_crown(yard):
         if i not in (0,9,15,16):
             p=(r*sin(a),30,-56+r*cos(a))
             short=i in (1,3,6,11,13,17)
-            yard.set('plunger_'+str(int(short)),'lime',p,sea_pump,short,yaw=a,relief=.004)
+            piers.append((p,a,sea_pump,(short,)))
             yard.set('upper_lock_'+str(int(short)),'wreck',p,sea_linkage,short,yaw=a)
         if i not in (0,17):
             t=r*cos(pi/18)
             x,z=t*sin(mid),-56+t*cos(mid)
-            yard.set('cistern_mouth','lime',(x,29.604,z),sea_throat,yaw=mid)
+            mouths.append(((x,29.604,z),mid,sea_throat,()))
             if i in (4,7,12):
                 yard.set('round_walk','lime',(x,40.421,z),sea_between,yaw=mid)
             if i in (2,5,6,10,14):
                 yard.set('retaining','wreck',(x,30.08,z),sea_braid,yaw=mid)
+    # Keep the mouths and pillars close in angle for frustum culling.
+    for side in (-1,1):
+        half='east' if side>0 else 'west'
+        def select(parts):
+            return [item for item in parts if (item[0][0]>0)==(side>0)]
+        sea_batches(yard,'mouth_'+half,'lime',select(mouths),group=4)
+        sea_batches(yard,'plungers_'+half,'lime',select(piers),group=4,relief=.004)

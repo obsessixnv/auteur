@@ -67,7 +67,7 @@ def sea_moving_block(m):
             m.ring((x,14.05,s*.611),.74,.74,.116,'verdigris',n=14,sides=5)
         m.bar((x,14.05,-1.03),(x,14.05,1.03),.433,.433,'iron')
         sea_line(m,(x,16.9,0),(side*25.55,32.28,.27),.36,.74,'iron')
-        sea_chain(m,(x,13.65,.054),(side*17.59,6.17,-.87),.321,26)
+        sea_chain(m,(x,13.65,.054),(side*17.59,6.17,-.87),.321,26,sides=3)
 
 
 def sea_whale(m):
@@ -116,11 +116,11 @@ def sea_suspension(m):
         for i in (-1,1):
             base=(side*5,7.56,i*12.76)
             top=(side*13.9,22.6,i*15.3)
-            sea_chain(m,base,top,.891,34)
+            sea_chain(m,base,top,.891,34,sides=3)
             sea_line(m,top,(side*7.266,.96,i*13.31),.321,1.13,'hawser')
             sea_line(m,top,(-side*4.371,6.5,i*6.37),.243,2.03,'hawser')
             sea_line(m,(side*6.894,1.467,i*12.41),(side*10.83,2.446,i*39),.291,3.24,'iron')
-        sea_chain(m,(side*4.773,6.84,0),(side*6.77,27,0),.336,38)
+        sea_chain(m,(side*4.773,6.84,0),(side*6.77,27,0),.336,38,sides=3)
         sea_line(m,(side*6.893,1.531,0),(side*31.447,14,-4.36),.309,4.98,'hawser')
 
 

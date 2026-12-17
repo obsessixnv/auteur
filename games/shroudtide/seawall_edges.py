@@ -153,7 +153,7 @@ def sea_irons(m,length,grade,style,key):
             q=(a,b-.102,c)
             r=(x,t+h-.102,.216)
             if not linked and dice.random()<.184:
-                sea_chain(m,q,r,.277,max(8,round(step/.161)))
+                sea_chain(m,q,r,.277,max(8,round(step/.161)),sides=3)
                 linked=True
             elif timber:
                 sea_line(m,q,r,.074,dice.uniform(.157,.349))

@@ -7,10 +7,11 @@ from seawall_shapes import SeaJoin
 class SeaLamp(SeaJoin):
     def __init__(self,m,scale):
         super().__init__(m.kind,m.cloth)
+        self.mount=m
         self.scale=scale
 
     def point(self,x,y,z):
-        return x*self.scale,y*self.scale,z*self.scale*.555
+        return self.mount.point(x*self.scale,y*self.scale,z*self.scale*.555)
 
 
 def sea_holder(m,scale,stand):
@@ -85,16 +86,22 @@ def sea_lamps(yard,layout):
         for x,y,z in ((-12,16.913,-32.283),(12,16.913,-32.283),(-36,21.557,-64.176),
                       (-35,20.846,-89.747),(11,21.128,-77.029),(20,20.59,-93.176),
                       (2,25.101,-133.941),(22,25.101,-133.941)):
-            sea_oil(yard,(x,y,z),scale=1.24,power=15600 if x in (-12,-36,22) else 0,range_m=7.21)
+            sea_oil(yard,(x,y,z),scale=1.24,power=15600 if x in (-36,22) else 0,range_m=7.21)
         for p,a in (((-28.753,19.707,-78.53),-1.57),((-15.277,19.769,-94.711),1.57),
                     ((30.709,19.721,-72.671),1.571),((17.242,22.504,-118.311),-1.57)):
             sea_oil(yard,p,stand=True,yaw=a)
+        # Paired lamps identify the crossbeam over the west stair.
+        sea_oil(yard,(-21.142,17.521,-43.502),scale=1.24,power=28000,range_m=9.36)
+        sea_oil(yard,(-32.846,17.38,-43.558),scale=1.24)
     if level=='dock':
         for p in ((-11,26.86,-26.769),(11,26.86,-26.769),
                   (-24.13,29.925,-74.178),(22.014,25.395,-80.179),
                   (-11,25.561,-117.764),(11,25.561,-117.764),
                   (-10,29.863,-162.771),(10,29.863,-162.771)):
-            sea_oil(yard,p,scale=1.24,power=19100 if p[0] in (-11,10) else 0,range_m=8.135)
+            sea_oil(yard,p,scale=1.24,power=19100 if p[0]==10 else 0,range_m=8.135)
         for p,a in (((5.26,23.706,-50.11),-1.571),((-5.29,23.706,-78.311),1.571),
                     ((5.29,23.706,-97.743),-1.571),((14.734,23.705,-57.371),1.571)):
             sea_oil(yard,p,stand=True,yaw=a)
+
+        sea_oil(yard,(0,27.761,-28.14),scale=1.46,power=61000,range_m=12.4)
+        sea_oil(yard,(-30.461,25.914,-121.62),scale=1.24,yaw=1.571,power=43700,range_m=12.6)

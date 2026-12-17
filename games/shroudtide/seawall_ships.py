@@ -21,7 +21,7 @@ def sea_line(m,a,b,diameter,dip=0,coat='hawser',knots=8):
            sides=5,lids=False)
 
 
-def sea_chain(m,a,b,dip,links,coat='iron',detail=False):
+def sea_chain(m,a,b,dip,links,coat='iron',detail=False,*,sides=4):
     """Alternating oval links turn in the vertical plane with the catenary."""
     last=a
     for i in range(links):
@@ -39,7 +39,7 @@ def sea_chain(m,a,b,dip,links,coat='iron',detail=False):
             angle=tau*j/count
             p=sea_along(centre,axis,.657*cos(angle))
             path.append(sea_along(p,minor,width*.337*sin(angle)))
-        m.pipe(path,.112*width,coat,sides=5 if detail else 4,closed=True,guide=guide)
+        m.pipe(path,.112*width,coat,sides=5 if detail else sides,closed=True,guide=guide)
         last=end
 
 

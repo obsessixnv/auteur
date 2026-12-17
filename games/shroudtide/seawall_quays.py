@@ -139,7 +139,7 @@ def sea_strip(m,dice,x0,x1,z0,z1,slope,wood,detail):
         btm,top=top,btm
     turn=dice.getrandbits(1)
     g=1 if turn else -1
-    n=max(2,round((z1-z0)/.68)) if detail else 1
+    n=2 if detail=='landing' else max(2,round((z1-z0)/.68)) if detail else 1
     left=dice.randrange(2)
     ha=dice.uniform(.006,.078) if detail else .014
     hb=dice.uniform(.006,.063) if detail else .012
@@ -193,6 +193,8 @@ def sea_deck(m,w,d,slope,y,style,key):
     dice=Random(3401+key)
     sea_foot(m,w,d,slope,y,style)
     detail=key in (12*137,12*137+1)
+    if not detail and w*d<293:
+        detail='landing'
     for i,(x0,x1) in enumerate(sea_span(dice,w,.308 if detail else .28,.214)):
         length=dice.uniform(3.127,5.641)
         for z0,z1 in sea_span(dice,d,length,.332):

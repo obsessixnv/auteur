@@ -22,8 +22,7 @@ def sea_scraps(m,dice,width,depth,n,wood=True):
             coat=dice.choice(('tar','iron','hawser','chalk','keel','board'))
             angle=dice.uniform(.044,1.5)
             r=dice.uniform(.017,.077)
-            piece.drum((0,0,0),[(-.026,.918*r),(.299*r,r),(.751*r,.448*r)],5,coat,
-                       angle=angle,lids=True)
+            piece.drum((0,0,0),[(-.026,1.17*r),(.751*r,.482*r)],5,coat,angle=angle)
 
 
 def sea_kelp(m,dice):
