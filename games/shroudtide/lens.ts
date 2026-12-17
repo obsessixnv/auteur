@@ -79,14 +79,15 @@ function projection(g:Deck){
   }else if(k===1){
     if(t<168){
       const u=curve(t/176)
-      compose(g,pt(-6.9+3.1*u,1.52+1.87*u,6.1+u),pt(-.5,6.62+u,0))
+      compose(g,pt(-11.8+5.2*u,1.52+7.78*u,13-5.2*u),pt(0,6.17+1.24*u,1.8-3.6*u))
     }else if(t<332){
       const u=curve((t-168)/171)
-      shot(d,0,1.26-u*.82,1.06+u*.14,1.22-u*.45,.918+u*.124,.01,.34)
+      shot(d,0,1.34-u*.98,1.22+u*.17,1.33-u*.55,1.063+u*.184,.03,12.5)
+      d.focus=Math.max(.31,d.focus-.15)
     }else{
       const u=curve((t-332)/212)
-      compose(g,offset(d,0,2.63-2.23*u,1.6+.34*u,-.76-3.04*u),
-        offset(d,0,.42,1.34+.85*Math.sin(pi*u),.6+(1-u)*7))
+      compose(g,offset(d,0,2.66-2.26*u,1.21+.73*u,-1.89-1.91*u),
+        offset(d,0,.42,1.15+.28*Math.sin(pi*u),.6+u*(1-u)*3))
     }
   }else if(k===2){
     const a=curve(t/158)
@@ -97,7 +98,7 @@ function projection(g:Deck){
       compose(g,offset(d,d.yaw,1.15,1.06+.21*u,-1.7),up(f,.25+u*1.14))
     }else if(t<259){
       const u=curve((t-126)/133)
-      shot(f,f.yaw,1.92-u,1.52+u*1.81,4.24-u*1.95,2.13+1.97*u,0,.29)
+      shot(f,f.yaw,1.92-u,1.52+u*1.81,4.24-u*1.95,2.13+1.97*u,0,21)
     }else{
       const u=curve((t-259)/108)
       compose(g,offset(d,d.yaw,1.32-.8*u,1.06+.66*u,-2.74-2*u),up(f,3.98-1.29*u))
@@ -107,18 +108,18 @@ function projection(g:Deck){
     if(k===4){
       if(t<134){
         const u=curve(t/134)
-        shot(f,turn,-1.56+u*1.54,2.78+u*.37,2.22,3.12,.41,.26)
+        shot(f,turn,-1.56+u*1.54,2.78+u*.37,2.22,3.12,.41,18)
       }else{
         const u=curve((t-134)/168)
         shot(f,turn,-6.7+u*4.2,1.07+u*4.86,6.62,2.71,0)
       }
     }else{
       const u=d.decision?1:curve(t/282)
-      shot(f,turn,-4.8+1.79*u,2.2-.71*u,4.3,3.34-2.53*u,0,.06)
+      shot(f,turn,-4.8+1.79*u,2.2-.71*u,4.3,3.34-2.53*u,0,8)
     }
   }else if(k===6||k===7||d.win){
     const flood=d.choice===1
-    if(t<102&&!d.win)shot(d,d.yaw,.92,1.42,-.8,1.17,.73,.11)
+    if(t<102&&!d.win)shot(d,d.yaw,.92,1.42,-.8,1.17,.73,15)
     else{
       const u=d.win?1:curve((t-102)/(lengthOf[k]-102))
       shot(d,d.yaw,3.43+u*4.2,1.97+u*(flood?7.46:4.03),-5.31-u*6,

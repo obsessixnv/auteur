@@ -1,8 +1,8 @@
 """Build Shroudtide with the local Auteur CLI, starting from the empty template."""
 from argparse import ArgumentParser
+from concurrent.futures import ProcessPoolExecutor
 import importlib
 import json
-import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -19,8 +19,11 @@ def encoded(value):
     return json.dumps(value,ensure_ascii=False,separators=(",",":"),allow_nan=False)
 
 
+ROLES=["cutter","widow","seawall","crew","water","hoist","music","instruments"]
+
+
 def code(data, modules):
-    fields=list(initial(data[0],0))
+    fields=[key for key in initial(data[0],0) if not key.startswith('lift')]
     tags=list(residents(data[0])[0])
     rows=[f"const maps:Port[]={encoded(data)}",
           f"const names={encoded(fields)}",
@@ -28,27 +31,44 @@ def code(data, modules):
           f"const health={encoded(VITALITY)}"]
     files=["logbook","channel","fencing","watch","voyage","lens"]
     files.extend(modules)
-    if "show" not in modules:
-        rows.append("function display(g:Deck){}")
+    render=[]
+    for name in modules:
+        if name in ("cutter","widow"):
+            files.append(name+"_view")
+        render.append("  "+name+"Frame(g)")
+    rows.append("function display(g:Deck){\n"+"\n".join(render)+"\n}")
     files.append("helm")
     rows.extend((HERE/(f+".ts")).read_text()for f in files)
     return "\n".join(rows)
 
 
-def world(root,entries,mode):
+def produce(job):
+    name,models=job
+    print("Preparing",name,flush=True)
+    importlib.import_module(name).art(models)
+
+
+def world(root,entries,mode,only=None,jobs=1):
     art=[]
     models=root/"models"
     models.mkdir(exist_ok=True)
-    roles=["cutter","widow","seawall","crew","hoist","music","instruments"]
     if mode!="logic":
         import storm
         storm.art(models)
-        for name in roles:
-            if mode=="study" and not (HERE/(name+".py")).exists():
-                continue
-            module=importlib.import_module(name)
-            module.art(models)
-            art.append(module)
+        for name in ROLES:
+            if mode=="study":
+                if only and name not in only:
+                    continue
+                if not only and not (HERE/(name+".py")).exists():
+                    continue
+            art.append(importlib.import_module(name))
+        work=[(module.__name__,models) for module in art]
+        if jobs==1:
+            for job in work:
+                produce(job)
+        else:
+            with ProcessPoolExecutor(max_workers=jobs) as pool:
+                list(pool.map(produce,work))
     for i,layout in enumerate(entries):
         site=Site(root,layout,i)
         if mode!="logic":
@@ -61,7 +81,7 @@ def world(root,entries,mode):
             else:
                 m.place(site,layout)
         site.write(root/layout["world"])
-    return [m.__name__ for m in art if (HERE/(m.__name__+".ts")).exists()]
+    return (["storm"] if mode!="logic" else [])+[m.__name__ for m in art if (HERE/(m.__name__+".ts")).exists()]
 
 
 def inputs(root,header):
@@ -83,7 +103,7 @@ def inputs(root,header):
         header["cases"][name]=dict(ticks=ticks,inputs=path,expect=expected)
 
 
-def build(root,mode):
+def build(root,mode,only=None,jobs=1):
     root=root.resolve()
     if root.exists():
         raise FileExistsError(root)
@@ -96,7 +116,7 @@ def build(root,mode):
     (root/"auteur.json").write_text(json.dumps(manifest,indent=2)+"\n")
     for name in ("play.keys","PLAY.md"):
         shutil.copyfile(HERE/name,root/name)
-    modules=world(root,data,mode)
+    modules=world(root,data,mode,only,jobs)
     (root/"rules/main.ts").write_text(code(data,modules))
     print("Authored",root,mode,flush=True)
 
@@ -105,5 +125,9 @@ if __name__=="__main__":
     parser=ArgumentParser(description=__doc__)
     parser.add_argument("project",type=Path)
     parser.add_argument("--mode",choices=("logic","study","game"),default="game")
+    parser.add_argument("--only",nargs="+",choices=ROLES)
+    parser.add_argument("--jobs",type=int,choices=range(1,9),default=1)
     args=parser.parse_args()
-    build(args.project,args.mode)
+    if args.only and args.mode!="study":
+        parser.error("--only requires --mode study")
+    build(args.project,args.mode,args.only,args.jobs)

@@ -19,4 +19,6 @@ This command exercises the simulation with the native runtime. It skips visual a
 * The frozen Linux engine binary has SHA-256 `ec6634f1ade6f4d9eba195f84b5c6bd83610b89c0fcb47f3c2b5569ffe257cbb`. The brief is commit `0a4351a`. One agent owns simulation, playtesting and integration. Three contributors are building new castle, diver and boss assets in parallel.
 * 13:50 UTC. The first run failed strict checking on a missing field in the level type. The next failed the rule guard on a top-level expression for π. After correcting both, the shore input produced three hits on the diver by tick 560. The title test held its initial state for 90 ticks. Neither test establishes a playable build.
 
+[First rules test and timings](FIRST.md) record the first complete controller replays, the save test and what failed.
+
 The [prompt](BRIEF.md) is the source of the acceptance criteria. Separate runs of the generator reproduce this game's files. Only an independent implementation from an empty project counts as another attempt at the prompt.
