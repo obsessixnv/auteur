@@ -4,6 +4,9 @@ from pathlib import Path
 import shutil
 
 from rite_art import art, geometry
+from rite_light import wake
+
+HISTORY=6
 
 # Only airborne light is additive. Solid chips and the edges painted
 # on the ground keep their definition over a bright reflecting surface.
@@ -23,13 +26,38 @@ SEALS={
 def _make(directory):
     art.MODELS=directory
     geometry()
+    for i in range(2*HISTORY):
+        wake(i,2*HISTORY)
     shutil.copyfile(Path(__file__).with_name("rite_seals.png"),directory/"rite_seals.png")
+
+
+def threads(lines):
+    # Use the first slab as a fixed coordinate frame. Each pair of spans
+    # joins two recorded positions through a smoothed half-tick sample.
+    lines.append(f"value.wake_length {HISTORY}")
+    pieces=2*HISTORY
+    for side,first in (("l",160),("r",180)):
+        base=f"light_{side}_"
+        lines.append(f"value.{base}heat 0")
+        for i in range(pieces+1):
+            lines.extend(f"value.{base}{i}{axis} 0" for axis in "xyz")
+        def drive(i):
+            return " ".join(f"{axis} {base}{i}{axis}" for axis in "xyz")
+        for i in range(pieces):
+            n=first+i
+            heat=1.64*(1-i/pieces)**1.39
+            lines.extend([f"{n}.mount 4000",f"{n}.span 4000 0 0 0",
+                          f"{n}.slide {drive(i)}",f"{n}.end_slide {drive(i+1)}",
+                          f"{n}.model models/rite_wake{i}.gltf",
+                          f"{n}.emission {heat:.5g} {heat:.5g} {heat:.5g} mask",
+                          f"{n}.additive on",f"{n}.show {base}heat",f"{n}.fade {base}heat"])
 
 
 def build(site):
     directory=(site.root/"models").resolve()
     directory.mkdir(exist_ok=True,parents=True)
     _make(directory)
+    threads(site.lines)
     site.lines.append("world.decals models/rite_seals.png")
     boss=site.index==5
     # At most two household attacks overlap. The Cantor can mark six rain

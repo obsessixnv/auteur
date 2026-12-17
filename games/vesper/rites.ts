@@ -124,31 +124,61 @@ function riteThreat(g:Frame,draw:RiteDraw,f:Agent,i:number) {
   }
 }
 
-function ritePlayer(g:Frame,draw:RiteDraw) {
+// The first floor slab stays still in every district. Keep the samples
+// in its local frame. Both ends of every silk strand read the same values.
+function riteTrace(g:Frame,hands:PilHand[]) {
   const {w,s,hero:h}=g;
+  const quick=h.mode===QUICK, heavy=h.mode===CHIME;
+  const age=h.age;
+  const shine=s.film || h.hp<=0?0:
+    quick?ease((age-5)/4)*ease((21-age)/6):
+    heavy?ease((age-19)/6)*ease((44-age)/7):0;
+  for(let j=0;j<2;j++) {
+    const key=j?"light_r_":"light_l_", gate=key+"heat";
+    const heat=quick && j!==h.combo%2?0:shine;
+    const old=w.value(gate);
+    if(heat!==old)w.set(gate,heat);
+    if(!heat)continue;
+    const slab=w.body(4000)!;
+    const {x,y,z,w:k}=slab.rotation;
+    const tip=pilRotate({x:-x,y:-y,z:-z,w:k},pilSub(hands[j].tip,slab.position));
+    const read=(i:number)=>vec(w.value(key+i+"x"),w.value(key+i+"y"),w.value(key+i+"z"));
+    const write=(i:number,q:Vec3)=>{
+      w.set(key+i+"x",q.x); w.set(key+i+"y",q.y); w.set(key+i+"z",q.z);
+    };
+    const kept=old && w.value("mode")===h.mode;
+    const previous=kept?read(0):tip;
+    const cut=!kept||pilLength(pilSub(previous,tip))>1.3;
+    // Hit stop can hold a stroke for several ticks. The wrist may finish
+    // settling but the wake must still be there when the blow releases.
+    const delta=age===w.value("age")?0:2;
+    const p=[tip];
+    const count=w.value("wake_length");
+    for(let i=1;i<=count;i++)p.push(cut?tip:read(2*i-delta));
+    write(0,tip);
+    for(let i=0;i<count;i++){
+      const a=p[i],b=p[i+1];
+      // Cubic midpoint between samples. Bound the bend by the length
+      // of this interval so a sudden reversal leaves no spike at rest.
+      const bend=pilSub(pilSum(a,b),pilSum(p[Math.max(0,i-1)],p[Math.min(count,i+2)]));
+      const d=pilLength(pilSub(b,a));
+      const weight=Math.min(.0625,.115*d/Math.max(1e-6,pilLength(bend)));
+      write(2*i+1,pilSum(pilLerp(a,b,.5),pilMul(bend,weight)));
+      write(2*i+2,b);
+    }
+  }
+}
+
+function ritePlayer(g:Frame,draw:RiteDraw,hands:PilHand[]) {
+  const {s,hero:h}=g;
   if(h.hp<=0)return;
   const quick=h.mode===QUICK, heavy=h.mode===CHIME;
-  const sign=h.combo%2===0?-1:1;
   const time=s.clock/60;
-  if(quick||heavy||h.mode===TONIC) {
-    const offset=h.age-(heavy?35:13);
-    const swing=quick?6:9;
-    if((quick||heavy)&&offset>=-swing&&offset<=swing) {
-      const model=heavy?"heavy":h.combo===3?"final":"quick";
-      const theta=h.yaw+sign*offset*.087;
-      const pitch=heavy?.228-.023*offset:.04;
-      const roll=(sign<0&&!heavy?Math.PI:0)+.07*Math.sin(offset*.321);
-      const heat=1-ease(Math.abs(offset)/(swing+1));
-      draw(model,above(h,1.096-.026*offset),canEuler(pitch,theta,roll),heat);
-    }
-    if(h.age<durations[h.mode]-7) {
-      // The command buffer exposes the most recent committed wrist poses.
-      for(let j=0;j<2;j++){
-        if(quick && (j?1:-1)!==sign)continue;
-        const wrist=w.body(j?125:115)!.position;
-        const p=relative(wrist,h.yaw,0,0,.074);
-        draw("hand",p,canEuler(.48*time,5.74*time+j,.37*Math.sin(5.1*time)));
-      }
+  if((quick||heavy||h.mode===TONIC) && h.age<durations[h.mode]-7) {
+    for(let j=0;j<2;j++){
+      if(quick && j!==h.combo%2)continue;
+      const p=h.mode===TONIC?hands[j].wrist:hands[j].socket;
+      draw("hand",p,canEuler(.48*time,5.74*time+j,.37*Math.sin(5.1*time)));
     }
   }
   const health=h.hp/maxHealth(s);
@@ -180,6 +210,15 @@ function riteFlash(g:Frame,draw:RiteDraw,kind:string,p:Place,yaw:number,power:nu
   }else if(kind==="strike"||kind==="arc"||kind==="arc_high"){
     const duration=power>=1.5?8:5;
     if(age<duration)draw("gold",p,canEuler(.18*age,spin,.23*age),1-ease(age/duration));
+    if(kind!=="strike"&&age<=duration) {
+      // The sound wave reaches farther than the steel. Release it once
+      // from the recorded cast, even if the player is knocked back.
+      const heavy=kind==="arc_high";
+      const name=heavy?"heavy":power>1.1?"final":"quick";
+      const centre=relative(p,yaw,0,-.074-.018*age,-.53);
+      const heat=(heavy?.56:.41)*(1-ease(age/(duration+1)));
+      draw(name,centre,canEuler(heavy?-.098:-.024,yaw),heat);
+    }
     if(kind==="strike"&&age<15)
       draw("ash",above(p,.27+.97*u-2.06*u*u),canEuler(.177,yaw+.071*age));
   }else if(kind==="burst"){
@@ -240,7 +279,7 @@ function riteImpacts(g:Frame,draw:RiteDraw) {
   }
 }
 
-function rites(g:Frame) {
+function rites(g:Frame,hands:PilHand[]) {
   const {w,s,hero:h}=g;
   if(s.paused)return;
   const banks:Record<string,{next:number,end:number}>={};
@@ -256,8 +295,9 @@ function rites(g:Frame) {
     part.turn(q.x,q.y,q.z,q.w);
     visible[Math.floor((id-base)/24)]|=1<<((id-base)%24);
   };
+  riteTrace(g,hands);
   if(!s.film&&h.hp>0) {
-    ritePlayer(g,draw);
+    ritePlayer(g,draw,hands);
     for(let i=0;i<g.foes.length;i++){
       const f=g.foes[i];
       if(f.hp>0&&f.mode===RITE)riteThreat(g,draw,f,i);

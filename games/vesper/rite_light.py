@@ -70,6 +70,34 @@ def strand(mesh,point,index,segments):
                 mesh.face(p[::-1],uv=t[::-1])
 
 
+def wake(index,count):
+    """A cross section of the gold thread drawn out by a moving tine."""
+    m=art.Mesh("rite_amber")
+    # Three crossed strands retain some width on a vertical stroke.
+    # Continue the dust pattern from one length to the next. Keep its
+    # bright centre on the axis even as the last embers spread and cool.
+    for lane in range(3):
+        angle=pi*lane/3
+        x,y=cos(angle),sin(angle)
+        for i in range(3):
+            points=[]
+            uv=[]
+            for along,j in ((0,i),(1,i),(1,i+1),(0,i+1)):
+                u=(index+along)/count
+                v=(0,.37,.55,1)[j]
+                width=(.211+.193*sin(pi*u)**.77)*(1-.66*u**3)
+                radius=width*(v-.46)
+                points.append((x*radius,y*radius,-along))
+                uv.append((u*1.319+.277*lane,v))
+            for ids in ((0,1,2),(0,2,3)):
+                p=[points[j] for j in ids]
+                t=[uv[j] for j in ids]
+                m.face(p,uv=t)
+                m.face(p[::-1],uv=t[::-1])
+    m.export("rite_wake"+str(index),"Amber filaments at a tuning fork's tip",
+             normal_map="rite_flat",finish_map="rite_dust",assembly=True)
+
+
 def halo(name,colour,radius):
     """Wrap short, tapering filaments around a wrist or a passing foot."""
     mesh=art.Mesh("rite_"+colour)

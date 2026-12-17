@@ -24,7 +24,7 @@ function playerPose(g:Frame) {
     pose="channel"; t=sat(s.elapsed/145);
   }
   const sin=Math.sin(h.yaw),cos=Math.cos(h.yaw),d=Math.max(speed,.01);
-  pilgrim(w,h,h.yaw,s.clock/60,h.phase,speed,(cos*h.vx-sin*h.vz)/d,
+  return pilgrim(w,h,h.yaw,s.clock/60,h.phase,speed,(cos*h.vx-sin*h.vz)/d,
     (-sin*h.vx-cos*h.vz)/d,pose,t,h.combo%2===0?-1:1,h.hp/maxHealth(s),
     (x,z)=>pilFloor(g.area,x,z));
 }
@@ -160,9 +160,9 @@ function present(g:Frame) {
   soundscape(g);
   if(g.s.paused)return;
   landmarks(g);
-  playerPose(g);
+  const hands=playerPose(g);
   if(!g.s.stage)overturePose(g);
   for(let i=0;i<g.foes.length;i++)enemyPose(g,i);
   if(g.s.stage===5)codaCast(g);
-  rites(g);
+  rites(g,hands);
 }

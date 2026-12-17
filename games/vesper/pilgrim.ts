@@ -194,9 +194,11 @@ function pilGrip(lower:Quat,hand:Quat,side:number){
     return pilQ(turn,hand);
 }
 
+type PilHand={wrist:Vec3,socket:Vec3,tip:Vec3};
+
 function pilgrim(w:World,p:Vec3,yaw:number,time:number,phase:number,speed:number,
                  strafe:number,advance:number,action:string,t:number,hand:number,vitality:number,
-                 floorAt?:(x:number,z:number)=>number):void{
+                 floorAt?:(x:number,z:number)=>number):PilHand[]{
     const v=pilV, sum=pilSum, rot=pilRotate, e=pilE, blend=pilBlend, lerp=pilLerp, smooth=pilS;
     const sin=Math.sin, cos=Math.cos, pi=Math.PI;
     function scene(q:Vec3){return sum(p,rot(base,q));}
@@ -531,6 +533,7 @@ function pilgrim(w:World,p:Vec3,yaw:number,time:number,phase:number,speed:number
         }
         draw(id,hip,q);
     }
+    const hands:PilHand[]=[];
     let lap=0;
     for(const leg of legs){
         const {id,s,name,foot,shoeQ}=leg;
@@ -702,6 +705,10 @@ function pilgrim(w:World,p:Vec3,yaw:number,time:number,phase:number,speed:number
         glove=pilGrip(lower,glove,s);
         draw(id+5,arm.tip,glove);
         const mark=scene(arm.tip);
+        // Use the pose just solved for the hand and the long tine. Reads
+        // from the world would put the light one frame behind the steel.
+        const brass=(y:number,z:number)=>scene(sum(arm.mid,rot(lower,v(s*.096,y,z))));
+        hands.push({wrist:mark,socket:brass(-.253,0),tip:brass(-fork-.253,.027)});
         w.set(name+"x",mark.x);w.set(name+"y",mark.y);w.set(name+"z",mark.z);
         if(open){
             // When the wrist folds in a recoil, carry the hovering light
@@ -781,4 +788,5 @@ function pilgrim(w:World,p:Vec3,yaw:number,time:number,phase:number,speed:number
             silkAt=sum(silkAt,rot(silk,v(0,-lengths[i],0)));
         }
     }
+    return hands;
 }
