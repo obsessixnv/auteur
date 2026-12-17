@@ -53,9 +53,15 @@ function project(g:Deck){
 function replenish(g:Deck,index:number,death:boolean){
   const {d,map}=g
   const spawn=here(map,index<0?map.spawn:map.rests[index])
-  d.rest_index=index;d.x=spawn.x;d.y=spawn.y;d.z=spawn.z
+  d.rest_index=index
+  // Keep the diver's footing and heading when operating a pump. Only a
+  // return from death moves the body to the clear space beside it.
+  if(death){
+    d.x=spawn.x;d.y=spawn.y;d.z=spawn.z
+    d.yaw=d.azimuth=d.aspect=0;d.slope=.163;d.scope=0
+  }
   d.hp=fullLife(d);d.breath=100;d.flasks=d.vials
-  d.vx=d.vz=d.yaw=d.azimuth=0;d.slope=.163;d.scope=0
+  d.vx=d.vz=0
   d.lock=d.victim=d.bait=d.link=-1
   d.ready=d.tide=0;d.phase=1
   for(const name of ["queue_left","freeze","strain","heat","shudder","clean_time",
