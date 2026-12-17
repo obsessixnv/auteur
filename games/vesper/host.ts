@@ -582,50 +582,58 @@ const hostContact={
     213,-324,274,51,216,247,27,348,83,332,-324,-78,-233,-289,-292,338,-297,-163,
     -213,-324,-274,206,216,-87,51,216,-215,213,-324,-274,-341,-324,0,-267,-324,219],
   ribs:[
-    223,3,-248,-52,72,431,-221,-11,-341,-31,-304,-265,1,294,-249,0,163,-484,
-    170,83,267,15,263,258,186,-152,-321,-164,119,254,76,-71,280,-21,-159,-420,
-    -177,-72,86,52,30,431,-193,140,-258,198,139,-249,-88,-153,123,210,60,-349,
-    0,147,424,-146,-210,-312,-21,0,431,93,-214,-43,83,15,-463,31,-304,-265,
-    -78,135,-468,-9,304,40,-142,21,309,172,-79,85,78,135,-468,-83,15,-463,
-    -22,-283,-136,-213,37,-27,-210,60,-349,142,21,309,39,133,418,221,-11,-341,
-    -188,-143,-228,165,168,32,29,-166,137,-212,-84,-331,21,-159,-420,15,230,330,
-    146,-210,-312,13,309,-105,-12,259,265,0,66,-248,0,117,110,-94,168,-61,
-    -125,-157,-62,159,52,-96,187,-131,-151,-158,166,104,-186,13,-173,69,184,-160,
-    -32,187,-342,196,60,119,-2,112,251,-19,-31,137,101,192,179,39,169,-31,
-    -112,215,-187,0,-31,-376,114,169,-351,-33,-114,233,0,-147,7,-160,17,183,
-    -119,-16,-271,-46,227,124,204,-36,-33,175,161,-112,89,-234,-204],
+    246,78,-234,-41,24,427,-154,-167,-283,-20,370,-75,-16,143,-485,81,-278,-201,
+    95,188,391,-245,87,-245,0,-190,-429,-122,-219,-37,-96,219,266,148,-163,16,
+    -27,-295,-251,83,69,-479,39,14,427,-79,68,-485,173,-93,-331,-51,-254,-6,
+    195,200,-134,-188,-107,11,-96,158,344,197,-135,-218,51,-254,-15,69,156,-427,
+    -195,200,-134,-167,-96,-338,-197,-135,-218,-9,-8,428,31,-256,-333,144,15,216,
+    2,375,-57,-115,-250,-193,214,160,-216,-28,80,428,48,133,-482,3,205,361,
+    67,14,-485,-150,129,-356,-30,-23,-485,-11,-256,-347,-231,83,-114,27,-295,-251,
+    -232,150,-187,-48,133,-482,152,-167,-286,22,156,48,-63,-95,199,0,222,-235,
+    191,54,4,-150,74,138,95,226,189,0,-108,38,-127,187,9,-6,83,241,
+    52,222,-89,167,-5,-139,179,47,-359,-163,52,1,150,117,126,-161,-7,-190,
+    -7,289,51,68,-92,164,101,146,-296,-11,39,-370,-73,201,127,-77,249,-108,
+    132,-184,-111,-33,182,-352,-13,-214,-119,96,86,314,-106,-149,95,113,-37,35,
+    -115,160,-241,-86,-28,99,117,120,-77,-117,54,277,-174,-93,-108,64,-90,-422,
+    -141,12,-368,152,-8,-253,15,-6,316,183,-73,-48,-114,117,-77,96,168,-177,
+    130,192,4],
   snout:[
-    194,261,214,-47,-43,-417,-194,199,212,25,-71,94,47,-167,-342,-156,-34,-81,
-    55,-31,-399,-150,250,108,170,-16,-91,-47,-149,-342,183,288,152,-157,110,-131,
-    0,45,-359,-49,-64,94,29,-35,143,-217,163,150,21,-15,-426,157,110,-131,
-    -35,8,-404,-135,138,-138,-29,-34,143,84,-25,94,47,-43,-417,-170,-16,-91,
-    6,193,-7,0,-70,-171,171,131,84,-110,78,53,20,99,-211,42,57,-51,
-    -78,-32,-282,25,110,94,69,-33,-267,-63,31,-134,121,160,-21],
+    227,200,96,-15,-55,-435,-224,225,177,14,-51,117,59,-149,-336,-59,-149,-336,
+    223,235,174,-22,176,-119,193,280,121,0,40,-391,-156,-6,-16,-161,129,-127,
+    41,-27,-420,156,-6,-16,-164,-15,-117,-51,-34,117,164,-15,-117,-233,202,115,
+    -41,-16,-414,18,-27,143,161,129,-127,15,-56,-435,70,-66,18,61,-24,117,
+    31,160,57,0,-61,-173,47,81,-222,-113,189,23,35,48,-75,-68,15,-271,
+    -51,-81,-54,153,108,48,59,-23,-295,-203,99,36,-79,82,-50,-80,91,84,
+    77,172,-55,-59,77,-171],
   jaw:[
-    125,27,-10,-7,-72,-309,-126,20,2,78,-75,-31,-92,-75,-34,40,-8,-272,
-    -40,-8,-272,42,-84,-281,98,11,26,-46,-78,-283,-94,43,-26,-111,11,22,
-    103,-69,-40,-110,-58,-46],
+    141,-43,35,-21,-60,-304,-141,-50,52,-107,64,15,107,64,15,36,9,-262,
+    36,-83,-275,-36,9,-261,120,-85,-20,94,38,55,-120,-85,-20,136,-58,55,
+    -94,38,55,21,-60,-304],
   pelvis:[
-    206,46,-11,-205,63,5,-41,-6,-223,0,-24,183,10,211,-41,70,81,-223,
-    -140,-59,128,-144,178,-90,146,-47,133,0,88,183,153,158,-103,6,174,-171,
-    0,-77,-53,41,-6,-223,-70,81,-223,135,174,-37,-198,30,-26,-59,60,183,
-    -79,142,31,127,65,98,79,-64,31,-98,76,-63,-79,-64,31,-127,65,98,
-    19,61,-129,122,-13,-53,82,88,-46],
+    209,10,-25,-159,38,203,-73,51,-249,125,-112,202,2,225,-4,-181,-88,69,
+    124,115,183,-173,169,-29,53,98,-249,-117,-111,213,162,187,-13,44,-104,-24,
+    37,13,-249,-209,10,-25,173,13,198,-2,153,173,181,-88,69,-107,207,-80,
+    -76,73,52,0,-2,191,-66,-39,-102,76,73,52,21,190,-143,117,86,-102,
+    -38,-97,81,73,-39,94,-108,92,-102,-116,140,139,81,-26,-102,-110,-19,119,
+    164,59,107],
   collar:[
-    186,-12,-23,-188,-12,-18,-2,-314,-44,0,135,-214,0,139,126,118,-87,126,
-    -147,-31,126,105,9,-214,-105,9,-214,126,127,-32,118,87,126,-130,127,-41,
-    -118,87,126,-66,-125,126,109,116,-163,-109,116,-163,-147,-136,-52,146,-134,-56,
-    0,170,-163,0,-71,-214,147,31,126,84,96,-214,-84,96,-214,62,156,19],
+    244,-96,181,-158,119,-95,0,-341,-90,-190,-156,234,-88,233,229,73,56,-209,
+    214,138,189,86,-262,232,29,203,-97,-239,60,200,-188,-129,-50,-82,17,-209,
+    194,-39,-86,175,90,-91,228,82,232,127,212,202,0,113,-209,-234,-116,187,
+    218,-151,223,-72,-255,186,-61,198,-105,179,-141,-58,19,-55,-209,78,-4,-209],
   pad:[
-    72,-46,-77,-21,1,60,-56,-53,-113,0,23,-51,53,1,29,-14,-49,37,
-    -67,3,-68,19,-51,-131,59,9,-77,-53,-27,29,21,-27,60,-2,33,-1,
-    57,-56,-112,-53,1,29,-58,-56,-46,21,1,60,58,-56,-46,53,-27,29],
+    69,-26,-62,-53,1,29,-55,-55,-112,21,-27,60,0,45,-25,55,-55,-112,
+    0,39,39,-60,18,-62,20,20,-86,-34,-49,17,53,1,29,64,14,-58,
+    -21,-27,60,58,-56,-46,-37,39,7,-18,-40,-124,37,39,7,-70,-25,-68,
+    -58,-56,-46,14,-49,37,-53,-27,29,53,-27,29,-21,1,60,18,-54,-124,
+    21,1,60,59,-25,-103,-28,0,-101,-59,-25,-103,-48,-63,-59,-14,21,-84,
+    17,-23,-118,35,38,-39,30,39,24,-30,39,24],
   switch:[
-    35,0,0,-13,25,334,-35,0,0,2,79,313,3,-17,313,0,-36,-2,
-    0,36,-2,30,25,318,0,-17,-28,-25,43,317,0,17,-28,-30,25,318,
-    -27,-17,-14,-27,17,-14,27,-17,-14,27,17,-14,0,-6,155,-20,25,230,
-    -26,-16,75,26,16,75,20,-1,258,0,35,120,22,22,197,-22,-6,197,
-    24,-11,108,-26,16,47,26,-16,47,0,25,290],
+    40,-3,23,-2,40,356,-41,-3,26,0,15,-29,-25,-25,184,29,-16,235,
+    -5,-28,-4,-30,2,286,25,7,317,-1,36,2,14,50,309,-14,50,309,
+    -20,-2,-19,20,-2,-19,26,-28,131,13,29,-11,0,20,77,-36,-14,127,
+    0,33,243,1,19,158,-5,-34,60,-24,-15,235,34,-13,181,38,-12,77,
+    -38,-11,78,-9,21,197,17,8,115,0,-2,36,28,-5,279],
   stole:[
     155,-540,-47,-126,-1081,-300,-116,0,11,116,0,53,148,-988,-248,-148,-671,-54,
     51,-1133,-295,-204,-969,-237,-1,-1121,-226,64,0,-14,-119,-272,35,133,-273,38,
@@ -712,7 +720,7 @@ function hostBend(r:HostRig,id:number,a:Vec3,b:Vec3) {
 // When an unconstrained bend hits stone, use the nearest reachable
 // point on that circle which still clears the surface.
 function hostFold(r:HostRig,upper:number,lower:number,a:Vec3,b:Vec3,pole:Vec3,
-                  first:number,second:number,pad:number,settle:number) {
+                  first:number,second:number,pad:number,settle:number,rootWidth=0) {
   const add=canAdd,dot=canDot,unit=canUnit
   const delta=add(b,a,-1)
   const forward=dot(delta,delta)>.0000001?unit(delta):canV(0,-1,0)
@@ -743,7 +751,8 @@ function hostFold(r:HostRig,upper:number,lower:number,a:Vec3,b:Vec3,pole:Vec3,
           const reach=pad*(foot===a?.741:.567)+(first===.457?.024:0)
           for(const d of [.274,.582,.789]){
             const x=pilBlend(foot.x,mid.x,d),z=pilBlend(foot.z,mid.z,d)
-            const ground=r.shelf(x,z,reach)+reach
+            const width=foot===a&&rootWidth?pilBlend(rootWidth,pad,d):reach
+            const ground=r.shelf(x,z,width)+width
             level=Math.max(level,foot.y+(ground-foot.y)/d)
           }
         }
@@ -1102,12 +1111,31 @@ function hostTumble(o:HostStroke){
   const rear=r.follow(3,mul(spine,turn(.316*pulse(5,15,28),-.19*side*roll,
                   side*.402*pulse(6,16,32))),.509,.161)
   let ribs=stay(0,v(.137*side*roll,.713+rise,-.011+.055*recoil),age<5?.061:.096)
-  const bed=hostBed(r,ribs,spine,c.ribs)+.013
-  ribs=hostSink(ribs,Math.max(bed,pilBlend(ribs.y,bed,settle))+.052*bounce)
+  // A hound lands on its upper leg before the rib or pelvis meets
+  // stone. Measure both sockets in the rolled frame so the near
+  // shoulder and thigh can bear the weight of the torso.
+  const shoulder=.133, thigh=.144
+  const settleOn=(id:number,p:Vec3,y:number)=>{
+    // Allow a sliding shoulder to roll off a step over several ticks.
+    const low=age>24&&r.nearby&&!r.flat?r.last(id).y-.041:y
+    return hostSink(p,Math.max(low,y))
+  }
+  const brace=(p:Vec3,q:Quat,x:number,y:number,z:number,radius:number)=>{
+    let h=-100
+    for(const s of [-1,1]){
+      const site=rot(q,v(x*s,y,z))
+      h=Math.max(h,r.shelf(p.x+site.x,p.z+site.z,radius)+radius-site.y)
+    }
+    return h
+  }
+  const bed=Math.max(hostBed(r,ribs,spine,c.ribs)+.013,
+                     brace(ribs,spine,.142,.047,-.278,shoulder))
+  ribs=settleOn(0,ribs,Math.max(bed,pilBlend(ribs.y,bed,settle))+.052*bounce)
   const knot=(x:number,y:number,z:number)=>add(ribs,rot(spine,v(x,y,z)))
   let hips=stay(3,knot(0,.011,.368),.092)
-  const basin=hostBed(r,hips,rear,c.pelvis)+.011
-  hips=hostSink(hips,Math.max(basin,pilBlend(hips.y,basin,ramp(22,32)))+.066*pulse(31,35,39))
+  const basin=Math.max(hostBed(r,hips,rear,c.pelvis)+.011,
+                       brace(hips,rear,.133,.018,0,thigh))
+  hips=settleOn(3,hips,Math.max(basin,pilBlend(hips.y,basin,ramp(22,32)))+.066*pulse(31,35,39))
   r.pose(0,ribs,spine)
   r.pose(3,hips,rear)
   const pitched=.216*recoil-.219*roll+.188*pulse(18,23,33)
@@ -1115,15 +1143,15 @@ function hostTumble(o:HostStroke){
   let head=stay(1,knot(0,.082,-.531),.157)
   const jaw=mul(face,turn(-.239-.351*recoil+.141*settle))
   const offset=rot(face,v(0,-.05,-.089))
-  const nose=hostBed(r,head,face,c.snout)+.011
+  const nose=hostBed(r,head,face,c.snout)+.013
   const chin=hostBed(r,add(head,offset),jaw,c.jaw)+.007-offset.y
   const level=Math.max(nose,chin)
-  head=hostSink(head,Math.max(level,pilBlend(head.y,level,ramp(19,26)))+.049*pulse(26,30,35))
+  head=settleOn(1,head,Math.max(level,pilBlend(head.y,level,ramp(19,26)))+.049*pulse(26,30,35))
   r.pose(1,head,face)
   r.pose(2,add(head,offset),jaw)
   const chain=pilTurn(spine,face,.573)
   const collar=canLerp(knot(0,.061,-.271),head,.55)
-  r.pose(22,hostSink(collar,Math.max(collar.y,hostBed(r,collar,chain,c.collar)+.009)),chain)
+  r.pose(22,hostSink(collar,Math.max(collar.y,hostBed(r,collar,chain,c.collar)+.012)),chain)
 
   for(let k=0;k<4;k++){
     const s=k%2?1:-1, front=k<2, near=s===side
@@ -1133,6 +1161,10 @@ function hostTumble(o:HostStroke){
     const loose=ramp(letGo-3,letGo+13)
     const flail=pulse(letGo-1,letGo+4,letGo+15)
     const site=front?knot(s*.142,.047,-.278):add(hips,rot(rear,v(s*.133,.018,0)))
+    // Once the socket has settled, the limb keeps the tread it found.
+    // Reaching again for the same point on the edge of two steps
+    // can alternate between them after the body has come to rest.
+    if(settle===1&&speed<.001&&r.nearby&&canLength(add(site,r.last(4+k),-1))<.00025)continue
     const reach=rot(headingQ,v(-side*(near?.546:.671),0,z*(near?.618:.265)))
     // The diagonal pair below the chest braces while the other pair
     // recovers. The last forepaw rolls away as the collar hits stone.
@@ -1199,7 +1231,8 @@ function hostTumble(o:HostStroke){
       }
     }
     const pole=rot(headingQ,v(.488*s,loose-.13,z*(-1.217+.189*loose)))
-    const upper=hostFold(r,4+k,8+k,site,goal,pole,.354,.343,.083,(near?.921:.451)*settle)
+    const upper=hostFold(r,4+k,8+k,site,goal,pole,.354,.343,front?.107:.115,
+                         (near?.921:.451)*settle,front?shoulder:thigh)
     const pad=add(upper.tip,axis,-knee)
     hostBend(r,18+k,upper.tip,pad)
     r.pose(id,pad,foot)
@@ -1207,9 +1240,19 @@ function hostTumble(o:HostStroke){
   const root=add(hips,rot(rear,v(0,.059,.139)))
   const low=hostTile(r,root.x,root.z,.113,.332)
   const lie=Math.atan2(root.y-low-.052,.315)
-  const tail=r.follow(16,turn(lie*roll-.319*recoil,side*(.291+.511*roll)),.512,.178)
+  let tail=r.follow(16,turn(lie*roll-.319*recoil,side*(.291+.511*roll)),.512,.178)
+  let tip=add(root,rot(tail,v(0,.031,.313)))
+  if(!r.flat){
+    // The second link cannot pitch its own root out of a stair.
+    // Leave room under the joint before solving the last arc.
+    for(let j=0;j<2;j++){
+      const gap=hostTile(r,tip.x,tip.z,.061,.061)+.046-tip.y
+      if(gap<=0)break
+      tail=mul(tail,turn(-Math.min(.324,4.14*gap)))
+      tip=add(root,rot(tail,v(0,.031,.313)))
+    }
+  }
   r.pose(16,root,tail)
-  const tip=add(root,rot(tail,v(0,.031,.313)))
   const sink=Math.atan2(tip.y-hostTile(r,tip.x,tip.z,.353,.338)-.071,.34)
   const lash=side*(.334+1.054*roll-.693*pulse(12,21,35)+.357*pulse(35,42,58))
   let flick=r.follow(17,turn(sink*.882,lash),.461,.212)

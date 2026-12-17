@@ -15,8 +15,9 @@ def bead(m,p,r,mat="brass"):
 
 
 class Host(Form):
-    def __init__(self):
-        self.mesh=art.Mesh(NAME)
+    def __init__(self, *, atlas=NAME, chart=uv):
+        self.mesh=art.Mesh(atlas)
+        self.chart=chart
 
     def save(self,name,description):
         # Split only at a material boundary, a deliberate crease or a UV seam.
@@ -25,7 +26,7 @@ class Host(Form):
         for vertex in self.mesh.vertices:
             indices.append((index.setdefault(vertex,len(index)),))
         attributes=[(v[:3],v[3:6],v[6:])for v in index]
-        export(art.MODELS,"host_"+name,description,NAME,list(zip(*attributes)),
+        export(art.MODELS,"host_"+name,description,self.mesh.texture,list(zip(*attributes)),
                indices,parts=self.mesh.components())
 
     def face(self,points,material,uvs=None,normals=None,back=False):
@@ -34,7 +35,7 @@ class Host(Form):
         for j in range(1,len(points)-1):
             order=(0,j,j+1)
             p=[points[i]for i in order]
-            tex=[uv(material,*uvs[i])for i in order]
+            tex=[self.chart(material,*uvs[i])for i in order]
             ns=None
             if normals:
                 axis=art.normal(*p)

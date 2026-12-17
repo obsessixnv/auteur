@@ -12,7 +12,7 @@ samples={
     "pilgrim":42,"hood":37,"writ_l":16,"relic":24,"shoe":18,
     "lattice":38,"veil":38,"psalm_l":16,"gate":48,"visor":38,"crown":21,
     "fist":36,"sabat":31,"carillon":42,"ribs":45,"snout":24,"jaw":14,
-    "pelvis":18,"collar":24,"pad":18,"switch":16,
+    "pelvis":18,"collar":24,"pad":34,"switch":16,
     "stole":22,"caul":24,"pennant":18,"train":22,"fringe":17,"tatters":15,"tabard":19,
 }
 

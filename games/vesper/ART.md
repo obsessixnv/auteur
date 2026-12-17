@@ -65,7 +65,19 @@ python3 -B games/vesper/inundation_mosaic.py
 
 ### The four keepers
 
-The [Votary](host_votary.py) carries a cracked porcelain likeness on a chain. Its jaw opens before the sweep and its forward knee lifts the hem. The [hound](host_hound.py) has independent wrists, hocks, jaw, ribs and two tail links. The [Beadle and Singer](host_art.py) wind the bells and open a cage of reeds during their respective calls. The four costumes share [one set of painted surfaces](host_loom.py) for the cloth, metal, porcelain and areas that glow. Use the same `PYTHONPATH` as above and run `python3 -B games/vesper/host_loom.py` to rebuild those three maps.
+The [Votary](host_votary.py) carries a cracked porcelain likeness on a chain. Its jaw opens before the sweep and its forward knee lifts the hem. The [Beadle and Singer](host_art.py) wind the bells and open a cage of reeds during their respective calls. These three costumes share [one set of painted surfaces](host_loom.py) for the cloth, metal, porcelain and areas that glow. Use the same `PYTHONPATH` as above and run `python3 -B games/vesper/host_loom.py` to rebuild those three maps.
+
+The [hound](host_hound.py) wears a collar around a fan of quills. Its [jaw](host_hound_muzzle.py), [wrists, hocks](host_hound_limb.py), ribs and two tail links move independently. Repaint its three separate maps with `python3 -B games/vesper/host_hound_skin.py`. A normal game export uses the supplied maps.
+
+To check the hound after an export, set `game` to the exported directory and run these commands from the repository root. The [check](check_hound.py) follows every mesh vertex against the Road's ground table, including stair treads. A trial requires an active animal, at least one landing within 11 mm of the floor, no overlap deeper than 14 mm and less than 0.5 mm of error in each leg link. The ground table omits decorative relief. Flight between footfalls is expected.
+
+```sh
+eng run "$game/scene.world" --levels "$game/game.levels" --rules "$game/rules" \
+  --inputs games/vesper/takes/crossroads.log --ticks 1421 --details spatial \
+  --trace pursuit.tsv --hashes pursuit.hashes
+python3 -B games/vesper/check_hound.py "$game" pursuit.tsv 7 1150 1239
+python3 -B games/vesper/check_hound.py "$game" pursuit.tsv 8 1381 1421
+```
 
 [Pose rules](host.ts) calculate joint positions from foot support, the district ground table, movement and attack progress. [The mesh builder](host.py) works with the same dimensions. Cloth panels and cuffs have a limited number of rigid links. Check the soles, hems and forearms in motion before changing their lengths.
 

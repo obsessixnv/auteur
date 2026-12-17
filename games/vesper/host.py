@@ -20,8 +20,9 @@ _PARTS={
                *(["stole"]*6),*_pairs("caul","pennant"),"corona"],
     "beadle": ["gate","visor",*_pairs("fist","mantle","cuff","sabat","stock","greave"),
                "winder","crown",*_pairs("carillon","tabard")],
-    "hound": ["ribs","snout","jaw","pelvis",*(["haunch"]*4),*(["shank"]*4),
-              *(["pad"]*4),"tail","switch",*_pairs("pastern","hock"),"collar"],
+    "hound": ["ribs","snout","jaw","pelvis","hound_arm_l","hound_arm_r","haunch_l","haunch_r",
+              *_pairs("radius","shank"),*(["pad"]*4),"tail","switch",
+              "pastern_l","pastern_r","hock","hock","collar"],
 }
 _GLOW={
     "hood":(6,.31,.033),"relic":(5,.24,.062),
