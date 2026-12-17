@@ -54,7 +54,10 @@ function followEye(g:Frame,shoulder:Place,end:Place) {
       const dx=Math.max(a[0]-px,px-a[2],0);
       const dz=Math.max(a[1]-pz,pz-a[3],0);
       const dy=Math.max(a[4]-py,py-a[5],0);
-      const d=Math.max(0,Math.sqrt(dx*dx+dy*dy+dz*dz)-.21);
+      // Narrow the comfort margin near the pivot. A wall alongside an
+      // elbow can be well clear of the lens. The solid test above still
+      // applies along the entire path, including the first few centimetres.
+      const d=Math.max(0,Math.sqrt(dx*dx+dy*dy+dz*dz)-.21)/Math.min(1,1.86*t);
       stop=Math.min(stop,t+(1.33*d+2.6*d*d)/size);
     }
   }
@@ -63,10 +66,13 @@ function followEye(g:Frame,shoulder:Place,end:Place) {
     if(dx*dx+dz*dz>(span+2.9)*(span+2.9))continue;
     const t=(dx*x+dz*z)/(span*span);
     if(t<-.21)continue;
-    const u=sat(t),h=shoulder.y+y*u;
+    // Measure clearance beyond the shoulder. The closest point on an
+    // infinite line can be in front of the traveller as a post passes.
+    const u=sat(t,.42/span,1),h=shoulder.y+y*u;
     const margin=length2(dx-u*x,dz-u*z)-a[4];
     const above=Math.max(a[2]-h,h-a[3]);
-    const weight=ease(Math.max((margin-.31)/1.63,(above-.33)/1.75,(-.015-t)*5));
+    const cone=sat(1.86*t,.16,1);
+    const weight=ease(Math.max((margin-.31)/(1.63*cone),(above-.33)/(1.75*cone),(-.015-t)*5));
     const at=sat(t-(a[4]+.51)/span,.021,1);
     stop=Math.min(stop,lerp(at,1,weight));
   }

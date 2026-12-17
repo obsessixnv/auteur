@@ -3,7 +3,7 @@ from collections import Counter
 import csv
 from hashlib import sha256
 from io import BytesIO
-from math import dist, isfinite
+from math import asin, atan2, degrees, dist, hypot, isfinite
 from pathlib import Path
 import tempfile
 
@@ -44,13 +44,24 @@ def rays(row):
     return hits, 15-cells.count("-")
 
 
-def audit(game, path, reference, *, max_blocked, max_outside, max_step_mm):
+def lens(row):
+    eye = tuple(float(row[k]) for k in ("x", "y", "z"))
+    aim = tuple(float(row[k])-p for k, p in zip(("tx", "ty", "tz"), eye))
+    span = hypot(*aim)
+    require(isfinite(span) and span > 0, "Expected a finite view with a direction")
+    pitch = round(degrees(atan2(aim[1], hypot(aim[0], aim[2]))), 9)
+    return eye, tuple(v/span for v in aim), pitch
+
+
+def audit(game, path, reference, *, max_blocked, max_outside, max_step_mm,
+          max_pitch_deg=None, max_turn_deg=None):
     """Match the entire reference interval, including deliberately skipped views."""
     groups = {}
     counts, centres = Counter(), Counter()
     seen = blocked = major = outside = skipped = sampled = intersections = 0
     first = {}
-    previous = largest = None
+    previous = largest = steepest = sharpest = None
+    steep = abrupt = 0
     with path.open(newline="") as stream:
         table = csv.DictReader(stream, delimiter="\t")
         require(table.fieldnames == HEADER, "Unexpected framing columns")
@@ -78,13 +89,27 @@ def audit(game, path, reference, *, max_blocked, max_outside, max_step_mm):
             group = groups.setdefault(stage, dict(parts=int(record["parts"]),
                                                   frames=0, blocked=0, majority=0, outside=0))
             group["frames"] += 1
-            pos = tuple(float(record[k]) for k in ("x", "y", "z"))
-            require(all(map(isfinite, pos)), "Nonfinite eye position")
+            pos, aim, pitch = lens(record)
+            if steepest is None or abs(pitch) > abs(steepest["degrees"]):
+                steepest = dict(**moment, degrees=pitch)
+            if max_pitch_deg is not None and abs(pitch) > max_pitch_deg:
+                first.setdefault("pitch", dict(**moment, degrees=pitch))
+                steep += 1
             if previous and previous[:2] == (stage, record["view"]):
                 step = 1000*dist(pos, previous[2])
                 if largest is None or step > largest["millimetres"]:
                     largest = dict(**moment, millimetres=step)
-            previous = (stage, record["view"], pos)
+                if max_step_mm is not None and step > max_step_mm:
+                    first.setdefault("step", dict(**moment, millimetres=step))
+                # The chord between unit vectors gives the shorter rotation,
+                # including turns across the yaw wrap or near a vertical view.
+                turn = round(degrees(2*asin(min(1, dist(aim, previous[3])/2))), 9)
+                if sharpest is None or turn > sharpest["degrees"]:
+                    sharpest = dict(**moment, degrees=turn)
+                if max_turn_deg is not None and turn > max_turn_deg:
+                    first.setdefault("turn", dict(**moment, degrees=turn))
+                    abrupt += 1
+            previous = (stage, record["view"], pos, aim)
             hits, n = rays(record)
             if not n:
                 first.setdefault("outside", moment)
@@ -106,6 +131,7 @@ def audit(game, path, reference, *, max_blocked, max_outside, max_step_mm):
                 first.setdefault("majority", dict(**moment, hits=len(cloud), rays=n))
     require(seen > skipped, "No views qualified for this check")
     require(max_step_mm is None or largest, "Need adjacent views to measure a camera step")
+    require(max_turn_deg is None or sharpest, "Need adjacent views to measure a camera turn")
     # Keep agent replies bounded even on hour-long routes.
     obstacles = []
     for key in sorted(counts, key=lambda k: (-centres[k], -counts[k], k))[:8]:
@@ -113,21 +139,25 @@ def audit(game, path, reference, *, max_blocked, max_outside, max_step_mm):
         obstacles.append(dict(level=stage, owner=owner, centre=centres[key], rays=counts[key],
                               authored=location(game, stage, owner)))
     coverage = any(g["parts"] for g in groups.values()) and sampled > 0
-    passed = (coverage and blocked <= max_blocked and outside <= max_outside and
+    passed = (coverage and blocked <= max_blocked and outside <= max_outside and not steep and not abrupt and
               (max_step_mm is None or largest["millimetres"] <= max_step_mm))
     return dict(passed=passed, coverage=coverage, matched=seen, frames=seen-skipped, skipped=skipped,
                 rays=sampled, hits=intersections, blocked=blocked, majority=major, outside=outside,
-                largest_step=largest, first=first, obstacles=obstacles, levels=groups,
-                limits=dict(blocked=max_blocked, outside=max_outside, step_mm=max_step_mm))
+                largest_step=largest, steepest_pitch=steepest, largest_turn=sharpest,
+                over_pitch=steep, over_turn=abrupt, first=first, obstacles=obstacles, levels=groups,
+                limits=dict(blocked=max_blocked, outside=max_outside, step_mm=max_step_mm,
+                            pitch_deg=max_pitch_deg, turn_deg=max_turn_deg))
 
 
 def measure(game, controls, stage, ticks, reference, *, target="look", only=None, when_zero=None,
             reach_mm=5000, margin_mm=240, start=0, end=None, max_blocked=0, max_outside=0,
-            max_step_mm=None):
+            max_step_mm=None, max_pitch_deg=None, max_turn_deg=None):
     end = ticks if end is None else end
     require(0 <= start <= end <= ticks, "Framing interval exceeds the recording")
     require(max_blocked >= 0 and max_outside >= 0 and (max_step_mm is None or max_step_mm >= 0),
             "Use nonnegative framing limits")
+    require(max_pitch_deg is None or 0 <= max_pitch_deg <= 90, "Use a pitch limit of 0–90 degrees")
+    require(max_turn_deg is None or 0 <= max_turn_deg <= 180, "Use a turn limit of 0–180 degrees")
     require(100 <= reach_mm <= 10_000_000 and 0 <= margin_mm <= 10_000_000,
             "Use a reach of 100–10000000 mm and a margin of 0–10000000 mm")
     with tempfile.TemporaryDirectory() as work:
@@ -142,7 +172,7 @@ def measure(game, controls, stage, ticks, reference, *, target="look", only=None
             args += ["--when-zero", when_zero]
         game.run("framing", args, stage, capture_output=True, text=True, timeout=300+end/60)
         result = audit(game, path, reference, max_blocked=max_blocked, max_outside=max_outside,
-                       max_step_mm=max_step_mm)
+                       max_step_mm=max_step_mm, max_pitch_deg=max_pitch_deg, max_turn_deg=max_turn_deg)
     return dict(**result, start=start, end=end, target=target, only=only, when_zero=when_zero,
                 reach_mm=reach_mm, margin_mm=margin_mm)
 

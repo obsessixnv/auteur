@@ -1698,6 +1698,8 @@ physics checks unchanged.
 
 Use `framing` when a prop hides the player or a tight turn pushes them off screen. A lamp post can have visible detail outside its collision shape. This check traces the selected drawing meshes at each tick of a recording.
 
+A clear sightline can still be uncomfortable to play through. Set `--max-pitch-deg` to limit how far the lens points above or below horizontal and `--max-turn-deg` to limit the change of direction between adjacent pictures. For instance, a shoulder camera can use 35 degrees for pitch and 9 degrees per tick for turns. A free camera that lets the player look straight up needs a different budget. Look at `steepest_pitch` and `largest_turn` before choosing the limits. Downward pitch is negative. The report includes the first breach and number of pictures over each specified limit. A skipped picture, camera change or level transition breaks the sequence used for steps and turns.
+
 In a generated [Vesper Keep](../games/vesper/README.md) project, check a point 22 cm above the coat origin. Include scenery with mesh IDs 1000 through 5999 and skip the authored cutscenes.
 
 ```sh

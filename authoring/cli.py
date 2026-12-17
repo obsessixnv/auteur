@@ -154,9 +154,10 @@ TOOLS = {
     "framing": ("Check the 16:9 camera against rigid meshes at every recorded tick. Target look "
                 "or body:ID@x,y,z, optionally select mesh IDs LOW:HIGH with only. Skip frames where "
                 "a named value is nonzero with when_zero. Default reach 5000 mm and margin 240 mm. "
-                "Fails on any blocked centre or out-of-frame target by default. Camera step limit is optional.",
+                "Fails on any blocked centre or out-of-frame target by default. Optionally limit camera "
+                "travel per tick in mm, absolute pitch from horizontal or turn per tick in degrees.",
                 ("case",), ("target","only","when_zero","reach_mm","margin_mm","start","end","max_blocked",
-                            "max_outside","max_step_mm","baseline")),
+                            "max_outside","max_step_mm","max_pitch_deg","max_turn_deg","baseline")),
     "raycast": ("Measure the first solid along a segment on a verified replay picture. Endpoints are "
                 "camera, look, x,y,z in world metres, body:ID or body:ID@x,y,z for a local offset. "
                 "Ignore a comma-separated list of IDs, including the origin body when needed.",
@@ -189,7 +190,7 @@ TOOLS = {
                 ("baseline","case"), ()),
 }
 NUMBERS = {"before","after","through_duration","min_score","then_value","then_duration","x","y","tolerance_mm","contact","minimum","step","duration","value","depth","limit","at","radius","body","start","end","jobs","max_gap","budget","occurrence"}
-NUMBERS.update(("reach_mm","margin_mm","max_blocked","max_outside","max_step_mm"))
+NUMBERS.update(("reach_mm","margin_mm","max_blocked","max_outside","max_step_mm","max_pitch_deg","max_turn_deg"))
 
 
 def schema(action):

@@ -60,7 +60,8 @@ class Framing(unittest.TestCase):
         current = operate(self.game, "framing", case="smoke", target="body:1@0,1,0", only="2:2")
         self.assertTrue(current["passed"])
         self.assertEqual(current["blocked"], 0)
-        args = dict(case="smoke", start=1, end=4, max_blocked=4, baseline="before", when_zero="film")
+        args = dict(case="smoke", start=1, end=4, max_blocked=4, baseline="before", when_zero="film",
+                    max_pitch_deg=0, max_turn_deg=0)
         call = dict(id=1, jsonrpc="2.0", method="tools/call", params=dict(name="framing", arguments=args))
         raw = subprocess.run([ROOT/"auteur", "mcp", self.game], text=True, timeout=45,
                              input=json.dumps(call)+"\n", check=True, capture_output=True)
@@ -69,6 +70,38 @@ class Framing(unittest.TestCase):
         report = json.loads(result["content"][0]["text"])
         self.assertEqual(report["stamp"], failed["stamp"])
         self.assertEqual((report["matched"], report["blocked"], report["passed"]), (4, 4, True))
+        self.assertEqual(report["largest_turn"]["degrees"], 0)
+        self.assertEqual(report["steepest_pitch"]["degrees"], 0)
+
+    def test_pitch_and_turn_find_a_bad_angle_even_when_the_eye_stays_still(self):
+        (self.game/"rules"/"main.ts").write_text("""
+        rule("cut",w=>{
+            const t=w.tick+1
+            w.view(20)!.look({x:-2,y:1,z:0},{x:-2,y:t<3?-2:3,z:0})
+            w.set("film",t===3?1:0)
+        })
+        """)
+        # Every target is straight ahead of the lens and clear of the gable.
+        q = dict(case="smoke", reach_mm=500, max_step_mm=0)
+        fail = operate(self.game, "framing", **q, max_pitch_deg=89, max_turn_deg=90)
+        self.assertFalse(fail["passed"])
+        self.assertEqual((fail["blocked"], fail["outside"], fail["over_pitch"], fail["over_turn"]),
+                         (0, 0, 6, 1))
+        self.assertEqual(fail["first"]["pitch"]["tick"], 1)
+        self.assertEqual(fail["steepest_pitch"]["degrees"], -90)
+        self.assertEqual(fail["first"]["turn"]["tick"], 3)
+        self.assertEqual(fail["largest_turn"]["degrees"], 180)
+        self.assertEqual(fail["largest_step"]["millimetres"], 0)
+        active = operate(self.game, "framing", **q, max_pitch_deg=90, max_turn_deg=90, when_zero="film")
+        self.assertTrue(active["passed"])
+        self.assertEqual(active["largest_turn"]["degrees"], 90)
+        self.assertEqual(active["skipped"], 1)
+        single = dict(case="smoke", start=1, end=1)
+        with self.assertRaisesRegex(ValueError, "adjacent views"):
+            operate(self.game, "framing", **single, max_turn_deg=180)
+        for key, bound in (("max_turn_deg", 181), ("max_pitch_deg", 91), ("max_pitch_deg", -1)):
+            with self.assertRaisesRegex(ValueError, "degrees"):
+                operate(self.game, "framing", **single, **{key:bound})
 
     def test_coverage_outside_frame_and_changed_reference(self):
         data = read(self.game/"auteur.json")
@@ -111,7 +144,7 @@ class Framing(unittest.TestCase):
         hashes = self.root/"states"
         game.run("run", ["--ticks", "6", "--hashes", hashes], capture_output=True, timeout=35)
         cmd = [ROOT/"auteur", "framing", self.game, "--recording", recording, "--hashes", hashes,
-               "--when-zero", "film", "--max-blocked", "4"]
+               "--when-zero", "film", "--max-blocked", "4", "--max-pitch-deg", "0", "--max-turn-deg", "0"]
         report = subprocess.run(cmd, check=True, capture_output=True, timeout=35)
         d = json.loads(report.stdout)
         self.assertEqual((d["matched"], d["frames"], d["skipped"], d["blocked"]), (7, 4, 3, 4))

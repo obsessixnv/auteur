@@ -132,6 +132,14 @@ def street_checks(root,manifest):
             dict(value="read",reduce="last",min=1,max=1),
             dict(value="kills",reduce="last",min=1),
             dict(value="deaths",reduce="last",max=0)]),
+        "corner":("Pass the roadside coffin, defeat the hound and run beside the coach.",[
+            dict(value="kills",reduce="last",min=2,max=2),
+            dict(value="e0_hp",reduce="last",max=0),
+            dict(value="e1_hp",reduce="last",max=0),
+            dict(value="x",reduce="min",max=-4.9),
+            dict(value="x",reduce="last",min=6.4),
+            dict(value="z",reduce="last",max=105),
+            dict(value="deaths",reduce="last",max=0)]),
     }
     tools={}
     for case,(description,checks) in goals.items():
@@ -176,6 +184,7 @@ def build(root,chapter=None,measure=False):
         cases["dusk"]=(1580,"15 1 +accept\n17 1 -accept\n")
         cases["pilgrimage"]=(2260,(HERE/"takes/pilgrimage.log").read_text())
         cases["overtaken"]=(600,(HERE/"takes/overtaken.log").read_text())
+        cases["corner"]=(1843,(HERE/"takes/corner.log").read_text())
     cases["arrival"]=(975,"1 1 +accept\n3 1 -accept\n35 1 +accept\n37 1 -accept\n"+
                       "45 1 +forward\n430 1 +light\n721 1 -forward\n800 1 -light\n")
     for name,(ticks,log) in cases.items():

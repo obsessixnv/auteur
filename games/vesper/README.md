@@ -25,6 +25,7 @@ Run these in the new project. The first check requires the right target and one 
 ```sh
 ./game check --case overtaken
 ./game check --case pilgrimage
+./game check --case corner
 ./game demo --case overtaken
 ```
 
@@ -38,6 +39,14 @@ The traveller could disappear behind a lamp post even when the camera had a clea
 ```
 
 The target is the chest. The ID range selects scenery. Require a clear centre, a visible target and at most one metre of camera travel between consecutive gameplay frames. For a longer run substitute `--recording play.log --hashes play.hashes` for `--case overtaken`.
+
+The [second screen-only playtest](takes/corner.log) caught a different problem. Running beside a coffin or a coach pulled the view almost overhead while the chest stayed visible. The same input now checks that both enemies fall, that the traveller reaches both sides of the street, and that [the view stays playable](../../docs/decisions/0184-lens-angles.md).
+
+```sh
+./game framing --case corner --target body:100@0,.22,0 --only 1000:5999 \
+  --when-zero film --reach-mm 6000 --margin-mm 240 --max-step-mm 1000 \
+  --max-pitch-deg 35 --max-turn-deg 9
+```
 
 ## Edit the source
 
