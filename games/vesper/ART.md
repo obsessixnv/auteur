@@ -65,6 +65,8 @@ The [Votary](host_votary.py) carries a cracked porcelain likeness on a chain. It
 
 [Pose rules](host.ts) calculate joint positions from foot support, the district ground table, movement and attack progress. [The mesh builder](host.py) works with the same dimensions. Cloth panels and cuffs have a limited number of rigid links. Check the soles, hems and forearms in motion before changing their lengths.
 
+On the last strike, each keeper catches its weight on its limbs, then its torso and head settle against the local paving or stair tread. The pose follows the incoming blow. These are authored reactions with ground contact. They do not add free bodies to combat. The [support sampler](host_contact.py) derives the landmarks in the pose rules from the generated meshes. After a rebuild, run `python3 -B games/vesper/host_contact.py PATH/TO/GAME/models` to check the landmarks. Append `--write` after a deliberate mesh change, then rebuild the rules and inspect the falls on flat paving and stairs.
+
 ### Choir and belfry
 
 The [glazier](keep_glazier.py) paints the windows from paths for figures, birds, bells and roses. [The wall assembly](keep_lancet.py) places each pane behind its stone frame. The banners and runners use [a separate woven pattern](keep_vesture.py). The summit has [an outer ring of buildings](oculus_abbey.py), [frames for the dials](oculus_frames.py) and [mechanical instruments](oculus_instruments.py) around the last bell.

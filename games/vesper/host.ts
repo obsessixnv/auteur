@@ -1,6 +1,6 @@
 // The procession uses the same floor heights and angle conventions as
 // the pilgrim. Its physical path is already settled before these poses.
-function hostRig(w:World,i:number,p:Vec3,yaw:number) {
+function hostRig(w:World,i:number,p:Vec3,yaw:number,rest=false) {
   const first=10000+i*100, prefix="e"+i+"_"
   const root=canEuler(0,yaw), inv=canEuler(0,-yaw)
   const c=Math.cos(yaw), s=Math.sin(yaw)
@@ -38,11 +38,12 @@ function hostRig(w:World,i:number,p:Vec3,yaw:number) {
   // Skip per-vertex height lookups when the entire stance lies on a
   // level slab. An empty side of a bridge is never the next step down.
   const area=areas[w.value("stage")]
+  const margin=rest?2.83:1.17
   let flat=false, interior=false, slope=0, origin=0
   for(const a of area.ground) {
     if(p.x<a[0]||p.z<a[1]||p.x>a[2]||p.z>a[3])continue
-    interior=!a[6] && p.x-a[0]>1.17 && p.z-a[1]>1.17 &&
-             a[2]-p.x>1.17 && a[3]-p.z>1.17
+    interior=!a[6] && p.x-a[0]>margin && p.z-a[1]>margin &&
+             a[2]-p.x>margin && a[3]-p.z>margin
     slope=(a[5]-a[4])/(a[3]-a[1])
     origin=a[4]+slope*(p.z-a[1])-p.y
     flat=interior && slope===0 && Math.abs(origin)<.0001
@@ -51,9 +52,23 @@ function hostRig(w:World,i:number,p:Vec3,yaw:number) {
   function floor(x:number,z:number){
     if(flat)return 0
     const h=interior?origin+slope*(z*c-x*s):pilFloor(area,p.x+x*c+z*s,p.z-x*s+z*c)-p.y
-    return Math.abs(h)<.487?h:0
+    return Math.abs(h)<(rest?.974:.487)?h:0
   }
-  return {pose,last,angle,follow,trail,floor,flat,nearby,strafe,ahead,spin}
+  // Cover both edges of a sample where a rigid shell spans a tread.
+  function shelf(x:number,z:number,width:number){
+    const y=floor(x,z)
+    if(flat||interior)return y
+    const a=width*s,b=width*c
+    return Math.max(y,floor(x-a,z+b),floor(x+a,z-b))
+  }
+  // Lay a large shell along the flight, including the first and last
+  // treads where a single endpoint can belong to the landing.
+  function bank(weight:number){
+    const grade=interior?slope:(floor(-s*.829,c*.829)-floor(s*.829,-c*.829))/1.658
+    const a=weight*.5*Math.atan(grade), k=Math.sin(a)
+    return {x:-c*k,y:0,z:-s*k,w:Math.cos(a)}
+  }
+  return {pose,last,angle,follow,trail,floor,shelf,bank,flat,nearby,strafe,ahead,spin}
 }
 type HostRig=ReturnType<typeof hostRig>
 
@@ -223,7 +238,7 @@ function hostHang(r:HostRig,id:number,knot:Vec3,drop:number,far:number,width:num
 }
 
 function hostHound(r:HostRig,time:number,phase:number,speed:number,action:string,
-                   t:number,hurt:number,down:number) {
+                   t:number,hurt:number) {
   const v=canV, add=canAdd, turn=canEuler, rot=canRot, sin=Math.sin,cos=Math.cos
   const pi=Math.PI, run=action==="run"?canRamp(speed,.096,.76):0
   const race=run*canRamp(speed,1.31,3.8)
@@ -232,10 +247,8 @@ function hostHound(r:HostRig,time:number,phase:number,speed:number,action:string
   const fly=jump*Math.sin(pi*canRamp(t,.229,.746))
   const bite=jump*canRamp(t,.421,.577)*(1-canRamp(t,.581,.81))
   const land=jump*canRamp(t,.619,.745)*(1-canRamp(t,.766,.996))
-  const alive=1-down
-  const breath=.014*cos(3.43*time)*alive
+  const breath=.014*cos(3.43*time)
   const grade=Math.atan2(r.floor(0,-.382)-r.floor(0,.382),.764)
-  const fall=down && r.floor(.518,0)>r.floor(-.518,0)+.034?-down:down
   // Diagonal pairs at a trot. At pursuit speed the second foot of
   // each pair touches down a little later and the back flexes.
   const beat=cos(phase*2+.536)
@@ -243,10 +256,10 @@ function hostHound(r:HostRig,time:number,phase:number,speed:number,action:string
   const yaw=.079*sin(phase)*run+.187*fold-.149*gather
   const spine=r.follow(0,turn(grade*.86+.173*fly-.198*land+.22*hurt+
                    .096*run*sin(phase*2)-.112*gather,yaw,
-                   .061*sin(2*time)*alive+.068*run*sin(phase)-1.12*fall),.711,.093)
+                   .061*sin(2*time)+.068*run*sin(phase)),.711,.093)
   const pelvisQ=r.follow(3,canMul(spine,turn(.118*gather-.133*fly,-.223*sin(phase)*run,.064*run*beat)),.73,.131)
-  const low=.133*fold+.162*land+.367*down
-  const trunk=r.trail(0,v(.033*run*sin(phase)+.133*fall,
+  const low=.133*fold+.162*land
+  const trunk=r.trail(0,v(.033*run*sin(phase),
                     .713+.41*fly+.061*hurt+breath-low-run*(.033+.039*beat)+.033*gather,
                     -.016+.069*fold-.091*fly+.038*hurt),.689,.072)
   const x=trunk.x,z=trunk.z
@@ -265,15 +278,15 @@ function hostHound(r:HostRig,time:number,phase:number,speed:number,action:string
     // the two rows of toes from catching one another under the belly.
     const drift=step.z*run
     const pass=canRamp(-drift*r.ahead,.061,.302)
-    let side=s*(front?.142:.205+.114*pass)+s*(.049*fold+.089*land+.121*down+.097*fly)
+    let side=s*(front?.142:.205+.114*pass)+s*(.049*fold+.089*land+.097*fly)
     side=s*Math.max(.089,Math.min(.381,s*(side-drift*.697*r.strafe)))
-    const depth=(front?-.382:.447)+drift*r.ahead+lead*(.343*fly+.138*down+.072*fold)
+    const depth=(front?-.382:.447)+drift*r.ahead+lead*(.343*fly+.072*fold)
     const pitch=(.927-.14*race)*step.pitch*run+lead*.157*fly
     const lift=(.097+.088*race)*step.lift*run+fly*(front?.548:.394)
-    const bearing=!jump && !down && (run<.73 || Math.abs(r.strafe)>.51 || Math.abs(r.spin)>.049) &&
+    const bearing=!jump && (run<.73 || Math.abs(r.strafe)>.51 || Math.abs(r.spin)>.049) &&
                   (front?-s:s)*cos(phase)>=0
-    const boot=hostFoot(r,12+k,hostPad,s,side,depth,bearing?0:pitch,-s*(.138+.59*down),
-                        lift,!down&&(step.stance||run===0)&&lift<.0005,.108+.111*fly,bearing,front?undefined:fore[k-2])
+    const boot=hostFoot(r,12+k,hostPad,s,side,depth,bearing?0:pitch,-s*.138,
+                        lift,(step.stance||run===0)&&lift<.0005,.108+.111*fly,bearing,front?undefined:fore[k-2])
     const ankle=boot.foot
     if(front)fore.push(ankle)
     // High rear heels and low wrists. A pad can stay flat on the stone
@@ -295,35 +308,772 @@ function hostHound(r:HostRig,time:number,phase:number,speed:number,action:string
     const {s,lead,k,socket,wrist,ankle,boot}=leg
     const origin=add(socket,v(0,body.y,0))
     const axis=canUnit(add(wrist,origin,-1))
-    const knee=v(s*(.299+.611*down),-lead*axis.z+1.279*down-.14*fly,
+    const knee=v(s*.299,-lead*axis.z-.14*fly,
                  lead*Math.min(-.153,axis.y)*1.214)
     hostChain(r,4+k,8+k,origin,wrist,knee,.354,.343)
     r.pose(18+k,wrist,canDown(add(ankle,wrist,-1)))
     r.pose(12+k,ankle,boot.q)
   }
-  const curious=.128*sin(time*1.42)*alive*(1-run)*(1-jump)
+  const curious=.128*sin(time*1.42)*(1-run)*(1-jump)
   const watch=-.117+.241*fold-.073*bite+.232*hurt+.223*land+.039*sin(time*3.1)
-  const face=r.follow(1,canMul(spine,turn(watch,.121*sin(time*1.61)*alive,
-                       curious+.223*hurt+.35*down)),.647,.231)
-  let head=rib(0,.082+.021*sin(time*2.6)*alive-.116*fold,-.531-.081*bite)
+  const face=r.follow(1,canMul(spine,turn(watch,.121*sin(time*1.61),
+                       curious+.223*hurt)),.647,.231)
+  let head=rib(0,.082+.021*sin(time*2.6)-.116*fold,-.531-.081*bite)
   const nose=add(head,rot(face,v(0,-.112,-.417)))
   head=add(head,v(0,Math.max(0,.023+r.floor(nose.x,nose.z)-nose.y),0))
   r.pose(1,head,face)
   const collar=canLerp(rib(0,.061,-.271),head,.55)
   r.pose(22,collar,pilTurn(spine,face,.57))
   const hinge=add(head,rot(face,v(0,-.05,-.089)))
-  const open=.115+.141*run+.423*fly+.268*fold-.482*bite+.31*hurt+.146*down
-  let jaw=canMul(face,turn(-Math.max(.018,open+.058*sin(3.67*time)*alive)))
+  const open=.115+.141*run+.423*fly+.268*fold-.482*bite+.31*hurt
+  let jaw=canMul(face,turn(-Math.max(.018,open+.058*sin(3.67*time))))
   const chin=add(hinge,rot(jaw,v(0,-.084,-.293)))
   jaw=canMul(jaw,turn(Math.min(.944,Math.max(0,.014+r.floor(chin.x,chin.z)-chin.y)*3.52)))
   r.pose(2,hinge,jaw)
   const knot=add(pelvis,rot(pelvisQ,v(0,.059,.139)))
-  const swish=.41*sin(2.34*time)*alive-.311*run*sin(phase)+.925*down
+  const swish=.41*sin(2.34*time)-.311*run*sin(phase)
   const tail=r.follow(16,turn(-.021-.43*fold+.245*fly+.106*sin(phase)*run,swish),.55,.18)
   r.pose(16,knot,tail)
   const distal=add(knot,rot(tail,v(0,.031,.313)))
-  r.pose(17,distal,r.follow(17,turn(.269+.244*sin(2.7*time)*alive-.396*fly,
-          swish+.445*sin(2.34*time-.716)*alive+.38*down),.4,.187))
+  r.pose(17,distal,r.follow(17,turn(.269+.244*sin(2.7*time)-.396*fly,
+          swish+.445*sin(2.34*time-.716)),.4,.187))
+}
+
+// Support points in millimetres. These are extrema of the actual
+// painted models measured in successive directions around a sphere.
+// Sampling the wedges separately keeps an edge of a tread from
+// lifting an entire costume. The hands on the right are mirrored.
+const hostContact={
+  pilgrim:[
+    357,45,31,-253,-482,-3,-267,332,-92,263,-489,43,107,108,-349,-123,-60,267,
+    59,461,-196,0,-494,258,0,318,153,0,-468,-166,-337,95,119,-293,22,-222,
+    287,282,57,225,-56,223,316,38,-200,-208,-473,183,-106,114,-349,-90,458,-61,
+    -287,301,58,164,-468,217,60,464,-26,280,280,-121,204,-489,-86,-165,-494,-124,
+    -360,150,-17,-63,440,-201,-259,219,153,62,-69,278,328,127,103,-342,112,-150,
+    209,192,166,-273,63,194,342,112,-150,333,216,-2,23,462,-219,57,187,216,
+    164,32,-318,-101,459,-136,-211,323,101,329,37,119,-328,259,-41,-249,303,-150],
+  hood:[
+    231,-208,49,-60,246,214,-194,-304,196,-44,77,-233,80,-275,289,156,156,-77,
+    -24,-231,-147,-173,123,-32,-204,-222,-36,122,134,183,-29,193,-171,124,-54,-194,
+    211,-262,210,92,120,-209,33,245,218,-82,-268,289,149,-211,-100,0,269,69,
+    -33,217,264,-118,-53,-197,9,-65,-236,-106,122,-184,-70,250,32,-153,158,110,
+    -161,-229,254,-222,-231,93,42,-215,-165,-11,-251,-128,140,159,122,50,257,45,
+    177,-238,-20,6,255,229,-52,-143,-200,71,169,-175,199,-217,-33,58,153,-206,
+    -87,157,238],
+  writ_l:[
+    132,-65,-58,-59,-275,-103,-34,54,21,70,-157,2,59,-246,-103,-78,-157,1,
+    52,31,27,0,54,-35,-17,-292,-74,-64,19,-10,0,-6,47,-18,-299,-102,
+    113,-3,-20,-84,-220,-30,84,-199,-30,104,-100,-91],
+  relic:[
+    141,0,-41,-18,273,-17,-100,-149,41,27,-203,-84,42,0,120,-130,40,-85,
+    55,-196,39,-107,52,75,89,146,-91,116,118,40,-96,-146,-84,0,7,-131,
+    129,-81,42,-31,145,90,-33,198,-91,123,-78,-84,-31,-145,90,-28,-209,31,
+    -139,0,42,30,261,-17,-100,149,40,-41,-52,117,-96,146,-84,-39,-198,-87],
+  shoe:[
+    72,-53,-112,-23,65,54,0,-96,80,-58,-90,-152,16,-23,-208,60,60,-17,
+    29,-96,-187,-60,64,-17,48,54,43,-65,-90,-29,65,-90,-29,0,-90,-207,
+    -42,-42,-190,-50,22,45,-27,-90,71,27,-90,71,0,50,69,0,62,-66],
+  lattice:[
+    383,333,54,-239,-563,13,-381,354,14,239,-563,81,138,156,-207,0,-563,245,
+    83,-563,-139,0,437,148,-220,159,-189,0,437,-66,-156,-563,199,365,362,-28,
+    -83,-563,-139,-371,301,84,156,-563,199,210,-563,-52,-338,353,-64,277,198,-155,
+    -239,-563,81,-156,-563,-105,-324,206,-102,310,-106,-44,346,266,98,210,-563,146,
+    -71,437,94,-283,181,-153,239,-563,13,-210,-563,146,83,-563,233,305,330,-86,
+    -210,-563,-52,-83,-563,233,156,-563,-105,0,-563,-151,71,437,94,-135,169,-200,
+    -311,-108,-39,-53,437,-41],
+  veil:[
+    247,-481,117,-160,305,4,-231,-517,114,130,198,-209,91,185,220,-112,-71,-248,
+    78,-374,-150,165,302,4,-92,180,222,-118,221,-202,0,-316,229,-227,-139,-99,
+    112,-71,-248,227,-139,-99,-78,-374,-150,-191,127,115,-63,286,125,231,-517,113,
+    207,115,71,-37,325,-34,-215,164,-23,-247,-374,117,0,327,44,157,191,153,
+    215,163,-24,0,192,-229,117,221,-202,-176,67,-176,0,175,236,-180,191,111,
+    -247,-481,117,177,12,-182,-132,186,-210,-144,-269,-150,111,247,138,53,327,-17,
+    236,-206,-69,247,-374,117],
+  psalm_l:[
+    132,-65,-58,-111,-274,-85,-34,54,21,111,-245,-85,0,-105,28,52,31,27,
+    0,54,-35,-32,-291,-56,109,-195,-26,-109,-216,-26,-64,19,-10,104,-100,-91,
+    113,-3,-20,-36,-299,-85,0,-6,47,0,54,39],
+  gate:[
+    635,269,-21,-454,-615,16,-590,321,148,454,-615,16,-220,-155,-440,118,112,471,
+    0,-615,378,-443,304,-264,0,-615,-346,253,266,-341,117,321,428,539,269,278,
+    385,-293,-315,-327,48,425,321,-615,272,154,412,-151,-321,-615,-240,-321,-615,272,
+    -334,321,375,321,-615,-240,202,-152,-439,450,216,-283,341,42,423,454,301,-256,
+    -451,-189,-261,-539,269,-164,-635,269,135,-271,412,68,230,412,144,-207,109,-410,
+    500,321,276,-54,412,-183,590,321,8,153,-402,-408,54,412,235,-253,266,-341,
+    -153,-402,-408,-461,178,-278,219,109,-410,-360,269,388,-230,412,-92,-385,-293,-315,
+    264,-382,-374,-264,-382,-374,-207,-592,326,504,112,289,126,269,448,-154,412,203],
+  visor:[
+    264,161,0,-178,-234,83,-260,269,11,100,-76,-257,159,-234,127,0,213,237,
+    39,256,-209,-116,-76,-257,118,352,60,-48,-234,212,0,-234,-146,247,-88,-121,
+    -251,-93,-94,185,201,170,253,275,-1,-131,190,-208,-185,188,170,162,-215,-117,
+    -162,-215,-117,-118,352,63,185,201,-170,-253,93,-122,48,-234,212,-152,254,-149,
+    115,121,-241,-255,144,63,126,-202,-172,-130,-234,165,-122,-194,-182,184,-234,36,
+    240,109,-141,-68,150,235,-126,106,-245,229,160,122,68,155,235,215,-139,58,
+    0,273,192,-114,213,208],
+  crown:[
+    190,246,0,-186,186,-1,20,0,25,-130,370,0,130,370,-1,-7,0,-31,
+    185,186,-2,-188,276,0,-29,0,14,167,294,18,167,294,-18,-175,273,-18,
+    -175,228,18,32,0,0,0,351,-18,178,301,0,-154,313,18,-7,0,31,
+    -1,362,15,20,0,-25,167,207,18],
+  fist:[
+    221,16,-171,-182,74,132,-166,-239,-69,95,-198,145,-167,45,-236,123,74,196,
+    188,-228,-69,106,184,-33,-95,-198,145,154,-101,-227,-106,184,-33,-44,74,230,
+    154,45,-244,-168,-149,-194,23,184,106,209,74,51,-214,21,-199,-190,-125,74,
+    174,-116,112,183,121,-131,-196,111,-118,0,184,-108,-96,146,147,42,-116,207,
+    142,146,98,-202,-210,-70,-163,146,36,197,-92,-209,-118,-116,173,-154,-101,-227,
+    -197,-93,-209,34,146,174,33,-198,172,182,74,132,44,74,230,-209,74,51],
+  sabat:[
+    146,-93,-179,-48,114,106,-120,-157,-251,0,-168,155,31,-40,-347,124,105,-22,
+    59,-168,-312,-124,112,-22,-135,-157,-34,55,92,120,102,-157,69,-85,-75,-315,
+    0,-157,-347,142,-157,-148,-55,-157,140,0,108,-110,-99,81,83,85,-72,-315,
+    99,95,83,120,-157,-251,55,-157,140,-146,-93,-178,-68,-157,-322,-31,-46,-346,
+    104,113,-68,89,114,74,-142,-157,-148,0,88,134,0,-138,165,-124,-82,-256,
+    135,-157,-34],
+  carillon:[
+    376,-297,0,-229,216,16,-338,-301,-163,-84,-300,366,0,-25,-358,148,289,19,
+    76,-324,-342,-51,216,247,-338,-301,163,234,-298,294,-6,307,-132,294,-297,-234,
+    -39,348,76,-163,-300,-338,143,216,201,164,188,-178,-175,188,-171,245,188,0,
+    -179,216,164,-376,-302,0,338,-297,163,-234,-301,294,84,-299,366,163,-298,-338,
+    60,348,17,0,-299,-376,-51,216,-215,-56,348,4,206,216,119,-76,-324,342,
+    213,-324,274,51,216,247,27,348,83,332,-324,-78,-233,-289,-292,338,-297,-163,
+    -213,-324,-274,206,216,-87,51,216,-215,213,-324,-274,-341,-324,0,-267,-324,219],
+  ribs:[
+    223,3,-248,-52,72,431,-221,-11,-341,-31,-304,-265,1,294,-249,0,163,-484,
+    170,83,267,15,263,258,186,-152,-321,-164,119,254,76,-71,280,-21,-159,-420,
+    -177,-72,86,52,30,431,-193,140,-258,198,139,-249,-88,-153,123,210,60,-349,
+    0,147,424,-146,-210,-312,-21,0,431,93,-214,-43,83,15,-463,31,-304,-265,
+    -78,135,-468,-9,304,40,-142,21,309,172,-79,85,78,135,-468,-83,15,-463,
+    -22,-283,-136,-213,37,-27,-210,60,-349,142,21,309,39,133,418,221,-11,-341,
+    -188,-143,-228,165,168,32,29,-166,137,-212,-84,-331,21,-159,-420,15,230,330,
+    146,-210,-312,13,309,-105,-12,259,265,0,66,-248,0,117,110,-94,168,-61,
+    -125,-157,-62,159,52,-96,187,-131,-151,-158,166,104,-186,13,-173,69,184,-160,
+    -32,187,-342,196,60,119,-2,112,251,-19,-31,137,101,192,179,39,169,-31,
+    -112,215,-187,0,-31,-376,114,169,-351,-33,-114,233,0,-147,7,-160,17,183,
+    -119,-16,-271,-46,227,124,204,-36,-33,175,161,-112,89,-234,-204],
+  snout:[
+    194,261,214,-47,-43,-417,-194,199,212,25,-71,94,47,-167,-342,-156,-34,-81,
+    55,-31,-399,-150,250,108,170,-16,-91,-47,-149,-342,183,288,152,-157,110,-131,
+    0,45,-359,-49,-64,94,29,-35,143,-217,163,150,21,-15,-426,157,110,-131,
+    -35,8,-404,-135,138,-138,-29,-34,143,84,-25,94,47,-43,-417,-170,-16,-91,
+    6,193,-7,0,-70,-171,171,131,84,-110,78,53,20,99,-211,42,57,-51,
+    -78,-32,-282,25,110,94,69,-33,-267,-63,31,-134,121,160,-21],
+  jaw:[
+    125,27,-10,-7,-72,-309,-126,20,2,78,-75,-31,-92,-75,-34,40,-8,-272,
+    -40,-8,-272,42,-84,-281,98,11,26,-46,-78,-283,-94,43,-26,-111,11,22,
+    103,-69,-40,-110,-58,-46],
+  pelvis:[
+    206,46,-11,-205,63,5,-41,-6,-223,0,-24,183,10,211,-41,70,81,-223,
+    -140,-59,128,-144,178,-90,146,-47,133,0,88,183,153,158,-103,6,174,-171,
+    0,-77,-53,41,-6,-223,-70,81,-223,135,174,-37,-198,30,-26,-59,60,183,
+    -79,142,31,127,65,98,79,-64,31,-98,76,-63,-79,-64,31,-127,65,98,
+    19,61,-129,122,-13,-53,82,88,-46],
+  collar:[
+    186,-12,-23,-188,-12,-18,-2,-314,-44,0,135,-214,0,139,126,118,-87,126,
+    -147,-31,126,105,9,-214,-105,9,-214,126,127,-32,118,87,126,-130,127,-41,
+    -118,87,126,-66,-125,126,109,116,-163,-109,116,-163,-147,-136,-52,146,-134,-56,
+    0,170,-163,0,-71,-214,147,31,126,84,96,-214,-84,96,-214,62,156,19],
+  pad:[
+    72,-46,-77,-21,1,60,-56,-53,-113,0,23,-51,53,1,29,-14,-49,37,
+    -67,3,-68,19,-51,-131,59,9,-77,-53,-27,29,21,-27,60,-2,33,-1,
+    57,-56,-112,-53,1,29,-58,-56,-46,21,1,60,58,-56,-46,53,-27,29],
+  switch:[
+    35,0,0,-13,25,334,-35,0,0,2,79,313,3,-17,313,0,-36,-2,
+    0,36,-2,30,25,318,0,-17,-28,-25,43,317,0,17,-28,-30,25,318,
+    -27,-17,-14,-27,17,-14,27,-17,-14,27,17,-14,0,-6,155,-20,25,230,
+    -26,-16,75,26,16,75,20,-1,258,0,35,120,22,22,197,-22,-6,197,
+    24,-11,108,-26,16,47,26,-16,47,0,25,290],
+  stole:[
+    155,-540,-47,-126,-1081,-300,-116,0,11,116,0,53,148,-988,-248,-148,-671,-54,
+    51,-1133,-295,-204,-969,-237,-1,-1121,-226,64,0,-14,-119,-272,35,133,-273,38,
+    45,-1007,-303,-32,0,-25,-188,-896,-171,32,-1089,-312,121,-136,57,-123,-408,21,
+    21,-1134,-296,119,-1038,-247,144,-408,3,0,0,41],
+  caul:[
+    136,-772,145,-1,-1584,381,-102,0,10,102,0,51,-178,-1432,367,130,-1451,356,
+    -109,-1544,312,47,-1596,317,55,0,-8,56,-962,137,9,-1454,394,-28,0,-20,
+    130,-960,175,-102,-1346,255,18,-1597,315,-168,-1298,310,47,-1146,179,103,-1501,358,
+    127,-1305,283,-83,0,21,10,-1494,396,-55,-963,154,97,0,56,-137,-1395,372],
+  pennant:[
+    121,-343,64,16,-739,68,-91,0,9,-159,-573,116,91,0,49,116,-593,106,
+    -1,-726,132,-98,-686,66,49,0,-4,9,-596,145,44,-737,73,-25,0,-16,
+    -96,-258,88,42,-502,27,117,-496,67,10,-636,147,92,-643,107,103,-173,70],
+  train:[
+    413,-674,40,-213,0,117,-383,-742,165,232,0,104,0,-620,442,284,-757,304,
+    -412,-636,40,0,1,229,-262,-726,346,-209,0,61,210,-634,384,403,-721,171,
+    208,0,61,83,-753,377,-390,-695,215,-101,0,221,160,0,182,380,-731,120,
+    -86,-745,390,-135,-718,397,184,-654,396,-359,-621,237],
+  fringe:[
+    175,24,25,-113,-448,-62,-162,28,10,132,-366,-78,-164,-233,-110,-82,25,-27,
+    -4,-425,-102,-35,26,39,109,26,-12,0,-369,-117,-176,-181,-69,169,-101,-10,
+    150,26,32,-174,-215,-88,6,-398,-112,-168,-236,-107,128,-367,-74],
+  tatters:[
+    175,-317,-20,-123,1,63,-167,-374,-56,123,1,57,175,-381,-38,-60,0,2,
+    48,-363,-84,74,0,0,-38,-377,-20,-86,-380,-83,110,-309,-68,110,-365,-76,
+    -141,-363,-71,46,-380,-77,145,-128,34],
+  tabard:[
+    207,-361,-13,-170,-722,-230,-155,0,15,155,1,60,62,-774,-226,-200,-447,-8,
+    -273,-609,-146,198,-628,-159,86,0,-29,-161,-182,50,-43,0,-39,61,-648,-233,
+    180,-183,53,160,-679,-157,-254,-582,-97,43,-730,-243,-166,-273,45,-129,0,31,
+    28,-775,-223],
+}
+
+// Sample a prop in its own local frame. Most of the time the whole
+// prop lies over one stone. On the stairs each point sees its own tread.
+function hostBed(r:HostRig,p:Vec3,q:Quat,samples:number[],mirror=1) {
+  const x=canRot(q,canV(mirror*.001,0,0))
+  const y=canRot(q,canV(0,.001,0))
+  const z=canRot(q,canV(0,0,.001))
+  const c=hostContact
+  const gap=samples===c.sabat||samples===c.gate||samples===c.carillon||samples===c.snout?.126:
+            samples===c.pad||samples===c.shoe?.043:
+            samples===c.veil||samples===c.hood||samples===c.ribs?.124:
+            samples===c.stole||samples===c.caul||samples===c.pennant?.171:.089
+  const shell=samples===c.fist||samples===c.shoe||samples===c.ribs||samples===c.snout||
+              samples===c.pilgrim||samples===c.fringe||samples===c.pad||samples===c.pelvis
+  let high=-3
+  if(r.flat){
+    for(let k=0;k<samples.length;k+=3){
+      high=Math.max(high,-x.y*samples[k]-y.y*samples[k+1]-z.y*samples[k+2])
+    }
+    return high
+  }
+  for(let k=0;k<samples.length;k+=3){
+    const u=samples[k],v=samples[k+1],w=samples[k+2]
+    const a=p.x+x.x*u+y.x*v+z.x*w, b=p.z+x.z*u+y.z*v+z.z*w
+    let tile=r.shelf(a,b,gap)
+    // Round the exposed edges of deep shells against a stair nose.
+    if(shell)tile=Math.max(tile,r.shelf(a,b,gap+.081)-.066)
+    high=Math.max(high,tile-x.y*u-y.y*v-z.y*w)
+  }
+  return high
+}
+
+function hostSink(p:Vec3,y:number) { return canV(p.x,y,p.z) }
+
+// Orient a bone along its solved axis. Parallel transport its previous
+// roll across a bent knee or elbow instead of snapping at the zenith.
+function hostBend(r:HostRig,id:number,a:Vec3,b:Vec3) {
+  const d=canUnit(canAdd(b,a,-1))
+  let q=canDown(d)
+  if(r.nearby){
+    const old=r.angle(id)
+    const dir=canRot(old,canV(0,-1,0))
+    const axis=canCross(dir,d)
+    const w=1+canDot(dir,d)
+    if(w>.00001)q=canMul(pilUnitQ({x:axis.x,y:axis.y,z:axis.z,w}),old)
+  }
+  r.pose(id,a,q)
+}
+
+// The elbow and knee move along a circle for a fixed hand or foot.
+// When an unconstrained bend hits stone, use the nearest reachable
+// point on that circle which still clears the surface.
+function hostFold(r:HostRig,upper:number,lower:number,a:Vec3,b:Vec3,pole:Vec3,
+                  first:number,second:number,pad:number,settle:number) {
+  const add=canAdd,dot=canDot,unit=canUnit
+  const delta=add(b,a,-1)
+  const forward=dot(delta,delta)>.0000001?unit(delta):canV(0,-1,0)
+  const project=(v:Vec3)=>unit(add(v,forward,-dot(v,forward)))
+  const length=Math.min(first+second-.00001,Math.max(Math.abs(first-second)+.0001,canLength(delta)))
+  const along=(length*length+first*first-second*second)/(2*length)
+  const radius=Math.sqrt(Math.max(0,first*first-along*along))
+  const centre=add(a,forward,along)
+  let dir=project(pole)
+  if(dot(dir,dir)<.9)dir=project(Math.abs(forward.y)<.9?canV(0,1,0):canV(1,0,0))
+  if(r.nearby){
+    const old=project(canRot(r.angle(upper),canV(0,-1,0)))
+    if(dot(old,dir)<.952 && dot(old,old)>.998){
+      const cross=canCross(forward,old)
+      dir=unit(add(old,cross,dot(cross,dir)<0?-.311:.311))
+    }
+  }
+  const up=project(canV(0,1,0))
+  let mid=add(centre,dir,radius)
+  if(radius*up.y>.001){
+    const tangent=canCross(forward,up)
+    const sign=dot(tangent,dir)<0?-1:1
+    let h=dot(dir,up)
+    for(let i=0;i<3;i++){
+      let level=r.shelf(mid.x,mid.z,pad*1.042)+pad
+      if(!r.flat){
+        for(const foot of [a,b]){
+          const reach=pad*(foot===a?.741:.567)+(first===.457?.024:0)
+          for(const d of [.274,.582,.789]){
+            const x=pilBlend(foot.x,mid.x,d),z=pilBlend(foot.z,mid.z,d)
+            const ground=r.shelf(x,z,reach)+reach
+            level=Math.max(level,foot.y+(ground-foot.y)/d)
+          }
+        }
+      }
+      const required=(level-centre.y)/(radius*up.y)
+      const low=Math.min(1,Math.max(-1,required))
+      const k=Math.max(low,i===0?pilBlend(h,low,settle):h)
+      if(k===h)break
+      h=k
+      mid=add(add(centre,up,h*radius),tangent,sign*radius*Math.sqrt(Math.max(0,1-h*h)))
+    }
+  }
+  const tip=add(a,forward,length)
+  hostBend(r,upper,a,mid)
+  hostBend(r,lower,mid,tip)
+  return {mid,tip}
+}
+
+// The upper corner of each cloth panel stays pinned. Push the bias
+// outward until its lowest weighted thread comes to rest.
+function hostSpread(r:HostRig,id:number,p:Vec3,samples:number[],yaw:number,
+                    angle:number,side:number,fall:number) {
+  const v=canEuler
+  const rest=angle*(1-.941*fall)
+  let ready=v(side*rest,yaw)
+  const need=(q:Quat)=>hostBed(r,p,q,samples)+.013-p.y
+  let depth=need(ready)
+  if(depth>0){
+    let lo=rest,hi=2.133
+    for(let n=0;n<8;n++){
+      const m=(lo+hi)*.5
+      const q=v(side*m,yaw)
+      if(need(q)>0)lo=m
+      else hi=m
+    }
+    ready=v(side*hi,yaw)
+  }
+  const q=r.follow(id,ready,fall===1?1:.612,.301)
+  const lift=need(q)
+  if(lift>.119)r.pose(id,p,ready)
+  else r.pose(id,hostSink(p,p.y+Math.max(0,lift)),q)
+}
+
+// The last directed motion ends in the same frame as the gameplay
+// impulse. Its direction persists through the unforced part of the fall.
+function hostFall(w:World,r:HostRig,i:number,kind:string,yaw:number,time:number,
+                  speed:number,t:number) {
+  const age=Math.round(t*90), key="e"+i+"_"
+  // During hit stop the committed pose and the impact clock stand
+  // still together. Consume the incoming footfall only once.
+  if(age===1 && r.nearby && w.value(key+"age")===1 && speed<.002)return
+  const mark=age>1?canRot(canEuler(0,-yaw),canV(w.value(key+"mark_x"),0,w.value(key+"mark_z"))):canV(0,0,1)
+  const side=mark.x<0?-1:1
+  const heading=Math.max(-1.32,Math.min(1.32,Math.atan2(mark.x,mark.z)))
+  const ramp=(a:number,b:number)=>canRamp(age,a,b)
+  const pulse=(a:number,b:number,c:number)=>ramp(a,b)*(1-ramp(b,c))
+  const drop=(a:number,b:number)=>{
+    const u=Math.min(1,Math.max(0,(age-a)/(b-a)))
+    return u*u
+  }
+  const stay=(id:number,p:Vec3,rate:number)=>r.trail(id,p,.863,rate)
+  const stroke={r,age,side,heading,ramp,pulse,drop,stay,speed,time}
+  if(kind==="hound")hostTumble(stroke)
+  else hostCollapse(stroke,kind)
+}
+type HostStroke={
+  r:HostRig,age:number,side:number,heading:number,speed:number,time:number,
+  ramp:(a:number,b:number)=>number,
+  pulse:(a:number,b:number,c:number)=>number,drop:(a:number,b:number)=>number,
+  stay:(id:number,p:Vec3,rate:number)=>Vec3
+}
+
+// The first three recovery steps alternate in world space. A foot that
+// failed to catch the ground flies through into the final folded pose.
+function hostCatch(o:HostStroke,heavy:boolean,j:number,step:Quat,fall:number,socket:Vec3) {
+  const {r,side,age,speed,ramp}=o
+  const v=canV,s=j?1:-1,id=8+j
+  const turn=canEuler, last=r.last(id), old=r.angle(id)
+  const width=heavy?.282:.176
+  const sole=heavy?hostContact.sabat:hostContact.shoe
+  if(age===1 && r.nearby && Math.hypot(last.x-socket.x,last.z-socket.z)<(heavy?.529:.434)){
+    const bed=hostBed(r,last,old,sole)+.009
+    return {p:hostSink(last,Math.max(bed,last.y-.056)),q:old}
+  }
+  const span=heavy?6:5
+  const index=Math.max(0,age-2)
+  const lift=(1+index%span)/span
+  const transfer=(Math.floor(index/span)%2?-1:1)*side===s
+  const moving=speed>.57&&age<21
+  const swing=transfer&&moving?Math.sin(Math.PI*lift):0
+  const letGo=(heavy?18:19)+(s===side?0:4)
+  const planted=age<letGo&&r.nearby&&(!transfer||!moving)&&
+          Math.hypot(last.x-socket.x,last.z-socket.z)<(heavy?.529:.447)
+  if(planted){
+    const floor=hostBed(r,last,old,sole)+(heavy?.008:.004)
+    if(last.y<floor+.112)return {p:hostSink(last,floor),q:old}
+  }
+  const short=s===side
+  const catchZ=moving?.198-.063*swing:.038*s
+  const distance=heavy?(short?.794:1.027):(short?.628:.911)
+  const foot=canRot(step,v(s*(width+fall*(short?.263:.071)),0,
+                    pilBlend(catchZ,heavy?distance:-distance,fall)))
+  const target=canMul(step,turn((heavy?-1.039:1.188)*fall,-s*(.147+.338*fall),-s*fall*(short?.961:.346)))
+  const q=r.follow(id,target,.664,.233)
+  const dist=Math.hypot(last.x-foot.x,last.z-foot.z)
+  const rate=Math.min(1,(age>=17?.097:age<=4?.115:heavy?.183:.213)/Math.max(.00001,dist))
+  let p=r.nearby?canLerp(last,foot,rate):foot
+  const radius=(heavy?.492:.406)/Math.max(.001,Math.hypot(socket.x-p.x,socket.z-p.z))
+  if(age<19 && radius<1)p=canLerp(socket,p,radius)
+  const floor=hostBed(r,p,q,sole)+(heavy?.012:.007)
+  const kick=(short?.164:.054)*ramp(20,27)*(1-ramp(27,38))
+  const slip=r.nearby&&Math.abs(last.y-floor)<.13&&Math.hypot(p.x-last.x,p.z-last.z)>.004&&age<=25
+  const y=floor+kick+Math.max(swing*(heavy?.081:.109),slip?.021:0)
+  const raised=r.nearby?Math.max(floor,last.y-.094,Math.min(y,last.y+(age<=4?.059:.081))):y
+  return {p:hostSink(p,raised),q}
+}
+
+// The little oval can leave both hands. The lower edge strikes first,
+// rebounds, rolls onto its rim and finally turns its face to the sky.
+function hostDropMask(o:HostStroke,start:Vec3,q:Quat,axis:Quat) {
+  const {r,side,ramp,pulse,drop,stay}=o
+  const v=canV,turn=canEuler
+  const release=ramp(5,12)
+  const u=ramp(6,43), angle=.311+1.23*ramp(8,36)
+  const tipped=canMul(axis,turn(angle-.417*pulse(36,40,49),side*(.157+.747*u),side*(.206+2.86*u)))
+  const face=r.follow(14,pilTurn(q,tipped,release),.763,.208)
+  const loose=canRot(axis,v(side*(.218+.449*u),0,-.389-.32*u))
+  const p=stay(14,canLerp(start,loose,release),.143)
+  const tile=hostBed(r,p,face,hostContact.relic)+.013
+  const arc=pilBlend(1.379,tile,drop(11,38))+.046*pulse(5,12,24)
+  const bounce=.131*pulse(38,42,48)+.034*pulse(48,50,53)
+  const h=pilBlend(start.y,arc+bounce,release)
+  r.pose(14,hostSink(p,Math.max(tile,h)),face)
+}
+
+function hostCollapse(o:HostStroke,kind:string) {
+  const {r,age,ramp,pulse,drop,stay,heading,side,time}=o
+  const v=canV,add=canAdd,rot=canRot,turn=canEuler,mul=canMul,mix=pilBlend
+  const c=hostContact
+  const heavy=kind==="beadle",singer=kind==="singer"
+  // The chanter's suspension fails a few beats after the blow. The
+  // beadle tries to brace on both knees under the weight of the bells.
+  const strike=heavy?39:singer?43:32
+  const sign=heavy?-1:1
+  const flinch=pulse(0,8,21), curl=ramp(9,strike-2)
+  const yieldToBlow=ramp(0,7)
+  const crash=drop(heavy?18:12,strike)
+  const settle=ramp(strike-1,strike+17)
+  const bounce=pulse(strike,strike+4,strike+11)
+  const recover=pulse(strike+11,strike+14,strike+18)
+  const axis=mul(r.bank(ramp(14,strike)),turn(0,heading*(heavy?.49:.832)*ramp(0,20)))
+  const tilt=sign*(1.53*crash+.143*bounce+.033*recover)
+  const pitch=tilt+(heavy?-.073:singer?-.047:-.211)*(1-curl)+(.339+.158*Number(!heavy))*flinch+
+               sign*(heavy?.793:.39)*pulse(11,26,strike)
+  const lean=-side*(.262*flinch+.058*curl)
+  const twist=side*(.466*flinch+(heavy?.091:singer?.36:.183)*curl)
+  const pose=mul(axis,mul(turn(pitch,0,lean),turn(0,twist)))
+  const spine=r.follow(0,pose,.328+.498*yieldToBlow,.068+.106*yieldToBlow)
+  const toeTime=ramp(15,heavy?41:35)
+  const hips=drop(heavy?9:10,heavy?26:27)
+  const legWidth=heavy?.238:.11
+  let hip=rot(axis,v(.04*side*curl,(heavy?1.165:.883)+.034*flinch-
+              (heavy?.821:.685)*hips+.079*pulse(26,30,35),sign*(-.169*hips+.085*flinch)))
+  const feet=[]
+  if(!singer){
+    const support=hostTile(r,hip.x,hip.z,heavy?.305:.177,heavy?.27:.191)
+    hip=hostSink(hip,hip.y+support*hips)
+    const site=stay(10,add(hip,rot(axis,v(-legWidth,0,0))),.088)
+    hip=add(site,rot(axis,v(legWidth,0,0)))
+    for(let j=0;j<2;j++){
+      const s=j?1:-1
+      const socket=add(hip,rot(axis,v(s*legWidth,0,0)))
+      const boot=hostCatch(o,heavy,j,axis,toeTime,socket)
+      const reach=heavy?1.179:.894
+      hip=hostSink(hip,Math.min(hip.y,hostReach(boot.p,hostSink(socket,0),reach)))
+      feet.push({s,j,boot})
+    }
+  }
+
+  // Catch the body before any part of the mantle or the shoulder bells
+  // would cross the stone. The head has a later, smaller second impact.
+  const swing=mul(spine,turn(.026,0,-.033*side))
+  const place=singer?rot(axis,v(.073*side*curl,1.782+.079*flinch-1.566*crash,.139*curl)):
+        add(hip,rot(spine,v(0,heavy?.553:.352,0)))
+  let chest=stay(0,place,.062+(heavy?.091:.085)*yieldToBlow)
+  const trunk=heavy?c.gate:singer?c.lattice:c.pilgrim
+  let bed=hostBed(r,chest,spine,trunk)+(heavy?.015:.011)
+  const joints=[]
+  for(let j=0;j<2;j++){
+    const s=j?1:-1
+    const shoulder=rot(spine,v(s*(heavy?.553:singer?.281:.237),heavy?.187:singer?.232:.212,.016))
+    const bell=mul(spine,turn(.028+.35*bounce,.19*flinch,s*(.291+.494*curl)))
+    const p=add(chest,shoulder)
+    if(heavy)bed=Math.max(bed,hostBed(r,p,bell,c.carillon)+.019-shoulder.y)
+    else bed=Math.max(bed,hostTile(r,p.x,p.z,.12,.12)+(singer?.091:.159)-shoulder.y)
+    joints.push({s,j,shoulder,bell})
+  }
+  const rest=mix(chest.y,bed,settle)
+  chest=hostSink(chest,Math.max(bed,rest)+(heavy?.027:.069)*bounce+.015*recover)
+  const rib=(x:number,y:number,z:number)=>add(chest,rot(spine,v(x,y,z)))
+  const crown=heavy?rib(0,.462,-.119):singer?rib(0,.545,-.047):rib(0,.421,-.106)
+  const whiplash=pulse(2,13,22)
+  const nod=drop(strike-6,strike+3)
+  const jaw=turn((heavy?-.046:singer?-.171:.121)*(1-curl)+.275*whiplash-
+                sign*.42*pulse(12,strike-2,strike+4)+sign*.151*nod,
+                side*(.453*flinch+.587*curl),-side*(.168+.187*curl))
+  const face=r.follow(1,mul(spine,jaw),.623,.251)
+  let head=stay(1,crown,.174)
+  let base=hostBed(r,head,face,heavy?c.visor:singer?c.veil:c.hood)+.013
+  const winding=time-Math.max(0,age-14)/60
+  const coronet=heavy?r.follow(15,mul(face,turn(.081,winding*.468)),.693,.234):face
+  const lock=rot(face,v(0,.213,.042))
+  if(heavy){
+    const support=hostBed(r,add(head,lock),coronet,c.crown)
+    base=Math.max(base,support+.013-lock.y)
+  }
+  const faceY=mix(head.y,base,ramp(strike-2,strike+4))
+  head=hostSink(head,Math.max(base,faceY)+.056*pulse(strike+4,strike+7,strike+12))
+  r.pose(0,chest,spine)
+  r.pose(1,head,face)
+
+  if(heavy){
+    const latch=mul(spine,turn(1.11,0,winding*.673+.42*flinch))
+    r.pose(14,rib(0,.137,.338),r.follow(14,latch,.67,.193))
+    r.pose(15,add(head,lock),coronet)
+  }else if(singer){
+    const halo=add(head,rot(face,v(0,.012,.163)))
+    const angle=r.follow(18,mul(face,turn(0,0,(time-Math.max(0,age-31)/60)*.163)),.613,.188)
+    const plane=rot(angle,v(0,0,1))
+    const rim=.023*Math.abs(plane.y)+.441*Math.hypot(plane.x,plane.z)
+    const level=hostTile(r,halo.x,halo.z,.41,.41)+rim+.011
+    r.pose(18,hostSink(halo,Math.max(halo.y,level)),angle)
+    for(let j=0;j<6;j++){
+      const a=j*Math.PI/3
+      const knot=rib(.167*Math.sin(a),-.443,-.137*Math.cos(a))
+      const trail=ramp(19+j*2,53+j*2)
+      const reach=(j-2.5)*.352+heading*.662
+      const bank=-a+trail*Math.atan2(Math.sin(reach+a),Math.cos(reach+a))
+      hostSpread(r,8+j,knot,c.stole,bank,.113+1.076*trail,1,trail)
+    }
+  }else{
+    hostDropMask(o,rib(0,-.018,-.338),swing,axis)
+    const mouth=add(head,rot(face,v(0,-.064,-.112)))
+    const gasp=.056+.537*flinch+.28*curl-.227*settle
+    r.pose(17,mouth,mul(face,turn(-gasp)))
+    const anchor=add(hip,rot(axis,v(0,.047,.063)))
+    hostSpread(r,18,anchor,c.train,side*curl*.736,.104+1.03*curl,-1,curl)
+  }
+
+  // At full extension the folded belt sits above the hip bone. Follow
+  // its seat as the back meets the ground, keeping the thigh attached.
+  if(!singer){
+    const seat=rib(0,heavy?-.553:-.352,0)
+    hip=canLerp(hip,seat,(heavy?.943:.672)*ramp(strike-4,strike+9))
+  }
+  for(const leg of feet){
+    const {s,j,boot}=leg
+    const socket=add(hip,rot(axis,v(s*legWidth,0,0)))
+    const knee=rot(axis,v(s*(.313+1.075*curl),.131+(heavy?-.539:.887)*curl,-1.24+.986*curl))
+    const limb=hostFold(r,10+j,12+j,socket,boot.p,knee,
+                     heavy?.602:.457,heavy?.581:.441,heavy?.217:.141,
+                     (s===side?.469:.921)*settle)
+    r.pose(8+j,limb.tip,boot.q)
+    const strap=add(hip,rot(axis,v(s*(heavy?.218:.118),heavy?.029:.056,heavy?-.251:-.159)))
+    const knot=heavy?strap:canLerp(strap,rib(s*.102,-.338,-.175),ramp(11,38))
+    const yaw=heading*(heavy?.393:.786)*curl-s*(heavy?.377:.297)
+    const tuck=.111+1.011*ramp(14,strike)+.274*settle
+    if(heavy)hostSpread(r,18+j,knot,c.tabard,yaw,tuck,1,curl)
+    else{
+      // Let the split habit follow the spreading knees. Its two panels
+      // meet at the waist, then break at the braid above each shin.
+      const bend=ramp(18,44)
+      const knee=canLerp(limb.mid,limb.tip,.147)
+      const dx=knot.x-knee.x, dz=knot.z-knee.z
+      const flat=Math.max(.098,Math.hypot(dx,dz))
+      const over=Math.atan2(flat,knot.y-knee.y-.085)
+      const bearing=Math.atan2(dx,dz)
+      const spread=yaw+.637*bend*Math.atan2(Math.sin(bearing-yaw),Math.cos(bearing-yaw))
+      const cover=turn(mix(tuck,over+.049,.712*bend),spread)
+      const cloth=r.follow(15+j,cover,.576,.223)
+      const lift=hostBed(r,knot,cloth,c.tatters)+.013
+      const pinned=hostSink(knot,Math.max(knot.y,lift))
+      r.pose(15+j,pinned,cloth)
+      const hem=add(pinned,rot(cloth,v(0,-.3455,-.046)))
+      const foot=Math.atan2(hem.x-limb.tip.x,hem.z-limb.tip.z)
+      const turnOut=Math.atan2(Math.sin(foot-spread),Math.cos(foot-spread))
+      const drape=spread+.752*bend*turnOut-.133*s*(1-bend)
+      const reach=Math.hypot(hem.x-limb.tip.x,hem.z-limb.tip.z)
+      const loose=Math.atan2(reach,hem.y-limb.tip.y-.056)-.213
+      hostSpread(r,19+j,hem,c.fringe,drape,mix(.035+1.062*curl,loose,bend),1,0)
+    }
+  }
+
+  for(const arm of joints){
+    const {s,j,bell}=arm, shoulder=add(chest,arm.shoulder)
+    const near=side===s
+    if(heavy)r.pose(16+j,shoulder,bell)
+    else if(singer){
+      const knot=add(head,rot(face,v(s*.141,.204,.089)))
+      const fold=ramp(28,66)
+      hostSpread(r,14+j,knot,c.caul,s*.513+.78*heading*fold,.126+1.133*fold,-1,fold)
+    }
+    const clasp=heavy?v(s*.746,.912,-.492):singer?v(s*.673,1.348,-.227):rib(s*.186,-.154,-.364)
+    const hit=strike+(heavy?(near?-7:-3):(near?2:6))
+    const open=ramp(0,9)*(1-ramp(17,hit+2))
+    const flight=canLerp(clasp,v(s*(heavy?1.281:singer?1.131:.71),
+                              (heavy?1.33:singer?1.992:1.307)+s*side*.306,-.137),open)
+    const free=rot(axis,v(s*(heavy?1.068:singer?1.093:near?.732:.817),0,
+                heavy?-1.31:singer?near?1.117:.177:near?.106:.648))
+    const land=drop(10,hit)
+    const splay=ramp(8,hit+1)
+    const path=canLerp(flight,free,splay)
+    // If a gesture crossed the chest, make room for the wrist to pass
+    // its own shoulder on the way out. Otherwise a sharply folded elbow
+    // can flip as it follows the outgoing arc.
+    const prior=r.last(2+j)
+    const close=r.nearby?canRamp(s*(shoulder.x-prior.x),-.64,.117):0
+    const sweep=close*open*(heavy?.838:singer?.587:.373)
+    const lead=v(path.x,path.y,Math.min(path.z-1.167*open*(1-open),
+                            pilBlend(path.z,shoulder.z-.15,close*open)-sweep))
+    let palm=stay(2+j,lead,.054+(heavy?.093:.072)*yieldToBlow)
+    const initial=heavy?turn(.175,-s*.121):singer?turn(.383,-s*.376,s*.382):
+                           mul(spine,turn(2.493,.317*s,-.138*s))
+    const out=turn(heavy?.061:singer?1.239:1.384,(heavy?.14:near?-1.044:.74)*s,heavy?s*.128:0)
+    const hand=r.follow(2+j,pilTurn(initial,mul(axis,out),ramp(3,hit)),.553,.128+.103*yieldToBlow)
+    const centre=rot(hand,v(0,heavy?.138:.045,0))
+    const wrist=add(palm,centre)
+    const pad=heavy?.199:singer?.086:.078
+    const min=Math.max(hostBed(r,palm,hand,heavy?c.fist:singer?c.psalm_l:c.writ_l,
+                      heavy?1:-s)+(heavy?.015:.009),r.shelf(wrist.x,wrist.z,pad)+pad-centre.y)
+    const arrival=mix(flight.y,min,land)+.083*pulse(hit,hit+3,hit+9)
+    palm=hostSink(palm,Math.max(min,stay(2+j,hostSink(palm,arrival),.051+.11*yieldToBlow).y))
+    const pole=rot(axis,v(s*(heavy?1.076:.875),-.56+.316*curl,1.214))
+    const bone=hostFold(r,4+j,6+j,shoulder,add(palm,centre),pole,
+                        heavy?.673:singer?.493:.408,heavy?.719:singer?.548:.405,
+                        heavy?.237:singer?.096:.178,settle)
+    r.pose(2+j,add(bone.tip,centre,-1),hand)
+    if(singer)hostSpread(r,16+j,bone.mid,c.pennant,s*.391-.318*heading,.221+.991*settle,-1,settle)
+  }
+}
+
+// The hound loses its front support first. Its pelvis keeps travelling
+// for a few beats before rolling onto the same side as the ribcage.
+function hostTumble(o:HostStroke){
+  const {r,age,ramp,pulse,drop,side,heading,stay,speed}=o
+  const v=canV,add=canAdd,rot=canRot,turn=canEuler,mul=canMul
+  const c=hostContact
+  const recoil=pulse(0,7,18)
+  const roll=ramp(5,29)
+  const settle=ramp(23,43)
+  const bounce=pulse(24,28,33)
+  const rise=.024*recoil-.486*drop(8,24)-.096*pulse(3,8,15)
+  const headingQ=mul(r.bank(roll),turn(0,heading*.29*roll))
+  const q=mul(headingQ,turn(.281*recoil-.216*pulse(9,18,30),0,-side*(1.567*roll+.137*bounce)))
+  const spine=r.follow(0,q,.757,.178)
+  const rear=r.follow(3,mul(spine,turn(.316*pulse(5,15,28),-.19*side*roll,
+                  side*.402*pulse(6,16,32))),.509,.161)
+  let ribs=stay(0,v(.137*side*roll,.713+rise,-.011+.055*recoil),age<5?.061:.096)
+  const bed=hostBed(r,ribs,spine,c.ribs)+.013
+  ribs=hostSink(ribs,Math.max(bed,pilBlend(ribs.y,bed,settle))+.052*bounce)
+  const knot=(x:number,y:number,z:number)=>add(ribs,rot(spine,v(x,y,z)))
+  let hips=stay(3,knot(0,.011,.368),.092)
+  const basin=hostBed(r,hips,rear,c.pelvis)+.011
+  hips=hostSink(hips,Math.max(basin,pilBlend(hips.y,basin,ramp(22,32)))+.066*pulse(31,35,39))
+  r.pose(0,ribs,spine)
+  r.pose(3,hips,rear)
+  const pitched=.216*recoil-.219*roll+.188*pulse(18,23,33)
+  const face=r.follow(1,mul(spine,turn(pitched,.138*side*roll,side*.114*roll)),.654,.212)
+  let head=stay(1,knot(0,.082,-.531),.157)
+  const jaw=mul(face,turn(-.239-.351*recoil+.141*settle))
+  const offset=rot(face,v(0,-.05,-.089))
+  const nose=hostBed(r,head,face,c.snout)+.011
+  const chin=hostBed(r,add(head,offset),jaw,c.jaw)+.007-offset.y
+  const level=Math.max(nose,chin)
+  head=hostSink(head,Math.max(level,pilBlend(head.y,level,ramp(19,26)))+.049*pulse(26,30,35))
+  r.pose(1,head,face)
+  r.pose(2,add(head,offset),jaw)
+  const chain=pilTurn(spine,face,.573)
+  const collar=canLerp(knot(0,.061,-.271),head,.55)
+  r.pose(22,hostSink(collar,Math.max(collar.y,hostBed(r,collar,chain,c.collar)+.009)),chain)
+
+  for(let k=0;k<4;k++){
+    const s=k%2?1:-1, front=k<2, near=s===side
+    const id=12+k, z=front?-1:1
+    const old=r.last(id)
+    const letGo=front?(near?13:18):(near?17:21)
+    const loose=ramp(letGo-3,letGo+13)
+    const flail=pulse(letGo-1,letGo+4,letGo+15)
+    const site=front?knot(s*.142,.047,-.278):add(hips,rot(rear,v(s*.133,.018,0)))
+    const reach=rot(headingQ,v(-side*(near?.546:.671),0,z*(near?.618:.265)))
+    // The diagonal pair below the chest braces while the other pair
+    // recovers. The last forepaw rolls away as the collar hits stone.
+    const beat=Math.max(0,age-2)
+    const transfer=(front?1:-1)*s*side===(Math.floor(beat/4)%2?1:-1)
+    const moving=age<17&&speed>.34
+    const bearing=age<letGo&&(!transfer||!moving)
+    const held=r.nearby&&bearing&&Math.hypot(old.x-site.x,old.z-site.z)<.432
+    const ahead=moving?.231:.018
+    const paw=v(s*(front?.166:.229)+ahead*Math.sin(heading),0,z*.372+ahead*Math.cos(heading))
+    const goalFoot=canLerp(paw,reach,loose)
+    const rate=age<12?.217:.094
+    const p=held?old:r.nearby?canLerp(old,goalFoot,Math.min(1,rate/Math.max(.001,
+                    Math.hypot(old.x-goalFoot.x,old.z-goalFoot.z)))):goalFoot
+    const fold=turn(z*.389*loose,-s*.174+side*.619*loose,-side*1.371*loose)
+    const foot=held?r.angle(id):r.follow(id,mul(headingQ,fold),.571,.231)
+    const ground=hostBed(r,p,foot,c.pad)+.008
+    const aheadOfTurn=transfer&&moving?.072*Math.sin(Math.PI*((beat%4)+1)/4):0
+    const slip=r.nearby&&age<20&&Math.hypot(p.x-old.x,p.z-old.z)>.003
+    const lift=held?0:Math.max(slip?.026:0,aheadOfTurn,(near?.092:.178)*flail)
+    const ankle=hostSink(p,Math.max(ground,old.y-.079,Math.min(old.y+.073,ground+lift)))
+    const knee=front?.155:.229
+    let axis=canUnit(canLerp(v(0,front?.979:.791,front?.199:.613),
+                   rot(headingQ,v(side*.868,.127,front?.312:.483)),loose))
+    // A long recovery step turns the pastern only far enough to avoid
+    // pulling the toes away from their contact point.
+    const desired=r.follow(18+k,canDown(pilMul(axis,-1)),.767,.234)
+    axis=rot(desired,v(0,1,0))
+    const path=add(site,ankle,-1)
+    const approach=canUnit(path), d=Math.max(.001,canLength(path))
+    const dot=canDot(axis,approach)
+    const cosLimit=Math.min(1,(d*d+knee*knee-.693*.693)/(2*d*knee))
+    if(dot<cosLimit){
+      const basis=add(axis,approach,-dot)
+      const offset=canUnit(canDot(basis,basis)>.0000001?basis:
+                         canCross(approach,Math.abs(approach.y)<.9?v(0,1,0):v(1,0,0)))
+      axis=add(pilMul(approach,cosLimit),offset,Math.sqrt(Math.max(0,1-cosLimit*cosLimit)))
+    }
+    const joint=add(ankle,axis,knee)
+    const level=r.shelf(joint.x,joint.z,.068)+.054
+    const min=Math.min(.891,(level-ankle.y)/knee)
+    if(axis.y<min){
+      const heading=Math.atan2(axis.x,axis.z), k=Math.sqrt(1-min*min)
+      axis=v(k*Math.sin(heading),min,k*Math.cos(heading))
+    }
+    let goal=add(ankle,axis,knee)
+    // Keep room for the hock under a rolling shoulder. If the paw is
+    // flailing in free air, shorten that arc before it catches the leg.
+    const delta=add(goal,site,-1)
+    const foldRoom=.227-.046*settle
+    const below=Math.sqrt(Math.max(0,foldRoom*foldRoom-delta.x*delta.x-delta.z*delta.z))
+    if(below>0&&Math.abs(delta.y)<below){
+      goal=hostSink(goal,Math.max(ground+knee*axis.y,site.y-below))
+    }
+    if(!r.flat){
+      // A stretched paw can end up one tread higher than its requested
+      // target. Shorten its reach on that stone before solving the leg.
+      const ray=add(goal,site,-1)
+      if(canDot(ray,ray)>.695*.695){
+        goal=add(site,canUnit(ray),.695)
+        const tip=add(goal,axis,-knee)
+        const y=hostBed(r,tip,foot,c.pad)+.007
+        if(y>tip.y)goal=hostSink(goal,goal.y+y-tip.y)
+      }
+    }
+    const pole=rot(headingQ,v(.488*s,loose-.13,z*(-1.217+.189*loose)))
+    const upper=hostFold(r,4+k,8+k,site,goal,pole,.354,.343,.083,(near?.921:.451)*settle)
+    const pad=add(upper.tip,axis,-knee)
+    hostBend(r,18+k,upper.tip,pad)
+    r.pose(id,pad,foot)
+  }
+  const root=add(hips,rot(rear,v(0,.059,.139)))
+  const low=hostTile(r,root.x,root.z,.113,.332)
+  const lie=Math.atan2(root.y-low-.052,.315)
+  const tail=r.follow(16,turn(lie*roll-.319*recoil,side*(.291+.511*roll)),.512,.178)
+  r.pose(16,root,tail)
+  const tip=add(root,rot(tail,v(0,.031,.313)))
+  const sink=Math.atan2(tip.y-hostTile(r,tip.x,tip.z,.353,.338)-.071,.34)
+  const lash=side*(.334+1.054*roll-.693*pulse(12,21,35)+.357*pulse(35,42,58))
+  let flick=r.follow(17,turn(sink*.882,lash),.461,.212)
+  if(!r.flat){
+    const clearance=hostBed(r,tip,flick,c.switch)+.005-tip.y
+    if(clearance>0)flick=mul(flick,turn(-Math.min(.337,4.35*clearance)))
+  }
+  r.pose(17,tip,flick)
 }
 
 function host(w:World,i:number,kind:string,p:Vec3,yaw:number,time:number,phase:number,
@@ -331,24 +1081,26 @@ function host(w:World,i:number,kind:string,p:Vec3,yaw:number,time:number,phase:n
   // A motionless figure beyond the next stretch of road has only a
   // fraction of a pixel of breathing motion each tick. Stagger those
   // poses, always updating movement, gestures and close figures.
-  if(w.tick>9 && speed<.001 && !flash && (action==="idle"||action==="fade"&&t===1)){
+  if(w.tick>9 && speed<.001 && !flash && (action==="idle"||action==="fade"&&t>=.82)){
     const key="e"+i+"_"
     if(p.x===w.value(key+"x") && p.z===w.value(key+"z") && yaw===w.value(key+"yaw")){
-      if(action==="fade" && w.value(key+"age")>96)return
+      if(action==="fade" && w.value(key+"age")>72)return
       const d=Math.hypot(w.value("x")-p.x,w.value("z")-p.z)
       if(d>28 && (Math.round(time*60)+i)%(d>54?4:2))return
     }
   }
-  const r=hostRig(w,i,p,yaw), pose=r.pose
+  const r=hostRig(w,i,p,yaw,action==="fade"), pose=r.pose
+  if(action==="fade"){
+    hostFall(w,r,i,kind,yaw,time,speed,t)
+    return
+  }
   const v=canV,add=canAdd,rot=canRot,turn=canEuler,mul=canMul
   const sin=Math.sin,cos=Math.cos,pi=Math.PI,clock=time+1.379*i
   const ramp=(a:number,b:number)=>canRamp(t,a,b)
   const hold=(a:number,b:number,c:number,d:number)=>ramp(a,b)*(1-ramp(c,d))
-  const down=action==="fade"?ramp(.038,.849):0
-  const alive=1-down
-  const hurt=action==="hurt"?hold(0,.331,.369,1):.144*flash*alive
+  const hurt=action==="hurt"?hold(0,.331,.369,1):.144*flash
   if(kind==="hound"){
-    hostHound(r,clock,phase,speed,action,t,hurt,down)
+    hostHound(r,clock,phase,speed,action,t,hurt)
     return
   }
 
@@ -361,22 +1113,18 @@ function host(w:World,i:number,kind:string,p:Vec3,yaw:number,time:number,phase:n
   const smash=action==="slam"?hold(.462,.637,.739,.993):0
   const rain=action==="rain"?hold(.009,.584,.711,.973):0
   const release=action==="rain"?hold(.563,.673,.726,.891):0
-  const beat=sin(clock*(heavy?1.536:2.13))*alive,sway=sin(clock*1.331)*alive
+  const beat=sin(clock*(heavy?1.536:2.13)),sway=sin(clock*1.331)
   const crosswalk=canRamp(Math.abs(r.strafe),.371,.894)*run
   const step=run*pilBlend(sin(phase),sin(phase*3),crosswalk)
   const weight=run*pilBlend(cos(phase),cos(phase*3),crosswalk)
-  const recoil=down*(1-down)*4
-  // The final note throws the Votary off the pilgrim's line. Keep the
-  // stance fixed while the exposed side of the chest recoils first.
-  const recoilSide=!heavy && !singer && action==="fade"?hold(0,.084,.268,.632):0
-  const irregular=(!r.flat && (down>0||smash>0))?
+  const irregular=(!r.flat && smash>0)?
                       canRamp(hostTile(r,0,0,.597,.918),.016,.138):0
   const crouch=(heavy?.074:.052)*run*(.46+.54*cos(2*phase-.51))+
                 .099*wind+(heavy?.472:.071)*smash+(heavy?.143:.109)*sweep
-  let hip=v(-(heavy?.081:.051)*weight+.052*hurt+.054*down-.041*wind+.054*sweep-.081*recoilSide,
-              (heavy?1.165:.883)+.009*beat-crouch-down*(heavy?.819:.553)+
-              irregular*(.294*smash+(heavy?.18:.164)*down),
-              .007+.077*wind+.037*hurt-.105*smash+.115*recoilSide)
+  let hip=v(-(heavy?.081:.051)*weight+.052*hurt-.041*wind+.054*sweep,
+              (heavy?1.165:.883)+.009*beat-crouch+
+              irregular*(.294*smash),
+              .007+.077*wind+.037*hurt-.105*smash)
   const feet=[]
   if(!singer){
     const width=heavy?.238:.11
@@ -394,19 +1142,18 @@ function host(w:World,i:number,kind:string,p:Vec3,yaw:number,time:number,phase:n
       const lift=run*pilBlend(forward.lift,.476*lateral.lift,crosswalk)
       // Widen for a toll. Step through the leading foot as the right
       // shoulder crosses the altar at the contact frame.
-      const offset=(heavy?.281:.134)+.066*wind+.156*smash+.11*down+.113*crosswalk
+      const offset=(heavy?.281:.134)+.066*wind+.156*smash+.113*crosswalk
       const x=s*Math.max(heavy?.155:.084,offset-s*stride*r.strafe)
       const z=stride*r.ahead+s*(.036*(1-run)+.152*wind-.203*sweep+.101*smash+
-                         (heavy?.133:.092)*r.strafe*run)+.326*down
-      const yaw=-s*(.112+.178*down+.113*wind+.117*smash)-.416*run*r.strafe
-      const pitch=pilBlend(forward.pitch,.191*lateral.pitch,crosswalk)*run+.221*down
+                         (heavy?.133:.092)*r.strafe*run)
+      const yaw=-s*(.112+.113*wind+.117*smash)-.416*run*r.strafe
+      const pitch=pilBlend(forward.pitch,.191*lateral.pitch,crosswalk)*run
       const raise=(heavy?.221:.131)*lift
       // The trailing foot resists until the reach has passed its
       // midpoint. Transfer to the advancing foot before contact.
       const plant=run===0||(crosswalk<.5?forward:lateral).stance
       const lead=action==="sweep"?(t<(heavy?.532:.504)?0:1):
                  action==="slam"?(t<.593?1:0):
-                 down?(down<.55?1:0):
                  run?(weight>0?0:1):(Math.floor(clock*6)&1)
       const bearing=side===lead
       const boot=hostFoot(r,8+side,heavy?hostSabat:hostShoe,s,x,z,bearing?0:pitch,yaw,
@@ -417,23 +1164,23 @@ function host(w:World,i:number,kind:string,p:Vec3,yaw:number,time:number,phase:n
     }
   }
   const pitch=(heavy?-.079:singer?-.047:-.243)-.104*run+.023*beat-.154*sweep+
-              .214*lift-.594*smash+.116*rain+.338*hurt+(singer?-.54:.916)*down+.406*recoilSide
-  const twist=.083*sway+.179*step-.782*wind+1.21*sweep*(2*cross-1)+.188*hurt+.471*recoilSide
-  const roll=.033*sway+.061*weight-.18*hurt+.188*down+.121*wind-.174*sweep+.448*recoilSide
+              .214*lift-.594*smash+.116*rain+.338*hurt
+  const twist=.083*sway+.179*step-.782*wind+1.21*sweep*(2*cross-1)+.188*hurt
+  const roll=.033*sway+.061*weight-.18*hurt+.121*wind-.174*sweep
   const spine=r.follow(0,turn(pitch,twist,roll),sweep+smash>.05?.878:.521,.157+.121*sweep)
   // Rotate about the waist to keep the throat, collar, harness and
   // tassets joined when a deep gesture tips the whole torso forward.
-  const trunk=singer?v(.084*sway,1.782+.088*beat+.187*rain-.979*down,
+  const trunk=singer?v(.084*sway,1.782+.088*beat+.187*rain,
                         .039-.156*run+.063*hurt):
         add(hip,add(rot(spine,v(0,heavy?.469:.297,0)),
-              v(.031*sway-.072*wind+.061*sweep*(1-2*cross)-.064*recoilSide,
-                (heavy?.077:.053)+.067*lift+.031*hurt+.082*down,
-                .016-.039*run-.048*sweep-.079*smash+.029*hurt+.087*down)))
+              v(.031*sway-.072*wind+.061*sweep*(1-2*cross),
+                (heavy?.077:.053)+.067*lift+.031*hurt,
+                .016-.039*run-.048*sweep-.079*smash+.029*hurt)))
   const chest=r.trail(0,trunk,.503+.357*smash+.271*sweep,heavy?.087:.068)
   const rib=(x:number,y:number,z:number)=>add(chest,rot(spine,v(x,y,z)))
   const head=heavy?rib(0,.462,-.119):singer?rib(0,.545,-.047):rib(0,.421,-.106)
   const cant=(singer?-.175:heavy?-.054:.126)+.165*rain+.329*release+.192*wind-
-              .373*hurt-.554*down+.036*beat+.214*recoil+.153*smash+.187*recoilSide
+              .373*hurt+.036*beat+.153*smash
   const face=r.follow(1,mul(spine,turn(cant,-.737*twist+.086*sway,
                  .086*beat+.246*hurt+.109*sweep)),.538,.214)
   pose(0,chest,spine)
@@ -446,7 +1193,7 @@ function host(w:World,i:number,kind:string,p:Vec3,yaw:number,time:number,phase:n
          r.follow(15,mul(face,turn(.081,clock*.468-.976*wind-1.36*lift)),.72,.218))
   }else if(singer){
     for(let k=0;k<6;k++){
-      const angle=k*pi/3, wave=.081*sin(clock*1.693+.818*k)*alive
+      const angle=k*pi/3, wave=.081*sin(clock*1.693+.818*k)
       const knot=rib(.167*sin(angle),-.443,-.137*cos(angle))
       hostHang(r,8+k,knot,1.158,.183,.182,.091+wave-.164*run*cos(angle)+.269*rain,
                 -angle+.073*sway,.076*beat,false)
@@ -455,7 +1202,7 @@ function host(w:World,i:number,kind:string,p:Vec3,yaw:number,time:number,phase:n
          r.follow(18,mul(face,turn(0,0,.163*clock+1.027*rain)),.53,.168))
   }else{
     pose(14,relic,mul(spine,turn(.026*beat,0,.071*sway)))
-    const open=.056+.217*wind+.344*sweep+.041*beat+.065*run+.316*hurt+.27*down+.341*recoilSide
+    const open=.056+.217*wind+.344*sweep+.041*beat+.065*run+.316*hurt
     pose(17,add(head,rot(face,v(0,-.064,-.112))),mul(face,turn(-open)))
     const trail=.047+.12*run+.108*weight*weight+.136*sweep+.029*sway
     hostHang(r,18,add(hip,v(0,.057,.032)),.759,.034,.411,trail,.163*twist,.048*step,true)
@@ -464,20 +1211,12 @@ function host(w:World,i:number,kind:string,p:Vec3,yaw:number,time:number,phase:n
   for(const leg of feet){
     const {s,side,boot,socket}=leg
     const origin=add(socket,v(0,hip.y,0))
-    let knee=v(s*(.226+(.591-.312*irregular)*down)+.383*run*r.strafe,
-               .15+(.87+.972*irregular)*down,-1.28+.491*down)
-    if(!heavy && irregular && down){
-      // A folded shin settles along a step instead of through its nose.
-      const {x,z}=boot.foot
-      const uphill=v(r.floor(x+.177,z)-r.floor(x-.177,z),0,
-                     r.floor(x,z+.177)-r.floor(x,z-.177))
-      knee=add(knee,uphill,-7.3*down*irregular)
-    }
+    const knee=v(s*.226+.383*run*r.strafe,.15,-1.28)
     const chain=hostChain(r,10+side,12+side,origin,boot.foot,knee,
                           heavy?.602:.457,heavy?.581:.441)
     pose(8+side,boot.foot,boot.q)
     const knot=add(hip,v(s*(heavy?.217:.118),heavy?.019:.049,heavy?-.259:-.187))
-    const wave=sin(clock*2.53+side*2.3)*alive
+    const wave=sin(clock*2.53+side*2.3)
     const kneeSweep=Math.atan2(Math.max(0,knot.z-chain.mid.z+(heavy?.234:.132)),
                                Math.max(.121,knot.y-chain.mid.y))
     const bow=.07+.051*wave+.091*run+.887*kneeSweep
@@ -489,12 +1228,12 @@ function host(w:World,i:number,kind:string,p:Vec3,yaw:number,time:number,phase:n
       // second weight swings from it and settles almost vertically.
       const cloth=hostHang(r,15+side,knot,.403,.034,.18,bow,turnHem,rollHem,false)
       const hem=add(knot,rot(cloth,v(0,-.3455,-.046)))
-      const fold=.078*wave+.133*run+.071*s*step+.047*recoilSide+.168*bow
+      const fold=.078*wave+.133*run+.071*s*step+.168*bow
       hostHang(r,19+side,hem,.457,.037,.164,fold,turnHem+.048*wave,rollHem*.53,false)
     }
   }
   for(let side=0;side<2;side++){
-    const s=side?1:-1, wave=sin(clock*2.816+side*2.2)*alive
+    const s=side?1:-1, wave=sin(clock*2.816+side*2.2)
     const shoulder=rib(s*(heavy?.553:singer?.281:.237),heavy?.187:singer?.232:.212,.016)
     if(heavy){
       pose(16+side,shoulder,mul(spine,turn(.081*wave-.224*lift,.171*wave,
@@ -530,23 +1269,19 @@ function host(w:World,i:number,kind:string,p:Vec3,yaw:number,time:number,phase:n
       aim(v(s*.908,2.586,-.803),release)
       palm=v(palm.x,palm.y,palm.z-2.21*rain*(1-rain))
     }
-    if(recoilSide)aim(v(s*.565-.181,1.396-.321*s,.137),recoilSide)
     aim(v(s*(heavy?1.136:.778),heavy?1.37:singer?1.45:1.049,singer?-.048:-.212),hurt)
     palm=v(palm.x,palm.y,palm.z-.587*hurt*(1-hurt))
-    const lowZ=-.351-.145*side, lowX=s*(heavy?.936:.513)
-    if(down)aim(v(lowX,Math.max(0,hostTile(r,lowX,lowZ,heavy?.243:.283,.274))+
-                      (heavy?.249:.129),lowZ),down)
     const force=Math.max(smash,sweep,release)
     palm=r.trail(2+side,palm,.543+.409*force,(heavy?.186:.119)+.137*force)
-    if(!r.flat && (down>.321||smash>.436)){
+    if(!r.flat && smash>.436){
       const plane=hostTile(r,palm.x,palm.z,heavy?.239:.26,.258)
       palm=v(palm.x,Math.max(palm.y,plane+(heavy?.244:.113)),palm.z)
     }
     const pitch=heavy?.184+.217*wave+1.594*lift+.42*sweep:
                 singer?.384+.236*wave+2.331*rain-.377*release:
                 2.339+.064*wave-.976*wind-1.087*sweep
-    const flat=1-(1-down)**2*(1-smash)**2
-    const clasp=(heavy||singer)?0:(1-hurt)*(1-down)*(1-recoilSide)*
+    const flat=1-(1-smash)**2
+    const clasp=(heavy||singer)?0:(1-hurt)*
                 (side===1?1-Math.max(wind,sweep):1)
     const reach=turn(pitch*(1-flat)+(heavy?0:pi*.5)*flat,
                      -s*(heavy?.131:singer?.361:.719),s*(singer?.47+.354*rain:.095)*(1-flat))
