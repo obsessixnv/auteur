@@ -811,6 +811,9 @@ fn read(
         }
     }
     crate::drive::install(&mut scene, &intents)?;
+    if lighting.environment.ripples.is_some() && !lighting.environment.reflections {
+        return Err("world.ripples requires world.reflections on".into());
+    }
     scene.validate()?;
     for (id, mount) in &lighting.mounts {
         if let Some(span) = &mount.span
@@ -890,6 +893,7 @@ fn read(
                         | "halos"
                         | "particles"
                         | "reflections"
+                        | "ripples"
                         | "skylight"
                         | "horizon"
                         | "atlas"

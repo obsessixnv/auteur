@@ -211,39 +211,7 @@ fn prepare(
     }
 }
 
-fn draw(
-    ctx: &mut RenderContext,
-    pipeline: &RenderPipeline,
-    input: &BindGroup,
-    output: &TextureView,
-    accumulate: bool,
-) {
-    let mut pass = ctx
-        .command_encoder()
-        .begin_render_pass(&RenderPassDescriptor {
-            label: Some("lens"),
-            color_attachments: &[Some(RenderPassColorAttachment {
-                view: output,
-                depth_slice: None,
-                resolve_target: None,
-                ops: Operations {
-                    load: if accumulate {
-                        LoadOp::Load
-                    } else {
-                        LoadOp::Clear(default())
-                    },
-                    store: StoreOp::Store,
-                },
-            })],
-            depth_stencil_attachment: None,
-            timestamp_writes: None,
-            occlusion_query_set: None,
-            multiview_mask: None,
-        });
-    pass.set_pipeline(pipeline);
-    pass.set_bind_group(0, input, &[]);
-    pass.draw(0..3, 0..1);
-}
+use super::fullscreen::draw;
 
 fn glow(
     view: ViewQuery<(&ViewTarget, &Lens, &Buffers)>,

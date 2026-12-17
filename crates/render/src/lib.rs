@@ -676,6 +676,12 @@ impl Stage {
             looks.lighting.and_then(|l| l.environment.weather),
             looks.tick.unwrap_or_default(),
         );
+        style::ripples::place(
+            world,
+            self.camera,
+            looks.lighting.and_then(|l| l.environment.ripples),
+            looks.tick.unwrap_or_default(),
+        );
         let soft = looks.lighting.is_some_and(|l| l.environment.soft_particles);
         let eye = world.get::<Transform>(self.camera).unwrap().rotation;
         self.effects.draw(

@@ -173,6 +173,7 @@ world.mist .35 .39 .47 .032 -2.72 1.38 .48 -.16
 world.halos 1.22
 world.projections models/windows.png
 world.reflections on
+world.ripples 1.2 .34
 world.particles soft
 world.weather rain .56 2.4 -.8
 20.unlit on
@@ -200,6 +201,8 @@ value.flare .625
 * [Fade](decisions/0187-solid-emission.md) controls emission on a solid or additive body or mount. Bind it to an existing value with `25.fade flare`. Zero turns the glow off and one restores full brightness. Values beyond those endpoints are clamped for display. On solid geometry the albedo, mask and depth remain intact. A point light on the same body keeps its own brightness.
 * Weather draws fine slanted rain or drifting ash with occasional glowing motes. Give the kind (`rain` or `ash`), intensity above 0 through 1, then wind along X and Z in metres per second (−20 through 20 each). For slow embers try `world.weather ash .56 .45 -.23`. Omit the line for clear air. Weather follows the local tick, works independently of soft particles and has no collision or game-state cost. Opaque geometry hides the particles behind it. The field extends indoors, so leave it off in covered levels.
 * Reflections switch to a more expensive deferred pass. Use a smooth surface and check the actual camera. Only visible geometry can appear in the screen trace. Profile the result at your target resolution. These properties apply to ordinary bodies. Character skins use their own materials.
+
+* [Rain impacts](decisions/0189-ripples.md) change the reflected light on smooth upward-facing surfaces. Use `world.reflections on` and give the wave strength (0.001 to 2) and the upper perceptual roughness (0.05 to 1). Omit the line for a dry surface. Check polished floors under cover, since this effect has no roof test. Rain in the air is independent.
 
 #### Distant landscape and reflected light
 

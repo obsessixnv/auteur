@@ -1,9 +1,11 @@
 //! Shared, deterministic lighting and materials for all views.
+mod fullscreen;
 mod ibl;
 mod lens;
 pub(super) mod mist;
 pub(super) mod order;
 pub(super) mod rays;
+pub(super) mod ripples;
 mod sky;
 pub(super) mod weather;
 use bevy::{
@@ -68,6 +70,7 @@ impl RenderMode {
             app.add_plugins(lens::LensPlugin);
             mist::install(app);
             order::install(app);
+            ripples::install(app);
         }
         if self == Self::Rays {
             rays::install(app);

@@ -43,6 +43,8 @@ pub struct Environment {
     pub halos: Option<f32>,
     pub soft_particles: bool,
     pub reflections: bool,
+    /// Impact strength and upper perceptual roughness on wet surfaces.
+    pub ripples: Option<[f32; 2]>,
     pub skylight: Option<f32>,
     /// Direction toward the light, sRGB, lux.
     pub sun: Option<[f32; 7]>,
@@ -253,6 +255,12 @@ impl Environment {
                 }
                 self.reflections = true;
             }
+            "ripples" => {
+                let values = read(v, n, field, [(0.001, 2.), (0.05, 1.)])?;
+                if self.ripples.replace(values).is_some() {
+                    return Err(duplicate().into());
+                }
+            }
             "skylight" => {
                 let [v] = read(v, n, field, [(0., 10.)])?;
                 if self.skylight.replace(v).is_some() {
@@ -329,6 +337,9 @@ impl Environment {
         }
         if self.reflections {
             out.push(("world.reflections".into(), "on".into()))
+        }
+        if let Some(values) = self.ripples {
+            out.push(("world.ripples".into(), nums(&values)))
         }
         if let Some(v) = self.skylight {
             out.push(("world.skylight".into(), v.to_string()))
@@ -581,6 +592,35 @@ mod tests {
         let a = parse(&text).unwrap();
         assert_eq!(a, parse(&to_text(&a)).unwrap());
         assert_eq!(changes(&dry, &a).len(), 2);
+    }
+
+    #[test]
+    fn ripples_need_a_reflective_world_and_do_not_change_play() {
+        let dry = parse(&format!("{BODY}world.reflections on\nworld.complete\n")).unwrap();
+        let text = format!("{BODY}world.ripples 1.2 .34\nworld.reflections on\nworld.complete\n");
+        let wet = parse_files(&text, "10.fixed world.ripples\n").unwrap();
+        assert_eq!(dry.scene, wet.scene);
+        assert_eq!(wet.lighting.environment.ripples, Some([1.2, 0.34]));
+        let wet = parse(&text).unwrap();
+        assert_eq!(wet, parse(&to_text(&wet)).unwrap());
+        let edits = changes(&dry, &wet);
+        assert_eq!(edits.len(), 1);
+        assert_eq!(edits[0].key, "world.ripples");
+        let missing = parse(&text.replace("world.reflections on\n", "")).unwrap_err();
+        assert!(missing.to_string().contains("world.reflections on"));
+        for bad in [
+            "0 .1",
+            "-.01 1",
+            "2.1 .1",
+            "1 .04",
+            "1 1.1",
+            "1 NaN",
+            "1",
+            "1 .4 0",
+            "1 .4\nworld.ripples 1 .3",
+        ] {
+            assert!(parse(&text.replace("1.2 .34", bad)).is_err(), "{bad}");
+        }
     }
 
     #[test]
