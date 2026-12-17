@@ -101,37 +101,8 @@ impl Pass {
                 ),
             ),
         );
-        let bindings = device.create_pipeline_layout(&PipelineLayoutDescriptor {
-            label: Some(label),
-            bind_group_layouts: &[Some(&layout)],
-            immediate_size: 0,
-        });
         let pipeline = |entry, format, write_mask| {
-            device.create_render_pipeline(&RawRenderPipelineDescriptor {
-                label: Some(entry),
-                layout: Some(&bindings),
-                vertex: RawVertexState {
-                    module: &module,
-                    entry_point: Some("screen"),
-                    compilation_options: default(),
-                    buffers: &[],
-                },
-                fragment: Some(RawFragmentState {
-                    module: &module,
-                    entry_point: Some(entry),
-                    compilation_options: default(),
-                    targets: &[Some(ColorTargetState {
-                        format,
-                        blend: None,
-                        write_mask,
-                    })],
-                }),
-                primitive: default(),
-                depth_stencil: None,
-                multisample: default(),
-                multiview_mask: None,
-                cache: None,
-            })
+            super::fullscreen::pipeline(device, &module, &layout, entry, format, write_mask, 1)
         };
         let mut field = UniformBuffer::from(data);
         field.write_buffer(device, queue);

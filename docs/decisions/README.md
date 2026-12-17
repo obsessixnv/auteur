@@ -195,3 +195,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0188](0188-standby-mips.md) | Refill prepared texture levels during play within a 32 MiB allowance. |
 | [0189](0189-ripples.md) | Disturb wet surfaces with repeatable rain strikes before lighting. |
 | [0190](0190-point-shadows.md) | Shadow a carried light or a fixture with six local views. |
+| [0191](0191-focus.md) | Pull focus between moving subjects while keeping the interface sharp. |

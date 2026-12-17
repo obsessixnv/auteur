@@ -96,6 +96,8 @@ impl CapsuleShadow {
 pub struct Lighting {
     pub environment: Environment,
     pub horizon: Option<Horizon>,
+    /// Named focal distance (metres) and entrance pupil diameter (mm).
+    pub focus: Option<[String; 2]>,
     pub atlas: Option<std::sync::Arc<crate::panel::Atlas>>,
     /// Full-colour patterns, independent of the screen interface.
     pub projections: Option<std::sync::Arc<crate::panel::Atlas>>,
@@ -690,6 +692,30 @@ mod tests {
             "1 .4\nworld.ripples 1 .3",
         ] {
             assert!(parse(&text.replace("1.2 .34", bad)).is_err(), "{bad}");
+        }
+    }
+
+    #[test]
+    fn focus_binds_two_existing_values_in_either_order() {
+        let dry = format!("{BODY}value.iris 0\nvalue.focal 1.65\nworld.complete\n");
+        let src = format!("world.focus focal iris\n{dry}");
+        let on = parse(&src).unwrap();
+        let off = parse(&dry).unwrap();
+        assert_eq!(on.scene, off.scene);
+        assert_eq!(on, parse(&to_text(&on)).unwrap());
+        parse_files(&src, "7.fixed world.focus\n").unwrap();
+        let edits = changes(&off, &on);
+        assert_eq!(edits.len(), 1);
+        assert_eq!(edits[0].key, "world.focus");
+        for bad in [
+            "missing iris",
+            "focal missing",
+            "focal",
+            "focal 5",
+            "focal iris extra",
+            "focal iris\nworld.focus focal iris",
+        ] {
+            assert!(parse(&src.replacen("focal iris", bad, 1)).is_err(), "{bad}");
         }
     }
 

@@ -157,9 +157,7 @@ pub(crate) fn place(
     // A replacement camera has a fresh attachment, even in a world that
     // already rendered another scene with mist enabled.
     if world.get_resource::<Air>().and_then(|air| air.camera) != Some(camera) {
-        let mut view = world.get_mut::<Camera3d>(camera).unwrap();
-        let usage = TextureUsages::from(view.depth_texture_usages);
-        view.depth_texture_usages = (usage | TextureUsages::TEXTURE_BINDING).into();
+        super::sample_depth(world, camera);
     }
     if let Some(mut old) = world.get_resource_mut::<Air>() {
         if *old != next {

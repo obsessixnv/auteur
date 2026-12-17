@@ -138,6 +138,9 @@ pub(crate) fn records(world: &World) -> Vec<(String, String)> {
     let scene = &world.scene;
     let mut out = vec![("world.gravity".to_string(), nums(&scene.gravity))];
     world.lighting.environment.records(&mut out);
+    if let Some([target, pupil]) = &world.lighting.focus {
+        out.push(("world.focus".into(), format!("{target} {pupil}")));
+    }
     if let Some(h) = &world.lighting.horizon {
         out.push(("world.horizon".into(), h.record()));
     }
@@ -551,6 +554,21 @@ fn read(
                 );
                 continue;
             }
+            if field == "focus" {
+                if lighting.focus.is_some() {
+                    return Err(twice().into());
+                }
+                let mut keys = value.split_whitespace();
+                let (Some(target), Some(pupil), None) = (keys.next(), keys.next(), keys.next())
+                else {
+                    return Err(format!(
+                        "line {n}: world.focus needs a distance and an aperture value name"
+                    )
+                    .into());
+                };
+                lighting.focus = Some([target.to_owned(), pupil.to_owned()]);
+                continue;
+            }
             if field == "horizon" {
                 if lighting.horizon.is_some() {
                     return Err(twice().into());
@@ -816,6 +834,13 @@ fn read(
     }
     scene.validate()?;
     lighting.check_shadows()?;
+    if let Some(bindings) = &lighting.focus {
+        for key in bindings {
+            if !scene.values.contains_key(key) {
+                return Err(format!("world.focus needs value.{key}").into());
+            }
+        }
+    }
     for (id, mount) in &lighting.mounts {
         if let Some(span) = &mount.span
             && !scene.bodies.iter().any(|b| b.id == span.target)
@@ -897,6 +922,7 @@ fn read(
                         | "ripples"
                         | "skylight"
                         | "horizon"
+                        | "focus"
                         | "atlas"
                         | "projections"
                 )

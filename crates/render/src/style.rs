@@ -1,4 +1,5 @@
 //! Shared, deterministic lighting and materials for all views.
+pub(super) mod focus;
 mod fullscreen;
 mod ibl;
 mod lens;
@@ -70,6 +71,7 @@ impl RenderMode {
             let size = if self == Self::Balanced { 256 } else { 512 };
             app.insert_resource(bevy::light::PointLightShadowMap { size });
             app.add_plugins(lens::LensPlugin);
+            focus::install(app);
             mist::install(app);
             order::install(app);
             ripples::install(app);
@@ -112,6 +114,17 @@ pub(super) fn check(world: &World) -> crate::Result<()> {
         support(Some(settings), limits.max_storage_textures_per_shader_stage)?;
     }
     Ok(())
+}
+
+// A new scene camera can have a fresh attachment even if another scene
+// already used a depth-aware lens or fog layer in the same renderer.
+fn sample_depth(world: &mut World, camera: Entity) {
+    use bevy::render::render_resource::TextureUsages;
+    let mut view = world.get_mut::<Camera3d>(camera).unwrap();
+    let usage = TextureUsages::from(view.depth_texture_usages);
+    if !usage.contains(TextureUsages::TEXTURE_BINDING) {
+        view.depth_texture_usages = (usage | TextureUsages::TEXTURE_BINDING).into();
+    }
 }
 
 pub(super) fn camera(world: &mut World, camera: Entity) {

@@ -15,6 +15,7 @@ use bevy::{
     prelude::*,
     render::{
         RenderApp, RenderPlugin,
+        error_handler::RenderErrorHandler,
         render_asset::RenderAssets,
         render_resource::{
             Buffer, BufferDescriptor, BufferUsages, CommandEncoderDescriptor, MapMode,
@@ -176,6 +177,9 @@ use std::{collections::BTreeMap, path::Path, time::Duration};
 pub use style::{PbrSettings, RenderMode};
 
 pub type Result<T> = std::result::Result<T, Box<dyn std::error::Error + Send + Sync>>;
+
+#[derive(Resource)]
+struct DrawError(String);
 
 /// Width and height of a picture, in pixels.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -352,6 +356,12 @@ impl Renderer {
                 .disable::<TerminalCtrlCHandlerPlugin>()
                 .disable::<PanicHandlerPlugin>(),
         );
+        // Off-screen renders have no process-wide logger. Keep the driver's
+        // explanation while leaving Bevy's normal stop policy in place.
+        app.insert_resource(RenderErrorHandler(|error, main, render| {
+            main.insert_resource(DrawError(format!("{error:?}")));
+            (RenderErrorHandler::default().0)(error, main, render)
+        }));
         mode.install(&mut app);
         // No clock of the machine: every frame is one tick long.
         app.insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_nanos(
@@ -505,6 +515,9 @@ impl Renderer {
             ticket.verify()?;
         }
         if self.app.should_exit().is_some() {
+            if let Some(reason) = self.app.world().get_resource::<DrawError>() {
+                return Err(format!("drawing failed: {}", reason.0).into());
+            }
             return Err("the renderer stopped with an error".into());
         }
         let world = self.app.sub_app(RenderApp).world();
@@ -681,6 +694,12 @@ impl Stage {
             self.camera,
             looks.lighting.and_then(|l| l.environment.ripples),
             looks.tick.unwrap_or_default(),
+        );
+        style::focus::place(
+            world,
+            self.camera,
+            looks.lighting.and_then(|l| l.focus.as_ref()),
+            &scene.values,
         );
         let soft = looks.lighting.is_some_and(|l| l.environment.soft_particles);
         let eye = world.get::<Transform>(self.camera).unwrap().rotation;
