@@ -15,22 +15,25 @@ WAVES=((2,3,.009,1.083),(-4,7,.009,2.77),(1,12,.006,.178),
 
 
 def bake():
-    """The finest waves break up the reflection. The largest govern the runoff."""
-    n=512
+    """Dark tidal water, driven rain and the broken flecks at the head of a ripple."""
+    n=1024
     rng=Random(1703)
     gust,curl,chop,ripple,tips,foam=[field(rng,a,b) for a,b in (
         (6,7),(9,14),(11,34),(24,87),(69,173),(99,219))]
     height=[0.]*(n*n)
-    for k in range(134):
-        # Rain has just struck. Each impact sends two intermittent rings outwards.
-        radius=rng.uniform(3.09,12.317)
+    for k in range(193):
+        radius=rng.uniform(6.11,27.773)
         x,z=rng.random()*n,rng.random()*n
-        edge=int(radius+6.)
+        edge=int(radius+13)
+        strength=rng.uniform(.09,.25)
+        skew=rng.uniform(.84,1.121)
+        drift=rng.uniform(0,tau)
         for j in range(int(z)-edge,int(z)+edge):
             for i in range(int(x)-edge,int(x)+edge):
-                d=hypot(i-x,j-z)-radius
-                if abs(d)<5.4:
-                    height[j%n*n+i%n]+=.206*sin(d*1.871)*exp(-d*d*.169)
+                d=hypot((i-x)*skew,j-z)-radius
+                if abs(d)<9.7:
+                    amp=.74+.26*sin((i-x)*.293+(j-z)*.08+drift)
+                    height[j%n*n+i%n]+=strength*amp*sin(d*.934)*exp(-d*d*.041)
     samples=[]
     for i in range(n*n):
         x,z=i%n/n,i//n/n
@@ -41,21 +44,26 @@ def bake():
         d=tips(x-.003*b,z+.003*c)
         f=foam(x+.006*a,z-.004*b)
         noise=rng.uniform(-1,1)
-        height[i]+=.227*c+.278*a+.14*b+.077*d+.025*f+.009*noise
-        wet=.367*g+.841*a+.328*b+.415*d+.249*f+.23*noise
-        spray=min(1.,max(0.,2.8*(wet-1.304)))
-        samples.append((g,noise,spray))
+        tide=sin(28*tau*z-7*tau*x+2.277*g+1.957*c+1.039*a)
+        run=sin(17*tau*x+16*tau*z+2.157*c+1.73*b)
+        front=.5+.5*run
+        rain=height[i]
+        height[i]+=.366*c+.351*a+.179*b+.093*d+.04*f+.008*noise
+        height[i]+=(.107+.163*front)*tide+.089*run
+        wet=.419*g+.731*a+.411*b+.549*d+.197*f+.168*noise+.376*tide+.15*c
+        spray=min(1.,max(0.,2.8*(wet-1.511)))
+        samples.append((g,noise,spray,rain,front))
     colour,normal,finish=bytearray(),bytearray(),bytearray()
-    for i,(g,noise,spray) in enumerate(samples):
+    for i,(g,noise,spray,rain,front) in enumerate(samples):
         x=i%n
-        q=.676+.217*g
+        q=.779+.237*g
         a=q*(height[i-1 if x else i+n-1]-height[i+1 if x<n-1 else i-n+1])
         b=q*(height[(i+n)%len(height)]-height[i-n])
         inv=126/sqrt(1+a*a+b*b)
-        normal.extend((128+round(a*inv),128+round(b*inv),128+round(inv)))
-        tone=round(4*g+5*height[i]+3*noise+spray*148)
-        colour.extend((21+tone,44+tone,48+tone))
-        finish.extend((0,round(78+9*g+6*noise+97*spray),round(107-98*spray)))
+        normal.extend((128+round(a*inv),128+round(b*inv),round(128+inv)))
+        tone=round(8*g+9*height[i]+3*noise+spray*119+41*rain+3*front)
+        colour.extend((max(2,23+tone),52+tone,56+tone))
+        finish.extend((0,round(77+9*g+5*noise+91*spray+8*front),round(91-82*spray)))
     for ext,raw in (('',colour),('_normal',normal),('_finish',finish)):
         art.png('inundation_rain'+ext,n,n,(raw[i:i+3*n] for i in range(0,len(raw),3*n)))
 

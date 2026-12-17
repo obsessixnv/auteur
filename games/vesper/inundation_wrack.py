@@ -3,7 +3,9 @@ from math import cos, pi, sin, tau
 from random import Random
 
 from inundation_copper import Carver
-from inundation_arch import pier, rib
+from inundation_arch import rib
+from inundation_growth import iris, weeds
+from inundation_shoal import buried
 from inundation_swell import LEVEL
 from keep_mesh import radial
 
@@ -89,28 +91,94 @@ def crane():
     return m
 
 
-def collapse():
-    """Broken stones and part of an arch lying in the wash."""
-    m=Carver()
-    rng=Random(3534)
-    for i in range(15):
-        x=-5.4+i*.762
-        z=1.06*sin(i*.713)+rng.uniform(-1.3,1.3)
-        y=rng.uniform(-.761,.073)
-        h=rng.uniform(.516,1.33)
-        end=(x+rng.uniform(-1.933,1.471),y+h,z+rng.uniform(-1.059,1.372))
-        m.span((x,-1.341,z),end,rng.uniform(1.16,2.116),rng.uniform(1.08,1.896),
-               ('stone','shadow','moss')[i%3])
-    for i in range(2):
-        a=(i*1.71-2.17,1.251-i*.767,-.748)
-        b=(i*3.539+1.984,1.138+i*1.114,.753)
-        m.pipe(a,b,.737,'moss',8,tip=.624)
-        m.pipe(b,(b[0]+.31,b[1]+.077,b[2]+.073),.817,'stone',8)
-        m.pipe(a,(a[0]-.21,a[1]-.078,a[2]-.091),.88,'shadow',8)
-        for t in (.067,.194,.803,.86):
+def shard(m,rng,x,z,h):
+    """Trapezoidal voussoir with the exposed edge chipped under the glaze."""
+    w,d=rng.uniform(.527,.996),rng.uniform(.394,.839)
+    with m.at(x,0,z,rng.uniform(-1.675,1.121)):
+        # Descending toward the front in the old joint line.
+        ring=((-w,.883*d),(-.713*w,d),(.74*w,d),(w,.613*d),
+              (w,-.867*d),(.493*w,-d),(-.919*w,-.749*d))
+        dx,dz=rng.uniform(-.478,.354),rng.uniform(-.249,.476)
+        tilt=rng.uniform(-.617,.361)
+        rim=[(u,h+v*tilt,v) for u,v in ring]
+        mid=[(u*.829,y+rng.uniform(.061,.191),v*.849) for u,y,v in rim]
+        foot=[(u+dx,-1.16,v+dz) for u,y,v in rim]
+        stone=rng.choice(('moss','shadow','moss','stone'))
+        for i in range(len(ring)):
+            m.face([foot[i-1],foot[i],rim[i],rim[i-1]],stone)
+            m.face([rim[i-1],rim[i],mid[i],mid[i-1]],'salt' if i in (0,1) else 'moss')
+            m.face([mid[i-1],mid[i],(0,h+.163,0)],stone)
+
+
+def willow(m,rng):
+    """Three pollards have taken hold of the submerged foundations."""
+    for x,z,h in ((-2.37,1.772,1.664),(-1.413,1.231,1.863),(2.723,-1.513,1.073)):
+        knee=x-.441,h*.56,z+.19
+        poll=x-.354,h,z+.317
+        m.pipe((x,-.537,z),knee,.263,'black',6,tip=.178)
+        m.pipe((knee[0],knee[1]-.137,knee[2]),poll,.186,'oak',6,tip=.261)
+        m.lathe(poll[0],poll[2],[(h-.091,.227,'oak'),(h+.043,.296,'oak'),
+                (h+.126,.231,'black')],6)
+        for i in range(6):
+            leaf=rng.uniform(.371,1.116)
+            twig=radial(poll[0]+.084,poll[2],h+.397*leaf,.353,i*2.399)
+            tip=twig[0]+.463*leaf,h+.632*leaf,twig[2]+.103*sin(i)
+            m.pipe(poll,twig,.092,'oak',4,tip=.046)
+            m.pipe(twig,tip,.05,'black',4,tip=.007)
+            if i%2:
+                m.pipe(twig,(tip[0]-.143,tip[1]-.156,tip[2]-.126),.031,'oak',4,tip=.006)
+
+
+def spandrel(m):
+    """Ribs of a chapel window lying at opposite angles in the wash."""
+    for a,b,w in (((-2.118,.883,.313),(2.849,1.376,-.738),.656),
+                  ((.922,.271,1.018),(4.844,.759,.523),.438)):
+        m.pipe(a,b,w,'moss',8,tip=.82*w)
+        for t,d,r in ((-.03,.091,1.18),(.097,.024,1.08),
+                      (.815,.051,.953),(.904,.132,1.09)):
             start=tuple(u+(v-u)*t for u,v in zip(a,b))
-            end=tuple(u+(v-u)*(t+.028) for u,v in zip(a,b))
-            m.pipe(start,end,.797-.098*t,'stone' if t<.5 else 'shadow',8)
+            end=tuple(u+(v-u)*(t+d) for u,v in zip(a,b))
+            m.pipe(start,end,w*r,'stone' if t<.5 else 'shadow',8)
+
+
+def driftwood(m,rng):
+    """A slatted skiff broke up on the shoal. Only a few bent frames remain."""
+    for i in range(7):
+        x=-3.181+i*.939
+        a=x,.069,.873
+        b=x+.177,1.171+.366*cos(i*2.97),1.346
+        m.span(a,b,.156,.174,'oak')
+        m.span((x,.197,.844),(x+.163,.418,-1.564),.183,.154,'oak')
+    for i in range(4):
+        h=.282+i*.186
+        end=rng.uniform(1.661,3.027)
+        m.span((-3.271,.274+h,1.082+.091*i),(end,h,1.028+.098*i),.093,.193,
+               'boards' if i==0 else 'black')
+    m.pipe((-4.263,.043,1.311),(3.619,1.418,-.387),.179,'oak',6,tip=.119)
+    m.span((-.373,.111,-.619),(2.916,.857,2.638),.217,.063,'boards')
+
+
+def collapse(kind):
+    m=Carver()
+    rng=Random(3534+kind*317)
+    for i in range(12):
+        x=-4.741+i*.87
+        z=.859*sin(i*.713)+rng.uniform(-.613,.649)
+        h=rng.uniform(.071,.782)
+        if kind==0 and i in (3,8):
+            h+=.436
+        shard(m,rng,x,z,h)
+    for i in range(4):
+        x=rng.uniform(-4.336,4.228)
+        z=rng.choice((-1,1))*rng.uniform(1.084,1.693)
+        iris(m,rng,x,-.123,z,rng.uniform(.817,1.338),14)
+    weeds(m,rng,-.317,.009,1.867,1.393)
+    if kind==0:
+        spandrel(m)
+    elif kind==1:
+        willow(m,rng)
+    else:
+        driftwood(m,rng)
     return m
 
 
@@ -128,9 +196,10 @@ def ridge(s,place):
             u=x*sign
             place(s,'remnant694',lambda:rib(6.949,True),u,base,z,pi if i%2 else 0)
             for k in (-1,1):
-                place(s,'stump',lambda:pier(True),u+6.949*k,base,z)
+                place(s,'buried',buried,u+6.949*k,base,z)
         for i,(x,z) in enumerate(((14,96),(20,87),(31,83.477),(54,65),
                                    (54,49),(55.071,30),(25,9.107))):
-            place(s,'wrack',collapse,x*sign,LEVEL,z,.13+i*.876*sign)
+            k=(i+(1 if sign<0 else 0))%3
+            place(s,'wrack'+str(k),lambda:collapse(k),x*sign,LEVEL,z,.13+i*.876*sign)
     for x,z,yaw in ((-53.938,57,pi/2),(54.883,40,-pi/2),(24.113,11.413,-1.11)):
         place(s,'crane',crane,x,LEVEL,z,yaw,1.192)

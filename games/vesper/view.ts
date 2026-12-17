@@ -7,6 +7,25 @@ function orbit(p:Place,yaw:number,side:number,y:number,d:number,h:number) {
 function introCamera(g:Frame) {
   const {s,hero:h}=g;
   const n=s.elapsed;
+  if(s.stage===3) {
+    // Drop from the Ferryman to his grille, then pull the same line back
+    // across the landing until the pilgrim is in the playable frame.
+    if(n<132) {
+      const t=n/132;
+      const u=.46*t+.54*ease(t);
+      return pair(vec(lerp(-2.279,2.18,u),lerp(5.561,1.117,u),lerp(46.676,57.917,u)),
+                  vec(0,lerp(7.952,4.43,u),36.28));
+    }
+    const t=(n-132)/140;
+    const u=1-(1-t)*(1-t),v=ease(t);
+    const shoulder=vec(lerp(2.351,.5,u),lerp(1.774,3.10,v),lerp(116.474,121.84,u));
+    // Ease onto the normal starting arm so followEye has the same history.
+    const j=ease(n/272);
+    const arm=relative(h,h.yaw,lerp(-3,.5,j),lerp(4.5,2.1,j),lerp(1,-3.84,j));
+    const eye=slide(shoulder,arm,ease((n-238)/30));
+    return pair(eye,vec(eye.x+lerp(-.086,-.205,v),
+                        eye.y+lerp(1.114,-1.06,v),eye.z-5.811));
+  }
   if(s.stage>0) {
     const u=ease(n/272);
     return pair(relative(h,h.yaw,lerp(-3,.5,u),lerp(4.5,2.1,u),lerp(1,-3.84,u)),

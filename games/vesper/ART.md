@@ -47,6 +47,18 @@ python3 -B games/vesper/keep_march_patina.py
 python3 -B games/vesper/pilgrim_weave.py
 ```
 
+### The Drowned Court
+
+Two fish chasing a pearl recur in the paving and the torn lantern silk. The bronze face above the grille belongs to the [Ferryman](inundation_mask.py). The missing canopy, exposed lifting wheel and remains of his shoulders trace the old water line. The film begins under his crown, follows the tear channels to the grille and cuts back along the same axis to the wharf. The player can walk to both sides of that lock.
+
+The [court](inundation.py) shares the approach stone and patina. Its extra maps supply submerged flags, copper relief and the worn mosaic. Rebuild them with the same environment as above.
+
+```sh
+python3 -B games/vesper/inundation_swell.py
+python3 -B games/vesper/inundation_copper.py
+python3 -B games/vesper/inundation_mosaic.py
+```
+
 ### The four keepers
 
 The [Votary](host_votary.py) carries a cracked porcelain likeness on a chain. Its jaw opens before the sweep and its forward knee lifts the hem. The [hound](host_hound.py) has independent wrists, hocks, jaw, ribs and two tail links. The [Beadle and Singer](host_art.py) wind the bells and open a cage of reeds during their respective calls. The four costumes share [one set of painted surfaces](host_loom.py) for the cloth, metal, porcelain and areas that glow. Use the same `PYTHONPATH` as above and run `python3 -B games/vesper/host_loom.py` to rebuild those three maps.

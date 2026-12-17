@@ -1,13 +1,47 @@
 """Old mooring rings, flood walls and the wet balustrade on the processional walk."""
-from math import ceil, cos, pi, sin, tau
+from math import ceil, pi, tau
 from random import Random
 
-from keep_mesh import Mason, radial
+from keep_mesh import radial
+from inundation_growth import iris, sill, weeds
+from inundation_copper import Carver
+
+
+def hawser(m,x,y,run,level,sag):
+    """A rusted cable passes through the stone fenders below cap height."""
+    def point(t):
+        u=x+run*t
+        return u,level(u)+y-4*t*(1-t)*sag,-.173
+    prev=None
+    for j in range(7):
+        a,b,c=point(j/6)
+        ring=[(a,b+v,c+w) for v,w in ((.035,0),(0,.038),(-.035,0),(0,-.038))]
+        if prev:
+            for i in range(4):
+                m.face([prev[i-1],prev[i],ring[i],ring[i-1]],'iron' if i%2 else 'lead')
+        prev=ring
+
+
+def fender(m,rng,x,h,rail):
+    """The cut stone posts are fitted with bronze collars below the high wharf."""
+    m.lathe(x,-.25,[(h-.126,.446,'moss'),(h+.242,.456,'stone'),
+            (h+.301,.424,'shadow'),(h+.412,.358,'ivory'),(h+.901,.313,'moss'),
+            (h+.969,.376,'stone'),(h+1.069,.363,'shadow')],6,caps=False)
+    if rail:
+        m.lathe(x,-.25,[(h+1.029,.365,'ivory'),(h+1.169,.259,'stone'),
+                (h+1.306,.137,'moss'),(h+1.49,.018,'gold')],6)
+    else:
+        m.lathe(x,-.25,[(h+1.061,.193,'iron'),(h+1.177,.194,'lead'),
+                (h+1.247,.292,'iron'),(h+1.302,.277,'gold')],6)
+        m.ring(x,h+.68,[(.095,.019,'iron'),(.095,.167,'lead'),
+               (.153,.181,'iron'),(.164,.024,'lead')],8)
+        if rng.random()<.533:
+            m.box((x,h+.659,.053),(.263,.373,.049),'rust')
 
 
 def shore(m,length,grade,rail):
     """The stone shoe descends well below the water on the two long ramps."""
-    rng=Random(513+length)
+    rng=Random(513+length+round(grade)*3)
     count=max(1,round(length/3.718))
     run=(length-.647)/count
     x0=-length*.5
@@ -25,42 +59,42 @@ def shore(m,length,grade,rail):
         y=rng.uniform(.058,.093)
         block(a,b,-.263,.746,-2.14,4.217,0,'shadow')
         block(a+.006,b-.014,-.259,.857,y,.31,1,rng.choice(('moss','shadow','stone')))
+        if rng.random()<(.21 if rail else .291):
+            sill(m,rng,(a+b)*.5,level((a+b)*.5)+y+.178,.184)
     for i in range(count+1):
         x=x0+.3235+i*run
         h=level(x)
-        m.lathe(x,-.25,[(h-.126,.446,'moss'),(h+.242,.456,'stone'),
-                (h+.301,.424,'shadow'),(h+.412,.358,'ivory'),(h+.901,.313,'moss'),
-                (h+.969,.376,'stone'),(h+1.069,.363,'shadow')],6)
-        if rail:
-            m.lathe(x,-.25,[(h+1.029,.365,'ivory'),(h+1.169,.259,'stone'),
-                    (h+1.306,.137,'moss'),(h+1.49,.018,'gold')],6)
-        else:
-            m.lathe(x,-.25,[(h+1.061,.193,'iron'),(h+1.177,.194,'lead'),
-                    (h+1.247,.292,'iron'),(h+1.302,.277,'gold')],6)
-            m.ring(x,h+.68,[(.095,.019,'iron'),(.095,.167,'lead'),
-                   (.153,.181,'iron'),(.164,.024,'lead')],10)
+        fender(m,rng,x,h,rail)
         if i==count:
             continue
         if rail:
             for t in range(1,5):
                 u=x+run*t/5
                 v=level(u)
+                if i not in (0,count-1) and rng.random()<.199:
+                    # On the collapsed baluster, a jagged break replaces the cap.
+                    m.lathe(u,-.241,[(v+.19,.18,'shadow'),(v+.363,.161,'stone'),
+                            (v+.493,.101,'moss')],5)
+                    continue
                 m.lathe(u,-.241,[(v+.19,.18,'shadow'),(v+.363,.161,'stone'),
-                        (v+.68,.084,'moss'),(v+.854,.169,'stone')],5)
+                        (v+.68,.084,'moss'),(v+.854,.169,'stone')],5,caps=False)
             block(x,x+run,-.261,.348,.884,.164,1,'shadow')
         else:
-            sag=rng.uniform(.126,.361)
-            def chain(t):
-                u=x+run*t
-                return (u,level(u)+.883-4*t*(1-t)*sag,-.173)
-            for k in range(7):
-                m.span(chain(k/7),chain((k+1)/7),.051,.045,'iron' if k%4 else 'lead')
+            hawser(m,x,.883,run,level,rng.uniform(.126,.361))
+        if rng.random()<(.34 if rail else .667):
+            u=x+rng.uniform(.23,.77)*run
+            for j in range(rng.randint(1,3)):
+                ax=u+rng.uniform(-.347,.391)
+                iris(m,rng,ax,level(ax)+.238,-.117,rng.uniform(.384,.928))
+        if not rail and rng.random()<.276:
+            u=x+rng.uniform(.26,.69)*run
+            weeds(m,rng,u,.066,-1.056)
     return m
 
 
 def beacon():
     """Cap a bollard with a lantern above the high water mark."""
-    m=Mason()
+    m=Carver()
     m.lathe(0,0,[(-.866,.174,'shadow'),(-.671,.118,'iron'),(-.448,.278,'gold'),
             (-.326,.31,'lead'),(-.25,.25,'iron'),(.174,.236,'ember'),
             (.231,.363,'gold'),(.277,.377,'iron'),(.579,.123,'lead'),
@@ -100,7 +134,7 @@ def lay(s,place):
             cx,cz=x,z-side*.25
         style='rail' if rail else 'chain'
         name=f'{style}{length}_{round(grade)}'
-        place(s,name,lambda:shore(Mason(),length,grade,rail),x,h,z,turn)
+        place(s,name,lambda:shore(Carver(),length,grade,rail),x,h,z,turn)
         # The blocker tracks the pitch in short spans, so a trailing camera can
         # still travel over the rail without hitting the next, higher landing.
         steps=ceil(abs(grade)/.43) or 1

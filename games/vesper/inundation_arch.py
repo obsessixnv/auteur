@@ -2,14 +2,19 @@
 from math import cos, pi, sin, tau
 
 from keep_mesh import Mason, pointed, radial, fleche, lancet
+from keep_march_patina import Patina
+from keep_march_stone import Ashlar
+import inundation_vestry as vestry
+import inundation_horizon as horizon
+from inundation_shoal import fettle
 
 
 SPRING=8.521
 
 
-def pier(ruin=False):
+def pier(ruin=False,variant="slip"):
     """Four clustered shafts rise from the salt-stained octagonal shoe."""
-    m=Mason()
+    m=Patina()
     m.lathe(0,0,[(-4.633,1.581,'shadow'),(-.134,1.581,'moss'),
             (.356,1.581,'moss'),(.437,1.637,'shadow'),(.651,1.591,'stone'),
             (.834,1.378,'shadow'),(1.194,1.284,'moss'),(1.273,1.382,'stone'),
@@ -36,13 +41,15 @@ def pier(ruin=False):
     if not ruin:
         m.lathe(0,0,[(8.127,1.159,'shadow'),(9.776,1.084,'stone'),
                 (10.128,1.219,'ivory'),(10.451,1.146,'shadow'),(11.733,.938,'stone')])
-        fleche(m,0,11.603,0,1.324,6.426,'slate')
+        heights={'high':8.326,'slip':5.976,'lock':4.279,'tide':7.422}
+        fleche(m,0,11.603,0,1.324,heights[variant],'slate')
+    fettle(m,variant,ruin)
     return m
 
 
 def rib(half,broken=False):
     """A pair of stone arcs. Where the crown fell the core is exposed in section."""
-    m=Mason()
+    m=Patina()
     n=14
     foot=SPRING
     tip=foot+half*1.241
@@ -109,7 +116,7 @@ def lantern():
 
 def door():
     """The lower portal of the apse. An open passage 5 m wide, 8 m high."""
-    m=Mason(True)
+    m=Ashlar()
     arc=[(2.5,-4.717)]+pointed(2.5,4,8)
     for sign in (-1,1):
         for (u,y),(v,h) in zip(arc,arc[1:]):
@@ -118,18 +125,19 @@ def door():
                 m.face(row[::sign*side])
         m.face([(sign*6.456,-4.717,0),(sign*6.456,-4.717,-4),
                 (sign*6.456,8,-4),(sign*6.456,8,0)][::sign])
-    m.arch(0,-4,2.5,4,8,[(0,-4,''),(0,0,'')])
+    m.arch(0,-4,2.5,4,8,[(0,-4,''),(.183,-3.816,''),(.183,-.158,''),(0,0,'')])
     m.box((0,9.241,-2),(12.917,2.486,4.003))
     for sign in (-1,1):
         m.box((5.687*sign,15.567,-1.96),(1.691,11.434,3.915))
-        h=21.361 if sign<0 else 24.193
-        m.box((5.906*sign,h-.986,-2.496),(1.383,h-19.897,2.411))
+        for i in range(4 if sign<0 else 2):
+            h=21.281+i*.419
+            m.box((5.763*sign,h,-2.137+i*.117),(1.776-.266*i,.531,3.163-.476*i))
     return m
 
 
 def apse():
     """The blind south face, a great open rose and the broken gable over it."""
-    m=Mason()
+    m=Patina()
     m.arch(0,-.257,2.5,4,8,[(0,-.112,'iron'),(0,.158,'shadow'),(.116,.329,'stone'),
            (.22,.373,'ivory'),(.237,.548,'lead'),(.356,.63,'stone'),(.471,.591,'shadow'),
            (.633,.741,'moss'),(.836,.891,'stone'),(.916,.713,'shadow'),(1.03,.921,'stone'),
@@ -173,15 +181,17 @@ def apse():
             m.disk(x,y,.031,.416,'moon' if i%3 else 'amber',12)
     m.ring(0,cy,[(.821,-.28,'stone'),(.821,.487,'shadow'),(.924,.628,'gold'),
            (1.061,.598,'stone'),(1.19,.176,'moss')],28)
-    m.disk(0,cy,.174,.866,'rose',28)
+    m.disk(0,cy,.174,.866,'red',28)
     m.arch(0,17.109,4.838,17.109,23.673,[(0,-.314,'moss'),(0,.182,'stone'),
            (.258,.331,'ivory'),(.703,.398,'stone'),(.894,-.296,'moss')],12)
+    vestry.inscription(m)
+    vestry.light(m)
     return m
 
 
 def viaduct():
     """The drowned lower ambit. A two-centred arch below a damaged parapet."""
-    m=Mason(True)
+    m=Ashlar()
     arc=[(6.481,-4.571)]+pointed(6.481,5.181,13.491,0,8)
     for s in (-1,1):
         for (u,y),(v,h) in zip(arc,arc[1:]):
@@ -196,8 +206,8 @@ def viaduct():
     return m
 
 
-def coping():
-    m=Mason()
+def coping(variant):
+    m=Patina()
     m.arch(0,-3.916,6.481,5.181,13.491,[(0,-.243,'iron'),(.017,.288,'shadow'),
            (.277,.528,'stone'),(.662,.416,'moss'),(.966,-.041,'stone')],8)
     for s in (-1,1):
@@ -206,47 +216,49 @@ def coping():
         m.box((s*8.365,13.493,-.822),(1.787,.767,1.888),'stone')
         for x,h in ((6.637,9.277),(4.916,11.418)):
             m.pane(x*s,.061,h,.447,12.531,13.429,'black',4)
-    for k in (-4,-3,0,1,2,4):
+    merlons=((-4,-3,0,1,2,4),(-4,-2,-1,0,3),(-3,-2,2,4),(-4,-2,1,2,4))
+    for k in merlons[variant]:
         x=k*1.941
         m.box((x,15.567,-.337),(1.362,1.176,1.424),'shadow')
         m.box((x,16.181,-.286),(1.489,.184,1.537),'stone')
         m.box((x,14.122,.158),(.379,1.132,.578),'moss')
     m.box((0,14.519,.094),(17.981,.376,.822),'stone')
-    return m
-
-
-def steeple(tall):
-    """Octagonal roof lantern seen behind the drowned arcade."""
-    m=Mason()
-    shaft=25.119 if tall else 18.984
-    # Narrow courses break the light along the shaft even in silhouette.
-    m.lathe(0,0,[(-6.34,4.46,'shadow'),(4.794,4.229,'moss'),
-            (9.752,4.073,'shadow'),(11.624,4.017,'moss'),(11.918,4.329,'stone'),
-            (12.224,3.948,'shadow'),(shaft-.912,3.917,'shadow'),
-            (shaft-.481,4.345,'stone'),(shaft,4.389,'lead')],8)
-    for k in range(8):
-        with m.at(0,0,0,k*pi/4):
-            mat='amber' if (k+int(tall))%3 else 'black'
-            m.pane(0,3.669,13.109,.862,shaft-3.136,shaft-1.534,mat,4)
-            m.box((0,(13.109+shaft-1.534)/2,3.773),(.126,shaft-14.623,.171),'iron')
-            m.box((1.277,17.892,3.722),(.28,11.164,.432),'stone')
-            m.box((1.281,shaft-.668,3.834),(.521,.376,.528),'moss')
-    fleche(m,0,shaft-.042,0,5.096,23.116 if tall else 13.682)
-    for i in range(4):
-        a=tau*i/4+pi/4
-        x,z=4.074*sin(a),4.074*cos(a)
-        m.lathe(x,z,[(shaft-7.149,.823,'shadow'),(shaft+1.539,.876,'stone'),
-                (shaft+1.755,1.164,'lead')],6)
-        fleche(m,x,shaft+1.722,z,1.2,8.514 if tall else 5.313,'slate',6)
+    if variant in (1,2):
+        x=-4 if variant==2 else 4
+        with m.at(x,0,-1.803):
+            horizon.shed(m,2.918,1.75,14.916,4.526,3.641,-2)
+            horizon.stack(m,-1.676,18.176,.497,4.711)
+    if variant==3:
+        for i in (-1,1):
+            m.span((i*4.44,14.422,-.538),(i*5.211,19.977,-.77),.194,.266,'wood')
+            m.span((i*5.087,19.313,-.77),(0,17.871,-.771),.089,.091,'iron')
+        for x in (-2.936,-.767):
+            m.span((x,17.369,-.773),(x,17.882-.283*x,-.773),.04,.04,'iron')
+        m.box((-1.871,17.369,-.773),(2.49,.136,.096),'copper')
     return m
 
 
 def landing():
-    """The next pier is visible through the portal when the grille rises."""
-    m=Mason()
-    m.box((0,-.289,-3),(5.041,.578,6.282),'shadow')
+    """The next pier is visible through the portal when the grille drops."""
+    m=Patina()
+    m.box((0,-.31,-3.04),(5.041,.606,6.184),'shadow')
+    # The upper stair lands on the taller, narrower abutment.
+    m.box((0,.749,-11.849),(10.526,2.351,1.228),'moss')
+    m.box((0,1.651,-11.618),(10.891,.227,1.638),'shadow')
     for s in (-1,1):
-        m.box((2.639*s,2.204,-1.035),(.793,6.978,3.383),'moss')
+        m.box((s*2.339,-2.131,-5.921),(.711,5.246,.761),'stone')
+        m.box((s*2.619,-.743,-8.818),(.552,1.618,6.096),'shadow')
+        m.span((s*2.581,-.174,-5.973),(s*2.596,1.614,-11.671),.474,.416,'moss')
+        m.span((s*2.592,.817,-6.18),(s*2.619,2.726,-11.87),.287,.274,'stone')
+        for i in range(1,6):
+            z=-6.077-.921*i
+            m.box((s*2.624,.416+.312*i,z),(.273,1.039,.323),'shadow')
+        m.box((s*2.889,.148,-11.932),(1.392,7.833,1.653),'stone')
+        m.box((s*2.879,3.719,-11.933),(1.666,.316,1.926),'ivory')
+        m.lathe(s*2.914,-11.956,[(3.801,.629,'shadow'),(4.139,.731,'moss'),
+                (4.693,.396,'stone'),(5.031,.276,'lead'),(6.492,.046,'iron')],6)
+    for s in (-1,1):
+        m.box((3.119*s,2.204,-1.035),(.793,6.978,3.383),'moss')
         m.box((2.538*s,.087,-4.031),(.446,.753,4.281),'stone')
         m.box((2.484*s,.589,-4.173),(.528,.226,4.517),'ivory')
         m.box((2.49*s,1.028,-6.028),(.681,2.268,.767),'shadow')
@@ -257,6 +269,35 @@ def landing():
     for i in range(16):
         m.box((0,.121*i-.083,-6.013-.374*i),(5.241,.217,.396),'shadow')
         m.box((0,.121*i+.013,-5.868-.374*i),(5.228,.081,.144),'ivory')
+    # Beyond the threshold is the first uncovered stair. It turns up into a
+    # second screen of arches, the opening framed by two exposed bell-cages.
+    m.box((0,1.676,-14.673),(9.177,.241,6.311),'moss')
+    m.arch(0,-2.496,2.016,4.817,8.118,[(.471,-16.783,'shadow'),
+             (0,-16.67,'shadow'),(0,-15.682,'stone'),(.053,-15.529,'gold'),
+             (.189,-15.518,'stone'),(.333,-15.281,'moss'),
+             (.647,-15.173,'ivory'),(.972,-16.606,'stone')],9)
+    for s in (-1,1):
+        m.box((s*3.667,3.713,-16.136),(1.916,9.27,2.292),'shadow')
+        m.box((s*3.667,7.932,-16.106),(2.349,.472,2.536),'stone')
+        m.box((s*3.663,1.953,-14.086),(2.319,1.873,4.811),'stone')
+        m.box((s*3.613,2.739,-13.952),(2.782,.319,4.637),'ivory')
+        for q in (-1,1):
+            x=s*3.668+q*.846
+            m.lathe(x,-14.899,[(2.766,.316,'shadow'),(3.256,.336,'stone'),
+                    (3.381,.207,'lead'),(7.843,.201,'moss'),
+                    (8.164,.331,'ivory')],6)
+        lancet(m,s*3.669,-14.941,3.242,.592,4.311,'amber',False)
+        fleche(m,s*3.667,8.097,-16.041,1.789,8.172 if s==1 else 4.718)
+        # Recessed relief on the return walls just outside the living door.
+        for z in (-.123,-1.152,-2.197):
+            with m.at(s*2.721,.051,z,-s*pi/2):
+                m.box((0,1.411,.012),(.923,2.776,.106),'shadow')
+                m.pane(0,.071,.392,.317,1.933,2.521,'black',4)
+                m.arch(0,.381,.309,1.944,2.521,[(0,.079,'iron'),(.067,.141,'stone'),
+                       (.089,.158,'gold'),(.106,.066,'shadow')],4)
+                m.box((0,.221,.111),(.968,.258,.201),'moss')
+                m.disk(0,.898,.087,.141,'copper',9)
+                m.box((0,1.419,.094),(.037,.941,.041),'lead')
     return m
 
 
@@ -271,24 +312,17 @@ def skyline(s,place):
             if (i,side) in ((2,1),(4,-1),(7,1)):
                 continue
             place(s,'viaduct',viaduct,x,h,z,turn)
-            place(s,'coping',coping,x,h,z,turn)
+            b=(3*i+int(side>0))%4
+            place(s,'coping'+str(b),lambda:coping(b),x,h,z,turn)
         for i,(x,z) in enumerate(((24,-.842),(42,-.842),(56,-2.119),
                                   (9,141),(27,141),(45,141))):
             h=(-5.138 if i>=3 else -2.52)+.913*(i%3)
             turn=pi if i>=3 else 0
             place(s,'viaduct',viaduct,x*side,h,z,turn)
-            place(s,'coping',coping,x*side,h,z,turn)
-        for i,(x,z,h) in enumerate(((35,-7.89,-4.218),(64,12,-2.04),(73,69,-6.811),
-                                     (64,103,-3.31),(47,146,-7.73),(19,146,-4.33))):
-            tall=(i+side)%3==0
-            place(s,'spire'+str(int(tall)),lambda:steeple(tall),x*side,h,z,.174*i,.792)
-        # A scattered line of drowned watch houses breaks the far horizon.
-        for i in range(6):
-            x=82.22*side
-            z=14.52+28.613*i
-            h=-8.131-.691*i
-            place(s,'spire0',lambda:steeple(False),x,h,z,.634*i,.62)
-    place(s,'spire1',lambda:steeple(True),.822,-3.129,146.134,.321,.59)
+            b=(i+int(side<0))%4
+            place(s,'coping'+str(b),lambda:coping(b),x*side,h,z,turn)
+        horizon.sightline(s,place,side)
+    place(s,'roof0',horizon.lamp,.822,-3.129,146.134,.321,.59)
     place(s,'landing',landing,0,1,-5,glow=1.99)
     s.exclude(0,-5.49,12,1,4,y=1)
     for side in (-1,1):
