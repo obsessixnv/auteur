@@ -742,7 +742,7 @@ impl Stage {
                 self.detail.remove(body.id);
                 world.despawn(entity);
             }
-            let entity = batch.spawn(world, desired, model, transform);
+            let entity = batch.spawn(world, body.id, desired, model, transform);
             self.drawn.insert(body.id, (entity, desired));
             if let Some(model) = model {
                 self.detail.install(world, body.id, entity, model);

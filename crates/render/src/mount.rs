@@ -163,7 +163,7 @@ impl Stage {
                 layer.detail.remove(id);
                 world.despawn(entity);
             }
-            let entity = batch.spawn(world, desired, Some(&part.model), transform);
+            let entity = batch.spawn(world, id, desired, Some(&part.model), transform);
             world.entity_mut(entity).insert(visibility);
             layer.drawn.insert(id, (entity, desired));
             layer.detail.install(world, id, entity, &part.model);

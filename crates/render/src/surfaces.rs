@@ -435,6 +435,7 @@ impl Batch {
     pub fn spawn(
         &mut self,
         world: &mut World,
+        owner: u64,
         drawn: Drawn,
         model: Option<&Model>,
         transform: Transform,
@@ -540,13 +541,16 @@ impl Batch {
             entity.insert(bevy::light::NotShadowCaster);
         }
         if physical && let Some([r, g, b, intensity, range]) = drawn.appearance.light {
-            entity.insert(PointLight {
-                color: Color::srgb(r, g, b),
-                intensity,
-                range,
-                shadow_maps_enabled: false,
-                ..default()
-            });
+            entity.insert((
+                style::order::Lamp(owner),
+                PointLight {
+                    color: Color::srgb(r, g, b),
+                    intensity,
+                    range,
+                    shadow_maps_enabled: false,
+                    ..default()
+                },
+            ));
         }
         entity.id()
     }
@@ -667,7 +671,7 @@ mod tests {
                 fade_owner: None,
                 appearance,
             };
-            let id = batch.spawn(world, body, Some(model), Transform::default());
+            let id = batch.spawn(world, 1, body, Some(model), Transform::default());
             let handle = world.get::<MeshMaterial3d<StandardMaterial>>(id).unwrap();
             let paint = world
                 .resource::<Assets<StandardMaterial>>()
@@ -898,7 +902,7 @@ mod tests {
             if id != 0 {
                 d.appearance.finish.flow = Some([0.25, -0.5]);
             }
-            let entity = batch.spawn(&mut world, d, Some(&tile), Transform::IDENTITY);
+            let entity = batch.spawn(&mut world, id, d, Some(&tile), Transform::IDENTITY);
             drawn.insert(id, (entity, d));
         }
         for (tick, offset) in [(60, [0.25, 0.5]), (240, [0., 0.]), (60, [0.25, 0.5])] {
@@ -929,7 +933,7 @@ mod tests {
             deferred: false,
         };
         let make = |batch: &mut Batch, w: &mut World, d| {
-            let e = batch.spawn(w, d, None, Transform::IDENTITY);
+            let e = batch.spawn(w, 1, d, None, Transform::IDENTITY);
             (
                 e,
                 w.get::<Mesh3d>(e).unwrap().clone(),

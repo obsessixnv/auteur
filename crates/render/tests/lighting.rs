@@ -231,3 +231,82 @@ world.complete",
     assert!(brighter > 500, "lamp brightened {brighter} pixels");
     assert!(first == seek, "distant light changed on seek");
 }
+
+#[test]
+fn overlapping_lamps_keep_their_sum_across_draws_and_recreation() {
+    use std::fmt::Write as _;
+    let Some(mut renderer) = Renderer::with_mode(
+        Size {
+            width: 1920,
+            height: 1080,
+        },
+        RenderMode::Pbr(Default::default()),
+    )
+    .unwrap() else {
+        println!("SKIPPED: no graphics adapter for the lamp order check");
+        return;
+    };
+    // Small contributions of different colours on a single wall in darkness.
+    let mut data = "world.gravity 0 0 0
+world.sun 0 1 0 1 1 1 0
+world.skylight 0
+world.ambient 0 0 0 0
+9.view 43
+9.position 0 0 7
+9.target 0 0 0
+1.body static
+1.shape box 24 16 .2
+1.roughness .32
+1.colour .55 .45 .35
+"
+    .to_owned();
+    for i in 0..96u64 {
+        // Several different owners share the low half of their IDs.
+        let id = ((i / 12) << 32) + 1000 + (i % 12);
+        let x = (i as f32 * 0.71).sin() * 2.2;
+        let y = (i as f32 * 0.89).cos() * 1.3;
+        let z = 1.1 + ((i * 13) % 53) as f32 / 50.;
+        let r = 0.15 + ((i * 3) % 11) as f32 / 13.;
+        let g = 0.14 + ((i * 7) % 29) as f32 / 37.;
+        let b = 0.13 + ((i * 17) % 47) as f32 / 59.;
+        let power = 39000. / 96. * (1. + ((i * 5) % 9) as f32 / 9.);
+        writeln!(
+            data,
+            "{id}.body static\n{id}.shape box .01 .01 .01\n{id}.position {x} {y} {z}\n{id}.light {r} {g} {b} {power} 8.5"
+        ).unwrap();
+    }
+    data.push_str("world.complete\n");
+    let lit = store::parse(&data).unwrap();
+    let mut half = lit.clone();
+    for (id, appearance) in &mut half.lighting.bodies {
+        if id % 2 == 0 {
+            appearance.light = None;
+        }
+    }
+    let bodies = Kernel::new(&lit.scene).bodies();
+    let view = &lit.scene.views[0];
+    let first = renderer
+        .frame(&lit.scene, &bodies, view, &[], &lit)
+        .unwrap();
+    for i in 0..24 {
+        let repeated = renderer
+            .single_frame(&lit.scene, &bodies, view, &[], &lit)
+            .unwrap();
+        assert!(first == repeated, "light changed on repeat {i}");
+        renderer.recycle(repeated);
+    }
+    let dim = renderer
+        .frame(&half.scene, &bodies, view, &[], &half)
+        .unwrap();
+    let brighter = first
+        .rgba
+        .chunks_exact(4)
+        .zip(dim.rgba.chunks_exact(4))
+        .filter(|(p, q)| p[0] > q[0].saturating_add(2))
+        .count();
+    assert!(brighter > 500, "lamps brightened {brighter} pixels");
+    let restored = renderer
+        .frame(&lit.scene, &bodies, view, &[], &lit)
+        .unwrap();
+    assert!(first == restored, "lamp recreation changed the light");
+}
