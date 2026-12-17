@@ -546,16 +546,17 @@ fn read(
         }
         if owner == "world" {
             if matches!(field, "atlas" | "projections" | "decals") {
-                let slot = match field {
-                    "atlas" => &mut lighting.atlas,
-                    "decals" => &mut lighting.decal_sheet,
-                    _ => &mut lighting.projections,
+                use crate::model::ImageUse;
+                let (slot, kind) = match field {
+                    "atlas" => (&mut lighting.atlas, ImageUse::Panel),
+                    "decals" => (&mut lighting.decal_sheet, ImageUse::Projected),
+                    _ => (&mut lighting.projections, ImageUse::Projected),
                 };
                 if slot.is_some() {
                     return Err(twice().into());
                 }
                 *slot = Some(
-                    crate::panel::Atlas::load(dir, value)
+                    crate::panel::Atlas::load(dir, value, kind)
                         .map_err(|e| format!("line {n}: world.{field} {value}: {e}"))?
                         .into(),
                 );

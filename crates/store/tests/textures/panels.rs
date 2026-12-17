@@ -85,6 +85,72 @@ fn crop_fill_digits_and_transparency_come_from_only_the_current_values() {
 }
 
 #[test]
+fn a_large_panel_sheet_cannot_raise_the_projection_or_material_limit() {
+    let flag = fixture("panel_limits");
+    let file = flag.dir.join("art/hud.png");
+    let large = png(
+        4096,
+        2048,
+        ColorType::GrayscaleAlpha,
+        &[89, 39].repeat(4096 * 2048),
+    );
+    fs::write(&file, &large).unwrap();
+    let check_other_uses = || {
+        for field in ["projections", "decals", "horizon"] {
+            let args = if field == "horizon" { " 180 .8 0" } else { "" };
+            let src = format!("world.{field} art/hud.png{args}\nworld.complete\n");
+            let err = store::parse_in(&flag.dir, &src, "")
+                .err()
+                .unwrap()
+                .to_string();
+            assert!(
+                err.contains("4096x2048 exceeds") && err.contains("4194304 pixels"),
+                "{err}"
+            );
+        }
+    };
+    store::model::sharing_textures(|| {
+        check_other_uses();
+        let edge = HUD.replace("7.crop 0 0 20 2", "7.crop 4076 2046 20 2");
+        let w = store::parse_in(&flag.dir, &edge, "").unwrap();
+        let sheet = &w.lighting.atlas.as_ref().unwrap().texture;
+        assert_eq!((sheet.width, sheet.height), (4096, 2048));
+        assert_eq!(sheet.rgba.len(), 32 * 1024 * 1024);
+        assert_eq!(&sheet.rgba[sheet.rgba.len() - 4..], &[89, 89, 89, 39]);
+        let again = store::parse_in(&flag.dir, HUD, "").unwrap();
+        assert!(Arc::ptr_eq(
+            &sheet.rgba,
+            &again.lighting.atlas.as_ref().unwrap().texture.rgba
+        ));
+        check_other_uses();
+        let overflow = edge.replace("7.crop 4076", "7.crop 4077");
+        assert!(store::parse_in(&flag.dir, &overflow, "").is_err());
+        fs::write(&file, &large[..large.len() - 4]).unwrap();
+        assert!(store::parse_in(&flag.dir, HUD, "").is_err());
+    });
+    for (width, height) in [(4096, 2049), (4097, 1), (1, 4097)] {
+        fs::write(
+            &file,
+            png(
+                width,
+                height,
+                ColorType::Grayscale,
+                &vec![0; (width * height) as usize],
+            ),
+        )
+        .unwrap();
+        let err = store::parse_in(&flag.dir, HUD, "")
+            .err()
+            .unwrap()
+            .to_string();
+        assert!(
+            err.contains(&format!("{width}x{height} exceeds")) && err.contains("8388608 pixels"),
+            "{err}"
+        );
+    }
+}
+
+#[test]
 fn an_atlas_cannot_reuse_an_opaque_decode_or_evade_a_director_lock() {
     let flag = fixture("panel_change");
     let src = format!("world.horizon art/hud.png 180 .8 0\n{HUD}");

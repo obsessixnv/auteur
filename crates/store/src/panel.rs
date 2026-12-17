@@ -22,7 +22,7 @@ pub struct Atlas {
 }
 
 impl Atlas {
-    pub(crate) fn load(dir: &Path, file: &str) -> Result<Self> {
+    pub(crate) fn load(dir: &Path, file: &str, kind: model::ImageUse) -> Result<Self> {
         if !file.ends_with(".png") {
             return Err("expected a PNG file ending in .png".into());
         }
@@ -31,7 +31,7 @@ impl Atlas {
         revision.write(&bytes);
         Ok(Self {
             file: file.into(),
-            texture: model::sprite_sheet(&bytes)?,
+            texture: model::sprite_sheet(&bytes, kind)?,
             revision: revision.finish(),
         })
     }

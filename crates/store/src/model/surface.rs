@@ -16,7 +16,37 @@ use std::{
 
 const MAX_SIDE: u32 = 4096;
 const MAX_PIXELS: u64 = 4 * 1024 * 1024;
-const MAX_RGBA: usize = 4 * MAX_PIXELS as usize;
+
+#[derive(Clone, Copy)]
+pub(crate) enum ImageUse {
+    Opaque,
+    Projected,
+    Panel,
+}
+
+impl ImageUse {
+    fn pixels(self) -> u64 {
+        match self {
+            Self::Panel => 2 * MAX_PIXELS,
+            Self::Opaque | Self::Projected => MAX_PIXELS,
+        }
+    }
+
+    fn check(self, width: u32, height: u32) -> Result<()> {
+        let limit = self.pixels();
+        if width > MAX_SIDE || height > MAX_SIDE || u64::from(width) * u64::from(height) > limit {
+            return Err(format!(
+                "PNG {width}x{height} exceeds {MAX_SIDE} per side or {limit} pixels"
+            )
+            .into());
+        }
+        Ok(())
+    }
+
+    fn alpha(self) -> bool {
+        !matches!(self, Self::Opaque)
+    }
+}
 
 // A campaign may use the same few images in hundreds of different meshes.
 // Check paths, lengths, revisions and sampler for each use. Share decoded
@@ -129,18 +159,18 @@ pub fn sharing_textures<T>(load: impl FnOnce() -> T) -> T {
 }
 
 pub(crate) fn image(source: &[u8], base_level_only: bool) -> Result<Texture> {
-    load_image(source, base_level_only, false).map(|d| d.texture)
+    load_image(source, base_level_only, ImageUse::Opaque).map(|d| d.texture)
 }
 
-/// Keep authored alpha for screen artwork. Opaque material maps ignore it.
-pub(crate) fn sprite_sheet(source: &[u8]) -> Result<Texture> {
-    load_image(source, true, true).map(|d| d.texture)
+/// Keep authored alpha for both screen and projected artwork.
+pub(crate) fn sprite_sheet(source: &[u8], kind: ImageUse) -> Result<Texture> {
+    load_image(source, true, kind).map(|d| d.texture)
 }
 
-fn load_image(source: &[u8], base_level_only: bool, keep_alpha: bool) -> Result<Decoded> {
+fn load_image(source: &[u8], base_level_only: bool, kind: ImageUse) -> Result<Decoded> {
     let read = || -> Result<Decoded> {
         Ok(Decoded {
-            texture: decode(source, base_level_only, keep_alpha)?,
+            texture: decode(source, base_level_only, kind)?,
             valid_normal: Arc::default(),
         })
     };
@@ -152,7 +182,7 @@ fn load_image(source: &[u8], base_level_only: bool, keep_alpha: bool) -> Result<
             .0
             .lock()
             .unwrap()
-            .slot(source, keep_alpha, MAX_ENCODED);
+            .slot(source, kind.alpha(), MAX_ENCODED);
         let Some(slot) = slot else {
             return read();
         };
@@ -160,6 +190,9 @@ fn load_image(source: &[u8], base_level_only: bool, keep_alpha: bool) -> Result<
         // validation never publishes an image.
         let mut cached = slot.lock().unwrap();
         if let Some(decoded) = &*cached {
+            // Transparent sources can be shared across uses, but a panel
+            // loaded first cannot raise the limit for a projection or decal.
+            kind.check(decoded.texture.width, decoded.texture.height)?;
             let mut decoded = decoded.clone();
             decoded.texture.base_level_only = base_level_only;
             return Ok(decoded);
@@ -170,11 +203,12 @@ fn load_image(source: &[u8], base_level_only: bool, keep_alpha: bool) -> Result<
     })
 }
 
-fn decode(source: &[u8], base_level_only: bool, keep_alpha: bool) -> Result<Texture> {
+fn decode(source: &[u8], base_level_only: bool, kind: ImageUse) -> Result<Texture> {
+    let max_rgba = 4 * kind.pixels() as usize;
     let mut decoder = png::Decoder::new_with_limits(
         Cursor::new(source),
         png::Limits {
-            bytes: 2 * MAX_RGBA,
+            bytes: 2 * max_rgba,
         },
     );
     decoder.set_ignore_text_chunk(true);
@@ -183,19 +217,14 @@ fn decode(source: &[u8], base_level_only: bool, keep_alpha: bool) -> Result<Text
     decoder.set_transformations(png::Transformations::normalize_to_color8());
     let info = decoder.read_header_info()?;
     let (width, height) = (info.width, info.height);
-    if width > MAX_SIDE || height > MAX_SIDE || u64::from(width) * u64::from(height) > MAX_PIXELS {
-        return Err(format!(
-            "PNG {width}x{height} exceeds {MAX_SIDE} per side or {MAX_PIXELS} pixels"
-        )
-        .into());
-    }
+    kind.check(width, height)?;
     let mut reader = decoder.read_info()?;
     if reader.info().animation_control.is_some() {
         return Err("material requires a still PNG".into());
     }
     let size = reader
         .output_buffer_size()
-        .filter(|n| *n <= MAX_RGBA)
+        .filter(|n| *n <= max_rgba)
         .ok_or("PNG allocation limit exceeded")?;
     let mut src = vec![0; size];
     let frame = reader.next_frame(&mut src)?;
@@ -211,7 +240,7 @@ fn decode(source: &[u8], base_level_only: bool, keep_alpha: bool) -> Result<Text
         } else {
             [p[0], p[1], p[2]]
         };
-        let alpha = if keep_alpha && matches!(channels, 2 | 4) {
+        let alpha = if kind.alpha() && matches!(channels, 2 | 4) {
             p[channels - 1]
         } else {
             255
@@ -344,7 +373,7 @@ impl Sources<'_> {
             Ok((self.bytes(image)?, base_level_only))
         };
         let (bytes, base_level_only) = get().map_err(|e| format!("{name} map: {e}"))?;
-        let image = load_image(&bytes, base_level_only, false)
+        let image = load_image(&bytes, base_level_only, ImageUse::Opaque)
             .map_err(|e| format!("{name} map: invalid PNG: {e}"))?;
         self.revision.write_u64(bytes.len() as u64);
         self.revision.write(&bytes);
@@ -507,7 +536,12 @@ mod tests {
                 &image(&bytes, false).unwrap().rgba
             ));
             assert_eq!(&*first.rgba, &[7, 42, 91, 255]);
-            assert_eq!(&*sprite_sheet(&bytes).unwrap().rgba, &[7, 42, 91, 64]);
+            let sheet = sprite_sheet(&bytes, ImageUse::Panel).unwrap();
+            assert_eq!(&*sheet.rgba, &[7, 42, 91, 64]);
+            assert!(Arc::ptr_eq(
+                &sheet.rgba,
+                &sprite_sheet(&bytes, ImageUse::Projected).unwrap().rgba
+            ));
             assert!(image(&bytes[..bytes.len() - 3], false).is_err());
             let images = cache.0.lock().unwrap();
             assert_eq!(

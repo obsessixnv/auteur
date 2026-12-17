@@ -203,3 +203,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0197](0197-framing-window.md) | Inspect one shot of a continuous recording while checking every state. |
 | [0198](0198-triggers.md) | Read both analogue triggers as independent recorded actions. |
 | [0199](0199-framing-group.md) | Check up to six subjects in one verified camera replay. |
+| [0200](0200-panel-resolution.md) | Give screen lettering up to 8,388,608 source pixels per sheet. |
