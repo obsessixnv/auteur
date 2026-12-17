@@ -100,7 +100,7 @@ pub struct Lighting {
     pub mounts: BTreeMap<u64, std::sync::Arc<crate::mount::Mount>>,
     pub bodies: BTreeMap<u64, Appearance>,
     pub capsule_shadows: BTreeMap<u64, CapsuleShadow>,
-    /// Per-part additive intensity from a named value, clamped to 0..1 for display.
+    /// Per-part emission intensity from a named value, clamped to 0..1 for display.
     pub fades: BTreeMap<u64, String>,
 }
 

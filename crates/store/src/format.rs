@@ -658,8 +658,8 @@ fn read(
         if (fields.contains_key("body") || fields.contains_key("mount"))
             && let Some((name, n)) = fields.remove("fade")
         {
-            if !fields.contains_key("additive") {
-                return Err(format!("line {n}: {id}.fade requires {id}.additive on").into());
+            if !fields.contains_key("emission") {
+                return Err(format!("line {n}: {id}.fade requires {id}.emission").into());
             }
             if !scene.values.contains_key(name) {
                 return Err(format!("line {n}: {id}.fade needs value.{name}").into());

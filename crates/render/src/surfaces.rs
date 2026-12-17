@@ -353,15 +353,24 @@ pub(super) fn fade(
             .copied()
             .unwrap_or_default()
             .clamp(0., 1.) as f32;
-        let colour = Color::linear_rgb(r * factor, g * factor, b * factor);
         let material = world
             .get::<MeshMaterial3d<StandardMaterial>>(*entity)
             .unwrap()
             .0
             .id();
         let mut paints = world.resource_mut::<Assets<StandardMaterial>>();
-        if paints.get(material).unwrap().base_color != colour {
-            paints.get_mut(material).unwrap().base_color = colour;
+        if body.appearance.finish.additive {
+            let colour = Color::linear_rgb(r * factor, g * factor, b * factor);
+            if paints.get(material).unwrap().base_color != colour {
+                paints.get_mut(material).unwrap().base_color = colour;
+            }
+        } else {
+            // A lamp that goes out still reflects its surroundings. Preserve
+            // the albedo, mask and depth of every part of the solid mesh.
+            let light = LinearRgba::rgb(r * factor, g * factor, b * factor);
+            if paints.get(material).unwrap().emissive != light {
+                paints.get_mut(material).unwrap().emissive = light;
+            }
         }
     }
 }

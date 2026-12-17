@@ -290,11 +290,26 @@ fn fading_emitters_have_separate_values_on_the_body_and_its_mount() {
         a,
         store::parse_in(&flag.dir, &store::to_text(&a), fixed).unwrap()
     );
+    // Either surface can keep its opaque response as its glow recedes.
+    let opaque = input
+        .replace("1.additive on\n", "")
+        .replace("2.additive on\n", "");
+    let fixed = "9.fixed 1.fade 2.fade\n";
+    let both = store::parse_in(&flag.dir, &opaque, fixed).unwrap();
+    assert_eq!(a.lighting.fades, both.lighting.fades);
+    assert!(!both.lighting.bodies[&1].finish.additive);
+    assert!(!both.lighting.mounts[&2].appearance.finish.additive);
+    assert_eq!(
+        both,
+        store::parse_in(&flag.dir, &store::to_text(&both), fixed).unwrap()
+    );
     for bad in [
         input.replace("2.fade other", "2.fade wrong"),
         input.replace("1.fade first", "1.fade first other"),
-        input.replace("1.additive on\n", ""),
-        input.replace("2.additive on\n", ""),
+        opaque.replace("1.emission 4 2 .3 mask\n", ""),
+        opaque.replace("2.emission 4 2 .3 mask\n", ""),
+        opaque.replace("1.fade first", "1.fade missing"),
+        opaque.replace("2.fade other", "2.fade"),
     ] {
         assert!(store::parse_in(&flag.dir, &bad, "").is_err());
     }
