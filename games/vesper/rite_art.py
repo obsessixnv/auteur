@@ -93,33 +93,7 @@ def _boundary():
     m.save("crest","Short flames rising between the advancing edges of the wave")
 
 
-def _trail(name,radius,span,hostile):
-    m=Flame()
-    rng=Random(170+round(100*radius))
-    n=42 if radius>2.65 else 31
-    colors=("hot","blood","rubrum","coal") if hostile else ("pearl","gold","bronze","copper")
-    def centre(t,d=0,h=0):
-        a=span*(1-2*t)
-        r=radius*(.76+.225*sin(pi*(.048+.843*t))+.041*t)+d
-        return _at(a,r,h+radius*(.128-.249*t+.043*sin(pi*t*2)))
-    # The band has thickness, a bright cutting rim and two fraying wakes.
-    for j in range(4):
-        def edge(u,v):
-            fall=sin(pi*u)**.74
-            wave=sin(9*u+1.6*j)
-            y=(v-.5)*(.005+(.092 if j==1 else .043)*fall)+.028*wave
-            return centre(u,-.064*j+.023*wave,y-.027*j+.033*wave*fall*j)
-        m.grid(edge,n,1,colors[j],back=True)
-    for j in range(3):
-        path=[centre(t/n,(.055+.064*j)*sin(2.7*pi*t/n+1.489*j),
-                     .074*cos(2*pi*t/n+2.17*j)) for t in range(n+1)]
-        m.tube(path,[.002+.014*sin(pi*t/n) for t in range(n+1)],colors[j],4)
-    for j in range(23):
-        t=rng.uniform(.08,.98)
-        a=centre(t,rng.uniform(-.238,.174),rng.uniform(-.13,.098))
-        b=add(a,(-.119*cos(span*(1-2*t)),rng.uniform(-.106,.094),-.124*sin(span*(1-2*t))))
-        m.shard(a,b,rng.uniform(.006,.018),colors[j%3])
-    m.save(name,"Folded ribbons with a bright edge and a spray of metal")
+
 
 
 def _pillar():
@@ -206,13 +180,15 @@ def _burst():
 
 
 def geometry():
+    from rite_light import maps,trail
+    maps()
     paint()
     _boundary()
     _pillar()
     _burst()
     for name,r,span in (("quick",2.17,1.26),("final",2.54,1.82),("heavy",3.2,1.69),
                         ("small",1.454,1.161),("large",2.194,1.88),("great",3.966,2.24)):
-        _trail(name,r,span,name in ("small","large","great"))
+        trail(name,r,span,name in ("small","large","great"))
     _flare("gold",("pearl","gold","bronze"))
     _flare("scar",("hot","blood","ember"))
     _flare("frost",("ice","blue","smoke"))

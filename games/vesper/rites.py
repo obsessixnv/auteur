@@ -3,6 +3,14 @@ from functools import lru_cache
 
 from rite_art import art, geometry
 
+# Only airborne light is additive. Solid chips and the edges painted
+# on the ground keep their definition over a bright reflecting surface.
+STROKES={"quick":2.27,"final":2.74,"heavy":3.55,"small":2.86,"large":3.18,"great":4.08}
+LIGHT={**STROKES,"gold":3.4,"scar":3.4,"frost":2.28,"hand":2.82,
+       "swell":3.15,"grace":1.79,"pulse":2.95,"charge":2.34,
+       "chorus":4.78,"shower":3.85}
+FADES=set(STROKES)|{"gold","scar","frost","swell","grace","chorus"}
+
 
 @lru_cache(None)
 def _make(directory):
@@ -39,7 +47,11 @@ def build(site):
         site.lines += [f"value.rite_{name} {ident}",f"value.rite_{name}_end {ident+count}"]
         for j in range(count):
             site.emit("rite_"+name,(0,-97,0),key=ident,size=(.01,.01,.01),
-                      glow=(emission,)*3,light=lights.get(name) if j<2 else None)
+                      glow=(LIGHT.get(name,emission),)*3,light=lights.get(name) if j<2 else None)
+            if name in LIGHT:
+                site.lines.append(f"{ident}.additive on")
+            if name in FADES:
+                site.lines.extend([f"{ident}.fade spark_{ident}",f"value.spark_{ident} 0"])
             ident+=1
     words=(ident-start+23)//24
     site.lines.append(f"value.rite_words {words}")

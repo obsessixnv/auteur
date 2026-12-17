@@ -9,7 +9,7 @@ use std::{collections::BTreeMap, sync::Arc};
 
 pub(crate) const FIELDS: &[&str] = &[
     "mount", "position", "slide", "rotate", "show", "model", "light", "emission", "unlit", "flow",
-    "relief", "span", "section", "sag",
+    "relief", "additive", "fade", "span", "section", "sag",
 ];
 
 #[derive(Clone, Debug, PartialEq)]

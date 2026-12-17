@@ -1,6 +1,6 @@
 // Combat effects only. Danger is scarlet, player gestures are gold, and
 // evasion, healing and regained composure use blue-white light.
-type RiteDraw = (model:string,p:Vec3,q:Quat)=>void;
+type RiteDraw = (model:string,p:Vec3,q:Quat,brightness?:number)=>void;
 const riteBursts=["arc","arc_high","burst","strike","evade","dodge","heal","hurt",
                   "release","thorn","smash","wave","pillar"];
 
@@ -119,7 +119,8 @@ function riteThreat(g:Frame,draw:RiteDraw,f:Agent,i:number) {
   }
   if(card.name==="sweep"&&left<=4&&left>=-5) {
     const model=boss?"great":f.move===4?"large":"small";
-    draw(model,above(f,1.076+.037*left),canEuler(.071,f.yaw-.214*left,.082));
+    const heat=ease((5-left)/5)*ease((6+left)/6);
+    draw(model,above(f,1.076+.037*left),canEuler(.071,f.yaw-.214*left,.082),heat);
   }
 }
 
@@ -137,7 +138,8 @@ function ritePlayer(g:Frame,draw:RiteDraw) {
       const theta=h.yaw+sign*offset*.087;
       const pitch=heavy?.228-.023*offset:.04;
       const roll=(sign<0&&!heavy?Math.PI:0)+.07*Math.sin(offset*.321);
-      draw(model,above(h,1.096-.026*offset),canEuler(pitch,theta,roll));
+      const heat=1-ease(Math.abs(offset)/(swing+1));
+      draw(model,above(h,1.096-.026*offset),canEuler(pitch,theta,roll),heat);
     }
     if(h.age<durations[h.mode]-7) {
       // The command buffer exposes the most recent committed wrist poses.
@@ -168,35 +170,37 @@ function riteFlash(g:Frame,draw:RiteDraw,kind:string,p:Place,yaw:number,power:nu
       const base=-.113-6.047*(1-ease(age/4))-8.91*ease((age-7)/11);
       draw("pillar",above(p,base),canEuler(0,-spin));
     }
-    if(age<6)draw("swell",p,canEuler(.061,spin));
+    if(age<6)draw("swell",p,canEuler(.061,spin),1-ease(age/6));
     draw("shower",above(p,2.1*u),canEuler(0,spin));
   }else if(kind==="evade"||kind==="dodge"||kind==="heal"){
-    if(kind!=="evade"&&age<9)draw("frost",p,canEuler(0,spin,age*.17));
+    if(kind!=="evade"&&age<9)draw("frost",p,canEuler(0,spin,age*.17),1-ease(age/9));
     if(kind!=="evade"||age<9)
-      draw("grace",above(p,(kind==="heal"?1.5:.372)*u),canEuler(.149,spin,.34));
+      draw("grace",above(p,(kind==="heal"?1.5:.372)*u),canEuler(.149,spin,.34),
+           1-ease(kind==="evade"?age/9:u));
   }else if(kind==="strike"||kind==="arc"||kind==="arc_high"){
-    if(age<(power>=1.5?8:5))draw("gold",p,canEuler(.18*age,spin,.23*age));
+    const duration=power>=1.5?8:5;
+    if(age<duration)draw("gold",p,canEuler(.18*age,spin,.23*age),1-ease(age/duration));
     if(kind==="strike"&&age<15)
       draw("ash",above(p,.27+.97*u-2.06*u*u),canEuler(.177,yaw+.071*age));
   }else if(kind==="burst"){
     if(g.s.film===REVEAL){
-      draw("swell",p,canEuler(1.37,spin,.11));
+      draw("swell",p,canEuler(1.37,spin,.11),1-ease(u));
       draw("ash",above(p,.51*u),canEuler(-.382,spin));
     }else{
       // The contact is at the wrists. Centre the larger circle on the
       // caster, preserving the position on the exact frame of the strike.
-      if(power>1.5&&age<16)draw("chorus",relative(p,yaw,0,-.36*u,-.53),canEuler(.06,yaw+.031*age));
-      if(age<9)draw("gold",p,canEuler(-.17*age,spin));
+      if(power>1.5&&age<16)draw("chorus",relative(p,yaw,0,-.36*u,-.53),canEuler(.06,yaw+.031*age),1-ease(age/16));
+      if(age<9)draw("gold",p,canEuler(-.17*age,spin),1-ease(age/9));
     }
   }else{
-    if(age<7)draw("scar",p,canEuler(.09*age,spin));
+    if(age<7)draw("scar",p,canEuler(.09*age,spin),1-ease(age/7));
     if(kind==="smash"||kind==="wave") {
-      if(age<12)draw("swell",p,canEuler(.031,spin));
+      if(age<12)draw("swell",p,canEuler(.031,spin),1-ease(age/12));
       draw("ash",above(p,.303+1.8*u-1.42*u*u),canEuler(.17,yaw+age*.061));
     }
     if(kind==="release"){
       draw("ash",above(p,1.1*u),canEuler(.27,spin*.5));
-      draw("swell",above(p,.547*u),canEuler(.087,spin));
+      draw("swell",above(p,.547*u),canEuler(.087,spin),1-ease(u));
     }
   }
 }
@@ -243,10 +247,11 @@ function rites(g:Frame) {
   const base=w.value("rite_rim"), words=w.value("rite_words");
   const visible:number[]=[];
   for(let j=0;j<words;j++)visible.push(0);
-  const draw:RiteDraw=(name,p,q)=>{
+  const draw:RiteDraw=(name,p,q,brightness)=>{
     const bank=banks[name]??={next:w.value("rite_"+name),end:w.value("rite_"+name+"_end")};
     if(bank.next>=bank.end)return;
     const id=bank.next++, part=w.body(id)!;
+    if(brightness!==undefined)w.set("spark_"+id,brightness);
     part.place(p.x,p.y,p.z);
     part.turn(q.x,q.y,q.z,q.w);
     visible[Math.floor((id-base)/24)]|=1<<((id-base)%24);

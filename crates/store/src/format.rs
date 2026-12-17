@@ -86,7 +86,7 @@ const JOINT_FIELDS: [&str; 8] = [
     "twist",
 ];
 /// Every field a `fixed` line may name, by what the owner is.
-const BODY_VALUES: [&str; 21] = [
+const BODY_VALUES: [&str; 23] = [
     "collision",
     "capsule_shadow",
     "light",
@@ -94,6 +94,8 @@ const BODY_VALUES: [&str; 21] = [
     "unlit",
     "flow",
     "relief",
+    "additive",
+    "fade",
     "skin",
     "roughness",
     "mass",
@@ -222,6 +224,9 @@ pub(crate) fn records(world: &World) -> Vec<(String, String)> {
     }
     for (&id, mount) in &world.lighting.mounts {
         mount.records(id, &mut put);
+    }
+    for (&id, name) in &world.lighting.fades {
+        put(id, "fade", name.clone());
     }
     for (&id, panel) in &world.lighting.panels {
         panel.records(id, &mut put);
@@ -638,6 +643,17 @@ fn read(
         };
     for (id, mut fields) in owners {
         fitted_skins.expand(id, &mut fields)?;
+        if (fields.contains_key("body") || fields.contains_key("mount"))
+            && let Some((name, n)) = fields.remove("fade")
+        {
+            if !fields.contains_key("additive") {
+                return Err(format!("line {n}: {id}.fade requires {id}.additive on").into());
+            }
+            if !scene.values.contains_key(name) {
+                return Err(format!("line {n}: {id}.fade needs value.{name}").into());
+            }
+            lighting.fades.insert(id, name.to_owned());
+        }
         if let Some(rect) = fields.remove("panel") {
             let atlas = lighting
                 .atlas

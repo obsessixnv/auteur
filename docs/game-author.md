@@ -180,6 +180,10 @@ world.weather rain .56 2.4 -.8
 22.flow 0 -.034
 23.relief .009
 24.capsule_shadow .081 .91 0 -.017 .014 0 -.042 -.157
+25.emission 4 .65 .08 mask
+25.additive on
+25.fade flare
+value.flare .625
 ```
 
 * [Contact shadows](decisions/0173-capsule-shadows.md) follow a body's pose. Specify a radius, peak opacity and two local XYZ positions in metres. Fit the segment inside a boot or a wheel. Check the shadow fades as the part leaves the ground. PBR and balanced use up to 64 nearby capsules when occlusion is enabled.
@@ -189,6 +193,7 @@ world.weather rain .56 2.4 -.8
 * Light follows the body centre. Give sRGB, lumens and range in metres (0.01 to 1,000). Point lights cast no shadows. Emission only changes the surface. Its three linear multipliers run from 0 to 65,504. Append `mask` to multiply the colour texture by the finish texture's red channel. Both textures must have the same dimensions. Unlit bypasses surface lighting and distance fog, casts no shadows and excludes emission. Mist still fills the air in front of an unlit object.
 * Flow translates UVs on textured models in wraps per second (−100 to 100 per axis). The local tick sets the offset even on a backward seek. Soft particles add fading dust, tapered sparks and translucent sheets of spray.
 * [Relief](decisions/0172-relief.md) gives shallow grooves and paving a visible change of depth as the camera moves. Pack linear depth into the red channel of the metallic-roughness map, black at the surface and white at the bottom. Set the depth as a fraction of a tile from 0.0001 to 0.05. Use on lit textured bodies or mounts without masked emission. The silhouette and collider stay the same.
+* [Additive emission](decisions/0175-additive.md) draws a luminous surface over the colour behind it. Opaque geometry in front still hides it. Use this for sparks or a ribbon of light in PBR or balanced. The optional `fade` field names a world value. Zero makes the light disappear, one gives full brightness. Keep `unlit` and `relief` off. This surface casts no shadow and emits no point light.
 * Weather draws fine slanted rain or drifting ash with occasional glowing motes. Give the kind (`rain` or `ash`), intensity above 0 through 1, then wind along X and Z in metres per second (−20 through 20 each). For slow embers try `world.weather ash .56 .45 -.23`. Omit the line for clear air. Weather follows the local tick, works independently of soft particles and has no collision or game-state cost. Opaque geometry hides the particles behind it. The field extends indoors, so leave it off in covered levels.
 * Reflections switch to a more expensive deferred pass. Use a smooth surface and check the actual camera. Only visible geometry can appear in the screen trace. Profile the result at your target resolution. These properties apply to ordinary bodies. Character skins use their own materials.
 

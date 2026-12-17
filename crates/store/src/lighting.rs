@@ -54,6 +54,8 @@ pub struct Finish {
     pub unlit: bool,
     pub emission: Option<[f32; 3]>,
     pub masked: bool,
+    /// Contribute emission only, without covering objects behind the part.
+    pub additive: bool,
     pub flow: Option<[f32; 2]>,
     /// Depth as a fraction of a tile. The red finish channel stores depth.
     pub relief: Option<f32>,
@@ -92,6 +94,8 @@ pub struct Lighting {
     pub mounts: BTreeMap<u64, std::sync::Arc<crate::mount::Mount>>,
     pub bodies: BTreeMap<u64, Appearance>,
     pub capsule_shadows: BTreeMap<u64, CapsuleShadow>,
+    /// Per-part additive intensity from a named value, clamped to 0..1 for display.
+    pub fades: BTreeMap<u64, String>,
 }
 
 /// A distant environment, shared by the sky and its lighting. No scene body.
@@ -445,6 +449,18 @@ impl Appearance {
         if f.unlit && f.emission.is_some() {
             return Err(format!("{id}.unlit excludes emission").into());
         }
+        if let Some((v, n)) = fields.remove("additive") {
+            if v != "on" {
+                return Err(format!("line {n}: expected {id}.additive on").into());
+            }
+            if f.emission.is_none() || f.relief.is_some() {
+                return Err(format!(
+                    "line {n}: {id}.additive requires emission and excludes relief"
+                )
+                .into());
+            }
+            f.additive = true;
+        }
         Ok(a)
     }
     pub(crate) fn records(&self, id: u64, put: &mut impl FnMut(u64, &str, String)) {
@@ -461,6 +477,9 @@ impl Appearance {
                 s.push_str(" mask")
             }
             put(id, "emission", s)
+        }
+        if f.additive {
+            put(id, "additive", "on".into())
         }
         if let Some(v) = f.flow {
             put(id, "flow", nums(&v))
@@ -486,6 +505,27 @@ mod tests {
         assert_eq!(a, parse(&to_text(&a)).unwrap());
         assert_eq!(changes(&a, &b).len(), 6);
         parse_files(&text, "10.fixed 1.light world.fog 1.emission\n").unwrap();
+    }
+    #[test]
+    fn additive_emission_is_explicit_and_visual() {
+        let lit = format!("{BODY}1.emission 4 .3 0\n");
+        let a = parse(&format!("{lit}world.complete\n")).unwrap();
+        let text = format!("{lit}1.additive on\nworld.complete\n");
+        let b = parse(&text).unwrap();
+        assert_eq!(a.scene, b.scene);
+        assert!(!a.lighting.bodies[&1].finish.additive);
+        assert!(b.lighting.bodies[&1].finish.additive);
+        assert_eq!(b, parse(&to_text(&b)).unwrap());
+        assert_eq!(changes(&a, &b).len(), 1);
+        parse_files(&text, "10.fixed 1.additive\n").unwrap();
+        for bad in [
+            "1.additive on",
+            "1.emission 1 1 0\n1.additive .4",
+            "1.emission 1 0 0\n1.additive off",
+            "1.emission 1 1 1\n1.unlit on\n1.additive on",
+        ] {
+            assert!(parse(&format!("{BODY}{bad}\nworld.complete\n")).is_err());
+        }
     }
     #[test]
     fn local_volume_is_an_optional_visual_property() {

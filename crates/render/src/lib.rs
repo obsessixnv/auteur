@@ -48,6 +48,9 @@ pub struct Looks<'a> {
 }
 
 impl<'a> Looks<'a> {
+    fn fade_owner(&self, id: u64) -> Option<u64> {
+        self.lighting?.fades.contains_key(&id).then_some(id)
+    }
     /// Show a line of dialogue on this frame. The caller selects the cue
     /// for the displayed tick, including after a cut or seek.
     pub fn with_subtitle(mut self, text: Option<&'a str>) -> Self {
@@ -141,6 +144,7 @@ struct Drawn {
     roughness: f32,
     model: Option<u64>,
     appearance: store::lighting::Appearance,
+    fade_owner: Option<u64>,
     deferred: bool,
 }
 
@@ -707,6 +711,7 @@ impl Stage {
             };
             let desired = Drawn {
                 shape: body.shape,
+                fade_owner: looks.fade_owner(body.id),
                 colour: looks
                     .colours
                     .get(&body.id)
@@ -751,6 +756,7 @@ impl Stage {
             world.despawn(entity);
         }
         surfaces::animate(world, &self.drawn, looks.tick.unwrap_or_default());
+        surfaces::fade(world, &self.drawn, scene, &looks);
         self.detail.apply(world, self.camera);
         self.place_mounts(world, scene, bodies, &looks, &mut batch);
         self.images = batch.finish(world);

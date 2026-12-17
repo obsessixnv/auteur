@@ -263,6 +263,42 @@ world.complete";
 }
 
 #[test]
+fn fading_emitters_have_separate_values_on_the_body_and_its_mount() {
+    let flag = Flag::new("emission-fade");
+    let input = format!(
+        "1.emission 4 2 .3 mask\n1.additive on\n1.fade first\n2.mount 1\n2.model art/flag.gltf\n2.emission 4 2 .3 mask\n2.additive on\n2.fade other\nvalue.first 0.3\nvalue.other 1\n{WORLD}"
+    );
+    let fixed = "8.fixed 1.fade 1.additive 2.fade 2.additive\n";
+    assert!(
+        store::parse_in(&flag.dir, &input, fixed)
+            .unwrap_err()
+            .to_string()
+            .contains("matching colour and finish maps")
+    );
+    fs::write(
+        flag.dir.join("art/finish.png"),
+        png(2, 2, ColorType::Rgb, &[9, 134, 212].repeat(4)),
+    )
+    .unwrap();
+    let a = store::parse_in(&flag.dir, &input, fixed).unwrap();
+    assert_eq!(a.lighting.fades[&1], "first");
+    assert_eq!(a.lighting.fades[&2], "other");
+    assert!(a.lighting.mounts[&2].appearance.finish.additive);
+    assert_eq!(
+        a,
+        store::parse_in(&flag.dir, &store::to_text(&a), fixed).unwrap()
+    );
+    for bad in [
+        input.replace("2.fade other", "2.fade wrong"),
+        input.replace("1.fade first", "1.fade first other"),
+        input.replace("1.additive on\n", ""),
+        input.replace("2.additive on\n", ""),
+    ] {
+        assert!(store::parse_in(&flag.dir, &bad, "").is_err());
+    }
+}
+
+#[test]
 fn relief_and_its_scale_are_optional_per_copy_and_independent_of_fitting() {
     let flag = Flag::new("relief");
     let base = store::parse_in(&flag.dir, WORLD, "").unwrap();
@@ -284,6 +320,7 @@ fn relief_and_its_scale_are_optional_per_copy_and_independent_of_fitting() {
         "NaN",
         "1 0",
         ".01\n1.unlit on",
+        ".01\n1.emission 1 1 1\n1.additive on",
         ".01\n1.relief .02",
     ] {
         assert!(

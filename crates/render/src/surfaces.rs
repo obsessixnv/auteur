@@ -280,6 +280,8 @@ struct PaintKey {
     deferred: bool,
     emission: Option<[u32; 3]>,
     masked: bool,
+    additive: bool,
+    fade_owner: Option<u64>,
     flow: Option<[u32; 2]>,
     relief: Option<u32>,
 }
@@ -317,6 +319,46 @@ fn emission_map(
     let image = Maps::load(world, surface, Some(pixels), Some(maps), uploads).colour;
     shared.insert(key, image.clone());
     image
+}
+
+/// A gain is an absolute value in the displayed snapshot. Keep each
+/// independently driven material separate even when its maps are shared.
+pub(super) fn fade(
+    world: &mut World,
+    drawn: &BTreeMap<u64, (Entity, Drawn)>,
+    scene: &kernel::Scene,
+    looks: &super::Looks<'_>,
+) {
+    let Some(lighting) = looks.lighting else {
+        return;
+    };
+    if lighting.fades.is_empty() || style::pbr(world).is_none() {
+        return;
+    }
+    for (id, name) in &lighting.fades {
+        let Some((entity, body)) = drawn.get(id) else {
+            continue;
+        };
+        let Some([r, g, b]) = body.appearance.finish.emission else {
+            continue;
+        };
+        let factor = scene
+            .values
+            .get(name)
+            .copied()
+            .unwrap_or_default()
+            .clamp(0., 1.) as f32;
+        let colour = Color::linear_rgb(r * factor, g * factor, b * factor);
+        let material = world
+            .get::<MeshMaterial3d<StandardMaterial>>(*entity)
+            .unwrap()
+            .0
+            .id();
+        let mut paints = world.resource_mut::<Assets<StandardMaterial>>();
+        if paints.get(material).unwrap().base_color != colour {
+            paints.get_mut(material).unwrap().base_color = colour;
+        }
+    }
 }
 
 /// Reconstruct the UV translation from the absolute local tick, including
@@ -424,6 +466,8 @@ impl Batch {
             unlit: f.unlit,
             deferred: drawn.deferred,
             masked: f.masked,
+            additive: f.additive,
+            fade_owner: drawn.fade_owner,
             emission: f.emission.map(|rgb| rgb.map(f32::to_bits)),
             flow: f.flow.map(|rate| rate.map(f32::to_bits)),
             relief: f.relief.map(f32::to_bits),
@@ -463,10 +507,23 @@ impl Batch {
                 paint.unlit = f.unlit;
                 paint.fog_enabled = !f.unlit;
                 if physical {
-                    if let Some([r, g, b]) = f.emission {
+                    if let Some([r, g, b]) = f.emission
+                        && f.additive
+                    {
+                        // Keep the emission mask, UV motion and opaque depth
+                        // test. An additive fragment carries its own light,
+                        // including where two faces of a trail overlap.
+                        paint.base_color = Color::linear_rgb(r, g, b);
+                        paint.base_color_texture = paint.emissive_texture.take();
+                        paint.normal_map_texture = None;
+                        paint.metallic_roughness_texture = None;
+                        paint.unlit = true;
+                        paint.fog_enabled = false;
+                        paint.alpha_mode = AlphaMode::Add;
+                    } else if let Some([r, g, b]) = f.emission {
                         paint.emissive = LinearRgba::rgb(r, g, b);
                     }
-                    if drawn.deferred {
+                    if drawn.deferred && !f.additive {
                         paint.opaque_render_method = bevy::material::OpaqueRendererMethod::Deferred;
                     }
                 }
@@ -474,7 +531,7 @@ impl Batch {
             })
             .clone();
         let mut entity = world.spawn((Mesh3d(mesh), MeshMaterial3d(material), transform));
-        if f.unlit {
+        if f.unlit || (physical && f.additive) {
             entity.insert(bevy::light::NotShadowCaster);
         }
         if physical && let Some([r, g, b, intensity, range]) = drawn.appearance.light {
@@ -602,6 +659,7 @@ mod tests {
                 roughness: 1.,
                 model: Some(model.revision),
                 deferred: false,
+                fade_owner: None,
                 appearance,
             };
             let id = batch.spawn(world, body, Some(model), Transform::default());
@@ -826,6 +884,7 @@ mod tests {
             colour: [1.; 3],
             roughness: 0.5,
             model: Some(tile.revision),
+            fade_owner: None,
             appearance: default(),
             deferred: false,
         };
@@ -860,6 +919,7 @@ mod tests {
             colour: [0.2, 0.5, 0.9],
             roughness: 0.65,
             model: None,
+            fade_owner: None,
             appearance: default(),
             deferred: false,
         };

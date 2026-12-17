@@ -179,3 +179,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0172](0172-relief.md) | Read surface depth from the red finish channel for view-dependent parallax. |
 | [0173](0173-capsule-shadows.md) | Anchor a local contact shadow to the pose of a moving body. |
 | [0174](0174-prewarm.md) | Prepare texture levels for later chapters while the play window opens. |
+| [0175](0175-additive.md) | Draw luminous strokes over the scene with a replayable brightness envelope. |

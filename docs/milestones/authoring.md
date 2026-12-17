@@ -4,6 +4,8 @@ Follow the [engine plan](../plan.md). This log records evidence and unfinished w
 
 ## Handover · 17 December
 
+- [Luminous strokes](../decisions/0175-additive.md) retained the changing background in PBR and balanced. The red level rose from 0 to 112 while blue moved from 144 to 145. A solid surface in front still hid the stroke. Seeking away from a half-gain view and back reproduced it exactly. All six levels with the new trails reproduced both recorded victories, 15,687 points for return and 15,565 for keep.
+
 - Two Windows debug jobs reached the 60-minute job limit in the render tests after the CLI suite finished. [Run 49933304505](https://github.com/obsessixnv/auteur/actions/runs/49933304505) reached the renderer after 50 minutes and [run 49936034079](https://github.com/obsessixnv/auteur/actions/runs/49936034079) after 50 minutes as well. Split the Windows debug tests into the CLI package and its complement in the workspace. The same 60-minute job limit, serial Rust tests, 250 ms rule deadline, debug profile, scale checks and release packages remain in force. The split still needs a complete hosted run.
 
 - [Opening texture preparation](../decisions/0174-prewarm.md) covered all 23 later texture chains on the six-chapter movement fixture, using 18.77 MiB of filtered pixels. With sky preparation, the median worst interval fell from 170 ms to 77 ms over two matched 1080p trials against the 0171 baseline. Every trial matched all 1,081 states. A 60 Hz compositor trial still skipped 45 poses. Two sky-only starts under high I/O pressure stopped at tick zero with a successful child exit code. An explicit throwing rule reproduced the incorrect status in a one-cube scene.
