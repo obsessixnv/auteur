@@ -29,6 +29,11 @@ class Patina(Mason):
         self.sheet='keep_march_patina'
         self.mesh=art.Mesh(self.sheet)
 
+    def pane(self,x,z,foot,half,spring,tip,mat,n=8):
+        if mat in ('amber','red','moon') and tip-foot>3.97*half:
+            foot=quarries(self,x,z,foot,half,spring,mat)
+        super().pane(x,z,foot,half,spring,tip,mat,n)
+
     def fold(self,points,mat,uvs=((0,1),(1,1),(1,0),(0,0))):
         """Nonplanar folds need an independent normal on each side of the crease."""
         for ids in ((0,1,2),(0,2,3)):
@@ -59,6 +64,18 @@ class Patina(Mason):
             if normals:
                 normals=[art.unit((x/sx,y/sy,z/sz)) for x,y,z in normals]
         self.mesh.face(points,uv=uv,normals=normals)
+
+
+def quarries(m,x,z,foot,half,spring,mat):
+    """Split tall openings at their saddle bars to keep each glass diamond small."""
+    height=spring-foot-min(.038*half,.015)
+    count=max(1,round(height/(2.29*half)))
+    for i in range(count):
+        a,b=foot+i*height/count,foot+(i+1)*height/count
+        m.face([(x-half,a,z),(x+half,a,z),(x+half,b,z),(x-half,b,z)],mat,flip=i%2==1)
+        m.face([(x-half,b-.046,z+.009),(x+half,b-.046,z+.009),
+                (x+half,b+.014,z+.009),(x-half,b+.014,z+.009)],'iron')
+    return spring-min(.038*half,.015)
 
 
 def finish(n):

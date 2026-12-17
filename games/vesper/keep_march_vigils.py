@@ -310,3 +310,42 @@ def carriage(variant):
                     1.472+.329*t+.049*sin(u*15+t*2))
         cloth(m,shroud,12,10)
     return m
+
+
+def detritus(seed):
+    """Splintered rails and scattered chips. Half the footstones are below the mud."""
+    m=Patina()
+    rng=Random(471+seed)
+    for i in range(90):
+        x=rng.uniform(-1.973,1.847)
+        z=rng.gauss(0,.388)
+        w=rng.uniform(.076,.263) if i<22 else rng.uniform(.017,.113)
+        h=w*rng.uniform(.279,.847)
+        tone=rng.choice(('shadow','moss','black','stone','shadow'))
+        n=rng.randrange(4,8)
+        phase=rng.random()*tau
+        top=[]
+        mid=[]
+        for j in range(n):
+            angle=phase+tau*(j+rng.uniform(-.172,.163))/n
+            radius=w*rng.uniform(.737,1.297)
+            a,b=radius*sin(angle),.703*radius*cos(angle)
+            mid.append((x+a,-.038,z+b))
+            top.append((x+.716*a+.097*w,h*rng.uniform(.392,1.16),z+.649*b))
+        crown=(x+.158*w,h*1.173,z-.063*w)
+        for j in range(n):
+            m.fold([mid[j-1],mid[j],top[j],top[j-1]],tone)
+            m.face([crown,top[j-1],top[j]],'stone' if j==2 and i%3==0 else tone)
+    for i in range(5):
+        x=rng.uniform(-1.04,1.371)
+        y=rng.uniform(.041,.183)
+        z=rng.uniform(-.464,.302)
+        length=rng.uniform(.523,1.687)
+        with m.at(x,y,z,rng.uniform(-1.739,1.826)):
+            m.span((0,-.013,-length*.5),(.011,.037,length*.5),.132,.081,'wood')
+            for j in range(4):
+                v=(j-1.5)*.027
+                m.face([(v-.012,-.015,-length*.489),(v+.028,-.015,-length*.489),
+                  (v+.029,-.014,-length*.512-rng.uniform(.031,.248))],'wood')
+            m.box((.008,.027,length*.319),(.137,.101,.076),'iron')
+    return m

@@ -1,5 +1,5 @@
 """Stepped palace roofs, guardhouses, old retaining walls and the outer barbican."""
-from math import cos,pi,sin,tau
+from math import cos,pi,sin,sqrt,tau
 from random import Random
 
 from workshop import art
@@ -214,7 +214,32 @@ def rafters(index):
         m.lathe(0,0,[(h,4.443,'stone'),(h+3.42,4.492,'stone'),(h+3.62,4.809,'ivory'),
                 (h+5.33,4.653,'stone')])
         with m.at(0,h+5.291,0):dome(m)
-    gable(m,7.231,5.087,6.991,5.43)
+    with m.at(0,0,-8.936):
+        gable(m,7.231,5.087,6.991,5.43)
+    if index==0:
+        # The two squint windows overlook the bridge. The lower roof runs
+        # along the face of its own building, one tier below and behind it.
+        for s in (-1,1):
+            with m.at(7.067*s,0,0,s*pi/2):
+                for i in (-1,0,1):
+                    window(m,i*1.396,h-6.377,.003,.538,4.141,
+                           'amber' if i==s else 'black',2)
+                    window(m,i*1.396,h-11.932,.002,.421,3.546,
+                           'moon' if i==-s else 'black',0)
+                for x in (-3.81,3.81):
+                    m.pipe((x,h-17.8,.294),(x,h,.294),.157,'copper',6)
+                    for i in range(6):
+                        y=h-.61-i*2.983
+                        m.box((x,y,.218),(.477,.139,.534),'lead')
+                for i in range(7):
+                    x=(i-3)*1.163
+                    m.span((x,h-1.947,.035),(x,h-.305,.468),.278,.218,'shadow')
+                    m.box((x,h-.532,.399),(.421,.261,.481),'ivory')
+                for y in (h-.029,h-7.071,h-12.874):
+                    m.box((0,y,.173),(9.773,.186,.521),'ivory')
+                    m.box((0,y-.139,.141),(9.771,.114,.472),'stone')
+                for x in (-2.176,2.176):
+                    window(m,x,h+1.231,.319,.347,1.968,'black',0)
     return m
 
 
@@ -251,12 +276,53 @@ def back_gate(m):
         [(0,3.981,'shadow'),(.183,4.542,'ivory'),(.442,4.709,'stone'),
          (.611,4.431,'moss')],8)
     m.pane(0,2.19,-.975,4.973,3.146,10.041,'black',8)
-    for j in range(24):
-        x=(j-11.5)*.406
-        h=10.154-abs(x)*.914-.091*x*x
-        m.box((x,(h-.51)*.5,2.304),(.384,h+.51,.277),'wood')
-    for y in (.762,2.851,4.163,6.684):
-        m.box((0,y,2.493),(9.968 if y<5 else 6.194,.199,.119),'iron')
+    # The timber doors are fitted to the arch. Their iron straps end in
+    # split, tapered hinges. A little wicket still opens behind the chain.
+    half=4.903
+    rise=6.811
+    centre=(rise*rise-half*half)/(2*half)
+    def roof(x):
+        return 3.147+sqrt(max(0,(centre+half)**2-(centre+abs(x))**2))
+    for j in range(28):
+        x=(j-13.5)*.349
+        left,right=x-.167,x+.167
+        h0,h1=roof(left),roof(right)
+        z=2.444+.021*sin(j*12.459)
+        end=(right,h1,z)
+        start=(left,h0,z)
+        m.face([(left,-.519,z),(right,-.519,z),end,start],'wood',uvs=[(1,1),(1,0),(0,0),(0,1)])
+        for a,b in (((left,-.519,z),start),(start,end),(end,(right,-.519,z))):
+            m.face([a,b,(*b[:2],2.273),(*a[:2],2.273)],'black')
+    for s in (-1,1):
+        m.span((s*.106,.047,2.489),(s*.106,9.725,2.491),.081,.115,'lead')
+        for h,w in ((.837,4.647),(3.042,4.644),(4.857,4.056),(6.824,2.851)):
+            mat='iron' if h<5 else 'copper'
+            m.box((s*(.232+w*.5),h,2.538),(w,.158,.104),mat)
+            m.box((s*(.232+w*.5),h+.053,2.596),(w,.034,.028),'lead')
+            x=(w+.123)*s
+            m.pipe((x,h-.281,2.564),(x,h+.281,2.564),.098,'copper',6)
+            for sign in (-1,1):
+                m.pipe((s*(w*.631),h,2.537),(s*.498,h+.456*sign,2.538),.067,mat,6,tip=.038)
+                halo(m,s*.598,h+.456*sign,2.584,.104,'copper',7)
+            for i in range(5):
+                m.disk(s*(.313+i*w*.236),h,2.603,.063,'gold',6)
+    m.arch(-1.36,-.186,.782,1.879,2.731,[(0,2.509,'black'),(.131,2.605,'copper'),
+       (.179,2.536,'lead'),(.211,2.503,'black')],6)
+    m.box((-1.37,1.64,2.542),(.733,.418,.083),'black')
+    for j in range(5):
+        m.box((-1.37+(j-2)*.133,1.639,2.601),(.037,.456,.063),'lead')
+    for s in (-1,1):
+        x=.867*s
+        m.disk(x,3.892,2.529,.412,'lead',12)
+        m.disk(x,3.893,2.573,.332,'black',12)
+        m.pipe((x,3.961,2.575),(x,3.961,2.887),.106,'gold',8)
+        halo(m,x,3.672,2.852,.329,'copper')
+        for j in range(7):
+            a=s*(.084+j*.127)
+            with m.at(a,3.499+.202*a*a,2.843):
+                halo(m,0,0,0,.146,'iron' if j%2 else 'lead',7)
+    m.arch(0,-.631,4.868,3.09,9.889,[(0,2.434,'iron'),(.06,2.54,'lead'),
+        (.137,2.456,'black')],10)
     for s in (-1,1):
         x=s*7.128
         for j in range(8):

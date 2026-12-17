@@ -127,12 +127,32 @@ def mourner(m):
         hand=(s*.476,3.117,5.927)
         m.pipe(shoulder,elbow,.262,'stone',9,tip=.319)
         m.pipe(elbow,hand,.348,'stone',9,tip=.191)
+        for i in range(4):
+            t=.054+i*.061
+            # A narrowing pleat at each cuff.
+            m.pipe((s*(.477+t*.59),3.117-.023*i,5.901-.068*i),
+                   (s*(.524+t*.476),3.087-.019*i,5.961-.068*i),
+                   .244+.015*i,'ivory' if i in (0,2) else 'stone',10)
+        for i in range(6):
+            a=(i-.5)*.136
+            b=(i+.5)*.136
+            m.pipe((s*(.041+.643*sin(a)),2.291+.447*a*a,5.694-.111*a),
+                   (s*(.041+.643*sin(b)),2.291+.447*b*b,5.694-.111*b),.032,'gold',5)
         for j in range(4):
             m.pipe((s*(.533-.016*j),3.037+j*.056,5.981),
                    (s*(.326-.009*j),3.011+j*.056,6.198),.044,'ivory',6,tip=.029)
         m.span((s*.399,4.117,5.623),(0,3.744,5.671),.068,.073,'copper')
         m.pipe((s*.61,3.796,5.487),(s*.768,1.598,5.151),.097,'ivory',7,tip=.163)
+        m.span((s*.481,2.528,5.616),(s*.651,3.206,5.682),.043,.061,'lead')
+    halo(m,0,2.143,5.689,.147,'gold',12)
+    m.pipe((0,2.151,5.68),(0,1.817,5.689),.027,'copper',6)
+    m.disk(0,1.859,5.722,.067,'ivory',8)
+    for j in range(7):
+        x=(j-3)*.131
+        m.box((x,3.181,6.244),(.106,.092,.057),'shadow')
+        m.disk(x,3.181,6.286,.029,'gold',6)
     m.box((0,3.143,5.889),(.931,.167,.691),'ivory')
+    m.box((0,3.618,6.109),(.631,.044,.057),'lead')
     m.box((0,3.486,5.894),(.548,.592,.412),'stone')
     m.pane(0,6.105,3.236,.107,3.491,3.687,'black',4)
     for s in (-1,1):
@@ -191,6 +211,19 @@ def plinth_trim():
     m.arch(0,.881,1.038,4.233,5.921,[(0,4.712,'shadow'),(.121,5.029,'stone'),
              (.189,5.114,'ivory'),(.267,5.012,'stone'),(.363,4.229,'moss')],7)
     mourner(m)
+    m.box((0,.452,6.357),(2.842,.308,.112),'moss')
+    for i in range(9):
+        x=(i-4)*.308
+        pts=[(x-.137,.451,6.424),(x,.559,6.424),(x+.137,.451,6.424),(x,.341,6.424)]
+        m.face(pts[::-1],'shadow')
+        for j in range(4):
+            m.span(pts[j-1],pts[j],.031,.043,'copper' if i%2 else 'ivory')
+        if i%2==0:
+            m.disk(x,.451,6.466,.052,'gold',9)
+    for sign in (-1,1):
+        m.box((sign*1.424,.452,5.063),(.139,.36,2.391),'moss')
+        for j in range(7):
+            m.box((sign*1.502,.442,4.117+j*.361),(.107,.381,.137),'stone')
     for s in (-1,1):
         x=s*1.17
         m.lathe(x,5.439,[(.847,.211,'stone'),(1.217,.206,'shadow'),
@@ -254,6 +287,18 @@ def chime(m,heavy=True):
 def cage(heavy):
     m=Patina()
     chime(m,heavy)
+    # Set the lamps behind the ropes so the unlit bell and its projecting
+    # bearing blocks remain dark against warm light from the inner gallery.
+    for sign in (-1,1):
+        x=sign*1.972
+        m.pipe((x,5.931,.622),(x,3.876,.621),.026,'iron',6)
+        m.span((x,5.926,.641),(x*.663,5.791,.412),.122,.096,'wood')
+        m.lathe(x,.622,[(3.089,.036,'copper'),(3.213,.283,'lead'),
+             (3.327,.357,'gold'),(3.869,.329,'amber' if heavy else 'red'),
+             (3.934,.361,'lead'),(4.152,.031,'copper')],6)
+    if heavy:
+        m.lathe(0,0,[(1.794,2.089,'gold'),(1.881,2.054,'ember'),
+                (1.944,1.969,'lead')],20,caps=False)
     for i in range(8):
         with m.at(0,0,0,tau*i/8):
             m.arch(0,.841,1.243,4.44,6.42,[(0,3.226,'shadow'),
@@ -294,6 +339,19 @@ def dial(m):
     """The eclipse has jammed the gilded calendar part way through a turn."""
     h,z=3.756,4.316
     m.disk(0,h,z,2.477,'black',40)
+    # A thin band of backlit horn around the astronomical calendar.
+    # The hour hand crosses in front of it and takes a silhouette.
+    m.ring(0,h,[(1.718,z+.016,'black'),(1.871,z+.018,'amber')],48)
+    m.ring(0,h,[(.361,z+.015,'black'),(.676,z+.016,'red')],32)
+    for i in range(24):
+        a=tau*i/24
+        x,y=sin(a),cos(a)
+        m.span((x*1.719,h+y*1.719,z+.048),(x*1.904,h+y*1.904,z+.042),
+               .092 if i%2 else .054,.042,'iron')
+    for s in (-1,1):
+        m.disk(s*2.224,h+2.227,z,.263,'lead',10)
+        m.disk(s*2.224,h+2.227,z+.043,.195,'amber' if s<0 else 'moon',10)
+        halo(m,s*2.224,h+2.227,z+.061,.218,'gold',12)
     m.ring(0,h,[(2.252,z+.047,'lead'),(2.294,z+.146,'gold'),
            (2.39,z+.172,'copper'),(2.482,z+.106,'stone'),
            (2.542,z+.248,'ivory'),(2.676,z+.252,'stone'),(2.761,z-.131,'shadow')],48)
@@ -313,7 +371,7 @@ def dial(m):
             m.span(spot(2.072,.107*side),spot(1.946),.053,.043,'gold')
             m.span(spot(.423),spot(1.384,.172*side),.042,.059,'stone')
         end=spot(1.616)
-        m.disk(*end,.126,'amber' if j in (0,6) else 'red',8)
+        m.disk(*end,.142,'ember' if j%15==0 else 'red',8)
         m.disk(*spot(1.126),.047,'ember',7)
         m.span(spot(.681),spot(1.511),.039,.061,'copper')
     for a,l in ((-.726,2.26),(1.691,1.734)):

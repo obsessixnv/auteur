@@ -312,10 +312,23 @@ def screen(m,side):
             for i in range(5):
                 m.box((x,1.476+i*1.008,-2.578),(.961,.077,.102),'iron')
         m.pipe((0,10.137,1.926),(s*4.226,10.137,1.926),.091,'lead',6)
+        fallen=side<0 and s>0
         def panel(u,t):
-            return (s*(.154+u*3.574+t*2.741*(1-u)),10.11-t*8.712+.471*sin(u*pi)+t**5*.189*sin(u*35),
+            taper=.468 if fallen else 1.
+            drag=1.782*t*t if fallen else .126*sin(u*22)
+            return (s*(.154+u*3.574+t*2.741*(1-u)+.177*t*sin(u*9)),
+                    10.11-t*8.712*taper+.371*sin(u*pi)-drag+
+                    t**5*(.226*sin(u*35)+.169*sin(u*17)),
                     1.938+.166*sin(u*24.616+t*2.441)+1.219*t*t)
-        cloth(m,panel,19,14,holes={(2,11),(3,12),(8,13)})
+        tears={(2,11),(3,12),(8,13)}
+        if fallen:
+            tears.update((i,j) for i in range(18) for j in range(5,14)
+                         if i in (3,7,9,10,12,16) and j>6+(i*3)%5 or j>=12 and i<8)
+        cloth(m,panel,19,14,holes=tears)
+        for i in range(6):
+            x=s*(.521+i*.588)
+            m.pipe((x,10.437,1.942),(x,10.071,1.936),.046,'copper',6)
+            m.disk(x,10.061,2.119,.061,'gold',7)
         for j in range(4):
             x=s*(1.212+.631*j)
             y=.37+.046*cos(j)

@@ -4,7 +4,7 @@ from math import cos,pi,sin,tau
 import keep_portal
 from keep_mesh import fleche,lancet,pointed
 from keep_march_stone import Ashlar
-from keep_march_patina import Patina
+from keep_march_patina import Patina,quarries
 from keep_march_ranges import vault,window
 
 
@@ -94,7 +94,17 @@ def court(m):
     # A covered turn into town. The street continues around it to either side.
     for j in range(5):
         h=(4.86,6.192,7.611,6.192,4.86)[j]
-        lancet(m,(j-2)*1.712,-19.575,2.542,.599,h,('black','amber','red','amber','black')[j])
+        x=(j-2)*1.712
+        mat=('black','amber','red','amber','black')[j]
+        lancet(m,x,-19.575,2.542,.599,h,mat)
+        if j not in (0,4):
+            quarries(m,x,-19.545,2.542,.599,2.542+h-1.031,mat)
+            for k in range(5):
+                y=2.936+k*1.127
+                m.box((x,y,-19.42),(1.205,.039,.096),'gold' if k%2 else 'lead')
+            for sign in (-1,1):
+                m.pipe((x+.472*sign,2.635,-19.462),(x+.48*sign,h+1.516,-19.443),.043,'iron',6)
+
     for y,h,mat in ((1.85,.211,'shadow'),(2.059,.208,'stone'),(2.291,.184,'ivory')):
         m.box((0,y,-19.455),(9.366,h,.65),mat)
 

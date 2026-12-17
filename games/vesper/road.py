@@ -7,7 +7,7 @@ from keep_districts import boundary
 from reliquaries import candle, ring
 from workshop import art
 from keep_march_elms import ironwood, pollard
-from keep_march_vigils import carriage, pall, tablet
+from keep_march_vigils import carriage, detritus, pall, tablet
 
 
 def bake(s,name,fn,*args):
@@ -359,7 +359,7 @@ def procession(s):
                 coach=bake(s,'bier',bier)
             s.emit(coach,
                    (x,y,z),yaw=(pi if x<0 else 0)+.078*sin(x),glow=(3.91,1.88,.84))
-            s.emit(bake(s,"wreckage",rubble,5),(x,y,z),yaw=1.256+z%3)
+            s.emit(bake(s,"march_wreckage",detritus,5),(x,y,z),yaw=1.256+z%3)
         else:
             s.emit(bake(s,"march_urns",urns),(x,y,z),yaw=1.03*x,glow=(4.63,2.26,.89))
             k=round(x+z)%3
@@ -393,7 +393,7 @@ def procession(s):
             x=sign*18.6
             k=(round(2*z)+sign)%5
             s.emit(bake(s,f"march_mount{k}",tablet,k,True),(x,0,z),yaw=-sign*1.32+rng.uniform(-.32,.32),glow=(4,1.7,.74))
-            s.emit(bake(s,"rubble",rubble,3),(x,0,z-.3),yaw=.67*pi)
+            s.emit(bake(s,"march_rubble",detritus,3),(x,0,z-.3),yaw=.67*pi)
         for i in range(7):
             x=sign*(6.651+.58*rng.random())
             z=121+i*3.66
