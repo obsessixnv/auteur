@@ -1,8 +1,9 @@
 """Check both wrist mechanisms against a native --details spatial replay.
 
-The supplied crossroads recording includes both hands, a heavy strike, and
-retraction. The result concerns the two gauntlets and their lamp. The rite
-still travels beyond the tips, and these decorative parts are not colliders.
+The supplied crossroads recording includes both hands, a heavy strike and
+retraction. A journey also exercises the clasp at the last bell. Supply
+--ending to require that scene through the bird's landing. The support
+points measure the pose of the hands. The reeds have no collision shapes.
 """
 import math
 from argparse import ArgumentParser
@@ -36,7 +37,7 @@ def support(mesh):
     return maximum
 
 
-def check(game,trace,end,require_both):
+def check(game,trace,end,require_both,ending=False):
     def shape(name):
         return points(game/"models"/("pil_"+name+".gltf"))
     lines=dict(s.split(" ",1)for s in (game/"scene.world").read_text().splitlines() if " " in s)
@@ -65,17 +66,33 @@ def check(game,trace,end,require_both):
             assert lines[label+"slide"]=="-y "+key+"_"+name
             assert tuple(map(float,lines[label+"position"].split()))==(side*.096,0.,0.)
     max_light=-math.inf
-    highest=-math.inf
     strikes=set()
     occupied=0
+    clasp=None
+    resting=set()
+    support_error=0.
     for tick,body,row in poses(trace,[114,115,124,125,131],1,end):
         values={k:float(v)for item in row["values"].split()for k,v in [item.split("=")]}
         mode,age=values["mode"],values["age"]
+        if values["film"]==5:
+            if clasp is None:
+                clasp=values["clock"]
+            n=values["clock"]-clasp
+            # The right hand supports the vessel after the initial blend.
+            # Both palms meet for the landing before the two choices diverge.
+            if n>=36:
+                support_error=max(support_error,math.dist(body[131][:3],anchor(body[125],-.072,-.116,-.049)))
+            if 112<=n<=138:
+                resting.add(n)
+                support_error=max(support_error,math.dist(body[131][:3],anchor(body[115],.076,-.116,-.049)))
+        else:
+            clasp=None
         for fore,key,side in arms:
             wrist=body[fore+1]
             axis=difference(anchor(body[fore],side,0,0),body[fore])
             fingers=difference(anchor(wrist,0,-.927183855,-.374606593),wrist)
-            highest=max(highest,dot(fingers,axis))
+            projection=dot(fingers,axis)
+            assert projection<=-.0349,(tick,key,"fingers",projection)
             error=math.dist(wrist[:3],anchor(body[fore],0,-.267,0))
             assert error<.0005,(tick,fore,error)
             if side==1:
@@ -94,7 +111,12 @@ def check(game,trace,end,require_both):
                 strikes.add(0)
     print(f"{end} ticks, {occupied} moving or extended arms, "
           f"minimum lantern clearance {(0.068-lamp-max_light)*1000:.2f} mm")
-    assert highest<=-.0349 and max_light+lamp<.065,(highest,max_light)
+    assert max_light+lamp<.065,max_light
+    if ending or resting:
+        print(f"Maximum palm error {support_error*1000:.3f} mm, {len(resting)} landing ticks")
+        assert support_error<.0005,support_error
+    if ending:
+        assert len(resting)==27,"Missing part of the final clasp"
     if require_both:
         assert strikes=={-1,0,1},f"Expected left, right and heavy blows, saw {strikes}"
 
@@ -105,5 +127,6 @@ if __name__=="__main__":
     parser.add_argument("trace",type=Path)
     parser.add_argument("--end",type=int,default=2410)
     parser.add_argument("--partial",action="store_true",help="Allow an excerpt without every attack type.")
+    parser.add_argument("--ending",action="store_true",help="Require both hands to support the vessel at the last bell.")
     args=parser.parse_args()
-    check(args.game,args.trace,args.end,not args.partial)
+    check(args.game,args.trace,args.end,not args.partial,args.ending)

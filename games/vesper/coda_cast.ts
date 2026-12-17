@@ -38,18 +38,36 @@ function codaArms(g:Frame,n:number,bird:Place){
                      s*(-.212-.356*carry+.19*high));
     const grip=relative(h,a,hands.x+s*(.317*release-.052*relax),
                        hands.y-.12*relax,hands.depth-.047*release);
-    const hold=pilRotate(pilQ(root,glove),pilV(s<0?.076:-.072,-.116,-.049));
-    const goal=pilSub(grip,hold);
-    const wrist=slide(w.body(id+2)!.position,goal,blend);
+    const rest=w.body(id+2)!;
     const bend=pilRotate(root,pilV(.841*s,-.784,.839));
-    const joint=pilLimb(start,wrist,bend,.325,.267);
     const orient=(v:Vec3)=>pilQ(root,pilDown(pilRotate(pilE(0,-a),v)));
+    const palm=pilV(s<0?.076:-.072,-.116,-.049);
+    const wanted=pilQ(root,glove);
+    const initial=pilTurn(rest.rotation,wanted,blend);
+    const hold=pilRotate(wanted,palm);
+    const wrist=slide(rest.position,pilSub(grip,hold),blend);
+    // Keep the intended support point beneath the clockwork bird fixed.
+    // Turning a palm away from a runner also changes where its wrist
+    // must stop. Solve the elbow again around that same point.
+    const point=pilSum(wrist,pilRotate(initial,palm));
+    let pose=initial;
+    const roll=pilE(0,-s*.67*blend);
+    const arm=(q:Quat)=>{
+      const goal=pilSub(point,pilRotate(q,palm));
+      const joint=pilLimb(start,goal,bend,.325,.267);
+      const fore=orient(pilSub(joint.tip,joint.mid));
+      const lower=pilQ(fore,roll);
+      return {joint,lower};
+    };
+    for(let j=0;j<3;j++)pose=pilGrip(arm(pose).lower,initial,s);
+    const {joint,lower}=arm(pose);
+    pose=pilGrip(lower,pose,s);
     codaSet(w,id,start,orient(pilSub(joint.mid,start)));
-    codaSet(w,id+1,joint.mid,orient(pilSub(joint.tip,joint.mid)));
-    codaSet(w,id+2,joint.tip,pilTurn(w.body(id+2)!.rotation,pilQ(root,glove),blend));
+    codaSet(w,id+1,joint.mid,lower);
+    codaSet(w,id+2,joint.tip,pose);
     const name=s<0?"pil_l":"pil_r";
     w.set(name+"x",joint.tip.x);w.set(name+"y",joint.tip.y);w.set(name+"z",joint.tip.z);
-    if(s>0)lamp=pilSum(joint.tip,hold);
+    if(s>0)lamp=pilSum(wrist,hold);
   }
   codaSet(w,131,slide(w.body(131)!.position,lamp,blend),pilE(.18*Math.sin(n*.064),a+.017*n,.13));
 }

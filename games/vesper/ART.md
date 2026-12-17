@@ -68,6 +68,14 @@ eng run "$game/scene.world" --levels "$game/game.levels" --rules "$game/rules" \
 python3 -B games/vesper/check_reeds.py "$game" reeds.tsv
 ```
 
+In the [last exchange](coda_cast.ts), both hands turn palm up to catch the
+nightingale. The contact stays fixed while the elbows and wrist guards
+turn. For a complete journey, pass `--ending` and its final tick to
+`check_reeds.py`. Use `--end 65673` for `journeys/keep.log` and
+`--end 60577` for `journeys/return.log`. Both palms must come within
+0.5 mm of the vessel’s centre at their authored support points throughout
+the landing. The right hand keeps that support as the left opens.
+
 ### The Widow’s Ward
 
 The [foundry](keep_foundry.py) frames a cracked [bronze bell](keep_ward_bronze.py). Chains and flues in [the hearth](keep_ward_hearth.py) show how the bell was made. [Storefronts and roof joints](keep_ward_timber.py) come from the same material sheet. The chapter camera follows the eclipse over the bell, cuts to the round window over the gate, then descends behind the pilgrim at the fork. Use the same `PYTHONPATH` as above and run `python3 -B games/vesper/keep_ward_finish.py` to rebuild the three [lacquer maps](keep_ward_finish.py).
