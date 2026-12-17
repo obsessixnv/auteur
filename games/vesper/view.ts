@@ -75,6 +75,9 @@ function followEye(g:Frame,shoulder:Place,end:Place) {
   if(arm<8)stop=Math.min(stop,(arm+.207)/span);
   const eye=slide(shoulder,end,sat(stop-.012,.032,1));
   if(stop<.74)eye.y+=2*(1-ease(stop/.74));
+  // The previous view already includes this rise. Apply it before
+  // limiting travel so it never accumulates from one frame to the next.
+  if(g.hero.hp<=0)eye.y+=2*ease(g.hero.age/90);
   // Limit a large retract on a fast turn while the intermediate
   // position is still clear. Solid surfaces always take priority.
   const dx=eye.x-last.x,dy=eye.y-last.y,dz=eye.z-last.z;
@@ -145,10 +148,22 @@ function gameplayCamera(g:Frame) {
     const f=g.foes[h.lock],a=boss?3.14:1.15;
     focus.y+=sat((a+f.y-h.y-height)*.53,-1.18,1.26)*s.zoom;
   }
-  if(h.hp<=0) {
-    eye.y+=2*ease(h.age/90);focus.y-=ease(h.age/63);
-  }
+  if(h.hp<=0)focus.y-=ease(h.age/63);
   return pair(eye,focus);
+}
+// The boom can shorten to less than a metre at a corner. Aim farther
+// down as the eye lifts, keeping the traveller below the sightline.
+function lowerLens(eye:Place,focus:Place,h:Place) {
+  const x=focus.x-eye.x,z=focus.z-eye.z;
+  const span=Math.max(.001,length2(x,z));
+  const front=((h.x-eye.x)*x+(h.z-eye.z)*z)/span;
+  const pitch=Math.atan2(focus.y-eye.y,span);
+  const ceiling=Math.atan2(h.y+1.16-eye.y,front)+.182;
+  const excess=pitch-ceiling;
+  if(excess>-.07) {
+    const shift=excess>=.07?excess:(excess+.07)*(excess+.07)/.28;
+    focus.y=eye.y+span*Math.tan(Math.max(-1.44,pitch-shift));
+  }
 }
 function frameCamera(g:Frame) {
   const {s}=g;
@@ -156,5 +171,7 @@ function frameCamera(g:Frame) {
   const shot=s.film?filmCamera(g):gameplayCamera(g);
   const shake=Math.min(.098,s.shake*.0053);
   const {eye,focus}=shot;
-  g.w.view(90)!.look(vec(eye.x+shake*Math.sin(s.clock*2.7),eye.y+shake*Math.sin(s.clock*1.49),eye.z),focus);
+  const from=vec(eye.x+shake*Math.sin(s.clock*2.7),eye.y+shake*Math.sin(s.clock*1.49),eye.z);
+  if(!s.film&&g.hero.hp>0)lowerLens(from,focus,g.hero);
+  g.w.view(90)!.look(from,focus);
 }

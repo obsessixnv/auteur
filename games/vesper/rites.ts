@@ -200,7 +200,7 @@ function riteFlash(g:Frame,draw:RiteDraw,kind:string,p:Place,yaw:number,power:nu
     }
     if(kind==="release"){
       draw("ash",above(p,1.1*u),canEuler(.27,spin*.5));
-      draw("swell",above(p,.547*u),canEuler(.087,spin),1-ease(u));
+      draw("swell",above(p,.814*u),canEuler(.087,yaw+.089*age),1-ease(u));
     }
   }
 }

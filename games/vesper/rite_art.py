@@ -130,13 +130,13 @@ def _pillar():
 def _flare(name,palette):
     m=Flame()
     rng=Random(35569)
-    for i in range(17):
+    for i in range(30):
         a=2.4*i
         h=rng.uniform(-.467,.841)
         length=rng.uniform(.298,.889)
         start=_at(a,.034,h*.024)
         end=_at(a,length*(1-abs(h)*.67),h*length)
-        m.shard(start,end,.014+.027*rng.random(),palette[i%3])
+        m.shard(start,end,.004+.009*rng.random(),palette[i%3])
     m.orb((0,0,0),(.077,.101,.084),palette[0],7,4)
     m.save(name,"Needles of light radiating from the point of contact")
 
@@ -169,18 +169,18 @@ def _burst():
                 "pearl" if k%3 else "bronze")
     m.save("chorus","A complete circle of fifteen golden arches")
     m=Flame()
-    for k in range(26):
+    for k in range(62):
         a=k*2.4
         r=rng.uniform(.12,.95)
         y=rng.uniform(-.42,.507)
         p=_at(a,r,y)
-        m.shard(p,_at(a+.024,r+.186,y+rng.uniform(.08,.391)),
-                rng.uniform(.011,.041),("ash","bone","ember")[k%3])
+        m.shard(p,_at(a+.021,r+rng.uniform(.017,.088),y+rng.uniform(.02,.151)),
+                rng.uniform(.003,.014),("ash","bone","ember")[k%3])
     m.save("ash","Soot, chips of porcelain and a handful of live embers")
 
 
 def geometry():
-    from rite_light import maps,trail
+    from rite_light import maps,release,trail
     maps()
     paint()
     _boundary()
@@ -195,5 +195,5 @@ def geometry():
     _halo("hand",("gold","pearl","bronze"),.167)
     _halo("pulse",("blood","rubrum","hot"),.39)
     _halo("grace",("ice","mint","blue"),.492)
-    _halo("swell",("blood","hot","ember"),1.22)
+    release()
     _halo("charge",("blood","hot","rubrum"),.258)

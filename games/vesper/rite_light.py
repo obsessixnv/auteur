@@ -53,6 +53,38 @@ def maps():
     art.png("rite_flat",2,2,[bytes((128,128,255))*2]*2)
 
 
+def release():
+    """Fine wisps rise around the vacant space left by a departing voice."""
+    mesh=art.Mesh("rite_carmine")
+    for j in range(7):
+        a=j*2.399963
+        high=j%3==0
+        radius=.594+.058*j
+        height=1.36 if high else .79
+        spread=2.304 if high else 1.94
+        def point(u,v):
+            angle=a+spread*u+.098*sin(9*u+a)
+            width=.009+(.243 if high else .151)*sin(u*pi)**.682
+            curl=sin(5.81*u+.72*j)
+            r=radius*(.663+.372*sin(u*pi)+.073*curl)
+            r+=cos(6.6*u+a)*width*(v-.46)
+            y=height*(u-.47)+.153*curl+.253*sin(a)
+            y+=(.88+.261*sin(9*u+a))*width*(v-.46)
+            return r*sin(angle),y,-r*cos(angle)
+        for k in range(36):
+            for m in range(2):
+                uv=[(x/36,y/2) for x,y in ((k,m),(k+1,m),(k+1,m+1),(k,m+1))]
+                pts=[point(u,v) for u,v in uv]
+                tex=[(.194*j+u*.88,v) for u,v in uv]
+                for ids in ((0,1,2),(0,2,3)):
+                    p=[pts[i] for i in ids]
+                    t=[tex[i] for i in ids]
+                    mesh.face(p,uv=t)
+                    mesh.face(p[::-1],uv=t[::-1])
+    mesh.export("rite_swell","Seven disintegrating trails of light",normal_map="rite_flat",
+                finish_map="rite_dust",assembly=True)
+
+
 def trail(name,radius,span,hostile):
     mesh=art.Mesh("rite_carmine" if hostile else "rite_amber")
     count=68 if radius<3 else 94
