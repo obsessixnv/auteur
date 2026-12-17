@@ -38,7 +38,7 @@ fn maps(world: &mut World, diffuse: Image, specular: Image) -> EnvironmentMapLig
     }
 }
 
-fn filter_sky(paint: &impl Fn(Vec3) -> [u8; 3]) -> (Image, Image) {
+fn filter_sky(paint: &(impl Fn(Vec3) -> [u8; 3] + Sync)) -> (Image, Image) {
     // Decode before averaging. A lookup table covers all possible paint values.
     let linear = std::array::from_fn(|i| Srgba::gamma_function(i as f32 / 255.));
     let diffuse = level(DIFFUSE, &hemisphere(512, None), &linear, paint);
@@ -98,7 +98,7 @@ fn level(
     side: u32,
     rays: &[(Vec3, f32)],
     linear: &[f32; 256],
-    paint: &impl Fn(Vec3) -> [u8; 3],
+    paint: &(impl Fn(Vec3) -> [u8; 3] + Sync),
 ) -> Image {
     let mut image = Image::new_fill(
         Extent3d {
@@ -119,26 +119,26 @@ fn level(
     });
     let light = |ray| Vec3::from_array(paint(ray).map(|c| linear[c as usize]));
     let uv = |p: u32| (2 * p + 1) as f32 / side as f32 - 1.;
-    for face in 0..6 {
-        for y in 0..side {
-            for x in 0..side {
-                // Both Bevy's skybox and its reflection shader flip Z.
-                let n = sky::direction(face, uv(x), uv(y));
-                let rgb = if rays.is_empty() {
-                    light(n)
-                } else {
-                    let (t, b) = n.any_orthonormal_pair();
-                    let mut sum = Vec3::ZERO;
-                    for &(p, weight) in rays {
-                        sum += light(t * p.x + b * p.y + n * p.z) * weight;
-                    }
-                    sum
-                };
-                image
-                    .set_color_at_3d(x, y, face, Color::linear_rgb(rgb.x, rgb.y, rgb.z))
-                    .unwrap();
-            }
+    let pixels = sky::pixels(side, rays.len().max(1), |face, x, y| {
+        // Both Bevy's skybox and its reflection shader flip Z.
+        let n = sky::direction(face, uv(x), uv(y));
+        if rays.is_empty() {
+            return light(n);
         }
+        let (t, b) = n.any_orthonormal_pair();
+        let mut sum = Vec3::ZERO;
+        for &(p, weight) in rays {
+            sum += light(t * p.x + b * p.y + n * p.z) * weight;
+        }
+        sum
+    });
+    for (index, rgb) in pixels.into_iter().enumerate() {
+        let x = index as u32 % side;
+        let y = index as u32 / side % side;
+        let face = index as u32 / (side * side);
+        image
+            .set_color_at_3d(x, y, face, Color::linear_rgb(rgb.x, rgb.y, rgb.z))
+            .unwrap();
     }
     image
 }

@@ -12,7 +12,10 @@ use bevy::{
     },
 };
 pub(super) use panorama::Panorama;
-use std::sync::OnceLock;
+use std::{
+    sync::{Mutex, OnceLock},
+    thread,
+};
 
 // Small, flat banks of cumulus. Use angle measured east from north (-Z).
 const BANKS: [(f32, f32, f32); 8] = [
@@ -124,30 +127,68 @@ pub(super) fn brightness() -> f32 {
     Exposure::default().exposure().recip()
 }
 
+// A worker owns an entire scanline. Rows can finish in any order, but
+// the face layout and each texel's sample order are fixed. Count rays,
+// since the smallest lighting maps integrate hundreds per output texel.
+pub(super) fn pixels<T: Default + Clone + Send>(
+    side: u32,
+    rays: usize,
+    sample: impl Fn(u32, u32, u32) -> T + Sync,
+) -> Vec<T> {
+    let count = (6 * side * side) as usize;
+    let mut pixels = vec![T::default(); count];
+    let row = |index: usize, output: &mut [T]| {
+        let face = index as u32 / side;
+        let y = index as u32 % side;
+        for (x, pixel) in output.iter_mut().enumerate() {
+            *pixel = sample(face, x as u32, y);
+        }
+    };
+    let rows = pixels.chunks_exact_mut(side as usize).enumerate();
+    if count * rays < 32_768 {
+        for (index, output) in rows {
+            row(index, output);
+        }
+    } else {
+        let workers = thread::available_parallelism().map_or(1, |n| n.get().min(4));
+        let queue = Mutex::new(rows);
+        let work = || loop {
+            let Some((index, output)) = queue.lock().unwrap().next() else {
+                break;
+            };
+            row(index, output);
+        };
+        thread::scope(|scope| {
+            for _ in 1..workers {
+                if thread::Builder::new().spawn_scoped(scope, work).is_err() {
+                    break;
+                }
+            }
+            work();
+        });
+    }
+    pixels
+}
+
 const SIDE: u32 = 512;
 pub(super) fn skybox(world: &mut World) -> Skybox {
     static SKY: OnceLock<Vec<u8>> = OnceLock::new();
     let data = SKY.get_or_init(|| {
-        let mut data = Vec::with_capacity((SIDE * SIDE * 6 * 4) as usize);
         let coord = |p: u32, j: f32| (2. * p as f32 + j) / SIDE as f32 - 1.;
-        for face in 0..6 {
-            for y in 0..SIDE {
-                for x in 0..SIDE {
-                    // Resolve sub-texel highlights once on the CPU. Sampling
-                    // has no per-frame jitter or clock-dependent phase.
-                    let mut sum = [2_u16; 3];
-                    for (i, j) in [(0.25, 0.75), (0.75, 1.75), (1.25, 0.25), (1.75, 1.25)] {
-                        let rgb = paint(direction(face, coord(x, i), coord(y, j)));
-                        for (v, c) in sum.iter_mut().zip(rgb) {
-                            *v += u16::from(c);
-                        }
-                    }
-                    let [r, g, b] = sum.map(|v| (v / 4) as u8);
-                    data.extend_from_slice(&[r, g, b, 255]);
+        pixels(SIDE, 4, |face, x, y| {
+            // Resolve sub-texel highlights once on the CPU. Sampling
+            // has no per-frame jitter or clock-dependent phase.
+            let mut sum = [2_u16; 3];
+            for (i, j) in [(0.25, 0.75), (0.75, 1.75), (1.25, 0.25), (1.75, 1.25)] {
+                let rgb = paint(direction(face, coord(x, i), coord(y, j)));
+                for (v, c) in sum.iter_mut().zip(rgb) {
+                    *v += u16::from(c);
                 }
             }
-        }
-        data
+            let [r, g, b] = sum.map(|v| (v / 4) as u8);
+            [r, g, b, 255]
+        })
+        .into_flattened()
     });
     cube(world, SIDE, data.clone())
 }
@@ -173,5 +214,17 @@ fn cube(world: &mut World, side: u32, data: Vec<u8>) -> Skybox {
         // Store artist colours in sRGB. Undo the fixed exposure multiplier.
         brightness: brightness(),
         ..default()
+    }
+}
+
+#[test]
+fn ordered_cube_rows_match_serial_sampling_on_both_sides_of_the_worker_cutoff() {
+    for side in [1_u32, 63, 101] {
+        let expected: Vec<_> = (0..6)
+            .flat_map(|face| (0..side).flat_map(move |y| (0..side).map(move |x| [face, x, y])))
+            .collect();
+        for rays in [1, 512] {
+            assert_eq!(pixels(side, rays, |face, x, y| [face, x, y]), expected);
+        }
     }
 }

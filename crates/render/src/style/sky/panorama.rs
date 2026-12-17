@@ -113,17 +113,12 @@ impl<'a> Panorama<'a> {
         let side = (self.pixels_per_radian * FRAC_PI_2)
             .ceil()
             .clamp(64., 1024.) as u32;
-        let mut data = Vec::with_capacity((side * side * 6 * 4) as usize);
         let coord = |p| (2 * p + 1) as f32 / side as f32 - 1.;
-        for face in 0..6 {
-            for y in 0..side {
-                for x in 0..side {
-                    let [r, g, b] = self.sample(direction(face, coord(x), coord(y)));
-                    data.extend_from_slice(&[r, g, b, 255]);
-                }
-            }
-        }
-        cube(world, side, data)
+        let data = super::pixels(side, 1, |face, x, y| {
+            let [r, g, b] = self.sample(direction(face, coord(x), coord(y)));
+            [r, g, b, 255]
+        });
+        cube(world, side, data.into_flattened())
     }
 }
 
