@@ -43,6 +43,8 @@ def dress(s):
         district(s)
         import causeway
         causeway.surface(s.lines,s.keep.models)
+        import wayside
+        wayside.build(s)
     elif s.index==3:
         import inundation
         inundation.flood(s)

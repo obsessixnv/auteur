@@ -17,6 +17,20 @@ function soundscape(g:Frame) {
     w.set("bus",mode);
   }
   if(s.paused||s.finish)return;
+  if(!s.film && !s.stage && h.hp>0 && Math.abs(h.x)<13) {
+    // The pair of notes from the opening now answers from opposite
+    // sides of the street, including on the way back from the gate.
+    const z=w.value("z");
+    for(let i=0;i<2;i++) {
+      const near=i?92:101,far=i?77:86;
+      const key=i?"east_heard":"west_heard";
+      if(has(s.bits,1<<i) || s.clock-w.value(key)<480)continue;
+      if((z>near && h.z<=near) || (z<far && h.z>=far)) {
+        w.soundAt(i?"answer":"songbird",vec(i?12:-12,1,90),.915);
+        w.set(key,s.clock);
+      }
+    }
+  }
   // The cut jumps from the roof to the pilgrim, over a hundred metres
   // away. These cues belong to the shot and must follow its viewpoint.
   const t=s.elapsed;

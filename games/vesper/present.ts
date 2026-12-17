@@ -54,6 +54,15 @@ function enemyPose(g:Frame,i:number) {
 }
 function landmarks(g:Frame) {
   const {s,w,area}=g;
+  if(s.stage===0) {
+    // Two halves of a single nightingale. Its call goes quiet, and the
+    // pools of light between its quills cool as each bell is freed.
+    for(let i=0;i<2;i++) {
+      const key=i?"east_wing":"west_wing";
+      const lit=has(s.bits,1<<i)?0:.74+.24*Math.cos(s.clock*.043-i*2.7);
+      if(w.value(key)!==lit)w.set(key,lit);
+    }
+  }
   if(s.stage===4) {
     const p=area.props;
     for(let i=0;i<p.trains;i++) {

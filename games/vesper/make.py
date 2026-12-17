@@ -116,9 +116,19 @@ def write_rules(root,areas,measure=False):
     (root/"rules/main.ts").write_text("\n".join(page))
 
 
-def street_checks(root,manifest):
+def street_checks(root,manifest,*,measure=False):
     """Keep the original screen player's inputs independent of the test visitor."""
     from authoring.templates import extension
+    # The simulation fixture has the gate state, but no HUD or sound bank.
+    # In a playable build check both the decision and what reached the player.
+    crossing_cues=[] if measure else [
+        dict(event="sound:songbird",on_increase="west_heard"),
+        dict(event="sound:answer",on_increase="east_heard"),
+        dict(event="sound:songbird",min=1,max=1),
+        dict(event="sound:answer",min=1,max=1),
+        dict(value="ui_prompt",reduce="last",min=5,max=5),
+        dict(value="ui_tutorial",reduce="last",min=9,max=9),
+        dict(value="ui_needle",reduce="last",min=15,max=17)]
     goals={
         "overtaken":("Focus on the nearby Votary after sprinting past it and win by picture 600.",[
             dict(value="lock",reduce="max",min=0,max=0),
@@ -145,9 +155,9 @@ def street_checks(root,manifest):
             dict(value="kills",reduce="last",min=2,max=2),
             dict(value="bells",reduce="last",max=0),
             dict(value="z",reduce="last",min=3,max=5),
-            dict(value="ui_prompt",reduce="last",min=5,max=5),
-            dict(value="ui_tutorial",reduce="last",min=9,max=9),
-            dict(value="ui_needle",reduce="last",min=15,max=17),
+            dict(value="prompt",reduce="last",min=5,max=5),
+            dict(value="open0",reduce="last",max=0),
+            *crossing_cues,
             dict(value="deaths",reduce="last",max=0)]),
     }
     tools={}
@@ -202,7 +212,7 @@ def build(root,chapter=None,measure=False):
         (root/path).write_text(log)
         manifest["cases"][name]=dict(ticks=ticks,inputs=path,expect="unfinished",measure=METRICS)
     if indexes[0]==0:
-        street_checks(root,manifest)
+        street_checks(root,manifest,measure=measure)
     (root/"auteur.json").write_text(json.dumps(manifest,indent=2)+"\n")
     if (HERE/"PLAY.md").is_file():shutil.copyfile(HERE/"PLAY.md",root/"PLAY.md")
 

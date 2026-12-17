@@ -50,6 +50,8 @@ The [second screen-only playtest](takes/corner.log) caught a different problem. 
 
 ## Test a missed turn
 
+Look down at the nightingale in the paving. Each wing leads along a street to one of the twin bells. When you ring a bell, the lights along its wing go out. Walk straight through the crossing to hear two notes from the opening, one from each side. The recording checks that both calls sound once when the pilgrim passes their marks.
+
 The [third screen-only playtest](takes/crossroads.log) took the scarf, sprinted past the fork, fought two hounds and tried a heavy rite on the locked gate. It was still following the combat tutorial. The gold needle now points back along the bridge to the turn. Approaching the grille shows the missing condition and a landmark. The test stops at that same spot to check both messages, the compass heading and the two defeated hounds.
 
 ```sh

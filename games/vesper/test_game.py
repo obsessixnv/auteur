@@ -43,6 +43,18 @@ class Campaign(unittest.TestCase):
         for local in ("read", "bits", "lock", "lamp", "stamp", "next", "stage"):
             self.assertNotIn(f"carry {local}", plan)
 
+    def test_simulation_checks_only_request_evidence_in_the_fixture(self):
+        declarations = {row.split()[0] for row in (self.root / "scene.world").read_text().splitlines() if row}
+        tools = json.loads((self.root / "extensions/road/extension.json").read_text())["tools"]
+        required = {check.get("value") for check in tools["crossroads"]["checks"]}
+        self.assertTrue({"read", "kills", "bells", "open0", "prompt", "z", "deaths"} <= required)
+        for case, spec in tools.items():
+            for check in spec["checks"]:
+                for key in ("value", "on_increase"):
+                    if key in check:
+                        self.assertIn("value." + check[key], declarations, case)
+                self.assertFalse(check.get("event", "").startswith("sound:"), case)
+
     def test_every_gate_can_be_opened_and_bells_have_keepers(self):
         bells = 0
         for district in self.areas:
