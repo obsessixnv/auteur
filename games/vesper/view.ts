@@ -235,4 +235,5 @@ function frameCamera(g:Frame) {
   const from=vec(eye.x+shake*Math.sin(s.clock*2.7),eye.y+shake*Math.sin(s.clock*1.49),eye.z);
   if(!s.film&&g.hero.hp>0)lowerLens(from,focus,g.hero);
   g.w.view(90)!.look(from,focus);
+  if(s.film)g.shot=pair(from,focus);
 }

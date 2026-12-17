@@ -25,6 +25,9 @@ def dress(s):
             "rain .784 -3.1 .76","ash .34 1.57 .22","ash .56 .45 -.23")
     if fields[s.index]:
         s.lines.append("world.weather "+fields[s.index])
+    impacts={0:"1.45 .385",1:"1.4 .36",3:"1.57 .38"}
+    if s.index in impacts:
+        s.lines.append("world.ripples "+impacts[s.index])
     if s.index==0:
         from keep_march import RoadKeep
         s.keep=RoadKeep(s.root,s.lines)
@@ -53,4 +56,5 @@ def dress(s):
         ascent.furnish(s)
     elif s.index==5:
         import oculus
+        s.lines.extend(("value.rack 4","value.iris 0","world.focus rack iris"))
         oculus.summit(s)

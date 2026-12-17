@@ -22,6 +22,7 @@ interface Hit {
 }
 interface Frame {
   w:World; key:Player; area:District; s:State; hero:Agent; foes:Agent[];
+  shot?:{eye:Place; focus:Place}
   sounds:Chime[]; hits:Hit[]; blocks:number[][]; newCheckpoint:boolean
 }
 const TAU=6.283185307179586;

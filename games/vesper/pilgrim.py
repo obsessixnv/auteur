@@ -100,7 +100,7 @@ def fields(lines,initial,yaw):
     for i,mask_value in MASKS.items():
         lines.append(f"{i}.emission {mask_value} mask")
     lines.extend(["130.colour .96 .39 .11","130.emission 6 3.9 1.8",
-                  "130.light 1 .64 .44 1640 1.7","131.light 1 .61 .29 740 1.65"])
+                  "130.light 1 .64 .44 1640 1.7","131.light 1 .617 .299 5860 4.65 shadow .106"])
 
 
 def build(root:Path,lines:list[str],*,initial=(0.,0.,0.),yaw=0.):

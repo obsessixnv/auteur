@@ -28,6 +28,33 @@ function playerPose(g:Frame) {
     (-sin*h.vx-cos*h.vz)/d,pose,t,h.combo%2===0?-1:1,h.hp/maxHealth(s),
     (x,z)=>pilFloor(g.area,x,z));
 }
+// Measure along the camera axis using the eyes just posed for this frame.
+// The point the operator looks at can sit well behind the glazed face.
+function focusCantor(g:Frame,eyes:Place) {
+  const {w,s,shot}=g,n=s.elapsed;
+  let aperture=0,depth=4;
+  if(shot) {
+    let subject=eyes;
+    if(s.film===BEGIN_BOSS) {
+      if(n>=220&&n<453)aperture=25+8*ease((n-220)/140);
+      if(n>=453&&n<600) {
+        subject=shot.focus;
+        aperture=13;
+      }
+    } else if(s.film===REVEAL) {
+      // Bring the hands out of focus as the question is asked. Open
+      // the depth of field before the two halves fly apart.
+      aperture=35*ease(n/126)*(1-ease((n-194)/51));
+      aperture+=23*ease((n-399)/55)*(1-ease((n-456)/25));
+    }
+    if(aperture>0) {
+      const axis=canUnit(canAdd(shot.focus,shot.eye,-1));
+      depth=Math.max(.2,canDot(canAdd(subject,shot.eye,-1),axis)-.034);
+    }
+  }
+  if(w.value("rack")!==depth)w.set("rack",depth);
+  if(w.value("iris")!==aperture)w.set("iris",aperture);
+}
 function enemyPose(g:Frame,i:number) {
   const {s,w}=g,f=g.foes[i],kind=g.area.enemies[i].kind;
   const speed=length2(f.vx,f.vz);
@@ -40,7 +67,8 @@ function enemyPose(g:Frame,i:number) {
       pose=s.film===BEGIN_BOSS?"awaken":s.film===REVEAL?"change":"die";
       t=sat(s.elapsed/chapterLength(g));
     }
-    cantor(w,f,f.yaw,s.clock/60,f.phase,speed,pose,t,Math.min(s.awoken,1),f.hp/foeVital[kind]);
+    const eyes=cantor(w,f,f.yaw,s.clock/60,f.phase,speed,pose,t,Math.min(s.awoken,1),f.hp/foeVital[kind]);
+    focusCantor(g,eyes);
   } else {
     // Let the last ember ebb, catch once, then go dark as the figure falls.
     // The porcelain and metal underneath keep reflecting their surroundings.

@@ -105,7 +105,8 @@ def wing(side):
         # The roots join the breastplate. Each tip has a copper quill.
         enamel(m,[(a,z),(a+.07,z+.267),(.783*u,v+.123),(u,v-.127)],.066+.001*i,
                'gold' if i%3 else 'copper')
-        line(m,a+.076,z+.106,u*.866,v-.021,.039,.076,'black')
+        line(m,a+.076,z+.106,u*.866,v-.021,.063,.076,'black')
+        line(m,a+.076,z+.106,u*.866,v-.021,.027,.077,'ember')
         bead(m,.898*u,v-.025,.078,.099,.034,'amber' if i in (0,3,7) else 'ivory')
     line(m,.415,-.645,1.739,-1.003,.154,.077,'gold')
     line(m,1.739,-1.003,2.41,-1.327,.149,.076,'copper')
@@ -119,7 +120,7 @@ def wing(side):
         for sign in (-1,1):
             c=.336*sign
             line(m,x,c,b,c,.125,.021,rng.choice(('iron','iron','copper')))
-            line(m,x,c,b,c,.026,.026,'gold')
+            line(m,x,c,b,c,.026,.026,'ember' if i%3==0 else 'gold')
             line(m,x,.418*sign,b,.418*sign,.032,.018,'lead')
             u,v=.5*(x+b),.197*sign
             line(m,x,0,u,v,.067,.024,'copper')
@@ -143,6 +144,6 @@ def build(s):
     for side in (-1,1):
         key=5081+int(side>0)
         code='east' if side>0 else 'west'
-        s.emit(bake(s,'wing_'+code,wing,side),(0,-2,90),key=key,glow=(3.9,1.726,.583))
+        s.emit(bake(s,'wing_'+code,wing,side),(0,-2,90),key=key,glow=(7.1,3.126,.893))
         s.lines.extend([f'value.{code}_wing 1',f'{key}.fade {code}_wing',
                         f'value.{code}_heard -600'])

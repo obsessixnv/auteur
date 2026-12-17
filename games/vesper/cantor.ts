@@ -57,6 +57,7 @@ function canRig(w:World,p:Vec3,yaw:number) {
     const part=w.body(id)!,v=canAdd(p,canRot(root,at)),q=canMul(root,local)
     part.place(v.x,v.y,v.z)
     part.turn(q.x,q.y,q.z,q.w)
+    return v
   }
   const last=(id:number)=>canRot(inverse,canAdd(w.body(id)!.position,p,-1))
   const angle=(id:number)=>canMul(inverse,w.body(id)!.rotation)
@@ -168,7 +169,7 @@ function canFeet(r:CanRig,phase:number,speed:number,end:number){
 
 
 function cantor(w:World,p:Vec3,yaw:number,time:number,phase:number,speed:number,
-                action:string,t:number,awoken:number,vitality:number):void {
+                action:string,t:number,awoken:number,vitality:number):Vec3 {
   const pi=Math.PI, sin=Math.sin, cos=Math.cos
   const rig=canRig(w,p,yaw)
   const {pose,trail,follow}=rig
@@ -263,6 +264,7 @@ function cantor(w:World,p:Vec3,yaw:number,time:number,phase:number,speed:number,
   }
 
   canFeet(rig,phase,speed,end)
+  let eyes=p
   for(let i=0;i<2;i++){
     const s=i ? 1 : -1
     const shake=sin(2.19*time+i*2.13)*alive
@@ -297,7 +299,8 @@ function cantor(w:World,p:Vec3,yaw:number,time:number,phase:number,speed:number,
     const delay=.087*sin(2.84*time+.87)*alive+.188*address-.087*answer-.174*strain
     const centre=canEuler(-.109+.116*breath+.144*wakeHead-.12*answer+.221*strain,
                           .092*s+delay+.098*strain*sin(time*5.31),-.03*s)
-    pose(308+i,gaze,canMul(shell,centre))
+    const pupil=pose(308+i,gaze,canMul(shell,centre))
+    eyes=i?canLerp(eyes,pupil,.5):pupil
     pose(391+i,gaze,canMul(shell,canEuler(1.901*wide,.031*s,.042*s)))
     // Ivory keys withdraw from the column of light, closing over the
     // last answering breath as the hood falls forward.
@@ -444,4 +447,5 @@ function cantor(w:World,p:Vec3,yaw:number,time:number,phase:number,speed:number,
       }
     }
   }
+  return eyes
 }
