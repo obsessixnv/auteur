@@ -184,7 +184,11 @@ function travel(g:Deck){
     if(Math.floor((d.distance-dist)/.89)!==Math.floor(d.distance/.89))note(g,"boot",d,d.yaw)
   }else d.vx=d.vz=0
   if(d.hp>0)inspectNear(g)
-  if(d.queue_left)--d.queue_left
+  // A fresh heavy press during a stagger can outlive the 14-tick buffer
+  // if still held. Consume it once. Letting go restores the usual timeout.
+  const heldCut=d.queue===CLEAVE&&(g.pad.held("heavy")||d.previous_split)&&
+                (d.action===REEL||d.action===FREE)
+  if(d.queue_left&&(!heldCut||d.queue_left>1))--d.queue_left
 }
 function tickVoyage(g:Deck){
   const {d,pad}=g

@@ -53,7 +53,7 @@ function plotCourse(g:Deck){
   if(!d.ready)return d.z> -9&&d.rest_index<0?mark(11,m.rests[0]):mark(12,[0,-39])
   return mark(f.mode===CHANT?13:f.mode===DRAINED?14:15,f)
 }
-function advice(g:Deck){
+function advice(g:Deck,stick:boolean){
   const {d,map,enemy}=g
   if(d.hp===0||d.paused||d.film||d.action===KNEEL||d.action===RISE)return 0
   if(d.chapter===3&&d.ready){
@@ -66,7 +66,7 @@ function advice(g:Deck){
   if(d.clean_time&&d.escapes===1)return 19
   if(d.chapter===0){
     if(d.z> -10&&d.slain===0){
-      return d.active%486<171?1:d.active%486<336?2:18
+      return d.active%336<185?(stick?2:1):18
     }
     if(d.z> -41&&!d.slain){
       const f=enemy[0]
@@ -140,6 +140,7 @@ function instrumentsFrame(g:Deck){
   write("fade",inFilm?1-curve(d.elapsed/18):0)
   write("caption",inFilm&&caption.volume>0?caption.text:0)
   write("voice",caption.volume)
+  // The final decision must stay actionable even during a clean capture.
   write("choice",d.decision&&!d.paused)
   const lost=main&&d.hp<=0
   write("end",lost?1:d.win&&show?d.choice+1:0)
@@ -164,8 +165,16 @@ function instrumentsFrame(g:Deck){
   const district=n>=10&&n<=13
   write("port",district?n-9:0)
   write("notice",district?0:n===18&&hasKey(d,3)?20:n)
-  write("wash",curve(d.notice/21));write("clean",play&&!guide?curve(d.clean_time/22):0)
+  const wash=district?d.notice-(d.chapter===0?153:42):d.notice
+  write("wash",curve(wash/26));write("clean",play&&!guide?curve(d.clean_time/22):0)
   const verb=play&&!guide&&d.action===FREE?d.prompt:0
-  const hint=play&&!guide&&!verb&&d.action!==FLY?advice(g):0
+  // Bindings are logical actions. Only infer the input device from controls
+  // unique to a stick or a keyboard. Leave the other dual labels in place.
+  let stick=!!old("stick")
+  if(pad.held("walk")||pad.held("strafe")||pad.held("view_y")||pad.held("view_x"))stick=true
+  if(pad.held("north")||pad.held("south")||pad.held("west")||pad.held("east")||
+     pad.held("pan")||pad.held("tilt"))stick=false
+  write("stick",stick)
+  const hint=play&&!guide&&!verb&&d.action!==FLY?advice(g,stick):0
   write("verb",verb);write("hint",hint);write("message",verb>0||hint>0)
 }

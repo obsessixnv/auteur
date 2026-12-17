@@ -67,8 +67,8 @@ TASKS=[
     "Reach the upper landing across the breach",
     "Open the lower stair from above",
     "Climb past the pillars to the upper wheel",
-    "Release the port chain on the left",
-    "Release the starboard chain across the water",
+    "Release the port chain on the west dock",
+    "Release the starboard chain on the east dock",
     "Turn the wheel above the dock",
     "Reach the last pump",
     "Enter the Widow’s Sound",
@@ -141,7 +141,7 @@ def watchface(chapter):
                       box=0,voice=0,caption=0,fade=0,choice=0,end=0,
                       endfade=0,pause=0,port=0,notice=0,wash=0,guide=0,
                       clean=0,message=0,verb=0,hint=0,goal=0,direction=0,
-                      reminder=0,step=0,rest_tip=0)
+                      stick=0)
     title(out);meter(out);opponent(out);inscription(out);cinema(out);pause(out)
     if chapter!=0:out.defaults.update(title=0,invite=0,film=1,box=1)
     out.items={k:v for k,v in out.items.items() if relevant(k,chapter)}

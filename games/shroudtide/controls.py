@@ -22,13 +22,28 @@ def actions():
     yield "finish",{}
 
 
-def run(project,recording):
-    steps=list(actions())
-    watch="started,film,paused,clock,active,x,z,vz,breath,azimuth,slope,action,hidden,ui_play,ui_guide,ui_goal,ui_direction,ui_pause"
+def stagger():
+    # Physical presses from the first blind trial. In that build the Shift
+    # binding was incorrect. Walking preserves the approach and the hit.
+    yield "observe",{}
+    yield "wait",{"ticks":6}
+    yield "tap",dict(keys=["enter"],ticks=15)
+    yield "wait",{"ticks":592}
+    yield "hold",dict(keys=["w"],ticks=261)
+    yield "hold",dict(keys=["w","f"],ticks=36)
+    yield "hold",dict(keys=["w","j"],ticks=36)
+    for ticks in (18,1,25,79):
+        yield "hold",dict(keys=["k"],ticks=ticks)
+    yield "finish",{}
+
+
+def run(project,recording,sequence):
+    steps=list(sequence())
+    watch="started,film,paused,clock,active,x,z,vz,breath,azimuth,slope,action,hidden,ui_play,ui_guide,ui_goal,ui_direction,ui_pause,ui_stick,ui_hint,foe0_hp,wounds,damage"
     inputs="".join(json.dumps(dict(id=i,jsonrpc="2.0",method="tools/call",
         params=dict(name=name,arguments=args)))+"\n" for i,(name,args) in enumerate(steps))
     cli=Path(__file__).resolve().parents[2]/"auteur"
-    replies=subprocess.run([cli,"player-mcp",project,recording,"--mouse","--ticks","400",
+    replies=subprocess.run([cli,"player-mcp",project,recording,"--mouse","--ticks","1200",
                             "--watch",watch],text=True,input=inputs,stdout=subprocess.PIPE,check=True)
     data=[]
     for i,line in enumerate(replies.stdout.splitlines()):
@@ -52,6 +67,8 @@ def check(s):
     walk,left,right=(-row["vz"] for row in s[3:6])
     require(4<walk<5 and left>7 and right>7 and s[5]["breath"]<s[4]["breath"]<s[3]["breath"],
             f"Expected both shifts to run. Measured {walk}, {left}, {right} m/s")
+    require(all(row["ui_stick"]==0 and row["ui_hint"]==1 for row in s[3:6]),
+            "Keyboard walk should teach keyboard movement")
     require(s[6]["paused"] and not s[8]["paused"],"Pause button")
     for key in ("active","x","z","breath","clock","action"):
         require(s[6][key]==s[7][key],f"Pause leaked {key}")
@@ -70,5 +87,9 @@ if __name__=="__main__":
     p.add_argument("project",type=Path,help="generated visual project with instruments")
     args=p.parse_args()
     with tempfile.TemporaryDirectory() as temp:
-        result=run(args.project.resolve(),Path(temp)/"controls")
-        check(result)
+        check(run(args.project.resolve(),Path(temp)/"controls",actions))
+        hand=run(args.project.resolve(),Path(temp)/"held",stagger)
+        if ([s["action"] for s in hand[-5:]]!=[9,9,4,4,0] or hand[-1]["wounds"]!=1
+                or hand[-3]["foe0_hp"]!=50 or hand[-2]["foe0_hp"]!=0):
+            raise ValueError(f"Heavy strike after stagger did not match {hand[-5:]}")
+        print("A held heavy starts on tick 965, connects on tick 990 and does not repeat.")

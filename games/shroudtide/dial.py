@@ -97,8 +97,9 @@ def opponent(p):
         p.center("enemy"+str(i),321,175,18,type_line(87.5,13.3,label,9.34,PAPER,ROMAN,
                       tracking=.46),show=f"rival {i+1}")
     for i,desc in enumerate(("LOW TIDE","HIGH TIDE")):
-        p.center(f"high{i}",302,143,12,type_line(71.5,8,desc,6.53,ICE if i else GOLD,
-                 tracking=1.67),show=f"phase {i+1}")
+        ribbon=rect(0,0,143,13,"url(#coal)")
+        ribbon+=type_line(71.5,9.3,desc,7.23,ICE if i else GOLD,tracking=1.67)
+        p.center(f"high{i}",300,143,13,ribbon,show=f"phase {i+1}")
 
 
 def pause(p):
@@ -162,7 +163,7 @@ def cinema(p):
         b+=type_line(x,61,phrase,9.72,PAPER)
     p.center("choice",264,520,82,b,show="choice")
     for i,(key,phrase,sub) in enumerate([
-        ("sink","Taken by the sea","ENTER   /   START       Return to shore"),
+        ("sink","Taken by the sea","ENTER   /   START       Return to the last landing"),
         ("cut","The drowned streets","The chain parts. Your sister is free."),
         ("hold","The second keeper","The harbour wakes to dry streets.")
     ]):
