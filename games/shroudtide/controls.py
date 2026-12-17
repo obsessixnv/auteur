@@ -37,13 +37,37 @@ def stagger():
     yield "finish",{}
 
 
+def landing():
+    # Physical inputs from an unassisted first visit. The last two moves
+    # are a probe for the return crossing after turning back.
+    yield "observe",{}
+    for command in (
+        "wait 12","tap 40 enter","wait 565","hold 105 w shift_left","hold 76 w f",
+        "hold 36 w","hold 36 w k","hold 90 w shift_left","hold 86 w shift_left",
+        "hold 64 w f","hold 36 w k","mouse 77 -344 2 a s","mouse 57 60 0 w",
+        "tap 40 e","mouse 45 510 -55 d","hold 36 w f","hold 26 w j","tap 36 j",
+        "tap 61 k","mouse 92 320 -42 w shift_left","mouse 40 -322 5 a",
+        "mouse 23 71 -47 w","tap 44 r","wait 50","mouse 8 1118 0","tap 80 r",
+    ):
+        kind,ticks,*keys=command.split()
+        action=dict(ticks=int(ticks))
+        if kind=="mouse":
+            dx,dy,*keys=keys
+            action.update(dx=int(dx),dy=int(dy),buttons=[])
+        if kind!="wait":action.update(keys=keys)
+        yield kind,action
+    yield "finish",{}
+
+
 def run(project,recording,sequence):
     steps=list(sequence())
     watch="started,film,paused,clock,active,x,z,vz,breath,azimuth,slope,action,hidden,ui_play,ui_guide,ui_goal,ui_direction,ui_pause,ui_stick,ui_hint,foe0_hp,wounds,damage"
+    if sequence is landing:
+        watch="action,lock,x,z,hp,slain,rested,crossed,ui_duel,ui_rival,ui_enemy,ui_hint,ui_verb,heat,wounds,azimuth"
     inputs="".join(json.dumps(dict(id=i,jsonrpc="2.0",method="tools/call",
         params=dict(name=name,arguments=args)))+"\n" for i,(name,args) in enumerate(steps))
     cli=Path(__file__).resolve().parents[2]/"auteur"
-    replies=subprocess.run([cli,"player-mcp",project,recording,"--mouse","--ticks","1200",
+    replies=subprocess.run([cli,"player-mcp",project,recording,"--mouse","--ticks","2000",
                             "--watch",watch],text=True,input=inputs,stdout=subprocess.PIPE,check=True)
     data=[]
     for i,line in enumerate(replies.stdout.splitlines()):
@@ -82,6 +106,21 @@ def check(s):
     print("Begin, skip, pause, guide, display, relative mouse and both attacks verified.")
 
 
+def check_landing(s):
+    if not s[5]["ui_duel"] or s[5]["ui_enemy"]<=0:
+        raise ValueError(f"No bar for a live target at 798. {s[5]}")
+    for i,tick in ((8,960),(20,1616)):
+        if not s[i]["slain"] or s[i]["ui_duel"] or s[i]["ui_rival"]:
+            raise ValueError(f"Stale health display at {tick}. {s[i]}")
+    if not s[20]["rested"] or s[22]["ui_verb"]!=9:
+        raise ValueError(f"No outbound prompt after visiting pump. {s[22]}")
+    if s[24]["crossed"]!=1 or s[24]["ui_verb"] in (9,10):
+        raise ValueError(f"Arrival prompts an immediate return. {s[24]}")
+    if s[25]["ui_verb"]!=9 or s[26]["crossed"]!=2:
+        raise ValueError(f"No return after facing the wreck. {s[25:]}")
+    print("Both defeated opponents clear, both crossing prompts work after facing the ring.")
+
+
 if __name__=="__main__":
     p=ArgumentParser(description=__doc__)
     p.add_argument("project",type=Path,help="generated visual project with instruments")
@@ -93,3 +132,4 @@ if __name__=="__main__":
                 or hand[-3]["foe0_hp"]!=50 or hand[-2]["foe0_hp"]!=0):
             raise ValueError(f"Heavy strike after stagger did not match {hand[-5:]}")
         print("A held heavy starts on tick 965, connects on tick 990 and does not repeat.")
+        check_landing(run(args.project.resolve(),Path(temp)/"landing",landing))

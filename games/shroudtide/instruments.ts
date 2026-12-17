@@ -168,7 +168,8 @@ function instrumentsFrame(g:Deck){
   write("breath",d.breath/100)
   write("line",bounded(1-d.heat/81));write("scar",curve(d.pulse/24)*.67)
   const i=d.lock>=0?d.lock:d.victim_time?d.victim:-1
-  const duel=play&&!boss&&i>=0
+  // Briefly show the final drain, then leave the sightline clear.
+  const duel=play&&!boss&&i>=0&&(g.enemy[i].hp>0||g.enemy[i].age<16)
   const role=boss?3:i<0?0:g.map.spawnlist[i][0]
   write("boss",boss);write("phase",boss?d.phase:0)
   write("duel",duel);write("rival",duel?1+role:0)
@@ -184,7 +185,12 @@ function instrumentsFrame(g:Deck){
   write("notice",district?0:n===18&&hasKey(d,3)?20:n)
   const wash=district?d.notice-(d.chapter===0?153:42):d.notice
   write("wash",curve(wash/26));write("clean",play&&!guide?curve(d.clean_time/22):0)
-  const verb=play&&!guide&&d.action===FREE?d.prompt:0
+  // A return crossing is available as soon as the diver turns back.
+  // Leave the outbound view free of directions toward the previous bank.
+  const atLanding=d.crossed>0&&Math.hypot(d.x-d.end_x,d.z-d.end_z)<4.2
+  const returning=d.prompt===10&&atLanding
+  const busy=(d.prompt===9||d.prompt===10)&&readyFoe(g,d.lock,15)
+  const verb=play&&!guide&&!returning&&!busy&&d.action===FREE?d.prompt:0
   // Bindings are logical actions. Only infer the input device from controls
   // unique to a stick or a keyboard. Leave the other dual labels in place.
   let stick=!!old("stick")
