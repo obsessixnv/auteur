@@ -12,6 +12,7 @@ import subprocess
 
 HERE=Path(__file__).resolve().parent
 HEALTH_GAIN=8
+SHEET_PIXELS=8*1024*1024
 GOLD="#d6b17b"
 IVORY="#fff1d2"
 DULL="#9b7955"
@@ -86,11 +87,14 @@ TIPS={
     14:"Take the western ascent.  Cross the high bridge to the east.",
     17:"Turn to the gold needle.  The last guardian waits beyond the bridge.",
     18:"Walk up to the golden offering and press E to take it.",
+    19:"When steel flashes silver, tap V or LT just before contact.",
+    20:"Quick attack now   ·   Return the blow",
 }
 COUNSEL={
     7:("Q    DRINK","Wait for a lull in his song."),
     15:("THE CANTOR","Strike as he recovers."),
     16:("THE CHOIR","Evade through the ring."),
+    20:("RIPOSTE","Quick attack now."),
 }
 SPEECH={
     1:"The night my daughter stopped singing, every bell in Vesper rang.",
@@ -271,8 +275,8 @@ def guide():
             out+=text(x,y,18,key,GOLD,1,SMALL,"start",700)
             out+=text(x+113,y,21,action,IVORY,0,TYPE,"start")
     out+=rule_line(928,379)
-    out+=text(464,416,20,"Rest at a blue flame to heal and save.  Strike back quickly to regain lost life.",BONE)
-    out+=text(464,448,20,"Dodge as the blow lands to charge your gold echo.  Spend it against armour.",BONE)
+    out+=text(464,416,20,"V or left trigger     Parry just after a silver flash.  Tap quick attack to answer.",BONE)
+    out+=text(464,448,20,"Rest at a blue flame to heal and save.  Strike back quickly to regain lost life.",BONE)
     out+=text(464,493,17,"P    RESUME         H    HIDE DISPLAY         T  TWICE    RETURN TO FLAME",GOLD,1,SMALL)
     return out
 
@@ -426,7 +430,7 @@ def pack():
     widths=range(max(w for _,w,_,_ in sprites)+4,4097,32)
     results=(fit(width,sprites) for width in widths)
     best=min(filter(None,results),key=lambda t:t[0]*t[1],default=None)
-    if not best or best[0]*best[1]>8388608:
+    if not best or best[0]*best[1]>SHEET_PIXELS:
         raise ValueError(f"Oversize sheet with {len(sprites)} crops")
     return best
 

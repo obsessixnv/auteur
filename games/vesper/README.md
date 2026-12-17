@@ -29,6 +29,22 @@ Run these in the new project. The first check requires the right target and one 
 ./game demo --case overtaken
 ```
 
+To test a parry, play the same opening with a different finish. The [recording](takes/reply.log) waits for the Votary to swing, catches the chain and taps quick attack during the pause. The check requires a single parry, one riposte, the right sound at each contact and a win at full health.
+
+```sh
+./game check --case reply
+./game demo --case reply
+```
+
+To measure the timing, have Auteur try twenty different delays after the second silver flash. Each run starts with the same approach. The report compares them with a run where the player keeps the previous controls held. Open `../reply-window/index.html` to see the cue and each result.
+
+```sh
+./game react 1:parry --case reply --cue sound:warning --occurrence 2 \
+  --expect parries=1 --duration 23 --end 19 --jobs 3 --preview --out ../reply-window
+```
+
+In this fight, delays of 8 through 16 ticks catch the chain at picture 510. At 60 Hz that gives about 133 to 267 ms after the cue. A row can pass this timing check and still fail the full recording. Replacing the next 23 ticks of input can also replace the quick attack. [Measure where the weapons meet](ART.md#reading-the-fight).
+
 ## Check the camera
 
 The traveller could disappear behind a lamp post even when the camera had a clear path through the physics shapes. Retracting the camera at the corner sometimes pushed the traveller below the picture. [Check both problems](../../docs/decisions/0177-framing.md) during the turn with the same keys.
@@ -66,7 +82,7 @@ Edit `rules/main.ts` in your project to experiment. To keep a change in future b
 | Files | What to change |
 | --- | --- |
 | [sites.py](sites.py), [stone.py](stone.py), [scenery.py](scenery.py) | Walkable slopes, walls, streets, shrines, bells, guards and exits |
-| [movement.ts](movement.ts), [pilgrimage.ts](pilgrimage.ts), [view.ts](view.ts) | Footwork, focus, stamina, evasion and the camera |
+| [movement.ts](movement.ts), [pilgrimage.ts](pilgrimage.ts), [parry.ts](parry.ts), [view.ts](view.ts) | Footwork, focus, stamina, evasion, parries and the camera |
 | [choir.ts](choir.ts), [cantor.ts](cantor.ts), [story.ts](story.ts) | Enemy decisions, the last encounter, deaths and the choice |
 | [stagecraft.py](stagecraft.py), [overture.ts](overture.ts), [coda.ts](coda.ts) | Character parts, stage cues and camera cuts |
 | [music.py](music.py), [organ.rs](organ.rs), [sound.ts](sound.ts) | Score, synthesizer and playback cues |

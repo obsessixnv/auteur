@@ -103,7 +103,7 @@ def check(game,trace,end,require_both,ending=False):
                 assert -1e-6<=travel-prior<=.196001,(tick,name,travel-prior)
                 prior=travel
             occupied+=prior>0
-            if mode==2 and age==13 and side==(1 if values["combo"]%2 else -1):
+            if mode in (2,9) and age==13 and side==(1 if values["combo"]%2 else -1):
                 assert abs(prior-.588)<.00001,(tick,key,prior)
                 strikes.add(side)
             if mode==3 and age==35:

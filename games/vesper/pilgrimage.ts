@@ -67,6 +67,7 @@ function injure(g:Frame,damage:number,source:number,force:number) {
     return false;
   }
   const boss=g.area.enemies[source].kind==="cantor";
+  s.reply=0;
   const amount=Math.max(2,damage-s.aegis);
   h.hp=Math.max(0,h.hp-amount);
   s.debt=Math.min(s.debt+Math.ceil(amount*.46),maxHealth(s)-h.hp);
@@ -87,20 +88,20 @@ function injure(g:Frame,damage:number,source:number,force:number) {
   return true;
 }
 
-function strike(g:Frame,heavy:boolean) {
+function strike(g:Frame,heavy:boolean,reply=false) {
   const {hero:h,s}=g;
   const full=heavy && s.echo>=75;
   const finisher=!heavy && h.combo===3;
   const distance=full?4.65:heavy?3.2:finisher?2.54:2.17;
   const cone=full?Math.PI:heavy?1.69:finisher?1.82:1.26;
-  const hit=full?96:heavy?55:finisher?39:h.combo===2?27:23;
+  const hit=reply?62:full?96:heavy?55:finisher?39:h.combo===2?27:23;
   if(full)s.echo-=75;
   const strength=full?2:heavy?1.52:finisher?1.18:1;
   ding(g,full?"chorus":heavy?"toll":"cast",h,.87);
   flare(g,full?"burst":heavy?"arc_high":"arc",relative(h,h.yaw,0,1.13,.53),h.yaw,strength);
   let affected=0,opened=0;
   g.foes.forEach((f,i)=>{
-    if(f.hp<=0||f.mode===MOLT)return;
+    if(f.hp<=0||f.mode===MOLT||(reply&&i!==h.aimed))return;
     const home=g.area.enemies[i],boss=home.kind==="cantor";
     const d=dist(h,f);
     if(d>distance+foeSize[home.kind] || Math.abs(h.y-f.y)>1.8)return;
@@ -165,6 +166,10 @@ function strike(g:Frame,heavy:boolean) {
     flare(g,"strike",above(f,boss?1.94:home.kind==="hound"?.73:1.18),h.yaw,strength);
   });
   if(affected) {
+    if(reply){
+      s.ripostes++;
+      ding(g,"riposte",g.foes[h.aimed]);
+    }
     ding(g,heavy?"stone":"hit",h,.91);
     s.echo=sat(s.echo+(!opened?2:heavy?9:finisher?16:8),0,100);
     rumble(s,heavy?11:6);
@@ -178,30 +183,41 @@ function resistance(kind:string) {
   return kind==="cantor"?181:kind==="beadle"?96:kind==="hound"?48:62;
 }
 
-function requestAction(g:Frame,input:Vec3,intent:number) {
+function requestAction(g:Frame,input:Vec3,intent:number,parry:boolean) {
   const {hero:h,s,key:k}=g;
-  let next=k.pressed("evade")?DASH:k.pressed("heal")?TONIC:
+  let next=k.pressed("evade")?DASH:parry?PARRY:k.pressed("heal")?TONIC:
     k.pressed("heavy")?CHIME:k.pressed("light")||k.pressed("pointer_click")?QUICK:0;
   if(next) {
     s.buffer=next;
-    s.buffer_time=12;
+    s.buffer_time=next===PARRY?4:12;
   }
   if(s.buffer_time>0)next=s.buffer;
   else if(k.held("light")||k.held("pointer_down"))next=QUICK;
   else if(k.held("heavy"))next=CHIME;
   if(!next)return;
+  if(next===QUICK && s.reply && h.aimed>=0 && g.foes[h.aimed].broken>0)next=RIPOSTE;
   const dodging=next===DASH;
-  const link=h.mode===QUICK && h.age>=(dodging?18:24);
+  const link=(h.mode===QUICK||h.mode===RIPOSTE) && h.age>=(dodging?18:24);
   const cancel=h.mode===CHIME && dodging && h.age>=43;
-  if(h.mode!==STOP && !link && !cancel)return;
-  const cost=next===DASH?19:next===QUICK?15:next===CHIME?34:0;
+  const answer=h.mode===PARRY && s.reply>0 && s.reply<=answerTime-5 &&
+    (next===RIPOSTE||next===CHIME||dodging);
+  if(h.mode!==STOP && !link && !cancel && !answer)return;
+  const cost=next===PARRY?18:next===DASH?19:next===QUICK?15:next===CHIME?34:0;
   if(h.energy<cost) {
-    if(s.buffer_time===12)s.exhaust=20;
+    if(s.buffer_time===12||parry)s.exhaust=20;
     return;
   }
   if(next===TONIC) {
     if(h.flasks<1 || h.hp>=maxHealth(s))return;
     ding(g,"bottle",h);
+  } else if(next===PARRY){
+    if(h.lock>=0)h.yaw=headingTo(h,g.foes[h.lock]);
+    else if(intent>0)h.yaw=direction(input.x,input.z);
+    h.beat=0;
+    ding(g,"brace",h,.56);
+  } else if(next===RIPOSTE){
+    h.combo=1;h.beat=50;
+    ding(g,"whisper",h,.8);
   } else if(dodging) {
     h.dash_yaw=intent>0?direction(input.x,input.z):wrap(h.yaw+Math.PI);
     if(h.lock<0 && intent>0)h.yaw=h.dash_yaw;
@@ -216,13 +232,14 @@ function requestAction(g:Frame,input:Vec3,intent:number) {
     ding(g,next===CHIME?"inhale":"whisper",h,.57);
   }
   mode(h,next);
+  s.reply=0;
   if(cost) {
     h.energy-=cost;
     h.wait=26;
   }
   s.buffer_time=0;
 }
-function playerStep(g:Frame) {
+function playerStep(g:Frame,parry:boolean) {
   const {hero:h,s,key:k}=g;
   ++h.age;
   reduce(h,aTimers);
@@ -236,7 +253,7 @@ function playerStep(g:Frame) {
   const intent=sat((power-.14)/.86);
   if(power>0){x*=intent/power;z*=intent/power}
   const move=relative(vec(0,0,0),s.cam_yaw,x,0,-z);
-  requestAction(g,move,intent);
+  requestAction(g,move,intent,parry);
   let recover=!h.wait;
   if(h.mode===STOP) {
     const rush=k.held("sprint") && h.energy>1 && intent>0 && !h.pant;
@@ -256,6 +273,11 @@ function playerStep(g:Frame) {
       drive(g,h,h.dash_yaw,12.6*(1-ease((h.age-10)/12)),.38);
       if(h.age%4===0)flare(g,"evade",above(h,.31),h.dash_yaw);
     }
+  } else if(h.mode===PARRY) {
+    recover=false;
+  } else if(h.mode===RIPOSTE){
+    returnStep(g);
+    recover=false;
   } else if(h.mode===QUICK||h.mode===CHIME) {
     const heavy=h.mode===CHIME,impact=heavy?35:13;
     if(h.aimed>=0 && h.age<impact && g.foes[h.aimed].hp>0)

@@ -14,7 +14,7 @@ import illuminations as ui
 
 
 def bounds(w,h,sheet):
-    assert max(w,h)<=4096 and w*h<=4*1024*1024
+    assert 0<min(w,h) and max(w,h)<=4096 and w*h<=ui.SHEET_PIXELS
     assert len(sheet)==len(list(ui.tiles()))
     for name,(x,y,a,b,_) in sheet.items():
         assert min(x,y,w-x-a,h-y-b)>=2,name
@@ -63,7 +63,7 @@ def summit():
             x,y,w,h=map(float,rows[key+".panel"].split())
             assert x>=480 and x+w<=640 and 0<=y and y+h<=60,(value,x,y,w,h)
             assert rows[key+".opacity"]=="ui_boss"
-    assert seen==set(ui.COUNSEL)=={7,15,16}
+    assert seen==set(ui.COUNSEL)=={7,15,16,20}
 
 
 if __name__=="__main__":
@@ -71,4 +71,4 @@ if __name__=="__main__":
     bounds(width,height,layout)
     count=lettering(width,height,layout)
     summit()
-    print(f"{len(layout)} crops, {count} labels clear on all edges, three cues in upper right")
+    print(f"{len(layout)} crops, {count} labels clear on all edges, {len(ui.COUNSEL)} cues in upper right")

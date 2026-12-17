@@ -2,7 +2,7 @@
 // evasion, healing and regained composure use blue-white light.
 type RiteDraw = (model:string,p:Vec3,q:Quat,brightness?:number)=>void;
 const riteBursts=["arc","arc_high","burst","strike","evade","dodge","heal","hurt",
-                  "release","thorn","smash","wave","pillar"];
+                  "release","thorn","smash","wave","pillar","parry"];
 
 // Ground marks use the same sloping slabs as the actors. A broken edge
 // leaves the floor visible, including the direction a drop points into.
@@ -72,6 +72,19 @@ function riteRain(g:Frame,draw:RiteDraw,f:Agent,left:number,boss:boolean) {
 function riteThreat(g:Frame,draw:RiteDraw,f:Agent,i:number) {
   const card=moves[f.move], left=card.impact-f.age;
   const boss=g.area.enemies[i].kind==="cantor";
+  if(canTurn(card.name)&&left<=tellBefore&&left>=7) {
+    // Let the eye follow the thurible, teeth or raised fist. The last
+    // committed pose is at most one tick behind the attack clock.
+    const kind=g.area.enemies[i].kind;
+    const weapon=boss?311:10000+i*100+(kind==="votary"?25:kind==="hound"?1:3);
+    const contact=g.w.body(weapon)!.position;
+    if(Math.abs(contact.y-f.y)<7 && dist(contact,f)<4.8){
+      const age=tellBefore-left;
+      const p=relative(contact,g.s.cam_yaw,0,.098,-.174);
+      draw("glint",p,canEuler(0,g.s.cam_yaw,-.183+.017*age),
+           ease((age+1)/3)*(1-ease((age-4)/10)));
+    }
+  }
   if(left>1&&(card.name==="rain"||card.name==="slam")) {
     // The palms are from the most recently committed pose. The hazard
     // remains driven by the current attack clock and the actual mark.
@@ -128,7 +141,7 @@ function riteThreat(g:Frame,draw:RiteDraw,f:Agent,i:number) {
 // in its local frame. Both ends of every silk strand read the same values.
 function riteTrace(g:Frame,hands:PilHand[]) {
   const {w,s,hero:h}=g;
-  const quick=h.mode===QUICK, heavy=h.mode===CHIME;
+  const quick=h.mode===QUICK||h.mode===RIPOSTE, heavy=h.mode===CHIME;
   const age=h.age;
   const shine=s.film || h.hp<=0?0:
     quick?ease((age-5)/4)*ease((21-age)/6):
@@ -172,8 +185,12 @@ function riteTrace(g:Frame,hands:PilHand[]) {
 function ritePlayer(g:Frame,draw:RiteDraw,hands:PilHand[]) {
   const {s,hero:h}=g;
   if(h.hp<=0)return;
-  const quick=h.mode===QUICK, heavy=h.mode===CHIME;
+  const quick=h.mode===QUICK||h.mode===RIPOSTE, heavy=h.mode===CHIME;
   const time=s.clock/60;
+  if(h.mode===PARRY&&!s.reply&&h.age>=1&&h.age<15) {
+    draw("glint",hands[0].tip,canEuler(0,s.cam_yaw,.38),
+         .64*ease(h.age/3)*(1-ease((h.age-10)/5)));
+  }
   if((quick||heavy||h.mode===TONIC) && h.age<durations[h.mode]-7) {
     for(let j=0;j<2;j++){
       if(quick && j!==h.combo%2)continue;
@@ -195,7 +212,11 @@ function ritePlayer(g:Frame,draw:RiteDraw,hands:PilHand[]) {
 // interrupts an attacker. Their visible decay continues through hit stop.
 function riteFlash(g:Frame,draw:RiteDraw,kind:string,p:Place,yaw:number,power:number,age:number) {
   const spin=.303*age+yaw, u=age/24;
-  if(kind==="pillar"){
+  if(kind==="parry"){
+    if(age<7)draw("glint",p,canEuler(0,g.s.cam_yaw,.08*age),1-ease(age/7));
+    if(age<12)draw("frost",p,canEuler(.31,spin,.18*age),1-ease(age/12));
+    draw("grace",above(p,.43*u),canEuler(.73,spin,.25),1-ease(u));
+  }else if(kind==="pillar"){
     if(age<18) {
       const base=-.113-6.047*(1-ease(age/4))-8.91*ease((age-7)/11);
       draw("pillar",above(p,base),canEuler(0,-spin));

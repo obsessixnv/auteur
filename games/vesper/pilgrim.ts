@@ -196,6 +196,19 @@ function pilGrip(lower:Quat,hand:Quat,side:number){
 
 type PilHand={wrist:Vec3,socket:Vec3,tip:Vec3};
 
+function pilCatch(hand:PilHand){return pilLerp(hand.socket,hand.tip,.7)}
+
+// Keep even a last-moment guard still during the brief impact hold.
+// The fork has the actual travel reached on that tick.
+function pilHeld(w:World):PilHand[]{
+    return [-1,1].map(side=>{
+        const id=side<0?114:124, fore=w.body(id)!;
+        const fork=w.value(side<0?"pil_l_reed_fork":"pil_r_reed_fork");
+        const brass=(y:number,z:number)=>pilSum(fore.position,pilRotate(fore.rotation,pilV(side*.096,y,z)));
+        return {wrist:w.body(id+1)!.position,socket:brass(-.253,0),tip:brass(-fork-.253,.027)};
+    });
+}
+
 function pilgrim(w:World,p:Vec3,yaw:number,time:number,phase:number,speed:number,
                  strafe:number,advance:number,action:string,t:number,hand:number,vitality:number,
                  floorAt?:(x:number,z:number)=>number):PilHand[]{
@@ -234,6 +247,7 @@ function pilgrim(w:World,p:Vec3,yaw:number,time:number,phase:number,speed:number
     w.set("pil_origin_x",p.x);w.set("pil_origin_z",p.z);w.set("pil_yaw",yaw);
     const moving=action==="idle"||action==="run";
     const light=action==="light", heavy=action==="heavy", heal=action==="heal";
+    const brace=action==="parry"?smooth(0,.122,t)*(1-smooth(.34,.84,t)):0;
     const channel=action==="channel"?1:0;
     const engage=light?smooth(0,.21,t)*(1-smooth(.565,.88,t)):
                   heavy||heal?smooth(0,.21,t)*(1-smooth(.7,1,t)):0;
@@ -297,7 +311,7 @@ function pilgrim(w:World,p:Vec3,yaw:number,time:number,phase:number,speed:number
     const launch=drive*4*going*(1-going);
     const stridePitch=going*(.032*sin(phase*2-.74)+.016*cos(phase-.2));
     const duck=.078*run+.034*Math.abs(rail)+.022*sprint+.012*shift+.116*impact+.042*gather+.054*prayer+
-               .324*evade-.055*air+.048*hurt;
+               .324*evade-.055*air+.048*hurt+.057*brace;
     const y=blend(.955-duck+.006*breath-(.021+.019*run+.008*sprint)*beat*going,.546,low);
     const sway=-.032*cos(phase-.19)*going-.042*shift;
     // The impact takes a little forward speed out of the belt. The
@@ -306,7 +320,7 @@ function pilgrim(w:World,p:Vec3,yaw:number,time:number,phase:number,speed:number
     const hips=v(sway*across-.018*hand*impact-.024*lean,y,sway*rail+.023*low-.039*impact+recoil-.035*launch);
     const waist=e(-.06*run,.149*step*going-.17*hand*impact-.513*track-.129*shift,
                   -.049*cos(phase-.16)*going-.063*shift);
-    const twist=.236*looking-.192*sin(phase-.107)*going-.13*rail+.127*shift+hand*(-.46*winding+.88*sweep*engage)+.17*hurt-.32*evade;
+    const twist=.236*looking-.192*sin(phase-.107)*going-.13*rail+.127*shift+hand*(-.46*winding+.88*sweep*engage)+.17*hurt-.32*evade-.25*brace;
     let chest=e(-.077-.045*shift+.166*run*dz+.088*sprint*dz+stridePitch-.078*launch-.039*drive*cos(phase*2-.397)-.19*impact+.14*gather-
                   .12*prayer+(.55*dz-.214)*evade+.31*hurt-.15*low-.91*slump+.012*breath,
                   twist,.207*lean-.16*run*dx-.59*evade*dx+.126*hurt+.065*cos(phase-.24)*going-.044*shift);
@@ -600,6 +614,13 @@ function pilgrim(w:World,p:Vec3,yaw:number,time:number,phase:number,speed:number
             palm=pilTurn(palm,e(.18,s*.24,s*2.82),engage);
             guard=engage;
         }
+        if(brace){
+            // Catch the blow on the first two sections of the left
+            // fork. Keep the lamp clear and the right arm ready to cut.
+            wrist=lerp(wrist,open?v(.04,-.35,-.18):v(-.248,-.1,-.169),brace);
+            palm=pilTurn(palm,open?e(1.37,-.41,.2):e(1.04,-.721,.743),brace);
+            guard=brace;
+        }
         if(heal || channel){
             const wave=sin(time*2.1+s*.87)*channel;
             const meet=v(-s*(.115-.068*channel)+.027*wave,
@@ -617,7 +638,7 @@ function pilgrim(w:World,p:Vec3,yaw:number,time:number,phase:number,speed:number
         if(adjacent){
             const before=rot(inv,pilSub(w.body(id+5)!.position,w.body(id+3)!.position));
             const wanted=pilSub(pilArmAim,shoulder);
-            const limit=.087+.154*impact+.087*evade+.014*run;
+            const limit=.087+.154*impact+.087*evade+.014*run+.073*brace;
             const length=pilLength(pilSub(wanted,before));
             if(length>limit)pilArmAim=sum(shoulder,lerp(before,wanted,limit/length));
         }
@@ -689,7 +710,8 @@ function pilgrim(w:World,p:Vec3,yaw:number,time:number,phase:number,speed:number
         // Keep the last 34 mm of each inside the preceding runner, even
         // at full reach. If interrupted, the springs still take time to close.
         const drawn=heavy?smooth(.045,.449,t)*(1-smooth(.685,.905,t)):
-                    light && s===hand?smooth(.031,.305,t)*(1-smooth(.523,.809,t)):0;
+                    light && s===hand?smooth(.031,.305,t)*(1-smooth(.523,.809,t)):
+                    s<0?.45*brace:0;
         const last=adjacent?w.value(name+"_reed"):0;
         const travel=Math.max(last-.195,Math.min(last+.192,drawn));
         const slide=.196*smooth(0,.61,travel);

@@ -98,6 +98,20 @@ def wake(index,count):
              normal_map="rite_flat",finish_map="rite_dust",assembly=True)
 
 
+def glint():
+    """Two cool lines crossing on the edge that can meet the player's fork."""
+    m=art.Mesh("rite_silver")
+    for j,(length,radius) in enumerate(((.57,.097),(.249,.082),(.15,.081),(.15,.081))):
+        x,y=cos(j*pi/2 if j<2 else (j-2.5)*pi/2),sin(j*pi/2 if j<2 else (j-2.5)*pi/2)
+        def point(u,v):
+            t=2*u-1
+            w=radius*(.016+.984*(1-abs(t))**2.7)*(v-.46)*2
+            return length*t*x-w*y,length*t*y+w*x,0
+        strand(m,point,j,24)
+    m.export("rite_glint","A silver catch on the striking edge",normal_map="rite_flat",
+             finish_map="rite_dust",assembly=True)
+
+
 def halo(name,colour,radius):
     """Wrap short, tapering filaments around a wrist or a passing foot."""
     mesh=art.Mesh("rite_"+colour)

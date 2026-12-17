@@ -4,7 +4,7 @@ from pathlib import Path
 import shutil
 
 from rite_art import art, geometry
-from rite_light import wake
+from rite_light import glint, wake
 
 HISTORY=6
 
@@ -13,8 +13,8 @@ HISTORY=6
 STROKES={"quick":2.27,"final":2.74,"heavy":3.55,"small":2.86,"large":3.18,"great":4.08}
 LIGHT={**STROKES,"gold":3.4,"scar":3.4,"frost":2.28,"hand":2.82,
        "swell":3.15,"grace":1.79,"pulse":2.95,"charge":2.34,
-       "chorus":4.78,"shower":3.85}
-FADES=set(STROKES)|{"gold","scar","frost","swell","grace","chorus"}
+       "chorus":4.78,"shower":3.85,"glint":3.15}
+FADES=set(STROKES)|{"gold","scar","frost","swell","grace","chorus","glint"}
 SEALS={
     "rim":"1.267 .646 .46 2.92 .96 0 0 1024 512",
     "arrow":".449 .515 .53 3.26 .95 0 512 512 512",
@@ -26,6 +26,7 @@ SEALS={
 def _make(directory):
     art.MODELS=directory
     geometry()
+    glint()
     for i in range(2*HISTORY):
         wake(i,2*HISTORY)
     shutil.copyfile(Path(__file__).with_name("rite_seals.png"),directory/"rite_seals.png")
@@ -71,6 +72,7 @@ def build(site):
         ("small",0 if boss else 2,11), ("large",0 if boss else 2,11), ("great",1 if boss else 0,12),
         ("hand",2,15), ("pulse",1,4), ("grace",4,9), ("swell",6,8),
         ("gold",8,15), ("scar",6,13), ("frost",3,11), ("ash",12,5),
+        ("glint",4,5),
     ]
     lights={
         "pillar":(1,.133,.079,7600,4.7), "hand":(1,.698,.26,950,2.1),

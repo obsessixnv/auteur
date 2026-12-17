@@ -55,6 +55,17 @@ class Campaign(unittest.TestCase):
                         self.assertIn("value." + check[key], declarations, case)
                 self.assertFalse(check.get("event", "").startswith("sound:"), case)
 
+    def test_parry_windows_and_guard_conditions(self):
+        with tempfile.TemporaryDirectory() as work:
+            root = Path(work) / "duel"
+            self.make(root, "--chapter", "road")
+            with (root / "rules/main.ts").open("a") as rules:
+                rules.write("\n" + (HERE / "check_duel.ts").read_text())
+            output = subprocess.check_output(
+                [HERE.parents[1] / "auteur", "check", root, "--case", "reply"], text=True
+            )
+            self.assertTrue(json.loads(output)["passed"])
+
     def test_every_gate_can_be_opened_and_bells_have_keepers(self):
         bells = 0
         for district in self.areas:

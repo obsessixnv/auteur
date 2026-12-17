@@ -30,6 +30,7 @@ function restore(g:Frame) {
   s.phase_hits=0;s.glance=0;
   s.obituary=0;s.vignette=0;s.buffer_time=0;s.target_timer=0;
   s.hush=0;s.shake=0;s.message_age=0;
+  s.reply=0;
   g.foes.forEach((f,i)=>{
     const home=area.enemies[i];
     for(const name of ledger.actor)f[name]=0;
@@ -201,6 +202,7 @@ function interact(g:Frame) {
 
 function tellStory(g:Frame) {
   const {s,hero:h}=g;
+  const parry=parryEdge(g);
   s.prompt=0;
   if(s.finish)return;
   if(g.key.pressed("hide"))s.hidden=1-s.hidden;
@@ -213,7 +215,14 @@ function tellStory(g:Frame) {
   ++s.clock;
   if(s.film){if(s.shake>0)--s.shake;playFilm(g);return}
   s.active++;
-  if(s.hush>0){--s.hush;return}
+  if(s.hush>0){
+    // A quick tap during the ringing contact belongs to the reply.
+    if(s.reply && (g.key.pressed("light")||g.key.pressed("pointer_click"))){
+      s.buffer=QUICK;s.buffer_time=12;
+    }
+    --s.hush;
+    return;
+  }
   reduce(s,sTimers);
   if(s.vignette>0)s.vignette--;
   if(s.exhaust>0)s.exhaust--;
@@ -227,7 +236,7 @@ function tellStory(g:Frame) {
     }
   }
   const last=copyPoint(h);
-  playerStep(g);
+  playerStep(g,parry);
   if(h.hp<=0) {
     if(h.age>146 || (h.age>53 && g.key.pressed("accept"))){s.retries++;restore(g)}
     return;

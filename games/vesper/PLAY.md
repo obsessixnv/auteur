@@ -19,6 +19,7 @@ Walk toward the first blue flame and press **E** to rest. On the way to the brid
 | Change target | C | Right shoulder or D-pad right |
 | Quick rite | Left click or J, hold to chain | West face button |
 | Heavy rite | Right click or K | East face button |
+| Parry | V | Left trigger |
 | Evade | Space and a direction | South face button |
 | Drink | Q | Left shoulder or D-pad down |
 | Rest, take, ring or enter | E | North face button |
@@ -30,6 +31,12 @@ Walk toward the first blue flame and press **E** to rest. On the way to the brid
 | Quit | Esc | |
 
 Focused movement circles the target. Without a direction, an evade goes backward. If the camera is facing away from the bell, tap R and turn toward the point of the gold needle.
+
+## Turn a blow
+
+Watch the Votary’s censer. When the chain flashes silver and you hear two glass notes, face the swing and tap **V** or squeeze the **left trigger** just before it reaches you. A clear ringing note and a brief pause mean you caught it. Tap **quick attack** during the pause to step in and strike the exposed enemy. Release the trigger before the next parry.
+
+This works against sweeps, even the Cantor’s, and a hound’s pounce. Evade the Beadle’s downward strike, the rolling shockwave and the Choir’s rain.
 
 ## Make the climb
 

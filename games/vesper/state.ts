@@ -28,14 +28,15 @@ interface Frame {
 const TAU=6.283185307179586;
 const RAD=.017453292519943295;
 const STOP=0, DASH=1, QUICK=2, CHIME=3, TONIC=4, STUNG=5, LOST=6, TOUCH=7;
+const PARRY=8, RIPOSTE=9;
 const PATROL=0, SEEK=1, RITE=2, STUN=3, FADING=4, MOLT=5, RECOVER=6;
 const INTRO=1, BEGIN_BOSS=2, REVEAL=3, LAMENT=4, DAWN=5, RETURN=6, OPEN=7;
 const aTimers=["guard","flash","wait"];
 const sTimers=["shake","hush","message_age","grace","closing","perfect","reclaim","buffer_time",
   "echo_hold","charge_mark","chord","lock_grace","obituary","rest_delay","camera_relax","target_timer",
-  "glance","grace_toll"];
-const duties=["idle","evade","light","heavy","heal","hurt","fall","channel"];
-const durations=[0,28,32,58,98,21,153,49];
+  "glance","grace_toll","reply"];
+const duties=["idle","evade","light","heavy","heal","hurt","fall","channel","parry","light"];
+const durations=[0,28,32,58,98,21,153,49,38,32];
 const foePace:Record<string,number>={hound:3.85,votary:2.08,beadle:1.75,singer:1.64,cantor:2.7};
 const foeSize:Record<string,number>={hound:.42,votary:.38,singer:.43,beadle:.65,cantor:1.37};
 const foeStride:Record<string,number>={hound:2.8,votary:1.8,singer:2.6,beadle:2.4,cantor:5.2};

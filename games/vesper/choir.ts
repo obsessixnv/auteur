@@ -61,6 +61,7 @@ function activeRite(g:Frame,i:number) {
   if(left>(boss?31:20))f.yaw=turnHeading(f.yaw,headingTo(f,target),.063);
   if(skill.name==="rain")rainCheck(g,i);
   else {
+    if(left===tellBefore && canTurn(skill.name))ding(g,"warning",f,.53);
     if(skill.name==="leap" && left>=-3 && left<20)drive(g,f,f.yaw,8.35,r);
     if(skill.name==="sweep" && left>=0 && left<16)drive(g,f,f.yaw,boss?3.5:2.3,r);
     if(skill.name==="slam" && left>0 && left<17)drive(g,f,f.yaw,boss?5.4:3.42,r);
@@ -69,13 +70,16 @@ function activeRite(g:Frame,i:number) {
       f.confirm=1;
       const slam=skill.name==="slam";
       const p=relative(f,f.yaw,0,slam?.08:.96,skill.reach*.67);
+      const touch=dist(f,target)<=skill.reach && follows(f,target,f.yaw,skill.angle);
+      const shock=slam&&dist(p,target)<(boss?2.45:1.4);
+      const contact=(touch||shock) && Math.abs(f.y-target.y)<1.8 && clear(g,f,target);
+      // The blow ended on the fork. Never leave a second impact at
+      // the far end of the interrupted swing.
+      if(contact&&touch&&turnBlow(g,i))return;
       flare(g,slam?"smash":"thorn",p,f.yaw,boss?2:kind==="beadle"?1.5:1);
       ding(g,slam?"crash":"sweep",p,boss?1:.73);
       if(slam||boss)rumble(g.s,boss?15:7);
-      const touch=dist(f,target)<=skill.reach && follows(f,target,f.yaw,skill.angle);
-      const shock=slam&&dist(p,target)<(boss?2.45:1.4);
-      if((touch||shock) && Math.abs(f.y-target.y)<1.8 && clear(g,f,target))
-        injure(g,skill.power,i,boss?8:slam?6:3);
+      if(contact)injure(g,skill.power,i,boss?8:slam?6:3);
     }
     // A second gilded ring rolls out of the molten floor. Dodge
     // through it or stay inside the circle once the hand lands.

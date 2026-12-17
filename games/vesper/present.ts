@@ -11,6 +11,7 @@ function pilFloor(area:District,x:number,z:number){
 }
 function playerPose(g:Frame) {
   const {s,w,hero:h}=g;
+  if(s.reply===answerTime && w.value("reply")===answerTime)return pilHeld(w);
   let speed=length2(h.vx,h.vz);
   let pose=h.mode===STOP?(speed>.17?"run":"idle"):duties[h.mode];
   let t=sat(h.age/Math.max(1,durations[h.mode]));
@@ -58,13 +59,19 @@ function focusCantor(g:Frame,eyes:Place) {
   if(w.value("rack")!==depth)w.set("rack",depth);
   if(w.value("iris")!==aperture)w.set("iris",aperture);
 }
-function enemyPose(g:Frame,i:number) {
+function enemyPose(g:Frame,i:number,left:PilHand) {
   const {s,w}=g,f=g.foes[i],kind=g.area.enemies[i].kind;
   const speed=length2(f.vx,f.vz);
   const card=moves[f.move];
   let pose=f.mode===FADING?"die":f.mode===STUN?"hurt":f.mode===RITE?card.name:
     speed>.13?"move":"idle";
   let t=sat(f.age/(f.mode===RITE?card.length:f.mode===STUN?Math.max(f.delay,17):90));
+  // Hold the attacking hand at the instant of contact. The stagger
+  // takes over when the shared combat clock starts moving again.
+  if(s.reply===answerTime && f.mode===STUN && g.hero.aimed===i){
+    if(w.value("reply")===answerTime)return;
+    pose=card.name;t=card.impact/card.length;
+  }
   if(kind==="cantor") {
     if(s.film===BEGIN_BOSS||s.film===REVEAL||s.film===LAMENT) {
       pose=s.film===BEGIN_BOSS?"awaken":s.film===REVEAL?"change":"die";
@@ -79,8 +86,18 @@ function enemyPose(g:Frame,i:number) {
     const ember=f.mode===FADING?1-ease((f.age-5)/10)+
       .43*ease((f.age-14)/4)*(1-ease((f.age-18)/11)):1;
     if(w.value(key)!==ember)w.set(key,ember);
+    const h=g.hero;
+    let guard:Vec3|undefined;
+    if(kind==="votary" && pose==="sweep" && h.mode===PARRY){
+      const ahead=card.impact-Math.round(t*card.length);
+      if((s.reply===answerTime && h.aimed===i) ||
+         (!s.reply && ahead>0 && ahead<=7 && parryWindow(h.age+ahead) &&
+          follows(h,f,h.yaw,1.14) && dist(h,f)<card.reach+.28 && clear(g,h,f))){
+        guard=canRot(canEuler(0,-f.yaw),canAdd(pilCatch(left),f,-1));
+      }
+    }
     host(w,i,kind,f,f.yaw,s.clock/60,f.phase,speed,
-      pose==="die"?"fade":pose==="move"?"run":pose,t,sat(f.flash/10));
+      pose==="die"?"fade":pose==="move"?"run":pose,t,sat(f.flash/10),guard);
   }
 }
 // A runner can pass the plinth while it is still within reach. The strip
@@ -157,12 +174,17 @@ function landmarks(g:Frame) {
 }
 function present(g:Frame) {
   panel(g);
-  soundscape(g);
-  if(g.s.paused)return;
+  if(g.s.paused){soundscape(g);return}
   landmarks(g);
   const hands=playerPose(g);
+  if(g.s.parries>g.w.value("parries")){
+    const at=pilCatch(hands[0]);
+    flare(g,"parry",at,g.hero.yaw);
+    ding(g,"parry",at);
+  }
+  soundscape(g);
   if(!g.s.stage)overturePose(g);
-  for(let i=0;i<g.foes.length;i++)enemyPose(g,i);
+  for(let i=0;i<g.foes.length;i++)enemyPose(g,i,hands[0]);
   if(g.s.stage===5)codaCast(g);
   rites(g,hands);
 }

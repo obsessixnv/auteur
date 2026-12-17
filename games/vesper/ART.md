@@ -166,6 +166,17 @@ python3 -B games/vesper/keep_prism.py
 
 ### Reading the fight
 
+The Votary's chain falls across the left fork on a successful [parry](parry.ts). During the brief pause both weapons hold their pose. The silver burst and the sound come from the contact. From the repository root, record that moment using the full project and a built engine.
+
+```sh
+p=projects/vesper-keep
+target/release/eng run "$p/scene.world" --levels "$p/game.levels" --rules "$p/rules" \
+  --inputs "$p/takes/reply.log" --ticks 675 --hashes reply.hashes --details mounted --trace reply.tsv
+python3 -B games/vesper/check_parry.py reply.tsv
+```
+
+The [check](check_parry.py) measures the fork against every chain segment, with a 2 mm limit. It also checks the seams, light, sound and stillness through the pause, then follows the counterattack and the killing blow.
+
 The [seals](rite_seals.png) on the ground are original engravings. The thorn curves along the outer limit of a strike, the quills point down its sides and a rose sits inside a marked circle. The [body positions](rites.ts) still come from the attack clock and the floor slope. Each body carries both the [surface print](../../docs/decisions/0195-decals.md) and a few hot cinders above it. Regenerate the sheet with `python3 -B games/vesper/rite_seals.py` and `rsvg-convert` on the path.
 
 The [interface source](illuminations.py) draws engraved gauges, emblems and lettering on one sheet. The game positions each crop independently. Advice for the last fight shares the objective corner so that the middle of the screen stays open for the Cantor's hands. The regular build uses the checked-in sheet.

@@ -1,0 +1,18 @@
+5 1 +accept
+6 1 -accept
+35 1 +accept
+36 1 -accept
+65 1 +pause
+66 1 -pause
+75 1 +pause
+76 1 -pause
+84 1 +forward +sprint
+384 1 -forward -sprint
+385 1 +lock
+386 1 -lock
+501 1 +parry
+502 1 -parry
+512 1 +light
+513 1 -light
+544 1 +light
+545 1 -light

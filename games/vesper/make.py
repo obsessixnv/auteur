@@ -29,6 +29,7 @@ shift_right sprint
 space evade
 j light
 k heavy
+v parry
 q heal
 e use
 f lock
@@ -50,6 +51,7 @@ pad_view_y view_y
 pad_ls sprint
 pad_rs lock
 pad_l1 heal
+pad_l2 parry_pull
 pad_r1 cycle
 pad_back pause
 pad_down heal
@@ -66,6 +68,7 @@ SCENE=SHARED+"""
  shake hush message message_age grace closing buffer buffer_time obituary rest_delay
  lock_grace last_target target_timer source open0 open1 open2 prompt
  glance lesson phase_hits retries grace_toll
+ pulled reply parries ripostes
  cam_yaw cam_x cam_y cam_z tilt zoom center camera_relax
 """.split()
 BASIC="x y z yaw vx vz phase hp mode age lock flash guard wait".split()
@@ -107,7 +110,7 @@ def write_rules(root,areas,measure=False):
     page=[f"const areas:District[]={data};",f"const ledger={json.dumps(LEDGER)};",
           f"const foeVital:Record<string,number>={json.dumps(VITAL)};",
           f"const lifePerRemnant={HEALTH_GAIN};"]
-    scripts=["state","movement","pilgrimage","choir","story","overture","coda","view"]
+    scripts=["state","movement","parry","pilgrimage","choir","story","overture","coda","view"]
     if not measure:
         from stagecraft import scripts as more
         scripts+=more()
@@ -132,6 +135,17 @@ def street_checks(root,manifest,*,measure=False):
         dict(value="ui_tutorial",reduce="last",min=9,max=9),
         dict(value="ui_needle",reduce="last",min=15,max=17)]
     goals={
+        "reply":("Catch the Votary's sweep, return it and finish the duel without taking a hit.",[
+            dict(value="hp",reduce="min",min=120),
+            dict(value="parries",reduce="last",min=1,max=1),
+            dict(value="ripostes",reduce="last",min=1,max=1),
+            dict(value="kills",reduce="last",min=1,max=1),
+            dict(value="e0_hp",reduce="last",max=0),
+            dict(value="deaths",reduce="last",max=0),
+            *([] if measure else [
+                dict(event="sound:parry",on_increase="parries"),
+                dict(event="sound:riposte",on_increase="ripostes"),
+                dict(value="ui_tutorial",reduce="max",min=20,max=20)])]),
         "overtaken":("Focus on the nearby Votary after sprinting past it and win by picture 600.",[
             dict(value="lock",reduce="max",min=0,max=0),
             dict(value="kills",reduce="last",min=1,max=1),
@@ -205,6 +219,7 @@ def build(root,chapter=None,measure=False):
         cases["dusk"]=(1580,"15 1 +accept\n17 1 -accept\n")
         cases["pilgrimage"]=(2260,(HERE/"takes/pilgrimage.log").read_text())
         cases["overtaken"]=(600,(HERE/"takes/overtaken.log").read_text())
+        cases["reply"]=(675,(HERE/"takes/reply.log").read_text())
         cases["corner"]=(1843,(HERE/"takes/corner.log").read_text())
         cases["crossroads"]=(2423,(HERE/"takes/crossroads.log").read_text())
     cases["arrival"]=(975,"1 1 +accept\n3 1 -accept\n35 1 +accept\n37 1 -accept\n"+

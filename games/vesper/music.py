@@ -268,6 +268,33 @@ def effects():
         if name=="brass":
             a.notes("brass",.047,39,life,.981,.062,.27,-.24)
         yield a
+    # A two-note warning gives the ear the same lead as the flash on
+    # the weapon. The return resolves the fifth in the lower register.
+    a=Arrangement("warning",.417,room=.24,level=.051,ceiling=.234)
+    a.notes("glass",0,89,.246,.83)
+    a.notes("glass",.053,96,.267,.74)
+    a.play("metal",.004,1274,.18,.26)
+    yield a
+    a=Arrangement("brace",.412,room=.28,level=.049,ceiling=.237)
+    a.play("breath",0,176,.275,.58,.08,.048,-.38)
+    a.play("air",0,1476,.194,.61,-.08,.063)
+    for j in range(3):
+        a.play("metal",.015+j*.022,468+j*144,.184,.42)
+    yield a
+    a=Arrangement("parry",1.381,room=.51,level=.095,ceiling=.413)
+    a.play("metal",0,798,.578,1.3)
+    a.play("grit",.001,3104,.114,.91)
+    a.play("drum",.004,117,.361,.93,0,.002,1.08)
+    a.notes("bell",.003,84,1.26,.81)
+    for j,k in enumerate((89,96,101,96.32,89.11)):
+        a.notes("glass",.009+j*.018,k,.71-j*.062,.34,-.24+.12*j)
+    yield a
+    a=Arrangement("riposte",1.632,room=.59,level=.082,ceiling=.357)
+    a.play("drum",0,81,.741,1.1,0,.002,.82)
+    a.play("metal",.003,361,.73,.68)
+    for j,k in enumerate((53,60,65)):
+        a.notes("bell",.004+j*.013,k,1.41,.63)
+    yield a
     for i,name in enumerate(("lock","bottle","heal","gate","begin","toll","chorus")):
         life=(.347,1.29,1.648,2.67,4.19,2.065,2.669)[i]
         a=Arrangement(name,life,room=.67,level=.075 if i<4 else .084,ceiling=.342)
@@ -304,7 +331,7 @@ def bake(directory):
 
 def build(s):
     directory=s.root/"sounds"
-    if not directory.exists() or not (directory/"chorus.wav").exists():
+    if not all((directory/(name+".wav")).is_file() for name in ("chorus","riposte")):
         bake(directory)
     score=("vesper","requiem","cloister","cloister","requiem","requiem")[s.index]
     ambience="sanctum" if s.inside else "gale"

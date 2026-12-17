@@ -14,6 +14,7 @@ function storyCaption(g:Frame) {
 }
 function instruction(g:Frame) {
   const {s,hero:h}=g;
+  if(s.reply>0)return 20;
   if(h.hp<63 && h.flasks>0)return 7;
   if(s.stage===5) {
     if(s.awoken===2)return 0;
@@ -30,6 +31,7 @@ function instruction(g:Frame) {
       if(h.z<80)return 9;
     }
     if(s.kills===0 && h.z>142)return 2;
+    if(s.kills===0 && !s.parries && h.lock>=0 && h.z>108)return 19;
     if(s.kills===0)return 3;
     if(s.kills===1 && h.z>114)return 4;
     if(has(s.bits,3) && bound(g,3) && h.z>64)return 17;

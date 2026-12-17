@@ -33,7 +33,7 @@ def check(trace,end,partial):
         active=values["film"]=="0" and float(values["hp"])>0
         for key,fork,start,side in (("l",119,160,0),("r",129,180,1)):
             pieces=range(start,start+2*count)
-            enabled=active and ((mode==2 and combo%2==side and 5<age<21) or
+            enabled=active and ((mode in (2,9) and combo%2==side and 5<age<21) or
                                 (mode==3 and 19<age<44))
             heat=float(values["light_"+key+"_heat"])
             assert 0<=heat<=1 and (heat>0)==enabled,(tick,key,heat,mode,age)
@@ -68,7 +68,7 @@ def check(trace,end,partial):
                     worst=max(worst,math.dist(cursor,points[(i+1-start)//2]))
                 assert worst<.00025,(tick,i,key,worst)
     if not partial:
-        assert seen=={(2,0),(2,1),(3,0),(3,1)},seen
+        assert {(2,0),(2,1),(3,0),(3,1)}<=seen,seen
         assert held>0,"Recording never held a stroke on contact"
     print(f"{end} ticks, {strokes} strokes, {segments} visible links, "
           f"{held} held arm poses, longest link {longest:.3f} m, "

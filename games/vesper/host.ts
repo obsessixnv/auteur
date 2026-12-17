@@ -1193,7 +1193,7 @@ function hostCatch(o:HostStroke,heavy:boolean,j:number,step:Quat,fall:number,soc
 // shoulder starts hauling before the forearm, then the coals overtake
 // the wrist on the way down. The burning cord is one continuous chain.
 function hostCenser(r:HostRig,palm:Vec3,hand:Quat,beat:number,time:number,step:number,
-                    hurt:number,fall?:HostStroke) {
+                    hurt:number,fall?:HostStroke,guard?:Vec3) {
   const v=canV,add=canAdd,rot=canRot,sin=Math.sin,cos=Math.cos
   const down=v(0,-1,0), length=.18
   const eye=add(palm,rot(hand,v(.122,-.048,-.058)))
@@ -1229,6 +1229,13 @@ function hostCenser(r:HostRig,palm:Vec3,hand:Quat,beat:number,time:number,step:n
     const target=canDown(add(d,v(pull.x,0,pull.z),-lag))
     const speed=.395+.51*thrust-.079*u
     let q=r.follow(id,target,speed,.164+.151*thrust)
+    if(guard){
+      // When the wrist runs out of reach, pay out only the links
+      // between the hand and the fork. The free end still swings.
+      const axis=add(guard,eye,-1)
+      const reach=canLength(axis)-length*j
+      if(reach>.0001)q=pilTurn(q,canDown(axis),ramp(-6,0)*canRamp(reach,0,.026))
+    }
     if(p.y<r.shelf(p.x,p.z,.376)+(lamp?.368:.325)){
       const clear=(q:Quat)=>{
         if(lamp)return p.y>=hostBed(r,p,q,hostContact.thurible)+.012
@@ -1676,7 +1683,7 @@ function hostTumble(o:HostStroke){
 }
 
 function host(w:World,i:number,kind:string,p:Agent,yaw:number,time:number,phase:number,
-              speed:number,action:string,t:number,flash:number):void {
+              speed:number,action:string,t:number,flash:number,guard?:Vec3):void {
   // A motionless figure beyond the next stretch of road has only a
   // fraction of a pixel of breathing motion each tick. Stagger those
   // poses, always updating movement, gestures and close figures.
@@ -1931,6 +1938,12 @@ function host(w:World,i:number,kind:string,p:Agent,yaw:number,time:number,phase:
                      -s*(heavy?.131:singer?.361:.719),s*(singer?.47+.354*rain:.095)*(1-flat))
     const grasp=clasp?pilTurn(reach,mul(spine,turn(2.437+.014*wave,.31*s,-.139*s)),clasp):reach
     const hand=r.follow(2+side,grasp,.719,.321)
+    if(votary&&side&&guard){
+      // Arrest a close swing at the eye of the chain without
+      // changing arm length or moving either character's feet.
+      const eye=rot(hand,v(.122,-.048,-.058))
+      palm=canLerp(palm,add(guard,eye,-1),canRamp(cut,-7,0))
+    }
     const socket=rot(hand,v(0,heavy?.138:.045,0))
     const pole=v(s*(heavy?1.15:.92),singer?.079:-.483,1.177)
     const arm=hostChain(r,4+side,6+side,shoulder,add(palm,socket),pole,
@@ -1938,7 +1951,7 @@ function host(w:World,i:number,kind:string,p:Agent,yaw:number,time:number,phase:
     const grip=add(arm.tip,socket,-1)
     pose(2+side,grip,hand)
     if(votary){
-      if(side)hostCenser(r,grip,hand,cut,clock,step,hurt)
+      if(side)hostCenser(r,grip,hand,cut,clock,step,hurt,undefined,guard)
       else{
         const knot=add(arm.mid,v(-.116,.018,.024))
         hostHang(r,26,knot,.553,.081,.132,.108+.157*run+.376*wind+.147*sweep,
