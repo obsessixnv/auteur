@@ -4,7 +4,15 @@ Follow the [engine plan](../plan.md). This log records evidence and unfinished w
 
 ## Handover · 17 December
 
-- The [texture importer](../decisions/0182-texture-working-set.md) used 793 MiB at peak in a six-district load that previously used 1,660 MiB. This measures a CPU import. The first gameplay cut in a live window can still hitch.
+- The Ferryman build of [Vesper Keep](../../games/vesper) introduced the drowned court, a new opening there, lamp light that dies with its keeper and a trail back from the locked gate. The source and Linux package agreed over 9,687 states in six short cases, a checkpoint restore and 126,252 states across two full routes. The recordings last 16 minutes 50 seconds and 18 minutes 15 seconds including story scenes. A first-time player's route and timing are still open questions.
+
+- [Camera measurements](../decisions/0184-lens-angles.md) covered 115,171 gameplay pictures across the full routes. The travel of the eye stayed below 0.68 m per tick and the centre of the traveller stayed visible. The 35° pitch and 9° turn budgets apply to the two recordings around the coach and the crossroads. Steeper views still occur elsewhere. The next falls use the [mesh support points](../../games/vesper/host_contact.py) and the actual stair heights. Both full journeys retained their events, scores and final hashes after this pose change. Intermediate poses changed.
+
+- [Campaign reels](../decisions/0185-journey-reel.md) made a six-district cut of the first ending from 5,655 selected frames at 1920 × 1080 and 60 Hz. The source recording was checked through its ending. The reel precedes the latest route hints and keeper poses. The local authoring suite passed 325 tests in 2,034 s.
+
+- [Opening shader preparation](../decisions/0186-additive-pipelines.md) moved a pipeline compilation out of the first camera change. One warm Linux PBR pair reduced that frame from 80.85 to 15.94 ms. The opening hold grew from 2.19 to 2.40 s. Chapter changes still need separate measurements. [Emission control](../decisions/0187-solid-emission.md) lets a lamp lose its light while its porcelain remains visible.
+
+- The [texture importer](../decisions/0182-texture-working-set.md) used 793 MiB at peak in a six-district load that previously used 1,660 MiB. This measures a CPU import.
 
 - [Stable light order](../decisions/0179-light-order.md) stopped a stationary view changing by a few colour values between draws. The [window test](../decisions/0181-projectors.md) checks both moving surfaces and haze. The first composition with six illuminated panes had too much haze, so the final version uses half as much. The camera, stained glass and player stay in the same scene.
 
