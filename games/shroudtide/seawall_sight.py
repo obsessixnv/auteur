@@ -16,7 +16,8 @@ to anchors, including the lock and harpoon heights. It cannot certify
 full silhouettes, other camera angles, actor occlusion or moving fittings.
 
 Geometry is the exported opaque front faces at body IDs 1000 through 5999.
-All these meshes are static, with one Y rotation and no scaling. The first
+Lock heights come from rules/main.ts beside each trace or, if absent, in
+the supplied build. All fortress meshes have one Y rotation. The first
 and last 25 mm of each ray are ignored. Compare geometry variants against
 the same traces only when gameplay, landmarks and the camera are unchanged.
 """
@@ -27,6 +28,7 @@ from collections import Counter, defaultdict
 from functools import lru_cache
 from hashlib import sha256
 import json
+import re
 from math import floor, hypot, isfinite, radians, tan
 from pathlib import Path
 from struct import error as StructError, iter_unpack
@@ -222,7 +224,19 @@ def sea_frame(eye, look, fov):
     return visible
 
 
-def sea_targets(plan, landmarks, v, visible):
+def sea_lock_heights(project, trace):
+    """The boss close-up evolved during development. Use the recorded version."""
+    script = trace.parent / 'rules' / 'main.ts'
+    if not script.exists():
+        script = project / 'rules' / 'main.ts'
+    source = script.read_text()
+    lock = re.search(r'up\(f,\s*big\s*\?\s*([.0-9]+)\s*:\s*([.0-9]+)\)', source)
+    if not lock:
+        raise ValueError(f'Check the camera lock heights in {script}')
+    return tuple(map(float, lock.groups()))
+
+
+def sea_targets(plan, landmarks, heights, v, visible):
     # The follow camera in lens.ts lowers its anchor when the diver falls.
     x, y, z = (float(v[key]) for key in ('x', 'y', 'z'))
     progress = max(0, min(1, float(v['age'])/70)) if int(v['action']) == 10 else 0
@@ -235,7 +249,7 @@ def sea_targets(plan, landmarks, v, visible):
         slot = f'foe{lock}_'
         a, b, c = (float(v[slot+key]) for key in ('x', 'y', 'z'))
         role = plan['spawnlist'][lock][0]
-        yield 'foe', (a, b+(2.16 if plan['level'] == 'crown' else 1.04), c)
+        yield 'foe', (a, b+heights[0 if plan['level'] == 'crown' else 1], c)
         yield 'aim', (a, b+(1.01, 1.3, 1.15, 2.91)[role], c)  # fencing.ts targetHeight
     objects, rings = landmarks
     for name, seat, point, reach in objects:
@@ -255,7 +269,8 @@ def sea_targets(plan, landmarks, v, visible):
                 yield 'approach.'+name, local
 
 
-def sea_trace(trace, plans, landmarks, grouped):
+def sea_trace(project, trace, plans, landmarks, grouped):
+    heights = sea_lock_heights(project, trace)
     digest = sha256()
     poses = 0
     previous = -1
@@ -282,12 +297,13 @@ def sea_trace(trace, plans, landmarks, grouped):
                 rays = ((f'scripted.{film}', look),)
             else:
                 visible = sea_frame(eye, look, frame[7])
-                rays = tuple(sea_targets(plans[level], landmarks[level], v, visible))
+                rays = tuple(sea_targets(plans[level], landmarks[level], heights, v, visible))
                 poses += 1
             grouped[level].append((trace.stem, tick, level, eye, rays))
     if not poses:
         raise ValueError(f'No gameplay samples in {trace}')
-    return dict(sha256=digest.hexdigest(), gameplay_poses=poses, rays=Counter(), hits=Counter())
+    return dict(sha256=digest.hexdigest(), lock_heights=heights,
+                gameplay_poses=poses, rays=Counter(), hits=Counter())
 
 
 def sea_review(project, traces, out):
@@ -300,7 +316,7 @@ def sea_review(project, traces, out):
     for trace in traces:
         if trace.stem in reports:
             raise ValueError(f'Provide distinct trace names, saw {trace.stem} twice')
-        reports[trace.stem] = sea_trace(trace, plans, landmarks, grouped)
+        reports[trace.stem] = sea_trace(project, trace, plans, landmarks, grouped)
     out.mkdir(parents=True, exist_ok=True)
     with (out / 'sight.tsv').open('w') as stream:
         stream.write('route\ttick\tlevel\tray\tsurface\tmetres\teye\ttarget\n')

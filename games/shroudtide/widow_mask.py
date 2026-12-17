@@ -3,10 +3,10 @@
 The origin is level with the eyes. Dress the back of the mask separately so
 the moving chin can leave the throat exposed during the summons.
 """
-from math import sin as widSin, cos as widCos, pi as widPi, exp as widExp, sqrt as widSqrt
+from math import sin as widSin, cos as widCos, pi as widPi, exp as widExp
 from random import Random as widRandom
 from widow_carve import (
-    widCarving, widAdd, widAlong, widArc, widMix, widMul, widSub, widUnit,
+    widCarving, widAdd, widAlong, widArc, widMix, widUnit,
 )
 from widow_dye import widFaceUV
 
@@ -198,17 +198,36 @@ def widLens():
 
 
 def widFilter(m,lower):
-    for i in range(23):
-        x = (i-11)*.0063
+    # The long outside plates slide past one another in the closed mask.
+    # At full cry the short central row leaves an opening above the tongue.
+    sign = 1 if lower else -1
+    gum = []
+    for i in range(33):
+        x = (i-16)*.00712
         y = widMouth(x)
-        z = -.204+2.15*x*x
-        t = 1 if lower else -1
-        length = (.073 if lower else .057)+.015*widSin(i*2.7)-abs(x)*.34
-        root = (x,y-t*.02,z+(.011 if lower else 0))
-        m.rod("bone" if i%4==0 else "salt",[
-            (*root,.0036,.0032),
-            (x,y+t*.015,root[2]-.004,.0031,.0026),
-            (x*.98,y+t*length,root[2]+.003,.001,.0011)],4,smooth=False)
+        z = widPorcelain(x,y)+(.031 if lower else .017)
+        edge = abs(x)/.114
+        length = (.041 if lower else .034)+.079*edge**1.8
+        length *= .99+.24*widSin(i*3.4+sign)+.13*widSin(i*1.65)
+        gum.append((x,y-sign*.005,z+.004))
+        a = (x,y-sign*.016,z+.001)
+        b = (x,y+sign*.007,z-.001)
+        c = (x*.969,y+sign*length*.571,z+.008+.009*edge)
+        d = (x*(.901-.183*edge)+.002*widSin(i*1.71),y+sign*length,z+.029+.022*edge)
+        m.rod("bone" if i%3==0 else "salt",[
+            (*a,.0039,.0038),(*b,.0035,.0031),
+            (*c,.0028,.0023),(*d,.0005,.0008)],4,smooth=False)
+    m.wire("gill",gum,[.007+.005*abs(i/16-1) for i in range(33)],6)
+    for side in (-1,1):
+        for i in range(6):
+            x = side*(.106+i*.009)
+            y = widMouth(x)
+            z = widPorcelain(x,y)+(.024 if lower else .015)
+            p = (x,y-sign*.023,z+.017)
+            q = (x*(.958 if lower else .886),y+sign*.031,z+.014)
+            r = (x*(.864 if lower else .647),y+sign*(.104-.009*i),z+.031)
+            m.rod("gill" if i%2 else "hide",
+                  [(*p,.009,.011),(*q,.007,.008),(*r,.003,.004)],5)
 
 
 def widMask():
@@ -228,7 +247,14 @@ def widMask():
     widFilter(m,False)
     m.oval("jet",(0,.050,.054),(.25,.312,.238),22,14)
     m.oval("jet",(0,-.167,-.060),(.175,.129,.117),16,10)
-    m.oval("hide",(0,-.197,-.129),(.092,.074,.046),12,8)
+    # Curved rugae stop inside the mouth. The deep cavity remains black.
+    for j in range(3):
+        arch=[]
+        for i in range(15):
+            theta = widPi*i/14
+            arch.append((.109*widCos(theta),-.214+.055*widSin(theta),
+                         -.161-.009*j+.041*widCos(theta)**2))
+        m.wire("hide" if j%2==0 else "gill",arch,.0055,5)
     return m
 
 
@@ -238,7 +264,13 @@ def widJaw():
     widLip(m,True)
     widFilter(m,True)
     m.oval("jet",(0,-.256,-.068),(.13,.089,.129),18,9)
-    m.oval("gill",(0,-.237,-.143),(.079,.040,.034),13,7)
+    m.oval("gill",(0,-.219,-.139),(.085,.044,.036),13,7)
+    for s in (-1,1):
+        for i in range(5):
+            p = (s*(.011+.017*i),-.191,-.166+.004*i)
+            q = widAdd(p,(s*.014,.031,.023))
+            r = widAdd(p,(-s*.013,.059-.004*i,.079))
+            m.thorn("gill" if i%2==0 else "hide",p,q,r,.009,5)
     for s in (-1,1):
         m.rod("shell",[(s*.026,-.326,-.158,.006,.008),
                        (s*.074,-.298,-.134,.028,.034),

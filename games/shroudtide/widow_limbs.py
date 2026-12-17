@@ -5,7 +5,7 @@ The oar follows local -Z through the palm to the tip of the bone hook.
 """
 from math import cos as widCos, sin as widSin, pi as widPi
 from random import Random as widRandom
-from widow_carve import widCarving, widAdd, widAlong, widArc, widMix, widMul, widSub, widUnit
+from widow_carve import widCarving, widAdd, widMix
 
 
 def widHaunchBone():

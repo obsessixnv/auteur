@@ -1,7 +1,7 @@
 """Segmented carapace, whalebone corset and the reliquary over the salt heart."""
 from math import cos as widCos, sin as widSin, pi as widPi
 from random import Random as widRandom
-from widow_carve import widCarving, widAdd, widAlong, widArc, widMix, widMul, widSub, widUnit
+from widow_carve import widCarving, widAdd, widAlong, widArc, widMix
 
 
 def widHaunch():
@@ -247,12 +247,12 @@ def widSabot(side):
     return m
 
 
-def widApron():
+def widApron(hem=False):
     """A narrow train of torn velvet below the clasp, mounted at the hips."""
     m = widCarving()
     for layer in (-1,0,1):
         rows = []
-        for j in range(12):
+        for j in (range(6,12) if hem else range(7)):
             t = j/11
             row = []
             for i in range(17):
@@ -264,17 +264,37 @@ def widApron():
                 y = .074*u*u-t*drop
                 z = (.094*abs(layer)+.12*u*u-.163*widSin(2.94*t)
                      +(.034+.04*t)*widSin(11*u+1.3*t+layer)-.153*t*t)
+                # A continuous warp line for the moving hem. Fold the upper
+                # layer over the joint, leaving no rigid cut across the cloth.
+                if j==6:
+                    y = -.894 if hem else -.972-.049*widCos(i*1.117+layer)-.041*widCos(3.21*i)
+                    z = -.111 if hem else -.175+.034*widSin(1.248*i)+.053*layer*layer
+                if hem:
+                    y += .894
+                    z += .111
                 row.append((x,y,z))
             rows.append(row)
-        m.mesh("sail" if layer else "lace",rows,double=True)
+        uv = [[(i/16,(j+(6 if hem else 0))/11) for i in range(17)] for j in range(len(rows))]
+        m.mesh("sail" if layer else "lace",rows,double=True,uv=uv)
         for edge in (0,-1):
             path = [r[edge] for r in rows]
             m.wire("hide" if layer else "bone",path,.009 if layer else .007,4)
+        if not hem:
+            m.wire("hide",rows[-1],.011,5)
+            for i in (0,3,7,10,14):
+                p = rows[-2][i]
+                q = rows[-1][i]
+                rivet = widAdd(q,(0,.039,-.012))
+                m.oval("bronze",rivet,.012,6,4)
+                m.thorn("sail",p,q,widAdd(q,(.03,-.092-.034*widCos(i*.78),-.049)),.033,4,ratio=.38)
+            continue
         for i in (0,4,9,15):
             p = rows[-2][i]
             q = rows[-1][i]
             r = widAdd(q,(.056,-.114-.068*widCos(i),.046))
             m.thorn("sail",p,q,r,.025,4,ratio=.22)
+    if hem:
+        return m
     m.rod("iron",[(0,-.161,-.102,.003,.008),(0,-.053,-.073,.086,.029),
                   (0,.007,-.013,.115,.038),(0,.083,.012,.054,.042)],8,smooth=False)
     return m

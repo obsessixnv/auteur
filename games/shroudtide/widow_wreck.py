@@ -1,7 +1,7 @@
 """Her train. Each rib is a scarred oak frame with a different broken end."""
 from math import cos as widCos, sin as widSin, pi as widPi
 from random import Random as widRandom
-from widow_carve import widCarving, widAdd, widAlong, widArc, widMix, widMul, widSub, widUnit
+from widow_carve import widCarving, widAdd, widAlong, widArc, widMix, widSub, widUnit
 
 
 def widKeel():

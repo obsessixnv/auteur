@@ -27,6 +27,7 @@ widPieces = (
     ((606,), "sabot_port", widPartial(widSabot,-1), "Broken port stays of the corset"),
     ((607,), "sabot_star", widPartial(widSabot,1), "Broken starboard stays of the corset"),
     ((608,), "apron", widApron, "An embroidered mourning gown"),
+    ((609,), "hem", widPartial(widApron,True), "Split hem with frayed lower edge"),
     ((610,), "mask", widMask, "Slipped porcelain with a fractured glaze"),
     ((611,), "jaw", widJaw, "Hinged chin and baleen filter"),
     ((612,), "lens", widLens, "Two sea glass pupils"),

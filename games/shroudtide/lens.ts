@@ -23,13 +23,13 @@ function follow(g:Deck){
   const f=g.enemy[d.lock]
   const big=!!f&&d.chapter===3
   const fallen=d.action===FALL
-  const close=big?4.7:3.86
+  const close=big?5.36:3.86
   const radius=close+.396*bounded(Math.hypot(d.vx,d.vz)/7.46)+
     (d.action===FLY?.57:0)+(fallen?curve(d.age/123)*1.06:0)
   // Open the angle on a tight duel, preserving the orbit radius. Ease
   // back over the right shoulder on release or when the foe falls.
   const tight=f&&!big?curve((4.83-planGap(f,d))/2.79):0
-  const arc=f?(big?.16:.456+1.052*tight):0
+  const arc=f?(big?1:.456+1.052*tight):0
   d.aspect+=bounded((arc-d.aspect)*.174,-.108,.129)
   if(f){
     const toward=bearing(d,f)
@@ -43,9 +43,14 @@ function follow(g:Deck){
   const dip=fallen?.78*curve(d.age/70):0
   const anchor=up(d,1.34-dip)
   const offsetX=.404+d.aspect
-  const rise=Math.sin(d.slope)*radius
+  // Keep the far mooring and the diver in one shot, restoring the
+  // player's original inclination as soon as the landing is complete.
+  const casting=d.link>=0&&(d.action===CAST||d.action===FLY)
+  d.open_air+=((casting?1:0)-d.open_air)*.153
+  const incline=d.slope+(.061-d.slope)*d.open_air
+  const rise=Math.sin(incline)*radius
   const depth=Math.sqrt(radius*radius-.82*d.aspect*(offsetX+.404))
-  const ideal=offset(anchor,d.azimuth,offsetX,rise,-Math.cos(d.slope)*depth)
+  const ideal=offset(anchor,d.azimuth,offsetX,rise,-Math.cos(incline)*depth)
   const gap=clip(g,anchor,ideal,.234)
   const cover=Math.max(.055,gap-.007)
   const blend=d.scope&&d.scope<cover?.094:1
@@ -55,11 +60,11 @@ function follow(g:Deck){
   if(eye.y<floor+.31)eye.y=floor+.31
   // At close quarters raise the lens over the near shoulder.
   eye.y+=.36*curve((.63-d.scope)/.4)
-  const look=offset(anchor,d.azimuth,offsetX*d.scope,-.6*Math.sin(d.slope),.6*Math.cos(d.slope))
+  const look=offset(anchor,d.azimuth,offsetX*d.scope,-.6*Math.sin(incline),.6*Math.cos(incline))
   if(f){
-    const a=up(f,big?2.16:1.04)
+    const a=up(f,big?2.98:1.04)
     const mid=towards(look,a,.32+.391*curve((d.aspect-.175)/1.167))
-    mid.y=bounded(mid.y,d.y+1.07,d.y+(big?1.72:1.42))
+    mid.y=bounded(mid.y,d.y+1.07,d.y+(big?2.46:1.42))
     look.x=mid.x;look.y=mid.y;look.z=mid.z
   }
   if(d.shudder){
