@@ -118,6 +118,9 @@ fn rigid_mesh_follows_replay_and_refuses_a_bad_probe() {
         ["--margin", "NaN"],
         ["--from", "216001"],
         ["--stride", "0"],
+        ["--window", "0:1"],
+        ["--window", "1:0"],
+        ["--window", "x:0"],
     ]
     .iter()
     .enumerate()
@@ -161,4 +164,39 @@ fn level_exit_replaces_the_geometry_at_the_first_new_picture() {
     assert_eq!(rows[2][2], "room");
     assert_eq!(rows[2][12], "0");
     assert_eq!(rows[2][16].split(',').filter(|s| *s == ".").count(), 15);
+    // Body 2 disappears at the exit. Every hash still reaches the caller.
+    f.execute(
+        "framing",
+        &[
+            "--ticks",
+            "7",
+            "--levels",
+            "game.levels",
+            "--rules",
+            "rules",
+            "--window",
+            "2:3",
+            "--target",
+            "body:2@0,1,0",
+            "--out",
+            "segment",
+        ],
+        true,
+    );
+    let segment = fs::read_to_string(f.0.join("segment")).unwrap();
+    let expected = fs::read_to_string(f.0.join("ref")).unwrap();
+    assert_eq!(segment.lines().skip(1).count(), 8);
+    for (tick, line) in segment.lines().skip(1).enumerate() {
+        let row: Vec<_> = line.split('\t').collect();
+        assert_eq!(row[0], tick.to_string());
+        assert_eq!(
+            row[13],
+            if (2..=3).contains(&tick) {
+                "sample"
+            } else {
+                "skip"
+            }
+        );
+        assert!(expected.lines().any(|e| e == format!("{tick} {}", row[1])));
+    }
 }

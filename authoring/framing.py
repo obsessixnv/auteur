@@ -177,7 +177,8 @@ def audit(game, path, reference, *, max_blocked, max_outside, max_step_mm,
 
 def measure(game, controls, stage, ticks, reference, *, target="look", only=None, when_zero=None,
             reach_mm=5000, margin_mm=240, start=0, end=None, max_blocked=0, max_outside=0,
-            max_step_mm=None, max_pitch_deg=None, max_turn_deg=None, lens_height=None, max_blur_px=None):
+            max_step_mm=None, max_pitch_deg=None, max_turn_deg=None, lens_height=None, max_blur_px=None,
+            verify_whole=False):
     end = ticks if end is None else end
     require(0 <= start <= end <= ticks, "Framing interval exceeds the recording")
     require(max_blocked >= 0 and max_outside >= 0 and (max_step_mm is None or max_step_mm >= 0),
@@ -192,8 +193,11 @@ def measure(game, controls, stage, ticks, reference, *, target="look", only=None
             "Use a reach of 100–10000000 mm and a margin of 0–10000000 mm")
     with tempfile.TemporaryDirectory() as work:
         path = Path(work)/"views.tsv"
-        args = ["--inputs", controls, "--target", target, "--out", path, "--from", str(start),
-                "--ticks", str(end-start), "--reach", str(reach_mm/1000), "--margin", str(margin_mm/1000)]
+        lower, upper = (0,ticks) if verify_whole else (start,end)
+        args = ["--inputs", controls, "--target", target, "--out", path, "--from", str(lower),
+                "--ticks", str(upper-lower), "--reach", str(reach_mm/1000), "--margin", str(margin_mm/1000)]
+        if verify_whole and (start,end) != (0,ticks):
+            args += ["--window", f"{start}:{end}"]
         if stage:
             args += ["--levels", game.local(stage+".levels")]
         if only is not None:
@@ -202,7 +206,7 @@ def measure(game, controls, stage, ticks, reference, *, target="look", only=None
             args += ["--when-zero", when_zero]
         if lens_height is not None:
             args += ["--lens-height", str(lens_height)]
-        game.run("framing", args, stage, capture_output=True, text=True, timeout=300+end/60)
+        game.run("framing", args, stage, capture_output=True, text=True, timeout=300+upper/60)
         result = audit(game, path, reference, max_blocked=max_blocked, max_outside=max_outside,
                        max_step_mm=max_step_mm, max_pitch_deg=max_pitch_deg, max_turn_deg=max_turn_deg,
                        lens_height=lens_height,max_blur_px=max_blur_px)
@@ -235,14 +239,19 @@ def journey_framing(game, recording, hashes, **options):
     raw, track = recording_file(recording), recording_file(hashes)
     ticks, controls = parse_recording(raw, limit=LIMIT)
     reference = list(states(BytesIO(track), ticks, "recorded"))
-    require("start" not in options and "end" not in options, "Use the full interval for --recording")
+    start,end=options.get("start",0),options.get("end",ticks)
     stamp = dict(source=fingerprint(inventory(game.root)), engine=digest(game.engine),
                  recording=sha256(raw).hexdigest(), states=sha256(track).hexdigest())
-    rows = ((i, h, None, None, None, None) for i, h in enumerate(reference))
+    # Hashes alone cannot predict a value filter. Outside the requested
+    # interval, however, every native row must be marked as skipped.
+    filtered = None if options.get("when_zero") is not None else False
+    rows = ((i, h, None, None, filtered if start <= i <= end else True, None)
+            for i, h in enumerate(reference))
     with tempfile.TemporaryDirectory() as work:
         path = Path(work)/"take.log"
         path.write_bytes(controls)
-        data = measure(game, path, None, ticks, rows, **options)
+        data = measure(game, path, None, ticks, rows, verify_whole=True, **options)
+        require(data["matched"] == ticks+1, "Incomplete campaign framing replay")
         require(path.read_bytes()==controls and recording_file(recording)==raw and recording_file(hashes)==track
                 and digest(game.engine)==stamp["engine"] and fingerprint(inventory(game.root))==stamp["source"],
                 "Source, input, engine or states changed during replay")

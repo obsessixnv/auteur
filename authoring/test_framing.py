@@ -178,9 +178,28 @@ class Framing(unittest.TestCase):
         report = subprocess.run(cmd, check=True, capture_output=True, timeout=35)
         d = json.loads(report.stdout)
         self.assertEqual((d["matched"], d["frames"], d["skipped"], d["blocked"]), (7, 4, 3, 4))
+        window = cmd + ["--start","3","--end","5","--max-blur-px","0"]
+        limited = subprocess.run(window, check=True, capture_output=True, timeout=35)
+        d = json.loads(limited.stdout)
+        self.assertEqual((d["start"],d["end"],d["matched"],d["frames"],d["skipped"]),(3,5,7,2,5))
+        self.assertEqual(d["optics"]["samples"],2)
+        self.assertEqual(d["first"]["blocked"]["tick"],4)
+        invalid = subprocess.run(cmd+["--start","5","--end","3"], capture_output=True,timeout=35)
+        self.assertNotEqual(invalid.returncode,0)
+        self.assertIn(b"interval exceeds the recording",invalid.stderr)
         lines = hashes.read_text().splitlines()
+        original = lines.copy()
+        lines[6] = "6 0000000000000000"
+        hashes.write_text("\n".join(lines)+"\n")
+        tail = subprocess.run(window, capture_output=True, timeout=35)
+        self.assertNotEqual(tail.returncode,0)
+        self.assertIn(b"diverged at tick 6",tail.stderr)
+        lines = original
         lines[1] = "1 0000000000000000"
         hashes.write_text("\n".join(lines)+"\n")
         bad = subprocess.run(cmd, capture_output=True, timeout=35)
         self.assertNotEqual(bad.returncode, 0)
         self.assertIn(b"diverged at tick 1", bad.stderr)
+        head = subprocess.run(window, capture_output=True, timeout=35)
+        self.assertNotEqual(head.returncode,0)
+        self.assertIn(b"diverged at tick 1",head.stderr)

@@ -1736,7 +1736,9 @@ In a generated [Vesper Keep](../games/vesper/README.md) project, check a point 2
 
 By default the target is `look`, the centre of the view. A single obstructed centre or off-screen target fails the check. Set `--max-blocked` and `--max-outside` to allow a specific number of frames. The optional step budget measures the distance between adjacent eye positions in the same shot. The report includes the first obstruction, its level and tick, the most frequent obstacles and the largest step. Inspect the picture at that tick. Transparent holes in a texture, reduced meshes, characters with skins and overlays can all change what the player sees.
 
-For cases, the CLI and the `framing` MCP tool compare the camera and state against a verified trace. Use `--start`, `--end` or `--baseline` to narrow the investigation. In MCP use underscore names such as `max_step_mm`. For a long playthrough use `--recording play.log --hashes play.hashes` in place of `--case` on the CLI. This measures the current camera over the entire journey and checks the recorded simulation states. See [measurements and limitations](decisions/0177-framing.md).
+For cases, the CLI and the `framing` MCP tool compare the camera and state against a verified trace. Use `--start`, `--end` or `--baseline` to narrow the investigation. In MCP use underscore names such as `max_step_mm`. See [measurements and limitations](decisions/0177-framing.md).
+
+For a long playthrough, use `--recording play.log --hashes play.hashes` in place of `--case` on the CLI. You can [measure one shot](decisions/0197-framing-window.md) with `--start` and `--end`. Both ends are inclusive and use ticks since the beginning of the playthrough. The subject and any `--when-zero` value need to exist only during the shot. Auteur still checks every recorded state, including those after the shot. The report's `matched` count covers the recording and `frames` counts the measured pictures.
 
 ## 5. Judges and the director's file
 

@@ -200,3 +200,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0193](0193-staged-images.md) | Upload rows of later campaign textures between draws. |
 | [0195](0195-decals.md) | Project cuts, painted patterns and luminous inlays onto opaque surfaces. |
 | [0196](0196-focal-plane.md) | Measure the estimated blur of an actor or a prop at delivery resolution. |
+| [0197](0197-framing-window.md) | Inspect one shot of a continuous recording while checking every state. |

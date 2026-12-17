@@ -20,6 +20,7 @@ struct Probe<'a> {
     reach: f32,
     margin: f32,
     lens_height: Option<u32>,
+    window: RangeInclusive<u64>,
     when: Option<&'a str>,
 }
 
@@ -37,6 +38,7 @@ impl<'a> Probe<'a> {
             "reach",
             "margin",
             "lens-height",
+            "window",
             "only",
             "when-zero",
             "stride",
@@ -73,6 +75,17 @@ impl<'a> Probe<'a> {
             return Err("expected --reach 0.1..10000 and --margin 0..10000 metres".into());
         }
         let when = args.opt("when-zero");
+        let window = if let Some(text) = args.opt("window") {
+            let (lo, hi) = text.split_once(':').ok_or("--window takes FIRST:LAST")?;
+            let lo = lo.parse::<u64>()?;
+            let hi = hi.parse::<u64>()?;
+            if lo < first || lo > hi || hi > last {
+                return Err("framing window must be inside the replay interval".into());
+            }
+            lo..=hi
+        } else {
+            first..=last
+        };
         let lens_height = args.opt("lens-height").map(str::parse::<u32>).transpose()?;
         if lens_height.is_some_and(|h| !(1..=16384).contains(&h)) {
             return Err("--lens-height requires a height of 1..16384 pixels".into());
@@ -86,6 +99,7 @@ impl<'a> Probe<'a> {
             reach,
             margin,
             lens_height,
+            window,
             when,
         })
     }
@@ -123,14 +137,22 @@ impl<'a> Probe<'a> {
             view.fov,
             index.parts()
         )?;
-        if let Some(key) = self.when
-            && *kernel
+        // A campaign subject may only exist in one chapter. Outside the
+        // requested shot still report the hash, without resolving the
+        // target or looking up a scene-local filter.
+        let skip = if !self.window.contains(&tick) {
+            true
+        } else if let Some(key) = self.when {
+            *kernel
                 .structure()
                 .values
                 .get(key)
                 .ok_or_else(|| format!("missing value {key} at tick {tick}"))?
                 != 0.
-        {
+        } else {
+            false
+        };
+        if skip {
             writeln!(
                 out,
                 "\tskip\t-\t-\t-{}",
