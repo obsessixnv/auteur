@@ -316,6 +316,22 @@ fn fading_emitters_have_separate_values_on_the_body_and_its_mount() {
 }
 
 #[test]
+fn a_mounted_lamp_shares_the_world_shadow_budget() {
+    let flag = Flag::new("shadow-lamp");
+    let light = "light 1 .5 .25 1250 4 shadow .11";
+    let src = format!("1.{light}\n2.mount 1\n2.model art/flag.gltf\n2.{light}\n{WORLD}");
+    let locks = "7.fixed 1.light 2.light\n";
+    let a = store::parse_in(&flag.dir, &src, locks).unwrap();
+    assert_eq!(a.lighting.mounts[&2].appearance.shadow_near, Some(0.11));
+    let b = store::parse_in(&flag.dir, &store::to_text(&a), locks).unwrap();
+    assert_eq!(a, b);
+    let more = format!("3.mount 1\n3.model art/flag.gltf\n3.{light}\n{src}");
+    let err = store::parse_in(&flag.dir, &more, locks).unwrap_err();
+    assert!(err.to_string().contains("at most two point lights"));
+    store::parse_in(&flag.dir, &more.replacen(" shadow .11", "", 1), locks).unwrap();
+}
+
+#[test]
 fn relief_and_its_scale_are_optional_per_copy_and_independent_of_fitting() {
     let flag = Flag::new("relief");
     let base = store::parse_in(&flag.dir, WORLD, "").unwrap();

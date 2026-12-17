@@ -815,6 +815,7 @@ fn read(
         return Err("world.ripples requires world.reflections on".into());
     }
     scene.validate()?;
+    lighting.check_shadows()?;
     for (id, mount) in &lighting.mounts {
         if let Some(span) = &mount.span
             && !scene.bodies.iter().any(|b| b.id == span.target)

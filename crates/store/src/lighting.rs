@@ -71,6 +71,8 @@ pub struct Appearance {
     pub finish: Finish,
     /// sRGB followed by luminous flux and range in metres.
     pub light: Option<[f32; 5]>,
+    /// Near distance for the six faces of a local light's shadow map.
+    pub shadow_near: Option<f32>,
 }
 
 /// Local-space volume for short-range occlusion on nearby visible surfaces.
@@ -371,6 +373,18 @@ impl Environment {
 }
 
 impl Lighting {
+    pub(crate) fn check_shadows(&self) -> Result<()> {
+        // A single local light can draw the scene in six directions.
+        let lights = self
+            .bodies
+            .values()
+            .chain(self.mounts.values().map(|m| &m.appearance));
+        if lights.filter(|a| a.shadow_near.is_some()).count() > 2 {
+            return Err("at most two point lights may cast shadows in one world".into());
+        }
+        Ok(())
+    }
+
     pub(crate) fn body(
         &mut self,
         id: u64,
@@ -432,7 +446,22 @@ impl Appearance {
     ) -> Result<Self> {
         let mut a = Appearance::default();
         if let Some((v, n)) = fields.remove("light") {
-            a.light = Some(read(v, n, "light", [RGB, RGB, RGB, POWER, (0.01, 1000.)])?);
+            let (values, near) = match v.split_once(" shadow ") {
+                Some((values, near)) => {
+                    let [near] = read(near, n, "light shadow", [(0.01, 1000.)])?;
+                    (values, Some(near))
+                }
+                None => (v, None),
+            };
+            let light = read(values, n, "light", [RGB, RGB, RGB, POWER, (0.01, 1000.)])?;
+            if near.is_some_and(|d| d >= light[4]) {
+                return Err(format!(
+                    "line {n}: {id}.light shadow must start inside the light range"
+                )
+                .into());
+            }
+            a.light = Some(light);
+            a.shadow_near = near;
         }
         let f = &mut a.finish;
         if let Some((v, n)) = fields.remove("unlit") {
@@ -495,7 +524,11 @@ impl Appearance {
     pub(crate) fn records(&self, id: u64, put: &mut impl FnMut(u64, &str, String)) {
         let f = &self.finish;
         if let Some(v) = self.light {
-            put(id, "light", nums(&v))
+            let mut line = nums(&v);
+            if let Some(near) = self.shadow_near {
+                line.push_str(&format!(" shadow {near}"));
+            }
+            put(id, "light", line)
         }
         if f.unlit {
             put(id, "unlit", "on".into())
@@ -535,6 +568,43 @@ mod tests {
         assert_eq!(changes(&a, &b).len(), 6);
         parse_files(&text, "10.fixed 1.light world.fog 1.emission\n").unwrap();
     }
+    #[test]
+    fn shadow_distance_is_part_of_a_light_edit() {
+        let text = format!("{BODY}1.light 1 .5 0 12400 3 shadow .18\nworld.complete\n");
+        let lamp = parse(&text).unwrap();
+        let fill = parse(&text.replace(" shadow .18", "")).unwrap();
+        assert_eq!(lamp.lighting.bodies[&1].shadow_near, Some(0.18));
+        assert_eq!(fill.lighting.bodies[&1].shadow_near, None);
+        assert_eq!(lamp.scene, fill.scene);
+        assert_eq!(lamp, parse(&to_text(&lamp)).unwrap());
+        parse_files(&text, "10.fixed 1.light\n").unwrap();
+        let diff = changes(&fill, &lamp);
+        assert_eq!(diff.len(), 1);
+        assert_eq!(diff[0].key, "1.light");
+        for value in ["", "-1", "0", "0.001", "NaN", "3", "6", "1 2", "1 shadow 1"] {
+            assert!(parse(&text.replace(".18", value)).is_err(), "{value}");
+        }
+        let mut world = text.replace("world.complete\n", "");
+        for id in [2, 3] {
+            world.push_str(&format!(
+                "{}{}.light 1 .5 .1 2200 2 shadow .1\n",
+                BODY.replace("1.", &format!("{id}.")),
+                id
+            ));
+            let result = parse(&format!("{world}world.complete\n"));
+            if id == 2 {
+                result.unwrap();
+            } else {
+                assert!(
+                    result
+                        .unwrap_err()
+                        .to_string()
+                        .contains("at most two point lights")
+                );
+            }
+        }
+    }
+
     #[test]
     fn additive_emission_is_explicit_and_visual() {
         let lit = format!("{BODY}1.emission 4 .3 0\n");

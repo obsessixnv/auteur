@@ -3,13 +3,17 @@
 use bevy::{
     core_pipeline::{Core3d, Core3dSystems},
     light::cluster::GlobalClusterSettings,
-    pbr::{GlobalClusterableObjectMeta, ViewClusterBindings},
+    pbr::{
+        ExtractedPointLight, GlobalClusterableObjectMeta, PointAndSpotLightViewEntities,
+        ViewClusterBindings, prepare_lights,
+    },
     prelude::*,
     render::{
-        RenderApp,
+        Render, RenderApp, RenderSystems,
         extract_component::{ExtractComponent, ExtractComponentPlugin},
         render_resource::*,
         renderer::{RenderContext, RenderDevice, RenderQueue, ViewQuery},
+        view::RenderShadowMapVisibleEntities,
     },
 };
 
@@ -23,11 +27,43 @@ pub(super) fn install(app: &mut App) {
     if app.get_sub_app(RenderApp).is_some() {
         app.add_plugins(ExtractComponentPlugin::<Lamp>::default());
         app.sub_app_mut(RenderApp).add_systems(
+            Render,
+            retire_shadow_views
+                .in_set(RenderSystems::CreateViews)
+                .before(prepare_lights),
+        );
+        app.sub_app_mut(RenderApp).add_systems(
             Core3d,
             order
                 .after(Core3dSystems::Prepass)
                 .before(Core3dSystems::MainPass),
         );
+    }
+}
+
+// After a lamp leaves the frustum, Bevy 0.20.1 can retain its extracted
+// light or its cube views for longer than the six caster lists. Retire
+// both together so prepare_lights cannot recreate a cube without lists.
+// Bevy recreates them when the lamp is next visible.
+fn retire_shadow_views(
+    mut commands: Commands,
+    stale: Query<
+        (
+            Entity,
+            &PointAndSpotLightViewEntities,
+            Option<&ExtractedPointLight>,
+        ),
+        (With<Lamp>, Without<RenderShadowMapVisibleEntities>),
+    >,
+) {
+    for (entity, views, light) in &stale {
+        if light.is_some_and(|light| light.shadow_maps_enabled)
+            || (light.is_none() && !views.is_empty())
+        {
+            commands
+                .entity(entity)
+                .remove::<(ExtractedPointLight, PointAndSpotLightViewEntities)>();
+        }
     }
 }
 

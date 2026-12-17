@@ -67,6 +67,8 @@ impl RenderMode {
             app.insert_resource(bevy::light::DirectionalLightShadowMap { size: 1024 });
         }
         if self != Self::Judge {
+            let size = if self == Self::Balanced { 256 } else { 512 };
+            app.insert_resource(bevy::light::PointLightShadowMap { size });
             app.add_plugins(lens::LensPlugin);
             mist::install(app);
             order::install(app);

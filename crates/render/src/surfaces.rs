@@ -556,7 +556,11 @@ impl Batch {
                     color: Color::srgb(r, g, b),
                     intensity,
                     range,
-                    shadow_maps_enabled: false,
+                    shadow_maps_enabled: drawn.appearance.shadow_near.is_some(),
+                    shadow_map_near_z: drawn
+                        .appearance
+                        .shadow_near
+                        .unwrap_or(PointLight::DEFAULT_SHADOW_MAP_NEAR_Z),
                     ..default()
                 },
             ));
