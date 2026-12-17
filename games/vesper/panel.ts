@@ -49,10 +49,11 @@ function instruction(g:Frame) {
   if(g.area.enemies.some((home,i)=>home.kind==="singer"&&g.foes[i].mode===RITE))return 10;
   return 0;
 }
+const keeperKinds=["votary","hound","singer","beadle"];
 function guidance(g:Frame) {
   const {s,area,hero:h}=g;
   let p=vec(area.exit[0],h.y,area.exit[1]);
-  let title=7,best=1e6;
+  let title=7,best=1e6,keeper=0;
   for(let i=0;i<area.memories.length;i++) {
     const m=area.memories[i];
     if(m.kind!=="bell"||has(s.read,1<<i)||!has(s.bits,m.requires))continue;
@@ -63,14 +64,11 @@ function guidance(g:Frame) {
     if(s.stage===2 && m.requires)title=12;
     else if((s.stage===0||s.stage===1||s.stage===3) && (s.bits&3))
       title=m.x>0?10:11;
-    if(d<=14 && bound(g,m.watch)) {
-      let nearest=1e6;
-      for(let j=0;j<area.enemies.length;j++){
-        const f=g.foes[j];
-        if(f.hp>0 && area.enemies[j].watch===m.watch && dist(h,f)<nearest) {
-          nearest=dist(h,f);p=f;
-        }
-      }
+    const guard=d<=14?bellKeeper(g,m):-1;
+    keeper=0;
+    if(guard>=0) {
+      p=g.foes[guard];
+      keeper=1+keeperKinds.indexOf(area.enemies[guard].kind);
       title=9;
     }
   }
@@ -91,7 +89,7 @@ function guidance(g:Frame) {
     }
   }
   const rel=wrap(headingTo(h,p)-s.cam_yaw);
-  return [title,(32+Math.round(32*rel/TAU))%32];
+  return [title,(32+Math.round(32*rel/TAU))%32,keeper];
 }
 function panel(g:Frame) {
   const {s,hero:h,w}=g;
@@ -121,7 +119,7 @@ function panel(g:Frame) {
   const toast=live && s.message_age>0 && !chapter && !boss?s.message:0;
   const gate=s.stage===0 && s.prompt===5 && h.z<14;
   const tip=live && !toast && !released?(gate?9:s.prompt?0:instruction(g)):0;
-  const [objective,bearing]=guide?guidance(g):[0,0];
+  const [objective,bearing,keeper]=guide?guidance(g):[0,0,0];
   const flash=.5+.5*Math.cos(s.clock*.115);
   show("start",title);
   show("lead",.86+.14*Math.sin(s.clock*.042));
@@ -138,14 +136,15 @@ function panel(g:Frame) {
   show("glint",.54+.4*flash);
   show("flask",h.flasks);
   show("compass",!!guide);
-  show("heading",guide&&!card);
+  show("heading",guide&&!card&&!keeper);
+  show("keeper",keeper);
   show("objective",objective);
   show("needle",bearing);
   show("enemies",duel);
   show("release",released?ease((106-f!.age)/24)*ease(f!.age/8):0);
   show("sigil",seen&&h.lock>=0?(boss?2:1):0);
   show("marks",duel&&danger?danger:0);
-  show("target",duel?["votary","hound","singer","beadle"].indexOf(kind)+1:0);
+  show("target",duel?keeperKinds.indexOf(kind)+1:0);
   show("foe_hp",seen?sat(f!.hp/foeVital[kind]):0);
   show("stagger",seen?sat(f!.breakage/resistance(kind)):0);
   show("boss",!!boss);

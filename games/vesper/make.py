@@ -135,6 +135,29 @@ def street_checks(root,manifest,*,measure=False):
         dict(value="ui_tutorial",reduce="last",min=9,max=9),
         dict(value="ui_needle",reduce="last",min=15,max=17)]
     goals={
+        "east":("Use the bell to face The Voiceless, defeat her and ring while the hound still lives.",[
+            dict(value="lock",reduce="max",min=6,max=6),
+            dict(value="bells",reduce="last",min=1,max=1),
+            dict(value="bits",reduce="last",min=2,max=2),
+            dict(value="e1_hp",reduce="last",min=1),
+            dict(value="e5_hp",reduce="last",max=0),
+            dict(value="e6_hp",reduce="last",max=0),
+            dict(value="deaths",reduce="last",max=0),
+            *([] if measure else [
+                dict(value="ui_keeper",reduce="last",max=0),
+                dict(event="sound:begin",on_increase="bells")])]),
+        "keeper":("Face the offscreen east keeper despite the unrelated hound at the bell.",[
+            dict(value="e1_hp",reduce="last",min=1),
+            dict(value="e5_hp",reduce="last",max=0),
+            dict(value="e6_hp",reduce="last",min=1),
+            dict(value="lock",reduce="last",min=6,max=6),
+            dict(value="bells",reduce="last",max=0),
+            dict(value="deaths",reduce="last",max=0),
+            *([] if measure else [
+                dict(value="ui_keeper",reduce="last",min=3,max=3),
+                dict(value="ui_prompt",reduce="max",min=10,max=10),
+                dict(value="ui_target",reduce="last",min=3,max=3),
+                dict(value="ui_sigil",reduce="last",min=1,max=1)])]),
         "west":("Turn back, defeat both wardens and ring the west bell with a hound in pursuit.",[
             dict(value="read",reduce="last",min=3,max=3),
             dict(value="bells",reduce="last",min=1,max=1),
@@ -241,7 +264,12 @@ def build(root,chapter=None,measure=False):
         cases["overtaken"]=(600,(HERE/"takes/overtaken.log").read_text())
         cases["reply"]=(675,(HERE/"takes/reply.log").read_text())
         cases["wings"]=(1623,(HERE/"takes/wings.log").read_text())
-        cases["west"]=(2722,cases["wings"][1]+(HERE/"takes/west.log").read_text())
+        # A player sees picture N, then replaces input N and every later decision.
+        for parent,name,at,end in [("wings","west",1622,2722),("wings","keeper",1380,2220),
+                                   ("keeper","east",2040,3125)]:
+            approach="".join(row for row in cases[parent][1].splitlines(keepends=True)
+                             if int(row.split()[0])<at)
+            cases[name]=(end,approach+(HERE/f"takes/{name}.log").read_text())
         cases["corner"]=(1843,(HERE/"takes/corner.log").read_text())
         cases["crossroads"]=(2423,(HERE/"takes/crossroads.log").read_text())
     cases["arrival"]=(975,"1 1 +accept\n3 1 -accept\n35 1 +accept\n37 1 -accept\n"+

@@ -27,7 +27,7 @@ AREAS=["The Funeral Road","The Widow’s Ward","Reliquary of Names",
        "The Drowned Court","Ascent of the Condemned","The Last Vesper"]
 SIGNS=["Ring the twin bells","Find the foundry bells","Wake the stained choir",
        "Silence the drowned","Reach the high bell","Return to the bell",
-       "Pass through the gate","Defeat the last Beadle","Defeat the keeper",
+       "Pass through the gate","Defeat the last Beadle","Bell keeper",
        "Break the eastern seal","Break the western seal","Ring the silent bell"]
 PROMPT={
     1:("E","Rest at the blue flame"),
@@ -39,6 +39,7 @@ PROMPT={
     7:("E","Cross the threshold"),
     8:("","The choir is listening"),
     9:("","E    Return the voices       /       Q    Keep her song"),
+    10:("E","Face the keeper"),
 }
 MESSAGES={
     1:"Your breath returns.  The flame will remember you.",
@@ -286,7 +287,7 @@ def guide():
 FOES=["Votary of the Chain","Hollow Hound","The Voiceless","Iron Beadle",
       "The Cantor of Vesper","The Choir Within"]
 UI_KEYS=("start strips lead ease caption area footnote ambient alert damage echo ward breath hp "
-         "recovery phial enemies target stagger foe_hp boss onslaught compass heading "
+         "recovery phial enemies target stagger foe_hp boss onslaught compass heading keeper "
          "needle ready player glow counter flask total objective tutorial textfade toast "
          "hazy fallen fold controls win choice quiet risk skip menu lived marks glint "
          "prompt scene gold heal sigil tooth hold meter corner shadow release").split()
@@ -330,7 +331,10 @@ def tiles():
     yield "needle",1536,48,directions()
     yield "dial",344,91,'<g transform="translate(344 0) scale(-1 1)">'+rect(0,0,344,91,"url(#edge)")+'</g>'
     for i,sign in enumerate(SIGNS):
-        yield "sign"+str(i),224,32,text(220,23,20,sign,IVORY,.2,TYPE,"end")
+        if i==8:
+            yield "sign8",224,24,text(112,19,15,sign.upper(),GOLD,.9,SMALL)
+        else:
+            yield "sign"+str(i),224,32,text(220,23,20,sign,IVORY,.2,TYPE,"end")
     for i,line in enumerate(AREAS):
         yield "where"+str(i),258,24,text(254,19,15,line.upper(),GOLD,.9,SMALL,"end")
         width=556 if i==4 else 444
@@ -477,9 +481,9 @@ def build(s):
         # Leave the centre over the road and the upper skyline visible.
         # Scale the artwork around fixed corners, including the fill masks.
         key = show.split()[0]
-        if key in ("player","ready","meter","compass","objective","heading"):
+        if key in ("player","ready","meter","compass","objective","heading","keeper"):
             top = y<360
-            sign = key in ("compass","objective","heading")
+            sign = key in ("compass","objective","heading","keeper")
             anchor = (1268 if sign else 12, 8 if top else 712)
             scale = .94 if sign else .847
             rect = [anchor[i]+(rect[i]-anchor[i])*scale for i in range(2)]+[
@@ -506,7 +510,9 @@ def build(s):
     draw("bowl",1192,9,"compass")
     draw("needle",1205,22,"compass",n=32,mode="frame ui_needle 32")
     for i,sign in enumerate(SIGNS):
-        draw("sign"+str(i),965,43,"objective "+str(i+1))
+        draw("sign"+str(i),965,19 if i==8 else 43,"objective "+str(i+1))
+    for i in range(4):
+        draw("foe"+str(i),973,46,"keeper "+str(i+1))
     draw("where"+str(s.index),931,19,"heading")
     draw("lock",None,18,"enemies")
     draw("foe",483,60,"enemies",mode="fill ui_foe_hp x")

@@ -90,6 +90,15 @@ The [next 1,100 ticks](takes/west.log) come from an instrumented playtest. Takin
 ./game player-mcp ../visitor --case wings --at 1622 --mouse --ticks 5300
 ```
 
+The [east court visitor](takes/keeper.log) took control at picture 1380. A hound from the bridge followed all the way to the bell. The other keeper, The Voiceless, was casting from behind the camera. The check replays the same attempt to ring the bell at input 2191. It requires the name at the compass, a chance to face the keeper, focus on The Voiceless and a bell that remains silent while the keeper lives.
+
+```sh
+./game check --case keeper
+./game demo --case keeper
+```
+
+With the new prompt in place, a [fresh visitor](takes/east.log) took over the same approach at picture 2040. This player focused on The Voiceless at picture 2102 and rang the east bell at 3067. The hound still had five health. Run `./game check --case east` to verify the keeper, the surviving hound and the sound of the bell. Use `./game demo --case east` to watch.
+
 ## Edit the source
 
 Edit `rules/main.ts` in your project to experiment. To keep a change in future builds, edit the corresponding source here and generate a new project.

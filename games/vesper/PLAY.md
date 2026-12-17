@@ -43,7 +43,8 @@ This works against sweeps, even the Cantor’s, and a hound’s pounce. Evade th
 * **Red is life.** When part of it turns pale, strike back quickly to recover some of what you just lost. Drinking takes a moment. Rest away from enemies to refill your draughts.
 * **Green is breath.** Keep enough for one evade. Release your attack to recover. A heavy rite can break an enemy’s guard, but it takes time to land.
 * **Gold is echo.** Pass through a blow just as it lands. When the echo is full, a heavy rite spends it. A Beadle’s porcelain breastplate catches blows from the front. Circle behind it or wait for an opening.
-* Clear the keepers around each bell before ringing it. Look for side chapels, high bridges and paths around locked gates. Ten bells lead to the Cantor. The last choice is yours.
+* Clear each bell’s keepers before ringing it. The gold needle points to the nearest surviving keeper and names it. If you see **Face the keeper** at a bell, press **E** or the north button to focus on that enemy. Other enemies can still follow you into the court.
+* Look for side chapels, high bridges and paths around locked gates. Ten bells lead to the Cantor. The last choice is yours.
 
 ## Saves and performance
 

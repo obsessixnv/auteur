@@ -107,6 +107,19 @@ function playFilm(g:Frame) {
 function bound(g:Frame,group:number) {
   return group>0 && g.area.enemies.some((e,i)=>e.watch===group && g.foes[i].hp>0);
 }
+// A pursuer can follow the traveller to a distant bell. Only the watch
+// sworn to this bell can prevent it from ringing.
+function bellKeeper(g:Frame,m:Memory) {
+  let keeper=-1,best=1e6;
+  if(m.kind!=="bell"||!m.watch)return keeper;
+  for(let i=0;i<g.foes.length;i++) {
+    const f=g.foes[i];
+    if(f.hp<=0 || g.area.enemies[i].watch!==m.watch)continue;
+    const distance=dist(g.hero,f);
+    if(distance<best){best=distance;keeper=i}
+  }
+  return keeper;
+}
 function takeMemory(g:Frame,index:number) {
   const {s,hero:h,area}=g;
   const o=area.memories[index];
@@ -181,8 +194,15 @@ function interact(g:Frame) {
     }
   } else if(focus>=0) {
     const m=area.memories[focus];
-    s.prompt=bound(g,m.watch)?4:!has(s.bits,m.requires)?5:m.kind==="bell"?3:6;
-    if(h.mode===STOP && k.pressed("use"))takeMemory(g,focus);
+    const keeper=bellKeeper(g,m);
+    const turn=keeper>=0 && h.lock!==keeper && dist(h,g.foes[keeper])<=23 && clear(g,h,g.foes[keeper]);
+    s.prompt=turn?10:bound(g,m.watch)?4:!has(s.bits,m.requires)?5:m.kind==="bell"?3:6;
+    if(h.mode===STOP && k.pressed("use")) {
+      if(turn) {
+        h.lock=keeper;s.lock_grace=85;s.prompt=4;
+        ding(g,"lock",h,.75);
+      }else takeMemory(g,focus);
+    }
   } else if(s.stage===0 && next && sealed && dist(h,next)<14) {
     // The trigger is beyond the grille. Show the lock while approaching
     // its face, including when a player stops several steps short.
