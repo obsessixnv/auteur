@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="232" viewBox="0 0 1280 232" role="img" aria-labelledby="name description">
+  <title id="name">Auteur</title>
+  <desc id="description">An orange play button inside the A. Two recorded paths share a beginning, then diverge at the playhead.</desc>
+  <defs>
+    <linearGradient id="slate" x2="1" y2="0">
+      <stop offset=".46" stop-color="#0e1216"/><stop offset="1" stop-color="#17242a"/>
+    </linearGradient>
+    <linearGradient id="fog">
+      <stop offset=".23" stop-color="#0e1216"/><stop offset=".77" stop-color="#10171c" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="bloom">
+      <stop stop-color="#f36838" stop-opacity=".21"/><stop offset="1" stop-color="#df5730" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse" y="12">
+      <path d="M40 0H0V40" fill="none" stroke="#90a5a9" stroke-opacity=".16"/>
+    </pattern>
+    <pattern id="marks" width="80" height="12" patternUnits="userSpaceOnUse">
+      <path d="M.6 0V12M16 0V5M32 0V5M48 0V5M64 0V5" stroke="#c1d9d4" stroke-opacity=".56"/>
+    </pattern>
+    <path id="u" d="M0 0H24V60C24 76 31 85 46 85S68 76 68 60V0H92V61C92 90 75 106 46 106S0 90 0 61Z"/>
+    <path id="alternate" d="M880 132C942 132 950 201 1047 194S1181 118 1308 147"/>
+    <path id="take" d="M880 132C970 132 984 52 1080 52S1198 143 1308 77"/>
+  </defs>
+  <rect width="1280" height="232" fill="url(#slate)"/>
+  <path d="M592 0H1280V232H592Z" fill="url(#grid)"/>
+  <circle cx="1080" cy="52" r="200" fill="url(#bloom)"/>
+  <g fill="none" stroke-linecap="round">
+    <g stroke="#668389" stroke-width="1.5" opacity=".58">
+      <path d="M527 40C768 10 740 132 880 132S1001 122 1070 118 1193 38 1314 23"/>
+      <path d="M510 163C741 47 753 132 880 132S1012 166 1065 174 1241 205 1304 172"/>
+      <path d="M678 229C751 232 762 132 880 132S1031 87 1116 91 1248 95 1309 24"/>
+    </g>
+    <path d="M583 6C752 4 722 132 880 132" fill="none" stroke="#f3f1e8" stroke-width="4"/>
+    <use href="#alternate" stroke="#bce0d9" stroke-width="3.5" stroke-dasharray="3 11"/>
+    <use href="#take" stroke="#ff643e" stroke-width="5"/>
+    <path d="M880 12V220" stroke="#f3f1e8" stroke-width="1.5"/>
+  </g>
+  <path d="M480 0H1000V232H480Z" fill="url(#fog)"/>
+  <g fill="#121c21" stroke-width="3.5">
+    <circle cx="880" cy="132" r="8" stroke="#f3f1e8"/>
+    <circle cx="1080" cy="52" r="8" stroke="#ff643e"/>
+  </g>
+  <path d="M880 126 886 132 880 138 874 132Z" fill="#ff643e"/>
+  <path fill="#ff643e" d="M870 0H890V12L880 22 870 12Z"/>
+  <path d="M720 0H1280V12H720Z" fill="url(#marks)"/>
+  <path d="M720 0H1280V12H720Z" fill="url(#marks)" transform="translate(0 232) scale(1 -1)"/>
+  <g transform="translate(65 63)" fill="#f3f1e8">
+    <path fill="#f3f1e8" d="M0 104 44 0H69L113 104H87L56.5 26.5 26 104Z"/>
+    <path fill="#ff643e" d="M45 65 74 84 45 103Z"/>
+    <use href="#u" x="125"/>
+    <path d="M233 0H327V21H292V104H268V21H233Z"/>
+    <path d="M344 0H425V20H368V42H418V62H368V84H425V104H344Z"/>
+    <use href="#u" x="444"/>
+    <path fill-rule="evenodd" d="M560 0H609C636 0 651 13 651 35 651 51 643 62 630 67L657 104H628L605 71H584V104H560ZM584 20V51H608C620 51 627 45 627 35 627 25 620 20 608 20Z"/>
+  </g>
+</svg>

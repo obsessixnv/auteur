@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160" role="img" aria-labelledby="name">
+  <title id="name">Auteur</title>
+  <rect width="160" height="160" rx="33" fill="#0e1216"/>
+  <g transform="translate(23.5 26)">
+    <path fill="#f3f1e8" d="M0 104 44 0H69L113 104H87L56.5 26.5 26 104Z"/>
+    <path fill="#ff643e" d="M45 65 74 84 45 103Z"/>
+  </g>
+</svg>

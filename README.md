@@ -1,103 +1,83 @@
-# Auteur
+# ![Auteur](docs/brand/auteur.svg)
 
-**Auteur is a PC game engine designed for people building games with coding agents.** You direct the game. Your agent can edit the project, play through a scene, inspect the simulation and show you what changed. You can take the controls partway through a recording.
+**Auteur is a PC game engine built for coding agents.** You direct a game by playing it. Press **F8** when a camera angle hides an enemy, a parry misses or a line of dialogue lands too late. Your agent can open that exact moment, trace it to the rules, change the game and play both versions back to you.
 
-**The design goal is to make the hundredth edit safe.** When a new collaborator picks up a game, they should be able to find the moment you mean, see why it works that way and test a change without reading the original chat. Recorded inputs, checks and review notes keep that context with the project.
+[Build Auteur](BUILD.md#quick-start) · [Connect an agent](BUILD.md#connect-an-agent) · [Make a game](START.md) · [Engine guide](docs/game-author.md) · [Roadmap](docs/plan.md)
 
-[Build Auteur](BUILD.md#quick-start) · [Connect an agent](BUILD.md#connect-an-agent) · [Start a game](START.md#create-another-game) · [Authoring guide](docs/game-author.md) · [Engine plan](docs/plan.md)
+[![A wreck diver in a crimson mantle looks across the deck toward the three towers of a flooded castle. Captured in Auteur.](docs/showcase/shroudtide.png)](games/shroudtide/BRIEF.md)
 
-[![Saltline. A recovery truck climbs a flooded causeway at dawn](docs/showcase/saltline.png)](docs/showcase/saltline.mp4)
+**[Shroudtide](games/shroudtide/README.md)** · The opening of a new gothic action game, captured in Auteur. [Read the brief](games/shroudtide/BRIEF.md) or [see how far we got](#what-were-testing-now).
 
-**[Saltline](games/saltline/README.md)** · [Watch the rescue](docs/showcase/saltline.mp4) · [Drive from the cab](games/saltline/README.md#drive-from-the-cab) · [Play or edit](games/saltline/README.md#play-or-edit)
+## Why use Auteur with Codex or Claude Code?
 
-Drive across a broken causeway and winch an ambulance out of the tide. One person can drive while another handles the line. The agent can replay the same pull, inspect the load and [check that the cable clears the concrete](games/saltline/README.md#follow-the-line) even when you let it go slack.
+A coding agent can write a targeting system. The hard part is showing it **which enemy you meant** when you said the fight felt wrong.
+
+In [Vesper Keep](games/vesper/README.md#change-a-fight), a tester ran past a guard and pressed focus. The camera picked a distant hound. We changed how targets were ranked and replayed the same keys. The first hit moved from tick 523 to 418. The guard fell **2.73 seconds earlier**. That recording now tests the next change to combat.
+
+1. **Point to a moment.** Your [in-game note](docs/game-author.md#leaving-a-note-in-play) keeps your words, the picture, the simulation snapshot and the inputs that got you there.
+2. **Test an explanation.** Ask your agent to find the first changed state, inspect the contacts, [check the camera](authoring/AGENT.md#check-the-camera) or [listen with one cue muted](docs/decisions/0128-soundcheck.md).
+3. **Try the change yourself.** [Take the controls](authoring/AGENT.md#take-a-players-controls) just before the mistake. In co-op, the recording can keep playing your partner.
+4. **Keep the decision.** Save the take and its checks with the project. A different agent can replay it months later without the original chat.
+
+You can use a shell or connect your agent through the [Model Context Protocol](BUILD.md#connect-an-agent). Most checks return a few numbers. Send your model a clip with sound when you need an opinion on timing. With the toolchain and assets installed, development can run offline. **The shipped game needs no model or AI account.**
+
+## Games built with Auteur
+
+| [Vesper Keep](games/vesper/README.md) | [Saltline](games/saltline/README.md) |
+| --- | --- |
+| [<img alt="A keeper winds up an attack in a candlelit courtyard" src="docs/showcase/vesper-keep.png" width="480">](docs/showcase/vesper-keep.mp4) | [<img alt="A recovery truck on a flooded causeway" src="docs/showcase/saltline.png" width="480">](docs/showcase/saltline.mp4) |
+| Follow a stolen voice across six districts. Both endings have [complete input recordings](games/vesper/README.md#replay-the-campaign). [Watch a fight · 14s](docs/showcase/vesper-keep.mp4) | Winch an ambulance out of the tide. Drive alone or have a second player tend the cable. [Watch the rescue](docs/showcase/saltline.mp4) |
 
 | [Breakwater](games/breakwater/README.md) | [Rift Courier](games/rift/README.md) |
 | --- | --- |
-| [![A suspended ball brings down the upper floors of a tower on a wet dock](docs/showcase/breakwater.jpg)](docs/showcase/breakwater.mp4) | [![A rescue ship approaches two pickup rings in a flooded refinery](docs/showcase/rift-courier.jpg)](docs/showcase/rift-courier.mp4) |
-| **Precision demolition.** Swing a 3,600 kg ball into a tower of 56 modules. Bring down the upper floors and keep the power relay online. [Watch the crane from two angles](docs/showcase/breakwater.mp4) | **Rescue flight.** Two people need evacuation. You have one seat and 75 seconds. Choose a route and manage engine heat on the way out. [Watch the flight](docs/showcase/rift-courier.mp4) |
+| [<img alt="A demolition ball brings down a tower by the sea" src="docs/showcase/breakwater.jpg" width="480">](docs/showcase/breakwater.mp4) | [<img alt="A rescue ship approaches a flooded refinery at night" src="docs/showcase/rift-courier.jpg" width="480">](docs/showcase/rift-courier.mp4) |
+| Bring down the tower and keep the relay online. One winning replay hid a [302 m/s peak speed](docs/decisions/0141-breakwater.md). [Watch the demolition](docs/showcase/breakwater.mp4) | Two people need evacuation. You have one seat and 75 seconds. [Watch the flight](docs/showcase/rift-courier.mp4) |
 
-**[Vesper Keep](games/vesper/README.md)** follows a father through six districts to recover his daughter’s voice. Fight the keepers of ten bells and face the Cantor. [Replay both endings](games/vesper/README.md#replay-the-campaign) or [change how the first fight feels](games/vesper/README.md#change-a-fight).
+## What we're testing now
 
-All four games started from the empty template. In Saltline, wheel contacts and cable forces act on two rigid bodies. In Breakwater, joints determine what falls. In Rift Courier, flight rules check clearance and scripted fragments show a collision. Vesper Keep carries a player’s decisions between worlds. They share the same replay, camera, audio and packaging tools.
+**17 December 2026 · Shroudtide** starts from the same empty template available to anyone using Auteur. The previous game's levels, characters, rules and recordings stayed out of the build. The test is whether better engine tools carry over to a fresh game.
 
-## What Auteur adds to a coding agent
+A single harpoon pulls shields aside, carries the diver across a breach and interrupts the boss. The boss's oar now uses the same [swing trajectory](games/shroudtide/widow_arc.ts) for animation and damage. The hit follows the moving blade across 23 frames, so the timing of your dodge depends on where you stand.
 
-Codex or Claude Code can write a game. The harder question comes after a change. **Did the new rule fix the moment you saw, and what else did it change?**
+| Question | What the tests show |
+| --- | --- |
+| Can a player reach both endings? | Two automated routes crossed four districts and completed the two-phase fight. A separate run covered defeat and recovery. [Reproduce the first tests](games/shroudtide/FIRST.md). |
+| Does the save restore the same game? | All 3,950 states from the boss checkpoint to the end matched. Reopening the rules-only test took **19 seconds** because the engine replays the inputs. Loading time is an engine issue to fix. |
+| Is the game ready? | The first automated routes took about seven and eight minutes with advance knowledge of the map. Art, sound and combat are still in development. A blind playtest has yet to establish the **15–30 minute** first-visit goal. |
 
-An early Breakwater build awarded a win even though the ball reached 302 m/s. A test that checked only the score would have passed. On that replay, [a motion check](docs/decisions/0143-motion-limits.md) flagged joint 51 at tick 673. With [axial links](docs/decisions/0142-axial-links.md), the worst joint error fell from 77 m to 6.2 cm on the same inputs. The [stress test](games/breakwater/README.md#replay-an-irregular-drive) varies braking, depth and reversals, including [64 drives through the shift deadline](games/breakwater/README.md#carry-a-drive-through-the-deadline).
+## Try a recorded game
 
-In [Vesper Keep](games/vesper/README.md#check-the-camera), a lamp post blocked the view of the player despite a clear physics path. An agent can trace the camera against visible scenery across an entire playthrough, find the first obstruction and check the same turn after moving the camera.
-
-Auteur gives the agent three ways to investigate a change.
-
-- **Find the moment.** Press **F8** during play to [leave a note](docs/game-author.md#leaving-a-note-in-play) with a picture, simulation snapshot and input history. The agent can follow a sound, contact or value change back to the relevant rule.
-- **Test an explanation.** [Replay the same controls](START.md#replay-the-grip-experiment) on two revisions to find the first difference. Then vary [one collider](docs/decisions/0146-collision-trials.md#reproduce-the-crane-incident) or one input to see whether it explains the result. In [Willow Mill](games/mill/README.md#one-tick-on-the-brake), eleven ticks on the brake lose and twelve win.
-- **Review the result.** Compare frames and stereo sound, take over one player before a mistake or [jump from a trailer shot to the playable scene](docs/decisions/0133-gameplay-reels.md#return-from-a-cut-to-the-controls). You decide whether the change feels right. A [game-specific check](docs/extension-tools.md) can preserve the timing you chose.
-
-## Try it on a real scene
-
-Follow the [Linux build instructions](BUILD.md#quick-start) through the release engine build. From the repository root, generate Breakwater in a fresh directory and replay a winning drive without opening a window.
+After [building the engine on Linux](BUILD.md#quick-start), run these commands from the repository root. Choose an unused project directory.
 
 ```sh
-python3 -B games/breakwater/make.py projects/quay
-cd projects/quay
-./game check --case clean
-./game trace --case clean --event sound:crash --body 3 --values speed,hits --limit 1
+./auteur new projects/first-take
+cd projects/first-take
+./game check --case duo
+./game probe --case lift-00-slip
 ```
 
-The first command checks the outcome, the spin of every dynamic body and the error at each cable joint. The second finds the first crash sound and inspects the ball, body 3. In the reference run, **picture 168** shows contact with modules 132 and 136. The trace also points to the lines in `rules/main.ts` that play the cue and update the hit count.
+The first check plays **Two Bells Home** without a window. Both characters should deliver the parcel and finish with **160 points**. The probe finds a one-tick break in the grip at tick 720 and tries holding through it. The current rule forgives that interruption. [Change the rule and compare six recordings](START.md#replay-the-grip-experiment).
 
-[Take over the drive](authoring/AGENT.md#take-a-players-controls) 18 ticks before that sound. Hold **D** to resume, then release it and press **Space** to try a different braking point. **C** switches cameras.
+Run `./game play --fresh` to play, or give your agent a task in the generated folder.
 
-```sh
-./game takeover --case clean --at 150 --player 1 --wait-for 1:right
-```
+> Give both players two ticks of grace when they let go. Find the shortest release that still drops the parcel. Replay the clean and interrupted carries, then let me try the lift myself.
 
-Press **Esc** to exit. To play from the beginning, run `./game play --fresh` and press **Enter**.
+[Start from a blank world](START.md#build-an-original-game-from-the-empty-template) · [Edit a scene](START.md#edit-a-scene-or-a-shot) · [Package a native game](START.md#make-a-playable-zip)
 
-To try an edit, open the generated directory in your coding tool and give your agent this request.
+## How it works
 
-> Find the first impact in the clean drive. Make the sound of the ball hitting the tower easier to distinguish from debris hitting the deck. Replay the clean and overrun cases. Let me hear the same moment before and after, and check that the ball followed the same path.
-
-[Start from an empty world](START.md#build-an-original-game-from-the-empty-template) · [Explore the project commands](authoring/AGENT.md) · [Make a playable ZIP](START.md#make-a-playable-zip)
-
-## How the engine works
-
-A project has one editable representation. A developer, a visual tool and an agent work on the same files. At runtime the world holds persistent gameplay state. The agent runs outside the game.
-
-| Layer | Technical contract |
+| Part | Design |
 | --- | --- |
-| [Project files](authoring/) | `auteur.json` declares extensions and replay cases. Text files describe worlds, controls, levels and timelines. Stable IDs identify objects across edits. |
-| [Gameplay](crates/script/api/engine.d.ts) | TypeScript rules run in V8. They read the world at the start of each tick and request changes. Keeping state in the world lets a live session reload rules during play. |
-| [Simulation](crates/kernel/) | Rust, Bevy and Avian advance the world at 60 ticks per second. The engine applies requests in a defined order. A headless replay can check state at every tick without rendering. |
-| [Rendering](docs/game-author.md#lighting-and-motion) | The player and film renderer share per-level lighting, fog, emissive materials, animated textures and optional screen-space reflections. Texture motion follows simulation time, including after a backward seek. |
-| [Direction and audio](docs/game-author.md#directing-a-scene-from-a-text-file) | Timelines schedule cameras, character actions and sound cues against the simulation clock. A [gameplay reel](docs/decisions/0133-gameplay-reels.md) maps each exported frame to its recording. |
-| [Agent interface](docs/decisions/authoring-mvp.md) | The command line and Model Context Protocol (MCP) expose the same project operations. A [live session](crates/mcp/) lets a client step a world, inspect bodies, reload edits and capture footage. |
-| [Checks and delivery](docs/game-author.md#building-a-game-folder) | [Physical checks](docs/game-author.md#5-judges-and-the-directors-file) report the worst deviation, tick and tolerance. The release workflow bundles a native executable with game data and checks the package against recorded play. |
+| **Project** | [Text worlds](docs/game-author.md), typed rules, controls, assets, timelines and recorded inputs live together. Stable object IDs let a note, a camera and a test refer to the same thing. |
+| **Simulation** | [Rust, Bevy and Avian](crates/kernel/) advance at 60 ticks per second. [TypeScript rules](crates/script/api/engine.d.ts) run in V8. State stays in the world so rules can reload during play. |
+| **Picture and sound** | The player and film renderer share [materials, lighting and weather](docs/game-author.md#lighting-and-motion). Cameras, animation and positional sound follow the simulation clock. A [film frame](docs/decisions/0185-journey-reel.md) can lead back to playable input. |
+| **Authoring** | The [CLI and project server](authoring/AGENT.md) expose source, replays and checks. A [separate playtester](docs/decisions/0207-player-mouse.md) can use the keyboard and mouse with only rendered pictures and optional sound. Games can [add their own tools](docs/extension-tools.md). |
+| **Delivery** | [Build a standalone folder](docs/game-author.md#building-a-game-folder), move it and [replay the same journey](authoring/AGENT.md#verify-a-shipped-game) against source and package. |
 
-### Human and agent workflows
+## Where we're going
 
-- **[Co-op playtesting](authoring/AGENT.md#watch-a-fresh-player).** Give a fresh agent the screen, controls and optional stereo sound. Hand over one role mid-game while a recording drives the other. Try it in [Two Bells Home](docs/showcase/two-bells-home.mp4), where two players carry a parcel on their forearms.
-- **[Compare two plays](docs/decisions/0162-replay-diff.md).** An agent can find the first different input, check which state changed next and film both outcomes on the same clock. [In Saltline](games/saltline/README.md#recover-from-a-loose-line) the cable gauge reads zero for more than three seconds after the driver makes the choice that saves the ambulance.
-- **[Reaction time](docs/decisions/0157-reaction-time.md).** Find the first picture that shows a warning, vary the player's response time and compare the results side by side. [Saltline](games/saltline/README.md#test-a-drivers-reaction-time) uses this to see whether a driver who brakes at the prompt can reach the ambulance.
-- **[Visual editing](START.md#edit-a-scene-or-a-shot).** The top-down scene editor and timeline export changes an agent can also write. Auteur validates the original values and returns undo data.
-- **[Sound review](docs/decisions/0128-soundcheck.md).** Listen to a warning in context, mute just that cue and compare the two mixes. [Check what a player received](docs/decisions/0127-playtest.md) when a cue falls between requested pictures.
-- **[Gesture input](docs/decisions/0125-gestures.md) and [experimental arm capture](docs/decisions/0137-arm-capture.md).** Map time-stamped joint positions to controller actions or use shoulder, elbow and wrist markers to drive two physical joints. The [arm trial](docs/milestones/arm-capture/measurements.md) uses synthetic footage.
-- **[Project extensions](docs/extension-tools.md).** Pin reusable TypeScript libraries and expose checks through the CLI and MCP. In [Slipstream](games/deck/README.md), a check catches a late sound cue even when the score stays the same.
+The goal is for a small team to take a game from a first idea through hundreds of changes and into players' hands. A new collaborator should be able to pick up a scene, discover why it works the way it does and improve it without losing earlier decisions.
 
-You choose what to send to a model. A balance test can return numbers. A timing review can include a short clip with sound. With the toolchain and assets installed, you can edit, play, test and package offline. A shipped game needs no model subscription or AI service.
+The next tests cover faster checkpoint loading, grounded character animation, larger worlds and sustained frame pacing. [Gesture controls](docs/decisions/0125-gestures.md) and [arm capture](docs/milestones/arm-capture/measurements.md) are early experiments. The longer-term multiplayer test is four players completing 20 minutes across separate networks. Current network tests run on loopback.
 
-## Where the engine is going
-
-The goal is to let a small team build and ship an ambitious PC game with its own tools and choice of agent. Auteur is an early playable engine, and the examples so far are short games. The [engineering plan](docs/plan.md#ordered-work-and-exit-criteria) sets larger tests for the product.
-
-| Area | Next test |
-| --- | --- |
-| Physics and performance | Stabilize jointed loads across different solver settings. Breakwater passed [30 scheduled and 256 irregular drives](games/breakwater/README.md#replay-an-irregular-drive) at 18 substeps. At 12, [a recorded loss became a win](docs/decisions/0142-axial-links.md). The [balanced 1080p preset](games/breakwater/README.md#timing) met the 16.67 ms offscreen budget at the 95th percentile in two local trials. First-frame loading and performance on other GPUs remain open. |
-| Game production | Build a ten-minute original co-op sequence with an acted opening, shared physical interaction, recovery, a second location and consequences that survive a save. |
-| Animation and tools | Fit full-body performances to a rig, edit keyframes by hand and check foot contacts against sound. Give people and agents shared scene, asset and animation tools with undo. |
-| Engine changes | Try a replacement solver or renderer in isolation. Compare behavior, frame time and save compatibility across games, with the old executable available for rollback. |
-| Multiplayer delivery | Move from local network experiments to four players completing 20 minutes across separate networks without a crash or desynchronization. |
-
-[Design decisions](docs/decisions/README.md) · [Engineering reports](docs/milestones/) · [Example games](games/) · [Build guide and current limits](BUILD.md)
+[Engineering plan and exit criteria](docs/plan.md#ordered-work-and-exit-criteria) · [Design decisions](docs/decisions/README.md) · [Test reports](docs/milestones/) · [All examples](games/) · [Brand assets](docs/brand/README.md)
