@@ -9,7 +9,7 @@ from cutter_boot import (cut_gear, cut_flask, cut_scrip, cut_thigh,
 from cutter_dye import cut_dye
 from cutter_mantle import cut_yoke, cut_gore
 from cutter_shape import CutPlate
-from cutter_suit import cut_hood, cut_visor, cut_bodice, cut_cowl, cut_sling, cut_reel
+from cutter_suit import cut_hood, cut_visor, cut_gaze, cut_lids, cut_bodice, cut_cowl, cut_sling, cut_reel
 
 
 def cut_pieces():
@@ -17,6 +17,8 @@ def cut_pieces():
     yield 101,"gear","Diver's double belt and deck fittings",cut_gear
     yield 102,"hood","Mended oilcloth storm hood",cut_hood
     yield 103,"visor","Short brow, slotted steel half-mask and paired pressure valves",cut_visor
+    yield 162,"gaze","Paired green irises",cut_gaze
+    yield 163,"lids","Upper lids below the brow",cut_lids
     yield 104,"cowl","Wrapped madder scarf and mantle clasp",cut_cowl
     yield 105,"reel","Eight-spoke revolving line winch",cut_reel
     yield 106,"sling","Shoulder baldric and coils of salted line",cut_sling

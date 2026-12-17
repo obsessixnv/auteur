@@ -2,7 +2,8 @@
 // Socket positions in the returned pose are from the current tick.
 type CutActor={
   p:Place, yaw:number, clock:number, step:number, vx:number, vz:number,
-  act:string, age:number, span:number, impact:number, aim:Place, contact?:Place, tether?:number
+  act:string, age:number, span:number, impact:number, aim:Place, contact?:Place, tether?:number,
+  arrival?:number, look?:Place
 }
 type CutPose={grip:Vec3,tip:Vec3,nozzle:Vec3,eyes:Vec3}
 
@@ -193,12 +194,12 @@ function cutState(w:World,a:CutActor,ground:FloorAt) {
 type CutRig=ReturnType<typeof cutState>
 
 function cutRead(w:World):CutPose {
-  const blade=w.body(123)!, launcher=w.body(111)!, hood=w.body(102)!
+  const blade=w.body(123)!, launcher=w.body(111)!
   return {
     grip:blade.position,
     tip:cutPlace(blade.position,blade.rotation,0,0,-1.428),
     nozzle:cutPlace(launcher.position,launcher.rotation,-.093,-.428,-.023),
-    eyes:cutPlace(hood.position,hood.rotation,0,.194,-.14)
+    eyes:w.body(162)!.position
   }
 }
 
@@ -454,15 +455,18 @@ function cutShoe(r:CutRig,m:CutMotion,side:number,id:number) {
       const hold=cutSub(prior,station)
       const error=Math.hypot(hold.x-x,hold.z-z)
       const fresh=phase>1.003*m.speed/(60*m.stepLength)
-      fixed=fixed&&error<.382
+      // Release a planted toe under a shove. Keeping the ankle
+      // behind on the deck must not force a knee to hyperextend.
+      const slipping=m.swing&&lead?cutEase(z-hold.z,.044,.094):0
+      fixed=fixed&&error<.348&&slipping===0
       const lock=fixed?1:fresh?
-        (1-cutEase(error,.191,.337))*(1-cutEase(Math.abs(r.spin),.096,.269)):0
+        (1-cutEase(error,.191,.337))*(1-cutEase(Math.abs(r.spin),.096,.269))*(1-slipping):0
       x=cutMix(x,hold.x,lock)
       z=cutMix(z,hold.z,lock)
     }
     // A forced stop need not finish a stride. Catch a lifted boot
     // without teleporting it through the planted one.
-    if(!m.fly&&!m.fallen&&m.evade<.39&&!fixed){
+    if(!m.fly&&!m.fallen&&!fixed){
       // A hard shove can exceed running speed. Carry a loose boot
       // along with the pelvis before limiting the next stride.
       const speed=Math.hypot(r.travel.x,r.travel.z)
@@ -491,8 +495,8 @@ function cutShoe(r:CutRig,m:CutMotion,side:number,id:number) {
   const slope=(1-m.fallen)*(1-dive)
   const tilt=cutClip(Math.atan2(frontHeight-base,.178),-.39,.39)*slope
   const bank=cutClip(Math.atan2(sideHeight-base,.094),-.32,.32)*slope
-  const heelQ=cutAngle(pitch+tilt,yaw,bank)
-  const toeQ=cutAngle(toe+tilt,yaw,bank)
+  const heelQ=r.follow(id+2,cutAngle(pitch+tilt,yaw,bank),1,.36)
+  const toeQ=r.follow(id+3,cutAngle(toe+tilt,yaw,bank),1,.36)
   const delta=cutSub(cutSpin(heelQ,cutHinge),cutSpin(toeQ,cutHinge))
   let level=base+.056
   function soles(q:Quat,offset:Vec3,b:number,a:number,d:number) {
@@ -504,7 +508,14 @@ function cutShoe(r:CutRig,m:CutMotion,side:number,id:number) {
   }
   soles(heelQ,cutV(0,0,0),.073+.004*m.fallen,-.081,.039)
   soles(toeQ,delta,-.081,-.207,.042)
-  return {at:cutV(x,level+lift,z),heelQ,toeQ,delta}
+  // An interruption can happen halfway through a running stride.
+  // Lower the free leg over the next few ticks before it takes weight.
+  let ankle=level+lift
+  if(r.previous&&!m.fly&&!m.fallen){
+    const was=r.here(id+2).y+r.travel.y/60
+    ankle=Math.max(ankle,was-.079-.018*m.run-.009*m.evade)
+  }
+  return {at:cutV(x,ankle,z),heelQ,toeQ,delta}
 }
 type CutShoe=ReturnType<typeof cutShoe>
 
@@ -522,6 +533,10 @@ function cutStance(r:CutRig,m:CutMotion) {
                -(.437-r.height(.24,.019))*m.kneel
   let hips=cutV(shifts+.046*m.kneel,centerY,advance+.032*m.kneel)
   hips=cutBetween(hips,cutV(.021,.192+.046*m.rebound,.062),m.fallen)
+  if(r.previous&&!m.fallen){
+    const was=r.here(101).y+r.travel.y/60
+    if(hips.y>was+.062)hips=cutV(hips.x,was+.062,hips.z)
+  }
   const pelvis=cutAngle(-.023-.067*m.evade+.193*m.fallen,
                .226*m.travel+.42*m.turn-.122*m.kneel-.083*m.fallen,
                -.057*m.travel+.073*m.kneel-.11*m.evade)
@@ -559,6 +574,46 @@ function cutStance(r:CutRig,m:CutMotion) {
   return {hips,pelvis}
 }
 
+// The eyes lead the helm. Two shared pivots keep the left and right
+// lids on the same beat, including on an interrupted movement.
+function cutAttention(r:CutRig,m:CutMotion,neck:Vec3) {
+  const {a}=r
+  const scene=a.arrival
+  const clock=a.clock%991
+  const blink=(k:number)=>cutEase(k,0,3.8)*(1-cutEase(k,5.3,12.8))
+  const flinch=blink(a.age)*m.flinch
+  const shut=a.act==="fall"?cutEase(a.age,12,34):0
+  let lid=Math.max(shut,.81*flinch,.127+.193*m.evade+.086*m.pace+.21*m.kick)
+  let turn=0,tilt=0
+  let x=.00067*Math.sin(m.time*1.67),y=-.00043
+  if(scene!==undefined){
+    // A quick glance to the right, then the head lifts toward the tower.
+    const seek=cutEase(scene,177,191)*(1-cutEase(scene,254,263))
+    const lift=cutEase(scene,177,227)*(1-cutEase(scene,331,403))
+    turn=-.248*cutEase(scene,188,216)*(1-cutEase(scene,253,295))
+    tilt=-.04+.254*lift+.04*cutEase(scene,263,301)
+    x=.00358*seek-.0012*cutEase(scene,258,263)*(1-cutEase(scene,277,302))
+    y=.0012*cutEase(scene,181,189)-.00194*seek
+    lid=Math.max(1-cutEase(scene,173,187),blink(scene-254),.166*seek,.064)
+  }else{
+    const focus=m.draw||m.tether?a.aim:a.contact||a.look
+    if(focus){
+      const line=cutSub(r.local(focus),neck)
+      const yaw=Math.atan2(-line.x,-line.z)
+      const pitch=Math.atan2(line.y-.194,Math.hypot(line.x,line.z))
+      const weight=a.act==="idle"||a.act==="move"?1:m.swing?.54:0
+      turn=weight*cutClip(yaw*.62,-.381,.381)
+      tilt=weight*cutClip(pitch*.48,-.192,.21)
+      x=cutClip(-.008*(yaw-turn-m.turn*.276),-.0041,.0041)
+      y=cutClip(.0048*(pitch-tilt),-.00183,.00137)
+    }
+    const rain=Math.max(blink(clock-124),blink(clock-373),blink(clock-601),
+                        blink(clock-681),blink(clock-941))
+    lid=Math.max(lid,rain*(1-.83*m.hit),.48*m.drink)
+  }
+  return {x,y,turn,tilt,lid}
+}
+
 function cutChest(r:CutRig,m:CutMotion,stance:ReturnType<typeof cutStance>) {
   const {hips,pelvis}=stance
   const lower=cutPlace(hips,pelvis,0,.094,-.024*m.down)
@@ -573,19 +628,23 @@ function cutChest(r:CutRig,m:CutMotion,stance:ReturnType<typeof cutStance>) {
   const neck=at(0,.504,-.015)
   const gaze=r.local(r.a.aim)
   const pitch=cutClip(Math.atan2(gaze.y-neck.y-.186,Math.hypot(gaze.z-neck.z,gaze.x-neck.x)),-.41,.48)
-  const tilt=-.031+.011*m.breath-.064*m.pace-(.213-.081*tide)*m.kneel-.237*m.inspect+
+  const eyes=cutAttention(r,m,neck)
+  const tilt=eyes.tilt-.031+.011*m.breath-.064*m.pace-(.213-.081*tide)*m.kneel-.237*m.inspect+
              .298*m.drink+.148*m.flinch+Math.max(m.draw,m.tether*.69)*pitch+.17*m.before-.166*m.after
-  const listen=m.kneel*(.129*Math.sin(m.time*1.367)-.091)
+  const listen=eyes.turn+m.kneel*(.129*Math.sin(m.time*1.367)-.091)
   const look=cutTurn(cutAngle(tilt,m.turn*.276+.084*Math.sin(m.time*.94)-.19*m.inspect+listen,
                               m.roll*.497-.062*m.inspect),cutAngle(1.97,-.29,-.174),m.fallen)
   const head=r.follow(102,look,.53,.239)
   r.put(102,neck,head)
   r.put(103,neck,head)
+  const sight=cutPlace(neck,head,eyes.x,.194+eyes.y,-.1456)
+  r.put(162,sight,head)
+  r.put(163,cutPlace(neck,head,0,.194,-.12),cutProduct(head,cutAngle(-.354*eyes.lid)))
   const wheel=((r.previous?r.w.value("cut_wheel"):0)+
               (m.fly?.334:m.haul?-.886:m.cast&&m.gap>=0?.51:0))%cutTau(1)
   r.w.set("cut_wheel",wheel)
   r.put(105,at(.092,.269,.155),cutProduct(jacket,cutAngle(0,0,wheel)))
-  return {at,base,jacket,neck,head,hips,pelvis}
+  return {at,base,jacket,neck,head,hips,pelvis,sight}
 }
 type CutChest=ReturnType<typeof cutChest>
 
@@ -772,12 +831,29 @@ function cutHarpoon(r:CutRig,m:CutMotion,body:CutChest) {
     const approach=cutUnit(cutSub(elbow,shoulder))
     // When the line becomes a stay, tuck the elbow below the ribs
     // and keep the muzzle trained on the ring as it rises and falls.
-    const live=cutBetween(cutUnit(elbowGuide),cutUnit(cutV(-.31,-.71,-.51)),m.tether)
+    let live=cutUnit(cutBetween(cutUnit(elbowGuide),cutUnit(cutV(-.31,-.71,-.51)),m.tether))
+    if(m.haul){
+      // A runner can cross the diver's bow mid-pull. Keep a wide
+      // elbow as the line sweeps across the chest and belt.
+      const sweep=cutEase(cutDot(line,cutSpin(body.jacket,cutAcross)),.047,.486)
+      const brace=cutSpin(body.jacket,cutV(-.594,-.791,-.154))
+      live=cutUnit(cutBetween(live,brace,sweep))
+    }
+    // At point-blank range there must still be room between the
+    // muzzle and the ring for the fluke and a short run of chain.
+    const gap=cutNorm(cutSub(aim,shoulder))
+    if(gap<1.225&&gap>.001){
+      const limit=cutClip((gap*gap+.321*.321-.904*.904)/(.642*gap),-.54,1)
+      if(cutDot(line,live)>limit){
+        const off=cutUnit(cutPerp(live,line),cutUnit(cutPerp(cutAcross,line)))
+        live=cutAdd(cutTimes(line,limit),off,Math.sqrt(1-limit*limit))
+      }
+    }
     const upper=cutUnit(cutBetween(approach,live,reach))
     elbow=cutAdd(shoulder,upper,.321)
     let direction=cutUnit(cutSub(aim,elbow))
     let raised=cutFrame(cutTimes(direction,-1),cutAcross)
-    for(let i=0;i<4;i++){
+    for(let i=0;i<6;i++){
       const centre=cutPlace(elbow,raised,-.093,0,-.023)
       direction=cutUnit(cutSub(aim,centre),direction)
       raised=cutFrame(cutTimes(direction,-1),cutAcross)
@@ -822,6 +898,9 @@ function cutDrape(r:CutRig,m:CutMotion,body:CutChest) {
   // A single transverse frame per gore keeps each hinge sewn all the
   // way across as its separate courses pass through successive gusts.
   const wind=cutSpin(r.back,cutAcross)
+  const shoulders=cutSpin(body.jacket,cutAcross)
+  const heading=Math.atan2(-shoulders.z,shoulders.x)
+  const back=cutSpin(body.jacket,cutV(0,-1,0))
   const wave=m.time*3.013+r.a.p.z*.173
   const side=cutClip(.164*wind.x-.061*m.local.x-.594*r.spin,-.55,.61)
   const gust=cutClip(.18*wind.z-.081*m.local.z,-.21,.712)
@@ -829,7 +908,7 @@ function cutDrape(r:CutRig,m:CutMotion,body:CutChest) {
     const id=150+panel*4
     const length=[.192,.237,.161][panel]
     const halfWidth=[.088,.1,.059][panel]
-    let pin=body.at([-.267,-.179,-.093][panel],.363,[.174,.215,.21][panel])
+    let pin=body.at([-.267,-.187,-.128][panel],.363,[.174,.215,.21][panel])
     const shift=.074*Math.sin(wave-.53*panel)+.031*Math.cos(wave*2.7+panel)
     const swivel=body.jacket.y*.71+.053*(panel-1)-.143*m.travel
     let yaw=swivel
@@ -842,9 +921,26 @@ function cutDrape(r:CutRig,m:CutMotion,body:CutChest) {
       yaw=past+cutClip(.391*drift,-.17,.17)
       bank=cutMix(Math.asin(cutClip(cross.y,-1,1)),bank,.216)
     }
+    // A turn loads the stitching across the shoulder before the
+    // lower cloth catches up. Keep it on the outside of the coat.
+    const delta=Math.atan2(Math.sin(yaw-heading),Math.cos(yaw-heading))
+    yaw=heading+cutClip(delta,-.574,.574)
+    bank=Math.min(bank,.232-.117*m.evade)
     const bar=cutAngle(0,yaw,bank)
     const normal=cutSpin(bar,cutAft)
     const down=cutSpin(bar,cutV(0,-1,0))
+    const slope=cutClip(Math.atan2(cutDot(back,normal),cutDot(back,down)),0,1.14)
+    // The leg swings underneath the sail. On a sudden reversal
+    // use the tangent past the belt to support the first courses.
+    const belt=cutSub(body.hips,pin)
+    const clearance=cutClip((Math.abs(cutDot(belt,cutSpin(bar,cutAcross)))-halfWidth)/.262)
+    const skirt=.215+.117*cutEase(m.evade,.018,.578)+.029*cutEase(Math.abs(r.spin),.09,.216)+
+                .031*cutEase(m.local.z,3.8,8.2)
+    const radius=skirt*Math.sqrt(1-clearance*clearance)
+    const rear=cutDot(belt,normal),drop=cutDot(belt,down)
+    const beltAngle=drop>.06&&radius>.006?Math.atan2(rear,drop)+
+      Math.asin(cutClip(radius/Math.hypot(rear,drop))):0
+    const base=cutClip(Math.max(slope,beltAngle),0,1.295)
     let previousBend=.337+gust*.41+.217*m.down+.174*m.evade
     for(let i=0;i<4;i++){
       const blade=id+i
@@ -860,7 +956,8 @@ function cutDrape(r:CutRig,m:CutMotion,body:CutChest) {
         const past=Math.atan2(cutDot(trailing,normal),cutDot(trailing,down))
         bend=cutMix(cutClip(past,-.021,1.79),wanted,.294-.023*i)
       }
-      bend=cutMix(bend,1.527,m.fallen)
+      const guard=i===0?1:i===1?.936:i===2?.679:0
+      bend=cutMix(Math.max(bend,base*guard),1.527,m.fallen)
       // Let the last tattered threads brush the step and settle behind
       // the boot. A grounded segment can lift the next one.
       const last=i===3
@@ -903,5 +1000,5 @@ function cutPose(w:World,actor:CutActor,floor:FloorAt):CutPose {
   w.set("cut_beat",motion.beat)
   w.set("cut_pace",motion.pace)
   return {grip:r.world(grip),tip:r.world(tip),nozzle:r.world(nozzle),
-          eyes:r.world(cutPlace(body.neck,body.head,0,.194,-.14))}
+          eyes:r.world(body.sight)}
 }

@@ -31,10 +31,17 @@ function cutterFrame(g:Deck){
   const moving=d.action===FREE&&Math.hypot(d.vx,d.vz)>.32
   let aim=pt(d.aim_x,d.aim_y,d.aim_z)
   if(d.action===HAUL)aim=pt(d.dart_x,d.dart_y,d.dart_z)
+  if(d.bait>=0&&(d.action===CAST||d.action===HAUL)){
+    aim=g.crew?.[d.bait]?.ring||g.widow?.core||aim
+  }
   const tether=d.win&&d.choice===2?1:d.film===7?cutEase(d.elapsed,11,28):0
   if(d.film===7||tether)aim=g.widow?.core||up(g.enemy[0],1.94)
+  const arrival=d.film===1?d.elapsed:undefined
+  const foe=g.enemy[d.lock]
+  const look=foe?up(foe,d.chapter===3?2.54:1.55):d.decision?g.widow?.core:undefined
   const age=d.win&&d.action===KNEEL?d.span:d.age
   const actor={p:d,yaw:d.yaw,clock:d.clock,step:d.distance,vx:d.vx,vz:d.vz,
-    act:moving?"move":motions[d.action],age,span:d.span,impact:d.impact,aim,tether,contact:cutContact(g)}
+    act:moving?"move":motions[d.action],age,span:d.span,impact:d.impact,aim,tether,
+    arrival,look,contact:cutContact(g)}
   g.hero=cutPose(g.world,actor,footing(g.map,d))
 }

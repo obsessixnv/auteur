@@ -61,8 +61,158 @@ def cut_hood(s):
                    [cut_sum(p,CUT_X,-.007),cut_sum(p,CUT_Y,.004),
                     cut_sum(cut_sum(p,CUT_X,.007),CUT_Y,.005)],.00125,4,caps=False)
     s.cord("seal",[p for p in gores[1]],.008,7)
-    s.cord("oxblood",[(.049,.029,.141),(.083,.041,.134),
-                       (.113,.055,.091),(.122,.075,.039)],.004,6)
+
+    # The ear hinge bears on a leather washer, sewn into the hood
+    # with doubled sail thread. A broken length is missing on the port side.
+    for side in (-1,1):
+        centre=(side*.115,.195,-.075)
+        ring=[]
+        for i in range(23):
+            angle=tau*i/23
+            ring.append((side*(.116+.003*cos(angle)),.195+.028*sin(angle),
+                         -.075+.026*cos(angle)))
+        s.cord("tar",ring,.004,7,turn=True,hint=CUT_X)
+        s.hoop("harness",centre,(0,.021,0),(0,0,.022),.005,20,6)
+        # A narrow, curved ear tab with a stop through the upper hole.
+        band=[(side*x,y,z) for x,y,z in
+              ((.111,.182,-.056),(.119,.165,-.044),(.124,.143,-.035),
+               (.127,.111,-.037),(.123,.092,-.041),(.118,.086,-.043))]
+        s.cord("tar",band,(.013,.0039),8,hint=CUT_Z)
+        s.cord("harness",[cut_sum(x,CUT_X,.0031*side)for x in band],(.01,.0024),8,hint=CUT_Z)
+        s.stud("tar",(side*.126,.103,-.039),(side,0,0),.0025,7)
+        button=side*.128,.126,-.035
+        s.stud("brass",button,(side,0,0),.0056,8)
+        s.cord("gun",[(side*.126,.124,-.051),(side*.13,.134,-.047),
+                      (side*.13,.134,-.022),(side*.126,.124,-.018)],.0021,5)
+        for i in range(14):
+            if side<0 and i in (0,1,13):
+                continue
+            t=tau*i/14
+            thread=[(side*(.119+.003*cos(t)),.195+.028*sin(u),-.075+.026*cos(u))
+                    for u in (t,t+.208)]
+            s.cord("oak",thread,.00119,5)
+    # Pick stitch along both edges of the peak, where the weather
+    # is hardest on the oilcloth.
+    for i,side in ((0,1),(-1,-1)):
+        for j in range(2,10):
+            a,b=gores[j][i],gores[j+1][i]
+            count=3 if j in (3,4,5,8,9) else 2
+            for k in range(count):
+                if i==0 and (j,k) in ((6,1),(7,0)):
+                    continue
+                def point(t):
+                    x,y,z=cut_sum(a,cut_sum(b,a,-1),t)
+                    return x+.0035*side,y,z-(.0139 if j<9 else .0128)
+                s.cord("oak" if j%3 or k else "hemp",
+                       [point((k+.121)/count),point((k+.717)/count)],.00093,4)
+    # Repaired tear on the windward temple. The little flap follows
+    # the existing folds and is stitched only on three sides.
+    pieces=[]
+    for j in (5,6,7,8):
+        row=[]
+        for i in (5,6,7,8):
+            x,y,z=gores[j][i]
+            row.append((x+.0018,y+.0023*sin(7*j+5*i),
+                        z+.0009*(i-7)+.0023*cos(j*2.7)))
+        pieces.append(row)
+    s.grid("seal",pieces,both=True,tex=(.21,.16,.51,.51))
+    for outline in (pieces[0],pieces[-1],[r[0]for r in pieces]):
+        s.cord("tar",outline,.0017,5)
+        for a,b in zip(outline,outline[1:]):
+            line=[cut_sum(cut_sum(a,cut_sum(b,a,-1),u),CUT_X,.00184)
+                  for u in (.108,.324,.475,.686)]
+            s.lacing("oak",line,.00091)
+    for j in (0,1,2):
+        a,b=pieces[j][1:3]
+        p,q=pieces[j+1][1:3]
+        s.cord("tar",[cut_sum(a,CUT_X,.001),cut_sum(q,CUT_X,.001)],.0012,5)
+        s.cord("harness",[cut_sum(b,CUT_X,.002),cut_sum(p,CUT_X,.002)],.0011,5)
+
+
+def cut_eyeline(side,t):
+    """Tilt of the opening round the cheek, with a deeper outer corner."""
+    a=2*t-1
+    arch=max(0.,1-a*a)**.68
+    return side*(.0358+.0158*a),.194+.0021*a,-.1456+.0028*a*a+.00157*a,arch
+
+
+def cut_socket(s,side):
+    s.oval("depth",(side*.044,.197,-.125),(.043,.039,.018),14,7)
+    s.oval("harness",(side*.041,.196,-.13),(.027,.016,.009),16,7)
+    s.oval("oak",(side*.038,.193,-.136),(.021,.011,.005),16,7)
+    steps=[.012+.976*j/16 for j in range(17)]
+    if side<0:
+        steps.reverse()
+    def skin(t,h):
+        x,y,z,a=cut_eyeline(side,t)
+        return x,y+.0052*h*a,z+.0009*h*h
+    s.grid("bone",[[skin(t,h) for t in steps] for h in (-1,-.44,0,.47,1)],
+           tex=(.31,.45,.52,.52))
+    # A thin wet rim sits on the lower lid. A grime line follows the
+    # cheek into the shadow under the riveted brow.
+    rim=[]
+    hollow=[]
+    crease=[]
+    for j in range(19):
+        t=-.119+1.24*j/18
+        x,y,z,a=cut_eyeline(side,t)
+        rim.append((x,y-.0053*a,z-.0028*a))
+        hollow.append((x,y-.0066*a-.0011,z-.0005))
+        crease.append((x,y-.0072*a-.0025,z+.0022))
+    if side<0:
+        rim.reverse();hollow.reverse();crease.reverse()
+    s.grid(("harness","oak"),[crease,hollow,rim])
+    s.cord("tar",rim,[.0007]+[.0014]*17+[.0007],6)
+    s.cord("harness",hollow,.0016,5)
+    s.cord("tar",crease,.0011,5)
+    # Wind-burn and a narrow crescent between the mask and the lid.
+    def cheek(u,h):
+        x,y,z,a=cut_eyeline(side,u)
+        outside=max(0.,2*abs(.5-u)-1)
+        return x, y+h, z+.0039+.0008*sin(u*3.1)+outside*.012
+    steps=[-.21+1.68*i/24 for i in range(25)]
+    if side<0:
+        steps.reverse()
+    s.grid(("tar","harness","tar","harness","tar"),
+           [[cheek(u,h)for u in steps]for h in (-.014,-.011,-.006,.002,.006,.014)],
+           tex=(.31,.27,.54,.42))
+    for j in range(3):
+        t=.19*j
+        p=[(side*x,y-t*.02,z)for x,y,z in
+           ((.049,.198,-.14),(.053,.197,-.14),(.058,.198,-.133),(.062,.202,-.126))]
+        s.cord("tar" if j==1 else "harness",p,[.0012,.0014,.0011,.00052],5)
+    bag=[(side*x,y,z)for x,y,z in
+         ((.022,.186,-.145),(.031,.181,-.144),(.045,.182,-.14),
+          (.053,.184,-.138),(.061,.191,-.135))]
+    s.cord("harness",bag,[.002,.003,.003,.003,.001],6)
+
+
+def cut_gaze(s):
+    """Paired irises, set slightly inwards, under the storm hood."""
+    for side in (-1,1):
+        x=side*.0351
+        s.oval("depth",(x,0,.0001),(.0064,.006,.0011),16,6)
+        s.oval("patina",(x,0,-.00052),(.0056,.00537,.00126),16,6)
+        s.oval("depth",(x,0,-.00142),(.003,.003,.00093),12,6)
+        s.stud("bone",(x-.00171,.00156,-.00228),CUT_FRONT,.00089,7)
+
+
+def cut_lids(s):
+    """The paired upper lids roll over the eyes about a transverse axis."""
+    for side in (-1,1):
+        def arc(t,sweep):
+            x,y,z,arch=cut_eyeline(side,t)
+            h=y-.194+.0057*arch
+            d=z+.12-.0035*arch
+            return x,h*cos(sweep)-d*sin(sweep),d*cos(sweep)+h*sin(sweep)
+        steps=[-.076+1.14*j/16 for j in range(17)]
+        if side<0:
+            steps.reverse()
+        rows=[[arc(t,sweep)for t in steps]for sweep in (0.,.056,.167,.293,.471,.713,.88)]
+        s.grid(("tar","harness","harness","harness","tar","depth"),rows,
+               tex=(.42,.51,.61,.58))
+        s.cord("depth",rows[0][2:-2],[.00059,.0012]+[.00142]*9+[.0012,.00059],6)
+        s.cord("oak",rows[2][1:-1],.00067,5)
 
 
 def cut_visor(s):
@@ -107,19 +257,7 @@ def cut_visor(s):
         for k in (1,3,5):
             p = visor[k][j]
             s.stud("lip",p,(side,0,-1),.0053,7)
-        # Tight eye openings. The lenses sit well behind the brim.
-        eye = (side*.044,.197,-.125)
-        s.oval("depth",eye,(.043,.039,.018),14,7)
-        s.oval("oak",(side*.041,.194,-.138),(.022,.0063,.005),13,6)
-        s.oval("bone",(side*.039,.194,-.143),(.014,.0038,.0023),10,5)
-        s.oval("patina",(side*.037,.194,-.145),(.0052,.0042,.0023),10,5)
-        s.oval("depth",(side*.037,.194,-.147),(.0032,.0031,.0016),8,5)
-        s.stud("bone",(side*.038,.196,-.148),CUT_FRONT,.0011,6)
-        for lip in (-1,1):
-            s.cord("tar" if lip>0 else "harness",
-                   [(side*(.011+.055*k/9),.192+lip*(.0023+.0043*sin(k*pi/9))+
-                     .005*k/9,-.147+.009*(k/9)**2) for k in range(10)],
-                   [.0029]+[.0035]*8+[.0023],7)
+        cut_socket(s,side)
         s.cord("tar",[(side*.007,.213,-.155),(side*.021,.208,-.151),
                       (side*.037,.211,-.146),(side*.061,.218,-.141),
                       (side*.077,.223,-.13)],[.005,.009,.009,.008,.003],7)
@@ -127,13 +265,10 @@ def cut_visor(s):
                        (side*.071,.184,-.119),(side*.094,.198,-.088)],
                [.003,.005,.006,.003],6)
         # Hinge bolts in their own worn bands.
-        h = (side*.098,.195,-.075)
         s.cord(("tar","brass","gun"),[(side*x,.195,-.075) for x in (.083,.099,.106,.114)],
                [.038,.034,.029,.026],14,smooth=False)
         s.hoop("iron",(side*.113,.195,-.075),(0,.021,0),(0,0,.021),.0025,14,5)
         s.stud("brass",(side*.115,.195,-.075),(side,0,0),.011)
-        s.cord("harness",[h,(side*.116,.155,-.039),(side*.111,.101,-.027),
-                        (side*.086,.059,-.035),(side*.038,.033,-.074)],.009,7)
     # Unequal seawater valves. One keeps the sliding cover.
     for side in (-1,1):
         axis = cut_dir((side*.67,0,-.73))

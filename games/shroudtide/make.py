@@ -35,10 +35,11 @@ def code(data, modules):
     files.extend(modules)
     render=[]
     order=list(modules)
-    if "widow" in order and "cutter" in order:
-        # The diver may fasten the line to the Widow's beating heart.
-        order.remove("widow")
-        order.insert(order.index("cutter"),"widow")
+    # The diver aims at this frame's moving rings on the crew and Widow.
+    for socket in ("widow","crew"):
+        if socket in order and "cutter" in order:
+            order.remove(socket)
+            order.insert(order.index("cutter"),socket)
     for name in order:
         if name in ("cutter","widow"):
             files.append(name+"_view")
