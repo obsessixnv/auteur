@@ -2,6 +2,10 @@
 
 This is the working plan for the engine. Keep the goals here, the implementation choices in [decisions](decisions/README.md), and measured results in [milestones](milestones/). When work moves, update the handover below and link a test or a recorded result. Preserve the [original assessment and priorities](plan-2026-12-12.md).
 
+## Current priority
+
+The [high-detail action programme](action-engine.md) sets the 18 December engine target. Work on design reasoning, reusable objects, material response, lighting, grounded combat and surface effects together. Use existing games as controls and one shared playable test space to find engine gaps. The programme has its own acceptance tests, with earlier product goals retained below.
+
 ## Product
 
 Make it practical for a person or small team to build, change and ship an ambitious PC game with their own coding agent. A developer can also work by hand. The engine provides a common model of the game to editors, tools, test players and the agent. The director owns creative decisions. The agent can try alternatives, gather evidence, and build tools specific to a game.
