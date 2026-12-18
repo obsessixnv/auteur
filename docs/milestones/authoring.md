@@ -2,6 +2,10 @@
 
 Follow the [engine plan](../plan.md). This log records evidence and unfinished work. The initial local base was `a7e335b` on 14 December 2026.
 
+## Handover · 18 December
+
+- [Selective save checks](../decisions/0131-local-release.md#select-which-recordings-must-restart) let a release check short recordings alongside routes with restarts. A Linux fixture matched all 22 states over three campaigns. The two longer recordings resumed at pictures 2 and 4. The short recording reached its first checkpoint on its last picture and still failed when a test removed that save event from the package results. Explicitly requesting a restart on the short recording also failed.
+
 ## Handover · 17 December
 
 - The Ferryman build of [Vesper Keep](../../games/vesper) introduced the drowned court, a new opening there, lamp light that dies with its keeper and a trail back from the locked gate. The source and Linux package agreed over 9,687 states in six short cases, a checkpoint restore and 126,252 states across two full routes. The recordings last 16 minutes 50 seconds and 18 minutes 15 seconds including story scenes. A first-time player's route and timing are still open questions.

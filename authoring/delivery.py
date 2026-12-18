@@ -3,6 +3,7 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from itertools import zip_longest
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import tempfile
@@ -11,6 +12,8 @@ from . import evidence
 from .project import Project, copy_source, digest, inventory, require
 from .trace import actions, fingerprint
 from .trials import select
+
+MAX_RESTARTS = 32
 
 
 def build(game, out, size, **kwargs):
@@ -48,7 +51,8 @@ def continuations(stream, ticks, every, work, events):
             observed.append(f"{event} tick {last} local {row['local']}")
             if 0<last<ticks and (every or not stops):
                 stops.append((last,event))
-                require(len(stops)<=32,"At most 32 restarts per case. Use a shorter recording or --resume")
+                require(len(stops)<=MAX_RESTARTS,
+                        f"At most {MAX_RESTARTS} restarts per case. Use a shorter recording or --resume")
     require(last==ticks,"Incomplete campaign trace")
     require(observed==events,
             "Campaign trace and save events disagree")
@@ -182,6 +186,62 @@ def campaigns(game, cases):
     return keys
 
 
+def resume_plan(keys, resume, resume_cases):
+    """Keep the full replay selection separate from the requested restarts."""
+    if resume_cases is not None:
+        require(resume is True or resume=="all","Use --resume-cases with --resume or --resume-all")
+        require(isinstance(resume_cases,str),"Give comma-separated campaign names to --resume-cases")
+        names = [name.strip() for name in resume_cases.split(",")]
+        wanted = set(names)
+        require(len(names)==len(wanted),"Duplicate name in --resume-cases")
+        for key in names:
+            require(key in keys,f"--resume-cases expects selected campaign names, got {key!r}")
+        keys = [key for key in keys if key in wanted]
+    if resume=="all":
+        require(len(keys)<=64,"Choose at most 64 campaigns with --resume-all")
+    if resume_cases is not None:
+        return dict(mode="all" if resume=="all" else "first",cases=keys)
+
+
+def check_resume_evidence(report):
+    """A successful receipt must account for every requested restart."""
+    rows = report["reports"]
+    resumed = [row for row in rows if row.get("resume") is not None]
+    if "resume_plan" not in report:
+        require(not resumed or len(resumed)==len(rows),"Missing resume plan for partial coverage")
+        return
+    plan = report["resume_plan"]
+    require(isinstance(plan,dict) and plan.get("mode") in ("first","all") and resumed and
+            plan.get("cases")==[row["case"] for row in resumed],"Incomplete resume coverage")
+    require(all("resume" in row and row.get("event_difference",True) is None and
+                type(row.get("states")) is int for row in rows),"Incomplete full replay evidence")
+    for row in resumed:
+        save = row["resume"]
+        message = f"Invalid resume evidence for {row['case']}"
+        require(isinstance(save,dict) and save.get("first",True) is None and
+                type(save.get("states")) is int and type(save.get("picture")) is int,message)
+        last = row["states"]-1
+        if plan["mode"]=="all":
+            chain = save.get("chain")
+            require(isinstance(chain,list) and 1<=len(chain)<=MAX_RESTARTS,message)
+        else:
+            require("chain" not in save,message)
+            chain = [dict(save,end=last)]
+        # Each restart observes the boundary state again.
+        start = save.get("picture")
+        for step in chain:
+            require(isinstance(step,dict) and step.get("first",True) is None and
+                    type(step.get("picture")) is int and step["picture"]==start and
+                    type(step.get("end")) is int and 0<start<step["end"]<=last and
+                    type(step.get("states")) is int and step["states"]==step["end"]-start+1 and
+                    isinstance(step.get("sha256"),str) and re.fullmatch("[a-f0-9]{64}",step["sha256"]),message)
+            if plan["mode"]=="all":
+                require(isinstance(step.get("event"),str) and step["event"].startswith(("checkpoint ","exit ")),message)
+            start = step["end"]
+        require(start==last and save.get("sha256")==chain[0]["sha256"] and
+                save.get("states")==last-save["picture"]+len(chain),message)
+
+
 def check_jobs(jobs):
     require(type(jobs) is int and 1<=jobs<=4,"Choose 1–4 verification jobs")
 
@@ -236,14 +296,20 @@ def relocated_game(game, runner):
                 "Source, engine or package changed")
 
 
-def verify(game, runner, cases=None, resume=False, jobs=1):
+def verify(game, runner, cases=None, resume=False, jobs=1, resume_cases=None):
     check_jobs(jobs)
     keys = campaigns(game,cases)
-    if resume=="all":
-        require(len(keys)<=64,"Choose at most 64 campaigns with --resume-all")
+    plan = resume_plan(keys,resume,resume_cases)
     with relocated_game(game,runner) as (copy,relocated,tmp,proof):
         def run(key):
-            return test_case(copy,relocated,key,tmp/("case-"+key),resume)
+            mode = resume if plan is None or key in plan["cases"] else False
+            return test_case(copy,relocated,key,tmp/("case-"+key),mode)
         results=campaigns_in_order(copy,keys,jobs,run)
-    return dict(passed=all(r["passed"] for r in results),source=proof["source"],
-                binary=proof["binary"],data=proof["data"],reports=results)
+    require([row["case"] for row in results]==keys,"Incomplete campaign verification")
+    report = dict(passed=all(r["passed"] for r in results),source=proof["source"],
+                  binary=proof["binary"],data=proof["data"],reports=results)
+    if plan is not None:
+        report["resume_plan"] = plan
+    if report["passed"]:
+        check_resume_evidence(report)
+    return report

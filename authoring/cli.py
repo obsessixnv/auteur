@@ -488,7 +488,6 @@ def parser():
     ship = command("release","Build, unzip and verify local native and editable archives in a new folder")
     ship.add_argument("out",type=Path)
     ship.add_argument("--size",default="1280x720")
-    ship.add_argument("--cases",help="Campaign names or patterns, defaults to every full recording")
     reopen = command("verify-source","Replay extracted source against a trusted release report with the local engine")
     reopen.add_argument("report",type=Path,help="Original report.json outside the extracted game")
     reopen.add_argument("--cases",help="Names or patterns, defaults to all cases in the report")
@@ -501,7 +500,6 @@ def parser():
     migration.add_argument("--out",type=Path,help="Export an editable project with progress only on an exact match")
     package = command("verify-build","Relocate a trusted standalone game and check it against project recordings")
     package.add_argument("runner",type=Path)
-    package.add_argument("--cases")
     journey = command("verify-journey","Replay one long recording in the project and a trusted standalone game")
     journey.add_argument("runner",type=Path,help="Trusted native executable beside its data folder")
     journey.add_argument("recording",type=Path,help="Full window recording, up to 216,000 ticks")
@@ -519,8 +517,11 @@ def parser():
     for target in (ship,package,reopen):
         target.add_argument("--jobs",type=int,default=1,help="Verify 1–4 campaigns concurrently, default 1")
     for target in (ship,package):
+        target.add_argument("--cases",help="Campaign names or patterns, defaults to every full recording")
         saves = target.add_mutually_exclusive_group()
-        saves.add_argument("--resume",action="store_true",help="Continue after the first checkpoint or exit in each recording")
+        target.add_argument("--resume-cases",action="append",metavar="NAMES",
+                            help="With --resume or --resume-all, restart only these comma-separated campaign names")
+        saves.add_argument("--resume",action="store_true",help="Continue after the first checkpoint or exit")
         saves.add_argument("--resume-all",dest="resume",action="store_const",const="all",
                            help="Restart in sequence at every checkpoint or exit before the last picture")
     native = command("qualify","Compare a trusted local engine build on copies of this game")
@@ -818,8 +819,12 @@ def execute(args):
     if action=="build":
         build(game,args.out,args.size)
         return
-    if action=="release":
-        report = release(game,args.out,args.size,args.cases,args.resume,args.jobs,args.guide)
+    if action in ("release","verify-build"):
+        scope = ",".join(args.resume_cases) if args.resume_cases else None
+        if action=="release":
+            report = release(game,args.out,args.size,args.cases,args.resume,args.jobs,args.guide,resume_cases=scope)
+        else:
+            report = verify(game,args.runner,args.cases,args.resume,args.jobs,resume_cases=scope)
         print(json.dumps(report,indent=2))
         return 0 if report["passed"] else 1
     if action=="verify-source":
@@ -831,10 +836,6 @@ def execute(args):
         from .upgrade import upgrade
         report=upgrade(game,args.slot,runner=args.from_build,baseline=args.baseline,
                        previous_engine=args.previous_engine,out=args.out)
-        print(json.dumps(report,indent=2))
-        return 0 if report["passed"] else 1
-    if action=="verify-build":
-        report = verify(game,args.runner,args.cases,args.resume,args.jobs)
         print(json.dumps(report,indent=2))
         return 0 if report["passed"] else 1
     if action=="journey-reel":

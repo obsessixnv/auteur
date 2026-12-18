@@ -95,6 +95,7 @@ def verify_source(game, path, cases=None, jobs=1):
         recorded[key]=row
     require(recorded and report["untested"]==[key for key in game.cases if key not in recorded],
             "Incomplete release case coverage")
+    delivery.check_resume_evidence(report)
     keys=list(recorded) if cases is None else delivery.campaigns(game,cases)
     require(all(key in recorded for key in keys),"Choose only cases verified in this release")
     missing=[key for key in keys if "states_sha256" not in recorded[key]]
@@ -144,7 +145,7 @@ def instructions(folder, runner, guide=None):
     (folder/"README.md").write_text("\n".join(lines)+"\n")
 
 
-def release(game, out, size="1280x720", cases=None, resume=False, jobs=1, guide=None):
+def release(game, out, size="1280x720", cases=None, resume=False, jobs=1, guide=None, resume_cases=None):
     delivery.check_jobs(jobs)
     manual=read_guide(guide) if guide is not None else None
     out = out.absolute()
@@ -160,6 +161,7 @@ def release(game, out, size="1280x720", cases=None, resume=False, jobs=1, guide=
         archives = {"source.zip":pack(game.root,source,work/"source.zip",editable)}
         project = Project(editable,engine=game.engine)
         keys = delivery.campaigns(project,cases)
+        plan = delivery.resume_plan(keys,resume,resume_cases)
         build = work/"build"
         delivery.build(project,build,size,capture_output=True,text=True,timeout=300)
         targets = [build/"linux/game",build/"windows/game.exe"]
@@ -171,7 +173,8 @@ def release(game, out, size="1280x720", cases=None, resume=False, jobs=1, guide=
         archive = work/(platform+".zip")
         native = unpacked/platform
         archives[archive.name] = pack(runner.parent,inventory(runner.parent),archive,native)
-        report = delivery.verify(project,native/runner.name,cases,resume,jobs)
+        report = delivery.verify(project,native/runner.name,cases,resume,jobs,resume_cases)
+        require(report.get("resume_plan")==plan,"Verification changed the resume plan")
         if guide is not None:
             require(read_guide(guide)==manual==(native/"PLAYER.md").read_bytes(),
                     "Player guide changed during verification")

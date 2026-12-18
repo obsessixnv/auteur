@@ -4,7 +4,7 @@ Status is provisional, chosen unattended.
 
 A local export should never reuse an output folder. During a manual packaging run, a reused path let one game's preparation overwrite another game's local logs. The archives survived. A creator should also be able to check the extracted files without maintaining a private script.
 
-`release` snapshots the same source inventory as `save`. It refuses hidden files except the root .gitignore after the usual local directories have been excluded. Each ZIP uses normalized permissions and timestamps and is read back in full. Compile the extracted source, then relocate the extracted standalone runner and data. Compare fresh reference and shipped states for each full campaign by default. A caller can narrow that set. Report every omitted case including stage fixtures. Optional resume testing requires a save along every selected route.
+`release` snapshots the same source inventory as `save`. It refuses hidden files except the root .gitignore after the usual local directories have been excluded. Each ZIP uses normalized permissions and timestamps and is read back in full. Compile the extracted source, then relocate the extracted standalone runner and data. Compare fresh reference and shipped states for each full campaign by default. A caller can narrow that set. Report every omitted case including stage fixtures. Optional resume testing requires a save along every route selected for a restart.
 
 The release appears in a new directory only after all selected checks pass and the engine, editable source and archive hashes still match. A failed gameplay expectation returns the case report without a release. Never update an earlier release in place. Use `build` separately to inspect a failing game.
 
@@ -29,6 +29,12 @@ Provisional, chosen unattended. Use `--resume-all` with `release` or `verify-bui
 For a chain, require a contiguous source trace through the last picture and the same save events as the source log. Play to the first anchor in a private folder. Restart with the resulting file, advance only as far as the next save, and continue until the end. Split the raw input stream after the step that earned the save. Start each segment by reasserting held keys and axes. Keep the digest of each actual save and compare the resumed picture numbers, hashes and combined event sequence. The boundary state is observed at the end of one process and again at the start of the next. Count each observation in the segment totals. A save on the final picture is compared as an event and has no subsequent step to test.
 
 Each restart can require the native runner to replay an earlier prefix. Limit this mode to 64 campaigns at a time and 32 restarts per case. Refuse an over-budget chain before launching its first restart. Retain the five-minute deadline on each native process. The default `--resume` shorthand for one restart remains available. A chain verifies continuation from earlier restarts. It does not prove that the bytes of every save match a separate uninterrupted run or that a save transfers across builds.
+
+## Select which recordings must restart
+
+Provisional, chosen unattended. Short recordings can finish before a checkpoint. Excluding them with `--cases` also removes their state and save-event comparisons. Automatically skipping campaigns without saves would let a missing checkpoint pass unnoticed. Instead, `release` and `verify-build` accept `--resume-cases` alongside `--resume` or `--resume-all`. Require distinct exact names from the full replay set. Without that option, the restart requirement still applies to every replay. The 64-campaign limit for `--resume-all` counts the requested restart chains.
+
+A scoped report records `resume_plan` with the mode (`first` or `all`) and case names in replay order. Before accepting a successful report, check that its restart evidence matches the plan. `verify-source` checks this consistency even when reviewing a subset of the source recordings. Only a native replay can establish save behavior. Keep the executable and archive commands local to the CLI.
 
 ## Verify multiple campaigns at once
 

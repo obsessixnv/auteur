@@ -342,7 +342,18 @@ Before editing extracted source, use a trusted checkout and release report. From
 
 The default covers every campaign in the report. Choose a subset with `--cases 'win*'`. Check `untested` for all omitted recordings. Each replay compares its input digest, result, score, required checks and SHA-256 of every state hash in order. A replay difference exits 1. Older reports without state digests also exit 1 and list `missing_hashes`. A changed project, wrong engine or invalid selection exits 2 before replay.
 
-Run `./game verify-build ../release-1/linux/game` on a trusted local executable. It copies only the executable and data into a fresh directory, replays full campaign cases and compares each state hash against a fresh run of the editable game. Select cases with `--cases 'win,fail'`. Add `--resume` to stop at the first saved checkpoint or level exit and verify the continuation in a second process. Every selected route must reach a save point. A stage-only recording cannot start a full package. The tool uses a temporary save. It leaves the player's progress alone. Sound, frame quality and real-time controls still need separate tests.
+Run `./game verify-build ../release-1/linux/game` on a trusted local executable. It copies only the executable and data into a fresh directory, replays full campaign cases and compares each state hash against a fresh run of the editable game. Select cases with `--cases 'win,fail'`. Add `--resume` to stop at the first saved checkpoint or level exit and verify the continuation in a second process. A stage-only recording cannot start a full package. The tool uses a temporary save. It leaves the player's progress alone. Sound, frame quality and real-time controls still need separate tests.
+
+Some short recordings end before the first save. To verify every campaign and test restarts only on two longer routes, use their exact names.
+
+```sh
+./game release ../handoff --resume-all --resume-cases win,fail
+./game verify-build ../release-1/linux/game --resume --resume-cases win,fail
+```
+
+With either command, `--cases` selects the full replays. Every replay still compares all states and save events. Use `--resume` for the first restart or `--resume-all` for every restart. By default every selected campaign must then save before the final picture. To narrow that requirement, give `--resume-cases` a comma-separated list of distinct names from the replay selection. Empty names, patterns, stage tests and excluded campaigns fail before building or replaying. Every named campaign must still reach a resumable save.
+
+When you use `--resume-cases`, check `resume_plan.mode` (`first` or `all`) and `resume_plan.cases` in the report. The names follow replay order. In a passing report, `resume` is null for a full replay without a restart. Each requested restart has save evidence, including `resume.chain` for `--resume-all`.
 
 For a complete playthrough of up to an hour, run `./game verify-journey ../release-1/linux/game ../take.log --expect won --hashes ../take.hashes`. Use a trusted local executable and a recording made from the campaign start with a fresh save. The command checks every tick against both replays, including quiet stretches, and reports the first disagreement. Omit `--hashes` if the original window has only a recording. The two replays then check each other. Use `--jobs 2` to run them together. Keep smaller regression cases for detailed checks, editing and releases.
 

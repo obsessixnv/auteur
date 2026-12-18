@@ -76,6 +76,90 @@ class ParallelDelivery(unittest.TestCase):
         self.assertEqual(inventory(self.game.root),before)
         self.assertFalse((source.root/".auteur").exists())
 
+    def add_short(self):
+        manifest=read(self.game.root/"auteur.json")
+        # A checkpoint on the final picture has no next step to resume.
+        manifest["cases"]["short"]=dict(manifest["cases"]["early"],ticks=2)
+        manifest["cases"]["stage"]=dict(manifest["cases"]["early"],stage="scene")
+        write_json(self.game.root/"auteur.json",manifest)
+        self.game=Project(self.game.root)
+
+    def test_select_restarts_without_dropping_short_campaigns(self):
+        self.add_short()
+        out=self.root/"handoff"
+        report=self.cli("release",self.game.root,out,"--jobs","2","--resume-all","--resume-cases","late,early")
+        receipt=out/"report.json"
+        self.assertEqual(read(receipt),report)
+        self.assertTrue(report["passed"],report)
+        self.assertEqual(report["untested"],["stage"])
+        self.assertEqual(report["resume_plan"],dict(mode="all",cases=["early","late"]))
+        self.assertEqual([r["case"] for r in report["reports"]],["early","late","short"])
+        early,late,short=report["reports"]
+        for row in (early,late):
+            self.assertEqual([s["picture"] for s in row["resume"]["chain"]],[2,4])
+        self.assertIsNone(short["resume"])
+        self.assertTrue(short["passed"])
+        self.assertEqual(short["states"],3)
+        self.assertTrue(verify_source(self.game,receipt)["passed"])
+
+        platform=report["platform"]
+        with zipfile.ZipFile(out/(platform+".zip")) as package:
+            package.extractall(self.root)
+        runner=self.root/platform/("game.exe" if platform=="windows" else "game")
+        runner.chmod(0o755)
+        checked=self.cli("verify-build",self.game.root,runner,"--cases","short,l*,early",
+                         "--resume","--resume-cases","early")
+        self.assertTrue(checked["passed"])
+        self.assertEqual(checked["resume_plan"],dict(mode="first",cases=["early"]))
+        self.assertEqual(checked["reports"][:2],[short,dict(late,resume=None)])
+        resumed=checked["reports"][2]["resume"]
+        self.assertEqual(resumed["picture"],2)
+        self.assertNotIn("chain",resumed)
+
+        for scope in (None,"short"):
+            with self.subTest(scope=scope),self.assertRaisesRegex(ValueError,"short never reached"):
+                delivery.verify(self.game,runner,"short,late",True,resume_cases=scope)
+
+        # A successful receipt cannot claim restarts that are missing, even
+        # when verify-source is asked to replay only a different recording.
+        save=early["resume"]
+        first,second=save["chain"]
+        for invalid in (None,dict(save,chain=[]),dict(save,chain=[{}]),dict(save,states=0),
+                        dict(save,chain=[dict(first,picture=2.0),second]),
+                        dict(save,chain=[first,dict(second,event="")])):
+            write_json(receipt,dict(report,reports=[dict(early,resume=invalid),late,short]))
+            with self.assertRaisesRegex(ValueError,"resume"):
+                verify_source(self.game,receipt,cases="short")
+
+        write_json(receipt,dict(report,reports=[early,late,dict(short,event_difference={"phase":"full"})]))
+        with self.assertRaisesRegex(ValueError,"full replay evidence"):
+            verify_source(self.game,receipt,cases="early")
+
+        # No restart for the short case, but losing its final save event
+        # must still fail the full replay even if every state matches.
+        shipped=delivery.shipped
+        def lose_event(binary,work,ticks,inputs,label,slot=None):
+            states,events=shipped(binary,work,ticks,inputs,label,slot)
+            return states,[] if work.name=="case-short" else events
+        with patch.object(delivery,"shipped",lose_event):
+            bad=delivery.verify(self.game,runner,"short,late",True,resume_cases="late")
+        self.assertFalse(bad["passed"])
+        self.assertIsNone(bad["reports"][0]["first"])
+        self.assertEqual(bad["reports"][0]["event_difference"]["phase"],"full")
+        self.assertTrue(bad["reports"][1]["passed"])
+
+    def test_invalid_resume_names_stop_before_build_or_replay(self):
+        self.add_short()
+        out=self.root/"not created"
+        with patch.object(delivery,"build",side_effect=AssertionError("unexpected build")), \
+             patch.object(delivery,"relocated_game",side_effect=AssertionError("unexpected replay")):
+            for action in (release,delivery.verify):
+                for resume,scope in [(False,"late"),(True,""),(True,"early,"),(True,"early,early"),
+                                     ("all","missing"),("all","stage"),(True,"short"),(True,"e*")]:
+                    with self.subTest(action=action.__name__,scope=scope),self.assertRaisesRegex(ValueError,"resume-cases"):
+                        action(self.game,out,cases="early,late",resume=resume,resume_cases=scope)
+        self.assertFalse(out.exists())
+
     def test_resume_errors_keep_the_selected_case_and_its_private_save(self):
         # Both packages fail on resume. The longer case starts first, but the
         # caller selected early first and should receive that exception.
