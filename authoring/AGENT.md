@@ -733,6 +733,25 @@ To work on a single role, use `./game player-mcp ../red --case dock --at 2490 --
 
 Open `../at-dock/index.html` to review only what the player saw. Import the run under a new case name to replay the whole approach and the player's continuation from the opening.
 
+### Measure a recording in simulated seconds
+
+After `finish`, run `playtime` in the original project. This local command works with a short player session, a full journey or a window recording. It streams the native trace through POSIX `/dev/fd` and keeps no picture archive. Use the same game and engine that captured the session.
+
+```sh
+./game playtime --playtest ../attempt
+./game playtime --playtest ../expedition --phases mode:0=menu,1=play,2=forced_wait,3=idle
+./game playtime --recording ../session.log --hashes ../session.states
+./game playtime --case visitor --limit 4
+```
+
+For a new game, choose a public world value with a documented meaning **before recording**. For example, each level could declare `value.mode 0` for a menu, then set `mode` to 1 when play begins. Reserve 2 for a wait the game prevents players from skipping and 3 for a game-defined idle state such as a screensaver. Supply up to 16 distinct integer codes from 0 to 65535. Labels start with a lowercase letter and can include digits and underscores, up to 32 characters. Missing values and unmapped codes count as `unclassified`. Without `--phases` every tick is unclassified.
+
+Read `phases` and `levels` for totals at 60 ticks per second. Seconds round to three decimals. In every range the start counts and the stop is exclusive. Input N belongs to the level and phase at picture N, before the step. Its raw actions come from picture N+1. If input 29 exits a menu, tick 29 still counts toward the menu. A last picture at 30 adds no time. A restart begins a new visit. The first 12 visits appear by default, up to 100 with `--limit`. Level totals include every measured visit. Each phase's longest stretch stays within one visit.
+
+`raw` counts ticks with any nonzero raw action across all seats and ticks with none. A constant sprint can span several visits. A stationary pointer can also keep raw coordinates nonzero. Neutral input can mean reading or watching. These measurements cannot establish attention, wall time or whether a wait was skippable. Phase names are the author's interpretation. The simulation pauses between player requests.
+
+A playtest uses its published duration, log, hashes and source and engine digests. A window log requires its complete state file. Both check every picture from zero through the end, even when counting only a suffix with `--start N`. The default start is the reported playtest handoff or zero. Resumed window logs include the saved prefix. A project case measures its current replay and reports zero `matched_states`. State matches alone cannot establish who played or verify pictures or audio.
+
 ## Listen to one sound in context
 
 Run `./game soundcheck --case east --start 165 --end 524 --sound gong --out ../warning` in Last Ferry. Choose a new folder. Open index.html and press A or B to switch between the full mix and the mix with every occurrence of gong muted. Without `--out` the command just prints measurements. Omit `--sound` for one mix. Use `--baseline LABEL` for a saved version.

@@ -501,6 +501,15 @@ def parser():
     migration.add_argument("--out",type=Path,help="Export an editable project with progress only on an exact match")
     package = command("verify-build","Relocate a trusted standalone game and check it against project recordings")
     package.add_argument("runner",type=Path)
+    duration = command("playtime","Measure simulated time by level, visit, raw input and authored phase")
+    take = duration.add_mutually_exclusive_group(required=True)
+    take.add_argument("--case",help="Replay a project case")
+    take.add_argument("--playtest",type=Path,help="Published player-mcp directory, including --journey")
+    take.add_argument("--recording",type=Path,help="Full campaign recording, requires --hashes")
+    duration.add_argument("--hashes",type=Path,help="Original recording's state log including picture zero")
+    duration.add_argument("--phases",help="Value and integer labels, e.g. mode:0=menu,1=play,2=forced_wait")
+    duration.add_argument("--start",type=int,help="First input tick to count, defaults to handoff or zero")
+    duration.add_argument("--limit",type=int,default=12,help="Show the first 1–100 visits, default 12")
     journey = command("verify-journey","Replay one long recording in the project and a trusted standalone game")
     journey.add_argument("runner",type=Path,help="Trusted native executable beside its data folder")
     journey.add_argument("recording",type=Path,help="Full window recording, up to 216,000 ticks")
@@ -848,6 +857,12 @@ def execute(args):
         from .journey_reel import journey_reel
         report = journey_reel(game,args.recording,args.cuts,args.out,hashes=args.hashes,
                               size=args.size,render=args.render)
+        print(json.dumps(report,indent=2))
+        return 0
+    if action=="playtime":
+        from .playtime import playtime
+        report = playtime(game,case=args.case,playtest=args.playtest,recording=args.recording,
+                          hashes=args.hashes,phases=args.phases,start=args.start,limit=args.limit)
         print(json.dumps(report,indent=2))
         return 0
     if action=="verify-journey":
