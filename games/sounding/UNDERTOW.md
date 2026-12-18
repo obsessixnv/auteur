@@ -44,7 +44,9 @@ is why we keep the local test and the full recording.
   stayed in frame on all 337 locked pictures across the two ending routes.
   This check measures the marker. It cannot tell whether a person noticed
   it in time. The same two audits still counted 457 camera moves of more
-  than 55 cm per tick **on each route**. Rapid turns need further work.
+  than 55 cm per tick **on each route**. The [follow-up camera
+  review](CAMERA.md) traces ten of those moves to moments with no turn or
+  look command and checks the revised path on both routes.
 * **The unmarked plinth.** The old register gave the player text over a
   bare surface. The [open book](src/castle/register.py) now pairs missing
   ships and spared villages. The player can read the last entry in a

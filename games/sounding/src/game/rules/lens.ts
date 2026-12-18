@@ -8,15 +8,94 @@ function shot(g:Tide,from:Vec3,to:Vec3,iris:number=0,fov:number=53) {
   g.eye=from; g.lookAt=to
   g.w.view(1)!.look(from,to,fov)
 }
+// Keep a short boom out of the diver, including on the way round a post.
+// Try the direct path, the space above the shoulder, then either side.
+// A clear view takes priority when none of the short steps will fit.
+function settleFree(g:Tide,from:Vec3,body:Vec3,manual:number) {
+  const {p,eye:old}=g
+  const radius=gap(old,body)
+  const step=Math.max(manual*radius,Math.min(.33,radius*.102))
+  if(from.y<p.y+.1) from=point(from.x,p.y+.1,from.z)
+  if(gap(old,from)<=step && blocked(g,old,from,.06)>=1) return from
+  const arc=bearing(body,old),over=above(body,1.55)
+  for(const q of [from,over,offset(old,arc,0,1,.45),offset(old,arc,0,-1,.45)]) {
+    const pace=q===from||q===over?step:.25
+    let eye=midway(old,q,unit(pace/Math.max(.001,gap(old,q))))
+    const reach=gap(eye,body)
+    if(reach<.84) eye=midway(body,eye,.84/Math.max(.001,reach))
+    const deck=deckAt(eye.x,eye.y,eye.z,1.6)
+    const floor=deck>=0?heightAt(FLOORS[deck],eye.x,eye.z)+.25:p.y+.1
+    eye=above(eye,Math.max(0,floor-eye.y,p.y+.1-eye.y))
+    if(gap(eye,body)>.68 && blocked(g,old,eye,.06)>=1 &&
+       blocked(g,body,eye,.1)>=1 && blocked(g,above(p,1.58),eye,.09)>=1 &&
+       floorClip(body,eye)>=1) return eye
+  }
+  return from
+}
+// A film can hand back a nearby lock, as when the tide rises.
+// Preserve that glide while still cutting back from distant scenes.
+function continuousView(g:Tide,from:Vec3) {
+  return g.w.value('mode')===Mode.explore || (g.s.aim!==0 && gap(g.eye,from)<=3.1)
+}
+// A short boom magnifies every step of the eye. Bound the pan as well
+// as the travel, with room for a deliberate turn of the mouse or stick.
+// The requested yaw and pitch still drive movement and attacks immediately.
+function playShot(g:Tide,from:Vec3,to:Vec3,fov:number=53) {
+  const {s,p,w}=g
+  if(s.mode!==Mode.explore || !continuousView(g,from) || (crossing(g) && p.t>=30))
+    return shot(g,from,to,0,fov)
+  const v=w.view(1)!,previous=w.value('aim')
+  const yaw=radians(s.yaw-w.value('yaw')),pitch=s.pitch-w.value('pitch')
+  const manual=s.aim||previous?0:Math.sqrt(yaw*yaw+pitch*pitch)
+  const body=above(p,1.04)
+  if(!s.aim) from=settleFree(g,from,body,manual)
+  // Compare the old and new axes at the same focus distance. Ease into
+  // a fresh lock only while both actors stay inside the composition.
+  const span=Math.max(.001,gap(from,to))
+  const k=span/Math.max(.001,gap(v.position,v.target))
+  const prev=point(from.x+(v.target.x-v.position.x)*k,
+                   from.y+(v.target.y-v.position.y)*k,
+                   from.z+(v.target.z-v.position.z)*k)
+  // A low sidestep takes the helmet to one side. Near the deck,
+  // bias the pan towards the live pose while keeping the shoulders in.
+  if(!s.aim && p.act===Act.dodge && p.frame && s.pitch<-.3) {
+    const focus=midway(p.frame.head,p.frame.chest,.4)
+    const posed=midway(from,focus,span/Math.max(.001,gap(from,focus)))
+    to=midway(to,posed,.52*spanTime(-s.pitch,.3,.7))
+  }
+  const turn=gap(to,prev)/span
+  const budget=s.aim===previous?Math.max(.111,manual):.058
+  if(turn>budget && turn<1.6) {
+    const pan=midway(prev,to,budget/turn)
+    const reach=gap(from,pan)
+    const framed=(q:Vec3)=>gap(pan,midway(from,q,reach/Math.max(.001,gap(from,q))))<reach*.56
+    if(!s.aim || (framed(body) && framed(chest(g.actors[s.aim])))) to=pan
+  }
+  if(!s.aim && !s.target_lock) {
+    // Leave room above and below the centre for the helmet and harness.
+    const centre=above(p,1.3),range=gap(from,centre),reach=gap(from,to)
+    const axis=midway(from,centre,reach/Math.max(.001,range))
+    const error=gap(axis,to)/Math.max(.001,reach)
+    const room=Math.max(.01,.44-.31/Math.max(.5,range))
+    if(error>room) to=midway(axis,to,room/error)
+    fov=Math.max(fov,53+15*(1-spanTime(range,1,2.4)))
+  }
+  shot(g,from,to,0,toward(v.fov,fov,1))
+}
 function clearShot(g:Tide,eye:Vec3,focus:Vec3,iris:number=0) {
   const scale=blocked(g,focus,eye,.23)
   if(scale<.22) shot(g,offset(focus,g.p.yaw,-1.7,.73,1.08),focus,iris)
   else shot(g,midway(focus,eye,scale),focus,iris)
 }
 function floorClip(a:Vec3,b:Vec3) {
+  // The font throws eight opaque streams above the waterline. Keep
+  // the lens clear of the spray without turning water into a solid.
+  const [x,y,z,r]=FEATURES.pool,spill=r-.89
   for(let i=1;i<=12;i++) {
     const t=i/12
     const q=midway(a,b,t)
+    const dx=q.x-x,dz=q.z-z
+    if(q.y>=y && q.y<y+2.52 && dx*dx+dz*dz<spill*spill) return (i-1)/12
     const deck=deckAt(q.x,q.y,q.z,1.6)
     if(deck>=0 && q.y-heightAt(FLOORS[deck],q.x,q.z)<.24) return (i-1)/12
   }
@@ -24,7 +103,7 @@ function floorClip(a:Vec3,b:Vec3) {
 }
 // When backing up to the face of a tall wall, a short boom would see
 // little beyond the boots. Slide along that face for an oblique view.
-// The second aim point lies along the requested yaw, even with no target.
+// During release, keep some of the duel angle until the eye catches up.
 function wallView(g:Tide,from:Vec3,to:Vec3) {
   const {s,p}=g
   if(s.mode!==Mode.explore || s.pitch<-.24 || s.pitch>.65) return false
@@ -35,7 +114,7 @@ function wallView(g:Tide,from:Vec3,to:Vec3) {
   let amount=(1-spanTime(length,1.42,2.78))*spanTime(s.pitch,-.24,.04)*(1-spanTime(s.pitch,.42,.65))
   if(amount<=0 && release<=0) return false
   const centre=above(p,1.11),head=above(p,1.58)
-  const yaw=s.yaw
+  const yaw=s.yaw-s.target_lock*.35
   const forward=Math.sin(yaw),north=-Math.cos(yaw)
   const ideal=offset(centre,yaw,-2.62,0,1.36)
   const amountFree=blocked(g,centre,ideal,.22)
@@ -49,22 +128,13 @@ function wallView(g:Tide,from:Vec3,to:Vec3) {
     const width=dist2(eye,centre)
     if(width<2.32 || blocked(g,head,eye,.13)<1 || floorClip(centre,eye)<1) continue
     const front=(centre.x-eye.x)*forward+(centre.z-eye.z)*north
-    const score=front+.74*width-Math.min(3.8,gap(eye,g.eye))*.54
+    const score=front+.23*width-Math.min(3.8,gap(eye,g.eye))*.25
     if(score>merit) { winner=eye; merit=score }
   }
-  amount*=spanTime(merit,-.65,.23)*(1-spanTime(amountFree,.79,1))
+  amount*=spanTime(merit,.17,1.36)*(1-spanTime(amountFree,.79,1))
   if(amount<=0 && release<=0) return false
-  let eye=midway(from,winner,amount)
+  const eye=midway(from,winner,amount)
   const change=gap(g.eye,eye)
-  if(change>.38 && change<8.9) {
-    let slower=midway(g.eye,eye,.38/change)
-    if(blocked(g,centre,slower,.12)<1) {
-      const shoulder=above(centre,1.48)
-      slower=midway(g.eye,shoulder,unit(.4/Math.max(.001,gap(g.eye,shoulder))))
-    }
-    if(gap(slower,centre)>1.22 && blocked(g,centre,slower,.12)>=1 &&
-       blocked(g,head,slower,.1)>=1 && floorClip(centre,slower)>=1) eye=slower
-  }
   if(blocked(g,centre,eye,.1)<1 || blocked(g,head,eye,.09)<1 || floorClip(centre,eye)<1) return false
   const facing=dist2(eye,centre)>2.05?steer(bearing(eye,centre),yaw,1.54):yaw
   const mark=offset(centre,facing,5,0,-Math.tan(s.pitch)*3)
@@ -79,7 +149,7 @@ function wallView(g:Tide,from:Vec3,to:Vec3) {
   const squeeze=spanTime(Math.abs(eye.y-centre.y)/Math.max(.001,a),.4,.65)*motion*spanTime(settle,0,.24)
   const angle=blend(.58,.368+.24*squeeze,steep)
   const correction=unit(1-angle/Math.max(.001,error))
-  shot(g,eye,midway(aim,core,correction),0,53+8*Math.max(amount,settle,motion)+17*squeeze)
+  playShot(g,eye,midway(aim,core,correction),53+8*Math.max(amount,settle,motion)+17*squeeze)
   return true
 }
 // The shoulder pivot can peek around a thin jamb before the diver can.
@@ -106,7 +176,7 @@ function freeView(g:Tide,from:Vec3,to:Vec3,cut:boolean) {
   const core=midway(eye,centre,a/Math.max(.0001,b))
   const error=gap(core,to)/Math.max(.0001,a)
   const correct=unit(1-.29/Math.max(.0001,error))
-  shot(g,eye,midway(to,core,correct))
+  playShot(g,eye,midway(to,core,correct))
 }
 // A railing can be low enough to see the other fighter, yet high enough
 // to pin the lens to the player's back. Check the boom and both sightlines
@@ -200,18 +270,26 @@ function openDuel(g:Tide,eye:Vec3,player:Vec3,foe:Vec3) {
   }
   return best
 }
-// Ease a fast orbit only while that leaves a clear view of both actors.
-// Snap to the new shot on a cut or a retry from elsewhere in the castle.
+// If a direct step would cut the corner of a pillar, pull in and up
+// before extending again. Keep both sight lines on the way round.
 function settleDuel(g:Tide,eye:Vec3,player:Vec3,foe:Vec3) {
   const delta=gap(eye,g.eye)
-  if(delta<.15 || delta>3.1) return eye
-  const eased=midway(g.eye,eye,Math.min(.78,.41/delta))
-  const a=gap(eased,player),b=gap(eased,foe),c=gap(player,foe)
-  if(a<2.1 || b<2.1 || a*a+b*b-c*c<a*b*.74 ||
-     blocked(g,eased,above(player,-.13),.15)<1 ||
-     blocked(g,eased,above(player,.41),.15)<1 ||
-     blocked(g,eased,foe,.1)<1 || floorClip(player,eased)<1) return eye
-  return eased
+  if(delta<.15 || !continuousView(g,eye)) return eye
+  const pace=g.s.aim===g.w.value('aim')?.101:.062
+  const speed=Math.min(.39,pace*Math.min(gap(g.eye,player),gap(g.eye,foe)))
+  const centre=above(midway(player,foe,.32),2.27)
+  for(const amount of [0,.38,.72,1]) {
+    const next=midway(eye,centre,amount)
+    const eased=midway(g.eye,next,Math.min(.60,speed/Math.max(.001,gap(g.eye,next))))
+    const a=gap(eased,player),b=gap(eased,foe),c=gap(player,foe)
+    if(a<1.6 || b<1.6 || a*a+b*b-c*c<a*b*.76 ||
+       blocked(g,g.eye,eased,.08)<1 ||
+       blocked(g,eased,above(player,-.13),.15)<1 ||
+       blocked(g,eased,above(player,.41),.15)<1 ||
+       blocked(g,eased,foe,.10)<1 || floorClip(player,eased)<1) continue
+    return eased
+  }
+  return eye
 }
 function follow(g:Tide,cut:boolean=false) {
   const {s,p}=g
@@ -222,11 +300,14 @@ function follow(g:Tide,cut:boolean=false) {
   // view so the diver can judge the moment to step under the hook.
   const overhead=lock && boss(lock) && lock.act===Act.strike
     ?spanTime(fraction(lock),0,.278)*(1-spanTime(fraction(lock),.496,.866)):0
+  const inFlight=crossing(g)
+  const travel=inFlight?spanTime(p.t,4,26)*(1-spanTime(p.t,p.total-27,p.total)):0
+  const free=sprint?3.89:3.47
   const span=s.mode===Mode.falling||s.mode===Mode.retry?4.22:
-    crossing(g)?4.69:lock&&boss(lock)?4.72+1.25*overhead:lock?4.22:sprint?3.89:3.47
+    inFlight?blend(free,4.69,travel):lock&&boss(lock)?4.72+1.25*overhead:lock?4.22:free
   const offsetY=s.mode===Mode.retry||s.mode===Mode.falling?.74:lock?1.29:1.26
   const h=p.y+offsetY
-  s.camera_y=Math.abs(s.camera_y-h)>1.65?h:blend(s.camera_y,h,crossing(g)?.27:.24)
+  s.camera_y=Math.abs(s.camera_y-h)>1.65?h:blend(s.camera_y,h,inFlight?.27:.24)
   const bob=ready(p)?Math.sin(p.gait*TAU_TIDE/1.16)*.017*unit(Math.sqrt(p.vx*p.vx+p.vz*p.vz)/3):0
   // At sword distance a camera directly behind the player would put one
   // silhouette over the other. Arc around a pivot inside the duel. Movement
@@ -240,16 +321,16 @@ function follow(g:Tide,cut:boolean=false) {
   const pivot=offset(root,s.yaw,leadIn)
   const pitch=s.mode===Mode.retry||s.mode===Mode.falling?.42:s.pitch+s.target_lock*.091
   const axis=s.yaw-s.target_lock
-  s.orbit=lock&&!crossing(g)?duelArc(g,lock,pivot,axis,pitch,span):toward(s.orbit,0,.064)
+  s.orbit=lock&&!inFlight?duelArc(g,lock,pivot,axis,pitch,span):toward(s.orbit,0,.064)
   const yaw=axis+s.orbit
   const direction=point(Math.sin(yaw)*Math.cos(pitch),-Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch))
-  const shoulder=lock?.09:crossing(g)||pitch<-.45||pitch>.67?.54:shoulderRoom(g,pivot,yaw,direction,span,.54)
+  const shoulder=lock?.09:inFlight||pitch<-.45||pitch>.67?.54:shoulderRoom(g,pivot,yaw,direction,span,.54)
   const available=blocked(g,pivot,offset(pivot,yaw,0,shoulder),.27)
   s.side=toward(s.side,shoulder*available,shoulder<s.side?.173:.079)
   s.side*=blocked(g,pivot,offset(pivot,yaw,0,s.side),.249)
   const side=offset(pivot,yaw,0,s.side)
   const ideal=point(side.x-direction.x*span,side.y-direction.y*span,side.z-direction.z*span)
-  const clipped=span*Math.min(blocked(g,side,ideal,.243),floorClip(side,ideal))
+  const clipped=span*Math.min(blocked(g,side,ideal,lock?.42:.243),floorClip(side,ideal))
   s.cam=Math.min(clipped,toward(s.cam,span,clipped>s.cam?.083:.22))
   const tuck=1-spanTime(s.cam,.43,2.24)
   const tight=lock?1-spanTime(s.cam,1.34,3.14):0
@@ -264,19 +345,21 @@ function follow(g:Tide,cut:boolean=false) {
   const focus=point(tucked.x+direction.x*lead,tucked.y+direction.y*lead-.37*tuck,tucked.z+direction.z*lead)
   const t=g.w.tick
   const bounce=offset(safe,yaw,Math.sin(t*2.7)*s.shake*.46,Math.sin(t*3.1)*s.shake,Math.cos(t*2.49)*s.shake*.79)
-  if(crossing(g)) {
-    const t=p.t,reach=spanTime(t,4,26)*(1-spanTime(t,71,98))
-    const across=spanTime(t,46,57)*(1-spanTime(t,59,76))
-    const dir=s.hook===-1?Math.PI/2:-Math.PI/2
-    const to=midway(above(p,1.08),castGoal(g),.34)
-    const chase=offset(p,dir,-4.43+across*1.39,1.85+across*3.67,1.72+across*.64)
-    const wide=midway(bounce,chase,reach)
-    // An angled view over the gorge keeps the ring, the glove and the
-    // running length of chain visible. Contract it if an arch intervenes.
-    const clear=blocked(g,pivot,wide,.23)
+  if(inFlight) {
+    // Stay between the jambs until the eye has passed the first arch.
+    // The diver can launch from either edge and several metres back.
+    const ring=castGoal(g),sign=s.hook===-1?1:-1
+    const run=(p.x-ring.x)*sign
+    const across=spanTime(run,-4.95,-.22)*(1-spanTime(run,-.22,2.1))
+    const to=midway(above(p,1.08),ring,.34)
+    const chase=point(p.x-4.43*sign,p.y+1.72+across*.64,ring.z+sign*(1.72+across*2.7))
+    const wide=midway(bounce,chase,travel)
+    // At a glancing launch the diver may brush a pier. Check the full
+    // sightline and give the lens extra clearance beyond the shoulder.
+    const clear=blocked(g,midway(pivot,wide,.12),wide,.23)
     let flightEye=clear>=1?wide:midway(bounce,wide,unit(clear-.32))
-    if(blocked(g,above(p,1.28),flightEye,.16)<1) flightEye=bounce
-    shot(g,flightEye,midway(focus,to,reach))
+    if(blocked(g,above(p,1.28),flightEye,.065)<1) flightEye=bounce
+    playShot(g,flightEye,midway(focus,to,travel))
   } else if(lock) {
     // When looking down from a wall, angularly centre the visible torsos.
     // Equal distances in world space would bias the view to the far fighter.
@@ -310,12 +393,15 @@ function follow(g:Tide,cut:boolean=false) {
       }
     }
     position=settleDuel(g,position,playerTarget,leadTarget)
-    if(clear!==bounce) {
+    // A turn in progress must not become the next orbit request.
+    if(clear!==bounce && position===clear) {
       s.orbit=radians(bearing(position,pivot)-axis)
       s.cam=Math.min(span,gap(position,pivot))
     }
     const a=gap(position,playerTarget),b=gap(position,leadTarget)
     const framed=midway(playerTarget,leadTarget,a/Math.max(.001,a+b))
-    shot(g,position,above(framed,.66*overhead),0,53+7.5*overhead)
+    // At arm's length leave room for a diving roll or raised helmet.
+    const close=1-spanTime(Math.min(a,b),1.9,3.22)
+    playShot(g,position,above(framed,.66*overhead),53+Math.max(7.5*overhead,14*close))
   } else freeView(g,bounce,focus,cut)
 }

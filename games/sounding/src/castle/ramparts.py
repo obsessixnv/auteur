@@ -2,7 +2,8 @@
 from math import cos,sin,pi,tau
 from random import Random
 
-from castle.plan import BY_NAME,BRIDGES,DAIS_PIERS,TURRET_RADIUS,dais_edge,turret,bridge_posts
+from castle.plan import (BY_NAME,BRIDGES,DAIS_PIERS,TURRET_RADIUS,dais_edge,turret,
+                         bridge_posts,WALK_POSTS,WALK_BAYS,WALK_WINCH)
 from castle.stonework import O,Y,X,Z,add,sub,mul,offset
 from castle.gothic import wheel,gate_arch,pier,tower,crown,chain,band,lancet
 from castle.ornament import compass,channel,cascade,ribbed_vault,UP
@@ -155,20 +156,20 @@ def wall_walk(g,rng):
         crane(g,(34.62,10,16.33),pi*.5,rng)
         crane(g,(25.37,10,29.1),-pi*.5,rng)
         crane(g,(34.6,10,43.941),pi*.5,rng)
-        for x,turn in ((25.56,pi*.5),(34.43,-pi*.5)):
-            for z in (8.1,22.72,31.43,44.88):
-                with g.frame((x,10,z),turn=turn):
+        for x,sign in WALK_POSTS:
+            for z in WALK_BAYS:
+                with g.frame((x,BY_NAME["east_wall"].y0,z),turn=sign*pi*.5):
                     g.box("stone",(0,.886,0),(.723,1.776,.674))
                     g.box("stone",(0,1.779,0),(.891,.197,.816))
                     spar(g,(0,1.84,0),(0,4.43,0),.103,bindings=(.03,.89,.967),sides=8)
-                    lantern(g,(0,2.091,.39),scale=.943,light=7960 if z in (8.1,31.43) else 0,radius=6.46,bracket=0.389)
+                    lantern(g,(0,2.091,.39),scale=.943,light=7960 if z in WALK_BAYS[::2] else 0,radius=6.46,bracket=0.389)
                     canvas(g,rng,"sail" if x<30 else "linen",(0,4.34,0),(-2.127,3.847,.33),
                            (0,3.22,.04),(-1.721,2.819,.259),across=9,down=4,blow=.232,shred=.38)
             chain(g,(x,1.51+10,8.13),(x,11.58,22.74),.099,sag=.62)
             chain(g,(x,11.57,22.74),(x,11.551,31.43),.095,sag=.56)
         # The winch carries its own lamp and steel guide wheel, directly in
         # the southern path of the player descending from the crossing.
-        with g.frame((25.73,10,33.571),turn=pi*.5):
+        with g.frame(WALK_WINCH,turn=pi*.5):
             g.box("stone",(0,1.143,0),(.717,2.286,.536))
             g.box("iron",(0,2.265,0),(.741,.181,.651))
             flywheel(g,(0,1.688,.431),.619,spokes=6,teeth=18)

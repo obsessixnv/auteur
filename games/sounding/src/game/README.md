@@ -74,6 +74,7 @@ node tests/game/register.mjs project
 node tests/game/vows.mjs project
 node tests/game/epilogue.mjs project
 node tests/game/camera.mjs project scratch/game/camera.json
+node tests/game/continuity.mjs project
 node tests/game/audit.mjs project open scratch/game/open.json
 node tests/game/audit.mjs project seal scratch/game/seal.json
 ```

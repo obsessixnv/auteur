@@ -6,7 +6,7 @@ her, you still have to decide which side of the floodgates to save.
 
 [![The diver on the wreck at low tide. Native 1280 × 720 frame from the opening.](../../docs/showcase/sounding.png)](../../docs/showcase/sounding.mp4)
 
-[Watch High Water](../../docs/showcase/sounding.mp4) · [What changed in Undertow](UNDERTOW.md) · [Build the game](#play-a-local-build)
+[Watch High Water](../../docs/showcase/sounding.mp4) · [What changed in Undertow](UNDERTOW.md) · [Camera comparison](CAMERA.md) · [Build the game](#play-a-local-build)
 
 You have one harpoon. Haul a shield out of line, swing across a collapsed
 walkway or stop the wave Ora is winding up. The same action takes time to

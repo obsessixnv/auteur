@@ -291,7 +291,20 @@ FURNITURE = {
 }
 
 
+WALK_POSTS=((25.56,1),(34.43,-1))
+WALK_BAYS=(8.1,22.72,31.43,44.88)
+WALK_WINCH=(25.73,10,33.571)
+
+
 def district_walls():
+    # The rail stops at the waist. Survey the lamps and hoist above it
+    # without narrowing the walk or the mouth of the shortcut stairs.
+    east=BY_NAME["east_wall"]
+    for x,_ in WALK_POSTS:
+        for z in WALK_BAYS:
+            yield [x-.43,z-.46,x+.43,z+.46,east.y0+H["rail"],east.y0+4.43]
+    x,y,z=WALK_WINCH
+    yield [x-.31,z-.63,east.x0,BY_NAME["shortcut_steps"].z0,y+H["rail"],y+3.47]
     # Follow the stair height to avoid an invisible high barrier at the lip.
     for cx,y,cz in FEATURES["pourers"]:
         for i in range(5):
