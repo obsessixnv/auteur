@@ -379,6 +379,23 @@ The old game must earn the exact file again and reopen it. The new game plays th
 
 Add `--out ../recovered` to make a new editable game on success. Run `../recovered/game play` to resume. Keep `.auteur/upgrade.json` there as the [comparison record](../docs/decisions/0159-save-transfer.md). The source projects and original progress stay unchanged. Current limits are format 1, 16 MiB and 36,000 ticks. Save files include controls and can include player input text.
 
+### Re-earn a checkpoint after adding scenery or values
+
+Adding one prop or value can change every state hash, starting at picture zero. Keep the original game and save together. Use `upgrade-save` when every hash must match. To test whether the same inputs can earn a fresh checkpoint under the edited rules, run this separate CLI command from the revised project.
+
+```sh
+./game reearn-save ../previous/linux/progress.save --from-build ../previous/linux/game
+./game reearn-save ../previous/linux/progress.save --from-build ../previous/linux/game --out ../return
+```
+
+Choose a trusted local executable. To use a saved version of this project, select `--baseline before-edit` as the previous game. Add `--previous-engine /path/to/old/eng` if that version pins another engine. The save selects the checkpoint or level exit. Completed games remain outside this command.
+
+The first invocation previews the result. A successful export creates an editable game, its own `.auteur/progress.save` and a report in `.auteur/reearn.json`. Run `../return/game play` with the engine that earned the new save. A packaged game can have a different identity even when it produces the same states. Keep saves private. They can contain typed player input.
+
+Read `first` for the first changed state hash. This can coexist with a pass. Read `difference` for the first required observation that changed, including the picture and the name of any changed or missing old value. `same_checkpoint` covers the event, level, clocks and recorded inputs. A score or value change can still fail the test. A mismatch exits 1. Invalid evidence, a failed replay or a destination conflict exits 2. Neither publishes a game.
+
+At every picture the command compares all previous named values, level, local clock, event, raw and applied input, dynamic poses, camera, subtitle, dialogue node and selection, and sound cues. It compares the result and score at the checkpoint. A saved source version also permits checking contacts, results and scores on every picture. A packaged game exposes only the final result and score. See `score_coverage` and `excluded`. New values, static poses, velocities, effects, interface controls, rendered pictures, mixed audio and later play can differ. This is evidence for one approach. Check the continuation separately.
+
 ## Test a brief interruption
 
 Run `./game probe --case lift-00-slip --baseline strict` with a saved version or omit the baseline for the current source. It detects short releases between equal held samples, then holds one action through one gap per trial on a copy. No changes are made to your take. The report retains the original result, each changed input hash, the first observed state difference and every tested outcome. Use `--control 2:grab`, `--max-gap 3`, `--start 0 --end 900` and `--budget 4` to constrain the search. Times here are input ticks. A successful substitution is evidence about that route. It does not show whether the player intended the release or which design change to accept.

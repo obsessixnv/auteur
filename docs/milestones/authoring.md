@@ -4,6 +4,8 @@ Follow the [engine plan](../plan.md). This log records evidence and unfinished w
 
 ## Handover · 18 December
 
+- [Re-earn a checkpoint](../decisions/0230-reearn-checkpoint.md) compared 289,692 old scalar readings on two distinct approaches to the gate in Silver. Both new saves reopened. Separate continuations reproduced all five revised recordings. The strict check still refuses at picture zero.
+
 - [Smaller native games](../decisions/0229-small-release.md) saved 77,096,544 bytes in the Linux build of Silver. All game data, recorded states and restarts matched.
 
 - [The Last Toll](../../games/toll/STUDY.md) tested two agents against one prompt and an undisclosed follow-up. Both games kept their endings. The C++ game accepted the old checkpoint directly. The Auteur game needed the original approach replayed. A clean rebuild confirmed all 29,420 revised states and 25,300 states after restarting Silver's five routes.

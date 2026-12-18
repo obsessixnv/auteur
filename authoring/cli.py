@@ -492,13 +492,22 @@ def parser():
     reopen = command("verify-source","Replay extracted source against a trusted release report with the local engine")
     reopen.add_argument("report",type=Path,help="Original report.json outside the extracted game")
     reopen.add_argument("--cases",help="Names or patterns, defaults to all cases in the report")
-    migration = command("upgrade-save","Re-earn a real checkpoint and compare every picture with a previous version")
-    migration.add_argument("slot",type=Path,help="Existing progress.save to read without changing it")
-    previous=migration.add_mutually_exclusive_group(required=True)
-    previous.add_argument("--from-build",type=Path,help="Trusted original game executable beside its data folder")
-    previous.add_argument("--baseline",help="Saved version of this editable project")
-    migration.add_argument("--previous-engine",type=Path,help="Trusted old engine pinned by the baseline")
-    migration.add_argument("--out",type=Path,help="Export an editable project with progress only on an exact match")
+    for key,summary in [
+        ("upgrade-save","Re-earn a real checkpoint and compare every picture with a previous version"),
+        ("reearn-save","Earn a new checkpoint after edits, allowing different hashes but checking all previous values"),
+    ]:
+        migration = command(key,summary)
+        if key=="reearn-save":
+            migration.description = (summary+". Checkpoints and exits only. A successful replay can still "
+                                     "differ in physics, effects or later play. Use upgrade-save for strict comparison.")
+        migration.add_argument("slot",type=Path,help="Existing progress.save to read without changing it")
+        previous=migration.add_mutually_exclusive_group(required=True)
+        previous.add_argument("--from-build",type=Path,help="Trusted original game executable beside its data folder")
+        previous.add_argument("--baseline",help="Saved version of this editable project")
+        migration.add_argument("--previous-engine",type=Path,help="Trusted old engine pinned by the baseline")
+        migration.add_argument("--out",type=Path,help=(
+            "Export an editable project with progress only on an exact match" if key=="upgrade-save" else
+            "Export a new editable project with its own progress on success"))
     package = command("verify-build","Relocate a trusted standalone game and check it against project recordings")
     package.add_argument("runner",type=Path)
     duration = command("playtime","Measure simulated time by level, visit, raw input and authored phase")
@@ -881,10 +890,13 @@ def execute(args):
         report = verify_source(game,args.report,args.cases,args.jobs)
         print(json.dumps(report,indent=2))
         return 0 if report["passed"] else 1
-    if action=="upgrade-save":
-        from .upgrade import upgrade
-        report=upgrade(game,args.slot,runner=args.from_build,baseline=args.baseline,
-                       previous_engine=args.previous_engine,out=args.out)
+    if action in ("upgrade-save","reearn-save"):
+        if action=="upgrade-save":
+            from .upgrade import upgrade as replay
+        else:
+            from .reearn import reearn as replay
+        report=replay(game,args.slot,runner=args.from_build,baseline=args.baseline,
+                      previous_engine=args.previous_engine,out=args.out)
         print(json.dumps(report,indent=2))
         return 0 if report["passed"] else 1
     if action in ("journey-reel","journey-stills"):
