@@ -230,6 +230,12 @@ impl Panel {
 
     /// Resolve directly from one picture. Missing values hide a panel.
     pub fn draw(&self, values: &Values, mut push: impl FnMut(Quad)) {
+        self.draw_tiles(values, |quad, _| push(quad));
+    }
+
+    /// Also supply the full source tile for filtering. A fill clips the
+    /// visible quad but leaves the texels on both sides of the cut available.
+    pub fn draw_tiles(&self, values: &Values, mut push: impl FnMut(Quad, [f32; 4])) {
         if let Some((key, expected)) = &self.show {
             let Some(&v) = values.get(key) else { return };
             if expected.map_or(v == 0., |n| n != v) {
@@ -263,7 +269,7 @@ impl Panel {
                     let digit = (number / 10_u32.pow(count - 1 - i)) % 10;
                     q.rect[0] = self.rect[0] + i as f32 * q.rect[2];
                     q.crop[0] = self.crop[0] as f32 + digit as f32 * q.crop[2];
-                    push(q);
+                    push(q, q.crop);
                 }
                 return;
             }
@@ -273,14 +279,17 @@ impl Panel {
                 if fill <= 0. {
                     return;
                 }
+                let tile = q.crop;
                 for rect in [&mut q.rect, &mut q.crop] {
                     if *axis == 1 {
                         rect[1] += (1. - fill) * rect[3]
                     }
                     rect[axis + 2] *= fill;
                 }
+                push(q, tile);
+                return;
             }
         }
-        push(q)
+        push(q, q.crop)
     }
 }

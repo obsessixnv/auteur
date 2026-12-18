@@ -33,6 +33,100 @@ fn fixture() -> store::World {
 }
 
 #[test]
+fn magnified_crops_never_sample_the_adjacent_tile() {
+    let Some(mut renderer) = Renderer::new(Size::default()).unwrap() else {
+        println!("SKIPPED: no graphics adapter for magnified panels");
+        return;
+    };
+    let source = "world.atlas models/inks.png
+value.index 1
+value.charge .625
+1.panel 0 0 640 38
+1.crop 4 4 1 1
+2.panel 128 90 384 120
+2.crop 12 16 4 3
+2.frame index 3
+3.panel 4 230 128 80
+3.crop 16 16 4 3
+3.fill charge x
+4.panel 144 230 128 80
+4.crop 16 16 4 3
+5.panel 280 230 128 80
+5.crop 16 16 4 3
+5.fill charge y
+6.panel 412 230 128 80
+6.crop 16 16 4 3
+7.panel 12 320 4 3
+7.crop 16 16 4 3
+90.view 45
+90.position 0 0 5
+90.target 0 0 0
+world.complete";
+    let mut scene = store::parse_in("../../scenes/body/post".as_ref(), source, "").unwrap();
+    let atlas = Arc::make_mut(scene.lighting.atlas.as_mut().unwrap());
+    for (i, p) in Arc::make_mut(&mut atlas.texture.rgba)
+        .chunks_mut(4)
+        .enumerate()
+    {
+        let (x, y) = (i % 128, i / 128);
+        let ink = if (x, y) == (4, 4) {
+            [1, 4, 7, 255]
+        } else if (16..20).contains(&x) && (16..19).contains(&y) {
+            [((x - 16) * 80) as u8, ((y - 16) * 120) as u8, 0, 255]
+        } else {
+            [255, 0, 255, 255]
+        };
+        p.copy_from_slice(&ink);
+    }
+    let image = renderer
+        .frame(
+            &scene.scene,
+            &[],
+            &scene.scene.views[0],
+            &[],
+            Looks::from(&scene),
+        )
+        .unwrap();
+    let ink = image.pixel(320, 19);
+    assert_eq!(ink, [1, 4, 7, 255]);
+    for y in 0..38 {
+        for x in 0..640 {
+            assert_eq!(image.pixel(x, y), ink, "single texel at {x},{y}");
+        }
+    }
+    for y in 90..210 {
+        for x in 128..512 {
+            assert_eq!(image.pixel(x, y)[2], 0, "frame at {x},{y}");
+        }
+    }
+    for y in 0..3 {
+        for x in 0..4 {
+            let [r, g, b, _] = image.pixel(12 + x, 320 + y);
+            assert!(
+                r.abs_diff(80 * x as u8) <= 1 && g.abs_diff(120 * y as u8) <= 1 && b == 0,
+                "native texel {x},{y}: {r} {g} {b}"
+            );
+        }
+    }
+    // A shrinking bar is a clip of the same pixels, not a rescaled gradient.
+    for y in 0..80 {
+        for x in 0..128 {
+            let same = |a: u32, b: u32| {
+                let a = image.pixel(a + x, 230 + y);
+                let b = image.pixel(b + x, 230 + y);
+                a.into_iter().zip(b).all(|(m, n)| m.abs_diff(n) <= 1)
+            };
+            if x < 80 {
+                assert!(same(4, 144), "horizontal fill at {x},{y}");
+            }
+            if y >= 30 {
+                assert!(same(280, 412), "vertical fill at {x},{y}");
+            }
+        }
+    }
+}
+
+#[test]
 fn artwork_stays_in_screen_coordinates_and_clears_after_a_seek_or_a_level_change() {
     let Some(mut renderer) = Renderer::new(Size::default()).unwrap() else {
         println!("SKIPPED: no graphics adapter for screen artwork");

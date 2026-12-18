@@ -483,6 +483,10 @@ value.charge .62
 
 For sharp lettering, choose the [sheet resolution](decisions/0200-panel-resolution.md) for the intended picture. At 1920 × 1080 a 100 × 12 panel covers 300 × 36 pixels. Draw the lettering at 300 × 36 or larger and keep the panel size unchanged. `world.atlas` accepts up to 8,388,608 pixels, 4096 per side and 16 MiB on disk. A sheet shared with decals or projections must fit their smaller 4,194,304 pixel budget.
 
+When scaling a panel, the renderer [keeps filtering inside its tile](decisions/0216-panel-edges.md).
+You can stretch one solid pixel into a full-width strip. Consecutive animation
+frames and digits can touch. A fill reveals part of the original gradient.
+
 Without a modifier, a panel draws one crop. Choose at most one of the following modifiers.
 
 | Record | Display |

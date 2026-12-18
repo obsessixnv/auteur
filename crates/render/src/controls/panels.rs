@@ -1,6 +1,6 @@
 //! Draw a sprite sheet in ID order, using the same logical coordinates
 //! and camera as controls. The game cannot intercept input with artwork.
-use super::{Canvas, INTERFACE};
+use super::{Canvas, HEIGHT, INTERFACE, WIDTH};
 use crate::surfaces::{panel_image, prefilter::Ready};
 use bevy::{camera::visibility::RenderLayers, prelude::*, render::render_resource::Extent3d};
 use std::collections::BTreeMap;
@@ -9,12 +9,14 @@ use store::{
     panel::{Atlas, Quad},
 };
 
+type Tile = (Quad, [f32; 4]);
+
 #[derive(Default)]
 pub(crate) struct Layer {
     sheet: Option<(u64, Handle<StandardMaterial>)>,
     entity: Option<Entity>,
-    quads: Vec<Quad>,
-    scratch: Vec<Quad>,
+    quads: Vec<Tile>,
+    scratch: Vec<Tile>,
 }
 
 fn material(world: &mut World, atlas: &Atlas) -> Handle<StandardMaterial> {
@@ -42,15 +44,54 @@ fn material(world: &mut World, atlas: &Atlas) -> Handle<StandardMaterial> {
         })
 }
 
-fn mesh(quads: &[Quad], atlas: &Atlas) -> Mesh {
+// Linear filtering reaches half a texel beyond a sample. Clamp at the
+// outermost texel centres, keeping the original slope in the interior.
+// Insetting just the two endpoints would shrink the entire picture.
+fn axis(q: &Quad, tile: &[f32; 4], i: usize, pixels: u32) -> ([(f32, f32); 4], usize) {
+    let start = q.crop[i];
+    let extent = q.crop[i + 2];
+    let lo = tile[i] + 0.5;
+    let hi = tile[i] + tile[i + 2] - 0.5;
+    let point = |t: f32, u: f32| {
+        (
+            q.rect[i] + t * q.rect[i + 2],
+            u.clamp(lo, hi) / pixels as f32,
+        )
+    };
+    let mut points = [point(0., start); 4];
+    let mut n = 1;
+    if hi > lo {
+        for u in [lo, hi] {
+            if u > start && u < start + extent {
+                points[n] = point((u - start) / extent, u);
+                n += 1;
+            }
+        }
+    }
+    points[n] = point(1., start + extent);
+    (points, n + 1)
+}
+
+fn mesh(quads: &[Tile], atlas: &Atlas) -> Mesh {
     let mut canvas = Canvas::default();
     let mut uv = Vec::with_capacity(4 * quads.len());
     let tex = &atlas.texture;
-    for q in quads {
-        canvas.rect(q.rect, -1., [1., 1., 1., q.opacity]);
-        let [x, y, w, h] = q.crop;
-        for (u, v) in [(x, y), (x + w, y), (x + w, y + h), (x, y + h)] {
-            uv.push([u / tex.width as f32, v / tex.height as f32]);
+    for (q, tile) in quads {
+        let (cols, width) = axis(q, tile, 0, tex.width);
+        let (rows, height) = axis(q, tile, 1, tex.height);
+        for (j, &(y, v)) in rows[..height].iter().enumerate() {
+            for (i, &(x, u)) in cols[..width].iter().enumerate() {
+                let br = canvas.positions.len() as u32;
+                canvas
+                    .positions
+                    .push([x - f32::from(WIDTH) / 2., f32::from(HEIGHT) / 2. - y, -1.]);
+                canvas.colors.push([1., 1., 1., q.opacity]);
+                uv.push([u, v]);
+                if i > 0 && j > 0 {
+                    let tr = br - width as u32;
+                    canvas.indices.extend([tr - 1, br, tr, tr - 1, br - 1, br]);
+                }
+            }
         }
     }
     canvas
@@ -75,7 +116,7 @@ impl Layer {
         };
         self.scratch.clear();
         for p in lighting.panels.values() {
-            p.draw(values, |q| self.scratch.push(q));
+            p.draw_tiles(values, |q, tile| self.scratch.push((q, tile)));
         }
         let same = self
             .sheet
