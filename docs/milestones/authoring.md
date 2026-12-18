@@ -4,6 +4,8 @@ Follow the [engine plan](../plan.md). This log records evidence and unfinished w
 
 ## Handover · 18 December
 
+- [Stable reflections](../decisions/0246-stable-reflections.md) remove the sampled flicker on a solid panel without a previous frame. Both profiles filled all 2,304 test pixels and cleared them when the panel moved. The current view limits which objects can appear in the reflection.
+
 - [Authored performance](../decisions/0242-motion-clips.md) took the same blade from a miss to a leather hit at tick 112 by changing footwork. A 60 Hz editing copy returned from Blender preserved the hit, its 34 damage and its time within the tick. The largest measured tip difference was 0.000834 mm across 211 pictures.
 
 - [Local blood settings](../decisions/0248-local-blood-display.md) apply to display, captures and packaged games. The same 171 states produced identical stereo audio and camera records in all three modes. Reduced kept 14 of the 1,671 affected airborne pixels in the renderer check.

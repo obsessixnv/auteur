@@ -4,6 +4,7 @@ pub(super) mod focus;
 mod fullscreen;
 mod ibl;
 mod lens;
+mod mirror;
 pub(super) mod mist;
 pub(super) mod order;
 pub(super) mod rays;
@@ -77,6 +78,7 @@ impl RenderMode {
             mist::install(app);
             order::install(app);
             ripples::install(app);
+            mirror::install(app);
         }
         if self == Self::Rays {
             rays::install(app);
@@ -366,6 +368,7 @@ impl Rig {
             }
             self.sky = Some(key);
         }
+        let previous_filter = self.environment.stable_reflections;
         if self.environment != env {
             world.insert_resource(fill(true, env.ambient));
             world.entity_mut(self.lamp).insert(sun(true, env.sun));
@@ -378,22 +381,35 @@ impl Rig {
             self.environment = env;
         }
         let reflective = env.reflections;
-        if self.reflections != reflective {
+        let stable = reflective && env.stable_reflections;
+        let balanced = world.get_resource::<RenderMode>() == Some(&RenderMode::Balanced);
+        if stable {
+            mirror::Mirror::set(world, camera, balanced);
+        }
+        if self.reflections != reflective || previous_filter != env.stable_reflections {
+            use bevy::core_pipeline::prepass::{DeferredPrepass, DepthPrepass, NormalPrepass};
             use bevy::pbr::ScreenSpaceReflections;
-            if reflective {
+            if !stable {
+                world.entity_mut(camera).remove::<mirror::Mirror>();
+            }
+            if stable {
+                world
+                    .entity_mut(camera)
+                    .remove::<ScreenSpaceReflections>()
+                    .insert((DepthPrepass, DeferredPrepass));
+            } else if reflective {
                 let mut reflections = ScreenSpaceReflections {
                     edge_fadeout: 0.01..0.09,
                     min_perceptual_roughness: 0.0..0.06,
                     max_perceptual_roughness: 0.26..0.36,
                     ..default()
                 };
-                if world.get_resource::<RenderMode>() == Some(&RenderMode::Balanced) {
+                if balanced {
                     reflections.linear_steps = 4;
                     reflections.bisection_steps = 2;
                 }
                 world.entity_mut(camera).insert(reflections);
             } else {
-                use bevy::core_pipeline::prepass::{DeferredPrepass, DepthPrepass, NormalPrepass};
                 let mut view = world.entity_mut(camera);
                 view.remove::<(ScreenSpaceReflections, DeferredPrepass)>();
                 // A custom PBR camera without SSAO has no depth pass of

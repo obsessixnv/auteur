@@ -57,7 +57,7 @@ Support authored local occlusion, relief, shared high-resolution textures, contr
 
 ### 4. Light the geometry and keep the fight readable
 
-[The first light field](decisions/0243-irradiance.md) brings sky visibility and a diffuse bounce to moving receivers. Inspect boundaries and thin walls. The bronze gear study also exposed unstable highlights with screen reflections on. Test metal and wet stone together before choosing a reflection profile.
+[The first light field](decisions/0243-irradiance.md) brings sky visibility and a diffuse bounce to moving receivers. Inspect boundaries and thin walls. Compare [coherent screen reflections](decisions/0246-stable-reflections.md) with the sampled lobe on polished bronze and wet paving. Check the cost and visible limits of both during camera turns.
 
 Evaluate directional light, sky and local bounce, practical lamps, contact shadows, fog depth and reflections in one place. Preserve colour in shadow and highlight detail on wet surfaces. Use deliberate foreground, middle distance and skyline values. Show the difference in a fixed exposure test before adding an exposure change. Keep attack silhouettes readable through smoke, bright windows and dark corners.
 

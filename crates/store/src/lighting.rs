@@ -45,6 +45,8 @@ pub struct Environment {
     /// Prepare material impact meshes and shaders on the opening picture.
     pub impact_warmup: bool,
     pub reflections: bool,
+    /// One coherent screen ray per pixel instead of stochastic sampling.
+    pub stable_reflections: bool,
     /// Impact strength and upper perceptual roughness on wet surfaces.
     pub ripples: Option<[f32; 2]>,
     pub skylight: Option<f32>,
@@ -262,13 +264,14 @@ impl Environment {
                 }
             }
             "reflections" => {
-                if v != "on" {
-                    return Err(format!("line {n}: expected world.reflections on").into());
+                if !matches!(v, "on" | "stable") {
+                    return Err(format!("line {n}: expected world.reflections on or stable").into());
                 }
                 if self.reflections {
                     return Err(duplicate().into());
                 }
                 self.reflections = true;
+                self.stable_reflections = v == "stable";
             }
             "ripples" => {
                 let values = read(v, n, field, [(0.001, 2.), (0.05, 1.)])?;
@@ -358,7 +361,12 @@ impl Environment {
             out.push(("world.halos".into(), scale.to_string()));
         }
         if self.reflections {
-            out.push(("world.reflections".into(), "on".into()))
+            let mode = if self.stable_reflections {
+                "stable"
+            } else {
+                "on"
+            };
+            out.push(("world.reflections".into(), mode.into()))
         }
         if let Some(values) = self.ripples {
             out.push(("world.ripples".into(), nums(&values)))
@@ -742,6 +750,29 @@ world.complete";
         let a = parse(&text).unwrap();
         assert_eq!(a, parse(&to_text(&a)).unwrap());
         assert_eq!(changes(&dry, &a).len(), 2);
+    }
+
+    #[test]
+    fn a_stable_reflection_edit_keeps_rain_and_physics() {
+        let text =
+            format!("{BODY}world.ripples 1.2 .34\nworld.reflections stable\nworld.complete\n");
+        let stable = parse_files(&text, "10.fixed world.reflections\n").unwrap();
+        let regular = parse_files(
+            &text.replace("stable", "on"),
+            "10.fixed world.reflections\n",
+        )
+        .unwrap();
+        assert_eq!(stable.scene, regular.scene);
+        assert!(stable.lighting.environment.reflections);
+        assert!(stable.lighting.environment.stable_reflections);
+        assert!(!regular.lighting.environment.stable_reflections);
+        assert_eq!(parse(&to_text(&stable)).unwrap().lighting, stable.lighting);
+        let delta = changes(&regular, &stable);
+        assert_eq!(delta.len(), 1);
+        assert_eq!(delta[0].key, "world.reflections");
+        for invalid in ["stable on", "on\nworld.reflections stable", "rgb"] {
+            assert!(parse(&text.replace("stable", invalid)).is_err());
+        }
     }
 
     #[test]
