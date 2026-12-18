@@ -254,4 +254,5 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0249](0249-receiver-local-stains.md) | Bind an impact mark to a moving rigid receiver, including across replay, removal and late join. |
 | [0250](0250-aimed-light.md) | Aim narrow lights, keep the shadow maps separate and bake their diffuse reflection with the rest of the room. |
 | [0251](0251-timing-distributions.md) | Report p50, p95, p99 and the slowest sampled tick separately for gameplay and synchronous picture reads. |
+| [0252](0252-follow-camera.md) | Keep free movement, eye clearance and a switchable opponent lock on a replayable third-person camera. |
 | [0253](0253-impact-vertex-uploads.md) | Pack projected deposits in a single pass and move complete impact meshes during extraction. |
