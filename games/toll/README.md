@@ -5,6 +5,15 @@ a cloister at dusk, fight the bell keeper and decide whether to bring
 back the sun. Both named their game after the brief. Copper and Silver
 are labels for the two submissions.
 
+[![The bridge at dusk in Copper and Silver](../../docs/showcase/toll.jpg)](../../docs/showcase/toll.mp4)
+
+[Watch 41 seconds of gameplay](../../docs/showcase/toll.mp4) · [Read the comparison](STUDY.md) · [Reviewer's notes with spoilers](SCREENING.md)
+
+After both games were frozen, each agent had 45 minutes for
+[one change](FOLLOWUP.md). A bronze prayer bell now hangs in the arena.
+Cut it during the keeper's wind-up to cancel the next wave. Cut it too
+late and the wave keeps coming. You get one chance per attempt.
+
 ## Build and play on Linux
 
 Both games run offline. Start in the repository root. Give each game
@@ -33,6 +42,12 @@ Dodge with Space and toggle lock with Tab. E and Q choose the ending.
 Read the [field guide](silver/vigil/PLAY.md). The [duel](silver/vigil/rules/main.ts)
 and [art generators](silver/vigil/make/) are editable.
 
+Try `target/silver/play --duel` to practise at the gate. Step left for
+half a second, listen for a chime and strike. Compare `--demo early`
+and `--demo late` to see the last possible interruption. The practice
+shortcut checks the original gate hash. If you change the crossing,
+play with a fresh slot until you have checked it again.
+
 ### Copper
 
 The second agent wrote a C++20 game with SDL2, OpenGL, EGL, libepoxy and
@@ -57,10 +72,16 @@ to watch a defeat, retry and the second ending. Keep the executable beside
 [render.hpp](copper/render.hpp) for the picture and [music.hpp](copper/music.hpp)
 for the sound.
 
+Move diagonally left towards the prayer bell. Strike the cord on blue.
+`./verify --window` runs 198 timing and approach trials. Try the two
+outcomes with `./play --replay evidence/early.keys` and
+`./play --replay evidence/late.keys`.
+
 ## What this checkout contains
 
-These are the initial games, recorded controls, generation tools and the
-checks needed for the commands above. The implementations are independent.
+These are the revised games, recorded controls, generation tools and the
+checks needed for the commands above. Get the [first submissions](https://github.com/obsessixnv/auteur/tree/1827ed8db17eb37a78a99324e923249dcd9bf961/games/toll)
+from revision `1827ed8d`. The implementations are independent.
 The build wrapper, file layout and trailing whitespace have been adapted
 for this repository. The original trial used a prebuilt Auteur at
 `d34a857`. No project assets were supplied. Each agent drew its own

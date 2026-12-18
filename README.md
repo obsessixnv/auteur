@@ -12,7 +12,9 @@
 
 A coding agent can write a targeting system. The hard part is showing it **which enemy you meant** when you said the fight felt wrong.
 
-In [Vesper Keep](games/vesper/README.md#change-a-fight), a tester ran past a guard and pressed focus. The camera picked a distant hound. We changed how targets were ranked and replayed the same keys. The first hit moved from tick 523 to 418. The guard fell **2.73 seconds earlier**. That recording now tests the next change to combat.
+We gave two agents [one brief](games/toll/BRIEF.md) and 105 minutes each. One chose C++ and OpenGL. The other used Auteur. Both built a playable game, then handled the same change to the boss fight. [Watch them side by side](docs/showcase/toll.mp4) or [build both versions](games/toll/README.md).
+
+The reviewer preferred the C++ camera and questioned a hit in the Auteur game. We replayed the inputs and [measured the moving weapon](docs/decisions/0227-impact-poses.md). Its shaft reached the player while the head was still half a metre away. The next agent can use that same check on any weapon. [See the timings, costs and limits of the comparison](games/toll/STUDY.md).
 
 1. **Point to a moment.** Your [in-game note](docs/game-author.md#leaving-a-note-in-play) keeps your words, the picture, the simulation snapshot and the inputs that got you there.
 2. **Test an explanation.** Ask your agent to find the first changed state, inspect the contacts, [check the camera](authoring/AGENT.md#check-the-camera) or [listen with one cue muted](docs/decisions/0128-soundcheck.md).

@@ -14,6 +14,7 @@ focus pause camd camb focusdistance aperture
 hud bossbar healthbar healthghost lifebar lifeghost cooldown lightleft
 intro title hint hintshow fault recovery dusk moonstage riposte savebadge helpmark phrase quote mourning decision glint flash coldflash gloam letterbox blood choice channel final won
 guard cold heat skyglow flare windflash
+votive answer singlecut silenced dropcount severangle prayeron prayerglow chargefall prayercard prayerbar prayerbeat litline
 """.split()
 initials=dict(connected=1,z=46.5,yaw=0,pitch=.04,bz=-2.4,bdir=pi,health=5,life=42,healthbar=1,healthghost=1,lifebar=1,lifeghost=1,
               lightleft=1,cooldown=1,focusdistance=7,camb=.86,camd=3.35,skyglow=1,hud=1,hint=1,hintshow=1,title=1)

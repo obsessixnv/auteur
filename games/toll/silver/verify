@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Replay the three proof takes in the shipped Linux game, without a display.
+"""Replay the five proof takes in the shipped Linux game, without a display.
 
 Each run starts in an empty temporary directory and compares every state with
 the original engine recording. By default, also quit at the checkpoint, then
@@ -75,6 +75,11 @@ def observations(trace, case):
     starts = []
     snapshots = []
     changes = []
+    cuts = []
+    launches = []
+    rehung = []
+    landings = []
+    locked = False
     anchor = None
     won = None
     paused = 0
@@ -98,6 +103,32 @@ def observations(trace, case):
                 tight += 1
             if tick > 0 and v["pause"]:
                 paused += 1
+            if old and phase == 2 and old["stage"] != 2:
+                check(not v["votive"] and not v["answer"], "Old fall carried into a fresh duel")
+                if old["stage"] == 7:
+                    rehung.append(tick)
+                locked = False
+            if old and v["dropcount"] > old["dropcount"]:
+                check(not locked and v["votive"] == 1, "The same bell dropped twice")
+                check(v["attack"] == 13 and v["singlecut"], "Expected normal sword contact")
+                check(old["kind"] == 2, "Expected a wave wind-up or recovery")
+                if v["answer"] == 1:
+                    check(old["ba"] < 80 and v["kind"] == 7 and not v["wt"],
+                          "Interruption must clear only the raised-mace stroke")
+                else:
+                    check(v["answer"] == 2 and old["wt"] > 0 and
+                          v["wt"] == old["wt"] + 1 and v["kind"] == 2,
+                          "Late cut must leave the travelling wave active")
+                locked = True
+                cuts.append(dict(tick=tick, charge_before=int(old["ba"]),
+                                 outcome="silenced" if v["answer"] == 1 else "late",
+                                 wave_age_before=int(old["wt"]), wave_age_after=int(v["wt"])))
+            if old and old["votive"] < 24 and v["votive"] == 24:
+                landings.append(tick)
+            if locked:
+                check(v["votive"] > 0, "Fallen bell rose before retry")
+            if old and v["sheets"] > old["sheets"] and phase == 2:
+                launches.append(tick)
             if old:
                 for key in ("seals", "sheltevents", "escapes", "bonds", "deaths"):
                     if v[key] > old[key]:
@@ -107,18 +138,31 @@ def observations(trace, case):
             old = v
     check(anchor and won, "Missing checkpoint or victory")
     check(v["life"] == 0 and v["bonds"] == 2 and v["seals"] == 2, "Unfinished battle")
-    check(v["deaths"] == (case == "cut"), "Unexpected death count")
-    check(phase == (6 if case == "cut" else 5), "Wrong choice")
-    if case == "cut":
+    check(v["deaths"] == (case in ("cut", "late")), "Unexpected death count")
+    check(phase == (6 if case in ("cut", "late") else 5), "Wrong choice")
+    if case in ("cut", "late"):
         check([p["phase"] for p in starts].count("duel") == 2, "Retry was absent")
     if case == "ring":
         check(v["sheltevents"] >= 2, "Expected stone cover")
     check(v["escapes"] > 0, "Expected a timed dodge")
+    if case == "early":
+        check([c["tick"] for c in cuts] == [1166] and v["silenced"] == 1, "Failed early cut")
+        check(launches and launches[0] > 1166 and not changes, "Unexpected first wave or injury")
+    elif case == "late":
+        check([c["tick"] for c in cuts] == [1167, 2277] and v["silenced"] == 1,
+              "Expected a late cut and a successful second attempt")
+        check(launches[0] == 1166 and changes[0] == {"tick":1202, "life":4}, "Wave did not hit")
+        check(rehung == [2189] and any(t > 2314 for t in launches), "Missing restored duel")
+    else:
+        check(not cuts and not v["dropcount"], "The ordinary route cut the small bell")
+    check(len(cuts) == len(landings), "Missing bronze impact")
     totals = {k: int(v[k]) for k in ("hits", "wavehits", "escapes", "sheltevents", "parries",
-                                      "deaths", "bonds", "seals", "health", "blade", "blocks")}
+                                      "deaths", "bonds", "seals", "health", "blade", "blocks", "dropcount", "silenced")}
     return dict(checkpoint=anchor, result_tick=won, result_seconds=round(won / 60, 3),
                 phases=starts, paused_ticks=paused, tight_duel_camera_ticks=tight,
-                totals=totals, life_changes=changes, events=events, campaign=snapshots)
+                totals=totals, life_changes=changes, events=events, campaign=snapshots,
+                prayer=dict(cuts=cuts, floor_contacts=landings, restored_on_retry=rehung,
+                            duel_waves=launches))
 
 
 def verify(case, resume):
@@ -137,6 +181,11 @@ def verify(case, resume):
         for expected in spec["require"]:
             check(expected in log, "Missing engine event " + expected)
         info = observations(trace, case)
+        for contact in info["prayer"]["cuts"]:
+            sound = "absolve" if contact["outcome"] == "silenced" else "unheard"
+            check(f"sound {contact['tick']} {sound} at" in log, "Missing contact sound")
+        for tick in info["prayer"]["floor_contacts"]:
+            check(f"sound {tick} bronze at" in log, "Missing landing sound")
         split = info["checkpoint"]
         if resume:
             progress = temp / "two.save"
@@ -151,20 +200,20 @@ def verify(case, resume):
             check(spec["require"][-1] in ending, "Resume outcome mismatch")
             info["restored_states"] = len(replay)
     info.update(case=case, states=len(complete), last=complete[-1].split()[1],
-                score=2 if case == "cut" else 1, seconds=round(ticks / 60, 3))
+                score=2 if case in ("cut", "late") else 1, seconds=round(ticks / 60, 3))
     return info
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("cases", nargs="*", help="ring, cut or rush. All by default")
+    parser.add_argument("cases", nargs="*", help="early, late, ring, cut or rush. All by default")
     parser.add_argument("--no-resume", action="store_true", help="Only check the full takes")
     parser.add_argument("--json", action="store_true", help="Print timings and game events")
     args = parser.parse_args()
     output = []
     for name in args.cases or list(CASES):
         if name not in CASES:
-            parser.error("Choose ring, cut or rush")
+            parser.error("Choose early, late, ring, cut or rush")
         result = verify(name, not args.no_resume)
         if not args.json:
             suffix_text = ("" if args.no_resume else

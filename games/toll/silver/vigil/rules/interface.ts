@@ -24,6 +24,17 @@ function advice(s:S):number{
   }
   if(s.stage===2){
     if(s.perfect>0)return 11
+    if(s.votive&&s.answer===1&&s.kind===7&&s.votive<91)return 33
+    if(s.votive&&s.answer===2&&s.votive<92)return s.wt&&!s.volley?34:35
+    if(s.votive&&s.answer===3&&s.votive<78)return 36
+    if(!s.votive&&!s.links&&s.kind!==1){
+      if(inReach(s)){
+        if(appeals(s))return s.ba<68||s.singlecut?32:4
+        if(s.wt&&!s.volley)return 4
+        if(!s.kind||s.kind===2)return 31
+      }
+      if(s.age<80&&nearBell(s)<3.42&&s.z>6.36&&s.x>-2.41&&s.focus)return 30
+    }
     if(s.elapsed>=7560&&s.elapsed<7780)return 13
     if(s.elapsed>=6990&&s.elapsed<7170)return 28
     if(!s.focus)return 14
@@ -67,6 +78,12 @@ function display(w:World,s:S){
   s.moonstage=Math.floor(24*(1-s.lightleft))
   s.helpmark=s.hud&&s.stage===2?.76:0
   s.title=s.stage===0&&!s.seals?1-ease(2.48,6.12,Math.max(s.moving,s.acted?1.42+s.elapsed*.021:0)):0
+  const near=nearBell(s)
+  const shown=s.stage===2&&!s.votive&&!s.links&&s.kind!==1
+  const visit=Math.max((1-ease(91,138,t))*(1-ease(3.43,4.04,near)),1-ease(2.48,3.04,near))
+  s.prayercard=shown?visit*ease(0,12,t):0
+  s.prayerbeat=s.prayercard*Number(appeals(s))
+  s.prayerbar=appeals(s)&&!s.votive?clamp(1-s.ba/68):0
   const cue=advice(s)
   if(s.hint!==cue){
     s.hint=cue;s.hintshow=.18

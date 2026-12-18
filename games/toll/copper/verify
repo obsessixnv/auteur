@@ -5,6 +5,7 @@ import array
 import math
 import csv
 import hashlib
+import gzip
 import itertools
 import json
 import os
@@ -176,7 +177,200 @@ def check_runs(tmp):
     print('PASS  sunset brings a third moving wave into the first encounter')
 
 
-def live_events(tmp):
+def check_prayer(tmp):
+    # All tests use ordinary input files and the normal binary.
+    changes = EVIDENCE / 'change'
+    for line in (changes / 'legacy.sha256').read_text().splitlines():
+        expected, file = line.split()
+        name = Path(file).stem
+        path = tmp / file
+        game('--simulate', '--trace', path, '--replay', EVIDENCE / (name + '.keys'))
+        require(digest(path) == expected, name + ' old state trace changed')
+    print('PASS  all six original control tapes match every original CSV byte')
+
+    ring = read_inputs(EVIDENCE / 'ring.keys')
+    def run(name, *extra, frames=None):
+        if frames is not None:
+            tape = tmp / 'variation.keys'
+            write_inputs(tape, frames)
+        else:
+            tape = EVIDENCE / (name+'.keys')
+            controls = read_inputs(tape)
+            if name in ('early', 'late', 'restore'):
+                require(controls == read_inputs(EVIDENCE / 'routes' / tape.name),
+                        name + ' live input differs from its source')
+            if name not in ('crossfire', 'echo-late'):
+                require(controls[:2532] == ring[:2532], name + ' first approach differs')
+        dst = tmp / 'bell.csv'
+        game('--simulate', '--replay', tape, '--bell-trace', dst, *extra)
+        if name in ('early', 'late', 'restore'):
+            logged = gzip.decompress((changes / (name+'.bell.csv.gz')).read_bytes())
+            require(logged == dst.read_bytes(), name + ' differs from recorded live bell telemetry')
+        with dst.open(newline='') as raw:
+            # Dict indexed by the game's tick. Tick zero is drawn before any input.
+            return {int(row['tick']): row for row in csv.DictReader(raw)}
+
+    def at(rows, tick, **checks):
+        actual = rows[tick]
+        for field, expected in checks.items():
+            require(actual[field] == str(expected), 'tick %d, %s expected %s, saw %s' %
+                    (tick, field, expected, actual[field]))
+
+    def cut(rows, t, result, action, age):
+        at(rows, t-1, hanging=1, release=-1, result='none')
+        at(rows, t, hanging=0, release=t, elapsed=0, result=result, atAction=action,
+           atAge=age, bellSounds=3 if result == 'interrupted' else 5)
+        r = rows[t]
+        require(11 <= int(r['swing']) <= 23 and float(r['distance']) <= 2.26, 'cut outside reach')
+        require(.93 <= float(r['cy']) <= 3.65 and
+                math.hypot(float(r['cx']) + 2.35, float(r['cz']) + 6.10) <= .0841,
+                'cut contact outside cord')
+        at(rows, t+15, elapsed=15, bellSounds=8, hanging=0)
+
+    early = run('early')
+    late = run('late')
+    at(early, 2531, armed=0, hanging=0)
+    at(early, 2532, armed=1, hanging=1)
+    at(early, 2557, attack='raise', windup=1)
+    cut(early, 2622, 'interrupted', 'raise', 65)
+    at(early, 2622, attack='reel', ba=0, hp=5, bhp=36)
+    at(early, 2718, attack='stalk', hp=5, pulses=2)
+    require(all(r['waves']=='0' for t,r in early.items() if t>=2532), 'interrupted attack launched')
+    at(early, 2936, hp=4, meleeHits=1, hanging=0)
+    print('PASS  early 2622 stops the slam, no damage to keeper, next sweep hits at 2936')
+
+    at(late, 2670, attack='slam', ba=13, waves=1, pulses=3)
+    cut(late, 2682, 'late', 'slam', 25)
+    at(late, 2682, waves=1, pulses=3, hp=5)
+    at(late, 2723, waves=1, touched=1, hp=4, waveHits=1)
+    radius = [float(late[t]['radius']) for t in range(2670, 2724)]
+    require(all(abs(y-x-7.25/60)<.00002 for x,y in zip(radius,radius[1:])),
+            'travelling wave slowed down during late release')
+    print('PASS  late 2682 keeps 7.25 m/s wave moving through contact and HP loss at 2723')
+
+    first, last = run('last-safe'), run('on-impact')
+    cut(first, 2669, 'interrupted', 'slam', 12)
+    at(first, 2670, attack='reel', waves=0, pulses=2)
+    cut(last, 2670, 'late', 'slam', 13)
+    at(last, 2670, attack='slam', waves=1, pulses=3)
+    print('PASS  last-safe 2669 interrupts, on-impact 2670 does not erase the new front')
+
+    spent = run('off-beat')
+    cut(spent, 2984, 'spent', 'draw', 12)
+    at(spent, 3040, attack='sweep', hanging=0)
+    at(spent, 3050, meleeHits=1, hp=3)
+    echo = run('echo-late')
+    cut(echo, 8082, 'late', 'slam', 25)
+    at(echo, 8140, waves=2, pulses=4)
+    at(echo, 8159, waves=3, pulses=5)
+    simultaneous = run('crossfire')
+    cut(simultaneous, 8954, 'interrupted', 'raise', 78)
+    at(simultaneous, 8954, waves=1, hp=1, pulses=6)
+    require(all(float(simultaneous[t]['tower']) > float(simultaneous[t-1]['tower'])
+                for t in range(8915,9065)), 'tower wave failed to advance during interruption')
+    at(simultaneous, 9065, hp=0, stage='death', pulses=6, waveHits=3)
+    print('PASS  off-beat melee, late echo and an independent lethal tower wave all survive')
+
+    again = run('restore')
+    at(again, 3470, attack='slam', waves=1, pulses=3, hanging=0)
+    at(again, 3508, waveHits=1, hp=2)
+    at(again, 4010, stage='death', hanging=0)
+    at(again, 4110, stage='death', hanging=0)
+    at(again, 4111, stage='duel', hanging=1, release=-1, attempt=2, hp=5, bhp=36)
+    cut(again, 4205, 'interrupted', 'raise', 69)
+    require([t for t,r in again.items() if int(r['bellSounds'])&1] == [2622,4205],
+            'expected one sever per attempt')
+    print('PASS  bell stays down through the next wave and death, R at 4111 restores it, 4205 cuts again')
+
+    early_keys = read_inputs(EVIDENCE / 'early.keys')
+    none = (frozenset('-'), 0, 0)
+    reach = early_keys[:]
+    reach[2532:2560] = [none]*28
+    miss = run('miss', frames=reach)
+    at(miss, 2670, hanging=1, waves=1, result='none')
+    held = early_keys[:]
+    held[2604:2800] = [(frozenset('j'), 0, 0)]*196
+    chain = run('chain', frames=held)
+    require(sum(int(r['bellSounds'])&1 for r in chain.values()) == 1, 'held mouse cut more than once')
+    require(sum(r['swing']=='0' for t,r in chain.items() if 2605<=t<=2800)>=4, 'chain did not repeat')
+    print('PASS  no approach leaves the bell intact, a held strike chain spends it once')
+
+    late_keys = read_inputs(EVIDENCE / 'late.keys')
+    late_keys[2707:2712] = [(frozenset('wx'), 0, 0)]*5
+    sidestep = run('dodge', frames=late_keys)
+    at(sidestep, 2682, result='late', release=2682)
+    at(sidestep, 2723, waves=1, touched=1, hp=5, waveHits=0, dodged=2)
+    print('PASS  add W+Space after the late cut and the moving wave can still be dodged')
+
+    # A full victory and both choices after an interruption.
+    proof = EVIDENCE / 'double-cut.keys'
+    inputs = read_inputs(proof)
+    require(inputs == read_inputs(EVIDENCE / 'routes' / proof.name), 'double-cut source differs')
+    require(inputs[:2630] == early_keys[:2630], 'double-cut interruption prefix')
+    victory = run('double-cut')
+    at(victory, 2622, result='interrupted', attack='reel')
+    at(victory, 5010, stage='silence', hp=5, bhp=0)
+    at(victory, 5692, stage='night')
+    at(victory, 6661, stage='night', hanging=0, hp=5, waveHits=0, meleeHits=0, dodged=12)
+    inputs[5691] = (frozenset('e'), 0, 0)
+    dawn = run('other', frames=inputs)
+    at(dawn, 5692, stage='dawn')
+    at(dawn, 6661, stage='dawn', hanging=0, hp=5)
+    print('PASS  win unharmed after a cut and finish at night, switch the last choice to reach dawn')
+
+    slot = tmp / 'prayer-checkpoint'
+    game('--simulate', '--fresh', '--save', slot, '--frames', 2670,
+         '--replay', EVIDENCE / 'early.keys')
+    require(slot.read_bytes() == (tmp/'checkpoint').read_bytes(), 'release changed the save')
+    legacy_slot = (changes/'original.checkpoint').read_bytes()
+    require(slot.read_bytes() == legacy_slot, 'checkpoint differs from frozen executable')
+    slot.write_bytes(legacy_slot)
+    restored = run('resume', '--continue', '--save', slot, frames=early_keys[2532:])
+    at(restored, 1, hanging=1, attempt=1, hp=5, bhp=36)
+    cut(restored, 90, 'interrupted', 'raise', 65)
+    print('PASS  quit after a cut, identical original checkpoint, --continue restores a working bell')
+
+
+
+def check_window(tmp):
+    # Fix every control except the time of a one-tick strike. All trials
+    # begin on the bridge so they include approach, checkpoint and oath.
+    source = read_inputs(EVIDENCE / 'early.keys')
+    no = (frozenset('-'), 0, 0)
+    tap = (frozenset('j'), 0, 0)
+    temp_tape = tmp / 'probe.keys'
+    temp_csv = tmp / 'probe.csv'
+    def trial(prefix):
+        write_inputs(temp_tape, prefix + [tap] + [no]*33)
+        game('--simulate', '--replay', temp_tape, '--bell-trace', temp_csv)
+        with temp_csv.open('rb') as f:
+            fields = f.readline().decode().strip().split(',')
+            f.seek(-1024, 2)
+            return dict(zip(fields, f.readlines()[-1].decode().strip().split(',')))
+    start = source[:2560]
+    outcomes = {}
+    ages = set()
+    for delay in range(121):
+        result = trial(start + [no]*delay)
+        command = len(start)+1+delay
+        outcomes.setdefault(result['result'], []).append(command)
+        ages.add(int(result['release'])-command)
+    require(outcomes=={'interrupted':list(range(2561,2653)), 'late':list(range(2653,2682))}
+            and ages=={17}, 'unexpected single-tap timing window')
+    print('PASS  121 tap tests. Ticks 2561 through 2652 interrupt, 2653 through 2681 release late')
+    approaches = {}
+    for duration in range(0,77):
+        prefix = source[:2532]+[(frozenset('wa'),0,0)]*duration
+        result = trial(prefix+[no]*(2616-len(prefix)))
+        approaches.setdefault(result['result'], []).append(duration)
+        if result['result']=='interrupted':
+            require(result['release']=='2634', 'unexpected distance probe contact tick')
+    require(approaches=={'none':list(range(18)), 'interrupted':list(range(18,77))},
+            'unexpected approach distance dependence')
+    print('PASS  77 approach tests. Walk W+A for 0-17 ticks to miss, 18-76 ticks to interrupt at 2634')
+
+
+def live_events(tmp, routes):
     # No physical display, input injection outside this process, or speakers.
     env = os.environ.copy()
     env.pop('DISPLAY', None)
@@ -184,27 +378,33 @@ def live_events(tmp):
     env.update(SDL_VIDEODRIVER='offscreen', SDL_VIDEO_DRIVER='offscreen',
                SDL_AUDIODRIVER='dummy', SDL_AUDIO_DRIVER='dummy',
                SDL_AUDIO_DEVICE_SAMPLE_FRAMES='480')
-    for route in ['ring', 'cut']:
+    for route in routes:
         source = EVIDENCE / 'routes' / (route + '.keys')
         recorded = tmp / (route + '-live.keys')
         actual_csv = tmp / 'live.csv'
         actual_wav = tmp / 'live.wav'
+        actual_bell = tmp / 'live-bell.csv'
         print('Playing the full %s route in real time through SDL...' % route, flush=True)
         subprocess.run([REPLAY, '--fresh', '--replay', source, '--through-sdl',
                         '--record', recorded, '--trace', actual_csv, '--wav', actual_wav,
-                        '--save', tmp / 'live-save'], env=env, check=True)
+                        '--bell-trace', actual_bell, '--save', tmp / 'live-save'], env=env, check=True)
         require(recorded.read_bytes() == (EVIDENCE / (route + '.keys')).read_bytes(),
                 'recorded controls differ in ' + route)
         replay_csv = tmp / 'replay.csv'
         replay_wav = tmp / 'replay.wav'
-        game('--simulate', '--replay', recorded, '--trace', replay_csv, '--wav', replay_wav)
+        replay_bell = tmp / 'replay-bell.csv'
+        game('--simulate', '--replay', recorded, '--trace', replay_csv, '--wav', replay_wav,
+             '--bell-trace', replay_bell)
+        require(digest(actual_bell) == digest(replay_bell), route + ' live and replay bell differ')
         require(digest(actual_csv) == digest(replay_csv), route + ' live and replay traces differ')
         require(digest(actual_wav) == digest(replay_wav), route + ' live and replay PCM differs')
         print('PASS  ' + route + ' SDL controls, replay state and WAV', flush=True)
 
 
 def check_mix(tmp):
-    for line in (EVIDENCE / 'audio.sha256').read_text().splitlines():
+    lines = (EVIDENCE / 'audio.sha256').read_text().splitlines()
+    lines += (EVIDENCE / 'change' / 'prayer.sha256').read_text().splitlines()
+    for line in lines:
         expected, file = line.split()
         name = Path(file).stem
         dst = tmp / file
@@ -215,6 +415,31 @@ def check_mix(tmp):
             require(stream.getnframes() == ticks * 800, name + ' sample count')
         require(digest(dst) == expected, name + ' PCM hash differs from the release build')
         print('PASS  ' + name + ' PCM samples and SHA-256')
+
+
+    # The hammer and the music are loud at a late cut. In addition to
+    # broadband level, isolate the prime of the small bronze casting.
+    for name, tick in [('early',2622), ('late',2682)]:
+        with wave.open(str(tmp/(name+'.wav')), 'rb') as stream:
+            stream.setpos((tick-6)*800)
+            pcm = array.array('h', stream.readframes(12*800))
+        def peak(x):
+            return 20*math.log10(max(.0000001,x))
+        def rms(lo, hi):
+            part = pcm[lo*1600:hi*1600]
+            return peak(math.sqrt(sum(x*x for x in part)/len(part))/32768)
+        def prime(start):
+            part = pcm[start*1600:(start+6)*1600]
+            mono = [(a+b)/65536 for a,b in zip(part[::2],part[1::2])]
+            n = len(mono)
+            signal = [x*(1-math.cos(2*math.pi*j/n)) for j,x in enumerate(mono)]
+            def component(fn):
+                return sum(x*fn(2*math.pi*587.33*j/48000) for j,x in enumerate(signal))
+            return peak(2*math.hypot(component(math.cos),component(math.sin))/n)
+        change = prime(6)-prime(0)
+        require(change > 10, 'missing small-bell prime on '+name)
+        print('PASS  %-7s tick %4d  587.33 Hz +%.2f dB  full mix RMS %+.2f dB' %
+              (name,tick,change,rms(6,8)-rms(1,6)))
 
 
 def check_images(tmp):
@@ -228,10 +453,21 @@ def check_images(tmp):
             require(digest(tmp / name) == digest(EVIDENCE / 'screens' / name),
                     'different PNG for ' + name + ' (check GPU, driver and build)')
         print('PASS  ' + route + ' final framebuffer PNGs')
+    saved = EVIDENCE / 'change'
+    slot = tmp / 'legacy-image'
+    slot.write_bytes((saved/'original.checkpoint').read_bytes())
+    game('--headless', '--continue', '--save', slot, '--frames', 1,
+         '--prefix', tmp/'resume-', '--snap', '0')
+    require(digest(tmp/'resume-0.png')==digest(saved/'resume-0.png'),
+            'different opening view from the original checkpoint')
+    require(digest(tmp/'resume-0.png')!=digest(saved/'old-resume-0.png'),
+            'expected a changed first image on resume')
+    print('PASS  saved duel shows the new prayer bell at frame zero')
 
 
 def check_media():
-    for name, ticks in [('duel', 1440), ('ring', 7418), ('cut', 8749)]:
+    for name, ticks in [('duel', 1440), ('ring', 7418), ('cut', 8749),
+                        ('early', 480), ('late', 480), ('restore', 1882)]:
         path = EVIDENCE / (name + '.mp4')
         probe = subprocess.check_output(['ffprobe', '-v', 'error', '-show_streams',
                                          '-of', 'json', str(path)])
@@ -241,7 +477,19 @@ def check_media():
         require(int(v['nb_frames']) == (ticks+1)//2, name + ' frames')
         require((int(a['sample_rate']), a['channels']) == (48000, 2), name + ' audio')
         require(abs(float(a['duration'])-ticks/60) < .024, name + ' audio duration')
-        print('PASS  %-7s %4d frames and %.3f s of stereo audio' %
+        # Decode order differs when the encoder reorders pictures. PTS
+        # sorted into presentation order must be unique and contiguous.
+        packet_data = subprocess.check_output([
+            'ffprobe', '-v', 'error', '-show_entries', 'packet=stream_index,pts,duration',
+            '-of', 'json', str(path)])
+        packets = json.loads(packet_data)['packets']
+        for info in (v,a):
+            seq = sorted((p['pts'],p['duration']) for p in packets if p['stream_index']==info['index'])
+            require(len(seq)==int(info['nb_frames']), name + ' missing packets')
+            require(all(length>0 and pts+length==next_pts
+                        for (pts,length),(next_pts,_) in zip(seq,seq[1:])),
+                    name + ' gap or duplicate timestamp in ' + info['codec_type'])
+        print('PASS  %-7s %4d contiguous frames and %.3f s of stereo audio' %
               (name, int(v['nb_frames']), float(a['duration'])))
 
 
@@ -263,6 +511,9 @@ def check_sync(tmp):
     # against the independent screenshots and the raw mix at the same ticks.
     for movie, route, start, duration, points in [
         ('duel', 'ring', 2532, 1440, [3450]),
+        ('early', 'early', 2532, 480, [2608, 2622, 2668]),
+        ('late', 'late', 2532, 480, [2682, 2708, 2724]),
+        ('restore', 'restore', 2532, 1882, [3490, 4068, 4112, 4206]),
         ('ring', 'ring', 0, 7418, [0, 3450, 7166]),
         ('cut', 'cut', 0, 8749, [4190, 7822, 8210]),
     ]:
@@ -300,10 +551,17 @@ if __name__ == '__main__':
     parser.add_argument('--sync', action='store_true', help='compare decoded movies to stills and PCM')
     parser.add_argument('--full', action='store_true', help='check all recorded media and game results')
     parser.add_argument('--sdl', action='store_true', help='also repeat the offscreen realtime SDL runs (4m 30s)')
+    parser.add_argument('--prayer-sdl', action='store_true',
+                        help='repeat early, late, retry and double-cut offscreen through SDL (about 5 min)')
+    parser.add_argument('--window', action='store_true',
+                        help='vary one button over 121 start ticks and try 77 approach lengths')
     args = parser.parse_args()
     with tempfile.TemporaryDirectory(prefix='last-toll-') as name:
         tmp = Path(name)
         check_runs(tmp)
+        check_prayer(tmp)
+        if args.window or args.full:
+            check_window(tmp)
         if args.mix or args.sync or args.full:
             check_mix(tmp)
         if args.images or args.full:
@@ -313,4 +571,6 @@ if __name__ == '__main__':
         if args.sync or args.full:
             check_sync(tmp)
         if args.sdl:
-            live_events(tmp)
+            live_events(tmp, ['ring', 'cut'])
+        if args.prayer_sdl:
+            live_events(tmp, ['early', 'late', 'restore', 'double-cut'])

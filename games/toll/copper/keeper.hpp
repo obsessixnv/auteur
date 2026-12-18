@@ -46,6 +46,20 @@ struct BellRig {
         Bearing kneel={.59f,-.24f,.07f,.716f,.344f,.38f,0,{-1.34f,.452f,1.276f}};
         Bearing high={-.35f,-.23f,-.187f,.039f,-.14f,.153f,1,{-1.117f,4.312f,-.658f}};
         Bearing impact={.718f,.13f,.035f,.655f,.047f,.375f,1,{0,.442f,k.groundReach()}};
+        // Reconstruct the pose at the exact interrupted animation frame.
+        // Reel away from it instead of completing the slam or snapping to idle.
+        auto lifting=[&](float f){
+            Bearing b=rest.toward(high,S(0,.72f,f));
+            b.clapper.x-=.981f*sinf(PI*S(0,.72f,f));
+            b.bend+=.046f*sinf(PI*f);return b;
+        };
+        auto falling=[&](float a){
+            float j=S(0,slamContact+.24f,a);
+            Bearing b=high.toward(impact,j);
+            b.clapper.z+=2.06f*sinf(j*PI);
+            b.clapper.y+=.74f*sinf(j*PI);
+            b.bend+=.086f*pulse(a,13,16,27);return b;
+        };
         Bearing b=rest;
         if(k.action==Action::Draw){
             float j=S(0,.81f,f);
@@ -53,16 +67,16 @@ struct BellRig {
             b.clapper.z+=.281f*sinf(PI*j);
             b.clapper.y+=.124f*sinf(PI*j);
         }else if(k.action==Action::Sweep)b=swingPose(f);
-        else if(k.action==Action::Raise){
-            b=rest.toward(high,S(0,.72f,f));
-            b.clapper.x-=.981f*sinf(PI*S(0,.72f,f));
-            b.bend+=.046f*sinf(PI*f);
-        }else if(k.action==Action::Slam){
-            float j=S(0,slamContact+.24f,a);
-            b=high.toward(impact,j);
-            b.clapper.z+=2.06f*sinf(j*PI);
-            b.clapper.y+=.74f*sinf(j*PI);
-            b.bend+=.086f*pulse(a,13,16,27);
+        else if(k.action==Action::Raise)b=lifting(f);
+        else if(k.action==Action::Slam)b=falling(a);
+        else if(k.action==Action::Reel){
+            auto& bell=g.prayer;
+            Bearing broken=bell.atAction==Action::Raise?
+                lifting(float(bell.atAge)/liftLength):falling(bell.atAge);
+            Bearing arch={-.573f,-.574f,.245f,.134f,-.351f,.43f,.12f,{-2.273f,3.376f,.715f}};
+            Bearing shaken={.664f,-.35f,-.264f,.712f,.447f,.34f,0,{-1.814f,.444f,1.506f}};
+            b=broken.toward(arch,S(0,.16f,f)).toward(shaken,S(.16f,.41f,f)).toward(rest,S(.65f,1,f));
+            b.crown+=.127f*pulse(f,.1f,.57f,.87f)*sinf(a*.63f);
         }else if(k.action==Action::Rest){
             if(k.previous==Action::Slam)b=impact.toward(rest,S(.55f,1,f));
             else{

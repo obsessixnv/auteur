@@ -101,6 +101,7 @@ class Atlas:
     def __init__(self):
         self.items=[]
         self.ids=5000
+        self.prayer_start=99999
     def add(self,img,x,y,w=None,h=None,**meta):
         if isinstance(img,Card):img=img.finish()
         if w is None:w=img.width/2
@@ -112,11 +113,24 @@ class Atlas:
         y=0;x=0;row=0
         boxes={}
         for id,img,panel,options in sorted(self.items,key=lambda v:-v[1].height):
+            if id>=self.prayer_start:continue
             if x+img.width>4096:x=0;y+=row+4;row=0
             assert y+img.height<=2048,(id,y+img.height)
             atlas.paste(img,(x,y))
             boxes[id]=(x,y,img.width,img.height)
             x+=img.width+4;row=max(row,img.height)
+        # Keep all old crop coordinates. The original top row leaves a
+        # broad empty strip below the three vignettes and ending captions.
+        u,v,line=962,368,0
+        for id,img,panel,options in sorted(self.items,key=lambda obj:-obj[1].height):
+            if id<self.prayer_start:continue
+            if u+img.width>4096:
+                u=962;v+=line+4;line=0
+            assert v+img.height<620,(id,v,img.size)
+            assert atlas.crop((u,v,u+img.width,v+img.height)).getbbox() is None
+            boxes[id]=(u,v,img.width,img.height)
+            atlas.paste(img,(u,v))
+            u+=img.width+4;line=max(line,img.height)
         if os.getenv('STATS'):print('Atlas height',y+row,'panels',len(self.items))
         s.options('world',atlas='art/table.png')
         for id,img,panel,options in self.items:
@@ -339,11 +353,48 @@ def pause(sheet):
     q.band(236.5,190,154)
     q.text((236.5,201),'Stone breaks travelling waves. Dodge a hit to double your next strike.',7.37,CREAM,spacing=2.362,weight=1.118)
     q.text((236.5,218),'A gold ward blocks your sword until the keeper commits to a blow.',7.37,CREAM,spacing=2.362,weight=1.118)
-    q.text((236.5,234),'Every third riposte restores one life.',6.95,ICE,spacing=2.416)
+    q.text((236.5,232),'Every third riposte restores one life.',6.95,ICE,spacing=2.416)
+    q.text((236.5,245),'Strike the lit prayer bell to stop one wave before it starts.',7.09,ICE,spacing=2.11,weight=1.16)
     q.text((236.5,257),'P   RESUME      /      ESC   QUIT',8,GILT,weight=1.08)
     q.text((236.5,278),'Your duel saves at the tower gate.',6.897,FOG,serif=True)
     sheet.add(flat((5,9,18,161)),0,0,640,360,show='pause')
     sheet.add(q,83.5,25,show='pause')
+
+def votive(sheet):
+    # The hourglass is the time left to begin the strike, including the
+    # thirteen-picture sword wind-up.
+    sheet.prayer_start=sheet.ids+1
+    waiting=Card(189,49).back(0,.993)
+    waiting.text((48,10),'PRAYER  BELL',8.286,GILT,'left',True,spacing=3.38)
+    waiting.text((48,24.3),'Cut the cord when it shines.',6.88,BRIGHT,'left',spacing=2,ratio=.929,weight=1.12)
+    waiting.line([(48,37),(155,37)],BRASS,.51)
+    for i,c in enumerate([GILT,ICE]):
+        m=waiting if not i else Card(189,49)
+        m.disk((29,23),12.8,c,.65,(17,14,24,235))
+        m.disk((29,23),11.34,BRASS,.33)
+        m.disk((29,16.75),1.96,c,.72)
+        m.poly([(25.45,20.18),(27.96,17.92),(30.04,17.92),(32.55,20.18),
+                (33.4,25.17),(35.35,27.56),(22.65,27.56),(24.6,25.17)],c)
+        m.disk((29,28.96),1.63,None,0,c)
+        m.line([(24.68,25.38),(33.32,25.38)],INK,.85)
+        m.line([(27.21,21.13),(26.53,24.45)],INK,.84)
+        if i:
+            m.diamond((29,9.12),3.22,1.31,ICE)
+            m.diamond((29,36.57),3.22,1.31,ICE)
+            m.line([(48,37),(155,37)],TEAL,2.4)
+        sheet.add(m,0,39,opacity='prayerbeat' if i else 'prayercard')
+    sheet.add(flat(ICE),48,74.9,107,2.17,fill='prayerbar x',opacity='prayerbeat')
+    for num,text in enumerate([
+        '@A|STEP LEFT|*|!PRAYER BELL',
+        '!PRAYER BELL|*|WAIT FOR THE BLUE HALO',
+        '@LEFT CLICK|+CUT THE CORD|*|STOP THE WAVE',
+        '+WAVE SILENCED|*|STRIKE THE KEEPER',
+        '!TOO LATE|*|@SPACE|DODGE THE WAVE',
+        '!TOO LATE|*|THE BELL IS SPENT',
+        '!BELL SPENT|*|NO WAVE TO STOP',
+    ],30):
+        cp=controls(text)
+        sheet.add(cp,320-cp.w/2,309,show='hint '+str(num),opacity='hintshow')
 
 def place(s):
     # Rebuild the atlas only when changing its artwork. Reuse its exact rectangles
@@ -361,4 +412,5 @@ def place(s):
     captions(sheet)
     sequences(sheet)
     pause(sheet)
+    votive(sheet)
     sheet.save(s)

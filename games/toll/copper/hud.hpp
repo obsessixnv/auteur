@@ -186,7 +186,32 @@ struct Hud : Lettering {
             else hint("",g.dusk()<1?"AT NIGHT THE TOWER JOINS THE FIGHT":"THE TOWER FIGHTS FOR HIM AT NIGHT");
         }
     }
-    void duel(const Game& g){
+    // A leader tied to the cord teaches this optional target. Move it away
+    // from the centre so the keeper and the strike remain readable.
+    bool prayerLabel(const Game& g,const Camera& cam){
+        if(!g.prayer.hanging()||g.prayerDistance()>5.54f)return false;
+        bool close=g.nearPrayer(),blue=g.canInterrupt();
+        if(g.age>151&&!blue&&!close)return false;
+        if((g.k.action==Action::Draw&&(!close||g.k.actionLength-g.k.age<16))||g.k.action==Action::Sweep)return false;
+        V target=prayerAnchor+Y*1.24f,q=cam.screen(target);
+        if(q.z>1||q.x<42||q.x>1238||q.y<178||q.y>566||sheltered(g.h.p,prayerAnchor))return false;
+        float side=(q.x<231||(q.x>633&&q.x<1049))?1.f:-1.f;
+        P2 a={q.x+side*15,q.y-15},elbow=a+P2{side*43,-43};
+        P2 p=elbow+P2{side*84,-23};
+        Ink c=blue?ice:amber;
+        line(a,elbow,1.3f,c);
+        line(elbow,elbow+P2{side*164,0},1.26f,c);
+        diamond(elbow,3.8f,3.8f,c);
+        rect(p.x-81,p.y-22,162,44,indigo*.84f);
+        text("PRAYER BELL",p.x,p.y-8,13,ivory,.5f,.219f);
+        bool launched=false;
+        for(auto& w:g.waves)if(!w.across&&!w.touched)launched=true;
+        string sub=blue&&close?"IN REACH":(launched||close)?"WAIT":"ONE CUT";
+        text(sub,p.x,p.y+10,11,c,.5f,.231f);
+        for(float s:{-1.f,1.f})diamond({p.x+s*61,p.y+10},2.4f,3.1f,c);
+        return true;
+    }
+    void duel(const Game& g,const Camera& cam){
         bar(g);
         auto& k=g.k;
         if(g.towerWarning>=0)banner("NIGHT TOLL",147,ice);
@@ -212,6 +237,44 @@ struct Hud : Lettering {
             }
         }
         if(k.action==Action::Frenzy)banner("THE SECOND TOLL",105,carmine);
+        bool show=prayerLabel(g,cam);
+        const auto& b=g.prayer;
+        if(b.released>=0&&g.clock-b.released<96){
+            int age=g.clock-b.released;
+            if(b.interrupted()){
+                banner("WAVE INTERRUPTED",104,amber);
+                hint("","THE KEEPER REELS","LMB","CLOSE IN AND STRIKE");
+                return;
+            }
+            bool late=b.result==Verdict::Late;
+            bool warning=urgent||release||echo||g.canInterrupt()||k.action==Action::Draw||k.action==Action::Frenzy;
+            banner(late?"TOO LATE  -  BELL SPENT":"BELL SPENT",warning?(g.towerWarning>=0?181:151):104,carmine);
+            if(!warning&&late&&age<52&&g.h.hit==0){
+                hint("SPACE","DODGE THE MOVING WAVE","","",ice);return;
+            }
+            if(!warning&&!late&&age<84){
+                hint("","THE CORD MUST GLOW BLUE");return;
+            }
+        }
+        if(show&&g.canInterrupt()){
+            int timeLeft=landing?slamContact-k.age:liftLength-k.age+slamContact;
+            int toContact=g.h.swing<0?17:max(0,17-g.h.swing);
+            if(timeLeft<=toContact)hint("SPACE","DODGE THROUGH THE WAVE","","OR TAKE COVER",ice);
+            else if(g.nearPrayer())hint("LMB","CUT NOW TO STOP THE WAVE","SPACE","DODGE",ice);
+            else hint("","GET CLOSE","LMB","CUT THE BLUE KNOT TO STOP THE WAVE",ice);
+            return;
+        }
+        if(show&&g.age<25){
+            hint("LMB","CUT THE CORD ON BLUE","","STOP ONE WAVE");return;
+        }
+        if(show&&!echo){
+            for(auto& w:g.waves)if(!w.across&&!w.touched){
+                hint("SPACE","DODGE","","SAVE THE BELL FOR THE NEXT WAVE",ice);return;
+            }
+        }
+        if(show&&g.nearPrayer()&&!echo&&k.action==Action::Stalk&&g.enemyDistance()>4.5f){
+            hint("","WAIT FOR BLUE","LMB","CUT THE CORD");return;
+        }
         if(echo)hint("","AN ECHO FOLLOWS", "", "",ice);
         else if((release||k.action==Action::Draw)&&g.stats.sweeps<3&&(release||k.phase()>.46f))hint("SPACE","DODGE AS THE HAMMER SWINGS", "", "",carmine);
         else if(g.shield>0)hint("","HE GUARDS DURING THE WINDUP","","STRIKE AFTER",carmine);
@@ -268,7 +331,7 @@ struct Hud : Lettering {
         text("ENTER   LINGER       R   NEW PILGRIMAGE       ESC   QUIT",640,696,12,amber);
         alpha=1;
     }
-    void paused(){
+    void paused(const Game& g){
         rect(0,0,W,H,indigo*.77f);
         title("PAUSED",640,167,34);
         rule({640,210},138);
@@ -279,10 +342,14 @@ struct Hud : Lettering {
             {"F11","FULLSCREEN"},{"ESC","QUIT TO DESKTOP"}}}){
             float y=266+42*n++;key(pair.first,493,y,13);text(pair.second,566,y,14,ivory,0);
         }
+        if(g.phase==Phase::Duel){
+            string status=g.prayer.hanging()?"CUT THE PRAYER BELL ON BLUE TO STOP ONE WAVE":"PRAYER BELL SPENT";
+            title(status,640,601,13,g.prayer.hanging()?ice:amber);
+        }
         hint("P","RETURN");
     }
     void render(const Game& g,const Camera& cam,bool resume,bool pause){
-        if(pause){paused();flush();return;}
+        if(pause){paused(g);flush();return;}
         if(g.canMove()){
             if(g.phase==Phase::Crossing)alpha=S(106,181,float(g.age));
             if(g.linger)alpha=0;
@@ -291,7 +358,7 @@ struct Hud : Lettering {
             alpha=1;
             if(g.linger&&g.age<epilogueTicks+326)hint("R","NEW PILGRIMAGE","ESC","QUIT");
             if(g.phase==Phase::Crossing)approach(g,cam,resume);
-            else if(g.phase==Phase::Duel)duel(g);
+            else if(g.phase==Phase::Duel)duel(g,cam);
             else if(g.phase==Phase::Rope){
                 if(g.near==2)hint("E","TAKE THE ROPE");
                 else {marker(cam,g,tower+Y*2.54f,amber);hint("","CLAIM THE KEEPER'S ROPE");}

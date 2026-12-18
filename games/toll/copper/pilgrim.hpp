@@ -82,6 +82,30 @@ struct HeroRig {
         blade={arms[1].c,fromY(direction,root.m.c)};
     }
 };
+inline V bladePoint(T handle,float f,float x=0,float z=0){
+    float w=blend(.056f,.032f,f)*S(1,.89f,f);
+    float sweep=-.098f*f*f;
+    return handle*V{x*w+sweep,.169f+1.23f*f,z*.028f*(1.f-.7f*f)};
+}
+// Subdivide the same blade used by the renderer. Find the shortest
+// horizontal distance from the cord to each segment of the swept edge.
+// Five poses per tick catch even a fast tip moving across the thin knot.
+inline bool cutsCord(const Game& g,V& contact){
+    for(int s=0;s<=5;++s){
+        T handle=HeroRig(g,g.h.swing-1+s*.2f).blade;
+        V a=bladePoint(handle,0);
+        for(int i=1;i<=8;++i){
+            V b=bladePoint(handle,i/8.f),d=b-a;
+            float f=sat(dot((prayerAnchor-a).flat(),d)/max(.00001f,d.flat().len2()));
+            V p=a+d*f;
+            if(p.y>knotHeight&&p.y<3.65f&&(p-prayerAnchor).flat().len2()<=sq(.084f)){
+                contact=p;return true;
+            }
+            a=b;
+        }
+    }
+    return false;
+}
 inline void sword(Mesh& m,T handle){
     auto pt=[&](float x,float y,float z){return handle*V{x,y,z};};
     m.rod(pt(0,-.196f,0),pt(0,.134f,0),.031f,8,hides);
@@ -98,11 +122,7 @@ inline void sword(Mesh& m,T handle){
     m.gem(pt(0,-.21f,0),.061f,gilt);
     m.gem(pt(0,.148f,0),.078f,gilt);
     m.gem(pt(0,.141f,-.063f),.031f,Paint(0x51d5e0,Magic,1.4f));
-    auto blade=[&](float f,float x,float z){
-        float w=blend(.056f,.032f,f)*S(1,.89f,f);
-        float sweep=-.098f*f*f;
-        return pt(x*w+sweep,.169f+1.23f*f,z*.028f*(1.f-.7f*f));
-    };
+    auto blade=[&](float f,float x,float z){return bladePoint(handle,f,x,z);};
     for(int j=0;j<16;j++){
         float f=j/16.f,g=(j+1)/16.f;
         for(float face:{-1.f,1.f}){

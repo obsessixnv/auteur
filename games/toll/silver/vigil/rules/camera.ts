@@ -115,7 +115,10 @@ function follow(s:S):{eye:P,look:P,angle:number}{
   const closeSeal=s.stage===0&&s.seals<2?ease(5.18,1.221,hyp(p.x-s.x,p.z-s.z)):0
   const ropeClose=s.stage===4?ease(5.016,1.381,hyp(s.x,s.z+6.8)):0
   const shoulder=s.stage===0&&s.seals===1?1-2*ease(58,7,s.broken):1
-  const viewSide=duel?(s.kind===4?1.36:1.87):(.86+.896*closeSeal+1.66*ropeClose)*shoulder
+  // At the left pier, put the player on the right so their hood never
+  // covers the knot. Keep the fallen bell in view as it hits the paving.
+  const leftBell=s.stage===2?ease(3.21,2.533,nearBell(s))*ease(-.315,-1.23,s.x)*(1-ease(35,91,s.votive)):0
+  const viewSide=duel?mix(s.kind===4?1.36:1.87,-1.651,leftBell):(.86+.896*closeSeal+1.66*ropeClose)*shoulder
   let range=duel?3.69:3.37
   if(s.stage===7)range=3.12
   if(s.stage===3)range=3.65
@@ -123,6 +126,7 @@ function follow(s:S):{eye:P,look:P,angle:number}{
   let pitch=clamp(s.pitch,-.75,.95)
   // Look down a little to show the seal over a shoulder on the final step.
   pitch-=.158*closeSeal*clamp(1-2.27*Math.abs(pitch))
+  pitch-=.179*leftBell*clamp(1-1.42*Math.abs(pitch+.17))
   let best=-100,which=viewSide
   for(const option of [viewSide,.55*shoulder,0,-.726*shoulder,-viewSide]){
     const distance=cameraRoom(s,a,option,range,pitch)

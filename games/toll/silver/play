@@ -9,13 +9,16 @@ case "${1:-}" in
 The Last Toll
   ./play                    Play from the crossing or your local checkpoint
   ./play --slot second      Use a separate save
+  ./play --duel             Practice from a temporary, earned tower checkpoint
+  ./play --demo early       Watch the wave interrupted
+  ./play --demo late        Watch a late cut and a successful retry
   ./play --demo ring        Watch the ringing route
   ./play --demo cut         Watch a defeat, retry and cut
   ./play --demo rush        Watch the fast route
   ./play --render balanced  Reduce the lighting cost
   ./play --audio off        Play without audio
 
-Extra engine options go after the slot or demo. P opens help and Esc quits.
+Extra engine options go after the slot, practice or demo option. P opens help and Esc quits.
 Use ./verify to check the recordings without opening a window.
 HELP
     exit 0 ;;
@@ -27,10 +30,25 @@ HELP
     save="$here/playable/linux/slot-$2.save"
     shift 2
     exec "$runner" --pad off --progress "$save" "$@" ;;
+  --duel)
+    # Earn the real gate by playing through the recorded crossing. Only
+    # this approach is automated. The regular player takes over on load.
+    shift
+    rehearsal=$(mktemp -d)
+    gate="$rehearsal/duel.save"
+    hashes="$rehearsal/gate.hashes"
+    trap 'for f in "$gate" "$hashes"; do if [ -f "$f" ]; then unlink "$f"; fi; done; rmdir "$rehearsal"' EXIT
+    "$runner" --verify 755 --inputs "$here/vigil/takes/early.log" --progress "$gate" --hashes "$hashes" >/dev/null
+    if [ ! -s "$gate" ] || [ "$(tail -n 1 "$hashes")" != "755 1fc50e0813fc7e80" ]; then echo "The crossing failed to reach the tower gate." >&2; exit 1; fi
+    case "${1:-}" in
+      --verify) "$runner" --progress "$gate" "$@" ;;
+      *) "$runner" --pad off --progress "$gate" "$@" ;;
+    esac
+    exit 0 ;;
   --demo)
     case "${2:-}" in
-      ring|cut|rush) name="$2" ;;
-      *) echo 'Choose ring, cut or rush.' >&2; exit 2 ;;
+      ring|cut|rush|early|late) name="$2" ;;
+      *) echo 'Choose ring, cut, rush, early or late.' >&2; exit 2 ;;
     esac
     shift 2
     rehearsal=$(mktemp -d)

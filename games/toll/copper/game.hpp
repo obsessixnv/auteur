@@ -92,10 +92,26 @@ inline bool sheltered(V from,V to,float r=.01f){
 }
 
 enum class Phase { Crossing, Oath, Duel, Death, Silence, Rope, Choice, Dawn, Night };
-enum class Action { Stalk, Draw, Sweep, Raise, Slam, Rest, Frenzy, Shift };
+enum class Action { Stalk, Draw, Sweep, Raise, Slam, Rest, Frenzy, Shift, Reel };
+// This small bell is distinct from the final rope in the tower.
+constexpr V prayerAnchor={-2.35f,0,-6.10f};
+constexpr float prayerReach=2.26f, knotHeight=.93f;
+constexpr int dropTicks=15;
+enum class Verdict { None, Interrupted, Late, Spent };
+struct Prayer {
+    bool armed=false,pending=false;
+    int released=-1,tick=-1,atAge=-1;
+    Action atAction=Action::Stalk;
+    Verdict result=Verdict::None;
+    V contact,fallDir;
+    bool hanging()const{return armed&&released<0;}
+    bool interrupted()const{return result==Verdict::Interrupted;}
+};
+struct Game;
+namespace actors {inline bool cutsCord(const Game&,V& contact);}
 enum class Sound {
     Step,Roll,Whoosh,Clash,Flesh,Shield,Hit,Alarm,Peal,Crash,Thump,Growl,
-    Light,Open,Chain,Safe,Chime,Reverse,Wave,Death,Victory,Break,Ring,End,Tick,Chant,Viol,Drone,Pluck,FrameDrum,LargeDrum,Crow,Count
+    Light,Open,Chain,Safe,Chime,Reverse,Wave,Death,Victory,Break,Ring,End,Tick,Chant,Viol,Drone,Pluck,FrameDrum,LargeDrum,Crow,Sever,Rescue,Clunk,Rattle,Count
 };
 enum class FX { Ember,Spark,Wind,Azure,Scarlet,Dust,Stone,Shard,Shade,Gold,Feather };
 struct Cue {Sound id;V p;float volume;};
@@ -147,6 +163,7 @@ struct Stats {
 struct Game {
     Hero h;
     Keeper k;
+    Prayer prayer;
     Phase phase=Phase::Crossing;
     int tick=0,age=0,clock=0,freeze=0;
     float sunAge=0;
@@ -178,6 +195,13 @@ struct Game {
     bool finished()const{return ending()&&age>=epilogueTicks;}
     bool inFight()const{return phase==Phase::Duel||phase==Phase::Oath||phase==Phase::Silence||(phase==Phase::Death&&save.valid);}
     bool canMove()const{return phase==Phase::Crossing||phase==Phase::Duel||phase==Phase::Rope||linger;}
+    bool canInterrupt()const{
+        return phase==Phase::Duel&&(k.action==Action::Raise||(k.action==Action::Slam&&k.age<slamContact));
+    }
+    float prayerDistance()const{return (h.p-prayerAnchor).flat().len();}
+    bool nearPrayer()const{
+        return phase==Phase::Duel&&prayer.hanging()&&prayerDistance()<=prayerReach&&!sheltered(h.p,prayerAnchor);
+    }
     bool gateOpen()const{return lit[0]&&lit[1];}
     float enemyDistance()const{return (k.p-h.p).flat().len();}
     void sound(Sound id,V p,float volume=1){cues.push_back({id,p,volume});}
@@ -218,6 +242,8 @@ struct Game {
                 else p.x=clamp(p.x,-w+r,w-r);
             }
         }
+        // The small casting has a footprint, but never provides wave cover.
+        if(prayer.hanging())p=pushObstacle(p,{prayerAnchor,.45f,.45f,1,true},boss?r:r+.10f);
         for(auto& b:railings)p=pushObstacle(p,b,r);
         for(auto& b:solids)p=pushObstacle(p,b,r);
         p.y=floorY(p.z);
@@ -225,7 +251,7 @@ struct Game {
     }
     void enterDuel(bool intro){
         h=Hero{};h.p=atGround(0,-8.6f);h.immune=30;
-        k=Keeper{};waves.clear();sparks.clear();freeze=0;
+        k=Keeper{};prayer=Prayer{};prayer.armed=!intro;waves.clear();sparks.clear();freeze=0;
         shake=burn=hurt=glint=rollSuccess=covered=shield=0;
         seal=pass=lit[0]=lit[1]=true;
         shatter=opened=ignite[0]=ignite[1]=clock-300;
@@ -291,12 +317,40 @@ struct Game {
         particles(k.p+2.42f*Y,FX::Gold,164,5.f);
         particles(k.p+2*Y,FX::Shard,74,5.1f);
     }
+    // Hero and keeper advance on the same beat. Resolve the cut *after*
+    // the keeper. A slam that made contact this tick is already in flight.
+    // No wave, tower or damage state is edited here.
+    void resolvePrayer(){
+        if(!prayer.pending)return;
+        auto& b=prayer;
+        b.pending=false;b.released=clock;b.tick=tick;
+        b.atAction=k.action;b.atAge=k.age;
+        b.fallDir=ry(h.combo?.62f:-.62f)*(prayerAnchor-h.p).flat().unit();
+        sound(Sound::Sever,b.contact);
+        particles(b.contact,FX::Spark,26,2.52f,Y*.83f);
+        if(canInterrupt()){
+            b.result=Verdict::Interrupted;
+            k.echo=false;act(Action::Reel,96);
+            sound(Sound::Rescue,prayerAnchor+Y);
+            particles(k.p+2.05f*Y,FX::Azure,61,3.54f,Y*1.1f);
+            particles(b.contact,FX::Gold,23,1.67f);
+            shake=max(shake,9);
+        }else{
+            bool launched=(k.action==Action::Slam||(k.action==Action::Rest&&k.previous==Action::Slam));
+            for(auto& w:waves)if(!w.across)launched=true;
+            b.result=launched?Verdict::Late:Verdict::Spent;
+            sound(Sound::Clunk,prayerAnchor+Y);
+        }
+    }
     void strikeCheck(){
         if(h.connected||h.swing<11||h.swing>23)return;
         const float weapon=blend(1.37f,-1.37f,smooth((h.swing-10)/13.f))*(h.combo?-1.f:1.f);
         if(!seal&&h.p.z>gateZ-2.85f&&fabsf(h.p.x)<3.27f&&cosf(h.facing+weapon)>.56f){
             h.connected=true;breakSeal();
         }else if(phase==Phase::Duel){
+            if(nearPrayer()&&actors::cutsCord(*this,prayer.contact)){
+                h.connected=true;prayer.pending=true;return;
+            }
             V d=k.p-h.p;
             if(d.len()>bladeReach||fabsf(wrap(d.yaw()-h.facing-weapon))>.57f||sheltered(h.p,k.p))return;
             h.connected=true;
@@ -320,7 +374,8 @@ struct Game {
         h.swing=0;h.connected=false;h.buffer=0;
         h.combo=h.chain>0?!h.combo:0;h.chain=65;
         usedSwing=true;stats.swings++;
-        if(phase==Phase::Duel&&enemyDistance()<4.25f)h.facing=(k.p-h.p).yaw();
+        if(nearPrayer()&&prayerDistance()<enemyDistance())h.facing=(prayerAnchor-h.p).yaw();
+        else if(phase==Phase::Duel&&enemyDistance()<4.25f)h.facing=(k.p-h.p).yaw();
         if(!seal&&h.p.z>gateZ-3.1f)h.facing=0;
     }
     void stepHero(Input i,u32 pressed){
@@ -462,6 +517,14 @@ struct Game {
             float sign=l>0?-1.f:1.f;
             chase=yaw(w.yaw()+sign*(offset+.043f));
         }
+        if(prayer.hanging()){
+            V w=(prayerAnchor-k.p).flat();
+            float t=dot(w,chase),l=dot(w,cross(Y,chase));
+            if(w.len()<1.46f&&t>0&&fabsf(l)<1.265f){
+                float arc=asinf(sat(1.265f/w.len()));
+                chase=yaw(w.yaw()+(l>0?-arc:arc));
+            }
+        }
         return chase;
     }
     void stepKeeper(){
@@ -520,6 +583,9 @@ struct Game {
                     shake=24;burn=15;
                 }
                 if(k.age>=k.actionLength)act(Action::Rest,100);
+                break;
+            case Action::Reel:
+                if(k.age>=k.actionLength)act(Action::Stalk,0);
                 break;
             case Action::Rest:
                 if(k.echo&&k.previous==Action::Slam&&k.age==38){
@@ -589,13 +655,18 @@ struct Game {
             p.life-=DT;
         }
         std::erase_if(sparks,[](auto& s){return s.life<=0;});
+        if(prayer.released>=0&&clock-prayer.released==dropTicks){
+            sound(Sound::Rattle,prayerAnchor);
+            particles(prayerAnchor+Y*.07f,FX::Dust,17,1.42f,Y*.29f);
+            particles(prayerAnchor+Y*.08f,FX::Spark,12,2.18f,Y*.54f);
+        }
         if(linger&&(pressed&Retry)){restart(i);return;}
         if(canMove()){
             handleCamera(i,pressed);
             if(phase!=Phase::Rope&&!linger)sunAge+=DT;
             stepHero(i,pressed);
             if(phase==Phase::Crossing)ritual(i);
-            else if(phase==Phase::Duel){towerAtNight();stepKeeper();}
+            else if(phase==Phase::Duel){towerAtNight();stepKeeper();resolvePrayer();}
             else if(phase==Phase::Rope){
                 near=(h.p-tower).flat().len()<2.5f?2:-1;
                 if(near==2&&(pressed&Use)){
@@ -609,7 +680,7 @@ struct Game {
             if(age==143){shake=23;particles(k.p,FX::Dust,60,2.6f);sound(Sound::Thump,k.p);}
             if(age==225)sound(Sound::Growl,k.p);
             if(age>=introTicks||(pressed&(Skip|Use|Dodge|Slash))){
-                setPhase(Phase::Duel);locked=true;pitchCam=-.162f;yawCam=0;
+                setPhase(Phase::Duel);prayer.armed=true;locked=true;pitchCam=-.162f;yawCam=0;
             }
         }else if(phase==Phase::Death){
             if(age>48&&(pressed&(Retry|Use|Skip))){

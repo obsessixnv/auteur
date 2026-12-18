@@ -9,6 +9,7 @@ function expire(s:S){
 }
 function startDuel(w:World,s:S,retry:boolean){
   change(s,retry?2:1)
+  hangAgain(s)
   s.health=5;s.life=42;s.bx=0;s.bz=-2.4;s.x=0;s.z=7.92;s.dir=0;s.bdir=PI;s.kind=0;s.beat=0;s.ba=0
   s.focus=1;s.yaw=0;s.pitch=-.13;s.queue=0;s.dodge=0;s.evade=0;s.walk=0;s.bwalk=0;s.attack=0;s.combo=0;s.stride=0
   s.blink=0;s.hurt=0;s.wt=0;s.lanes=0;s.volley=0;s.enraged=0;s.perfect=0;s.counter=0;s.stun=0
@@ -128,7 +129,7 @@ function landStrike(w:World,s:S){
     }
   }
   if(s.stage!==2)return
-  if(cutBond(w,s))return
+  if(cutPrayer(w,s)||cutBond(w,s))return
   const to=heading(s.bx-s.x,s.bz-s.z)
   const d=separation(s)
   if(d>2.65||Math.abs(angles(s.dir,to))>1.3||behindStone(player(s),keeper(s),-.1)){
@@ -164,7 +165,7 @@ function landStrike(w:World,s:S){
 function adventurer(w:World,s:S,p:Player){
   const u=p.value("right")-p.value("left"),v=p.value("forward")-p.value("back")
   const mag=hyp(u,v),desired=mag?s.yaw+Math.atan2(u,v):s.dir
-  const aim=timedTarget(s)
+  const aim=inReach(s)?votivePoint():timedTarget(s)
   const to=heading(aim.x-s.x,aim.z-s.z)
   const targetRange=hyp(aim.x-s.x,aim.z-s.z)
   if(p.pressed("strike"))s.queue=12
@@ -176,7 +177,10 @@ function adventurer(w:World,s:S,p:Player){
     w.effect("dust",player(s))
   }
   if(s.attack>0&&++s.attack>39)s.attack=0
+  if(!s.attack)s.singlecut=0
+  else if(s.attack<10&&inReach(s))s.singlecut=1
   if((s.queue||p.held("strike"))&&!s.stun&&!s.attack&&(!s.dodge||s.dodge>24)){
+    s.singlecut=Number(inReach(s))
     s.combo=s.combo>0?-1:1;s.attack=1;s.dodge=0;s.queue=0
     if(s.stage===2&&(targetRange<4.8||s.focus))s.dir=to
     else if(s.stage===0&&s.seals<2&&hyp(seal(s.seals).x-s.x,seal(s.seals).z-s.z)<3.15)
@@ -211,6 +215,14 @@ function adventurer(w:World,s:S,p:Player){
         if(d>0&&d<1.09){
           x=p.x+(x-p.x)*1.09/d;z=p.z+(z-p.z)*1.09/d
         }
+      }
+    }
+    if(!s.votive){
+      const bell=votivePoint()
+      const d=hyp(x-bell.x,z-bell.z)
+      if(d<.93&&d>0){
+        x=bell.x+.93*(x-bell.x)/d
+        z=bell.z+.93*(z-bell.z)/d
       }
     }
     const d=hyp(x-s.bx,z-s.bz)
@@ -253,6 +265,7 @@ function bellkeeper(w:World,s:S){
     if((s.ba>min&&(wants||d>7.5))||s.ba>225){
       s.kind=2;s.ba=0;s.guarded=0
       cue(w,"warning",up(keeper(s),1.2))
+      if(!s.votive)cue(w,"invoke",votivePoint())
     }else if(s.ba>min&&d<3.36&&canSee){
       s.kind=1;s.ba=0;s.guarded=0
       cue(w,"raise",up(keeper(s),1.9))
@@ -303,6 +316,10 @@ function bellkeeper(w:World,s:S){
   }else if(s.kind===4){
     const travel=chant(w,s)
     step=norm(travel);move=heading(travel.x,travel.z)
+  }else if(s.kind===7){
+    // Give up only this stroke, then continue with the next beat.
+    if(s.ba>46)s.bdir=arc(s.bdir,to,.089)
+    if(s.ba>96){s.kind=0;s.ba=0}
   }else if(s.kind===6){
     s.bdir=arc(s.bdir,to,.067)
     if(s.ba>97){s.kind=0;s.ba=0}
@@ -397,6 +414,7 @@ rule("last_toll",w=>{
       s.age++
       if(p.actions.length>0)s.acted=1
       expire(s)
+      advancePrayer(w,s)
       degrade(s)
       if(s.elapsed===7560&&(s.stage===0||s.stage===2))cue(w,"toll")
       if(s.stage===0||s.stage===2||s.stage===4){
@@ -412,7 +430,7 @@ rule("last_toll",w=>{
     lens(w,s)
     display(w,s)
   }else{
-    for(const k of ["hintshow","title","hud","intro","quote","decision","bossbar","helpmark","final","riposte","savebadge","mourning","recovery"])s[k]=0
+    for(const k of ["hintshow","title","hud","intro","quote","decision","bossbar","helpmark","final","riposte","savebadge","mourning","recovery","prayercard","prayerbeat"])s[k]=0
   }
   soundtrack(w,s)
   for(const k of fields)if(w.value(k)!==s[k])w.set(k,s[k])

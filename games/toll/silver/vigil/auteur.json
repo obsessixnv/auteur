@@ -23,6 +23,20 @@
       "expect": "won",
       "require": ["checkpoint saved", " phase", " critical", " rope", " dawn", "outcome won 1"],
       "measure": ["stage", "seals", "hits", "escapes", "bonds", "deaths", "wavehits", "parries"]
+    },
+    "early": {
+      "inputs": "takes/early.log",
+      "ticks": 4530,
+      "expect": "won",
+      "require": ["checkpoint saved", " invoke", " absolve", " bronze", " phase", " dawn", "outcome won 1"],
+      "measure": ["stage", "dropcount", "silenced", "answer", "sheets", "deaths", "wavehits", "bonds"]
+    },
+    "late": {
+      "inputs": "takes/late.log",
+      "ticks": 5945,
+      "expect": "won",
+      "require": ["checkpoint saved", " invoke", " unheard", " bronze", " hurt", " death", " absolve", " night", "outcome won 2"],
+      "measure": ["stage", "dropcount", "silenced", "answer", "sheets", "deaths", "wavehits", "bonds"]
     }
   }
 }

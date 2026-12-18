@@ -1,0 +1,68 @@
+0 1 +forward +right
+47 1 -right
+124 1 +strike
+139 1 -strike
+176 1 +left
+240 1 -left
+288 1 +dodge
+304 1 -dodge
+369 1 +left
+411 1 -left
+463 1 +strike
+481 1 -strike
+520 1 +right
+581 1 -right
+595 1 +dodge
+604 1 -dodge
+793 1 -forward
+1041 1 +left
+1071 1 -left
+1154 1 +strike
+1166 1 -strike
+1240 1 +forward +strike
+2086 1 -forward -strike
+2188 1 +use
+2189 1 -use +left
+2219 1 -left
+2264 1 +strike
+2276 1 -strike
+2352 1 +forward
+2407 1 +strike
+2473 1 +dodge
+2484 1 -dodge
+2693 1 +dodge
+2704 1 -dodge
+2902 1 -strike
+2935 1 +dodge +strike
+2946 1 -dodge
+3155 1 +dodge
+3166 1 -dodge
+3364 1 -strike
+3386 1 +strike
+3397 1 +dodge
+3408 1 -dodge
+3441 1 -forward
+3496 1 +forward
+3529 1 -strike
+3661 1 +dodge
+3672 1 -dodge
+3683 1 +strike
+3705 1 -strike
+3771 1 +strike
+3870 1 -strike
+3903 1 +dodge
+3914 1 -dodge +strike
+4090 1 +dodge
+4101 1 -dodge
+4277 1 +dodge
+4288 1 -dodge
+4442 1 -strike
+4475 1 +dodge +strike
+4486 1 -dodge
+4662 1 +dodge
+4673 1 -dodge
+4706 1 -forward -strike
+4847 1 +forward
+4895 1 -forward
+5018 1 +cut
+5089 1 -cut

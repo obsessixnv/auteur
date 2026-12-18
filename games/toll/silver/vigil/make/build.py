@@ -1,7 +1,7 @@
 """Run from vigil/ to build the full assets and level."""
 from atelier import *
 import sys
-import state,stone,actors,metal,heavens,gothic,engravings,vigil,ruins,flourish,hud,bonds,after,opening,vows
+import state,stone,actors,metal,heavens,gothic,engravings,vigil,ruins,flourish,hud,bonds,after,opening,vows,prayer
 
 def should(group):return len(sys.argv)==1 or group in sys.argv
 if should('paint'):
@@ -28,6 +28,9 @@ if should("finish"):flourish.accessories()
 if should("bonds"):bonds.make()
 if should("vows"):vows.make()
 if should("after"):after.make()
+if should("prayer"):
+    prayer.make()
+    prayer.sounds()
 s=Scene()
 state.setup(s)
 s.options('world',sun=(-.525,.254,-.851,1,.586,.291,6700),ambient=(.56,.737,1,802),skylight=.63,fog=(.553,.331,.321,.017),
@@ -42,6 +45,7 @@ flourish.place(s)
 bonds.place(s)
 after.place(s)
 vows.place(s)
+prayer.place(s)
 engravings.place(s)
 actors.placeActors(s)
 uib=Path("art/table.panels")

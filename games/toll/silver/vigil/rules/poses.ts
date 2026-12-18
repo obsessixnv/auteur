@@ -17,7 +17,9 @@ function figure(w:World,s:S,big:boolean){
   const origin=big?keeper(s):sum(player(s),V(0,0,-.309*bind)),id=big?200:100,k=big?1.61:1
   const heading=big?s.bdir:s.dir
   const step=big?s.bstep:s.step,walk=big?s.bwalk:s.walk
-  const charge=big&&s.kind===2?s.ba:0
+  const undone=big&&s.kind===7?s.ba:0
+  const fall=undone?ease(0,16,undone)-ease(46,94,undone):0
+  const charge=big&&s.kind===2?s.ba:undone?s.chargefall*(1-ease(0,23,undone)):0
   const sweep=big&&s.kind===1?s.ba:0
   const breath=Math.sin(w.tick*.06+(big?2:0)),gait=Math.sin(step)
   const stagger=big?Math.sin(s.blink*PI/16):Math.sin(s.impact*PI/23)
@@ -53,13 +55,15 @@ function figure(w:World,s:S,big:boolean){
     elevation+=.97*wind-.66*slam
     reach=wind+slam
   }
+  elevation-=.746*fall
+  swordAngle-=.416*fall
   elevation+=phase*.68+(s.stage===6?.569*reach:0)
-  const lean=-(big?.095:.031)-.112*walk-.73*dash+.26*stagger-1.09*death-.42*slam+.128*wind-.21*reach-.297*bind
+  const lean=.413*fall-.65*fall*ease(12,46,undone)-(big?.095:.031)-.112*walk-.73*dash+.26*stagger-1.09*death-.42*slam+.128*wind-.21*reach-.297*bind
   const yaw=heading+swing+.083*gait*walk
   const yawQ=facing(heading)
   const coatQ=facing(yaw,lean,.073*gait*walk+.087*stagger)
   const rear=dash*.051+slam*.17
-  const height=.936+.006*breath-.047*walk*Math.abs(Math.cos(step))-.29*dash-.515*death-.103*slam-.101*reach-.102*stagger
+  const height=.936-.229*fall+.006*breath-.047*walk*Math.abs(Math.cos(step))-.29*dash-.515*death-.103*slam-.101*reach-.102*stagger
   const hips=from(origin,heading,.033*gait*walk,height*k-4*dissolve,-rear*k)
   const body=(x:number,y:number,z:number)=>sum(hips,rotate(coatQ,V(x*k,y*k,z*k)))
   const feet=(x:number,y:number,z:number)=>from(origin,heading,x*k,y*k,z*k)
@@ -128,8 +132,15 @@ function figure(w:World,s:S,big:boolean){
     swordAngle=mix(swordAngle,.13,plant)
     elevation=mix(elevation,-1.58,plant)
   }
-  const tilt=elevation+dash*.39+death*.136-.047*walk*gait
-  const bladeQ=facing(heading+swordAngle,tilt,.112)
+  let tilt=elevation+dash*.39+death*.136-.047*walk*gait
+  let direction=heading+swordAngle
+  if(!big&&s.singlecut&&s.stage===2&&strike){
+    const knotVector=diff(knot(),blade)
+    const influence=ease(9,13,strike)*(1-ease(13,17,strike))
+    direction=arc(direction,Math.atan2(knotVector.x,-knotVector.z),influence)
+    tilt=mix(tilt,Math.atan2(knotVector.y,hyp(knotVector.x,knotVector.z)),influence)
+  }
+  const bladeQ=facing(direction,tilt,.112)
   setPose(w,id+13,blade,bladeQ)
   if(big&&s.stage===2&&sweep>=53&&sweep<74&&!s.guarded){
     maceContact(w,s,blade,bladeQ)
@@ -174,6 +185,7 @@ function animate(w:World,s:S){
   }
   setPose(w,314,V(0,s.saved?0:-11,10))
   swingBell(w,s)
+  prayer(w,s)
   placeBonds(w,s)
   trails(w,s)
   vows(w,s)

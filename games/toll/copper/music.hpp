@@ -233,6 +233,32 @@ struct Instruments {
             s.noise(q,.39f,.166f,553,1845,.066f);
             for(int i=1;i<7;i++)s.mode(482*i,.109f/i,.147f,.069f,0,192*i,.142f);
         }
+        // Snap the fibres first. A clean interruption climbs to the fifth,
+        // a missed chance damps immediately. The stone impact is timed in Game.
+        {auto& s=make(Sound::Sever,.63f);
+            s.noise(q,.84f,.021f,1148,9187);s.noise(q,.41f,.063f,1915,6290,.003f,.019f);
+            s.mode(618,.195f,.059f,.001f,0,792,.014f);
+            s.steel(925,.055f,.117f,.018f);
+        }
+        {auto& s=make(Sound::Rescue,4.52f);
+            s.bell(587.33f,.281f,1.12f);s.bell(880,.143f,.88f,.161f);
+            s.mode(111,.26f,.244f,.004f,0,417,.089f);
+            s.noise(q,.78f,.287f,92,1902,.028f);
+            s.mode(1760,.043f,.93f,.13f,.069f);
+        }
+        {auto& s=make(Sound::Clunk,1.15f);
+            s.bell(587.33f,.273f,.119f);
+            s.mode(207,.233f,.132f,.003f,0,188,.083f);
+            s.noise(q,.38f,.072f,266,3418,.016f);
+        }
+        {auto& s=make(Sound::Rattle,1.77f);
+            s.mode(132,.187f,.077f,.002f,0,77,.031f);
+            s.noise(q,.65f,.063f,155,2018);
+            for(float at:{0.f,.148f,.232f,.276f}){
+                float vol=.104f*expf(-at*6);
+                s.steel(296,vol,.24f,at);s.bell(587.33f,vol*.81f,.25f,at+.013f);
+            }
+        }
         for(auto& c:clips)c.finish();
     }
 };
@@ -431,13 +457,18 @@ struct Soundscape {
         float buf[block][3]{};
         for(auto& v:voices){
             const auto& d=v.sample->data;
+            // Silence only the keeper's unfinished windup. A moving wave and
+            // the tower each have their own distinct sample and continue.
+            bool damp=g.k.action==Action::Reel&&v.sample==&orchestra.clips[int(Sound::Alarm)];
             for(int i=0;i<block;i++){
                 if(v.cursor>=d.size()-1)break;
                 int a=int(v.cursor);
                 float y=blend(d[a],d[a+1],v.cursor-a);
+                if(damp)y*=1.f-float(i)/block;
                 buf[i][0]+=y*v.left;buf[i][1]+=y*v.right;buf[i][2]+=y*v.send;
                 v.cursor+=v.speed;
             }
+            if(damp)v.cursor=float(d.size());
         }
         std::erase_if(voices,[](auto& v){return v.cursor>=v.sample->data.size()-1;});
         for(int i=0;i<block;i++){

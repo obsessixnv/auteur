@@ -1,4 +1,5 @@
 #include "actors.hpp"
+#include "prayer.hpp"
 #include "souls.hpp"
 #include "tracery.hpp"
 #include "garden.hpp"
@@ -9,7 +10,7 @@
 
 struct Options {
     bool native=false,mute=false,headless=false,simulate=false,full=false,fresh=false,load=false,vsync=true,throughSDL=false;
-    string replay,record,trace,imagePath,videoPath,audioPath,savePath;
+    string replay,record,trace,bellTrace,imagePath,videoPath,audioPath,savePath;
     int frames=-1,start=0,stride=2;
     vector<int> snaps;
     Options(int argc,char** argv){
@@ -28,6 +29,7 @@ struct Options {
             else if(a=="--replay")replay=val();
             else if(a=="--record")record=val();
             else if(a=="--trace")trace=val();
+            else if(a=="--bell-trace")bellTrace=val();
             else if(a=="--prefix")imagePath=val();
             else if(a=="--video")videoPath=val();
             else if(a=="--wav")audioPath=val();
@@ -41,7 +43,7 @@ struct Options {
   ./play [--full] [--fresh|--continue] [--native] [--mute] [--uncapped]
          [--save PATH] [--record FILE]
   ./play --replay FILE [--simulate|--headless|--through-sdl] [--trace FILE]
-         [--frames N] [--snap A,B,C --prefix PATH]
+         [--bell-trace FILE] [--frames N] [--snap A,B,C --prefix PATH]
          [--video FILE --wav FILE --from A --stride 2]
 See README.md for controls and examples.)");
                 std::exit(0);
@@ -108,7 +110,7 @@ inline void save(const string& path,const Checkpoint& c){
     fs::rename(path+".new",path);
 }
 static const char* phases[]={"crossing","oath","duel","death","silence","rope","choice","dawn","night"};
-static const char* moves[]={"stalk","draw","sweep","raise","slam","rest","frenzy","shift"};
+static const char* moves[]={"stalk","draw","sweep","raise","slam","rest","frenzy","shift","reel"};
 inline void traceGame(FILE* trace,const Game& g,const Input& input){
     if(!trace)return;
     const auto& h=g.h;const auto& k=g.k;
@@ -116,6 +118,24 @@ inline void traceGame(FILE* trace,const Game& g,const Input& input){
        g.tick,g.clock,phases[int(g.phase)],g.age,h.p.x,h.p.z,h.facing,g.yawCam,
        h.hp,h.roll,h.swing,h.hit,k.p.x,k.p.z,k.facing,moves[int(k.action)],k.age,k.hp,g.seal,
        g.lit[0],g.lit[1],int(g.waves.size()),g.near,g.sunAge,names(input.held).c_str(),input.dx,input.dy);
+}
+inline void tracePrayer(FILE* trace,const Game& g){
+    if(!trace)return;
+    const auto& b=g.prayer;const auto& k=g.k;const auto& h=g.h;
+    const char* results[]={"none","interrupted","late","spent"};
+    float radius=-1,tower=-1;int passed=0;
+    for(auto& w:g.waves){
+        if(w.across)tower=max(tower,w.r);
+        else{radius=max(radius,w.r);passed+=w.touched;}
+    }
+    int soundMask=0;
+    for(auto& c:g.cues)if(c.id>=Sound::Sever)soundMask|=1<<(int(c.id)-int(Sound::Sever));
+    fprintf(trace,"%d,%d,%s,%d,%d,%d,%d,%d,%d,%s,%s,%d,%.5f,%.5f,%.5f,%.4f,%d,%d,%s,%d,%d,%d,%d,%.5f,%d,%.5f,%d,%d,%d,%d,%d\n",
+       g.tick,g.clock,phases[int(g.phase)],g.stats.retries+1,b.armed,b.hanging(),g.canInterrupt(),
+       b.tick,b.released<0?-1:g.clock-b.released,results[int(b.result)],moves[int(b.atAction)],b.atAge,
+       b.contact.x,b.contact.y,b.contact.z,g.prayerDistance(),h.swing,h.hp,moves[int(k.action)],k.age,k.hp,
+       g.stats.pulses,int(g.waves.size()),radius,passed,tower,g.stats.waveHits,g.stats.meleeHits,
+       g.stats.iframes,g.stats.cover,soundMask);
 }
 inline void report(const Game& g){
     auto& s=g.stats;
@@ -226,7 +246,11 @@ int run(Options opt){
         fprintf(stderr,"%d fixed triangles, ready in %.3f s\n",r.triangles,seconds()-start);
     }
     music::Soundscape music;music.open(!opt.headless&&!opt.mute,opt.audioPath);
-    FILE* trace=nullptr,*video=nullptr;
+    FILE* trace=nullptr,*bellTrace=nullptr,*video=nullptr;
+    if(!opt.bellTrace.empty()){
+        bellTrace=fopen(opt.bellTrace.c_str(),"w");if(!bellTrace)fail("Cannot write bell trace");
+        fputs("tick,clock,stage,attempt,armed,hanging,windup,release,elapsed,result,atAction,atAge,cx,cy,cz,distance,swing,hp,attack,ba,bhp,pulses,waves,radius,touched,tower,waveHits,meleeHits,dodged,cover,bellSounds\n",bellTrace);
+    }
     if(!opt.trace.empty()){
         trace=fopen(opt.trace.c_str(),"w");if(!trace)fail("Cannot write trace");
         fputs("tick,clock,stage,age,x,z,face,yaw,hp,roll,swing,hit,bx,bz,bface,attack,ba,bhp,seal,west,east,waves,near,sun,held,dx,dy\n",trace);
@@ -243,7 +267,7 @@ int run(Options opt){
         if(!force&&!snap&&!capture)return;
         Atmos a=makeAtmos(g);
         Mesh& m=r.moving;m.clear();
-        memorials::fires(m,g,a);garden::falling(m,g,a);garden::ravens(m,g,a);abbey::changing(m,g);actors::keeper(m,g);actors::player(m,g);actors::effects(m,g,a);souls::tell(m,g,a);
+        memorials::fires(m,g,a);garden::falling(m,g,a);garden::ravens(m,g,a);abbey::changing(m,g);actors::keeper(m,g);actors::player(m,g);actors::effects(m,g,a);souls::tell(m,g,a);prayer::draw(m,g,a);
         r.render(a);hud.render(g,a.camera,checkpoint.valid,live.paused);
         if(snap||capture){
             auto px=readFrame(r.final.fbo);
@@ -283,7 +307,7 @@ int run(Options opt){
             if(ec)fprintf(stderr,"Could not clear previous duel. %s\n",ec.message().c_str());
             checkpoint={};g.clearSave=false;
         }
-        traceGame(trace,g,input);
+        traceGame(trace,g,input);tracePrayer(bellTrace,g);
     };
     double wall=seconds();draw(!opt.headless);
     double last=seconds(),acc=0;
@@ -305,7 +329,7 @@ int run(Options opt){
         }
         if(lastDraw!=g.tick)draw(true);else SDL_Delay(1);
     }
-    if(trace)fclose(trace);if(video&&video!=stdout)fclose(video);
+    if(bellTrace)fclose(bellTrace);if(trace)fclose(trace);if(video&&video!=stdout)fclose(video);
     if(!opt.record.empty())record.write(opt.record);
     music.close();
     report(g);
