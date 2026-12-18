@@ -6,7 +6,7 @@ The first gameplay camera can expose a material whose owner was hidden at the ti
 
 ## Window preparation
 
-[Sample the opening scene](../../crates/render/src/play/additive.rs) once, including hidden owners. For each additive StandardMaterial and its real mesh layout, request Bevy's normal material specialization with the opening camera key during the existing [opening hold](../../crates/render/src/play.rs). Start after the first opening draw to allow the environment map to bind. Retry while the view or material data is unavailable or the view key changes. Bevy's cache shares equal specializations.
+[Sample the opening scene](../../crates/render/src/play/warmup.rs) once, including hidden owners. For each additive StandardMaterial and its real mesh layout, request Bevy's normal material specialization with the opening camera key during the existing [opening hold](../../crates/render/src/play.rs). Start after the first opening draw to allow the environment map to bind. Retry while the view or material data is unavailable or the view key changes. Bevy's cache shares equal specializations.
 
 Only the mesh and material identifiers are retained. The renderer submits no extra geometry and does not change transforms, visibility, alpha, lighting or draw order. Opaque emissive surfaces keep their ordinary path. No new wait condition, tick, script call or input sample is added. A project with hidden additive surfaces can pay for an unused shader during opening. A new mesh layout, later chapter, different view key or unavailable asset can still compile on first use. Drop the samples when there are no matches or the opening hold ends. Offscreen renderers do not install this system.
 

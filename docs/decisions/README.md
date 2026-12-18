@@ -212,3 +212,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0205](0205-shared-trials.md) | Load a campaign and compile its rules once for independent input trials. |
 | [0207](0207-player-mouse.md) | Turn the camera while moving and holding mouse buttons in a recorded playtest. |
 | [0208](0208-software-capture.md) | Complete one picture at a time on the Windows software renderer. |
+| [0209](0209-window-shaders.md) | Prepare opaque, depth and shadow variants before the player sees a hidden mesh. |

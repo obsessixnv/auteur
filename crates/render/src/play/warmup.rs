@@ -1,0 +1,324 @@
+//! Window preparation for rigid opaque and additive surfaces. Bevy normally
+//! specializes a material only after its owner enters the camera frustum.
+use super::Opening;
+use bevy::{
+    app::SubApp,
+    ecs::schedule::common_conditions::{resource_exists, run_once},
+    material::{
+        MaterialProperties, OpaqueRendererMethod,
+        key::{ErasedMaterialPipelineKey, ErasedMeshPipelineKey},
+    },
+    pbr::{
+        LightKeyCache, MeshPipelineKey, PreparedMaterial, PrepassFragmentShader,
+        PrepassVertexShader, ViewKeyCache, ViewKeyPrepassCache, alpha_mode_pipeline_key,
+    },
+    prelude::*,
+    render::{
+        Extract, ExtractSchedule, Render, RenderSystems, erased_render_asset::ErasedRenderAssets,
+        mesh::RenderMesh, render_asset::RenderAssets, view::RetainedViewEntity,
+    },
+};
+use std::{any::TypeId, collections::HashSet, sync::atomic::Ordering};
+
+pub(super) fn install(app: &mut SubApp, camera: Entity) {
+    app.insert_resource(Samples {
+        view: RetainedViewEntity::new(camera.into(), None, 0),
+        surfaces: Vec::new(),
+    })
+    .add_systems(ExtractSchedule, collect.run_if(run_once))
+    .add_systems(
+        Render,
+        request
+            .after(RenderSystems::Specialize)
+            .before(RenderSystems::Render)
+            .run_if(resource_exists::<Samples>),
+    );
+}
+
+#[derive(Resource)]
+struct Samples {
+    view: RetainedViewEntity,
+    surfaces: Vec<(AssetId<Mesh>, AssetId<StandardMaterial>, bool)>,
+}
+
+fn collect(
+    mut samples: ResMut<Samples>,
+    materials: Extract<Res<Assets<StandardMaterial>>>,
+    meshes: Extract<
+        Query<(
+            &Mesh3d,
+            &MeshMaterial3d<StandardMaterial>,
+            Has<bevy::light::NotShadowCaster>,
+        )>,
+    >,
+) {
+    for (mesh, paint, shadowless) in meshes.iter() {
+        if materials
+            .get(paint.id())
+            .is_some_and(|p| matches!(p.alpha_mode, AlphaMode::Opaque | AlphaMode::Add))
+        {
+            samples.surfaces.push((mesh.id(), paint.id(), !shadowless));
+        }
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+enum Pass {
+    Surface,
+    Depth,
+}
+
+#[derive(PartialEq)]
+struct Passes {
+    view: MeshPipelineKey,
+    prepass: Option<MeshPipelineKey>,
+    lights: Vec<MeshPipelineKey>,
+}
+
+impl Passes {
+    fn for_camera(world: &World, camera: RetainedViewEntity) -> Option<Self> {
+        let view = *world.resource::<ViewKeyCache>().get(&camera)?;
+        let prepass = world
+            .get_resource::<ViewKeyPrepassCache>()
+            .and_then(|keys| keys.get(&camera).copied())
+            .filter(|key| {
+                key.intersects(
+                    MeshPipelineKey::DEPTH_PREPASS
+                        | MeshPipelineKey::NORMAL_PREPASS
+                        | MeshPipelineKey::MOTION_VECTOR_PREPASS,
+                ) || view.contains(MeshPipelineKey::DEFERRED_PREPASS)
+            });
+        let mut lights = world
+            .get_resource::<LightKeyCache>()
+            .map(|cache| cache.values().copied().collect::<Vec<_>>())
+            .unwrap_or_default();
+        lights.sort_unstable_by_key(|key| key.bits());
+        lights.dedup();
+        Some(Self {
+            view,
+            prepass,
+            lights,
+        })
+    }
+
+    // Mirror Bevy's keys for an unskinned, rigid StandardMaterial.
+    // The camera prepass and light depth passes share a specializer,
+    // but neither inherits the environment or fog bits of the main view.
+    fn each(
+        &self,
+        properties: &MaterialProperties,
+        caster: bool,
+        mut submit: impl FnMut(Pass, MeshPipelineKey),
+    ) {
+        let Self {
+            view,
+            prepass,
+            ref lights,
+        } = *self;
+        let material: MeshPipelineKey = properties.mesh_pipeline_key_bits.downcast();
+        let alpha = alpha_mode_pipeline_key(
+            properties.alpha_mode,
+            &Msaa::from_samples(view.msaa_samples()),
+        );
+        submit(Pass::Surface, view | alpha | material);
+        if properties.alpha_mode != AlphaMode::Opaque {
+            return;
+        }
+        let mut depth = MeshPipelineKey::NONE;
+        depth.set(
+            MeshPipelineKey::PREPASS_READS_MATERIAL,
+            properties.get_shader(PrepassVertexShader).is_some()
+                || properties.get_shader(PrepassFragmentShader).is_some(),
+        );
+        if let Some(mut key) = prepass
+            && properties.prepass_enabled
+            && !properties.reads_view_transmission_texture
+        {
+            if view.contains(MeshPipelineKey::DEFERRED_PREPASS)
+                && properties.render_method == OpaqueRendererMethod::Deferred
+            {
+                key |= MeshPipelineKey::DEFERRED_PREPASS;
+            }
+            submit(Pass::Depth, key | alpha | depth);
+        }
+        if caster && properties.shadows_enabled {
+            for light in lights {
+                submit(Pass::Depth, *light | depth);
+            }
+        }
+    }
+}
+
+// Use the same view, mesh layout and StandardMaterial keys as Bevy 0.20.1
+// for a rigid surface. Do not mark anything visible, submit extra geometry,
+// or interfere with the normal per-entity specialization and draw queues.
+fn request(world: &mut World, mut drawn: Local<bool>, mut previous: Local<Option<Passes>>) {
+    if world.resource::<Opening>().0.load(Ordering::Acquire)
+        || world.resource::<Samples>().surfaces.is_empty()
+    {
+        world.remove_resource::<Samples>();
+        return;
+    }
+    // The first extraction may still be missing the environment map.
+    // Wait for the second opening draw to avoid a transient variant.
+    if !*drawn {
+        *drawn = true;
+        return;
+    }
+    let samples = world.resource::<Samples>();
+    let meshes = world.resource::<RenderAssets<RenderMesh>>();
+    let paints = world.resource::<ErasedRenderAssets<PreparedMaterial>>();
+    let Some(passes) = Passes::for_camera(world, samples.view) else {
+        return;
+    };
+    if previous.as_ref() == Some(&passes) {
+        return;
+    }
+    let mut ready = true;
+    let mut requested = HashSet::new();
+    let mut jobs = Vec::new();
+    for &(mesh, paint, caster) in &samples.surfaces {
+        let (Some(mesh), Some(paint)) = (meshes.get(mesh), paints.get(paint)) else {
+            ready = false;
+            continue;
+        };
+        let properties = &paint.properties;
+        let layout_key = MeshPipelineKey::from_bits_retain(mesh.key_bits.bits());
+        passes.each(properties, caster, |pass, key| {
+            let key = ErasedMaterialPipelineKey {
+                type_id: TypeId::of::<StandardMaterial>(),
+                mesh_key: ErasedMeshPipelineKey::new(key | layout_key),
+                material_key: properties.material_key.clone(),
+            };
+            if requested.insert((pass, key.clone(), mesh.layout.clone())) {
+                jobs.push((pass, key, mesh.layout.clone(), properties.clone()));
+            }
+        });
+    }
+    if ready {
+        *previous = Some(passes);
+    }
+    for (pass, key, layout, properties) in jobs {
+        if pass == Pass::Depth {
+            if let Some(specialize) = properties.prepass_specialize {
+                let _ = specialize(world, &key, &layout, &properties);
+            }
+        } else if let Some(specialize) = properties.base_specialize {
+            let _ = specialize(world, key, &layout, &properties);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use bevy::render::MainWorld;
+
+    #[test]
+    fn sample_hidden_owners_only_once_without_drawing_them() {
+        for count in 0..=2 {
+            let mut main = MainWorld::default();
+            let camera = main.spawn_empty().id();
+            let mut paints = Assets::<StandardMaterial>::default();
+            let mut meshes = Assets::<Mesh>::default();
+            let mut chosen = Vec::new();
+            for mode in [AlphaMode::Blend, AlphaMode::Opaque, AlphaMode::Add]
+                .into_iter()
+                .take(count + 1)
+            {
+                let mesh = meshes.add(Cuboid::default());
+                let paint = paints.add(StandardMaterial {
+                    alpha_mode: mode,
+                    emissive: LinearRgba::WHITE,
+                    ..default()
+                });
+                if mode != AlphaMode::Blend {
+                    chosen.push((mesh.id(), paint.id(), mode == AlphaMode::Opaque));
+                }
+                let mut owner =
+                    main.spawn((Mesh3d(mesh), MeshMaterial3d(paint), Visibility::Hidden));
+                if mode == AlphaMode::Add {
+                    owner.insert(bevy::light::NotShadowCaster);
+                }
+            }
+            main.insert_resource(meshes);
+            main.insert_resource(paints);
+            let mut app = SubApp::new();
+            let opening = Opening::default();
+            app.insert_resource(main).insert_resource(opening.clone());
+            install(&mut app, camera);
+            let world = app.world_mut();
+            for _ in 0..2 {
+                world.run_schedule(ExtractSchedule);
+                let samples = world.resource::<Samples>();
+                assert_eq!(
+                    samples.view,
+                    RetainedViewEntity::new(camera.into(), None, 0)
+                );
+                assert_eq!(samples.surfaces.len(), chosen.len());
+                for pair in &chosen {
+                    assert!(samples.surfaces.contains(pair));
+                }
+            }
+            world.run_schedule(Render);
+            assert_eq!(world.contains_resource::<Samples>(), count > 0);
+            opening.0.store(true, Ordering::Release);
+            world.run_schedule(Render);
+            assert!(!world.contains_resource::<Samples>());
+            world.run_schedule(ExtractSchedule);
+            assert!(!world.contains_resource::<Samples>());
+            let mut main = world.resource_mut::<MainWorld>();
+            let mut view = main.query_filtered::<&Visibility, With<Mesh3d>>();
+            assert_eq!(view.iter(&main).count(), count + 1);
+            assert!(view.iter(&main).all(|v| *v == Visibility::Hidden));
+        }
+    }
+
+    #[test]
+    fn shadow_and_prepass_keys_respect_camera_material_and_owner() {
+        use MeshPipelineKey as K;
+        let light = K::DEPTH_PREPASS | K::VIEW_PROJECTION_ORTHOGRAPHIC | K::UNCLIPPED_DEPTH_ORTHO;
+        let depth = K::DEPTH_PREPASS | K::NORMAL_PREPASS;
+        let mut passes = Passes {
+            view: depth | K::DEFERRED_PREPASS | K::ENVIRONMENT_MAP,
+            prepass: Some(depth),
+            lights: vec![light],
+        };
+        let mut paint = MaterialProperties {
+            render_method: OpaqueRendererMethod::Deferred,
+            prepass_enabled: true,
+            shadows_enabled: true,
+            alpha_mode: AlphaMode::Opaque,
+            mesh_pipeline_key_bits: ErasedMeshPipelineKey::new(K::NONE),
+            ..default()
+        };
+        let collect = |passes: &Passes, paint: &MaterialProperties, caster| {
+            let mut keys = Vec::new();
+            passes.each(paint, caster, |pass, key| keys.push((pass, key)));
+            keys
+        };
+        assert_eq!(
+            collect(&passes, &paint, true),
+            [
+                (Pass::Surface, passes.view),
+                (Pass::Depth, depth | K::DEFERRED_PREPASS),
+                (Pass::Depth, light)
+            ]
+        );
+        paint.render_method = OpaqueRendererMethod::Forward;
+        assert_eq!(
+            collect(&passes, &paint, false),
+            [(Pass::Surface, passes.view), (Pass::Depth, depth)]
+        );
+        paint.alpha_mode = AlphaMode::Add;
+        let additive = collect(&passes, &paint, true);
+        assert_eq!(additive.len(), 1);
+        assert_eq!(additive[0].0, Pass::Surface);
+        assert_ne!(additive[0].1, passes.view);
+        paint.alpha_mode = AlphaMode::Opaque;
+        passes.view = K::NONE;
+        passes.prepass = None;
+        passes.lights.clear();
+        assert_eq!(collect(&passes, &paint, true), [(Pass::Surface, K::NONE)]);
+    }
+}
