@@ -4,6 +4,10 @@ Follow the [engine plan](../plan.md). This log records evidence and unfinished w
 
 ## Handover · 18 December
 
+- [Campaign verification](../decisions/0224-delivery-traces.md) retained the same 96,542 hashes and 32 checkpoint restarts for High Water. Its rematch needed 1.50 MB of temporary trace data, down from 305.58 MB.
+
+- A player heard a buzzer during combat. [Checking repeated sounds](../decisions/0225-repeated-cues.md) against all 50,300 states found 348 breath requests in eight bursts. The first guard was restarting pursuit every picture.
+
 - [The Last Sounding, High Water](../../games/sounding/README.md#high-water-playtest) matched 96,542 states and 32 restarts on Linux, using engine revision `d34a857`. One three-worker run timed out during the rematch at tick 6,862. The isolated rematch on a second clean build and the complete two-worker run passed. We have no diagnosis for the timeout.
 
 - A first-time player missed two drinks for [different reasons](../../games/sounding/VISIT.md#separating-the-two-missed-drinks). The new [input report](../decisions/0223-input-responses.md) follows button presses through queueing, interruption and inventory changes. [Journey stills](../decisions/0220-journey-stills.md) can render up to 64 requested pictures from the same recording and check the state hashes along the way.

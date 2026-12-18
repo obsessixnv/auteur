@@ -772,6 +772,20 @@ A press is a transition from absent to nonzero. Holding or changing the magnitud
 
 `counts` includes every press. `response_ticks` is a histogram of observed responses. Read `examples.other` for an expired window, a new press, a missing field, a preexisting target, a level change or a recording that ended early. Each example includes the previous, first and last values and the first change of each watched field. Add up to 23 distinct fields with `--watch`. The first six examples per group are included by default. Change that with `--limit 1` through `--limit 32`.
 
+## Find a sound that keeps restarting
+
+A player might describe a buzz without knowing what triggered it. Run the following in the original project after the visit. The second command follows one moving guard in *The Last Sounding*. Use your own field names.
+
+```sh
+./game cue-check --playtest ../attempt
+./game cue-check --recording ../take.log --hashes ../states --sound breath --watch f5_alert,f5_cd,f5_act
+./game cue-check --case rematch --min-pictures 6 --limit 4
+```
+
+By default the command lists the eight longest runs of a one-shot cue on four or more adjacent pictures. A gap or a new level visit ends a run. Repeated starts on the same picture count once toward duration. Loop updates and zero-gain spatial cues are excluded. Use `--start` to count from a particular **input** tick. A playtest defaults to the handoff. Its first counted picture follows that input.
+
+The report groups requests by sound name. Another actor may use the same cue. Compare `first_output` and `last_output` for the endpoints. An empty list means ordinary playback. For a positioned cue the list contains `at`, x, y and z in millimetres, then gain in thousandths. Inspect `first` and `last` for watched game values. A high count warrants listening to the passage. It does not establish that the mix is wrong.
+
 ## Listen to one sound in context
 
 Run `./game soundcheck --case east --start 165 --end 524 --sound gong --out ../warning` in Last Ferry. Choose a new folder. Open index.html and press A or B to switch between the full mix and the mix with every occurrence of gong muted. Without `--out` the command just prints measurements. Omit `--sound` for one mix. Use `--baseline LABEL` for a saved version.

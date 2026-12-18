@@ -40,7 +40,7 @@ def definitions(phases):
 
 
 @contextmanager
-def trace_rows(game, work, ticks, stage, fields):
+def trace_rows(game, work, ticks, stage, fields, *, sounds=False):
     """Stream native observations, or spool the selected columns in a temporary directory."""
     args = ["--inputs", work/"take.log", "--ticks", str(ticks), "--hashes", work/"states"]
     if stage:
@@ -52,11 +52,15 @@ def trace_rows(game, work, ticks, stage, fields):
             game.run("run", opts+extra, stage, **kwargs,
                      stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True, timeout=300+ticks/HZ)
         try:
-            run(["--watch", ",".join(fields) or "-"])
+            run(["--watch", ",".join(fields) or "-"] + (["--details", "events"] if sounds else []))
         except subprocess.CalledProcessError as error:
             # Existing projects can be pinned to an earlier native engine.
             # Only retry this exact argument rejection, before a trace opens.
-            if (error.stderr or "").strip() != "eng: unknown option --watch":
+            unsupported = {"eng: unknown option --watch"}
+            if sounds:
+                unsupported.update(("eng: --watch cannot be combined with --details or --physics",
+                                    "eng: unknown option --details"))
+            if (error.stderr or "").strip() not in unsupported:
                 raise
             run([])
 
@@ -82,18 +86,21 @@ def trace_rows(game, work, ticks, stage, fields):
         job.result()
 
 
-def pictures(game, work, ticks, stage, reference, fields):
+def pictures(game, work, ticks, stage, reference, fields, *, sounds=False):
     """Validate all clocks and hashes, including unobserved visits and the last picture."""
     pattern = re.compile(rb"(?:^| )("+b"|".join(key.encode() for key in fields)+rb")=([^ ]+)") if fields else None
     original = states(BytesIO(reference), ticks, "recorded") if reference is not None else None
     history = sha256()
     previous = None
     count = 0
-    with trace_rows(game, work, ticks, stage, fields) as stream:
+    with trace_rows(game, work, ticks, stage, fields, sounds=sounds) as stream:
         header = stream.readline(4096).rstrip(b"\r\n").split(b"\t")
         keys = (b"tick", b"hash", b"level", b"local", b"raw", b"values")
         require(all(header.count(key) == 1 for key in keys), "Expected a campaign trace")
         columns = [header.index(key) for key in keys]
+        if sounds:
+            require(header.count(b"sounds") == 1, "Expected sound cues in the campaign trace")
+            sound_column = header.index(b"sounds")
         while line := stream.readline(MAX_ROW+1):
             require(len(line) <= MAX_ROW and line.endswith(b"\n"), "Incomplete trace line or over 4 MiB")
             cells = line.rstrip(b"\r\n").split(b"\t")
@@ -106,7 +113,10 @@ def pictures(game, work, ticks, stage, reference, fields):
                 require(h.decode() == next(original), f"Recording state mismatch at tick {count}")
             history.update(t+b" "+h+b"\n")
             selected = {k.decode():float(v) for k,v in pattern.findall(values)} if pattern else {}
-            yield count, level, local, selected, actions(raw.decode())
+            if sounds:
+                yield count, level, local, selected, cells[sound_column].decode()
+            else:
+                yield count, level, local, selected, actions(raw.decode())
             previous = (level,local)
             count += 1
     require(count == ticks+1 and digest(work/"states") == history.hexdigest(),
@@ -211,7 +221,7 @@ def playtime(game, *, case=None, recording=None, hashes=None, playtest=None, pha
                          hashes=hashes, playtest=playtest, start=start)
 
 
-def replay_values(game, fields, analyze, *, case, recording, hashes, playtest, start):
+def replay_values(game, fields, analyze, *, case, recording, hashes, playtest, start, sounds=False):
     require(sum(v is not None for v in (case, recording, playtest)) == 1 and
             (recording is None) == (hashes is None),
             "Use --case, --playtest or both --recording and --hashes")
@@ -244,7 +254,7 @@ def replay_values(game, fields, analyze, *, case, recording, hashes, playtest, s
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
         (work/"take.log").write_bytes(inputs)
-        with closing(pictures(game, work, ticks, stage, reference, fields)) as rows:
+        with closing(pictures(game, work, ticks, stage, reference, fields, sounds=sounds)) as rows:
             data = analyze(rows, start)
             require(next(rows, None) is None, "Analysis stopped before the end of the replay")
         require((work/"take.log").read_bytes() == inputs and recording_file(recording) == raw

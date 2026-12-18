@@ -503,7 +503,8 @@ def parser():
     package.add_argument("runner",type=Path)
     duration = command("playtime","Measure simulated time by level, visit, raw input and authored phase")
     response = command("input-check","Show what followed each raw press in a campaign replay")
-    for measurement in (duration,response):
+    cues = command("cue-check","Find one-shot sounds triggered on successive campaign pictures")
+    for measurement in (duration,response,cues):
         take = measurement.add_mutually_exclusive_group(required=True)
         take.add_argument("--case",help="Replay a project case")
         take.add_argument("--playtest",type=Path,help="Published player-mcp directory, including --journey")
@@ -516,6 +517,10 @@ def parser():
     response.add_argument("--within",type=int,required=True,help="Watch 1–3600 ticks per press, including its first picture")
     response.add_argument("--watch",help="Up to 23 additional comma-separated values for context")
     response.add_argument("--limit",type=int,default=6,help="Show 1–32 examples per group, default 6")
+    cues.add_argument("--sound",help="Only count this sound name")
+    cues.add_argument("--watch",help="Up to 24 comma-separated values at the first and last onset")
+    cues.add_argument("--min-pictures",type=int,default=4,help="Report runs of at least 2–3600 pictures, default 4")
+    cues.add_argument("--limit",type=int,default=8,help="Show 1–32 longest runs, default 8")
     duration.add_argument("--phases",help="Value and integer labels, e.g. mode:0=menu,1=play,2=forced_wait")
     duration.add_argument("--limit",type=int,default=12,help="Show the first 1–100 visits, default 12")
     journey = command("verify-journey","Replay one long recording in the project and a trusted standalone game")
@@ -875,6 +880,13 @@ def execute(args):
         export,selection = (journey_reel,args.cuts) if action=="journey-reel" else (journey_stills,args.pictures)
         report = export(game,args.recording,selection,args.out,case=args.case,hashes=args.hashes,
                         size=args.size,render=args.render)
+        print(json.dumps(report,indent=2))
+        return 0
+    if action=="cue-check":
+        from .cue_check import cue_check
+        report = cue_check(game,case=args.case,playtest=args.playtest,recording=args.recording,
+                           hashes=args.hashes,sound=args.sound,watch=args.watch,
+                           min_pictures=args.min_pictures,start=args.start,limit=args.limit)
         print(json.dumps(report,indent=2))
         return 0
     if action=="input-check":
