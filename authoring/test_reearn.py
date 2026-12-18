@@ -116,9 +116,12 @@ world.complete
         self.assertIn("different game or revision",old.exception.stderr)
         self.assertEqual(self.raw,self.slot.read_bytes())
 
+    def package(self, name):
+        build(self.game,self.root/name,"320x180",capture_output=True,timeout=80)
+        return next(p for p in (self.root/name).glob("*/game*") if p.is_file())
+
     def test_package_exit_and_changed_score(self):
-        build(self.game,self.root/"build","320x180",capture_output=True,timeout=80)
-        runner = next(p for p in (self.root/"build").glob("*/game*") if p.is_file())
+        runner = self.package("build")
         args = ["--from-build",runner]
         self.slot = runner.parent/"progress.save"
         shipped(runner,self.root,2,self.take,"old",self.slot)
@@ -225,4 +228,84 @@ world.complete
         self.assertIn(b"event won",won.read_bytes())
         self.slot = won
         self.assertIn("checkpoint or exit",self.cli("--baseline","old","--out",self.out,code=2))
+        self.assertFalse(self.out.exists())
+
+    def test_export_only_the_trusted_target_games_own_save(self):
+        previous = self.package("previous")
+        self.slot = previous.parent/"progress.save"
+        shipped(previous,self.root,4,self.take,"old",self.slot)
+        self.additions()
+        target = self.package("revised")
+        (target.parent/"progress.save").write_bytes(b"existing player")
+        args = ["--from-build",previous,"--to-build",target]
+        folders = (previous.parent,self.game.root,target.parent)
+        before = [inventory(folder,skip=()) for folder in folders]
+        self.assertIn("--to-build",self.cli(*args,code=2,command="upgrade-save"))
+        for path in (previous.parent/"new",target.parent/"new"):
+            self.assertIn("new directory",self.cli(*args,"--out",path,code=2))
+        preview = self.cli(*args)
+        self.assertFalse(self.out.exists())
+        report = self.cli(*args,"--out",self.out)
+        self.assertEqual(preview,report)
+        self.assertEqual({p.name for p in self.out.iterdir()},{"progress.save","reearn.json"})
+        self.assertEqual(read(self.out/"reearn.json"),report)
+        self.assertTrue(report["target"]["reopened"])
+        self.assertEqual(report["target"]["states"],5)
+        self.assertIsNone(report["target"]["first"])
+        self.assertTrue(report["target"]["same_record"])
+        self.assertIn("state",report["target"]["columns"])
+        self.assertEqual(report["target"]["binary"],digest(target))
+        progress = self.out/"progress.save"
+        self.assertEqual(digest(progress),report["save"])
+        own = self.root/"own.save"
+        shipped(target,self.root,4,self.take,"earned",own)
+        self.assertEqual(progress.read_bytes(),own.read_bytes())
+        held = self.root/"held"
+        held.write_text("0 1 +go +private_word\n")
+        expected,_ = shipped(target,self.root,6,self.take,"full")
+        resumed,_ = shipped(target,self.root,2,held,"restored",progress)
+        self.assertEqual(resumed,expected[4:])
+        self.assertIn(b"event won",progress.read_bytes())
+        self.assertIn("new directory",self.cli(*args,"--out",self.out,code=2))
+        self.assertEqual(before,[inventory(folder,skip=()) for folder in folders])
+
+    def test_target_refuses_an_earlier_event_or_hash_change_with_the_same_earned_record(self):
+        self.additions()
+        for path,old,new,column,tick in (
+                (self.levels,"checkpoint road stamp\n","","event",1),
+                (self.worlds[0],"3.position 9 9 9","3.position 9 9 8","hash",0)):
+            with self.subTest(column=column):
+                text = path.read_text()
+                path.write_text(text.replace(old,new))
+                stale = self.package(column)
+                path.write_text(text)
+                result = self.cli("--baseline","old","--to-build",stale,"--out",self.out,code=1)
+                self.assertEqual(result["difference"],dict(phase="target",picture=tick,column=column))
+                self.assertTrue(result["reopened"]["current"])
+                self.assertTrue(result["target"]["same_record"])
+                self.assertFalse(result["target"]["reopened"])
+                self.assertEqual(result["target"]["first"] is None,column=="event")
+                self.assertIsNone(result["save"])
+                self.assertFalse(self.out.exists())
+
+    def test_changing_target_during_export_blocks_publication(self):
+        self.additions()
+        target = self.package("revised")
+        write = replay.write_json
+        def intervening_update(path,report):
+            write(path,report)
+            (target.parent/"data/extra").write_bytes(b"changed")
+        with patch.object(replay,"write_json",intervening_update),self.assertRaisesRegex(ValueError,"changed"):
+            replay.reearn(self.game,self.slot,baseline="old",to_build=target,out=self.out)
+        self.assertEqual(self.slot.read_bytes(),self.raw)
+        self.assertFalse(self.out.exists())
+
+
+    def test_bad_source_cannot_export_even_when_given_a_target(self):
+        target = self.package("target")
+        self.rules.write_text(self.rules.read_text().replace('w.set("cargo",7)','w.set("cargo",8)'))
+        result = self.cli("--baseline","old","--to-build",target,"--out",self.out,code=1)
+        self.assertEqual(result["difference"]["name"],"cargo")
+        self.assertIsNone(result["target"])
+        self.assertIsNone(result["save"])
         self.assertFalse(self.out.exists())

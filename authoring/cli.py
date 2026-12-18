@@ -500,6 +500,8 @@ def parser():
         if key=="reearn-save":
             migration.description = (summary+". Checkpoints and exits only. A successful replay can still "
                                      "differ in physics, effects or later play. Use upgrade-save for strict comparison.")
+            migration.add_argument("--to-build",type=Path,help=(
+                "Trusted revised game executable. Require exact replay against source and reopen its own save"))
         migration.add_argument("slot",type=Path,help="Existing progress.save to read without changing it")
         previous=migration.add_mutually_exclusive_group(required=True)
         previous.add_argument("--from-build",type=Path,help="Trusted original game executable beside its data folder")
@@ -507,7 +509,7 @@ def parser():
         migration.add_argument("--previous-engine",type=Path,help="Trusted old engine pinned by the baseline")
         migration.add_argument("--out",type=Path,help=(
             "Export an editable project with progress only on an exact match" if key=="upgrade-save" else
-            "Export a new editable project with its own progress on success"))
+            "Create a new editable project, or with --to-build a new folder containing only the save and report"))
     package = command("verify-build","Relocate a trusted standalone game and check it against project recordings")
     package.add_argument("runner",type=Path)
     duration = command("playtime","Measure simulated time by level, visit, raw input and authored phase")
@@ -891,12 +893,14 @@ def execute(args):
         print(json.dumps(report,indent=2))
         return 0 if report["passed"] else 1
     if action in ("upgrade-save","reearn-save"):
+        options = {}
         if action=="upgrade-save":
             from .upgrade import upgrade as replay
         else:
             from .reearn import reearn as replay
+            options["to_build"] = args.to_build
         report=replay(game,args.slot,runner=args.from_build,baseline=args.baseline,
-                      previous_engine=args.previous_engine,out=args.out)
+                      previous_engine=args.previous_engine,out=args.out,**options)
         print(json.dumps(report,indent=2))
         return 0 if report["passed"] else 1
     if action in ("journey-reel","journey-stills"):

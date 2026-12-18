@@ -4,7 +4,7 @@ Follow the [engine plan](../plan.md). This log records evidence and unfinished w
 
 ## Handover · 18 December
 
-- [Re-earn a checkpoint](../decisions/0230-reearn-checkpoint.md) compared 289,692 old scalar readings on two distinct approaches to the gate in Silver. Both new saves reopened. Separate continuations reproduced all five revised recordings. The strict check still refuses at picture zero.
+- [Re-earn a checkpoint](../decisions/0230-reearn-checkpoint.md) compared 289,692 old scalar readings on two distinct approaches to the gate in Silver. `--to-build` then checked all 313,833 revised readings against the native game and produced two saves for that exact executable. Separate continuations reproduced all five revised recordings. The strict check still refuses at picture zero.
 
 - [Smaller native games](../decisions/0229-small-release.md) saved 77,096,544 bytes in the Linux build of Silver. All game data, recorded states and restarts matched.
 

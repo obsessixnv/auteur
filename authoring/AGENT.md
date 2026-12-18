@@ -390,11 +390,26 @@ Adding one prop or value can change every state hash, starting at picture zero. 
 
 Choose a trusted local executable. To use a saved version of this project, select `--baseline before-edit` as the previous game. Add `--previous-engine /path/to/old/eng` if that version pins another engine. The save selects the checkpoint or level exit. Completed games remain outside this command.
 
-The first invocation previews the result. A successful export creates an editable game, its own `.auteur/progress.save` and a report in `.auteur/reearn.json`. Run `../return/game play` with the engine that earned the new save. A packaged game can have a different identity even when it produces the same states. Keep saves private. They can contain typed player input.
+The first invocation previews the result. Without `--to-build`, a successful export creates an editable game, its own `.auteur/progress.save` and a report in `.auteur/reearn.json`. Run `../return/game play` with the engine that earned the new save. A packaged game can have a different identity even when it produces the same states. Keep saves private. They can contain typed player input.
 
 Read `first` for the first changed state hash. This can coexist with a pass. Read `difference` for the first required observation that changed, including the picture and the name of any changed or missing old value. `same_checkpoint` covers the event, level, clocks and recorded inputs. A score or value change can still fail the test. A mismatch exits 1. Invalid evidence, a failed replay or a destination conflict exits 2. Neither publishes a game.
 
 At every picture the command compares all previous named values, level, local clock, event, raw and applied input, dynamic poses, camera, subtitle, dialogue node and selection, and sound cues. It compares the result and score at the checkpoint. A saved source version also permits checking contacts, results and scores on every picture. A packaged game exposes only the final result and score. See `score_coverage` and `excluded`. New values, static poses, velocities, effects, interface controls, rendered pictures, mixed audio and later play can differ. This is evidence for one approach. Check the continuation separately.
+
+#### Resume in a revised standalone game
+
+When a player needs a save for a specific build, supply its trusted executable as well. Choose a new directory outside the project and both builds. Omit `--out` for a preview.
+
+```sh
+./game reearn-save ../previous/linux/progress.save \
+  --from-build ../previous/linux/game --to-build ../revised/linux/game \
+  --out ../player-restore
+../revised/linux/game --progress ../player-restore/progress.save
+```
+
+The first command creates only `progress.save` and `reearn.json` in the new directory. Both game folders and their live slots stay unchanged. The second command plays with the new file and can replace it when the player next earns a save. Keep a separate copy to preserve the original evidence.
+
+After the revised source passes, the target build must reproduce **every source hash and ordinary trace observation**, including all new values, through the checkpoint. It must earn and reopen its own file. Inspect `target.first` and `target.difference` for this stricter comparison. A null `target` means the source comparison blocked the test. The report's `source_save` identifies the temporary project save and `save` identifies the file for the player.
 
 ## Test a brief interruption
 
