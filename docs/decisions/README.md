@@ -222,3 +222,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0216](0216-panel-edges.md) | Stop a magnified panel from sampling adjacent artwork while preserving gradients and fills. |
 | [0217](0217-case-reel.md) | Film a saved campaign using its declared length, including the quiet stretch after the last input. |
 | [0218](0218-journey-audio.md) | Let a player hear a full campaign and verify each clip against a continuous replay. |
+| [0219](0219-large-imports.md) | Scale up the mesh reader for large worlds while checking the original bytes at every reference. |

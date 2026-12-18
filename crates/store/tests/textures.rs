@@ -982,10 +982,15 @@ fn shared_models_replay_every_dependency_in_the_next_package_inventory() {
 
 #[test]
 fn campaign_workers_keep_exact_maps_inventory_and_authored_error_order() {
-    let flag = Flag::new("workers");
+    campaign_import("workers", 16);
+    campaign_import("district", 137);
+}
+
+fn campaign_import(name: &str, count: usize) {
+    let flag = Flag::new(name);
     let art = flag.dir.join("art");
     let mut text = String::new();
-    for i in 1..=16 {
+    for i in 1..=count {
         let fit = if i % 2 == 0 { "fit" } else { "ball 1" };
         text.push_str(&format!(
             "{i}.body static\n{i}.shape {fit}\n{i}.model art/m{i}.gltf\n"
@@ -1027,9 +1032,14 @@ fn campaign_workers_keep_exact_maps_inventory_and_authored_error_order() {
     broken["materials"][0]["normalTexture"]["index"] = json!(0);
     fs::write(art.join("m2.gltf"), broken.to_string()).unwrap();
     fs::remove_file(art.join("m3.recipe")).unwrap();
-    // Interleaving four blocks schedules owner five before owner two.
+    // Interleaving four blocks of 16 schedules owner five before owner two.
     // A faster failure in a later block must never mask the earlier one.
     fs::remove_file(art.join("m5.recipe")).unwrap();
+    if count > 128 {
+        // Eight blocks start at 1, 19, 37, ... for the larger district.
+        fs::remove_file(art.join("m19.recipe")).unwrap();
+        fs::remove_file(art.join("m37.recipe")).unwrap();
+    }
     let serial = store::package::load_with_files(&flag.file())
         .unwrap_err()
         .to_string();

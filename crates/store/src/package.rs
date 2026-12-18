@@ -95,7 +95,10 @@ impl Campaign {
         if jobs.len() < 8 {
             return Prepared::default();
         }
-        let workers = thread::available_parallelism().map_or(1, |n| n.get().min(4));
+        // Large imports have enough independent meshes to amortise
+        // extra readers. Keep the smaller working set for ordinary rooms.
+        let cap = if jobs.len() >= 128 { 8 } else { 4 };
+        let workers = thread::available_parallelism().map_or(1, |n| n.get().min(cap));
         let Some(decodes) = crate::model::Decodes::current().filter(|_| workers > 1) else {
             return Prepared::default();
         };

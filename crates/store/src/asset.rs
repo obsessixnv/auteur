@@ -28,15 +28,24 @@ pub fn bytes(base: &Path, name: &Path, limit: u64) -> Result<Vec<u8>> {
     let at = file
         .canonicalize()
         .map_err(|e| format!("cannot open {}: {e}", file.display()))?;
-    if !at.starts_with(dir.canonicalize()?) || !at.is_file() {
-        return Err(format!(
+    let invalid = || {
+        format!(
             "asset {} must be a file inside {}",
             name.display(),
             dir.display()
         )
-        .into());
+    };
+    if !at.starts_with(dir.canonicalize()?) {
+        return Err(invalid().into());
     }
-    let mut bytes = Vec::new();
+    let meta = at
+        .metadata()
+        .ok()
+        .filter(|m| m.is_file())
+        .ok_or_else(invalid)?;
+    // Reserve room for the EOF probe when reading large maps in parallel.
+    // Metadata is only a hint. Keep the byte limit on the read itself.
+    let mut bytes = Vec::with_capacity((meta.len().min(limit) + 1) as usize);
     std::fs::File::open(at)?
         .take(limit + 1)
         .read_to_end(&mut bytes)?;
