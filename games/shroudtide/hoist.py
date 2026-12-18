@@ -4,7 +4,7 @@ from math import cos,sin
 from foundry import Cast
 from hoist_iron import portcullis,links,crest,spark,threshold
 from hoist_works import wheel,pump,winch,reliquary,token,jib
-from shoal import chapters
+from shoal import AXLE, chapters
 from sitecraft import height
 
 
@@ -80,7 +80,7 @@ def place(site,layout):
                       light=(1,.621,.28,12560,3.54))
         elif kind=="winch":
             site.body(id,"hoist_winch",p,q,glow=1.38,mask=True)
-            axis=(x+.253*sin(a),y+1.131,z+.253*cos(a))
+            axis=(x+AXLE[1]*sin(a),y+AXLE[0],z+AXLE[1]*cos(a))
             site.body(id+1,"hoist_wheel",axis,q,glow=4.5,mask=True,
                       light=(1,.559,.259,3750,2.69))
             site.values({"wheel"+str(i):0})

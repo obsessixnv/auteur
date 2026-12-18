@@ -33,7 +33,7 @@ def code(data, modules):
     if "instruments" in modules:
         from soundings import charts
         rows.append(f"const charts:Chart[]={encoded(charts(data))}")
-    files=["logbook","channel","fencing","widow_arc","powder","watch","voyage","lens"]
+    files=["logbook","channel","capstan","fencing","widow_arc","powder","watch","voyage","lens"]
     if modules:
         files.append("rig")
     files.extend(modules)

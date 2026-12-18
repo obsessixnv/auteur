@@ -95,7 +95,7 @@ function musicFrame(g:Deck){
   if(d.paused||d.win)return
   if(d.clock===1&&d.film===2)w.sound("arrival")
   for(const cue of g.cues)musicCue(g,cue)
-  if(d.action===KNEEL&&d.age===11&&d.film===0)w.soundAt("rest",up(d,1.08),.612)
+  if(d.action===KNEEL&&d.station>=0&&d.age===d.impact)w.soundAt("rest",up(d,1.08),.612)
   if(d.film===1&&d.elapsed===114)w.sound("lightning")
   if(d.film===3&&d.elapsed===206)w.soundAt("scream",g.widow?.eyes||up(g.enemy[0],3.7),.942)
 }

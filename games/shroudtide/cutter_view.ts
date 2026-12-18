@@ -26,6 +26,20 @@ function cutContact(g:Deck){
   return offset(f,bearing(f,d),0,height,radius(role)*.72)
 }
 
+function cutWork(g:Deck){
+  const {d,map}=g
+  if(d.station<0)return
+  const f=map.fixtures[d.station],pivot=pt(f.x,ground(map,f.x,f.z),f.z)
+  const [radius,y,z]=f.grip!
+  const wheel=f.style==="winch"
+  const angle=crankAngle(d.age-d.impact)
+  const p=wheel?offset(pivot,f.yaw,-radius*Math.sin(angle),y+radius*Math.cos(angle),-z):
+                offset(pivot,f.yaw,radius,y,-z)
+  const remaining=Math.min(d.age,d.span-d.age)-d.impact
+  const weight=curve((remaining+11)/11)
+  const load=wheel?.246*(1-Math.cos(angle))*.5:0
+  return {p,weight,load,bow:bounded((remaining+13)/13)}
+}
 function cutterFrame(g:Deck){
   const d=g.d
   const moving=d.action===FREE&&Math.hypot(d.vx,d.vz)>.32
@@ -42,6 +56,6 @@ function cutterFrame(g:Deck){
   const age=d.win&&d.action===KNEEL?d.span:d.age
   const actor={p:d,yaw:d.yaw,clock:d.clock,step:d.distance,vx:d.vx,vz:d.vz,
     act:moving?"move":motions[d.action],age,span:d.span,impact:d.impact,aim,tether,
-    arrival,look,contact:cutContact(g)}
+    arrival,look,contact:cutContact(g),work:cutWork(g)}
   g.hero=cutPose(g.world,actor,footing(g.map,d))
 }

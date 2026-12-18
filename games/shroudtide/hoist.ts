@@ -52,8 +52,8 @@ function hoistStage(g:Deck){
     if(f.style==="winch"){
       if(!used)continue
       const k="wheel"+i,age=w.value(k)
-      if(age>=84)continue
-      const angle=-13.36*curve((age+1)/84)
+      if(age>crankTicks)continue
+      const angle=crankAngle(age)
       const q=ori(f.yaw,0,angle)
       w.body(id)!.turn(q.x,q.y,q.z,q.w)
       w.set(k,age+1)

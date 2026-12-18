@@ -145,6 +145,13 @@ def crown():
                 rests=[[2,-10]],tools=[],spawnlist=[[3,0,-61,0]])
 
 
+# Local dimensions of the contact surfaces, shared by the brass workshop
+# and the operator. The wheel's axle points along the fitting's +Z axis.
+AXLE=(1.131,.253)
+CRANK=(.398,.17)
+DIAL=(.966,.273,.134,.015)
+
+
 def fixtures(zone, seats, switches):
     """Keep the brake, winding drum and mooring foot out of the landing.
 
@@ -161,6 +168,10 @@ def fixtures(zone, seats, switches):
         yaw=atan2(-dz,dx) if kind=="jib" else atan2(-dx,-dz)
         item=knot(p,q,2*r,2*r,h,kind)
         item.update(x=p,z=q,yaw=yaw,slot=i)
+        if kind=="winch":
+            item["grip"]=[CRANK[0],AXLE[0],AXLE[1]+CRANK[1]]
+        elif kind=="pump":
+            item["grip"]=[-DIAL[2],DIAL[0],DIAL[1]+DIAL[3]]
         items.append(item)
 
     for i,(seat,a) in enumerate(zip(zone["rests"],seats,strict=True)):

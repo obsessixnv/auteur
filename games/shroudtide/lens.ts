@@ -23,7 +23,20 @@ function follow(g:Deck){
   const f=g.enemy[d.lock]
   const big=!!f&&d.chapter===3
   const fallen=d.action===FALL
-  const close=big?5.36:3.86
+  // At a winch, ease towards the nearest three-quarter view so the
+  // diver's helmet does not cover the hand on the crank. The stick
+  // still controls azimuth. Preserve the normal camera collision test.
+  let pan=0
+  if(!f&&d.station>=0&&d.action===SEARCH){
+    if(d.age===0)d.work_view=d.azimuth
+    const gap=wrapAngle(d.work_view-map.fixtures[d.station].yaw)
+    const side=gap>.42?1:-1
+    const weight=curve(Math.min(d.age,d.span-d.age)/d.impact)
+    pan=side*weight*bounded(1.25-gap*side,0,1.15)
+  }
+  d.work_pan+=bounded(pan-d.work_pan,-.073,.073)
+  const orbit=d.azimuth+d.work_pan,detail=curve(Math.abs(d.work_pan)/.58)
+  const close=big?5.36:3.86-.48*detail
   const radius=close+.396*bounded(Math.hypot(d.vx,d.vz)/7.46)+
     (d.action===FLY?.57:0)+(fallen?curve(d.age/123)*1.06:0)
   // Open the angle on a tight duel, preserving the orbit radius. Ease
@@ -41,16 +54,16 @@ function follow(g:Deck){
   }
   if(fallen){d.slope+=.008*(1.17-d.slope);d.azimuth=wrapAngle(d.azimuth+.0036)}
   const dip=fallen?.78*curve(d.age/70):0
-  const anchor=up(d,1.34-dip)
-  const offsetX=.404+d.aspect
+  const anchor=up(d,1.34-dip-.207*detail)
+  const offsetX=.404*(1-detail)+d.aspect
   // Keep the far mooring and the diver in one shot, restoring the
   // player's original inclination as soon as the landing is complete.
   const casting=d.link>=0&&(d.action===CAST||d.action===FLY)
   d.open_air+=((casting?1:0)-d.open_air)*.153
-  const incline=d.slope+(.061-d.slope)*d.open_air
+  const incline=d.slope+.095*detail+(.061-d.slope)*d.open_air
   const rise=Math.sin(incline)*radius
   const depth=Math.sqrt(radius*radius-.82*d.aspect*(offsetX+.404))
-  const ideal=offset(anchor,d.azimuth,offsetX,rise,-Math.cos(incline)*depth)
+  const ideal=offset(anchor,orbit,offsetX,rise,-Math.cos(incline)*depth)
   const gap=clip(g,anchor,ideal,.234)
   const cover=Math.max(.055,gap-.007)
   const blend=d.scope&&d.scope<cover?.094:1
@@ -60,7 +73,7 @@ function follow(g:Deck){
   if(eye.y<floor+.31)eye.y=floor+.31
   // At close quarters raise the lens over the near shoulder.
   eye.y+=.36*curve((.63-d.scope)/.4)
-  const look=offset(anchor,d.azimuth,offsetX*d.scope,-.6*Math.sin(incline),.6*Math.cos(incline))
+  const look=offset(anchor,orbit,offsetX*d.scope,-.6*Math.sin(incline),.6*Math.cos(incline))
   if(f){
     const a=up(f,big?2.98:1.04)
     const mid=towards(look,a,.32+.391*curve((d.aspect-.175)/1.167))

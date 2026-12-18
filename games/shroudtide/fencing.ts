@@ -10,7 +10,7 @@ const attacks=[
   {id:CLEAVE,span:54,impact:25,reach:2.64,arc:.704,cost:28,damage:89}
 ]
 function perform(p:Row,action:number,span=1,impact=-1){
-  p.action=action;p.age=0;p.span=span;p.impact=impact
+  p.action=action;p.age=0;p.span=span;p.impact=impact;p.station=-1
 }
 function readyFoe(g:Deck,i:number,reach:number){
   const f=g.enemy[i]
@@ -254,7 +254,8 @@ function steer(g:Deck){
     if(d.action===DRAUGHT&&d.age===d.impact){
       d.flasks--;d.hp=Math.min(fullLife(d),d.hp+62);note(g,"mend",up(d,1.17))
     }
-  }else if(d.action===EVADE){
+  }else if(d.station>=0)workStep(g)
+  else if(d.action===EVADE){
     d.yaw=slew(d.yaw,d.axis,.29)
     thrust(g,d,d.axis,14.18*Math.sin(pi*bounded((d.age+1)/25))**1.21)
   }else if(d.action>=CUT&&d.action<=CLEAVE){

@@ -1,6 +1,7 @@
 """Working fittings for the sea locks. Local +Z faces the operator."""
 from math import cos, sin, tau
 
+from shoal import CRANK, DIAL
 from foundry import X,Y,Z,angle_at,mix,plus,radial
 
 
@@ -14,7 +15,7 @@ def bolts(m,p,n,r,stock=.022,coat="brass"):
         m.pin(coat,q,plus(q,Y,stock*1.1),stock,n=6,smooth=False)
 
 
-def wheel(m,r=.398):
+def wheel(m,r=CRANK[0]):
     """Unbalanced hand wheel, with a white position index on the crank."""
     for name,y,stock in [("wrought",1,.033),("brass",.899,.019)]:
         m.torus(name,(0,0,0),Z,r*y,stock,36,9)
@@ -32,7 +33,7 @@ def wheel(m,r=.398):
             m.tube("edge",[q,plus(q,p,.048),b],[.036,.022,.031],8)
         if i==2:
             m.pin("wrought",q,plus(q,Z,.169),.022)
-            m.tube("tallow",[plus(q,Z,z) for z in (.063,.087,.138,.17)],
+            m.tube("tallow",[plus(q,Z,z) for z in (.063,.087,.138,CRANK[1])],
                    [.033,.026,.031,.023],11)
 
 
@@ -60,7 +61,7 @@ def pump(m):
     m.tube("tar",pipe,.036,10)
     m.tube("brass",[(0,.966,.106),(0,.966,.218),(0,.966,.271)],[.056,.136,.143],24)
     m.pin("tallow",(0,.966,.267),(0,.966,.28),.123,n=24)
-    m.torus("edge",(0,.966,.273),Z,.134,.015,24,7)
+    m.torus("edge",(0,DIAL[0],DIAL[1]),Z,DIAL[2],DIAL[3],24,7)
     for i in range(-6,7):
         a=i*.291
         v=(sin(a),cos(a),0)

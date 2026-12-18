@@ -36,6 +36,7 @@ def initial(layout, chapter):
                  action=0,age=0,span=1,impact=-1,queue=0,queue_left=0,recovery=0,
                  heat=0,charge=0,torn=0,freeze=0,pulse=0,axis=0,
                  previous_harpoon=0,previous_split=0,
+                 station=-1,work_x=x,work_z=z,work_yaw=0,work_pan=0,work_view=0,
                  link=-1,bait=-1,tension=0,air=0,start_x=x,start_y=y,start_z=z,
                  end_x=x,end_y=y,end_z=z,aim_x=x,aim_y=y+1.3,aim_z=z-5,
                  dart_x=x,dart_y=y,dart_z=z,hooked=0,chain_age=0,chain_length=0,

@@ -71,8 +71,8 @@ function replenish(g:Deck,index:number,death:boolean){
   const {d,map}=g
   const spawn=here(map,index<0?map.spawn:map.rests[index])
   d.rest_index=index
-  // Keep the diver's footing and heading when operating a pump. Only a
-  // return from death moves the body to the clear space beside it.
+  // The pump animation steps back to the saved footing. Only a return
+  // from death relocates the diver to the clear space beside it.
   if(death){
     d.x=spawn.x;d.y=spawn.y;d.z=spawn.z
     d.yaw=d.azimuth=d.aspect=0;d.slope=.163;d.scope=0
@@ -96,14 +96,14 @@ function replenish(g:Deck,index:number,death:boolean){
     notify(d,4,126);note(g,"return",d)
   }else{
     d.rested++;d.checkpoint=1
-    perform(d,KNEEL,47)
-    notify(d,5,158);note(g,"save",d)
+    notify(d,5,158)
   }
 }
 function inspectNear(g:Deck) {
   const {d,map,pad}=g
   const use=d.action===FREE&&pad.pressed("use")
   d.prompt=0
+  if(d.station>=0){workGrip(g);return}
   for(let i=0;i<map.tools.length;i++){
     const [x,z,kind,key]=map.tools[i]
     if(hasKey(d,key)||Math.hypot(x-d.x,z-d.z)>2.77)continue
@@ -112,23 +112,36 @@ function inspectNear(g:Deck) {
       if(map.spawnlist[j][3]===key&&g.enemy[j].hp>0)guarded=true
     }
     const gift=kind==="vial"?1:kind==="heart"?2:kind==="edge"?4:0
-    d.prompt=guarded?2:kind==="shortcut"?3:kind==="chain"?4:gift?5:6
-    if(!use||guarded)return
+    if(guarded){d.prompt=2;return}
+    if(!gift){
+      const station=workStation(g,"winch",i)
+      if(station<0)continue
+      d.prompt=kind==="shortcut"?3:kind==="chain"?4:6
+      if(use)beginWork(g,station)
+      return
+    }
+    d.prompt=5
+    if(!use)return
     d.flags|=key;d.carried|=gift
     if(gift===1){d.vials++;d.flasks++}
     if(gift===2)d.hp=fullLife(d)
     d.yaw=bearing(d,pt(x,0,z));d.vx=d.vz=0;d.lock=-1
-    perform(d,SEARCH,gift?47:85)
-    note(g,gift?"relic":"gate",d,d.yaw)
-    notify(d,gift===1?14:gift===2?15:gift?16:kind==="shortcut"?17:kind==="chain"?18:19,174)
+    perform(d,SEARCH,47)
+    note(g,"relic",d,d.yaw)
+    notify(d,gift===1?14:gift===2?15:16,174)
     d.prompt=0
     return
   }
   for(let i=0;i<map.rests.length;i++){
     if(planGap(d,here(map,map.rests[i]))>2.65)continue
+    const station=workStation(g,"pump",i)
+    if(station<0)continue
     const safe=!g.enemy.some(f=>f.hp>0&&planGap(f,d)<7.1&&pathOpen(g,f,d))
     d.prompt=safe?1:7
-    if(use&&safe)replenish(g,i,false)
+    if(use&&safe){
+      replenish(g,i,false)
+      beginWork(g,station)
+    }
     return
   }
   if(d.chapter<3&&planGap(d,here(map,map.exit))<3.19&&hasKey(d,1<<d.chapter)){

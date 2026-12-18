@@ -5,7 +5,7 @@ type FloorAt=(x:number,z:number)=>number
 type Rect={x0:number,x1:number,z0:number,z1:number}
 type Slab=Rect & {y0:number,y1:number,style:string}
 type Pier=Rect & {h:number,style:string}
-type Fixture=Pier & {x:number,z:number,yaw:number,slot:number}
+type Fixture=Pier & {x:number,z:number,yaw:number,slot:number,grip?:number[]}
 type LockGate={x:number,z:number,w:number,key:number}
 type Port={
   world:string,

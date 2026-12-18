@@ -4,6 +4,7 @@ type CutActor={
   p:Place, yaw:number, clock:number, step:number, vx:number, vz:number,
   act:string, age:number, span:number, impact:number, aim:Place, contact?:Place, tether?:number,
   arrival?:number, look?:Place
+  work?:{p:Place,weight:number,load:number,bow:number}
 }
 type CutPose={grip:Vec3,tip:Vec3,nozzle:Vec3,eyes:Vec3}
 
@@ -127,6 +128,7 @@ function cutBow(a:CutActor) {
   const phase=a.age/Math.max(1,a.span)
   if(a.act==="rise")return cutClip(1-phase)
   if(a.act!=="kneel")return 0
+  if(a.work)return a.work.bow
   if(a.span>100)return cutClip(phase*2.7)
   return cutClip(Math.min(phase,1-phase)*2.34)
 }
@@ -282,8 +284,8 @@ function cutMotion(r:CutRig) {
   const {w,a,previous}=r, {act,age,span,impact}=a
   const sin=Math.sin
   const t=age/Math.max(1,span), time=a.clock/60
-  const moving=act==="move"||act==="idle"||act==="heal"
-  const local=moving?cutSpin(r.back,cutV(a.vx,0,a.vz)):r.travel
+  const moving=act==="move"||act==="idle"||act==="heal"||!!a.work
+  const local=moving&&!a.work?cutSpin(r.back,cutV(a.vx,0,a.vz)):r.travel
   const speed=Math.hypot(local.x,local.z)
   const heading=cutUnit(cutV(local.x,0,local.z),cutV(0,0,-1))
   const target=moving?cutEase(speed,.04,1.67):0
@@ -301,7 +303,7 @@ function cutMotion(r:CutRig) {
   const land=act==="dodge"?wind(.578,.727,.803,.985):0
   const flinch=act==="stagger"?wind(0,.16,.29,1):0
   const drink=act==="heal"?wind(.181,.427,.627,.834):0
-  const inspect=act==="inspect"?wind(.03,.34,.77,.99):0
+  const inspect=act==="inspect"?(a.work?a.work.weight:wind(.03,.34,.77,.99)):0
   const bow=cutBow(a)
   const kneel=act==="rise"?1-cutEase(t,.15,.96):cutEase(bow,.024,.874)
   const fallen=act==="fall"?cutEase(age,4,54):0
@@ -326,7 +328,7 @@ function cutMotion(r:CutRig) {
   const before=hit*Math.max(0,-arc),after=hit*Math.max(0,arc)
   const slashYaw=heavy?.721+.316*arc:backhand?.592-1.026*arc:.503+1.036*arc
   const turn=slashYaw*hit*(1-.369*close)-.441*draw-.223*tether*(1-draw)+.647*pull+.279*flinch-.49*evade*heading.x
-  const lean=-.022-.016*breath-.106*pace-.071*run*pace-.141*inspect-.127*kneel
+  const lean=-.022-.016*breath-.106*pace-.071*run*pace-(a.work?.313:.141)*inspect-.127*kneel
              -.713*evade+.127*bound+.147*land+.331*flinch+.21*drink-.094*draw+.236*pull+.093*tether-.351*air-.384*buckle
              -(heavy?.559:backhand?.218:.161)*down+.127*before-.058*after
   const roll=-.021-.028*travel-.412*evade*heading.x-.211*flinch-.16*pull+
@@ -530,7 +532,7 @@ function cutStance(r:CutRig,m:CutMotion) {
                -.069*m.hit-.065*m.down-.029*m.before
                -.196*m.evade+.194*m.bound-.048*m.land-.086*m.flinch
                -.12*m.buckle-.04*m.draw+.021*m.kick-.031*m.pull
-               -(.437-r.height(.24,.019))*m.kneel
+               -(.437-r.height(.24,.019))*m.kneel-(r.a.work?.load||0)
   let hips=cutV(shifts+.046*m.kneel,centerY,advance+.032*m.kneel)
   hips=cutBetween(hips,cutV(.021,.192+.046*m.rebound,.062),m.fallen)
   if(r.previous&&!m.fallen){
@@ -877,6 +879,18 @@ function cutHarpoon(r:CutRig,m:CutMotion,body:CutChest) {
     elbow=cutAdd(shoulder,cutUnit(cutBetween(elbowDir,reachDir,take)),.321)
     pipe=cutTurn(pipe,forearm,take)
   }
+  const work=r.a.work
+  if(work&&work.weight>0){
+    // Solve to the second curled finger on the trigger glove, not the
+    // wrist. Align that off-axis point to the tip of the crank pin.
+    const tip=cutV(.02,-.281-.156,-.011),length=cutNorm(tip)
+    const hand=cutChain(shoulder,r.local(work.p),pole,.321,length,r.prior(110))
+    const line=cutFrame(cutUnit(cutSub(hand.pivot,hand.end)),cutAcross,r.prior(111))
+    const q=cutNormal(cutQ(tip.z,0,-tip.x,length-tip.y))
+    elbow=cutAdd(shoulder,cutUnit(cutBetween(cutSub(elbow,shoulder),
+                 cutSub(hand.pivot,shoulder),work.weight)),.321)
+    pipe=cutTurn(pipe,cutProduct(line,q),work.weight)
+  }
   const wrist=cutPlace(elbow,pipe,0,-.281,0)
   const muzzle=cutPlace(elbow,pipe,-.093,-.428,-.023)
   cutSleeve(r,body,110,shoulder,elbow,pipe)
@@ -887,7 +901,8 @@ function cutHarpoon(r:CutRig,m:CutMotion,body:CutChest) {
     dart.turn(0,0,0,1)
   }else{
     const wound=m.cast?cutEase(r.a.age,0,7)*(1-cutEase(r.a.age,7,r.a.impact)):0
-    const dart=cutPlace(muzzle,pipe,0,-.156+.024*wound,0)
+    // Seat the barb inside the launcher before touching the fitting.
+    const dart=cutPlace(muzzle,pipe,0,-.156+.024*wound+.182*(work?.weight||0),0)
     r.put(113,dart,cutProduct(pipe,cutAngle(-cutPi*.5)))
   }
   r.put(107,pour,cutTurn(seat,tipUp,m.drink))
