@@ -66,15 +66,36 @@ function hoistStage(g:Deck){
   }
   return destination
 }
-function hoistConstrain(g:Deck,p:Place,anchor:Place){
-  p.y=Math.max(p.y,ground(g.map,p.x,p.z)+.047)
-  for(const a of g.solid){
-    if(p.x<a.x0-.032||p.x>a.x1+.032||p.z<a.z0-.032||p.z>a.z1+.032)continue
-    if(p.y>ground(g.map,p.x,p.z)+a.h+.05)continue
-    const x=anchor.x<a.x0?a.x0-.034:a.x1+.034
-    const z=anchor.z<a.z0?a.z0-.034:a.z1+.034
-    if(Math.abs(x-p.x)<Math.abs(z-p.z))p.x=x
-    else p.z=z
+// The link between two valid points can cut across a corner. Find the
+// separating plane that needs the least correction, allowing the two
+// wall axes and the segment normal. Neither anchor can be moved.
+function hoistEdges(g:Deck,p:Place[]){
+  const r=.034,n=p.length-1
+  for(let j=1;j<n;j++)p[j].y=Math.max(p[j].y,ground(g.map,p[j].x,p[j].z)+.047)
+  for(let i=0;i<n;i++){
+    const u=p[i],v=p[i+1]
+    const x0=Math.min(u.x,v.x),x1=Math.max(u.x,v.x),z0=Math.min(u.z,v.z),z1=Math.max(u.z,v.z)
+    for(const a of g.solid){
+      if(x0>=a.x1+r||x1<=a.x0-r||z0>=a.z1+r||z1<=a.z0-r)continue
+      const cx=(a.x1+a.x0)*.5,cz=(a.z1+a.z0)*.5
+      if(Math.min(u.y,v.y)>ground(g.map,cx,cz)+a.h+.05)continue
+      // A face on the far side must never drag a pinned end through a wall.
+      let best=Infinity,nx=0,nz=0,a0=0,a1=0
+      const test=(x:number,z:number)=>{
+        const extent=(.5*(a.x1-a.x0)+r)*Math.abs(x)+(.5*(a.z1-a.z0)+r)*Math.abs(z)
+        const e0=extent-(u.x-cx)*x-(u.z-cz)*z
+        const e1=extent-(v.x-cx)*x-(v.z-cz)*z
+        if((!i&&e0>0)||(i+1===n&&e1>0))return
+        const e=Math.max(e0,e1)
+        if(e<best){best=e;nx=x;nz=z;a0=Math.max(0,e0);a1=Math.max(0,e1)}
+      }
+      test(1,0);test(-1,0);test(0,1);test(0,-1)
+      const dx=v.x-u.x,dz=v.z-u.z,l=Math.hypot(dx,dz)
+      if(l>1e-6){test(dz/l,-dx/l);test(-dz/l,dx/l)}
+      if(best<=.00001||best===Infinity)continue
+      if(i){u.x+=nx*a0;u.z+=nz*a0}
+      if(i+1<n){v.x+=nx*a1;v.z+=nz*a1}
+    }
   }
 }
 // Four oval iron links per section. The reel pays out sections from the
@@ -125,9 +146,7 @@ function hoistLine(g:Deck,tail:Place,wrist:Place,pull:number){
       if(i)p[i]=sum3(p[i],v,correction)
       if(i+1<n)p[i+1]=sum3(p[i+1],v,-correction)
     }
-    if(sweep%3===2){
-      for(let j=1;j<n;j++)hoistConstrain(g,p[j],towards(tail,wrist,j/n))
-    }
+    if(sweep%3===2)hoistEdges(g,p)
   }
   // When several sections leave the reel in one tick a few constraints
   // can carry most of the stretch. Distribute them along the solved arc.
@@ -139,8 +158,8 @@ function hoistLine(g:Deck,tail:Place,wrist:Place,pull:number){
     while(j<n&&lengths[j]<distance)j++
     const u=(distance-lengths[j-1])/Math.max(.0000001,lengths[j]-lengths[j-1])
     p[i]=towards(prior[j-1],prior[j],u)
-    hoistConstrain(g,p[i],towards(tail,wrist,i/n))
   }
+  hoistEdges(g,p)
   if(d.film===6){
     const tension=curve(d.elapsed/10)
     for(let i=1;i<n;i++)p[i]=towards(p[i],towards(tail,wrist,i/n),tension)
