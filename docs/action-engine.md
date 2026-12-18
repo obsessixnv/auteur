@@ -38,7 +38,7 @@ Write a portable brief linking a place's function, materials, motif, history and
 
 ### 2. Build objects at three distances
 
-The [construction library](../authoring/architecture/README.md) has two independent [measured examples](decisions/0237-architecture.md). A gate and a mountain observatory share operations for fitted blocks, turned parts, metalwork, weathering and seeded variation. The next test connects the landmark to an approach and return path.
+The [construction library](../authoring/architecture/README.md) has two independent [measured examples](decisions/0237-architecture.md). A gate and a mountain observatory share operations for fitted blocks, turned parts, metalwork, weathering and seeded variation. The [connected district](decisions/0247-district.md) links the gate to a lower watercourse, a chapel, a gallery and a return to the quay. Run the same route through both the blockout and the dressed version.
 
 Make reusable metric construction tools for blockout, load-bearing forms and ornament. Preserve the opening, stairs, cover and collision while adding silhouette breaks, structural joints, bevels, fitted stone and timber, fasteners, carving and damage. Let water, handling and load explain where the finish changes. Reserve uniqueness for landmarks. Reuse plain components under a clear material budget.
 

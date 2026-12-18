@@ -21,7 +21,7 @@ def _overlaps(a, b, bounds):
     return True
 
 
-def _crossing(a, b, c, origin, ray):
+def _crossing(a, b, c, origin, ray, edge=1e-8):
     # Two-sided, including a cut exactly on a shared edge.
     e, f = sub(b, a), sub(c, a)
     p = cross(ray, f)
@@ -30,11 +30,11 @@ def _crossing(a, b, c, origin, ray):
         return None
     s = sub(origin, a)
     u = dot(s, p)/d
-    if u < -1e-8 or u > 1+1e-8:
+    if u < -edge or u > 1+edge:
         return None
     q = cross(s, e)
     v = dot(ray, q)/d
-    if v < -1e-8 or u+v > 1+1e-8:
+    if v < -edge or u+v > 1+edge:
         return None
     t = dot(f, q)/d
     return t if 0 <= t <= 1 else None
@@ -51,14 +51,24 @@ class Ray:
     fraction: float = 2.
     hit: dict | None = None
 
-    def inspect(self, batch, at, bounds):
+    def matches(self, actual):
+        return (self.source is None or actual == self.source or
+                actual.startswith(self.source+"/") or actual.startswith(self.source+"["))
+
+    def inspect(self, batch, at, bounds, frame=None, *, target_only=False):
         origin, end = sub(self.start, at), sub(self.end, at)
+        if frame is not None:
+            axes = (frame.x, frame.y, frame.z)
+            origin = tuple(dot(origin, axis) for axis in axes)
+            end = tuple(dot(end, axis) for axis in axes)
         if not _overlaps(origin, end, bounds):
             return
         direction = sub(end, origin)
         points = batch.vertices
         idx = batch.indices
         for region in batch.ranges:
+            if target_only and not self.matches(region["source"]):
+                continue
             for t in range(region["first"], region["first"]+region["count"]):
                 i = t*3
                 crossing = _crossing(points[idx[i]], points[idx[i+1]], points[idx[i+2]],
@@ -76,8 +86,7 @@ class Ray:
             raise ValueError(f"{self.name} missed its witness surface")
         if self.source is not None:
             actual = self.hit["source"]
-            if not (actual == self.source or actual.startswith(self.source+"/") or
-                    actual.startswith(self.source+"[")):
+            if not self.matches(actual):
                 raise ValueError(f"{self.name} expected {self.source}, hit {actual}")
         if self.distance is not None:
             measured = self.hit["distance"]

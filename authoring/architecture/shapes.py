@@ -152,7 +152,7 @@ def block(cut, size, bevel=0, wear=0):
 
 
 def courses(cut, size, rows, columns, joint=.012, bevel=.015, wear=.4,
-            variation=.18, recess=.008, omit=(), bed=None):
+            variation=.18, recess=.008, omit=(), bed=None, flush=False):
     """Fill a centred rectangle with staggered bonded stone. Omit [row, column] pairs."""
     w, h, d = vector(size, low=.001)
     count(rows, 1, 128)
@@ -167,13 +167,16 @@ def courses(cut, size, rows, columns, joint=.012, bevel=.015, wear=.4,
         row, col = vector(pair, 2)
         count(row, 0, rows-1)
         holes.add((row, count(col, 0, columns-1+row%2)))
+    if type(flush) is not bool or flush and bed is None:
+        raise ValueError("flush needs a mortar bed")
     if not cut.finish and not holes:
         block(cut, size)
         return
     if bed is not None:
         inset = min(d*.22, .1*w, .1*h, max(joint*.72, bevel*.54))
         top = d*.5 - min(.82*d, recess + inset)
-        _prism(cut.bed(bed), _rectangle(-w/2+inset, -h/2+inset, w-2*inset, h-2*inset),
+        edge = 0. if flush else inset
+        _prism(cut.bed(bed), _rectangle(-w/2+edge, -h/2+edge, w-2*edge, h-2*edge),
                -d*.5+inset*.5, top, 0, cut.rng)
     rng = cut.rng
     for j in range(rows):

@@ -84,8 +84,9 @@ Run `tools` for exact argument names and defaults. The function signatures defin
 | Operations | Construction |
 | --- | --- |
 | `block`, `panel` | A centred solid or strictly convex XY outline extruded equally along ±Z. `bevel` cuts real edges. Raise `wear` to vary corner loss. At 0.3 and above, substantial bevels on thick blocks also lose material along the front edge. |
-| `courses` | A centred rectangle with rows numbered upwards from 0. Odd rows have an extra block for the stagger. `omit` lists [row, column] pairs. A named `bed` adds recessed mortar across the rectangle, including omitted blocks. Leave out the bed for a through hole. Rotate X by −90° for paving. |
+| `courses` | A centred rectangle with rows numbered upwards from 0. Odd rows have an extra block for the stagger. `omit` lists [row, column] pairs. A named `bed` adds recessed mortar across the rectangle, including omitted blocks. Leave out the bed for a through hole. With a bed, `flush` true carries its edge to the nominal outline while retaining the recess below the stones. Rotate X by −90° for paving. |
 | `arch`, `haunch`, `arch_rail` | Place the origin at the centre of the spring line. `span` is clear width, `rise` is half the span for a semicircle and up to twice the span for a pointed opening. `offset` grows both radii. `stones` counts each half. `key` projects the crown pair. Fill outside it with two haunches using the original span and rise and an offset equal to the arch's outside offset. |
+| `vault` | Centre the opening at spring height. Use `span` on X, `depth` on Z and a `rise` from half the longer to twice the shorter dimension. The two barrels meet on both diagonals. `shell` adds vertical thickness, default 0.28 m. `segments` per half-arc defaults to 12. Optional `ribs` takes `material`, `radius` and optionally `sides`. |
 | `rail`, `rim`, `foil` | Sweep a round `radius` or a convex [right, front] section along a polyline, an XY arc from +X toward +Y, or cusped tracery. A positive `cubic` subdivides every three control points after the first anchor. Use `end_radius` for taper on an open round rail. Keep the section smaller than the inside bend. |
 | `ring` | Make separate radial blocks with physical joints in XY. Supply `inner`, `width`, `depth`, `stones` and optional angular limits. `omit` lists missing block indices. |
 | `lathe`, `orb`, `blade` | Turn [radius, height] stations about Y. Use `flutes` and `groove` on shafts. A dome is an orb with `half` true. The optional orb `height` is the Y radius. A blade uses [half-width, height] stations with a raised keel and axial curl. |
@@ -133,3 +134,56 @@ To replace a generated material, keep its slot and span and supply local images 
 4. **Compare at a useful distance.** Use `compare` with one to sixteen distinct camera IDs, or omit `--views` to use every authored view. The build runs `eng survey` with native PBR at tick 0. `comparison.json` binds the engine, drawing and each PNG by SHA-256, records state across views, lists nearest visible samples by assembly and counts changed luma samples. A camera with no visible model fails. `--step` is odd from 1 to 15. `--minimum` sets the fraction of all samples that must change by at least 8 encoded luma levels. The default is 0.01 and each view requires at least one changed sample. An unmet threshold returns failure and retains the evidence. This measures a visible change. Review both PNGs for continuity, glare, shadow, surface scale, silhouette and focal hierarchy before choosing the result.
 
 The [decision and reproduction commands](../../docs/decisions/0237-architecture.md) give the full two-scene comparison and a short native test. The tests for pictures are separate from routine CPU checks.
+
+## Connect the levels
+
+Add `navigation` to the top of a drawing to build walkable geometry, colliders and a route together. This example adds a tiled walk under the porch above. Keep the existing assemblies, views and probes.
+
+```json
+{
+  "navigation": {
+    "version": 1, "height": 2.15, "radius": 0.4, "step": 0.32,
+    "surfaces": [
+      {"name": "path", "body": 1700, "kind": "floor", "material": "stone",
+       "start": [0,0,1], "end": [0,0,-6], "width": 1.88, "depth": 0.22, "tiles": [8,2]}
+    ],
+    "paths": [{"name": "walk", "points": [[0,0,0.5],[0,0,-5.5]], "views": [1]}],
+    "landmarks": {"post": {"to": [-1.6,1,-3], "source": "portal/sides[0]/jamb"}},
+    "sights": [{"name": "approach", "view": 1, "landmark": "post"}]
+  }
+}
+```
+
+* For a `floor`, `ramp` or `steps`, give the world XYZ midpoints of the start and end edges on top. Width runs across travel. Depth is thickness along the surface normal. For steps draw uphill, set `count` from 2 to 128 and allow at least 0.15 m horizontal run per tread. Optional `first` sets the first rise separately. The rest rise evenly. Each rise must fit `step`. Ramps can run either way. The upward component of a ramp or smoothed stair normal must exceed 0.55.
+* Assign explicit body IDs. Steps occupy consecutive IDs from `body`. Each support or obstacle gets one visible mesh and one aligned native box on that same body. Optional `tiles` [rows, columns] lays bonded masonry with mortar. `bevel` and `wear` default to 0.009 and 0.27. `material` selects the drawing's finish. `contact` selects the combat surface, default `stone`. To keep an existing flat axis-aligned deck, set `existing` true, draw its centreline along Z and match its assembly name, body, default finish and box. Put the detailing on that assembly.
+* Add `obstacles` for unscalable contacts such as jambs or railings. Each takes `name`, `body`, `material`, `at`, full XYZ `size` and optional `yaw` in degrees around Y. The same finish and contact options apply. Keep floors, treads and ramp supports out of this list. The drawing accepts up to 512 surfaces and 512 obstacles, with a combined limit of 1,024 boxes including treads.
+* Give each path 2–256 world XYZ waypoints on the walk and a non-empty list of inspection view IDs. Path length is horizontal. Add waypoints at grade changes. Routes can traverse a staircase in either direction. A shared XYZ waypoint joins paths. Set `connected` true to reject disconnected sets. A bridge directly over another deck only creates a junction when their waypoints also agree in height. Up to 32 paths of 1,000 m each are supported.
+* A sight aims from an authored view at a named landmark, or supplies `to` and `source` directly. The point must project inside a 16∶9 frame. Set `blocked` to a different source to require both the named obstruction in front and the target behind it. The limit is 64 sights.
+
+Read `navigation.json` for explicit four-corner surface boundaries, tread heights and transforms, oriented obstacles, named paths, junctions, view records and sightline hits. In these records `finish` is the PBR material and `material` is the contact category. Each leg records the supporting surfaces and interval counts under the centre and two sides. A swept clearance test clips visible triangles against the route above step height, including headroom over the treads. The builder checks actual visible support every 0.12 m or closer, with a 0.01 m tolerance. The [route decision](../../docs/decisions/0247-district.md) explains what these tests cover.
+
+### Use the generated rules
+
+Copy `navigation.ts` into the consuming rules folder beside the [combat study](../../scenes/combat/README.md) or your own movement rules. Use the same build for the fragment, assets and navigation. The adapter defines no rule and requires no state. For example, inside a sparring rule with your own `control` callback use
+
+```ts
+const pose = sparring(w, control, {
+    ground: architectureSlope,
+    step: architectureStep,
+    obstacles: architectureObstacles
+})
+```
+
+`architectureGround(near: Vec3)` returns `{point: Vec3, normal: Vec3}` on the closest supported level within the allowed step, or `undefined` outside. Use foot positions. `architectureSlope` smooths the pitch across steps for hips or a lens. Keep the caller's movement within supported boundaries. `architectureNearby(positions: readonly Vec3[], reach = 4)` selects oriented blockers within horizontal reach and vertical reach of at least one actor. Provide both participants and include the maximum weapon extension. `architecturePaths` maps path names to arrays of world-space `Vec3` values.
+
+### Inspect the district
+
+From the repository root, build the [district](../../scenes/architecture/district.json) and run the [native check](../../scenes/architecture/check.py). Preview with `--blockout` on the build command. Use `--pictures` on the check command to add six 720p PBR views of the walk. The default check uses geometry projection on the CPU.
+
+```sh
+python3 -B -m authoring.architecture build scenes/architecture/district.json target/district --jobs 3
+python3 -B scenes/architecture/check.py target/district target/district-check
+python3 -B scenes/combat/make.py --gate target/district target/district-fight
+```
+
+The district uses the gate's integration name. Keep `gate.fragment` and `gate/` together. Its inspection world also has 29 authored views. `check.py` copies `navigation.ts` and [route.ts](../../scenes/architecture/route.ts) into an isolated `rules/` folder in the inspection output. It replays the minute-long walk twice with 3,600 native floor checks per run and saves `inspection.json` with the independent native observations. That particular lens uses the district's camera IDs and waypoints. Keep it out of gameplay rules.

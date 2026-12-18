@@ -4,6 +4,8 @@ Follow the [engine plan](../plan.md). This log records evidence and unfinished w
 
 ## Handover · 18 December
 
+- [District geometry](../decisions/0247-district.md) connects three routes with 113 physical treads. The 3,600-step native walk checked all ten sightlines. Of 4,149 floor comparisons on the detailed version, the largest difference was 8 mm.
+
 - [Combat instances](../decisions/0259-combat-instances.md) fixed a missing per-opponent strike record at tick 274 when a third actor joined a duel. The three-actor loadout then ran 620 steps.
 
 - [Following camera](../decisions/0252-follow-camera.md) kept the player and both opponents inside the frame through 505 locked ticks and three switches. In the separate 1,320-step descent, the camera went down to the crypt with the fighter and returned by the stair. The largest eye step was 0.179 m.

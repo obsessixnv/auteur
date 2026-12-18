@@ -1,10 +1,10 @@
 """Short runs of ironwork, growth and fallen material on local architectural surfaces."""
 
 from dataclasses import replace
-from math import asinh, cos, cosh, sin, sinh, tau
+from math import asinh, cos, cosh, hypot, sin, sinh, tau
 
-from .shapes import _curve, _prism, blade, rail
-from .space import Z, Frame, add, count, cross, fields, label, length, mul, scalar, sub, unit, vector
+from .shapes import _arch, _curve, _prism, blade, rail
+from .space import Z, Frame, add, count, cross, dot, fields, label, length, mul, scalar, sub, unit, vector
 
 
 def chain(cut, span, sag, links, gauge, sides=6):
@@ -195,4 +195,60 @@ def outcrop(cut, profile, sides=32, subdivisions=3, relief=.58, aspect=1, lean=(
                 facet(*tri)
 
 
-DETAILS = {fn.__name__: fn for fn in (chain, vine, scatter, outcrop)}
+def vault(cut, span, depth, rise, shell=.28, segments=12, ribs=None):
+    """Groin vault over a rectangular bay, centred on the spring plane."""
+    scalar(span, .32, 64)
+    scalar(depth, .32, 64)
+    scalar(rise, .5*max(span, depth), 2*min(span, depth))
+    scalar(shell, .015, min(span, depth)*.6)
+    count(segments, 3, 64)
+    # Both perpendicular barrel surfaces use the same normalized circular
+    # arc. Their intersection is exactly the diagonal even for unequal bays.
+    base = max(span, depth)
+    curve = [(2*x/base, y) for x,y in (
+        _arch(base, rise, 0, 1, i/segments) for i in range(segments+1))]
+    curve[0], curve[-1] = (1., 0.), (0., rise)
+    w, d = span*.5, depth*.5
+    for side in (-1, 1):
+        for end in (-1, 1):
+            xs, zs = w*side, d*end
+            axes = ((xs, zs, lambda u, y, v: (u, y, v)),
+                    (zs, xs, lambda u, y, v: (v, y, u)))
+            for width, run, point in axes:
+                # The inside surface unwraps along arc length and distance
+                # down the barrel. Keep a continuous UV from spring to crown.
+                chords = [(s, y, t, h, hypot(width*(t-s), h-y))
+                          for (s,y), (t,h) in zip(curve, curve[1:])]
+                remaining = sum(row[-1] for row in chords)
+                for s,y,t,h,arc in chords:
+                    p = [(width*s, y, run*s), (width*t, h, run*t),
+                         (width*t, h, run)]
+                    if s != 1.:
+                        p.append((width*s, y, run))
+                    q = [point(*v) for v in p]
+                    uv = [((remaining-(arc if b == h else 0.)) * (1 if width > 0 else -1), z)
+                          for _,b,z in p]
+                    if cross(sub(q[1],q[0]), sub(q[2],q[0]))[1] > 0:
+                        q.reverse()
+                        uv.reverse()
+                    cut.face.facet(q, uv=uv)
+                    cut.face.facet([add(v, (0,shell,0)) for v in reversed(q)], uv=uv[::-1])
+                    edge = [point(width*s, y, run), point(width*t, h, run)]
+                    rim = edge + [add(v, (0,shell,0)) for v in reversed(edge)]
+                    normal = cross(sub(rim[1],rim[0]), sub(rim[2],rim[0]))
+                    if dot(normal, point(0.,0.,run)) < 0:
+                        rim.reverse()
+                    cut.face.facet(rim)
+                    remaining -= arc
+    if ribs is not None:
+        fields(ribs, ("material", "radius"), ("sides",))
+        radius = scalar(ribs["radius"], .003, min(w,d)*.15)
+        sides = count(ribs.get("sides", 8), 4, 24)
+        rib = replace(cut, face=cut.bed(ribs["material"]))
+        for sign in (-1, 1):
+            path = [(w*t, y, sign*d*t) for t,y in curve]
+            path += [(-x, y, -z) for x,y,z in reversed(path[:-1])]
+            rail(rib, path, radius, sides)
+
+
+DETAILS = {fn.__name__: fn for fn in (chain, vine, scatter, outcrop, vault)}

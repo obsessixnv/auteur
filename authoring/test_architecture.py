@@ -214,6 +214,8 @@ class Architecture(unittest.TestCase):
 
     def test_closed_solids_across_materials_and_seams(self):
         source = coupon(
+            dict(name="crossing", op="vault", span=3, depth=2, rise=1.89, shell=.24,
+                 ribs=dict(material="copper", radius=.079), at=[0,3,-4]),
             dict(name="ridge", op="outcrop", sides=19, subdivisions=3, relief=.82,
                  profile=[[2, 0], [1.32, .9], [1.16, 1.53], [.13, 2.37]],
                  lean=[.27, -.45], coat=dict(material="copper", level=.75, slope=.33)),

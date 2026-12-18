@@ -250,6 +250,7 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0244](0244-metric-swatches.md) | Specify a material in metres and bake colour, grain, roughness, metal, cavities and shallow relief together. |
 | [0245](0245-matched-pictures.md) | Drag across two verified native pictures from the same camera, with optional state equality and original PNGs. |
 | [0246](0246-stable-reflections.md) | Reflect the visible scene on metal and polished stone without accumulating earlier images. |
+| [0247](0247-district.md) | Connect three walkable routes and measure actual treads, headroom and sightlines in the finished architecture. |
 | [0248](0248-local-blood-display.md) | Choose full, reduced or hidden blood for one local player or recording while preserving sounds, inputs and state. |
 | [0249](0249-receiver-local-stains.md) | Bind an impact mark to a moving rigid receiver, including across replay, removal and late join. |
 | [0250](0250-aimed-light.md) | Aim narrow lights, keep the shadow maps separate and bake their diffuse reflection with the rest of the room. |

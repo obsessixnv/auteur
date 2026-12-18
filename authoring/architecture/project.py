@@ -152,7 +152,7 @@ def _run_items(items, parent, frame, inherited, stocks, drawing, blockout, state
 
 def _build(drawing, dest, root, blockout, resolution, jobs):
     fields(drawing, ("version", "name", "seed", "materials", "assemblies"),
-           ("definitions", "lights", "views", "probes", "budget", "lamps", "sky"))
+           ("definitions", "lights", "views", "probes", "budget", "lamps", "sky", "navigation"))
     count(drawing["version"], 1, 1)
     name = label(drawing["name"])
     seed = count(drawing["seed"], 0, 2**64-1)
@@ -192,6 +192,10 @@ def _build(drawing, dest, root, blockout, resolution, jobs):
     if "sky" in drawing and "sun" not in drawing.get("lights", {}):
         raise ValueError("the sky needs lights.sun")
     rays = probes(drawing.get("probes", ()))
+    route = None
+    if "navigation" in drawing:
+        from .navigation import Navigation
+        route = Navigation(drawing, specs)
     models = []
     state = dict(items=0, triangles=0)
     ids, groups, used = set(), set(), set()
@@ -202,6 +206,30 @@ def _build(drawing, dest, root, blockout, resolution, jobs):
             raise ValueError(f"overlapping stable ID {identity}")
         ids.add(identity)
         return identity
+
+    def emit(batch, spec, group, at, box=None, pose=None):
+        identity = reserve(batch.identity)
+        used.add(batch.material)
+        state["triangles"] += len(batch.indices)//3
+        if state["triangles"] > budget:
+            raise ValueError(f"{group} exceeds drawing budget of {budget} triangles")
+        images = [image_name(batch.material, kind) for kind in spec.channels()]
+        report = batch.write(art, seed, spec, images)
+        frame = pose.frame if pose is not None else None
+        for ray in rays:
+            ray.inspect(batch, at, report["bounds"], frame)
+        if route:
+            route.inspect(batch, group, at, report["bounds"], box, frame)
+        models.append(dict(report, assembly=group, at=at))
+        lines.extend(_body(identity, at, box))
+        if pose is not None:
+            models[-1]["rotation"] = pose.rotation
+            lines.append(f"{identity}.rotation {_line(pose.rotation)}")
+        lines.append(f"{identity}.model {report['model']}")
+        if spec.relief:
+            lines.append(f"{identity}.relief {spec.depth/spec.span:.10g}")
+        if any(spec.emission):
+            lines.append(f"{identity}.emission {_line(spec.emission)}")
 
     for assembly in drawing["assemblies"]:
         fields(assembly, ("name", "id", "material", "items"), ("at", "box", "rotate"))
@@ -220,22 +248,7 @@ def _build(drawing, dest, root, blockout, resolution, jobs):
         before = len(models)
 
         def write(batch, spec):
-            identity = reserve(batch.identity)
-            used.add(batch.material)
-            state["triangles"] += len(batch.indices)//3
-            if state["triangles"] > budget:
-                raise ValueError(f"{group} exceeds drawing budget of {budget} triangles")
-            images = [image_name(batch.material, kind) for kind in spec.channels()]
-            report = batch.write(art, seed, spec, images)
-            for ray in rays:
-                ray.inspect(batch, at, report["bounds"])
-            models.append(dict(report, assembly=group, at=at))
-            lines.extend(_body(identity, at, assembly.get("box") if identity == base else None))
-            lines.append(f"{identity}.model {report['model']}")
-            if spec.relief:
-                lines.append(f"{identity}.relief {spec.depth/spec.span:.10g}")
-            if any(spec.emission):
-                lines.append(f"{identity}.emission {_line(spec.emission)}")
+            emit(batch, spec, group, at, assembly.get("box") if batch.identity == base else None)
 
         stocks = {key: Stock(base, key, spec, write) for key, spec in specs.items()}
         _run_items(assembly["items"], group, Frame().local(rotate=rotation), default,
@@ -244,6 +257,11 @@ def _build(drawing, dest, root, blockout, resolution, jobs):
             stock.finish()
         if "box" in assembly and not any(m["id"] == base for m in models[before:]):
             raise ValueError(f"{group} box needs geometry in the base material")
+    if route:
+        for batch, spec, pose in route.render(groups, blockout):
+            state["items"] += 1
+            emit(batch, spec, pose.name, pose.frame.at, pose.size, pose)
+        route.export(dest)
     if not models:
         raise ValueError("no geometry emitted")
     evidence = [ray.verify() for ray in rays]
