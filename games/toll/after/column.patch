@@ -1,0 +1,318 @@
+--- a/make/gothic.py
++++ b/make/gothic.py
+@@ -5,7 +5,7 @@
+ """
+ from atelier import *
+ from actors import star
+-from stone import post
++from stone import pillars,pier
+
+ def section(m,base,profile,n=8):
+     m.lathe(base,profile,n=n,off=pi/n)
+@@ -241,9 +241,11 @@
+     s.prop((7.633,-8.836,80.335),'chapter',yaw=PI*.94)
+     # The four corner posts support the bell.
+     for i in [-1,1]:
+-        for z in (-3.8,-9.86):
+-            s.prop((4.6*i,0,z),'spire_leg',col=(.84,.82,.824))
+-            if z<-8:s.prop((4.6*i,0,z),'broken')
++        for p in pillars():
++            x,z=p[:2]
++            if z<0 and i*x>0:
++                pier(s,p,'spire_leg',col=(.84,.82,.824))
++                if 'pier'+str(p[3]) not in s.initial:pier(s,p,'broken')
+         for j,z in enumerate([13,19,25,31,37,43]):
+             variant=(i<0 and j in [2,4,5])or(i>0 and j in [1,3,5])
+             s.prop((6.01*i,0,z),'gallery_br' if variant else 'gallery',yaw=i*pi*.5,col=(.847,.814,.782))
+--- a/make/ruins.py
++++ b/make/ruins.py
+@@ -1,5 +1,6 @@
+ """What still grows here. Trailing ivy, storm-felled thorns and pennants."""
+ from atelier import *
++from stone import pillars
+ from engravings import disk,diamond,polar,rel
+
+ def leaf(m,p,rot,L,W,col):
+@@ -154,7 +155,9 @@
+                 s.prop((i*3.22,.006,z+.685),'drift',yaw=j*.838+i)
+         s.prop((5.42*i,.004,-3.819),'drift',yaw=i*.489)
+         s.prop((8.82*i,.004,3.293),'drift',yaw=i*1.487)
+-        s.prop((4.6*i,5.67,-3.8),'ivy',yaw=-i*.73)
++        # The leaves trail from the two tower legs facing the court.
++        x,z,_,base=max((p for p in pillars() if p[1]<0 and p[0]*i>0),key=lambda p:p[1])
++        s.prop((x,5.67,z),'ivy',yaw=-i*.73,opacity='pier'+str(base))
+     for x,z,yaw in [(9.62,38,.51),(-9.066,24,.24),(11.48,15.92,1.41),(-12.2,1.53,2.39),(12.641,-3.06,5.067),(1.7,-13.7,2.376)]:
+         s.prop((x,-1.07,z),'thorn',yaw=yaw)
+     for i in range(3):s.val('cloth'+str(i))
+--- a/make/state.py
++++ b/make/state.py
+@@ -10,7 +10,7 @@
+ bx bz bdir bstep bwalk life kind ba beat blink guarded blocked enraged
+ wx wz wa wt castx castz deflected wavehits lanes volley
+ savedtime sealhits hits parries misses escapes blocks sheets
+-focus pause camd camb focusdistance aperture
++focus pause camd camb overlook headroom focusdistance aperture
+ hud bossbar healthbar healthghost lifebar lifeghost cooldown lightleft
+ intro title hint hintshow fault recovery dusk moonstage riposte savebadge helpmark phrase quote mourning decision glint flash coldflash gloam letterbox blood choice channel final won
+ guard cold heat skyglow flare windflash
+--- a/make/stone.py
++++ b/make/stone.py
+@@ -43,8 +43,12 @@
+     f=np.stack([d,rough,metal],axis=-1)*255
+     for suf,a in zip('cfn',(c,f,normalmap(h,1 if paver else .81))):saveimage(a,name+suf)
+
+-def post(m,h=4.8):
+-    m.lathe((0,0,0),[(-.14,.91),(.23,.908),(.28,.834),(.38,.816),(.47,.697),(.51,.722),(.57,.633),(.74,.592)],n=8,off=pi/8)
++def post(m,h=4.8,plinth=None):
++    base=[(-.14,.91),(.23,.908),(.28,.834),(.38,.816),(.47,.697),(.51,.722),(.57,.633),(.74,.592)]
++    if plinth:
++        plinth.lathe((0,0,0),base[:3],n=8,off=pi/8)
++        base=base[2:]
++    m.lathe((0,0,0),base,n=8,off=pi/8)
+     rings=max(1,int((h-.7)*1.34))
+     step=(h-.69)/rings
+     for j in range(rings):
+@@ -78,15 +82,34 @@
+     m=Mesh('floor',4.8)
+     m.box((0,-.51,0),(20.5,1,20.5))
+     m.write('court')
++    plinth=Mesh('marble',2.34)
+     for name,height in [('post',4.8),('broken',2.52)]:
+         m=Mesh('marble',2.34)
+-        post(m,height)
++        post(m,height,plinth if name=='broken' else None)
+         m.write(name)
++    plinth.write('plinth')
++
++def pillars():
++    text=Path('rules/space.ts').read_text().split('const pillars=')[1].split('function')[0]
++    return json.loads(text.strip().replace(',.',',0.'))
++
++def pier(s,p,model,**opts):
++    # Both courses and the leg above them use the same reveal. The lowest
++    # course remains solid in the camera so the player can see the footprint.
++    x,z,r,plinth=p
++    key='pier'+str(plinth)
++    parent=s.prop((x,0,z),model,opacity=key,**opts)
++    if model=='broken':
++        s.val(key,1)
++        s.mount(plinth,parent,'plinth')
++
+ def scenery(s):
+     s.prop((0,0,29.89),'road',relief=.012)
+     s.prop((0,0,0),'court',relief=.012)
+-    for x,z,r in json.loads(Path('rules/space.ts').read_text().split('const pillars=')[1].split('function')[0].strip().replace(',.',',0.')):
+-        if z>-9:s.prop((x,0,z),'post' if z>=10 else 'broken')
++    for p in pillars():
++        x,z,r,*plinth=p
++        if not plinth:s.prop((x,0,z),'post')
++        elif z>-9:pier(s,p,'broken')
+     for z in [39,22]:s.prop((0,0,z),'portal')
+
+     s.prop((0,0,10),'portal')
+--- a/rules/camera.ts
++++ b/rules/camera.ts
+@@ -1,5 +1,8 @@
+ function lens(w:World,s:S){
+   const cam=w.view(1)!
++  // The keeper's light follows the head of the posed mace. Commands commit
++  // together, so this is its position on the picture we have just shown.
++  const mace=w.body(375)!.position
+   let eye:P,look:P,angle=52
+   const t=s.age
+   s.focusdistance=7
+@@ -47,15 +50,64 @@
+       angle=57-12*k
+     }
+   }else{
+-    const view=follow(s)
++    const view=follow(s,mace)
+     eye=view.eye;look=view.look;angle=view.angle
+   }
+   if(s.shake>.004)eye=sum(eye,V(.046*Math.sin(w.tick*2.39)*s.shake,.052*Math.cos(w.tick*2.61)*s.shake,0))
++  unveil(w,s,eye,look,mace)
+   cam.look(eye,look,angle)
+   heavens(w,s,eye)
+ }
+
+
++// Open the view only behind the player in both movement and lens space.
++// Front cover stays opaque even when it hides the keeper.
++function unveil(w:World,s:S,eye:P,look:P,mace:P){
++  const hero=player(s)
++  const sight=front(s.yaw,-1)
++  const inPlay=s.saved&&(s.stage===2||s.stage===3||s.stage===4||s.stage===7)
++  const aim=s.focus?timedTarget(s):hero
++  const head=s.focus&&!s.links?mace:aim
++  const view=w.view(1)!
++  const previous=diff(view.position,view.target)
++  const px=w.value("x"),pz=w.value("z")
++  for(const [x,z,r,plinth] of pillars){
++    if(!plinth)continue
++    const key="pier"+plinth
++    const old=w.value(key)
++    const back=(x-s.x)*sight.x+(z-s.z)*sight.z
++    const depth=(x-s.x)*(eye.x-look.x)+(z-s.z)*(eye.z-look.z)
++    let opacity=1
++    if(inPlay&&back>0&&depth>0){
++      const playerGap=segment2(x,z,eye,hero)-r
++      const gap=Math.min(playerGap,segment2(x,z,eye,aim)-r,segment2(x,z,eye,head)-r+.18)
++      // Restore ahead of the crossing. At 4 m of look distance the last
++      // .25 m behind the player is a buffer against a changing turn rate.
++      const prior=(x-px)*previous.x+(z-pz)*previous.z
++      const passing=depth<Math.max(1,4*(prior-depth))
++      const close=gap<(old===1?.61:.844)&&(!passing||playerGap<.29)
++      // Allow for the wide moulding at the top and the near plane.
++      const tooClose=hyp(x-eye.x,z-eye.z)<r+.18
++      opacity=tooClose||playerGap<.065?0:clamp(old+(close?-.25:.25))
++    }
++    if(old!==opacity)w.set(key,opacity)
++  }
++}
++// When locked on, look over a low pier. A tower leg instead needs
++// more space on the shoulder. Both moves leave the sightline physical.
++function overlook(s:S,eye:P){
++  // A small rise also separates the seal from the player's hood.
++  let wish=s.stage===2&&s.focus&&s.links?.35:0
++  if(s.stage===2&&s.focus&&!s.links){
++    for(const [x,z,r,plinth] of pillars)if(plinth&&z>0){
++      const inFront=(x-s.x)*(s.bx-s.x)+(z-s.z)*(s.bz-s.z)
++      const d=segment2(x,z,eye,keeper(s))
++      if(inFront>0)wish=Math.max(wish,ease(r+.48,r+.11,d))
++    }
++  }
++  s.overlook+=clamp(wish-s.overlook,-1/32,1/16)
++  return ease(0,1,s.overlook)
++}
+ function heavens(w:World,s:S,eye:P){
+   if((s.stage===5||s.stage===6)&&s.age>=126){
+     setPose(w,s.stage===5?600:601,eye)
+@@ -76,10 +128,8 @@
+   setPose(w,352,at(0,0,65.8),mul(q,qz(w.tick*.00041)))
+ }
+
+-// A camera arm with a shoulder that can change sides at a column.
+-// Test the actual projected horizontal reach against every shaft, the current
+-// gate and the moving keeper. The nearest point limits the arm immediately.
+-// Ease back out more slowly as the near face clears.
++// Shorten at the road, gallery, keeper and suspended bell. Court piers
++// use camera coverage so a grazing angle cannot throw us into the hood.
+ function cameraRoom(s:S,angle:number,offset:number,reach:number,pitch:number):number{
+   const v=sum(side(angle,offset),front(angle,-reach*Math.cos(pitch)))
+   let q=1
+@@ -95,20 +145,34 @@
+     bound(s.z,v.z,-9.68,9.54)
+   }
+   const d=v.x*v.x+v.z*v.z
+-  const avoid=(px:number,pz:number,r:number)=>{
++  const avoid=(px:number,pz:number,r:number,soft=false)=>{
+     const x=s.x-px,z=s.z-pz
+     const b=x*v.x+z*v.z
+     if(b>=0)return
++    if(soft){
++      // Start shortening before a tangent suddenly becomes a direct hit.
++      const dist=hyp(x,z)
++      const limit=clamp((dist-r)/Math.sqrt(d))
++      const tangent=Math.sqrt(d*Math.max(.01,dist*dist-r*r))
++      q=Math.min(q,mix(1,limit,ease(0,1,-b/tangent)))
++      return
++    }
+     const disc=b*b-d*(x*x+z*z-r*r)
+     if(disc>0)q=Math.min(q,(-b-Math.sqrt(disc))/d)
+   }
+-  for(const col of pillars)avoid(col[0],col[1],col[2]+.272)
+-  if(s.stage===2||s.stage===7&&s.saved)avoid(s.bx,s.bz,1.34)
+-  if(s.links&1)avoid(-6.735,.381,.871)
+-  if(s.links&2)avoid(6.735,.381,.871)
++  for(const [x,z,r,plinth] of pillars)if(!plinth)avoid(x,z,r+.272)
++  if(s.stage===2||s.stage===7&&s.saved)avoid(s.bx,s.bz,1.34,true)
++  if(s.stage===2&&!s.votive){
++    const p=votivePoint()
++    avoid(p.x,p.z,.47,true)
++  }
++  for(let i=0;i<2;i++)if(s.links&(1<<i)){
++    const p=resonator(i)
++    avoid(p.x,p.z,.871)
++  }
+   return reach*clamp(q,.021,1)
+ }
+-function follow(s:S):{eye:P,look:P,angle:number}{
++function follow(s:S,mace:P):{eye:P,look:P,angle:number}{
+   const duel=s.stage===2||s.stage===3||s.stage===7||s.stage===1
+   const a=s.yaw
+   const p=seal(s.seals)
+@@ -118,7 +182,14 @@
+   // At the left pier, put the player on the right so their hood never
+   // covers the knot. Keep the fallen bell in view as it hits the paving.
+   const leftBell=s.stage===2?ease(3.21,2.533,nearBell(s))*ease(-.315,-1.23,s.x)*(1-ease(35,91,s.votive)):0
+-  const viewSide=duel?mix(s.kind===4?1.36:1.87,-1.651,leftBell):(.86+.896*closeSeal+1.66*ropeClose)*shoulder
++  let lean=0
++  if(s.stage===2&&s.focus&&!s.links){
++    for(const [x,z,r] of pillars)if(z<0){
++      const d=segment2(x,z,player(s),keeper(s))
++      lean=Math.max(lean,ease(r+.37,r-.21,d))
++    }
++  }
++  const viewSide=duel?mix(s.kind===4?1.36:1.87+1.52*lean,-1.651,leftBell):(.86+.896*closeSeal+1.66*ropeClose)*shoulder
+   let range=duel?3.69:3.37
+   if(s.stage===7)range=3.12
+   if(s.stage===3)range=3.65
+@@ -139,13 +210,35 @@
+   const height=duel?1.724:1.429
+   const pressed=duel?ease(.481,.068,s.camd):0
+   const central=duel?-.583-.202*pressed:-.668
+-  const gaze=mix(pitch,central,tight*tight*.581+tight*.419)
+-  const angle=(duel?57:53)+(duel?28:24)*tight+9*pressed
++  const base=mix(pitch,central,tight*tight*.581+tight*.419)
+   const offset=s.camb*s.camd/range
+   const hero=player(s)
+   const h=mix(Math.max(.45,height-Math.sin(pitch)*s.camd),duel?2.667:2.475,tight)
+-  const eye=from(hero,a,offset,h,-s.camd*Math.cos(pitch))
++  const foot=from(hero,a,offset,h,-s.camd*Math.cos(pitch))
++  const lift=overlook(s,foot)
++  // If a backwards dodge runs into the gallery, tilt down as we
++  // climb so the hood stays visible at the rail.
++  const edge=Math.max(Math.abs(s.x),Math.abs(s.z))
++  const close=s.stage===2?ramp(1.5,.30,s.camd)*ease(7,7.9,edge):0
++  const wall=ease(0,1,close)
++  const eye=up(foot,Math.max(2.95*lift,2.38*wall))
++  const widen=close*(2-close)
++  let gaze=mix(base-.414*lift,-.94,.5*(widen+wall))
++  let angle=(duel?57:53)+(duel?28:24)*tight+9*pressed+Math.max(10.5*lift,13*widen)
+   const axis=duel?s.camb*.137:s.camb*(.1*closeSeal+.167*ropeClose)
++  // Leave room under the life bar for the raised mace and the turn to
++  // each seal. Keep the bottom ray fixed as the lens opens upward.
++  let need=s.stage===2&&s.focus&&s.links?11:0
++  if(s.stage===2&&s.focus&&s.kind===2){
++    const delta=diff(mace,eye)
++    const forward=front(a-axis)
++    const depth=forward.x*delta.x+forward.z*delta.z
++    const rise=(Math.atan2(delta.y,depth)-gaze)*180/PI
++    if(depth>1)need=clamp(1.2*(rise-angle*.32-1.6),0,17)
++  }
++  s.headroom+=clamp(need-s.headroom,-.51,.94)
++  gaze+=s.headroom*PI/360
++  angle+=s.headroom
+   let look=from(eye,a-axis,0,4*Math.sin(gaze),4*Math.cos(gaze))
+   if(s.stage===7)look=up(look,-.69*ease(0,65,s.age))
+   return {eye,look,angle}
+--- a/rules/space.ts
++++ b/rules/space.ts
+@@ -53,14 +53,14 @@
+   const u=clamp(((x-a.x)*dx+(z-a.z)*dz)/(dx*dx+dz*dz+.0000001))
+   return hyp(a.x+dx*u-x,a.z+dz*u-z)
+ }
+-// These are centres at the level of the paving. The visible lathed shafts are exported here.
++// Paving centre and collision radius. Court piers also have a permanent plinth mount.
+ const pillars=[
+-  [-4.6,3.8,.78],[4.6,3.8,.78],[-4.6,-3.8,.78],[4.6,-3.8,.78],
++  [-4.6,3.8,.78,800],[4.6,3.8,.78,801],[-4.6,-3.8,.78,802],[4.6,-3.8,.78,803],
+   [-3.65,33,.76],[3.65,33,.76],[-3.65,27,.76],[3.65,27,.76],
+   [-3.65,16,.76],[3.65,16,.76],
+   [-3.65,39,.725],[3.65,39,.725],[-3.65,22,.725],[3.65,22,.725],
+   [-3.65,45,.72],[3.65,45,.72],[-3.65,10,.74],[3.65,10,.74],
+-  [-4.6,-9.86,.86],[4.6,-9.86,.86]
++  [-4.6,-9.86,.86,804],[4.6,-9.86,.86,805]
+ ]
+ function behindStone(a:P,b:P,margin=.05):boolean{
+   for(const p of pillars)if(segment2(p[0],p[1],a,b)<p[2]+margin)return true

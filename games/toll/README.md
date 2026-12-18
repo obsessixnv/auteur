@@ -48,6 +48,8 @@ and `--demo late` to see the last possible interruption. The practice
 shortcut checks the original gate hash. If you change the crossing,
 play with a fresh slot until you have checked it again.
 
+After the study we changed the camera on a separate copy. [Through the court](after/README.md) shows four matching views and explains how to replay all five fights with solid and fading columns.
+
 ### Copper
 
 The second agent wrote a C++20 game with SDL2, OpenGL, EGL, libepoxy and
