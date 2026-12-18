@@ -15,6 +15,14 @@ fn pixels(a: &[u8], b: &[u8]) -> usize {
 
 #[test]
 fn rain_catches_the_light_only_on_smooth_lit_surfaces() {
+    // A failed map returns only BufferAsyncError. This integration binary
+    // owns the logger, so keep the driver version and any earlier DXGI or
+    // device error without changing the engine's process-wide logging.
+    bevy::log::tracing_subscriber::fmt()
+        .with_env_filter("error,bevy_render::renderer=info")
+        .with_ansi(false)
+        .with_writer(std::io::stderr)
+        .init();
     for mode in [
         RenderMode::Balanced,
         RenderMode::Pbr(Default::default()),
