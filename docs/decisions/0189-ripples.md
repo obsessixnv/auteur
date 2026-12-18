@@ -15,6 +15,10 @@ The first number controls the slope of a drop's wave from 0.001 to 2. The second
 
 ## Drawing
 
+Skip both passes if a room contains only primitives and each is either unlit or at least one roughness code beyond the cutoff. The deferred buffer stores perceptual roughness in eight bits. Leave near-threshold values, textured objects, mounts and skins to the per-pixel test. Re-evaluate the condition each time the scene is placed, including the first frame after a cut.
+
+On the Windows software adapter [the dry and rainy unlit floors](https://github.com/obsessixnv/auteur/actions/runs/50248489584/job/154977845027) differed by one green code at (375, 70) in Balanced mode. Each matched its own repeat. The evidence isolates the extra rendering work on this scene. The precise source of rounding in that work is unknown. The two versions now take the same rendering path. Keep the exact byte test. Linux Vulkan still showed 447 changed pixels on the smooth floor in Balanced and 462 in PBR, with no change in Judge.
+
 Project the [visible depth](../../crates/render/src/style/ripples.wgsl) into world XZ before lighting. The field repeats every 256 m and 128 seconds. Each half-metre square chooses its own phase, rate and successive impact centres from integer coordinates. The two wave fronts die out before the edge of their square. The temporal period is an integer number of drops in each square. Seeking or holding a pose needs only the camera and its local tick.
 
 A discontinuity in depth, distance or a large pixel footprint suppresses small waves. So do near-vertical normals, unlit materials and high metal or roughness values. This approximation cannot tell whether there is a roof above a shiny floor. Check the threshold on the actual picture, including costume details. There is no rain collision, surface displacement or fluid simulation.

@@ -715,7 +715,7 @@ impl Stage {
         style::ripples::place(
             world,
             self.camera,
-            looks.lighting.and_then(|l| l.environment.ripples),
+            style::ripples::settings(scene, &looks),
             looks.tick.unwrap_or_default(),
         );
         style::focus::place(

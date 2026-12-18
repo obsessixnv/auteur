@@ -34,6 +34,36 @@ pub(super) fn install(app: &mut App) {
     );
 }
 
+/// A dry room needs neither a scratch texture nor a second deferred pass.
+/// Only exclude surfaces we can prove dry. Textures, mounts and skinned
+/// meshes have their own finishes, so keep the per-pixel test for them.
+pub(crate) fn settings(scene: &kernel::Scene, looks: &crate::Looks<'_>) -> Option<[f32; 2]> {
+    let light = looks.lighting?;
+    let parameters @ [_, limit] = light.environment.ripples?;
+    if !light.mounts.is_empty()
+        || looks.models.is_some_and(|m| !m.is_empty())
+        || looks.skins.is_some_and(|m| !m.is_empty())
+        || looks.rigs.is_some_and(|m| !m.is_empty())
+    {
+        return Some(parameters);
+    }
+    scene
+        .bodies
+        .iter()
+        .any(|body| {
+            let roughness = looks
+                .roughness
+                .and_then(|r| r.get(&body.id))
+                .copied()
+                .unwrap_or(super::DEFAULT_ROUGHNESS);
+            // The prepass quantises perceptual roughness to one byte. Let
+            // the shader decide within one code of the cutoff.
+            roughness < limit + 1.0 / 255.0
+                && !light.bodies.get(&body.id).is_some_and(|a| a.finish.unlit)
+        })
+        .then_some(parameters)
+}
+
 pub(crate) fn place(world: &mut World, camera: Entity, values: Option<[f32; 2]>, tick: u64) {
     let next = Rain(values.map(|v| (camera, v, tick)));
     if let Some(mut rain) = world.get_resource_mut::<Rain>() {
@@ -177,4 +207,23 @@ fn draw(
     };
     super::fullscreen::draw(&mut ctx, &pass.impact, &group(buffer), scratch, false);
     super::fullscreen::draw(&mut ctx, &pass.stamp, &group(scratch), buffer, true);
+}
+
+#[test]
+fn skip_only_provably_dry_rooms() {
+    let active = |surface: &str, limit: f32| {
+        let w = store::parse(&format!(
+            "1.body static\n1.shape box 14 .2 16\n1.position 0 -.1 0\n{surface}\n\
+             2.body static\n2.shape box .1 .1 .1\n2.position 0 2 0\n\
+             world.reflections on\nworld.ripples 1.6 {limit}\nworld.complete\n"
+        ))
+        .unwrap();
+        settings(&w.scene, &crate::Looks::from(&w))
+    };
+    assert_eq!(active("1.roughness .17\n1.unlit on", 0.36), None);
+    assert_eq!(active("1.roughness .76", 0.36), None);
+    assert_eq!(active("1.roughness .17", 0.36), Some([1.6, 0.36]));
+    assert_eq!(active("1.roughness .361", 0.36), Some([1.6, 0.36]));
+    // The second body has the renderer's default finish.
+    assert_eq!(active("1.unlit on", 0.9), Some([1.6, 0.9]));
 }
