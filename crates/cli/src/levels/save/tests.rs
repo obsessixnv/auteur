@@ -111,6 +111,31 @@ fn a_window_polls_without_waiting_and_surfaces_writer_errors() {
 }
 
 #[test]
+fn a_busy_staging_file_only_blocks_its_own_slot() {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../target")
+        .join(format!("two-slots-{}", std::process::id()));
+    fs::create_dir_all(&dir).unwrap();
+    let slot = |name| Slot {
+        path: dir.join(name),
+        previous: None,
+        game: 42,
+    };
+    let mut a = slot("north.save");
+    let mut b = slot("south.save");
+    let staging = a.staging(entry(0).tick);
+    fs::write(&staging, "busy").unwrap();
+    assert!(a.commit(entry(0)).is_err());
+    b.commit(entry(0)).unwrap();
+    assert_eq!(fs::read_to_string(&staging).unwrap(), "busy");
+    assert!(!a.path.exists());
+    assert_eq!(fs::read_to_string(&b.path).unwrap(), b.encode(entry(0)));
+    fs::remove_file(staging).unwrap();
+    fs::remove_file(b.path).unwrap();
+    fs::remove_dir(dir).unwrap();
+}
+
+#[test]
 fn stale_writers_cannot_clobber_a_new_checkpoint() {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target");
     fs::create_dir_all(&dir).unwrap();

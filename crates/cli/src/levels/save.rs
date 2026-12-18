@@ -317,12 +317,21 @@ impl Slot {
         self.publish(r.tick, self.encode(r))
     }
 
+    fn staging(&self, tick: u64) -> PathBuf {
+        // Two windows can reach the same tick in the same directory.
+        // Keep a bounded staging name even for a long or non-UTF8 slot.
+        let name = self.path.file_name().unwrap_or_default();
+        let slot = checksum(name.as_encoded_bytes());
+        self.path.with_file_name(format!(
+            ".auteur-{}-{tick}-{slot:016x}.saving",
+            std::process::id()
+        ))
+    }
+
     fn publish(&mut self, tick: u64, data: String) -> Result<()> {
         // Keep the staging file on the same volume. Only an existing
         // checkpoint we successfully replayed may be replaced.
-        let scratch = self
-            .path
-            .with_file_name(format!(".auteur-{}-{tick}.saving", std::process::id()));
+        let scratch = self.staging(tick);
         if scratch == self.path {
             return Err("invalid progress staging name".into());
         }
