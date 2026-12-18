@@ -21,6 +21,7 @@ pub(crate) const FIELDS: &[&str] = &[
     "relief",
     "additive",
     "fade",
+    "opacity",
     "span",
     "end_slide",
     "section",

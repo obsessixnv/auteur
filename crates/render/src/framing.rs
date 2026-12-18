@@ -35,10 +35,12 @@ struct Part {
     id: u64,
     model: usize,
     mount: Option<Arc<Mount>>,
+    opacity: Option<String>,
 }
 
 /// The full rigid meshes of one authored world, including visible mounts.
-/// Excludes additive effects. Primitive shapes, skinning, lower detail
+/// Excludes additive effects and fully uncovered parts. A partial mask
+/// still counts as a blocker. Primitive shapes, skinning, lower detail
 /// levels, screen overlays and particles are outside this measurement.
 pub struct Framing {
     parts: Vec<Part>,
@@ -59,7 +61,13 @@ impl Framing {
                     models.push(Mesh::new(asset.clone()));
                     models.len() - 1
                 });
-                parts.push(Part { id, model, mount });
+                let opacity = world.lighting.opacities.get(&id).cloned();
+                parts.push(Part {
+                    id,
+                    model,
+                    mount,
+                    opacity,
+                });
             }
         };
         for (&id, model) in &world.models {
@@ -188,7 +196,12 @@ impl Framing {
         }
         let mut nearest = [stop; 15];
         for part in &self.parts {
-            if Some(part.id) == subject {
+            if Some(part.id) == subject
+                || part
+                    .opacity
+                    .as_ref()
+                    .is_some_and(|key| crate::surfaces::opacity::coverage(values, key) == 0)
+            {
                 continue;
             }
             let pose = if let Some(mount) = &part.mount {

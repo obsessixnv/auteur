@@ -120,6 +120,12 @@ impl Fitted {
             let field = format!("line {n}: {chest}.skin");
             let (source, ids) = parts(chest, line, &field)?;
             for id in ids {
+                if let Some((_, line)) = owners.get(&id).and_then(|part| part.get("opacity")) {
+                    return Err(format!(
+                        "line {line}: {id}.opacity is unavailable on a part of {chest}.skin"
+                    )
+                    .into());
+                }
                 if !used.insert(id) {
                     return Err(
                         format!("{field} uses body {id} twice in a skin or across skins").into(),

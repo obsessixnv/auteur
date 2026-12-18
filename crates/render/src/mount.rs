@@ -151,6 +151,7 @@ impl Stage {
                 model: Some(part.model.revision),
                 appearance: part.appearance,
                 fade_owner: looks.fade_owner(id),
+                dithered: looks.dithered(world, id),
                 deferred: self.lights.reflections,
             };
             if let Some(&(entity, old)) = layer.drawn.get(&id) {
@@ -177,5 +178,6 @@ impl Stage {
         layer.detail.apply(world, self.camera);
         surfaces::animate(world, &layer.drawn, looks.tick.unwrap_or_default());
         surfaces::fade(world, &layer.drawn, scene, looks);
+        surfaces::opacity::apply(world, &layer.drawn, scene, looks);
     }
 }

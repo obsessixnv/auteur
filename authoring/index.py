@@ -190,9 +190,9 @@ class Index:
                     self.link(f"body:{stage}:{key}","projects",asset_name(file,projections),file,line)
                 elif attr == "decal" and decals:
                     self.link(f"body:{stage}:{key}","paints",asset_name(file,decals),file,line)
-                elif attr == "fade":
+                elif attr in ("fade","opacity") and key not in panels:
                     owner = "mount" if key in mounts else "body"
-                    self.link(f"{owner}:{stage}:{key}","fade","value:"+first,file,line)
+                    self.link(f"{owner}:{stage}:{key}",attr,"value:"+first,file,line)
                 elif key in panels and attr in ("opacity","frame","fill","digits","show"):
                     self.link(f"panel:{stage}:{key}",attr,"value:"+first,file,line)
                 elif key in mounts and attr == "span":

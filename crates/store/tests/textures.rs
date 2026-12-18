@@ -8,6 +8,8 @@ use std::{fs, path::PathBuf, sync::Arc};
 mod decals;
 #[path = "textures/detail.rs"]
 mod detail;
+#[path = "textures/opacity.rs"]
+mod opacity;
 #[path = "textures/panels.rs"]
 mod panels;
 #[path = "textures/projectors.rs"]

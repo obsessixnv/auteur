@@ -812,6 +812,22 @@ value.roll 0
         report = json.loads(self.run_cli("assets","--query","courier.gltf"))
         self.assertIn("mount:pines:790",report["assets"][0]["usage"]["users"])
 
+    def test_body_mount_and_panel_opacity_links_keep_their_owners(self):
+        world = self.game/"pines.world"
+        world.write_text("""1.opacity screen
+790.opacity screen
+790.mount 1
+790.model models/courier.gltf
+791.opacity screen
+791.panel 0 0 10 10
+791.crop 0 0 1 1
+world.atlas models/matte.png
+value.screen 1
+""" + world.read_text())
+        links = json.loads(self.run_cli("dependencies","value:screen"))["links"]
+        owners = {(e["from"],e["line"]) for e in links if e["relation"] == "opacity"}
+        self.assertEqual(owners, {("body:pines:1",1),("mount:pines:790",2),("panel:pines:791",5)})
+
     def test_panorama_dependencies(self):
         sky = self.game/"models/dawn.png"
         sky.write_bytes((self.game/"models/matte.png").read_bytes())

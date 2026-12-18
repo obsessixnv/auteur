@@ -146,3 +146,36 @@ fn an_opening_through_a_mesh_and_a_hidden_mount_stay_clear() {
     assert_eq!(shot(0.).hits, [None; 15]);
     assert_eq!(shot(1.), a);
 }
+
+#[test]
+fn only_zero_coverage_opens_a_sightline_through_a_body_or_a_mount() {
+    let (mut w, b, v) = scene();
+    let frame = w.models.remove(&2).unwrap();
+    w.lighting.mounts.insert(
+        12,
+        Arc::new(Mount {
+            parent: 2,
+            position: [0.; 3],
+            show: None,
+            slide: vec![],
+            rotate: vec![],
+            span: None,
+            model: frame,
+            appearance: Appearance::default(),
+        }),
+    );
+    w.lighting.opacities = BTreeMap::from([(1, "wall".into()), (12, "door".into())]);
+    let f = Framing::new(&w, |_| true);
+    for (wall, door, expected) in [
+        (1., 1., Some(12)),
+        (1., 0., Some(1)),
+        (-1., 0.03, None),
+        (0., 0.03125, Some(12)),
+        (0., 0., None),
+    ] {
+        let values = BTreeMap::from([("wall".into(), wall), ("door".into(), door)]);
+        let frame = f.sample(&v, &b, &values, v.target, 5., 0.);
+        assert_eq!(frame.sampled, 0x7fff);
+        assert!(frame.hits.iter().all(|hit| hit.map(|p| p.id) == expected));
+    }
+}

@@ -111,6 +111,8 @@ pub struct Lighting {
     pub capsule_shadows: BTreeMap<u64, CapsuleShadow>,
     /// Per-part emission or decal coverage, clamped to 0..1 for display.
     pub fades: BTreeMap<u64, String>,
+    /// Camera coverage of a rigid surface. Its light and shadows stay intact.
+    pub opacities: BTreeMap<u64, String>,
 }
 
 /// A distant environment, shared by the sky and its lighting. No scene body.
@@ -571,6 +573,41 @@ impl Appearance {
 mod tests {
     use crate::{changes, parse, parse_files, to_text};
     const BODY: &str = "1.body static\n1.shape ball 1\n1.position 0 0 0\n";
+    #[test]
+    fn camera_coverage_does_not_change_contacts_or_replay() {
+        use kernel::{Edit, Input, Kernel};
+        let scene = "1.body static
+1.shape box 2 .5 2
+1.position 0 -.25 0
+2.body dynamic
+2.shape ball .2
+2.position 0 .4 0
+value.cover 1
+world.complete";
+        let a = parse(scene).unwrap();
+        let b = parse(&format!("1.opacity cover\n{scene}")).unwrap();
+        assert_eq!(a.scene, b.scene);
+        let mut a = Kernel::new(&a.scene);
+        let mut b = Kernel::new(&b.scene);
+        a.watch_contacts();
+        b.watch_contacts();
+        let mut impulses = 0;
+        for i in 0..60 {
+            let gain = if i < 30 { 0. } else { 1. };
+            for kernel in [&mut a, &mut b] {
+                kernel.apply(&[Edit::Value("cover".into(), gain)]).unwrap();
+                kernel.step(Input::default());
+            }
+            assert_eq!(a.state_hash(), b.state_hash());
+            let hit = b.impulse_on(2, 1).unwrap();
+            assert_eq!(a.impulse_on(2, 1), Some(hit));
+            if gain == 0. && hit[1] > 0. {
+                impulses += 1;
+            }
+        }
+        assert!(impulses > 0);
+    }
+
     #[test]
     fn presentation_round_trip_and_fixed_keys() {
         let text = format!(

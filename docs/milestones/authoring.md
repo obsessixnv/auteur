@@ -4,6 +4,8 @@ Follow the [engine plan](../plan.md). This log records evidence and unfinished w
 
 ## Handover · 18 December
 
+- [Camera opacity](../decisions/0228-camera-opacity.md) reveals a subject behind one prop without moving the lens or switching off the prop's light, shadow or collider. [Meridian Hall](../../scenes/meridian/README.md) checks all 17 coverage levels, two neighbouring props, the framing report and a relocated native game.
+
 - [Undertow](../../games/sounding/UNDERTOW.md) followed a 50,300-state visit to High Water. The harpoon tests its actual travel, guards stop repeating a breath cue, the two bells show their effects and the camera follows the raised hook. The eight original recordings passed on the new Linux build, including 32 restarts. The two winning routes still contain fast camera moves.
 
 - [Impact checks](../decisions/0227-impact-poses.md) on the first *Last Toll* cut recording isolated three damaging contacts with a mace shaft. The head was at least 49 cm clear on those pictures.

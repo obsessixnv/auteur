@@ -144,6 +144,17 @@ fn a_decal_reaches_both_treads_and_stays_behind_the_pillar() {
         for (x, y) in [(192, 108), (53, 123), (312, 103), (156, 19)] {
             unchanged(&plain, &full, x, y);
         }
+        // Open the view onto the decal. Hiding the projector's own
+        // geometry leaves the mark, while its fade still removes it.
+        let mut cut = w.clone();
+        cut.lighting.opacities.insert(3, "cover".into());
+        cut.lighting.opacities.insert(5, "cover".into());
+        cut.scene.values.insert("cover".into(), 0.);
+        let exposed = shot(&mut r, &cut, 0.);
+        cut.scene.values.insert("wake".into(), 0.);
+        let clear = shot(&mut r, &cut, 0.);
+        assert!(exposed.pixel(179, 108)[0] > clear.pixel(179, 108)[0].saturating_add(25));
+        assert!(exposed.pixel(205, 108)[2] > clear.pixel(205, 108)[2].saturating_add(25));
         let reversed = shot(&mut r, &w, std::f32::consts::PI);
         for (x, channel) in [(120, 0), (264, 2)] {
             let a = full.pixel(x, 108);

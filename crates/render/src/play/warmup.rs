@@ -3,6 +3,7 @@
 use super::Opening;
 use bevy::{
     app::SubApp,
+    camera::visibility::VisibilityRange,
     ecs::schedule::common_conditions::{resource_exists, run_once},
     material::{
         MaterialProperties, OpaqueRendererMethod,
@@ -40,7 +41,13 @@ pub(super) fn install(app: &mut SubApp, camera: Entity, mixed_reflections: bool)
 struct Samples {
     mixed_reflections: bool,
     view: RetainedViewEntity,
-    surfaces: Vec<(AssetId<Mesh>, AssetId<StandardMaterial>, bool)>,
+    surfaces: Vec<(AssetId<Mesh>, AssetId<StandardMaterial>, Owner)>,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Default)]
+struct Owner {
+    caster: bool,
+    dithered: bool,
 }
 
 fn collect(
@@ -51,15 +58,20 @@ fn collect(
             &Mesh3d,
             &MeshMaterial3d<StandardMaterial>,
             Has<bevy::light::NotShadowCaster>,
+            Option<&VisibilityRange>,
         )>,
     >,
 ) {
-    for (mesh, paint, shadowless) in meshes.iter() {
+    for (mesh, paint, shadowless, range) in meshes.iter() {
         if materials.get(paint.id()).is_some_and(|p| {
             matches!(p.alpha_mode, AlphaMode::Opaque | AlphaMode::Add)
                 || (samples.mixed_reflections && p.alpha_mode == AlphaMode::Blend)
         }) {
-            samples.surfaces.push((mesh.id(), paint.id(), !shadowless));
+            let owner = Owner {
+                caster: !shadowless,
+                dithered: range.is_some_and(|r| !r.is_abrupt()),
+            };
+            samples.surfaces.push((mesh.id(), paint.id(), owner));
         }
     }
 }
@@ -118,6 +130,10 @@ impl Passes {
             *prepass
                 .get_or_insert_with(|| MeshPipelineKey::from_msaa_samples(view.msaa_samples())) |=
                 MeshPipelineKey::DEPTH_PREPASS;
+        } else if !view.contains(MeshPipelineKey::NORMAL_PREPASS) {
+            // Mirror the original, unoccluded camera after reflections.
+            view.set(MeshPipelineKey::DEPTH_PREPASS, false);
+            prepass = None;
         }
         Self {
             view,
@@ -132,7 +148,7 @@ impl Passes {
     fn each(
         &self,
         properties: &MaterialProperties,
-        caster: bool,
+        owner: Owner,
         alternate: bool,
         mut submit: impl FnMut(Pass, MeshPipelineKey),
     ) {
@@ -142,11 +158,13 @@ impl Passes {
             ref lights,
         } = *self;
         let material: MeshPipelineKey = properties.mesh_pipeline_key_bits.downcast();
-        let alpha = alpha_mode_pipeline_key(
+        let mut camera = alpha_mode_pipeline_key(
             properties.alpha_mode,
             &Msaa::from_samples(view.msaa_samples()),
         );
-        submit(Pass::Surface, view | alpha | material);
+        // Visibility range dithering affects camera passes only.
+        camera.set(MeshPipelineKey::VISIBILITY_RANGE_DITHER, owner.dithered);
+        submit(Pass::Surface, view | camera | material);
         if properties.alpha_mode != AlphaMode::Opaque {
             return;
         }
@@ -165,9 +183,9 @@ impl Passes {
             {
                 key |= MeshPipelineKey::DEFERRED_PREPASS;
             }
-            submit(Pass::Depth, key | alpha | depth);
+            submit(Pass::Depth, key | camera | depth);
         }
-        if caster && properties.shadows_enabled {
+        if owner.caster && properties.shadows_enabled {
             for light in lights {
                 submit(Pass::Depth, *light | depth);
             }
@@ -204,7 +222,7 @@ fn request(world: &mut World, mut drawn: Local<bool>, mut previous: Local<Option
     let other = samples.mixed_reflections.then(|| passes.alternate());
     let mut requested = HashSet::new();
     let mut jobs = Vec::new();
-    for &(mesh, paint, caster) in &samples.surfaces {
+    for &(mesh, paint, owner) in &samples.surfaces {
         let (Some(mesh), Some(paint)) = (meshes.get(mesh), paints.get(paint)) else {
             ready = false;
             continue;
@@ -221,9 +239,9 @@ fn request(world: &mut World, mut drawn: Local<bool>, mut previous: Local<Option
                 jobs.push((pass, key, mesh.layout.clone(), properties.clone()));
             }
         };
-        passes.each(properties, caster, false, &mut enqueue);
+        passes.each(properties, owner, false, &mut enqueue);
         if let Some(other) = &other {
-            other.each(properties, false, true, enqueue);
+            other.each(properties, owner, true, enqueue);
         }
     }
     if ready {
@@ -301,7 +319,9 @@ mod tests {
         };
         let collect = |passes: &Passes, paint: &MaterialProperties| {
             let mut keys = Vec::new();
-            passes.each(paint, false, true, |pass, key| keys.push((pass, key)));
+            passes.each(paint, Owner::default(), true, |pass, key| {
+                keys.push((pass, key))
+            });
             keys
         };
         assert_eq!(
@@ -313,10 +333,7 @@ mod tests {
         );
         let dry_again = wet.alternate();
         paint.render_method = OpaqueRendererMethod::Deferred;
-        assert_eq!(
-            collect(&dry_again, &paint),
-            [(Pass::Surface, dry.view | depth), (Pass::Depth, depth),]
-        );
+        assert_eq!(collect(&dry_again, &paint), [(Pass::Surface, dry.view)]);
         for alpha in [AlphaMode::Blend, AlphaMode::Add] {
             paint.alpha_mode = alpha;
             let keys = collect(&dry_again, &paint);
@@ -328,15 +345,20 @@ mod tests {
 
     #[test]
     fn sample_hidden_owners_only_once_without_drawing_them() {
-        for count in 0..=2 {
+        for count in 0..=3 {
             let mut main = MainWorld::default();
             let camera = main.spawn_empty().id();
             let mut paints = Assets::<StandardMaterial>::default();
             let mut meshes = Assets::<Mesh>::default();
             let mut chosen = Vec::new();
-            for mode in [AlphaMode::Blend, AlphaMode::Opaque, AlphaMode::Add]
-                .into_iter()
-                .take(count + 1)
+            for (mode, dithered) in [
+                (AlphaMode::Blend, false),
+                (AlphaMode::Opaque, false),
+                (AlphaMode::Add, false),
+                (AlphaMode::Opaque, true),
+            ]
+            .into_iter()
+            .take(count + 1)
             {
                 let mesh = meshes.add(Cuboid::default());
                 let paint = paints.add(StandardMaterial {
@@ -345,12 +367,25 @@ mod tests {
                     ..default()
                 });
                 if mode != AlphaMode::Blend {
-                    chosen.push((mesh.id(), paint.id(), mode == AlphaMode::Opaque));
+                    chosen.push((
+                        mesh.id(),
+                        paint.id(),
+                        Owner {
+                            caster: mode == AlphaMode::Opaque,
+                            dithered,
+                        },
+                    ));
                 }
                 let mut owner =
                     main.spawn((Mesh3d(mesh), MeshMaterial3d(paint), Visibility::Hidden));
                 if mode == AlphaMode::Add {
                     owner.insert(bevy::light::NotShadowCaster);
+                } else if dithered {
+                    owner.insert(VisibilityRange {
+                        start_margin: 0.0..1.0,
+                        end_margin: 10.0..11.0,
+                        use_aabb: false,
+                    });
                 }
             }
             main.insert_resource(meshes);
@@ -406,7 +441,15 @@ mod tests {
         };
         let collect = |passes: &Passes, paint: &MaterialProperties, caster| {
             let mut keys = Vec::new();
-            passes.each(paint, caster, false, |pass, key| keys.push((pass, key)));
+            passes.each(
+                paint,
+                Owner {
+                    caster,
+                    ..default()
+                },
+                false,
+                |pass, key| keys.push((pass, key)),
+            );
             keys
         };
         assert_eq!(
@@ -417,6 +460,27 @@ mod tests {
                 (Pass::Depth, light)
             ]
         );
+        let mut shaded = Vec::new();
+        passes.each(
+            &paint,
+            Owner {
+                caster: true,
+                dithered: true,
+            },
+            false,
+            |pass, key| shaded.push((pass, key)),
+        );
+        let dither = K::VISIBILITY_RANGE_DITHER;
+        assert_eq!(
+            shaded,
+            [
+                (Pass::Surface, passes.view | dither),
+                (Pass::Depth, depth | K::DEFERRED_PREPASS | dither),
+                (Pass::Depth, light),
+            ]
+        );
+        let dry = passes.alternate();
+        assert_eq!(dry.prepass, Some(depth));
         paint.render_method = OpaqueRendererMethod::Forward;
         assert_eq!(
             collect(&passes, &paint, false),

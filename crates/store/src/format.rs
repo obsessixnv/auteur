@@ -86,7 +86,7 @@ const JOINT_FIELDS: [&str; 8] = [
     "twist",
 ];
 /// Every field a `fixed` line may name, by what the owner is.
-const BODY_VALUES: [&str; 25] = [
+const BODY_VALUES: [&str; 26] = [
     "collision",
     "capsule_shadow",
     "projector",
@@ -98,6 +98,7 @@ const BODY_VALUES: [&str; 25] = [
     "relief",
     "additive",
     "fade",
+    "opacity",
     "skin",
     "roughness",
     "mass",
@@ -244,6 +245,9 @@ pub(crate) fn records(world: &World) -> Vec<(String, String)> {
     }
     for (&id, name) in &world.lighting.fades {
         put(id, "fade", name.clone());
+    }
+    for (&id, name) in &world.lighting.opacities {
+        put(id, "opacity", name.clone());
     }
     for (&id, panel) in &world.lighting.panels {
         panel.records(id, &mut put);
@@ -683,18 +687,31 @@ fn read(
         };
     for (id, mut fields) in owners {
         fitted_skins.expand(id, &mut fields)?;
-        if (fields.contains_key("body") || fields.contains_key("mount"))
-            && let Some((name, n)) = fields.remove("fade")
-        {
-            if !fields.contains_key("emission") && !fields.contains_key("decal") {
-                return Err(
-                    format!("line {n}: {id}.fade requires {id}.emission or {id}.decal").into(),
-                );
+        if fields.contains_key("body") || fields.contains_key("mount") {
+            if let Some((name, n)) = fields.remove("fade") {
+                if !fields.contains_key("emission") && !fields.contains_key("decal") {
+                    return Err(format!(
+                        "line {n}: {id}.fade requires {id}.emission or {id}.decal"
+                    )
+                    .into());
+                }
+                if !scene.values.contains_key(name) {
+                    return Err(format!("line {n}: {id}.fade needs value.{name}").into());
+                }
+                lighting.fades.insert(id, name.to_owned());
             }
-            if !scene.values.contains_key(name) {
-                return Err(format!("line {n}: {id}.fade needs value.{name}").into());
+            if let Some((name, n)) = fields.remove("opacity") {
+                if fields.contains_key("additive") {
+                    return Err(format!("line {n}: {id}.opacity excludes {id}.additive").into());
+                }
+                if !kernel::is_name(name) {
+                    return Err(format!("line {n}: {id}.opacity expects one value name").into());
+                }
+                if !scene.values.contains_key(name) {
+                    return Err(format!("line {n}: {id}.opacity needs value.{name}").into());
+                }
+                lighting.opacities.insert(id, name.to_owned());
             }
-            lighting.fades.insert(id, name.to_owned());
         }
         if let Some(rect) = fields.remove("panel") {
             let atlas = lighting

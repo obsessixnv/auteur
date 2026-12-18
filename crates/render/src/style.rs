@@ -357,10 +357,15 @@ impl Rig {
                 }
                 world.entity_mut(camera).insert(reflections);
             } else {
-                use bevy::core_pipeline::prepass::DeferredPrepass;
-                world
-                    .entity_mut(camera)
-                    .remove::<(ScreenSpaceReflections, DeferredPrepass)>();
+                use bevy::core_pipeline::prepass::{DeferredPrepass, DepthPrepass, NormalPrepass};
+                let mut view = world.entity_mut(camera);
+                view.remove::<(ScreenSpaceReflections, DeferredPrepass)>();
+                // A custom PBR camera without SSAO has no depth pass of
+                // its own. Leaving the one required by reflections behind
+                // would write solid depth through the dithered holes.
+                if !view.contains::<NormalPrepass>() {
+                    view.remove::<DepthPrepass>();
+                }
             }
             self.reflections = reflective;
         }

@@ -1,6 +1,7 @@
 //! Build identical meshes, images and paint just once per batch of new bodies.
 //! Only weak references to live sources and images can cross a batch boundary.
 mod mipmap;
+pub(super) mod opacity;
 pub(crate) mod prefilter;
 
 use super::{Drawn, Model, Shape, model_mesh, style};
@@ -895,6 +896,7 @@ mod tests {
                 model: Some(model.revision),
                 deferred: false,
                 fade_owner: None,
+                dithered: false,
                 appearance,
             };
             let id = batch.spawn(world, 1, body, Some(model), Transform::default());
@@ -987,6 +989,7 @@ mod tests {
             model: Some(model.revision),
             deferred: true,
             fade_owner: Some(id),
+            dithered: false,
             appearance,
         };
         let entity = batch.spawn(world, id, body, Some(model), Transform::IDENTITY);
@@ -1107,6 +1110,7 @@ mod tests {
                 model: Some(tile.revision),
                 deferred: false,
                 fade_owner: None,
+                dithered: false,
                 appearance,
             };
             let entity = batch.spawn(&mut world, 1, body, Some(&tile), Transform::IDENTITY);
@@ -1134,6 +1138,58 @@ mod tests {
         let (lit, count) = show(false, false);
         assert_eq!(count, 4);
         assert_eq!(lit.emissive_texture, plain.base_color_texture);
+    }
+
+    #[test]
+    fn coverage_steps_keep_the_entity_mesh_and_shared_textured_material() {
+        use bevy::camera::visibility::VisibilityRange;
+        let mut world = World::new();
+        world.init_resource::<Assets<Mesh>>();
+        world.init_resource::<Assets<StandardMaterial>>();
+        world.init_resource::<Assets<Image>>();
+        world.insert_resource(crate::RenderMode::Pbr(crate::PbrSettings {
+            sky_light: false,
+            ..default()
+        }));
+        let mut stage = crate::Stage::new(&mut world, None);
+        let mut s = store::parse(
+            "1.body static
+1.shape box 1 1 1
+1.position 0 0 0
+1.opacity cover
+2.body static
+2.shape box 1 1 1
+2.position 2 0 0
+value.cover 1
+3.view 45
+3.position 0 0 5
+3.target 0 0 0
+world.complete",
+        )
+        .unwrap();
+        let tile = Arc::new(swatch(9));
+        s.models = BTreeMap::from([(1, tile.clone()), (2, tile)]);
+        let poses = kernel::Kernel::new(&s.scene).bodies();
+        let mut first = None;
+        for step in (0..=16).rev().chain(0..=16) {
+            s.scene.values.insert("cover".into(), f64::from(step) / 16.);
+            stage.place(&mut world, &s.scene, &poses, &s.scene.views[0], (&s).into());
+            let entity = stage.drawn[&1].0;
+            let control = stage.drawn[&2].0;
+            let mesh = |id| world.get::<Mesh3d>(id).unwrap().clone();
+            let paint = |id| {
+                world
+                    .get::<MeshMaterial3d<StandardMaterial>>(id)
+                    .unwrap()
+                    .clone()
+            };
+            let handles = (entity, control, mesh(entity), paint(entity));
+            assert_eq!(first.get_or_insert_with(|| handles.clone()), &handles);
+            assert_eq!(mesh(entity), mesh(control));
+            assert_eq!(paint(entity), paint(control));
+            assert!(world.get::<VisibilityRange>(control).is_none());
+            assert!(world.get::<VisibilityRange>(entity).is_some());
+        }
     }
 
     #[test]
@@ -1286,6 +1342,7 @@ mod tests {
             roughness: 0.5,
             model: Some(tile.revision),
             fade_owner: None,
+            dithered: false,
             appearance: default(),
             deferred: false,
         };
@@ -1321,6 +1378,7 @@ mod tests {
             roughness: 0.65,
             model: None,
             fade_owner: None,
+            dithered: false,
             appearance: default(),
             deferred: false,
         };
