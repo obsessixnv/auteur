@@ -2,16 +2,46 @@
 
 An original game and a [fixed test for starting a game from scratch](BRIEF.md). A wreck diver is trying to reach a woman trapped in a flooded fortress. The same chain pulls a shield out of line, carries the diver across a gap and catches a ring in the woman's armour.
 
+## Play the game
+
+Start at the repository root with the [local toolchain](../../BUILD.md#quick-start). Choose an unused destination. The builder starts with Auteur's empty template, then generates the fortress, characters, music, sounds and rules. The first command prepares a new copy. Run the last command again to resume from a save.
+
+```sh
+python3 games/shroudtide/make.py target/shroudtide --mode game --jobs 4
+cd target/shroudtide
+./game play --render pbr --size 1280x720 --pacing
+```
+
+Press **Enter** to start, **P** to see the controls and **G** to show the way. **Esc** closes the game. For a lighter renderer use `--render balanced`. [Full controls](PLAY.md) · [Art and sound sources](ART.md) · [First blind visit](VISIT.md)
+
+## Test and package a change
+
+From the generated game directory, try a recorded battle or make a Linux build and an editable archive. The release check compares every state in all five recordings. It also starts a new process at each intermediate save on both winning routes. Allow time for the restarts. The player verifies the entire input history when loading a save.
+
+```sh
+./game demo --case sever --render balanced --pacing
+./game release ../shroudtide-release --size 1280x720 --guide PLAY.md \
+  --jobs 2 --resume-all --resume-cases sever,bind
+```
+
+For a quicker check, run the following from the repository root. The control test uses the native player. The two Node scripts exercise the generated rules, including a gunner firing down a slope, a chain sliding over a crate and the diver gripping a moving crank. Use Node 24 or newer with a trusted local project.
+
+```sh
+python3 games/shroudtide/controls.py target/shroudtide
+node games/shroudtide/rifle.cjs target/shroudtide
+node games/shroudtide/capstan.cjs target/shroudtide
+```
+
 ## Reproduce the first run
 
-Start at the repository root with the [local engine and compiler](../../BUILD.md). Give the builder a new destination. Every build asks Auteur for an empty project before writing its own levels and rules. Generated worlds belong in a scratch directory.
+The [fixed brief](BRIEF.md) records the starting conditions. To check just the simulation on your current revision, use a second empty directory.
 
 ```sh
 python3 games/shroudtide/make.py target/shroudtide-rules --mode logic
 ./auteur check target/shroudtide-rules --case shore
 ```
 
-This command exercises the simulation with the native runtime. It skips visual assets and sound. [Controls](PLAY.md) and [art sources](ART.md) live beside the generators.
+This skips visual assets and sound. The [first rules test](FIRST.md) records what failed before the complete build.
 
 ## Experiment log
 
@@ -19,6 +49,6 @@ This command exercises the simulation with the native runtime. It skips visual a
 * The frozen Linux engine binary has SHA-256 `ec6634f1ade6f4d9eba195f84b5c6bd83610b89c0fcb47f3c2b5569ffe257cbb`. The brief is commit `0a4351a`. One agent owns simulation, playtesting and integration. Three contributors are building new castle, diver and boss assets in parallel.
 * 13:50 UTC. The first run failed strict checking on a missing field in the level type. The next failed the rule guard on a top-level expression for π. After correcting both, the shore input produced three hits on the diver by tick 560. The title test held its initial state for 90 ticks. Neither test establishes a playable build.
 
-[First rules test and timings](FIRST.md) record the first complete controller replays, the save test and what failed.
+* 18 December 2026. The [first playable build and blind visit](VISIT.md) include both endings, verified packaged restarts and the first complete input recording from an agent that only saw the screen. The short session and repeated combat tactics leave the first-visit target open.
 
 The [prompt](BRIEF.md) is the source of the acceptance criteria. Separate runs of the generator reproduce this game's files. Only an independent implementation from an empty project counts as another attempt at the prompt.

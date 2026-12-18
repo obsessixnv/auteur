@@ -35,15 +35,15 @@ You can use a shell or connect your agent through the [Model Context Protocol](B
 
 ## What we're testing now
 
-**17 December 2026 · Shroudtide** starts from the same empty template available to anyone using Auteur. The previous game's levels, characters, rules and recordings stayed out of the build. The test is whether better engine tools carry over to a fresh game.
+**18 December 2026 · [Shroudtide](games/shroudtide/README.md#play-the-game)** is a playable gothic action game built from the empty template. A wreck diver enters a fortress flooding from the inside. You can play the campaign, watch either ending, or change the rules and build your own Linux copy.
 
 A single harpoon pulls shields aside, carries the diver across a breach and interrupts the boss. The boss's oar now uses the same [swing trajectory](games/shroudtide/widow_arc.ts) for animation and damage. The hit follows the moving blade across 23 frames, so the timing of your dodge depends on where you stand.
 
 | Question | What the tests show |
 | --- | --- |
-| Can a player reach both endings? | Two automated routes crossed four districts and completed the two-phase fight. A separate run covered defeat and recovery. [Reproduce the first tests](games/shroudtide/FIRST.md). |
-| Does the save restore the same game? | All 3,950 states from the boss checkpoint to the end matched. Reopening the rules-only test took **19 seconds** because the engine replays the inputs. Loading time is an engine issue to fix. |
-| Is the game ready? | The first automated routes took about seven and eight minutes with advance knowledge of the map. Art, sound and combat are still in development. A blind playtest has yet to establish the **15–30 minute** first-visit goal. |
+| Can the packaged game reproduce the editable project? | The [first Linux build](games/shroudtide/VISIT.md#what-the-build-checked) matched all **55,557 states** in five recordings, including both endings and recovery after defeat. All **18 restarts** on the winning routes matched. |
+| What did a new player find? | An [agent playing from pictures alone](games/shroudtide/VISIT.md) learned the harpoon, found the shortcut and won on its first life. A heavy attack solved too many fights. The session took six minutes of game time with pauses to think. The **15–30 minute** goal still needs a live human test. |
+| What changed in the engine? | The first lock-on exposed a [shader compilation stall](docs/decisions/0209-window-shaders.md). Preparing the shaders before play reduced the median worst gameplay frame from **117 to 28 ms** in the opening PBR test. First launch, district changes and checkpoint loading still cost time. |
 
 ## Try a recorded game
 
