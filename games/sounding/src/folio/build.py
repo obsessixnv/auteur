@@ -92,7 +92,7 @@ def draw(copy):
 
 
 def pack(panels):
-    """First-fit decreasing shelves. Choose the most compact legal width."""
+    """Best-fit decreasing shelves. Choose the most compact legal width."""
     unique={id(p.art):p.art for p in panels}
     ordered=sorted(unique.values(),key=lambda i:(-i.height,-i.width))
     best=None
@@ -106,7 +106,9 @@ def pack(panels):
             span=img.width+pad*2
             candidates=[s for s in rows if s[1]>=height and s[0]+span<=width]
             if candidates:
-                shelf=min(candidates,key=lambda s:(s[1]-height,-s[0]))
+                # Short labels can fill a space beside a tall panel. Save
+                # the wide shelves for the next line of dialogue.
+                shelf=min(candidates,key=lambda s:(-s[0],s[1]-height))
             else:
                 if span>width:
                     break

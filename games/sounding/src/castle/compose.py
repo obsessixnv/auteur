@@ -2,7 +2,7 @@
 from pathlib import Path
 import time
 
-from castle import pigments,sky,fabric,skyline,coast,wreck,instruments,glass,heart,chapels,weathering,foundry,cloister,yard,ramparts,squall,facing,gatehouse,harbour
+from castle import pigments,sky,fabric,skyline,coast,wreck,instruments,glass,heart,chapels,weathering,foundry,cloister,yard,ramparts,squall,facing,gatehouse,harbour,register
 from castle.finishes import MATERIALS
 from castle.rigging import wind_rule
 from castle.stonework import Yard
@@ -17,7 +17,8 @@ def compose(dest,*,draft=False,batch=True):
     squall.prepare(dest)
     facing.prepare(dest,draft=draft)
     harbour.prepare(dest)
-    g=Yard(dest,{**MATERIALS,**glass.MATERIALS,**weathering.MATERIALS,**squall.MATERIALS,**facing.MATERIALS,**harbour.MATERIALS},batch=batch)
+    register.prepare(dest)
+    g=Yard(dest,{**MATERIALS,**glass.MATERIALS,**weathering.MATERIALS,**squall.MATERIALS,**facing.MATERIALS,**harbour.MATERIALS,**register.MATERIALS},batch=batch)
     g.world.extend(sky.LIGHTING)
     g.world.append("world.projections models/stone/shafts.png")
     g.world.append("world.decals models/stone/scars.png")
@@ -39,6 +40,7 @@ def compose(dest,*,draft=False,batch=True):
     squall.build(g)
     gatehouse.build(g)
     harbour.build(g)
+    register.build(g)
     g.package()
     wind_rule(dest,g.folds)
     # The source fragment has no camera. Both game and survey add their own.

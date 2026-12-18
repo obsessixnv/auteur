@@ -39,9 +39,9 @@ You can use a shell or connect your agent through the [Model Context Protocol](B
 
 [![The Last Sounding, opening shot on the wreck at low tide](docs/showcase/sounding.png)](games/sounding/README.md)
 
-In **[The Last Sounding](games/sounding/README.md#play-a-local-build)**, the chain harpoon tears open a guard, carries you across a breach or interrupts your sister's attack. [Watch 29 seconds of High Water](docs/showcase/sounding.mp4). The Linux package matched **96,542 states** and **32 checkpoint restarts** across [eight recordings](games/sounding/README.md#high-water-playtest).
+In **[The Last Sounding](games/sounding/README.md#play-a-local-build)**, the chain harpoon tears open a guard, carries you across a breach or interrupts your sister's attack. [Watch 29 seconds of High Water](docs/showcase/sounding.mp4). The latest Linux build, Undertow, matched **96,542 states** and **32 checkpoint restarts** across [eight recordings](games/sounding/README.md#undertow-playtest).
 
-On a first visit an agent pressed the heal button twice and saw no effect. Auteur traced one press to a recovery window and the other to an incoming hit. [Follow both presses from the key to the game state](games/sounding/VISIT.md#separating-the-two-missed-drinks).
+An agent playing from pictures and audio saw the harpoon hit empty air. The recording showed that Ora's hand had clipped a wall, then moved clear **before the barb arrived**. [Follow the throw through ten pictures](games/sounding/UNDERTOW.md#what-moved-before-the-barb-arrived) or [trace two missed drinks back to their inputs](games/sounding/VISIT.md#separating-the-two-missed-drinks).
 
 In **[Shroudtide](games/shroudtide/README.md#play-the-game)** the boss's oar uses the same [swing trajectory](games/shroudtide/widow_arc.ts) for animation and damage. The hit follows the moving blade across 23 frames, so the timing of your dodge depends on where you stand.
 

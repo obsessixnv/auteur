@@ -10,6 +10,8 @@ const d=new Driver(base)
 const {Act:A,Mode:M,LANDMARKS:L,ACTIONS:actions,visible}=d.lib
 const argue=new Set(process.argv.slice(5))
 const film=argue.has('film')
+const inspect=argue.has('vows')
+const slip=argue.has('slip')
 const stroll=argue.has('walk')
 const quiet=argue.has('quiet')
 const saveFrames=argue.has('trace')
@@ -213,7 +215,7 @@ function until(name,done,move=()=>({}),limit=2450) {
 function go(x,z,stop=.72,name='') {
   const destination=pos(x,z)
   until(name||('to_'+x+'_'+z),
-    g=>g.s.mode===M.explore&&dist(g.p,destination)<stop&&!peek(g),
+    g=>g.s.mode===M.explore&&dist(g.p,destination)<stop&&(noFight||!peek(g)),
     g=>{
       const angle=Math.abs(wrap(dir(g.p,destination)-g.s.yaw))
       const remaining=dist(g.p,destination)-stop
@@ -237,6 +239,20 @@ function yard() {
   go(-6,45,.92,'yard_return')
   interact('rest',g=>g.p.hp===150 && g.s.rest===1 && g.s.bottles===3+g.s.relic,'save')
 }
+function inscription(place) {
+  if(!inspect) return
+  interact(place,g=>g.s.scene===d.lib.Story.vow,'read_'+place)
+  until('finish_'+place,g=>g.s.mode===M.explore)
+}
+function readGate() {
+  if(!inspect || d.state.bells===3) return
+  go(0,15.87,.31,'return_to_seals')
+  for(let i=0;i<76;i++) frame(steer(d.status,pos(0,12),-.155))
+  const expected=d.state.bells===1?44:45
+  if(d.state.ui_hint!==expected) throw Error('missing gate reminder '+expected)
+  mark('remaining_bell',d.state.ui_hint)
+  go(0,19)
+}
 function foundry() {
   go(-8,38)
   go(-24,38)
@@ -248,6 +264,7 @@ function foundry() {
   go(-47,38)
   go(-51,39)
   interact('forge',g=>!!(g.s.bells&1),'ring_fire')
+  inscription('forge')
   go(-46,38)
   go(-34,38)
   go(-18,38)
@@ -255,6 +272,7 @@ function foundry() {
   yard()
   go(0,36)
   go(0,19)
+  readGate()
 }
 function rain() {
   go(12,19)
@@ -266,6 +284,7 @@ function rain() {
   go(40,-20)
   go(46,-22.3)
   interact('cloister',g=>!!(g.s.bells&2),'ring_rain')
+  inscription('cloister')
   go(52,-20)
   go(52,-12)
   go(46,-8.7)
@@ -274,6 +293,7 @@ function rain() {
   go(35,19)
   go(7,19)
   go(0,19)
+  readGate()
 }
 function shore() {
   go(0,85,1.02,'deck')
@@ -326,16 +346,25 @@ function climb() {
   go(-1.9,51)
   interact('lookout',g=>!!(g.s.seen&16),'wreck_below')
   go(-2,45)
+  // Follow the outside edge of the patrol's formation before crossing
+  // the bridge. Only the player's normal movement controls are used.
+  noFight=slip
   go(-2,31)
-  go(-2,20)
+  if(slip) {
+    go(4,26)
+    go(4,14)
+  } else go(-2,20)
   go(-2,11)
   go(-2,-11)
   go(-2,-25)
+  noFight=false
   go(-4,-30)
   interact('high',g=>g.s.rest===2,'last_rest')
   go(0,-33)
   go(0,-36.7)
   until('enter',g=>g.s.phase>0,()=>({use:1}))
+  if(slip && d.status.actors.some(f=>f.info.band===9 && !f.hp))
+    throw Error('slip route defeated the patrol')
   if(rematch) {
     until('boss_death',g=>g.s.mode===M.retry)
     frame({use:1})

@@ -150,6 +150,37 @@ for(const [name,target] of [['shield',3],['ring',-1],['hand',22]]) {
   if(name==='ring') check(g.p.total===98,'additional transit interval')
   if(name==='hand') check(f.act===A.broken && g.s.interrupts===1,'wave call broken')
 }
+// At the blue lever the raised glove can brush the north wall as the
+// harpoon leaves the launcher. Only the travelled part can hit masonry.
+for(const clears of [true,false]) {
+  const g=reset(),f=g.ora
+  pose(g.p,at(-.44,23,-62.87))
+  pose(f,at(-2.42,23,-62.85),Math.PI)
+  g.s.phase=2; g.s.aim=f.i
+  query.gesture(f,A.call)
+  query.gesture(g.p,A.chain)
+  query.beginCast(g)
+  d.tones.length=0
+  let blockedAt=-1
+  for(let t=18;t<=28;t++) {
+    g.p.t=t; f.t=44+t
+    query.poseCast(g)
+    g.p.frame.chain=at(-1.26,24.77,-63.10)
+    f.frame.offhand=at(-1.71,25.33,-63.62+(clears?.019*(t-18):0))
+    query.chainPhysics(g)
+    if(d.tones.includes('blocked') && blockedAt<0) blockedAt=t
+    if(t<27) check(!g.s.attach,'no premature wall collision at '+t)
+  }
+  if(clears) {
+    check(f.act===A.broken && g.s.interrupts===1,'hand clear at contact breaks the call')
+    check(blockedAt===-1 && !d.tones.includes('blocked'),'no false impact sound')
+  } else {
+    check(blockedAt===27 && g.s.attach===2,'harpoon hits stone exactly when its tip reaches it')
+    check(g.s.interrupts===0 && f.act===A.call,'stone protects the call')
+    check(d.tones.filter(n=>n==='blocked').length===1 && !d.tones.includes('latch'),'one impact on stone')
+    check(Math.abs(g.s.hook_z+63.535)<.0001,'barb stops outside the wall')
+  }
+}
 {
   const g=reset(),f=g.ora
   pose(g.p,at(0,23,-49))
@@ -404,5 +435,45 @@ for (const [prior,alert] of [[{cool:36},23],[{f0_act:A.heal,f0_total:87,f0_t:68}
   game.hold({},24)
   game.step({chain:1})
   check(!game.state.ui_alert && game.state.casts===1,'accepted throw clears old message')
+}
+{
+  const g=reset(),f=g.actors.find(f=>f.info.kind==='pike')
+  const hand=at(0,1.1,74),tip=at(0,1.1,74-2.145*1.095)
+  pose(f,at(0,0,74.3))
+  blade(f,hand,tip,A.thrust)
+  pose(g.p,at(0,0,73.07))
+  check(!query.weaponContact(g,f,g.p),'pike shaft is safe inside a forward thrust')
+  blade(f,hand,tip,A.sweep)
+  check(query.weaponContact(g,f,g.p),'pike shaft can still sweep')
+  blade(f,hand,tip,A.thrust)
+  pose(g.p,at(0,0,72.19))
+  check(query.weaponContact(g,f,g.p),'pike head catches its target')
+  pose(g.p,at(0,0,71.5))
+  check(query.weaponContact(g,f,g.p),'pike tip catches its target')
+  pose(g.p,at(0,0,71))
+  check(!query.weaponContact(g,f,g.p),'nothing beyond the point')
+}
+// Reproduce close heavy follow-ups from the bridge and cistern. Every
+// strike has to cross the victim with the active weapon, once per swing.
+for(const [kind,hp,poseBefore,act,after] of [
+  ['pike',78,A.broken,A.heavy,0],['cantor',76,A.broken,A.heavy,0],
+  ['thrall',73,A.broken,A.heavy,0],['warden',76,A.broken,A.heavy,0],
+  ['thrall',77,A.broken,A.heavy,0],['pike',75,A.broken,A.heavy,0],
+  ['warden',100,A.broken,A.heavy,14],['pike',98,A.idle,A.heavy,55],
+  ['warden',95,A.broken,A.light1,66],['ora',1000,A.broken,A.heavy,931]
+]) {
+  const g=reset(),f=g.actors.find(a=>a.info.kind===kind)
+  pose(g.p,at(0,0,74))
+  pose(f,at(0,0,72.44),Math.PI)
+  f.hp=hp
+  if(kind==='ora') g.s.phase=1
+  if(poseBefore===A.broken) query.fracture(g,f)
+  else f.poise=f.info.posture-1
+  blade(g.p,at(0,1.1,73.6),at(0,1.1,72),act,.55)
+  query.steel(g,g.p)
+  check(f.hp===after,kind+' follow-up after '+hp+' hp')
+  if(poseBefore===A.idle) check(f.act===A.broken,'no double damage on the breaking blow')
+  query.steel(g,g.p)
+  check(f.hp===after,kind+' only one contact')
 }
 console.log(JSON.stringify({passed:true,assertions:total,kind:'isolated rule tests',measurements}))

@@ -2,7 +2,7 @@
 from math import cos,sin,pi,tau
 from random import Random
 
-from castle.plan import BY_NAME
+from castle.plan import BY_NAME,BRIDGES,DAIS_PIERS,TURRET_RADIUS,dais_edge,turret,bridge_posts
 from castle.stonework import O,Y,X,Z,add,sub,mul,offset
 from castle.gothic import wheel,gate_arch,pier,tower,crown,chain,band,lancet
 from castle.ornament import compass,channel,cascade,ribbed_vault,UP
@@ -222,19 +222,19 @@ def wall_walk(g,rng):
 def high_bridge(g,rng):
     with g.section("duel_dais"):
         for s in (-1,1):
-            x=-2+s*9.39
+            x=dais_edge(s)
             # Overhanging bartizans, set high enough to leave the salt yard
             # completely open. Their inverted corbels key into the four sides.
             for t in (-1,1):
-                u,z=x+s*.527,19+t*9.921
+                u,z=turret(s,t)
                 g.beam("ashlar",(u-s*1.97,19.71,z-t*1.97),(u,18.022,z),1.61,1.98)
                 g.lathe("stone",(u,17.386,z),[(-.887,.091),(-.21,.381),(-.11,.638),(.36,.984),
                         (.69,1.421),(.77,1.57),(.89,1.57)],sides=8,spin=pi/8,smooth=False)
-                tower(g,(u,18.167,z),1.321,5.84,spire=4.9,sides=8,detail=1,lit=True)
+                tower(g,(u,18.167,z),TURRET_RADIUS,5.84,spire=4.9,sides=8,detail=1,lit=True)
                 g.box("bronze",(u-s*1.15,23.521,z),(.671,.141,.491))
                 lantern(g,(u-s*1.375,23.928,z),scale=1.197,light=8310,radius=7.21)
                 line(g,(u,24.51,z),(x,25.742,19+t*4.55),.066,sag=.469)
-            for z in (14.407,23.593):
+            for z in DAIS_PIERS:
                 pier(g,(x,21,z),4.916,.487,order=1)
                 crown(g,(x,25.896,z),.612,2.113)
             with g.frame((x,25.916,19),turn=-s*pi*.5):
@@ -261,11 +261,10 @@ def high_bridge(g,rng):
             z=rng.uniform(11.78,26.26)
             grit(g,rng,"stone",(x,21.009,z),rng.uniform(.056,.136))
     with g.section("admiralty_walk"):
-        for name in ("procession","heart_bridge"):
+        for name in BRIDGES:
             d=BY_NAME[name]
             for s in (-1,1):
-                x=-2+3.336*s
-                zz=[d.z0+.41+(d.z1-d.z0-.82)*i/4 for i in range(5)]
+                x,zz=bridge_posts(d,s)
                 for j,z in enumerate(zz):
                     y=d.height(x,z)
                     g.box("stone",(x,y+1.039,z),(.611,1.61,.64))

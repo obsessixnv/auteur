@@ -96,7 +96,7 @@ function routeGoal(g:Tide) {
   const s=g.s
   if(s.phase===3) return 13
   if(s.phase>0) return 0
-  if(s.zone>=11) return 12
+  if(s.zone>=11 || (s.zone===10 && s.rest===2)) return 12
   if(s.zone===10) return 11
   if(s.zone===9) return 10
   if(s.zone===8) return g.p.z>33?9:8
@@ -189,10 +189,12 @@ function location(g:Tide) {
   } else if(near(p,pt.lookout,4.7) && !dangerClose(g,8)) {
     id=U.lookout; place=pt.lookout; hint=18
   } else if(p.y>22 && p.z< -34 && p.z> -40 && Math.abs(p.x)<4.88) {
-    if(protectors(g,9)||dangerClose(g,8.5)) hint=28
+    // The bridge patrol can be outrun. Once it has turned back, a guard
+    // several rooms behind the resting place mustn't seal the sluice.
+    if(dangerClose(g,8.5)) hint=46
     else { id=U.entry; place=pt.ora; hint=19 }
   } else if(!s.shortcut && near(p,point(10,4,37),3.7)) hint=37
-  else if(s.bells<3 && near(p,point(0,4,12),4.6)) hint=15
+  else if(s.bells<3 && near(p,point(0,4,12),4.6)) hint=s.bells===1?44:s.bells===2?45:15
   else if(facingRing(g) || (!s.crossings && g.sector==="leap" && p.x>=-3)) hint=16
   if(hint) g.hint=hint
   if(crossing(g) || p.act===Act.use) g.hint=0

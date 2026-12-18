@@ -96,7 +96,7 @@ function standing(g:Tide) {
   s.seen|=1<<story
   g.caption=0; g.bars=0; g.shade=0; g.title=0
   g.hint=0
-  follow(g)
+  follow(g,true)
 }
 
 function wakeShots(g:Tide) {
@@ -144,13 +144,35 @@ function smallStories(g:Tide) {
               point(-2.01,4.36,101.13))
   } else if(s.scene===Story.names) {
     g.caption=s.age<149?7:8
-    clearShot(g,offset(p,p.yaw,-1.41,1.46,1.5+a*.48),above(LANDMARKS.relic,.93),15)
+    const r=LANDMARKS.relic
+    // The book faces the chapel entrance. Read it upright from either
+    // approach, with the last entry in focus on the second shot.
+    const page=(x:number,y:number,z:number)=>point(r.x+z,r.y+y,r.z-x)
+    if(s.age<149) {
+      const t=spanTime(s.age,0,148)
+      shot(g,page(-.161+.17*t,2.14+.15*t,.711-.19*t),
+           page(-.025+.058*t,1.179,.035),2,42-3*t)
+    } else {
+      const t=spanTime(s.age,149,297)
+      shot(g,page(.223+.032*t,1.817-.114*t,.394+.025*t),
+           page(.224,1.177,.124+.024*t),1.2,32-2*t)
+    }
   } else if(s.bells) {
     const fire=dist2(p,LANDMARKS.forge)<dist2(p,LANDMARKS.cloister)
     const bell=fire?LANDMARKS.forge:LANDMARKS.cloister
     g.caption=(fire?27:29)+Number(s.age>=151)
     p.yaw=bearing(p,bell)
-    clearShot(g,offset(p,p.yaw,-2.36,1.28+a,1.61+a*.49),above(bell,2.44+a*.6),14)
+    // A view driven by the player's heading can put the timber support
+    // between the lens and the bell. Face the marked side at either shrine.
+    const facing=(x:number,y:number,z:number)=>fire?point(bell.x+z,bell.y+y,bell.z-x):
+      point(bell.x+x,bell.y+y,bell.z+z)
+    if(s.age<151) {
+      const t=spanTime(s.age,0,150)
+      shot(g,facing(-1.58+1.22*t,1.81+.77*t,9.16-.74*t),facing(0,3.04,0),3,51)
+    } else {
+      const t=spanTime(s.age,151,297)
+      shot(g,facing(.69-.47*t,2.39+.72*t,4.35-.41*t),facing(.03,3.54,.9),3.7,36)
+    }
   } else {
     g.caption=s.age<151?5:6
     const lamp=LANDMARKS.rest
@@ -207,7 +229,7 @@ function threshold(g:Tide) {
     shot(g,midway(point(3.82,24.91,-55.14),point(1.68,25.4,-57.93),a),
          midway(point(.32,24.91,-53.48),point(0,24.51,-51.23),a),8)
   }
-  g.caption=t<112?0:t<237?11:t<344?12:t<481?13:14
+  g.caption=t<100?0:t<193?11:t<304?12:t<460?13:14
 }
 
 function turningPoint(g:Tide) {

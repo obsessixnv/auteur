@@ -48,7 +48,7 @@ TYPES = [
 ]
 
 # Type, X, Y, Z, heading (degrees clockwise from north), band, sight, vitality.
-# Bands 3 and 5 are the sworn bell guards. Band 9 protects the tower threshold.
+# Bands 3 and 5 are sworn bell guards. Band 9 is the high bridge patrol.
 SPAWNS = [
     (0,   0,  2, 104,   0,  0, 0, 1.00),   # diver
     (1, 1.2,  0,  73, 164,  1, 11, .77),   # strand

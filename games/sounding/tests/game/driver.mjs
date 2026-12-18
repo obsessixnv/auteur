@@ -13,7 +13,7 @@ function compile(base) {
   const ts=sources.map(n=>fs.readFileSync(path.join(base,'rules',n),'utf8')).join('\n')
   const js=stripTypeScriptTypes(ts)
   const callbacks={}
-  const expose='return {Act,ACTIONS,ROSTER,FLOORS,WALLS,Mode,Story,LANDMARKS,loadTide,visible,blocked,groundAt,heightAt,deckAt,walkable,arenaReady,weaponContact,evaded,steel,haul,poseCast,socketHistory,throwWave,wavePhysics,gesture,moveBy,castGoal,beginCast,chainPhysics,follow,closestSteel,selectStrike,nearRing,advance,fracture,operate,callLantern,standing,startUse,cinema,U,separate,routeGoal,FEATURES,provoke,shieldMate,roundFont,approach,waveReaches,CALL_IMPACT,accept,startAction,takeBlow}'
+  const expose='return {Act,ACTIONS,ROSTER,FLOORS,WALLS,Mode,Story,LANDMARKS,loadTide,visible,blocked,groundAt,heightAt,deckAt,walkable,arenaReady,weaponContact,evaded,steel,haul,poseCast,socketHistory,throwWave,wavePhysics,gesture,moveBy,castGoal,beginCast,chainPhysics,follow,closestSteel,selectStrike,nearRing,advance,fracture,operate,callLantern,standing,startUse,cinema,U,separate,routeGoal,FEATURES,provoke,shieldMate,roundFont,approach,waveReaches,CALL_IMPACT,accept,startAction,takeBlow,guards,machinery}'
   const defs=Function('rule',js+'\n'+expose)((name,fn)=>callbacks[name]=fn)
   return [defs,...Object.values(callbacks)]
 }

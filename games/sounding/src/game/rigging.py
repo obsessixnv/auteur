@@ -161,6 +161,22 @@ def make(dest:Path):
     halo.torus((0,1,2),.141,.141,.009,n=24)
     halo.torus((0,1,2),.179,.179,.006,n=16,square=True)
     halo.write(folder,'halo')
+    # A small flare in front of the metal. The controller points local
+    # -Z towards the lens and keeps the anchor at the actual weapon tip.
+    # The long rays read against stone, the bright centre against glass.
+    flare=Mesh()
+    front=flare.v((0,0,-.183),(0,0,-1))
+    back=flare.v((0,0,-.132),(0,0,1))
+    rim=[]
+    for i in range(16):
+        a=i*pi/8+.15
+        x,y=cos(a),sin(a)
+        r=(.191,.026,.067,.026,.125,.026,.067,.026)[i%8]
+        rim.append(flare.v((r*x,r*y,-.153),(x,y,0)))
+    for i in range(16):
+        flare.surface(front,rim[i],rim[i-1])
+        flare.surface(back,rim[i-1],rim[i])
+    flare.write(folder,'flare')
     glint=Mesh()
     glint.lathe([(-1.0,.008,.008),(-.38,.018,.018),(0,.011,.011)],6)
     glint.write(folder,'glint')
@@ -189,7 +205,7 @@ def make(dest:Path):
     body(lines,61,'halo','1 1 1',['emission .8 2.75 3.1','additive on'])
     body(lines,62,None,'1 .71 .31',['light 1 .44 .12 1900 2.4','emission 4 2 .3'])
     body(lines,63,None,'.7 .86 1',['light .16 .8 1 5000 4','emission .3 3 6'])
-    body(lines,64,None,'1 .12 .06',['light 1 .18 .04 2000 2.6','emission 5 1 .1'])
+    body(lines,64,'flare','1 .12 .06',['light 1 .14 .03 3700 2.6','emission 8 .75 .14','additive on'])
     body(lines,65,None,'.17 .23 .32',['light .74 .86 1 9200 7.5'])
     body(lines,66,None,'.28 .19 .11',['light 1 .595 .315 10380 2.45'])
     moving_strip(lines,70,6,'glint','2.1 1.25 .46','blade',False)

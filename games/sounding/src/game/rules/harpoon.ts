@@ -113,48 +113,45 @@ function haul(g:Tide,mark:Vec3) {
     cue(g,'haul',chest(p))
   }
 }
+// The exposed barb is already .465 m long at the moment of release.
+// The rest of the line pays out over ten pictures.
+function chainReach(age:number,reach:number) {
+  return Math.max(unit((age-18)/10),reach>.02?unit(.465/reach):0)
+}
 function chainPhysics(g:Tide) {
   const {s,p}=g
   if(p.act!==Act.chain || !p.frame) return
   const age=chainTime(g)
   const start=p.frame.chain
   if(age<18) return
-  if(age===18) {
-    cue(g,'thrust',start,.87)
-    if(!s.hook) {
-      const out=castGoal(g)
-      const stop=blocked(g,start,out,.045)
-      if(stop<1) {
-        const wall=midway(start,out,stop)
-        s.hook_x=wall.x; s.hook_y=wall.y; s.hook_z=wall.z
-        s.attach=2
+  if(age===18) cue(g,'thrust',start,.87)
+  if(age<=28 && s.attach===0) {
+    if(s.hook!==0) {
+      const aim=castGoal(g),distance=gap(start,aim)
+      if(distance>(s.hook<0?15.3:10.72)) {
+        const end=midway(start,aim,10.5/distance)
+        s.hook_x=end.x; s.hook_y=end.y; s.hook_z=end.z
+        s.hook=0; p.total=56
+        notify(g,18,80)
       }
     }
-  }
-  if(s.hook!==0 && s.attach===0) {
     const goal=castGoal(g)
     const length=gap(start,goal),hit=blocked(g,start,goal,.045)
-    // The ring is bolted into the bottom of the lintel.
-    const impact=hit<1 && (s.hook>=0 || length*(1-hit)>.84)
-    if(impact || length>(s.hook<0?15.3:10.72)) {
-      const wall=midway(start,goal,impact?hit:10.5/length)
+    // Test only the travelled segment. A moving target can clear cover
+    // during flight. The fixed ring is bolted into the lintel.
+    if(hit<1 && hit<=chainReach(age,length) && (s.hook>=0 || length*(1-hit)>.84)) {
+      const wall=midway(start,goal,hit)
       s.hook_x=wall.x; s.hook_y=wall.y; s.hook_z=wall.z
       s.hook=0; s.attach=2
       p.total=56
-      notify(g,impact?19:18,80)
+      notify(g,19,80)
+      cue(g,'blocked',wall)
+      emit(g,'sparks',wall)
     }
   }
-  if(age===28) {
+  if(age===28 && s.attach===0) {
     if(s.hook!==0) haul(g,castGoal(g))
-    else {
-      const out=castGoal(g),hit=blocked(g,start,out,.045)
-      const stop=midway(start,out,hit)
-      s.hook_x=stop.x; s.hook_y=stop.y; s.hook_z=stop.z
-      if(hit<1 || s.attach===2) {
-        cue(g,'blocked',stop)
-        emit(g,'sparks',stop)
-      } else cue(g,'hiss',stop,.8)
-    }
+    else cue(g,'hiss',castGoal(g),.8)
   }
   if(s.attach===1 && live(g,s.hook) && age>=29 && age<43) {
     const f=g.actors[s.hook]
@@ -191,11 +188,10 @@ function drawChain(g:Tide) {
     const hand=p.frame.chain
     const age=chainTime(g)
     const goal=castGoal(g)
-    const fraction=unit((age-18)/10)*(1-spanTime(age,39,52))
-    const tip=midway(hand,goal,fraction)
     const reach=gap(hand,goal)
-    const t=reach>.02?.465/reach:0
-    const barb=fraction<t?midway(hand,goal,t):tip
+    const t=reach>.02?unit(.465/reach):0
+    const fraction=age<=28 && s.attach!==2?chainReach(age,reach):Math.max(t,1-spanTime(age,39,52))
+    const barb=midway(hand,goal,fraction)
     const ring=midway(hand,goal,Math.max(0,fraction-t))
     head.place(barb.x,barb.y,barb.z)
     orientAlong(head,hand,goal)

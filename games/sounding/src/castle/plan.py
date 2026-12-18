@@ -109,6 +109,8 @@ GATES = {
     "arena": {"wall":[-4,-39.2,4,-38.8,23,29], "parts":[[10032,0,7,0]]},
 }
 MOTION = {
+    "fire_seal":[[10060,0,6,0]],
+    "rain_seal":[[10061,0,6,0]],
     "flood":[[10041,0,0.5,0],[10051,0,4.58,0],[10052,0,4.58,0],[10053,0,.5,0]],
     "break":[[10042,0,8,0],[10054,0,.81,0]],
     "quench":[],
@@ -316,11 +318,52 @@ def district_walls():
                 yield [min(a,x),min(b,z),max(a,x),max(b,z),9.9,19.5]
 
 
+BRIDGES=("procession","heart_bridge")
+DAIS_PIERS=(14.407,23.593)
+TURRET_RADIUS=1.321
+
+
+def dais_edge(s):
+    return -2+s*9.39
+
+
+def turret(s,t):
+    return dais_edge(s)+s*.527,19+t*9.921
+
+
+def bridge_posts(d,s):
+    return -2+s*3.336,[d.z0+.41+(d.z1-d.z0-.82)*i/4 for i in range(5)]
+
+
+def bridge_stone():
+    # The rail ends at waist height. Its lantern posts, piers and four
+    # corner towers continue high enough to hide a fighter from the lens.
+    for s in (-1,1):
+        x=dais_edge(s)
+        for z in DAIS_PIERS:
+            yield [x-.53,z-.53,x+.53,z+.53,21,26]
+        for t in (-1,1):
+            u,z=turret(s,t)
+            r=TURRET_RADIUS
+            yield [u-r,z-r,u+r,z+r,18.16,24.01]
+        for name in BRIDGES:
+            d=BY_NAME[name]
+            x,zz=bridge_posts(d,s)
+            for i,z in enumerate(zz):
+                y=d.height(x,z)
+                # The cap hangs 7 cm over the rail. Use the flush shaft
+                # for movement so a coat cannot catch on every joint.
+                yield [x-.336,z-.41,x+.336,z+.41,y+.23,y+1.95]
+                if i%2==1:
+                    yield [x-.22,z-.22,x+.22,z+.22,y+1.95,y+2.86]
+
+
 def blockers():
     for wall in WALLS:
         yield wall.bounds()
     yield from OVERHEAD
     yield from HARD
+    yield from bridge_stone()
     yield from district_walls()
     for x,y,z,r,h in PILLARS:
         yield [x-r,z-r,x+r,z+r,y,y+h]

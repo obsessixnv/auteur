@@ -66,8 +66,12 @@ Run these commands after assembly. Adjust the release tag if needed.
 ```sh
 (cd project && ./game inspect --view brief)
 (cd project && ./game batch --jobs 3)
-(cd project && ./game verify-build ../exports/local/linux/game --jobs 2 --resume --resume-cases defeat,open)
+(cd project && ./game verify-build ../exports/local/linux/game --jobs 2 --resume-all --resume-cases seal,open,defeat,rematch)
 node tests/game/mechanics.mjs project
+node tests/game/foundry.mjs project
+node tests/game/bridge.mjs project
+node tests/game/register.mjs project
+node tests/game/vows.mjs project
 node tests/game/epilogue.mjs project
 node tests/game/camera.mjs project scratch/game/camera.json
 node tests/game/audit.mjs project open scratch/game/open.json
@@ -115,7 +119,7 @@ A route controller may need updating if geometry, timings or inputs change.
 
 For a separate native process restart test, find the yard `rest` event
 whose value is 1 in the open route's events TSV. Use the picture number from
-that row. In the High Water build it is 3816.
+that row. High Water and Undertow both reach it at 3816.
 
 ```sh
 python3 -B tests/game/lantern.py exports/local/linux/game project scratch/game/lantern.json --at 3816

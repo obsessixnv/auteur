@@ -164,7 +164,10 @@ function guards(g:Tide) {
     if(f.alert===0 && d>f.info.sight+.001) continue
     const clear=Math.abs(p.y-f.y)<4 && visible(g,f,p)
     const home=dist2(f.info,f)
-    if(!boss(f) && f.alert===1 && (home>16.5 || d>18.8 || Math.abs(p.y-f.y)>5.5)) f.alert=2
+    // Outside the post, finish a close exchange before breaking pursuit.
+    // The guard can rejoin at 3.5 m. Give it another metre before leaving
+    // so stepping on the edge cannot replay the shout and reset the attack.
+    if(!boss(f) && f.alert===1 && ((home>16.5 && d>4.5) || d>18.8 || Math.abs(p.y-f.y)>5.5)) f.alert=2
     if(f.alert!==1 && d<f.info.sight && clear && (home<12.5 || d<3.5) && !crossing(g)) provoke(g,f)
     if(!f.alert) continue
     if(!ready(f)) {

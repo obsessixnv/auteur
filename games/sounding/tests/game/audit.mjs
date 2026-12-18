@@ -42,6 +42,7 @@ let prev=actor(0)
 let lastStruck=0,lastHit=0,lastSwing=-1
 let previousEye,previousAim
 values.angles={maxLocked:0,maxStep:0}
+values.overhead={pictures:0,clipped:0}
 for(let n=0;n<take.ticks;n++) {
   d.step(next(n,d.pad))
   const s=d.state,t=d.tick
@@ -100,6 +101,22 @@ for(let n=0;n<take.ticks;n++) {
       const f=actor(s.aim)
       const mark=above(f,f.info.height*.65),enemy=projection(mark)
       if(!enemy.visible) add('locked_foe_outside_frame',t)
+      if(f.info.kind==='ora' && f.act===Act.strike && d.body(64).position.y>0) {
+        // Check the position of the red attack tell, independently of
+        // the lock marker at her chest. Allow a 10 px edge at 360p.
+        const tip=projection(d.body(64).position)
+        const record=values.overhead
+        record.pictures++
+        const room=Math.min(tip.x,640-tip.x,tip.y,360-tip.y)
+        if(record.margin===undefined || room<record.margin) {
+          record.margin=r(room)
+          record.closest=t
+        }
+        if(!tip.visible || room<10) {
+          record.clipped++
+          add('overhead_tell_clipped',t)
+        }
+      }
       if(horizontal(p,f)<3.63 && Math.abs(enemy.x-subject.x)<35 && Math.abs(enemy.y-subject.y)<47)
         add('near_overlapping_centres',t)
     }

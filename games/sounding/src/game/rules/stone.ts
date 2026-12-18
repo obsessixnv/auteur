@@ -155,10 +155,10 @@ function separate(g:Tide) {
   }
 }
 
-function lift(g:Tide,name:string,t:number) {
+function lift(g:Tide,name:string,t:number,depth:number=0) {
   for(const part of PARTS[name]) {
     const body=g.w.body(part[0])!
-    const x=part[4]+part[1]*t,y=part[5]+part[2]*t,z=part[6]+part[3]*t
+    const x=part[4]+part[1]*t,y=part[5]+part[2]*t,z=part[6]+part[3]*t+depth
     // A skip steps straight to the end stop. The last visible frame must
     // put every mechanism at the very same coordinates after a full cut.
     if(g.s.mode===Mode.end ||
@@ -171,6 +171,8 @@ function machinery(g:Tide) {
   s.gate=toward(s.gate,Number(s.bells===3),1/94)
   s.draw=toward(s.draw,s.shortcut,1/72)
   lift(g,'ward',glide(s.gate))
+  lift(g,'fire_seal',glide(s.gate),(s.bells&1)?.263:0)
+  lift(g,'rain_seal',glide(s.gate),(s.bells&2)?.263:0)
   lift(g,'shortcut',glide(s.draw))
   lift(g,'arena',glide(s.entrance))
   lift(g,'forge',Number((s.bells&1)>0))

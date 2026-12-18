@@ -45,6 +45,9 @@ def coarse():
             box([x,z,X,Z,y-.5,y],floors.get(d.name,(.35,.355,.37)))
     for b in plan.blockers():
         box(b)
+    for sign,key in [(-1,"fire_seal"),(1,"rain_seal")]:
+        x=sign*8*.277
+        box([x-.67,11.98,x+.67,12.02,6.1,7.43],(.83,.59,.19),plan.MOTION[key][0][0])
     for name,g in plan.GATES.items():
         box(g["wall"],(.36,.19,.09), g["parts"][0][0])
     box([-13,-65,13,-39,22.58,22.64],(.11,.24,.31),10041)

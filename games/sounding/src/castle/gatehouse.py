@@ -2,7 +2,7 @@
 from math import cos,sin,pi,tau,sqrt
 from random import Random
 
-from castle.plan import BY_NAME
+from castle.plan import BY_NAME,BRIDGES,bridge_posts
 from castle.stonework import O,Y,Z
 from castle.gothic import crown,chain,band,lancet,arch_points
 from castle.ornament import cascade
@@ -232,7 +232,7 @@ def coping(g,x,d,a,b,rng):
 def parapets(g,rng):
     """Tie the corroded posts to a broken line of hand-dressed coping stones."""
     with g.section("pallbearers_road"):
-        for name in ("procession","heart_bridge"):
+        for name in BRIDGES:
             d=BY_NAME[name]
             for s in (-1,1):
                 x=-2+s*3.27
@@ -241,9 +241,9 @@ def parapets(g,rng):
                 for j in range(n):
                     z=d.z0+j*step
                     coping(g,x,d,z+.014,z+step-.013,rng)
-                for j in range(5):
-                    z=d.z0+.41+(d.z1-d.z0-.82)*j/4
-                    with g.frame((-2+s*3.336,d.height(x,z),z)):
+                post,zz=bridge_posts(d,s)
+                for z in zz:
+                    with g.frame((post,d.height(x,z),z)):
                         g.box("patina",(0,1.471,0),(.683,.178,.683),omit="b")
                         g.box("shell",(0,1.691,0),(.711,.124,.736),omit="b")
                         g.box("patina",(0,1.921,0),(.809,.052,.819),omit="b")

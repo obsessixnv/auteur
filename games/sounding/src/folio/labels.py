@@ -20,6 +20,16 @@ def zone(value):
 
 def caption(value):
     # Captions sit inside an independent lower letterbox bar.
+    if isinstance(value,dict):
+        name=text(value["speaker"].upper(),9.2,"roman",GLINT,1.1)
+        line=text(value["line"],11.8,"book","#fff6de")
+        img=blank((name.width+line.width)/S+19,19)
+        if img.width>554*S:
+            raise ValueError(f"Dialogue is too long: {value}")
+        put(img,name,3,9.5,"lc")
+        kite(img,9.5+name.width/S,9.5,1.4,1.9,BRASS)
+        put(img,line,img.width/S-3,9.5,"rc")
+        return img
     lines=value.split("\n")
     stamps=[text(s,11.8,"book","#fff6de") for s in lines]
     w=max(t.width for t in stamps)

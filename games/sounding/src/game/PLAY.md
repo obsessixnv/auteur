@@ -32,7 +32,8 @@ when the chain is ready. Face your opponent and close before you swing. A
 heavy blow takes longer to land. Cuts can flow into a second and third strike.
 Evading just as a weapon reaches you restores stamina and strengthens your
 next blow. A gold line under an enemy's life shows posture. Break it and attack
-while the guard reels.
+while the guard reels. A heavy attack against a guard with broken posture
+deals double damage. Against Ora, all blows gain 60% during that opening.
 
 **Cordials.** Drinking takes just under a second. If a blow interrupts the
 drink before you heal, you keep the cordial. A press while reeling from a
@@ -49,7 +50,8 @@ Each bell has sworn defenders. The first bell you sound changes the rest of the
 run. Fire increases posture damage. Rain hastens stamina recovery. Explore the
 strand's side chapel for a fourth cordial. The far winch on the east wall opens
 a return route to the yard. From the lookout above the wreck, follow the high
-bridge to the last lantern.
+bridge to the last lantern. You can fight the bridge patrol or slip past
+and lose them before you enter the sluice.
 
 **Rest and return.** Use a lantern to refill life and cordials and write a save.
 The game also saves major discoveries. On defeat, press E or A when prompted

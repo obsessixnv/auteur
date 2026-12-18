@@ -131,8 +131,8 @@ function loadTide(w:World):Tide {
   const actors:Fighter[]=[]
   for(let i=0;i<ROSTER.length;i++) {
     const f={i,info:ROSTER[i],step:0,posed:0} as Fighter
-    const base="f"+i+"_"
-    for (const key of MOTION_FIELDS) f[key]=w.value(base+key)
+    const names=MOTION_NAMES[i]
+    for(let n=0;n<names.length;n++) f[MOTION_FIELDS[n]]=w.value(names[n])
     actors.push(f)
   }
   const p=actors[0]
@@ -150,7 +150,10 @@ function storeTide(g:Tide) {
     f.x=quantize(f.x); f.y=quantize(f.y); f.z=quantize(f.z)
     f.yaw=quantize(radians(f.yaw)); f.vx=quantize(f.vx); f.vz=quantize(f.vz)
     f.gait=quantize(f.gait)
-    const base="f"+f.i+"_"
-    for(const key of MOTION_FIELDS) if(f[key]!==w.value(base+key)) w.set(base+key,f[key])
+    const names=MOTION_NAMES[f.i]
+    for(let n=0;n<names.length;n++) {
+      const v=f[MOTION_FIELDS[n]]
+      if(v!==w.value(names[n])) w.set(names[n],v)
+    }
   }
 }

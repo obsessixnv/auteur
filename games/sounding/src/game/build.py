@@ -50,6 +50,9 @@ def specs(paths,units,geometry):
     rules=declarations_text+'\n'
     rules+='const Act = '+literal({v[0]:i for i,v in enumerate(ACTIONS)})+'\n'
     rules+=array('ACTIONS',action_rows)+array('ROSTER',units,':FighterInfo[]')
+    # Resolve each actor's names once. Keep the same field order for reads,
+    # writes and saves without allocating every name on every simulation step.
+    rules+=array('MOTION_NAMES',[[f'f{i}_{key}' for key in ACTOR] for i in range(len(units))])
     rules+=array('FLOORS',paths['floors'])+array('WALLS',paths['walls'])
     rules+='const LANDMARKS = '+literal({k:dict(zip('xyz',v)) for k,v in paths['places'].items()})+'\n'
     rules+='const GATES = '+literal({k:v['wall'] for k,v in paths['gates'].items()})+'\n'

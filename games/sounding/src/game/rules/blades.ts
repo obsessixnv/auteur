@@ -33,7 +33,12 @@ function weaponContact(g:Tide,f:Fighter,target:Fighter) {
   for(let i=travel<4?0:slices;i<=slices;i++) {
     const sword=midway(previousTip,f.frame.tip,i/slices)
     const hand=midway(previousGrip,f.frame.grip,i/slices)
-    const contact=closestSteel(hand,sword,target,thick)
+    // On a thrust, stepping past the pike's barbs is a safe position.
+    // A lateral sweep still carries the full staff. Fractions use the
+    // first bronze barb and the tip in cast/steel.py, before rig scaling.
+    const edge=f.info.kind==='pike' && f.act===Act.thrust
+      ?midway(hand,sword,1.483/2.145):hand
+    const contact=closestSteel(edge,sword,target,thick)
     if(contact && blocked(g,hand,contact,.025)>=1 && blocked(g,chest(f),contact,.022)>=1)
       return contact
   }
@@ -82,7 +87,10 @@ function damageFoe(g:Tide,f:Fighter,mark:Vec3) {
   }
   if(heavy) s.heavy_hits++
   else s.light_hits++
-  const bonus=broken?1.60:torn?1.29:angle>2.37?1.18:1
+  // Commit a heavier blow once the guard has actually buckled. The
+  // strike that breaks posture still deals its ordinary damage.
+  const exposed=broken && heavy && !boss(f)
+  const bonus=exposed?2:broken?1.60:torn?1.29:angle>2.37?1.18:1
   const damage=Math.round(spec.damage*bonus*(riposte?1.43:1))
   f.hp=Math.max(0,f.hp-damage)
   f.quiet=108

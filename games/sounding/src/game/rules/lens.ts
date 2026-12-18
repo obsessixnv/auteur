@@ -22,13 +22,74 @@ function floorClip(a:Vec3,b:Vec3) {
   }
   return 1
 }
+// When backing up to the face of a tall wall, a short boom would see
+// little beyond the boots. Slide along that face for an oblique view.
+// The second aim point lies along the requested yaw, even with no target.
+function wallView(g:Tide,from:Vec3,to:Vec3) {
+  const {s,p}=g
+  if(s.mode!==Mode.explore || s.pitch<-.24 || s.pitch>.65) return false
+  const length=Math.min(s.cam,dist2(p,from))
+  // Let the lens close gradually while the boom clears the corner.
+  const settle=Math.max(0,unit((g.w.view(1)!.fov-53)/8)-.061)
+  const release=Math.max(settle,spanTime(Math.max(Math.abs(s.orbit),s.target_lock),0,.39))
+  let amount=(1-spanTime(length,1.42,2.78))*spanTime(s.pitch,-.24,.04)*(1-spanTime(s.pitch,.42,.65))
+  if(amount<=0 && release<=0) return false
+  const centre=above(p,1.11),head=above(p,1.58)
+  const yaw=s.yaw
+  const forward=Math.sin(yaw),north=-Math.cos(yaw)
+  const ideal=offset(centre,yaw,-2.62,0,1.36)
+  const amountFree=blocked(g,centre,ideal,.22)
+  if(amountFree>=1 && release<=0) return false
+  const near=midway(centre,ideal,amountFree*.94)
+  let winner=from,merit=-Infinity
+  for(const sign of [-1,1]) for(const dir of [0,1]) {
+    const goal=point(dir?near.x+forward*.75:centre.x+sign*2.7,ideal.y,dir?centre.z+sign*2.7:near.z+north*.75)
+    const a=blocked(g,centre,goal,.20)
+    const eye=midway(centre,goal,a)
+    const width=dist2(eye,centre)
+    if(width<2.32 || blocked(g,head,eye,.13)<1 || floorClip(centre,eye)<1) continue
+    const front=(centre.x-eye.x)*forward+(centre.z-eye.z)*north
+    const score=front+.74*width-Math.min(3.8,gap(eye,g.eye))*.54
+    if(score>merit) { winner=eye; merit=score }
+  }
+  amount*=spanTime(merit,-.65,.23)*(1-spanTime(amountFree,.79,1))
+  if(amount<=0 && release<=0) return false
+  let eye=midway(from,winner,amount)
+  const change=gap(g.eye,eye)
+  if(change>.38 && change<8.9) {
+    let slower=midway(g.eye,eye,.38/change)
+    if(blocked(g,centre,slower,.12)<1) {
+      const shoulder=above(centre,1.48)
+      slower=midway(g.eye,shoulder,unit(.4/Math.max(.001,gap(g.eye,shoulder))))
+    }
+    if(gap(slower,centre)>1.22 && blocked(g,centre,slower,.12)>=1 &&
+       blocked(g,head,slower,.1)>=1 && floorClip(centre,slower)>=1) eye=slower
+  }
+  if(blocked(g,centre,eye,.1)<1 || blocked(g,head,eye,.09)<1 || floorClip(centre,eye)<1) return false
+  const facing=dist2(eye,centre)>2.05?steer(bearing(eye,centre),yaw,1.54):yaw
+  const mark=offset(centre,facing,5,0,-Math.tan(s.pitch)*3)
+  const a=gap(eye,centre),b=gap(eye,mark)
+  const centreline=midway(centre,mark,a/Math.max(.001,a+b))
+  const aim=midway(to,centreline,Math.max(release,amount))
+  const dist=gap(eye,aim)
+  const core=midway(eye,centre,dist/Math.max(.001,a))
+  const error=gap(aim,core)/Math.max(.001,dist)
+  const motion=spanTime(change,.38,1.8)
+  const steep=spanTime(Math.abs(eye.y-centre.y)/Math.max(.001,a),.54,.8)
+  const squeeze=spanTime(Math.abs(eye.y-centre.y)/Math.max(.001,a),.4,.65)*motion*spanTime(settle,0,.24)
+  const angle=blend(.58,.368+.24*squeeze,steep)
+  const correction=unit(1-angle/Math.max(.001,error))
+  shot(g,eye,midway(aim,core,correction),0,53+8*Math.max(amount,settle,motion)+17*squeeze)
+  return true
+}
 // The shoulder pivot can peek around a thin jamb before the diver can.
 // Check the actual sightline. Limit the angle between aim and torso after
 // shortening the camera. This preserves manual look-up even near the floor.
-function freeView(g:Tide,from:Vec3,to:Vec3) {
+function freeView(g:Tide,from:Vec3,to:Vec3,cut:boolean) {
   const centre=above(g.p,1.08)
   const contact=blocked(g,centre,from,.12)
   let eye=contact>=1?from:midway(centre,from,contact*.93)
+  if(!cut && wallView(g,eye,to)) return
   const rise=(1-spanTime(dist2(eye,centre),.60,.84))*
              (1-spanTime(gap(eye,centre),.91,1.24))
   if(rise>0) {
@@ -102,6 +163,43 @@ function shoulderRoom(g:Tide,pivot:Vec3,yaw:number,dir:Vec3,span:number,request:
   }
   return best
 }
+// The pivot is ahead of the diver. A clear ray to that pivot can still
+// pass through a column on its way to the helmet. When the shot is lost,
+// step around the two fighters from the last clear side of the column.
+function openDuel(g:Tide,eye:Vec3,player:Vec3,foe:Vec3) {
+  const centre=midway(player,foe,.37)
+  const high=above(player,.41),low=above(player,-.14)
+  const c=gap(player,foe)
+  const quality=(q:Vec3)=>{
+    const a=gap(q,player),b=gap(q,foe)
+    if(a<1.78 || b<1.78 || a*a+b*b-c*c<a*b*.76 ||
+       Math.abs(player.y-q.y)>a*.74 || Math.abs(foe.y-q.y)>b*.79) return -1
+    if(blocked(g,q,low,.13)<1 || blocked(g,q,high,.13)<1 ||
+       blocked(g,q,foe,.09)<1 || floorClip(player,q)<1) return -1
+    return Math.min(a,b,3.8)
+  }
+  if(quality(eye)>0) return eye
+  // When the pair drifts towards the horizontal limits, gain a little
+  // height on this side before searching the other side of a post.
+  if(gap(g.eye,centre)<5.2) {
+    for(const rise of [0,.28,.53]) {
+      const higher=above(g.eye,rise)
+      if(higher.y-player.y<=2.65 && quality(higher)>0) return higher
+    }
+  }
+  const heading=bearing(centre,g.eye)
+  let best=eye,score=-Infinity
+  for(const arc of [0,.16,-.16,.35,-.35,.61,-.61,.91,-.91,1.22,-1.22,1.65,-1.65,2.1,-2.1,2.57,-2.57,3.14]) {
+    const far=offset(centre,heading+arc,4.27,0,1.38)
+    const length=blocked(g,centre,far,.29)
+    const side=midway(centre,far,length)
+    const room=quality(side)
+    if(room<0) continue
+    const merit=room-Math.min(7,gap(side,g.eye))*.79-gap(side,eye)*.15
+    if(merit>score) { score=merit; best=side }
+  }
+  return best
+}
 // Ease a fast orbit only while that leaves a clear view of both actors.
 // Snap to the new shot on a cut or a retry from elsewhere in the castle.
 function settleDuel(g:Tide,eye:Vec3,player:Vec3,foe:Vec3) {
@@ -115,12 +213,17 @@ function settleDuel(g:Tide,eye:Vec3,player:Vec3,foe:Vec3) {
      blocked(g,eased,foe,.1)<1 || floorClip(player,eased)<1) return eye
   return eased
 }
-function follow(g:Tide) {
+function follow(g:Tide,cut:boolean=false) {
   const {s,p}=g
   const lock=live(g,s.aim)?g.actors[s.aim]:undefined
   const sprint=Math.sqrt(p.vx*p.vx+p.vz*p.vz)>4.4 && ready(p)
+  // Open the shot before the red crescent reaches the top of the arc.
+  // The full boom still checks the walls. Keep the floor and boots in
+  // view so the diver can judge the moment to step under the hook.
+  const overhead=lock && boss(lock) && lock.act===Act.strike
+    ?spanTime(fraction(lock),0,.278)*(1-spanTime(fraction(lock),.496,.866)):0
   const span=s.mode===Mode.falling||s.mode===Mode.retry?4.22:
-    crossing(g)?4.69:lock&&boss(lock)?4.72:lock?4.22:sprint?3.89:3.47
+    crossing(g)?4.69:lock&&boss(lock)?4.72+1.25*overhead:lock?4.22:sprint?3.89:3.47
   const offsetY=s.mode===Mode.retry||s.mode===Mode.falling?.74:lock?1.29:1.26
   const h=p.y+offsetY
   s.camera_y=Math.abs(s.camera_y-h)>1.65?h:blend(s.camera_y,h,crossing(g)?.27:.24)
@@ -142,9 +245,8 @@ function follow(g:Tide) {
   const direction=point(Math.sin(yaw)*Math.cos(pitch),-Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch))
   const shoulder=lock?.09:crossing(g)||pitch<-.45||pitch>.67?.54:shoulderRoom(g,pivot,yaw,direction,span,.54)
   const available=blocked(g,pivot,offset(pivot,yaw,0,shoulder),.27)
-  s.side=toward(s.side,shoulder*available,.079)
-  s.side=Math.min(s.side,shoulder*available)
-  if(s.side<0) s.side*=blocked(g,pivot,offset(pivot,yaw,0,s.side),.249)
+  s.side=toward(s.side,shoulder*available,shoulder<s.side?.173:.079)
+  s.side*=blocked(g,pivot,offset(pivot,yaw,0,s.side),.249)
   const side=offset(pivot,yaw,0,s.side)
   const ideal=point(side.x-direction.x*span,side.y-direction.y*span,side.z-direction.z*span)
   const clipped=span*Math.min(blocked(g,side,ideal,.243),floorClip(side,ideal))
@@ -179,9 +281,41 @@ function follow(g:Tide) {
     // When looking down from a wall, angularly centre the visible torsos.
     // Equal distances in world space would bias the view to the far fighter.
     const leadTarget=chest(lock),playerTarget=above(p,1.17)
-    const settled=settleDuel(g,bounce,playerTarget,leadTarget)
-    const a=gap(settled,playerTarget),b=gap(settled,leadTarget)
+    const clear=openDuel(g,bounce,playerTarget,leadTarget)
+    let position=clear
+    const across=midway(playerTarget,leadTarget,.5)
+    const lateral=Math.abs(Math.sin(bearing(across,position)-bearing(playerTarget,leadTarget)))
+    const reverse=spanTime(gap(position,playerTarget)-gap(position,leadTarget),0,.87)
+    const high=(1-spanTime(lateral,.17,.57))*(1-spanTime(range,1.97,3.63))*reverse
+    if(high>0) {
+      // When the camera is behind the opponent, the shield can hide the
+      // diver. Use the open side of the line between their shoulders.
+      const axis=bearing(playerTarget,leadTarget)
+      let merit=-Infinity,side=position
+      for(const sign of [-1,1]) {
+        const far=offset(across,axis,1.19,sign*3.57,1.51)
+        const peek=midway(across,far,blocked(g,across,far,.29))
+        const width=dist2(peek,across)
+        if(width<1.38 || blocked(g,playerTarget,peek,.1)<1 || blocked(g,leadTarget,peek,.1)<1) continue
+        const score=Math.min(width,2.67)-gap(peek,g.eye)*.43
+        if(score>merit) { side=peek; merit=score }
+      }
+      if(side!==position) {
+        const sideView=above(side,Math.max(0,across.y+2.41-side.y))
+        const moved=midway(position,sideView,.54*high)
+        const raised=point(moved.x,blend(position.y,sideView.y,high),moved.z)
+        if(blocked(g,above(playerTarget,-.13),raised,.12)>=1 &&
+           blocked(g,above(playerTarget,.41),raised,.12)>=1 &&
+           blocked(g,leadTarget,raised,.1)>=1) position=raised
+      }
+    }
+    position=settleDuel(g,position,playerTarget,leadTarget)
+    if(clear!==bounce) {
+      s.orbit=radians(bearing(position,pivot)-axis)
+      s.cam=Math.min(span,gap(position,pivot))
+    }
+    const a=gap(position,playerTarget),b=gap(position,leadTarget)
     const framed=midway(playerTarget,leadTarget,a/Math.max(.001,a+b))
-    shot(g,settled,framed)
-  } else freeView(g,bounce,focus)
+    shot(g,position,above(framed,.66*overhead),0,53+7.5*overhead)
+  } else freeView(g,bounce,focus,cut)
 }

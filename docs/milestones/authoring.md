@@ -4,6 +4,8 @@ Follow the [engine plan](../plan.md). This log records evidence and unfinished w
 
 ## Handover · 18 December
 
+- [Undertow](../../games/sounding/UNDERTOW.md) followed a 50,300-state visit to High Water. The harpoon tests its actual travel, guards stop repeating a breath cue, the two bells show their effects and the camera follows the raised hook. The eight original recordings passed on the new Linux build, including 32 restarts. The two winning routes still contain fast camera moves.
+
 - [Impact checks](../decisions/0227-impact-poses.md) on the first *Last Toll* cut recording isolated three damaging contacts with a mace shaft. The head was at least 49 cm clear on those pictures.
 
 - [Static prop edits](../decisions/0226-static-poses.md) reduced median time for a 6,200-tick replay of *The Last Sounding* from 20.54 s to 18.16 s. Both complete ending recordings retained all 64,127 states.

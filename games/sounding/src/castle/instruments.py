@@ -72,7 +72,7 @@ def gate_leaf(g,width,height,*,marking=False,solid=False):
             k="forge" if sign<0 else "cloister"
             x=sign*width*.277
             g.pole("iron",(x,height*.526,.103),(x,height*.526,.194),.817,sides=20)
-            mark(g,k,(x,height*.526,.231),.681)
+            mark(g,k,(x,height*.526,.231),.681,m="bronze")
     wheel(g,(0,height*.534,.276),min(width*.147,1.35),spokes=11,order=2)
 
 
@@ -83,6 +83,13 @@ def doors(g):
         i=GATES[name]["parts"][0][0]
         with g.section(name+"_door",body=i,origin=c),g.frame(c,turn=yaw):
             gate_leaf(g,w,h,marking=name=="ward")
+        # A bronze relief always shows the guild. Ringing its bell pushes
+        # the luminous inlay out of the iron backing and into the relief.
+        if name=="ward":
+            for sign,key,kind in [(-1,"fire_seal","forge"),(1,"rain_seal","cloister")]:
+                centre=(sign*w*.277,c[1]+h*.526,c[2])
+                with g.section(key,body=MOTION[key][0][0],origin=centre):
+                    mark(g,kind,centre,.681)
     with g.section("portcullis"):
         for name,(c,yaw,w,h) in poses.items():
             with g.frame(c,turn=yaw):
@@ -163,7 +170,8 @@ def rests(g):
             wheel(g,(0,1.87,-.57),.73,spokes=9,order=2)
             for s in (-1,1):
                 g.beam("iron",(s*.49,.88,-.43),(s*.68,1.97,-.58),.073)
-    p=PLACES["relic"]
+    from castle.register import HEIGHT
+    p=offset(PLACES["relic"],Y,HEIGHT)
     with g.section("golden_vial",body=MOTION["relic"][0][0],origin=offset(p,Y,1.74)),g.frame(p,turn=pi*.5):
         g.lathe("wick",O,[(1.19,.114),(1.29,.194),(1.48,.21),(1.61,.094),(1.79,.083)],sides=12)
         g.lathe("bronze",O,[(1.071,.175),(1.143,.21),(1.21,.159),(1.29,.196),(1.35,.219)],sides=12)

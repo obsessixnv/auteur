@@ -6,7 +6,7 @@ her, you still have to decide which side of the floodgates to save.
 
 [![The diver on the wreck at low tide. Native 1280 × 720 frame from the opening.](../../docs/showcase/sounding.png)](../../docs/showcase/sounding.mp4)
 
-[Watch 29 seconds of gameplay](../../docs/showcase/sounding.mp4) · [Read the first visit report](VISIT.md) · [Build the game](#play-a-local-build)
+[Watch High Water](../../docs/showcase/sounding.mp4) · [What changed in Undertow](UNDERTOW.md) · [Build the game](#play-a-local-build)
 
 You have one harpoon. Haul a shield out of line, swing across a collapsed
 walkway or stop the wave Ora is winding up. The same action takes time to
@@ -71,7 +71,14 @@ exercises the engine. The author knew the brief and earlier results.
 The [first visit](VISIT.md) explains what a player discovered that the
 automated routes missed.
 
-### High Water playtest
+### Undertow playtest
+
+A second agent played High Water using pictures and audio. It
+read the register, rang both bells and reached the last choice in
+just under fourteen minutes of simulated play. Three things were hard
+to explain from the screen alone. A guard buzzed, a hook left the frame
+and a seemingly clear harpoon hit stone. [Read what we changed and how
+we checked it](UNDERTOW.md).
 
 The Linux package matched **96,542 states** across eight recordings. The
 two-worker check also restarted the game at **32 save points** and matched
@@ -88,7 +95,7 @@ the rest of each route. The table contains spoilers.
 The controller reads game state to issue ordinary input. Its two routes
 lasted **8:34** and **9:15** of simulation. Each includes 59.52 seconds of
 scenes and 1.5 seconds after the final result. A separate rule simulation
-checked 353 weapon contacts and the camera's view from 1,365 locations
+checked 353 weapon contacts and the camera's view from 1,357 locations
 at 40 angles. Those tests use collision shapes and projection. They cannot
 tell whether camera movement feels natural or a rendered column hides a face.
 
@@ -97,19 +104,22 @@ sisters, then the windows of the village. Each row of lights responds to
 the water reaching it. The two endings share the opening note of the same
 bell. The [sound test](tests/score/harbour.py) checks when they diverge.
 
-The Linux player and editable game were byte-identical across two clean
-builds on the same machine. One three-worker package check under load hit
-the 250 ms script limit at tick 6,862 of `rematch`. A separate run on the
-second build matched all 28,252 states and 11 restarts. The timeout remains
-unexplained.
-
 To repeat the package comparison, run from the generated `project/` directory
 
 ```sh
 ./game verify-build ../exports/local/linux/game --jobs 2 --resume-all --resume-cases seal,open,defeat,rematch
 ```
 
-High Water used engine revision `d34a857`. Asset hashes can vary
+Undertow used the engine sources at `2636a1ca`. Asset hashes can vary
 with fonts and generator versions. The target is a 15–30 minute first visit
 by a human. Enjoyment, combat feel and the intended visual quality still
 need human judgement.
+
+### High Water playtest
+
+The previous release at `90a938a0` used engine revision
+`d34a857` and the same eight input recordings. Its Linux player and editable
+game were byte-identical across two clean builds on the same machine.
+One three-worker package check under load hit the 250 ms script limit
+at tick 6,862 of `rematch`. A separate run on the second build matched
+all 28,252 states and 11 restarts. The timeout remains unexplained.

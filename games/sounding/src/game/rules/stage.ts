@@ -120,7 +120,9 @@ function particles(g:Tide) {
   }
   const shine=enemy && fraction(enemy)<ACTIONS[enemy.act].open &&
     fraction(enemy)>ACTIONS[enemy.act].open-.186
-  atPoint(w.body(64)!,shine&&enemy&&enemy.frame?enemy.frame.tip:undefined)
+  const glint=w.body(64)!,edge=shine&&enemy&&enemy.frame?enemy.frame.tip:undefined
+  atPoint(glint,edge)
+  if(edge) orientAlong(glint,edge,eye)
   atPoint(w.body(62)!,s.flash>0 && p.frame?p.frame.offhand:undefined)
   atPoint(w.body(63)!,halo)
   s.blade=ribbon(g,playing?p:undefined,70,s.blade)
