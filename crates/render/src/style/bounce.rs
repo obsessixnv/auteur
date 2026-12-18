@@ -134,6 +134,12 @@ impl<'a> Integrator<'a> {
             }
             let distance = d2.sqrt();
             let dir = d / distance;
+            let weight = lamp.cone.as_ref().map_or(1., |c| {
+                (c.axis.dot(-dir) * c.scale + c.offset).clamp(0., 1.)
+            });
+            if weight <= 0. {
+                continue;
+            }
             if scene
                 .tree
                 .blocked(p, dir, distance - lamp.near, lamp.material)
@@ -141,7 +147,7 @@ impl<'a> Integrator<'a> {
                 continue;
             }
             let fraction = d2 / lamp.range2;
-            let falloff = 1. - fraction * fraction;
+            let falloff = weight * (1. - fraction * fraction);
             light += lamp.colour * (falloff * falloff * dir.dot(n) / (PI * d2.max(0.01)));
         }
         light

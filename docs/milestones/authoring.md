@@ -4,6 +4,8 @@ Follow the [engine plan](../plan.md). This log records evidence and unfinished w
 
 ## Handover · 18 December
 
+- [Aimed light](../decisions/0250-aimed-light.md) held the same 621 states at the gate with seven spotlights and two moving shadows. The relocated package reproduced every state. At 1080p, draw and readback took 19.55 ms at p95 in PBR and 17.80 ms in Balanced. Both are over the 16.7 ms target.
+
 - [Stain and spray uploads](../decisions/0253-impact-vertex-uploads.md) cut p95 draw and readback time for 64 launches from 20.51 to 13.97 ms on the repeat. Six PNGs and all 241 states matched. The virtual window still exceeded its 60 Hz target.
 
 - [Stable reflections](../decisions/0246-stable-reflections.md) remove the sampled flicker on a solid panel without a previous frame. Both profiles filled all 2,304 test pixels and cleared them when the panel moved. The current view limits which objects can appear in the reflection.

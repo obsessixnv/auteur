@@ -128,6 +128,7 @@ const JOINT_VALUES: [&str; 9] = [
 ];
 const INTENT_VALUES: [&str; 4] = ["intent", "anchor1", "anchor2", "drive"];
 const VIEW_VALUES: [&str; 3] = ["view", "position", "target"];
+const SPOT_VALUES: [&str; 3] = ["spot", "position", "target"];
 const LABEL_VALUES: [&str; 3] = ["label", "position", "size"];
 
 pub(crate) fn nums(vs: &[f32]) -> String {
@@ -252,6 +253,9 @@ pub(crate) fn records(world: &World) -> Vec<(String, String)> {
     }
     for (&id, mount) in &world.lighting.mounts {
         mount.records(id, &mut put);
+    }
+    for (&id, spot) in &world.lighting.spots {
+        spot.records(id, &mut put);
     }
     for (&id, name) in &world.lighting.fades {
         put(id, "fade", name.clone());
@@ -712,6 +716,20 @@ fn read(
         };
     for (id, mut fields) in owners {
         fitted_skins.expand(id, &mut fields)?;
+        if let Some(definition) = fields.remove("spot") {
+            use crate::lighting::{MAX_SPOTS, Spot};
+            if lighting.spots.len() >= MAX_SPOTS {
+                return Err(format!(
+                    "line {}: at most {MAX_SPOTS} spotlights in one world",
+                    definition.1
+                )
+                .into());
+            }
+            lighting
+                .spots
+                .insert(id, Spot::parse(id, definition, fields)?);
+            continue;
+        }
         if fields.contains_key("body") || fields.contains_key("mount") {
             if let Some((name, n)) = fields.remove("fade") {
                 if !fields.contains_key("emission") && !fields.contains_key("decal") {
@@ -872,7 +890,7 @@ fn read(
             (line, "a joint")
         } else {
             return Err(format!(
-                "line {first_line}: {id} has no `{id}.body`, `{id}.joint`, `{id}.view` or `{id}.label` and no `{id}.mount`"
+                "line {first_line}: {id} has no `{id}.body`, `{id}.joint`, `{id}.view` or `{id}.label` and no `{id}.mount`, `{id}.panel` or `{id}.spot`"
             )
             .into());
         };
@@ -916,6 +934,7 @@ fn read(
     let mut others: Vec<u64> = (intents.iter().map(|i| i.id))
         .chain(labels.iter().map(|l| l.id))
         .chain(lighting.mounts.keys().copied())
+        .chain(lighting.spots.keys().copied())
         .chain(lighting.panels.keys().copied())
         .collect();
     others.sort_unstable();
@@ -952,6 +971,7 @@ fn read(
             || scene.views.iter().any(|v| v.id == id)
             || labels.iter().any(|l| l.id == id)
             || lighting.mounts.contains_key(&id)
+            || lighting.spots.contains_key(&id)
             || lighting.panels.contains_key(&id)
     };
     for (f, n) in fixed.iter().zip(fixed_lines) {
@@ -998,6 +1018,7 @@ fn read(
                     Ok(id) if scene.views.iter().any(|v| v.id == id) => &VIEW_VALUES,
                     Ok(id) if labels.iter().any(|l| l.id == id) => &LABEL_VALUES,
                     Ok(id) if lighting.mounts.contains_key(&id) => crate::mount::FIELDS,
+                    Ok(id) if lighting.spots.contains_key(&id) => &SPOT_VALUES,
                     Ok(id) if lighting.panels.contains_key(&id) => crate::panel::FIELDS,
                     _ => &[],
                 };

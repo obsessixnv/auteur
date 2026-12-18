@@ -15,8 +15,13 @@ fn order(@builtin(global_invocation_id) id: vec3<u32>) {
         return;
     }
     let range = headers[id.x].counts;
-    let start = range.x;
-    let count = range.y;
+    // clustered_forward.wesl iterates separate contiguous ranges. Each
+    // entry must remain in the range for its light type.
+    by_owner(range.x, range.y);
+    by_owner(range.x + range.y, range.z);
+}
+
+fn by_owner(start: u32, count: u32) {
     let capacity = arrayLength(&indices);
     if count < 2u || start >= capacity || count > capacity - start {
         return;

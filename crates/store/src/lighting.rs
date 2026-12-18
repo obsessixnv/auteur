@@ -8,7 +8,9 @@ use kernel::{Fnv64, Result};
 use std::{collections::BTreeMap, path::Path};
 
 mod projector;
+mod spot;
 pub use projector::{Decal, MAX_DECALS, MAX_PROJECTORS, Projector};
+pub use spot::{MAX_SHADOW_SPOTS, MAX_SPOTS, Spot};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Precipitation {
@@ -110,6 +112,7 @@ pub struct Lighting {
     /// Full-colour patterns, independent of the screen interface.
     pub projections: Option<std::sync::Arc<crate::panel::Atlas>>,
     pub projectors: BTreeMap<u64, Projector>,
+    pub spots: BTreeMap<u64, Spot>,
     /// Marks applied to visible surfaces before mist and translucent objects.
     pub decal_sheet: Option<std::sync::Arc<crate::panel::Atlas>>,
     pub decals: BTreeMap<u64, Decal>,
@@ -414,6 +417,18 @@ impl Lighting {
             .chain(self.mounts.values().map(|m| &m.appearance));
         if lights.filter(|a| a.shadow_near.is_some()).count() > 2 {
             return Err("at most two point lights may cast shadows in one world".into());
+        }
+        if self
+            .spots
+            .values()
+            .filter(|s| s.shadow_near.is_some())
+            .count()
+            > MAX_SHADOW_SPOTS
+        {
+            return Err(format!(
+                "at most {MAX_SHADOW_SPOTS} spotlights may cast shadows in one world"
+            )
+            .into());
         }
         Ok(())
     }

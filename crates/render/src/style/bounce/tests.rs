@@ -153,3 +153,66 @@ fn equal_planes_parallel_rays_and_seams_pick_the_closest_surface() {
     assert!(tree.blocked(Vec3::ZERO, Vec3::NEG_Z, 1.01, 0));
     assert!(tree.first(Vec3::new(1.01, 0., 0.), Vec3::NEG_Z).is_none());
 }
+
+#[test]
+fn a_wide_cone_and_an_isotropic_source_agree_at_equal_peak_candela() {
+    // At 3 m above a floor and 5 m range the furthest lit point lies
+    // 53.14 degrees from the axis, within the full-strength region.
+    let paint = |s: &str| {
+        let mut w = scene(s);
+        w.lighting.environment.sun.as_mut().unwrap()[6] = 0.;
+        bake(&w, plan(), 1).unwrap().field.cubes[0]
+    };
+    let cone = paint("2.spot 1 1 1 10000 5 60 70 .01\n2.position 0 3 0\n2.target 0 0 0\n");
+    let point = paint(&format!(
+        "2.body static\n2.shape ball .01\n2.position 0 3 0\n2.light 1 1 1 {} 5\n",
+        10000. * 4. * PI
+    ));
+    assert!(point[3][0] > 50.);
+    for (a, b) in cone.iter().flatten().zip(point.iter().flatten()) {
+        assert!((a - b).abs() < 0.01, "{cone:?} vs {point:?}");
+    }
+}
+
+#[test]
+fn the_spot_only_bounces_from_visible_faces_in_its_cone() {
+    let source = "2.spot 1 0 0 120000 8 15 30 .1 shadow .05\n2.position 0 3 0\n2.target 0 0 0\n";
+    let aim = |s: &str| {
+        let mut w = scene(s);
+        w.lighting.environment.sun.as_mut().unwrap()[6] = 0.;
+        w
+    };
+    let floor = aim(source);
+    let lamp = bake(&floor, plan(), 1).unwrap();
+    let c = lamp.field.cubes[0];
+    println!("aimed down {c:?}");
+    assert!(c[3][0] > 28. && c[3][1] == 0. && c[3][2] == 0.);
+    assert_eq!(c[2], [0.; 3]);
+    assert_eq!(lamp.lights, 1);
+    let away = aim(&source.replace("target 0 0 0", "target 0 7 0"));
+    let up = bake(&away, plan(), 3).unwrap();
+    assert_eq!(up.field.cubes[0], [[0.; 3]; 6]);
+    assert_ne!(lamp.field.source, up.field.source);
+    let cutoff = Plan {
+        include: vec![[1, 1]],
+        ..plan()
+    };
+    assert_eq!(
+        signature(&floor, &cutoff).unwrap(),
+        signature(&away, &cutoff).unwrap()
+    );
+    assert_eq!(
+        bake(&floor, cutoff, 1).unwrap().field.cubes[0],
+        [[0.; 3]; 6]
+    );
+    let cover = aim(&format!(
+        "{source}3.body static\n3.shape box 6 .1 6\n3.position 0 2 0\n"
+    ));
+    let occluded = bake(&cover, plan(), 2).unwrap();
+    assert_eq!(occluded.field.cubes[0], [[0.; 3]; 6]);
+    let cone = aim(&source.replace("15 30", "2 4"));
+    let narrow = bake(&cone, plan(), 1).unwrap();
+    assert!(narrow.field.cubes[0][3][0] < c[3][0] * 0.22);
+    assert_eq!(signature(&cone, &plan()).unwrap(), narrow.field.source);
+    assert_ne!(lamp.field.source, narrow.field.source);
+}

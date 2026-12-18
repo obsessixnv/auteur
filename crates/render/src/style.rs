@@ -10,6 +10,7 @@ pub(super) mod order;
 pub(super) mod rays;
 pub(super) mod ripples;
 mod sky;
+mod spot;
 mod volume;
 pub(super) mod weather;
 use bevy::{
@@ -242,6 +243,7 @@ pub(super) fn light(world: &mut World) -> Rig {
         .id();
     Rig {
         lamp,
+        spots: default(),
         sky: None,
         volume: None,
         environment: default(),
@@ -320,6 +322,7 @@ enum Sky {
 
 pub(super) struct Rig {
     lamp: Entity,
+    spots: spot::Spots,
     sky: Option<(Sky, bool)>,
     volume: Option<volume::Active>,
     environment: store::lighting::Environment,
@@ -336,6 +339,7 @@ impl Rig {
         // Wait for the first look before filtering any sky. A horizon
         // change invalidates both the visible cube and all its light maps.
         let Some(settings) = pbr(world) else { return };
+        self.spots.set(world, look);
         let source = look.and_then(|l| l.horizon.as_ref());
         let key = source.map_or(Sky::Painted, |h| Sky::Panorama {
             revision: h.revision,

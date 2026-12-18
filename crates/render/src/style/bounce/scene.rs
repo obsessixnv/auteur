@@ -77,6 +77,13 @@ pub(super) struct Lamp {
     pub colour: Vec3,
     pub range2: f32,
     pub near: f32,
+    pub cone: Option<Cone>,
+}
+
+pub(super) struct Cone {
+    pub axis: Vec3,
+    pub scale: f32,
+    pub offset: f32,
 }
 
 #[derive(Default)]
@@ -140,6 +147,7 @@ impl Collected {
                 colour: linear([r, g, b]) * intensity,
                 range2: range * range,
                 near: paint.shadow_near.unwrap_or(0.01),
+                cone: None,
             });
         }
         self.paints.push(Paint {
@@ -270,6 +278,51 @@ fn collect(w: &store::World, plan: &Plan, geometry: bool) -> Result<Collected> {
         let pose = crate::part_pose(m, &states, &w.scene.values)
             .ok_or_else(|| format!("no static pose for mount {id}"))?;
         target.add(id, pose, &m.model, [1.; 3], m.appearance, geometry)?;
+    }
+    for (&id, s) in &w.lighting.spots {
+        if !plan.contains(id) {
+            continue;
+        }
+        if target.lamps.len() >= 64 {
+            return Err("select at most 64 static light sources for an irradiance bake".into());
+        }
+        if target.seen.len() >= 32_768 {
+            return Err("bake supports up to 32768 objects and 2000000 triangles".into());
+        }
+        // Write the authored cone, not a platform-dependent trigonometric
+        // result. Older fields without spotlights keep their signature.
+        target.seen.push(id);
+        target.hash.write(&[5]);
+        target.hash.write_u64(id);
+        target.hash.write_f32s(&s.position);
+        target.hash.write_f32s(&s.target);
+        target.hash.write_f32s(&s.colour);
+        target.hash.write_f32s(&[
+            s.candela,
+            s.range,
+            s.inner,
+            s.outer,
+            s.radius,
+            s.shadow_near.unwrap_or_default(),
+        ]);
+        // Use the same squared cone fade as Bevy 0.20.1 light.rs and
+        // pbr_lighting.wesl. The authored peak is already in candela.
+        let centre = Vec3::from_array(s.position);
+        let cos = bevy::math::ops::cos;
+        let outer = cos(s.outer.to_radians());
+        let scale = (cos(s.inner.to_radians()) - outer).max(1e-4).recip();
+        target.lamps.push(Lamp {
+            material: u32::MAX,
+            centre,
+            colour: linear(s.colour) * s.candela,
+            range2: s.range * s.range,
+            near: s.shadow_near.unwrap_or(0.01),
+            cone: Some(Cone {
+                axis: (Vec3::from_array(s.target) - centre).normalize(),
+                scale,
+                offset: -outer * scale,
+            }),
+        });
     }
     target.seen.sort_unstable();
     for &[lo, hi] in &plan.include {

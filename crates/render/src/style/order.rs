@@ -1,4 +1,4 @@
-//! Bevy's GPU light culling appends point lights with atomic increments.
+//! Bevy's GPU light culling appends point and spot lights with atomic increments.
 //! Keep the selected lights but give every cluster a stable summation order.
 use bevy::{
     core_pipeline::{Core3d, Core3dSystems},
@@ -67,10 +67,10 @@ fn retire_shadow_views(
     }
 }
 
-const LABEL: &str = "point light order";
+const LABEL: &str = "local light order";
 
 // Bevy 0.20.1 uses two uvec4s per cluster in storage buffers. The first
-// two words are the index list offset and number of point lights.
+// three words are the index list offset, point count and spot count.
 type Header = [UVec4; 2];
 
 struct Pass {

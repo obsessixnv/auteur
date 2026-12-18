@@ -64,6 +64,20 @@ The two court recordings agreed on all 621 states. The older Keeper run
 reproduced its 18,621 states and five 1280 × 720 comparison PNGs byte for byte.
 These comparisons cover one Vulkan adapter.
 
+On the RTX 3060, 620 original courtyard frames per setting at 1920 × 1080
+gave the following draw and synchronous readback times in milliseconds.
+The host was also running other jobs. The slowest coherent PBR frame at
+tick 3 is included. This measurement excludes preparation and display.
+
+| Profile | Reflection | p95 | p99 | Worst |
+| --- | --- | ---: | ---: | ---: |
+| PBR | Off | 14.727 | 16.726 | 20.233 |
+| PBR | Sampled | 16.539 | 17.962 | 23.274 |
+| PBR | Stable | 14.607 | 19.905 | 53.257 |
+| Balanced | Off | 11.542 | 12.930 | 15.782 |
+| Balanced | Sampled | 14.886 | 17.237 | 18.202 |
+| Balanced | Stable | 13.104 | 14.625 | 18.389 |
+
 Only the visible depth layer participates. The reflection can recede at the
 edge of the frame, miss thin objects and lose geometry hidden by a closer
 surface. Transparent objects and off-camera actors cannot enter this image.

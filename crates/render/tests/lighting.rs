@@ -3,6 +3,8 @@
 mod irradiance;
 #[path = "lighting/reflection.rs"]
 mod reflection;
+#[path = "lighting/spot.rs"]
+mod spot;
 use kernel::Kernel;
 use render::{Looks, RenderMode, Renderer, Size, View};
 

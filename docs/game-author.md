@@ -220,9 +220,21 @@ value.column 1
 
 * [Decals](decisions/0195-decals.md) paint visible stone, steps or walls. Give a body the width, length and thickness of its printing volume in metres, then the colour intensity and opacity. An optional pixel crop selects a patch on the sheet. The body’s local +Y faces out and the top of the mark points towards local −Z. Drive opacity with `fade` for footprints or combat warnings.
 
+#### Aiming light through a window
+
+Give a [spotlight](decisions/0250-aimed-light.md) a free ID, a position and a point it faces. It has no body or collision. The beam below has a peak of 72,000 candela and reaches nine metres. Its full-strength region extends 12 degrees from the axis. It fades to zero by 31 degrees. The last two distances are a 9 cm source radius and the 12 cm near plane for shadows.
+
+```text
+740.spot 1 .61 .29 72000 9 12 31 .09 shadow .12
+740.position 3.6 3.75 -3.4
+740.target 0 1 -.5
+```
+
+Give colours in sRGB. Use 0–200,000 candela, range 0.01–1,000 m, outer angle 1–89 degrees and an inner angle from zero to strictly below the outer angle. Radius must be nonnegative and below range. Omit `shadow .12` to skip the shadow map. A shadow near plane must be at least 0.01 m and below range. A world can have 32 spotlights, including two with shadows, in addition to the point lights. Keep a light away from the back of the window frame that would block it. Check the result from both sides in PBR or Balanced.
+
 #### Baked light on moving subjects
 
-A roof can keep the sky off a helmet while a sunlit wall puts colour back onto the coat below it. Choose stationary bodies and mounts by ID. Include visible models, lamps and blockers. Omit animated props and people. In the directory containing the world, give XYZ bounds in metres and the number of cells along each axis.
+A roof can keep the sky off a helmet while a sunlit wall puts colour back onto the coat below it. Choose stationary bodies, mounts and spotlights by ID. Include visible models, lamps and blockers. Omit animated props and people. In the directory containing the world, give XYZ bounds in metres and the number of cells along each axis.
 
 ```sh
 eng bounce court.world --include 10000:19999 --min -18,-0.5,-32 --max 18,17,14 \
