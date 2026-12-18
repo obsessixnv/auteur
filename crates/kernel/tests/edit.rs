@@ -233,3 +233,162 @@ fn a_body_that_is_placed_is_there_whenever_it_is_placed() {
     assert_eq!(kernel.tick(), 19);
     x_after(&mut kernel);
 }
+
+const MIXED_SCENE: &str = "\
+gravity 0 0 0
+body 1 static box 1 1 1 collision off
+body 2 dynamic ball 0.25 at 5 0 0 driven 0.1
+value count 0
+";
+
+#[test]
+fn mixed_poses_keep_order_and_survive_rollback() {
+    let mut batch = Kernel::with_epoch_ticks(&Scene::parse(MIXED_SCENE).unwrap(), 17);
+    batch.keep_edits();
+    step(&mut batch, 1);
+    let mut single = batch.checkpoint().restore().unwrap();
+    let edits = [
+        "set 1 at 1 2 3",
+        "value count 1",
+        "effect 1 sparks 1 2 3 0 1 0",
+        "set 2 at 4 5 6",
+        "control entry 1 0 0 80 20 1 1 41 field 42",
+        "view 9 40 at 0 0 5 target 0 0 0",
+        "set 1 rot 0 1 0 0",
+        "declare extra 2",
+        "effect 1 dust 4 5 6 1 0 0",
+        "value count 3",
+        "set 1 at 7 8 9",
+        "outcome won 3",
+    ]
+    .map(edit);
+    batch.apply(&edits).unwrap();
+    for e in &edits {
+        single.apply(std::slice::from_ref(e)).unwrap();
+    }
+    let saved = batch.checkpoint();
+    let history = batch.snapshot();
+    let world = batch.world();
+    assert_eq!(batch.disturbed_at(), Some(1));
+    assert_eq!(batch.take_edits(), edits);
+    assert_eq!(history, single.snapshot());
+    assert_eq!(world, single.world());
+    // Through epoch changes and both effect expiries.
+    for age in 1..=43 {
+        step(&mut batch, 1);
+        step(&mut single, 1);
+        assert_eq!(batch.world(), single.world(), "age {age}");
+        assert_eq!(batch.state_hash(), single.state_hash(), "age {age}");
+    }
+
+    // The final scene lacks body 1. Its pose must still be applied first.
+    batch
+        .apply(&[
+            edit("set 1 at 9 8 7"),
+            edit("dismiss entry"),
+            edit("remove 1"),
+        ])
+        .unwrap();
+    assert_eq!(batch.bodies().len(), 1);
+    let mut restored = saved.restore().unwrap();
+    assert_eq!(restored.take_edits(), edits);
+    assert_eq!(restored.disturbed_at(), Some(1));
+    assert_eq!(restored.snapshot().to_text(), history.to_text());
+    assert_eq!(restored.world(), world);
+    step(&mut restored, 43);
+    assert_eq!(restored.state_hash(), single.state_hash());
+}
+
+#[test]
+fn rejected_mixed_edits_leave_pending_history_and_live_poses_alone() {
+    let mut kernel = Kernel::new(&Scene::parse(MIXED_SCENE).unwrap());
+    kernel.keep_edits();
+    let pending = [edit("value count 7")];
+    kernel.apply(&pending).unwrap();
+    step(&mut kernel, 1);
+    let before = kernel.snapshot();
+    let world = kernel.world();
+    for bad in [
+        "effect 0 dust 1 2 3 0 1 0",
+        "value missing 9",
+        "set 99 at 0 0 0",
+        "view 2 40 at 0 0 5 target 0 0 0",
+        "set 1 dynamic", // Final validation rejects collision off on a dynamic body.
+    ] {
+        let changes = [
+            "set 2 at 8 9 10",
+            "control entry 1 0 0 80 20 1 1 41 field 42",
+            "effect 1 sparks 1 2 3 0 1 0",
+            "value count 0",
+            bad,
+        ]
+        .map(edit);
+        assert!(kernel.apply(&changes).is_err(), "{bad}");
+        assert_eq!(kernel.snapshot(), before, "{bad}");
+        assert_eq!(kernel.world(), world, "{bad}");
+        assert_eq!(kernel.disturbed_at(), None, "{bad}");
+    }
+    assert_eq!(kernel.take_edits(), pending);
+    let mut control = Kernel::restore(&before).unwrap();
+    step(&mut kernel, 1);
+    step(&mut control, 1);
+    assert_eq!(kernel.state_hash(), control.state_hash());
+}
+
+#[test]
+fn pose_and_value_batch_keeps_contacts_replay_and_effect_order() {
+    let scene = Scene::parse(
+        "body 1 static box 20 1 20 at 0 -0.5 0
+         body 2 dynamic ball 0.25 at 0 0.25 0
+         value n 0
+         view 9 45 at 0 0 1 target 0 0 0",
+    )
+    .unwrap();
+    let mut batch = Kernel::with_epoch_ticks(&scene, 211);
+    step_still(&mut batch, 180);
+    assert_eq!(batch.touching(), [(1, 2)]);
+    let mut copy = batch.checkpoint().restore().unwrap();
+    batch.keep_edits();
+    let edits = [
+        "set 2 at 0 2 0",
+        "value n 1",
+        "effect 180 sparks 1 2 3 0 1 0",
+        "set 1 rot 0 1 0 0",
+        "view 9 40 at 3 0 0 target 0 0 0",
+        "set 2 at 0 0.8 0",
+        "view 9 48 at 4 0 0 target 0 0 0",
+        "effect 180 dust 4 5 6 1 0 0",
+        "value n 2",
+    ]
+    .map(edit);
+    let mut rejected = edits.to_vec();
+    rejected.push(edit("effect 179 dust 0 0 0 0 1 0"));
+    assert!(batch.apply(&rejected).is_err());
+    assert_eq!(batch.world(), copy.world());
+    assert_eq!(batch.snapshot(), copy.snapshot());
+    assert_eq!(batch.touching(), copy.touching());
+    assert_eq!(batch.disturbed_at(), None);
+
+    batch.apply(&edits).unwrap();
+    assert_eq!(batch.take_edits(), edits);
+    assert_eq!(batch.disturbed_at(), Some(180));
+    // Redeclaring the initial value forces the copy path without changing
+    // the initial value, the order of the body edits or any contacts.
+    let mut copied = vec![edit("declare n 0")];
+    copied.extend(edits);
+    copy.apply(&copied).unwrap();
+    let history = batch.snapshot().to_text();
+    let mut replay = Kernel::restore(&Snapshot::parse(&history).unwrap()).unwrap();
+    assert_eq!(history, replay.snapshot().to_text());
+    // Drop back onto the support, cross the epoch and retire both launches.
+    for age in 0..=43 {
+        for other in [&mut copy, &mut replay] {
+            assert_eq!(batch.world(), other.world(), "age {age}");
+            assert_eq!(batch.state_hash(), other.state_hash(), "age {age}");
+            assert_eq!(batch.touching(), other.touching(), "age {age}");
+            other.step(Input::default());
+        }
+        batch.step(Input::default());
+    }
+    assert_eq!(batch.snapshot(), copy.snapshot());
+}

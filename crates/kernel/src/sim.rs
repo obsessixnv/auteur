@@ -56,6 +56,8 @@ pub struct BodyState {
     pub angular_velocity: [f32; 3],
 }
 
+#[path = "batch.rs"]
+mod batch;
 #[path = "contact_meter.rs"]
 mod contact_meter;
 #[path = "rolling.rs"]
@@ -268,28 +270,36 @@ impl Kernel {
     /// Applies edits to the running world as one transaction: all of them, or
     /// none if any is not valid. They take effect in the next step.
     pub fn apply(&mut self, edits: &[Edit]) -> Result<()> {
-        let mut scene = self.structure.clone();
-        for e in edits {
-            if let Edit::Effect(launch) = e {
-                launch.check_tick(self.tick)?;
-            }
-            scene.apply(e)?;
-        }
-        scene.validate()?;
-        // Each edit is given the scene as it is after that edit.
-        let mut after = self.structure.clone();
+        let prior = batch::stage(&mut self.structure, self.tick, edits)?;
+        let scene = &self.structure;
+        // Pure poses use only the body lookup in apply_edit. The pose
+        // itself comes from each patch, even for repeated IDs. Keep the
+        // intermediate scene for the entire batch if any edit needs it.
+        let mut after = prior.filter(|_| {
+            edits.iter().any(|e| match e {
+                Edit::Set(..) => pose_id(e).is_none(),
+                Edit::Value(..)
+                | Edit::Declare(..)
+                | Edit::View(_)
+                | Edit::Effect(_)
+                | Edit::Control(..)
+                | Edit::Outcome(_) => false,
+                _ => true,
+            })
+        });
         let world = self.app.world_mut();
         rolling::invalidate(world, edits);
         let targets = patch_targets(world, edits);
         for e in edits {
-            after.apply(e).expect("checked above");
-            apply_edit(world, e, &after, &targets);
+            if let Some(after) = &mut after {
+                after.apply(e).expect("checked above");
+            }
+            apply_edit(world, e, after.as_ref().unwrap_or(scene), &targets);
         }
         if !edits.iter().all(Edit::leaves_bodies_in_place) {
-            crate::motor::configure(world, &scene);
-            crate::joint_inertia::configure(world, &scene);
+            crate::motor::configure(world, scene);
+            crate::joint_inertia::configure(world, scene);
         }
-        self.structure = scene;
         if let Some(kept) = &mut self.kept_edits {
             kept.extend(edits.iter().cloned());
         }

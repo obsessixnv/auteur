@@ -277,9 +277,27 @@ impl Edit {
     }
 }
 
+// Slots that a reversible transaction can overwrite. The batch also
+// records the length of the append-only effects list.
+pub(crate) enum Saved<'a> {
+    Pose(usize, [f32; 3], [f32; 4]),
+    Value(&'a str, f64),
+    View(usize, View),
+}
+
 impl Scene {
     /// Applies an edit to the scene, or fails and leaves it unchanged.
     pub fn apply(&mut self, edit: &Edit) -> Result<()> {
+        self.apply_recording(edit, None)
+    }
+
+    // Only batch::stage passes a log and only for reversible edits.
+    // Capture the old field here to avoid a second lookup by name or ID.
+    pub(crate) fn apply_recording<'a>(
+        &mut self,
+        edit: &'a Edit,
+        before: Option<&mut Vec<Saved<'a>>>,
+    ) -> Result<()> {
         let body_at = |s: &Scene, id: u64| s.bodies.binary_search_by_key(&id, |b| b.id);
         let joint_at = |s: &Scene, id: u64| s.joints.binary_search_by_key(&id, |j| j.id);
         let view_at = |s: &Scene, id: u64| s.views.binary_search_by_key(&id, |v| v.id);
@@ -300,7 +318,12 @@ impl Scene {
                     return Err(format!("value `{name}` must be a finite number").into());
                 }
                 match self.values.get_mut(name) {
-                    Some(v) => *v = *value,
+                    Some(v) => {
+                        if let Some(log) = before {
+                            log.push(Saved::Value(name, *v));
+                        }
+                        *v = *value;
+                    }
                     None => return Err(format!("the world has no value `{name}`").into()),
                 }
             }
@@ -337,7 +360,12 @@ impl Scene {
                     return Err(format!("view {} is not valid", v.id).into());
                 }
                 match view_at(self, v.id) {
-                    Ok(at) => self.views[at] = v.clone(),
+                    Ok(at) => {
+                        let old = std::mem::replace(&mut self.views[at], v.clone());
+                        if let Some(log) = before {
+                            log.push(Saved::View(at, old));
+                        }
+                    }
                     Err(at) => self.views.insert(at, v.clone()),
                 }
             }
@@ -348,7 +376,13 @@ impl Scene {
                 self.outcome = Some(o.clone());
             }
             Edit::Set(id, patch) => match body_at(self, *id) {
-                Ok(at) => patch.apply_to(&mut self.bodies[at]),
+                Ok(at) => {
+                    let body = &mut self.bodies[at];
+                    if let Some(log) = before {
+                        log.push(Saved::Pose(at, body.position, body.rotation));
+                    }
+                    patch.apply_to(body);
+                }
                 Err(_) => return Err(format!("there is no body {id}").into()),
             },
             Edit::BallMotor(id, q, v) => {
