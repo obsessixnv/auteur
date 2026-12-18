@@ -76,20 +76,30 @@ impl Campaign {
         }
         Ok((world, files))
     }
+}
 
-    pub(crate) fn prepare<'a>(
-        &self,
+impl Prepared {
+    pub(crate) fn gather<'a>(
+        campaign: Option<&Campaign>,
         dir: &Path,
         references: impl Iterator<Item = (&'a str, bool)>,
         read: impl Fn(&str, bool) -> Result<Arc<crate::model::Model>> + Sync,
     ) -> Prepared {
+        // A standalone editor read uses the local importer. A campaign
+        // must collect a separate inventory on each worker below. Keep
+        // single-package inventory collection on its original thread.
+        if IMPORT.with_borrow(Option::is_some) != campaign.is_some() {
+            return Prepared::default();
+        }
         let mut seen = BTreeSet::new();
         let jobs: Vec<_> = references
             .filter(|&(file, fit)| {
                 seen.insert((file, fit))
-                    && !self
-                        .models
-                        .contains_key(&(dir.to_owned(), file.to_owned(), fit))
+                    && campaign.is_none_or(|batch| {
+                        !batch
+                            .models
+                            .contains_key(&(dir.to_owned(), file.to_owned(), fit))
+                    })
             })
             .collect();
         if jobs.len() < 8 {
@@ -97,36 +107,50 @@ impl Campaign {
         }
         // Large imports have enough independent meshes to amortise
         // extra readers. Keep the smaller working set for ordinary rooms.
-        let cap = if jobs.len() >= 128 { 8 } else { 4 };
+        let large = jobs.len() >= 128;
+        let cap = if large { 8 } else { 4 };
         let workers = thread::available_parallelism().map_or(1, |n| n.get().min(cap));
         let Some(decodes) = crate::model::Decodes::current().filter(|_| workers > 1) else {
             return Prepared::default();
         };
 
-        // Neighbouring meshes often use the same maps. Interleave blocks
-        // of owners so workers can decode distinct images concurrently.
-        let chunk = jobs.len().div_ceil(workers);
         let mut jobs = jobs.into_iter().enumerate().collect::<Vec<_>>();
-        jobs.sort_unstable_by_key(|&(i, _)| std::cmp::Reverse((i % chunk, i)));
+        if large {
+            // Neighbouring meshes often share maps. Keep them close in the
+            // queue so a district does not evict its own maps between uses.
+            jobs.reverse();
+        } else {
+            // In smaller rooms interleave blocks to decode distinct maps
+            // concurrently. Both queues are consumed from the back.
+            let chunk = jobs.len().div_ceil(workers);
+            jobs.sort_unstable_by_key(|&(i, _)| std::cmp::Reverse((i % chunk, i)));
+        }
         let jobs = Mutex::new(jobs);
         let done = Mutex::new(Prepared::default());
+        let packaging = campaign.is_some();
         let work = || {
             decodes.enter(|| {
                 loop {
                     let Some((ordinal, (file, fit))) = jobs.lock().unwrap().pop() else {
                         break;
                     };
-                    // Asset reads use the normal package gate on this thread.
-                    // Keep its inventory separate from every other mesh.
-                    IMPORT.set(Some(Inventory {
-                        root: dir.to_owned(),
-                        names: BTreeSet::new(),
-                        model_files: None,
-                    }));
+                    if packaging {
+                        // Asset reads use the normal package gate on this thread.
+                        // Keep its inventory separate from every other mesh.
+                        IMPORT.set(Some(Inventory {
+                            root: dir.to_owned(),
+                            names: BTreeSet::new(),
+                            model_files: None,
+                        }));
+                    }
                     let _scope = Scope;
                     let result = read(file, fit).map(|model| Imported {
                         model,
-                        files: IMPORT.take().unwrap().names.into_iter().collect(),
+                        files: if packaging {
+                            IMPORT.take().unwrap().names.into_iter().collect()
+                        } else {
+                            Vec::new()
+                        },
                     });
                     if result.is_err() {
                         // Earlier owners may still be queued. Complete those
@@ -151,6 +175,17 @@ impl Campaign {
         done.into_inner().unwrap()
     }
 
+    pub(crate) fn local_model(
+        &mut self,
+        key: &(String, bool),
+    ) -> Option<Result<Arc<crate::model::Model>>> {
+        self.0
+            .remove(key)
+            .map(|result| result.map(|imported| imported.model))
+    }
+}
+
+impl Campaign {
     pub(crate) fn model(
         &mut self,
         prepared: &mut Prepared,

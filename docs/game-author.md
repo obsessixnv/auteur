@@ -1067,6 +1067,14 @@ eng play "$p/show.world" --rules "$p/rules" --render pbr
 eng profile "$p/show.world" --rules "$p/rules" --ticks 240 --frames 60 --size 1280x720 --render pbr
 ```
 
+The profiler reads the world and input log and compiles the rules once.
+Each timing pass starts its own simulation and script context at tick zero.
+Use `setup import_ms` to see the cost of preparing the shared inputs. With
+rendering enabled, `renderer_ms` covers device and renderer creation and
+`warmup_ms` covers the first picture. Both sit outside the sampled frame
+times. Use `--frames 0` to omit graphics entirely. Run the command again
+after an edit to measure the new revision.
+
 On an adapter with experimental ray queries, `--render rays`
 uses the same PBR camera and traces nearby diffuse light instead
 of estimating occlusion from the screen. A bright wall behind the

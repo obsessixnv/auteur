@@ -1008,6 +1008,13 @@ fn campaign_import(name: &str, count: usize) {
     fs::write(&later, &text).unwrap();
     let expected = store::package::load_with_files(&flag.file()).unwrap();
     let next = store::package::load_with_files(&later).unwrap();
+    let local = store::load(&flag.file()).unwrap();
+    assert_eq!(local, expected.0);
+    let flat = &local.models[&1].material.as_ref().unwrap().colour;
+    for model in local.models.values() {
+        let rgba = &model.material.as_ref().unwrap().colour.rgba;
+        assert!(Arc::ptr_eq(&flat.rgba, rgba));
+    }
     store::package::campaign(|batch| {
         let first = batch.load_with_files(&flag.file()).unwrap();
         let second = batch.load_with_files(&later).unwrap();
@@ -1032,11 +1039,11 @@ fn campaign_import(name: &str, count: usize) {
     broken["materials"][0]["normalTexture"]["index"] = json!(0);
     fs::write(art.join("m2.gltf"), broken.to_string()).unwrap();
     fs::remove_file(art.join("m3.recipe")).unwrap();
-    // Interleaving four blocks of 16 schedules owner five before owner two.
-    // A faster failure in a later block must never mask the earlier one.
+    // Interleaving the smaller room can schedule owner five before owner
+    // two. A faster failure must never mask the earlier one.
     fs::remove_file(art.join("m5.recipe")).unwrap();
     if count > 128 {
-        // Eight blocks start at 1, 19, 37, ... for the larger district.
+        // Include failures beyond the initial wave of readers as well.
         fs::remove_file(art.join("m19.recipe")).unwrap();
         fs::remove_file(art.join("m37.recipe")).unwrap();
     }
@@ -1051,5 +1058,41 @@ fn campaign_import(name: &str, count: usize) {
         let error =
             store::package::campaign(|batch| batch.load_with_files(&flag.file())).unwrap_err();
         assert_eq!(error.to_string(), serial);
+        assert_eq!(store::load(&flag.file()).unwrap_err().to_string(), serial);
+    }
+}
+
+#[test]
+#[cfg(unix)]
+fn local_workers_preserve_link_rules_and_reopen_current_art() {
+    let flag = Flag::new(&format!("local-workers-{}", std::process::id()));
+    let art = flag.dir.join("art");
+    let mut scene = String::new();
+    for i in 1..=16 {
+        scene.push_str(&format!(
+            "{i}.body static\n{i}.shape fit\n{i}.model art/m{i}.gltf\n"
+        ));
+        fs::copy(art.join("flag.gltf"), art.join(format!("m{i}.gltf"))).unwrap();
+        fs::write(art.join(format!("m{i}.recipe")), RECIPE).unwrap();
+    }
+    scene.push_str("world.complete\n");
+    fs::write(flag.file(), scene).unwrap();
+    let plain = store::load(&flag.file()).unwrap();
+    let image = art.join("flag.png");
+    let target = art.join("alternate.png");
+    fs::rename(&image, &target).unwrap();
+    std::os::unix::fs::symlink("alternate.png", &image).unwrap();
+    assert_eq!(store::load(&flag.file()).unwrap(), plain);
+    assert!(store::package::load_with_files(&flag.file()).is_err());
+    let error = store::package::campaign(|batch| batch.load_with_files(&flag.file())).unwrap_err();
+    assert!(error.to_string().contains("crosses a link"), "{error}");
+    let mut changed = COLOUR;
+    changed[0] -= 1;
+    fs::write(&target, png(2, 2, ColorType::Rgb, &changed)).unwrap();
+    let second = store::load(&flag.file()).unwrap();
+    fs::remove_file(&image).unwrap();
+    fs::rename(&target, &image).unwrap();
+    for id in plain.models.keys() {
+        assert_ne!(plain.models[id].revision, second.models[id].revision);
     }
 }

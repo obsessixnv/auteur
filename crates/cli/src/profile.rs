@@ -1,12 +1,57 @@
 //! Measure outside the simulation. Three clean runs for throughput, then
 //! separate passes for system diagnostics and synchronous picture readback.
 use super::{Args, Session};
-use kernel::{Result, Scene, View};
+use kernel::{InputLog, Kernel, Result, Scene, View};
 use render::Renderer;
+use script::CompiledRules;
 use std::{
     collections::BTreeMap,
     time::{Duration, Instant},
 };
+
+// Keep the measurements on the same revision even if an author edits a
+// source file between passes. Only immutable inputs are shared. Each pass
+// has a new physics world, rule context and input cursor at tick zero.
+struct Fixture {
+    world: store::World,
+    has_sound_table: bool,
+    inputs: InputLog,
+    program: Option<CompiledRules>,
+}
+
+impl Fixture {
+    fn load(args: &Args) -> Result<Self> {
+        let file = args.file()?;
+        let has_sound_table = file.extension().is_some_and(|ext| ext == "world");
+        let world = if has_sound_table {
+            store::load(&file)?
+        } else {
+            store::World::of(Scene::load(&file)?)
+        };
+        Ok(Self {
+            world,
+            has_sound_table,
+            inputs: args.inputs()?,
+            program: args
+                .opt("rules")
+                .map(|dir| CompiledRules::from_directory(dir.as_ref()))
+                .transpose()?,
+        })
+    }
+
+    fn fresh(&self) -> Result<Session> {
+        Ok(Session {
+            kernel: Kernel::new(&self.world.scene),
+            inputs: self.inputs.clone(),
+            rules: self
+                .program
+                .as_ref()
+                .map(CompiledRules::instantiate)
+                .transpose()?,
+            sounds: self.has_sound_table.then(|| self.world.sounds.clone()),
+        })
+    }
+}
 
 fn same(run: &mut Session, expected: u64) -> Result<()> {
     let actual = run.kernel.state_hash();
@@ -32,10 +77,13 @@ pub fn run(args: &Args) -> Result<()> {
     if ticks == 0 || frames > ticks {
         return Err("profile needs a positive tick count and 0 to that many frames".into());
     }
+    let before = Instant::now();
+    let fixture = Fixture::load(args)?;
+    let import = before.elapsed();
     let mut throughputs = [0.0; 3];
     let mut expected = None;
     for rate in &mut throughputs {
-        let mut game = args.session()?;
+        let mut game = fixture.fresh()?;
         let start = Instant::now();
         for t in 0..ticks {
             let input = game.inputs.at(t);
@@ -56,7 +104,7 @@ pub fn run(args: &Args) -> Result<()> {
     );
 
     let mut times = BTreeMap::<&str, Duration>::new();
-    let mut game = args.session()?;
+    let mut game = fixture.fresh()?;
     for t in 0..ticks {
         let input = game.inputs.at(t);
         if game.rules.is_some() {
@@ -90,29 +138,27 @@ pub fn run(args: &Args) -> Result<()> {
         );
     }
     drop(game);
+    println!("setup import_ms {:.3}", import.as_secs_f64() * 1000.);
     if frames > 0 {
-        draw(args, ticks, frames, hash, size, mode)?;
+        draw(&fixture, ticks, frames, hash, size, mode)?;
     }
     println!("profile replays agree at tick {ticks}");
     Ok(())
 }
 
 fn draw(
-    args: &Args,
+    fixture: &Fixture,
     ticks: u64,
     frames: u64,
     hash: u64,
     size: render::Size,
     mode: render::RenderMode,
 ) -> Result<()> {
-    let file = args.file()?;
-    let world = if file.extension().is_some_and(|ext| ext == "world") {
-        store::load(&file)?
-    } else {
-        store::World::of(Scene::load(&file)?)
-    };
-    let mut game = args.session()?;
+    let world = &fixture.world;
+    let mut game = fixture.fresh()?;
+    let start = Instant::now();
     let mut renderer = Renderer::with_mode(size, mode)?.ok_or("no graphics adapter for profile")?;
+    let device = start.elapsed();
     // The two old .scene benchmarks predate views. The fallback is drawing
     // metadata only, never inserted into the running scene.
     let fallback = View {
@@ -121,6 +167,7 @@ fn draw(
         target: [0., 2., 0.],
         fov: 45.,
     };
+    let start = Instant::now();
     let bodies = game.kernel.bodies();
     let scene = game.kernel.structure();
     let warmup = renderer.frame(
@@ -128,9 +175,10 @@ fn draw(
         &bodies,
         scene.views.first().unwrap_or(&fallback),
         &world.labels,
-        render::Looks::from(&world).at_tick(game.kernel.tick()),
+        render::Looks::from(world).at_tick(game.kernel.tick()),
     )?;
     renderer.recycle(warmup);
+    let warmup = start.elapsed();
     let mut sample = Vec::new();
     for t in 0..ticks {
         let input = game.inputs.at(t);
@@ -147,7 +195,7 @@ fn draw(
             &bodies,
             scene.views.first().unwrap_or(&fallback),
             &world.labels,
-            render::Looks::from(&world).at_tick(game.kernel.tick()),
+            render::Looks::from(world).at_tick(game.kernel.tick()),
         )?;
         renderer.recycle(picture);
         sample.push(start.elapsed());
@@ -156,6 +204,11 @@ fn draw(
     assert_eq!(sample.len() as u64, frames);
     sample.sort_unstable();
     let ms = |t: Duration| t.as_secs_f64() * 1000.0;
+    println!(
+        "setup renderer_ms {:.3} warmup_ms {:.3}",
+        ms(device),
+        ms(warmup)
+    );
     let mean = ms(sample.iter().sum()) / frames as f64;
     let p95 = ms(sample[(sample.len() * 95).div_ceil(100) - 1]);
     println!(

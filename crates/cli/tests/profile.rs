@@ -34,6 +34,17 @@ fn profiling_matches_an_ordinary_run_and_reports_each_sound_once() {
     let profile = run("profile", "--frames", "0");
     assert!(profile.contains(&format!("ticks/s hash {hash}")));
     assert!(profile.contains("profile replays agree at tick 90"));
+    let setup: Vec<_> = profile
+        .lines()
+        .filter(|s| s.starts_with("setup "))
+        .collect();
+    assert_eq!(setup.len(), 1);
+    let ms: f64 = setup[0]
+        .strip_prefix("setup import_ms ")
+        .unwrap()
+        .parse()
+        .unwrap();
+    assert!(ms.is_finite() && ms >= 0.0);
     assert!(!profile.contains("render "));
     assert!(profile.contains("system script/rules "));
     assert!(profile.contains("system avian/solver/"));
@@ -51,6 +62,29 @@ fn profiling_matches_an_ordinary_run_and_reports_each_sound_once() {
     };
     assert_eq!(sounds(&profile), sounds(&ordinary));
     assert_eq!(sounds(&profile).lines().count(), 4);
+}
+
+#[test]
+fn profile_handles_legacy_scene_and_empty_sound_table() {
+    let output = Command::new(env!("CARGO_BIN_EXE_eng"))
+        .args([
+            "profile",
+            "../../scenes/m1_chaos.scene",
+            "--ticks",
+            "3",
+            "--frames",
+            "0",
+        ])
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let report = String::from_utf8(output.stdout).unwrap();
+    assert!(report.contains("profile replays agree at tick 3"));
+    assert!(!report.contains("script/rules"));
 }
 
 #[test]
