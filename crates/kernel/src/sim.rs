@@ -909,10 +909,7 @@ impl Scene {
     /// Select visible launches when a guest has read ahead or an edit
     /// has arrived before the current simulation step.
     pub fn frame_hash_at(&self, bodies: &[BodyState], tick: u64) -> u64 {
-        self.hash_with_effects(
-            bodies,
-            self.effects.iter().filter(|e| e.age(tick).is_some()),
-        )
+        self.hash_with_effects(bodies, self.visible_effects(tick))
     }
 
     fn hash_with_effects<'a>(

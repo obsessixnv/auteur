@@ -760,6 +760,14 @@ impl Stage {
             &mut batch,
             &mut covered,
         );
+        self.effects.impact.draw(
+            world,
+            scene,
+            bodies,
+            &looks,
+            &covered,
+            self.lights.reflections,
+        );
         for (body, state) in scene.bodies.iter().zip(bodies) {
             assert_eq!(body.id, state.id, "bodies are in stable-ID order");
             if covered.contains(&body.id) {

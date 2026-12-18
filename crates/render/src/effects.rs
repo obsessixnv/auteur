@@ -1,5 +1,6 @@
-//! A single particle mesh, entirely rebuilt from launch data.
+//! Particle meshes rebuilt from launch data.
 //! No render frame count, wall clock, alpha sorting or mutable RNG.
+mod impact;
 mod spray;
 
 use bevy::{
@@ -10,6 +11,7 @@ use kernel::{Effect, EffectKind, TICKS_PER_SECOND};
 
 #[derive(Default)]
 pub(super) struct Layer {
+    pub(super) impact: impact::Layer,
     drawn: Option<(Entity, Handle<Mesh>)>,
     material: Option<Handle<StandardMaterial>>,
     soft: bool,
@@ -26,7 +28,9 @@ impl Layer {
         }
         let mut batch = Batch { eye, ..default() };
         for e in bursts {
-            if let Some(age) = e.age(tick) {
+            if !e.kind.uses_velocity()
+                && let Some(age) = e.age(tick)
+            {
                 batch.add(e, age);
             }
         }
@@ -137,6 +141,7 @@ impl Batch {
             EffectKind::Dust => 18,
             EffectKind::Sparks => 28,
             EffectKind::Spray => 12,
+            _ => return,
         };
         for i in 0..count {
             let r = |index: u32| sample(seed, i * 6 + index);
@@ -197,6 +202,7 @@ impl Batch {
                         fade,
                     );
                 }
+                _ => unreachable!(),
             }
         }
     }

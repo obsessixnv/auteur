@@ -185,6 +185,12 @@ interface World {
    * launch speed, clamped to 0.125 through 2 times the default.
    */
   effect(kind: "dust" | "sparks" | "spray", position: Vec3, normal?: Vec3): void;
+  /**
+   * Throw material from a world position with initial velocity in m/s.
+   * Shares the eight-launch budget. Pigment leaves red marks on scenery
+   * for up to sixty seconds (the newest 96 launches, keeping whole ticks).
+   */
+  effect(kind: "pigment" | "water" | "chips" | "hotmetal", position: Vec3, velocity: Vec3): void;
   /** Play a named sound once, when this tick succeeds. */
   sound(name: string): void;
   /** Play once at a world position in metres, rounded to millimetres. Gain is 0 to 1, default 1. */

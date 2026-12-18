@@ -1,0 +1,26 @@
+# A finite wall above a neutral plane for material response tests.
+world.gravity 0 -9.81 0
+world.particles impacts
+world.sun -.65 .95 .63 1 .86 .72 6100
+world.ambient .61 .73 .95 315
+
+1.body static
+1.shape box 12 .2 10
+1.position 0 -.1 0
+1.colour .39 .38 .36
+1.roughness .72
+2.body static
+2.shape box 6.8 3.4 .16
+2.position 0 1.7 -1.6
+2.colour .48 .46 .43
+2.roughness .68
+3.body static
+3.shape box 6.9 .11 .22
+3.position 0 .055 -1.6
+3.colour .32 .31 .29
+3.roughness .71
+
+50.view 32
+50.position 2.45 2.18 4.12
+50.target .12 1.04 -.47
+world.complete

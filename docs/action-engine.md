@@ -68,6 +68,8 @@ Use a portable rules library to define attacks, body volumes, guard, movement an
 
 ### 6. Make the response specific to the surface
 
+See the [contact helper and spatial sound generator](../authoring/impact/README.md) and [native measurements](decisions/0239-material-impacts.md). The 64-launch case is over budget. Current deposits attach to static geometry. Moving receivers remain open.
+
 Drive particles, sound, recoil and persistent wet marks from confirmed contact. Separate a cut, an armoured deflection, a stone strike and a miss. Let velocity control the fan, gravity bend the path and the receiving surface determine the deposit. Support a reduced-blood setting and a bounded cost.
 
 - Check the first surface hit, impact orientation, floor and wall adhesion, drying, expiry and pool exhaustion. No spray through the first facing wall. No floating puddles, duplicate deposits on a seek or blood from a blocked blow. Compare live, restored and cold replay at matched ticks.

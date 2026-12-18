@@ -42,6 +42,8 @@ pub struct Environment {
     /// Scale of the visible scattering close to a local light.
     pub halos: Option<f32>,
     pub soft_particles: bool,
+    /// Prepare material impact meshes and shaders on the opening picture.
+    pub impact_warmup: bool,
     pub reflections: bool,
     /// Impact strength and upper perceptual roughness on wet surfaces.
     pub ripples: Option<[f32; 2]>,
@@ -301,13 +303,20 @@ impl Environment {
                 });
             }
             "particles" => {
-                if v != "soft" {
-                    return Err(format!("line {n}: expected world.particles soft").into());
-                }
-                if self.soft_particles {
+                if self.soft_particles || self.impact_warmup {
                     return Err(duplicate().into());
                 }
-                self.soft_particles = true;
+                (self.soft_particles, self.impact_warmup) = match v {
+                    "soft" => (true, false),
+                    "impacts" => (false, true),
+                    "soft impacts" => (true, true),
+                    _ => {
+                        return Err(format!(
+                            "line {n}: expected world.particles soft, impacts or soft impacts"
+                        )
+                        .into());
+                    }
+                };
             }
             "sun" => {
                 let sun = read(v, n, field, [AXIS, AXIS, AXIS, RGB, RGB, RGB, POWER])?;
@@ -366,8 +375,13 @@ impl Environment {
                 format!("{name} {}", nums(&[weather.intensity, x, z])),
             ))
         }
-        if self.soft_particles {
-            out.push(("world.particles".into(), "soft".into()))
+        if self.soft_particles || self.impact_warmup {
+            let particles = match (self.soft_particles, self.impact_warmup) {
+                (true, true) => "soft impacts",
+                (true, false) => "soft",
+                _ => "impacts",
+            };
+            out.push(("world.particles".into(), particles.into()))
         }
         if let Some(v) = self.sun {
             out.push(("world.sun".into(), nums(&v)))
@@ -822,8 +836,30 @@ world.complete";
     }
 
     #[test]
+    fn material_impact_preparation_is_optional_and_round_trips_alongside_soft_particles() {
+        let bare = parse(&format!("{BODY}world.complete\n")).unwrap();
+        assert!(!bare.lighting.environment.impact_warmup);
+        for (mode, soft, warm) in [
+            ("soft", true, false),
+            ("impacts", false, true),
+            ("soft impacts", true, true),
+        ] {
+            let text = format!("{BODY}world.particles {mode}\nworld.complete\n");
+            let world = parse(&text).unwrap();
+            assert_eq!(world.scene, bare.scene);
+            assert_eq!(world.lighting.environment.impact_warmup, warm);
+            assert_eq!(world.lighting.environment.soft_particles, soft);
+            assert_eq!(world, parse(&to_text(&world)).unwrap());
+            assert_eq!(changes(&bare, &world).len(), 1);
+        }
+    }
+
+    #[test]
     fn invalid_appearance_never_silently_falls_back() {
         for line in [
+            "world.particles impacts\nworld.particles soft",
+            "world.particles impacts soft",
+            "world.particles soft impacts extra",
             "world.sun 0 0 0 1 1 1 99",
             "world.fog 1 1 1 -1",
             "world.weather rain 0 0 0",

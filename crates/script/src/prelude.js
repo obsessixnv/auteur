@@ -372,8 +372,12 @@
       out.push(`motor ${joint} ${angle} ${speed}`);
     },
     effect(kind, position, normal = {x: 0, y: 1, z: 0}) {
-      if (kind !== "dust" && kind !== "sparks" && kind !== "spray") throw new TypeError("effect: expected dust, sparks or spray");
-      out.push(`effect ${kind} ${words3("effect position", position)} ${words3("effect normal", normal)}`);
+      const impact = kind === "pigment" || kind === "water" || kind === "chips" || kind === "hotmetal";
+      if (!impact && kind !== "dust" && kind !== "sparks" && kind !== "spray") {
+        throw new TypeError("effect: expected dust, sparks or spray, pigment, water, chips or hotmetal");
+      }
+      if (impact && arguments[2] === undefined) throw new TypeError("effect: expected a velocity");
+      out.push(`effect ${kind} ${words3("effect position", position)} ${words3(impact ? "effect velocity" : "effect normal", normal)}`);
     },
     sound(name) {
       cue("sound", arguments);

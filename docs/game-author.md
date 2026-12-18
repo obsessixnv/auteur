@@ -1004,6 +1004,8 @@ The [Saltline suspension](../games/saltline/chassis.ts) uses wheel
 contact speeds and the height of the water to choose where and when
 to launch spray. The water and tyres belong to the game.
 
+For [material impacts](decisions/0239-material-impacts.md), give the measured contact point and the launch velocity in metres per second. The new kinds are `pigment`, `water`, `chips` and `hotmetal`. For example, `w.effect("pigment", point, {x:2, y:1.6, z:-3})` sends liquid toward the first eligible static receiver. The [portable helper](../authoring/impact/README.md) can choose the response and play a positional sound. Add `world.particles impacts` to prepare those shaders during startup or `world.particles soft impacts` when you also use soft particles. Launches share the existing budget of eight per tick and count in the visible replay history. Preserve the executable with any revision-sensitive saves.
+
 A resting body stays in contact for many ticks. Save the previous
 contact in a world value such as `value.down 0` so one landing
 produces one burst. For a ball numbered 10 on floor 4 at height zero,

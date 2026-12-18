@@ -1,0 +1,279 @@
+//! Project a finite, shallow patch onto the triangles that received a drop.
+//! Geometry is clipped against all six sides, before drawing any pixels.
+use super::{
+    atlas,
+    mesh::Batch,
+    receivers::{Field, Hit},
+    sample,
+};
+use bevy::prelude::Vec3;
+use kernel::EffectKind;
+
+const MAX_FACES: usize = 32;
+const MAX_VERTICES: usize = 98_304;
+
+struct Polygon {
+    points: [Vec3; 16],
+    count: usize,
+}
+
+impl Polygon {
+    fn new(points: &[Vec3]) -> Self {
+        let mut p = Self {
+            points: [Vec3::ZERO; 16],
+            count: points.len(),
+        };
+        p.points[..points.len()].copy_from_slice(points);
+        p
+    }
+
+    fn slice(&self) -> &[Vec3] {
+        &self.points[..self.count]
+    }
+
+    fn plane(&mut self, axis: usize, edge: f32, sign: f32) {
+        if self.count < 3 {
+            return;
+        }
+        let mut output = [Vec3::ZERO; 16];
+        let mut n = 0;
+        let mut a = self.points[self.count - 1];
+        let mut da = (edge - a[axis]) * sign;
+        for &b in self.slice() {
+            let db = (edge - b[axis]) * sign;
+            if da * db < 0. {
+                output[n] = a.lerp(b, da / (da - db));
+                n += 1;
+            }
+            if db >= 0. {
+                output[n] = b;
+                n += 1;
+            }
+            a = b;
+            da = db;
+        }
+        self.points = output;
+        self.count = n;
+    }
+
+    fn interval(&mut self, axis: usize, low: f32, high: f32) {
+        self.plane(axis, low, -1.);
+        self.plane(axis, high, 1.);
+    }
+}
+
+struct Piece {
+    points: Vec<Vec3>,
+    normal: Vec3,
+    tangent: [f32; 4],
+}
+
+struct Patch {
+    centre: Vec3,
+    u: Vec3,
+    v: Vec3,
+    depth: Vec3,
+    tile: usize,
+    pieces: Vec<Piece>,
+}
+
+#[derive(Clone, Copy)]
+struct Finish {
+    colour: [f32; 4],
+    roughness: f32,
+    lift: f32,
+}
+
+impl Patch {
+    fn new(
+        field: &Field,
+        hit: Hit,
+        centre: Vec3,
+        along: Vec3,
+        half: [f32; 2],
+        tile: usize,
+    ) -> Self {
+        let u = half[0] * along;
+        let v = half[1] * hit.normal.cross(along);
+        let depth = hit.normal * (0.012 + half[1] * 0.045);
+        let local = |p: Vec3| {
+            let a = p - centre;
+            Vec3::new(
+                a.dot(u) / u.length_squared(),
+                a.dot(v) / v.length_squared(),
+                a.dot(depth) / depth.length_squared(),
+            )
+        };
+        let mut pieces = Vec::new();
+        field.nearby(hit, centre, u.abs() + v.abs() + depth.abs(), |face| {
+            let normal = face.normal();
+            if normal.dot(hit.normal) < 0.54 {
+                return true;
+            }
+            let mut poly = Polygon::new(&face.0.map(local));
+            for axis in 0..3 {
+                poly.interval(axis, -1., 1.);
+            }
+            if poly.count >= 3 {
+                let t = along.reject_from_normalized(normal).normalize_or_zero();
+                pieces.push(Piece {
+                    points: poly.slice().to_vec(),
+                    normal,
+                    tangent: [t.x, t.y, t.z, 1.],
+                });
+            }
+            pieces.len() < MAX_FACES
+        });
+        Self {
+            centre,
+            u,
+            v,
+            depth,
+            tile,
+            pieces,
+        }
+    }
+
+    fn draw(&self, batch: &mut Batch, finish: Finish, width: f32, height: f32, offset: f32) {
+        if width < 0.001 || height < 0.001 {
+            return;
+        }
+        for piece in &self.pieces {
+            let mut poly = Polygon::new(&piece.points);
+            if width < 1. {
+                poly.interval(0, offset - width, offset + width);
+            }
+            if height < 1. {
+                poly.interval(1, -height, height);
+            }
+            if poly.count < 3 || batch.xyz.len() + poly.count > MAX_VERTICES {
+                continue;
+            }
+            let first = batch.first();
+            for q in poly.slice() {
+                let p = self.centre
+                    + q.x * self.u
+                    + q.y * self.v
+                    + q.z * self.depth
+                    + piece.normal * finish.lift;
+                let uv = atlas::uv(self.tile, (q.x - offset) / width, q.y / height);
+                batch.mark(
+                    p,
+                    piece.normal,
+                    piece.tangent,
+                    finish.colour,
+                    uv,
+                    finish.roughness,
+                );
+            }
+            for i in 1..poly.count as u32 - 1 {
+                batch.indices.extend([first, first + i, first + i + 1]);
+            }
+        }
+    }
+}
+
+pub(super) struct Deposit {
+    stain: Patch,
+    drip: Option<Patch>,
+    seed: u32,
+    water: bool,
+    dry_time: f32,
+}
+
+impl Deposit {
+    pub fn new(
+        field: &Field,
+        hit: Hit,
+        velocity: Vec3,
+        gravity: Vec3,
+        radius: f32,
+        seed: u32,
+        kind: EffectKind,
+    ) -> Self {
+        let r = |i| sample(seed, i);
+        let water = kind == EffectKind::Water;
+        let n = hit.normal;
+        let sideways = velocity.reject_from_normalized(n);
+        let incoming = sideways.normalize_or(n.any_orthonormal_vector());
+        let incidence = (-velocity.normalize_or_zero().dot(n)).clamp(0., 1.);
+        let tiny = radius < 0.009;
+        let width =
+            (radius * (2.9 + 0.38 * velocity.length()) * (0.69 + 0.52 * r(21))).clamp(0.008, 0.202);
+        let skid = !tiny && (incidence < 0.63 || r(28) < 0.23);
+        let length = width * (1.16 + 1.9 * (1. - incidence) + if skid { 0.96 } else { 0. });
+        let tile = if tiny {
+            10 + (2. * r(22)) as usize
+        } else if skid {
+            6 + (4. * r(22)) as usize
+        } else {
+            (6. * r(22)) as usize
+        };
+        let stain = Patch::new(
+            field,
+            hit,
+            hit.point + 0.17 * length * incoming,
+            incoming,
+            [length, width],
+            tile,
+        );
+        let fall = gravity.reject_from_normalized(n);
+        let drip = if !water && fall.length() > 5. && radius > 0.009 && r(23) > 0.18 {
+            let distance = (radius * (5.5 + 13. * r(24))).min(0.46);
+            let down = fall.normalize();
+            let breadth = (radius * 1.6).clamp(0.01, 0.045);
+            Some(Patch::new(
+                field,
+                hit,
+                hit.point + down * (distance * 0.94),
+                down,
+                [distance, breadth],
+                12 + (4. * r(25)) as usize,
+            ))
+        } else {
+            None
+        };
+        Self {
+            stain,
+            drip,
+            water,
+            seed,
+            dry_time: 5. + 15. * r(26) + 580. * radius,
+        }
+    }
+
+    fn finish(&self, age: f32, left: f32) -> Finish {
+        let r = |i| sample(self.seed, i);
+        let lift = 0.00072 + 0.00035 * r(31);
+        if self.water {
+            return Finish {
+                colour: [0.18, 0.34, 0.42, 0.49 * (left / 0.85).clamp(0., 1.)],
+                roughness: 0.108 + 0.09 * r(32),
+                lift,
+            };
+        }
+        let t = ((age - 0.8) / self.dry_time).clamp(0., 1.);
+        let dry = t * t * (3. - 2. * t);
+        let red = (0.181 - 0.128 * dry) * (0.72 + 0.53 * r(33));
+        Finish {
+            colour: [red, 0.0025 + 0.002 * dry, 0.0032 - 0.0016 * dry, 1.],
+            roughness: 0.138 + 0.112 * r(32) + 0.552 * dry,
+            lift: lift + (1. - dry) * 0.00034,
+        }
+    }
+
+    pub fn draw(&self, batch: &mut Batch, age: f32, left: f32) {
+        if batch.xyz.len() >= MAX_VERTICES {
+            return;
+        }
+        let finish = self.finish(age, left);
+        let fade = (left / 0.8).clamp(0., 1.);
+        let spread = fade * (1. - 0.78 * (1. - age * 9.).clamp(0., 1.).powi(3));
+        self.stain.draw(batch, finish, spread, spread, 0.);
+        if let Some(drip) = &self.drip {
+            let front = ((age - 0.09) / (0.8 + 5. * drip.u.length())).clamp(0., 1.);
+            let length = front * (2. - front);
+            drip.draw(batch, finish, length, fade, length - 1.);
+        }
+    }
+}

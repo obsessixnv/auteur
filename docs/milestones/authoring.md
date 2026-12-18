@@ -4,6 +4,8 @@ Follow the [engine plan](../plan.md). This log records evidence and unfinished w
 
 ## Handover · 18 December
 
+- [Material impacts](../decisions/0239-material-impacts.md) follow the first static receiver, leave wet marks and decay on recorded time. The 720p PBR gate profile reached 11.19 ms at p95 with 16 launches and 20.97 ms with 64. The heavier case exceeds the frame budget. The [authoring helper](../../authoring/impact/README.md) includes optional generated audio and material overrides.
+
 - [Art direction](../decisions/0241-art-direction.md) caught a blocked route marker, a small UV chart, a repeated accent and a competing lamp. All four cleared on repair. In Keeper, the boss's mask had 2.13 colour texels per pixel at the lower decile while the clothing fell below one. The offline viewer pairs the measurements with the original PNGs.
 
 - The [camera survey](../decisions/0240-camera-survey.md) records the first opaque surface and all projected subjects at each sample. It located both ends and the centre of a moving ribbon across two poses. Keeper retained all five control PNGs and 18,621 states.
