@@ -46,11 +46,29 @@ class RenderedEvidence(unittest.TestCase):
                 raw = subprocess.check_output(["ffmpeg","-v","error","-nostdin","-i",png,
                                                "-f","rawvideo","-pix_fmt","rgba","pipe:1"],timeout=30)
                 self.assertEqual(sha256(raw).hexdigest(),row[-2])
+            # The same case needs neither a fabricated duration header nor a
+            # separate window session. Verify identical source samples and pixels.
+            via_case = path/"case"
+            command = [ROOT/"auteur","journey-reel",game.root,"--case","win",
+                       "--hashes",expected,"--cuts","0:0,206:207,212:214",
+                       "--out",via_case,"--size","320x180"]
+            output = subprocess.run(command,check=True,capture_output=True,text=True,timeout=180)
+            resolved = json.loads(output.stdout)
+            self.assertEqual(resolved["case"],"win")
+            self.assertEqual(resolved["expected"],case["expect"])
+            self.assertEqual(resolved["inputs"],sha256(game.local(case["inputs"]).read_bytes()).hexdigest())
+            for key in ["shots","ticks","states_sha256","end","events_sha256"]:
+                self.assertEqual(resolved[key],report[key],key)
+            for file in ("frames.tsv","timeline.wav"):
+                self.assertEqual((via_case/file).read_bytes(),(out/file).read_bytes(),file)
             bad = expected.read_text().splitlines()
             bad[-1] = f"{case['ticks']} {int(bad[-1].split()[1],16)^1:016x}"
             expected.write_text("\n".join(bad)+"\n")
             with self.assertRaisesRegex(ValueError,"Recorded state differs"):
                 journey_reel(game,take,"0:0",path/"wrong",hashes=expected,size="320x180")
+            self.assertFalse((path/"wrong").exists())
+            with self.assertRaisesRegex(ValueError,"Recorded state differs"):
+                journey_reel(game,None,"0:0",path/"wrong",case="win",hashes=expected,size="320x180")
             self.assertFalse((path/"wrong").exists())
             self.assertEqual(inventory(game.root),original)
 

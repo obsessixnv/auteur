@@ -109,13 +109,27 @@ def ledger(folder, metadata, chosen, hashes, pixels):
         require(not source.read(1),"Unexpected entries after the last picture")
 
 
-def journey_reel(project,recording,cuts,out,*,hashes=None,size="1280x720",render="pbr"):
+def input_source(project, recording, case):
+    """The manifest owns the whole case, including quiet time after the last input."""
+    require((case is None) != (recording is None),"Choose exactly one case or recording")
+    if case is None:
+        raw = recording_file(recording)
+        ticks,controls = parse_recording(raw,limit=LIMIT)
+        return recording,ticks,raw,controls
+    require(case in project.cases,f"Unknown case {case}")
+    spec = project.cases[case]
+    require("stage" not in spec,"Choose a campaign case. Use reel for an isolated stage.")
+    path = project.local(spec["inputs"])
+    data = recording_file(path)
+    return path,spec["ticks"],data,data
+
+
+def journey_reel(project,recording,cuts,out,*,case=None,hashes=None,size="1280x720",render="pbr"):
     require(not out.resolve().is_relative_to(project.root),"Choose a folder outside the game")
     require(shutil.which("ffmpeg") and shutil.which("ffprobe"),"A reel requires ffmpeg and ffprobe")
     require(render in {"pbr","balanced","judge"},"Unknown renderer")
     width,height = movie_size(size)
-    raw = recording_file(recording)
-    ticks,controls = parse_recording(raw,limit=LIMIT)
+    recording,ticks,raw,controls = input_source(project,recording,case)
     chosen,shots = selection(cuts,ticks)
     saved = recording_file(hashes) if hashes is not None else None
     recorded = list(states(BytesIO(saved),ticks,"recorded")) if saved is not None else None
@@ -131,6 +145,11 @@ def journey_reel(project,recording,cuts,out,*,hashes=None,size="1280x720",render
         copy_source(project.root,work/"source")
         game = Project(work/"source",engine=project.engine)
         require(inventory(game.root)==files,"Game changed while preparing the reel")
+        if case is not None:
+            require(game.cases.get(case)==project.cases[case] and
+                    recording_file(game.local(game.cases[case]["inputs"]))==controls,
+                    "Case changed while preparing the reel")
+            report.update(case=case,expected=game.cases[case]["expect"])
         take = work/"take.log"
         take.write_bytes(controls)
         options = ["--inputs",take,"--ticks",str(ticks),"--cuts",cuts]

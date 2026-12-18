@@ -4,12 +4,32 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from .journey_reel import frames, read_states, selection
+from .journey_reel import frames, input_source, read_states, selection
 from .project import Project, create
 from .soundcheck import BLOCK, pcm
 
 
 class CampaignCuts(unittest.TestCase):
+    def test_case_duration_comes_from_the_manifest(self):
+        with tempfile.TemporaryDirectory() as work:
+            create(Path(work)/"game","switchback")
+            game = Project(Path(work)/"game")
+            spec = game.cases["win"]
+            path = game.local(spec["inputs"])
+            data = b"# played with a misleading header: 1 ticks\n"
+            path.write_bytes(data)
+            self.assertGreater(spec["ticks"],1)
+            self.assertEqual(input_source(game,None,"win"),(path,spec["ticks"],data,data))
+            self.assertEqual(input_source(game,path,None)[1],1)
+            path.write_bytes(b"")
+            self.assertEqual(input_source(game,None,"win"),(path,spec["ticks"],b"",b""))
+            for args in [(path,"win"),(None,None),(None,"lost-case")]:
+                with self.assertRaises(ValueError):
+                    input_source(game,*args)
+            spec["stage"] = game.first
+            with self.assertRaisesRegex(ValueError,"isolated stage"):
+                input_source(game,None,"win")
+
     def test_strict_cut_boundaries(self):
         chosen,shots = selection("0:0,35999:36000,216000:216000",216000)
         self.assertEqual(chosen,[0,35999,36000,216000])

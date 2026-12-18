@@ -1742,7 +1742,13 @@ physics checks unchanged.
 
 ### Film highlights from a long campaign
 
-Choose the absolute picture numbers from the recording. Each pair includes both endpoints. For example, take two seconds from the opening and four seconds from minute thirteen.
+For [a saved campaign case](decisions/0217-case-reel.md), read the input and duration directly from `auteur.json`. This includes the time after the last button release.
+
+```sh
+./auteur journey-reel projects/my-game --case win --cuts 0:59,140:209 --out dist/win
+```
+
+For a window recording, substitute `--recording` for `--case`. Choose absolute picture numbers. Each pair includes both endpoints. This example takes two seconds from the opening and four seconds from minute thirteen.
 
 ```sh
 ./auteur journey-reel projects/my-game --recording my-route.log \
