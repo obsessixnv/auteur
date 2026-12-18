@@ -115,6 +115,11 @@ jobs:
       - run: npm ci
       # Software DX12 can spend nearly the whole hour drawing the test
       # pictures. Keep the two sets disjoint and the same debug profile.
+      # Keep Rust debug assertions and GPU validation. The DX12 shader
+      # compiler otherwise skips optimization in a debug build.
+      - name: Use optimized DX12 shaders for the software lighting tests
+        if: matrix.lane == 'lighting'
+        run: '"WGPU_DEBUG=0" >> $env:GITHUB_ENV'
       - run: python -B .github/windows_libraries.py ${{ matrix.lane }}
 
   scale-match:

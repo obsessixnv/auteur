@@ -218,3 +218,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0212](0212-reversible-edits.md) | Stage pure poses, value changes and camera edits with a reversible log before touching physics. |
 | [0213](0213-numeric-transport.md) | Carry named values and frequent pose commands as doubles across the script boundary. |
 | [0214](0214-playtime.md) | Measure time in a campaign without conflating neutral input, idle time and agent deliberation. |
+| [0215](0215-windows-lighting.md) | Test compiler-optimised shaders on the Windows software lighting job with the same pixel checks. |
