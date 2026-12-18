@@ -1,0 +1,8 @@
+10 1 +skip
+11 1 -skip
+35 1 +forward
+336 1 +focus
+337 1 -focus
+380 1 -forward
+390 1 +light
+391 1 -light

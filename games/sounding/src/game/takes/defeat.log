@@ -1,0 +1,34 @@
+3 1 +skip
+4 1 -skip +look=12 +forward +sprint
+5 1 -look
+177 1 -sprint +look=34
+180 1 +look=8
+181 1 -look
+339 1 -forward
+363 1 +forward
+437 1 -forward
+1638 1 +use
+1639 1 -use +look=-11 +forward +sprint
+1640 1 +look=-34
+1643 1 +look=-8
+1644 1 -look
+1812 1 -sprint +look=34
+1815 1 +look=8
+1816 1 -look
+1862 1 +sprint
+1871 1 -forward -sprint +focus
+1872 1 -focus +forward
+1900 1 -forward +chain
+1901 1 -chain
+1957 1 +heavy
+1958 1 -heavy
+2032 1 +heavy
+2033 1 -heavy
+2107 1 +turn=-61 +look=-24 +forward
+2108 1 -look +turn=-10
+2109 1 -turn
+2245 1 +sprint
+2249 1 -sprint
+2277 1 +turn=3
+2278 1 -turn
+2285 1 -forward

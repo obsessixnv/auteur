@@ -35,9 +35,13 @@ You can use a shell or connect your agent through the [Model Context Protocol](B
 
 ## What we're testing now
 
-**18 December 2026 · [Shroudtide](games/shroudtide/README.md#play-the-game)** is a playable gothic action game built from the empty template. A wreck diver enters a fortress flooding from the inside. You can play the campaign, watch either ending, or change the rules and build your own Linux copy.
+**18 December 2026 · Two games from [one brief](games/shroudtide/BRIEF.md#the-prompt).** A wreck diver enters a fortress flooding from the inside. Each implementation started in an empty Auteur project with its own artwork, game rules, controls and recordings.
 
-A single harpoon pulls shields aside, carries the diver across a breach and interrupts the boss. The boss's oar now uses the same [swing trajectory](games/shroudtide/widow_arc.ts) for animation and damage. The hit follows the moving blade across 23 frames, so the timing of your dodge depends on where you stand.
+[![The Last Sounding, opening shot on the wreck at low tide](docs/showcase/sounding.png)](games/sounding/README.md)
+
+In **[The Last Sounding](games/sounding/README.md#play-a-local-build)**, the chain harpoon tears open a guard, carries you across a breach or interrupts your sister's attack. The package matched **93,466 states** and **32 checkpoint restarts**. A first visit by an agent exposed a false save message that every winning replay had missed. [See how the second game was built and tested.](games/sounding/README.md#a-second-start-from-the-same-brief)
+
+In **[Shroudtide](games/shroudtide/README.md#play-the-game)** the boss's oar uses the same [swing trajectory](games/shroudtide/widow_arc.ts) for animation and damage. The hit follows the moving blade across 23 frames, so the timing of your dodge depends on where you stand.
 
 | Question | What the tests show |
 | --- | --- |

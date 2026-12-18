@@ -1,0 +1,1567 @@
+711 1 +look=12 +forward +sprint
+712 1 -look
+884 1 -sprint +look=34
+887 1 +look=8
+888 1 -look
+917 1 +sprint
+923 1 -sprint
+943 1 -forward +focus
+944 1 -focus +forward
+973 1 -forward +chain
+974 1 -chain
+1030 1 +heavy
+1031 1 -heavy
+1105 1 +heavy
+1106 1 -heavy
+1180 1 +turn=-61 +look=-24 +forward
+1181 1 -look +turn=-8
+1182 1 -turn
+1315 1 +sprint
+1319 1 -sprint
+1360 1 +turn=-3
+1361 1 -turn
+1367 1 -forward +turn=-61
+1375 1 +forward +sprint
+1376 1 +turn=-24
+1377 1 -turn
+1440 1 -sprint
+1473 1 +sprint
+1478 1 -sprint
+1511 1 +sprint
+1517 1 -sprint
+1550 1 +sprint
+1555 1 -sprint
+1585 1 -forward +focus
+1586 1 -focus +forward
+1608 1 -forward +chain
+1609 1 -chain
+1665 1 +forward
+1672 1 -forward +heavy
+1673 1 -heavy
+1747 1 +light
+1748 1 -light
+1777 1 +light
+1778 1 -light
+1825 1 +light
+1826 1 -light
+1878 1 +turn=19 +look=-7 +forward
+1879 1 -turn -look
+1899 1 +turn=-33
+1900 1 -turn
+2019 1 +sprint
+2020 1 -sprint
+2041 1 -forward +use
+2042 1 -use
+2106 1 +use
+2107 1 -use
+2405 1 +turn=61 +look=-9
+2406 1 -look
+2423 1 +forward +sprint
+2424 1 +turn=46
+2425 1 -turn
+2502 1 -sprint
+2519 1 +turn=3
+2520 1 -turn
+2522 1 +sprint
+2536 1 +turn=-3
+2537 1 -turn
+2616 1 -sprint
+2649 1 +sprint
+2655 1 -sprint
+2688 1 +sprint
+2693 1 -sprint
+2723 1 +turn=3
+2724 1 -turn
+2726 1 +sprint
+2731 1 -sprint
+2768 1 -forward +turn=-61
+2776 1 +forward +sprint
+2777 1 +turn=-46
+2778 1 -turn
+2812 1 -sprint
+2845 1 +sprint
+2851 1 -sprint
+2884 1 +sprint
+2889 1 -sprint
+2922 1 +sprint
+2927 1 -sprint
+2960 1 +sprint
+2965 1 -sprint
+2998 1 +sprint
+3003 1 -sprint
+3035 1 +turn=-11
+3036 1 -turn +sprint
+3041 1 -sprint
+3074 1 +sprint
+3078 1 -forward -sprint +focus
+3079 1 -focus +forward
+3141 1 -forward +chain
+3142 1 -chain
+3198 1 +forward
+3234 1 -forward +heavy
+3235 1 -heavy
+3309 1 +chain
+3310 1 -chain
+3366 1 +heavy
+3367 1 -heavy
+3441 1 +light
+3442 1 -light
+3500 1 +back
+3516 1 -back +light
+3517 1 -light
+3554 1 +back
+3567 1 -back +light
+3568 1 -light
+3602 1 +back
+3611 1 -back +forward
+3628 1 -forward +back
+3646 1 -back +forward
+3661 1 -forward +back
+3672 1 -back +chain
+3673 1 -chain
+3729 1 +light
+3730 1 -light
+3767 1 +turn=-17 +look=-24 +forward
+3768 1 -turn -look
+3819 1 -forward +turn=-61
+3830 1 +forward
+3831 1 +turn=-36
+3832 1 -turn
+3889 1 +sprint
+3893 1 -sprint
+3942 1 +turn=45
+3943 1 -turn
+3960 1 -forward +use
+3961 1 -use
+4302 1 +turn=61 +look=-9
+4303 1 -look
+4312 1 +forward +sprint
+4313 1 +turn=35
+4314 1 -turn
+4373 1 -sprint
+4392 1 +turn=-3
+4393 1 -forward +turn=-61
+4399 1 +forward +sprint
+4401 1 +turn=-6
+4402 1 -turn
+4418 1 -forward -sprint +focus
+4419 1 -focus +forward
+4491 1 -forward +dodge +right
+4492 1 -dodge -right
+4527 1 +forward
+4558 1 -forward +heavy
+4559 1 -heavy
+4633 1 +light
+4634 1 -light
+4663 1 +light
+4664 1 -light
+4692 1 +light
+4693 1 -light
+4743 1 +turn=61 +look=-24
+4744 1 -look
+4751 1 +forward
+4752 1 +turn=40
+4753 1 -turn
+4853 1 +sprint
+4857 1 -sprint
+4890 1 +sprint
+4893 1 +turn=3
+4894 1 -turn
+4895 1 -sprint
+4928 1 +sprint
+4933 1 -sprint
+4943 1 +turn=3
+4944 1 -turn
+4966 1 +sprint
+4971 1 -sprint
+5004 1 +sprint
+5009 1 -sprint
+5042 1 +sprint
+5047 1 -sprint
+5067 1 -forward +focus
+5068 1 -focus +forward
+5090 1 -forward +chain
+5091 1 -chain
+5147 1 +forward
+5154 1 -forward +heavy
+5155 1 -heavy
+5229 1 +back
+5231 1 -back
+5233 1 +light
+5234 1 -light
+5263 1 +light
+5264 1 -light
+5317 1 +light
+5318 1 -light
+5369 1 +turn=9 +forward
+5370 1 -turn
+5406 1 -forward +turn=61
+5408 1 +forward
+5409 1 +turn=52
+5410 1 -turn
+5474 1 -forward +focus
+5475 1 -focus +forward
+5558 1 -forward +dodge +left
+5559 1 -dodge -left
+5594 1 +forward
+5625 1 -forward +heavy
+5626 1 -heavy
+5700 1 +light
+5701 1 -light
+5730 1 +light
+5731 1 -light
+5759 1 +light
+5760 1 -light
+5781 1 +turn=-61 +look=-34
+5782 1 -look
+5796 1 -turn +focus
+5797 1 -focus
+5810 1 +forward
+5843 1 -forward +back
+5859 1 -back +forward
+5872 1 -forward
+5877 1 +dodge +right
+5878 1 -dodge -right
+5913 1 +forward
+5937 1 -forward +chain
+5938 1 -chain
+5994 1 +forward
+6001 1 -forward +light
+6002 1 -light
+6050 1 +light
+6051 1 -light
+6105 1 +back
+6124 1 -back +forward
+6140 1 -forward +back
+6144 1 -back
+6154 1 +dodge +left
+6155 1 -dodge -left
+6190 1 +forward
+6219 1 -forward +chain
+6220 1 -chain
+6276 1 +light
+6277 1 -light
+6332 1 +light
+6333 1 -light
+6387 1 +back
+6404 1 -back
+6408 1 +dodge +right
+6409 1 -dodge -right
+6444 1 +forward
+6478 1 -forward +back
+6495 1 -back +forward
+6501 1 -forward +chain
+6502 1 -chain
+6558 1 +light
+6559 1 -light
+6614 1 +light
+6615 1 -light
+6669 1 +back
+6690 1 -back +forward
+6706 1 -forward +back
+6708 1 -back
+6718 1 +dodge +left
+6719 1 -dodge -left
+6754 1 +forward
+6783 1 -forward +chain
+6784 1 -chain
+6840 1 +light
+6841 1 -light
+6895 1 +light
+6896 1 -light
+6951 1 +back
+6958 1 -back +light
+6959 1 -light
+7011 1 +back
+7029 1 -back +forward
+7045 1 -forward +back
+7062 1 -back +forward
+7077 1 -forward +back
+7079 1 -back +chain
+7080 1 -chain
+7136 1 +light
+7137 1 -light
+7174 1 +turn=-61 +look=-24 +forward
+7175 1 -look +turn=-8
+7176 1 -turn
+7294 1 +turn=-3
+7295 1 -turn
+7297 1 -forward +turn=61
+7302 1 +forward +sprint
+7304 1 +turn=16
+7305 1 -turn
+7307 1 +turn=3
+7308 1 -turn
+7313 1 +turn=3
+7314 1 -turn
+7323 1 -sprint
+7342 1 -forward +use
+7343 1 -use
+7407 1 +turn=61
+7424 1 +forward +sprint
+7425 1 +turn=44
+7426 1 -turn
+7487 1 -sprint
+7507 1 +turn=16 +sprint
+7508 1 -turn
+7617 1 -sprint +turn=3
+7618 1 -turn
+7650 1 +sprint
+7656 1 -sprint
+7689 1 +sprint
+7694 1 -sprint
+7709 1 +turn=-3
+7710 1 -turn
+7727 1 +sprint
+7732 1 -sprint
+7765 1 +sprint
+7770 1 -sprint
+7803 1 +sprint
+7808 1 -sprint
+7841 1 +sprint
+7847 1 -sprint
+7856 1 +turn=3
+7857 1 -turn
+7883 1 +sprint
+7896 1 -sprint
+7926 1 +turn=-3
+7927 1 -turn
+7929 1 +sprint
+7934 1 -sprint
+7967 1 +sprint
+7972 1 -sprint
+8005 1 +sprint
+8010 1 -sprint
+8032 1 +turn=3
+8033 1 -turn
+8048 1 -forward +turn=61
+8055 1 +forward +sprint
+8056 1 +turn=32
+8057 1 -turn
+8091 1 -sprint
+8124 1 +sprint
+8125 1 -sprint
+8135 1 +turn=3
+8136 1 -turn
+8146 1 -forward +turn=61
+8151 1 +forward
+8152 1 +turn=30
+8153 1 -turn
+8154 1 +turn=3
+8155 1 -turn
+8157 1 +turn=3
+8158 1 -turn
+8163 1 -forward +use
+8164 1 -use
+8228 1 +turn=61
+8245 1 +forward +sprint
+8246 1 +turn=35
+8247 1 -turn
+8339 1 +turn=3
+8340 1 -turn
+8343 1 -sprint
+8363 1 -forward +turn=-61
+8365 1 +forward +sprint
+8366 1 +turn=-60
+8367 1 -turn
+8374 1 +turn=-3
+8375 1 -turn
+8440 1 -sprint
+8451 1 -forward +focus
+8452 1 -focus +forward
+8474 1 -forward +chain
+8475 1 -chain
+8531 1 +forward
+8538 1 -forward +heavy
+8539 1 -heavy
+8613 1 +light
+8614 1 -light
+8651 1 +light
+8652 1 -light
+8687 1 +back
+8704 1 -back +forward
+8718 1 -forward +light
+8719 1 -light
+8758 1 +back
+8770 1 -back +forward
+8786 1 -forward +back
+8790 1 -back +light
+8791 1 -light
+8828 1 +turn=-61 +look=-24 +forward
+8829 1 -look +turn=-57
+8830 1 -turn
+8936 1 +turn=3
+8937 1 -turn
+8938 1 -forward +turn=61
+8946 1 +forward
+8947 1 +turn=60
+8948 1 -turn
+8965 1 +sprint
+8970 1 -sprint
+9003 1 +sprint
+9008 1 -sprint
+9041 1 +sprint
+9047 1 -sprint
+9080 1 +sprint
+9085 1 -sprint
+9105 1 +turn=3
+9106 1 -turn
+9124 1 +turn=13 +sprint
+9125 1 -turn
+9135 1 -forward -sprint +focus
+9136 1 -focus +forward
+9226 1 -forward +dodge +right
+9227 1 -dodge -right
+9262 1 +forward
+9284 1 -forward +light
+9285 1 -light
+9314 1 +light
+9315 1 -light
+9343 1 +light
+9344 1 -light
+9394 1 +heavy
+9395 1 -heavy
+9469 1 +turn=61 +look=-24
+9470 1 -look
+9471 1 +forward
+9473 1 +turn=14
+9474 1 -turn
+9592 1 +sprint
+9598 1 -sprint
+9631 1 +sprint
+9636 1 -sprint
+9669 1 +sprint
+9674 1 -sprint
+9692 1 +turn=3
+9693 1 -turn
+9707 1 -forward +focus
+9708 1 -focus +forward
+9800 1 -forward +dodge +left
+9801 1 -dodge -left
+9836 1 +forward
+9867 1 -forward +heavy
+9868 1 -heavy
+9942 1 +light
+9943 1 -light
+9972 1 +light
+9973 1 -light
+10001 1 +light
+10002 1 -light
+10052 1 +turn=61 +look=-24
+10053 1 -look
+10062 1 +forward
+10064 1 -turn
+10066 1 +turn=3
+10067 1 -turn
+10134 1 -forward +turn=-61
+10149 1 +forward
+10150 1 +turn=-39
+10151 1 -turn
+10162 1 +sprint
+10166 1 -sprint
+10199 1 +sprint
+10204 1 -sprint
+10219 1 -forward +focus
+10220 1 -focus +forward
+10253 1 -forward +chain
+10254 1 -chain
+10310 1 +forward
+10318 1 -forward +heavy
+10319 1 -heavy
+10393 1 +heavy
+10394 1 -heavy
+10468 1 +back
+10482 1 -back +forward
+10496 1 -forward +back
+10498 1 -back +dodge +right
+10499 1 -dodge -right
+10537 1 +forward
+10574 1 -forward +heavy
+10575 1 -heavy
+10649 1 +turn=61 +look=-24 +forward
+10650 1 -look +turn=26
+10651 1 -turn
+10711 1 -forward +turn=-61
+10716 1 +forward
+10717 1 +turn=-37
+10718 1 -turn
+10752 1 +sprint
+10757 1 -sprint
+10790 1 +sprint
+10796 1 -sprint
+10818 1 +turn=-3
+10819 1 -turn
+10829 1 +sprint
+10834 1 -sprint
+10867 1 +sprint
+10872 1 -sprint
+10891 1 +turn=3
+10892 1 -turn
+10898 1 +turn=-13
+10899 1 -turn
+10905 1 +sprint
+10910 1 -sprint
+10943 1 +sprint
+10948 1 -sprint
+10981 1 +sprint
+10986 1 -sprint
+11019 1 +sprint
+11025 1 -sprint
+11031 1 -forward +focus
+11032 1 -focus +forward
+11095 1 -forward +chain
+11096 1 -chain
+11152 1 +forward
+11187 1 -forward +heavy
+11188 1 -heavy
+11262 1 +chain
+11263 1 -chain
+11319 1 +heavy
+11320 1 -heavy
+11394 1 +light
+11395 1 -light
+11453 1 +back
+11474 1 -back +forward
+11480 1 -forward +chain
+11481 1 -chain
+11537 1 +light
+11538 1 -light
+11592 1 +light
+11593 1 -light
+11648 1 +back
+11655 1 -back +light
+11656 1 -light
+11708 1 +back
+11726 1 -back +forward
+11742 1 -forward +back
+11759 1 -back +forward
+11774 1 -forward +back
+11776 1 -back +chain
+11777 1 -chain
+11833 1 +light
+11834 1 -light
+11871 1 +turn=61 +look=-24
+11872 1 -look
+11873 1 +forward
+11875 1 +turn=14
+11876 1 -turn
+11902 1 +turn=3
+11903 1 -turn
+11906 1 -forward +turn=-61
+11909 1 +forward
+11910 1 +turn=-26
+11911 1 -turn
+11948 1 -forward +focus
+11949 1 -focus +forward
+11982 1 -forward +chain
+11983 1 -chain
+12039 1 +forward
+12046 1 -forward +heavy
+12047 1 -heavy
+12121 1 +light
+12122 1 -light
+12171 1 +light
+12172 1 -light
+12207 1 +back
+12226 1 -back +forward
+12237 1 -forward +back
+12245 1 -back
+12269 1 +forward
+12279 1 -forward +back
+12295 1 -back +forward
+12314 1 -forward +heavy
+12315 1 -heavy
+12389 1 +turn=-52 +look=-24 +forward
+12390 1 -turn -look
+12465 1 -forward +turn=61
+12474 1 +forward
+12475 1 +turn=22
+12476 1 -turn
+12482 1 -forward +focus
+12483 1 -focus +forward
+12575 1 -forward +dodge +left
+12576 1 -dodge -left
+12611 1 +forward
+12642 1 -forward +heavy
+12643 1 -heavy
+12717 1 +light
+12718 1 -light
+12747 1 +light
+12748 1 -light
+12776 1 +light
+12777 1 -light
+12827 1 +turn=-61 +look=-24
+12828 1 -look +forward
+12829 1 +turn=-55
+12830 1 -turn
+12865 1 -forward +turn=-61
+12876 1 +forward
+12878 1 +turn=-16
+12879 1 -turn
+12929 1 -forward +use
+12930 1 -use
+13130 1 +turn=-61 +look=-9
+13131 1 -look
+13144 1 +forward +sprint
+13146 1 +turn=-10
+13147 1 -turn
+13231 1 +turn=-3
+13232 1 -turn
+13241 1 -sprint
+13261 1 +turn=-38 +sprint
+13262 1 -turn -sprint
+13295 1 +sprint
+13300 1 -sprint
+13333 1 +sprint
+13338 1 -sprint
+13371 1 +sprint
+13376 1 -sprint
+13409 1 +sprint
+13415 1 -sprint
+13448 1 +sprint
+13453 1 -sprint
+13475 1 +turn=3
+13476 1 -turn
+13493 1 +turn=-4 +sprint
+13494 1 -turn
+13516 1 -sprint
+13549 1 +sprint
+13554 1 -sprint
+13587 1 +sprint
+13592 1 -sprint
+13625 1 +sprint
+13631 1 -sprint
+13664 1 +sprint
+13669 1 -sprint
+13702 1 +sprint
+13707 1 -sprint
+13726 1 +turn=-3
+13727 1 -turn
+13745 1 -forward +turn=61
+13753 1 +forward +sprint
+13754 1 +turn=41
+13755 1 -turn
+13792 1 -sprint
+13825 1 +sprint
+13830 1 -sprint
+13863 1 +sprint
+13868 1 -sprint
+13895 1 +turn=-3
+13896 1 -turn
+13904 1 +turn=19 +sprint
+13905 1 -turn
+13917 1 -sprint
+13950 1 +sprint
+13956 1 -sprint
+13989 1 +sprint
+13994 1 -sprint
+14027 1 +sprint
+14032 1 -sprint
+14065 1 +sprint
+14070 1 -sprint
+14103 1 +sprint
+14108 1 -sprint
+14141 1 +sprint
+14146 1 -sprint
+14179 1 +sprint
+14185 1 -sprint
+14218 1 +sprint
+14223 1 -sprint
+14256 1 +sprint
+14260 1 +turn=3
+14261 1 -turn -sprint
+14294 1 +sprint
+14299 1 -sprint
+14326 1 +turn=-3
+14327 1 -turn
+14332 1 +sprint
+14337 1 -sprint
+14370 1 +sprint
+14376 1 -sprint
+14409 1 +sprint
+14410 1 +turn=3
+14411 1 -turn
+14414 1 -sprint
+14434 1 -forward +turn=61
+14442 1 +forward
+14443 1 +turn=27
+14444 1 -turn
+14447 1 +sprint
+14452 1 -sprint
+14485 1 +sprint
+14490 1 -sprint
+14523 1 +sprint
+14528 1 -sprint
+14554 1 +turn=3
+14555 1 -turn
+14561 1 +turn=22 +sprint
+14562 1 -turn
+14567 1 -sprint
+14600 1 +sprint
+14605 1 -sprint
+14638 1 +sprint
+14643 1 -sprint
+14676 1 +sprint
+14681 1 -sprint
+14714 1 +sprint
+14719 1 -sprint
+14752 1 +sprint
+14757 1 -sprint
+14790 1 +sprint
+14796 1 -sprint
+14829 1 +sprint
+14832 1 -sprint +turn=3
+14833 1 -turn
+14852 1 -forward +turn=61
+14858 1 +forward +sprint
+14860 1 -sprint +turn=14
+14861 1 -turn
+14863 1 +turn=3
+14864 1 -turn
+14884 1 +turn=3
+14885 1 -forward +turn=61 +look=-34
+14886 1 +turn=27 +chain
+14887 1 -turn -look -chain
+14985 1 +focus
+14986 1 -focus +forward
+15071 1 -forward +dodge +right
+15072 1 -dodge -right
+15107 1 +forward
+15138 1 -forward +heavy
+15139 1 -heavy
+15213 1 +light
+15214 1 -light
+15243 1 +light
+15244 1 -light
+15272 1 +light
+15273 1 -light
+15323 1 +turn=61 +look=-24
+15324 1 -look
+15327 1 +forward
+15328 1 +turn=60
+15329 1 -turn
+15433 1 +sprint
+15437 1 -sprint
+15460 1 -forward +turn=61
+15468 1 +forward
+15469 1 +turn=40
+15470 1 -turn +sprint
+15475 1 -sprint
+15490 1 -forward +focus
+15491 1 -focus +forward
+15513 1 -forward +chain
+15514 1 -chain
+15570 1 +forward
+15577 1 -forward +heavy
+15578 1 -heavy
+15652 1 +light
+15653 1 -light
+15690 1 +light
+15691 1 -light
+15726 1 +back
+15743 1 -back +forward
+15757 1 -forward +back
+15759 1 -back +dodge +left
+15760 1 -dodge -left
+15795 1 +forward
+15821 1 -forward +back
+15836 1 -back +forward
+15860 1 -forward +back
+15862 1 -back +heavy
+15863 1 -heavy
+15937 1 +back
+15942 1 -back +forward
+15952 1 -forward +back
+15965 1 -back +forward
+15975 1 -forward +light
+15976 1 -light
+16006 1 +back
+16011 1 -back +forward
+16021 1 -forward +back
+16031 1 -back +forward
+16041 1 -forward +light
+16042 1 -light
+16079 1 +heal
+16080 1 -heal
+16167 1 +turn=-61 +look=-24
+16168 1 -look
+16170 1 +forward
+16171 1 +turn=-44
+16172 1 -turn
+16246 1 +turn=-9 +sprint
+16247 1 -turn
+16262 1 -sprint
+16295 1 +sprint
+16300 1 -sprint
+16333 1 +sprint
+16339 1 -sprint
+16372 1 +sprint
+16373 1 -sprint
+16382 1 +turn=3
+16383 1 -turn
+16395 1 +turn=14 +sprint
+16396 1 -turn
+16399 1 -sprint
+16432 1 +sprint
+16437 1 -sprint
+16470 1 +sprint
+16475 1 -sprint
+16508 1 +sprint
+16513 1 -sprint
+16546 1 +sprint
+16551 1 -sprint
+16560 1 -forward +focus
+16561 1 -focus +forward
+16637 1 -forward +chain
+16638 1 -chain
+16694 1 +forward
+16729 1 -forward +heavy
+16730 1 -heavy
+16804 1 +chain
+16805 1 -chain
+16861 1 +heavy
+16862 1 -heavy
+16936 1 +light
+16937 1 -light
+16985 1 +light
+16986 1 -light
+17021 1 +back
+17039 1 -back +forward
+17052 1 -forward +back
+17058 1 -back +dodge +right
+17059 1 -dodge -right
+17094 1 +forward
+17130 1 -forward +back
+17148 1 -back +forward
+17154 1 -forward +chain
+17155 1 -chain
+17211 1 +light
+17212 1 -light
+17267 1 +light
+17268 1 -light
+17322 1 +back
+17339 1 -back
+17343 1 +dodge +left
+17344 1 -dodge -left
+17379 1 +forward
+17413 1 -forward +back
+17431 1 -back +forward
+17436 1 -forward +chain
+17437 1 -chain
+17493 1 +light
+17494 1 -light
+17544 1 +light
+17545 1 -light
+17580 1 +turn=-61 +look=-24
+17581 1 -look
+17592 1 +forward
+17593 1 +turn=-55
+17594 1 -turn
+17612 1 -forward +turn=-61
+17630 1 +forward
+17631 1 +turn=-45
+17632 1 -turn
+17719 1 +sprint
+17723 1 -sprint
+17776 1 -forward +use
+17777 1 -use
+17962 1 +turn=61 +look=-9
+17963 1 -look
+17968 1 +forward +sprint
+17969 1 +turn=29
+17970 1 -turn
+17980 1 -sprint
+18001 1 +turn=-61 +sprint
+18002 1 +turn=-47
+18003 1 -turn
+18005 1 +turn=-3
+18006 1 -turn
+18024 1 -sprint
+18042 1 +turn=-3
+18043 1 -forward +turn=61
+18044 1 +forward +sprint
+18045 1 +turn=45
+18046 1 -turn
+18077 1 +turn=3
+18078 1 -turn
+18165 1 -sprint +turn=-3
+18166 1 -turn
+18185 1 +turn=7 +sprint
+18186 1 -turn
+18200 1 -sprint
+18233 1 +sprint
+18239 1 -sprint
+18272 1 +sprint
+18277 1 -sprint
+18317 1 -forward +turn=-61
+18320 1 +forward +sprint
+18322 1 +turn=-7
+18323 1 -turn
+18328 1 +turn=-3
+18329 1 -turn
+18351 1 -sprint
+18384 1 +sprint
+18389 1 -sprint
+18422 1 +sprint
+18427 1 -sprint
+18473 1 -forward +use
+18474 1 -use
+18538 1 +turn=61
+18556 1 +forward +sprint
+18557 1 +turn=39
+18558 1 -turn
+18646 1 -sprint
+18661 1 +turn=-3
+18662 1 -turn
+18665 1 -forward +turn=61
+18668 1 +forward +sprint
+18670 1 +turn=12
+18671 1 -turn
+18677 1 +turn=3
+18678 1 -turn
+18751 1 -sprint
+18784 1 +sprint
+18790 1 -sprint
+18812 1 +turn=8
+18813 1 -turn
+18823 1 +sprint
+18828 1 -sprint
+18861 1 +sprint
+18866 1 -sprint
+18899 1 +sprint
+18904 1 -sprint
+18937 1 +sprint
+18942 1 -sprint
+18966 1 -forward +turn=-61
+18967 1 +forward
+18968 1 +turn=-47
+18969 1 -turn
+18975 1 +sprint
+18981 1 -sprint
+18991 1 +turn=-3
+18992 1 -turn
+19019 1 -forward +turn=61
+19020 1 +forward +sprint
+19021 1 +turn=39
+19022 1 -turn
+19023 1 +turn=3
+19024 1 -turn
+19027 1 +turn=3
+19028 1 -turn
+19040 1 -sprint
+19073 1 -forward +turn=61
+19078 1 +forward +sprint
+19079 1 +turn=40
+19080 1 -turn
+19081 1 +turn=3
+19082 1 -turn
+19083 1 +turn=3
+19084 1 -turn
+19086 1 +turn=3
+19087 1 -turn
+19090 1 +turn=3
+19091 1 -turn
+19095 1 -sprint
+19114 1 -forward +turn=61
+19115 1 +forward +sprint
+19117 1 -turn -sprint
+19150 1 +sprint
+19155 1 -sprint
+19158 1 -forward +focus
+19159 1 -focus +forward
+19242 1 -forward +dodge +right
+19243 1 -dodge -right
+19278 1 +forward
+19298 1 -forward +light
+19299 1 -light
+19328 1 +light
+19329 1 -light
+19357 1 +light
+19358 1 -light
+19408 1 +heavy
+19409 1 -heavy
+19483 1 +turn=61 +look=-24
+19484 1 -look
+19488 1 +forward
+19489 1 +turn=49
+19490 1 -turn
+19567 1 +turn=3
+19568 1 -forward +turn=61
+19577 1 +forward
+19579 1 +turn=13
+19580 1 -turn
+19615 1 +sprint
+19619 1 -sprint
+19652 1 +sprint
+19657 1 -sprint
+19690 1 +sprint
+19695 1 -sprint
+19728 1 +sprint
+19733 1 -sprint +turn=3
+19734 1 -turn
+19772 1 +turn=12 +sprint
+19773 1 -turn
+19793 1 -sprint
+19826 1 +sprint
+19831 1 -sprint
+19864 1 +sprint
+19869 1 -sprint
+19898 1 -forward +focus
+19899 1 -focus +forward
+19921 1 -forward +chain
+19922 1 -chain
+19978 1 +forward
+19985 1 -forward +heavy
+19986 1 -heavy
+20060 1 +heavy
+20061 1 -heavy
+20135 1 +back
+20149 1 -back +forward
+20163 1 -forward +dodge +left
+20164 1 -dodge -left
+20199 1 +forward
+20237 1 -forward +back
+20248 1 -back +forward
+20261 1 -forward +back
+20266 1 -back +heavy
+20267 1 -heavy
+20341 1 +back
+20344 1 -back +forward
+20351 1 -forward +back
+20360 1 -back +forward
+20364 1 -forward +back
+20371 1 -back +light
+20372 1 -light
+20400 1 +back
+20410 1 -back +forward
+20426 1 -forward +back
+20437 1 -back +light
+20438 1 -light
+20475 1 +turn=-61 +look=-3
+20476 1 -look
+20482 1 +forward
+20484 1 +turn=-14
+20485 1 -turn
+20594 1 -forward +turn=-61
+20604 1 +forward
+20605 1 +turn=-44
+20606 1 -turn
+20630 1 -forward +use
+20631 1 -use
+20918 1 +turn=61 +look=-9
+20919 1 -look
+20935 1 +forward +sprint
+20936 1 +turn=49
+20937 1 -turn
+20996 1 -sprint
+21016 1 +turn=59 +sprint
+21017 1 -turn
+21054 1 -sprint
+21087 1 +sprint
+21092 1 -sprint
+21125 1 +sprint
+21130 1 -sprint
+21163 1 +sprint
+21168 1 -sprint
+21197 1 -forward +focus
+21198 1 -focus +forward
+21274 1 -forward +chain
+21275 1 -chain
+21331 1 +forward
+21366 1 -forward +heavy
+21367 1 -heavy
+21441 1 +chain
+21442 1 -chain
+21498 1 +heavy
+21499 1 -heavy
+21573 1 +light
+21574 1 -light
+21622 1 +light
+21623 1 -light
+21658 1 +back
+21676 1 -back +forward
+21689 1 -forward +back
+21695 1 -back +dodge +right
+21696 1 -dodge -right
+21731 1 +forward
+21767 1 -forward +back
+21785 1 -back +forward
+21791 1 -forward +chain
+21792 1 -chain
+21848 1 +light
+21849 1 -light
+21904 1 +light
+21905 1 -light
+21959 1 +back
+21976 1 -back
+21980 1 +dodge +left
+21981 1 -dodge -left
+22016 1 +forward
+22050 1 -forward +back
+22068 1 -back +forward
+22073 1 -forward +chain
+22074 1 -chain
+22130 1 +light
+22131 1 -light
+22181 1 +light
+22182 1 -light
+22217 1 +turn=61 +look=-24
+22218 1 -look
+22232 1 +forward
+22233 1 +turn=48
+22234 1 -turn
+22294 1 -forward +turn=-61
+22311 1 +forward
+22313 1 +turn=-17
+22314 1 -turn
+22356 1 +sprint
+22360 1 -sprint
+22393 1 +sprint
+22398 1 -sprint
+22409 1 -forward +focus
+22410 1 -focus +forward
+22432 1 -forward +chain
+22433 1 -chain
+22489 1 +forward
+22496 1 -forward +heavy
+22497 1 -heavy
+22571 1 +light
+22572 1 -light
+22609 1 +light
+22610 1 -light
+22645 1 +back
+22662 1 -back +forward
+22676 1 -forward +back
+22681 1 -back +dodge +right
+22682 1 -dodge -right
+22720 1 +forward
+22759 1 -forward +heavy
+22760 1 -heavy
+22834 1 +forward
+22841 1 -forward
+22851 1 +dodge +left
+22852 1 -dodge -left
+22887 1 +forward
+22923 1 -forward +light
+22924 1 -light
+22961 1 +turn=-61 +look=-24
+22962 1 -look +forward
+22963 1 +turn=-57
+22964 1 -turn
+22976 1 +turn=20
+22977 1 -turn
+23074 1 +sprint
+23078 1 -sprint
+23120 1 +turn=3
+23121 1 -turn
+23122 1 +sprint
+23156 1 -sprint
+23189 1 +sprint
+23194 1 -sprint
+23227 1 +sprint
+23233 1 -sprint
+23266 1 +sprint
+23271 1 -sprint
+23304 1 +sprint
+23307 1 +turn=-3
+23308 1 -turn
+23309 1 -sprint
+23342 1 +sprint
+23347 1 -sprint
+23380 1 +sprint
+23385 1 -sprint
+23418 1 +sprint
+23424 1 -sprint
+23427 1 +turn=3
+23428 1 -turn
+23457 1 +sprint
+23462 1 -sprint
+23495 1 +sprint
+23500 1 -sprint
+23533 1 +sprint
+23538 1 -sprint
+23571 1 +sprint
+23574 1 +turn=-3
+23575 1 -turn
+23576 1 -sprint
+23609 1 +sprint
+23614 1 -sprint
+23655 1 +turn=3
+23656 1 -turn
+23660 1 +turn=-61 +sprint
+23662 1 +turn=-11
+23663 1 -turn
+23666 1 +turn=-3
+23667 1 -turn
+23699 1 -sprint
+23725 1 -forward +turn=-61
+23727 1 +forward
+23728 1 +turn=-28
+23729 1 -turn
+23730 1 +turn=-3
+23731 1 -turn
+23732 1 +sprint
+23738 1 -sprint
+23758 1 -forward +use
+23759 1 -use
+23823 1 +turn=61
+23834 1 +forward +sprint
+23836 1 +turn=7
+23837 1 -turn
+23881 1 -sprint
+23886 1 +turn=3
+23887 1 -turn
+23900 1 -forward +turn=-61
+23905 1 +forward +sprint
+23906 1 +turn=-40
+23907 1 -turn
+23908 1 +turn=-3
+23909 1 -turn
+23912 1 +turn=-3
+23913 1 -turn
+23917 1 +turn=-3
+23918 1 -turn
+23931 1 -sprint
+23951 1 -forward +use
+23952 1 -use
+24530 1 +forward
+24620 1 -forward +dodge +right
+24621 1 -dodge -right
+24656 1 +forward
+24695 1 -forward +light
+24696 1 -light
+24725 1 +light
+24726 1 -light
+24754 1 +dodge +left
+24755 1 -dodge -left
+24780 1 +light
+24781 1 -light
+24818 1 +back
+24821 1 -back
+24823 1 +light
+24824 1 -light
+24859 1 +chain
+24860 1 -chain
+24926 1 +light
+24927 1 -light
+24992 1 +light
+24993 1 -light
+25030 1 +back
+25045 1 -back +forward
+25058 1 -forward +back
+25064 1 -back +dodge +left
+25065 1 -dodge -left
+25103 1 +forward
+25138 1 -forward +light
+25139 1 -light
+25176 1 +forward
+25180 1 -forward +light
+25181 1 -light
+25216 1 +back
+25217 1 -back
+25227 1 +dodge +right
+25228 1 -dodge -right
+25263 1 +forward
+25295 1 -forward +back
+25307 1 -back +forward
+25324 1 -forward +light
+25325 1 -light
+25354 1 +dodge +left
+25355 1 -dodge -left
+25393 1 +forward
+25425 1 -forward +light
+25426 1 -light
+25455 1 +light
+25456 1 -light
+25491 1 +back
+25503 1 -back +forward
+25512 1 -forward
+25519 1 +dodge +left
+25520 1 -dodge -left
+25555 1 +forward
+25588 1 -forward +back
+25593 1 -back
+25595 1 +light
+25596 1 -light
+25638 1 +dodge +right
+25639 1 -dodge -right
+25674 1 +forward
+25705 1 -forward +back
+25719 1 -back +forward
+25736 1 -forward +chain
+25737 1 -chain
+25797 1 +forward
+25798 1 -forward +light
+25799 1 -light
+25839 1 +light
+25840 1 -light
+25894 1 +back
+25909 1 -back +forward
+25926 1 -forward +back
+25927 1 -back
+25937 1 +dodge +left
+25938 1 -dodge -left
+25973 1 +forward
+26006 1 -forward +back
+26021 1 -back
+26022 1 +forward
+26043 1 -forward +light
+26044 1 -light
+26081 1 +back
+26087 1 -back
+26098 1 +dodge +right
+26099 1 -dodge -right
+26134 1 +forward
+26166 1 -forward +light
+26167 1 -light
+26204 1 +forward
+26209 1 -forward +back
+26213 1 -back
+26223 1 +dodge +left
+26224 1 -dodge -left
+26259 1 +forward
+26293 1 -forward +back
+26305 1 -back
+26307 1 +light
+26308 1 -light
+26345 1 +back
+26349 1 -back +forward
+26357 1 -forward +back
+26365 1 -back +forward
+26370 1 -forward +back
+26371 1 -back
+26373 1 +light
+26374 1 -light
+26432 1 +back
+26442 1 -back +forward
+26458 1 -forward +back
+26467 1 -back
+26469 1 +light
+26470 1 -light
+26510 1 +dodge +right
+26511 1 -dodge -right
+26546 1 +forward
+26577 1 -forward +back
+26591 1 -back +forward
+26608 1 -forward +chain
+26609 1 -chain
+26669 1 +forward
+26670 1 -forward +light
+26671 1 -light
+26713 1 +light
+26714 1 -light
+26766 1 +back
+26781 1 -back +forward
+26798 1 -forward +back
+26799 1 -back
+26809 1 +dodge +left
+26810 1 -dodge -left
+26845 1 +forward
+26878 1 -forward +back
+26894 1 -back +forward
+26917 1 -forward +light
+26918 1 -light
+26955 1 +back
+26960 1 -back
+26970 1 +dodge +right
+26971 1 -dodge -right
+27006 1 +forward
+27038 1 -forward
+27039 1 +light
+27040 1 -light
+27077 1 +forward
+27080 1 -forward +back
+27085 1 -back
+27095 1 +dodge +left
+27096 1 -dodge -left
+27131 1 +forward
+27165 1 -forward +back
+27178 1 -back
+27181 1 +light
+27182 1 -light
+27219 1 +forward
+27222 1 -forward +back
+27228 1 -back +forward
+27234 1 -forward +back
+27241 1 -back +forward
+27243 1 -forward +back
+27245 1 -back
+27256 1 +dodge +right
+27257 1 -dodge -right
+27292 1 +forward
+27325 1 -forward +light
+27326 1 -light
+27363 1 +forward
+27367 1 -forward
+27375 1 +dodge +left
+27376 1 -dodge -left
+27414 1 +forward
+27445 1 -forward +light
+27446 1 -light
+27475 1 +light
+27476 1 -light
+27511 1 +chain
+27512 1 -chain
+27572 1 +light
+27573 1 -light
+27816 1 +back
+27831 1 -back +forward
+27858 1 -forward +back
+27865 1 -back +forward
+27868 1 -forward +chain
+27869 1 -chain
+27929 1 +light
+27930 1 -light
+27994 1 +light
+27995 1 -light
+28032 1 +back
+28045 1 -back +forward
+28058 1 -forward +back
+28066 1 -back +dodge +right
+28067 1 -dodge -right
+28102 1 +forward
+28136 1 -forward +back
+28143 1 -back
+28153 1 +dodge +left
+28154 1 -dodge -left
+28189 1 +forward
+28223 1 -forward +back
+28233 1 -back +forward
+28238 1 -forward +chain
+28239 1 -chain
+28299 1 +forward
+28304 1 -forward +light
+28305 1 -light
+28355 1 +light
+28356 1 -light
+28396 1 +back
+28411 1 -back +forward
+28429 1 -forward +back
+28442 1 -back
+28452 1 +dodge +right
+28453 1 -dodge -right
+28488 1 +forward
+28523 1 -forward +back
+28527 1 -back +chain
+28528 1 -chain
+28588 1 +light
+28589 1 -light
+28641 1 +light
+28642 1 -light
+28685 1 +back
+28700 1 -back +forward
+28716 1 -forward
+28717 1 +dodge +left
+28718 1 -dodge -left
+28756 1 +forward
+28790 1 -forward +light
+28791 1 -light
+28822 1 +dodge +left
+28823 1 -dodge -left
+28861 1 +forward
+28895 1 -forward +light
+28896 1 -light
+28925 1 +light
+28926 1 -light
+28961 1 +chain
+28962 1 -chain
+29022 1 +light
+29023 1 -light
+29064 1 +light
+29065 1 -light
+29119 1 +back
+29134 1 -back +forward
+29151 1 -forward +back
+29165 1 -back
+29175 1 +dodge +right
+29176 1 -dodge -right
+29211 1 +forward
+29247 1 -forward +light
+29248 1 -light
+29285 1 +chain
+29286 1 -chain
+29350 1 +light
+29351 1 -light
+29416 1 +light
+29417 1 -light
+29454 1 +back
+29468 1 -back +forward
+29477 1 -forward +back
+29488 1 -back +dodge +left
+29489 1 -dodge -left
+29513 1 +heal
+29514 1 -heal
+29618 1 +forward
+29629 1 -forward +back
+29646 1 -back +forward
+29659 1 -forward +chain
+29660 1 -chain
+29720 1 +forward
+29727 1 -forward +light
+29728 1 -light
+29765 1 +light
+29766 1 -light
+29817 1 +back
+29832 1 -back +forward
+29850 1 -forward +back
+29863 1 -back
+29873 1 +dodge +right
+29874 1 -dodge -right
+29909 1 +forward
+29944 1 -forward +light
+29945 1 -light
+29982 1 +chain
+29983 1 -chain
+30045 1 +light
+30046 1 -light
+30112 1 +light
+30113 1 -light
+30150 1 +back
+30164 1 -back +forward
+30174 1 -forward +back
+30184 1 -back +dodge +left
+30185 1 -dodge -left
+30210 1 +heal
+30211 1 -heal
+30315 1 +forward
+30324 1 -forward +back
+30341 1 -back +forward
+30356 1 -forward +chain
+30357 1 -chain
+30417 1 +forward
+30421 1 -forward +light
+30422 1 -light
+30459 1 +light
+30460 1 -light
+30514 1 +back
+30529 1 -back +forward
+30547 1 -forward +back
+30560 1 -back
+30570 1 +dodge +right
+30571 1 -dodge -right
+30606 1 +forward
+30641 1 -forward +light
+30642 1 -light
+30679 1 +chain
+30680 1 -chain
+30740 1 +light
+30741 1 -light
+31082 1 +turn=61 +look=-9 +forward
+31083 1 -look +turn=23
+31084 1 -turn
+31226 1 +turn=3
+31227 1 -turn
+31233 1 -forward +turn=-61
+31236 1 +forward +sprint
+31237 1 +turn=-50
+31238 1 -turn
+31240 1 +turn=-3
+31241 1 -turn
+31246 1 +turn=-3
+31247 1 -turn -sprint
+31280 1 +sprint
+31285 1 -sprint
+31324 1 -forward +use
+31325 1 -use
+31335 1 +use
+31336 1 -use
