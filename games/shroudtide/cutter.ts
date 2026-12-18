@@ -345,8 +345,12 @@ const cutHinge:Vec3={x:0,y:-.076,z:-.096}
 const cutHeel:Vec3={x:0,y:-.098,z:.069}
 const cutToe:Vec3={x:0,y:-.098,z:-.195}
 function cutShoe(r:CutRig,m:CutMotion,side:number,id:number) {
+  // Finish the approach stride as the hands take weight on the machine.
+  const pace=m.pace*(r.a.work?1-cutEase(r.a.work.weight,.25,.96):1)
   const phase=(m.beat+(side<0?0:.5))%1
-  const support=m.support
+  // Push off a little earlier to pivot into a hard turn.
+  const pivoting=m.moving?cutEase(Math.abs(r.spin),.04,.18)*pace:0
+  const support=m.support*(1-.114*pivoting)
   const swing=cutClip((phase-support)/(1-support))
   const rise=Math.sin(cutPi*swing)
   const stride=m.stepLength*support
@@ -356,15 +360,15 @@ function cutShoe(r:CutRig,m:CutMotion,side:number,id:number) {
              stride*(cutEase(swing)-.5)-.054*rise*Math.cos(cutPi*swing)
   const push=cutEase(phase,support*.54,support)*(1-cutEase(swing,.21,.78))
   const forward=cutEase(swing,.69,.97)+1-cutEase(phase,0,support*.34)
-  let pitch=m.pace*(forward*.182-(.423+.146*m.run)*push-.321*rise)
+  let pitch=pace*(forward*.182-(.423+.146*m.run)*push-.321*rise)
   const sideways=Math.abs(m.heading.x)
   const width=.121+.018*rise+.196*sideways
-  let x=cutMix(side*.144,side*width+path*m.heading.x,m.pace)
-  let z=cutMix(side*.116,path*m.heading.z+.108*side*sideways,m.pace)
+  let x=cutMix(side*.144,side*width+path*m.heading.x,pace)
+  let z=cutMix(side*.116,path*m.heading.z+.108*side*sideways,pace)
   x=side*Math.max(.046,x*side)
-  let lift=m.pace*((.084+.158*m.run)*rise*rise+.041*rise+.034*Math.sqrt(Math.max(0,rise)))
-  let yaw=-side*.104-.31*m.heading.x*m.pace
-  let anchor=m.moving&&phase<support&&m.pace>.12&&phase>.008
+  let lift=pace*((.084+.158*m.run)*rise*rise+.041*rise+.034*Math.sqrt(Math.max(0,rise)))
+  let yaw=-side*.104-.31*m.heading.x*pace
+  let anchor=m.moving&&phase<support&&pace>.12&&phase>.008
   let fixed=false
   const lead=side<0
   if(m.swing){
@@ -424,7 +428,16 @@ function cutShoe(r:CutRig,m:CutMotion,side:number,id:number) {
              .061*m.evade+.21*air+.112*cutEase(m.t,0,.146)*(1-cutEase(m.t,.212,.43))
     pitch+=lead?-.457*air+.23*m.land:-.781*m.evade-.291*air
     lift+=air*(lead?.379:.284)
-    anchor=(lead&&m.t>.658&&m.t<=.899)||(!lead&&m.t<=.142)
+    if(lead){
+      // Clear the driving boot on a sideways launch. After landing,
+      // transfer weight to it and step back into a wide stance.
+      if(r.previous&&m.t<.13)x=Math.min(x,Math.max(-.308,r.here(142).x-.211))
+      const step=cutEase(m.t,.822,1)
+      lift+=.065*Math.sin(cutPi*step)
+      x-=.104*step
+      z+=.108*step
+    }
+    anchor=(lead&&m.t>.658&&m.t<=.833)||(!lead&&(m.t<=.142||m.t>.88))
     fixed=anchor
   }
   const dive=m.air
@@ -445,15 +458,30 @@ function cutShoe(r:CutRig,m:CutMotion,side:number,id:number) {
   yaw=cutMix(yaw,-side*.41,m.fallen)
   pitch=cutMix(pitch,lead?.984:1.26,m.fallen)
   const toe=Math.max(pitch,pitch*.23)
+  const floor=r.height
+  function angles(){
+    const base=floor(x,z)
+    const frontHeight=floor(x-.178*Math.sin(yaw),z-.178*Math.cos(yaw))
+    const sideHeight=floor(x+.094*Math.cos(yaw),z-.094*Math.sin(yaw))
+    const slope=(1-m.fallen)*(1-dive)
+    const tilt=cutClip(Math.atan2(frontHeight-base,.178),-.39,.39)*slope
+    const bank=cutClip(Math.atan2(sideHeight-base,.094),-.32,.32)*slope
+    const heelQ=r.follow(id+2,cutAngle(pitch+tilt,yaw,bank),1,.36)
+    const toeQ=r.follow(id+3,cutAngle(toe+tilt,yaw,bank),1,.36)
+    return {base,heelQ,toeQ}
+  }
   if(r.previous){
     const was=r.here(id+2)
-    if(anchor){
+    const settle=(r.a.act==="idle"&&m.speed<.24)||(!!r.a.work&&m.bow===0&&m.speed<.3)
+    if(anchor||settle){
       const pivot=pitch<-.015?cutToe:cutHeel
       const box=pitch<-.015?id+3:id+2
       const heel=pitch<-.015?cutHinge:pivot
       const prior=cutAdd(r.here(box),cutSpin(r.prior(box)!,pivot))
-      const q=cutAngle(pitch,yaw)
-      const station=cutAdd(cutSpin(q,heel),cutSpin(cutAngle(toe,yaw),cutSub(pivot,heel)))
+      // Resolve the pivot in the boot's actual pitched and banked frame.
+      // A horizontal lock accumulates a new offset on every uphill step.
+      const {heelQ,toeQ}=angles()
+      const station=cutAdd(cutSpin(heelQ,heel),cutSpin(toeQ,cutSub(pivot,heel)))
       const hold=cutSub(prior,station)
       const error=Math.hypot(hold.x-x,hold.z-z)
       const fresh=phase>1.003*m.speed/(60*m.stepLength)
@@ -461,8 +489,8 @@ function cutShoe(r:CutRig,m:CutMotion,side:number,id:number) {
       // behind on the deck must not force a knee to hyperextend.
       const slipping=m.swing&&lead?cutEase(z-hold.z,.044,.094):0
       fixed=fixed&&error<.348&&slipping===0
-      const lock=fixed?1:fresh?
-        (1-cutEase(error,.191,.337))*(1-cutEase(Math.abs(r.spin),.096,.269))*(1-slipping):0
+      const lock=fixed?1:settle?1-cutEase(error,.18,.32):fresh?
+        (1-cutEase(error,.191,.337))*(1-cutEase(Math.abs(r.spin),.15,.282))*(1-slipping):0
       x=cutMix(x,hold.x,lock)
       z=cutMix(z,hold.z,lock)
     }
@@ -475,12 +503,15 @@ function cutShoe(r:CutRig,m:CutMotion,side:number,id:number) {
       const drift=speed>8.7?(1-8.7/speed)/60:0
       const origin=cutAdd(was,r.travel,drift)
       const range=.076+.017*Math.min(m.speed,8.7)
-      if(m.moving&&swing>0&&swing<.24&&m.pace>.16){
+      if(m.moving&&swing>0&&swing<.24&&pace>.16){
         const chase=cutEase(swing,.008,.176)
         const turnoff=cutClip(r.travel.z/60,-.157,.157)
-        const aft=was.z+turnoff
-        x=cutMix(was.x+r.travel.x/60,x,chase)
-        z=cutMix(aft,z,chase)
+        // Roll off the toe before carrying it forward. Release earlier
+        // if a shove has already pushed the leg to its full reach.
+        const release=Math.max(cutEase(lift,.003,.021),
+          cutEase(Math.hypot(was.x-.104*side,was.z),.43,.53))
+        x=cutMix(was.x+r.travel.x*release/60,x,chase)
+        z=cutMix(was.z+turnoff*release,z,chase)
       }
       const error=Math.hypot(origin.x-x,origin.z-z)
       if(error>range){
@@ -490,26 +521,21 @@ function cutShoe(r:CutRig,m:CutMotion,side:number,id:number) {
       }
     }
   }
-  const floor=r.height
-  const base=floor(x,z)
-  const frontHeight=floor(x-.178*Math.sin(yaw),z-.178*Math.cos(yaw))
-  const sideHeight=floor(x+.094*Math.cos(yaw),z-.094*Math.sin(yaw))
-  const slope=(1-m.fallen)*(1-dive)
-  const tilt=cutClip(Math.atan2(frontHeight-base,.178),-.39,.39)*slope
-  const bank=cutClip(Math.atan2(sideHeight-base,.094),-.32,.32)*slope
-  const heelQ=r.follow(id+2,cutAngle(pitch+tilt,yaw,bank),1,.36)
-  const toeQ=r.follow(id+3,cutAngle(toe+tilt,yaw,bank),1,.36)
+  // Keep the boots apart as the stance trails a lateral push.
+  if(m.moving)x=side*Math.max(.066-.11*side*m.heading.x*pace,x*side)
+  const {base,heelQ,toeQ}=angles()
   const delta=cutSub(cutSpin(heelQ,cutHinge),cutSpin(toeQ,cutHinge))
   let level=base+.056
-  function soles(q:Quat,offset:Vec3,b:number,a:number,d:number) {
-    for(let i=0;i<4;i++){
-      const point=cutPlace(offset,q,(i%2?d:-d),-.101,i<2?a:b)
+  function soles(q:Quat,offset:Vec3,b:number,a:number,d:number,ball=0) {
+    // A toe can overhang the plank while the ball still bears weight.
+    for(let i=0;i<(ball?6:4);i++){
+      const point=cutPlace(offset,q,(i%2?d:-d),-.101,i<2?a:i<4?b:ball)
       const foot=floor(x+point.x,z+point.z)
       level=Math.max(level,foot-point.y)
     }
   }
   soles(heelQ,cutV(0,0,0),.073+.004*m.fallen,-.081,.039)
-  soles(toeQ,delta,-.081,-.207,.042)
+  soles(toeQ,delta,-.081,-.207,.042,-.168)
   // An interruption can happen halfway through a running stride.
   // Lower the free leg over the next few ticks before it takes weight.
   let ankle=level+lift
