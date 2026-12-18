@@ -29,6 +29,23 @@ fn snapshot_at_tick_0_is_the_scene() {
     assert_eq!(Kernel::new(&s).snapshot().scene, s);
 }
 
+#[test]
+fn consuming_a_world_keeps_the_exact_snapshot() {
+    let tape = inputs();
+    for epoch in [0, 12] {
+        let mut game = Kernel::with_epoch_ticks(&scene(), epoch);
+        run(&mut game, &tape, 15);
+        game.apply(&[kernel::Edit::Declare("counter".into(), Some(4.))])
+            .unwrap();
+        run(&mut game, &tape, 17);
+        let expected = game.snapshot();
+        let hash = game.state_hash();
+        let history = game.into_snapshot();
+        assert_eq!(history, expected);
+        assert_eq!(Kernel::restore(&history).unwrap().state_hash(), hash);
+    }
+}
+
 /// With and without epochs, a snapshot restores, through text, to a world
 /// that tracks the original exactly.
 #[test]

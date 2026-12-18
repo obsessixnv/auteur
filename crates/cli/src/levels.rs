@@ -22,7 +22,12 @@ use kernel::{Edit, Fnv64, Input, Kernel, Result, View};
 use manifest::Level;
 use save::{Progress, Record, Slot};
 use script::Sound;
-use std::{fmt::Write as _, path::Path, sync::Arc};
+use std::{
+    fmt::Write as _,
+    path::Path,
+    sync::Arc,
+    thread::{self, JoinHandle},
+};
 use store::{dialogue::Panel, sound::Sounds};
 
 // Check the literal argument before file_name() can turn "file/." or
@@ -32,6 +37,43 @@ fn require_file_argument(path: &Path) -> Result<()> {
         return Err(format!("expected a file path, got {}", path.display()).into());
     }
     Ok(())
+}
+
+// Retire at most one large replay log at a time. The old simulation app,
+// including all of its thread-local resources, stays on the game thread.
+#[derive(Default)]
+struct Retirement(Option<JoinHandle<()>>);
+
+impl Retirement {
+    const MIN_EDITS: usize = 16 * 1024;
+
+    fn release(&mut self, old: Kernel) {
+        if self.0.as_ref().is_some_and(|job| !job.is_finished()) {
+            return; // A rapid second exit takes the synchronous path.
+        }
+        let history = old.into_snapshot();
+        if history.edits.len() < Self::MIN_EDITS {
+            return;
+        }
+        self.finish();
+        // A failed spawn drops the closure and its owned history here.
+        self.0 = thread::Builder::new()
+            .name("retire-level".into())
+            .spawn(move || drop(history))
+            .ok();
+    }
+
+    fn finish(&mut self) {
+        if let Some(job) = self.0.take() {
+            let _ = job.join();
+        }
+    }
+}
+
+impl Drop for Retirement {
+    fn drop(&mut self) {
+        self.finish();
+    }
 }
 
 pub(crate) struct Journey {
@@ -47,6 +89,7 @@ pub(crate) struct Journey {
     raw: Input,
     offset: u64,
     pub(crate) progress: Progress,
+    retirement: Option<Retirement>,
     event: String,
     evidence: String,
     trace: Option<Trace>,
@@ -111,6 +154,7 @@ impl Journey {
             raw: Input::default(),
             offset,
             progress: Progress::default(),
+            retirement: None,
             event: String::new(),
             evidence: String::new(),
             trace: None,
@@ -150,6 +194,11 @@ impl Journey {
         let mark = cues.partition_point(|c| c.tick < first);
         j.observe(&cues[mark..])?;
         Ok((j, cues))
+    }
+
+    pub(crate) fn start_window(&mut self) {
+        self.progress.play();
+        self.retirement = Some(Retirement::default());
     }
 
     pub fn local(&self) -> u64 {
@@ -347,7 +396,10 @@ impl Journey {
                     let kernel = enter(next, &carry)?;
                     self.event = format!("exit {} {key} {}", here.name, next.name);
                     self.active = *to;
-                    self.session.kernel = kernel;
+                    let old = std::mem::replace(&mut self.session.kernel, kernel);
+                    if let Some(retirement) = &mut self.retirement {
+                        retirement.release(old);
+                    }
                     self.local_record.clear();
                 } else {
                     self.event = format!("checkpoint {key}");

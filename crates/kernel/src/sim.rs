@@ -226,6 +226,19 @@ impl Kernel {
         }
     }
 
+    /// Consume the world and move its replay history into a snapshot.
+    /// The simulation app is still destroyed on the calling thread.
+    pub fn into_snapshot(self) -> Snapshot {
+        Snapshot {
+            epoch_ticks: self.epoch_ticks,
+            tick: self.tick - self.epoch_inputs.len() as u64,
+            last: self.epoch_last,
+            replay: self.epoch_inputs,
+            edits: self.epoch_edits,
+            scene: self.epoch_start,
+        }
+    }
+
     /// Builds the world a snapshot describes: the world at the start of its
     /// epoch, taken through the inputs and edits recorded since.
     pub fn restore(snapshot: &Snapshot) -> Result<Self> {

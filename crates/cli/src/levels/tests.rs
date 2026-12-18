@@ -305,3 +305,33 @@ fn observed_answers_include_same_node_choices_and_the_source_of_a_level_exit() {
     );
     fs::remove_dir_all(&root).unwrap();
 }
+
+#[test]
+fn window_cleanup_never_queues_a_second_world() {
+    let world = |count| {
+        let mut scene = kernel::Scene::default();
+        scene.values.insert("n".into(), 0.);
+        let mut old = Kernel::new(&scene);
+        old.apply(&vec![Edit::Value("n".into(), 1.); count])
+            .unwrap();
+        old
+    };
+    let mut retirement = Retirement::default();
+    retirement.release(world(1));
+    assert!(retirement.0.is_none());
+    retirement.release(world(Retirement::MIN_EDITS));
+    assert!(retirement.0.is_some());
+    retirement.finish();
+
+    let (release, wait) = std::sync::mpsc::channel::<()>();
+    let pending = thread::spawn(move || {
+        let _ = wait.recv();
+    });
+    let worker = pending.thread().id();
+    retirement.0 = Some(pending);
+    retirement.release(world(Retirement::MIN_EDITS));
+    assert_eq!(retirement.0.as_ref().unwrap().thread().id(), worker);
+    release.send(()).unwrap();
+    retirement.finish();
+    assert!(retirement.0.is_none());
+}

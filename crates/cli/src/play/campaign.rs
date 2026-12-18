@@ -145,7 +145,7 @@ pub(super) fn play(args: &Args) -> Result<()> {
     let mut pad = Pad::new(args.opt("pad"), Some(0))?;
     check_display()?;
     let (mut game, history) = Journey::open_observed(args, |hash| hashes.push(|| hash))?;
-    game.progress.play();
+    game.start_window();
     let end = limit.map(|n| game.end(n)).transpose()?;
     let audio = audio::enabled(args, &game.sounds)?;
     let mut notes = notes::Notebook::new(args, game.first, end, size, mode)?;
