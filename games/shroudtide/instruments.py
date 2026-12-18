@@ -26,10 +26,11 @@ VERBS=[
 ]
 LESSONS={
     1:"Aim at an enemy or the far ring.",
-    2:"Her breastplate is shut. Cast when she sings.",
+    2:"The hook slips. Cast as she sings.",
     3:"R  /  LT      Pull the shield aside.",
     4:"The tide returns you to the last landing.",
     5:"Progress saved. Medicine refilled. The watch returns.",
+    6:"Face a nearby foe to lock on.",
     14:"An extra vial. Carry four doses of medicine.",
     15:"An iron heart. Your life increases.",
     16:"Honed steel. Your cuts strike harder.",
@@ -46,13 +47,13 @@ HINTS=[
     "Q  /  LB     Drink medicine while you have space.",
     "K  /  RT     Commit to a heavy cut.",
     "R  /  LT     Hook the shield. Strike before it returns.",
-    "A gun is trained on you. Evade across its aim.",
-    "R  /  LT     Catch her heart before the cry breaks.",
-    "The shell is open. Strike now.",
-    "Evade through the rising wave.",
+    "Space  /  A     Evade across the gunner’s aim.",
+    "R  /  LT     Catch her heart while she sings.",
+    "She reels. Strike now.",
+    "Space  /  A     Evade through the rising wave.",
     "G  /  D-pad down     Hold for directions.",
     "The western stair runs beneath the warning bell.",
-    "Follow the two pale lines to the side docks.",
+    "Release one chain on each side dock.",
     "The lifeboat marks a cache of salvage.",
     "E  /  Y     Rest at a lantern pump to save.",
     "The bright ring will carry your weight.",
@@ -73,7 +74,7 @@ TASKS=[
     "Reach the last pump",
     "Enter the Widow’s Sound",
     "Break her song with the harpoon",
-    "Use the break in her armour",
+    "Strike while she reels",
     "Wait for an opening"
 ]
 
@@ -137,7 +138,7 @@ def relevant(name,chapter):
 def watchface(chapter):
     out=Press()
     out.defaults=dict(title=1,invite=1,play=0,heart=0,hp=1,damage=1,breath=1,line=1,
-                      scar=0,duel=0,boss=0,rival=0,phase=0,enemy=0,film=0,
+                      scar=0,duel=0,boss=0,lock=0,rival=0,phase=0,enemy=0,film=0,
                       box=0,voice=0,caption=0,fade=0,choice=0,end=0,
                       endfade=0,pause=0,port=0,notice=0,wash=0,guide=0,
                       clean=0,message=0,verb=0,hint=0,goal=0,direction=0,
@@ -156,7 +157,7 @@ def focus(models):
         a=tau*i/4
         def at(x,y):
             return ((x*cos(a)-y*sin(a))*.001,(x*sin(a)+y*cos(a))*.001,0)
-        m.tri(at(-3.2,12.1),at(0,6.7),at(3.2,12.1),double=True)
+        m.tri(at(-5.8,20),at(0,9),at(5.8,20),double=True)
     m.write(models,"watch_lock","Four bone inlays on the focus ring")
 
 

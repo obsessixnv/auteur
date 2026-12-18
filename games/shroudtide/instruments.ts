@@ -92,6 +92,9 @@ function advice(g:Deck,stick:boolean){
       if(!d.damage)return 6
       if(!d.escapes)return 4
     }
+    // A single heavy cut can finish the first duel before its wind-up.
+    // Teach the evade on the clear approach to the first pump as well.
+    if(d.slain===1&&!d.escapes&&d.z> -39)return 4
     if(d.z< -39&&d.z> -50&&d.rested===0)return 16
     if(d.z< -50&&d.z> -60&&!d.crossed)return 17
     if(d.z< -113&&d.z> -132&&d.x>9&&!(d.carried&1))return 15
@@ -175,12 +178,15 @@ function instrumentsFrame(g:Deck){
   write("boss",boss);write("phase",boss?d.phase:0)
   write("duel",duel);write("rival",duel?1+role:0)
   write("enemy",duel||boss?bounded(g.enemy[boss?0:i].hp/health[role]):0)
+  write("lock",play&&d.lock>=0?boss?2:1:0)
   if(!d.paused)dialLock(g,play&&!d.view_lost?d.lock:-1)
   const directions=guide?plotCourse(g):undefined
   write("guide",!!directions)
   write("goal",directions?.task||0)
   write("direction",directions?.direction||0)
-  const n=play&&!guide&&d.notice>0?d.toast:0
+  let n=play&&!guide&&d.notice>0?d.toast:0
+  // A missed cast can precede the song by less than a notice's lifetime.
+  if(n===2&&vulnerable(g,0))n=0
   const district=n>=10&&n<=13
   write("port",district?n-9:0)
   write("notice",district?0:n===18&&hasKey(d,3)?20:n)

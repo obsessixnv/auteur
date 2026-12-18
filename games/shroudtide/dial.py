@@ -107,6 +107,13 @@ def meter(p):
 
 
 def opponent(p):
+    # The same inlays as the sight. Anchor the lock beside the life bar
+    # so it is still visible against a bright ring or a moving target.
+    seal=rect(0,0,58,16,"url(#coal)")
+    for i in range(4):
+        seal+=group(10,8,line("M-1.6 -5L0 -2L1.6 -5Z",SHADOW,.48,PAPER),angle=90*i)
+    seal+=type_line(34,10.6,"LOCKED",6.92,GOLD,tracking=.49)
+    p.die("lock",58,16,seal)
     for big,w,y in ((False,184,319),(True,344,308)):
         field="boss" if big else "duel"
         text=type_line(w/2,16,"The Widow in the Hull",12.41,PAPER,ROMAN,tracking=.42)if big else ""
@@ -114,6 +121,7 @@ def opponent(p):
         board+=text+line(f"M12 22H{w-12}L{w-4} 25.5L{w-12} 29H12L4 25.5Z",GOLD,.65,INK)
         board+=finial(9,25.5,.77)+finial(w-9,25.5,.77)
         p.center(field,y,w,39,board,show=field)
+        p.send("lock",(640-w)/2-56,y+17.5,show="lock 2" if big else "lock 1")
         p.die(field+"_bar",w-27,5,rect(0,0,w-27,5,"url(#blood)"))
         p.send(field+"_bar",(640-w)/2+13.5,y+23,size=(w-27,5),show=field,control="fill ui_enemy x")
     for i,label in enumerate(("Leadsman","Bell diver","Powder keeper")):
@@ -194,4 +202,5 @@ def cinema(p):
         b+=type_line(210,39,phrase,22,"#e2af97"if i==0 else PAPER,SERIF,tracking=1.16)
         b+=divider(60,49,300)+finial(210,49,.92)
         b+=type_line(210,70,sub,9.43,PAPER,ROMAN)
+        if i:b+=type_line(210,85,"Esc     Quit",7.83,SALT,tracking=.32)
         p.center(key,110 if i==0 else 189,420,93,b,show=f"end {i+1}",alpha="endfade")

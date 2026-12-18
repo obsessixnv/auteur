@@ -35,7 +35,12 @@ function selectFoe(g:Deck,yaw:number,reach:number,arc:number,direction=0) {
 function faceKey(g:Deck){
   const {d,pad}=g
   if(pad.pressed("lock")){
-    d.lock=d.lock>=0?-1:selectFoe(g,d.azimuth,20,2.38)
+    if(d.lock>=0)d.lock=-1
+    else{
+      d.lock=selectFoe(g,d.azimuth,20,2.38)
+      if(d.lock<0)notify(d,6,78)
+      else if(d.toast===6)d.notice=0
+    }
     d.view_lost=0
   }
   if(d.lock<0)return

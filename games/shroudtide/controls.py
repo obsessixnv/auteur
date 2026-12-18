@@ -63,7 +63,7 @@ def run(project,recording,sequence):
     steps=list(sequence())
     watch="started,film,paused,clock,active,x,z,vz,breath,azimuth,slope,action,hidden,ui_play,ui_guide,ui_goal,ui_direction,ui_pause,ui_stick,ui_hint,foe0_hp,wounds,damage"
     if sequence is landing:
-        watch="action,lock,x,z,hp,slain,rested,crossed,ui_duel,ui_rival,ui_enemy,ui_hint,ui_verb,heat,wounds,azimuth"
+        watch="action,lock,x,z,hp,slain,rested,crossed,ui_duel,ui_rival,ui_enemy,ui_hint,ui_verb,ui_lock,heat,wounds,azimuth"
     inputs="".join(json.dumps(dict(id=i,jsonrpc="2.0",method="tools/call",
         params=dict(name=name,arguments=args)))+"\n" for i,(name,args) in enumerate(steps))
     cli=Path(__file__).resolve().parents[2]/"auteur"
@@ -109,8 +109,12 @@ def check(s):
 def check_landing(s):
     if not s[5]["ui_duel"] or s[5]["ui_enemy"]<=0:
         raise ValueError(f"No bar for a live target at 798. {s[5]}")
+    if s[5]["lock"]<0 or s[5]["ui_lock"]!=1:
+        raise ValueError(f"Missing target lock at 798. {s[5]}")
+    if s[8]["ui_hint"]!=4:
+        raise ValueError(f"Missing evade lesson after a first-strike kill. {s[8]}")
     for i,tick in ((8,960),(20,1616)):
-        if not s[i]["slain"] or s[i]["ui_duel"] or s[i]["ui_rival"]:
+        if not s[i]["slain"] or s[i]["ui_duel"] or s[i]["ui_rival"] or s[i]["ui_lock"]:
             raise ValueError(f"Stale health display at {tick}. {s[i]}")
     if not s[20]["rested"] or s[22]["ui_verb"]!=9:
         raise ValueError(f"No outbound prompt after visiting pump. {s[22]}")
