@@ -229,3 +229,4 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0223](0223-input-responses.md) | Follow button presses through a verified replay using selected state values. |
 | [0224](0224-delivery-traces.md) | Verify a package with its outcome fields, inputs, events and audio while retaining every state hash. |
 | [0225](0225-repeated-cues.md) | Find one-shot sounds triggered on consecutive pictures and inspect the rule state at each end. |
+| [0226](0226-static-poses.md) | Skip wake and joint work for pose edits in worlds made entirely of static props with collision off. |

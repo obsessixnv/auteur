@@ -3,6 +3,113 @@
 use kernel::{BodyPatch, Edit, Input, Kernel, Scene, Shape, Snapshot};
 
 #[test]
+fn static_props_keep_their_poses_when_contacts_return() {
+    let id = |i: u64| 17 + (i << 35);
+    let mut text = "gravity 0 -9.81 0\nvalue cursor 0\n".to_string();
+    for i in 0..96 {
+        text += &format!("body {} static box 1 1 1 collision off\n", id(i));
+    }
+    let scene = Scene::parse(&text).unwrap();
+    let mut props = Kernel::with_epoch_ticks(&scene, 5);
+    let mut general = Kernel::with_epoch_ticks(&scene, 5);
+    props.keep_edits();
+    for frame in 0..12 {
+        let mut edits = Vec::new();
+        for i in (0..96).rev() {
+            let pose = BodyPatch {
+                position: Some([i as f32 * 2., frame as f32 * 0.125, 0.]),
+                rotation: (i % 3 == 0).then_some([0., 1., 0., 0.]),
+                ..Default::default()
+            };
+            edits.push(Edit::Set(id(i), pose));
+        }
+        edits.push(Edit::Value("cursor".into(), frame as f64));
+        edits.push(Edit::Set(
+            id(0),
+            BodyPatch {
+                position: Some([0.; 3]),
+                ..Default::default()
+            },
+        ));
+        edits.push(Edit::Set(
+            id(1),
+            BodyPatch {
+                rotation: Some([1., 0., 0., 0.]),
+                ..Default::default()
+            },
+        ));
+        if frame == 3 {
+            let old = props.snapshot();
+            let mut failed = edits.clone();
+            failed.push(Edit::Set(
+                id(97),
+                BodyPatch {
+                    position: Some([0.; 3]),
+                    ..Default::default()
+                },
+            ));
+            assert!(props.apply(&failed).is_err());
+            assert_eq!(props.snapshot(), old);
+            assert!(props.take_edits().is_empty());
+        }
+        props.apply(&edits).unwrap();
+        assert_eq!(props.disturbed_at(), Some(props.tick()));
+        assert_eq!(props.take_edits(), edits);
+        // Reasserting the same gravity forces the full transaction and wake.
+        edits.push(Edit::Gravity(scene.gravity));
+        general.apply(&edits).unwrap();
+        assert_eq!(props.world(), general.world());
+        let mut restored = props.checkpoint().restore().unwrap();
+        for game in [&mut props, &mut general, &mut restored] {
+            game.step(Input::default());
+        }
+        assert_eq!(props.state_hash(), general.state_hash());
+        assert_eq!(props.state_hash(), restored.state_hash());
+        assert_eq!(props.bodies(), general.bodies());
+    }
+    // Make the platform physical, drop a ball on it, then remove its support.
+    let ball = Scene::parse("body 8 dynamic ball 0.25 at 0 2 0\n")
+        .unwrap()
+        .bodies
+        .remove(0);
+    for game in [&mut props, &mut general] {
+        game.apply(&[
+            Edit::Set(
+                id(0),
+                BodyPatch {
+                    collision: Some(true),
+                    ..Default::default()
+                },
+            ),
+            Edit::Body(ball.clone()),
+        ])
+        .unwrap();
+    }
+    for tick in 0..240 {
+        for game in [&mut props, &mut general] {
+            if tick == 160 {
+                assert!((game.bodies()[0].position[1] - 0.75).abs() < 0.05);
+                game.apply(&[Edit::Set(
+                    id(0),
+                    BodyPatch {
+                        position: Some([10., 0., 0.]),
+                        ..Default::default()
+                    },
+                )])
+                .unwrap();
+            }
+            game.step(Input::default());
+        }
+        assert_eq!(
+            props.state_hash(),
+            general.state_hash(),
+            "physical tick {tick}"
+        );
+    }
+    assert!(props.bodies()[0].position[1] < -1.);
+}
+
+#[test]
 fn moving_sets_restore_exactly_without_hiding_invalid_edits() {
     let mut cases = 0;
     for seed in 93001_u64..93025 {

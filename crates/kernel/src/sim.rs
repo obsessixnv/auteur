@@ -287,6 +287,18 @@ impl Kernel {
                 _ => true,
             })
         });
+        let moved = !edits.iter().all(Edit::leaves_bodies_in_place);
+        // A batch with no intermediate scene can only change existing
+        // bodies' poses. When every body is a static prop without a
+        // collider and no joints exist, there is nothing to wake. Check
+        // the entire scene, including the bodies outside the batch.
+        let static_poses = moved
+            && after.is_none()
+            && scene.joints.is_empty()
+            && scene
+                .bodies
+                .iter()
+                .all(|b| b.kind == BodyKind::Static && !b.collision);
         let world = self.app.world_mut();
         rolling::invalidate(world, edits);
         let targets = patch_targets(world, edits);
@@ -294,9 +306,15 @@ impl Kernel {
             if let Some(after) = &mut after {
                 after.apply(e).expect("checked above");
             }
-            apply_edit(world, e, after.as_ref().unwrap_or(scene), &targets);
+            apply_edit(
+                world,
+                e,
+                after.as_ref().unwrap_or(scene),
+                &targets,
+                static_poses,
+            );
         }
-        if !edits.iter().all(Edit::leaves_bodies_in_place) {
+        if moved && !static_poses {
             crate::motor::configure(world, scene);
             crate::joint_inertia::configure(world, scene);
         }
@@ -308,7 +326,7 @@ impl Kernel {
         // follow the fixed bar it is tied to. Such an edit wakes every body.
         // An edit of velocities alone does not; what that body then hits,
         // Avian wakes itself.
-        if !edits.iter().all(Edit::leaves_bodies_in_place) {
+        if moved && !static_poses {
             let mut positions = world.query::<(Entity, &mut Position)>();
             let mut all = Vec::new();
             for (e, mut position) in positions.iter_mut(world) {
@@ -318,6 +336,8 @@ impl Kernel {
             for e in all {
                 wake(world, e);
             }
+        }
+        if moved {
             self.disturbed = Some(self.tick);
         }
         world.flush();
@@ -554,7 +574,13 @@ fn wake(world: &mut World, body: Entity) {
 
 /// Changes the running world. The edit was checked against the scene first,
 /// so every ID it names is there.
-fn apply_edit(world: &mut World, edit: &Edit, scene: &Scene, targets: &[(u64, Entity)]) {
+fn apply_edit(
+    world: &mut World,
+    edit: &Edit,
+    scene: &Scene,
+    targets: &[(u64, Entity)],
+    static_poses: bool,
+) {
     match edit {
         Edit::Gravity(g) => world.resource_mut::<Gravity>().0 = Vec3::from_array(*g),
         Edit::Contacts(mode) => mode.configure(world),
@@ -625,13 +651,21 @@ fn apply_edit(world: &mut World, edit: &Edit, scene: &Scene, targets: &[(u64, En
             // first step of a world, Avian takes a body's position from its
             // transform: an edit of the position alone would be lost there.
             if let Some(v) = p.position {
-                e.insert(Position(Vec3::from_array(v)));
+                if static_poses {
+                    e.get_mut::<Position>().expect("a body has a position").0 = Vec3::from_array(v);
+                } else {
+                    e.insert(Position(Vec3::from_array(v)));
+                }
                 if let Some(mut transform) = e.get_mut::<Transform>() {
                     transform.translation = Vec3::from_array(v);
                 }
             }
             if let Some(v) = p.rotation {
-                e.insert(Rotation(Quat::from_array(v)));
+                if static_poses {
+                    e.get_mut::<Rotation>().expect("a body has a rotation").0 = Quat::from_array(v);
+                } else {
+                    e.insert(Rotation(Quat::from_array(v)));
+                }
                 if let Some(mut transform) = e.get_mut::<Transform>() {
                     transform.rotation = Quat::from_array(v);
                 }
@@ -680,8 +714,10 @@ fn apply_edit(world: &mut World, edit: &Edit, scene: &Scene, targets: &[(u64, En
             e.get_mut::<Position>()
                 .expect("a body has a position")
                 .set_changed();
-            let e = e.id();
-            wake(world, e);
+            if !static_poses {
+                let e = e.id();
+                wake(world, e);
+            }
         }
         Edit::Joint(j) => {
             if let Some(old) = entity_of(world, j.id) {
