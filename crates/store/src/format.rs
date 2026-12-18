@@ -143,6 +143,9 @@ pub(crate) fn records(world: &World) -> Vec<(String, String)> {
     if let Some([target, pupil]) = &world.lighting.focus {
         out.push(("world.focus".into(), format!("{target} {pupil}")));
     }
+    if let Some([stops, saturation]) = &world.lighting.grade {
+        out.push(("world.grade".into(), format!("{stops} {saturation}")));
+    }
     if let Some(h) = &world.lighting.horizon {
         out.push(("world.horizon".into(), h.record()));
     }
@@ -566,19 +569,23 @@ fn read(
                 );
                 continue;
             }
-            if field == "focus" {
-                if lighting.focus.is_some() {
+            if field == "focus" || field == "grade" {
+                let (slot, needs) = if field == "focus" {
+                    (&mut lighting.focus, "a distance and an aperture value name")
+                } else {
+                    (
+                        &mut lighting.grade,
+                        "an exposure and a saturation value name",
+                    )
+                };
+                if slot.is_some() {
                     return Err(twice().into());
                 }
                 let mut keys = value.split_whitespace();
-                let (Some(target), Some(pupil), None) = (keys.next(), keys.next(), keys.next())
-                else {
-                    return Err(format!(
-                        "line {n}: world.focus needs a distance and an aperture value name"
-                    )
-                    .into());
+                let (Some(a), Some(b), None) = (keys.next(), keys.next(), keys.next()) else {
+                    return Err(format!("line {n}: world.{field} needs {needs}").into());
                 };
-                lighting.focus = Some([target.to_owned(), pupil.to_owned()]);
+                *slot = Some([a.to_owned(), b.to_owned()]);
                 continue;
             }
             if field == "horizon" {
@@ -863,10 +870,10 @@ fn read(
     }
     scene.validate()?;
     lighting.check_shadows()?;
-    if let Some(bindings) = &lighting.focus {
-        for key in bindings {
+    for (field, bindings) in [("focus", &lighting.focus), ("grade", &lighting.grade)] {
+        for key in bindings.iter().flatten() {
             if !scene.values.contains_key(key) {
-                return Err(format!("world.focus needs value.{key}").into());
+                return Err(format!("world.{field} needs value.{key}").into());
             }
         }
     }
@@ -952,6 +959,7 @@ fn read(
                         | "skylight"
                         | "horizon"
                         | "focus"
+                        | "grade"
                         | "atlas"
                         | "projections"
                         | "decals"

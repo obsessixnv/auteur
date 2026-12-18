@@ -18,7 +18,7 @@ use bevy::{
     pbr::{DistanceFog, FogFalloff, ScreenSpaceAmbientOcclusion},
     prelude::*,
     render::settings::{WgpuFeatures, WgpuSettings},
-    render::view::Tonemapping,
+    render::view::{ColorGrading, Tonemapping},
 };
 
 /// A presentation choice local to each view. It never enters a world or input log.
@@ -159,7 +159,7 @@ pub(super) fn camera(world: &mut World, camera: Entity) {
         },
     ));
     if settings.tone_mapping {
-        view.insert(Tonemapping::AcesFitted);
+        view.insert((Tonemapping::AcesFitted, ColorGrading::default()));
     }
     if settings.occlusion {
         let mut occlusion = ScreenSpaceAmbientOcclusion::default();
@@ -170,6 +170,32 @@ pub(super) fn camera(world: &mut World, camera: Entity) {
     }
     if settings.fog {
         view.insert(haze(None));
+    }
+}
+
+/// Read absolute controls every frame, including the first after a cut.
+/// The grade shares the final tone mapper. It needs no previous image.
+pub(super) fn grade(
+    world: &mut World,
+    camera: Entity,
+    bindings: Option<&[String; 2]>,
+    values: &std::collections::BTreeMap<String, f64>,
+) {
+    if !pbr(world).is_some_and(|p| p.tone_mapping) {
+        return;
+    }
+    let (exposure, saturation) = bindings
+        .and_then(|[e, s]| {
+            Some((
+                values.get(e)?.clamp(-4., 4.) as f32,
+                values.get(s)?.clamp(0., 2.) as f32,
+            ))
+        })
+        .unwrap_or((0., 1.));
+    let mut grade = world.get_mut::<ColorGrading>(camera).unwrap();
+    if grade.global.exposure != exposure || grade.global.post_saturation != saturation {
+        grade.global.exposure = exposure;
+        grade.global.post_saturation = saturation;
     }
 }
 

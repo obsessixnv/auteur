@@ -163,8 +163,9 @@ class Index:
             if field == "world.decals":
                 self.link(level, "decals", asset_name(file,decals), file, line)
                 continue
-            if field == "world.focus":
-                for role, value in zip(("distance","aperture"),(first,*rest)):
+            if field in ("world.focus","world.grade"):
+                roles = ("distance","aperture") if attr=="focus" else ("exposure","saturation")
+                for role, value in zip(roles,(first,*rest)):
                     self.link(level, role, "value:"+value, file, line)
                 continue
             if key in ("value","sound"):

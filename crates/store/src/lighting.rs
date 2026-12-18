@@ -98,6 +98,8 @@ pub struct Lighting {
     pub horizon: Option<Horizon>,
     /// Named focal distance (metres) and entrance pupil diameter (mm).
     pub focus: Option<[String; 2]>,
+    /// Named exposure offset (stops) and post-tonemap saturation.
+    pub grade: Option<[String; 2]>,
     pub atlas: Option<std::sync::Arc<crate::panel::Atlas>>,
     /// Full-colour patterns, independent of the screen interface.
     pub projections: Option<std::sync::Arc<crate::panel::Atlas>>,
@@ -766,6 +768,30 @@ world.complete";
             "focal iris\nworld.focus focal iris",
         ] {
             assert!(parse(&src.replacen("focal iris", bad, 1)).is_err(), "{bad}");
+        }
+    }
+
+    #[test]
+    fn grade_binds_two_existing_values_without_affecting_the_scene() {
+        let dry = format!("{BODY}value.ev 0\nvalue.colour 1\nworld.complete\n");
+        let src = format!("world.grade ev colour\n{dry}");
+        let on = parse(&src).unwrap();
+        let off = parse(&dry).unwrap();
+        assert_eq!(on.scene, off.scene);
+        assert_eq!(on, parse(&to_text(&on)).unwrap());
+        parse_files(&src, "7.fixed world.grade\n").unwrap();
+        let edits = changes(&off, &on);
+        assert_eq!(edits.len(), 1);
+        assert_eq!(edits[0].key, "world.grade");
+        for bad in [
+            "missing colour",
+            "ev missing",
+            "ev",
+            "ev 1",
+            "ev colour extra",
+            "ev colour\nworld.grade ev colour",
+        ] {
+            assert!(parse(&src.replacen("ev colour", bad, 1)).is_err(), "{bad}");
         }
     }
 

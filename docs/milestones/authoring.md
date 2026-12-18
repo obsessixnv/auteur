@@ -4,6 +4,8 @@ Follow the [engine plan](../plan.md). This log records evidence and unfinished w
 
 ## Handover · 18 December
 
+- [Camera grade](../decisions/0231-camera-grade.md) shifts exposure and saturation with recorded values. Balanced and PBR delivered identical centre colours in the test. A cut back to neutral restored the entire picture byte for byte.
+
 - [Re-earn a checkpoint](../decisions/0230-reearn-checkpoint.md) compared 289,692 old scalar readings on two distinct approaches to the gate in Silver. `--to-build` then checked all 313,833 revised readings against the native game and produced two saves for that exact executable. Separate continuations reproduced all five revised recordings. The strict check still refuses at picture zero.
 
 - [Smaller native games](../decisions/0229-small-release.md) saved 77,096,544 bytes in the Linux build of Silver. All game data, recorded states and restarts matched.

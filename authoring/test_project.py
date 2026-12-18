@@ -793,6 +793,20 @@ rule("hud", w => {const warning = "BELL DROPPED";});
         self.assertEqual(inventory(self.game/".auteur/versions/broken/game"),before)
         self.assertEqual(take.read_text(),"5 2 +grip +axis=-80\n")
 
+    def test_camera_dependencies(self):
+        world = self.game/"pines.world"
+        world.write_text("""world.focus focus_distance pupil
+world.grade stops chroma
+value.focus_distance 4
+value.pupil 8
+value.stops 0
+value.chroma 1
+""" + world.read_text())
+        links = json.loads(self.run_cli("dependencies","level:pines","--limit","200"))["links"]
+        refs = {(e["relation"],e["to"]) for e in links if e["from"]=="level:pines"}
+        self.assertTrue({("distance","value:focus_distance"),("aperture","value:pupil"),
+                         ("exposure","value:stops"),("saturation","value:chroma")} <= refs)
+
     def test_mount_dependencies(self):
         world = self.game/"pines.world"
         world.write_text("""790.model models/courier.gltf

@@ -181,6 +181,9 @@ world.ripples 1.2 .34
 value.rack 2.1
 value.iris 0
 world.focus rack iris
+value.stops 0
+value.chroma 1
+world.grade stops chroma
 world.particles soft
 world.weather rain .56 2.4 -.8
 20.unlit on
@@ -198,6 +201,7 @@ value.flare .625
 value.column 1
 ```
 
+* [Camera grade](decisions/0231-camera-grade.md) reads two values every picture. The first shifts exposure by −4 to +4 stops before tone mapping. The second sets saturation from 0 (monochrome) to 2 after tone mapping. The neutral pair is 0 and 1. Try a short transition to +0.7 stops after entering a dark room. Captions keep their own colours. Judge and renders with tone mapping turned off ignore the grade.
 * [Projectors](decisions/0181-projectors.md) cast a coloured pattern along local −Z. Give the aperture width and height in metres, reach in metres, surface gain and scattering per metre. The optional final four integers select a pixel rectangle in the PNG, measured from the top left. The light follows the body. The camera's depth buffer limits the visible shaft. Choose the reach to end inside the intended room because other objects do not cast new shadows from this light. Up to 16 projectors share one sheet.
 * [Contact shadows](decisions/0173-capsule-shadows.md) follow a body's pose. Specify a radius, peak opacity and two local XYZ positions in metres. Fit the segment inside a boot or a wheel. Check the shadow fades as the part leaves the ground. PBR and balanced use up to 64 nearby capsules when occlusion is enabled.
 * Sun takes a nonzero direction **toward** the source (each component from −1 to 1), sRGB colour and lux. Ambient takes sRGB and brightness. Skylight scales the environment map from 0 to 10. Fog takes sRGB and exponential-squared density from 0 to 10. Colour channels run from 0 to 1. Brightness, lux and lumens run from 0 to 200,000.

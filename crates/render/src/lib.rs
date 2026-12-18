@@ -697,6 +697,12 @@ impl Stage {
         });
 
         self.lights.apply(world, self.camera, looks.lighting);
+        style::grade(
+            world,
+            self.camera,
+            looks.lighting.and_then(|l| l.grade.as_ref()),
+            &scene.values,
+        );
         style::mist::place(
             world,
             self.camera,
