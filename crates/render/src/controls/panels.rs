@@ -1,13 +1,8 @@
 //! Draw a sprite sheet in ID order, using the same logical coordinates
 //! and camera as controls. The game cannot intercept input with artwork.
 use super::{Canvas, INTERFACE};
-use bevy::{
-    asset::RenderAssetUsages,
-    camera::visibility::RenderLayers,
-    image::ImageSampler,
-    prelude::*,
-    render::render_resource::{Extent3d, TextureDimension, TextureFormat},
-};
+use crate::surfaces::{panel_image, prefilter::Ready};
+use bevy::{camera::visibility::RenderLayers, prelude::*, render::render_resource::Extent3d};
 use std::collections::BTreeMap;
 use store::{
     lighting::Lighting,
@@ -24,19 +19,18 @@ pub(crate) struct Layer {
 
 fn material(world: &mut World, atlas: &Atlas) -> Handle<StandardMaterial> {
     let tex = &atlas.texture;
-    let mut image = Image::new(
-        Extent3d {
-            width: tex.width,
-            height: tex.height,
-            depth_or_array_layers: 1,
-        },
-        TextureDimension::D2,
-        tex.rgba.to_vec(),
-        TextureFormat::Rgba8UnormSrgb,
-        RenderAssetUsages::RENDER_WORLD,
-    );
-    image.sampler = ImageSampler::linear();
-    let handle = world.resource_mut::<Assets<Image>>().add(image);
+    let handle = world
+        .get_resource_mut::<Ready>()
+        .and_then(|mut ready| ready.panel(tex))
+        .unwrap_or_else(|| {
+            let size = Extent3d {
+                width: tex.width,
+                height: tex.height,
+                depth_or_array_layers: 1,
+            };
+            let image = panel_image(size, Some(tex.rgba.to_vec()));
+            world.resource_mut::<Assets<Image>>().add(image)
+        });
     world
         .resource_mut::<Assets<StandardMaterial>>()
         .add(StandardMaterial {

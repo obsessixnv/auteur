@@ -2,7 +2,7 @@
 //! predictions are private. If a live request needs the same pixels now,
 //! fill a fresh texture in the current draw using the prepared chain.
 use super::{Job, Map, Ready, Source, Texture};
-use crate::surfaces::{anisotropy, apply_mask, material_image};
+use crate::surfaces::{anisotropy, apply_mask, material_image, panel_image};
 use bevy::{
     prelude::*,
     render::{
@@ -124,6 +124,9 @@ pub(crate) fn install(app: &mut App) {
 impl Source {
     fn blank(&self, world: &World) -> Image {
         let size = self.size();
+        if self.panel {
+            return panel_image(size, None);
+        }
         let mut image = material_image(self.kind, size, None, anisotropy(world));
         image.texture_descriptor.mip_level_count = size.max_mips(TextureDimension::D2);
         image
@@ -189,13 +192,30 @@ impl Ready {
         {
             return None;
         }
-        let source = Source::new(kind, map, mask);
-        let indices = self.places.get_mut(&source)?;
+        self.claim(&Source::new(kind, map, mask))
+    }
+
+    pub(crate) fn panel(&mut self, map: &Texture) -> Option<Handle<Image>> {
+        if !self.opening.load(Ordering::Acquire) {
+            return None;
+        }
+        let source = Source::panel(map);
+        let image = self.claim(&source);
+        if image.is_none() {
+            // A visible panel cannot wait. Retire a partial prediction and
+            // let the normal foreground upload supply the complete sheet.
+            let _ = self.take(&source, false);
+        }
+        image
+    }
+
+    fn claim(&mut self, source: &Source) -> Option<Handle<Image>> {
+        let indices = self.places.get_mut(source)?;
         let image = self.stream.complete.remove(&indices[0])?;
         self.stream.reserved -= source.upload_size();
         indices.pop_front();
         if indices.is_empty() {
-            self.places.remove(&source);
+            self.places.remove(source);
         }
         Some(image)
     }
@@ -334,7 +354,11 @@ impl Rows {
         mut write: impl FnMut(u32, u32, Extent3d, &[u8]),
     ) -> bool {
         let size = source.size();
-        let levels = size.max_mips(TextureDimension::D2);
+        let levels = if source.panel {
+            1
+        } else {
+            size.max_mips(TextureDimension::D2)
+        };
         let mut left = PER_FRAME;
         while self.level < levels {
             let dim = size.mip_level_size(self.level, TextureDimension::D2);

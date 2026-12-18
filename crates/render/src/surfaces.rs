@@ -164,6 +164,19 @@ fn anisotropy(world: &World) -> u16 {
     }
 }
 
+// Panel sheets use a single level and linear sampling at the edges.
+pub(super) fn panel_image(size: Extent3d, data: Option<Vec<u8>>) -> Image {
+    let dim = TextureDimension::D2;
+    let format = TextureFormat::Rgba8UnormSrgb;
+    let usage = RenderAssetUsages::RENDER_WORLD;
+    let mut image = match data {
+        Some(data) => Image::new(size, dim, data, format, usage),
+        None => Image::new_uninit(size, dim, format, usage),
+    };
+    image.sampler = ImageSampler::linear();
+    image
+}
+
 // Both an immediate upload and a texture filled by rows have the same
 // colour space, size, sampler, GPU usage and level layout.
 fn material_image(kind: Map, size: Extent3d, data: Option<Vec<u8>>, anisotropy: u16) -> Image {

@@ -39,6 +39,7 @@ struct Task {
 
 #[derive(Clone, PartialEq, Eq, PartialOrd, Ord)]
 struct Source {
+    panel: bool,
     kind: Map,
     width: u32,
     height: u32,
@@ -49,11 +50,19 @@ struct Source {
 impl Source {
     fn new(kind: Map, map: &Texture, mask: Option<&Texture>) -> Self {
         Self {
+            panel: false,
             kind,
             width: map.width,
             height: map.height,
             pixels: Pixels(map.rgba.clone()),
             mask: mask.map(|m| Pixels(m.rgba.clone())),
+        }
+    }
+
+    fn panel(map: &Texture) -> Self {
+        Self {
+            panel: true,
+            ..Self::new(Map::Colour, map, None)
         }
     }
 
@@ -68,11 +77,17 @@ impl Source {
     // Every lower level is opaque by definition of Map::encode.
     // Keep only RGB here. Neither the base level nor GPU images change.
     fn bytes(&self, packed: bool) -> usize {
+        if self.panel {
+            return 0;
+        }
         let rgba = Map::tail_size(self.size());
         if packed { rgba / 4 * 3 } else { rgba }
     }
 
     fn filter(&self, packed: bool) -> Vec<u8> {
+        if self.panel {
+            return Vec::new();
+        }
         let masked = self
             .mask
             .as_ref()
@@ -141,10 +156,34 @@ impl Plan {
             return Self::default();
         }
         let order = std::iter::once(first).chain(later);
-        Self::collect(order.map(materials), MAX_TAIL_BYTES)
+        Self::collect_sources(
+            order.map(|world| {
+                let panel = world
+                    .lighting
+                    .atlas
+                    .as_ref()
+                    .filter(|sheet| super::mipmap::large(&sheet.texture))
+                    .map(|sheet| Source::panel(&sheet.texture));
+                materials(world).flat_map(maps).chain(panel)
+            }),
+            MAX_TAIL_BYTES,
+        )
     }
 
+    #[cfg(test)]
     fn collect<'a, I: IntoIterator<Item = (&'a Surface, Finish)>>(
+        worlds: impl IntoIterator<Item = I>,
+        capacity: usize,
+    ) -> Self {
+        Self::collect_sources(
+            worlds
+                .into_iter()
+                .map(|world| world.into_iter().flat_map(maps)),
+            capacity,
+        )
+    }
+
+    fn collect_sources<I: IntoIterator<Item = Source>>(
         worlds: impl IntoIterator<Item = I>,
         capacity: usize,
     ) -> Self {
@@ -157,11 +196,12 @@ impl Plan {
             let start = plan.jobs.len();
             let mut here = BTreeSet::new();
             let mut allocations = BTreeSet::new();
-            for source in world.into_iter().flat_map(maps) {
+            for source in world {
                 // All source slices are immutable and live throughout this
                 // visit. Skip a repeated allocation only within this world.
                 // Independent allocations still compare by every byte.
                 if !allocations.insert((
+                    source.panel,
                     source.kind,
                     source.width,
                     source.height,
@@ -194,7 +234,7 @@ impl Plan {
             {
                 // In a large change, prepare expensive sRGB and normal
                 // maps before finish maps. Keep ordinary upload order.
-                batch.sort_by_key(|task| task.source.kind);
+                batch.sort_by_key(|task| (task.source.panel, task.source.kind));
                 for task in batch {
                     task.packed = true;
                 }

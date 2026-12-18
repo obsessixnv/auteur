@@ -369,3 +369,84 @@ fn requested_rows_outlive_their_world_and_release_both_sources_after_submission(
     assert!(bytes == gold.data.unwrap());
     assert!(weak.iter().all(|w| w.upgrade().is_none()));
 }
+
+#[test]
+fn panel_rows_keep_their_alpha_and_use_the_foreground_sampler() {
+    let sheet = map(147);
+    let source = Source::panel(&sheet);
+    let direct = panel_image(source.size(), Some(sheet.rgba.to_vec()));
+    assert_eq!(source.bytes(false), 0);
+    assert_eq!(source.upload_size(), sheet.rgba.len());
+    let (mut ready, mut world) = batch(&source, false);
+    assert!(ready.panel(&sheet).is_none());
+    ready.opening.store(true, Ordering::Release);
+    assert_eq!(step(&mut ready, &mut world), 0);
+    let mut actual = Vec::new();
+    for _ in 0..2 {
+        let start = actual.len();
+        ready.step(
+            &mut world,
+            &mut Vec::new(),
+            |_| Some(()),
+            |_, level, y, size, data| {
+                assert_eq!(level, 0);
+                assert_eq!(size.width, sheet.width);
+                assert_eq!(actual.len(), (y * sheet.width * 4) as usize);
+                actual.extend_from_slice(data);
+            },
+        );
+        assert!((1..=PER_FRAME).contains(&(actual.len() - start)));
+    }
+    assert!(actual == *direct.data.as_ref().unwrap());
+    assert!(ready.uploaded(Map::Colour, &sheet, None).is_none());
+    let mut changed = map(147);
+    std::mem::swap(&mut changed.width, &mut changed.height);
+    assert!(ready.panel(&changed).is_none());
+    std::mem::swap(&mut changed.width, &mut changed.height);
+    Arc::make_mut(&mut changed.rgba)[31] ^= 1;
+    assert!(ready.panel(&changed).is_none());
+    let handle = ready.panel(&map(147)).unwrap();
+    assert_eq!(ready.stream.reserved, 0);
+    assert!(ready.panel(&sheet).is_none());
+    let staged = world.resource::<Assets<Image>>().get(&handle).unwrap();
+    assert!(staged.data.is_none());
+    assert_eq!(staged.texture_descriptor, direct.texture_descriptor);
+    assert_eq!(staged.texture_descriptor.mip_level_count, 1);
+    assert_eq!(staged.sampler, direct.sampler);
+}
+
+#[test]
+fn panels_share_the_limits_and_a_partial_sheet_never_reaches_a_draw() {
+    let sheet = map(46);
+    let panel = Source::panel(&sheet);
+    let surface = Source::new(Map::Colour, &sheet, None);
+    let plan = Plan::collect_sources(
+        [
+            vec![],
+            vec![surface.clone(), panel.clone()],
+            vec![panel.clone()],
+            vec![],
+            vec![panel.clone()],
+        ],
+        surface.bytes(false),
+    );
+    assert_eq!(plan.jobs.len(), 3);
+    assert_eq!(plan.places[&panel], [1, 2]);
+    assert_eq!(plan.places[&surface], [0]);
+    let (mut ready, mut world) = batch(&panel, true);
+    ready.opening.store(true, Ordering::Release);
+    let other = MAX_STAGED - panel.upload_size();
+    ready.stream.reserved = other + 1;
+    assert_eq!(step(&mut ready, &mut world), 0);
+    assert!(ready.stream.writing.is_none());
+    ready.stream.reserved -= 1;
+    assert_eq!(step(&mut ready, &mut world), 0);
+    assert_eq!(ready.stream.reserved, MAX_STAGED);
+    assert!(step(&mut ready, &mut world) > 0);
+    assert!(ready.panel(&sheet).is_none());
+    assert_eq!(step(&mut ready, &mut world), 0);
+    assert!(ready.stream.writing.is_none());
+    assert!(ready.stream.complete.is_empty());
+    assert!(ready.stream.order.is_empty());
+    assert_eq!(ready.stream.reserved, other);
+}
