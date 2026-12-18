@@ -772,6 +772,22 @@ A press is a transition from absent to nonzero. Holding or changing the magnitud
 
 `counts` includes every press. `response_ticks` is a histogram of observed responses. Read `examples.other` for an expired window, a new press, a missing field, a preexisting target, a level change or a recording that ended early. Each example includes the previous, first and last values and the first change of each watched field. Add up to 23 distinct fields with `--watch`. The first six examples per group are included by default. Change that with `--limit 1` through `--limit 32`.
 
+## Check which part of a moving weapon reached the player
+
+Give each part a name, two local points and a radius in metres. A capsule is a line segment with round ends. Equal points make a sphere. The following example measures a two-part mace at the instant a hit counter increases. Substitute the body ID and dimensions from the game.
+
+```sh
+./game impact-check --case cut --rise hits --watch health,ba --body 213 \
+  --part shaft=0,0,.413,0,0,-1.859,.524 --part head=0,0,-1.861,0,0,-2.479,.836 \
+  --target x,0,z --shape 0,.23,0,0,1.608,0,0 --radius 8
+```
+
+Use a target body such as `--target body:100` to turn its local capsule with the pose. Use three values or constants like `--target x,0,z` for an upright target. An omitted shape is a point at that origin. The example includes the player's collision allowance in the two part radii, so its target has zero radius. Keep that allowance in one place.
+
+Use `--fall health` for a decrease or `--at 1141` for an individual picture. A level reset starts a new window. `--playtest ../attempt` and `--recording ../take.log --hashes ../states` accept original campaign evidence in place of `--case`.
+
+Read `at_m` for the signed gap. A negative number indicates overlap. `nearest` is the picture of least clearance within the sampled window, and `offset` gives its distance in ticks from the event. Missing bodies appear as unavailable. Neither the sampled capsules nor a nearby value change proves what caused the hit. Check the rules, equipment geometry, active frames and visible impact. Fast weapons can pass through a target between samples.
+
 ## Find a sound that keeps restarting
 
 A player might describe a buzz without knowing what triggered it. Run the following in the original project after the visit. The second command follows one moving guard in *The Last Sounding*. Use your own field names.

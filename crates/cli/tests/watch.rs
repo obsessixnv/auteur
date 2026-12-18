@@ -173,6 +173,59 @@ fn selected_events_and_cues_follow_the_full_trace_through_an_exit() {
 }
 
 #[test]
+fn selected_bodies_include_fixed_poses_and_forget_removed_or_absent_ids() {
+    let game = Game::new("poses");
+    let props = "8.body static\n8.shape ball .2\n8.position 1 1 1\n8.collision off\n9.body dynamic\n9.shape ball .2\n9.position 3 6 1\n";
+    let east = game
+        .text("east.world")
+        .replace("world.complete", &format!("{props}world.complete"));
+    fs::write(game.0.join("east.world"), east).unwrap();
+    fs::write(
+        game.0.join("rules/props.ts"),
+        "
+rule('props', w => {
+    if (w.tick === 1 && w.body(8)) w.remove(8)
+})
+",
+    )
+    .unwrap();
+    game.run(&["--trace", "all"], true);
+    let states = game.text("state");
+    game.run(
+        &[
+            "--trace",
+            "short",
+            "--watch",
+            "body:8,counter,body:9,body:10",
+            "--details",
+            "events",
+        ],
+        true,
+    );
+    assert_eq!(game.text("state"), states);
+    let trace = game.text("short");
+    let mut rows = trace.lines();
+    assert_eq!(
+        rows.next().unwrap(),
+        "tick\thash\tlevel\tlocal\traw\tvalues\tevent\tsounds\tposes"
+    );
+    for (i, full) in game.text("all").lines().skip(1).enumerate() {
+        let short = rows.next().unwrap().split('\t').collect::<Vec<_>>();
+        let dynamic = full.split('\t').nth(6).unwrap();
+        let fixed = if i < 2 { "8 1 1 1 0 0 0 1 " } else { "" };
+        assert_eq!(short[8], format!("{fixed}{dynamic}"), "picture {i}");
+        assert_eq!(dynamic.is_empty(), i >= 3);
+    }
+    assert!(rows.next().is_none());
+    game.run(&["--trace", "body", "--watch", "body:8"], true);
+    let body = game.text("body");
+    assert_eq!(
+        body.lines().nth(1).unwrap().split('\t').nth(6),
+        Some("8 1 1 1 0 0 0 1")
+    );
+}
+
+#[test]
 fn invalid_selections_do_not_overwrite_the_output() {
     let game = Game::new("reject");
     game.run(&["--watch", "counter"], false);
@@ -196,7 +249,23 @@ fn invalid_selections_do_not_overwrite_the_output() {
         .map(|i| format!("k{i}"))
         .collect::<Vec<_>>()
         .join(",");
-    for bad in ["", "a,", "a,b,a", "9", "x:1", "a b", "a,-", &long, &many] {
+    for bad in [
+        "",
+        "a,",
+        "a,b,a",
+        "9",
+        "x:1",
+        "a b",
+        "a,-",
+        &long,
+        &many,
+        "body:12,body:12",
+        "body:1,body:01",
+        "body:+1",
+        "body:18446744073709551616",
+        "body:4.2",
+        "body:",
+    ] {
         game.run(&["--trace", "kept", "--watch", bad], false);
     }
     for (arg, value) in [("--details", "full"), ("--physics", "peaks")] {

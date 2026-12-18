@@ -504,7 +504,8 @@ def parser():
     duration = command("playtime","Measure simulated time by level, visit, raw input and authored phase")
     response = command("input-check","Show what followed each raw press in a campaign replay")
     cues = command("cue-check","Find one-shot sounds triggered on successive campaign pictures")
-    for measurement in (duration,response,cues):
+    impact = command("impact-check","Measure moving capsule gaps on a value change or a chosen picture")
+    for measurement in (duration,response,cues,impact):
         take = measurement.add_mutually_exclusive_group(required=True)
         take.add_argument("--case",help="Replay a project case")
         take.add_argument("--playtest",type=Path,help="Published player-mcp directory, including --journey")
@@ -512,6 +513,17 @@ def parser():
         measurement.add_argument("--hashes",type=Path,help="Original recording's state log including picture zero")
         measurement.add_argument("--start",type=int,help="First input tick to count, defaults to handoff or zero")
     response.add_argument("--button",required=True,help="Raw control name, e.g. heal")
+    impact.add_argument("--body",required=True,help="Rigid body ID carrying the moving parts")
+    impact.add_argument("--part",action="append",required=True,help="Named local capsule, name=x,y,z,x,y,z,r in metres. Repeat for more parts.")
+    impact.add_argument("--target",required=True,help="Target frame, body:ID or three world coordinates such as x,0,z")
+    impact.add_argument("--shape",default="0,0,0,0,0,0,0",help="Target capsule x,y,z,x,y,z,r, default a point at the origin")
+    when = impact.add_mutually_exclusive_group(required=True)
+    when.add_argument("--rise",help="A named value increasing, e.g. hits")
+    when.add_argument("--fall",help="A named value decreasing, e.g. health")
+    when.add_argument("--at",type=int,help="One picture to measure")
+    impact.add_argument("--watch",help="Comma-separated values to include on the selected pictures")
+    impact.add_argument("--radius",type=int,default=6,help="Look 0–60 pictures either side, default 6")
+    impact.add_argument("--limit",type=int,default=6,help="Show 1–16 examples, default 6")
     response.add_argument("--player",type=int,default=1,help="Player number, default 1")
     response.add_argument("--expect",required=True,help="A value changing, or reaching NAME=NUMBER")
     response.add_argument("--within",type=int,required=True,help="Watch 1–3600 ticks per press, including its first picture")
@@ -881,6 +893,14 @@ def execute(args):
         report = export(game,args.recording,selection,args.out,case=args.case,hashes=args.hashes,
                         size=args.size,render=args.render)
         print(json.dumps(report,indent=2))
+        return 0
+    if action=="impact-check":
+        from .impact_check import impact_check
+        report = impact_check(game,case=args.case,playtest=args.playtest,recording=args.recording,
+                              hashes=args.hashes,body=args.body,parts=args.part,target=args.target,
+                              shape=args.shape,rise=args.rise,fall=args.fall,at=args.at,watch=args.watch,
+                              radius=args.radius,start=args.start,limit=args.limit)
+        print(json.dumps(report,indent=2,allow_nan=False))
         return 0
     if action=="cue-check":
         from .cue_check import cue_check

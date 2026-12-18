@@ -4,6 +4,10 @@ Follow the [engine plan](../plan.md). This log records evidence and unfinished w
 
 ## Handover · 18 December
 
+- [Impact checks](../decisions/0227-impact-poses.md) on the first *Last Toll* cut recording isolated three damaging contacts with a mace shaft. The head was at least 49 cm clear on those pictures.
+
+- [Static prop edits](../decisions/0226-static-poses.md) reduced median time for a 6,200-tick replay of *The Last Sounding* from 20.54 s to 18.16 s. Both complete ending recordings retained all 64,127 states.
+
 - [Campaign verification](../decisions/0224-delivery-traces.md) retained the same 96,542 hashes and 32 checkpoint restarts for High Water. Its rematch needed 1.50 MB of temporary trace data, down from 305.58 MB.
 
 - A player heard a buzzer during combat. [Checking repeated sounds](../decisions/0225-repeated-cues.md) against all 50,300 states found 348 breath requests in eight bursts. The first guard was restarting pursuit every picture.

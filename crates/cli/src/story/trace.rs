@@ -6,9 +6,15 @@ use std::{fmt::Write as _, fs::File, io::Write as _};
 
 type Pose = ([f32; 3], [f32; 4]);
 
+#[derive(Default)]
+struct Watch {
+    values: Vec<String>,
+    bodies: Vec<u64>,
+}
+
 pub(crate) struct Trace {
     file: File,
-    watch: Option<Vec<String>>,
+    watch: Option<Watch>,
     physics: bool,
     details: bool,
     interface: bool,
@@ -39,23 +45,34 @@ impl Trace {
         Self::open(path, true, true, details, physics, None)
     }
 
-    /// Select only raw controller changes and named values. A value may
-    /// exist on one side of a level transition and be absent on the other.
+    /// An absent body or value is omitted on that picture. A static body
+    /// is sampled in full, even if it did not move since the last picture.
     pub fn watched(path: &str, selection: &str, mode: Option<&str>) -> Result<Self> {
-        let mut keys = Vec::new();
+        let mut watch = Watch::default();
         if selection != "-" {
             for name in selection.split(',') {
-                if keys.len() == 24
-                    || name.len() > 63
-                    || !kernel::is_name(name)
-                    || keys.iter().any(|k| k == name)
-                {
-                    return Err("--watch needs 1–24 distinct value names of up to 63 characters, or - for inputs alone".into());
+                if watch.values.len() + watch.bodies.len() == 24 {
+                    return Err("--watch accepts at most 24 values and bodies in total".into());
                 }
-                keys.push(name.to_owned());
+                if let Some(raw) = name.strip_prefix("body:") {
+                    let id = raw
+                        .parse::<u64>()
+                        .ok()
+                        .filter(|id| id.to_string() == raw && !watch.bodies.contains(id))
+                        .ok_or("--watch needs distinct body:ID entries with decimal IDs")?;
+                    watch.bodies.push(id);
+                } else {
+                    if name.len() > 63
+                        || !kernel::is_name(name)
+                        || watch.values.iter().any(|k| k == name)
+                    {
+                        return Err("--watch needs distinct value names of up to 63 characters, body:ID, or - for inputs alone".into());
+                    }
+                    watch.values.push(name.to_owned());
+                }
             }
         }
-        Self::open(path, true, true, mode, false, Some(keys))
+        Self::open(path, true, true, mode, false, Some(watch))
     }
 
     fn open(
@@ -64,7 +81,7 @@ impl Trace {
         levels: bool,
         mode: Option<&str>,
         physics: bool,
-        watch: Option<Vec<String>>,
+        watch: Option<Watch>,
     ) -> Result<Self> {
         let mut file = File::create(path)?;
         let extra = if dialogue {
@@ -105,9 +122,14 @@ impl Trace {
             ""
         };
         let metrics = if physics { "\tphysics" } else { "" };
-        if watch.is_some() {
+        if let Some(keys) = &watch {
             let events = if details { "\tevent\tsounds" } else { "" };
-            writeln!(file, "tick\thash\tlevel\tlocal\traw\tvalues{events}")?;
+            let poses = if keys.bodies.is_empty() {
+                ""
+            } else {
+                "\tposes"
+            };
+            writeln!(file, "tick\thash\tlevel\tlocal\traw\tvalues{events}{poses}")?;
         } else {
             writeln!(
                 file,
@@ -160,8 +182,8 @@ impl Trace {
                 .join(" ")
         };
         if let Some(keys) = &self.watch {
-            // The journey already hashed this exact picture. Avoid retrieving
-            // every pose or generating a second hash for the local world.
+            // The journey already hashed this picture. Only query poses
+            // when requested. Dynamic positions must come from physics.
             let info = level.as_ref().ok_or("--watch requires a campaign")?;
             let mut line = format!(
                 "{tick}\t{:016x}\t{}\t{local}\t{}\t",
@@ -171,7 +193,7 @@ impl Trace {
             );
             let values = &kernel.structure().values;
             let mut space = "";
-            for key in keys {
+            for key in &keys.values {
                 if let Some(value) = values.get(key) {
                     write!(line, "{space}{key}={value}")?;
                     space = " ";
@@ -179,6 +201,19 @@ impl Trace {
             }
             if self.details {
                 write!(line, "\t{}\t{}", info.event, names())?;
+            }
+            if !keys.bodies.is_empty() {
+                line.push('\t');
+                let poses = kernel.bodies();
+                let mut space = "";
+                for id in &keys.bodies {
+                    if let Ok(i) = poses.binary_search_by_key(id, |p| p.id) {
+                        let [x, y, z] = poses[i].position;
+                        let [a, b, c, d] = poses[i].rotation;
+                        write!(line, "{space}{id} {x} {y} {z} {a} {b} {c} {d}")?;
+                        space = " ";
+                    }
+                }
             }
             writeln!(self.file, "{line}")?;
             return Ok(());

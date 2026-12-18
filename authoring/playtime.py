@@ -40,7 +40,7 @@ def definitions(phases):
 
 
 @contextmanager
-def trace_rows(game, work, ticks, stage, fields, *, sounds=False):
+def trace_rows(game, work, ticks, stage, fields, *, sounds=False, bodies=()):
     """Stream native observations, or spool the selected columns in a temporary directory."""
     args = ["--inputs", work/"take.log", "--ticks", str(ticks), "--hashes", work/"states"]
     if stage:
@@ -52,7 +52,8 @@ def trace_rows(game, work, ticks, stage, fields, *, sounds=False):
             game.run("run", opts+extra, stage, **kwargs,
                      stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True, timeout=300+ticks/HZ)
         try:
-            run(["--watch", ",".join(fields) or "-"] + (["--details", "events"] if sounds else []))
+            names = [*fields, *("body:"+key for key in bodies)]
+            run(["--watch", ",".join(names) or "-"] + (["--details", "events"] if sounds else []))
         except subprocess.CalledProcessError as error:
             # Existing projects can be pinned to an earlier native engine.
             # Only retry this exact argument rejection, before a trace opens.
@@ -60,7 +61,10 @@ def trace_rows(game, work, ticks, stage, fields, *, sounds=False):
             if sounds:
                 unsupported.update(("eng: --watch cannot be combined with --details or --physics",
                                     "eng: unknown option --details"))
-            if (error.stderr or "").strip() not in unsupported:
+            message = (error.stderr or "").strip()
+            if bodies and (message in unsupported or message.startswith("eng: --watch needs 1–24 distinct value names")):
+                raise ValueError("This engine does not support body:ID in --watch") from error
+            if bodies or message not in unsupported:
                 raise
             run([])
 
@@ -86,14 +90,14 @@ def trace_rows(game, work, ticks, stage, fields, *, sounds=False):
         job.result()
 
 
-def pictures(game, work, ticks, stage, reference, fields, *, sounds=False):
+def pictures(game, work, ticks, stage, reference, fields, *, sounds=False, bodies=()):
     """Validate all clocks and hashes, including unobserved visits and the last picture."""
     pattern = re.compile(rb"(?:^| )("+b"|".join(key.encode() for key in fields)+rb")=([^ ]+)") if fields else None
     original = states(BytesIO(reference), ticks, "recorded") if reference is not None else None
     history = sha256()
     previous = None
     count = 0
-    with trace_rows(game, work, ticks, stage, fields, sounds=sounds) as stream:
+    with trace_rows(game, work, ticks, stage, fields, sounds=sounds, bodies=bodies) as stream:
         header = stream.readline(4096).rstrip(b"\r\n").split(b"\t")
         keys = (b"tick", b"hash", b"level", b"local", b"raw", b"values")
         require(all(header.count(key) == 1 for key in keys), "Expected a campaign trace")
@@ -101,6 +105,9 @@ def pictures(game, work, ticks, stage, reference, fields, *, sounds=False):
         if sounds:
             require(header.count(b"sounds") == 1, "Expected sound cues in the campaign trace")
             sound_column = header.index(b"sounds")
+        if bodies:
+            require(header.count(b"poses") == 1, "Expected sampled poses in the campaign trace")
+            pose_column = header.index(b"poses")
         while line := stream.readline(MAX_ROW+1):
             require(len(line) <= MAX_ROW and line.endswith(b"\n"), "Incomplete trace line or over 4 MiB")
             cells = line.rstrip(b"\r\n").split(b"\t")
@@ -113,7 +120,9 @@ def pictures(game, work, ticks, stage, reference, fields, *, sounds=False):
                 require(h.decode() == next(original), f"Recording state mismatch at tick {count}")
             history.update(t+b" "+h+b"\n")
             selected = {k.decode():float(v) for k,v in pattern.findall(values)} if pattern else {}
-            if sounds:
+            if bodies:
+                yield count, level, local, selected, cells[pose_column].decode(), h.decode()
+            elif sounds:
                 yield count, level, local, selected, cells[sound_column].decode()
             else:
                 yield count, level, local, selected, actions(raw.decode())
@@ -221,7 +230,7 @@ def playtime(game, *, case=None, recording=None, hashes=None, playtest=None, pha
                          hashes=hashes, playtest=playtest, start=start)
 
 
-def replay_values(game, fields, analyze, *, case, recording, hashes, playtest, start, sounds=False):
+def replay_values(game, fields, analyze, *, case, recording, hashes, playtest, start, sounds=False, bodies=()):
     require(sum(v is not None for v in (case, recording, playtest)) == 1 and
             (recording is None) == (hashes is None),
             "Use --case, --playtest or both --recording and --hashes")
@@ -254,9 +263,11 @@ def replay_values(game, fields, analyze, *, case, recording, hashes, playtest, s
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
         (work/"take.log").write_bytes(inputs)
-        with closing(pictures(game, work, ticks, stage, reference, fields, sounds=sounds)) as rows:
+        with closing(pictures(game, work, ticks, stage, reference, fields, sounds=sounds, bodies=bodies)) as rows:
             data = analyze(rows, start)
             require(next(rows, None) is None, "Analysis stopped before the end of the replay")
+        if bodies:
+            stamp["observed_states"] = digest(work/"states")
         require((work/"take.log").read_bytes() == inputs and recording_file(recording) == raw
                 and (reference is None or recording_file(hashes) == reference)
                 and (playtest is None or digest(playtest/"report.json") == stamp["report"])

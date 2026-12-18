@@ -123,8 +123,10 @@ For run with levels and a trace, --physics peaks appends speed (m/s),
 spin (rad/s) and joint error (m) as count:subject:value for each picture.
 For a smaller campaign trace use --watch health,state or --watch - for
 inputs alone. Keep the clock, hash, level, local clock, raw controls and
-up to 24 named values. Add --details events for level events and sound
-cues. Omit other detail modes and --physics with --watch.
+up to 24 named values or body:ID selectors. Body selectors append a
+poses column with each present body's ID, position and rotation.
+Add --details events for level events and sound cues. Omit other
+detail modes and --physics with --watch.
 review, live and mcp also accept --dialogue and --strings with --inputs.
 Each session keeps the conversation and translation it opened. Restart
 to change either. Reviews use one conversation for both sides.
