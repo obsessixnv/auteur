@@ -385,7 +385,11 @@ impl Rig {
             self.environment = env;
         }
         let reflective = env.reflections;
-        let stable = reflective && env.stable_reflections;
+        // WARP has repeatedly lost the first deferred draw on the stock
+        // reflection path. Keep the depth and material prepasses and use
+        // the smaller coherent shader on this software adapter.
+        let stable =
+            reflective && (env.stable_reflections || world.get_resource().is_some_and(super::warp));
         let balanced = world.get_resource::<RenderMode>() == Some(&RenderMode::Balanced);
         if stable {
             mirror::Mirror::set(world, camera, balanced);

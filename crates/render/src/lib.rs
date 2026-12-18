@@ -319,6 +319,11 @@ fn adapter_label(info: &RenderAdapterInfo) -> String {
     format!("{} ({:?}, {})", info.name, info.backend, info.driver_info)
 }
 
+// Match wgpu-hal's DX12 adapter detection for both readback and shading.
+fn warp(info: &RenderAdapterInfo) -> bool {
+    info.name.contains("Microsoft Basic Render Driver")
+}
+
 impl Renderer {
     /// Applies to subsequent frames from this renderer, including a seek
     /// back to the same tick.
@@ -412,12 +417,8 @@ impl Renderer {
                 .sub_app(RenderApp)
                 .world()
                 .resource::<RenderAdapterInfo>();
-            // Same WARP identification as wgpu-hal's DX12 adapter. Keep
-            // at most one draw outstanding on the Windows software driver.
-            (
-                adapter_label(info),
-                info.name.contains("Microsoft Basic Render Driver"),
-            )
+            // Keep at most one draw outstanding on the Windows software driver.
+            (adapter_label(info), warp(info))
         };
         Ok(Some(Self {
             app,

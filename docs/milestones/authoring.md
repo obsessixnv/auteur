@@ -4,6 +4,8 @@ Follow the [engine plan](../plan.md). This log records evidence and unfinished w
 
 ## Handover · 18 December
 
+- [Windows software reflections](../decisions/0254-software-reflections.md) use the coherent pass for both settings after two more failed mappings. Hardware adapters retain both. Local Vulkan passed the cuts and exact coverages. Check the latest Windows results before assuming recovery.
+
 - [Shoulder framing](../decisions/0265-shoulder-camera.md) lets a right-stick turn reveal a second subject in a shallow junction. The lock and chest separation held for the remaining 80 ticks of the test. The full-length view remains the default.
 
 - [Wet paving](../decisions/0263-paving.md) adds an optional traffic and wetness treatment to the district. Four fixed crops of the court went from 866 thin highlights to 81. The drain rails, supports and 621 gameplay states matched the control.
