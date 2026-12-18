@@ -4,6 +4,8 @@ Follow the [engine plan](../plan.md). This log records evidence and unfinished w
 
 ## Handover · 18 December
 
+- [Matched pictures](../decisions/0245-matched-pictures.md) compares any two native survey folders. Every sampled pixel matched the original PNGs across nine architectural pairs and six lighting pairs. A changed lens and an exchanged PNG were rejected.
+
 - [Architectural detail](../decisions/0237-architecture.md) took the same drawing from blockout to fitted stone, ironwork and weathering at the gate. A second drawing used the same tools for an alpine observatory. Nine 1080p camera comparisons and the clearance probes passed. The copper gear revealed grain from the screen reflection pass. Its control uses sky reflections alone.
 
 - [Indirect lighting](../decisions/0243-irradiance.md) carries colour from a sunlit wall onto actors as they move. The combined court took 5.72 seconds to bake on eight CPU workers. A relocated Linux package carried the exact baked grid and reproduced all 621 states. Check for light leaking through walls that are thinner than a cell.

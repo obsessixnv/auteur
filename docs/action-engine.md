@@ -28,7 +28,7 @@ The numbers are initial engineering targets. Record failures and costs. Change a
 
 ### 1. Give the agent a way to reason about design
 
-Try the [reproducible brief and offline inspection](decisions/0241-art-direction.md) and the [native camera survey](decisions/0240-camera-survey.md).
+Try the [reproducible brief and offline inspection](decisions/0241-art-direction.md), the [native camera survey](decisions/0240-camera-survey.md) and the [matched picture viewer](decisions/0245-matched-pictures.md).
 
 Write a portable brief linking a place's function, materials, motif, history and traversal to named parts, views and specific observations. Assign a hero, supporting shapes and relatively quiet space per view. Give the agent a report that points back to an object, camera and source field when a promise fails.
 

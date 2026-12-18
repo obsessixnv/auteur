@@ -10,9 +10,18 @@ DRIFT, MIN_ROWS = 8, HEIGHT//2
 
 def _scanlines(png, columns):
     """Native RGBA8 only. Left-to-right predictors only need a row prefix."""
-    header = b"\x89PNG\r\n\x1a\n"+struct.pack(">I4sIIBBBBB",13,b"IHDR",WIDTH,HEIGHT,8,6,0,0,0)
-    if len(png)>4*1024*1024 or not png.startswith(header):
+    if len(png)>4*1024*1024:
         raise ValueError("Expected a native 960×540 RGBA8 screenshot")
+    yield from scanlines(png, WIDTH, HEIGHT, columns)
+
+
+def scanlines(png, width, height, columns):
+    """Read exactly the requested prefix of every native RGBA8 row."""
+    if not (1 <= columns <= width <= 8192 and 1 <= height <= 8192 and width*height <= 8388608):
+        raise ValueError("Invalid screenshot dimensions")
+    header = b"\x89PNG\r\n\x1a\n"+struct.pack(">I4sIIBBBBB",13,b"IHDR",width,height,8,6,0,0,0)
+    if len(png)>40*1024*1024 or not png.startswith(header):
+        raise ValueError(f"Expected a native {width}×{height} RGBA8 screenshot")
     at = 8
     compressed = bytearray()
     while at+12<=len(png):
@@ -28,13 +37,13 @@ def _scanlines(png, columns):
         at = end+4
     else:
         raise ValueError("Incomplete screenshot")
-    stride = 4*WIDTH+1
+    stride = 4*width+1
     stream = zlib.decompressobj()
     try:
-        data = stream.decompress(compressed,stride*HEIGHT+1)
+        data = stream.decompress(compressed,stride*height+1)
     except zlib.error as exc:
         raise ValueError("Unreadable screenshot") from exc
-    if not stream.eof or stream.unused_data or len(data)!=stride*HEIGHT:
+    if not stream.eof or stream.unused_data or len(data)!=stride*height:
         raise ValueError("Invalid screenshot size")
     # Four leading zero bytes represent the left neighbour of pixel zero.
     above = bytearray(4+4*columns)
