@@ -1,0 +1,160 @@
+# Grounded motion and melee
+
+Three project-local TypeScript extensions use [Auteur API 2](../../crates/script/api/engine.d.ts).
+The [native study](../../scenes/combat/README.md) supplies an input source, two examples
+of fitted clothing, equipment and optional surface effects.
+
+| Extension | Requires | Public entry points |
+| --- | --- | --- |
+| [motion](motion.ts) | API 2 | `motionFrame`, `motionHinge`, `motionSweep`, `motionImpact`, `motionSlide`, `motionFloor` |
+| [combat](combat.ts) | motion 1 | `combatStep`, `combatDeclarations` |
+| [humanoid](humanoid.ts) | motion 1 | `humanoidPose`, `humanoidBind`, `humanoidSlots`, `humanoidDeclarations` |
+
+## Add to a project
+
+Run from the checkout with Node and the compiler described in the [build guide](../../BUILD.md).
+
+```sh
+python3 -B -m authoring.combat target/duel --ids 100 200
+python3 -B -m authoring.combat target/duel-copy --source MY_PROJECT --stage arena --ids 100 200
+```
+
+Choose one command and a fresh destination. The first creates an empty project.
+The second copies an existing source and leaves it unchanged. Either command
+installs all three versioned extensions and declares state for those actor IDs
+in the chosen stage. The first stage is the default. Keep IDs distinct, positive
+and within JavaScript's safe integer range.
+
+Add bodies and call the rules yourself. A generator using a bare `eng --rules`
+directory can call `authoring.combat.rules(folder)` and insert the string from
+`authoring.combat.declarations(ids)` before `world.complete`. For an independent
+movement tool, take only `motion.ts`. For another character without combat,
+combine it with `humanoid.ts` and declare only `humanoidDeclarations(ids)`.
+
+## Step an exchange
+
+[The example roster](../../scenes/combat/sparring.ts) shows a working loadout.
+The host supplies an actor list, a function that converts input or AI into an
+intent, and a function that returns all world-space pivots for the pose. Use
+one call per simulation tick for the whole roster.
+
+```ts
+rule("duel", w => {
+    const ground: MotionGround = p => motionFloor(w, p, .32)
+    const result = combatStep(w, roster(),
+        (self, all) => choose(w, self, all),
+        self => humanoidPose(w, self, {
+            ground, tip: motionVec(0, 1.08), secondGrip: -.14,
+            stroke: self.move?.id === 2 ? "chop" : "cut"
+        }),
+        {ground, obstacles: [{body: 90, material: "stone"}]})
+    for (const contact of result.contacts) respond(w, contact)
+})
+```
+
+Here `roster`, `choose` and `respond` are project functions. A simpler pose can
+return just the pivots of a moving target and a weapon. Each `MotionPart` has
+a body ID, position in metres and unit XYZW quaternion. Give each pivot one
+owner. Use static bodies with collisions off for kinematic art. The solver
+queues their poses and tests the paths from their previous recorded poses.
+During hitstop it retains the previous drawing and returns an empty `parts`
+array for that actor.
+
+1. Control reads the previous committed state in ascending actor ID order.
+   `move` is a world XZ stick of length up to one. `aim` is a world point.
+   `guard` is held. Supply `action` once per press. The most recent press
+   waits up to six additional unfrozen ticks by default. Set `reset` to
+   start this actor afresh, including its foot supports.
+2. Movement limits acceleration, braking and facing speed. Tracking stops
+   at release. A move can carry the body forward through `advance` metres.
+   An evade takes its direction from the stick at launch. Separate incoming
+   momentum persists through braking. A sampled floor constrains step height.
+   List solid fixed barriers separately from the floor. Body spacing uses
+   upright capsules with push shares set by mass.
+3. Moves use integer ticks at 60 Hz. Age starts at zero. Windup lasts
+   `windup` ticks, followed by `active` ticks and `recovery` ticks. The first
+   active sweep starts at the last windup pose. `phase` gives the end of the
+   current sample in three consecutive unit intervals. A recovery cancel
+   names the eligible next move IDs and a zero-based recovery age.
+4. An action spends stamina once. Holding guard slows regeneration. A block
+   spends stamina and can pass chip damage. Exhausting it breaks the guard.
+   A held guard stops the attack for its recovery budget. A strike drains
+   poise and exhausts it into stagger. Parry and evade apply only during
+   active samples. Give a guard physical `surfaces` to require an actual
+   interception in its facing arc. Without surfaces, the arc applies to a
+   body contact.
+5. The first valid edge hit for each target wins for that move. A wall,
+   intact guard or parry stops the sweep. Earlier interruptions cancel later
+   attacks. Contacts within 0.0001 of a tick permit trades. Ties use kind,
+   actor and body IDs, with a solid barrier before a parry, guard or wound.
+   Actors on the same defined team are skipped.
+
+### Read a contact
+
+Define `edges` only over the working length of a weapon. A haft has no effect
+unless it has an edge. Hurt and guard zones are local capsules. Spheres use
+coincident endpoints. Enter a material name per zone and optional damage
+scale per hurt zone.
+
+| Fields | Meaning |
+| --- | --- |
+| `tick`, `time` | Picture after the tick, plus the first contact fraction along the preceding interval. Continuous sample time is `tick - 1 + time`. |
+| `point`, `normal` | World point on the target and its outward normal. |
+| `direction`, `speed`, `energy` | Relative contact direction, m/s and available kinetic energy in joules. Effective edge mass defaults to one kilogram. |
+| `attacker`, `target`, `weapon`, `zone`, `move` | Stable actors, bodies and move. Scenery uses target zero. |
+| `edgeName`, `zoneName`, `material`, `kind` | Labels and `hit`, `evade`, `block`, `parry` or `wall`. |
+| `damage`, `poise`, `stamina` | Actual losses after clamping. The attacker's cost was charged at launch. |
+| `impulse`, `stagger`, `broken`, `lethal` | Target impulse in N·s, interruption ticks, guard failure and death flags. An intact block, parry or wall interrupts the attacker. |
+| `separation` | Surface gap in metres. Starting in overlap can produce a negative value. |
+
+The result retains the action used for this picture and the resources after
+resolution. A zero-damage evade is useful for a near-miss cue. The
+[optional effect bridge](../../scenes/combat/responses.ts) sends only the
+recorded contact data and the exact positions of a step or blade release.
+
+## Fit a body
+
+Build in metres with +Y up, forward along −Z and positive yaw to the right.
+`humanoidBind(height)` returns joint centres in slot order for a straight
+standing body. Its default height is 1.84 m. `humanoidPose` fits the same
+proportions at the actor's height. Pivots start at `style.base` or the actor ID.
+Leave 18 consecutive body IDs for each pose.
+
+| Offsets | Use |
+| --- | --- |
+| 0–3 | Pelvis, waist, chest, head |
+| 4–6, 7–9 | Left then right shoulder, elbow and palm |
+| 10–12, 13–15 | Left then right thigh, knee and sole |
+| 16, 17 | Weapon and off-hand attachment |
+
+Use `humanoidSlots` to refer to these offsets. In the neutral limb frame +Y
+points toward the parent. A weapon grows along local +Y. The origin is the
+dominant palm. Keep `tip` and `secondGrip` in the weapon's actual metres.
+A negative grip is toward the pommel. The same floor sampler should serve
+the feet and the root. Place loose cloth on weighted pivots with
+[deforming meshes](../../docs/decisions/0232-deforming-mesh.md).
+
+The pose accepts any structural `HumanoidDrive`. Supply elapsed unfrozen
+steps, root velocity, yaw, world-space reaction and optional move timing.
+The extension plans foot support, ankle roll and knee bend before solving
+the hands. It uses world values prefixed `hm<ID>_`. Combat uses `cb<ID>_`
+including a per-target hit registry. Regenerate declarations when changing
+the roster or extension schema.
+
+## Boundaries and checks
+
+This is kinematic animation. Mass and angular recoil inform the authored
+response. Use [motor clips](../../docs/decisions/0103-clips.md) for bodies
+that must be driven through physical joints. The solver assumes the actor
+can stand at spawn, the floor is locally walkable, gear fits the anatomy,
+and a rotation travels at most half a turn per tick. Test stairs, extreme
+reaches and crowded corners against your own art. Frame endpoints can sit
+past the exact contact. Use the reported point for surface responses.
+
+```sh
+python3 -B -m unittest -v authoring.combat.test_motion authoring.combat.test_combat authoring.combat.test_humanoid
+python3 -B scenes/combat/check.py --package target/duel-evidence
+```
+
+The [decision record](../../docs/decisions/0238-motion-and-combat.md)
+documents tolerances and the evidence boundary.

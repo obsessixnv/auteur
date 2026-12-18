@@ -17,7 +17,7 @@ RENDERED = {
 
 
 def modules():
-    for pattern in ("authoring/test_*.py","games/*/test_*.py"):
+    for pattern in ("authoring/test_*.py", "authoring/*/test_*.py", "games/*/test_*.py"):
         for path in sorted(ROOT.glob(pattern)):
             yield ".".join(path.relative_to(ROOT).with_suffix("").parts)
 
