@@ -4,6 +4,8 @@ Follow the [engine plan](../plan.md). This log records evidence and unfinished w
 
 ## Handover · 18 December
 
+- [Shoulder framing](../decisions/0265-shoulder-camera.md) lets a right-stick turn reveal a second subject in a shallow junction. The lock and chest separation held for the remaining 80 ticks of the test. The full-length view remains the default.
+
 - [Wet paving](../decisions/0263-paving.md) adds an optional traffic and wetness treatment to the district. Four fixed crops of the court went from 866 thin highlights to 81. The drain rails, supports and 621 gameplay states matched the control.
 
 - [The chapel bell](../decisions/0261-belfry.md) connects a pulled rope, wheel, moving casting and swinging clapper. Five local tests passed. The native run matched 481 states, including 447 from a restore before contact. The first toll sounded on picture 38. See the [authoring helper](../../authoring/belfry/README.md) and [fixture](../../scenes/belfry/make.py).

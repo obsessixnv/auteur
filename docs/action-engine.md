@@ -72,6 +72,8 @@ Evaluate directional light, sky and local bounce, practical lamps, contact shado
 
 ### 5. Tie combat to the performance
 
+At a corner, test the [shoulder view](decisions/0265-shoulder-camera.md) with a stick turn followed by a lock. Look at the actual picture for obstructions from the player, weapons and decorative surfaces.
+
 Give the [fighters](decisions/0259-combat-instances.md) different [decisions](decisions/0257-opponent-decisions.md). Watch the shield guard commit after a delayed cue and the pursuer check an advance. Change a player's movement behind cover and require the guard's perception and decisions to stay identical until the player becomes visible.
 
 Run the [combat study](../scenes/combat/README.md) or install [motion, combat and humanoid rules](../authoring/combat/README.md) in a project. The [first measurements](decisions/0238-motion-and-combat.md) cover sweeps, grounded motion, response and replay. [Authored motion](decisions/0242-motion-clips.md) supports retargeting and forward travel from glTF. Test [free movement and lock-on](decisions/0252-follow-camera.md) across the crypt stairs with a narrow turn and two nearby opponents. Check the transition between walking and attacking.

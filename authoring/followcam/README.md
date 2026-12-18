@@ -81,10 +81,16 @@ forward approaches the selected subject and strafe circles it. Read `plan.yaw`,
 | `distance` | 3.47 m for a 1.82 m player | Preferred free boom length, adjusted for height |
 | `fov` | 45° | Preferred vertical field of view, 20–85°. Compression can widen it to 76° |
 | `aspect` | 16/9 | Width divided by height for framing and projection |
+| `framing` | `"full"` | Use `"shoulder"` for deliberate turns in confined spaces |
 | `range` | 12 m | Acquisition range. An existing lock can stretch to 122% |
 | `grace` | 18 ticks | Retain a selected but hidden subject for this duration |
 | `autoSwitch` | true | Acquire a visible alternative on loss |
 | `ignore` | empty | Body IDs skipped by all camera and visibility rays |
+
+With shoulder framing, the arm can pull closer to complete a turn. A closer
+camera moves to the side to keep a lane open beside the player. Boots can
+leave the frame. Use full framing if judging foot placement or movement.
+In both modes the visible view still determines the movement basis.
 
 Use collision-off pose bodies or list the player and opponents' solid bodies
 in `ignore`. Model the relevant walls, floors, lintels and ceilings with

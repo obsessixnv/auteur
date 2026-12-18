@@ -30,6 +30,9 @@ interface FollowOptions {
     distance?: number
     fov?: number
     aspect?: number
+    /** In tight quarters let a deliberate turn bring the lens to the shoulder.
+     * The default favours a full-length view with room for the player's feet. */
+    framing?: "full" | "shoulder"
     /** Acquisition range in metres and occlusion grace in ticks. */
     range?: number
     grace?: number
@@ -138,7 +141,8 @@ function followValidate(hero: FollowSubject, others: readonly FollowSubject[], o
     if (!(distance>0 && Number.isFinite(distance) && fov>=20 && fov<=85 &&
           (opt.aspect ?? 1)>0 && Number.isFinite(opt.aspect ?? 1) &&
           (opt.range ?? 1)>0 && Number.isFinite(opt.range ?? 1) &&
-          Number.isSafeInteger(opt.grace ?? 0) && (opt.grace ?? 0)>=0))
+          Number.isSafeInteger(opt.grace ?? 0) && (opt.grace ?? 0)>=0 &&
+          (opt.framing===undefined || opt.framing==="full" || opt.framing==="shoulder")))
         throw Error("Invalid camera options")
 }
 function followCast(w: World, a: Vec3, b: Vec3, opt: FollowOptions): RayHit | undefined {
@@ -298,6 +302,15 @@ function followChoose(w: World, pivot: Vec3, predicted: Vec3, desired: number, r
                       radius: number, locked: FollowSubject | undefined, state: FollowMemory,
                       options: FollowOptions): FollowBoom {
     const advance = followSize(followSub(predicted,pivot)) > .025
+    const close = options.framing==="shoulder"
+    // At a blind turn the cost of retracting can outweigh every reachable
+    // orbit. Relax it while a stick is turning or the lens lags an orbit
+    // request. Limit the incentive to climb above beams to regain clearance.
+    const lag = Math.abs(followAngle(desired-state.azimuth))
+    // Keep a close view stable after releasing the stick. Otherwise the
+    // arm extends over the player's head as soon as the turn rate decays.
+    const hold = !locked && state.arm>0 ? followClamp((2.29-state.arm)/.94)*.78 : 0
+    const demand = close ? Math.max(hold,followClamp(Math.abs(state.turn)*33+Math.max(0,lag-.17)*3)) : 0
     function candidate(yaw: number, altitude: number, wide=false): FollowBoom {
         const free = followRoom(w,pivot,yaw,altitude,radius,options,wide)
         const future = advance ? followRoom(w,predicted,yaw,altitude,radius,options) : free
@@ -307,9 +320,14 @@ function followChoose(w: World, pivot: Vec3, predicted: Vec3, desired: number, r
         const blind = locked && !followClear(w,eye,locked,options)
         const deviation = Math.abs(followAngle(yaw-desired))
         const shift = Math.abs(followAngle(yaw-state.azimuth))
-        const compression = locked ? .62*cost + .67*cost*cost : .372*cost+.314*cost*cost
-        const orbit = locked ? .88*deviation : deviation*(1.12+1.89*deviation)
-        const score = compression + orbit + shift*.29 + Math.abs(altitude-rise)*1.62 + (blind ? 3.8 : 0)
+        const compression = locked ?
+            (close ? .43*cost+.24*cost*cost : .62*cost+.67*cost*cost) :
+            (.372*cost+.314*cost*cost)*(1-.83*demand)
+        const orbit = locked ?
+            (close ? 1.24*deviation+.4*deviation*deviation : .88*deviation) :
+            deviation*(1.12+1.89*deviation)
+        const score = compression + orbit + shift*.29 + Math.abs(altitude-rise)*(1.62+demand*.6) +
+                      (blind ? 3.8 : 0)
         return {yaw,altitude,room,score}
     }
     let best = candidate(desired,rise,true)
@@ -323,7 +341,7 @@ function followChoose(w: World, pivot: Vec3, predicted: Vec3, desired: number, r
         consider(state.azimuth,state.altitude)
         consider(desired,.034)
         consider(desired,Math.min(1.04,rise+.409))
-        consider(desired,1.23)
+        consider(desired,close ? Math.min(.83,rise+.524) : 1.23)
         for (const side of [-1,1]) {
             consider(state.azimuth+side*.21,rise)
             consider(state.azimuth+side*.058,rise)
@@ -335,6 +353,12 @@ function followChoose(w: World, pivot: Vec3, predicted: Vec3, desired: number, r
     return best
 }
 
+// Bias both the boom and the look direction by the same angle. When the
+// boom retracts, leave a lane beside the near shoulder for a distant subject.
+function followShoulder(arm:number, options:FollowOptions):number {
+    return options.framing==="shoulder" ? .157+.368*followClamp((2.77-arm)/1.63) : .157
+}
+
 function followAim(hero: FollowSubject, lock: FollowSubject | undefined,
                    eye: Vec3, options: FollowOptions, blend: number, previous?: View,
                    closing=0, companion?: FollowSubject): FollowShot {
@@ -344,7 +368,8 @@ function followAim(hero: FollowSubject, lock: FollowSubject | undefined,
     const gap = lock ? followAngle(followYaw(eye,lock.position,heading)-heading) : 0
     const gap2 = companion ? followAngle(followYaw(eye,companion.position,heading)-heading) : 0
     const center = .5*(Math.min(0,gap,gap2)+Math.max(0,gap,gap2))
-    const shift = followMix(.157,followClamp(center+.078*gap,-.61,.61),blend)
+    const offset = followShoulder(followSize(followSub(eye,followAt(hero,.62))),options)
+    const shift = followMix(offset,followClamp(center+.078*gap,-.61,.61),blend)
     let yaw=heading+shift
     if (previous) {
         const before=followYaw(previous.position,previous.target)
@@ -400,8 +425,9 @@ function followAim(hero: FollowSubject, lock: FollowSubject | undefined,
 function followStart(hero: FollowSubject, options: FollowOptions = {}): FollowShot {
     followValidate(hero,[],options)
     const pivot=followAt(hero,.62)
-    const axis=followAxis((hero.yaw ?? 0)-.157,.267)
-    return followAim(hero,undefined,followOffset(pivot,axis,-followDistance(hero,options)),options,0)
+    const distance=followDistance(hero,options)
+    const axis=followAxis((hero.yaw ?? 0)-followShoulder(distance,options),.267)
+    return followAim(hero,undefined,followOffset(pivot,axis,-distance),options,0)
 }
 
 function followCamera(w: World, plan: FollowPlan, hero: FollowSubject,
@@ -430,7 +456,8 @@ function followCamera(w: World, plan: FollowPlan, hero: FollowSubject,
     const gap=target ? followSize(followSub(target.position,root)) : 0
     const separation=followClamp(.22+Math.atan2(1.76,Math.max(.8,gap)),.355,1.288)
     const lead=target ? followYaw(root,target.position,m.yaw) : m.yaw
-    let azimuth=lead-followMix(.157,m.side*separation,m.blend)
+    const shoulder=followShoulder(fresh ? followDistance(hero,opt) : m.arm,opt)
+    let azimuth=lead-followMix(shoulder,m.side*separation,m.blend)
     let companion:FollowSubject|undefined
     let reach=0
     if (target) {
@@ -482,11 +509,12 @@ function followCamera(w: World, plan: FollowPlan, hero: FollowSubject,
     const soon=advance ? followRoom(w,predicted,m.azimuth,m.altitude,distance,opt,true) : room
     const ahead=!fresh && Math.abs(m.spin)>.012 ?
         followRoom(w,pivot,m.azimuth+5*m.spin,m.altitude,distance,opt) : room
-    const preferred=Math.max(1.71,Math.min(best.room,room,soon+.14,ahead+.28))
+    const minimum=opt.framing==="shoulder" ? 1.18 : 1.71
+    const preferred=Math.max(minimum,Math.min(best.room,room,soon+.14,ahead+.28))
     // Keep moving along a clear tangent while retracting. If the pivot
     // moved past a corner, even the previous angle can be in shadow now.
-    if (!fresh && (m.arm-room>.109 || room<1.712)) {
-        const floor=Math.max(1.712,m.arm-.106)
+    if (!fresh && (m.arm-room>.109 || room<minimum+.002)) {
+        const floor=Math.max(minimum+.002,m.arm-.106)
         const base=plan.previous.azimuth, pitch=plan.previous.altitude
         const side=m.spin>=0?1:-1
         function seek(yaw:number, altitude:number): boolean {
