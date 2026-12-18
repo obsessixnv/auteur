@@ -9,6 +9,7 @@ from . import evidence, overlay, scene, toolkit, tuning
 from .alignment import align
 from .alternatives import alternatives
 from .assets import audit
+from .art_direction import art_direction
 from .checkpoint import checkpoint
 from .challenge import challenge, substitute
 from .splice import splice
@@ -152,6 +153,10 @@ TOOLS = {
               "Use history with one value name to see its last eight changes per trial. "
               "Large MCP replies default to brief trial verdicts. Use view=full for measurements and digests.",
               ("case","control","start"), ("end","step","duration","through_duration","value","then_value","then_duration","goal","min_score","jobs","history","view")),
+    "art": ("Measure up to six views in a project's art-direction.json or another brief. "
+            "Check visible area, blockers, texture scale, repeated models, placement and contrast. "
+            "Findings identify authored IDs and source lines. Use view=full for all evidence.",
+            ("case",), ("brief","baseline","view")),
     "framing": ("Check the 16:9 camera against rigid and deforming meshes at every recorded tick. Target look "
                 "or body:ID@x,y,z. Supply up to five more space-separated targets with also. Each must "
                 "pass the limits independently. Select mesh IDs LOW:HIGH with only. Skip frames where "
@@ -205,7 +210,7 @@ def schema(action):
         props["proposal"] = SCHEMA
     if action=="splice":
         props["player"].update(enum=["all","1","2","3","4"])
-    if action in ("rehearse","sweep"):
+    if action in ("rehearse","sweep","art"):
         props["view"].update(enum=["brief","full"])
     if action=="source":
         props["key"].update(description="Indexed symbol, enabled TypeScript path or path:line (one-based).",
@@ -298,6 +303,8 @@ def operate(path, action, **args):
         return raycast(project,**args)
     if action == "framing":
         return framing(project,**args)
+    if action == "art":
+        return art_direction(project,**args)
     if action == "probe":
         return probe(project,**args)
     if action == "trace":
@@ -322,6 +329,10 @@ def project_call(path,action,args):
         data = operate(path,action,**args)
     audio = data.pop("audio",None) if action=="soundcheck" else None
     images = data.pop("images") if action=="screens" else []
+    if action=="art":
+        from .art_direction import summary
+        from .rehearsal_view import mcp_text
+        return [dict(type="text",text=mcp_text(data,args.get("view"),summary))]
     if action in ("rehearse","sweep"):
         from .rehearsal_view import brief_report, mcp_text
         from .sweep import brief_trials
@@ -399,6 +410,8 @@ def parser():
             flag = key in optional or key == "case" or required_flag
             sub.add_argument("--"+key.replace("_","-") if flag else key,
                              type=int if key in NUMBERS else str,**({"required":True} if required_flag else {}))
+        if action=="art":
+            sub.add_argument("--out",type=Path,help="Export an offline camera inspection outside the project")
         if action=="framing":
             sub.add_argument("--recording",type=Path,help="Complete native campaign recording, up to 216000 ticks")
             sub.add_argument("--hashes",type=Path,help="Required with --recording for comparison at every tick")
@@ -781,7 +794,7 @@ def execute(args):
             params["preview"] = True
         if "proposal" in params:
             params["proposal"] = read(Path(params["proposal"]))
-        exports = {"splice":splice, "substitute":substitute, "challenge":challenge, "layout":inspect_layout, "screens":screens, "soundcheck":soundcheck,
+        exports = {"art":art_direction, "splice":splice, "substitute":substitute, "challenge":challenge, "layout":inspect_layout, "screens":screens, "soundcheck":soundcheck,
                    "rehearse":rehearse, "overlay":overlay.overlay, "sweep":sweep, "react":react,
                    "alternatives":alternatives, "retime":retime, "replay-diff":replay_diff}
         if action=="assets" and args.against is not None:

@@ -12,6 +12,12 @@ To add a reusable capability use `./game extend name` then edit extensions/name/
 
 For the project MCP server use this directory's absolute game executable with argument mcp. For one live stage use world-mcp --stage NAME. The equivalent line-based command is live --stage NAME. Restart a live session after changing the list of sources. Existing source edits reload on sync. Checkpoint files, local versions and generated imports stay in .auteur. Use version control for long-term storage.
 
+## Check the player's view against the design
+
+Put a format 1 `art-direction.json` in the project. Describe `place`, `intent`, named `subjects` with `ids` and `purpose`, and the `views` that must sell the design. A view can be `{"tick":60,"read":"Find the bell above the gate.","focus":"bell","checks":{"bell":{"min_visible_pct":85,"min_area_pct":2,"min_edge_luma":18}}}`. Use `"render":"geometry"` for a blockout without lighting. Omit colour limits in that mode.
+
+Run `./game art --case smoke --out ../inspection` with a fresh folder outside the project. Open its index.html and use Visibility to identify the blocker. Click a face in Colour scale or Normal scale to locate the asset and authored line. Change one thing, then run the same case again. The project MCP tool `art` accepts `case`, optional `brief`, `baseline` and `view` (`brief` or `full`). Use the full report to inspect the lens, competing lights, copies and texture allocations. Always inspect the original image and the surrounding motion before deciding whether the design works.
+
 ## Keep decorations out of the simulation
 
 For a rigid assembly with several disconnected pieces in one glTF primitive, put the exact count in the recipe, for example `parts 5`. The default is one. Identical vertex positions join pieces. Independent motion needs separate bodies.

@@ -7,6 +7,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 # A display and native renderer are optional on the Linux release runner.
 RENDERED = {
+    "authoring.test_art_pictures",
     "authoring.test_layout_page",
     "authoring.test_media",
     "authoring.test_player",

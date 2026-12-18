@@ -1,0 +1,33 @@
+{
+  "format": 1,
+  "place": "The quay",
+  "intent": "The crate marks the turn from the quay to the steps.",
+  "history": "An abandoned load marks the last delivery before the flood.",
+  "motif": "A square silhouette breaks the line of round mooring posts.",
+  "size": [320, 180],
+  "step": 3,
+  "render": "geometry",
+  "subjects": {
+    "crate": {
+      "ids": "1",
+      "purpose": "Silhouette visible before the player reaches the corner.",
+      "material": "Salt-stained oak held with iron straps.",
+      "construction": "Four slatted sides on a skid.",
+      "wear": "Damp bottom boards and scraped corners."
+    }
+  },
+  "views": [
+    {
+      "tick": 3,
+      "focus": "crate",
+      "read": "See the route marker above the quay.",
+      "checks": {
+        "crate": {
+          "min_area_pct": 1,
+          "min_visible_pct": 90,
+          "centre": [0.45, 0.45, 0.55, 0.55]
+        }
+      }
+    }
+  ]
+}

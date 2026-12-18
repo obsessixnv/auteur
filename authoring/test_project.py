@@ -96,7 +96,11 @@ class Workflow(unittest.TestCase):
                         for i,(m,p) in enumerate(requests))
         replies = [json.loads(row)["result"] for row in self.run_cli("mcp",stdin=stdin).splitlines()]
         self.assertEqual({t["name"] for t in replies[1]["tools"]},
-                         {"inspect","check","compare","find","dependencies","trace","batch","tools","sweep","react","replay-diff","align","parameters","tune","probe","collisions","raycast","assets","scene","timeline","moment","motion","checkpoint","retime","visits","sightline","framing","overlay","source","requests","screens","layout","soundcheck","rehearse","emitters","branches","alternatives","challenge","substitute","splice"})
+                         {"inspect","check","compare","find","dependencies","trace","batch","tools","sweep","react","replay-diff","align","parameters","tune","probe","collisions","raycast","assets","scene","timeline","moment","motion","checkpoint","retime","visits","sightline","framing","art","overlay","source","requests","screens","layout","soundcheck","rehearse","emitters","branches","alternatives","challenge","substitute","splice"})
+        art=next(t["inputSchema"] for t in replies[1]["tools"] if t["name"]=="art")
+        self.assertEqual(art["required"],["case"])
+        self.assertEqual(set(art["properties"]),{"case","baseline","brief","view"})
+        self.assertEqual(art["properties"]["view"]["enum"],["brief","full"])
         camera=next(t["inputSchema"] for t in replies[1]["tools"] if t["name"]=="framing")
         self.assertEqual(camera["required"],["case"])
         self.assertIn("max_turn_deg",camera["properties"])
