@@ -261,4 +261,5 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0258](0258-panel-offset.md) | Track a projected point with passive artwork and clip the displayed tile and the measured rectangle together. |
 | [0259](0259-combat-instances.md) | Give each copy of a combat rig independent body references and per-opponent hit history. |
 | [0260](0260-weather-shelters.md) | World-space shelters keep rain, ash and ripple effects out of covered rooms. |
+| [0261](0261-belfry.md) | A bronze profile drives geometry, moving parts, contact and spatial sound. |
 | [0262](0262-player-pad.md) | Playtests drive the window mapping with two sticks, analogue triggers and buttons. |
