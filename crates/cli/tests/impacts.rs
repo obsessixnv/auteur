@@ -5,6 +5,39 @@ use script::{Output, Rules};
 use std::path::Path;
 
 #[test]
+fn local_blood_choice_rejects_mistakes_before_drawing() {
+    let exe = env!("CARGO_BIN_EXE_eng");
+    for (args, reason) in [
+        (
+            vec!["profile", "missing", "--blood", "low"],
+            "--blood expects full",
+        ),
+        (
+            vec!["profile", "missing", "--blood", "off", "--blood", "full"],
+            "give --blood only once",
+        ),
+        (
+            vec![
+                "run", "missing", "--ticks", "10", "--hashes", "missing", "--blood", "off",
+            ],
+            "unknown option --blood",
+        ),
+        (
+            vec![
+                "player", "missing", "--ticks", "10", "--render", "state", "--blood", "off",
+            ],
+            "omit --blood",
+        ),
+    ] {
+        let output = std::process::Command::new(exe).args(args).output().unwrap();
+        assert!(!output.status.success());
+        assert!(output.stdout.is_empty());
+        let message = String::from_utf8_lossy(&output.stderr);
+        assert!(message.contains(reason), "{message}");
+    }
+}
+
+#[test]
 fn material_direction_gain_and_budget_come_from_the_contact() {
     let mut code = script::compile(
         Path::new("../../authoring/impact"),

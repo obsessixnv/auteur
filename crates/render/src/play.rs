@@ -277,13 +277,29 @@ pub fn local_window(
 /// A window with optional background filtering for upcoming materials.
 pub struct PreparedPlay {
     mode: crate::RenderMode,
+    blood: crate::Blood,
     materials: prefilter::Plan,
     mixed_reflections: bool,
 }
 
 impl PreparedPlay {
+    pub fn with_blood(mut self, blood: crate::Blood) -> Self {
+        self.blood = blood;
+        self
+    }
+
     pub fn play(self, size: Size, title: &str, game: Game, audio: bool) -> Result<()> {
         open(self, size, title, game, audio, None)
+    }
+
+    pub fn local_window(
+        self,
+        size: Size,
+        title: &str,
+        game: Game,
+        speaker: Option<crate::Speaker>,
+    ) -> Result<()> {
+        open(self, size, title, game, speaker.is_some(), speaker)
     }
 }
 
@@ -301,6 +317,7 @@ impl crate::RenderMode {
             });
         PreparedPlay {
             mode: self,
+            blood: crate::Blood::default(),
             materials: prefilter::Plan::new(self, worlds.into_iter()),
             mixed_reflections,
         }
@@ -318,14 +335,8 @@ impl crate::RenderMode {
         game: Game,
         speaker: Option<crate::Speaker>,
     ) -> Result<()> {
-        open(
-            self.prepare_materials(std::iter::empty()),
-            size,
-            title,
-            game,
-            speaker.is_some(),
-            speaker,
-        )
+        self.prepare_materials(std::iter::empty())
+            .local_window(size, title, game, speaker)
     }
 }
 
@@ -339,6 +350,7 @@ fn open(
 ) -> Result<()> {
     let PreparedPlay {
         mode,
+        blood,
         materials,
         mixed_reflections,
     } = prepared;
@@ -386,7 +398,8 @@ fn open(
         .insert_resource(opening.clone())
         .add_systems(Render, after_draw.in_set(RenderSystems::Cleanup));
     app.insert_resource(opening);
-    let stage = Stage::new(app.world_mut(), None);
+    let mut stage = Stage::new(app.world_mut(), None);
+    stage.effects.impact.blood = blood;
     warmup::install(app.sub_app_mut(RenderApp), stage.camera, mixed_reflections);
     app.insert_resource(stage);
     app.insert_non_send(game);

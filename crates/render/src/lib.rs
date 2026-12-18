@@ -180,6 +180,7 @@ pub use window_input::{NoteKey, WindowInput};
 mod sound;
 
 pub use controls::{MAX_NOTE_CHARS, clipped_caption};
+pub use effects::Blood;
 pub use film::Film;
 pub use play::{Game, PreparedPlay, Shown, key_name, local_window, play};
 pub use sound::stream::{Feed, Speaker, sound_pipe};
@@ -319,6 +320,12 @@ fn adapter_label(info: &RenderAdapterInfo) -> String {
 }
 
 impl Renderer {
+    /// Applies to subsequent frames from this renderer, including a seek
+    /// back to the same tick.
+    pub fn set_blood(&mut self, blood: Blood) {
+        self.stage.effects.impact.blood = blood;
+    }
+
     /// Starts a renderer. `Ok(None)` if this machine has no graphics adapter
     /// that can draw; the reason is printed to standard error.
     pub fn new(size: Size) -> Result<Option<Self>> {

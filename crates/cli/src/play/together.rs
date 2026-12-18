@@ -78,7 +78,7 @@ pub fn host(args: &Args) -> Result<()> {
 fn host_session(args: &Args, screen: clock::Screen) -> Result<()> {
     args.allow(&[
         "players", "port", "inputs", "rules", "for", "record", "keys", "pad", "view", "size",
-        "audio", "render",
+        "audio", "render", "blood",
     ])?;
     let players = args
         .opt("players")
@@ -295,7 +295,9 @@ pub fn join(args: &Args) -> Result<()> {
 }
 
 fn join_session(args: &Args, screen: clock::Screen) -> Result<()> {
-    args.allow(&["port", "inputs", "keys", "pad", "size", "audio", "render"])?;
+    args.allow(&[
+        "port", "inputs", "keys", "pad", "size", "audio", "render", "blood",
+    ])?;
     if !args.positional.is_empty() {
         return Err("join takes no address or world, only local options".into());
     }

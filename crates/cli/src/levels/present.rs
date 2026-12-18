@@ -81,19 +81,20 @@ pub(crate) fn present(args: &Args, draw: bool) -> Result<()> {
         "levels", "progress", "inputs", "rules", "ticks", "from", "trace", "hashes",
     ];
     if draw {
-        allowed.extend(["size", "render", "out", "movie"]);
+        allowed.extend(["size", "render", "out", "movie", "blood"]);
         if !matches!(args.opt("movie"), None | Some("on" | "off")) {
             return Err("--movie expects on or off".into());
         }
     } else {
         args.req("hashes")?;
         if args.opt("pictures").is_some() {
-            allowed.extend(["pictures", "out", "size", "render"]);
+            allowed.extend(["pictures", "out", "size", "render", "blood"]);
         }
         allowed.extend(["details", "requests", "mix", "without", "physics", "watch"]);
         validate_trace(args)?;
     }
     args.allow(&allowed)?;
+    let blood = args.blood()?;
     let selected = args
         .opt("pictures")
         .map(pictures)
@@ -138,8 +139,9 @@ pub(crate) fn present(args: &Args, draw: bool) -> Result<()> {
         }
         fs::create_dir(dir)
             .map_err(|e| format!("cannot create picture directory {}: {e}", dir.display()))?;
-        let renderer =
+        let mut renderer =
             render::Renderer::with_mode(size, mode)?.ok_or("no graphics adapter for pictures")?;
+        renderer.set_blood(blood);
         Some((renderer, dir))
     };
     if let Some(dir) = mix {
@@ -154,6 +156,7 @@ pub(crate) fn present(args: &Args, draw: bool) -> Result<()> {
                 args.render_mode()?,
             )?
             .ok_or("this machine cannot draw: no film was made")?
+            .with_blood(blood)
             .recording(),
         )
     } else {

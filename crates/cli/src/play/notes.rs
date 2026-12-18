@@ -66,6 +66,7 @@ pub(super) struct Notebook {
     pub(super) world: PathBuf,
     size: Size,
     mode: RenderMode,
+    blood: render::Blood,
     editor: Editor,
     camera: Option<Renderer>,
     rehearsal: Option<Rehearsal>,
@@ -99,6 +100,7 @@ impl Notebook {
             world: args.file()?,
             size,
             mode,
+            blood: args.blood()?,
             editor: Editor::default(),
             camera: None,
             rehearsal,
@@ -128,6 +130,7 @@ impl Notebook {
             self.camera = Renderer::with_mode(self.size, self.mode)?;
         }
         let camera = self.camera.as_mut().ok_or("cannot draw the paused game")?;
+        camera.set_blood(self.blood);
         let looks = Looks::from(world)
             .at_tick(frame.tick)
             .with_subtitle(frame.subtitle.as_deref())

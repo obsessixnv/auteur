@@ -101,6 +101,7 @@ pub(super) fn play(args: &Args, started: Instant, loading: Instant) -> Result<()
         "from",
         "audio",
         "render",
+        "blood",
         "pacing",
         "rehearse-notes",
         "note-frames",
@@ -122,6 +123,7 @@ pub(super) fn play(args: &Args, started: Instant, loading: Instant) -> Result<()
     let file = args.file()?;
     let size = crate::size_of(args)?;
     let mode = args.render_mode()?;
+    let blood = args.blood()?;
     let limit = args.opt("for").map(|_| args.num("for")).transpose()?;
     let live_ticks = if args.opt("live-ticks").is_some() {
         if takeover.is_none() {
@@ -164,7 +166,7 @@ pub(super) fn play(args: &Args, started: Instant, loading: Instant) -> Result<()
     let mut pace = Pace::default();
     let name = file.display().to_string();
     let window = name.clone();
-    let prepared = mode.prepare_materials(game.worlds());
+    let prepared = mode.prepare_materials(game.worlds()).with_blood(blood);
     let report = pacing::Pacing::new(args, started, loading)?;
     let intervals = report.clone();
     let played = Rc::new(RefCell::new((game, hashes)));

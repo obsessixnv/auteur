@@ -374,6 +374,7 @@ pub fn play(args: &Args, started: Instant) -> Result<()> {
         "trace",
         "audio",
         "render",
+        "blood",
         "dialogue",
         "strings",
         "pacing",
@@ -386,6 +387,9 @@ pub fn play(args: &Args, started: Instant) -> Result<()> {
     let view = crate::view_of(&world, args)?;
     let size = crate::size_of(args)?;
     let mode = args.render_mode()?;
+    let prepared = mode
+        .prepare_materials(std::iter::empty())
+        .with_blood(args.blood()?);
     let limit = match args.opt("for") {
         Some(_) => Some(args.num("for")?),
         None => None,
@@ -486,7 +490,7 @@ pub fn play(args: &Args, started: Instant) -> Result<()> {
         intervals.frame(show.session.kernel.tick(), frozen, window_input);
         Ok(Some(frame))
     };
-    let run = mode.play(size, &name, Box::new(game), audio);
+    let run = prepared.play(size, &name, Box::new(game), audio);
 
     // What was played is written down even if the game failed at a tick.
     let (played, hashes) = &*played.borrow();

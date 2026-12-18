@@ -197,6 +197,7 @@ pub(super) fn run(args: &Args) -> Result<()> {
         "out",
         "size",
         "render",
+        "blood",
         "inputs",
         "rules",
         if levels { "levels" } else { "view" },
@@ -218,6 +219,10 @@ pub(super) fn run(args: &Args) -> Result<()> {
     let out = Path::new(args.req("out")?);
     let profile = args.opt("render").unwrap_or("geometry");
     let draw = profile != "geometry";
+    if !draw && args.opt("blood").is_some() {
+        return Err("omit --blood when requesting geometry".into());
+    }
+    let blood = args.blood()?;
     let mode = if draw {
         args.render_mode()?
     } else {
@@ -229,7 +234,10 @@ pub(super) fn run(args: &Args) -> Result<()> {
     }
     let start = || -> Result<_> {
         let renderer = if draw {
-            Some(Renderer::with_mode(grid.size, mode)?.ok_or("no graphics adapter for survey")?)
+            let mut renderer =
+                Renderer::with_mode(grid.size, mode)?.ok_or("no graphics adapter for survey")?;
+            renderer.set_blood(blood);
+            Some(renderer)
         } else {
             None
         };

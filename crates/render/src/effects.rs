@@ -2,6 +2,7 @@
 //! No render frame count, wall clock, alpha sorting or mutable RNG.
 mod impact;
 mod spray;
+pub use impact::Blood;
 
 use bevy::{
     asset::RenderAssetUsages, camera::visibility::NoFrustumCulling, light::NotShadowCaster,

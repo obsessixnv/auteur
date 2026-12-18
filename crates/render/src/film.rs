@@ -164,6 +164,12 @@ fn prepare(dir: &Path) -> Result<()> {
 }
 
 impl Film {
+    /// Local pigment presentation for this film.
+    pub fn with_blood(mut self, blood: crate::Blood) -> Self {
+        self.renderer.set_blood(blood);
+        self
+    }
+
     /// Starts a film in `dir`, which is made if it is not there. `Ok(None)`
     /// if this machine cannot draw.
     pub fn new(dir: &Path, size: Size) -> Result<Option<Self>> {

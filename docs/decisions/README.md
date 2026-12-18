@@ -248,4 +248,5 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0243](0243-irradiance.md) | Bake sky visibility and one diffuse reflection into a reusable directional field for moving subjects. |
 | [0244](0244-metric-swatches.md) | Specify a material in metres and bake colour, grain, roughness, metal, cavities and shallow relief together. |
 | [0245](0245-matched-pictures.md) | Drag across two verified native pictures from the same camera, with optional state equality and original PNGs. |
+| [0248](0248-local-blood-display.md) | Choose full, reduced or hidden blood for one local player or recording while preserving sounds, inputs and state. |
 | [0251](0251-timing-distributions.md) | Report p50, p95, p99 and the slowest sampled tick separately for gameplay and synchronous picture reads. |

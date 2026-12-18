@@ -192,7 +192,7 @@ impl Feedback {
 pub(crate) fn player(args: &Args) -> Result<()> {
     args.allow(&[
         "levels", "rules", "size", "render", "out", "ticks", "keys", "inputs", "handoff",
-        "takeover", "audio", "pause",
+        "takeover", "audio", "pause", "blood",
     ])?;
     args.unique()?;
     let limit = number(args.req("ticks")?)?;
@@ -204,10 +204,14 @@ pub(crate) fn player(args: &Args) -> Result<()> {
             args.req("size")?;
             Some(size_of(args)?)
         }
+        "state" if args.opt("blood").is_some() => {
+            return Err("omit --blood when requesting state".into());
+        }
         "state" if args.opt("size").is_none() => None,
         "state" => return Err("omit --size when requesting state".into()),
         _ => return Err("player needs --render pbr or state".into()),
     };
+    let blood = args.blood()?;
     let audio = match args.opt("audio") {
         None | Some("off") => false,
         Some("on") if limit < 36_000 => true,
@@ -245,8 +249,9 @@ pub(crate) fn player(args: &Args) -> Result<()> {
     let mut mixer = Mixer::default();
     let mut pcm = Vec::new();
     let mut feedback = if let Some(size) = size {
-        let renderer = Renderer::with_mode(size, args.render_mode()?)?
+        let mut renderer = Renderer::with_mode(size, args.render_mode()?)?
             .ok_or("no graphics adapter for player")?;
+        renderer.set_blood(blood);
         Feedback::Pictures(Box::new(renderer))
     } else {
         let table = out.join("samples.tsv");

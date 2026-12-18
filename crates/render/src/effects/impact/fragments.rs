@@ -10,7 +10,12 @@ use kernel::{EffectKind, TICKS_PER_SECOND};
 impl Flight {
     pub fn draw(&self, picture: &mut Picture, tick: u64) {
         let age = self.time(tick);
-        let left = self.launch.kind.ticks() as f32 / TICKS_PER_SECOND as f32 - age;
+        let duration = if self.reduced {
+            2.
+        } else {
+            self.launch.kind.ticks() as f32 / TICKS_PER_SECOND as f32
+        };
+        let left = duration - age;
         for fragment in &self.fragments {
             let time = age - fragment.delay;
             if time <= 0. {

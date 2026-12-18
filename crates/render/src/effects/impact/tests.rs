@@ -1,5 +1,5 @@
 use super::{
-    Layer,
+    Blood, Layer,
     deposits::Deposit,
     flight::Flight,
     mesh::{Batch, Kind, Picture},
@@ -146,7 +146,7 @@ fn trajectories_stop_on_the_first_drawable_face_and_hard_materials_rebound() {
         EffectKind::HotMetal,
         EffectKind::Chips,
     ] {
-        let flight = Flight::new(launch(0, kind), &field, gravity);
+        let flight = Flight::new(launch(0, kind), &field, gravity, Blood::Full);
         let mut wall_hits = 0;
         let mut rebounds = 0;
         for f in &flight.fragments {
@@ -202,6 +202,42 @@ fn cold_seek_reverse_edits_and_expiry_recreate_the_same_geometry() {
     assert_eq!(moved, picture(&mut Layer::default(), &scene, 156));
     assert_eq!(picture(&mut layer, &scene, 3601), Picture::default());
     assert_eq!(picture(&mut layer, &scene, 0), Picture::default());
+}
+
+#[test]
+fn local_preferences_filter_only_pigment_and_can_change_during_a_seek() {
+    let mut scene = room();
+    scene.effects.push(launch(0, EffectKind::Pigment));
+    let mut layer = Layer::default();
+    let mut air = picture(&mut layer, &scene, 5);
+    let mut wet = picture(&mut layer, &scene, 42);
+    layer.blood = Blood::Reduced;
+    let mut beads = picture(&mut layer, &scene, 5);
+    let mut spots = picture(&mut layer, &scene, 42);
+    assert!(!beads.batch(Kind::Solid).xyz.is_empty());
+    assert!(beads.batch(Kind::Solid).xyz.len() * 5 < air.batch(Kind::Solid).xyz.len());
+    assert!(!spots.batch(Kind::Stain).xyz.is_empty());
+    assert!(spots.batch(Kind::Stain).xyz.len() * 5 < wet.batch(Kind::Stain).xyz.len());
+    assert_eq!(picture(&mut layer, &scene, 120), Picture::default());
+    layer.blood = Blood::Full;
+    assert_eq!(picture(&mut layer, &scene, 42), wet);
+    layer.blood = Blood::Off;
+    assert_eq!(picture(&mut layer, &scene, 42), Picture::default());
+    assert_eq!(picture(&mut layer, &scene, 5), Picture::default());
+    layer.blood = Blood::Full;
+    assert_eq!(picture(&mut layer, &scene, 5), air);
+
+    scene.effects.clear();
+    for kind in [EffectKind::Water, EffectKind::HotMetal, EffectKind::Chips] {
+        scene.effects.push(launch(0, kind));
+    }
+    let reference = picture(&mut Layer::default(), &scene, 6);
+    assert_ne!(reference, Picture::default());
+    layer.blood = Blood::Reduced;
+    assert_eq!(picture(&mut layer, &scene, 6), reference);
+    scene.effects.push(launch(0, EffectKind::Pigment));
+    layer.blood = Blood::Off;
+    assert_eq!(picture(&mut layer, &scene, 6), reference);
 }
 
 #[test]

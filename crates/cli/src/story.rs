@@ -216,12 +216,13 @@ pub(super) fn present(args: &Args, draw: bool) -> Result<()> {
         "strings",
     ];
     if draw {
-        options.extend(["out", "size", "render"]);
+        options.extend(["out", "size", "render", "blood"]);
     } else {
         options.push("epoch");
         args.req("hashes")?;
     }
     args.allow(&options)?;
+    let blood = args.blood()?;
     let world = store::load(&args.file()?)?;
     let mut show = Playback::new(&world, args, crate::view_of(&world, args)?)?;
     let last = show.end(args.num("ticks")?)?;
@@ -230,7 +231,8 @@ pub(super) fn present(args: &Args, draw: bool) -> Result<()> {
         let out = Path::new(args.req("out")?);
         Some(
             render::Film::with_mode(out, crate::size_of(args)?, args.render_mode()?)?
-                .ok_or("this machine cannot draw: no film was made")?,
+                .ok_or("this machine cannot draw: no film was made")?
+                .with_blood(blood),
         )
     } else {
         None

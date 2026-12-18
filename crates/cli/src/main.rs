@@ -168,6 +168,9 @@ seats in connection order. Only the host needs the world and rules. Use
 --pad 0..3 or --pad off. Defaults are 0 in play, off for host, 0 to 2 by
 guest seat in join. Play, host and join each mix the sound by default.
 Use --audio off to mute a window on shared speakers.
+Use --blood full|reduced|off to adjust pigment spray and stains in this
+window. Default full. This also applies to films, highlights, pictures,
+streamed cuts and player images. Sound cues and replay hashes stay the same.
 play opens a window and runs the world in it at 60 ticks a second, drawn from
 a view of the world file (the first, or --view ID; --size as for film). The
 keyboard gives named actions to player 1: arrows or WASD give left, right, up
@@ -317,13 +320,26 @@ impl Args {
         }
     }
 
-    fn render_mode(&self) -> Result<render::RenderMode> {
-        let mut choices = self.options.iter().filter(|(k, _)| k == "render");
+    fn choice(&self, key: &str) -> Result<Option<&str>> {
+        let mut choices = self.options.iter().filter(|(k, _)| k == key);
         let value = choices.next().map(|(_, v)| v.as_str());
         if choices.next().is_some() {
-            return Err("give --render only once".into());
+            return Err(format!("give --{key} only once").into());
         }
-        match value {
+        Ok(value)
+    }
+
+    fn blood(&self) -> Result<render::Blood> {
+        match self.choice("blood")? {
+            None | Some("full") => Ok(render::Blood::Full),
+            Some("reduced") => Ok(render::Blood::Reduced),
+            Some("off") => Ok(render::Blood::Off),
+            Some(v) => Err(format!("--blood expects full, reduced or off, found '{v}'").into()),
+        }
+    }
+
+    fn render_mode(&self) -> Result<render::RenderMode> {
+        match self.choice("render")? {
             None | Some("judge") => Ok(render::RenderMode::Judge),
             Some("pbr") => Ok(render::RenderMode::Pbr(Default::default())),
             Some("balanced") => Ok(render::RenderMode::Balanced),
@@ -579,12 +595,13 @@ fn main_inner() -> Result<()> {
         "look" => look::judge(&args),
         "film" | "highlight" => {
             let mut options = vec![
-                "ticks", "inputs", "out", "rules", "view", "size", "hashes", "render",
+                "ticks", "inputs", "out", "rules", "view", "size", "hashes", "render", "blood",
             ];
             if cmd == "highlight" {
                 options.extend(["seconds", "include"]);
             }
             args.allow(&options)?;
+            let blood = args.blood()?;
             let world = store::load(&args.file()?)?;
             let view = view_of(&world, &args)?;
             let size = size_of(&args)?;
@@ -614,7 +631,8 @@ fn main_inner() -> Result<()> {
                 None => (0, args.num("ticks")?),
             };
             let mut film = render::Film::with_mode(out_dir, size, mode)?
-                .ok_or("this machine cannot draw: no film was made")?;
+                .ok_or("this machine cannot draw: no film was made")?
+                .with_blood(blood);
             let mut hashes = String::new();
             let mut track_cues = Vec::new();
             let mut cameras = mix::Cameras::default();

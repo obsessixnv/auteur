@@ -15,8 +15,21 @@ use flight::Flight;
 use kernel::{BodyState, EffectKind, Scene};
 use std::collections::BTreeSet;
 
+/// Local presentation of pigment launches. The scene, sound cues and
+/// launch history stay intact for replays and other players.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Blood {
+    #[default]
+    Full,
+    /// A few small beads and brief spots, without jets or wall runs.
+    Reduced,
+    Off,
+}
+
 #[derive(Default)]
 pub(crate) struct Layer {
+    pub blood: Blood,
+    cached: Blood,
     field: receivers::Field,
     flights: Vec<Flight>,
     gravity: Vec3,
@@ -66,7 +79,16 @@ impl Layer {
         let tick = looks.tick.unwrap_or_default();
         let mut events: Vec<_> = scene
             .visible_effects(tick)
-            .filter(|e| e.kind.uses_velocity())
+            .filter(|e| {
+                if e.kind != EffectKind::Pigment {
+                    return e.kind.uses_velocity();
+                }
+                match self.blood {
+                    Blood::Full => true,
+                    Blood::Reduced => tick - e.tick < 2 * u64::from(kernel::TICKS_PER_SECOND),
+                    Blood::Off => false,
+                }
+            })
             .copied()
             .collect();
         if events.is_empty() {
@@ -89,9 +111,13 @@ impl Layer {
         });
 
         let gravity = Vec3::from_array(scene.gravity).clamp_length_max(40.);
-        if self.field.update(scene, states, looks, covered) || self.gravity != gravity {
+        if self.field.update(scene, states, looks, covered)
+            || self.gravity != gravity
+            || self.cached != self.blood
+        {
             self.flights.clear();
             self.gravity = gravity;
+            self.cached = self.blood;
         }
         let mut previous = std::mem::take(&mut self.flights).into_iter().peekable();
         self.flights.reserve(events.len());
@@ -102,7 +128,7 @@ impl Layer {
             let flight = if previous.peek().is_some_and(|f| f.launch == launch) {
                 previous.next().unwrap()
             } else {
-                Flight::new(launch, &self.field, gravity)
+                Flight::new(launch, &self.field, gravity, self.blood)
             };
             self.flights.push(flight);
         }

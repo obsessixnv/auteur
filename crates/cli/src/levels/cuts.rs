@@ -62,7 +62,7 @@ pub(super) fn run(args: &Args) -> Result<()> {
             if stream != "rgba" || io::stdout().is_terminal() {
                 return Err("use --stream rgba with stdout redirected to a binary pipe".into());
             }
-            allowed.extend(["stream", "size", "render"]);
+            allowed.extend(["stream", "size", "render", "blood"]);
         }
         (
             Some(pictures(args.req("cuts")?, end)?),
@@ -70,16 +70,17 @@ pub(super) fn run(args: &Args) -> Result<()> {
         )
     };
     args.allow(&allowed)?;
+    let blood = args.blood()?;
     let path = args.req("hashes")?;
     if Path::new(path).starts_with(dir) {
         return Err("keep --hashes outside the audio output directory".into());
     }
     let (mut game, mut sounds) = Journey::open(args)?;
     let mut renderer = if args.opt("stream").is_some() {
-        Some(
-            render::Renderer::with_mode(crate::size_of(args)?, args.render_mode()?)?
-                .ok_or("no graphics adapter for the reel")?,
-        )
+        let mut renderer = render::Renderer::with_mode(crate::size_of(args)?, args.render_mode()?)?
+            .ok_or("no graphics adapter for the reel")?;
+        renderer.set_blood(blood);
+        Some(renderer)
     } else {
         None
     };

@@ -1,6 +1,6 @@
 //! Draw real PBR pictures across a cold seek, motion, drying and expiry.
 use kernel::{BodyState, Effect, EffectKind, Kernel};
-use render::{Looks, PbrSettings, Picture, RenderMode, Renderer, Size};
+use render::{Blood, Looks, PbrSettings, Picture, RenderMode, Renderer, Size};
 
 const SIZE: Size = Size {
     width: 640,
@@ -81,4 +81,26 @@ fn pigment_strikes_wall_and_floor_then_drains_dries_and_disappears() {
         frame(&mut r, &w, &states, 6) == air,
         "reversed flight changed"
     );
+    r.set_blood(Blood::Reduced);
+    let small = frame(&mut r, &w, &states, 6);
+    let reduced = coverage(&bare, &small);
+    println!("reduced airborne {reduced:?}");
+    assert!(reduced[0] > 0 && reduced[0] * 4 < onset[0]);
+    assert!(frame(&mut r, &w, &states, 170) == bare);
+    r.set_blood(Blood::Full);
+    assert!(frame(&mut r, &w, &states, 170) == wet);
+    r.set_blood(Blood::Off);
+    for tick in [170, 6, 37] {
+        assert!(frame(&mut r, &w, &states, tick) == bare);
+    }
+    w.scene.effects[0].kind = EffectKind::Spray;
+    w.scene.effects[1].kind = EffectKind::HotMetal;
+    let water = frame(&mut r, &w, &states, 6);
+    let sparks = frame(&mut r, &w, &states, 51);
+    assert!(water != bare && sparks != bare);
+    for choice in [Blood::Reduced, Blood::Full] {
+        r.set_blood(choice);
+        assert!(frame(&mut r, &w, &states, 6) == water);
+        assert!(frame(&mut r, &w, &states, 51) == sparks);
+    }
 }

@@ -80,6 +80,20 @@ during the opening. Use `world.particles soft impacts` if you also want
 the existing soft-particle treatment. Preparation costs extra startup
 time. The launches work without either line.
 
+## Player choice
+
+Pass `--blood reduced` or `--blood off` to a game executable or to
+`eng play`, `host` or `join`. The default is `--blood full`. Reduced keeps
+eight small airborne beads and up to two brief spots per pigment launch.
+Off hides the entire pigment response. Both settings leave water, sparks,
+other particles, authored artwork and sound cues intact.
+
+The setting belongs to the local window. Peers can choose independently.
+Recordings and saves preserve the launch, so a replay can use another
+choice. The same option works for `film`, `highlight`, `run --pictures`,
+`run --cuts --stream rgba`, PBR `player`, rendered surveys and profiles.
+No rule or world edit is needed.
+
 ## Positional sound
 
 With no sound options, launches are silent. Supply your own declared cue

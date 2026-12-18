@@ -121,7 +121,7 @@ pub(super) fn launch(manifest: &[u8], raw: &[String], started: std::time::Instan
     let check = request.opt("verify").is_some();
     let mut allowed = if film {
         vec![
-            "film", "out", "inputs", "hashes", "size", "render", "trace", "from",
+            "film", "out", "inputs", "hashes", "size", "render", "trace", "from", "blood",
         ]
     } else if check {
         game.options
@@ -130,7 +130,7 @@ pub(super) fn launch(manifest: &[u8], raw: &[String], started: std::time::Instan
     } else {
         vec![
             "inputs", "for", "record", "hashes", "audio", "pad", "trace", "from", "size", "render",
-            "pacing",
+            "pacing", "blood",
         ]
     };
     if !film && !check && request.opt("hashes").is_some() {

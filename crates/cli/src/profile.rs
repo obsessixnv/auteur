@@ -66,9 +66,12 @@ fn same(run: &mut Session, expected: u64) -> Result<()> {
 }
 
 pub fn run(args: &Args) -> Result<()> {
-    args.allow(&["ticks", "frames", "inputs", "rules", "size", "render"])?;
+    args.allow(&[
+        "ticks", "frames", "inputs", "rules", "size", "render", "blood",
+    ])?;
     let size = crate::size_of(args)?;
     let mode = args.render_mode()?;
+    let blood = args.blood()?;
     let ticks = args.num("ticks")?;
     let frames = match args.opt("frames") {
         Some(_) => args.num("frames")?,
@@ -140,7 +143,7 @@ pub fn run(args: &Args) -> Result<()> {
     drop(game);
     println!("setup import_ms {:.3}", import.as_secs_f64() * 1000.);
     if frames > 0 {
-        draw(&fixture, ticks, frames, hash, size, mode)?;
+        draw(&fixture, ticks, frames, hash, size, mode, blood)?;
     }
     println!("profile replays agree at tick {ticks}");
     Ok(())
@@ -153,11 +156,13 @@ fn draw(
     hash: u64,
     size: render::Size,
     mode: render::RenderMode,
+    blood: render::Blood,
 ) -> Result<()> {
     let world = &fixture.world;
     let mut game = fixture.fresh()?;
     let start = Instant::now();
     let mut renderer = Renderer::with_mode(size, mode)?.ok_or("no graphics adapter for profile")?;
+    renderer.set_blood(blood);
     let device = start.elapsed();
     // The two old .scene benchmarks predate views. The fallback is drawing
     // metadata only, never inserted into the running scene.

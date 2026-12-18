@@ -1,6 +1,7 @@
 //! Analytic trajectories between contacts. The flight time to a wall or
 //! floor is found once per launch, independent of render rate and seek.
 use super::{
+    Blood,
     deposits::Deposit,
     receivers::{Field, Hit},
     sample,
@@ -100,10 +101,11 @@ pub(super) struct Fragment {
 pub(super) struct Flight {
     pub launch: Effect,
     pub fragments: Vec<Fragment>,
+    pub reduced: bool,
 }
 
 impl Flight {
-    pub fn new(launch: Effect, field: &Field, gravity: Vec3) -> Self {
+    pub fn new(launch: Effect, field: &Field, gravity: Vec3, blood: Blood) -> Self {
         let origin = Vec3::from_array(launch.origin);
         let velocity = Vec3::from_array(launch.normal);
         let speed = velocity.length().clamp(0.35, 18.);
@@ -118,7 +120,9 @@ impl Flight {
             .fold(launch.tick as u32 ^ (launch.tick >> 32) as u32, |s, q| {
                 s.rotate_left(11) ^ q.to_bits()
             });
+        let reduced = blood == Blood::Reduced && launch.kind == EffectKind::Pigment;
         let count = match launch.kind {
+            EffectKind::Pigment if reduced => 8,
             EffectKind::Pigment => 84,
             EffectKind::Water => 29,
             EffectKind::Chips => 16,
@@ -131,10 +135,28 @@ impl Flight {
             let r = |i| sample(seed, i);
             let (s, c) = sin_cos(id as f32 * 2.3999631 + r(0) * 0.7);
             let side = u * c + v * s;
-            let jet = id < 6 && matches!(launch.kind, EffectKind::Pigment | EffectKind::Water);
+            let jet = !reduced
+                && id < 6
+                && matches!(launch.kind, EffectKind::Pigment | EffectKind::Water);
             // The first coherent strands form a fan. Smaller droplets and
             // fine spray have a larger spread and higher area per unit mass.
             let (radius, spread, fraction, drag, life, delay) = match launch.kind {
+                EffectKind::Pigment if reduced && id < 2 => (
+                    0.005 + 0.0015 * r(1),
+                    0.093 + 0.13 * r(2),
+                    0.54 + 0.12 * r(3),
+                    1.36 + 0.35 * r(4),
+                    0.48 + 0.071 * r(5),
+                    0.012 * r(6),
+                ),
+                EffectKind::Pigment if reduced => (
+                    0.003 + 0.0035 * r(1),
+                    0.08 + 0.46 * r(2),
+                    0.22 + 0.32 * r(3),
+                    1.8 + r(4),
+                    0.28 + 0.27 * r(5),
+                    0.026 * r(6),
+                ),
                 EffectKind::Pigment | EffectKind::Water => {
                     let water = launch.kind == EffectKind::Water;
                     let wet = if water { 0.72 } else { 1. };
@@ -200,7 +222,9 @@ impl Flight {
             let path = Path::trace(field, origin, velocity, gravity, drag, life);
             let mut bounce = None;
             let mut deposit = None;
-            if let Some(hit) = path.hit {
+            if let Some(hit) = path.hit
+                && (!reduced || id < 2)
+            {
                 let incoming = path.speed(path.end);
                 if matches!(launch.kind, EffectKind::Pigment | EffectKind::Water) {
                     deposit = Some(Deposit::new(
@@ -241,7 +265,11 @@ impl Flight {
                 jet,
             });
         }
-        Self { launch, fragments }
+        Self {
+            launch,
+            fragments,
+            reduced,
+        }
     }
 
     pub fn time(&self, tick: u64) -> f32 {
