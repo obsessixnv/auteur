@@ -24,7 +24,7 @@ struct Samples {
     entries: VecDeque<Entry>,
     changes: u64,
     pending: bool,
-    gaps: VecDeque<(Duration, u64, u64)>,
+    gaps: VecDeque<(Duration, u64, u64, bool)>,
     total: u64,
     opening: Duration,
     opening_intervals: u64,
@@ -177,6 +177,9 @@ impl Pacing {
             if let Some(start) = &samples.startup {
                 println!("{}", start.line());
             }
+            if let Some(stats) = samples.recent_play() {
+                println!("pacing gameplay {}", stats.line());
+            }
             if samples.changes != 0 {
                 println!(
                     "pacing level_changes {} reported {}",
@@ -239,7 +242,7 @@ impl Samples {
                 self.gaps.pop_front();
             }
             self.total += 1;
-            self.gaps.push_back((gap, prior, tick));
+            self.gaps.push_back((gap, prior, tick, held));
         }
         self.visit = visit;
     }
@@ -273,6 +276,15 @@ impl Samples {
         line
     }
 
+    fn recent_play(&self) -> Option<crate::profile::Distribution> {
+        crate::profile::Distribution::from_samples(
+            self.gaps
+                .iter()
+                .filter_map(|&(elapsed, from, _, held)| (!held).then_some((elapsed, from)))
+                .collect(),
+        )
+    }
+
     fn summary(&self) -> String {
         let n = self.gaps.len();
         if n == 0 {
@@ -280,7 +292,7 @@ impl Samples {
         }
         let mut recent = Intervals::default();
         let mut elapsed = Vec::with_capacity(n);
-        for &(gap, from, to) in &self.gaps {
+        for &(gap, from, to, _) in &self.gaps {
             recent.add(gap, from, to);
             elapsed.push(gap);
         }
@@ -302,6 +314,34 @@ impl Samples {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn gameplay_tail_excludes_the_opening_and_pauses_but_keeps_repeated_poses_and_skips() {
+        let mut s = Samples::default();
+        let start = Instant::now();
+        let time = |ms| start + Duration::from_millis(ms);
+        s.observe(time(0), 30, false, true);
+        s.observe(time(800), 30, false, false);
+        assert!(s.recent_play().is_none());
+        s.observe(time(816), 31, false, false);
+        s.observe(time(832), 31, false, false);
+        s.observe(time(882), 34, false, false);
+        s.observe(time(900), 34, true, false);
+        s.observe(time(3800), 34, false, false);
+        s.observe(time(3806), 35, false, false);
+        assert_eq!(
+            s.recent_play().unwrap().line(),
+            "samples 4 mean_ms 22.000 p50_ms 16.000 p95_ms 50.000 p99_ms 50.000 worst_ms 50.000 slow_tick 31"
+        );
+        for i in 1..=WINDOW as u64 {
+            s.observe(time(3806 + i * 15), 35 + i, false, false);
+        }
+        assert_eq!(
+            s.recent_play().unwrap().line(),
+            "samples 3600 mean_ms 15.000 p50_ms 15.000 p95_ms 15.000 p99_ms 15.000 worst_ms 15.000 slow_tick 35"
+        );
+        assert!(s.phases().contains("worst_play_ms 50.000"));
+    }
 
     #[test]
     fn measure_launch_once_with_verification_warmup_and_a_waiting_player() {

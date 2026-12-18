@@ -79,6 +79,8 @@ When a campaign changes levels during play, `level_changes` counts changes visib
 
 Read the [startup line](../docs/decisions/0235-launch-timing.md) to compare a slow first launch with a repeat on the same device. `ready_ms` runs from the engine entry point to its first submission free of the graphics hold. It includes four consecutive spans. `dispatch_ms` includes the package inventory check in a standalone game. `load_ms` includes the world, rules and any save replay. `window_ms` ends at the first pose submission. `warmup_ms` covers the remaining graphics hold. Do not add `opening_ms` again. A missing boundary reads `unobserved`. Record the adapter, driver, rendering mode, resolution and whether the shader cache had been primed. These are engine timings. Display scanout, time spent in the Python launcher and the OS starting the process fall outside the measurement.
 
+Read [gameplay percentiles](../docs/decisions/0251-timing-distributions.md) on the `pacing gameplay` line. It drops held startup intervals and stops at pauses. The `readback` line in `eng profile` measures synchronous drawing and image transfer. Use `slow_tick` to revisit the pose and its neighbours in the recording.
+
 ## Find code and content
 
 Use `./game find grab` to discover exact keys. Follow a key with `./game dependencies action:grab`. Inspect the file and line, then follow a function or sound name. Increase `--depth` to 2 or 3 for nearby links. Check `truncated` and use a narrower key if needed. Numeric IDs can recur in other levels. A rule refers to `body:4`, while `body:freight:4` identifies the freight instance.

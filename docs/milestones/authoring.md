@@ -4,6 +4,8 @@ Follow the [engine plan](../plan.md). This log records evidence and unfinished w
 
 ## Handover · 18 December
 
+- [Frame timing](../decisions/0251-timing-distributions.md) puts the slowest gameplay interval and the slowest readback on the replay timeline. A short 1080p court run missed the 16.7 ms p95 gameplay target. The floor-only control reached 18.4 ms on the same virtual display. The connected route still needs its full-minute test.
+
 - [Metric surfaces](../decisions/0244-metric-swatches.md) follow material scale and use on the object. A repeat matched 77 baked PNGs and 66 native panel images. Five additional pairs on an assembled drive gear matched the cameras and all 242 recorded states. Look closely at the leather handle and the grain beside a fastener.
 
 - [Matched pictures](../decisions/0245-matched-pictures.md) compares any two native survey folders. Every sampled pixel matched the original PNGs across nine architectural pairs and six lighting pairs. A changed lens and an exchanged PNG were rejected.

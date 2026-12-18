@@ -198,24 +198,88 @@ fn draw(
             render::Looks::from(world).at_tick(game.kernel.tick()),
         )?;
         renderer.recycle(picture);
-        sample.push(start.elapsed());
+        sample.push((start.elapsed(), game.kernel.tick()));
     }
     same(&mut game, hash)?;
     assert_eq!(sample.len() as u64, frames);
-    sample.sort_unstable();
+    let tail = Distribution::from_samples(sample).expect("a draw requires frames");
     let ms = |t: Duration| t.as_secs_f64() * 1000.0;
     println!(
         "setup renderer_ms {:.3} warmup_ms {:.3}",
         ms(device),
         ms(warmup)
     );
-    let mean = ms(sample.iter().sum()) / frames as f64;
-    let p95 = ms(sample[(sample.len() * 95).div_ceil(100) - 1]);
+    let mean = tail.mean;
+    let p95 = tail.p95;
     println!(
         "render {frames} frames mean {mean:.3} p95 {p95:.3} ms {}x{} {}",
         size.width,
         size.height,
         renderer.adapter()
     );
+    println!("readback {}", tail.line());
     Ok(())
+}
+
+/// Report the distribution and the earliest slowest tick without retaining
+/// an unbounded history during play. The caller defines the measured interval.
+pub(crate) struct Distribution {
+    count: usize,
+    mean: f64,
+    p50: f64,
+    p95: f64,
+    p99: f64,
+    worst: f64,
+    tick: u64,
+}
+
+impl Distribution {
+    pub(crate) fn from_samples(mut samples: Vec<(Duration, u64)>) -> Option<Self> {
+        let count = samples.len();
+        let mut worst = *samples.first()?;
+        let mut total = 0.;
+        for &(elapsed, tick) in &samples {
+            total += elapsed.as_secs_f64();
+            if elapsed > worst.0 {
+                worst = (elapsed, tick);
+            }
+        }
+        samples.sort_unstable_by_key(|s| s.0);
+        let rank = |p: usize| samples[(count * p).div_ceil(100) - 1].0.as_secs_f64() * 1000.;
+        Some(Self {
+            count,
+            mean: total * 1000. / count as f64,
+            p50: rank(50),
+            p95: rank(95),
+            p99: rank(99),
+            worst: worst.0.as_secs_f64() * 1000.,
+            tick: worst.1,
+        })
+    }
+
+    pub(crate) fn line(&self) -> String {
+        format!(
+            "samples {} mean_ms {:.3} p50_ms {:.3} p95_ms {:.3} p99_ms {:.3} worst_ms {:.3} slow_tick {}",
+            self.count, self.mean, self.p50, self.p95, self.p99, self.worst, self.tick
+        )
+    }
+}
+
+#[test]
+fn timing_percentiles_use_nearest_rank_on_actual_draws_and_preserve_the_first_peak() {
+    assert!(Distribution::from_samples(vec![]).is_none());
+    let samples = (1..=100)
+        .rev()
+        .map(|n| (Duration::from_millis(n), n * 4))
+        .collect();
+    assert_eq!(
+        Distribution::from_samples(samples).unwrap().line(),
+        "samples 100 mean_ms 50.500 p50_ms 50.000 p95_ms 95.000 p99_ms 99.000 worst_ms 100.000 slow_tick 400"
+    );
+    let gap = Duration::from_micros(11026);
+    for samples in [vec![(gap, 75)], vec![(gap, 75), (gap, 2)]] {
+        let stats = Distribution::from_samples(samples).unwrap();
+        assert_eq!(stats.tick, 75);
+        assert_eq!((stats.p50, stats.p99), (stats.worst, stats.worst));
+    }
 }
