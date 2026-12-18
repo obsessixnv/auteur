@@ -148,14 +148,17 @@ def handoff_case(game,case,at,limit):
 
 class Player:
     def __init__(self, path, out, ticks, keyboard=False, *, case=None, at=None, player=None, audio=False,
-                 pause_at_exit=False, watch=None, mouse=False, moves=None, journey=False):
+                 pause_at_exit=False, watch=None, mouse=False, moves=None, journey=False, stream_audio=False):
         self.player = player
         self.keyboard = keyboard or mouse or player is not None
-        self.audio = audio
+        require(type(stream_audio) is bool and (not stream_audio or (journey and not audio)),
+                "Use --stream-audio with --journey and omit --audio")
+        self.stream_audio = stream_audio
+        self.audio = audio or stream_audio
         self.pause_at_exit = pause_at_exit
         self.watch = watch
         self.keys = telemetry.selection(watch) if watch is not None else []
-        self.tools = catalog(self.keyboard,case is not None,player,audio,pause_at_exit,watch,mouse)
+        self.tools = catalog(self.keyboard,case is not None,player,self.audio,pause_at_exit,watch,mouse)
         self.game = Project(path)
         require(type(journey) is bool and (not journey or watch is None),
                 "Use --journey with pictures, without --watch")
@@ -176,7 +179,8 @@ class Player:
             if player is not None:
                 self.limit = min(ticks,parent["ticks"])
                 require(at<self.limit,"Choose a picture with recorded partner input remaining")
-        require(not audio or self.limit<LIMIT,"Audio supports up to 35,999 ticks plus picture zero")
+        require(not audio or self.limit<LIMIT,
+                "Audio supports up to 35,999 ticks plus picture zero. For longer visits use --journey --stream-audio")
         self.case, self.first = case, at or 0
         require(moves is None or watch is None,"Use --moves only for visual play without --watch")
         self.move_limit = self.limit-self.first+1 if watch else visual_budget(
@@ -218,7 +222,7 @@ class Player:
         if self.pause_at_exit:
             cmd.extend(["--pause","exit"])
         if self.audio:
-            cmd.extend(["--audio","on"])
+            cmd.extend(["--audio","stream" if self.stream_audio else "on"])
         if self.keyboard:
             cmd.extend(["--keys",self.copy.local("play.keys")])
         self.process = self.session.enter_context(subprocess.Popen(
@@ -271,7 +275,7 @@ class Player:
                 "Incomplete player trace")
         check = self.work.parent/"replay"
         mix = self.work.parent/"mix"
-        extra = ["--mix",mix] if self.audio else []
+        extra = ["--soundtrack" if self.stream_audio else "--mix",mix] if self.audio else []
         if self.watch:
             trace = self.work.parent/"trace"
             extra += ["--trace",trace,"--details","full"]

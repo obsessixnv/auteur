@@ -212,7 +212,9 @@ pub(crate) fn player(args: &Args) -> Result<()> {
         None | Some("off") => false,
         Some("on") if limit < 36_000 => true,
         Some("on") => return Err("include picture zero in the 36000-picture audio budget".into()),
-        _ => return Err("--audio expects on or off".into()),
+        Some("stream") if size.is_some() && limit <= super::cuts::CAMPAIGN_TICKS => true,
+        Some("stream") => return Err("stream audio needs pictures and at most 216000 ticks".into()),
+        _ => return Err("--audio expects on, off or stream".into()),
     };
     let pause = match args.opt("pause") {
         None => false,

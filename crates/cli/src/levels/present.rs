@@ -64,7 +64,7 @@ pub(super) fn validate_trace(args: &Args) -> Result<()> {
 }
 
 pub(crate) fn present(args: &Args, draw: bool) -> Result<()> {
-    if !draw && args.opt("cuts").is_some() {
+    if !draw && (args.opt("cuts").is_some() || args.opt("soundtrack").is_some()) {
         return super::cuts::run(args);
     }
     let mut allowed = vec![

@@ -74,6 +74,60 @@ fn run(root: &Path, first: u32, steps: u32, options: &[&str], error: Option<&str
 }
 
 #[test]
+fn full_soundtrack_matches_the_mix_without_a_picture_list() {
+    let root = Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("whole-{}", std::process::id()));
+    fixture(&root);
+    let replay = |ticks: u64, output: &[&str]| {
+        Command::new(env!("CARGO_BIN_EXE_eng"))
+            .current_dir(&root)
+            .args([
+                "run",
+                "scene.world",
+                "--levels",
+                "game.levels",
+                "--rules",
+                "rules",
+                "--hashes",
+                "hashes",
+                "--ticks",
+                &ticks.to_string(),
+            ])
+            .args(output)
+            .output()
+            .unwrap()
+    };
+    let before = replay(8, &["--mix", "reference"]);
+    assert!(before.status.success());
+    let read = |file: &str| fs::read(root.join(file)).unwrap();
+    let expected = read("hashes");
+    let compare = replay(8, &["--soundtrack", "track"]);
+    assert!(
+        compare.status.success(),
+        "{}",
+        String::from_utf8_lossy(&compare.stderr)
+    );
+    assert_eq!(compare.stdout, before.stdout);
+    assert_eq!(expected, read("hashes"));
+    let track = read("track/timeline.wav");
+    assert_eq!(track, read("reference/timeline.wav"));
+    assert_eq!(fs::read_dir(root.join("track")).unwrap().count(), 1);
+    for (n, opts) in [
+        (216_001, vec!["--soundtrack", "bad"]),
+        (1, vec!["--soundtrack", "bad", "--mix", "other"]),
+        (1, vec!["--soundtrack", "bad", "--cuts", "0:0"]),
+        (1, vec!["--soundtrack", "bad", "--stream", "rgba"]),
+        (1, vec!["--soundtrack", "bad", "--from", "1"]),
+        (1, vec!["--soundtrack", "track"]),
+    ] {
+        assert!(!replay(n, &opts).status.success(), "{opts:?}");
+        assert!(!root.join("bad").exists());
+        assert!(!root.join("other").exists());
+        assert_eq!(track, read("track/timeline.wav"));
+    }
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
 fn muted_replacement_still_stops_the_old_loop_and_keeps_moving_sound_tails() {
     let root = Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("mix-{}", std::process::id()));
     fixture(&root);

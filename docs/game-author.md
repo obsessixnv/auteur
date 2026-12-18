@@ -1740,6 +1740,17 @@ recording can include 216,001 states counting tick zero. The [verification
 limits](decisions/0167-whole-recordings.md) leave project cases and their
 physics checks unchanged.
 
+### Listen during a long playtest
+
+Start a visual MCP session with an audio-capable client. This example allows 30 minutes at 60 ticks per second and 1,800 moves.
+
+```sh
+./auteur player-mcp projects/my-game ../survey --journey --stream-audio \
+  --mouse --ticks 108000 --moves 1800
+```
+
+The client hears each move from the end of the last clip through the new picture. Call `finish` to check the controls, hashes and every sample against a separate [campaign replay](decisions/0218-journey-audio.md). The limit is one simulated hour. The published take includes the individual WAV files. Allow space for three copies of the sound during verification, about 2.1 GB per hour, plus pictures and the project. Use `--audio` for a standard session of up to 35,999 ticks.
+
 ### Film highlights from a long campaign
 
 For [a saved campaign case](decisions/0217-case-reel.md), read the input and duration directly from `auteur.json`. This includes the time after the last button release.

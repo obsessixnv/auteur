@@ -639,7 +639,10 @@ def parser():
     take.add_argument("--after",type=int,default=0,help="Continue for 0–600 ticks with no further input changes")
     participant = command("player-mcp","Play through pictures and optional sound via MCP stdio")
     participant.add_argument("out",type=Path,help="New external folder for the verified take")
-    participant.add_argument("--audio",action="store_true",help="Include 48 kHz stereo WAV clips in movement replies")
+    sound = participant.add_mutually_exclusive_group()
+    sound.add_argument("--audio",action="store_true",help="Include 48 kHz stereo WAV clips in movement replies")
+    sound.add_argument("--stream-audio",action="store_true",
+                       help="With --journey, hear moves and verify up to one hour of audio in a streaming replay")
     participant.add_argument("--pause-at-exit",action="store_true",help="Stop a move early when the game changes levels")
     participant.add_argument("--keyboard",action="store_true",help="Allow held keys using the shared play.keys table")
     participant.add_argument("--mouse",action="store_true",help="Allow relative mouse movement, buttons and keyboard chords via play.keys")
@@ -706,7 +709,7 @@ def execute(args):
         from .player import Player
         participant = Player(path,args.out,args.ticks,args.keyboard,case=args.case,at=args.at,player=args.player,
                              audio=args.audio,pause_at_exit=args.pause_at_exit,watch=args.watch,
-                             mouse=args.mouse,moves=args.moves,journey=args.journey)
+                             mouse=args.mouse,moves=args.moves,journey=args.journey,stream_audio=args.stream_audio)
         try:
             serve(path,participant)
         finally:

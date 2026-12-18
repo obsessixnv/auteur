@@ -692,7 +692,7 @@ The default is 120 picture replies. For a longer session, try `./game player-mcp
 
 For a full campaign, use `./game player-mcp ../expedition --journey --mouse --ticks 108000 --moves 1800`. That allows 30 minutes at 60 Hz with about one picture per second. The clock stops while the agent thinks. Allow disk space for both the temporary recording and its published copy. Hundreds of full-size PNGs can take gigabytes. The agent can finish early.
 
-With `--journey` the limits are 216,000 ticks and 1,800 picture replies. Specify both budgets explicitly for a long visit. Audio still stops at 35,999 ticks, and `--watch` uses the standard session. After `finish`, take the verified inputs and hashes straight to a trusted build. Substitute the expected result for your game.
+With `--journey` the limits are 216,000 ticks and 1,800 picture replies. Specify both budgets explicitly for a long visit. Add `--stream-audio` for sound through the last move. Use a standard session for `--watch`. After `finish`, take the verified inputs and hashes straight to a trusted build. Substitute the expected result for your game.
 
 ```sh
 ./game verify-journey ../release/linux/game ../expedition/take.log \
@@ -709,7 +709,9 @@ For a game with mouse look, use `./game player-mcp ../attempt --mouse --ticks 36
 
 Add `--pause-at-exit` for a coached run. A long move stops when a level changes or restarts, including a retry of the current room. A tap or click always completes at least three ticks. A checkpoint alone keeps the move running. Follow the returned picture number. The first picture of a new room can precede its prompts. Wait a tick to see them. Import keeps `playtest.shortened_moves` with the requested duration, elapsed ticks and picture. Leave the option off to measure how often the participant samples the unassisted game.
 
-For a client that accepts MCP audio, add `--audio`. Every move returns a 48 kHz stereo WAV alongside the picture. The first move includes picture zero or the handoff picture. Following clips start one picture after the previous reply. The handoff observation is silent. The client can hear a bell that starts and ends between pictures. Choose a client you trust with the soundtrack. Set the tick limit to at most 35,999, including any extra playback on import.
+For a client that accepts MCP audio, use `--audio` up to 35,999 ticks including any extra playback on import. For longer visits use `--journey --stream-audio`. Every move returns a 48 kHz stereo WAV alongside the picture. The first move includes picture zero or the handoff picture. Following clips start one picture after the previous reply. The handoff observation is silent. The client can hear a bell that starts and ends between pictures. Choose a client you trust with the soundtrack.
+
+On `finish`, Auteur plays back the inputs and checks every delivered sample against the new mix. Budget about 2.1 GB of local disk for an hour of sound including both sets of clips and the replay, plus space for pictures and the project. This streams the verification mix to disk. The client still receives one clip per move.
 
 Open `../attempt/index.html` to step through the pictures. Play the sound that came with a picture using its audio control. The ring marks the next requested click. The report and `take.log` sit alongside the page. To replay the discovery as part of the project, create a new copy.
 

@@ -96,3 +96,37 @@ class PlayerAudio(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"recording could not be verified"):
             player.call("finish",{})
         self.assertFalse(self.out.exists())
+
+    def test_journey_audio_keeps_the_handoff_tail_and_checks_the_delivered_bytes(self):
+        for kwargs in [dict(),dict(journey=True,audio=True),dict(journey=True,watch="score")]:
+            with self.assertRaises(ValueError):
+                Player(self.game,self.out,400,stream_audio=True,**kwargs)
+        self.assertEqual(Player(self.game,self.out,216000,journey=True,stream_audio=True).limit,216000)
+        # A long reservation still publishes exactly the samples the visitor heard.
+        player=Player(self.game,self.out,108000,journey=True,stream_audio=True,case="win",at=209)
+        self.addCleanup(player.close)
+        player.call("observe",{})
+        for ticks in [2,4]:
+            reply=player.call("wait",dict(ticks=ticks))
+            self.assertEqual([item["type"] for item in reply],["text","image","audio"])
+        player.call("finish",{})
+        report=read(self.out/"report.json")
+        self.assertTrue(report["audio"] and report["journey"])
+        self.assertEqual((report["ticks"],report["states"]),(215,216))
+        soundcheck(Project(self.game),"win",209,215,out=self.root/"mix")
+        expected=pcm(self.root/"mix/full.wav",7*BLOCK)
+        self.assertGreater(max(expected),0)
+        self.assertEqual(pcm(self.out/"tick_000211.wav",3*BLOCK)+
+                         pcm(self.out/"tick_000215.wav",4*BLOCK),expected)
+        # A new digest on corrupted audio cannot pass the independent mix comparison.
+        bad=self.root/"corrupt"
+        other=Player(self.game,bad,72000,journey=True,stream_audio=True)
+        self.addCleanup(other.close)
+        other.call("wait",dict(ticks=5))
+        path=other.work/"tick_000005.wav"
+        raw=path.read_bytes()
+        path.write_bytes(raw[:-1]+bytes([raw[-1]^1]))
+        other.actions[-1]["wav"]=digest(path)
+        with self.assertRaisesRegex(ValueError,"recording could not be verified"):
+            other.call("finish",{})
+        self.assertFalse(bad.exists())

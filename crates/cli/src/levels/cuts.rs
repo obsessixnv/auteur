@@ -14,8 +14,10 @@ use std::{
     path::Path,
 };
 
+pub(super) const CAMPAIGN_TICKS: u64 = 216_000;
+
 fn pictures(segments: &str, end: u64) -> Result<Vec<u64>> {
-    if end > 216_000 {
+    if end > CAMPAIGN_TICKS {
         return Err("--cuts supports recordings up to 216000 ticks".into());
     }
     let number = |s: &str| -> Result<u64> {
@@ -44,22 +46,33 @@ fn pictures(segments: &str, end: u64) -> Result<Vec<u64>> {
 }
 
 pub(super) fn run(args: &Args) -> Result<()> {
-    let mut allowed = vec![
-        "levels", "inputs", "rules", "ticks", "cuts", "hashes", "mix",
-    ];
-    if let Some(stream) = args.opt("stream") {
-        if stream != "rgba" || io::stdout().is_terminal() {
-            return Err("use --stream rgba with stdout redirected to a binary pipe".into());
-        }
-        allowed.extend(["stream", "size", "render"]);
-    }
-    args.allow(&allowed)?;
+    let mut allowed = vec!["levels", "inputs", "rules", "ticks", "hashes"];
     let end = args.num("ticks")?;
-    let ticks = pictures(args.req("cuts")?, end)?;
-    let dir = Path::new(args.req("mix")?);
+    let (ticks, dir) = if let Some(dir) = args.opt("soundtrack") {
+        allowed.push("soundtrack");
+        if end > CAMPAIGN_TICKS {
+            return Err("--soundtrack supports up to 216000 ticks".into());
+        }
+        // A whole campaign needs one reusable audio block. Do not retain
+        // a picture list, rendered frames, camera history or cue history.
+        (None, Path::new(dir))
+    } else {
+        allowed.extend(["cuts", "mix"]);
+        if let Some(stream) = args.opt("stream") {
+            if stream != "rgba" || io::stdout().is_terminal() {
+                return Err("use --stream rgba with stdout redirected to a binary pipe".into());
+            }
+            allowed.extend(["stream", "size", "render"]);
+        }
+        (
+            Some(pictures(args.req("cuts")?, end)?),
+            Path::new(args.req("mix")?),
+        )
+    };
+    args.allow(&allowed)?;
     let path = args.req("hashes")?;
     if Path::new(path).starts_with(dir) {
-        return Err("keep --hashes outside the --mix output directory".into());
+        return Err("keep --hashes outside the audio output directory".into());
     }
     let (mut game, mut sounds) = Journey::open(args)?;
     let mut renderer = if args.opt("stream").is_some() {
@@ -72,7 +85,8 @@ pub(super) fn run(args: &Args) -> Result<()> {
     };
     fs::create_dir(dir)
         .map_err(|e| format!("cannot create mix directory {}: {e}", dir.display()))?;
-    let mut writer = wav::create(&dir.join("timeline.wav"), ticks.len() as u64 * BLOCK as u64)?;
+    let count = ticks.as_ref().map_or(end + 1, |keep| keep.len() as u64);
+    let mut writer = wav::create(&dir.join("timeline.wav"), count * BLOCK as u64)?;
     let mut metadata = String::from("picture\ttick\tlevel\tlocal\thash\tview\n");
     let mut hashes = String::new();
     let mut mixer = Mixer::default();
@@ -86,7 +100,10 @@ pub(super) fn run(args: &Args) -> Result<()> {
             println!("{sound}");
         }
         writeln!(hashes, "{tick} {:016x}", game.hash)?;
-        if ticks.get(index) != Some(&tick) {
+        if ticks
+            .as_ref()
+            .is_some_and(|keep| keep.get(index) != Some(&tick))
+        {
             mixer.observe(tick, &sounds, &game.sounds)?;
             continue;
         }
@@ -94,6 +111,9 @@ pub(super) fn run(args: &Args) -> Result<()> {
         pcm.clear();
         mixer.block(tick, &sounds, &game.sounds, (&view).into(), &mut pcm)?;
         wav::samples(&mut writer, &pcm)?;
+        if ticks.is_none() {
+            continue;
+        }
         let [x, y, z] = view.position;
         let [a, b, c] = view.target;
         writeln!(
@@ -115,7 +135,9 @@ pub(super) fn run(args: &Args) -> Result<()> {
         index += 1;
     }
     writer.flush()?;
-    fs::write(dir.join("timeline.tsv"), metadata)?;
+    if ticks.is_some() {
+        fs::write(dir.join("timeline.tsv"), metadata)?;
+    }
     crate::write_file(path, &hashes)?;
     println!("{}", game.status());
     Ok(())

@@ -29,6 +29,8 @@ usage:
        [--pictures <list> --out <new-dir> [--size WxH] [--render judge|pbr|balanced|rays]]]
   eng run <scene> --levels <file> --rules <dir> --ticks N [--inputs <log>] --hashes <out>
       --cuts START:END,... --mix <new-dir> [--stream rgba [--size WxH] [--render judge|pbr|balanced|rays]]
+  eng run <scene> --levels <file> --rules <dir> --ticks N [--inputs <log>] --hashes <out>
+      --soundtrack <new-dir>
   eng trials <world> --levels <file> --rules <dir> --ticks N --inputs <directory>
       --count 1..64 --jobs 1..4 --out <new-directory> [--details <mode>] [--physics peaks]
   eng snapshot <scene> --at-tick T [--inputs <log>] --out <file>
@@ -52,7 +54,7 @@ usage:
       [--levels <file> --inputs <log> --from N --takeover all|1..4 [--wait-for 1:action,2:action] [--live-ticks N]]
   eng player <world> --levels <file> --rules <dir> [--keys <file>] [--inputs <log> --handoff N [--takeover 1..4]]
       (--size WxH --render pbr | --render state) --out <empty-dir> --ticks N
-      [--audio on|off] [--pause exit]
+      [--audio on|off|stream] [--pause exit]
   eng host <world> [--players N] [--port N] [--rules <dir>] [--inputs <log>] [--record <log>] [--for N]
   eng join [--port N] [--inputs <log>] [--keys <file>]
   eng live <world> [--inputs <log>] [--rules <dir>] [--timings <file>]
@@ -97,6 +99,9 @@ the replay, including the initial and final pictures if wanted.
 For run with --levels, --mix <new-dir> writes the film's timeline.wav
 without drawing. --without <sound> also writes without/timeline.wav with
 that sound silenced. Each mix spans at most 36000 pictures including the first.
+Use --soundtrack <new-dir> alone for a continuous timeline.wav from picture
+zero through tick N, up to 216000 ticks. With player, --audio stream enables
+the same long duration for picture replies with one WAV clip per move.
 
 trials reads 0.log, 1.log and so on from the input directory. Every take
 starts with new simulation and rule state. The numbered output folders
