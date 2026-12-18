@@ -121,6 +121,9 @@ reply. By default <name>.dialogue reads <name>.strings. Use --dialogue
 again when replaying a recording. --from and --trace work here too.
 For run with levels and a trace, --physics peaks appends speed (m/s),
 spin (rad/s) and joint error (m) as count:subject:value for each picture.
+For a smaller campaign trace use --watch health,state or --watch - for
+inputs alone. Keep the clock, hash, level, local clock, raw controls and
+up to 24 named values. Omit --details and --physics with --watch.
 review, live and mcp also accept --dialogue and --strings with --inputs.
 Each session keeps the conversation and translation it opened. Restart
 to change either. Reviews use one conversation for both sides.

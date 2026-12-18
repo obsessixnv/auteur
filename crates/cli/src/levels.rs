@@ -205,7 +205,10 @@ impl Journey {
         j.progress = Progress::new(progress);
         j.trace = args
             .opt("trace")
-            .map(|path| Trace::levels(path, args.opt("details"), args.opt("physics").is_some()))
+            .map(|path| match args.opt("watch") {
+                Some(selection) => Trace::watched(path, selection),
+                None => Trace::levels(path, args.opt("details"), args.opt("physics").is_some()),
+            })
             .transpose()?;
         let mark = cues.partition_point(|c| c.tick < first);
         j.observe(&cues[mark..])?;

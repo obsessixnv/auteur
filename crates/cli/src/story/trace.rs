@@ -8,6 +8,7 @@ type Pose = ([f32; 3], [f32; 4]);
 
 pub(crate) struct Trace {
     file: File,
+    watch: Option<Vec<String>>,
     physics: bool,
     details: bool,
     interface: bool,
@@ -31,11 +32,30 @@ pub(crate) struct LevelFrame<'a> {
 
 impl Trace {
     pub fn create(path: &str, dialogue: bool) -> Result<Self> {
-        Self::open(path, dialogue, false, None, false)
+        Self::open(path, dialogue, false, None, false, None)
     }
 
     pub fn levels(path: &str, details: Option<&str>, physics: bool) -> Result<Self> {
-        Self::open(path, true, true, details, physics)
+        Self::open(path, true, true, details, physics, None)
+    }
+
+    /// Select only raw controller changes and named values. A value may
+    /// exist on one side of a level transition and be absent on the other.
+    pub fn watched(path: &str, selection: &str) -> Result<Self> {
+        let mut keys = Vec::new();
+        if selection != "-" {
+            for name in selection.split(',') {
+                if keys.len() == 24
+                    || name.len() > 63
+                    || !kernel::is_name(name)
+                    || keys.iter().any(|k| k == name)
+                {
+                    return Err("--watch needs 1–24 distinct value names of up to 63 characters, or - for inputs alone".into());
+                }
+                keys.push(name.to_owned());
+            }
+        }
+        Self::open(path, true, true, None, false, Some(keys))
     }
 
     fn open(
@@ -44,6 +64,7 @@ impl Trace {
         levels: bool,
         mode: Option<&str>,
         physics: bool,
+        watch: Option<Vec<String>>,
     ) -> Result<Self> {
         let mut file = File::create(path)?;
         let extra = if dialogue {
@@ -84,12 +105,17 @@ impl Trace {
             ""
         };
         let metrics = if physics { "\tphysics" } else { "" };
-        writeln!(
-            file,
-            "tick\thash\tview\tsubtitle\tsounds\tinput\tbodies{extra}{campaign}{suffix}{poses}{metrics}"
-        )?;
+        if watch.is_some() {
+            writeln!(file, "tick\thash\tlevel\tlocal\traw\tvalues")?;
+        } else {
+            writeln!(
+                file,
+                "tick\thash\tview\tsubtitle\tsounds\tinput\tbodies{extra}{campaign}{suffix}{poses}{metrics}"
+            )?;
+        }
         Ok(Self {
             file,
+            watch,
             physics,
             details,
             interface,
@@ -123,6 +149,27 @@ impl Trace {
     ) -> Result<()> {
         let local = kernel.tick();
         let tick = level.as_ref().map_or(local, |f| f.tick);
+        if let Some(keys) = &self.watch {
+            // The journey already hashed this exact picture. Avoid retrieving
+            // every pose or generating a second hash for the local world.
+            let info = level.as_ref().ok_or("--watch requires a campaign")?;
+            let mut line = format!(
+                "{tick}\t{:016x}\t{}\t{local}\t{}\t",
+                info.hash,
+                info.name,
+                info.raw.to_text()
+            );
+            let values = &kernel.structure().values;
+            let mut space = "";
+            for key in keys {
+                if let Some(value) = values.get(key) {
+                    write!(line, "{space}{key}={value}")?;
+                    space = " ";
+                }
+            }
+            writeln!(self.file, "{line}")?;
+            return Ok(());
+        }
         let bodies = kernel.bodies();
         let scene = kernel.structure();
         let state = scene.frame_hash_at(&bodies, local);

@@ -502,13 +502,21 @@ def parser():
     package = command("verify-build","Relocate a trusted standalone game and check it against project recordings")
     package.add_argument("runner",type=Path)
     duration = command("playtime","Measure simulated time by level, visit, raw input and authored phase")
-    take = duration.add_mutually_exclusive_group(required=True)
-    take.add_argument("--case",help="Replay a project case")
-    take.add_argument("--playtest",type=Path,help="Published player-mcp directory, including --journey")
-    take.add_argument("--recording",type=Path,help="Full campaign recording, requires --hashes")
-    duration.add_argument("--hashes",type=Path,help="Original recording's state log including picture zero")
+    response = command("input-check","Show what followed each raw press in a campaign replay")
+    for measurement in (duration,response):
+        take = measurement.add_mutually_exclusive_group(required=True)
+        take.add_argument("--case",help="Replay a project case")
+        take.add_argument("--playtest",type=Path,help="Published player-mcp directory, including --journey")
+        take.add_argument("--recording",type=Path,help="Full campaign recording, requires --hashes")
+        measurement.add_argument("--hashes",type=Path,help="Original recording's state log including picture zero")
+        measurement.add_argument("--start",type=int,help="First input tick to count, defaults to handoff or zero")
+    response.add_argument("--button",required=True,help="Raw control name, e.g. heal")
+    response.add_argument("--player",type=int,default=1,help="Player number, default 1")
+    response.add_argument("--expect",required=True,help="A value changing, or reaching NAME=NUMBER")
+    response.add_argument("--within",type=int,required=True,help="Watch 1–3600 ticks per press, including its first picture")
+    response.add_argument("--watch",help="Up to 23 additional comma-separated values for context")
+    response.add_argument("--limit",type=int,default=6,help="Show 1–32 examples per group, default 6")
     duration.add_argument("--phases",help="Value and integer labels, e.g. mode:0=menu,1=play,2=forced_wait")
-    duration.add_argument("--start",type=int,help="First input tick to count, defaults to handoff or zero")
     duration.add_argument("--limit",type=int,default=12,help="Show the first 1–100 visits, default 12")
     journey = command("verify-journey","Replay one long recording in the project and a trusted standalone game")
     journey.add_argument("runner",type=Path,help="Trusted native executable beside its data folder")
@@ -867,6 +875,13 @@ def execute(args):
         export,selection = (journey_reel,args.cuts) if action=="journey-reel" else (journey_stills,args.pictures)
         report = export(game,args.recording,selection,args.out,case=args.case,hashes=args.hashes,
                         size=args.size,render=args.render)
+        print(json.dumps(report,indent=2))
+        return 0
+    if action=="input-check":
+        from .input_check import input_check
+        report = input_check(game,case=args.case,playtest=args.playtest,recording=args.recording,
+                             hashes=args.hashes,button=args.button,player=args.player,expect=args.expect,
+                             watch=args.watch,within=args.within,start=args.start,limit=args.limit)
         print(json.dumps(report,indent=2))
         return 0
     if action=="playtime":

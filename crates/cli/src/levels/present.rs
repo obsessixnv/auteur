@@ -43,6 +43,12 @@ fn pictures(list: &str) -> Result<Vec<u64>> {
 }
 
 pub(super) fn validate_trace(args: &Args) -> Result<()> {
+    if args.opt("watch").is_some() {
+        args.req("trace")?;
+        if args.opt("details").is_some() || args.opt("physics").is_some() {
+            return Err("--watch cannot be combined with --details or --physics".into());
+        }
+    }
     if let Some(mode) = args.opt("physics") {
         args.req("trace")?;
         if mode != "peaks" {
@@ -80,7 +86,7 @@ pub(crate) fn present(args: &Args, draw: bool) -> Result<()> {
         if args.opt("pictures").is_some() {
             allowed.extend(["pictures", "out", "size", "render"]);
         }
-        allowed.extend(["details", "requests", "mix", "without", "physics"]);
+        allowed.extend(["details", "requests", "mix", "without", "physics", "watch"]);
         validate_trace(args)?;
     }
     args.allow(&allowed)?;

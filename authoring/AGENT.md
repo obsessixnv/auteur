@@ -739,7 +739,7 @@ Open `../at-dock/index.html` to review only what the player saw. Import the run 
 
 ### Measure a recording in simulated seconds
 
-After `finish`, run `playtime` in the original project. This local command works with a short player session, a full journey or a window recording. It streams the native trace through POSIX `/dev/fd` and keeps no picture archive. Use the same game and engine that captured the session.
+After `finish`, run `playtime` in the original project. This local command works with a short player session, a full journey or a window recording. It streams selected values through POSIX `/dev/fd` when available and uses a temporary file elsewhere. It keeps no picture archive. Use the same game and engine that captured the session.
 
 ```sh
 ./game playtime --playtest ../attempt
@@ -755,6 +755,22 @@ Read `phases` and `levels` for totals at 60 ticks per second. Seconds round to t
 `raw` counts ticks with any nonzero raw action across all seats and ticks with none. A constant sprint can span several visits. A stationary pointer can also keep raw coordinates nonzero. Neutral input can mean reading or watching. These measurements cannot establish attention, wall time or whether a wait was skippable. Phase names are the author's interpretation. The simulation pauses between player requests.
 
 A playtest uses its published duration, log, hashes and source and engine digests. A window log requires its complete state file. Both check every picture from zero through the end, even when counting only a suffix with `--start N`. The default start is the reported playtest handoff or zero. Resumed window logs include the saved prefix. A project case measures its current replay and reports zero `matched_states`. State matches alone cannot establish who played or verify pictures or audio.
+
+## Investigate a missed button press
+
+Identify a **raw** action in the input log. Pick a game value that changes when the request starts and another that changes on success. For a character who takes time to drink, check both with the same recording.
+
+```sh
+./game input-check --playtest ../attempt --button heal --expect f0_act=8 --within 25
+./game input-check --playtest ../attempt --button heal --expect heals --within 85 \
+  --watch f0_act,f0_t,f0_hp,bottles,queue,freeze,pain
+```
+
+In The Last Sounding, `f0_act=8` means the drink has begun and `heals` counts completed drinks. Substitute the corresponding names from your game. You can also use `--case NAME` or `--recording ../run.log --hashes ../run.states`. The latter two files must describe the entire recording. The same replay checks and `--start` rules as `playtime` apply. Use `--player 2` for the second seat.
+
+A press is a transition from absent to nonzero. Holding or changing the magnitude of an active raw action creates no new press. Input N leads to picture N+1. A distinct change in the named field, or a transition to the specified target, counts within 1–3,600 pictures. A fresh press ends the previous window. A level boundary stops observation before the next level's defaults can count. A change tells you what followed a press. Another event can cause it. Inspect the game or film before assigning a cause.
+
+`counts` includes every press. `response_ticks` is a histogram of observed responses. Read `examples.other` for an expired window, a new press, a missing field, a preexisting target, a level change or a recording that ended early. Each example includes the previous, first and last values and the first change of each watched field. Add up to 23 distinct fields with `--watch`. The first six examples per group are included by default. Change that with `--limit 1` through `--limit 32`.
 
 ## Listen to one sound in context
 

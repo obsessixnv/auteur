@@ -1,7 +1,7 @@
 """Measure simulated time in a native recording, independent of picture request frequency."""
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import closing
+from contextlib import closing, contextmanager
 from hashlib import sha256
 from io import BytesIO
 from itertools import pairwise
@@ -39,50 +39,76 @@ def definitions(phases):
     return field, labels
 
 
-def pictures(game, work, ticks, stage, reference, field):
-    """Stream --trace through an inherited pipe. Never store poses or a per-picture archive."""
-    require(os.name == "posix" and Path("/dev/fd").is_dir(), "Streaming playtime requires POSIX /dev/fd")
+@contextmanager
+def trace_rows(game, work, ticks, stage, fields):
+    """Stream native observations, or spool the selected columns in a temporary directory."""
     args = ["--inputs", work/"take.log", "--ticks", str(ticks), "--hashes", work/"states"]
     if stage:
         args += ["--levels", game.local(stage+".levels")]
 
-    def replay(writer):
-        with os.fdopen(writer, "wb"):
-            game.run("run", args+["--trace", f"/dev/fd/{writer}"], stage, pass_fds=(writer,),
+    def replay(path, **kwargs):
+        opts = args+["--trace", path]
+        def run(extra):
+            game.run("run", opts+extra, stage, **kwargs,
                      stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True, timeout=300+ticks/HZ)
+        try:
+            run(["--watch", ",".join(fields) or "-"])
+        except subprocess.CalledProcessError as error:
+            # Existing projects can be pinned to an earlier native engine.
+            # Only retry this exact argument rejection, before a trace opens.
+            if (error.stderr or "").strip() != "eng: unknown option --watch":
+                raise
+            run([])
 
-    pattern = re.compile(rb"(?:^| )"+field.encode()+rb"=([^ ]+)") if field else None
+    if os.name != "posix" or not Path("/dev/fd").is_dir():
+        path = work/"values.tsv"
+        replay(path)
+        with path.open("rb") as stream:
+            yield stream
+        return
+
+    def send(writer):
+        with os.fdopen(writer, "wb"):
+            replay(f"/dev/fd/{writer}", pass_fds=(writer,))
+
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        reader, writer = os.pipe()
+        job = pool.submit(send, writer)
+        # Close our read end before joining the writer on early disagreement.
+        with os.fdopen(reader, "rb") as stream:
+            if not stream.peek(1):
+                job.result()
+            yield stream
+        job.result()
+
+
+def pictures(game, work, ticks, stage, reference, fields):
+    """Validate all clocks and hashes, including unobserved visits and the last picture."""
+    pattern = re.compile(rb"(?:^| )("+b"|".join(key.encode() for key in fields)+rb")=([^ ]+)") if fields else None
     original = states(BytesIO(reference), ticks, "recorded") if reference is not None else None
     history = sha256()
     previous = None
     count = 0
-    with ThreadPoolExecutor(max_workers=1) as pool:
-        reader, writer = os.pipe()
-        job = pool.submit(replay, writer)
-        # Close our read end before joining the writer, including on early disagreement.
-        with os.fdopen(reader, "rb") as stream:
-            header = stream.readline(4096).rstrip(b"\r\n").split(b"\t")
-            keys = (b"tick", b"hash", b"level", b"local", b"raw", b"values")
-            if header == [b""]:
-                job.result()
-            require(all(header.count(key) == 1 for key in keys), "Expected a campaign trace")
-            columns = [header.index(key) for key in keys]
-            while line := stream.readline(MAX_ROW+1):
-                require(len(line) <= MAX_ROW and line.endswith(b"\n"), "Incomplete trace line or over 4 MiB")
-                cells = line.rstrip(b"\r\n").split(b"\t")
-                require(len(cells) == len(header), f"Invalid trace row at picture {count}")
-                t, h, level, local, raw, values = (cells[i] for i in columns)
-                level, local = level.decode(), int(local)
-                require(count <= ticks and t == str(count).encode() and level in game.worlds and
-                        (local == 0 or previous == (level,local-1)), f"Invalid trace sequence at picture {count}")
-                if original is not None:
-                    require(h.decode() == next(original), f"Recording state mismatch at tick {count}")
-                history.update(t+b" "+h+b"\n")
-                match = pattern.search(values) if pattern else None
-                yield count, level, local, float(match[1]) if match else None, actions(raw.decode())
-                previous = (level,local)
-                count += 1
-        job.result()
+    with trace_rows(game, work, ticks, stage, fields) as stream:
+        header = stream.readline(4096).rstrip(b"\r\n").split(b"\t")
+        keys = (b"tick", b"hash", b"level", b"local", b"raw", b"values")
+        require(all(header.count(key) == 1 for key in keys), "Expected a campaign trace")
+        columns = [header.index(key) for key in keys]
+        while line := stream.readline(MAX_ROW+1):
+            require(len(line) <= MAX_ROW and line.endswith(b"\n"), "Incomplete trace line or over 4 MiB")
+            cells = line.rstrip(b"\r\n").split(b"\t")
+            require(len(cells) == len(header), f"Invalid trace row at picture {count}")
+            t, h, level, local, raw, values = (cells[i] for i in columns)
+            level, local = level.decode(), int(local)
+            require(count <= ticks and t == str(count).encode() and level in game.worlds and
+                    (local == 0 or previous == (level,local-1)), f"Invalid trace sequence at picture {count}")
+            if original is not None:
+                require(h.decode() == next(original), f"Recording state mismatch at tick {count}")
+            history.update(t+b" "+h+b"\n")
+            selected = {k.decode():float(v) for k,v in pattern.findall(values)} if pattern else {}
+            yield count, level, local, selected, actions(raw.decode())
+            previous = (level,local)
+            count += 1
     require(count == ticks+1 and digest(work/"states") == history.hexdigest(),
             "Trace does not match the complete native state log")
 
@@ -174,11 +200,21 @@ def player_duration(report, stamp, raw, reference):
 
 
 def playtime(game, *, case=None, recording=None, hashes=None, playtest=None, phases=None, start=None, limit=12):
+    require(1 <= limit <= 100, "Use a visit limit of 1–100")
+    field, labels = definitions(phases)
+
+    def analyze(rows, first):
+        codes = ((t,level,local,values.get(field),buttons) for t,level,local,values,buttons in rows)
+        return measure(codes, first, field, labels, limit)
+
+    return replay_values(game, [field] if field else [], analyze, case=case, recording=recording,
+                         hashes=hashes, playtest=playtest, start=start)
+
+
+def replay_values(game, fields, analyze, *, case, recording, hashes, playtest, start):
     require(sum(v is not None for v in (case, recording, playtest)) == 1 and
             (recording is None) == (hashes is None),
             "Use --case, --playtest or both --recording and --hashes")
-    require(1 <= limit <= 100, "Use a visit limit of 1–100")
-    field, labels = definitions(phases)
     stamp = dict(source=fingerprint(inventory(game.root)), engine=digest(game.engine))
     stage = reference = player = None
     if case is not None:
@@ -208,8 +244,9 @@ def playtime(game, *, case=None, recording=None, hashes=None, playtest=None, pha
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
         (work/"take.log").write_bytes(inputs)
-        with closing(pictures(game, work, ticks, stage, reference, field)) as rows:
-            data = measure(rows, start, field, labels, limit)
+        with closing(pictures(game, work, ticks, stage, reference, fields)) as rows:
+            data = analyze(rows, start)
+            require(next(rows, None) is None, "Analysis stopped before the end of the replay")
         require((work/"take.log").read_bytes() == inputs and recording_file(recording) == raw
                 and (reference is None or recording_file(hashes) == reference)
                 and (playtest is None or digest(playtest/"report.json") == stamp["report"])

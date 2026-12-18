@@ -1768,6 +1768,29 @@ recording can include 216,001 states counting tick zero. The [verification
 limits](decisions/0167-whole-recordings.md) leave project cases and their
 physics checks unchanged.
 
+### Find what happened after a button press
+
+Suppose a player says the healing button sometimes does nothing. If
+`heals` counts completed drinks, use a window slightly longer than it
+takes to drink. Track available bottles and damage at the same time.
+
+```sh
+./auteur input-check projects/my-game --recording my-route.log --hashes my-route.hashes \
+  --button heal --expect heals --within 85 --watch bottles,pain
+```
+
+Read `examples.other` and check those pictures in the game. If an action
+has a wind-up, repeat the check with the value for its start, such as
+`--expect drinking=1`. A press can start a drink and a later hit can
+cancel it. The [input checks](../authoring/AGENT.md#investigate-a-missed-button-press)
+report what changed after a press. They cannot establish the cause alone.
+
+For your own analysis, add `--watch bottles,pain` to an `eng run` with
+`--levels` and `--trace FILE`. Each row contains the tick, hash, level,
+local clock, raw controls and values present in that level, in request
+order. Use `--watch -` to omit the values. The native engine simulates
+every tick and [writes fewer columns](decisions/0223-input-responses.md).
+
 ### Listen during a long playtest
 
 Start a visual MCP session with an audio-capable client. This example allows 30 minutes at 60 ticks per second and 1,800 moves.
