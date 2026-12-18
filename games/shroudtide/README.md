@@ -2,6 +2,8 @@
 
 An original game and a [fixed test for starting a game from scratch](BRIEF.md). A wreck diver is trying to reach a woman trapped in a flooded fortress. The same chain pulls a shield out of line, carries the diver across a gap and catches a ring in the woman's armour.
 
+[Watch the gameplay film](../../docs/showcase/shroudtide.mp4) · [Harbour Watch test results](HARBOUR.md) · [The first blind visit](VISIT.md)
+
 ## Play the game
 
 Start at the repository root with the [local toolchain](../../BUILD.md#quick-start). Choose an unused destination. The builder starts with Auteur's empty template, then generates the fortress, characters, music, sounds and rules. The first command prepares a new copy. Run the last command again to resume from a save.
@@ -24,12 +26,14 @@ From the generated game directory, try a recorded battle or make a Linux build a
   --jobs 2 --resume-all --resume-cases sever,bind
 ```
 
-For a quicker check, run the following from the repository root. The control test uses the native player. The two Node scripts exercise the generated rules, including a gunner firing down a slope, a chain sliding over a crate and the diver gripping a moving crank. Use Node 24 or newer with a trusted local project.
+For a quicker check, run the following from the repository root. The control test uses the native player. The Node scripts exercise the generated rules, including a gunner firing down a slope, a chain sliding over a crate, hand contact with a crank, the diver's footwork and the pike counterattack. Use Node 24 or newer with a trusted local project.
 
 ```sh
 python3 games/shroudtide/controls.py target/shroudtide
 node games/shroudtide/rifle.cjs target/shroudtide
 node games/shroudtide/capstan.cjs target/shroudtide
+node games/shroudtide/gait.cjs target/shroudtide
+node games/shroudtide/pike.cjs target/shroudtide
 ```
 
 ## Reproduce the first run

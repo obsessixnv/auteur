@@ -4,9 +4,9 @@
 
 [Build Auteur](BUILD.md#quick-start) · [Connect an agent](BUILD.md#connect-an-agent) · [Make a game](START.md) · [Engine guide](docs/game-author.md) · [Roadmap](docs/plan.md)
 
-[![A wreck diver in a crimson mantle looks across the deck toward the three towers of a flooded castle. Captured in Auteur.](docs/showcase/shroudtide.png)](games/shroudtide/BRIEF.md)
+[![A wreck diver in a crimson mantle looks across the deck toward the three towers of a flooded castle. Watch the gameplay film.](docs/showcase/shroudtide.png)](docs/showcase/shroudtide.mp4)
 
-**[Shroudtide](games/shroudtide/README.md)** · The opening of a new gothic action game, captured in Auteur. [Read the brief](games/shroudtide/BRIEF.md) or [see how far we got](#what-were-testing-now).
+**[Shroudtide](games/shroudtide/README.md)** · [Watch 29 seconds of gameplay](docs/showcase/shroudtide.mp4) · [Read the brief](games/shroudtide/BRIEF.md) · [Build and play](games/shroudtide/README.md#play-the-game)
 
 ## Why use Auteur with Codex or Claude Code?
 
@@ -41,8 +41,8 @@ A single harpoon pulls shields aside, carries the diver across a breach and inte
 
 | Question | What the tests show |
 | --- | --- |
-| Can the packaged game reproduce the editable project? | The [first Linux build](games/shroudtide/VISIT.md#what-the-build-checked) matched all **55,557 states** in five recordings, including both endings and recovery after defeat. All **18 restarts** on the winning routes matched. |
-| What did a new player find? | An [agent playing from pictures alone](games/shroudtide/VISIT.md) learned the harpoon, found the shortcut and won on its first life. A heavy attack solved too many fights. The session took six minutes of game time with pauses to think. The **15–30 minute** goal still needs a live human test. |
+| Can the packaged game reproduce the editable project? | [Harbour Watch](games/shroudtide/HARBOUR.md#what-shipped) matched **56,820 states** in five recordings, including both endings and recovery after defeat. All **18 restarts** on the winning routes matched. |
+| What did a new player find? | An [agent playing from pictures alone](games/shroudtide/VISIT.md) won the first build in six minutes of simulated time. Opening with a heavy attack solved too many fights. Four guards now [step clear and counter](games/shroudtide/HARBOUR.md#try-baiting-a-guard). The **15–30 minute** target still needs a live human test. |
 | What changed in the engine? | The first lock-on exposed a [shader compilation stall](docs/decisions/0209-window-shaders.md). Preparing the shaders before play reduced the median worst gameplay frame from **117 to 28 ms** in the opening PBR test. First launch, district changes and checkpoint loading still cost time. |
 
 ## Try a recorded game
