@@ -4,6 +4,8 @@ Follow the [engine plan](../plan.md). This log records evidence and unfinished w
 
 ## Handover · 18 December
 
+- [Metric surfaces](../decisions/0244-metric-swatches.md) follow material scale and use on the object. A repeat matched 77 baked PNGs and 66 native panel images. Five additional pairs on an assembled drive gear matched the cameras and all 242 recorded states. Look closely at the leather handle and the grain beside a fastener.
+
 - [Matched pictures](../decisions/0245-matched-pictures.md) compares any two native survey folders. Every sampled pixel matched the original PNGs across nine architectural pairs and six lighting pairs. A changed lens and an exchanged PNG were rejected.
 
 - [Architectural detail](../decisions/0237-architecture.md) took the same drawing from blockout to fitted stone, ironwork and weathering at the gate. A second drawing used the same tools for an alpine observatory. Nine 1080p camera comparisons and the clearance probes passed. The copper gear revealed grain from the screen reflection pass. Its control uses sky reflections alone.

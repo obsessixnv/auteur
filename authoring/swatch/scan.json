@@ -1,0 +1,13 @@
+{
+  "pixels": 1024,
+  "tile_m": 3.3,
+  "relief_mm": 29.7,
+  "surface": {
+    "kind": "scan",
+    "base": "cobblestone_floor_001_diff_1k.png",
+    "height": "cobblestone_floor_001_disp_1k.png",
+    "normal_gl": "cobblestone_floor_001_nor_gl_1k.png",
+    "arm": "cobblestone_floor_001_arm_1k.png",
+    "normal_scale": 0.82
+  }
+}

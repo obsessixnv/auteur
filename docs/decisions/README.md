@@ -246,4 +246,5 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0240](0240-camera-survey.md) | Sample posed surfaces, occlusion and UV scale at the player's camera during a native replay. |
 | [0241](0241-art-direction.md) | Check the design brief against actual player images and trace findings to the asset and source line. |
 | [0243](0243-irradiance.md) | Bake sky visibility and one diffuse reflection into a reusable directional field for moving subjects. |
+| [0244](0244-metric-swatches.md) | Specify a material in metres and bake colour, grain, roughness, metal, cavities and shallow relief together. |
 | [0245](0245-matched-pictures.md) | Drag across two verified native pictures from the same camera, with optional state equality and original PNGs. |

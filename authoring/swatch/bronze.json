@@ -1,0 +1,14 @@
+{
+  "pixels": 1024,
+  "tile_m": 0.24,
+  "relief_mm": 0.86,
+  "seed": 237,
+  "surface": {
+    "kind": "bronze",
+    "base": "e1b178",
+    "patina": "42665a",
+    "hammer_mm": 9.7,
+    "oxidation": 0.56
+  },
+  "wear": {"pattern": "exposed", "amount": 0.37}
+}

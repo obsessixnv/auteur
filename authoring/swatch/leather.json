@@ -1,0 +1,13 @@
+{
+  "pixels": 1024,
+  "tile_m": 0.16,
+  "relief_mm": 0.92,
+  "seed": 5418,
+  "surface": {
+    "kind": "leather",
+    "base": "562f23",
+    "rub": "b57c50",
+    "grain_mm": 1.4
+  },
+  "wear": {"pattern": "exposed", "amount": 0.67}
+}

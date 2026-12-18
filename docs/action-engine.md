@@ -47,6 +47,8 @@ Make reusable metric construction tools for blockout, load-bearing forms and orn
 
 ### 3. Let surfaces carry small-scale detail
 
+Use the [material baker](../authoring/swatch/README.md) to compare physical scale, finish and wear under a moving camera. [Eleven measured bakes](decisions/0244-metric-swatches.md) cover stone, two bronze treatments, leather, cloth, a scan and reduced-detail controls. Check the [occlusion path](decisions/0236-baked-occlusion.md) separately from the height channel.
+
 Support authored local occlusion, relief, shared high-resolution textures, controlled wear and consistent scale. Preserve albedo, surface normal, roughness and metalness as distinct physical signals. Keep old projects pixel-compatible by default. Prioritise architectural stone, tarnished metal, worn leather and cloth. Keep one material definition through import, hot edits, packaging, film and play.
 
 - Prove a recessed area loses indirect light while its directly lit neighbour stays legible. Test mark-free controls, recolouring and emission conflicts, moving illumination and oblique views. Preserve simulation hashes. Reject malformed, unused or ambiguous maps.

@@ -1,0 +1,14 @@
+{
+  "pixels": 1024,
+  "tile_m": 0.144,
+  "relief_mm": 0.5,
+  "seed": 972,
+  "surface": {
+    "kind": "cloth",
+    "warp": "692739",
+    "weft": "402332",
+    "threads": 160,
+    "twill": true
+  },
+  "wear": {"pattern": "band", "across": "u", "centre": 0.58, "width_mm": 41, "amount": 0.49}
+}

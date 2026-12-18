@@ -24,6 +24,7 @@ pub mod panel;
 pub mod skin;
 pub mod sound;
 mod strings;
+pub mod swatch;
 pub mod timeline;
 
 pub use diff::{Change, changes, edits};

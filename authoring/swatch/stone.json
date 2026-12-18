@@ -1,0 +1,15 @@
+{
+  "pixels": 1024,
+  "tile_m": 0.64,
+  "relief_mm": 4.8,
+  "seed": 84,
+  "surface": {
+    "kind": "stone",
+    "base": "817b6e",
+    "vein": "b9ac8c",
+    "bed_mm": 48,
+    "porosity": 0.68
+  },
+  "wear": {"pattern": "band", "across": "u", "centre": 0.44, "width_mm": 230, "amount": 0.74},
+  "dampness": 0.31
+}
