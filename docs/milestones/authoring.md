@@ -4,6 +4,8 @@ Follow the [engine plan](../plan.md). This log records evidence and unfinished w
 
 ## Handover · 18 December
 
+- [Enemy decisions](../decisions/0257-opponent-decisions.md) add two roles to the public combat controller. Eight local roster, camera and tactics tests passed. Changing an attack behind cover kept the defender identical for 114 monitored pictures. Run the [shield duel and paired pursuit](../../scenes/tactics/README.md) to check timing with a different weapon.
+
 - [Panel offsets](../decisions/0258-panel-offset.md) let a lock mark follow a fighter through camera turns. Four clipped corners and a half-unit move matched the expected in-bounds pixels. The projected waist stayed within 0.000021 logical pixels per axis of the independent check.
 
 - [District geometry](../decisions/0247-district.md) connects three routes with 113 physical treads. The 3,600-step native walk checked all ten sightlines. Of 4,149 floor comparisons on the detailed version, the largest difference was 8 mm.

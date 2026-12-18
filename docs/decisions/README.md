@@ -257,5 +257,6 @@ Read later entries for changes to earlier ones. In particular, [0014](0014-host-
 | [0251](0251-timing-distributions.md) | Report p50, p95, p99 and the slowest sampled tick separately for gameplay and synchronous picture reads. |
 | [0252](0252-follow-camera.md) | Keep free movement, eye clearance and a switchable opponent lock on a replayable third-person camera. |
 | [0253](0253-impact-vertex-uploads.md) | Pack projected deposits in a single pass and move complete impact meshes during extraction. |
+| [0257](0257-opponent-decisions.md) | Opponents observe visible cues after a delay and coordinate attack turns. |
 | [0258](0258-panel-offset.md) | Track a projected point with passive artwork and clip the displayed tile and the measured rectangle together. |
 | [0259](0259-combat-instances.md) | Give each copy of a combat rig independent body references and per-opponent hit history. |

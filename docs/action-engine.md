@@ -66,6 +66,8 @@ Evaluate directional light, sky and local bounce, practical lamps, contact shado
 
 ### 5. Tie combat to the performance
 
+Give the [fighters](decisions/0259-combat-instances.md) different [decisions](decisions/0257-opponent-decisions.md). Watch the shield guard commit after a delayed cue and the pursuer check an advance. Change a player's movement behind cover and require the guard's perception and decisions to stay identical until the player becomes visible.
+
 Run the [combat study](../scenes/combat/README.md) or install [motion, combat and humanoid rules](../authoring/combat/README.md) in a project. The [first measurements](decisions/0238-motion-and-combat.md) cover sweeps, grounded motion, response and replay. [Authored motion](decisions/0242-motion-clips.md) supports retargeting and forward travel from glTF. Test [free movement and lock-on](decisions/0252-follow-camera.md) across the crypt stairs with a narrow turn and two nearby opponents. Check the transition between walking and attacking.
 
 Use a portable rules library to define attacks, body volumes, guard, movement and responses. The simulation owns time, poses, resources and outcome. The same sockets that draw a weapon define the part that can hit. Resolve contact in a stable order and report the time within the tick, point, normal, direction, energy, material and outcome. Give authors control of buffering, commitment, stamina, poise, recovery and cancels. Avoid genre assumptions in the kernel.
