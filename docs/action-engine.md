@@ -61,6 +61,8 @@ Support authored local occlusion, relief, shared high-resolution textures, contr
 
 ### 4. Light the geometry and keep the fight readable
 
+Test a [fitted skyline](decisions/0266-skyline.md) with a moving camera. Check the nearest gables, parallax at middle distance and the break in the clouds behind the roofs. Preserve the focal building.
+
 Mark [dry spaces](decisions/0260-weather-shelters.md) under roofs and test rain both ways through a doorway. Compare the dry threshold with an exposed terrace above the same room.
 
 [The first light field](decisions/0243-irradiance.md) brings sky visibility and a diffuse bounce to moving receivers. Use [aimed light](decisions/0250-aimed-light.md) to separate a guard from the arch behind him. Inspect boundaries and thin walls. Compare [coherent screen reflections](decisions/0246-stable-reflections.md) with the sampled lobe on polished bronze and wet paving. Check the cost and visible limits of both during camera turns.
